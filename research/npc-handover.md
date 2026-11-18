@@ -823,6 +823,40 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc37 (not gated; ungated push; base fix-npc36 13d3d6b4)
+
+- Scores: npcw1 380/380/375/383/383, sci2 exact 23670, tiles 382/85/0, doors 442/18/0/153 (all
+  unchanged); deep sea (`RSF_DEEPSEA_NAV=1`) sci2 exact 36775 → 59155 (≤1 cm 64839 unchanged):
+  23 of the 24 ghost scientists exact. Runner: scratch `npc37/ds.sh <tag> [vanilla id]`
+  (`RSF_SCI2_ID` now prints a scientist even when it is within 1 cm).
+- Ghost ships (goal 1): not tile geometry. A `canMove` navmesh's `SamplePosition`/agent bind go
+  through `IndependantNavmesh.Transform*` (worldToLocal then buildTimeTransform, and back via
+  `buildTimeTransform.inverse`), each rounding ~1 ulp at x≈−4500. Ported (`navbuild/space.rs`,
+  `IndMesh.space`, `Navs::space`, `Agent::new_in`; AI.md § Independent navmeshes); the matrices
+  are bit-exact vs probe `out/npc37/vxform` (scratch `npc37/xform-probes.toml`, `xf.py`). Vanilla
+  also syncs the scientist's transform at OnEnable (a 2nd round trip): sci2 attach now calls
+  `sync_spawn_pose` (npcw1 sci2 unchanged).
+- Left: 5889 (ship 3, RadialSpawnPoint (15.01, 2.55, 4.81)): its DropToGround hit is ~0.5 mm off
+  in x/z/y (ours −1197.8615 / 2.5434446, vanilla −1197.86096 / 2.543455). Our box raycast returns
+  `origin + dir·t`; PhysX computes the hit in the box's local frame and transforms it back (world
+  ulps at x≈6000). Fix = PhysX box raycast hit point in rsf-physics (`narrow/cast.rs ray_obb`);
+  global, so regress it.
+- TD heights (goal 2), measured (`out/npc37/vtd`, `venable`; scratch `td-probes.toml`,
+  `enable-probes.toml`, `td.py`): 3786/3797/3838 are save-loaded. Their OnEnable runs before the
+  navmesh loads (`SaveRestore`: CreateEntity → Spawn → Load, then `RustNavigation.Load` →
+  `RebindAgentsAfterNavmeshSwap` = TryBindNavmesh + ResetPath, no sync), so the sample fails,
+  `GetMovementWorldPosition` returns the transform itself and the body keeps the saved y (3786:
+  −26.99994, nav −26.9456 = the 5 cm). Ours' `sync_spawn_pose` snaps it. Tried skipping the sync
+  for `Restored` NPCs: TDs right, but npcw1 fell to 361/361/344 (sci2 23384): the other loaded
+  NPCs (scarecrows, scientists) get snapped later in vanilla by `PlaceOnNavMesh` → Warp when their
+  rebind found no tile yet (boot tiles land over det ticks 1–10; scarecrow 3626 y 34.8519 →
+  34.8821). Next: port that path together: Restored NPCs bind at load against the navmesh as it
+  stands (tiles landed so far), no OnEnable sync, then `PlaceOnNavMesh` warps the unbound ones.
+- TD 3654 path (goal 3): not started.
+- Filtered regress (vehicles3-deepsea, deaths-npchits-s14, deaths2-npchits-s9, sja3-npcshots-s25,
+  turret-hostile-s7): 5 pass, numbers as npc36. Gate clippy set clean, porttags lint clean.
+  Nothing to install.
+
 ## fix-npc36 (not gated; ungated push; base fix-npc35 7e997d98)
 
 - Scores: npcw1 380/380/375/383/383, sci2 exact 23670, tiles 382/85/0, doors 442/18/0/153 (all

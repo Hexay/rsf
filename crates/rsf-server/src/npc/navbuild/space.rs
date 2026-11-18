@@ -14,8 +14,8 @@ use rsf_physics::{Vec3, quat, v3};
 pub fn inverse(m: &Mat4) -> Option<Mat4> {
     let mut w = [[0.0f32; 8]; 4];
     for (r, row) in w.iter_mut().enumerate() {
-        for c in 0..4 {
-            row[c] = m[c][r];
+        for (x, col) in row[..4].iter_mut().zip(m) {
+            *x = col[r];
         }
         row[4 + r] = 1.0;
     }
@@ -33,15 +33,14 @@ pub fn inverse(m: &Mat4) -> Option<Mat4> {
         if p[col] == 0.0 {
             return None;
         }
-        let ms: Vec<f32> = (col + 1..4).map(|i| w[o[i]][col] / p[col]).collect();
-        for c in col + 1..8 {
-            let s = p[c];
+        let ms: Vec<f32> = o[col + 1..].iter().map(|&r| w[r][col] / p[col]).collect();
+        for (c, &s) in p.iter().enumerate().skip(col + 1) {
             // Mesa skips the identity half's zero entries, except for the third variable
             if c >= 4 && s == 0.0 && col < 2 {
                 continue;
             }
-            for (k, i) in (col + 1..4).enumerate() {
-                w[o[i]][c] -= ms[k] * s;
+            for (&m, &r) in ms.iter().zip(&o[col + 1..]) {
+                w[r][c] -= m * s;
             }
         }
     }
@@ -50,35 +49,28 @@ pub fn inverse(m: &Mat4) -> Option<Mat4> {
         return None;
     }
     let s = 1.0 / w[r3][3];
-    for c in 4..8 {
-        w[r3][c] *= s;
-    }
-    let (m2, s) = (w[r2][3], 1.0 / w[r2][2]);
-    for c in 4..8 {
-        w[r2][c] = s * (w[r2][c] - w[r3][c] * m2);
-    }
-    for r in [r1, r0] {
-        let m = w[r][3];
-        for c in 4..8 {
-            w[r][c] -= w[r3][c] * m;
+    w[r3][4..].iter_mut().for_each(|x| *x *= s);
+    // back substitution: row's right half = s·(row − src·m), or row − src·m without s
+    let sub = |w: &mut [[f32; 8]; 4], r: usize, src: usize, m: f32, s: Option<f32>| {
+        let from = w[src];
+        for (x, f) in w[r][4..].iter_mut().zip(&from[4..]) {
+            *x = s.map_or(*x - f * m, |s| s * (*x - f * m));
         }
-    }
-    let (m1, s) = (w[r1][2], 1.0 / w[r1][1]);
-    for c in 4..8 {
-        w[r1][c] = s * (w[r1][c] - w[r2][c] * m1);
-    }
-    let m0 = w[r0][2];
-    for c in 4..8 {
-        w[r0][c] -= w[r2][c] * m0;
-    }
-    let (m0, s) = (w[r0][1], 1.0 / w[r0][0]);
-    for c in 4..8 {
-        w[r0][c] = s * (w[r0][c] - w[r1][c] * m0);
-    }
+    };
+    let (m2, s2) = (w[r2][3], 1.0 / w[r2][2]);
+    sub(&mut w, r2, r3, m2, Some(s2));
+    let (m1, m0) = (w[r1][3], w[r0][3]);
+    sub(&mut w, r1, r3, m1, None);
+    sub(&mut w, r0, r3, m0, None);
+    let (m1, s1, m0) = (w[r1][2], 1.0 / w[r1][1], w[r0][2]);
+    sub(&mut w, r1, r2, m1, Some(s1));
+    sub(&mut w, r0, r2, m0, None);
+    let (m0, s0) = (w[r0][1], 1.0 / w[r0][0]);
+    sub(&mut w, r0, r1, m0, Some(s0));
     let mut out = [[0.0; 4]; 4];
     for (k, &r) in o.iter().enumerate() {
-        for c in 0..4 {
-            out[c][k] = w[r][4 + c];
+        for (col, x) in out.iter_mut().zip(&w[r][4..]) {
+            col[k] = *x;
         }
     }
     Some(out)
@@ -91,11 +83,11 @@ pub fn world_to_local(p: Vec3, rot: [f32; 4]) -> Mat4 {
     let r = super::matrix::trs(&Trs { position: v3(0.0, 0.0, 0.0), rotation: quat(rot[0], rot[1], rot[2], rot[3]), scale: v3(1.0, 1.0, 1.0) });
     let n = [-p.x, -p.y, -p.z];
     let mut m = [[0.0; 4]; 4];
-    for i in 0..3 {
-        for c in 0..3 {
-            m[c][i] = r[i][c];
+    for (i, ri) in r.iter().take(3).enumerate() {
+        for (col, &x) in m.iter_mut().zip(&ri[..3]) {
+            col[i] = x;
         }
-        m[3][i] = r[i][0] * n[0] + r[i][1] * n[1] + r[i][2] * n[2];
+        m[3][i] = ri[0] * n[0] + ri[1] * n[1] + ri[2] * n[2];
     }
     m[3][3] = 1.0;
     m
