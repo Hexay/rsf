@@ -71,6 +71,14 @@ pub fn mounted_on(world: &World, seat: Entity) -> Option<Entity> {
     world.get::<Mounted>(p).is_some_and(|m| m.seat == seat).then_some(p)
 }
 
+/// The seat a rider is parented to (`!ShouldRepositionPerFrame()`: MountPlayer's SetParent).
+/// Ours keeps riders unparented (`Mounted`); this is vanilla's `parentEntity` for them.
+pub fn parent_seat(world: &World, player: Entity) -> Option<Entity> {
+    let seat = world.get::<Mounted>(player)?.seat;
+    let ai_only = super::prefab(world, seat)?.fields.vehicle.as_ref()?.mount_parent?;
+    (!ai_only || crate::npc::is(world, player)).then_some(seat)
+}
+
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> Result<bool, RpcError> {
     if !matches!(name, RPC_WANTS_MOUNT | RPC_WANTS_DISMOUNT) || !is_mountable(world, target) {
         return Ok(false);
