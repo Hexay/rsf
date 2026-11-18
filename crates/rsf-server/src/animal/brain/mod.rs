@@ -94,6 +94,8 @@ pub(crate) struct Parts {
     pub current: Option<usize>,
     /// A `CritterAnimalFSM` owner's own state.
     pub critter: Option<critter::Part>,
+    /// A restored `WaitForNavMesh`'s pinned exit time ([`restore`]).
+    pub nav_ready_at: Option<f64>,
 }
 
 /// The guards the host fires from outside the tick (`attacked`: BasicAnimalFsm only).
@@ -221,7 +223,7 @@ fn attach(world: &mut World, ai: &mut Ai) {
             None => (map(basic::build::<Host>(&prefab.basic)), None),
         };
         let sight = Sight { params: prefab.sight.clone(), ..Sight::default() };
-        let parts = Parts { senses: prefab.senses.clone(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part };
+        let parts = Parts { senses: prefab.senses.clone(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None };
         world.entity_mut(e).insert(Brain { fsm, handles, parts: Some(Excl(parts)) });
     }
 }
