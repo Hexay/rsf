@@ -246,6 +246,9 @@ pub struct ClockPins {
     /// The same as (send time on the pins' clock, value), for captures without `frames`.
     #[serde(default)]
     pub tod_t: Vec<(f64, i64)>,
+    /// Each disk save's `TOD_Time.timeFraction` (f32 bits) with the `dateTime` it saved (ClockTap `tod_frac`).
+    #[serde(default)]
+    pub tod_frac: Vec<(u32, i64)>,
     /// Per `draws` site, each call's loot container (`loot` records; `rand::Draws::tagged`).
     #[serde(default)]
     pub draw_tags: HashMap<String, Vec<u64>>,

@@ -37,8 +37,8 @@ fn recorded_inventory_runs_pin_the_next_run() {
     let p = load(&format!(r#"{{"clock_ticks":{{"inventory":{{"11":[{{"tt":{a}}},{{"tt":{b}}}]}}}}}}"#));
     let c = &p.clocks;
     let runs = [9.0, 10.05, 10.1, 10.151].map(|now| c.inventory_run_after(11, now));
-    assert_eq!(runs, [Some(10.05), Some(10.151), Some(10.151), None]);
-    assert_eq!(c.inventory_run_after(12, 0.0), None);
+    assert_eq!(runs, [Some(10.05), Some(10.151), Some(10.151), None].map(Some), "none past the last");
+    assert_eq!(c.inventory_run_after(12, 0.0), None, "no records of this player");
 }
 
 #[test]

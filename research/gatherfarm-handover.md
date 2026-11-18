@@ -1,4 +1,37 @@
-# gatherfarm handover (2026-11-18, twentieth pass: fix-gatherfarm19)
+# gatherfarm handover (2026-11-18, twenty-first pass: fix-gatherfarm20)
+
+fix-gatherfarm20 (off fix-gatherfarm19 70cbf6ee, no master merge). Truth: none new. Vanilla:
+repro-gf20 on install 26139947-gf2 (port 29460), down. Captures out/botfarm/repro-gf20/r1..r3
+(data/repro/temperature.txt; probes TOD_Time.Update, Climate.GetTemperature, RunMetabolism).
+- ClockTap `inventory` measured (r1): 534/534 bot runs recorded. The runs' `tt` is vanilla's
+  Time.time, but ours ran them on the sim clock, which leads the recorded frames' clock
+  (`frames::vanilla_now`) by 0.0765 s there: each run read the hour 2–3 TOD steps early, and one
+  extra run happened before the end save (111 ulps). Now `entity::inventory_tick` runs them on
+  vanilla_now (and none past a player's last recorded run): every run's time matches, container
+  temperature exact at the end save.
+- TOD (goal 2): `TOD_Time.Update` port is exact. With vanilla's true timeFraction at the load,
+  ours' hour equals the probe's on every frame until the end save (14366 frames; scratch
+  gf20/todcmp.py). The error was the phase pin: networked dateTime samples allowed phases
+  60..=255 and the fit took 60 (true 163). New ClockTap `tod_frac` (TodClockTap.cs, postfix on
+  EnvSync.Save for disk) records timeFraction + saved dateTime; `tod_phase::pin` takes it (r2/r3:
+  "recorded at the start save"). Old captures keep the lowest phase: the range's middle was
+  measured worse on 4 of 6 entries (hurt2-helikill-s1, sja2, msgs-holster; better r1, life5).
+- Climate: vanilla's `Mathf.Lerp` biome blend is Mono-wide: `lerp_exact` takes 271 → 289 of 329
+  bot GetTemperature reads exact (r1). The other ~12 % are 1 ulp off with the same hour/blend:
+  the native AnimationCurve.Evaluate. Tried (scratch gf20/lerpfit.py): Hermite basis, FMA in
+  Horner (each combination), c0 = x·(len/dx), x/dx³, (x/dx²)/dx, c1 = x/dx²: none exact. Next:
+  disassemble UnityPlayer's AnimationCurve evaluate (memory unity-rotate-sincos: icalls+objdump).
+- Calories (goal 3): hypothesis lastAttackedTime (unsaved; healing waits 10 s) at the window
+  start. Pin from own Client_SetJustAttacked before the window was built and reverted: none of 10
+  carriers has such an RPC before its origin (sessions start in the window), no effect.
+  Calories rows not further split.
+- held-loot-s39 differ 22 → 23 (#37 missing `rpc updateditemcontainer(other)`, same family as
+  #29): from `lerp_exact` alone (A/B: unchanged by the TOD pin choice); state≠ 168 → 154.
+- New regress entries: temperature-r1 (r1, old tap: inventory runs), temperature-r2 (r2,
+  --reset: tod_frac; the respawned bot's metabolism temperature/comfort differ: respawn path,
+  not TOD).
+- r3 (no --reset) side findings: `clear` kills trees/beehive vanilla destroys and ours does not
+  (known), player health/bleeding diff.
 
 fix-gatherfarm19 (off fix-gatherfarm18 59025d99, no master merge). Truth: none new. No vanilla run.
 - Chicken tick fit (batch 18 blocker): `deployable::farm::pins::grid` took the earliest hunger

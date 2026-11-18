@@ -19,10 +19,11 @@ impl ClockPins {
         *self.spoil_recorded.get_or_insert(self.recorded && !self.spoil.is_empty())
     }
 
-    /// `user`'s first recorded `InventoryUpdate` run after `now` (vanilla's game clock).
-    pub fn inventory_run_after(&self, user: u64, now: f32) -> Option<f32> {
+    /// `user`'s first recorded `InventoryUpdate` run after `now` (vanilla's game clock): `None`
+    /// when the capture has none of theirs, `Some(None)` past their last.
+    pub fn inventory_run_after(&self, user: u64, now: f32) -> Option<Option<f32>> {
         let runs = self.inventory.get(&user.to_string())?;
         let at = |t: &super::pins::Tick| t.tt.map_or(f32::NEG_INFINITY, f32::from_bits);
-        runs.get(runs.partition_point(|t| at(t) <= now)).map(at)
+        Some(runs.get(runs.partition_point(|t| at(t) <= now)).map(at))
     }
 }

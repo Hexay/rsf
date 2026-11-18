@@ -86,8 +86,11 @@ PlayerInventory.cs (GetDropVelocity).
   vanilla frame dt: whole 1/30 s steps of `1440 / env.daylength` s through `ApplyTimeCurve`, Mono's
   millisecond-rounded `AddHours`, the `Cycle.DateTime` Hour round trip; curve = climate.json
   `tod_time`). `TOD_Time.timeFraction` (the carried sub-step) is not saved: replays pin it from
-  vanilla's networked dateTime samples (`clock_ticks.tod`, `tod_phase.rs`, logs "TOD timeFraction
-  pinned"). Captures without recorded frames (older botfarm hunts, ~75 temperature entries) pin a
+  ClockTap `tod_frac` (recorded at each disk save's `EnvSync.Save`, keyed by the saved dateTime),
+  else from vanilla's networked dateTime samples (`clock_ticks.tod`, `tod_phase.rs`, logs "TOD
+  timeFraction pinned"): the lowest phase they all allow (often a wide range: repro-gf20 r1 allows
+  60..=255 of 256, true 163; the range's middle measured worse on 4 of 6 entries). With the true
+  fraction every frame's hour equals vanilla's TOD_Time.Update probe (14k frames). Captures without recorded frames (older botfarm hunts, ~75 temperature entries) pin a
   head start instead: each sample's send time on the pins' clock (`clock_ticks.tod_t`, 2.5 ms
   capture latency measured on frame captures) and its step count from the load bound the clock's
   offset; the best overlap is taken once the pins' clock starts and the frames run meanwhile are
@@ -96,7 +99,11 @@ PlayerInventory.cs (GetDropVelocity).
   gap: research/gatherfarm-handover.md). That delay recurs at the end save, so without frames
   `save_binary` runs the live clock on by the same skipped span (`TodClock.save_lead`,
   `tod_phase::led`); end dateTime then equals the unpinned clock's. RunMetabolism and InventoryUpdate read the hour after the current frame's TOD step
-  (`tod::late_hour`; one 1/30 s step ≈ 33 ulps of temperature otherwise). `EnvSync.Save` writes the clock replayed to the save's frame (`tod::save_binary`). Without the file, the EnvSync or the biome map:
+  (`tod::late_hour`; one 1/30 s step ≈ 33 ulps of temperature otherwise). A capture's recorded
+  InventoryUpdate runs (ClockTap `inventory`, `Time.time`) are due on the recorded frames' clock
+  (`frames::vanilla_now`), not the sim clock (`entity::inventory_tick`). The biome blend is Mono's
+  wide `Mathf.Lerp` (`lerp_exact`); ~12 % of reads stay 1 ulp off from the native
+  `AnimationCurve.Evaluate` (variants tried: research/gatherfarm-handover.md). `EnvSync.Save` writes the clock replayed to the save's frame (`tod::save_binary`). Without the file, the EnvSync or the biome map:
   15 °C, vanilla's uninitialised value. The `ClimateTemperature` resource overrides it (tests).
   batch-3 s5 (10:04, arid/temperate beach): 25.7 °C; core temperatures now follow vanilla's
   (rsfbot0 26.96 vs 27.11), and a cold bot stops regenerating and sending `UpdateMetabolism` as

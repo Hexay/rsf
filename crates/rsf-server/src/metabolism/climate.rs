@@ -92,7 +92,7 @@ pub fn temperature_at(world: &World, at: PVec3, hour: f32) -> Option<f32> {
     let t = layers.biome.biome(x, z, second);
     let a = evaluate(&c.curves[index(first)], hour);
     let b = evaluate(&c.curves[index(second)], hour);
-    Some(a + (b - a) * t)
+    Some(crate::math::mathf::lerp_exact(a, b, t))
 }
 
 #[cfg(test)]

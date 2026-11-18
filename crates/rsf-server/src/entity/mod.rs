@@ -27,6 +27,7 @@ pub mod held_parent;
 pub mod holster;
 pub mod id_pins;
 pub mod inventory;
+mod inventory_tick;
 mod inventory_cook;
 pub mod invoke;
 mod invoke_actions;
