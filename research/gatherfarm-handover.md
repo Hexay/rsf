@@ -1,4 +1,34 @@
-# gatherfarm handover (2026-11-18, nineteenth pass: fix-gatherfarm18)
+# gatherfarm handover (2026-11-18, twentieth pass: fix-gatherfarm19)
+
+fix-gatherfarm19 (off fix-gatherfarm18 59025d99, no master merge). Truth: none new. No vanilla run.
+- Chicken tick fit (batch 18 blocker): `deployable::farm::pins::grid` took the earliest hunger
+  estimate as the grid. That holds only if some snapshot went out in its tick's frame. Now a fit
+  needs a second estimate within `TICK_FRAME` and may not land after the first snapshot; else
+  the load phase. drops-backpack-s9 33699 and sja2-firespread-s35 36149 hunger exact again;
+  social2-poi-s38 (2–3/7/21 ulps) and dropmove-eggs-s35 (4/15/12) keep their gains. Also pushed
+  alone as fix-gatherfarm19-chick (cherry-pick onto 59025d99, not built separately).
+- ClockTap `inventory` (tools/tap InventoryClockTap.cs, built at out/tap-bin/gf19): every
+  `BasePlayer.InventoryUpdate` run's `tt` per SteamID → `ClockPins::inventory` →
+  `inventory_run_after` pins each run exactly (`entity::inventory::pinned_tick`). No capture has
+  it yet: a new capture with this tap is needed to measure it.
+- Inlier repeat fit for old captures: tried and reverted. It fit 64 more wakes than the strict fit,
+  and where both fit they agreed at 5, 8 and 12 ms windows. But on 10 temperature entries, no
+  temperature, calories or hydration row changed (count or ulps). The rows left are the TOD hour
+  (e.g. life5-tod containers 72 ulps), not the repeat. Survey script:
+  scratchpad gf19/robustfit.py (pins.json `inventory_ticks_by_user`).
+- Conveyor `send_transfer` → `entity::close_connections` (vanilla: `GetCloseConnections(pos, 30)`).
+  6 conveyor entries pass; itemphys-poses-s40 better (one cause gone).
+- Split: `gather/pin_records.rs` (Pin/WorldPin/GivePin/FirePin), `clocks/recorded.rs` (ClockPins'
+  recorded checks). pins.rs 250, clocks/pins.rs 284.
+- Next cause (calories, 64 entries): in 51 players the calories row comes with a health row
+  (healing spends calories; downstream of combat). The largest standalone rows are exact ±3.0
+  calorie offsets: a vehicle push, `RPC_WantsPush`'s `Subtract(3f)`. Ours accepts pushes vanilla
+  refuses. dropmove-eggs-s35 #76: vanilla probe shows RPC_WantsPush ran on rhib 38949 with no
+  calorie loss, while ours paid 3. Ours lacks the `CanPushNow` overrides (MotorRowboat:
+  IsStationary, pusher WaterFactor ≤ 0.6 or flipped, not standing on it; also PlayerBoat,
+  ModularCar, GroundVehicle, helis, Submarine, Tugboat, arcade, siege, …: 16 in all). Same
+  pattern in herd2-puppetpose and bagpose-savedlaunch-s6. This belongs to the vehicles line
+  (`vehicle/push.rs`).
 
 fix-gatherfarm18 (off fix-gatherfarm17 30aa5634, no master merge). Truth: none new. No vanilla run.
 - life6 49.11 s relationship send: not the sleeper bounds (unchanged, still right). The ray is
