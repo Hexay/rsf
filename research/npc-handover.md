@@ -823,6 +823,43 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc38 (not gated; ungated push; base fix-npc37 81e1bb8e, origin/master b541fd59 merged)
+
+- Scores after the merge + this branch: npcw1 380/380/375/383/383, sci2 exact 23670, tiles
+  414/53/0 (was 382/85, with the merge), doors 442/18/0/153. Deep sea: events 33937/33938 (was
+  33937/33937), sci2 exact 59155, ≤1 cm 64715 (was 64839): both identical with ray_obb reverted, so
+  from the master merge, not this branch. Runners: scratch `npc38/world.sh`, `npc38/ds.sh`.
+- PhysX box raycast (goal 2): `narrow/cast.rs ray_obb` = `Gu::raycast_box` (local-frame
+  `rayAABBIntersect2` with its 1e-5 epsilon, division per axis, PhysX quat rotate, hit point
+  transformed back). It does NOT fix ghost 5889 (ds identical with and without it; ours z
+  −1197.861 vs −1197.8605): its DropToGround hit is not a box; trace the hit collider next.
+  It does give the TD spawn points vanilla's x (54.95904 not 54.95901). Filtered regress (10
+  box-heavy entries) all pass, identical with and without it; siege-anchor-s12 state≠ 146→142
+  and vehicles3-deepsea 358→350 hold without it too (npc37/merge, not ray_obb).
+- TD heights (goal 1), root cause measured: the TDs (3786/3797/3838 in npcw1/vtd) come from a
+  SpawnGroup (vanilla's boot; ours' start-list SpawnInitial at f32), and vanilla's `SpawnGroup.GetSpawnPoint`
+  takes `DoesRequireNavmeshToSpawn`'s 2 m navmesh sample for Gen1 NPCs too (`RustNavMeshAgent`
+  + `CanUseNavMesh`); ours only for `BaseNPC2`. With that port ours' homes equal vanilla's
+  OnEnable positions bit for bit (54.95904/−26.999945/97.58699, −43.475666, −43.41978), and
+  sci2 rose 23670 → 24237. Not landed: the same port makes the portal mine dungeon's
+  scarecrows (groups 95–103, ids 3688…) fail their sample, since ours builds no dungeon navmesh
+  (independent 3, minedungeon: 63 tiles NoGeometry at f10, 4 CreatePolymeshError at f32;
+  vanilla 18+3 AddTile). The dungeon's colliders are not in colliders5.bin (physics:bake
+  `--entity-prefixes` lacks `assets/prefabs/missions/`). Without them the ids shift and npcw1
+  fell to 269/269/143. Next, in order: bake the mission prefabs (staged, `RSF_WORLD_COLLIDERS`),
+  check the dungeon tiles build, then re-apply the spawn port (`requires_navmesh_to_spawn` over
+  `NpcAi.data.classes`: `prefab.agent.is_some() && navigator.can_use_navmesh`). After the port
+  the TD bodies still get snapped by `sync_spawn_pose` (ours' tunnel tiles at the spawn are the
+  frame-32 rebuilds; vanilla's OnEnable saw the pre-rebuild tile, salt 1, and sampled no move):
+  the attach sync must run before f32's landing, or against those tiles.
+- Tried, no effect: brain `attach` before `navtiles::frame` (identical scores); a "boot
+  navmesh" (map cache) for start-list samples (the TD homes already match without it).
+- `navbuild ind land` debug now prints the build error.
+- Filtered regress: building-demolish-s1, frames-siege-r2, build2-portal, mortar-r1,
+  proj2-anchortie, proj-water-s4, siege-anchor-s12, vehicles-ramupdate, vehicles3-deepsea,
+  alloweditems-workbench-s39: all pass. Physics oracle probes (26k Linux set) are not on disk
+  any more; rsf-physics tests pass. TD 3654 path (goal 3): not started.
+
 ## fix-npc37 (not gated; ungated push; base fix-npc36 13d3d6b4)
 
 - Scores: npcw1 380/380/375/383/383, sci2 exact 23670, tiles 382/85/0, doors 442/18/0/153 (all

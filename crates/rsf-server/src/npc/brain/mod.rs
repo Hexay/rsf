@@ -7,7 +7,6 @@
 pub(crate) mod agent;
 mod aim;
 mod arms;
-mod boot;
 pub mod data;
 pub mod dump;
 pub mod dwelling;
@@ -27,7 +26,6 @@ mod throw;
 mod zones;
 
 pub use arms::{TRIGGER_DOWN, trigger_down};
-pub use boot::requires_navmesh_to_spawn;
 pub use sleep::zone_sleeping_at;
 pub use strike::{STRIKE, strike};
 pub use think::{SERVER_THINK, load_balanced, server_think};
@@ -55,8 +53,6 @@ pub(crate) use host::Live;
 pub struct NpcAi {
     pub data: NpcData,
     pub nav: Option<Excl<NavMesh>>,
-    /// `rsf.navmesh.boot` until the first brain frame ends (boot.rs).
-    pub boot: Option<Excl<NavMesh>>,
     /// Independent navmeshes' native meshes (`navbuild::indnav`).
     pub ind: Vec<crate::npc::navbuild::indnav::IndMesh>,
     pub used: std::collections::HashMap<u64, (u64, f32)>,
@@ -138,7 +134,7 @@ pub fn init(world: &mut World) {
     tracing::info!("npc ai: {} brain prefabs, {} zones, navmesh {}", data.classes.len(), data.zones.len(), nav.is_some());
     let zones = data.zones.iter().enumerate().map(|(i, z)| z.picker(i)).collect();
     world.insert_resource(sleep::ZoneSleep::new(&data.zones));
-    world.insert_resource(NpcAi { data, nav: nav.map(Excl::new), boot: boot::load(&ai), ind, used: Default::default(), zones });
+    world.insert_resource(NpcAi { data, nav: nav.map(Excl::new), ind, used: Default::default(), zones });
 }
 
 fn uid(world: &World, e: Entity) -> Option<u64> {
@@ -165,10 +161,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         let q = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
         let (bound, mut agent) = agent::spawn(&mut ai.nav, &mut ai.ind, &class.prefab, home, [q.x, q.y, q.z, q.w]);
         overrides::agent_type(world, e, &mut agent);
-        if bound.is_some() || !boot::sync_spawn_pose(world, e, ai, &class.prefab, home, [q.x, q.y, q.z, q.w], &mut agent) {
-            agent::sync_spawn_pose(world, e, agent.as_ref());
-        }
-        tracing::debug!(target: "rsf_server::npc::attach", "npc attach f{} {id} home {home:?} agent {:?} poly {:?}", world.resource::<crate::sim::SimTime>().frame, agent.as_ref().map(|a| a.position), agent.as_ref().map(|a| a.current_poly()));
+        agent::sync_spawn_pose(world, e, agent.as_ref());
         let now = crate::determinism::start::time(world);
         let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
         let body = Body {
@@ -223,7 +216,7 @@ fn load_design<B: Bodies>(b: &mut Brain<B>, h: &mut dyn Npc) {
 fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBrain, f: impl FnOnce(&mut Kind, &mut Live) -> R) -> Option<R> {
     let mut body = brain.body.take()?.into_inner();
     let id = uid(world, e)?;
-    let NpcAi { data, nav, ind, used, zones, .. } = ai;
+    let NpcAi { data, nav, ind, used, zones } = ai;
     let before = dump::state_key(&brain.kind);
     let navs = crate::npc::navbuild::indnav::Navs::new(nav, ind);
     let owner = crate::determinism::census_pairs::owner_id(world, e, id);
@@ -238,7 +231,6 @@ pub fn frame(world: &mut World) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
     navtiles::frame(world, ai.nav.as_mut().map(|n| n.get_mut()));
     attach(world, &mut ai);
-    ai.boot = None;
     sleep::frame(world, &mut ai);
     let human_tick = think::human_queue_frame(world);
     // AIThinkManager's queue order: ascending net id every frame (capture npcw2)

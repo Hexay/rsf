@@ -177,7 +177,8 @@ swinging trees, oil rig and harbor parts).
 - **Narrowphase.** Mesh raycasts are the PhysX 4.1 BV4 port (bit-exact; ties on the lower
   triangle ordinal reproduce the brute force through the BVH). Mesh sphere sweeps are the
   PhysX-exact port too (§ Sphere sweeps), as are sphere sweeps against library capsules and boxes.
-  Other primitives are analytic; convex sweeps and overlaps use a generic f32 GJK (not
+  Box raycasts transcribe `Gu::raycast_box` (`rayAABBIntersect2` in the box frame, PhysX quat
+  rotate, the hit point transformed back; not oracle-checked). Other primitives are analytic; convex sweeps and overlaps use a generic f32 GJK (not
   PhysX-exact).
 
 ## Results (2026-10-18, build 25675327, map 1000/12345)

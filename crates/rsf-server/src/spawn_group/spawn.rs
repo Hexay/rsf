@@ -128,11 +128,12 @@ fn get_prefab(world: &mut World, i: usize) -> Option<u32> {
 #[crate::probe::hit]
 /// port: SpawnGroup.GetSpawnPoint — the first free point from a random start. A prefab needing
 /// the navmesh (`DoesRequireNavmeshToSpawn`) takes the point's 2 m navmesh sample, or tries the
-/// next point. TODO: `HasPlayersIntersecting`.
+/// next point. TODO: `HasPlayersIntersecting`; Gen1 NPCs' `BaseNavigator.CanUseNavMesh` (only
+/// Gen2 `RustNavMeshAgent` owners sample).
 fn get_spawn_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, Vec3, Quat)> {
     let l = &world.resource::<SpawnGroups>().live[i];
     let (points, free, anchor) = (l.def.points.clone(), l.free.clone(), l.anchor);
-    let needs_nav = world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("BaseNPC2")) || crate::npc::brain::requires_navmesh_to_spawn(world, prefab);
+    let needs_nav = world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("BaseNPC2"));
     let start = rand::range_int(world, "SpawnGroup.GetSpawnPoint", 0, points.len() as i32) as usize;
     for p in (0..points.len()).map(|k| (start + k) % points.len()) {
         if !free[p] || (anchor.is_none() && !space_free(world, &points[p], prefab)) {
