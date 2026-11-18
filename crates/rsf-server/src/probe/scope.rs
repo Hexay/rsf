@@ -7,7 +7,8 @@ use bevy_ecs::prelude::World;
 
 use super::{Call, Probes, Site, V};
 
-/// A `#[port]` function's tag; [`ports`] lists them all (the `inventory` registry).
+/// A `#[port]` function's tag, or a hand-written `probe::call` site's submitted beside it;
+/// [`ports`] lists them all (the `inventory` registry).
 pub struct Port(pub &'static str);
 
 inventory::collect!(Port);
