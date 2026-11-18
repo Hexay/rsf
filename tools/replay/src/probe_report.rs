@@ -71,6 +71,14 @@ fn slots(members: &[Member]) -> Vec<Slot> {
     out
 }
 
+/// Ours' records up to vanilla's last one (on ours' clock by the first member's origins): the
+/// replay lingers `client::LINGER` s past the last packet, beyond vanilla's capture.
+fn within_capture(van: &[probes::Rec], our: Vec<probes::Rec>, members: &[Member]) -> Vec<probes::Rec> {
+    let (Some(end), Some(m)) = (van.iter().map(|r| r.t).reduce(f64::max), members.first()) else { return our };
+    let (vo, oo) = m.report.origins;
+    our.into_iter().filter(|r| r.t <= end - vo + oo).collect()
+}
+
 /// Ours for vanilla's net id `v` in member `m`'s slot. Net ids are server-wide, so an id only
 /// another member's messages named (a gun this one never touched, ticking in its window) takes
 /// that member's match: its own first, then any member's sure match, then a look-alike.
@@ -94,7 +102,7 @@ pub struct Compared {
 /// `unseen`: vanilla net ids ours cannot have (`multi_pins::unseen`).
 pub fn compare(s: &Setup, ours: &Path, members: &[Member], unseen: &HashSet<u64>, text: &mut String) -> Result<Compared, String> {
     let van = s.vanilla_recs()?;
-    let our = if ours.exists() { probes::load(ours)? } else { Vec::new() };
+    let our = if ours.exists() { within_capture(van, probes::load(ours)?, members) } else { Vec::new() };
     let probed = probes::instrumented(ours, &our);
     let slots = slots(members);
     let scope = probes::Scope { instrumented: probed.as_ref(), unseen: Some(unseen) };

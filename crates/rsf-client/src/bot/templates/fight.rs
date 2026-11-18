@@ -59,6 +59,12 @@ pub fn nearest_hittable(bot: &Bot, v: &View) -> Option<Near> {
 /// centre with the hit point on their surface when the truth has them (MeleeHack measures the
 /// hit point to the bounds and overlaps the collider there), else 1 m above its origin.
 pub async fn swing_at(bot: &mut Bot, held: u64, target: &Near) -> Result<Outcome> {
+    swing_at_point(bot, held, target, false).await
+}
+
+/// [`swing_at`] with the hit point at the bounds' centre when `inside`: a collider well inside
+/// its bounds (the tesla coil), which a surface point misses.
+pub async fn swing_at_point(bot: &mut Bot, held: u64, target: &Near, inside: bool) -> Result<Outcome> {
     let pose = bot.client()?.cache.get(target.id).cloned();
     let bounds = bot.sh.truth.bounds.get(&target.prefab).filter(|_| target.player.is_none()).cloned();
     let yaw = pose.as_ref().map_or(0.0, |p| p.rot.y);
@@ -68,7 +74,7 @@ pub async fn swing_at(bot: &mut Bot, held: u64, target: &Near) -> Result<Outcome
     bot.face(&aim)?;
     let v = bot.view();
     let cx = Ctx { view: &v, target: None, aim: Some(target), aim_pose: pose.as_ref() };
-    let hit = bounds.and_then(|b| surface_hit(&eye(&v), &aim, yaw, &b)).map(|end| {
+    let hit = bounds.and_then(|b| if inside { Some(aim.clone()) } else { surface_hit(&eye(&v), &aim, yaw, &b) }).map(|end| {
         let from = eye(&v);
         let d = normalize(&Vector3 { x: aim.x - from.x, y: aim.y - from.y, z: aim.z - from.z });
         MeleeHit { target: target.id, start: from, end, normal: Vector3 { x: -d.x, y: -d.y, z: -d.z }, material: 0 }

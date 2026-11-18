@@ -1,0 +1,25 @@
+# botfarm repro script (docs/net/REPRO.md): io31. Speaker links: generator → switch → microphone
+# stand IO (an IAudioConnectionSource) → laser light (AudioVisualisationEntity) → connected
+# speaker (the stand's IO child spawned alone: the bot never sees the stand's own child). Switch on: both get Reserved8 and look upstream (Client_PlayAudioFrom <mic id>,
+# connectedTo saved); off: the speaker's Client_StopPlayingAudio, the laser keeps its link; on
+# again. Run with --reset.
+teleport -256 440
+wait 1500
+clear 20
+spawn generator.small 0 -258 441
+spawn simpleswitch 0 -257 442.5
+spawn microphonestandio.entity 0 -255 442.5
+spawn laserlight.deployed 0 -254 441
+spawn connectedspeaker.deployed 0 -253 442.5
+wait 1500
+wire generator.small 0 simpleswitch 0
+wire simpleswitch 0 microphonestandio.entity 0
+wire microphonestandio.entity 0 laserlight.deployed 0
+wire laserlight.deployed 0 connectedspeaker.deployed 0
+wait 1000
+rpcb simpleswitch ElectricSwitch.RPC_Switch 1
+wait 3000
+rpcb simpleswitch ElectricSwitch.RPC_Switch 0
+wait 3000
+rpcb simpleswitch ElectricSwitch.RPC_Switch 1
+wait 3000

@@ -1,4 +1,18 @@
-# Electricity handover (fix-io30)
+# Electricity handover (fix-io31)
+
+## io31 (branch fix-io31, worktree rf-io6)
+
+Goal-3 gaps at the start (decompile vs ours):
+
+| class | ported before io31 | lacked |
+|---|---|---|
+| TeslaCoil | OnRepair, CanDischarge, Discharge, DesiredPower | live OnRepair: repro-io25 r11's hammer hit was a MeleeHack reject (bot aims at the bounds surface, off the collider), so no repair ran on either side |
+| NeonSign | power/aux frames, frame loop, SetAnimationSpeed, UpdateNeonColors | `textureIDs` never set: Signage.UpdateSign's `FileStorage.Store` CRC not computed, so SwitchToFrame's `SetFrame` never sends for uploaded frames |
+| FogMachine | PostServerLoad (rsf-io `fog::post_server_load`) | live check impossible in a window replay (live snapshot skips it) |
+| SnowMachine | MotionModeEnabled, temp trigger (io27) | nothing |
+| WaterPurifier on a campfire | Cook / CheckCoolDown from the oven | never live-checked |
+| AudioVisualisationEntity (+ ConnectedSpeaker) | ServerUpdateSettings | OnFlagsChanged R8 rise: GetAudioSource, `Client_PlayAudioFrom`, `connectedTo` (saved `connectedSpeaker`) |
+| ItemRestrictedWheelSwitch | rotation, passthrough | OnItemAddedOrRemoved's `AddClanScore(EnableWaterTreatmentPlant)`: no AddClanScore at all |
 
 ## io30 (branch fix-io30, worktree rf-io6)
 

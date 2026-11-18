@@ -5,6 +5,7 @@
 //! (`tick::frame`, `tick::late_update`) and turns `Io::sends` into messages. Checked against trace-oracle vectors: `task vectors`
 //! (docs/net/PROBES.md § Vectors).
 
+pub mod audio;
 pub mod base;
 pub mod battery;
 pub mod biofuel;
