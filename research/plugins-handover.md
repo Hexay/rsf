@@ -5,8 +5,10 @@ Branch `fix-plugins36` (from fix-plugins35-pin d9269a8e), worktree `/srv/agents/
 Item.MaxStackable fires OnMaxStackable as the Oxide-patched vanilla does) and RsfHost changed
 (`WorldHooks.cs`: entity-less triggers): the merge needs `task standin plugins:build` from the merged
 tree before the plugin test. Branch builds: `out/plugins38/{standin,host,host-counts,bin}`.
-Checks (`out/plugins38/test.sh`): plugins server test, gate clippy set, rsf-plugins / rsf-deploy
-tests, porttags lint; plus `tests::items::`.
+Checks (`out/plugins38/test.sh`, merged with master aa6a7bd2): plugins server test, gate clippy
+set, rsf-plugins / rsf-deploy tests, porttags lint; plus `tests::items::`. Filtered regress (8
+item/drop/loot/rad entries) pass; dropmove-eggs-s35 452>451 on the pre-merge binary only, 451
+twice `--fresh` on the merged one.
 
 ## Done in this pass
 
