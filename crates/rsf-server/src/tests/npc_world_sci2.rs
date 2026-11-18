@@ -97,8 +97,9 @@ pub fn report(dir: &std::path::Path, ours: &Sci2Poses) -> Score {
     println!("scientist2 first strays (frame, id): {:?}", &by_frame[..by_frame.len().min(8)]);
     // RSF_SCI2_ID=<vanilla id> picks the scientist to print
     let pick = std::env::var("RSF_SCI2_ID").ok().and_then(|s| s.parse::<u64>().ok());
-    let chosen = by_frame.iter().find(|b| pick.is_none_or(|id| b.1 == id));
-    if let Some(&(f0, id)) = chosen {
+    let first_seen = |id: u64| want.keys().filter(|k| k.1 == id).map(|k| k.0).min().map(|f| (f, id));
+    let chosen = by_frame.iter().copied().find(|b| pick.is_none_or(|id| b.1 == id)).or_else(|| pick.and_then(first_seen));
+    if let Some((f0, id)) = chosen {
         let first_ours = ours.keys().filter(|k| k.1 == id).map(|k| k.0).min();
         println!("scientist2 {id}: ours from f{first_ours:?}");
         for f in f0.saturating_sub(4)..f0 + 4 {
