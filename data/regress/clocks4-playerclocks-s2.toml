@@ -23,7 +23,7 @@ console = false
 "window.sav" = "78d171f6ec9851afdec52d0c60e105919d3eb0173da4b5b714ef7598e201ea2a"
 
 [expect]
-max_differ = 26
+max_differ = 25
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
@@ -38,6 +38,8 @@ absent = [
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc clearlist missing update @ autoturret_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ cardtable.deployed: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "rpc doimmediatedemolish missing spawn item_drop @ storagemonitor.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -46,13 +48,12 @@ causes = [
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing rpc client_domugshot @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_resetline @ -: -",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn item_drop @ -: -",
     "rpc broadcastsignalfromclient missing update @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc dodemolish missing effect barricade_spawn @ sign.post.single: DoDemolish rejected: CanDemolish",
-    "rpc doimmediatedemolish missing spawn item_drop @ storagemonitor.deployed: -",
+    "rpc doimmediatedemolish missing spawn item_drop @ storagemonitor.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc locksign missing destroy @ sign.post.single: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

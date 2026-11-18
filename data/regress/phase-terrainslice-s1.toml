@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d96214c3058d8db4004012111052f1d3d9484e1bb8c6e0ae347fb08dd5c52a97"
 
 [expect]
-max_differ = 57
+max_differ = 55
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 178
@@ -217,6 +217,11 @@ absent = [
     "rpc rpc_pickupstart missing update @ wheelswitch_wheel_only: -",
     "rpc server_requestdata missing update @ wheelswitch_wheel_only: -",
     "rpc sv_requestfile missing update @ wheelswitch_wheel_only: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing spawn item_drop @ -: -",
+    "rpc moveitem missing spawn item_drop @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc rpc_wantsdismount missing rpc forcepositiontoparentoffset @ car_4mod_01: -",
+    "rpc togglefiremode missing spawn item_drop @ homing_missile_launcher.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: DoDemolish rejected: CanDemolish",
@@ -229,17 +234,16 @@ causes = [
     "ConsoleCommand missing effect handcuffs-break @ -: -",
     "ConsoleCommand missing effect handcuffs-break @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
-    "ConsoleCommand missing spawn item_drop @ -: -",
+    "ConsoleCommand missing spawn item_drop @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_with_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn item_drop @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc beginrotate missing rpc clientongamestarted @ wheelswitch_wheel_only: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc cancelrotate missing effect pool-table-rack @ wheelswitch_wheel_only: -",
     "rpc dodemolish missing update @ waterwellstatic: DoDemolish rejected: CanDemolish",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc moveitem missing spawn item_drop @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc moveitem missing spawn item_drop @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_with_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc reload extra update @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc requestanimalstats extra update @ cow: -",
     "rpc rpc_destroylock missing effect pool-table-rack @ 1module_taxi: RPC # rejected: MaxDistance(#)",
@@ -258,7 +262,6 @@ causes = [
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_wantsdismount extra rpc client_domugshot @ 1module_taxi: -",
     "rpc rpc_wantsdismount missing destroy oceanwreckbuoy @ magnetcrane.entity: -",
-    "rpc rpc_wantsdismount missing rpc forcepositiontoparentoffset @ car_4mod_01: -",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
     "rpc rpc_wantsmount extra destroy mobileinventory.entity @ ptboat: -",
     "rpc rpc_wantsmount extra update @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
@@ -273,7 +276,7 @@ causes = [
     "rpc sv_requestfile missing update @ magnetcrane.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc svdrink missing effect drink_generic @ waterwellstatic: -",
     "rpc switchammoto missing destroy cupboard.tool.deployed @ thompson.entity: -",
-    "rpc togglefiremode missing spawn item_drop @ homing_missile_launcher.entity: -",
+    "rpc togglefiremode missing spawn item_drop @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 accepted = [
     "itemact: CLEntityThrow's VerifyClientAttack exposes a handcuffs attack-clock divergence (CooldownHack T-0.44 s, combat area) — let through: differ 168>167",

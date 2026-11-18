@@ -132,10 +132,11 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         let p = [tf.position.x, tf.position.y, tf.position.z];
         let navs = Navs::new(&mut ai.nav, &mut ai.ind);
         let bound = navs.bind_at(p);
-        let agent = navs.mesh(bound).map(|n| Agent::new(n, agent_params(), p, [q.x, q.y, q.z, q.w]));
+        let agent = navs.mesh(bound).map(|n| Agent::new_in(n, agent_params(), p, [q.x, q.y, q.z, q.w], navs.space(bound)));
         let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
         tracing::debug!(target: "rsf_server::npc", "sci2 attach {uid} at {p:?}: bound {bound:?}, agent {}", agent.is_some());
         poses::spawned(world, uid, p);
+        crate::npc::brain::agent::sync_spawn_pose(world, e, agent.as_ref());
         let (fsm, handles) = graph::build::<Host>();
         let patrol = Patrol { speed: 1, ..Patrol::default() };
         let parts = Parts { agent, bound, patrol, relaxed: false };

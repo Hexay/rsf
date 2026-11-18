@@ -10,6 +10,7 @@ use rsf_physics::{Collider, DynamicHandle, Geom, Owner};
 use super::bounds::{rotation_of, scale_of};
 use super::{NetId, Networkable, Transform};
 use crate::physics::Physics;
+use crate::spawn_group::dungeon_cells::DungeonCells;
 
 #[derive(Component, Debug, Default)]
 pub struct EntityColliders(pub Vec<DynamicHandle>);
@@ -67,6 +68,12 @@ fn add_own_colliders(world: &mut World, e: Entity) {
     let ((at, rot), scale, stage) = (super::child_colliders::pose(world, e), scale_of(world, e), world.get::<ColliderStage>(e).map_or(0, |s| s.0));
     let mut triggers = Vec::new();
     phys.library.instantiate_triggers(net.prefab_id, at, rot, scale, owner(net.id), &mut triggers);
+    let cells = world.get::<DungeonCells>(e).map(|c| c.0.clone()).unwrap_or_default();
+    for &(cell, p) in &cells {
+        let (p, q, one) = (p.into(), rsf_physics::math::Quat::IDENTITY, rsf_physics::math::Vec3::ONE);
+        phys.library.instantiate_triggers(cell, p, q, one, owner(net.id), &mut triggers);
+        phys.library.instantiate_stage(cell, p, q, one, owner(net.id), 0, &mut parts);
+    }
     if !triggers.is_empty() {
         let handles = triggers.into_iter().map(|c| phys.world.add_trigger(c)).collect();
         world.entity_mut(e).insert(EntityTriggers(handles));
@@ -243,6 +250,12 @@ fn remove_prefab_colliders(world: &mut World, e: Entity) {
             phys.world.remove_trigger(h);
         }
     }
+}
+
+/// The prefab colliders and triggers instantiated again (after a change to what they include).
+pub fn rebuild_colliders(world: &mut World, e: Entity) {
+    remove_prefab_colliders(world, e);
+    add_colliders(world, e);
 }
 
 /// After a transform change: the prefab colliders and triggers follow (rebuilt; entities have few parts).

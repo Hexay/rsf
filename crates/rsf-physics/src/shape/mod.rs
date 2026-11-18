@@ -148,7 +148,7 @@ impl Geom {
             feature: u32::MAX,
         };
         match self {
-            Geom::Box(obb) => ray_obb(origin, dir, max, obb).map(simple),
+            Geom::Box(obb) => ray_obb(origin, dir, max, obb).map(|(t, normal, point)| ShapeHit { t, point, normal, feature: u32::MAX }),
             Geom::Sphere { center, radius } => {
                 ray_sphere(origin, dir, max, *center, *radius).map(simple)
             }
