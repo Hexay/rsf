@@ -1,11 +1,13 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles31` (from fix-vehicles30 f03f9e42), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles33` (from fix-vehicles32 2b9a4ddf), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
+
+fix-vehicles33, fix-vehicles32: none needed.
 
 fix-vehicles31: `out/truth-stage/veh31/horse.json` → `out/truth/26139947/horse.json` (HorseDump:
 breeds' maxHealth; without it old-capture horse decay is skipped, as before).
@@ -147,7 +149,20 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 - clocks2-warp-s13 horse: with horse.json installed (staged run, 2026-11-18), no ridablehorse
   state diffs are left (state 175 → 168). The anchor line is absent because this capture has no
   untimed vehicle decays. Closed.
-- vehicles32 (2nd commit, NOT mergeable yet: vehicles4-helispawn-s27 differ 67 > 66):
+- vehicles33 (mergeable; 3 Regress-Accept trailers on 6d02b307, all vanilla kicks):
+  - helispawn #73 fixed (66). Two causes: (1) tools/replay `send_rounds`: one vanilla send is
+    captured once per viewer (per-player queue drains, 0.03–0.116 s apart); a later delivery to a
+    not-yet-reached viewer is no step when the first delivery became one. Held-back sends for
+    unchanged-pose openers were tried: every entity streamed in to 2 viewers became a send
+    (~800 one-step tracks), reverted. (2) server `track_sends`: a step ≤ 0.05 s after ours' own
+    send of that body (the mount's flags) is that send's delivery.
+  - AttemptMount's IsSeatClipping now runs under a Reject pin; a mountable without
+    eyePositionOverride (car module) throws → "RPC Error in RPC_WantsMount" kick, as vanilla.
+  - Open: horse fixed-update seat clips 175 vs vanilla 176 (horseupdate). Not a count bug: the
+    calls land in different windows (vanilla #25/#57/#30/#40, ours #50/#16/#41), i.e. the
+    VehicleFixedUpdate CheckBox hit timing on the ridden horse's pose. Pose-class, like the
+    rigid-body items above.
+- vehicles32 (2nd commit; its helispawn failure is fixed by vehicles33):
   - `clipping::vehicle_fixed_update` ports VehicleFixedUpdate's `clippingChecks == Always`
     CheckBox → CheckSeatsForClipping. It runs per fixed step for Engine vehicles and for a
     replay's pinned bodies (no Engine). Truth `clippingChecks`/`clippingAiChecks` come from
