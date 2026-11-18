@@ -37,8 +37,14 @@ beside it, it goes through.
 ## Open (next)
 
 - StorageMonitor save: both outputs' `niceName` missing in ours' state (vanilla "Power Out" /
-  "Passthrough"; truth has them, inputs are fine) — find where the deployed child's IoProto
-  loses them. Only `box.wooden.large`-type containers are `isMonitorable` (not woodbox).
+  "Passthrough"; truth has them). Lead: `base/deployer.rs spawn_child` treats every slot deploy
+  as a lock (inserts `LockState` + `BaseFlags::default()` on the monitor). Tried (2026-11-18,
+  reverted): `LockState` only for `BaseLock`, `OwnerId` otherwise → inputs' niceName went
+  missing too, plus `ownerInfo.steamid` and `ownership.reason` ("ownership.spawned", vanilla's
+  `OnDeployed` from the item) absent. So the IoProto template is not what loses the names; look
+  at what writes `ioEntity` / owner info for a deployed child (lock save? the replay's state
+  normalization of empty strings?) with `replay statediff` on `r*/replay/ours.end.sav`.
+  Only `box.wooden.large`-type containers are `isMonitorable` (not woodbox).
 - TeslaCoil OnRepair live: why the hammer swing doesn't repair (aim? cooldown?).
 - R3 flip on a neighbour change (a block destroyed over a machine): only the no-flip path is
   live-checked.
