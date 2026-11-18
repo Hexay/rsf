@@ -82,11 +82,16 @@ pub fn install(world: &mut World) {
         }
     };
     schedule::install(world, &data);
+    world.insert_resource(data);
+}
+
+/// The event entities' truth data and convars (no draws): before the save's entities run
+/// `ServerInit` (`lifecycle::init_restored`), which a restored cargo ship or heli reads.
+pub fn load_data(world: &mut World) {
     heli::install(world);
     cargo::install(world);
     ch47::install(world);
     bradley::install(world);
-    world.insert_resource(data);
 }
 
 /// `ServerInit` of the event entities.

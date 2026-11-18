@@ -96,7 +96,7 @@ fn take_all(world: &mut World, sources: Vec<ItemContainer>) -> Vec<Item> {
 
 /// port: ListEx.Shuffle(List, uint) — `Count` swaps of two `SeedRandom.Range` picks.
 #[crate::probe::hit]
-fn shuffle<T>(list: &mut [T], seed: u32) {
+pub(crate) fn shuffle<T>(list: &mut [T], seed: u32) {
     use crate::spawn::SpawnRng;
     let mut rng = crate::spawn::XorshiftRng(seed);
     let n = list.len() as i32;

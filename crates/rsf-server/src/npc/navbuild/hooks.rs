@@ -59,6 +59,7 @@ fn request(world: &mut DeferredWorld, e: Entity) {
 /// port: DecayEntity.QueueNavmeshRebuild — from the spawn types' init (`SPAWN_TYPES`).
 #[crate::probe::hit]
 pub fn on_spawn(world: &mut DeferredWorld, e: Entity) {
+    super::runtime::on_spawn(world, e);
     if world.contains_resource::<NavRequests>() && is_any(world, e, SPAWN_TYPES) {
         request(world, e);
     }
@@ -67,6 +68,7 @@ pub fn on_spawn(world: &mut DeferredWorld, e: Entity) {
 /// port: DecayEntity.DoServerDestroy's rebuild — and the other `KILL_TYPES`' destroy.
 #[crate::probe::hit]
 pub fn on_kill(world: &mut DeferredWorld, e: Entity) {
+    super::runtime::on_kill(world, e);
     if world.contains_resource::<NavRequests>() && is_any(world, e, KILL_TYPES) {
         request(world, e);
     }

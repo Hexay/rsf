@@ -2,8 +2,7 @@
 //! sync vars (weaver ids 0–2: `TimeToWipe` f32, `TimeToNextOpening` f32,
 //! `CurrentEntrancePortalDirection` int; `entity::sync_vars`). The save does not carry the
 //! invoke's phase: a replay snaps it onto vanilla's `PackedSyncVar` sends (pins `sync_sends`).
-//! Opening: `deep_sea_open`. Not ported: `CloseDeepSea` and the open state (wipe countdown,
-//! steps, radiation).
+//! Opening: `deep_sea_open`; open: `deep_sea_life`; closing: `deep_sea_close`.
 
 use std::ops::Range;
 
@@ -141,17 +140,32 @@ pub fn frame(world: &mut World) {
     }
 }
 
-/// port: DeepSeaManager.ServerTick — the closed branch.
+pub const SERVER_TICK: &str = "DeepSeaManager.ServerTick";
+
+/// port: DeepSeaManager.IsInsideDeepSea(Vector3) — `DeepSeaBounds`, centre (-5900, 0, 0), size 4000.
 #[crate::probe::hit]
-fn server_tick(world: &mut World, e: Entity) {
-    if ctx::has(world, e, OPEN) || ctx::has(world, e, BUSY) {
-        // TODO: the open state's TimeToWipe countdown, wipe steps and radiation volume.
-        return;
+pub fn is_inside_deep_sea(p: rsf_physics::Vec3) -> bool {
+    (p.x + 5900.0).abs() <= 2000.0 && p.y.abs() <= 2000.0 && p.z.abs() <= 2000.0
+}
+
+/// Lockstep runs `ServerTick` from its invoke list (the tap's boot phase): ours' own cadence off.
+pub fn hand_tick_to_lockstep(world: &mut World) {
+    if let Some(e) = instance(world) {
+        world.entity_mut(e).insert(DeepSeaTick(f32::INFINITY));
     }
-    let Some(v) = time_to_next_opening(world, e) else { return };
-    if v <= 0.0 {
-        crate::deep_sea_open::open(world, e);
-        return;
+}
+
+/// port: DeepSeaManager.ServerTick — the closed branch, then the open one
+/// ([`crate::deep_sea_life::open_tick`]).
+#[crate::probe::hit]
+pub fn server_tick(world: &mut World, e: Entity) {
+    if !ctx::has(world, e, OPEN) && !ctx::has(world, e, BUSY) {
+        let Some(v) = time_to_next_opening(world, e) else { return };
+        if v <= 0.0 {
+            crate::deep_sea_open::open(world, e);
+        } else {
+            set_time_to_next_opening(world, e, v - 1.0);
+        }
     }
-    set_time_to_next_opening(world, e, v - 1.0);
+    crate::deep_sea_life::open_tick(world, e);
 }
