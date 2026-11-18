@@ -4,6 +4,8 @@
 pub mod basic;
 pub mod bodies;
 pub mod chase;
+pub mod critter;
+pub mod critter_states;
 pub mod dead;
 pub mod env;
 pub mod eqs;
@@ -20,6 +22,14 @@ pub enum Kind {
     Attack,
     Flee,
     Dead,
+    /// `CritterAnimalFSM.State_Deactivate`.
+    Deactivate,
+    /// `State_PlayRandomAnimation` (the critters' idle).
+    RandomIdle,
+    /// `CritterAnimalFSM.State_Interested`.
+    Interested,
+    /// The critters' second `State_Flee` (`startle`).
+    Startle,
 }
 
 /// World-reading guards (`Trans_*`); the host answers them.
@@ -37,6 +47,15 @@ pub enum Leaf {
     HasStraightPathToTarget,
     /// `Trans_CanReachTarget_Slow`.
     CanReachTarget,
+    /// `CritterAnimalFSM.Trans_NoPlayerConnectionsInRange`: its own 5 s cache (`checked_at` None =
+    /// `Init`'s 999 s, so the first evaluation checks).
+    NoPlayerConnectionsInRange { no_players: bool, checked_at: Option<f32> },
+    /// `CritterAnimalFSM.Trans_RecentlyHurt`.
+    RecentlyHurt { threshold: f32 },
+    /// `CritterAnimalFSM.Trans_LoudNoiseNearby`.
+    LoudNoiseNearby,
+    /// `CritterAnimalFSM.Trans_IsInterestingLocationInRange`.
+    IsInterestingLocationInRange { search_radius: f32, topology: i32, timeout: f32 },
 }
 
 impl Leaf {
@@ -53,6 +72,10 @@ impl Leaf {
             Self::TargetInRange { .. } => "Rust.Ai.Gen2.Trans_TargetInRange",
             Self::HasStraightPathToTarget => "Rust.Ai.Gen2.Trans_HasStraightPathToTarget",
             Self::CanReachTarget => "Rust.Ai.Gen2.Trans_CanReachTarget_Slow",
+            Self::NoPlayerConnectionsInRange { .. } => "Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange",
+            Self::RecentlyHurt { .. } => "Rust.Ai.Gen2.CritterAnimalFSM+Trans_RecentlyHurt",
+            Self::LoudNoiseNearby => "Rust.Ai.Gen2.CritterAnimalFSM+Trans_LoudNoiseNearby",
+            Self::IsInterestingLocationInRange { .. } => "Rust.Ai.Gen2.CritterAnimalFSM+Trans_IsInterestingLocationInRange",
         }
     }
 }

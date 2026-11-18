@@ -1,0 +1,29 @@
+//! Writing a brain's pose back to its entity after the tick.
+
+use bevy_ecs::prelude::*;
+
+use crate::entity::groups::switch_group;
+use crate::entity::network::{send_network_group_change, send_network_update_position};
+use crate::entity::regroup::grid_group;
+use crate::entity::{Networkable, Transform, colliders};
+use crate::math::Vec3;
+
+/// The agent moved the owner: transform, colliders, its grid group, `SendNetworkUpdate_Position`.
+pub(super) fn place(world: &mut World, e: Entity, (p, q): ([f32; 3], [f32; 4])) {
+    let pos = Vec3::new(p[0], p[1], p[2]);
+    let r = crate::math::unity::euler_angles(rsf_physics::quat(q[0], q[1], q[2], q[3]));
+    let rot = Vec3::new(r.x, r.y, r.z);
+    let Some(mut tf) = world.get_mut::<Transform>(e) else { return };
+    if tf.position == pos && tf.rotation == rot {
+        return;
+    }
+    tf.position = pos;
+    tf.rotation = rot;
+    colliders::move_colliders(world, e);
+    let group = grid_group(world, e);
+    let was = world.get::<Networkable>(e).and_then(|n| n.group);
+    if was != Some(group) && switch_group(world, e, group) && was.is_some() {
+        send_network_group_change(world, e);
+    }
+    send_network_update_position(world, e);
+}

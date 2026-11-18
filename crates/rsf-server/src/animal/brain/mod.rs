@@ -5,10 +5,12 @@
 
 mod bite;
 mod convars;
+mod critter;
 mod death;
 mod env;
 mod host;
 mod hurt;
+mod place;
 mod restore;
 mod sight;
 mod trace;
@@ -23,7 +25,8 @@ use bevy_ecs::prelude::*;
 use rsf_ai::agent::Agent;
 use rsf_ai::animal::basic::{self, BasicHandles};
 use rsf_ai::animal::bodies::Bodies;
-use rsf_ai::fsm::Fsm;
+use rsf_ai::animal::critter::{self as critter_fsm, CritterHandles};
+use rsf_ai::fsm::{Fsm, StateId, TransId};
 use rsf_ai::montage::Montage;
 use rsf_ai::prefab::Prefab;
 use rsf_ai::senses::Senses;
@@ -89,13 +92,41 @@ pub(crate) struct Parts {
     pub clips: Vec<Clip>,
     /// `RootMotionPlayer.currentPlayState`.
     pub current: Option<usize>,
+    /// A `CritterAnimalFSM` owner's own state.
+    pub critter: Option<critter::Part>,
+}
+
+/// The guards the host fires from outside the tick (`attacked`: BasicAnimalFsm only).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Handles {
+    pub death: TransId,
+    pub attacked: Option<TransId>,
+    pub dead: StateId,
+}
+
+impl From<BasicHandles> for Handles {
+    fn from(h: BasicHandles) -> Self {
+        Self { death: h.death, attacked: Some(h.attacked), dead: h.dead }
+    }
+}
+
+impl From<CritterHandles> for Handles {
+    fn from(h: CritterHandles) -> Self {
+        Self { death: h.death, attacked: None, dead: h.dead }
+    }
 }
 
 #[derive(Component)]
 pub struct Brain {
     fsm: Fsm<Host>,
-    handles: BasicHandles,
+    handles: Handles,
     parts: Option<Excl<Parts>>,
+}
+
+impl Brain {
+    fn is_critter(&self) -> bool {
+        self.parts.as_ref().is_some_and(|p| p.0.prefab.critter.is_some())
+    }
 }
 
 /// Startup: `rsf.ai`'s prefab data and `rsf.navmesh` + `rsf.rustnative`'s navmesh.
@@ -123,6 +154,12 @@ pub fn covers(world: &World, e: Entity) -> bool {
     world.resource::<Prefabs>().get(n.prefab_id).is_some_and(|p| ai.prefabs.keys().any(|c| p.is(c)))
 }
 
+/// Whether `+rsf.ai.live` replaces `e`'s replay pins with ours' brain: covered and not a critter
+/// (docs/server/ANIMALS.md § Pins).
+pub fn drives_pinned(world: &World, e: Entity) -> bool {
+    world.get_resource::<Ai>().and_then(|ai| class_of(world, ai, e)).is_some_and(|p| p.critter.is_none())
+}
+
 /// The class prefab data of animal `e`, if it should get a brain.
 fn prefab_of(world: &World, ai: &Ai, e: Entity) -> Option<Arc<Prefab>> {
     let n = world.get::<Networkable>(e)?;
@@ -138,7 +175,12 @@ fn class_of(world: &World, ai: &Ai, e: Entity) -> Option<Arc<Prefab>> {
     ai.prefabs.iter().find(|(c, _)| p.is(c)).map(|(_, f)| f.clone())
 }
 
-/// `BasicAnimalFsm.InitShared` for every new animal of a known class.
+fn map<H: Into<Handles>>((f, h): (Fsm<Host>, H)) -> (Fsm<Host>, Handles) {
+    (f, h.into())
+}
+
+/// `BasicAnimalFsm.InitShared` / `CritterAnimalFSM.InitShared` for every new animal of a known
+/// class.
 fn attach(world: &mut World, ai: &mut Ai) {
     let fresh: Vec<Entity> = world.query_filtered::<Entity, (With<Networkable>, Without<Brain>)>().iter(world).collect();
     for e in fresh {
@@ -147,7 +189,7 @@ fn attach(world: &mut World, ai: &mut Ai) {
         }
         if world.resource::<crate::config::ServerConfig>().ai.live
             && let Some(uid) = world.get::<Networkable>(e).map(|n| n.id.0)
-            && class_of(world, ai, e).is_some()
+            && class_of(world, ai, e).is_some_and(|p| p.critter.is_none())
             && crate::animal::puppet::release(world, uid)
         {
             tracing::info!("rsf.ai.live: {uid} spawned in the window, its pins dropped");
@@ -156,13 +198,30 @@ fn attach(world: &mut World, ai: &mut Ai) {
         let Some(tf) = world.get::<Transform>(e).cloned() else { continue };
         let r = tf.rotation;
         let pose = (tf.position, crate::math::unity::euler(rsf_physics::v3(r.x, r.y, r.z)));
-        let agent = match (&mut ai.nav, prefab.agent.clone()) {
-            (Some(nav), Some(p)) => Some(Agent::new(nav.get_mut(), p, [pose.0.x, pose.0.y, pose.0.z], [pose.1.x, pose.1.y, pose.1.z, pose.1.w])),
+        let at = [pose.0.x, pose.0.y, pose.0.z];
+        let mut agent = match (&mut ai.nav, prefab.agent.clone()) {
+            (Some(nav), Some(p)) => Some(Agent::new(nav.get_mut(), p, at, [pose.1.x, pose.1.y, pose.1.z, pose.1.w])),
             _ => None,
         };
-        let (fsm, handles) = basic::build::<Host>(&prefab.basic);
+        // a critter's bind moves only its nav position: Deactivate pauses it before any agent tick
+        // writes the transform, which keeps the save's pose until Unpause's Warp (npc42 capture:
+        // rabbit 2690 next y 6.533 vs transform 6.469 from f0 to its death)
+        if prefab.critter.is_some()
+            && let Some(a) = &mut agent
+        {
+            a.position = at;
+        }
+        let now = world.resource::<crate::sim::SimTime>().now.as_secs_f64();
+        let ((fsm, handles), part) = match &prefab.critter {
+            Some(c) => {
+                // TimeSinceLastInterest = 0 at InitShared
+                let mind = critter_fsm::Mind { location: None, last_interest: now as f32 };
+                (map(critter_fsm::build::<Host>(c)), Some(critter::Part { mind, ..Default::default() }))
+            }
+            None => (map(basic::build::<Host>(&prefab.basic)), None),
+        };
         let sight = Sight { params: prefab.sight.clone(), ..Sight::default() };
-        let parts = Parts { senses: prefab.senses.clone(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None };
+        let parts = Parts { senses: prefab.senses.clone(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part };
         world.entity_mut(e).insert(Brain { fsm, handles, parts: Some(Excl(parts)) });
     }
 }

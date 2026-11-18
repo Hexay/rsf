@@ -20,8 +20,7 @@ pub(super) fn spawned(world: &mut World, uid: u64, p: [f32; 3]) {
 }
 
 pub(super) fn record(world: &mut World, e: Entity, uid: u64) {
-    let start = world.get_resource::<crate::determinism::start::StartFrame>().map_or(0, |s| s.frame);
-    let frame = world.resource::<crate::sim::SimTime>().frame.saturating_sub(start);
+    let frame = crate::npc::poses::det_frame(world);
     let Some(p) = world.get::<Transform>(e).map(|t| t.position) else { return };
     if let Some(mut r) = world.get_resource_mut::<Sci2Poses>() {
         r.ticks.push((frame, uid, [p.x, p.y, p.z]));

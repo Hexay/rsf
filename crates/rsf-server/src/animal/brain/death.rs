@@ -19,9 +19,14 @@ pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     let len = d.length();
     let normal = if len > 1e-5 { d * (1.0 / len) } else { rsf_physics::Vec3::ZERO };
     let b = &mut *brain;
+    let critter = b.is_critter();
     if let Some(p) = b.parts.as_mut().map(|p| p.get_mut()) {
         p.death_hit = Some([normal.x, normal.y, normal.z]);
-        p.corpse = p.agent.take().map(|a| Corpse { speed: a.desired, speeds: a.p.speeds, rotation: a.rotation });
+        p.corpse = p.agent.as_ref().map(|a| Corpse { speed: a.desired, speeds: a.p.speeds, rotation: a.rotation });
+        // a critter's agent stays: leaving Deactivate unpauses it (Warp) on the way to Dead
+        if !critter {
+            p.agent = None;
+        }
     }
     b.fsm.trigger(now, b.handles.death, Some(()));
 }
