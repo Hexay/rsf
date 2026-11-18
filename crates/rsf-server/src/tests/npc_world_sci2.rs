@@ -83,14 +83,15 @@ pub fn report(dir: &std::path::Path, ours: &Sci2Poses) -> Score {
         println!("scientist2 poses at offset {k}: {:?}", tally(&want, &ours, k).0);
     }
     let (s, first) = tally(&want, &ours, 0);
-    let mut per: BTreeMap<u64, (usize, usize)> = BTreeMap::new();
+    let mut per: BTreeMap<u64, (usize, usize, usize)> = BTreeMap::new();
     for (k, v) in &want {
         let e = per.entry(k.1).or_default();
         e.0 += 1;
         e.1 += usize::from(ours.get(k).is_some_and(|o| d2(*o, *v) <= 1e-4));
+        e.2 += usize::from(ours.get(k).is_some_and(|o| o.map(f32::to_bits) == v.map(f32::to_bits)));
     }
-    let paired: Vec<String> = per.iter().filter(|p| ids.values().any(|v| v == p.0)).map(|(id, (n, ok))| format!("{id}:{ok}/{n}")).collect();
-    println!("scientist2 paired (id: within 1 cm / rows): {}", paired.join(" "));
+    let paired: Vec<String> = per.iter().filter(|p| ids.values().any(|v| v == p.0)).map(|(id, (n, ok, ex))| format!("{id}:{ex}/{ok}/{n}")).collect();
+    println!("scientist2 paired (id: exact / within 1 cm / rows): {}", paired.join(" "));
     let mut by_frame: Vec<(u64, u64)> = first.into_iter().map(|(id, f)| (f, id)).collect();
     by_frame.sort_unstable();
     println!("scientist2 first strays (frame, id): {:?}", &by_frame[..by_frame.len().min(8)]);

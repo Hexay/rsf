@@ -51,11 +51,68 @@ namespace Rsf.Truth
                 var dw = go != null ? go.GetComponent<NPCDwelling>() : null;
                 if (dw != null) dwellings.Add(Dwelling(ser, e.Key, e.Value, dw, go.transform));
             }
+            var entityZones = new List<object>();
+            foreach (var e in Game.Entities())
+            {
+                var go = Game.Prefab(e.Key);
+                if (go != null) EntityZones(ser, e.Key, e.Value, go, entityZones);
+            }
             var tree = Out.Obj();
             tree["prefabs"] = prefabs;
             tree["zones"] = zones;
             tree["dwellings"] = dwellings;
-            o.Write("npcs.json", tree, prefabs.Count + zones.Count + dwellings.Count);
+            tree["entityZones"] = entityZones;
+            o.Write("npcs.json", tree, prefabs.Count + zones.Count + dwellings.Count + entityZones.Count);
+        }
+
+        /// <summary>
+        /// An entity prefab's own <c>AIInformationZone</c>s and <c>WakeAIZ</c>s (ghost ships, deep sea
+        /// islands: they register at spawn), root space; each wake's zones as indices into the
+        /// prefab's zone list (Init's <c>zones</c>, else <c>parent.GetComponentInChildren</c>). Also an NPC
+        /// prefab's <c>NpcSleepingComponent.componentsToSleep</c> types.
+        /// </summary>
+        private static void EntityZones(Ser ser, string path, uint id, GameObject go, List<object> outList)
+        {
+            var root = go.transform;
+            var inv = Quaternion.Inverse(root.rotation);
+            var zs = go.GetComponentsInChildren<AIInformationZone>(true);
+            var ws = go.GetComponentsInChildren<WakeAIZ>(true);
+            var sleeper = go.GetComponent<Rust.Ai.Gen2.NpcSleepingComponent>();
+            if (zs.Length == 0 && ws.Length == 0 && sleeper == null) return;
+            var zones = new List<object>();
+            foreach (var z in zs)
+                zones.Add(new SortedDictionary<string, object>
+                {
+                    ["$path"] = VehicleDump.Path(z.transform, null), ["position"] = ser.Value(root.InverseTransformPoint(z.transform.position)),
+                    ["rotation"] = ser.Value(inv * z.transform.rotation), ["lossyScale"] = ser.Value(z.transform.lossyScale),
+                    ["bounds"] = ser.Value(z.bounds), ["virtual"] = z.Virtual, ["shouldSleepAI"] = z.ShouldSleepAI,
+                    ["active"] = z.gameObject.activeInHierarchy && z.enabled,
+                });
+            var wakes = new List<object>();
+            foreach (var w in ws)
+            {
+                var idx = new List<object>();
+                if (w.zones != null && w.zones.Count > 0)
+                    foreach (var z in w.zones) idx.Add(System.Array.IndexOf(zs, z));
+                else
+                    idx.Add(System.Array.IndexOf(zs, (w.transform.parent ?? w.transform).GetComponentInChildren<AIInformationZone>()));
+                wakes.Add(new SortedDictionary<string, object>
+                {
+                    ["$path"] = VehicleDump.Path(w.transform, null), ["position"] = ser.Value(root.InverseTransformPoint(w.transform.position)),
+                    ["rotation"] = ser.Value(inv * w.transform.rotation), ["size"] = ser.Value(w.size), ["isBox"] = w.isBox,
+                    ["sleepDelaySeconds"] = w.sleepDelaySeconds, ["zones"] = idx,
+                });
+            }
+            var sleep = new List<object>();
+            if (sleeper != null)
+                foreach (var c in sleeper.componentsToSleep) sleep.Add(c != null ? c.GetType().Name : null);
+            var rec = Out.Obj();
+            rec["path"] = path;
+            rec["prefabID"] = id;
+            rec["zones"] = zones;
+            rec["wakes"] = wakes;
+            rec["componentsToSleep"] = sleeper != null ? sleep : null;
+            outList.Add(rec);
         }
 
         /// <summary>`NavMesh.GetSettingsByID` (the agent's `agentTypeRadius` source; id -1 when unknown).</summary>

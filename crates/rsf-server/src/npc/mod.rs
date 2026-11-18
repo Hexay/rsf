@@ -7,6 +7,7 @@
 pub mod brain;
 pub mod corpse;
 pub mod damage;
+pub mod entity_zones;
 pub mod equip;
 pub mod navbuild;
 pub mod pins;

@@ -89,6 +89,7 @@ pub struct NpcData {
     pub classes: HashMap<u32, Arc<NpcClass>>,
     pub zones: Vec<Zone>,
     pub dwellings: HashMap<u32, DwellingPoints>,
+    pub entity_zones: HashMap<u32, crate::npc::entity_zones::EntityZoneDef>,
 }
 
 fn v3(v: Option<&Value>) -> V3 {
@@ -197,7 +198,7 @@ pub fn load(npcs: &Path, designs: &Path) -> Result<NpcData, String> {
     }
     let zones = v.get("zones").and_then(Value::as_array).into_iter().flatten().map(zone).collect();
     let dwellings = v.get("dwellings").and_then(Value::as_array).into_iter().flatten().filter_map(dwelling).collect();
-    Ok(NpcData { classes, zones, dwellings })
+    Ok(NpcData { classes, zones, dwellings, entity_zones: crate::npc::entity_zones::parse(&v) })
 }
 
 /// Point handles: `(zone + 1) << 16 | cover << 15 | index` (0 is never one).

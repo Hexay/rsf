@@ -212,6 +212,11 @@ The host owns the world for the tick (`std::mem::take`) and the bound navmesh (m
 `NpcAi`). Not wired: senses (HasTarget false, so every target branch short-circuits), blackboard,
 `NpcZone`s (no truth dump: every point inside), `TryOpenDoors`, the `isScientist` eye rotation,
 networked anim flags, moving nav spaces (ghost ships).
+Sleep (`npc/entity_zones.rs`, npcs.json `entityZones`: an entity prefab's own AIInformationZones and
+WakeAIZs, root space): a ghost ship's zone sleeps at spawn (its WakeAIZ's Init) and every scientist
+spawning in it registers asleep (`NpcSleepingComponent`: no FSM or agent tick, Limbo), so vanilla's
+ghost scientists stand on their spawn sample (probe `SetSleeping`, out/npc36/vghost3). A non-NPC
+player inside the 500 m sphere wakes them; the WakeAIZ invoke's jitter draw is not ported.
 Spawn: `SpawnGroup.GetSpawnPoint` samples a Gen2 prefab's point on the navmesh (2 m,
 `events_api::navmesh_hit`), else the next point.
 Score (`tests/npc_world_sci2.rs`, printed by `task npc:world`): ours' pose after each tick vs

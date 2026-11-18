@@ -109,6 +109,7 @@ fn deepsea_cycle_matches_vanilla() {
         c.determ.randlog = std::env::var("RSF_DEEPSEA_RANDLOG").ok().map(Into::into);
         if std::env::var("RSF_DEEPSEA_NAV").is_ok_and(|v| v == "1") {
             live_npcs(c);
+            c.ai.npcs = std::env::var("RSF_NPC_TRUTH").ok().map(Into::into);
             // builds need a navmesh with its build payload (a det capture's start.navmesh)
             c.ai.navmesh = Some(std::env::var("RSF_DEEPSEA_NAVMESH").unwrap_or_else(|_| format!("{OUT}/vectors/npcw7/start.navmesh")).into());
             c.ai.navtiles_sync = true;

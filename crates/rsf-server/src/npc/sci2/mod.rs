@@ -37,6 +37,32 @@ pub struct Sci2Brain {
     #[allow(dead_code)]
     handles: Handles,
     parts: Option<Excl<Parts>>,
+    /// `NpcSleepingComponent` asleep: `componentsToSleep` (the FSM, shooting, the agent) off.
+    sleeping: bool,
+}
+
+#[crate::probe::hit]
+/// port: Rust.Ai.Gen2.NpcSleepingComponent.SetSleeping — the flag and `limitNetworking` (asleep:
+/// into Limbo; awake: back to its grid group). TODO: the agent's OnDisable/OnEnable, the FSM's
+/// `_lastTickTime` reset.
+fn set_sleeping(world: &mut World, e: Entity, brain: &mut Sci2Brain, on: bool) {
+    use crate::entity::groups::switch_group;
+    use crate::entity::network::send_network_group_change;
+    use crate::entity::saved::LimitNetworking;
+    if brain.sleeping == on {
+        return;
+    }
+    brain.sleeping = on;
+    let group = if on {
+        world.entity_mut(e).insert(LimitNetworking);
+        crate::entity::visibility::LIMBO_GROUP
+    } else {
+        world.entity_mut(e).remove::<LimitNetworking>();
+        crate::entity::regroup::grid_group(world, e)
+    };
+    if switch_group(world, e, group) {
+        send_network_group_change(world, e);
+    }
 }
 
 /// scientist2.prefab's `RustNavMeshAgent` (capture deepsea-npc32, scientist-slim.jsonl agent
@@ -113,7 +139,20 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         let (fsm, handles) = graph::build::<Host>();
         let patrol = Patrol { speed: 1, ..Patrol::default() };
         let parts = Parts { agent, bound, patrol, relaxed: false };
-        world.entity_mut(e).insert(Sci2Brain { fsm, handles, parts: Some(Excl::new(parts)) });
+        let mut brain = Sci2Brain { fsm, handles, parts: Some(Excl::new(parts)), sleeping: false };
+        if crate::npc::entity_zones::register(world, e, p) {
+            set_sleeping(world, e, &mut brain, true);
+        }
+        world.entity_mut(e).insert(brain);
+    }
+}
+
+/// The wakes' transitions applied to their scientists.
+fn apply_wakes(world: &mut World) {
+    for (e, wake) in crate::npc::entity_zones::tick(world) {
+        let Some(mut brain) = world.get_entity_mut(e).ok().and_then(|mut m| m.take::<Sci2Brain>()) else { continue };
+        set_sleeping(world, e, &mut brain, !wake);
+        world.entity_mut(e).insert(brain);
     }
 }
 
@@ -124,10 +163,15 @@ pub fn frame(world: &mut World) {
     }
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
     attach(world, &mut ai);
+    apply_wakes(world);
     let mut brains: Vec<(u64, Entity)> = world.query_filtered::<(Entity, &Networkable), With<Sci2Brain>>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
     brains.sort_unstable_by_key(|b| b.0);
     for (uid, e) in brains {
         if world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
+            continue;
+        }
+        if world.get::<Sci2Brain>(e).is_some_and(|b| b.sleeping) {
+            poses::record(world, e, uid);
             continue;
         }
         let Some(mut brain) = world.entity_mut(e).take::<Sci2Brain>() else { continue };

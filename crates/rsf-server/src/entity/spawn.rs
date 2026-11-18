@@ -113,21 +113,20 @@ pub fn create_prefab(
 /// [`spawn_prefab`] for any prefab type: `ServerInit` (the
 /// type's state, NPC spawn-group init), the first network update, then its children.
 pub fn create_entity(world: &mut World, prefab: u32, position: Vec3, rotation: Vec3) -> Option<Entity> {
-    create_entity_then(world, prefab, position, rotation, |_, _| {})
+    create_entity_with(world, prefab, position, rotation, ())
 }
 
 /// [`create_entity`] with a quaternion (`CreateEntity(path, pos, rot)`): the transform keeps it
-/// as stored (`StoredRotation`), its children placed under that.
+/// as stored (`StoredRotation`, in the spawn bundle: colliders and navmesh builds pose by it),
+/// its children placed under that.
 pub fn create_entity_rotated(world: &mut World, prefab: u32, position: Vec3, rotation: rsf_physics::Quat) -> Option<Entity> {
     let stored = super::bounds::StoredRotation::new(rotation);
-    create_entity_then(world, prefab, position, stored.euler, |w, e| {
-        w.entity_mut(e).insert(stored);
-    })
+    create_entity_with(world, prefab, position, stored.euler, stored)
 }
 
-fn create_entity_then(world: &mut World, prefab: u32, position: Vec3, rotation: Vec3, before: impl FnOnce(&mut World, Entity)) -> Option<Entity> {
-    let e = create_prefab(world, prefab, position, rotation, Vec3::new(1.0, 1.0, 1.0))?;
-    before(world, e);
+fn create_entity_with(world: &mut World, prefab: u32, position: Vec3, rotation: Vec3, extra: impl Bundle) -> Option<Entity> {
+    let e = create_prefab_with(world, None, prefab, position, rotation, Vec3::new(1.0, 1.0, 1.0), extra)?;
+    crate::npc::entity_zones::on_spawn(world, e);
     crate::building::unplanned::before_server_init(world, e);
     crate::lifecycle::server_init(world, e);
     crate::spawn_group::npc_server_init(world, e);
