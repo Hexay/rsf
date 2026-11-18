@@ -32,7 +32,19 @@ fix-gatherfarm13 (off fix-gatherfarm12 5f0afdc8, + origin/master 048e10fb). Trut
   phase/lastHappinessTick is unsaved (starts as on a load: first tick +10 s). Lead: Heal's
   SendNetworkUpdate every 10 s networks the stats — the capture's chicken updates could pin the
   phase. Botfarm coop repro not run (hatching takes 30 min; no debug fill command).
-- Spoil per-frame pinning (goal 3): not started.
+- social2-poi-s38 accepted (trailer on 09322344, pin fix-gatherfarm14-pin; 99add7c2 is the code).
+- Next: metabolism tick lead. Player 34185 (social2-poi-s38) is 1–2 ulps off at the end save
+  across the whole fit interval, so the TOD phase is not the cause: check which frame ours runs the
+  last RunMetabolism / InventoryUpdate before the save versus vanilla (most pinned entries also
+  differ by one 0.1 s inventory tick at the window end; herd2-savepose: ours one tick past). Start
+  from `tod::late_hour` and the metabolism timer phase at the load; probe both with a frame
+  capture (ClockTap `frames`) rather than reasoning from the decompile.
+- Next: spoil per-frame pinning (goal 3, not started). The spoil queue round-robins 7 items a
+  frame (fix-gatherfarm12, below), which is approximate. Recorded spoil jobs (2–17 a frame,
+  median ~7; vanilla's ObjectWorkQueue budget is wall time) should pin the per-frame count where
+  the capture has them, through a `clocks/pins.rs` field like `tod_t`, with the 7-item round
+  robin kept as the fallback. If batch 15's failures (itemact-consume-s5, inv3-corpseuids-s8, …)
+  turn out to come from fix-gatherfarm13-pin's spoil queue or deathInfo, take that first.
 
 fix-gatherfarm12 (off fix-gatherfarm11 a1fad3c0, no master merge). Truth: none new.
 - Ranking: `tools/regress-causes.py` (triage causes over each entry's newest `last-*`, digits
