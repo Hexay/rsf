@@ -26,9 +26,6 @@ fn several_players_spawn_and_tick_on_their_own_pins() {
     assert_eq!(p.spawn_of(12), None);
     let inv = &p.inventory;
     assert_eq!((inv.ticks_of(11), inv.ticks_of(12)), (&[2.0][..], &[1.0][..]));
-    let periods = [0.0, 58.0, 30.0].map(|at| inv.period_of(11, at));
-    assert_eq!(periods, [Some(0.1007), Some(0.0991), None], "each wake takes its own first run's fit");
-    assert_eq!(inv.period_of(12, 0.0), None);
 }
 
 #[test]

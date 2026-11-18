@@ -1,4 +1,26 @@
-# gatherfarm handover (2026-11-18, twenty-first pass: fix-gatherfarm20)
+# gatherfarm handover (2026-11-18, twenty-second pass: fix-gatherfarm21)
+
+fix-gatherfarm21 (off fix-gatherfarm20 62556617, merged origin/master 418f42e4). Truth: staged
+out/truth-stage/gf21/unitymath_icalls.json (RSF_TRUTH_ONLY, seed 12345; AnimationCurve icalls;
+not installed). Vanilla: only that truth boot on 26139947-gf2, shut down by the script.
+- AnimationCurve.Evaluate (goal 1): disassembled (Evaluate_Injected 0x7da970 → 0xc138a0, cache
+  0xc13e50). Cache = ((c0·s+c1)·s+m1)·s+v with inv = 1/max(dx,1e-4), c0 = (d1+d2−2dy)·inv²·inv,
+  c1 = (3dy−2d1−d2)·inv², constant only on a +∞ tangent. 328/329 GetTemperature reads exact
+  (scratch gf21/curvefit2.py); the last is one TOD frame (hour 82 ulps). Home: rsf_farm::curve.
+- Tree additions (goal 3): `gather::tree_addition` (TryAdd/TryKill, NaturalBeehive.OnDied swarm).
+  Replays: the draw's outcome is vanilla's, beehives come as unsaved world pins and are linked by
+  spawn point. temperature-r3 3 → 0 differ. Left there: honeycomb amount (vanilla 4, ours 6: the
+  pinned hive's loot is ours' roll; a loot pin from the drop would fix it), trees 31291–95 (a
+  spawn-population tick out of range), BeeSwarmAI not ported. The bot's health/bleeding row is
+  not bees: six live-AI animal bites (animal/brain/bite.rs, 5/5/1 every 2 s from 47.5 s) — animals line.
+- Batch 19 regressions: the per-wake fitted InventoryUpdate repeat (gf18) is gone; replays run
+  0.1. bagpose-savedlaunch-s6, inv5-weaponmod-s30, held-loot-s39 (#37 back), hang-spread-s29 pass;
+  alloweditems-workbench-s39 already passed on gf20's tip. tools/replay still writes
+  `inventory_periods`; the server ignores it.
+- Calories (goal 2): not reached. combat3-metabolism-s2: ours keeps 0.004–0.04 more calories
+  (ratio to hydration ≈5.6) with equal health; vanilla probe has 31 BasePlayer.Heal records.
+  Making `metabolism::update::heal` a probe port recorded nothing (not in the entry's armed set);
+  next: arm it in the probe config, pair Heal times/amounts.
 
 fix-gatherfarm20 (off fix-gatherfarm19 70cbf6ee, no master merge). Truth: none new. Vanilla:
 repro-gf20 on install 26139947-gf2 (port 29460), down. Captures out/botfarm/repro-gf20/r1..r3
