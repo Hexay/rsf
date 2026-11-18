@@ -35,7 +35,19 @@ PlayerInventory.cs (GetDropVelocity).
   `PlayerMetabolism.RunMetabolism` probes, tools/replay `probe_metabolism`): the tick counts
   admitted updates, so a vanilla hitch (an update lost) or a different EnterGame frame moves it by
   125 ms steps for the rest of the life — hunt-3: most players ±1 update off, some 5. With the pin
-  a user's tick runs on the admitted update within ±62.5 ms of vanilla's, with its `delta`.
+  a user's tick runs on the admitted update within ±62.5 ms of vanilla's, with its `delta`; one
+  taken ahead of its stamp waits for it (`pins::defer` / `run_deferred`): the pinned update grid
+  runs `SEND_LAG` ahead of the frame's stamps, and vanilla finalizes the ticks it received that
+  frame before RunMetabolism (`estimatedSpeed2D` → heartrate target; combat3-metabolism-s2
+  31.6 s: ours read the previous tick). It keeps the admission frame's late TOD hour
+  (`Metabolism::frame_hour`): run on a later frame's hour, 7 of 108 cold targets moved a step.
+- **Tick dt pin** (`pins::velocity_dt`, `rsf.pins` `velocity_dts_by_user` from vanilla's
+  `BasePlayer.UpdateEstimatedVelocity` probes): `TickDeltaTime` is vanilla's frames' dts summed
+  between finalizes; a capture without ClockTap `frames` leaves ours the stamps' spacing (p5–p95
+  ±4 ms on combat3-metabolism-s2, finalize stamps equal within 0.3 ms). A moving tick path the
+  probe recorded takes vanilla's dt. Probes cap at ~half the calls (`capped`), so the rest keep
+  ours. combat3-metabolism-s2 with both: heartrate targets equal 84 → 94 of 108, all heartrate-rate
+  MoveTowards 193 → 203 of 217, temperature targets 94 → 96; the rest have capped vanilla probes.
 - **Offline** (`metabolism::offline`, port of `OfflineMetabolism`): `InvokeRandomized(1, 1, 0.1)`
   from StartSleeping (respawn, load, disconnect) until EndSleeping; each call adds 1 s and runs
   once past 1 s (so 2 s ticks; mixed deltas where it overlaps the online update). The jitter is

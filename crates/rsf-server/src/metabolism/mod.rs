@@ -50,6 +50,10 @@ pub struct Metabolism {
     pub since_tick: f32,
     /// Replays: the last pinned tick taken (pins' clock, `pins::pinned_tick`).
     pub pinned_upto: f64,
+    /// Replays: a pinned tick taken before its stamp, `(t, delta)` (`pins::run_deferred`).
+    pub deferred: Option<(f64, f32)>,
+    /// Its admission frame's late TOD hour, read while it runs (`environment::late_temperature`).
+    pub frame_hour: Option<f32>,
     /// The OfflineMetabolism invoke's next run (sim seconds), while asleep (`offline`). A field,
     /// not a component: adding one moves the player's archetype and reorders player queries.
     pub offline_next: Option<f32>,
@@ -78,6 +82,8 @@ impl Default for Metabolism {
             sent_health: 0.0,
             since_tick: 0.0,
             pinned_upto: f64::NEG_INFINITY,
+            deferred: None,
+            frame_hour: None,
             offline_next: None,
         };
         m.reset();

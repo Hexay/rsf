@@ -45,12 +45,13 @@ pub fn update_metabolism(world: &mut World, players: &[Entity]) {
         }
         let upto = super::get_mut(world, e).pinned_upto;
         let pinned = super::pins::pinned_tick(world, e, dt, upto);
+        let at = (crate::populate::pinned::clock(world).unwrap_or(f64::INFINITY), super::tod::late_hour(world));
         let mut m = super::get_mut(world, e);
         m.since_tick += dt;
         let due = match pinned {
-            Some(tick) => tick.map(|(t, delta)| {
+            Some(tick) => tick.and_then(|(t, delta)| {
                 m.pinned_upto = t;
-                delta
+                super::pins::defer(&mut m, t, delta, at)
             }),
             None => (m.since_tick > METABOLISM_TICK).then_some(m.since_tick),
         };

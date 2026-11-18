@@ -1,4 +1,27 @@
-# gatherfarm handover (2026-11-18, twenty-third pass: fix-gatherfarm22)
+# gatherfarm handover (2026-11-18, twenty-fourth pass: fix-gatherfarm23)
+
+fix-gatherfarm23 (off fix-gatherfarm22 c49e048a, merged origin/master aa6a7bd2 clean). Truth: none.
+Vanilla: none. Scratch gf23/ (evpair.py, calrate.py, mtcount.py, around.py, evmatch.py, frames.py,
+offsets.py, rep.sh); staged replays out/truth-stage/gf23/.
+- Calories (goal 2), combat3-metabolism-s2: tick paths (lastPos/currentPos) equal vanilla's; finalize
+  stamps equal within 0.3 ms (p5–p95). Two inputs differed: (a) order: the pinned metabolism tick
+  ran on the update grid (`SEND_LAG` ahead of stamps) before a tick vanilla finalized earlier in that
+  frame (31.6 s: 0.4829 vs 0.3505 = previous tick's speed); (b) `TickDeltaTime` = vanilla's frame dts
+  summed, ours the stamps' spacing (±4 ms, no ClockTap frames in hunt-3). Fix: `metabolism::pins::
+  defer`/`run_deferred` (waits for the stamp, keeps the admission frame's TOD hour) + pin
+  `velocity_dts_by_user` (vanilla's probed dt per moving path). Heartrate targets 84 → 94 / 108,
+  temperature targets 94 → 96, state 906 (master 907). Left: ticks whose vanilla EV probe is `capped`
+  (~half): unpinnable without a full-rate capture. Calories rows remain (108.871 vs 108.848).
+- TOD (goal 3), s33: frame records contiguous (tt residuals ≤ 0.1 ms) and the warp offset constant
+  (0.28 ms over the window), so the frame-dt reconstruction is not the drift. Matching each sample
+  independently (any phase of 256, load frame shifted −4..+4): at most 1 of 23 samples equal. Ours'
+  values are off vanilla's ladder by whole ms, drifting +70000 → −340000 ticks over the window
+  (hour 12.07–12.35): per-step AddHours increments differ, i.e. TOD_Time.Update arithmetic is not
+  bit-exact at hour ~12 (exact at r1's 9.5 h). Not recoverable from dateTime samples without
+  fitting; the "3e6 behind" is one step plus that drift. Next: TOD_Time.Update probe at hour ~12
+  (repro, `env.time 12`), pair per-frame hour/timeFraction. The three accepted entries unchanged.
+- Regress (filtered): s14 74 → 72, social2-poi-s38 423 → 414, life5-tod 321 → 320, combat3 906,
+  bagpose 85; s33 97, ids3 67 as accepted; temperature-r1/r2, held-loot-s39 unchanged.
 
 fix-gatherfarm22 (off fix-gatherfarm21 ae39ee31, no master merge). Truth: staged
 out/truth-stage/gf22/curves/curves.json (RSF_TRUTH_ONLY=curves, seed 12345 / 1000; oracle only,
