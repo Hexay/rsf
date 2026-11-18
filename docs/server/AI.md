@@ -18,7 +18,7 @@ senses, prefab params, RNG sites), `research/ai/locomotion.md` (navmesh), `resea
 | Guards: IsHealthBelow, HasTarget, IsAfraidOfTarget, TargetIsInSafeZone, IsTargetInWater (non-players), TargetInRange (no player prediction), IsNavmeshReady | `life/script.rs` (oracle host), `rsf-server animal/brain/host.rs` | life oracle |
 | Senses: NPCTeam stances, CanTarget, FindTarget, ShouldRefreshFast, NoteAttacker, TrySetTarget, TickTargeting (score + `BaseEntity.Distance` = OBB closest point) | `senses.rs` | life oracle |
 | Sight: `SenseComponent.Tick` (refresh interval, sphere query, `UpdateEntityVisibility` → `IsInAnyRange` cone/rectangle/touch, LOS for players, clarity), `VisibilityStatus` upkeep and forgetting, Dictionary slot order, Hurt's simulated sighting | `vision/` | sight oracle |
-| Scientist2FSM graph (`InitShared`, `AddTickBranchingTrans`, shared guard instances), State_Patrol (`TrySetPatrolDestination`), State_PatrolIdle, `overrideDirectionWS` rotation | `scientist/`, `agent/tick.rs` | unit (`tests/scientist.rs`); not wired in the server |
+| Scientist2FSM graph (`InitShared`, `AddTickBranchingTrans`, shared guard instances), State_Patrol (`TrySetPatrolDestination`), State_PatrolIdle, `overrideDirectionWS` rotation | `scientist/`, `agent/tick.rs` | unit (`tests/scientist.rs`); server host § Scientist2, npcw1 poses |
 | Blackboard, NPCEncounterTimer | `blackboard.rs`, `encounter.rs` | unit |
 | `UnityEngine.Random` (xorshift128) | `rng.rs` | life oracle (state after every call) |
 | Navmesh queries, corridors (`RecastWrapper.Corridor*`), runtime tile/door edits, tile builds | `rsf-nav` | nav oracle, `+rsf.navtiles` |
@@ -199,6 +199,23 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
 Pin drop: regress entries with `live_animals = true` run `+rsf.ai.live 1`; only captures with
 `gen2_state` records may carry it (REPLAY.md § Regression set). Old captures (a trial passed 36 of
 156) mostly gain `destroy/spawn <animal>(other)` diffs: ours roams elsewhere than vanilla's animal.
+
+### Scientist2 (`npc/sci2/`, `+rsf.npc.live 1`)
+
+Every `ScientistNPC2` (oil rig spawners; puzzle reset respawn) gets a `Sci2Brain` at its first frame:
+Scientist2FSM graph, agent bound where it stands (`Navs::bind_at`: the rig's static independent
+navmesh), prefab agent values in `sci2::agent_params` (capture deepsea-npc32). Per frame, ascending
+net id, after the Gen1 brains: FSM tick then agent tick (vanilla's `FSMComponent.BudgetedUpdate`
+then `RustNavMeshAgent.TickEnabledComponents`; DetClock runs every queued FSM), lockstep's clock.
+The host owns the world for the tick (`std::mem::take`) and the bound navmesh (moved out of
+`NpcAi`). Not wired: senses (HasTarget false, so every target branch short-circuits), blackboard,
+`NpcZone`s (no truth dump: every point inside), `TryOpenDoors`, the `isScientist` eye rotation,
+networked anim flags, moving nav spaces (ghost ships).
+Spawn: `SpawnGroup.GetSpawnPoint` samples a Gen2 prefab's point on the navmesh (2 m,
+`events_api::navmesh_hit`), else the next point.
+Score (`tests/npc_world_sci2.rs`, printed by `task npc:world`): ours' pose after each tick vs
+npcw1's det-invokes `NetworkPositionTick ScientistNPC2` rows, ids paired by spawn pose (vanilla's
+`SendGlobalNetworkUpdate` row). `RSF_SCI2_ID=<vanilla id>` prints one scientist's first stray.
 
 ## Trace and mid-life restore
 

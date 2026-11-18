@@ -823,6 +823,34 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc33 (not gated; ungated push at handover; base fix-npc33m-pin aa11ecce)
+
+- Scientist2 brain host wired (`npc/sci2/`, AI.md § Scientist2; only with `+rsf.npc.live 1`):
+  graph + patrol bodies over the rsf-ai agent on the rig's independent navmesh, FSM then agent per
+  frame on lockstep's clock. rsf-ai: `Agent.last_valid_path`, `remaining_distance`; door openers
+  now take the unbatched move (only swimmers stay unported; TryOpenDoors is a host TODO).
+- Score (`tests/npc_world_sci2.rs`, in `task npc:world`'s output): 41 scientists, 62548 vanilla
+  `NetworkPositionTick` rows. Ids pair by spawn pose (ours' ids run 11 below vanilla's): only 11 of
+  41 pair. Of those, 4382 1491/1523 and 4388 1493/1526 rows within 1 cm (the patrol cycle runs as
+  vanilla's); the other 9 stray from f164 (their patrol draws or spawn circles are off). Totals:
+  exact 2159, ≤1 cm 2984, ≤1 m 3476, 46127 unpaired.
+- Cause of the unpaired 30 (measured with ours' randlog vs det-rand): at the puzzle respawn
+  (vanilla f160, ours sim f162) the draw states are identical but assigned one call late from
+  oilrig_2's crate/barrel groups on. Vanilla's 30-draw `SpawnGroup.Spawn` call s0 4288432117 holds 3
+  GetPrefab/GetSpawnPoint pairs and one `DecayEntity.ServerInit`; ours' group 44 (Oil Barrel
+  Spawner, tick 2–4, its Range gives 2) draws 2 pairs, so the dock group takes the barrel's third
+  GetSpawnPoint state (3258855320) and every later scientist is shifted. Unresolved: why vanilla
+  makes three pairs with n = 2 (a probe on `SpawnGroup.Spawn(int)` args / currentPopulation, or
+  census tags per group, decides it). This also explains the id offset (one barrel fewer).
+- Spawn ports: `GetSpawnPoint` samples a Gen2 prefab's point on the navmesh (2 m; next point on a
+  miss; `events_api::navmesh_hit`); `RadialSpawnPoint.GetRandomRotation` drawn pinned (the census
+  records it). Neither moved the scores.
+- npcw1 on this base: 367/367/352/383/383 with and without the sci2 frame (w0 before the merge and
+  the spawn changes: 368/368/354/383/383); tiles 380/80/0, doors 434/18/36/161. Not bisected
+  between the merge and the spawn edits.
+- Next: (1) the barrel-group pair count above, then re-score; (2) senses for HasTarget; (3) goal 2
+  (ghost ships, moving space via navbuild/runtime.rs) and (4) lab-door rotation not started.
+
 ## fix-npc21 (as given)
 
 1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the

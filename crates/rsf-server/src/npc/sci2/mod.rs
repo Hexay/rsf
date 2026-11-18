@@ -1,0 +1,150 @@
+//! Live `ScientistNPC2` (Scientist2FSM, rsf-ai `scientist`): the oil rigs' scientists on their
+//! rigs' independent navmeshes. With `+rsf.npc.live 1` each gets a brain at its first frame; per
+//! frame, in ascending net id, the FSM tick (`TickFSMWorkQueue`) then its agent
+//! (`RustNavMeshAgent.Tick`), then the body. See docs/server/AI.md § Scientist2.
+
+mod host;
+mod poses;
+
+pub use poses::Sci2Poses;
+
+use bevy_ecs::prelude::*;
+use rsf_ai::agent::{Agent, Params};
+use rsf_ai::fsm::Fsm;
+use rsf_ai::scientist::graph::{self, Handles};
+use rsf_ai::scientist::patrol::Patrol;
+use rsf_nav::NavMesh;
+
+use crate::animal::brain::Excl;
+use crate::entity::{Networkable, Transform};
+use crate::npc::brain::NpcAi;
+use crate::npc::navbuild::indnav::Navs;
+use host::Host;
+
+/// What a brain keeps between ticks.
+pub(crate) struct Parts {
+    pub agent: Option<Agent>,
+    /// The bound independent navmesh (`None` = the default).
+    pub bound: Option<usize>,
+    pub patrol: Patrol,
+    /// `ClientAnim.IsRelaxed` (TODO: networked anim flags).
+    pub relaxed: bool,
+}
+
+#[derive(Component)]
+pub struct Sci2Brain {
+    fsm: Fsm<Host>,
+    #[allow(dead_code)]
+    handles: Handles,
+    parts: Option<Excl<Parts>>,
+}
+
+/// scientist2.prefab's `RustNavMeshAgent` (capture deepsea-npc32, scientist-slim.jsonl agent
+/// ticks; research/npc-handover.md § fix-npc32). `_desiredSpeed` is unmeasured: Patrol's enter
+/// writes it before the first tick.
+pub fn agent_params() -> Params {
+    Params {
+        speeds: [1.7, 1.7, 2.8, 5.5, 5.5, 5.5],
+        acceleration: 10.0,
+        deceleration: 2.0,
+        emergency_deceleration: 10.0,
+        angular_speed: 120.0,
+        max_turn_radius: 2.0,
+        base_offset: 0.0,
+        desired_speed: 0.0,
+        can_steer: false,
+        let_unity_move: false,
+        agent_type_radius: 0.5,
+        can_swim: false,
+        can_open_doors: true,
+        minimum_gait: 0,
+        stopping_distance: 0.25,
+        update_position: true,
+        update_rotation: true,
+        npc_doors_open_for_entity: false,
+    }
+}
+
+fn is_sci2(world: &World, e: Entity) -> bool {
+    let Some(n) = world.get::<Networkable>(e) else { return false };
+    world.resource::<crate::truth::Prefabs>().get(n.prefab_id).is_some_and(|p| p.is("ScientistNPC2"))
+}
+
+/// The bound navmesh, moved out of `ai` for a tick (`put_nav` returns it).
+fn take_nav(ai: &mut NpcAi, bound: Option<usize>) -> Option<NavMesh> {
+    match bound {
+        Some(i) => ai.ind.get_mut(i)?.nav.take().map(Excl::into_inner),
+        None => ai.nav.take().map(Excl::into_inner),
+    }
+}
+
+fn put_nav(ai: &mut NpcAi, bound: Option<usize>, nav: Option<NavMesh>) {
+    let slot = match bound {
+        Some(i) => match ai.ind.get_mut(i) {
+            Some(m) => &mut m.nav,
+            None => return,
+        },
+        None => &mut ai.nav,
+    };
+    if let Some(n) = nav {
+        *slot = Some(Excl::new(n));
+    }
+}
+
+/// port: Rust.Ai.Gen2.Scientist2FSM.InitShared
+/// The graph, and the agent bound where the body stands (`BindNavmeshAt`).
+#[crate::probe::hit]
+fn attach(world: &mut World, ai: &mut NpcAi) {
+    let fresh: Vec<Entity> = world.query_filtered::<Entity, (With<Networkable>, Without<Sci2Brain>)>().iter(world).collect();
+    for e in fresh {
+        if !is_sci2(world, e) || world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
+            continue;
+        }
+        let Some(tf) = world.get::<Transform>(e).cloned() else { continue };
+        let r = tf.rotation;
+        let q = crate::math::unity::euler(rsf_physics::v3(r.x, r.y, r.z));
+        let p = [tf.position.x, tf.position.y, tf.position.z];
+        let navs = Navs::new(&mut ai.nav, &mut ai.ind);
+        let bound = navs.bind_at(p);
+        let agent = navs.mesh(bound).map(|n| Agent::new(n, agent_params(), p, [q.x, q.y, q.z, q.w]));
+        let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
+        tracing::debug!(target: "rsf_server::npc", "sci2 attach {uid} at {p:?}: bound {bound:?}, agent {}", agent.is_some());
+        poses::spawned(world, uid, p);
+        let (fsm, handles) = graph::build::<Host>();
+        let patrol = Patrol { speed: 1, ..Patrol::default() };
+        let parts = Parts { agent, bound, patrol, relaxed: false };
+        world.entity_mut(e).insert(Sci2Brain { fsm, handles, parts: Some(Excl::new(parts)) });
+    }
+}
+
+/// The frame's scientists: attach new ones, then tick each in ascending net id.
+pub fn frame(world: &mut World) {
+    if !world.resource::<crate::config::ServerConfig>().ai.npc_live {
+        return;
+    }
+    let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
+    attach(world, &mut ai);
+    let mut brains: Vec<(u64, Entity)> = world.query_filtered::<(Entity, &Networkable), With<Sci2Brain>>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
+    brains.sort_unstable_by_key(|b| b.0);
+    for (uid, e) in brains {
+        if world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
+            continue;
+        }
+        let Some(mut brain) = world.entity_mut(e).take::<Sci2Brain>() else { continue };
+        let Some(parts) = brain.parts.take().map(Excl::into_inner) else { continue };
+        let bound = parts.bound;
+        let nav = take_nav(&mut ai, bound);
+        let mut h = Host::new(world, e, parts, nav);
+        if brain.fsm.current.is_none() {
+            graph::start(&mut brain.fsm, &mut h);
+        }
+        brain.fsm.tick(&mut h);
+        h.agent_tick();
+        let (parts, nav) = h.finish(world);
+        put_nav(&mut ai, bound, nav);
+        brain.parts = Some(Excl::new(parts));
+        world.entity_mut(e).insert(brain);
+        poses::record(world, e, uid);
+    }
+    world.insert_resource(ai);
+}

@@ -11,6 +11,7 @@ pub mod equip;
 pub mod navbuild;
 pub mod pins;
 pub mod scenario;
+pub mod sci2;
 pub mod shots;
 pub mod spawn;
 pub mod throws;
