@@ -134,6 +134,9 @@ pub(super) fn world_check_cfg(log_path: &str, cfg: impl FnOnce(&mut crate::confi
     }
     println!("events world check: {same}/{total} identical over {compared} dumps ({} past the census end)", want.len() - compared);
     print_unmatched(&h);
+    if let Some(s) = h.sim.world_mut().remove_resource::<crate::npc::sci2::Sci2Poses>() {
+        super::npc_world_sci2::report(dir, &s);
+    }
     assert_eq!(want.len(), ours.len(), "dump counts differ");
     assert_eq!(same, total);
 }

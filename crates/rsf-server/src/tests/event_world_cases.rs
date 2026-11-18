@@ -120,6 +120,10 @@ fn deepsea_cycle_matches_vanilla() {
         if let Ok(p) = std::env::var("RSF_DEEPSEA_JSON") {
             crate::deep_sea_open::load(w, std::path::Path::new(&p));
         }
+        // the ghost ships' (and rigs') ScientistNPC2 poses against det-invokes (npc_world_sci2)
+        if std::env::var("RSF_DEEPSEA_NAV").is_ok_and(|v| v == "1") {
+            w.insert_resource(crate::npc::sci2::Sci2Poses::default());
+        }
         crate::determinism::start::install_start_invokes(w);
     });
 }
