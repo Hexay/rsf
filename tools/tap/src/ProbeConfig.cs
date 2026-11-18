@@ -26,6 +26,11 @@ namespace Rsf.Tap
         public bool Overrides;
         /// Copy the vector keys from an earlier probe's `fn`.
         public string Like;
+        public ProbeWhen When;
+        /// Managed caller frames to record (`stack`), 0 = none.
+        public int Stack;
+        /// Records only while a call of this probed fn is in flight (`within`).
+        public string Within;
         public bool IsVector => State.Length > 0 || Statics.Length > 0 || Clock || Rng;
     }
 
@@ -63,7 +68,12 @@ namespace Rsf.Tap
                     case "ret": cur.Ret = Bool(v, "ret"); break;
                     case "args": cur.Args = Array(v); break;
                     case "watch": cur.Watch = Array(v); break;
-                    case "cap": cur.Cap = int.TryParse(v, out var cap) && cap >= 0 ? cap : throw new FormatException("probes: cap must be a count"); break;
+                    case "cap": cur.Cap = Count(v, "cap"); break;
+                    case "stack": cur.Stack = Count(v, "stack"); break;
+                    case "when": cur.When = When(v); break;
+                    case "within": cur.Within = Str(v); break;
+                    case "callees":
+                    case "callers": throw new FormatException($"probes: {cur.Fn}: {t}: expand first (botfarm probes-expand)");
                     case "state": cur.State = Array(v); break;
                     case "graph": cur.Graph = Array(v); break;
                     case "statics": cur.Statics = Array(v); break;
@@ -93,6 +103,51 @@ namespace Rsf.Tap
             bool Bool(string v, string key) =>
                 v == "true" || (v == "false" ? false : throw new FormatException($"probes: {key} must be a bool"));
 
+            int Count(string v, string key) =>
+                int.TryParse(v, out var n) && n >= 0 ? n : throw new FormatException($"probes: {key} must be a count");
+
+            ulong[] Ids(string first)
+            {
+                if (first != "[") throw new FormatException("probes: expected an array of ids");
+                var ids = new List<ulong>();
+                for (var t = Next(); t != "]"; t = Next())
+                    if (t != ",") ids.Add(ulong.TryParse(t, out var id) ? id : throw new FormatException("probes: bad id " + t));
+                return ids.ToArray();
+            }
+
+            ProbeWhen When(string first)
+            {
+                if (first != "{") throw new FormatException("probes: when must be an inline table");
+                var w = new ProbeWhen();
+                for (var k = Next(); k != "}"; k = Next())
+                {
+                    if (k == ",") continue;
+                    Expect("=");
+                    var v = Next();
+                    switch (k)
+                    {
+                        case "ent": w.Ent = Ids(v); break;
+                        case "user": w.User = Ids(v); break;
+                        case "prefab": w.Prefab = Str(v).ToLowerInvariant(); break;
+                        case "frames": w.Frames = ProbeWhen.Range(Str(v)); break;
+                        case "t": w.T = ProbeWhen.Range(Str(v)); break;
+                        case "args":
+                            if (v != "{") throw new FormatException("probes: when.args must be an inline table");
+                            var args = new List<(string, string)>();
+                            for (var a = Next(); a != "}"; a = Next())
+                            {
+                                if (a == ",") continue;
+                                Expect("=");
+                                args.Add((a.Length > 0 && a[0] == '"' ? a.Substring(1) : a, ProbeWhen.Json(Next(), Next)));
+                            }
+                            w.Args = args.ToArray();
+                            break;
+                        default: throw new FormatException("probes: unknown when key " + k);
+                    }
+                }
+                return w;
+            }
+
             string[] Array(string first)
             {
                 if (first != "[") throw new FormatException("probes: expected an array of strings");
@@ -118,7 +173,7 @@ namespace Rsf.Tap
                 var c = text[i];
                 if (char.IsWhiteSpace(c)) { i++; continue; }
                 if (c == '#') { while (i < text.Length && text[i] != '\n') i++; continue; }
-                if ("[]=,".IndexOf(c) >= 0) { tok.Add(c.ToString()); i++; continue; }
+                if ("[]{}=,".IndexOf(c) >= 0) { tok.Add(c.ToString()); i++; continue; }
                 if (c == '"')
                 {
                     var sb = new StringBuilder("\"");
@@ -129,7 +184,7 @@ namespace Rsf.Tap
                     continue;
                 }
                 var start = i;
-                while (i < text.Length && (char.IsLetterOrDigit(text[i]) || text[i] == '_' || text[i] == '-')) i++;
+                while (i < text.Length && (char.IsLetterOrDigit(text[i]) || text[i] == '_' || text[i] == '-' || text[i] == '.')) i++;
                 if (i == start) throw new FormatException($"probes: unexpected '{c}'");
                 tok.Add(text.Substring(start, i - start));
             }

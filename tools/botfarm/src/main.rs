@@ -13,6 +13,7 @@ mod handle;
 mod install;
 mod land;
 mod lane;
+mod probe_expand;
 mod proc;
 #[cfg(unix)]
 mod rcon;
@@ -109,6 +110,11 @@ fn main() -> ExitCode {
                 .and_then(|(o, cfg)| triage::write(&cfg, &run, &o)),
             None => Err(config::USAGE.into()),
         }
+    } else if args.peek().map(String::as_str) == Some("probes-expand") {
+        args.next();
+        let rest: Vec<String> = args.collect();
+        config::parse(std::iter::empty())
+            .and_then(|cfg| probe_expand::main(&rest, &cfg.rsre, surface_build(&cfg.surface)?))
     } else if args.peek().map(String::as_str) == Some("rebank") {
         args.next();
         rebank::main(args.collect())
