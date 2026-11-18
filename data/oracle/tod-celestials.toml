@@ -1,0 +1,20 @@
+# TodDump's sun samples as config: set the cycle's date and hour, run UpdateCelestials, read the sun.
+fn = "TOD_Sky::UpdateCelestials"
+args = []
+this = ["TOD_Sky:"]
+state = ["World.Latitude", "World.Longitude", "World.UTC", "Components.DomeTransform.position", "Components.DomeTransform.rotation", "Components.DomeTransform.lossyScale"]
+set = [
+  { path = "Cycle.Year", type = "i32" },
+  { path = "Cycle.Month", type = "i32" },
+  { path = "Cycle.Day", type = "i32" },
+  { path = "Cycle.Hour", type = "f32" },
+]
+known = "metabolism::sun::celestials: 5/1310 rows off by 14-134 ulps (2026-11-18, research/tooling-handover.md § tool6)"
+read = ["SunZenith", "SunAzimuth", "LerpValue", "Components.Sun.transform.position"]
+
+[[gen]]
+count = 40
+in = [{ list = [2024, 2025] }, { list = [1, 6, 10, 12] }, { list = [1, 15, 21, 31] }, { range = [0, 24] }]
+
+[[gen]] # sunrise/sunset/midnight seams
+in = [{ list = [2024] }, { list = [6] }, { list = [21] }, { ulps = 2, around = [0, 6, 12, 18, 24, 23.999] }]

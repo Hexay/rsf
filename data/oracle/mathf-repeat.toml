@@ -1,0 +1,14 @@
+# MathOracle `repeat` as config.
+fn = "UnityEngine.Mathf::Repeat"
+args = ["f32", "f32"]
+
+[[gen]]
+count = 1500
+in = [{ range = [-1080, 1080] }, { range = [0.1, 400] }]
+
+[[gen]]
+count = 300
+in = [{ range = [-1080, 1080] }, { list = [360, 24, 1] }]
+
+[[gen]] # multiples of the length ±3 ulps
+in = [{ ulps = 3, around = [0, 360, -360, 720, 24, -24, 1e-8] }, { list = [360, 24] }]
