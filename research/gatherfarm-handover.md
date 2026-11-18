@@ -1,4 +1,34 @@
-# gatherfarm handover (2026-11-18, sixteenth pass: fix-gatherfarm15)
+# gatherfarm handover (2026-11-18, seventeenth pass: fix-gatherfarm16)
+
+fix-gatherfarm16 (off fix-gatherfarm15 87810c99, no master merge). Truth: none new.
+- Spoil queue cost: not a regression. Measured alone (`perf stat -e instructions:u`, fresh)
+  against master ce76e709, which lacks the recorded-mode queue: ai5-roam-warm 1.272e12 vs
+  1.275e12 instructions, 75.7 vs 75.5 s; drops-backpack-s9 1.549e12 vs 1.553e12, 86 s each.
+  The 128–190 s seen in the wave came from load or memory pressure, or another branch, not the scan.
+- `DroppedItemContainer.Load` now runs ServerInit's `ResetRemovalTime` (a full timer). Replays
+  are unchanged: `arm_saved_despawns` replaces that Kill at the pins' clock start. Filtered
+  regress counts are unchanged on drops-backpack-s21 and combat2-eats-s18.
+  Not ported, and no capture has it (no bot loots a drop): `RPC_OpenLoot` / `OnStartBeingLooted`
+  / `PlayerStoppedLooting` (an emptied drop is killed, otherwise the timer resets), `RemoveMe`'s
+  IsOpen check, `EvaluateBagConditions`, `BuryLeftoverItems`.
+  Check against captures where vanilla destroys drops (--fresh): vehicles-ramupdate (2) and
+  social-relationships-s2 (3) are matched in ours. combat3-metabolism-s2 still misses 2
+  `destroy item_drop_backpack` at #96 moveitem (63.4 s): that is the next drop lead. The entry
+  scored better (differ 43→39, state≠ 928→907) but that was not attributed to this change.
+- Chicken tick phase: the replay emits `chicken_ticks` (tools/replay chicken_ticks.rs: each
+  FarmableAnimal snapshot whose stats moved). `deployable::farm::pins` fits the 1 s grid from
+  hunger (FARMING.md § Pins). Results: social2-poi-s38 chickens went from 185/115/313 to
+  3/7/21 ulps (hunger/love/thirst) and dropmove-eggs-s35 from 6/15/17 to 4/15/12. The other
+  chicken entries (combat2-eats-s18, drops-backpack-s21, …) have no snapshots because no client
+  saw the coop, so they keep the load phase. The ClockTap `happiness` hook (lastHappinessTick
+  per job) is built at out/tap-bin/gf16 and not consumed yet: consume it in
+  clocks/clock_ticks when a capture has it.
+- life6-lifeclock-s2 extra relationship sends (main's question): they do not reproduce on this
+  branch alone (0 extra, master 1). Lead: `contacts_seen::update_acquaintances_for` skips the
+  sleeping check on recorded writes, so the sleeper half bounds move center_point visibility.
+  Needs the batch tree to reproduce. Note: master ce76e709 alone, run --fresh, gives 57/425
+  against a ceiling of 56, so the entry may depend on order or on a fresh run
+  (shared-rng-draw-order). Check with `regress run --canary` before treating a move as caused.
 
 fix-gatherfarm15 (off fix-gatherfarm13 0244bc70, no master merge). Truth: none new.
 - Spoil queue with records: recorded jobs ran exactly, but food no record names never spoiled
