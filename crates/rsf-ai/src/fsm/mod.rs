@@ -142,6 +142,13 @@ impl<H: Host> Fsm<H> {
         self.states[from.0 as usize].transitions.push((t, to));
     }
 
+    /// `AddTickBranchingTrans`: `shared & t2` → `dst2` first, then `shared` → `dst1`.
+    pub fn branch_to(&mut self, from: StateId, dst1: StateId, shared: TransId, dst2: StateId, t2: TransId) {
+        let both = self.and(&[shared, t2]);
+        self.tick_to(from, dst2, both);
+        self.tick_to(from, dst1, shared);
+    }
+
     /// `AddEndTransition`.
     pub fn end_to(&mut self, from: StateId, to: StateId, t: Option<TransId>) {
         self.states[from.0 as usize].end.push((t, to, Status::ANY));
