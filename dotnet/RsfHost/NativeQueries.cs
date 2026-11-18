@@ -43,6 +43,14 @@ public static unsafe partial class Host
         return Api.Magazine(netId, m) == 1 ? (m[0], m[1], m[2]) : null;
     }
 
+    /// A livestock animal's (Genes, IsMale); null for anything else.
+    public static (int Genes, bool IsMale)? Livestock(ulong netId)
+    {
+        if (Api.Livestock == null) return null;
+        var l = stackalloc int[2];
+        return Api.Livestock(netId, l) == 1 ? (l[0], l[1] != 0) : null;
+    }
+
     /// A server convar's value, after setting it to `set` when given; null for an unknown name.
     public static string? Convar(string name, string? set)
     {

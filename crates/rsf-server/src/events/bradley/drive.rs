@@ -197,9 +197,9 @@ fn do_physics_move(b: &mut Bradley) {
         let straight = inverse_lerp_exact(0.5, 0.8, corner);
         cap = (15.0 - 14.0 * ((1.0 - wide(straight)) * (1.0 - wide(near)))) as f32;
     }
-    if b.patrol.is_some() {
-        // a RuntimePath has no speed zones: the limit lerps towards the corner cap
-        b.speed_zone_limit = lerp_exact(b.speed_zone_limit, cap, crate::item_physics::FIXED_DT);
+    if let Some(path) = &b.patrol {
+        let zoned = path.speed_zones.iter().filter(|z| z.bounds.contains(b.pos)).fold(cap, |m, z| min(m, z.max));
+        b.speed_zone_limit = lerp_exact(b.speed_zone_limit, zoned, crate::item_physics::FIXED_DT);
         cap = min(cap, b.speed_zone_limit);
     }
     if path_complete(b) {

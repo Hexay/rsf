@@ -176,6 +176,11 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `ConvertWater` every ConvertInterval ± 10 % while R8 and holding liquid, storage mirrors R8,
   PowerDrain. Campfire: the oven's FireMod slot `Cook(dt)` (`OvenEnv::fire_mod_cook`) → boiling
   R1 + `CheckCoolDown` every 2 s. `onlyAllowedItem` gates liquid pushes (`liquid::accepts`).
+- Speaker links (rsf-io `audio.rs`, host `io/audio.rs`): AudioVisualisationEntity (AV light,
+  disco floor, laser light) and ConnectedSpeaker on a Reserved8 rise walk their inputs upstream
+  for an `IAudioConnectionSource` (MicrophoneStandIOEntity; DeployableBoomBox has no node yet),
+  `Client_PlayAudioFrom`, `connectedTo` saved as `connectedSpeaker` (AV: also `audioEntity`); the
+  speaker's fall sends `Client_StopPlayingAudio`. Repro `io-audio-link`.
 - SpookySpeaker (`spooky.rs`): any update on input 0 → On, input 1 → off; On runs
   `SendPlaySound` (host `PlaySpookySound` to the group) every soundSpacing ± rand and DelayedOff
   at 2 h; `SetWantsOn` RPC, PostServerLoad's UpdateInvokes. StrobeLight (`strobe.rs`): inputs
@@ -325,7 +330,10 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `conveyor*.rs`, `storage.rs`): ScheduleMove every 5 ± 2.5 s while On → RunConveyor (filters
   Any/And/Not, buffers, min/max, quick move, split + MoveToContainer, ReceiveItemTransferDetails
   within 30 m); `refresh` from NotifyIndustrialNetworkChanged (pipe connect, Disconnect,
-  ClearConnections, load). Strict mode (wall-time budget) not modelled. Adaptors on ovens: no
+  ClearConnections, load). Strict mode's multi-frame transfer (a run over 1.5 ms of wall time
+  stops after a filter pass or an output; the next run resumes there) is ported, its stop pinned
+  (`conveyor_frames`: vanilla's next-run `multiFrame*` fields, probe watch); unpinned, runs
+  complete (`conveyor_frames.rs`). Adaptors on ovens: no
   container (not ported). Repro `data/repro/io-conveyor.txt` (`pipe` step = the pipe tool).
   Placement parents a setSocketParent deployable to a `SupportsChildDeployables` target
   (`farming::parent::supports_child_deployables`; building blocks still not). Not ported:
@@ -389,8 +397,10 @@ and a restored record, and keeps a `SignState` only after an edit (no archetype 
   sends no update; ours does not model stale save caches); IOEntity `ioEntity` slot names,
   StorageContainer `maxStackSize`, container uids, spawn height ulps (other layers). A
   subclass's own sync vars (OrnateFrame, ShutterFrame) follow EaselId: Save rewrites only its 8 bytes.
-- Deferred: FileStorage (upload CRCs = CRC32 of bytes + type byte, the Load pass that clears ids
-  whose file is gone and unlocks), editHistory networked for restored Signage, rentable shop
+- Uploads (Signage, PhotoFrame) take FileStorage's id, `rsf_deploy::file_storage::crc` (Ionic
+  CRC32 of the bytes + type byte; equal to vanilla's saved ids, repro `io-neon-frames`).
+- Deferred: FileStorage's store (sv.files.db, `SendRequestedFile` answers, the Load pass that
+  clears ids whose file is gone and unlocks), WantedPoster's JPG id, editHistory networked for restored Signage, rentable shop
   parents, FishMount.Save (`simpleInt` needs ItemModFishable), SkullTrophy.Save (network names of
   its item), HeadEntity/PaintedItemStorageEntity/Cassette, BoomBox.CurrentRadioIp, easels,
   neon animation (power-driven frame loop), `AdminsCanAlwaysUpdateSigns` as a convar.

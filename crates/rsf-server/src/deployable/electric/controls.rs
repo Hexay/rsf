@@ -236,7 +236,13 @@ pub fn pair_with_app(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// `AudioVisualisationEntity` colour, sensitivity, speed, gradient (initially 0, Medium,
 /// Medium, 0).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct AvSettings([i32; 4]);
+pub struct AvSettings(pub [i32; 4]);
+
+impl Default for AvSettings {
+    fn default() -> Self {
+        Self([0, 1, 1, 0])
+    }
+}
 
 /// port: AudioVisualisationEntity.ServerUpdateSettings — a queued update when anything changed.
 #[crate::probe::hit]
@@ -246,7 +252,7 @@ pub fn av_update_settings(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
     for x in &mut v {
         *x = r.i32().or_kick(rpc)?;
     }
-    let old = world.get::<AvSettings>(rpc.target).copied().unwrap_or(AvSettings([0, 1, 1, 0]));
+    let old = world.get::<AvSettings>(rpc.target).copied().unwrap_or_default();
     if old.0 != v {
         world.entity_mut(rpc.target).insert(AvSettings(v));
         ctx::update(world, rpc.target);

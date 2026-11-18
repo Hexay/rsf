@@ -7,7 +7,7 @@ use rsf_deploy::env::Env;
 use rsf_deploy::vending::{Machine, MarkerEnv, Stack, VendingEnv};
 
 use super::vending::Vending;
-use super::vending_items::{move_into, stack_of};
+use super::vending_items::{move_into_gated, stack_of};
 use super::{Timer, timer, vending_marker};
 use crate::deployable::ctx::{self, Args};
 use crate::entity::inventory::PlayerInventory;
@@ -129,7 +129,8 @@ impl VendingEnv for WorldEnv<'_> {
         }
         let Some(item) = self.new_item(itemid, amount) else { return };
         let held = item.held_entity;
-        if self.with_stock(m, |c, defs| move_into(c, defs, item).is_err()) != Some(false) {
+        let mut gate = self.stock_gate(m, &item);
+        if self.with_stock(m, |c, defs| move_into_gated(c, defs, item, &mut gate).is_err()) != Some(false) {
             self.kill_held(held);
         }
     }
@@ -190,9 +191,10 @@ impl VendingEnv for WorldEnv<'_> {
     fn take_currency(&mut self, m: &Machine, buyer: u64, uid: u64, n: i32, whole: bool) {
         let Some(item) = self.take_from_player(buyer, uid, n, whole) else { return };
         let npc = m.npc.is_some();
+        let mut gate = self.stock_gate(m.id, &item);
         self.with_stock(m.id, |c, defs| {
             let id = item.uid;
-            let _ = move_into(c, defs, item);
+            let _ = move_into_gated(c, defs, item, &mut gate);
             if npc {
                 c.remove(id);
             }

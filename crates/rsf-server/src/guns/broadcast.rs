@@ -75,10 +75,11 @@ pub fn signal_broadcast_unrouted(
     let index = world.resource::<SubscriberIndex>().0.clone();
     let (mut signal_to, mut effect_to) = (Vec::new(), Vec::new());
     for c in &subs {
-        match index.get(c) {
-            Some(&viewer) if should_network_to(world, e, viewer) => signal_to.push(*c),
-            Some(_) => effect_to.push(*c),
-            None => {}
+        let Some(&viewer) = index.get(c) else { continue };
+        if should_network_to(world, e, viewer) {
+            signal_to.push(*c);
+        } else {
+            effect_to.push(*c);
         }
     }
     let at = world_position(world, e);
@@ -223,18 +224,8 @@ pub fn send_flags(world: &mut World, e: Entity, flags: i32) {
     };
     let Some(g) = net.group else { return };
     let index = world.resource::<SubscriberIndex>().0.clone();
-    let to: Vec<ConnId> = world
-        .resource::<Groups>()
-        .subscribers(g)
-        .iter()
-        .copied()
-        .filter(|c| {
-            index
-                .get(c)
-                .is_some_and(|&v| should_network_to(world, e, v))
-        })
-        .collect();
-    let msg = EntityFlags {
+    let subs = world.resource::<Groups>().subscribers(g).to_vec();
+    let to: Vec<ConnId> = subs.into_iter().filter(|c| index.get(c).is_some_and(|&v| should_network_to(world, e, v))).collect();    let msg = EntityFlags {
         id: net.id.0,
         flags,
     };

@@ -66,9 +66,15 @@ time, ~9 µs per record; before the "Hot" excludes 1.6 % and 8.4 M capped calls.
 ## Ours
 
 - `crates/rsf-server/src/probe/` (API and cost in its module doc). Ours writes `probe.jsonl`
-  beside `+rsf.capture` (the replay's `--out`), else in the cwd, plus `probe.fns.json`: the
-  configured fns of every `#[port]` function (via `inventory`). `t` = the sim's epoch plus sim time.
-- Two ways in. `probe::call(world, "Type.Method", |w| Site {..})` + `probe::ret` for full control
+  beside `+rsf.capture` (the replay's `--out`), else in the cwd, plus `probe.fns.json`: `fns` =
+  the configured fns of every `#[port]` function (via `inventory`) and of rsf-io's `traced`
+  (`rsf_io::trace::names`), `config` = every configured fn, `hit_only` = configured fns ours ports
+  with `#[hit]` alone (reached, never recorded). `t` = the sim's epoch plus sim time. The replay
+  prints `== probes: N of M config fns armed; unarmed: …` — a probes≠ of 0 means nothing for the
+  unarmed ones.
+- rsf-io's graph ports record through `probe::io_sink` (`Io::probe`, attached in `io::with_io`).
+  A `traced` site that computes its name lists it in `rsf_io::trace::COMPUTED`.
+- Two more ways in. `probe::call(world, "Type.Method", |w| Site {..})` + `probe::ret` for full control
   (watch paths, ent/user from components). Or `#[crate::probe::port(..)]` on the `/// port:`
   function (proc macro `crates/rsf-port`): records every parameter that converts
   (`probe::ProbeArg`: numbers, bool, str, vectors, quats, Options of those) under its camelCase

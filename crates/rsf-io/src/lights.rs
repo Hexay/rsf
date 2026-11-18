@@ -6,10 +6,10 @@ use crate::trace::{int, traced};
 
 /// The declaring class: ComputerStationIO's IOStateChanged / ResetIOState are SimpleLight's.
 fn name(io: &Io, id: u64, method: &str) -> String {
-    match io.trace {
-        None => String::new(),
-        Some(_) if io.n(id).ty == "ComputerStationIO" => format!("ComputerStationIO.{method}"),
-        Some(_) => format!("SimpleLight.{method}"),
+    match io.recording() {
+        false => String::new(),
+        true if io.n(id).ty == "ComputerStationIO" => format!("ComputerStationIO.{method}"),
+        true => format!("SimpleLight.{method}"),
     }
 }
 

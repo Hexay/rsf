@@ -44,6 +44,9 @@ pub struct TrackPin {
     /// Its `Reserved7` flips (`track_pins::StationaryPins`).
     #[serde(default)]
     pub stationary: VecDeque<(f64, bool)>,
+    /// Its last pose lands within `REST_QUIET` of the end save (tools/replay `vehicle_tracks`).
+    #[serde(default)]
+    pub moving_at_save: bool,
 }
 
 /// A Ballista's riderless gun `RotateBallista` runs: vanilla's (`ballista::tick_pins`).
@@ -55,6 +58,7 @@ pub use super::track_pins::{UpdatePins, due_updates};
 fn claim(world: &mut World, e: Entity, k: TrackPin) {
     // A fresh body's first pose moves it from its spawn: that fall is its first velocity.
     let spawn = k.at.map(|t| StepPin { t, pos: k.spawn, rot: [0.0; 3], group: None });
+    let last_step = (!k.moving_at_save).then(|| k.steps.back().map(|s| s.t));
     let mut ent = world.entity_mut(e);
     ent.insert(Track(k.steps, None, spawn, None, None));
     if !k.updates.is_empty() {
@@ -66,7 +70,7 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     if !k.impacts.is_empty() {
         ent.insert(crate::item_physics::effects::PinnedImpacts(k.impacts));
     }
-    super::track_pins::claim_stationary(world, e, k.stationary);
+    super::track_pins::claim_stationary(world, e, k.stationary, last_step);
 }
 
 /// The poses still to come; the last one applied (pins' clock), the velocity it implies and the
@@ -84,6 +88,11 @@ impl Track {
     /// sees before the step that moved it here (`linearVelocity` = the last step's move / dt).
     pub fn velocity_before(&self) -> Option<rsf_physics::Vec3> {
         self.4
+    }
+
+    /// A snapshot step (a `SendNetworkUpdate`) still to come at exactly `t`.
+    pub(super) fn snapshot_at(&self, t: f64) -> bool {
+        self.0.iter().any(|s| s.t == t && s.group.is_some())
     }
 }
 

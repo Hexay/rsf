@@ -46,17 +46,88 @@ impl ToVal for [f32; 3] {
     }
 }
 
-/// Runs `body` as vanilla's `f` on `this` (`ent`), recording it when a trace is on.
+/// A host's recorder of traced calls (the server's probes): `enter`/`exit` pair per call `wants`.
+pub trait Sink: std::fmt::Debug + Send + Sync {
+    fn wants(&self, f: &str) -> bool;
+    fn enter(&mut self, f: &str, ent: Option<u64>, args: &[(&'static str, Value)]);
+    fn exit(&mut self, ret: Option<Value>);
+}
+
+impl Io {
+    /// Whether a `traced` call may record (callers skip building names otherwise).
+    pub fn recording(&self) -> bool {
+        self.trace.is_some() || self.probe.is_some()
+    }
+}
+
+mod generated {
+    include!(concat!(env!("OUT_DIR"), "/traced.rs"));
+}
+
+/// Names of the `traced` sites that compute theirs (build.rs counts the sites; a new one fails
+/// `computed_sites_listed` until its names are here).
+const COMPUTED: &[&str] = &[
+    "ANDSwitch.UpdateHasPower",
+    "ORSwitch.UpdateHasPower",
+    "XORSwitch.UpdateHasPower",
+    "ElectricalCombiner.UpdateHasPower",
+    "ElectricalBlocker.UpdateHasPower",
+    "ORSwitch.IOStateChanged",
+    "XORSwitch.IOStateChanged",
+    "ElectricalBlocker.IOStateChanged",
+    "ANDSwitch.WantsPower",
+    "ORSwitch.WantsPower",
+    "XORSwitch.WantsPower",
+    "ElectricalBlocker.WantsPower",
+    "ANDSwitch.GetPassthroughAmount",
+    "ORSwitch.GetPassthroughAmount",
+    "XORSwitch.GetPassthroughAmount",
+    "ElectricalCombiner.GetPassthroughAmount",
+    "ElectricalBlocker.GetPassthroughAmount",
+    "SimpleLight.ResetIOState",
+    "ComputerStationIO.ResetIOState",
+    "SimpleLight.IOStateChanged",
+    "ComputerStationIO.IOStateChanged",
+    "CeilingLight.RefreshGrowables",
+    "BaseDetector.OnObjects",
+    "BaseDetector.OnEmpty",
+    "DummySwitch.ResetIOState",
+    "RFReceiver.ResetIOState",
+    "ElectricSwitch.ResetIOState",
+    "PowerCounter.UpdateHasPower",
+    "ElectricalDFlipFlop.UpdateHasPower",
+    "RFReceiver.SetFrequency",
+    "RFBroadcaster.SetFrequency",
+    "Climate.GetFog",
+    "Climate.GetRain",
+    "Climate.GetSnow",
+];
+
+/// Every fn name `traced` can report, except liquid splash targets' `<class>.WantsSplash` / `DoSplash`.
+pub fn names() -> impl Iterator<Item = &'static str> {
+    generated::LITERAL.iter().chain(COMPUTED).copied()
+}
+
+/// Runs `body` as vanilla's `f` on `this` (`ent`), recording it when a trace or sink is on.
 pub fn traced<R: ToVal>(io: &mut Io, f: &str, ent: Option<u64>, args: impl FnOnce() -> Vec<(&'static str, Value)>, body: impl FnOnce(&mut Io) -> R) -> R {
-    if io.trace.is_none() {
+    let sunk = io.probe.as_ref().is_some_and(|s| s.wants(f));
+    if io.trace.is_none() && !sunk {
         return body(io);
     }
+    let a = args();
     if let Some(t) = io.trace.as_mut() {
-        t.enter(f, ent, &args());
+        t.enter(f, ent, &a);
+    }
+    if sunk && let Some(s) = io.probe.as_mut() {
+        s.enter(f, ent, &a);
     }
     let r = body(io);
+    let ret = r.to_val();
     if let Some(t) = io.trace.as_mut() {
-        t.exit(r.to_val());
+        t.exit(ret.clone());
+    }
+    if sunk && let Some(s) = io.probe.as_mut() {
+        s.exit(ret);
     }
     r
 }
@@ -76,4 +147,13 @@ pub fn float(v: f32) -> Value {
 /// A `Vector3` as the probe writes it.
 pub fn vec3(v: [f32; 3]) -> Value {
     Value::Array(v.iter().map(|&x| float(x)).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn computed_sites_listed() {
+        assert_eq!(super::generated::COMPUTED_SITES, 15, "a traced site computes its name: list its names in trace::COMPUTED, then bump this");
+        assert!(super::names().any(|n| n == "TeslaCoil.UpdateFromInput"));
+    }
 }

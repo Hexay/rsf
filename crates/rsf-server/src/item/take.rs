@@ -2,9 +2,36 @@
 //! share: `ItemContainer.GetAmount` / `GetOkConditionAmount` / `Take`, `PlayerInventory.GetAmount`
 //! / `Take`, `Item.UseItem` (with `ReduceItemOwnership`).
 
+use super::give::{SplitAnswer, split_item};
 use super::moves::{BELT, Containers, MAIN, WEAR};
 use super::{Item, ItemContainer};
 use crate::truth::ItemDefinitions;
+
+/// `Item.SplitItem` as `Take` calls it: `n` off a stack as the returned piece.
+pub type Split<'a> = dyn FnMut(&ItemDefinitions, &mut Item, i32) -> Option<Item> + 'a;
+
+/// The usual [`Split`]: [`split_item`] under `new_uid`, with `answer` (OnItemSplit's, keyed by the
+/// source's uid) on that stack.
+pub fn splitter<'a>(
+    mut new_uid: impl FnMut() -> u64 + 'a,
+    answer: Option<&'a (u64, SplitAnswer)>,
+) -> impl FnMut(&ItemDefinitions, &mut Item, i32) -> Option<Item> + 'a {
+    move |defs, src, n| {
+        let a = answer.filter(|(u, _)| *u == src.uid).map(|(_, a)| a);
+        split_item(defs, src, n, new_uid(), a)
+    }
+}
+
+/// The stack a take would split and by how much: `run` on a copy of `c`. Exact, as vanilla's
+/// Take splits mid-scan before it removes anything.
+pub fn split_point(c: &Containers, run: impl FnOnce(&mut Containers, &mut Split)) -> Option<(Item, i32)> {
+    let mut at = None;
+    run(&mut c.clone(), &mut |_, src: &mut Item, n| {
+        at = Some((src.clone(), n));
+        None
+    });
+    at
+}
 
 /// What one `Take` wants: `itemid` × `amount`, broken items included or not, redirects or not.
 #[derive(Debug, Clone, Copy)]
@@ -78,7 +105,7 @@ enum Taken {
 
 /// port: ItemContainer.Take(List,int,int,bool,bool) — exact matches first, then (with
 /// `redirect`) items that redirect to the item; a stack larger than what is still needed is split
-/// (`SplitItem`, the piece's uid from `new_uid`). Returns the amount taken into `collect`.
+/// (`SplitItem` through `split`). Returns the amount taken into `collect`.
 #[crate::probe::hit]
 pub fn take(
     c: &mut Containers,
@@ -86,7 +113,7 @@ pub fn take(
     defs: &ItemDefinitions,
     want: Want,
     collect: &mut Vec<Item>,
-    new_uid: &mut dyn FnMut() -> u64,
+    split: &mut Split,
 ) -> i32 {
     let Want {
         itemid,
@@ -122,7 +149,10 @@ pub fn take(
             }
             if n > need {
                 num += need;
-                if let Some(piece) = c.split(defs, uid, need, new_uid()) {
+                let cont = &mut c.0[k];
+                let piece = cont.find(uid).and_then(|i| split(defs, &mut cont.items[i], need));
+                if let Some(piece) = piece {
+                    cont.dirty = true;
                     taken.push(Taken::Piece(piece));
                 }
                 break;
@@ -151,11 +181,11 @@ pub fn player_take(
     itemid: i32,
     mut amount: i32,
     collect: &mut Vec<Item>,
-    new_uid: &mut dyn FnMut() -> u64,
+    split: &mut Split,
 ) -> i32 {
     let mut num = 0;
     for k in [MAIN, BELT, WEAR] {
-        let n = take(c, k, defs, Want::exact(itemid, amount), collect, new_uid);
+        let n = take(c, k, defs, Want::exact(itemid, amount), collect, split);
         num += n;
         amount -= n;
         if amount <= 0 {

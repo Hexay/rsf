@@ -65,6 +65,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         return Ok(true);
     }
     let orig = item.clone();
+    let answer = crate::plugins::stack_hooks::item_split(world, src, &item, take);
     item.amount = take;
     let mut kept_ownership = None;
     if left > 0 {
@@ -75,7 +76,11 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         src_item.migrate_ownership(&mut item, take);
         kept_ownership = Some(src_item.ownership);
     }
-    crate::base::storage::taken_out(world, src, &mut item, left > 0);
+    if let Some(part) = answer.as_ref().and_then(|a| a.part(world.resource::<ItemDefinitions>(), item.uid)) {
+        item = part;
+    }
+    let (take, left) = (item.amount, answer.as_ref().map_or(left, |a| a.source_amount));
+    crate::base::storage::taken_out(world, src, &mut item, left > 0 || answer.is_some());
     let moved_uid = item.uid;
     let mut gate = match to {
         Some(to) => crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
@@ -102,11 +107,12 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         && let Some(h) = nested::holder_mut(&mut inv.0, uid)
         && let Some(i) = h.find(uid)
     {
-        let whole = left + rest.as_ref().map_or(0, |r| r.amount) == 0;
+        let after = left + rest.as_ref().map_or(0, |r| r.amount);
+        let whole = after <= 0;
         if whole {
             h.items.remove(i);
         } else {
-            h.items[i].amount -= given;
+            h.items[i].amount = after;
             if let Some(o) = kept_ownership {
                 h.items[i].ownership = o;
             }

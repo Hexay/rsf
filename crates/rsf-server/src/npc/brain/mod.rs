@@ -11,6 +11,7 @@ pub mod data;
 pub mod dump;
 pub mod dwelling;
 pub mod events_api;
+mod grid;
 mod host;
 mod nav;
 pub mod navtiles;

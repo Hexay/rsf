@@ -24,11 +24,11 @@ console = false
 "window.sav" = "39fc428f73263ab52fe0814abb6f374323ff4cf87c9e3653795d4e719f6c87c9"
 
 [expect]
-max_differ = 55
+max_differ = 52
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 374
-max_state_diffs = 445
+max_state_diffs = 442
 absent = [
     "ConsoleCommand extra destroy anchor.deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -82,6 +82,9 @@ absent = [
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ corn.entity: -",
     "rpc beginrotate missing update @ wheelswitch: -",
     "rpc rpc_pickupstart missing update @ wheelswitch: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: T-#.#s (minigun.entity)",
+    "rpc server_setspinbutton missing update @ minigun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -99,7 +102,6 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "rpc broadcastsignalfromclient missing rpc clientongamestarted @ mace.entity: -",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
@@ -110,7 +112,6 @@ causes = [
     "rpc milkcow extra update @ cow: -",
     "rpc moveitem missing effect electric-spotlight-reorient @ -: RPC_WantsMount: seat taken",
     "rpc moveitem missing rpc clientongamestarted @ -: AntiHack CooldownHack: T-#.#s (mace.entity)",
-    "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: T-#.#s (minigun.entity)",
     "rpc requestanimalstats extra update @ cow: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
     "rpc rpc_openfuel missing rpc client_receiveteaminfo @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
@@ -126,7 +127,6 @@ causes = [
     "rpc server_clearpointsofinterest extra rpc client_receiveteaminfo @ -: -",
     "rpc server_requestdata extra rpc client_receiveteaminfo @ ptz_cctv_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
-    "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestfile missing effect lock.code.updated @ counter: -",
     "rpc sv_requestfile missing rpc forceresetrotation @ spookyspeaker: RPC_WantsMount: not mounted in the recording [user #]",

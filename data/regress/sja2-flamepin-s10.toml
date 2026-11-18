@@ -27,7 +27,7 @@ max_differ = 91
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 213
+max_state_diffs = 207
 absent = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -110,6 +110,9 @@ absent = [
     "rpc serverfractionalreloadinsert extra rpc signalfromserverex @ minigun.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc sv_requestfile missing console echo @ scrapframe.small: player hurt: #.# type # health #.# [player #]",
     "rpc switchammoto missing position generic_world @ minigun.entity: player hurt: # type # health #.# [player #]",
+    "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: player hurt: # type # health #.# [player #]",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
+    "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health #.# [player #]",
@@ -161,14 +164,14 @@ causes = [
     "rpc changewallpaper missing destroy building_planner.entity @ spraycan.weapon: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc clentitythrow missing destroy mace.entity @ food_pie_generic.entity: AntiHack CooldownHack: T-#.#s (food_pie_generic.entity)",
     "rpc clentitythrow missing update @ mace.entity: BaseMelee.CLEntityThrow: IsActiveItem",
-    "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: player hurt: # type # health #.# [player #]",
+    "rpc consume extra rpc directionaldamage @ food_pie_generic.entity: player hurt: # type # health #.# [player #]",
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
     "rpc doreload missing rpc hitnotify @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
     "rpc dothrow missing destroy cassetterecorder.deployed @ cassetterecorder.weapon: -",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
     "rpc itemcmd missing destroy woodenshield.entity @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
-    "rpc itemcmd missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "rpc moveitem missing destroy @ -: -",
     "rpc playerattack missing effect generic1 @ player_corpse: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc playerattack missing rpc client_setjustattacked @ player: PlayerAttack: IsActiveItem failed",
@@ -191,7 +194,7 @@ causes = [
     "rpc sv_requestfile missing destroy wolf2 @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ food_pie_generic.entity: PlayerAttack: IsActiveItem failed",
     "rpc sv_requestfile missing rpc client_setjustattacked @ paintballgun.entity: -",
-    "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: player hurt: # type # health #.# [player #]",
+    "rpc switchammoto extra rpc client_setjustattacked @ minigun.entity: player hurt: # type # health #.# [player #]",
 ]
 accepted = [
     "deaths2 cold-damage TakeDamageHit no longer pinned as bites on 33979 (80.57/80.77): no wounded, as vanilla; our missing item_drop stat now shifts deaths one index [fix-deaths2] — let through: state≠ 283>281",

@@ -68,7 +68,7 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
             io.host_invokes.push((id, crate::kind::UPDATE_RC_ACCESS));
         }
         Kind::Liquid(x) if x.pump.is_some() || powered_purifier(x) => flags_hooked(io, id, amount, slot),
-        Kind::Plain { .. } if io.n(id).ty == "SearchLight" => flags_hooked(io, id, amount, slot),
+        Kind::Plain { .. } if io.n(id).ty == "SearchLight" || crate::audio::is_listener(&io.n(id).ty) => flags_hooked(io, id, amount, slot),
         _ => base::update_has_power(io, id, amount, slot),
     }
 }
@@ -257,6 +257,8 @@ pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
         crate::laser::on_flags_changed(io, id, old);
     } else if io.n(id).ty == "SearchLight" {
         crate::lights::search_light_on_flags_changed(io, id, old);
+    } else if crate::audio::is_listener(&io.n(id).ty) {
+        crate::audio::on_flags_changed(io, id, old);
     } else if let Kind::Crafter = &io.n(id).kind {
         crate::crafter::on_flags_changed(io, id, old);
     } else if let Kind::Conveyor(_) = &io.n(id).kind {

@@ -59,9 +59,13 @@ pub enum Invoke {
     Livestock(crate::livestock::Timer),
     /// `BaseEntity.SendPackedSyncVarQueue` (`super::sync_vars`)
     SendSyncVars,
-    /// `SpinUpWeapon.SetFullySpun` / `StopMainTrigger` (`autoturret::spin`)
+    /// `SpinUpWeapon.SetFullySpun` / `StopMainTrigger` / `UpdateConditionLoss` (repeating every
+    /// second while held) (`autoturret::spin`)
     SetFullySpun,
     StopMainTrigger,
+    SpinConditionLoss,
+    /// `HelicopterDebris.OnCooledDown` (`item_physics::gib`)
+    DebrisCooledDown,
     /// `BaseProjectile.ServerUse`'s delayed `ProcessHit` (`autoturret::fire::DelayedHits`)
     DelayedHits,
     /// A scheduled event entity's delayed call (`crate::events::Timer`).

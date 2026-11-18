@@ -164,7 +164,7 @@ pub fn reload(world: &mut World, e: Entity, b: &mut Brain) {
         if let Some(item) = crate::item_create::create(world, m.ammo_type, m.contents)
             && let Some(mut c) = world.entity_mut(e).take::<LootInventory>()
         {
-            let _ = crate::loot::move_to(world, &mut c.0, item);
+            let _ = crate::loot::move_to_gated(world, e, &mut c.0, item);
             world.entity_mut(e).insert(c);
         }
         set_count(world, e, w, 0);

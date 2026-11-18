@@ -14,10 +14,21 @@ pub struct Node {
     pub straightaway: bool,
 }
 
+/// A `PathSpeedZone`: its `WorldSpaceBounds` and `maxVelocityPerSec`.
+#[derive(Debug, Clone)]
+pub struct SpeedZone {
+    pub bounds: rsf_physics::vanilla::Obb,
+    pub max: f32,
+}
+
+/// `IAIPath`: a road's `RuntimePath`, or a monument's `BasePath` (`base`: speed zones, its own
+/// rand site).
 #[derive(Debug, Clone, Default)]
 pub struct RuntimePath {
     pub nodes: Vec<Node>,
     pub interest: Vec<PVec3>,
+    pub speed_zones: Vec<SpeedZone>,
+    pub base: bool,
 }
 
 fn sqr_magnitude(v: PVec3) -> f32 {
@@ -61,11 +72,12 @@ impl RuntimePath {
     }
 
     /// port: RuntimePath.GetRandomInterestNodeAwayFrom — up to 20 `Range(0, n)` draws rejecting
-    /// nodes within 10 m, else the first.
+    /// nodes within 10 m, else the first (`BasePath.GetRandomInterestNodeAwayFrom` alike).
     #[crate::probe::hit]
     pub fn random_interest_node_away_from(&self, world: &mut World, from: PVec3) -> PVec3 {
+        let site = if self.base { "BasePath.GetRandomInterestNodeAwayFrom" } else { "RuntimePath.GetRandomInterestNodeAwayFrom" };
         for _ in 0..20 {
-            let i = crate::rand::range_int(world, "RuntimePath.GetRandomInterestNodeAwayFrom", 0, self.interest.len() as i32);
+            let i = crate::rand::range_int(world, site, 0, self.interest.len() as i32);
             let p = self.interest[i as usize];
             if sqr_magnitude(p - from) >= 100.0 {
                 return p;

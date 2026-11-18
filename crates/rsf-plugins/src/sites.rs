@@ -73,6 +73,13 @@ sites! {
     ChatBroadcastPlayerAction2 = "Chat.BroadcastPlayerAction(BasePlayer,String,BasePlayer,String)" Call,
     BaseMountableMountPlayer = "BaseMountable.MountPlayer(BasePlayer)" Gate,
     BaseOvenSVSwitch = "BaseOven.SVSwitch(RPCMessage)" Gate,
+    GrowableEntityPickFruit = "GrowableEntity.RPC_PickFruit(RPCMessage)" Gate,
+    GrowableEntityTakeClone = "GrowableEntity.RPC_TakeClone(RPCMessage)" Gate,
+    GrowableEntityRemoveDying = "GrowableEntity.RPC_RemoveDying(RPCMessage)" Gate,
+    // The *All RPCs: AutoPlant-style prefixes call them; our code runs their port unrouted.
+    GrowableEntityPickFruitAll = "GrowableEntity.RPC_PickFruitAll(RPCMessage)" Call,
+    GrowableEntityTakeCloneAll = "GrowableEntity.RPC_TakeCloneAll(RPCMessage)" Call,
+    GrowableEntityRemoveDyingAll = "GrowableEntity.RPC_RemoveDyingAll(RPCMessage)" Call,
     BootstrapStartupShared = "Bootstrap.StartupShared()" Query,
     // Plugin calls (Standin/Impl/Calls.cs): our code does not route them.
     BaseEntitySetParent = "BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean)" Call,
@@ -90,6 +97,9 @@ sites! {
     LootContainerSpawnLoot = "LootContainer.SpawnLoot()" Query,
     LootContainerPopulateLoot = "LootContainer.PopulateLoot()" Query,
     BasePlayerCanBuild = "BasePlayer.CanBuild()" Query,
+    CowMilkedAmount = "Cow.MilkedAmount()" Query,
+    CowTryMilk = "Cow.TryMilk(BasePlayer)" Gate,
+    BaseOvenCanRunWithNoFuel = "BaseOven.get_CanRunWithNoFuel()" Query,
 }
 
 const _: () = assert!(Site::ALL.len() <= 64);

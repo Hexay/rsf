@@ -1,11 +1,11 @@
 //! Lockable editable surfaces: signs (and neon signs, spinner wheels, pumpkins), photo and ornate
-//! frames, party balloons, wanted posters, sculptures. Texture CRCs live in FileStorage, which we
-//! do not run: a valid upload only produces vanilla's update.
+//! frames, party balloons, wanted posters, sculptures. Uploads get FileStorage's CRC
+//! (`rsf_deploy::file_storage`); the files themselves are not kept.
 
 use bevy_ecs::prelude::*;
 use rsf_net::NetReader;
 
-use rsf_deploy::signs;
+use rsf_deploy::{file_storage, signs};
 
 use super::access::{self, can_interact, can_update, can_update_hooked};
 use super::{fields, state};
@@ -52,7 +52,7 @@ pub fn unlock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: Signage.UpdateSign — frame index within `paintableSources`, a PNG within the prefab's
 /// limits (or none: the frame is cleared), `LogEdit`, then an update. The admin-only "from file"
-/// bit is honoured; an upload's CRC is not computed (`rsf_deploy::signs::update_slot`).
+/// bit is honoured; the slot takes the upload's FileStorage CRC (0 when cleared).
 #[crate::probe::hit]
 pub fn update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_update_hooked(world, rpc.player, rpc.target) {
@@ -78,8 +78,8 @@ pub fn update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
             return Ok(());
         }
     }
-    let crc = image.is_none().then_some(0);
-    log_edit(world, rpc, |env, s, p| signs::update_slot(env, s, frame as usize, crc, p.id, p.userid));
+    let crc = image.as_deref().map_or(0, |png| file_storage::crc(png, file_storage::Kind::Png));
+    log_edit(world, rpc, |env, s, p| signs::update_slot(env, s, frame as usize, Some(crc), p.id, p.userid));
     ctx::update(world, rpc.target);
     crate::plugins::interact_hooks::sign_updated(world, rpc.target, rpc.player, Some(frame));
     Ok(())
@@ -91,8 +91,8 @@ fn log_edit(world: &mut World, rpc: &Rpc, f: impl FnOnce(&mut dyn rsf_deploy::en
     state::edit(world, rpc.target, |env, s| f(env, s, p));
 }
 
-/// port: PhotoFrame.UpdateSign — a valid 1024² PNG replaces the overlay (its CRC not computed:
-/// kept), `LogEdit`, then an update.
+/// port: PhotoFrame.UpdateSign — a valid 1024² PNG replaces the overlay (its FileStorage CRC),
+/// `LogEdit`, then an update.
 #[crate::probe::hit]
 pub fn photo_frame_update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_update_hooked(world, rpc.player, rpc.target) {
@@ -100,8 +100,12 @@ pub fn photo_frame_update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcEr
         return Ok(());
     }
     let image = bytes_or_null(&mut rpc.read(), rpc)?;
-    if image.is_some_and(|png| access::is_valid_png(&png, 1024, 1024)) {
-        log_edit(world, rpc, |env, s, p| signs::log_edit(env, s, p.id, p.userid));
+    if let Some(png) = image.filter(|png| access::is_valid_png(png, 1024, 1024)) {
+        let crc = file_storage::crc(&png, file_storage::Kind::Png);
+        log_edit(world, rpc, |env, s, p| {
+            s.overlay_crc = crc;
+            signs::log_edit(env, s, p.id, p.userid)
+        });
         ctx::update(world, rpc.target);
         crate::plugins::interact_hooks::sign_updated(world, rpc.target, rpc.player, None);
     }

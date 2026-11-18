@@ -160,8 +160,16 @@ pub fn load_around_bodies(world: &mut World) {
 pub fn sync_entities(world: &mut World) {
     // a sphere body (`ItemBody`: a crate, a fireball) is a Rigidbody in vanilla, never a static
     let mut q = world.query_filtered::<(Entity, &Networkable, &Transform), (With<EntityColliders>, Without<PhysxBody>, Without<crate::item_physics::ItemBody>)>();
-    let seen: Vec<(Entity, u32, Vec3, Vec3)> = q.iter(world).map(|(e, n, t)| (e, n.prefab_id, t.position.into(), t.rotation.into())).collect();
-    let extra: Vec<(Quat, Vec3)> = seen.iter().map(|s| (crate::entity::bounds::rotation_of(world, s.0), crate::entity::bounds::scale_of(world, s.0))).collect();
+    let mut seen: Vec<(Entity, u32, Vec3, Vec3)> = q.iter(world).map(|(e, n, t)| (e, n.prefab_id, t.position.into(), t.rotation.into())).collect();
+    let mut extra = Vec::with_capacity(seen.len());
+    for s in &mut seen {
+        let (pos, q) = crate::entity::child_colliders::pose(world, s.0);
+        if world.get::<crate::entity::child_colliders::BodyChild>(s.0).is_some() {
+            // a body child's Transform is parent-local: key it by its world pose
+            (s.2, s.3) = (pos, rsf_physics::v3(q.x, q.y, q.z));
+        }
+        extra.push((q, crate::entity::bounds::scale_of(world, s.0)));
+    }
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     let Scene { world: px, cells: c, .. } = &mut *s;
     let mut alive = HashSet::new();

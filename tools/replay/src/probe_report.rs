@@ -71,6 +71,14 @@ fn slots(members: &[Member]) -> Vec<Slot> {
     out
 }
 
+/// Ours' records up to vanilla's last one (on ours' clock by the first member's origins): the
+/// replay lingers `client::LINGER` s past the last packet, beyond vanilla's capture.
+fn within_capture(van: &[probes::Rec], our: Vec<probes::Rec>, members: &[Member]) -> Vec<probes::Rec> {
+    let (Some(end), Some(m)) = (van.iter().map(|r| r.t).reduce(f64::max), members.first()) else { return our };
+    let (vo, oo) = m.report.origins;
+    our.into_iter().filter(|r| r.t <= end - vo + oo).collect()
+}
+
 /// Ours for vanilla's net id `v` in member `m`'s slot. Net ids are server-wide, so an id only
 /// another member's messages named (a gun this one never touched, ticking in its window) takes
 /// that member's match: its own first, then any member's sure match, then a look-alike.
@@ -94,11 +102,15 @@ pub struct Compared {
 /// `unseen`: vanilla net ids ours cannot have (`multi_pins::unseen`).
 pub fn compare(s: &Setup, ours: &Path, members: &[Member], unseen: &HashSet<u64>, text: &mut String) -> Result<Compared, String> {
     let van = s.vanilla_recs()?;
-    let our = if ours.exists() { probes::load(ours)? } else { Vec::new() };
+    let our = if ours.exists() { within_capture(van, probes::load(ours)?, members) } else { Vec::new() };
     let probed = probes::instrumented(ours, &our);
     let slots = slots(members);
     let scope = probes::Scope { instrumented: probed.as_ref(), unseen: Some(unseen) };
     let d = probes::diff(van, &our, &slots, &|m, v| ours_id(members, m, v), &scope);
+    if let Some(line) = armed_line(ours, probed.as_ref()) {
+        eprintln!("{line}");
+        _ = write!(text, "\n{line}");
+    }
     text.push_str(&self::text(&d, &slots, members));
     let json = serde_json::json!({ "vanilla": s.vanilla, "ours": ours, "totals": d.totals, "first": d.first });
     let first = d
@@ -127,6 +139,31 @@ pub fn text(d: &Diff, slots: &[Slot], members: &[Member]) -> String {
         _ = writeln!(s, "      {}", detail(u));
     }
     s
+}
+
+/// `== probes: N of M config fns armed; unarmed: …` from probe.fns.json's `config` (ours'
+/// configured fns) against what ours can record; `None` for a server too old to list `config`.
+fn armed_line(ours: &Path, probed: Option<&HashSet<String>>) -> Option<String> {
+    #[derive(serde::Deserialize)]
+    struct F {
+        #[serde(default)]
+        config: Vec<String>,
+        #[serde(default)]
+        hit_only: Vec<String>,
+    }
+    let f: F = serde_json::from_str(&std::fs::read_to_string(ours.with_file_name("probe.fns.json")).ok()?).ok()?;
+    if f.config.is_empty() {
+        return None;
+    }
+    let unarmed: Vec<&String> = f.config.iter().filter(|c| !probed.is_some_and(|p| p.contains(*c))).collect();
+    let mut s = format!("== probes: {} of {} config fns armed", f.config.len() - unarmed.len(), f.config.len());
+    if !unarmed.is_empty() {
+        let show = |c: &&String| if f.hit_only.contains(c) { format!("{c} (#[hit] only)") } else { c.to_string() };
+        let list: Vec<String> = unarmed.iter().take(20).map(show).collect();
+        let more = if unarmed.len() > 20 { format!(", … (+{})", unarmed.len() - 20) } else { String::new() };
+        _ = write!(s, "; unarmed (vanilla's records there are dropped): {}{more}", list.join(", "));
+    }
+    Some(s)
 }
 
 /// One line: the first differing field and both values, or which side alone made the call.

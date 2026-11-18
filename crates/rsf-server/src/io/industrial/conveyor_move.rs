@@ -186,3 +186,50 @@ pub fn split(world: &mut World, m: &mut Mover, n: i32) -> Option<Item> {
     put_back(world, m, src);
     Some(out)
 }
+
+/// `ConVar.Server.industrialAllowQuickMove`.
+const ALLOW_QUICK_MOVE: bool = true;
+
+/// The quick move onto `found`'s stack, else a split of `n` (when the stack is bigger) moved into
+/// the first slot of `range` that is free or holds a non-full stack of it. `(moved, amount2,
+/// the split part)`; `used_up` (`flag2`) when the quick move emptied `key`.
+#[allow(clippy::too_many_arguments)]
+pub fn attempt_move(world: &mut World, used_up: &mut bool, (src, dst): (Entity, Entity), key: &Item, found: i32, n: i32, (lo, hi): (i32, i32)) -> (bool, i32, Option<Item>) {
+    let target = world.get::<LootInventory>(dst).and_then(|d| d.0.slot(found).map(|k| (k, d.0.items[k].clone(), d.0.max_stackable(&d.0.items[k]))));
+    if let Some((k, item3, max)) = target.filter(|_| ALLOW_QUICK_MOVE && found >= 0)
+        && !is_removed(world, dst, item3.uid)
+        && item3.itemid == key.itemid
+        && item3.uid != key.uid
+        && item3.can_stack(world.resource::<ItemDefinitions>(), max, key)
+    {
+        let n6 = n.min(item3.stackable - item3.amount);
+        if let Some(mut d) = world.get_mut::<LootInventory>(dst) {
+            d.0.items[k].amount += n6;
+            d.0.dirty = true;
+        }
+        let emptied = world.get_mut::<LootInventory>(src).is_some_and(|mut s| {
+            s.0.dirty = true;
+            s.0.find(key.uid).is_some_and(|j| crate::item::take::use_item(&mut s.0.items[j], n6))
+        });
+        if emptied {
+            crate::item::removes::queue_loot(world, src, key.uid);
+            *used_up = true;
+        }
+        return (true, n6, None);
+    }
+    let mut part = (key.amount > n).then(|| split(world, &mut Mover::Listed(src, key.uid), n)).flatten();
+    let amount = part.as_ref().map_or(key.amount, |p| p.amount);
+    let mut moved = false;
+    for j in lo..=hi {
+        let blocked = world.get::<LootInventory>(dst).and_then(|d| d.0.slot(j).map(|k| &d.0.items[k])).is_some_and(|i5| i5.itemid != key.itemid || condition(i5) != condition(key) || i5.amount >= i5.stackable);
+        if blocked {
+            continue;
+        }
+        let m = if part.is_some() { Mover::Loose(&mut part) } else { Mover::Listed(src, key.uid) };
+        if move_to_slot(world, m, dst, j) {
+            moved = true;
+            break;
+        }
+    }
+    (moved, amount, part)
+}

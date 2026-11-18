@@ -28,13 +28,25 @@ fn with_brain<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut Kind, &mut Li
 /// `RustNavMeshHelpers.SamplePosition(pos, out _, max, areaMask)` (Gen2 has no areas). No
 /// navmesh loaded: true.
 pub fn sample_navmesh(world: &mut World, pos: crate::math::Vec3, max: f32) -> bool {
-    let Some(mut ai) = world.get_resource_mut::<NpcAi>() else { return true };
+    navmesh_hit(world, pos, max).is_some()
+}
+
+/// port: Rust.Ai.Gen2.RustNavMeshHelpers.SamplePosition
+/// The hit's world position (static independent navmeshes: nav space = world; TODO: moving
+/// ones' transform). No navmesh loaded: `pos` itself.
+#[crate::probe::hit]
+pub fn navmesh_hit(world: &mut World, pos: crate::math::Vec3, max: f32) -> Option<crate::math::Vec3> {
+    let Some(mut ai) = world.get_resource_mut::<NpcAi>() else { return Some(pos) };
     let ai = ai.bypass_change_detection();
     let p = [pos.x, pos.y, pos.z];
-    if let Some(m) = crate::npc::navbuild::indnav::find_at(&mut ai.ind, p).filter(|m| m.is_built()) {
-        return m.nav.as_mut().is_some_and(|n| n.get_mut().sample_position(p, [max; 3], false, false).is_some());
-    }
-    ai.nav.as_mut().is_none_or(|n| n.get_mut().sample_position(p, [max; 3], false, false).is_some())
+    let hit = match crate::npc::navbuild::indnav::find_at(&mut ai.ind, p).filter(|m| m.is_built()) {
+        Some(m) => m.nav.as_mut().and_then(|n| n.get_mut().sample_position(p, [max; 3], false, false)),
+        None => match ai.nav.as_mut() {
+            Some(n) => n.get_mut().sample_position(p, [max; 3], false, false),
+            None => return Some(pos),
+        },
+    };
+    hit.map(|(h, _)| crate::math::Vec3::new(h[0], h[1], h[2]))
 }
 
 /// `SpawnScientist`'s brain setup: the spawner noted.
