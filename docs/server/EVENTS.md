@@ -222,8 +222,9 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   Without live navigation (`rsf.npc.live`) an island's is ready at once. 26139947's islands
   carry no NPCs (no NPCSpawner, dwellings spawn none): the deep sea's NPCs are the ghost ships'
   `ScientistNPC2` (Scientist2FSM, unported), on a `buildOnEnable`/`canMove` navmesh built
-  synchronously at spawn. `RSF_DEEPSEA_NAV=1` runs the cycle check with live navigation
-  (33937/33937; no vanilla tile record to compare).
+  synchronously at spawn (AI.md § Independent navmeshes). `RSF_DEEPSEA_NAV=1` runs the cycle
+  check with live navigation (33975/33975 on deepsea3, all 24 ghost scientists spawned and paired;
+  no vanilla tile record to compare).
 - Open (`deep_sea_life.rs`): entrance portal Open, exit portal, billboards (census
   `SpawnDeepSeaBillboards`), the ghost ship crate (`SpawnGhostShipHackableCrate`), Open, the
   open ServerTick (`TimeToWipe`, wipe steps' alarm effects, `Reserved1` and the wipe volume's

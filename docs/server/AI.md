@@ -158,7 +158,8 @@ current matrices, two Mono multiplies each way) places the body and the look dir
 supplies the matrices. TODO: the native `Matrix4x4.inverse` / `worldToLocalMatrix` bits.
 Runtime registration (`navbuild/runtime.rs`, `RustNavigation.AddNavmesh`/`RemoveNavmesh`):
 `buildOnEnable` entity prefabs (indnav.json `prefabs`: the ghost ships, `canMove` → built and
-landed synchronously at spawn) and deep sea islands (EVENTS.md § Deep sea; tiles queued row by
+landed synchronously at spawn, `runtime::on_enable` right after the entity's colliders are placed:
+a build from the `Networkable` hook saw no ship geometry, every tile NoGeometry) and deep sea islands (EVENTS.md § Deep sea; tiles queued row by
 row) append to the registry; a kill marks the slot removed (indices are shared with `NpcAi.ind`).
 API (all no-ops without `rsf.npc.live` navigation, `runtime::live`): `nav_at(world, e, pos, rot,
 size, can_move, hi_res)` builds an `IndNav` over entity `e`'s node (prefab-space pose);

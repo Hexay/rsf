@@ -187,6 +187,7 @@ pub fn create_prefab_with(
             .group_id(position, terrain, network_range(&info));
     switch_group(world, e, group);
     super::colliders::add_colliders(world, e);
+    crate::npc::navbuild::runtime::on_enable(world, e);
     Some(e)
 }
 
