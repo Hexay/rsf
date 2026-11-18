@@ -20,6 +20,14 @@
   (items not given, wolves): `repro down` + `up`.
 - Ours ran one RunConveyor more than vanilla in live r1 (22 vs 21 records), no state effect;
   unexamined.
+- Translations truth staged: out/truth-stage/io30/translations.json (TRUTH_BIN=out/truth-bin/io30,
+  install 26139947-io). Name sort verified: repro `data/repro/io-adaptor-name.txt` (Name en +
+  stack, then Name de), run repro-io30n r1; with a private truth dir (out/truth-stage/io30-truth:
+  links + the staged file, `+rsf.truth`) box order/amounts equal vanilla; without it all 5 slots
+  differ. Left: slot 5 `heldEntity` net id (tool1's held-entity ids), doplace (pre-existing).
+- Goal 3 (TeslaCoil OnRepair, NeonSign SetFrame, Fog/Snow PostServerLoad, Campfire
+  WaterPurifier, AudioVisualisationEntity, Gearbox clan score) untouched; repro-io25 run logs
+  (tesla-repair, neon, fog, snow) exist from earlier agents.
 
 ## io29 (branch fix-io29, worktree rf-io6)
 
