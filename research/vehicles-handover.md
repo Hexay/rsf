@@ -1,12 +1,15 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles27` (from fix-vehicles26 dc27cbb7; see git log), worktree
+Branch `fix-vehicles28` (from fix-vehicles27 08c27da6, origin/master e21ff79b merged), worktree
 /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
+
+fix-vehicles28: none needed (`out/truth-stage/veh28/vehiclemodules.json` is read only by the
+parked conditionals patch; install it to `out/truth/26139947/` together with that patch).
 
 fix-vehicles27: `out/truth-stage/veh27/ch47.json` → `out/truth/26139947/ch47.json` (adds
 `servergibs`/`gibs`; built from this branch's tools/truth, default world; the rest of the file is
@@ -179,30 +182,38 @@ or through `task rsre -- xref`, never whole.
   out/botfarm/veh27/r1). Death = two pinned impacts (VEHICLES.md § Collision damage); ours already
   died, the gap was `ServerGib.CreateGibs` (now ported, truth ch47.json `gibs`). Replay of r1 with
   the staged truth: 0/15 actions differ, 7 gibs + 11 fireballs each side, unpaired (fresh ids).
-- Modular car module colliders (npc28 finding), NOT pushed: patch
-  `out/veh27-module-colliders.patch` (`entity::child_colliders`: `BaseVehicleModule` children get
-  colliders at their world pose, rebuilt when the car's move; nav collect / PhysX cells use the
-  world pose). Vehicle world checks all at baseline, drive repro unchanged, but `npc:world` tiles
-  382/85/0 → 147/254/32 (same tree, env switch). Cause, measured: each module bakes 1 box + 4
-  spheres on layer 15; vanilla's tile geometry (out/vectors/npcw8/geo f1936_34_38_964 vs ours
-  out/veh27-geo f1936_34_38_386) has the car as 8 boxes (chassis 2 box + 4 capsule, 1 box per
-  module): the module spheres are inactive at runtime (likely `BaseVehicleModule.RefreshConditionals`
-  ConditionalObjects, adjacency/health/lockable). Ours with all parts = 16 → collectable BoundsChecks
-  and the f1936 rebuild batch cascade (vanilla 4 builds of (34,38), ours 3). Next: extractor dump
-  of each module prefab's conditionals (gameObject collider parts + restrictions), apply them
-  (`RefreshConditional`) to the module's parts, re-score npc:world, then filtered regress (11/23 of
-  the vehicle set ran with the full patch: all pass but the known mount-staletick 135>134).
+- Modular car module colliders + conditionals (fix-vehicles28), NOT pushed: patch
+  `out/veh28-module-conditionals.patch` (supersedes veh27's; applies on fix-vehicles28):
+  `entity::child_colliders` (modules' colliders at their world pose, only with vehiclemodules.json)
+  + `vehicle::conditionals` (port of RefreshConditional/ShouldBeActive/InSameVisualGroupAs/
+  TryDeduceSocketIndex/TryGetModuleAt; refresh on module add, SetUpModule and OnHealthChanged;
+  parts matched to truth colliders by module-space centre; nav collect and entity colliders filter
+  them; PhysX cells don't yet). Data: truth `vehiclemodules.json` (tools/truth VehicleModuleDump,
+  staged `out/truth-stage/veh28/vehiclemodules.json`, read via `RSF_VEHICLEMODULES_JSON`).
+  Findings: the bundle's serialized `conditionals` show null GameObjects (rsf-assets-scan dump), but
+  at runtime they are set and switch off bumpers/wheel covers/panels (bumper WorldCOL spheres need
+  health > 0.5 + a front/back socket). Checks: `conditionals_match_vanilla` (every conditional of
+  36 spawned cars as vanilla set it) and `conditional_colliders_match_parts` both pass. Tile
+  f1936_34_38 geometry now has the car as 8 boxes on both sides, but the boxes sit ~0.3 m apart
+  (aabb [-131.11,17.3,-85.32] vs ours [-131.0,17.32,-85.79]): the car's pose differs (restored
+  car 911, chassis car_chassis_2module). npc:world tiles stay 147/254/32 (vs 382/85/0 without
+  module colliders), npcw1 387/366/366/354/383/383. Next: why car 911's pose/settle differs from
+  vanilla's at f1936 (track pins / settle), then re-score; vehicle world checks and filtered
+  regress not run with the patch.
 - mount-staletick state≠ 134→135 (Regress-Accept): car 11930's last observed Reserved7 is False
   (pins 119.75); vanilla's end save has it True (an unobserved re-stationary after the viewer
   left). Before the pins ours kept the save's flag, a match by accident.
 - npc:world on fix-vehicles27 (no module colliders): tiles 382/85/0, npcw1 387/365/365/354/383/383.
-- Drive repro last diff (r7 action #17, one `update(target)`): ours' car-root Reserved7 sends lag
-  vanilla's by ~0.125 s on most clears (5.837→5.977, 6.962→7.100, 7.711→7.851, 8.087→8.225) while
-  sets match (+0.015); around the mount a set lags too (9.713→9.849). A trace in
-  `track_pins::apply_stationary` showed the pins themselves apply on vanilla's cadence (off 6.137,
-  on 6.008 …), so the delay is between `flags::set` and the send. Not fixed. Next: trace
-  `NetworkDirty` flush for the car in that frame (scratch decoder for Entities flags by uid:
-  base fields 1/3, baseEntity field 3).
+- Drive repro r7 Reserved7 (fixed, fix-vehicles28): vanilla's flag goes out through
+  `FlagsUpdateScope(SendNetworkUpdate)` → the player-tick queue, which ours already matches. The
+  lag came from the pins: a pin is the snapshot's capture stamp, up to ~2 ms after vanilla's grid
+  tick, so ours applied it one frame after its tick and sent at the next (+0.125 s). Pins now apply
+  `SEND_LAG` early (as ballista tick pins do). The last missing update was a snapshot repeating
+  every flag (7.88, 10.13: the body slept/woke between two sends); tools/replay pins repeats too and
+  `apply_stationary` re-sends on one. r7: 1/20 → 0/20 differ.
+- Next (from main): `SpinUpWeapon.Server_SetSpinButton` (minigun spin RPC) is unported;
+  gatherfarm12's fix lets combat7-woundedhold-s7 #52 reach it ("no M1 handler"; it used to be
+  rejected by IsActiveItem).
 - vehicles4's 2 lines (f658–659): physics; a ` gr=` IsGrounded column + pin would close them.
 
 ## Probe recipe (short det capture, own clone)
