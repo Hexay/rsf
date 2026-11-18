@@ -19,8 +19,9 @@ pub fn handler(key: &str) -> Option<Handler> {
         | "GrowableEntity.RPC_EatFruit"
         | "GrowableEntity.RPC_PickFruitAll"
         | "GrowableEntity.RPC_TakeClone"
-        | "GrowableEntity.RPC_TakeCloneAll" => growable::harvest,
-        "GrowableEntity.RPC_RemoveDying" | "GrowableEntity.RPC_RemoveDyingAll" => growable::remove_dying,
+        | "GrowableEntity.RPC_TakeCloneAll"
+        | "GrowableEntity.RPC_RemoveDying"
+        | "GrowableEntity.RPC_RemoveDyingAll" => growable::on_rpc,
         "PlanterBox.RPC_RequestSaturationUpdate" => growable::request_saturation,
         "ChickenCoop.RequestAnimalStats" => coop::request_animal_stats,
         "ChickenCoop.SubmitEggForHatching" => coop::submit_egg,

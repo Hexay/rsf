@@ -4,21 +4,17 @@
 //! `VehicleDump`).
 
 use bevy_ecs::prelude::*;
-use rsf_physics::layers::mask::SERVER_PLAYERS;
-use rsf_physics::{Obb, QueryFilter, Volume};
 
 use super::hurt_contents::Contents;
+use super::hurt_volume::{collider_on, hosts, hurt_prefab, occupants, triggers};
 use super::track::Track;
 use crate::combat::effects::impact_effect;
 use crate::combat::hit::HitInfo;
 use crate::entity::bounds::rotation_of;
-use crate::entity::net_cached::with_query;
-use crate::entity::player::Player;
 use crate::entity::{Networkable, Transform};
-use crate::physics::Physics;
 use crate::sim::SimTime;
+use crate::truth::StringPool;
 use crate::truth::vehicle_parts::HurtTrigger;
-use crate::truth::{Prefabs, StringPool};
 
 /// Per trigger of the entity: the occupants' entry times and the repeating `OnTick`'s next run.
 #[derive(Component, Debug, Default)]
@@ -27,6 +23,8 @@ pub struct HurtState(Vec<TriggerState>);
 #[derive(Debug, Default, Clone)]
 struct TriggerState {
     entered: Contents,
+    /// Inside but refused by a plugin's OnEntityEnter.
+    refused: Vec<Entity>,
     next_tick: Option<f32>,
     /// The overlap the previous physics step saw (it takes effect one step later).
     seen: Vec<Entity>,
@@ -34,61 +32,6 @@ struct TriggerState {
     /// active at the first step ours saw = long active.
     active_since: Option<f32>,
     stepped: bool,
-}
-
-fn hurt_prefab(world: &World, e: Entity) -> Option<&crate::truth::PrefabInfo> {
-    world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-}
-
-/// The entity's hurt triggers; a toggled one is kept inactive (empty box) so indices stay stable.
-fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
-    let Some(p) = hurt_prefab(world, e) else {
-        return Vec::new();
-    };
-    // Bike / Snowmobile / ModularCar / TrainCar FixedUpdate: the front trigger only above
-    // `hurtTriggerMinSpeed` (1) forwards, the rear one only backwards; other owners never toggle.
-    // Their other triggers (a car's PlayerRepelTrigger: hunt-13 s16/s31) stay on, a train's
-    // `hurtOrRepelTriggersInternal` aside (approximated: off).
-    let toggles = ["Bike", "Snowmobile", "ModularCar", "TrainCar"].iter().any(|c| p.is(c));
-    let train = p.is("TrainCar");
-    let v = if toggles { speed(world, e) } else { 0.0 };
-    // BaseHelicopter.VehicleFixedUpdate: the kill triggers while `linearVelocity.y < 0`, settling
-    // jitter included (hunt-10 s27), set before the step that moves the box to the current pose:
-    // the velocity carried into the previous one. A fresh body before its first recorded pose is
-    // falling (`track::Pending`); unpinned there is no body: off.
-    let heli = p.is("BaseHelicopter");
-    let falling = heli
-        && (super::track::falling(world, e)
-            || world.get::<Track>(e).and_then(Track::velocity_before).is_some_and(|v| v.y < 0.0));
-    // MagnetCrane.VehicleFixedUpdate: its `OnTriggers` follow the engine.
-    let engine_on = crate::base::flags::has(world, e, crate::base::flags::ON);
-    let on_only = p.fields.vehicle.as_ref().map_or(&[][..], |v| &v.on_triggers[..]);
-    p.components
-        .hurt_triggers
-        .iter()
-        .map(|t| {
-            let (front, rear) = (t.path.ends_with("FrontTrigger"), t.path.ends_with("RearTrigger"));
-            let on = if heli {
-                falling
-            } else if t.inactive_self && !toggles {
-                false
-            } else if front {
-                !toggles || v > 1.0
-            } else if rear {
-                !toggles || v < -1.0
-            } else {
-                !train
-            };
-            let name = t.path.rsplit('/').next().unwrap_or(&t.path);
-            (t.clone(), on && (engine_on || !on_only.iter().any(|g| g == name)))
-        })
-        .collect()
-}
-
-fn obb(world: &World, e: Entity, t: &HurtTrigger) -> Option<Obb> {
-    let pos: rsf_physics::Vec3 = world.get::<Transform>(e)?.position.into();
-    let rot = rotation_of(world, e);
-    Some(Obb { center: pos + rot.rotate(t.center), rotation: rot.mul_native(t.rotation), half: t.size * 0.5 })
 }
 
 /// When the physics scene steps next (`FixedUpdate`, on the recording's grid when pinned), and
@@ -123,18 +66,6 @@ pub(crate) fn physics_stepped(world: &World) -> bool {
     world.get_resource::<PhysicsStep>().is_some_and(|s| s.stepped)
 }
 
-fn hosts(world: &mut World) -> Vec<(u64, Entity)> {
-    let mut hosts: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable), With<super::Vehicle>, _>(world, |q, world| {
-        let Some(prefabs) = world.get_resource::<Prefabs>() else { return Vec::new() };
-        q.iter(world)
-            .filter(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|p| !p.components.hurt_triggers.is_empty()))
-            .map(|(e, n)| (n.id.0, e))
-            .collect()
-    });
-    hosts.sort_unstable();
-    hosts
-}
-
 /// port: TriggerBase.OnEntityEnter/Leave (each physics step) + OnObjects/OnEmpty. The `OnTick`
 /// invokes they start run later in the frame ([`ticks`]).
 #[crate::probe::hit]
@@ -155,7 +86,9 @@ pub fn frame(world: &mut World) {
             // (an off trigger empties), only the occupants' positions lag a step.
             let now_inside = occupants(world, host, t);
             let seen = std::mem::replace(&mut st.seen, now_inside);
-            let inside: Vec<Entity> = if *on { seen.into_iter().filter(|&p| collider_on(world, p)).collect() } else { Vec::new() };
+            let overlap: Vec<Entity> = if *on { seen.into_iter().filter(|&p| collider_on(world, p)).collect() } else { Vec::new() };
+            let was: Vec<Entity> = st.entered.iter().map(|(p, _)| p).collect();
+            let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::HurtNotChild, host, &was, &mut st.refused, overlap);
             st.entered.retain(|p| inside.contains(&p));
             for p in &inside {
                 st.entered.enter(*p, now);
@@ -201,29 +134,6 @@ pub fn ticks(world: &mut World) {
             world.entity_mut(host).insert(HurtState(state));
         }
     }
-}
-
-/// The players whose server colliders overlap the trigger's box.
-fn occupants(world: &mut World, host: Entity, t: &HurtTrigger) -> Vec<Entity> {
-    let Some(b) = obb(world, host, t) else { return Vec::new() };
-    let phys = world.resource::<Physics>().clone();
-    let mut refs = Vec::new();
-    phys.world.trigger_overlap(&Volume::Box(b), &QueryFilter::mask(SERVER_PLAYERS), &mut refs);
-    let owners: Vec<u64> = refs.into_iter().filter_map(|r| phys.world.describe(r).map(|(_, o)| o)).collect();
-    if owners.is_empty() {
-        return Vec::new();
-    }
-    // Same-step enters in net id order: PhysX's pair order is not ported.
-    let mut found: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable), With<Player>, _>(world, |q, world| {
-        q.iter(world).filter(|(_, n)| owners.contains(&n.id.0)).map(|(e, n)| (n.id.0, e)).collect()
-    });
-    found.sort_unstable();
-    found.into_iter().map(|(_, e)| e).collect()
-}
-
-/// `DisablePlayerCollider` (death) runs `RemoveFromTriggers`: a player without colliders leaves at once.
-fn collider_on(world: &World, p: Entity) -> bool {
-    world.get::<crate::entity::colliders::EntityColliders>(p).is_some()
 }
 
 /// Whether the player's `triggers` hold an `IHurtTrigger` (`BasePlayer.EligibleForWounding`).

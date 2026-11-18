@@ -158,6 +158,7 @@ in `HookAbi.flag` (`HookOut::value`).
 | VehicleEngineController.TryStartEngine, CanRunEngine passed / end; MotorRowboat.EngineToggle(true), fuel passed / flags set | `rsf_vehicle::engine` / `boat::engine_toggle` → `Env::engine_hook` → `interact_hooks::engine` | `OnEngineStart(vehicle, player)` (non-null: not started), `OnEngineStarted(vehicle, player)`; the rowboat passes `GetDriver()` |
 | VehicleEngineController.FinishStartingEngine end; StopEngine past `IsOff` / end | as above | `OnEngineStartFinished(vehicle)`, `OnEngineStop(vehicle)` (non-null: keeps running), `OnEngineStopped(vehicle)` |
 | PlayerInventory.CanWearItem start (the wear container's `canAcceptItem`) | `Containers::move_to_container_gated` (`Gate::wear`, answered before CanAcceptItem in `settle_accept`) | `CanWearItem(inventory, item, targetSlot, player)`; a `bool` replaces vanilla's check |
+| PlayerInventory.CanEquipItem start (the belt's `canAcceptItem`) | as CanWearItem (`Gate::wear` on a belt container) | `CanEquipItem(inventory, item, targetSlot, player)`; a `bool` replaces vanilla's NotAllowedInBelt check |
 | Item.CanStack start, in MoveToContainer's two stack tests | `Containers::move_to_container_gated` (`Gate::stacks`, answered with CanWearItem's); other CanStack callers (oven slots, loot merge, dropped items, RPC split checks) fire none | `CanStackItem(item, targetItem)`; a `bool` replaces vanilla's answer |
 | Item.LoseCondition once `hasCondition` (Oxide's IOnLoseCondition) | `entity::held::owner_item_lose_condition` (weapons, tools, torches, keycards, boomboxes), `item_mod` consume, `combat::protection` armour, `io::fuse`/`grid_decay`, MLRS dashboard, RF frequency (`plugins::item_hooks::lose_condition`) | `OnLoseCondition(item, ref amount)`; the amount the plugins leave is lost |
 | AutoTurret.RemoveSelfAuthorize / ClearList / SERVER_Peacekeeper / SERVER_AttackAll, checks passed | `deployable::electric::turret` | `OnTurretDeauthorize` / `OnTurretClearList` / `OnTurretModeToggle(turret, player)`; non-null: nothing |
@@ -175,6 +176,12 @@ in `HookAbi.flag` (`HookOut::value`).
 | PatrolHelicopter / BradleyAPC.OnDied, each crate once its fireball is set | `events::{heli,bradley}::death::on_died` | `OnCrateSpawned(heli or bradley, crate)` |
 | CH47HelicopterAIController.DropCrate start | `events::ch47::crew::drop_crate` | `OnHelicopterDropCrate(ch47)` |
 | BasePlayer.OnReceiveTick after the input flip | `entity::tick` (OnPlayerInput moved after the receiving-snapshot check, as vanilla's index 28) | `OnPlayerTick(player, PlayerTick, wasPlayerStalled)` (stall tracking not ported: false); non-null ends the tick |
+| TriggeredEventPrefab.RunEvent start (EventSchedule.Trigger's pick) | `events::schedule::trigger` → `event_hooks::event_trigger` | `OnEventTrigger(eventPrefab)`: one TriggeredEventPrefab per (schedule, target), named the schedule's prefab path; non-null: no event |
+| BasePlayer.ShouldNetworkTo start; BaseNetworkable.ShouldNetworkTo once BaseEntity's `limitNetworking` check passed (a held entity asks for its player) | `entity::save::should_network_to` (every caller but SendEntityUpdates' send, asked at its gather) → `net_hooks::can_network_to` | `CanNetworkTo(entity, player)`; a `bool` answers, replacing the group check too |
+| Item.SplitItem past its amount checks | `plugins::stack_hooks::item_split` at MoveItem (player, deposit), ItemCmd drop, the loot moves (box, corpse, sleeper, oven), vending's take, ItemContainer.Take (`stack_hooks::take_split`: a dry run on a copy finds the one split, as vanilla splits mid-scan before removing anything; `item::take::splitter` applies it) | `OnItemSplit(item, split_Amount)`; a returned Item replaces the split: the source keeps what the plugin left (+ what did not fit), the part = its itemid, amount, skin, condition (name and other fields: vanilla's) |
+| Item.MaxStackable end | MoveItem's clamp, MoveToContainer's stack tests (`Gate::max_stack`), the box deposit's stacking, a loose item into a known loot container (`loot::move_to_gated` / `move_or_remove`: turret reload, quarry hopper, car storage, liquid containers' start; `stack_hooks::settle_max`), vending/mailbox stock (`vending_items::stock_gate`), boat fuel; not in Item.CanStack, item contents, containers without an entity yet (corpses, drop bags, loot spawns) | `OnMaxStackable(item)`; an int replaces the max |
+| SurveyCharge.Explode per created item, before its drop | `deployable::quarry::survey::throw_piece` (the charge as it was before its kill) | `OnSurveyGather(surveyCharge, item)`; the item changed in place |
+| TriggerBase.OnEntityEnter before `entityContents.Add` | `trigger_hooks::admit` in the turrets' TargetTrigger scans (`autoturret::scan`, `clocks::sentry::scan`) and the vehicles' TriggerHurtNotChild steps (`vehicle::hurt`) | `OnEntityEnter(trigger, entity)` (the host adds the trigger to the owner's GameObject; `SourceEntity` = the vehicle); non-null: kept out of the contents until it leaves |
 
 ## Coverage audit (2026-11-18, Rust.opj × top-500)
 
@@ -183,22 +190,21 @@ names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in)
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 233; of the subscribed, 214.
-  Unfired subscriptions 226 (regenerate: `out/plugins31/audit.sh`: fired = the `hooks!`
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 239; of the subscribed, 220.
+  Unfired subscriptions 202 (regenerate: `out/plugins32/audit.sh`: fired = the `hooks!`
   names + RsfHost's `CallHook` literals). The opj is a later build's: its injection points are
   read against 26139947's IL (`ProcessStartReload` = our build's `StartReload`).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
   add/remove pair (after the message), CanAcceptItem (asked on a pre-move copy), OnTick (per sim
   step), OnServerUserSet/Remove (commands only; users loaded from cfg at boot are not in the host's
   `ServerUsers.users`, so unbanning one fires no OnUserUnbanned). The rest of the table: at the point.
-- Not fired, ≥4 subscribers: OnNpcTarget 9 (no AI port), OnEntityEnter 8 (triggers),
-  OnEntitySaved 5, OnMapMarkerAdded 5 (no Server_AddMarker port), CanNetworkTo (nine `&World`
-  callers), OnItemSplit (item methods without a world), OnSamSiteTarget (no SamSite port),
-  OnNpcConversationEnded, OnExcavatorGather (4 each). OnCorpsePopulate fires at NPCPlayer's
-  CreateCorpse only; its Gen2 State_Dead.StartRagdoll site is not wired. At 3: OnEntityReskin (no reskin port), OnEventTrigger (`this` is the
-  TriggeredEventPrefab component), OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv,
-  e.g. OnCardSwipe (no ServerCardSwiped port), OnSurveyGather (our charge is killed before its
-  drops: no proxy), OnTurretToggle (SetIsOnline is in rsf-io, no host callback).
+- Not fired, ≥4 subscribers: OnNpcTarget 9 (no AI port), OnEntitySaved 5, OnMapMarkerAdded 5
+  (no Server_AddMarker port), OnSamSiteTarget (no SamSite port), OnNpcConversationEnded,
+  OnExcavatorGather (4 each). Partial sites (rows above): OnEntityEnter (turret and vehicle hurt
+  triggers only), OnMaxStackable (not in Item.CanStack, item contents, ownerless containers). OnCorpsePopulate fires at NPCPlayer's
+  CreateCorpse only; its Gen2 State_Dead.StartRagdoll site is not wired. At 3: OnEntityReskin (no
+  reskin port), OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv, e.g. OnCardSwipe (no
+  ServerCardSwiped port), OnTurretToggle (SetIsOnline is in rsf-io, no host callback).
   rsf-deploy hooks go through a defaulted env method (`VendingEnv::on_transaction`,
   `TrapEnv::on_trigger`, `MannequinEnv::plugin_refuses`): the vector harness keeps the default.
 

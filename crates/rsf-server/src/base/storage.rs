@@ -73,10 +73,11 @@ pub fn deposit(world: &mut World, player: Entity, src: Entity, uid: u64, slot: i
     if !crate::plugins::item_hooks::accepts_into(world, src, &part, slot, Some(player)) {
         return true;
     }
+    let answer = crate::plugins::stack_hooks::item_split(world, player, &item, part.amount);
     if part.amount < item.amount {
-        part = split(world, &item, part.amount);
+        part = split(world, &item, part.amount, answer.as_ref());
     }
-    let moved = part.amount;
+    let (moved, take) = (part.amount, part.amount);
     let pid = crate::deployable::ctx::net_id(world, player);
     let rest = match cook::move_into(world, src, part, slot, Some(pid)) {
         Ok(()) => 0,
@@ -84,15 +85,21 @@ pub fn deposit(world: &mut World, player: Entity, src: Entity, uid: u64, slot: i
     };
     let placed = moved - rest;
     if placed > 0 {
-        take_from_player(world, player, uid, placed);
+        let after = crate::item::give::SplitAnswer::source_after(answer.as_ref(), item.amount, take, rest);
+        take_from_player(world, player, uid, item.amount - after);
         crate::loot::panel::mark_dirty(world, player);
     }
     true
 }
 
-/// `Item.SplitItem`'s new item: `CreateByItemID` (fresh cook time and fuel, no flags).
-fn split(world: &mut World, item: &Item, amount: i32) -> Item {
+/// `Item.SplitItem`'s new item: `CreateByItemID` (fresh cook time and fuel, no flags), or a
+/// plugin's OnItemSplit item.
+fn split(world: &mut World, item: &Item, amount: i32, answer: Option<&crate::item::give::SplitAnswer>) -> Item {
     let uid = world.resource_mut::<NetIds>().take().0;
+    if let Some(mut part) = answer.and_then(|a| a.part(world.resource::<ItemDefinitions>(), uid)) {
+        part.position = item.position;
+        return part;
+    }
     match world.resource::<ItemDefinitions>().get(item.itemid) {
         Some(d) => {
             let mut i = Item::new(uid, d, amount, item.skin);

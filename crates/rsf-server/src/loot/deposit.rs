@@ -69,16 +69,24 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     }
     let mut part = item.clone();
     part.amount = amount.min(item.amount);
+    let answer = crate::plugins::stack_hooks::item_split(world, player, &item, part.amount);
     if part.amount < item.amount {
         part.uid = world.resource_mut::<NetIds>().take().0;
         part.held_entity = 0;
     }
-    let placed = place(world.resource::<ItemDefinitions>(), target, part.clone(), slot);
+    if let Some(p) = answer.as_ref().and_then(|a| a.part(world.resource::<ItemDefinitions>(), part.uid)) {
+        part = p;
+    }
+    let mut gate = crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
+        place(w.resource::<ItemDefinitions>(), &mut target.clone(), part.clone(), slot, gate);
+    });
+    let placed = place(world.resource::<ItemDefinitions>(), target, part.clone(), slot, &mut gate);
     if placed == 0 {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no room for item {}", part.itemid);
         return;
     }
-    take_from_player(world, player, uid, placed);
+    let after = crate::item::give::SplitAnswer::source_after(answer.as_ref(), item.amount, part.amount, part.amount - placed);
+    take_from_player(world, player, uid, item.amount - after);
     if let Some(h) = super::nested::holder_mut(&mut loot, uid)
         && let Some(i) = h.find(uid)
     {
@@ -94,19 +102,21 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
 
 /// How much of `part` goes in: onto the last stack of it with room, an auto-placed (`slot` -1)
 /// remainder trying again (`MoveToContainer`'s `flag` retry), else into `slot` or the first free one.
-fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32) -> i32 {
+/// `gate`: OnMaxStackable's answers.
+fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32, gate: &mut crate::item::gate::Gate) -> i32 {
     let mut placed = 0;
     let bp = crate::item::bp_target(&part);
     loop {
-        let stack = loot
+        let c: &crate::item::ItemContainer = loot;
+        let stack = c
             .items
             .iter()
             .enumerate()
-            .filter(|(_, s)| s.itemid == part.itemid && part.stackable > 1 && s.amount < loot.max_stackable(s) && crate::item::bp_target(s) == bp)
+            .filter(|(_, s)| s.itemid == part.itemid && part.stackable > 1 && s.amount < gate.max_stack(c, s) && crate::item::bp_target(s) == bp)
             .max_by_key(|(_, s)| s.position)
             .map(|(i, _)| i);
         let Some(i) = stack else { break };
-        let n = (loot.max_stackable(&loot.items[i]) - loot.items[i].amount).min(part.amount);
+        let n = (gate.max_stack(loot, &loot.items[i]) - loot.items[i].amount).min(part.amount);
         loot.items[i].amount += n;
         loot.dirty = true;
         placed += n;

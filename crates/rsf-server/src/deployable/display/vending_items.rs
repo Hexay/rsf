@@ -8,6 +8,7 @@ use super::vending_env::WorldEnv;
 use crate::entity::NetIds;
 use crate::entity::inventory::PlayerInventory;
 use crate::farming::entity_of;
+use crate::item::gate::Gate;
 use crate::item::{Item, ItemContainer};
 use crate::loot::LootInventory;
 use crate::truth::ItemDefinitions;
@@ -34,15 +35,26 @@ const SHOW_SLOTS_ON_ICON: i32 = 0x20;
 
 /// `Item.MoveToContainer(container, -1)`: the highest-position stack with room, the rest again;
 /// else the first free slot.
-pub fn move_into(c: &mut ItemContainer, defs: &ItemDefinitions, mut item: Item) -> Result<(), Item> {
+pub fn move_into(c: &mut ItemContainer, defs: &ItemDefinitions, item: Item) -> Result<(), Item> {
+    move_into_gated(c, defs, item, &mut Gate::open())
+}
+
+/// [`move_into`] with OnMaxStackable's answers ([`WorldEnv::stock_gate`]).
+pub fn move_into_gated(c: &mut ItemContainer, defs: &ItemDefinitions, mut item: Item, gate: &mut Gate) -> Result<(), Item> {
     loop {
-        let max = c.max_stackable(&item);
-        let target = c.items.iter().filter(|s| s.itemid == item.itemid && s.can_stack(defs, max, &item) && s.amount < max).map(|s| s.position).max();
+        let cr: &ItemContainer = c;
+        let fits = |s: &&Item, gate: &mut Gate| s.itemid == item.itemid && {
+            let max = gate.max_stack(cr, s);
+            s.can_stack(defs, max, &item) && s.amount < max
+        };
+        let target = cr.items.iter().filter(|s| fits(s, gate)).map(|s| s.position).max();
         let Some(p) = target else {
             item.position = -1;
             return c.insert(item);
         };
-        let Some(s) = c.items.iter_mut().find(|s| s.position == p) else { return Err(item) };
+        let Some(i) = c.items.iter().position(|s| s.position == p) else { return Err(item) };
+        let max = gate.max_stack(c, &c.items[i]);
+        let s = &mut c.items[i];
         let n = (max - s.amount).min(item.amount);
         s.amount += n;
         item.amount -= n;
@@ -51,6 +63,15 @@ pub fn move_into(c: &mut ItemContainer, defs: &ItemDefinitions, mut item: Item) 
             return Ok(());
         }
     }
+}
+
+/// The OnMaxStackable answers for [`move_into_gated`] of `item` into `e`'s loot inventory.
+pub fn stock_gate(world: &mut World, e: Entity, item: &Item) -> Gate {
+    crate::plugins::stack_hooks::settle_max(world, e, |w, gate| {
+        if let Some(inv) = w.get::<LootInventory>(e) {
+            let _ = move_into_gated(&mut inv.0.clone(), w.resource::<ItemDefinitions>(), item.clone(), gate);
+        }
+    })
 }
 
 impl WorldEnv<'_> {
@@ -74,6 +95,12 @@ impl WorldEnv<'_> {
     }
 
     /// `f` on machine `m`'s container, then `OnInventoryDirty`.
+    /// The OnMaxStackable answers for [`move_into_gated`] of `item` into machine `m`'s stock.
+    pub(super) fn stock_gate(&mut self, m: u64, item: &Item) -> Gate {
+        let Some(e) = self.entity(m) else { return Gate::open() };
+        stock_gate(self.0, e, item)
+    }
+
     pub(super) fn with_stock<R>(&mut self, m: u64, f: impl FnOnce(&mut ItemContainer, &ItemDefinitions) -> R) -> Option<R> {
         let e = self.entity(m)?;
         let r = self.0.resource_scope(|world, defs: Mut<ItemDefinitions>| {
@@ -88,6 +115,8 @@ impl WorldEnv<'_> {
     /// The loose item `n` of the buyer's stack `uid` (all of it when `whole`).
     pub(super) fn take_from_player(&mut self, buyer: u64, uid: u64, n: i32, whole: bool) -> Option<Item> {
         let p = self.entity(buyer)?;
+        let src = (!whole).then(|| self.0.get::<PlayerInventory>(p).and_then(|i| i.containers.item(uid).cloned())).flatten();
+        let answer = src.and_then(|src| crate::plugins::stack_hooks::item_split(self.0, p, &src, n));
         let new_uid = if whole { 0 } else { self.0.resource_mut::<NetIds>().take().0 };
         self.0.resource_scope(|world, defs: Mut<ItemDefinitions>| {
             let mut inv = world.get_mut::<PlayerInventory>(p)?;
@@ -95,7 +124,7 @@ impl WorldEnv<'_> {
                 let (c, _) = inv.containers.find(uid)?;
                 inv.containers.0[c].remove(uid)
             } else {
-                inv.containers.split(&defs, uid, n, new_uid)
+                inv.containers.split_with(&defs, uid, n, new_uid, answer.as_ref())
             }
         })
     }

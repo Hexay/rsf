@@ -21,20 +21,60 @@ fn targets(world: &mut World, id: u64, all: bool) -> Vec<u64> {
     v
 }
 
-/// port: GrowableEntity.RPC_PickFruit / RPC_EatFruit / RPC_PickFruitAll / RPC_TakeClone /
-/// RPC_TakeCloneAll
-#[crate::probe::hit]
-pub fn harvest(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+/// A growable RPC's action.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Act {
+    PickFruit,
+    EatFruit,
+    TakeClone,
+    RemoveDying,
+}
+
+/// The guarded RPCs: the single ones through their Harmony gate (AutoPlant-style prefixes call
+/// the `*All` ones instead).
+pub fn on_rpc(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let Some(id) = farm_target(world, rpc) else {
         rpc.reject("not a farm growable");
         return Ok(());
     };
-    let player = rpc.player.to_bits();
-    let all = rpc.key.ends_with("All");
-    let clone = rpc.key.contains("TakeClone");
-    let eat = rpc.key.ends_with("RPC_EatFruit");
+    let act = match rpc.key {
+        k if k.contains("TakeClone") => Act::TakeClone,
+        k if k.contains("RemoveDying") => Act::RemoveDying,
+        k if k.ends_with("RPC_EatFruit") => Act::EatFruit,
+        _ => Act::PickFruit,
+    };
+    if rpc.key.ends_with("All") {
+        run(world, id, rpc.player, act, true);
+    } else {
+        crate::plugins::route_entity::growable(world, rpc.target, rpc.player, act, |w| run(w, id, rpc.player, act, false));
+    }
+    Ok(())
+}
+
+/// [`run`] on entity `e`, a plugin's own call.
+pub fn run_unrouted(world: &mut World, e: Entity, player: Entity, act: Act, all: bool) {
+    let id = net_id(world, e).filter(|id| world.get_resource::<Farming>().is_some_and(|f| f.0.growables.contains_key(id)));
+    if let Some(id) = id {
+        run(world, id, player, act, all);
+    }
+}
+
+fn run(world: &mut World, id: u64, player: Entity, act: Act, all: bool) {
+    match act {
+        Act::RemoveDying => remove_dying(world, id, player, all),
+        _ => harvest(world, id, player, act, all),
+    }
+}
+
+/// port: GrowableEntity.RPC_PickFruit / RPC_EatFruit / RPC_PickFruitAll / RPC_TakeClone /
+/// RPC_TakeCloneAll
+#[crate::probe::hit]
+fn harvest(world: &mut World, id: u64, by: Entity, act: Act, all: bool) {
+    let player = by.to_bits();
+    let clone = act == Act::TakeClone;
+    let eat = act == Act::EatFruit;
     for g in targets(world, id, all) {
-        if !clone && gather_hooked(world, g, rpc.player, eat) {
+        if !clone && gather_hooked(world, g, by, eat) {
             continue;
         }
         with_farm(world, |fm, env| {
@@ -48,7 +88,6 @@ pub fn harvest(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
             }
         });
     }
-    Ok(())
 }
 
 /// OnGrowableGather at PickFruit's start, past `CanPick`; true = a plugin skipped it.
@@ -65,20 +104,15 @@ fn gather_hooked(world: &mut World, g: u64, player: Entity, eat: bool) -> bool {
 
 /// port: GrowableEntity.RPC_RemoveDying / RPC_RemoveDyingAll
 #[crate::probe::hit]
-pub fn remove_dying(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let Some(id) = farm_target(world, rpc) else {
-        rpc.reject("not a farm growable");
-        return Ok(());
-    };
-    let player = rpc.player.to_bits();
-    for g in targets(world, id, rpc.key.ends_with("All")) {
+fn remove_dying(world: &mut World, id: u64, by: Entity, all: bool) {
+    let player = by.to_bits();
+    for g in targets(world, id, all) {
         with_farm(world, |fm, env| {
             if fm.growables.get(&g).is_some_and(|x| !x.freed) {
                 rsf_farm::harvest::remove_dying(fm, env, g, Some(player));
             }
         });
     }
-    Ok(())
 }
 
 /// port: PlanterBox.RPC_RequestSaturationUpdate — `RPC_ReceiveSaturationUpdate(soilSaturation)`

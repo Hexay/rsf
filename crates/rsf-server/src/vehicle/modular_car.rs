@@ -130,7 +130,7 @@ fn fill_fuel(world: &mut World, storage: Entity) {
     let def = name.and_then(|n| world.resource::<ItemDefinitions>().by_name(&n).map(|d| (d.itemid, d.stackable)));
     let Some(item) = def.and_then(|(id, n)| create(world, Some(id), n)) else { return };
     let Some(mut c) = world.get::<LootInventory>(storage).map(|l| l.0.clone()) else { return };
-    let _ = crate::loot::move_to(world, &mut c, item);
+    let _ = crate::loot::move_to_gated(world, storage, &mut c, item);
     world.entity_mut(storage).insert(LootInventory(c));
 }
 

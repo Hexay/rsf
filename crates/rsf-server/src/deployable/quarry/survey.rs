@@ -44,6 +44,7 @@ pub fn crater_server_init(world: &mut World, e: Entity) {
 pub fn explode(world: &mut World, e: Entity) {
     let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
     let crater = ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get("craterPrefab")?.as_str().map(str::to_owned));
+    let charge = crate::plugins::stack_hooks::survey_charge(world, e);
     crate::weapons::explosive::explode(world, e);
     if crate::liquid::water::test(world, pos) {
         return;
@@ -63,7 +64,7 @@ pub fn explode(world: &mut World, e: Entity) {
     }
     for &(itemid, n) in &drops {
         for _ in 0..n {
-            throw_piece(world, itemid, pos);
+            throw_piece(world, charge.as_ref(), itemid, pos);
         }
     }
     if !drops.is_empty()
@@ -76,8 +77,9 @@ pub fn explode(world: &mut World, e: Entity) {
 
 /// One `ItemManager.Create(type, 1)` dropped 1 m over the charge, thrown up within a 20° cone at
 /// 5–10 m/s with a random rotation; then `SetAngularVelocity(Random.rotation.eulerAngles * 5)`.
-fn throw_piece(world: &mut World, itemid: i32, pos: PVec3) {
-    let Some(item) = crate::gather::give::create(world, itemid, 1) else { return };
+fn throw_piece(world: &mut World, charge: Option<&rsf_plugins::EntityInfo>, itemid: i32, pos: PVec3) {
+    let Some(mut item) = crate::gather::give::create(world, itemid, 1) else { return };
+    crate::plugins::stack_hooks::survey_gather(world, charge, &mut item);
     let dir = crate::weapons::launcher::aim_cone_direction(world, 20.0, PVec3::UP);
     let speed = rand::range(world, SITE, 5.0, 10.0);
     let rot = rand::rotation(world, SITE);

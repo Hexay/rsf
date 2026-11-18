@@ -264,7 +264,7 @@ static unsafe partial class Routing
                 call.I[0] = (bool)args[1]! ? 1 : 0;
                 break;
             default:
-                if (!OriginalMore(site, args, ref call, ref s0, ref s1)) return 0;
+                if (!OriginalMore(site, instance, args, ref call, ref s0, ref s1)) return 0;
                 break;
         }
         // The prefixes' proxy writes reach the server before the body runs (rsf-server View::own_body).

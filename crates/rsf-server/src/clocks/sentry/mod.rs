@@ -38,6 +38,8 @@ pub struct Sentry {
     next_tick: f32,
     /// The `TargetTrigger`'s contents last frame (`OnEntityEnterTrigger` sets `authDirty`).
     inside: Vec<Entity>,
+    /// Inside but refused by a plugin's OnEntityEnter.
+    refused: Vec<Entity>,
 }
 
 /// Sentries keyed by net id, and each sleeper's sleep start (userid; first seen asleep: a

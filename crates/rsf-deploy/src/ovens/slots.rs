@@ -44,8 +44,14 @@ pub fn is_always_on(env: &mut dyn OvenEnv, o: &Oven) -> bool {
     traced(env, "BaseOven.IsAlwaysOn", o, &[], |env| o.has(flags::RESERVED9) && env.always_on_enabled())
 }
 
-/// port: BaseOven.CanRunWithNoFuel (+ Stove's, Composter's: true; ElectricOven's: its IO powered)
+/// `can_run_with_no_fuel_unrouted`, BaseOven's own through `OvenEnv::route_can_run_with_no_fuel`.
 pub fn can_run_with_no_fuel(env: &mut dyn OvenEnv, o: &Oven) -> bool {
+    let native = can_run_with_no_fuel_unrouted(env, o);
+    if o.def.kind == Kind::Base { env.route_can_run_with_no_fuel(o, native) } else { native }
+}
+
+/// port: BaseOven.CanRunWithNoFuel (+ Stove's, Composter's: true; ElectricOven's: its IO powered)
+pub fn can_run_with_no_fuel_unrouted(env: &mut dyn OvenEnv, o: &Oven) -> bool {
     let f = format!("{}.get_CanRunWithNoFuel", o.def.kind.class());
     traced(env, &f, o, &[], |env| match o.def.kind {
         Kind::Base => is_always_on(env, o),

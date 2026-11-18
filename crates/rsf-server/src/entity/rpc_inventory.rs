@@ -52,7 +52,7 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     };
     let item = cs.0[from].items[i].clone();
     let locked = item.has_flag(item_flags::IS_LOCKED) || cs.0[from].is_locked();
-    let (max_stack, active) = (cs.0[from].max_stackable(&item).max(1), inv.active_item == uid);
+    let (max_stack, active, from_uid) = (cs.0[from].max_stackable(&item), inv.active_item == uid, cs.0[from].uid);
     let m = MoveArgs { uid, container, slot, amount, modifier };
     if crate::plugins::action_hooks::can_move_item(world, player, &m, None) || locked {
         return Ok(());
@@ -60,7 +60,8 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     if amount <= 0 {
         amount = item.amount;
     }
-    amount = amount.clamp(1, max_stack);
+    let max_stack = crate::plugins::stack_hooks::max_stackable(world, from_uid, &item, max_stack).unwrap_or(max_stack);
+    amount = amount.clamp(1, max_stack.max(1));
     if active {
         update_active_item(world, player, 0);
     }
@@ -101,14 +102,16 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     // SplitItem → CreateByItemID takes the next uid only when it splits.
     let split_uid = (item.amount > amount).then(|| world.resource_mut::<NetIds>().take().0);
     let parked = split_uid.is_some() && split_parks(world, player, &item, from, to, slot);
+    let open = world.get::<PlayerInventory>(player).is_some_and(|i| !i.containers.0[to].is_locked() && !i.containers.0[to].input_blocked());
+    let answer = split_uid.filter(|_| open).and_then(|_| crate::plugins::stack_hooks::item_split(world, player, &item, amount));
     let before = item_places(world, player);
     let mut gate = crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
         let Some(mut cs) = w.get::<PlayerInventory>(player).map(|i| i.containers.clone()) else { return };
-        move_within(w.resource::<ItemDefinitions>(), &mut cs, uid, from, to, slot, amount, split_uid, gate);
+        move_within(w.resource::<ItemDefinitions>(), &mut cs, uid, from, to, slot, amount, split_uid, answer.as_ref(), gate);
     });
     world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
-            move_within(&defs, &mut inv.containers, uid, from, to, slot, amount, split_uid, &mut gate);
+            move_within(&defs, &mut inv.containers, uid, from, to, slot, amount, split_uid, answer.as_ref(), &mut gate);
         }
     });
     let after = item_places(world, player);
@@ -181,6 +184,7 @@ fn move_within(
     slot: i32,
     amount: i32,
     split_uid: Option<u64>,
+    answer: Option<&crate::item::give::SplitAnswer>,
     gate: &mut Gate,
 ) {
     let target = &cs.0[to];
@@ -196,7 +200,7 @@ fn move_within(
         ..MoveOpts::default()
     };
     if let Some(new_uid) = split_uid {
-        let Some(part) = cs.split(defs, uid, amount, new_uid) else {
+        let Some(part) = cs.split_with(defs, uid, amount, new_uid, answer) else {
             return;
         };
         let part_uid = part.uid;
