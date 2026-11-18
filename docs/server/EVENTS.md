@@ -219,10 +219,9 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   `NetworkTreesScale`, planter boxes, edge radiation volumes, toasts, `ServerRHIBS`.
 - Check `deepsea_cycle_matches_vanilla` (data/scenarios/deepsea-cycle.txt: open, then
   `deepsea.settimetowipe 20` at f4700; capture out/ev32/deepsea3, 7600 frames; the tap dumps every
-  group spawn as `<group>[.<inner>] <point>`): 33510/33937. All 427 diffs are one sulfur ore
-  field's points (`dwelling_orefield_large_tropical3`, 12 of 20 SpaceChecking points, from dump
-  106): ours' box check rejects points against the field's earlier ores that vanilla accepts.
-  Suspect: `StagedResourceEntity.UpdateStage` swaps the ore's mesh colliders per stage.
+  group spawn as `<group>[.<inner>] <point>`): 33937/33937. An ore field's points stayed wrong
+  (33510) until gatherfarm's census fix for the planters' uncensused draws (`Shared::frame_span`,
+  `queue_draws`): the field's `GetSpawnPoint` draws were shifted, not its colliders.
   Vanilla is not fully run-to-run deterministic here (deepsea2 opened at f4463, deepsea3 f4464).
 
 ## Coverage (vanilla 26139947)
@@ -248,7 +247,7 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 | Launch site Bradley (`BradleySpawner`) | missing; no launch site on either test world | — |
 | Excavator (`ExcavatorArm`, `ExcavatorSignalComputer`) | missing; no excavator on either test world | — |
 | MLRS | ported | VEHICLES.md § MLRS |
-| Deep sea (`DeepSeaManager`) | open/close cycle ported (§ Deep sea); nav meshes, notification, planter boxes missing | 33510/33937 |
+| Deep sea (`DeepSeaManager`) | open/close cycle ported (§ Deep sea); nav meshes, notification, planter boxes missing | 33937/33937 |
 | Dive sites | populations ported | heli main check |
 | XMas refill, `SantaSleigh`, `AdventCalendar` (`xmas.enabled` off) | missing | — |
 | `ConvarTimedPrefabSpawner` (interval 0: off) | missing | — |

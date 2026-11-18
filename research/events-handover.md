@@ -148,7 +148,8 @@ Docs:
   - **Deep sea cycle** (EVENTS.md § Deep sea): TriggerSpawnGroups, island nav wait (`LateSpawn`),
     exit portal, billboards, ghost ship crate, open ServerTick, wipe steps, CloseDeepSea; the
     manager's ServerTick from the lockstep start list. SpaceCheckingSpawnPoint bounds check
-    (`spawn_group::spawn::space_free`). 33510/33937 (out/ev32/deepsea3); left: one ore field.
+    (`spawn_group::spawn::space_free`). 33937/33937 (out/ev32/deepsea3) once merged with
+    fix-gatherfarm10-pin (its census frame_span fix moved the ore field's draws; 33510 before).
   - `spawn_group::run` moved to `spawn_group/invokes.rs` (mod.rs over 300 lines).
 - fix-events26:
   - **heli-f3 wind**: not a port bug. Its census ends at f8100 (capture FRAMES=8100) and the last
@@ -178,7 +179,7 @@ Docs:
 | keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
 | ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events30) |
 | puzzle radiation (out/ev31/puzrad3) | 197/197 over 186 dumps |
-| deep sea cycle (out/ev32/deepsea3) | 33510/33937 over 236 dumps (ore field points; Next 1) |
+| deep sea cycle (out/ev32/deepsea3) | 33937/33937 over 236 dumps |
 
 fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` binary: vehicles
 24865/25208, v2 4611/4611, v3 637/637, v4 635/637, boats 6674/6674, kayak 637/637, mlrs 799/903,
@@ -209,12 +210,10 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
 
 ## Next
 
-1. Deep sea: the ore field (EVENTS.md § Deep sea check): find which ore colliders vanilla's
-   `CheckBox` sees (a tap probe of `Physics.OverlapBox` at the 20 points, or the stage meshes of
-   `StagedResourceEntity.UpdateStage` vs ours' bake). A rejected guess: ignoring the same frame's
-   spawns fixes some ore points and breaks barrels'. Check `deepsea_cycle_matches_vanilla`
-   (tap bin out/tap-bin/ev32; `RSF_DEEPSEA_JSON=out/ev32/stage/deepsea.json` until installed).
-   Then the TODOs in § Deep sea (nav meshes, notification, planter boxes).
+1. Deep sea TODOs (EVENTS.md § Deep sea): nav meshes, notification, planter boxes, edge
+   radiation volumes. Check `deepsea_cycle_matches_vanilla` (full; tap bin out/tap-bin/ev32).
+   Negative result: ignoring the same frame's spawns in the space check fixed some ore points
+   and broke barrels'; the ore diffs were census draw order (gatherfarm's frame_span fix).
    Puzzle reset key (ours id 1272, f23, unchanged): every vanilla ResetTick in puzrad3's
    det-invokes has id 0, generator-borne ones too; ours keys entity-borne ones by the carrier
    (`puzzle::tick_id`). Harmless in puzzle_radiation (197/197).
