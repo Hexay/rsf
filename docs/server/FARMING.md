@@ -114,7 +114,10 @@ Each snapshot's hunger gives the seconds deducted since the first snapshot's las
 the first snapshot on it went out in a tick's frame (the health check's `Heal`/`Hurt` update).
 When the pins' clock starts, ours' repeat moves onto that grid, `lastHappinessTick` onto the grid
 point at or before it, and the health check onto that tick. A fit stops at the first rise
-(eating, petting); an animal no client saw keeps the load's phase. New captures also record each
+(eating, petting); an animal no client saw keeps the load's phase, and so does an ambiguous fit:
+a minimum no second estimate confirms within a tick frame, or one after the first snapshot
+(drops-backpack-s9 chicken 33699: every snapshot ~70 ms behind its tick, so the minimum was
+late and 184 ulps off; sja2-firespread-s35 36149: one estimate, 1 ulp off). New captures also record each
 `TickHappiness` job (ClockTap `happiness`, `lastHappinessTick`), not consumed yet.
 
 ## Vectors
