@@ -94,6 +94,7 @@ namespace Rsf.Tap
                 Debug.Log($"[rsf-tap] ev {e.net.ID.Value} {e.GetType().Name} {Hex(e.transform.position)} 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8} {(int)e.flags} {extra}");
                 n++;
             }
+            n += ScenarioPuzzle.Dump();
             arg.ReplyWith($"rsf.dumpev {n}");
         }
 

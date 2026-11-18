@@ -92,6 +92,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "FluidSwitch" => Kind::FluidSwitch(Default::default()),
         "TeslaCoil" => Kind::Tesla(Default::default()),
         "DigitalClock" => Kind::Clock { is_ringing: false },
+        "StorageMonitor" => Kind::StorageMonitor,
         _ => return None,
     })
 }

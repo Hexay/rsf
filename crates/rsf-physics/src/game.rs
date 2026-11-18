@@ -53,6 +53,12 @@ impl<'w> GamePhysics<'w> {
             .check_sphere(position, radius, &QueryFilter::mask(m))
     }
 
+    /// [`Self::check_sphere`] with vanilla's default `UseGlobal`: triggers hit.
+    pub fn check_sphere_global(&self, position: Vec3, radius: f32, layer_mask: i32) -> bool {
+        let m = self.handle_ignore_collision(position, layer_mask);
+        self.world.check_sphere(position, radius, &QueryFilter::mask(m).with_triggers())
+    }
+
     /// port: GamePhysics.CheckCapsule (GamePhysics.cs:74), with `ignoreEntity` as an owner.
     pub fn check_capsule(
         &self,

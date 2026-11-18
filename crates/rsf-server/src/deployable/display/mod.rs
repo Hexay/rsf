@@ -96,6 +96,8 @@ pub fn on_loot_dirty(world: &mut World, e: Entity) {
     }
 }
 
+pub use vending_drone::on_physics_neighbour_changed;
+
 /// `NPCVendingMachine.RefillTime` of an NPC machine prefab (lockstep's boot invokes).
 pub fn refill_time(world: &World, prefab: u32) -> Option<f32> {
     vending_load::refill_time(world, prefab)

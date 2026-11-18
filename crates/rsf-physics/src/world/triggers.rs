@@ -89,6 +89,32 @@ impl PhysicsWorld {
         out
     }
 
+    /// `cast_triggers` for a box sweep: candidates by the swept bounds `query`.
+    pub(super) fn sweep_triggers(&self, filter: &QueryFilter, query: &Aabb, mut narrow: impl FnMut(&Collider) -> Option<ShapeHit>) -> Vec<(ColliderRef, ShapeHit, u8, u64)> {
+        let mut out = Vec::new();
+        if !filter.hit_triggers {
+            return out;
+        }
+        if let Some(bvh) = &self.triggers.bvh {
+            bvh.query(query, |i| {
+                let c = &self.triggers.statics[i as usize];
+                if filter.accepts(c.layer, c.owner)
+                    && let Some(hit) = narrow(c)
+                {
+                    out.push((ColliderRef::Trigger(TriggerRef::Static(i)), hit, c.layer, c.owner));
+                }
+            });
+        }
+        for (h, c) in self.triggers.read().near_box(query, filter.mask) {
+            if filter.accepts(c.layer, c.owner)
+                && let Some(hit) = narrow(c)
+            {
+                out.push((ColliderRef::Trigger(TriggerRef::Dynamic(h)), hit, c.layer, c.owner));
+            }
+        }
+        out
+    }
+
     /// Calls `found` per trigger `volume` overlaps until it returns `true`; returns whether it did.
     pub(super) fn overlap_triggers(&self, volume: &Volume, filter: &QueryFilter, found: &mut impl FnMut(ColliderRef) -> bool) -> bool {
         if !filter.hit_triggers {

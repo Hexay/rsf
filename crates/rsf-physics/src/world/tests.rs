@@ -247,3 +247,23 @@ fn the_world_is_send_and_sync_for_parallel_queries() {
         }
     });
 }
+
+#[test]
+fn box_casts_hit_box_sphere_mesh_and_terrain_but_not_start_overlaps() {
+    let w = world();
+    let all = QueryFilter::default();
+    let cast = |c: Vec3, q: Quat| w.box_cast(c, Vec3::ONE * 0.5, DOWN, q, 200.0, &all).map(|h| (h.collider, h.distance));
+    let near = |h: Option<(ColliderRef, f32)>, r: ColliderRef, t: f32| h.is_some_and(|(c, d)| c == r && (d - t).abs() < 1e-3);
+    assert!(near(cast(v3(10.0, 20.0, 0.0), Quat::IDENTITY), ColliderRef::Static(0), 16.5));
+    assert!(near(cast(v3(-10.0, 20.0, 0.0), Quat::IDENTITY), ColliderRef::Static(1), 16.5));
+    assert!(near(cast(v3(2.9, 20.0, 20.0), Quat::IDENTITY), ColliderRef::Static(2), 14.5));
+    let tilt = crate::math::unity::euler(0.0, 0.0, 45.0);
+    assert!(near(cast(v3(0.0, 20.0, 20.0), tilt), ColliderRef::Static(2), 15.0 - 0.5 * 2f32.sqrt()));
+    let ground = ground_y();
+    assert!(near(cast(v3(0.0, ground + 30.0, 0.0), Quat::IDENTITY), ColliderRef::Terrain, 29.5));
+    // Starts inside the mesh plane: the mesh is dropped, the terrain below still hits.
+    let inside = cast(v3(0.0, 5.2, 20.0), Quat::IDENTITY);
+    assert!(inside.is_some_and(|(c, _)| c == ColliderRef::Terrain), "{inside:?}");
+    let up = w.box_cast(v3(0.0, 4.0, 20.0), Vec3::ONE * 0.5, v3(0.0, 1.0, 0.0), Quat::IDENTITY, 50.0, &all);
+    assert!(up.is_none(), "back face: {up:?}");
+}
