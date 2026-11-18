@@ -46,8 +46,9 @@ trigger repeat, a due throw; the movement tick (invoke under lockstep, else ever
 override, else the move's velocity; `ModifyAIAim` sway, `aim.rs`) — a stopped NPC re-aims too.
 The eyes keep vanilla's quaternion (`aim::Eyes`, `StoredRotation` on the transform): HumanNPC
 Lerps toward `LookRotation(aim, transform.up)`, so roll accumulates (s1 up to 20°). Vanilla's
-census logs the brain's `BaseAIBrain.TickMovement` with id 0; `census::log_lines` gives it the
-owner's id by matching `where` (prefab@position), so its jitter pairs. `TriggerDown` is an
+census logs the brain's `BaseAIBrain.TickMovement` under its NPC's id (tools/tap InvokeLog since
+2026-11-18; older captures log id 0 and `census::log_lines` matches `where`, prefab@position, which
+misses the spawn-frame run), so its jitter pairs. `TriggerDown` is an
 invoke under lockstep (vanilla's `curList` runs it after the brain's tick in a frame).
 Agents: every Gen1 NPC prefab has `letUnityMoveAgentIfPossible` (no steering; Unity braking
 inside `2 · agentTypeRadius`, Humanoid 0.25 fitted; acceleration = the navigator's, `BaseNavigator.Init`;

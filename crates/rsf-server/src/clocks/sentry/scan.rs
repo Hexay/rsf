@@ -150,7 +150,8 @@ pub fn object_visible(world: &mut World, e: Entity, rig: &Rig, st: &Turret, obj:
 /// port: AutoTurret.ObjectVisible — from `eye` (`eyePos.position`); `Some(peekIndex)` when seen.
 #[crate::probe::hit]
 pub fn object_visible_from(world: &World, e: Entity, eye: Vec3, sight_range: f32, obj: Entity) -> Option<usize> {
-    if world.resource::<Physics>().game().check_sphere(eye, 0.1, BLOCK_EYE) {
+    // GamePhysics.CheckSphere's UseGlobal: triggers count
+    if world.resource::<Physics>().game().check_sphere_global(eye, 0.1, BLOCK_EYE) {
         return None;
     }
     let at = aim_offset(world, obj);
