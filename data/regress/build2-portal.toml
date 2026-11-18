@@ -28,7 +28,7 @@ max_differ = 46
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 273
-max_state_diffs = 90
+max_state_diffs = 88
 absent = [
     "ConsoleCommand extra effect frame_place @ -: -",
     'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
