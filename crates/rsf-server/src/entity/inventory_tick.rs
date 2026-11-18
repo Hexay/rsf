@@ -10,17 +10,13 @@ use crate::sim::SimTime;
 const INVENTORY_UPDATE_DELAY: f32 = 1.0;
 
 /// port: BasePlayer.EndSleeping's `InvokeRepeating(InventoryUpdate, 1f, repeat)` — `repeat` is
-/// its draw; a replay's fitted one for this wake replaces it. Gotcha: a replay without a fit runs
-/// 0.1, the draw's middle (ours' draw is not vanilla's).
+/// its draw. Gotcha: a replay runs 0.1, the draw's middle (ours' draw is not vanilla's; the
+/// per-wake fit was worse: gather::inventory_pins).
 #[crate::probe::hit]
 pub fn start_inventory_updates(world: &mut World, player: Entity, repeat: f32) {
     let now = world.resource::<SimTime>().seconds();
-    let user = world.get::<Player>(player).map_or(0, |p| p.userid);
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
-    // A wake while the pins' clock is held (players in game when the window opens) is at its start.
-    let at = crate::populate::pinned::clock(world).unwrap_or(0.0);
-    let fitted = pins.and_then(|pins| pins.inventory.period_of(user, at));
-    let repeat = fitted.unwrap_or(if pins.is_some() { INVENTORY_UPDATE_PERIOD } else { repeat });
+    let repeat = if pins.is_some() { INVENTORY_UPDATE_PERIOD } else { repeat };
     let (first, run) = pinned_tick(world, player, now, None, now + INVENTORY_UPDATE_DELAY);
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
         (inv.next_update, inv.next_run) = (first, run);
