@@ -131,10 +131,10 @@ absent = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pager.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc cancelrotate missing update @ gearbox: -",
-    "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing rpc client_domugshot @ -: -",
     "rpc moveitem missing rpc client_recievelocalrelationships @ -: MoveItem: no item #",
     "rpc updatesteaminventory missing rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: Door.DoSimpleUpgrade: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: -",
@@ -163,7 +163,7 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "id239 extra rpc updateditemcontainer @ -: -",
     "rpc clentitythrow extra destroy player @ rock.entity: BaseMelee.CLEntityThrow: IsActiveItem",
-    "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: Door.DoSimpleUpgrade: IsVisible(#.#)",
+    "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc dragrpc missing rpc clientondialfailed @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy @ -: ClanManager.Server_AcceptInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
@@ -179,3 +179,4 @@ causes = [
     "rpc startreload missing destroy @ homing_missile_launcher.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc trylock missing destroy @ lock.code: -",
 ]
+accepted = ["label only: PhysX ray_obb (inside-origin no hit, as Unity raycasts) drops the Door.DoSimpleUpgrade IsVisible rejection, so #46's cause takes the terrain_kill line; outputs and counts unchanged, 2 fresh runs (out/b15-diag/b18b) [fix-npc39b-pin] — let through: cause back: rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]"]
