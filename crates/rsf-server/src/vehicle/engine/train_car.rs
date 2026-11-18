@@ -44,7 +44,8 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// the front bogie (15 m): the front wheel at its spline point, the rear `distFrontToBackWheel`
 /// back along the track (ServerInit's, from the spawn pose); a rear at the end of the line walks
 /// the front back up from it. The car sits between them; the bogie yaws are the wheel tangents'
-/// signed angles. TODO: `SpaceIsClear`'s kill, track user registration.
+/// signed angles; a fresh car without room is killed (`space_is_clear`). TODO: track user
+/// registration.
 #[crate::probe::hit]
 fn spawn(world: &mut World, e: Entity) {
     let Some(tracks) = world.get_resource::<TrainTracks>() else { return };
@@ -76,6 +77,26 @@ fn spawn(world: &mut World, e: Entity) {
         tf.rotation = stored.euler;
     }
     world.entity_mut(e).insert((stored, yaws));
+    if !world.contains_resource::<crate::stability::LoadingSave>() && !space_is_clear(world, e) {
+        crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::KillMessage, 0.0);
+    }
+}
+
+/// port: TrainCar.SpaceIsClear — no `Vehicle World` collider in the car's `WorldSpaceBounds` but
+/// its own or its children's (`ColliderIsPartOfTrain`). npcw1: vanilla kills neither workcart.
+#[crate::probe::hit]
+fn space_is_clear(world: &World, e: Entity) -> bool {
+    use rsf_physics::{Obb, QueryFilter, Volume};
+    let Some(b) = crate::entity::bounds::world_bounds(world, e) else { return true };
+    let obb = Obb { center: b.position, rotation: b.rotation, half: b.extents };
+    let phys = world.resource::<crate::physics::Physics>();
+    let mut refs = Vec::new();
+    phys.world.overlap(&Volume::Box(obb), &QueryFilter::mask(1 << rsf_physics::layers::layer::VEHICLE_WORLD), &mut refs);
+    let index = &world.resource::<crate::entity::NetIndex>().0;
+    refs.iter().all(|&r| {
+        let owner = phys.world.describe(r).map_or(0, |(_, o)| o);
+        index.get(&crate::entity::NetId(owner)).is_some_and(|&o| o == e || crate::entity::bounds::parent_entity(world, o) == Some(e))
+    })
 }
 
 /// port: TrainCar.Save's `baseTrain` for a spawned car (a loaded record keeps its own; `time` is

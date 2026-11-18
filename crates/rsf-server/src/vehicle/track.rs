@@ -90,8 +90,8 @@ impl Track {
         self.4
     }
 
-    /// Unseen between recorded poses: velocity expired, later poses queued, the last within `awake`.
-    pub fn unobserved(&self, t: f64, awake: f64) -> bool { self.3.is_none() && self.1.is_some_and(|m| t - m <= awake) && !self.0.is_empty() }
+    /// Unseen after a recorded pose: its velocity expired.
+    pub fn unobserved(&self) -> bool { self.3.is_none() && self.1.is_some() }
 
     /// A snapshot step (a `SendNetworkUpdate`) still to come at exactly `t`.
     pub(super) fn snapshot_at(&self, t: f64) -> bool {

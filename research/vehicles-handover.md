@@ -1,13 +1,13 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles36` (from fix-vehicles35 0b90aa80 + master aa6a7bd2), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles37` (from fix-vehicles36 d56efcde), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
 
-fix-vehicles36: none (fix-vehicles35's trains file still applies).
+fix-vehicles37, fix-vehicles36: none (fix-vehicles35's trains file still applies).
 
 fix-vehicles35: `out/truth-stage/veh35/trains.1000.12345.json` → `out/truth/26139947/trains.1000.12345.json`
 (TrainDump; without it workcarts keep their spawn-point pose).
@@ -119,6 +119,31 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     too (the convar is `heli.lifetimeminutes`): both keep 30 min, not a cause.
 
 ## Open (in the brief's order)
+
+- vehicles37 (no Regress-Accept):
+  - Heli kill triggers between poses: `UNSEEN_AWAKE` (fitted 0.65 s) gone. Measured on an own
+    repro (`data/repro/heli-kill.txt`, probes `data/probes-heli.toml`, r1): a riderless grounded
+    scrap heli never sleeps (33 s, `Reserved7` never set; `ApplyHandbrake`'s 10-step v² < 0.05
+    ring never fills), `linearVelocity.y` flips sign every few 16 Hz steps, the kill lands
+    0.4–1.9 s after a teleport. Unseen = noise, so it is a pin: vanilla's
+    `TriggerHurtNotChild.IsInterested` true records → pins `hurt_enters` (tools/replay
+    probe_hurt.rs) → `vehicle/hurt_pins.rs` turns an unseen heli's triggers on in the step
+    holding one (player within 12 m). Windows without that probe: unseen helis' triggers off.
+    6 heli entries PASS; social2-poi-s38 differ 73 (toml 125), probes≠ 0.
+  - social2-poi-s38 cause-back fixed: not a subscription difference (conn …412's GroupEnter/Leave
+    sets equal vanilla's at 40.945). Vanilla's `SinkAndDestroy(29700)` kills crate 30299 2.4 ms
+    before its `CLIENT_StartSink`; world.rs's 1 ms wire rule dropped it from `sink_group`, ours
+    never killed the crate. Now probe-derived (tools/replay probe_sinks.rs: depth+1
+    `BaseNetworkable.Kill`s under `JunkPile.SinkAndDestroy`; wire group kept in a capped second).
+    A/B: without it the cause is back (FAIL). 18 other piles in s38 also differed (wire extras /
+    misses). 8 junkpile entries PASS. Conn 1's #76 extra sink destroys = action-boundary straddle
+    (pin 40.947 vs window 40.951), present before too.
+  - Trains: `SpaceIsClear` ported (`train_car::space_is_clear`, kill via `KillMessage` 0, skipped
+    while loading). npcw1 (`RSF_TRAINS_JSON=out/truth-stage/veh35/…`): both workcarts clear, as
+    vanilla (no train KillMessage in its det-invokes); tally unchanged 380/380/371/383/383.
+    Weak: not checked that a workcart's own colliders exist on Vehicle World in ours. Terrain-layer
+    candidates and couplings: not measurable on npcw1 (workcarts, no couplings; one candidate
+    spline) — still TODO.
 
 - vehicles36 (no Regress-Accept):
   - social2-poi-s38's 37341 Teleport 28 vs 14: vanilla's bot loops `teleportpos` onto a fresh
