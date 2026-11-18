@@ -823,6 +823,22 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc45 (not gated; ungated push; base origin/master d866cd88)
+
+- tool5 r1 rabbit group (goal 1): 12668/12669 are pinned critter puppets with no start pose →
+  `puppet::hide` (Limbo) until their first step (t 5.44); window.sav holds the grid cell. Pin
+  artifact; it goes when critters run live.
+- `HasCloseConnections` ported (`entity/close_connections.rs`): subscribers of the medium cell
+  only. Critters live: ai5-roam 12668 wakes t 10.33 (vanilla ~10.2, was 5.3), state≠ 50<51;
+  ai8-roam2 38>33, ai8-hunt 10>9 still worse → pin kept.
+- FSM labels: critter idle = `PlayRandomAnimation` (class-name fallback); others matched the
+  gen2_state captures already (`Startle` is serialized; basic `WaitForNavmesh` is vanilla's).
+- Regress (pinned): ai5-roam 51, ai8-roam2 33, events28-keycard 27 PASS; ai8-hunt/ai8-herd/
+  ai9-bears timed out twice under scope thrash (folio_wait, pressure ~60%): unverified.
+- Next: ai8-roam2/ai8-hunt live-critter divergences (aitrace vs gen2_state), then drop the
+  critter pin; then npc44's 4442 probe, 4412 aitrace, RT=1; goal 3 (oil rig NPCs, NPCDwellings
+  9 vs 82 real time) not started.
+
 ## fix-npc44 (not gated; ungated push; base fix-npc43 8cd4556b)
 
 - Real-time scene NPCs (goal 1): `runtime.rs` without lockstep calls `start::install_free`
