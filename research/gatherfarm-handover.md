@@ -1,4 +1,44 @@
-# gatherfarm handover (2026-11-18, fifteenth pass: fix-gatherfarm13)
+# gatherfarm handover (2026-11-18, sixteenth pass: fix-gatherfarm15)
+
+fix-gatherfarm15 (off fix-gatherfarm13 0244bc70, no master merge). Truth: none new.
+- Spoil queue with records: recorded jobs ran exactly, but food no record names never spoiled
+  (items ours gave other uids: re-rolled loot, deaths-helispawn-s21 trash piles at 172800). Now
+  `spoil_queue::run` also runs in recorded mode: round robin over all food with the frame's
+  recorded job count as budget; a pinned uid (records' keys, alias targets) holds its slot unrun,
+  so the rest keep vanilla's per-item interval. 7 a frame stays the no-record fallback.
+- Why the interval matters (measured, RSF_EXP log on drops-backpack-s21 uid 2532): every job
+  rounds to f32 (ulp 1/64 s near 48 h). Ours' 8–21 ms jobs deducted 102.8 s in a 91.7 s sim;
+  vanilla 96.9 s in ~91 s. Without records the cadence is unknowable (vanilla 600–3100 jobs/s,
+  3–5 a frame at 380–480 fps in recorded windows), so no-record entries keep 200–2000 ulps.
+- Restored `DroppedItemContainer`s (backpacks, item_drop) had no `LootInventory`: their food
+  never spoiled and jobs piled in `spoil_pending` (quarry-run uid 32719, a scarecrow's backpack).
+  Port `drop_container::load` (DroppedItemContainer.Load: contents + owner). TODO there:
+  ServerInit's `ResetRemovalTime` on a load (restored drops never despawn in ours).
+- DeductTimeFromFoodItem is a `#[probe::port]` (tag `ItemModFoodSpoiling+FoodSpoilingWorkQueue…`,
+  loose) with `setDirty`; IL check: `setDirty` only marks an item without instance data, so
+  `debug.foodspoilinginventoryhours` no longer dirties the containers by itself. No regress
+  capture records that fn (only repro-io2x), so probes≠ are unchanged.
+- Filtered regress (base = 0244bc70's build): food dataFloat max ulps
+  quarry-run 1766→0 (state≠ 37→28), ai5-roam-warm 6086→0 (25→24), ai8-hunt 3866→0 (35→33),
+  deaths-helispawn-s21 5508→135, corpse-gather-s1 player 6484→16, drops-backpack-s21 backpack
+  46944→180 / trash 400→203; drops-backpack-s9, inv2-corpsepair-s3, physics-corpse-settle,
+  combat2-deathmarker-s3, combat5-flame-s26, social2-*, vehicles3-deepsea, dropmove-eggs-s35:
+  state≠ unchanged. Lockstep world checks have no records: unchanged path.
+- End-of-window inventory tick (goal 2), measured with a temporary `#[probe::port]` on
+  `server_update_by` and `--probes` = PlayerInventory.ServerUpdate (scratch invend.py logic: both
+  streams on the report's clock, vanilla wall mapped linearly between the marks): herd2-savepose
+  ours' last ticks −0.500…−0.202 s vs vanilla −0.518…−0.216 before the end mark, both stop
+  before the disconnect; social2-poi-s38 the staying player within 5 ms, the leaving one 45 ms
+  early (2 ticks each side). Neither entry has player temperature rows left on this branch, so the
+  "one tick past" lead is closed. Vanilla's ServerUpdate records carry no user (loose): split
+  players by phase.
+- Chicken tick phase (goal 3, not started): FarmableAnimal queues TickHappiness on its own
+  `FarmableAnimalNeedsWorkQueue` (not ClockTap's LivestockNeedsQueue), so captures have no record.
+  Leads: a ClockTap hook on its RunJob for new captures; for existing ones, the first chicken
+  snapshot whose health moved (Heal → SendNetworkUpdate every HealthChangeRate) in the tap's out
+  stream.
+
+# fifteenth pass: fix-gatherfarm13 (2026-11-18)
 
 fix-gatherfarm13 (off fix-gatherfarm12 5f0afdc8, + origin/master 048e10fb). Truth: none new.
 - TOD pin without recorded frames (the ~75 temperature entries with no "TOD timeFraction
