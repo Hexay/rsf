@@ -27,7 +27,7 @@ max_differ = 59
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 254
-max_state_diffs = 253
+max_state_diffs = 250
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

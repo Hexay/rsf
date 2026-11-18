@@ -14,5 +14,6 @@ pub mod math;
 pub mod montage;
 pub mod prefab;
 pub mod rng;
+pub mod scientist;
 pub mod senses;
 pub mod vision;

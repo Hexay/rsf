@@ -36,7 +36,8 @@ impl Agent {
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.EnsureAnchorValid
-    pub(super) fn ensure_anchor_valid(&mut self, nav: &NavMesh) {
+    /// `defer`: the tick's call, whose rebind the host may resolve (bind.rs).
+    pub(super) fn ensure_anchor_valid(&mut self, nav: &NavMesh, defer: bool) {
         let poly = self.current_poly();
         if poly != 0 && nav.is_valid_poly(poly) {
             return;
@@ -47,6 +48,10 @@ impl Agent {
                 self.anchor(p, h);
                 self.prev = h;
                 self.reset_path();
+            }
+            None if defer && self.defer_rebind => {
+                self.rebind_pending = true;
+                return;
             }
             None => {
                 self.try_bind(nav);
@@ -60,7 +65,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.CalculatePath
     pub fn calculate_path(&mut self, nav: &NavMesh, target: V3) -> Option<NavPath> {
-        self.ensure_anchor_valid(nav);
+        self.ensure_anchor_valid(nav, false);
         let mut start = self.current_poly();
         self.plan(nav, &mut start, self.next, target)
     }

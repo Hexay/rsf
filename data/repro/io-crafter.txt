@@ -1,0 +1,24 @@
+# botfarm repro script (docs/net/REPRO.md): IndustrialCrafter on a level-1 workbench's socket,
+# powered by a small generator (Power In = input 1). Blueprints (`inventory.givebp`) for wooden
+# arrows and a wooden spear, wood and stones as ingredients; SvSwitch turns it on: CheckCraft
+# every 5 ± 2.5 s queues RunJob, crafts complete into slots 9–12 (arrows stack, spears fill the
+# rest until FullOutput). Fixed spot near the bigmap rally (-256, 440).
+clear 20
+give 1524187186 1
+place 1524187186 workbench1.deployed 2
+wait 1500
+give 1430085198 1
+socket 1430085198 industrialcrafter.deployed workbench1.deployed Workbench1.deployed/sockets/industrialcrafter
+wait 1500
+spawn generator.small 0 -258 444
+wire generator.small 0 industrialcrafter.deployed 1
+console inventory.givebp arrow.wooden
+console inventory.givebp spear.wooden
+give -151838493 1000
+give -2099697608 100
+fill industrialcrafter.deployed -996920608
+fill industrialcrafter.deployed -996920608
+fill industrialcrafter.deployed -151838493 1000
+fill industrialcrafter.deployed -2099697608 100
+rpc industrialcrafter.deployed IndustrialCrafter.SvSwitch
+wait 45000

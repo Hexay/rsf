@@ -79,12 +79,9 @@ A replay pins each user's phase per 10 s chunk (`rsf.pins` `update_phases_by_use
 `tools/replay/src/phases.rs`: the peak of its `Entities` send times mod 125 ms; the phase drifts
 against the tap clock, ~18 ms over 270 s in the M5 capture); before the pins' clock starts the
 first update takes phase 0 (no draw), and once it starts such a player snaps onto its pinned grid
-(a window's compressed rejoins). A join whose `lastPlayerTick` vanilla redrew (idle > 100
-intervals: `TickReset`) rephases on entering the game: its next update is the first point of its
-own session's segment (the chunk starting at its FinishLoading) past `R0 + interval`, R0 = the
-start of vanilla's EnterGame update (`enter_games_by_user`). A quicker reconnect keeps its grid.
-Every other update reads the chunk's phase at the current time, not at the target (2026-11-17:
-reading it at the target moved updates at chunk edges in 4 regress entries).
+(a window's compressed rejoins). Tried and reverted (2026-11-17, research/gatherfarm-handover.md): a
+join rephase from vanilla's EnterGame update (`enter_games_by_user`), and reading the chunk's
+phase at the target time instead of now (moved updates at chunk edges in 4 regress entries).
 
 Same instant ⇒ Inbound → Network → Housekeeping. A late fixed-rate run does not queue a backlog
 (`FixedRate::due`). Iteration over players is sorted (by `ConnId` / `NetId`) wherever output order

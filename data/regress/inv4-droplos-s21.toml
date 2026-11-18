@@ -23,11 +23,11 @@ console = false
 "window.sav" = "18ca3907cd838e81c53cc5d2e478eceef338aebfd6f42ee27acec671fd5b4b0b"
 
 [expect]
-max_differ = 41
+max_differ = 40
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 84
+max_state_diffs = 83
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -181,6 +181,7 @@ absent = [
     "rpc cancelrotate missing update @ gearbox: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_updaterole missing destroy flares_playerheli @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_enginetoggle missing update @ rowboat: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: eat → #: no corpse there",
@@ -205,7 +206,6 @@ causes = [
     "rpc moveitem missing rpc rpc_triggeralarm @ -: eat → #: no corpse there",
     "rpc requestparachutedeploy extra rpc client_recievelocalrelationships @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: bite # → #: target not spawned",
-    "rpc rpc_enginetoggle missing update @ rowboat: -",
     "rpc rpc_opendoor missing effect battering-ram-door-open-end @ batteringram.entity: SV_Launch: IsActiveItem failed",
     "rpc rpc_wantsmount missing update @ scraptransporthelicopter: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",

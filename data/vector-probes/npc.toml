@@ -442,5 +442,23 @@ fn = "AIMovePoint.GetRandomLookAtPoint"
 ret = true
 rng = true
 
+# Timer events: the duration draw and the accumulated think deltas (crew cover cycles, handover § fix-npc31).
+[[probe]]
+fn = "TimerAIEvent.Reset"
+state = ["currentDuration", "elapsedDuration", "DurationMin", "DurationMax"]
+clock = true
+rng = true
+
+[[probe]]
+fn = "TimerAIEvent.Execute"
+args = []
+state = ["currentDuration", "elapsedDuration", "deltaTime", "Result"]
+clock = true
+
+[[probe]]
+fn = "AIThinkManager.DoProcessing"
+statics = ["AIThinkManager.lastIndex", "AIThinkManager.framebudgetms"]
+clock = true
+
 [[probe]]
 fn = "BaseNetworkable.Kill"

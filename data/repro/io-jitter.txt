@@ -1,0 +1,13 @@
+# botfarm repro script (docs/net/REPRO.md): IO invoke jitter pins (rand sites `DoTick/<Type.Method>`,
+# rsf-server `rand::jitter`). A small generator charges a medium battery (AddCharge every 1 ± 0.1 s)
+# that feeds a ceiling light (TickUsage every 1 ± 0.1 s) and a strobe light (SelfDamage every
+# 10 ± 0.1 s). Unpinned, the repeats drift in phase against vanilla's over the minute.
+clear 20
+spawn generator.small 0 -256 444
+spawn medium.rechargable.battery.deployed 0 -253 438
+spawn ceilinglight.deployed 0 -251 441
+spawn strobelight 0 -255 441
+wire generator.small 0 medium.rechargable.battery.deployed 0
+wire medium.rechargable.battery.deployed 0 ceilinglight.deployed 0
+wire generator.small 1 strobelight 0
+wait 60000

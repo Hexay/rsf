@@ -24,6 +24,7 @@ namespace Rsf.Standin
         public const string AutomatedSave = "SaveRestore.DoAutomatedSave(Boolean)";
         public const string Load = "SaveRestore.Load(String,Boolean)";
         public const string OpenConnection = "ServerMgr.OpenConnection(Boolean)";
+        public const string StartupShared = "Bootstrap.StartupShared()";
         public const string CombatDie = "BaseCombatEntity.Die(HitInfo)";
         public const string OnDisconnected = "BasePlayer.OnDisconnected()";
         public const string ShouldDropActiveItem = "BasePlayer.ShouldDropActiveItem()";
@@ -134,6 +135,13 @@ public partial class ServerMgr
     // Replayed at plugin boot (rsf-server plugins/route_server.rs boot_load).
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void OpenConnection(bool useSteamServer = true) => Bridge.Original(Sites.OpenConnection, this, new object[] { useSteamServer });
+}
+
+public partial class Bootstrap
+{
+    // Replayed at plugin boot before Load, as OpenConnection.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void StartupShared() => Bridge.Original(Sites.StartupShared, this, System.Array.Empty<object>());
 }
 
 public partial class BaseEntity

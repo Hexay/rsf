@@ -149,6 +149,7 @@ pub(super) fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
             crate::item_physics::launch(world, c, v);
             let lock = fireball.and_then(|id| crate::weapons::fireball::spawn_fireball(world, id, at, None));
             super::wreck::set_locking_ent(world, c, lock);
+            crate::plugins::combat_hooks::crate_spawned(world, e, c);
         }
     }
     crate::entity::kill::kill_mode(world, e, rsf_net::DestroyMode::GIB);

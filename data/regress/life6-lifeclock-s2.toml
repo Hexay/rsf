@@ -28,7 +28,7 @@ max_differ = 56
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1793
-max_state_diffs = 668
+max_state_diffs = 665
 absent = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
     "ConsoleCommand extra rpc client_domugshot @ -: -",
@@ -42,16 +42,18 @@ absent = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ ballistagun.static.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+    "ConsoleCommand missing effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing effect generic1 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
 ]
 causes = [
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy paintballgun.entity @ -: bite # → #: target not spawned",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
-    "ConsoleCommand missing effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing effect pool-table-rack @ -: -",
     "ConsoleCommand missing rpc client_domugshot @ -: -",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -75,8 +77,8 @@ causes = [
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc playerattack extra destroy generic_deploy @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
+    "rpc playerattack extra rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing destroy generic_deploy @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack missing effect generic1 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing effect lock.code.updated @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc updateditemcontainer @ player: player hurt: # type # health #.# [player #]",
     "rpc reload missing effect electric-spotlight-reorient @ paintballgun.entity: RPC #: IsActiveItem failed",

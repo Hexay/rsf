@@ -5,7 +5,14 @@ fix-gatherfarm10 (off fix-gatherfarm9 8cfc0dd8, master e8d6fa7d). Truth: none ne
   stone-ore's collider was full size → NoClip. `populate::apply_spawned_scale` in
   `lifecycle::server_init`. Gather repro 23 → 2/85 (left: 2 pickaxe CooldownHack, GATHER.md § Open).
   The 9 entries' numbers are unchanged by it.
-- Goal 1, the 9 worse entries: 7 fixed, 2 accepted. `randdiff` vs master: identical draws or only
+- FINAL (2026-11-18): the join rephase is reverted (admission.rs = master's); all 9 pass at
+  master's numbers or better (inv4 25 < 28). Why: the metabolism probe disproved the
+  frames-siege/itemphys accept reasons. Vanilla's RunMetabolism (itemphys probe.jsonl) and ours'
+  metabolism hurt on 37568 land at the same time with the rephase and without it, so its +1 is a
+  delivery change, not a metabolism tick. Unproven, so reverted. The steps below are history;
+  re-trying the rephase needs `TickReset` (BasePlayer.cs:11085) plus the session's own segment,
+  checked against vanilla send times (`joinbursts.py`).
+- Goal 1, the 9 worse entries: 7 fixed, 2 accepted (superseded by FINAL above). `randdiff` vs master: identical draws or only
   an EndSleeping/RefreshColliderSize interleave at a join (0 unpinned draws moved), so all 9 were
   update timing. Tools: scratchpad `sessdiff.py` (changed differing actions + ours−vanilla offset
   per session), `joinbursts.py` (sends after a Ready, vanilla tap vs ours.jsonl); temp env

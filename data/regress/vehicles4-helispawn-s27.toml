@@ -24,11 +24,11 @@ console = false
 "window.sav" = "07e31eb39d02ba680336eee4a0c82e3ae6dff488b2cc1e31c1050fbfed16e4cf"
 
 [expect]
-max_differ = 67
+max_differ = 66
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 309
-max_state_diffs = 179
+max_state_diffs = 169
 absent = [
     "ConsoleCommand extra destroy easter_basket.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
@@ -198,6 +198,7 @@ absent = [
     "rpc playerattack missing effect decal_bullet_flesh_exit_01 @ player: player hurt: # type # health #.# [player #]",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -239,7 +240,6 @@ causes = [
     "rpc playerattack extra rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
     "rpc playerattack missing destroy building_planner.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
     "rpc rpc_pickupstart extra update @ ridablehorse: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsmount extra destroy bear @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",

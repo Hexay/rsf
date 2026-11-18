@@ -165,16 +165,9 @@ pub fn calculate_ground_quality(fm: &mut Farm, env: &mut dyn Env, id: u64, first
             fm.gm(id).ground_quality = 0.0;
             return;
         }
-        if first_check {
-            let pos = fm.g(id).pos;
-            if traced(fm, env, "WaterLevel.Test", None, none, |_, env| env.leaf(Leaf::UnderWater, id, pos) != 0.0) {
-                fm.gm(id).under_water = true;
-                fm.gm(id).ground_quality = 0.0;
-                return;
-            }
-            fm.gm(id).under_water = false;
-            let v = traced(fm, env, "GrowableEntity.GetGroundTypeValue", Some(id), || vec![("pos", vec3(pos))], |_, env| env.leaf(Leaf::GroundType, id, pos));
-            fm.gm(id).terrain_type_value = v;
+        if first_check && !first_ground_check(fm, env, id) {
+            fm.gm(id).ground_quality = 0.0;
+            return;
         }
         let gq = if get_planter(fm, env, id).is_some() {
             0.6 + if fm.g(id).fertilized { 0.4 } else { 0.0 }
@@ -186,6 +179,26 @@ pub fn calculate_ground_quality(fm: &mut Farm, env: &mut dyn Env, id: u64, first
         let optimal = fm.props(id).optimal_ground_quality;
         fm.gm(id).ground_quality = remap_value(gq, 0.0, optimal, 0.0, 1.0);
     })
+}
+
+/// `CalculateGroundQuality(firstCheck: true)`'s caches: `underWater`, else `terrainTypeValue`.
+/// False when under water. A restored plant needs them too (`restore_ground_caches`).
+fn first_ground_check(fm: &mut Farm, env: &mut dyn Env, id: u64) -> bool {
+    let pos = fm.g(id).pos;
+    if traced(fm, env, "WaterLevel.Test", None, none, |_, env| env.leaf(Leaf::UnderWater, id, pos) != 0.0) {
+        fm.gm(id).under_water = true;
+        return false;
+    }
+    fm.gm(id).under_water = false;
+    let v = traced(fm, env, "GrowableEntity.GetGroundTypeValue", Some(id), || vec![("pos", vec3(pos))], |_, env| env.leaf(Leaf::GroundType, id, pos));
+    fm.gm(id).terrain_type_value = v;
+    true
+}
+
+/// A restored plant's `underWater`/`terrainTypeValue`, unsaved: vanilla's plant holds them from its
+/// first check (ServerInit, or PostServerLoad on a restart), which a window replay's load skips.
+pub fn restore_ground_caches(fm: &mut Farm, env: &mut dyn Env, id: u64) {
+    first_ground_check(fm, env, id);
 }
 
 /// port: GrowableEntity.CalculateTemperatureQuality

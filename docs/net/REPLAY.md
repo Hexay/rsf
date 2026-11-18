@@ -112,8 +112,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     `entity.spawn` line takes the id vanilla's reply named for it (`spawn_ids`, `spawn_ids.rs`;
     `NetIds::take_next_as`, which passes over ours' own takes when it steps back), so whatever
     ours allocated differently before a bot's spawn, the spawned root and every pin keyed by its
-    id line up. Other unported allocations still shift the ids after them until the next spawn
-    line or placed pin. A ridden gun's `SendAimDir` runs at vanilla's
+    id line up. Likewise a DoPlace takes the uid of the nearest unclaimed fresh world pin of
+    its prefab within 0.5 m (`id_pins::before_place`): vanilla's entity of the same placement.
+    Other unported allocations still shift the ids after them until the next spawn line,
+    placement or placed pin. A ridden gun's `SendAimDir` runs at vanilla's
     `client_receiveaimdir` times (`ballista_sends`): its invoke jitter is seeded by net id;
   `OnPlayerMounted`'s own send is left out (`aim_ticks::sends`), as ours sends it at its mount.
     Saving follows vanilla's `enableSaving`: a pin `unsaved` (alive
@@ -121,7 +123,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     an `ItemPickup` no population has (SpawnGroup spawns: radtown, junkpile contents) leaves the
     save list (`save_list::disable_saving`); prefab-level flags come from truth `unsaved.json`.
   - `gone`: saved uids vanilla destroyed before the life (an earlier life's pickups, felled
-    trees), killed at startup.
+    trees), killed at startup. With `--save-end`, uids vanilla's end save still holds are left
+    out (`multi_pins::spare_survivors`): that `EntityDestroy` was a subscriber leave (held
+    entities of a dead bot's items in its backpack), not a kill. Not the save time: a window's
+    save can precede its start mark, and a kill can land in between (hunt-9 s39's grazed grass).
   - `gives` (`pins::gives`): per client action on a node — a PlayerAttack's `hitID`, a Pickup's
     target — vanilla's `note.inv` (itemid, amount) until the next action. The server pops one per
     such RPC (`gather::pins::begin_action`) and decides its coin flips from it: the dispenser's
@@ -514,6 +519,9 @@ replay randdiff <vanilla rand.jsonl | dir> <ours replay out dir>       # port ga
   recorded site the first call ours never opened (`Missing`), drew less of (`Incomplete`), drew
   > `--tol` (0.25 s) off vanilla's time (`Moved`, after the median offset), or ran past (`Extra`);
   plus the unrecorded sites ours draws only unpinned (port gaps where vanilla's draws aren't ours).
+- `DoTick/<Type.Method>` sites: InvokeRandomized's ±random jitter of an IOEntity's repeat
+  (tools/tap `JitterTap.cs`, AutoTurret left out: ~450 records/s at monuments), tagged by net id;
+  ours replays them from `rand::jitter` (IO graph invokes and `entity::invoke_handler`).
 
 ## Spawn stream (`det-spawns.jsonl`, `replay spawndiff`)
 

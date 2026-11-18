@@ -21,11 +21,11 @@ console = false
 "window.sav" = "1a7a57790fd34dc5cce5410bcebf0795619110c86a71d648fc7ccc7795f77258"
 
 [expect]
-max_differ = 35
-max_unmapped = 5
+max_differ = 14
+max_unmapped = 4
 max_kicked = 13
 max_unequal_probes = 281
-max_state_diffs = 512
+max_state_diffs = 472
 absent = [
     "ConsoleCommand missing destroy @ -: BasePlayer.Server_RequestLootCountdowns: CallsPerSecond(#)",
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
@@ -112,39 +112,39 @@ absent = [
     "rpc rpc_eatfruit extra rpc client_setjustattacked @ corn.entity: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
     "rpc rpc_eatfruit extra rpc client_setjustattacked @ corn.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_requesttrees extra spawn lamb @ tree_manager: -",
-]
-causes = [
     "ConsoleCommand extra destroy torch.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy torch.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy torch.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra rpc client_currentclanchanged @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing console chat.add2 @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: StaticInstrument.Server_StopNote: FromMounted",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy torch.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc dragrpc missing rpc signalfromserverex @ community: -",
     "rpc itemcmd extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc moveitem missing destroy @ -: player hurt: # type # health # [player #]",
-    "rpc moveitem missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
     "rpc playerattack missing destroy torch.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_assist missing update @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_eatfruit extra destroy @ corn.entity: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_lootplayer missing update @ player: -",
     "rpc rpc_wantsmount extra rpc client_setjustattacked @ xylophone.deployed: RPC_WantsMount: IsVisible(#)",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
     "rpc server_changerelationship missing rpc signalfromserverex @ relationship_manager: -",
-    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_startgesture extra rpc signalfromserverex @ -: BasePlayer.Server_StartGesture: CallsPerSecond(#)",
     "rpc server_swaproles missing destroy generic_world @ -: -",
     "rpc serverfractionalreloadinsert extra rpc client_setjustattacked @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+]
+causes = [
+    "ConsoleCommand extra rpc client_currentclanchanged @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing console chat.add2 @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: StaticInstrument.Server_StopNote: FromMounted",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
+    "rpc moveitem missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
+    "rpc rpc_lootplayer missing update @ player: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
+    "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_startgesture extra rpc signalfromserverex @ -: BasePlayer.Server_StartGesture: CallsPerSecond(#)",
     "rpc sv_launch extra rpc signalfromserverex @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
 ]
 accepted = [

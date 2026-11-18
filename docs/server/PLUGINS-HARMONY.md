@@ -54,6 +54,7 @@ prefixes (skips, `ref` arguments) and postfixes run around our port:
 | BasePlayer.PlayerInit(Connection) | Gate | `entity::player::player_init` | GatherManager (postfix), NoSteam (prefix), RustServerMetrics (a transpiler: not served) |
 | SaveRestore.DoAutomatedSave(bool) | Gate | `persist::do_automated_save` (`server.save`, the save interval, shutdown) | Auxide, NoSteam, CustomSave (prefixes) |
 | SaveRestore.Load(string,bool) (static) | Query | replayed at plugin boot (`plugins::route_server::boot_load`) | Auxide (prefix: OnNewSave) |
+| Bootstrap.StartupShared() | Query | replayed at plugin boot before Load; a no-op body (the host's items are up) | CustomGenerator, Auxide, grimm.UnlockTier1 HarmonyMods; ChatFilter, NoWorkbench, StackSizeManager (prefix/postfix: boot init) |
 | ServerMgr.OpenConnection(bool) | Query | replayed at plugin boot after Load; a no-op body | CustomGenerator, NoGibs, ZeroPopFPSLimit HarmonyMods (postfix: server up) |
 | BaseCombatEntity.Die(HitInfo) | Gate | `combat::hurt::die`, a player's `wounded::base_die`; a plugin's own call: `combat::hurt_call::die_call` (initiator only) | RaidRustPlus (postfix), Auxide (a transpiler: not served) |
 | BasePlayer.OnDisconnected() | Gate | `conn::on_disconnected` (OnPlayerDisconnected + teardown) | ZeroPopFPSLimit (postfix) |
