@@ -18,7 +18,7 @@ static unsafe class PlayerHooks
     {
         var inv = player?.inventory;
         if (inv == null) return null;
-        var update = UpdateItemContainer.Deserialize(new ReadOnlySpan<byte>(a->Bytes, (int)a->BytesLen).ToArray());
+        var update = ProtoBuf.UpdateItemContainer.Deserialize(new ReadOnlySpan<byte>(a->Bytes, (int)a->BytesLen).ToArray());
         var before = update.ToProtoBytes();
         var container = a->I0 switch { 0 => inv.containerMain, 1 => inv.containerBelt, 2 => inv.containerWear, _ => null };
         var r = Interface.CallHook("OnInventoryNetworkUpdate", inv, container, update, (PlayerInventory.Type)a->I0, (PlayerInventory.NetworkInventoryMode)a->I1);
