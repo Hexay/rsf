@@ -236,35 +236,44 @@ fn server_update_by(world: &mut World, player: Entity, delta: f32, temperature: 
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
     };
+    // (type, NetworkInventoryMode, UpdateItemContainer) per SendUpdatedInventoryInternal call.
     let mut sends = Vec::new();
     for (ty, c) in inv.containers.0.iter_mut().enumerate() {
         if c.dirty {
             c.dirty = false;
-            let msg = |include| UpdateItemContainer {
-                r#type: ty as i32,
-                container: vec![save_container_with(c, include)],
+            let msg = |include| {
+                UpdateItemContainer { r#type: ty as i32, container: vec![save_container_with(c, include)] }
+                    .to_bytes()
+                    .unwrap_or_default()
             };
-            let own = msg(true).to_bytes().unwrap_or_default();
-            let others = if ty == moves::WEAR { msg(false).to_bytes().unwrap_or_default() } else { own.clone() };
-            sends.push((ty, own, others));
+            match ty {
+                moves::MAIN => sends.push((ty, MODE_LOCAL, msg(true))),
+                moves::BELT => sends.push((ty, MODE_EVERYONE, msg(true))),
+                _ => sends.extend([(ty, MODE_LOCAL, msg(true)), (ty, MODE_BUT_LOCAL, msg(false))]),
+            }
         }
     }
     let subs = net
         .group
         .map(|g| world.resource::<Groups>().subscribers(g).to_vec())
         .unwrap_or_default();
-    let mut out = world.resource_mut::<Outbox>();
-    for (ty, own, others) in sends {
-        let to: Vec<_> = match ty {
-            moves::MAIN => vec![owner],
-            moves::BELT => subs.clone(),
-            _ => std::iter::once(owner)
-                .chain(subs.iter().copied().filter(|&c| c != owner))
-                .collect(),
+    for (ty, mode, mut update) in sends {
+        if crate::plugins::player_hooks::inventory_network_update(world, player, ty, mode, &mut update) {
+            continue;
+        }
+        let to: Vec<_> = match mode {
+            MODE_LOCAL => vec![owner],
+            MODE_EVERYONE => subs.clone(),
+            _ => subs.iter().copied().filter(|&c| c != owner).collect(),
         };
+        let mut out = world.resource_mut::<Outbox>();
         for c in to {
-            let args = if c == owner { own.clone() } else { others.clone() };
-            rpc::client_rpc(&mut out, c, net.id, UPDATED_ITEM_CONTAINER, args);
+            rpc::client_rpc(&mut out, c, net.id, UPDATED_ITEM_CONTAINER, update.clone());
         }
     }
 }
+
+// PlayerInventory.NetworkInventoryMode
+const MODE_LOCAL: i32 = 0;
+const MODE_EVERYONE: i32 = 1;
+const MODE_BUT_LOCAL: i32 = 2;

@@ -25,7 +25,7 @@ console = false
 [expect]
 max_differ = 25
 max_unmapped = 3
-max_kicked = 16
+max_kicked = 17
 max_unequal_probes = 0
 max_state_diffs = 141
 absent = [
@@ -161,4 +161,5 @@ causes = [
 accepted = [
     "cause churn from merging fix-cmds+fix-inv3+fix-combat6; differ and state improved [fix-combat6] — let through: cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "wound rolls now take vanilla's pins: 22951 dies/respawns as vanilla, then a scrap-heli unparent forces it to ~(0,0,0) and InsideTerrain kicks (parenting bug, hunt-12 s16 class) — let through: kicked 16>15",
+    "vanilla kick RPC_WantsMount at +67.3 s user …002 [fix-vehicles34b-pin] — let through: kicked 17>16",
 ]

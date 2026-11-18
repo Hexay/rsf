@@ -91,6 +91,14 @@ pub fn vending_transaction(world: &mut World, vm: Entity, player: Entity, index:
     call_out(world, Hook::OnVendingTransaction, vm, Some(player), Args { ints: [index, count, 0], ..Args::default() }).1
 }
 
+/// CanPurchaseItem(buyer, item, null, vm, null) — VendingMachine.DoTransaction per sold part,
+/// before RecordSaleAnalytics; `item` = that part. Non-null: DoTransaction returns its `bool`, else false.
+pub fn can_purchase_item(world: &mut World, vm: Entity, player: Entity, item: &crate::item::Item) -> Option<bool> {
+    let mut h = HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };
+    let (handled, value) = call_out(world, Hook::CanPurchaseItem, vm, Some(player), Args { item: Some(&mut h), value: item.uid, ..Args::default() });
+    handled.then(|| value.unwrap_or(false))
+}
+
 /// CanAssignBed(player, bag, targetPlayerId) — SleepingBag.AssignToFriend, the target read.
 pub fn can_assign_bed(world: &mut World, player: Entity, bag: Entity, target: u64) -> bool {
     subscribed(Hook::CanAssignBed) && call(world, Hook::CanAssignBed, player, Some(bag), Args { value: target, ..Args::default() })

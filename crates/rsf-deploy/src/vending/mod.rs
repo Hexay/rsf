@@ -215,6 +215,12 @@ pub trait VendingEnv: Env {
     /// `n` of the machine's stack `uid` (all of it when `whole`, else `SplitItem(n)`) to
     /// `GiveSoldItem` (max-stack splits into the buyer's inventory).
     fn give_sold(&mut self, m: &Machine, buyer: u64, uid: u64, n: i32, whole: bool);
+    /// The `CanPurchaseItem(buyer, item, null, m, null)` plugin hook on the sold part (`uid` when
+    /// `whole`, else split off here; `give_sold` then gives that part): non-null returns its `bool`
+    /// (else false) from DoTransaction, the split part left loose.
+    fn can_purchase(&mut self, _m: &Machine, _buyer: u64, _uid: u64, _n: i32, _whole: bool) -> Option<bool> {
+        None
+    }
     /// `Epoch.Current`
     fn epoch(&mut self) -> i32 {
         0

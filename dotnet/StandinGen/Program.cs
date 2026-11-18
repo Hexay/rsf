@@ -63,6 +63,10 @@ if (ok)
         types.All.Select(u => u.Origin).Distinct()
             .Where(a => a != "Assembly-CSharp" && (TypeSelection.IsIncluded(a) || a.StartsWith("UnityEngine")))
             .Append("System.Drawing")); // only for Oxide's file check: the plugin compiler references the framework's
+    // Mono's BCL, for the plugin compiler's surface (dotnet/oxide/Oxide.CSharp/MonoSurface.cs).
+    var bcl = Directory.CreateDirectory(Path.Combine(outDir, "monobcl")).FullName;
+    foreach (var p in Directory.GetFiles(opt["managed"], "*.dll").Where(p => Path.GetFileName(p) is "mscorlib.dll" or "netstandard.dll" or "System.dll" || Path.GetFileName(p).StartsWith("System.")))
+        File.Copy(p, Path.Combine(bcl, Path.GetFileName(p)), true);
     Step(ok ? "emitted Assembly-CSharp.dll" : "emit FAILED");
 }
 var notVirtual = ok ? Virtuals.Check(Path.Combine(outDir, "Assembly-CSharp.dll"), sel) : [];

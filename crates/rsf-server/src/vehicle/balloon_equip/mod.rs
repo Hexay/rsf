@@ -73,11 +73,16 @@ fn next_upgrade(world: &World, hab: Entity) -> f32 {
     world.get::<HabEquip>(hab).map_or(f32::NEG_INFINITY, |h| h.next_upgrade)
 }
 
-/// port: ItemModHABEquipment.CanEquipToHAB (with HotAirBalloon.CanModifyEquipment, GetEquipmentCount)
+/// port: HotAirBalloon.CanModifyEquipment
+#[crate::probe::hit]
+pub fn can_modify_equipment(world: &World, hab: Entity) -> bool {
+    crate::determinism::start::time(world) >= next_upgrade(world, hab)
+}
+
+/// port: ItemModHABEquipment.CanEquipToHAB (with GetEquipmentCount)
 #[crate::probe::hit]
 fn can_equip_to_hab(world: &mut World, hab: Entity, eq: &HabEquipment) -> bool {
-    let now = crate::determinism::start::time(world);
-    if now < next_upgrade(world, hab) {
+    if !can_modify_equipment(world, hab) {
         return false;
     }
     let count = equipment(world, hab).into_iter().filter(|&c| world.get::<Networkable>(c).is_some_and(|n| n.prefab_id == eq.prefab)).count();
@@ -193,6 +198,25 @@ pub fn armor_owner(world: &World, e: Entity) -> Option<Entity> {
         return None;
     }
     crate::children::parent_of(world, e).filter(|&p| is(world, p, "HotAirBalloon"))
+}
+
+/// port: HotAirBalloon.OnChildRemoved → HotAirBalloonArmor.Removed — `DelayNextUpgrade(DelayNextUpgradeOnRemoveDuration)`
+/// on the balloon (`entity::kill`).
+#[crate::probe::hit]
+pub fn on_kill(world: &mut World, e: Entity) {
+    let Some(hab) = armor_owner(world, e) else { return };
+    let delay = world.get::<Toggle>(e).map_or(0.0, |t| t.delay_on_remove);
+    delay_next_upgrade(world, hab, delay);
+}
+
+/// port: HotAirBalloon.DelayNextUpgrade
+#[crate::probe::hit]
+fn delay_next_upgrade(world: &mut World, hab: Entity, delay: f32) {
+    let at = crate::determinism::start::time(world) + delay;
+    if at > next_upgrade(world, hab) {
+        let max_health = crate::clocks::decay::max_health(world, hab);
+        world.entity_mut(hab).insert(HabEquip { max_health, next_upgrade: at });
+    }
 }
 
 /// The balloon's `Hurt` for a hit on its armor (`combat::structure::hurt`).

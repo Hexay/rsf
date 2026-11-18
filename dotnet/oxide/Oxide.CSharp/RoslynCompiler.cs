@@ -28,7 +28,9 @@ namespace Oxide.CSharp
         internal static byte[] Compile(string name, List<(string path, byte[] data, CompilablePlugin owner)> sources,
             CompilerFile[] references, string[] symbols)
         {
-            var parse = new CSharpParseOptions(LanguageVersion.Preview, preprocessorSymbols: symbols);
+            // Oxide asks for Preview, but its released compiler (Oxide.Compiler master) is Roslyn 4.5, where that is C# 11:
+            // no C# 14 first-class spans, which bind `array.Reverse()` to MemoryExtensions' void Reverse(Span) (BoxLooters).
+            var parse = new CSharpParseOptions(LanguageVersion.CSharp11, preprocessorSymbols: symbols);
             var trees = sources.Select(s => (tree: CSharpSyntaxTree.ParseText(
                 Encoding.UTF8.GetString(s.data), parse, s.path, Encoding.UTF8), s.owner)).ToList();
             var refs = Framework.Value.Concat(References(references)).ToList();
@@ -88,9 +90,9 @@ namespace Oxide.CSharp
 
         private static readonly Lazy<string[]> FrameworkNames = new Lazy<string[]>(() => FrameworkPaths().Select(Path.GetFileName).ToArray());
 
-        // The running framework's assemblies (implementation, not reference, assemblies: Roslyn accepts both).
+        // The running framework's assemblies (implementation, not reference, assemblies: Roslyn accepts both), Mono-shaped.
         private static MetadataReference[] LoadFramework() =>
-            FrameworkPaths().Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToArray();
+            MonoSurface.Shape(FrameworkPaths(), Path.Combine(Path.GetDirectoryName(typeof(RoslynCompiler).Assembly.Location), "monobcl"));
 
         private static readonly Dictionary<string, MetadataReference> libraries = new Dictionary<string, MetadataReference>();
 

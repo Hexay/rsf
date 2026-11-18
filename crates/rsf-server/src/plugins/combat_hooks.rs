@@ -1,4 +1,4 @@
-//! Oxide hooks on shots, drinks and NPC corpses (docs/server/PLUGINS-HOOKS.md). As `hooks`: each
+//! Oxide hooks on shots, drinks, NPC corpses and dying containers (docs/server/PLUGINS-HOOKS.md). As `hooks`: each
 //! starts with its `subscribed` bit; `true` = a plugin returned non-null (the vanilla method
 //! returns). Slots: dotnet/RsfHost/CombatHooks.cs.
 
@@ -29,6 +29,20 @@ pub fn corpse_populate(world: &mut World, npc: Entity, corpse: Entity) -> bool {
         for set in take_container_sets(world, id | (k + 1) << 56) {
             super::writes::container(world, set);
         }
+    }
+    skip
+}
+
+/// OnContainerDropItems(container) — DropUtil.DropItems after its guards, `e`'s LootInventory still
+/// whole; true = nothing drops. The plugin's edits apply at once, so the drop sees them.
+pub fn container_drop_items(world: &mut World, e: Entity) -> bool {
+    if !subscribed(Hook::OnContainerDropItems) {
+        return false;
+    }
+    let skip = call(world, Hook::OnContainerDropItems, e, None, Args::default());
+    let id = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
+    for set in take_container_sets(world, id) {
+        super::writes::container(world, set);
     }
     skip
 }

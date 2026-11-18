@@ -1,0 +1,216 @@
+diff --git a/src/Analytics.cs b/src/Analytics.cs
+index b561c26..6201024 100644
+--- a/src/Analytics.cs
++++ b/src/Analytics.cs
+@@ -36,6 +36,7 @@ public static class Analytics
+ 
+         public static void Collect()
+         {
++            return;
+             string payload = $"v=1&tid={trackingId}&cid={Identifier}&t=screenview&cd={Covalence.Game}+{Covalence.Server.Version}";
+             payload += $"&an=Oxide&av={OxideMod.Version}&ul={Lang.GetServerLanguage()}";
+             //payload += string.Join("&", Tags.Select(kv => kv.Key + "=" + kv.Value).ToArray());
+diff --git a/src/Libraries/WebRequests.cs b/src/Libraries/WebRequests.cs
+index 82c66ff..59a0f60 100644
+--- a/src/Libraries/WebRequests.cs
++++ b/src/Libraries/WebRequests.cs
+@@ -24,6 +24,21 @@ public enum RequestMethod
+     /// <summary>
+     /// The WebRequests library
+     /// </summary>
++    /// <summary>
++    /// rsf: the one exit of a plugin's HTTP (webrequests, UnityWebRequest; docs/server/PLUGINS.md § Outbound HTTP).
++    /// Nothing leaves the machine and no name is resolved: the request is logged and `complete` gets
++    /// (0, "") on a later tick, as for an unreachable host. Real sends would replace this body (WebRequest.StartHttp).
++    /// </summary>
++    public static class OutboundHttp
++    {
++        public static void Send(string method, string url, string plugin, Action<int, string> complete)
++        {
++            string host = Uri.TryCreate(url, UriKind.Absolute, out Uri uri) ? uri.Host : "(invalid url)";
++            Interface.Oxide.LogInfo($"[rsf] outbound HTTP {method} {host} from {plugin ?? "?"}: not sent (outbound HTTP is off)");
++            Interface.Oxide.NextTick(() => complete(0, string.Empty));
++        }
++    }
++
+     public class WebRequests : Library
+     {
+         private static readonly Covalence.Covalence covalence = Interface.Oxide.GetLibrary<Covalence.Covalence>();
+@@ -118,6 +133,14 @@ public WebRequest(string url, Action<int, string> callback, Plugin owner)
+             /// Used by the worker thread to start the request
+             /// </summary>
+             public void Start()
++            {
++                sent = true;
++                OutboundHttp.Send(Method, Url, Owner?.Name, (code, text) => { ResponseCode = code; ResponseText = text; OnComplete(); });
++            }
++
++            private bool sent;
++
++            private void StartHttp()
+             {
+                 try
+                 {
+@@ -298,12 +321,13 @@ private void OnComplete()
+                 registeredWaitHandle?.Unregister(waitHandle);
+                 Interface.Oxide.NextTick(() =>
+                 {
+-                    if (request == null)
++                    if (request == null && !sent)
+                     {
+                         return;
+                     }
+ 
+                     request = null;
++                    sent = false;
+                     Owner?.TrackStart();
+                     try
+                     {
+@@ -331,6 +355,7 @@ private void OnComplete()
+             /// <param name="manager"></param>
+             private void owner_OnRemovedFromManager(Plugin sender, PluginManager manager)
+             {
++                sent = false;
+                 if (request == null)
+                 {
+                     return;
+@@ -388,7 +413,7 @@ public WebRequests()
+             maxWorkerThreads = (int)(maxWorkerThreads * 0.75);
+ 
+             // Start worker thread
+-            workerthread = new Thread(Worker);
++            workerthread = new Thread(Worker) { IsBackground = true };
+             workerthread.Start();
+         }
+ 
+@@ -404,8 +429,7 @@ public override void Shutdown()
+ 
+             shutdown = true;
+             workevent.Set();
+-            Thread.Sleep(250);
+-            workerthread.Abort();
++            workerthread.Join(250);
+         }
+ 
+         /// <summary>
+diff --git a/src/OutboundGuard.cs b/src/OutboundGuard.cs
+new file mode 100644
+index 0000000..0c62e7f
+--- /dev/null
++++ b/src/OutboundGuard.cs
+@@ -0,0 +1,91 @@
++using System;
++using System.Diagnostics;
++using System.Net;
++using System.Reflection;
++
++namespace Oxide.Core
++{
++    /// <summary>
++    /// rsf oxide-ref: backstop for direct System.Net use (WebClient, HttpWebRequest, HttpClient over Mono's
++    /// HttpWebRequest handler), mirroring dotnet/RsfHost/OutboundGuard.cs. Proxy selection throws before any
++    /// socket or DNS lookup; UnityWebRequest sends are redirected to loopback's discard port. Not covered: a
++    /// System.Net request that sets Proxy = null itself, raw sockets.
++    /// Applies to the whole process from Oxide's load on, vanilla's own System.Net calls included (logged with caller).
++    /// </summary>
++    public static class OutboundGuard
++    {
++        private sealed class Refuse : IWebProxy
++        {
++            public ICredentials Credentials { get; set; }
++
++            public bool IsBypassed(Uri host) => false;
++
++            public Uri GetProxy(Uri destination)
++            {
++                Interface.Oxide?.LogInfo($"[rsf] outbound HTTP to {destination.Host} through System.Net from {Caller()}: refused (outbound HTTP is off)");
++                throw new WebException("outbound HTTP is off", WebExceptionStatus.ConnectFailure);
++            }
++        }
++
++        private static string Caller()
++        {
++            foreach (StackFrame frame in new StackTrace().GetFrames() ?? new StackFrame[0])
++            {
++                MethodBase m = frame.GetMethod();
++                string ns = m?.DeclaringType?.Namespace ?? string.Empty;
++                if (m?.DeclaringType != null && m.DeclaringType != typeof(Refuse) && m.DeclaringType != typeof(OutboundGuard)
++                    && !ns.StartsWith("System") && !ns.StartsWith("Mono") && !ns.StartsWith("UnityEngine"))
++                {
++                    return $"{m.DeclaringType?.FullName}.{m.Name}";
++                }
++            }
++
++            return "?";
++        }
++
++        public static void Install()
++        {
++            Refuse refuse = new Refuse();
++            WebRequest.DefaultWebProxy = refuse;
++            // HttpClient.DefaultProxy is .NET Core 3+; set it too where the runtime has it.
++            Type httpClient = Type.GetType("System.Net.Http.HttpClient, System.Net.Http");
++            PropertyInfo defaultProxy = httpClient?.GetProperty("DefaultProxy", BindingFlags.Public | BindingFlags.Static);
++            if (defaultProxy != null && defaultProxy.CanWrite)
++            {
++                defaultProxy.SetValue(null, refuse, null);
++            }
++
++            GuardUnityWebRequest();
++        }
++
++        // UnityWebRequest is native (libcurl), past any System.Net hook: every send is redirected to the
++        // discard port on loopback, so it fails as a connection error without DNS or an outside socket.
++        private const string Nowhere = "http://127.0.0.1:9/";
++
++        private static void GuardUnityWebRequest()
++        {
++            Type uwr = Type.GetType("UnityEngine.Networking.UnityWebRequest, UnityEngine.UnityWebRequestModule");
++            MethodInfo send = uwr?.GetMethod("SendWebRequest", BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null);
++            if (send == null)
++            {
++                return;
++            }
++
++            new HarmonyLib.Harmony("rsf.outbound").Patch(send, prefix: new HarmonyLib.HarmonyMethod(typeof(OutboundGuard), nameof(UnityWebRequestPrefix)));
++        }
++
++        private static void UnityWebRequestPrefix(object __instance)
++        {
++            PropertyInfo url = __instance.GetType().GetProperty("url");
++            string target = url?.GetValue(__instance, null) as string;
++            if (target == Nowhere)
++            {
++                return;
++            }
++
++            string host = Uri.TryCreate(target, UriKind.Absolute, out Uri uri) ? uri.Host : "(invalid url)";
++            Interface.Oxide?.LogInfo($"[rsf] outbound HTTP to {host} through UnityWebRequest from {Caller()}: refused (outbound HTTP is off)");
++            url?.SetValue(__instance, Nowhere, null);
++        }
++    }
++}
+diff --git a/src/OxideMod.cs b/src/OxideMod.cs
+index 7f5a71c..1ccd499 100644
+--- a/src/OxideMod.cs
++++ b/src/OxideMod.cs
+@@ -131,6 +131,7 @@ public OxideMod()
+         /// </summary>
+         public void Load()
+         {
++            OutboundGuard.Install();
+             debugCallback = Interface.DebugCallback;
+             RootDirectory = Environment.CurrentDirectory;
+             if (RootDirectory.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)))
+diff --git a/src/RemoteLogger.cs b/src/RemoteLogger.cs
+index 6c1de34..3c03119 100644
+--- a/src/RemoteLogger.cs
++++ b/src/RemoteLogger.cs
+@@ -226,6 +226,7 @@ private static void EnqueueReport(string level, string[] stackTrace, string culp
+ 
+         private static void EnqueueReport(Report report)
+         {
++            return;
+             Dictionary<string, string>.ValueCollection stackTrace = report.extra.Values;
+             if (!stackTrace.Contains("Oxide.Core") && !stackTrace.Contains("Oxide.Plugins.Compiler"))
+             {
