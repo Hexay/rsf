@@ -154,6 +154,12 @@ pub fn covers(world: &World, e: Entity) -> bool {
     world.resource::<Prefabs>().get(n.prefab_id).is_some_and(|p| ai.prefabs.keys().any(|c| p.is(c)))
 }
 
+/// Whether `+rsf.ai.live` replaces `e`'s replay pins with ours' brain: covered and not a critter
+/// (docs/server/ANIMALS.md § Pins).
+pub fn drives_pinned(world: &World, e: Entity) -> bool {
+    world.get_resource::<Ai>().and_then(|ai| class_of(world, ai, e)).is_some_and(|p| p.critter.is_none())
+}
+
 /// The class prefab data of animal `e`, if it should get a brain.
 fn prefab_of(world: &World, ai: &Ai, e: Entity) -> Option<Arc<Prefab>> {
     let n = world.get::<Networkable>(e)?;
@@ -183,7 +189,7 @@ fn attach(world: &mut World, ai: &mut Ai) {
         }
         if world.resource::<crate::config::ServerConfig>().ai.live
             && let Some(uid) = world.get::<Networkable>(e).map(|n| n.id.0)
-            && class_of(world, ai, e).is_some()
+            && class_of(world, ai, e).is_some_and(|p| p.critter.is_none())
             && crate::animal::puppet::release(world, uid)
         {
             tracing::info!("rsf.ai.live: {uid} spawned in the window, its pins dropped");

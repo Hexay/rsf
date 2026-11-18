@@ -112,6 +112,11 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     brain.fsm.tick(&mut h);
     h.agent_tick();
     h.montage_tick();
+    if let Some(p) = h.asleep_pose([tf.position.x, tf.position.y, tf.position.z])
+        && let Some(a) = &mut h.parts.agent
+    {
+        a.position = p;
+    }
     ai.nav = h.nav.take().map(Excl);
     *layers = h.layers.take();
     give_back(world, std::mem::replace(&mut h.rand, Lent(World::new())));

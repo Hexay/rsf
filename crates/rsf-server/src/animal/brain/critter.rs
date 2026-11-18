@@ -28,6 +28,9 @@ pub(crate) struct Part {
     pub deactivated: bool,
     /// Its networked flags (Reserved8 interested, Reserved12 deactivated).
     pub flags: i32,
+    /// Unpaused once: until then binds and warps move only its nav position, the transform keeps
+    /// the spawn/save pose (npc42 rabbit 2690; ai5-roam/ai8-herd window.end.sav critters' y).
+    pub woke: bool,
 }
 
 fn interested(r: Option<&Rec>) -> Interested {
@@ -62,8 +65,20 @@ impl Host {
             && !deact
             && let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav)
         {
+            let was = a.paused;
             a.unpause(nav);
+            if was && let Some(c) = &mut self.parts.critter {
+                c.woke = true;
+            }
         }
+    }
+
+    /// A critter not yet woken (unpaused or on a path) keeps its transform pose ([`Part::woke`]).
+    pub(super) fn asleep_pose(&mut self, tf: [f32; 3]) -> Option<[f32; 3]> {
+        let following = self.parts.agent.as_ref().is_some_and(|a| a.following);
+        let c = self.parts.critter.as_mut()?;
+        c.woke |= following;
+        (!c.woke).then_some(tf)
     }
 
     fn set_flag(&mut self, flag: i32, on: bool) {

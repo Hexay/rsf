@@ -57,7 +57,9 @@ impl Grids {
             })
             .collect();
         v.sort_unstable();
-        let conns = world.get_resource::<crate::conn::Connections>().map_or_else(Vec::new, |c| c.0.values().filter_map(|&e| world.get::<Transform>(e).map(|t| [t.position.x, t.position.y, t.position.z])).collect());
+        // connected players (Connections maps to connection entities, which have no pose)
+        let mut q = world.query::<(&Player, &Transform)>();
+        let conns = q.iter(world).filter(|(p, _)| p.owner.is_some()).map(|(_, t)| [t.position.x, t.position.y, t.position.z]).collect();
         Grids(v, conns)
     }
 

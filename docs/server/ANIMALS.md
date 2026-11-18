@@ -71,6 +71,11 @@ across action windows).
   when the probes lack `HitInfo.Init` (siege-wire). They include fights no bot saw
   (`Client_SetJustAttacked` reaches only the target's group). Fights between animals that are
   in neither the save nor the pins (no viewer ever saw them) are logged and skipped.
+- `+rsf.ai.live` keeps pinned critters (rabbit, squirrel, crabs) puppets, pins and bites: in
+  windows ours' CritterAnimalFSM does not yet wake/roam as vanilla's (ai5-roam/ai8-roam2 rabbit
+  12668), and a lone `TakeDamageHit` after a critter's montage (ai8-hunt 12668, t 6.23/6.30;
+  source unidentified, CritterAnimalFSM has no attack) is pinned on it. Unpinned critters run
+  their brain.
 - `eggs[]` (`tools/replay/src/eggs.rs` → `animal::chicken`): `Chicken.CheckEggDrop`
   (`InvokeRandomized(30, 30, 15)`, `Random.Range(0, 100) > 50`, a connection within 100 m) lays
   `{t, itemid, pos, rest}`: a fresh `generic_world` whose first position comes in its spawn's

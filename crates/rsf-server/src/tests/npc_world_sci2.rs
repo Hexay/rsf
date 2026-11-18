@@ -151,8 +151,10 @@ fn score(text: &str, ty: &str, label: &str, ours: &[Row], paired: impl Fn(u64) -
     let chosen: Vec<(u64, u64)> = if picks.is_empty() { by_frame.first().copied().into_iter().collect() } else { picks.into_iter().filter_map(stray_or_first).collect() };
     for (f0, id) in chosen {
         let first_ours = ours.keys().filter(|k| k.1 == id).map(|k| k.0).min();
-        println!("{label} {id}: ours from f{first_ours:?}");
-        for f in f0.saturating_sub(4)..f0 + 4 {
+        let inexact = want.iter().filter(|(k, v)| k.1 == id && ours.get(k).is_some_and(|o| o.map(f32::to_bits) != v.map(f32::to_bits))).map(|(k, _)| k.0).min();
+        println!("{label} {id}: ours from f{first_ours:?}, first inexact f{inexact:?}");
+        let around = inexact.filter(|&i| i + 4 < f0).map(|i| i.saturating_sub(2)..i + 3).into_iter().flatten();
+        for f in around.chain(f0.saturating_sub(4)..f0 + 4) {
             println!("  f{f} vanilla {:?} ours {:?}", want.get(&(f, id)), ours.get(&(f, id)));
         }
     }
