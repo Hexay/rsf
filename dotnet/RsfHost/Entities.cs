@@ -47,7 +47,12 @@ static class Entities
             var known = prefabs.TryGetValue(e.PrefabId, out var pf);
             var type = known && pf.Type is { IsAbstract: false } t ? t : typeof(BaseEntity);
             p = (BaseNetworkable)Proxy.Create(type);
-            if (known) RsfHost.Prefabs.Fill(p, pf.Path);
+            if (known)
+            {
+                RsfHost.Prefabs.Fill(p, pf.Path);
+                // GameManager.CreatePrefab names the instance by its prefab path (LootFill.name reads it).
+                p.name = pf.Path;
+            }
             byId[e.NetId] = p;
         }
         return Refresh(p, e);
@@ -67,6 +72,7 @@ static class Entities
         var p = (BaseEntity)Proxy.Create(t);
         p.prefabID = id;
         p._prefabName = path;
+        p.name = path;
         p.transform.position = pos;
         p.transform.rotation = rot;
         return p;

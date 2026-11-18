@@ -27,6 +27,12 @@ public partial class TerrainTopologyMap
     public bool GetTopology(Vector3 worldPos, int mask) => (GetTopology(worldPos) & mask) != 0;
 }
 
+public partial class TerrainBiomeMap
+{
+    // Kind 0x40 | mask (rsf_plugins::Terrain::Biome); DeepSeaManager.IsInsideDeepSea is not modelled.
+    public float GetBiome(Vector3 worldPos, int mask) => (float)(Rsf.Standin.RsfWorld.Terrain((byte)(0x40 | (mask & 0x3F)), worldPos.x, worldPos.z) ?? 0);
+}
+
 public static partial class WaterLevel
 {
     public static float GetWaterLevel(Vector3 pos, bool waves) => (float)(Rsf.Standin.RsfWorld.Terrain(3, pos.x, pos.z) ?? 0);

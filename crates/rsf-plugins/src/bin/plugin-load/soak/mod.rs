@@ -3,6 +3,7 @@
 //! by cause in `<out>/soak.md` + `soak.json`. See docs/server/PLUGINS-SOAK.md.
 
 mod report;
+mod sim_clock;
 
 use std::fs::File;
 use std::io::Write;
@@ -35,6 +36,8 @@ struct Opts {
     client: PathBuf,
     script: PathBuf,
     seconds: u64,
+    /// With it, `seconds` is only the wall cap (`sim_clock`).
+    sim_seconds: Option<u64>,
     port: u16,
 }
 
@@ -52,6 +55,7 @@ impl Opts {
             client: opt("--client").unwrap_or("target/sim/rsf-client".into()).into(),
             script: opt("--script").unwrap_or("data/plugins/soak.txt".into()).into(),
             seconds: num("--seconds", 240)?,
+            sim_seconds: opt("--sim-seconds").map(|v| v.parse().map_err(|_| "--sim-seconds: not a number")).transpose()?,
             port: num("--port", 29520)? as u16,
         })
     }
@@ -74,7 +78,7 @@ pub fn main(args: &[String]) -> Result<(), String> {
     let root = o.out.join("root");
     std::fs::create_dir_all(root.join("plugins")).map_err(|e| e.to_string())?;
     let names = stage(&o, &root.join("plugins"))?;
-    eprintln!("soak: {} plugins, {} s of bots", names.len(), o.seconds);
+    eprintln!("soak: {} plugins, {} s of bots (sim cap {:?} s)", names.len(), o.seconds, o.sim_seconds);
     let log = o.out.join("server.log");
     let (mut server, mut console) = start_server(&o, &root, &log)?;
     let booted = wait_boot(&root, &log, names.len(), &mut server);
@@ -97,7 +101,7 @@ pub fn main(args: &[String]) -> Result<(), String> {
         o.seconds,
         bots.join("; ")
     );
-    let json = serde_json::json!({"plugins": names, "seconds": o.seconds, "bots": bots, "stop": stopped, "report": r});
+    let json = serde_json::json!({"plugins": names, "seconds": o.seconds, "sim_seconds": o.sim_seconds, "bots": bots, "stop": stopped, "report": r});
     std::fs::write(o.out.join("soak.json"), serde_json::to_string_pretty(&json).unwrap_or_default()).map_err(|e| e.to_string())?;
     std::fs::write(o.out.join("soak.md"), report::markdown(&r, &header)).map_err(|e| e.to_string())?;
     let totals: Vec<String> = r.totals.iter().map(|(k, n)| format!("{k} {n}")).collect();
@@ -206,7 +210,7 @@ fn play(o: &Opts) -> Vec<String> {
     let auto = bot(o, "auto", &["--bots", &AUTO_BOTS.to_string(), "--scenario", "auto"], o.seconds).map(|c| (c, "auto".to_owned()));
     let mut out = Vec::new();
     let mut pass = 0;
-    while start.elapsed() + Duration::from_secs(20) < total {
+    while start.elapsed() + Duration::from_secs(20) < total && !sim_clock::reached(o.sim_seconds) {
         pass += 1;
         let left = (total - start.elapsed()).as_secs();
         let name = format!("script-{pass}");
@@ -250,6 +254,11 @@ fn finish(o: &Opts, mut c: Child, name: &str, seconds: u64) -> String {
     let status = loop {
         match c.try_wait() {
             Ok(Some(s)) => break s.to_string(),
+            Ok(None) if sim_clock::reached(o.sim_seconds) => {
+                let _ = c.kill();
+                let _ = c.wait();
+                break "stopped at --sim-seconds".into();
+            }
             Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(500)),
             _ => {
                 let _ = c.kill();

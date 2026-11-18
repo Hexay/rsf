@@ -177,7 +177,12 @@ pub fn lose_condition(world: &mut World, owner: Entity, uid: u64, amount: f32) -
 /// other containers, or ones gone by then, fire nothing.
 pub(super) fn fire_container_moves(world: &mut World) {
     for m in crate::item::container_log::take() {
-        let Some((owner, which)) = container_owner(world, m.container) else { continue };
+        let found = container_owner(world, m.container);
+        if tracing::enabled!(target: "rsf_server::plugins::moves", tracing::Level::DEBUG) {
+            let owner = found.map(|(e, _)| crate::guns::verify::short_name(world, e)).unwrap_or_default();
+            tracing::debug!(target: "rsf_server::plugins::moves", added = m.added, owner, which = found.map_or(-9, |f| f.1));
+        }
+        let Some((owner, which)) = found else { continue };
         let hook = if m.added { Hook::OnItemAddedToContainer } else { Hook::OnItemRemovedFromContainer };
         let mut item = hook_item(&m.item);
         let args = Args { value: m.item.uid, value2: m.container, ints: [which, 0, 0], item: Some(&mut item), ..Args::default() };
@@ -216,7 +221,8 @@ pub fn melee_thrown(world: &mut World, player: Entity, item: &Item, amount: i32)
     }
 }
 
-/// The owner and which of its containers: a player's main/belt/wear index, -1 = a loot inventory.
+/// The owner and which of its containers: a player's main/belt/wear or a corpse's main/wear/belt
+/// index, -1 = a loot inventory.
 pub(super) fn container_owner(world: &mut World, uid: u64) -> Option<(Entity, i32)> {
     let mut players = world.query::<(Entity, &PlayerInventory)>();
     let player = players
@@ -224,6 +230,11 @@ pub(super) fn container_owner(world: &mut World, uid: u64) -> Option<(Entity, i3
         .find_map(|(e, inv)| inv.containers.0.iter().position(|c| c.uid == uid).map(|i| (e, i as i32)));
     if player.is_some() {
         return player;
+    }
+    let mut corpses = world.query::<(Entity, &crate::combat::corpse::PlayerCorpse)>();
+    let corpse = corpses.iter(world).find_map(|(e, c)| c.containers.iter().position(|c| c.uid == uid).map(|i| (e, i as i32)));
+    if corpse.is_some() {
+        return corpse;
     }
     let mut loot = world.query::<(Entity, &LootInventory)>();
     loot.iter(world).find(|(_, l)| l.0.uid == uid).map(|(e, _)| (e, -1))

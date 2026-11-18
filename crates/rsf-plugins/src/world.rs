@@ -31,22 +31,28 @@ pub struct EntityInfo {
 
 pub const NO_GROUP: u32 = u32::MAX;
 
-/// What `HostApi.terrain` samples (RsfHost/Terrain.cs uses the same numbers).
-#[repr(u8)]
+/// What `HostApi.terrain` samples, by kind byte (Standin/Impl/Terrain.cs uses the same numbers).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Terrain {
-    /// `TerrainHeightMap.GetHeight(Vector3)`.
-    Height = 0,
-    /// `TerrainWaterMap.GetHeight(Vector3)`.
-    WaterMap = 1,
-    /// `TerrainTopologyMap.GetTopology(Vector3)`: the bit mask.
-    Topology = 2,
-    /// `WaterLevel.GetWaterLevel(pos, waves: false)`.
-    WaterLevel = 3,
+    /// 0: `TerrainHeightMap.GetHeight(Vector3)`.
+    Height,
+    /// 1: `TerrainWaterMap.GetHeight(Vector3)`.
+    WaterMap,
+    /// 2: `TerrainTopologyMap.GetTopology(Vector3)`: the bit mask.
+    Topology,
+    /// 3: `WaterLevel.GetWaterLevel(pos, waves: false)`.
+    WaterLevel,
+    /// `BIOME | mask`: `TerrainBiomeMap.GetBiome(pos, mask)`, mask = the 6 `TerrainBiome.Enum` bits.
+    Biome(i32),
 }
 
 impl Terrain {
+    pub const BIOME: u8 = 0x40;
+
     pub fn from_u8(v: u8) -> Option<Self> {
+        if v & 0xC0 == Self::BIOME {
+            return Some(Self::Biome(i32::from(v & 0x3F)));
+        }
         [Self::Height, Self::WaterMap, Self::Topology, Self::WaterLevel].get(v as usize).copied()
     }
 }
