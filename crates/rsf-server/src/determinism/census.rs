@@ -132,7 +132,7 @@ pub fn load(path: &Path) -> Result<Vec<Draw>, String> {
 }
 
 /// The det frame clock's step (tools/tap RSF_DET_DT default; `Time.time` = frame × DT).
-const DT: f32 = 1.0 / 32.0;
+pub(super) const DT: f32 = 1.0 / 32.0;
 
 /// One run of a randomized invoke: the rescheduled due before its jitter, and the due vanilla
 /// listed at its next run (`None` past the log's end).
@@ -229,7 +229,7 @@ fn ported_name(logged: &str) -> &str {
 /// InvokeLog lines with their owner's net id. A component's invoke (`BaseAIBrain.TickMovement`)
 /// logs id 0: it takes the id of the entity whose invoke logged the same `where` (prefab and
 /// position, bit for bit) last at or before its frame, else first after it.
-fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
+pub(super) fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
     let lines: Vec<Vec<&str>> = text.lines().map(|l| l.split(' ').collect::<Vec<_>>()).filter(|p| p.len() >= 9 && p[1] == "InvokeHandler").collect();
     let place = |p: &[&str]| p[9..].join(" ");
     let mut seen: HashMap<String, Vec<(i64, u64)>> = HashMap::new();
@@ -246,15 +246,24 @@ fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
         let i = at.partition_point(|x| x.0 <= f);
         at.get(i.wrapping_sub(1)).or(at.get(i)).map_or(0, |x| x.1)
     };
-    lines.iter().map(|p| match p[6].parse::<u64>().unwrap_or(0) {
-        0 => {
-            let jitter = p.len() > 9 && p[8].parse::<f32>().is_ok_and(|r| r > 0.0);
-            // a PuzzleReset keys by place even on an entity that logs invokes (`puzzle::tick_id`)
-            let owner = if p[5] == "PuzzleReset" { 0 } else { owner(p) };
-            (p.clone(), Some(owner).filter(|&o| o > 0 || !jitter).unwrap_or_else(|| place_id(&place(p))))
-        }
-        id => (p.clone(), id),
-    }).collect()
+    let mut ids = Vec::with_capacity(lines.len());
+    let mut orphans = Vec::new();
+    for (i, p) in lines.iter().enumerate() {
+        ids.push(match p[6].parse::<u64>().unwrap_or(0) {
+            0 => {
+                let jitter = p.len() > 9 && p[8].parse::<f32>().is_ok_and(|r| r > 0.0);
+                // a PuzzleReset keys by place even on an entity that logs invokes (`puzzle::tick_id`)
+                let owner = if p[5] == "PuzzleReset" { 0 } else { owner(p) };
+                if owner == 0 && jitter && p[4] == "BaseAIBrain.TickMovement" {
+                    orphans.push(i);
+                }
+                Some(owner).filter(|&o| o > 0 || !jitter).unwrap_or_else(|| place_id(&place(p)))
+            }
+            id => id,
+        });
+    }
+    super::census_chain::by_due(&lines, &mut ids, &orphans);
+    lines.into_iter().zip(ids).collect()
 }
 
 /// The census id of a randomized invoke whose owner has no net id (a scene `PuzzleReset`): its `where`

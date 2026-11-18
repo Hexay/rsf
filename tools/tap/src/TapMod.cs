@@ -48,6 +48,7 @@ namespace Rsf.Tap
                         prefix: new HarmonyMethod(self, nameof(RelayEnqueuePrefix)));
                 if (Environment.GetEnvironmentVariable("RSF_TAP_RAND") != "0") RandTap.Arm(_harmony, _dir);
                 ProbeTap.Arm(_harmony, _dir);
+                WatchTap.Arm(_dir);
                 if (Environment.GetEnvironmentVariable("RSF_TAP_COVERAGE") != "0")
                 {
                     _coverage = new CoverageLog(Path.Combine(_dir, "coverage.jsonl"));
@@ -73,6 +74,7 @@ namespace Rsf.Tap
                 _coverage?.Close();
                 RandTap.Close();
                 ProbeTap.Close();
+                WatchTap.Close();
                 CensusTap.Dump();
             }
             catch (Exception ex) { Debug.LogError("[rsf-tap] unload failed: " + ex); }
@@ -101,6 +103,7 @@ namespace Rsf.Tap
                 if (_tap == null) return;
                 DetMode.Frame();
                 Scenario.Frame();
+                WatchTap.Frame();
                 CensusTap.Tick();
                 if (!_started && Rust.Application.isServerStarted && !Rust.Application.isLoading)
                 {
@@ -121,6 +124,7 @@ namespace Rsf.Tap
                     if (_coverage != null) File.WriteAllText(Path.Combine(_dir, "coverage-done.json"), _coverage.Summary());
                     RandTap.Flush();
                     ProbeTap.Flush();
+                    WatchTap.Flush();
                     if (ProbeTap.Armed) File.WriteAllText(Path.Combine(_dir, "probe-done.json"), ProbeTap.Summary());
                 }
                 if (_stopAt > 0 && Time.realtimeSinceStartup >= _stopAt)
@@ -131,6 +135,7 @@ namespace Rsf.Tap
                     var coverage = _coverage?.Close() ?? "{}";
                     File.WriteAllText(Path.Combine(_dir, "rand-done.json"), rand);
                     if (ProbeTap.Armed) File.WriteAllText(Path.Combine(_dir, "probe-done.json"), ProbeTap.Close());
+                    WatchTap.Close();
                     File.WriteAllText(Path.Combine(_dir, "coverage-done.json"), coverage);
                     File.WriteAllText(Path.Combine(_dir, "done.json"), summary);
                     Debug.Log("[rsf-tap] done: " + summary + " rand " + rand + " coverage " + coverage);

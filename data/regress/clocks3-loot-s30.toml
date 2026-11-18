@@ -27,7 +27,7 @@ max_differ = 62
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 1
-max_state_diffs = 182
+max_state_diffs = 181
 absent = [
     "ConsoleCommand extra position generic_world @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc itemcmd missing rpc client_remotecancelledgesture @ -: -",
@@ -63,7 +63,6 @@ absent = [
     "rpc dodemolish missing destroy 50cal.left.entity @ timer: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy 50cal.left.entity @ ptboat_turret_front: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
-    "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -80,6 +79,7 @@ absent = [
     "rpc rpc_wantsdismount extra rpc snowmobileupdate @ snowmobile: -",
     "rpc rpc_wantsmount missing rpc forcepositionto @ snowmobile: -",
     "rpc sv_requestfile extra rpc snowmobileupdate @ playerboat_privilege: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -104,7 +104,7 @@ causes = [
     "rpc clearlist missing rpc forceresetrotation @ playerboat_privilege: VehiclePrivilege.ClearList: MaxDistance { max: #.#, check_parent: false }",
     "rpc clproject missing spawn spear_wooden.entity @ pistol_revolver.entity: -",
     "rpc doimmediatedemolish extra rpc snowmobileupdate @ snowmobilefuelstorage: SeatClippedWorld: seat clipping [vehicle #v#]",
-    "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: player hurt: # type # health # [player #]",
+    "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
     "rpc itemcmd missing destroy flares_playerheli @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy metalshield.entity @ -: -",
     "rpc moveitem extra spawn spinner.wheel.deployed @ -: -",
@@ -142,4 +142,5 @@ accepted = [
     "merge wave fix-vehicles4+fix-hurt: causes already accepted on master (fix-inv4: siege-anchor-s12 targetacquired, vehicles2-horseupdate montage) or cause-label shifts on entries whose totals improved; held-loot-s39 state +2 with differ -1 [merge-wave] — let through: cause back: rpc rpc_wantspush missing update @ magnetcrane.entity: -",
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 196>194",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 1>0",
+    'cause label only (differ 62 = 62, state 182->181): the doimmediatedemolish flares_playerheli miss now carries the nearest validate line "Rust.Ai.Gen2.Cow.MilkCow: IsVisible(3.0)" at 0.189 s; the b23-diag binaries (master aa6a7bd2 + npc43 alone, + vehicles37 alone, none of batch 24) log the same line and report the same cause back, so it predates this batch (out/b23-diag, batch 24 wave 20261118-195407) [fix-tool7b-pin] — let through: cause back: rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)',
 ]

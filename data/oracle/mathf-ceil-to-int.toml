@@ -1,0 +1,17 @@
+# Differential fuzz: Mathf.CeilToInt over every f32 class (rsf-farm::math::ceil_to_int).
+fn = "UnityEngine.Mathf::CeilToInt"
+args = ["f32"]
+
+[[gen]]
+count = 3000
+in = [{ bits = true }]
+
+[[gen]]
+in = [{ edges = true }]
+
+[[gen]]
+in = [{ ulps = 2, around = [0, 1, -1, 2147483520, 2147483648, -2147483648, -2147483904] }]
+
+[[gen]]
+count = 2000
+in = [{ range = [-1000, 1000] }]

@@ -15,7 +15,7 @@ if [ "${1:-}" = --cargo ]; then
     local name=$1 t=$(date +%s) rc gone; shift
     "$@" >"$log/$name.txt" 2>&1; rc=$?
     # Gotcha: build-dir rlibs vanish mid-build (cause open, out/.cargo-vanish.log); cargo rebuilds them on a rerun
-    gone=$(grep -oE "E0463.*|no such file or directory: '$bdir/[^']*'" "$log/$name.txt" | sort -u | head -n 5)
+    gone=$(grep -oE "E0463.*|no such file or directory: '$bdir/[^']*'|extern location for [a-z0-9_]+ does not exist" "$log/$name.txt" | sort -u | head -n 5)
     if [ $rc != 0 ] && [ -n "$gone" ]; then
       echo "$(date -Is) $(basename "$PWD") $name: $(echo "$gone" | tr '\n' ' ')" >>out/.cargo-vanish.log
       mv "$log/$name.txt" "$log/$name.vanish.txt"

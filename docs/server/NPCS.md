@@ -70,6 +70,7 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 | `ThrowHost` (`TryUseThrownWeapon`, `ServerThrow`, scarecrow beancan delay), `ReloadHost` | `throw.rs`, `arms.rs` |
 | Event spawn overrides (pub): `set_virtual_info_zone` / `clear_virtual_info_zone` (`VirtualInfoZone`: points local to a parent entity, posed from its current `Transform` on each lookup; no paths), `set_spawn_override` (`MovementTickStartDelay`; `road_spawned` is inert, RustNative ignores agent type and area mask). Set before the brain attaches | `overrides.rs` |
 | Dwelling points (`NPCDwelling.ServerInit` → `AddDynamicAIPoints`): truth npcs.json `dwellings` (prefab-space move/cover points) posed and joined to the zone `GetForPoint` picks, each kept if `ValidateAIPoint`'s CheckSphere (mask 65537, the dwelling's own colliders off) is clear; removed on the dwelling's kill (slots kept, marked gone) | `dwelling.rs` |
+| Dwelling groups: `SpawnGroup.Awake` registers non-temporary ones in SpawnHandler's walk; the dwelling's kill clears them, then `OnDestroy` swap-removes them (ListHashSet) — npcw1: 5 dwellings die at f128, walk cycle 104 as vanilla | `spawn_group/npc.rs`, `spawn_group/tick.rs` |
 | `SenseHost` (grids by distance, cell then net id; `CanSeeTarget` per owner type) | `sense.rs` |
 | `AgentHost` (rsf-ai `Agent` on rsf-nav), movement tick, body placement | `agent.rs` |
 | `Arms`, `BaseProjectile.ServerUse` (aim cone, `TraceAll`, `process_hit`, projectile effect) | `arms.rs`, `shoot.rs` |

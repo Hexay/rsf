@@ -57,3 +57,82 @@ Docs: docs/net/PROBES.md § Ours, docs/net/REPRO.md. Previous handover (fix-tool
 
 - io-jitter capture was overwritten (crafter run reused the dir); not re-checked live.
 - keycard.entity 33168 (monument keycard held entity) and chicken.corpse 33179 missing in io-crafter.
+
+## tool7: probe ergonomics (fix-tool7)
+
+Done (docs/net/PROBES.md § When, § Stacks, § Call chains, § Trace):
+- `when = {ent, user, prefab, frames, t, args}` both sides; turned-down calls take no seq or cap.
+- `stack = N` both sides (vanilla managed frames, names normalized; ours a thread-local chain of
+  `#[hit]`/`#[port]` tags, on only when a spec reads it).
+- `within = "T.M"` both sides; `callees`/`callers = N` expanded from `rsre xref` by botfarm
+  (`--probes` auto, cached in out/botfarm/probes-expanded/; `botfarm probes-expand` standalone).
+- `+rsf.trace <toml>`: every `#[hit]` fn records params + ret into trace.jsonl; armed per fn by a
+  static bit. With it off, 8 probe-heavy regress entries match their expectations exactly.
+
+Validation (repro-tool7/r2, script `wait 8000`, config = RunMetabolism `callees = 1, stack = 4` +
+UpdateEstimatedVelocity `stack = 6, when.user`): one vanilla run + one ours replay gave 29 callees
+armed (2 s expansion), MoveTowards 33/33 with equal arg bits and matching chains
+(RunMetabolism ← …UpdateMetabolism, and 1 from OfflineMetabolism on both), UpdateEstimatedVelocity
+309/309 with callers ServerPreFinalize←FinalizeTickParallel (vanilla) ↔ ServerFinalizePlayers
+(ours), ServerFall 2/2. IsGod 8 vanilla vs 4 ours (open, not chased).
+
+Open:
+- Vanilla probes are fixed at `repro up` (Harmony patches at mod load): re-arming needs a restart
+  (~55 s). An RCON `rsf.probes <file>` re-patch would make it per-run.
+- Ours' `#[hit]` traces carry no `ent`/`user`; `when.ent` can't select them (use `within` or args).
+- Param names differ across sides (ours `rate` vs vanilla `fRate`): `when.args` is per side.
+- The generic-args strip for patched generic callers (`InvokeHandlerBase\`1[[…]].DoTick`) was
+  added after the last vanilla run: not seen live yet.
+
+## tool5: per-frame watch (fix-tool5, ungated)
+
+- Built: `+rsf.watch`/`RSF_WATCH` (ours `crates/rsf-server/src/watch/`), tap `WatchTap.cs`,
+  `replay statediff --watch` (`tools/replay/src/statediff/watch/`). Docs: REPLAY.md § Watch.
+- Validation: repro r1 (`out/botfarm/tool5/r1`, animals.txt on bigmap, origin/master base, so
+  npc43 is not in it). `statediff --watch r1/watch.jsonl r1/replay --skip @FSM,baseNetworkable.group`
+  names rabbit 12669 `baseEntity.pos.y` at f59418/2232 (vanilla 26.565144, ours 26.456594)
+  and 12668 at f59420 (vanilla 25.726517). That is npc43's wake warp (25.7265), with no
+  rebuild. `--around 3` prints the series.
+- Open: in that run, rabbits' `baseNetworkable.group` differs from the window's first frame
+  (12668, 12669) and `SpawnHandler.Instance.SpawnGroups.Count` reads 302 vs ours 0 (no group tick
+  outside lockstep). Neither is checked yet. Ours' FSM labels may not equal vanilla's
+  `FSMStateBase.Name`: rsf-ai has `WaitForNavmesh`, vanilla's rabbits report `WaitForNavMesh`.
+  Check before relying on the field.
+- Open: register more ours `watch::Field`/`Static` readers as hunts need them, named by vanilla's
+  path. Vanilla samples after ServerMgr.Update, so expect ±1 frame. Watch saves on vanilla may
+  add probe records.
+
+# tool6: generic oracle + differential fuzz (fix-tool6)
+
+Usage: docs/truth/TRUTH-EXTRACTOR.md § Oracle. `task oracle` (in `task vectors`), `task oracle:run`.
+
+## Done
+
+- C# `OracleRunner`/`OracleGen`/`OracleValues` (truth mod, `RSF_TRUTH_ONLY=oracle`), `oracle spec`
+  bin + `rsf_vectors::oracle::check`, `tools/oracle-run.sh` (world 1000/12345, port 28955; truth-run.sh
+  gained `PORT=` and copies `*.jsonl`).
+- CurveOracle as config (`curve-climate`, `curve-random`): one boot ran both; all 205 shared inputs
+  bit-identical. CurveOracle.cs + its TruthMod line are kept identical to fix-gatherfarm22 so that
+  merge is clean; delete both after it lands.
+- Ported one-offs: MathOracle (`mathf-repeat`, `mathf-delta-angle`, `quaternion-look-rotation`: exact),
+  PhysicsOracle's GetHeight (`terrain-height`: 3400/3400 exact), TodDump's sun (`tod-celestials`,
+  set/read). MortarOracle/DropOracle not ported: they need a spawned entity + physics scene per pose.
+- Fuzz targets: `mathf-round-to-int`, `mathf-ceil-to-int` (rsf-farm), `mathf-smooth-step` (rsf-io),
+  `quaternionex-look-rotation-forced-up` (rsf-server math::rot + spawn::quat).
+
+## Findings (2026-11-18)
+
+- Fixed: rsf-farm `round_to_int`/`ceil_to_int` saturated; Mono's `(int)double` gives int.MinValue for
+  NaN / out of range (e.g. CeilToInt(5.10736e31) = -2147483648; 593 ceil rows). Now exact.
+- `QuaternionEx.LookRotationForcedUp`, non-unit `up`: math::rot 1134/3024 exact, spawn::quat 168/3024
+  (1-1374 ulps), e.g. fwd (0.5012111, 0.8598856, 0.5854864) up (-0.058572706, 0.7573789, 0.4907803):
+  ours w 3f32b700, vanilla 3f32b6ff. fwd (1e-6, 1, 0) up (0, 1, 0): rot returns identity, vanilla
+  (-0.7071068, 0, 0, 0.7071068). Open: which callers pass non-unit up; fix the ports.
+- `metabolism::sun::celestials`: 5/1310 rows off 14-134 ulps, e.g. 2025-12-21 hour 1.0831529
+  (3f8aa4c1): azimuth ours 43422ec9 vs 43422ebf. Open.
+- `known` (report-only) on curve-climate/curve-random (gf22 port), forced-up, tod. Drop `known` when fixed.
+
+## Open
+
+- Live `this` = first FindObjectOfType only; no "all objects of type" selector yet.
+- No per-row entity spawn; MortarOracle-style oracles need `this = { spawn = prefab }` + reset.

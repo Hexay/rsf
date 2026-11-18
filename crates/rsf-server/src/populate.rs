@@ -44,6 +44,18 @@ const SIMULATED: &[&str] = &[
     "MetalDetectorSource",
 ];
 
+/// Entity types a population spawns only on ours' own ticks: a recorded world (`rsf.pins`) has its
+/// NPC and animal pins place them, so for it they stay `skipped_prefabs`.
+const LIVE: &[&str] = &["NPCPlayer", "BaseNPC2"];
+
+/// Whether the prefab is an entity type in [`LIVE`].
+pub(crate) fn live_only(world: &World, prefab: u32) -> bool {
+    world
+        .resource::<Prefabs>()
+        .get(prefab)
+        .is_some_and(|info| LIVE.iter().any(|t| info.is(t)))
+}
+
 /// Whether the prefab is an entity type in [`SIMULATED`].
 fn simulated(world: &World, prefab: u32) -> bool {
     world
@@ -64,7 +76,7 @@ pub struct Spawner {
     checks: std::sync::Arc<crate::truth::spawn_checks::SpawnChecks>,
     /// Populations not run, with the type that stops them.
     pub skipped: Vec<(String, String)>,
-    /// The prefabs of the skipped populations.
+    /// The prefabs of the skipped populations and of the [`LIVE`] ones.
     pub skipped_prefabs: Vec<u32>,
 }
 
@@ -103,13 +115,18 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
     let mut skipped = Vec::new();
     let mut skipped_prefabs = Vec::new();
     handler.populations.retain(|p| {
-        let bad = p.prefabs.iter().find_map(|e| {
-            let info = prefabs.get(e.id)?;
-            (!SIMULATED.iter().any(|t| info.is(t))).then(|| info.type_name.clone())
-        });
+        let unsimulated = |types: &[&str]| {
+            p.prefabs.iter().find_map(|e| {
+                let info = prefabs.get(e.id)?;
+                (!types.iter().any(|t| info.is(t))).then(|| info.type_name.clone())
+            })
+        };
+        if unsimulated(SIMULATED).is_some() {
+            skipped_prefabs.extend(p.prefabs.iter().map(|e| e.id));
+        }
+        let bad = unsimulated(&[SIMULATED, LIVE].concat());
         if let Some(t) = &bad {
             skipped.push((p.def.name.clone(), t.clone()));
-            skipped_prefabs.extend(p.prefabs.iter().map(|e| e.id));
         }
         bad.is_none() && !p.prefabs.is_empty()
     });

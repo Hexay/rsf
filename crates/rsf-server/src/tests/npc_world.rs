@@ -195,6 +195,8 @@ fn npc_combat_matches_vanilla() {
     let cfg = |c: &mut crate::config::ServerConfig| {
         c.ai.npc_live = true;
         c.ai.npcs = Some(npcs.into());
+        // SpawnHandler's animals (f2014 on) get live brains
+        c.ai.prefabs = Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/prefabs-26139947.jsonl").into());
         // a staged truth dump (doornav.json, modvol.json) before it replaces out/truth
         if let Ok(t) = std::env::var("RSF_WORLD_TRUTH") {
             c.truth = t.into();
@@ -222,6 +224,8 @@ fn npc_combat_matches_vanilla() {
         c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
         // ours' draw log beside vanilla's det-rand.jsonl (`replay randdiff`)
         c.determ.randlog = std::env::var("RSF_NPC_RANDLOG").ok().map(Into::into);
+        // the animal brains' state changes and poses (brain/trace.rs)
+        c.ai.trace = std::env::var("RSF_NPC_AITRACE").ok().map(Into::into);
     };
     // the save's spawn groups (tunnel/underwater dwellers, dungeon scarecrows): their start-list
     // SpawnInitial and SpawnHandler's group tick, as determinism::start::install
@@ -232,6 +236,7 @@ fn npc_combat_matches_vanilla() {
         w.resource_mut::<crate::scenario::Scenario>().add_steps(pins);
         w.insert_resource(NpcDumps::default());
         w.insert_resource(crate::npc::sci2::Sci2Poses::default());
+        w.insert_resource(crate::npc::poses::TickPoses::default());
         w.insert_resource(crate::determinism::census_pairs::NpcPairs::new(by_type));
         crate::determinism::start::install_start_invokes(w);
         crate::spawn_group::tick::install(w);
@@ -239,10 +244,15 @@ fn npc_combat_matches_vanilla() {
         // vanilla's 60 s SpawnTick (f1920 on): dive sites and junk piles request tile rebuilds
         super::event_world_cases::populations(w);
     };
-    let mut h = super::event_world::run_scenario_cfg(&log, dir, cfg, install);
+    // to vanilla's capture end (det-done.json `frames`), past the last dump
+    let end = std::fs::read_to_string(dir.join("det-done.json")).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()?.get("frames")?.as_u64()).unwrap_or(0);
+    let mut h = super::event_world::run_scenario_until(&log, dir, cfg, install, end as u32);
     let ours = h.sim.world_mut().remove_resource::<NpcDumps>().unwrap().0;
     let sci2 = h.sim.world_mut().remove_resource::<crate::npc::sci2::Sci2Poses>().unwrap_or_default();
     let s = super::npc_world_sci2::report(dir, &sci2);
+    if let Some(t) = h.sim.world_mut().remove_resource::<crate::npc::poses::TickPoses>() {
+        super::npc_world_sci2::report_gen1(dir, &t);
+    }
     assert!(s.rows > 0, "no vanilla scientist2 poses in det-invokes.txt");
     if let Some(c) = h.sim.world().get_resource::<crate::npc::navbuild::queue::TileBuilder>().and_then(|b| b.check.as_ref()) {
         println!("{}", c.summary());

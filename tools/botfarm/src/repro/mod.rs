@@ -94,7 +94,7 @@ fn down() -> Result<(), String> {
         _ = std::process::Command::new("kill").arg(s.pid.to_string()).status();
         eprintln!("repro: tap-run {} ignored its stop file for 180 s; sent SIGTERM", s.pid);
     }
-    for f in ["tap.jsonl", "rand.jsonl", "probe.jsonl"] {
+    for f in ["tap.jsonl", "rand.jsonl", "probe.jsonl", "watch.jsonl"] {
         _ = std::fs::remove_file(s.handle.dir.join(f));
     }
     _ = std::fs::remove_file(state_path()?);

@@ -4,6 +4,7 @@
 # undeploys. See docs/truth/TRUTH-EXTRACTOR.md.
 # usage: SERVER_DIR=<install> [TIMEOUT=1200] [DEST=dir] [SEED=1 SIZE=1000] [SAVE=x.sav] [RSF_TRUTH_ONLY=a,b]
 #        [TRUTH_BIN=dir (default out/truth-bin/<build>: a branch's mod builds elsewhere)]
+#        [PORT=28935 (game; rcon +1, query +2: a second clone running at once needs another)]
 #        tools/truth-run.sh   (from the checkout root)
 . tools/vanilla-lib.sh
 vanilla_check_idle
@@ -37,10 +38,10 @@ fi
 export RSF_TRUTH=1 RSF_TRUTH_BUILD="$build"
 vanilla_start "$dest/server.log" \
   +server.identity $identity +server.seed "${SEED:-1}" +server.worldsize "${SIZE:-1000}" +server.encryption 0 \
-  +server.port 28935 +server.queryport 28937 +rcon.port 28936
+  +server.port "${PORT:-28935}" +server.queryport $((${PORT:-28935} + 2)) +rcon.port $((${PORT:-28935} + 1))
 unset RSF_TRUTH RSF_TRUTH_BUILD
 vanilla_wait "${TIMEOUT:-1200}" test -f "$dump/manifest.json"
-[ -f "$dump/manifest.json" ] && sleep 2 && cp "$dump"/*.json "$dest/" && { cp "$dump"/*.bin "$dest/" 2>/dev/null || true; }
+[ -f "$dump/manifest.json" ] && sleep 2 && cp "$dump"/*.json "$dest/" && { cp "$dump"/*.bin "$dump"/*.jsonl "$dest/" 2>/dev/null || true; }
 cp "$SERVER_DIR/RustDedicated_Data/StreamingAssets/RandomUsernames.json" "$dest/"
 
 echo "--- [rsf-truth] log lines"

@@ -40,6 +40,7 @@ mod craft_queue;
 mod chat_say;
 mod clans;
 mod fog;
+mod free_clock;
 mod corpse_rejoin;
 mod damage;
 mod damage_fixture;
