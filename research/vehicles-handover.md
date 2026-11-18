@@ -1,11 +1,13 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles35` (from fix-vehicles34b-pin de6951e2 + master 418f42e4), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles36` (from fix-vehicles35 0b90aa80 + master aa6a7bd2), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
+
+fix-vehicles36: none (fix-vehicles35's trains file still applies).
 
 fix-vehicles35: `out/truth-stage/veh35/trains.1000.12345.json` → `out/truth/26139947/trains.1000.12345.json`
 (TrainDump; without it workcarts keep their spawn-point pose).
@@ -117,6 +119,28 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     too (the convar is `heli.lifetimeminutes`): both keep 30 min, not a cause.
 
 ## Open (in the brief's order)
+
+- vehicles36 (no Regress-Accept):
+  - social2-poi-s38's 37341 Teleport 28 vs 14: vanilla's bot loops `teleportpos` onto a fresh
+    scrap heli + `respawn`; vanilla's player dies on the heli's kill trigger, so its next
+    `teleportpos` skips (`IsAlive`). Two causes, both fixed: (1) `MovePosition`'s
+    `ForceUpdateTriggers` for hurt triggers (`hurt::force_update`: probe `TriggerBase.OnEntityEnter`
+    at depth 6 inside Teleport, 31.917); (2) the heli's EntityPosition gaps (no subscriber, still
+    jittering, `Reserved7` off): kill triggers on within `UNSEEN_AWAKE` 0.65 s of the last pose
+    (measured bracket 0.642 on / 0.658 off; 0.5 s lost 31.917, always-on killed 33404 at 38.37).
+    Now Teleport 14/14, deaths match vanilla's except timing ±0.1 s; differ 125→55, state≠ 423→300.
+    Still FAIL: cause back `ConsoleCommand missing destroy crate_tools` — junkpile 29700's
+    `SinkAndDestroy` at 41.65 destroys crate 30299 for conn …412 in vanilla; ours never networked
+    30299 to that conn (a subscription difference after the now-matching respawns; vanilla
+    `FindSpawnPoint` at 32.168/37.441/42.496 for 37341, ours has no spawn probe). Not accepted:
+    no evidence yet. Next: log 37341's respawn positions vs vanilla's (`BasePlayer.RespawnAt`).
+  - Trains: `rearAtEndOfLine` re-walk, bogie yaws, spawned cars' `baseTrain` (yaws, itemStorageID;
+    `time` per send). npcw1 unchanged (380/380/371/383/383, poses still vanilla's bits; neither
+    workcart's rear is at the end of the line). Yaws not checked against det-end.sav (no sav
+    decode tool at hand). SpaceIsClear, Terrain-layer candidates, couplings: still TODO.
+  - Car code locks (`vehicle/modular_car/lock.rs`): `CanSwapToThis`, `ModularCar.MountEligable`,
+    module looting (General); loaded `lockCode` is now disk-only (was leaked to the network
+    form). No corpus window measured with a locked car.
 
 - vehicles35 (no Regress-Accept; VEHICLES.md § Trains "Spawn"):
   - Workcarts: TrainCar.ServerInit (invokes + `Random.Range(20,40)`), Spawn's track snap over

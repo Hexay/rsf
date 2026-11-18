@@ -100,6 +100,45 @@ pub fn frame(world: &mut World) {
     }
 }
 
+/// port: BaseEntity.ForceUpdateTriggers (`MovePosition`'s) for the hurt triggers: the active ones
+/// the player left drop it, newly overlapped ones take it at once (a teleport onto a heli whose kill
+/// triggers are on dies in that frame's `OnTick`). The physics step's lagged overlap is told too.
+#[crate::probe::hit]
+pub fn force_update(world: &mut World, player: Entity) {
+    if !collider_on(world, player) {
+        return;
+    }
+    let now = world.resource::<SimTime>().seconds();
+    for (_, host) in hosts(world) {
+        let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
+        let list = triggers(world, host);
+        state.resize(list.len(), TriggerState::default());
+        for ((t, on), st) in list.iter().zip(state.iter_mut()) {
+            let inside = *on && occupants(world, host, t).contains(&player);
+            let was = st.entered.contains(player);
+            st.seen.retain(|&p| p != player);
+            if inside {
+                st.seen.push(player);
+            }
+            if was && !inside {
+                st.entered.retain(|p| p != player);
+            } else if inside && !was && !st.refused.contains(&player) {
+                let contents: Vec<Entity> = st.entered.iter().map(|(p, _)| p).collect();
+                let mut refused = Vec::new();
+                let kind = crate::plugins::trigger_hooks::TriggerKind::HurtNotChild;
+                if crate::plugins::trigger_hooks::admit(world, kind, host, &contents, &mut refused, vec![player]).contains(&player) {
+                    st.entered.enter(player, now);
+                } else {
+                    st.refused.push(player);
+                }
+            }
+        }
+        if world.get_entity(host).is_ok() {
+            world.entity_mut(host).insert(HurtState(state));
+        }
+    }
+}
+
 /// port: TriggerHurtNotChild.OnTick (`InvokeRepeating(OnTick, 0, 1 / DamageTickRate)` while
 /// occupied). Gotcha: invokes run after the physics step's every enter, so a player that
 /// step's `TriggerParent` parented on the host is spared (`parent::trigger::frame` runs first).

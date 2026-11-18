@@ -1,6 +1,5 @@
 //! Seat swaps: `vehicle.swapseats` / `vehicle.swaptoseat` (`ConVar.vehicle.TryMovePlayerToSeat`)
-//! → `BaseVehicle.SwapSeats`. TODO: ModularCarSeat's `PlayerCanUseThis` (car code locks),
-//! restraints, child vehicles' mount points.
+//! → `BaseVehicle.SwapSeats`. TODO: restraints, child vehicles' mount points.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::v3;
@@ -61,9 +60,10 @@ fn horse_swap_valid(world: &World, vehicle: Entity, to: usize) -> bool {
     !flags::has(world, vehicle, flags::RESERVED9) && flags::has(world, vehicle, flags::RESERVED10) && to != 0
 }
 
-/// SwapSeats' `IsValidSwap`: free, not clipping, visible from the eyes.
+/// SwapSeats' `IsValidSwap`: free, swappable to, not clipping, visible from the eyes.
 fn valid_swap(world: &World, vehicle: Entity, player: Entity, seat: Entity) -> bool {
     mounted_on(world, seat).is_none()
+        && crate::vehicle::modular_car::lock::can_swap_to(world, seat, player)
         && !clipping::is_seat_clipping(world, vehicle, seat)
         && is_seat_visible(world, vehicle, seat, player)
 }

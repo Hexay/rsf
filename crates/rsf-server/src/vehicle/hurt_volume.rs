@@ -34,11 +34,15 @@ pub(super) fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     // BaseHelicopter.VehicleFixedUpdate: the kill triggers while `linearVelocity.y < 0`, settling
     // jitter included (hunt-10 s27), set before the step that moves the box to the current pose:
     // the velocity carried into the previous one. A fresh body before its first recorded pose is
-    // falling (`track::Pending`); unpinned there is no body: off.
+    // falling (`track::Pending`); unpinned there is no body: off. An awake body (`Reserved7` off)
+    // with no pose for a while but within `UNSEEN_AWAKE` of its last counts as on: its settling
+    // jitter's sign is unseen.
     let heli = p.is("BaseHelicopter");
+    let track = world.get::<Track>(e);
+    let unseen = track.zip(crate::populate::pinned::clock(world)).is_some_and(|(k, t)| k.unobserved(t, UNSEEN_AWAKE));
+    let unseen_awake = unseen && !crate::base::flags::has(world, e, crate::base::flags::RESERVED7);
     let falling = heli
-        && (super::track::falling(world, e)
-            || world.get::<Track>(e).and_then(Track::velocity_before).is_some_and(|v| v.y < 0.0));
+        && (super::track::falling(world, e) || unseen_awake || track.and_then(Track::velocity_before).is_some_and(|v| v.y < 0.0));
     // MagnetCrane.VehicleFixedUpdate: its `OnTriggers` follow the engine.
     let engine_on = crate::base::flags::has(world, e, crate::base::flags::ON);
     let on_only = p.fields.vehicle.as_ref().map_or(&[][..], |v| &v.on_triggers[..]);
@@ -63,6 +67,10 @@ pub(super) fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
         })
         .collect()
 }
+
+/// How long after its last recorded pose an unseen awake heli's kill triggers stay on. Measured,
+/// not derived: social2-poi-s38 brackets it to 0.642 s (on) – 0.658 s (off).
+const UNSEEN_AWAKE: f64 = 0.65;
 
 fn obb(world: &World, e: Entity, t: &HurtTrigger) -> Option<Obb> {
     let pos: rsf_physics::Vec3 = world.get::<Transform>(e)?.position.into();

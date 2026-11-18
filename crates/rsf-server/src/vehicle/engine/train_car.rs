@@ -1,9 +1,12 @@
 //! `TrainCar`'s spawn-time side: `ServerInit`'s invokes (cadence only: `UpdateClients` and
-//! `DecayTick` bodies are not ported) and `Spawn`'s snap onto the track (`train_track`).
+//! `DecayTick` bodies are not ported), `Spawn`'s snap onto the track (`train_track`) and the
+//! spawned car's `baseTrain` save.
 
 use bevy_ecs::prelude::*;
 
 use rsf_physics::v3;
+use rsf_proto::generated::global::NetworkableId;
+use rsf_proto::generated::protobuf::BaseTrain;
 
 use super::train_track;
 use crate::entity::bounds::StoredRotation;
@@ -14,6 +17,13 @@ use crate::truth::trains::TrainTracks;
 
 pub const UPDATE_CLIENTS: &str = "TrainCar.UpdateClients";
 pub const DECAY_TICK: &str = "TrainCar.DecayTick";
+
+/// `TrainCar.frontBogieYRot` / `rearBogieYRot` as `Spawn` left them.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BogieYaws {
+    pub front: f32,
+    pub rear: f32,
+}
 
 /// port: TrainCar.ServerInit — `InvokeRandomized(UpdateClients, 0, 0.15, 0.02)` and
 /// `InvokeRandomized(DecayTick, Random.Range(20, 40), decayTickSpacing, decayTickSpacing × 0.1)`
@@ -30,10 +40,11 @@ pub fn server_init(world: &mut World, e: Entity) {
     spawn(world, e);
 }
 
-/// port: TrainCar.Spawn — onto the track nearest the front bogie (15 m): the front wheel at its
-/// spline point, the rear `distFrontToBackWheel` back along the track (ServerInit's, from the
-/// spawn pose), the car between them. TODO: `SpaceIsClear`'s kill, the bogie yaws, a rear at the
-/// end of the line (`rearAtEndOfLine` re-walk), track user registration.
+/// port: TrainCar.Spawn + SetTheRestFromFrontWheelData (instant move) — onto the track nearest
+/// the front bogie (15 m): the front wheel at its spline point, the rear `distFrontToBackWheel`
+/// back along the track (ServerInit's, from the spawn pose); a rear at the end of the line walks
+/// the front back up from it. The car sits between them; the bogie yaws are the wheel tangents'
+/// signed angles. TODO: `SpaceIsClear`'s kill, track user registration.
 #[crate::probe::hit]
 fn spawn(world: &mut World, e: Entity) {
     let Some(tracks) = world.get_resource::<TrainTracks>() else { return };
@@ -44,22 +55,63 @@ fn spawn(world: &mut World, e: Entity) {
     let front_to_back = u::magnitude(front - rear);
     let Some((s, at)) = train_track::find_track_near(tracks, front, 15.0) else { return };
     let forward = u::rotate(rot, v3(0.0, 0.0, 1.0));
-    let (front_at, _) = train_track::position_and_tangent(tracks, s, at, forward);
+    let (mut front_at, mut front_tan) = train_track::position_and_tangent(tracks, s, at, forward);
     let back = train_track::move_along(tracks, s, at, forward, -front_to_back);
-    let (rear_at, _) = train_track::position_and_tangent(tracks, back.spline, back.dist, forward);
+    let (rear_at, rear_tan) = train_track::position_and_tangent(tracks, back.spline, back.dist, forward);
+    if back.at_end_of_line {
+        let up = train_track::move_along(tracks, back.spline, back.dist, forward, front_to_back);
+        (front_at, front_tan) = train_track::position_and_tangent(tracks, up.spline, up.dist, forward);
+    }
     let dir = u::normalized_v(front_at - rear_at);
     let look = u::look_rotation(dir, v3(0.0, 1.0, 0.0));
     let position = front_at - u::rotate(look, car.front_bogie);
     let rotation = if u::magnitude(dir) == 0.0 { rsf_physics::Quat::IDENTITY } else { look };
     let stored = StoredRotation::new(rotation);
+    let (fwd, up) = (u::rotate(stored.q, v3(0.0, 0.0, 1.0)), u::rotate(stored.q, v3(0.0, 1.0, 0.0)));
+    let yaws = BogieYaws { front: u::signed_angle_v(fwd, front_tan, up), rear: u::signed_angle_v(fwd, rear_tan, up) };
     let b = |v: f32| v.to_bits();
-    tracing::debug!(target: "rsf_server::vehicle::train", "train car spawn on spline {s} at {at}: {:08x},{:08x},{:08x}", b(position.x), b(position.y), b(position.z));
+    tracing::debug!(target: "rsf_server::vehicle::train", "train car spawn on spline {s} at {at} (rear end {}): {:08x},{:08x},{:08x} yaws {:08x},{:08x}", back.at_end_of_line, b(position.x), b(position.y), b(position.z), b(yaws.front), b(yaws.rear));
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = position.into();
         tf.rotation = stored.euler;
     }
-    world.entity_mut(e).insert(stored);
+    world.entity_mut(e).insert((stored, yaws));
+}
+
+/// port: TrainCar.Save's `baseTrain` for a spawned car (a loaded record keeps its own; `time` is
+/// stamped per send): the bogie yaws and `itemStorageInstance` (OnChildAdded: the child of
+/// `itemStoragePrefab`, among `kids`). Couplings are not ported (a workcart has none).
+#[crate::probe::hit]
+pub fn base_train(world: &World, e: Entity, info: &crate::truth::PrefabInfo, kids: &[Entity]) -> Option<BaseTrain> {
+    if !info.is("TrainCar") {
+        return None;
+    }
+    let yaws = world.get::<BogieYaws>(e).copied().unwrap_or(BogieYaws { front: 0.0, rear: 0.0 });
+    let want = info.fields.vehicle.as_ref().and_then(|v| v.storages.iter().find(|(k, _)| k == "itemStoragePrefab")).map(|s| s.1.as_str());
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    let storage = kids.iter().filter_map(|&k| world.get::<Networkable>(k)).find(|n| {
+        want.is_some_and(|w| prefabs.get(n.prefab_id).is_some_and(|p| p.path.to_lowercase() == w))
+    });
+    Some(BaseTrain {
+        front_bogie_y_rot: yaws.front,
+        rear_bogie_y_rot: yaws.rear,
+        item_storage_id: NetworkableId(storage.map_or(0, |n| n.id.0)),
+        ..Default::default()
+    })
 }
 
 /// `TrainCar.decayTickSpacing`.
 const DECAY_TICK_SPACING: f32 = 60.0;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bogie_yaw_is_clockwise_from_above() {
+        let (fwd, up) = (v3(0.0, 0.0, 1.0), v3(0.0, 1.0, 0.0));
+        assert!((u::signed_angle_v(fwd, v3(1.0, 0.0, 0.0), up) - 90.0).abs() < 1e-4);
+        assert!((u::signed_angle_v(fwd, v3(-1.0, 0.0, 0.0), up) + 90.0).abs() < 1e-4);
+        assert_eq!(u::signed_angle_v(fwd, fwd, up), 0.0);
+    }
+}
