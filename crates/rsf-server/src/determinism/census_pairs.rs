@@ -69,3 +69,8 @@ impl NpcPairs {
         vanilla.get(ids.iter().position(|&x| x == id)?).copied()
     }
 }
+
+/// `e`'s vanilla net id for census draw ownership: its pair when the world has [`NpcPairs`], else `ours`.
+pub fn owner_id(world: &World, e: Entity, ours: u64) -> u64 {
+    world.get_resource::<NpcPairs>().and_then(|p| p.vanilla_id(world, e)).unwrap_or(ours)
+}

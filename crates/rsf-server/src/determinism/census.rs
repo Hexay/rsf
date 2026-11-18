@@ -21,6 +21,8 @@ pub struct Draw {
     pub site: String,
     pub key: String,
     pub s0: [u32; 4],
+    /// The NPC a Gen1 brain part drew for (tools/tap RandCensus "ent"; 0 = none recorded).
+    pub ent: u64,
 }
 
 /// A DoTick jitter draw's key: the invoke's `Type.Method` and its owner's net id.
@@ -65,6 +67,8 @@ struct Rec {
     site: String,
     s0: [u32; 4],
     s1: [u32; 4],
+    #[serde(default)]
+    ent: u64,
 }
 
 /// The longest record span walked; a record whose `s1` is further (or not on its stream: it
@@ -116,7 +120,7 @@ pub fn load(path: &Path) -> Result<Vec<Draw>, String> {
     for (_, w) in recs.iter().zip(&top).filter(|(_, t)| **t).map(|(r, _)| r) {
         for s in w {
             let r = &recs[owner[s]].0;
-            draws.push(Draw { f: r.f, site: r.site.clone(), key: r.site.clone(), s0: *s });
+            draws.push(Draw { f: r.f, site: r.site.clone(), key: r.site.clone(), s0: *s, ent: r.ent });
         }
     }
     draws.sort_by_key(|d| d.f);
