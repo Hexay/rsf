@@ -781,6 +781,48 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   rebinds, which uses no mesh after: a post-tick rebind is still inexact, since `try_bind` moves
   `next`/`prev` before the speed smoothing); trigger opt-ins.
 
+## fix-npc32 (not gated; ungated push at handover)
+
+- Scientist2FSM (rsf-ai `scientist/`): `InitShared` graph in add order (`Fsm::branch_to` =
+  `AddTickBranchingTrans`; shared guard instances are one `TransId`), Patrol
+  (`TrySetPatrolDestination`: Range, `SampleConnectedPositions`, a value per candidate only within
+  `homeRadius`, zone/water/path checks, end-direction trace) and PatrolIdle over `ScientistEnv`
+  (`EqsEnv` + humanoid reads). Unit-checked (`tests/scientist.rs`). Target states and guards'
+  bodies are not ported (AI.md § Ported).
+- Found: scientist2 also patrols both oil rigs (static independent meshes, already in
+  indnav.json): 41 of deepsea-npc32's first agent ticks are oil rig ones, and npcw1 itself has 41
+  ScientistNPC2 with `NetworkPositionTick` poses in det-invokes.txt (col 7 = id, `@x,y,z` hex).
+  So the server wiring does not wait on the deep sea: next, a Scientist2 brain host (attach on
+  `ScientistNPC2`, mesh via `indnav::Navs::bind_at`, its own `fsm::Host` over
+  `scientist::graph`, HasTarget from senses), scored on npcw1's oil rig poses; the ghost ships
+  follow once events33 lands (it registers their navmeshes: don't duplicate).
+- Prefab values (deepsea-npc32 `scientist-slim.jsonl`): state names `WaitForNavMesh`, `Patrol`,
+  `Idle`; Patrol distanceRange 4–6, homeRadius 10, speed gait 1; agent speeds 1.7/1.7/2.8/5.5/5.5/
+  5.5, accel 10, decel 2, emergency 10, angular 120, maxTurnRadius 2, baseOffset 0, canSteer
+  false, canOpenDoors true, stopping 0.25, `isScientist` true; team NPCTeam_Scientist,
+  timeToForgetSightings 300.
+- Agent nav space (`agent/space.rs`): `IndependantNavmesh.Transform*` for `canMove` meshes
+  (ghost ships), applied to the body position, look direction, `TryBindNavmesh` and
+  `nextPosition` off-mesh. TODO: native `Matrix4x4.inverse` / `worldToLocalMatrix` bits; the host
+  must supply the matrices each tick.
+- `overrideDirectionWS` (`Agent.override_dir`): Tick's RotateTowards and MoveInternal's skip.
+  TODO: `isScientist` eye-facing rotation.
+- Anchor-loss rebind (`agent/bind.rs`): with `defer_rebind`, the tick's
+  `EnsureAnchorValidAfterTileRebuild` → `TryBindNavmesh` stops at vanilla's point
+  (`rebind_pending`); the host runs `BindNavmeshAt` at the body and `resume_tick` finishes on that
+  mesh (then the no-path speed decay, `prev = next`), so the bind happens before the smoothing as
+  vanilla's. Gen1 NPCs opt in (`npc/brain/agent.rs`, body moved by the sync).
+- Deep sea scientist capture: `out/vectors/deepsea-npc32` (data/scenarios/deepsea-cycle.txt from
+  events33; probes: FSM tick, agent tick, state enters, `TrySetPatrolDestination` — `cap` was
+  ignored, 3.2 GB probe.jsonl slimmed to scientist-slim.jsonl (all patrol/idle records, first
+  3000 agent / 2000 FSM ticks of scientist2, its state enters) and deleted; tap bin
+  out/tap-bin/npc32; clone rust-builds/26139947-npc32). deepsea3 alone already has every ScientistNPC2's
+  `NetworkPositionTick` pose in det-invokes.txt (100 scientists, f164–7599) and the patrol draws
+  in det-rand.jsonl.
+- Trigger opt-ins (goal 3): AutoTurret.ObjectVisible's eye `CheckSphere` (UseGlobal) →
+  `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
+  `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
+
 ## fix-npc21 (as given)
 
 1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the
