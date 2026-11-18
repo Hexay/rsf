@@ -166,6 +166,10 @@ in `HookAbi.flag` (`HookOut::value`).
 | CardReader.ServerCardSwiped, the card's item the player's | `deployable::electric::card_reader` | `OnCardSwipe(reader, keycard, player)`; non-null: no grant/fail |
 | Elevator.RequestMoveLiftTo start; ElevatorLift.Server_RaiseLowerFloor after its reads | `deployable::elevator::lift` | `OnElevatorMove(elevator, floor)`, `OnElevatorButtonPress(lift, player, target, relative)`; non-null: nothing |
 | BasePlayer.ApplyFallDamageFromVelocity, the fraction non-zero | `combat::fall` | `OnPlayerLand(player, fraction)`; non-null: no damage |
+| BaseProjectile.CLProject after the projectile loop (Oxide's ProcessCLProject) | `guns::fire::cl_project` | `OnWeaponFired(gun, player, ItemModProjectile, ProjectileShoot)`; the RPC's bytes, deserialized by the host |
+| LiquidContainer.SVDrink once CanConsume | `liquid::water::sv_drink_container` | `OnPlayerDrink(player, container)`; non-null: no drink |
+| NPCPlayer.CreateCorpse after Spawn, before the clear and ApplyLoot | `npc::corpse::create_corpse` (subscribed: the loot goes in after the hook, on the spawned corpse) | `OnCorpsePopulate(npc, corpse)`; a BaseCorpse return skips the populate; container edits apply at once |
+| BasePlayer.OnReceiveTick after the input flip | `entity::tick` (OnPlayerInput moved after the receiving-snapshot check, as vanilla's index 28) | `OnPlayerTick(player, PlayerTick, wasPlayerStalled)` (stall tracking not ported: false); non-null ends the tick |
 
 ## Coverage audit (2026-11-17, Rust.opj × top-500)
 
@@ -183,11 +187,10 @@ methods). Subscribers = plugins declaring a method of the hook's name.
   step), OnServerUserSet/Remove (commands only; users loaded from cfg at boot are not in the host's
   `ServerUsers.users`, so unbanning one fires no OnUserUnbanned). The rest of the table: at the point.
 - Not fired, ≥4 subscribers: OnNpcTarget 9 (no AI port), OnEntityEnter 8 (triggers),
-  OnWeaponFired 7 (no ProcessCLProject port), OnEntitySaved 5, OnMapMarkerAdded 5 (no
-  Server_AddMarker port), CanNetworkTo (nine `&World` callers), CanWearItem / OnItemSplit /
-  OnLoseCondition (item methods without a world), OnCorpsePopulate (our NPC corpse fills its loot
-  before spawning), OnSamSiteTarget (no SamSite port), OnNpcConversationEnded, OnExcavatorGather
-  (4 each). At 3: OnEntityReskin (no reskin port), OnEventTrigger (`this` is the
+  OnEntitySaved 5, OnMapMarkerAdded 5 (no Server_AddMarker port), CanNetworkTo (nine `&World`
+  callers), OnItemSplit (item methods without a world), OnSamSiteTarget (no SamSite port),
+  OnNpcConversationEnded, OnExcavatorGather (4 each). OnCorpsePopulate fires at NPCPlayer's
+  CreateCorpse only; its Gen2 State_Dead.StartRagdoll site is not wired. At 3: OnEntityReskin (no reskin port), OnEventTrigger (`this` is the
   TriggeredEventPrefab component), OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv,
   e.g. OnCardSwipe (no ServerCardSwiped port), OnSurveyGather (our charge is killed before its
   drops: no proxy), OnTurretToggle (SetIsOnline is in rsf-io, no host callback).
@@ -205,7 +208,9 @@ Gaps: OnTeamMemberPromote and OnTeamDisband/Disbanded fire only while the (new o
 player entity exists, since a hook needs an entity; CanMoveItem's loot item has no `parent`.
 The container hooks fire after the message's handler, not inside Insert/Remove (a container has
 no world), and only where ours goes through `ItemContainer::insert`/`remove`; corpses', shop
-fronts' customer and mailbox containers fire none (not mirrored). OnItemUse at containers'
+fronts' customer and mailbox containers fire none. A corpse's `containers` are mirrored
+(RsfHost/ContainerSync.cs, id `net id | (slot + 1) << 56`, `plugins::view::corpse_slot`): plugin
+edits reach `PlayerCorpse`. OnItemUse at containers'
 UseItem: `item_hooks::item_use_in` (turret ammo, vehicle turret reload, torpedoes and other
 storage ammo, vehicle fuel, quarry diesel, coop eggs, fuse passthrough, fertilizer), and
 `item_use_loose` for a craft's taken ingredients and the cupboard's upkeep payment

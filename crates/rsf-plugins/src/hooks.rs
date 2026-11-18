@@ -231,6 +231,10 @@ hooks! {
     OnElevatorMove,
     OnElevatorButtonPress,
     OnPlayerLand,
+    OnWeaponFired,
+    OnPlayerDrink,
+    OnCorpsePopulate,
+    OnPlayerTick,
 }
 
 const WORDS: usize = 4;
