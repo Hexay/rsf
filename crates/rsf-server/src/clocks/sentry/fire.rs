@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
 
 use super::geom::{self, Rig};
-use super::scan::{aim_offset, blocks_projectiles, object_visible, on_target_seen, trace_all};
+use super::scan::{aim_offset, base_player, blocks_projectiles, object_visible, on_target_seen, trace_all};
 use super::Sentry;
 use crate::clocks::pins::Turret;
 use crate::combat::hit::HitInfo;
@@ -66,7 +66,7 @@ fn fire_gun(world: &mut World, e: Entity, rig: &Rig, st: &Turret, s: &mut Sentry
     let mut shot = dir;
     let mut hit_target = false;
     for (h, ent) in trace_all(world, from, dir, RANGE, FIRE_MASK) {
-        if ent == Some(e) || ent.is_some_and(|x| x != t && world.get::<Player>(x).is_some()) {
+        if ent == Some(e) || ent.is_some_and(|x| x != t && base_player(world, x)) {
             continue;
         }
         if let Some(x) = ent.filter(|&x| world.get_entity(x).is_ok() && is_combat(world, x)) {
@@ -103,7 +103,7 @@ fn is_combat(world: &World, e: Entity) -> bool {
 #[crate::probe::hit]
 fn apply_damage(world: &mut World, e: Entity, s: &Sentry, x: Entity, at: Vec3, normal: Vec3) {
     let mut amount = 15.0 * rand::range_after_recorded(world, "AutoTurret.ApplyDamage", 0.9, 1.1);
-    let player = world.get::<Player>(x).is_some();
+    let player = base_player(world, x);
     if player && Some(x) != s.target {
         amount *= 0.5;
     }
