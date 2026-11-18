@@ -23,7 +23,7 @@ console = false
 "window.sav" = "8dc72c8417edc6194987bd5634424a27e8e56190bd20dff3bde5b2de84514b75"
 
 [expect]
-max_differ = 113
+max_differ = 112
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
@@ -38,6 +38,7 @@ absent = [
     "rpc server_requesttrees missing destroy door.double.hinged.bardoors @ tree_manager: -",
     "rpc broadcastsignalfromclient missing update @ watergun.entity: -",
     "rpc stopfiring missing update @ watergun.entity: -",
+    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: DoDemolish rejected: CanDemolish",
@@ -103,7 +104,6 @@ causes = [
     "rpc moveitem missing rpc clientondialfailed @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc playerattack missing destroy waterpurifier.deployed @ woodbox_deployed: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc requestjoingesture missing destroy turret_attackheli @ player: -",
-    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
     "rpc rpc_kickpassengers missing destroy circle_balloon.deployed @ 1module_taxi: -",
     "rpc rpc_leavetable missing destroy vineswingmountable @ cardtable.deployed: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart missing destroy smartalarm @ sign.hanging: -",

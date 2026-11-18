@@ -47,6 +47,8 @@ pub(super) fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTre
             None => false,
             // the heli wreck is PhysX (gibs, crates) and fire spread: gibs exist, crates' flags and loot
             Some(_) if label.starts_with("HelicopterDebris") => true,
+            // captures before ev34 (deepsea3) lack the signal computer's flags and charge
+            Some(g) if label.starts_with("ExcavatorSignalComputer") && v.len() < g.len() => g[..v.len()] == v[..],
             Some(g) if label.starts_with("LockedByEntCrate") => v[7..] == g[7..],
             // the signal sits where ours' synthetic terrain puts it (and vanilla's rolls): flags only
             Some(g) if label.starts_with("SupplySignal") => v[7] == g[7],

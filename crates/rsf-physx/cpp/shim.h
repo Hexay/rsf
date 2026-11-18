@@ -43,6 +43,7 @@ struct RsfShape {
     uint32_t cook_flags;  // convex: PxConvexFlags bits; trimesh: Unity cooking options
     uint32_t layer;       // Unity layer (filter word0)
     uint64_t mesh_key;    // ≠ 0: shapes with the same key share one cooked mesh
+    uint32_t ignores;     // ≠ 0: no contact with this ignore group (filter word1)
 };
 
 struct RsfBody {

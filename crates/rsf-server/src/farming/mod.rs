@@ -178,7 +178,10 @@ fn growable_init(world: &mut World, e: Entity, id: u64, prefab: u32, mut pos: [f
             p.children.push(id);
         }
         match restored {
-            Some(saved) => rsf_farm::lifecycle::load(fm, env, id, Some(saved)),
+            Some(saved) => {
+                rsf_farm::lifecycle::load(fm, env, id, Some(saved));
+                rsf_farm::quality::restore_ground_caches(fm, env, id);
+            }
             None => {
                 if parent.is_some() {
                     rsf_farm::lifecycle::on_parent_changing(fm, env, id, parent);

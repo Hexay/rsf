@@ -21,7 +21,7 @@ console = false
 "window.sav" = "84cb734c3fda87b4bed2138d638b3e7e91cc746b34b19a77c36f2f2a600afc8a"
 
 [expect]
-max_differ = 21
+max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 89
@@ -100,6 +100,8 @@ absent = [
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc dodrink missing update @ watergun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc stopfiring missing update @ watergun.entity: -",
+    "rpc rpc_wantspush missing update @ rhib: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc svswitch missing update @ industrialcrafter.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy waterstorage @ -: -",
@@ -117,12 +119,10 @@ causes = [
     "rpc milkcow extra update @ cow: -",
     "rpc moveitem missing effect fleshbloodimpact @ -: -",
     "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ piano.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_wantspush missing update @ rhib: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc serverupdatesettings missing rpc client_receiveteaminfo @ soundlight.deployed: -",
     "rpc sv_drink missing rpc updateditemcontainer @ player: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "rpc sv_requestfile extra spawn codelockedhackablecrate_ghostship @ watergun.entity: -",
-    "rpc svswitch missing update @ industrialcrafter.deployed: -",
 ]
 accepted = [
     "delayed pins placed at their recorded time each frame (not the 1 Hz tick) plus probe-only unseen spawns: unpinned loot rolls move (randdiff: first parting LootSpawn.SpawnIntoContainer, pin at its time vs sim at boot); trash-pile/crate contents and loot held entities — let through: state≠ 903>888",

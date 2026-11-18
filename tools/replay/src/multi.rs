@@ -95,6 +95,9 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         });
         let uid_base = marks::uid_at(marks_, sel.from);
         let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim), cx.names, (sel.from.is_some(), uid_base), probe_bites);
+        if let Some((end, _)) = sel.save_end {
+            multi_pins::spare_survivors(&mut pins, end);
+        }
         if let Some(recs) = &recs {
             pins["metabolism_ticks_by_user"] = serde_json::json!(crate::probe_metabolism::ticks(recs, g.origin()));
             crate::probe_fire::pin(&mut pins, recs, g.origin());

@@ -11,7 +11,7 @@ namespace Rsf.Tap
     /// <placedPoints>`, then per spawned content root (floating cities, islands, ghost ships, in list
     /// order) `ev <netid> <Type> <prefabID> <pos> <rot xyzw>` (bits), then each spawner's (islands,
     /// ghost ships) group spawns `ev <netid> <Type> <prefabID> <group> <point>` (`<group>.<inner>`
-    /// for a spawned dwelling's groups). A spawner's `_spawnGroups` are logged once
+    /// for a spawned dwelling's groups; an ExcavatorSignalComputer adds `<flags> <chargePower>`). A spawner's `_spawnGroups` are logged once
     /// (`[rsf-tap] deepsea-groups <netid> <prefab> <n> <path|…>`). `rsf.deepsearefs` logs the
     /// manager's prefab ref arrays (`[rsf-tap] deepsea-refs <field> <path>…`) for truth.
     internal static class ScenarioDeepSea
@@ -47,7 +47,8 @@ namespace Rsf.Tap
                 var e = (BaseEntity)EntityField.GetValue(s);
                 if (e == null || e.net == null || e.IsDestroyed) continue;
                 var p = points == null ? -1 : Array.IndexOf(points, (BaseSpawnPoint)PointField.GetValue(s));
-                Debug.Log($"[rsf-tap] ev {e.net.ID.Value} {e.GetType().Name} {e.prefabID} {label} {p}");
+                var extra = e is ExcavatorSignalComputer c ? $" {(int)c.flags} 0x{Bits(c.chargePower):x8}" : "";
+                Debug.Log($"[rsf-tap] ev {e.net.ID.Value} {e.GetType().Name} {e.prefabID} {label} {p}{extra}");
                 n++;
                 if (!(e is NPCDwelling dw) || dw.spawnGroups == null) continue;
                 for (var i = 0; i < dw.spawnGroups.Length; i++)

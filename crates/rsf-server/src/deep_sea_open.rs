@@ -86,6 +86,7 @@ pub fn load(world: &mut World, path: &std::path::Path) -> DeepSeaData {
     crate::deep_sea_spawners::load(world, &json);
     crate::deep_sea_life::load(world, &json);
     crate::deep_sea_nav::load(world, &json);
+    crate::events::excavator_signal::load(world, &json);
     d
 }
 

@@ -226,7 +226,15 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   open ServerTick (`TimeToWipe`, wipe steps' alarm effects, `Reserved1` and the wipe volume's
   amount for the last 300 s). Close (`deep_sea_close.rs`, `deepsea.close`, or `TimeToWipe` at 0):
   three `KillAllEntitiesAsync` passes, one kill per frame, then `ResetTimeToNextOpening`.
-  Under lockstep `ServerTick` runs from the start list (the tap's boot phase). TODO: notification,
+  Under lockstep `ServerTick` runs from the start list (the tap's boot phase).
+- Signal computers (`events/excavator_signal.rs`, `ExcavatorSignalComputer`; deepsea.json
+  `excavatorSignalComputers`, drop points in prefab space): the islands' `DeepSeaSignalComputer`
+  needs no power (Reserved8 at ServerInit, start charge `Range(0.1, 0.4) × 600`), `ChargeThink`
+  every 1 s on lockstep's `Time.time` (`determinism::start::time`; `SimTime` is off by an offset and
+  drifts the charge an ulp), `RequestSupplies` (one supply) calls a cargo plane to a drop point
+  ± 3 m. The dump's group spawn line adds `<flags> <chargePower>` (captures from out/ev34 on). Not
+  checked: `RequestSupplies` / `StopTransmitting` (no charge reaches 600 in the capture).
+  TODO: notification,
   `NetworkTreesScale`, planter boxes, edge radiation volumes, toasts, `ServerRHIBS`.
 - Check `deepsea_cycle_matches_vanilla` (data/scenarios/deepsea-cycle.txt: open, then
   `deepsea.settimetowipe 20` at f4700; capture out/ev32/deepsea3, 7600 frames; the tap dumps every
@@ -234,6 +242,10 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   (33510) until gatherfarm's census fix for the planters' uncensused draws (`Shared::frame_span`,
   `queue_draws`): the field's `GetSpawnPoint` draws were shifted, not its colliders.
   Vanilla is not fully run-to-run deterministic here (deepsea2 opened at f4463, deepsea3 f4464).
+  out/ev34/deepsea4 and deepsea5 (new tap lines) agree with each other but not with deepsea3: a
+  `RustNavMeshAgent.SampleConnectedPositions` draw at f3235 is gone, and from the f3300 dump the
+  island groups' points move (ours keeps deepsea3's: 32120/33624 on deepsea4, all diffs
+  MetalDetectorSource; the signal computers' lines exact). deepsea3 stays the default.
 
 ## Coverage (vanilla 26139947)
 
@@ -256,9 +268,9 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 | Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | ported | repro `keycard.txt` |
 | `NoPlayersIOReset` | missing: only on `traincaboose.entity`/`.static` (its two light switches, 50 m, 180 s; truth spawngroups.json `noPlayersResets`); ours has no caboose | — |
 | Launch site Bradley (`BradleySpawner`) | missing; no launch site on either test world (bigmap 2000/2026 neither) | — |
-| Excavator (`ExcavatorArm`, `ExcavatorSignalComputer`) | missing; no Giant Excavator on either test world (bigmap 2000/2026 neither) | — |
+| Excavator (`ExcavatorArm`; `ExcavatorSignalComputer` ported for the deep sea) | arm missing; no Giant Excavator on either test world (bigmap 2000/2026 neither) | — |
 | MLRS | ported | VEHICLES.md § MLRS |
-| Deep sea (`DeepSeaManager`) | open/close cycle and island nav meshes ported (§ Deep sea); notification, planter boxes, `ExcavatorSignalComputer` (DeepSeaSignalComputer: auto charge, one supply drop) missing | 33937/33937 |
+| Deep sea (`DeepSeaManager`) | open/close cycle and island nav meshes ported (§ Deep sea); `ExcavatorSignalComputer` ported (§ Deep sea); notification, planter boxes missing | 33937/33937 |
 | Dive sites | populations ported | heli main check |
 | XMas refill, `SantaSleigh`, `AdventCalendar` (`xmas.enabled` off) | missing | — |
 | `ConvarTimedPrefabSpawner` (interval 0: off) | missing | — |

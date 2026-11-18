@@ -26,7 +26,7 @@ console = false
 max_differ = 24
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 466
+max_unequal_probes = 255
 max_state_diffs = 111
 absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
