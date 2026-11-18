@@ -146,6 +146,7 @@ pub fn build(
         ("enter_games_by_user", json!(crate::modifier_sends::enter_games(g))),
         ("hack_ticks", json!(crate::hack_ticks::hack_ticks(plan, names, g.origin()))),
         ("plant_ticks", json!(crate::plant_ticks::plant_ticks(plan, g.origin()))),
+        ("chicken_ticks", json!(crate::chicken_ticks::chicken_ticks(plan, g.origin()))),
         ("saved_wounds", json!(wounds::saved_wounds(g))),
         ("previous_life_stories", json!(saved::previous_life_stories(g, names))),
         ("window_closes", json!(saved::window_closes(plan, span, saved))),

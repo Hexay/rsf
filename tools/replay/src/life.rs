@@ -69,6 +69,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
     let spawned = spawn_ids::spawn_ids(plan, life).into_iter().map(|(_, a, id)| (a, id));
     pins["spawn_ids"] = serde_json::json!(spawned.collect::<Vec<_>>());
     pins["plant_ticks"] = serde_json::json!(crate::plant_ticks::plant_ticks(plan, plan.session.start + life.finish_loading));
+    pins["chicken_ticks"] = serde_json::json!(crate::chicken_ticks::chicken_ticks(plan, plan.session.start + life.finish_loading));
     pins
 }
 

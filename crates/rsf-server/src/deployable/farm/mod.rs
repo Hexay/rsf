@@ -4,6 +4,7 @@
 mod animal;
 mod bench;
 mod coop;
+pub mod pins;
 
 use crate::farming::rpc as growable;
 

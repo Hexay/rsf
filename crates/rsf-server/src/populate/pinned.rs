@@ -67,6 +67,7 @@ pub fn start_clock(world: &mut World) {
     d.held = false;
     arm_saved_despawns(world);
     crate::farming::pins::phase_restored(world);
+    crate::deployable::farm::pins::phase_restored(world);
     crate::combat::pins::resume_saved_wounds(world);
     crate::animal::puppet::start_clock(world);
 }
@@ -107,6 +108,7 @@ fn start(world: &mut World, now: f32) -> Option<f32> {
     world.resource_mut::<Delayed>().start = Some(now);
     arm_saved_despawns(world);
     crate::farming::pins::phase_restored(world);
+    crate::deployable::farm::pins::phase_restored(world);
     Some(now)
 }
 

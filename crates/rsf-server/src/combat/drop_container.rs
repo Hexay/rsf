@@ -134,7 +134,8 @@ pub fn reset_removal_time(world: &mut World, e: Entity) {
 }
 
 /// port: DroppedItemContainer.Load (fromDisk) — the saved `storageBox` contents (so its food
-/// spoils) and the dead player's name and id. TODO: ServerInit's `ResetRemovalTime` on a load.
+/// spoils) and the dead player's name and id; then ServerInit's `ResetRemovalTime`, a full timer
+/// (a replay's `saved_despawns` pin re-arms it at the pins' clock start).
 #[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let is = |p: &Prefabs, id| p.get(id).is_some_and(|i| i.is("DroppedItemContainer"));
@@ -146,6 +147,7 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let lc = rec.lootable_corpse.as_deref();
     let owner = DroppedItemContainer { player_name: lc.and_then(|l| l.player_name.clone()), player_steam_id: lc.map_or(0, |l| l.player_id) };
     world.entity_mut(e).insert((owner, LootInventory(c)));
+    reset_removal_time(world, e);
 }
 
 /// port: DroppedItemContainer.Save (network) — `lootableCorpse {playerName, playerID}`; the
