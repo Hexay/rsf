@@ -33,7 +33,7 @@ grids=out/occlusion/$build
 # Taskfile physics:bake's list: runtime-spawned entity prefixes, baked as dynamic colliders.
 prefixes="assets/bundled/prefabs/autospawn/,assets/bundled/prefabs/radtown/,assets/prefabs/player/player.prefab,assets/prefabs/misc/burlap sack/,assets/prefabs/misc/item drop/,assets/prefabs/misc/orebonus/,assets/prefabs/building core/,assets/prefabs/building/,assets/prefabs/debris/,assets/prefabs/deployable/,assets/prefabs/plants/"
 # docs/server/BASE.md: the locks' Deployable, door.key's ItemBlueprint, the fires' heat triggers.
-extras="assets/prefabs/locks/keypad/lock.code.prefab,assets/prefabs/locks/keylock/lock.key.prefab,assets/prefabs/locks/keylock/door_key.item.prefab,assets/prefabs/deployable/campfire/campfire.prefab,assets/prefabs/deployable/furnace/furnace.prefab,assets/prefabs/deployable/furnace.large/furnace.large.prefab,assets/prefabs/deployable/playerioents/app/storagemonitor/storagemonitor.deployed.prefab"
+extras="assets/prefabs/locks/keypad/lock.code.prefab,assets/prefabs/locks/keylock/lock.key.prefab,assets/prefabs/locks/keylock/door_key.item.prefab,assets/prefabs/deployable/campfire/campfire.prefab,assets/prefabs/deployable/furnace/furnace.prefab,assets/prefabs/deployable/furnace.large/furnace.large.prefab,assets/prefabs/deployable/playerioents/app/storagemonitor/storagemonitor.deployed.prefab,assets/prefabs/misc/xmas/snow_machine/models/snowmachine.prefab"
 
 # fresh FILE... — every FILE exists and FORCE is unset.
 fresh() {

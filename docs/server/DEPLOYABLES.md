@@ -206,8 +206,11 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
 - FogMachine / SnowMachine (`fog.rs`; host `io/fog.rs`): UpdateHasPower (input 0 level, 1 on, 2
   off) and SetFogOn/Off share `switch` (On + StartFogging every `fogLength - 1` s); a round burns
   `fuelPerSec` (slot 0, mirrored per frame; the host's `UseItem`), R6 nozzle, R10 field. R5 on
-  closing the panel. Not ported: motion mode's CheckTrigger (and its draw), PostServerLoad,
-  SnowMachine's TriggerTemperature, creative AlwaysOn.
+  closing the panel. Motion mode (R9, SetMotionDetection): UpdateMotionMode's `Random.Range(0,
+  1.5)` start, CheckTrigger every 1 ± 0.5 s through `Env::fog_motion_sees` (host: a 3 m sphere 3 m
+  ahead on Player Server, awake unauthed players who `CanSee` it; GetCachedTc's 3 s cache not
+  kept). PostServerLoad (not in a replayed window: `persist::live_snapshot`). SnowMachine's
+  TriggerTemperature (extra.json, `base/heat.rs`) follows R10. Not ported: creative AlwaysOn.
 - NeonSign (`neon.rs`; host `io/neon.rs`): input 0 = R8 + the frame loop (`animationSpeed`),
   inputs 1.. = aux R9 at `powerConsumption` and the frame pick (strongest, ties to the latest
   powered); frame / speed / textured frames mirrored from the sign state, frame changes back via

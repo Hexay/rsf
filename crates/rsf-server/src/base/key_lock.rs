@@ -2,14 +2,13 @@
 //! `door.key` craft task carrying the code), lock/unlock by the owner or a key holder.
 
 use bevy_ecs::prelude::*;
-use rsf_proto::generated::protobuf::{Entity as ProtoEntity, ItemInstanceData, OwnerInfo};
+use rsf_proto::generated::protobuf::ItemInstanceData;
 
 use super::flags::{self, LOCKED};
 use super::lock::{Kind, LockState, fields, user};
 use crate::entity::NetworkDirty;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::{Player, life};
-use crate::net::ConnId;
 use crate::truth::ItemDefinitions;
 use crate::truth::blueprints::Blueprints;
 
@@ -145,17 +144,4 @@ fn create_key(world: &mut World, player: Entity, l: Entity) {
             k.first_key_created = true;
         }
     }
-}
-
-/// port: BaseEntity.Save's `ownerInfo` (`KeyLock.ShouldNetworkOwnerInfo`): the viewer's own id
-/// when it is the owner, else 0.
-#[crate::probe::hit]
-pub fn save(world: &World, l: Entity, viewer: ConnId, msg: &mut ProtoEntity) {
-    let Some(s) = world.get::<LockState>(l).filter(|s| matches!(s.kind, Kind::Key(_))) else {
-        return;
-    };
-    let uid = super::viewer_userid(world, viewer);
-    msg.owner_info = Some(Box::new(OwnerInfo {
-        steamid: if s.owner == uid { uid } else { 0 },
-    }));
 }
