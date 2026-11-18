@@ -130,6 +130,7 @@ pub struct Moved {
 }
 
 /// port: TrainTrackSpline.IsForward
+#[crate::probe::hit]
 fn is_forward(t: &TrainTracks, s: usize, asker_forward: Vec3, at: f32) -> bool {
     let sp = &t.splines[s];
     let tan = point_and_tangent(&t.datas[sp.data], at).1;
@@ -166,6 +167,7 @@ fn walk(t: &TrainTracks, s: usize, from: f32, max_move: f32, fwd: bool) -> Moved
 
 /// port: TrainTrackSpline.GetTrackSelection under `TrackSelection.Default`: the only option,
 /// else the straightest.
+#[crate::probe::hit]
 fn select(options: &[Link], straightest: usize) -> Option<Link> {
     match options.len() {
         0 => None,

@@ -17,7 +17,7 @@ pub const DECAY_TICK: &str = "TrainCar.DecayTick";
 
 /// port: TrainCar.ServerInit — `InvokeRandomized(UpdateClients, 0, 0.15, 0.02)` and
 /// `InvokeRandomized(DecayTick, Random.Range(20, 40), decayTickSpacing, decayTickSpacing × 0.1)`
-/// (60 s on every train prefab: truth trains.json `decayTickSpacing`).
+/// (60 s on every train prefab: truth trains `decayTickSpacing`).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let prefab = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id);

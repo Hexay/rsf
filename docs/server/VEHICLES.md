@@ -609,7 +609,7 @@ Not ported: coupling (a workcart has none), the coaling tower's unload line-up, 
 walks (pinned `Reserved6`). World check: `task trains:world` (`rsf.spawnat` puts a workcart and its driver on
 the tunnel track; dumps add `t=throttle:holdTime:trackSpeed:selection:fuel:cars:linedUp`).
 
-Spawn (`engine/train_car.rs`, `engine/train_track.rs`; truth trains.json from tools/truth
+Spawn (`engine/train_car.rs`, `engine/train_track.rs`; truth `trains.<size>.<seed>.json` from tools/truth
 TrainDump, `RSF_TRAINS_JSON` overrides): `TrainCar.ServerInit`'s invokes and `Random.Range(20,
 40)` draw, then `TrainCar.Spawn`'s snap — the front bogie onto the nearest spline point
 (`TryFindTrackNear`, 15 m; the WorldSplineData LUT lerp, `GetDistance`), the rear

@@ -75,10 +75,10 @@ fn links(v: Option<&Value>) -> Vec<Link> {
 
 fn data(d: &Value) -> SplineData {
     let raw = d.get("lut").and_then(Value::as_str).and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()).unwrap_or_default();
-    let f: Vec<f32> = raw.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+    let f: Vec<f32> = raw.as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes(*c)).collect();
     let entries = d.get("lutEntries").and_then(Value::as_u64).unwrap_or(0) as usize;
     let mut lut = vec![Vec::new(); entries];
-    for p in f.chunks_exact(4) {
+    for p in f.as_chunks::<4>().0 {
         let i = crate::math::mathf::floor_to_int(p[0]).max(0) as usize;
         if i >= lut.len() {
             lut.resize(i + 1, Vec::new());

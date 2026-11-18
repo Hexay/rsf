@@ -1,11 +1,14 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles34` (from fix-vehicles33 81c956d9), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles35` (from fix-vehicles34b-pin de6951e2 + master 418f42e4), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
+
+fix-vehicles35: `out/truth-stage/veh35/trains.1000.12345.json` → `out/truth/26139947/trains.1000.12345.json`
+(TrainDump; without it workcarts keep their spawn-point pose).
 
 fix-vehicles34, fix-vehicles33, fix-vehicles32: none needed.
 
@@ -115,6 +118,23 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles35 (no Regress-Accept; VEHICLES.md § Trains "Spawn"):
+  - Workcarts: TrainCar.ServerInit (invokes + `Random.Range(20,40)`), Spawn's track snap over
+    truth `trains.1000.12345.json`, spawn-group vehicles get ServerInit children (6 ids/car, draw
+    order = vanilla's f2002). Snapped poses equal vanilla's f2003 bits exactly (42b30326,c232d70a,
+    4318fffb / 42fd1078,c232d70a,427c001c). npcw1 Tally pos_1m 371 vs 375 with it disabled (A/B):
+    TunnelDweller ids shift by the 10 new ids — **npcw1 ids after f2003 do not pair yet**.
+  - Blocker (npc/events infra, not vehicles): SpawnHandler's group walk reaches WorkCartSpawner
+    at f2052 vs vanilla f2002. Ours' cycle ≈106 groups vs vanilla ≈103: the NPCDwelling
+    "spawner_normal_crates" groups registered at t≈4–9 s (spawn_group/npc.rs `awake` →
+    tick::register, more at 60.75 s) are never removed; vanilla's SpawnGroup.OnDestroy does
+    SpawnGroups.Remove. Vanilla det run: "spawn groups sorted: 101".
+  - Seat swap: social2-poi-s38's 38190 clipping hits = the bot's `vehicle.swapseats` (bot.log
+    12:27:28.9). Ported `vehicle/seats/swap.rs` (TryMovePlayerToSeat/SwapSeats/IsSeatVisible,
+    horse saddle rule). social2-poi-s38 differ 122<125; IsSeatClipping 38184/38190 12 vs vanilla
+    14; Teleport 37341 rows ours 28 vs vanilla 14 still open.
+  - TODO: SpaceIsClear kill, bogie yaws, `rearAtEndOfLine`, TryFindTrackNear's Terrain-layer
+    candidate set, UpdateClients/DecayTick bodies, ModularCarSeat code-lock swap gate.
 - vehicles34 (no Regress-Accept):
   - `vehicle/push_rules.rs`: all 16 `CanPushNow` overrides, vanilla's short-circuit order;
     BasePlayer predicates in `entity/standing.rs`. RPC_WantsPush's `rigidBody == null` refusal
