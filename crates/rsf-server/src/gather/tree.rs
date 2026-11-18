@@ -56,13 +56,14 @@ pub fn server_init(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     let now = world.resource::<SimTime>().seconds();
+    // Before the clone: the re-insert below would otherwise undo its bird cycle and time.
+    do_birds(world, e);
     let Some(mut s) = world.get::<TreeState>(e).cloned() else {
         return base_on_attacked(world, e, info);
     };
     let since = now - s.last_hit_time;
     s.last_hit_time = now;
     world.entity_mut(e).insert(s.clone());
-    do_birds(world, e);
     let bypass = super::bypass::hotspot_bypass(world, e, info);
     let has_bonus_game = prefab_info(world, e).is_some_and(|r| r.0);
     let marker = marker_entity(world, &s);
