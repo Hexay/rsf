@@ -23,7 +23,7 @@ console = false
 "window.sav" = "7a91c1d26953dd7826a407dba66dba21524d75a078319e4b27873a3b6b69fc8a"
 
 [expect]
-max_differ = 29
+max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -86,6 +86,8 @@ absent = [
     "rpc playerattack missing effect genericplacement @ player_corpse: -",
     "rpc serverpetchicken missing effect genericplacement @ simplechicken.entity: -",
     "rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
+    "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
@@ -101,7 +103,6 @@ causes = [
     "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
     "rpc dodemolish missing destroy @ smartalarm: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra destroy dartboard.deployed @ refinery_small_deployed: -",
-    "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
     "rpc doimmediatedemolish missing destroy @ ptboat_turret_front: player hurt: #.# type # health # [player #]",
     "rpc moveitem extra destroy dartboard.deployed @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing spawn player @ -: -",
@@ -109,7 +110,6 @@ causes = [
     "rpc requestanimalstats missing update @ calf: -",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_openloot missing destroy pistol_revolver.entity @ refinery_small_deployed: -",
-    "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",

@@ -70,13 +70,19 @@ fn on_receive_tick(
         p.aim_angles = Vec3::from_proto(&input.aim_angles);
     }
     let (buttons, aim) = (p.buttons, [p.aim_angles.x, p.aim_angles.y, p.aim_angles.z]);
-    if crate::plugins::player_hooks::player_input(world, e, buttons, aim) {
+    // No stall tracking: `wasPlayerStalled` is false.
+    if crate::plugins::player_hooks::player_tick(world, e, tick, false) {
+        return;
+    }
+    if world.get::<Player>(e).is_none_or(|p| p.has(flags::RECEIVING_SNAPSHOT))
+        || crate::plugins::player_hooks::player_input(world, e, buttons, aim)
+    {
         return;
     }
     let Some(p) = world.get::<Player>(e) else {
         return;
     };
-    if p.has(flags::RECEIVING_SNAPSHOT) || p.lifestate == life::DEAD {
+    if p.lifestate == life::DEAD {
         return;
     }
     if p.has(flags::SLEEPING) {

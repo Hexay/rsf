@@ -174,6 +174,18 @@ pub fn item_research(world: &mut World, table: Entity, player: Entity, mut item:
     }
 }
 
+/// CanResearchItem(player, targetItem) — ResearchTable.DoResearch once not researching, before its
+/// checks (no item in slot 0: null). Non-null: no research.
+pub fn can_research(world: &mut World, table: Entity, player: Entity) -> bool {
+    if !subscribed(Hook::CanResearchItem) {
+        return false;
+    }
+    let it = world.get::<crate::loot::LootInventory>(table).and_then(|i| i.0.slot(0).map(|ix| i.0.items[ix].clone()));
+    let mut item = it.as_ref().map(|it| HookItem { item_id: it.itemid, amount: it.amount, skin: it.skin });
+    let uid = it.map_or(0, |it| it.uid);
+    call(world, Hook::CanResearchItem, table, Some(player), Args { item: item.as_mut(), value: uid, ..Args::default() })
+}
+
 /// CanChangeGrade(player, block, grade, skin) — start of BuildingBlock.CanChangeToGrade;
 /// CanAffordUpgrade(player, block, grade, skin) — start of BuildingBlock.CanAffordUpgrade. A
 /// `bool` is the answer.

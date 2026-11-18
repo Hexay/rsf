@@ -164,8 +164,12 @@ pub fn has_input_items(env: &mut dyn OvenEnv, o: &Oven) -> bool {
     })
 }
 
-/// port: BaseOven.FindBurnable — the first burnable in `itemList` order (its uid).
+/// port: BaseOven.FindBurnable — the first burnable in `itemList` order (its uid). A plugin's
+/// item outside the oven is none here.
 pub fn find_burnable(env: &mut dyn OvenEnv, o: &Oven) -> Option<u64> {
+    if let Some(uid) = env.on_find_burnable(o) {
+        return o.items.iter().any(|i| i.uid == uid).then_some(uid);
+    }
     for i in &o.items {
         if is_burnable_item(env, o, i) {
             return Some(i.uid);

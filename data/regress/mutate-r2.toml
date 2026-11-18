@@ -16,7 +16,7 @@ console = false
 "window.sav" = "86e226e2e41c3670387034b50552550374d96cb070c9530a5748d253a9484a2e"
 
 [expect]
-max_differ = 2
+max_differ = 1
 max_unmapped = 0
 max_kicked = 3
 max_unequal_probes = 0
@@ -39,8 +39,6 @@ absent = [
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_getinvitations missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
-]
-causes = [
-    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "rpc rpc_wantspush missing update @ 4module_car_spawned.entity: -",
 ]
+causes = ["ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -"]

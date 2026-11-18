@@ -197,6 +197,7 @@ absent = [
     "rpc moveitem missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc tryunlock missing spawn generic_world @ lock.code: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_openfuel missing update @ car_4mod_01: fuelStoragePrefab loot RPC: out of fuel range",
 ]
 causes = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -255,7 +256,7 @@ causes = [
     "rpc rpc_lock missing destroy building_planner.entity @ lock.key: player hurt: # type # health #.# [player #]",
     "rpc rpc_lower missing update @ paintable_reactive_target.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_opendoor extra update @ batteringram.entity: player hurt: # type # health # [player #]",
-    "rpc rpc_openfuel missing update @ car_4mod_01: fuelStoragePrefab loot RPC: out of fuel range",
+    "rpc rpc_openfuel extra update @ car_4mod_01: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_openloot extra rpc forcepositiontoparentoffset @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart extra destroy mobileinventory.entity @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

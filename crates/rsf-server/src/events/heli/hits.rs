@@ -64,6 +64,9 @@ fn was_attacked(world: &World, h: &mut PatrolHeli, info: &HitInfo) {
 /// port: PatrolHelicopter.Hurt
 #[crate::probe::hit]
 pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
+    if crate::plugins::combat_hooks::heli_take_damage(world, e, info) {
+        return;
+    }
     let critical = info.damage_types.total() >= crate::combat::state::health(world, e);
     if critical {
         crate::combat::hurt::set_health(world, e, 10000.0);

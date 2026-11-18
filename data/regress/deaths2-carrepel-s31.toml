@@ -23,11 +23,11 @@ console = false
 "window.sav" = "e277bed81438e7f36e2e1a5e6bedaba5748674ae28b664ada20c1a7cbe836a80"
 
 [expect]
-max_differ = 91
+max_differ = 90
 max_unmapped = 24
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 412
+max_state_diffs = 410
 absent = [
     "ConsoleCommand extra destroy torch.entity @ -: eat → #: no corpse there",
     "ConsoleCommand extra destroy torch.entity @ -: player hurt: #.# type # health # [player #]",
@@ -79,6 +79,7 @@ absent = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc stopfiring missing update @ watergun.entity: -",
+    "rpc rpc_wantspush missing update @ attackhelicopter.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -145,7 +146,6 @@ causes = [
     "rpc rpc_wantsdismount extra rpc client_remotecancelledgesture @ car_4mod_01: player hurt: # type # health # [player #]",
     "rpc rpc_wantsmount missing console chat.add @ car_4mod_01: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing spawn compound_bow.entity @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantspush missing update @ attackhelicopter.entity: -",
     "rpc selectedrpsoption missing rpc signalfromserverex @ -: -",
     "rpc selectedrpsoption missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",

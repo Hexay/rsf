@@ -34,11 +34,6 @@ pub struct UpdateTick {
 #[derive(Resource, Debug, Default)]
 pub struct Admitted(Vec<Entity>);
 
-/// Vanilla redrew `lastPlayerTick` (idle over 100 intervals) since this player last entered the
-/// game; a quicker reconnect keeps its grid, so only these rephase on entering.
-#[derive(Component, Debug)]
-struct TickReset;
-
 /// port: BasePlayer.GatherPlayersToUpdate + BasePlayer.UpdateSubscriptions(indices) — every frame,
 /// before the positions.
 #[crate::probe::hit]
@@ -47,6 +42,7 @@ pub fn gather_players_to_update(world: &mut World) {
     let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
     let mut admitted = Vec::new();
     for e in subscribers_in_order(world) {
+        super::attack::cache_desync(world, e);
         let segs = phases(world, e).map(<[_]>::to_vec);
         let on_clock = segs.is_some() && crate::populate::pinned::clock(world).is_some();
         let tick = world.get::<UpdateTick>(e).map(|t| (t.last, t.pinned));
@@ -61,9 +57,6 @@ pub fn gather_players_to_update(world: &mut World) {
         }
         if now < last + i {
             continue;
-        }
-        if last < now - 100.0 * i {
-            world.entity_mut(e).insert(TickReset);
         }
         let last = match segs.as_deref().and_then(|s| grid_after(world, s, now + i / 2.0)) {
             Some(next) => next - i,
@@ -96,47 +89,10 @@ fn grid_after(world: &World, segs: &[[f64; 2]], t: f64) -> Option<f64> {
     let clock = crate::populate::pinned::clock(world)?;
     let now = f64::from(world.resource::<SimTime>().seconds());
     let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
-    // phase now, not at `t` (a chunk edge between moved updates); joins pass their own segment
     let phase = segs.iter().rev().find(|s| s[0] <= clock).or(segs.first())?[1];
     let (period, base) = (2.0 * i, now - clock + phase - SEND_LAG);
     let k = ((t - base) / period).floor() + 1.0;
     Some(base + k * period)
-}
-
-/// When this admission enters `e` into the game: the start of vanilla's update that did, pinned,
-/// nearest `now`, sim seconds. Vanilla's join frame handles the Ready for ~0.1 s of realtime
-/// before that update runs, and `lastPlayerTick` counts from it, ours at once; its next update is
-/// the first grid point past that realtime plus one interval.
-fn enter_game_at(world: &World, e: Entity, now: f64) -> Option<f64> {
-    let p = world.get::<Player>(e)?;
-    let clock = crate::populate::pinned::clock(world)?;
-    let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
-    let at = |t: f64| now - clock + t - SEND_LAG;
-    pins.notify
-        .enter_games_of(p.userid)
-        .iter()
-        .map(|&t| at(t))
-        .filter(|&t| t > now - 0.25 && t < now + 0.5)
-        .min_by(|a, b| (a - now).abs().total_cmp(&(b - now).abs()))
-}
-
-/// After `e` entered the game in this update: its next update on the pinned grid, counted from
-/// vanilla's realtime for this one ([`enter_game_at`]).
-fn rephase_after_enter(world: &mut World, e: Entity) {
-    if world.entity_mut(e).take::<TickReset>().is_none() {
-        return;
-    }
-    let now = f64::from(world.resource::<SimTime>().seconds());
-    let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
-    let Some(segs) = phases(world, e).map(<[_]>::to_vec) else { return };
-    let (Some(clock), Some(r)) = (crate::populate::pinned::clock(world), enter_game_at(world, e, now)) else { return };
-    // This session's segment starts at its FinishLoading, up to ~0.1 s after `r`: past `r + i`,
-    // so the phase lookup would take the previous session's.
-    let r_pins = r - now + clock + SEND_LAG;
-    let from = segs.iter().position(|s| s[0] >= r_pins && s[0] <= r_pins + 0.25).unwrap_or(0);
-    let Some(next) = grid_after(world, &segs[from..], r + i) else { return };
-    tracing::debug!("join rephase of {e:?}: now {now:.4} enter-game update {r:.4} (pins {r_pins:.4}) segment {from}/{} next {next:.4}", segs.len());
-    world.entity_mut(e).insert(UpdateTick { last: next - i, pinned: true });
 }
 
 /// Tests: `e`'s next update runs on the next frame (as a new player's first one).
@@ -170,14 +126,7 @@ pub fn connected_players_update(world: &mut World) {
     let alive: Vec<Entity> =
         in_game.iter().copied().filter(|&e| world.get::<Player>(e).is_some_and(|p| p.lifestate == life::ALIVE)).collect();
     for &e in &admitted {
-        let loading = |world: &World| world.get::<Player>(e).is_some_and(|p| p.has(flags::RECEIVING_SNAPSHOT));
-        let was = loading(world);
         super::loading::enter_game_of(world, e);
-        // A dead joiner enters again after its respawn: rephase only that second, alive entry.
-        let alive = world.get::<Player>(e).is_some_and(|p| p.lifestate == life::ALIVE);
-        if was && !loading(world) && alive {
-            rephase_after_enter(world, e);
-        }
     }
     crate::metabolism::update::update_metabolism(world, &alive);
     crate::modifiers::update_modifiers(world, &alive);

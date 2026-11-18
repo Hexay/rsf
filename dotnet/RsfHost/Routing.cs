@@ -94,6 +94,10 @@ static unsafe partial class Routing
                 if (SingletonComponent<ServerMgr>.Instance is not { } mgr) return false;
                 mgr.OpenConnection(a->I[0] != 0);
                 break;
+            case Sites.StartupShared:
+                if (SingletonComponent<Bootstrap>.Instance is not { } boot) return false;
+                boot.StartupShared();
+                break;
             case Sites.CombatDie:
                 if (Entities.Find(a->Ent) is not BaseCombatEntity dying) return false;
                 baseDie(dying, new HitInfo { Initiator = Entities.Find(a->Other) as BaseEntity, HitEntity = dying });
@@ -158,7 +162,7 @@ static unsafe partial class Routing
             ResourceDispenser d => d.gameObject?.GetComponent<BaseEntity>()?.net?.ID.Value ?? 0,
             _ => 0,
         };
-        if (instance is not (null or SaveRestore or ServerMgr) && call.Ent == 0 || Host.Api.Original == null) return 0;
+        if (instance is not (null or SaveRestore or ServerMgr or Bootstrap) && call.Ent == 0 || Host.Api.Original == null) return 0;
         switch (site)
         {
             case Sites.Teleport:

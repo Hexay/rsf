@@ -191,9 +191,9 @@ vanilla numbers: `tests/gather.rs`.
   (eating applies no `ItemModConsumable.effects`), `BaseCombatEntity.DoRepair`.
 - Loot: other server eras and game-mode weights in `LootSpawn`, no container refresh; `DropUtil` velocity physics is static.
 - Skipped populations wait on their entity types.
-- Gather repro (`data/repro/gather.txt`, repro-gf9 r3, 2/85 differ): the NoClip on the spawned
-  stone-ore was its missing decor scale (`populate::apply_spawned_scale`, InitShared for
-  console spawns). Left: two pickaxe swings ours rejects as CooldownHack (T-0.27 s, T-0.06 s)
-  that vanilla takes — `attack::calculate_cooldown_time`'s desync/frame inputs, unprobed.
-  Corpses: vanilla's ragdoll settles (pos/rot move),
+- Gather repro (`data/repro/gather.txt`): repro-gf9 r3 0/85, repro-gf11 r1 1/87 (a bandit
+  sentry's `Client_SetJustAttacked` on another entity). The pickaxe CooldownHacks were
+  `desyncTimeRaw`: vanilla caches it in ServerCycle (`attack::cache_desync`), after the frame's
+  RPCs, so an attack in a Tick's frame reads the previous frame's ~0.025 s (probe:
+  `data/probes-cooldown.toml`). Corpses: vanilla's ragdoll settles (pos/rot move),
   ours stays at the spawn pose. Excavator: unported. Softcore `gather_rate`: untested.

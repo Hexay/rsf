@@ -23,11 +23,11 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 69
+max_differ = 68
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 323
+max_state_diffs = 322
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
@@ -131,6 +131,7 @@ absent = [
     "rpc server_setenginestatus missing update @ jackhammer.entity: -",
     "rpc server_requesttrees extra spawn scarecrow @ tree_manager: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_openfuel missing update @ scraptransporthelicopter: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -179,7 +180,6 @@ causes = [
     "rpc moveitem missing effect metal1 @ -: -",
     "rpc moveitem missing rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc playerattack missing effect metal1 @ player: PlayerAttack: IsActiveItem failed",
-    "rpc rpc_openfuel missing update @ scraptransporthelicopter: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: player hurt: # type # health #.# [player #]",
     "rpc rpc_wantsdismount missing position generic_world @ 1module_taxi: -",
     "rpc rpc_wantsmount missing destroy @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",

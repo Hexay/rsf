@@ -152,7 +152,7 @@ pub fn experiment_complete(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn do_research(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
-    if ctx::has(world, e, ON) {
+    if ctx::has(world, e, ON) || crate::plugins::interact_hooks::can_research(world, e, rpc.player) {
         return Ok(());
     }
     let target = world.get::<LootInventory>(e).and_then(|i| {

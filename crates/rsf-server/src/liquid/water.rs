@@ -56,7 +56,7 @@ pub fn test(world: &World, pos: PVec3) -> bool {
 /// player can consume (`ItemModConsume.DoAction`, used up in place).
 #[crate::probe::hit]
 pub fn sv_drink_container(world: &mut World, player: Entity, target: Entity) {
-    if !can_consume(world, player) {
+    if !can_consume(world, player) || crate::plugins::combat_hooks::player_drink(world, player, target) {
         return;
     }
     let items: Vec<crate::item::Item> =

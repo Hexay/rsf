@@ -133,6 +133,7 @@ pub fn on_died(world: &mut World, e: Entity, _info: &HitInfo) {
             crate::item_physics::launch(world, c, v);
             let lock = fireball.and_then(|id| crate::weapons::fireball::spawn_fireball(world, id, at, None));
             crate::events::heli::wreck::set_locking_ent(world, c, lock);
+            crate::plugins::combat_hooks::crate_spawned(world, e, c);
         }
     }
     super::scientists::kill_spawned_scientists(world, e);

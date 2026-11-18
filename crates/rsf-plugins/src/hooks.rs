@@ -231,6 +231,15 @@ hooks! {
     OnElevatorMove,
     OnElevatorButtonPress,
     OnPlayerLand,
+    OnWeaponFired,
+    OnPlayerDrink,
+    OnCorpsePopulate,
+    OnPlayerTick,
+    OnFindBurnable,
+    OnHelicopterDropCrate,
+    OnCrateSpawned,
+    OnPatrolHelicopterTakeDamage,
+    CanResearchItem,
 }
 
 const WORDS: usize = 4;

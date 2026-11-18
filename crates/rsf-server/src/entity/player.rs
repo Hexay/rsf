@@ -47,6 +47,9 @@ pub struct Player {
     pub ticks: TickStream,
     /// `lastTickTime` in sim seconds; `None` until the first Tick.
     pub last_tick_time: Option<f32>,
+    /// `desyncTimeRaw`: cached once a frame by `admission::gather_players_to_update`, so an RPC
+    /// read sees the previous frame's (a Tick earlier in this frame does not lower it).
+    pub desync_time_raw: f32,
     /// `serverInput` current and previous buttons (`InputState.Flip`).
     pub buttons: (i32, i32),
     /// `serverInput.current.mouseDelta`.
