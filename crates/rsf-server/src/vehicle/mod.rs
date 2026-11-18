@@ -28,6 +28,7 @@ pub mod modular_car;
 pub mod modular_load;
 pub mod mount;
 mod mount_anchor;
+mod mount_sync;
 pub mod mounted_weapon;
 pub mod npc_mount;
 pub mod pins;
