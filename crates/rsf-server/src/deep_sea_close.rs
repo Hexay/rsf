@@ -1,0 +1,139 @@
+//! `DeepSeaManager.CloseDeepSea` / `CloseDeepSeaAsync` (docs/server/EVENTS.md § Deep sea): not
+//! Open, Busy, the portals and billboards gone, three `KillAllEntitiesAsync` passes (one kill
+//! per frame), then the closed timer re-rolled. `deepsea.close`, `deepsea.settimetowipe`.
+
+use std::collections::VecDeque;
+
+use bevy_ecs::prelude::*;
+
+use crate::base::flags::{BUSY, OPEN, RESERVED1};
+use crate::deep_sea_open::{Content, Opening};
+use crate::deployable::ctx;
+
+/// `CloseDeepSeaAsync`'s `KillAllEntitiesAsync` passes.
+const PASSES: u8 = 3;
+
+/// `CloseDeepSeaAsync` in progress: its pass, the pass's entities left, the frame of the last kill.
+#[derive(Component, Debug)]
+pub struct Closing {
+    pass: u8,
+    queue: VecDeque<Entity>,
+    after: u64,
+}
+
+#[crate::probe::hit]
+/// port: DeepSeaManager.CloseDeepSea — the coroutine runs to its first wait at once.
+pub fn close(world: &mut World, e: Entity, force: bool) {
+    if !force && !ctx::has(world, e, OPEN) {
+        return;
+    }
+    // StopAllCoroutines
+    world.entity_mut(e).remove::<(Opening, Closing)>();
+    ctx::set_local(world, e, OPEN, false);
+    ctx::set_local(world, e, RESERVED1, false);
+    ctx::update(world, e);
+    ctx::set_local(world, e, BUSY, true);
+    crate::deep_sea::set_time_to_wipe(world, e, 0.0);
+    crate::deep_sea_life::kill_all_billboards(world);
+    crate::deep_sea_portals::deactivate_all_entrance_portals(world);
+    crate::deep_sea_portals::kill_exit_portal(world);
+    // DestroyRadVolumes
+    world.entity_mut(e).remove::<crate::deep_sea_life::OpenState>();
+    let queue = kill_list(world);
+    resume(world, e, Closing { pass: 0, queue, after: 0 });
+}
+
+fn is_player(world: &World, x: Entity) -> bool {
+    ctx::is(world, x, "BasePlayer")
+}
+
+#[crate::probe::hit]
+/// port: DeepSeaManager.GetAllDeepSeaEntities(skipParented) — the islands, ghost ships and
+/// floating cities, then every other unparented entity inside `DeepSeaBounds` (by net id: the
+/// deep sea network group's join order) but the manager and the portals; then
+/// KillAllEntitiesAsync's players: an NPC is killed at once (TODO: a real player's 1000
+/// radiation and `CLIENT_ClearDeepSeaShoreData`). TODO: `ServerRHIBS` (RegisterRHIBs).
+fn kill_list(world: &mut World) -> VecDeque<Entity> {
+    let lists = world.get_resource::<Content>().map(|c| [&c.0[1], &c.0[2], &c.0[0]].into_iter().flatten().copied().collect::<Vec<_>>()).unwrap_or_default();
+    let mut rest: Vec<(u64, Entity)> = world.query::<(Entity, &crate::entity::Networkable)>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
+    rest.sort_unstable_by_key(|r| r.0);
+    let inside = |w: &World, x: Entity| crate::entity::bounds::position(w, x).is_some_and(crate::deep_sea::is_inside_deep_sea);
+    let mut all: Vec<Entity> = lists;
+    for (_, x) in rest {
+        let skip = all.contains(&x) || !inside(world, x) || crate::entity::bounds::parent_entity(world, x).is_some();
+        if !skip && !ctx::is(world, x, "DeepSeaManager") && !ctx::is(world, x, "DeepSeaPortal") {
+            all.push(x);
+        }
+    }
+    let (players, others): (Vec<Entity>, Vec<Entity>) = all.into_iter().partition(|&x| is_player(world, x));
+    for p in players {
+        if world.get_entity(p).is_ok() && ctx::is(world, p, "NPCPlayer") {
+            crate::entity::kill::kill(world, p);
+        }
+    }
+    others.into()
+}
+
+/// Runs the coroutine to its next frame, or to its end.
+fn resume(world: &mut World, e: Entity, mut c: Closing) {
+    loop {
+        while let Some(x) = c.queue.pop_front() {
+            if world.get_entity(x).is_err() || world.get::<crate::entity::Networkable>(x).is_none() {
+                continue;
+            }
+            crate::entity::kill::kill(world, x);
+            c.after = world.resource::<crate::sim::SimTime>().frame;
+            world.entity_mut(e).insert(c);
+            return;
+        }
+        // the pass's end: the Server* lists cleared
+        world.insert_resource(Content::default());
+        c.pass += 1;
+        if c.pass == PASSES {
+            break;
+        }
+        c.queue = kill_list(world);
+    }
+    closed(world, e);
+}
+
+#[crate::probe::hit]
+/// port: DeepSeaManager.CloseDeepSeaAsync after the passes — ResetTimeToNextOpening, not Busy.
+/// TODO: ClearDeepSeaTerrainData, BoatAICoordination.WipeCoordination, the players' fog.
+fn closed(world: &mut World, e: Entity) {
+    let (min, max) = crate::deep_sea::WIPE_COOLDOWN;
+    let v = crate::rand::range(world, "DeepSeaManager.ResetTimeToNextOpening", min, max.max(min));
+    crate::deep_sea::set_time_to_next_opening(world, e, v);
+    ctx::set_local(world, e, BUSY, false);
+}
+
+/// Mid-frame (`yield return null` resumes after Update): the closing's next kill.
+pub fn mid_frame(world: &mut World, e: Entity) {
+    let frame = world.resource::<crate::sim::SimTime>().frame;
+    if world.get::<Closing>(e).is_some_and(|c| frame > c.after)
+        && let Some(c) = world.entity_mut(e).take::<Closing>()
+    {
+        resume(world, e, c);
+    }
+}
+
+/// `deepsea.close`
+pub fn close_command(world: &mut World, _arg: &crate::console::Arg) -> String {
+    let Some(e) = crate::deep_sea::instance(world) else { return "Deep sea not active, run deepsea.createdeepsea first".into() };
+    if ctx::has(world, e, BUSY) {
+        return "Deep sea is busy (opening or closing)".into();
+    }
+    if !ctx::has(world, e, OPEN) {
+        return "Deep sea already closed".into();
+    }
+    close(world, e, false);
+    "Closing deep sea...".into()
+}
+
+/// `deepsea.settimetowipe`
+pub fn set_time_to_wipe_command(world: &mut World, arg: &crate::console::Arg) -> String {
+    let Some(e) = crate::deep_sea::instance(world) else { return String::new() };
+    let v = arg.args.float(0, 0.0);
+    crate::deep_sea::set_time_to_wipe(world, e, v);
+    format!("Time to wipe set to {v} seconds")
+}

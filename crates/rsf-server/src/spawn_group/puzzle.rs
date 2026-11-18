@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 
 use super::spawn::clear;
 use super::{SpawnGroups, action, boat, spawn};
-use crate::entity::invoke_handler::InvokeHandler;
+use crate::entity::invoke_handler::{InvokeAction, InvokeHandler};
 use crate::rand;
 
 /// A puzzle reset's invoke sender: its `GetSpawnGroups`, indices into `SpawnGroups::live`.
@@ -16,6 +16,19 @@ pub struct Puzzle(pub Vec<usize>);
 /// On the entity carrying a puzzle reset: the reset's sender.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct PuzzleOf(pub Entity);
+
+/// The reset tick's census id, on the reset's sender (`tick_id`).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct TickId(pub u64);
+
+/// The id vanilla's census keys `ResetTick`'s jitter by: vanilla logs id 0 for every one,
+/// generator-borne too, so its place's (`determinism::census::place_id`); kept on `sender` for
+/// `reset_timer`.
+pub fn tick_id(world: &mut World, sender: Entity, place: &str) -> u64 {
+    let id = crate::determinism::census::place_id(place);
+    world.entity_mut(sender).insert(TickId(id));
+    id
+}
 
 /// The `GetResetObjects` with an `OnPuzzleReset` ours ports, on the reset's sender.
 #[derive(Component, Debug, Clone, Default)]
@@ -130,9 +143,10 @@ pub fn reset_timer(world: &mut World, sender: Entity) {
         t.last_rad = 0.0;
         t.reset_counters();
     }
+    let id = world.get::<TickId>(sender).map_or(0, |t| t.0);
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
         // ResetTimer: CancelInvoke(ResetTick) + InvokeRandomized(ResetTick, r, resetTickTime, 0.5)
-        h.queue_add(action(sender, "PuzzleReset.ResetTick", r, 10.0, 0.5));
+        h.queue_add(InvokeAction { id, ..action(sender, "PuzzleReset.ResetTick", r, 10.0, 0.5) });
     }
 }
 

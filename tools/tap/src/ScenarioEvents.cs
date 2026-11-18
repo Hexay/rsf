@@ -95,6 +95,7 @@ namespace Rsf.Tap
                 n++;
             }
             n += ScenarioPuzzle.Dump();
+            n += ScenarioDeepSea.Dump();
             arg.ReplyWith($"rsf.dumpev {n}");
         }
 

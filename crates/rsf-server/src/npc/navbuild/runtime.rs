@@ -1,0 +1,108 @@
+//! Independent navmeshes registered after boot (`RustNavigation.AddNavmesh`/`RemoveNavmesh`): deep
+//! sea islands' `MonumentNavMesh` (`deep_sea_nav`) and `buildOnEnable` prefabs such as ghost ships
+//! (truth indnav.json `prefabs`). Without live NPC navigation none registers.
+
+use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
+use rsf_physics::{Vec3, quat, v3};
+
+use super::indnav::IndNav;
+use super::queue::{self, TileBuilder};
+use crate::entity::Networkable;
+use crate::npc::brain::NpcAi;
+
+/// The independent navmesh an entity's `IndependantNavmesh` registered.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct OwnNav(pub usize);
+
+/// Whether runtime navmeshes register (the builder and the NPC navigation run).
+pub fn live(world: &World) -> bool {
+    world.contains_resource::<TileBuilder>() && world.contains_resource::<NpcAi>()
+}
+
+/// `e`'s pose composed with its prefab-space navmesh node (`pos`, `rot`).
+fn node_pose(world: &World, e: Entity, pos: [f32; 3], rot: [f32; 4]) -> Option<(Vec3, [f32; 4])> {
+    let p = crate::entity::bounds::position(world, e)?;
+    let q = crate::entity::bounds::rotation_of(world, e);
+    let q = quat(q.x, q.y, q.z, q.w);
+    let w = q.mul_native(quat(rot[0], rot[1], rot[2], rot[3]));
+    Some((v3(p.x, p.y, p.z) + q.rotate(v3(pos[0], pos[1], pos[2])), [w.x, w.y, w.z, w.w]))
+}
+
+/// A navmesh over `e`'s node at prefab-space `pos`/`rot` (the default's build payload).
+pub fn nav_at(world: &World, e: Entity, pos: [f32; 3], rot: [f32; 4], size: [f32; 3], can_move: bool, force_hi_res: bool) -> Option<IndNav> {
+    let (p, r) = node_pose(world, e, pos, rot)?;
+    let name = world.get::<Networkable>(e).map_or_else(String::new, |n| n.prefab_id.to_string());
+    Some(IndNav::new(name, p, r, size, can_move, force_hi_res, &world.get_resource::<TileBuilder>()?.grid(None).p))
+}
+
+#[crate::probe::hit]
+/// port: Rust.Ai.Gen2.Nav.RustNavigation.AddNavmesh
+/// Registers `n` and runs its `Rebuild`: every tile queued for the background builder, or with
+/// `synchronous` (`canMove || synchronous`) built and landed now. Returns its index.
+pub fn add(world: &mut World, n: IndNav, synchronous: bool) -> Option<usize> {
+    let lib = world.resource::<crate::config::ServerConfig>().ai.rustnative.clone();
+    let mut ai = world.remove_resource::<NpcAi>()?;
+    let i = world.get_resource_mut::<TileBuilder>().map(|mut b| {
+        let mesh = n.mesh(lib.as_deref());
+        let i = b.add(n, !synchronous);
+        ai.ind.push(mesh);
+        i
+    });
+    if let (Some(i), true, Some(nav)) = (i, synchronous, ai.nav.as_mut()) {
+        queue::build_now(world, nav.get_mut(), &mut ai.ind, i);
+    }
+    tracing::debug!(target: "rsf_server::navbuild", "navbuild add {i:?} sync {synchronous}");
+    world.insert_resource(ai);
+    i
+}
+
+#[crate::probe::hit]
+/// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.OnDisable — `RemoveNavmesh`, the native mesh disposed.
+pub fn remove(world: &mut World, i: usize) {
+    if let Some(mut b) = world.get_resource_mut::<TileBuilder>() {
+        b.remove(i);
+    }
+    if let Some(mut ai) = world.get_resource_mut::<NpcAi>()
+        && let Some(m) = ai.ind.get_mut(i)
+    {
+        m.nav = None;
+    }
+}
+
+/// port: Rust.Ai.Gen2.Nav.RustNavmesh.IsBuilt — of independent navmesh `i`.
+#[crate::probe::hit]
+pub fn is_built(world: &World, i: usize) -> bool {
+    world.get_resource::<NpcAi>().and_then(|ai| ai.ind.get(i)).is_some_and(|m| m.is_built())
+}
+
+/// Whether the navmesh `FindNavmeshAtPosition` finds at `p` is still building; `None` when no
+/// independent navmesh holds `p`.
+pub fn building_at(world: &World, p: [f32; 3]) -> Option<bool> {
+    let ai = world.get_resource::<NpcAi>()?;
+    super::indnav::find_index(&ai.ind, p).map(|i| !ai.ind[i].is_built())
+}
+
+#[crate::probe::hit]
+/// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.OnEnable — a `buildOnEnable` prefab's navmesh
+/// registers once the spawn's commands apply (its pose is set by then).
+pub fn on_spawn(world: &mut DeferredWorld, e: Entity) {
+    let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return };
+    let Some(p) = world.get_resource::<TileBuilder>().and_then(|b| b.prefab_nav(prefab)).filter(|p| p.build_on_enable).cloned() else { return };
+    world.commands().queue(move |w: &mut World| {
+        if w.get_entity(e).is_err() || !live(w) {
+            return;
+        }
+        let Some(n) = nav_at(w, e, p.position, p.rotation, p.size, p.can_move, p.force_hi_res) else { return };
+        if let Some(i) = add(w, n, p.can_move) {
+            w.entity_mut(e).insert(OwnNav(i));
+        }
+    });
+}
+
+/// The kill of an entity that registered a navmesh (`OnDisable`).
+pub fn on_kill(world: &mut DeferredWorld, e: Entity) {
+    if let Some(OwnNav(i)) = world.get::<OwnNav>(e).copied() {
+        world.commands().queue(move |w: &mut World| remove(w, i));
+    }
+}

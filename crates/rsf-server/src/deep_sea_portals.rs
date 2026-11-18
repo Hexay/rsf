@@ -1,22 +1,34 @@
-//! `DeepSeaManager.SpawnEntrancePortals` (its ServerInit, after `KillAllPortals`): four unsaved
-//! entrance portals at the world's edges, each a trigger scaled to its bounds. Not ported: the
-//! exit portals and activation (`ActivateEntrancePortal`), which need the open state.
+//! The deep sea's portals: `SpawnEntrancePortals` (its ServerInit, after `KillAllPortals`): four
+//! unsaved entrance portals at the world's edges, each a trigger scaled to its bounds; the open
+//! state's one active entrance and its exit portal at the deep sea's edge.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::DeepSeaPortal;
 use rsf_proto::generated::unityengine::Vector3;
 
+use crate::base::flags::OPEN;
+use crate::deployable::ctx;
 use crate::entity::saved::Restored;
 use crate::math::Vec3;
 
 const PREFAB: &str = "assets/bundled/prefabs/deepsea/deepsea_portal.prefab";
 const ENTRANCE: i32 = 1;
+const EXIT: i32 = 2;
 const DEPTH: f32 = 300.0;
 const HEIGHT: f32 = 300.0;
 /// `DeepSea.island_portal_terrain_distance` (server var, default).
 const ISLAND_DISTANCE: f32 = 750.0;
 /// `vehicle.world_boundary_force_start_distance - world_boundary_force_offset` (defaults).
 const BOUNDARY: f32 = 100.0 - 25.0;
+/// `DeepSeaBounds.size` (x = z).
+const SEA_SIZE: f32 = 4000.0;
+
+/// A portal's `PortalMode` and `PortalDirection` (server-side; not networked).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct Portal {
+    pub mode: i32,
+    pub direction: i32,
+}
 
 #[crate::probe::hit]
 /// port: DeepSeaManager.GetEntrancePortalBounds(depth 300) — the center's distance from the
@@ -32,24 +44,83 @@ fn entrance_portals_sit_where_vanillas_do_on_a_1000_world() {
     assert_eq!(entrance_bounds(1000.0), (1215.0, 3000.0));
 }
 
+/// `CardinalDirection` (1 North … 4 West) → its center on an axis at `d` and
+/// `GetPortalDirection`'s yaw.
+fn cardinal(direction: i32, d: f32) -> ((f32, f32), f32) {
+    match direction {
+        1 => ((0.0, d), 0.0),
+        2 => ((d, 0.0), 90.0),
+        3 => ((0.0, -d), 180.0),
+        _ => ((-d, 0.0), 270.0),
+    }
+}
+
+fn spawn(world: &mut World, at: Vec3, yaw: f32, scale: Vec3, portal: Portal) {
+    let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(PREFAB) else { return };
+    let Some(e) = crate::entity::spawn::create_prefab(world, prefab, at, Vec3::new(0.0, yaw, 0.0), scale) else { return };
+    if let Some(mut r) = world.get_mut::<Restored>(e) {
+        r.0.deep_sea_portal = Some(Box::new(DeepSeaPortal { trigger_size: Vector3 { x: scale.x, y: scale.y, z: scale.z }, portal_mode: portal.mode }));
+    }
+    world.entity_mut(e).insert(portal);
+    crate::persist::save_list::disable_saving(world, e);
+    crate::lifecycle::server_init(world, e);
+    crate::entity::network::send_network_update_immediate(world, e);
+}
+
 #[crate::probe::hit]
 /// port: DeepSeaManager.SpawnEntrancePortals — North, East, South and West, each
 /// `GetEntrancePortalBounds(direction, 300)`'s center facing outwards, scaled to its size.
 pub fn spawn_entrance_portals(world: &mut World) {
-    let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(PREFAB) else { return };
     let (d, width) = entrance_bounds(world.resource::<crate::world::WorldInfo>().height.size());
-    let scale = Vec3::new(width, HEIGHT, DEPTH);
-    for (pos, yaw) in [((0.0, d), 0.0), ((d, 0.0), 90.0), ((0.0, -d), 180.0), ((-d, 0.0), 270.0)] {
-        let at = Vec3::new(pos.0, 0.0, pos.1);
-        let Some(e) = crate::entity::spawn::create_prefab(world, prefab, at, Vec3::new(0.0, yaw, 0.0), scale) else { return };
-        if let Some(mut r) = world.get_mut::<Restored>(e) {
-            r.0.deep_sea_portal = Some(Box::new(DeepSeaPortal {
-                trigger_size: Vector3 { x: scale.x, y: scale.y, z: scale.z },
-                portal_mode: ENTRANCE,
-            }));
+    for direction in 1..=4 {
+        let ((x, z), yaw) = cardinal(direction, d);
+        spawn(world, Vec3::new(x, 0.0, z), yaw, Vec3::new(width, HEIGHT, DEPTH), Portal { mode: ENTRANCE, direction });
+    }
+}
+
+fn portals(world: &mut World) -> Vec<(Entity, Portal)> {
+    let mut all: Vec<(u64, Entity, Portal)> = world.query::<(Entity, &crate::entity::Networkable, &Portal)>().iter(world).map(|(e, n, p)| (n.id.0, e, *p)).collect();
+    all.sort_unstable_by_key(|p| p.0);
+    all.into_iter().map(|(_, e, p)| (e, p)).collect()
+}
+
+#[crate::probe::hit]
+/// port: DeepSeaManager.DeactivateAllEntrancePortals
+pub fn deactivate_all_entrance_portals(world: &mut World) {
+    for (e, p) in portals(world) {
+        if p.mode == ENTRANCE && ctx::has(world, e, OPEN) {
+            ctx::set(world, e, OPEN, false);
         }
-        crate::persist::save_list::disable_saving(world, e);
-        crate::lifecycle::server_init(world, e);
-        crate::entity::network::send_network_update_immediate(world, e);
+    }
+}
+
+#[crate::probe::hit]
+/// port: DeepSeaManager.ActivateEntrancePortal — the active one's pose and width come back
+/// (`PortalEntranceTransform`, `PortalEntranceBounds` via InitBounds).
+pub fn activate_entrance_portal(world: &mut World, direction: i32) -> Option<(Vec3, f32)> {
+    deactivate_all_entrance_portals(world);
+    let (e, _) = portals(world).into_iter().find(|(_, p)| p.mode == ENTRANCE && p.direction == direction)?;
+    ctx::set(world, e, OPEN, true);
+    let pos = world.get::<crate::entity::Transform>(e)?.position;
+    // the prefab's unit bounds scaled by the portal's width
+    let width = world.get::<Restored>(e).and_then(|r| r.0.deep_sea_portal.as_ref().map(|p| p.trigger_size.x))?;
+    Some((pos, width))
+}
+
+#[crate::probe::hit]
+/// port: DeepSeaManager.SpawnExitPortal — `GetExitPortalBounds(exit, 300, 300, 150)` from the
+/// manager's position; returns the portal's position (`PortalExitTransform`).
+pub fn spawn_exit_portal(world: &mut World, manager: Vec3, exit: i32) -> Vec3 {
+    let ((x, z), yaw) = cardinal(exit, SEA_SIZE / 2.0 - DEPTH / 2.0);
+    let at = Vec3::new(x + manager.x, manager.y, z + manager.z);
+    spawn(world, at, yaw, Vec3::new(SEA_SIZE, HEIGHT, DEPTH), Portal { mode: EXIT, direction: exit });
+    at
+}
+
+#[crate::probe::hit]
+/// port: DeepSeaManager.KillExitPortal
+pub fn kill_exit_portal(world: &mut World) {
+    if let Some((e, _)) = portals(world).into_iter().find(|(_, p)| p.mode == EXIT) {
+        crate::entity::kill::kill(world, e);
     }
 }
