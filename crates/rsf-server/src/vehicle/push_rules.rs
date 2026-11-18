@@ -150,7 +150,7 @@ fn submarine(world: &World, pusher: Entity, target: Entity) -> bool {
 
 /// `!IsStationary() || (!(WaterFactor() <= 0.6f) && !IsFlipped())`.
 fn boat_moving_or_wading(world: &World, pusher: Entity, target: Entity) -> bool {
-    !stationary(world, target) || (!(water_factor(world, pusher) <= 0.6) && !is_flipped(world, target))
+    !stationary(world, target) || (water_factor(world, pusher) > 0.6 && !is_flipped(world, target))
 }
 
 fn standing_on_upright(world: &World, pusher: Entity, target: Entity, mask: i32) -> bool {

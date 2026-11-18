@@ -1,13 +1,13 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles33` (from fix-vehicles32 2b9a4ddf), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles34` (from fix-vehicles33 81c956d9), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
 
-fix-vehicles33, fix-vehicles32: none needed.
+fix-vehicles34, fix-vehicles33, fix-vehicles32: none needed.
 
 fix-vehicles31: `out/truth-stage/veh31/horse.json` → `out/truth/26139947/horse.json` (HorseDump:
 breeds' maxHealth; without it old-capture horse decay is skipped, as before).
@@ -114,6 +114,22 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     too (the convar is `heli.lifetimeminutes`): both keep 30 min, not a cause.
 
 ## Open (in the brief's order)
+
+- vehicles34 (no Regress-Accept):
+  - `vehicle/push_rules.rs`: all 16 `CanPushNow` overrides, vanilla's short-circuit order;
+    BasePlayer predicates in `entity/standing.rs`. RPC_WantsPush's `rigidBody == null` refusal
+    now reads truth (`VehicleFields::has_rigid_body`): sofas, benches, arcades, car modules.
+    Exact −3 calorie rows gone: dropmove-eggs-s35 (37150, RHIB not stationary), herd2-puppetpose
+    (23918), bagpose-savedlaunch-s6 (29510, a mountable sofa). 7 other push entries unchanged.
+    `rsf_server::vehicle::push` debug target logs class, CanPushNow and `Reserved7` per push.
+  - TODO in the port: `swimmingState` hysteresis (`IsSwimming` uses the 1.17 m entry bar),
+    `OnLadder`'s TriggerLadder membership, `IsEditableNow` (car lift), `IsBuildingBlockedByVehicle`,
+    PlayerBoat `Anchored`, `OnlyOwnerAccessible` (creators untracked), Tugboat's wave height.
+  - HotAirBalloon.FixedUpdate now sets `Reserved7` (grounded) and `Reserved8`
+    (`CanModifyEquipment`); `HotAirBalloonArmor.Removed`'s `DelayNextUpgrade` on kill. Neutral on
+    parent-balloon/ai5-roam/ai6-roam: no corpus window shows a balloon flag transition.
+  - Stale: "Turret InSafeZone (Reserved10)" below is done (`engine/attack.rs`
+    `on_safe_zone_change` over `world::safe_zone_trigger`).
 
 - fix-vehicles31 (2026-11-18). Ranking of vehicle causes (`tools/regress-causes.py`, main checkout's
   out/regress):
