@@ -964,7 +964,7 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
 
 ## Install at merge
 
-- fix-npc36: npcs.json `entityZones` (NpcDump.cs) — `out/truth-stage/npc36/full/npcs.json` (=
+- (installed; old file kept as npcs.json.pre-npc36) fix-npc36: npcs.json `entityZones` (NpcDump.cs) — `out/truth-stage/npc36/full/npcs.json` (=
   the shared one + `entityZones`, jq-checked) → `out/truth/26139947/npcs.json`. Older readers
   ignore the key; without it ghost scientists stay awake and walk.
 
