@@ -41,10 +41,9 @@ fn cell(x: f32) -> i32 {
     (((x + GRID_WORLD * 0.5) / CELL) as i32).clamp(0, n - 1)
 }
 
-/// The frame's player and brain grids: (is brain, cell x, cell z, net id), sorted; and the
-/// connected players' positions (`HasCloseConnections`).
+/// The frame's player and brain grids: (is brain, cell x, cell z, net id), sorted.
 #[derive(Default)]
-pub struct Grids(Vec<(bool, i32, i32, u64)>, pub Vec<[f32; 3]>);
+pub struct Grids(Vec<(bool, i32, i32, u64)>);
 
 impl Grids {
     pub fn of(world: &mut World) -> Grids {
@@ -57,10 +56,7 @@ impl Grids {
             })
             .collect();
         v.sort_unstable();
-        // connected players (Connections maps to connection entities, which have no pose)
-        let mut q = world.query::<(&Player, &Transform)>();
-        let conns = q.iter(world).filter(|(p, _)| p.owner.is_some()).map(|(_, t)| [t.position.x, t.position.y, t.position.z]).collect();
-        Grids(v, conns)
+        Grids(v)
     }
 
     /// `GetPlayersAndBrainsInSphere(p, r, DistanceCheckType.None)`: every player, then every

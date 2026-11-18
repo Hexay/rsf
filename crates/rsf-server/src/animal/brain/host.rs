@@ -43,8 +43,8 @@ pub struct Host {
     pub(super) sends: Vec<(&'static str, Vec<u8>)>,
     /// Networked flag changes (`SetFlag` with `SendNetworkUpdate`), in order.
     pub(super) flags: Vec<(i32, bool)>,
-    /// The connected players' positions (sight.rs `Grids`).
-    pub(super) conns: Vec<[f32; 3]>,
+    /// A critter's `HasCloseConnections` at its tick's pose (None: not a critter).
+    pub(super) close_connections: Option<bool>,
     /// `lastAttackedTime` (0 when never: vanilla's guard reads `> 0`).
     pub(super) last_attacked: f32,
 }
@@ -82,6 +82,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     }
     super::sight::perceive(world, e, ai, grids, &mut parts, pose, now);
     let target = super::sight::target_facts(world, ai, &parts.senses);
+    let is_critter = parts.critter.is_some();
     let mut h = Host {
         parts,
         nav: ai.nav.take().map(Excl::into_inner),
@@ -97,7 +98,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         ragdoll_now: false,
         sends: Vec::new(),
         flags: Vec::new(),
-        conns: grids.1.clone(),
+        close_connections: is_critter.then(|| super::critter::close_connections(world, pose.0)),
         last_attacked: world.get::<crate::combat::hurt::LastAttacked>(e).map_or(0.0, |a| a.0),
     };
     if brain.fsm.current.is_none() {

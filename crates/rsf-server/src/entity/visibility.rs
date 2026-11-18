@@ -231,6 +231,13 @@ impl VisibilityGrid {
         sqr == 0.0 || (!restricted && sqr < self.switch_tolerance)
     }
 
+    /// port: NetworkVisibilityGrid.GetFarDistanceForRange (no override convar)
+    #[crate::probe::hit]
+    pub fn far_distance(&self, range: NetworkRange) -> f32 {
+        // Small/Medium/Large cell sizes = surface layers 0/1/2
+        self.layer(range as usize).map_or(0.0, |l| self.radius_far as f32 * l.cell_size)
+    }
+
     /// port: NetworkVisibilityGrid.GetVisibleFromFar (no override convars, no deep sea radius)
     #[crate::probe::hit]
     pub fn visible_from_far(&self, id: u32) -> Vec<u32> {
@@ -262,13 +269,7 @@ impl VisibilityGrid {
         };
         let targets: &[(usize, i32)] = match li {
             0..=2 => &[(0, radius), (1, radius), (2, radius), (3, radius / 2)],
-            3 => &[
-                (3, radius),
-                (0, radius / 2),
-                (1, radius / 2),
-                (2, radius / 2),
-                (4, radius / 2),
-            ],
+            3 => &[(3, radius), (0, radius / 2), (1, radius / 2), (2, radius / 2), (4, radius / 2)],
             4 => &[(4, radius), (3, radius / 2)],
             _ => &[(5, radius)],
         };
@@ -288,13 +289,7 @@ impl VisibilityGrid {
 
     /// port: NetworkVisibilityGrid.ConvertLayerCoords
     #[crate::probe::hit]
-    fn convert_layer_coords(
-        &self,
-        src: &Layer,
-        x: i32,
-        y: i32,
-        dst: usize,
-    ) -> Option<(Layer, i32, i32)> {
+    fn convert_layer_coords(&self, src: &Layer, x: i32, y: i32, dst: usize) -> Option<(Layer, i32, i32)> {
         let d = *self.layer(dst)?;
         if dst == src.index || (d.cell_size - src.cell_size).abs() < 1e-6 {
             return Some((d, x, y));

@@ -14,6 +14,7 @@ pub mod bot_colliders;
 pub mod bounds;
 pub mod cast_noclip;
 pub mod child_colliders;
+pub mod close_connections;
 pub mod colliders;
 pub mod entity_updates;
 pub mod estimated;

@@ -19,6 +19,11 @@ const CLOSE: f32 = 128.0;
 /// Its `checkTimeout`.
 const CHECK_EVERY: f32 = 5.0;
 
+/// `HasCloseConnections(Owner.transform.position, 128f)`.
+pub(super) fn close_connections(world: &bevy_ecs::world::World, pos: [f32; 3]) -> bool {
+    crate::entity::close_connections::has_close_connections(world, crate::math::Vec3::new(pos[0], pos[1], pos[2]), CLOSE)
+}
+
 /// A critter brain's FSM-level state and its own bodies.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Part {
@@ -111,8 +116,7 @@ impl Host {
     #[crate::probe::hit]
     fn no_players_in_range(&mut self, no_players: &mut bool, checked_at: &mut Option<f32>, now: f32) -> bool {
         if checked_at.is_none_or(|t| now - t >= CHECK_EVERY) {
-            let p = self.pose.0;
-            *no_players = !self.conns.iter().any(|c| rsf_ai::math::distance(*c, p) <= CLOSE);
+            *no_players = !self.close_connections.unwrap_or(false);
             *checked_at = Some(now);
         }
         *no_players
