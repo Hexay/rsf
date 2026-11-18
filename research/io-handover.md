@@ -36,8 +36,13 @@ Leftover diffs are background (balloon, animals, car modules, player temps).
 
 ## Open (next)
 
-- Net id gap: vanilla creates held entities (rock/torch/hatchet/wiretool/bandage `.entity`) for
-  given items that ours doesn't; it shifts later ids, so id-tagged pins miss (io-crafter).
+- Net id gap in io-crafter (crafter vanilla 33169, ours 33166; ids after it re-align): not a
+  give-time held entity gap (item_create / held_parent already create them as vanilla). Vanilla
+  took 33166–33168 for world activity in the window (33166 a body, 33168 `keycard.entity`, a
+  monument keycard spawn ours doesn't make then), so a DoPlace entity right after gets a lower id
+  in ours and its id-tagged DoTick pins miss. Fix candidates: pin DoPlace ids like `spawn_ids`, or
+  map draw tags through the idmap. Separately, ours' end save lacks held entities of items in
+  leftover containers (rock/torch/hatchet/wiretool/bandage `.entity`, ids from before the window).
 - `doplace` of a last 1-stack item: ours destroys `building_planner.entity` twice (baseline too).
 - Verify `ClientUpdateCraftTimeRemaining` args (TimeUntilWithDuration serialization unknown; the
   RPC never showed in the tap — check its send condition).
