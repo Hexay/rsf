@@ -15,67 +15,24 @@ const FIT_RUNS: usize = 5;
 const FIT_SPAN: f64 = 20.0;
 const FIT_SPREAD: f64 = 0.025;
 const FIT_STEPS: usize = 20_000;
-/// The inlier fit (some observed runs are RPC replies a frame late, not ticks): this many runs
-/// within this window of one phase, and every other period's best count at most this share.
-const FIT_INLIERS: usize = 8;
-const FIT_WINDOW: f64 = 0.008;
-const FIT_RIVAL: f64 = 0.75;
-
-fn periods() -> impl Iterator<Item = f64> {
-    (0..=FIT_STEPS).map(|i| 0.099 + 0.002 * i as f64 / FIT_STEPS as f64)
-}
 
 /// The repeat (`0.1 × Random.Range(0.99, 1.01)`) whose grid one wake's runs fit, when one clearly
-/// does: runs = due + frame lag, so `(run − first) mod repeat` gathers within a frame. Every run
-/// on the grid (`strict_period`), else most of them (`inlier_period`).
+/// does: runs = due + frame lag, so `(run − first) mod repeat` gathers within a frame.
 pub fn inventory_period(ticks: &[f64]) -> Option<f64> {
     let (first, last) = (*ticks.first()?, *ticks.last()?);
     if ticks.len() < FIT_RUNS || last - first < FIT_SPAN {
         return None;
     }
-    strict_period(ticks).or_else(|| inlier_period(ticks))
-}
-
-/// The most runs within `FIT_WINDOW` of one phase of `p`.
-fn inliers(ticks: &[f64], p: f64) -> usize {
-    let mut r: Vec<f64> = ticks.iter().map(|t| (t - ticks[0]).rem_euclid(p)).collect();
-    r.sort_by(f64::total_cmp);
-    let n = r.len();
-    let at = |k: usize| if k < n { r[k] } else { r[k - n] + p };
-    let (mut j, mut best) = (0, 0);
-    for i in 0..n {
-        j = j.max(i);
-        while j < i + n && at(j) - at(i) <= FIT_WINDOW {
-            j += 1;
-        }
-        best = best.max(j - i);
-    }
-    best
-}
-
-/// The period with the most inliers, when no period outside its basin comes close; the middle
-/// of the tied periods in its basin.
-fn inlier_period(ticks: &[f64]) -> Option<f64> {
-    let counts: Vec<(usize, f64)> = periods().map(|p| (inliers(ticks, p), p)).collect();
-    let &(best, p) = counts.iter().max_by_key(|c| c.0)?;
-    let basin = 0.005 / (ticks[ticks.len() - 1] - ticks[0]);
-    let rival = counts.iter().filter(|c| (c.1 - p).abs() > basin).map(|c| c.0).max().unwrap_or(0);
-    if best < FIT_INLIERS || rival as f64 > FIT_RIVAL * best as f64 {
-        return None;
-    }
-    let tied: Vec<f64> = counts.iter().filter(|c| c.0 == best && (c.1 - p).abs() <= basin).map(|c| c.1).collect();
-    Some(tied.iter().sum::<f64>() / tied.len() as f64)
-}
-
-fn strict_period(ticks: &[f64]) -> Option<f64> {
-    let (first, last) = (ticks[0], ticks[ticks.len() - 1]);
     let spread = |p: f64| {
         let mut r: Vec<f64> = ticks.iter().map(|t| (t - first).rem_euclid(p)).collect();
         r.sort_by(f64::total_cmp);
         let widest = r.windows(2).map(|w| w[1] - w[0]).fold(r[0] + p - r[r.len() - 1], f64::max);
         p - widest
     };
-    let scored: Vec<(f64, f64)> = periods().map(|p| (spread(p), p)).collect();
+    let scored: Vec<(f64, f64)> = (0..=FIT_STEPS)
+        .map(|i| 0.099 + 0.002 * i as f64 / FIT_STEPS as f64)
+        .map(|p| (spread(p), p))
+        .collect();
     let (best, p) = scored.iter().copied().min_by(|a, b| a.0.total_cmp(&b.0))?;
     // Periods this close share the best one's basin (a phase drift under half a frame).
     let basin = 0.005 / (last - first);
@@ -131,18 +88,5 @@ mod tests {
         let p = inventory_period(&runs);
         assert!(p.is_some_and(|p| (p - repeat).abs() < 2e-6), "{p:?}");
         assert_eq!(inventory_period(&runs[..3]), None);
-    }
-
-    #[test]
-    fn fits_the_repeat_past_late_replies() {
-        let repeat = 0.099_37;
-        let ks = [0u32, 20, 21, 22, 90, 91, 200, 260, 380, 381, 500, 610];
-        let mut runs: Vec<f64> = ks.iter().enumerate().map(|(i, &k)| 1.5 + f64::from(k) * repeat + 0.002 * (i % 3) as f64).collect();
-        runs.extend([5.0 * repeat + 0.041, 150.0 * repeat + 0.063, 300.0 * repeat + 0.027, 420.0 * repeat + 0.055].map(|t| t + 1.5));
-        runs.sort_by(f64::total_cmp);
-        let p = inventory_period(&runs);
-        assert!(p.is_some_and(|p| (p - repeat).abs() < 2e-5), "{p:?}");
-        let few: Vec<f64> = runs.iter().copied().filter(|t| *t < 20.0).collect();
-        assert_eq!(inventory_period(&few), None, "under 20 s: no fit");
     }
 }
