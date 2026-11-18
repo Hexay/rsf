@@ -82,6 +82,9 @@ fn spawn(world: &mut World, i: usize, n: i32) {
         let Some((p, pos, rot)) = get_spawn_point(world, i, prefab) else { continue };
         let unsaved = g.block_saving && g.points[p].kind != PointKind::SpaceChecking;
         let Some(e) = create(world, prefab, pos, rot, unsaved) else { continue };
+        if crate::children::spawns_own(world, e) {
+            crate::children::spawn_for(world, e);
+        }
         if let Some(a) = anchor {
             super::anchored::parent(world, a, e, pos, rot);
         }

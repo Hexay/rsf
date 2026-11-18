@@ -78,6 +78,7 @@ mod life_stats;
 mod liquids;
 mod livestock;
 mod train_sync;
+mod train_space;
 mod loot_container_io;
 mod items;
 mod item_merge;

@@ -111,6 +111,10 @@ fn stamp_times(msg: &mut ProtoEntity, info: SaveInfo, engine_time: f32) {
     if let Some(env) = msg.environment.as_mut() {
         env.engine_time = engine_time;
     }
+    // TrainCar.Save: `baseTrain.time = GetNetworkTime`, disk saves too.
+    if let Some(t) = msg.base_train.as_mut() {
+        t.time = info.time;
+    }
 }
 
 /// The fidelity director's fixed `environment.engineTime` (the client's cloud-scroll clock).

@@ -50,6 +50,7 @@ pub mod rarity;
 pub mod spawn_checks;
 pub mod spawns;
 pub mod terrain;
+pub mod trains;
 pub mod usernames;
 pub mod vehicle;
 pub mod attack_heli;

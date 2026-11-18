@@ -27,11 +27,13 @@ pub struct ModularFields {
     pub internal_damage: f32,
     /// `EngineStorage.accelerationBoostSlots`, `topSpeedBoostSlots`, `fuelEconomyBoostSlots`.
     pub boost_slots: [i32; 3],
+    /// `VehicleModuleSeating.seating.doorsAreLockable`.
+    pub doors_lockable: bool,
 }
 
 pub fn parse(v: &Value, chain: &[String]) -> Option<ModularFields> {
     let is = |t: &str| chain.iter().any(|c| c == t);
-    if !is("BaseModularVehicle") && !is("EngineStorage") {
+    if !is("BaseModularVehicle") && !is("EngineStorage") && !is("VehicleModuleSeating") {
         return None;
     }
     let spawn = v.get("spawnSettings").filter(|s| s.get("useSpawnSettings").and_then(Value::as_bool) == Some(true)).map(|s| {
@@ -57,5 +59,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<ModularFields> {
             .map(|a| a.iter().filter_map(|s| Some(s.as_str()?.to_owned())).collect())
             .unwrap_or_default(),
         internal_damage: v.get("internalDamageMultiplier").and_then(Value::as_f64).unwrap_or(0.5) as f32,
-        boost_slots: ["accelerationBoostSlots", "topSpeedBoostSlots", "fuelEconomyBoostSlots"].map(|k| v.get(k).and_then(Value::as_i64).unwrap_or(0) as i32),    })
+        boost_slots: ["accelerationBoostSlots", "topSpeedBoostSlots", "fuelEconomyBoostSlots"].map(|k| v.get(k).and_then(Value::as_i64).unwrap_or(0) as i32),
+        doors_lockable: v.get("seating").and_then(|s| s.get("doorsAreLockable")).and_then(Value::as_bool).unwrap_or(false),
+    })
 }
