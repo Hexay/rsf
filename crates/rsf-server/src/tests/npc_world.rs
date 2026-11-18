@@ -179,7 +179,10 @@ fn npc_combat_matches_vanilla() {
         let navdir = std::path::PathBuf::from(std::env::var("RSF_NPC_NAV").unwrap_or_else(|_| format!("{OUT}/vectors/npcw7")));
         let (start, tiles) = (navdir.join("start.navmesh"), navdir.join("navtiles.jsonl"));
         let own = start.exists() && tiles.exists();
-        c.ai.navmesh = Some(if own { start } else { format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into() });
+        let cache: std::path::PathBuf = format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into();
+        // the start list spawned on the map's cache in vanilla's boot
+        c.ai.navmesh_boot = (own && !std::env::var("RSF_NPC_BOOTNAV").is_ok_and(|v| v == "0")).then(|| cache.clone());
+        c.ai.navmesh = Some(if own { start } else { cache });
         c.ai.navtiles = own.then_some(tiles);
         // ours builds the runtime tiles; the record checks them (RSF_NPC_NAVREPLAY=1 lands it instead)
         c.ai.navtiles_replay = std::env::var("RSF_NPC_NAVREPLAY").is_ok_and(|v| v == "1");

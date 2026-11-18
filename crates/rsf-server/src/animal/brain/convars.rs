@@ -10,6 +10,9 @@ pub struct AiConvars {
     /// `rsf.navtiles <navtiles.jsonl>`: vanilla's recorded default-navmesh tile changes, each
     /// stamped with its det frame (`navtiles` tool): ours' tile builds are checked against them.
     pub navtiles: Option<PathBuf>,
+    /// `rsf.navmesh.boot <file>`: the default navmesh before a det start's boot rebuilds (the
+    /// map's cache) for the start list's spawns (npc/brain/boot.rs).
+    pub navmesh_boot: Option<PathBuf>,
     /// `rsf.navtiles.replay 1`: land the recorded changes at their frame instead of building
     /// (fallback; vanilla's state, not a port).
     pub navtiles_replay: bool,
@@ -41,6 +44,7 @@ impl AiConvars {
             "rsf.ai"
                 | "rsf.navmesh"
                 | "rsf.navtiles"
+                | "rsf.navmesh.boot"
                 | "rsf.navtiles.replay"
                 | "rsf.navtiles.gate"
                 | "rsf.navtiles.sync"
@@ -64,6 +68,7 @@ impl AiConvars {
             "rsf.ai" => self.prefabs = path,
             "rsf.navmesh" => self.navmesh = path,
             "rsf.navtiles" => self.navtiles = path,
+            "rsf.navmesh.boot" => self.navmesh_boot = path,
             "rsf.navtiles.replay" => self.navtiles_replay = matches!(value, "1" | "true"),
             "rsf.navtiles.gate" => self.navtiles_gate = Some(value.parse().map_err(|e| format!("rsf.navtiles.gate: {e}"))?),
             "rsf.navtiles.sync" => self.navtiles_sync = matches!(value, "1" | "true"),

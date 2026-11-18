@@ -46,7 +46,7 @@ pub fn navmesh_hit(world: &mut World, pos: crate::math::Vec3, max: f32) -> Optio
             let hit = m.nav.as_mut().and_then(|n| n.get_mut().sample_position(space::to_nav(s.as_ref(), p), [max; 3], false, false));
             hit.map(|(h, poly)| (space::to_world(s.as_ref(), h), poly))
         }
-        None => match ai.nav.as_mut() {
+        None => match ai.boot.as_mut().or(ai.nav.as_mut()) {
             Some(n) => n.get_mut().sample_position(p, [max; 3], false, false),
             None => return Some(pos),
         },
