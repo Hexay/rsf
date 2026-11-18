@@ -33,6 +33,18 @@ pub fn airdrop(world: &mut World, plane: Entity, drop: [f32; 3]) {
     }
 }
 
+/// OnEventTrigger(eventPrefab) — start of TriggeredEventPrefab.RunEvent; `text` = the schedule's
+/// prefab path (the event's GameObject name) and the target's, newline-separated; `flag` =
+/// notificationType, `value` = shouldBroadcastSpawn. Non-null: no event.
+pub fn event_trigger(world: &mut World, schedule: &str, ev: &crate::events::data::TriggeredEvent) -> bool {
+    if !subscribed(Hook::OnEventTrigger) {
+        return false;
+    }
+    let text = format!("assets/bundled/prefabs/world/{schedule}.prefab\n{}", ev.target_prefab.as_deref().unwrap_or(""));
+    let args = Args { text: &text, flag: ev.notification_type, value: ev.should_broadcast_spawn as u64, ..Args::default() };
+    super::world_hooks::world_call(world, Hook::OnEventTrigger, args)
+}
+
 /// OnMeleeAttack(player, info) — BaseMelee.PlayerAttack, the HitInfo loaded, before its NaN
 /// check; damage changed in place; non-null: no attack.
 pub fn melee_attack(world: &mut World, player: Entity, info: &mut HitInfo) -> bool {

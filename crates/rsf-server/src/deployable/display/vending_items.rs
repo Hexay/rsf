@@ -88,6 +88,8 @@ impl WorldEnv<'_> {
     /// The loose item `n` of the buyer's stack `uid` (all of it when `whole`).
     pub(super) fn take_from_player(&mut self, buyer: u64, uid: u64, n: i32, whole: bool) -> Option<Item> {
         let p = self.entity(buyer)?;
+        let src = (!whole).then(|| self.0.get::<PlayerInventory>(p).and_then(|i| i.containers.item(uid).cloned())).flatten();
+        let answer = src.and_then(|src| crate::plugins::stack_hooks::item_split(self.0, p, &src, n));
         let new_uid = if whole { 0 } else { self.0.resource_mut::<NetIds>().take().0 };
         self.0.resource_scope(|world, defs: Mut<ItemDefinitions>| {
             let mut inv = world.get_mut::<PlayerInventory>(p)?;
@@ -95,7 +97,7 @@ impl WorldEnv<'_> {
                 let (c, _) = inv.containers.find(uid)?;
                 inv.containers.0[c].remove(uid)
             } else {
-                inv.containers.split(&defs, uid, n, new_uid)
+                inv.containers.split_with(&defs, uid, n, new_uid, answer.as_ref())
             }
         })
     }

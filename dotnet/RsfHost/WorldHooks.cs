@@ -10,7 +10,7 @@ static unsafe class WorldHooks
         "OnLootPlayer", "OnStructureRotate", "OnDoorOpened", "OnTurretAuthorize", "OnSwitchToggle", "OnSwitchToggled",
         "CanHackCrate", "CanPickupLock", "OnStructureDemolish", "OnCodeEntered", "OnActiveItemChanged", "OnItemPickup",
         "OnGrowableGathered", "OnServerUserSet", "OnServerUserRemove", "OnTick", "OnItemDropped", "OnRunPlayerMetabolism",
-        "OnRocketLaunched",
+        "OnRocketLaunched", "OnEventTrigger", "CanNetworkTo",
     ];
 
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
@@ -56,9 +56,30 @@ static unsafe class WorldHooks
                 return target is BasePlayer mp ? Interface.CallHook(hook, mp.metabolism, mp, a->Px) : null;
             case "OnTick":
                 return Interface.CallHook(hook);
+            case "OnEventTrigger":
+                return Interface.CallHook(hook, EventPrefab(a));
             default:
                 return Interface.CallHook(hook, target, by);
         }
+    }
+
+    static readonly Dictionary<string, TriggeredEventPrefab> Events = new();
+
+    /// One TriggeredEventPrefab per (schedule, target), kept as vanilla's schedule prefabs are
+    /// (plugins FindObjectsOfType them). Text = "schedule path\ntarget path".
+    static TriggeredEventPrefab EventPrefab(HookAbi* a)
+    {
+        var key = a->Text.ToString();
+        if (!Events.TryGetValue(key, out var ev))
+        {
+            var t = key.Split('\n', 2);
+            ev = new UnityEngine.GameObject(t[0]).AddComponent<TriggeredEventPrefab>();
+            ev.targetPrefab = Prefabs.Ref(t.Length > 1 ? t[1] : "");
+            Events[key] = ev;
+        }
+        ev.shouldBroadcastSpawn = a->Value != 0;
+        ev.notificationType = (WorldNotificationConfig.NotificationType)a->Flag;
+        return ev;
     }
 
     static Item? Item(HookAbi* a) =>

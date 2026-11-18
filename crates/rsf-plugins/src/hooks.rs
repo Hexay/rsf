@@ -240,6 +240,10 @@ hooks! {
     OnCrateSpawned,
     OnPatrolHelicopterTakeDamage,
     CanResearchItem,
+    OnEventTrigger,
+    CanNetworkTo,
+    OnItemSplit,
+    OnMaxStackable,
 }
 
 const WORDS: usize = 4;
