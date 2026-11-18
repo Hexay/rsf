@@ -16,7 +16,11 @@ pub(super) struct Namer<'a> {
     pool: &'a Names,
 }
 
-impl Namer<'_> {
+impl<'a> Namer<'a> {
+    pub(super) fn new(vanilla: &'a HashMap<u32, String>, pool: &'a Names) -> Self {
+        Namer { vanilla, pool }
+    }
+
     pub(super) fn label(&self, t: &Take) -> String {
         match t.label {
             Label::Entity(p) => self.prefab(p),
@@ -32,7 +36,7 @@ impl Namer<'_> {
         })
     }
 
-    fn take(&self, t: &Take) -> String {
+    pub(super) fn take(&self, t: &Take) -> String {
         let pos = t.pos.map_or(String::new(), |p| format!(" @{:.1},{:.1},{:.1}", p[0], p[1], p[2]));
         let parent = if t.parent == 0 { String::new() } else { format!(" on {}", t.parent) };
         format!("f{} id {} {}{pos}{parent} ({})", t.frame, t.id, self.label(t), site(&t.site))

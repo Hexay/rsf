@@ -106,7 +106,7 @@ fn section(title: &str, hits: &mut [Hit], text: &mut String) -> Value {
     v.sort_by(|x, y| y.1.cmp(&x.1).then(x.0.cmp(y.0)));
     let list: Vec<String> = v.iter().take(SHOW).map(|(k, c)| format!("{c}× {k}")).collect();
     *text += &format!("  by label: {}\n", list.join(", "));
-    json!({ "count": hits.len(), "first": hits[0].2, "by_label": v.iter().map(|(k, c)| json!([k, c])).collect::<Vec<_>>() })
+    json!({ "count": hits.len(), "frame": hits[0].0, "first": hits[0].2, "by_label": v.iter().map(|(k, c)| json!([k, c])).collect::<Vec<_>>() })
 }
 
 /// Entity ids to labels: spawned takes and save records.

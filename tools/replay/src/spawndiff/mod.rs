@@ -7,6 +7,7 @@
 //! when the streams agree. See docs/net/REPLAY.md § Spawn stream.
 
 mod align;
+pub mod first;
 mod lineage;
 mod report;
 mod stream;

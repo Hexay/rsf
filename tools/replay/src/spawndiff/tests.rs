@@ -112,9 +112,11 @@ fn without_vanilla_parent_events_ours_only_parents_are_unconfirmed() -> Result<(
 
 #[test]
 fn positions_compare_beyond_the_tolerance() -> Result<(), String> {
-    let (text, _, clean) = ghost_ship(true, 200, 1.6)?;
+    // roots on both sides (a child's position follows its parent: not compared)
+    let (text, _, clean) = ghost_ship(false, 0, 1.6)?;
     assert!(!clean && text.contains("positions beyond 0.01 m: 1; first f7 scientist2"), "{text}");
-    let (text, _, clean) = ghost_ship(true, 200, f32::from_bits(1.5f32.to_bits() + 2))?;
+    let (text, _, clean) = ghost_ship(false, 0, f32::from_bits(1.5f32.to_bits() + 2))?;
+    assert!(clean && !ghost_ship(true, 200, 1.6)?.0.contains("positions beyond"), "{text}");
     assert!(clean && text.contains("not bit-equal: 1 (max 2 ulps)"), "{text}");
     assert_eq!(ulps(-0.0, 0.0), 0);
     Ok(())
