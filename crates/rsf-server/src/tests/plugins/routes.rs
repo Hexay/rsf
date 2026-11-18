@@ -21,11 +21,23 @@ namespace Oxide.Plugins
     {
         static int inits, saves, loads, hooked, opened;
 
+        static string boot = "";
+
         [HarmonyPatch(typeof(ServerMgr), "OpenConnection"), AutoPatch]
         static class Open_Patch
         {
-            static void Postfix() => opened++;
+            static void Postfix() { opened++; boot += "open;"; }
         }
+
+        [HarmonyPatch(typeof(Bootstrap), "StartupShared"), AutoPatch]
+        static class Startup_Patch
+        {
+            static void Prefix() => boot += "startup;";
+            static void Postfix() => boot += "started;";
+        }
+
+        [ConsoleCommand("rsf.boot")]
+        void Boot(ConsoleSystem.Arg arg) => arg.ReplyWith(boot);
         static bool loaded, skipSave;
         static string order = "";
 
@@ -67,7 +79,7 @@ namespace Oxide.Plugins
         [HarmonyPatch(typeof(SaveRestore), "Load"), AutoPatch]
         static class Load_Patch
         {
-            static void Postfix(bool __result) { loads++; loaded = __result; }
+            static void Postfix(bool __result) { loads++; loaded = __result; boot += "load;"; }
         }
 
         void OnServerSave() { hooked++; order += "hook;"; }
@@ -97,9 +109,11 @@ fn broadcasts(h: &mut Harness) -> Vec<String> {
 }
 
 pub(super) fn chat_init_and_save(h: &mut Harness) {
-    for site in [Site::ChatSayImpl, Site::ChatBroadcast, Site::BasePlayerPlayerInit, Site::SaveRestoreDoAutomatedSave, Site::SaveRestoreLoad, Site::ServerMgrOpenConnection] {
+    for site in [Site::ChatSayImpl, Site::ChatBroadcast, Site::BasePlayerPlayerInit, Site::SaveRestoreDoAutomatedSave, Site::SaveRestoreLoad, Site::ServerMgrOpenConnection, Site::BootstrapStartupShared] {
         assert!(patched(site), "{site:?} patched");
     }
+    // Vanilla's boot order: StartupShared, Load, OpenConnection.
+    assert_eq!(counts(h, "rsf.boot"), "startup;started;load;open;");
     // Player 1's PlayerInit ran through the patch (the proxy has its user id); no save to load.
     // ServerMgr.OpenConnection's postfix ran once, replayed at boot after Load.
     assert_eq!(counts(h, "rsf.routes"), "1 0 0 1 False 1");

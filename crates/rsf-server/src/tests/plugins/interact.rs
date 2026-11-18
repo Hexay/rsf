@@ -25,6 +25,7 @@ namespace Oxide.Plugins
         object CanAssignBed(BasePlayer player, BaseEntity bag, ulong target) { seen += "bed " + target + ";"; return null; }
         object CanChangeCode(BasePlayer player, BaseEntity l, string code, bool guest) { seen += "code " + code + " " + guest + ";"; return false; }
         void OnItemResearch(BaseEntity table, Item item, BasePlayer player) { seen += "research " + item.info.shortname + ";"; }
+        object CanResearchItem(BasePlayer player, Item item) { seen += "canresearch " + (item == null) + ";"; return false; }
         object CanAffordUpgrade(BasePlayer player, BaseEntity block, BuildingGrade.Enum grade, ulong skin) { seen += "afford " + grade + ";"; return true; }
         object CanDropActiveItem(BasePlayer player) { seen += "drop?;"; return false; }
         void OnItemCraftCancelled(ItemCraftTask task, ItemCrafter crafter) { seen += "cancel " + task.taskUID + ";"; }
@@ -64,6 +65,7 @@ pub(super) fn hooks(h: &mut Harness) {
     assert!(!ih::can_assign_bed(w, p, p, 42), "null goes on");
     assert!(ih::change_code(w, Hook::CanChangeCode, p, p, "1234", true));
     ih::item_research(w, p, p, HookItem { item_id: -1252059217, amount: 1, skin: 0 }, 7);
+    assert!(ih::can_research(w, p, p), "non-null: no research (no slot 0 item: null)");
     assert_eq!(ih::grade_check(w, Hook::CanAffordUpgrade, p, p, 2, 0), Some(true));
     assert_eq!(ih::answer_one(w, Hook::CanDropActiveItem, p), Some(false));
     let t = crate::plugins::player_hooks::Task { itemid: -1252059217, uid: 9, amount: 1, skin: 0 };
@@ -96,6 +98,6 @@ pub(super) fn hooks(h: &mut Harness) {
     let tail = format!("target?;vend?;msg hi SERVER #eee;cmd quit {uid};cmd status {uid};docked;combine?;trade 1x3True;dud;mlrs;quarry;pay 7;up;lock?;code! 4321;rename home;shop shop;");
     assert_eq!(
         run(h, "rsf.interact").as_deref(),
-        Some(format!("closed;sign?;sign 3;buy 2x5;bed 42;code 1234 True;research hatchet;afford Stone;drop?;cancel 9;melee;airdrop 5;{tail}").as_str())
+        Some(format!("closed;sign?;sign 3;buy 2x5;bed 42;code 1234 True;research hatchet;canresearch True;afford Stone;drop?;cancel 9;melee;airdrop 5;{tail}").as_str())
     );
 }

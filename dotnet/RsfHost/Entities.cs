@@ -135,7 +135,7 @@ static class Entities
         }
         if (p is BaseCombatEntity c) c._health = e.Health;
         // Its inventory is a field: read where the proxy is seen.
-        if (p is DroppedItemContainer d) ContainerSync.Sync(d);
+        if (p is DroppedItemContainer or LootableCorpse) ContainerSync.Sync((BaseEntity)p);
         WriteBack.Seen(p, e);
         return p;
     }
