@@ -101,6 +101,10 @@ pub trait Env {
     fn stationary(&mut self, _ent: u64) -> Option<bool> {
         None
     }
+    /// A balloon's `grounded` and `CanModifyEquipment()`; `None`: `Reserved7`/`Reserved8` stay.
+    fn balloon_state(&mut self, _ent: u64) -> Option<(bool, bool)> {
+        None
+    }
     fn any_mounted(&mut self, _ent: u64) -> bool {
         unimplemented!("AnyMounted")
     }

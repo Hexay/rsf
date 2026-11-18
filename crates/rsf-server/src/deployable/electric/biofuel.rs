@@ -48,7 +48,8 @@ pub fn rpc_stir(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
                 rpc.reject("BiofuelGenerator.Stir: CanStir");
                 return Ok(());
             };
-            crate::vehicle::mount::attempt_mount(world, rpc.player, mount);
+            // the stir mount skips clippingAndVisChecks: IsSeatClipping cannot throw
+            _ = crate::vehicle::mount::attempt_mount(world, rpc.player, mount);
             if crate::vehicle::mount::mounted_on(world, mount) == Some(rpc.player) {
                 crate::io::with_io(world, |io| rsf_io::biofuel_process::stir_started(io, id, p));
             }

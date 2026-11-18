@@ -1,11 +1,13 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles31` (from fix-vehicles30 f03f9e42), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles34` (from fix-vehicles33 81c956d9), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
+
+fix-vehicles34, fix-vehicles33, fix-vehicles32: none needed.
 
 fix-vehicles31: `out/truth-stage/veh31/horse.json` → `out/truth/26139947/horse.json` (HorseDump:
 breeds' maxHealth; without it old-capture horse decay is skipped, as before).
@@ -113,6 +115,22 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles34 (no Regress-Accept):
+  - `vehicle/push_rules.rs`: all 16 `CanPushNow` overrides, vanilla's short-circuit order;
+    BasePlayer predicates in `entity/standing.rs`. RPC_WantsPush's `rigidBody == null` refusal
+    now reads truth (`VehicleFields::has_rigid_body`): sofas, benches, arcades, car modules.
+    Exact −3 calorie rows gone: dropmove-eggs-s35 (37150, RHIB not stationary), herd2-puppetpose
+    (23918), bagpose-savedlaunch-s6 (29510, a mountable sofa). 7 other push entries unchanged.
+    `rsf_server::vehicle::push` debug target logs class, CanPushNow and `Reserved7` per push.
+  - TODO in the port: `swimmingState` hysteresis (`IsSwimming` uses the 1.17 m entry bar),
+    `OnLadder`'s TriggerLadder membership, `IsEditableNow` (car lift), `IsBuildingBlockedByVehicle`,
+    PlayerBoat `Anchored`, `OnlyOwnerAccessible` (creators untracked), Tugboat's wave height.
+  - HotAirBalloon.FixedUpdate now sets `Reserved7` (grounded) and `Reserved8`
+    (`CanModifyEquipment`); `HotAirBalloonArmor.Removed`'s `DelayNextUpgrade` on kill. Neutral on
+    parent-balloon/ai5-roam/ai6-roam: no corpus window shows a balloon flag transition.
+  - Stale: "Turret InSafeZone (Reserved10)" below is done (`engine/attack.rs`
+    `on_safe_zone_change` over `world::safe_zone_trigger`).
+
 - fix-vehicles31 (2026-11-18). Ranking of vehicle causes (`tools/regress-causes.py`, main checkout's
   out/regress):
   - Rigid-body end poses: rowboat (51 entries), balloon (40), Nmodule cars (26). They are ulp-to-cm
@@ -140,12 +158,42 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     before the end save. Vanilla's was still awake and moved after that pose. Fix:
     `vehicle_tracks::mark_moving_at_save` (`REST_QUIET` 1 s) → `TrackPin.moving_at_save` → no
     rest. The evidence cases' gaps were ≥ 5.4 s.
-  - (b) combat5-rad-s9 #60 rpc_wantspush: ours sends 2 update(target), vanilla 1. Not module
-    colliders (vehiclemodules.json is not installed in the shared truth). The id mapping is not
-    traced. Next: idmap.json → the pushed vehicle, then its pins (stationary/steps) around 48.5 s.
+  - (b) combat5-rad-s9 #60: fixed in vehicles32 (f069b995, landed in batch 17). c8501410's
+    SEND_LAG made a Reserved7 pin fire one frame before its own snapshot step, so two updates
+    went out. A pin stamped on a pending snapshot step now waits for that step.
   - (c) life6-lifeclock-s2: 56 = ceiling on this branch.
-- clocks2-warp-s13 horse 11761 still decays twice even with the end-save cutoff (state 168
-  unchanged). Check `anchor`'s info line in the replay log: save_at may be None in regress runs.
+- clocks2-warp-s13 horse: with horse.json installed (staged run, 2026-11-18), no ridablehorse
+  state diffs are left (state 175 → 168). The anchor line is absent because this capture has no
+  untimed vehicle decays. Closed.
+- vehicles33 (mergeable; 3 Regress-Accept trailers on 6d02b307, all vanilla kicks):
+  - helispawn #73 fixed (66). Two causes: (1) tools/replay `send_rounds`: one vanilla send is
+    captured once per viewer (per-player queue drains, 0.03–0.116 s apart); a later delivery to a
+    not-yet-reached viewer is no step when the first delivery became one. Held-back sends for
+    unchanged-pose openers were tried: every entity streamed in to 2 viewers became a send
+    (~800 one-step tracks), reverted. (2) server `track_sends`: a step ≤ 0.05 s after ours' own
+    send of that body (the mount's flags) is that send's delivery.
+  - AttemptMount's IsSeatClipping now runs under a Reject pin; a mountable without
+    eyePositionOverride (car module) throws → "RPC Error in RPC_WantsMount" kick, as vanilla.
+  - Open: horse fixed-update seat clips 175 vs vanilla 176 (horseupdate). Not a count bug: the
+    calls land in different windows (vanilla #25/#57/#30/#40, ours #50/#16/#41), i.e. the
+    VehicleFixedUpdate CheckBox hit timing on the ridden horse's pose. Pose-class, like the
+    rigid-body items above.
+- vehicles32 (2nd commit; its helispawn failure is fixed by vehicles33):
+  - `clipping::vehicle_fixed_update` ports VehicleFixedUpdate's `clippingChecks == Always`
+    CheckBox → CheckSeatsForClipping. It runs per fixed step for Engine vehicles and for a
+    replay's pinned bodies (no Engine). Truth `clippingChecks`/`clippingAiChecks` come from
+    entities.json.
+  - `horse::saddle` now drives the live mount (RidableHorse.AttemptMount: mountPoints[0], double
+    saddle [1]/[2]) instead of GetIdealMountPoint. Ours had ridden seat 2 and its dismounts
+    failed.
+  - `update::horse_dismounted` is PlayerDismounted's forced UpdateClients for pinned horses.
+  - vehicles2-horseupdate: differ 63 → 55, probes≠ 6 → 0, horse seat-clip calls 179 vs vanilla
+    176. mount-dpvshallow: 38 → 34. Other mount entries are unchanged.
+  - Open: helispawn #73, a remount 0.28 s after a dismount. Ours sends an extra horse
+    update(target) 0.127 s after the mount's. It is not the snapshot step at 33.217 (tried
+    suppressing the first snapshot after an own mount update: no change, reverted). Before the
+    saddle fix, that dismount failed and this mount was a no-op. Next: log every NetworkDirty
+    insert on the horse between 32.9 and 33.2 s.
 
 - Catapult repro (`data/repro/catapult.txt`): 1/25 actions differ — an extra `update(target)`
   in the first `SERVER_WantsFire` (boulder ammo). Ours sends `UpdateLoadedAmmo`'s immediate
