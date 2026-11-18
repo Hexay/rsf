@@ -252,6 +252,30 @@ Docs:
     engine's matches) and the PuzzleReset line.
   - Short-run trick: a capture dir of symlinks with a truncated server.log (out/ev37/launch-short)
     runs the 25 min w3500 check in ~1 min (frames = the log's last step).
+- fix-events38 (base 27008645; ungated push):
+  - **Deep sea close (main's priority)**: 9e2ecafd's global/limbo-first order put the ghost ships'
+    sleeping (limbo) scientists early; vanilla's `NPCSpawner.attachToParent` parents them to the
+    ship (skipParented, they die with it, no yield). Ported as a kill link only (`SpawnedBy`,
+    `spawn_group::Live::attach`, NPCSpawner + `GhostShip:` only; TODO the parent-local frame).
+    NAV cycle (`RSF_DEEPSEA_NAV=1 RSF_NPC_TRUTH=out/truth/26139947/npcs.json`) 33937/33937;
+    non-NAV cycle 33936/33937 and supplies1 46849/46850 (DeepSeaManager row one dump early: ours
+    without nav still spawns ghost NPCs that now die with the ship); sci2 ≤1 cm 64683 (main's
+    target 64839, not reached; not bisected against the w3500 commit below).
+    Evidence: vanilla's DeepSeaGroup (vis group 3) is transient (deepsea3 tap GroupChange: all
+    515 members go g3 → layer-5 cell at the opening), so "DeepSeaGroup first" changes nothing.
+    Negative: attaching JunkPileWaterSpawner's loot too (vanilla parents it as well) ends the
+    close 3 dumps early (33934/33937, 46847/46850): something else in ours' yields differs.
+  - **w3500 (goals 1, 2)**: launch short check (out/ev38/launch-short, f292) 48/48 (was 25/48).
+    (a) PuzzleReset 5245: the launch/excavator checks never ran the start list
+    (`check_start_list` now, as puzzle_radiation); an AIZ reset gets no sphere zone (vanilla's
+    `GetAIZone` is null on w3500: no AIZ registered); the box branch is a TODO. (b) piles'
+    rotation: a save record's root holds `store(Euler(rot))` (`RestoredEuler`,
+    `bounds::transform_rotation`); colliders/prevent/skin take `instantiate_rotation` (the library
+    stores itself; a second store is not idempotent, 1.4% of Euler outputs). Python check:
+    libm Euler + store matches vanilla's pile, engine and arm bits.
+    Full launch/excavator checks, the 1000/12345 checks and regress NOT re-run on it.
+  - Excavator payouts (goal 3): data/scenarios/excavator-piles.txt (`rsf.call arm Init` at f8;
+    ours' scenario hook added), not captured. Goal 4 untouched.
 
 ## World checks
 
