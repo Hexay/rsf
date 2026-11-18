@@ -24,11 +24,11 @@ console = false
 "window.sav" = "62d470d5944d650569b1580cb598c57003684f9f1df82a7c7dba94d402206b50"
 
 [expect]
-max_differ = 57
+max_differ = 56
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 153
+max_state_diffs = 151
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: -",
@@ -73,6 +73,7 @@ absent = [
     "rpc stopfiring missing update @ waterpistol.entity: -",
     "rpc sv_requestfile missing update @ waterpistol.entity: -",
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
+    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
@@ -110,7 +111,6 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy player @ -: PartyBalloon.LockBalloon: CanUpdateSign",
     "rpc reload missing spawn 2module_camper @ lr300.entity: AntiHack ReloadHack: Request skipped (lr#.entity)",
-    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_pickupstart extra destroy boomboxportable.weapon @ woodbox_deployed: -",

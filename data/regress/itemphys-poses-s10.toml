@@ -24,7 +24,7 @@ console = false
 "window.sav" = "1a2cd8f6235b854c39d0891a79ad0ebe706f0c28a8c3e640451071dc4e7aa09e"
 
 [expect]
-max_differ = 26
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -132,6 +132,9 @@ absent = [
     "ConsoleCommand missing effect generic1 @ -: AntiHack ProjectileHack: Not throwable (mace.entity)",
     "ConsoleCommand missing effect generic1 @ -: player hurt: # type # health # [player #]",
     "rpc playerattack missing effect generic1 @ player: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
+    "rpc svswitch missing update @ industrialcrafter.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",
@@ -140,7 +143,6 @@ causes = [
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: -",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: -",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: player hurt: #.# type # health #.# [player #]",
@@ -149,7 +151,6 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc performancereport extra spawn codelockedhackablecrate_ghostship @ -: -",
     "rpc playerattack missing effect confetticannon blast @ player: player hurt: # type # health # [player #]",
-    "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
     "rpc rpc_startclimb missing update @ player: RPC_StartClimb: not mounted",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_wantsmount extra spawn confetticannon.deployed @ 2module_camper: RPC_WantsMount: IsVisible(#)",
@@ -159,7 +160,6 @@ causes = [
     "rpc setfiring extra rpc client_recievelocalrelationships @ militaryflamethrower.entity: -",
     "rpc sv_requestfile missing effect confetticannon blast @ militaryflamethrower.entity: player hurt: # type # health # [player #]",
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
-    "rpc svswitch missing update @ industrialcrafter.deployed: -",
 ]
 accepted = [
     "hurt-trigger players die without wounding and dead players leave the trigger (vanilla EligibleForWounding/RemoveFromTriggers): fewer trigger impacts shift EffectDictionary.LookupEffect draws (randdiff) — let through: differ 70>68",

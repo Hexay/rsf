@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 170
+max_differ = 169
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -265,6 +265,7 @@ absent = [
     "rpc setstrobe missing update @ strobelight: -",
     "rpc setstrobespeed missing update @ strobelight: -",
     "rpc setwantson missing update @ spookyspeaker: bite # → #: target not spawned",
+    "rpc rpc_opentorpedostorage missing update @ submarineduo.entity: torpedoStoragePrefab loot RPC: vehicle refused",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
@@ -367,7 +368,6 @@ causes = [
     "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
     "rpc rpc_lootplayer extra update @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_openloot extra rpc updateditemcontainer @ snowmachine: -",
-    "rpc rpc_opentorpedostorage missing update @ submarineduo.entity: torpedoStoragePrefab loot RPC: vehicle refused",
     "rpc rpc_pickupstart missing destroy @ mannequin_deployed: -",
     "rpc rpc_pickupstart missing destroy weaponrack_single1.deployed @ modularcarpassengerseatsidewayleft: -",
     "rpc rpc_pickupstart missing effect birdemission @ spookyspeaker: -",
