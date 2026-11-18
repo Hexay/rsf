@@ -59,13 +59,23 @@ pub fn desync_clamped(world: &World, player: Option<Entity>) -> Option<f32> {
     Some(raw.min(MAX_DESYNC))
 }
 
-/// port: BasePlayer.desyncTimeRaw
+/// port: BasePlayer.desyncTimeRaw — the frame's cached value (`Player::desync_time_raw`).
 #[crate::probe::hit]
 pub fn desync_raw(world: &World, player: Entity) -> Option<f32> {
-    let time = world.resource::<SimTime>();
-    let last = world.get::<Player>(player)?.last_tick_time;
-    let since = last.map_or(0.0, |t| time.seconds() - t);
-    Some((since - time.delta).max(0.0))
+    Some(world.get::<Player>(player)?.desync_time_raw)
+}
+
+/// port: BasePlayer.GatherPlayersToUpdate's `desyncTimeRaw = max(timeSinceLastTick - deltaTime, 0)`.
+#[crate::probe::hit]
+pub fn cache_desync(world: &mut World, player: Entity) {
+    let (now, delta) = {
+        let t = world.resource::<SimTime>();
+        (t.seconds(), t.delta)
+    };
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        let since = p.last_tick_time.map_or(0.0, |t| now - t);
+        p.desync_time_raw = (since - delta).max(0.0);
+    }
 }
 
 /// port: AttackEntity.StartAttackCooldown

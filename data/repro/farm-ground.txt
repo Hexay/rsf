@@ -1,0 +1,11 @@
+# botfarm repro script (docs/net/REPRO.md): ground plants' growth qualities on bigmap (no planter),
+# for `up --probes data/probes-farmyield.toml`. Spot = deaths3-mountpickup-s33's corn 34434, whose
+# stageAge grew slower on ours. Two `planttick` (60 s) RunUpdates per plant.
+teleport 697 -676
+wait 2000
+clear 8
+wait 500
+spawn corn.entity 0 699.78 -678.86
+spawn hemp.entity 0 697.5 -679.5
+spawn pumpkin.entity 0 701.5 -676.5
+wait 135000

@@ -42,6 +42,7 @@ pub fn gather_players_to_update(world: &mut World) {
     let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
     let mut admitted = Vec::new();
     for e in subscribers_in_order(world) {
+        super::attack::cache_desync(world, e);
         let segs = phases(world, e).map(<[_]>::to_vec);
         let on_clock = segs.is_some() && crate::populate::pinned::clock(world).is_some();
         let tick = world.get::<UpdateTick>(e).map(|t| (t.last, t.pinned));

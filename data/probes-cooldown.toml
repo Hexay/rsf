@@ -1,0 +1,21 @@
+# Melee attack clock inputs (gatherfarm: pickaxe CooldownHack ours rejects, vanilla takes; GATHER.md § Open).
+# Use with `botfarm repro up --probes data/probes-cooldown.toml` + data/repro/gather.txt.
+
+[[probe]]
+fn = "AttackEntity.CalculateCooldownTime"
+ret = true
+statics = ["UnityEngine.Time.time", "UnityEngine.Time.deltaTime", "UnityEngine.Time.smoothDeltaTime"]
+clock = true
+
+[[probe]]
+fn = "AttackEntity.VerifyClientAttack"
+args = ["player"]
+watch = ["this.NextAttackTime", "player.desyncTimeRaw", "player.desyncTimeClamped", "player.lastTickTime", "player.timeSinceLastTick"]
+statics = ["UnityEngine.Time.time", "UnityEngine.Time.deltaTime", "UnityEngine.Time.smoothDeltaTime"]
+clock = true
+ret = true
+
+[[probe]]
+fn = "BaseMelee.DoAttackShared"
+args = []
+watch = ["info.InitiatorPlayer.desyncTimeRaw", "info.InitiatorPlayer.desyncTimeClamped", "info.InitiatorPlayer.lastTickTime", "this.NextAttackTime"]
