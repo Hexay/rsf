@@ -1,6 +1,7 @@
 # Electricity handover (fix-io28)
 
-Branch `fix-io28` (worktree `/srv/agents/work/rf-io6`) = fix-io27 70ce532c + io28. IO ports:
+Branch `fix-io28` (worktree `/srv/agents/work/rf-io6`), pinned 7df9ee8f as fix-io28-pin (batch 15:
+io28 on master e21ff79b + batch 14 pins). IO ports:
 `cargo test -p rsf-io --test vectors --test prefab`; IO world check:
 `RSF_IO_WORLD=<vanilla server.log> task io:world`. Docs: docs/server/DEPLOYABLES.md § IO graph
 (Industrial, Invoke jitter), REPLAY.md § Draw log (DoTick sites). Earlier work: git history.
@@ -34,9 +35,22 @@ after a JitterTap change.
 
 Leftover diffs are background (balloon, animals, car modules, player temps).
 
-## Open (next)
+## Next goals (in order)
 
-- Net id gap in io-crafter (crafter vanilla 33169, ours 33166; ids after it re-align): not a
+1. IndustrialConveyor `RunConveyor` (IndustrialConveyor.cs 518–1010: transfers up to
+   MaxStackSizePerMove 60, filters, Filter Pass/Fail outputs, `RPC_ChangeFilters`,
+   `OnIndustrialNetworkChanged`); the SvSwitch/filter RPCs exist in deployable/electric/controls.rs.
+   Live-check with a box → conveyor → box repro like io-adaptor-sort.
+2. Storage adaptor Name sort (`adaptor_sort.rs` TODO): `Translate.GetServerTranslation` per
+   `translateLanguage` + `string.Compare(InvariantCultureIgnoreCase)`.
+3. Smaller IO classes: list below.
+4. ElevatorStatic: bigmap has it only in the deep-sea floating cities (children.json
+   deepsea_floatingcity1–4); port the class (ElevatorStatic.cs, 351 lines) and repro there
+   (`beside elevator.static` with deep sea open).
+
+## Open
+
+- Net id gap (assigned to tool1): in io-crafter (crafter vanilla 33169, ours 33166; ids after it re-align): not a
   give-time held entity gap (item_create / held_parent already create them as vanilla). Vanilla
   took 33166–33168 for world activity in the window (33166 a body, 33168 `keycard.entity`, a
   monument keycard spawn ours doesn't make then), so a DoPlace entity right after gets a lower id
@@ -46,13 +60,12 @@ Leftover diffs are background (balloon, animals, car modules, player temps).
 - `doplace` of a last 1-stack item: ours destroys `building_planner.entity` twice (baseline too).
 - Verify `ClientUpdateCraftTimeRemaining` args (TimeUntilWithDuration serialization unknown; the
   RPC never showed in the tap — check its send condition).
-- IndustrialConveyor RunConveyor (transfers, filters); storage adaptor Name sort.
-- ElevatorStatic: on bigmap only inside deep-sea floating cities (children.json); class unported.
+- io-jitter not rerun on the merged tree (its capture was overwritten; needs a live run).
 - StrobeLight: vanilla runs SelfDamage twice at enable (consecutive frames), ours once.
 - TeslaCoil OnRepair live, NeonSign SetFrame, Fog/Snow PostServerLoad, Campfire WaterPurifier,
   AudioVisualisationEntity `Client_PlayAudioFrom`, Gearbox clan score.
 
 ## Installs
 
-- `out/staged/io27/building/26139947/extra.json` → `out/building/26139947/extra.json` (snow
-  machine TriggerTemperature; needed for io-snow-temp).
+- None pending (io27's extra.json is installed). Rebuild the tap for installs that should record
+  DoTick jitter.
