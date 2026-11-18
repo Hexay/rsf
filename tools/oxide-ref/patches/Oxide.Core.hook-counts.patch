@@ -7,7 +7,7 @@ index 1ccd499..018cea5 100644
                  IsShuttingDown = true;
                  UnloadAllPlugins();
 +                HookCounts.Dump();
- 
+
                  foreach (Extension extension in extensionManager.GetAllExtensions())
                  {
 diff --git a/src/Plugins/HookCounts.cs b/src/Plugins/HookCounts.cs
@@ -15,11 +15,13 @@ new file mode 100644
 index 0000000..2c9d5ef
 --- /dev/null
 +++ b/src/Plugins/HookCounts.cs
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,133 @@
 +using System;
 +using System.Collections.Generic;
++using System.Diagnostics;
 +using System.IO;
 +using System.Linq;
++using System.Reflection;
 +using System.Text;
 +using System.Threading;
 +
@@ -29,30 +31,74 @@ index 0000000..2c9d5ef
 +    /// rsf: per-hook call counts for comparing hosts (vanilla+Oxide reference vs rsf-server). Off unless
 +    /// $RSF_HOOK_COUNTS names a file. Counts PluginManager.CallHook calls that reach >=1 subscribed plugin
 +    /// (core plugins such as RustCore included). Written as "hook\tcount" lines, sorted by hook: every 10 s
-+    /// and at OxideMod.OnShutdown, so a killed process still leaves the last snapshot.
++    /// and at OxideMod.OnShutdown, so a killed process still leaves the last snapshot. "<file>.detail"
++    /// splits each hook by its first two arguments' types ("hook|Type0,Type1\tcount"), and the hooks named
++    /// in $RSF_HOOK_CALLERS (comma-separated) by their three nearest non-Oxide frames ("hook@A.M<B.M<C.M").
 +    /// </summary>
 +    public static class HookCounts
 +    {
 +        private static readonly string path = Environment.GetEnvironmentVariable("RSF_HOOK_COUNTS");
++        private static readonly HashSet<string> traced = new HashSet<string>((Environment.GetEnvironmentVariable("RSF_HOOK_CALLERS") ?? "").Split(','));
 +        private static readonly Dictionary<string, long> counts = new Dictionary<string, long>();
++        private static readonly Dictionary<string, long> detail = new Dictionary<string, long>();
 +        private static Timer timer;
 +
-+        public static void Hit(string hook)
++        public static void Hit(string hook, object[] args)
 +        {
 +            if (string.IsNullOrEmpty(path))
 +            {
 +                return;
 +            }
 +
++            string key = hook + "|" + TypeName(args, 0) + "," + TypeName(args, 1);
++            string callers = traced.Contains(hook) ? hook + "@" + Callers() : null;
 +            lock (counts)
 +            {
-+                counts.TryGetValue(hook, out long n);
-+                counts[hook] = n + 1;
++                Add(counts, hook);
++                Add(detail, key);
++                if (callers != null)
++                {
++                    Add(detail, callers);
++                }
++
 +                if (timer == null)
 +                {
 +                    timer = new Timer(_ => Dump(), null, 10000, 10000);
 +                }
 +            }
++        }
++
++        private static string TypeName(object[] args, int i)
++        {
++            return args != null && args.Length > i && args[i] != null ? args[i].GetType().Name : "-";
++        }
++
++        private static string Callers()
++        {
++            StringBuilder sb = new StringBuilder();
++            int n = 0;
++            foreach (StackFrame f in new StackTrace(2, false).GetFrames() ?? new StackFrame[0])
++            {
++                MethodBase m = f.GetMethod();
++                if (m == null || m.DeclaringType == null || (m.DeclaringType.Namespace ?? "").StartsWith("Oxide"))
++                {
++                    continue;
++                }
++
++                sb.Append(n++ == 0 ? "" : "<").Append(m.DeclaringType.Name).Append('.').Append(m.Name);
++                if (n == 3)
++                {
++                    break;
++                }
++            }
++
++            return sb.ToString();
++        }
++
++        private static void Add(Dictionary<string, long> d, string key)
++        {
++            d.TryGetValue(key, out long n);
++            d[key] = n + 1;
 +        }
 +
 +        public static void Dump()
@@ -62,28 +108,43 @@ index 0000000..2c9d5ef
 +                return;
 +            }
 +
-+            StringBuilder sb = new StringBuilder();
++            string main, more;
 +            lock (counts)
 +            {
-+                foreach (KeyValuePair<string, long> kv in counts.OrderBy(kv => kv.Key, StringComparer.Ordinal))
-+                {
-+                    sb.Append(kv.Key).Append('\t').Append(kv.Value).Append('\n');
-+                }
++                main = Format(counts);
++                more = Format(detail);
 +            }
 +
++            Write(path, main);
++            Write(path + ".detail", more);
++        }
++
++        private static string Format(Dictionary<string, long> d)
++        {
++            StringBuilder sb = new StringBuilder();
++            foreach (KeyValuePair<string, long> kv in d.OrderBy(kv => kv.Key, StringComparer.Ordinal))
++            {
++                sb.Append(kv.Key).Append('\t').Append(kv.Value).Append('\n');
++            }
++
++            return sb.ToString();
++        }
++
++        private static void Write(string file, string text)
++        {
 +            try
 +            {
-+                File.WriteAllText(path + ".tmp", sb.ToString());
-+                if (File.Exists(path))
++                File.WriteAllText(file + ".tmp", text);
++                if (File.Exists(file))
 +                {
-+                    File.Delete(path);
++                    File.Delete(file);
 +                }
 +
-+                File.Move(path + ".tmp", path);
++                File.Move(file + ".tmp", file);
 +            }
 +            catch (Exception ex)
 +            {
-+                Interface.Oxide?.LogWarning($"[rsf] hook counts: cannot write {path}: {ex.Message}");
++                Interface.Oxide?.LogWarning($"[rsf] hook counts: cannot write {file}: {ex.Message}");
 +            }
 +        }
 +    }
@@ -95,8 +156,8 @@ index fa72eca..27b401a 100644
 @@ -251,6 +251,8 @@ public object CallHook(string hook, params object[] args)
                  return null;
              }
- 
-+            HookCounts.Hit(hook);
+
++            HookCounts.Hit(hook, args);
 +
              // Loop each item
              object[] values = ObjectPool.Take(subscriptions.Plugins.Count);

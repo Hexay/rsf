@@ -1,11 +1,12 @@
 //! OnEntitySaved, OnClientAuth, CanAffordToPlace, OnPlayerColliderEnable, OnEntityEnter/Leave on a
-//! workbench, OnNpcTarget and LootFill's OnLootSpawn: arguments and answers. The plugin answers
+//! workbench and on entity-less triggers, OnNpcTarget, LootFill's OnLootSpawn and a loose item's
+//! OnMaxStackable: arguments and answers. The plugin answers
 //! only while `rsf.saves.on` is set (OnEntitySaved and the collider run on every snapshot/spawn).
 
 use rsf_proto::generated::protobuf::{BaseNetworkable, Entity as ProtoEntity};
 
 use crate::plugins::trigger_hooks::{self, TriggerKind};
-use crate::plugins::{combat_hooks, hooks, net_hooks, player_hooks};
+use crate::plugins::{combat_hooks, hooks, net_hooks, player_hooks, stack_hooks};
 use crate::tests::damage_fixture::player;
 use crate::tests::harness::Harness;
 use crate::tests::plugins::run;
@@ -25,6 +26,9 @@ namespace Oxide.Plugins
         object OnPlayerColliderEnable(BasePlayer p, UnityEngine.CapsuleCollider c) { if (!on) return null; seen += "collider;"; return true; }
         void OnEntityEnter(TriggerWorkbench t, BasePlayer p) { if (on) seen += "bench in;"; }
         void OnEntityLeave(TriggerWorkbench t, BasePlayer p) { if (on) seen += "bench out;"; }
+        void OnEntityEnter(TriggerRadiation t, BasePlayer p) { if (on) seen += "rad in " + t.transform.position.y + ";"; }
+        void OnEntityLeave(TriggerSafeZone t, BasePlayer p) { if (on) seen += "safe out;"; }
+        object OnMaxStackable(Item item) { if (!on) return null; seen += "max " + (item.parent == null) + ";"; return 7; }
         object OnNpcTarget(BaseEntity npc, BaseEntity target) { if (!on) return null; seen += "npc;"; return true; }
         object OnLootSpawn(LootFill fill) { if (!on) return null; seen += "fill;"; return true; }
 
@@ -54,6 +58,10 @@ pub(in super::super) fn hooks(h: &mut Harness) {
     trigger_hooks::moved(w, TriggerKind::Workbench, p, &[p], &[]);
     assert!(combat_hooks::npc_target(w, p, p), "non-null: not a target");
     assert!(player_hooks::loot_fill(w, p), "non-null: no fill");
+    trigger_hooks::world_enter(w, TriggerKind::Radiation, 3, [1.0, 2.0, 3.0], p);
+    trigger_hooks::world_leave(w, TriggerKind::SafeZone, 0, [0.0; 3], p);
+    let loose = crate::item::Item::new(77, w.resource::<crate::truth::ItemDefinitions>().by_name("wood").expect("wood"), 5, 0);
+    assert_eq!(stack_hooks::max_stackable_loose(w, p, &loose), Some(7), "a loose item's int");
     assert_eq!(run(h, "rsf.saves.on 0").as_deref(), Some("ok"));
-    assert_eq!(run(h, "rsf.saves").as_deref(), Some("saved True;auth bob;afford;collider;bench in;bench out;npc;fill;"));
+    assert_eq!(run(h, "rsf.saves").as_deref(), Some("saved True;auth bob;afford;collider;bench in;bench out;npc;fill;rad in 2;safe out;max True;"));
 }

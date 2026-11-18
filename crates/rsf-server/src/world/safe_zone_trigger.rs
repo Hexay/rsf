@@ -50,12 +50,9 @@ fn volume(z: &SafeZone) -> Volume {
     }
 }
 
-/// Per frame after the vehicles moved: on a physics step, the players' and vehicles' zone
-/// enter/leave from the previous step's overlap (as `parent::trigger::frame`).
-pub fn frame(world: &mut World) {
-    if !crate::vehicle::hurt::physics_stepped(world) {
-        return;
-    }
+/// Each entity whose colliders on the zones' interest layers overlap a zone's trigger, with the
+/// zone's `allSafeZones` index.
+pub fn overlaps(world: &World) -> Vec<(Entity, usize)> {
     let zones: Vec<Volume> = world.get_resource::<SafeZones>().map(|z| z.0.iter().map(volume).collect()).unwrap_or_default();
     let phys = world.resource::<Physics>().clone();
     let mut found: Vec<(Entity, usize)> = Vec::new();
@@ -70,7 +67,17 @@ pub fn frame(world: &mut World) {
             }
         }
     }
-    let now = |e: Entity| found.iter().filter(|f| f.0 == e).map(|f| f.1).collect::<Vec<usize>>();
+    found
+}
+
+/// Per frame after the vehicles moved: on a physics step, the players' and vehicles' zone
+/// enter/leave from the previous step's overlap (as `parent::trigger::frame`).
+pub fn frame(world: &mut World) {
+    if !crate::vehicle::hurt::physics_stepped(world) {
+        return;
+    }
+    let found = overlaps(world);
+    let now =|e: Entity| found.iter().filter(|f| f.0 == e).map(|f| f.1).collect::<Vec<usize>>();
     with_query::<(Entity, &mut Player), (), _>(world, |q, world| {
         for (e, mut p) in q.iter_mut(world) {
             let n = now(e);

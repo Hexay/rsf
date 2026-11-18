@@ -148,6 +148,10 @@ fn start_server(o: &Opts, root: &Path, log: &Path) -> Result<(Child, ChildStdin)
     for id in bot_ids() {
         args.extend(["+moderatorid".into(), id.to_string()]);
     }
+    // e.g. "+rsf.lockstep 0.03125": scene spawn groups (NPCs) only run under lockstep
+    if let Some(extra) = std::env::var_os("RSF_SOAK_SERVER_ARGS") {
+        args.extend(extra.to_string_lossy().split_whitespace().map(String::from));
+    }
     let mut child = Command::new(&o.server)
         .args(&args)
         .stdin(Stdio::piped())

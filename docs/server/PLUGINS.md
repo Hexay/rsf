@@ -333,7 +333,9 @@ loopback auth through `tools/tap-run.sh`'s RsfTap mod).
   (Oxide log errors grouped as soak.md, plus `[Plugin]` server-log lines), `hook-counts.tsv`,
   `outbound.txt`.
 - Hook counts on both sides: `patches/Oxide.Core.hook-counts.patch` (calls reaching ≥1 subscribed
-  plugin, `$RSF_HOOK_COUNTS`, rewritten every 10 s and at shutdown). For ours, apply it to
+  plugin, `$RSF_HOOK_COUNTS`, rewritten every 10 s and at shutdown). `<file>.detail` splits each
+  hook by its first two arguments' types, and the hooks in `$RSF_HOOK_CALLERS` (comma list) by their
+  three nearest non-Oxide stack frames (plugin frames are `Oxide.Plugins`: skipped). For ours, apply it to
   `out/oxide-src/Oxide.Core` after `dotnet/oxide/fetch.sh`, build a host into its own dir, run the
   soak with `RSF_HOOK_COUNTS` and that `--host`, then `git apply -R` it. Oxide-internal `IOn*`
   hooks differ by design (ours calls the public hook directly). Results: `research/plugins-handover.md`.

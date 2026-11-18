@@ -100,6 +100,8 @@ static unsafe class WorldHooks
                 return ClientAuth(a);
             case "OnEntityEnter":
             case "OnEntityLeave":
+                if (a->Flag >= 4)
+                    return target is BaseEntity entrant && WorldTrigger(a) is { } zone ? Interface.CallHook(hook, zone, entrant) : null;
                 return target is BaseEntity owner && Trigger(owner, a->Flag) is { } trigger ? Interface.CallHook(hook, trigger, by) : null;
             default:
                 return Interface.CallHook(hook, target, by);
@@ -126,6 +128,26 @@ static unsafe class WorldHooks
             default:
                 return null;
         }
+    }
+
+    static readonly Dictionary<(int, ulong), TriggerBase> WorldTriggers = new();
+
+    /// An entity-less trigger (Flag 4 radiation, 5 safe zone; Value = its index), made once at its
+    /// centre (Px..Pz).
+    static TriggerBase? WorldTrigger(HookAbi* a)
+    {
+        var key = (a->Flag, a->Value);
+        if (WorldTriggers.TryGetValue(key, out var t)) return t;
+        var go = new UnityEngine.GameObject(a->Flag == 4 ? "TriggerRadiation" : "TriggerSafeZone");
+        go.transform.position = new UnityEngine.Vector3(a->Px, a->Py, a->Pz);
+        t = a->Flag switch
+        {
+            4 => go.AddComponent<TriggerRadiation>(),
+            5 => go.AddComponent<TriggerSafeZone>(),
+            _ => null,
+        };
+        if (t != null) WorldTriggers[key] = t;
+        return t;
     }
 
     static T Own<T>(BaseEntity owner) where T : UnityEngine.Component =>

@@ -104,6 +104,22 @@ fn stacks_merge_up_to_the_stack_limit_and_ownership_follows() {
 }
 
 #[test]
+fn a_listening_gate_counts_every_max_stackable_call() {
+    let d = defs();
+    let mut c = inv();
+    c.give(&d, item(&d, 1, "wood", 900), Some(MAIN)).unwrap();
+    let mut g = crate::item::gate::Gate::listening();
+    c.give_gated(&d, item(&d, 2, "wood", 300), None, &mut g).unwrap();
+    let main = c.0[MAIN].uid;
+    let seen: Vec<_> = g.take_max_seen().into_iter().map(|(ask, _, n)| (ask, n)).collect();
+    // GetIdealPickupContainer's (loose), then MoveToContainer's loop (CanStack + amount check) and
+    // its target slot (MaxStackable + CanStack), then the rest's retry over the full stack (CanStack
+    // + amount check), as vanilla calls them.
+    assert_eq!(seen, [((0, 2, 300, 1000), 1), ((main, 1, 900, 1000), 4), ((main, 1, 1000, 1000), 2)]);
+    assert!(crate::item::gate::Gate::open().take_max_seen().is_empty());
+}
+
+#[test]
 fn fully_stacked_source_is_removed() {
     let d = defs();
     let mut c = inv();
@@ -135,12 +151,13 @@ fn split_takes_a_new_uid_and_keeps_the_rest() {
 fn unstackable_and_damaged_items_do_not_stack() {
     let d = defs();
     let c = inv();
+    let g = &mut crate::item::gate::Gate::open();
     let (a, b) = (item(&d, 1, "rock", 1), item(&d, 2, "rock", 1));
-    assert!(!c.can_stack(&d, &a, Some(BELT), &b), "stackable 1");
+    assert!(!c.can_stack(&d, &a, Some(BELT), &b, g), "stackable 1");
     let (w1, mut w2) = (item(&d, 3, "wood", 1), item(&d, 4, "wood", 1));
-    assert!(c.can_stack(&d, &w1, Some(MAIN), &w2));
+    assert!(c.can_stack(&d, &w1, Some(MAIN), &w2, g));
     w2.skin = 7;
-    assert!(!c.can_stack(&d, &w1, Some(MAIN), &w2), "skins differ");
+    assert!(!c.can_stack(&d, &w1, Some(MAIN), &w2, g), "skins differ");
 }
 
 #[test]

@@ -66,6 +66,8 @@ pub fn settle_accept(world: &mut World, player: Option<Entity>, mut dry: impl Fn
     // CanStackItem's are answered first: an accept question asked past an unanswered one of
     // theirs may not be asked.
     for _ in 0..16 {
+        gate.take_max_seen();
+        gate.take_stack_seen();
         dry(world, &mut gate);
         let wear = gate.take_wear_asked();
         let stack = gate.take_stack_asked();
@@ -73,7 +75,7 @@ pub fn settle_accept(world: &mut World, player: Option<Entity>, mut dry: impl Fn
         let asked = gate.take_asked();
         if !wear.is_empty() || !stack.is_empty() || !max.is_empty() {
             for (ask, item) in max {
-                let n = super::stack_hooks::max_stackable(world, ask.0, &item, ask.3);
+                let n = super::stack_hooks::max_stackable_ask(world, player, ask, &item);
                 gate.answer_max(ask, n);
             }
             for (ask, item) in wear {
@@ -87,6 +89,13 @@ pub fn settle_accept(world: &mut World, player: Option<Entity>, mut dry: impl Fn
             continue;
         }
         if asked.is_empty() {
+            super::stack_hooks::repeat_max(world, &mut gate, |w, ask, item| _ = super::stack_hooks::max_stackable_ask(w, player, ask, item));
+            // CanStackItem per call too (see `stack_hooks::repeat_max`)
+            for (_, a, b, n) in gate.take_stack_seen() {
+                for _ in 1..n {
+                    can_stack_item(world, player, &a, &b);
+                }
+            }
             break;
         }
         for ((container, uid, amount, target), item) in asked {

@@ -61,6 +61,8 @@ pub fn restored(world: &mut World, e: Entity) {
     if let Some(t) = timers {
         world.entity_mut(e).insert(t);
     }
+    // TODO the capsule: `entity::saved::spawn` adds colliders before the `Npc` mark, so a restored
+    // NPC has none (vanilla's ServerInit enables it).
 }
 
 /// port: BasePlayer.ServerInit's `EnablePlayerCollider` for a freshly spawned NPC (spawn groups,
@@ -75,7 +77,7 @@ pub fn spawned(world: &mut World, e: Entity) {
         world.entity_mut(e).insert(Combat { health, dead: false, last_notify_frame: 0 });
     }
     world.entity_mut(e).insert(Npc);
-    if world.get::<crate::entity::colliders::EntityColliders>(e).is_none() {
+    if !crate::plugins::player_hooks::player_collider_enable(world, e) && world.get::<crate::entity::colliders::EntityColliders>(e).is_none() {
         crate::entity::colliders::add_colliders(world, e);
     }
 }

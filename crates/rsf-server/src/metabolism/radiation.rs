@@ -93,13 +93,41 @@ fn distance(a: PVec3, b: PVec3) -> f32 {
     crate::entity::tick_history::magnitude(a - b)
 }
 
-/// The box branch: 1 inside the falloff-shrunk extents, the least per-axis fade to the edge.
-fn box_fraction(z: &Zone, center: [f32; 3], size: [f32; 3], position: PVec3) -> f32 {
+/// `position`'s per-axis distance from the box's centre in its frame, and its half extents.
+fn box_axes(z: &Zone, center: [f32; 3], size: [f32; 3], position: PVec3) -> ([f32; 3], [f32; 3]) {
     let c = z.position + z.rotation.rotate(scale(z.lossy_scale, vec(center)));
     let ext = scale(vec(size) * 0.5, z.lossy_scale);
     let d = z.rotation.rotate_inv(position - c);
-    let d = [d.x.abs(), d.y.abs(), d.z.abs()];
-    let e = [ext.x, ext.y, ext.z];
+    ([d.x.abs(), d.y.abs(), d.z.abs()], [ext.x, ext.y, ext.z])
+}
+
+/// Whether `position` is inside the zone's collider.
+fn holds(z: &Zone, position: PVec3) -> bool {
+    match z.v.shape {
+        Shape::Sphere(r) => distance(z.position, position) <= r,
+        Shape::Box { center, size } => {
+            let (d, e) = box_axes(z, center, size, position);
+            (0..3).all(|i| d[i] <= e[i])
+        }
+    }
+}
+
+/// Each player's and player-type NPC's monument zones (indices into [`RadiationZones`]) by
+/// position, and the zones' positions: the triggers' contents for the plugin hooks.
+pub fn contents(world: &mut World) -> (Vec<(Entity, usize)>, Vec<[f32; 3]>) {
+    let zones = world.get_resource::<RadiationZones>().map(|z| z.0.clone()).unwrap_or_default();
+    let mut q = world.query_filtered::<(Entity, &Transform), Or<(With<crate::entity::player::Player>, With<crate::npc::Npc>)>>();
+    let mut found = Vec::new();
+    for (e, tf) in q.iter(world) {
+        let pos: PVec3 = tf.position.into();
+        found.extend(zones.iter().enumerate().filter(|(_, z)| holds(z, pos)).map(|(i, _)| (e, i)));
+    }
+    (found, zones.iter().map(|z| [z.position.x, z.position.y, z.position.z]).collect())
+}
+
+/// The box branch: 1 inside the falloff-shrunk extents, the least per-axis fade to the edge.
+fn box_fraction(z: &Zone, center: [f32; 3], size: [f32; 3], position: PVec3) -> f32 {
+    let (d, e) = box_axes(z, center, size, position);
     let inner: [f32; 3] = match z.v.per_axis {
         Some(f) => std::array::from_fn(|i| (e[i] - f[i]).max(0.0)),
         None => e.map(|x| x * (1.0 - z.v.falloff.clamp(0.01, 1.0))),

@@ -26,6 +26,7 @@ pub mod route_server;
 pub mod server_hooks;
 pub mod stack_hooks;
 pub mod trigger_hooks;
+pub mod zone_hooks;
 mod view;
 pub mod world_hooks;
 mod writes;

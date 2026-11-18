@@ -37,6 +37,31 @@ pub fn max_stackable(world: &mut World, container: u64, item: &Item, native: i32
     max_stackable_of(world, owner, which, container, item, native)
 }
 
+/// [`max_stackable`] for a gate's question: a loose item's (container 0) goes to `holder`.
+pub fn max_stackable_ask(world: &mut World, holder: Option<Entity>, ask: crate::item::gate::Ask, item: &Item) -> Option<i32> {
+    match (ask.0, holder) {
+        (0, Some(h)) if subscribed(Hook::OnMaxStackable) => max_stackable_of(world, h, -1, 0, item, ask.3),
+        (0, _) => None,
+        _ => max_stackable(world, ask.0, item, ask.3),
+    }
+}
+
+/// OnMaxStackable for an item no container holds, `holder` = the entity it is passed as.
+pub fn max_stackable_loose(world: &mut World, holder: Entity, item: &Item) -> Option<i32> {
+    subscribed(Hook::OnMaxStackable).then(|| max_stackable_of(world, holder, -1, 0, item, item.stackable)).flatten()
+}
+
+/// DroppedItem.OnCollision's `item.MaxStackable()` at a collision enter of world item `e`: the
+/// hook only (the merge itself is `item_physics::merge::on_contacts`, per step).
+pub fn world_item_collided(world: &mut World, e: Entity) {
+    if !subscribed(Hook::OnMaxStackable) {
+        return;
+    }
+    if let Some(item) = world.get::<crate::entity::world_item::WorldItem>(e).map(|w| w.0.clone()) {
+        max_stackable_loose(world, e, &item);
+    }
+}
+
 fn max_stackable_of(world: &mut World, owner: Entity, which: i32, container: u64, item: &Item, native: i32) -> Option<i32> {
     let mut hi = HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };
     let args = Args { value: item.uid, value2: container, ints: [which, native, 0], item: Some(&mut hi), ..Args::default() };
@@ -52,9 +77,11 @@ pub fn settle_max(world: &mut World, owner: Entity, mut dry: impl FnMut(&World, 
     let mut gate = Gate::listening();
     // Each round answers at least one new question; a placement asks only a few.
     for _ in 0..16 {
+        gate.take_max_seen();
         dry(world, &mut gate);
         let asked = gate.take_max_asked();
         if asked.is_empty() {
+            repeat_max(world, &mut gate, |w, ask, item| _ = max_stackable_of(w, owner, -1, ask.0, item, ask.3));
             break;
         }
         for (ask, item) in asked {
@@ -63,6 +90,16 @@ pub fn settle_max(world: &mut World, owner: Entity, mut dry: impl FnMut(&World, 
         }
     }
     gate
+}
+
+/// Vanilla fires OnMaxStackable on every Item.MaxStackable call; a gate settles each distinct
+/// question once. `fire` repeats the settled dry run's further calls (answers already in hand).
+pub fn repeat_max(world: &mut World, gate: &mut Gate, mut fire: impl FnMut(&mut World, crate::item::gate::Ask, &Item)) {
+    for (ask, item, n) in gate.take_max_seen() {
+        for _ in 1..n {
+            fire(world, ask, &item);
+        }
+    }
 }
 
 /// OnItemSplit(item, split_Amount) — Item.SplitItem past its amount checks, on `holder`'s item (a
