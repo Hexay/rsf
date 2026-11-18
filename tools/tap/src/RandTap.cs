@@ -52,6 +52,7 @@ namespace Rsf.Tap
             "RustNavMeshAgent.SampleConnectedPositions", "SenseComponent.Hurt", "State_Dead.StartRagdoll",
             "EggHuntEvent.SpawnEggs", "EggHuntEvent.GetRandomSpawnPoint", "EggHuntEvent.SpawnEggAtPoint",
             "EggHuntEvent.OnEggCollected", "CollectableEasterEgg.ServerInit",
+            "FogMachine.UpdateMotionMode",
         };
 
         private static readonly FieldInfo[] StateFields =

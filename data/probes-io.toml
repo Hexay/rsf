@@ -150,3 +150,22 @@ fn = "StorageMonitor.ResetSwitch"
 
 [[probe]]
 fn = "Deployer.DoDeploy_Slot"
+
+# io27: fog motion mode, fog/snow PostServerLoad, the snow machine's field.
+[[probe]]
+fn = "FogMachine.CheckTrigger"
+
+[[probe]]
+fn = "FogMachine.UpdateMotionMode"
+
+[[probe]]
+fn = "FogMachine.PostServerLoad"
+
+[[probe]]
+fn = "FogMachine.EnableFogField"
+
+[[probe]]
+fn = "SnowMachine.EnableFogField"
+
+[[probe]]
+fn = "TriggerTemperature.WorkoutTemperature"
