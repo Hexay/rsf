@@ -1,0 +1,24 @@
+# Differential fuzz: QuaternionEx.LookRotationForcedUp(Vector3,Vector3) (rsf-server math::rot and spawn::quat).
+fn = "UnityEngine.QuaternionEx::LookRotationForcedUp"
+args = ["vec3", "vec3"]
+known = "math::rot and spawn::quat ports drift 1-1374 ulps; rot returns identity for forward ∥ up (2026-11-18, research/tooling-handover.md § tool6)"
+
+[[gen]] # spawn's case: terrain normals as up
+count = 1500
+in = [
+  { range = [-1, 1] }, { range = [-1, 1] }, { range = [-1, 1] },
+  { range = [-0.6, 0.6] }, { range = [0.5, 1] }, { range = [-0.6, 0.6] },
+]
+
+[[gen]]
+count = 1500
+in = [
+  { range = [-30, 30], zero = 0.05 }, { range = [-30, 30], zero = 0.05 }, { range = [-30, 30], zero = 0.05 },
+  { range = [-1, 1] }, { range = [-1, 1] }, { range = [-1, 1] },
+]
+
+[[gen]] # forward parallel to up, zero vectors
+in = [
+  { list = [0, 1e-6] }, { list = [1, -1, 0] }, { list = [0, 1e-6] },
+  { list = [0] }, { list = [1, 0] }, { list = [0] },
+]

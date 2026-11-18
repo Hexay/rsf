@@ -61,6 +61,8 @@ pub struct ServerConfig {
     pub probes: Option<crate::probe::ProbeConfig>,
     /// `rsf.trace <toml>`: the same format armed at `#[hit]` fns too (`probe::trace`).
     pub trace: Option<crate::probe::ProbeConfig>,
+    /// `rsf.watch <spec>`: per-frame entity/statics trace (`watch`, docs/net/REPLAY.md § Watch).
+    pub watch: Option<String>,
     /// `rsf.query` (true): answer Steam A2S_INFO queries (`net::query`).
     pub query: bool,
     /// `rsf.physx` (cargo feature `physx`): dropped items are PhysX bodies (`item_physics::physx`).
@@ -151,6 +153,7 @@ impl ServerConfig {
             capture: None,
             probes: None,
             trace: None,
+            watch: None,
             query: true,
             physx: false,
             query_port: 0,
@@ -227,6 +230,7 @@ impl ServerConfig {
                 "rsf.capture" => cfg.capture = Some(value.into()),
                 "rsf.probes" => cfg.probes = Some(crate::probe::ProbeConfig::load(Path::new(&value))?),
                 "rsf.trace" => cfg.trace = Some(crate::probe::ProbeConfig::load(Path::new(&value))?),
+                "rsf.watch" => cfg.watch = Some(value),
                 "rsf.query" => cfg.query = flag()?,
                 "rsf.physx" => cfg.physx = flag()? && (cfg!(feature = "physx") || Err(bad(&"needs the physx feature"))?),
                 "rsf.save" => cfg.save = Some(value.into()),

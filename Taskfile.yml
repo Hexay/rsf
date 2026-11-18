@@ -208,6 +208,22 @@ tasks:
       - 'cargo test -q -j 4 -p rsf-vehicle --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-ai -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-npc -- --nocapture {{.CLI_ARGS}}'
+      - task: oracle
+
+  oracle:
+    desc: 'generic oracle check: every data/oracle/*.jsonl against our ports, seconds, no vanilla (docs/truth/TRUTH-EXTRACTOR.md § Oracle)'
+    cmds:
+      - 'cargo test -q -j 4 -p rsf-farm -p rsf-io -p rsf-physics --test oracle -- --nocapture {{.CLI_ARGS}}'
+      # libsteam_api.so sits in the build dir's steamworks-sys OUT_DIR (tools/fixgate.sh § Gotcha)
+      - |
+        bdir=$(cargo metadata -q --format-version 1 --no-deps | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])')
+        steam=$(ls -td "$bdir"/sim/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1)
+        [ -n "$steam" ] && export LD_LIBRARY_PATH="$(dirname "$steam")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        cargo test -q -j 4 --profile sim -p rsf-server --test oracle -- --nocapture {{.CLI_ARGS}}
+
+  oracle:run:
+    desc: 'data/oracle/*.toml (or NAMES) → one truth-only vanilla boot (world 1000/12345) → data/oracle/*.jsonl; SERVER_DIR = your install clone; background it'
+    cmds: ['tools/locked.sh vanilla sh tools/oracle-run.sh {{.NAMES}}']
 
   vectors:capture:
     desc: 'deterministic vanilla + scenario + vector probes → data/vectors (SYSTEM=electricity; background it)'
