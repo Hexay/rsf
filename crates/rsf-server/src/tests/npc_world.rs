@@ -232,6 +232,7 @@ fn npc_combat_matches_vanilla() {
         w.resource_mut::<crate::scenario::Scenario>().add_steps(pins);
         w.insert_resource(NpcDumps::default());
         w.insert_resource(crate::npc::sci2::Sci2Poses::default());
+        w.insert_resource(crate::npc::poses::TickPoses::default());
         w.insert_resource(crate::determinism::census_pairs::NpcPairs::new(by_type));
         crate::determinism::start::install_start_invokes(w);
         crate::spawn_group::tick::install(w);
@@ -243,6 +244,9 @@ fn npc_combat_matches_vanilla() {
     let ours = h.sim.world_mut().remove_resource::<NpcDumps>().unwrap().0;
     let sci2 = h.sim.world_mut().remove_resource::<crate::npc::sci2::Sci2Poses>().unwrap_or_default();
     let s = super::npc_world_sci2::report(dir, &sci2);
+    if let Some(t) = h.sim.world_mut().remove_resource::<crate::npc::poses::TickPoses>() {
+        super::npc_world_sci2::report_gen1(dir, &t);
+    }
     assert!(s.rows > 0, "no vanilla scientist2 poses in det-invokes.txt");
     if let Some(c) = h.sim.world().get_resource::<crate::npc::navbuild::queue::TileBuilder>().and_then(|b| b.check.as_ref()) {
         println!("{}", c.summary());
