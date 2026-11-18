@@ -1,0 +1,14 @@
+# Differential fuzz: Mathf.SmoothStep (rsf-io::climate::smooth_step).
+fn = "UnityEngine.Mathf::SmoothStep"
+args = ["f32", "f32", "f32"]
+
+[[gen]]
+count = 2000
+in = [{ range = [-100, 100] }, { range = [-100, 100] }, { range = [-0.5, 1.5] }]
+
+[[gen]] # Climate's use: 0→1 fades
+count = 1000
+in = [{ list = [0] }, { list = [1] }, { range = [0, 1] }]
+
+[[gen]]
+in = [{ list = [0, 1, -3] }, { list = [1, 0, 7] }, { ulps = 2, around = [0, 1, 0.5] }]

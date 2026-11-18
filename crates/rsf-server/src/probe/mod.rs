@@ -3,7 +3,8 @@
 //! record format: docs/net/PROBES.md. Three ways in: `#[port]` on the function (rsf-port; records
 //! what converts generically, `scope.rs`), `probe::call` with a hand-built [`Site`] (ent, user,
 //! watch paths), or rsf-io's `traced` (`io_sink.rs`). Off (no `Probes` resource), a call site costs one resource lookup or one
-//! thread-local read; on, one hash lookup per unconfigured function.
+//! thread-local read; on, one hash lookup per unconfigured function. `when` filters (`when.rs`),
+//! `stack` caller chains (`frames.rs`); `+rsf.trace` arms `#[hit]` fns apart (`trace.rs`).
 //!
 //! ```ignore
 //! let p = probe::call(world, "Planner.HasLineOfSight", |w| Site {
@@ -15,30 +16,37 @@
 //! ```
 
 mod arg;
+mod frames;
 mod hit;
+mod record;
 mod scope;
 pub mod io_sink;
+pub mod trace;
 mod value;
+mod when;
 
 use std::collections::{BTreeSet, HashMap};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use bevy_ecs::prelude::{Entity, Resource, World};
 use serde::Deserialize;
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 pub use arg::{Arg, ProbeArg, RecArg, SkipArg};
 pub use hit::{Hit, HitRef, hits, write_hits};
 pub use inventory;
 pub use rsf_port::{hit, port};
-pub use scope::{Port, Scope, enter, exit, scope};
+pub use frames::Frame;
+pub use record::{Call, call, prefab, ret};
+use record::start;
+pub use scope::{Port, Scope, enter, exit, open, scope};
 pub use value::{V, bits};
+pub use when::{At, When};
 
 use crate::config::ServerConfig;
 use crate::entity::player::Player;
-use crate::sim::SimTime;
 
 /// One `[[probe]]` table of data/probes.toml.
 #[derive(Debug, Clone, Deserialize)]
@@ -57,6 +65,17 @@ pub struct Spec {
     /// Generated (data/probes.auto.toml): recorded by `#[port]` functions only.
     #[serde(default)]
     pub auto: bool,
+    pub when: Option<When>,
+    /// Records `stack`: the innermost `#[hit]`/`#[port]` fns in flight (`frames.rs`).
+    #[serde(default)]
+    pub stack: usize,
+    /// Records only while a call of this fn (a `#[hit]`/`#[port]` tag) is in flight.
+    pub within: Option<String>,
+    /// Expanded offline (`botfarm probes-expand`); left in a config, an error.
+    #[serde(default)]
+    callees: usize,
+    #[serde(default)]
+    callers: usize,
 }
 
 /// Specs by `fn` and by each of their `tags`.
@@ -76,12 +95,22 @@ impl ProbeConfig {
             probe: Vec<Spec>,
         }
         let f: File = toml::from_str(text).map_err(|e| e.to_string())?;
+        if let Some(s) = f.probe.iter().find(|s| s.callees + s.callers > 0) {
+            return Err(format!("{}: callees/callers: expand first (botfarm probes-expand)", s.f));
+        }
         let mut m = HashMap::new();
         for s in &f.probe {
             s.tags.iter().for_each(|t| _ = m.insert(t.clone(), s.clone()));
         }
         f.probe.into_iter().for_each(|s| _ = m.insert(s.f.clone(), s));
         Ok(Self(m))
+    }
+
+    /// Turns the caller chain on when a spec reads it (`stack`, `within`).
+    pub fn chain_on(&self) {
+        if self.0.values().any(|s| s.stack > 0 || s.within.is_some()) {
+            frames::on();
+        }
     }
 
     /// The configured fns a `#[port]` function or rsf-io's `traced` records when reached. (A
@@ -121,6 +150,8 @@ struct Inner {
     fns: HashMap<String, Spec>,
     epoch0: f64,
     out: Mutex<Out>,
+    /// The `when.prefab` filters have their ids (the string pool was there).
+    resolved: OnceLock<()>,
 }
 
 struct Out {
@@ -131,7 +162,15 @@ struct Out {
 
 impl Probes {
     pub fn new(cfg: ProbeConfig, epoch0: f64, w: Box<dyn Write + Send>) -> Self {
-        Self(Arc::new(Inner { fns: cfg.0, epoch0, out: Mutex::new(Out { seq: 0, depth: 0, w }) }))
+        Self(Arc::new(Inner { fns: cfg.0, epoch0, out: Mutex::new(Out { seq: 0, depth: 0, w }), resolved: OnceLock::new() }))
+    }
+
+    fn resolve(&self, world: &World) {
+        if self.0.resolved.get().is_some() || !world.contains_resource::<crate::truth::StringPool>() {
+            return;
+        }
+        self.0.fns.values().filter_map(|s| s.when.as_ref()).for_each(|w| w.resolve(world));
+        _ = self.0.resolved.set(());
     }
 
     fn out(&self) -> std::sync::MutexGuard<'_, Out> {
@@ -140,11 +179,6 @@ impl Probes {
 
     pub fn flush(&self) {
         _ = self.out().w.flush();
-    }
-
-    /// The record time of a call now: the sim's epoch plus sim time.
-    fn t(&self, world: &World) -> f64 {
-        self.0.epoch0 + world.resource::<SimTime>().now.as_secs_f64()
     }
 }
 
@@ -157,7 +191,9 @@ pub fn out_path(cfg: &ServerConfig) -> PathBuf {
 /// Inserts [`Probes`] when `cfg` names a config, and writes `probe.fns.json` beside the records
 /// ([`ProbeConfig::fns_json`]). Needs `Persist` (the epoch).
 pub fn install(world: &mut World, cfg: &ServerConfig) {
+    trace::install(world, cfg);
     let Some(pc) = cfg.probes.clone() else { return };
+    pc.chain_on();
     let path = out_path(cfg);
     let fns = pc.fns_json();
     let file = match std::fs::File::create(&path).and_then(|f| {
@@ -176,85 +212,6 @@ pub fn install(world: &mut World, cfg: &ServerConfig) {
     world.insert_resource(Probes::new(pc, epoch0, w));
 }
 
-/// A probed call in progress; its record is written when it drops (`ret` adds the result).
-pub struct Call {
-    p: Probes,
-    ret: bool,
-    head: Map<String, Value>,
-    v: Map<String, Value>,
-}
-
-/// Starts a record of `f` when it is configured; `site` runs only then.
-pub fn call(world: &World, f: &'static str, site: impl FnOnce(&World) -> Site) -> Option<Call> {
-    let probes = world.get_resource::<Probes>()?;
-    let spec = probes.0.fns.get(f)?;
-    Some(start(probes, spec, probes.t(world), site(world), false))
-}
-
-/// `loose`: the site could not tell `ent`/`user` (docs/net/PROBES.md § Comparing).
-fn start(p: &Probes, spec: &Spec, t: f64, s: Site, loose: bool) -> Call {
-    let (seq, depth) = {
-        let mut o = p.out();
-        o.seq += 1;
-        o.depth += 1;
-        (o.seq - 1, o.depth - 1)
-    };
-    let mut head = Map::new();
-    head.insert("t".into(), t.into());
-    head.insert("seq".into(), seq.into());
-    head.insert("fn".into(), spec.f.clone().into());
-    head.insert("depth".into(), depth.into());
-    head.insert("ent".into(), s.ent.into());
-    head.insert("user".into(), s.user.into());
-    if loose {
-        head.insert("loose".into(), true.into());
-    }
-    let v = select(spec, s.v);
-    Call { p: p.clone(), ret: spec.ret, head, v }
-}
-
-/// The fields `spec` asks for, from what the site provides; asked-for and not provided → null,
-/// as vanilla records a missing parameter.
-fn select(spec: &Spec, given: Vec<(&'static str, V)>) -> Map<String, Value> {
-    let get = |k: &str| given.iter().find(|(n, _)| *n == k).map_or(Value::Null, |(_, v)| v.json());
-    let mut v = Map::new();
-    match &spec.args {
-        Some(args) => args.iter().for_each(|a| _ = v.insert(a.clone(), get(a))),
-        None => given.iter().filter(|(n, _)| !n.contains('.')).for_each(|(n, x)| _ = v.insert((*n).into(), x.json())),
-    }
-    for w in &spec.watch {
-        v.insert(w.clone(), get(w));
-    }
-    v
-}
-
-impl Call {
-    fn ret_value(&mut self, r: V) {
-        if self.ret {
-            self.v.insert("ret".into(), r.json());
-        }
-    }
-}
-
-impl Drop for Call {
-    fn drop(&mut self) {
-        let mut rec = std::mem::take(&mut self.head);
-        rec.insert("v".into(), Value::Object(std::mem::take(&mut self.v)));
-        let mut o = self.p.out();
-        o.depth = o.depth.saturating_sub(1);
-        let line = Value::Object(rec).to_string();
-        _ = writeln!(o.w, "{line}");
-    }
-}
-
-/// `r`, recorded as `call`'s result.
-pub fn ret<T: Clone + Into<V>>(call: Option<Call>, r: T) -> T {
-    if let Some(mut c) = call {
-        c.ret_value(r.clone().into());
-    }
-    r
-}
-
 /// The SteamID of `e` when it is a player.
 pub fn user(world: &World, e: Entity) -> Option<u64> {
     world.get::<Player>(e).map(|p| p.userid)
@@ -267,3 +224,5 @@ pub fn ent(world: &World, e: Entity) -> Option<u64> {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_trace;

@@ -50,6 +50,7 @@ pub mod rarity;
 pub mod spawn_checks;
 pub mod spawns;
 pub mod terrain;
+pub mod trains;
 pub mod usernames;
 pub mod vehicle;
 pub mod attack_heli;
@@ -110,6 +111,11 @@ impl StringPool {
             .get(&name.to_ascii_lowercase())
             .copied()
             .unwrap_or(0)
+    }
+
+    /// The ids whose lowercase name passes `f`.
+    pub fn ids_where(&self, f: impl Fn(&str) -> bool) -> impl Iterator<Item = u32> {
+        self.by_name.iter().filter(move |(n, _)| f(n)).map(|(_, &id)| id)
     }
 
     #[cfg(test)]

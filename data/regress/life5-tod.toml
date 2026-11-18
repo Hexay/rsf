@@ -23,11 +23,11 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 66
+max_differ = 48
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 321
+max_state_diffs = 295
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
@@ -135,11 +135,26 @@ absent = [
     "rpc itemcmd missing rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: player hurt: #.# type # health #.# [player #]",
-]
-causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy jackhammer.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand missing rpc directionaldamage @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc broadcastsignalfromclient missing destroy jackhammer.entity @ 1module_taxi: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc broadcastsignalfromclient missing destroy jackhammer.entity @ wallpaper.tool.entity: -",
+    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ homing_missile_launcher.entity: -",
+    "rpc itemcmd missing rpc client_setjustattacked @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc moveitem missing console echo @ -: MoveItem: no item #",
+    "rpc moveitem missing rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsdismount missing position generic_world @ 1module_taxi: -",
+    "rpc rpc_wantsmount missing destroy @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_switchmode missing destroy @ wallpaper.tool.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sv_requestfile missing rpc client_setjustattacked @ wallpaper.tool.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+]
+causes = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy woodenshield.entity @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -158,43 +173,28 @@ causes = [
     "ConsoleCommand missing destroy woodenshield.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect metal1 @ -: -",
     "ConsoleCommand missing effect metal1 @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "ConsoleCommand missing rpc directionaldamage @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "ConsoleCommand missing rpc directionaldamage @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "rpc bowreload extra destroy woodenshield.entity @ compound_bow.entity: -",
     "rpc broadcastsignalfromclient missing destroy chainsaw.entity @ detonator.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc broadcastsignalfromclient missing destroy jackhammer.entity @ 1module_taxi: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc broadcastsignalfromclient missing destroy jackhammer.entity @ wallpaper.tool.entity: -",
-    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ homing_missile_launcher.entity: -",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: player hurt: # type # health #.# [player #]",
     "rpc broadcastsignalfromclient missing update @ compound_bow.entity: -",
     "rpc itemcmd extra rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
-    "rpc itemcmd missing rpc client_setjustattacked @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
-    "rpc moveitem extra destroy pistol_revolver.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc moveitem missing console echo @ -: MoveItem: no item #",
     "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing destroy grenade.beancan.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing effect metal1 @ -: -",
-    "rpc moveitem missing rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc playerattack missing effect metal1 @ player: PlayerAttack: IsActiveItem failed",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: player hurt: # type # health #.# [player #]",
-    "rpc rpc_wantsdismount missing position generic_world @ 1module_taxi: -",
-    "rpc rpc_wantsmount missing destroy @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy grenade.beancan.entity @ vineswingmountable: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing effect metal1 @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
-    "rpc server_switchmode missing destroy @ wallpaper.tool.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc setfiring extra rpc hitnotify @ flamethrower.entity: player hurt: #.# type # health #.# [player #]",
     "rpc startreload missing effect metal1 @ ak47u.glass.entity: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc sv_requestfile missing rpc client_setjustattacked @ wallpaper.tool.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc switchammoto extra rpc hitnotify @ minigun.entity: player hurt: #.# type # health #.# [player #]",
 ]
 accepted = [

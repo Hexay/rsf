@@ -85,6 +85,7 @@ impl Sim {
         let startup = cfg.startup.clone();
         crate::persist::init(&mut world, &cfg, content.save.as_ref());
         crate::probe::install(&mut world, &cfg);
+        crate::watch::install(&mut world, &cfg);
         crate::rand::log::install(&mut world, cfg.determ.randlog.as_deref(), cfg.determ.randstack);
         crate::determinism::spawnlog::install(cfg.determ.randlog.as_deref());
         crate::plugins::install(&mut world, &cfg);
@@ -129,6 +130,7 @@ impl Sim {
         crate::vehicle::shore_drift::load(&mut world);
         crate::vehicle::conditionals::data::load(&mut world);
         crate::truth::horse::load(&mut world);
+        crate::truth::trains::load(&mut world);
         crate::world::safe_zones::load(&mut world);
         crate::loot::fill::load(&mut world);
         crate::farming::install(&mut world);
@@ -207,6 +209,7 @@ impl Sim {
             self.world.run_schedule(Housekeeping);
         }
         crate::plugins::frame(&mut self.world);
+        crate::watch::frame(&self.world);
         crate::determinism::spawnlog::flush(&self.world);
         self.world.resource_mut::<Outbox>().take()
     }

@@ -22,6 +22,8 @@ pub mod storage;
 mod tank;
 pub(crate) mod torpedo;
 pub mod train;
+pub mod train_car;
+pub mod train_track;
 pub mod turret;
 mod turret_aim;
 
@@ -50,6 +52,7 @@ pub struct Engine(pub Vehicle);
 pub fn server_init(world: &mut World, e: Entity) {
     car::module_init(world, e);
     storage::server_init(world, e);
+    train_car::server_init(world, e);
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
     let kind = if info.is("Bike") {

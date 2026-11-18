@@ -246,6 +246,10 @@ pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
     e.storage_box = None;
     e.loot_container = None;
     e.base_vehicle = None;
+    // ModularCarCodeLock.Save: `lockCode` only for disk.
+    if let Some(m) = e.modular_car.as_mut() {
+        m.lock_code = None;
+    }
     e.hackable_locked_crate = None;
     e.mining_quarry = None;
     if info.is("NPCVendingMachine") {

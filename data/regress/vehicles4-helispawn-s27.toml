@@ -24,11 +24,11 @@ console = false
 "window.sav" = "07e31eb39d02ba680336eee4a0c82e3ae6dff488b2cc1e31c1050fbfed16e4cf"
 
 [expect]
-max_differ = 66
+max_differ = 65
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 307
-max_state_diffs = 164
+max_state_diffs = 162
 absent = [
     "ConsoleCommand extra destroy easter_basket.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
@@ -199,6 +199,9 @@ absent = [
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
+    "ConsoleCommand missing rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack extra destroy @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
+    "rpc playerattack extra rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -208,6 +211,7 @@ causes = [
     "ConsoleCommand extra rpc forcepositionto @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc forcepositionto @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn item.painted.storage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -222,7 +226,6 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: -",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
@@ -235,9 +238,8 @@ causes = [
     "rpc doplace missing effect attack @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing spawn biofuel_generator.stirmount @ building_planner.entity: -",
     "rpc itemcmd extra destroy building_planner.entity @ -: player hurt: # type # health #.# [player #]",
-    "rpc playerattack extra destroy @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
+    "rpc playerattack extra destroy @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra destroy bear @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack extra rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
     "rpc playerattack missing destroy building_planner.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_pickupstart extra update @ ridablehorse: -",

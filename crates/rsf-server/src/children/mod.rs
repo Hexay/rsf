@@ -12,7 +12,7 @@ pub mod templates;
 use bevy_ecs::prelude::*;
 
 pub use restored::spawn_for_restored;
-pub use spawn::{spawn_for, spawn_for_group};
+pub use spawn::{spawn_for, spawn_for_group, spawns_own};
 pub use templates::ChildTemplates;
 
 use crate::entity::saved::{LimitNetworking, Restored};
@@ -45,6 +45,19 @@ pub fn has_marker_template(world: &World, e: Entity) -> bool {
 /// `GetParentEntity`: a template child's parent, or a restored child's (its record's `parent`).
 pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
     parent_from(world.get_resource::<NetIndex>(), (world.get(e), world.get(e), world.get(e)))
+}
+
+/// The entities whose [`parent_of`] is `parent`, in net id order. Only entities carrying a
+/// [`ParentParts`] component can have a parent, so the scan skips the rest.
+pub fn parented_children(world: &mut World, parent: Entity) -> Vec<Entity> {
+    type Linked = Or<(With<crate::base::slots::Child>, With<crate::weapons::world_object::Parented>, With<Restored>)>;
+    let mut v: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, ParentParts), Linked, _>(world, |q, w| {
+        let w: &World = w;
+        let index = w.get_resource::<NetIndex>();
+        q.iter(w).filter(|(_, _, p)| parent_from(index, *p) == Some(parent)).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
+    v.sort_unstable();
+    v.into_iter().map(|(_, e)| e).collect()
 }
 
 /// What [`parent_of`] reads, as query data (see `base::flags::Parts`).

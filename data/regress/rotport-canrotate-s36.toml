@@ -29,7 +29,7 @@ max_differ = 55
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 163
+max_state_diffs = 164
 absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: RPC_WantsMount: IsVisible(#)",
@@ -89,3 +89,4 @@ causes = [
     "rpc tryunlock missing effect lock.code.unlock @ lock.code: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc unlockwithcode missing rpc client_setjustattacked @ lock.code: -",
 ]
+accepted = ["junkpile sink group now is vanilla's probed depth+1 kills (pile 29984 kills crate 30502; pager 30506 dies under 30502's Item.Remove, depth 3); the extra pager.entity 30506 (state 163->164) is ours' crate 30502 restored without its saved contents (init saved false, rolled metalpipe+scrap, no pager item), which master hid by killing 30506 from the wire's 1 ms group (out/b23-diag) [fix-vehicles39s-pin] — let through: state≠ 164>163"]

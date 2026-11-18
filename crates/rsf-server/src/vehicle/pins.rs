@@ -58,6 +58,8 @@ pub struct VehiclePins {
     #[serde(default)]
     pub vehicle_deaths: VecDeque<super::death::DeathPin>,
     #[serde(default)]
+    pub hurt_enters: Option<Vec<super::hurt_pins::HurtEnter>>,
+    #[serde(default)]
     pub ballista_ticks: HashMap<String, VecDeque<super::ballista::tick_pins::TickPin>>,
     /// Per rider, pins-clock seconds of its gun's `SendAimDir` runs (`ballista::tick_pins`).
     #[serde(default)]

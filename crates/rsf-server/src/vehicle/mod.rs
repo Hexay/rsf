@@ -22,6 +22,7 @@ pub mod heli_damage;
 pub mod horse_inventory;
 pub mod hurt;
 mod hurt_contents;
+mod hurt_pins;
 mod hurt_volume;
 pub mod keycode;
 pub mod loot;
@@ -63,7 +64,7 @@ use crate::sim::SimTime;
 use crate::truth::{PrefabInfo, Prefabs};
 
 pub use mount::Mounted;
-pub use seats::{driver, from_mounted, has_driver, is_driver_seat, seats_of};
+pub use seats::{driver, from_mounted, has_driver, is_driver_seat, seats_of, swap};
 
 /// Which `UpdateClients` a vehicle sends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

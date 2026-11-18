@@ -30,20 +30,36 @@ pub fn sample_navigable(env: &mut impl EqsEnv, center: V3, outer: f32, inner: f3
         return (p, true);
     }
     let (rings, per) = if inner <= 0.0 || approximately(inner, outer) { (1, n) } else { (2, (n / 2).max(1)) };
-    let site = if rings == 1 { "Eqs.SamplePositionsInDonutShape" } else { "Eqs.SamplePositionsInMultiDonutShape" };
-    let a = env.draw_range(site, 0.0, std::f32::consts::TAU);
+    if rings == 1 {
+        return (donut_shape(env, center, outer, per), false);
+    }
+    let a = env.draw_range("Eqs.SamplePositionsInMultiDonutShape", 0.0, std::f32::consts::TAU);
     let mut pts = Vec::new();
     let w = f64::from;
     for i in 0..rings {
-        let r = if rings == 1 { outer } else { math::lerp(inner, outer, (w(i as f32) / w((rings - 1) as f32)) as f32) };
-        let off = if rings == 1 { a } else { (w(a) + w(i as f32) * w(std::f32::consts::PI) / w(rings as f32)) as f32 };
-        for j in 0..per {
-            let f = (w(std::f32::consts::TAU) * w(j as f32) / w(per as f32) + w(off)) as f32;
-            let d = [w(f).cos() as f32 * r, 0.0, w(f).sin() as f32 * r];
-            pts.push(math::add(center, d));
-        }
+        let r = math::lerp(inner, outer, (w(i as f32) / w((rings - 1) as f32)) as f32);
+        let off = (w(a) + w(i as f32) * w(std::f32::consts::PI) / w(rings as f32)) as f32;
+        ring(&mut pts, center, r, off, per);
     }
     (env.shuffled(pts).unwrap_or_default(), false)
+}
+
+fn ring(pts: &mut Vec<V3>, center: V3, r: f32, off: f32, per: i32) {
+    let w = f64::from;
+    for j in 0..per {
+        let f = (w(std::f32::consts::TAU) * w(j as f32) / w(per as f32) + w(off)) as f32;
+        let d = [w(f).cos() as f32 * r, 0.0, w(f).sin() as f32 * r];
+        pts.push(math::add(center, d));
+    }
+}
+
+/// port: Eqs.SamplePositionsInDonutShape
+/// One ring of `per` points at a drawn angle, then the `Environment.TickCount` shuffle.
+pub fn donut_shape(env: &mut impl EqsEnv, center: V3, radius: f32, per: i32) -> Vec<V3> {
+    let a = env.draw_range("Eqs.SamplePositionsInDonutShape", 0.0, std::f32::consts::TAU);
+    let mut pts = Vec::new();
+    ring(&mut pts, center, radius, a, per);
+    env.shuffled(pts).unwrap_or_default()
 }
 
 /// `Mathf.Approximately` (`Mathf.Epsilon` is the smallest denormal).

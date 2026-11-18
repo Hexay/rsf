@@ -823,6 +823,157 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc44 (not gated; ungated push; base fix-npc43 8cd4556b)
+
+- Real-time scene NPCs (goal 1): `runtime.rs` without lockstep calls `start::install_free`
+  (junk piles, start invokes, spawn-group tick; skipped for a recorded world: `pins_world` or
+  `live_save`). Boot 1000/12345 real-time 90 s (`out/npc44/rt-boot.sh`, det-spawns counts):
+  Scientist2 41, RHIB 13, TunnelDweller 9, Scarecrow_Dungeon 7; lockstep 41/15/9/7. Fast
+  replays never go through runtime.rs; RT replays of 25675327 get the InvokeHandler paths now.
+- Restored NPC capsule (goal 2): `npc::spawn::restored` rebuilds a root NPC's colliders after
+  the Npc mark. Sentry FireGun/ApplyDamage treat NPCs as BasePlayer (`scan::base_player`).
+  turret-hostile-s7 49>47: the 3 bandit NPCs now sit in sentry 310's TargetTrigger, so it scans
+  every scantimer and next_shot shifts. Vanilla probe (repro r23, out/npc44/probes-sentry.toml):
+  every sentry has entityContents 3–4 and lastScanTime steps ~1 s: accepted (trailer on 99e728b1).
+- Critters (goal 3): nav-ready pin (`restore.rs` `nav_ready`, ANIMALS.md § Pins). With critters
+  live (drives_pinned incl. critters): ai5-roam PASS, ai8-roam2 state 38>33, ai8-hunt 10>9
+  (the lone TakeDamageHits come back missing). 12668 wakes at t 5.3 vs vanilla ~10.2: ours'
+  first no-players check after Deactivate finds the bot (rally teleport at t 0.11), vanilla's
+  doesn't — next: `HasCloseConnections` (visibility group subscribers, `connection.active`)
+  after a teleport. Critter pin kept. ai8-hunt's hits: window at the bandit camp, no player
+  shots in [5.3, 6.9]; source still open (decode tap around t 6.23/6.30).
+- Regress (10 entries): all PASS at ratchets.
+- sci2 4442 (goal 4): y is off ~2 ulps low in vanilla on the first moving row (f164
+  27.035284 vs ours .035286) and again while standing still (f3915 27.08334 vs 27.083344), x/z
+  bit-equal, spawn row exact. So not the corridor move (native `dtPathCorridor`, same mesh):
+  vanilla's job writes `path.position + up·baseOffset`; ours' `sci2::agent_params` hardcodes
+  `base_offset` 0.0 (Gen2 prefabs are not in npcs.json). Next: probe scientist2's
+  `RustNavMeshAgent._baseOffset`, `_nextPositionNS` and `transform.position` (repro).
+- sci2 4412 (goal 5): not reached. Scores (npcw1): sci2 exact 23398, ≤1 cm 27644 of 62548.
+- Next: 12668 wake (`HasCloseConnections` after the teleport), 4442 probe, 4412 aitrace.
+
+## fix-npc43 (not gated; ungated push; base fix-npc42 50ec3ce4, origin/master aa6a7bd2 merged)
+
+- Regress (goal 1): on fix-npc42's binary 5 FAIL (ai8-herd, ai9-bears, ai8-hunt, ai5-roam,
+  ai8-roam2: critters). Fixes: a critter's transform keeps its spawn/save pose until the agent
+  first unpauses or follows a path (`critter.rs` `Part::woke`; restore warps and rebuild rebinds
+  wrote nav y); HasCloseConnections reads connected players (Connections' entities have no
+  pose); `rsf.ai.live` keeps pinned critters puppets (ANIMALS.md § Pins: window wake/roam not
+  vanilla's yet, ai5-roam/ai8-roam2 rabbit 12668; ai8-hunt's lone TakeDamageHits pinned on it).
+  All 10 entries PASS at their ratchets, no accepts. Next: port critter wake/roam in windows
+  (12668 wakes at t 10.2 in ai5-roam vanilla, unpause warp y 25.7265), then drop that pin.
+- Spawn-group removal (goal 2): `cleanup_spawned` → `tick::unregister` (OnDestroy, ListHashSet
+  swap-remove). Vanilla probe out/npc43/vsg (out/npc43/sg-probes.toml, 2200 frames): 5
+  dwellings DestroyShared at f128, 4 groups OnDestroy, 2 re-Awake at f160; cycle 104. Ours:
+  cycle 104, WorkCartSpawner at f99…2002, 2146 = vanilla. Scratch fix-npc43 + vehicles35
+  (0b90aa80, `RSF_TRAINS_JSON=out/truth-stage/veh35/trains.1000.12345.json`): Scarecrow
+  16590/16590, Bear 5937 915/915, PolarBear 915/915, Boar 5944 561/914, rabbits 6038/6039 pair
+  (0 exact), Bear 5938 0/124, Boars 5940–5943 not exact — next after vehicles35 merges.
+- sci2 4442 (goal 3): first inexact row f164 (spawn f161), y only, 2 ulps (27.035284 vs
+  .035286), x/z bit-equal; then ≤1 cm until PatrolIdle. Next: vanilla movement job
+  (MovementTransformJob / PathFollowingUpdate `baseOffset`, NavToWorldSpace) vs ours' y.
+  `RSF_SCI2_ID` now also prints the first inexact row.
+- sci2 4412 (goal 4): vanilla f3725's TrySetPatrolDestination s0 = ours' (frame f+2) exactly;
+  ours makes one extra patrol draw at vanilla f3724 (ours frame 3726) that vanilla lacks — find
+  its owner (aitrace) next.
+- Deep sea (goal 5, `RSF_DEEPSEA_NAV=1`): sci2 exact 59155, ≤1 cm 64576 (unchanged); events
+  33937/33938 = DeepSeaManager#1 d196 (deep_sea_close, events40's).
+- npcw1 (w2): 387/387/382, health 387, target 387; scores as fix-npc42.
+- Open from main (plugins38): scene NPCs only spawn under `+rsf.lockstep`
+  (`determinism::start::install` installs junk piles, start invokes and the spawn-group tick);
+  restored outpost NPCs lack a capsule (`npc::spawn::restored` marks Npc after the save load's
+  `add_colliders`) — needs filtered regress.
+- Clone rust-builds/26139947-npc43 removed.
+
+## fix-npc42 (not gated; ungated push; base fix-npc41 526a2ca3)
+
+- Critters (goal 1): `CritterAnimalFSM` graph (`rsf-ai animal/critter.rs`, patrol-off branch),
+  Deactivate / RandomIdle / Interested bodies + NoPlayerConnections (own 5 s cache),
+  RecentlyHurt, IsInterestingLocationInRange guards (`critter_states.rs`); startle = second Flee
+  body. Server: `brain/critter.rs` (Reserved8/12 networked flags, two agent pause sources), brain
+  picks the graph by `Prefab.critter` (InitShared record). Prefab data: capture out/npc42/vcrit
+  (npc-combat rerun, probes out/npc42/critter-probes.toml, 4200 frames; rabbit death/kill frames
+  as npcw1) → `critter-prefabs.jsonl` (scratch extractor) appended to data/ai/prefabs: Rabbit,
+  Squirrel, Crabs first FSM/agent/sense ticks, InitShared (unentered states' fields, keyed by our
+  names Idle/Roam/Flee/Startle/Interested; vanilla's serialized names were not captured), Dead.
+  Teams: NPCTeam_Critters / NPCTeam_Crabs; rabbit Dead: clip 0.8 s, ragdollWhen… −15 (KillOwner
+  15.9 s later), no corpse. Hearing not ported (LoudNoise false).
+- Gotchas: a critter's birth bind keeps the transform (vanilla next y ≠ transform y until the
+  death Unpause Warp); OnDied keeps a critter's agent so leaving Deactivate warps it.
+- npcw1 (w2/w3): 387/387/382, health 387, target 387; Scarecrow 15674/16590, TD 11729/12543, UW
+  6272/6272, sci2 23398 (unchanged); Rabbit 2690 951/953 exact (one stray: f2384 death warp NPT
+  one row late: ours enters Dead at t 74.5635 vs vanilla 74.5 — the FSM refresh grid phase;
+  vanilla's grid sits on .0/.5, ours starts at attach), Squirrel 3155/3157, Crabs 3157/3159
+  (the 2 missing = run end). Bear 5937 now kills 2690 and the SpawnTick respawns 2 rabbits
+  (ours 6028/6029 = vanilla 6038/6039, the train id shift). Report scores Rabbit/Squirrel/Crabs/
+  Bear/Boar/PolarBear by id (`GEN1` list); `RSF_NPC_AITRACE` = brain trace in the world check.
+- sci2 4442 (goal 2): vanilla enters PatrolIdle at f3790, ours f3791 (its path ≤1 cm, not
+  bit-exact): its `Trans_ElapsedTimeRandomized.OnStateEnter` draw then misses the census key frame
+  and takes the stream's state (ours 669392787 vs vanilla's f3790 states) → shorter idle, patrol
+  at f3917. Root = 4442's earlier sub-cm drift; find its first non-exact frame next.
+- sci2 4412 (goal 3): both start patrolling at f3726 but to different points (vanilla −651.30,
+  ours −651.11 at f3729): its `TrySetPatrolDestination` draw differs. randdiff npc41 w0/w1 parts at
+  f2014 (SpawnHandler populations, `Element.get_RandChild` vs `RefreshColliderSize`); vs vanilla
+  out/npc42/rd1.txt. Next: the f3725 patrol draw's s0 vs vanilla's (census matched or not).
+- Not done: goal 4 (deep-sea sci2, `RSF_DEEPSEA_NAV=1 … deepsea_cycle`), animal regress entries.
+- Clone rust-builds/26139947-npc42 removed.
+
+## fix-npc41 (not gated; ungated push; base fix-npc40 f9e4f06e, origin/master 418f42e4 merged)
+
+- SpawnPopulations of NPCs and animals run live (`populate::LIVE`: NPCPlayer, BaseNPC2;
+  `fill::place_live` = TrySpawn through `spawn_group::create`). A recorded world (`rsf.pins`)
+  still treats their prefabs as skipped (`skipped_prefabs`, `pinned::placeable`). npcw1:
+  scarecrow, 2 bears, a polar bear and 5 boars spawn at vanilla's positions (f2012–2016). The
+  world check runs animal brains (`c.ai.prefabs`) and goes to det-done `frames` (f4800,
+  `event_world::run_scenario_until`). NPT draw gap 11.7k → 3.7k (out/npc41/rd0.txt vs rd1.txt).
+- Ids: vanilla's traincars.population spawns 2 TrainEngines at f2003 (12 ids). Ours skips it,
+  so every id after it is 12 low (scarecrow 5879 vs 5891). The vehicles line (vehicles35) owns
+  this. Score per type, not id-paired: the Gen1 report's 5879/5891 rows are this shift.
+- 3606 (goal 3): NPCPlayer.ServerInit clears the agent's `updatePosition` (probe
+  out/npc41/vbind: `_updatePosition` false; out/npc41/vnav: PlaceOnNavMesh true, no Warp in
+  900 frames). Ours' enable and rebind no longer sync the Gen1 body. 3606 61 → 1569/1569 exact.
+- Scores (w6): npcw1 387/387/382, health 387, target 387. ScarecrowNPC exact 15674/16590 (the
+  916 missing are 5891's id shift). TD exact 11729/12543, UW 6272/6272, sci2 23398/62548
+  (now over f4800), tiles 414/53/0, doors 442/18/0/153.
+- Regress (filtered, all PASS): ai9-bears ai8-herd ai8-hunt ai5-roam ai8-roam2
+  deaths-npchits-s14 sja3-npcshots-s25 netids-spawnpins-s15 spawns-unsaved-s4 metab-respawn-s30.
+- Next: (a) sci2 4442 patrol at f3917 (goal 4): vanilla's 4442 still f3791–4061. sci2 4412
+  dropped 1493 → 1171 exact once animals drew (shared stream). Probe before porting. (b) Rabbit 2690
+  (Gen2 CritterAnimal, no data/ai prefabs) dies in vanilla: bear 5937 reaches it at f2569,
+  `State_Dead.KillOwner` f2893. Vanilla's second SpawnTick then spawns 2 rabbits (f4058). Ours
+  has no rabbit brain or team (`sight::PUPPET_TEAMS`), so ours' bear ignores it.
+- Probes: out/npc41/{nav,bind}-probes.toml; clone rust-builds/26139947-npc40 removed.
+
+## fix-npc40 (not gated; ungated push; base fix-npc39 647a9d2e)
+
+- Gen1 pose report (goal 1): `npc::poses::TickPoses` takes every due `NetworkPositionTick`
+  sender's pose before `DoTick` runs an invoke (tools/tap InvokeLog logs them there, so a brain
+  TickMovement's move shows one tick later); `npc_world_sci2::report_gen1` scores ScarecrowNPC,
+  ScientistNPC, TunnelDweller, UnderwaterDweller and prints NPT runs per type / Gen1 id to ours'
+  last frame (f4700; vanilla's run is 4800). `RSF_NPC_ID=<id>[,…]` prints NPCs' windows.
+- TD 3654 (goal 2): its f416 "stray" was the pose timing above; the real one (f3440) was a census
+  mislabel. A BaseAIBrain.TickMovement row logs id 0 and is owned by `where`; at a pose no id'd
+  invoke logged (moving, no NPT between brain ticks) it got a place id, so ours' jitter draw fell
+  off vanilla's (f3424). `determinism/census_chain.rs` re-owns such rows by due continuity.
+  npcw1 383/383/378, health 383, target 383; TD exact 9388 → 11498 / 12543 (3654 now exact);
+  sci2 23670 → 23500 (only 4442: patrols from f3917, vanilla doesn't; its draw timing shifts);
+  deep-sea sci2 exact 59155 (≤1 cm 64576); tiles 414/53/0, doors 442/18/0/153.
+- Scarecrow draw gaps (goal 3), measured per Gen1 id vs det-invokes: every NPT/TickMovement gap
+  is (a) the run's last 100 frames (ours stops at f4700) and (b) SpawnHandler's first population
+  tick (f1921+): vanilla's SpawnRepeating spawns Scarecrow.Population's scarecrow 5891 (f2012;
+  884 NPT, ~840 brain + NPCPlayer TickMovement runs), Boar ×5, Bear, PolarBear (f2019–2021).
+  Ours skips every NPC/animal population (`populate.rs` SIMULATED). (a)+(b) ≈ 11.6k of the 11.7k
+  NPT gap. FixedTime NPTs (cars, RHIBs, corpses, horses) draw nothing. 3606 (61/1569): ours'
+  Chase `SetNavMeshEnabled` → `PlaceOnNavMesh` warps it 2 cm at f109; vanilla chases without
+  moving until f794 (its agent counts as on the navmesh, or no sample in 6 m): probe next.
+- Ghost 5889 (goal 4): vanilla does spawn it (deepsea3 f1515, (-6108.7578, 2.6856179,
+  -1197.8605)); ours pairs, 0 exact / 1261 ≤1 cm. A probe rerun (out/npc40/vghost, tap npc3)
+  spawns it at (…, 2.6855054, -1197.8607): vanilla's own spawn moves by 0.2 mm across tap
+  builds, so its exact pose is not a stable target. Pre-drop origin z −1197.861084.
+- Vanilla probes: out/npc40/vmove{,2,3} (agent Tick / DoMovementTick / UpdatePositionAndRotation,
+  npc-combat, 450/230 frames), scratch `out/npc40/tl.py <probe> <ent> <from> <to> <base fc>`.
+  Clone rust-builds/26139947-npc40.
+
 ## fix-npc39 (not gated; ungated push; base fix-npc38 0be4c73b)
 
 - Deep-sea regression (goal 1): events37's 9e2ecafd (`deep_sea_close.rs` kill_list, global/limbo
