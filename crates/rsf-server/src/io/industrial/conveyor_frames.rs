@@ -75,10 +75,8 @@ pub fn add_transfer(t: &mut Transfer, itemid: i32, amount: i32, from: u64, to: u
 pub fn send_transfer(world: &mut World, e: Entity, t: &Transfer) {
     let (at, _) = crate::entity::bounds::world_frame(world, e);
     let bytes = t.to_bytes().unwrap_or_default();
-    for p in crate::entity::network::subscribers_in_order(world) {
-        let (q, _) = crate::entity::bounds::world_frame(world, p);
-        if ((q.x - at.x).powi(2) + (q.y - at.y).powi(2) + (q.z - at.z).powi(2)).sqrt() <= SCREEN_UPDATE_RANGE {
-            crate::deployable::ctx::rpc_player(world, e, p, "ReceiveItemTransferDetails", crate::deployable::ctx::Args::new().bytes(&bytes));
-        }
+    let at = crate::math::Vec3::new(at.x, at.y, at.z);
+    for p in crate::entity::close_connections::close_connections(world, at, SCREEN_UPDATE_RANGE) {
+        crate::deployable::ctx::rpc_player(world, e, p, "ReceiveItemTransferDetails", crate::deployable::ctx::Args::new().bytes(&bytes));
     }
 }
