@@ -261,6 +261,7 @@ fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usize {
                 unsave(world, p.uid);
                 if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(p.uid)).copied() {
                     crate::loot::refresh::take_recorded_countdown(world, e);
+                    crate::loot::unsaved_held::attach(world, e, &p.held);
                 }
             }
             if let Some(i) = pop {

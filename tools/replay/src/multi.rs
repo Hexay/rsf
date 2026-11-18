@@ -120,6 +120,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
             }
             if let Some(world) = pins["world"].as_array_mut() {
                 crate::probe_sinks::pin(world, recs);
+                crate::probe_held::pin(world, recs, &saved);
             }
             if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {
                 crate::probe_spawns::merge(world, recs, g.origin(), base, cx.names);

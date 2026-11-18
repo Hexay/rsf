@@ -1,13 +1,14 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles38` (from fix-vehicles37 b85cc483), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles39` (from fix-vehicles39-speed 5d765a46 = fix-vehicles38b-pin a5888158 + the
+speed fix), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
 
-fix-vehicles38, fix-vehicles37, fix-vehicles36: none (fix-vehicles35's trains file still applies).
+fix-vehicles39, fix-vehicles39-speed, fix-vehicles38, fix-vehicles37, fix-vehicles36: none (fix-vehicles35's trains file still applies).
 
 fix-vehicles35: `out/truth-stage/veh35/trains.1000.12345.json` → `out/truth/26139947/trains.1000.12345.json`
 (TrainDump; without it workcarts keep their spawn-point pose).
@@ -119,6 +120,24 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     too (the convar is `heli.lifetimeminutes`): both keep 30 min, not a cause.
 
 ## Open (in the brief's order)
+
+- vehicles39 (no Regress-Accept; deaths4-sleeperwound-s23 95/432 vs master 99/445,
+  rotport-canrotate-s36 163 = master):
+  - fix-vehicles39-speed: `children::parented_children` (only parent-linked entities, cached
+    query) for `car::children` / `child_storage`: attacked-fireball user 101.9 → 21.3 s,
+    inv3-lifestory-s14 132.2 → 28.4 s, outputs byte-identical.
+  - deaths4 ram cause: not DamageDelay. Wolf 26468 (wolf2, unsaved pin) entered the ram's
+    `PlayerRepelTrigger` (`interestLayers` = AI + Player_Server, `ignoreNPC` false) at fixed
+    step 734.0 and set the `OnTick` phase (IsInterested 26468 at probe 18.091; 34408's first tick
+    19.071 is inside its 1 s DamageDelay). Ours took players only. Now: NPC occupants
+    (`hurt_volume::interested`, `npcMultiplier`, no Flesh on Gen2), `DoTick` reschedule, and no
+    one-step overlap lag (vanilla's enters land in the step; the lag put wolf + players one step
+    late). 20 vehicle/hurt entries unchanged or better with the lag gone.
+  - rotport crate 30502: not a saved crate. Junkpile crates are unsaved (`BlockSpawnedEntitySaving`;
+    not in window.sav), but its pager's held entity 30506 is saved. Pin `held` (tools/replay
+    probe_held.rs: saved uids in an unsaved pin's probed `Kill` cascade) → `loot::unsaved_held`
+    kills them in the crate's `on_destroy`. Its rolled contents stay unseedable (not compared).
+  - populate/pinned.rs is 304 lines (was 303): split it next time it grows.
 
 - vehicles38 (1 Regress-Accept: social2-poi-s38):
   - s38 73 vs 55: per-action diff (d56efcde vs b85cc483 binaries) = 18 heli-death rows, not sinks

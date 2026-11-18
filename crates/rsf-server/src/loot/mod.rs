@@ -12,6 +12,7 @@ pub mod pickup;
 mod place;
 pub mod refresh;
 pub mod swap;
+pub mod unsaved_held;
 
 use bevy_ecs::prelude::*;
 
@@ -207,6 +208,7 @@ pub fn drop_point(world: &World, e: Entity) -> (rsf_physics::Vec3, rsf_physics::
 /// removed (`Item.Remove`: its held entity killed).
 #[crate::probe::hit]
 pub fn on_destroy(world: &mut World, e: Entity) {
+    unsaved_held::kill(world, e);
     let Some(LootInventory(c)) = world.entity_mut(e).take::<LootInventory>() else { return };
     for item in &c.items {
         crate::building::pay::remove_item(world, item);

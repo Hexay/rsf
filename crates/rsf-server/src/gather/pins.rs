@@ -51,6 +51,10 @@ pub struct WorldPin {
     /// Alive when the recording's .sav was written but not in it: `enableSaving` off.
     #[serde(default)]
     pub unsaved: bool,
+    /// Pin: an unsaved container's items' saved held entities (its contents are not in the save),
+    /// from vanilla's `Kill` cascade (tools/replay probe_held.rs).
+    #[serde(default)]
+    pub held: Vec<u64>,
 }
 
 impl WorldPin {

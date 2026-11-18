@@ -1,8 +1,7 @@
 //! The hurt triggers of a vehicle or siege weapon: which hosts carry them, which are on this
-//! step, their world boxes and the players inside. See [`super::hurt`].
+//! step, their world boxes and the players and NPCs inside. See [`super::hurt`].
 
 use bevy_ecs::prelude::*;
-use rsf_physics::layers::mask::SERVER_PLAYERS;
 use rsf_physics::{Obb, QueryFilter, Volume};
 
 use super::hurt::speed;
@@ -10,7 +9,7 @@ use super::track::Track;
 use crate::entity::bounds::rotation_of;
 use crate::entity::net_cached::with_query;
 use crate::entity::player::Player;
-use crate::entity::{Networkable, Transform};
+use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::physics::Physics;
 use crate::truth::Prefabs;
 use crate::truth::vehicle_parts::HurtTrigger;
@@ -92,17 +91,28 @@ pub(super) fn occupants(world: &mut World, host: Entity, t: &HurtTrigger) -> Vec
     let Some(b) = obb(world, host, t) else { return Vec::new() };
     let phys = world.resource::<Physics>().clone();
     let mut refs = Vec::new();
-    phys.world.trigger_overlap(&Volume::Box(b), &QueryFilter::mask(SERVER_PLAYERS), &mut refs);
-    let owners: Vec<u64> = refs.into_iter().filter_map(|r| phys.world.describe(r).map(|(_, o)| o)).collect();
-    if owners.is_empty() {
-        return Vec::new();
-    }
+    phys.world.trigger_overlap(&Volume::Box(b), &QueryFilter::mask(t.interest_layers), &mut refs);
+    let mut owners: Vec<u64> = refs.into_iter().filter_map(|r| phys.world.describe(r).map(|(_, o)| o)).collect();
     // Same-step enters in net id order: PhysX's pair order is not ported.
-    let mut found: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable), With<Player>, _>(world, |q, world| {
-        q.iter(world).filter(|(_, n)| owners.contains(&n.id.0)).map(|(e, n)| (n.id.0, e)).collect()
-    });
-    found.sort_unstable();
-    found.into_iter().map(|(_, e)| e).collect()
+    owners.sort_unstable();
+    owners.dedup();
+    let index = &world.resource::<NetIndex>().0;
+    let found: Vec<Entity> = owners.iter().filter_map(|o| index.get(&NetId(*o)).copied()).collect();
+    found.into_iter().filter(|&e| e != host && interested(world, t, e)).collect()
+}
+
+/// port: TriggerHurtNotChild.InterestedInObject — `ignoreNPC` drops an `IsNpc`. Ported for players
+/// and NPCs only: other entities on `interestLayers` (loot, resources) are not taken.
+#[crate::probe::hit]
+fn interested(world: &World, t: &HurtTrigger, e: Entity) -> bool {
+    let npc = is_npc(world, e);
+    (npc || world.get::<Player>(e).is_some()) && !(t.ignore_npc && npc)
+}
+
+/// `BaseEntity.IsNpc`: the overriding types.
+pub(super) fn is_npc(world: &World, e: Entity) -> bool {
+    const NPCS: [&str; 6] = ["BaseNpc", "BaseNPC2", "NPCPlayer", "RidableHorse", "SimpleShark", "WildlifeHazard"];
+    crate::npc::is(world, e) || hurt_prefab(world, e).is_some_and(|p| NPCS.iter().any(|n| p.is(n)))
 }
 
 /// `DisablePlayerCollider` (death) runs `RemoveFromTriggers`: a player without colliders leaves at once.
