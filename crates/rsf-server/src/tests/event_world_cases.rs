@@ -83,10 +83,21 @@ fn ch47_reinforce_matches_vanilla() {
 fn puzzle_radiation_matches_vanilla() {
     // the puzzle's ResetTick is a start-list invoke: this check runs the whole start list; the zone
     // templates come from radiation.json (runtime's load)
-    let log = std::env::var("RSF_PUZZLE_RAD").unwrap_or_else(|_| format!("{OUT}/ev30/puzrad2/server.log"));
+    let log = std::env::var("RSF_PUZZLE_RAD").unwrap_or_else(|_| format!("{OUT}/ev31/puzrad3/server.log"));
     world_check_cfg(&log, |_| {}, |w| {
         crate::metabolism::radiation::load(w);
         crate::determinism::start::install_start_invokes(w);
+    });
+}
+
+#[test]
+#[ignore = "needs out/truth/26139947 (+ deepsea.json, or RSF_DEEPSEA_JSON), the m2 map + colliders and a vanilla deepsea-open run"]
+fn deepsea_open_matches_vanilla() {
+    let log = std::env::var("RSF_DEEPSEA_OPEN").unwrap_or_else(|_| format!("{OUT}/ev31/deepsea2/server.log"));
+    world_check_cfg(&log, |_| {}, |w| {
+        if let Ok(p) = std::env::var("RSF_DEEPSEA_JSON") {
+            crate::deep_sea_open::load(w, std::path::Path::new(&p));
+        }
     });
 }
 

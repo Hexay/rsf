@@ -123,7 +123,8 @@ pub fn boot_invokes(world: &mut World) -> Vec<(String, &'static str, String, Inv
         out.push((type_name, method, place, action(sender, method, 1.0, -1.0, 0.0)));
     }
     for (type_name, place, sender, repeat, random) in install_tickers(world) {
-        out.push((type_name, "PuzzleReset.ResetTick", place, action(sender, "PuzzleReset.ResetTick", 0.0, repeat, random)));
+        let id = puzzle::tick_id(world, sender, &place);
+        out.push((type_name, "PuzzleReset.ResetTick", place, InvokeAction { id, ..action(sender, "PuzzleReset.ResetTick", 0.0, repeat, random) }));
     }
     let dungeons: Vec<_> = world.get_resource::<SpawnGroups>().map_or_else(Vec::new, |s| s.dungeons.iter().map(|d| d.position).collect());
     for (i, at) in dungeons.into_iter().enumerate() {
