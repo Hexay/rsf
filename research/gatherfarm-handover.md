@@ -15,8 +15,14 @@ fix-gatherfarm13 (off fix-gatherfarm12 5f0afdc8, + origin/master 048e10fb). Trut
   saving ours at the real save time (save_rt, else +0.136 s) and shrinking the preroll: mixed
   (combat5-rad-s9 better, social2-poi-s38 differ 125→137, herd2-savepose bikes lose flag 0x8000,
   inventory temperature unchanged). Reverted; open lead for the end-of-window inventory tick.
-  End-save `environment.dateTime` is now 2–3 TOD steps behind vanilla in those entries (was ~1):
-  the in-window samples agree, so ours' end save moment is early (same lead).
+  End-save `environment.dateTime` fell 2–3 TOD steps behind with the hold (ours' save is early by
+  the same delay); fixed: `save_binary` runs the live clock on by the skipped span
+  (`TodClock.save_lead`). Measured: end dateTime identical to master's binary (ce76e709) in all 14.
+- social2-poi-s38 state≠ 432 vs master 430: −2 deathInfo rows, +4 rows of player 34185's
+  temperature (metabolism 1 ulp, inventory 2 ulps; master 0). Fit interval [−0.0750, −0.0678) s,
+  19/19 samples; both interval edges (RSF_EXP override, removed) also leave 34185 at 1–2 ulps.
+  Master's phase (u ≈ 0) lies outside every sample's interval (span > 1 step), so its 0-ulp
+  match is a phase the capture contradicts. Lead: end-of-window metabolism tick timing.
 - FarmableAnimal needs ported (`deployable/farm/animal.rs`): TickHappiness (Mono double eval),
   sleep flag, eat/drink from coop slots 1/2, egg production into slot 3 (Random pinned by site
   `FarmableAnimal.TickHappiness`), Heal/Hurt every HealthChangeRate, pet love +15; coop sun check
