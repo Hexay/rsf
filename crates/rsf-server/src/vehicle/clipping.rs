@@ -79,7 +79,7 @@ pub fn vehicle_fixed_update(world: &mut World, e: Entity) {
 /// The probe records both `BaseMountable.IsSeatClipping` overloads: the entry and, when reached
 /// (`clippingAndVisChecks`, not `BaseVehicle`'s own overlap), the base 6-arg body inside it.
 pub(super) fn probed(world: &World, this: Entity, mountable: Entity, base_body: bool, body: impl FnOnce() -> bool) -> bool {
-    let site = |w: &World| Site { ent: probe::ent(w, this), user: None, v: vec![("mountable", V::ent(w, mountable))] };
+    let site = |w: &World| site(w, this, mountable);
     let outer = probe::call(world, "BaseMountable.IsSeatClipping", site);
     let r = if base_body {
         let inner = probe::call(world, "BaseMountable.IsSeatClipping", site);
@@ -88,6 +88,23 @@ pub(super) fn probed(world: &World, this: Entity, mountable: Entity, base_body: 
         body()
     };
     probe::ret(outer, r)
+}
+
+fn site(world: &World, this: Entity, mountable: Entity) -> Site {
+    Site { ent: probe::ent(world, this), user: None, v: vec![("mountable", V::ent(world, mountable))] }
+}
+
+/// port: BaseMountable.IsSeatClipping(BaseMountable) past `clippingAndVisChecks` on a mountable
+/// without `eyePositionOverride` (a car module's own mount): a NullReferenceException, recorded
+/// without a result (clocks2-warp-s13: "RPC Error in RPC_WantsMount").
+#[crate::probe::hit]
+pub fn seat_clip_throws(world: &World, this: Entity, mountable: Entity) -> bool {
+    let no_eye = prefab(world, mountable).and_then(|i| i.components.mount.as_ref()).and_then(|m| m.eye).is_none();
+    let throws = no_eye && clip(world, this).is_some_and(|c| c.checks);
+    if throws {
+        probe::ret(probe::call(world, "BaseMountable.IsSeatClipping", |w| site(w, this, mountable)), V::Null);
+    }
+    throws
 }
 
 fn clipping(world: &World, this: Entity, mountable: Entity) -> bool {

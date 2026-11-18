@@ -79,7 +79,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> R
         if !crate::rpc_surface::guards::test(world, player, target, name, crate::rpc_surface::Guard::IsVisible(3.0)) {
             tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: IsVisible(3)");            return Ok(true);
         }
-        wants_mount(world, player, target);
+        wants_mount(world, player, target)?;
     } else {
         super::dismount::rpc_wants_dismount(world, player, target);
     }
@@ -89,23 +89,23 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> R
 /// port: BaseMountable.WantsMount — a vehicle's mount point defers to its vehicle
 /// (`BaseVehicle.AttemptMount`: the ideal free seat).
 #[crate::probe::hit]
-fn wants_mount(world: &mut World, player: Entity, target: Entity) {
+fn wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<(), RpcError> {
     if !crate::base::door::can_interact(world, player, false) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: CanInteract");
-        return;
+        return Ok(());
     }
     if super::dpv::refuses_mount(world, player, target) {
-        return;
+        return Ok(());
     }
     let seat = match super::vehicle_of(world, target) {
         Some(v) if !super::engine::car::seats(world, v).is_empty() => {
             if mounted_on(world, v).is_some() {
-                return;
+                return Ok(());
             }
             // port: Catapult.AttemptMount — refused while loaded (`Unused23`).
             if super::catapult::is_catapult(world, v) && flags::has(world, v, flags::UNUSED23) {
                 tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: catapult loaded");
-                return;
+                return Ok(());
             }
             let chosen = match super::snowmobile::seat(world, v, player) {
                 Some(s) => s,
@@ -115,68 +115,73 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) {
                 Some(s) => s,
                 None => {
                     tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: no free seat");
-                    return;
+                    return Ok(());
                 }
             }
         }
         _ => target,
     };
-    attempt_mount(world, player, seat);
+    attempt_mount(world, player, seat)
 }
 
 /// port: BaseMountable.AttemptMount — the checks with a subject here (seat taken, dead,
 /// `CanMountMountablesNow`, a gun's `BallistaGun.AttemptMount` ground and seat-clip checks);
 /// `HasValidDismountPosition`, the seat's clipping and the anchor distance: the pin decides.
 #[crate::probe::hit]
-pub(crate) fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
+pub(crate) fn attempt_mount(world: &mut World, player: Entity, seat: Entity) -> Result<(), RpcError> {
     if !super::waterwheel::attempt_mount(world, player, seat) {
-        return;
+        return Ok(());
     }
     if !crate::deployable::electric::computer::can_see_mount_anchor(world, player, seat) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: CanPlayerSeeMountAnchor");
-        return;
+        return Ok(());
     }
     if mounted_on(world, seat).is_some() || world.get::<Player>(player).is_none() {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: seat taken");
-        return;
+        return Ok(());
     }
     let (userid, ok) = world.get::<Player>(player).map_or((0, false), |p| {
         (p.userid, p.lifestate == crate::entity::player::life::ALIVE && !p.has(crate::combat::wounded::WOUNDED))
     });
     if !ok {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: dead or wounded");
-        return;
+        return Ok(());
     }
     let pinned = outcome(world, userid, true);
     // A gun's ground and seat-clip checks are ported: they run (and decide) under a pin too.
     if !super::ballista::can_attempt_mount(world, seat) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: BallistaGun.HasGround / IsSeatClipping");
-        return;
+        return Ok(());
     }
     let unpinned = matches!(pinned, Outcome::Unpinned);
-    let accepted = !matches!(pinned, Outcome::Reject);
-    if accepted && world.get::<super::ballista::Gun>(seat).is_none() && super::clipping::is_seat_clipping(world, seat, seat) {
+    let gun = world.get::<super::ballista::Gun>(seat).is_some();
+    // vanilla's IsSeatClipping comes before every check a Reject pin stands for
+    if !gun && super::clipping::seat_clip_throws(world, seat, seat) {
+        return Err(RpcError::InHandler("RPC_WantsMount"));
+    }
+    if !gun && super::clipping::is_seat_clipping(world, seat, seat) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: IsSeatClipping (pinned: {})", !unpinned);
         if unpinned {
-            return;
+            return Ok(());
         }
     }
     // Unpinned it decides; a replay logs where ours refuses a mount vanilla made.
     if !super::dismount_pos::has_valid_dismount_position(world, seat) && !matches!(pinned, Outcome::Reject) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: HasValidDismountPosition (pinned: {})", !unpinned);
         if unpinned {
-            return;
+            return Ok(());
         }
     }
     let pos = match pinned {
         Outcome::Reject => {
             tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: not mounted in the recording [user {userid}]");
-            return;
+            return Ok(());
         }
         Outcome::Accept { pos, parent_prefab, .. } => super::pins::pinned_world_position(world, seat, pos, parent_prefab),
         Outcome::Unpinned => anchor_position(world, seat).into(),
     };
     mount_player(world, player, seat, pos);
+    Ok(())
 }
 
 /// port: BaseMountable.MountPlayer — `RepositionPerFrame`: the player moves to the anchor, an
