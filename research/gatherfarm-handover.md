@@ -1,4 +1,30 @@
-# gatherfarm handover (2026-11-18, twenty-second pass: fix-gatherfarm21)
+# gatherfarm handover (2026-11-18, twenty-third pass: fix-gatherfarm22)
+
+fix-gatherfarm22 (off fix-gatherfarm21 ae39ee31, no master merge). Truth: staged
+out/truth-stage/gf22/curves/curves.json (RSF_TRUTH_ONLY=curves, seed 12345 / 1000; oracle only,
+not installed: nothing reads it). Vanilla: only that truth boot on 26139947-gf2, shut down by the script.
+- Curve form (goal 1): new truth oracle `CurveOracle.cs` (native `AnimationCurve.Evaluate` on the
+  live Climate curves + 9000 random curves). Native cache form (gf21) exact on every in-range
+  sample and 9000/9000 random; the old `1/dx²` form 2856–3563 of 4042 per biome, 6656/9000.
+  Scratch gf22/curvecmp.py, wrapsim.py.
+- Climate curves are wrap mode Loop both sides (placebake drops it): `rsf_farm::curve::evaluate_loop`
+  (Repeat, cache offset `t − wrapped`). Changes hours before the first key, Arctic 21–24 h, t on
+  the last key. Left: hours within 3 ulps below Arid/Jungle's first key are 1–3 ulps off.
+- repro-gf20 r1 is bigmap (2026/2000), not 1000/12345; still 328/329 (curvefit2 rerun).
+- deaths-npchits-s14 74>71, deaths3-mountpickup-s33 97>93, ids3-spoil 67>65: accepted (trailers).
+  Their temperature rows are input-limited: inventory temp ≤47 / ≤3 / ≤8893 ulps, metabolism
+  ≤2 / ≤23 / ≤25; per-tick vanilla MoveTowards temperature targets differ by 4–99 ulps on 34 of
+  54 / 31 of 69 unequal pairs (s14 / s33). TOD phase pin agrees with 16/23, 0/23, 11/20 dateTime samples.
+  s33's cause (bounded look): ours vs networked dateTime at phase 0: −70000 / −30000 ticks on the
+  first two samples (needs a phase below 0), then +3.0e6 ticks (~0.1 frame) from k≈2935 to
+  k≈23229, back to +0.34e6 after: the recorded frame dts' cumulative time departs from vanilla's
+  TOD mid-window. Not a scoring bug; next: per-frame TOD (TOD_Time.Update probe) on a capture with frames.
+- Calories (goal 2): `BasePlayer.Heal` is a probe port now; armed (scratch gf22/probes-heal.toml)
+  on combat3-metabolism-s2: 30 paired, 28 equal, 2 off by 1 ulp — heals are not the cause. The
+  calories/hydration excess ratio 5.6 = heartrate burn (0.375 vs 1/15). `MetabolismAttribute.MoveTowards`
+  is a probe port (fTarget/fRate; scratch gf22/probes-mt.toml): heartrate targets differ per tick
+  (e.g. 0.3505 vs 0.4829): `estimatedSpeed2D` at the metabolism tick. Next: pair
+  BasePlayer.UpdateEstimatedVelocity probes around those ticks.
 
 fix-gatherfarm21 (off fix-gatherfarm20 62556617, merged origin/master 418f42e4). Truth: staged
 out/truth-stage/gf21/unitymath_icalls.json (RSF_TRUTH_ONLY, seed 12345; AnimationCurve icalls;

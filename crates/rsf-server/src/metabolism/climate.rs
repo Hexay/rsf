@@ -1,5 +1,6 @@
 //! `Climate.GetTemperature`: the biome's `ClimateParameters.Temperature` curve at the TOD hour,
-//! blended toward the second-strongest biome by its weight. Curves: placebake `--climate`
+//! blended toward the second-strongest biome by its weight. Curves (wrap mode Loop, truth
+//! `curves.json`; the bake drops it): placebake `--climate`
 //! (`config::DEFAULT_CLIMATE`); hour: `TOD_Sky.Cycle.Hour` (`super::tod`, from the restored
 //! EnvSync's `environment.dateTime` and the baked TOD_Time). Weather does not enter it.
 
@@ -9,7 +10,7 @@ use serde_json::Value;
 
 use super::tod::{TimeCurves, TodClock};
 use crate::entity::saved::Restored;
-use crate::math::curve::evaluate;
+use crate::math::curve::evaluate_loop;
 use crate::populate::Spawner;
 
 /// `Climate.climateLookup` order, `TerrainBiome.TypeToIndex`.
@@ -90,8 +91,8 @@ pub fn temperature_at(world: &World, at: PVec3, hour: f32) -> Option<f32> {
     let first = layers.biome.max_type(x, z, !0);
     let second = layers.biome.max_type(x, z, !first);
     let t = layers.biome.biome(x, z, second);
-    let a = evaluate(&c.curves[index(first)], hour);
-    let b = evaluate(&c.curves[index(second)], hour);
+    let a = evaluate_loop(&c.curves[index(first)], hour);
+    let b = evaluate_loop(&c.curves[index(second)], hour);
     Some(crate::math::mathf::lerp_exact(a, b, t))
 }
 
@@ -106,10 +107,10 @@ mod tests {
         let c = Climate::from_json(json).unwrap();
         assert_eq!(index(2), 1, "Temperate");
         assert_eq!(index(8), 3, "Arctic");
-        assert_eq!(evaluate(&c.curves[index(2)], 14.0), 22.0);
+        assert_eq!(evaluate_loop(&c.curves[index(2)], 14.0), 8.0, "the last key wraps to the first");
         // Not exactly 15: the native cache rounds 1/dx before squaring it.
-        assert!((evaluate(&c.curves[index(2)], 7.0) - 15.0).abs() < 1e-5, "flat tangents: the midpoint");
-        assert_eq!(evaluate(&c.curves[index(8)], 12.0), -35.0);
+        assert!((evaluate_loop(&c.curves[index(2)], 7.0) - 15.0).abs() < 1e-5, "flat tangents: the midpoint");
+        assert_eq!(evaluate_loop(&c.curves[index(8)], 12.0), -35.0);
         assert!(c.curves[index(1)].is_empty(), "absent biome");
     }
 }

@@ -83,7 +83,7 @@ pub(super) fn health(world: &World, e: Entity) -> f32 {
 
 /// port: BasePlayer.Heal + BaseCombatEntity.Heal — a crawler books what it healed; the health
 /// setter, then `SendNetworkUpdate`.
-#[crate::probe::hit]
+#[crate::probe::port(this = e)]
 pub fn heal(world: &mut World, e: Entity, amount: f32) {
     let before = health(world, e);
     set_any_health(world, e, before + amount);
