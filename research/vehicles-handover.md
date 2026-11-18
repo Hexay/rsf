@@ -137,7 +137,15 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     not in window.sav), but its pager's held entity 30506 is saved. Pin `held` (tools/replay
     probe_held.rs: saved uids in an unsaved pin's probed `Kill` cascade) → `loot::unsaved_held`
     kills them in the crate's `on_destroy`. Its rolled contents stay unseedable (not compared).
-  - populate/pinned.rs is 304 lines (was 303): split it next time it grows.
+  - Next (vehicles40):
+    1. When batch 24 lands, merge origin/master into fix-vehicles39 and re-check deaths4,
+       rotport and social2-poi-s38 scores.
+    2. Goal 3: the player's 5 s `UpdateNetworkGroup` invoke must start in the respawn frame
+       (social2-poi-s38 conn 1 #76; vanilla 35.80, ours 35.858 + an extra own GroupChange). See the
+       vehicles38 bullet below; code: entity/respawn.rs `RespawnAt`, entity/network.rs. Try
+       master's `RSF_WATCH` / `replay statediff --watch` and probe `stack`/`callees`/`when` /
+       `+rsf.trace` before writing temporary traces.
+    3. Split populate/pinned.rs (304 lines, over the 300 limit).
 
 - vehicles38 (1 Regress-Accept: social2-poi-s38):
   - s38 73 vs 55: per-action diff (d56efcde vs b85cc483 binaries) = 18 heli-death rows, not sinks
