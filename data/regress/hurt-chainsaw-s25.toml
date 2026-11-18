@@ -27,7 +27,7 @@ max_differ = 30
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 140
+max_state_diffs = 139
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

@@ -109,7 +109,7 @@ pub fn on_died(world: &mut World, e: Entity, _info: &HitInfo) {
     if !marker.is_empty() {
         crate::events::spawn(world, &marker, b.pos.into());
     }
-    crate::events::heli::wreck::create_gibs_from(world, &gib_path, &gibs, b.pos, b.rot, PVec3::ZERO);
+    let group = crate::events::heli::wreck::create_gibs_from(world, &gib_path, &gibs, b.pos, b.rot, PVec3::ZERO);
     let fireball = world.resource::<crate::truth::Prefabs>().id_of(&fire_path);
     for _ in 0..12 - max_crates {
         let s = sphere(world);
@@ -117,6 +117,8 @@ pub fn on_died(world: &mut World, e: Entity, _info: &HitInfo) {
         let f = fireball.and_then(|id| crate::weapons::fireball::spawn_fireball(world, id, at, None));
         let v = s * crate::rand::range(world, ON_DIED, 3.0, 10.0);
         if let Some(f) = f {
+            // Physics.IgnoreCollision(fireball, gib) for every gib
+            world.entity_mut(f).insert(crate::item_physics::gib::IgnoresGibs(group));
             crate::item_physics::launch(world, f, v);
         }
     }
@@ -131,6 +133,7 @@ pub fn on_died(world: &mut World, e: Entity, _info: &HitInfo) {
             crate::item_physics::launch(world, c, v);
             let lock = fireball.and_then(|id| crate::weapons::fireball::spawn_fireball(world, id, at, None));
             crate::events::heli::wreck::set_locking_ent(world, c, lock);
+            crate::plugins::combat_hooks::crate_spawned(world, e, c);
         }
     }
     super::scientists::kill_spawned_scientists(world, e);

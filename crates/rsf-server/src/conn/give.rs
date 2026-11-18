@@ -28,6 +28,7 @@ pub fn run(world: &mut World, caller: Entity, sub: &str, args: &str) -> Option<O
         "giveid" => giveid(world, caller, &args),
         "giveto" => giveto(world, caller, &args),
         "giveall" => giveall(world, caller, &args),
+        "givebp" => give_bp(world, caller, &args),
         _ => return None,
     })
 }
@@ -149,6 +150,29 @@ fn giveid(world: &mut World, player: Entity, args: &Args) -> Option<String> {
     note_inv(world, player, itemid, n);
     let name = display_name(world, itemid);
     announce(world, player, n, &name, false);
+    None
+}
+
+/// port: ConVar.Inventory.giveBp — `{item}` (partial name): one `blueprintbase` targeting it, no
+/// ownership.
+#[crate::probe::hit]
+fn give_bp(world: &mut World, player: Entity, args: &Args) -> Option<String> {
+    let defs = world.resource::<ItemDefinitions>();
+    let Some((target, short)) = defs.by_partial_name(args.get(0)).map(|d| (d.itemid, d.shortname.clone())) else {
+        return Some(format!("Could not find item: {}", args.get(0)));
+    };
+    let base = defs.by_name("blueprintbase").map(|d| d.itemid)?;
+    if world.resource::<crate::truth::blueprints::Blueprints>().get(target).is_none() {
+        return Some(format!("{short} has no blueprint!"));
+    }
+    let mut item = create(world, base, 1)?;
+    item.instance_data.get_or_insert_with(Default::default).blueprint_target = target;
+    crate::item_create::virgin_spawn(world, &mut item, false);
+    if give_item(world, player, item).is_err() {
+        return Some(INVENTORY_FULL.into());
+    }
+    note_inv(world, player, base, 1);
+    announce(world, player, 1, &format!("{short} blueprint"), false);
     None
 }
 

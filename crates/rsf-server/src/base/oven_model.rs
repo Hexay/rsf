@@ -244,6 +244,10 @@ impl OvenEnv for WorldEnv<'_> {
         let item = rsf_plugins::HookItem { item_id: fuel.itemid, amount: fuel.amount, skin: fuel.skin };
         crate::plugins::action_hooks::fuel_consume(self.world, self.e, fuel.uid, item)
     }
+
+    fn on_find_burnable(&mut self, _o: &ovens::Oven) -> Option<u64> {
+        crate::plugins::action_hooks::find_burnable(self.world, self.e)
+    }
 }
 
 /// An item definition as the ovens read it (compostable: fertilizer, 300 s, 29–31°).

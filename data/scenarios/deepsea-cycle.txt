@@ -1,0 +1,9 @@
+# Deep sea open and close (docs/server/EVENTS.md § Deep sea): `deepsea.open` on the closed manager,
+# its content, spawn groups and nav meshes until Open, then `deepsea.settimetowipe 20` (radiation
+# phase, wipe steps) down to the close and its kills; manager, roots and group spawns dumped every
+# second while open or busy.
+1 weather.ocean_scale 0
+2 rsf.deepsearefs
+40 deepsea.open
+4700 deepsea.settimetowipe 20
+36-7580/32 rsf.dumpev

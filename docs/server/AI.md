@@ -18,11 +18,13 @@ senses, prefab params, RNG sites), `research/ai/locomotion.md` (navmesh), `resea
 | Guards: IsHealthBelow, HasTarget, IsAfraidOfTarget, TargetIsInSafeZone, IsTargetInWater (non-players), TargetInRange (no player prediction), IsNavmeshReady | `life/script.rs` (oracle host), `rsf-server animal/brain/host.rs` | life oracle |
 | Senses: NPCTeam stances, CanTarget, FindTarget, ShouldRefreshFast, NoteAttacker, TrySetTarget, TickTargeting (score + `BaseEntity.Distance` = OBB closest point) | `senses.rs` | life oracle |
 | Sight: `SenseComponent.Tick` (refresh interval, sphere query, `UpdateEntityVisibility` → `IsInAnyRange` cone/rectangle/touch, LOS for players, clarity), `VisibilityStatus` upkeep and forgetting, Dictionary slot order, Hurt's simulated sighting | `vision/` | sight oracle |
+| Scientist2FSM graph (`InitShared`, `AddTickBranchingTrans`, shared guard instances), State_Patrol (`TrySetPatrolDestination`), State_PatrolIdle, `overrideDirectionWS` rotation | `scientist/`, `agent/tick.rs` | unit (`tests/scientist.rs`); not wired in the server |
 | Blackboard, NPCEncounterTimer | `blackboard.rs`, `encounter.rs` | unit |
 | `UnityEngine.Random` (xorshift128) | `rng.rs` | life oracle (state after every call) |
 | Navmesh queries, corridors (`RecastWrapper.Corridor*`), runtime tile/door edits, tile builds | `rsf-nav` | nav oracle, `+rsf.navtiles` |
 
-Not ported: hearing, food/fire detection, allies; the eye transform's matrix → quaternion step
+Not ported: Scientist2's target states (Search, Rush, DogFight, cover, PopOut, Flank, grenades,
+Surprised) and its target guards' bodies, the `isScientist` eye-facing rotation; hearing, food/fire detection, allies; the eye transform's matrix → quaternion step
 (≤ 2 ulps of clarity); Wolf2/critter FSMs, steering agents' `RotateTowardsFlat`.
 
 ## Oracles
@@ -146,7 +148,24 @@ save). Without the records, every tile queues and lands on the first tick.
 Native independent navmeshes: `NavMesh::empty` (`CreateEmptyNavMesh`, lo-res params,
 world-space for static ones) in `NpcAi.ind`; helper queries route by
 `IndependantNavmesh.FindNavmeshAtPosition`, NPC agents bind at spawn (`agent::bind_at`,
-`Body.bound`). TODO: rebinds on OnEnable/anchor loss, moving navmeshes' nav space.
+`Body.bound`). Rebinds: OnEnable and an unanchored `isOnNavMesh` go through the host's
+`BindNavmeshAt`; the tick's anchor loss (`EnsureAnchorValidAfterTileRebuild` → `TryBindNavmesh`)
+stops the tick there when `defer_rebind` is set (`rebind_pending`), the host binds at the body
+and `Agent::resume_tick` finishes it on that mesh (rsf-ai `agent/bind.rs`; Gen1 NPCs opt in;
+`CalculatePath`'s own anchor check still rebinds on the bound mesh). Moving navmeshes
+(`canMove`): `Agent.space` (`agent/space.rs`, `IndependantNavmesh.Transform*`: build-time and
+current matrices, two Mono multiplies each way) places the body and the look direction; the host
+supplies the matrices. TODO: the native `Matrix4x4.inverse` / `worldToLocalMatrix` bits.
+Runtime registration (`navbuild/runtime.rs`, `RustNavigation.AddNavmesh`/`RemoveNavmesh`):
+`buildOnEnable` entity prefabs (indnav.json `prefabs`: the ghost ships, `canMove` → built and
+landed synchronously at spawn) and deep sea islands (EVENTS.md § Deep sea; tiles queued row by
+row) append to the registry; a kill marks the slot removed (indices are shared with `NpcAi.ind`).
+API (all no-ops without `rsf.npc.live` navigation, `runtime::live`): `nav_at(world, e, pos, rot,
+size, can_move, hi_res)` builds an `IndNav` over entity `e`'s node (prefab-space pose);
+`add(world, nav, synchronous) -> Option<usize>`; `remove(world, i)`; `is_built(world, i)`;
+`building_at(world, p)` (`FindNavmeshAtPosition` + `!IsBuilt`); `OwnNav(i)` on the registering
+entity. Moving navmeshes still build in world space at the spawn pose (`buildTimeTransform` =
+the pose then, so nav space = world space until the entity moves).
 
 ## Server
 

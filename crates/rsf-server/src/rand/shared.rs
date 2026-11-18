@@ -32,12 +32,20 @@ pub struct Shared {
     seed: i32,
     /// tools/tap RandIsolate's per-type streams (the census sees none of their draws).
     isolated: HashMap<&'static str, UnityRandom>,
+    /// Vanilla's id of the NPC whose brain draws now ([`with_owner`]; 0 = any draw of the key).
+    owner: u64,
 }
 
 impl Shared {
     pub fn new(seed: i32, start: u64, fill: Vec<Draw>) -> Self {
         let g = UnityRandom::init_state(seed);
-        Self { g, start, fill, next: 0, taken: Vec::new(), unmatched: Vec::new(), seed, isolated: HashMap::new() }
+        Self { g, start, fill, next: 0, taken: Vec::new(), unmatched: Vec::new(), seed, isolated: HashMap::new(), owner: 0 }
+    }
+
+    /// A census draw ours' current owner may take: one recorded for another NPC is not (vanilla's
+    /// queue thinks NPCs ours doesn't run: their timer draws interleave the crew's).
+    fn fits(&self, d: &Draw, key: &str) -> bool {
+        d.key == key && (self.owner == 0 || d.ent == 0 || d.ent == self.owner)
     }
 
     /// Positions the stream for ours' `n` draws of `key` (one call) at census frame `f`: vanilla's
@@ -49,11 +57,11 @@ impl Shared {
         }
         let n = self.frame_span(f);
         let span = &self.fill[self.next..];
-        let hit = (0..n).find(|&i| !self.taken[i] && span[i].key == key);
+        let hit = (0..n).find(|&i| !self.taken[i] && self.fits(&span[i], key));
         match hit {
             Some(i) => {
                 self.g.s = span[i].s0;
-                let rest: Vec<usize> = (i..n).filter(|&j| !self.taken[j] && span[j].key == key).take(n_draws).collect();
+                let rest: Vec<usize> = (i..n).filter(|&j| !self.taken[j] && self.fits(&span[j], key)).take(n_draws).collect();
                 for j in rest {
                     self.taken[j] = true;
                 }
@@ -71,8 +79,14 @@ impl Shared {
     /// Moves `next` to census frame `f`'s first draw; the frame's draw count.
     fn frame_span(&mut self, f: i64) -> usize {
         if self.fill.get(self.next).is_some_and(|d| d.f < f) {
+            let from = self.next;
             while self.fill.get(self.next).is_some_and(|d| d.f < f) {
                 self.next += 1;
+            }
+            if tracing::enabled!(target: "lockstep", tracing::Level::DEBUG) {
+                for (i, d) in self.fill[from..self.next].iter().enumerate().filter(|(i, _)| !self.taken.get(*i).copied().unwrap_or(false)) {
+                    tracing::debug!(target: "lockstep", "census: ours skipped {} at frame {} (#{})", d.key, d.f, from + i);
+                }
             }
             self.taken.clear();
         }
@@ -112,6 +126,17 @@ impl Shared {
         self.seek(frame as i64 - self.start as i64, key, 1);
         *s = self.g.s;
     }
+}
+
+/// `f` drawing as NPC `owner`'s brain (vanilla's net id): census draws recorded for another NPC are skipped.
+pub fn with_owner<R>(world: &mut World, owner: u64, f: impl FnOnce(&mut World) -> R) -> R {
+    let set = |world: &mut World, o: u64| world.get_resource_mut::<Shared>().map(|mut s| std::mem::replace(&mut s.owner, o));
+    let prev = set(world, owner);
+    let r = f(world);
+    if let Some(p) = prev {
+        set(world, p);
+    }
+    r
 }
 
 /// The shared generator positioned for `key`'s draw, if lockstep has one.
@@ -161,7 +186,21 @@ mod tests {
     use super::*;
 
     fn draw(key: &str, n: u32) -> Draw {
-        Draw { f: 0, site: key.into(), key: key.into(), s0: [n; 4] }
+        Draw { f: 0, site: key.into(), key: key.into(), s0: [n; 4], ent: 0 }
+    }
+
+    #[test]
+    fn an_owner_skips_other_npcs_draws() {
+        let fill = vec![Draw { ent: 7, ..draw("T", 1) }, Draw { ent: 9, ..draw("T", 2) }, draw("T", 3)];
+        let mut s = Shared::new(1, 0, fill);
+        s.owner = 9;
+        s.seek(0, "T", 1);
+        assert_eq!(s.g.s, [2; 4]);
+        s.seek(0, "T", 1);
+        assert_eq!(s.g.s, [3; 4], "an unowned draw fits anyone");
+        s.owner = 0;
+        s.seek(0, "T", 1);
+        assert_eq!(s.g.s, [1; 4]);
     }
 
     #[test]

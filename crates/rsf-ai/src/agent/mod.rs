@@ -4,9 +4,11 @@
 //! navmeshes). Not ported: the unbatched Mono path (swimmers, door openers, scientists), swimming,
 //! the physics ground resample in `SamplePositionPoly` (docs/server/AI.md § Locomotion boundary).
 
+mod bind;
 pub mod burst;
 mod path;
 pub mod rotation;
+pub mod space;
 pub mod tick;
 
 pub use path::DestParams;
@@ -105,6 +107,14 @@ pub struct Agent {
     pub paused: bool,
     /// The first unported branch this agent took (the oracle fails the life on it).
     pub unported: Option<&'static str>,
+    /// A moving independent navmesh's nav space (None: nav = world); the host refreshes its
+    /// current matrices before each tick.
+    pub space: Option<space::NavSpace>,
+    /// `overrideDirectionWS`.
+    pub override_dir: Option<V3>,
+    /// The host resolves anchor-loss rebinds (bind.rs); `rebind_pending` = one is due.
+    pub defer_rebind: bool,
+    pub rebind_pending: bool,
 }
 
 impl Agent {
@@ -151,20 +161,16 @@ impl Agent {
             gait_penalty: 0,
             paused: false,
             unported: None,
+            space: None,
+            override_dir: None,
+            defer_rebind: false,
+            rebind_pending: false,
             p,
         };
         a.try_bind(nav);
         a.prev = a.next;
         a.sync_world();
         a
-    }
-
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.OnEnable
-    /// Re-enabled with the owner's transform at `position`: rebinds there, not at the old `next`.
-    pub fn enable(&mut self, nav: &NavMesh, position: V3) {
-        self.position = position;
-        self.try_bind(nav);
-        self.sync_world();
     }
 
     fn unported(&mut self, what: &'static str) {
@@ -182,33 +188,7 @@ impl Agent {
 
     /// `nextPosition`.
     pub fn next_position(&self) -> V3 {
-        if self.current_poly() != 0 { self.next } else { self.position }
-    }
-
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.TryBindNavmesh
-    fn try_bind(&mut self, nav: &NavMesh) {
-        self.seen_tiles = -1;
-        self.stamp = 0;
-        self.anchor_data = -1;
-        self.next = self.position;
-        let hit = self.sample_inner(nav, self.next, 10.0, true);
-        if let Some((h, _)) = hit {
-            self.next = h;
-        }
-        self.anchor(hit.map_or(0, |h| h.1), self.next);
-        self.prev = self.next;
-    }
-
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.AnchorCorridor
-    fn anchor(&mut self, poly: u64, pos: V3) {
-        self.corridor.reset(poly, pos);
-    }
-
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SyncWorldPosWithNavPos
-    fn sync_world(&mut self) {
-        if self.p.update_position {
-            self.position = math::add(self.next, [0.0, self.p.base_offset, 0.0]);
-        }
+        if self.current_poly() != 0 { self.next } else { space::to_nav(self.space.as_ref(), self.position) }
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.ResetPath

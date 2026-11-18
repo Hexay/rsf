@@ -11,6 +11,11 @@ pub struct GibPiece {
     pub group: u32,
 }
 
+/// A body `Physics.IgnoreCollision`'d against every piece of one `CreateGibs` group (the heli
+/// wreck's flung fireballs).
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IgnoresGibs(pub u32);
+
 /// The last `CreateGibs` group handed out.
 #[derive(Resource, Debug, Default)]
 struct GibGroups(u32);

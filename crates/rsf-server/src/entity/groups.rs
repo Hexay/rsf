@@ -133,8 +133,13 @@ pub struct SubscriberIndex(pub HashMap<ConnId, Entity>);
 pub struct GlobalBroadcast;
 
 pub fn set_global_broadcast(world: &mut World, e: Entity) {
+    set_global_broadcast_in(world, e, crate::entity::visibility::GLOBAL_GROUP);
+}
+
+/// [`set_global_broadcast`] into `GetGlobalNetworkGroup(globalNetworkBehavior)`'s group.
+pub fn set_global_broadcast_in(world: &mut World, e: Entity, group: u32) {
     world.entity_mut(e).insert(GlobalBroadcast);
-    switch_group(world, e, crate::entity::visibility::GLOBAL_GROUP);
+    switch_group(world, e, group);
 }
 
 /// port: Networkable.SwitchGroup (+ OnGroupTransition, OnNetworkGroupChange's cache

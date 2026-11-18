@@ -47,7 +47,9 @@ namespace Rsf.Tap
                 if (now < (float)values[i] && f != _from) continue;
                 var action = (Delegate)AccessTools.Field(keys[i].GetType(), "action").GetValue(keys[i]);
                 var target = action?.Target;
-                var id = target is BaseNetworkable n && n.net != null ? n.net.ID.Value : 0;
+                // a brain's invokes (TickMovement) name its NPC: by place alone a spawn-frame run has no owner
+                var owner = target is BaseAIBrain b ? b.GetBaseEntity() : target as BaseNetworkable;
+                var id = owner != null && owner.net != null ? owner.net.ID.Value : 0;
                 var kt = keys[i].GetType();
                 var repeat = (float)AccessTools.Field(kt, "repeat").GetValue(keys[i]);
                 var random = (float)AccessTools.Field(kt, "random").GetValue(keys[i]);

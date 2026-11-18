@@ -16,7 +16,7 @@ console = false
 "window.sav" = "2d8557fbe0a3b15515b629fa31f73a9383c609ecf15dfa83956d7a317edff32d"
 
 [expect]
-max_differ = 10
+max_differ = 8
 max_unmapped = 2
 max_kicked = 1
 max_unequal_probes = 0
@@ -44,6 +44,7 @@ absent = [
     "rpc server_getclanmetadata missing destroy chicken @ clan_manager: -",
     "rpc server_invite missing destroy chicken @ clan_manager: -",
     "ConsoleCommand missing console chat.add2 @ -: -",
+    "rpc rpc_wantsmount missing update @ 4module_car_spawned.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy frog @ -: -",
@@ -52,7 +53,6 @@ causes = [
     "rpc notifydebugcameraended extra rpc client_receiveteaminfo @ -: -",
     "rpc rpc_reqforceswapseat missing destroy frog @ rock.entity: -",
     "rpc rpc_wantsdismount missing rpc client_receiveteaminfo @ modularcarpassengerseatleft: -",
-    "rpc rpc_wantsmount missing update @ 4module_car_spawned.entity: -",
     "rpc server_requestvalidmissionsupdate extra rpc client_receiveteaminfo @ -: -",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]

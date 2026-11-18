@@ -21,11 +21,11 @@ console = false
 "window.sav" = "e6d5d53d549e0e485f63da8efc46f725cbea420ac195685dd7c67c5f9c2d2380"
 
 [expect]
-max_differ = 75
+max_differ = 74
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 3956
-max_state_diffs = 304
+max_state_diffs = 301
 absent = [
     "ConsoleCommand extra destroy cow @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -94,6 +94,7 @@ absent = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack ProjectileHack: Missing ID (#)",
     "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ chickencoop.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_open_dashboard missing rpc rpc_openlootpanel @ mlrs.entity: -",
+    "rpc playerattack missing note.inv @ player_corpse: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -145,7 +146,6 @@ causes = [
     "rpc moveitem missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "rpc onprojectileattack missing destroy boar.corpse @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc paste missing destroy lasersight.entity @ copy_paste: -",
-    "rpc playerattack missing note.inv @ player_corpse: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc reload missing destroy boar.corpse @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc requestanimalstats missing effect damage @ chickencoop.deployed: -",
     "rpc requestanimalstats missing spawn building_planner.entity @ cow: -",

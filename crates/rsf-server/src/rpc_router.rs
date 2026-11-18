@@ -89,6 +89,7 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
         || crate::notify::contacts_rpc::on_rpc(world, player, target, msg)?
         || crate::clans::rpc::on_rpc(world, player, target, msg)?
         || crate::livestock::on_rpc(world, player, target, msg)?
+        || crate::events::excavator_signal::on_rpc(world, player, target, msg)?
         || on_entity_rpc(world, player, target, msg)
     {
         return Ok(());
@@ -162,6 +163,7 @@ fn on_gameplay_rpc(
         pickup::PICKUP_EAT => Ok(pickup::on_collectible(world, player, target, true)),
         panel::RPC_OPEN_LOOT => Ok(panel::rpc_open_loot(world, player, target)
             || crate::loot::container_io::rpc_open_loot(world, player, target)
+            || crate::io::industrial::crafter_rpc::rpc_open_loot(world, player, target)
             || crate::deployable::display::vending::rpc_open_loot(world, player, target)),
         crate::loot::drone::SV_OPEN_STORAGE => Ok(crate::loot::drone::sv_open_storage(world, player, target)),
         crate::persist::sleeper_loot::RPC_LOOT_PLAYER => Ok(

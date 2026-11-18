@@ -41,6 +41,7 @@ pub(super) fn new_agent(nav: &rsf_nav::NavMesh, prefab: &rsf_npc::prefab::NpcPre
     let mut a = rsf_ai::agent::Agent::new(nav, prefab.agent.clone()?, home, q);
     a.set_acceleration(prefab.acceleration);
     a.p.angular_speed = prefab.turn_speed;
+    a.defer_rebind = true;
     Some(a)
 }
 
@@ -58,8 +59,23 @@ impl Live<'_> {
     pub fn agent_frame(&mut self) {
         let dt = self.w.resource::<crate::sim::SimTime>().delta;
         let time = self.now();
+        let fr = Frame { dt, smooth_dt: dt, time };
         if let (true, Some(a), Some(nav)) = (self.b.agent_on, &mut self.b.agent, self.nav) {
-            a.tick(nav, Frame { dt, smooth_dt: dt, time });
+            a.tick(nav, fr);
+        }
+        if self.b.agent.as_ref().is_some_and(|a| a.rebind_pending) {
+            self.rebind();
+            let nav = self.nav;
+            if let Some(a) = &mut self.b.agent {
+                let space = a.space;
+                a.resume_tick(nav, space, fr);
+                let synced = (a.p.update_position && a.current_poly() != 0 && !a.paused).then_some(a.position);
+                if synced.is_some_and(|p| self.move_body(p)) {
+                    colliders::move_colliders(self.w, self.e);
+                }
+            }
+        }
+        if let (true, Some(a)) = (self.b.agent_on, &self.b.agent) {
             let f = self.w.resource::<crate::sim::SimTime>().frame;
             tracing::trace!(target: "rsf_server::npc", "npc agent f{f} {} following {} speed {} desired {} next {:?} corners {:?}", self.uid, a.following, a.speed, a.desired, a.next, a.corners());
         }
@@ -114,8 +130,7 @@ impl Live<'_> {
     }
 
     /// `TryBindNavmesh`'s `BindNavmeshAt(AgentTransform.position)`, before the agent re-anchors on
-    /// the mesh it picks. TODO: the agent's own anchor-loss rebind (`EnsureAnchorValidAfterTileRebuild`)
-    /// stays on the bound mesh.
+    /// the mesh it picks; also the agent's deferred anchor-loss rebind (rsf-ai agent/bind.rs).
     fn rebind(&mut self) {
         if self.b.agent.is_some() {
             self.b.bound = self.navs.bind_at(self.me());
@@ -188,7 +203,8 @@ impl AgentHost for Live<'_> {
         if !flag {
             a.reset_path();
         } else if !was && let Some(nav) = self.nav {
-            a.enable(nav, me);
+            let space = a.space;
+            a.enable(nav, me, space);
             if a.p.update_position {
                 let p = a.position;
                 if self.move_body(p) {

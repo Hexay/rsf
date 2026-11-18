@@ -208,8 +208,14 @@ fn do_tick(world: &mut World, time: f32) {
         if a.repeat >= 0.0 {
             let mut next = reschedule(time, due, a.repeat);
             if a.random > 0.0 {
-                let key = census_key(world, a.key.method, a.key.sender, a.id);
-                next += crate::rand::keyed_range(world, DO_TICK, &key, -a.random, a.random);
+                next += match crate::rand::jitter::pinned(world, a.key.method, a.id, a.random) {
+                    Some(v) => v,
+                    None => {
+                        let key = census_key(world, a.key.method, a.key.sender, a.id);
+                        crate::rand::keyed_range(world, DO_TICK, &key, -a.random, a.random)
+                    }
+                };
+                tracing::trace!(target: "rsf_server::invoke", "invoke jitter t {time} due {due} next {next}");
             }
             world.resource_mut::<InvokeHandler>().dues[i] = next;
         } else {

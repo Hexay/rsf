@@ -12,9 +12,15 @@ use crate::entity::bounds::WorldTransform;
 use crate::math::unity::{euler, euler_angles};
 
 /// Whether `DoBuild` parents a `setSocketParent` deployable to `target`
-/// (`SupportsChildDeployables`: planters here; building blocks are `building::planner`'s).
+/// (`SupportsChildDeployables`: the classes answering a plain `true`; building blocks are
+/// `building::planner`'s).
+// TODO: ContainerIOEntity / HarborProximityEntity (prefab field), DecayEntity (parent's ForceDeployableSetParent)
 pub fn supports_child_deployables(world: &World, target_prefab: u32) -> bool {
-    world.resource::<crate::truth::Prefabs>().get(target_prefab).is_some_and(|p| p.is("PlanterBox"))
+    const TRUE: [&str; 14] = [
+        "PlanterBox", "Workbench", "BaseOven", "BoxStorage", "BuildingPrivlidge", "Door", "DropBox", "EaselDeployable", "Fridge", "HitchTrough", "Locker",
+        "VendingMachine", "BaseVehicleModule", "CargoShip",
+    ];
+    world.resource::<crate::truth::Prefabs>().get(target_prefab).is_some_and(|p| TRUE.iter().any(|c| p.is(c)))
 }
 
 /// port: BaseEntity.SetParent(entity, worldPositionStays: true) for a growable placed in a

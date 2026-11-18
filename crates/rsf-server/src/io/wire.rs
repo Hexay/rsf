@@ -139,7 +139,13 @@ pub fn rpc_make_connection(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
         c => c,
     };
     connect_lines(world, output, input, &m, colour);
-    with_io(world, |io| rsf_io::conn::connect_to(io, out_id, in_id, m.output_index, m.input_index));
+    with_io(world, |io| {
+        rsf_io::conn::connect_to(io, out_id, in_id, m.output_index, m.input_index);
+        if ty == rsf_io::graph::IoType::Industrial as i32 {
+            rsf_io::conveyor::notify_industrial_network_changed(io, in_id);
+            rsf_io::conveyor::notify_industrial_network_changed(io, out_id);
+        }
+    });
     Ok(())
 }
 

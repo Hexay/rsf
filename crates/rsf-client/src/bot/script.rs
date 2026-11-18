@@ -68,9 +68,9 @@ pub enum Step {
     Swing(i32, String, u32),
     /// `swipe <itemid> <prefab>` (script_ent.rs).
     Swipe(i32, String),
-    /// `wire|hose <out prefab> <out slot> <in prefab> <in slot>` (script_wire.rs); the last field
-    /// is `hose`.
-    Wire(String, i32, String, i32, bool),
+    /// `wire|hose|pipe <out prefab> <out slot> <in prefab> <in slot>` (script_wire.rs); the last
+    /// field is the tool's itemid.
+    Wire(String, i32, String, i32, i32),
     /// `drive <prefab> <ms> [buttons]` (script_ent.rs).
     Drive(String, u64, i32),
     /// `only <bot> <step…>`: the step for bot index `bot` only; the others skip it.
@@ -142,7 +142,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "fill" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "drive" => Step::Drive(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(crate::movement::buttons::FORWARD), |s| num(Some(s), line))?),
-            "wire" | "hose" => Step::Wire(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?, verb == "hose"),
+            "wire" | "hose" | "pipe" => Step::Wire(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?, super::script_wire::tool(verb)),
             "rpcs" => {
                 let (prefab, method) = (word(w.next(), line)?, word(w.next(), line)?);
                 let texts: Vec<String> = w.map(|t| if t == "\"\"" { String::new() } else { t.to_owned() }).collect();
@@ -230,7 +230,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         }
         Step::Swing(item, prefab, n) => script_ent::swing(bot, *item, prefab, *n).await,
         Step::Swipe(item, prefab) => script_ent::swipe(bot, *item, prefab).await,
-        Step::Wire(o, ok, i, ik, hose) => super::script_wire::wire(bot, (o, *ok), (i, *ik), *hose).await,
+        Step::Wire(o, ok, i, ik, tool) => super::script_wire::wire(bot, (o, *ok), (i, *ik), *tool).await,
         Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,
         Step::Only(idx, step) if *idx == bot.idx => Box::pin(run_step(bot, step)).await,
         Step::Only(..) => Ok(()),

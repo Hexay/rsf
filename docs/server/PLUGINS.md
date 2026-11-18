@@ -197,7 +197,9 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   once per managed call, kept as is while it matches. After the call a changed container (items,
   amounts, skins, slots, capacity) goes back whole (`set_container` → `plugins/writes.rs
   apply_set`: same uid and item = kept, others removed, new ones get server uids). Items with
-  `Item.Remove` pending (position -1) count as gone. OnLootSpawn applies its edits at once.
+  `Item.Remove` pending (position -1) count as gone. OnLootSpawn applies its edits at once. A
+  `LootableCorpse`'s `containers` (main, wear, belt) mirror `PlayerCorpse` the same way, read
+  where the proxy is seen; each is asked by `net id | (slot + 1) << 56` (`plugins::view::corpse_slot`).
 
 Network and CUI (`RsfHost/NetServer.cs`, `plugins/net.rs`):
 - The stand-in's `Network.Net.sv` is `NetServer`: vanilla's own NetWrite/ClientRPC bodies build

@@ -13,7 +13,7 @@ namespace Rsf.Tap
     /// <summary>
     /// RSF_DET_RANDLOG=1: every method of the game assemblies that calls UnityEngine.Random gets
     /// RandTap's state-around-call record, to det-rand.jsonl, from the server-start frame:
-    /// {"f","site","s0","s1"} per main-thread call that drew (a nested caller logs after its callee);
+    /// {"f","site","s0","s1"[,"ent"]} per main-thread call that drew (a nested caller logs after its callee);
     /// draws between records that no patched method owns come out as "unlogged before:&lt;method&gt;"
     /// or "unlogged phase:&lt;player-loop phase&gt;".
     /// Names the draw site where two runs' Random states part (research/determinism-spike.md).
@@ -88,14 +88,19 @@ namespace Rsf.Tap
             if (_depth++ == 0) Unlogged("before:" + Name(__originalMethod), __state);
         }
 
-        private static Exception Finalizer(Exception __exception, Random.State __state, MethodBase __originalMethod)
+        private static Exception Finalizer(Exception __exception, Random.State __state, MethodBase __originalMethod, object __instance)
         {
             if (Thread.CurrentThread.ManagedThreadId != _main) return __exception;
             _depth--;
             var s1 = Random.state;
-            if (!s1.Equals(__state)) Write(Name(__originalMethod), __state, s1);
+            if (!s1.Equals(__state)) Write(Name(__originalMethod), __state, s1, AiOwner(__instance));
             return __exception;
         }
+
+        /// "ent": the NPC a Gen1 brain part draws for (rsf-server's census picks its own NPC's draw, rand/shared.rs).
+        private static ulong AiOwner(object o) =>
+            o is BaseAIEvent || o is BaseAIBrain || o is BaseAIBrain.BasicAIState || o is AIBrainSenses || o is BaseNavigator
+                ? ProbeTargets.OwnerOf(o)?.net?.ID.Value ?? 0 : 0;
 
         /// A draw nothing logged since the last record: written as "unlogged <where>".
         private static void Unlogged(string where, Random.State now)
@@ -105,13 +110,14 @@ namespace Rsf.Tap
 
         private static string Name(MethodBase m) => m.DeclaringType?.Name + "." + m.Name;
 
-        private static void Write(string site, Random.State s0, Random.State s1)
+        private static void Write(string site, Random.State s0, Random.State s1, ulong ent = 0)
         {
             _last = s1;
             if (_out == null || DetClock.StartFrame < 0 || _lines++ >= MaxLines) return;
             _out.Write(new StringBuilder(160).Append("{\"f\":").Append(Time.frameCount - DetClock.StartFrame)
                 .Append(",\"site\":\"").Append(site).Append("\",\"s0\":").Append(RandTap.Ints(s0))
-                .Append(",\"s1\":").Append(RandTap.Ints(s1)).Append("}\n").ToString());
+                .Append(",\"s1\":").Append(RandTap.Ints(s1))
+                .Append(ent != 0 ? ",\"ent\":" + ent.ToString(System.Globalization.CultureInfo.InvariantCulture) : "").Append("}\n").ToString());
         }
 
         /// A mark at the start of each top-level player-loop phase (EarlyUpdate, FixedUpdate, …).

@@ -11,6 +11,7 @@ mod give;
 pub mod moves;
 pub mod removes;
 pub mod save;
+pub mod sort;
 pub mod take;
 
 pub use container::ItemContainer;
@@ -75,6 +76,11 @@ pub struct Item {
     pub cook_time: f32,
     /// `fuel` (ItemModBurnable.OnItemCreated: the fuel amount; not saved).
     pub fuel: f32,
+}
+
+/// `Item.blueprintTarget` (0: not a blueprint).
+pub fn bp_target(i: &Item) -> i32 {
+    i.instance_data.as_ref().map_or(0, |d| d.blueprint_target)
 }
 
 impl Item {
@@ -220,6 +226,7 @@ impl Item {
             && self.itemid == b.itemid
             && full(self)
             && full(b)
+            && (bp_target(self) == 0 || bp_target(self) == bp_target(b))
             && self.skin == b.skin
     }
 }

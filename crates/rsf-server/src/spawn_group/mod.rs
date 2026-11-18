@@ -12,6 +12,7 @@ pub mod boat;
 pub mod boat_ai;
 mod chatter;
 mod data;
+mod invokes;
 pub mod junk;
 mod loadout;
 mod members;
@@ -29,8 +30,12 @@ use std::collections::HashMap;
 use bevy_ecs::prelude::*;
 
 pub use data::{Dwelling, Group};
+pub use invokes::run;
 pub use loadout::{NpcDefs, restored_kit};
 pub use npc::server_init_spawned as npc_server_init;
+pub use members::Instance;
+pub use npc::{DwellingGroups, awake};
+pub use spawn::{fill, spawn_initial, spawn_tick};
 pub use puzzle::{puzzlereset_command, respawn_carried};
 use crate::entity::invoke_handler::{InvokeAction, Key};
 
@@ -199,98 +204,3 @@ pub fn create_spawned(world: &mut World, prefab: u32, pos: crate::math::Vec3) ->
     spawn::create(world, prefab, pos, crate::spawn::quat::Quat::IDENTITY, false)
 }
 
-/// Runs the invoke's action when it is a spawn group's or puzzle reset's.
-pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
-    match method {
-        "SpawnGroup.SpawnInitial" | "NPCSpawner.SpawnInitial" => {
-            if let Some(GroupSender(i)) = world.get::<GroupSender>(sender).copied() {
-                spawn::spawn_initial(world, i);
-            }
-            true
-        }
-        "PuzzleReset.ResetTick" => {
-            puzzle_tick::reset_tick(world, sender);
-            true
-        }
-        "PuzzleReset.RespawnGroups" => {
-            puzzle::respawn_groups(world, sender);
-            true
-        }
-        "ElectricGenerator.ForcePuzzleReset" => {
-            puzzle::force_reset(world, sender);
-            true
-        }
-        "LootFill.DelayFill" => {
-            crate::loot::fill::delay_fill(world, sender);
-            true
-        }
-        "BoatAI.SetupInternal" => {
-            boat::setup_internal(world, sender);
-            true
-        }
-        "BaseVehicle.AIDriverUpdateLoop" => {
-            boat_ai::driver_update_loop(world, sender);
-            true
-        }
-        "BoatAI.TargetCheck" => {
-            if let Some(b) = world.get::<boat::BoatAi>(sender).map(|a| a.boat) {
-                boat_ai::target::target_check(world, b);
-            }
-            true
-        }
-        "ScientistNPC.PlayRadioChatter" => {
-            chatter::play_radio_chatter(world, sender);
-            true
-        }
-        "ScientistNPC.IdleCheck" => {
-            chatter::idle_check(world, sender);
-            true
-        }
-        crate::npc::brain::TICK_MOVEMENT => {
-            crate::npc::brain::tick_movement(world, sender);
-            true
-        }
-        crate::npc::brain::TRIGGER_DOWN => {
-            crate::npc::brain::trigger_down(world, sender);
-            true
-        }
-        crate::npc::brain::STRIKE => {
-            crate::npc::brain::strike(world, sender);
-            true
-        }
-        crate::npc::brain::SERVER_THINK => {
-            crate::npc::brain::server_think(world, sender);
-            true
-        }
-        "NPCPlayer.EquipTest" => {
-            crate::npc::equip::equip_weapon(world, sender);
-            true
-        }
-        "HumanNPC.LightCheck" => {
-            crate::npc::equip::light_check(world, sender);
-            true
-        }
-        "ProceduralDynamicDungeon.InitSpawnGroups" => {
-            if let Some(DungeonIndex(i)) = world.get::<DungeonIndex>(sender).copied() {
-                init_spawn_groups(world, i);
-            }
-            true
-        }
-        _ => false,
-    }
-}
-
-#[crate::probe::hit]
-/// port: ProceduralDynamicDungeon.InitSpawnGroups — every cell's groups but the entrance's (20 m).
-fn init_spawn_groups(world: &mut World, i: usize) {
-    let d = world.resource::<SpawnGroups>().dungeons[i].clone();
-    for (at, groups) in &d.cells {
-        let near = d.entrance.is_some_and(|e| {
-            let (x, y, z) = (e.x - at.x, e.y - at.y, e.z - at.z);
-            (x * x + y * y + z * z).sqrt() < 20.0
-        });
-        if !near {
-            groups.iter().for_each(|&g| spawn::spawn_tick(world, g));
-        }
-    }
-}
