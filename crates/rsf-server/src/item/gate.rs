@@ -1,6 +1,7 @@
-//! CanAcceptItem's and CanWearItem's plugin answers inside the pure container moves. A move asks
-//! its `Gate` at each hook's injection point (CanWearItem: the wear container's callback, before
-//! `ItemContainer::can_accept_item`'s checks; CanAcceptItem: once they pass); the plugin side
+//! CanAcceptItem's, CanWearItem's and CanStackItem's plugin answers inside the pure container
+//! moves. A move asks its `Gate` at each hook's injection point (CanWearItem: the wear container's
+//! callback, before `ItemContainer::can_accept_item`'s checks; CanAcceptItem: once they pass;
+//! CanStackItem: Item.CanStack's start, MoveToContainer's two stack tests); the plugin side
 //! settles every question before the real move runs (`plugins::item_hooks::settle_accept`).
 
 use super::container::Accept;
@@ -17,6 +18,8 @@ pub struct Gate {
     asked: Vec<(Ask, Item)>,
     wear_answers: Vec<(Ask, Option<bool>)>,
     wear_asked: Vec<(Ask, Item)>,
+    stack_answers: Vec<(Ask, Option<bool>)>,
+    stack_asked: Vec<(Ask, Item, Item)>,
 }
 
 fn ask_of(container: &ItemContainer, item: &Item, target: i32) -> Ask {
@@ -64,6 +67,30 @@ impl Gate {
         }
         note(&mut self.wear_asked, ask, item);
         None
+    }
+
+    /// CanStackItem's answer for stacking `b` onto `a` (`None` = Item.CanStack's own); an
+    /// unanswered question is noted. Ask = (a uid, b uid, a amount, b amount).
+    pub fn stacks(&mut self, a: &Item, b: &Item) -> Option<bool> {
+        if !self.listening {
+            return None;
+        }
+        let ask = (a.uid, b.uid, a.amount, b.amount);
+        if let Some(&(_, ok)) = self.stack_answers.iter().find(|(k, _)| *k == ask) {
+            return ok;
+        }
+        if !self.stack_asked.iter().any(|(k, ..)| *k == ask) {
+            self.stack_asked.push((ask, a.clone(), b.clone()));
+        }
+        None
+    }
+
+    pub fn take_stack_asked(&mut self) -> Vec<(Ask, Item, Item)> {
+        std::mem::take(&mut self.stack_asked)
+    }
+
+    pub fn answer_stack(&mut self, ask: Ask, ok: Option<bool>) {
+        self.stack_answers.push((ask, ok));
     }
 
     /// The questions noted since the last call, in the order asked.

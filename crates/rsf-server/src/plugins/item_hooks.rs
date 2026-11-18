@@ -1,4 +1,4 @@
-//! Oxide's item hooks: OnItemUse, CanAcceptItem, CanWearItem, OnLoseCondition, OnItemAddedToContainer,
+//! Oxide's item hooks: OnItemUse, CanAcceptItem, CanWearItem, CanStackItem, OnLoseCondition, OnItemAddedToContainer,
 //! OnItemRemovedFromContainer (docs/server/PLUGINS-HOOKS.md). Slots (dotnet/RsfHost/ItemHooks.cs): `value` = item uid,
 //! `value2` = container uid, `item` = the item as the server has it.
 
@@ -57,20 +57,26 @@ fn fire_item_use(world: &mut World, e: Entity, uid: u64, mut item: HookItem, n: 
 /// gate until it asks nothing new; each new question fires the hook on the world as it was
 /// before the move (vanilla asks mid-move, where an earlier step of the same move is already done).
 pub fn settle_accept(world: &mut World, player: Option<Entity>, mut dry: impl FnMut(&World, &mut Gate)) -> Gate {
-    if !subscribed(Hook::CanAcceptItem) && !subscribed(Hook::CanWearItem) {
+    if ![Hook::CanAcceptItem, Hook::CanWearItem, Hook::CanStackItem].into_iter().any(subscribed) {
         return Gate::open();
     }
     let mut gate = Gate::listening();
-    // Each round answers at least one new question; a move asks only a few. CanWearItem's are
-    // answered first: an accept question asked past an unanswered wear one may not be asked.
+    // Each round answers at least one new question; a move asks only a few. CanWearItem's and
+    // CanStackItem's are answered first: an accept question asked past an unanswered one of
+    // theirs may not be asked.
     for _ in 0..16 {
         dry(world, &mut gate);
         let wear = gate.take_wear_asked();
+        let stack = gate.take_stack_asked();
         let asked = gate.take_asked();
-        if !wear.is_empty() {
+        if !wear.is_empty() || !stack.is_empty() {
             for (ask, item) in wear {
                 let ok = can_wear_item(world, ask.0, &item, ask.3);
                 gate.answer_wear(ask, ok);
+            }
+            for (ask, a, b) in stack {
+                let ok = can_stack_item(world, player, &a, &b);
+                gate.answer_stack(ask, ok);
             }
             continue;
         }
@@ -121,6 +127,15 @@ fn can_wear_item(world: &mut World, container: u64, item: &Item, target: i32) ->
     let mut hi = hook_item(item);
     let args = Args { value: item.uid, value2: container, ints: [which, target, 0], item: Some(&mut hi), ..Args::default() };
     call_out(world, Hook::CanWearItem, owner, None, args).1
+}
+
+/// CanStackItem(item, targetItem) — start of Item.CanStack, `a` the stack, `b` the moving item,
+/// both `player`'s or loose (`items`); a `bool` replaces vanilla's answer.
+fn can_stack_item(world: &mut World, player: Option<Entity>, a: &Item, b: &Item) -> Option<bool> {
+    let player = player.filter(|_| subscribed(Hook::CanStackItem))?;
+    let mut items = [hook_item(a), hook_item(b)];
+    let args = Args { value: a.uid, value2: b.uid, items: &mut items, ..Args::default() };
+    call_out(world, Hook::CanStackItem, player, None, args).1
 }
 
 /// OnLoseCondition(item, ref amount) — Oxide's IOnLoseCondition in Item.LoseCondition once the

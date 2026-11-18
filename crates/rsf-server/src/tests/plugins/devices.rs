@@ -29,6 +29,12 @@ namespace Oxide.Plugins
             seen += "wear " + item.info.itemid + " " + slot + " " + (inv.baseEntity != null) + ";";
             return slot != 1;
         }
+        object CanStackItem(Item item, Item target)
+        {
+            if (item.amount != 7) return null;
+            seen += "stack " + item.amount + " " + target.amount + " " + (item.parent != null) + ";";
+            return false;
+        }
         void OnLoseCondition(Item item, ref float amount) { seen += "lose " + item.info.itemid + " " + amount + " " + (item.GetOwnerPlayer() != null) + ";"; amount /= 2f; }
         object OnTurretClearList(BaseEntity t, BasePlayer p) { seen += "clear;"; return true; }
         object OnCardSwipe(BaseEntity reader, BaseEntity card, BasePlayer p) { seen += "swipe " + (p != null) + ";"; return true; }
@@ -55,6 +61,36 @@ pub(super) fn hooks(h: &mut Harness) {
     dh::pair(w, Hook::OnPlayerCorpseSpawned, p, p);
     assert_eq!(run(h, "rsf.devices").as_deref(), Some("clear;swipe True;floor 2;button 1 True;land 0.5;corpse;"));
     wear_and_lose(h, p);
+    no_stack(h, p);
+}
+
+fn move_args(uid: u64, container: u64, slot: u8, amount: u32) -> Vec<u8> {
+    let mut args = uid.to_le_bytes().to_vec();
+    args.extend(container.to_le_bytes());
+    args.push(slot);
+    args.extend(amount.to_le_bytes());
+    args.extend(0i32.to_le_bytes());
+    args
+}
+
+/// MoveItem of 3 wood onto a stack of 7: CanStackItem's `false` keeps them apart (a swap).
+fn no_stack(h: &mut Harness, p: Entity) {
+    let w = h.sim.world_mut();
+    let mut uids = Vec::new();
+    for (n, slot) in [(7, 20), (3, 21)] {
+        let mut wood = crate::entity::inventory::create_item(w, "wood").unwrap();
+        (wood.amount, wood.position) = (n, slot);
+        uids.push(wood.uid);
+        assert!(w.get_mut::<PlayerInventory>(p).unwrap().containers.0[MAIN].insert(wood).is_ok());
+    }
+    h.advance(Duration::from_millis(50));
+    run(h, "rsf.devices");
+    let main = |h: &Harness| h.sim.world().get::<PlayerInventory>(p).unwrap().containers.0[MAIN].clone();
+    let args = move_args(uids[1], main(h).uid, 20, 3);
+    crate::entity::rpc_inventory::move_item(h.sim.world_mut(), p, &args).unwrap();
+    let amounts: Vec<i32> = uids.iter().map(|&u| main(h).find(u).map_or(0, |i| main(h).items[i].amount)).collect();
+    assert_eq!(amounts, [7, 3], "not stacked");
+    assert_eq!(run(h, "rsf.devices").as_deref(), Some("stack 7 3 True;"));
 }
 
 /// MoveItem of a door (not wearable) into the wear container: CanWearItem's `false` refuses slot
@@ -68,11 +104,7 @@ fn wear_and_lose(h: &mut Harness, p: Entity) {
     h.advance(Duration::from_millis(50));
     let wear = |h: &Harness| h.sim.world().get::<PlayerInventory>(p).unwrap().containers.0[WEAR].clone();
     for (slot, worn) in [(1u8, false), (0, true)] {
-        let mut args = uid.to_le_bytes().to_vec();
-        args.extend(wear(h).uid.to_le_bytes());
-        args.push(slot);
-        args.extend(1u32.to_le_bytes());
-        args.extend(0i32.to_le_bytes());
+        let args = move_args(uid, wear(h).uid, slot, 1);
         crate::entity::rpc_inventory::move_item(h.sim.world_mut(), p, &args).unwrap();
         assert_eq!(wear(h).find(uid).is_some(), worn, "slot {slot}");
         assert_eq!(run(h, "rsf.devices"), Some(format!("wear {DOOR} {slot} True;")), "asked once, before the move");
