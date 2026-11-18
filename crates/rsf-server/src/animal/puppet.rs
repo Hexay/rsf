@@ -107,8 +107,9 @@ pub fn init(world: &mut World) {
         return;
     };
     if world.resource::<crate::config::ServerConfig>().ai.live {
-        // `rsf.ai.live`: ours' brains drive the animals they cover and land their bites
-        let live = |uid: u64| entity(world, uid).is_some_and(|e| crate::animal::brain::covers(world, e));
+        // `rsf.ai.live`: ours' brains drive the animals they cover and land their bites; pinned
+        // critters stay puppets (docs/server/ANIMALS.md § Pins)
+        let live = |uid: u64| entity(world, uid).is_some_and(|e| crate::animal::brain::drives_pinned(world, e));
         let (n, b) = (pins.pins.len(), pins.bites.len());
         pins.pins.retain(|p| !live(p.uid));
         pins.bites.retain(|b| !live(b.attacker));

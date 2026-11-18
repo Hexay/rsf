@@ -12,6 +12,7 @@ senses, prefab params, RNG sites), `research/ai/locomotion.md` (navmesh), `resea
 | FSMComponent: hierarchy, tick/end/failure transitions, inherited self, >3 changes deferred, refresh 0.5 s / fast, slow-transition 1 s cache | `fsm/` | life oracle |
 | Transitions: And/Or/Not (in-place invert), RandomChance, ElapsedTime(Randomized), Cooldown, Triggerable, TriggeredWithin, Dead, AlwaysValid | `fsm/trans.rs` | life oracle |
 | BasicAnimalFsm graph (bear, polar bear, boar, stag, chicken), in add order | `animal/basic.rs` | life oracle |
+| CritterAnimalFSM graph (rabbit, squirrel, crabs; patrol off), Deactivate / PlayRandomAnimation / Interested bodies, NoPlayerConnections, RecentlyHurt, IsInterestingLocation guards; prefab fields from its `InitShared` record | `animal/critter{,_states}.rs`, server `brain/critter.rs` | unit (`tests/critter_fsm.rs`), npcw1 poses (rabbit death, critters' deactivated poses) |
 | State bodies: MontageLoop (Idle/Sleep), Roam (`TrySetRoamDestination`), Bite (`ScheduleDamage`), MoveToTarget + Chase override (no-path turn), Flee (`MoveAway` scoring, attempts, water), Dead (`PlayDeathAnim` clip choice, `StartRagdoll` delay) | `animal/{states,chase,dead,eqs}.rs`, run by `animal/bodies.rs` | life oracle (args of every engine call, `DoDamage`/`StartRagdoll` frame) |
 | Agent: SetDestination, path following, speed/acceleration, pause, `isOnNavMesh`, `hasPath`, rotation | `agent/` | life oracle: position, next position, rotation, speed, `followingPath` at every tick |
 | Montage clock (`RootMotionPlayer.PlayServerState.Step`) | `montage.rs` | life oracle (`isPlaying`, remaining) |
@@ -25,7 +26,8 @@ senses, prefab params, RNG sites), `research/ai/locomotion.md` (navmesh), `resea
 
 Not ported: Scientist2's target states (Search, Rush, DogFight, cover, PopOut, Flank, grenades,
 Surprised) and its target guards' bodies, the `isScientist` eye-facing rotation; hearing, food/fire detection, allies; the eye transform's matrix → quaternion step
-(≤ 2 ulps of clarity); Wolf2/critter FSMs, steering agents' `RotateTowardsFlat`.
+(≤ 2 ulps of clarity); Wolf2 FSM, FrogFSM's stopIdle, the critters' patrol branch and hearing
+(`Trans_LoudNoiseNearby` false), steering agents' `RotateTowardsFlat`.
 
 ## Oracles
 

@@ -1,0 +1,66 @@
+//! A junkpile's sink group from vanilla's `probe.jsonl`: the `BaseNetworkable.Kill`s directly inside
+//! its `JunkPile.SinkAndDestroy`. The wire's guess (world.rs, destroys within 1 ms of
+//! `CLIENT_StartSink`) misses a slow kill (social2-poi-s38: crate 30299's came 2.4 ms early) and
+//! takes another call's (a `KillMe` in the same frame).
+
+use std::collections::{HashMap, HashSet};
+
+use serde_json::Value;
+
+use crate::probes::Rec;
+
+const SINK: &str = "JunkPile.SinkAndDestroy";
+const KILL: &str = "BaseNetworkable.Kill";
+
+/// Pile uid → the uids its sink killed; piles in a second with `Kill` capped are left out.
+pub fn groups(recs: &[Rec]) -> HashMap<u64, Vec<u64>> {
+    let capped: HashSet<i64> = recs.iter().filter(|r| r.capped && r.f == KILL).map(|r| r.t.floor() as i64).collect();
+    let mut out = HashMap::new();
+    for (i, r) in recs.iter().enumerate() {
+        let Some(pile) = r.ent.filter(|_| r.f == SINK && !capped.contains(&(r.t.floor() as i64))) else { continue };
+        // In `seq` (entry) order the call's own records follow it, deeper than it.
+        let body = recs[i + 1..].iter().take_while(|c| !c.capped && c.depth > r.depth);
+        let mut kills: Vec<u64> = body.filter(|c| c.f == KILL && c.depth == r.depth + 1).filter_map(|c| c.ent).collect();
+        kills.sort_unstable();
+        out.insert(pile, kills);
+    }
+    out
+}
+
+/// Replaces each pinned pile's wire `sink_group` with its probed one.
+pub fn pin(world: &mut [Value], recs: &[Rec]) {
+    let groups = groups(recs);
+    for w in world.iter_mut() {
+        if let Some(g) = w["uid"].as_u64().and_then(|u| groups.get(&u)).filter(|_| !w["sink"].is_null()) {
+            w["sink_group"] = serde_json::json!(g);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rec(line: &str) -> Result<Rec, String> {
+        serde_json::from_str(line).map_err(|e| e.to_string())
+    }
+
+    #[test]
+    fn a_sink_takes_only_its_own_kills() -> Result<(), String> {
+        let recs = [
+            rec(r#"{"t":10.1,"seq":1,"fn":"JunkPile.KillMe","depth":0,"ent":25840}"#)?,
+            rec(r#"{"t":10.1,"seq":2,"fn":"BaseNetworkable.Kill","depth":1,"ent":25840}"#)?,
+            rec(r#"{"t":10.1,"seq":3,"fn":"JunkPile.SinkAndDestroy","depth":0,"ent":29643}"#)?,
+            rec(r#"{"t":10.1,"seq":4,"fn":"BaseNetworkable.Kill","depth":1,"ent":30}"#)?,
+            rec(r#"{"t":10.1,"seq":5,"fn":"BaseNetworkable.Kill","depth":2,"ent":31}"#)?,
+            rec(r#"{"t":10.1,"seq":6,"fn":"BaseNetworkable.Kill","depth":1,"ent":20}"#)?,
+            rec(r#"{"t":10.1,"seq":7,"fn":"BaseNetworkable.Kill","depth":0,"ent":99}"#)?,
+            rec(r#"{"t":12.0,"seq":8,"fn":"BaseNetworkable.Kill","capped":true}"#)?,
+            rec(r#"{"t":12.5,"seq":9,"fn":"JunkPile.SinkAndDestroy","depth":0,"ent":29630}"#)?,
+        ];
+        let g = groups(&recs);
+        assert_eq!(g.get(&29643), Some(&vec![20, 30]), "the KillMe's and a nested kill are not the sink's");
+        assert!(!g.contains_key(&29630), "capped second: the wire's group stands");
+        Ok(())
+    }
+}

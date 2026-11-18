@@ -11,5 +11,8 @@ rsf-assets = { path = "../rsf-assets" }
 rsf-map = { path = "../rsf-map" }
 rustc-hash = "2.1.3"
 
+[dev-dependencies]
+rsf-vectors = { path = "../rsf-vectors" }
+
 [lints]
 workspace = true

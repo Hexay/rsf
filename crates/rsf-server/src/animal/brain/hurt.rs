@@ -47,8 +47,9 @@ fn hurt(world: &mut World, e: Entity, ai: &Ai, brain: &mut Brain, aid: u64) {
     parts.sight.hurt(&mut parts.senses, &sw, &me, aid, draw);
     let attacked = parts.senses.can_target(facts.as_ref(), now);
     crate::rand::lend::give_back(world, lent);
-    if attacked {
-        brain.fsm.trigger(now, brain.handles.attacked, None);
+    // CritterAnimalFSM has no Hurt override (no AttackedTrans)
+    if attacked && let Some(t) = brain.handles.attacked {
+        brain.fsm.trigger(now, t, None);
         if brain.fsm.current != Some(brain.handles.dead) {
             brain.fsm.force_tick();
         }

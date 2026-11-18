@@ -64,3 +64,10 @@ pub fn flush(world: &mut World) {
         _ = tr.out.flush();
     }
 }
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "FSMComponent.CurrentState.Name",
+        read: |w, e| w.get::<Brain>(e).map(|b| crate::probe::V::Str(b.fsm.current_name().unwrap_or_default().into())),
+    }
+}

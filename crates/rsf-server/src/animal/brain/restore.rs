@@ -26,7 +26,12 @@ pub struct Entry {
     frames: Vec<(f64, f32)>,
     /// First recorded after the save: entered at its own time, from its own pose.
     after: bool,
+    /// Pin: a `WaitForNavMesh` entry's recorded exit — vanilla's async navmesh build finishing,
+    /// which no save holds (docs/server/ANIMALS.md § Pins).
+    nav_ready: Option<f64>,
 }
+
+const WAIT_NAV: &str = "WaitForNavMesh";
 
 /// Per net id, the animal's entry still to restore.
 #[derive(Resource, Default)]
@@ -82,13 +87,17 @@ pub fn install(world: &mut World) {
         let Ok(id) = k.parse::<u64>() else { continue };
         let Some(last) = q.iter().rfind(|t| t.tt.is_some_and(|tt| f32::from_bits(tt) <= loaded)) else {
             if let Some(first) = q.iter().find(|t| t.tt.is_some() && t.state.as_deref() != Some("Dead")) {
-                p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new(), after: true });
+                p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new(), after: true, nav_ready: None });
             }
             continue;
         };
         let from = last.tt.map_or(0.0, |tt| f64::from(f32::from_bits(tt)));
         let frames = if c.frames.is_empty() { Vec::new() } else { frames_between(c, from, f64::from(loaded)) };
-        p.before.insert(id, Entry { rec: last.clone(), frames, after: false });
+        let waiting = last.state.as_deref() == Some(WAIT_NAV);
+        let exit = q.iter().filter_map(|t| Some((t.state.as_deref()?, f64::from(f32::from_bits(t.tt?))))).find(|&(s, tt)| tt > from && s != WAIT_NAV);
+        // no exit recorded: vanilla still waited when the capture ended
+        let nav_ready = waiting.then(|| exit.map_or(f64::INFINITY, |(_, tt)| tt));
+        p.before.insert(id, Entry { rec: last.clone(), frames, after: false, nav_ready });
     }
     tracing::info!("ai restore: {} animals' states before the save, {} first entered after it", p.before.len(), p.after.len());
     world.insert_resource(p);
@@ -134,6 +143,7 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
         h.parts.bodies.set_home(r, bits(home));
     }
     let entered = f64::from(f32::from_bits(tt));
+    h.parts.nav_ready_at = e.nav_ready;
     if let Some(t) = rec.other {
         h.parts.senses.target = Some(t);
         h.parts.senses.last_target_time = Some(entered);

@@ -1,0 +1,50 @@
+# botfarm repro script (docs/net/REPRO.md): hunt-4 s38's loop (social2-poi-s38) of teleports onto a
+# fresh scrap heli and respawns far away; probes: data/probes-heli.toml (kill-trigger window).
+console global.teleportpos -308,16.164234,-298
+wait 500
+console entity.spawn ScrapTransportHelicopter -308.46,16.13,-295.04 0.154,0,-0.988
+wait 1300
+console respawn
+wait 500
+console global.teleportpos -308,16.164234,-298
+wait 300
+console respawn
+wait 200
+console global.teleportpos -308,16.164234,-298
+wait 400
+console respawn
+wait 200
+console global.teleportpos -308,16.164234,-298
+wait 300
+console respawn
+wait 200
+console global.teleportpos -308,16.164234,-298
+wait 300
+console respawn
+wait 200
+console global.teleportpos -308,16.164234,-298
+wait 300
+console respawn
+wait 600
+console global.teleportpos -308,16.164234,-298
+wait 300
+console respawn
+wait 1000
+console global.teleportpos -308,16.164234,-298
+wait 300
+console respawn
+wait 1500
+console global.teleportpos -308,16.164234,-298
+wait 300
+console respawn
+wait 2500
+console global.teleportpos -308,16.164234,-298
+wait 300
+console respawn
+wait 4000
+console global.teleportpos -308,16.164234,-298
+wait 300
+console respawn
+wait 8000
+console global.teleportpos -308,16.164234,-298
+wait 2000

@@ -11,9 +11,10 @@
 //! static or non-networkable `this`). A record without both is `loose` (paired on fn and order
 //! only). `tag` overrides the doc line's.
 //!
-//! `#[hit]`: only the coverage bit (`crate::probe::hit`, docs/net/REPLAY.md § Selective gate);
-//! `#[port]` sets it too. Every non-const `/// port:` fn of rsf-server carries one of the two
-//! (`porttags lint`).
+//! `#[hit]`: the coverage bit (`crate::probe::hit`, docs/net/REPLAY.md § Selective gate), the
+//! `stack` frame, and a `+rsf.trace` record when armed (params and result as `#[port]`'s,
+//! loose); `#[port]` does all three too. Every non-const `/// port:` fn of rsf-server carries one
+//! of the two (`porttags lint`).
 
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as Tokens;
@@ -35,17 +36,86 @@ pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     let Some(tag) = tag else {
         return Error::new_spanned(&f.sig.ident, "#[hit]: no `/// port: Type.Method` doc line").into_compile_error().into();
     };
-    let (attrs, vis, sig, block, hit) = (&f.attrs, &f.vis, &f.sig, &f.block, hit_bit(&tag));
-    quote! { #(#attrs)* #vis #sig { #hit #block } }.into()
+    let site = Site { loose: true, ent: None, user: None, prefab: quote! { None } };
+    let body = wrap(&tag, &f, &site, false);
+    let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
+    quote! { #(#attrs)* #vis #sig #body }.into()
 }
 
-/// Sets this fn's coverage bit, registered once per fn (`crate::probe::Hit`).
-fn hit_bit(tag: &str) -> Tokens {
-    quote! {
+/// What a `#[port]` knows of the call beyond its params (`#[hit]`: nothing).
+struct Site {
+    loose: bool,
+    ent: Option<Tokens>,
+    user: Option<Tokens>,
+    prefab: Tokens,
+}
+
+/// The fn's body inside its coverage bit and frame (`crate::probe::Hit`, registered once per fn),
+/// with a `+rsf.trace` record when armed and, for `#[port]`, a probe record.
+fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool) -> Tokens {
+    let (loose, prefab) = (site.loose, &site.prefab);
+    let ent = site.ent.as_ref().map(|e| quote! { __rsf_site.ent = #e; });
+    let user = site.user.as_ref().map(|u| quote! { __rsf_site.user = #u; });
+    let pushes = pushes(f);
+    let fill = quote! {
+        |__rsf_site: &mut crate::probe::Site| {
+            #[allow(unused_imports)]
+            use crate::probe::{RecArg as _, SkipArg as _};
+            #ent #user #(#pushes)*
+        }
+    };
+    let open = |trace: bool| quote! { crate::probe::open(#tag, #trace, #loose, || #prefab, #fill) };
+    let (probe, trace) = (port.then(|| open(false)), open(true));
+    let mut calls = vec![quote! { __rsf_trace }];
+    let probe = probe.map(|p| {
+        calls.push(quote! { __rsf_probe });
+        quote! { let __rsf_probe = #p; }
+    });
+    let block = &f.block;
+    let reg = quote! {
         static __RSF_HIT: crate::probe::Hit = crate::probe::Hit::new(#tag);
         crate::probe::inventory::submit! { crate::probe::HitRef(&__RSF_HIT) }
-        __RSF_HIT.set();
+    };
+    if f.sig.asyncness.is_some() {
+        // a frame would pop on whichever thread resumes it
+        return quote! {{ #reg __RSF_HIT.set(); #block }};
     }
+    let body = match &f.sig.output {
+        ReturnType::Type(_, ty) if f.sig.unsafety.is_none() && recordable(ty) => quote! {
+            #[allow(clippy::redundant_closure_call)]
+            let __rsf_ret: #ty = (move || -> #ty #block)();
+            #(crate::probe::exit(#calls, || {
+                #[allow(unused_imports)]
+                use crate::probe::{RecArg as _, SkipArg as _};
+                (&crate::probe::Arg(&__rsf_ret)).probe_arg()
+            });)*
+            __rsf_ret
+        },
+        _ => quote! { #block },
+    };
+    quote! {{
+        #reg
+        let __rsf_frame = __RSF_HIT.enter();
+        #probe
+        let __rsf_trace = if __RSF_HIT.armed() { #trace } else { None };
+        #body
+    }}
+}
+
+/// One push per parameter that is a plain name: its value, when it converts.
+fn pushes(f: &ItemFn) -> Vec<Tokens> {
+    f.sig
+        .inputs
+        .iter()
+        .filter_map(|a| {
+            let FnArg::Typed(t) = a else { return None };
+            let Pat::Ident(p) = &*t.pat else { return None };
+            let (id, name) = (&p.ident, camel(&p.ident.to_string()));
+            (!name.is_empty()).then(|| quote! {
+                if let Some(v) = (&crate::probe::Arg(&#id)).probe_arg() { __rsf_site.v.push((#name, v)); }
+            })
+        })
+        .collect()
 }
 
 fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<Tokens> {
@@ -63,6 +133,7 @@ fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<
         }
     }
     let w = world.unwrap_or_else(|| quote! { world });
+    let prefab = this.as_ref().map_or_else(|| quote! { None }, |t| quote! { crate::probe::prefab(&*#w, #t) });
     let ent = ent.or_else(|| this.as_ref().map(|t| quote! { crate::probe::ent(&*#w, #t) }));
     let user = user.or_else(|| player.or(this).map(|p| quote! { crate::probe::user(&*#w, #p) }));
     if f.sig.constness.is_some() || f.sig.asyncness.is_some() {
@@ -72,44 +143,12 @@ fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<
         Some(t) => t,
         None => return Err(Error::new_spanned(&f.sig.ident, "#[port]: no `/// port: Type.Method` doc line")),
     };
-    let loose = ent.is_none() || user.is_none();
-    let ent = ent.map(|e| quote! { __rsf_site.ent = #e; });
-    let user = user.map(|u| quote! { __rsf_site.user = #u; });
-    let pushes = f.sig.inputs.iter().filter_map(|a| {
-        let FnArg::Typed(t) = a else { return None };
-        let Pat::Ident(p) = &*t.pat else { return None };
-        let (id, name) = (&p.ident, camel(&p.ident.to_string()));
-        (!name.is_empty()).then(|| quote! {
-            if let Some(v) = (&crate::probe::Arg(&#id)).probe_arg() { __rsf_site.v.push((#name, v)); }
-        })
-    });
-    let enter = quote! {
-        let __rsf_probe = crate::probe::enter(#tag, #loose, |__rsf_site| {
-            #[allow(unused_imports)]
-            use crate::probe::{RecArg as _, SkipArg as _};
-            #ent #user #(#pushes)*
-        });
-    };
-    let block = &f.block;
-    let body = match &f.sig.output {
-        ReturnType::Type(_, ty) if f.sig.unsafety.is_none() && recordable(ty) => quote! {{
-            #enter
-            #[allow(clippy::redundant_closure_call)]
-            let __rsf_ret: #ty = (move || -> #ty #block)();
-            crate::probe::exit(__rsf_probe, || {
-                #[allow(unused_imports)]
-                use crate::probe::{RecArg as _, SkipArg as _};
-                (&crate::probe::Arg(&__rsf_ret)).probe_arg()
-            });
-            __rsf_ret
-        }},
-        _ => quote! {{ #enter #block }},
-    };
-    let (attrs, vis, sig, hit) = (&f.attrs, &f.vis, &f.sig, hit_bit(&tag));
+    let site = Site { loose: ent.is_none() || user.is_none(), ent, user, prefab };
+    let body = wrap(&tag, &f, &site, true);
+    let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
     Ok(quote! {
         #(#attrs)* #vis #sig {
             crate::probe::inventory::submit! { crate::probe::Port(#tag) }
-            #hit
             #body
         }
     })
