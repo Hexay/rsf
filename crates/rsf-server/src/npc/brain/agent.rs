@@ -45,6 +45,33 @@ pub(super) fn new_agent(nav: &rsf_nav::NavMesh, space: Option<rsf_ai::agent::spa
     Some(a)
 }
 
+/// The body already synced at instantiation ([`on_enable`]): `attach` keeps it.
+#[derive(bevy_ecs::component::Component)]
+pub(super) struct EnableSynced;
+
+/// port: RustNavMeshAgent.OnEnable
+/// A group spawn's agent at `CreateEntity`, on the navmesh as it stands then (the start list
+/// spawns before the boot rebuilds land): the body synced there.
+#[crate::probe::hit]
+pub fn on_enable(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity) {
+    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
+    let Some(mut ai) = world.remove_resource::<super::NpcAi>() else { return };
+    if let (Some(class), Some(tf)) = (ai.data.classes.get(&prefab).cloned(), world.get::<Transform>(e).cloned()) {
+        let q = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
+        let (_, mut agent) = spawn(&mut ai.nav, &mut ai.ind, &class.prefab, [tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]);
+        super::overrides::agent_type(world, e, &mut agent);
+        sync_spawn_pose(world, e, agent.as_ref());
+        let (id, now) = (world.get::<crate::entity::Networkable>(e).map(|n| n.id.0), world.get::<Transform>(e).map(|t| t.position));
+        let poly = agent.as_ref().map_or(0, |a| a.current_poly());
+        tracing::debug!(target: "rsf_server::npc::attach", "npc enable {id:?} from {:?} to {now:?} poly {poly}", tf.position);
+        // no navmesh under it yet (a ghost ship's): attach syncs once it has one
+        if poly != 0 {
+            world.entity_mut(e).insert(EnableSynced);
+        }
+    }
+    world.insert_resource(ai);
+}
+
 /// The agent component's `OnEnable` at instantiation: `TrySyncWorldPosWithNavPos` moves the body
 /// onto its sampled navmesh point plus `baseOffset`.
 pub(crate) fn sync_spawn_pose(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, agent: Option<&rsf_ai::agent::Agent>) {

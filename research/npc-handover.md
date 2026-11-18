@@ -823,6 +823,33 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc39 (not gated; ungated push; base fix-npc38 0be4c73b)
+
+- Deep-sea regression (goal 1): events37's 9e2ecafd (`deep_sea_close.rs` kill_list, global/limbo
+  first). Reverting it alone restores 33937/33937 and sci2 59155. Ours drops DeepSeaManager#1 one
+  dump late (d196 f6308) = further from vanilla. Vanilla's KillAllEntitiesAsync yields per live kill;
+  GetAllDeepSeaEntities order is islands, ghost ships, cities, RHIBs, DeepSeaGroup (vis group 3),
+  Global, Limbo, layer-5 grids. Proposed: group-3 members before global/limbo. Events line's code,
+  not touched (reported to main).
+- Mine dungeon (goal 2): `spawn_group/dungeon_cells.rs` restores the cells at PostServerLoad
+  (`lifecycle::init_restored`) from truth spawngroups.json, so they exist before the harness's
+  first step builds the boot tiles. Prefabs come from the bake's new `assets/prefabs/missions/`
+  prefix (staged out/physics-stage/npc39). Dungeon mesh 3: 18 AddTile f10 + 3 f32, the same tile
+  sets as vanilla (npcw7 navtiles.jsonl, nav = minedungeon.prefab); 47 fails vs vanilla's 46+1.
+  Gen1 `DoesRequireNavmeshToSpawn` + `agent::on_enable` at CreateEntity (attach skips the sync via
+  `EnableSynced`, kept for poly 0 = ghost ships).
+  npcw1 (staged bake): 380/380/375, health 383, target 383 (was 269/269/143 without the cells).
+  TD 3786/3797/3838 enable homes bit-exact. sci2 23670 (was 24237): 13 ids moved both ways
+  (+1254/−1821) mid-trajectory, first strays unchanged = shared-draw reorder from the dungeon
+  scarecrows now living; not chased.
+  Deep sea (staged): sci2 exact 59155 (unchanged), ≤1 cm 64577 (5231 217→79 cm); shared bake
+  with this branch 59009 (4938/5117/5129 moved).
+- Ghost 5889 (goal 3): its DropToGround hits ghostship_c (5722) layer 16, a non-convex triangle
+  mesh (tri 110; mesh 699 or 221 at ship-local (15.18, 2.54, 4.79), `rsf-physics list --detail`).
+  Not convex, so the convex-raycast hypothesis is out. Vanilla never spawns 5889; why it rejects is
+  open. Trace: `spawn_group::anchored::trace_ground_hit` (debug, target rsf_server::spawn_group).
+- TD 3654 path (goal 4): not started.
+
 ## fix-npc38 (not gated; ungated push; base fix-npc37 81e1bb8e, origin/master b541fd59 merged)
 
 - Scores after the merge + this branch: npcw1 380/380/375/383/383, sci2 exact 23670, tiles
@@ -1034,6 +1061,10 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
    dumps 8–10. `npc-firstdiv.py` per NPC first (vanilla brain-invoke poses).
 
 ## Install at merge
+
+- fix-npc39: `out/physics-stage/npc39/colliders5.{bin,bv4,trig,root}` → `out/physics/26139947/`
+  (the Taskfile physics:bake list + `assets/prefabs/missions/`, same scene dumps; 4156 meshes in
+  the bv4). Without it the dungeon cells have no colliders and its scarecrows stay unspawned.
 
 - (installed; old file kept as npcs.json.pre-npc36) fix-npc36: npcs.json `entityZones` (NpcDump.cs) — `out/truth-stage/npc36/full/npcs.json` (=
   the shared one + `entityZones`, jq-checked) → `out/truth/26139947/npcs.json`. Older readers

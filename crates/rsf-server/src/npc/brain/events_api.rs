@@ -54,6 +54,15 @@ pub fn navmesh_hit(world: &mut World, pos: crate::math::Vec3, max: f32) -> Optio
     hit.map(|(h, _)| crate::math::Vec3::new(h[0], h[1], h[2]))
 }
 
+/// port: SpawnGroup.DoesRequireNavmeshToSpawn
+/// For the brain classes (Gen1 NPCs: `BaseNavigator.CanUseNavMesh` on a nav agent); `BaseNPC2`
+/// owners are the caller's.
+#[crate::probe::hit]
+pub fn requires_navmesh_to_spawn(world: &World, prefab: u32) -> bool {
+    let Some(ai) = world.get_resource::<NpcAi>() else { return false };
+    ai.data.classes.get(&prefab).is_some_and(|c| c.prefab.agent.is_some() && c.prefab.navigator.can_use_navmesh)
+}
+
 /// `SpawnScientist`'s brain setup: the spawner noted.
 // TODO(NPC side): `VirtualInfoZone = AIRoot`'s zone posed on the hull, `MovementTickStartDelay = 0`,
 // a road spawn's `Animal` agent type and `Walkable` area.
