@@ -246,6 +246,7 @@ pub struct Transform {
 /// `SendNetworkUpdate()` was called: queued for each subscriber's next update at the frame's end
 /// (`admission`).
 #[derive(Component, Debug, Default)]
+#[component(on_insert = crate::vehicle::track_sends::on_dirty)]
 pub struct NetworkDirty;
 
 /// `transform.hasChanged`: broadcast the position on the next Network run.

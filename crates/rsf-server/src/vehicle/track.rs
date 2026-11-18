@@ -11,7 +11,7 @@ use serde::Deserialize;
 use crate::entity::groups::switch_group;
 use crate::entity::net_cached::with_query;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
-use crate::entity::{NetId, NetIndex, NetworkDirty, Networkable, Transform, colliders};
+use crate::entity::{NetId, NetIndex, Networkable, Transform, colliders};
 use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 
@@ -60,7 +60,7 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     let spawn = k.at.map(|t| StepPin { t, pos: k.spawn, rot: [0.0; 3], group: None });
     let last_step = (!k.moving_at_save).then(|| k.steps.back().map(|s| s.t));
     let mut ent = world.entity_mut(e);
-    ent.insert(Track(k.steps, None, spawn, None, None));
+    ent.insert((Track(k.steps, None, spawn, None, None), super::track_sends::OwnSend::default()));
     if !k.updates.is_empty() {
         ent.insert(UpdatePins(k.updates));
     }
@@ -276,7 +276,7 @@ fn pose(world: &mut World, e: Entity, s: &StepPin) {
             switch_group(world, c, g);
         }
     }
-    world.entity_mut(e).insert(NetworkDirty);
+    super::track_sends::step_send(world, e);
 }
 
 /// Every entity parented (at any depth) to `root`.

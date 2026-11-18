@@ -55,19 +55,32 @@ fn pins_stationary(path: &str) -> bool {
     is_vehicle(path) && !path.contains("ballista") && !path.contains("batteringram")
 }
 
-/// Each snapshot that repeated an entity's flags to the same viewer, with no `GroupEnter`,
-/// `GroupLeave` or `EntityDestroy` between (a (re)subscribe resends unchanged; a respawn enters
-/// every group again without leaving): `(uid, unix µs)`.
-pub fn repeats<'a>(sessions: impl Iterator<Item = &'a Session>) -> HashSet<(u64, i64)> {
-    let mut out = HashSet::new();
+/// Per-viewer facts about the merged capture's snapshots, keyed `(uid, unix µs)`.
+#[derive(Default)]
+pub struct Viewers {
+    /// Each snapshot that repeated an entity's flags to the same viewer, with no `GroupEnter`,
+    /// `GroupLeave` or `EntityDestroy` between (a (re)subscribe resends unchanged; a respawn enters
+    /// every group again without leaving).
+    pub repeats: HashSet<(u64, i64)>,
+    /// Each single-viewer snapshot's viewer (its connection; `send_rounds`).
+    pub conn: HashMap<(u64, i64), u64>,
+}
+
+/// [`Viewers`] of every member session.
+pub fn viewers<'a>(sessions: impl Iterator<Item = &'a Session>) -> Viewers {
+    let mut out = Viewers::default();
     for s in sessions {
         let mut last: HashMap<u64, (u32, i32)> = HashMap::new();
         for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
             match &p.packet {
                 Some(Packet::Entities(e)) => {
                     let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
+                    let key = (n.uid.0, micros(s.start + p.t));
+                    if !p.shared {
+                        out.conn.insert(key, s.conn);
+                    }
                     if last.insert(n.uid.0, (n.group, b.flags)).is_some_and(|(_, f)| f == b.flags) {
-                        out.insert((n.uid.0, micros(s.start + p.t)));
+                        out.repeats.insert(key);
                     }
                 }
                 Some(Packet::GroupLeave(g)) => last.retain(|_, v| v.0 != g.0),
@@ -143,8 +156,9 @@ pub fn tracks(
     names: &Names,
     (saved, spawned): (&HashSet<u64>, &HashSet<u64>),
     gun_ticks: &[(u64, f64, u32)],
-    repeats: &HashSet<(u64, i64)>,
+    viewers: &Viewers,
 ) -> Vec<Track> {
+    let mut rounds = crate::send_rounds::Rounds::default();
     let mut max_uid = 0;
     let mut parented: HashSet<u64> = HashSet::new();
     let mut parent_of: HashMap<u64, u64> = HashMap::new();
@@ -165,7 +179,9 @@ pub fn tracks(
                 max_uid = max_uid.max(uid);
                 let (pos, rot) = pose(b);
                 let still = b.flags & RESERVED7 != 0;
-                let repeat = repeats.contains(&(uid, micros(plan.session.start + p.t)));
+                let key = (uid, micros(plan.session.start + p.t));
+                let repeat = viewers.repeats.contains(&key);
+                let copy = viewers.conn.get(&key).is_some_and(|&c| rounds.copy(uid, p.t, c));
                 if let Some(&i) = index.get(&uid) {
                     let t = &mut out[i];
                     let repeat = repeat && last_flip(&t.stationary).is_some_and(|f| p.t - fl - f <= FLAP_WINDOW);
@@ -188,6 +204,9 @@ pub fn tracks(
                 // A child whose spawn snapshot predates its SetParent: its poses are local.
                 if e.entity.parent.as_deref().is_some_and(|p| p.uid.0 != 0) {
                     parented.insert(uid);
+                    continue;
+                }
+                if copy {
                     continue;
                 }
                 (uid, Step { t: p.t - fl, pos, rot, group: Some(n.group) })
@@ -215,6 +234,9 @@ pub fn tracks(
         let track = &mut out[index[&step.0]];
         if p.t < fl || track.steps.last().map_or(track.spawn, |s| s.pos) == step.1.pos {
             continue;
+        }
+        if step.1.group.is_some() {
+            rounds.stepped(step.0, p.t);
         }
         track.steps.push(step.1);
     }
