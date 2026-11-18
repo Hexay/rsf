@@ -1,4 +1,25 @@
-# Electricity handover (fix-io29)
+# Electricity handover (fix-io30)
+
+## io30 (branch fix-io30, worktree rf-io6)
+
+- RunConveyor probe pairs now (`#[hit]` + hand `probe::call` with `this.multiFrame*`; the
+  `#[port]` macro can't supply watch values). Vanilla's probe watches the same fields
+  (data/probes-io.toml).
+- io29 r3's 870/900 = strict mode: vanilla's run 15 stopped after pass 3 (wall time > 1.5 ms),
+  run 16 resumed there (metal only, wood 30 deferred a run) — read off the
+  ReceiveItemTransferDetails RPCs. Ported (`conveyor_frames.rs`: resume/skip, end clear,
+  refresh reset); the stop is a pin `conveyor_frames` {net id: [[run, output, input]]}, run =
+  1-based ordinal from the pins' clock start (time keys failed: probe t vs pins' clock 7.3 s
+  apart in r3). Unpinned: runs complete.
+- Evidence gap: the stop itself is inferred. Synthetic r3 (out/botfarm/repro-io30/r3synth, probe
+  watch values written from the RPCs) → box amounts equal, probes 0 unequal. Live
+  repro-io30 r1 (fixed script): 21 runs, vanilla never entered strict mode, pin empty, box
+  amounts equal, 0/69 differ. A run that does hit strict mode still needs capturing.
+- io-conveyor script: SvSwitch/ChangeFilters are IsVisible(3); stand at (-257.5, 443) — the
+  south spot (-259.5, 441) has an oak collider in the way. Warm vanilla degrades after ~3 runs
+  (items not given, wolves): `repro down` + `up`.
+- Ours ran one RunConveyor more than vanilla in live r1 (22 vs 21 records), no state effect;
+  unexamined.
 
 ## io29 (branch fix-io29, worktree rf-io6)
 

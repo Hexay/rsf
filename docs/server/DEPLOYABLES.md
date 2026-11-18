@@ -325,7 +325,10 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `conveyor*.rs`, `storage.rs`): ScheduleMove every 5 ± 2.5 s while On → RunConveyor (filters
   Any/And/Not, buffers, min/max, quick move, split + MoveToContainer, ReceiveItemTransferDetails
   within 30 m); `refresh` from NotifyIndustrialNetworkChanged (pipe connect, Disconnect,
-  ClearConnections, load). Strict mode (wall-time budget) not modelled. Adaptors on ovens: no
+  ClearConnections, load). Strict mode's multi-frame transfer (a run over 1.5 ms of wall time
+  stops after a filter pass or an output; the next run resumes there) is ported, its stop pinned
+  (`conveyor_frames`: vanilla's next-run `multiFrame*` fields, probe watch); unpinned, runs
+  complete (`conveyor_frames.rs`). Adaptors on ovens: no
   container (not ported). Repro `data/repro/io-conveyor.txt` (`pipe` step = the pipe tool).
   Placement parents a setSocketParent deployable to a `SupportsChildDeployables` target
   (`farming::parent::supports_child_deployables`; building blocks still not). Not ported:
