@@ -1,0 +1,20 @@
+# gf22's CurveOracle `random` as config: two-key curves, random tangents (1 in 8 flat), t inside.
+fn = "UnityEngine.AnimationCurve::Evaluate"
+args = ["f32"]
+known = "segment cache port is on fix-gatherfarm22, not master"
+this = { new = "UnityEngine.AnimationCurve", args = ["UnityEngine.Keyframe(f32,f32,f32,f32)", "UnityEngine.Keyframe(f32,f32,f32,f32)"] }
+
+# slots: k0 time value in out, k1 time value in out, t
+[[gen]]
+count = 3000
+in = [
+  { range = [-5, 15] },
+  { range = [-40, 40] },
+  { range = [-10, 10], zero = 0.125 },
+  { range = [-10, 10], zero = 0.125 },
+  { plus = 0, log10 = [-2, 2] },
+  { range = [-40, 40] },
+  { range = [-10, 10], zero = 0.125 },
+  { range = [-10, 10], zero = 0.125 },
+  { between = [0, 4] },
+]

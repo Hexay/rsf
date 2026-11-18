@@ -10,6 +10,7 @@ pub mod check;
 pub mod cli;
 pub mod extract;
 pub mod format;
+pub mod oracle;
 
 pub use check::{Outcome, Report, Trace};
 pub use format::{Call, Node, Snap, Vector};

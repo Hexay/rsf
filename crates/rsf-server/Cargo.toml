@@ -57,6 +57,7 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 
 [dev-dependencies]
 rsf-client = { path = "../rsf-client", default-features = false }
+rsf-vectors = { path = "../rsf-vectors" }
 tokio ={ version = "1.53.3", features = ["rt", "net", "sync", "time", "macros"] }
 
 [lints]

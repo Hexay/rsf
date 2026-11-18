@@ -1,0 +1,23 @@
+# MathOracle `look_rotation` as config: the native icall behind Quaternion.LookRotation.
+fn = "UnityEngine.Quaternion::LookRotation"
+args = ["vec3", "vec3"]
+
+[[gen]] # up = Vector3.up
+count = 1000
+in = [
+  { range = [-1, 1], zero = 0.05 }, { range = [-1, 1], zero = 0.05 }, { range = [-1, 1], zero = 0.05 },
+  { list = [0] }, { list = [1] }, { list = [0] },
+]
+
+[[gen]]
+count = 1000
+in = [
+  { range = [-50, 50] }, { range = [-50, 50] }, { range = [-50, 50] },
+  { range = [-1, 1] }, { range = [-1, 1] }, { range = [-1, 1] },
+]
+
+[[gen]] # forward (anti)parallel to up, tiny and zero vectors
+in = [
+  { list = [0, 1e-6, -1e-6] }, { list = [1, -1, 0, 1e-7] }, { list = [0, 1e-6] },
+  { list = [0] }, { list = [1] }, { list = [0] },
+]
