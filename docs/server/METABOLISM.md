@@ -87,7 +87,13 @@ PlayerInventory.cs (GetDropVelocity).
   millisecond-rounded `AddHours`, the `Cycle.DateTime` Hour round trip; curve = climate.json
   `tod_time`). `TOD_Time.timeFraction` (the carried sub-step) is not saved: replays pin it from
   vanilla's networked dateTime samples (`clock_ticks.tod`, `tod_phase.rs`, logs "TOD timeFraction
-  pinned"). RunMetabolism and InventoryUpdate read the hour after the current frame's TOD step
+  pinned"). Captures without recorded frames (older botfarm hunts, ~75 temperature entries) pin a
+  head start instead: each sample's send time on the pins' clock (`clock_ticks.tod_t`, 2.5 ms
+  capture latency measured on frame captures) and its step count from the load bound the clock's
+  offset; the best overlap is taken once the pins' clock starts and the frames run meanwhile are
+  rerun (or skipped: `TodClock.hold`). Fits agree on 17–26 of 17–26 samples; offsets −0.04…−0.12 s
+  (vanilla's end save runs a median 0.136 s after `save-end-<n>`, which `preroll` counts as load
+  gap: research/gatherfarm-handover.md). RunMetabolism and InventoryUpdate read the hour after the current frame's TOD step
   (`tod::late_hour`; one 1/30 s step ≈ 33 ulps of temperature otherwise). `EnvSync.Save` writes the clock replayed to the save's frame (`tod::save_binary`). Without the file, the EnvSync or the biome map:
   15 °C, vanilla's uninitialised value. The `ClimateTemperature` resource overrides it (tests).
   batch-3 s5 (10:04, arid/temperate beach): 25.7 °C; core temperatures now follow vanilla's

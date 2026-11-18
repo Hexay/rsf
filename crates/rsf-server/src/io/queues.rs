@@ -19,11 +19,9 @@ pub struct ServerEnv<'w> {
 
 impl Env for ServerEnv<'_> {
     fn sun(&mut self) -> Option<Sun> {
-        let sky = *self.world.get_resource::<crate::metabolism::sun::Sky>()?;
         let sun = crate::metabolism::sun::now(self.world)?;
-        // SunDirection = -SunTransform.forward, the sun looking at the dome's centre
-        let d = sun.world_position(&sky) - sky.dome_position;
-        Some(Sun { night: sun.is_night(), direction: rsf_io::wheel::normalized([d.x, d.y, d.z]) })
+        let d = crate::metabolism::sun::direction(self.world)?;
+        Some(Sun { night: sun.is_night(), direction: [d.x, d.y, d.z] })
     }
 
     fn is_visible(&mut self, id: u64, p: [f32; 3], max: f32) -> bool {

@@ -117,8 +117,9 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
             pins["sync_sends"] = serde_json::json!(crate::sync_sends::sync_sends(&g.merged, w[1]));
         }
         let s = &g.merged.session;
-        let sent = s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet.as_ref()?)));
-        ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(cx.clocks, sent, cx.wall.first().map_or(0.0, |w| w[1]))));
+        let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet.as_ref()?)));
+        ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(cx.clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));
+        ct.set("tod_t", serde_json::json!(crate::clock_ticks::tod_times(sent(), g.origin())));
         ct.set("terrain_checks", serde_json::json!(crate::terrain_gate::checks(cx.clocks, recs, g.origin())));
         for k in ["draw_tags", "draw_tag_times"] {
             ct.set(k, pins.as_object_mut().and_then(|p| p.remove(k)).unwrap_or_else(|| serde_json::json!({})));

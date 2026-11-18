@@ -219,15 +219,31 @@ pub fn tod_samples<'a>(recs: &[Rec], packets: impl Iterator<Item = (f64, &'a rsf
         }
     }
     let mut out: Vec<(u32, i64)> = Vec::new();
-    for (t, p) in packets {
-        let rsf_net::Packet::Entities(e) = p else { continue };
-        let Some(dt) = e.entity.environment.as_ref().map(|env| env.date_time) else { continue };
+    for (t, dt) in date_times(packets) {
         let k = tts.partition_point(|&tt| tt <= t - anchor);
         if k > 0 && !out.iter().any(|&(_, v)| v == dt) {
             out.push((u32::try_from(k - 1).unwrap_or(u32::MAX), dt));
         }
     }
     out
+}
+
+/// [`tod_samples`] on the pins' clock (send time − `origin`), for captures without `frames`.
+pub fn tod_times<'a>(packets: impl Iterator<Item = (f64, &'a rsf_net::Packet)>, origin: f64) -> Vec<(f64, i64)> {
+    let mut out: Vec<(f64, i64)> = Vec::new();
+    for (t, dt) in date_times(packets) {
+        if !out.iter().any(|&(_, v)| v == dt) {
+            out.push((t - origin, dt));
+        }
+    }
+    out
+}
+
+fn date_times<'a>(packets: impl Iterator<Item = (f64, &'a rsf_net::Packet)>) -> impl Iterator<Item = (f64, i64)> {
+    packets.filter_map(|(t, p)| match p {
+        rsf_net::Packet::Entities(e) => e.entity.environment.as_ref().map(|env| (t, env.date_time)),
+        _ => None,
+    })
 }
 
 /// `save_rt` of each replayed player keyed by its SteamID: a player the window created has

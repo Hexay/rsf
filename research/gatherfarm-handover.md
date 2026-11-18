@@ -1,4 +1,32 @@
-# gatherfarm handover (2026-11-18, fourteenth pass: fix-gatherfarm12)
+# gatherfarm handover (2026-11-18, fifteenth pass: fix-gatherfarm13)
+
+fix-gatherfarm13 (off fix-gatherfarm12 5f0afdc8, + origin/master 048e10fb). Truth: none new.
+- TOD pin without recorded frames (the ~75 temperature entries with no "TOD timeFraction
+  pinned"): cause = older captures have no ClockTap `frames` records, so `tod_samples` emitted
+  none. Now the replay also emits `clock_ticks.tod_t` (send time on the pins' clock, value) and
+  `tod_phase::by_time` fits a head start once the pins' clock starts (step-count intervals, best
+  overlap; frames run while waiting are rerun / skipped via `TodClock.hold`). Fits: 17–26 of
+  17–26 samples agree; head starts −0.045…−0.116 s. Filtered regress (14 entries, run 3898479):
+  metabolism.temperature max ulps → 0–3 in 11 (was 13–533), e.g. combat3-metabolism-s2 533→0,
+  antihack3-utf8tp-s8 307→0; 13/14 "better" state≠. Cause *entry counts* barely move (ulps left).
+- Why the head start is negative: vanilla's end `server.save` runs a median 0.136 s (0.05–0.18,
+  68 frame captures' `save_rt` vs `save-end-<n>`; scratch script savegap.py logic: max save_rt t
+  − (mark − pins origin)) after its mark, and `save_gap::preroll` counts that as load gap. Tried
+  saving ours at the real save time (save_rt, else +0.136 s) and shrinking the preroll: mixed
+  (combat5-rad-s9 better, social2-poi-s38 differ 125→137, herd2-savepose bikes lose flag 0x8000,
+  inventory temperature unchanged). Reverted; open lead for the end-of-window inventory tick.
+  End-save `environment.dateTime` is now 2–3 TOD steps behind vanilla in those entries (was ~1):
+  the in-window samples agree, so ours' end save moment is early (same lead).
+- FarmableAnimal needs ported (`deployable/farm/animal.rs`): TickHappiness (Mono double eval),
+  sleep flag, eat/drink from coop slots 1/2, egg production into slot 3 (Random pinned by site
+  `FarmableAnimal.TickHappiness`), Heal/Hurt every HealthChangeRate, pet love +15; coop sun check
+  (`coop.rs`, SunSampler pose from bones.json, CanSee 100 m). Prefab fields via
+  `RAW_FIELD_TYPES` "FarmableAnimal". drops-backpack-s21 chickens 10k → 3–24 ulps; others
+  (combat2-eats-s18, social2-poi-s38) ~120–320 ulps = one 1 s tick: a restored chicken's tick
+  phase/lastHappinessTick is unsaved (starts as on a load: first tick +10 s). Lead: Heal's
+  SendNetworkUpdate every 10 s networks the stats — the capture's chicken updates could pin the
+  phase. Botfarm coop repro not run (hatching takes 30 min; no debug fill command).
+- Spoil per-frame pinning (goal 3): not started.
 
 fix-gatherfarm12 (off fix-gatherfarm11 a1fad3c0, no master merge). Truth: none new.
 - Ranking: `tools/regress-causes.py` (triage causes over each entry's newest `last-*`, digits
