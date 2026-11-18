@@ -66,9 +66,9 @@ fn spawn(world: &mut World, i: usize, n: i32) {
     if g.use_spawn_chance && rand::value(world, "JunkpileNPCSpawner.Spawn") > NPC_JUNKPILE_SPAWN_CHANCE {
         return;
     }
-    let (alive, anchor) = {
+    let (alive, anchor, attach) = {
         let l = &world.resource::<SpawnGroups>().live[i];
-        (l.spawned.len() as i32, l.anchor)
+        (l.spawned.len() as i32, l.anchor, l.attach)
     };
     if let Some(a) = anchor {
         super::anchored::place_colliders(world, a);
@@ -84,6 +84,11 @@ fn spawn(world: &mut World, i: usize, n: i32) {
         let Some(e) = create(world, prefab, pos, rot, unsaved) else { continue };
         if let Some(a) = anchor {
             super::anchored::parent(world, a, e, pos, rot);
+        }
+        // NPCSpawner.PostSpawnProcess's attachToParent SetParent: its kill link only (the NPC
+        // dies with the pile, OnParentRemoved). TODO: the parent-local frame.
+        if let Some(p) = attach.filter(|&p| world.get_entity(p).is_ok()) {
+            world.entity_mut(e).insert(crate::children::SpawnedBy(p));
         }
         world.entity_mut(e).insert(super::members::Instance { group: i, point: p });        let mut s = world.resource_mut::<SpawnGroups>();
         let l = &mut s.live[i];
