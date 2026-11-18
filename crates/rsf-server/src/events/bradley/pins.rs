@@ -2,8 +2,9 @@
 //! velocity as PhysX left them before the step) and `BradleyAPC.LateUpdate` records (the frame's
 //! interpolated transform: the body interpolates). The n-th Bradley ours spawns takes the n-th
 //! recorded body; its k-th fixed step reads FixedUpdate record k and leaves record k+1 (the step's
-//! physics); frame k after the spawn frame reads LateUpdate record k before `Update` (Unity
-//! applies interpolation then, so `Update` and `LateUpdate` both see it).
+//! physics); frame k after the spawn frame reads LateUpdate record k (k − 1 for a launch-site
+//! spawn) before `Update` (Unity applies interpolation then, so `Update` and `LateUpdate` both
+//! see it).
 
 use std::io::BufRead;
 
@@ -83,9 +84,11 @@ fn cursor(world: &mut World, e: Entity) -> Option<Cursor> {
     if let Some(c) = world.get::<Cursor>(e).copied() {
         return Some(c);
     }
+    // LateUpdate record 0 is the spawn frame's, unless the spawn ran in LateUpdate itself (the
+    // launch site's InvokeHandler): Unity's first LateUpdate is then the next frame's
+    let late = usize::from(world.get::<super::spawner::LaunchSpawned>(e).is_none());
     let mut pins = world.get_resource_mut::<BradleyPins>()?;
-    // LateUpdate record 0 is the spawn frame's (the spawn pose itself)
-    let c = Cursor { body: pins.assigned, fixed: 0, late: 1 };
+    let c = Cursor { body: pins.assigned, fixed: 0, late };
     pins.assigned += 1;
     world.entity_mut(e).insert(c);
     Some(c)
@@ -106,8 +109,7 @@ fn set(b: &mut Bradley, p: &Pose, vel: bool) {
 
 /// The step's pose from the pins; false when nothing pins this Bradley.
 pub fn take(world: &mut World, e: Entity, b: &mut Bradley) -> bool {
-    let Some(c) = cursor(world, e) else { return false };
-    let Some(p) = pose(world, c, true, c.fixed) else { return false };
+    let Some(c) = cursor(world, e) else { return false };    let Some(p) = pose(world, c, true, c.fixed) else { return false };
     set(b, &p, true);
     true
 }
@@ -124,8 +126,7 @@ pub fn advance(world: &mut World, e: Entity, b: &mut Bradley) {
 
 /// The frame's interpolated pose for `LateUpdate`.
 pub fn take_late(world: &mut World, e: Entity, b: &mut Bradley) {
-    let Some(mut c) = cursor(world, e) else { return };
-    if let Some(p) = pose(world, c, false, c.late) {
+    let Some(mut c) = cursor(world, e) else { return };    if let Some(p) = pose(world, c, false, c.late) {
         set(b, &p, false);
     }
     c.late += 1;

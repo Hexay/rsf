@@ -96,6 +96,7 @@ pub fn add_schedules(world: &mut World) {
             (
                 crate::clocks::fixed::begin_frame,
                 crate::events::fixed_update,
+                crate::deployable::excavator::fixed_update,
                 crate::vehicle::engine::fixed_update,
                 crate::vehicle::mlrs::fixed_update,
                 crate::weapons::fixed_step,

@@ -22,7 +22,14 @@ fn check(var: &str, default: &str) {
 #[test]
 #[ignore = "needs the 3500/12345 world (out/w3500-12345) and a vanilla launch-site run"]
 fn launch_site_matches_vanilla() {
-    check("RSF_LAUNCH_SITE", "ev36/launch1/server.log");
+    check("RSF_LAUNCH_SITE", "ev37/launch2/server.log");
+}
+
+/// The world's `RSF_WORLD_*` as [`launch_site_matches_vanilla`] (data/scenarios/excavator.txt).
+#[test]
+#[ignore = "needs the 3500/12345 world (out/w3500-12345) and a vanilla excavator run"]
+fn excavator_matches_vanilla() {
+    check("RSF_EXCAVATOR", "ev37/exc1/server.log");
 }
 
 #[test]
