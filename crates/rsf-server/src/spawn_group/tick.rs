@@ -97,8 +97,19 @@ pub fn install(world: &mut World) {
 
 /// A group awoken after the start frame joins the list's end (ListHashSet.Add).
 pub(super) fn register(world: &mut World, i: usize) {
+    let place = world.resource::<SpawnGroups>().live[i].def.place.clone();
     if let Some(mut t) = world.get_resource_mut::<GroupTick>() {
         t.walk.push(Entry::Group(i));
+        tracing::debug!("spawn group tick: {place} registered, {} entries", t.walk.len());
+    }
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.OnDestroy — `SpawnGroups.Remove` (ListHashSet: the last entry takes its slot).
+pub(super) fn unregister(world: &mut World, i: usize) {
+    let Some(mut t) = world.get_resource_mut::<GroupTick>() else { return };
+    if let Some(at) = t.walk.iter().position(|e| matches!(e, Entry::Group(g) if *g == i)) {
+        t.walk.swap_remove(at);
     }
 }
 
@@ -126,10 +137,17 @@ pub fn end_of_frame(world: &mut World) {
     let time = crate::determinism::start::time(world);
     let next = match (at, entry) {
         (At::Walk(i), Some(e)) => {
+            if let Entry::Group(g) = e {
+                let d = &world.resource::<SpawnGroups>().live[g].def;
+                tracing::trace!("spawn group tick: walk {i} {}{} at t {time}", d.type_name, d.place);
+            }
             spawn_repeating(world, e, time);
             At::Walk(i + 1)
         }
-        (At::Walk(_), None) => At::Top,
+        (At::Walk(i), None) => {
+            tracing::debug!("spawn group tick: walk of {i} done at t {time}");
+            At::Top
+        }
         (At::Top, _) => At::Wait(time + 1.0),
         (At::Wait(w), _) => At::Wait(w),
     };
