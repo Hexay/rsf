@@ -26,6 +26,17 @@ pub fn one(world: &mut World, hook: Hook, e: Entity) -> bool {
     subscribed(hook) && call(world, hook, e, None, Args::default())
 }
 
+/// ExcavatorSignalComputer.RequestSupplies: OnExcavatorSuppliesRequest(computer, player) last in
+/// its ready check (non-null: nothing), OnExcavatorSuppliesRequested(computer, player, plane) after
+/// the plane spawns.
+pub fn supplies(world: &mut World, hook: Hook, e: Entity, player: Entity, plane: Option<Entity>) -> bool {
+    if !subscribed(hook) {
+        return false;
+    }
+    let third = plane.and_then(|p| super::view::info(world, p));
+    call(world, hook, e, Some(player), Args { third, ..Args::default() })
+}
+
 /// OnAirdrop(plane, dropPosition) — end of CargoPlane.UpdateDropPosition.
 pub fn airdrop(world: &mut World, plane: Entity, drop: [f32; 3]) {
     if subscribed(Hook::OnAirdrop) {

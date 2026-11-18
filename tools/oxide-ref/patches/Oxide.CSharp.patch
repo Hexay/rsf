@@ -1,0 +1,16 @@
+diff --git a/src/CompilerService.cs b/src/CompilerService.cs
+index cd74bc1..2eb94f1 100644
+--- a/src/CompilerService.cs
++++ b/src/CompilerService.cs
+@@ -175,8 +175,10 @@ internal bool Precheck()
+ #endif
+ 
+ 
+-            if (!DownloadFile(remoteName, filePath, 3))
++            // rsf oxide-ref: never download; Oxide.Compiler is built from source and installed (out/oxide-ref/build.sh).
++            if (!File.Exists(filePath))
+             {
++                Interface.Oxide.LogError($"[CSharp] {filePath} missing and downloads are disabled (would have fetched {remoteName})");
+                 return false;
+             }
+ 

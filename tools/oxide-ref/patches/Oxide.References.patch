@@ -1,0 +1,13 @@
+diff --git a/src/Oxide.References.csproj b/src/Oxide.References.csproj
+index 5629020..f26ccf9 100644
+--- a/src/Oxide.References.csproj
++++ b/src/Oxide.References.csproj
+@@ -45,7 +45,7 @@
+     </ItemGroup>
+     <PropertyGroup>
+       <OutputAssembly>$(TargetDir)\Oxide.References.dll</OutputAssembly>
+-      <Merger>$(NuGetPackageRoot)\ILRepack\2.0.18\tools\ILRepack.exe</Merger>
++      <Merger Condition="'$(Merger)' == ''">$(NuGetPackageRoot)\ILRepack\2.0.18\tools\ILRepack.exe</Merger>
+     </PropertyGroup>
+     <Message Text="MERGING: @(MergeAssemblies->'%(Filename)') into $(OutputAssembly)" Importance="High" />
+     <Exec Command="$(Merger) /lib:$(TargetDir) /out:&quot;$(OutputAssembly)&quot; @(MergeAssemblies->'&quot;%(FullPath)&quot;', ' ')" />

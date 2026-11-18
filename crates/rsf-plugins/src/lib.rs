@@ -37,6 +37,8 @@ pub use args::{Args, Hit, HookOut};
 
 const HOST_ASSEMBLY: &str = "RsfHost";
 const ENTRY_TYPE: &str = "RsfHost.Entry, RsfHost";
+/// Room an `Args::buffer` gets for a plugin's longer replacement; one that does not fit is dropped.
+const BUFFER_SPARE: usize = 64 * 1024;
 
 pub struct Settings {
     /// Oxide's root directory (plugins/, config/, data/, lang/, logs/).
@@ -201,6 +203,15 @@ impl PluginHost {
             weapon_prefab: h.weapon_prefab,
         });
         let ptr = |e: &Option<EntityInfo>| e.as_ref().map_or(std::ptr::null(), |e| e as *const EntityInfo);
+        let mut buffer = args.buffer;
+        let (bytes, bytes_len, value2) = match buffer.as_mut() {
+            Some(b) => {
+                b.reserve(BUFFER_SPARE);
+                (b.as_mut_ptr() as *const u8, b.len(), b.capacity() as u64)
+            }
+            None if args.bytes.is_empty() => (std::ptr::null(), 0, args.value2),
+            None => (args.bytes.as_ptr(), args.bytes.len(), args.value2),
+        };
         let mut abi = HookAbi {
             ent,
             other: ptr(&args.other),
@@ -211,17 +222,23 @@ impl PluginHost {
             prefab: args.prefab,
             position: args.position,
             value: args.value,
-            value2: args.value2,
+            value2,
             ints: args.ints,
             text: Str::of(args.text),
-            bytes: if args.bytes.is_empty() { std::ptr::null() } else { args.bytes.as_ptr() },
-            bytes_len: args.bytes.len(),
+            bytes,
+            bytes_len,
             items: if args.items.is_empty() { std::ptr::null_mut() } else { args.items.as_mut_ptr() },
             items_len: args.items.len(),
         };
         // SAFETY: as `frame`; every pointer outlives the call, `hit.damage` and `item` are
         // exclusively borrowed.
         let rc = Self::call(self.api.entity_hook, |f| unsafe { f(hook as u32, &mut abi) });
+        if let Some(b) = buffer
+            && abi.bytes_len <= b.capacity()
+        {
+            // SAFETY: the managed side wrote `bytes_len` bytes into the buffer's capacity.
+            unsafe { b.set_len(abi.bytes_len) };
+        }
         let value = (rc == 1 && abi.flag >= 0).then_some(abi.flag == 1);
         HookOut { handled: rc == 1, value, fx: take_effects(), position: abi.position, ints: abi.ints, id: abi.value }
     }

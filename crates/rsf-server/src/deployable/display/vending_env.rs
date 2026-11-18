@@ -7,12 +7,11 @@ use rsf_deploy::env::Env;
 use rsf_deploy::vending::{Machine, MarkerEnv, Stack, VendingEnv};
 
 use super::vending::Vending;
-use super::vending_items::{move_into_gated, stack_of};
+use super::vending_items::{SoldPart, move_into_gated, stack_of};
 use super::{Timer, timer, vending_marker};
 use crate::deployable::ctx::{self, Args};
 use crate::entity::inventory::PlayerInventory;
-use crate::entity::{NetIds, Transform};
-use crate::item::Item;
+use crate::entity::Transform;
 use crate::item::moves::{BELT, MAIN};
 use crate::loot::LootInventory;
 use crate::truth::ItemDefinitions;
@@ -202,20 +201,26 @@ impl VendingEnv for WorldEnv<'_> {
     }
 
     fn give_sold(&mut self, m: &Machine, buyer: u64, uid: u64, n: i32, whole: bool) {
-        let new_uid = if whole { 0 } else { self.0.resource_mut::<NetIds>().take().0 };
-        let item = self.with_stock(m.id, |c, defs| {
-            if whole {
-                c.remove(uid)
-            } else {
-                let i = c.find(uid)?;
-                c.items[i].amount -= n;
-                let def = defs.get(c.items[i].itemid)?;
-                Some(Item::new(new_uid, def, n, c.items[i].skin))
-            }
-        });
-        if let (Some(Some(item)), Some(p)) = (item, self.entity(buyer)) {
+        let item = match self.0.remove_resource::<SoldPart>() {
+            Some(SoldPart(part)) => Some(part),
+            None => self.sold_part(m.id, uid, n, whole),
+        };
+        if let (Some(item), Some(p)) = (item, self.entity(buyer)) {
             self.give_to_player(p, item);
         }
+    }
+
+    fn can_purchase(&mut self, m: &Machine, buyer: u64, uid: u64, n: i32, whole: bool) -> Option<bool> {
+        if !rsf_plugins::subscribed(rsf_plugins::Hook::CanPurchaseItem) {
+            return None;
+        }
+        let (vm, player) = (self.entity(m.id)?, self.entity(buyer)?);
+        let item = (if whole { self.stock_item(m.id, uid) } else { self.sold_part(m.id, uid, n, false) })?;
+        let answer = crate::plugins::interact_hooks::can_purchase_item(self.0, vm, player, &item);
+        if answer.is_none() && !whole {
+            self.0.insert_resource(SoldPart(item));
+        }
+        answer
     }
 
     /// `Epoch.Current` (lockstep: vanilla det mode's fixed start date plus sim time).
