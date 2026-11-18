@@ -38,7 +38,7 @@ impl Host for Mock {
 }
 
 fn names(f: &Fsm<Mock>, s: &str) -> Vec<String> {
-    f.ancestry(f.find(s).unwrap()).iter().map(|i| f.states[i.0 as usize].name.clone()).collect()
+    f.find(s).map(|id| f.ancestry(id).iter().map(|i| f.states[i.0 as usize].name.clone()).collect()).unwrap_or_default()
 }
 
 #[test]
@@ -52,8 +52,10 @@ fn hierarchy_and_transition_counts() {
     assert_eq!(names(&f, "SearchPastLKP")[4..], ["Ready to assist rush", "Searching", "SearchPastLKP"]);
     assert_eq!(names(&f, "ScientistRush")[3..], ["Has target", "ScientistRush"]);
     let count = |s: &str| {
-        let n = &f.states[f.find(s).unwrap().0 as usize];
-        (n.transitions.len(), n.end.len())
+        f.find(s).map_or((usize::MAX, usize::MAX), |id| {
+            let n = &f.states[id.0 as usize];
+            (n.transitions.len(), n.end.len())
+        })
     };
     assert_eq!(count("Alive"), (2, 0));
     assert_eq!(count("No target"), (3, 0));
