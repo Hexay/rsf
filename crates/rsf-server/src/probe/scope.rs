@@ -1,11 +1,13 @@
-//! The `#[port]` path: a function without the world reaches [`Probes`] through a thread-local
-//! the sim sets around each step ([`scope`]), timed at the step's sim time.
+//! The `#[port]`/`#[hit]` path: a function without the world reaches [`Probes`] (and the
+//! `+rsf.trace` ones) through a thread-local the sim sets around each step ([`scope`]), timed at
+//! the step's sim time.
 
 use std::cell::RefCell;
 
 use bevy_ecs::prelude::World;
 
-use super::{Call, Probes, Site, V};
+use super::when::At;
+use super::{Call, Probes, Site, V, trace::Trace};
 
 /// A `#[port]` function's tag, or a hand-written `probe::call` site's submitted beside it;
 /// [`ports`] lists them all (the `inventory` registry).
@@ -17,18 +19,27 @@ pub fn ports() -> impl Iterator<Item = &'static str> {
     inventory::iter::<Port>.into_iter().map(|p| p.0)
 }
 
-thread_local! {
-    static CTX: RefCell<Option<(Probes, f64)>> = const { RefCell::new(None) };
+struct Ctx {
+    probes: Option<Probes>,
+    trace: Option<Probes>,
+    at: At,
 }
 
-/// While alive, `#[port]` functions on this thread record into `world`'s [`Probes`] at the
-/// current sim time; dropping it restores the previous scope.
-pub struct Scope(Option<Option<(Probes, f64)>>);
+thread_local! {
+    static CTX: RefCell<Option<Ctx>> = const { RefCell::new(None) };
+}
+
+/// While alive, `#[port]` functions on this thread record into `world`'s [`Probes`] (and armed
+/// fns into its [`Trace`]) at the current sim time; dropping it restores the previous scope.
+pub struct Scope(Option<Option<Ctx>>);
 
 pub fn scope(world: &World) -> Scope {
-    let Some(p) = world.get_resource::<Probes>() else { return Scope(None) };
-    let t = p.t(world);
-    Scope(Some(CTX.with_borrow_mut(|c| c.replace((p.clone(), t)))))
+    let probes = world.get_resource::<Probes>().cloned();
+    let trace = world.get_resource::<Trace>().map(|t| t.0.clone());
+    let Some(any) = probes.as_ref().or(trace.as_ref()) else { return Scope(None) };
+    let at = At::now(world, any.0.epoch0);
+    probes.iter().chain(&trace).for_each(|p| p.resolve(world));
+    Scope(Some(CTX.with_borrow_mut(|c| c.replace(Ctx { probes, trace, at }))))
 }
 
 impl Drop for Scope {
@@ -42,19 +53,26 @@ impl Drop for Scope {
 /// Starts a record of the function tagged `tag` when probes are on in this scope and it is
 /// configured; `site` fills what the call site knows only then.
 pub fn enter(tag: &str, loose: bool, site: impl FnOnce(&mut Site)) -> Option<Call> {
-    let (p, spec, t) = CTX.with_borrow(|c| {
-        let (p, t) = c.as_ref()?;
+    open(tag, false, loose, || None, site)
+}
+
+/// `#[port]`/`#[hit]`'s entry: a record into the probes, or with `trace` into `+rsf.trace`'s.
+/// `prefab` (of `this`) runs only for a `when.prefab` filter.
+pub fn open(tag: &str, trace: bool, loose: bool, prefab: impl FnOnce() -> Option<u32>, site: impl FnOnce(&mut Site)) -> Option<Call> {
+    let (p, spec, at) = CTX.with_borrow(|c| {
+        let c = c.as_ref()?;
+        let p = if trace { c.trace.as_ref() } else { c.probes.as_ref() }?;
         let spec = p.0.fns.get(tag)?;
-        Some((p.clone(), spec.clone(), *t))
+        Some((p.clone(), spec.clone(), c.at))
     })?;
     let mut s = Site::default();
     site(&mut s);
-    Some(super::start(&p, &spec, t, s, loose))
+    super::start(&p, &spec, at, s, loose, prefab)
 }
 
 /// Whether a call of `tag` here would record.
 pub fn configured(tag: &str) -> bool {
-    CTX.with_borrow(|c| c.as_ref().is_some_and(|(p, _)| p.0.fns.contains_key(tag)))
+    CTX.with_borrow(|c| c.as_ref().and_then(|c| c.probes.as_ref()).is_some_and(|p| p.0.fns.contains_key(tag)))
 }
 
 /// Ends `call` with its result, when the result converts.

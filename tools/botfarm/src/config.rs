@@ -12,7 +12,8 @@ botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a ru
 botfarm triage <RUN|out/botfarm/RUN> [--colliders F] [--bin-dir DIR] [--replay-dir NAME] [--only 3,25] [--segments]
     [--vs PREV-RUN [--vs-bin COMMIT|PATH] [--jobs N] [--probes F]]   divergences by cause → <run>/triage.md (--vs: triage-vs-<prev>.md)
 botfarm rebank [RUN…] [--last K] [--jobs N] [--probes F]   the last K hunts' windows on this build → out/botfarm/rebank-<commit>.md
-botfarm archive [--exe PATH] [--commit SHA [--profile P]]   keep the replay binary in out/bin/<commit>/";
+botfarm archive [--exe PATH] [--commit SHA [--profile P]]   keep the replay binary in out/bin/<commit>/
+botfarm probes-expand IN.toml [--out F] [--rsre EXE]   callees/callers = N → one probe per fn (rsre xref; --probes does it itself)";
 
 /// First fake SteamID; bot i is `BOT_BASE + i` (BOTFARM.md "Bot CLI").
 pub const BOT_BASE: u64 = 76_561_190_000_000_000;
@@ -182,6 +183,9 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         }
     }
     c.world_seed = world_seed.unwrap_or(c.world.seed);
+    if let Some(p) = &c.probes {
+        c.probes = Some(crate::probe_expand::auto(p, &c.rsre, crate::surface_build(&c.surface)?, &c.root)?);
+    }
     if c.bots == 0 || c.groups == 0 || c.vanillas == 0 || c.scenarios.is_empty() {
         return Err(format!("need at least one bot, group, vanilla and scenario\n{USAGE}"));
     }

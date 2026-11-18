@@ -58,6 +58,32 @@ Docs: docs/net/PROBES.md § Ours, docs/net/REPRO.md. Previous handover (fix-tool
 - io-jitter capture was overwritten (crafter run reused the dir); not re-checked live.
 - keycard.entity 33168 (monument keycard held entity) and chicken.corpse 33179 missing in io-crafter.
 
+## tool7: probe ergonomics (fix-tool7)
+
+Done (docs/net/PROBES.md § When, § Stacks, § Call chains, § Trace):
+- `when = {ent, user, prefab, frames, t, args}` both sides; turned-down calls take no seq or cap.
+- `stack = N` both sides (vanilla managed frames, names normalized; ours a thread-local chain of
+  `#[hit]`/`#[port]` tags, on only when a spec reads it).
+- `within = "T.M"` both sides; `callees`/`callers = N` expanded from `rsre xref` by botfarm
+  (`--probes` auto, cached in out/botfarm/probes-expanded/; `botfarm probes-expand` standalone).
+- `+rsf.trace <toml>`: every `#[hit]` fn records params + ret into trace.jsonl; armed per fn by a
+  static bit. With it off, 8 probe-heavy regress entries match their expectations exactly.
+
+Validation (repro-tool7/r2, script `wait 8000`, config = RunMetabolism `callees = 1, stack = 4` +
+UpdateEstimatedVelocity `stack = 6, when.user`): one vanilla run + one ours replay gave 29 callees
+armed (2 s expansion), MoveTowards 33/33 with equal arg bits and matching chains
+(RunMetabolism ← …UpdateMetabolism, and 1 from OfflineMetabolism on both), UpdateEstimatedVelocity
+309/309 with callers ServerPreFinalize←FinalizeTickParallel (vanilla) ↔ ServerFinalizePlayers
+(ours), ServerFall 2/2. IsGod 8 vanilla vs 4 ours (open, not chased).
+
+Open:
+- Vanilla probes are fixed at `repro up` (Harmony patches at mod load): re-arming needs a restart
+  (~55 s). An RCON `rsf.probes <file>` re-patch would make it per-run.
+- Ours' `#[hit]` traces carry no `ent`/`user`; `when.ent` can't select them (use `within` or args).
+- Param names differ across sides (ours `rate` vs vanilla `fRate`): `when.args` is per side.
+- The generic-args strip for patched generic callers (`InvokeHandlerBase\`1[[…]].DoTick`) was
+  added after the last vanilla run: not seen live yet.
+
 ## tool5: per-frame watch (fix-tool5, ungated)
 
 - Built: `+rsf.watch`/`RSF_WATCH` (ours `crates/rsf-server/src/watch/`), tap `WatchTap.cs`,
