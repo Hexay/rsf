@@ -1,16 +1,18 @@
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
+using Rust.Modular;
 using UnityEngine;
 
 namespace Rsf.Truth
 {
     /// <summary>
-    /// vehiclemodules.json: each spawned modular car's live collider state once its modules are
-    /// added (ModuleEntityAdded run at once instead of next frame). Per car: prefab, and per entity
-    /// (chassis, modules by socket) every Collider under it (inactive included) with its path,
-    /// type, layer, isTrigger, enabled, activeInHierarchy and the inactive node above it; per
-    /// module its conditionals' target paths and IsActive. Staged, not read by the server.
+    /// vehiclemodules.json (docs/server/VEHICLES.md § Module conditionals): `modules` per module
+    /// prefab its `visualGroup`, sockets taken and live `conditionals` (BaseVehicleModule
+    /// RefreshConditional's settings, and every Collider under the conditional's GameObject:
+    /// type, layer, isTrigger, module-space centre as f32 bits); `chassis` per car prefab its
+    /// sockets' (location, wheel); `cars`: spawned cars (ModuleEntityAdded run at once) with each
+    /// module's socket and conditional `IsActive`, the check of a port.
     /// </summary>
     internal static class VehicleModuleDump
     {
@@ -21,12 +23,19 @@ namespace Rsf.Truth
             "assets/content/vehicles/modularcar/4module_car_spawned.entity.prefab",
         };
 
-        private const int Spawns = 8;
+        private const int Spawns = 12;
+
+        private static string H(float v) => ((uint)BitConverter.SingleToInt32Bits(v)).ToString("x8");
+
+        private static List<object> V(Vector3 v) => new List<object> { H(v.x), H(v.y), H(v.z) };
 
         public static void Modules(Out o)
         {
             var added = AccessTools.Method(typeof(BaseModularVehicle), "ModuleEntityAdded");
             var conds = AccessTools.Field(typeof(BaseVehicleModule), "conditionals");
+            var sockets = AccessTools.Field(typeof(BaseModularVehicle), "moduleSockets");
+            var defs = Out.Obj();
+            var chassis = Out.Obj();
             var cars = new List<object>();
             foreach (var path in Cars)
                 for (var n = 0; n < Spawns; n++)
@@ -38,53 +47,95 @@ namespace Rsf.Truth
                     foreach (var c in car.children)
                         if (c is BaseVehicleModule m) kids.Add(m);
                     foreach (var m in kids) added.Invoke(car, new object[] { m });
+                    if (!chassis.ContainsKey(path))
+                    {
+                        var sl = new List<object>();
+                        foreach (var s in (List<ModularVehicleSocket>)sockets.GetValue(car))
+                            sl.Add(new List<object> { (int)s.LocationType, (int)s.WheelType, V(car.transform.InverseTransformPoint(s.WorldPosition)) });
+                        chassis[path] = sl;
+                    }
                     var rec = Out.Obj();
                     rec["prefab"] = path;
-                    rec["chassis"] = Colliders(car.transform, car);
                     var mods = new List<object>();
                     foreach (var m in car.AttachedModuleEntities)
                     {
+                        var list = (List<ConditionalObject>)conds.GetValue(m);
+                        if (!defs.ContainsKey(m.PrefabName)) defs[m.PrefabName] = Def(m, list);
                         var d = Out.Obj();
                         d["prefab"] = m.PrefabName;
                         d["socket"] = m.FirstSocketIndex;
-                        d["colliders"] = Colliders(m.transform, m);
-                        var cl = new List<object>();
-                        foreach (var c in (List<Rust.Modular.ConditionalObject>)conds.GetValue(m))
-                        {
-                            var e = Out.Obj();
-                            e["path"] = c.gameObject == null ? null : VehicleDump.Path(c.gameObject.transform, m.transform);
-                            e["active"] = c.IsActive.HasValue ? (object)c.IsActive.Value : null;
-                            cl.Add(e);
-                        }
-                        d["conditionals"] = cl;
+                        d["health"] = H(m.healthFraction);
+                        var act = new List<object>();
+                        foreach (var c in list) act.Add(c.IsActive.HasValue ? (object)c.IsActive.Value : null);
+                        d["active"] = act;
                         mods.Add(d);
                     }
                     rec["modules"] = mods;
+                    rec["lockable"] = car.IsLockable;
                     cars.Add(rec);
                     car.Kill();
                 }
-            o.Write("vehiclemodules.json", cars, cars.Count);
+            foreach (var n in new[] { 2, 3, 4 })
+            {
+                var path = $"assets/content/vehicles/modularcar/car_chassis_{n}module.entity.prefab";
+                var car = GameManager.server.CreateEntity(path, new Vector3(0f, 900f, 0f), Quaternion.identity) as BaseModularVehicle;
+                if (car == null) continue;
+                car.Spawn();
+                var sl = new List<object>();
+                foreach (var s in (List<ModularVehicleSocket>)sockets.GetValue(car))
+                    sl.Add(new List<object> { (int)s.LocationType, (int)s.WheelType, V(car.transform.InverseTransformPoint(s.WorldPosition)) });
+                chassis[path] = sl;
+                car.Kill();
+            }
+            var root = Out.Obj();
+            root["modules"] = defs;
+            root["chassis"] = chassis;
+            root["cars"] = cars;
+            o.Write("vehiclemodules.json", root, defs.Count);
         }
 
-        private static List<object> Colliders(Transform root, BaseEntity owner)
+        private static SortedDictionary<string, object> Def(BaseVehicleModule m, List<ConditionalObject> list)
         {
-            var r = new List<object>();
-            foreach (var c in root.GetComponentsInChildren<Collider>(true))
+            var d = Out.Obj();
+            d["visualGroup"] = (int)m.visualGroup;
+            d["sockets"] = m.GetNumSocketsTaken();
+            var cl = new List<object>();
+            foreach (var c in list)
             {
-                if (c.gameObject.ToBaseEntity() != owner) continue;
-                var d = Out.Obj();
-                d["path"] = VehicleDump.Path(c.transform, root);
-                d["type"] = c.GetType().Name;
-                d["layer"] = c.gameObject.layer;
-                d["isTrigger"] = c.isTrigger;
-                d["enabled"] = c.enabled;
-                d["activeInHierarchy"] = c.gameObject.activeInHierarchy;
-                var off = c.transform;
-                while (off != null && off != root.parent && off.gameObject.activeSelf) off = off.parent;
-                d["inactiveAt"] = off == null || off == root.parent ? null : VehicleDump.Path(off, root);
-                r.Add(d);
+                var e = Out.Obj();
+                e["path"] = c.gameObject == null ? null : VehicleDump.Path(c.gameObject.transform, m.transform);
+                e["restrictOnHealth"] = c.restrictOnHealth;
+                e["healthMin"] = H(c.healthRestrictionMin);
+                e["healthMax"] = H(c.healthRestrictionMax);
+                e["restrictOnAdjacent"] = c.restrictOnAdjacent;
+                e["adjacentRestriction"] = (int)c.adjacentRestriction;
+                e["adjacentMatch"] = (int)c.adjacentMatch;
+                e["restrictOnLockable"] = c.restrictOnLockable;
+                e["lockableRestriction"] = c.lockableRestriction;
+                var ss = new List<object>();
+                foreach (var s in c.socketSettings)
+                    ss.Add(new List<object> { s.restrictOnLocation, (int)s.locationRestriction, s.restrictOnWheel, (int)s.wheelRestriction });
+                e["socketSettings"] = ss;
+                var cols = new List<object>();
+                if (c.gameObject != null)
+                    foreach (var col in c.gameObject.GetComponentsInChildren<Collider>(true))
+                    {
+                        var k = Out.Obj();
+                        k["path"] = VehicleDump.Path(col.transform, m.transform);
+                        k["type"] = col.GetType().Name;
+                        k["layer"] = col.gameObject.layer;
+                        k["isTrigger"] = col.isTrigger;
+                        // a disabled collider's bounds are empty: its local centre instead
+                        var local = col is BoxCollider b ? b.center : col is SphereCollider s ? s.center : col is CapsuleCollider p ? p.center
+                            : col is MeshCollider mc && mc.sharedMesh != null ? mc.sharedMesh.bounds.center : Vector3.zero;
+                        k["center"] = V(m.transform.InverseTransformPoint(col.transform.TransformPoint(local)));
+                        cols.Add(k);
+                    }
+                e["colliders"] = cols;
+                cl.Add(e);
             }
-            return r;
+            d["conditionals"] = cl;
+            return d;
         }
     }
 }
