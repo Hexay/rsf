@@ -191,7 +191,8 @@ namespace Rsf.Tap
         {
             lock (Gate)
             {
-                if (_out == null) return;
+                // A watch save's own records (save_loot, until, …) would read as the game's.
+                if (_out == null || WatchTap.Saving) return;
                 _out.Write(line);
                 _out.Write('\n');
             }

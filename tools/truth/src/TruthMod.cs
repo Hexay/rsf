@@ -112,6 +112,7 @@ namespace Rsf.Truth
             o.Run("missions", MissionDump.Missions);
             o.Run("unitymath", MathOracle.Dump);
             o.Run("unitymath_icalls", MathIcalls.Dump);
+            o.Run("curves", CurveOracle.Curves);
             o.Run("radiation", RadiationDump.Radiation);
             o.Run("powergrid", PowergridDump.Powergrid);
             o.Run("powergridstages", PowergridDump.Stages);
@@ -134,6 +135,7 @@ namespace Rsf.Truth
             o.Run("ch47", Ch47Dump.Ch47);
             o.Run("vehiclemodules", VehicleModuleDump.Modules);
             o.Run("horse", HorseDump.Horse);
+            o.Run("trains", TrainDump.Trains);
             o.Run("bradley", BradleyDump.Bradley);
             o.Run("npcs", NpcDump.Npcs);
             o.Run("bones", BoneDump.Bones);
@@ -143,6 +145,7 @@ namespace Rsf.Truth
             // Last: it spawns and kills every entity prefab.
             o.Run("children", ChildrenDump.Children);
             o.Run("translations", TranslateDump.Translations);
+            o.Run("oracle", OracleRunner.Run);
             if (Out.Only != null)
             {
                 Finish(o);

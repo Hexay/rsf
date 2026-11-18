@@ -56,6 +56,14 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             teleportpos(world, player, args);
             None
         }
+        ("vehicle", "swapseats") => {
+            crate::vehicle::swap::try_move_player_to_seat(world, player, -1);
+            None
+        }
+        ("vehicle", "swaptoseat") => {
+            crate::vehicle::swap::try_move_player_to_seat(world, player, arg.args.int(0, -1));
+            None
+        }
         ("global", "respawn") => {
             crate::combat::respawn::console_respawn(world, player);
             None

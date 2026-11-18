@@ -193,6 +193,11 @@ pub fn late_update(world: &mut World) {
 #[crate::probe::hit]
 /// port: InvokeHandlerBase.DoTick — adds and removes are queued meanwhile, so the list holds.
 fn do_tick(world: &mut World, time: f32) {
+    if world.contains_resource::<crate::npc::poses::TickPoses>() {
+        let h = world.resource::<InvokeHandler>();
+        let due: Vec<Entity> = h.keys.iter().zip(&h.dues).filter(|(a, d)| a.key.method == crate::npc::poses::NPT && time >= **d).map(|(a, _)| a.key.sender).collect();
+        crate::npc::poses::record_due(world, &due);
+    }
     for i in visit_order(world) {
         let h = world.resource::<InvokeHandler>();
         let (a, due) = (h.keys[i], h.dues[i]);
@@ -215,7 +220,7 @@ fn do_tick(world: &mut World, time: f32) {
                         crate::rand::keyed_range(world, DO_TICK, &key, -a.random, a.random)
                     }
                 };
-                tracing::trace!(target: "rsf_server::invoke", "invoke jitter t {time} due {due} next {next}");
+                tracing::trace!(target: "rsf_server::invoke", "invoke jitter {} {} t {time} due {due} next {next}", a.key.method, a.id);
             }
             world.resource_mut::<InvokeHandler>().dues[i] = next;
         } else {

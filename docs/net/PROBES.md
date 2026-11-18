@@ -16,10 +16,51 @@ ret = true                        # record the return value
 tags = ["Admin.moderatorid"]      # `/// port:` tags naming this fn other than `fn` (ours looks up either)
 auto = true                       # generated: only `#[port]` functions record it on ours
 cap = 40                          # vanilla: records per wall second (§ Caps); 0/absent = no cap
+when = { ent = [24855], frames = "160-170", args = { amount = 5 } }   # § When
+stack = 4                         # record the caller chain (§ Stacks)
+callees = 1                       # / callers = N: arm the chain too (§ Call chains)
 ```
 
 `+rsf.probes <toml>` (ours) / `RSF_PROBES=<file>` (tap mod; `botfarm --probes`, `repro up --probes`)
 enable them; no config = off, zero cost. Botfarm and `repro run` pass the same file to the replay.
+
+## When
+
+`when` keys, all optional, all must hold; a call turned down writes nothing, takes no `seq` and
+none of the cap. `ent`/`user`: lists of net ids / SteamIDs (each side its own net ids); `prefab`:
+substring of `this`'s lowercase prefab path; `frames = "a-b"`: det frames (vanilla
+`Time.frameCount − DetClock.StartFrame`, ours `SimTime::frame − StartFrame`; without det mode the
+raw frame); `t = "a-b"`: the record's `t`; `args = { name = value }`: a recorded param or watch path
+equals the value as the record writes it (floats as `"0x…"` bits, vectors as arrays). A key the
+call cannot tell (ours' `#[hit]` traces have no `ent`/prefab) fails. Code: `tools/tap/src/ProbeWhen.cs`,
+`crates/rsf-server/src/probe/when.rs`.
+
+## Stacks
+
+`stack = N` adds `"stack": [..]`, innermost caller first. Vanilla: managed frames past the patched
+fn as `Type.Method` (a patched caller by its original name, generics without arguments, a local
+function `<M>g__F|1_0` as `M.F`). Ours: the
+`#[hit]`/`#[port]` fns in flight (port tags = vanilla names; unported frames are absent), kept on a
+thread-local only while some armed spec has `stack` (off: one relaxed load per fn).
+
+## Call chains
+
+`within = "Type.Method"` records a fn only while a call of that fn is in flight (vanilla: it must
+be probed too; ours: a `#[hit]`/`#[port]` tag on the caller chain). `callees = N` / `callers = N`
+arm every fn `rsre xref` names to depth N, each as its own probe: `ret`, the root's `cap` (else
+40) and `stack`, a callee `within` the root, and only `frames`/`t` of its `when`; engine types (`UnityEngine.`,
+`System.`, `Unity.`, `Facepunch.`), accessors, operators, ctors and generics are skipped. botfarm and
+`repro up --probes` expand on their own (cached in `out/botfarm/probes-expanded/`) and hand both
+sides the expanded file; for ours alone, `botfarm probes-expand IN [--out F]`. An unexpanded file
+is an error on both sides.
+
+## Trace (`+rsf.trace <toml>`, ours)
+
+Same format; arms every `#[hit]`/`#[port]` fn it names (by `fn` or `tags`): params that convert
+and `ret` (as `#[port]`'s, `loose`, no `ent`), into `trace.jsonl` beside probe.jsonl. Separate from
+`+rsf.probes`, so regress's probes≠ never moves. Off, a `#[hit]` call costs one relaxed load of
+its static; armed, only the named fns build records. The log line lists configured fns with no
+`#[hit]`/`#[port]`. Through the replay: `--server "+rsf.trace F"`. `probe/trace.rs`.
 
 ## Auto probes
 

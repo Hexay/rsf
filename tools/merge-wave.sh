@@ -71,6 +71,13 @@ tools/locked.sh gate "$bin" regress run --update -j "$jobs" >"$log/regress.txt" 
 stamp "$(tail -n 1 "$log/regress.txt")"
 failing() { awk '$1 == "FAIL" || $1 == "ERROR" || $1 == "MISSING" { print $2 }' "$1"; }
 mapfile -t fails < <(failing "$log/regress.txt")
+# Gotcha: timeouts come in bursts under scope memory thrash, not from hangs; a real hang times out again
+mapfile -t slow < <(awk '$1 == "ERROR" && /timed out/ { print $2 }' "$log/regress.txt")
+if [ ${#slow[@]} -gt 0 ]; then
+  tools/locked.sh gate "$bin" regress run --update -j 2 "${slow[@]}" >"$log/regress-retry.txt" 2>&1
+  stamp "retried ${#slow[@]} timed-out: $(tail -n 1 "$log/regress-retry.txt")"
+  mapfile -t fails < <({ printf '%s\n' "${fails[@]}" | grep -vxF -f <(printf '%s\n' "${slow[@]}"); failing "$log/regress-retry.txt"; } | grep . | sort -u)
+fi
 
 if [ ${#fails[@]} -gt 0 ] && [ -s "$accepts" ]; then
   # one --accept run per distinct reason, limited to failing entries a branch accepted
@@ -101,7 +108,7 @@ report=$log/attribution.md
 {
   echo "# Wave failures: ${fails[*]}"
   echo
-  grep -E '^(FAIL|ERROR)' "$log/regress.txt" "$log/accept.txt" 2>/dev/null | sed 's/^[^:]*://; s/^/    /'
+  grep -E '^(FAIL|ERROR)' "$log/regress.txt" "$log/regress-retry.txt" "$log/accept.txt" 2>/dev/null | sed 's/^[^:]*://; s/^/    /'
   for e in "${fails[@]}"; do
     p=data/regress/$e.toml
     echo

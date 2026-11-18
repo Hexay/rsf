@@ -1,0 +1,17 @@
+# Differential fuzz: Mathf.RoundToInt over every f32 class (rsf-farm::math::round_to_int).
+fn = "UnityEngine.Mathf::RoundToInt"
+args = ["f32"]
+
+[[gen]]
+count = 3000
+in = [{ bits = true }]
+
+[[gen]]
+in = [{ edges = true }]
+
+[[gen]] # halves (to even) and the i32 range ends
+in = [{ ulps = 2, around = [0.5, 1.5, 2.5, -0.5, -1.5, -2.5, 8388607.5, 2147483520, 2147483648, -2147483648, -2147483904] }]
+
+[[gen]]
+count = 2000
+in = [{ range = [-1000, 1000] }]

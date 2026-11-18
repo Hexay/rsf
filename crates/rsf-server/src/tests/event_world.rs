@@ -174,6 +174,11 @@ pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnc
 
 /// [`run_scenario`] with `cfg` applied to the server's config before boot.
 pub(super) fn run_scenario_cfg(log: &str, dir: &std::path::Path, cfg: impl FnOnce(&mut crate::config::ServerConfig), install: impl FnOnce(&mut bevy_ecs::world::World)) -> Harness {
+    run_scenario_until(log, dir, cfg, install, 0)
+}
+
+/// [`run_scenario_cfg`] run to at least `until` frames (vanilla's capture end) past its last step.
+pub(super) fn run_scenario_until(log: &str, dir: &std::path::Path, cfg: impl FnOnce(&mut crate::config::ServerConfig), install: impl FnOnce(&mut bevy_ecs::world::World), until: u32) -> Harness {
     let ran = executed(log);
     // the census keys a tagged spawn's invoke jitter by vanilla's net id
     let mut vanilla_ids: std::collections::HashMap<String, u64> = ran.iter().filter_map(|(_, (cmd, id))| Some((cmd.split_whitespace().nth(1)?.to_owned(), (*id)?))).collect();
@@ -181,7 +186,7 @@ pub(super) fn run_scenario_cfg(log: &str, dir: &std::path::Path, cfg: impl FnOnc
     let tagged = log.lines().filter_map(|l| l.split_once(": rsf.tag ")?.1.split_once(" -> rsf.tag ")?.1.split_once(" = "));
     vanilla_ids.extend(tagged.filter_map(|(t, id)| Some((t.trim().to_owned(), id.trim().parse().ok()?))));
     let steps: Vec<(u32, String)> = ran.into_iter().map(|(f, (cmd, _))| (f, cmd)).collect();
-    let frames = steps.last().map_or(0, |s| s.0) + 1;
+    let frames = (steps.last().map_or(0, |s| s.0) + 1).max(until);
     let truth_dir = truth_dir();
     let combat = format!("{OUT}/combat/26139947/combat.json");
     // lockstep's restore: balloons (HasFuel drawers) and horses too

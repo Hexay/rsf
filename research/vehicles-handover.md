@@ -1,11 +1,16 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles34` (from fix-vehicles33 81c956d9), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles38` (from fix-vehicles37 b85cc483), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
+
+fix-vehicles38, fix-vehicles37, fix-vehicles36: none (fix-vehicles35's trains file still applies).
+
+fix-vehicles35: `out/truth-stage/veh35/trains.1000.12345.json` → `out/truth/26139947/trains.1000.12345.json`
+(TrainDump; without it workcarts keep their spawn-point pose).
 
 fix-vehicles34, fix-vehicles33, fix-vehicles32: none needed.
 
@@ -115,6 +120,95 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles38 (1 Regress-Accept: social2-poi-s38):
+  - s38 73 vs 55: per-action diff (d56efcde vs b85cc483 binaries) = 18 heli-death rows, not sinks
+    (probe_sinks fixed 3 rows). Two causes: (1) `hurt::force_update` dropped a teleported player from
+    an off trigger's `seen`, so the next step's pinned enter missed it; (2) an observed heli's
+    velocity sign misses vanilla's enters (u2 32.84 missing, 36.38 extra). Fix: with the probe
+    present the pins decide (`hurt_pins::due` → `Some`), else the old velocity path. Every s38 heli
+    kill now lands within a 16 Hz step of vanilla's `IsInterested` (+0.7044 save gap). differ 53.
+  - The accept: conn 1 #42 "missing spawn player" = the replay's 12 m label rule. Vanilla sends the
+    teleported player's own EntityPosition before the frame's Entities (tap 30.9959 < 30.9963, all
+    s38 teleports to -308,16,-298); ours sends it at the frame's end. Hidden before because ours
+    killed u0 at the teleport (30.997; vanilla 31.070, ours now 31.046). An immediate send at
+    teleport is NOT vanilla's rule everywhere: alloweditems-crateuid-s7 conn 4's far teleport
+    (9.444) sends none; same for a respawn (s38 conn 1 35.80 sends, conn 8 0.415 does not).
+    Tried both, reverted (+2/+1 differ on combat3-groundwatch-s40 / alloweditems). Open.
+  - Conn 1 #76 extra sink destroys (pile 29700 at 40.947): ours, not windowing. Vanilla's conn 1
+    left that area's groups at 40.851–40.854; ours at 40.974 (enter 40.858 vs 40.805). Root: the
+    respawn at 35.80 — vanilla's 5 s `UpdateNetworkGroup` invoke starts at 35.80 (own EntityPosition
+    35.805), ours at the next client tick 35.858 (+ an immediate own GroupChange vanilla lacks).
+    Player-network area, not vehicles.
+  - Trains: `spawn` moves the colliders after the snap (they stayed at the spawn point);
+    tests/train_space.rs (ignored, real bake) checks the workcart's 14 Vehicle World parts follow,
+    `space_is_clear` holds, and a second car there is not clear (A/B: without the move, a car spawned
+    6 m above the track has 0 hits in its bounds). `killofftracktrains` ported. Still TODO:
+    Terrain-layer track candidates, couplings.
+
+- vehicles37 (no Regress-Accept):
+  - Heli kill triggers between poses: `UNSEEN_AWAKE` (fitted 0.65 s) gone. Measured on an own
+    repro (`data/repro/heli-kill.txt`, probes `data/probes-heli.toml`, r1): a riderless grounded
+    scrap heli never sleeps (33 s, `Reserved7` never set; `ApplyHandbrake`'s 10-step v² < 0.05
+    ring never fills), `linearVelocity.y` flips sign every few 16 Hz steps, the kill lands
+    0.4–1.9 s after a teleport. Unseen = noise, so it is a pin: vanilla's
+    `TriggerHurtNotChild.IsInterested` true records → pins `hurt_enters` (tools/replay
+    probe_hurt.rs) → `vehicle/hurt_pins.rs` turns an unseen heli's triggers on in the step
+    holding one (player within 12 m). Windows without that probe: unseen helis' triggers off.
+    6 heli entries PASS; social2-poi-s38 differ 73 (toml 125), probes≠ 0.
+  - social2-poi-s38 cause-back fixed: not a subscription difference (conn …412's GroupEnter/Leave
+    sets equal vanilla's at 40.945). Vanilla's `SinkAndDestroy(29700)` kills crate 30299 2.4 ms
+    before its `CLIENT_StartSink`; world.rs's 1 ms wire rule dropped it from `sink_group`, ours
+    never killed the crate. Now probe-derived (tools/replay probe_sinks.rs: depth+1
+    `BaseNetworkable.Kill`s under `JunkPile.SinkAndDestroy`; wire group kept in a capped second).
+    A/B: without it the cause is back (FAIL). 18 other piles in s38 also differed (wire extras /
+    misses). 8 junkpile entries PASS. Conn 1's #76 extra sink destroys = action-boundary straddle
+    (pin 40.947 vs window 40.951), present before too.
+  - Trains: `SpaceIsClear` ported (`train_car::space_is_clear`, kill via `KillMessage` 0, skipped
+    while loading). npcw1 (`RSF_TRAINS_JSON=out/truth-stage/veh35/…`): both workcarts clear, as
+    vanilla (no train KillMessage in its det-invokes); tally unchanged 380/380/371/383/383.
+    Weak: not checked that a workcart's own colliders exist on Vehicle World in ours. Terrain-layer
+    candidates and couplings: not measurable on npcw1 (workcarts, no couplings; one candidate
+    spline) — still TODO.
+
+- vehicles36 (no Regress-Accept):
+  - social2-poi-s38's 37341 Teleport 28 vs 14: vanilla's bot loops `teleportpos` onto a fresh
+    scrap heli + `respawn`; vanilla's player dies on the heli's kill trigger, so its next
+    `teleportpos` skips (`IsAlive`). Two causes, both fixed: (1) `MovePosition`'s
+    `ForceUpdateTriggers` for hurt triggers (`hurt::force_update`: probe `TriggerBase.OnEntityEnter`
+    at depth 6 inside Teleport, 31.917); (2) the heli's EntityPosition gaps (no subscriber, still
+    jittering, `Reserved7` off): kill triggers on within `UNSEEN_AWAKE` 0.65 s of the last pose
+    (measured bracket 0.642 on / 0.658 off; 0.5 s lost 31.917, always-on killed 33404 at 38.37).
+    Now Teleport 14/14, deaths match vanilla's except timing ±0.1 s; differ 125→55, state≠ 423→300.
+    Still FAIL: cause back `ConsoleCommand missing destroy crate_tools` — junkpile 29700's
+    `SinkAndDestroy` at 41.65 destroys crate 30299 for conn …412 in vanilla; ours never networked
+    30299 to that conn (a subscription difference after the now-matching respawns; vanilla
+    `FindSpawnPoint` at 32.168/37.441/42.496 for 37341, ours has no spawn probe). Not accepted:
+    no evidence yet. Next: log 37341's respawn positions vs vanilla's (`BasePlayer.RespawnAt`).
+  - Trains: `rearAtEndOfLine` re-walk, bogie yaws, spawned cars' `baseTrain` (yaws, itemStorageID;
+    `time` per send). npcw1 unchanged (380/380/371/383/383, poses still vanilla's bits; neither
+    workcart's rear is at the end of the line). Yaws not checked against det-end.sav (no sav
+    decode tool at hand). SpaceIsClear, Terrain-layer candidates, couplings: still TODO.
+  - Car code locks (`vehicle/modular_car/lock.rs`): `CanSwapToThis`, `ModularCar.MountEligable`,
+    module looting (General); loaded `lockCode` is now disk-only (was leaked to the network
+    form). No corpus window measured with a locked car.
+
+- vehicles35 (no Regress-Accept; VEHICLES.md § Trains "Spawn"):
+  - Workcarts: TrainCar.ServerInit (invokes + `Random.Range(20,40)`), Spawn's track snap over
+    truth `trains.1000.12345.json`, spawn-group vehicles get ServerInit children (6 ids/car, draw
+    order = vanilla's f2002). Snapped poses equal vanilla's f2003 bits exactly (42b30326,c232d70a,
+    4318fffb / 42fd1078,c232d70a,427c001c). npcw1 Tally pos_1m 371 vs 375 with it disabled (A/B):
+    TunnelDweller ids shift by the 10 new ids — **npcw1 ids after f2003 do not pair yet**.
+  - Blocker (npc/events infra, not vehicles): SpawnHandler's group walk reaches WorkCartSpawner
+    at f2052 vs vanilla f2002. Ours' cycle ≈106 groups vs vanilla ≈103: the NPCDwelling
+    "spawner_normal_crates" groups registered at t≈4–9 s (spawn_group/npc.rs `awake` →
+    tick::register, more at 60.75 s) are never removed; vanilla's SpawnGroup.OnDestroy does
+    SpawnGroups.Remove. Vanilla det run: "spawn groups sorted: 101".
+  - Seat swap: social2-poi-s38's 38190 clipping hits = the bot's `vehicle.swapseats` (bot.log
+    12:27:28.9). Ported `vehicle/seats/swap.rs` (TryMovePlayerToSeat/SwapSeats/IsSeatVisible,
+    horse saddle rule). social2-poi-s38 differ 122<125; IsSeatClipping 38184/38190 12 vs vanilla
+    14; Teleport 37341 rows ours 28 vs vanilla 14 still open.
+  - TODO: SpaceIsClear kill, bogie yaws, `rearAtEndOfLine`, TryFindTrackNear's Terrain-layer
+    candidate set, UpdateClients/DecayTick bodies, ModularCarSeat code-lock swap gate.
 - vehicles34 (no Regress-Accept):
   - `vehicle/push_rules.rs`: all 16 `CanPushNow` overrides, vanilla's short-circuit order;
     BasePlayer predicates in `entity/standing.rs`. RPC_WantsPush's `rigidBody == null` refusal

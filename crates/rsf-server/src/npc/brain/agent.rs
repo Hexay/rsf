@@ -92,13 +92,10 @@ impl Live<'_> {
         }
         if self.b.agent.as_ref().is_some_and(|a| a.rebind_pending) {
             self.rebind();
-            let (nav, space) = (self.nav, self.navs.space(self.b.bound));
+            let (nav, space, me) = (self.nav, self.navs.space(self.b.bound), self.me());
             if let Some(a) = &mut self.b.agent {
                 a.resume_tick(nav, space, fr);
-                let synced = (a.p.update_position && a.current_poly() != 0 && !a.paused).then_some(a.position);
-                if synced.is_some_and(|p| self.move_body(p)) {
-                    colliders::move_colliders(self.w, self.e);
-                }
+                a.position = me;
             }
         }
         if let (true, Some(a)) = (self.b.agent_on, &self.b.agent) {
@@ -226,7 +223,8 @@ impl AgentHost for Live<'_> {
         self.b.agent_on
     }
     /// OnDisable: `ResetPath`; OnEnable: rebind at the body (`TryBindNavmesh`, maybe onto another
-    /// navmesh) and `TrySyncWorldPosWithNavPos`.
+    /// navmesh) and `TrySyncWorldPosWithNavPos`, which leaves the body: NPCPlayer.ServerInit cleared
+    /// `updatePosition` (probe out/npc41/vbind: 3606's re-enables never move it).
     fn set_agent_enabled(&mut self, flag: bool) {
         let was = std::mem::replace(&mut self.b.agent_on, flag);
         let me = self.me();
@@ -239,12 +237,7 @@ impl AgentHost for Live<'_> {
             a.reset_path();
         } else if !was && let Some(nav) = self.nav {
             a.enable(nav, me, space);
-            if a.p.update_position {
-                let p = a.position;
-                if self.move_body(p) {
-                    colliders::move_colliders(self.w, self.e);
-                }
-            }
+            a.position = me;
         }
     }
     fn set_agent_stopped(&mut self, flag: bool) {

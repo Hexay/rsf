@@ -82,6 +82,7 @@ pub mod testing;
 pub mod truth;
 pub mod users;
 pub mod vehicle;
+pub mod watch;
 pub mod weapons;
 pub mod world;
 
