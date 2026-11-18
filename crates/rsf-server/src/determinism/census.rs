@@ -243,7 +243,9 @@ fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
     lines.iter().map(|p| match p[6].parse::<u64>().unwrap_or(0) {
         0 => {
             let jitter = p.len() > 9 && p[8].parse::<f32>().is_ok_and(|r| r > 0.0);
-            (p.clone(), Some(owner(p)).filter(|&o| o > 0 || !jitter).unwrap_or_else(|| place_id(&place(p))))
+            // a PuzzleReset keys by place even on an entity that logs invokes (`puzzle::tick_id`)
+            let owner = if p[5] == "PuzzleReset" { 0 } else { owner(p) };
+            (p.clone(), Some(owner).filter(|&o| o > 0 || !jitter).unwrap_or_else(|| place_id(&place(p))))
         }
         id => (p.clone(), id),
     }).collect()

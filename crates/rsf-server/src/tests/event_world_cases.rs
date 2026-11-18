@@ -3,6 +3,16 @@
 
 use super::event_world::{OUT, world_check, world_check_cfg};
 
+/// Live NPC brains and navigation over the m2 navmesh and the install's libRustNative
+/// (`RSF_INSTALL`).
+fn live_npcs(c: &mut crate::config::ServerConfig) {
+    let install = std::env::var("RSF_INSTALL").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947".into());
+    c.ai.npc_live = true;
+    c.ai.rustnative = Some(format!("{install}/RustDedicated_Data/Plugins/libRustNative.so").into());
+    c.ai.navmesh = Some(format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into());
+    c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
+}
+
 fn check(var: &str, default: &str) {
     world_check(&std::env::var(var).unwrap_or_else(|_| format!("{OUT}/{default}")));
 }
@@ -91,13 +101,26 @@ fn puzzle_radiation_matches_vanilla() {
 }
 
 #[test]
-#[ignore = "needs out/truth/26139947 (+ deepsea.json, or RSF_DEEPSEA_JSON), the m2 map + colliders and a vanilla deepsea-open run"]
-fn deepsea_open_matches_vanilla() {
-    let log = std::env::var("RSF_DEEPSEA_OPEN").unwrap_or_else(|_| format!("{OUT}/ev31/deepsea2/server.log"));
-    world_check_cfg(&log, |_| {}, |w| {
+#[ignore = "needs out/truth/26139947 (+ deepsea.json, or RSF_DEEPSEA_JSON), the m2 map + colliders and a vanilla deepsea-cycle run"]
+fn deepsea_cycle_matches_vanilla() {
+    let log = std::env::var("RSF_DEEPSEA_CYCLE").unwrap_or_else(|_| format!("{OUT}/ev32/deepsea3/server.log"));
+    // RSF_DEEPSEA_NAV=1: islands and ghost ships register their navmeshes (no vanilla tile record)
+    let randlog = |c: &mut crate::config::ServerConfig| {
+        c.determ.randlog = std::env::var("RSF_DEEPSEA_RANDLOG").ok().map(Into::into);
+        if std::env::var("RSF_DEEPSEA_NAV").is_ok_and(|v| v == "1") {
+            live_npcs(c);
+            // builds need a navmesh with its build payload (a det capture's start.navmesh)
+            c.ai.navmesh = Some(std::env::var("RSF_DEEPSEA_NAVMESH").unwrap_or_else(|_| format!("{OUT}/vectors/npcw7/start.navmesh")).into());
+            c.ai.navtiles_sync = true;
+            c.map = format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map").into();
+        }
+    };
+    // the manager's ServerTick and the spawners' LateSpawn run from the start list's handler
+    world_check_cfg(&log, randlog, |w| {
         if let Ok(p) = std::env::var("RSF_DEEPSEA_JSON") {
             crate::deep_sea_open::load(w, std::path::Path::new(&p));
         }
+        crate::determinism::start::install_start_invokes(w);
     });
 }
 
@@ -130,12 +153,8 @@ fn f15_matches_vanilla() {
 fn bradley_crew_matches_vanilla() {
     let log = std::env::var("RSF_BRADLEY_CREW").unwrap_or_else(|_| format!("{OUT}/events12/crew1/server.log"));
     let json = std::env::var("RSF_BRADLEY_JSON").unwrap_or_else(|_| format!("{OUT}/truth-stage/events12/bradley.json"));
-    let install = std::env::var("RSF_INSTALL").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947".into());
     let cfg = |c: &mut crate::config::ServerConfig| {
-        c.ai.npc_live = true;
-        c.ai.rustnative = Some(format!("{install}/RustDedicated_Data/Plugins/libRustNative.so").into());
-        c.ai.navmesh = Some(format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into());
-        c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
+        live_npcs(c);
         c.determ.randlog = std::env::var("RSF_NPC_RANDLOG").ok().map(Into::into);
         // with the physx feature the flamethrower's fireballs are PhysX bodies
         if cfg!(feature = "physx") {

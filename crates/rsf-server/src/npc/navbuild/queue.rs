@@ -19,7 +19,7 @@ use crate::vehicle::shore_drift::ShoreMap;
 const MAX_SHORE_DISTANCE: f32 = 100.0;
 use super::check::Check;
 use super::collect;
-use super::indnav::{IndMesh, IndNavs, NavTile};
+use super::indnav::{IndMesh, IndNav, IndNavs, NavTile, PrefabNav};
 use super::statics::{Kind, Mesh};
 
 /// `RustNavigation.RebuildTilesInBounds` calls not yet turned into tiles (hooks run before the
@@ -72,6 +72,28 @@ impl TileBuilder {
     /// The registry's native meshes (`IndNavs::meshes`).
     pub fn ind_meshes(&self, lib: Option<&std::path::Path>) -> Vec<IndMesh> {
         self.ind.meshes(lib)
+    }
+
+    /// A runtime registration (`runtime::add`): its tiles queue row by row unless built now.
+    pub fn add(&mut self, n: IndNav, queue: bool) -> usize {
+        let i = self.ind.0.len();
+        if queue {
+            self.queue.extend(n.tiles(i));
+        }
+        self.ind.0.push(n);
+        i
+    }
+
+    /// `RemoveNavmesh`: pending builds of navmesh `i` dropped.
+    pub fn remove(&mut self, i: usize) {
+        self.ind.0[i].removed = true;
+        self.queue.retain(|t| t.0 != Some(i));
+        self.built.retain(|b| b.tile.0 != Some(i));
+    }
+
+    /// Entity prefab `prefab`'s `IndependantNavmesh`.
+    pub fn prefab_nav(&self, prefab: u32) -> Option<&PrefabNav> {
+        self.ind.1.get(&prefab)
     }
 
     /// Whether a request builds and lands at once: synchronous and past the save gate.
@@ -214,6 +236,16 @@ pub fn tick(world: &mut World, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u6
     b.land(nav, ind, frame, &mut added);
     world.insert_resource(b);
     added
+}
+
+/// The synchronous `RustNavmesh` constructor: builds and lands navmesh `i`'s tiles now.
+pub fn build_now(world: &mut World, nav: &NavMesh, ind: &mut [IndMesh], i: usize) {
+    let (Some(b), Some(phys)) = (world.remove_resource::<TileBuilder>(), world.get_resource::<crate::physics::Physics>().cloned()) else { return };
+    for t in b.ind.0[i].tiles(i).collect::<Vec<_>>() {
+        let result = b.build(world, nav, &phys.library, t);
+        ind[i].land(t.1, result.as_deref().ok());
+    }
+    world.insert_resource(b);
 }
 
 /// port: Rust.Ai.Gen2.Nav.RustNavigation.RebuildTilesInBounds

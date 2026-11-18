@@ -121,7 +121,7 @@ pub(super) fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
         crate::events::spawn(world, &marker, h.pos.into());
     }
     let speed = h.last_move_dir * h.move_speed * 0.75;
-    super::wreck::create_gibs(world, h.pos, h.rot, speed);
+    let gibs = super::wreck::create_gibs(world, h.pos, h.rot, speed);
     let fireball = field(world, "fireBall").and_then(|p| world.resource::<crate::truth::Prefabs>().id_of(&p));
     let max_crates = crate::events::raw_field(world, e, "maxCratesToSpawn").and_then(|v| v.as_i64()).unwrap_or(4) as i32;
     if info.damage_types.majority() != crate::combat::damage::DECAY {
@@ -131,6 +131,8 @@ pub(super) fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
             let f = fireball.and_then(|id| crate::weapons::fireball::spawn_fireball(world, id, at, None));
             let v = speed + s * crate::rand::range(world, ON_DIED, 3.0, 10.0);
             if let Some(f) = f {
+                // Physics.IgnoreCollision(fireball, gib) for every gib
+                world.entity_mut(f).insert(crate::item_physics::gib::IgnoresGibs(gibs));
                 crate::item_physics::launch(world, f, v);
             }
         }

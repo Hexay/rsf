@@ -32,6 +32,9 @@ pub struct Point {
     pub effect: Option<String>,
     /// An anchored group's pose chain under the anchor (root's child first; see `anchored`).
     pub chain: Vec<crate::math::unity::transform::Local>,
+    /// SpaceCheckingSpawnPoint's `customBoundsCheckMask` and `customBoundsCheckScale` when it
+    /// checks (`useCustomBoundsCheckMask`, scale ≠ 0). TODO: SpawnHandler.BoundsCheckMask's.
+    pub bounds_check: Option<(i32, f32)>,
 }
 
 #[derive(Debug, Clone)]
@@ -176,6 +179,8 @@ fn point(v: &Value) -> Point {
         y_offset: b(v, "randomYAxisOffsetEnabled").then(|| (f(v, "yAxisOffsetMin"), f(v, "yAxisOffsetMax"))),
         effect: v.get("spawnEffect").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned),
         chain: Vec::new(),
+        bounds_check: (kind == PointKind::SpaceChecking && b(v, "useCustomBoundsCheckMask") && f(v, "customBoundsCheckScale") != 0.0)
+            .then(|| (i(v, "customBoundsCheckMask"), f(v, "customBoundsCheckScale"))),
     }
 }
 
@@ -256,7 +261,7 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
     let mut groups: Vec<Group> = arr(json, "groups").filter(|g| scene(g) && b(g, "$registered")).map(|g| group(g, pool)).collect();
     let dungeons = dungeons(json, pool, &mut groups);
     let dwellings = arr(json, "prefabs")
-        .filter(|p| matches!(p.get("$type").and_then(Value::as_str), Some("NPCDwelling" | "JunkPile" | "JunkPileWater" | "DiveSite")))
+        .filter(|p| matches!(p.get("$type").and_then(Value::as_str), Some("NPCDwelling" | "JunkPile" | "JunkPileWater" | "DiveSite" | "GhostShip")))
         .filter_map(|p| Some((pool.get(p.get("path")?.as_str()?), dwelling(p, pool))))
         .collect();
     // PuzzleReset.Start: InvokeRandomized(ResetTick, …, resetTickTime (private, 10), 0.5) when it ever resets

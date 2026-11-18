@@ -1,4 +1,4 @@
-# Events handover (fix-events31)
+# Events handover (fix-events34)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -144,6 +144,25 @@ Docs:
     (harbor_2's green card, radius 7). Repro data/repro/puzzle-radiation.txt.
   - `NoPlayersIOReset` exists only on the train caboose prefabs (truth `noPlayersResets`): ours
     has no caboose, so nothing to port here.
+- fix-events32:
+  - **Deep sea cycle** (EVENTS.md § Deep sea): TriggerSpawnGroups, island nav wait (`LateSpawn`),
+    exit portal, billboards, ghost ship crate, open ServerTick, wipe steps, CloseDeepSea; the
+    manager's ServerTick from the lockstep start list. SpaceCheckingSpawnPoint bounds check
+    (`spawn_group::spawn::space_free`). 33937/33937 (out/ev32/deepsea3) once merged with
+    fix-gatherfarm10-pin (its census frame_span fix moved the ore field's draws; 33510 before).
+  - `spawn_group::run` moved to `spawn_group/invokes.rs` (mod.rs over 300 lines).
+- fix-events33:
+  - **Island nav meshes** (EVENTS.md § Deep sea, AI.md § Independent navmeshes): runtime
+    `AddNavmesh`/`RemoveNavmesh` (`npc/navbuild/runtime.rs`), islands registered by
+    `UpdateNavMeshAndWait`, `buildOnEnable` prefabs (ghost ships, synchronous) at spawn;
+    `WaitingForNavMesh` reads `IsBuilt`. Finding: no island NPCs in 26139947; ghost ship
+    `ScientistNPC2` (Scientist2FSM) is unported anywhere (NPC line), so no movement check.
+    `RSF_DEEPSEA_NAV=1` cycle check 33937/33937.
+  - **Puzzle reset key**: every `ResetTick` keys by place on both sides (census skips owner
+    inference for `PuzzleReset`); puzzle radiation 197/197.
+  - **Cargo restore panic** (vehicles26): a saved cargo ship's ServerInit ran before
+    `events::install` loaded CargoData. Data loads split into `events::load_data`, before
+    `init_restored`; test `a_saved_cargo_ship_restores` (fails with the old order).
 - fix-events26:
   - **heli-f3 wind**: not a port bug. Its census ends at f8100 (capture FRAMES=8100) and the last
     dumps (f8128..f8320) follow it, so vanilla's `UpdateWind` draws there are unknown. World checks
@@ -156,6 +175,19 @@ Docs:
   - **F15** (`events/f15.rs`, EVENTS.md § F15): `event_f15e`, 438/438 (out/ev26/f15a). Gotcha:
     entities.json has it as `Assets/Scripts/Entity/Misc/F15/F15E.prefab` (search it lowercased);
     don't store a rotation twice (`StoredRotation::new` stores again: 1-ulp x/z).
+- fix-events34:
+  - **Heli main physx 2072/2366 → 2072/2072**: not the bake. Measured on copies in out/ev34/physB
+    (no `.trig`/`.root`) and physD (colliders5.bin.prev): both 2072/2366. PhysX fireballs off:
+    2072/2072. Cause: a55ebe60 made wreck fireballs PhysX bodies, and two gibs rested on them;
+    vanilla's `OnKilled` `IgnoreCollision`s each flung fireball with every gib. Ported for heli and
+    Bradley (`gib::IgnoresGibs`, rsf-physx filter word1; PHYSX.md).
+  - **ExcavatorSignalComputer** (`events/excavator_signal.rs`, EVENTS.md § Deep sea): exact on
+    out/ev34/deepsea4 (start draws, flags, charge every dump). Gotcha: read lockstep's
+    `determinism::start::time`, not `SimTime` (an offset; the charge drifted 1 ulp from dump 128).
+    `RequestSupplies` unchecked (no charge reaches 600 in 237 s).
+  - Vanilla drift: deepsea4/5 (same tap, identical to each other) lose deepsea3's f3235
+    `RustNavMeshAgent.SampleConnectedPositions` draw; island group points differ from the f3300
+    dump on (deepsea4 32120/33624, all MetalDetectorSource). deepsea3 stays the default.
 
 ## World checks
 
@@ -164,7 +196,7 @@ Docs:
 | bradley / guns / road | 2065/2065, 429/429, 880/880 |
 | bradley crew | 260/676 on master a25a56a2 (first diff dump 25: the bot's health 14.06 vanilla / 18.86 ours, crew fire = NPC brain; its fireballs from dump 34 follow) |
 | airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 |
-| heli main / guns / strafe3 / flee | 2072/2072 physx (out/ev21/heli-main), 166/166, 672/672, 482/482; fireball dumps 0 |
+| heli main / guns / strafe3 / flee | 2072/2072 physx (out/ev21/heli-main; fix-events34 again), 166/166, 672/672, 482/482; fireball dumps 0 |
 | heli-f3 (out/ev23/heli-f3) | 3238/3238 over 358 dumps (3 past the census end); fireball dumps 0 |
 | f15 (out/ev26/f15a) | 438/438 |
 | halloween hunt (regress `events27-halloween`) | 0/33 actions differ, 0 unmapped |
@@ -172,7 +204,7 @@ Docs:
 | keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
 | ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events30) |
 | puzzle radiation (out/ev31/puzrad3) | 197/197 over 186 dumps |
-| deep sea opening (out/ev31/deepsea2) | 1898/1945 over 186 dumps (exact through dump 138; Next 1) |
+| deep sea cycle (out/ev32/deepsea3) | 33937/33937 over 236 dumps (also with `RSF_DEEPSEA_NAV=1`); out/ev34/deepsea4 32120/33624 (vanilla drift, signal lines exact) |
 
 fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` binary: vehicles
 24865/25208, v2 4611/4611, v3 637/637, v4 635/637, boats 6674/6674, kayak 637/637, mlrs 799/903,
@@ -195,19 +227,33 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
   sea manager's content refs; tools/truth DeepSeaDump writes the same on the next `task truth`).
   Rebuild shared tap bins (RandCensus patches `DeepSeaManager.GeneratePortalDirections`, new
   `rsf.deepsearefs`, deep sea `rsf.dumpev` lines only while it is open/busy).
+- fix-events32: out/ev32/stage/deepsea.json → out/truth/26139947/deepsea.json (the installed
+  refs plus `spawners`, `crateSpawnPoints`, `portalBounds`, `hackableLockedCratePrefabs`,
+  billboard prefabs, `EndWipeRadiationCurve`, `wipeSteps`; DeepSeaDump writes the same on the
+  next `task truth`). Without it the deep sea spawns no groups. Rebuild shared tap bins
+  (ScenarioDeepSea's group spawn lines, `deepsea-groups`).
+- fix-events33: out/ev33/stage2/deepsea.json → out/truth/26139947/deepsea.json (ev32's plus
+  `islandNavMeshes` and `excavatorSignalComputers`; diffed: nothing else changed). Without it the
+  islands register no navmesh (live navigation only).
+- fix-events34: nothing for out/truth or out/physics. Rebuild shared tap bins (ScenarioDeepSea:
+  a signal computer's group spawn line adds `<flags> <chargePower>`).
 
 ## Next
 
-1. Deep sea opening, piece 2 (EVENTS.md § Deep sea, Next): `TriggerSpawnGroups` on each
-   `IDeepSeaSpawner`, nav mesh timing, then the rest of `OpenDeepSeaAsync` up to Open, the open
-   ServerTick and `CloseDeepSea`. Check `deepsea_open_matches_vanilla` (capture out/ev31/deepsea2,
-   tap bin out/tap-bin/ev31; `RSF_DEEPSEA_JSON=out/ev31/stage/deepsea.json` until installed).
-   The puzzle-radiation 192/197 was not the start frame: puzrad2 lacked `RSF_DET_INVOKES`, and
-   vanilla logs every scene ResetTick with id 0 (fixed: `census::place_id`, `puzzle::tick_id`).
-   One ResetTick (ours id 1272, a carrier without its own invokes) still keys by carrier where
-   vanilla keys by place: harmless here, unmatched at f23.
+1. Deep sea TODOs (EVENTS.md § Deep sea): notification, planter boxes, edge radiation volumes;
+   `RequestSupplies` check (a scenario that waits for charge 600 or `rsf.set`s chargePower, then
+   `rsf.call` it; the plane's drop position dumped). The deepsea4 drift: why vanilla's f3235 nav
+   draw went (ghost ship scientists, Scientist2FSM unported) and whether a new default capture
+   is needed. Check `deepsea_cycle_matches_vanilla` (full; tap bin out/tap-bin/ev34).
+   Negative result: ignoring the same frame's spawns in the space check fixed some ore points
+   and broke barrels'; the ore diffs were census draw order (gatherfarm's frame_span fix).
 2. Toasts unchecked (no connection in lockstep). `NoPlayersIOReset`: caboose only (trains line).
-3. Launch site `BradleySpawner`, Excavator: on neither test world; needs a world that has them.
+3. Launch site `BradleySpawner`, Excavator: on neither test world, bigmap 2000/2026 included
+   (its scene dump has no launch_site/excavator monument); needs a new world seed with them.
+   fix-events34 tried 3000/12345 (`tools/map-sav.sh`, own install clone): the boot log names no
+   monuments (only navmesh builds: oilrigs) and no BradleySpawner line; the .map was lost because
+   `MIN_SAVES=1` breaks `settled` (needs two save counts; use ≥ 2). Next: keep the .map and list
+   its prefab records against launch_site_1 / excavator_1's ids (rsf-map has no CLI yet).
    CH47 reinforcements: bigmap landing zones still missing from truth ch47.json.
 4. Dive sites: the heli main check fills the real populations (2072/2072, ~6 min;
    `event_world_cases::populations`, shared with npc_world). Pins: `RSF_EVENT_DIVE_PINS=1`.

@@ -24,8 +24,9 @@ pub enum Kind {
     /// `BaseCorpse.SetupRigidBody`'s box.
     Corpse(CorpseBox),
     /// A `FireBall` prefab's own Rigidbody (box collider, mass 0.1, damping 0/0.05,
-    /// ContinuousDynamic: rsf-assets-scan --prefab).
-    FireBall(u32),
+    /// ContinuousDynamic: rsf-assets-scan --prefab); `ignores`: a gib group it never touches
+    /// (`gib::IgnoresGibs`, 0 = none).
+    FireBall { prefab: u32, ignores: u32 },
     /// `ServerGib.PhysicsInit`: the prefab's gib source piece `index` (worldmodels.bin), `group`'s
     /// pieces ignored (`item_physics::gib`).
     Gib { prefab: u32, index: u16, group: u32 },
@@ -44,7 +45,8 @@ pub fn kind(world: &World, e: Entity) -> Option<Kind> {
         return Some(Kind::Bag(prefab));
     }
     if info.is("FireBall") {
-        return Some(Kind::FireBall(prefab));
+        let ignores = world.get::<crate::item_physics::gib::IgnoresGibs>(e).map_or(0, |g| g.0);
+        return Some(Kind::FireBall { prefab, ignores });
     }
     if info.is("BaseCorpse") {
         let data = world.get_resource::<crate::combat::data::CombatData>()?;
@@ -111,11 +113,12 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             }
             (actors, rigidbody(1.0, (1.0, 3.0), 0.01, body_flag::ENABLE_CCD, v, w))
         }
-        Kind::FireBall(prefab) => {
+        Kind::FireBall { prefab, ignores } => {
             let parts = s.cells.library().placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
             let mut actors = body_parts(&parts, p, q, 0);
             for (a, pp) in actors.iter_mut().zip(&parts) {
                 a.shape.layer = u32::from(pp.part.layer);
+                a.shape.ignores = ignores;
             }
             // sleepThreshold = physics.sleepthreshold (no script sets it)
             (actors, rigidbody(0.1, (0.0, 0.05), 0.01, body_flag::ENABLE_CCD, v, w))
