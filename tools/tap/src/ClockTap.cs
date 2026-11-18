@@ -75,6 +75,7 @@ namespace Rsf.Tap
             Patch(typeof(BaseHelicopter), "DelayedImpactDamage", nameof(HeliImpactPrefix));
             Debug.Log($"[rsf-tap] clock: {patched} methods patched");
             HerdTap.Arm(harmony);
+            InventoryClockTap.Arm(harmony);
         }
 
         /// `TOD_Sky.Instance.IsNight` (TOD_Sky lives in Assembly-CSharp-firstpass, not referenced).

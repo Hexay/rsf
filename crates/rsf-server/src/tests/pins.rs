@@ -32,6 +32,16 @@ fn several_players_spawn_and_tick_on_their_own_pins() {
 }
 
 #[test]
+fn recorded_inventory_runs_pin_the_next_run() {
+    let [a, b] = [10.05f32, 10.151].map(f32::to_bits);
+    let p = load(&format!(r#"{{"clock_ticks":{{"inventory":{{"11":[{{"tt":{a}}},{{"tt":{b}}}]}}}}}}"#));
+    let c = &p.clocks;
+    let runs = [9.0, 10.05, 10.1, 10.151].map(|now| c.inventory_run_after(11, now));
+    assert_eq!(runs, [Some(10.05), Some(10.151), Some(10.151), None]);
+    assert_eq!(c.inventory_run_after(12, 0.0), None);
+}
+
+#[test]
 fn pins_bare_list_is_spots_only() {
     let mut p = load(r#"[{"node":7,"pos":[1,2,3],"rot":[0,90,0]},{"node":7,"pos":[4,5,6],"rot":[0,0,0]}]"#);
     assert!(!p.pins_world());

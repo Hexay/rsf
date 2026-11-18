@@ -177,7 +177,7 @@ pub fn start_inventory_updates(world: &mut World, player: Entity, repeat: f32) {
     let at = crate::populate::pinned::clock(world).unwrap_or(0.0);
     let fitted = pins.and_then(|pins| pins.inventory.period_of(user, at));
     let repeat = fitted.unwrap_or(if pins.is_some() { INVENTORY_UPDATE_PERIOD } else { repeat });
-    let first = pinned_tick(world, player, now + INVENTORY_UPDATE_DELAY);
+    let first = pinned_tick(world, player, now, now + INVENTORY_UPDATE_DELAY);
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
         inv.next_update = Some(first);
         inv.update_period = repeat;
@@ -203,7 +203,7 @@ pub fn inventory_update(world: &mut World) {
         let next = world
             .get::<PlayerInventory>(e)
             .and_then(|i| Some((i.next_update?, i.update_period)))
-            .map(|(t, repeat)| pinned_tick(world, e, super::invoke_handler::reschedule(now, t, repeat)));
+            .map(|(t, repeat)| pinned_tick(world, e, now, super::invoke_handler::reschedule(now, t, repeat)));
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
             inv.next_update = next;
         }
@@ -214,13 +214,18 @@ pub fn inventory_update(world: &mut World) {
     }
 }
 
-/// The recorded run nearest `next` (within half a period), when the replay pins vanilla's
-/// (`inventory_ticks`: its period is drawn per wake and hitches shift it); else `next`.
-fn pinned_tick(world: &World, player: Entity, next: f32) -> f32 {
+/// The run after `now` when the capture recorded vanilla's (ClockTap `inventory`, `tt`); else the
+/// observed run nearest `next` (within half a period: `inventory_ticks`, its period is drawn per
+/// wake and hitches shift it); else `next`.
+fn pinned_tick(world: &World, player: Entity, now: f32, next: f32) -> f32 {
     let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>() else {
         return next;
     };
-    let ticks = pins.inventory.ticks_of(world.get::<Player>(player).map_or(0, |p| p.userid));
+    let user = world.get::<Player>(player).map_or(0, |p| p.userid);
+    if let Some(run) = pins.clocks.inventory_run_after(user, now) {
+        return run;
+    }
+    let ticks = pins.inventory.ticks_of(user);
     crate::populate::pinned::nearest_tick(world, ticks, next, INVENTORY_UPDATE_PERIOD / 2.0).unwrap_or(next)
 }
 

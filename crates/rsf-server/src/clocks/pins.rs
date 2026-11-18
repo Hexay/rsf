@@ -140,6 +140,9 @@ pub struct ClockPins {
     /// Keyed by SteamID: `RelationshipUpdateQueue` runs (`notify::contacts_seen`).
     #[serde(default)]
     pub relations: HashMap<String, VecDeque<Tick>>,
+    /// Keyed by SteamID: `BasePlayer.InventoryUpdate` runs (`entity::inventory`).
+    #[serde(default)]
+    pub inventory: HashMap<String, VecDeque<Tick>>,
     /// `StartLootRefreshCountdown`'s length (`dt`), per net id (`loot::refresh`).
     #[serde(default)]
     pub loot: HashMap<String, VecDeque<Tick>>,
@@ -277,24 +280,6 @@ pub struct ClockPins {
     pub familiar_recorded: Option<bool>,
     #[serde(skip)]
     pub spoil_recorded: Option<bool>,
-}
-
-impl ClockPins {
-    /// HerdTap's records exist: they also pin the loaded overgrazed areas' expiry. Every window
-    /// has herd state entries (a herd changes state within seconds).
-    pub fn herd_recorded(&mut self) -> bool {
-        *self.herd_recorded.get_or_insert(!self.herd_state.is_empty() || !self.herd_flag.is_empty())
-    }
-
-    /// Credits recorded: an older capture's forgetting without them would undo vanilla's credits.
-    pub fn familiar_recorded(&mut self) -> bool {
-        *self.familiar_recorded.get_or_insert(!self.herd_familiar.is_empty())
-    }
-
-    /// The spoil queue's jobs are recorded: ours runs them, not its own (`spoil_queue`).
-    pub fn spoil_recorded(&mut self) -> bool {
-        *self.spoil_recorded.get_or_insert(self.recorded && !self.spoil.is_empty())
-    }
 }
 
 pub use super::due::{Now, due};
