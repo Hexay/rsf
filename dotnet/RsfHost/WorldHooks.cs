@@ -11,8 +11,17 @@ static unsafe class WorldHooks
         "CanHackCrate", "CanPickupLock", "OnStructureDemolish", "OnCodeEntered", "OnActiveItemChanged", "OnItemPickup",
         "OnGrowableGathered", "OnServerUserSet", "OnServerUserRemove", "OnTick", "OnItemDropped", "OnRunPlayerMetabolism",
         "OnRocketLaunched", "OnEventTrigger", "CanNetworkTo", "OnEntityEnter", "OnEntityLeave",
-        "OnEntitySaved", "OnClientAuth",
+        "OnEntitySaved", "OnClientAuth", "OnPlayerSetInfo",
     ];
+
+    /// (connection, key, value): Value = the user id, Text = the key, Bytes = the value; the
+    /// player's proxy connection once one exists.
+    static object? SetInfo(HookAbi* a)
+    {
+        var conn = Players.ConnectionOf(a->Value) ?? new Network.Connection { userid = a->Value, ownerid = a->Value };
+        var value = System.Text.Encoding.UTF8.GetString(a->Bytes, (int)a->BytesLen);
+        return Interface.CallHook("OnPlayerSetInfo", conn, a->Text.ToString(), value);
+    }
 
     /// (connection): Value = the user id, Text = its address, Bytes = the username; a plugin's
     /// change of it goes back in Bytes.
@@ -98,6 +107,8 @@ static unsafe class WorldHooks
                 return EntitySaved(target, by, a);
             case "OnClientAuth":
                 return ClientAuth(a);
+            case "OnPlayerSetInfo":
+                return SetInfo(a);
             case "OnEntityEnter":
             case "OnEntityLeave":
                 if (a->Flag >= 4)

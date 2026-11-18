@@ -1,84 +1,67 @@
-# Oxide plugin host: handover (2026-11-18, fix-plugins36, plugins38 pass)
+# Oxide plugin host: handover (2026-11-18, fix-plugins37, plugins39 pass)
 
-Branch `fix-plugins36` (from fix-plugins35-pin d9269a8e), worktree `/srv/agents/work/rf-plugins5`.
-**ABI 18, unchanged** (new hooks by name). **Stand-in changed** (`dotnet/Standin/Impl/OxideHooks.cs`:
-Item.MaxStackable fires OnMaxStackable as the Oxide-patched vanilla does) and RsfHost changed
-(`WorldHooks.cs`: entity-less triggers): the merge needs `task standin plugins:build` from the merged
-tree before the plugin test. Branch builds: `out/plugins38/{standin,host,host-counts,bin}`.
-Checks (`out/plugins38/test.sh`, merged with master aa6a7bd2): plugins server test, gate clippy
-set, rsf-plugins / rsf-deploy tests, porttags lint; plus `tests::items::`. Filtered regress (8
-item/drop/loot/rad entries) pass; dropmove-eggs-s35 452>451 on the pre-merge binary only, 451
-twice `--fresh` on the merged one.
+Branch `fix-plugins37` (from fix-plugins36-pin 49749132), worktree `/srv/agents/work/rf-plugins5`.
+**ABI 18, unchanged** (OnPlayerSetInfo added by name). **Stand-in changed**
+(`dotnet/Standin/Impl/OxideHooks.cs`: ItemContainer.Insert/Remove fire OnItemAdded/RemovedFromContainer as
+the Oxide-patched vanilla does) and **RsfHost changed** (`WorldHooks.cs` OnPlayerSetInfo, `Players.ConnectionOf`,
+`TruthObjects.ResolveItems`): the merge needs `task standin plugins:build` from the merged tree before the
+plugin test. Branch builds: `out/plugins39/{standin,host,host-counts,bin}`. Checks (`out/plugins39/test.sh`):
+plugins server test, gate clippy set, rsf-plugins / rsf-deploy tests, porttags lint. Filtered regress
+(clocks3-loot-s30, alloweditems-bait-s10, corpse-gather-s1) pass.
 
 ## Done in this pass
 
-- Reference re-measured with breakdowns (`out/oxide-ref/run2`): the counts patch now also writes
-  `hook-counts.tsv.detail` (per first-two-arg types, and callers for `$RSF_HOOK_CALLERS`).
-  Findings: OnEntityEnter/Leave and CanEntityBeTargeted are NPC-driven on the reference (scene
-  NPCs entering monument TriggerRadiation / TriggerNoRespawnZone, outpost NPCs entering the
-  NPCAutoTurrets' TargetTrigger and the safe zone; CanEntityBeTargeted is TruePVE calling it from
-  its OnEntityEnter). OnMaxStackable is mostly DroppedItem.OnCollision (1960), Item.CanStack (807),
-  GetIdealPickupContainer (383), GiveItem's MoveToContainer (367), loot spawns (346), AddFuel (186)
-  and plugins' own `item.MaxStackable()` (ChestStackMultiplier's OnItemDropped, ~266).
-- Goal 1: `plugins::zone_hooks` (per physics step, only while subscribed): monument TriggerRadiation
-  (players and NPCs by position, `radiation::contents`) and TriggerSafeZone (collider overlap,
-  `safe_zone_trigger::overlaps`); host makes one trigger GameObject per kind and zone.
-- Goal 2: OnMaxStackable per call: gates count each question's uses (`Gate::take_max_seen`) and
-  `stack_hooks::repeat_max` fires the settled run's repeats; CanStackItem the same in
-  `settle_accept`. New sites: Item.CanStack inside MoveToContainer (gated), GetIdealPickupContainer
-  (loose item, `Gate::max_stack_loose`), a world item's collision enter
-  (`stack_hooks::world_item_collided`, `ItemBody::touching`), plugin calls (stand-in).
-- Goal 3: OnPlayerColliderEnable for spawned player-type NPCs (`npc::spawn::spawned`) and NPCs
-  present at plugin boot (`hooks::spawned_before_boot`).
-- Goal 4: bigmap truth staged: `out/truth-stage/plugins38/` (2026/2000 from the bigmap .sav, private
-  reflinked install `out/plugins38/vanilla`, mod `out/plugins38/truth-bin`; 51 files, 0 errors).
-  The soak uses `out/plugins38/truth` = `out/plugins24/truth`'s links with `spawngroups.json` and
-  `mapentities.json` pointed at the stage. Nothing written to shared `out/truth`.
-- Soak tool: `RSF_SOAK_SERVER_ARGS` (extra server args, e.g. `+rsf.lockstep 0.03125`).
+- Reference re-measured (`out/oxide-ref/run3`, `run4`): hook-counts patch takes `RSF_HOOK_DEPTH`
+  (frames per caller, default 3); run4 = depth 8 for the container, loot and trigger hooks.
+- Goal 1 (container hooks): run4 shows ~70% of vanilla's Removed and ~50% of Added are plugins' own
+  Insert/Remove (BetterLoot/SimpleLoot clearing and filling in OnLootSpawn / OnServerInitialized,
+  AdminUtilities' DoRemoves on disconnect). The stand-in now fires them (`OxideHooks.cs`). Save-loaded
+  items fire Added after their entity's OnEntitySpawned at boot (`item_hooks::loaded_items`).
+- BetterLoot failed OnServerInitialized on ours (NRE in LootSpawn.EnsureFilterUpdated): items.json's own
+  item mods built LootSpawn assets before ItemManager was filled, leaving `itemDef` null. Fixed by
+  `TruthObjects.ResolveItems` after LoadItems. It now initializes as on vanilla.
+- Goal 2 (NPC radiation enters): vanilla's are the oil rigs' `oil_rig_radiation` triggers (active
+  instances, r 125/120, zero dose). `radiation::EntityTriggers` (truth scene's active entity-carried
+  triggers) + `entity_zones` add them to the hook contents only. Our rigs get no scientists in a soak
+  (12 NPCs in ~60 s of lockstep sim time, none within 200 m of a rig), so still 0: an NPC-spawn item.
+- Goal 3 (OnLootSpawn): vanilla loads every plugin before "Spawning World". `plugins::boot` now runs in
+  `Sim::new` before populate / spawn groups / NPCs; OnServerInitialized stays on the first step. Boot-time
+  spawns now reach OnLootSpawn (lockstep: FreeableLootContainer 192 = ref). `with_view` gives every
+  calling thread the large sigaltstack (the host now boots on another thread than the sim's).
+- Goal 4: OnTick = `InvokeRepeating(DoTick, 1, 1/server.tickrate)`, caught up per step
+  (`world_hooks::tick`); OnPlayerSetInfo per ClientReady client info (`plugins::set_info`).
 
 ## Results
 
-Counted soaks vs reference (ref run1 / run2 = bot noise between two vanilla runs):
+Counted soaks (`out/plugins39/<tag>`, compare with `out/plugins39/cmp.sh t7 t8`):
 
-| hook | ref1 | ref2 | plugins37 | s1 real-time | s3 lockstep |
+| hook | ref1 | ref4 | plugins38 s3 (lockstep) | t7 real-time | t8 lockstep |
 |---|---|---|---|---|---|
-| OnEntityEnter | 218 | 110 | 5 | 3 | 11 |
-| OnEntityLeave | 100 | 23 | 2 | 2 | 5 |
-| CanEntityBeTargeted | 55 | 54 | 1 | 0 | 5 |
-| OnMaxStackable | 4610 | 4621 | 138 | 772 | 736 |
-| OnLootSpawn | 1178 | 1133 | 0 | 818 | 329 |
-| OnPlayerColliderEnable | 185 | 178 | 17 | 46 | 151 |
-| CanStackItem | 830 | 941 | 131 | 176 | 204 |
+| OnItemRemovedFromContainer | 3989 | 4148 | 574 | 1276 | 1349 |
+| OnItemAddedToContainer | 8439 | 8572 | 2895 | 4579 | 4866 |
+| OnLootSpawn | 1178 | 1161 | 329 | 823 | 804 |
+| OnTick | 2545 | 2484 | 960 | 2566 | 1211 |
+| OnPlayerSetInfo | 23 | 29 | 0 | 20 | 18 |
+| OnEntityEnter | 218 | 147 | 11 | 7 | 15 |
 
-s3 predates only the boot-NPC collider fire (`spawned_before_boot`; not re-soaked). Errors: StackSizeController Unload NRE + unity (also on the reference);
-one QuickSort OnLootEntity NRE in s2.
+Lockstep runs reach only ~60–120 s of sim time in the 240 s soak (OnTick / 10), so their counts are
+depressed against the reference; real-time runs lack scene NPCs. New error in both: one
+ItemModFoodSpoiling.FoodSpoilingWorkQueue.RefreshRefrigeration NRE (NextTick) now that BetterLoot fills.
 
 ## Next
 
-- **Scene NPCs only spawn under lockstep** (`determinism::start` installs the spawn-group invokes
-  and ticks): real-time servers get no ScientistNPC/TunnelDweller etc. With `+rsf.lockstep` the
-  soak's NPC spawns match the reference (Scientist 17/15, TunnelDweller 84/76). A server decision.
-- Restored NPCs (outpost shopkeepers, vendors) have no capsule: `entity::saved::spawn` adds
-  colliders before `npc::spawn::restored` marks `Npc` (TODO there). Blocks their safe-zone and
-  turret-trigger enters (ref 13 + 54) and CanEntityBeTargeted. Fixing moves physics: regress it.
-- NPC radiation enters (ref 29) still 0: the zone debug line (`rsf_server::plugins::zone_hooks`)
-  never fired in s3; suspect the scientists' zones are created prefabs' triggers
-  (`radiation::PrefabTriggers`, not in `RadiationZones`) — check scientist positions vs zones.
-- OnLootSpawn varies with when plugins finish loading: boot-time loot spawns before subscription
-  are missed (s3: no FreeableLootContainer). Vanilla's Oxide loads before SaveRestore.Load.
-- OnMaxStackable rest: drop volume (ref drops 266 vs ours 3: GenerateScrap overflow under a
-  plugin's PopulateLoot Harmony patch, plugin GiveItem overflows), AddItem (AddFuel), loot spawns
-  (no owner entity yet), IsFull/HasPartialStack.
-- Measured gaps: OnItemRemovedFromContainer 4073/574, OnItemAddedToContainer 8378/4079, OnTick
-  2580/478 (rate), OnPlayerSetInfo 27/0, OnPlayerKicked 13/0, OnServerInformationUpdated 9/0.
-  Trace with `RSF_HOOK_CALLERS` on a reference run.
-- Unfired by subscribers (`out/plugins32/audit.sh`, 233/352 fired): OnMapMarkerAdded,
-  OnSamSiteTarget, OnNpcConversationEnded, OnExcavatorGather (no ports); OnTechTreeNodeUnlock(ed)
-  and OnEntityReskin(ned) need the tech tree / reskin ported first.
+- Lockstep soak speed: sim time runs ~4× slower than wall, so the lockstep soak under-counts everything
+  time-driven. Either soak longer under lockstep or wait for the NPC line's real-time spawns.
+- Container hooks rest: loot respawn volume (vanilla 2057 Removed inside SpawnGroup-spawned SpawnLoot);
+  NPC loadouts' GiveItem (ref 501 Added from NPCPlayer.EquipLoadout), EndSleeping (464), corpses (118).
+  Use `RSF_HOOK_CALLERS` + `RSF_HOOK_DEPTH=8` on ours too (`soak-counts.sh` passes env).
+- FoodSpoiling NRE on the stand-in (NextTick callback).
+- From before: restored NPCs have no capsule (NPC line); OnMaxStackable rest; OnPlayerKicked 13/0,
+  OnServerInformationUpdated 9/0; unfired by subscribers: OnMapMarkerAdded, OnSamSiteTarget,
+  OnNpcConversationEnded, OnExcavatorGather, OnTechTreeNodeUnlock(ed), OnEntityReskin(ned).
 
 ## Tools
 
-- `out/plugins38/build.sh` (stand-in → `out/plugins38/standin`, host, testmods, sim, plugin-load),
-  `bins.sh`, `test.sh [quick]`, `build-counts.sh`, `soak-counts.sh <tag> <host> <bindir>`
-  (`TRUTH=` overrides the truth dir) → `out/plugins38/<tag>/hook-counts.tsv{,.detail}`.
-- Reference: `tools/oxide-ref/build.sh`, `RUN=out/oxide-ref/runN RSF_HOOK_CALLERS=a,b soak.sh`.
+- `out/plugins39/build.sh [host|hostonly]`, `bins.sh`, `test.sh [quick]`, `build-counts.sh`,
+  `soak-counts.sh <tag> [host] [bindir]` (env `TRUTH`, `PLUGINS`, `RSF_SOAK_SERVER_ARGS`), `cmp.sh <tags>`.
+- Reference: `tools/oxide-ref/build.sh`, `RUN=out/oxide-ref/runN RSF_HOOK_DEPTH=8 RSF_HOOK_CALLERS=a,b soak.sh`.

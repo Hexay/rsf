@@ -150,6 +150,10 @@ thread_local! {
 
 /// Runs `f` with `view` readable by host callbacks on this thread.
 pub fn with_view<R>(view: &mut dyn WorldView, f: impl FnOnce() -> R) -> R {
+    // Gotcha: the host may boot on one thread (Sim::new) and be called from another (the sim's).
+    if let Err(e) = crate::altstack::ensure_large() {
+        tracing::error!("plugins: {e}");
+    }
     // SAFETY: the pointer is only dereferenced by `read_view` on this thread while `f` runs, and
     // `view` outlives `f`; the guard restores the previous value even on unwind.
     let ptr: *mut (dyn WorldView + 'static) = unsafe { std::mem::transmute(view) };

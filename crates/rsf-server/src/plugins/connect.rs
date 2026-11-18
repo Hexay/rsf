@@ -38,6 +38,20 @@ pub fn client_auth(world: &mut World, conn: ConnId) {
     }
 }
 
+/// OnPlayerSetInfo(connection, key, value) — ServerMgr.ClientReady, each client info before its
+/// `info.Set`.
+pub fn set_info(world: &mut World, conn: ConnId, key: &str, value: &str) {
+    if !rsf_plugins::subscribed(Hook::OnPlayerSetInfo) {
+        return;
+    }
+    let Some(id) = crate::conn::connection(world, conn).map(|c| c.user.userid) else { return };
+    let ent = rsf_plugins::EntityInfo::default();
+    let args = Args { value: id, text: key, bytes: value.as_bytes(), ..Args::default() };
+    if let Some(out) = with_host(world, |h| h.entity_hook(Hook::OnPlayerSetInfo, &ent, args)) {
+        effects::apply(world, out.fx);
+    }
+}
+
 /// The IOnPlayerConnected call at the end of BasePlayer.PlayerInit.
 pub fn player_connected(world: &mut World, player: Entity) {
     let Some((user_id, name, auth)) = player_identity(world, player) else { return };

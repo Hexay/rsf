@@ -185,6 +185,28 @@ pub(super) fn fire_container_moves(world: &mut World) {
     }
 }
 
+/// OnItemAddedToContainer for each item `e` holds at plugin boot: SaveRestore.Load's
+/// `Spawn(); Load(info)` inserts them after the entity's OnEntitySpawned (`hooks::spawned_before_boot`).
+pub(super) fn loaded_items(world: &mut World, e: Entity) {
+    if !subscribed(Hook::OnItemAddedToContainer) {
+        return;
+    }
+    let mut moves: Vec<(u64, i32, Item)> = Vec::new();
+    if let Some(inv) = world.get::<PlayerInventory>(e) {
+        for (k, c) in inv.containers.0.iter().enumerate() {
+            moves.extend(c.items.iter().map(|i| (c.uid, k as i32, i.clone())));
+        }
+    }
+    if let Some(LootInventory(c)) = world.get::<LootInventory>(e) {
+        moves.extend(c.items.iter().map(|i| (c.uid, -1, i.clone())));
+    }
+    for (container, which, it) in moves {
+        let mut item = hook_item(&it);
+        let args = Args { value: it.uid, value2: container, ints: [which, 0, 0], item: Some(&mut item), ..Args::default() };
+        call(world, Hook::OnItemAddedToContainer, e, None, args);
+    }
+}
+
 /// OnMeleeThrown(player, item) — end of BaseMelee.CLProject, the item released; `amount` = what
 /// is left of it.
 pub fn melee_thrown(world: &mut World, player: Entity, item: &Item, amount: i32) {

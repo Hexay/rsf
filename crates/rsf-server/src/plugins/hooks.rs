@@ -90,10 +90,10 @@ pub(super) fn flush_spawned(world: &mut World) {
 /// plugins load before SaveRestore.Load, so vanilla fires it for each before OnServerInitialized.
 /// In net id order (the save's).
 /// A player's or player-type NPC's ServerInit (EnablePlayerCollider) comes first: a refusal
-/// takes its colliders off.
+/// takes its colliders off. Its loaded items' OnItemAddedToContainer follow (`Load`).
 pub(super) fn spawned_before_boot(world: &mut World) {
     let (spawned, collider) = (subscribed(Hook::OnEntitySpawned), subscribed(Hook::OnPlayerColliderEnable));
-    if !(spawned || collider) {
+    if !(spawned || collider || subscribed(Hook::OnItemAddedToContainer)) {
         return;
     }
     let Some(index) = world.get_resource::<crate::entity::NetIndex>() else { return };
@@ -107,6 +107,7 @@ pub(super) fn spawned_before_boot(world: &mut World) {
         if spawned {
             call(world, Hook::OnEntitySpawned, e, None, Args::default());
         }
+        super::item_hooks::loaded_items(world, e);
     }
 }
 

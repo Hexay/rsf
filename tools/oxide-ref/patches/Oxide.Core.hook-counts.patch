@@ -15,7 +15,7 @@ new file mode 100644
 index 0000000..2c9d5ef
 --- /dev/null
 +++ b/src/Plugins/HookCounts.cs
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,134 @@
 +using System;
 +using System.Collections.Generic;
 +using System.Diagnostics;
@@ -39,6 +39,7 @@ index 0000000..2c9d5ef
 +    {
 +        private static readonly string path = Environment.GetEnvironmentVariable("RSF_HOOK_COUNTS");
 +        private static readonly HashSet<string> traced = new HashSet<string>((Environment.GetEnvironmentVariable("RSF_HOOK_CALLERS") ?? "").Split(','));
++        private static readonly int depth = int.TryParse(Environment.GetEnvironmentVariable("RSF_HOOK_DEPTH"), out int d) && d > 0 ? d : 3;
 +        private static readonly Dictionary<string, long> counts = new Dictionary<string, long>();
 +        private static readonly Dictionary<string, long> detail = new Dictionary<string, long>();
 +        private static Timer timer;
@@ -86,7 +87,7 @@ index 0000000..2c9d5ef
 +                }
 +
 +                sb.Append(n++ == 0 ? "" : "<").Append(m.DeclaringType.Name).Append('.').Append(m.Name);
-+                if (n == 3)
++                if (n == depth)
 +                {
 +                    break;
 +                }

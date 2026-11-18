@@ -9,6 +9,8 @@ static class Players
 {
     static readonly Dictionary<ulong, BasePlayer> byId = new();
 
+    public static Network.Connection? ConnectionOf(ulong id) => byId.TryGetValue(id, out var p) ? p.Connection : null;
+
     /// The caller's proxy, refreshed from its server entity (position, flags, group…).
     public static BasePlayer Of(Caller c)
     {

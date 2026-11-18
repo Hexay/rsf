@@ -40,6 +40,11 @@ pub struct OwnedZones(pub std::collections::BTreeMap<Entity, Vec<Zone>>);
 #[derive(Resource, Debug, Clone, Default)]
 pub struct PrefabTriggers(pub std::collections::BTreeMap<String, Vec<(String, RadiationVolume)>>);
 
+/// Entity-carried triggers active in the dumped scene, by their root's world position (truth
+/// radiation.json `scene`).
+#[derive(Resource, Debug, Clone, Default)]
+pub struct EntityTriggers(pub Vec<([f32; 3], RadiationVolume)>);
+
 fn vec(a: [f32; 3]) -> PVec3 {
     v3(a[0], a[1], a[2])
 }
@@ -59,6 +64,7 @@ pub fn load(world: &mut World) {
         Ok(v) => {
             install(world, &crate::truth::radiation::parse(&v));
             world.insert_resource(PrefabTriggers(crate::truth::radiation::parse_prefabs(&v)));
+            world.insert_resource(EntityTriggers(crate::truth::radiation::parse_entity_triggers(&v)));
         }
         Err(e) => tracing::warn!("radiation: {}: {e}", path.display()),
     }
@@ -115,7 +121,8 @@ fn holds(z: &Zone, position: PVec3) -> bool {
 /// Each player's and player-type NPC's monument zones (indices into [`RadiationZones`]) by
 /// position, and the zones' positions: the triggers' contents for the plugin hooks.
 pub fn contents(world: &mut World) -> (Vec<(Entity, usize)>, Vec<[f32; 3]>) {
-    let zones = world.get_resource::<RadiationZones>().map(|z| z.0.clone()).unwrap_or_default();
+    let mut zones = world.get_resource::<RadiationZones>().map(|z| z.0.clone()).unwrap_or_default();
+    zones.extend(entity_zones(world));
     let mut q = world.query_filtered::<(Entity, &Transform), Or<(With<crate::entity::player::Player>, With<crate::npc::Npc>)>>();
     let mut found = Vec::new();
     for (e, tf) in q.iter(world) {
@@ -123,6 +130,30 @@ pub fn contents(world: &mut World) -> (Vec<(Entity, usize)>, Vec<[f32; 3]>) {
         found.extend(zones.iter().enumerate().filter(|(_, z)| holds(z, pos)).map(|(i, _)| (e, i)));
     }
     (found, zones.iter().map(|z| [z.position.x, z.position.y, z.position.z]).collect())
+}
+
+/// The [`EntityTriggers`] of `RadiationSphere` entities standing at a dumped root (zero-dose
+/// triggers: plugin hooks only), in entity order.
+fn entity_zones(world: &mut World) -> Vec<Zone> {
+    let Some(triggers) = world.get_resource::<EntityTriggers>().map(|t| t.0.clone()) else { return Vec::new() };
+    let mut q = world.query_filtered::<(Entity, &Transform), With<crate::radiation_sphere::RadiationSphere>>();
+    let mut ents: Vec<(Entity, Transform)> = q.iter(world).map(|(e, tf)| (e, *tf)).collect();
+    ents.sort_by_key(|(e, _)| *e);
+    let mut zones = Vec::new();
+    for (_, tf) in ents {
+        let pos: PVec3 = tf.position.into();
+        let rot = euler(tf.rotation.x, tf.rotation.y, tf.rotation.z);
+        for (_, v) in triggers.iter().filter(|(root, _)| distance(vec(*root), pos) < 1.0) {
+            let [x, y, z, w] = v.rotation;
+            zones.push(Zone {
+                position: pos + rot.rotate(vec(v.position)),
+                rotation: rot.mul_native(Quat { x, y, z, w }),
+                lossy_scale: vec(v.lossy_scale),
+                v: v.clone(),
+            });
+        }
+    }
+    zones
 }
 
 /// The box branch: 1 inside the falloff-shrunk extents, the least per-axis fade to the edge.
