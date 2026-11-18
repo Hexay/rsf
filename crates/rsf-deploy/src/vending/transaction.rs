@@ -91,6 +91,10 @@ fn transact(env: &mut dyn VendingEnv, m: &mut Machine, buyer: u64, index: i32, t
         let whole = s.amount <= left;
         let amount = if whole { s.amount } else { left };
         given += amount;
+        // vanilla returns with transactionActive still set
+        if let Some(answer) = env.can_purchase(m, buyer, s.uid, amount, whole) {
+            return answer;
+        }
         if m.npc.is_some() {
             pricing::record_sale(env, m, index, amount, o.currency_amount_per_item);
         }

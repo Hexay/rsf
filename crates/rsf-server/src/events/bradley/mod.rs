@@ -131,7 +131,7 @@ pub fn install(world: &mut World) {
     spawner::install(world);
 }
 
-/// port: BradleyAPC.ServerInit — `Initialize` (destination = final destination = position), the
+/// port: BradleyAPC.ServerInit — `Initialize` (OnBradleyApcInitialize, then destination = final destination = position), the
 /// target list (0 s / 2 s), visibilities (0 s / 0.5 s) and building check (1 s / 5 s) invokes.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
@@ -140,7 +140,12 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
     let rot = crate::entity::bounds::rotation_of(world, e);
-    let b = Bradley::new(world, pos, rot);
+    let mut b = Bradley::new(world, pos, rot);
+    // Initialize's OnBradleyApcInitialize: non-null skips it, so the destinations stay zero.
+    if crate::plugins::event_hooks::one(world, rsf_plugins::Hook::OnBradleyApcInitialize, e) {
+        b.destination = PVec3::ZERO;
+        b.final_destination = PVec3::ZERO;
+    }
     let crew = scientists::Crew::new(world);
     world.entity_mut(e).insert((b, crew));
     repeat(world, e, Timer::UpdateTargetList, 0.0, 2.0);

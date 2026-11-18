@@ -1,0 +1,13 @@
+diff --git a/OxideILRepack.targets b/OxideILRepack.targets
+index 6708597..2905242 100644
+--- a/OxideILRepack.targets
++++ b/OxideILRepack.targets
+@@ -10,7 +10,7 @@
+       <PrimaryAssembly>$(OutputPath)$(TargetName)$(TargetExt)</PrimaryAssembly>
+       <MergedOutputPath>$(OutputPath)merged\$(TargetName)$(TargetExt)</MergedOutputPath>
+       <InternalizeExcludeFile>$(MSBuildThisFileDirectory)ILRepack.Exclude.txt</InternalizeExcludeFile>
+-      <ILRepackExe>$(NuGetPackageRoot)ilrepack\2.0.18\tools\ILRepack.exe</ILRepackExe>
++      <ILRepackExe Condition="'$(ILRepackExe)' == ''">$(NuGetPackageRoot)ilrepack\2.0.18\tools\ILRepack.exe</ILRepackExe>
+       <ILRepackExe Condition="!Exists('$(ILRepackExe)')">$(USERPROFILE)\.nuget\packages\ilrepack\2.0.18\tools\ILRepack.exe</ILRepackExe>
+     </PropertyGroup>
+     <ItemGroup>

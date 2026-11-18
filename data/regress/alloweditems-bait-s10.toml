@@ -26,7 +26,7 @@ console = false
 [expect]
 max_differ = 56
 max_unmapped = 0
-max_kicked = 0
+max_kicked = 1
 max_unequal_probes = 0
 max_state_diffs = 139
 absent = [
@@ -131,4 +131,7 @@ causes = [
     "rpc sv_requestfile missing rpc updateitem @ detonator.entity: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
 ]
-accepted = ["holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 165>164"]
+accepted = [
+    "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 165>164",
+    "vanilla kick RPC_WantsMount, probe seq 751742 user …002 [fix-vehicles34b-pin] — let through: kicked 1>0",
+]

@@ -49,6 +49,14 @@ mod tests {
         fn is_driver(&mut self, _: u64, _: u64) -> bool { false }
         fn seat_of(&mut self, _: u64, _: u64) -> Option<(u64, bool)> { None }
         fn flags_scope(&mut self, v: &mut Vehicle, _: i32, on: i32, off: i32) { self.set_flags(v, on, off) }
+        fn balloon_state(&mut self, _: u64) -> Option<(bool, bool)> { Some((true, false)) }
+    }
+
+    #[test]
+    fn fixed_update_sets_grounded_and_equipment_flags() {
+        let (mut env, mut v) = (Stub::default(), Vehicle { flags: ON | 0x1_0000, ..Default::default() });
+        crate::boat::balloon_fixed_update(&mut env, &mut v);
+        assert_eq!(v.flags, 0x8000, "no fuel: off; grounded: Reserved7; upgrade delayed: no Reserved8");
     }
 
     #[test]

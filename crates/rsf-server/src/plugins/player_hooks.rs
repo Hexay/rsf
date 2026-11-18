@@ -133,3 +133,14 @@ pub fn item_craft_finished(world: &mut World, player: Entity, t: &Task, uid: u64
 pub fn loot_network_update(world: &mut World, player: Entity, source: Option<Entity>) -> bool {
     subscribed(Hook::OnLootNetworkUpdate) && call(world, Hook::OnLootNetworkUpdate, player, source, Args::default())
 }
+
+/// OnInventoryNetworkUpdate(inventory, container, updateItemContainer, type, mode) —
+/// PlayerInventory.SendUpdatedInventoryInternal before the send: `update` = the
+/// UpdateItemContainer, replaced by the plugin's edit; non-null: nothing sent.
+pub fn inventory_network_update(world: &mut World, player: Entity, ty: usize, mode: i32, update: &mut Vec<u8>) -> bool {
+    if !subscribed(Hook::OnInventoryNetworkUpdate) {
+        return false;
+    }
+    let args = Args { ints: [ty as i32, mode, 0], buffer: Some(update), ..Args::default() };
+    call(world, Hook::OnInventoryNetworkUpdate, player, None, args)
+}

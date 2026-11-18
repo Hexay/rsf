@@ -30,6 +30,8 @@ pub struct Args<'a> {
     pub ints: [i32; 3],
     pub text: &'a str,
     pub bytes: &'a [u8],
+    /// In place of `bytes`: proto bytes the plugin may replace (OnInventoryNetworkUpdate).
+    pub buffer: Option<&'a mut Vec<u8>>,
 }
 
 /// An entity hook's answer: `handled` = a plugin returned non-null; `value` = its `bool`, if

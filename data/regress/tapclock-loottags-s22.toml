@@ -25,7 +25,7 @@ console = false
 [expect]
 max_differ = 36
 max_unmapped = 0
-max_kicked = 0
+max_kicked = 1
 max_unequal_probes = 0
 max_state_diffs = 391
 absent = [
@@ -128,4 +128,5 @@ causes = [
 accepted = [
     "rsfbot0 dies in-window by mounting a pool table while wounded (Pooltable.RPC_StartSinglePlayerGame, not ported); the old previous_lives pin copied that in-window life story onto our surviving player — let through: state≠ 395>377",
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 394>393",
+    "vanilla kick RPC_WantsMount, probe seq 1516375 user …000 [fix-vehicles34b-pin] — let through: kicked 1>0",
 ]

@@ -254,7 +254,8 @@ pub fn rowboat_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
 }
 
 /// port: HotAirBalloon.FixedUpdate — the engine stops without fuel or when waterlogged, burns
-/// while on (`IsOn` before the scope applies), `Reserved6` = fuel.
+/// while on (`IsOn` before the scope applies), `Reserved6` = fuel, `Reserved7` = grounded,
+/// `Reserved8` = `CanModifyEquipment`.
 pub fn balloon_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     traced(env, "HotAirBalloon.FixedUpdate", Some(v.id), &[], |env| {
         let mut want = Vec::with_capacity(2);
@@ -266,6 +267,9 @@ pub fn balloon_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
             fuel::try_use_fuel(env, &mut v.fuel, dt, v.boat.fuel_per_sec);
         }
         want.push((RESERVED6, fuel::has_fuel(env, &mut v.fuel, false)));
+        if let Some((grounded, modify)) = env.balloon_state(v.id) {
+            want.extend([(RESERVED7, grounded), (RESERVED8, modify)]);
+        }
         apply(env, v, &want);
     })
 }

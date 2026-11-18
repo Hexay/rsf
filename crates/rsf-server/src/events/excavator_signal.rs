@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
+use rsf_plugins::Hook;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, IOEntity};
 
 use super::Timer;
@@ -16,6 +17,7 @@ use crate::entity::invoke::{Invoke, schedule};
 use crate::entity::invoke_handler::{self, InvokeHandler};
 use crate::entity::rpc_server::RpcError;
 use crate::math::unity::transform::{local, transform_point};
+use crate::plugins::event_hooks as hooks;
 
 pub const CHARGE_THINK: &str = "ExcavatorSignalComputer.ChargeThink";
 const REQUEST_SUPPLIES: u32 = 1_824_723_998;
@@ -173,19 +175,20 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     }
     let Some(decl) = crate::rpc_surface::dispatch::decl_for(world, target, msg.name_id) else { return Ok(false) };
     if crate::rpc_surface::dispatch::conditions(world, player, target, decl, msg)? {
-        request_supplies(world, target);
+        request_supplies(world, target, Some(player));
     }
     Ok(true)
 }
 
-/// port: ExcavatorSignalComputer.RequestSupplies
+/// port: ExcavatorSignalComputer.RequestSupplies — `player` = `rpc.player` (None: a scenario call).
 #[crate::probe::hit]
-pub fn request_supplies(world: &mut World, e: Entity) {
+pub fn request_supplies(world: &mut World, e: Entity, player: Option<Entity>) {
     let (Some(s), Some(d)) = (world.get::<SignalComputer>(e).copied(), def_of(world, e)) else { return };
     let ready = ctx::has(world, e, RESERVED7) && is_powered(world, e) && s.charge >= charge_needed() && has_supplies_remaining(&d, &s);
-    if !ready {
+    if !ready || player.is_some_and(|p| hooks::supplies(world, Hook::OnExcavatorSuppliesRequest, e, p, None)) {
         return;
     }
+    let mut plane = None;
     let site = "ExcavatorSignalComputer.RequestSupplies";
     if !d.drop_points.is_empty() {
         let i = crate::rand::range_int(world, site, 0, d.drop_points.len() as i32) as usize;
@@ -197,7 +200,10 @@ pub fn request_supplies(world: &mut World, e: Entity) {
         let oz = crate::rand::range(world, site, -3.0, 3.0);
         let drop = rsf_physics::v3(p.x + ox, p.y, p.z + oz);
         let origin = crate::math::Vec3::new(0.0, 0.0, 0.0);
-        super::spawn_with(world, &d.plane, origin, |world, plane| super::cargo_plane::init_drop_position(world, plane, drop));
+        plane = super::spawn_with(world, &d.plane, origin, |world, plane| super::cargo_plane::init_drop_position(world, plane, drop));
+    }
+    if let Some(p) = player {
+        hooks::supplies(world, Hook::OnExcavatorSuppliesRequested, e, p, plane);
     }
     let charge = s.charge - charge_needed();
     world.entity_mut(e).insert(SignalComputer { charge, supplies_called: s.supplies_called + 1, ..s });
@@ -217,7 +223,7 @@ pub fn scenario_set(world: &mut World, e: Entity, field: &str, value: &str) -> O
 
 /// `rsf.call <tag> RequestSupplies <player>`: the RPC body, past its guards.
 pub fn scenario_call(world: &mut World, e: Entity, method: &str) -> Option<String> {
-    (method == "RequestSupplies" && world.get::<SignalComputer>(e).is_some()).then(|| request_supplies(world, e)).map(|()| String::new())
+    (method == "RequestSupplies" && world.get::<SignalComputer>(e).is_some()).then(|| request_supplies(world, e, None)).map(|()| String::new())
 }
 
 /// port: ExcavatorSignalComputer.StopTransmitting
