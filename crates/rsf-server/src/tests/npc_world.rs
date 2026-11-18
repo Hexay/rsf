@@ -118,6 +118,31 @@ fn boat_pins(dir: &std::path::Path) -> Vec<(u32, String)> {
     steps
 }
 
+/// The idle vehicles' spawn settle (rowboat, bike: unpinned rigid bodies) as `rsf.pose` steps
+/// from their `CheckNavmeshSettled @x,y,z` runs F1..Fn (32 fps, 1 s = 32 frames): the move that
+/// started the invoke at F1 − 32, and the last move over 1 m at Fn − 32 (npc::navbuild::settle).
+fn settle_pins(dir: &std::path::Path) -> Vec<(u32, String)> {
+    let text = std::fs::read_to_string(dir.join("det-invokes.txt")).unwrap_or_default();
+    let mut runs: BTreeMap<u64, (String, Vec<(u32, String)>)> = BTreeMap::new();
+    for l in text.lines().filter(|l| l.contains(" BaseVehicle.CheckNavmeshSettled ") && !l.contains(" RHIB ")) {
+        let w: Vec<&str> = l.split_whitespace().collect();
+        let (Some(frame), Some(id), Some((path, at))) = (w[0].parse().ok(), w.get(6).and_then(|s| s.parse().ok()), l.rsplit_once('@')) else { continue };
+        let Some(file) = path.rsplit('/').next() else { continue };
+        let pos: Vec<String> = at.split(',').filter_map(|h| u32::from_str_radix(h, 16).ok()).map(|b| b.to_string()).collect();
+        let e = runs.entry(id).or_insert_with(|| (file.to_owned(), Vec::new()));
+        e.1.push((frame, pos.join(" ")));
+    }
+    let mut steps = Vec::new();
+    for (file, r) in runs.into_values() {
+        let (first, last) = (&r[0], &r[r.len() - 1]);
+        steps.push((first.0.saturating_sub(32), format!("rsf.pose {file}~ {}", first.1)));
+        if r.len() > 1 {
+            steps.push((last.0.saturating_sub(32), format!("rsf.pose {file}~ {}", last.1)));
+        }
+    }
+    steps
+}
+
 #[test]
 #[ignore = "needs out/truth/26139947, staged npcs.json, the m2 map + navmesh, the install and a vanilla npc-combat run"]
 fn npc_combat_matches_vanilla() {
@@ -170,7 +195,8 @@ fn npc_combat_matches_vanilla() {
     };
     // the save's spawn groups (tunnel/underwater dwellers, dungeon scarecrows): their start-list
     // SpawnInitial and SpawnHandler's group tick, as determinism::start::install
-    let pins = boat_pins(dir);
+    let mut pins = boat_pins(dir);
+    pins.extend(settle_pins(dir));
     let install = |w: &mut bevy_ecs::world::World| {
         w.resource_mut::<crate::scenario::Scenario>().add_steps(pins);
         w.insert_resource(NpcDumps::default());

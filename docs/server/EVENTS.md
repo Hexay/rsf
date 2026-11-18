@@ -75,6 +75,8 @@ spawn chains, the hull's water line, layouts and crate prefabs.
 `events/ch47/`. Data = truth `ch47.json` (tools/truth `Ch47Dump.cs`: drop and landing zones of the
 world it ran on, dismount points, seat anchor chains, the dropped crate's body) + the prefab's raw
 fields (entities.json).
+- The prefab is `globalBroadcast` (MainIsland, group 2: vanilla's root snapshot; truth has no
+  field for it, `ServerInit` sets it); its marker and seats inherit the group.
 - `TriggeredEventSpawn` offshore, `ServerInit` (`CheckSpawnScientists` 0.25 s → `SpawnScientists`:
   four `scientistPrefab`s ahead + one behind, or `dismountablePrefab`s by the landing zone's
   dropoff scale; each mounted on the nearest free seat, `GetIdealMountPoint`).
