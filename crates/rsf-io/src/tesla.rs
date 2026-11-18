@@ -93,6 +93,18 @@ pub fn discharge(io: &mut Io, id: u64) -> (f32, f32) {
     (damage, x.discharge_tick_rate / x.max_discharge_self_damage_seconds)
 }
 
+/// port: TeslaCoil.OnRepair — a repair that leaves the coil under max health, `can` = the
+/// host's `CanDischarge()` after it: able, the circuit re-runs (even if it already was).
+pub fn on_repair(io: &mut Io, id: u64, can: bool) {
+    if tesla(io, id).is_none() {
+        return;
+    }
+    set_can_discharge(io, id, can);
+    if can {
+        base::send_changed_to_root(io, id, true);
+    }
+}
+
 /// The host's `CanDischarge()` after a health change; `true` when it went false → true or
 /// true → false (Discharge / OnRepair then `SendChangedToRoot(forceUpdate: true)`).
 pub fn set_can_discharge(io: &mut Io, id: u64, can: bool) -> bool {

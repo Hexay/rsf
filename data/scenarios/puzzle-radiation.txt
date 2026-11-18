@@ -1,0 +1,16 @@
+# Puzzle pre-reset radiation (docs/server/EVENTS.md § Puzzles): the harbor reset on generator g
+# (`radiationReset`, timeBetweenResets 1800, origin (52.2, 4.7, 152.3), radius 7), unpaused, its
+# timer set 40 s short of the reset with a player entered. A scenario player isn't in
+# activePlayerList, so it never blocks: ticks run the zone up (n = 1 − left/300), at 1800 to full
+# (25 Radiation on p1 in the inner sphere each tick) until 120 s empty with rads reset it (zone off,
+# counters 0: the PuzzleReset line goes). Dumps: the PuzzleReset line and p1's health/lifestate.
+# The timer is set after the boot TryForceReset (~frame 110), which restarts every counter.
+# Capture: SYSTEM=puzzle-radiation OUT=out/ev30/puzrad2 FRAMES=6000 VEC_OUT=out/ev30/puzrad2/vectors RSF_DET_RANDLOG=1 TAP_BIN=out/tap-bin/ev30 SERVER_DIR=/srv/agents/work/rust-builds/26139947-ev23 PORT=29770 PROBES=data/vector-probes/ch47.toml tools/locked.sh vanilla sh tools/vectors-run.sh
+1 weather.ocean_scale 0
+2 server.pauseunlootedpuzzles 0
+30 rsf.spawnat p1 assets/prefabs/player/player.prefab 51.5 5.5 150
+32 rsf.tag g ElectricGenerator 48.46 7.73 105.81
+400 rsf.set g resetTimeElapsed 1760
+401 rsf.set g hasPlayerEnteredRange 1
+36-5980/32 rsf.dumpev
+5990 server.pauseunlootedpuzzles 1

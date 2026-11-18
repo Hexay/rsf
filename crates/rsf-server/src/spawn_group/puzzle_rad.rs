@@ -19,12 +19,14 @@ const PLAYER_MASK: i32 = 131_072;
 /// SetRadiusRadiationAmount's hurt at full level.
 const FULL_HURT: f32 = 25.0;
 
-/// `PuzzleReset.radiationZone` once created: inner, outer, and `gameObject.activeSelf`.
+/// `PuzzleReset.radiationZone` once created: inner, outer, `gameObject.activeSelf` and the
+/// tiers' `RadiationAmountOverride` (0 when off: the zones keep the last level they dosed with).
 #[derive(Component, Debug, Clone)]
 pub struct RadiationZone {
     pub inner: Zone,
     pub outer: Zone,
     pub active: bool,
+    pub overrides: [f32; 2],
 }
 
 /// port: PuzzleReset.ScaleRadiusByConVar
@@ -47,7 +49,7 @@ fn initialise(world: &mut World, sender: Entity, cfg: &Cfg, c: &Convars) {
             Some(Zone { v: v.clone(), position: at, rotation: Quat::IDENTITY, lossy_scale: rsf_physics::v3(1.0, 1.0, 1.0) })
         };
         let (Some(inner), Some(outer)) = (zone("Inner"), zone("Outer")) else { return };
-        world.entity_mut(sender).insert(RadiationZone { inner, outer, active: false });
+        world.entity_mut(sender).insert(RadiationZone { inner, outer, active: false, overrides: [0.0; 2] });
     }
     let (r, r2) = (cfg.radius, scale_radius(c, cfg.radius));
     let Some(mut z) = world.get_mut::<RadiationZone>(sender) else { return };
@@ -69,7 +71,8 @@ pub fn set_amount(world: &mut World, sender: Entity, cfg: &Cfg, can_rad: bool, a
     let Some(mut zm) = world.get_mut::<RadiationZone>(sender) else { return };
     let z = &mut *zm;
     z.active = n > 0.0;
-    for (t, level) in [(&mut z.inner, n * c.radiation_amount), (&mut z.outer, n * 10.0)] {
+    z.overrides = [n * c.radiation_amount, n * 10.0];
+    for (t, level) in [(&mut z.inner, z.overrides[0]), (&mut z.outer, z.overrides[1])] {
         if level > 0.0 {
             t.v.amount = level;
         }
@@ -117,7 +120,7 @@ pub fn notify(world: &mut World, sender: Entity, cfg: &Cfg) {
 }
 
 /// `TriggerRadiation.entityContents`: players whose colliders overlap the sphere.
-fn contents(world: &World, t: &Zone) -> Vec<Entity> {
+pub(super) fn contents(world: &World, t: &Zone) -> Vec<Entity> {
     let (Shape::Sphere(r), Some(phys)) = (t.v.shape, world.get_resource::<crate::physics::Physics>()) else { return Vec::new() };
     let found = crate::building::vis::entities(world, phys, t.position, r, PLAYER_MASK);
     found.into_iter().filter(|&e| world.get::<crate::entity::player::Player>(e).is_some() || crate::npc::is(world, e)).collect()

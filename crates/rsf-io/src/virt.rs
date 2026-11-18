@@ -127,6 +127,7 @@ pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
         Kind::PressurePad(_) => crate::pad::get_passthrough_amount(io, id, slot),
         Kind::Laser => crate::laser::get_passthrough_amount(io, id, slot),
         Kind::Clock { .. } => crate::clock::get_passthrough_amount(io, id, slot),
+        Kind::StorageMonitor => crate::storage_monitor::get_passthrough_amount(io, id, slot),
         Kind::Liquid(x) if x.pump.is_some() => crate::pump::get_passthrough_amount(io, id, slot),
         Kind::Biofuel(_) => crate::biofuel::get_passthrough_amount(io, id, slot),
         _ => base::get_passthrough_amount(io, id, slot),

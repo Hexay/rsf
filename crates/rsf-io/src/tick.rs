@@ -98,6 +98,7 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         "UpdateFlags_Delayed" => gates::xor_update_flags(io, id, true),
         "UnpowerTime" => monument::press_unpower_time(io, id),
         "Unpress" => monument::press_unpress(io, id),
+        crate::storage_monitor::RESET_SWITCH => crate::storage_monitor::reset_switch(io, id),
         "SetOff" => monument::dummy_set_on(io, id, false),
         "SetOnline" => crate::turret::set_is_online(io, id, true),
         "GrantCard" => monument::card_reader_grant_card(io, id),

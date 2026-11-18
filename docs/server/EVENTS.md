@@ -182,8 +182,14 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   sphere take 25 Radiation unprotected; each tick's human players in either get the
   `monument.blocked.warning` toast. Contents = Vis.Entities on the player layer. Doses through
   `metabolism::radiation::OwnedZones`. 1000/12345 has one such reset (harbor_2, radius 7).
-  Unchecked against vanilla: data/repro/puzzle-radiation.txt shows vanilla's toast and the 25
-  hurt, but windows don't tick.
+  Lockstep check `puzzle_radiation_matches_vanilla` (data/scenarios/puzzle-radiation.txt,
+  capture out/ev30/puzrad2; `rsf.tag g ElectricGenerator x y z` = nearest, `rsf.set` on the
+  PuzzleReset timer, a `PuzzleReset` dump line while counting): 192/197. Levels, radii, height
+  floors, contents, the 25 hurts, p1's death and the counters are exact; the 5 misses are
+  `ResetTick` firing one dump early/late from tick 6 on (its jitter draws: this harness installs
+  the start list at its own start frame, extra frame-1 DoTick draws vanilla doesn't make). Toasts
+  aren't visible (no connection); the repro (data/repro/puzzle-radiation.txt) shows vanilla's
+  one toast, and windows don't tick.
 - `CardReader.ServerCardSwiped`: powered, ≤ 1 m 2D, not busy/on; swipe effect, then GrantCard (card
   level = `ItemModKeycard.accessLevel`, 1 condition) or FailCard 0.5 s later; effects at `audioPos`.
 - Repro: data/repro/keycard.txt (fuse, switch, swipe, `debug.puzzlereset 10`); regress

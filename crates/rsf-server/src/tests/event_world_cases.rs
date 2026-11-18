@@ -79,6 +79,18 @@ fn ch47_reinforce_matches_vanilla() {
 }
 
 #[test]
+#[ignore = "needs out/truth/26139947 (+ the twotier prefabs in radiation.json), the m2 map + colliders and a vanilla puzzle-radiation run"]
+fn puzzle_radiation_matches_vanilla() {
+    // the puzzle's ResetTick is a start-list invoke: this check runs the whole start list; the zone
+    // templates come from radiation.json (runtime's load)
+    let log = std::env::var("RSF_PUZZLE_RAD").unwrap_or_else(|_| format!("{OUT}/ev30/puzrad2/server.log"));
+    world_check_cfg(&log, |_| {}, |w| {
+        crate::metabolism::radiation::load(w);
+        crate::determinism::start::install_start_invokes(w);
+    });
+}
+
+#[test]
 #[ignore = "needs out/truth/26139947 (+ bradley.json), the m2 map + colliders and a vanilla bradley run"]
 fn bradley_matches_vanilla() {
     check("RSF_BRADLEY_WORLD", "events11/bradley1/server.log");
@@ -114,6 +126,11 @@ fn bradley_crew_matches_vanilla() {
         c.ai.navmesh = Some(format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into());
         c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
         c.determ.randlog = std::env::var("RSF_NPC_RANDLOG").ok().map(Into::into);
+        // with the physx feature the flamethrower's fireballs are PhysX bodies
+        if cfg!(feature = "physx") {
+            c.physx = true;
+            c.map = format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map").into();
+        }
     };
     let data = crate::events::bradley::data::BradleyData::from_json(&std::fs::read_to_string(json).expect("bradley.json")).unwrap();
     // the crew's invoke order and jitter under vanilla's ids

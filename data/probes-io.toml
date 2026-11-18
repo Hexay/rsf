@@ -101,3 +101,19 @@ fn = "TeslaCoil.Discharge"
 [[probe]]
 fn = "FluidSwitch.IOStateChanged"
 args = ["inputAmount", "inputSlot"]
+
+[[probe]]
+fn = "DeliveryDroneConfig.IsVendingMachineAccessible"
+ret = true
+
+[[probe]]
+fn = "VendingMachine.OnPhysicsNeighbourChanged"
+
+[[probe]]
+fn = "TeslaCoil.OnRepair"
+
+[[probe]]
+fn = "DigitalClock.Ring"
+
+[[probe]]
+fn = "DigitalClock.RPC_SetAlarms"

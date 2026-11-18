@@ -19,6 +19,7 @@ mod npc;
 mod puzzle;
 mod puzzle_io;
 pub mod puzzle_rad;
+pub mod puzzle_scenario;
 pub mod puzzle_tick;
 mod spawn;
 pub mod tick;
@@ -146,7 +147,10 @@ pub fn install_tickers(world: &mut World) -> Vec<(String, String, Entity, f32, f
             None => (t.place, None),
             Some(at) => match entity_at(world, at) {
                 Some((e, _, p)) => (p, Some(e)),
-                None => continue,
+                None => {
+                    tracing::warn!("spawn groups: no {} carrier at {at:?}", t.type_name);
+                    continue;
+                }
             },
         };
         let groups: Vec<usize> = {
