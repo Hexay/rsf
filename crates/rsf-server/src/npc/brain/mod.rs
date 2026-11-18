@@ -4,7 +4,7 @@
 //! thinks each frame its rate allows (`AIThinkManager` with no budget), and moves through its
 //! `BaseNavigator` over rsf-ai's agent on rsf-nav. See docs/server/NPCS.md § Live brains.
 
-mod agent;
+pub(crate) mod agent;
 mod aim;
 mod arms;
 pub mod data;

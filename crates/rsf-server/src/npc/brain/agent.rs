@@ -30,15 +30,15 @@ pub(super) fn set_server_rotation(world: &mut bevy_ecs::world::World, e: bevy_ec
 pub(super) fn spawn(nav: &mut Option<Excl<NavMesh>>, ind: &mut [IndMesh], prefab: &rsf_npc::prefab::NpcPrefab, home: V3, q: rsf_ai::agent::burst::Quat) -> (Option<usize>, Option<rsf_ai::agent::Agent>) {
     let navs = Navs::new(nav, ind);
     let bound = navs.bind_at(home);
-    (bound, navs.mesh(bound).and_then(|n| new_agent(n, prefab, home, q)))
+    (bound, navs.mesh(bound).and_then(|n| new_agent(n, navs.space(bound), prefab, home, q)))
 }
 
 /// port: BaseNavigator.Init
 /// Its agent writes on a new `RustNavMeshAgent`: `acceleration = Acceleration` (with
 /// `letUnityMoveAgentIfPossible` the setter writes deceleration too), `angularSpeed = TurnSpeed`.
 #[crate::probe::hit]
-pub(super) fn new_agent(nav: &rsf_nav::NavMesh, prefab: &rsf_npc::prefab::NpcPrefab, home: V3, q: rsf_ai::agent::burst::Quat) -> Option<rsf_ai::agent::Agent> {
-    let mut a = rsf_ai::agent::Agent::new(nav, prefab.agent.clone()?, home, q);
+pub(super) fn new_agent(nav: &rsf_nav::NavMesh, space: Option<rsf_ai::agent::space::NavSpace>, prefab: &rsf_npc::prefab::NpcPrefab, home: V3, q: rsf_ai::agent::burst::Quat) -> Option<rsf_ai::agent::Agent> {
+    let mut a = rsf_ai::agent::Agent::new_in(nav, prefab.agent.clone()?, home, q, space);
     a.set_acceleration(prefab.acceleration);
     a.p.angular_speed = prefab.turn_speed;
     a.defer_rebind = true;
@@ -47,7 +47,7 @@ pub(super) fn new_agent(nav: &rsf_nav::NavMesh, prefab: &rsf_npc::prefab::NpcPre
 
 /// The agent component's `OnEnable` at instantiation: `TrySyncWorldPosWithNavPos` moves the body
 /// onto its sampled navmesh point plus `baseOffset`.
-pub(super) fn sync_spawn_pose(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, agent: Option<&rsf_ai::agent::Agent>) {
+pub(crate) fn sync_spawn_pose(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, agent: Option<&rsf_ai::agent::Agent>) {
     let Some(a) = agent.filter(|a| a.p.update_position) else { return };
     let Some(mut t) = world.get_mut::<Transform>(e) else { return };
     t.position = Vec3::new(a.position[0], a.position[1], a.position[2]);
@@ -65,9 +65,8 @@ impl Live<'_> {
         }
         if self.b.agent.as_ref().is_some_and(|a| a.rebind_pending) {
             self.rebind();
-            let nav = self.nav;
+            let (nav, space) = (self.nav, self.navs.space(self.b.bound));
             if let Some(a) = &mut self.b.agent {
-                let space = a.space;
                 a.resume_tick(nav, space, fr);
                 let synced = (a.p.update_position && a.current_poly() != 0 && !a.paused).then_some(a.position);
                 if synced.is_some_and(|p| self.move_body(p)) {
@@ -201,11 +200,11 @@ impl AgentHost for Live<'_> {
         if flag && !was {
             self.rebind();
         }
+        let space = self.navs.space(self.b.bound);
         let Some(a) = &mut self.b.agent else { return };
         if !flag {
             a.reset_path();
         } else if !was && let Some(nav) = self.nav {
-            let space = a.space;
             a.enable(nav, me, space);
             if a.p.update_position {
                 let p = a.position;

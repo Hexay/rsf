@@ -32,15 +32,20 @@ pub fn sample_navmesh(world: &mut World, pos: crate::math::Vec3, max: f32) -> bo
 }
 
 /// port: Rust.Ai.Gen2.RustNavMeshHelpers.SamplePosition
-/// The hit's world position (static independent navmeshes: nav space = world; TODO: moving
-/// ones' transform). No navmesh loaded: `pos` itself.
+/// The hit's world position (a moving independent navmesh samples in its nav space). No navmesh
+/// loaded: `pos` itself.
 #[crate::probe::hit]
 pub fn navmesh_hit(world: &mut World, pos: crate::math::Vec3, max: f32) -> Option<crate::math::Vec3> {
+    use rsf_ai::agent::space;
     let Some(mut ai) = world.get_resource_mut::<NpcAi>() else { return Some(pos) };
     let ai = ai.bypass_change_detection();
     let p = [pos.x, pos.y, pos.z];
     let hit = match crate::npc::navbuild::indnav::find_at(&mut ai.ind, p).filter(|m| m.is_built()) {
-        Some(m) => m.nav.as_mut().and_then(|n| n.get_mut().sample_position(p, [max; 3], false, false)),
+        Some(m) => {
+            let s = m.space;
+            let hit = m.nav.as_mut().and_then(|n| n.get_mut().sample_position(space::to_nav(s.as_ref(), p), [max; 3], false, false));
+            hit.map(|(h, poly)| (space::to_world(s.as_ref(), h), poly))
+        }
         None => match ai.nav.as_mut() {
             Some(n) => n.get_mut().sample_position(p, [max; 3], false, false),
             None => return Some(pos),

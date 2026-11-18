@@ -128,6 +128,11 @@ impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.OnEnable
     /// Spawned at `position`/`rotation`, bound to `nav` (`TryBindNavmesh`).
     pub fn new(nav: &NavMesh, p: Params, position: V3, rotation: Quat) -> Self {
+        Self::new_in(nav, p, position, rotation, None)
+    }
+
+    /// [`Agent::new`] on a moving independent navmesh's nav `space`.
+    pub fn new_in(nav: &NavMesh, p: Params, position: V3, rotation: Quat, space: Option<space::NavSpace>) -> Self {
         let mut a = Self {
             corridor: nav.create_corridor(),
             query: nav.create_movement_query(),
@@ -163,7 +168,7 @@ impl Agent {
             gait_penalty: 0,
             paused: false,
             unported: None,
-            space: None,
+            space,
             override_dir: None,
             defer_rebind: false,
             rebind_pending: false,
