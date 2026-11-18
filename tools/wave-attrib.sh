@@ -44,8 +44,9 @@ done
 # Failing entries as merge-wave counts them: FAIL/ERROR/MISSING, less the ones a trailer accepted.
 failing() { awk '$1 == "FAIL" || $1 == "ERROR" || $1 == "MISSING" { print $2 }' "$@" 2>/dev/null; }
 if [ -z "$entries" ]; then
-  acc=$(cut -f2 "$wave/accepts-used.tsv" 2>/dev/null)
-  entries=$({ failing "$wave/regress.txt" | grep -vxF -e "${acc:-//none//}"; failing "$wave/accept.txt"; } | sort -u | tr '\n' ' ')
+  # merge-wave's retry of timed-out entries replaces their verdicts
+  acc=$(cut -f2 "$wave/accepts-used.tsv" 2>/dev/null; awk '{ print $2 }' "$wave/regress-retry.txt" 2>/dev/null)
+  entries=$({ failing "$wave/regress.txt" | grep -vxF -e "${acc:-//none//}"; failing "$wave/regress-retry.txt" "$wave/accept.txt"; } | sort -u | tr '\n' ' ')
 fi
 read -ra E <<<"$entries"
 [ ${#E[@]} -gt 0 ] || { echo "wave-attrib: no failing entries in $wave" >&2; exit 2; }
