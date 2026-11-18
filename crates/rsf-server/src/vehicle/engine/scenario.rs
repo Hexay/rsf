@@ -218,9 +218,11 @@ pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, 
             let seat = match crate::vehicle::snowmobile::seat(world, e, p) {
                 Some(s) => s,
                 // a DPV and an MLRS are ridden on themselves
-                None => super::horse::saddle(world, e).or_else(|| ideal_seat(world, e, p)).or_else(|| {
-                    let own = world.get::<super::Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Dpv) || world.get::<crate::vehicle::mlrs::Mlrs>(e).is_some();
-                    (own && crate::vehicle::mount::mounted_on(world, e).is_none()).then_some(e)
+                None => super::horse::saddle(world, e).unwrap_or_else(|| {
+                    ideal_seat(world, e, p).or_else(|| {
+                        let own = world.get::<super::Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Dpv) || world.get::<crate::vehicle::mlrs::Mlrs>(e).is_some();
+                        (own && crate::vehicle::mount::mounted_on(world, e).is_none()).then_some(e)
+                    })
                 }),
             };
             if let Some(s) = seat {

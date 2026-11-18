@@ -126,6 +126,20 @@ fn horse_stamina(world: &World, e: Entity) -> (f32, f32) {
 /// ported), the others' only with a driver (a mounted rider for the DPV).
 #[crate::probe::hit]
 pub fn update_clients(world: &mut World, e: Entity) {
+    update_clients_forced(world, e, false);
+}
+
+/// port: RidableHorse.PlayerDismounted's `UpdateClients(force: true)` for a replay's pinned horse
+/// (no engine model: `engine::player_dismounted` sends it otherwise).
+#[crate::probe::hit]
+pub fn horse_dismounted(world: &mut World, seat: Entity) {
+    let Some(h) = super::vehicle_of(world, seat) else { return };
+    if world.get::<super::engine::Engine>(h).is_none() && world.get::<Vehicle>(h).is_some_and(|v| v.kind == Kind::Horse) {
+        update_clients_forced(world, h, true);
+    }
+}
+
+fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
     let Some(kind) = world.get::<Vehicle>(e).map(|v| v.kind) else { return };
     // port: PlayerHelicopter.UpdateNetwork — the body is not simulated: a heli we spawned rests on
     // all wheels; a save-restored one keeps its saved wheel flags (vanilla's resting contacts are
@@ -151,7 +165,7 @@ pub fn update_clients(world: &mut World, e: Entity) {
     }
     let sends = match kind {
         Kind::BatteringRam => true,
-        Kind::Horse => any_mounted(world, e),
+        Kind::Horse => force || any_mounted(world, e),
         _ => super::engine::car::has_driver(world, e),
     };
     if !sends {

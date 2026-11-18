@@ -168,6 +168,11 @@ impl Env for WorldEnv<'_> {
         super::dump::pinned_flags(self.world, self.e).map(|f| f & flags::RESERVED7 != 0)
     }
 
+    fn balloon_state(&mut self, _ent: u64) -> Option<(bool, bool)> {
+        let grounded = self.world.get::<crate::vehicle::balloon_ground::Grounded>(self.e).is_some_and(|g| g.0);
+        Some((grounded, crate::vehicle::balloon_equip::can_modify_equipment(self.world, self.e)))
+    }
+
     fn any_mounted(&mut self, _ent: u64) -> bool {
         crate::vehicle::mount::mounted_on(self.world, self.e).is_some()
             || super::car::seats(self.world, self.e).into_iter().any(|s| crate::vehicle::mount::mounted_on(self.world, s).is_some())

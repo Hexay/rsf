@@ -68,14 +68,23 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// port: RidableHorse.AttemptMount — a single saddle's seat is `mountPoints[0]` (the mount checks
-/// and the double saddle are not ported).
+/// port: RidableHorse.AttemptMount — a single saddle's seat is `mountPoints[0]`, a double's the
+/// driver's `[1]`, else the passenger's `[2]`; `Some(None)` without a saddle, `None` for anything
+/// but a horse (its mount checks and `IsRestrained` are not ported).
 #[crate::probe::hit]
-pub fn saddle(world: &mut World, e: Entity) -> Option<Entity> {
-    if !world.get::<Engine>(e).is_some_and(|en| en.0.kind == Kind::Horse) || !flags::has(world, e, flags::RESERVED9) {
+pub fn saddle(world: &mut World, e: Entity) -> Option<Option<Entity>> {
+    if !crate::vehicle::prefab(world, e).is_some_and(|i| i.is("RidableHorse")) {
         return None;
     }
-    super::car::seats(world, e).first().copied()
+    let seats = super::car::seats(world, e);
+    if flags::has(world, e, flags::RESERVED9) {
+        return Some(seats.first().copied());
+    }
+    if !flags::has(world, e, flags::RESERVED10) {
+        return Some(None);
+    }
+    let driver = seats.get(1).is_some_and(|&s| crate::vehicle::mount::mounted_on(world, s).is_some());
+    Some(seats.get(if driver { 2 } else { 1 }).copied())
 }
 
 /// port: RidableHorse.MaxMounted (`GetSeatCapacity`: double saddle 2, single 1, none 0); `None`

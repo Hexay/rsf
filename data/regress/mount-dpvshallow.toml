@@ -26,7 +26,7 @@ console = false
 max_differ = 34
 max_unmapped = 2
 max_kicked = 0
-max_unequal_probes = 4
+max_unequal_probes = 0
 max_state_diffs = 129
 absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -100,6 +100,9 @@ absent = [
     "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: Request skipped (minigun.entity)",
     "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
+    "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt # cast # [player #]",
+    "rpc itemcmd missing rpc client_horseupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt # cast # [player #]",
+    "rpc moveitem missing rpc client_horseupdate @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -108,8 +111,8 @@ causes = [
     "ConsoleCommand missing destroy modular_car_1mod_trade @ -: -",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
     "ConsoleCommand missing effect confetticannon blast @ -: -",
-    "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt # cast # [player #]",
     "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
+    "ConsoleCommand missing rpc rpcsyncjoints @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt # cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc blast missing update @ confetticannon.deployed: -",
     "rpc cancelrotate extra rpc updateditemcontainer @ wheelswitch_wheel_only: -",
@@ -118,10 +121,10 @@ causes = [
     "rpc doimmediatedemolish missing rpc updateditemcontainer @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     'rpc doplace missing rpc rpcsyncjoints @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc dragrpc missing rpc updateditemcontainer @ community: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
-    "rpc itemcmd missing rpc client_horseupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt # cast # [player #]",
+    "rpc itemcmd missing rpc rpcsyncjoints @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt # cast # [player #]",
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy player_temp_ragdoll @ -: -",
-    "rpc moveitem missing rpc client_horseupdate @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc moveitem missing rpc rpcsyncjoints @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc removeselfauthorize extra rpc updateditemcontainer @ playerboat_privilege: -",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
