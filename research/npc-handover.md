@@ -688,8 +688,10 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   (96 → 94 differ).
 
 - New crew capture `out/vectors/crew29` (bradley-crew.txt + `data/vector-probes/npc.toml`,
-  det-invokes, det-rand). Candidate crew reference: `RSF_BRADLEY_CREW=out/vectors/crew29/server.log`.
-  Bradley crew vs crew29: 260/676 → 339/637 (first diff dump 25 → 44).
+  det-invokes, det-rand; same run as crew1, byte-identical Bradley dumps). Its `probe.jsonl` was
+  deleted (769 MB), and the world check reads `BradleyPins` from it, so crew29 is NOT a world-check
+  reference (9/637, Bradley static); its `vec/` still serves the rsf-npc oracle. Scores are vs the
+  default crew1: 260/676 → 339/637 (first diff dump 25 → 44).
 - Ported: `NPCPlayer.EquipWeapon(skipDeployDelay)` → `AttackEntity.ResetAttackCooldown` (the
   f227 burst); NPC FlameThrower (`weapons/flame_npc.rs`: ServerUse/StopFlameState 1.25 s,
   ServerReload, ammo top-up; FlameTick 0.4 s first fireball, 0.25 s cadence, npcDamageScale, no
@@ -702,7 +704,20 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
 - Open, first diff dump 44 (vanilla FireBall#1 at (9.00, 17.79, −117.76) ours lacks): fireball
   physics. Ours' 1189 comes to rest (Think's `|Δpos/dt| < 0.05`, same as vanilla) at ours f353 =
   det 351 and merges 1190/1191; vanilla's 4865 rests two thinks later (det 383, out at 415).
-  Next: the flamethrower fireball's rigidbody settle vs vanilla (vehicles/physics line?). Also scientist 3689 poses drift
+  Fireballs ride the shared `item_physics` sphere (Coulomb friction 0.6, no rolling, sleep after
+  0.4 s); vanilla's flamethrower_fireball is a BoxCollider Rigidbody (mass 0.1, damping 0/0.05,
+  ContinuousDynamic) that tumbles ~0.7 m downslope after landing and rocks back (crew tap
+  poses, dumps 37–42), where ours sticks at its landing point. Ported: PhysX `Kind::FireBall`
+  (prefab library box). The crew check runs it under `--features physx` (m2 map for the scene):
+  fireballs rest within ~5 cm of vanilla's, the merge lands at det 383 as vanilla's, first diff
+  dump 44 → 63 (FireBall#1/#5 vanilla-only, score still 339/637). Default (sphere) builds keep
+  dump 44. Next: dump 63's fireballs, then whatever moves the score.
+- Trigger opt-ins (goal 3): FlameThrower's flame `SphereCast` and its fireball-spawn
+  `GamePhysics.CheckSphere` (`GamePhysics::check_sphere_global`) now hit triggers; combat5-flame-s26
+  and sja2-flamepin-s10 pass (state≠ 360 → 359). The NPC shot's `TraceAll` passes `Ignore`
+  (no change). Run filtered regress directly (`target/sim/replay regress run -j 2 …`), not through
+  locked.sh: merge waves hold the gate lock for the whole batch. Lab-door rotation and the rsf-ai
+  anchor-loss rebind are untouched. Also scientist 3689 poses drift
   from det 272 (0.9 cm → 11 cm; scratchpad pose.py compares TickMovement poses vs "npc tick").
 - rsf-npc vectors on crew29 (`RSF_NPC_VECTORS=…/crew29/vec`): 2583 pass, 4 fail — AttackTick /
   TriggerDown write flamethrower `ammo` (149), not modelled in rsf-npc.

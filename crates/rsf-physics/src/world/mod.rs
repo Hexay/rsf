@@ -1,6 +1,7 @@
 //! `PhysicsWorld`: terrain + static prefab colliders (BVH) + dynamic entity colliders (grid).
 //! `Send + Sync`; queries take `&self` and run in parallel, dynamic edits take a short write lock.
 
+mod box_cast;
 mod build;
 mod dynamic;
 mod filter;

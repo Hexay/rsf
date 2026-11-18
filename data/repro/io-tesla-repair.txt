@@ -1,0 +1,20 @@
+# botfarm repro script (docs/net/REPRO.md): io25. TeslaCoil.OnRepair: a coil behind a switch
+# discharges for 4 s (hurting itself), the switch goes off; past the 30 s repair cooldown a hammer
+# hit (DoRepair below max) runs OnRepair → CanDischarge → SendChangedToRoot(force).
+# Run with --reset (a fresh kit has the wire tool); the teleport replaces the rally.
+teleport -256 440
+wait 1500
+clear 20
+spawn teslacoil.deployed 6
+spawn simpleswitch 8
+spawn generator.small 10
+wait 1500
+wire generator.small 0 simpleswitch 0
+wire simpleswitch 0 teslacoil.deployed 0
+rpcb simpleswitch ElectricSwitch.RPC_Switch 1
+wait 4000
+rpcb simpleswitch ElectricSwitch.RPC_Switch 0
+wait 31000
+give 200773292 1
+swing 200773292 teslacoil.deployed 1
+wait 3000

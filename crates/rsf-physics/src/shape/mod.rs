@@ -1,6 +1,7 @@
 //! World-space collider geometry and the per-collider narrowphase: ray, sphere sweep, overlap.
 
 mod posed_mesh;
+pub(crate) mod sweep_box;
 
 use std::sync::Arc;
 

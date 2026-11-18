@@ -67,6 +67,7 @@ pub enum Kind {
     Tesla(crate::tesla::Tesla),
     /// DigitalClock: `isRinging` (`clock`).
     Clock { is_ringing: bool },
+    StorageMonitor,
     Unported(String),
 }
 
@@ -102,6 +103,7 @@ impl Kind {
             | Kind::Hbhf(_)
             | Kind::Laser
             | Kind::Clock { .. }
+            | Kind::StorageMonitor
             | Kind::ProgressDoor(_)
             | Kind::WheelSwitch(_)
             | Kind::Wheel(_) => 1,

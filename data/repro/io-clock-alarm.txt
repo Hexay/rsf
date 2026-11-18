@@ -1,0 +1,15 @@
+# botfarm repro script (docs/net/REPRO.md): io25. DigitalClock alarms: TOD set to 12:00, then
+# RPC_SetAlarms (rpcx: DigitalClockMessage = 12:02 active, 12:03 inactive, muted false). The
+# 12:02 OnMinute rings (RPC_StartRinging, power passes to the light for 5 s), 12:03 does not.
+# Run with --reset (a fresh kit has the wire tool); the teleport replaces the rally.
+teleport -256 440
+wait 1500
+clear 20
+spawn electric.digitalclock.deployed 0 -256 446
+spawn generator.small 0 -260 447
+spawn ceilinglight.deployed 0 -261 444
+wire generator.small 0 electric.digitalclock.deployed 0
+wire electric.digitalclock.deployed 0 ceilinglight.deployed 0
+console env.time 12
+rpcx electric.digitalclock.deployed DigitalClock.RPC_SetAlarms 0a070d8988404110010a070dcdcc404110001000
+wait 20000

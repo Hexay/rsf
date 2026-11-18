@@ -1,51 +1,59 @@
-# Electricity handover (fix-io23)
+# Electricity handover (fix-io24)
 
-Branch `fix-io23` (worktree `/srv/agents/work/rf-io6`) = fix-io22 3a307ae7 + io24 commit. IO
+Branch `fix-io24` (worktree `/srv/agents/work/rf-io6`) = fix-io23 eac2f7ea + io25 commit. IO
 ports: `cargo test -p rsf-io --test vectors --test prefab`; IO world check:
 `RSF_IO_WORLD=<vanilla server.log> task io:world`. Docs: docs/server/DEPLOYABLES.md § IO graph.
 Earlier work: git history of this file.
 
-## Done (io24)
+## Done (io25)
 
-1. LaserDetector (`rsf-io laser.rs`, host `io/laser.rs`; beam trigger box + interest layers from
-   the bundle via `rsf-assets-scan --prefab`): OnFlagsChanged → VisibilityCheck (host CanSee).
-2. TeslaCoil (`tesla.rs`, host `io/tesla.rs`): DesiredPower/UpdateFromInput/Discharge; CanDischarge
-   polled per frame from health.
-3. FluidSwitch (`fluid_switch.rs`): IOStateChanged, SetSwitch (virtual `virt::set_switch`),
-   gravity source, R6 disregards gravity, off blocks liquid.
-4. DigitalClock (`clock.rs`, host `electric/clock.rs`): TOD OnMinute (`TodClock::frame` now
-   returns AddHours' minute events; TimeCurves split to `metabolism/tod_curve.rs`), alarms
-   RPC/Save/Load, Ring/StopRinging RPCs.
-5. NPCVendingMachine = `Kind::Plain` (ioEntity on its wire). VendingMachine R3 (DroneAccessible)
-   at ServerInit (`display/vending_drone.rs`, swept-box overlap for the BoxCast).
+1. rsf-physics `box_cast` / `box_cast_all` (`Physics.BoxCast(All)`, additive): meshes by PhysX's
+   SAT `triBoxSweepTestBoxSpace` port (`narrow/box_cast.rs`, BV4's shrinking reach and `mOffset`
+   prefilter, back faces culled `>=`); box/sphere/capsule/hull/heightfield triangles by GJK
+   advancement (PhysX runs `gjkRaycastPenetration` there: ~1e-5, not bit-exact); a collider
+   overlapped at the start is not reported. Tests: `narrow::box_cast::tests`,
+   `world::tests::box_casts_*`. Docs: PHYSICS.md § API.
+2. VendingMachine R3: real BoxCast; `OnPhysicsNeighbourChanged` from `notify_neighbours`
+   (`stability/queue.rs`, after GroundWatch) re-checks, a flip re-invokes FullUpdate 0.2 s.
+3. TeslaCoil.OnRepair (`combat/repair.rs` below-max branch → `io::tesla::on_repair`).
+4. Repro verb `rpcx <prefab> <Type.Method> <hex>` (raw proto body; REPRO.md).
+5. StorageMonitor: `Kind::StorageMonitor` (`rsf-io storage_monitor.rs`), host poll
+   (`io/storage_monitor.rs`: parent LootInventory (uid, amount) diff per frame → OnContainerChanged),
+   `Slot.StorageMonitor` in `has_slot` (`isMonitorable`), extra.json gets
+   `storagemonitor.deployed` (`tools/bake-all.sh`). Not live-checked: needs the staged extra.json.
 
-## Repro (vanilla `BOTFARM_REPRO_RUN=repro-io24`, install 26139947-io, port 29315; down)
+## Repro (vanilla `BOTFARM_REPRO_RUN=repro-io25`, install 26139947-io, port 29315; down)
 
-Up: `repro up --server-dir /srv/agents/work/rust-builds/26139947-io --port 29315 --world bigmap
---probes data/probes-io.toml` (probes now include LaserDetector, TeslaCoil.Discharge,
-FluidSwitch.IOStateChanged).
+Probes added to `data/probes-io.toml`: IsVendingMachineAccessible (ret), VendingMachine.
+OnPhysicsNeighbourChanged, TeslaCoil.OnRepair, DigitalClock.Ring / RPC_SetAlarms.
+Run these with `--reset` (fresh kit has the wire tool); they teleport to -256,440 themselves
+(`--reset` respawns the bot at a random spawn, often under the bandit camp sentries).
 
-- `io-laser.txt` (`--rally -256,440`): 0/29 differ, vanilla 11 VisibilityCheck/CanSee, 3
-  OnObjects/OnEmpty; no laser/light state diffs.
-- `io-tesla.txt` (default rally): 0/26 differ, vanilla 52 Discharge; coil and player health equal.
-  At `--rally -256,440` vanilla's player took unexplained damage at 2 s (no Discharge) — avoid.
-- `io-fluidswitch.txt`: 0/36 differ, 13 IOStateChanged; no switch/barrel/pump diffs.
-- `io-clock.txt` (`--rally -256,440`): 0/17 differ; no clock diffs (no alarms: script can't send
-  RPC_SetAlarms' proto, so Ring/OnMinute aren't live-checked).
-- `io-vend.txt`: 0/28 differ, vending machine state equal (R3 now matches).
-- Shared noise in these windows: the bot's held-item entities missing, vehicle-module decay health.
+- `io-vend.txt`: 1/28 differ (vanilla player killed by a scarecrow: noise); vending state equal.
+- `io-vend-drone.txt`: 0/19 differ; vanilla IsVendingMachineAccessible false,false under a
+  foundation and false,true in the open; R3 equal.
+- `io-clock-alarm.txt`: 0/27 differ; vanilla 1 `DigitalClock.Ring` (12:02 active rang, 12:03
+  inactive did not). io24's `io-clock.txt` spawned `digitalclock` (resolves to nothing: its
+  0/17 checked no clock); fixed to `electric.digitalclock.deployed`, not re-run.
+- `io-tesla-repair.txt`: 0/34 differ, 18 Discharge, but the hammer swing repaired nothing in
+  vanilla either (no OnRepair hit): OnRepair is not live-checked.
 
 ## Open (next)
 
-- DigitalClock alarms live check: needs a repro verb for a proto RPC arg.
-- Campfire WaterPurifier: not live-checkable — truth building.json has no Construction for
-  waterpurifier.deployed (item deploys via `generic_deploy (obsolete)`); maybe unobtainable.
-- StorageMonitor: needs container add/remove/stack callbacks across the inventory code.
-- TeslaCoil.OnRepair; VendingMachine OnPhysicsNeighbourChanged re-checks of R3.
-- NeonSign, FogMachine/SnowMachine power, IndustrialStorageAdaptor; large: IndustrialConveyor,
-  IndustrialCrafter; ElevatorStatic not started.
-- AudioVisualisationEntity R8-rising `Client_PlayAudioFrom`; Gearbox clan score.
+- StorageMonitor live check after the extra.json install: box + `socket`/deploy of item
+  1149964039 onto it, wire, `fill` the box. Deploy goes through `Deployer.DoDeploy` → slot 7.
+- VendingMachine OnPhysicsNeighbourChanged live: entity.spawn runs no NotifyNeighbours; needs a
+  block destroyed / upgraded / rotated next to a machine (BuildingBlock / DoServerDestroy).
+- TeslaCoil OnRepair live: find why the swing didn't repair (aim? cooldown?).
+- GroundWatch.PhysicsChanged (StagedResourceEntity) is not a broadcast site here yet.
+- NeonSign IO (UpdateHasPower R9, UpdateFromInput frame pick + animation invoke, DesiredPower,
+  SetAnimationSpeed restart; frame/speed state lives in `rsf-deploy signs::Neon`), FogMachine /
+  SnowMachine power, IndustrialStorageAdaptor; large: IndustrialConveyor, IndustrialCrafter;
+  ElevatorStatic not started.
+- Campfire WaterPurifier (no Construction in truth), AudioVisualisationEntity R8-rising
+  `Client_PlayAudioFrom`, Gearbox clan score.
 
 ## Install at merge
 
-- No truth changes.
+- `out/building/26139947/extra.json` ← staged `out/staging/io25/extra.json` (the six existing
+  prefabs identical; adds storagemonitor.deployed: toSlot 1, slot 7).

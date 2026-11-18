@@ -10,6 +10,7 @@ static prefab colliders in a BVH, dynamic entity colliders in a hash grid, Unity
 | `PhysicsWorld::from_map(&Map, &ColliderLibrary)` | terrain + every `.map` placement's colliders (World.cs:529) |
 | `raycast` / `raycast_all` | `Physics.Raycast(All)`; direction normalised as `new Ray` does |
 | `spherecast` / `spherecast_all` | `Physics.SphereCast(All)` |
+| `box_cast` / `box_cast_all` | `Physics.BoxCast(All)`: meshes by PhysX's SAT `triBoxSweepTestBoxSpace` (back faces culled, shrinking reach); boxes, spheres, capsules, hulls, heightfield triangles by GJK advancement (~1e-5, not bit-exact); a collider overlapped at the start is not reported |
 | `overlap(&Volume)`, `check(&Volume)`, `check_sphere/capsule/box` | `Physics.Overlap*` / `Check*` |
 | `add_dynamic` / `set_dynamic_geom` / `remove_dynamic` | entity colliders (resource nodes, player capsules); generational handles |
 | `ColliderLibrary::instantiate(prefab, pos, rot, scale, owner, &mut out)` | a prefab's colliders at an entity's transform, for `add_dynamic` |

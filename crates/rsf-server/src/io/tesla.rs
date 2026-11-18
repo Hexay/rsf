@@ -23,6 +23,14 @@ fn can_discharge(world: &World, e: Entity) -> bool {
     max <= 0.0 || crate::combat::state::health(world, e) / max >= 0.1
 }
 
+/// port: TeslaCoil.OnRepair (from DoRepair below max health).
+#[crate::probe::hit]
+pub fn on_repair(world: &mut World, e: Entity) {
+    let Some(id) = super::node_id(world, e) else { return };
+    let can = can_discharge(world, e);
+    super::with_io(world, |io| rsf_io::tesla::on_repair(io, id, can));
+}
+
 /// port: TeslaCoil.CanDischarge — mirrored for DesiredPower / UpdateFromInput.
 #[crate::probe::hit]
 pub fn poll(world: &mut World) {
