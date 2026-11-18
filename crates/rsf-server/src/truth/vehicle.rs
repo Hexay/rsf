@@ -105,6 +105,10 @@ pub struct SeatClip {
     pub collider_radius: Option<f32>,
     /// `BaseVehicle.checkVehicleClipping`
     pub vehicle_clipping: bool,
+    /// `BaseVehicle.clippingChecks == Always` (`VehicleFixedUpdate`'s seat checks)
+    pub always: bool,
+    /// `BaseVehicle.clippingAiChecks == PlayerOnly`
+    pub players_only: bool,
 }
 
 impl SeatClip {
@@ -123,6 +127,8 @@ pub fn seat_clip(v: &Value) -> SeatClip {
         collider_radius: b("modifiesPlayerCollider", false)
             .then(|| v.get("customPlayerCollider").and_then(|c| c.get("radius")).and_then(Value::as_f64).unwrap_or(0.0) as f32),
         vehicle_clipping: b("checkVehicleClipping", false),
+        always: v.get("clippingChecks").and_then(Value::as_str) == Some("Always"),
+        players_only: v.get("clippingAiChecks").and_then(Value::as_str) == Some("PlayerOnly"),
     }
 }
 

@@ -43,6 +43,39 @@ pub fn is_seat_clipping(world: &World, this: Entity, mountable: Entity) -> bool 
     probed(world, this, mountable, base_body, || clipping(world, this, mountable))
 }
 
+/// port: BaseVehicle.VehicleFixedUpdate's `clippingChecks == Always` part — a mounted vehicle's
+/// bounds `CheckBox` (triggers hit), then `CheckSeatsForClipping`: a seat clipping the world
+/// dismounts its rider (`SeatClippedWorld`); under replay pins the dismount is vanilla's, logged only.
+#[crate::probe::hit]
+pub fn vehicle_fixed_update(world: &mut World, e: Entity) {
+    let Some(c) = clip(world, e).filter(|c| c.always) else { return };
+    use crate::base::flags::{self, IN_USE, RESERVED12};
+    // RidableHorse.VehicleFixedUpdate returns before its base on Reserved12
+    if !flags::has(world, e, IN_USE) || (flags::has(world, e, RESERVED12) && prefab(world, e).is_some_and(|i| i.is("RidableHorse"))) {
+        return;
+    }
+    let seats = super::seats_of(world, e);
+    let player = |w: &World, s: Entity| super::mount::mounted_on(w, s).filter(|&p| !(c.players_only && crate::npc::is(w, p)));
+    if c.players_only && !seats.iter().any(|&s| player(world, s).is_some()) {
+        return;
+    }
+    let (Some(b), Some(phys)) = (prefab(world, e).and_then(|i| i.bounds), world.get_resource::<Physics>()) else { return };
+    let (pos, rot) = crate::entity::bounds::world_frame(world, e);
+    let filter = rsf_physics::QueryFilter::mask(clip_check_mask(world, e, &c)).with_triggers();
+    if !phys.world.check_box(pos + rot.rotate(b.center), b.extents, rot, &filter) {
+        return;
+    }
+    for s in seats {
+        let Some(p) = player(world, s) else { continue };
+        if is_seat_clipping(world, e, s) {
+            tracing::debug!(target: "rsf_server::validate", "SeatClippedWorld: seat clipping [vehicle {e:?}]");
+            if !super::pins::replaying(world) {
+                super::dismount::dismount_player(world, p, s, None);
+            }
+        }
+    }
+}
+
 /// The probe records both `BaseMountable.IsSeatClipping` overloads: the entry and, when reached
 /// (`clippingAndVisChecks`, not `BaseVehicle`'s own overlap), the base 6-arg body inside it.
 pub(super) fn probed(world: &World, this: Entity, mountable: Entity, base_body: bool, body: impl FnOnce() -> bool) -> bool {

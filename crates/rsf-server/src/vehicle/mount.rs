@@ -107,7 +107,10 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) {
                 tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: catapult loaded");
                 return;
             }
-            let chosen = super::snowmobile::seat(world, v, player).unwrap_or_else(|| ideal_seat(world, v, player));
+            let chosen = match super::snowmobile::seat(world, v, player) {
+                Some(s) => s,
+                None => super::engine::horse::saddle(world, v).unwrap_or_else(|| ideal_seat(world, v, player)),
+            };
             match chosen {
                 Some(s) => s,
                 None => {

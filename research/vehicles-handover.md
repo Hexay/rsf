@@ -140,12 +140,29 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     before the end save. Vanilla's was still awake and moved after that pose. Fix:
     `vehicle_tracks::mark_moving_at_save` (`REST_QUIET` 1 s) → `TrackPin.moving_at_save` → no
     rest. The evidence cases' gaps were ≥ 5.4 s.
-  - (b) combat5-rad-s9 #60 rpc_wantspush: ours sends 2 update(target), vanilla 1. Not module
-    colliders (vehiclemodules.json is not installed in the shared truth). The id mapping is not
-    traced. Next: idmap.json → the pushed vehicle, then its pins (stationary/steps) around 48.5 s.
+  - (b) combat5-rad-s9 #60: fixed in vehicles32 (f069b995, landed in batch 17). c8501410's
+    SEND_LAG made a Reserved7 pin fire one frame before its own snapshot step, so two updates
+    went out. A pin stamped on a pending snapshot step now waits for that step.
   - (c) life6-lifeclock-s2: 56 = ceiling on this branch.
-- clocks2-warp-s13 horse 11761 still decays twice even with the end-save cutoff (state 168
-  unchanged). Check `anchor`'s info line in the replay log: save_at may be None in regress runs.
+- clocks2-warp-s13 horse: with horse.json installed (staged run, 2026-11-18), no ridablehorse
+  state diffs are left (state 175 → 168). The anchor line is absent because this capture has no
+  untimed vehicle decays. Closed.
+- vehicles32 (2nd commit, NOT mergeable yet: vehicles4-helispawn-s27 differ 67 > 66):
+  - `clipping::vehicle_fixed_update` ports VehicleFixedUpdate's `clippingChecks == Always`
+    CheckBox → CheckSeatsForClipping. It runs per fixed step for Engine vehicles and for a
+    replay's pinned bodies (no Engine). Truth `clippingChecks`/`clippingAiChecks` come from
+    entities.json.
+  - `horse::saddle` now drives the live mount (RidableHorse.AttemptMount: mountPoints[0], double
+    saddle [1]/[2]) instead of GetIdealMountPoint. Ours had ridden seat 2 and its dismounts
+    failed.
+  - `update::horse_dismounted` is PlayerDismounted's forced UpdateClients for pinned horses.
+  - vehicles2-horseupdate: differ 63 → 55, probes≠ 6 → 0, horse seat-clip calls 179 vs vanilla
+    176. mount-dpvshallow: 38 → 34. Other mount entries are unchanged.
+  - Open: helispawn #73, a remount 0.28 s after a dismount. Ours sends an extra horse
+    update(target) 0.127 s after the mount's. It is not the snapshot step at 33.217 (tried
+    suppressing the first snapshot after an own mount update: no change, reverted). Before the
+    saddle fix, that dismount failed and this mount was a no-op. Next: log every NetworkDirty
+    insert on the horse between 32.9 and 33.2 s.
 
 - Catapult repro (`data/repro/catapult.txt`): 1/25 actions differ — an extra `update(target)`
   in the first `SERVER_WantsFire` (boulder ammo). Ours sends `UpdateLoadedAmmo`'s immediate
