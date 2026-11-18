@@ -1,0 +1,37 @@
+//! A pinned snapshot step is a capture of vanilla's `SendNetworkUpdate`; when ours' own send of
+//! that body (a mount's flags) just went out, the step is that send's delivery, not another one.
+
+use bevy_ecs::lifecycle::HookContext;
+use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
+
+use crate::entity::NetworkDirty;
+use crate::sim::SimTime;
+
+/// Seconds after ours' own send within which a step is its delivery (helispawn-s27's horse
+/// mounts: steps 0.6 and 5.7 ms after the mount's own update).
+const DELIVERY: f32 = 0.05;
+
+/// Sim time of a tracked body's last `SendNetworkUpdate` not made by a step.
+#[derive(Component, Debug, Default)]
+pub struct OwnSend(Option<f32>);
+
+/// `NetworkDirty`'s insert hook: stamps a tracked body's send.
+pub fn on_dirty(mut world: DeferredWorld, ctx: HookContext) {
+    let Some(now) = world.get_resource::<SimTime>().map(SimTime::seconds) else { return };
+    if let Some(mut o) = world.get_mut::<OwnSend>(ctx.entity) {
+        o.0 = Some(now);
+    }
+}
+
+/// A step's `SendNetworkUpdate`, unless ours' own send is the one it captured.
+pub fn step_send(world: &mut World, e: Entity) {
+    let now = world.resource::<SimTime>().seconds();
+    let own = world.get::<OwnSend>(e).and_then(|o| o.0).is_some_and(|t| now - t <= DELIVERY);
+    if !own {
+        world.entity_mut(e).insert(NetworkDirty);
+    }
+    if let Some(mut o) = world.get_mut::<OwnSend>(e) {
+        o.0 = None;
+    }
+}

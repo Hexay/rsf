@@ -23,7 +23,7 @@ console = false
 [expect]
 max_differ = 14
 max_unmapped = 4
-max_kicked = 13
+max_kicked = 15
 max_unequal_probes = 281
 max_state_diffs = 464
 absent = [
@@ -150,4 +150,5 @@ causes = [
 accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 551>546",
     "slot @1 of box 2689 holds a different item (upstream loot-roll itemid divergence); vanilla's food item is Refrigerated, old code flagged our non-food item and matched by accident — let through: state≠ 550>549",
+    "vanilla kicks RPC_WantsMount user …000 x2 [fix-vehicles34b-pin] — let through: kicked 15>13",
 ]
