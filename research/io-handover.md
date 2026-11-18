@@ -14,6 +14,36 @@ Goal-3 gaps at the start (decompile vs ours):
 | AudioVisualisationEntity (+ ConnectedSpeaker) | ServerUpdateSettings | OnFlagsChanged R8 rise: GetAudioSource, `Client_PlayAudioFrom`, `connectedTo` (saved `connectedSpeaker`) |
 | ItemRestrictedWheelSwitch | rotation, passthrough | OnItemAddedOrRemoved's `AddClanScore(EnableWaterTreatmentPlant)`: no AddClanScore at all |
 
+Done (repro runs under out/botfarm/repro-io31/, earlier vanilla boots' runs renamed `upN-rK-*`):
+- NeonSign/Signage/PhotoFrame: upload ids = `rsf_deploy::file_storage::crc` (Ionic CRC32 of
+  bytes + type byte). `data/repro/io-neon-frames.txt` (run 1 of boot 1, overwritten later):
+  vanilla's end save held both CRCs (3463206112, 658244617), ours equal; 1/22 (mission states).
+- Speaker links (rsf-io `audio.rs`, host `io/audio.rs`; DEPLOYABLES.md § Speaker links):
+  `io-audio-link.txt` (`up1-r3-audio`): 0/36, PlayAudioFrom/StopPlayingAudio and saved links
+  equal. Spawn `microphonestandio.entity` alone: the bot never sees the stand's child.
+- TeslaCoil OnRepair live: `io-tesla-repair2.txt` (`swing … centre` = hit at the bounds centre;
+  1 HQ metal of the 2 the repair costs, so it stays below max: full repair runs
+  OnRepairFinished instead). Vanilla probe: 1 OnRepair; HQ −1 and the coil equal; 2/32
+  (building_planner spawn, mission states, background).
+- Gearbox clan score: `clans/score.rs` (AddClanScore → AppendScoreEvent + Changed(Score)), called
+  on every gear removal with a rotator (`fuse::gear_removed`). Unit test only (no live repro: the
+  wheel is at the water treatment plant).
+- Goal 2 (RunConveyor 22 vs 21 in repro-io30 r1): not ours. The 21 shared calls match to 0.01 s;
+  ours' 22nd is at +90.46 s, past vanilla's last probe record (+89.95 s, its capture end):
+  the replay lingers `client::LINGER` 3 s past the last packet. Fixed in the tool:
+  `probe_report::within_capture` drops ours' records past vanilla's last one.
+
+Open:
+- Ours armed 0 probe functions in every io31 repro replay (`probe.fns.json` empty, even with
+  `--probes data/probes-io.toml`): `scope::ports()` (inventory) came back empty in that
+  target/sim/replay build. Unexamined; io30's runs paired.
+- DeployableBoomBox has no IO node, so it can't be a speaker source yet (its UpdateHasPower,
+  GetPassthroughAmount, CalculateCurrentEnergy overrides).
+- Campfire WaterPurifier still not live-checked; FogMachine PostServerLoad needs a restart
+  scenario (window replays skip it). Other `clan.scorefor*` events (TODO in score.rs).
+- After a `repro down`/`up`, run numbering restarts at r1 under the same run name: move old
+  run dirs aside first.
+
 ## io30 (branch fix-io30, worktree rf-io6)
 
 - RunConveyor probe pairs now (`#[hit]` + hand `probe::call` with `this.multiFrame*`; the
@@ -128,8 +158,7 @@ Leftover diffs are background (balloon, animals, car modules, player temps).
   RPC never showed in the tap — check its send condition).
 - io-jitter not rerun on the merged tree (its capture was overwritten; needs a live run).
 - StrobeLight: vanilla runs SelfDamage twice at enable (consecutive frames), ours once.
-- TeslaCoil OnRepair live, NeonSign SetFrame, Fog/Snow PostServerLoad, Campfire WaterPurifier,
-  AudioVisualisationEntity `Client_PlayAudioFrom`, Gearbox clan score.
+- Goal-3 leftovers: see io31 § Open.
 
 ## Installs
 
