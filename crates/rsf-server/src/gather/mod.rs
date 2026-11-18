@@ -8,6 +8,7 @@ pub mod ore;
 mod ore_spot;
 mod action_pins;
 pub mod inventory_pins;
+mod pin_records;
 pub mod pins;
 pub mod stream_pins;
 pub mod resource;
