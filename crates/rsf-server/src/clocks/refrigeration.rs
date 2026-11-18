@@ -103,19 +103,20 @@ pub(super) struct Deducted {
     pub spoiled: bool,
 }
 
-/// port: FoodSpoilingWorkQueue.DeductTimeFromFoodItem (`setDirty` false), up to the swap.
-#[crate::probe::hit]
-pub(super) fn deduct(item: &mut Item, cold: Cold, dt: f32) -> Deducted {
+/// port: FoodSpoilingWorkQueue.DeductTimeFromFoodItem, up to the swap. `setDirty` marks only an
+/// item without instance data.
+#[crate::probe::port(ent = None, user = None, tag = "ItemModFoodSpoiling+FoodSpoilingWorkQueue.DeductTimeFromFoodItem")]
+pub(super) fn deduct(item: &mut Item, cold: Cold, time_to_apply: f32, set_dirty: bool) -> Deducted {
     let Some(before) = item.instance_data.as_ref().map(|d| d.data_float) else {
-        return Deducted::default();
+        return Deducted { dirty: set_dirty, spoiled: false };
     };
     let (mult, in_fridge, mut dirty) = refresh_refrigeration(item, cold);
     if in_fridge {
-        dirty |= add_refrigerated_time(item, dt);
+        dirty |= add_refrigerated_time(item, time_to_apply);
     }
     let Some(d) = item.instance_data.as_mut() else { return Deducted { dirty, spoiled: false } };
     // Mono evaluates `dataFloat -= timeToApply * spoilMultiplier` in double, one rounding
-    d.data_float = (d.data_float as f64 - dt as f64 * mult as f64) as f32;
+    d.data_float = (d.data_float as f64 - time_to_apply as f64 * mult as f64) as f32;
     Deducted { dirty, spoiled: d.data_float <= 0.0 && before > 0.0 }
 }
 
@@ -128,21 +129,29 @@ mod tests {
     fn a_powered_fridge_stops_spoiling_and_counts_chilled_time() {
         let mut item = Item::new(1, &ItemDefinition { spoil_hours: Some(1.0), ..Default::default() }, 1, 0);
         let fridge = Cold { modifier: Some(0.0), arctic: false };
-        assert!(deduct(&mut item, fridge, 10.0).dirty);
+        assert!(deduct(&mut item, fridge, 10.0, false).dirty);
         assert_eq!(item.flags & (REFRIGERATED | IN_REFRIGERATED_CONTAINER), REFRIGERATED | IN_REFRIGERATED_CONTAINER);
         let d = item.instance_data.as_ref().unwrap();
         assert_eq!((d.data_float, d.refrigerated_seconds), (3600.0, 10.0));
-        assert!(deduct(&mut item, Cold { modifier: Some(1.0), arctic: false }, 2.0).dirty);
+        assert!(deduct(&mut item, Cold { modifier: Some(1.0), arctic: false }, 2.0, false).dirty);
         assert_eq!(item.flags & (REFRIGERATED | IN_REFRIGERATED_CONTAINER), 0);
-        assert!(!deduct(&mut item, Cold { modifier: Some(0.1), arctic: false }.nested(), 0.5).dirty);
+        assert!(!deduct(&mut item, Cold { modifier: Some(0.1), arctic: false }.nested(), 0.5, false).dirty);
         assert_eq!(item.instance_data.as_ref().unwrap().data_float, 3597.5);
     }
 
     #[test]
     fn food_spoils_once_when_it_crosses_zero() {
         let mut item = Item::new(1, &ItemDefinition { spoil_hours: Some(1.0), ..Default::default() }, 1, 0);
-        assert!(!deduct(&mut item, Cold::default(), 3599.0).spoiled);
-        assert!(deduct(&mut item, Cold::default(), 1.0).spoiled);
-        assert!(!deduct(&mut item, Cold::default(), 1.0).spoiled);
+        assert!(!deduct(&mut item, Cold::default(), 3599.0, false).spoiled);
+        assert!(deduct(&mut item, Cold::default(), 1.0, false).spoiled);
+        assert!(!deduct(&mut item, Cold::default(), 1.0, false).spoiled);
+    }
+
+    #[test]
+    fn set_dirty_marks_only_an_item_without_instance_data() {
+        let mut item = Item::new(1, &ItemDefinition { spoil_hours: Some(1.0), ..Default::default() }, 1, 0);
+        assert!(!deduct(&mut item, Cold::default(), 3600.0 * 0.5, true).dirty, "IL: brfalse instanceData → setDirty");
+        item.instance_data = None;
+        assert!(deduct(&mut item, Cold::default(), 1.0, true).dirty);
     }
 }

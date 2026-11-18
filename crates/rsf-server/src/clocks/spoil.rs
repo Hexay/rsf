@@ -143,7 +143,7 @@ fn deduct_in<C: Component<Mutability = Mutable>>(world: &mut World, e: Entity, u
     let c = cs(&mut comp).into_iter().find(|c| holds(c, uid))?;
     let cold = if c.items.iter().any(|i| i.uid == uid) { cold } else { cold.nested() };
     let item = find_deep(c, uid)?;
-    let (d, itemid) = (deduct(item, cold, dt), item.itemid);
+    let (d, itemid) = (deduct(item, cold, dt, false), item.itemid);
     c.dirty |= d.dirty;
     d.spoiled.then_some(itemid)
 }
@@ -157,7 +157,7 @@ fn deduct_world(world: &mut World, e: Entity, uid: u64, cold: Cold, dt: f32) -> 
     } else {
         (wi.0.contents.as_deref_mut().and_then(|c| find_deep(c, uid))?, cold.nested())
     };
-    let (d, itemid) = (deduct(item, cold, dt), item.itemid);
+    let (d, itemid) = (deduct(item, cold, dt, false), item.itemid);
     if d.dirty {
         schedule(world, e, Invoke::SendItemUpdate, 0.1);
     }
