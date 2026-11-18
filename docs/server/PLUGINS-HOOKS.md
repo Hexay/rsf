@@ -154,7 +154,18 @@ in `HookAbi.flag` (`HookOut::value`).
 | Deployer.DoDeploy after its reads | `base::deployer::do_deploy` | `CanDeployItem(player, deployer, entityId)`; non-null: nothing |
 | BaseCombatEntity/BasePlayer.MarkHostileFor start | `combat::state::mark_hostile_for` | `OnEntityMarkHostile(entity, duration)`; non-null: not marked |
 | HackableLockedCrate.SetWasDropped end | `loot::hackable::set_was_dropped` | `OnCrateDropped(crate)` (an entity without a network id yet fires none) |
-| RPC_Server MaxDistance / IsVisible / FromOwner .Test, after the null checks | `rpc_surface::guards` (not ports that test a guard inline) | `OnEntityDistanceCheck`, `OnEntityVisibilityCheck`, `OnEntityFromOwnerCheck` (ent, player, id, method[, max[, checkParent]]); a `bool` is the answer |
+| RPC_Server MaxDistance / IsVisible / FromOwner .Test, after the null checks | `rpc_surface::guards` (dispatch's conditionals, and `guards::test`/`test_named` for a port's inline guard) | `OnEntityDistanceCheck`, `OnEntityVisibilityCheck`, `OnEntityFromOwnerCheck` (ent, player, id, method[, max[, checkParent]]); a `bool` is the answer |
+| VehicleEngineController.TryStartEngine, CanRunEngine passed / end; MotorRowboat.EngineToggle(true), fuel passed / flags set | `rsf_vehicle::engine` / `boat::engine_toggle` → `Env::engine_hook` → `interact_hooks::engine` | `OnEngineStart(vehicle, player)` (non-null: not started), `OnEngineStarted(vehicle, player)`; the rowboat passes `GetDriver()` |
+| VehicleEngineController.FinishStartingEngine end; StopEngine past `IsOff` / end | as above | `OnEngineStartFinished(vehicle)`, `OnEngineStop(vehicle)` (non-null: keeps running), `OnEngineStopped(vehicle)` |
+| PlayerInventory.CanWearItem start (the wear container's `canAcceptItem`) | `Containers::move_to_container_gated` (`Gate::wear`, answered before CanAcceptItem in `settle_accept`) | `CanWearItem(inventory, item, targetSlot, player)`; a `bool` replaces vanilla's check |
+| Item.CanStack start, in MoveToContainer's two stack tests | `Containers::move_to_container_gated` (`Gate::stacks`, answered with CanWearItem's); other CanStack callers (oven slots, loot merge, dropped items, RPC split checks) fire none | `CanStackItem(item, targetItem)`; a `bool` replaces vanilla's answer |
+| Item.LoseCondition once `hasCondition` (Oxide's IOnLoseCondition) | `entity::held::owner_item_lose_condition` (weapons, tools, torches, keycards, boomboxes), `item_mod` consume, `combat::protection` armour, `io::fuse`/`grid_decay`, MLRS dashboard, RF frequency (`plugins::item_hooks::lose_condition`) | `OnLoseCondition(item, ref amount)`; the amount the plugins leave is lost |
+| AutoTurret.RemoveSelfAuthorize / ClearList / SERVER_Peacekeeper / SERVER_AttackAll, checks passed | `deployable::electric::turret` | `OnTurretDeauthorize` / `OnTurretClearList` / `OnTurretModeToggle(turret, player)`; non-null: nothing |
+| EngineSwitch.StartEngine / StopEngine, the parent a quarry | `deployable::quarry::switch_rpc` | `OnQuarryToggle(quarry, player)`; non-null: nothing |
+| BasePlayer.CreateCorpse end | `combat::corpse::create` | `OnPlayerCorpseSpawned(player, corpse)` |
+| CardReader.ServerCardSwiped, the card's item the player's | `deployable::electric::card_reader` | `OnCardSwipe(reader, keycard, player)`; non-null: no grant/fail |
+| Elevator.RequestMoveLiftTo start; ElevatorLift.Server_RaiseLowerFloor after its reads | `deployable::elevator::lift` | `OnElevatorMove(elevator, floor)`, `OnElevatorButtonPress(lift, player, target, relative)`; non-null: nothing |
+| BasePlayer.ApplyFallDamageFromVelocity, the fraction non-zero | `combat::fall` | `OnPlayerLand(player, fraction)`; non-null: no damage |
 
 ## Coverage audit (2026-11-17, Rust.opj × top-500)
 
@@ -163,8 +174,8 @@ names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in)
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 207; of the subscribed, 189.
-  Unfired subscriptions 274 (regenerate: `out/plugins28/audit.sh`: fired = the `hooks!`
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 224; of the subscribed, 205.
+  Unfired subscriptions 246 (regenerate: `out/plugins30/audit.sh`: fired = the `hooks!`
   names + RsfHost's `CallHook` literals). The opj is a later build's: its injection points are
   read against 26139947's IL (`ProcessStartReload` = our build's `StartReload`).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
@@ -177,8 +188,9 @@ methods). Subscribers = plugins declaring a method of the hook's name.
   OnLoseCondition (item methods without a world), OnCorpsePopulate (our NPC corpse fills its loot
   before spawning), OnSamSiteTarget (no SamSite port), OnNpcConversationEnded, OnExcavatorGather
   (4 each). At 3: OnEntityReskin (no reskin port), OnEventTrigger (`this` is the
-  TriggeredEventPrefab component), OnEngineStarted (rsf-vehicle's TryStartEngine has no player),
-  OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv.
+  TriggeredEventPrefab component), OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv,
+  e.g. OnCardSwipe (no ServerCardSwiped port), OnSurveyGather (our charge is killed before its
+  drops: no proxy), OnTurretToggle (SetIsOnline is in rsf-io, no host callback).
   rsf-deploy hooks go through a defaulted env method (`VendingEnv::on_transaction`,
   `TrapEnv::on_trigger`, `MannequinEnv::plugin_refuses`): the vector harness keeps the default.
 

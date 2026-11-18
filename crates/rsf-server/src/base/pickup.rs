@@ -51,7 +51,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity) -> bool {
     let Some(pickup) = p.fields.base.pickup.clone().filter(|_| p.is("BaseCombatEntity")) else {
         return false;
     };
-    if !crate::entity::guards::max_distance(world, target, player, 3.0) {
+    if !crate::rpc_surface::guards::test_named(world, player, target, "RPC_PickupStart", crate::rpc_surface::Guard::distance(3.0)) {
         tracing::debug!(target: "rsf_server::validate", "RPC_PickupStart: MaxDistance(3)");
         return true;
     }

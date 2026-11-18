@@ -1,0 +1,23 @@
+# botfarm repro script (docs/net/REPRO.md): io26. StorageMonitor on a large wooden box (the
+# small one is not `isMonitorable`: DoDeploy_Slot refuses), deployed by Deployer.DoDeploy into
+# Slot.StorageMonitor, powered from a generator, a ceiling light on output 0: moving wood into the
+# box (OnItemAddedRemoved → OnContainerChanged) turns it On for 0.5 s (ResetSwitch), then again
+# for a second stack. Run with --reset; the teleport replaces the rally.
+teleport -256 440
+wait 1500
+clear 20
+spawn box.wooden.large 0 -256 442
+wait 1500
+give 1149964039 1
+deploy 1149964039 box.wooden.large
+wait 1500
+spawn generator.small 0 -257 441
+spawn ceilinglight.deployed 0 -255 441
+wait 1500
+wire generator.small 0 storagemonitor.deployed 0
+wire storagemonitor.deployed 0 ceilinglight.deployed 0
+wait 2000
+fill box.wooden.large -151838493 100
+wait 2000
+fill box.wooden.large -2099697608 50
+wait 3000

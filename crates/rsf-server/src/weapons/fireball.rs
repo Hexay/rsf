@@ -268,6 +268,7 @@ fn think(world: &mut World, e: Entity) {
             crate::entity::tick_history::magnitude(rsf_physics::v3(d.x / dt, d.y / dt, d.z / dt)) < 0.05
         }
     };
+    tracing::trace!(target: "rsf_server::weapons", "fireball think f{} {e:?} {pos:?} stationary {stationary}", world.resource::<crate::sim::SimTime>().frame);
     f.last_pos = pos;
     world.entity_mut(e).insert(f.clone());
     if stationary != has_flag(world, e, STATIONARY) {

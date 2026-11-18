@@ -23,6 +23,8 @@ pub mod spawn;
 mod splash;
 pub mod splash_targets;
 mod storage_monitor;
+pub mod fog;
+pub mod neon;
 pub mod tesla;
 pub mod turret;
 mod wheel;
@@ -96,7 +98,13 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
     let missing = std::mem::take(&mut s.io.find_door);
     let host = std::mem::take(&mut s.io.host_invokes);
     let effects = std::mem::take(&mut s.io.effects);
+    let frames = std::mem::take(&mut s.io.neon_frames);
     flush(world, s);
+    for (id, frame, send) in frames {
+        if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
+            neon::set_frame(world, e, frame, send);
+        }
+    }
     for (id, field) in effects {
         let reader = world.resource::<IoState>().ents.get(&id).copied();
         if !reader.is_some_and(|e| crate::deployable::electric::card_reader::run_effect(world, e, field)) {
@@ -131,6 +139,7 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             }
             rsf_io::purifier::CHECK_COOL_DOWN_METHOD => purifier::check_cool_down(world, e, id),
             rsf_io::tesla::DISCHARGE => tesla::discharge(world, e, id),
+            rsf_io::fog::USE_FUEL => fog::use_fuel(world, e, id),
             rsf_io::clock::STOP_RINGING => crate::deployable::electric::clock::stop_ringing_rpc(world, e),
             rsf_io::elevator::CALL_ELEVATOR => crate::deployable::elevator::call_elevator(world, e),
             rsf_io::elevator::REFRESH_POWER_STATUS => crate::deployable::elevator::refresh_power_status(world, e),
@@ -141,7 +150,8 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             | rsf_io::tick::UPDATE_PASSTHROUGH
             | rsf_io::tick::CREATE_WATER
             | rsf_io::tick::DO_SPLASH
-            | rsf_io::laser::VISIBILITY_CHECK => {
+            | rsf_io::laser::VISIBILITY_CHECK
+            | rsf_io::fog::CHECK_TRIGGER => {
                 queues::with_env(world, |io, env| {
                     rsf_io::tick::run_host_invoke(io, env, id, method);
                 });
@@ -247,6 +257,8 @@ pub fn frame(world: &mut World) {
         crate::deployable::electric::igniter::poll(world);
         tesla::poll(world);
         storage_monitor::poll(world);
+        fog::poll(world);
+        neon::poll(world);
         wheel::link_mountables(world);
         let c = clock(world);
         queues::frame(world, c);

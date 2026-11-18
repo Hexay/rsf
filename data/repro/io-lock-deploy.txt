@@ -1,0 +1,18 @@
+# botfarm repro script (docs/net/REPRO.md): io27. Deployer.DoDeploy_Slot for locks: a code lock
+# onto one large wooden box, a key lock onto another (OwnerID, KeyLock.OnDeployed's key code and
+# Lock, the lock's ownerInfo on disk). Run with --reset; the teleport replaces the rally.
+teleport -256 440
+wait 1500
+clear 20
+spawn box.wooden.large 0 -256 442
+wait 1500
+give 1159991980 1
+deploy 1159991980 box.wooden.large
+wait 1500
+teleport -262 440
+wait 1500
+spawn box.wooden.large 0 -262 442
+wait 1500
+give -850982208 1
+deploy -850982208 box.wooden.large
+wait 3000

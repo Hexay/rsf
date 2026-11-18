@@ -32,6 +32,12 @@ pub trait Env {
         None
     }
 
+    /// FogMachine `id`'s CheckTrigger loop: an awake, living player in its motion trigger, not
+    /// authed on its cupboard, who `CanSee` it.
+    fn fog_motion_sees(&mut self, _id: u64) -> bool {
+        false
+    }
+
     /// WaterWheelMountable `id`'s `(AnyMounted(), HasFlag(Reserved11))`; `None`: no such entity.
     fn wheel_mountable(&mut self, _id: u64) -> Option<(bool, bool)> {
         None

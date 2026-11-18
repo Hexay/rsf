@@ -1,7 +1,7 @@
 //! Inventories of entities that are no `StorageContainer` (`truth::container_io`): created at
 //! `ServerInit` (or loaded from the save's `storageBox`) and looted through `RPC_OpenLoot`.
-//! Not ported: subclass behaviour around the panel (`FogMachine`'s fuel flag on close, a
-//! `BiofuelGenerator`'s processing update); the types `truth::container_io` leaves out.
+//! Not ported: subclass behaviour around the panel (a `BiofuelGenerator`'s processing update;
+//! FogMachine's fuel flag: `io::fog`); the types `truth::container_io` leaves out.
 
 use bevy_ecs::prelude::*;
 
@@ -75,7 +75,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool {
     let Some(f) = fields(world, target).filter(|f| !f.own_loot) else { return false };
-    if !crate::entity::guards::is_visible(world, target, player, 3.0)
+    if !crate::rpc_surface::guards::test(world, player, target, panel::RPC_OPEN_LOOT, crate::rpc_surface::Guard::IsVisible(3.0))
         || world.get::<LootInventory>(target).is_none()
         || !super::pickup::can_interact(world, player)
     {

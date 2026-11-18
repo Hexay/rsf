@@ -34,7 +34,7 @@ pub fn on_rpc(
         RPC_ROTATE => "RPC_Rotate",
         _ => return Ok(false),
     };
-    if !crate::entity::guards::is_visible(world, target, player, 3.0) {
+    if !crate::rpc_surface::guards::test(world, player, target, msg.name_id, crate::rpc_surface::Guard::IsVisible(3.0)) {
         tracing::debug!(target: "rsf_server::validate", "{name} rejected: IsVisible(3)");
         return Ok(true);
     }

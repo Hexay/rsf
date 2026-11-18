@@ -9,7 +9,7 @@ pub use crate::world::{EntityInfo, SkyTime};
 pub use crate::reads::ItemInfo;
 pub use crate::queries::{NavHit, PhysicsHit, PhysicsQuery};
 
-pub const ABI_VERSION: u32 = 16;
+pub const ABI_VERSION: u32 = 17;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]

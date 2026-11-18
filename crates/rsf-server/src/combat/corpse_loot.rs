@@ -6,7 +6,6 @@ use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::ItemContainer as ProtoContainer;
 
 use super::corpse::PlayerCorpse;
-use crate::entity::guards::is_visible;
 use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::entity::player::Player;
 use crate::entity::rpc::client_rpc;
@@ -71,7 +70,7 @@ pub fn rpc_loot_corpse(world: &mut World, looter: Entity, corpse: Entity) -> boo
     if !is_corpse(world, corpse) {
         return false;
     }
-    if !is_visible(world, corpse, looter, 3.0)
+    if !crate::rpc_surface::guards::test(world, looter, corpse, RPC_LOOT_CORPSE, crate::rpc_surface::Guard::IsVisible(3.0))
         || !can_interact(world, looter)
         || crate::plugins::hooks::can_loot_entity(world, looter, corpse)
         || !can_loot(world, corpse)

@@ -8,11 +8,11 @@ use rsf_physics::Vec3 as PVec3;
 
 use crate::base::flags::{self, BUSY, RESERVED14};
 use crate::entity::bounds::world_frame;
-use crate::entity::guards::max_distance;
 use crate::entity::net_cached::with_query;
 use crate::entity::player::{Player, flags as pflags, life};
 use crate::entity::rpc::rpc_to_group;
 use crate::entity::Transform;
+use crate::rpc_surface::{Guard, guards::test};
 use crate::sim::SimTime;
 use crate::truth::StringPool;
 
@@ -71,23 +71,23 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
         _ => {}
     }
     match rpc {
-        Rpc::StartPulling if max_distance(world, target, player, 3.0) => start_pulling(world, player, target),
+        Rpc::StartPulling if test(world, player, target, name, Guard::distance(3.0)) => start_pulling(world, player, target),
         Rpc::StopPulling => {
             if world.get::<Puller>(target).is_some_and(|p| p.player == player) {
                 stop_pulling(world, target);
             }
         }
-        Rpc::OpenDoor if max_distance(world, target, player, 3.0) => {
+        Rpc::OpenDoor if test(world, player, target, name, Guard::distance(3.0)) => {
             if crate::base::door::can_interact(world, player, true) && !door_busy(world, target) && !flags::has(world, target, UNUSED23) {
                 open_door(world, target);
             }
         }
-        Rpc::CloseDoor if max_distance(world, target, player, 3.0) => {
+        Rpc::CloseDoor if test(world, player, target, name, Guard::distance(3.0)) => {
             if crate::base::door::can_interact(world, player, true) && !door_busy(world, target) && flags::has(world, target, UNUSED23) {
                 close_door(world, target);
             }
         }
-        Rpc::WantsAttack if max_distance(world, target, player, 3.0) => wants_attack(world, player, target),
+        Rpc::WantsAttack if test(world, player, target, name, Guard::distance(3.0)) => wants_attack(world, player, target),
         _ => tracing::debug!(target: "rsf_server::validate", "siege RPC: attribute guard"),
     }
     true

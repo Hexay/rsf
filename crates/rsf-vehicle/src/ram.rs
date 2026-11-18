@@ -19,7 +19,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputStat
         match engine::state(v) {
             EngineState::Off => {
                 if input.start_press() {
-                    engine::try_start_engine(env, v);
+                    engine::try_start_engine(env, v, player);
                 }
             }
             EngineState::On => {

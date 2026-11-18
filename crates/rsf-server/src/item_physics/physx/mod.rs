@@ -8,6 +8,7 @@ mod buoyancy;
 mod cells;
 mod grid;
 mod ids;
+pub mod interp;
 mod kinds;
 mod reference;
 mod saved;

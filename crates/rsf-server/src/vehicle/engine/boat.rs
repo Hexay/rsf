@@ -37,7 +37,7 @@ fn balloon_engine_switch(world: &mut World, player: Entity, target: Entity, msg:
     if !world.get::<Engine>(target).is_some_and(|en| en.0.kind == Kind::Balloon) {
         return Ok(false);
     }
-    if !crate::entity::guards::is_visible(world, target, player, 3.0) {
+    if !crate::rpc_surface::guards::test(world, player, target, msg.name_id, crate::rpc_surface::Guard::IsVisible(3.0)) {
         tracing::debug!(target: "rsf_server::validate", "EngineSwitch: attribute guard");
         return Ok(true);
     }

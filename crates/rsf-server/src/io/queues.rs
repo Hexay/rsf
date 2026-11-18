@@ -50,6 +50,10 @@ impl Env for ServerEnv<'_> {
         super::laser::sees(self.world, self.ents, id)
     }
 
+    fn fog_motion_sees(&mut self, id: u64) -> bool {
+        super::fog::motion_sees(self.world, self.ents, id)
+    }
+
     fn wheel_mountable(&mut self, id: u64) -> Option<(bool, bool)> {
         super::wheel::mountable_state(self.world, id)
     }

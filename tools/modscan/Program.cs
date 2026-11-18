@@ -34,7 +34,7 @@ ModRecord Analyze(string name, string group, string[] files)
         ErrorCodes = errors.GroupBy(d => d.Id).ToDictionary(g => g.Key, g => g.Count()),
     };
     if (Environment.GetEnvironmentVariable("MODSCAN_DIAG") == "1")
-        foreach (var g in errors.GroupBy(e => e.GetMessage()).OrderByDescending(g => g.Count()).Take(5))
+        foreach (var g in errors.GroupBy(e => $"{e.Id}: {e.GetMessage()}").OrderByDescending(g => g.Count()))
             Console.Error.WriteLine($"  {g.Count(),4}× {g.Key}");
     new UsageWalker(comp, rec, hooks).Walk();
     new HarmonyScan(comp, rec).Scan();

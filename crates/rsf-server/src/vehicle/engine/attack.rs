@@ -30,7 +30,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     let name = msg.name_id;
     let rpc = ["RPC_OpenGunnerView", "RPC_CloseGunnerView", "RPC_SetRocketAmmoType", "RPC_TriggerRocketReload"].into_iter().find(|n| pool.get(n) == name);
     let Some(rpc) = rpc.filter(|_| attack(world, target)) else { return false };
-    if !crate::entity::guards::is_visible(world, target, player, 3.0) {
+    if !crate::rpc_surface::guards::test(world, player, target, name, crate::rpc_surface::Guard::IsVisible(3.0)) {
         tracing::debug!(target: "rsf_server::validate", "{rpc}: attribute guard");
         return true;
     }
