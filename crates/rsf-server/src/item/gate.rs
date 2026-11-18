@@ -20,6 +20,8 @@ pub struct Gate {
     wear_asked: Vec<(Ask, Item)>,
     stack_answers: Vec<(Ask, Option<bool>)>,
     stack_asked: Vec<(Ask, Item, Item)>,
+    max_answers: Vec<(Ask, Option<i32>)>,
+    max_asked: Vec<(Ask, Item)>,
 }
 
 fn ask_of(container: &ItemContainer, item: &Item, target: i32) -> Ask {
@@ -55,10 +57,10 @@ impl Gate {
         true
     }
 
-    /// A wear container's callback override (`None` = vanilla's check); an unanswered question
-    /// is noted.
+    /// A wear or belt container's callback override (CanWearItem / CanEquipItem; `None` =
+    /// vanilla's check); an unanswered question is noted.
     pub fn wear(&mut self, container: &ItemContainer, item: &Item, target: i32) -> Option<bool> {
-        if !self.listening || container.accept != Accept::Wear {
+        if !self.listening || !matches!(container.accept, Accept::Wear | Accept::Belt) {
             return None;
         }
         let ask = ask_of(container, item, target);
@@ -83,6 +85,29 @@ impl Gate {
             self.stack_asked.push((ask, a.clone(), b.clone()));
         }
         None
+    }
+
+    /// Item.MaxStackable of `item` in `c`: OnMaxStackable's `int`, else vanilla's (an unanswered
+    /// question is noted). Ask = (container uid, item uid, item amount, vanilla's max).
+    pub fn max_stack(&mut self, c: &ItemContainer, item: &Item) -> i32 {
+        let native = c.max_stackable(item);
+        if !self.listening {
+            return native;
+        }
+        let ask = (c.uid, item.uid, item.amount, native);
+        if let Some(&(_, n)) = self.max_answers.iter().find(|(k, _)| *k == ask) {
+            return n.unwrap_or(native);
+        }
+        note(&mut self.max_asked, ask, item);
+        native
+    }
+
+    pub fn take_max_asked(&mut self) -> Vec<(Ask, Item)> {
+        std::mem::take(&mut self.max_asked)
+    }
+
+    pub fn answer_max(&mut self, ask: Ask, n: Option<i32>) {
+        self.max_answers.push((ask, n));
     }
 
     pub fn take_stack_asked(&mut self) -> Vec<(Ask, Item, Item)> {

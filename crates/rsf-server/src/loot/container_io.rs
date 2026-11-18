@@ -65,7 +65,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     if let Some((itemid, amount)) = liquid
         && let Some(item) = crate::item_create::create(world, itemid, amount)
     {
-        let _ = super::move_to(world, &mut c, item);
+        let _ = super::move_to_gated(world, e, &mut c, item);
     }
     world.entity_mut(e).insert(LootInventory(c));
 }

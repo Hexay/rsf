@@ -28,7 +28,8 @@ task repro:down                     # always, when done: the install is shared
   `replay/ours.end.sav`, `replay/idmap.json`: docs/net/REPLAY.md § World-state diff). Prints the
   script steps with vanilla's toasts/errors and the window's rejected calls (coverage.jsonl), the
   replay's per-connection totals and top causes, and wall time per phase. Outputs:
-  `out/botfarm/repro/r<n>/` (bots/, replay/, replay.log, tap/coverage slices).
+  `out/botfarm/repro/r<n>/` (bots/, replay/, replay.log, tap/coverage slices; `n` continues past
+  existing dirs across `down`/`up`, the window's markers keep the session count).
   The rally is `--rally x,z`, else the rallies file's first spot (with one group rsf-client would
   take the last, next to Harbor on bigmap).
 - A window worth keeping (a fix it shows): `task regress:pin -- out/botfarm/repro/r<n> <name>`

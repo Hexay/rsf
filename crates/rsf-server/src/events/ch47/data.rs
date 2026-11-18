@@ -31,7 +31,7 @@ pub struct Ch47Data {
     pub body: super::body::Body,
     /// `serverGibs` and its gib source pieces (local position, rotation), ServerGib.CreateGibs order.
     pub gib_prefab: String,
-    pub gibs: Vec<(PVec3, Quat)>,
+    pub gibs: Vec<crate::events::heli::wreck::GibPose>,
 }
 
 fn body(b: &Value) -> super::body::Body {
@@ -67,7 +67,7 @@ impl Ch47Data {
             crate_body: j.get("crate").and_then(crate::events::data::body_def),
             body: body(j.get("body").unwrap_or(&Value::Null)),
             gib_prefab: j.get("servergibs").and_then(Value::as_str).unwrap_or_default().to_owned(),
-            gibs: arr("gibs").iter().filter_map(|g| Some((vec(g.get("position")?)?, rot(g.get("rotation")?)?))).collect(),
+            gibs: arr("gibs").iter().filter_map(|g| Some((vec(g.get("position")?)?, rot(g.get("rotation")?)?, crate::events::heli::wreck::gib_name(g)))).collect(),
         }
     }
 

@@ -221,7 +221,12 @@ pub(super) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsav
         // its contents' ids follow it, as vanilla's
         world.resource_mut::<crate::entity::NetIds>().take_next_as(id.0);
     }
-    let e = crate::entity::spawn::create_prefab_as(world, id, prefab, pos, rot.to_euler(), Vec3::new(1.0, 1.0, 1.0))?;
+    // Gotcha: the Transform keeps CreateEntity's quaternion, not its Euler round trip (ulps that
+    // move ray hits by ~1e-3 at |x| ≈ 5000: a dock dwelling's deck).
+    let euler = rot.to_euler();
+    let q = crate::math::unity::transform::store(rsf_physics::quat(rot.x, rot.y, rot.z, rot.w));
+    let stored = crate::entity::bounds::StoredRotation { q, euler };
+    let e = crate::entity::spawn::create_prefab_with(world, id, prefab, pos, euler, Vec3::new(1.0, 1.0, 1.0), stored)?;
     npc::position_tick(world, e, &info);
     crate::lifecycle::server_init(world, e);
     if info.is("NPCPlayer") {

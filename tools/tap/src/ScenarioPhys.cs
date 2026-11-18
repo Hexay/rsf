@@ -1,0 +1,86 @@
+using System;
+using System.Linq;
+using UnityEngine;
+
+namespace Rsf.Tap
+{
+    /// <summary>
+    /// Physics probes for comparing collider placement with ours (docs/server/VEHICLES.md):
+    /// `rsf.dumpcolliders <netid>` — every collider under the entity and its children, one
+    /// `[rsf-tap] col` line each (owner, path, type, layer, active, trigger, world centre / rotation /
+    /// half-size bits); `rsf.overlapbox cx cy cz qx qy qz qw hx hy hz` — `Physics.OverlapBox` over all
+    /// layers ignoring triggers, one `[rsf-tap] ovl` line per hit.
+    /// </summary>
+    internal static class ScenarioPhys
+    {
+        public static void Register(Action<ConsoleSystem.Command> add, Func<string, string, Action<ConsoleSystem.Arg>, ConsoleSystem.Command> cmd)
+        {
+            add(cmd("dumpcolliders", "<netid>", DumpColliders));
+            add(cmd("overlapbox", "<cx> <cy> <cz> <qx> <qy> <qz> <qw> <hx> <hy> <hz>", OverlapBox));
+        }
+
+        private static string B(float f) => $"{BitConverter.ToUInt32(BitConverter.GetBytes(f), 0):x8}";
+        private static string V(Vector3 v) => $"{v.x:R},{v.y:R},{v.z:R}[{B(v.x)},{B(v.y)},{B(v.z)}]";
+        private static string Q(Quaternion q) => $"{q.x:R},{q.y:R},{q.z:R},{q.w:R}";
+
+        private static string Path(Transform t, Transform root)
+        {
+            var s = t.name;
+            for (var p = t.parent; p != null && t != root; p = p.parent)
+            {
+                if (p == root) break;
+                s = p.name + "/" + s;
+            }
+            return s;
+        }
+
+        private static string Shape(Collider c)
+        {
+            var t = c.transform;
+            switch (c)
+            {
+                case BoxCollider b:
+                    return $"box c {V(t.TransformPoint(b.center))} r {Q(t.rotation)} h {V(Vector3.Scale(b.size, t.lossyScale) * 0.5f)}";
+                case SphereCollider s:
+                    return $"sphere c {V(t.TransformPoint(s.center))} r {s.radius:R} s {V(t.lossyScale)}";
+                case CapsuleCollider k:
+                    return $"capsule c {V(t.TransformPoint(k.center))} r {Q(t.rotation)} rad {k.radius:R} h {k.height:R} dir {k.direction}";
+                default:
+                    return $"{c.GetType().Name} bounds {V(c.bounds.center)} ext {V(c.bounds.extents)}";
+            }
+        }
+
+        private static void Dump(BaseEntity e, ref int n)
+        {
+            Debug.Log($"[rsf-tap] ent {e.net.ID.Value} {e.ShortPrefabName} pos {V(e.transform.position)} rot {Q(e.transform.rotation)} parent {(e.parentEntity.Get(true)?.net?.ID.Value ?? 0)}");
+            foreach (var c in e.GetComponentsInChildren<Collider>(true))
+            {
+                var active = c.enabled && c.gameObject.activeInHierarchy;
+                Debug.Log($"[rsf-tap] col {e.net.ID.Value} {Path(c.transform, e.transform)} {c.gameObject.layer} {(active ? 1 : 0)} {(c.isTrigger ? 1 : 0)} rb {(c.attachedRigidbody != null ? c.attachedRigidbody.name : "-")} {Shape(c)}");
+                n++;
+            }
+            foreach (var k in e.children.ToList())
+                Dump(k, ref n);
+        }
+
+        private static void DumpColliders(ConsoleSystem.Arg arg)
+        {
+            var e = BaseNetworkable.serverEntities.Find(new NetworkableId(arg.GetULong(0))) as BaseEntity;
+            var n = 0;
+            if (e != null) Dump(e, ref n);
+            arg.ReplyWith($"rsf.dumpcolliders {n}");
+        }
+
+        private static void OverlapBox(ConsoleSystem.Arg arg)
+        {
+            var f = Enumerable.Range(0, 10).Select(i => arg.GetFloat(i)).ToArray();
+            var hits = Physics.OverlapBox(new Vector3(f[0], f[1], f[2]), new Vector3(f[7], f[8], f[9]), new Quaternion(f[3], f[4], f[5], f[6]), -1, QueryTriggerInteraction.Ignore);
+            foreach (var c in hits)
+            {
+                var owner = c.ToBaseEntity();
+                Debug.Log($"[rsf-tap] ovl {(owner?.net?.ID.Value ?? 0)} {owner?.ShortPrefabName ?? "-"} {c.name} {c.gameObject.layer} {Shape(c)}");
+            }
+            arg.ReplyWith($"rsf.overlapbox {hits.Length}");
+        }
+    }
+}

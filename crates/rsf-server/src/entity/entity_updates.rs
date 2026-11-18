@@ -8,7 +8,7 @@ use bevy_ecs::prelude::*;
 use super::groups::Subscriber;
 use super::network::update_batch;
 use super::player::Player;
-use super::save::{send_as_snapshot, should_network_to};
+use super::save::{send_asked_snapshot, should_network_to_native};
 use super::{NetId, NetIndex, Networkable};
 
 /// One queued snapshot: viewer, entity, and whether it goes unordered.
@@ -37,26 +37,29 @@ pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
         let updates: Vec<NetId> = sub.update_queue.drain(..n).collect();
         let mut scheduled = HashSet::new();
         for queue in [snapshots, updates] {
-            let targets: Vec<Entity> = queue
+            let found: Vec<Entity> = queue
                 .into_iter()
                 .filter(|id| scheduled.insert(*id))
                 .filter_map(|id| world.resource::<NetIndex>().0.get(&id).copied())
-                .filter(|&t| network_to(world, t, viewer))
                 .collect();
+            let targets: Vec<Entity> = found.into_iter().filter(|&t| network_to(world, t, viewer)).collect();
             classify(world, viewer, &targets, &mut pairs);
         }
     }
     for (viewer, target, unordered) in pairs {
-        send_as_snapshot(world, viewer, target, !unordered);
+        send_asked_snapshot(world, viewer, target, !unordered);
     }
 }
 
 /// port: BaseEntity.ShouldNetworkTo + BaseNetworkable.ShouldNetworkTo — `should_network_to`, and
 /// the viewer subscribes to the entity's group; a held entity inherits its player's (a player
-/// always reaches itself).
+/// always reaches itself). A plugin's CanNetworkTo answers for both.
 #[crate::probe::hit]
-fn network_to(world: &World, target: Entity, viewer: Entity) -> bool {
-    if !should_network_to(world, target, viewer) {
+fn network_to(world: &mut World, target: Entity, viewer: Entity) -> bool {
+    if let Some(answer) = crate::plugins::net_hooks::can_network_to(world, target, viewer) {
+        return answer;
+    }
+    if !should_network_to_native(world, target, viewer) {
         return false;
     }
     let root = super::held::owner_player(world, target).unwrap_or(target);

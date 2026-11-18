@@ -88,20 +88,25 @@ fn nearest_of_prefab(world: &mut World, file: &str, to: crate::math::Vec3) -> Op
     all.into_iter().filter(|a| prefabs.get(a.0).is_some_and(is)).min_by(|a, b| d(a.2).total_cmp(&d(b.2))).map(|a| a.1)
 }
 
-/// `rsf.pose <vehicle|prefab file~> <x> <y> <z> [yaw]` (f32 bits; ours only): a world check's pin
-/// of vanilla's rigid-body pose, where its physics cannot be reproduced (VEHICLES.md § Not ported,
-/// RHIBs); `<file>~` poses the nearest entity of that prefab.
+/// `rsf.pose <vehicle|prefab file~> <x> <y> <z> [yaw | rx ry rz]` (f32 bits; ours only): a world
+/// check's pin of vanilla's rigid-body pose, where its physics cannot be reproduced (VEHICLES.md
+/// § Not ported, RHIBs, restored cars' settle); `<file>~` poses the nearest entity of that prefab.
 fn pose(world: &mut World, target: &str, a: &[String], find: Find) -> Option<String> {
     let b: Vec<f32> = a.iter().map(|s| s.parse::<u32>().ok().map(f32::from_bits)).collect::<Option<_>>()?;
-    let (&[x, y, z, ..], yaw) = (&b[..], b.get(3)) else { return None };
+    let &[x, y, z, ..] = &b[..] else { return None };
+    let rot = match b[3..] {
+        [yaw] => Some(crate::math::Vec3::new(0.0, yaw, 0.0)),
+        [rx, ry, rz] => Some(crate::math::Vec3::new(rx, ry, rz)),
+        _ => None,
+    };
     let v = match target.strip_suffix('~') {
         Some(file) => nearest_of_prefab(world, file, crate::math::Vec3::new(x, y, z))?,
         None => tagged(world, target, find)?,
     };
     let mut tf = world.get_mut::<crate::entity::Transform>(v)?;
     tf.position = crate::math::Vec3::new(x, y, z);
-    if let Some(&yaw) = yaw {
-        tf.rotation = crate::math::Vec3::new(0.0, yaw, 0.0);
+    if let Some(rot) = rot {
+        tf.rotation = rot;
     }
     crate::entity::colliders::move_colliders(world, v);
     Some("rsf.pose ok".into())

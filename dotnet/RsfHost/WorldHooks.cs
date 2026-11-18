@@ -10,7 +10,7 @@ static unsafe class WorldHooks
         "OnLootPlayer", "OnStructureRotate", "OnDoorOpened", "OnTurretAuthorize", "OnSwitchToggle", "OnSwitchToggled",
         "CanHackCrate", "CanPickupLock", "OnStructureDemolish", "OnCodeEntered", "OnActiveItemChanged", "OnItemPickup",
         "OnGrowableGathered", "OnServerUserSet", "OnServerUserRemove", "OnTick", "OnItemDropped", "OnRunPlayerMetabolism",
-        "OnRocketLaunched",
+        "OnRocketLaunched", "OnEventTrigger", "CanNetworkTo", "OnEntityEnter",
     ];
 
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
@@ -56,9 +56,49 @@ static unsafe class WorldHooks
                 return target is BasePlayer mp ? Interface.CallHook(hook, mp.metabolism, mp, a->Px) : null;
             case "OnTick":
                 return Interface.CallHook(hook);
+            case "OnEventTrigger":
+                return Interface.CallHook(hook, EventPrefab(a));
+            // (trigger, entity): Flag = the trigger's type (trigger_hooks.rs TriggerKind) on `target`.
+            case "OnEntityEnter":
+                return target is BaseEntity owner && Trigger(owner, a->Flag) is { } trigger ? Interface.CallHook(hook, trigger, by) : null;
             default:
                 return Interface.CallHook(hook, target, by);
         }
+    }
+
+    /// The owner's trigger of `kind` (0 TargetTrigger, 1 TriggerHurtNotChild), added on first use.
+    static TriggerBase? Trigger(BaseEntity owner, int kind)
+    {
+        switch (kind)
+        {
+            case 0:
+                return owner.gameObject.GetComponent<TargetTrigger>() ?? owner.gameObject.AddComponent<TargetTrigger>();
+            case 1:
+                var hurt = owner.gameObject.GetComponent<TriggerHurtNotChild>() ?? owner.gameObject.AddComponent<TriggerHurtNotChild>();
+                hurt.SourceEntity = owner;
+                return hurt;
+            default:
+                return null;
+        }
+    }
+
+    static readonly Dictionary<string, TriggeredEventPrefab> Events = new();
+
+    /// One TriggeredEventPrefab per (schedule, target), kept as vanilla's schedule prefabs are
+    /// (plugins FindObjectsOfType them). Text = "schedule path\ntarget path".
+    static TriggeredEventPrefab EventPrefab(HookAbi* a)
+    {
+        var key = a->Text.ToString();
+        if (!Events.TryGetValue(key, out var ev))
+        {
+            var t = key.Split('\n', 2);
+            ev = new UnityEngine.GameObject(t[0]).AddComponent<TriggeredEventPrefab>();
+            ev.targetPrefab = Prefabs.Ref(t.Length > 1 ? t[1] : "");
+            Events[key] = ev;
+        }
+        ev.shouldBroadcastSpawn = a->Value != 0;
+        ev.notificationType = (WorldNotificationConfig.NotificationType)a->Flag;
+        return ev;
     }
 
     static Item? Item(HookAbi* a) =>

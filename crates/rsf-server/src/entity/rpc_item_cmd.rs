@@ -73,11 +73,12 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
     if was_active {
         update_active_item(world, player, 0);
     }
+    let answer = (amount < item.amount).then(|| crate::plugins::stack_hooks::item_split(world, player, &item, amount)).flatten();
     let split_uid = (amount < item.amount).then(|| world.resource_mut::<NetIds>().take().0);
     let dropped = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         let mut inv = world.get_mut::<PlayerInventory>(player)?;
         if let Some(new_uid) = split_uid {
-            inv.containers.split(&defs, uid, amount, new_uid)
+            inv.containers.split_with(&defs, uid, amount, new_uid, answer.as_ref())
         } else {
             inv.containers.0[from].remove(uid)
         }

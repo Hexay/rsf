@@ -37,6 +37,12 @@ namespace Oxide.Plugins
             seen += "wear " + item.info.itemid + " " + slot + " " + (inv.baseEntity != null) + ";";
             return slot != 1;
         }
+        object CanEquipItem(PlayerInventory inv, Item item, int slot, BasePlayer player)
+        {
+            if (item.info.itemid != 1729120840) return null;
+            seen += "equip " + slot + " " + (player == inv.baseEntity) + ";";
+            return slot != 5;
+        }
         object CanStackItem(Item item, Item target)
         {
             if (item.amount != 7) return null;
@@ -174,6 +180,13 @@ fn wear_and_lose(h: &mut Harness, p: Entity) {
         assert_eq!(wear(h).find(uid).is_some(), worn, "slot {slot}");
         assert_eq!(run(h, "rsf.devices"), Some(format!("wear {DOOR} {slot} True;")), "asked once, before the move");
     }
+    // CanEquipItem's `false` at belt slot 5. TODO a `true` case: the door into slot 4 is refused
+    // by a later check (not chased).
+    let belt = |h: &Harness| h.sim.world().get::<PlayerInventory>(p).unwrap().containers.0[crate::item::moves::BELT].clone();
+    let args = move_args(uid, belt(h).uid, 5, 1);
+    crate::entity::rpc_inventory::move_item(h.sim.world_mut(), p, &args).unwrap();
+    assert!(belt(h).find(uid).is_none());
+    assert_eq!(run(h, "rsf.devices").as_deref(), Some("equip 5 True;"), "asked once, with the player");
     h.advance(Duration::from_millis(50));
     let left = crate::plugins::item_hooks::lose_condition(h.sim.world_mut(), p, uid, 10.0);
     assert_eq!(left, 5.0, "the plugin's ref amount");

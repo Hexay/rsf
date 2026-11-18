@@ -1,0 +1,31 @@
+# botfarm repro script (docs/net/REPRO.md): IndustrialStorageAdaptor Name sort (sort_mode 0),
+# truth translations.json. Setup as io-adaptor-sort; UpdatedStorageSettings (rpcx: SortSettings)
+# Name + stack in "en", then Name in "de" (translated names order differently). Fixed spot near
+# the bigmap rally (-256, 440).
+clear 20
+give 833533164 1
+place 833533164 box.wooden.large 2
+wait 1500
+give -1049172752 1
+socket -1049172752 storageadaptor.deployed box.wooden.large box.wooden.large/sockets/adaptor01
+wait 1500
+spawn generator.small 0 -258 444
+wire generator.small 0 storageadaptor.deployed 1
+give -858312878 300
+give -932201673 50
+give 69511070 500
+give 1414245522 20
+give -1252059217 1
+give -2072273936 2
+fill box.wooden.large -858312878 300
+fill box.wooden.large -932201673 50
+fill box.wooden.large 69511070 500
+fill box.wooden.large -1252059217 1
+rpcx storageadaptor.deployed IndustrialStorageAdaptor.UpdatedStorageSettings 08011000180020013a02656e
+wait 3000
+fill box.wooden.large 1414245522 20
+wait 3000
+rpcx storageadaptor.deployed IndustrialStorageAdaptor.UpdatedStorageSettings 08011000180020003a026465
+wait 3000
+fill box.wooden.large -2072273936 2
+wait 5000

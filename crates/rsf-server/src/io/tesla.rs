@@ -46,7 +46,7 @@ pub fn poll(world: &mut World) {
 
 /// port: TeslaCoil.Discharge — every combat entity in the trigger visible from `damageEyes` takes
 /// an ElectricShock hit; then the coil's own Hurt; too hurt to go on: SendChangedToRoot.
-#[crate::probe::hit]
+#[crate::probe::port(this = e)]
 pub fn discharge(world: &mut World, e: Entity, id: u64) {
     let (damage, self_frac) = super::with_io(world, |io| rsf_io::tesla::discharge(io, id));
     let Some(p) = position(world, e) else { return };

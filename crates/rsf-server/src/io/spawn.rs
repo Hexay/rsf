@@ -221,6 +221,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     super::grid_queue::on_spawned(world, e);
     super::purifier::link_spawned(world, e, id);
+    super::audio::load(world, e, id);
 }
 
 /// port: IOEntity.PostServerLoad → Init, for every loaded node in net id order.

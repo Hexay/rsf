@@ -131,6 +131,8 @@ namespace Rsf.Truth
             o.Run("deepsea", DeepSeaDump.DeepSea);
             o.Run("cargo", CargoDump.Cargo);
             o.Run("ch47", Ch47Dump.Ch47);
+            o.Run("vehiclemodules", VehicleModuleDump.Modules);
+            o.Run("horse", HorseDump.Horse);
             o.Run("bradley", BradleyDump.Bradley);
             o.Run("npcs", NpcDump.Npcs);
             o.Run("bones", BoneDump.Bones);

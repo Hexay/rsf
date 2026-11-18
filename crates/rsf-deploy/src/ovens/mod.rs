@@ -14,7 +14,7 @@ mod visual;
 pub use cook::{consume_fuel, cook, increase_cook_time, remove, run_job};
 pub use items::{base_on_item_added_or_removed, move_to_container, on_item_added_or_removed, purge};
 pub use slots::{
-    automatically_start_cooking, can_run_with_no_fuel, can_stack, cooking_temperature, find_burnable, get_ideal_slot,
+    automatically_start_cooking, can_run_with_no_fuel, can_run_with_no_fuel_unrouted, can_stack, cooking_temperature, find_burnable, get_ideal_slot,
     get_temperature, has_input_items, is_always_on, is_burnable_item, is_material_input, is_output_item, item_filter,
     smelting_speed, temperature_of,
 };
@@ -267,6 +267,10 @@ pub trait OvenEnv: Env {
     /// Oxide's OnFindBurnable(oven) at the start of FindBurnable: `Some` = a plugin's Item (uid).
     fn on_find_burnable(&mut self, _oven: &Oven) -> Option<u64> {
         None
+    }
+    /// BaseOven.get_CanRunWithNoFuel through a Harmony patch, `native` = its body's answer.
+    fn route_can_run_with_no_fuel(&mut self, _oven: &Oven, native: bool) -> bool {
+        native
     }
 }
 

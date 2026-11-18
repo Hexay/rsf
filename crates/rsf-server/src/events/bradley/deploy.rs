@@ -192,8 +192,8 @@ fn spawn_scientist(world: &mut World, e: Entity, path: &str, at: PVec3) -> Optio
     use crate::npc::brain::overrides::{SpawnOverride, set_spawn_override, set_virtual_info_zone};
     let zone = world.resource::<super::data::BradleyData>().crew.zone.clone();
     set_virtual_info_zone(world, s, e, zone);
-    // `RoadSpawned` is true for every Bradley (its field initialiser).
-    set_spawn_override(world, s, SpawnOverride { movement_tick_start_delay: Some(0.0), road_spawned: true });
+    let road_spawned = world.get::<super::spawner::LaunchSpawned>(e).is_none();
+    set_spawn_override(world, s, SpawnOverride { movement_tick_start_delay: Some(0.0), road_spawned });
     crate::npc::brain::events_api::deployed_by(world, s, e);
     crate::npc::equip::equip_weapon(world, s);
     with_crew(world, e, |_, c| c.active.push(s));

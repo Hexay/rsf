@@ -76,6 +76,7 @@ pub fn on_held_changed(world: &mut World, w: Entity) {
     if weapon_fields(world, w).is_some() {
         crate::guns::attachments::update_attachments_state(world, w);
     }
+    crate::autoturret::spin::on_held_changed(world, w);
 }
 
 /// A failed `VerifyClientRPC`: `SendNetworkUpdate` and the handshake reset.

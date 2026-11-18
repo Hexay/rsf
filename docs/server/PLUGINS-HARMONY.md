@@ -63,6 +63,11 @@ prefixes (skips, `ref` arguments) and postfixes run around our port:
 | Chat.BroadcastPlayerAction(BasePlayer,string) and (BasePlayer,string,BasePlayer,string) (static) | Call | `conn::chat::broadcast_player_action{,2}` | grimm.HideAdminActions (prefixes: drop "gave" lines) |
 | BaseMountable.MountPlayer(BasePlayer) | Gate | `vehicle::mount::mount_player`; a plugin's own call mounts at the seat's anchor | Auxide (prefix/postfix: CanMount/OnMounted) |
 | BaseOven.SVSwitch(RPCMessage) | Gate | `base::oven::sv_switch` | Auxide (prefix/postfix: CanToggleSwitch/OnToggleSwitch) |
+| BaseOven.get_CanRunWithNoFuel() | Query | `rsf_deploy::ovens::can_run_with_no_fuel` (BaseOven's own; Stove, Composter, ElectricOven overrides are not routed) | NightLantern (prefix: lanterns burn without fuel) |
+| Cow.TryMilk(BasePlayer) | Gate | `livestock::milk::try_milk`; the body reads `MilkCooldown` as the prefixes left it (`f[0]`); `__result` = the body ran | BetterLoot (prefix sets MilkCooldown, postfix restores it) |
+| Cow.MilkedAmount() | Query | `livestock::milk::milked_amount_unrouted` inside TryMilk's body | BetterLoot (postfix: production amount) |
+| GrowableEntity.RPC_PickFruit / RPC_TakeClone / RPC_RemoveDying(RPCMessage) | Gate | `farming::rpc::on_rpc` (EatFruit unrouted) | AutoPlant (prefixes call the `*All` form and skip) |
+| GrowableEntity.RPC_PickFruitAll / RPC_TakeCloneAll / RPC_RemoveDyingAll(RPCMessage) | Call | `farming::rpc::run_unrouted` | AutoPlant |
 
 The chat, PlayerInit and save sites are gates because their bodies need the caller's locals; the
 hooks inside them (IOnPlayerChat, IOnPlayerConnected, OnServerSave) fire between the prefixes and
@@ -85,8 +90,20 @@ Not routed: methods with a list or string result (`BaseNetworkable.GetConnection
 `Chat.GetNameColor`), `object[]` arguments (`ConsoleNetwork.SendClientCommand`), methods with no
 single port (`StorageContainer.CanOpenLootPanel`, `PlayerCorpse.OnStartBeingLooted`), RPCs whose
 prefab no test fixture holds (`ElectricSwitch.RPC_Switch`) and unported targets (BetterLoot's
-dispensers, HumanNPC's `IsBot`). BetterLoot's Gen2 livestock patches (Cow.TryMilk is ported) are
-not routed yet.
+dispensers, HumanNPC's `IsBot`). BetterLoot's other livestock patches (Sheep, TryGetYield, the
+Save/Load/TransferStateTo timer fields, StartDungTimer) are not routed: Sheep.Shear is unported, the
+rest change data our save does not carry. Tests: `tests/plugins/harmony_more.rs` `no_fuel`,
+`milk` (the fixture's cow is vanilla's prefab id: proxy types come from the real entities.json),
+`pick`.
+
+Proxy types: RsfHost `Entities.LoadPrefabs` resolves truth's type by simple name (truth drops
+namespaces: `Cow` is `Rust.Ai.Gen2.Cow`), else the nearest concrete `typeChain` entry.
+
+Top-500 Harmony users by downloads (each target is one plugin's): BetterLoot (11), HumanNPC (33,
+IsBot), NoGreen (62, GetNameColor: a string result), Inbound (70, satellite: unported),
+NightLantern (81), RemoveAnimalsAI (89, AI: no brains here), AutoPlant (209, GrowableEntity
+RPC_PickFruit/TakeClone/RemoveDying prefixes calling the *All RPCs: next), PowerlessElectronics
+(455, a transpiler).
 
 HarmonyMods: `<server>/HarmonyMods/*.dll` (the Oxide root's sibling) load at boot, before Oxide,
 through vanilla's decompiled `HarmonyLoader` (`IHarmonyModHooks.OnLoaded`, `PatchAll`). Two members

@@ -28,7 +28,7 @@ max_differ = 33
 max_unmapped = 2
 max_kicked = 14
 max_unequal_probes = 2
-max_state_diffs = 146
+max_state_diffs = 142
 absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",

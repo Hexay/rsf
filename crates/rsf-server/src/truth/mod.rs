@@ -27,6 +27,7 @@ pub mod gather_items;
 pub mod modifier_defs;
 pub mod item_container;
 pub mod item_pickup;
+pub mod horse;
 pub mod items;
 pub mod landmine;
 pub mod liquid_weapon;

@@ -5,6 +5,7 @@
 
 pub mod aim;
 pub(crate) mod fire;
+pub mod probe_sites;
 pub mod replay;
 pub mod scan;
 mod schedule;
@@ -45,6 +46,8 @@ pub struct Brain {
     replay_next_tick: f32,
     /// The `TargetTrigger`'s contents last scan (`OnEntityEnterTrigger`).
     inside: Vec<Entity>,
+    /// Inside but refused by a plugin's OnEntityEnter.
+    refused: Vec<Entity>,
     pub weapon: weapon::Attached,
 }
 
@@ -69,6 +72,7 @@ impl Brain {
             last_offset: Vec3::ZERO,
             replay_next_tick: 0.0,
             inside: Vec::new(),
+            refused: Vec::new(),
             weapon: weapon::Attached::default(),
         }
     }

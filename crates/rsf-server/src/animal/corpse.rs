@@ -84,6 +84,12 @@ pub fn server_init(world: &mut World, c: Entity) {
     }
     let dispenser = p.components.dispenser.clone().and_then(|d| Dispenser::new(&d, world.resource::<ItemDefinitions>()));
     let mut ent = world.entity_mut(c);
+    // BaseCorpse.Save always writes `corpse` (`parentID` only with a parent): a console spawn too.
+    if let Some(mut r) = ent.get_mut::<Restored>()
+        && r.0.corpse.is_none()
+    {
+        r.0.corpse = Some(Box::default());
+    }
     ent.insert(AnimalCorpse);
     if let Some(d) = dispenser {
         ent.insert(d);

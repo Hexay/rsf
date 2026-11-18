@@ -25,6 +25,7 @@ static unsafe class ContainerSync
     {
         StorageContainer s => s._inventory,
         ContainerIOEntity io => io._inventory,
+        IndustrialCrafter ic => ic._inventory,
         DroppedItemContainer d => d.inventory,
         LootableCorpse lc => lc.containers is { } cs && k < cs.Length ? cs[k] : null,
         _ => null,
@@ -36,6 +37,7 @@ static unsafe class ContainerSync
         {
             case StorageContainer s: s._inventory = c; break;
             case ContainerIOEntity io: io._inventory = c; break;
+            case IndustrialCrafter ic: ic._inventory = c; break;
             case DroppedItemContainer d: d.inventory = c; break;
             case LootableCorpse lc:
                 if (lc.containers is not { Length: CorpseSlots }) lc.containers = new ItemContainer[CorpseSlots];
@@ -47,7 +49,7 @@ static unsafe class ContainerSync
     public static void Sync(BaseEntity sc)
     {
         if (sc.net == null || !sc.isSpawned || sc.rsfDestroyed) return;
-        if (sc is not (StorageContainer or ContainerIOEntity or DroppedItemContainer or LootableCorpse)) return;
+        if (sc is not (StorageContainer or ContainerIOEntity or IndustrialCrafter or DroppedItemContainer or LootableCorpse)) return;
         var n = sc is LootableCorpse ? CorpseSlots : 1;
         if (!states.TryGetValue(sc, out var ss)) states[sc] = ss = Enumerable.Range(0, n).Select(_ => new State()).ToArray();
         for (var k = 0; k < n; k++) Sync(sc, k, ss[k]);

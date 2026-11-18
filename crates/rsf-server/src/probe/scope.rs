@@ -7,7 +7,8 @@ use bevy_ecs::prelude::World;
 
 use super::{Call, Probes, Site, V};
 
-/// A `#[port]` function's tag; [`ports`] lists them all (the `inventory` registry).
+/// A `#[port]` function's tag, or a hand-written `probe::call` site's submitted beside it;
+/// [`ports`] lists them all (the `inventory` registry).
 pub struct Port(pub &'static str);
 
 inventory::collect!(Port);
@@ -40,7 +41,7 @@ impl Drop for Scope {
 
 /// Starts a record of the function tagged `tag` when probes are on in this scope and it is
 /// configured; `site` fills what the call site knows only then.
-pub fn enter(tag: &'static str, loose: bool, site: impl FnOnce(&mut Site)) -> Option<Call> {
+pub fn enter(tag: &str, loose: bool, site: impl FnOnce(&mut Site)) -> Option<Call> {
     let (p, spec, t) = CTX.with_borrow(|c| {
         let (p, t) = c.as_ref()?;
         let spec = p.0.fns.get(tag)?;
@@ -49,6 +50,11 @@ pub fn enter(tag: &'static str, loose: bool, site: impl FnOnce(&mut Site)) -> Op
     let mut s = Site::default();
     site(&mut s);
     Some(super::start(&p, &spec, t, s, loose))
+}
+
+/// Whether a call of `tag` here would record.
+pub fn configured(tag: &str) -> bool {
+    CTX.with_borrow(|c| c.as_ref().is_some_and(|(p, _)| p.0.fns.contains_key(tag)))
 }
 
 /// Ends `call` with its result, when the result converts.

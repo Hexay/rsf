@@ -3,7 +3,7 @@
 # physics. Builds tools/truth against the install, deploys it with MAP pre-placed in a fresh
 # identity (the cached-map path), boots until the oracle's .done appears, stops and undeploys.
 # See docs/physics/PHYSICS.md. Hold out/.vanilla.lock around it on a shared machine.
-# usage: [SERVER_DIR=<install>] [MAP=<.map>] [PORT=28975] [TIMEOUT=1200] \
+# usage: [SERVER_DIR=<install>] [MAP=<.map>] [PORT=28975] [TIMEOUT=1200] [TRUTH_BIN=dir] \
 #        tools/physics-oracle.sh PROBES ANSWERS   (from the checkout root)
 # ORACLE=mortar: PROBES = mortar poses, ANSWERS = MortarOracle's text lines (tools/truth/src/MortarOracle.cs).
 # ORACLE=drop: PROBES = rigid-body drop cases, ANSWERS = DropOracle's lines (crates/rsf-physx);
@@ -20,7 +20,7 @@ port=${PORT:-28975}
 # proceduralmap.<size>.<seed>.<protocol>.map: the server must generate the same name to take it.
 set -- "$(realpath -m "$1")" "$(realpath -m "$2")" $(basename "$map" | tr '.' ' ')
 probes=$1 answers=$2 size=$4 seed=$5
-bin=$(realpath -m "out/truth-bin/$build")
+bin=$(realpath -m "${TRUTH_BIN:-out/truth-bin/$build}")
 
 built=$(dotnet build tools/truth/RsfTruth.csproj -c Release -nologo -v q \
   -p:RustManagedDir="$SERVER_DIR/RustDedicated_Data/Managed" -o "$bin" 2>&1)

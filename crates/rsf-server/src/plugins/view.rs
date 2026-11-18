@@ -150,6 +150,14 @@ impl WorldView for View<'_> {
         Some([m.capacity, m.contents, m.ammo_type])
     }
 
+    fn livestock(&mut self, net_id: u64) -> Option<[i32; 2]> {
+        let e = *self.0.get_resource::<NetIndex>()?.0.get(&NetId(net_id))?;
+        let n = self.0.get::<crate::entity::Networkable>(e)?;
+        self.0.get_resource::<crate::truth::Prefabs>()?.get(n.prefab_id).filter(|p| p.is("LivestockAnimal"))?;
+        let s = crate::livestock::sync::of(self.0, e);
+        Some([s.genes, s.is_male.into()])
+    }
+
     fn convar(&mut self, name: &str, set: Option<&str>) -> Option<String> {
         crate::conn::convars::get_or_set(self.0, name, set)
     }

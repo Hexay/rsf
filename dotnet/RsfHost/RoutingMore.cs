@@ -2,7 +2,8 @@ using Rsf.Standin;
 
 namespace RsfHost;
 
-/// Routing.cs's later sites (Chat.say, BroadcastPlayerAction, MountPlayer, BaseOven.SVSwitch); slots
+/// Routing.cs's later sites (Chat.say, BroadcastPlayerAction, MountPlayer, BaseOven.SVSwitch and
+/// get_CanRunWithNoFuel, Cow.TryMilk and MilkedAmount, GrowableEntity's RPCs); slots
 /// mirror crates/rsf-server/src/plugins/route_server.rs and route_entity.rs.
 static unsafe partial class Routing
 {
@@ -33,13 +34,27 @@ static unsafe partial class Routing
                 if (Entities.Find(a->Ent) is not BaseOven oven || Entities.Find(a->Other) is not BasePlayer user) return false;
                 oven.SVSwitch(new BaseEntity.RPCMessage { player = user, connection = user.Connection, read = Read((byte)a->I[0]) });
                 return true;
+            case Sites.TryMilk:
+                if (Entities.Find(a->Ent) is not Rust.Ai.Gen2.Cow milked || Entities.Find(a->Other) is not BasePlayer milker) return false;
+                milked.TryMilk(milker);
+                return true;
+            case Sites.MilkedAmount:
+                if (Entities.Find(a->Ent) is not Rust.Ai.Gen2.Cow cow) return false;
+                reached = cow.MilkedAmount();
+                return true;
+            case Sites.CanRunWithNoFuel:
+                if (Entities.Find(a->Ent) is not BaseOven fuelless) return false;
+                reached = fuelless.CanRunWithNoFuel ? 1 : 0;
+                return true;
+            case Sites.PickFruit or Sites.TakeClone or Sites.RemoveDying:
+                return InvokeGrowable(a);
             default:
                 return false;
         }
     }
 
     /// Bridge.Original's slots for these sites; false = not one of them.
-    static bool OriginalMore(string site, object?[] args, ref RouteAbi call, ref string s0, ref string s1)
+    static bool OriginalMore(string site, object instance, object?[] args, ref RouteAbi call, ref string s0, ref string s1)
     {
         switch (site)
         {
@@ -64,8 +79,31 @@ static unsafe partial class Routing
                 // Vanilla's first statement: `msg.read.Bit()`.
                 try { call.I[0] = msg.read?.Bit() == true ? 1 : 0; } catch { }
                 return true;
+            case Sites.TryMilk:
+                call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;
+                call.F[0] = (instance as Rust.Ai.Gen2.Cow)?.MilkCooldown ?? 0f;
+                return call.Other != 0;
+            case Sites.MilkedAmount or Sites.CanRunWithNoFuel:
+                return true;
+            case Sites.PickFruit or Sites.TakeClone or Sites.RemoveDying or Sites.PickFruitAll or Sites.TakeCloneAll or Sites.RemoveDyingAll:
+                call.Other = args[0] is BaseEntity.RPCMessage picked ? picked.player?.net?.ID.Value ?? 0 : 0;
+                return call.Other != 0;
             default:
                 return false;
+        }
+    }
+
+    /// The growable gates: the RPC as the client sent it (they read no payload).
+    static bool InvokeGrowable(RouteAbi* a)
+    {
+        if (Entities.Find(a->Ent) is not GrowableEntity plant || Entities.Find(a->Other) is not BasePlayer picker) return false;
+        var msg = new BaseEntity.RPCMessage { player = picker, connection = picker.Connection };
+        switch (a->Site.ToString())
+        {
+            case Sites.PickFruit: plant.RPC_PickFruit(msg); return true;
+            case Sites.TakeClone: plant.RPC_TakeClone(msg); return true;
+            case Sites.RemoveDying: plant.RPC_RemoveDying(msg); return true;
+            default: return false;
         }
     }
 

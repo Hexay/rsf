@@ -20,13 +20,20 @@ use crate::livestock::{Timer, lead, milk, sync};
 use crate::math::Vec3;
 use crate::sim::{Content, SimTime};
 
-const COW: u32 = 1_234_567_001;
-const MILK: i32 = 325_350_919;
+/// Vanilla's cow.prefab id: the plugin host's proxy types come from the real entities.json.
+const COW: u32 = 1_272_743_192;
+pub const MILK: i32 = 325_350_919;
 const MILK_READY: i32 = flags::RESERVED9;
 const LEADING: i32 = flags::RESERVED7;
 
 fn content() -> Content {
     let mut files = truth_files();
+    patch_truth(&mut files);
+    Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() }
+}
+
+/// The cow prefab and the milk item over a fixture's truth files.
+pub fn patch_truth(files: &mut [String]) {
     let mut e: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     e.push(json!({"prefabID": COW, "path": "assets/rust.ai/agents/cow/cow.prefab", "type": "Cow",
         "typeChain": ["Cow", "LivestockAnimal", "BaseNPC2", "BaseCombatEntity", "BaseEntity"],
@@ -37,7 +44,6 @@ fn content() -> Content {
     items.push(json!({"itemid": MILK, "shortname": "milk", "stackable": 10, "flags": "0",
         "itemType": "Generic", "category": "Food"}));
     files[3] = Value::Array(items).to_string();
-    Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() }
 }
 
 /// `WriteAutoSaveSyncVars` with no name, partner, leader or home.
@@ -54,7 +60,11 @@ fn sync_vars(male: bool, genes: i32) -> Vec<u8> {
 /// A ready cow 2 m from A, trusting `userid` for `seconds`.
 fn cow(f: &mut Fight, userid: u64, seconds: f32, male: bool) -> Entity {
     let at = Vec3::new(f.a_pos.x + 2.0, f.a_pos.y, f.a_pos.z);
-    let w = f.h.sim.world_mut();
+    spawn_cow(f.h.sim.world_mut(), at, userid, seconds, male)
+}
+
+/// A ready cow at `at`, trusting `userid` for `seconds`.
+pub fn spawn_cow(w: &mut World, at: Vec3, userid: u64, seconds: f32, male: bool) -> Entity {
     let e = crate::entity::spawn::spawn_prefab(w, COW, at, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
     crate::lifecycle::server_init(w, e);
     let mut r = w.get_mut::<Restored>(e).unwrap();

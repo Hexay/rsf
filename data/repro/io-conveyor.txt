@@ -42,6 +42,10 @@ fill box.wooden.large -2099697608 1000
 fill box.wooden.large 69511070 500
 fill box.wooden.large -858312878 300
 fill box.wooden.large -1252059217 1
+# SvSwitch and RPC_ChangeFilters are IsVisible(3): stand next to the conveyor, east of it
+# (south, at -259.5 441, an oak's collider blocks the line of sight)
+teleport -257.5 443
+wait 3000
 rpc industrialconveyor.deployed IndustrialConveyor.SvSwitch
 wait 25000
 rpcx industrialconveyor.deployed IndustrialConveyor.RPC_ChangeFilters 000000000a1f08b8d0e496f8ffffffff0110ffffffffffffffffff0118c801200028003064

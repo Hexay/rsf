@@ -158,5 +158,8 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
         }
         None => crate::entity::network::send_network_update_immediate(world, e),
     }
+    if parented.is_some() {
+        crate::entity::child_colliders::add(world, e);
+    }
     Some(Made { e, ..at })
 }

@@ -1,5 +1,6 @@
-//! `ChickenCoop` (egg submission, stats) and `FarmableAnimal` (naming, petting). No needs
-//! simulation, hatching or chicken AI: a submitted egg is counted and never hatches.
+//! `ChickenCoop` (egg submission, stats, sun check, food/water slots, egg production) and
+//! `FarmableAnimal` (naming, petting; needs: `animal`). No hatching or chicken AI: a submitted
+//! egg is counted and never hatches.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Message;
@@ -40,8 +41,114 @@ pub fn server_init(world: &mut World, e: Entity) {
         .get::<Restored>(e)
         .and_then(|r| r.0.chicken_coop.as_deref())
         .map_or(0, |c| c.chickens.len());
-    world.entity_mut(e).insert(Coop { animals });
+    world.entity_mut(e).insert((Coop { animals }, SunValue(0.0)));
+    let first = crate::rand::unpinned_range(world, "ChickenCoop.ServerInit", 0.0, SUN_CHECK_RATE);
+    ctx::invoke(world, e, timer(Timer::CoopSunCheck), first);
 }
+
+/// `ChickenCoop.currentSunValue`.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct SunValue(pub f32);
+
+/// `ChickenCoop.SunCheckRate` (every coop prefab).
+const SUN_CHECK_RATE: f32 = 10.0;
+
+/// `ChickenCoop.SunSampler` in prefab space (position, rotation xyzw), from bones.json.
+const SUN_SAMPLER: ([f32; 3], [f32; 4]) = ([0.0, 1.65, 0.0], [-0.707_107_07, 0.0, 0.0, 0.707_106_5]);
+
+/// `ScheduleWorkQueue` every `SunCheckRate` (the coop queue runs the job this frame).
+pub fn schedule_work_queue(world: &mut World, e: Entity) {
+    ctx::invoke(world, e, timer(Timer::CoopSunCheck), SUN_CHECK_RATE);
+    if world.get::<Coop>(e).is_some_and(|c| c.animals != 0) {
+        update_sun_value(world, e);
+    }
+}
+
+/// port: ChickenCoop.UpdateSunValue — 0 at night; else `InverseLerp(0.1, 0.6, sampler·sun)`,
+/// 0 when the sampler cannot see 100 m towards the sun.
+#[crate::probe::hit]
+fn update_sun_value(world: &mut World, e: Entity) {
+    let value = sun_value(world, e).unwrap_or(0.0);
+    world.entity_mut(e).insert(SunValue(value));
+}
+
+fn sun_value(world: &World, e: Entity) -> Option<f32> {
+    use rsf_physics::math::unity::{euler, mul_hierarchy, rotate_native, transform_point_native};
+    use rsf_physics::{quat, v3};
+    if crate::metabolism::sun::is_night(world) {
+        return Some(0.0);
+    }
+    let dir = crate::metabolism::sun::direction(world)?;
+    let tf = world.get::<crate::entity::Transform>(e)?;
+    let q = euler(tf.rotation.x, tf.rotation.y, tf.rotation.z);
+    let ([px, py, pz], [x, y, z, w]) = SUN_SAMPLER;
+    let fwd = rotate_native(mul_hierarchy(q, quat(x, y, z, w)), v3(0.0, 0.0, 1.0));
+    let pos = transform_point_native(q, v3(tf.position.x, tf.position.y, tf.position.z), v3(1.0, 1.0, 1.0), v3(px, py, pz));
+    let to = v3(pos.x + dir.x * 100.0, pos.y + dir.y * 100.0, pos.z + dir.z * 100.0);
+    let w = f64::from;
+    let dot = (w(fwd.x) * w(dir.x) + w(fwd.y) * w(dir.y) + w(fwd.z) * w(dir.z)) as f32;
+    let value = (((w(dot) - w(0.1)) / (w(0.6) - w(0.1))) as f32).clamp(0.0, 1.0);
+    if value > 0.0 && !crate::entity::guards::can_see(world, e, pos, to) {
+        return Some(0.0);
+    }
+    Some(value)
+}
+
+/// `ChickenCoop.IsInSun`.
+pub fn is_in_sun(world: &World, e: Entity) -> bool {
+    world.get::<SunValue>(e).is_some_and(|s| s.0 > 0.0)
+}
+
+/// `Item.UseItem()` on the coop's item in `slot`; false when the slot is empty.
+pub fn use_slot(world: &mut World, e: Entity, slot: i32) -> bool {
+    let Some(uid) = world.get::<LootInventory>(e).and_then(|inv| inv.0.slot(slot).map(|i| inv.0.items[i].uid)) else {
+        return false;
+    };
+    use_one(world, e, uid);
+    true
+}
+
+fn use_one(world: &mut World, e: Entity, uid: u64) {
+    let n = crate::plugins::item_hooks::item_use_in(world, e, uid, 1);
+    let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
+    if let Some(i) = inv.0.find(uid)
+        && crate::item::take::use_item(&mut inv.0.items[i], n)
+    {
+        inv.0.items.remove(i);
+    }
+    inv.0.dirty = true;
+    super::bench::loot_dirty(world, e);
+}
+
+/// port: ChickenCoop.SpawnFoodProduction — one new item into slot 3 (reserved slot lifted):
+/// stacked onto the slot's, else placed there; removed when it does not fit.
+#[crate::probe::hit]
+pub fn spawn_food_production(world: &mut World, e: Entity, shortname: &str) {
+    let Some(id) = world.resource::<ItemDefinitions>().by_name(shortname).map(|d| d.itemid) else { return };
+    let Some(mut item) = crate::item_create::create(world, id, 1) else { return };
+    let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
+    match inv.0.slot(FOOD_PRODUCTION_SLOT) {
+        Some(i) => {
+            let max = inv.0.max_stackable(&inv.0.items[i]);
+            let held = &mut inv.0.items[i];
+            if held.itemid != id || held.amount + 1 > max {
+                return;
+            }
+            held.amount += 1;
+        }
+        None => {
+            item.position = FOOD_PRODUCTION_SLOT;
+            if inv.0.insert(item).is_err() {
+                return;
+            }
+        }
+    }
+    inv.0.dirty = true;
+    super::bench::loot_dirty(world, e);
+}
+
+/// `ChickenCoop.FoodProductionSlot`.
+const FOOD_PRODUCTION_SLOT: i32 = 3;
 
 /// port: ChickenCoop.RequestAnimalStats — `OnReceivedChickenStats` with each spawned chicken's
 /// status; ours never spawn one, so the list is empty.
@@ -75,17 +182,7 @@ pub fn submit_egg(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     let uid = inv.0.items[i].uid;
-    let n = crate::plugins::item_hooks::item_use_in(world, e, uid, 1);
-    let Some(mut inv) = world.get_mut::<LootInventory>(e) else {
-        return Ok(());
-    };
-    if let Some(i) = inv.0.find(uid)
-        && crate::item::take::use_item(&mut inv.0.items[i], n)
-    {
-        inv.0.items.remove(i);
-    }
-    inv.0.dirty = true;
-    super::bench::loot_dirty(world, e);
+    use_one(world, e, uid);
     let n = world.get::<Coop>(e).map_or(0, |c| c.animals) + 1;
     world.entity_mut(e).insert(Coop { animals: n });
     ctx::set_local(world, e, RESERVED1, true);
@@ -113,7 +210,7 @@ pub fn request_name_change(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
 /// port: FarmableAnimal.ServerPetChicken → CanPetChicken — not petted (`Reserved1`) or
 /// `Reserved3`, the player not mounted: `Reserved1` (SendNetworkUpdate) cleared after 5 s,
 /// `OnPetted` to the group, the petting gesture on the player (`Client_StartGesture` to its
-/// group). Not checked: blocking, an ongoing gesture; love and facing are not modelled.
+/// group), love + 15. Not checked: blocking, an ongoing gesture; facing is not modelled.
 #[crate::probe::hit]
 pub fn pet(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
@@ -124,19 +221,12 @@ pub fn pet(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         rpc.reject("mounted");
         return Ok(());
     }
+    super::animal::petted(world, e);
     ctx::set(world, e, RESERVED1, true);
     ctx::invoke(world, e, timer(Timer::ClearPetted), 5.0);
     ctx::rpc_group(world, e, "OnPetted", Args::new());
     ctx::rpc_group(world, rpc.player, "Client_StartGesture", Args::new().u32(PETTING_GESTURE));
     Ok(())
-}
-
-/// port: FarmableAnimal.Save — the name over the saved record's (needs and love not modelled).
-#[crate::probe::hit]
-pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
-    if let Some(n) = world.get::<AnimalName>(e) {
-        msg.farmable_animal.get_or_insert_with(Default::default).animal_name = Some(n.0.clone());
-    }
 }
 
 /// port: FarmableAnimal.ClearPettedFlag

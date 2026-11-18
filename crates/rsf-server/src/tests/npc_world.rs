@@ -143,6 +143,36 @@ fn settle_pins(dir: &std::path::Path) -> Vec<(u32, String)> {
     steps
 }
 
+/// The restored modular cars' boot settle (a chassis tips and slides onto its rest: unseedable
+/// rigid-body motion): det-end.sav's pose (position + rotation) at the last frame a
+/// `NetworkPositionTick @x,y,z` (det-invokes) showed the car moving.
+fn rest_pins(dir: &std::path::Path) -> Vec<(u32, String)> {
+    let text = std::fs::read_to_string(dir.join("det-invokes.txt")).unwrap_or_default();
+    let mut last: BTreeMap<u64, (u32, String, String)> = BTreeMap::new();
+    for l in text.lines().filter(|l| l.contains(" BaseEntity.NetworkPositionTick ModularCar ")) {
+        let w: Vec<&str> = l.split_whitespace().collect();
+        let (Some(frame), Some(id), Some((path, at))) = (w[0].parse().ok(), w.get(6).and_then(|s| s.parse().ok()), l.rsplit_once('@')) else { continue };
+        let Some(file) = path.rsplit('/').next() else { continue };
+        match last.get_mut(&id) {
+            Some(s) if s.2 != at => *s = (frame, file.to_owned(), at.to_owned()),
+            Some(_) => {}
+            None => {
+                last.insert(id, (0, file.to_owned(), at.to_owned()));
+            }
+        }
+    }
+    let Ok(end) = crate::world::sav::load(&dir.join("det-end.sav")) else { return Vec::new() };
+    let bits = |v: &rsf_proto::generated::unityengine::Vector3| format!("{} {} {}", v.x.to_bits(), v.y.to_bits(), v.z.to_bits());
+    let mut steps = Vec::new();
+    for e in &end.entities {
+        let (Some(n), Some(b)) = (e.base_networkable.as_ref(), e.base_entity.as_deref()) else { continue };
+        if let Some((frame, file, _)) = last.get(&n.uid.0).filter(|s| s.0 > 0) {
+            steps.push((*frame, format!("rsf.pose {file}~ {} {}", bits(&b.pos), bits(&b.rot))));
+        }
+    }
+    steps
+}
+
 #[test]
 #[ignore = "needs out/truth/26139947, the m2 map + navmesh, the install and a vanilla npc-combat run"]
 fn npc_combat_matches_vanilla() {
@@ -200,6 +230,7 @@ fn npc_combat_matches_vanilla() {
     // SpawnInitial and SpawnHandler's group tick, as determinism::start::install
     let mut pins = boat_pins(dir);
     pins.extend(settle_pins(dir));
+    pins.extend(rest_pins(dir));
     let install = |w: &mut bevy_ecs::world::World| {
         w.resource_mut::<crate::scenario::Scenario>().add_steps(pins);
         w.insert_resource(NpcDumps::default());

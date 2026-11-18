@@ -158,6 +158,8 @@ struct Full {
     metabolism: crate::metabolism::pins::MetabolismPins,
     #[serde(flatten)]
     plants: crate::farming::pins::PlantPins,
+    #[serde(flatten)]
+    conveyors: crate::io::industrial::conveyor_frames::ConveyorPins,
 }
 
 #[derive(Resource, Debug, Clone, Default)]
@@ -225,6 +227,7 @@ pub struct SpawnPins {
     pub notify: crate::notify::pins::NotifyPins,
     pub metabolism: crate::metabolism::pins::MetabolismPins,
     pub plants: crate::farming::pins::PlantPins,
+    pub conveyors: crate::io::industrial::conveyor_frames::ConveyorPins,
 }
 
 pub use super::action_pins::{
@@ -294,6 +297,7 @@ impl SpawnPins {
             notify: f.notify,
             metabolism: f.metabolism,
             plants: f.plants,
+            conveyors: f.conveyors,
         })
     }
 

@@ -24,11 +24,11 @@ console = false
 "window.sav" = "c40be199931d7917963f1c9228ca44a6725658dec359618574ffe1c6820212bf"
 
 [expect]
-max_differ = 32
+max_differ = 28
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 180
+max_state_diffs = 176
 absent = [
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack AttackHack: Player down (minigun.entity)",
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
@@ -118,17 +118,18 @@ absent = [
     "rpc startreload missing destroy player_corpse @ minigun.entity: RPC #: IsActiveItem failed",
     "rpc switchammoto missing console echo @ m249.entity: player hurt: # type # health # [player #]",
     "rpc useother extra spawn spear_wooden.entity @ syringe_medical.entity: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
+    "ConsoleCommand missing destroy minigun.entity @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack ReloadHack: T-#.#s (minigun.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy bear @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing destroy goldframe.xxl @ -: -",
-    "ConsoleCommand missing destroy minigun.entity @ -: -",
     "ConsoleCommand missing effect drink_generic @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack ReloadHack: T-#.#s (minigun.entity)",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc milkcow extra update @ calfmale: -",
     "rpc moveitem missing destroy @ -: -",
@@ -141,7 +142,6 @@ causes = [
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc server_requestdata missing rpc rpc_triggeralarm @ waterwellstatic: -",
-    "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -",
     "rpc serverfractionalreloadinsert extra destroy bear @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc setcurrentuser missing destroy spear_wooden.entity @ telephone.deployed: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",

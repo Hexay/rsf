@@ -59,6 +59,14 @@ fn reset(st: &mut State, bots: &[u64]) -> Result<(), String> {
     Ok(())
 }
 
+/// One past the highest existing `r<N>` under `root`: a new `repro up` restarts the window count
+/// (`State::runs`), not the dirs.
+fn next_dir(root: &std::path::Path) -> u32 {
+    let taken = std::fs::read_dir(root).into_iter().flatten().flatten();
+    let max = taken.filter_map(|e| e.file_name().to_str()?.strip_prefix('r')?.parse::<u32>().ok()).max();
+    max.map_or(1, |m| m + 1)
+}
+
 pub fn run(args: Vec<String>) -> Result<(), String> {
     let total = Instant::now();
     let a = parse(args)?;
@@ -79,8 +87,8 @@ pub fn run(args: Vec<String>) -> Result<(), String> {
     st.runs += 1;
     let n = st.runs;
     st.save()?;
-    let dir = cfg.run_dir().join(format!("r{n}"));
-    _ = std::fs::remove_dir_all(&dir);
+    let k = next_dir(&cfg.run_dir());
+    let dir = cfg.run_dir().join(format!("r{k}"));
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let coverage = cfg.root.join("coverage.json");
     let plan = bots::Plan {
@@ -96,16 +104,16 @@ pub fn run(args: Vec<String>) -> Result<(), String> {
     };
     let mut ph = Phases::default();
     let (_, bots, lines) = scenario::record_window(&st.handle, n, &dir, &mut ph, a.keep_bodies, || bots::run(&cfg, &plan))
-        .map_err(|e| if st.alive() { e } else { format!("VANILLA DIED during r{n} ({e}): see {}", st.handle.dir.join("server.log").display()) })?;
+        .map_err(|e| if st.alive() { e } else { format!("VANILLA DIED during r{k} ({e}): see {}", st.handle.dir.join("server.log").display()) })?;
     st.placed.extend(placed(&dir.join("bots")));
     st.save()?;
-    println!("r{n}: {} seed {} — bots {bots}, log {}", script.display(), plan.seed, dir.join("bots/bot.log").display());
+    println!("r{k} (window {n}): {} seed {} — bots {bots}, log {}", script.display(), plan.seed, dir.join("bots/bot.log").display());
     print_vanilla(&dir.join("bots/bot.jsonl"), &lines);
     for x in vlog::exceptions_in(&dir) {
         println!("  vanilla threw: {x}");
     }
     if !st.alive() {
-        println!("VANILLA DIED during r{n}: see {}", st.handle.dir.join("server.log").display());
+        println!("VANILLA DIED during r{k}: see {}", st.handle.dir.join("server.log").display());
     }
     let job = replay::Job {
         exe: &cfg.exe("replay"),
