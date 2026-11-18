@@ -7,7 +7,7 @@ pub mod container_log;
 pub mod contents;
 pub mod cooking;
 pub mod gate;
-mod give;
+pub mod give;
 pub mod moves;
 pub mod removes;
 pub mod save;

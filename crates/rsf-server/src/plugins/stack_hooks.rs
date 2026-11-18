@@ -8,6 +8,19 @@ use super::hooks::call_full;
 use crate::item::Item;
 use crate::item::give::SplitAnswer;
 
+/// OnMaxStackable(item) — end of Item.MaxStackable, `native` computed, for an item in container
+/// `container` (a player's or a loot inventory's: `ints[0]` = which, `ints[1]` = native). An
+/// `int` replaces it (out `ints` = [it, _, 1]).
+pub fn max_stackable(world: &mut World, container: u64, item: &Item, native: i32) -> Option<i32> {
+    if !subscribed(Hook::OnMaxStackable) {
+        return None;
+    }
+    let (owner, which) = super::item_hooks::container_owner(world, container)?;
+    let mut hi = HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };
+    let args = Args { value: item.uid, value2: container, ints: [which, native, 0], item: Some(&mut hi), ..Args::default() };
+    call_full(world, Hook::OnMaxStackable, owner, None, args).filter(|o| o.ints[2] == 1).map(|o| o.ints[0])
+}
+
 /// OnItemSplit(item, split_Amount) — Item.SplitItem past its amount checks, on `holder`'s item (a
 /// player or a loot inventory). A returned `Item` replaces the split (ExitWhenValidType): out
 /// `items` = [the source after the call, it], `ints[1]` = 1, `ints[2]` = 1 with its condition in

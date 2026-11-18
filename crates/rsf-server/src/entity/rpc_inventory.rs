@@ -52,7 +52,7 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     };
     let item = cs.0[from].items[i].clone();
     let locked = item.has_flag(item_flags::IS_LOCKED) || cs.0[from].is_locked();
-    let (max_stack, active) = (cs.0[from].max_stackable(&item).max(1), inv.active_item == uid);
+    let (max_stack, active, from_uid) = (cs.0[from].max_stackable(&item), inv.active_item == uid, cs.0[from].uid);
     let m = MoveArgs { uid, container, slot, amount, modifier };
     if crate::plugins::action_hooks::can_move_item(world, player, &m, None) || locked {
         return Ok(());
@@ -60,7 +60,8 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     if amount <= 0 {
         amount = item.amount;
     }
-    amount = amount.clamp(1, max_stack);
+    let max_stack = crate::plugins::stack_hooks::max_stackable(world, from_uid, &item, max_stack).unwrap_or(max_stack);
+    amount = amount.clamp(1, max_stack.max(1));
     if active {
         update_active_item(world, player, 0);
     }
