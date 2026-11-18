@@ -87,8 +87,10 @@ player inventories and corpses, world items, item contents; arctic multiplier at
 its `Refrigerated` flag, also set when loot spawns, a world item's own item never cold; jobs on an
 item ours has not created yet, e.g. a pinned egg a few frames late, wait for it; no fridges, no
 spoiled swap; without recorded spoil jobs — live play, lockstep world checks, older captures —
-`clocks/spoil_queue.rs` runs vanilla's queue itself: every food item once per frame, `dt` = the
-`Time.time` since its last job, 0 on its first, values moved silently) and
+`clocks/spoil_queue.rs` runs vanilla's queue itself: round-robin, 7 food items a frame for
+vanilla's 0.05 ms budget (recorded jobs: 2–17 a frame), `dt` = the `Time.time` since its last
+job, 0 on its first, values moved silently; one job per item per frame at 240 fps lost every
+deduction above 2^17 s to f32 rounding) and
 livestock `needs` (countdowns, decay, grazing/drinking fill on the recorded AI flags; not
 PersonalSpace, condition or troughs), NPC vending `timeToNextSalesUpdate` (`HourCheck`'s
 countdown; not the interval's end). Live play and older captures (vending: before 2026-11-04):

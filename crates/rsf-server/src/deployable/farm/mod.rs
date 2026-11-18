@@ -1,6 +1,7 @@
 //! Growables and planters (their sim: `crate::farming`), mixing and cooking tables, chicken
 //! coops and farm animals; research tables, repair benches, workbenches.
 
+mod animal;
 mod bench;
 mod coop;
 
@@ -43,6 +44,10 @@ pub fn handler(key: &str) -> Option<Handler> {
 pub enum Timer {
     /// `FarmableAnimal.ClearPettedFlag`
     ClearPetted,
+    /// `FarmableAnimal.QueueHappinessTick`
+    HappinessTick,
+    /// `ChickenCoop.ScheduleWorkQueue`
+    CoopSunCheck,
     /// `Workbench.ExperimentComplete`
     ExperimentComplete,
     /// `ResearchTable.ResearchAttemptFinished`
@@ -62,6 +67,8 @@ fn timer(t: Timer) -> super::Timer {
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
         Timer::ClearPetted => coop::clear_petted(world, e),
+        Timer::HappinessTick => animal::queue_happiness_tick(world, e),
+        Timer::CoopSunCheck => coop::schedule_work_queue(world, e),
         Timer::ExperimentComplete => bench::experiment_complete(world, e),
         Timer::ResearchFinished => bench::research_finished(world, e),
         Timer::RunUpdate => crate::farming::run_update(world, e),
@@ -72,10 +79,11 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
 
 pub fn server_init(world: &mut World, e: Entity) {
     coop::server_init(world, e);
+    animal::server_init(world, e);
     crate::farming::server_init(world, e);
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
-    coop::save(world, e, msg);
+    animal::save(world, e, msg);
     crate::farming::save::save(world, e, info, msg);
 }

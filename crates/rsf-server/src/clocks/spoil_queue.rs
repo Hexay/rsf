@@ -1,6 +1,6 @@
 //! `ItemModFoodSpoiling.foodSpoilItems` run by ours where no capture pins its jobs (live play,
-//! lockstep world checks, captures without ClockTap's spoil records): every food item once per
-//! frame, as vanilla's budget reaches all of them (docs/server/PERSISTENCE.md § Disk form).
+//! lockstep world checks, captures without ClockTap's spoil records): round-robin, a few food
+//! items a frame as vanilla's budget (docs/server/PERSISTENCE.md § Disk form).
 
 use bevy_ecs::component::Mutable;
 use bevy_ecs::prelude::*;
@@ -19,12 +19,30 @@ use crate::loot::{CustomerInventory, LootInventory};
 use crate::sim::SimTime;
 use crate::vehicle::horse_inventory::HorseInventories;
 
-/// `FoodSpoilingWorkQueue.lastUpdated` (`TimeSince` = `Time.time` then, never pruned) and the
-/// holder scan's cache.
+/// Jobs per frame. Vanilla's RunList stops after `server.foodSpoilingBudgetMs` (0.05 ms) of
+/// wall time; the captures' recorded jobs put that at 2–17 items a frame (median ~7). Gotcha:
+/// one job per item per frame at 240 fps loses each deduction to f32 rounding above 2^17 s.
+const JOBS_PER_FRAME: usize = 7;
+
+/// `FoodSpoilingWorkQueue.lastUpdated` (`TimeSince` = `Time.time` then, never pruned), the
+/// round-robin `currentIndex` and the holder scan's cache.
 #[derive(Resource, Debug, Default)]
 pub struct SpoilQueue {
     last: FxHashMap<u64, f32>,
+    current: usize,
     ix: Index,
+}
+
+/// This frame's job indices: `JOBS_PER_FRAME` from `current`, wrapping over `n` items; advances
+/// `current`.
+fn window(current: &mut usize, n: usize) -> Vec<usize> {
+    if *current >= n {
+        *current = 0;
+    }
+    let start = *current;
+    let take = JOBS_PER_FRAME.min(n);
+    *current = (start + take) % n.max(1);
+    (0..take).map(|i| (start + i) % n).collect()
 }
 
 /// port: ItemModFoodSpoiling.FoodSpoilingWorkQueue.RunJob — the seconds since the item's last
@@ -91,7 +109,7 @@ fn run_world(world: &mut World, e: Entity, uids: &[u64], own: bool, q: &mut Spoi
 }
 
 /// port: PersistentObjectWorkQueue.RunList for `foodSpoilItems` (`ServerMgr` BudgetedUpdate),
-/// unbudgeted.
+/// the budget as [`JOBS_PER_FRAME`].
 #[crate::probe::hit]
 pub fn run(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
@@ -104,6 +122,13 @@ pub fn run(world: &mut World) {
         }
     });
     let own = food_world_items(world);
+    let all: Vec<(Entity, u64)> = hs.iter().flat_map(|(e, _, uids)| uids.iter().map(|&u| (*e, u))).chain(own.iter().copied()).collect();
+    let due: Vec<(Entity, u64)> = window(&mut q.current, all.len()).into_iter().map(|i| all[i]).collect();
+    let own: Vec<(Entity, u64)> = own.into_iter().filter(|o| due.contains(o)).collect();
+    for (e, _, uids) in &mut hs {
+        uids.retain(|u| due.contains(&(*e, *u)));
+    }
+    hs.retain(|(e, _, uids)| !uids.is_empty() || own.iter().any(|&(o, _)| o == *e));
     for (e, h, uids) in &hs {
         let (e, uids, q) = (*e, &uids[..], &mut q);
         let spoiled = match h {
@@ -150,5 +175,15 @@ mod tests {
         step(&mut world, 10.03125);
         step(&mut world, 10.0625);
         assert_eq!(left(&world, a), 172800.0 - 0.0625);
+    }
+
+    #[test]
+    fn the_window_runs_round_robin_and_wraps() {
+        let mut current = 0;
+        assert_eq!(window(&mut current, 15), (0..7).collect::<Vec<_>>());
+        assert_eq!(window(&mut current, 15), (7..14).collect::<Vec<_>>());
+        assert_eq!(window(&mut current, 15), [14, 0, 1, 2, 3, 4, 5]);
+        assert_eq!(window(&mut current, 3), [0, 1, 2], "a shrunk list restarts");
+        assert!(window(&mut current, 0).is_empty());
     }
 }

@@ -44,16 +44,6 @@ pub fn drop_active(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(crate::entity::NetworkDirty);
 }
 
-fn short_prefab_name(world: &World, prefab: u32) -> String {
-    let path = world
-        .resource::<Prefabs>()
-        .get(prefab)
-        .map(|p| p.path.to_ascii_lowercase())
-        .unwrap_or_default();
-    let file = path.rsplit('/').next().unwrap_or_default();
-    file.strip_suffix(".prefab").unwrap_or(file).to_owned()
-}
-
 /// port: BasePlayer.LifeStoryLogDeath — `deathInfo` from the death blow (attacker, its distance,
 /// the weapon's short prefab name, the bone), else the last attacker within 60 s.
 #[crate::probe::hit]
@@ -67,22 +57,17 @@ fn death_info(
         last_damage_type: last as i32,
         ..Default::default()
     };
-    let attacker = |d: &mut PlayerLifeStoryDeathInfo, a: Entity| {
-        if let Some(p) = world.get::<Player>(a) {
-            d.attacker_name = Some(p.name.clone());
-            d.attacker_steam_id = p.userid;
-        }
-    };
+    let attacker = |d: &mut PlayerLifeStoryDeathInfo, a: Entity| super::attacker_info::attacker_info(world, a, d);
     match blow {
         Some(b) => {
             if let Some(a) = b.initiator.filter(|a| world.get_entity(*a).is_ok()) {
                 attacker(&mut d, a);
-                if let (Some(p), Some(q)) = (position(world, e), position(world, a)) {
-                    d.attacker_distance = (p - q).length();
+                if let Some(q) = position(world, a) {
+                    d.attacker_distance = crate::entity::bounds::distance(world, e, q);
                 }
             }
             if let Some(w) = b.weapon_prefab {
-                d.inflictor_name = Some(short_prefab_name(world, w));
+                d.inflictor_name = Some(super::attacker_info::short_prefab_name(world, w));
             }
             let bone = world.resource::<StringPool>().name(b.hit_bone).to_owned();
             d.hit_bone = Some(if b.hit_bone != 0 { bone } else { String::new() });
