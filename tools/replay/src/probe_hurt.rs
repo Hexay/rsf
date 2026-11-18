@@ -17,7 +17,11 @@ pub fn enters(recs: &[Rec], origin: f64) -> Vec<(f64, u64)> {
     out
 }
 
+/// Only a window that probed `IsInterested` pins (an empty list then means no enters).
 pub fn pin(pins: &mut Value, recs: &[Rec], origin: f64) {
+    if !recs.iter().any(|r| r.f == "TriggerHurtNotChild.IsInterested") {
+        return;
+    }
     pins["hurt_enters"] = enters(recs, origin).into_iter().map(|(t, userid)| json!({ "t": t, "userid": userid })).collect();
 }
 

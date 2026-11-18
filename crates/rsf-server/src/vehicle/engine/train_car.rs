@@ -44,7 +44,8 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// the front bogie (15 m): the front wheel at its spline point, the rear `distFrontToBackWheel`
 /// back along the track (ServerInit's, from the spawn pose); a rear at the end of the line walks
 /// the front back up from it. The car sits between them; the bogie yaws are the wheel tangents'
-/// signed angles; a fresh car without room is killed (`space_is_clear`). TODO: track user
+/// signed angles; a fresh car without room is killed (`space_is_clear`), as is any car with no
+/// track within 15 m. TODO: track user
 /// registration.
 #[crate::probe::hit]
 fn spawn(world: &mut World, e: Entity) {
@@ -54,7 +55,11 @@ fn spawn(world: &mut World, e: Entity) {
     let front = pos + u::rotate(rot, car.front_bogie);
     let rear = pos + u::rotate(rot, car.rear_bogie);
     let front_to_back = u::magnitude(front - rear);
-    let Some((s, at)) = train_track::find_track_near(tracks, front, 15.0) else { return };
+    let Some((s, at)) = train_track::find_track_near(tracks, front, 15.0) else {
+        // `killofftracktrains` (default true), loading or not.
+        crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::KillMessage, 0.0);
+        return;
+    };
     let forward = u::rotate(rot, v3(0.0, 0.0, 1.0));
     let (mut front_at, mut front_tan) = train_track::position_and_tangent(tracks, s, at, forward);
     let back = train_track::move_along(tracks, s, at, forward, -front_to_back);
@@ -77,6 +82,7 @@ fn spawn(world: &mut World, e: Entity) {
         tf.rotation = stored.euler;
     }
     world.entity_mut(e).insert((stored, yaws));
+    crate::entity::colliders::move_colliders(world, e);
     if !world.contains_resource::<crate::stability::LoadingSave>() && !space_is_clear(world, e) {
         crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::KillMessage, 0.0);
     }
@@ -85,7 +91,7 @@ fn spawn(world: &mut World, e: Entity) {
 /// port: TrainCar.SpaceIsClear — no `Vehicle World` collider in the car's `WorldSpaceBounds` but
 /// its own or its children's (`ColliderIsPartOfTrain`). npcw1: vanilla kills neither workcart.
 #[crate::probe::hit]
-fn space_is_clear(world: &World, e: Entity) -> bool {
+pub(crate) fn space_is_clear(world: &World, e: Entity) -> bool {
     use rsf_physics::{Obb, QueryFilter, Volume};
     let Some(b) = crate::entity::bounds::world_bounds(world, e) else { return true };
     let obb = Obb { center: b.position, rotation: b.rotation, half: b.extents };

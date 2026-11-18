@@ -114,10 +114,13 @@ pub fn force_update(world: &mut World, player: Entity) {
         let list = triggers(world, host);
         state.resize(list.len(), TriggerState::default());
         for ((t, on), st) in list.iter().zip(state.iter_mut()) {
-            let inside = *on && occupants(world, host, t).contains(&player);
+            // An off trigger still tracks the overlap (as `frame` does): a pinned enter next step
+            // takes a player teleported in while it was off.
+            let overlaps = occupants(world, host, t).contains(&player);
+            let inside = *on && overlaps;
             let was = st.entered.contains(player);
             st.seen.retain(|&p| p != player);
-            if inside {
+            if overlaps {
                 st.seen.push(player);
             }
             if was && !inside {

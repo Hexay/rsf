@@ -1,13 +1,13 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles37` (from fix-vehicles36 d56efcde), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles38` (from fix-vehicles37 b85cc483), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
 
-fix-vehicles37, fix-vehicles36: none (fix-vehicles35's trains file still applies).
+fix-vehicles38, fix-vehicles37, fix-vehicles36: none (fix-vehicles35's trains file still applies).
 
 fix-vehicles35: `out/truth-stage/veh35/trains.1000.12345.json` → `out/truth/26139947/trains.1000.12345.json`
 (TrainDump; without it workcarts keep their spawn-point pose).
@@ -119,6 +119,31 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     too (the convar is `heli.lifetimeminutes`): both keep 30 min, not a cause.
 
 ## Open (in the brief's order)
+
+- vehicles38 (1 Regress-Accept: social2-poi-s38):
+  - s38 73 vs 55: per-action diff (d56efcde vs b85cc483 binaries) = 18 heli-death rows, not sinks
+    (probe_sinks fixed 3 rows). Two causes: (1) `hurt::force_update` dropped a teleported player from
+    an off trigger's `seen`, so the next step's pinned enter missed it; (2) an observed heli's
+    velocity sign misses vanilla's enters (u2 32.84 missing, 36.38 extra). Fix: with the probe
+    present the pins decide (`hurt_pins::due` → `Some`), else the old velocity path. Every s38 heli
+    kill now lands within a 16 Hz step of vanilla's `IsInterested` (+0.7044 save gap). differ 53.
+  - The accept: conn 1 #42 "missing spawn player" = the replay's 12 m label rule. Vanilla sends the
+    teleported player's own EntityPosition before the frame's Entities (tap 30.9959 < 30.9963, all
+    s38 teleports to -308,16,-298); ours sends it at the frame's end. Hidden before because ours
+    killed u0 at the teleport (30.997; vanilla 31.070, ours now 31.046). An immediate send at
+    teleport is NOT vanilla's rule everywhere: alloweditems-crateuid-s7 conn 4's far teleport
+    (9.444) sends none; same for a respawn (s38 conn 1 35.80 sends, conn 8 0.415 does not).
+    Tried both, reverted (+2/+1 differ on combat3-groundwatch-s40 / alloweditems). Open.
+  - Conn 1 #76 extra sink destroys (pile 29700 at 40.947): ours, not windowing. Vanilla's conn 1
+    left that area's groups at 40.851–40.854; ours at 40.974 (enter 40.858 vs 40.805). Root: the
+    respawn at 35.80 — vanilla's 5 s `UpdateNetworkGroup` invoke starts at 35.80 (own EntityPosition
+    35.805), ours at the next client tick 35.858 (+ an immediate own GroupChange vanilla lacks).
+    Player-network area, not vehicles.
+  - Trains: `spawn` moves the colliders after the snap (they stayed at the spawn point);
+    tests/train_space.rs (ignored, real bake) checks the workcart's 14 Vehicle World parts follow,
+    `space_is_clear` holds, and a second car there is not clear (A/B: without the move, a car spawned
+    6 m above the track has 0 hits in its bounds). `killofftracktrains` ported. Still TODO:
+    Terrain-layer track candidates, couplings.
 
 - vehicles37 (no Regress-Accept):
   - Heli kill triggers between poses: `UNSEEN_AWAKE` (fitted 0.65 s) gone. Measured on an own

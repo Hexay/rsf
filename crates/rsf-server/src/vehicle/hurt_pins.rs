@@ -1,8 +1,9 @@
-//! Vanilla's hurt-trigger enters (`rsf.pins` `hurt_enters`, tools/replay probe_hurt.rs): an unseen
-//! heli's kill triggers. A grounded heli with no driver never sleeps (heli-kill repro r1: 33 s,
-//! `Reserved7` never set): its wheels jitter `linearVelocity.y` across 0 every few 16 Hz steps, and
-//! only its network subscribers get the poses. In a gap with none, ours replays the recorded
-//! enters (`TriggerHurtNotChild.IsInterested` true) instead of the unseen jitter.
+//! Vanilla's hurt-trigger enters (`rsf.pins` `hurt_enters`, tools/replay probe_hurt.rs) drive a
+//! heli's kill triggers in a window that probed them. A grounded heli with no driver never sleeps
+//! (heli-kill repro r1: 33 s, `Reserved7` never set): its wheels jitter `linearVelocity.y` across 0
+//! every few 16 Hz steps, unseen between poses and not exact on them (the velocity sign is read off
+//! recorded poses; social2-poi-s38 kills 32.84 / 36.38). So the recorded enters
+//! (`TriggerHurtNotChild.IsInterested` true) stand for the jitter whenever present.
 
 use bevy_ecs::prelude::*;
 use serde::Deserialize;
@@ -22,14 +23,15 @@ const STEP: f64 = 0.0625;
 /// A pinned player this far from a heli entered another trigger.
 const NEAR: f32 = 12.0;
 
-/// Whether a pinned enter of a player next to `heli` falls in the physics step at `now`.
-pub fn due(world: &World, heli: Entity, now: f64) -> bool {
-    let Some(pins) = world.get_resource::<SpawnPins>() else { return false };
-    let Some(at) = world.get::<Transform>(heli).map(|t| rsf_physics::Vec3::from(t.position)) else { return false };
-    let users: Vec<u64> = pins.vehicles.hurt_enters.iter().filter(|h| (h.t - now).abs() <= STEP / 2.0).map(|h| h.userid).collect();
+/// Whether `heli`'s kill triggers are on in the physics step at pins-clock `now`: a pinned enter of
+/// a player next to it falls in the step. None: the window has no enter probe.
+pub fn due(world: &World, heli: Entity, now: f64) -> Option<bool> {
+    let enters = world.get_resource::<SpawnPins>()?.vehicles.hurt_enters.as_ref()?;
+    let users: Vec<u64> = enters.iter().filter(|h| (h.t - now).abs() <= STEP / 2.0).map(|h| h.userid).collect();
     if users.is_empty() {
-        return false;
+        return Some(false);
     }
-    let Some(mut q) = world.try_query::<(&Player, &Transform)>() else { return false };
-    q.iter(world).any(|(p, tf)| users.contains(&p.userid) && (rsf_physics::Vec3::from(tf.position) - at).length() <= NEAR)
+    let Some(at) = world.get::<Transform>(heli).map(|t| rsf_physics::Vec3::from(t.position)) else { return Some(false) };
+    let Some(mut q) = world.try_query::<(&Player, &Transform)>() else { return Some(false) };
+    Some(q.iter(world).any(|(p, tf)| users.contains(&p.userid) && (rsf_physics::Vec3::from(tf.position) - at).length() <= NEAR))
 }
