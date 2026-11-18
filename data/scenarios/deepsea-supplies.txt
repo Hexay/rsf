@@ -1,0 +1,12 @@
+# Deep sea signal computer supplies (docs/server/EVENTS.md § Deep sea): deepsea-cycle's opening,
+# then the newest ExcavatorSignalComputer charged to just under 600 (no run waits the 360+ s of
+# 1/s charge), its ChargeThink sets Reserved7, `RequestSupplies` calls the plane (drop point ± 3 m),
+# `StopTransmitting` 5 s later; the plane's dump lines carry its drop position.
+1 weather.ocean_scale 0
+2 rsf.deepsearefs
+40 deepsea.open
+4500 rsf.tag sc ExcavatorSignalComputer
+4502 rsf.set sc chargePower 599.5
+4560 rsf.call sc RequestSupplies none
+5600 deepsea.settimetowipe 20
+36-8500/32 rsf.dumpev

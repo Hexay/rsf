@@ -1,4 +1,4 @@
-# Events handover (fix-events34)
+# Events handover (fix-events35)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -188,6 +188,25 @@ Docs:
   - Vanilla drift: deepsea4/5 (same tap, identical to each other) lose deepsea3's f3235
     `RustNavMeshAgent.SampleConnectedPositions` draw; island group points differ from the f3300
     dump on (deepsea4 32120/33624, all MetalDetectorSource). deepsea3 stays the default.
+- fix-events35:
+  - **deepsea4 32120 → 33624/33624** (deepsea3 33937 still): spawn groups' `create` keeps
+    CreateEntity's quaternion as `StoredRotation`. The Euler round trip moved a dock dwelling's deck
+    by ulps; at |x| ≈ 4800 the drop ray's hit moved 1e-3, the detector sat 1e-5 above the deck,
+    every LOS to ground failed and it died. Found with vanilla det-spawns (out/ev35/ds6) vs ours;
+    dwelling euler bits matched det-end.sav (`replay statediff a a --show <id>`).
+  - **The f3235 drift is the tap's own doing** (EVENTS.md § Deep sea gotcha): ds7 = old tap source
+    (worktree /srv/agents/work/rf-ev35-oldtap at 621de8fa) reproduces deepsea3 exactly; ds6 =
+    current tap, same install = deepsea4 through f3420; ds8 bisect: the ScenarioDeepSea dump-line
+    change alone flips it (not the FogMachine RandTap site). Agent: Boar 7172 (rand.jsonl `ent`),
+    hurt f2866, post-hurt sample f3235 vs f3251.
+  - **RequestSupplies** checked: out/ev35/supplies1 46850/46905 (data/scenarios/deepsea-supplies.txt,
+    `rsf.set`/`rsf.call` hooks in `excavator_signal`); the rest = the close not killing plane + drop.
+  - **Seed scan** (`tools/map-scan.sh`, `cargo run -p rsf-map --example monuments -- <map>`, maps in
+    out/ev35/mapscan): 3500/12345 has launch_site_1 + excavator_1 (approved fallback); 3500/2026
+    and 4000/12345 launch site only; 3000 seeds 12345, 2026, 1, 2, 3 neither. A 10-seed 3000 scan
+    (out/ev35/mapscan2.log) was still running at handover. `tools/map-sav.sh` clamps MIN_SAVES ≥ 2.
+  - Pre-existing (same on the unfixed binary): ch47 5427/7393, ch47_reinforce 1117/3592 (first
+    diff dump 21 `_aimDirection`); not caused here, not diagnosed.
 
 ## World checks
 
@@ -204,7 +223,8 @@ Docs:
 | keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
 | ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events30) |
 | puzzle radiation (out/ev31/puzrad3) | 197/197 over 186 dumps |
-| deep sea cycle (out/ev32/deepsea3) | 33937/33937 over 236 dumps (also with `RSF_DEEPSEA_NAV=1`); out/ev34/deepsea4 32120/33624 (vanilla drift, signal lines exact) |
+| deep sea cycle (out/ev32/deepsea3) | 33937/33937 over 236 dumps (also with `RSF_DEEPSEA_NAV=1`); out/ev34/deepsea4 33624/33624 (fix-events35) |
+| deep sea supplies (out/ev35/supplies1, `RSF_DEEPSEA_CYCLE`) | 46850/46905 over 265 dumps (close kills, TODO) |
 
 fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` binary: vehicles
 24865/25208, v2 4611/4611, v3 637/637, v4 635/637, boats 6674/6674, kayak 637/637, mlrs 799/903,
@@ -237,14 +257,19 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
   islands register no navmesh (live navigation only).
 - fix-events34: nothing for out/truth or out/physics. Rebuild shared tap bins (ScenarioDeepSea:
   a signal computer's group spawn line adds `<flags> <chargePower>`).
+- fix-events35: nothing to install (no truth, physics or tap changes).
 
 ## Next
 
 1. Deep sea TODOs (EVENTS.md § Deep sea): notification, planter boxes, edge radiation volumes;
-   `RequestSupplies` check (a scenario that waits for charge 600 or `rsf.set`s chargePower, then
-   `rsf.call` it; the plane's drop position dumped). The deepsea4 drift: why vanilla's f3235 nav
-   draw went (ghost ship scientists, Scientist2FSM unported) and whether a new default capture
-   is needed. Check `deepsea_cycle_matches_vanilla` (full; tap bin out/tap-bin/ev34).
+   the close's kill of the supply plane/drop (supplies1 dump 195 on). Check
+   `deepsea_cycle_matches_vanilla` (full; tap bin out/tap-bin/ev34).
+   New world: finish reading out/ev35/mapscan2.log; a 3000 seed with both monuments beats
+   3500/12345 (approved fallback). Bakes under out/<world> dirs only; estimate disk first (a 1000
+   world's scene dump is 5 MB, 2000's 23 MB: ∝ area; colliders/building/occlusion are build-wide,
+   tens of MB).
+   Spawn groups' StoredRotation (fix-events35) touches every group spawn's colliders: run the
+   spawn/loot regress entries in the gate.
    Negative result: ignoring the same frame's spawns in the space check fixed some ore points
    and broke barrels'; the ore diffs were census draw order (gatherfarm's frame_span fix).
 2. Toasts unchecked (no connection in lockstep). `NoPlayersIOReset`: caboose only (trains line).

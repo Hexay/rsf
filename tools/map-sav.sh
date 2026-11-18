@@ -12,6 +12,8 @@ out=${OUT:-out/m2-$(vanilla_build)}
 seed=${SEED:-12345}
 size=${SIZE:-1000}
 min=${MIN_SAVES:-4}
+# settled compares the last two counts
+[ "$min" -lt 2 ] && min=2
 mkdir -p "$out" || exit 1
 out=$(realpath "$out")
 log=$out/vanilla.log
