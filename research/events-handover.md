@@ -310,6 +310,43 @@ Docs:
     itemphys-poses-s40, world-paint, inv3-corpseuids-s8, worlditem-spoil, combat4-hurtparent-s16):
     10 pass, 9 better (not `--update`d). Clippy set clean, porttags lint clean.
   - Next: the boat crews' death at the close (above), then NPC LateSpawn count; goal 4 untouched.
+- fix-events40 (base fix-events39 27d1de78, master 418f42e4 + aa6a7bd2 merged; ungated push):
+  - **ServerRHIBS**: `RegisterRHIBs` (`deep_sea_open::ServerRhibs`); `GetAllDeepSeaEntities` kills
+    the boats after islands, ghost ships, cities; cleared at each pass end.
+  - **Boat crews**: `BoatAI.KillAllRemainingScientists` on the boat's `OnDismountAll`
+    (`dismount_all_players` → `boat_ai::kill_all_remaining_scientists`; Die + corpse; it stays
+    subscribed after `RemoveAI`; TODO `BoatDied`). Riders of Parent/ParentAIOnly seats
+    (`mountSyncType`, `vehicle::mount::parent_seat`) count as parented in the kill list (ours
+    keeps riders unparented). ds39: corpses 50/50, backpacks 50/50.
+  - **Boat storage**: `MotorRowboat.DoServerDestroy` drops `storageUnitInstance`
+    (`vehicle::loot::drop_storage_unit`); `StorageContainer.DropItems` honours `dropFloats`
+    (`item_drop_buoyant`, `loot::drop_items`); a parented storage's drop point/rotation is world
+    space. ds39 buoyant 12/12.
+  - **Spawn-group roots with own children** (a dock's rowboat): `children::spawn_for_group`
+    spawns them all (was: none); boat groups lost their explicit `spawn_for`.
+  - Scores (deepsea3, after both merges): cycle 33936/33937, NAV 33936/33937, supplies1
+    46849/46850, sci2 ≤1 cm 64819 (exact 59388; master's navmesh work). ds39 NAV 33623/33624.
+    Remaining diff: dump 195, vanilla's manager still Busy: pass 1 yields 813 vs 833.
+  - Pass-1 gap (ds39 root kinds): scientist2 25/35, rowboat 0/2, oil_barrel 3/6, sulfur-ore 0/3,
+    crate_cannons 0/2, elevator lift 0/1. Measured causes:
+    - LateSpawn scientists: ruins_b/c/d NPCSpawners (2 each in vanilla) spawn none — island
+      navmesh (ind 9 for ruins_d) is built, the dwelling's 118 colliders are tile sources at
+      registration, yet `SamplePosition(2 m)` misses at vanilla's spawn points (-7026,~3,423),
+      (-7034,~2,429). An island tile build/sample issue (NPC navbuild owner).
+    - Rowboats: vanilla's `SpawnGroup.Clear` retires a spawn moved beyond
+      `setFreeIfMovedBeyond` (drifted dock rowboats die later as roots); truth dumps the box as
+      null for all groups and ours' rowboats don't drift. Needs the dumper + boat bodies.
+    - oil_barrel/ore/cannon crates/lift: not investigated.
+  - Holds (pre-second-merge binary): launch 738/738, excavator 366/366, airdrop 67/67, bradley
+    2065/2065, road 880/880, doors 442/18/0/153; after it: airdrop, bradley, road again equal.
+    Clippy set clean, porttags lint clean, targeted lib tests (deep_sea, dismount, loot, drop,
+    children, mount) pass. Regress (vehicles3-deepsea, netvis-dismountkill, mount-dpvshallow,
+    mount-staletick, deaths3-mountpickup-s33, decay-vehicles-s20, hurt2-helikill-s1,
+    deaths2-carrepel-s31, drops-backpack-s21, vehicles2-ramleave): 10 pass, none changed.
+  - Merge gotcha: master's `OnContainerDropItems` hook and `dropFloats` share `drop_items`'
+    `single` (= LootContainer || (≤1 item && !dropFloats), vanilla's condition).
+  - Tooling: out/ev40/ds.sh (ds39 NAV run + ours' det-spawns) and killdiff.py (kill counts per
+    prefab vs vanilla's det-spawns).
 
 ## World checks
 
@@ -326,8 +363,8 @@ Docs:
 | keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
 | ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events36) |
 | puzzle radiation (out/ev31/puzrad3) | 197/197 over 186 dumps |
-| deep sea cycle (out/ev32/deepsea3) | 33932/33937, NAV 33933/33937 (fix-events39: the close ends early, § fix-events39) |
-| deep sea supplies (out/ev35/supplies1, `RSF_DEEPSEA_CYCLE`) | 46845/46850 (fix-events39, same cause) |
+| deep sea cycle (out/ev32/deepsea3) | 33936/33937, NAV 33936/33937 (fix-events40: the close still ends 20 yields early, § fix-events40) |
+| deep sea supplies (out/ev35/supplies1, `RSF_DEEPSEA_CYCLE`) | 46849/46850 (fix-events40, same cause) |
 | launch site (w3500, out/ev37/launch2) | 738/738 over 124 dumps (fix-events39) |
 | excavator (w3500, out/ev37/exc1) | 366/366 over 74 dumps (fix-events39) |
 
