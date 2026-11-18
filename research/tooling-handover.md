@@ -1,41 +1,34 @@
-# Replay tooling handover (fix-tool1)
+# Replay tooling handover (fix-tool3)
 
-Branch `fix-tool1` (worktree `/srv/agents/work/rf-tool1`), based on origin/master e21ff79b.
-Docs: docs/net/REPLAY.md § How it works (uid sequence; `gone`).
+Branch `fix-tool3` (worktree `/srv/agents/work/rf-tool3`), based on origin/master 048e10fb.
+Docs: docs/net/PROBES.md § Ours, docs/net/REPRO.md. Previous handover (fix-tool1): git history.
 
 ## Done
 
-- DoPlace net ids: `entity::id_pins::before_place` (called from `building::spawn::spawn_construction`)
-  takes the uid of the nearest unclaimed fresh world pin (`at` set) of the placed prefab within
-  0.5 m, via `NetIds::take_next_as`. Chosen over mapping draw tags through the idmap: the idmap
-  only exists after the replay, while a pinned id lines up everything keyed by net id (DoTick
-  jitter, `rand` tags, wire ids). Test: `tests::net_ids::a_doplace_takes_the_nearest_fresh_pin_of_its_prefab_once`.
-- `gone` spares end-save survivors: `multi_pins::spare_survivors` (with `--save-end`). A bot's
-  death right before a window moves its items into a backpack; vanilla sends `EntityDestroy` for
-  their held entities (subscriber leave), and `world.rs` read that as a kill, so ours killed them
-  at startup and its end save lacked them. Not fixable by save time: hunt-9 s39's start save
-  predates its start mark and grazed grass 29570 really died in between.
+- Empty `probe.fns.json` in repro-io runs was never a regression: every repro-io run back to
+  repro-io23 has it. probes-io.toml names rsf-io graph ports (`rsf_io::trace::traced`, which only
+  the vector harness listened to) and rsf-server ports that carry `#[hit]` only. Neither records.
+- rsf-io `traced` → server probes: `Io::probe` (`trace::Sink`), `probe::io_sink`, attached in
+  `io::with_io_lent`. Armed list = `#[port]` registry + `rsf_io::trace::names()` (build.rs
+  literals + hand `COMPUTED`; test `computed_sites_listed` guards the count).
+- `probe.fns.json` also has `config` and `hit_only`. The replay prints `== probes: N of M config
+  fns armed; unarmed: …` (stderr and report.txt).
+- `TeslaCoil.Discharge` (server side) `#[hit]` → `#[port(this = e)]`.
+- Repro run dirs continue past the highest existing `r<N>`. Window markers keep `State::runs`.
 
 ## Evidence
 
-- io-crafter (`out/botfarm/repro-io25/r4`, offline; command = the `repro:` line in its replay.log):
-  on fix-io28 + this: crafter 33169 = vanilla's, storage contents equal (8 crafts), actions 1/41
-  (the known doplace), state missing only chicken.corpse + keycard.entity (keycard: a monument
-  keycard spawn ours doesn't make). Before: crafter 33166, 3 storage diffs, 9 missing.
-- Filtered regress (master + this): building-demolish-s1, build2-portal, decay-foundation-s24,
-  held-loot-s39, drops-backpack-s9, deaths3-prevlives-s3, siege-wire-s2, items2-uids-s8,
-  ids3-spoil, spawns-unsaved-s4, alloweditems-workbench-s39: all pass.
-
-## Gotchas
-
-- A first "gone empty for live saves" attempt failed alloweditems-workbench-s39 by one
-  overgrazedarea (the real kill above); the base-vs-new state group diff found it.
-- `take_next_as` is a no-op when ours already issued the id (s39: ours' item_create took 45790,
-  vanilla's foundation id), so a placement after an extra take of ours still drifts.
-- A placed entity whose first snapshot is already parented isn't a world pin (`world.rs` skips
-  parented roots): its DoPlace gets no id pin.
+- io31 tesla window (`out/botfarm/repro-io31/up2-r1-tesla`, offline, `--probes data/probes-io.toml`,
+  `+moderatorid 7656119000000000{0,1,2}`): before = 0 paired, 18107 unprobed; after = 25/49 armed,
+  7 paired, 0 unequal, 30 actions 0 differ. Output in `out/tool3/tesla2`.
+- Regress arms the default data/probes.toml, which has no rsf-io fns. ballista-r10 (972 probes≠)
+  and clocks3-relations (0) are unchanged.
 
 ## Open
 
-- io-jitter capture was overwritten (crafter run reused the dir); not re-checked live.
-- keycard.entity 33168 (monument keycard held entity) and chicken.corpse 33179 missing in io-crafter.
+- 18k vanilla `ItemModFoodSpoiling+FoodSpoilingWorkQueue.DeductTimeFromFoodItem` records per io
+  window are unported and stay unarmed. The rest of `hit_only` (AutoTurret.SetTarget/TargetTick,
+  Elevator.*, DigitalClock.RPC_SetAlarms, …) needs `#[port]` per fn. A blanket `#[hit]` →
+  record would change data/probes.toml regress probes≠.
+- Liquid splash targets' `<class>.WantsSplash`/`DoSplash` are not listed in `trace::names()`. They
+  count only once ours records them.
