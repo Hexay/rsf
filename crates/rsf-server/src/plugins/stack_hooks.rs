@@ -18,7 +18,7 @@ pub fn survey_charge(world: &World, charge: Entity) -> Option<rsf_plugins::Entit
 pub fn survey_gather(world: &mut World, charge: Option<&rsf_plugins::EntityInfo>, item: &mut Item) {
     let Some(charge) = charge.filter(|_| subscribed(Hook::OnSurveyGather)) else { return };
     let mut hi = HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };
-    super::hooks::call_as(world, Hook::OnSurveyGather, charge.clone(), None, Args { item: Some(&mut hi), ..Args::default() });
+    super::hooks::call_as(world, Hook::OnSurveyGather, *charge, None, Args { item: Some(&mut hi), ..Args::default() });
     (item.amount, item.skin) = (hi.amount, hi.skin);
 }
 

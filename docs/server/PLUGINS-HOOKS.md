@@ -189,22 +189,22 @@ names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in)
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 233; of the subscribed, 214.
-  Unfired subscriptions 226 (regenerate: `out/plugins31/audit.sh`: fired = the `hooks!`
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 239; of the subscribed, 220.
+  Unfired subscriptions 202 (regenerate: `out/plugins32/audit.sh`: fired = the `hooks!`
   names + RsfHost's `CallHook` literals). The opj is a later build's: its injection points are
   read against 26139947's IL (`ProcessStartReload` = our build's `StartReload`).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
   add/remove pair (after the message), CanAcceptItem (asked on a pre-move copy), OnTick (per sim
   step), OnServerUserSet/Remove (commands only; users loaded from cfg at boot are not in the host's
   `ServerUsers.users`, so unbanning one fires no OnUserUnbanned). The rest of the table: at the point.
-- Not fired, ≥4 subscribers: OnNpcTarget 9 (no AI port), OnEntityEnter 8 (triggers),
-  OnEntitySaved 5, OnMapMarkerAdded 5 (no Server_AddMarker port), CanNetworkTo (nine `&World`
-  callers), OnItemSplit (item methods without a world), OnSamSiteTarget (no SamSite port),
-  OnNpcConversationEnded, OnExcavatorGather (4 each). OnCorpsePopulate fires at NPCPlayer's
-  CreateCorpse only; its Gen2 State_Dead.StartRagdoll site is not wired. At 3: OnEntityReskin (no reskin port), OnEventTrigger (`this` is the
-  TriggeredEventPrefab component), OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv,
-  e.g. OnCardSwipe (no ServerCardSwiped port), OnSurveyGather (our charge is killed before its
-  drops: no proxy), OnTurretToggle (SetIsOnline is in rsf-io, no host callback).
+- Not fired, ≥4 subscribers: OnNpcTarget 9 (no AI port), OnEntitySaved 5, OnMapMarkerAdded 5
+  (no Server_AddMarker port), OnSamSiteTarget (no SamSite port), OnNpcConversationEnded,
+  OnExcavatorGather (4 each). Partial sites (rows above): OnEntityEnter (turret and vehicle hurt
+  triggers only), OnItemSplit (not in ItemContainer.Take), OnMaxStackable (not in Item.CanStack
+  and the single-container placements). OnCorpsePopulate fires at NPCPlayer's
+  CreateCorpse only; its Gen2 State_Dead.StartRagdoll site is not wired. At 3: OnEntityReskin (no
+  reskin port), OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv, e.g. OnCardSwipe (no
+  ServerCardSwiped port), OnTurretToggle (SetIsOnline is in rsf-io, no host callback).
   rsf-deploy hooks go through a defaulted env method (`VendingEnv::on_transaction`,
   `TrapEnv::on_trigger`, `MannequinEnv::plugin_refuses`): the vector harness keeps the default.
 
