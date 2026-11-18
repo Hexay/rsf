@@ -73,6 +73,7 @@ fn sync(world: &World, e: Entity, b: &mut Brain) {
 /// port: AutoTurret.SetTarget
 #[crate::probe::hit]
 pub fn set_target(world: &mut World, e: Entity, b: &mut Brain, new: Option<Entity>) {
+    let _p = crate::probe::call(world, "AutoTurret.SetTarget", |w| super::probe_sites::set_target(w, e, Some(b.aim_dir), b.target, new, target_visible(w, e)));
     if crate::plugins::action_hooks::turret_target(world, e, new) {
         return;
     }

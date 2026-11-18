@@ -5,6 +5,7 @@
 
 pub mod aim;
 pub(crate) mod fire;
+pub mod probe_sites;
 pub mod replay;
 pub mod scan;
 mod schedule;

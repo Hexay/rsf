@@ -4,9 +4,8 @@
 
 use std::collections::{HashMap, VecDeque};
 
-use serde::Deserialize;
-
 use rsf_physics::{Vec3, v3};
+use serde::Deserialize;
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Tick {
@@ -238,10 +237,12 @@ pub struct ClockPins {
     /// Vanilla's `Time.time` at the pins' clock origin: frames run on the pins' clock, as packets.
     #[serde(default)]
     pub frame_origin: Option<f64>,
-    /// EnvSync's networked `dateTime` samples: (index in `frames` of vanilla's frame then, value)
-    /// (`metabolism::tod::pin_phase`).
+    /// EnvSync's networked `dateTime`: (index in `frames` of vanilla's frame then, value) (`tod_phase`).
     #[serde(default)]
     pub tod: Vec<(u32, i64)>,
+    /// The same as (send time on the pins' clock, value), for captures without `frames`.
+    #[serde(default)]
+    pub tod_t: Vec<(f64, i64)>,
     /// Per `draws` site, each call's loot container (`loot` records; `rand::Draws::tagged`).
     #[serde(default)]
     pub draw_tags: HashMap<String, Vec<u64>>,

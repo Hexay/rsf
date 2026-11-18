@@ -1,4 +1,4 @@
-# Events handover (fix-events34)
+# Events handover (fix-events36)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -188,6 +188,54 @@ Docs:
   - Vanilla drift: deepsea4/5 (same tap, identical to each other) lose deepsea3's f3235
     `RustNavMeshAgent.SampleConnectedPositions` draw; island group points differ from the f3300
     dump on (deepsea4 32120/33624, all MetalDetectorSource). deepsea3 stays the default.
+- fix-events35:
+  - **deepsea4 32120 → 33624/33624** (deepsea3 33937 still): spawn groups' `create` keeps
+    CreateEntity's quaternion as `StoredRotation`. The Euler round trip moved a dock dwelling's deck
+    by ulps; at |x| ≈ 4800 the drop ray's hit moved 1e-3, the detector sat 1e-5 above the deck,
+    every LOS to ground failed and it died. Found with vanilla det-spawns (out/ev35/ds6) vs ours;
+    dwelling euler bits matched det-end.sav (`replay statediff a a --show <id>`).
+  - **The f3235 drift is the tap's own doing** (EVENTS.md § Deep sea gotcha): ds7 = old tap source
+    (worktree /srv/agents/work/rf-ev35-oldtap at 621de8fa) reproduces deepsea3 exactly; ds6 =
+    current tap, same install = deepsea4 through f3420; ds8 bisect: the ScenarioDeepSea dump-line
+    change alone flips it (not the FogMachine RandTap site). Agent: Boar 7172 (rand.jsonl `ent`),
+    hurt f2866, post-hurt sample f3235 vs f3251.
+  - **RequestSupplies** checked: out/ev35/supplies1 46850/46905 (data/scenarios/deepsea-supplies.txt,
+    `rsf.set`/`rsf.call` hooks in `excavator_signal`); the rest = the close not killing plane + drop.
+  - **Seed scan** (`tools/map-scan.sh`, `cargo run -p rsf-map --example monuments -- <map>`, maps in
+    out/ev35/mapscan): 3500/12345 has launch_site_1 + excavator_1 (approved fallback); 3500/2026
+    and 4000/12345 launch site only; 3000 seeds 12345, 2026, 1, 2, 3, 7, 42, 100 neither
+    (out/ev35/mapscan2.log). Scan stopped at handover; 3000 seeds 1337, 2024, 31337, 99999 not
+    done (restart: `SERVER_DIR=… OUT=out/ev35/mapscan tools/locked.sh vanilla sh tools/map-scan.sh
+    3000.1337 3000.2024 3000.31337 3000.99999`). `tools/map-sav.sh` clamps MIN_SAVES ≥ 2.
+  - Pre-existing (same on the unfixed binary): ch47 5427/7393, ch47_reinforce 1117/3592 (first
+    diff dump 21 `_aimDirection`); fixed in fix-events36 (truth, not code).
+- fix-events36:
+  - **ch47 5427 → 6081/6081, ch47_reinforce 1117 → 1552/1552**: data, not code. veh27's ch47.json
+    stage (installed 2026-11-18 02:34) was dumped on world 1000/1 (`tools/truth-run.sh` defaults to
+    `SEED=1`), so its `landingZones` were another world's: `closest_landing_zone` returned a far
+    zone, no aim override. out/ev36/stage/ch47.json = installed + events9's landingZones (nothing
+    else differed); main installed it (old kept as ch47.json.veh27).
+  - **Deep sea close (supplies1 46850/46905 → 46850/46850)**: `GetAllDeepSeaEntities` adds the
+    global and limbo groups' members before the grid cells; ours swept everything by net id, so the
+    plane and drop (global broadcast, high ids) died ~900 frames late (`deep_sea_close.rs`).
+  - **Merge fix-events35m (5d636530)**: vehicles29's gib names + debris fire merged with
+    events35's gib ignore groups.
+  - **Launch site `BradleySpawner`** (`bradley/spawner.rs`, BRADLEY.md § Launch site): truth
+    BradleyDump `launchSite` (new), `RuntimePath` gains speed zones and `base` (BasePath rand
+    site), `drive.rs` speed-zone cap, scientists' `RoadSpawned` off. Capture out/ev36/launch1
+    (data/scenarios/launch-site.txt; its kill steps found no Bradley: vanilla's `Start` is at the
+    start frame, the spawn at f96). `launch_site_matches_vanilla` 0/242: everything but the hull's
+    `pos.y` matches at dump 2 (fixed: SimTime → `start::time`, spawner in the late-invoke slot,
+    `interest=` empty for a BasePath); first diff = body physics `pos.y` (−3e-2). Each run ~25 min
+    (3500 world load); run with `RSF_WORLD_M2=out/w3500-12345/m2/proceduralmap.3500.12345.289
+    RSF_WORLD_TRUTH=…/truth RSF_WORLD_COLLIDERS=…/physics/colliders5.bin
+    RSF_WORLD_PLACEMENT=…/building/placement.json RSF_WORLD_PRUNER=<missing file>`.
+  - **Seed scan done**: 3000 seeds 1337, 2024, 31337, 99999 have neither monument
+    (out/ev35/mapscan3.log). World = 3500/12345 (approved).
+  - **Heli main physx 2072/2073** (HelicopterDebris#1 at dump 105, y −494, ours one dump longer)
+    on fix-events36 before and after the vehicles29 merge: not the merge. Not diagnosed. No
+    shared truth/physics file changed after fix-events34's 2072/2072 except ch47.json,
+    deepsea.json and out/building extra.json.
 
 ## World checks
 
@@ -195,16 +243,17 @@ Docs:
 |---|---|
 | bradley / guns / road | 2065/2065, 429/429, 880/880 |
 | bradley crew | 260/676 on master a25a56a2 (first diff dump 25: the bot's health 14.06 vanilla / 18.86 ours, crew fire = NPC brain; its fireballs from dump 34 follow) |
-| airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 |
-| heli main / guns / strafe3 / flee | 2072/2072 physx (out/ev21/heli-main; fix-events34 again), 166/166, 672/672, 482/482; fireball dumps 0 |
+| airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 (fix-events36) |
+| heli main / guns / strafe3 / flee | 2072/2073 physx (fix-events36; 2072/2072 at fix-events34), 166/166, 672/672, 482/482; fireball dumps 0 |
 | heli-f3 (out/ev23/heli-f3) | 3238/3238 over 358 dumps (3 past the census end); fireball dumps 0 |
 | f15 (out/ev26/f15a) | 438/438 |
 | halloween hunt (regress `events27-halloween`) | 0/33 actions differ, 0 unmapped |
 
 | keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
-| ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events30) |
+| ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events36) |
 | puzzle radiation (out/ev31/puzrad3) | 197/197 over 186 dumps |
-| deep sea cycle (out/ev32/deepsea3) | 33937/33937 over 236 dumps (also with `RSF_DEEPSEA_NAV=1`); out/ev34/deepsea4 32120/33624 (vanilla drift, signal lines exact) |
+| deep sea cycle (out/ev32/deepsea3) | 33937/33937 over 236 dumps (also with `RSF_DEEPSEA_NAV=1`); out/ev34/deepsea4 33624/33624 (fix-events35) |
+| deep sea supplies (out/ev35/supplies1, `RSF_DEEPSEA_CYCLE`) | 46850/46850 over 265 dumps (fix-events36) |
 
 fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` binary: vehicles
 24865/25208, v2 4611/4611, v3 637/637, v4 635/637, boats 6674/6674, kayak 637/637, mlrs 799/903,
@@ -237,24 +286,41 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
   islands register no navmesh (live navigation only).
 - fix-events34: nothing for out/truth or out/physics. Rebuild shared tap bins (ScenarioDeepSea:
   a signal computer's group spawn line adds `<flags> <chargePower>`).
+- fix-events35: nothing to install (no truth, physics or tap changes).
+- fix-events36: out/ev36/stage/ch47.json (installed by main). tools/truth BradleyDump adds
+  `launchSite` (null on 1000/12345 and 2000/2026: nothing to install for the shared truth).
+
+## World 3500/12345 (launch site + excavator)
+
+All under out/w3500-12345/ (~470 MB), never the shared dirs:
+- `m2/proceduralmap.3500.12345.289.{map,sav,navmesh}` (`SEED=12345 SIZE=3500 OUT=… OCC=… tools/map-sav.sh`).
+- `occlusion/…_occlusion_3.dat`, `truth/` (`SAVE=… DEST=… TRUTH_BIN=out/w3500-12345/truth-bin
+  tools/truth-run.sh`; bradley.json from the later `RSF_TRUTH_ONLY=bradley` run in truth-launch/).
+- `physics/scene.3500.12345.txt` (`ORACLE=scene MAP=… TRUTH_BIN=… tools/physics-oracle.sh`),
+  `physics/colliders5.{bin,bv4}` (rsf-physics bake `--map`/`--scene` this world; bv4-bake),
+  `building/placement.json` + `combat.json` (placebake: build-wide, same as shared).
+- No pruner dump (`task physics:pruner` with `OUT=`). Capture: out/ev36/launch1.
+- World checks on it: `RSF_WORLD_M2=out/w3500-12345/m2/proceduralmap.3500.12345.289
+  RSF_WORLD_TRUTH=… RSF_WORLD_COLLIDERS=… RSF_WORLD_PLACEMENT=…` (tests/event_world.rs).
+- Vanilla on it: the det run's start frame is the spawner's `Start`; the Bradley spawns at f96.
 
 ## Next
 
-1. Deep sea TODOs (EVENTS.md § Deep sea): notification, planter boxes, edge radiation volumes;
-   `RequestSupplies` check (a scenario that waits for charge 600 or `rsf.set`s chargePower, then
-   `rsf.call` it; the plane's drop position dumped). The deepsea4 drift: why vanilla's f3235 nav
-   draw went (ghost ship scientists, Scientist2FSM unported) and whether a new default capture
-   is needed. Check `deepsea_cycle_matches_vanilla` (full; tap bin out/tap-bin/ev34).
+1. Deep sea TODOs (EVENTS.md § Deep sea): notification, planter boxes, edge radiation volumes,
+   the close's `DeepSeaGroup` / layer-5 grid order. Check `deepsea_cycle_matches_vanilla` (full;
+   tap bin out/tap-bin/ev34).
+   Spawn groups' StoredRotation (fix-events35) touches every group spawn's colliders: run the
+   spawn/loot regress entries in the gate.
    Negative result: ignoring the same frame's spawns in the space check fixed some ore points
    and broke barrels'; the ore diffs were census draw order (gatherfarm's frame_span fix).
 2. Toasts unchecked (no connection in lockstep). `NoPlayersIOReset`: caboose only (trains line).
-3. Launch site `BradleySpawner`, Excavator: on neither test world, bigmap 2000/2026 included
-   (its scene dump has no launch_site/excavator monument); needs a new world seed with them.
-   fix-events34 tried 3000/12345 (`tools/map-sav.sh`, own install clone): the boot log names no
-   monuments (only navmesh builds: oilrigs) and no BradleySpawner line; the .map was lost because
-   `MIN_SAVES=1` breaks `settled` (needs two save counts; use ≥ 2). Next: keep the .map and list
-   its prefab records against launch_site_1 / excavator_1's ids (rsf-map has no CLI yet).
+3. Launch site (fix-events36 § Launch site): first diff `pos.y` at dump 2 — check that
+   `bradley::pins` load and apply on this capture (probe.jsonl body records, net id mapping),
+   then the speed zones over the patrol. Then port `ExcavatorArm` (345 lines;
+   ExcavatorSignalComputer is done) and capture it on the same world.
    CH47 reinforcements: bigmap landing zones still missing from truth ch47.json.
+4. Heli main physx 2072/2073 (fix-events36 § heli): find why debris #1 outlives vanilla's by
+   one dump (ValidBounds kill at its fall through the world).
 4. Dive sites: the heli main check fills the real populations (2072/2072, ~6 min;
    `event_world_cases::populations`, shared with npc_world). Pins: `RSF_EVENT_DIVE_PINS=1`.
 2. Bradley crew: its first diff is NPC brain fire (NPC line's, not ported here).

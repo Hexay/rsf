@@ -105,7 +105,9 @@ fields (entities.json).
   landing zones are the 1000/12345 world's (bigmap's rigs need their own). The bot repro
   (`data/repro/oilrig-hack.txt`) never lists the spawned crate.
 - World check `ch47_matches_vanilla` (`out/events9/ch47a`, data/scenarios/ch47.txt, capture line
-  there): 6081/6081 over 1041 dumps. Riders by local pose (1 cm), the crate's rest pose to 25 cm.
+  there): 6081/6081 over 1041 dumps. Gotcha: ch47.json's `landingZones` are world data: dump it on
+  1000/12345 (tools/truth-run.sh defaults to `SEED=1`; a seed-1 dump broke both ch47 checks at
+  dump 21 `_aimDirection`). Riders by local pose (1 cm), the crate's rest pose to 25 cm.
 
 ## Bradley
 
@@ -162,7 +164,10 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   kill, groups cleared, respawn 1 s later, `OnPuzzleReset` (boats, radiation spheres, the oil rig
   world notification: oilrig_1 Large, oilrig_2 Small). `ForcePuzzleReset` at boot skips alerts.
   Console: `debug.puzzlereset [m]`, the six `server.monumentpuzzle*` / `debug.puzzle*` convars.
-- Groups in `GetSpawnGroups` order (the dump's overlap order; vanilla's uids follow it). Each spawn
+- Groups in `GetSpawnGroups` order: the dump's overlap order (one boot's broadphase), except at a
+  det start, where tools/tap SpawnOrder sorts the list by `InvokeOrder.Where` ordinal and ours
+  does too (`puzzle::det_group_order`; probed on npcw1's rerun out/npc34/vsg, f160 respawns in
+  path order). Vanilla's uids follow it. Each spawn
   carries a `SpawnPointInstance` (`spawn_group/members.rs`): retired when it dies (out of the
   group, its generic point free again); a generic point's `spawnEffect` runs on spawn (the
   barricade's `barricade_spawn`). Outside lockstep `RespawnGroups` is an `Invoke::Event` on the
@@ -219,21 +224,26 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   Without live navigation (`rsf.npc.live`) an island's is ready at once. 26139947's islands
   carry no NPCs (no NPCSpawner, dwellings spawn none): the deep sea's NPCs are the ghost ships'
   `ScientistNPC2` (Scientist2FSM, unported), on a `buildOnEnable`/`canMove` navmesh built
-  synchronously at spawn. `RSF_DEEPSEA_NAV=1` runs the cycle check with live navigation
-  (33937/33937; no vanilla tile record to compare).
+  synchronously at spawn (AI.md § Independent navmeshes). `RSF_DEEPSEA_NAV=1` runs the cycle
+  check with live navigation (33975/33975 on deepsea3, all 24 ghost scientists spawned and paired;
+  no vanilla tile record to compare).
 - Open (`deep_sea_life.rs`): entrance portal Open, exit portal, billboards (census
   `SpawnDeepSeaBillboards`), the ghost ship crate (`SpawnGhostShipHackableCrate`), Open, the
   open ServerTick (`TimeToWipe`, wipe steps' alarm effects, `Reserved1` and the wipe volume's
   amount for the last 300 s). Close (`deep_sea_close.rs`, `deepsea.close`, or `TimeToWipe` at 0):
-  three `KillAllEntitiesAsync` passes, one kill per frame, then `ResetTimeToNextOpening`.
+  three `KillAllEntitiesAsync` passes, one kill per frame, then `ResetTimeToNextOpening`. Kill
+  order (`GetAllDeepSeaEntities`): the Server* lists, then the global and limbo groups' members
+  inside the bounds (supply planes and drops, killed within the close's first frames), then the
+  rest by net id (vanilla: `DeepSeaGroup`, then the grid's layer-5 cells; not modelled).
   Under lockstep `ServerTick` runs from the start list (the tap's boot phase).
 - Signal computers (`events/excavator_signal.rs`, `ExcavatorSignalComputer`; deepsea.json
   `excavatorSignalComputers`, drop points in prefab space): the islands' `DeepSeaSignalComputer`
   needs no power (Reserved8 at ServerInit, start charge `Range(0.1, 0.4) × 600`), `ChargeThink`
   every 1 s on lockstep's `Time.time` (`determinism::start::time`; `SimTime` is off by an offset and
   drifts the charge an ulp), `RequestSupplies` (one supply) calls a cargo plane to a drop point
-  ± 3 m. The dump's group spawn line adds `<flags> <chargePower>` (captures from out/ev34 on). Not
-  checked: `RequestSupplies` / `StopTransmitting` (no charge reaches 600 in the capture).
+  ± 3 m. The dump's group spawn line adds `<flags> <chargePower>` (captures from out/ev34 on).
+  `RequestSupplies` / `StopTransmitting`: data/scenarios/deepsea-supplies.txt (`rsf.set sc
+  chargePower 599.5`, then `rsf.call sc RequestSupplies`), capture out/ev35/supplies1: 46850/46850.
   TODO: notification,
   `NetworkTreesScale`, planter boxes, edge radiation volumes, toasts, `ServerRHIBS`.
 - Check `deepsea_cycle_matches_vanilla` (data/scenarios/deepsea-cycle.txt: open, then
@@ -241,11 +251,14 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   group spawn as `<group>[.<inner>] <point>`): 33937/33937. An ore field's points stayed wrong
   (33510) until gatherfarm's census fix for the planters' uncensused draws (`Shared::frame_span`,
   `queue_draws`): the field's `GetSpawnPoint` draws were shifted, not its colliders.
-  Vanilla is not fully run-to-run deterministic here (deepsea2 opened at f4463, deepsea3 f4464).
-  out/ev34/deepsea4 and deepsea5 (new tap lines) agree with each other but not with deepsea3: a
-  `RustNavMeshAgent.SampleConnectedPositions` draw at f3235 is gone, and from the f3300 dump the
-  island groups' points move (ours keeps deepsea3's: 32120/33624 on deepsea4, all diffs
-  MetalDetectorSource; the signal computers' lines exact). deepsea3 stays the default.
+  Also exact on out/ev34/deepsea4 (33624/33624) since spawn groups keep CreateEntity's quaternion
+  (`StoredRotation`): its Euler round trip moved a dock dwelling's deck by ulps, so a
+  MetalDetectorSource dropped onto it lost every LOS to the ground and died.
+- Capture gotcha: vanilla's draws depend on the tap build itself. deepsea3 (tap 621de8fa) has a
+  Boar's (Gen2) post-hurt `SampleConnectedPositions` at f3235; a tap whose only change is the
+  signal computer's longer dump line moves it to f3251 (out/ev35 ds6/ds7/ds8: rerun, same install,
+  bisected). Deterministic per tap binary (likely heap layout: allocation-ordered hashes), so
+  neither capture is "more vanilla". Compare captures only from the same tap build.
 
 ## Coverage (vanilla 26139947)
 
@@ -267,8 +280,8 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 | Monument puzzles: `PuzzleReset` | ported (§ Puzzles) with the pre-reset radiation zone (no reset toast: no active reset sets `broadcastResetMessage`) | regress `events28-keycard` 0/26 |
 | Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | ported | repro `keycard.txt` |
 | `NoPlayersIOReset` | missing: only on `traincaboose.entity`/`.static` (its two light switches, 50 m, 180 s; truth spawngroups.json `noPlayersResets`); ours has no caboose | — |
-| Launch site Bradley (`BradleySpawner`) | missing; no launch site on either test world (bigmap 2000/2026 neither) | — |
-| Excavator (`ExcavatorArm`; `ExcavatorSignalComputer` ported for the deep sea) | arm missing; no Giant Excavator on either test world (bigmap 2000/2026 neither) | — |
+| Launch site Bradley (`BradleySpawner`) | ported (BRADLEY.md § Launch site); world 3500/12345 staged in `out/w3500-12345/`, no capture yet | — |
+| Excavator (`ExcavatorArm`; `ExcavatorSignalComputer` ported for the deep sea) | arm missing; world 3500/12345 (staged in `out/w3500-12345/`) has `excavator_1` | — |
 | MLRS | ported | VEHICLES.md § MLRS |
 | Deep sea (`DeepSeaManager`) | open/close cycle and island nav meshes ported (§ Deep sea); `ExcavatorSignalComputer` ported (§ Deep sea); notification, planter boxes missing | 33937/33937 |
 | Dive sites | populations ported | heli main check |

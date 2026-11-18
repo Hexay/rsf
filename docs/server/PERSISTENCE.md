@@ -86,9 +86,14 @@ food `dataFloat` wherever the item is (`clocks/spoil.rs`: storage/shop/mailbox/h
 player inventories and corpses, world items, item contents; arctic multiplier at the holder and
 its `Refrigerated` flag, also set when loot spawns, a world item's own item never cold; jobs on an
 item ours has not created yet, e.g. a pinned egg a few frames late, wait for it; no fridges, no
-spoiled swap; without recorded spoil jobs — live play, lockstep world checks, older captures —
-`clocks/spoil_queue.rs` runs vanilla's queue itself: every food item once per frame, `dt` = the
-`Time.time` since its last job, 0 on its first, values moved silently) and
+spoiled swap; `clocks/spoil_queue.rs` runs vanilla's queue itself on the food no recorded job
+pins — live play, lockstep world checks, older captures, and items ours gave other uids
+(backpack contents, re-rolled loot): round-robin over all food, a pinned item holding its place
+unrun, the frame's recorded job count a frame, else 7 for vanilla's 0.05 ms budget (recorded:
+2–17); `dt` = the `Time.time` since its last job, 0 on its first, values moved silently. Gotcha:
+every job rounds to f32 (ulp 1/64 s near 48 h), so the per-item interval sets the result (drops-backpack-s21,
+no records: ours' 8–21 ms jobs deduct 12 % over the elapsed time, vanilla's 6 %; 1 job per item
+per frame at 240 fps deducts nothing) and
 livestock `needs` (countdowns, decay, grazing/drinking fill on the recorded AI flags; not
 PersonalSpace, condition or troughs), NPC vending `timeToNextSalesUpdate` (`HourCheck`'s
 countdown; not the interval's end). Live play and older captures (vending: before 2026-11-04):

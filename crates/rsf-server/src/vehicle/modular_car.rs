@@ -83,7 +83,8 @@ pub fn before_module(world: &mut World, car: Entity, module: u32) -> Option<f32>
 }
 
 /// port: BaseModularVehicle.SetUpModule — `InitializeHealth(item condition)` (the template
-/// child's own saved health is the truth run's roll), a network update when below max.
+/// child's own saved health is the truth run's roll), a network update when below max, and its
+/// OnHealthChanged's RefreshConditionals.
 #[crate::probe::hit]
 pub fn set_up_module(world: &mut World, module: Entity, condition: f32) {
     let max = super::prefab(world, module).map(|i| i.id).and_then(|id| crate::combat::hurt::vehicle_module_max_health(world, id));
@@ -92,6 +93,9 @@ pub fn set_up_module(world: &mut World, module: Entity, condition: f32) {
     c.dead = false;
     if max.is_some_and(|m| condition < m) {
         world.entity_mut(module).insert(NetworkDirty);
+    }
+    if let Some(car) = crate::entity::bounds::parent_entity(world, module) {
+        super::conditionals::refresh_car(world, car);
     }
 }
 

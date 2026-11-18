@@ -100,6 +100,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         msg.digital_clock = Some(Box::new(crate::deployable::electric::clock::save(world, e)));
     }
     super::industrial::save(world, e, &n.kind, info.for_disk, msg);
+    super::audio::save(world, e, id, msg);
     if let Some(radius) = radius {
         msg.sphere_entity = Some(Box::new(rsf_proto::generated::protobuf::SphereEntity { radius }));
     }

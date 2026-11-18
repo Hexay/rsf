@@ -133,6 +133,21 @@ pub fn reset_removal_time(world: &mut World, e: Entity) {
     crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::Kill, after);
 }
 
+/// port: DroppedItemContainer.Load (fromDisk) — the saved `storageBox` contents (so its food
+/// spoils) and the dead player's name and id. TODO: ServerInit's `ResetRemovalTime` on a load.
+#[crate::probe::hit]
+pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
+    let is = |p: &Prefabs, id| p.get(id).is_some_and(|i| i.is("DroppedItemContainer"));
+    if !world.get::<crate::entity::Networkable>(e).is_some_and(|n| is(world.resource::<Prefabs>(), n.prefab_id)) {
+        return;
+    }
+    let Some(saved) = rec.storage_box.as_deref().and_then(|b| b.contents.as_deref()) else { return };
+    let c = crate::persist::rehydrate::container(world, saved, Accept::Any);
+    let lc = rec.lootable_corpse.as_deref();
+    let owner = DroppedItemContainer { player_name: lc.and_then(|l| l.player_name.clone()), player_steam_id: lc.map_or(0, |l| l.player_id) };
+    world.entity_mut(e).insert((owner, LootInventory(c)));
+}
+
 /// port: DroppedItemContainer.Save (network) — `lootableCorpse {playerName, playerID}`; the
 /// contents only go to disk. `streamerName` is never set, but a pooled `LootableCorpse` comes back
 /// with it reset to "" (`ResetToPool`), so vanilla's saves carry the empty string.

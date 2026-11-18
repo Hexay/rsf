@@ -9,7 +9,7 @@ use rsf_physics::math::{Quat, Vec3};
 use super::gates::{self, GateDoor};
 use super::statics::{self, Aabb, Item};
 use super::{MapInputs, matrix};
-use crate::entity::bounds::{rotation_of, scale_of};
+use crate::entity::bounds::scale_of;
 use crate::entity::colliders::{ColliderStage, EntityColliders};
 use crate::entity::{Networkable, Transform};
 use crate::truth::Prefabs;
@@ -47,8 +47,9 @@ fn staged(lib: &ColliderLibrary, prefab: u32, stage: usize, part: &Part) -> Opti
 }
 
 pub(super) fn root_of(world: &World, e: Entity) -> Option<Trs> {
-    let tf = world.get::<Transform>(e)?;
-    Some(Trs { position: tf.position.into(), rotation: rotation_of(world, e), scale: scale_of(world, e) })
+    world.get::<Transform>(e)?;
+    let (position, rotation) = crate::entity::child_colliders::pose(world, e);
+    Some(Trs { position, rotation, scale: scale_of(world, e) })
 }
 
 /// `e`'s prefab colliders in the overlap mask at its pose (destruction stage applied), each with
@@ -57,7 +58,9 @@ fn entity_parts(world: &World, lib: &ColliderLibrary, e: Entity, prefab: u32) ->
     let Some(root) = root_of(world, e) else { return Vec::new() };
     let id = Trs { position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE };
     let stage = world.get::<ColliderStage>(e).map_or(0, |s| s.0);
-    let parts = lib.prefab(prefab).unwrap_or_default().iter().filter_map(|p| staged(lib, prefab, stage, p));
+    let keep = crate::vehicle::conditionals::keep(world, e, lib);
+    let all = lib.prefab(prefab).unwrap_or_default().iter().filter(|p| keep.as_ref().is_none_or(|k| k(p)));
+    let parts = all.filter_map(|p| staged(lib, prefab, stage, p));
     parts.filter_map(|p| Some((statics::item(lib, &p, &root)?, statics::item(lib, &p, &id)?.centre(lib)))).collect()
 }
 

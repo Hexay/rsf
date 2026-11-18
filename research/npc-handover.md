@@ -823,6 +823,113 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc36 (not gated; ungated push; base fix-npc35 7e997d98)
+
+- Scores: npcw1 380/380/375/383/383, sci2 exact 23670, tiles 382/85/0, doors 442/18/0/153 (all
+  unchanged); puzzle radiation 197/197; deep sea (`RSF_DEEPSEA_NAV=1`, `RSF_NPC_TRUTH=` staged
+  npcs.json) 33975/33975 (was 28630), its sci2 exact 36775, ≤1 cm 64839 (was 29352/32373).
+- World check default npcs.json = shared truth again (rig grids installed).
+- Ghost ships spawned no scientists: the `buildOnEnable` navmesh built from the `Networkable`
+  insert hook, whose commands apply inside `World::spawn` before `add_colliders`, so every ship
+  tile was NoGeometry and the NPCSpawner's 2 m samples missed. `runtime::on_enable` now runs
+  after the colliders (create_prefab_with). Rotated spawns put `StoredRotation` in the spawn
+  bundle (colliders/navmesh pose by the quaternion; only deep sea spawns rotated).
+- Vanilla's ghost scientists never move (probes, scratch `npc36/ghost{,2,3}-probes.toml`,
+  `out/npc36/vghost*`): the ship's AIInfoZone is slept by its TriggerWakeAIZ (sphere 500 m) at
+  spawn and `NpcSleepingComponent` registers each scientist asleep (FSM, shooting, agent off,
+  limitNetworking). Ported in `npc/entity_zones.rs` over the new npcs.json `entityZones`.
+  18 of 24 are ≤1 cm but not exact (spawn sample z off ~0.6 mm on ships 1–3; ship 4 exact):
+  ship navmesh tile geometry, not yet traced.
+- Goal 2 (TD spawn heights): vanilla's `PlaceOnNavMesh` returns early (agent already on the
+  navmesh; probe `out/npc36/vplace`), and the TDs' tiles (≈[51–53,54–56], [63,56]) are not among
+  the 27 differing runtime tiles (`out/npc36/tiles-a.log`). Next: per-tick agent y of 3786 vs a
+  vanilla `RustNavMeshAgent` position probe. TD path precision (3654, 4 cm) not started.
+
+## fix-npc35 (not gated; ungated push; base fix-npc34 903e09a9, origin/master 048e10fb merged)
+
+- Scores: npcw1 380/380/375/383/383 (was 366/366/354), sci2 exact 23670 (≤1 cm 28005, ≤1 m
+  30623), tiles 382/85/0 (more tiles recorded land now), doors 442/18/0/153.
+- TD churn causes, each measured on a vanilla npcw1 det rerun with probes (scratch
+  `npc35/*-probes.toml`, `out/npc35/v*`, det states equal to npcw1's):
+  (1) arrival aim: `NPCPlayerNavigator.UpdatePositionAndRotation` aims along the agent velocity
+  only while the navigator is still NavMesh, so the arrival tick's `Stop` keeps the last aim; ours
+  aimed at the stop-tick velocity, so the next `GetBestRoamPoint` got another `BodyForward`
+  (probe `currentDirection`). (2) `IsPlayerVisibleToUs` looks from `eyes.worldStandingPosition`
+  (`pos + EyeOffset` unrotated; ducked/crawling offsets), not the tilted `eyes.position`
+  (`bounds::world_eye_position`; contacts check too): a TD's LOS to t5 39 m off failed on ours
+  (probe `HumanNPC.CanSeeTarget` true from the same spot). Every TD's state sequence now equals
+  vanilla's to f4450 (probe `BaseAIBrain.OnStateChanged`, scratch `statediff.py`).
+- Zone grids: NpcDump writes each zone's `AIInformationGrid` as Init built it (cells' item indices);
+  pickers read it (`brain/grid.rs`). Only the oil rigs have one; staged
+  `out/truth-stage/npc35/grid/npcs.json` = npc14's small npcs.json + the two rig grids (world-check
+  default). Virtual zones keep no grid (TODO in `overrides::pose`).
+- Left in npcw1: TD#1/#6/#7 in dumps 9–10. 3818's roam at f4183 (vanilla f4193) follows 3654
+  arriving 10 frames early (its idle timer takes another shared draw); 3654's path is off 4 cm from
+  c3440 (agent/navmesh precision; its roam dir pitch −0.018 vs −0.006). Spawn heights of
+  3786/3797/3838 differ ~5 cm from the first tick (navmesh sample y). ScientistNPC#6/#7 are boat
+  scientists: their seat pose follows the pinned RHIB yaw (6 cm off at c225; unseedable roll/pitch).
+- Ghost ships (goal 2): ships are static (GhostShip has no motion), so the moving nav space is
+  trivial. Scoring: `RSF_DEEPSEA_NAV=1` deepsea check now prints the sci2 report vs
+  out/ev32/deepsea3 (24 ghost scientists, vanilla ids 5781–5961, f1199–1679). Result: ours spawns
+  none of them (65 of vanilla's 100 sci2; events check 28630/33975, the rest knock-ons). The four
+  ghost navmeshes do register (`navbuild add 4–7 sync true`). Next: why their NPCSpawner never
+  spawns — `deep_sea_nav::waiting_for_nav_mesh` / `runtime::is_built` on 4–7 after `build_now`,
+  or the ghost groups' spawn path; then pair/score.
+- Next after that: TD precision (3654 c3440), sci2 strays, door gates.
+
+## fix-npc34 (not gated; ungated push; base fix-npc33 ce89c100)
+
+- npc33's score drops bisected (world checks, `NPC34_OFF` toggles, commits): none of npc33's
+  changes moves npcw1 or doors (the door-opener move alone gives sci2 its 2159 exact; off = 0).
+  The pin aa11ecce already scores 367/367/352/383/383, doors 434/18/36/161. npcw1 368→367 is the
+  events34-pin merge (cf9dfd31 368/368/354): late tunnel-dweller dumps 8–10, a knock-on of its
+  PuzzleReset census place keys (limiting place keys to PuzzleReset: 366/347, worse). Doors
+  442→434/36 is older: 73888210 442/18/0/153, 04c44eb4 (master with events28's PuzzleReset)
+  434/18/36/161; the 36 are extra f160 reasserts on both rigs (respawned entities' independent
+  tile landings, 64/32/30 vs vanilla's 57/34/31).
+- Cause of both and of the oilrig_2 spawn-call gap: the respawn's group order. tools/tap
+  SpawnOrder (det mode) sorts `PuzzleReset.GetSpawnGroups` by `InvokeOrder.Where` ordinal; ours
+  used the dump's overlap order. Probed on a det rerun of npcw1 (`out/npc34/vsg`, FRAMES=170,
+  probes `SpawnGroup.Spawn`/`GetSpawnPoint`/`RespawnGroups`, det states equal to npcw1's on f0–170):
+  every reset respawns in path order, n and currentPopulation as ours' Range would give.
+  Fix: `puzzle::det_group_order` at the det start (`boot_invokes`); windows keep the dump order.
+- Scores now: npcw1 366/366/354/383/383 (state −1 vs pin: tunnel dwellers 8–10 reshuffle again,
+  pos +2), doors 442/18/0/153, tiles 380/80/0 (FailTile 1171/2), sci2 ids pair 1:1 (missing
+  46127 → 1334; exact 2159 → 23285, ≤1 cm 2984 → 27531, ≤1 m 29832). Puzzle radiation 197/197.
+- Scratch (scratchpad npc34/): `porder.py` (probe.jsonl → respawn order), `vspawn.py` /
+  `ospawn.py` (census Spawn calls by stream position), `world.sh` (world check + summary).
+- Next: (1) tunnel-dweller churn in dumps 8–10 (first divergence per TD, `npc-firstdiv.py`);
+  (2) sci2 first strays (f194 4424, f402 4714, f600 4394: patrol draws / senses); (3) ghost
+  ships (goal 3 of npc34, not started).
+
+## fix-npc33 (not gated; ungated push at handover; base fix-npc33m-pin aa11ecce)
+
+- Scientist2 brain host wired (`npc/sci2/`, AI.md § Scientist2; only with `+rsf.npc.live 1`):
+  graph + patrol bodies over the rsf-ai agent on the rig's independent navmesh, FSM then agent per
+  frame on lockstep's clock. rsf-ai: `Agent.last_valid_path`, `remaining_distance`; door openers
+  now take the unbatched move (only swimmers stay unported; TryOpenDoors is a host TODO).
+- Score (`tests/npc_world_sci2.rs`, in `task npc:world`'s output): 41 scientists, 62548 vanilla
+  `NetworkPositionTick` rows. Ids pair by spawn pose (ours' ids run 11 below vanilla's): only 11 of
+  41 pair. Of those, 4382 1491/1523 and 4388 1493/1526 rows within 1 cm (the patrol cycle runs as
+  vanilla's); the other 9 stray from f164 (their patrol draws or spawn circles are off). Totals:
+  exact 2159, ≤1 cm 2984, ≤1 m 3476, 46127 unpaired.
+- Cause of the unpaired 30 (measured with ours' randlog vs det-rand): at the puzzle respawn
+  (vanilla f160, ours sim f162) the draw states are identical but assigned one call late from
+  oilrig_2's crate/barrel groups on. Vanilla's 30-draw `SpawnGroup.Spawn` call s0 4288432117 holds 3
+  GetPrefab/GetSpawnPoint pairs and one `DecayEntity.ServerInit`; ours' group 44 (Oil Barrel
+  Spawner, tick 2–4, its Range gives 2) draws 2 pairs, so the dock group takes the barrel's third
+  GetSpawnPoint state (3258855320) and every later scientist is shifted. Unresolved: why vanilla
+  makes three pairs with n = 2 (a probe on `SpawnGroup.Spawn(int)` args / currentPopulation, or
+  census tags per group, decides it). This also explains the id offset (one barrel fewer).
+- Spawn ports: `GetSpawnPoint` samples a Gen2 prefab's point on the navmesh (2 m; next point on a
+  miss; `events_api::navmesh_hit`); `RadialSpawnPoint.GetRandomRotation` drawn pinned (the census
+  records it). Neither moved the scores.
+- npcw1 on this base: 367/367/352/383/383 with and without the sci2 frame (w0 before the merge and
+  the spawn changes: 368/368/354/383/383); tiles 380/80/0, doors 434/18/36/161. Not bisected
+  between the merge and the spawn edits.
+- Next: (1) the barrel-group pair count above, then re-score; (2) senses for HasTarget; (3) goal 2
+  (ghost ships, moving space via navbuild/runtime.rs) and (4) lab-door rotation not started.
+
 ## fix-npc21 (as given)
 
 1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the
@@ -856,6 +963,14 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
    dumps 8–10. `npc-firstdiv.py` per NPC first (vanilla brain-invoke poses).
 
 ## Install at merge
+
+- fix-npc36: npcs.json `entityZones` (NpcDump.cs) — `out/truth-stage/npc36/full/npcs.json` (=
+  the shared one + `entityZones`, jq-checked) → `out/truth/26139947/npcs.json`. Older readers
+  ignore the key; without it ghost scientists stay awake and walk.
+
+- (installed) fix-npc35: zone `grid` in npcs.json — re-run `task truth` with the new NpcDump (or add the rig
+  grids from `out/truth-stage/npc35/small/npcs.json` by zone `$path`) for `out/truth/26139947/`.
+  Older readers ignore the key.
 
 - fix-npc28: `out/physics-stage/npc28/colliders5.root` → `out/physics/26139947/colliders5.root`
   (new sidecar, RSFRSC01; staged `colliders5.bin` and `.trig` are byte-identical to the installed

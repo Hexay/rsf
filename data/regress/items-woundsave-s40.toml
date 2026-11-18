@@ -21,11 +21,11 @@ console = false
 "window.sav" = "955fe7f9912a017b0d5ed26e34391f0574fa1c95a6719f53754c878832df67ae"
 
 [expect]
-max_differ = 54
+max_differ = 50
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 364
+max_state_diffs = 354
 absent = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -208,6 +208,10 @@ absent = [
     "rpc reload missing rpc signalfromserver @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc sendfilling missing update @ waterpistol.entity: -",
     "rpc stopfiring missing update @ waterpistol.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (minigun.entity)",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (minigun.entity)",
+    "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: Request skipped (minigun.entity)",
+    "rpc server_setspinbutton missing update @ minigun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
@@ -222,7 +226,6 @@ causes = [
     "ConsoleCommand missing effect handcuffs-break @ -: Handcuffs: SV_HandcuffVictim is not ported",
     "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_resetline @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (minigun.entity)",
     "ConsoleCommand missing spawn pooltable.mountable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn pooltable.mountable @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc broadcastsignalfromclient missing effect handcuffs-break @ metal_detector.entity: -",
@@ -230,11 +233,9 @@ causes = [
     "rpc milkcow missing update @ cow: -",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc moveitem missing effect handcuffs-break @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
-    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (minigun.entity)",
     "rpc moveitem missing spawn megaphone.weapon @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc onprojectileattack missing destroy cupboard.tool.deployed @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc onprojectileupdate missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: Request skipped (minigun.entity)",
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
     "rpc rpc_pickupstart missing update @ cow: -",
@@ -244,7 +245,6 @@ causes = [
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
-    "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
     "rpc startfiring extra rpc updateditemcontainer @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: Handcuffs: SV_HandcuffVictim is not ported",

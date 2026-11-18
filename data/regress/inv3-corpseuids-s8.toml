@@ -27,7 +27,7 @@ max_differ = 48
 max_unmapped = 6
 max_kicked = 15
 max_unequal_probes = 2
-max_state_diffs = 306
+max_state_diffs = 317
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
@@ -164,4 +164,5 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: cause back: ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "merge churn: cause accepted on the pre-wave base (a0ad8eb), dropped by a wave branch's older ceilings — let through: cause back: ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "+13 state is an idmap artifact: burst pairing now pairs 3 unowned chicken.corpse (uid 33332 both sides) that were extra/missing, so their pos/rot diffs count; master+tool2 alone = 319 (out/b15-diag) [fix-tool3m-pin] — let through: state≠ 317>306",
 ]

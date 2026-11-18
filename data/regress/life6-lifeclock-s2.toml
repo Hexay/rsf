@@ -24,16 +24,13 @@ console = false
 "window.sav" = "53c27a85c3883f867d6ba70f6c8ce0b3290d1ab2b1989abeb10bad749b5ed7c1"
 
 [expect]
-max_differ = 56
+max_differ = 57
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1793
-max_state_diffs = 665
+max_state_diffs = 664
 absent = [
-    "ConsoleCommand extra destroy hammer.entity @ -: -",
     "ConsoleCommand extra rpc client_domugshot @ -: -",
-    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish",
-    "rpc rpc_keepalive missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: -",
     "rpc doimmediatedemolish extra destroy generic_deploy @ minecart.planter.deployed: -",
     "rpc doplace extra destroy @ building_planner.entity: -",
@@ -44,9 +41,12 @@ absent = [
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "ConsoleCommand missing effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing effect generic1 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc trycreateteam missing rpc client_domugshot @ relationship_manager: -",
 ]
 causes = [
+    "ConsoleCommand extra destroy hammer.entity @ -: -",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
@@ -84,6 +84,7 @@ causes = [
     "rpc reload missing effect electric-spotlight-reorient @ paintballgun.entity: RPC #: IsActiveItem failed",
     "rpc reqlighttoggleentity missing rpc client_domugshot @ -: -",
     "rpc requestanimalstats missing update @ cow: -",
+    "rpc rpc_keepalive missing rpc client_recievelocalrelationships @ -: -",
     "rpc rpc_pickupstart extra destroy woodbox_deployed @ woodbox_deployed: -",
     "rpc rpc_pickupstart missing rpc client_domugshot @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart missing rpc client_recievelocalrelationships @ fluidswitch: -",
@@ -97,7 +98,7 @@ causes = [
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
     "rpc switchammoto missing update @ paintballgun.entity: RPC #: IsActiveItem failed",
     "rpc togglefiremode missing update @ homing_missile_launcher.entity: RPC #: IsActiveItem failed",
-    "rpc trycreateteam missing rpc client_domugshot @ relationship_manager: -",
     "rpc unlocksign missing effect barricade_spawn @ sign.post.single: -",
     "rpc unlocksign missing rpc updateditemcontainer @ carvable.pumpkin: CarvablePumpkin.UnLockSign: CanUnlockSign",
 ]
+accepted = ["client_recievelocalrelationships sends move with vanilla's sleeper half bounds (BasePlayer.WorldSpaceBounds; 999b62c7): 2 actions fixed (…848 #16, #36 mugshot), 2 new (…400 #3, #15); master+a1fad3c0 = 56 (out/b15-diag/b16) [fix-gatherfarm14b-pin] — let through: differ 57>56; cause back: ConsoleCommand extra destroy hammer.entity @ -: -; cause back: ConsoleCommand extra rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish; cause back: rpc rpc_keepalive missing rpc client_recievelocalrelationships @ -: -"]

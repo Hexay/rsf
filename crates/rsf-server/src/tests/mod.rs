@@ -87,6 +87,7 @@ mod io_world;
 mod event_world;
 mod event_world_compare;
 mod npc_world;
+mod npc_world_sci2;
 mod event_world_cases;
 mod vehicle_world;
 mod io_wire;

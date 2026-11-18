@@ -85,7 +85,8 @@ pub fn has_target(world: &World, s: &Sentry) -> bool {
 
 /// port: AutoTurret.SetTarget — no IO outputs on the sentries.
 #[crate::probe::hit]
-pub fn set_target(world: &mut World, e: Entity, s: &mut Sentry, new: Option<Entity>, now: f32) {
+pub fn set_target(world: &mut World, e: Entity, s: &mut Sentry, new: Option<Entity>, now: f32, aim: Option<Vec3>) {
+    let _p = crate::probe::call(world, "AutoTurret.SetTarget", |w| crate::autoturret::probe_sites::set_target(w, e, aim, s.target, new, s.visible));
     if crate::plugins::action_hooks::turret_target(world, e, new) {
         return;
     }
@@ -204,7 +205,7 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
         };
         if !why.is_empty() {
             tracing::debug!("sentry {e:?}: target {t:?} lost ({why})");
-            set_target(world, e, s, None, now);
+            set_target(world, e, s, None, now, Some(st.aim));
         }
     }
     let overlap = trigger_contents(world, e, rig.sight_range);
@@ -228,7 +229,7 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
         }
         if is_entity_hostile(world, t, asleep_for(world, t)) && alive(world, t) && should_target(world, t) && object_visible(world, e, rig, st, t, s.peek).is_some() {
             tracing::debug!("sentry {e:?}: target {t:?} ({})", crate::deployable::ctx::net_id(world, t));
-            set_target(world, e, s, Some(t), now);
+            set_target(world, e, s, Some(t), now, Some(st.aim));
             break;
         }
     }

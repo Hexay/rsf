@@ -23,11 +23,11 @@ console = false
 "window.sav" = "4408cb2b01a60dc58689b570934fa8df463dad340eb4cb937647b2eb67150765"
 
 [expect]
-max_differ = 49
+max_differ = 45
 max_unmapped = 7
 max_kicked = 23
 max_unequal_probes = 0
-max_state_diffs = 473
+max_state_diffs = 469
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -132,6 +132,9 @@ absent = [
     "ConsoleCommand missing spawn pager.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc cancelrotate missing update @ gearbox: -",
     "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing rpc client_domugshot @ -: -",
+    "rpc moveitem missing rpc client_recievelocalrelationships @ -: MoveItem: no item #",
+    "rpc updatesteaminventory missing rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: -",
@@ -164,8 +167,6 @@ causes = [
     "rpc dragrpc missing rpc clientondialfailed @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy @ -: ClanManager.Server_AcceptInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
-    "rpc moveitem missing rpc client_domugshot @ -: -",
-    "rpc moveitem missing rpc client_recievelocalrelationships @ -: MoveItem: no item #",
     "rpc requestrespawninformation missing destroy @ -: -",
     "rpc rpc_knockdoor extra destroy @ door.hinged.industrial_a_c: player hurt: # type # health # [player #]",
     "rpc rpc_openloot missing rpc clientondialfailed @ telephone.deployed: -",
@@ -177,5 +178,4 @@ causes = [
     "rpc setcurrentuser missing rpc clientondialfailed @ telephone.deployed: -",
     "rpc startreload missing destroy @ homing_missile_launcher.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc trylock missing destroy @ lock.code: -",
-    "rpc updatesteaminventory missing rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
 ]

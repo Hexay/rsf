@@ -25,7 +25,7 @@ fn is_type(world: &World, e: Entity, t: &str) -> bool {
     world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|p| p.is(t))
 }
 
-fn belt_slot0(world: &World, npc: Entity) -> Option<Item> {
+pub fn belt_slot0(world: &World, npc: Entity) -> Option<Item> {
     world.get::<PlayerInventory>(npc)?.containers.0[BELT].items.iter().find(|i| i.position == 0).cloned()
 }
 

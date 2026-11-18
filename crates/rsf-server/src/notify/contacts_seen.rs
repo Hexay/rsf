@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
 use super::contacts::{Contacts, kind, manager};
-use crate::entity::bounds::{center_point, eyes_position, position};
+use crate::entity::bounds::{center_point, eyes_position, position, world_eye_position};
 use crate::entity::guards::{VISIBLE_MASK, visible_specific_layers};
 use crate::entity::network::subscribers_in_order;
 use crate::entity::player::{Player, flags, life};
@@ -198,7 +198,7 @@ fn wants_mugshot(world: &World, player: Entity, other: Entity) -> bool {
 /// the other's centre, feet or eyes, and back from any of them to our eyes.
 #[crate::probe::hit]
 fn player_visible_to_us(world: &World, player: Entity, other: Entity) -> bool {
-    let eyes = eyes_position(world, player);
+    let eyes = world_eye_position(world, player);
     let points = [center_point(world, other), pos(world, other), eyes_position(world, other)];
     points.iter().any(|&t| visible_specific_layers(world, other, eyes, t, VISIBLE_MASK))
         && points.iter().any(|&f| visible_specific_layers(world, player, f, eyes, VISIBLE_MASK))

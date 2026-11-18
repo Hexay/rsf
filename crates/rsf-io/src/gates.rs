@@ -19,7 +19,7 @@ fn class(io: &Io, id: u64) -> &'static str {
 
 /// `Class.method` for the trace; empty (no allocation) when nothing records.
 fn name(io: &Io, id: u64, method: &str) -> String {
-    if io.trace.is_none() { String::new() } else { format!("{}.{method}", class(io, id)) }
+    if !io.recording() { String::new() } else { format!("{}.{method}", class(io, id)) }
 }
 
 /// The two-input gates' amounts.

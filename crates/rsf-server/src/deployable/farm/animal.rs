@@ -1,0 +1,262 @@
+//! `FarmableAnimal` needs: `TickHappiness` (hunger, thirst, love, sunlight; sleeping; eating and
+//! drinking from the coop; eggs; heal/hurt), queued by a 1 s repeat from 10 s after
+//! `ServerInit`. Movement (`MoveToNewLocation`) is not ported. A restored chicken's invoke phase
+//! and timers (`lastEat`, `nextEggProduction`, …) are not saved: they start as on a server load.
+
+use bevy_ecs::prelude::*;
+use rsf_ai::math::remap_clamped;
+
+use super::{Timer, timer};
+use crate::base::flags::{RESERVED2, RESERVED3};
+use crate::deployable::ctx;
+use crate::entity::saved::Restored;
+
+const MAX_STAT: f32 = 100.0;
+const FOOD_SLOT: i32 = 1;
+const WATER_SLOT: i32 = 2;
+
+/// The animal's stats and its `TimeSince` / `TimeUntil` clocks (as `Time.time` stamps).
+#[derive(Component, Debug, Clone, PartialEq)]
+pub struct Happiness {
+    pub hunger: f32,
+    pub thirst: f32,
+    pub love: f32,
+    pub sunlight: f32,
+    last_tick: f32,
+    last_eat: f32,
+    last_drink: f32,
+    next_egg: f32,
+    next_health: f32,
+    woken_up: f32,
+}
+
+impl Happiness {
+    /// `HappinessNormalised`.
+    fn normalised(&self) -> f32 {
+        ((w(self.hunger) + w(self.thirst) + w(self.love) + w(self.sunlight)) / 4.0 / 100.0) as f32
+    }
+}
+
+/// The prefab's `FarmableAnimal` fields (C# initialisers when absent).
+struct Fields {
+    hunger: f32,
+    thirst: f32,
+    love: f32,
+    sun_down: f32,
+    sun_up: f32,
+    eat_every: f32,
+    per_food: f32,
+    drink_every: f32,
+    per_drink: f32,
+    health_every: f32,
+    health_scale: f32,
+    egg_min: f32,
+    egg_max: f32,
+    reposition: (f32, f32),
+    egg_item: Option<String>,
+}
+
+fn fields(world: &World, e: Entity) -> Fields {
+    let io = ctx::prefab(world, e).and_then(|p| p.io.clone());
+    let f = |k: &str, d: f32| io.as_ref().and_then(|m| m.get(k)?.as_f64()).map_or(d, |x| x as f32);
+    Fields {
+        hunger: f("HungerDecayRate", 0.5),
+        thirst: f("ThirstDecayRate", 0.1),
+        love: f("LoveDecayRate", 0.1),
+        sun_down: f("SunlightDecayRate", 0.05),
+        sun_up: f("SunlightIncreaseRate", 0.05),
+        eat_every: f("MinimumTimeBetweenEating", 30.0),
+        per_food: f("AmountPerFood", 0.4),
+        drink_every: f("MinimumTimeBetweenDrinking", 10.0),
+        per_drink: f("AmountPerDrink", 0.1),
+        health_every: f("HealthChangeRate", 10.0),
+        health_scale: f("HealthChangeScale", 1.0),
+        egg_min: f("MinimumMinutesBetweenProduction", 10.0),
+        egg_max: f("MaximumMinutesBetweenProduction", 50.0),
+        reposition: (f("RepositionMinTime", 10.0), f("RepositionMaxTime", 30.0)),
+        egg_item: io.as_ref().and_then(|m| m.get("ItemToCreate")?.as_str()?.strip_prefix("item:").map(str::to_owned)),
+    }
+}
+
+/// port: FarmableAnimal.ServerInit — the reposition and egg draws (unpinned: a restored
+/// chicken's were made before the window), `lastHappinessTick = 0`, the 1 s repeat from 10 s.
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, e: Entity) {
+    if !ctx::is(world, e, "FarmableAnimal") {
+        return;
+    }
+    const SITE: &str = "FarmableAnimal.ServerInit";
+    let f = fields(world, e);
+    crate::rand::unpinned_range(world, SITE, f.reposition.0, f.reposition.1);
+    let egg = (w(crate::rand::unpinned_range(world, SITE, f.egg_min, f.egg_max)) * 60.0) as f32;
+    let saved = world.get::<Restored>(e).and_then(|r| r.0.farmable_animal.clone()).unwrap_or_default();
+    let restored = world.get::<Restored>(e).is_some_and(|r| r.0.farmable_animal.is_some());
+    let stat = |v: f32| if restored { v } else { MAX_STAT };
+    let now = ctx::now(world);
+    world.entity_mut(e).insert(Happiness {
+        hunger: stat(saved.hunger),
+        thirst: stat(saved.thirst),
+        love: stat(saved.love),
+        sunlight: stat(saved.sunlight),
+        last_tick: now,
+        last_eat: 0.0,
+        last_drink: 0.0,
+        next_egg: until(now, egg),
+        next_health: 0.0,
+        woken_up: 0.0,
+    });
+    ctx::invoke(world, e, timer(Timer::HappinessTick), 10.0);
+}
+
+/// `QueueHappinessTick` (the needs queue runs the job this frame), then the next repeat.
+pub fn queue_happiness_tick(world: &mut World, e: Entity) {
+    ctx::invoke(world, e, timer(Timer::HappinessTick), 1.0);
+    tick_happiness(world, e);
+}
+
+/// port: FarmableAnimal.TickHappiness
+#[crate::probe::hit]
+pub fn tick_happiness(world: &mut World, e: Entity) {
+    let f = fields(world, e);
+    let now = ctx::now(world);
+    let coop = crate::children::parent_of(world, e).filter(|&c| ctx::is(world, c, "ChickenCoop"));
+    let in_sun = coop.is_some_and(|c| super::coop::is_in_sun(world, c));
+    let night = crate::metabolism::sun::is_night(world);
+    let moving = ctx::has(world, e, RESERVED2);
+    let sleeping = ctx::has(world, e, RESERVED3);
+    let Some(mut h) = world.get_mut::<Happiness>(e) else { return };
+    // Mono evaluates float expressions in double: one rounding per store, argument and return
+    let per_second = |rate: f32| (w(rate) / 60.0 / 60.0) as f32;
+    let num = since(now, h.last_tick);
+    let decay = |v: f32, rate: f32| clamp_stat(w(v) - w(num) * w(per_second(rate)));
+    h.last_tick = now;
+    h.hunger = decay(h.hunger, f.hunger);
+    h.thirst = decay(h.thirst, f.thirst);
+    h.love = decay(h.love, f.love);
+    h.sunlight = if in_sun { clamp_stat(w(h.sunlight) + w(num) * w(per_second(f.sun_up))) } else { decay(h.sunlight, f.sun_down) };
+    if !night && sleeping {
+        h.woken_up = now;
+    }
+    let eat = since(now, h.last_eat) > f.eat_every && w(h.hunger) / 100.0 <= 1.0 - w(f.per_food) * w(0.2);
+    if eat {
+        h.last_eat = now;
+    }
+    let drink = since(now, h.last_drink) > f.drink_every && w(h.thirst) / 100.0 <= 1.0 - w(f.per_drink) * w(0.5);
+    if drink {
+        h.last_drink = now;
+    }
+    let sleep = if night { (!moving).then_some(true) } else { Some(false) };
+    if let Some(on) = sleep {
+        ctx::set(world, e, RESERVED3, on);
+    }
+    if let Some(c) = coop.filter(|_| eat)
+        && super::coop::use_slot(world, c, FOOD_SLOT)
+        && let Some(mut h) = world.get_mut::<Happiness>(e)
+    {
+        h.hunger = clamp_stat(w(h.hunger) + w(f.per_food) * 100.0);
+    }
+    if let Some(c) = coop.filter(|_| drink)
+        && super::coop::use_slot(world, c, WATER_SLOT)
+        && let Some(mut h) = world.get_mut::<Happiness>(e)
+    {
+        h.thirst = clamp_stat(w(h.thirst) + w(f.per_drink) * 100.0);
+    }
+    produce_egg(world, e, &f, coop);
+    check_health(world, e, &f);
+}
+
+fn w(v: f32) -> f64 {
+    f64::from(v)
+}
+
+/// `Mathf.Clamp(v, 0, 100)` of a double expression passed as its float argument.
+fn clamp_stat(v: f64) -> f32 {
+    (v as f32).clamp(0.0, MAX_STAT)
+}
+
+/// `(float)TimeSince` / `(float)TimeUntil`: `Time.time - time` (or `time - Time.time`), one rounding.
+fn since(now: f32, stamp: f32) -> f32 {
+    (w(now) - w(stamp)) as f32
+}
+
+/// `TimeUntil = value`: `Time.time + value`, one rounding.
+fn until(now: f32, value: f32) -> f32 {
+    (w(now) + w(value)) as f32
+}
+
+/// TickHappiness' egg production: a new 4–5 min (prefab) wait, then above 75 % health a
+/// `Random.Range(0, 1)` roll under the happiness above 0.75 lays one in the coop.
+fn produce_egg(world: &mut World, e: Entity, f: &Fields, coop: Option<Entity>) {
+    const SITE: &str = "FarmableAnimal.TickHappiness";
+    let now = ctx::now(world);
+    let Some(h) = world.get::<Happiness>(e).cloned() else { return };
+    let Some(item) = f.egg_item.as_deref().filter(|_| since(h.next_egg, now) < 0.0) else { return };
+    let next = (w(crate::rand::range(world, SITE, f.egg_min, f.egg_max)) * 60.0) as f32;
+    if let Some(mut h) = world.get_mut::<Happiness>(e) {
+        h.next_egg = until(now, next);
+    }
+    let max = crate::clocks::decay::max_health(world, e);
+    if ((w(crate::combat::state::health(world, e)) / w(max)) as f32) <= 0.75 {
+        return;
+    }
+    let chance = remap_clamped(h.normalised(), 0.75, 1.0, 0.0, 1.0);
+    if crate::rand::range(world, SITE, 0.0, 1.0) < chance
+        && let Some(c) = coop
+    {
+        super::coop::spawn_food_production(world, c, item);
+    }
+}
+
+/// TickHappiness' health check every `HealthChangeRate`: hurt below half happiness, else heal.
+fn check_health(world: &mut World, e: Entity, f: &Fields) {
+    let now = ctx::now(world);
+    let Some(mut h) = world.get_mut::<Happiness>(e) else { return };
+    if since(h.next_health, now) > 0.0 {
+        return;
+    }
+    h.next_health = until(now, f.health_every);
+    let happy = h.normalised();
+    if happy < 0.5 {
+        let num = (1.0 - w(remap_clamped(happy, 0.0, 0.5, 0.0, 1.0))) as f32;
+        let amount = (w(f.health_scale) * w(num)) as f32;
+        let generic = crate::truth::fields::damage_type("Generic").unwrap_or(0);
+        crate::combat::hurt_call::hurt_amount(world, e, amount.abs(), generic, None, true);
+    } else {
+        let amount = (w(f.health_scale) * w(remap_clamped(happy, 0.5, 1.0, 0.0, 1.0))) as f32;
+        heal(world, e, amount);
+    }
+}
+
+/// port: BaseCombatEntity.Heal — `health = _health + amount` (the setter clamps to
+/// `MaxHealth`), SendNetworkUpdate.
+#[crate::probe::hit]
+fn heal(world: &mut World, e: Entity, amount: f32) {
+    let max = crate::clocks::decay::max_health(world, e);
+    let health = ((w(crate::combat::state::health(world, e)) + w(amount)) as f32).clamp(0.0, max.max(0.0));
+    crate::combat::hurt::set_health(world, e, health);
+    ctx::update(world, e);
+}
+
+/// FarmableAnimal.ServerPetChicken's `AnimalLove + 15`.
+pub fn petted(world: &mut World, e: Entity) {
+    if let Some(mut h) = world.get_mut::<Happiness>(e) {
+        h.love = clamp_stat(w(h.love) + 15.0);
+    }
+}
+
+/// port: FarmableAnimal.SaveToData — the stats and name over the saved record's.
+#[crate::probe::hit]
+pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    let name = world.get::<super::coop::AnimalName>(e).map(|n| n.0.clone());
+    let Some(h) = world.get::<Happiness>(e) else {
+        if let Some(n) = name {
+            msg.farmable_animal.get_or_insert_with(Default::default).animal_name = Some(n);
+        }
+        return;
+    };
+    let fa = msg.farmable_animal.get_or_insert_with(Default::default);
+    (fa.hunger, fa.thirst, fa.love, fa.sunlight) = (h.hunger, h.thirst, h.love, h.sunlight);
+    if let Some(n) = name {
+        fa.animal_name = Some(n);
+    }
+}

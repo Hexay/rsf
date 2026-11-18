@@ -45,6 +45,10 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
     if let Some(b) = rec.bike.as_mut().filter(|b| b.time != 0.0) {
         b.time = fixed_time(info.time);
     }
+    // BatteringRam.Save: `GetNetworkTime` (FixedTime), always.
+    if let Some(r) = rec.battering_ram.as_mut() {
+        r.time = fixed_time(info.time);
+    }
     // InvisibleVendingMachine.Save: `nextOrderRefresh.LeftFrom`.
     if let Some(v) = rec.npc_vending_machine.as_mut() {
         v.next_refresh -= dt;

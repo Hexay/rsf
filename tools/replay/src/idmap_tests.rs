@@ -78,6 +78,20 @@ fn one_players_corpses_pair_in_death_order() -> Result<(), String> {
     Ok(())
 }
 
+/// veh27 r1: a CH47's fireballs burn tens of metres from vanilla's; they pair in spawn order, and
+/// one that fell through the world doesn't stop them, and a lone leftover of another prefab stays
+/// unpaired.
+#[test]
+fn a_bursts_pieces_pair_in_spawn_order() -> Result<(), String> {
+    let path = scratch("bursts")?;
+    let van = [ent(24827, 5, 0, -5.4), ent(24828, 5, 0, 6.4), ent(24829, 5, 0, 9.6), ent(24830, 5, 0, -300.0), ent(600, 7, 0, 50.0)];
+    let ours = [ent(23951, 5, 0, 4.2), ent(23952, 5, 0, 18.6), ent(23953, 5, 0, 8.7), ent(23954, 5, 0, 31.3), ent(990, 7, 0, 80.0)];
+    write(&path, &[IdPairs::default()], &HashSet::new(), Some((&van, &ours)))?;
+    let net = json!({ "24827": 23951, "24828": 23952, "24829": 23953, "24830": 23954 });
+    assert_eq!(read(&path)?["net"], net);
+    Ok(())
+}
+
 /// hunt-9 s8: a corpse's contents and their held entities (no position) reached no client.
 #[test]
 fn a_paired_corpses_items_pair_by_slot_and_itemid_with_their_held_entities() -> Result<(), String> {

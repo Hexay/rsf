@@ -5,6 +5,7 @@
 pub mod cctv;
 pub mod doors;
 pub mod env;
+pub mod file_storage;
 pub mod mailbox;
 pub mod ovens;
 pub mod quarry;

@@ -106,8 +106,9 @@ impl Agent {
                 self.dirty = true;
             }
         }
-        if self.p.can_open_doors || self.p.can_swim {
-            self.unported("RustNavMeshAgent: unbatched path following");
+        // door openers take the same unbatched move; their TryOpenDoors is the host's
+        if self.p.can_swim {
+            self.unported("RustNavMeshAgent: swimming path following");
             return;
         }
         self.follow(nav, waypoint, remaining, rest, steer, fr.dt);
@@ -158,7 +159,7 @@ impl Agent {
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.RemainingDistanceAlongCorners
-    fn remaining_along_corners(&self) -> f32 {
+    pub(super) fn remaining_along_corners(&self) -> f32 {
         match self.corners.first() {
             None => 0.0,
             Some(&c) => (f64::from(math::distance(self.next, c)) + f64::from(self.tail)) as f32,

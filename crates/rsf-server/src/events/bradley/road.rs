@@ -53,7 +53,7 @@ fn runtime_path(world: &mut World, pos: PVec3) -> Option<RuntimePath> {
     let (start, end) = (road.points[0], road.points[road.points.len() - 1]);
     let closed = eq_v(start, end);
     let n = if closed { road.points.len() - 1 } else { road.points.len() };
-    let mut path = RuntimePath { nodes: road.points[..n].iter().map(|&p| Node { pos: p + up, ..Default::default() }).collect(), interest: Vec::new() };
+    let mut path = RuntimePath { nodes: road.points[..n].iter().map(|&p| Node { pos: p + up, ..Default::default() }).collect(), ..Default::default() };
     for i in 1..n {
         path.add_link(i, i - 1);
         path.add_link(i - 1, i);

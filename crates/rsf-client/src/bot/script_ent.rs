@@ -242,9 +242,10 @@ pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32, arg: RpcArg<
     bot.rpc_named((ty, name, id), n.id, args, shown, 1000).await.map(drop)
 }
 
-/// `swing <itemid> <prefab> [n]`: wields the item and swings it `n` times (default 1) at the
-/// nearest `prefab` (a hammer's repair, a rock's damage), [`SWING_GAP`] apart.
-pub async fn swing(bot: &mut Bot, itemid: i32, short: &str, n: u32) -> Result<()> {
+/// `swing <itemid> <prefab> [n] [centre]`: wields the item and swings it `n` times (default 1) at
+/// the nearest `prefab` (a hammer's repair, a rock's damage), [`SWING_GAP`] apart; `centre` hits
+/// the bounds' centre (`swing_at_point`).
+pub async fn swing(bot: &mut Bot, itemid: i32, short: &str, n: u32, centre: bool) -> Result<()> {
     let Some(t) = nearest(bot, short) else { return missing(bot, "swing", short) };
     let Some(h) = bot.wield(itemid, 1).await? else { return missing(bot, "swing", "the item") };
     approach(bot, &t).await?;
@@ -252,7 +253,7 @@ pub async fn swing(bot: &mut Bot, itemid: i32, short: &str, n: u32) -> Result<()
         if i > 0 {
             bot.idle(SWING_GAP).await?;
         }
-        super::templates::swing_at(bot, h.entity, &t).await?;
+        super::templates::swing_at_point(bot, h.entity, &t, centre).await?;
     }
     Ok(())
 }

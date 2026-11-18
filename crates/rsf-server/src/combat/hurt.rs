@@ -53,6 +53,7 @@ pub fn set_health(world: &mut World, e: Entity, health: f32) {
     crate::farming::mirror_health(world, e, health);
     if let Some(old) = old.filter(|&o| o != health) {
         crate::vehicle::balloon_equip::on_health_changed(world, e, old, health);
+        crate::vehicle::conditionals::on_health_changed(world, e);
     }
 }
 

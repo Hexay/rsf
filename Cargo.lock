@@ -5000,6 +5000,7 @@ name = "rsf-map"
 version = "0.1.0"
 dependencies = [
  "lz4_flex",
+ "serde_json",
 ]
 
 [[package]]

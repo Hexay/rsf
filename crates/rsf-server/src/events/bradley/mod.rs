@@ -18,6 +18,7 @@ pub mod path;
 pub mod pins;
 pub mod road;
 pub mod scientists;
+pub mod spawner;
 mod targets;
 mod turret;
 mod zone;
@@ -127,6 +128,7 @@ impl Bradley {
 
 pub fn install(world: &mut World) {
     data::install(world);
+    spawner::install(world);
 }
 
 /// port: BradleyAPC.ServerInit — `Initialize` (OnBradleyApcInitialize, then destination = final destination = position), the

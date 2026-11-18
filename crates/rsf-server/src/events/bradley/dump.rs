@@ -69,7 +69,8 @@ pub fn tokens(world: &World, e: Entity, h: &Bradley) -> String {
     let mut t: Vec<String> = fields.iter().map(|(k, x)| format!("{k}={x}")).collect();
     t.push(format!("vel={} health={}", v(h.vel), f(crate::combat::state::health(world, e))));
     t.push(format!("path={}", points(&h.path)));
-    t.push(format!("interest={}", points(h.patrol.as_ref().map_or(&[][..], |p| &p.interest))));
+    // the tap reads RuntimePath's `interestNodes` field: a BasePath (launch site) lists none
+    t.push(format!("interest={}", points(h.patrol.as_ref().filter(|p| !p.base).map_or(&[][..], |p| &p.interest))));
     let targets: Vec<String> = h.targets.iter().map(|x| format!("{}:{}:{}:{}", id(world, Some(x.entity)), f(x.last_seen_time), f(x.damage), v(x.last_seen_position))).collect();
     t.push(format!("targets={}", if targets.is_empty() { "-".into() } else { targets.join(";") }));
     let p = &h.parts;

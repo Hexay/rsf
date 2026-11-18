@@ -140,8 +140,8 @@ pub fn inventory_hours_command(world: &mut World, arg: &Arg) -> String {
         let cont = &mut inv.containers.0[c];
         let Some(i) = cont.find(uid) else { continue };
         let item = &mut cont.items[i];
-        let (d, itemid) = (deduct(item, cold, dt), item.itemid);
-        cont.dirty |= !d.spoiled;
+        let (d, itemid) = (deduct(item, cold, dt, true), item.itemid);
+        cont.dirty |= d.dirty;
         if d.spoiled {
             swap(world, player, Holder::Player, uid, itemid);
         }

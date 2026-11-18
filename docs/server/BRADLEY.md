@@ -99,6 +99,23 @@ Without probe records, the hull keeps the last pinned pose.
 - `TargetInfo.EnterPool` does not reset `damageReceivedFrom`, so a pooled target carries stale
   damage. This is not modelled (single Bradley).
 
+## Launch site
+
+`bradley/spawner.rs`: `BradleySpawner` from truth bradley.json `launchSite` (tools/truth BradleyDump:
+the spawner's fields and its `BasePath` in world space: nodes with `linked` indices, interest
+zones, speed zones' OBB inputs; null on worlds without a launch site). `Start` → `DelayedStart`
+(3 s, `initialSpawn`) → `CheckIfRespawnNeeded` every 5 s → `ScheduleRespawn`
+(`bradley.respawndelayminutes` ± `respawndelayvariance` minutes) → `SpawnBradley` at a random
+interest zone, `RoadSpawned` off (its scientists' `SpawnOverride`), the path installed as a
+`RuntimePath` with `base` set (`BasePath.GetRandomInterestNodeAwayFrom` rand site) and speed
+zones (`BradleyAPC` caps speed by `WorldSpaceBounds().Contains`, `drive.rs`). The timers run in
+`InvokeHandler.LateUpdate`'s slot (`schedule::invokes::run_late_invokes`) on lockstep's `Time.time`
+(`Start` on the first frame: vanilla spawns at f96, the census `BradleySpawner.SpawnBradley` draw).
+World check `launch_site_matches_vanilla` (data/scenarios/launch-site.txt, out/ev36/launch1, the
+world's `RSF_WORLD_*` env): 0/242; spawn frame, position, first patrol destination, patrol time and
+speed-zone limit match at dump 2, the hull's `pos.y` is 3e-2 low from dump 2 (body physics; pins
+unchecked on this world). The tap's `interest=` reads `interestNodes` (RuntimePath only).
+
 ## Gaps
 
 - Scientists' AIRoot zone (`bradley/zone.rs`): every point counts as active (the dump reads
@@ -107,6 +124,6 @@ Without probe records, the hull keeps the last pinned pose.
   `pos + rot·local` (managed math, not `Transform.TransformPoint`).
 - The scheduled `RoadBradleys` run is wipe-offset gated: `EventScheduleWipeOffset` needs
   `WipeTimer.serverinstance`, which no test map places, so ours skips it (`events/schedule.rs`);
-  `eventschedule.triggerevent` runs it. `BradleySpawner` (launch site) is not on any test map.
+  `eventschedule.triggerevent` runs it.
 - The opposite-direction branch of `RotateTowards` is Unity's reference source, not checked
   against the disassembly.

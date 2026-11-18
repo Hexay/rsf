@@ -106,7 +106,61 @@ namespace Rsf.Truth
                     root["shellExplosive"] = HeliDump.Fields(shell.GetComponent<TimedExplosive>(), shell.transform, none);
                 }
             }
+            root["launchSite"] = LaunchSite();
             o.Write("bradley.json", root, apc == null ? 0 : 1);
+        }
+
+        /// The world's `BradleySpawner` (launch site): its fields and `path` in world space (nodes with
+        /// `linked` as node indices, interest zones, speed zones' OBB inputs); null on worlds without one.
+        private static object LaunchSite()
+        {
+            var sp = BradleySpawner.singleton;
+            if (sp == null || sp.path == null)
+            {
+                return null;
+            }
+            var r = Out.Obj();
+            r["prefab"] = sp.bradleyPrefab?.resourcePath;
+            r["initialSpawn"] = sp.initialSpawn;
+            r["minRespawnTimeMinutes"] = H(sp.minRespawnTimeMinutes);
+            r["maxRespawnTimeMinutes"] = H(sp.maxRespawnTimeMinutes);
+            var bp = sp.path;
+            var nodes = new List<object>();
+            foreach (var n in bp.nodes)
+            {
+                var nr = Out.Obj();
+                nr["position"] = V(n.Position);
+                nr["straightaway"] = n.straightaway;
+                nr["maxVelocityOnApproach"] = H(n.maxVelocityOnApproach);
+                var links = new List<object>();
+                foreach (var l in n.linked)
+                {
+                    links.Add(bp.nodes.IndexOf(l));
+                }
+                nr["linked"] = links;
+                nodes.Add(nr);
+            }
+            r["nodes"] = nodes;
+            var interest = new List<object>();
+            foreach (var z in bp.interestZones)
+            {
+                interest.Add(V(z.Position));
+            }
+            r["interest"] = interest;
+            var speed = new List<object>();
+            foreach (var z in bp.speedZones)
+            {
+                var zr = Out.Obj();
+                zr["position"] = V(z.transform.position);
+                zr["lossyScale"] = V(z.transform.lossyScale);
+                zr["rotation"] = Q(z.transform.rotation);
+                zr["boundsCenter"] = V(z.bounds.center);
+                zr["boundsExtents"] = V(z.bounds.extents);
+                zr["maxVelocityPerSec"] = H(z.maxVelocityPerSec);
+                speed.Add(zr);
+            }
+            r["speedZones"] = speed;
+            return r;
         }
     }
 }

@@ -85,19 +85,18 @@ pub fn building_at(world: &World, p: [f32; 3]) -> Option<bool> {
 
 #[crate::probe::hit]
 /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.OnEnable — a `buildOnEnable` prefab's navmesh
-/// registers once the spawn's commands apply (its pose is set by then).
-pub fn on_spawn(world: &mut DeferredWorld, e: Entity) {
+/// registers at instantiate; call once the entity's own colliders are placed (the synchronous
+/// build collects them).
+pub fn on_enable(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return };
     let Some(p) = world.get_resource::<TileBuilder>().and_then(|b| b.prefab_nav(prefab)).filter(|p| p.build_on_enable).cloned() else { return };
-    world.commands().queue(move |w: &mut World| {
-        if w.get_entity(e).is_err() || !live(w) {
-            return;
-        }
-        let Some(n) = nav_at(w, e, p.position, p.rotation, p.size, p.can_move, p.force_hi_res) else { return };
-        if let Some(i) = add(w, n, p.can_move) {
-            w.entity_mut(e).insert(OwnNav(i));
-        }
-    });
+    if !live(world) {
+        return;
+    }
+    let Some(n) = nav_at(world, e, p.position, p.rotation, p.size, p.can_move, p.force_hi_res) else { return };
+    if let Some(i) = add(world, n, p.can_move) {
+        world.entity_mut(e).insert(OwnNav(i));
+    }
 }
 
 /// The kill of an entity that registered a navmesh (`OnDisable`).

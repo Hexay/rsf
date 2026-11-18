@@ -17,6 +17,14 @@ fn check(var: &str, default: &str) {
     world_check(&std::env::var(var).unwrap_or_else(|_| format!("{OUT}/{default}")));
 }
 
+/// Run with the world's `RSF_WORLD_M2/TRUTH/COLLIDERS/PLACEMENT` (research/events-handover.md
+/// § World 3500/12345).
+#[test]
+#[ignore = "needs the 3500/12345 world (out/w3500-12345) and a vanilla launch-site run"]
+fn launch_site_matches_vanilla() {
+    check("RSF_LAUNCH_SITE", "ev36/launch1/server.log");
+}
+
 #[test]
 #[ignore = "needs out/truth/26139947, the m2 map + colliders and a vanilla airdrop run"]
 fn airdrop_matches_vanilla() {
@@ -109,6 +117,7 @@ fn deepsea_cycle_matches_vanilla() {
         c.determ.randlog = std::env::var("RSF_DEEPSEA_RANDLOG").ok().map(Into::into);
         if std::env::var("RSF_DEEPSEA_NAV").is_ok_and(|v| v == "1") {
             live_npcs(c);
+            c.ai.npcs = std::env::var("RSF_NPC_TRUTH").ok().map(Into::into);
             // builds need a navmesh with its build payload (a det capture's start.navmesh)
             c.ai.navmesh = Some(std::env::var("RSF_DEEPSEA_NAVMESH").unwrap_or_else(|_| format!("{OUT}/vectors/npcw7/start.navmesh")).into());
             c.ai.navtiles_sync = true;
@@ -119,6 +128,10 @@ fn deepsea_cycle_matches_vanilla() {
     world_check_cfg(&log, randlog, |w| {
         if let Ok(p) = std::env::var("RSF_DEEPSEA_JSON") {
             crate::deep_sea_open::load(w, std::path::Path::new(&p));
+        }
+        // the ghost ships' (and rigs') ScientistNPC2 poses against det-invokes (npc_world_sci2)
+        if std::env::var("RSF_DEEPSEA_NAV").is_ok_and(|v| v == "1") {
+            w.insert_resource(crate::npc::sci2::Sci2Poses::default());
         }
         crate::determinism::start::install_start_invokes(w);
     });

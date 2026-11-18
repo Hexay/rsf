@@ -143,15 +143,23 @@ pub fn frame(world: &mut World) {
         crate::livestock::overgrazed::expire_loaded(world, now.loaded);
     }
     if !world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.spoil_recorded()) {
-        spoil_queue::run(world);
+        spoil_queue::run(world, spoil_queue::JOBS_PER_FRAME, None);
     }
-    let Some(mut c) = world.get_resource_mut::<SpawnPins>().filter(|p| p.clocks.recorded).map(|mut p| std::mem::take(&mut p.clocks))
-    else {
+    let pins = world.get_resource_mut::<SpawnPins>().filter(|p| p.clocks.recorded || !p.clocks.vehicle_decay.is_empty());
+    let Some(mut c) = pins.map(|mut p| std::mem::take(&mut p.clocks)) else {
         return;
     };
-    run(world, &mut c, now);
+    let recorded = c.recorded;
+    if recorded {
+        run(world, &mut c, now);
+    } else {
+        // An older capture: only its probed vehicle decays (tools/replay `decay_ticks::anchor`).
+        decay::run(world, &mut c, now);
+    }
     world.resource_mut::<SpawnPins>().clocks = c;
-    loot::refreshes(world);
+    if recorded {
+        loot::refreshes(world);
+    }
 }
 
 fn run(world: &mut World, c: &mut ClockPins, now: Now) {
@@ -180,12 +188,17 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         queues::decay_tick(c.grace.entry(id).or_insert(loaded), dt);
     }
     // An aliased egg's uid is vanilla's for another item: that item's jobs are not the egg's.
-    let jobs: Vec<(u64, f32)> = due(&mut c.spoil, now)
+    let recorded = due(&mut c.spoil, now);
+    let budget = recorded.len();
+    let jobs: Vec<(u64, f32)> = recorded
         .into_iter()
         .filter(|(_, uid, _)| c.spoil_alias.contains_key(uid) || !c.spoil_alias.values().any(|v| v == uid))
         .filter_map(|(_, uid, t)| Some((c.spoil_alias.get(&uid).copied().unwrap_or(uid), t.dt()?)))
         .collect();
     spoil::spoil(world, &mut c.spoil_pending, &mut c.spoil_index, &jobs);
+    if c.spoil_recorded() {
+        spoil_queue::run(world, budget, Some(spoil_queue::Recorded { spoil: &c.spoil, alias: &c.spoil_alias }));
+    }
     let familiar = c.familiar_recorded();
     for (at, id, tick) in due(&mut c.needs, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
