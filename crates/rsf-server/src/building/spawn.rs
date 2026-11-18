@@ -55,6 +55,7 @@ pub fn spawn_construction(
     attach_to: Option<Entity>,
 ) -> Option<Entity> {
     let rotation = euler_angles(rot);
+    crate::entity::id_pins::before_place(world, c.prefab_id, [pos.x, pos.y, pos.z]);
     let e = crate::entity::spawn::create_prefab(
         world,
         c.prefab_id,

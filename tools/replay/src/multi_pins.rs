@@ -190,6 +190,16 @@ pub fn unseen(pins: &Value, saved: &HashSet<u64>) -> HashSet<u64> {
         .collect()
 }
 
+/// `gone` without the uids vanilla's end save still holds: their `EntityDestroy` before the window
+/// was a subscriber leave (a dead bot's held entities going into its backpack), not a kill.
+pub fn spare_survivors(pins: &mut Value, end_save: &std::path::Path) {
+    let Ok(end) = rsf_server::world::sav::load(end_save) else { return };
+    let alive: HashSet<u64> = end.entities.iter().filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0)).collect();
+    if let Some(gone) = pins["gone"].as_array_mut() {
+        gone.retain(|u| u.as_u64().is_none_or(|u| !alive.contains(&u)));
+    }
+}
+
 /// The newest id of `pins` alive at the window's start: a boot pin's, or vanilla's last given.
 pub fn alive_at_start(pins: &Value) -> u64 {
     let boot = pins["world"].as_array().into_iter().flatten().filter(|p| p["at"].is_null());
