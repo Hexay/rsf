@@ -247,6 +247,9 @@ hooks! {
     OnMaxStackable,
     OnEntityEnter,
     OnSurveyGather,
+    OnBradleyApcInitialize,
+    OnContainerDropItems,
+    OnInventoryNetworkUpdate,
 }
 
 const WORDS: usize = 4;

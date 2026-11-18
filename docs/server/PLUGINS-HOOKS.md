@@ -142,6 +142,9 @@ in `HookAbi.flag` (`HookOut::value`).
 | BasePlayer.EndSleeping, asleep | `entity::player::end_sleeping` | `OnPlayerSleepEnd(player)`; non-null: stays asleep |
 | TerrainMeta.PostSetupComponents | `plugins::boot`, before the save's OnEntitySpawned | `OnTerrainInitialized()` |
 | PlayerLoot.SendUpdate, the player valid | `loot::panel::send_update` | `OnLootNetworkUpdate(loot)` (the player's PlayerLoot, `entitySource` set); non-null: nothing sent |
+| PlayerInventory.SendUpdatedInventoryInternal, before the send (main: LocalPlayer; belt: Everyone; wear: LocalPlayer, then EveryoneButLocal) | `entity::inventory::server_update_by` | `OnInventoryNetworkUpdate(inventory, container, update, type, mode)`; the plugin's edit of `update` is what goes out (a deserialized copy, re-serialized only if changed; at most 64 KiB more); non-null: nothing sent |
+| DropUtil.DropItems after its guards (a LootContainer, or one item) | `loot::on_died` | `OnContainerDropItems(container)` (the storage proxy's `inventory`, every item in it); edits apply at once; non-null: nothing drops, DoServerDestroy frees the items |
+| BradleyAPC.Initialize start (in ServerInit) | `events::bradley::server_init` | `OnBradleyApcInitialize(apc)`; non-null: destinations stay zero |
 | DroppedItem.OnDroppedOn, both items present | `item_physics::merge::on_dropped_on` | `CanCombineDroppedItem(into, dropped)` (each proxy's `item` = the server's, with its uid); non-null: no merge |
 | BasePlayer.Kick end (admin kicks/bans, AntiHack, unresponsive, invalid rotation) | `conn::kick_player` | `OnPlayerKicked(player, reason, false)` |
 | RCON listener OnMessage start | `rcon::run_command` (sim thread) | `IOnRconMessage(ip, json)` → OnRconMessage, OnRconCommand; non-null: dropped |

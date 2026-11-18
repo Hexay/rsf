@@ -174,7 +174,8 @@ pub struct HookAbi {
     pub ints: [i32; 3],
     /// OnItemAction's action.
     pub text: Str,
-    /// OnPlayerVoice's data (null when empty).
+    /// OnPlayerVoice's data (null when empty). An `Args::buffer` is writable up to `value2` bytes;
+    /// the managed side writes a replacement there and its length in `bytes_len`.
     pub bytes: *const u8,
     pub bytes_len: usize,
     /// OnCollectiblePickup's `itemList` (amounts changed in place by plugins); null when empty.

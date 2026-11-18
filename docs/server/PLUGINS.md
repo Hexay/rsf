@@ -23,6 +23,13 @@ and next steps: `research/plugins-handover.md`.
   dependent of it fails with "requires missing dependencies" (upstream re-added the failed
   dependency to every new compilation and looped forever). Errors caused by a missing required
   plugin read "Missing dependencies: X", as upstream's CompilerService reports them.
+- Plugins compile against the running .NET with a Mono-shaped surface (`Oxide.CSharp/MonoSurface.cs`):
+  a BCL member Unity's Mono lacks is hidden, so overloads bind as on vanilla (MonumentAddons'
+  `string.Join("/", ArraySegment)` was CS0121 against .NET's `params ReadOnlySpan`). The Mono
+  copies are the stand-in's `monobcl/` (StandinGen copies the game's `Managed` BCL), copied into
+  the host; without them nothing is hidden. Language version is C# 11, what released Oxide.Compiler
+  (Roslyn 4.5) gives for Oxide's Preview: C# 14's first-class spans bind `array.Reverse()` to the
+  void `MemoryExtensions.Reverse(Span)` (BoxLooters, CS0023).
 - Boot waits for plugin loads at most `OxideMod.BootLoadTimeout` (90 s, wall clock: Oxide's own
   compile timeout runs on the engine clock, which stands still during boot), then logs what is
   still loading and goes on; those loads finish in later frames.
