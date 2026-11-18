@@ -104,6 +104,20 @@ only the dump count. The harness runs the start invokes and the spawn-group tick
 spawn-group NPCs (tunnel/underwater dwellers, scarecrows) pair up too. Scenario `Hurt`,
 `_health` and `EndSleeping` on NPCs/players: `npc/scenario.rs`.
 
+### Mine dungeon and group spawns
+
+The portal mine dungeon (`minedungeon.prefab`, a `ProceduralDynamicDungeon`) instantiates its
+cells at `PostServerLoad` → `DoGeneration`; they are its children, so their colliders are its own
+(`spawn_group/dungeon_cells.rs`, `DungeonCells`: physics and the independent navmesh's sources).
+Cell positions come from truth spawngroups.json (`spawnedCells`); each cell's prefab is
+GenerateGrid's flag match. Names are the open sides (`collapse_x` = the closed side, `exit_x` =
+entrance), checked against a vanilla scene dump. Cell prefabs need `assets/prefabs/missions/`
+in the bake's `--entity-prefixes`. A brain NPC a group spawns takes the spawn point's 2 m navmesh
+sample (`DoesRequireNavmeshToSpawn`), and its agent's `OnEnable` sync runs at `CreateEntity`
+(`agent::on_enable`) on the navmesh of that moment (the start list spawns before the boot
+rebuilds land), so `attach` skips it. Without a navmesh under it (a ghost ship's before its
+build), attach still syncs.
+
 ## Pins (`rsf.pins` → `npcs`)
 
 `tools/replay/src/npcs.rs`: every unsaved entity of vanilla's stream with a `basePlayer` whose

@@ -823,6 +823,118 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc39 (not gated; ungated push; base fix-npc38 0be4c73b)
+
+- Deep-sea regression (goal 1): events37's 9e2ecafd (`deep_sea_close.rs` kill_list, global/limbo
+  first). Reverting it alone restores 33937/33937 and sci2 59155. Ours drops DeepSeaManager#1 one
+  dump late (d196 f6308) = further from vanilla. Vanilla's KillAllEntitiesAsync yields per live kill;
+  GetAllDeepSeaEntities order is islands, ghost ships, cities, RHIBs, DeepSeaGroup (vis group 3),
+  Global, Limbo, layer-5 grids. Proposed: group-3 members before global/limbo. Events line's code,
+  not touched (reported to main).
+- Mine dungeon (goal 2): `spawn_group/dungeon_cells.rs` restores the cells at PostServerLoad
+  (`lifecycle::init_restored`) from truth spawngroups.json, so they exist before the harness's
+  first step builds the boot tiles. Prefabs come from the bake's new `assets/prefabs/missions/`
+  prefix (staged out/physics-stage/npc39). Dungeon mesh 3: 18 AddTile f10 + 3 f32, the same tile
+  sets as vanilla (npcw7 navtiles.jsonl, nav = minedungeon.prefab); 47 fails vs vanilla's 46+1.
+  Gen1 `DoesRequireNavmeshToSpawn` + `agent::on_enable` at CreateEntity (attach skips the sync via
+  `EnableSynced`, kept for poly 0 = ghost ships).
+  npcw1 (staged bake): 380/380/375, health 383, target 383 (was 269/269/143 without the cells).
+  TD 3786/3797/3838 enable homes bit-exact. sci2 23670 = fix-npc35..38's value; 24237 was
+  measured with the scarecrows missing. `replay randdiff out/vectors/npcw1/det-rand.jsonl
+  <RSF_NPC_RANDLOG>` per-key gap to vanilla: 213269 (shared bake) → 142273 (staged);
+  GetBestRoamPositionFromAnchor 0 → 231 (vanilla 237), BaseAIBrain.TickMovement 42873 → 52998
+  (52881), GetBestRoamPoint 622 → 766 (786), NetworkPositionTick 153777 → 164520 (176195). The
+  world check's draws are one shared stream, so the scarecrows' remaining draw gaps reorder sci2's.
+- Bake additive check: `rsf-physics libdiff --library <shared> --other <staged> --stringpool ..
+  --allow-prefix assets/prefabs/missions/` (meshes by content, renumbering-proof): 0 removed or
+  changed in every section; added 57 prefabs, 52 prevent, 53 trigger sets, 1 ignore, 6 reroots,
+  1 root scale, all missions/; world parts, materials, seeds identical (swapped run fails, 227).
+  building-demolish-s1, proj-water-s4, vehicles2-ramleave, antihack3-vineterrain-s32,
+  itemphys-poses-s40 on shared vs staged (`RSF_REGRESS_COLLIDERS`): ours.jsonl, randlog,
+  det-spawns, probes, end save byte-identical. Regress cache key now includes
+  `RSF_REGRESS_COLLIDERS` (it reused the default bake's outcome before).
+  Deep sea (staged): sci2 exact 59155 (unchanged), ≤1 cm 64577 (5231 217→79 cm); shared bake
+  with this branch 59009 (4938/5117/5129 moved).
+- Ghost 5889 (goal 3): its DropToGround hits ghostship_c (5722) layer 16, a non-convex triangle
+  mesh (tri 110; mesh 699 or 221 at ship-local (15.18, 2.54, 4.79), `rsf-physics list --detail`).
+  Not convex, so the convex-raycast hypothesis is out. Vanilla never spawns 5889; why it rejects is
+  open. Trace: `spawn_group::anchored::trace_ground_hit` (debug, target rsf_server::spawn_group).
+- TD 3654 path (goal 4): not started. Vanilla's per-tick TD poses are in npcw1 det-invokes.txt
+  (`NetworkPositionTick TunnelDweller 3654 … @x,y,z`); ours records ticks only for ScientistNPC2
+  (`npc/sci2/poses.rs`). First step: record Gen1 NPCs' NetworkPositionTick poses too and run
+  `tests/npc_world_sci2.rs`'s report per type (ids now pair 1:1 with the dungeon cells in).
+
+## fix-npc38 (not gated; ungated push; base fix-npc37 81e1bb8e, origin/master b541fd59 merged)
+
+- Scores after the merge + this branch: npcw1 380/380/375/383/383, sci2 exact 23670, tiles
+  414/53/0 (was 382/85, with the merge), doors 442/18/0/153. Deep sea: events 33937/33938 (was
+  33937/33937), sci2 exact 59155, ≤1 cm 64715 (was 64839): both identical with ray_obb reverted, so
+  from the master merge, not this branch. Runners: scratch `npc38/world.sh`, `npc38/ds.sh`.
+- PhysX box raycast (goal 2): `narrow/cast.rs ray_obb` = `Gu::raycast_box` (local-frame
+  `rayAABBIntersect2` with its 1e-5 epsilon, division per axis, PhysX quat rotate, hit point
+  transformed back). It does NOT fix ghost 5889 (ds identical with and without it; ours z
+  −1197.861 vs −1197.8605): its DropToGround hit is not a box; trace the hit collider next.
+  It does give the TD spawn points vanilla's x (54.95904 not 54.95901). Filtered regress (10
+  box-heavy entries) all pass, identical with and without it; siege-anchor-s12 state≠ 146→142
+  and vehicles3-deepsea 358→350 hold without it too (npc37/merge, not ray_obb).
+- TD heights (goal 1), root cause measured: the TDs (3786/3797/3838 in npcw1/vtd) come from a
+  SpawnGroup (vanilla's boot; ours' start-list SpawnInitial at f32), and vanilla's `SpawnGroup.GetSpawnPoint`
+  takes `DoesRequireNavmeshToSpawn`'s 2 m navmesh sample for Gen1 NPCs too (`RustNavMeshAgent`
+  + `CanUseNavMesh`); ours only for `BaseNPC2`. With that port ours' homes equal vanilla's
+  OnEnable positions bit for bit (54.95904/−26.999945/97.58699, −43.475666, −43.41978), and
+  sci2 rose 23670 → 24237. Not landed: the same port makes the portal mine dungeon's
+  scarecrows (groups 95–103, ids 3688…) fail their sample, since ours builds no dungeon navmesh
+  (independent 3, minedungeon: 63 tiles NoGeometry at f10, 4 CreatePolymeshError at f32;
+  vanilla 18+3 AddTile). The dungeon's colliders are not in colliders5.bin (physics:bake
+  `--entity-prefixes` lacks `assets/prefabs/missions/`). Without them the ids shift and npcw1
+  fell to 269/269/143. Next, in order: bake the mission prefabs (staged, `RSF_WORLD_COLLIDERS`),
+  check the dungeon tiles build, then re-apply the spawn port (`requires_navmesh_to_spawn` over
+  `NpcAi.data.classes`: `prefab.agent.is_some() && navigator.can_use_navmesh`). After the port
+  the TD bodies still get snapped by `sync_spawn_pose` (ours' tunnel tiles at the spawn are the
+  frame-32 rebuilds; vanilla's OnEnable saw the pre-rebuild tile, salt 1, and sampled no move):
+  the attach sync must run before f32's landing, or against those tiles.
+- Tried, no effect: brain `attach` before `navtiles::frame` (identical scores); a "boot
+  navmesh" (map cache) for start-list samples (the TD homes already match without it).
+- `navbuild ind land` debug now prints the build error.
+- Filtered regress: building-demolish-s1, frames-siege-r2, build2-portal, mortar-r1,
+  proj2-anchortie, proj-water-s4, siege-anchor-s12, vehicles-ramupdate, vehicles3-deepsea,
+  alloweditems-workbench-s39: all pass. Physics oracle probes (26k Linux set) are not on disk
+  any more; rsf-physics tests pass. TD 3654 path (goal 3): not started.
+
+## fix-npc37 (not gated; ungated push; base fix-npc36 13d3d6b4)
+
+- Scores: npcw1 380/380/375/383/383, sci2 exact 23670, tiles 382/85/0, doors 442/18/0/153 (all
+  unchanged); deep sea (`RSF_DEEPSEA_NAV=1`) sci2 exact 36775 → 59155 (≤1 cm 64839 unchanged):
+  23 of the 24 ghost scientists exact. Runner: scratch `npc37/ds.sh <tag> [vanilla id]`
+  (`RSF_SCI2_ID` now prints a scientist even when it is within 1 cm).
+- Ghost ships (goal 1): not tile geometry. A `canMove` navmesh's `SamplePosition`/agent bind go
+  through `IndependantNavmesh.Transform*` (worldToLocal then buildTimeTransform, and back via
+  `buildTimeTransform.inverse`), each rounding ~1 ulp at x≈−4500. Ported (`navbuild/space.rs`,
+  `IndMesh.space`, `Navs::space`, `Agent::new_in`; AI.md § Independent navmeshes); the matrices
+  are bit-exact vs probe `out/npc37/vxform` (scratch `npc37/xform-probes.toml`, `xf.py`). Vanilla
+  also syncs the scientist's transform at OnEnable (a 2nd round trip): sci2 attach now calls
+  `sync_spawn_pose` (npcw1 sci2 unchanged).
+- Left: 5889 (ship 3, RadialSpawnPoint (15.01, 2.55, 4.81)): its DropToGround hit is ~0.5 mm off
+  in x/z/y (ours −1197.8615 / 2.5434446, vanilla −1197.86096 / 2.543455). Our box raycast returns
+  `origin + dir·t`; PhysX computes the hit in the box's local frame and transforms it back (world
+  ulps at x≈6000). Fix = PhysX box raycast hit point in rsf-physics (`narrow/cast.rs ray_obb`);
+  global, so regress it.
+- TD heights (goal 2), measured (`out/npc37/vtd`, `venable`; scratch `td-probes.toml`,
+  `enable-probes.toml`, `td.py`): 3786/3797/3838 are save-loaded. Their OnEnable runs before the
+  navmesh loads (`SaveRestore`: CreateEntity → Spawn → Load, then `RustNavigation.Load` →
+  `RebindAgentsAfterNavmeshSwap` = TryBindNavmesh + ResetPath, no sync), so the sample fails,
+  `GetMovementWorldPosition` returns the transform itself and the body keeps the saved y (3786:
+  −26.99994, nav −26.9456 = the 5 cm). Ours' `sync_spawn_pose` snaps it. Tried skipping the sync
+  for `Restored` NPCs: TDs right, but npcw1 fell to 361/361/344 (sci2 23384): the other loaded
+  NPCs (scarecrows, scientists) get snapped later in vanilla by `PlaceOnNavMesh` → Warp when their
+  rebind found no tile yet (boot tiles land over det ticks 1–10; scarecrow 3626 y 34.8519 →
+  34.8821). Next: port that path together: Restored NPCs bind at load against the navmesh as it
+  stands (tiles landed so far), no OnEnable sync, then `PlaceOnNavMesh` warps the unbound ones.
+- TD 3654 path (goal 3): not started.
+- Filtered regress (vehicles3-deepsea, deaths-npchits-s14, deaths2-npchits-s9, sja3-npcshots-s25,
+  turret-hostile-s7): 5 pass, numbers as npc36. Gate clippy set clean, porttags lint clean.
+  Nothing to install.
+
 ## fix-npc36 (not gated; ungated push; base fix-npc35 7e997d98)
 
 - Scores: npcw1 380/380/375/383/383, sci2 exact 23670, tiles 382/85/0, doors 442/18/0/153 (all
@@ -964,7 +1076,11 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
 
 ## Install at merge
 
-- fix-npc36: npcs.json `entityZones` (NpcDump.cs) — `out/truth-stage/npc36/full/npcs.json` (=
+- fix-npc39: `out/physics-stage/npc39/colliders5.{bin,bv4,trig,root}` → `out/physics/26139947/`
+  (the Taskfile physics:bake list + `assets/prefabs/missions/`, same scene dumps; 4156 meshes in
+  the bv4). Without it the dungeon cells have no colliders and its scarecrows stay unspawned.
+
+- (installed; old file kept as npcs.json.pre-npc36) fix-npc36: npcs.json `entityZones` (NpcDump.cs) — `out/truth-stage/npc36/full/npcs.json` (=
   the shared one + `entityZones`, jq-checked) → `out/truth/26139947/npcs.json`. Older readers
   ignore the key; without it ghost scientists stay awake and walk.
 

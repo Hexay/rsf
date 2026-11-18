@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a84df3eba5f6ebcd939cd402d209b552a84abae3b2751860fbd4bca1276b794b"
 
 [expect]
-max_differ = 37
+max_differ = 36
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -88,6 +88,7 @@ absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "rpc onprojectileattack missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy pooltable.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -102,7 +103,6 @@ causes = [
     "ConsoleCommand missing note.inv @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
     "ConsoleCommand missing spawn bandage.entity @ -: -",

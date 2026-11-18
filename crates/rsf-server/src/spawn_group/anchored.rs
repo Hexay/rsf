@@ -64,11 +64,25 @@ pub(super) fn location(world: &World, anchor: Entity, p: &Point) -> Option<(Vec3
         let phys = world.resource::<crate::physics::Physics>();
         let origin = v3(pos.x, pos.y + 0.25, pos.z);
         if let Some(hit) = phys.world.raycast(origin, v3(0.0, -1.0, 0.0), 20.25, &QueryFilter::mask(super::spawn::GROUND_MASK)) {
+            trace_ground_hit(phys, origin, &hit);
             pos = hit.point;
             rot = look_rotation(rotate(rot, v3(0.0, 0.0, 1.0)), hit.normal);
         }
     }
     Some((pos.into(), Quat { x: rot.x, y: rot.y, z: rot.z, w: rot.w }))
+}
+
+/// Debug: the collider a DropToGround ray hit.
+pub(super) fn trace_ground_hit(phys: &crate::physics::Physics, origin: rsf_physics::Vec3, hit: &rsf_physics::Hit) {
+    if !tracing::enabled!(target: "rsf_server::spawn_group", tracing::Level::DEBUG) {
+        return;
+    }
+    let geom = match hit.collider {
+        rsf_physics::ColliderRef::Dynamic(h) => phys.world.dynamic(h).map(|c| format!("{:?}", c.geom).chars().take(160).collect::<String>()),
+        rsf_physics::ColliderRef::Static(i) => phys.world.static_collider(i).map(|c| format!("{:?}", c.geom).chars().take(160).collect::<String>()),
+        _ => None,
+    };
+    tracing::debug!(target: "rsf_server::spawn_group", "ground drop {origin:?} hit {:?} owner {} layer {:?} tri {:?} {geom:?}", hit.point, hit.owner, hit.layer, hit.triangle);
 }
 
 /// The anchor's colliders where it stands now (the ship's move them with it; ours only here).
