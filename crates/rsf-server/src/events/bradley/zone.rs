@@ -37,5 +37,6 @@ pub fn parse(z: Option<&Value>) -> Arc<Zone> {
             })
             .collect(),
         paths: Vec::new(),
+        grid: None,
     })
 }

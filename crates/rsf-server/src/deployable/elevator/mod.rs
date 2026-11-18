@@ -93,13 +93,20 @@ pub fn floor_position(world: &World, e: Entity, target: i32) -> Vec3 {
     position(world, e) - v
 }
 
+crate::probe::inventory::submit! { crate::probe::Port("Elevator.OnDeployed") }
+
 /// port: Elevator.OnDeployed — the floor below loses Reserved1 (its lift goes), this one is
 /// the top, one floor higher, with the lift; then the shaft's power.
 #[crate::probe::hit]
-pub fn on_deployed(world: &mut World, e: Entity) {
+pub fn on_deployed(world: &mut World, e: Entity, deployed_by: Entity) {
     if !is(world, e) {
         return;
     }
+    let _p = crate::probe::call(world, "Elevator.OnDeployed", |w| crate::probe::Site {
+        ent: crate::probe::ent(w, e),
+        user: crate::probe::user(w, deployed_by),
+        v: vec![("deployedBy", crate::probe::V::ent(w, deployed_by))],
+    });
     if let Some(below) = in_direction(world, e, Dir::Down) {
         crate::base::flags::set_local(world, below, RESERVED1, false);
         let f = floor(world, below) + 1;

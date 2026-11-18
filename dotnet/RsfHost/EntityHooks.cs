@@ -77,7 +77,7 @@ static unsafe class EntityHooks
             case "OnCollectiblePickup":
                 r = CollectiblePickup(target as CollectibleEntity, by, a);
                 break;
-            case "OnDispenserGather" or "OnDispenserBonus" or "OnDispenserGathered" or "OnDispenserBonusReceived" or "OnCollectiblePickedup" or "OnQuarryGather":
+            case "OnDispenserGather" or "OnDispenserBonus" or "OnDispenserGathered" or "OnDispenserBonusReceived" or "OnCollectiblePickedup" or "OnQuarryGather" or "OnSurveyGather":
                 r = Gather.Call(hook, target, by, a);
                 break;
             case "CanBuild":

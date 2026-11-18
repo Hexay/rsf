@@ -22,6 +22,7 @@ pub mod heli_damage;
 pub mod horse_inventory;
 pub mod hurt;
 mod hurt_contents;
+mod hurt_volume;
 pub mod keycode;
 pub mod loot;
 pub mod mlrs;

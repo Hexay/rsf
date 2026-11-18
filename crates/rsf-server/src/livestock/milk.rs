@@ -51,11 +51,29 @@ fn can_be_milked(world: &World, e: Entity, f: &LivestockFields) -> bool {
     !animal_dead(world, e) && !f.infant && !super::sync::of(world, e).is_male && flags::has(world, e, MILK_READY)
 }
 
+/// Cow.TryMilk, Harmony-routed (`MilkCooldown` = what the prefixes left).
+pub fn try_milk(world: &mut World, player: Entity, e: Entity) -> bool {
+    let Some(cooldown) = cow(world, e).and_then(|f| f.milk.as_ref()).map(|m| m.2) else {
+        return try_milk_with(world, player, e, None);
+    };
+    let mut milked = false;
+    crate::plugins::route_entity::try_milk(world, e, player, cooldown, |w, c| milked = try_milk_with(w, player, e, Some(c)));
+    milked
+}
+
+/// port: Cow.MilkedAmount — max(1, round(MilkAmount × Yield)); none for a cow without milk.
+#[crate::probe::hit]
+pub fn milked_amount_unrouted(world: &World, e: Entity) -> Option<i32> {
+    let amount = cow(world, e)?.milk.as_ref()?.1;
+    let scale = genes::scale(super::sync::of(world, e).genes, Gene::Yield);
+    Some(super::husbandry::round_to_int(amount as f32 * scale).max(1))
+}
+
 /// port: Cow.TryMilk — an untrusting cow is grabbed instead (`OnGrabbedBy`: the FSM's, pinned);
-/// `MilkedAmount` = max(1, round(MilkAmount × Yield)), the cooldown `MilkCooldown / Yield`.
+/// the cooldown `MilkCooldown / Yield` (`cooldown`: the field's value, the prefab's when none).
 /// `Analytics.Azure.OnLivestockCowMilked` is not ported.
 #[crate::probe::hit]
-pub fn try_milk(world: &mut World, player: Entity, e: Entity) -> bool {
+pub fn try_milk_with(world: &mut World, player: Entity, e: Entity, cooldown: Option<f32>) -> bool {
     let Some(f) = cow(world, e).cloned() else { return false };
     if !can_be_milked(world, e, &f) {
         return false;
@@ -65,8 +83,10 @@ pub fn try_milk(world: &mut World, player: Entity, e: Entity) -> bool {
         return false;
     }
     let scale = genes::scale(super::sync::of(world, e).genes, Gene::Yield);
-    let Some((item, amount, cooldown)) = f.milk else { return false };
-    let n = super::husbandry::round_to_int(amount as f32 * scale).max(1);
+    let Some((item, _, prefab_cooldown)) = f.milk else { return false };
+    let cooldown = cooldown.unwrap_or(prefab_cooldown);
+    let native = milked_amount_unrouted(world, e).unwrap_or(1);
+    let n = crate::plugins::route_entity::milked_amount(world, e, native);
     let itemid = world.resource::<ItemDefinitions>().by_name(&item).map(|d| d.itemid);
     if let Some(milk) = itemid.and_then(|id| create(world, id, n)) {
         give_item(world, player, milk, GiveReason::Generic);

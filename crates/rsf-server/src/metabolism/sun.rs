@@ -206,6 +206,14 @@ pub fn is_night(world: &World) -> bool {
     now(world).is_some_and(|s| s.is_night())
 }
 
+/// `TOD_Sky.SunDirection` now: `-SunTransform.forward`, the sun looking at the dome's centre.
+pub fn direction(world: &World) -> Option<Vec3> {
+    let sky = world.get_resource::<Sky>()?;
+    let d = now(world)?.world_position(sky) - sky.dome_position;
+    let [x, y, z] = rsf_io::wheel::normalized([d.x, d.y, d.z]);
+    Some(v3(x, y, z))
+}
+
 /// `Components.Sun.transform.position` now; `None` without the sky or the clock.
 pub fn position(world: &World) -> Option<Vec3> {
     let sky = world.get_resource::<Sky>()?;

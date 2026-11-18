@@ -50,3 +50,15 @@ fn pins_file_carries_world_and_gone() {
     assert_eq!(p.world[1].at, Some(62.1));
     assert_eq!(p.gone, vec![1627]);
 }
+
+#[test]
+fn conveyor_stops_are_looked_up_by_run_ordinal() {
+    use crate::io::industrial::conveyor_frames::pinned_stops;
+    let mut world = bevy_ecs::world::World::new();
+    world.insert_resource(load(r#"{"conveyor_frames":{"32554":[[15,0,3],[17,1,0]]}}"#));
+    assert_eq!(pinned_stops(&world, 32554, 15), vec![(0, 3)]);
+    assert_eq!(pinned_stops(&world, 32554, 17), vec![(1, 0)], "input 0 = after the output");
+    assert!(pinned_stops(&world, 32554, 16).is_empty());
+    assert!(pinned_stops(&world, 32554, 0).is_empty(), "no runs counted before the pins' clock");
+    assert!(pinned_stops(&world, 9, 15).is_empty());
+}

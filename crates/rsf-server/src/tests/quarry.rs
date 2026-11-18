@@ -75,7 +75,7 @@ fn give(w: &mut World, c: Entity, name: &str, n: i32) -> bool {
     let id = w.resource::<ItemDefinitions>().by_name(name).unwrap().itemid;
     let item = crate::item_create::create(w, id, n).unwrap();
     let Some(LootInventory(mut inv)) = w.entity_mut(c).take::<LootInventory>() else { panic!("no inventory") };
-    let ok = crate::loot::move_or_remove(w, &mut inv, item);
+    let ok = crate::loot::move_or_remove(w, Some(c), &mut inv, item);
     w.entity_mut(c).insert(LootInventory(inv));
     ok
 }

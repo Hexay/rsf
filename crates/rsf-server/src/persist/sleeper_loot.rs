@@ -8,6 +8,7 @@ use rsf_proto::generated::protobuf::ItemContainer as ProtoContainer;
 use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::entity::player::{Player, flags};
 use crate::item::Item;
+use crate::item::give::SplitAnswer;
 use crate::item::moves::{BELT, MAIN, MoveOpts, Moving, WEAR};
 use crate::item::save::save_container;
 use crate::loot::panel::{clear, mark_dirty};
@@ -83,12 +84,17 @@ pub fn move_from(world: &mut World, looter: Entity, src: Entity, uid: u64, conta
         return true;
     }
     let take = if amount <= 0 { item.amount } else { amount.clamp(1, item.amount) };
+    let (had, answer) = (item.amount, crate::plugins::stack_hooks::item_split(world, src, &item, take));
     if take < item.amount {
         // Item.SplitItem: the part taken is a new item.
         item.uid = world.resource_mut::<crate::entity::NetIds>().take().0;
         item.held_entity = 0;
     }
     item.amount = take;
+    if let Some(part) = answer.as_ref().and_then(|a| a.part(world.resource::<ItemDefinitions>(), item.uid)) {
+        item = part;
+    }
+    let take = item.amount;
     let moved = item.uid;
     let to = world
         .get::<PlayerInventory>(looter)
@@ -104,18 +110,19 @@ pub fn move_from(world: &mut World, looter: Entity, src: Entity, uid: u64, conta
         };
         res.err()
     });
-    let given = take - rest.as_ref().map_or(0, |r| r.amount);
+    let rest = rest.as_ref().map_or(0, |r| r.amount);
+    let (given, left) = (take - rest, SplitAnswer::source_after(answer.as_ref(), had, take, rest));
     if given > 0
         && let Some(mut inv) = world.get_mut::<PlayerInventory>(src)
         && let Some((c, i)) = inv.containers.find(uid)
     {
-        if inv.containers.0[c].items[i].amount <= given {
+        if left <= 0 {
             inv.containers.0[c].items.remove(i);
             if inv.active_item == uid {
                 inv.active_item = 0;
             }
         } else {
-            inv.containers.0[c].items[i].amount -= given;
+            inv.containers.0[c].items[i].amount = left;
         }
         inv.containers.0[c].dirty = true;
         crate::entity::held_parent::on_given_to_player(world, looter, moved);

@@ -4,6 +4,7 @@
 //! turns its recorded sends into messages ([`with_io`]). Classes rsf-io does not port get no node:
 //! their wires are invisible to the graph. See docs/server/DEPLOYABLES.md § IO graph.
 
+pub mod audio;
 pub mod biofuel;
 pub mod detector;
 pub mod door;
@@ -92,6 +93,7 @@ pub fn with_io<R>(world: &mut World, f: impl FnOnce(&mut Io) -> R) -> R {
 /// RANDSwitch may roll: `queues::lend_draws`).
 pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) -> R) -> R {
     let mut s = world.remove_resource::<IoState>().unwrap_or_default();
+    crate::probe::io_sink::attach(world, &mut s.io);
     s.io.clock = clock(world);
     queues::lend_draws(world, &mut s.io, always);
     let r = f(&mut s.io);
@@ -100,12 +102,14 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
     let host = std::mem::take(&mut s.io.host_invokes);
     let effects = std::mem::take(&mut s.io.effects);
     let frames = std::mem::take(&mut s.io.neon_frames);
+    let speakers = std::mem::take(&mut s.io.audio.rpcs);
     flush(world, s);
     for (id, frame, send) in frames {
         if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
             neon::set_frame(world, e, frame, send);
         }
     }
+    audio::send(world, speakers);
     for (id, field) in effects {
         let reader = world.resource::<IoState>().ents.get(&id).copied();
         if !reader.is_some_and(|e| crate::deployable::electric::card_reader::run_effect(world, e, field)) {

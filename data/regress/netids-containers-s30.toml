@@ -27,7 +27,7 @@ max_differ = 52
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 167
+max_state_diffs = 166
 absent = [
     "rpc addselfauthorize missing rpc updateditemcontainer @ playerboat_privilege: -",
     "rpc broadcastsignalfromclient missing rpc client_remotecancelledgesture @ legacybow.entity: -",

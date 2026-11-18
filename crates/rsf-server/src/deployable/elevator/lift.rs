@@ -88,6 +88,20 @@ pub fn raise_lower(world: &mut World, e: Entity, target: i32, relative: bool) ->
 /// the crush trigger on while it goes below the top floor.
 #[crate::probe::hit]
 pub fn request_move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
+    let p = crate::probe::call(world, "Elevator.RequestMoveLiftTo", |w| crate::probe::Site {
+        ent: crate::probe::ent(w, e),
+        user: None,
+        v: vec![("targetFloor", target.into())],
+    });
+    let r = move_lift_to(world, e, target);
+    crate::probe::ret(p, r.is_some());
+    r
+}
+
+crate::probe::inventory::submit! { crate::probe::Port("Elevator.RequestMoveLiftTo") }
+
+/// [`request_move_lift_to`] without its probe: the move's duration when it starts.
+fn move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
     if crate::plugins::device_hooks::elevator_move(world, e, target) || ctx::has(world, e, BUSY) || !ctx::has(world, e, RESERVED8) || target < 0 || target > floor(world, e) {
         return None;
     }
@@ -124,7 +138,7 @@ pub fn request_move_lift_to(world: &mut World, e: Entity, target: i32) -> Option
 }
 
 /// port: Elevator.ClearBusy
-#[crate::probe::hit]
+#[crate::probe::port(this = e)]
 pub fn clear_busy(world: &mut World, e: Entity) {    ctx::set(world, e, BUSY, false);
     if let Some(l) = lift_of(world, e) {
         super::triggers::toggle_hurt_trigger(world, l, false);

@@ -100,7 +100,7 @@ pub struct Ticker {
     pub on_entity: Option<Vec3>,
     pub repeat: f32,
     pub random: f32,
-    /// A puzzle reset's `GetSpawnGroups` (places, sorted as tools/tap SpawnOrder sorts them).
+    /// A puzzle reset's `GetSpawnGroups` (places, the dump's overlap order; see `puzzle::det_group_order`).
     pub groups: Vec<String>,
     /// Its `GetResetObjects` (places, in the dump's order).
     pub resets: Vec<String>,

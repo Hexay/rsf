@@ -220,6 +220,7 @@ hooks! {
     OnEngineStop,
     OnEngineStopped,
     CanWearItem,
+    CanEquipItem,
     CanStackItem,
     OnLoseCondition,
     OnTurretDeauthorize,
@@ -240,6 +241,12 @@ hooks! {
     OnCrateSpawned,
     OnPatrolHelicopterTakeDamage,
     CanResearchItem,
+    OnEventTrigger,
+    CanNetworkTo,
+    OnItemSplit,
+    OnMaxStackable,
+    OnEntityEnter,
+    OnSurveyGather,
 }
 
 const WORDS: usize = 4;

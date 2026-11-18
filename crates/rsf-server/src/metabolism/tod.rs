@@ -15,7 +15,7 @@ const TICKS_PER_MS: i64 = 10_000;
 const TICKS_PER_MINUTE: i64 = 600_000_000;
 const TICKS_MASK: i64 = 0x3FFF_FFFF_FFFF_FFFF;
 /// `1f / 30f`.
-const STEP: f32 = 1.0 / 30.0;
+pub(super) const STEP: f32 = 1.0 / 30.0;
 
 pub use super::tod_curve::TimeCurves;
 use super::tod_curve::looped;
@@ -79,8 +79,14 @@ pub struct TodClock {
     pub(super) day_length: f32,
     /// The clock as loaded, for the save's replay of recorded frames.
     pub loaded: Option<Box<TodClock>>,
-    /// `timeFraction` was pinned (or found unpinned) at the first update.
+    /// `timeFraction` was pinned (or found unpinned).
     pub(crate) phased: bool,
+    /// The frames run while the pin waits, rerun from `loaded` once pinned.
+    pub(super) waited: Vec<f32>,
+    /// Seconds of frames the clock still skips (a pinned late start, `tod_phase`).
+    pub(super) hold: f32,
+    /// Seconds vanilla's end save runs after ours' (`tod_phase::led`).
+    pub(super) save_lead: f32,
 }
 
 impl TodClock {
@@ -88,7 +94,7 @@ impl TodClock {
     #[crate::probe::hit]
     pub fn load(binary: i64, curves: TimeCurves, day_length: f32) -> Self {
         let cycle = Cycle::from_ticks(binary & TICKS_MASK);
-        let mut c = Self { cycle, fraction: 0.0, kind: binary & !TICKS_MASK, curves, day_length, loaded: None, phased: false };
+        let mut c = Self { cycle, fraction: 0.0, kind: binary & !TICKS_MASK, curves, day_length, loaded: None, phased: false, waited: Vec::new(), hold: 0.0, save_lead: 0.0 };
         c.loaded = Some(Box::new(c.clone()));
         c
     }
@@ -136,6 +142,20 @@ impl TodClock {
         self.fraction = left;
         minutes
     }
+
+    /// [`Self::frame`] after `hold` seconds of frames are skipped.
+    pub(super) fn advance(&mut self, delta: f32, day_length: f32) -> u32 {
+        if self.hold <= 0.0 {
+            return self.frame(delta, day_length);
+        }
+        self.hold -= delta;
+        if self.hold >= 0.0 {
+            return 0;
+        }
+        let rest = -self.hold;
+        self.hold = 0.0;
+        self.frame(rest, day_length)
+    }
 }
 
 /// `env.progresstime` and `env.daylength` over the baked TOD_Time: the day length, `None`
@@ -153,19 +173,19 @@ pub fn update(world: &mut World) {
     let baked = c.day_length;
     if !c.phased {
         let phase = super::tod_phase::pin(world, c);
+        let length = day_length(world, baked);
         let mut c = world.resource_mut::<TodClock>();
-        c.phased = true;
-        if let Some(f) = phase {
-            c.fraction = f;
-            c.loaded.iter_mut().for_each(|l| l.fraction = f);
-        }
+        super::tod_phase::apply(&mut c, phase, length);
     }
     let dts = crate::clocks::frames::take_due(world).unwrap_or_else(|| vec![crate::determinism::start::delta(world)]);
     let mut minutes = 0;
     if let Some(length) = day_length(world, baked) {
         let mut c = world.resource_mut::<TodClock>();
         for dt in dts {
-            minutes += c.frame(dt, length);
+            minutes += c.advance(dt, length);
+            if !c.phased {
+                c.waited.push(dt);
+            }
         }
     }
     crate::deployable::electric::clock::on_minute(world, minutes);
@@ -189,7 +209,7 @@ pub fn late_hour(world: &World) -> Option<f32> {
 
 /// port: EnvSync.Save's `dateTime` — on a replay's recorded frames, the loaded clock run over
 /// every frame vanilla ran before its save at `time` (the live clock's frames are shifted by the
-/// packet delay); else the live clock.
+/// packet delay); else the live clock, run on by a pinned `save_lead`.
 #[crate::probe::hit]
 pub fn save_binary(world: &World, time: f32) -> Option<i64> {
     let c = world.get_resource::<TodClock>()?;
@@ -202,7 +222,7 @@ pub fn save_binary(world: &World, time: f32) -> Option<i64> {
         });
         Some(r.binary())
     });
-    Some(replayed.unwrap_or_else(|| c.binary()))
+    Some(replayed.unwrap_or_else(|| super::tod_phase::led(c, day_length(world, c.day_length))))
 }
 
 impl TodClock {

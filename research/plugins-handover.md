@@ -1,68 +1,90 @@
-# Oxide plugin host: handover (2026-11-18, fix-plugins29, plugins31 pass)
+# Oxide plugin host: handover (2026-11-18, fix-plugins32, plugins34 pass)
 
-Branch `fix-plugins29` (from fix-plugins28 46609b68; origin/master 05117df1 merged, batch 12 not
-yet landed), worktree `/srv/agents/work/rf-plugins5`. ABI **17** (hooks are name-mapped). Changed
-both sides, so the merge needs a stand-in **and** host rebuild (`task plugins:build`) from the
-merged tree before the plugin test:
-- Stand-in: `Standin/Impl/Routed.cs` adds `Bootstrap.StartupShared` (routed site).
-- RsfHost: new `CombatHooks.cs`; `ContainerSync` mirrors `LootableCorpse.containers`, asked by
-  `net id | (slot + 1) << 56` (a host without it never asks; a server without it answers none).
-Branch builds: stand-in `out/plugins31/standin`, host `out/plugins31/host`. Truth: no installs.
-Pushed ungated; checks (`out/plugins31/test.sh`): plugins server test, gate clippy set
-`--profile sim -D warnings`, `cargo test -p rsf-plugins -p rsf-deploy`, porttags lint.
+Branch `fix-plugins32` (from fix-plugins31 fa705108; origin/master 048e10fb already in), worktree
+`/srv/agents/work/rf-plugins5`. **ABI 18, unchanged.** Stand-in and host both changed, so the merge
+needs `task plugins:build` from the merged tree before the plugin test:
+- Stand-in: `Standin/Impl/Routed.cs` (GrowableEntity RPC_PickFruit/TakeClone/RemoveDying and
+  their `*All` forms, `Sites` keys).
+- RsfHost: `RoutingMore.cs` (growable gates and slots), `Entities.cs` (proxy type by simple name,
+  else typeChain), `ContainerSync.cs` (IndustrialCrafter inventory).
+Branch builds: `out/plugins34/standin`, `out/plugins34/host`. Truth: no installs.
+Pushed ungated. Checks (`out/plugins34/test.sh`): plugins server test, gate clippy set, rsf-plugins /
+rsf-deploy tests, porttags lint.
 
 ## Done in this pass
 
-- Goal 0: filtered regress of plugins30's paths (turrets, quarry, keycard, corpses, landing,
-  condition loss, item move/stack/wear; 25 entries, `out/plugins31/regress0.log`): 25 PASS.
-  This pass's paths (fire, drink, NPC corpses, ticks, ovens, heli, research; 16 entries,
-  `regress1.log`): 16 PASS.
-- Hooks at vanilla points (PLUGINS-HOOKS.md rows after OnPlayerLand):
-  - OnWeaponFired (7 subscribers): CLProject after the projectile loop; ProjectileShoot = the
-    RPC's bytes (`ProjectileShoot.Deserialize`), ItemModProjectile = the ammo def's.
-  - OnCorpsePopulate (4): NPCPlayer.CreateCorpse after spawn. Subscribed, ApplyLoot runs after the
-    hook on the spawned corpse (uid order differs only then); a BaseCorpse return skips it; the
-    plugin's container edits apply at once. Gen2 StartRagdoll site not wired.
-  - OnPlayerTick (2): after the input flip (`wasPlayerStalled` false: no stall tracking).
-    OnPlayerInput moved after the receiving-snapshot check (vanilla's index 28).
-  - OnFindBurnable (2, `OvenEnv::on_find_burnable`), OnPlayerDrink, CanResearchItem,
-    OnPatrolHelicopterTakeDamage, OnCrateSpawned (heli + bradley), OnHelicopterDropCrate.
-- Harmony: `Bootstrap.StartupShared()` routed (Query, 6 patching mods), replayed at plugin boot
-  before Load/OpenConnection. Every other target patched by ≥2 mods was already routed.
-- Audit (`out/plugins31/audit.sh`): subscribed and fired 205 → 214 of 352; unfired
-  subscriptions 246 → 226.
+- Goal 1: OnItemSplit in ItemContainer.Take. `item::take` takes a `Split` callback instead of
+  `new_uid`. `stack_hooks::take_split` dry-runs the take on a copy of the containers (only when
+  subscribed) to find the one split, then asks the hook with the world free. That is exact, because
+  vanilla splits mid-scan before it removes anything. Callers: `building::pay::take` (build, upgrade,
+  repair costs), `craft::take::collect_ingredients` (moved out of crafter.rs, per ingredient), and
+  `privilege::pay` (upkeep).
+- Goal 1b: OnMaxStackable placements. `loot/place.rs` (split out of loot/mod.rs, which was 304
+  lines) has `move_to_gated` and `move_or_remove(owner)` through `stack_hooks::settle_max`. They
+  cover turret reload, the quarry hopper, car storage, liquid start and boat fuel. Vending and
+  mailbox stock go through `vending_items::stock_gate`. Not covered: item contents and containers
+  with no entity yet (corpses, drop bags, loot spawns).
+- Goal 2: the plugin fixture has a cow (`livestock::patch_truth` via
+  `building_fixture::content_patched`). The test exposed a host gap: truth names types without a
+  namespace (`Cow`), so cows were BaseEntity proxies and the TryMilk/MilkedAmount routes never ran.
+  `Entities.LoadPrefabs` now resolves by simple name, else the nearest concrete typeChain entry. The
+  fixture cow uses vanilla's prefab id (1272743192), because proxy types come from the real
+  entities.json. `harmony_more.rs` `milk` checks the postfix amount (3) and the prefix cooldown (60).
+- Goal 3: AutoPlant routed. GrowableEntity gates (`route_entity::growable`, `farming::rpc::on_rpc`)
+  and `*All` calls (`farming::rpc::run_unrouted`). Test: `harmony_more.rs` `pick`.
+- Soak found that the IndustrialCrafter inventory wasn't mirrored (QuickSort NRE when a bot opened
+  one). Added to ContainerSync.
+- Goal 4: compile failures classified (`out/plugins33/final/load500/load.json`, 98 plugins). All of
+  them are vanilla 26139947 API drift, not stand-in gaps. Checked against the decompile and the
+  Oxide source (no compat shims there):
+  - removed members: 41 (BaseEntity.SetFlag replaced by FlagsUpdateScope, ClientRPCPlayer,
+    SendFullSnapshot, PlayerInventory.AllItems, ItemCraftTask.owner, ...)
+  - other signatures: 24
+  - id types (NetworkableId, ItemId, FileStorage): 14
+  - `Arg.Args` / `FullString` as StringView: 11
+  - Pool.GetList / FreeList: 5
+  - dependency-only: 3
+
+  The one environment issue is MonumentAddons: `string.Join("/", ArraySegment<string>)` is
+  ambiguous against .NET 9's `params ReadOnlySpan` overload. Mono has no such overload. A fix means
+  compiling plugins against a Mono-shaped BCL surface (`dotnet/oxide/Oxide.CSharp/RoslynCompiler.cs`
+  FrameworkPaths), which is large for one plugin. Fixing the biggest bucket would need compat shims
+  that make outdated plugins load on ours but not on vanilla, so it was not done.
 
 ## Results
 
 | run | ok | loaded | degraded | failed | compile | crash |
 |---|---|---|---|---|---|---|
-| plugins30 final (9270cfbb) | 373 | 390 | 17 | 10 | 98 | 0 |
-| plugins31 final (fadd5dbf, `out/plugins31/final`) | 373 | 390 | 17 | 10 | 98 | 0 |
+| plugins33 final (`out/plugins33/final`) | 373 | 390 | 17 | 10 | 98 | 0 |
+| plugins34 final (`out/plugins34/final2`) | 373 | 390 | 17 | 10 | 98 | 0 |
 
-- The run printed LightsOn and LoadingMessages as `crash` (timeouts under scope load); rerun alone
-  (`out/plugins31/crash2`) they are compile / ok, their plugins30 rows. Counts above are corrected.
-- 78-plugin soak (port 29730): 4 errors, the baseline set. 0 stand-in hits.
+- Soak: 4 errors (the baseline set), 0 stand-in hits.
+- Audit: 221/352 subscribed hooks fired. The new work is Harmony sites and partial-site coverage,
+  not new hook names.
+- Filtered regress (`out/plugins34/regress1.log`): 9/9 PASS. Entries: hackcrate-loot,
+  building-demolish-s1, quarry-run, turret-flap-s12, clocks2-vending-r1, decay-foundation-s24,
+  wtimers-compost-s34, held-loot-s39, clocks-s5.
 
 ## Next
 
-- Not done, with the reason:
-  - OnEntityEnter (8): as before (trigger refusal tracking, host trigger components).
-  - OnItemSplit (4): the split sites run on world-less `Containers` (move_item's gated body,
-    drop, take, vending); needs plumbing a callback through them plus write-back of the source.
-  - OnMaxStackable (3): many non-gated callers (partial coverage → disagreeing limits).
-  - CanNetworkTo (4): `should_network_to` takes `&World` at 8 sites.
-  - OnEventTrigger, OnClanDisbanded, OnEntityReskin, OnTurretToggle/OnInputUpdate (rsf-io has
-    no plugin callback), CanPurchaseItem (needs the purchased Item), OnTechTreeNodeUnlock (needs
-    TechTreeData nodes), OnItemResearched (scrap exchange not ported).
-  - No port: OnNpcTarget, OnMapMarkerAdded, OnSamSiteTarget, OnExcavatorGather,
-    OnNpcConversationEnded, OnEntitySaved.
-  - Harmony: BetterLoot's livestock patches read private timers (no field mirror);
-    ServerMgr.UpdateServerInformation (GatherManager) has no sim-side call (A2S lives on the
-    net thread); BasePlayer.OnAttacked (Auxide) needs a HitInfo route.
-- Older notes: `git show 46609b68:research/plugins-handover.md`.
+- CanPurchaseItem (2 subscribers): VendingMachine.DoTransaction after RecordSaleAnalytics. Its item
+  is the split part, which our `give_sold` creates inside the stock closure, so the hook needs that
+  part as a loose proxy first. The opj's InjectionIndex is for 2636, so don't trust it on 26139947.
+- OnEntityReskin: blocked, because the SprayCan reskin itself is unported.
+- CanEquipItem `true` case: a door into belt slot 4 is still refused (TODO in
+  `tests/plugins/devices.rs`).
+- OnMaxStackable in item contents (`item::contents::move_into`): needs owner resolution for nested
+  containers.
+- No port: OnNpcTarget, OnEntitySaved, OnMapMarkerAdded, OnSamSiteTarget, OnExcavatorGather,
+  OnBackpackDrop, clan hooks (IClan args).
+- The proxy-type change gives more entities specific types. Watch soak for null mirrored fields on
+  newly typed proxies (as with IndustrialCrafter).
+- Older notes: `git show fa705108:research/plugins-handover.md`.
 
 ## Tools
 
-- `out/plugins31/build.sh [host|hostonly]` (stand-in + host + testmods [+ sim + plugin-load]),
-  `bins.sh` (frozen bins + host), `test.sh [quick]`, `verify.sh <tag> <host> <bindir>`,
-  `audit.sh`; `out/plugins28/opj.py <Hook>...`.
+- `out/plugins34/build.sh [host|hostonly]`, `bins.sh`, `test.sh [quick]`,
+  `verify.sh <tag> <host> <bindir>`, `audit.sh`; `out/plugins28/opj.py <Hook>...`.
+- The plugin test's Oxide log: `/tmp/rsf-server-plugins-<pid>/oxide/logs/`.
+- ilspycmd needs `DOTNET_ROLL_FORWARD=Major`. `-il -t` dumps the whole assembly (2.4M lines), so
+  write it to out/, not the tmpfs scratchpad.

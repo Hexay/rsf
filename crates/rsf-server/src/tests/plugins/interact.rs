@@ -10,6 +10,10 @@ use super::super::harness::Harness;
 use super::{generic, run};
 use crate::plugins::{event_hooks as eh, interact_hooks as ih};
 
+#[path = "stacks.rs"]
+mod stacks;
+pub(super) use stacks::STACKS;
+
 pub(super) const INTERACT: &str = r#"
 namespace Oxide.Plugins
 {
@@ -100,4 +104,5 @@ pub(super) fn hooks(h: &mut Harness) {
         run(h, "rsf.interact").as_deref(),
         Some(format!("closed;sign?;sign 3;buy 2x5;bed 42;code 1234 True;research hatchet;canresearch True;afford Stone;drop?;cancel 9;melee;airdrop 5;{tail}").as_str())
     );
+    stacks::hooks(h);
 }

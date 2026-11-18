@@ -7,7 +7,7 @@ use crate::entity::NetIds;
 use crate::item::ItemContainer;
 use crate::item::container::Accept;
 use crate::item::moves::Containers;
-use crate::item::take::{Want, take};
+use crate::item::take::{Want, splitter, take};
 use crate::loot::LootInventory;
 use crate::truth::ItemDefinitions;
 
@@ -15,29 +15,31 @@ fn placeholder() -> ItemContainer {
     ItemContainer::server_initialize(0, 0, 0, 0, Accept::Any)
 }
 
+fn containers(c: ItemContainer) -> Containers {
+    Containers([c, placeholder(), placeholder()])
+}
+
 /// `ItemContainer.Take(list, itemid, amount)` on the cupboard's inventory, every taken item then
 /// `UseItem(amount)` (used up: gone).
 fn take_and_use(world: &mut World, tc: Entity, itemid: i32, amount: i32) {
+    let want = Want::exact(itemid, amount);
+    let answer = crate::plugins::stack_hooks::take_split(
+        world,
+        tc,
+        |w| w.get::<LootInventory>(tc).map(|i| containers(i.0.clone())),
+        |c, defs, split| {
+            take(c, 0, defs, want, &mut Vec::new(), split);
+        },
+    );
     let Some(mut inv) = world.entity_mut(tc).take::<LootInventory>() else {
         return;
     };
-    let mut cs = Containers([
-        std::mem::replace(&mut inv.0, placeholder()),
-        placeholder(),
-        placeholder(),
-    ]);
+    let mut cs = containers(std::mem::replace(&mut inv.0, placeholder()));
     let mut taken = Vec::new();
     world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         let mut ids = world.resource_mut::<NetIds>();
-        let mut uid = || ids.take().0;
-        take(
-            &mut cs,
-            0,
-            &defs,
-            Want::exact(itemid, amount),
-            &mut taken,
-            &mut uid,
-        );
+        let mut split = splitter(|| ids.take().0, answer.as_ref());
+        take(&mut cs, 0, &defs, want, &mut taken, &mut split);
     });
     let [c, _, _] = cs.0;
     inv.0 = c;

@@ -44,7 +44,7 @@ impl QuarryEnv for WorldQuarry<'_> {
         let e = self.e;
         let Some(item) = crate::gather::give::through_hook(w, item, |w, h| crate::plugins::hooks::quarry_gather(w, e, h)) else { return true };
         let Some(LootInventory(mut c)) = w.entity_mut(hopper).take::<LootInventory>() else { return false };
-        let moved = crate::loot::move_or_remove(w, &mut c, item);
+        let moved = crate::loot::move_or_remove(w, Some(hopper), &mut c, item);
         w.entity_mut(hopper).insert(LootInventory(c));
         moved
     }

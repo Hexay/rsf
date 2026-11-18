@@ -23,11 +23,11 @@ console = false
 "window.sav" = "538b6fcfed91d09017fdf12a938c4ac1ea0caebbac9d6a3c24b0137ead8764e0"
 
 [expect]
-max_differ = 51
+max_differ = 45
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 254
+max_state_diffs = 249
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -109,6 +109,12 @@ absent = [
     "rpc updatesign missing rpc signalfromserver @ goldframe.small: -",
     "rpc cancelrotate missing update @ gearbox: -",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (minigun.entity)",
+    "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: T-#.#s (minigun.entity)",
+    "rpc requestanimalstats missing rpc updateditemcontainer @ lamb: -",
+    "rpc rpc_pickupstart missing rpc updateditemcontainer @ mlrs.entity: -",
+    "rpc server_setspinbutton missing update @ minigun.entity: -",
+    "rpc startreload missing rpc updateditemcontainer @ minigun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
@@ -132,10 +138,7 @@ causes = [
     "rpc moveitem missing rpc cl_updatenearest @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc rpc_triggeralarm @ -: -",
     "rpc moveitem missing rpc rpc_triggeralarm @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (minigun.entity)",
-    "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: T-#.#s (minigun.entity)",
     "rpc removeselfauthorize missing update @ playerboat_privilege: -",
-    "rpc requestanimalstats missing rpc updateditemcontainer @ lamb: -",
     "rpc rpc_createkey missing console note.craft_add @ lock.key: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc rpc_kickpassengers extra rpc client_startgesture @ 1module_taxi: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: -",
@@ -144,16 +147,13 @@ causes = [
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ powergrid_fusebox_small: -",
     "rpc rpc_pickupstart missing destroy slotmachinestorage @ spraylinedecal: -",
     "rpc rpc_pickupstart missing rpc client_receiveplayers @ simplechicken.entity: -",
-    "rpc rpc_pickupstart missing rpc updateditemcontainer @ mlrs.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsdismount missing rpc rpc_triggeralarm @ batteringram.entity: -",
     "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",
     "rpc server_addsavednumber missing spawn item_drop @ mobilephone.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_requestwaterclear extra destroy mobileinventory.entity @ spraylinedecal: -",
-    "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc serverpetchicken extra rpc client_startgesture @ simplechicken.entity: -",
-    "rpc startreload missing rpc updateditemcontainer @ minigun.entity: -",
     "rpc stopfiring extra destroy bear @ waterpistol.entity: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: DoDemolish rejected: CanDemolish",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",

@@ -14,6 +14,7 @@ pub mod ops_roles;
 pub mod player;
 pub mod rpc;
 pub mod rpc_edit;
+pub mod score;
 pub mod tracker;
 pub mod validator;
 

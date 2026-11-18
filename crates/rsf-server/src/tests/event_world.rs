@@ -88,9 +88,14 @@ fn truth_dir() -> String {
     std::env::var("RSF_WORLD_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth/26139947"))
 }
 
+/// RSF_WORLD_M2: another world's map + save stem (default the 1000/12345 test world's).
+fn world_stem() -> String {
+    std::env::var("RSF_WORLD_M2").unwrap_or_else(|_| format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289"))
+}
+
 fn content() -> Content {
     let truth = crate::truth::load(std::path::Path::new(&truth_dir())).unwrap();
-    let map = crate::physics::parse_map(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map"))).unwrap();
+    let map = crate::physics::parse_map(std::path::Path::new(&format!("{}.map", world_stem()))).unwrap();
     let layers = crate::world::layers::TerrainLayers::from_map(&map).ok();
     let colliders = std::env::var("RSF_WORLD_COLLIDERS").unwrap_or_else(|_| format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS));
     let mut physics = crate::physics::load(&map, Some(std::path::Path::new(&colliders))).ok();
@@ -100,9 +105,9 @@ fn content() -> Content {
         crate::physics::attach_tree(p, Some(std::path::Path::new(&tree)));
     }
     // vanilla booted this save (tools/determinism-run.sh): its water junkpiles are in the heli's casts
-    let save = crate::world::sav::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.sav"))).ok();
+    let save = crate::world::sav::load(std::path::Path::new(&format!("{}.sav", world_stem()))).ok();
     // deployables' GroundWatch: the strafe box dies when the bot under it is killed
-    let placement = format!("{OUT}/../{}", crate::config::DEFAULT_BUILDING);
+    let placement = std::env::var("RSF_WORLD_PLACEMENT").unwrap_or_else(|_| format!("{OUT}/../{}", crate::config::DEFAULT_BUILDING));
     let (building, blocks) = crate::building::load::load_both(std::path::Path::new(&truth_dir()), Some(std::path::Path::new(&placement)), &truth).unwrap();
     Content { truth, physics, layers, save, building, blocks, ..Default::default() }
 }
@@ -134,6 +139,9 @@ pub(super) fn world_check_cfg(log_path: &str, cfg: impl FnOnce(&mut crate::confi
     }
     println!("events world check: {same}/{total} identical over {compared} dumps ({} past the census end)", want.len() - compared);
     print_unmatched(&h);
+    if let Some(s) = h.sim.world_mut().remove_resource::<crate::npc::sci2::Sci2Poses>() {
+        super::npc_world_sci2::report(dir, &s);
+    }
     assert_eq!(want.len(), ours.len(), "dump counts differ");
     assert_eq!(same, total);
 }
@@ -178,11 +186,11 @@ pub(super) fn run_scenario_cfg(log: &str, dir: &std::path::Path, cfg: impl FnOnc
     let combat = format!("{OUT}/combat/26139947/combat.json");
     // lockstep's restore: balloons (HasFuel drawers) and horses too
     // the m2 map's heights and seed, not the harness's synthetic world (spawns stand on them, decor scales seed from it)
-    let map = crate::world::map::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map")), None).unwrap();
+    let map = crate::world::map::load(std::path::Path::new(&format!("{}.map", world_stem())), None).unwrap();
     let auth = Box::new(crate::conn::auth::DevAuth::default());
-    let building = format!("{OUT}/../{}", crate::config::DEFAULT_BUILDING);
+    let building = std::env::var("RSF_WORLD_PLACEMENT").unwrap_or_else(|_| format!("{OUT}/../{}", crate::config::DEFAULT_BUILDING));
     // navbuild reads the pruner dump beside it (`physics::tree_path`); relative paths miss under cargo test
-    let colliders = format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS);
+    let colliders = std::env::var("RSF_WORLD_COLLIDERS").unwrap_or_else(|_| format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS));
     let mut h = Harness::on_map(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.building = Some(building.into()); c.colliders = Some(colliders.into()); c.determ.lockstep = STEP.as_secs_f64(); cfg(c) }, content(), auth, map);
     let w = h.sim.world_mut();
     // vanilla's DetClock realtime runs 3600 s ahead of the frame clock

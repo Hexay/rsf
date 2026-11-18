@@ -8,7 +8,7 @@ static unsafe class ItemHooks
 {
     public static readonly HashSet<string> Names =
         ["OnItemUse", "CanAcceptItem", "OnItemAddedToContainer", "OnItemRemovedFromContainer", "OnFuelConsume", "OnPlayerViolation",
-         "CanWearItem", "OnLoseCondition", "CanStackItem", "OnFindBurnable"];
+         "CanWearItem", "CanEquipItem", "OnLoseCondition", "CanStackItem", "OnFindBurnable", "OnItemSplit", "OnMaxStackable"];
 
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
     {
@@ -36,7 +36,7 @@ static unsafe class ItemHooks
                 if (r is int n) (a->I0, a->I1) = (n, 1);
                 return r;
             // (inventory, item, targetSlot, player): I1 = targetSlot.
-            case "CanWearItem":
+            case "CanWearItem" or "CanEquipItem":
                 var worn = Owned(target, a->Value) ?? Built(a, null);
                 var wearer = target as BasePlayer;
                 return worn == null || wearer == null ? null : Interface.CallHook(hook, wearer.inventory, worn, a->I1, wearer);
@@ -63,6 +63,25 @@ static unsafe class ItemHooks
                 var fuel = Find(oven?.inventory, a->Value) ?? Built(a, oven?.inventory);
                 if (oven == null || fuel == null) return null;
                 return Interface.CallHook(hook, oven, fuel, fuel.info.GetComponent<ItemModBurnable>());
+            // (item, split_Amount): I0 = the amount, Items = [source, out]. Only an Item answers: Items = [the
+            // source after, it], I1 = 1; I2 = 1 with its condition and max in Px, Py.
+            case "OnItemSplit":
+                if (a->ItemsLen < 2) return null;
+                var src = Owned(target, a->Value) ?? Loose(a->Items[0], a->Value);
+                if (src == null) return null;
+                if (Interface.CallHook(hook, src, a->I0) is not Item part) return null;
+                a->Items[0].Amount = src.amount;
+                a->Items[1] = new HookItem { ItemId = part.info.itemid, Amount = part.amount, Skin = part.skin };
+                a->I1 = 1;
+                if (part.hasCondition) (a->Px, a->Py, a->I2) = (part._condition, part._maxCondition, 1);
+                return part;
+            // (item): Value2 = its container's uid (0: none), I1 = the computed max. An int answers: I0, I2 = 1.
+            case "OnMaxStackable":
+                var stacked = Owned(target, a->Value) ?? Built(a, null);
+                if (stacked == null) return null;
+                if (Interface.CallHook(hook, stacked) is not int max) return null;
+                (a->I0, a->I2) = (max, 1);
+                return max;
             // ExitWhenValidType: only an Item answers; its uid goes back.
             case "OnFindBurnable":
                 if (Interface.CallHook(hook, target as BaseOven) is not Item burn) return null;
