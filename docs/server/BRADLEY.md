@@ -108,9 +108,13 @@ zones, speed zones' OBB inputs; null on worlds without a launch site). `Start` �
 (`bradley.respawndelayminutes` ± `respawndelayvariance` minutes) → `SpawnBradley` at a random
 interest zone, `RoadSpawned` off (its scientists' `SpawnOverride`), the path installed as a
 `RuntimePath` with `base` set (`BasePath.GetRandomInterestNodeAwayFrom` rand site) and speed
-zones (`BradleyAPC` caps speed by `WorldSpaceBounds().Contains`, `drive.rs`). The timers run on
-sim time, not the lockstep `InvokeHandler`. Unchecked: needs a capture on the 3500/12345 world
-(`out/w3500-12345/`, research/events-handover.md § World 3500/12345).
+zones (`BradleyAPC` caps speed by `WorldSpaceBounds().Contains`, `drive.rs`). The timers run in
+`InvokeHandler.LateUpdate`'s slot (`schedule::invokes::run_late_invokes`) on lockstep's `Time.time`
+(`Start` on the first frame: vanilla spawns at f96, the census `BradleySpawner.SpawnBradley` draw).
+World check `launch_site_matches_vanilla` (data/scenarios/launch-site.txt, out/ev36/launch1, the
+world's `RSF_WORLD_*` env): 0/242; spawn frame, position, first patrol destination, patrol time and
+speed-zone limit match at dump 2, the hull's `pos.y` is 3e-2 low from dump 2 (body physics; pins
+unchecked on this world). The tap's `interest=` reads `interestNodes` (RuntimePath only).
 
 ## Gaps
 

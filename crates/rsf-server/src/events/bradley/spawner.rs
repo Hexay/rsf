@@ -8,7 +8,6 @@ use serde_json::Value;
 
 use super::path::{Node, RuntimePath, SpeedZone};
 use crate::events::heli::data::{bits, rot, vec};
-use crate::sim::SimTime;
 
 /// A Bradley the launch site spawned (`RoadSpawned` false).
 #[derive(Component, Debug, Clone, Copy)]
@@ -21,6 +20,7 @@ pub struct LaunchSite {
     path: RuntimePath,
     spawned: Option<Entity>,
     pending_respawn: bool,
+    started: bool,
     delayed_start: Option<f64>,
     next_check: Option<f64>,
     respawn_at: Option<f64>,
@@ -48,20 +48,27 @@ fn parse(v: &Value) -> Option<LaunchSite> {
         path,
         spawned: None,
         pending_respawn: false,
+        started: false,
         delayed_start: None,
         next_check: None,
         respawn_at: None,
     })
 }
 
-/// port: BradleySpawner.Start — `DelayedStart` in 3 s (no spawner on worlds without the data).
-#[crate::probe::hit]
+/// Startup: the spawner (none on worlds without the data); its `Start` runs on the first frame.
 pub fn install(world: &mut World) {
     let path = world.resource::<crate::config::ServerConfig>().truth.join("bradley.json");
     let json: Option<Value> = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok());
-    let Some(mut s) = json.as_ref().and_then(|j| j.get("launchSite")).and_then(parse) else { return };
-    s.delayed_start = Some(world.resource::<SimTime>().seconds() as f64 + 3.0);
-    world.insert_resource(s);
+    if let Some(s) = json.as_ref().and_then(|j| j.get("launchSite")).and_then(parse) {
+        world.insert_resource(s);
+    }
+}
+
+/// port: BradleySpawner.Start — `DelayedStart` in 3 s.
+#[crate::probe::hit]
+fn start(s: &mut LaunchSite, now: f64) {
+    s.started = true;
+    s.delayed_start = Some(now + 3.0);
 }
 
 fn convar(world: &World, name: &str, default: f32) -> f32 {
@@ -73,10 +80,15 @@ fn enabled(world: &World) -> bool {
     v.is_none_or(|v| v.eq_ignore_ascii_case("true") || v == "1")
 }
 
-/// Each frame: the spawner's due invokes.
+/// Each frame in `InvokeHandler.LateUpdate`'s slot: the spawner's due invokes.
 pub fn frame(world: &mut World) {
-    let Some(s) = world.get_resource::<LaunchSite>() else { return };
-    let now = world.resource::<SimTime>().seconds() as f64;
+    // lockstep's `Time.time`, the clock the Bradley's fixed steps run on
+    let now = f64::from(crate::determinism::start::time(world));
+    let Some(mut s) = world.get_resource_mut::<LaunchSite>() else { return };
+    if !s.started {
+        start(&mut s, now);
+    }
+    let s = world.resource::<LaunchSite>();
     let due = |t: Option<f64>| t.is_some_and(|t| t <= now);
     let (start, respawn, check) = (due(s.delayed_start), due(s.respawn_at), due(s.next_check));
     if start {

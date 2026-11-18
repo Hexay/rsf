@@ -17,6 +17,14 @@ fn check(var: &str, default: &str) {
     world_check(&std::env::var(var).unwrap_or_else(|_| format!("{OUT}/{default}")));
 }
 
+/// Run with the world's `RSF_WORLD_M2/TRUTH/COLLIDERS/PLACEMENT` (research/events-handover.md
+/// § World 3500/12345).
+#[test]
+#[ignore = "needs the 3500/12345 world (out/w3500-12345) and a vanilla launch-site run"]
+fn launch_site_matches_vanilla() {
+    check("RSF_LAUNCH_SITE", "ev36/launch1/server.log");
+}
+
 #[test]
 #[ignore = "needs out/truth/26139947, the m2 map + colliders and a vanilla airdrop run"]
 fn airdrop_matches_vanilla() {

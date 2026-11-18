@@ -222,7 +222,14 @@ Docs:
     events35's gib ignore groups.
   - **Launch site `BradleySpawner`** (`bradley/spawner.rs`, BRADLEY.md § Launch site): truth
     BradleyDump `launchSite` (new), `RuntimePath` gains speed zones and `base` (BasePath rand
-    site), `drive.rs` speed-zone cap, scientists' `RoadSpawned` off. Unit test only; no capture.
+    site), `drive.rs` speed-zone cap, scientists' `RoadSpawned` off. Capture out/ev36/launch1
+    (data/scenarios/launch-site.txt; its kill steps found no Bradley: vanilla's `Start` is at the
+    start frame, the spawn at f96). `launch_site_matches_vanilla` 0/242: everything but the hull's
+    `pos.y` matches at dump 2 (fixed: SimTime → `start::time`, spawner in the late-invoke slot,
+    `interest=` empty for a BasePath); first diff = body physics `pos.y` (−3e-2). Each run ~25 min
+    (3500 world load); run with `RSF_WORLD_M2=out/w3500-12345/m2/proceduralmap.3500.12345.289
+    RSF_WORLD_TRUTH=…/truth RSF_WORLD_COLLIDERS=…/physics/colliders5.bin
+    RSF_WORLD_PLACEMENT=…/building/placement.json RSF_WORLD_PRUNER=<missing file>`.
   - **Seed scan done**: 3000 seeds 1337, 2024, 31337, 99999 have neither monument
     (out/ev35/mapscan3.log). World = 3500/12345 (approved).
   - **Heli main physx 2072/2073** (HelicopterDebris#1 at dump 105, y −494, ours one dump longer)
@@ -292,14 +299,10 @@ All under out/w3500-12345/ (~470 MB), never the shared dirs:
 - `physics/scene.3500.12345.txt` (`ORACLE=scene MAP=… TRUTH_BIN=… tools/physics-oracle.sh`),
   `physics/colliders5.{bin,bv4}` (rsf-physics bake `--map`/`--scene` this world; bv4-bake),
   `building/placement.json` + `combat.json` (placebake: build-wide, same as shared).
-- No pruner dump (`task physics:pruner` with `OUT=`), no tap capture yet.
+- No pruner dump (`task physics:pruner` with `OUT=`). Capture: out/ev36/launch1.
 - World checks on it: `RSF_WORLD_M2=out/w3500-12345/m2/proceduralmap.3500.12345.289
   RSF_WORLD_TRUTH=… RSF_WORLD_COLLIDERS=… RSF_WORLD_PLACEMENT=…` (tests/event_world.rs).
-- Vanilla on it: the launch site spawns its Bradley 3 s after boot (`initialSpawn`), so a det
-  run's start state already holds it. Capture plan: tools/vectors-run.sh with `SAVE=… SEED=12345
-  SIZE=3500`, a scenario that kills the boot Bradley and sets `bradley.respawndelayminutes 0.1`
-  / `respawndelayvariance 0`; ours must then model that boot (the spawner's DelayedStart before
-  the start frame: `spawned` = the start state's Bradley, no `initialSpawn` spawn).
+- Vanilla on it: the det run's start frame is the spawner's `Start`; the Bradley spawns at f96.
 
 ## Next
 
@@ -311,9 +314,10 @@ All under out/w3500-12345/ (~470 MB), never the shared dirs:
    Negative result: ignoring the same frame's spawns in the space check fixed some ore points
    and broke barrels'; the ore diffs were census draw order (gatherfarm's frame_span fix).
 2. Toasts unchecked (no connection in lockstep). `NoPlayersIOReset`: caboose only (trains line).
-3. Launch site and Excavator on world 3500/12345 (§ World 3500/12345, staged): capture the launch
-   site (plan there), model the boot spawn under lockstep, check `bradley/spawner.rs`. Then
-   port `ExcavatorArm` (345 lines; ExcavatorSignalComputer is done) and capture it.
+3. Launch site (fix-events36 § Launch site): first diff `pos.y` at dump 2 — check that
+   `bradley::pins` load and apply on this capture (probe.jsonl body records, net id mapping),
+   then the speed zones over the patrol. Then port `ExcavatorArm` (345 lines;
+   ExcavatorSignalComputer is done) and capture it on the same world.
    CH47 reinforcements: bigmap landing zones still missing from truth ch47.json.
 4. Heli main physx 2072/2073 (fix-events36 § heli): find why debris #1 outlives vanilla's by
    one dump (ValidBounds kill at its fall through the world).

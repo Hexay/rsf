@@ -15,6 +15,7 @@ pub fn run_invokes(world: &mut World) {
 pub fn run_late_invokes(world: &mut World) {
     crate::item_physics::pose_sync::resume(world);
     run(world, true);
+    crate::events::bradley::spawner::frame(world);
 }
 
 fn run(world: &mut World, late: bool) {
