@@ -23,6 +23,7 @@ mod search_light_aim;
 mod turret;
 
 pub use cctv::{loaded_zoom, update_rc_access};
+pub use lights::ChandelierLength;
 pub use rf::detonator_set_held;
 pub use turret::add_self_authorize;
 

@@ -71,7 +71,12 @@ gatherScale`, `f = round_even(startCounts × min(dmg, health)/maxHealth)`, waste
 destroyFraction × 2`, the end-of-node rescale and the `f < 1` coin; the health drop applied back
 as one Generic hit; the finish bonus when emptied with `destroyFraction <
 maxDestroyFractionForFinishBonus`. Under `+rsf.pins` the `f < 1` coin is the recording's: won iff
-vanilla's `note.inv` for that same action holds exactly 1 of the item (`gather::pins::ActionGives`). `BasePlayer.GiveItem` → `note.inv` / drop at the eyes.
+vanilla's `note.inv` for that same action holds exactly 1 of the item (`gather::pins::ActionGives`), and
+`GiveResources`' random start index lands on the item those gives name (corpses, multi-item
+ores; the draw is still taken). `BasePlayer.GiveItem` → `note.inv` / drop at the eyes. A corpse
+spawned or restored outside a death (`entity.spawn boar.corpse`) gets its dispenser in
+`lifecycle::server_init` (`animal::corpse::server_init`); a tree spawned after load joins
+`TreeManager` and sends `CLIENT_TreeSpawned` (`entity::tree_spawn`).
 `TreeEntity`: TreeMarkerData X markers (networked `TreeMarker`), marker hits ×(1 + 0.125·level),
 crack sounds, birds (`SeedRandom`), `TreeFall` + kill 2.5 s later. `OreResourceEntity`: the
 hotspot minigame (first hit counts as a hotspot hit, the next spot on the same ray 0.25 s later,
@@ -158,6 +163,10 @@ Zombie), junk piles / dive sites, the Halloween/Xmas dungeons, MetalDetectorSour
 
 ## Verification (2026-10-19, staging 25675327, 1000/12345 + `out/m2/…12345.289.sav`)
 
+Linux: `task capdiff:gather` needs pwsh and the Windows-era `out/tap/w5-vanilla`, neither on the
+devbox; use the gather repro instead (`BOTFARM_REPRO_RUN=<run> botfarm repro run
+data/repro/gather.txt --reset`, docs/net/REPRO.md).
+
 Script (`rsf-client --gather`, moderator, `--start -43.5,0,-31.0 --tree 2230 --ore 1635
 --swings 4`): pick up hemp, 4 rock swings at Douglas fir 2230, 4 at stone ore 1635. Vanilla
 reference `out/tap/w5-vanilla` (identity `rsf-w5`, ports 28995-28997, removed after); ours
@@ -182,3 +191,9 @@ vanilla numbers: `tests/gather.rs`.
   (eating applies no `ItemModConsumable.effects`), `BaseCombatEntity.DoRepair`.
 - Loot: other server eras and game-mode weights in `LootSpawn`, no container refresh; `DropUtil` velocity physics is static.
 - Skipped populations wait on their entity types.
+- Gather repro (`data/repro/gather.txt`, repro-gf9 r3, 2/85 differ): the NoClip on the spawned
+  stone-ore was its missing decor scale (`populate::apply_spawned_scale`, InitShared for
+  console spawns). Left: two pickaxe swings ours rejects as CooldownHack (T-0.27 s, T-0.06 s)
+  that vanilla takes — `attack::calculate_cooldown_time`'s desync/frame inputs, unprobed.
+  Corpses: vanilla's ragdoll settles (pos/rot move),
+  ours stays at the spawn pose. Excavator: unported. Softcore `gather_rate`: untested.

@@ -52,7 +52,7 @@ pub fn start_ragdoll(world: &mut World, e: Entity) -> bool {
     if let Some(mut r) = world.get_mut::<Restored>(c) {
         r.0.corpse = Some(Box::new(Corpse { parent_id: NetworkableId(net.id.0) }));
     }
-    server_init(world, c, prefab);
+    crate::lifecycle::server_init(world, c);
     crate::entity::network::send_network_update_immediate(world, c);
     let launch = crate::item_physics::velocity::corpse_launch(world);
     let shape = body(world, prefab);
@@ -74,15 +74,15 @@ fn body(world: &World, prefab: u32) -> crate::item_physics::Shape {
 }
 
 /// port: BaseCorpse.ServerInit — `ResetRemovalTime`, the `ResourceDispenser`; the rigidbody is
-/// `start_ragdoll`'s `settle`.
+/// `start_ragdoll`'s `settle`. Every non-lootable corpse: a ragdoll's, a console spawn's, a
+/// restored one's (`LootableCorpse`s are `combat::corpse`'s).
 #[crate::probe::hit]
-fn server_init(world: &mut World, c: Entity, prefab: u32) {
-    crate::lifecycle::server_init(world, c);
-    let dispenser = world
-        .resource::<Prefabs>()
-        .get(prefab)
-        .and_then(|p| p.components.dispenser.clone())
-        .and_then(|d| Dispenser::new(&d, world.resource::<ItemDefinitions>()));
+pub fn server_init(world: &mut World, c: Entity) {
+    let Some(p) = world.get::<Networkable>(c).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else { return };
+    if !p.is("BaseCorpse") || p.is("LootableCorpse") {
+        return;
+    }
+    let dispenser = p.components.dispenser.clone().and_then(|d| Dispenser::new(&d, world.resource::<ItemDefinitions>()));
     let mut ent = world.entity_mut(c);
     ent.insert(AnimalCorpse);
     if let Some(d) = dispenser {
