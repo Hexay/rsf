@@ -150,7 +150,8 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             | rsf_io::tick::UPDATE_PASSTHROUGH
             | rsf_io::tick::CREATE_WATER
             | rsf_io::tick::DO_SPLASH
-            | rsf_io::laser::VISIBILITY_CHECK => {
+            | rsf_io::laser::VISIBILITY_CHECK
+            | rsf_io::fog::CHECK_TRIGGER => {
                 queues::with_env(world, |io, env| {
                     rsf_io::tick::run_host_invoke(io, env, id, method);
                 });

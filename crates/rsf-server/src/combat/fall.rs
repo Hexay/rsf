@@ -26,7 +26,7 @@ pub fn apply_fall_damage_from_velocity(world: &mut World, e: Entity, velocity: f
         return;
     }
     let f = crate::math::mathf::inverse_lerp(-15.0, -100.0, velocity);
-    if f == 0.0 {
+    if f == 0.0 || crate::plugins::device_hooks::player_land(world, e, f) {
         return;
     }
     super::metabolism::add_bleeding(world, e, f * 0.5);

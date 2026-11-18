@@ -3,13 +3,15 @@
 //! of the host's inventory, mirrored into `fuel`), blasts the nozzle (R6) and holds the fog field
 //! (R10) for `fogLength`. Consumes nothing. `AlwaysOn` (R11) needs creative mode: never.
 
-use crate::graph::{Io, ON, RESERVED6, Send};
+use crate::env::Env;
+use crate::graph::{Io, ON, RESERVED5, RESERVED6, RESERVED9, Send};
 use crate::kind::Kind;
 use crate::trace::{int, traced};
 
 const RESERVED10: i32 = 0x40000;
 
 pub const START_FOGGING: &str = "FogMachine.StartFogging";
+pub const CHECK_TRIGGER: &str = "FogMachine.CheckTrigger";
 pub const ENABLE_FOG_FIELD: &str = "FogMachine.EnableFogField";
 pub const DISABLE_NOZZLE: &str = "FogMachine.DisableNozzle";
 pub const FINISH_FOGGING: &str = "FogMachine.FinishFogging";
@@ -131,6 +133,56 @@ pub fn disable_nozzle(io: &mut Io, id: u64) {
 /// port: FogMachine.FinishFogging
 pub fn finish_fogging(io: &mut Io, id: u64) {
     traced(io, "FogMachine.FinishFogging", Some(id), Vec::new, |io| io.set_flag(id, RESERVED10, false))
+}
+
+/// port: FogMachine.SetMotionDetection — after its `CanBuild`.
+pub fn set_motion_detection(io: &mut Io, env: &mut dyn Env, id: u64, on: bool) {
+    io.flags_scope(id, Some(Send::Update), |io| {
+        io.m(id).set(RESERVED9, on);
+        if on {
+            io.m(id).set(ON, false);
+        }
+    });
+    update_motion_mode(io, env, id);
+}
+
+/// port: FogMachine.UpdateMotionMode — also its PostServerLoad's.
+pub fn update_motion_mode(io: &mut Io, env: &mut dyn Env, id: u64) {
+    traced(io, "FogMachine.UpdateMotionMode", Some(id), Vec::new, |io| {
+        if io.n(id).has(RESERVED9) {
+            let delay = io.range(env, "FogMachine.UpdateMotionMode", id, 0.0, 1.5);
+            io.invoke_randomized(id, CHECK_TRIGGER, delay, 1.0, 0.5);
+        } else {
+            io.cancel_invoke(id, CHECK_TRIGGER);
+        }
+    })
+}
+
+/// port: FogMachine.CheckTrigger — the trigger's players are the host's ([`Env::fog_motion_sees`]).
+pub fn check_trigger(io: &mut Io, env: &mut dyn Env, id: u64) {
+    traced(io, "FogMachine.CheckTrigger", Some(id), Vec::new, |io| {
+        if !io.n(id).has(RESERVED6) && env.fog_motion_sees(id) {
+            start_fogging(io, id);
+        }
+    })
+}
+
+/// port: FogMachine.PostServerLoad — R10/R6 off, R5 = HasFuel, the loop again when On, then the
+/// motion check.
+pub fn post_server_load(io: &mut Io, env: &mut dyn Env, id: u64) {
+    traced(io, "FogMachine.PostServerLoad", Some(id), Vec::new, |io| {
+        io.flags_scope(id, Some(Send::Update), |io| {
+            io.m(id).set(RESERVED10, false);
+            io.m(id).set(RESERVED6, false);
+            let fuel = has_fuel(io, id);
+            io.m(id).set(RESERVED5, fuel);
+        });
+        if io.n(id).has(ON) {
+            let repeat = fog_length(io, id) - 1.0;
+            io.invoke_repeating(id, START_FOGGING, 0.0, repeat);
+        }
+        update_motion_mode(io, env, id);
+    })
 }
 
 /// The host's slot-0 amount, polled.

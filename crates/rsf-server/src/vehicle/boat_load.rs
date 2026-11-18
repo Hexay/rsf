@@ -38,8 +38,7 @@ pub fn post_load(world: &mut World, e: Entity) {
 pub fn check_invalid_boat(world: &mut World, e: Entity) {
     // Gotcha: a replay's save is a live server's snapshot (vanilla checked at its own boot); an AI
     // RHIB's storages are not in it (hurt-fire-s33).
-    let lockstep = world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0);
-    if !lockstep && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.frame_origin.is_some()) {
+    if crate::persist::live_snapshot(world) {
         return;
     }
     let Some(info) = super::prefab(world, e).cloned() else { return };

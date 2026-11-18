@@ -1,0 +1,15 @@
+# botfarm repro script (docs/net/REPRO.md): io27. VendingMachine R3 (DroneAccessible) flipping on
+# a neighbour change: a floating foundation over the machine's drone points (machine local
+# (0,1,1) and (0,1,2); the spawn faces the bot, so they lie toward it), the machine spawned under
+# it (ServerInit: R3 off), then the foundation demolished (DoImmediateDemolish → DoServerDestroy's
+# UpdateSurroundingEntities → OnPhysicsNeighbourChanged: R3 on, FullUpdate in 0.2 s).
+# A spawned block does not notify (ServerInit only runs UpdateStability). Run with --reset.
+teleport -257 443
+wait 1500
+clear 20
+console entity.spawn foundation -253.75,9.0,445.2
+wait 1500
+spawn vendingmachine.deployed 0 -252.5 446
+wait 3000
+rpc foundation DecayEntity.DoImmediateDemolish
+wait 3000

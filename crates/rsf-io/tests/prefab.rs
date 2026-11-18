@@ -171,6 +171,49 @@ fn snow_machine_rounds_burn_fuel() {
     assert!(!io.n(1).has(ON) && take_used(&mut io, 1) == 0);
 }
 
+/// An engine whose fog motion trigger holds a player it may fog for.
+struct Seen;
+
+impl rsf_io::env::Env for Seen {
+    fn sun(&mut self) -> Option<rsf_io::env::Sun> {
+        None
+    }
+    fn is_visible(&mut self, _: u64, _: [f32; 3], _: f32) -> bool {
+        false
+    }
+    fn ocean_noise_speed(&mut self, _: u64) -> f32 {
+        0.0
+    }
+    fn count_detected_players(&mut self, _: u64) -> i32 {
+        0
+    }
+    fn fog_motion_sees(&mut self, _: u64) -> bool {
+        true
+    }
+}
+
+/// FogMachine motion mode: SetMotionDetection(true) sets R9, turns On off and starts CheckTrigger;
+/// a check fogs (fuelled, not emitting), not while the nozzle blasts; off cancels the check.
+#[test]
+fn fog_motion_mode_checks_trigger() {
+    use rsf_io::fog::{CHECK_TRIGGER, check_trigger, set_fuel, set_motion_detection};
+    use rsf_io::graph::{Io, ON, RESERVED6, RESERVED9};
+    let Some(node) = truth_node("FogMachine") else { return };
+    let mut io = Io::default();
+    io.nodes.insert(1, node);
+    io.m(1).set(ON, true);
+    set_fuel(&mut io, 1, 3);
+    set_motion_detection(&mut io, &mut Seen, 1, true);
+    assert!(io.n(1).has(RESERVED9) && !io.n(1).has(ON) && io.is_invoking(1, CHECK_TRIGGER));
+    check_trigger(&mut io, &mut Seen, 1);
+    assert!(io.n(1).has(RESERVED6));
+    set_fuel(&mut io, 1, 0);
+    check_trigger(&mut io, &mut Seen, 1);
+    assert!(io.n(1).has(RESERVED6));
+    set_motion_detection(&mut io, &mut Seen, 1, false);
+    assert!(!io.n(1).has(RESERVED9) && !io.is_invoking(1, CHECK_TRIGGER));
+}
+
 /// NeonSign (the animated 3-frame one, 5 power): input 0 powers and starts the loop; aux input 2
 /// at ≥ 5 sets R9 and frame 1 (SetFrame); the loop skips the RPC on untextured frames.
 #[test]

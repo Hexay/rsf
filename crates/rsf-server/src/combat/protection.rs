@@ -142,6 +142,7 @@ pub fn wear_on_attacked(world: &mut World, player: Entity, area: i32, info: &Hit
                 break;
             }
         }
+        let loss = crate::plugins::item_hooks::lose_condition(world, player, item.uid, loss);
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
             && let Some(i) = inv.containers.0[WEAR].find(item.uid)
         {

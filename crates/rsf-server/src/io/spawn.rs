@@ -263,6 +263,7 @@ pub fn post_server_load(world: &mut World) {
         }
         rsf_io::spooky::post_server_load(io);
     });
+    super::fog::post_server_load(world);
     super::biofuel::post_server_load(world);
     super::purifier::link_restored(world);
     super::grid::post_server_load(world);
