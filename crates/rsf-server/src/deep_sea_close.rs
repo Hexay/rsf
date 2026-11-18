@@ -49,17 +49,22 @@ fn is_player(world: &World, x: Entity) -> bool {
 
 #[crate::probe::hit]
 /// port: DeepSeaManager.GetAllDeepSeaEntities(skipParented) — the islands, ghost ships and
-/// floating cities, then every other unparented entity inside `DeepSeaBounds` (by net id: the
-/// deep sea network group's join order) but the manager and the portals; then
+/// floating cities, then every other unparented entity inside `DeepSeaBounds` but the manager and
+/// the portals: the global and limbo groups' members in join order (supply planes and drops),
+/// then the rest by net id (the grid's deep sea layer; TODO: `DeepSeaGroup`, layer 5 cells); then
 /// KillAllEntitiesAsync's players: an NPC is killed at once (TODO: a real player's 1000
 /// radiation and `CLIENT_ClearDeepSeaShoreData`). TODO: `ServerRHIBS` (RegisterRHIBs).
 fn kill_list(world: &mut World) -> VecDeque<Entity> {
+    use crate::entity::visibility::{GLOBAL_GROUP, LIMBO_GROUP};
     let lists = world.get_resource::<Content>().map(|c| [&c.0[1], &c.0[2], &c.0[0]].into_iter().flatten().copied().collect::<Vec<_>>()).unwrap_or_default();
     let mut rest: Vec<(u64, Entity)> = world.query::<(Entity, &crate::entity::Networkable)>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
     rest.sort_unstable_by_key(|r| r.0);
+    let groups = world.resource::<crate::entity::groups::Groups>();
+    let index = &world.resource::<crate::entity::NetIndex>().0;
+    let globals: Vec<Entity> = [GLOBAL_GROUP, LIMBO_GROUP].iter().flat_map(|&g| groups.members(g)).filter_map(|id| index.get(id).copied()).collect();
     let inside = |w: &World, x: Entity| crate::entity::bounds::position(w, x).is_some_and(crate::deep_sea::is_inside_deep_sea);
     let mut all: Vec<Entity> = lists;
-    for (_, x) in rest {
+    for x in globals.into_iter().chain(rest.into_iter().map(|r| r.1)) {
         let skip = all.contains(&x) || !inside(world, x) || crate::entity::bounds::parent_entity(world, x).is_some();
         if !skip && !ctx::is(world, x, "DeepSeaManager") && !ctx::is(world, x, "DeepSeaPortal") {
             all.push(x);

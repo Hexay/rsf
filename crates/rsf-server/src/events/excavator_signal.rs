@@ -199,6 +199,19 @@ pub fn request_supplies(world: &mut World, e: Entity) {
     ctx::update(world, e);
 }
 
+/// `rsf.set <tag> chargePower <v>` (tools/tap Scenario.cs, a field write; ChargeThink clamps it).
+pub fn scenario_set(world: &mut World, e: Entity, field: &str, value: &str) -> Option<bool> {
+    let mut s = world.get_mut::<SignalComputer>(e).filter(|_| field == "chargePower")?;
+    let Ok(v) = value.parse::<f32>() else { return Some(false) };
+    s.charge = v;
+    Some(true)
+}
+
+/// `rsf.call <tag> RequestSupplies <player>`: the RPC body, past its guards.
+pub fn scenario_call(world: &mut World, e: Entity, method: &str) -> Option<String> {
+    (method == "RequestSupplies" && world.get::<SignalComputer>(e).is_some()).then(|| request_supplies(world, e)).map(|()| String::new())
+}
+
 /// port: ExcavatorSignalComputer.StopTransmitting
 #[crate::probe::hit]
 pub fn stop_transmitting(world: &mut World, e: Entity) {

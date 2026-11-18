@@ -1,0 +1,135 @@
+//! Truth vehiclemodules.json (tools/truth `VehicleModuleDump`): per module prefab its
+//! `ConditionalObject`s, per car prefab its `moduleSockets`. Floats as f32 bits.
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::*;
+use rsf_physics::Vec3;
+use serde_json::Value;
+
+/// `ConditionalSocketSettings`.
+#[derive(Debug, Clone, Copy)]
+pub struct SocketSettings {
+    pub on_location: bool,
+    /// `LocationCondition`: Middle, Front, Back, NotMiddle, NotFront, NotBack.
+    pub location: u8,
+    pub on_wheel: bool,
+    pub wheel: u8,
+}
+
+/// `ConditionalObject`: its restrictions and the module-space centres of the colliders under its
+/// GameObject.
+#[derive(Debug, Clone)]
+pub struct Conditional {
+    pub on_health: bool,
+    pub health: (f32, f32),
+    pub on_adjacent: bool,
+    /// `AdjacentCondition`: SameInFront, SameBehind, DifferentInFront, DifferentBehind,
+    /// BothDifferent, BothSame.
+    pub adjacent: u8,
+    /// `AdjacentMatchType`: GroupOrExact, ExactOnly, GroupNotExact.
+    pub matching: u8,
+    pub on_lockable: bool,
+    pub lockable: bool,
+    pub sockets: Vec<SocketSettings>,
+    pub colliders: Vec<Vec3>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ModuleDef {
+    /// `VisualGroup`: None, Engine, Cabin, Flatbed.
+    pub visual_group: u8,
+    pub sockets: usize,
+    pub conditionals: Vec<Conditional>,
+}
+
+/// `ModularVehicleSocket`: `LocationType` (Middle, Front, Back), `WheelType` (NoWheel,
+/// ForwardWheel, BackWheel), car-space position.
+#[derive(Debug, Clone, Copy)]
+pub struct Socket {
+    pub location: u8,
+    pub wheel: u8,
+    pub position: Vec3,
+}
+
+#[derive(Resource, Debug, Default)]
+pub struct ModuleData {
+    pub modules: HashMap<u32, ModuleDef>,
+    pub chassis: HashMap<u32, Vec<Socket>>,
+}
+
+fn bits(v: &Value) -> Option<f32> {
+    u32::from_str_radix(v.as_str()?, 16).ok().map(f32::from_bits)
+}
+
+fn vec3(v: &Value) -> Option<Vec3> {
+    let a = v.as_array()?;
+    Some(rsf_physics::v3(bits(a.first()?)?, bits(a.get(1)?)?, bits(a.get(2)?)?))
+}
+
+fn int(v: &Value) -> u8 {
+    v.as_u64().unwrap_or(0) as u8
+}
+
+fn conditional(c: &Value) -> Option<Conditional> {
+    let b = |k: &str| c.get(k).and_then(Value::as_bool).unwrap_or(false);
+    let sockets = c.get("socketSettings")?.as_array()?.iter().filter_map(|s| {
+        let s = s.as_array()?;
+        Some(SocketSettings { on_location: s.first()?.as_bool()?, location: int(s.get(1)?), on_wheel: s.get(2)?.as_bool()?, wheel: int(s.get(3)?) })
+    });
+    let colliders = c.get("colliders")?.as_array()?.iter().filter(|k| !k.get("isTrigger").and_then(Value::as_bool).unwrap_or(false));
+    Some(Conditional {
+        on_health: b("restrictOnHealth"),
+        health: (bits(c.get("healthMin")?)?, bits(c.get("healthMax")?)?),
+        on_adjacent: b("restrictOnAdjacent"),
+        adjacent: int(c.get("adjacentRestriction")?),
+        matching: int(c.get("adjacentMatch")?),
+        on_lockable: b("restrictOnLockable"),
+        lockable: b("lockableRestriction"),
+        sockets: sockets.collect(),
+        colliders: colliders.filter_map(|k| vec3(k.get("center")?)).collect(),
+    })
+}
+
+impl ModuleData {
+    pub fn from_json(j: &Value, id_of: impl Fn(&str) -> Option<u32>) -> Self {
+        let mut d = Self::default();
+        for (path, m) in j.get("modules").and_then(Value::as_object).into_iter().flatten() {
+            let Some(id) = id_of(path) else { continue };
+            let conds = m.get("conditionals").and_then(Value::as_array).into_iter().flatten();
+            d.modules.insert(id, ModuleDef {
+                visual_group: m.get("visualGroup").map_or(0, int),
+                sockets: m.get("sockets").and_then(Value::as_u64).unwrap_or(1) as usize,
+                conditionals: conds.filter_map(conditional).collect(),
+            });
+        }
+        for (path, s) in j.get("chassis").and_then(Value::as_object).into_iter().flatten() {
+            let Some(id) = id_of(path) else { continue };
+            let socket = |s: &Value| {
+                let s = s.as_array()?;
+                Some(Socket { location: int(s.first()?), wheel: int(s.get(1)?), position: vec3(s.get(2)?)? })
+            };
+            d.chassis.insert(id, s.as_array().into_iter().flatten().filter_map(socket).collect());
+        }
+        d
+    }
+}
+
+/// Startup: `<truth>/vehiclemodules.json` (`RSF_VEHICLEMODULES_JSON` overrides: a staged dump);
+/// none: modules keep no colliders of their own.
+pub fn load(world: &mut World) {
+    let path = std::env::var_os("RSF_VEHICLEMODULES_JSON")
+        .map_or_else(|| world.resource::<crate::config::ServerConfig>().truth.join("vehiclemodules.json"), Into::into);
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        tracing::debug!("vehicle modules: no {}", path.display());
+        return;
+    };
+    let Some(prefabs) = world.get_resource::<crate::truth::Prefabs>() else { return };
+    match serde_json::from_str::<Value>(&text) {
+        Ok(j) => {
+            let d = ModuleData::from_json(&j, |p| prefabs.id_of(p));
+            world.insert_resource(d);
+        }
+        Err(e) => tracing::warn!("{}: {e}", path.display()),
+    }
+}
