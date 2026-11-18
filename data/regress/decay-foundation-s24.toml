@@ -26,8 +26,8 @@ console = false
 max_differ = 24
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 212
-max_state_diffs = 129
+max_unequal_probes = 185
+max_state_diffs = 127
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing effect attack @ -: -",
