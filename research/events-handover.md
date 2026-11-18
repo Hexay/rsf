@@ -347,6 +347,26 @@ Docs:
     `single` (= LootContainer || (≤1 item && !dropFloats), vanilla's condition).
   - Tooling: out/ev40/ds.sh (ds39 NAV run + ours' det-spawns) and killdiff.py (kill counts per
     prefab vs vanilla's det-spawns).
+- fix-events41 (deep sea terrain, layer-5 kill order):
+  - **LateSpawn**: ours' island tiles sampled the map heightmap (clamped edge = buried floor).
+    Ported `deepSeaHeights` + island blits + `CreateSampler(deepSea)` + the manager's walls and
+    y −50 floor cube (`deep_sea_terrain.rs`, EVENTS.md § Deep sea). Embedded palms baked into
+    island prefabs were nav sources (vanilla: TreeEntity, skipped; `collect::skipped_embedded`).
+    Vanilla capture with tile geo: out/ev41/v1 (vnav.sh, deepsea-boats scenario); island tiles
+    3577/4117 byte-identical (5/1154 before), rest ulp-level or ghost-ship door bits
+    (door.hinged.nms_grey: ours-only 1–12 tri runs; TODO).
+  - **Kill order**: `GetAllDeepSeaEntities` = lists, `DeepSeaGroup`, global/limbo inside, layer-5
+    cells; ported with the grid's deep sea layer. ds39 pass-1 gap now only elevator lift 0/1
+    (scientist2 35/35, rowboat/oil/ore/cannon crates equal; all 100 goal-3 kills match by spawn).
+  - **Rowboats**: truth (staged, FreeBox dumper, reverted) shows `setFreeIfMovedBeyond` null on
+    every group incl. the islands', so `SpawnGroup.Clear` kills all; the 2/0 gap was kill order.
+    Vanilla boats drift 0.8–2.5 m after spawn (PhysX buoyancy, not ported; harmless here).
+  - Open: `TerrainHeightMap.GetHeight` in the deep sea (30 `world::height` callers sample the map;
+    metal_detector_source_deepsea lands y 1.6 vs 6.1); `BoatBuildingStation.ServerInit` static
+    y = water surface + 0.57 (ours keeps prefab y −12.9/−512.9); elevator lift kill.
+  - Scores: cycle 33936/33937, NAV 33937/33937, supplies1 46849/46850, sci2 ≤1 cm 73500
+    (exact 68668), ds39 NAV 33624/33624; npcw1 navtiles 426/53/0, doors 442/18/0/153, world
+    check 387 npcs (pos_1m 375). out/ev41/scores.sh, ds.sh.
 
 ## World checks
 
@@ -363,7 +383,7 @@ Docs:
 | keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
 | ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events36) |
 | puzzle radiation (out/ev31/puzrad3) | 197/197 over 186 dumps |
-| deep sea cycle (out/ev32/deepsea3) | 33936/33937, NAV 33936/33937 (fix-events40: the close still ends 20 yields early, § fix-events40) |
+| deep sea cycle (out/ev32/deepsea3) | 33936/33937, NAV 33937/33937 (fix-events41) |
 | deep sea supplies (out/ev35/supplies1, `RSF_DEEPSEA_CYCLE`) | 46849/46850 (fix-events40, same cause) |
 | launch site (w3500, out/ev37/launch2) | 738/738 over 124 dumps (fix-events39) |
 | excavator (w3500, out/ev37/exc1) | 366/366 over 74 dumps (fix-events39) |
@@ -373,6 +393,10 @@ fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` bi
 ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented before).
 
 ## Install at merge
+
+- fix-events41: out/truth-stage/events41/deepseaheights.json → out/truth/26139947/deepseaheights.json
+  (new file, staged on 26139947-events12, SEED=12345 SIZE=1000; tools/truth DeepSeaHeightsDump
+  writes it on the next `task truth`). Without it islands blit nothing (floor only).
 
 - out/ev28/stage/spawngroups.json → out/truth/26139947/spawngroups.json (the installed file plus
   `$origin`/`$resetWorld` on all 24 active puzzles). The truth dumper change

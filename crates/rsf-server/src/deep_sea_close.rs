@@ -49,25 +49,26 @@ fn is_player(world: &World, x: Entity) -> bool {
 
 #[crate::probe::hit]
 /// port: DeepSeaManager.GetAllDeepSeaEntities(skipParented) — the islands, ghost ships,
-/// floating cities and RHIBs, then every other unparented entity inside `DeepSeaBounds` but the manager and
-/// the portals: the global and limbo groups' members in join order (supply planes and drops),
-/// then the rest by net id (the grid's deep sea layer; TODO: `DeepSeaGroup`, layer 5 cells); then
+/// floating cities and RHIBs, the `DeepSeaGroup`'s members, the global and limbo groups' inside
+/// `DeepSeaBounds` (supply planes and drops), then the deep sea layer's cells (`ForEachGroup(5)`),
+/// each group's members in join order; unparented, not the manager or the portals. Then
 /// KillAllEntitiesAsync's players: an NPC is killed at once (TODO: a real player's 1000
 /// radiation and `CLIENT_ClearDeepSeaShoreData`).
 fn kill_list(world: &mut World) -> VecDeque<Entity> {
-    use crate::entity::visibility::{GLOBAL_GROUP, LIMBO_GROUP};
+    use crate::entity::visibility::{DEEP_SEA_GROUP, GLOBAL_GROUP, LIMBO_GROUP, VisibilityGrid};
     let mut lists = world.get_resource::<Content>().map(|c| [&c.0[1], &c.0[2], &c.0[0]].into_iter().flatten().copied().collect::<Vec<_>>()).unwrap_or_default();
     lists.extend(world.get_resource::<ServerRhibs>().map(|r| r.0.clone()).unwrap_or_default());
-    let mut rest: Vec<(u64, Entity)> = world.query::<(Entity, &crate::entity::Networkable)>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
-    rest.sort_unstable_by_key(|r| r.0);
     let groups = world.resource::<crate::entity::groups::Groups>();
     let index = &world.resource::<crate::entity::NetIndex>().0;
-    let globals: Vec<Entity> = [GLOBAL_GROUP, LIMBO_GROUP].iter().flat_map(|&g| groups.members(g)).filter_map(|id| index.get(id).copied()).collect();
+    let cells = world.get_resource::<VisibilityGrid>().map(|v| v.deep_sea_cells(groups.ids())).unwrap_or_default();
+    let ents = |g: &[u32]| g.iter().flat_map(|&g| groups.members(g)).filter_map(|id| index.get(id).copied()).collect::<Vec<Entity>>();
+    let (sea, globals, grid) = (ents(&[DEEP_SEA_GROUP]), ents(&[GLOBAL_GROUP, LIMBO_GROUP]), ents(&cells));
     let inside = |w: &World, x: Entity| crate::entity::bounds::position(w, x).is_some_and(crate::deep_sea::is_inside_deep_sea);
     let mut all: Vec<Entity> = lists;
-    for x in globals.into_iter().chain(rest.into_iter().map(|r| r.1)) {
+    let tagged = sea.into_iter().map(|x| (x, false)).chain(globals.into_iter().map(|x| (x, true))).chain(grid.into_iter().map(|x| (x, false)));
+    for (x, check_inside) in tagged {
         let parented = crate::entity::bounds::parent_entity(world, x).is_some() || crate::vehicle::mount::parent_seat(world, x).is_some();
-        let skip = all.contains(&x) || !inside(world, x) || parented;
+        let skip = all.contains(&x) || (check_inside && !inside(world, x)) || parented;
         if !skip && !ctx::is(world, x, "DeepSeaManager") && !ctx::is(world, x, "DeepSeaPortal") {
             all.push(x);
         }
@@ -107,9 +108,11 @@ fn resume(world: &mut World, e: Entity, mut c: Closing) {
 }
 
 #[crate::probe::hit]
-/// port: DeepSeaManager.CloseDeepSeaAsync after the passes — ResetTimeToNextOpening, not Busy.
-/// TODO: ClearDeepSeaTerrainData, BoatAICoordination.WipeCoordination, the players' fog.
+/// port: DeepSeaManager.CloseDeepSeaAsync after the passes — ClearDeepSeaTerrainData's height
+/// reset, ResetTimeToNextOpening, not Busy. TODO: the shore data, BoatAICoordination.WipeCoordination,
+/// the players' fog.
 fn closed(world: &mut World, e: Entity) {
+    crate::deep_sea_terrain::reset_to_floor(world);
     let (min, max) = crate::deep_sea::WIPE_COOLDOWN;
     let v = crate::rand::range(world, "DeepSeaManager.ResetTimeToNextOpening", min, max.max(min));
     crate::deep_sea::set_time_to_next_opening(world, e, v);

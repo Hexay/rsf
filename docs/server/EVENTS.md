@@ -232,9 +232,19 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   open ServerTick (`TimeToWipe`, wipe steps' alarm effects, `Reserved1` and the wipe volume's
   amount for the last 300 s). Close (`deep_sea_close.rs`, `deepsea.close`, or `TimeToWipe` at 0):
   three `KillAllEntitiesAsync` passes, one kill per frame, then `ResetTimeToNextOpening`. Kill
-  order (`GetAllDeepSeaEntities`): the Server* lists, then the global and limbo groups' members
-  inside the bounds (supply planes and drops, killed within the close's first frames), then the
-  rest by net id (vanilla: `DeepSeaGroup`, then the grid's layer-5 cells; not modelled).
+  order (`GetAllDeepSeaEntities`): the Server* lists, then `DeepSeaGroup` (3), then the global and
+  limbo groups' members inside the bounds (supply planes and drops), then the grid's layer-5 cells
+  in `ForEachGroup` order (cell `y·count + x`). Layer 5 (`entity/visibility`) is the deep sea:
+  64 m cells, y from −2000, far radius 10, global group `DeepSeaGroup` instead of MainIsland.
+- Deep sea terrain (`deep_sea_terrain.rs`): `TerrainHeightMap.deepSeaHeights` (map `res`² over
+  `DeepSeaBounds`) starts at `SeaFloorDepth` (−50) and is reset at the close's end
+  (`ClearDeepSeaTerrainData`); an island's ServerInit `Invoke(ApplyBakedDeepSeaVectors, 0)` (cities
+  1 s, no heights baked) blits its `BakedShoreVectors` heights (truth deepseaheights.json) keeping
+  the higher short. The nav tile builder samples it for tiles centred inside the bounds
+  (`CreateSampler(deepSea)`); the manager's InitShared walls and y −50 floor cube are colliders and
+  nav sources. Island tiles: 3577/4117 byte-identical to vanilla's v1 geo dumps (out/ev41), the
+  rest ulp-level except ghost-ship door bits (TODO). TODO: `TerrainHeightMap.GetHeight` in the deep
+  sea (`world::height` callers sample the map: a MetalDetectorSource lands 4.5 m low), shore data.
   `attachToParent` groups (NPCSpawner, JunkPileWaterSpawner: ghost ships, dive sites, water junk
   piles) parent each spawn (`SetParent(…, worldPositionStays)`, `children::parenting`): the kill
   list skips them, they die with the ship. A parented NPC's moves keep its local pose

@@ -91,6 +91,9 @@ pub fn load(world: &mut World, path: &std::path::Path) -> DeepSeaData {
     crate::deep_sea_life::load(world, &json);
     crate::deep_sea_nav::load(world, &json);
     crate::events::excavator_signal::load(world, &json);
+    if let Some(dir) = path.parent() {
+        crate::deep_sea_terrain::load(world, dir);
+    }
     d
 }
 
@@ -242,6 +245,11 @@ fn place(world: &mut World, stage: usize, p: (f32, f32), queue: &mut VecDeque<u3
     let Some(root) = crate::entity::spawn::create_entity_rotated(world, prefab, Vec3::new(p.0, 0.0, p.1), rot) else { return };
     if stage == ISLANDS || stage == GHOST_SHIPS {
         crate::deep_sea_spawners::server_init(world, root);
+    }
+    match stage {
+        ISLANDS => crate::deep_sea_terrain::queue_apply(world, root, 0.0),
+        GHOST_SHIPS => {}
+        _ => crate::deep_sea_terrain::queue_apply(world, root, 1.0),
     }
     world.resource_mut::<Content>().0[stage].push(root);
 }
