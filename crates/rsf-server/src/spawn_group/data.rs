@@ -209,9 +209,10 @@ pub(crate) fn group(v: &Value, pool: &StringPool) -> Group {
         points: arr(v, "$points").map(point).collect(),
         registered: !b(v, "temporary"),
         reset_behavior: v.get("resetBehavior").and_then(Value::as_str).unwrap_or("Default").to_owned(),
-        // TODO: JunkPileWater's and DiveSite's (all-pile attach killed 96 frames' too many yields
-        // in the deep sea close: unmeasured which)
-        attach_to_parent: v.get("attachToParent").and_then(Value::as_str).is_some_and(|a| a.starts_with("GhostShip:")),
+        // TODO: JunkPileWaterSpawner's (vanilla parents its loot too; attaching the ghost ships'
+        // ends the deep sea close 3 dumps early: research/events-handover.md § fix-events38)
+        attach_to_parent: v.get("$type").and_then(Value::as_str) == Some("NPCSpawner")
+            && v.get("attachToParent").and_then(Value::as_str).is_some_and(|a| a.starts_with("GhostShip:")),
     }
 }
 
