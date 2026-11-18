@@ -300,6 +300,16 @@ Docs:
     64781 (exact 37008; was 64683/36775). On ds39: NAV 33620/33624.
   - Negative: before this the non-NAV check could only match by accident: vanilla's 35 LateSpawn
     scientists need nav (ours spawns none without `RSF_DEEPSEA_NAV`).
+  - sci2 ≤1 cm bisect (NAV cycle): 27008645 64715, 9da3553a (kill link) 64683, 42a41f5a (w3500)
+    64683: the w3500 commit moves nothing. 64839 (fix-npc36) is not reached on this line's base
+    either: it comes from code not on it.
+  - Re-runs on 56705d5d: launch 738/738 (out/ev39/g1-launch_site.log; was 370/738), excavator
+    366/366 (was 148/366), airdrop 67/67, bradley 2065/2065, bradley_road 880/880, doors
+    442/18/0/153 (npcw sci2 exact 23670). Regress (10 restore-heavy: vehicles3-deepsea,
+    parent-balloon, siege-anchor-s12, physics-corpse-settle, drops-backpack-s21,
+    itemphys-poses-s40, world-paint, inv3-corpseuids-s8, worlditem-spoil, combat4-hurtparent-s16):
+    10 pass, 9 better (not `--update`d). Clippy set clean, porttags lint clean.
+  - Next: the boat crews' death at the close (above), then NPC LateSpawn count; goal 4 untouched.
 
 ## World checks
 
@@ -316,10 +326,10 @@ Docs:
 | keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
 | ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events36) |
 | puzzle radiation (out/ev31/puzrad3) | 197/197 over 186 dumps |
-| deep sea cycle (out/ev32/deepsea3) | 33937/33937 over 236 dumps (also with `RSF_DEEPSEA_NAV=1`); out/ev34/deepsea4 33624/33624 (fix-events35) |
-| deep sea supplies (out/ev35/supplies1, `RSF_DEEPSEA_CYCLE`) | 46850/46850 over 265 dumps (fix-events36) |
-| launch site (w3500, out/ev37/launch2) | 370/738 over 124 dumps, Bradley exact (fix-events37) |
-| excavator (w3500, out/ev37/exc1) | 148/366 over 74 dumps, engine + arm exact (fix-events37) |
+| deep sea cycle (out/ev32/deepsea3) | 33932/33937, NAV 33933/33937 (fix-events39: the close ends early, § fix-events39) |
+| deep sea supplies (out/ev35/supplies1, `RSF_DEEPSEA_CYCLE`) | 46845/46850 (fix-events39, same cause) |
+| launch site (w3500, out/ev37/launch2) | 738/738 over 124 dumps (fix-events39) |
+| excavator (w3500, out/ev37/exc1) | 366/366 over 74 dumps (fix-events39) |
 
 fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` binary: vehicles
 24865/25208, v2 4611/4611, v3 637/637, v4 635/637, boats 6674/6674, kayak 637/637, mlrs 799/903,

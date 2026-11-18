@@ -248,12 +248,13 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   drifts the charge an ulp), `RequestSupplies` (one supply) calls a cargo plane to a drop point
   ± 3 m. The dump's group spawn line adds `<flags> <chargePower>` (captures from out/ev34 on).
   `RequestSupplies` / `StopTransmitting`: data/scenarios/deepsea-supplies.txt (`rsf.set sc
-  chargePower 599.5`, then `rsf.call sc RequestSupplies`), capture out/ev35/supplies1: 46850/46850.
+  chargePower 599.5`, then `rsf.call sc RequestSupplies`), capture out/ev35/supplies1: 46845/46850 (the close's end).
   TODO: notification,
   `NetworkTreesScale`, planter boxes, edge radiation volumes, toasts, `ServerRHIBS`.
 - Check `deepsea_cycle_matches_vanilla` (data/scenarios/deepsea-cycle.txt: open, then
   `deepsea.settimetowipe 20` at f4700; capture out/ev32/deepsea3, 7600 frames; the tap dumps every
-  group spawn as `<group>[.<inner>] <point>`): 33937/33937. An ore field's points stayed wrong
+  group spawn as `<group>[.<inner>] <point>`): 33932/33937 (the close ends early: boat crews and
+  their corpses/backpacks, research/events-handover.md § fix-events39). An ore field's points stayed wrong
   (33510) until gatherfarm's census fix for the planters' uncensused draws (`Shared::frame_span`,
   `queue_draws`): the field's `GetSpawnPoint` draws were shifted, not its colliders.
   Also exact on out/ev34/deepsea4 (33624/33624) since spawn groups keep CreateEntity's quaternion
@@ -303,10 +304,10 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 | Monument puzzles: `PuzzleReset` | ported (§ Puzzles) with the pre-reset radiation zone (no reset toast: no active reset sets `broadcastResetMessage`) | regress `events28-keycard` 0/26 |
 | Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | ported | repro `keycard.txt` |
 | `NoPlayersIOReset` | missing: only on `traincaboose.entity`/`.static` (its two light switches, 50 m, 180 s; truth spawngroups.json `noPlayersResets`); ours has no caboose | — |
-| Launch site Bradley (`BradleySpawner`) | ported (BRADLEY.md § Launch site); world 3500/12345 in `out/w3500-12345/` | 370/738 (Bradley exact) |
-| Excavator (`ExcavatorArm`, `DieselEngine`; `ExcavatorSignalComputer`) | ported (§ Excavator) | 148/366 (engine, arm exact) |
+| Launch site Bradley (`BradleySpawner`) | ported (BRADLEY.md § Launch site); world 3500/12345 in `out/w3500-12345/` | 738/738 |
+| Excavator (`ExcavatorArm`, `DieselEngine`; `ExcavatorSignalComputer`) | ported (§ Excavator) | 366/366 |
 | MLRS | ported | VEHICLES.md § MLRS |
-| Deep sea (`DeepSeaManager`) | open/close cycle and island nav meshes ported (§ Deep sea); `ExcavatorSignalComputer` ported (§ Deep sea); notification, planter boxes missing | 33937/33937 |
+| Deep sea (`DeepSeaManager`) | open/close cycle and island nav meshes ported (§ Deep sea); `ExcavatorSignalComputer` ported (§ Deep sea); notification, planter boxes missing | 33932/33937 |
 | Dive sites | populations ported | heli main check |
 | XMas refill, `SantaSleigh`, `AdventCalendar` (`xmas.enabled` off) | missing | — |
 | `ConvarTimedPrefabSpawner` (interval 0: off) | missing | — |

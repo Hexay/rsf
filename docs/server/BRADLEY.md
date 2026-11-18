@@ -113,7 +113,7 @@ zones (`BradleyAPC` caps speed by `WorldSpaceBounds().Contains`, `drive.rs`). Th
 (`Start` on the first frame: vanilla spawns at f96, the census `BradleySpawner.SpawnBradley` draw).
 Its dues are f32 sums and `CheckIfRespawnNeeded` reschedules as `InvokeHandler.DoTick`.
 World check `launch_site_matches_vanilla` (data/scenarios/launch-site.txt, out/ev37/launch2, the
-world's `RSF_WORLD_*` env): 370/738, the Bradley exact over 124 dumps. A Bradley spawned in the
+world's `RSF_WORLD_*` env): 738/738 over 124 dumps. A Bradley spawned in the
 LateUpdate slot gets its first `LateUpdate` the next frame, so its pins' LateUpdate record 0 is
 that frame's (`pins.rs`; the old 3e-2 `pos.y` was one record late). The tap's `interest=` reads
 `interestNodes` (RuntimePath only). Remaining diffs, not the APC: the excavator piles' restored
