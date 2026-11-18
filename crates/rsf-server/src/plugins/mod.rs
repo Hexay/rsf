@@ -39,7 +39,7 @@ use crate::console::Source;
 use crate::entity::player::Player;
 use crate::sim::SimTime;
 
-pub use connect::{player_connected, player_disconnected, user_approve};
+pub use connect::{client_auth, player_connected, player_disconnected, user_approve};
 pub use net::COMMUNITY_PREFAB;
 
 /// The host build for the staging build: `task plugins:build`.

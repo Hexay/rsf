@@ -9,7 +9,7 @@ static unsafe class PlayerHooks
     [
         "OnPlayerLootEnd", "OnPlayerInput", "OnPlayerVoice", "CanUseLockedEntity", "OnItemAction", "OnLootSpawn",
         "OnItemCraft", "OnItemCraftFinished", "CanCraft", "OnItemDeployed", "OnGrowableGather", "OnPlayerRespawn",
-        "OnItemCraftCancelled", "OnPlayerTick", "OnInventoryNetworkUpdate",
+        "OnItemCraftCancelled", "OnPlayerTick", "OnInventoryNetworkUpdate", "OnPlayerColliderEnable",
     ];
 
     /// (inventory, container, updateItemContainer, type, mode): I0 = type, I1 = mode. A plugin's edit of the proto
@@ -55,10 +55,14 @@ static unsafe class PlayerHooks
             // (player, lock): the server passes the player as `other`.
             case "CanUseLockedEntity":
                 return Interface.CallHook(hook, by, target);
+            case "OnPlayerColliderEnable":
+                return player == null ? null : Interface.CallHook(hook, player, player.playerCollider);
             case "OnItemAction":
                 return OwnItem(player, a->Value) is { } item ? Interface.CallHook(hook, item, a->Text.ToString(), player) : null;
+            // Flag 1: LootFill.DelayFill, the entity's LootFill component.
             case "OnLootSpawn":
-                return Interface.CallHook(hook, target);
+                if (a->Flag != 1) return Interface.CallHook(hook, target);
+                return target is BaseEntity filled ? Interface.CallHook(hook, filled.gameObject.GetComponent<LootFill>() ?? filled.gameObject.AddComponent<LootFill>()) : null;
             // (deployer, entity deployed onto, deployed entity).
             case "OnItemDeployed":
                 return Interface.CallHook(hook, target, by, a->Third == null ? null : Entities.Of(*a->Third));

@@ -60,6 +60,8 @@ pub struct Facts {
     /// Its `SenseComponent`'s team.
     pub team: Option<String>,
     pub position: V3,
+    /// A plugin's OnNpcTarget refused it to the asking brain (the host's answer; false without one).
+    pub plugin_refused: bool,
 }
 
 impl Facts {
@@ -144,7 +146,7 @@ impl Senses {
         if self.stance_toward(e, now) == Stance::Ignore || (e.npc && e.in_safe_zone) {
             return false;
         }
-        !(e.player && self.ignore_players)
+        !(e.player && self.ignore_players) && !e.plugin_refused
     }
 
     /// port: Rust.Ai.Gen2.SenseComponent.ClearTarget

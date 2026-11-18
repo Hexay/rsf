@@ -75,23 +75,25 @@ pub fn on_give_user_information(world: &mut World, conn: ConnId, raw: &[u8]) {
         user.os,
         user.client_changeset
     );
+    let protocol = user.protocol;
+    if let Some(mut c) = connection_mut(world, conn) {
+        c.user = user;
+    }
+    crate::plugins::client_auth(world, conn);
     // Server branch is empty (BuildInfo.Scm.Branch of a local build): every client branch passes.
-    if user.protocol > PROTOCOL {
+    if protocol > PROTOCOL {
         return kick(
             world,
             conn,
             "Wrong Connection Protocol: Server update required!",
         );
     }
-    if user.protocol < PROTOCOL {
+    if protocol < PROTOCOL {
         return kick(
             world,
             conn,
             "Wrong Connection Protocol: Client update required!",
         );
-    }
-    if let Some(mut c) = connection_mut(world, conn) {
-        c.user = user;
     }
     connection_auth_on_new_connection(world, conn);
 }

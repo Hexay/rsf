@@ -131,6 +131,7 @@ pub fn update_triggers(world: &mut World) {
         if st.triggers == now {
             continue;
         }
+        crate::plugins::trigger_hooks::moved(world, crate::plugins::trigger_hooks::TriggerKind::Workbench, player, &st.triggers, &now);
         st.triggers = now;
         world.entity_mut(player).insert(st);
         force_update_workbench_flags(world, player);

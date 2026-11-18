@@ -7,6 +7,12 @@ use rsf_plugins::{Args, Hook, subscribed};
 
 use super::hooks::{call, take_container_sets};
 
+/// OnNpcTarget(npc, target) — Oxide's IOnNpcTarget at the end of Gen2 `SenseComponent.CanTarget`;
+/// non-null: it cannot target.
+pub fn npc_target(world: &mut World, npc: Entity, target: Entity) -> bool {
+    subscribed(Hook::OnNpcTarget) && call(world, Hook::OnNpcTarget, npc, Some(target), Args::default())
+}
+
 /// OnWeaponFired(gun, player, ItemModProjectile, ProjectileShoot) — BaseProjectile.CLProject after
 /// the projectile loop. `shoot` = the RPC's ProjectileShoot bytes; `ammo` = its item id.
 pub fn weapon_fired(world: &mut World, gun: Entity, player: Entity, ammo: i32, shoot: &[u8]) {
