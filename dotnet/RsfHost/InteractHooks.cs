@@ -15,7 +15,7 @@ static unsafe class InteractHooks
         "CanHelicopterTarget", "CanHelicopterStrafeTarget", "CanBradleyApcTarget", "CanBeTargeted", "CanUseVending",
         "OnServerMessage", "OnClientCommand", "OnCargoShipHarborApproach", "OnCargoShipHarborArrived", "OnCargoShipHarborLeave",
         "OnMeleeThrown", "CanCombineDroppedItem", "OnFireBallSpread", "OnFlameThrowerBurn",
-        "OnLootNetworkUpdate", "OnHelicopterTarget", "OnVendingTransaction",
+        "OnLootNetworkUpdate", "OnHelicopterTarget", "OnVendingTransaction", "CanResearchItem",
         "OnExplosiveDud", "OnMlrsFire", "OnMlrsFired", "OnTerrainInitialized", "OnTrapTrigger", "OnWeaponReload",
         "OnTurretStartup", "OnTurretShutdown", "CanLock", "CanUnlock", "OnCodeChanged", "OnDoorKnocked",
         "OnStashHidden", "OnButtonPress", "OnMixingTableToggle", "OnHotAirBalloonToggle", "OnCrateHackEnd",
@@ -90,6 +90,8 @@ static unsafe class InteractHooks
             // (table, item, player): the item carries the server's uid (Value).
             case "OnItemResearch":
                 return ServerItem(a) is { } item ? Interface.CallHook(hook, target, item, by) : null;
+            case "CanResearchItem":
+                return Interface.CallHook(hook, by, ServerItem(a));
             case "OnMeleeThrown":
                 return ServerItem(a) is { } thrown ? Interface.CallHook(hook, target, thrown) : null;
             // I0 = left; CanBeTargeted with I1 set is a heli door gun's (`by` = the heli).

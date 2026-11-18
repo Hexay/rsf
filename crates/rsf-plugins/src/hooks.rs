@@ -239,6 +239,7 @@ hooks! {
     OnHelicopterDropCrate,
     OnCrateSpawned,
     OnPatrolHelicopterTakeDamage,
+    CanResearchItem,
 }
 
 const WORDS: usize = 4;
