@@ -174,8 +174,8 @@ names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in)
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 212; of the subscribed, 193.
-  Unfired subscriptions 268 (regenerate: `out/plugins29/audit.sh`: fired = the `hooks!`
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 224; of the subscribed, 205.
+  Unfired subscriptions 246 (regenerate: `out/plugins30/audit.sh`: fired = the `hooks!`
   names + RsfHost's `CallHook` literals). The opj is a later build's: its injection points are
   read against 26139947's IL (`ProcessStartReload` = our build's `StartReload`).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
