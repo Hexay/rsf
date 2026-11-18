@@ -839,9 +839,20 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   Gen1 `DoesRequireNavmeshToSpawn` + `agent::on_enable` at CreateEntity (attach skips the sync via
   `EnableSynced`, kept for poly 0 = ghost ships).
   npcw1 (staged bake): 380/380/375, health 383, target 383 (was 269/269/143 without the cells).
-  TD 3786/3797/3838 enable homes bit-exact. sci2 23670 (was 24237): 13 ids moved both ways
-  (+1254/−1821) mid-trajectory, first strays unchanged = shared-draw reorder from the dungeon
-  scarecrows now living; not chased.
+  TD 3786/3797/3838 enable homes bit-exact. sci2 23670 = fix-npc35..38's value; 24237 was
+  measured with the scarecrows missing. `replay randdiff out/vectors/npcw1/det-rand.jsonl
+  <RSF_NPC_RANDLOG>` per-key gap to vanilla: 213269 (shared bake) → 142273 (staged);
+  GetBestRoamPositionFromAnchor 0 → 231 (vanilla 237), BaseAIBrain.TickMovement 42873 → 52998
+  (52881), GetBestRoamPoint 622 → 766 (786), NetworkPositionTick 153777 → 164520 (176195). The
+  world check's draws are one shared stream, so the scarecrows' remaining draw gaps reorder sci2's.
+- Bake additive check: `rsf-physics libdiff --library <shared> --other <staged> --stringpool ..
+  --allow-prefix assets/prefabs/missions/` (meshes by content, renumbering-proof): 0 removed or
+  changed in every section; added 57 prefabs, 52 prevent, 53 trigger sets, 1 ignore, 6 reroots,
+  1 root scale, all missions/; world parts, materials, seeds identical (swapped run fails, 227).
+  building-demolish-s1, proj-water-s4, vehicles2-ramleave, antihack3-vineterrain-s32,
+  itemphys-poses-s40 on shared vs staged (`RSF_REGRESS_COLLIDERS`): ours.jsonl, randlog,
+  det-spawns, probes, end save byte-identical. Regress cache key now includes
+  `RSF_REGRESS_COLLIDERS` (it reused the default bake's outcome before).
   Deep sea (staged): sci2 exact 59155 (unchanged), ≤1 cm 64577 (5231 217→79 cm); shared bake
   with this branch 59009 (4938/5117/5129 moved).
 - Ghost 5889 (goal 3): its DropToGround hits ghostship_c (5722) layer 16, a non-convex triangle

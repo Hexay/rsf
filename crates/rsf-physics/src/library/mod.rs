@@ -10,6 +10,7 @@ mod codec_sections;
 mod codec_triggers;
 mod components;
 mod destroy;
+pub mod diff;
 mod files;
 mod names;
 mod place;

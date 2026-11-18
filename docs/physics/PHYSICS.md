@@ -53,6 +53,9 @@ entities the server spawns (autospawn, radtown, player, orebonus, burlap sack), 
 colliders; rsf-server's bake passes them (docs/server/GATHER.md). `--entities <truth entities.json>`
 adds every networked entity prefab (misc deployables such as the confetti cannon, vehicles, crates,
 animals; `--skip-prefixes` leaves some out); 26139947 with both: 4985 ids, 3056 with colliders, 67 MB.
+The prefix list includes `assets/prefabs/missions/` (the portal dungeon's cells, NPCS.md § Mine
+dungeon and group spawns). Before installing a rebake, `rsf-physics libdiff --library <installed>
+--other <new> --stringpool <pool> [--allow-prefix <p>]` shows it is additive (meshes by content).
 Every part also records its `PhysicMaterial` (`MATL` section, `ColliderLibrary::part_material`),
 which only a rigid-body simulation reads.
 
