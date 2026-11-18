@@ -22,10 +22,14 @@ fn def(world: &World, i: usize) -> Group {
 
 #[crate::probe::hit]
 /// port: SpawnGroup.SpawnInitial — NPCSpawner's override takes `fillOnSpawn` from
-/// `shouldFillOnSpawn`; ours' spawners have no monument navmesh to wait for.
+/// `shouldFillOnSpawn` and waits for a deep sea island's nav mesh (`deep_sea_nav`).
 pub fn spawn_initial(world: &mut World, i: usize) {
     let g = def(world, i);
     if !(g.wants_initial && g.active) {
+        return;
+    }
+    if g.type_name.ends_with("NPCSpawner") && crate::deep_sea_nav::waiting_for_nav_mesh(world, g.position) {
+        crate::deep_sea_nav::invoke_late_spawn(world, i, 10.0);
         return;
     }
     if g.type_name.ends_with("NPCSpawner") && g.fill_on_spawn {
@@ -80,8 +84,7 @@ fn spawn(world: &mut World, i: usize, n: i32) {
         if let Some(a) = anchor {
             super::anchored::parent(world, a, e, pos, rot);
         }
-        world.entity_mut(e).insert(super::members::Instance { group: i, point: p });
-        let mut s = world.resource_mut::<SpawnGroups>();
+        world.entity_mut(e).insert(super::members::Instance { group: i, point: p });        let mut s = world.resource_mut::<SpawnGroups>();
         let l = &mut s.live[i];
         l.spawned.push((e, prefab));
         if l.def.points[p].kind != PointKind::Radial {

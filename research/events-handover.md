@@ -1,4 +1,4 @@
-# Events handover (fix-events31)
+# Events handover (fix-events32)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -144,6 +144,12 @@ Docs:
     (harbor_2's green card, radius 7). Repro data/repro/puzzle-radiation.txt.
   - `NoPlayersIOReset` exists only on the train caboose prefabs (truth `noPlayersResets`): ours
     has no caboose, so nothing to port here.
+- fix-events32:
+  - **Deep sea cycle** (EVENTS.md § Deep sea): TriggerSpawnGroups, island nav wait (`LateSpawn`),
+    exit portal, billboards, ghost ship crate, open ServerTick, wipe steps, CloseDeepSea; the
+    manager's ServerTick from the lockstep start list. SpaceCheckingSpawnPoint bounds check
+    (`spawn_group::spawn::space_free`). 33510/33937 (out/ev32/deepsea3); left: one ore field.
+  - `spawn_group::run` moved to `spawn_group/invokes.rs` (mod.rs over 300 lines).
 - fix-events26:
   - **heli-f3 wind**: not a port bug. Its census ends at f8100 (capture FRAMES=8100) and the last
     dumps (f8128..f8320) follow it, so vanilla's `UpdateWind` draws there are unknown. World checks
@@ -172,7 +178,7 @@ Docs:
 | keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
 | ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events30) |
 | puzzle radiation (out/ev31/puzrad3) | 197/197 over 186 dumps |
-| deep sea opening (out/ev31/deepsea2) | 1898/1945 over 186 dumps (exact through dump 138; Next 1) |
+| deep sea cycle (out/ev32/deepsea3) | 33510/33937 over 236 dumps (ore field points; Next 1) |
 
 fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` binary: vehicles
 24865/25208, v2 4611/4611, v3 637/637, v4 635/637, boats 6674/6674, kayak 637/637, mlrs 799/903,
@@ -195,17 +201,23 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
   sea manager's content refs; tools/truth DeepSeaDump writes the same on the next `task truth`).
   Rebuild shared tap bins (RandCensus patches `DeepSeaManager.GeneratePortalDirections`, new
   `rsf.deepsearefs`, deep sea `rsf.dumpev` lines only while it is open/busy).
+- fix-events32: out/ev32/stage/deepsea.json → out/truth/26139947/deepsea.json (the installed
+  refs plus `spawners`, `crateSpawnPoints`, `portalBounds`, `hackableLockedCratePrefabs`,
+  billboard prefabs, `EndWipeRadiationCurve`, `wipeSteps`; DeepSeaDump writes the same on the
+  next `task truth`). Without it the deep sea spawns no groups. Rebuild shared tap bins
+  (ScenarioDeepSea's group spawn lines, `deepsea-groups`).
 
 ## Next
 
-1. Deep sea opening, piece 2 (EVENTS.md § Deep sea, Next): `TriggerSpawnGroups` on each
-   `IDeepSeaSpawner`, nav mesh timing, then the rest of `OpenDeepSeaAsync` up to Open, the open
-   ServerTick and `CloseDeepSea`. Check `deepsea_open_matches_vanilla` (capture out/ev31/deepsea2,
-   tap bin out/tap-bin/ev31; `RSF_DEEPSEA_JSON=out/ev31/stage/deepsea.json` until installed).
-   The puzzle-radiation 192/197 was not the start frame: puzrad2 lacked `RSF_DET_INVOKES`, and
-   vanilla logs every scene ResetTick with id 0 (fixed: `census::place_id`, `puzzle::tick_id`).
-   One ResetTick (ours id 1272, a carrier without its own invokes) still keys by carrier where
-   vanilla keys by place: harmless here, unmatched at f23.
+1. Deep sea: the ore field (EVENTS.md § Deep sea check): find which ore colliders vanilla's
+   `CheckBox` sees (a tap probe of `Physics.OverlapBox` at the 20 points, or the stage meshes of
+   `StagedResourceEntity.UpdateStage` vs ours' bake). A rejected guess: ignoring the same frame's
+   spawns fixes some ore points and breaks barrels'. Check `deepsea_cycle_matches_vanilla`
+   (tap bin out/tap-bin/ev32; `RSF_DEEPSEA_JSON=out/ev32/stage/deepsea.json` until installed).
+   Then the TODOs in § Deep sea (nav meshes, notification, planter boxes).
+   Puzzle reset key (ours id 1272, f23, unchanged): every vanilla ResetTick in puzrad3's
+   det-invokes has id 0, generator-borne ones too; ours keys entity-borne ones by the carrier
+   (`puzzle::tick_id`). Harmless in puzzle_radiation (197/197).
 2. Toasts unchecked (no connection in lockstep). `NoPlayersIOReset`: caboose only (trains line).
 3. Launch site `BradleySpawner`, Excavator: on neither test world; needs a world that has them.
    CH47 reinforcements: bigmap landing zones still missing from truth ch47.json.

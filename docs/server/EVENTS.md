@@ -202,13 +202,28 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   tools/truth DeepSeaDump) and the grid scatter (`deep_sea_scatter.rs`); each root spawned with
   its stored `Euler(0, yaw, 0)` and children; RHIB groups through `spawn_group::boat` (PT boat
   first). The census keys both of a callback's draws (`GetRandom` + yaw) by the callback.
-- Check `deepsea_open_matches_vanilla` (data/scenarios/deepsea-open.txt, capture
-  out/ev31/deepsea2, ~4.5 min; `RSF_DEEPSEA_JSON` until deepsea.json is installed): 1898/1945,
-  exact through dump 138 (the 15 roots, positions, rotations, prefabs, directions). From dump 139
-  vanilla is Open and counts `TimeToWipe` down.
-- Next: `TriggerSpawnGroups` (each `IDeepSeaSpawner`, 0.15 s / 5 s waits), `GenerateIslandNavMeshes`
-  timing, then exit portal, billboards, `NetworkTreesScale`, ghost ship crate, rad volumes, Open,
-  the open ServerTick (wipe steps, radiation), `CloseDeepSea`.
+- Spawners (`deep_sea_spawners.rs`; truth deepsea.json `spawners`: each island's / ghost ship's
+  `GetComponentsInChildren<SpawnGroup>`, not spawngroups.json's scene scan): `TriggerSpawnGroups`
+  per spawner (islands, then ghost ships), each group's `Spawn()` then 0.15 s, an island's
+  `TriggerDwellingSpawnGroups` (Fill + a frame per dwelling group), 5 s per spawner; respawn
+  variants and already-spawned initial groups skipped. A ghost ship is a JunkPile without
+  StartTimeout. SpaceCheckingSpawnPoint's bounds check is ported (`spawn_group::spawn`).
+- `GenerateIslandNavMeshes`: one frame per island; an island's `NPCSpawner`s wait for it
+  (`deep_sea_nav.rs`: `Invoke(LateSpawn, 10)`, then every 5 s). The meshes themselves: TODO.
+- Open (`deep_sea_life.rs`): entrance portal Open, exit portal, billboards (census
+  `SpawnDeepSeaBillboards`), the ghost ship crate (`SpawnGhostShipHackableCrate`), Open, the
+  open ServerTick (`TimeToWipe`, wipe steps' alarm effects, `Reserved1` and the wipe volume's
+  amount for the last 300 s). Close (`deep_sea_close.rs`, `deepsea.close`, or `TimeToWipe` at 0):
+  three `KillAllEntitiesAsync` passes, one kill per frame, then `ResetTimeToNextOpening`.
+  Under lockstep `ServerTick` runs from the start list (the tap's boot phase). TODO: notification,
+  `NetworkTreesScale`, planter boxes, edge radiation volumes, toasts, `ServerRHIBS`.
+- Check `deepsea_cycle_matches_vanilla` (data/scenarios/deepsea-cycle.txt: open, then
+  `deepsea.settimetowipe 20` at f4700; capture out/ev32/deepsea3, 7600 frames; the tap dumps every
+  group spawn as `<group>[.<inner>] <point>`): 33510/33937. All 427 diffs are one sulfur ore
+  field's points (`dwelling_orefield_large_tropical3`, 12 of 20 SpaceChecking points, from dump
+  106): ours' box check rejects points against the field's earlier ores that vanilla accepts.
+  Suspect: `StagedResourceEntity.UpdateStage` swaps the ore's mesh colliders per stage.
+  Vanilla is not fully run-to-run deterministic here (deepsea2 opened at f4463, deepsea3 f4464).
 
 ## Coverage (vanilla 26139947)
 
@@ -233,7 +248,7 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 | Launch site Bradley (`BradleySpawner`) | missing; no launch site on either test world | — |
 | Excavator (`ExcavatorArm`, `ExcavatorSignalComputer`) | missing; no excavator on either test world | — |
 | MLRS | ported | VEHICLES.md § MLRS |
-| Deep sea (`DeepSeaManager`) | closed timer, portals, opening's content roots and RHIB groups (§ Deep sea); spawn groups, open state, close missing | 1898/1945 |
+| Deep sea (`DeepSeaManager`) | open/close cycle ported (§ Deep sea); nav meshes, notification, planter boxes missing | 33510/33937 |
 | Dive sites | populations ported | heli main check |
 | XMas refill, `SantaSleigh`, `AdventCalendar` (`xmas.enabled` off) | missing | — |
 | `ConvarTimedPrefabSpawner` (interval 0: off) | missing | — |

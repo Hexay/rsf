@@ -161,8 +161,11 @@ fn advance(world: &mut World, op: &mut Opening) -> Option<Resume> {
 /// each island's `UpdateNavMeshAndWait` registers its IndependantNavmesh at once and the yielded
 /// finished coroutine resumes a frame later; `true` while one is left. TODO: the nav meshes.
 fn generate_island_nav_meshes(world: &mut World, done: &mut usize) -> bool {
-    let islands = world.resource::<Content>().0[ISLANDS].len();
-    if *done < islands {
+    let islands = world.resource::<Content>().0[ISLANDS].clone();
+    if let Some(&island) = islands.get(*done) {
+        if world.get_entity(island).is_ok() {
+            world.entity_mut(island).insert(crate::deep_sea_nav::NavBuilt);
+        }
         *done += 1;
         return true;
     }

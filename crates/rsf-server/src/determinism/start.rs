@@ -29,6 +29,7 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("ItemRestrictedWheelSwitch", rsf_io::gearbox::DESTROY_ITEM, 1.0, 1.0, 0.0),
     // ServerTick (every frame) stays io::grid's own
     ("PowergridManager", "PowergridManager.ServerFuseDeteriorationTick", 1.0, 1.0, 0.015),
+    ("DeepSeaManager", crate::deep_sea::SERVER_TICK, 5.0, 1.0, 0.0),
     ("NPCVendingMachine", "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1),
     // PostServerLoad; spawn_group::puzzle resets a generator's puzzle
     ("ElectricGenerator", "ElectricGenerator.ForcePuzzleReset", 4.0, -1.0, 0.0),
@@ -153,6 +154,7 @@ pub fn install_start_invokes(world: &mut World) {
     world.insert_resource(h);
     crate::io::fuse::hand_decay_to_lockstep(world);
     crate::deployable::display::hand_install_to_lockstep(world);
+    crate::deep_sea::hand_tick_to_lockstep(world);
 }
 
 /// The start frame's invoke list: [`TABLE`]'s and the spawn groups' / puzzle tickers', in

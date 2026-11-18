@@ -140,10 +140,25 @@ pub fn frame(world: &mut World) {
     }
 }
 
+pub const SERVER_TICK: &str = "DeepSeaManager.ServerTick";
+
+/// port: DeepSeaManager.IsInsideDeepSea(Vector3) — `DeepSeaBounds`, centre (-5900, 0, 0), size 4000.
+#[crate::probe::hit]
+pub fn is_inside_deep_sea(p: rsf_physics::Vec3) -> bool {
+    (p.x + 5900.0).abs() <= 2000.0 && p.y.abs() <= 2000.0 && p.z.abs() <= 2000.0
+}
+
+/// Lockstep runs `ServerTick` from its invoke list (the tap's boot phase): ours' own cadence off.
+pub fn hand_tick_to_lockstep(world: &mut World) {
+    if let Some(e) = instance(world) {
+        world.entity_mut(e).insert(DeepSeaTick(f32::INFINITY));
+    }
+}
+
 /// port: DeepSeaManager.ServerTick — the closed branch, then the open one
 /// ([`crate::deep_sea_life::open_tick`]).
 #[crate::probe::hit]
-fn server_tick(world: &mut World, e: Entity) {
+pub fn server_tick(world: &mut World, e: Entity) {
     if !ctx::has(world, e, OPEN) && !ctx::has(world, e, BUSY) {
         let Some(v) = time_to_next_opening(world, e) else { return };
         if v <= 0.0 {

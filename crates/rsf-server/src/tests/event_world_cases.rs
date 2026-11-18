@@ -94,10 +94,13 @@ fn puzzle_radiation_matches_vanilla() {
 #[ignore = "needs out/truth/26139947 (+ deepsea.json, or RSF_DEEPSEA_JSON), the m2 map + colliders and a vanilla deepsea-cycle run"]
 fn deepsea_cycle_matches_vanilla() {
     let log = std::env::var("RSF_DEEPSEA_CYCLE").unwrap_or_else(|_| format!("{OUT}/ev32/deepsea3/server.log"));
-    world_check_cfg(&log, |_| {}, |w| {
+    let randlog = |c: &mut crate::config::ServerConfig| c.determ.randlog = std::env::var("RSF_DEEPSEA_RANDLOG").ok().map(Into::into);
+    // the manager's ServerTick and the spawners' LateSpawn run from the start list's handler
+    world_check_cfg(&log, randlog, |w| {
         if let Ok(p) = std::env::var("RSF_DEEPSEA_JSON") {
             crate::deep_sea_open::load(w, std::path::Path::new(&p));
         }
+        crate::determinism::start::install_start_invokes(w);
     });
 }
 

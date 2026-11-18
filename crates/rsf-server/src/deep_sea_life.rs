@@ -58,7 +58,7 @@ pub fn load(world: &mut World, json: &serde_json::Value) {
     // ServerInit's sort, by timeLeft descending
     steps.sort_by(|a, b| b.time_left.total_cmp(&a.time_left));
     let curve = json.get("EndWipeRadiationCurve").and_then(|a| a.as_array()).into_iter().flatten();
-    let curve = curve.filter_map(|k| Some([0, 1, 2, 3].map(|i| k.get(i).and_then(|x| x.as_f64()).unwrap_or(0.0) as f32))).collect();
+    let curve = curve.map(|k| [0, 1, 2, 3].map(|i| k.get(i).and_then(|x| x.as_f64()).unwrap_or(0.0) as f32)).collect();
     let mut crates = HashMap::new();
     let prefabs = world.resource::<crate::truth::Prefabs>();
     for (ship, points) in json.get("crateSpawnPoints").and_then(|o| o.as_object()).into_iter().flatten() {

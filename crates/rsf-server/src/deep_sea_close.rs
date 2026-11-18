@@ -12,8 +12,6 @@ use crate::deployable::ctx;
 
 /// `CloseDeepSeaAsync`'s `KillAllEntitiesAsync` passes.
 const PASSES: u8 = 3;
-/// `DeepSeaBounds` (min x, max x, half y/z size).
-const BOUNDS: (f32, f32, f32) = (-7900.0, -3900.0, 2000.0);
 
 /// `CloseDeepSeaAsync` in progress: its pass, the pass's entities left, the frame of the last kill.
 #[derive(Component, Debug)]
@@ -59,9 +57,7 @@ fn kill_list(world: &mut World) -> VecDeque<Entity> {
     let lists = world.get_resource::<Content>().map(|c| [&c.0[1], &c.0[2], &c.0[0]].into_iter().flatten().copied().collect::<Vec<_>>()).unwrap_or_default();
     let mut rest: Vec<(u64, Entity)> = world.query::<(Entity, &crate::entity::Networkable)>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
     rest.sort_unstable_by_key(|r| r.0);
-    let inside = |w: &World, x: Entity| {
-        crate::entity::bounds::position(w, x).is_some_and(|p: rsf_physics::Vec3| p.x >= BOUNDS.0 && p.x <= BOUNDS.1 && p.y.abs() <= BOUNDS.2 && p.z.abs() <= BOUNDS.2)
-    };
+    let inside = |w: &World, x: Entity| crate::entity::bounds::position(w, x).is_some_and(crate::deep_sea::is_inside_deep_sea);
     let mut all: Vec<Entity> = lists;
     for (_, x) in rest {
         let skip = all.contains(&x) || !inside(world, x) || crate::entity::bounds::parent_entity(world, x).is_some();

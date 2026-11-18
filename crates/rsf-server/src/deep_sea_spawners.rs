@@ -106,7 +106,7 @@ impl Trigger {
 /// DeepSeaIsland.TriggerDwellingSpawnGroups nested (they resume in the same frame): runs to the
 /// next wait.
 pub fn step(world: &mut World, t: &mut Trigger) -> Wait {
-    while let Some(&e) = t.spawners.get(t.s) {
+    if let Some(&e) = t.spawners.get(t.s) {
         let groups = world.get::<Spawner>(e).map(|s| s.0.clone()).unwrap_or_default();
         if t.dwell.is_none() {
             while let Some(&i) = groups.get(t.g) {

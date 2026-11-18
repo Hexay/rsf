@@ -25,6 +25,7 @@ pub mod deep_sea;
 pub mod deep_sea_close;
 pub mod deep_sea_dump;
 pub mod deep_sea_life;
+pub mod deep_sea_nav;
 pub mod deep_sea_open;
 pub mod deep_sea_portals;
 pub mod deep_sea_scatter;
