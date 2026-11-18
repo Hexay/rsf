@@ -123,7 +123,7 @@ fn boat_pins(dir: &std::path::Path) -> Vec<(u32, String)> {
 fn npc_combat_matches_vanilla() {
     let log_path = std::env::var("RSF_NPC_WORLD").unwrap_or_else(|_| format!("{OUT}/vectors/npcw1/server.log"));
     let log = std::fs::read_to_string(&log_path).expect("vanilla server.log");
-    let npcs = std::env::var("RSF_NPC_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth-stage/npc14/small/npcs.json"));
+    let npcs = std::env::var("RSF_NPC_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth-stage/npc35/grid/npcs.json"));
     let install = std::env::var("RSF_INSTALL").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947".into());
     let want = vanilla_dumps(&log);
     let mut by_type: std::collections::HashMap<String, Vec<u64>> = Default::default();

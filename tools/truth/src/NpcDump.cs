@@ -157,6 +157,36 @@ namespace Rsf.Truth
                 paths.Add(new SortedDictionary<string, object> { ["loopMode"] = p.LoopMode.ToString(), ["points"] = idx });
             }
             rec["paths"] = paths;
+            rec["grid"] = Grid(ser, z);
+            return rec;
+        }
+
+        /// <summary>
+        /// The zone's <c>AIInformationGrid</c> as Init built it (null: no grid, pickers scan the arrays):
+        /// per cell (z-major) its HashSet items as indices into movePoints / coverPoints (-1: not in them).
+        /// </summary>
+        private static object Grid(Ser ser, AIInformationZone z)
+        {
+            var g = (AIInformationGrid)HarmonyLib.AccessTools.Field(typeof(AIInformationZone), "grid").GetValue(z);
+            if (g == null) return null;
+            var rec = Out.Obj();
+            rec["cellSize"] = g.CellSize;
+            rec["origin"] = ser.Value((Vector3)HarmonyLib.AccessTools.Field(typeof(AIInformationGrid), "origin").GetValue(g));
+            rec["xCellCount"] = (int)HarmonyLib.AccessTools.Field(typeof(AIInformationGrid), "xCellCount").GetValue(g);
+            rec["zCellCount"] = (int)HarmonyLib.AccessTools.Field(typeof(AIInformationGrid), "zCellCount").GetValue(g);
+            var cells = new List<object>();
+            foreach (var c in g.Cells ?? new AIInformationCell[0])
+            {
+                var moves = new List<object>();
+                var covers = new List<object>();
+                if (c != null)
+                {
+                    foreach (var m in c.MovePoints.Items) moves.Add(z.movePoints.IndexOf(m));
+                    foreach (var p in c.CoverPoints.Items) covers.Add(z.coverPoints.IndexOf(p));
+                }
+                cells.Add(new SortedDictionary<string, object> { ["moves"] = moves, ["covers"] = covers });
+            }
+            rec["cells"] = cells;
             return rec;
         }
     }

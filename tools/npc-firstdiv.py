@@ -29,7 +29,7 @@ for line in open(inv):
         first = (int(p[0]), pos)
 if first is None:
     sys.exit("no NPCPlayer.TickMovement for %s" % vid)
-van = next((ticks for ticks in brains.values() if any(f <= first[0] and v == first[1] for f, v in ticks[:8])), None)
+van = next((ticks for ticks in brains.values() if any(f <= first[0] + 2 and v == first[1] for f, v in ticks[:8])), None)
 tick = re.compile(r"npc tick f(\d+) " + oid + r" body \[([^\]]*)\]")
 ours = {}
 for line in open(log):

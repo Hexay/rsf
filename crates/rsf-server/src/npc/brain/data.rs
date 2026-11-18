@@ -80,6 +80,8 @@ pub struct Zone {
     pub move_points: Vec<MovePoint>,
     pub cover_points: Vec<CoverPoint>,
     pub paths: Vec<MovePath>,
+    /// `AIInformationGrid` over `move_points` / `cover_points` indices (grid.rs).
+    pub grid: Option<rsf_npc::zone_grid::Grid>,
 }
 
 #[derive(Debug, Default)]
@@ -136,7 +138,9 @@ fn dwelling(d: &Value) -> Option<(u32, DwellingPoints)> {
 fn zone(z: &Value) -> Zone {
     let b = z.get("areaBox");
     let list = |k: &str| z.get(k).and_then(Value::as_array).into_iter().flatten();
+    let cover_index = super::grid::compact(list("coverPoints").map(active));
     Zone {
+        grid: super::grid::parse(z, list("movePoints").count(), &cover_index),
         position: v3(z.get("position")),
         center: v3(b.and_then(|b| b.get("position"))),
         extents: v3(b.and_then(|b| b.get("extents"))),
@@ -215,14 +219,15 @@ impl Zone {
         (0..3).all(|i| local[i].abs() <= self.extents[i])
     }
 
-    /// The pickers' view (`movePointArray` / `coverPointArray`, registration order). TODO: the
-    /// zone's `AIInformationGrid` (NpcDump writes no `CellSize`): every zone scans all points.
+    /// The pickers' view (`movePointArray` / `coverPointArray`, registration order, and the grid).
     pub fn picker(&self, zi: usize) -> rsf_npc::zone::Zone {
         use rsf_npc::zone as z;
+        let moves = super::grid::compact(self.move_points.iter().map(|m| !m.gone));
+        let covers = super::grid::compact(self.cover_points.iter().map(|c| !c.gone));
         z::Zone {
             moves: self.move_points.iter().enumerate().filter(|(_, m)| !m.gone).map(|(i, m)| z::MovePoint { id: handle(zi, false, i), pos: m.pos, active: m.active }).collect(),
             covers: self.cover_points.iter().enumerate().filter(|(_, c)| !c.gone).map(|(i, c)| z::CoverPoint { id: handle(zi, true, i), pos: c.pos, forward: c.forward, cover_dot: c.cover_dot }).collect(),
-            grid: None,
+            grid: self.grid.as_ref().map(|g| super::grid::for_picker(g, &moves, &covers)),
         }
     }
 }
