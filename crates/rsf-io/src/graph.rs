@@ -252,6 +252,7 @@ pub struct Io {
     pub draws: Option<crate::env::HostDraws>,
     /// Records probed calls when checking vectors.
     pub trace: Option<Trace>,
+    pub probe: Option<Box<dyn crate::trace::Sink>>,
 }
 
 impl Io {

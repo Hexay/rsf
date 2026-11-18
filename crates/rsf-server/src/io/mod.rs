@@ -92,6 +92,7 @@ pub fn with_io<R>(world: &mut World, f: impl FnOnce(&mut Io) -> R) -> R {
 /// RANDSwitch may roll: `queues::lend_draws`).
 pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) -> R) -> R {
     let mut s = world.remove_resource::<IoState>().unwrap_or_default();
+    crate::probe::io_sink::attach(world, &mut s.io);
     s.io.clock = clock(world);
     queues::lend_draws(world, &mut s.io, always);
     let r = f(&mut s.io);

@@ -36,6 +36,7 @@ fn angle_to_target(world: &World, e: Entity, rig: &Rig, st: &Turret, t: Entity) 
 /// port: AutoTurret.TargetTick
 #[crate::probe::hit]
 pub fn target_tick(world: &mut World, e: Entity, rig: &Rig, st: &Turret, s: &mut Sentry, now: f32) {
+    let _p = crate::probe::call(world, "AutoTurret.TargetTick", |w| crate::autoturret::probe_sites::target_tick(w, e, st.aim, s.visible, f64::from(s.next_vis)));
     let Some(t) = s.target else { return };
     if now >= s.next_vis {
         s.next_vis = now + rand::range(world, "AutoTurret.TargetTick", 0.2, 0.3);
