@@ -1,0 +1,13 @@
+diff --git a/Game.targets b/Game.targets
+index 41fd95e..996cbc2 100644
+--- a/Game.targets
++++ b/Game.targets
+@@ -7,7 +7,7 @@
+   </PropertyGroup>
+   <Target Name="BeforeBuild">
+     <PropertyGroup>
+-      <SteamCommand>pwsh &quot;..\Steam.ps1&quot;</SteamCommand>
++      <SteamCommand Condition="'$(SteamCommand)' == ''">pwsh &quot;..\Steam.ps1&quot;</SteamCommand>
+       <PlatformArg Condition="'$(GamePlatform)' != ''">-platform $(GamePlatform.Split(';')[0])</PlatformArg>
+       <DeobfArg Condition="'$(Deobfuscator)' != ''">-deobfuscator $(Deobfuscator)</DeobfArg>
+       <AppIdArg Condition="'$(SteamAppId)' != ''">-steam_appid $(SteamAppId)</AppIdArg>

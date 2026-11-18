@@ -25,7 +25,7 @@ console = false
 [expect]
 max_differ = 95
 max_unmapped = 2
-max_kicked = 17
+max_kicked = 18
 max_unequal_probes = 0
 max_state_diffs = 165
 absent = [
@@ -115,7 +115,6 @@ absent = [
     "rpc moveitem missing spawn player @ -: -",
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy torch.entity @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing console chat.add2 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -146,6 +145,8 @@ absent = [
     "rpc server_updaterole missing console chat.add2 @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: ClanManager.Server_SetLogo: CallsPerSecond(#)",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_updatemarker extra rpc client_clearteam @ -: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -155,8 +156,8 @@ causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra spawn bandage.entity @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn hammer.entity @ -: -",
@@ -214,7 +215,7 @@ causes = [
     "rpc server_onclientdemorecordingstatechanged extra rpc client_remotecancelledgesture @ -: -",
     "rpc server_onclientdemorecordingstatechanged missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_removepointofinterest missing spawn pistol_revolver.entity @ -: MoveItem: no item #",
-    "rpc server_updatemarker extra rpc client_clearteam @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_updatemarker extra rpc client_clearteam @ -: -",
     "rpc setshellfuselength extra spawn spear_wooden.entity @ mortarpattern: BasePlayer.RPC_ReqRemoveHood: CallsPerSecond(#)",
     "rpc setshellfuselength missing update @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
 ]
@@ -225,4 +226,5 @@ accepted = [
     "differ 151->152, unmapped 5->7; state 747->500 [fix-cmds] — let through: cause back: ConsoleCommand missing rpc client_receiveteaminfo @ -: -; cause back: rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
     "terrain slice on vanilla frames: terrain kills/kicks follow vanilla, more actions pair; corpse pairing and cause churn — let through: state≠ 394>241; cause back: ConsoleCommand extra destroy bandage.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "merge with master terrain slice on vanilla frames: its accepted terrain-kill cause churn returns over ceilings fix-decay tightened before the merge — let through: cause back: ConsoleCommand extra destroy bandage.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    """kicked 17 -> 18 is vanilla's own kick: probe.jsonl seq 882922 IsSeatClipping ent 29456 (1module_engine) ret null, seq 882923 ServerMgr.OnDisconnected "Kicked: RPC Error in RPC_WantsMount"; ours kicks at the same call. Cause back "ConsoleCommand extra rpc updateditemcontainer @ -: -" is #48's existing extra losing that mount's "not mounted in the recording" validate line (the extra is in main's binary too, out/regress/clocks2-warp-s13/last-902109.log) [fix-vehicles34b-pin] — let through: kicked 18>17; cause back: ConsoleCommand extra rpc updateditemcontainer @ -: -""",
 ]

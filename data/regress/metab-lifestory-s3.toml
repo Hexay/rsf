@@ -26,7 +26,7 @@ console = false
 [expect]
 max_differ = 27
 max_unmapped = 3
-max_kicked = 18
+max_kicked = 27
 max_unequal_probes = 1749
 max_state_diffs = 126
 absent = [
@@ -60,3 +60,4 @@ causes = [
     "rpc server_clearmapmarkers missing destroy @ -: bite # → #: target not spawned",
     "rpc server_notifywoundedopen extra destroy spear_wooden.entity @ door.hinged.industrial_a_c: -",
 ]
+accepted = ["vanilla kicks RPC_WantsMount user …000 x6, …002 x3 [fix-vehicles34b-pin] — let through: kicked 27>18"]

@@ -1,0 +1,13 @@
+diff --git a/src/OpjData/Hooks/Simple.cs b/src/OpjData/Hooks/Simple.cs
+index 6356d9c..25ecb4e 100644
+--- a/src/OpjData/Hooks/Simple.cs
++++ b/src/OpjData/Hooks/Simple.cs
+@@ -735,7 +735,7 @@ private bool GetMember(ILWeaver weaver, MethodDefinition originalMethod, ref Typ
+                                              ?? Docs.DocsGenerator.TargetDirectory;
+ 
+                     TypeReference baseType = currentArg.BaseType;
+-                    AssemblyDefinition baseTypeAssembly = AssemblyDefinition.ReadAssembly($"{targetDirectory}\\{baseType.Scope.Name}{(baseType.Scope.Name.EndsWith(".dll") ? "" : ".dll")}");
++                    AssemblyDefinition baseTypeAssembly = AssemblyDefinition.ReadAssembly($"{targetDirectory}{System.IO.Path.DirectorySeparatorChar}{baseType.Scope.Name}{(baseType.Scope.Name.EndsWith(".dll") ? "" : ".dll")}");
+                     currentArg = baseTypeAssembly.MainModule.Types.Single(x => x.FullName == baseType.FullName);
+                 }
+                 else

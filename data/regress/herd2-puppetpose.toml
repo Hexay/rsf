@@ -27,7 +27,7 @@ max_differ = 112
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 280
+max_state_diffs = 279
 absent = [
     "ConsoleCommand missing destroy 50cal.single.entity @ -: -",
     "rpc broadcastsignalfromclient missing destroy 50cal.single.entity @ chippyarcademachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -39,6 +39,7 @@ absent = [
     "rpc broadcastsignalfromclient missing update @ watergun.entity: -",
     "rpc stopfiring missing update @ watergun.entity: -",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: DoDemolish rejected: CanDemolish",
@@ -65,7 +66,7 @@ causes = [
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_WantsPush: refused",
     "ConsoleCommand missing rpc client_startgesture @ -: -",
     "ConsoleCommand missing rpc client_startgesture @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc clientondialfailed @ -: -",

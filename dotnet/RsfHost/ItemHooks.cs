@@ -8,7 +8,7 @@ static unsafe class ItemHooks
 {
     public static readonly HashSet<string> Names =
         ["OnItemUse", "CanAcceptItem", "OnItemAddedToContainer", "OnItemRemovedFromContainer", "OnFuelConsume", "OnPlayerViolation",
-         "CanWearItem", "CanEquipItem", "OnLoseCondition", "CanStackItem", "OnFindBurnable", "OnItemSplit", "OnMaxStackable"];
+         "CanWearItem", "CanEquipItem", "OnLoseCondition", "CanStackItem", "OnFindBurnable", "OnItemSplit", "OnMaxStackable", "OnContainerDropItems"];
 
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
     {
@@ -82,6 +82,10 @@ static unsafe class ItemHooks
                 if (Interface.CallHook(hook, stacked) is not int max) return null;
                 (a->I0, a->I2) = (max, 1);
                 return max;
+            // (container): the storage entity's inventory, every item still in it.
+            case "OnContainerDropItems":
+                var dropping = Container(target, -1);
+                return dropping == null ? null : Interface.CallHook(hook, dropping);
             // ExitWhenValidType: only an Item answers; its uid goes back.
             case "OnFindBurnable":
                 if (Interface.CallHook(hook, target as BaseOven) is not Item burn) return null;

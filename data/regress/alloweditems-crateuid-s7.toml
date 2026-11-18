@@ -26,7 +26,7 @@ console = false
 [expect]
 max_differ = 50
 max_unmapped = 0
-max_kicked = 0
+max_kicked = 1
 max_unequal_probes = 0
 max_state_diffs = 168
 absent = [
@@ -113,3 +113,4 @@ causes = [
     "rpc svdrink missing effect drink_generic @ waterwellstatic: player hurt: #.# type # health #.# [player #]",
     "rpc updateaccessoryonitem missing spawn calfmale @ -: -",
 ]
+accepted = ["vanilla kick RPC_WantsMount, probe seq 462813 user …001 [fix-vehicles34b-pin] — let through: kicked 1>0"]

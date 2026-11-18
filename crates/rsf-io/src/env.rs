@@ -8,6 +8,19 @@ pub struct Sun {
     pub direction: [f32; 3],
 }
 
+/// The host's plugin hooks inside the graph, lent to [`crate::graph::Io::hooks`] while plugins
+/// subscribe. `true` = a plugin returned non-null.
+pub trait HostHooks: std::fmt::Debug + Send + Sync {
+    /// `OnInputUpdate(entity, inputAmount, inputSlot)`, top of IOEntity.UpdateFromInput: it returns.
+    fn on_input_update(&mut self, _id: u64, _amount: i32, _slot: i32) -> bool {
+        false
+    }
+    /// `OnTurretToggle(turret)`, AutoTurret.SetIsOnline once `online != IsOn()`: no toggle.
+    fn on_turret_toggle(&mut self, _id: u64) -> bool {
+        false
+    }
+}
+
 pub trait Env {
     /// `Random.Range(min, max)` drawn in vanilla's `site` for `id`; `None`: the graph's own stream.
     fn range(&mut self, _site: &'static str, _id: u64, _min: f32, _max: f32) -> Option<f32> {

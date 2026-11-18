@@ -39,6 +39,17 @@ pub fn elevator_button(world: &mut World, lift: Entity, player: Entity, target: 
         && call(world, Hook::OnElevatorButtonPress, lift, Some(player), Args { ints: [target, i32::from(relative), 0], ..Args::default() })
 }
 
+/// OnInputUpdate(entity, inputAmount, inputSlot) — top of IOEntity.UpdateFromInput (overrides that
+/// skip base never fire it); from the graph (`io::plugin_hooks`).
+pub fn input_update(world: &mut World, e: Entity, amount: i32, slot: i32) -> bool {
+    subscribed(Hook::OnInputUpdate) && call(world, Hook::OnInputUpdate, e, None, Args { ints: [amount, slot, 0], ..Args::default() })
+}
+
+/// OnTurretToggle(turret) — AutoTurret.SetIsOnline once `online != IsOn()`; from the graph.
+pub fn turret_toggle(world: &mut World, e: Entity) -> bool {
+    subscribed(Hook::OnTurretToggle) && call(world, Hook::OnTurretToggle, e, None, Args::default())
+}
+
 /// OnPlayerLand(player, fraction) — BasePlayer.ApplyFallDamageFromVelocity once the
 /// `InverseLerp(-15, -100, velocity)` fraction is non-zero.
 pub fn player_land(world: &mut World, player: Entity, fraction: f32) -> bool {

@@ -1,0 +1,103 @@
+diff --git a/src/OxideMod.cs b/src/OxideMod.cs
+index 1ccd499..018cea5 100644
+--- a/src/OxideMod.cs
++++ b/src/OxideMod.cs
+@@ -751,6 +751,7 @@ public void OnShutdown()
+             {
+                 IsShuttingDown = true;
+                 UnloadAllPlugins();
++                HookCounts.Dump();
+ 
+                 foreach (Extension extension in extensionManager.GetAllExtensions())
+                 {
+diff --git a/src/Plugins/HookCounts.cs b/src/Plugins/HookCounts.cs
+new file mode 100644
+index 0000000..2c9d5ef
+--- /dev/null
++++ b/src/Plugins/HookCounts.cs
+@@ -0,0 +1,72 @@
++using System;
++using System.Collections.Generic;
++using System.IO;
++using System.Linq;
++using System.Text;
++using System.Threading;
++
++namespace Oxide.Core.Plugins
++{
++    /// <summary>
++    /// rsf: per-hook call counts for comparing hosts (vanilla+Oxide reference vs rsf-server). Off unless
++    /// $RSF_HOOK_COUNTS names a file. Counts PluginManager.CallHook calls that reach >=1 subscribed plugin
++    /// (core plugins such as RustCore included). Written as "hook\tcount" lines, sorted by hook: every 10 s
++    /// and at OxideMod.OnShutdown, so a killed process still leaves the last snapshot.
++    /// </summary>
++    public static class HookCounts
++    {
++        private static readonly string path = Environment.GetEnvironmentVariable("RSF_HOOK_COUNTS");
++        private static readonly Dictionary<string, long> counts = new Dictionary<string, long>();
++        private static Timer timer;
++
++        public static void Hit(string hook)
++        {
++            if (string.IsNullOrEmpty(path))
++            {
++                return;
++            }
++
++            lock (counts)
++            {
++                counts.TryGetValue(hook, out long n);
++                counts[hook] = n + 1;
++                if (timer == null)
++                {
++                    timer = new Timer(_ => Dump(), null, 10000, 10000);
++                }
++            }
++        }
++
++        public static void Dump()
++        {
++            if (string.IsNullOrEmpty(path))
++            {
++                return;
++            }
++
++            StringBuilder sb = new StringBuilder();
++            lock (counts)
++            {
++                foreach (KeyValuePair<string, long> kv in counts.OrderBy(kv => kv.Key, StringComparer.Ordinal))
++                {
++                    sb.Append(kv.Key).Append('\t').Append(kv.Value).Append('\n');
++                }
++            }
++
++            try
++            {
++                File.WriteAllText(path + ".tmp", sb.ToString());
++                if (File.Exists(path))
++                {
++                    File.Delete(path);
++                }
++
++                File.Move(path + ".tmp", path);
++            }
++            catch (Exception ex)
++            {
++                Interface.Oxide?.LogWarning($"[rsf] hook counts: cannot write {path}: {ex.Message}");
++            }
++        }
++    }
++}
+diff --git a/src/Plugins/PluginManager.cs b/src/Plugins/PluginManager.cs
+index fa72eca..27b401a 100644
+--- a/src/Plugins/PluginManager.cs
++++ b/src/Plugins/PluginManager.cs
+@@ -251,6 +251,8 @@ public object CallHook(string hook, params object[] args)
+                 return null;
+             }
+ 
++            HookCounts.Hit(hook);
++
+             // Loop each item
+             object[] values = ObjectPool.Take(subscriptions.Plugins.Count);
+             int returnCount = 0;

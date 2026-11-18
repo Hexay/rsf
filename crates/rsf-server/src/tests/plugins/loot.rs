@@ -69,6 +69,30 @@ namespace Oxide.Plugins
             arg.ReplyWith("ok");
         }
 
+        bool probe;
+        string seen = "";
+        [ConsoleCommand("rsf.lootprobe")]
+        void Probe(ConsoleSystem.Arg arg) { probe = arg.GetString(0) == "on"; arg.ReplyWith(seen); seen = ""; }
+
+        object OnContainerDropItems(ItemContainer container)
+        {
+            if (!probe) return null;
+            seen += "drop " + container.itemList.Count + " " + (container.entityOwner is LootContainer) + ";";
+            ItemManager.CreateByName("scrap", 5).MoveToContainer(container);
+            return true;
+        }
+
+        // ItemRetriever / CustomVendingSetup: extra items in the main container's snapshot.
+        object OnInventoryNetworkUpdate(PlayerInventory inv, ItemContainer container, ProtoBuf.UpdateItemContainer update,
+            PlayerInventory.Type type, PlayerInventory.NetworkInventoryMode mode)
+        {
+            if (!probe) return null;
+            seen += "net " + type + " " + mode + " " + (container == inv.containerMain) + ";";
+            if (mode == PlayerInventory.NetworkInventoryMode.EveryoneButLocal) return true;
+            update.container[0].contents.Add(new ProtoBuf.Item { itemid = -151838493, amount = 9, slot = 23 });
+            return null;
+        }
+
         // SimpleLoot's OnLootSpawn: clear, PopulateLoot, read what it put in.
         [ConsoleCommand("rsf.lootcall")]
         void Call(ConsoleSystem.Arg arg)
@@ -122,6 +146,40 @@ pub(super) fn fill(h: &mut Harness) {
     }
     h.sim.world_mut().resource_mut::<crate::truth::loot::LootTables>().0.remove(&crate::testing::synthetic::BARREL);
     vanilla_tree(h);
+    drop_and_net(h);
+}
+
+/// OnContainerDropItems' `true` keeps the dying barrel's items for DoServerDestroy, the plugin's
+/// scrap with them; OnInventoryNetworkUpdate's added item is in the bytes sent, and its non-null
+/// return (EveryoneButLocal) sends nothing.
+fn drop_and_net(h: &mut Harness) {
+    use rsf_proto::Message;
+    use rsf_proto::generated::protobuf::{ItemContainer as ProtoContainer, UpdateItemContainer};
+    assert_eq!(run(h, "rsf.lootprobe on").as_deref(), Some(""));
+    let id = super::barrel(h, 62.0);
+    let e = entity(h, id).unwrap();
+    let w = h.sim.world_mut();
+    let wood = crate::entity::inventory::create_item(w, "wood").unwrap();
+    let c = &mut w.get_mut::<LootInventory>(e).unwrap().0;
+    c.items.clear();
+    assert!(c.insert(wood).is_ok());
+    crate::loot::on_died(w, e, None);
+    assert_eq!(contents(h, id).0.iter().map(|i| i.0).collect::<Vec<_>>(), [WOOD, SCRAP], "skipped: the items stay, edited");
+
+    let p = super::super::damage_fixture::player(h, 1);
+    let update = UpdateItemContainer { r#type: 0, container: vec![ProtoContainer { slots: 24, ..Default::default() }] };
+    let mut bytes = update.to_bytes().unwrap();
+    let w = h.sim.world_mut();
+    assert!(!crate::plugins::player_hooks::inventory_network_update(w, p, 0, 0, &mut bytes), "null: sent");
+    let sent = UpdateItemContainer::decode(&bytes, rsf_proto::Limits::NONE).unwrap();
+    let items: Vec<_> = sent.container[0].contents.iter().map(|i| (i.itemid, i.amount, i.slot)).collect();
+    assert_eq!(items, [(WOOD, 9, 23)], "the plugin's item goes out");
+    let before = update.to_bytes().unwrap();
+    let mut others = before.clone();
+    assert!(crate::plugins::player_hooks::inventory_network_update(w, p, 2, 2, &mut others), "non-null: not sent");
+    assert_eq!(others, before, "a skipped send's bytes are untouched");
+    let seen = run(h, "rsf.lootprobe off").unwrap_or_default();
+    assert_eq!(seen, "drop 1 True;net Main LocalPlayer True;net Wear EveryoneButLocal False;");
 }
 
 /// `LootSpawn.SpawnIntoContainer` (vanilla on the stand-in) in OnLootSpawn: its items are the server's.

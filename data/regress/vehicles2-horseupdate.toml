@@ -21,10 +21,10 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 63
+max_differ = 54
 max_unmapped = 3
 max_kicked = 20
-max_unequal_probes = 6
+max_unequal_probes = 0
 max_state_diffs = 431
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
@@ -193,6 +193,16 @@ absent = [
     "rpc server_clearpointsofinterest missing destroy firecrackers.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile extra effect fleshbloodimpact @ piano.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc takephoto extra effect fleshbloodimpact @ instant_camera.entity: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_horseupdate @ -: -",
+    "ConsoleCommand missing rpc forceresetrotation @ -: -",
+    "World extra rpc forceresetrotation @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc moveitem missing rpc client_horseupdate @ -: MoveItem: no item #",
+    "rpc onprojectilericochet extra rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_wantsdismount missing rpc client_horseupdate @ horsesaddle: -",
+    "rpc rpc_wantsdismount missing rpc client_horseupdate @ horsesaddle: MoveItem: no container #",
+    "rpc rpc_wantsdismount missing rpc forcepositionto @ horsesaddle: -",
+    "rpc rpc_wantsdismount missing rpc forcepositionto @ horsesaddle: MoveItem: no item #",
+    "rpc rpc_wantsmount extra rpc forcepositionto @ ridablehorse: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
@@ -208,9 +218,7 @@ causes = [
     "ConsoleCommand missing position generic_world @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing rpc client_horseupdate @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",
-    "ConsoleCommand missing rpc forceresetrotation @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: BasePlayer.RequestServerEmoji: CallsPerSecond(#)",
@@ -222,22 +230,15 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: player hurt: # type # health # [player #]",
-    "World extra rpc forceresetrotation @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "World extra spawn spear_wooden.entity @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     'World missing destroy chicken.corpse @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc itemcmd missing rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc moveitem missing rpc client_horseupdate @ -: MoveItem: no item #",
-    "rpc onprojectilericochet extra rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc performancereport missing rpc updateditemcontainer @ -: -",
     "rpc rpc_hack missing destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_lead missing update @ lamb: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
     'rpc rpc_lootplayer extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc rpc_reqequiphood missing destroy building_planner.entity @ player: -",
-    "rpc rpc_wantsdismount missing rpc client_horseupdate @ horsesaddle: -",
-    "rpc rpc_wantsdismount missing rpc client_horseupdate @ horsesaddle: MoveItem: no container #",
-    "rpc rpc_wantsdismount missing rpc forcepositionto @ horsesaddle: -",
-    "rpc rpc_wantsdismount missing rpc forcepositionto @ horsesaddle: MoveItem: no item #",
-    "rpc rpc_wantsmount extra rpc forcepositionto @ ridablehorse: player hurt: # type # health # [player #]",
     "rpc rpc_wantsmount extra update @ ridablehorse: BasePlayer.UpdateSpectatePositionFromDebugCamera: InputValidation([Vector#])",
     "rpc rpc_wantsmount extra update @ ridablehorse: MoveItem: no container #",
     "rpc server_cancelinvitation extra destroy pistol_revolver.entity @ clan_manager: -",
