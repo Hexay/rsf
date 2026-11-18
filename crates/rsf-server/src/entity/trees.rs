@@ -29,9 +29,9 @@ pub struct Billboard(pub u32);
 
 /// A player still being streamed cells (`TreeManager.ToProcess`).
 #[derive(Debug, Clone)]
-struct ToProcess {
-    player: Entity,
-    sent: Vec<bool>,
+pub(super) struct ToProcess {
+    pub(super) player: Entity,
+    pub(super) sent: Vec<bool>,
     left: i32,
     range: i32,
     old_cell: i32,
@@ -44,16 +44,16 @@ pub struct TreeManager {
     pub entity: Option<NetId>,
     world_size: f32,
     cell_size: f32,
-    grid: i32,
+    pub(super) grid: i32,
     /// Each cell's `TreeList`, serialized (`TreeCell.SerializedCell`); `None` when empty.
-    cells: Vec<Option<Vec<u8>>>,
-    pending: Vec<ToProcess>,
+    pub(super) cells: Vec<Option<Vec<u8>>>,
+    pub(super) pending: Vec<ToProcess>,
 }
 
 impl TreeManager {
     /// port: TreeManager.ToCellIndices
     #[crate::probe::hit]
-    fn cell_of(&self, pos: Vec3) -> (i32, i32) {
+    pub(super) fn cell_of(&self, pos: Vec3) -> (i32, i32) {
         let half = self.world_size / 2.0;
         let x = (pos.x + half).clamp(0.0, self.world_size - 1.0);
         let z = (pos.z + half).clamp(0.0, self.world_size - 1.0);
@@ -62,6 +62,22 @@ impl TreeManager {
 
     pub fn trees_in_cell(&self, index: usize) -> Option<&[u8]> {
         self.cells.get(index)?.as_deref()
+    }
+}
+
+/// port: TreeManager.ExtractTreeNetworkData
+#[crate::probe::hit]
+pub(super) fn tree_record(net: &Networkable, pos: Vec3, scale: f32) -> Tree {
+    let (hx, hy, hz) = pos.half3();
+    Tree {
+        net_id: NetworkableId(net.id.0),
+        prefab_id: net.prefab_id,
+        position: Half3 {
+            x: u32::from(hx),
+            y: u32::from(hy),
+            z: u32::from(hz),
+        },
+        scale,
     }
 }
 
@@ -107,17 +123,7 @@ pub fn init_tree_grid(world: &mut World) {
                 .filter(|s| *s != 0.0)
                 .unwrap_or(1.0)
         });
-        let (hx, hy, hz) = tf.position.half3();
-        lists[(y * grid + x) as usize].trees.push(Tree {
-            net_id: NetworkableId(net.id.0),
-            prefab_id: net.prefab_id,
-            position: Half3 {
-                x: u32::from(hx),
-                y: u32::from(hy),
-                z: u32::from(hz),
-            },
-            scale,
-        });
+        lists[(y * grid + x) as usize].trees.push(tree_record(net, tf.position, scale));
     }
     tm.cells = lists
         .into_iter()

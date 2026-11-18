@@ -53,6 +53,8 @@ const COMMANDS: &[(&str, Command)] = &[
     ("bradleyapc.spawnroadbradley", crate::events::bradley::road::spawn_command),
     ("travellingvendor.startevent", crate::events::vendor::start_event_command),
     ("deepsea.open", crate::deep_sea_open::open_command),
+    ("deepsea.close", crate::deep_sea_close::close_command),
+    ("deepsea.settimetowipe", crate::deep_sea_close::set_time_to_wipe_command),
     ("debug.foodspoilinginventoryhours", crate::clocks::spoil_swap::inventory_hours_command),
 ];
 

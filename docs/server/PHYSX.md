@@ -22,7 +22,9 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
 
 - a `FireBall` (`Kind::FireBall`): the prefab's library box, mass 0.1, damping 0/0.05,
   ContinuousDynamic; the Bradley crew check runs it under the feature (research/npc-handover.md
-  § fix-npc29).
+  § fix-npc29). A heli's / Bradley's flung wreck fireball ignores that wreck's gibs (`OnKilled`'s
+  `IgnoreCollision`; `gib::IgnoresGibs`, filter word1 = the ignored group): without it two heli
+  gibs rest on fireballs that vanilla's fall through (heli main 2072/2366, fix-events34).
 
 A body sphere-simulated in PhysX mode (`ItemBody`: crates) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.

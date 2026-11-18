@@ -40,16 +40,17 @@ pub fn spawn_rotated(world: &mut World, path: &str, pos: PVec3, rot: Quat) -> Op
 /// spot on the heli, launched at `inherit` + 3 m/s outward, spinning at 1 rad/s about the
 /// `Vector3Ex.Range` draw; the pieces ignore each other (`item_physics::gib`).
 #[crate::probe::hit]
-pub fn create_gibs(world: &mut World, pos: PVec3, rot: Quat, inherit: PVec3) {
+pub fn create_gibs(world: &mut World, pos: PVec3, rot: Quat, inherit: PVec3) -> u32 {
     let data = &world.resource::<super::data::HeliData>().params;
     let (path, gibs) = (data.gib_prefab.clone(), data.gibs.clone());
-    create_gibs_from(world, &path, &gibs, pos, rot, inherit);
+    create_gibs_from(world, &path, &gibs, pos, rot, inherit)
 }
 
-/// `ServerGib.CreateGibs` of `path`'s pieces (`gibs`: their local poses).
-pub fn create_gibs_from(world: &mut World, path: &str, gibs: &[GibPose], pos: PVec3, rot: Quat, inherit: PVec3) {
+/// `ServerGib.CreateGibs` of `path`'s pieces (`gibs`: their local poses); their ignore group
+/// (0 = none created).
+pub fn create_gibs_from(world: &mut World, path: &str, gibs: &[GibPose], pos: PVec3, rot: Quat, inherit: PVec3) -> u32 {
     if path.is_empty() {
-        return;
+        return 0;
     }
     let group = crate::item_physics::gib::next_group(world);
     for (index, (lp, lr, name)) in gibs.iter().enumerate() {
@@ -73,6 +74,7 @@ pub fn create_gibs_from(world: &mut World, path: &str, gibs: &[GibPose], pos: PV
         crate::item_physics::launch_spinning(world, g, inherit + n * 3.0, unity::normalized_v(rsf_physics::v3(x, y, z)));
         crate::item_physics::net_position::start_synced(world, g);
     }
+    group
 }
 
 fn set_locked(world: &mut World, e: Entity, on: bool) {

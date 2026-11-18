@@ -2,7 +2,8 @@
 //! airdrop — `CargoPlane` (`cargo_plane`), its `SupplyDrop` (`supply_drop`) and the
 //! `SupplySignal` that calls one (`supply_signal`); the patrol heli (`heli`), the cargo ship
 //! (`cargo`), the CH47 (`ch47`), the road Bradley (`bradley`), the F15 flyby (`f15`), the egg
-//! and candy hunts (`hunt`), the travelling vendor's event gate (`vendor`).
+//! and candy hunts (`hunt`), the travelling vendor's event gate (`vendor`), the excavator / deep
+//! sea signal computer (`excavator_signal`).
 
 pub mod bradley;
 pub mod cargo;
@@ -10,6 +11,7 @@ pub mod cargo_plane;
 pub mod ch47;
 pub mod data;
 pub mod dump;
+pub mod excavator_signal;
 pub mod f15;
 pub mod fall;
 pub mod hunt;
@@ -69,6 +71,10 @@ pub enum Timer {
     Hunt(hunt::Timer),
     /// `PuzzleReset.RespawnGroups` outside lockstep, on the reset's carrier.
     PuzzleRespawn,
+    /// `ExcavatorSignalComputer.ChargeThink` outside lockstep (repeating)
+    ChargeThink,
+    /// `ExcavatorSignalComputer.StopTransmitting`
+    StopTransmitting,
 }
 
 /// Startup: truth events.json's schedules (none without the file).
@@ -82,11 +88,16 @@ pub fn install(world: &mut World) {
         }
     };
     schedule::install(world, &data);
+    world.insert_resource(data);
+}
+
+/// The event entities' truth data and convars (no draws): before the save's entities run
+/// `ServerInit` (`lifecycle::init_restored`), which a restored cargo ship or heli reads.
+pub fn load_data(world: &mut World) {
     heli::install(world);
     cargo::install(world);
     ch47::install(world);
     bradley::install(world);
-    world.insert_resource(data);
 }
 
 /// `ServerInit` of the event entities.
@@ -99,6 +110,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     bradley::server_init(world, e);
     f15::server_init(world, e);
     hunt::server_init(world, e);
+    excavator_signal::server_init(world, e);
 }
 
 /// `TriggeredEventSpawn` (the `TriggeredEventPrefab`'s message before `Spawn`).
@@ -139,6 +151,8 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::F15(t) => f15::run_timer(world, e, t),
         Timer::Hunt(t) => hunt::run_timer(world, e, t),
         Timer::PuzzleRespawn => crate::spawn_group::respawn_carried(world, e),
+        Timer::ChargeThink => excavator_signal::charge_think_timer(world, e),
+        Timer::StopTransmitting => excavator_signal::stop_transmitting(world, e),
     }
 }
 

@@ -109,6 +109,12 @@ pub fn search_light_tick(world: &mut World, e: Entity) {
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct ChandelierLength(f32);
 
+impl ChandelierLength {
+    pub fn get(self) -> f32 {
+        self.0
+    }
+}
+
 const CHANDELIER_MIN: f32 = 0.0;
 const CHANDELIER_MAX: f32 = 5.0;
 const CHANDELIER_STEP: f32 = 0.25;

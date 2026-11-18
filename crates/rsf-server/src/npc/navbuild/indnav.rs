@@ -24,9 +24,25 @@ struct Live {
     active: bool,
 }
 
+/// An entity prefab's `IndependantNavmesh` in root space (indnav.json `prefabs`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PrefabNav {
+    #[serde(rename = "prefabID")]
+    pub prefab_id: u32,
+    pub position: [f32; 3],
+    pub rotation: [f32; 4],
+    pub size: [f32; 3],
+    pub can_move: bool,
+    pub build_on_enable: bool,
+    pub force_hi_res: bool,
+}
+
 #[derive(Debug, Deserialize)]
 struct File {
     live: Vec<Live>,
+    #[serde(default)]
+    prefabs: Vec<PrefabNav>,
 }
 
 /// One registered independent navmesh.
@@ -37,11 +53,36 @@ pub struct IndNav {
     pub grid: Grid,
     pub can_move: bool,
     pub force_hi_res: bool,
+    /// `RemoveNavmesh` ran (its slot stays: indices are shared with `IndMesh`).
+    pub removed: bool,
 }
 
-/// `IndependantNavmesh.navmeshLookup` (registration order = the dump's path order).
+impl IndNav {
+    /// A navmesh over `GetBounds()` at `pos`/`rot` with the default's `payload`.
+    pub fn new(name: String, pos: Vec3, rot: [f32; 4], size: [f32; 3], can_move: bool, force_hi_res: bool, payload: &Payload) -> Self {
+        let bounds = get_bounds(pos, size, rot);
+        let p = Payload { bounds, tile_num: tile_num(&bounds, &payload.params), ..*payload };
+        IndNav { name, grid: Grid::new(p), can_move, force_hi_res, removed: false }
+    }
+
+    /// Its native half (`CreateEmptyNavMesh`); without `rsf.rustnative` not valid.
+    pub fn mesh(&self, lib: Option<&std::path::Path>) -> IndMesh {
+        let nav = lib.and_then(|l| NavMesh::empty(l, self.grid.p).map_err(|e| tracing::warn!("navbuild {}: {e}", self.name)).ok());
+        let [nx, ny] = self.grid.p.tile_num;
+        IndMesh { nav: nav.map(Excl::new), bounds: self.grid.p.bounds, tiles: (nx * ny) as usize, built: Default::default() }
+    }
+
+    /// Every tile, row by row (`RustNavmesh`'s constructor enqueue).
+    pub fn tiles(&self, i: usize) -> impl Iterator<Item = NavTile> {
+        let [nx, ny] = self.grid.p.tile_num;
+        (0..ny).flat_map(move |y| (0..nx).map(move |x| (Some(i), [x, y])))
+    }
+}
+
+/// `IndependantNavmesh.navmeshLookup` (registration order = the dump's path order, then runtime
+/// `AddNavmesh`), and the entity prefabs' navmeshes by prefab id.
 #[derive(Debug, Default)]
-pub struct IndNavs(pub Vec<IndNav>);
+pub struct IndNavs(pub Vec<IndNav>, pub std::collections::HashMap<u32, PrefabNav>);
 
 /// An independent navmesh's native half, indexed as `IndNavs` (held by `NpcAi` with the default).
 pub struct IndMesh {
@@ -130,12 +171,7 @@ impl IndNavs {
     /// `ReassertInBounds` ran before the det start save, as `ReassertAll`.
     #[crate::probe::hit]
     pub fn rebuild_all(&self) -> Vec<NavTile> {
-        let mut out = Vec::new();
-        for (i, n) in self.0.iter().enumerate() {
-            let [nx, ny] = n.grid.p.tile_num;
-            out.extend((0..ny).flat_map(|y| (0..nx).map(move |x| (Some(i), [x, y]))));
-        }
-        out
+        self.0.iter().enumerate().flat_map(|(i, n)| n.tiles(i)).collect()
     }
 
     /// Pin: the boot tiles a det capture landed before `gate`, at their det frame (wall-clock
@@ -159,19 +195,14 @@ impl IndNavs {
     /// TODO: moving navmeshes build in `buildTimeTransform` space; ours are world-space.
     #[crate::probe::hit]
     pub fn meshes(&self, lib: Option<&std::path::Path>) -> Vec<IndMesh> {
-        let mesh = |n: &IndNav| {
-            let nav = lib.and_then(|l| NavMesh::empty(l, n.grid.p).map_err(|e| tracing::warn!("navbuild {}: {e}", n.name)).ok());
-            let [nx, ny] = n.grid.p.tile_num;
-            IndMesh { nav: nav.map(Excl::new), bounds: n.grid.p.bounds, tiles: (nx * ny) as usize, built: Default::default() }
-        };
-        self.0.iter().map(mesh).collect()
+        self.0.iter().map(|n| n.mesh(lib)).collect()
     }
 
     /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.FindNavmeshesInBounds
     /// TODO: `SparseGridWithBounds.FindAll`'s hash-set order; ours is registration order.
     #[crate::probe::hit]
     pub fn in_bounds(&self, b: &Bounds) -> Vec<usize> {
-        (0..self.0.len()).filter(|&i| self.0[i].grid.p.bounds.intersects(b)).collect()
+        (0..self.0.len()).filter(|&i| !self.0[i].removed && self.0[i].grid.p.bounds.intersects(b)).collect()
     }
 }
 
@@ -186,12 +217,9 @@ pub fn load(truth: &std::path::Path, payload: &Payload) -> IndNavs {
             return IndNavs::default();
         }
     };
-    let navs = file.live.into_iter().filter(|l| l.active).map(|l| {
-        let bounds = get_bounds(v3(l.position[0], l.position[1], l.position[2]), l.size, l.rotation);
-        let p = Payload { bounds, tile_num: tile_num(&bounds, &payload.params), ..*payload };
-        IndNav { name: l.root, grid: Grid::new(p), can_move: l.can_move, force_hi_res: l.force_hi_res }
-    });
-    IndNavs(navs.collect())
+    let navs = file.live.into_iter().filter(|l| l.active);
+    let navs = navs.map(|l| IndNav::new(l.root, v3(l.position[0], l.position[1], l.position[2]), l.rotation, l.size, l.can_move, l.force_hi_res, payload));
+    IndNavs(navs.collect(), file.prefabs.into_iter().map(|p| (p.prefab_id, p)).collect())
 }
 
 fn encapsulate(b: &mut Bounds, p: Vec3) {

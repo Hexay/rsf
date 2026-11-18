@@ -77,6 +77,11 @@ pub fn install_plants(world: &mut World, mut plants: Plants) {
 /// Runs `f` on the farm with the world's clock, convars and Random, then applies its effects.
 /// `None` when farming is off.
 pub fn with_farm<R>(world: &mut World, f: impl FnOnce(&mut Farm, &mut dyn Env) -> R) -> Option<R> {
+    with_farm_in(world, false, f)
+}
+
+/// [`with_farm`]; `queue`: in the growable queue's slot (`draws::lend`).
+fn with_farm_in<R>(world: &mut World, queue: bool, f: impl FnOnce(&mut Farm, &mut dyn Env) -> R) -> Option<R> {
     let Farming(mut fm) = world.remove_resource::<Farming>()?;
     fm.time = world.resource::<SimTime>().seconds();
     fm.hour = crate::metabolism::tod::hour(world).unwrap_or(12.0);
@@ -85,7 +90,7 @@ pub fn with_farm<R>(world: &mut World, f: impl FnOnce(&mut Farm, &mut dyn Env) -
     fm.loading_save = world.get_resource::<crate::stability::LoadingSave>().is_some();
     // Gotcha: inside rsf-io's frame (a sprinkler's DoSplash) the draws are lent to the graph; the
     // planter's splash draws nothing, so the farm keeps its own stream there
-    if let Some(own) = draws::lend(world, &mut fm) {
+    if let Some(own) = draws::lend(world, &mut fm, queue) {
         let out = f(&mut fm, &mut env::ServerEnv { world: &*world });
         draws::give_back(world, &mut fm, own);
         return Some(finish(world, fm, out));
@@ -222,7 +227,7 @@ pub fn on_deployed_genes(world: &mut World, e: Entity, player: Entity, had_insta
 /// `GrowableEntity.growableEntityUpdateQueue.RunQueue` (each frame; drained whole).
 pub fn frame(world: &mut World) {
     if world.get_resource::<Farming>().is_some_and(|f| !f.0.queue.is_empty()) {
-        with_farm(world, rsf_farm::planter::run_queue);
+        with_farm_in(world, true, rsf_farm::planter::run_queue);
     }
 }
 

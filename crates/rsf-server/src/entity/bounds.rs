@@ -173,7 +173,9 @@ pub fn antihack_padding(world: &World, e: Entity) -> f32 {
             .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
             .is_some_and(|p| p.is(t))
     };
-    if is("ServerGib") {
+    if is("Chandelier") {
+        world.get::<crate::deployable::electric::ChandelierLength>(e).map_or(0.0, |l| l.get()) + 0.25
+    } else if is("ServerGib") {
         3.0
     } else if is("Door") || is("BaseLock") || is("SurveyCrater") || is("BaseNPC2") {
         2.0
@@ -182,8 +184,10 @@ pub fn antihack_padding(world: &World, e: Entity) -> f32 {
     } else if is("PlayerCorpse") {
         0.9
     } else if is("Shield") {
-        // TODO: 3 when the owner IsBot; Chandelier (ChandelierLength + 0.25) not modelled
-        0.75
+        let bot = super::held::owner_player(world, e)
+            .and_then(|o| world.get::<Player>(o))
+            .is_some_and(|p| p.userid < 10_000_000);
+        if bot { 3.0 } else { 0.75 }
     } else {
         0.1
     }

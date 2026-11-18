@@ -136,6 +136,7 @@ impl Sim {
         {
             tracing::warn!("scenario: {e}");
         }
+        crate::events::load_data(&mut world);
         crate::lifecycle::init_restored(&mut world);
         if let Some(layers) = &content.layers {
             world.insert_resource(layers.clone());

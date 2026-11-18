@@ -141,7 +141,7 @@ pub fn add_pending(world: &mut World, now: f32) {
                     s.world.add_velocity_change(id, [dv.0.x, dv.0.y, dv.0.z]);
                 }
                 world.entity_mut(e).insert(PhysxBody::Live { id, asleep });
-                if matches!(kind, Kind::FireBall(_)) {
+                if matches!(kind, Kind::FireBall { .. }) {
                     world.entity_mut(e).insert(super::interp::Interp::at(p));
                 }
                 super::reference::record(world, e, p);

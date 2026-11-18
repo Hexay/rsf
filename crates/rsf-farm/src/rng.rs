@@ -26,6 +26,9 @@ impl UnityRandom {
 /// state vanilla's census had there); a key vanilla didn't draw that frame leaves it as is.
 pub trait Seek: Send + Sync {
     fn seek(&mut self, key: &str, g: &mut UnityRandom);
+    /// Before an unkeyed `TimeCachedValue.Get` draw; the default keeps the stream (the draw is
+    /// then its caller's next one).
+    fn seek_unkeyed(&mut self, _g: &mut UnityRandom) {}
     fn into_any(self: Box<Self>) -> Box<dyn std::any::Any>;
 }
 
