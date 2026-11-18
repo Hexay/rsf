@@ -120,6 +120,10 @@ pub trait Env {
     fn recently_pushed(&mut self, _ent: u64) -> bool {
         false
     }
+    /// An Oxide hook on vehicle `ent`; `true`: a plugin returned non-null.
+    fn engine_hook(&mut self, _hook: crate::engine::EngineHook, _ent: u64, _player: Option<u64>) -> bool {
+        false
+    }
     /// `TOD_Sky.Instance.IsNight`
     fn is_night(&mut self) -> bool {
         unimplemented!("TOD_Sky.IsNight")

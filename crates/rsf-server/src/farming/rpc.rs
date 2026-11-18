@@ -99,7 +99,7 @@ pub fn request_saturation(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
 #[crate::probe::hit]
 pub fn request_quality_update(world: &mut World, player: Entity, target: Entity) -> bool {
     let Some(q) = net_id(world, target).and_then(|id| super::save::qualities(world, id)) else { return false };
-    if !crate::entity::guards::max_distance(world, target, player, 3.0) {
+    if !crate::rpc_surface::guards::test(world, player, target, RPC_REQUEST_QUALITY_UPDATE, crate::rpc_surface::Guard::distance(3.0)) {
         return true;
     }
     let (Some(conn), Some(id)) = (

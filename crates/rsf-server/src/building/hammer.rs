@@ -18,8 +18,8 @@ pub const DO_UPGRADE_TO_GRADE: u32 = 3_746_288_057;
 pub const DO_ROTATION: u32 = 1_956_645_865;
 
 /// `RPC_Server.MaxDistance(3f)` and `CanInteract`, the conditions every hammer RPC opens with.
-pub(super) fn may_use(world: &World, player: Entity, block: Entity, rpc: &str) -> bool {
-    let ok = crate::entity::guards::max_distance(world, block, player, 3.0)
+pub(super) fn may_use(world: &mut World, player: Entity, block: Entity, rpc: &'static str) -> bool {
+    let ok = crate::rpc_surface::guards::test_named(world, player, block, rpc, crate::rpc_surface::Guard::distance(3.0))
         && crate::loot::pickup::can_interact(world, player);
     if !ok {
         tracing::debug!(target: "rsf_server::validate", "{rpc} rejected: MaxDistance(3)/CanInteract");

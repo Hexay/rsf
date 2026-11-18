@@ -5,7 +5,6 @@ use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
 
 use super::{Gun, ammo, fire, reload};
-use crate::entity::guards::{is_visible, max_distance};
 use crate::entity::rpc_server::{RpcError, calls_per_second};
 use crate::truth::StringPool;
 use crate::truth::ballista_fields::GunKind;
@@ -39,11 +38,14 @@ const RPCS: &[(&str, Rpc, u64, Guard)] = &[
 /// `IsVisible` / `MaxDistance`'s reach for `RequestLightFuse`.
 const FUSE_REACH: f32 = 3.0;
 
-fn guard_passes(world: &mut World, player: Entity, target: Entity, guard: Guard) -> bool {
+fn guard_passes(world: &mut World, player: Entity, target: Entity, id: u32, guard: Guard) -> bool {
+    use crate::rpc_surface::{Guard as Attr, guards::test};
     match guard {
         Guard::None => true,
         Guard::FromMounted => super::super::from_mounted(world, target, player),
-        Guard::Near => is_visible(world, target, player, FUSE_REACH) && max_distance(world, target, player, FUSE_REACH),
+        Guard::Near => {
+            test(world, player, target, id, Attr::IsVisible(FUSE_REACH)) && test(world, player, target, id, Attr::distance(FUSE_REACH))
+        }
     }
 }
 
@@ -58,7 +60,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     if matches!(rpc, Rpc::RequestLightFuse) && kind == GunKind::Ballista {
         return Ok(false);
     }
-    if !calls_per_second(world, player, msg.name_id, cps) || !guard_passes(world, player, target, guard) {
+    if !calls_per_second(world, player, msg.name_id, cps) || !guard_passes(world, player, target, msg.name_id, guard) {
         tracing::debug!(target: "rsf_server::validate", "{name}: attribute guard");
         return Ok(true);
     }

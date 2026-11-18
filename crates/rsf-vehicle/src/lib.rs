@@ -156,7 +156,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &input::In
         Kind::Kayak => kayak::player_server_input(env, v, input, player),
         Kind::Horse => horse::player_server_input(env, v, input, player),
         Kind::Submarine => sub::player_server_input(env, v, input, player),
-        Kind::Dpv => dpv::player_server_input(env, v, input),
+        Kind::Dpv => dpv::player_server_input(env, v, input, player),
         Kind::Train => train::player_server_input(env, v, input, player),
         Kind::Ram => ram::player_server_input(env, v, input, player),
         _ => ride::player_server_input(env, v, input, player),
