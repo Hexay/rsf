@@ -71,6 +71,8 @@ deployable onto the nearest target by `Deployer.DoDeploy`, e.g. `io-storage-moni
 to bounds centre in the output's space, full Euler rotation, a child under its parent's; e.g.
 `data/repro/cctv-wired.txt`) · `drive <prefab> <ms> [buttons]` (mount the nearest, hold the
 `InputState` buttons, default FORWARD = 2, then dismount; `data/repro/drive.txt`) · `wait <ms>` ·
+`joined [ms]` (with `up --bots N`: idle until every bot's join has finished, at most `ms`, 60000;
+joins start 2.5 s apart, so a step meant for all bots at once goes after it) ·
 `god` (the bot joins with `global.god` "True" in ClientReady's info: `IsGod` for the owner bot;
 vanilla's `GetBool` is `bool.TryParse`, so "1" reads false).
 Examples in `data/repro/`. `run --keep-bodies` skips the `rsf.clearbodies` before the start save,
