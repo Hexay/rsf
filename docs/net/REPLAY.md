@@ -471,6 +471,9 @@ pinned files are still verified, and a reused line ends `[…s cached]` with no 
 nothing: exit 3 when any entry misses, else the normal verdict; `tools/fixgate.sh` tries it before
 taking the gate lock, so a re-gate on an unchanged binary (an accept, a pin, a docs commit) needs
 no gate lock and replays only new entries.
+The key trusts the binary, not the commit: a binary built from the wrong tree (a shared build
+worktree moved mid-build) hits that tree's outcomes under any label. Builders that cache binaries
+per commit (`replay-at.sh`, `wave-attrib.sh`) hold a lock over checkout + build + copy.
 
 ### Quick tier (`regress run --quick <area>`)
 
@@ -553,7 +556,10 @@ and pin shas come from its first-parent merges named by the wave's `merge-*.txt`
 regress.txt's FAIL/ERROR/MISSING less trailer-accepted ones. It builds base, merged and base + each
 pin (fixed-date merges in worktree `../rf-attrib`, `git reset -q --hard` before every checkout;
 build lock, `nice -n 10`, `-j 4`, one at a time) and caches binaries by their inputs' tree ids
-(BIN_PATHS above) in `out/attrib/bin/<key>/replay` (`out/bin/<sha>` is used when there). Every
+(BIN_PATHS above) in `out/attrib/bin/<key>/replay` (`out/bin/<sha>` is used when there). Runs
+serialize on `out/attrib/.wave-attrib.lock` (both worktrees are shared), and a build whose worktree
+is no longer clean at its sha afterwards is not cached (batch 38's merged binary was built from a
+concurrent run's tree, so merged and npc49 read as flakes). Every
 binary runs the entries with `regress run -j 2` (no gate lock, no `--update`) in worktree
 `../rf-attrib-judge` at the merged tree, so all are judged by the failing tree's tomls; an entry
 that timed out is re-run once alone. A pin moves an entry when its numbers differ from base's.
