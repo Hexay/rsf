@@ -121,6 +121,50 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles46 (branch = master + group-invoke pin; pose work on `wip-veh46-poses`, not merged):
+  - Group-subscription gap (itemphys-poses-s40, conn 3 joins as 37568 at +4.99 s; vanilla
+    sends its SetJustAttacked and belt/wear `UpdatedItemContainer`s to conn 3 only, ours also
+    to 1 and 2). Not occlusion: same group 272827664 both sides, `ClientRPC(NetworkGroup)` is
+    plain `net.group.subscribers`, the 22-destroy occlusion hide to conn 1 matches. Cause:
+    vanilla's 37667 and 45529 change group at +4.52 s, under 5 s after their join, so the
+    `TryScheduleUpdateNetworkGroup` invoke predates the window; the save keeps no invokes and
+    ours starts it at the first move (+5.46 s, 45529 > +7 s). Fix: tools/replay
+    `group_invokes.rs` pins `[join, run]` per user (first own GroupChange after FinishLoading,
+    no respawn/teleport command, StartLoading or mount RPC before it, < 5 s after Ready);
+    `entity::group_pins::seed` queues it from the join. Gotchas: seeding before the session's
+    join (an earlier session owns the player) blocked every move's schedule (turret-hostile
+    48 → 57); a dead joiner's `respawn` GroupChange is direct (siege-wire 89 → 97). Both
+    fixed. Scores vs master 97d4e363: itemphys 78 → 67, combat3-groundwatch 66 → 53; clocks3,
+    worlditem-spoil, social2, msgs-holster, phase-terrainslice, turret-hostile, rotport,
+    itemact-throw, siege-wire unchanged. Open: the brief's second case (37667's to conn 2)
+    does not occur in the current run.
+  - Pose-stamp mapping (measured, not landed). Vanilla steps in the first frame whose
+    `Time.time` reaches k/16 (186/188 trigger/`ProcessContentsFixed` probe records on 4 windows);
+    the grid on the warped clock is k/16 + the warp anchor, exact. A pose send (`BaseVehicle`:
+    `InvokeRepeatingFixedTime` = `InvokeHandlerBase.LateUpdate` on `Time.fixedTime`; other
+    bodies: 0.1 s invoke) carries step floor(`Time.time`(send frame)·16). The sampled
+    `fixed_grid` (bodies.rs/probe_grid.rs: first record of a step) runs ~9 ms late (median,
+    38 ms in turret-hostile-s7). Negative result: one pose application time can't serve all
+    three readers: the trigger pass (`hurt::frame`) needs the pre-step pose (vanilla's step k
+    trigger sees pose k−1; 0f46984c's exact stamps hurt 31547 a step early, 83.410 vs vanilla
+    83.477); network sends/group switches need vanilla's send frame; Update readers (OnTick
+    kills, Ballista gun ticks) need the post-step pose. Next attempt: split the pose per reader
+    (a pre-step pose for triggers, the stamped one for the rest). f42840f8 (stamp at ours'
+    grid point at/after k/16) vs the group pin alone: social2 probes 281 → 284,
+    phase-terrainslice +1, itemact +1, siege-wire +1, worlditem −1. Exact grid (e746866c,
+    one line) never ran without the (then buggy) group pin, so its guard scores are void;
+    the 48-entry re-phase risk applies (memory). Gotcha: every wip run before 9a43ae8d
+    carried the first group pin, whose turret-hostile/siege-wire losses I first blamed on poses.
+  - Tools: capdiff `dump` (snapshot groups, life state), firstdiv A/B (each regression's first
+    stream), `replay probes` (trigger enters). Missing: firstdiv `wire` compares packet types,
+    not RPC names, and stops at each conn's join-timing difference, so per-RPC recipient
+    lists took a scratch grep (veh46/uidmsgs.py); no probe of `UpdateNetworkGroup` runs that
+    leave the group unchanged.
+  - RHIB (goal 3, scope only): needs S14f buoyancy (research/physx-stage14-vehicles.md:
+    `Buoyancy` point forces over the water level incl. waves, `CheckSleepState`), `MotorRowboat`
+    thrust/correction/angular damping, and `RHIBAIController`/`BoatAI` path driving
+    (BoatAI.cs, BoatAICoordination.cs) feeding it; no PhysX vehicle SDK (no wheels).
+
 - vehicles45 (origin/master merged in; accepts: life-seconds-s2, itemact-throw-s31):
   - life-seconds-s2 33 (CooldownHack spear, #105 at 87 s): not a ServerFall bug. The window's own
     probes (22750 = ours 22736) match ours' `+rsf.trace` bit for bit: RespawnAt y 1.186356,
