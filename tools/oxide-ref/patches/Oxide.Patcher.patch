@@ -1,7 +1,22 @@
 diff --git a/src/OpjData/Hooks/Simple.cs b/src/OpjData/Hooks/Simple.cs
-index 6356d9c..25ecb4e 100644
+index 6356d9c..f3a328f 100644
 --- a/src/OpjData/Hooks/Simple.cs
 +++ b/src/OpjData/Hooks/Simple.cs
+@@ -235,12 +235,12 @@ private Instruction PushArgsArray(MethodDefinition method, ILWeaver weaver, /*ou
+                     else if (arg == "true")
+                     {
+                         weaver.Add(Instruction.Create(OpCodes.Ldc_I4_1));
+-                        weaver.Add(Instruction.Create(OpCodes.Box, method.Module.Import(typeof(bool))));
++                        weaver.Add(Instruction.Create(OpCodes.Box, method.Module.TypeSystem.Boolean));
+                     }
+                     else if (arg == "false")
+                     {
+                         weaver.Add(Instruction.Create(OpCodes.Ldc_I4_0));
+-                        weaver.Add(Instruction.Create(OpCodes.Box, method.Module.Import(typeof(bool))));
++                        weaver.Add(Instruction.Create(OpCodes.Box, method.Module.TypeSystem.Boolean));
+                     }
+                     else if (arg[0] == 'p' || arg[0] == 'a')
+                     {
 @@ -735,7 +735,7 @@ private bool GetMember(ILWeaver weaver, MethodDefinition originalMethod, ref Typ
                                               ?? Docs.DocsGenerator.TargetDirectory;
  

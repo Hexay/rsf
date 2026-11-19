@@ -28,7 +28,7 @@ max_differ = 31
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 5610
-max_state_diffs = 107
+max_state_diffs = 105
 absent = [
     'ConsoleCommand extra destroy chicken @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
     "ConsoleCommand extra destroy mp5.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_g.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

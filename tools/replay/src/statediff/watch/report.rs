@@ -59,7 +59,8 @@ pub struct Report {
     pub first: Option<Hit>,
     pub entities: Vec<Entity>,
     pub fields: Vec<Field>,
-    pub statics: Vec<Hit>,
+    /// Per static path (`prefab` empty): frames differing and the first.
+    pub statics: Vec<Field>,
 }
 
 /// Leaves differing; a recorded field (`@…`) only when both sides recorded it.
@@ -110,7 +111,7 @@ pub fn report(c: &Ctx, van: &[Frame], ours: &[Frame], pairs: &[(usize, usize)]) 
     let mut t = Totals { vanilla_frames: van.len(), ours_frames: ours.len(), paired_frames: pairs.len(), ..Totals::default() };
     let mut ents: BTreeMap<u64, Entity> = BTreeMap::new();
     let mut fsum: BTreeMap<(String, String), Field> = BTreeMap::new();
-    let mut statics: BTreeMap<String, Hit> = BTreeMap::new();
+    let mut statics: BTreeMap<String, Field> = BTreeMap::new();
     let (mut seen, mut mapped, mut ours_ids) = (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
     let mut first: Option<Hit> = None;
     for &(i, j) in pairs {
@@ -137,7 +138,9 @@ pub fn report(c: &Ctx, van: &[Frame], ours: &[Frame], pairs: &[(usize, usize)]) 
             }
         }
         for d in differing(&v.statics, &o.statics) {
-            statics.entry(d.path.clone()).or_insert_with(|| hit(v, o, "", (0, 0), &d));
+            let s = statics.entry(d.path.clone()).or_insert_with(|| Field { prefab: String::new(), path: d.path.clone(), frames: 0, max_ulps: None, first: hit(v, o, "", (0, 0), &d) });
+            s.frames += 1;
+            s.max_ulps = s.max_ulps.max(d.ulps);
         }
     }
     t.entities = seen.len();
@@ -189,8 +192,8 @@ impl Report {
             let ulps = f.max_ulps.map(|u| format!(" max {u} ulps")).unwrap_or_default();
             _ = writeln!(s, "  {} {}: {} frames{ulps}, first f{} {}", f.prefab, f.path, f.frames, f.first.vanilla_f, f.first.vanilla_id);
         }
-        for h in &self.statics {
-            _ = writeln!(s, "static {}", line(h));
+        for f in &self.statics {
+            _ = writeln!(s, "static {} ({} frames differ; --static {} --series diff)", line(&f.first), f.frames, f.path.trim_start_matches(FIELD));
         }
         s
     }

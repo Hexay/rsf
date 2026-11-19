@@ -146,6 +146,23 @@ fn an_item_amount_is_a_field_difference_with_both_values() -> R {
     Ok(())
 }
 
+#[test]
+fn ab_ids_go_through_vanilla() -> R {
+    let dir = std::env::temp_dir().join(format!("statediff-ab-{}", std::process::id()));
+    let (a, b) = (dir.join("a"), dir.join("b"));
+    for (d, m) in [(&a, r#"{"net":{"500":900,"501":901},"uid":{"70":80}}"#), (&b, r#"{"net":{"500":950},"uid":{"70":85}}"#)] {
+        std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
+        std::fs::write(d.join(super::IDMAP), m).map_err(|e| e.to_string())?;
+    }
+    let ids = super::ab_ids(&a, &b)?;
+    _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(ids.get(IdKind::Net, 900), Some(950));
+    assert_eq!(ids.get(IdKind::Item, 80), Some(85));
+    assert_eq!(ids.get(IdKind::Net, 12), Some(12), "loaded ids keep theirs");
+    assert_eq!(ids.net.get(&901), None, "B never made vanilla's 501");
+    Ok(())
+}
+
 /// The identity check (`--roundtrip`) on pinned windows: our boot on each `window.sav`, saved at
 /// once, equals it, allow-listed differences aside. A window whose files are absent is skipped.
 #[test]
@@ -172,6 +189,7 @@ fn a_loaded_window_saved_at_once_is_identical() -> R {
             schema: Path::new(super::DEFAULT_SCHEMA),
             names,
             show: None,
+            ab: None,
         };
         let r = super::compare(&inputs)?;
         assert_eq!(r.totals.differences, 0, "{w}\n{}", r.text(20));

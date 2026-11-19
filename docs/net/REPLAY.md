@@ -53,7 +53,12 @@ own world, truth, names, colliders and `--server "+rsf.building …"`, as `task 
 | What is entity X's / a static's value each frame on both sides, and where does it first differ? | `RSF_WATCH='ids=…;prefab=…;statics=…;fields=…'` on repro up/run (and on the replay), then `replay statediff --watch <vanilla dir> <replay out> [--skip …] [--around N --ent id --field path]` (§ Watch) |
 | Who calls X, and what do X's callees see, on both sides? | probes.toml `stack = N` + `callees = 1` (botfarm/repro expand it; `within` scopes the children), and on ours `--server "+rsf.trace F"` for #[hit]-only fns: one repro run + one replay (PROBES.md § Call chains, § Trace) |
 | At which frame, in which stream, do two runs first part? | `replay firstdiv` (§ First divergence) |
+| Where does a replay window first part from vanilla, in draws or a watched value? | `replay firstdiv <window dir> <replay out \| last-<pid>>` (§ First divergence) |
+| A watched value's or static's whole series, or every frame it differs? | `replay statediff --watch … --series all\|diff [--static P \| --ent id --field P] [--max N]` (§ Watch) |
+| Is this entity a replay-pinned puppet / tracked body in ours? | watch `fields=rsf.pinned` + `--series` (§ Watch) |
 | Which saved field differs at the end of a window? | `replay statediff` (§ World-state diff) |
+| Which saved fields differ between two runs of one regress entry? | `replay statediff --ab <last-A> <last-B>` (§ Diff engine) |
+| Re-arm vanilla probes without a restart? | `repro run --probes F` / RCON `rsf.probes F` (PROBES.md § Re-arming a running vanilla) |
 | Is a result iteration-order dependent? | `regress run --canary` (§ Order canaries) |
 | Is our port of a pure/native vanilla fn bit-exact, and on which inputs does it differ? | `data/oracle/<name>.toml` + `SERVER_DIR=<clone> task oracle:run`, then `task oracle` (TRUTH-EXTRACTOR.md § Oracle) |
 
@@ -601,18 +606,31 @@ frame, vanilla at `Spawn`: NPCs that settle in their spawn frame differ by desig
 ## First divergence (`replay firstdiv`)
 
 ```
-replay firstdiv <vanilla det dir | ours A dir> <ours dir> [--offset N] [--pos-tol M] [--names F]
+replay firstdiv <vanilla dir | ours A dir> <ours dir> [--offset N] [--pos-tol M] [--names F]
 ```
-Every frame-stamped stream both dirs hold, each stream's first divergence by frame, then the
-earliest with a few records around it. Streams: `det-spawns.jsonl` (takes, parent, position,
-reparent, kills: § Spawn stream) and draws (vanilla's `det-rand.jsonl` census against ours'
-`randlog.jsonl`, or two of ours' randlogs: § Draw log). A/B mode (the first dir has
-`randlog.jsonl`, no census) defaults `--offset` to 0. Replay windows' vanilla `rand.jsonl` is
-time-stamped, not framed: `randdiff` covers it. A stream is one `firstdiv::STREAMS` entry (reads
-both dirs, returns its first divergences in vanilla's frames or a skip note); next in line:
-`watch.jsonl` (per-frame entity/statics records, paired by `tt` in replay windows, by `f` +
-offset in det runs). Not yet merged in: probes, invoke registrations. Code: `firstdiv.rs`,
-`spawndiff/first.rs`.
+Every stream both dirs hold, each stream's first divergence by frame, then the earliest with a
+few records around it. Mode from the first dir (`firstdiv::mode_of`):
+- **det** (`det-rand.jsonl` or `det-spawns.jsonl`, no randlog): frames are vanilla's, ours' =
+  vanilla's + `--offset` (1).
+- **A/B** (`randlog.jsonl`: two of ours' runs): frames are A's, `--offset` 0.
+- **window** (anything else: a botfarm/repro/regress window dir with `rand.jsonl` and/or
+  `watch.jsonl`, against the replay's `--out` or a regress `last-<pid>` dir): paired by time,
+  frames are ours' sim frames.
+
+Streams (one `firstdiv::STREAMS` entry each; skipped with a note when a side lacks the file):
+- spawns: `det-spawns.jsonl` (takes, parent, position, reparent, kills: § Spawn stream); det and
+  A/B only.
+- draws: det = census against ours' randlog; A/B = `randdiff` A/B; window = `randdiff`'s vanilla
+  mode (pinned calls per site via `pins.json`; the earliest Missing/Incomplete/Moved/Extra, its
+  frame = ours' at that time, then the next sites' firsts) (§ Draw log).
+- watch: both dirs' `watch.jsonl` (§ Watch): the first differing entity field (context: its other
+  paths that frame, the next entities' firsts) and each static's first differing frame. Windows
+  pair by `tt`, det/A-B by frame + offset (A/B ids through both idmaps).
+
+Not merged in: probes, invoke registrations. A regress run writes `randlog.jsonl` always and
+`watch.jsonl` under `RSF_WATCH`, so `firstdiv out/regress/<entry> out/regress/<entry>/last-<pid>`
+names the first draw (and watched value) that parts from vanilla. Code: `firstdiv.rs`,
+`spawndiff/first.rs`, `statediff/watch/mod.rs` (`firsts`).
 
 ## Order canaries (`+rsf.canary`, `regress run --canary`)
 
@@ -706,7 +724,14 @@ replay statediff <vanilla.sav> <ours.sav> [--idmap idmap.json] [--start window.s
     [--report report.json]   # rewrite that replay report's state + state: triage rows
     [--show <vanilla net id | group>]   # one record's leaves beside its pair's / a group's differing ones
 replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR]   # identity check
+replay statediff --ab <ours run A dir> <ours run B dir> [--allow F] [--top N] [--show …]   # two runs of one entry
 ```
+`--ab` diffs two of ours' runs of one window (regress `last-<pid>` dirs, replay `--out` dirs):
+A's `ours.end.sav` takes vanilla's column, B's ours'. Ids go A → vanilla → B through both runs'
+`idmap.json` (`IdMap::compose`); ids neither map names (loaded, ours-only) keep their own. Use it
+when a change moves an entry's state≠: run the baseline and the new binary on the entry (`regress
+run -j 2 <entry>` with each), then `statediff --ab` the two `last-<pid>` dirs. With `--watch` it
+pairs two runs' `watch.jsonl` the same way.
 `--roundtrip` compares `ours.roundtrip.sav` with `vanilla.loaded.sav`: vanilla's save as vanilla's
 own `Load(fromDisk)` leaves it (blocks' Reserved1, demolishable decay entities' Reserved2, players
 asleep and not Connected, overdue craft tasks unstarted; `statediff/roundtrip.rs`). Test:
@@ -773,8 +798,8 @@ writing a one-off vanilla dumper. Off unless a spec is given: one resource looku
 
 ```
 replay statediff --watch <vanilla watch.jsonl | dir> <ours watch.jsonl | dir> [--by t|frame]
-    [--tol 0.05] [--offset N] [--idmap F] [--allow F] [--top N] [--json F]
-    [--around N [--ent <vanilla id>] [--field <path>]]
+    [--tol 0.05] [--offset N] [--idmap F] [--ab] [--allow F] [--top N] [--json F] [--skip …]
+    [--around N | --series all|diff [--max 200]] [--ent <vanilla id>] [--field <path> | --static <path>]
 ```
 - Pairing: `--by t` (default) puts each vanilla frame against ours' last frame at or before its
   `tt`, at most `--tol` s earlier (exact under `+rsf.framegrid 1`). Ours' `tt` is vanilla's
@@ -787,9 +812,21 @@ replay statediff --watch <vanilla watch.jsonl | dir> <ours watch.jsonl | dir> [-
 - Compared as in § Diff engine: statediff's leaves, ulps and `data/statediff-allow.toml` (root =
   the record's own prefab). Fields (`@path`) and statics count only when both sides recorded them.
 - Prints the first differing (frame, entity, field) overall, the first per entity (with the
-  frame's other differing paths), a per-field summary (frames differing, max ulps, first), the
-  first differing frame per static, and with `--around N` the field's series on both sides
-  (`!` marks unequal frames). Exit 0 = equal, 1 = differs, 2 = bad input.
+  frame's other differing paths), a per-field summary (frames differing, max ulps, first), and
+  per static its first differing frame and how many differ. Exit 0 = equal, 1 = differs, 2 = bad
+  input.
+- **Series** (`watch/series.rs`): one value per paired frame on both sides, `!` on unequal ones,
+  headed by `N of M paired frames differ, first f… last f…`. Target: `--static <path>` (with or
+  without `@`), else `--ent` (default: the first differing entity) + `--field` (default: its first
+  differing path; any leaf, e.g. `baseEntity.pos.y` or `@FSMComponent.CurrentState.Name`). Range:
+  `--around N` (±N paired frames of the first difference), `--series all` (every paired frame) or
+  `--series diff` (only differing frames); at most `--max` (200) lines, the rest counted.
+- **Ours-only fields** show in a series but are never diffed (vanilla has none): `rsf.pinned` =
+  which replay pins drive the entity (`puppet` animal/NPC poses, `track` recorded rigid-body
+  poses, `updates`/`stationary` a vehicle's recorded UpdateClients/Reserved7; empty = ours' own
+  sim; `watch/pinned.rs`). Add `fields=rsf.pinned` before blaming a port for a puppet's value.
+- `SpawnHandler.Instance.SpawnGroups.Count` (`spawn_group::tick::spawn_handler_count`) = registered
+  groups + IndividualSpawners, as vanilla's list; it read 0 outside lockstep before 2026-11-19.
 - Gotchas: vanilla samples mid-frame (after ServerMgr.Update; ours at step end), so a field
   written later in vanilla's frame shows one frame late. Expect `±1` frames before you suspect a
   port. Save may call probed functions, which adds probe records to a watch-on capture.
