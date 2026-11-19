@@ -16,7 +16,7 @@ pub struct WorldRng<'a, 'w> {
 
 /// A recording with `SubFill` calls (`RSF_TAP_RAND_SITES`, fresh boots) pins every draw made
 /// inside one, by its enclosing call.
-const SUB_FILL: &str = "DensitySpawnPopulation.SubFill";
+pub const SUB_FILL: &str = "DensitySpawnPopulation.SubFill";
 
 impl WorldRng<'_, '_> {
     fn pinned(&self, world: &World) -> bool {
