@@ -70,6 +70,18 @@ pub fn restored(world: &mut World, e: Entity) {
     // NPC has none (vanilla's ServerInit enables it).
 }
 
+/// port: BasePlayer.StartHealth — `Random.Range(50, 60)`; HumanNPC, ScarecrowNPC and BasePet
+/// override it with the prefab's `startHealth`.
+#[crate::probe::hit]
+fn start_health(world: &mut World, e: Entity) -> f32 {
+    let prefab = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
+    let Some(p) = world.resource::<crate::truth::Prefabs>().get(prefab) else { return 0.0 };
+    if p.is("BasePlayer") && !["HumanNPC", "ScarecrowNPC", "BasePet"].iter().any(|t| p.is(t)) {
+        return crate::rand::range(world, "BasePlayer.StartHealth", 50.0, 60.0);
+    }
+    p.start_health.unwrap_or_default()
+}
+
 /// port: BasePlayer.ServerInit's `EnablePlayerCollider` for a freshly spawned NPC (spawn groups,
 /// scenarios): marked an [`Npc`] so `colliders::add_colliders` gives the capsule (the prefab bakes
 /// none), at the prefab's `startHealth` (`combat::hurt::server_init` skips players); never on
@@ -77,8 +89,7 @@ pub fn restored(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn spawned(world: &mut World, e: Entity) {
     if world.get::<Combat>(e).is_none() {
-        let prefab = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
-        let health = world.resource::<crate::truth::Prefabs>().get(prefab).and_then(|p| p.start_health).unwrap_or_default();
+        let health = start_health(world, e);
         world.entity_mut(e).insert(Combat { health, dead: false, last_notify_frame: 0 });
     }
     world.entity_mut(e).insert(Npc);

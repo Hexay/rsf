@@ -25,6 +25,10 @@ struct Made {
 /// The ServerInit spawns of `root`'s type (`entity.spawn`, a planner placement): every template
 /// child. Call after the root's own `ServerInit`.
 pub fn spawn_for(world: &mut World, root: Entity) {
+    // its lift (its only template child) is PostMapEntitySpawn's: entity::map_post
+    if crate::deployable::ctx::is(world, root, "ElevatorStatic") {
+        return;
+    }
     spawn_filtered(world, root, |d| !d.skip);
     crate::deployable::quarry::children_spawned(world, root);
     crate::deployable::electric::computer::link_io(world, root);
