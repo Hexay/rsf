@@ -138,9 +138,24 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     to ours 43043), antihack3-utf8tp "server_requesttrees missing spawn player" back, and differ
     +1 on combat4-hurtparent-s16 (#137 extra bardoors destroy/spawn), deaths2-carrepel-s31,
     hurt-fire-s33. The same holds under `RSF_REGRESS_FRAME_GRID=1` except hurt-fire, so frame
-    phase is not the whole cause. Next: watch the bardoors' group on combat4 #137 (RSF_WATCH
-    ids=… and the `+rsf.trace` set above with UpdateSubscriptions) to see why ours' conn leaves
-    and re-enters that group.
+    phase is not the whole cause.
+  - combat4 #137 traced (`+rsf.trace` stacks, ours A = master bin vs B, vs the window's tap/probe).
+    The group/destroy messages are identical between A and B except one ordering flip. Player
+    33353 (0x8249) respawns:
+    - Vanilla: RespawnAt at 74.7245 wall, ServerFall + MovePosition at 74.7624/74.7630, and the
+      5 s invoke's GroupChange at 79.8120, i.e. 5.049 s after the MovePosition. The bar door
+      0x8703 (StabilityCheck kill) is destroyed at 79.7666, before the GroupChange, so conn …344
+      doesn't get that destroy.
+    - Ours B: RespawnAt, ServerFall and the schedule all at 74.8558, the invoke at 79.8597
+      (+5.004 s), the door's destroy at 79.8697, after it. So conn 2 gets 2 extra destroys and 1
+      spawn.
+    - Ours A only got it right by luck: the 16 Hz grid fired at 79.875.
+    - The gap is vanilla's due being +45 ms later on the wall clock: the invoke runs on Time.time,
+      which lags wall time in botfarm windows (memory time-time-lag). It is not a different rule.
+      Under `RSF_REGRESS_FRAME_GRID` it remains, so check whether the grid's frame times carry
+      vanilla's Time.time for the respawn frame. The utf8tp cause and the s38 idmap double-pair
+      (vanilla 40919 + 42681 → ours 43043) are not traced yet. Probably the same ordering class
+      (a group change landing just before or after a spawn or destroy), but unverified.
   - populate/pinned.rs split: pin placement is now `populate/pin_spawn.rs`.
   - Trains `TryFindTrackNear` (train_track.rs `find_track_near`), read from the decompile, not
     measured: vanilla never tests `distance <= maxDist`. Its candidates are the splines found by
