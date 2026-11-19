@@ -42,6 +42,11 @@ pub struct Rec {
     /// gen2_state at a mark: the senses' `nextRefreshTime`, `LastTickTime` (f64 bits).
     #[serde(default)]
     pub sense: Option<[u64; 2]>,
+    /// gen2_state at a mark: the FSM's tick phase and critter checks (tools/tap Gen2PhaseTap.cs).
+    #[serde(default)]
+    pub fsm: Option<[u64; 2]>,
+    #[serde(default)]
+    pub checks: Vec<(String, u32, bool)>,
     #[serde(default)]
     pub max: Option<u32>,
     #[serde(default)]
@@ -153,6 +158,8 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
                 target: r.target,
                 home: r.home,
                 sense: r.sense,
+                fsm: r.fsm,
+                checks: r.checks.clone(),
                 max: r.max,
                 unsaved: r.unsaved,
                 rt: r.rt,

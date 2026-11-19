@@ -12,6 +12,7 @@ mod host;
 mod hurt;
 mod place;
 mod restore;
+mod restore_ticks;
 mod sight;
 mod trace;
 
@@ -159,7 +160,12 @@ pub fn covers(world: &World, e: Entity) -> bool {
 /// Whether `+rsf.ai.live` replaces `e`'s replay pins with ours' brain: covered and not a critter
 /// (docs/server/ANIMALS.md § Pins).
 pub fn drives_pinned(world: &World, e: Entity) -> bool {
-    world.get_resource::<Ai>().and_then(|ai| class_of(world, ai, e)).is_some_and(|p| p.critter.is_none())
+    world.get_resource::<Ai>().and_then(|ai| class_of(world, ai, e)).is_some_and(|p| live_class(&p))
+}
+
+// TODO: trial switch while critters are pinned; goes when they run live by default
+fn live_class(p: &Prefab) -> bool {
+    p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some()
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.
@@ -191,7 +197,7 @@ fn attach(world: &mut World, ai: &mut Ai) {
         }
         if world.resource::<crate::config::ServerConfig>().ai.live
             && let Some(uid) = world.get::<Networkable>(e).map(|n| n.id.0)
-            && class_of(world, ai, e).is_some_and(|p| p.critter.is_none())
+            && class_of(world, ai, e).is_some_and(|p| live_class(&p))
             && crate::animal::puppet::release(world, uid)
         {
             tracing::info!("rsf.ai.live: {uid} spawned in the window, its pins dropped");

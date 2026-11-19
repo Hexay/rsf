@@ -93,7 +93,7 @@ namespace Rsf.Tap
             if (!RandTap.OnMain) return;
             foreach (var kv in Gen2Last)
                 if (BaseNetworkable.serverEntities.Find(new NetworkableId(kv.Key)) is BaseNPC2 npc && npc.IsValid())
-                    RandTap.Write(WithSense(kv.Value, npc.GetComponent<SenseComponent>()));
+                    RandTap.Write(Gen2PhaseTap.With(WithSense(kv.Value, npc.GetComponent<SenseComponent>()), npc));
         }
 
         // "sense": the senses' tick phase at the mark (nextRefreshTime, LastTickTime as f64 bits):

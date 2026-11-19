@@ -29,6 +29,10 @@ pub struct Entry {
     /// Pin: a `WaitForNavMesh` entry's recorded exit — vanilla's async navmesh build finishing,
     /// which no save holds (docs/server/ANIMALS.md § Pins).
     nav_ready: Option<f64>,
+    /// Its recorded entries up to this one (state, `Time.time`) and vanilla's frames from the
+    /// first to this one: the FSM clock before it (`restore_ticks`).
+    hist: Vec<(String, f64)>,
+    pre: Vec<(f64, f32)>,
 }
 
 const WAIT_NAV: &str = "WaitForNavMesh";
@@ -87,7 +91,7 @@ pub fn install(world: &mut World) {
         let Ok(id) = k.parse::<u64>() else { continue };
         let Some(last) = q.iter().rfind(|t| t.tt.is_some_and(|tt| f32::from_bits(tt) <= loaded)) else {
             if let Some(first) = q.iter().find(|t| t.tt.is_some() && t.state.as_deref() != Some("Dead")) {
-                p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new(), after: true, nav_ready: None });
+                p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new(), after: true, nav_ready: None, hist: Vec::new(), pre: Vec::new() });
             }
             continue;
         };
@@ -97,7 +101,13 @@ pub fn install(world: &mut World) {
         let exit = q.iter().filter_map(|t| Some((t.state.as_deref()?, f64::from(f32::from_bits(t.tt?))))).find(|&(s, tt)| tt > from && s != WAIT_NAV);
         // no exit recorded: vanilla still waited when the capture ended
         let nav_ready = waiting.then(|| exit.map_or(f64::INFINITY, |(_, tt)| tt));
-        p.before.insert(id, Entry { rec: last.clone(), frames, after: false, nav_ready });
+        let tt = |t: &Tick| t.tt.map(|b| f64::from(f32::from_bits(b)));
+        let hist: Vec<(String, f64)> = q.iter().filter_map(|t| Some((t.state.clone()?, tt(t)?))).filter(|r| r.1 <= from).collect();
+        let pre = match hist.first() {
+            Some(&(_, t0)) if t0 < from && !c.frames.is_empty() => frames_between(c, t0, from),
+            _ => Vec::new(),
+        };
+        p.before.insert(id, Entry { rec: last.clone(), frames, after: false, nav_ready, hist, pre });
     }
     tracing::info!("ai restore: {} animals' states before the save, {} first entered after it", p.before.len(), p.after.len());
     world.insert_resource(p);
@@ -168,6 +178,14 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
     h.now = now;
     fsm.last_tick = Some(entered);
     fsm.next_refresh = refresh_phase(entered, &e.frames);
+    let hist: Vec<_> = e.hist.iter().filter_map(|(s, t)| Some((fsm.find(s)?, *t))).collect();
+    if hist.len() == e.hist.len() && !e.frames.is_empty() {
+        let frames: Vec<_> = e.pre.iter().chain(&e.frames).copied().collect();
+        let (ticks, next) = super::restore_ticks::ticks(fsm, &hist, &frames);
+        fsm.next_refresh = next;
+        super::restore_ticks::restore_checks(fsm, &hist, &ticks);
+    }
+    super::restore_ticks::apply_mark(fsm, rec);
     let (Some(a), Some(nav)) = (&mut h.parts.agent, &h.nav) else { return };
     if !a.following || e.after {
         return;
