@@ -27,14 +27,15 @@ if [ "${1:-}" = --cargo ]; then
   run build cargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags
   run porttags "${CARGO_TARGET_DIR:-target}/sim/porttags" lint
   run pins "${CARGO_TARGET_DIR:-target}/sim/porttags" pins
+  # Without default features rsf-server's lib is the build stage's unit (replay's), so no second lib compile.
   # shellcheck disable=SC2086
-  run test-build cargo test -q -j 4 --profile sim $pk --no-run
+  run test-build cargo test -q -j 4 --profile sim --no-default-features $pk --no-run
   # Gotcha: cargo puts a -sys crate's OUT_DIR on the test loader path only inside the target dir, and
   # CARGO_BUILD_BUILD_DIR moves it out, so test binaries linking libsteam_api.so exit 127.
   steam=$(ls -td "$bdir"/sim/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1)
   [ -n "$steam" ] && export LD_LIBRARY_PATH="$(dirname "$steam")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   # shellcheck disable=SC2086
-  run test cargo test -q -j 4 --profile sim $pk
+  run test cargo test -q -j 4 --profile sim --no-default-features $pk
   # shellcheck disable=SC2086
   [ "$clippy" = 1 ] && run clippy cargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
   # the physx feature is off by default and broke unnoticed once: lint it too
