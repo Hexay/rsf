@@ -102,17 +102,37 @@ parse() { # label < verdict lines
   local v e rest
   while read -r v e rest; do out["$1|$e"]="$v $(echo "$rest" | sed -E 's/ — .*$//; s/ \(see .*$//')"; done
 }
-# run <label> <bin> <entries…>: ≤2 at a time; an entry that timed out is re-run once alone.
+# regress <bin> <args…> → its verdict lines; moves each entry's run dir (`last-<pid>`, the replay's
+# pid: `exec nice` keeps it) to $work/runs/$keep/<entry> when $keep is set, out of regress' prune.
+regress() {
+  local bin=$1 pid e; shift
+  (cd "$judge" && exec nice -n 10 "$top/$bin" regress run "$@") >"$work/regress.$$.tmp" 2>&1 &
+  pid=$!
+  wait "$pid"
+  verdicts <"$work/regress.$$.tmp"
+  rm -f "$work/regress.$$.tmp"
+  [ -n "$keep" ] || return 0
+  for e in "${E[@]}"; do
+    [ -d "out/regress/$e/last-$pid" ] || continue
+    mkdir -p "$work/runs/$keep" && rm -rf "${work:?}/runs/$keep/$e" &&
+      mv "out/regress/$e/last-$pid" "$work/runs/$keep/$e" && mv "out/regress/$e/last-$pid.log" "$work/runs/$keep/$e.log" 2>/dev/null
+  done
+}
+# run <label> <bin> <entries…>: ≤2 at a time; an entry that timed out is re-run once alone. Run dirs
+# are kept (RUNS=0: none) for base, merged and the pins, not the bisect steps (~50 MB per entry).
+keep=
 run() {
   local label=$1 bin=$2 f; shift 2
   f=$work/run-$label.txt
-  (cd "$judge" && nice -n 10 "$top/$bin" regress run -j 2 "$@") 2>&1 | verdicts >"$f"
+  [ "${RUNS:-1}" != 0 ] && [ -z "${bisecting:-}" ] && keep=$label
+  regress "$bin" -j 2 "$@" >"$f"
   parse "$label" <"$f"
   for e in $(awk '$1 == "ERROR" && /timed out/ { print $2 }' "$f"); do
     log "  $label $e timed out: re-running alone"
-    (cd "$judge" && nice -n 10 "$top/$bin" regress run --fresh -j 1 "$e") 2>&1 | verdicts >"$f.$e.rerun"
+    regress "$bin" --fresh -j 1 "$e" >"$f.$e.rerun"
     parse "$label" <"$f.$e.rerun"
   done
+  keep=
   for e in "$@"; do log "  $label $e: ${out[$label|$e]:-no verdict}"; done
 }
 nums() { echo "${1#* }"; }
@@ -133,5 +153,6 @@ for p in "${pins[@]}"; do
   done
 done
 
+bisecting=1
 . "$top/tools/wave-attrib-bisect.sh"
 . "$top/tools/wave-attrib-report.sh"
