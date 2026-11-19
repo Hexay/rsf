@@ -137,6 +137,8 @@ static class Entities
         if (p is BasePlayer bp)
         {
             bp.playerFlags = (BasePlayer.PlayerFlags)e.Flags;
+            // A player-type NPC: vanilla's userID is a random id (NPCPlayer.ServerInit), not on the ABI; plugins key permissions on it.
+            if (bp.UserIDString == null) (bp.userID, bp.UserIDString) = (e.NetId, e.NetId.ToString());
             if (bp.eyes != null && (e.Ex, e.Ey, e.Ez, e.Ew) != (0, 0, 0, 0)) bp.eyes.bodyRotation = new UnityEngine.Quaternion(e.Ex, e.Ey, e.Ez, e.Ew);
             PlayerSync.Refresh(bp, e.NetId);
         }

@@ -96,7 +96,7 @@ pub fn delay_fill(world: &mut World, e: Entity) {
     let Some((storage, table)) = world.get_resource::<LootFills>().and_then(|f| f.0.get(&prefab)).cloned() else { return };
     let kids = crate::children::children_of(world, e);
     let Some(s) = kids.into_iter().find(|&k| world.get::<Networkable>(k).is_some_and(|n| n.prefab_id == storage)) else { return };
-    if crate::plugins::player_hooks::loot_fill(world, e) {
+    if crate::plugins::player_hooks::loot_fill(world, e, s) {
         return;
     }
     let Some(mut c) = world.get::<LootInventory>(s).map(|l| l.0.clone()) else { return };

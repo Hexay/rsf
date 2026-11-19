@@ -62,7 +62,10 @@ static unsafe class PlayerHooks
             // Flag 1: LootFill.DelayFill, the entity's LootFill component.
             case "OnLootSpawn":
                 if (a->Flag != 1) return Interface.CallHook(hook, target);
-                return target is BaseEntity filled ? Interface.CallHook(hook, filled.gameObject.GetComponent<LootFill>() ?? filled.gameObject.AddComponent<LootFill>()) : null;
+                if (target is not BaseEntity filled) return null;
+                var fill = filled.gameObject.GetComponent<LootFill>() ?? filled.gameObject.AddComponent<LootFill>();
+                fill.StorageContainer = by as StorageContainer;
+                return Interface.CallHook(hook, fill);
             // (deployer, entity deployed onto, deployed entity).
             case "OnItemDeployed":
                 return Interface.CallHook(hook, target, by, a->Third == null ? null : Entities.Of(*a->Third));

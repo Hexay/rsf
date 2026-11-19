@@ -57,7 +57,7 @@ pub(in super::super) fn hooks(h: &mut Harness) {
     trigger_hooks::moved(w, TriggerKind::Workbench, p, &[], &[p]);
     trigger_hooks::moved(w, TriggerKind::Workbench, p, &[p], &[]);
     assert!(combat_hooks::npc_target(w, p, p), "non-null: not a target");
-    assert!(player_hooks::loot_fill(w, p), "non-null: no fill");
+    assert!(player_hooks::loot_fill(w, p, p), "non-null: no fill");
     trigger_hooks::world_enter(w, TriggerKind::Radiation, 3, [1.0, 2.0, 3.0], p);
     trigger_hooks::world_leave(w, TriggerKind::SafeZone, 0, [0.0; 3], p);
     let loose = crate::item::Item::new(77, w.resource::<crate::truth::ItemDefinitions>().by_name("wood").expect("wood"), 5, 0);
