@@ -110,7 +110,7 @@ Before any temporary trace or print rebuild; question→tool table: REPLAY.md §
 
 ## Handover
 
-- Wrap at ~350k tokens; by 400k pushed, handover updated, main told sha, scores, installs.
+- No token limit; auto-compaction keeps you going. Update the handover at every push (results, run dirs, staged truth, in-progress edits), so a compaction or restart loses nothing.
 - Include a "files read" map (path:range + fact).
 
 ## Report (≤20 lines, to "main" via SendMessage)
