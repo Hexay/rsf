@@ -18,7 +18,7 @@ console = false
 [expect]
 max_differ = 1
 max_unmapped = 0
-max_kicked = 3
+max_kicked = 0
 max_unequal_probes = 0
 absent = [
     "rpc paste missing console echo @ copy_paste: -",

@@ -272,3 +272,10 @@ auto = true
 [[probe]]
 fn = "BuildingBlock.StopBeingRotatable"
 auto = true
+
+# Trigger leaves on vanilla's side; ours' leave ports are #[hit] (unprobed: no probes≠).
+[[probe]]
+fn = "TriggerBase.OnEntityLeave"
+ret = true
+auto = true
+cap = 40

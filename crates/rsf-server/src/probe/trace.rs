@@ -1,15 +1,32 @@
 //! `+rsf.trace <toml>`: probes.toml's format armed at every `#[hit]`/`#[port]` fn — the params
-//! that convert and the result, into `trace.jsonl` beside probe.jsonl. Separate from
-//! `+rsf.probes` so regress's probes≠ never sees it. Off, a `#[hit]` call costs one relaxed load
-//! of its own static; armed, only the named fns build records.
+//! that convert, `Entity` params as net ids, and the result (`ret` on by default), into
+//! `trace.jsonl` beside probe.jsonl. Separate from `+rsf.probes` so regress's probes≠ never sees
+//! it. Off, a `#[hit]` call costs one relaxed load of its own static; armed, only the named fns
+//! build records. Records wait for the step's end ([`flush`]) to resolve their entities.
 
-use bevy_ecs::prelude::{Resource, World};
+use std::io::Write;
+
+use bevy_ecs::prelude::{Entity, Resource, World};
+use serde_json::{Map, Value};
 
 use super::{ProbeConfig, Probes, hit};
 use crate::config::ServerConfig;
 
 #[derive(Resource, Clone)]
 pub struct Trace(pub(super) Probes);
+
+/// A finished record whose `Entity` values still need the world.
+pub(super) struct Pending {
+    pub rec: Map<String, Value>,
+    pub ents: Vec<(String, Entity)>,
+}
+
+impl Trace {
+    pub fn new(mut cfg: ProbeConfig, epoch0: f64, w: Box<dyn Write + Send>) -> Self {
+        cfg.0.values_mut().for_each(|s| s.ret = true);
+        Self(Probes::with(cfg, epoch0, w, true))
+    }
+}
 
 /// Arms the fns `cfg.trace` names and inserts [`Trace`], writing `trace.jsonl`.
 pub fn install(world: &mut World, cfg: &ServerConfig) {
@@ -27,7 +44,7 @@ pub fn install(world: &mut World, cfg: &ServerConfig) {
     tracing::info!("trace: {} fns armed → {}; no #[hit]/#[port] fn for: {missing:?}", armed.len(), path.display());
     let epoch0 = world.resource::<crate::persist::Persist>().epoch0;
     let w = Box::new(std::io::BufWriter::with_capacity(1 << 16, file));
-    world.insert_resource(Trace(Probes::new(tc, epoch0, w)));
+    world.insert_resource(Trace::new(tc, epoch0, w));
 }
 
 /// Sets the armed bit of every instrumented fn `cfg` names (by `fn` or a tag); the caller chain
@@ -44,4 +61,45 @@ pub fn arm(cfg: &ProbeConfig) -> Vec<&str> {
     out.sort_unstable();
     out.dedup();
     out
+}
+
+/// Writes the step's trace records, each `Entity` as its net id (`"e<id>"` without one, as for a
+/// despawned target); a record without `ent` takes its first `Entity` param's.
+pub fn flush(world: &World) {
+    let Some(t) = world.get_resource::<Trace>() else { return };
+    let mut o = t.0.out();
+    let pending = std::mem::take(&mut o.pending);
+    for p in pending {
+        let resolved = p.ents.into_iter().map(|(n, e)| {
+            let id = super::ent(world, e).map_or_else(|| Value::String(format!("e{e}")), Value::from);
+            (n, id)
+        });
+        write(&mut o.w, p.rec, resolved);
+    }
+}
+
+fn write(w: &mut dyn Write, mut rec: Map<String, Value>, ents: impl Iterator<Item = (String, Value)>) {
+    let mut first = None;
+    if let Some(Value::Object(v)) = rec.get_mut("v") {
+        for (n, id) in ents {
+            if n != "ret" && first.is_none() {
+                first = Some(id.clone());
+            }
+            v.insert(n, id);
+        }
+    }
+    if let Some(id) = first
+        && rec.get("ent").is_none_or(Value::is_null)
+    {
+        rec.insert("ent".into(), id);
+    }
+    _ = writeln!(w, "{}", Value::Object(rec));
+}
+
+/// Unresolved records left at exit (no step ran after them): entities as `"e<id>"`.
+pub(super) fn drain(o: &mut super::Out) {
+    for p in std::mem::take(&mut o.pending) {
+        let ents = p.ents.into_iter().map(|(n, e)| (n, Value::String(format!("e{e}"))));
+        write(&mut o.w, p.rec, ents);
+    }
 }

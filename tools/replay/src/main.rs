@@ -31,6 +31,7 @@ mod causes;
 mod chicken_ticks;
 mod clock_ticks;
 mod decay_ticks;
+mod decode;
 mod client;
 mod drive;
 mod draws;
@@ -167,6 +168,7 @@ fn main() -> ExitCode {
         Some("aicmp") => return aicmp::main(&args[1..]),
         Some("spawndiff") => return spawndiff::main(&args[1..]),
         Some("firstdiv") => return firstdiv::main(&args[1..]),
+        Some(sub @ ("probes" | "watch")) => return decode::main(sub, &args[1..]),
         Some("vectors") => return rsf_vectors::cli::main(&args[1..]),
         Some("--build-info") => {
             let dirty = env!("RSF_GIT_DIRTY") == "true";

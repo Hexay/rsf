@@ -12,7 +12,11 @@ pub struct Outcome {
     pub actions: u64,
     pub differ: u64,
     pub unmapped: u64,
+    /// Ours' kicks vanilla's window did not have (`kicks.rs`); `max_kicked` ratchets on this.
     pub kicked: u64,
+    /// Ours' kicks paired with one of vanilla's in-window kicks (not counted in `kicked`).
+    #[serde(default)]
+    pub kicked_vanilla: u64,
     pub unequal_probes: u64,
     /// `None`: the report has no `state` section (no end saves).
     pub state_diffs: Option<u64>,
@@ -37,16 +41,22 @@ pub fn from_report(r: &Value) -> Outcome {
         differ: n(&t["differ"]),
         unmapped: n(&t["unmapped"]),
         kicked: n(&t["kicked"]),
+        kicked_vanilla: 0,
         unequal_probes: n(&r["probes"]["totals"]["unequal"]),
         state_diffs: r["state"]["totals"]["differences"].as_u64(),
         causes,
     }
 }
 
-pub fn load(report: &Path) -> Result<Outcome, String> {
+/// [`from_report`] with ours' kicks paired against `vanilla`'s in-window kicks.
+pub fn load(report: &Path, vanilla: &[super::kicks::Kick]) -> Result<Outcome, String> {
     let s = std::fs::read_to_string(report).map_err(|e| format!("{}: {e}", report.display()))?;
     let v: Value = serde_json::from_str(&s).map_err(|e| format!("{}: {e}", report.display()))?;
-    Ok(from_report(&v))
+    let mut o = from_report(&v);
+    let paired = super::kicks::matched(&super::kicks::ours(&v), vanilla) as u64;
+    o.kicked = o.kicked.saturating_sub(paired);
+    o.kicked_vanilla = paired;
+    Ok(o)
 }
 
 /// The current numbers as expectations (a fresh pin).
@@ -139,8 +149,9 @@ pub fn accept(e: &Expect, o: &Outcome, reason: &str, worse: &[String]) -> Expect
 
 pub fn summary(o: &Outcome) -> String {
     let state = o.state_diffs.map_or(String::new(), |n| format!(", {n} state≠"));
+    let van = if o.kicked_vanilla > 0 { format!(" (+{} as vanilla)", o.kicked_vanilla) } else { String::new() };
     format!(
-        "{}/{} differ, {} unmapped, {} kicked, {} probes≠{state}, {} causes",
+        "{}/{} differ, {} unmapped, {} kicked{van}, {} probes≠{state}, {} causes",
         o.differ, o.actions, o.unmapped, o.kicked, o.unequal_probes, o.causes.len()
     )
 }

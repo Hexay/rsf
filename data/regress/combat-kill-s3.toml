@@ -26,7 +26,7 @@ console = false
 [expect]
 max_differ = 76
 max_unmapped = 9
-max_kicked = 27
+max_kicked = 5
 max_unequal_probes = 0
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
