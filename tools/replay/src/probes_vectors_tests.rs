@@ -1,0 +1,64 @@
+use super::*;
+
+fn field(key: &str, ty: &str, item: Option<&str>, flags: &str) -> Field {
+    Field {
+        key: key.into(),
+        name: key.split("::").nth(1).unwrap_or_default().into(),
+        ty: ty.into(),
+        item: item.map(Into::into),
+        is_static: flags.contains('S'),
+        entity: flags.contains('E'),
+        edge: flags.contains('>'),
+        simple: flags.contains('s'),
+        saved: flags.contains('v'),
+    }
+}
+
+fn method(name: &str, rng: bool) -> Method {
+    let mut r = std::collections::BTreeMap::new();
+    if rng {
+        r.insert("UnityEngine.Random.Range".into(), 1);
+    }
+    Method { key: format!("{name}()"), name: name.into(), status: "ported".into(), rng: r, convars: vec!["decay.upkeep".into()] }
+}
+
+#[test]
+fn keys_split_state_graph_statics() {
+    let p = Packet {
+        build: "1".into(),
+        methods: vec![method("MiningQuarry.EngineSwitch", false), method("BaseEntity.CancelInvoke", true)],
+        convars: vec![Convar { name: "decay.upkeep".into(), kind: "var".into(), member: "ConVar.Decay::upkeep".into() }],
+        fields: vec![
+            field("MiningQuarry::pendingWork", "System.Single", None, "Es"),
+            field("BaseEntity::flags", "BaseEntity/Flags", None, "Esv"),
+            field("AutoTurret::target", "BaseCombatEntity", None, "E>sv"),
+            field("BaseNetworkable::parentEntity", "EntityRef", None, "E>sv"),
+            field("BaseNetworkable::children", "System.Collections.Generic.List`1", Some("BaseEntity"), "E>sv"),
+            field("MiningQuarry::engineSwitchPrefab", "MiningQuarry/ChildPrefab", None, "E"),
+            field("MiningQuarry/ChildPrefab::instance", "BaseEntity", None, ">sv"),
+            field("CCTV_RC::yaw", "UnityEngine.Transform", None, "E"),
+            field("ConVar.Server::netcachesize", "System.Int32", None, "Ss"),
+            field("BaseNetworkable::serverEntities", "BaseNetworkable/EntityRealm", None, "SE"),
+            field("BaseNetworkable::isSpawned", "System.Boolean", None, "Es"),
+        ],
+    };
+    let ex = Excludes::parse("BaseNetworkable::isSpawned # why\nstate: BaseNetworkable::children\nstate: BaseNetworkable::parentEntity\n");
+    let k = keys(&p, &ex);
+    let set = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
+    assert_eq!(k.state, set(&["pendingWork", "target"]));
+    assert_eq!(k.graph, set(&["children", "engineSwitchPrefab.instance", "parentEntity.uid", "target"]));
+    assert_eq!(k.statics, set(&["ConVar.Decay.upkeep", "ConVar.Server.netcachesize"]));
+    assert!(k.rng && k.invokes);
+}
+
+#[test]
+fn probe_toml_parses() -> Result<(), toml::de::Error> {
+    let k = Keys { state: ["a".to_string()].into(), rng: true, ..Default::default() };
+    let t: toml::Value = toml::from_str(&probe("A.B", &k, 200))?;
+    let p = &t["probe"][0];
+    assert_eq!(p["fn"].as_str(), Some("A.B"));
+    assert_eq!(p["save"].as_bool(), Some(true));
+    assert_eq!(p["state"][0].as_str(), Some("a"));
+    assert!(p.get("graph").is_none());
+    Ok(())
+}

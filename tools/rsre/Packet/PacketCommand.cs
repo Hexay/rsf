@@ -11,7 +11,7 @@ internal static class PacketCommand
         var builder = new PacketBuilder(index, build, cfg, repo, buildDir);
         var reports = what == "all"
             ? cfg.Systems.Select(builder.ForSystem).ToList()
-            : [cfg.Systems.FirstOrDefault(s => s.Name == what) is { } sys ? builder.ForSystem(sys) : builder.ForMethod(what)];
+            : what.Split(',').Select(w => cfg.Systems.FirstOrDefault(s => s.Name == w) is { } sys ? builder.ForSystem(sys) : builder.ForMethod(w)).ToList();
         foreach (var r in reports)
         {
             var (md, _) = PacketWriter.Write(r, repo);

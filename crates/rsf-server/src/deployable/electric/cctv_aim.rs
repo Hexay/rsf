@@ -41,8 +41,7 @@ fn convert(a: f32) -> f32 {
     }
 }
 
-/// port: CCTV_RC.SetLookingAtPoint — the aim (pitch, yaw) toward `point`; the caller sends.
-#[crate::probe::hit]
+/// `CCTV_RC.SetLookingAtPoint`'s aim (pitch, yaw) toward `point` from the camera chain `root`.
 pub fn looking_at(root: &[Local], rig: Rig, point: Vec3) -> (f32, f32) {
     let from = yaw_position(root, rig.ptz);
     let dir = u::normalized_v(v3(point.x - from.x, point.y - from.y, point.z - from.z));
@@ -63,7 +62,8 @@ pub(super) fn rig(world: &World, e: Entity) -> Rig {
     Rig { ptz: f("hasPTZ").and_then(|v| v.as_bool()).unwrap_or(false), pitch_clamp: pair("pitchClamp"), yaw_clamp: pair("yawClamp") }
 }
 
-/// CCTV_RC.SetLookingAtPoint on `e`: aim, then `SendNetworkUpdate`.
+/// port: CCTV_RC.SetLookingAtPoint — aim, then `SendNetworkUpdate`.
+#[crate::probe::hit]
 pub fn set_looking_at_point(world: &mut World, e: Entity, point: Vec3) {
     if world.get::<Camera>(e).is_none() {
         return;
@@ -90,6 +90,54 @@ pub fn server_set_dir(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     set_looking_at_point(world, rpc.target, eyes);
     Ok(())
 }
+
+fn camera(w: &World, e: Entity) -> Option<&Camera> {
+    w.get::<Camera>(e)
+}
+
+fn set_aim(w: &mut World, e: Entity, v: &serde_json::Value, pitch: bool) -> Result<(), String> {
+    let a = rsf_vectors::format::f32_of(v).ok_or("not a float")?;
+    let mut c = w.get_mut::<Camera>(e).ok_or("no Camera")?;
+    *(if pitch { &mut c.pitch } else { &mut c.yaw }) = a;
+    Ok(())
+}
+
+fn set_pitch(w: &mut World, e: Entity, v: &serde_json::Value) -> Result<(), String> {
+    set_aim(w, e, v, true)
+}
+
+fn set_yaw(w: &mut World, e: Entity, v: &serde_json::Value) -> Result<(), String> {
+    set_aim(w, e, v, false)
+}
+
+fn set_identifier(w: &mut World, e: Entity, v: &serde_json::Value) -> Result<(), String> {
+    w.get_mut::<Camera>(e).ok_or("no Camera")?.identifier = v.as_str().ok_or("not a string")?.to_owned();
+    Ok(())
+}
+
+macro_rules! cctv_field {
+    ($path:literal, $read:expr, $set:expr) => {
+        crate::probe::inventory::submit! { crate::watch::Field { path: $path, read: $read, set: $set } }
+    };
+}
+
+use crate::probe::V;
+cctv_field!("pitchAmount", |w, e| camera(w, e).map(|c| V::F32(c.pitch)), Some(set_pitch));
+cctv_field!("yawAmount", |w, e| camera(w, e).map(|c| V::F32(c.yaw)), Some(set_yaw));
+cctv_field!("rcIdentifier", |w, e| camera(w, e).map(|c| V::Str(c.identifier.clone())), Some(set_identifier));
+cctv_field!("isStatic", |w, e| camera(w, e).map(|c| V::Bool(c.is_static)), None);
+cctv_field!("fovScaleIndex", |w, e| camera(w, e).map(|c| V::Int(c.zoom.into())), None);
+cctv_field!("hasPTZ", |w, e| camera(w, e).map(|_| V::Bool(rig(w, e).ptz)), None);
+cctv_field!("pitchClamp", |w, e| camera(w, e).map(|_| V::from(rig(w, e).pitch_clamp)), None);
+cctv_field!("yawClamp", |w, e| camera(w, e).map(|_| V::from(rig(w, e).yaw_clamp)), None);
+cctv_field!("disableWhenShot", |w, e| camera(w, e).map(|_| {
+    let on = ctx::prefab(w, e).and_then(|p| p.io.as_ref()?.get("disableWhenShot")?.as_bool());
+    V::Bool(on.unwrap_or(false))
+}), None);
+cctv_field!("yaw.position", |w, e| camera(w, e).map(|_| {
+    let p = yaw_position(&crate::vehicle::ballista::pose::entity_chain(w, e), rig(w, e).ptz);
+    V::from(p)
+}), None);
 
 #[cfg(test)]
 mod tests {

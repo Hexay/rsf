@@ -14,8 +14,11 @@
 //! `#[hit]`: the coverage bit (`crate::probe::hit`, docs/net/REPLAY.md § Selective gate), the
 //! `stack` frame, and a `+rsf.trace` record when armed (params and result as `#[port]`'s plus
 //! `Entity` ones, loose; docs/net/PROBES.md § Trace); `#[port]` does all three too. Every non-const `/// port:` fn of rsf-server carries one
-//! of the two (`porttags lint`).
+//! of the two (`porttags lint`). Both also register the fn's vector invoker (`invoker`).
 
+mod invoker;
+
+use invoker::Opt;
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as Tokens;
 use quote::{ToTokens, quote};
@@ -29,15 +32,31 @@ pub fn port(attr: TokenStream, item: TokenStream) -> TokenStream {
     expand(opts, f).unwrap_or_else(Error::into_compile_error).into()
 }
 
+/// `#[hit]`, `#[hit("Type.Method")]` or `#[hit(tag = "…", vector = …)]` (`invoker::Opt`).
 #[proc_macro_attribute]
 pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     let f = parse_macro_input!(item as ItemFn);
-    let tag = if attr.is_empty() { doc_tag(&f) } else { Some(parse_macro_input!(attr as syn::LitStr).value()) };
-    let Some(tag) = tag else {
+    let (mut tag, mut vector) = (None, Opt::Auto);
+    if let Ok(s) = syn::parse::<syn::LitStr>(attr.clone()) {
+        tag = Some(s.value());
+    } else if !attr.is_empty() {
+        let opts = parse_macro_input!(attr with Punctuated::<MetaNameValue, Token![,]>::parse_terminated);
+        for nv in opts {
+            let r = match nv.path.get_ident().map(ToString::to_string).as_deref() {
+                Some("tag") => lit_str(&nv.value).map(|t| tag = Some(t)),
+                Some("vector") => Opt::parse(&nv.value).map(|o| vector = o),
+                _ => Err(Error::new_spanned(nv.path, "#[hit]: expected tag or vector")),
+            };
+            if let Err(e) = r {
+                return e.into_compile_error().into();
+            }
+        }
+    }
+    let Some(tag) = tag.or_else(|| doc_tag(&f)) else {
         return Error::new_spanned(&f.sig.ident, "#[hit]: no `/// port: Type.Method` doc line").into_compile_error().into();
     };
     let site = Site { loose: true, ent: None, user: None, prefab: quote! { None } };
-    let body = wrap(&tag, &f, &site, false);
+    let body = wrap(&tag, &f, &site, false, &vector);
     let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
     quote! { #(#attrs)* #vis #sig #body }.into()
 }
@@ -52,7 +71,7 @@ struct Site {
 
 /// The fn's body inside its coverage bit and frame (`crate::probe::Hit`, registered once per fn),
 /// with a `+rsf.trace` record when armed and, for `#[port]`, a probe record.
-fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool) -> Tokens {
+fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool, vector: &Opt) -> Tokens {
     let (loose, prefab) = (site.loose, &site.prefab);
     let ent = site.ent.as_ref().map(|e| quote! { __rsf_site.ent = #e; });
     let user = site.user.as_ref().map(|u| quote! { __rsf_site.user = #u; });
@@ -72,9 +91,11 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool) -> Tokens {
         quote! { let __rsf_probe = #p; }
     });
     let block = &f.block;
+    let invoker = invoker::register(tag, f, vector);
     let reg = quote! {
         static __RSF_HIT: crate::probe::Hit = crate::probe::Hit::new(#tag);
         crate::probe::inventory::submit! { crate::probe::HitRef(&__RSF_HIT) }
+        #invoker
     };
     if f.sig.asyncness.is_some() {
         // a frame would pop on whichever thread resumes it
@@ -122,6 +143,7 @@ fn pushes(f: &ItemFn) -> Vec<Tokens> {
 
 fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<Tokens> {
     let (mut tag, mut ent, mut user, mut this, mut player, mut world) = (None, None, None, None, None, None);
+    let mut vector = Opt::Auto;
     for nv in opts {
         let v = Some(nv.value.to_token_stream());
         match nv.path.get_ident().map(ToString::to_string).as_deref() {
@@ -131,7 +153,8 @@ fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<
             Some("player") => player = v,
             Some("world") => world = v,
             Some("tag") => tag = Some(lit_str(&nv.value)?),
-            _ => return Err(Error::new_spanned(nv.path, "#[port]: expected this, player, world, ent, user or tag")),
+            Some("vector") => vector = Opt::parse(&nv.value)?,
+            _ => return Err(Error::new_spanned(nv.path, "#[port]: expected this, player, world, ent, user, tag or vector")),
         }
     }
     let w = world.unwrap_or_else(|| quote! { world });
@@ -146,7 +169,7 @@ fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<
         None => return Err(Error::new_spanned(&f.sig.ident, "#[port]: no `/// port: Type.Method` doc line")),
     };
     let site = Site { loose: ent.is_none() || user.is_none(), ent, user, prefab };
-    let body = wrap(&tag, &f, &site, true);
+    let body = wrap(&tag, &f, &site, true, &vector);
     let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
     Ok(quote! {
         #(#attrs)* #vis #sig {
