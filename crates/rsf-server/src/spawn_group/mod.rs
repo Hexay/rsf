@@ -85,7 +85,10 @@ pub struct Ticker;
 struct Tickers(Vec<data::Ticker>);
 
 pub(super) fn read(world: &World) -> Option<serde_json::Value> {
-    let path = world.resource::<crate::config::ServerConfig>().truth.join("spawngroups.json");
+    let truth = &world.resource::<crate::config::ServerConfig>().truth;
+    let w = world.resource::<crate::world::WorldInfo>();
+    // older dumps wrote one world's groups as spawngroups.json (`load` checks its world)
+    let path = Some(truth.join(format!("spawngroups.{}.{}.json", w.size, w.seed))).filter(|p| p.exists()).unwrap_or_else(|| truth.join("spawngroups.json"));
     match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
         Ok(v) => Some(v),
         Err(e) => {

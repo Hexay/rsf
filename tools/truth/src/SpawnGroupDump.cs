@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Rsf.Truth
 {
     /// <summary>
-    /// spawngroups.json: every <c>SpawnGroup</c> (and subclass), <c>IndividualSpawner</c>,
+    /// spawngroups.&lt;size&gt;.&lt;seed&gt;.json (rsf_server falls back to an older dump's spawngroups.json): every <c>SpawnGroup</c> (and subclass), <c>IndividualSpawner</c>,
     /// <c>PuzzleReset</c> and <c>WakeAIZ</c> of the loaded world, with fields, world pose, root (a
     /// monument's prefab path) and root-space pose, each group's spawn points (Awake's array) and
     /// SpawnHandler index; the NPCDwelling prefabs groups spawn, with their own groups in prefab
@@ -78,7 +78,7 @@ namespace Rsf.Truth
             tree["puzzles"] = puzzles;
             tree["noPlayersResets"] = NoPlayersResets(ser);
             tree["dungeons"] = Dungeons(ser);
-            o.Write("spawngroups.json", tree, groups.Count);
+            o.Write($"spawngroups.{World.Size}.{World.Seed}.json", tree, groups.Count);
         }
 
         /// <summary>Entity prefabs the groups spawn that carry groups (NPCDwelling's), in prefab space.</summary>
