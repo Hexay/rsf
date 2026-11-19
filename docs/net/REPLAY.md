@@ -58,6 +58,9 @@ own world, truth, names, colliders and `--server "+rsf.building …"`, as `task 
 | Is this entity a replay-pinned puppet / tracked body in ours? | watch `fields=rsf.pinned` + `--series` (§ Watch) |
 | Which saved field differs at the end of a window? | `replay statediff` (§ World-state diff) |
 | Which saved fields differ between two runs of one regress entry? | `replay statediff --ab <last-A> <last-B>` (§ Diff engine) |
+| What do probe.jsonl / trace.jsonl / watch.jsonl hold, floats decoded, for one fn/entity/field? | `replay probes <file\|dir> [--trace] [--fn S] [--ent N] [--field P] [--t a-b]` / `replay watch <file\|dir> [--ent N] [--field P] [--static P]` (PROBES.md § Reading records, § Watch) |
+| Which entity did ours' traced fn act on, what did it return, at which pins' clock time? | `--server "+rsf.trace F"`: `Entity` params as net ids, `ent` = the first, `ret` always, `pt` (PROBES.md § Trace) |
+| Line up ours' watch frames with vanilla's on vanilla's clock? | `statediff --watch --by vt` (ours' `vt` stamps; § Watch) |
 | Re-arm vanilla probes without a restart? | `repro run --probes F` / RCON `rsf.probes F` (PROBES.md § Re-arming a running vanilla) |
 | Is a result iteration-order dependent? | `regress run --canary` (§ Order canaries) |
 | Is our port of a pure/native vanilla fn bit-exact, and on which inputs does it differ? | `data/oracle/<name>.toml` + `SERVER_DIR=<clone> task oracle:run`, then `task oracle` (TRUTH-EXTRACTOR.md § Oracle) |
@@ -432,6 +435,10 @@ substring of `<kind> @ <target>: <reason>`. Loosening is `--accept "<reason>" <n
 required): ceilings reset to the current numbers, causes back leave `absent`, and the reason plus
 what it let through is appended to `[expect] accepted` (re-saves drop TOML comments). Use it only
 for a reviewed trade, e.g. a fix that pairs more actions and so exposes other areas' causes.
+`kicked` counts only ours' kicks vanilla's window did not have: each kicked connection pairs with
+an unused in-window kick in the window's `vanilla.log` of the same user and reason (`regress/kicks.rs`);
+paired ones show as `(+N as vanilla)`. The log is pinned with new entries, copied into older
+entries' stores from `source` on their next run; without one every kick counts.
 Seeded with the siege windows of 2026-11-03: repro r1/r3/r6/r11/r12 (mortar), r2/r5/r10
 (ballista), r7 (console-spawned guns), siege-wire s1–s4 (6 bots, 50–90 s each; the set takes
 ~2 min at -j 4, ~1 GB per replay). An entry with a pinned `window.end.sav` replays with
@@ -442,6 +449,8 @@ elsewhere ours' brains start fresh and an AI fix can only move them away from va
 animals. `run` marks such an entry `WARN` and refuses `--accept` on it (`entry::check_live`); drop
 the flag instead; `regress pin … --live` sets it and refuses such a capture. No entry runs live
 without the records since fix-ai9.
+`RSF_REGRESS_SERVER='+rsf.trace F'` adds server args to every entry's replay (a trace on a
+filtered run; part of the cache key like every `RSF_*` var).
 `RSF_REGRESS_TRUTH=<dir>` replays every entry on a staged truth dump (a truth run's impact before
 it replaces out/truth).
 
@@ -451,8 +460,8 @@ A `--fast` window replay is deterministic, so `run` stores each entry's numbers 
 `out/regress/<name>/cache/<key>.json` (newest 6 kept) and reuses them: the key hashes the replay
 binary's bytes, the entry's `[replay]` section and pinned checksums, the bakes it reads
 (`out/{truth,physics,building,combat,climate,occlusion,ledger}`, by path + size + mtime), every
-`data/` file outside `data/regress/`, and the `RSF_TRUTH`/`RSF_MAP`/`RSF_COLLIDERS`/
-`STATEDIFF_EXAMPLES`/`RSF_WATCH` env. Ceilings are judged fresh on every run (`--update`, `--accept` included),
+`data/` file outside `data/regress/`, `STATEDIFF_EXAMPLES` and every `RSF_*` env var set
+(trial switches such as `RSF_LIVE_CRITTERS` included; not `RSF_REGRESS_KEEP`/`RSF_COVERAGE`). Ceilings are judged fresh on every run (`--update`, `--accept` included),
 pinned files are still verified, and a reused line ends `[…s cached]` with no `last-<pid>/` output.
 `--fresh` replays anyway (the output dir for a FAIL you want to read). `--cached-only` replays
 nothing: exit 3 when any entry misses, else the normal verdict; `tools/fixgate.sh` tries it before
@@ -545,7 +554,10 @@ binary runs the entries with `regress run -j 2` (no gate lock, no `--update`) in
 `../rf-attrib-judge` at the merged tree, so all are judged by the failing tree's tomls; an entry
 that timed out is re-run once alone. A pin moves an entry when its numbers differ from base's.
 A pin that alone moves some entries is bisected over its first-parent commits (base..pin, steps
-grouped like regress-bisect, each built as base + the step's first commit; bad = any of those
+grouped like regress-bisect, each built as base + the step's first commit, or, when that merge
+conflicts (a pin whose later commit merged master), as base + the pin's tip with its own later
+non-merge commits reverted (`revert_onto_base`; gf24's batch 27: 22 of 25 steps testable, 2
+by merge alone); bad = any of those
 entries FAILs; numbers off base's are no test: earlier commits move entries the other way). Output: `<wave>/attribution-auto.md` (table of the fields that
 differ from base, verdict per entry, bisect steps), runs and logs in `out/attrib/<stamp>/`.
 Background it: a 3-pin wave with a bisect is ~1 h when nothing is cached.
@@ -564,6 +576,7 @@ replay randdiff <vanilla rand.jsonl | dir> <ours replay out dir>       # port ga
 - **A/B** names the first record where the runs part and, separately, the first unpinned draw
   that differs, with per site how many of B's later unpinned draws start from a state A never
   had. Each site has its own stream, so only sites whose own draws changed should be listed.
+  Places compare by site, generator and `at`'s file (a one-line source shift is the same place).
   Use it first when regress entries move after a change: run the entries with the baseline
   binary and the new one, then randdiff the two `last-<pid>` dirs.
 - **vs vanilla** uses the replay's `pins.json` `draws` (exactly the calls ours had) and reports per
@@ -631,7 +644,8 @@ Streams (one `firstdiv::STREAMS` entry each; skipped with a note when a side lac
   frame = ours' at that time, then the next sites' firsts) (§ Draw log).
 - watch: both dirs' `watch.jsonl` (§ Watch): the first differing entity field (context: its other
   paths that frame, the next entities' firsts) and each static's first differing frame. Windows
-  pair by `tt`, det/A-B by frame + offset (A/B ids through both idmaps).
+  pair as `--by vt` (ours' `vt` on vanilla's `tt`; repro-gf24 r1: ours' `tt` runs 81.7 ms ahead
+  of its `vt`), det/A-B by frame + offset (A/B ids through both idmaps).
 
 Not merged in: probes, invoke registrations. A regress run writes `randlog.jsonl` always and
 `watch.jsonl` under `RSF_WATCH`, so `firstdiv out/regress/<entry> out/regress/<entry>/last-<pid>`
@@ -800,15 +814,27 @@ writing a one-off vanilla dumper. Off unless a spec is given: one resource looku
   `{"f":<frame>,"tt":"0x<Time.time f32 bits>","ent":<net id>,"pid":<prefab id>,"save":"<base64 ProtoBuf.Entity>","v":{"<field>":<probe value>}}`
   and `{"f","tt","statics":{"<path>":<probe value>}}`. The records of one frame are consecutive.
   Values are in probe format (PROBES.md § Record). `f` is vanilla's `Time.frameCount`, or its
-  det frame under `RSF_DETERMINISM`; ours' `SimTime.frame`.
+  det frame under `RSF_DETERMINISM`; ours' `SimTime.frame`. Ours in a replayed window adds
+  `"vt"`: vanilla's `Time.time` of the frame (f32 bits, `clocks::frames::vanilla_now`, pins'
+  clock), absent while the window is held before its opening.
+- **Reading one file**: `replay watch <watch.jsonl | dir> [--ent N,…] [--field P,…] [--static P,…]
+  [--all] [--frames a-b] [--t a-b] [--max N] [--bits]` prints one line per record, floats decoded
+  (`--bits` adds the hex): `v` fields and statics; `--field` also matches save leaves
+  (`baseEntity.pos`), `--all` prints every leaf. `tools/replay/src/decode/`.
 
 ```
-replay statediff --watch <vanilla watch.jsonl | dir> <ours watch.jsonl | dir> [--by t|frame]
+replay statediff --watch <vanilla watch.jsonl | dir> <ours watch.jsonl | dir> [--by t|vt|frame]
     [--tol 0.05] [--offset N] [--idmap F] [--ab] [--allow F] [--top N] [--json F] [--skip …]
     [--around N | --series all|diff [--max 200]] [--ent <vanilla id>] [--field <path> | --static <path>]
 ```
 - Pairing: `--by t` (default) puts each vanilla frame against ours' last frame at or before its
-  `tt`, at most `--tol` s earlier (exact under `+rsf.framegrid 1`). `--by frame` uses ours' frame =
+  `tt`, at most `--tol` s earlier (exact under `+rsf.framegrid 1`). Ours' `tt` is vanilla's
+  `Time.time` (`clocks::vanilla::time`), not `SimTime`: a replay holds the window shut by both
+  save gaps (`save_gap::preroll`), so from the opening ours' clock runs `open − origin + lag`
+  ahead (~70 ms on ai11/ai12; the frame grid's own offset). Ports comparing restored vanilla
+  timestamps with the clock read `clocks::vanilla::time` (Gen2 brains do). `--by vt` does the
+  same on ours' `vt` (`clocks::frames::vanilla_now`; held frames never pair; ours without `vt`:
+  as `t`). `--by frame` uses ours' frame =
   vanilla's + `--offset` (det runs). Ids go through `--idmap`, defaulting to `idmap.json` beside
   ours' file, then to identity.
 - Compared as in § Diff engine: statediff's leaves, ulps and `data/statediff-allow.toml` (root =

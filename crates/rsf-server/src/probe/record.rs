@@ -13,6 +13,8 @@ pub struct Call {
     ret: bool,
     head: Map<String, Value>,
     v: Map<String, Value>,
+    /// Trace only: `Entity` params and result, resolved at the step's end (`trace::flush`).
+    ents: Vec<(String, Entity)>,
 }
 
 /// Starts a record of `f` when it is configured; `site` runs only then.
@@ -58,8 +60,15 @@ pub(super) fn start(p: &Probes, spec: &Spec, at: At, s: Site, loose: bool, prefa
     if spec.stack > 0 {
         head.insert("stack".into(), frames::callers(|t| t == spec.f || spec.tags.iter().any(|x| x == t), spec.stack));
     }
-    let v = select(spec, s.v);
-    Some(Call { p: p.clone(), ret: spec.ret, head, v })
+    let (ents, given): (Vec<_>, Vec<_>) = s.v.into_iter().partition(|(_, v)| matches!(v, V::Ent(_)));
+    let ents = if p.0.trace {
+        head.insert("pt".into(), at.pt.into());
+        ents.into_iter().filter_map(|(n, v)| if let V::Ent(e) = v { Some((n.to_owned(), e)) } else { None }).collect()
+    } else {
+        Vec::new()
+    };
+    let v = select(spec, given);
+    Some(Call { p: p.clone(), ret: spec.ret, head, v, ents })
 }
 
 /// The fields `spec` asks for, from what the site provides; asked-for and not provided → null,
@@ -79,8 +88,11 @@ fn select(spec: &Spec, given: Vec<(&'static str, V)>) -> Map<String, Value> {
 
 impl Call {
     pub(super) fn ret_value(&mut self, r: V) {
-        if self.ret {
-            self.v.insert("ret".into(), r.json());
+        match r {
+            V::Ent(e) if self.p.0.trace && self.ret => self.ents.push(("ret".into(), e)),
+            V::Ent(_) => {}
+            r if self.ret => _ = self.v.insert("ret".into(), r.json()),
+            _ => {}
         }
     }
 }
@@ -91,6 +103,10 @@ impl Drop for Call {
         rec.insert("v".into(), Value::Object(std::mem::take(&mut self.v)));
         let mut o = self.p.out();
         o.depth = o.depth.saturating_sub(1);
+        if self.p.0.trace {
+            o.pending.push(super::trace::Pending { rec, ents: std::mem::take(&mut self.ents) });
+            return;
+        }
         let line = Value::Object(rec).to_string();
         _ = writeln!(o.w, "{line}");
     }

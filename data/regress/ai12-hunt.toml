@@ -1,0 +1,39 @@
+note = "repro hunt.txt r6 (god), FsmQueueTap fsm_skip + Gen2PhaseTap (interest)"
+source = "out/botfarm/npc47/r6"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+
+[files]
+"probe.jsonl" = "f7205fa4393fd7e3e2a2fa3dfe10102d3b5a3ffe87e1b74ce7180f7b6cf5e92d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "92753b46d2e494fa3638e65e25970fe0873205c7c0c1bdeaccd1d59e63949727"
+"tap.jsonl" = "a433ee52a7a69e32c8e3b5394396b18e177ec6fa17a654fa34adad1cb4903792"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "f800eed2d31bb05829d7f883f172fd4d5f63ed9f347b73d1c5fe8ac469a7ef05"
+"window.end.sav" = "dd0c0ed5c69176087b2012a23dfc491b5e4779d5e0c3d06f1aaca731c6d3005b"
+"window.navmesh" = "46f27b9e155a89a6e1481f6ea3b35c4e86e559a5f98ec20439f5a8cae72fdc64"
+"window.sav" = "265b706e9fec7dc2158e7afef7612ebad7228f5df1a1b8a47febba1e6b7407cc"
+
+[expect]
+max_differ = 11
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 41
+absent = ["rpc clproject extra destroy stag @ pistol_revolver.entity: -"]
+causes = [
+    "ConsoleCommand extra destroy bear @ -: -",
+    "rpc clproject missing destroy stag @ pistol_revolver.entity: -",
+    "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #m in #.#s)",
+    "rpc startreload extra destroy bear @ pistol_revolver.entity: -",
+    "rpc startreload extra destroy stag @ pistol_revolver.entity: -",
+]

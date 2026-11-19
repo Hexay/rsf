@@ -98,17 +98,27 @@ impl Watch {
 pub fn frame(world: &World) {
     let Some(w) = world.get_resource::<Watch>() else { return };
     let clock = world.resource::<SimTime>();
-    let (f, tt) = (clock.frame, clock.seconds());
+    // records carry vanilla's Time.time, so `statediff --watch` pairs a replay's frames exactly
+    let (f, tt) = (clock.frame, crate::clocks::vanilla::time(world) as f32);
     if !w.spec.due(f, tt) {
         return;
     }
-    let info = SaveInfo::disk(tt, f);
+    let info = SaveInfo::disk(clock.seconds(), f);
+    // vanilla's clock in a replayed window (statediff --watch --by vt); held frames have none
+    let window = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.frame_origin.is_some());
+    let vt = window.then(|| crate::clocks::frames::vanilla_now(world)).flatten();
+    let stamp = |mut r: Value| {
+        if let Some(v) = vt {
+            r["vt"] = bits(v as f32).into();
+        }
+        r
+    };
     let mut lines = Vec::new();
     for (id, e) in w.chosen(world) {
         let Some(rec) = save(world, e, info) else { continue };
         let bytes = rec.to_bytes().unwrap_or_default();
-        let mut r = json!({"f": f, "tt": bits(tt), "ent": id, "pid": rec.base_networkable.as_deref().map_or(0, |n| n.prefab_id),
-            "save": base64::engine::general_purpose::STANDARD.encode(bytes)});
+        let mut r = stamp(json!({"f": f, "tt": bits(tt), "ent": id, "pid": rec.base_networkable.as_deref().map_or(0, |n| n.prefab_id),
+            "save": base64::engine::general_purpose::STANDARD.encode(bytes)}));
         if !w.fields.is_empty() {
             let v: Map<String, Value> = w.fields.iter().map(|x| (x.path.to_owned(), (x.read)(world, e).unwrap_or(V::Null).json())).collect();
             r["v"] = Value::Object(v);
@@ -117,7 +127,7 @@ pub fn frame(world: &World) {
     }
     if !w.statics.is_empty() {
         let v: Map<String, Value> = w.statics.iter().map(|s| (s.path.to_owned(), (s.read)(world).json())).collect();
-        lines.push(json!({"f": f, "tt": bits(tt), "statics": v}).to_string());
+        lines.push(stamp(json!({"f": f, "tt": bits(tt), "statics": v})).to_string());
     }
     let mut out = w.out.lock().unwrap_or_else(|e| e.into_inner());
     for l in lines {

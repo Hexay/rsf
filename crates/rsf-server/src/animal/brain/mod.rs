@@ -12,7 +12,9 @@ mod host;
 mod hurt;
 mod npc_target;
 mod place;
+mod queue;
 mod restore;
+mod restore_ticks;
 mod sight;
 mod trace;
 
@@ -160,7 +162,12 @@ pub fn covers(world: &World, e: Entity) -> bool {
 /// Whether `+rsf.ai.live` replaces `e`'s replay pins with ours' brain: covered and not a critter
 /// (docs/server/ANIMALS.md § Pins).
 pub fn drives_pinned(world: &World, e: Entity) -> bool {
-    world.get_resource::<Ai>().and_then(|ai| class_of(world, ai, e)).is_some_and(|p| p.critter.is_none())
+    world.get_resource::<Ai>().and_then(|ai| class_of(world, ai, e)).is_some_and(|p| live_class(&p))
+}
+
+// TODO: trial switch while critters are pinned; goes when they run live by default
+fn live_class(p: &Prefab) -> bool {
+    p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some()
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.
@@ -192,7 +199,7 @@ fn attach(world: &mut World, ai: &mut Ai) {
         }
         if world.resource::<crate::config::ServerConfig>().ai.live
             && let Some(uid) = world.get::<Networkable>(e).map(|n| n.id.0)
-            && class_of(world, ai, e).is_some_and(|p| p.critter.is_none())
+            && class_of(world, ai, e).is_some_and(|p| live_class(&p))
             && crate::animal::puppet::release(world, uid)
         {
             tracing::info!("rsf.ai.live: {uid} spawned in the window, its pins dropped");
@@ -214,7 +221,7 @@ fn attach(world: &mut World, ai: &mut Ai) {
         {
             a.position = at;
         }
-        let now = world.resource::<crate::sim::SimTime>().now.as_secs_f64();
+        let now = crate::clocks::vanilla::time(world);
         let ((fsm, handles), part) = match &prefab.critter {
             Some(c) => {
                 // TimeSinceLastInterest = 0 at InitShared
@@ -229,8 +236,18 @@ fn attach(world: &mut World, ai: &mut Ai) {
     }
 }
 
+/// The vanilla time of the last brain pass.
+#[derive(Resource)]
+struct Pass(f64);
+
 /// The frame's brains: attach new animals, then tick each (`host::tick`).
 pub fn frame(world: &mut World) {
+    let now = crate::clocks::vanilla::time(world);
+    // one pass per vanilla instant: a frame ours splits, or the replay's held opening, repeats it
+    if world.get_resource::<Pass>().is_some_and(|p| p.0 >= now) {
+        return;
+    }
+    world.insert_resource(Pass(now));
     let Some(mut ai) = world.remove_resource::<Ai>() else { return };
     attach(world, &mut ai);
     let mut layers = world.remove_resource::<crate::world::layers::TerrainLayers>();
@@ -239,7 +256,6 @@ pub fn frame(world: &mut World) {
     for e in brains {
         // draws keyed per animal, as RandTap tags vanilla's Gen2 calls
         let uid = world.get::<Networkable>(e).map(|n| n.id.0);
-        let now = world.resource::<crate::sim::SimTime>().now.as_secs_f64();
         let rec = match uid.map_or(restore::Due::Run, |u| restore::take(world, u, now)) {
             restore::Due::Wait => {
                 trace::record(world, e);
@@ -248,7 +264,8 @@ pub fn frame(world: &mut World) {
             restore::Due::Enter(r) => Some(*r),
             restore::Due::Run => None,
         };
-        crate::rand::with_scope(world, uid, |w| host::tick(w, e, &mut ai, &grids, &mut layers, rec));
+        let queued = uid.is_none_or(|u| queue::runs(world, u, now));
+        crate::rand::with_scope(world, uid, |w| host::tick(w, e, &mut ai, &grids, &mut layers, rec, queued));
         trace::record(world, e);
     }
     trace::flush(world);

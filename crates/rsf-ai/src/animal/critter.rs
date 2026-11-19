@@ -28,10 +28,11 @@ pub struct Mind {
     pub last_interest: f32,
 }
 
-/// The states' names (their serialized `Name`s; the containers' are InitShared's).
+/// The states' names: vanilla's `FSMStateBase.Name` (an empty serialized `_Name` falls back to the
+/// class name: tool5's watch shows `PlayRandomAnimation`); the containers' are InitShared's.
 pub mod names {
     pub const WAIT: &str = "WaitForNavMesh";
-    pub const IDLE: &str = "Idle";
+    pub const IDLE: &str = "PlayRandomAnimation";
     pub const ROAM: &str = "Roam";
     pub const FLEE: &str = "Flee";
     pub const STARTLE: &str = "Startle";

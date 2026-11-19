@@ -19,6 +19,8 @@ pub enum V {
     Floats(Vec<f32>),
     /// Already encoded (rsf-io's traced values).
     Json(Value),
+    /// `+rsf.trace` only: resolved to a net id at the step's end (`trace::flush`).
+    Ent(Entity),
 }
 
 pub fn bits(f: f32) -> String {
@@ -42,6 +44,7 @@ impl V {
             V::F64(d) => Value::String(format!("0x{:016x}", d.to_bits())),
             V::Floats(fs) => Value::Array(fs.iter().map(|&f| Value::String(bits(f))).collect()),
             V::Json(v) => v.clone(),
+            V::Ent(e) => Value::String(format!("e{e}")),
         }
     }
 }

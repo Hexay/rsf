@@ -133,6 +133,9 @@ pub fn install_free(world: &mut World) {
     crate::spawn_group::junk::install(world);
     install_start_invokes(world);
     crate::spawn_group::tick::install(world);
+    if !world.get_resource::<crate::persist::Persist>().is_some_and(|p| p.loaded) {
+        crate::spawn_group::tick::initial_spawn(world);
+    }
 }
 
 /// `TOD_Time.timeFraction` at the det run's start (det.jsonl start record `todfrac`, f32 bits).

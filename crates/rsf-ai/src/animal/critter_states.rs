@@ -47,7 +47,7 @@ impl RandomIdle {
     /// port: Rust.Ai.Gen2.State_PlayRandomAnimation.OnStateEnter
     pub fn enter(&mut self, env: &mut impl AnimalEnv) -> Status {
         if !self.clips.is_empty() {
-            let i = env.draw_int("ArrayEx.GetRandom", 0, self.clips.len() as i32);
+            let i = env.draw_int("State_PlayRandomAnimation.OnStateEnter", 0, self.clips.len() as i32);
             let c = self.clips[i as usize].clone();
             self.anim = Some(env.play_montage(&c, 1.0, true));
         }

@@ -1,0 +1,35 @@
+note = "repro animals.txt after a reboot, watch on rabbits/squirrels, tap with Gen2PhaseTap + PRA site"
+source = "out/botfarm/npc46/r2"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+frame_grid = true
+
+[files]
+"probe.jsonl" = "a74c0bd2a61f7fd3887b4432756584b560b565912db6da16a2bd9c63d922bd19"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "aee3e9b7f82f864545573af6a1291d0022cf5ecd81656830966bfb12541be0b5"
+"tap.jsonl" = "3b947463644d740277e8ea0d9a5b11c1ae902d45d497c99ea43616c648e1c173"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "f9d7eaa6eae2610b39d9e2ea627cad77770fcfc79a4c2615fb64877d1e20c2c5"
+"window.end.sav" = "55761bbfc53abf48d451f46382509cc1518059d3ba8d7b01ee8c385f24506a84"
+"window.navmesh" = "1b40f13eac38aed24c03be1174095c7795bdcd6f13a48d42a3a7debb9b188b55"
+"window.sav" = "1252c1be098f4953388acd3bbfb77af95defb0d3829acaaccfa0661ad27eee4b"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 86
+absent = []
+causes = [
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
+    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
+]
+accepted = ["new entry: baseline under live_animals (Gen2 brains live, critters pinned) — let through: differ 2>0; state≠ 86>84"]

@@ -41,7 +41,7 @@ pub struct Ab<'a> {
 }
 
 fn same_place(x: &Rec, y: &Rec) -> bool {
-    x.site == y.site && x.source == y.source && x.at == y.at
+    x.site == y.site && x.source == y.source && x.at_file() == y.at_file()
 }
 
 /// The first index where `a` and `b` part under `same`, and how.
@@ -56,7 +56,7 @@ fn part(a: &[&Rec], b: &[&Rec], same: impl Fn(&Rec, &Rec) -> bool) -> Option<Par
         Kind::OnlyB(b.len() - i)
     } else if i >= b.len() {
         Kind::OnlyA(a.len() - i)
-    } else if a[i].site == b[i].site && a[i].at == b[i].at {
+    } else if a[i].site == b[i].site && a[i].at_file() == b[i].at_file() {
         Kind::Changed
     } else if let Some(j) = (1..=LOOKAHEAD).find(|&j| b.len() > i + j && lines_up(&a[i..], &b[i + j..])) {
         Kind::OnlyB(j)

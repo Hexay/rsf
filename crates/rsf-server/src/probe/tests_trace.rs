@@ -1,4 +1,4 @@
-use bevy_ecs::prelude::World;
+use bevy_ecs::prelude::{Entity, World};
 use serde_json::{Value, json};
 
 use super::tests::{Sink, lines};
@@ -30,9 +30,39 @@ fn world(probes: &str, trace: &str) -> (World, Sink, Sink) {
     w.insert_resource(SimTime { now: std::time::Duration::from_millis(1500), frame: 40, ..Default::default() });
     w.insert_resource(Probes::new(ProbeConfig::parse(probes).unwrap(), 1000.0, Box::new(ps.clone())));
     let tc = ProbeConfig::parse(trace).unwrap();
-    assert_eq!(arm(&tc), ["T.Leaf"]);
-    w.insert_resource(Trace(Probes::new(tc, 1000.0, Box::new(ts.clone()))));
+    assert_eq!(arm(&tc).len(), tc.0.len());
+    w.insert_resource(Trace::new(tc, 1000.0, Box::new(ts.clone())));
     (w, ps, ts)
+}
+
+/// port: T.Hurt — traced with entities.
+#[hit]
+fn hurt(target: Entity, attacker: Option<Entity>, amount: f32) -> Option<Entity> {
+    let _ = amount;
+    attacker.or(Some(target))
+}
+
+#[test]
+fn trace_records_entity_params_and_result_as_net_ids_with_ent_from_the_first() {
+    let (mut w, ps, ts) = world("[[probe]]\nfn = \"T.Hurt\"\n", "[[probe]]\nfn = \"T.Hurt\"\n");
+    w.insert_resource(crate::entity::NetIndex::default());
+    let net = |id| crate::entity::Networkable { id: crate::entity::NetId(id), prefab_id: 1, group: None, creation_frame: 0 };
+    let (a, b) = (w.spawn(net(41)).id(), w.spawn(net(42)).id());
+    let gone = w.spawn_empty().id();
+    {
+        let _s = scope(&w);
+        hurt(a, Some(b), 2.0);
+        hurt(gone, None, 1.0);
+    }
+    assert!(lines(&ts).is_empty(), "entities wait for the step's end");
+    super::trace::flush(&w);
+    let got = lines(&ts);
+    assert_eq!(got.len(), 2);
+    assert_eq!(got[0]["ent"], json!(41));
+    assert_eq!(got[0]["pt"], Value::Null, "no replay pins");
+    assert_eq!(got[0]["v"], json!({ "target": 41, "attacker": 42, "amount": "0x40000000", "ret": 42 }));
+    assert_eq!(got[1]["v"]["target"], json!(format!("e{gone}")));
+    assert!(lines(&ps).iter().all(|r| r["v"].get("target").is_none()), "probe records never carry entities");
 }
 
 #[test]
@@ -43,6 +73,7 @@ fn trace_records_an_armed_hit_fn_with_its_callers_and_leaves_the_probes_alone() 
         top(0.5);
         leaf(1.0, 3);
     }
+    super::trace::flush(&w);
     assert!(lines(&ps).is_empty());
     let got = lines(&ts);
     assert_eq!(got.len(), 1, "when.args keeps n = 3, within T.Mid only: {got:?}");

@@ -53,6 +53,12 @@ impl Rec {
         self.source.as_deref().unwrap_or("vanilla")
     }
 
+    /// `at` without its line: a one-line source shift between two builds is the same place.
+    pub fn at_file(&self) -> Option<&str> {
+        let at = self.at.as_deref()?;
+        Some(at.rsplit_once(':').filter(|(_, l)| !l.is_empty() && l.bytes().all(|b| b.is_ascii_digit())).map_or(at, |(f, _)| f))
+    }
+
     /// `at` and `sys`, for a report line.
     pub fn place(&self) -> String {
         let at = self.at.as_deref().unwrap_or("?");

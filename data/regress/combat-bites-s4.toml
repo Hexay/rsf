@@ -26,7 +26,7 @@ console = false
 [expect]
 max_differ = 143
 max_unmapped = 14
-max_kicked = 1
+max_kicked = 0
 max_unequal_probes = 4063
 absent = [
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
