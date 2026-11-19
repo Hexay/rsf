@@ -21,7 +21,7 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 74
+max_differ = 72
 max_unmapped = 2
 max_kicked = 2
 max_unequal_probes = 1675
@@ -141,6 +141,8 @@ absent = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no container #",
     "rpc server_switchammoto missing destroy @ ballistagun.static.entity: MoveItem: no item #",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "World missing rpc client_receiveteaminfo @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
@@ -149,7 +151,6 @@ causes = [
     "ConsoleCommand extra effect generic1 @ -: -",
     "ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra rpc cl_stopmontage @ -: -",
-    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
@@ -181,7 +182,6 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "World missing rpc client_receiveteaminfo @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc cancelclicked extra rpc updateditemcontainer @ modular_car_1mod_trade: ShopFront.CancelClicked: IsVisible(#.#)",
     "rpc doplace missing console chat.add @ building_planner.entity: -",
     "rpc itemcmd extra effect generic1 @ -: -",

@@ -21,7 +21,7 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 76
+max_differ = 75
 max_unmapped = 4
 max_kicked = 1
 max_unequal_probes = 0
@@ -102,6 +102,7 @@ absent = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: player hurt: # type # health # [player #]",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_requesttrees extra spawn bear @ tree_manager: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: player hurt: #.# type # health #.# [player #]",
@@ -113,7 +114,6 @@ causes = [
     "ConsoleCommand missing console player.cinematic_play @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing effect confetticannon blast @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect generic1 @ -: ClanManager.Server_SetMotd: CallsPerSecond(#)",
     "ConsoleCommand missing effect generic1 @ -: player hurt: # type # health # [player #]",
