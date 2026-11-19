@@ -64,7 +64,7 @@ fn server_update(m: &mut PlayerModifiers, now: f64, rate: f64, alive: bool) {
 /// port: BaseModifiers.TickModifiers — last to first; the yields run at the digestion time
 /// rate; an expired one (`Duration > 0`) goes.
 #[crate::probe::hit]
-pub(super) fn tick_modifiers(m: &mut PlayerModifiers, delta: f64) {
+pub fn tick_modifiers(m: &mut PlayerModifiers, delta: f64) {
     for i in (0..m.all.len()).rev() {
         let kind = m.all[i].kind;
         let rate = if digestion_compatible(kind) { m.get_value(Type::DIGESTION_BOOST_TIME_MOD, 1.0) } else { 1.0 };

@@ -235,8 +235,3 @@ pub fn user(world: &World, e: Entity) -> Option<u64> {
 pub fn ent(world: &World, e: Entity) -> Option<u64> {
     world.get::<crate::entity::Networkable>(e).map(|n| n.id.0)
 }
-
-#[cfg(test)]
-mod tests;
-#[cfg(test)]
-mod tests_trace;

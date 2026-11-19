@@ -1,0 +1,39 @@
+use rsf_server::rand::shared::*;
+use rsf_server::determinism::census::Draw;
+
+fn draw(key: &str, n: u32) -> Draw {
+    Draw { f: 0, site: key.into(), key: key.into(), s0: [n; 4], ent: 0 }
+}
+
+#[test]
+fn an_owner_skips_other_npcs_draws() {
+    let fill = vec![Draw { ent: 7, ..draw("T", 1) }, Draw { ent: 9, ..draw("T", 2) }, draw("T", 3)];
+    let mut s = Shared::new(1, 0, fill);
+    s.owner = 9;
+    s.seek(0, "T", 1);
+    assert_eq!(s.g.s, [2; 4]);
+    s.seek(0, "T", 1);
+    assert_eq!(s.g.s, [3; 4], "an unowned draw fits anyone");
+    s.owner = 0;
+    s.seek(0, "T", 1);
+    assert_eq!(s.g.s, [1; 4]);
+}
+
+#[test]
+fn a_call_takes_each_of_its_draws() {
+    let fill = vec![draw("V", 1), draw("V", 2), draw("V", 3), draw("X", 4), draw("V", 5)];
+    let mut s = Shared::new(1, 0, fill);
+    s.seek(0, "V", 3);
+    assert_eq!(s.g.s, [1; 4]);
+    s.seek(0, "V", 1);
+    assert_eq!(s.g.s, [5; 4], "the first call's three draws are taken");
+}
+
+#[test]
+fn queue_draws_are_the_last_update_run() {
+    let u = SERVER_UPDATE;
+    let fill = vec![draw(u, 1), draw("AI", 2), draw(u, 3), draw(u, 4), draw("Junk", 5)];
+    let mut s = Shared::new(1, 0, fill);
+    assert_eq!(s.queue_draws(0), vec![[3; 4], [4; 4]]);
+    assert!(s.queue_draws(0).is_empty(), "taken");
+}

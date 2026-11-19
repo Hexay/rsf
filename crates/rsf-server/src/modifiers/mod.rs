@@ -6,10 +6,8 @@
 //! `item_mod` (teas). TODO the other effects (max health, move speed, clotting, radiation,
 //! comfort, temperature), darts, snake hazards, siege/horse interactions.
 
-mod save;
-#[cfg(test)]
-mod tests;
-mod tick;
+pub mod save;
+pub mod tick;
 
 use std::collections::BTreeMap;
 

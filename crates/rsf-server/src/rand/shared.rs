@@ -16,7 +16,7 @@ use crate::determinism::census::Draw;
 use crate::sim::SimTime;
 
 /// The census key of draws in `ServerMgr.Update` no patched callee owns.
-const SERVER_UPDATE: &str = "ServerMgr.Update";
+pub const SERVER_UPDATE: &str = "ServerMgr.Update";
 
 #[derive(Resource, Debug)]
 pub struct Shared {
@@ -33,7 +33,7 @@ pub struct Shared {
     /// tools/tap RandIsolate's per-type streams (the census sees none of their draws).
     isolated: HashMap<&'static str, UnityRandom>,
     /// Vanilla's id of the NPC whose brain draws now ([`with_owner`]; 0 = any draw of the key).
-    owner: u64,
+    pub owner: u64,
 }
 
 impl Shared {
@@ -51,7 +51,7 @@ impl Shared {
     /// Positions the stream for ours' `n` draws of `key` (one call) at census frame `f`: vanilla's
     /// first draw of `key` that frame ours hasn't taken, in any order (ours' list order may
     /// differ); it and the next `n - 1` of `key` are taken.
-    fn seek(&mut self, f: i64, key: &str, n_draws: usize) {
+    pub fn seek(&mut self, f: i64, key: &str, n_draws: usize) {
         if self.fill.is_empty() {
             return;
         }
@@ -179,46 +179,4 @@ pub fn isolated_range(world: &mut World, ty: &'static str, site: &str, min: f32,
 fn isolate_key(ty: &str) -> i32 {
     let v = crate::determinism::start::phase(ty) * 2_147_483_648.0;
     if v >= 2_147_483_648.0 { i32::MIN } else { v as i32 }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn draw(key: &str, n: u32) -> Draw {
-        Draw { f: 0, site: key.into(), key: key.into(), s0: [n; 4], ent: 0 }
-    }
-
-    #[test]
-    fn an_owner_skips_other_npcs_draws() {
-        let fill = vec![Draw { ent: 7, ..draw("T", 1) }, Draw { ent: 9, ..draw("T", 2) }, draw("T", 3)];
-        let mut s = Shared::new(1, 0, fill);
-        s.owner = 9;
-        s.seek(0, "T", 1);
-        assert_eq!(s.g.s, [2; 4]);
-        s.seek(0, "T", 1);
-        assert_eq!(s.g.s, [3; 4], "an unowned draw fits anyone");
-        s.owner = 0;
-        s.seek(0, "T", 1);
-        assert_eq!(s.g.s, [1; 4]);
-    }
-
-    #[test]
-    fn a_call_takes_each_of_its_draws() {
-        let fill = vec![draw("V", 1), draw("V", 2), draw("V", 3), draw("X", 4), draw("V", 5)];
-        let mut s = Shared::new(1, 0, fill);
-        s.seek(0, "V", 3);
-        assert_eq!(s.g.s, [1; 4]);
-        s.seek(0, "V", 1);
-        assert_eq!(s.g.s, [5; 4], "the first call's three draws are taken");
-    }
-
-    #[test]
-    fn queue_draws_are_the_last_update_run() {
-        let u = SERVER_UPDATE;
-        let fill = vec![draw(u, 1), draw("AI", 2), draw(u, 3), draw(u, 4), draw("Junk", 5)];
-        let mut s = Shared::new(1, 0, fill);
-        assert_eq!(s.queue_draws(0), vec![[3; 4], [4; 4]]);
-        assert!(s.queue_draws(0).is_empty(), "taken");
-    }
 }

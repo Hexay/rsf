@@ -5,8 +5,6 @@ pub mod dotnet_sort;
 pub mod mathf;
 pub mod rot;
 pub mod unity;
-#[cfg(test)]
-mod unity_tests;
 
 use rsf_proto::generated::unityengine::Vector3;
 

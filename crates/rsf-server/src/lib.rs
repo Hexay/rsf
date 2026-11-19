@@ -5,7 +5,6 @@
 //! Layers: `net` (transport bridge) → `conn` (connection lifecycle, ports of `ServerMgr`,
 //! `ConnectionAuth`) → `entity` (networkables, visibility, players) → `world` (the loaded map).
 //! `sim` assembles the World and schedules; `runtime` wires threads and channels.
-#![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 pub mod admin;
 pub mod animal;

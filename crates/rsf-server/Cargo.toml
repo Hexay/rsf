@@ -5,6 +5,17 @@ edition.workspace = true
 version.workspace = true
 publish.workspace = true
 
+# Every test lives in tests/: a lib test target would recompile the whole lib under cfg(test) on each
+# edit (docs/server/SERVER.md § Tests). The one doctest is `ignore`.
+[lib]
+test = false
+doctest = false
+
+[[bin]]
+name = "rsf-server"
+path = "src/main.rs"
+test = false
+
 [features]
 default = ["steam"]
 # `+rsf.auth steam` (Steamworks game server); steam_api64.dll is delay-loaded (build.rs).

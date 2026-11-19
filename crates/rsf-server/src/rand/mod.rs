@@ -42,9 +42,9 @@ pub type Call = ([u32; 4], [u32; 4]);
 /// none) open only inside [`with_scope`] of that tag, and untagged ones only outside any; a
 /// site without tags opens its calls in order.
 #[derive(Debug, Default)]
-struct Site {
+pub struct Site {
     calls: VecDeque<(Call, u64)>,
-    live: Option<(UnityRandom, [u32; 4], u64)>,
+    pub live: Option<(UnityRandom, [u32; 4], u64)>,
     /// Calls opened so far (the live one is `opened - 1`).
     opened: usize,
     tagged: bool,
@@ -53,7 +53,7 @@ struct Site {
 /// The recording's calls per site, in order (`rsf.pins` `draws`).
 #[derive(Resource, Debug, Default)]
 pub struct Draws {
-    sites: HashMap<String, Site>,
+    pub sites: HashMap<String, Site>,
     cursor: Option<[u32; 4]>,
     scope: u64,
 }
@@ -287,6 +287,3 @@ pub fn inside_unit_sphere(world: &mut World, site: &str) -> [f32; 3] {
         }
     })
 }
-
-#[cfg(test)]
-mod tests;
