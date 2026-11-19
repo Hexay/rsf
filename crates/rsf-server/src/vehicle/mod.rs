@@ -220,7 +220,6 @@ pub fn frame(world: &mut World) {
     catapult::frame(world);
     ram_attack::frame(world);
     ballista::frame(world);
-    hurt::frame(world);
     death::frame(world);
     pins::frame(world);
 }

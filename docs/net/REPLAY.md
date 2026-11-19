@@ -154,6 +154,9 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     at boot with a uid below the .sav's newest, so alive when it was written yet absent) or loot /
     an `ItemPickup` no population has (SpawnGroup spawns: radtown, junkpile contents) leaves the
     save list (`save_list::disable_saving`); prefab-level flags come from truth `unsaved.json`.
+    Pin `held` (`probe_held.rs`): an unsaved container's contents are not in the save but its
+    items' held entities can be (a junkpile crate's pager); the saved uids its probed `Kill`
+    cascade took down die with it (`loot::unsaved_held`).
   - `gone`: saved uids vanilla destroyed before the life (an earlier life's pickups, felled
     trees), killed at startup. With `--save-end`, uids vanilla's end save still holds are left
     out (`multi_pins::spare_survivors`): that `EntityDestroy` was a subscriber leave (held

@@ -50,7 +50,9 @@ and port sets `BOTFARM_REPRO_RUN=<name>` (state in `out/botfarm/<name>/`, lock o
 ## Scripts
 
 One step per line, `#` comments (`crates/rsf-client/src/bot/script.rs`):
-`template <name>` (any bot template: `siege`, `box_loot`, …) · `teleport <x> <z>` ·
+`only <bot> <step>` (that step for bot index `<bot>` alone, under `up --bots N`; e.g.
+`data/repro/car-calf.txt` places 3 bots apart) · `template <name>` (any bot template: `siege`,
+`box_loot`, …) · `teleport <x> <z>` ·
 `give <itemid> <amount>` · `drop <itemid> <amount>` (ItemCmd drop) · `console <command…>` · `box`
 (place a wooden box) · `open` (open the nearest storage container, end loot) · aimed at a prefab
 file name (`script_ent.rs`): `place <itemid> <prefab> [ahead]` (DoPlace on the ground),

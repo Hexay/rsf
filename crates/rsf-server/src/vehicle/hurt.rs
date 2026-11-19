@@ -6,7 +6,7 @@
 use bevy_ecs::prelude::*;
 
 use super::hurt_contents::Contents;
-use super::hurt_volume::{collider_on, hosts, hurt_prefab, occupants, triggers};
+use super::hurt_volume::{collider_on, hosts, hurt_prefab, occupants, speed_gated, triggers};
 use super::track::Track;
 use crate::combat::effects::impact_effect;
 use crate::combat::hit::HitInfo;
@@ -26,8 +26,6 @@ struct TriggerState {
     /// Inside but refused by a plugin's OnEntityEnter.
     refused: Vec<Entity>,
     next_tick: Option<f32>,
-    /// The overlap the previous physics step saw (it takes effect one step later).
-    seen: Vec<Entity>,
     /// When the trigger last went active (`OnEnable`: `timeSinceAcivation`), at a physics step;
     /// active at the first step ours saw = long active.
     active_since: Option<f32>,
@@ -45,8 +43,8 @@ struct PhysicsStep {
 }
 
 /// Whether a physics step falls in this frame; once per frame, here. Gotcha: trigger enter/leave
-/// callbacks run in the physics step (16 Hz) and see a tick's move a step later; evaluated per
-/// frame, ours ran ~60 ms ahead of vanilla's ticks (batch-3), one step late ~30 ms behind.
+/// callbacks run in the physics step (16 Hz); evaluated per frame, ours ran ~60 ms ahead of
+/// vanilla's ticks (batch-3).
 fn physics_step_due(world: &mut World) -> bool {
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut s) = world.get_resource_mut::<PhysicsStep>()
@@ -67,13 +65,17 @@ pub(crate) fn physics_stepped(world: &World) -> bool {
 }
 
 /// port: TriggerBase.OnEntityEnter/Leave (each physics step) + OnObjects/OnEmpty. The `OnTick`
-/// invokes they start run later in the frame ([`ticks`]).
+/// invokes they start run later in the frame ([`ticks`]). Runs before the frame's messages: a car
+/// spawned in a step's frame is entered at the next step (phase-terrainslice-s1).
 #[crate::probe::hit]
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     if !physics_step_due(world) {
         return;
     }
+    let pinned_now = crate::populate::pinned::clock(world);
+    let reentered = pinned_now.map_or(Vec::new(), |c| super::hurt_pins::npc_enters(world, c));
+    let npc_may_enter = pinned_now.is_none_or(|c| super::hurt_pins::npc_may_enter(world, c));
     for (_, host) in hosts(world) {
         let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
         let list = triggers(world, host);
@@ -83,13 +85,34 @@ pub fn frame(world: &mut World) {
             st.active_since = if *on { Some(st.active_since.unwrap_or(first)) } else { None };
             st.stepped = true;
             // `SetActive` toggles in FixedUpdate, before the step's overlap: it applies at once
-            // (an off trigger empties), only the occupants' positions lag a step.
+            // (an off trigger empties). Enters land in the step itself (deaths4-sleeperwound-s23:
+            // vanilla's ram repel enters at fixed step 734.0, a step lag put ours at 734.0625).
             let now_inside = occupants(world, host, t);
-            let seen = std::mem::replace(&mut st.seen, now_inside);
-            let overlap: Vec<Entity> = if *on { seen.into_iter().filter(|&p| collider_on(world, p)).collect() } else { Vec::new() };
             let was: Vec<Entity> = st.entered.iter().map(|(p, _)| p).collect();
+            let gate = pinned_now.filter(|_| speed_gated(world, host, t));
+            let may_enter = |p: Entity| match (gate, world.get::<crate::entity::player::Player>(p)) {
+                (None, _) => true,
+                (Some(c), Some(pl)) => super::hurt_pins::player_may_enter(world, c, pl.userid),
+                (Some(_), None) => npc_may_enter,
+            };
+            let overlap: Vec<Entity> = if *on {
+                now_inside.into_iter().filter(|&p| collider_on(world, p) && (was.contains(&p) || may_enter(p))).collect()
+            } else {
+                Vec::new()
+            };
             let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::HurtNotChild, host, &was, &mut st.refused, overlap);
-            st.entered.retain(|p| inside.contains(&p));
+            let left: Vec<Entity> = st
+                .entered
+                .iter()
+                .filter(|&(p, at)| at < now && world.get::<Networkable>(p).is_some_and(|n| reentered.contains(&n.id.0)))
+                .map(|(p, _)| p)
+                .collect();
+            st.entered.retain(|p| inside.contains(&p) && !left.contains(&p));
+            if st.entered.is_empty() {
+                // OnEmpty's CancelInvoke(OnTick) before the step's enters: a same-step swap restarts
+                // the ticks (drops-backpack-s21: a cow out, 22729 in, ticked at once at 423.540).
+                st.next_tick = None;
+            }
             for p in &inside {
                 st.entered.enter(*p, now);
             }
@@ -102,7 +125,7 @@ pub fn frame(world: &mut World) {
 
 /// port: BaseEntity.ForceUpdateTriggers (`MovePosition`'s) for the hurt triggers: the active ones
 /// the player left drop it, newly overlapped ones take it at once (a teleport onto a heli whose kill
-/// triggers are on dies in that frame's `OnTick`). The physics step's lagged overlap is told too.
+/// triggers are on dies in that frame's `OnTick`).
 #[crate::probe::hit]
 pub fn force_update(world: &mut World, player: Entity) {
     if !collider_on(world, player) {
@@ -114,15 +137,8 @@ pub fn force_update(world: &mut World, player: Entity) {
         let list = triggers(world, host);
         state.resize(list.len(), TriggerState::default());
         for ((t, on), st) in list.iter().zip(state.iter_mut()) {
-            // An off trigger still tracks the overlap (as `frame` does): a pinned enter next step
-            // takes a player teleported in while it was off.
-            let overlaps = occupants(world, host, t).contains(&player);
-            let inside = *on && overlaps;
+            let inside = *on && occupants(world, host, t).contains(&player);
             let was = st.entered.contains(player);
-            st.seen.retain(|&p| p != player);
-            if overlaps {
-                st.seen.push(player);
-            }
             if was && !inside {
                 st.entered.retain(|p| p != player);
             } else if inside && !was && !st.refused.contains(&player) {
@@ -151,7 +167,6 @@ pub fn remove_from_triggers(world: &mut World, player: Entity) {
     for mut s in q.iter_mut(world) {
         for st in s.0.iter_mut() {
             st.entered.retain(|p| p != player);
-            st.seen.retain(|&p| p != player);
             st.refused.retain(|&p| p != player);
         }
     }
@@ -174,7 +189,7 @@ pub fn ticks(world: &mut World) {
             }
             let next = *st.next_tick.get_or_insert(now);
             if next <= now {
-                st.next_tick = Some(next + 1.0 / t.tick_rate);
+                st.next_tick = Some(crate::entity::invoke_handler::reschedule(now, next, 1.0 / t.tick_rate));
                 if st.active_since.is_some_and(|a| now - a < t.activation_delay) {
                     continue;
                 }
@@ -216,8 +231,11 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
         return;
     }
     // A player stands upright: its up is world up.
-    let up = rotation_of(world, host).mul_native(t.rotation).rotate(rsf_physics::v3(0.0, 1.0, 0.0));
-    if t.require_up_axis && up.y < 0.0 {
+    let y = rsf_physics::v3(0.0, 1.0, 0.0);
+    let up = rotation_of(world, host).mul_native(t.rotation).rotate(y);
+    let player_type = world.get::<crate::entity::player::Player>(player).is_some();
+    let own_up = if player_type { y } else { rotation_of(world, player).rotate(y) };
+    if t.require_up_axis && up.dot(own_up) < 0.0 {
         return;
     }
     let mut amount = t.damage_per_second / t.tick_rate;
@@ -227,9 +245,14 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
     if t.use_source_multiplier && user {
         amount *= speed(world, host).abs();
     }
+    if super::hurt_volume::is_npc(world, player) {
+        amount *= t.npc_multiplier;
+    }
     let Some(pos) = world.get::<Transform>(player).map(|tf| rsf_physics::Vec3::from(tf.position)) else { return };
-    let at = pos + rsf_physics::v3(0.0, 1.0, 0.0);
-    let flesh = world.resource::<StringPool>().get("Flesh");
+    let at = pos + y;
+    // `item is BasePlayer || item is BaseNpc`: a Gen2 animal (`BaseNPC2`) hits no material.
+    let flesh_hit = player_type || crate::npc::is(world, player) || super::prefab(world, player).is_some_and(|p| p.is("BaseNpc"));
+    let flesh = if flesh_hit { world.resource::<StringPool>().get("Flesh") } else { 0 };
     let driver = if user {
         super::seats_of(world, host)
             .into_iter()
@@ -248,7 +271,7 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
     info.hit_position_local = rsf_physics::v3(0.0, 1.0, 0.0);
     info.hit_normal_world = rsf_physics::v3(0.0, 1.0, 0.0);
     info.hit_material = flesh;
-    crate::combat::player::on_attacked(world, player, &mut info);
+    crate::melee::on_attacked(world, player, &mut info);
     if t.hit_impacts && world.get_entity(player).is_ok() {
         impact_effect(world, &info, None);
     }

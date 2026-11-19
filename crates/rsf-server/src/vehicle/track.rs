@@ -15,6 +15,9 @@ use crate::entity::{NetId, NetIndex, Networkable, Transform, colliders};
 use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 
+/// How long after a physics step its poses are stamped, at most (pins' clock).
+const STEP_STAMP_LAG: f64 = 0.010;
+
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct StepPin {
     pub t: f64,
@@ -60,7 +63,7 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     let spawn = k.at.map(|t| StepPin { t, pos: k.spawn, rot: [0.0; 3], group: None });
     let last_step = (!k.moving_at_save).then(|| k.steps.back().map(|s| s.t));
     let mut ent = world.entity_mut(e);
-    ent.insert((Track(k.steps, None, spawn, None, None), super::track_sends::OwnSend::default()));
+    ent.insert((Track(k.steps, None, spawn, None), super::track_sends::OwnSend::default()));
     if !k.updates.is_empty() {
         ent.insert(UpdatePins(k.updates));
     }
@@ -73,21 +76,15 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     super::track_pins::claim_stationary(world, e, k.stationary, last_step);
 }
 
-/// The poses still to come; the last one applied (pins' clock), the velocity it implies and the
-/// one the pose before implied.
+/// The poses still to come; the last one applied (pins' clock) and the velocity it implies.
 #[derive(Component, Debug, Clone, Default)]
-pub struct Track(VecDeque<StepPin>, Option<f64>, Option<StepPin>, Option<rsf_physics::Vec3>, Option<rsf_physics::Vec3>);
+pub struct Track(VecDeque<StepPin>, Option<f64>, Option<StepPin>, Option<rsf_physics::Vec3>);
 
 impl Track {
-    /// The body's velocity while it moves (`None` at rest).
+    /// The body's velocity while it moves (`None` at rest): the `linearVelocity` the next
+    /// FixedUpdate sees, the last step's move / dt.
     pub fn velocity(&self) -> Option<rsf_physics::Vec3> {
         self.3
-    }
-
-    /// The velocity the body carried into the pose before the current one: what a FixedUpdate
-    /// sees before the step that moved it here (`linearVelocity` = the last step's move / dt).
-    pub fn velocity_before(&self) -> Option<rsf_physics::Vec3> {
-        self.4
     }
 
     /// Unseen after a recorded pose: its velocity expired.
@@ -226,17 +223,24 @@ pub fn frame(world: &mut World) {
         claim_saved(world);
     }
     claim_pending(world, t);
+    // A step's pose is stamped a few ms after the step, still in its frame; vanilla's later
+    // frame work (hurt `OnTick` kills) sees it (clocks3-loot-s30: stamp +5.8 ms, attackerDistance).
+    // Gotcha: not a Ballista's: its riderless gun's pinned ticks aim at the stamped pose
+    // (social2-lootcountdowns-s23 gun 37120: vanilla's ClampYaw runs match only that).
+    let lag = if super::hurt::physics_stepped(world) { STEP_STAMP_LAG } else { 0.0 };
     let mut due: Vec<(u64, Entity, Vec<StepPin>)> = Vec::new();
-    with_query::<(Entity, &Networkable, &mut Track), (), _>(world, |q, world| take_due_steps(q.iter_mut(world), t, &mut due));
+    with_query::<(Entity, &Networkable, &mut Track, Has<GunTicks>), (), _>(world, |q, world| {
+        take_due_steps(q.iter_mut(world).map(|(e, n, tr, gun)| (e, n, tr, if gun { t } else { t + lag })), &mut due);
+    });
     due.sort_unstable_by_key(|d| d.0);
     for (e, s) in due.into_iter().flat_map(|(_, e, steps)| steps.into_iter().map(move |s| (e, s))) {
         pose(world, e, &s);
     }
 }
 
-/// Each track's poses due at `t`, consumed, with its velocity estimates updated.
-fn take_due_steps<'a>(tracks: impl Iterator<Item = (Entity, &'a Networkable, Mut<'a, Track>)>, t: f64, due: &mut Vec<(u64, Entity, Vec<StepPin>)>) {
-    for (e, n, mut tr) in tracks {
+/// Each track's poses due at its `t`, consumed, with its velocity estimates updated.
+fn take_due_steps<'a>(tracks: impl Iterator<Item = (Entity, &'a Networkable, Mut<'a, Track>, f64)>, due: &mut Vec<(u64, Entity, Vec<StepPin>)>) {
+    for (e, n, mut tr, t) in tracks {
         let mut steps = Vec::new();
         while tr.0.front().is_some_and(|s| s.t <= t) {
             steps.extend(tr.0.pop_front());
@@ -244,19 +248,13 @@ fn take_due_steps<'a>(tracks: impl Iterator<Item = (Entity, &'a Networkable, Mut
         if let Some(&last) = steps.last() {
             let p = |s: &StepPin| rsf_physics::v3(s.pos[0], s.pos[1], s.pos[2]);
             let vel = |q: Option<StepPin>, s: &StepPin| q.filter(|q| s.t > q.t).map(|q| (p(s) - p(&q)) * (1.0 / (s.t - q.t) as f32));
-            let len = steps.len();
-            let prev = if len > 1 { Some(steps[len - 2]) } else { tr.2 };
-            tr.4 = match len {
-                1 => tr.3,
-                _ => vel(if len > 2 { Some(steps[len - 3]) } else { tr.2 }, &steps[len - 2]),
-            };
+            let prev = if steps.len() > 1 { Some(steps[steps.len() - 2]) } else { tr.2 };
             tr.3 = vel(prev, &last);
             tr.1 = Some(t);
             tr.2 = Some(last);
             due.push((n.id.0, e, steps));
         } else if tr.1.is_none_or(|m| t - m > MOVING_WINDOW) {
             tr.3 = None;
-            tr.4 = None;
         }
     }
 }
