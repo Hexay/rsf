@@ -43,4 +43,17 @@ fix-harness 4ded383a). Rust side: harness1, research/harness-handover.md on fix-
 Scenario changes: doors.txt gains d9 + code lock lk (whitelisted pl, p2 not); `rsf.auth <codelock> <player>`
 adds to `whitelistPlayers`. Runner: SYSTEM=x … PROBES=data/vector-probes/server/x.toml on install
 clone `rust-builds/26139947-harnesscap`, port 29440, raw probe.jsonl in `out/vectors/server-<x>/`.
-Status / counts: see the end of this file.
+Extraction used harness1's uncommitted save-aware rsf-vectors (copied into a temp worktree);
+this branch's own `vectors` bin drops `save`, so re-extract after fix-harness lands:
+`vectors out/vectors/server-<x>/probe.jsonl --out data/vectors/server/<x> --cap 24 --per-shape 2`.
+
+| fn | calls | vectors | pre saves | post saves (changed) |
+|---|---|---|---|---|
+| CCTV_RC.SetLookingAtPoint | 4 | 2 | 2 | 2 |
+| CodeLock.TryUnlock (noop, not listed, unlock) | 3 | 3 | 6 | 1 |
+| AutoTurret.IdleTick | 1154 | 10 | 10 | 8 |
+| BaseCombatEntity.DoRepair | 22 | 15 | 30 | 18 |
+| MiningQuarry.EngineSwitch | 16 | 5 | 20 | 10 |
+
+No probe in these files has callees probed, so `calls` is empty everywhere. The doors run took
+6592 s of server wall for 800 frames (others ran 70–110 s); cause not looked at (host load?).
