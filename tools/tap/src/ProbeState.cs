@@ -19,7 +19,7 @@ namespace Rsf.Tap
         public string[][] Graph;
         public (string Key, Func<object> Get)[] Statics;
         public Func<object>[] Roots;
-        public bool Clock, Rng, Invokes;
+        public bool Clock, Rng, Invokes, Save;
 
         public const int MaxNodes = 64;
 
@@ -37,6 +37,7 @@ namespace Rsf.Tap
                 Clock = s.Clock,
                 Rng = s.Rng,
                 Invokes = s.Invokes,
+                Save = s.Save,
             };
         }
 
@@ -101,6 +102,7 @@ namespace Rsf.Tap
             if (self != null) yield return self;
             foreach (var a in args)
                 if (a is BaseNetworkable) yield return a;
+                else if (a is BaseEntity.RPCMessage m && m.player != null) yield return m.player;
             foreach (var r in v.Roots)
                 foreach (var t in Targets(r()))
                     yield return t;
@@ -175,6 +177,11 @@ namespace Rsf.Tap
                 Field(sb, ref first, key, ProbeValue.Walk(o, members, 0));
             }
             sb.Append('}');
+            if (v.Save && o is BaseNetworkable n)
+            {
+                if (n.IsDestroyed || n.net == null) sb.Append(",\"destroyed\":true");
+                else sb.Append(",\"save\":\"").Append(EntitySave.Base64(n)).Append('"');
+            }
             if (inv != null)
             {
                 sb.Append(",\"inv\":");
