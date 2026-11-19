@@ -24,7 +24,7 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 76
+max_differ = 74
 max_unmapped = 9
 max_kicked = 5
 max_unequal_probes = 0
@@ -457,17 +457,19 @@ absent = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console echo @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — PedalTrike.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
+    "ConsoleCommand extra destroy bandage.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra spawn generic_deploy @ -: -",
+    "rpc moveitem extra destroy @ -: MoveItem: no item #",
+    "rpc onfeedbackreport missing position generic_world @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand extra destroy bandage.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy bear @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra effect decal_stab_flesh_01 @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand extra effect decal_stab_flesh_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "ConsoleCommand extra spawn generic_deploy @ -: -",
     "ConsoleCommand extra voice 0 @ -: -",
     "ConsoleCommand missing console echo @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — PedalTrike.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
@@ -495,11 +497,10 @@ causes = [
     "rpc itemcmd missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy pistol_revolver.entity @ -: bite # → #: target not spawned",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
-    "rpc moveitem extra destroy @ -: MoveItem: no item #",
     "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no item #",
     "rpc moveitem missing destroy @ -: MoveItem: no container #",
     "rpc moveitem missing rpc signalfromserverex @ -: MoveItem: no item #",
-    "rpc onfeedbackreport missing position generic_world @ -: -",
+    "rpc onfeedbackreport extra destroy player @ -: -",
     "rpc playerattack extra spawn codelockedhackablecrate_ghostship @ player: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
     "rpc rpc_keepalive extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

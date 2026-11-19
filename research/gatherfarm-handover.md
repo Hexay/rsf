@@ -1,4 +1,62 @@
-# gatherfarm handover (2026-11-19, twenty-seventh pass: gatherfarm26 on fix-gatherfarm26)
+# gatherfarm handover (2026-11-19, twenty-ninth pass: gatherfarm28 on fix-gatherfarm28)
+
+gatherfarm28 (fix-gatherfarm28 off fix-gatherfarm27-pin 99f93784; replaces it in the merge).
+No vanilla run (the window's probes answered). Scratch gf28/.
+- deaths4-sleeperwound-s23 (user 1 dead joins): a battering ram's PlayerRepelTrigger hurt ours'
+  player while asleep. Vanilla (window probe.jsonl): `StartSleeping` → `RemovePlayerRigidbody` →
+  `RemoveFromTriggers`: no Hurt/IsInterested for 24030 at the 352.80 tick (disconnected 352.716),
+  re-enter (`TriggerBase.OnEntityEnter`) at 352.934 after EndSleeping 352.929, so 353.80 is
+  inside `DamageDelay`. Ours kept it in `entered` (and the step's lagged `seen`): hurt at 27.55
+  between kick 27.468 and rejoin 27.57, died asleep. Fix: `vehicle::hurt::remove_from_triggers`
+  from `start_sleeping` and `on_disconnected`. Join 4 now alive (e1020 g+794 vs vanilla e1014);
+  differ 128→110, state 539→427 (trailer: its gone causes return as user 1 lives on).
+- Join 6 still dead: vanilla's 34759 disconnects at 388.3118 in the same frame its 1 Hz hurt
+  falls due (387.3115 + 1) and the kick runs first (not hurt); ours' tick frame is 63.0625 and
+  the kick packet 63.064, one frame later: dies first. Replay framing of a packet vs an invoke
+  due in vanilla's same frame; not fixed.
+- Wave 20261119-084836 regressions from gf27 (A/B master 2c152874 vs branch, accepted):
+  inv3-pickupeat-s13 22→23 (+rsf.trace on BaseMission fns: user 0 join 6's EnterGame moved
+  63.832→63.885, its at-once answer flushes the mission queue to waiter 29690 one action later;
+  `replay joins`: vanilla e394 then e599 FL +0.248, ours e396 +0.071[82] then FL +0.123: a dead
+  rejoin still one update early); siege-wire-s3 46→47 (user 1 join now vanilla's g+457, e237 FL
+  +0.224 vs +0.229, but vanilla leaves g-140 at +0.103 and g-88 at +0.125, ours g-228 in one frame
+  and ships 3 entities vanilla never sent: a later extra chicken destroy); social-relationships-s2
+  257→259 (user 5 join now vanilla's g+1023 g-229, FL +0.131 vs +0.140; ours' occlusion destroys
+  to that conn: vanilla 46, ours 201 master / 214 now).
+- Open: goals 2/3 of the brief untouched (frames-siege-r2 first batch; the two-frame group leave
+  above is the same family: vanilla's g-140 frame before the batch).
+- Tools: `replay probes --ent/--fn/--t` on the window answered goal 1 without a repro; `replay
+  joins` and `+rsf.trace` A/B named the wave rows. Missing: report diff between two runs (did it
+  by sed-normalizing report.txt); EntityDestroy ids per conn (decoded raw hex by hand).
+
+gatherfarm27 (fix-gatherfarm27 off 762eea5f). **Dead rejoins' EnterGame fixed.** Vanilla: clone
+26139947-gf2, down. Repro out/botfarm/repro-gf27 (r1 alive, r2 `--reset`), probes
+data/probes-respawngroup.toml. Scratch gf27/.
+- Cause (probes, r2): gf26's flag-order hypothesis was wrong (both set ReceivingSnapshot first).
+  Vanilla's `RespawnAt` → `SetParent(null)` → `UpdateNetworkGroup` at the *old* position (probe:
+  stack `SetParent < SetParent < RespawnAt`, group 1 → 272925930 = the extra ring's first
+  GroupEnter), then the new one. A fresh join's old position is `SpawnNewPlayer`'s own
+  FindSpawnPoint (PlayerInit stack `SpawnNewPlayer < ClientReady`), not the respawn point; ours
+  pinned both to the RespawnAt point. Its near ring's entities stay queued (no clear on leave):
+  two batches. Also: vanilla leaves Limbo at the join frame's UpdateSubscriptions
+  (OnNetworkGroupLeave group 1, stack `…UpdateSubscriptions < FinalizeTickParallel`): hardcoded
+  groups aren't restricted, `GetVisibleFrom` gives the globals only.
+- Fix: `respawn_at` runs `update_network_group` at `SetParent(null)`; pins `new_players`
+  (`plan::new_player_point`, consumed by `spawn_new_player`); `visible_from` of a hardcoded group
+  = globals. join-metab-dead: groups equal vanilla per frame, EnterGame +0.333/+0.192 vs vanilla
+  +0.337/+0.195 (was +0.208/+0.068).
+- Filtered regress (vs 762eea5f): join-metab-dead state 21→19, inv3-corpseuids 47→45,
+  deaths4-corpseorder 30→26, dropmove-holster 76→75; equal: join-metab-alive, ids2,
+  inv4-partialname, livestock. Accepted: deaths4-sleeperwound 123→128 (ours' joins 4/6 are dead
+  where vanilla's wake alive; leaving Limbo now drops their own RPCs), frames-siege-r2 16→17
+  (conn 2's teleport leave batches: vanilla 77, base 111/22, now 22/144; a batch-order effect).
+- Open: user 0's fresh join respawn lands +0.010 in ours vs vanilla's same frame; first-batch
+  entity counts differ (e997 vs e980 in frames-siege-r2 user 2, FL +0.202 vs +0.078: other
+  entities' groups); deaths4-sleeperwound joins 4/6 dead vs alive; remove-limit batch order.
+- Tools: probes `stack` + `within` answered the cause in one repro; `replay joins` checked each
+  step; firstdiv wire A/B only shows the first (join) difference. Missing: group ids in `replay
+  joins` (decoded GroupEnter ids by hand, scratch gsets.py); a per-conn GroupLeave/Destroy diff
+  between two of ours' runs.
 
 gatherfarm26 (fix-gatherfarm26 off 757864f5). **Join rephase dropped**, measured: master's join
 update phase is right; v5 (stash `gf25-v5`, kept, not applied) moves joins one update early.

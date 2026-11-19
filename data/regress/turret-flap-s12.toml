@@ -141,6 +141,7 @@ absent = [
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc stopfiring missing update @ watergun.entity: -",
     "rpc itemcmd extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_clearmapmarkers missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -228,7 +229,7 @@ causes = [
     "rpc rpc_wantsmount missing effect targetlost @ biofuel_generator.stirmount: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing rpc client_firegun @ biofuel_generator.stirmount: RPC_WantsMount: IsVisible(#)",
     "rpc server_adjustchandelierlength missing rpc client_showblockedbytoast @ electric.chandelier.deployed: -",
-    "rpc server_clearmapmarkers missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_clearmapmarkers missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_removepointofinterest missing destroy building_planner.entity @ -: -",
     "rpc server_setmotd missing effect decal_bullet_flesh_exit_01 @ clan_manager: RPC_WantsMount: IsVisible(#)",
     "rpc sv_requestfile missing rpc client_firegun @ biofuel_generator.deployed: -",

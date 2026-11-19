@@ -24,7 +24,7 @@ console = false
 "window.sav" = "d5efb2d1271d7856289b8a048f5d82cd6352a1ee8329f1eb3c48a58e13005170"
 
 [expect]
-max_differ = 25
+max_differ = 24
 max_unmapped = 3
 max_kicked = 2
 max_unequal_probes = 1749
@@ -34,9 +34,9 @@ absent = [
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: BasePlayer.Server_AddPing: CallsPerSecond(#)",
+    "ConsoleCommand extra destroy @ -: bite # → #: target not spawned",
 ]
 causes = [
-    "ConsoleCommand extra destroy @ -: bite # → #: target not spawned",
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",

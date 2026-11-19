@@ -149,8 +149,10 @@ impl Sim {
             crate::populate::apply_restored_scale(&mut world, layers);
         }
         crate::plugins::boot(&mut world);
+        // a server boot (spawn populations loaded) runs `start::install(_free)` next
+        let booting = content.spawns.is_some();
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {
-            crate::populate::init(&mut world, spawns, layers, content.save.is_some());
+            crate::populate::init(&mut world, spawns, layers);
         }
         // After populate: its pins reserve vanilla's uids first.
         crate::npc::spawn::init(&mut world);
@@ -172,9 +174,11 @@ impl Sim {
         // Gotcha: vanilla's draws are the window's; what startup places (restored entities,
         // pinned ones vanilla had before the window) drew long before, so it rolls its own.
         world.insert_resource(draws);
-        global::create_if_missing(&mut world);
-        if content.save.is_none() {
-            crate::io::grid_spawn::create_for_fresh_world(&mut world);
+        if !booting || !crate::determinism::start::boots_fresh(&world) {
+            global::create_if_missing(&mut world);
+            if content.save.is_none() {
+                crate::io::grid_spawn::create_for_fresh_world(&mut world);
+            }
         }
         trees::init_tree_grid(&mut world);
         add_schedules(&mut world);

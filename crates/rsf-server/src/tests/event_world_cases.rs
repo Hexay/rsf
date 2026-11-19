@@ -74,7 +74,7 @@ pub(super) fn populations(w: &mut bevy_ecs::world::World) {
     let mut defs = crate::truth::spawns::SpawnPopulations::from_json(&read("spawns.json")).unwrap();
     defs.checks = std::sync::Arc::new(crate::truth::spawn_checks::SpawnChecks::from_json(&read("spawnchecks.json")).unwrap());
     let layers = w.resource::<crate::world::layers::TerrainLayers>().clone();
-    crate::populate::init(w, defs, layers, true);
+    crate::populate::init(w, defs, layers);
 }
 
 #[test]

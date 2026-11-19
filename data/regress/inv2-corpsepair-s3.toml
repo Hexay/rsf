@@ -21,7 +21,7 @@ console = false
 "window.sav" = "542e865f7492be6764aaecbfcbded82547970516ba0e4b7e059c37dcc4c43237"
 
 [expect]
-max_differ = 21
+max_differ = 20
 max_unmapped = 5
 max_kicked = 3
 max_unequal_probes = 0
@@ -152,6 +152,7 @@ absent = [
     "rpc rpc_assist missing destroy @ -: MoveItem: no item #",
     "rpc rpc_pickupstart extra update @ wolf2: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -160,7 +161,6 @@ causes = [
     "ConsoleCommand missing console player.cinematic_play @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

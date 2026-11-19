@@ -23,7 +23,7 @@ console = false
 "window.sav" = "8efff4056671df01100e64fd73edff12b988d084be822478bb4e17faa19c24ef"
 
 [expect]
-max_differ = 16
+max_differ = 17
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -38,13 +38,15 @@ absent = [
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "rpc doplace extra effect frame_place @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing destroy @ building_planner.entity: -",
@@ -54,3 +56,4 @@ causes = [
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Tree"))',
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
 ]
+accepted = ["differ 16->17; joins now match vanilla's groups (g+372, g+464 g-43); conn 2's teleport at #36 leaves its groups in other remove-limit batches (vanilla 77, before 111/22, now 22/144), so conn 3's player moves out before the leave and no destroys go [fix-gatherfarm28-pin] — let through: differ 17>16"]

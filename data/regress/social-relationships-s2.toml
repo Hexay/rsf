@@ -23,7 +23,7 @@ console = false
 "window.sav" = "4023c652423754d33c03c7406073fe73d8471e58c6d536b4684bf1f63793a2f0"
 
 [expect]
-max_differ = 257
+max_differ = 259
 max_unmapped = 19
 max_kicked = 0
 max_unequal_probes = 798
@@ -376,6 +376,7 @@ causes = [
     "rpc itemcmd extra destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "rpc itemcmd extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc lockballoon extra destroy pistol_revolver.entity @ heart_balloon.deployed: -",
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc moveitem extra destroy reinforcedwoodshield.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -487,6 +488,7 @@ causes = [
     "rpc sv_requestfile extra update @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_i.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing destroy mortar_shell_basic @ hull.triangle: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc trycreateteam extra rpc forcepositiontoparentoffset @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc unlockballoon extra destroy hammer.entity @ heart_balloon.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc useother missing destroy @ bandage.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 accepted = [
@@ -503,4 +505,5 @@ accepted = [
     "SERVER_SendFreshContacts answered: pairs an AntiHack too_far forcepositiontoparentoffset that was masked — let through: cause back: rpc server_sendfreshcontacts extra rpc forcepositiontoparentoffset @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "SERVER_SendFreshContacts answered: pairs an AntiHack too_far forcepositiontoparentoffset that was masked — let through: cause back: rpc server_sendfreshcontacts extra rpc forcepositiontoparentoffset @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ServerFall port (vanilla casts + MovePosition, AntiHack TickCache.Reset) shifts sleepers' network-group and AntiHack timing after teleports/respawns — let through: cause back: rpc server_sendfreshcontacts extra rpc forcepositiontoparentoffset @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "differ 257->259; user 5's join now has vanilla's groups (tap: g+1023 g-229, FL +0.131 vs vanilla +0.140; master g+795 g-1 FL +0.000); the moved rows are occlusion destroys to that conn (vanilla 46 in the window, ours 201 before / 214 now), a pre-existing occlusion gap [fix-gatherfarm28-pin] — let through: differ 259>257",
 ]

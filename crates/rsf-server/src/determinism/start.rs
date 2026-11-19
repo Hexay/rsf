@@ -102,6 +102,11 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     }
     tracing::info!("lockstep: start frame {frame}, seed {seed}, {} census draws to fill from", draws.len());
     world.insert_resource(StartFrame { frame, dt });
+    let fresh = boots_fresh(world);
+    if fresh {
+        crate::populate::initial_fill(world);
+        create_important_entities(world);
+    }
     // the piles' Awake draws are load-time: before the shared stream, and before tick::install
     crate::spawn_group::junk::install(world);
     world.insert_resource(Shared::new(seed, frame, draws));
@@ -122,7 +127,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     }
 }
 
-/// A free-clock server: vanilla's boot invokes, junk piles and spawn-group tick as [`install`]
+/// A free-clock server: a fresh world's map entities, vanilla's boot invokes, junk piles and spawn-group tick as [`install`]
 /// has them, minus its seeded stream, census and start frame. A recorded world's (`rsf.pins`)
 /// spawns come from its pins instead.
 pub fn install_free(world: &mut World) {
@@ -130,12 +135,37 @@ pub fn install_free(world: &mut World) {
     if pins.is_some_and(|p| p.pins_world() || p.live_save) {
         return;
     }
+    let fresh = fresh_world(world);
+    if fresh {
+        // ServerMgr: SpawnMapEntities right after the (absent) load, then InitialSpawn (populations, groups)
+        crate::entity::map_spawn::spawn_fresh(world);
+        crate::populate::initial_fill(world);
+    }
     crate::spawn_group::junk::install(world);
     install_start_invokes(world);
     crate::spawn_group::tick::install(world);
-    if !world.get_resource::<crate::persist::Persist>().is_some_and(|p| p.loaded) {
+    if fresh {
         crate::spawn_group::tick::initial_spawn(world);
+        create_important_entities(world);
     }
+}
+
+fn fresh_world(world: &World) -> bool {
+    !world.get_resource::<crate::persist::Persist>().is_some_and(|p| p.loaded)
+}
+
+/// A fresh, unrecorded world: its boot spawns come from `install`/[`install_free`], not `Sim::new`.
+pub fn boots_fresh(world: &World) -> bool {
+    let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
+    fresh_world(world) && !pins.is_some_and(|p| p.pins_world() || p.live_save)
+}
+
+/// port: ServerMgr.CreateImportantEntities, the ones ours has (net_global, then the powergrid
+/// manager with its powerline access points): after InitialSpawn on a fresh world.
+#[crate::probe::hit]
+pub fn create_important_entities(world: &mut World) {
+    crate::entity::global::create_if_missing(world);
+    crate::io::grid_spawn::create_for_fresh_world(world);
 }
 
 /// `TOD_Time.timeFraction` at the det run's start (det.jsonl start record `todfrac`, f32 bits).

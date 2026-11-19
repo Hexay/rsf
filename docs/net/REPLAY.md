@@ -365,7 +365,9 @@ unchanged (the gate's).
   clock. Per member, moved onto it and merged in vanilla's order: gives, consumes, the bites it
   took (`userid`), its InventoryUpdate runs (`inventory_ticks_by_user`) and each `RespawnAt`
   (`spawns`, per userid, in place of `rsf.spawnpoint`; a rejoin into a sleeper or a dead life has
-  none). What the window's save cannot carry (`saved.rs`): `previous_lives`, the users whose first
+  none) and each fresh join's created point (`new_players`: its first own snapshot after the Ready
+  when dead, `plan::new_player_point`; RespawnAt's `SetParent(null)` re-groups there before the
+  spawn). What the window's save cannot carry (`saved.rs`): `previous_lives`, the users whose first
   member in the window has a dead life (later dead rejoins follow our own deaths; vanilla's `UserPersistence` had their last life story: their new player waits dead,
   rsf_server::combat::persistence) with `previous_life_stories`, that story as the member's first
   `OnRespawnInformation` showed it (proto hex), and `saved_despawns`, each saved `generic_world`,
