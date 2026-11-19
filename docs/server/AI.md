@@ -40,6 +40,8 @@ Surprised) and its target guards' bodies, the `isScientist` eye-facing rotation;
   Data: `data/ai-lives/` — `basic.jsonl` (lives), `nav.jsonl` (navmesh calls), `clock.jsonl`
   (frame clock), `ticks.jsonl` (vanilla's agent at each tick entry), plus
   `data/ai/prefabs-26139947.jsonl` (per-class FSM/agent/state params, the server's `rsf.ai`).
+  Classes no capture saw (Panther/Tiger `TigerFSM`, Wolf2, Crocodile …): truth `gen2.json`
+  (tools/truth `Gen2Dump.cs`: every FSM prefab's FSM, senses, agent, encounter, blackboard fields).
   Capture and trim: research/ai-handover.md.
 - **Sight oracle** (`cargo test -p rsf-ai --test vision -- --nocapture`): every sense tick that ran
   in `data/ai-lives/vision.jsonl` (`ai-vision`, research/ai-handover.md) re-runs from its entry

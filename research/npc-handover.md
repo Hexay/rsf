@@ -823,6 +823,55 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc50 (not gated; ungated push; base fix-npc49-pin bd5f281e)
+
+- Fresh boot 1000/12345, vanilla vs ours, NPCs after the NPCSpawner LateSpawn (~16 s).
+  Vanilla probes `tmp-npc50/probes-initial.toml` (rf-npc3; `this.` paths: bare `name` reads
+  null), watch prefab list `tmp-npc50/npc-prefabs.txt`, runs `tmp-npc50/vanilla-fresh.sh`
+  (`MAP=` = cached map) / `tmp-npc50/ours-fresh.sh` (`+rsf.npc.live 1 +rsf.rustnative …
+  +rsf.navmesh out/nav/proceduralmap.1000.12345.289.navmesh`). Out: `out/npc50/{fresh*,mapfresh,
+  ours-fresh,ours-live}`.
+- Compare against vanilla booted from the cached `.map` (`tools/tap-run.sh MAP=`, new), never a
+  procedural first boot: ours always loads the `.map` (World.Cached). Procedurally generated,
+  `GenerateDungeonBase.SetupNavmesh` sizes the underwater lab's `LabNavmesh` before its links
+  register (18.8 × 18.2 m, 2×2 tiles), every lab NPCSpawner's 2 m sample fails and no
+  underwater dweller spawns; from the cached map it is 45.8 × 83.4 (truth indnav.json's, ours').
+- Oil rigs: the 7 rig NPCSpawners (L1–L6, DockSpawner per rig) spawn `scientist2`, not
+  `scientistnpc_oilrig`: 42 on both sides, none killed. No gap.
+- InitialSpawn pairing (names + root positions, `tmp-npc50/{vanilla,ours}-initial.txt`; ours'
+  per-entry `spawn groups: initial N …` debug line): vanilla 84 SpawnGroup + 22 NPCSpawner (incl.
+  junkpile) + 9 IndividualSpawner, ours 83 + 19 + 9. All named groups pair; the rest are random
+  per boot: junk piles (9 vs 6 junkpile `ScientistSpawner`s) and lab dwelling picks (crate
+  spawners 7 vs 6). Not a port gap.
+- Counts (vanilla mapfresh vs ours-live): scientist2 42/42, tunneldweller 9–11/10–11,
+  underwaterdweller 3/4 (dwelling rolls), junkpile scientist 1/0 (random), scarecrow_dungeon 3–9/0,
+  bandit_shopkeeper 1/0, boat_shopkeeper 1/0, missionprovider_fishing_a 1/0.
+- Gap 1 (not ported, large): fresh-world `SaveRestore.SpawnMapEntities`. Vanilla spawns all 399
+  map entities (`Spawning 399 entities from map`; shopkeepers via `SpawnAsMapEntity`, boat one
+  under `VehicleVendor.ServerInit`); ours spawns only truth `mapentities.json`'s 32 save-kept
+  ones and only after a save (`sim/mod.rs`, `MapEntityBase` from `saved::load`). Needs a truth
+  dump of every root map entity for the world (MapEntityDump without the DisableSave filter) and
+  a fresh-boot spawn path with their ServerInits.
+- Gap 2 (not ported): fresh-world minedungeon (`ProceduralDynamicDungeon.DoGeneration`'s random
+  layout, then `InitSpawnGroups` at +1 s → scarecrow_dungeon). Ours only restores truth's one
+  layout after a save (`dungeon_cells::post_server_load`).
+- Goal 2 (panther brain), not started beyond data: panther (`Panther : BaseNPC2`) runs
+  `TigerFSM` (decompile `Rust.Ai.Gen2/TigerFSM.cs`: ~20 states, 12 state kinds rsf-ai lacks —
+  CircleDynamic, FastSneak, Roar, Growl, Observe, DeadlyAttack, Circle, HurtWithAdditive,
+  FleeToHide, ApproachFood, EatFood, PlayAnimLoop, AttackUnreachableWarped, DragCorpse,
+  MoveToLastReachablePointNearTarget — and leaves IsWatchedByTarget, IsInTargetViewCone,
+  TargetIsNearFire, BlackboardCounterGte, HasBlackboardBool, ElapsedTime(Randomized),
+  RandomChance, Cooldown, IsTargetDown, SeesFood). Prefab fields: new truth `gen2.json`
+  (tools/truth `Gen2Dump.cs`: per FSM prefab its FSM/senses/agent/encounter/blackboard fields +
+  referenced clip lengths); staged `out/truth-stage/npc50/gen2.json` (SEED=12345, 27 prefabs:
+  Panther and Tiger → TigerFSM, Wolf2FSM, CrocodileFSM, CowFSM, Scientist2FSM*, …). Panther
+  `attack` = State_DeadlyAttack Damage 60 Bite range 4, `charge.speed` FullSprint. State
+  animations are `RootMotionData:` refs (their lengths not dumped yet: inline RootMotionData).
+  Not consumed by any code yet; install with the port. ai12-critters' `rand_bites` pin stays.
+- Tools: `replay probes --fn` + `replay watch` answered everything. Missing: `replay watch` prints
+  prefab ids only (name via truth prefabs.json by hand); probe `ret` of a Unity Object is always
+  null (`GetSpawnPoint`); a `when = { prefab }` filter did not narrow `BaseNetworkable.Spawn`.
+
 ## fix-npc49 (not gated; ungated push; base origin/master e6eedd69)
 
 - ai5-roam-warm chicken 26276's late first leg = navmesh, not a port: the capture predates
