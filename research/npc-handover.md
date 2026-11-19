@@ -894,6 +894,12 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   the panther brain itself (FSM data absent from data/ai) is the real port, not started.
 - Scores (branch): ai12-critters 50 → 49, ai8-hunt 33 → 29, ai5-roam-warm 25 → 30 (accept);
   ai5-roam 51, ai8-herd 34, ai8-roam 53, ai8-roam2 33, ai9-bears 50, ai12-hunt 41 unchanged.
+- Waves 20261119-062410/-064809: ai7-roam 30 → 31, drop-loot-r2 13 → 18 are rand_bites and are
+  context-free (alone on the branch binary: 18). wave-attrib's "base numbers" were stale (branch
+  run a 0.1 s cache hit; merged runs logged no `rand bites`). drop-loot-r2: bear 26326's 3 bites
+  (vanilla Hurt+Dead on chickens 26341, 26361) now make vanilla's corpse 32012 (7 cm, unpinned
+  settle rot); ai7-roam: wolf 28883's 3 bites kill bear 28806 as in vanilla, corpse id 31406 vs
+  vanilla 31525 (missing + extra). Accepted in the follow-up commit.
 - Goal 3 (oil rig fresh-boot NPC count, InitialSpawn 116 vs 111 pairing) not started: probes
   with group `name` + `transform.position` (Getter resolves Unity properties) staged in
   `tmp-npc49/probes-initial.toml` of rf-npc3; count NPCs with tap-run `RSF_WATCH='prefab=…;every=1000'`
