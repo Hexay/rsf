@@ -838,8 +838,13 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   current chain is due (`critter::close_connections`).
 - Regress (pinned): ai5-roam 51, ai8-roam2 33, ai8-hunt 9/33, ai8-herd 34, ai9-bears 28/50,
   events28-keycard 27: all PASS at ratchets.
-- Next: ai8-roam2/ai8-hunt live-critter divergences (aitrace vs gen2_state), then drop the
-  critter pin; then npc44's 4442 probe, 4412 aitrace, RT=1; goal 3 (oil rig NPCs, NPCDwellings
+- Next: ai8-roam2/ai8-hunt live-critter divergences, then drop the critter pin. Plan: a
+  trial switch in `drives_pinned` (npc45 used `RSF_LIVE_CRITTERS`, removed before push); fresh
+  vanilla capture with `RSF_WATCH='prefab=rabbit,squirrel;fields=FSMComponent.CurrentState.Name'`
+  (`task repro:run -- data/repro/animals.txt`; ai8-roam2's capture predates watch), then
+  `statediff --watch --around` on the first critter. `replay firstdiv` (fix-tool4) does not
+  read windows' time-stamped rand.jsonl nor watch.jsonl yet (REPLAY.md § First divergence);
+  A/B (pinned vs live run dirs) works. then npc44's 4442 probe, 4412 aitrace, RT=1; goal 3 (oil rig NPCs, NPCDwellings
   9 vs 82 real time) not started.
 
 ## fix-npc44 (not gated; ungated push; base fix-npc43 8cd4556b)
