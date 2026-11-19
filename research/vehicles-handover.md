@@ -142,6 +142,16 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     ids=… and the `+rsf.trace` set above with UpdateSubscriptions) to see why ours' conn leaves
     and re-enters that group.
   - populate/pinned.rs split: pin placement is now `populate/pin_spawn.rs`.
+  - Trains `TryFindTrackNear` (train_track.rs `find_track_near`), read from the decompile, not
+    measured: vanilla never tests `distance <= maxDist`. Its candidates are the splines found by
+    `GetComponentsInParent` from Terrain-layer (65536) colliders in
+    `OverlapSphere(pos, maxDist)`, and of those the nearest wins with a strict `<`, in overlap order.
+    Ours filters by distance over every spline. A real port needs to know which colliders belong
+    to which spline. Neither trains.json (spline `path` only) nor the WRLD bake (statics have
+    owner 0, no instance id) records that. Next: TrainDump could write each spline's Terrain-layer
+    collider bounds (truth stage under out/truth-stage/, explicit world), then do the overlap
+    against those. Dropping the filter alone would be wrong, so it is not done. No corpus window
+    tells the two apart (npcw1 has one candidate spline).
 
 - vehicles39 (no Regress-Accept; deaths4-sleeperwound-s23 95/432 vs master 99/445,
   rotport-canrotate-s36 163 = master):
