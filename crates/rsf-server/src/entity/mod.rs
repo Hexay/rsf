@@ -20,6 +20,7 @@ pub mod entity_updates;
 pub mod estimated;
 pub mod file_request;
 pub mod global;
+pub mod group_pins;
 pub mod groups;
 pub mod guards;
 pub mod held;
@@ -84,7 +85,7 @@ pub struct NetId(pub u64);
 /// `Network.Server.TakeUID`: ids start after 1024 (Facepunch.Network/Network/Server.cs:59, 118-139).
 /// A replay also knows ids vanilla gave out later (`reserve`) or earlier (`rebase`): see
 /// docs/net/REPLAY.md § How it works (uid sequence).
-#[derive(Resource, Debug)]
+#[derive(Resource, Debug, Clone)]
 pub struct NetIds {
     last: u64,
     /// Registered, reserved, and taken while rebased: `take` skips them. Pruned by `seal`.

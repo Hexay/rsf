@@ -112,19 +112,13 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
     world.insert_resource(super::map_entities::MapEntityBase(base));
     let lockstep = world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0);
     let kept = kept_uids(&records, lockstep);
+    let npcs: HashSet<u64> = records.iter().filter(|(_, info)| crate::npc::restorable(info)).map(|(e, _)| e.base_networkable.as_deref().map_or(0, |b| b.uid.0)).collect();
     let mut billboards = 0;
     for (e, info) in records {
         let uid = e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
         if kept.contains(&uid) {
-            let ent = if crate::persist::sleeper::is_sleeper_record(e, info) {
-                crate::persist::sleeper::spawn(world, e)
-            } else {
-                spawn(world, e, info)
-            };
-            crate::persist::load::on_spawned(world, ent, e);
-            if crate::npc::restorable(info) {
-                crate::npc::spawn::restored(world, ent);
-            }
+            let npc_held = e.parent.as_deref().is_some_and(|p| npcs.contains(&p.uid.0));
+            let ent = spawn_record(world, e, info, npc_held);
             if info.is("TreeEntity") || (info.is("BushEntity") && info.global_billboard) {
                 world.entity_mut(ent).insert(Billboard(billboards));
                 billboards += 1;
@@ -173,7 +167,23 @@ fn kept_uids(records: &[(&ProtoEntity, &PrefabInfo)], lockstep: bool) -> HashSet
     }
 }
 
-fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
+/// One kept record as `SaveRestore.Load` creates it (its uid already registered); `ServerInit`
+/// comes later (`lifecycle::init_restored`, or `persist::load::spawn_records`). `npc_held`: its
+/// parent is a restored NPC.
+pub fn spawn_record(world: &mut World, e: &ProtoEntity, info: &PrefabInfo, npc_held: bool) -> Entity {
+    let ent = if crate::persist::sleeper::is_sleeper_record(e, info) {
+        crate::persist::sleeper::spawn(world, e)
+    } else {
+        spawn(world, e, info, npc_held)
+    };
+    crate::persist::load::on_spawned(world, ent, e);
+    if crate::npc::restorable(info) {
+        crate::npc::spawn::restored(world, ent);
+    }
+    ent
+}
+
+fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: bool) -> Entity {
     let bn = disk
         .base_networkable
         .as_deref()
@@ -198,8 +208,9 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
         Restored(network_form(disk, info)),
     ));
     // Only `limitNetworking` puts an entity in Limbo (BaseEntity.UpdateNetworkGroup); a held
-    // entity outside a player inventory is one (ItemModEntity.OnParentChanged).
-    if bn.group == LIMBO_GROUP || info.is("HeldEntity") {
+    // entity outside a player inventory is one (ItemModEntity.OnParentChanged). An NPC's held item
+    // saved in a cell is held (`SetHeld(true)`): vanilla sends it with its NPC (frames-siege-r2).
+    if bn.group == LIMBO_GROUP || (info.is("HeldEntity") && !npc_held) {
         ent.insert(LimitNetworking);
     }
     if super::colliders::root_body(info) {

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "4023c652423754d33c03c7406073fe73d8471e58c6d536b4684bf1f63793a2f0"
 
 [expect]
-max_differ = 259
+max_differ = 258
 max_unmapped = 19
 max_kicked = 0
 max_unequal_probes = 798
@@ -289,8 +289,9 @@ absent = [
     "rpc moveitem missing effect generic1 @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc rpc_openstorage missing update @ attackhelicopter.entity: -",
-    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "rpc playerattack missing rpc client_domugshot @ player: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc client_domugshot @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -319,7 +320,6 @@ causes = [
     "ConsoleCommand missing console chat.add @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on button with #.#m > #.#m in #.#s)",
-    "ConsoleCommand missing destroy building_planner.entity @ -: DoDemolish rejected: CanDemolish",
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Anchor"))',
     "ConsoleCommand missing destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy electric.spotlight.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -331,9 +331,9 @@ causes = [
     "ConsoleCommand missing effect generic1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_domugshot @ -: -",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
-    "ConsoleCommand missing rpc client_domugshot @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -506,4 +506,5 @@ accepted = [
     "SERVER_SendFreshContacts answered: pairs an AntiHack too_far forcepositiontoparentoffset that was masked — let through: cause back: rpc server_sendfreshcontacts extra rpc forcepositiontoparentoffset @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ServerFall port (vanilla casts + MovePosition, AntiHack TickCache.Reset) shifts sleepers' network-group and AntiHack timing after teleports/respawns — let through: cause back: rpc server_sendfreshcontacts extra rpc forcepositiontoparentoffset @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "differ 257->259; user 5's join now has vanilla's groups (tap: g+1023 g-229, FL +0.131 vs vanilla +0.140; master g+795 g-1 FL +0.000); the moved rows are occlusion destroys to that conn (vanilla 46 in the window, ours 201 before / 214 now), a pre-existing occlusion gap [fix-gatherfarm28-pin] — let through: differ 259>257",
+    "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: cause back: ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
 ]

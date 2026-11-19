@@ -1,0 +1,104 @@
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+
+namespace Rsre.Packet;
+
+/// <summary>
+/// One field a packet's methods read, classified for vector-probe generation (`replay probes-gen
+/// --vectors`): <c>Entity</c> = declared on a BaseNetworkable subclass; <c>Edge</c> = holds an entity
+/// (entity, EntityRef, NetworkableId, or a collection of those); <c>Simple</c> = the tap encodes it;
+/// <c>Saved</c> = some <c>Save(SaveInfo)</c> reads it (its body and callees to depth 2), so an entity's
+/// disk save carries it. <c>Item</c> = the element type of an array or one-argument generic.
+/// </summary>
+internal sealed record PacketField(string Key, string Name, string Type, string? Item, bool Static, bool Entity, bool Edge, bool Simple, bool Saved);
+
+internal sealed class FieldFacts
+{
+    private const int SaveDepth = 2;
+
+    private readonly LoadedBuild _b;
+    private HashSet<string>? _saved;
+
+    public FieldFacts(LoadedBuild b) => _b = b;
+
+    public PacketField Describe(string key, FieldDefinition f)
+    {
+        var t = f.FieldType;
+        var item = t is ArrayType at ? at.ElementType : t is GenericInstanceType g && g.GenericArguments.Count == 1 ? g.GenericArguments[0] : null;
+        var edge = EntityLike(t) || (item is not null && EntityLike(item));
+        var simple = Scalar(t) || (item is not null && Scalar(item));
+        return new PacketField(key, f.Name, Xref.Name(t), item is null ? null : Xref.Name(item), f.IsStatic,
+            Derives(f.DeclaringType, "BaseNetworkable"), edge, simple, !f.IsStatic && Saved().Contains(key));
+    }
+
+    private static bool Derives(TypeReference? t, string name)
+    {
+        for (var i = 0; t is not null && i < 32; i++)
+        {
+            if (t.FullName == name) return true;
+            t = Resolve(t)?.BaseType;
+        }
+        return false;
+    }
+
+    private static TypeDefinition? Resolve(TypeReference t)
+    {
+        try { return t.Resolve(); }
+        catch (AssemblyResolutionException) { return null; }
+    }
+
+    private static bool EntityLike(TypeReference t) =>
+        t.Name.StartsWith("EntityRef", StringComparison.Ordinal) || t.FullName == "NetworkableId" || Derives(t, "BaseNetworkable");
+
+    /// What ProbeValue encodes: primitives, enums, strings, Unity vectors, entities, one-field structs.
+    private static bool Scalar(TypeReference t)
+    {
+        if (t.IsPrimitive || t.FullName is "System.String" or "UnityEngine.Vector3" or "UnityEngine.Vector2" or "UnityEngine.Quaternion") return true;
+        if (EntityLike(t)) return true;
+        var d = Resolve(t);
+        if (d is null) return false;
+        if (d.IsEnum) return true;
+        var inst = d.IsValueType ? d.Fields.Where(x => !x.IsStatic).ToList() : null;
+        return inst is { Count: 1 } && inst[0].FieldType.IsPrimitive;
+    }
+
+    private HashSet<string> Saved()
+    {
+        if (_saved is not null) return _saved;
+        _saved = new HashSet<string>(StringComparer.Ordinal);
+        var seen = new Dictionary<MethodDefinition, int>();
+        var saves = _b.Methods.Where(m => m.Module.Assembly.Name.Name == Closure.GameAssembly && m.Name == "Save"
+            && m.Parameters.Count == 1 && m.Parameters[0].ParameterType.Name == "SaveInfo");
+        foreach (var m in saves) Walk(m, 0, seen);
+        return _saved;
+    }
+
+    private void Walk(MethodDefinition m, int depth, Dictionary<MethodDefinition, int> seen)
+    {
+        if (seen.TryGetValue(m, out var at) && at <= depth) return;
+        seen[m] = depth;
+        foreach (var body in _b.WithFolds(m).Where(x => x.HasBody))
+        foreach (var ins in body.Body.Instructions)
+        {
+            if (ins.Operand is FieldReference fr && ins.OpCode.Code is Code.Ldfld or Code.Ldflda && LoadedBuild.TryResolve(fr) is { } fd)
+                _saved!.Add(IlHasher.Normalize(fd.DeclaringType.FullName) + "::" + fd.Name);
+            else if (depth < SaveDepth && ins.Operand is MethodReference mr && ins.OpCode.Code is Code.Call or Code.Callvirt
+                     && LoadedBuild.TryResolve(mr) is { } md && md.Module.Assembly.Name.Name == Closure.GameAssembly)
+            {
+                Walk(md, depth + 1, seen);
+                if (ins.OpCode.Code == Code.Callvirt && md.IsVirtual)
+                    foreach (var o in Overrides(md)) Walk(o, depth + 1, seen);
+            }
+        }
+    }
+
+    private ILookup<(string, int), MethodDefinition>? _overrides;
+
+    /// `Health()` in a Save is BaseEntity's callvirt; the field read is in BaseCombatEntity's override.
+    private IEnumerable<MethodDefinition> Overrides(MethodDefinition m)
+    {
+        _overrides ??= _b.Methods.Where(x => x.IsVirtual && !x.IsNewSlot && x.HasBody && x.Module.Assembly.Name.Name == Closure.GameAssembly)
+            .ToLookup(x => (x.Name, x.Parameters.Count));
+        return _overrides[(m.Name, m.Parameters.Count)].Where(o => o != m && Derives(o.DeclaringType, m.DeclaringType.FullName));
+    }
+}

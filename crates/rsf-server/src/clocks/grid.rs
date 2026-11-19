@@ -41,14 +41,15 @@ pub struct FrameGrid {
     dt: Vec<f32>,
     /// The packets' one-way delay: a frame's own events precede its step by this much.
     lag: Duration,
+    /// `+rsf.framegrid 1`: the sim steps on these frames only. Off, they only hold the hurt
+    /// triggers' ticks off ours' between-frame steps ([`between_frames`]).
+    step: bool,
 }
 
 /// At the window's opening (`populate::pinned::start_clock`): the grid, when the capture
 /// recorded its frames and the pins carry vanilla's clock origin.
 pub fn start(world: &mut World) {
-    if !world.resource::<crate::config::ServerConfig>().determ.frame_grid {
-        return;
-    }
+    let step = world.resource::<crate::config::ServerConfig>().determ.frame_grid;
     let Some(c) = world.get_resource::<SpawnPins>().map(|p| &p.clocks) else { return };
     let Some(origin) = c.frame_origin.filter(|_| !c.frames.is_empty()) else { return };
     let lag = c.frame_lag;
@@ -63,8 +64,25 @@ pub fn start(world: &mut World) {
     if at.is_empty() {
         return;
     }
-    tracing::info!("frame grid: {} vanilla frames from {:.4}s", at.len(), at[0].as_secs_f64() - open);
-    world.insert_resource(FrameGrid { at, dt, lag: Duration::from_secs_f64(lag) });
+    tracing::info!("frame grid{}: {} vanilla frames from {:.4}s", if step { "" } else { " (placing only)" }, at.len(), at[0].as_secs_f64() - open);
+    world.insert_resource(FrameGrid { at, dt, lag: Duration::from_secs_f64(lag), step });
+}
+
+/// The stepping grid (`+rsf.framegrid 1`).
+fn stepping(world: &World) -> Option<&FrameGrid> {
+    world.get_resource::<FrameGrid>().filter(|g| g.step)
+}
+
+/// Whether the step now falls strictly between two of vanilla's frames no further apart than
+/// ours' free step: vanilla had no frame here, so an invoke due now ran in the later frame, after
+/// that frame's packets (deaths4-sleeperwound-s23: the kick, then the hurt tick). Hitch frames
+/// are left alone: ours' timers landing just after one's start would move a whole hitch late.
+pub fn between_frames(world: &World) -> bool {
+    let Some(g) = world.get_resource::<FrameGrid>() else { return false };
+    let s = world.resource::<crate::sim::SimTime>().now;
+    let k = g.at.partition_point(|&x| x <= s);
+    let (Some(&next), Some(&prev)) = (g.at.get(k), k.checked_sub(1).map(|j| &g.at[j])) else { return false };
+    s - prev > REACH && s + REACH < next && next - prev <= crate::sim::frame_period(world)
 }
 
 impl FrameGrid {
@@ -96,23 +114,23 @@ impl FrameGrid {
 
 /// The next frame after `now` while the grid lasts; `None` without one (free clock).
 pub fn next_after(world: &World, now: Duration) -> Option<Duration> {
-    world.get_resource::<FrameGrid>()?.next_after(now)
+    stepping(world)?.next_after(now)
 }
 
 /// The frame `t` falls in (its start), while the grid lasts.
 pub fn floor(world: &World, t: Duration) -> Option<Duration> {
-    world.get_resource::<FrameGrid>()?.floor(t)
+    stepping(world)?.floor(t)
 }
 
 /// The `deltaTime` of a step at `now` (`Sim::step`): its frame's, when it is one whole.
 pub fn dt_at(world: &World, now: Duration) -> Option<f32> {
-    world.get_resource::<FrameGrid>()?.dt_at(world.resource::<crate::sim::SimTime>().now, now)
+    stepping(world)?.dt_at(world.resource::<crate::sim::SimTime>().now, now)
 }
 
 /// What is due in the frame stepped now: sim times before the grid's frame end, else at or
 /// before now.
 pub fn due_in_frame(world: &World) -> impl Fn(Duration) -> bool + use<> {
     let now = world.resource::<crate::sim::SimTime>().now;
-    let end = world.get_resource::<FrameGrid>().and_then(|g| g.horizon(now));
+    let end = stepping(world).and_then(|g| g.horizon(now));
     move |t| end.map_or(t <= now, |e| t < e)
 }

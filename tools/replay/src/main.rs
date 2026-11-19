@@ -14,7 +14,8 @@
 //! `--fast`: lockstep on a virtual clock, no RakNet (`fast.rs`); the default is real time.
 //! `--console`: ConsoleMessage replies compared too, reported apart (`replies.rs`).
 //! Several sessions or a marker window: one sim for all (`multi.rs`, lockstep only).
-//! `replay probes-gen [--ledger …]`: writes data/probes.auto.toml (`probes_gen.rs`).
+//! `replay probes-gen [--ledger …]`: writes data/probes.auto.toml (`probes_gen.rs`);
+//! `--vectors <system>`: data/vector-probes/server/<system>.toml (`probes_vectors.rs`).
 //! Exit 0 when no life diverges, 1 otherwise, 2 on bad input.
 //! `replay regress pin|run …`: the pinned regression set (`regress/mod.rs`).
 //! `replay statediff …`: end-of-window world-state diff of two saves (`statediff/mod.rs`).
@@ -24,6 +25,7 @@
 //! `replay --build-info`: `{commit, dirty, profile}` as built (botfarm's binary archive).
 
 mod aicmp;
+mod bootpins;
 mod aim_ticks;
 mod align;
 mod allow;
@@ -47,6 +49,7 @@ mod firstdiv_wire;
 mod joins;
 mod frames;
 mod group;
+mod group_invokes;
 mod hack_ticks;
 mod plant_ticks;
 mod idmap;
@@ -86,6 +89,7 @@ mod probe_report;
 mod probe_spawns;
 mod probes;
 mod probes_gen;
+mod probes_vectors;
 mod rand_bites;
 mod randdiff;
 mod regress;
@@ -136,6 +140,7 @@ fn main() -> ExitCode {
         Some("randdiff") => return randdiff::main(&args[1..]),
         Some("aicmp") => return aicmp::main(&args[1..]),
         Some("spawndiff") => return spawndiff::main(&args[1..]),
+        Some("bootpins") => return bootpins::main(&args[1..]),
         Some("firstdiv") => return firstdiv::main(&args[1..]),
         Some("joins") => return joins::main(&args[1..]),
         Some(sub @ ("probes" | "watch")) => return decode::main(sub, &args[1..]),

@@ -42,6 +42,13 @@ impl Shared {
         Self { g, start, fill, next: 0, taken: Vec::new(), unmatched: Vec::new(), seed, isolated: HashMap::new(), owner: 0 }
     }
 
+    /// A stream at a recorded `Random.state` and no census (the vector harness's `pre.rng`).
+    pub fn at_state(s: [u32; 4]) -> Self {
+        let mut x = Self::new(0, 0, Vec::new());
+        x.g.s = s;
+        x
+    }
+
     /// A census draw ours' current owner may take: one recorded for another NPC is not (vanilla's
     /// queue thinks NPCs ours doesn't run: their timer draws interleave the crew's).
     fn fits(&self, d: &Draw, key: &str) -> bool {

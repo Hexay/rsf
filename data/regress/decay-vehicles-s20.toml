@@ -23,7 +23,7 @@ console = false
 "window.sav" = "7a91c1d26953dd7826a407dba66dba21524d75a078319e4b27873a3b6b69fc8a"
 
 [expect]
-max_differ = 27
+max_differ = 20
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -88,33 +88,35 @@ absent = [
     "rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing spawn 2module_camper @ -: -",
+    "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
+    "rpc dodemolish missing destroy @ smartalarm: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing destroy @ ptboat_turret_front: player hurt: #.# type # health # [player #]",
+    "rpc moveitem missing spawn player @ -: -",
+    "rpc requestanimalstats missing update @ calf: -",
+    "rpc sv_requestfile extra spawn 2module_camper @ calf: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand extra destroy player @ -: player died: type None initiator # weapon # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy dartboard.deployed @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
-    "ConsoleCommand missing spawn 2module_camper @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
-    "rpc dodemolish missing destroy @ smartalarm: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra destroy dartboard.deployed @ refinery_small_deployed: -",
-    "rpc doimmediatedemolish missing destroy @ ptboat_turret_front: player hurt: #.# type # health # [player #]",
     "rpc moveitem extra destroy dartboard.deployed @ -: DoDemolish rejected: CanDemolish",
-    "rpc moveitem missing spawn player @ -: -",
+    "rpc moveitem extra spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectileattack missing destroy generic_deploy @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
-    "rpc requestanimalstats missing update @ calf: -",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_openloot missing destroy pistol_revolver.entity @ refinery_small_deployed: -",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc startreload missing destroy dartboard.deployed @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc sv_requestfile extra spawn 2module_camper @ calf: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ spookyspeaker: -",
 ]
 accepted = [

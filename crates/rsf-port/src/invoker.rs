@@ -1,0 +1,115 @@
+//! The vector invoker of a `/// port:` fn (`crate::vector::Invoker`, research/port-harness-design.md
+//! § 2.3): each parameter decoded from the vector's args by its camelCase name (`&mut World` /
+//! `&World` = the bench; an `Entity` not among the args = vanilla's `this`), the fn called, its
+//! return encoded. Generated when every parameter is the world, `&str` or an owned type without
+//! `impl`/`dyn`/`Self`/references; `vector = skip("why")` opts out, `vector = path::f` registers a
+//! hand-written `fn(&mut World, &Vector) -> Result<Option<Json>, String>` instead.
+
+use proc_macro2::TokenStream as Tokens;
+use quote::{ToTokens, format_ident, quote};
+use syn::{Expr, FnArg, ItemFn, Pat, ReturnType, Type};
+
+pub enum Opt {
+    Auto,
+    Skip,
+    Hand(Box<Expr>),
+}
+
+impl Opt {
+    /// `skip("why")` or a path.
+    pub fn parse(e: &Expr) -> syn::Result<Self> {
+        match e {
+            Expr::Call(c) if c.func.to_token_stream().to_string() == "skip" => Ok(Self::Skip),
+            Expr::Path(_) => Ok(Self::Hand(Box::new(e.clone()))),
+            _ => Err(syn::Error::new_spanned(e, "vector = skip(\"why\") | path::invoker")),
+        }
+    }
+}
+
+/// The registration, inside the fn's body (nested items see the module's).
+pub fn register(tag: &str, f: &ItemFn, opt: &Opt) -> Tokens {
+    let (item, call) = match opt {
+        Opt::Skip => return Tokens::new(),
+        Opt::Hand(p) => (Tokens::new(), p.to_token_stream()),
+        Opt::Auto => match auto(f) {
+            Some(item) => (item, quote! { __rsf_invoke }),
+            None => return Tokens::new(),
+        },
+    };
+    quote! {
+        #item
+        crate::probe::inventory::submit! { crate::vector::Invoker { tag: #tag, call: #call } }
+    }
+}
+
+fn words(t: &impl ToTokens) -> String {
+    t.to_token_stream().to_string()
+}
+
+fn has_word(s: &str, w: &str) -> bool {
+    s.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|x| x == w)
+}
+
+fn auto(f: &ItemFn) -> Option<Tokens> {
+    let sig = &f.sig;
+    if sig.asyncness.is_some() || sig.constness.is_some() || sig.unsafety.is_some() || !sig.generics.params.is_empty() || sig.variadic.is_some() {
+        return None;
+    }
+    let out = match &sig.output {
+        ReturnType::Default => None,
+        ReturnType::Type(_, t) => Some(&**t),
+    };
+    if out.is_some_and(|t| has_word(&words(t), "Self") || matches!(t, Type::Never(_))) {
+        return None;
+    }
+    let (mut decs, mut args) = (Vec::new(), Vec::new());
+    for (i, a) in sig.inputs.iter().enumerate() {
+        let FnArg::Typed(t) = a else { return None };
+        let Pat::Ident(p) = &*t.pat else { return None };
+        let (name, var) = (super::camel(&p.ident.to_string()), format_ident!("__a{i}"));
+        let s = words(&t.ty);
+        if ["Self", "impl", "dyn"].iter().any(|w| has_word(&s, w)) {
+            return None;
+        }
+        match &*t.ty {
+            Type::Reference(r) if words(&r.elem).rsplit("::").next().map(str::trim) == Some("World") => {
+                args.push(if r.mutability.is_some() { quote! { &mut *__w } } else { quote! { &*__w } });
+            }
+            Type::Reference(r) if words(&r.elem) == "str" && r.lifetime.is_none() && !name.is_empty() => {
+                decs.push(quote! { let #var = (&crate::vector::Dec::<String>::new()).dec(&mut __cx, #name)?; });
+                args.push(quote! { #var.as_str() });
+            }
+            ty if !s.contains('&') && !name.is_empty() => {
+                decs.push(quote! { let #var = (&crate::vector::Dec::<#ty>::new()).dec(&mut __cx, #name)?; });
+                args.push(quote! { #var });
+            }
+            _ => return None,
+        }
+    }
+    // `self::`: a parameter may share the fn's name (`fn motd(motd: &str)`).
+    let ident = &sig.ident;
+    let ident = quote! { self::#ident };
+    let call = if out.is_some_and(super::recordable) {
+        quote! {
+            let __r = #ident(#(#args),*);
+            Ok(crate::vector::ret_json(&*__w, (&crate::probe::Arg(&__r)).probe_arg().or_else(|| (&crate::probe::EntOf(&__r)).probe_ent())))
+        }
+    } else {
+        quote! {
+            let _ = #ident(#(#args),*);
+            Ok(None)
+        }
+    };
+    Some(quote! {
+        #[allow(unused_mut, unused_variables, clippy::let_unit_value, clippy::unit_arg)]
+        fn __rsf_invoke(__w: &mut crate::vector::World, __v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
+            #[allow(unused_imports)]
+            use crate::vector::{DecArg as _, DecSkip as _};
+            #[allow(unused_imports)]
+            use crate::probe::{RecArg as _, RecEnt as _, SkipArg as _, SkipEnt as _};
+            let mut __cx = crate::vector::Cx::new(&*__w, __v);
+            #(#decs)*
+            #call
+        }
+    })
+}

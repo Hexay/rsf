@@ -20,9 +20,15 @@ pub(super) fn initial(world: &mut World) {
     let Some(mut s) = world.remove_resource::<Spawner>() else {
         return;
     };
+    // a recording with SubFill calls pins the fill (populate::rng)
+    let pinned = crate::rand::recorded(world, super::SUB_FILL);
     let mut rng = s.rng.clone();
     let world = RefCell::new(world);
-    let placed = with_ctx(&world, &mut s, &mut rng, None, true);
+    let placed = if pinned {
+        with_ctx(&world, &mut s, &mut WorldRng { world: &world, site: "" }, None)
+    } else {
+        with_ctx(&world, &mut s, &mut rng, None)
+    };
     s.rng = rng;
     log_placed(placed, "initial fill");
     world.into_inner().insert_resource(s);
@@ -35,7 +41,7 @@ pub(super) fn repeat(world: &mut World, pop: usize) {
     };
     let world = RefCell::new(world);
     let mut rng = WorldRng { world: &world, site: "" };
-    let placed = with_ctx(&world, &mut s, &mut rng, Some(pop), false);
+    let placed = with_ctx(&world, &mut s, &mut rng, Some(pop));
     log_placed(placed, &s.handler.populations[pop].def.name);
     world.into_inner().insert_resource(s);
 }
@@ -47,7 +53,7 @@ pub(super) fn fill_all(world: &mut World) {
     };
     let world = RefCell::new(world);
     let mut rng = WorldRng { world: &world, site: "" };
-    let placed = with_ctx(&world, &mut s, &mut rng, None, false);
+    let placed = with_ctx(&world, &mut s, &mut rng, None);
     log_placed(placed, "FillPopulations");
     world.into_inner().insert_resource(s);
 }
@@ -60,7 +66,7 @@ fn log_placed(placed: usize, what: &str) {
 
 /// Runs every population's initial fill (`pop` None) or one population's repeating fill; the
 /// number placed.
-fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng, pop: Option<usize>, initial: bool) -> usize {
+fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng, pop: Option<usize>) -> usize {
     let phys = world.borrow().resource::<Physics>().clone();
     let players = world.borrow().resource::<crate::entity::groups::SubscriberIndex>().0.len() as u32;
     let layers = s.layers.clone();
@@ -77,20 +83,23 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
             return false;
         }
         let mut world = world.borrow_mut();
-        if super::live_only(&world, d.prefab_id) {
-            return place_live(&mut world, d, ids[d.population]);
-        }
-        let tf = Transform { position: d.position, rotation: d.rotation.to_euler() };
-        let Some(e) = place(&mut world, None, d.prefab_id, tf, ids[d.population], &w, true) else { return false };
-        if !initial {
-            crate::spawn_group::junk::spawned(&mut world, e);
-        }
-        true
+        // the spawn's draws (ServerInit, junk pile timers, group clocks) are the SubFill call's
+        crate::rand::with_nested(&mut world, super::SUB_FILL, |world| {
+            if super::live_only(world, d.prefab_id) {
+                return place_live(world, d, ids[d.population]);
+            }
+            let tf = Transform { position: d.position, rotation: d.rotation.to_euler() };
+            let Some(e) = place(world, None, d.prefab_id, tf, ids[d.population], &w, true) else { return false };
+            crate::spawn_group::junk::spawned(world, e);
+            true
+        })
     };
-    match pop {
+    let placed = match pop {
         None => s.handler.fill_populations(&mut ctx, &mut try_spawn).len(),
         Some(i) => s.handler.populations[i].spawn_repeating(&mut ctx, &mut try_spawn).len(),
-    }
+    };
+    crate::rand::end_call(&mut world.borrow_mut(), super::SUB_FILL);
+    placed
 }
 
 /// port: SpawnHandler.TrySpawn of an NPC or animal: `SpawnEntity(active: false)`,
@@ -108,7 +117,9 @@ pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Trans
     let seed = world.resource::<WorldInfo>().seed;
     let scale = decor_scale(world, prefab, tf.position, tf.rotation, seed, w)
         .unwrap_or_else(|| crate::entity::bounds::prefab_scale(world, prefab).into());
-    let e = spawn_prefab_as(world, id, prefab, tf.position, tf.rotation, scale)?;
+    // a pinned spawn's position is vanilla's own already
+    let at = if id.is_none() { crate::spawn_group::junk::spawn_position(world, prefab, tf.position) } else { tf.position };
+    let e = spawn_prefab_as(world, id, prefab, at, tf.rotation, scale)?;
     if scale != Vec3::new(1.0, 1.0, 1.0) {
         world.entity_mut(e).insert(EntityScale(scale.into()));
         colliders::move_colliders(world, e);

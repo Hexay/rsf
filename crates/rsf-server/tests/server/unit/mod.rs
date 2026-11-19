@@ -78,6 +78,7 @@ mod rcon_listener;
 mod rcon_log;
 mod rcon_wire;
 mod spawn_group_dungeon_cells;
+mod spawn_group_dungeon_grid;
 mod spawn_group_puzzle_rad;
 mod spawn_quat;
 mod truth_ballista_nodes;

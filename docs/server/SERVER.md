@@ -92,8 +92,8 @@ Schedules (`schedule/mod.rs`), every system chained in written order, single-thr
 
 | Schedule | Rate | Systems |
 |---|---|---|
-| `Inbound` | every loop (= one frame, `SimTime::frame`): a packet, or `sim::SERVER_FPS` (240, `fps.limit`) after the last loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → … → `invokes::run_invokes` → `inventory_update` (the `InventoryUpdate` invoke) → … → `loot_tick` → `admission::gather_players_to_update` → `send_network_positions` → `admission::connected_players_update` → … → `invokes::run_late_invokes` → `server_fall::update` (a vanilla invoke: first frame at or after its time, a respawn's delay-0 run in its own frame) → … |
-| `Network` | `player.tickrate_sv` (16 Hz) | `refresh_protected_minutes` → `update_network_groups` (vanilla: per frame; vehicles-handover § vehicles40) → `occlusion::update` → … |
+| `Inbound` | every loop (= one frame, `SimTime::frame`): a packet, or `sim::SERVER_FPS` (240, `fps.limit`) after the last loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → … → `invokes::run_invokes` → `inventory_update` (the `InventoryUpdate` invoke) → … → `loot_tick` → `admission::gather_players_to_update` → `send_network_positions` → `admission::connected_players_update` → … → `invokes::run_late_invokes` → `group_pins::seed` → `update_network_groups` (the `UpdateNetworkGroup` invoke, per frame like vanilla's InvokeHandler; vehicles-handover § vehicles47) → `server_fall::update` (a vanilla invoke: first frame at or after its time, a respawn's delay-0 run in its own frame) → … |
+| `Network` | `player.tickrate_sv` (16 Hz) | `refresh_protected_minutes` → `occlusion::update` → … |
 | `Housekeeping` | 1 Hz | `kick_unresponsive` → `kick_auth_timed_out` → `log_status` → `spawn_tick` |
 
 **Per-player updates** (`entity/admission.rs`, BasePlayer.ServerUpdateParallel /

@@ -1,4 +1,78 @@
-# gatherfarm handover (2026-11-19, twenty-ninth pass: gatherfarm28 on fix-gatherfarm28)
+# gatherfarm handover (2026-11-19, thirty-first pass: gatherfarm30 on fix-gatherfarm30)
+
+gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla run. Scratch gf30/.
+- Goal 0, wave 20261119-150138 (3 worse). Method: one binary with an env bit per gf29 change,
+  each turned off alone on the 3 entries. Change 2 (FrameGrid always built) is neutral.
+  - metab2-posy-s24 26→30 and netvis-reconnect 72→73 = change 3. `admission::grid_after` looked
+    the phase up at `t` (i/2 ahead) for every player, so the 10 s drift segments of
+    `update_phases_by_user` switched one update early (metab2 conn 2 GroupLeave one frame early at
+    33.54, firstdiv A/B), and an alive rejoin took its new segment early (netvis user 1 join 6: FL
+    +0.097, master +0.037, vanilla +0.015). Fix: look ahead only for a player joining dead
+    (`RECEIVING_SNAPSHOT` and not alive), as all gf29's wins were (inv3 respawn, deaths4).
+    A first try, all joiners, still moved netvis.
+  - sja3-npcshots-s25 = change 1 (hurt hold). `statediff --ab` master→branch: 2 rows only, player
+    34773's previousLife.secondsAlive/secondsWilderness (2.5670848→2.570991: the ram repel death
+    one frame later), and they are exactly the 2 rows that leave state≠ vs vanilla's
+    window.end.sav (193→191). Cause back = action #77's key: the held hurt now lands 1 ms after
+    its ConsoleCommand. Accepted with that evidence.
+  - Final filtered regress (13 entries): metab2 26, netvis 72, inv3-pickupeat 23 (gf29's fix
+    kept), deaths4-sleeperwound 69 differ / 103 state (gf29: 71/104), join-metab-* equal;
+    6 other guards equal (see push commit).
+- Goal 1, frames-siege-r2 user 2's 27 first-batch entities (`replay joins --ids` now prints
+  each as `id+t gGROUP[layer:x,z] ^parent`; group from the Entities packet). Families:
+  - 10 = 2 hotairballoons + fuel/hab_storage, ridablehorse 11737 + 3 saddles: ours *defers* them
+    at load outside lockstep (`entity/saved.rs` `defer_reason`: HotAirBalloon "physics",
+    RidableHorse excluded from `vehicle::restorable`; server.log `save: deferred 4 ×
+    HotAirBalloon`, `8 × RidableHorse`, children "parent deferred"). Vanilla's groups are plain
+    cells ([2:136,121] etc.). Not a group/ShouldNetworkTo bug. Tried restoring them in windows
+    (as lockstep does): they are sent (user 2 batch e992 vs vanilla e997) but state≠ rises
+    (frames-siege-r2 65→67, parent-balloon 360→380, vehicles2-horseupdate 428→450,
+    vehicles3-horsedecay 114→130, deaths-npchits-s14 62→82): deferred records are written back
+    verbatim, restored ones go stale without their motion. Not shipped; needs balloon/horse
+    motion pinned in windows first.
+  - 2 = fishing_rod 1129 / speargun 2136 held by missionprovider_fishing_a/b (1124/2131, saved,
+    flags 0): ours' load marked every HeldEntity `LimitNetworking`; vanilla sends them in the
+    NPC's cell. Fixed (`saved::load`: a restored NPC's held item is not limited): user 2 now
+    vanilla-only e42 (was e44); numbers equal on 19 entries.
+  - 4 deepsea_portal (g0, global), crate_underwater ×6 + oceanwreckbuoy (parent 25578), simpleshark,
+    door_barricade_a, scientist-held flashlight/lasersight: not in window.sav (unsaved live
+    entities), ours never has them in a window replay. Window save = live snapshot gap.
+
+gatherfarm29 (fix-gatherfarm29 off master 9a577c76). No vanilla run (captures + decompile
+answered). Scratch gf29/.
+- Goal 1, deaths4-sleeperwound-s23 join 6 (kick vs hurt tick): ours' free clock had a step at
+  63.0625 between vanilla's frames 249813/249814 (3.91 ms apart, `frames` records); the
+  PlayerRepelTrigger tick ran there, the kick packet came on 249814. Fix: `grid::between_frames`
+  (FrameGrid now built without `+rsf.framegrid`, stepping still opt-in) holds
+  `vehicle::hurt::ticks` off such a step when the two frames are ≤ one free step apart. Join 6
+  now alive (FL +0.119 vs vanilla +0.125). Tried first: moving whole free steps onto the next
+  packet's frame (multi_drive): fixed join 6 but reordered sends from the first second elsewhere
+  (inv5-beartrap 66→132, deaths-woundroll probes≠ 27→345: ballista dts); dropped.
+- Goal 2 (two-frame group leave): no rule. siege-wire-s3 user 1's g-140 / g-88 g+564 is one
+  `UpdateSubscriptions` integrate (removes then adds, no inbound or other sends between, a 20 ms
+  stall after leave 140; a split call would have added in its first frame too). frames-siege-r2
+  user 1's `g+464 g-43` / `e916 FL` is one 34 ms vanilla frame (frames record 331643). `replay
+  joins` splits frames on 4 ms send gaps; noted in REPLAY.md § Joins.
+- Goal 3a, inv3-pickupeat-s13 dead rejoin FL one update early: `admission::grid_after` looked up
+  the update phase segment at the frame's clock, but a rejoin's segment starts at its first FL
+  send (after the join frame), so the join frame predicted the next update on the old session's
+  phase. Now the segment in effect at the target time. Respawn update +0.123[10] vs vanilla
+  +0.122[9], FL +0.248 = vanilla. Same in deaths4 (user 2 joins 1/4, user 0 joins 3/5: FL +0.349
+  vs +0.350, was +0.225).
+- Goal 3b, frames-siege-r2 user 2 first batch: `replay joins --ids` (new): vanilla sends 27
+  entities ours never sends that rejoiner in 3 s though state pairs them: deepsea_portal ×4,
+  crate_underwater ×6, oceanwreckbuoy, simpleshark, hotairballoon ×2 + fuel/hab_storage, a
+  ridablehorse + saddles, a few held items. siege-wire-s3 user 1: the same family. Their queue
+  pushes vanilla past 1025 (two batches). Next: compare those entities' network group /
+  ShouldNetworkTo (watch or `+rsf.trace`); not started.
+- Filtered regress vs master (21 entries): deaths4-sleeperwound 110→71 differ, 427→104 state
+  (cause back accepted: user 1 lives as vanilla's); inv3-corpseuids 45→44, deaths3-prevlives
+  40→39, hurt-fire 28→27; the rest equal.
+- Tools: `replay probes --ent/--t/--fn` on the window answered the deaths4 cascade (34773's
+  teleportpos, ram ticks); `replay joins` A/B named every join move; `firstdiv` A/B showed the
+  step-move variant's early wire reorder; capture `frames` records + inbound `f` stamps proved
+  goal 2. Missing: frame bucketing from `frames` records in `replay joins`; a report diff between
+  two runs (still sed); group id per entity in `joins --ids`.
 
 gatherfarm28 (fix-gatherfarm28 off fix-gatherfarm27-pin 99f93784; replaces it in the merge).
 No vanilla run (the window's probes answered). Scratch gf28/.

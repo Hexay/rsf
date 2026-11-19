@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f05345c1fcb281df48477792e575daccd38da0f616077f9eee736aed9388f879"
 
 [expect]
-max_differ = 147
+max_differ = 145
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4
@@ -178,6 +178,8 @@ absent = [
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc stopfiring missing update @ waterpistol.entity: -",
     "rpc toggledefendermode missing update @ sam_site_turret_deployed: -",
+    "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
+    "rpc broadcastsignalfromclient extra spawn player @ waterpistol.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -185,7 +187,6 @@ causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",
     "ConsoleCommand extra destroy woodenshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -224,9 +225,9 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no item #",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AssignToFriend: IsVisible(#)",
+    "ConsoleCommand missing spawn player_corpse @ -: -",
     "rpc assigntofriend extra rpc directionaldamage @ modular_car_sleepingbag_campervan: AssignToFriend: IsVisible(#)",
     "rpc broadcastsignalfromclient extra rpc client_setjustattacked @ pipetool.entity: player hurt: #.# type # health #.# [player #]",
-    "rpc broadcastsignalfromclient extra spawn player @ waterpistol.entity: -",
     "rpc broadcastsignalfromclient missing destroy generic_deploy @ honeybandage.entity: -",
     "rpc broadcastsignalfromclient missing destroy player_corpse @ metal_detector.entity: CarvablePumpkin.UpdateSign: frame out of range",
     "rpc broadcastsignalfromclient missing effect fire @ flare.weapon: -",

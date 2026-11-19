@@ -24,7 +24,7 @@ console = false
 "window.sav" = "e129ffa38d2c8280ce7c180c6879d770ebcfc67d5edc7f311d2efda4cb17ec51"
 
 [expect]
-max_differ = 142
+max_differ = 144
 max_unmapped = 14
 max_kicked = 0
 max_unequal_probes = 4063
@@ -105,7 +105,6 @@ absent = [
     "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
     "ConsoleCommand extra spawn halloween-stone-collectable @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand extra destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
@@ -151,6 +150,10 @@ absent = [
     "ConsoleCommand missing destroy generic_world @ -: MoveItem: no item #",
     'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem extra destroy pitchfork.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_wantsmount extra rpc updateditemcontainer @ mortar.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -163,6 +166,7 @@ causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy calfmale @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -171,7 +175,6 @@ causes = [
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra effect mortar_explosion_frag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "ConsoleCommand extra rpc client_setjustattacked @ -: eat → #: no corpse there",
     'ConsoleCommand extra rpc client_startreloading @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
@@ -208,6 +211,7 @@ causes = [
     "ConsoleCommand missing effect mortar_explosion_he @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace rejected: no target entity",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing rpc client_setpetprefabid @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "ConsoleCommand missing rpc forceresetrotation @ -: -",
@@ -215,9 +219,9 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra destroy @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc doplace extra destroy bear @ building_planner.entity: -",
-    'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace extra destroy mortar_shell_basic @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc doplace extra effect frame_place @ building_planner.entity: -",
+    "rpc doplace extra effect frame_place @ building_planner.entity: DoPlace rejected: no target entity",
     'rpc doplace extra effect survey_charge_stick @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: no target entity",
@@ -232,13 +236,13 @@ causes = [
     "rpc doplace missing note.inv @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     'rpc doplace missing rpc cl_addpredatorhuntingplayer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Ore"))',
+    'rpc doplace missing spawn berry-blue-collectable @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     'rpc doplace missing spawn pooltable.mountable @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
     'rpc doplace missing spawn pooltable.mountable @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc dothrow extra destroy @ survey_charge: -",
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
     "rpc moveitem extra destroy calfmale @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc moveitem extra destroy pitchfork.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra effect mortar_explosion_he @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra effect survey_charge_stick @ -: -",
@@ -246,6 +250,7 @@ causes = [
     'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing destroy bear @ -: SERVER_ReloadStart: attribute guard",
     "rpc moveitem missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
@@ -258,14 +263,15 @@ causes = [
     "rpc moveitem missing spawn pooltable.mountable @ -: -",
     "rpc rpc_use missing effect bounce @ 1module_cockpit: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc rpc_wantsdismount missing destroy building_planner.entity @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
-    "rpc rpc_wantsmount extra rpc updateditemcontainer @ mortar.entity: -",
     "rpc rpc_wantsmount missing console echo @ mortar.entity: player hurt: # type # health #.# [player #]",
     "rpc rpc_wantsmount missing destroy grenade.beancan.deployed @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc rpc_dopush @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing spawn pistol_revolver.entity @ mortar.entity: -",
     "rpc server_cancelreload extra update @ ballistagun.static.entity: SERVER_CancelReload: attribute guard",
     'rpc server_reloadstart extra rpc client_startreloading @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc server_reloadstart missing destroy @ mortar.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc server_reloadstart missing destroy building_planner.entity @ mortar.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    'rpc server_reloadstart missing destroy pistol_revolver.entity @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc server_switchammoto missing destroy @ mortar.entity: -",
     "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "rpc starttutorial missing destroy @ -: player hurt: # type # health #.# [player #]",
@@ -282,4 +288,5 @@ accepted = [
     """fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc rpc_wantsdismount missing destroy building_planner.entity @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))""",
     """fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc rpc_wantsdismount missing destroy building_planner.entity @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))""",
     "+1 probe (first mortar shell DoMovement baseEntity 31728 vs vanilla 31725): DoPlace uid pins give foundation 31601 / mortar 31695 vanilla's ids (master 32644 / 31661); master's 31725 matched by chance (out/b14b-diag) [fix-tool1b-pin] — let through: probes≠ 4063>4062",
+    "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 144>142; cause back: ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]

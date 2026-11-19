@@ -91,6 +91,7 @@ pub fn spawned(world: &mut World, e: Entity) {
     if world.get::<Combat>(e).is_none() {
         let health = start_health(world, e);
         world.entity_mut(e).insert(Combat { health, dead: false, last_notify_frame: 0 });
+        crate::combat::hurt::set_health(world, e, health);
     }
     world.entity_mut(e).insert(Npc);
     if !crate::plugins::player_hooks::player_collider_enable(world, e) && world.get::<crate::entity::colliders::EntityColliders>(e).is_none() {

@@ -47,6 +47,8 @@ rsf-plugins = { path = "../rsf-plugins" }
 rsf-port = { path = "../rsf-port" }
 rsf-proto = { path = "../rsf-proto" }
 rsf-raknet = { path = "../rsf-raknet" }
+# The per-function vector harness (`vector/`, tests/vectors.rs).
+rsf-vectors = { path = "../rsf-vectors" }
 rustc-hash = "2.1.3"
 # The clan backend: vanilla's LocalClanDatabase is SQLite (`clans.289.db`); the same SQL gives its
 # ids, ordering and file. Bundled: no system library needed.
@@ -68,7 +70,6 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 
 [dev-dependencies]
 rsf-client = { path = "../rsf-client", default-features = false }
-rsf-vectors = { path = "../rsf-vectors" }
 tokio ={ version = "1.53.3", features = ["rt", "net", "sync", "time", "macros"] }
 
 [lints]

@@ -26,5 +26,5 @@ pub fn families(world: &World, e: Entity) -> Vec<&'static str> {
 }
 
 crate::probe::inventory::submit! {
-    super::Field { path: "rsf.pinned", read: |w, e| Some(V::Str(families(w, e).join(","))) }
+    super::Field { path: "rsf.pinned", read: |w, e| Some(V::Str(families(w, e).join(","))), set: None }
 }

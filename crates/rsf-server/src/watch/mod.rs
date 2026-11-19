@@ -24,16 +24,23 @@ use crate::entity::{NetId, NetIndex, Networkable};
 use crate::probe::{V, bits, inventory};
 use crate::sim::SimTime;
 
-/// A member path off an entity, named as vanilla's (`FSMComponent.CurrentState.Name`), read from ours.
+/// Writes a vanilla-encoded value (a vector's `pre`) into ours.
+pub type SetField = fn(&mut World, Entity, &Value) -> Result<(), String>;
+pub type SetStatic = fn(&mut World, &Value) -> Result<(), String>;
+
+/// A member path off an entity, named as vanilla's (`FSMComponent.CurrentState.Name`), read from
+/// ours; `set` lets the vector harness restore it from a `pre` (`crate::vector`).
 pub struct Field {
     pub path: &'static str,
     pub read: fn(&World, Entity) -> Option<V>,
+    pub set: Option<SetField>,
 }
 
 /// A static path, named as vanilla's (`SpawnHandler.Instance.SpawnGroups.Count`), read from ours.
 pub struct Static {
     pub path: &'static str,
     pub read: fn(&World) -> V,
+    pub set: Option<SetStatic>,
 }
 
 inventory::collect!(Field);

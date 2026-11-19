@@ -27,7 +27,7 @@ use std::panic::Location;
 
 use bevy_ecs::prelude::*;
 
-pub use calls::{on_unit_sphere, range_then_int, range2, rotation, vector3_range};
+pub use calls::{on_unit_sphere, range_then_int, range2, rotation, vector3_range, with_nested};
 pub use site_rng::{Draw, SiteRng, put, take};
 pub use streams::SimStreams;
 pub use unity::UnityRandom;
@@ -140,6 +140,14 @@ impl Draws {
             s.live = None;
         }
     }
+
+    /// Cursor to `state` only inside an open SubFill call (fresh boots). Gotcha: windows' next loot
+    /// call starts at the old cursor (vehicles3-deepsea SpawnIntoContainer call 19).
+    fn advance_within_live(&mut self, state: [u32; 4]) {
+        if self.sites.get("DensitySpawnPopulation.SubFill").and_then(|s| s.live.as_ref()).is_some_and(|(g, end, _)| g.s != *end && ahead(g.s, state, *end)) {
+            self.cursor = Some(state);
+        }
+    }
 }
 
 /// Ends `site`'s live call: vanilla's call draws more than ours' port does (unported nested
@@ -198,7 +206,7 @@ fn sim_draw<R>(
     site: &str,
     key: &str,
     at: &Location,
-    unity: impl FnOnce(&mut UnityRandom) -> R,
+    unity: impl Fn(&mut UnityRandom) -> R,
     sim: impl FnOnce(&mut SimRng) -> R,
 ) -> R {
     calls::sim_draw_n(world, site, key, 1, at, unity, sim)
@@ -244,8 +252,7 @@ pub fn unpinned_value(world: &mut World, site: &str) -> f32 {
 
 /// `Random.Range(float, float)` vanilla draws right after a recorded call, in an unrecorded method
 /// `site` (`StartLootRefreshCountdown` after `PopulateLoot`): a replay continues vanilla's stream
-/// from the cursor without advancing it; before any pinned draw (a replay's startup) it is the
-/// site's own stream.
+/// from the cursor (`Draws::advance_within_live`); before any pinned draw it is the site's own stream.
 #[track_caller]
 pub fn range_after_recorded(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
     let at = Location::caller();
@@ -253,6 +260,7 @@ pub fn range_after_recorded(world: &mut World, site: &str, min: f32, max: f32) -
         let mut g = UnityRandom::from_state(c);
         let r = g.range(min, max);
         log::record(world, site, Gen::Cursor, c, g.s, at);
+        world.resource_mut::<Draws>().advance_within_live(g.s);
         return r;
     }
     sim_draw(world, site, site, at, |g| g.range(min, max), |g| g.range(min, max))
