@@ -6,4 +6,3 @@ BaseCombatEntity.DoRepair server-repair#2 # scenario: `rsf.call fd SetGrade Ston
 BaseCombatEntity.DoRepair server-repair#15 # as #2
 BaseCombatEntity.DoRepair server-repair#17 # as #2
 BaseCombatEntity.DoRepair server-repair#19 # as #2
-CodeLock.TryUnlock server-doors#2 # vanilla unlocks (Locked cleared), ours keeps it locked: not traced yet
