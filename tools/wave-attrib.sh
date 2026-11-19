@@ -25,8 +25,7 @@ stamp=$(basename "$wave")
 work=out/attrib/$stamp
 mkdir -p "$work" out/attrib/bin
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$work/log.txt" >&2; }
-# Gotcha: ../rf-attrib and ../rf-attrib-judge serve every run; a concurrent run's checkout mid-build
-# once cached another tree's binary under this one's key (REPLAY.md § Wave attribution).
+# Gotcha: both worktrees are shared by every run (REPLAY.md § Wave attribution).
 exec 8>out/attrib/.wave-attrib.lock
 flock -n 8 || { log "waiting for another wave-attrib run (out/attrib/.wave-attrib.lock)"; flock 8; }
 
