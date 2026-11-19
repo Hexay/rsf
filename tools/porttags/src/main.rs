@@ -11,6 +11,7 @@ mod deps;
 mod diff;
 mod fns;
 mod graph;
+mod io;
 mod lint;
 mod select;
 #[cfg(test)]

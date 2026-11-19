@@ -54,6 +54,14 @@ fn port_fns_have_lines_and_sig_lines() {
 }
 
 #[test]
+fn device_names_are_traced_literals() {
+    let src = "fn a(io: &mut Io) {\n    traced(io, \"Fuel.Use\", Some(id), Vec::new, |io| {\n        traced(io, name, None, Vec::new, |_| ())\n    })\n}\n";
+    assert_eq!(crate::io::traced_names(src).into_iter().collect::<Vec<_>>(), ["Fuel.Use"]);
+    let all = crate::io::tags("crates/rsf-io/src/device/virt.rs", None, &vec![(1, 1)], false);
+    assert!(all.is_err(), "dispatch selects everything");
+}
+
+#[test]
 fn hunks_parse_per_side() {
     let d = "diff --git a/x.rs b/x.rs\n--- a/x.rs\n+++ b/x.rs\n@@ -3,0 +4,2 @@ fn\n+a\n+b\n@@ -10 +12,0 @@\n-c\n\
              diff --git a/old.rs b/new.rs\nsimilarity index 100%\n";
