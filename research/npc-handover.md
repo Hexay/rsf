@@ -823,6 +823,40 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc47 (not gated; ungated push; base fix-npc46 f49f0d24)
+
+- `frame grid:` does install on ai8-roam2/ai10/ai11 (npc46 grepped the wrong log). The ~5 ms
+  drift was the window clock: the replay holds the window shut by both save gaps, so ours' clock
+  runs `open − origin + lag` (~70 ms) ahead of vanilla's from the opening, grid frames included.
+  `clocks::vanilla::time` (own commit) = vanilla's Time.time; brains and watch `tt` read it; a
+  brain makes one pass per vanilla instant (`brain::Pass`). Other lines may need it (main told).
+- Critter wake one frame apart (ai11: 12668 then 12669): `TickFSMWorkQueue.RunList`'s
+  wall-clock budget (critters 0.2 ms) stops after a costly tick; probe wall times 12 ms apart.
+  Pin: tap `FsmQueueTap` → `fsm_skip` ids per frame, `brain/queue.rs` skips them (AI.md § Server).
+- `Trans_IsInterestingLocationInRange`: `TimeSinceLastInterest` (InitShared, NonSerialized) now
+  in Gen2PhaseTap (`interest`), restored in `restore::enter`.
+- New entries ai12-critters (r5, no frame grid) and ai12-hunt (r6), captures with both records;
+  watch in `out/botfarm/npc47/r5/watch.jsonl`. Live (RSF_LIVE_CRITTERS=1) ai12-critters: every
+  critter state on vanilla's frame; first divergence 12668 rot.y 1 ulp at 142.348 (recovers),
+  then pos 1 ulp at 142.423 → agent steering numerics (MoveInternal/RotateTowards), next.
+  12673 health 55 vs 100 at 210.37: unknown hurt source, not looked at.
+- Live vs pinned: ai12-critters 0/16 49 vs 50; ai10 =; ai11 85 vs 86; ai5/ai8-herd/ai9 =;
+  ai8-roam 60>56, ai8-roam2 37>33, ai8-hunt 10/40 vs 9/33, ai12-hunt 10/47 vs 11/42 (old
+  captures lack fsm_skip/interest). Critter pin stays; `RSF_LIVE_CRITTERS` not in the regress
+  cache key: bust with `RSF_WATCH='ids=N;frames=0-0'`.
+- Spawngroups per world: truth writes `spawngroups.<size>.<seed>.json`, ours falls back to
+  `spawngroups.json`. Staged 2000/2026: `out/truth-stage/npc47/spawngroups.2000.2026.json`
+  (trial dir `out/truth-stage/npc47/full`): animal entries unchanged.
+- Install at merge: that file into out/truth/26139947/; rebuild shared tap-bin (FsmQueueTap,
+  Gen2PhaseTap interest).
+- Goal 3 not started beyond recon: SpawnHandler.InitialSpawn (fresh worlds only,
+  `ServerMgr.Initialize`, skipped when the save loaded) = populations then every
+  `SpawnGroups` entry's SpawnInitial in Awake order; ours has `spawn_initial` and
+  `tick::install`'s walk order but no InitialSpawn call (`determinism::start::install_free`
+  is the place, needs `loaded_save`). Probe on a fresh 1000/12345 boot first.
+- Tools: statediff --watch + --around found every step; `firstdiv` not used (A/B only, no
+  window watch). Gaps: watch `tt` was SimTime (fixed); regress cache ignores RSF_LIVE_CRITTERS.
+
 ## fix-npc46 (not gated; ungated push; base fix-npc45 e2c9c30f, origin/master a71550cc merged)
 
 - Pinned as fix-npc46-pin at 5281c08b. Not merged with batch 27: gatherfarm24 conflicts in
