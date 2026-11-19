@@ -2,7 +2,7 @@ namespace Rsre.Packet;
 
 internal sealed record PacketMethod(
     string Key, string Name, int Depth, string? Via, string[] Kinds, string? Stop, string Status, string[] Ours, string[] Pins,
-    string? Decomp, string[] Reads, string[] Writes, SortedDictionary<string, int> Rng, string[] Convars);
+    string? Decomp, string[] Reads, string[] Writes, SortedDictionary<string, int> Rng, string[] Convars, string[] Statics);
 
 internal sealed record PacketConvar(string Name, string Kind, string? Default, string Member);
 
@@ -116,6 +116,6 @@ internal sealed class PacketBuilder
         var pins = PinsOf(Closure.Dotted(_b, n.Def));
         var status = ours.Length > 0 ? "ported" : pins.Length > 0 ? "pinned" : "unported";
         return new PacketMethod(n.Key, Closure.Dotted(_b, n.Def), n.Depth, n.Via, n.Kinds.ToArray(), n.Stop, status, ours, pins,
-            _lines.Find(n.Def), f.Reads.ToArray(), f.Writes.ToArray(), f.Rng, f.Convars.ToArray());
+            _lines.Find(n.Def), f.Reads.ToArray(), f.Writes.ToArray(), f.Rng, f.Convars.ToArray(), f.Statics.ToArray());
     }
 }
