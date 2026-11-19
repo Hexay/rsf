@@ -14,6 +14,8 @@ const ENTRIES: &str = "data/regress";
 const STORE: &str = "out/regress";
 const SERVER_SRC: &str = "crates/rsf-server/src/";
 const ROOT_ALL: &[&str] = &["Cargo.lock", "Cargo.toml", "rust-toolchain.toml"];
+/// Library code of linked crates that regress replays never run (guard: tests::bot_driver_unreached).
+pub const UNREACHED: &[&str] = &["crates/rsf-client/src/bot/"];
 
 #[derive(Default)]
 struct Sel {
@@ -96,8 +98,14 @@ pub fn is_test(path: &str) -> bool {
     path.contains("/tests/") || path.ends_with("/tests.rs") || path.ends_with("_tests.rs")
 }
 
+/// Other crates' binaries, examples and benches: built beside the replay, never linked into it.
+fn outside_replay(path: &str) -> bool {
+    let target = ["/src/bin/", "/examples/", "/benches/"].iter().any(|d| path.contains(d)) || path.ends_with("/src/main.rs");
+    (target && !path.starts_with("tools/replay/")) || UNREACHED.iter().any(|p| path.starts_with(p))
+}
+
 fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) -> Result<(), String> {
-    if is_test(path) {
+    if is_test(path) || outside_replay(path) {
         return Ok(());
     }
     if let Some(e) = path.strip_prefix(&format!("{ENTRIES}/")).and_then(|f| f.strip_suffix(".toml")) {

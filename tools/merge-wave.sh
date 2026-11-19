@@ -25,7 +25,8 @@ git config merge.regress.driver >/dev/null || {
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "merge-wave: tree not clean" >&2; exit 2; }
 # merges jump the build/gate queues (tools/locked.sh)
 export LOCK_PRIO=1
-mkdir -p out/regress && : >"out/regress/.merge-pending.$$" && trap 'rm -f "out/regress/.merge-pending.$$"' EXIT
+mkdir -p out/regress && : >"out/regress/.merge-pending.$$" && : >"out/regress/.merge-building.$$" &&
+  trap 'rm -f "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$"' EXIT
 
 log=out/merge-wave/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$log" out/regress
@@ -66,6 +67,7 @@ else
     { stamp "BUILD FAILED (see $log/build.txt)"; tail -n 20 "$log/build.txt"; exit 1; }
   stamp "built"
 fi
+rm -f "out/regress/.merge-building.$$"
 
 tools/locked.sh gate "$bin" regress run --update -j "$jobs" >"$log/regress.txt" 2>&1
 stamp "$(tail -n 1 "$log/regress.txt")"
