@@ -10,6 +10,7 @@ pub mod ram_fields;
 pub mod catapult;
 pub mod ballista_nodes;
 pub mod base_fields;
+mod base_parts;
 pub mod base_items;
 pub mod blueprints;
 pub mod bones;

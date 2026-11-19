@@ -4,58 +4,8 @@
 
 use serde_json::Value;
 
+pub use super::base_parts::{BagFields, DoorFields, LockFields};
 use super::fields::ref_name;
-
-/// `Door`.
-#[derive(Debug, Clone, Default)]
-pub struct DoorFields {
-    pub can_take_lock: bool,
-    pub has_hatch: bool,
-    pub can_hand_open: bool,
-    pub can_reverse_open: bool,
-    pub knock_effect: Option<String>,
-    pub open_anim_length: f32,
-    pub close_anim_length: f32,
-    pub can_take_closer: bool,
-    pub can_take_knocker: bool,
-    pub can_npc_open: bool,
-    pub is_security_door: bool,
-    pub check_phys_boxes_on_open: bool,
-    /// `HasVehiclePushBoxes`
-    pub vehicle_push_boxes: bool,
-}
-
-/// `BaseLock` + `CodeLock` + `KeyLock`.
-#[derive(Debug, Clone, Default)]
-pub struct LockFields {
-    /// `itemType` (shortname): what `RPC_TakeLock` gives back.
-    pub item_type: Option<String>,
-    pub can_remove: bool,
-    /// `CodeLock.effectUnlocked/Locked/Denied/CodeChanged/Shock`.
-    pub effect_unlocked: Option<String>,
-    pub effect_locked: Option<String>,
-    pub effect_denied: Option<String>,
-    pub effect_code_changed: Option<String>,
-    pub effect_shock: Option<String>,
-    /// `KeyLock.keyItemType` (shortname).
-    pub key_item_type: Option<String>,
-}
-
-/// `SleepingBag`.
-#[derive(Debug, Clone, Default)]
-pub struct BagFields {
-    pub seconds_between_reuses: f32,
-    pub nice_name: String,
-    pub spawn_offset: [f32; 3],
-    /// `RespawnInformation.SpawnOptions.RespawnType` as its wire value.
-    pub respawn_type: i32,
-    pub can_be_public: bool,
-    pub can_reassign_to_friends: bool,
-    pub per_player_respawn_cooldown: bool,
-    pub is_static: bool,
-    pub clear_hostile: bool,
-    pub counts_towards_bag_limit: bool,
-}
 
 /// `BaseOven`.
 #[derive(Debug, Clone, Default)]
