@@ -175,6 +175,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     super::biofuel::seed(world, e, &mut node.kind, restored, loading);
     let (solar, wheel) = (matches!(node.kind, Kind::Solar(_)), matches!(node.kind, Kind::Wheel(_)));
     let windmill = if let Kind::Windmill(w) = &node.kind { Some(w.cached_height) } else { None };
+    super::door::scene_target_door(world, e, &mut node.kind);
     let owners = node.outputs.iter().map(|s| s.connected).collect();
     world.entity_mut(e).insert(IoProto(proto, owners));
     world.get_resource_or_init::<IoState>().ents.insert(id, e);

@@ -20,9 +20,15 @@ pub(super) fn initial(world: &mut World) {
     let Some(mut s) = world.remove_resource::<Spawner>() else {
         return;
     };
+    // a recording with SubFill calls pins the fill (populate::rng)
+    let pinned = crate::rand::recorded(world, "DensitySpawnPopulation.SubFill");
     let mut rng = s.rng.clone();
     let world = RefCell::new(world);
-    let placed = with_ctx(&world, &mut s, &mut rng, None, true);
+    let placed = if pinned {
+        with_ctx(&world, &mut s, &mut WorldRng { world: &world, site: "" }, None, true)
+    } else {
+        with_ctx(&world, &mut s, &mut rng, None, true)
+    };
     s.rng = rng;
     log_placed(placed, "initial fill");
     world.into_inner().insert_resource(s);

@@ -54,6 +54,44 @@ fn port_fns_have_lines_and_sig_lines() {
 }
 
 #[test]
+fn device_names_are_traced_literals() {
+    let src = "fn a(io: &mut Io) {\n    traced(io, \"Fuel.Use\", Some(id), Vec::new, |io| {\n        traced(io, name, None, Vec::new, |_| ())\n    })\n}\n";
+    assert_eq!(crate::io::traced_names(src).into_iter().collect::<Vec<_>>(), ["Fuel.Use"]);
+    let all = crate::io::tags("crates/rsf-io/src/device/virt.rs", None, &vec![(1, 1)], false);
+    assert!(all.is_err(), "dispatch selects everything");
+}
+
+#[test]
+fn bot_driver_unreached() {
+    fn rs_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                rs_files(&p, out);
+            } else if p.extension().is_some_and(|x| x == "rs") {
+                out.push(p);
+            }
+        }
+    }
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut files = Vec::new();
+    rs_files(&root.join("crates/rsf-client/src"), &mut files);
+    rs_files(&root.join("tools/replay/src"), &mut files);
+    for f in files {
+        let rel = f.strip_prefix(&root).unwrap_or(&f).to_string_lossy().into_owned();
+        if crate::select::UNREACHED.iter().any(|u| rel.starts_with(u)) || rel.ends_with("rsf-client/src/main.rs") {
+            continue;
+        }
+        let src = std::fs::read_to_string(&f).unwrap_or_default();
+        let uses = src.lines().any(|l| {
+            let code = l.split("//").next().unwrap_or("");
+            code.contains("bot::") || code.contains("mod bot") && !rel.ends_with("rsf-client/src/lib.rs")
+        });
+        assert!(!uses, "{rel} reaches rsf_client::bot: drop it from select::UNREACHED");
+    }
+}
+
+#[test]
 fn hunks_parse_per_side() {
     let d = "diff --git a/x.rs b/x.rs\n--- a/x.rs\n+++ b/x.rs\n@@ -3,0 +4,2 @@ fn\n+a\n+b\n@@ -10 +12,0 @@\n-c\n\
              diff --git a/old.rs b/new.rs\nsimilarity index 100%\n";

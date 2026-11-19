@@ -13,6 +13,7 @@ pub mod boat_ai;
 mod chatter;
 mod data;
 pub mod dungeon_cells;
+pub mod dungeon_grid;
 mod invokes;
 pub mod junk;
 mod loadout;

@@ -191,4 +191,80 @@ fn = "FuelGenerator.TurnOff"
 [[probe]]
 fn = "IOEntity.UpdateHasPower"
 args = ["inputAmount", "inputSlot"]
-when = { prefab = "electric.tablelamp.deployed" }
+
+# io-devices (io12): seismic sensor, smart alarm, furnace IO, reactive target, telephone.
+[[probe]]
+fn = "SeismicSensor.SetVibrationLevel"
+args = ["value"]
+watch = ["this.vibrationLevel", "this.range", "this.flags"]
+
+[[probe]]
+fn = "SeismicSensor.SetOff"
+
+[[probe]]
+fn = "SeismicSensor.SetRange"
+args = ["value"]
+
+[[probe]]
+fn = "SeismicSensor.UpdateHasPower"
+args = ["inputAmount", "inputSlot"]
+
+[[probe]]
+fn = "SeismicSensor.GetPassthroughAmount"
+args = ["outputSlot"]
+ret = true
+
+[[probe]]
+fn = "Landmine.Explode"
+
+[[probe]]
+fn = "SmartAlarm.IOStateChanged"
+args = ["inputAmount", "inputSlot"]
+watch = ["this.flags"]
+
+[[probe]]
+fn = "ElectricFurnaceIO.UpdateHasPower"
+args = ["inputAmount", "inputSlot"]
+watch = ["this.flags"]
+
+[[probe]]
+fn = "ElectricFurnaceIO.DesiredPower"
+args = ["inputIndex"]
+ret = true
+
+[[probe]]
+fn = "ReactiveTarget.OnHitShared"
+watch = ["this.knockdownHealth", "this.flags"]
+
+[[probe]]
+fn = "ReactiveTarget.ResetTarget"
+watch = ["this.knockdownHealth", "this.flags"]
+
+[[probe]]
+fn = "ReactiveTarget.LowerTarget"
+watch = ["this.flags"]
+
+[[probe]]
+fn = "ReactiveTarget.UpdateFromInput"
+args = ["inputAmount", "inputSlot"]
+
+[[probe]]
+fn = "ReactiveTarget.SendPowerBurst"
+
+[[probe]]
+fn = "Telephone.GetPassthroughAmount"
+args = ["outputSlot"]
+ret = true
+
+# io-pool (io12)
+[[probe]]
+fn = "PaddlingPool.OnItemAddedOrRemoved"
+args = ["added"]
+watch = ["this.flags"]
+
+[[probe]]
+fn = "LiquidContainer.OnItemAddedOrRemoved"
+args = ["added"]
+
+[[probe]]
+fn = "PaddlingPool.OnInventoryDirty"

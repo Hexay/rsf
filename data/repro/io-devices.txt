@@ -1,0 +1,62 @@
+# botfarm repro script (docs/net/REPRO.md): io12, rsf-io device classes. Group A (-256 444): a
+# generator powers a switch → smart alarm, a seismic sensor → table lamp, a wall cabinet
+# (ContainerIOEntity fallback); the sensor's range is set, then a landmine 8 m off is hatcheted
+# (OnDied → Explode → SeismicSensor.Notify). Group B (-236 444): a second generator powers an
+# electric furnace's IO (metal ore inside), a telephone and a reactive target; the target takes
+# bullseye hits (knockdown, 6 s reset), then RPC_Lower / RPC_Reset and a main-collider hit. The
+# hits land on the base's box collider (the plate's bone colliders are not baked; MeleeHack
+# checks the point, OnHitShared only the bone).
+# Run with --reset.
+god
+console antihack.melee_protection 5
+teleport -256 440
+wait 1500
+clear 30
+spawn generator.small 0 -256 444
+spawn simpleswitch 0 -258 444
+spawn smartalarm 0 -260 444
+spawn electric.seismicsensor.deployed 0 -254 444
+spawn electric.tablelamp.deployed 0 -252 444
+spawn electric.wallcabinet.deployed 0 -256 447
+spawn generator.small 0 -236 444
+spawn electricfurnace.deployed 0 -238 446
+spawn telephone.deployed 0 -234 446
+spawn reactivetarget_deployed 0 -236 448
+wait 2000
+wire generator.small 0 simpleswitch 0
+wire simpleswitch 0 smartalarm 0
+wire generator.small 1 electric.seismicsensor.deployed 0
+wire electric.seismicsensor.deployed 0 electric.tablelamp.deployed 0
+wire generator.small 2 electric.wallcabinet.deployed 0
+rpcb simpleswitch ElectricSwitch.RPC_Switch 1
+wait 2000
+rpcb simpleswitch ElectricSwitch.RPC_Switch 0
+wait 1500
+rpcb simpleswitch ElectricSwitch.RPC_Switch 1
+teleport -255 442
+wait 1000
+rpci electric.seismicsensor.deployed SeismicSensor.RPC_SetRange 20
+wait 1000
+spawn landmine 0 -254 452
+wait 3000
+teleport -254 450
+wait 1000
+swing -1252059217 landmine 6 centre
+wait 4000
+teleport -236 440
+wait 1500
+fill electricfurnace.deployed -4031221 20
+wire generator.small 0 electricfurnace.io 0
+wire generator.small 1 telephone.deployed 0
+wire generator.small 2 reactivetarget_deployed 0
+wait 2000
+rpc reactivetarget_deployed ReactiveTarget.RPC_Reset
+wait 1500
+swing -1252059217 reactivetarget_deployed 3 bone=2528224745 at=0,0.07,-0.38
+wait 8000
+rpc reactivetarget_deployed ReactiveTarget.RPC_Lower
+wait 2000
+rpc reactivetarget_deployed ReactiveTarget.RPC_Reset
+wait 2000
+swing -1252059217 reactivetarget_deployed 1 bone=365102685 at=0,0.07,-0.38
+wait 10000

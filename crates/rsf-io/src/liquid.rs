@@ -45,6 +45,8 @@ pub struct Liquid {
     pub only_allowed: Option<String>,
     /// The inventory changed since the host last mirrored it.
     pub dirty: bool,
+    /// PaddlingPool (`crate::pool`).
+    pub pool: bool,
 }
 
 impl Default for Liquid {
@@ -69,6 +71,7 @@ impl Default for Liquid {
             purifier: None,
             only_allowed: None,
             dirty: false,
+            pool: false,
         }
     }
 }
@@ -126,7 +129,7 @@ pub fn add_item(io: &mut Io, id: u64, short: &str, amount: i32) {
         Some(_) => {}
         None => {
             x.item = Some(Item { short: short.to_string(), amount, removing: false });
-            on_item_added_or_removed(io, id, true);
+            item_added_or_removed(io, id, true);
         }
     }
 }
@@ -139,7 +142,7 @@ pub fn set_item(io: &mut Io, id: u64, item: Option<(String, i32)>) {
     x.item = item.map(|(short, amount)| Item { short, amount, removing: false });
     let has = x.item.is_some();
     if had != has {
-        on_item_added_or_removed(io, id, has);
+        item_added_or_removed(io, id, has);
     }
 }
 
@@ -149,7 +152,7 @@ pub fn do_removes(io: &mut Io) {
     for id in ids {
         lm(io, id).item = None;
         lm(io, id).dirty = true;
-        on_item_added_or_removed(io, id, false);
+        item_added_or_removed(io, id, false);
     }
 }
 
@@ -157,6 +160,15 @@ pub fn do_removes(io: &mut Io) {
 pub fn remove_item(io: &mut Io, id: u64) {
     if let Some(i) = lm(io, id).item.as_mut() {
         i.removing = true;
+    }
+}
+
+/// The node's own `OnItemAddedOrRemoved` (a pool's runs LiquidContainer's first).
+fn item_added_or_removed(io: &mut Io, id: u64, added: bool) {
+    if l(io, id).pool {
+        crate::pool::on_item_added_or_removed(io, id, added);
+    } else {
+        on_item_added_or_removed(io, id, added);
     }
 }
 

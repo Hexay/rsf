@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs a command under one of the shared locks (docs/net/FIX-AGENT-BRIEF.md § Locks).
+# Runs a command under one of the shared locks (docs/net/FIX-AGENT-BRIEF.md § Locks and waiting).
 # usage: tools/locked.sh build|gate|vanilla <command…>
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
@@ -17,20 +17,24 @@ case ${1:-} in
   *) sed -n '3p' "$0" >&2; exit 2 ;;
 esac
 name=$1; shift
-# Merges first: while a merge script (LOCK_PRIO=1) is alive, other build/gate requests wait
-# before trying and, if they win the lock anyway, hand it back (exit 75) and wait again.
-pending() {
+# Merges first (LOCK_PRIO=1 scripts). A live out/regress/.merge-building.<pid> (the merge is
+# building) makes build requests wait; .merge-pending.<pid> (the whole merge) makes gate requests
+# wait and limits build requests to the first slot. A waiter that wins a lock anyway hands it back
+# (exit 75) and waits again.
+merging() {
   local f
-  for f in "$root"/out/regress/.merge-pending.*; do
+  for f in "$root"/out/regress/.merge-"$1".*; do
     [ -e "$f" ] || continue
     kill -0 "${f##*.}" 2>/dev/null && return 0
     rm -f "$f"
   done
   return 1
 }
-[ "$name" = pending ] && { pending; exit; }
+[ "$name" = pending ] && { merging "${1:-pending}"; exit; }
 yield=
-[ "$name" != vanilla ] && [ -z "${LOCK_PRIO:-}" ] && yield=1
+if [ -z "${LOCK_PRIO:-}" ]; then
+  case $name in build) yield=building ;; gate) yield=pending ;; esac
+fi
 [ $# -gt 0 ] || { sed -n '3p' "$0" >&2; exit 2; }
 locks=()
 for r in "${rels[@]}"; do
@@ -87,8 +91,8 @@ t0=$(date +%s)
     [ -e "$ticket" ] || exit 0
     ahead=0
     for f in "$queue"/*; do [ "$f" \< "$ticket" ] && ahead=$((ahead + 1)); done
-    if [ -n "$yield" ] && pending; then
-      echo "locked.sh: $name waiting $(($(date +%s) - t0)) s, $ahead ahead: yielding to a merge ($(ls "$root"/out/regress/.merge-pending.* 2>/dev/null | sed 's/.*\.//' | tr '\n' ' '))" >&2
+    if [ -n "$yield" ] && merging "$yield"; then
+      echo "locked.sh: $name waiting $(($(date +%s) - t0)) s, $ahead ahead: yielding to a merge ($(ls "$root"/out/regress/.merge-"$yield".* 2>/dev/null | sed 's/.*\.//' | tr '\n' ' '))" >&2
       continue
     fi
     for l in "${locks[@]}"; do
@@ -111,13 +115,15 @@ ll=$root/out/.locks.log
 got=
 rc=1
 while [ -z "$got" ]; do
-  if { [ -n "$yield" ] && pending; } || [ "$(head_ticket)" != "$ticket" ]; then
+  if { [ -n "$yield" ] && merging "$yield"; } || [ "$(head_ticket)" != "$ticket" ]; then
     sleep 1
     continue
   fi
-  for l in "${locks[@]}"; do
+  slots=("${locks[@]}")
+  [ "$yield" = building ] && merging pending && slots=("${locks[0]}")
+  for l in "${slots[@]}"; do
     # the command drops our ticket once it holds the slot, so the next waiter can try the other one
-    flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending && exit 75; date +%s >"$0"; rm -f "$3"; shift 3; exec "$@"' \
+    flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; date +%s >"$0"; rm -f "$3"; shift 3; exec "$@"' \
       "$l.$$.got" "$yield" "$0" "$ticket" "$@"
     rc=$?
     [ -e "$l.$$.got" ] && { got=$l; break; }

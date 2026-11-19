@@ -10,12 +10,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::diff::{self, Ranges};
-use crate::{fns, graph};
+use crate::{fns, graph, io};
 
 const ENTRIES: &str = "data/regress";
 const STORE: &str = "out/regress";
 const SERVER_SRC: &str = "crates/rsf-server/src/";
 const ROOT_ALL: &[&str] = &["Cargo.lock", "Cargo.toml", "rust-toolchain.toml"];
+const TOOLS_ONLY: &[&str] = &[crate::pins::MAP, "data/systems.toml"];
+/// Library code of linked crates that regress replays never run (guard: tests::bot_driver_unreached).
+pub const UNREACHED: &[&str] = &["crates/rsf-client/src/bot/"];
 
 #[derive(Default)]
 struct Sel {
@@ -25,6 +28,8 @@ struct Sel {
     why: Vec<String>,
     head: Option<String>,
     graph: Option<graph::Graph>,
+    /// Some tags are rsf-io device names (`io.rs`).
+    io: bool,
 }
 
 impl Sel {
@@ -87,7 +92,8 @@ pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&st
         } else {
             match coverage(n) {
                 None => "no coverage",
-                Some(hits) if hits.iter().any(|h| sel.tags.contains(h)) => "covers a changed fn",
+                Some((_, false)) if sel.io => "no rsf-io coverage",
+                Some((hits, _)) if hits.iter().any(|h| sel.tags.contains(h)) => "covers a changed fn",
                 Some(_) => continue,
             }
         };
@@ -107,14 +113,31 @@ pub fn is_test(path: &str) -> bool {
     path.contains("/tests/") || path.ends_with("/tests.rs") || path.ends_with("_tests.rs")
 }
 
+/// Other crates' binaries, examples and benches: built beside the replay, never linked into it.
+fn outside_replay(path: &str) -> bool {
+    let target = ["/src/bin/", "/examples/", "/benches/"].iter().any(|d| path.contains(d)) || path.ends_with("/src/main.rs");
+    (target && !path.starts_with("tools/replay/")) || UNREACHED.iter().any(|p| path.starts_with(p))
+}
+
 fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) -> Result<(), String> {
-    if is_test(path) {
+    if is_test(path) || outside_replay(path) {
         return Ok(());
     }
     if let Some(e) = path.strip_prefix(&format!("{ENTRIES}/")).and_then(|f| f.strip_suffix(".toml")) {
         sel.entries.insert(e.to_owned());
     } else if path.starts_with(SERVER_SRC) && path.ends_with(".rs") {
         return map_hunks(sel, path, rev, ranges, whole);
+    } else if path.starts_with(io::DEVICE) && path.ends_with(".rs") {
+        match io::tags(path, rev, ranges, whole) {
+            Ok(t) => {
+                sel.why.push(format!("{path}: {} traced device fns", t.len()));
+                sel.tags.extend(t);
+                sel.io = true;
+            }
+            Err(r) => sel.all(r),
+        }
+    } else if TOOLS_ONLY.contains(&path) {
+        sel.why.push(format!("{path}: tooling data, no replay reads it"));
     } else if path.starts_with("data/") || ROOT_ALL.contains(&path) || path.starts_with(".cargo/") {
         sel.all(format!("{path} changed"));
     } else if closure.iter().any(|d| path.starts_with(d.as_str())) {
@@ -190,8 +213,10 @@ fn canary(name: &str) -> bool {
         .is_some_and(|t| t.get("rng_canary").and_then(toml::Value::as_bool) == Some(true))
 }
 
-/// The tags the entry's newest plain replay reached; `None` before its first.
-fn coverage(name: &str) -> Option<BTreeSet<String>> {
+/// The tags the entry's newest plain replay reached, and whether they include rsf-io's traced
+/// names; `None` before its first.
+fn coverage(name: &str) -> Option<(BTreeSet<String>, bool)> {
     let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{STORE}/{name}/coverage.json")).ok()?).ok()?;
-    Some(v["hits"].as_array()?.iter().filter_map(|h| h.as_str().map(str::to_owned)).collect())
+    let hits = v["hits"].as_array()?.iter().filter_map(|h| h.as_str().map(str::to_owned)).collect();
+    Some((hits, v["io_instrumented"].as_u64().is_some_and(|n| n > 0)))
 }

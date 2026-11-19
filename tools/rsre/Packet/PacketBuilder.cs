@@ -57,6 +57,12 @@ internal sealed class PacketBuilder
     /// <summary>A packet rooted at one method (every overload of <c>Type.Method</c>) instead of a system.</summary>
     public PacketReport ForMethod(string typeDotMethod)
     {
+        var (sys, c) = CloseMethod(typeDotMethod);
+        return Report(sys, c);
+    }
+
+    public (SystemDef Sys, Closure Closure) CloseMethod(string typeDotMethod)
+    {
         var dot = typeDotMethod.LastIndexOf('.');
         if (dot <= 0) throw new ArgumentException("expected Type.Method or a system name from data/systems.toml");
         var q = new MemberQuery(typeDotMethod[..dot], typeDotMethod[(dot + 1)..], null);
@@ -68,7 +74,7 @@ internal sealed class PacketBuilder
         var overrides = c.Types.SelectMany(t => t.Methods)
             .Where(m => m.IsVirtual && !m.IsNewSlot && roots.Any(r => r.Name == m.Name && r.Parameters.Count == m.Parameters.Count) && !roots.Contains(m));
         c.Build(roots.Select(r => (r, "root")).Concat(overrides.Select(o => (o, "override"))), typeEntries: false);
-        return Report(sys, c);
+        return (sys, c);
     }
 
     public PacketReport ForSystem(SystemDef sys) => Report(sys, Close(sys));

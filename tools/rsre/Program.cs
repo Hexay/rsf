@@ -12,6 +12,7 @@ internal static class Program
         rsre surface <build> [--check] [--repo <path>] [--out <dir>]
         rsre packet <build> <system|Type.Method|all> [--systems <toml>] [--repo <path>] [--out <dir>]
         rsre census <build> <census.json> [--systems <toml>] [--repo <path>] [--out <dir>]
+        rsre queue <build> [<system|Type.Method>] [--ready] [--top <n>] [--census <json>] [--systems <toml>] [--repo <path>]
         """;
 
     public static int Main(string[] args)
@@ -36,6 +37,7 @@ internal static class Program
                 "surface" => Surface.SurfaceCommand.Run(Load(outRoot, opts.Positional(0)), repo, opts.Flag("--check")),
                 "packet" => Packet.PacketCommand.Run(Load(outRoot, opts.Positional(0)), Path.Combine(outRoot, opts.Positional(0)), repo, opts),
                 "census" => Packet.CensusCommand.Run(Load(outRoot, opts.Positional(0)), Path.Combine(outRoot, opts.Positional(0)), repo, opts),
+                "queue" => Packet.QueueCommand.Run(Load(outRoot, opts.Positional(0)), Path.Combine(outRoot, opts.Positional(0)), repo, opts),
                 _ => Fail(Usage),
             };
         }
@@ -80,9 +82,11 @@ internal sealed class Options
         return o;
     }
 
-    private static bool IsValued(string name) => name is "--build" or "--out" or "--ilspycmd" or "--type" or "--since" or "--repo" or "--systems";
+    private static bool IsValued(string name) =>
+        name is "--build" or "--out" or "--ilspycmd" or "--type" or "--since" or "--repo" or "--systems" or "--census" or "--top";
 
-    public string Positional(int i) => i < _positional.Count ? _positional[i] : throw new ArgumentException("missing argument " + (i + 1));
+    public string Positional(int i) => PositionalOrNull(i) ?? throw new ArgumentException("missing argument " + (i + 1));
+    public string? PositionalOrNull(int i) => i < _positional.Count ? _positional[i] : null;
     public string? Value(string name) => _named.GetValueOrDefault(name);
     public bool Flag(string name) => _named.ContainsKey(name);
 }

@@ -84,9 +84,11 @@ pub fn set_off(io: &mut Io, id: u64) {
 
 /// port: SeismicSensor.SetRange — clamped to 1..=30 (the host sends the network update).
 pub fn set_range(io: &mut Io, id: u64, value: i32) {
-    if let Some(x) = seismic(io, id) {
-        x.range = value.clamp(1, MAX_RANGE);
-    }
+    traced(io, "SeismicSensor.SetRange", Some(id), || vec![("value", int(value))], |io| {
+        if let Some(x) = seismic(io, id) {
+            x.range = value.clamp(1, MAX_RANGE);
+        }
+    })
 }
 
 /// port: SeismicSensor.Notify — every powered sensor within `MaxRange` of `pos` whose
