@@ -4,7 +4,8 @@
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
 # build has BUILD_SLOTS (default 2) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
-# install clone + port): a free one if any, else the pid's.
+# install clone + port). Waiters queue FIFO (LOCK_PRIO=1 first) and the head takes whichever slot
+# frees first.
 # While waiting it prints who holds the lock, every LOCK_REPORT_S (default 300) seconds.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -17,7 +18,7 @@ case ${1:-} in
 esac
 name=$1; shift
 # Merges first: while a merge script (LOCK_PRIO=1) is alive, other build/gate requests wait
-# before queueing and, if they win the lock anyway, hand it back (exit 75) and wait again.
+# before trying and, if they win the lock anyway, hand it back (exit 75) and wait again.
 pending() {
   local f
   for f in "$root"/out/regress/.merge-pending.*; do
@@ -64,42 +65,63 @@ for l in "${locks[@]}"; do
   done
 done
 
-lock=${locks[$(($$ % ${#locks[@]}))]}
-for l in "${locks[@]}"; do
-  [ -z "$(holders "$l")" ] && { lock=$l; break; }
-done
+# Ticket queue instead of one blocking flock per slot: a blocking flock waits on the slot it picked
+# even after another frees. Ticket = <prio>.<ns>.<pid>; dead pids' tickets are dropped.
+queue=$root/out/.locks.queue/$name
+mkdir -p "$queue" || exit 2
+ticket=$queue/$([ -n "${LOCK_PRIO:-}" ] && echo 0 || echo 1).$(date +%s%N).$$
+: >"$ticket" || exit 2
+trap 'rm -f "$ticket"' EXIT
+head_ticket() {
+  local f
+  for f in "$queue"/*; do
+    [ -e "$f" ] || continue
+    kill -0 "${f##*.}" 2>/dev/null && { echo "$f"; return; }
+    rm -f "$f"
+  done
+}
 
-# One blocking flock keeps this request's place among the waiters (a retry loop would requeue it
-# last); a side process reports the holder until our flock (a child of this shell) gets the lock.
 t0=$(date +%s)
 (
   while sleep "${LOCK_REPORT_S:-300}" </dev/null >/dev/null 2>&1; do
-    h=$(holders "$lock" | head -1)
-    [ -n "$h" ] && [ "$(awk '/^PPid:/{print $2}' "/proc/$h/status" 2>/dev/null)" = $$ ] && exit 0
-    # flock forks its command when it gets the lock: the child's age is the hold time
-    # no holder found: pgrep -P 0 would report kthreadd's age as the hold time
-    if [ -n "$h" ]; then
-      c=$(pgrep -P "$h" | head -1)
-      echo "locked.sh: $name lock busy for $(($(date +%s) - t0)) s, held by pid $h for $(ps -o etime= -p "${c:-0}" 2>/dev/null | tr -d ' '): $(ps -o args= -p "$h" 2>/dev/null | cut -c1-160)" >&2
-    else
-      echo "locked.sh: $name lock busy for $(($(date +%s) - t0)) s, holder not found (see out/.locks.log)" >&2
-    fi
+    [ -e "$ticket" ] || exit 0
+    ahead=0
+    for f in "$queue"/*; do [ "$f" \< "$ticket" ] && ahead=$((ahead + 1)); done
+    for l in "${locks[@]}"; do
+      h=$(holders "$l" | head -1)
+      # flock forks its command when it gets the lock: the child's age is the hold time
+      # no holder found: pgrep -P 0 would report kthreadd's age as the hold time
+      if [ -n "$h" ]; then
+        c=$(pgrep -P "$h" | head -1)
+        echo "locked.sh: $name busy for $(($(date +%s) - t0)) s, $ahead ahead; $(basename "$l") held by pid $h for $(ps -o etime= -p "${c:-0}" 2>/dev/null | tr -d ' '): $(ps -o args= -p "$h" 2>/dev/null | cut -c1-160)" >&2
+      else
+        echo "locked.sh: $name busy for $(($(date +%s) - t0)) s, $ahead ahead; $(basename "$l") holder not found (see out/.locks.log)" >&2
+      fi
+    done
   done
 ) </dev/null >&2 &
 reporter=$!
 disown
 # one line per hold in out/.locks.log: requested, acquired, released (epoch s), wait/hold measurable
 ll=$root/out/.locks.log
-while :; do
-  [ -n "$yield" ] && while pending; do sleep 15; done
-  flock -o "$lock" sh -c '[ -n "$1" ] && "$2" pending && exit 75; shift 2; date +%s >"$0"; exec "$@"' \
-    "$lock.$$.got" "$yield" "$0" "$@"
-  rc=$?
-  [ $rc = 75 ] && [ ! -e "$lock.$$.got" ] && continue
-  break
+got=
+rc=1
+while [ -z "$got" ]; do
+  if { [ -n "$yield" ] && pending; } || [ "$(head_ticket)" != "$ticket" ]; then
+    sleep 1
+    continue
+  fi
+  for l in "${locks[@]}"; do
+    # the command drops our ticket once it holds the slot, so the next waiter can try the other one
+    flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending && exit 75; date +%s >"$0"; rm -f "$3"; shift 3; exec "$@"' \
+      "$l.$$.got" "$yield" "$0" "$ticket" "$@"
+    rc=$?
+    [ -e "$l.$$.got" ] && { got=$l; break; }
+  done
+  [ -z "$got" ] && sleep 1
 done
 kill "$reporter" 2>/dev/null
-printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$lock.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \
+printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$got.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \
   "$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")" "$(echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
-rm -f "$lock.$$.got"
+rm -f "$got.$$.got"
 exit $rc
