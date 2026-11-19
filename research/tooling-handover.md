@@ -30,7 +30,14 @@ Done:
 Regress (-j 2, RSF_WATCH statics on): ai5-roam, ai7-roam, ai8-roam2, deaths-npchits-s14,
 deaths2-npchits-s9, sja3-npcshots-s25 all PASS ("better" on two = tomls lag master).
 
-Open: `statediff --ab` on a real moved entry; `repro run --probes` live; IsGod `#[port]` + a
+Second batch: port tags keep `+` (rsf-port, porttags), so nested-type fns arm under
+`+rsf.trace` (ai10-critters: 2496 `CritterAnimalFSM+Trans_NoPlayerConnectionsInRange` records,
+none before). Trace `t` is not a bug: boot-frame records sit at the epoch, later ones advance
+(npc46 t2: last at +96.7 s). Selective-gate coverage of the 33 `+` ports refreshes as entries
+rerun; PortTags.cs (rsre ledger) still truncates at `+`.
+
+Open: wave-attrib bisect on pins ending in a master merge (tool-gaps-next.md); the rest of
+tool-gaps-next.md; `statediff --ab` on a real moved entry; `repro run --probes` live; IsGod `#[port]` + a
 second call to match vanilla's count; bigmap spawngroups truth; firstdiv probes/invoke streams;
 NavTap still load-time only.
 

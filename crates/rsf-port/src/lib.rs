@@ -170,7 +170,8 @@ fn doc_tag(f: &ItemFn) -> Option<String> {
         if !rest.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') {
             return None;
         }
-        let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.')).unwrap_or(rest.len());
+        // `+`: nested types (`CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.EvaluateInternal`)
+        let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '+'))).unwrap_or(rest.len());
         Some(rest[..end].trim_end_matches('.').to_owned())
     })
 }
@@ -214,5 +215,10 @@ mod tests {
             fn f() {}
         };
         assert_eq!(super::doc_tag(&f).as_deref(), Some("BallistaGun.TryRotate"));
+        let nested: syn::ItemFn = syn::parse_quote! {
+            /// port: Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.EvaluateInternal
+            fn g() {}
+        };
+        assert_eq!(super::doc_tag(&nested).as_deref(), Some("Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.EvaluateInternal"));
     }
 }

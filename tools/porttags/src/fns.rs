@@ -78,7 +78,7 @@ pub fn doc_tag(attrs: &[Attribute]) -> Option<String> {
         if !rest.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') {
             return None;
         }
-        let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.')).unwrap_or(rest.len());
+        let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '+'))).unwrap_or(rest.len());
         Some(rest[..end].trim_end_matches('.').to_owned())
     })
 }
