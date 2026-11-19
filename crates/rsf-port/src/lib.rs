@@ -12,8 +12,8 @@
 //! only). `tag` overrides the doc line's.
 //!
 //! `#[hit]`: the coverage bit (`crate::probe::hit`, docs/net/REPLAY.md § Selective gate), the
-//! `stack` frame, and a `+rsf.trace` record when armed (params and result as `#[port]`'s,
-//! loose); `#[port]` does all three too. Every non-const `/// port:` fn of rsf-server carries one
+//! `stack` frame, and a `+rsf.trace` record when armed (params and result as `#[port]`'s plus
+//! `Entity` ones, loose; docs/net/PROBES.md § Trace); `#[port]` does all three too. Every non-const `/// port:` fn of rsf-server carries one
 //! of the two (`porttags lint`).
 
 use proc_macro::TokenStream;
@@ -60,7 +60,7 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool) -> Tokens {
     let fill = quote! {
         |__rsf_site: &mut crate::probe::Site| {
             #[allow(unused_imports)]
-            use crate::probe::{RecArg as _, SkipArg as _};
+            use crate::probe::{RecArg as _, RecEnt as _, SkipArg as _, SkipEnt as _};
             #ent #user #(#pushes)*
         }
     };
@@ -86,8 +86,8 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool) -> Tokens {
             let __rsf_ret: #ty = (move || -> #ty #block)();
             #(crate::probe::exit(#calls, || {
                 #[allow(unused_imports)]
-                use crate::probe::{RecArg as _, SkipArg as _};
-                (&crate::probe::Arg(&__rsf_ret)).probe_arg()
+                use crate::probe::{RecArg as _, RecEnt as _, SkipArg as _, SkipEnt as _};
+                (&crate::probe::Arg(&__rsf_ret)).probe_arg().or_else(|| (&crate::probe::EntOf(&__rsf_ret)).probe_ent())
             });)*
             __rsf_ret
         },
@@ -112,7 +112,9 @@ fn pushes(f: &ItemFn) -> Vec<Tokens> {
             let Pat::Ident(p) = &*t.pat else { return None };
             let (id, name) = (&p.ident, camel(&p.ident.to_string()));
             (!name.is_empty()).then(|| quote! {
-                if let Some(v) = (&crate::probe::Arg(&#id)).probe_arg() { __rsf_site.v.push((#name, v)); }
+                if let Some(v) = (&crate::probe::Arg(&#id)).probe_arg().or_else(|| (&crate::probe::EntOf(&#id)).probe_ent()) {
+                    __rsf_site.v.push((#name, v));
+                }
             })
         })
         .collect()

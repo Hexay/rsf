@@ -87,3 +87,23 @@ fn names_the_first_differing_frame_and_field() -> R {
     assert!(diff.contains("1 more (--max)"), "{diff}");
     Ok(())
 }
+
+#[test]
+fn by_vt_pairs_ours_on_vanillas_clock_and_skips_held_frames() -> R {
+    let b = |t: f32| format!("0x{:08x}", t.to_bits());
+    let rec = |f: i64, tt: f32, vt: Option<f32>| {
+        let mut r = json!({"f": f, "tt": b(tt), "statics": {"X.Y": 1}});
+        if let Some(v) = vt {
+            r["vt"] = b(v).into();
+        }
+        format!("{r}\n")
+    };
+    let van = load::read((rec(1, 100.0, None) + &rec(2, 100.1, None)).as_bytes(), &schema()?)?;
+    // ours runs 0.07 s ahead; its first frame is held (no vt)
+    let ours = load::read((rec(5, 0.0, None) + &rec(6, 100.07, Some(100.0)) + &rec(7, 100.17, Some(100.1))).as_bytes(), &schema()?)?;
+    assert_eq!(pair(&van, &ours, &By::Vt(0.05)), [(0, 1), (1, 2)]);
+    assert_eq!(pair(&van, &ours, &By::Time(0.05)), [(1, 1)], "on ours' tt the 70 ms lead shifts a frame");
+    let old = load::read(rec(6, 100.0, None).as_bytes(), &schema()?)?;
+    assert_eq!(pair(&van, &old, &By::Vt(0.05)), [(0, 0)], "no vt anywhere: by tt");
+    Ok(())
+}

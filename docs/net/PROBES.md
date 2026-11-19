@@ -57,7 +57,11 @@ is an error on both sides.
 ## Trace (`+rsf.trace <toml>`, ours)
 
 Same format; arms every `#[hit]`/`#[port]` fn it names (by `fn` or `tags`): params that convert
-and `ret` (as `#[port]`'s, `loose`, no `ent`), into `trace.jsonl` beside probe.jsonl. Separate from
+(as `#[port]`'s, `loose`), `Entity`/`Option<Entity>` params by name as net ids (`"e<idx>v<gen>"`
+when the entity has none by the step's end, e.g. killed in it), `ent` = `#[port]`'s `this` else
+the first `Entity` param, `ret` always (an `Entity` result as a net id), and `pt` = the pins' clock
+(`populate::pinned::clock`, null outside replays). Records are written at the step's end (entity
+resolution, `trace::flush`). Into `trace.jsonl` beside probe.jsonl. Separate from
 `+rsf.probes`, so regress's probes≠ never moves. Off, a `#[hit]` call costs one relaxed load of
 its static; armed, only the named fns build records. The log line lists configured fns with no
 `#[hit]`/`#[port]`. Through the replay: `--server "+rsf.trace F"`. `probe/trace.rs`.
@@ -66,6 +70,17 @@ its static; armed, only the named fns build records. The log line lists configur
   PortTags.cs still truncates there (ledger).
 - `t` = ours' epoch (`+rsf.epoch`, replays 1800000000) + sim time; records of the boot frame all
   read exactly the epoch, later ones advance. `frame` is not recorded.
+
+## Reading records (`replay probes`)
+
+```
+replay probes <probe.jsonl | trace.jsonl | dir> [--trace] [--fn S,…] [--ent N,…] [--user N]
+    [--field P,…] [--t a-b] [--max N] [--bits]
+```
+One line per record in file order: `L<line> t= seq= fn ent= user= pt= d=<depth> k=v … stack=[…]`,
+hex-bit floats as numbers (`--bits` keeps the hex beside them). A dir means its probe.jsonl
+(`--trace`: trace.jsonl). `--fn`/`--field` match substrings; `--t` is the record's `t` (either
+end may be empty). `tools/replay/src/decode/`.
 
 ## Auto probes
 

@@ -34,7 +34,7 @@ use bevy_ecs::prelude::{Entity, Resource, World};
 use serde::Deserialize;
 use serde_json::Value;
 
-pub use arg::{Arg, ProbeArg, RecArg, SkipArg};
+pub use arg::{Arg, EntOf, ProbeArg, ProbeEnt, RecArg, RecEnt, SkipArg, SkipEnt};
 pub use hit::{Hit, HitRef, hits, write_hits};
 pub use inventory;
 pub use rsf_port::{hit, port};
@@ -152,17 +152,31 @@ struct Inner {
     out: Mutex<Out>,
     /// The `when.prefab` filters have their ids (the string pool was there).
     resolved: OnceLock<()>,
+    /// `+rsf.trace`'s: records wait in `Out::pending` for `trace::flush`.
+    trace: bool,
 }
 
 struct Out {
     seq: u64,
     depth: u32,
     w: Box<dyn Write + Send>,
+    pending: Vec<trace::Pending>,
+}
+
+impl Drop for Out {
+    fn drop(&mut self) {
+        trace::drain(self);
+    }
 }
 
 impl Probes {
     pub fn new(cfg: ProbeConfig, epoch0: f64, w: Box<dyn Write + Send>) -> Self {
-        Self(Arc::new(Inner { fns: cfg.0, epoch0, out: Mutex::new(Out { seq: 0, depth: 0, w }), resolved: OnceLock::new() }))
+        Self::with(cfg, epoch0, w, false)
+    }
+
+    fn with(cfg: ProbeConfig, epoch0: f64, w: Box<dyn Write + Send>, trace: bool) -> Self {
+        let out = Mutex::new(Out { seq: 0, depth: 0, w, pending: Vec::new() });
+        Self(Arc::new(Inner { fns: cfg.0, epoch0, out, resolved: OnceLock::new(), trace }))
     }
 
     fn resolve(&self, world: &World) {

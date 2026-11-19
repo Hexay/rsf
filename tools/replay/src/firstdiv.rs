@@ -176,7 +176,7 @@ fn watch_stream(c: &Ctx) -> Result<Found, String> {
     if let Err(note) = need(c.a, "watch.jsonl").and(need(c.b, "watch.jsonl")) {
         return Ok(Err(note));
     }
-    let by = if c.mode == Mode::Window { watch::By::Time(0.05) } else { watch::By::Frame(c.offset) };
+    let by = if c.mode == Mode::Window { watch::By::Vt(0.05) } else { watch::By::Frame(c.offset) };
     let hits = watch::firsts(&c.a.join("watch.jsonl"), &c.b.join("watch.jsonl"), &by, c.mode == Mode::Ab)?;
     Ok(Ok(hits
         .into_iter()

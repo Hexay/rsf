@@ -50,6 +50,10 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     if e.replay.frame_grid || std::env::var_os("RSF_REGRESS_FRAME_GRID").is_some() {
         mods.push_str("+rsf.framegrid 1 ");
     }
+    // RSF_REGRESS_SERVER: extra server args on every entry (`+rsf.trace F` for a filtered run)
+    if let Ok(s) = std::env::var("RSF_REGRESS_SERVER") {
+        mods.push_str(&format!("{s} "));
+    }
     let mut cmd = Command::new(child::self_exe()?);
     #[cfg(unix)]
     std::os::unix::process::CommandExt::arg0(&mut cmd, std::env::current_exe().map_err(|err| err.to_string())?);
@@ -88,7 +92,7 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     };
     match status.code() {
         Some(0 | 1) => {
-            let o = outcome::load(&last.join("report.json"))?;
+            let o = outcome::load(&last.join("report.json"), &super::kicks::keep_and_read_vanilla(&dir, &e.source))?;
             // tmp + rename: parallel agents' runs of this entry may read it meanwhile
             let tmp = dir.join(format!("{COVERAGE}.{}{tag}", std::process::id()));
             if tag.is_empty() && std::fs::copy(last.join(COVERAGE), &tmp).is_ok() {

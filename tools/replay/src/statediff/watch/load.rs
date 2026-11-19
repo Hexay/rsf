@@ -20,6 +20,8 @@ pub struct Ent {
 pub struct Frame {
     pub f: i64,
     pub tt: f32,
+    /// Ours' only: vanilla's `Time.time` of the frame (pins' clock), `None` while the window is held.
+    pub vt: Option<f32>,
     pub ents: BTreeMap<u64, Ent>,
     pub statics: Leaves,
 }
@@ -50,10 +52,10 @@ pub fn flatten(path: &str, v: &Value, out: &mut Leaves) {
     }
 }
 
-fn tt_of(r: &Value) -> f32 {
-    r["tt"].as_str().and_then(hex_bits).map_or(f32::NAN, |v| match v {
-        Val::F32(b) => f32::from_bits(b),
-        _ => f32::NAN,
+fn f32_of(r: &Value, k: &str) -> Option<f32> {
+    r[k].as_str().and_then(hex_bits).and_then(|v| match v {
+        Val::F32(b) => Some(f32::from_bits(b)),
+        _ => None,
     })
 }
 
@@ -91,7 +93,8 @@ pub fn read(r: impl BufRead, schema: &Schema) -> Result<Vec<Frame>, String> {
         match out.last_mut() {
             Some(l) if l.f == f => record(schema, &r, l),
             _ => {
-                let mut fr = Frame { f, tt: tt_of(&r), ents: BTreeMap::new(), statics: Leaves::new() };
+                let (tt, vt) = (f32_of(&r, "tt").unwrap_or(f32::NAN), f32_of(&r, "vt"));
+                let mut fr = Frame { f, tt, vt, ents: BTreeMap::new(), statics: Leaves::new() };
                 let done = record(schema, &r, &mut fr);
                 out.push(fr);
                 done

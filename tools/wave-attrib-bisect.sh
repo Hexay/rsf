@@ -3,6 +3,17 @@
 # base + its first commit; it is bad when any of the entries FAILs (merged tree's tomls). Not
 # "numbers off base's": earlier commits often move an entry the other way (ids3-spoil, 2026-11-18).
 declare -A first_bad steps_of
+# A step whose own merge onto base conflicts (a pin that merged master after it): base + the tip,
+# less the pin's own non-merge commits after the step, reverted newest first.
+revert_onto_base() { # <tip> <step>
+  local x r
+  merge_onto_base "$1" >/dev/null || return 1
+  mapfile -t r < <(git rev-list --topo-order --no-merges "$2..$1" "^$base")
+  for x in "${r[@]}"; do
+    attrib_id git -C "$wt" revert --no-edit "$x" >/dev/null 2>&1 || { git -C "$wt" revert --abort 2>/dev/null; return 1; }
+  done
+  git -C "$wt" rev-parse HEAD
+}
 bisect_pin() { # <pin> <entries…>
   local p=$1 tip=${pin_of[$1]} c first i lo hi mid pick best d g m b bad e
   shift
@@ -23,7 +34,8 @@ bisect_pin() { # <pin> <entries…>
       [ -n "$pick" ] && break
     done
     [ -n "$pick" ] || break
-    m=$(merge_onto_base "${first[pick]}") || { log "  step ${first[pick]:0:10}: conflicts with base"; skip[$pick]=1; continue; }
+    m=$(merge_onto_base "${first[pick]}") || m=$(revert_onto_base "$tip" "${first[pick]}") ||
+      { log "  step ${first[pick]:0:10}: conflicts with base, and reverting the later commits off the tip"; skip[$pick]=1; continue; }
     b=$(binary "$m") || { skip[$pick]=1; continue; }
     run "${first[pick]:0:10}" "$b" "$@"
     steps_of[$p]+="${first[pick]} "

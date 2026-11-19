@@ -211,6 +211,7 @@ impl Sim {
             self.world.run_schedule(Housekeeping);
         }
         crate::plugins::frame(&mut self.world);
+        crate::probe::trace::flush(&self.world);
         crate::watch::frame(&self.world);
         crate::determinism::spawnlog::flush(&self.world);
         self.world.resource_mut::<Outbox>().take()
@@ -253,7 +254,9 @@ impl Sim {
     /// A server-console line (`console::run_server`); what it sends goes out with the next step.
     pub fn console(&mut self, line: &str) -> Option<String> {
         let _probes = crate::probe::scope(&self.world);
-        crate::console::run_server(&mut self.world, line)
+        let out = crate::console::run_server(&mut self.world, line);
+        crate::probe::trace::flush(&self.world);
+        out
     }
 
     pub fn world(&self) -> &World {
