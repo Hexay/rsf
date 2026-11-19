@@ -24,7 +24,8 @@ pub fn traced_names(src: &str) -> BTreeSet<String> {
     out
 }
 
-/// Every device file's traced names at `rev` (the working tree with `None`).
+/// Every device class file's traced names at `rev` (the working tree with `None`; dispatch files
+/// left out: their own names are the base's, reached by every IO entry).
 fn device_names(rev: Option<&str>) -> Result<BTreeSet<String>, String> {
     let files: Vec<String> = match rev {
         Some(r) => diff::git(&["ls-tree", "--name-only", &format!("{r}:{DEVICE}")])?.lines().map(|f| format!("{DEVICE}{f}")).collect(),
@@ -33,7 +34,8 @@ fn device_names(rev: Option<&str>) -> Result<BTreeSet<String>, String> {
             .filter_map(|d| Some(format!("{DEVICE}{}", d.ok()?.file_name().to_str()?)))
             .collect(),
     };
-    Ok(files.iter().filter(|f| f.ends_with(".rs")).filter_map(|f| diff::content(rev, f)).flat_map(|s| traced_names(&s)).collect())
+    let own = |f: &&String| f.ends_with(".rs") && !DISPATCH.iter().any(|d| f.ends_with(&format!("/{d}")));
+    Ok(files.iter().filter(own).filter_map(|f| diff::content(rev, f)).flat_map(|s| traced_names(&s)).collect())
 }
 
 /// The names a change to device file `path` reaches: a line in a fn → that fn's traced names; one
