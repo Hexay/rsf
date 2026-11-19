@@ -1,0 +1,3 @@
+# botfarm repro script (docs/net/REPRO.md): joins only, for the join update phase
+# (gatherfarm24, Open 1). Up with `--bots 3 --probes data/probes-jointick.toml`.
+wait 4000

@@ -517,6 +517,19 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
      first track step falls in a joiner's Ready..FinishLoading started hidden, so ~40 animals and
      NPCs were missing from the first joiner's snapshot (`multi_pins::start_at_join`). Each other
      move needs its own evidence before a Regress-Accept; not done.
+   gf24 (v4 re-applied on d85df715, stash `gf24-v4c`, admission.rs only; pins side is on master):
+   7 of the 11 pass; worse: dropmove-holster-s3 76→78, clans-results-s33 30→31,
+   shapes-modules-s17 57→58 (itemphys-poses-s40 was c64ce739's, accepted in d0c485fc).
+   dropmove conn 8 (tap conn …470810), measured: Ready at 0, EnterGame update sends from +0.002,
+   FinishLoading ≈ +0.021–0.029, next update's first `Entities` (the held revolver) at +0.061 —
+   under `r + i`, so v4's `grid_after(r + i)` is one grid step late (base's ours-`now` rule was
+   right here). The admission frame begins before the Ready is handled, by an amount the pins
+   don't hold; NPC47's `clocks::vanilla::time` equals the pins' clock (±frame_lag), no help.
+   Next: pin each join's next update start from the tap (first S2C `Entities` flush after the
+   FinishLoading update, `modifier_sends::enter_games` beside it) and rephase onto that pin;
+   check it on these 3 + the 7 that v4 fixed. The jointick probe (data/probes-jointick.toml,
+   data/repro/join-tick.txt: watch `this.lastPlayerTick` at EnterGame) can confirm the
+   rule; gotcha: vector keys (`state`/`clock`) on a BasePlayer fn break the boot.
    Next, if resumed: per failing entry, check whether the newly scored key is a pre-existing
    join-snapshot/subscription mismatch (vanilla's packets before #1 in tap.jsonl), fix those
    first, then reapply v4. v4's code (not on master): `git diff f59d379c dec2415f --
