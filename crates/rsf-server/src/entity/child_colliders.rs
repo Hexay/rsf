@@ -7,7 +7,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3};
 
-use super::bounds::{parent_entity, rotation_of, world_frame};
+use super::bounds::{instantiate_rotation, parent_entity, world_frame};
 use super::{Networkable, Transform};
 use crate::truth::Prefabs;
 
@@ -35,7 +35,7 @@ pub fn pose(world: &World, e: Entity) -> (Vec3, Quat) {
     if world.get::<BodyChild>(e).is_some() {
         return world_frame(world, e);
     }
-    (world.get::<Transform>(e).map_or(Vec3::ZERO, |t| t.position.into()), rotation_of(world, e))
+    (world.get::<Transform>(e).map_or(Vec3::ZERO, |t| t.position.into()), instantiate_rotation(world, e))
 }
 
 /// `parent`'s live body children.

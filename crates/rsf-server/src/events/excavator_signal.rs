@@ -94,6 +94,14 @@ fn is_powered(world: &World, e: Entity) -> bool {
     ctx::has(world, e, RESERVED8)
 }
 
+/// port: ExcavatorSignalComputer.OnEntityMessage — the diesel engine's on/off is its power.
+#[crate::probe::hit]
+pub fn on_engine_message(world: &mut World, e: Entity, on: bool) {
+    if world.get::<SignalComputer>(e).is_some() {
+        ctx::set(world, e, RESERVED8, on);
+    }
+}
+
 /// port: ExcavatorSignalComputer.ServerInit (+ Load of a restored record's charge and count)
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {

@@ -8,8 +8,11 @@
 //! Height/normal provenance: rust-seed-reversal `worldgen/src/terrain/sample/{coords,height}.rs`
 //! (the `wide_normals` Mono spelling, scored against the game there).
 
+pub mod deep_sea;
 mod heightfield;
 pub mod normal_texture;
+
+use std::sync::{Arc, PoisonError, RwLock};
 
 pub use heightfield::{Heightfield, PxSweep};
 
@@ -30,6 +33,8 @@ pub struct Terrain {
     position: Vec3,
     meta: Vec<i16>,
     collider: Heightfield,
+    /// `deepSeaHeights` (`res`²); the server's deep sea terrain swaps it as islands blit.
+    deep_sea: RwLock<Arc<Vec<i16>>>,
 }
 
 impl Terrain {
@@ -48,7 +53,19 @@ impl Terrain {
             position,
             meta,
             collider,
+            deep_sea: RwLock::new(deep_sea::floor_layer(res)),
         })
+    }
+
+    /// Replaces `deepSeaHeights` (ignored unless `res`²).
+    pub fn set_deep_sea(&self, data: Arc<Vec<i16>>) {
+        if data.len() == self.meta.len() {
+            *self.deep_sea.write().unwrap_or_else(PoisonError::into_inner) = data;
+        }
+    }
+
+    fn deep_sea_layer(&self) -> Arc<Vec<i16>> {
+        self.deep_sea.read().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     pub fn from_map(map: &rsf_map::Map) -> Result<Terrain, String> {
@@ -90,9 +107,12 @@ impl Terrain {
         ((z as f64 - self.position.z as f64) * (1.0f32 / self.size) as f64) as f32
     }
 
-    /// port: TerrainHeightMap.GetHeight(Vector3) (TerrainHeightMap.cs:405), outside the deep sea.
+    /// port: TerrainHeightMap.GetHeight(Vector3) (TerrainHeightMap.cs:405).
     pub fn height(&self, x: f32, z: f32) -> f32 {
-        let h01 = self.height01(self.normalize_x(x), self.normalize_z(z));
+        let h01 = match deep_sea::normalize(x, z) {
+            Some((u, v)) => self.height01(&self.deep_sea_layer(), u, v),
+            None => self.height01(&self.meta, self.normalize_x(x), self.normalize_z(z)),
+        };
         (self.position.y as f64 + h01 as f64 * SIZE_Y as f64) as f32
     }
 
@@ -105,7 +125,7 @@ impl Terrain {
 
     /// port: TerrainHeightMap.GetHeight(int, int) — one heightmap texel, no interpolation.
     pub fn texel_height(&self, x: i32, z: i32) -> f32 {
-        (self.position.y as f64 + self.h01_at(z * self.res + x) as f64 * SIZE_Y as f64) as f32
+        (self.position.y as f64 + h01_at(&self.meta, z * self.res + x) as f64 * SIZE_Y as f64) as f32
     }
 
     /// `TerrainMeta.Center.x` (and `.z`): `Position + Size * 0.5`.
@@ -123,11 +143,18 @@ impl Terrain {
 
     /// port: TerrainHeightMap.GetNormal(Vector3) (TerrainHeightMap.cs:570) → HeightMapData.GetNormal.
     pub fn normal(&self, x: f32, z: f32) -> Vec3 {
-        self.normal01(self.normalize_x(x), self.normalize_z(z))
+        match deep_sea::normalize(x, z) {
+            Some((u, v)) => self.normal01_in(&self.deep_sea_layer(), u, v),
+            None => self.normal01(self.normalize_x(x), self.normalize_z(z)),
+        }
     }
 
     /// port: TerrainHeightMap.GetNormal(float, float) → HeightMapData.GetNormal(Vector2, ...).
     pub fn normal01(&self, norm_x: f32, norm_z: f32) -> Vec3 {
+        self.normal01_in(&self.meta, norm_x, norm_z)
+    }
+
+    fn normal01_in(&self, data: &[i16], norm_x: f32, norm_z: f32) -> Vec3 {
         let last = self.res - 1;
         // Every step is f32 here: `float num2 = uv.x * (float)num;` stores to a float local.
         let fx = norm_x * last as f32;
@@ -138,14 +165,15 @@ impl Terrain {
         let z1 = (z0 + 1).min(last);
         let tx = fx - x0 as f32;
         let tz = fz - z0 as f32;
-        let lower = slerp(self.cell_normal(x0, z0), self.cell_normal(x1, z0), tx);
-        let upper = slerp(self.cell_normal(x0, z1), self.cell_normal(x1, z1), tx);
+        let cell = |x, z| self.cell_normal(data, x, z);
+        let lower = slerp(cell(x0, z0), cell(x1, z0), tx);
+        let upper = slerp(cell(x0, z1), cell(x1, z1), tx);
         mono_normalized(slerp(lower, upper, tz))
     }
 
     /// `HeightMapData.GetHeight01`: the lower row's blend is the only float local, so it is the
     /// only intermediate that narrows.
-    fn height01(&self, norm_x: f32, norm_z: f32) -> f32 {
+    fn height01(&self, data: &[i16], norm_x: f32, norm_z: f32) -> f32 {
         let (res, last) = (self.res, self.res - 1);
         let fx = norm_x as f64 * last as f64;
         let fz = norm_z as f64 * last as f64;
@@ -156,7 +184,7 @@ impl Terrain {
         let step_x = if fx < last as f64 { 1 } else { 0 };
         let step_z = if fz < last as f64 { res } else { 0 };
         let base = z * res + x;
-        let at = |i: i32| self.h01_at(i) as f64;
+        let at = |i: i32| h01_at(data, i) as f64;
         let (h00, h10, h01, h11) = (
             at(base),
             at(base + step_x),
@@ -167,16 +195,12 @@ impl Terrain {
         (((h11 - h01) * tx + h01 - lower) * tz + lower) as f32
     }
 
-    fn h01_at(&self, index: i32) -> f32 {
-        self.meta[index as usize] as f32 * SHORT_2_FLOAT
-    }
-
     /// One-sided gradient from the `(x-1, z-1)` corner, Mono-wide.
-    fn cell_normal(&self, x: i32, z: i32) -> Vec3 {
+    fn cell_normal(&self, data: &[i16], x: i32, z: i32) -> Vec3 {
         let last = self.res - 1;
         let (xl, zl) = ((x - 1).clamp(0, last), (z - 1).clamp(0, last));
         let (xr, zr) = ((x + 1).clamp(0, last), (z + 1).clamp(0, last));
-        let at = |x: i32, z: i32| self.h01_at(z * self.res + x);
+        let at = |x: i32, z: i32| h01_at(data, z * self.res + x);
         let origin = at(xl, zl) as f64;
         let dx = (at(xr, zl) as f64 - origin) * 0.5;
         let dz = (at(xl, zr) as f64 - origin) * 0.5;
@@ -185,8 +209,12 @@ impl Terrain {
     }
 
     pub fn memory_bytes(&self) -> usize {
-        self.meta.capacity() * 2 + self.collider.memory_bytes()
+        (self.meta.capacity() + self.deep_sea_layer().len()) * 2 + self.collider.memory_bytes()
     }
+}
+
+fn h01_at(data: &[i16], index: i32) -> f32 {
+    data[index as usize] as f32 * SHORT_2_FLOAT
 }
 
 #[cfg(test)]

@@ -44,6 +44,7 @@ pub struct Brain {
     pub last_pos: Vec3,
     pub driver: Option<Entity>,
     pub spawned_scientists: bool,
+    pub killed_scientists: bool,
 }
 
 impl Brain {
@@ -69,6 +70,7 @@ impl Brain {
             last_pos: Vec3::ZERO,
             driver: None,
             spawned_scientists: false,
+            killed_scientists: false,
         }
     }
 
@@ -201,6 +203,27 @@ fn steer(world: &mut World, boat: Entity, b: &mut Brain, delta: f32) {
 fn has_close_connections(world: &World, at: Vec3, dist: f32) -> bool {
     let Some(c) = world.get_resource::<crate::conn::Connections>() else { return false };
     c.0.values().any(|&e| world.get::<crate::entity::player::Player>(e).is_some() && unity::magnitude(pose(world, e).0 - at) <= dist)
+}
+
+/// port: BoatAI.KillAllRemainingScientists(skipLoot: false), the boat's `OnDismountAll` — each
+/// living NPC on its seats dies with a corpse. Gotcha: `RemoveAI` leaves the handler subscribed.
+/// TODO: `BoatDied` (the boat's `Died`) calls it too.
+#[crate::probe::hit]
+pub fn kill_all_remaining_scientists(world: &mut World, boat: Entity) {
+    let Some(b) = world.get::<Brain>(boat) else { return };
+    let run = b.spawned_scientists && !b.killed_scientists;
+    if let Some(mut b) = world.get_mut::<Brain>(boat) {
+        b.killed_scientists = true;
+    }
+    if !run {
+        return;
+    }
+    for seat in crate::vehicle::seats_of(world, boat) {
+        let Some(npc) = crate::vehicle::mount::mounted_on(world, seat).filter(|&n| crate::npc::is(world, n)) else { continue };
+        if crate::combat::hurt::die(world, npc) {
+            crate::npc::corpse::on_killed(world, npc);
+        }
+    }
 }
 
 /// port: BoatAI.RemoveAI — the AI stops the engine and leaves the boat (its oil rig manager

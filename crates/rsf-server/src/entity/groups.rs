@@ -24,6 +24,11 @@ impl Groups {
         self.members.get(&group).map_or(&[], Vec::as_slice)
     }
 
+    /// Every group that has (or had) members, by id.
+    pub fn ids(&self) -> impl Iterator<Item = u32> + '_ {
+        self.members.keys().copied()
+    }
+
     pub fn subscribers(&self, group: u32) -> &[ConnId] {
         self.subscribers.get(&group).map_or(&[], Vec::as_slice)
     }

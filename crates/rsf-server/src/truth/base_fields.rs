@@ -110,6 +110,9 @@ pub struct BaseFields {
     pub firework: Option<super::firework::FireworkFields>,
     pub landmine: Option<super::landmine::LandmineFields>,
     pub mailbox: Option<super::mailbox::MailboxFields>,
+    pub excavator_arm: Option<super::excavator::ExcavatorArmFields>,
+    /// `DieselEngine.runningTimePerFuelUnit`.
+    pub diesel_engine: Option<f32>,
     pub container_io: Option<super::container_io::ContainerIoFields>,
     /// `MountedWeapon._weapon` / `_weapon2` (shortnames, nulls dropped), each with its
     /// `_attachPoint` / `_attachPoint2` transform name.
@@ -128,6 +131,8 @@ pub struct BaseFields {
     pub quarry: Option<super::quarry::QuarryFields>,
     /// `Recycler.recyclerType` (Green 0, Yellow 1, Red 2).
     pub recycler_type: Option<i32>,
+    /// `BoatBuildingStation.IsStatic`.
+    pub boat_station_static: bool,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -252,6 +257,8 @@ impl BaseFields {
             firework: super::firework::parse(v, chain),
             landmine: super::landmine::parse(v, chain),
             mailbox: super::mailbox::parse(v, chain),
+            excavator_arm: super::excavator::parse_arm(v, chain),
+            diesel_engine: super::excavator::parse_engine(v, chain),
             container_io: super::container_io::parse(v, chain),
             mounted_weapons: if is("MountedWeapon") {
                 let gun = |w: &str, a: &str| Some((item(v, w)?, item(v, a).unwrap_or_default()));
@@ -276,6 +283,7 @@ impl BaseFields {
             mannequin_poses: is("Mannequin").then(|| v.get("AvailablePoses").and_then(Value::as_array).map_or(0, |a| a.len() as i32)),
             quarry: super::quarry::parse(v, chain),
             recycler_type: is("Recycler").then(|| ["Green", "Yellow", "Red"].iter().position(|t| s(v, "recyclerType").as_deref() == Some(t)).unwrap_or(0) as i32),
+            boat_station_static: is("BoatBuildingStation") && v.get("IsStatic").and_then(Value::as_bool).unwrap_or(false),
         }
     }
 }

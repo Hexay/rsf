@@ -1,4 +1,4 @@
-# Events handover (fix-events36)
+# Events handover (fix-events37)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -236,6 +236,176 @@ Docs:
     on fix-events36 before and after the vehicles29 merge: not the merge. Not diagnosed. No
     shared truth/physics file changed after fix-events34's 2072/2072 except ch47.json,
     deepsea.json and out/building extra.json.
+- fix-events37:
+  - **Merges**: origin/fix-vehicles32-pin (4116434c; airdrop 67/67, bradley_road 880/880
+    unchanged), then origin/master b541fd59.
+  - **Launch site 0/242 → 370/738 (Bradley exact over 124 dumps)**: pins loaded all along; ours
+    read LateUpdate records one ahead. A Bradley spawned in the LateUpdate slot gets its first
+    `LateUpdate` the next frame (probe wall-time gaps + det.jsonl `ft`: steps on even frames), so
+    record 0 is that frame's (`pins.rs` cursor). Spawner dues now f32 + DoTick reschedule (no
+    measured change). Recaptured as out/ev37/launch2 (new tap, `RSF_DET_INVOKES`). Left: excavator
+    piles' rotation, AIZ `PuzzleReset` 5245 (BRADLEY.md § Launch site).
+  - **Excavator** (`deployable/excavator/`, EVENTS.md § Excavator): DieselEngine + ExcavatorArm
+    port, truth entities.json fields, tap/ours dump tokens, data/scenarios/excavator.txt,
+    data/vector-probes/excavator.toml. Capture out/ev37/exc1: 148/366, engine and arm exact; left
+    = piles' restored rotation (1 ulp y/w: ours `Quaternion.Euler` of the saved angles; the
+    engine's matches) and the PuzzleReset line.
+  - Short-run trick: a capture dir of symlinks with a truncated server.log (out/ev37/launch-short)
+    runs the 25 min w3500 check in ~1 min (frames = the log's last step).
+- fix-events38 (base 27008645; ungated push):
+  - **Deep sea close (main's priority)**: 9e2ecafd's global/limbo-first order put the ghost ships'
+    sleeping (limbo) scientists early; vanilla's `NPCSpawner.attachToParent` parents them to the
+    ship (skipParented, they die with it, no yield). Ported as a kill link only (`SpawnedBy`,
+    `spawn_group::Live::attach`, NPCSpawner + `GhostShip:` only; TODO the parent-local frame).
+    NAV cycle (`RSF_DEEPSEA_NAV=1 RSF_NPC_TRUTH=out/truth/26139947/npcs.json`) 33937/33937;
+    non-NAV cycle 33936/33937 and supplies1 46849/46850 (DeepSeaManager row one dump early: ours
+    without nav still spawns ghost NPCs that now die with the ship); sci2 ≤1 cm 64683 (main's
+    target 64839, not reached; not bisected against the w3500 commit below).
+    Evidence: vanilla's DeepSeaGroup (vis group 3) is transient (deepsea3 tap GroupChange: all
+    515 members go g3 → layer-5 cell at the opening), so "DeepSeaGroup first" changes nothing.
+    Negative: attaching JunkPileWaterSpawner's loot too (vanilla parents it as well) ends the
+    close 3 dumps early (33934/33937, 46847/46850): something else in ours' yields differs.
+  - **w3500 (goals 1, 2)**: launch short check (out/ev38/launch-short, f292) 48/48 (was 25/48).
+    (a) PuzzleReset 5245: the launch/excavator checks never ran the start list
+    (`check_start_list` now, as puzzle_radiation); an AIZ reset gets no sphere zone (vanilla's
+    `GetAIZone` is null on w3500: no AIZ registered); the box branch is a TODO. (b) piles'
+    rotation: a save record's root holds `store(Euler(rot))` (`RestoredEuler`,
+    `bounds::transform_rotation`); colliders/prevent/skin take `instantiate_rotation` (the library
+    stores itself; a second store is not idempotent, 1.4% of Euler outputs). Python check:
+    libm Euler + store matches vanilla's pile, engine and arm bits.
+    Full launch/excavator checks, the 1000/12345 checks and regress NOT re-run on it.
+  - Excavator payouts (goal 3): data/scenarios/excavator-piles.txt (`rsf.call arm Init` at f8;
+    ours' scenario hook added), not captured. Goal 4 untouched.
+- fix-events39 (base fix-events38 109ee52d; ungated push):
+  - **attachToParent ported for real**: every `attachToParent` group (NPCSpawner and
+    JunkPileWaterSpawner; ghost ships, dive sites, water junk piles) `SetParent`s its spawn with
+    worldPositionStays (`children::parenting::set_parent`: Parented + local pose, parent's group,
+    snapshot parent/local). `set_parent` reads `StoredRotation`; NPC moves on a parent keep the
+    local pose (`parenting::set_world_pose`: sci2 `place`, brain `move_body`), EntityPosition of a
+    parented non-player = local pose + parent id. Ghost ship crate: `SetParent` (it outlived the
+    ship and cost a pass-1 yield).
+  - **ValidBounds**: `IsInsideDeepSea` is inside (vanilla's first test). Ours killed every
+    deep-sea backpack, and the boat crews (`OnInvalidPosition`) long before the close.
+  - Vanilla kill list: out/ev39/ds39 (current tap, `RSF_DET_SPAWNS=7600`, same scenario; ours on it
+    `RSF_DEEPSEA_CYCLE=out/ev39/ds39/server.log`). Its yields per root kind vs ours (NAV) differ only
+    in: item_drop_backpack 50/0, item_drop_buoyant 12/0, scientist2 35/25, scientist_corpse 50/0,
+    oil_barrel 6/3, sulfur-ore 3/0, crate_cannons 2/0, rowboat 2/0, elevator lift 1/0. Chain:
+    a boat's Kill → `DismountAllPlayers` → no dismount point at sea → `Hurt(1000)` → corpse
+    (pass 1 yields) → its `DropItems` backpack (pass 2 yields); boats' storage `DropItems`
+    (`item_drop_buoyant`). Ours: the crews survive the boat (dismount finds a point) and are
+    never killed (alive after pass 3: check `kill_list`'s player branch for them). Scientist2:
+    vanilla's 35 are `NPCSpawner.LateSpawn` (f4466–4607), ours 25.
+  - Scores (deepsea3): cycle 33932/33937, NAV 33933/33937, supplies1 46845/46850 (all: the
+    DeepSeaManager row ends early; before: 33936/33937/46849 by cancelling errors). sci2 ≤1 cm
+    64781 (exact 37008; was 64683/36775). On ds39: NAV 33620/33624.
+  - Negative: before this the non-NAV check could only match by accident: vanilla's 35 LateSpawn
+    scientists need nav (ours spawns none without `RSF_DEEPSEA_NAV`).
+  - sci2 ≤1 cm bisect (NAV cycle): 27008645 64715, 9da3553a (kill link) 64683, 42a41f5a (w3500)
+    64683: the w3500 commit moves nothing. 64839 (fix-npc36) is not reached on this line's base
+    either: it comes from code not on it.
+  - Re-runs on 56705d5d: launch 738/738 (out/ev39/g1-launch_site.log; was 370/738), excavator
+    366/366 (was 148/366), airdrop 67/67, bradley 2065/2065, bradley_road 880/880, doors
+    442/18/0/153 (npcw sci2 exact 23670). Regress (10 restore-heavy: vehicles3-deepsea,
+    parent-balloon, siege-anchor-s12, physics-corpse-settle, drops-backpack-s21,
+    itemphys-poses-s40, world-paint, inv3-corpseuids-s8, worlditem-spoil, combat4-hurtparent-s16):
+    10 pass, 9 better (not `--update`d). Clippy set clean, porttags lint clean.
+  - Next: the boat crews' death at the close (above), then NPC LateSpawn count; goal 4 untouched.
+- fix-events40 (base fix-events39 27d1de78, master 418f42e4 + aa6a7bd2 merged; ungated push):
+  - **ServerRHIBS**: `RegisterRHIBs` (`deep_sea_open::ServerRhibs`); `GetAllDeepSeaEntities` kills
+    the boats after islands, ghost ships, cities; cleared at each pass end.
+  - **Boat crews**: `BoatAI.KillAllRemainingScientists` on the boat's `OnDismountAll`
+    (`dismount_all_players` → `boat_ai::kill_all_remaining_scientists`; Die + corpse; it stays
+    subscribed after `RemoveAI`; TODO `BoatDied`). Riders of Parent/ParentAIOnly seats
+    (`mountSyncType`, `vehicle::mount::parent_seat`) count as parented in the kill list (ours
+    keeps riders unparented). ds39: corpses 50/50, backpacks 50/50.
+  - **Boat storage**: `MotorRowboat.DoServerDestroy` drops `storageUnitInstance`
+    (`vehicle::loot::drop_storage_unit`); `StorageContainer.DropItems` honours `dropFloats`
+    (`item_drop_buoyant`, `loot::drop_items`); a parented storage's drop point/rotation is world
+    space. ds39 buoyant 12/12.
+  - **Spawn-group roots with own children** (a dock's rowboat): `children::spawn_for_group`
+    spawns them all (was: none); boat groups lost their explicit `spawn_for`.
+  - Scores (deepsea3, after both merges): cycle 33936/33937, NAV 33936/33937, supplies1
+    46849/46850, sci2 ≤1 cm 64819 (exact 59388; master's navmesh work). ds39 NAV 33623/33624.
+    Remaining diff: dump 195, vanilla's manager still Busy: pass 1 yields 813 vs 833.
+  - Pass-1 gap (ds39 root kinds): scientist2 25/35, rowboat 0/2, oil_barrel 3/6, sulfur-ore 0/3,
+    crate_cannons 0/2, elevator lift 0/1. Measured causes:
+    - LateSpawn scientists: ruins_b/c/d NPCSpawners (2 each in vanilla) spawn none — island
+      navmesh (ind 9 for ruins_d) is built, the dwelling's 118 colliders are tile sources at
+      registration, yet `SamplePosition(2 m)` misses at vanilla's spawn points (-7026,~3,423),
+      (-7034,~2,429). An island tile build/sample issue (NPC navbuild owner).
+    - Rowboats: vanilla's `SpawnGroup.Clear` retires a spawn moved beyond
+      `setFreeIfMovedBeyond` (drifted dock rowboats die later as roots); truth dumps the box as
+      null for all groups and ours' rowboats don't drift. Needs the dumper + boat bodies.
+    - oil_barrel/ore/cannon crates/lift: not investigated.
+  - Holds (pre-second-merge binary): launch 738/738, excavator 366/366, airdrop 67/67, bradley
+    2065/2065, road 880/880, doors 442/18/0/153; after it: airdrop, bradley, road again equal.
+    Clippy set clean, porttags lint clean, targeted lib tests (deep_sea, dismount, loot, drop,
+    children, mount) pass. Regress (vehicles3-deepsea, netvis-dismountkill, mount-dpvshallow,
+    mount-staletick, deaths3-mountpickup-s33, decay-vehicles-s20, hurt2-helikill-s1,
+    deaths2-carrepel-s31, drops-backpack-s21, vehicles2-ramleave): 10 pass, none changed.
+  - Merge gotcha: master's `OnContainerDropItems` hook and `dropFloats` share `drop_items`'
+    `single` (= LootContainer || (≤1 item && !dropFloats), vanilla's condition).
+  - Tooling: out/ev40/ds.sh (ds39 NAV run + ours' det-spawns) and killdiff.py (kill counts per
+    prefab vs vanilla's det-spawns).
+- fix-events41 (deep sea terrain, layer-5 kill order):
+  - **LateSpawn**: ours' island tiles sampled the map heightmap (clamped edge = buried floor).
+    Ported `deepSeaHeights` + island blits + `CreateSampler(deepSea)` + the manager's walls and
+    y −50 floor cube (`deep_sea_terrain.rs`, EVENTS.md § Deep sea). Embedded palms baked into
+    island prefabs were nav sources (vanilla: TreeEntity, skipped; `collect::skipped_embedded`).
+    Vanilla capture with tile geo: out/ev41/v1 (vnav.sh, deepsea-boats scenario); island tiles
+    3577/4117 byte-identical (5/1154 before), rest ulp-level or ghost-ship door bits
+    (door.hinged.nms_grey: ours-only 1–12 tri runs; TODO).
+  - **Kill order**: `GetAllDeepSeaEntities` = lists, `DeepSeaGroup`, global/limbo inside, layer-5
+    cells; ported with the grid's deep sea layer. ds39 pass-1 gap now only elevator lift 0/1
+    (scientist2 35/35, rowboat/oil/ore/cannon crates equal; all 100 goal-3 kills match by spawn).
+  - **Rowboats**: truth (staged, FreeBox dumper, reverted) shows `setFreeIfMovedBeyond` null on
+    every group incl. the islands', so `SpawnGroup.Clear` kills all; the 2/0 gap was kill order.
+    Vanilla boats drift 0.8–2.5 m after spawn (PhysX buoyancy, not ported; harmless here).
+  - Open: `TerrainHeightMap.GetHeight` in the deep sea (30 `world::height` callers sample the map;
+    metal_detector_source_deepsea lands y 1.6 vs 6.1); `BoatBuildingStation.ServerInit` static
+    y = water surface + 0.57 (ours keeps prefab y −12.9/−512.9); elevator lift kill.
+  - Scores: cycle 33936/33937, NAV 33937/33937, supplies1 46849/46850, sci2 ≤1 cm 73500
+    (exact 68668), ds39 NAV 33624/33624; npcw1 navtiles 426/53/0, doors 442/18/0/153, world
+    check 387 npcs (pos_1m 375). out/ev41/scores.sh, ds.sh.
+- fix-events42 (base fix-events41 e1a26c04; ungated push; tools out/ev42: build.sh, scores.sh,
+  ds.sh, poscmp.py, geocmp.py, dwr.py, geo.sh):
+  - **GetHeight/GetNormal in the deep sea**: `deepSeaHeights` lives in `world::HeightMap` and
+    rsf-physics `Terrain` (one writer, `deep_sea_terrain::publish`; frame and floor in
+    `rsf_physics::terrain::deep_sea`); `TerrainWaterMap.GetHeight` there = −50. Caller audit: all
+    `GetHeight(Vector3)` sites now route; socket_mod/AntiHack mesh checks use the map mesh as
+    vanilla. `BaseSpawnPoint.DropToGround`'s terrain clamp ported. ds39 metal detector sources
+    104/104 ≤1 cm (101 before; the 6.1 vs 1.6 one was the clamp).
+  - **BoatBuildingStation.ServerInit** (`deployable/boat_station.rs`, truth `IsStatic`): 6/6 ≤1 cm.
+  - **Elevator lift**: truth ChildrenDump read `diesWithRoot` after killing earlier survivors (an
+    elevator's kill takes its lift). Fixed dumper; staged out/truth-stage/events42/children.json =
+    installed + the new dump's loose `diesWithRoot` (33 flips: 3 lifts, 30 vending markers;
+    `dwr.py`). ds39 lift killed as a root in KillAll (f5677 vs vanilla 5694), killdiff row gone.
+  - **Vending markers**: the 30 flips exposed ours' template markers (city children; vanilla's
+    city spawn makes none). Ported `IsInUnopenedDeepSea` (was never set), `RefreshDeepSeaMapMarkers`
+    on the manager's Open change, and template markers hidden in the unopened deep sea.
+  - Scores: see the sha's message (deepsea3 / NAV / supplies1 / sci2); ds39 NAV 33624/33624.
+  - Not done / Next:
+    - Ghost-ship door bits: ours spawns none of a ghost ship's nested entities (truth children
+      `rootGone`: JunkPileWater on land kills itself in Spawn). Fix: dump JunkPileWater at
+      (−5900, 0, 0), adopt those roots (`dwr.py` does), then drop the root's baked copies of all
+      embedded children in `navbuild::collect` (tried, reverted unmeasured). geocmp baseline:
+      3577/4117 identical, 420 pairs with ours-only tris (doors, ~10 m boxes).
+    - Vending markers: vanilla spawns its 10 at the open (f4463); check ours' frame now.
+    - npcw1 world check and filtered regress were not rerun (DropToGround clamp touches every
+      spawn-group drop): run `tools/npc-world.sh` and ≤10 NPC/deep-sea regress entries first.
+    - Merge with origin/master (children/spawn.rs: one spawns_own implementation, keep workcart
+      ids and rowboat children). Done in fix-events43.
+- fix-events43 (base fix-events42 0dc7e067 + origin/master d866cd88; tools out/ev43: build.sh,
+  check.sh, scores.sh, ds.sh, goal2.sh, kbis.sh; overlay out/ev43/truth = shared + events41/42 staged):
+  - **Merge**: `children::spawns_own` (vehicles35) is the one predicate; `spawn_for_group` spawns
+    such roots' children through `spawn_for` (ServerInit time); spawn_group's extra call dropped.
+  - Scores (scratch = same tree minus master's tooling): deepsea3 33936/33937, NAV 33937/33937,
+    supplies1 46849/46850, sci2 exact 68671 / ≤1 cm 73523, ds39 NAV 33624/33624; launch 738/738,
+    excavator 366/366, airdrop 67/67, bradley 2065/2065, road 880/880; navtiles 429/50/0, doors
+    442/18/0/153; npcw1 387/387/382, Scarecrow 16590/16590. Filtered regress 10/10 PASS.
+  - ds39 kill total ours 1899 (vanilla 1972) at fix-events42 itself (out/ev43/kbis.sh); the 1908
+    in out/ev42/ours-g2 was an earlier events42 build, not a merge effect.
+  - Next: the ghost-ship door bits (fix-events42 § Not done), vending marker frame.
 
 ## World checks
 
@@ -252,14 +422,26 @@ Docs:
 | keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
 | ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events36) |
 | puzzle radiation (out/ev31/puzrad3) | 197/197 over 186 dumps |
-| deep sea cycle (out/ev32/deepsea3) | 33937/33937 over 236 dumps (also with `RSF_DEEPSEA_NAV=1`); out/ev34/deepsea4 33624/33624 (fix-events35) |
-| deep sea supplies (out/ev35/supplies1, `RSF_DEEPSEA_CYCLE`) | 46850/46850 over 265 dumps (fix-events36) |
+| deep sea cycle (out/ev32/deepsea3) | 33936/33937, NAV 33937/33937 (fix-events41) |
+| deep sea supplies (out/ev35/supplies1, `RSF_DEEPSEA_CYCLE`) | 46849/46850 (fix-events40, same cause) |
+| launch site (w3500, out/ev37/launch2) | 738/738 over 124 dumps (fix-events39) |
+| excavator (w3500, out/ev37/exc1) | 366/366 over 74 dumps (fix-events39) |
 
 fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` binary: vehicles
 24865/25208, v2 4611/4611, v3 637/637, v4 635/637, boats 6674/6674, kayak 637/637, mlrs 799/903,
 ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented before).
 
 ## Install at merge
+
+- fix-events43: none of its own (fix-events42's and fix-events41's below still apply).
+
+- fix-events42: out/truth-stage/events42/children.json → out/truth/26139947/children.json
+  (installed file + corrected loose `diesWithRoot`; the dumper fix writes the same on the next
+  `task truth`, SEED=12345 SIZE=1000 on 26139947-events12).
+
+- fix-events41: out/truth-stage/events41/deepseaheights.json → out/truth/26139947/deepseaheights.json
+  (new file, staged on 26139947-events12, SEED=12345 SIZE=1000; tools/truth DeepSeaHeightsDump
+  writes it on the next `task truth`). Without it islands blit nothing (floor only).
 
 - out/ev28/stage/spawngroups.json → out/truth/26139947/spawngroups.json (the installed file plus
   `$origin`/`$resetWorld` on all 24 active puzzles). The truth dumper change
@@ -287,6 +469,8 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
 - fix-events34: nothing for out/truth or out/physics. Rebuild shared tap bins (ScenarioDeepSea:
   a signal computer's group spawn line adds `<flags> <chargePower>`).
 - fix-events35: nothing to install (no truth, physics or tap changes).
+- fix-events37: no truth/physics install. Rebuild shared tap bins (ScenarioEvents dumps
+  DieselEngine, ExcavatorArm, ExcavatorOutputPile; absent on 1000/12345 and 2000/2026).
 - fix-events36: out/ev36/stage/ch47.json (installed by main). tools/truth BradleyDump adds
   `launchSite` (null on 1000/12345 and 2000/2026: nothing to install for the shared truth).
 
@@ -299,7 +483,8 @@ All under out/w3500-12345/ (~470 MB), never the shared dirs:
 - `physics/scene.3500.12345.txt` (`ORACLE=scene MAP=… TRUTH_BIN=… tools/physics-oracle.sh`),
   `physics/colliders5.{bin,bv4}` (rsf-physics bake `--map`/`--scene` this world; bv4-bake),
   `building/placement.json` + `combat.json` (placebake: build-wide, same as shared).
-- No pruner dump (`task physics:pruner` with `OUT=`). Capture: out/ev36/launch1.
+- No pruner dump (`task physics:pruner` with `OUT=`). Captures: out/ev37/launch2, out/ev37/exc1
+  (out/ev36/launch1 predates the excavator dump tokens).
 - World checks on it: `RSF_WORLD_M2=out/w3500-12345/m2/proceduralmap.3500.12345.289
   RSF_WORLD_TRUTH=… RSF_WORLD_COLLIDERS=… RSF_WORLD_PLACEMENT=…` (tests/event_world.rs).
 - Vanilla on it: the det run's start frame is the spawner's `Start`; the Bradley spawns at f96.
@@ -314,10 +499,10 @@ All under out/w3500-12345/ (~470 MB), never the shared dirs:
    Negative result: ignoring the same frame's spawns in the space check fixed some ore points
    and broke barrels'; the ore diffs were census draw order (gatherfarm's frame_span fix).
 2. Toasts unchecked (no connection in lockstep). `NoPlayersIOReset`: caboose only (trains line).
-3. Launch site (fix-events36 § Launch site): first diff `pos.y` at dump 2 — check that
-   `bradley::pins` load and apply on this capture (probe.jsonl body records, net id mapping),
-   then the speed zones over the patrol. Then port `ExcavatorArm` (345 lines;
-   ExcavatorSignalComputer is done) and capture it on the same world.
+3. w3500 checks (fix-events37): both left diffs are shared — (a) the f128 `PuzzleReset.Start`
+   restart (85 `ResetTimer` draws) ours lacks; AIZ puzzle 5245's line from f164; (b) excavator
+   piles' restored rotation 1 ulp. Excavator: a capture where piles exist (vanilla's `Init` finds
+   none here) to check `ProduceResources` payouts; `EngineSwitch` via a real RPC.
    CH47 reinforcements: bigmap landing zones still missing from truth ch47.json.
 4. Heli main physx 2072/2073 (fix-events36 § heli): find why debris #1 outlives vanilla's by
    one dump (ValidBounds kill at its fall through the world).

@@ -33,19 +33,22 @@ pub fn spawn_for(world: &mut World, root: Entity) {
 /// A spawn group's spawn: its map marker (a hackable crate's `CreateMapMarker`) and, port:
 /// BaseEntity.Spawn's `BroadcastOnParentSpawning`, the entities nested in its prefab
 /// (`OnParentSpawning`: dwellings' sofas) with what their own ServerInit spawns. A root whose
-/// type spawns children of its own (a vehicle's seats) gets [`spawn_for`] from its caller; loose
-/// non-marker templates of a dwelling are its spawn groups' (not ServerInit's). Call after the
-/// root's ServerInit.
+/// type spawns children of its own (a vehicle's seats: a dock's rowboat, a boat group's RHIB)
+/// gets all of them ([`spawn_for`]); loose non-marker templates of a dwelling are its spawn
+/// groups' (not ServerInit's). Call after the root's ServerInit.
 pub fn spawn_for_group(world: &mut World, root: Entity) {
     let prefab = world.get::<Networkable>(root).map(|n| n.prefab_id);
-    if prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_none() || spawns_own(world, root) {
+    if prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_none() {
         return;
+    }
+    if spawns_own(world, root) {
+        return spawn_for(world, root);
     }
     spawn_filtered(world, root, |d| !d.skip && (d.marker || d.embedded || matches!(d.attach, Attach::Parent { index, .. } if index > 0)));
 }
 
-/// Whether `root`'s type spawns template children of its own (a vehicle's seats): its spawner
-/// calls [`spawn_for`] instead of [`spawn_for_group`].
+/// Whether `root`'s type spawns template children of its own (a vehicle's seats, a workcart's
+/// parts): [`spawn_for_group`] then spawns all of them through [`spawn_for`].
 pub fn spawns_own(world: &World, root: Entity) -> bool {
     let own = |d: &ChildDef| !d.skip && !d.embedded && !d.marker && matches!(d.attach, Attach::Parent { index: 0, .. });
     let prefab = world.get::<Networkable>(root).map(|n| n.prefab_id);
@@ -64,7 +67,12 @@ pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&Chi
     };
     let base = Made { e: root, pos, rot: crate::entity::bounds::rotation_of(world, root) };
     let mut made = vec![Some(base)];
+    let hide_markers = crate::deployable::display::vending_marker::in_unopened_deep_sea(world, pos);
     for d in defs.iter() {
+        if hide_markers && crate::deployable::display::vending_marker::is_marker(world, d.prefab) {
+            made.push(None);
+            continue;
+        }
         let parent = match d.attach {
             Attach::Parent { index, bone } => match made.get(index).copied().flatten() {
                 Some(p) => Some((p, bone)),
