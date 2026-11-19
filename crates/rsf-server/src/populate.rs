@@ -9,6 +9,7 @@ pub mod collider_pins;
 mod env;
 mod fill;
 pub mod junkpile;
+mod pin_live;
 mod pin_spawn;
 pub mod pinned;
 pub mod player_spawn;

@@ -46,6 +46,21 @@ pub struct WorldPin {
     /// from vanilla's `Kill` cascade (tools/replay probe_held.rs).
     #[serde(default)]
     pub held: Vec<u64>,
+    /// An unsaved one's first snapshot, hex (`populate::pin_live`).
+    #[serde(default)]
+    pub snapshot: String,
+    /// An unsaved one's parented descendants, parents first.
+    #[serde(default)]
+    pub children: Vec<ChildPin>,
+}
+
+/// A world pin's recorded descendant: its first snapshot (local pose) under `parent`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ChildPin {
+    pub uid: u64,
+    pub prefab: u32,
+    pub parent: u64,
+    pub snapshot: String,
 }
 
 impl WorldPin {

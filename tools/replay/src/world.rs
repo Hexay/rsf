@@ -33,6 +33,22 @@ pub struct WorldPin {
     /// `enableSaving` was off (a SpawnGroup's spawn).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub unsaved: bool,
+    /// An unsaved one's first snapshot (hex `ProtoBuf.Entity`): what the server places when no
+    /// population of ours spawns its type (deep sea portals, barricades, sharks).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub snapshot: String,
+    /// An unsaved one's parented descendants vanilla sent (a dive site's crates and buoy), parents
+    /// first, each as its first snapshot (local pose).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<ChildPin>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ChildPin {
+    pub uid: u64,
+    pub prefab: u32,
+    pub parent: u64,
+    pub snapshot: String,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -73,6 +89,9 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
     let saved_max = saved.iter().max().copied().unwrap_or(u64::MAX);
     let mut entered = f64::NEG_INFINITY;
     let mut frame_destroys: Vec<(f64, u64)> = Vec::new();
+    // child uid → its root pin's uid; each root's children, first-seen order (parents first)
+    let mut root_of: HashMap<u64, u64> = HashMap::new();
+    let mut children: HashMap<u64, Vec<ChildPin>> = HashMap::new();
     let mut sinks: HashMap<u64, (f64, Vec<u64>)> = HashMap::new();
     // A replayed client's `entity.spawn` in the life: ours spawns it from the command itself.
     let mut commanded: HashSet<u64> = HashSet::new();
@@ -101,7 +120,16 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
                     }
                     continue;
                 }
-                if saved.contains(&uid) || e.entity.base_player.is_some() || e.entity.parent.as_ref().is_some_and(|p| p.uid.0 != 0) {
+                if saved.contains(&uid) || e.entity.base_player.is_some() {
+                    continue;
+                }
+                let parent = e.entity.parent.as_ref().map_or(0, |p| p.uid.0);
+                if parent != 0 {
+                    let root = if seen.contains_key(&parent) { Some(parent) } else { root_of.get(&parent).copied() };
+                    if let Some(root) = root.filter(|_| !root_of.contains_key(&uid)) {
+                        root_of.insert(uid, root);
+                        children.entry(root).or_default().push(ChildPin { uid, prefab: n.prefab_id, parent, snapshot: hex(&e.entity) });
+                    }
                     continue;
                 }
                 let b = e.entity.base_entity.as_deref();
@@ -116,6 +144,8 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
                     sink: None,
                     sink_group: Vec::new(),
                     unsaved: false,
+                    snapshot: hex(&e.entity),
+                    children: Vec::new(),
                 };
                 let itemless_at = (new_uid && e.entity.world_item.is_none()).then_some(p.t);
                 seen.insert(uid, Seen { pin, fresh_at: fresh.then_some(p.t), itemless_at, destroyed_at: None });
@@ -151,6 +181,11 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
                 s.fresh_at.filter(|&t| t > start).map(|t| t - start)
             };
             s.pin.unsaved = s.pin.at.is_none() && s.pin.uid < newest_saved;
+            if s.pin.unsaved {
+                s.pin.children = children.remove(&s.pin.uid).unwrap_or_default();
+            } else {
+                s.pin.snapshot.clear();
+            }
             if let Some((t, group)) = sinks.remove(&s.pin.uid).filter(|&(t, _)| t >= start) {
                 s.pin.sink = Some(t - start);
                 s.pin.sink_group = group;
@@ -162,4 +197,9 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
     let mut gone: Vec<u64> = destroyed.into_iter().filter(|&(_, t)| t < start).map(|(u, _)| u).collect();
     gone.sort_unstable();
     World { world, gone }
+}
+
+fn hex(e: &rsf_proto::generated::protobuf::Entity) -> String {
+    use rsf_proto::Message;
+    e.to_bytes().unwrap_or_default().iter().map(|b| format!("{b:02x}")).collect()
 }

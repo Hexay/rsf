@@ -11,7 +11,7 @@ use std::path::Path;
 use bevy_ecs::prelude::Resource;
 use serde::Deserialize;
 
-pub use super::pin_records::{FirePin, GivePin, Pin, WorldPin};
+pub use super::pin_records::{ChildPin, FirePin, GivePin, Pin, WorldPin};
 
 #[derive(Deserialize, Default)]
 struct Full {

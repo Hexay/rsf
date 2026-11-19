@@ -108,7 +108,8 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                 }
                 let parent = e.parent.as_deref().map_or(0, |p| p.uid.0);
                 let root = is_npc(&names.get(n.prefab_id), e);
-                if !out.contains_key(&uid) && !root && !(parent != 0 && out.get(&parent).is_some_and(|r| r.parent == 0)) {
+                // Any depth: a held gun's mods (flashlight, lasersight) hang off the gun.
+                if !out.contains_key(&uid) && !root && !(parent != 0 && out.contains_key(&parent)) {
                     continue;
                 }
                 let s = state(e);
@@ -177,6 +178,14 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
             }
         }
     }
-    npcs.sort_by_key(|a| (a.parent != 0, a.uid));
+    let parents: HashMap<u64, u64> = npcs.iter().map(|a| (a.uid, a.parent)).collect();
+    let depth = |mut uid: u64| {
+        let mut d = 0;
+        while let Some(&p) = parents.get(&uid).filter(|&&p| p != 0 && d < 16) {
+            (uid, d) = (p, d + 1);
+        }
+        d
+    };
+    npcs.sort_by_cached_key(|a| (depth(a.uid), a.uid));
     npcs
 }

@@ -58,6 +58,7 @@ pub mod secondary;
 pub mod save;
 mod save_player;
 pub mod saved;
+pub mod snapshot_spawn;
 pub mod spawn;
 pub mod standing;
 pub mod sync_vars;
