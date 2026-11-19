@@ -55,12 +55,12 @@ absent = [
     "rpc unlockwithcode missing effect lock.code.denied @ lock.code: UnlockWithCode: MaxDistance(#, CheckParent) (eyes Vec# { x: -#.#, y: #.#, z: #.# }, lock #.#, parent Some(#.#))",
     "rpc unlockwithcode missing effect lock.code.updated @ lock.code: UnlockWithCode: MaxDistance(#, CheckParent) (eyes Vec# { x: -#.#, y: #.#, z: #.# }, lock #.#, parent Some(#.#))",
     "ConsoleCommand extra rpc client_domugshot @ -: -",
-    "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc setstrobe missing update @ strobelight: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra rpc client_recievelocalrelationships @ foundation: AntiHack MeleeHack: Entity too far away (#.# m > # m in #.# s)",
     "rpc requestanimalstats missing rpc client_domugshot @ lamb: -",
     "rpc rpc_pickupstart missing rpc client_domugshot @ lamb: RPC_PickupStart: MaxDistance(#)",
+    'rpc rpc_lower missing update @ reactivetarget_deployed: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
 ]
 causes = [
     "ConsoleCommand extra destroy woodenshield.entity @ -: -",
@@ -82,9 +82,9 @@ causes = [
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
     "rpc moveitem missing rpc client_receiveteaminfo @ -: -",
+    "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc reload missing rpc client_receiveteaminfo @ lr300.entity: AntiHack ReloadHack: T-#.#s (lr#.entity)",
     "rpc requestrespawninformation extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    'rpc rpc_lower missing update @ reactivetarget_deployed: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
@@ -94,3 +94,4 @@ causes = [
     'rpc setstrobespeed missing rpc client_receiveteaminfo @ strobelight: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc updatesign missing rpc client_receiveteaminfo @ reactivetarget_deployed: Signage.UpdateSign: frame out of range",
 ]
+accepted = ["ours' ServerFall chain for player 22736 (vanilla 22750) equals the window's vanilla probes bit for bit (fall velocity -1.2262489, MovePosition y 1.1715589 in the respawn frame, next tick dt 0.13049224); the reverted slot does not, the spear CooldownHack at 87 s is downstream order [fix-vehicles39-pin] — let through: differ 33>32; cause back: rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)"]

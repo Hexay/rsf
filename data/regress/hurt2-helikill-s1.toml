@@ -24,7 +24,7 @@ console = false
 "window.sav" = "39fc428f73263ab52fe0814abb6f374323ff4cf87c9e3653795d4e719f6c87c9"
 
 [expect]
-max_differ = 51
+max_differ = 50
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 374
@@ -87,6 +87,8 @@ absent = [
     "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc dosimpleupgrade missing rpc client_receiveteaminfo @ siegetower.drawbridge_01: Door.DoSimpleUpgrade: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: RPC_WantsPush: refused",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -120,7 +122,7 @@ causes = [
     "rpc rpc_pickupstart missing rpc client_receiveteaminfo @ item_drop_backpack: -",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
-    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: RPC_WantsPush: refused",
+    "rpc rpc_wantsdismount extra rpc client_receiveteaminfo @ magnetcrane.entity: RPC_WantsPush: refused",
     "rpc rpc_wantsmount extra rpc client_receiveteaminfo @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing effect electric-spotlight-reorient @ mortar.entity: RPC_WantsMount: seat taken",
     "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
@@ -131,7 +133,6 @@ causes = [
     "rpc setconfig missing update @ hbhfsensor.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestfile missing effect lock.code.updated @ counter: -",
     "rpc sv_requestfile missing rpc forceresetrotation @ spookyspeaker: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
     "rpc unlockwithcode missing update @ lock.code.a.pilot: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

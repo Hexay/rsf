@@ -13,6 +13,7 @@ pub mod cctv_tick;
 pub mod igniter;
 pub mod cctv_scenario;
 mod cctv_view;
+mod devices;
 pub mod computer;
 mod computer_rpc;
 pub(crate) mod controls;
@@ -54,6 +55,10 @@ pub fn handler(key: &str) -> Option<Handler> {
         "PressButton.RPC_Press" => controls::rpc_press,
         "CardReader.ServerCardSwiped" => card_reader::server_card_swiped,
         "SeismicSensor.RPC_SetRange" => controls::set_range,
+        "FuelGenerator.RPC_EngineSwitch" => devices::engine_switch,
+        "ReactiveTarget.RPC_Reset" => devices::reactive_reset,
+        "ReactiveTarget.RPC_Lower" => devices::reactive_lower,
+        "SamSite.ToggleDefenderMode" => devices::sam_toggle_defender_mode,
         "IndustrialConveyor.SvSwitch" => controls::conveyor_switch,
         "IndustrialConveyor.Server_RequestUpToDateFilters" => crate::io::industrial::conveyor_rpc::request_up_to_date_filters,
         "IndustrialConveyor.RPC_ChangeFilters" => crate::io::industrial::conveyor_rpc::rpc_change_filters,

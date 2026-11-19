@@ -13,6 +13,7 @@ pub mod pins;
 pub mod stream_pins;
 pub mod resource;
 pub mod stage;
+pub mod standing;
 pub mod tree;
 pub mod tree_addition;
 mod tree_marker;

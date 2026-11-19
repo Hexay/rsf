@@ -98,6 +98,41 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "IndustrialConveyor" => Kind::Conveyor(Default::default()),
         "FogMachine" | "SnowMachine" => Kind::Fog(Default::default()),
         "NeonSign" => Kind::Neon(Default::default()),
-        _ => return None,
+        // ConsumptionAmount 0; the rest of Signage is the sign's
+        "Signage" => Kind::Plain { consumption: 0 },
+        _ => return crate::device::of_type(ty).map(Kind::Device),
     })
+}
+
+/// Unported subclasses whose own overrides touch no server IO (checked in the 26139947
+/// decompile): they run their nearest ported ancestor's port. ContainerIOEntity: inventory only;
+/// PressButton_TrainTunnel: none; Invisible/RentableShopVendingMachine: vending; SpinnerWheel,
+/// BigWheelGame: the wheel; GasStationCarGarage: lift state.
+pub const INHERITS: &[&str] = &[
+    "ContainerIOEntity",
+    "PressButton_TrainTunnel",
+    "InvisibleVendingMachine",
+    "RentableShopVendingMachine",
+    "SpinnerWheel",
+    "BigWheelGame",
+    "GasStationCarGarage",
+];
+
+/// The ported class a truth `typeChain` (most-derived first) runs: its own type when ported,
+/// else the nearest ported ancestor past [`INHERITS`] classes only.
+pub fn ported_class<S: AsRef<str>>(chain: &[S]) -> Option<&str> {
+    for c in chain.iter().map(AsRef::as_ref) {
+        if of_type(c).is_some() {
+            return Some(c);
+        }
+        if !INHERITS.contains(&c) {
+            return None;
+        }
+    }
+    None
+}
+
+/// [`of_type`] over a truth `typeChain`, with the [`INHERITS`] fallback.
+pub fn of_chain<S: AsRef<str>>(chain: &[S]) -> Option<Kind> {
+    ported_class(chain).and_then(of_type)
 }

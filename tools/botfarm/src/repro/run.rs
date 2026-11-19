@@ -9,7 +9,7 @@ use serde_json::Value;
 use super::{State, config};
 use crate::capture::CovLine;
 use crate::throughput::{Phases, timed};
-use crate::{bots, replay, scenario, vlog};
+use crate::{bots, replay, scenario, segments, vlog};
 
 /// Causes printed, most frequent first.
 const TOP_CAUSES: usize = 12;
@@ -23,10 +23,12 @@ struct Args {
     /// Skip `rsf.clearbodies` before the start save: earlier runs' bodies enter it as saved ones.
     keep_bodies: bool,
     probes: Option<PathBuf>,
+    /// `--segment K`: vanilla checkpoints every K s inside the window (`segments::during`).
+    segment: Option<u32>,
 }
 
 fn parse(args: Vec<String>) -> Result<Args, String> {
-    let mut a = Args { script: PathBuf::new(), reset: false, duration: None, rally: None, seed: None, keep_bodies: false, probes: None };
+    let mut a = Args { script: PathBuf::new(), reset: false, duration: None, rally: None, seed: None, keep_bodies: false, probes: None, segment: None };
     let mut it = args.into_iter();
     while let Some(f) = it.next() {
         match f.as_str() {
@@ -40,6 +42,7 @@ fn parse(args: Vec<String>) -> Result<Args, String> {
             "--duration" => a.duration = Some(it.next().and_then(|v| v.parse().ok()).ok_or("--duration wants seconds")?),
             "--seed" => a.seed = Some(it.next().and_then(|v| v.parse().ok()).ok_or("--seed wants a number")?),
             "--probes" => a.probes = Some(it.next().ok_or("--probes wants a probes.toml")?.into()),
+            "--segment" => a.segment = Some(it.next().and_then(|v| v.parse().ok()).filter(|k| *k > 0).ok_or("--segment wants seconds > 0")?),
             s if !s.starts_with("--") && a.script.as_os_str().is_empty() => a.script = s.into(),
             other => return Err(format!("unknown repro run argument {other}")),
         }
@@ -126,7 +129,12 @@ pub fn run(args: Vec<String>) -> Result<(), String> {
         rally: a.rally.or_else(|| first_spot(st.rallies.as_deref()?)),
     };
     let mut ph = Phases::default();
-    let (_, bots, lines) = scenario::record_window(&st.handle, n, &dir, &mut ph, a.keep_bodies, || bots::run(&cfg, &plan))
+    let h = &st.handle;
+    let play = || match a.segment {
+        Some(k) => segments::during(h, n, &dir, Duration::from_secs(u64::from(k)), || bots::run(&cfg, &plan)),
+        None => bots::run(&cfg, &plan),
+    };
+    let (_, bots, lines) = scenario::record_window(h, n, &dir, &mut ph, a.keep_bodies, play)
         .map_err(|e| if st.alive() { e } else { format!("VANILLA DIED during r{k} ({e}): see {}", st.handle.dir.join("server.log").display()) })?;
     st.placed.extend(placed(&dir.join("bots")));
     st.save()?;

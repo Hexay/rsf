@@ -18,6 +18,42 @@ pub struct HurtEnter {
     pub userid: u64,
 }
 
+/// An NPC's enter into an empty hurt trigger (tools/replay `probe_hurt::npc_enters`). Its brain is
+/// not ported: a puppet pushed out by `TriggerPlayerForce` walks back in vanilla, every ~0.31 s
+/// (clans-results-s33 boar 29124: 331 enters, none ticked past `DamageDelay`), while ours holds
+/// its last pose through a track gap (19 s there: no viewer) and stays inside.
+#[derive(Debug, Clone, Deserialize)]
+pub struct NpcEnter {
+    pub t: f64,
+    pub ent: u64,
+}
+
+/// The NPCs (net ids) vanilla entered into a hurt trigger in the physics step at pins-clock `now`:
+/// one ours holds from earlier left and re-entered.
+pub fn npc_enters(world: &World, now: f64) -> Vec<u64> {
+    let Some(pins) = world.get_resource::<SpawnPins>() else { return Vec::new() };
+    pins.vehicles.hurt_npc_enters.iter().filter(|h| (h.t - now).abs() <= STEP / 2.0).map(|h| h.ent).collect()
+}
+
+/// Whether a speed-toggled trigger (`hurt_volume::speed_gated`) may take a new non-player in the
+/// step at pins-clock `now`: only where vanilla entered one into some trigger; true without the
+/// probe. Why: docs/server/VEHICLES.md § TriggerHurtNotChild (front/rear triggers).
+pub fn npc_may_enter(world: &World, now: f64) -> bool {
+    let Some(times) = world.get_resource::<SpawnPins>().and_then(|p| p.vehicles.hurt_npc_enter_times.as_ref()) else { return true };
+    times.iter().any(|t| (t - now).abs() <= STEP / 2.0)
+}
+
+/// Whether a speed-toggled trigger may take player `userid` in the step at pins-clock `now`: only
+/// where vanilla's `IsInterested` took that player within the step (an enter's first `OnTick` runs
+/// in its frame), or its probe was capped; true without the probe. Why: docs/server/VEHICLES.md
+/// § TriggerHurtNotChild (front/rear triggers).
+pub fn player_may_enter(world: &World, now: f64, userid: u64) -> bool {
+    let Some(pins) = world.get_resource::<SpawnPins>() else { return true };
+    let Some(enters) = pins.vehicles.hurt_enters.as_ref() else { return true };
+    pins.vehicles.hurt_capped.iter().any(|&[a, b]| a - STEP / 2.0 <= now && now <= b)
+        || enters.iter().any(|h| h.userid == userid && (h.t - now).abs() <= STEP / 2.0)
+}
+
 /// A pinned enter turns the triggers on for the physics step holding it (16 Hz).
 const STEP: f64 = 0.0625;
 /// A pinned player this far from a heli entered another trigger.

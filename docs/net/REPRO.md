@@ -37,6 +37,9 @@ task repro:down                     # always, when done: the install is shared
 - `repro:run` rebuilds `replay` (ours, in-process) first, so the loop is: edit ours → `task repro:run`.
 - `run --probes F`: re-arms vanilla's probes to F over RCON (`rsf.probes`, no restart) and saves F
   in the `up` flags for this and later runs (docs/net/PROBES.md § Re-arming a running vanilla).
+- `run --segment K`: vanilla checkpoints every K s inside the window (botfarm's `--segment`:
+  `seg-<k>.sav` + `segments.json` in `r<n>/`); `regress pin` keeps them, and
+  `replay regress checkpoint` replays from one (docs/net/REPLAY.md § Checkpoints).
 - `down` writes tap-run's stop file (it stops the server and undeploys the mod).
 
 ## Sharing one vanilla between agents
@@ -50,7 +53,9 @@ and port sets `BOTFARM_REPRO_RUN=<name>` (state in `out/botfarm/<name>/`, lock o
 ## Scripts
 
 One step per line, `#` comments (`crates/rsf-client/src/bot/script.rs`):
-`template <name>` (any bot template: `siege`, `box_loot`, …) · `teleport <x> <z>` ·
+`only <bot> <step>` (that step for bot index `<bot>` alone, under `up --bots N`; e.g.
+`data/repro/car-calf.txt` places 3 bots apart) · `template <name>` (any bot template: `siege`,
+`box_loot`, …) · `teleport <x> <z>` ·
 `give <itemid> <amount>` · `drop <itemid> <amount>` (ItemCmd drop) · `console <command…>` · `box`
 (place a wooden box) · `open` (open the nearest storage container, end loot) · aimed at a prefab
 file name (`script_ent.rs`): `place <itemid> <prefab> [ahead]` (DoPlace on the ground),

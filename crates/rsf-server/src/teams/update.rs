@@ -161,6 +161,9 @@ pub fn on_player_init(world: &mut World, player: Entity) {
 /// port: BasePlayer.EnterGame's `Invoke(DelayedTeamUpdate, 1f)`.
 #[crate::probe::hit]
 pub fn on_enter_game(world: &mut World, player: Entity) {
+    if crate::populate::rejoin::rejoining(world) {
+        return;
+    }
     let at = world.resource::<SimTime>().seconds() + FIRST;
     edit_invokes(world, player, |i| i.delayed = Some(at));
 }

@@ -24,11 +24,11 @@ console = false
 "window.sav" = "c452679844cc32a3c5022ad5d7ac1a3d87941298afc80b62b3ed510068e21077"
 
 [expect]
-max_differ = 110
+max_differ = 99
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 427
+max_state_diffs = 426
 absent = [
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health #.# [player #]",
@@ -156,7 +156,6 @@ absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
-    "rpc itemcmd missing destroy @ -: RPC_StartClimb: not mounted",
     "rpc onplayerreported missing spawn player_corpse @ -: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "ConsoleCommand extra destroy bandage.entity @ -: -",
@@ -196,9 +195,20 @@ absent = [
     "rpc serverfractionalreloadinsert missing effect decal_bullet_flesh_entry_01 @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc serverstopvoicemail missing destroy player @ telephone.deployed: Telephone.ServerStopVoicemail: IsVisible(#.#)",
     "rpc togglefiremode missing effect decal_bullet_flesh_exit_01 @ homing_missile_launcher.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
+    "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing destroy generic_world @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing effect attack @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn player_corpse @ -: player hurt: # type # health #.# [player #]",
+    "rpc ignite extra update @ torch.entity: -",
+    "rpc itemcmd missing console echo @ -: RPC_StartClimb: not mounted",
+    "rpc moveitem extra console echo @ -: MoveItem: no item #",
+    "rpc rpc_startclimb missing effect fleshbloodimpact @ player: RPC_StartClimb: not mounted",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ batteringram.entity: RPC_WantsMount: IsVisible(#)",
+    "rpc server_clearpointsofinterest missing destroy generic_world @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra effect battering-ram-door-open-end @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: player hurt: # type # health # [player #]",
@@ -214,12 +224,9 @@ causes = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: PlayerAttack: IsActiveItem failed",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy torch.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing effect attack @ -: -",
-    "ConsoleCommand missing effect attack @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
@@ -240,20 +247,16 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing spawn player @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn player_corpse @ -: player hurt: # type # health #.# [player #]",
     "VoiceData missing spawn pistol_revolver.entity @ -: -",
     "World extra effect battering-ram-door-open-end @ -: player hurt: # type # health # [player #]",
     "rpc clentitythrow extra rpc signalfromserverex @ rock.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
-    "rpc ignite extra update @ torch.entity: -",
     "rpc issuepetcommand missing effect attack @ player: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
-    "rpc itemcmd missing console echo @ -: RPC_StartClimb: not mounted",
+    "rpc itemcmd missing destroy @ -: RPC_StartClimb: not mounted",
     "rpc itemcmd missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc moveitem extra console echo @ -: MoveItem: no item #",
     "rpc onprojectilericochet missing effect attack @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectileupdate missing effect attack @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
@@ -266,18 +269,15 @@ causes = [
     "rpc rpc_reqdorestrainedpush missing effect attack @ -: player hurt: # type # health # [player #]",
     "rpc rpc_reqforceswapseat missing effect attack @ -: BasePlayer.RPC_ReqForceSwapSeat: IsVisible(#.#)",
     "rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
-    "rpc rpc_startclimb missing effect fleshbloodimpact @ player: RPC_StartClimb: not mounted",
     "rpc rpc_takecloneall missing destroy @ corn.entity: GrowableEntity.RPC_TakeCloneAll: IsVisible(#.#)",
     "rpc rpc_wantsdismount missing destroy @ batteringram.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ slotmachine: player hurt: # type # health # [player #]",
     "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing rpc signalfromserverex @ batteringram.entity: RPC_WantsMount: IsVisible(#)",
     "rpc selectedrpsoption extra spawn pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancelgesture missing rpc client_batteringramupdate @ -: -",
     "rpc server_cancelgesture missing rpc client_remotecancelledgesture @ -: -",
-    "rpc server_clearpointsofinterest missing destroy generic_world @ -: -",
     "rpc server_getlogs extra console echo @ clan_manager: ClanManager.Server_GetLogs: CallsPerSecond(#)",
     "rpc server_onclientdemorecordingstatechanged extra console chat.add @ -: -",
     "rpc server_requestlootcountdowns missing effect battering-ram-door-open-end @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -301,4 +301,5 @@ accepted = [
     "back on pins: the coordinator's goal (live animals there had no gen2_state records); the pinned number is the replay grid's phase with pin-deadline steps, the live ceiling was set without them (fix-ai9 trial without pin deadlines: mortar 1232 but 48 other entries moved by phase) — let through: state≠ 453>451",
     "BasePlayer.Teleport's ForceUpdateTriggers enters TriggerHurtNotChild at once as vanilla does (24030 teleport 24.838: OnEntityEnter depth 5 in Teleport, first OnTick +3 ms; ours' hurt now 26.5515 vs vanilla 26.553, master 26.625); the differ 99->124 / state 445->544 is the pre-existing early ram tick on 34408 (ours dies 19.875 vs vanilla 20.772), which empties the trigger before 34520's teleport so OnObjects re-phases OnTick; force_update off restores 99/445 exactly (out/b23-diag) [fix-vehicles39s-pin] — let through: differ 124>99; state≠ 544>445; cause back: ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]; cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC_WantsMount: not mounted in the recording [user #]; cause back: rpc clientkeepconnectionalive missing effect decal_bullet_flesh_entry_01 @ -: RPC_WantsMount: not mounted in the recording [user #]; cause back: rpc rpc_wantsmount missing effect decal_bullet_flesh_entry_01 @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]; cause back: rpc server_getlogs missing effect decal_bullet_flesh_exit_01 @ clan_manager: AntiHack ProjectileHack: Not throwable (rock.entity); cause back: rpc serverfractionalreloadinsert missing effect decal_bullet_flesh_entry_01 @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity); cause back: rpc togglefiremode missing effect decal_bullet_flesh_exit_01 @ homing_missile_launcher.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
     "differ 123->110, state 539->427; causes listed absent return because user 1's join 4 now wakes alive as vanilla's (replay joins: ours e1020 g+794, vanilla e1014 g+794; window probe.jsonl: vanilla's 24030 not hurt while asleep 352.716-352.929, re-entered 352.934) [fix-gatherfarm28-pin] — let through: cause back: ConsoleCommand missing console chat.add @ -: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#); cause back: ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]; cause back: ConsoleCommand missing rpc setinheritedvelocity @ -: ClanManager.Server_SetPlayerRole: CallsPerSecond(#); cause back: ConsoleCommand missing spawn 50cal.left.entity @ -: RPC_WantsMount: not mounted in the recording [user #]; cause back: rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#); cause back: rpc rpc_wantsdismount missing destroy @ batteringram.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]; cause back: rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]; cause back: rpc server_setplayerrole extra console chat.add @ clan_manager: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
+    "vehicles39 ports vanilla's NPC occupancy of the ram's PlayerRepelTrigger (vanilla probe: wolf 26468 IsInterested at 18.091, fixed step 734.0, sets the OnTick phase), removing ours' early ram tick on 34408; differ 124->95, state 544->432, 36 causes gone; the 10 causes back are actions re-paired by that shift (same window, labels only) [fix-vehicles39-pin] — let through: cause back: rpc itemcmd missing destroy @ -: RPC_StartClimb: not mounted",
 ]
