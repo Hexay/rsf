@@ -24,11 +24,11 @@ console = false
 "window.sav" = "c452679844cc32a3c5022ad5d7ac1a3d87941298afc80b62b3ed510068e21077"
 
 [expect]
-max_differ = 124
+max_differ = 123
 max_unmapped = 11
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 541
+max_state_diffs = 539
 absent = [
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health #.# [player #]",
@@ -167,6 +167,7 @@ absent = [
     "rpc rpc_wantsdismount missing destroy @ batteringram.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_setplayerrole extra console chat.add @ clan_manager: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
@@ -247,7 +248,6 @@ causes = [
     "rpc rpc_keepalive missing effect attack @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "rpc rpc_opendoor extra effect battering-ram-door-open-end @ batteringram.entity: player hurt: # type # health # [player #]",
     "rpc rpc_openloot extra rpc forcepositiontoparentoffset @ telephone.deployed: player hurt: # type # health #.# [player #]",
-    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_reqdorestrainedpush missing effect attack @ -: player hurt: # type # health # [player #]",
     "rpc rpc_reqforceswapseat missing effect attack @ -: BasePlayer.RPC_ReqForceSwapSeat: IsVisible(#.#)",
     "rpc rpc_reqremovehood missing spawn pistol_revolver.entity @ player: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",

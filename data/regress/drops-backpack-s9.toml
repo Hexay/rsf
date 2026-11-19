@@ -21,7 +21,7 @@ console = false
 "window.sav" = "73dbd886b890a96c9d13b07bf5c1778eb1042657220c179e2d781ce1dd7040a4"
 
 [expect]
-max_differ = 37
+max_differ = 36
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1979
@@ -59,6 +59,7 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'rpc moveitem extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -90,7 +91,6 @@ causes = [
     'rpc doplace missing spawn cupboard.tool.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Button"))',
     'rpc moveitem extra destroy chicken @ -: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     "rpc moveitem extra destroy wolf2 @ -: -",
-    'rpc moveitem extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem missing destroy chicken @ -: -",
     "rpc moveitem missing destroy cupboard.tool.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'rpc moveitem missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',

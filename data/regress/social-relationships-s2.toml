@@ -290,6 +290,7 @@ absent = [
     "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc rpc_openstorage missing update @ attackhelicopter.entity: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "rpc playerattack missing rpc client_domugshot @ player: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -406,7 +407,6 @@ causes = [
     "rpc playerattack missing effect generic1 @ player_corpse: -",
     "rpc playerattack missing rpc client_domugshot @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc client_domugshot @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc playerattack missing rpc client_domugshot @ player: player hurt: #.# type # health #.# [player #]",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing rpc signalfromserverex @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
