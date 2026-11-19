@@ -1,14 +1,14 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles39` (from fix-vehicles39-speed 5d765a46 = fix-vehicles38b-pin a5888158 + the
-speed fix), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles39` (vehicles40 continues on it: origin/master d866cd88 merged in), worktree
+/srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
 
-fix-vehicles39, fix-vehicles39-speed, fix-vehicles38, fix-vehicles37, fix-vehicles36: none (fix-vehicles35's trains file still applies).
+fix-vehicles39 (vehicles40 commits included), fix-vehicles39-speed, fix-vehicles38, fix-vehicles37, fix-vehicles36: none (fix-vehicles35's trains file still applies).
 
 fix-vehicles35: `out/truth-stage/veh35/trains.1000.12345.json` → `out/truth/26139947/trains.1000.12345.json`
 (TrainDump; without it workcarts keep their spawn-point pose).
@@ -121,6 +121,28 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles40 (1 Regress-Accept: deaths4-sleeperwound-s23, the vehicles39 re-pairing's 10 causes back):
+  - Respawn timer (social2-poi-s38 conn 1 #76). Tools: `+rsf.trace` with `stack` on RespawnAt /
+    ServerFall / MovePosition / UpdateNetworkGroup / SendNetworkGroupChange (ours) vs the window's
+    probe.jsonl (vanilla). Vanilla's ServerFall (StartSleeping's `InvokeRandomized(ServerFall, 0, …)`)
+    runs 3–4 ms after RespawnAt, same frame; its MovePosition starts the 5 s group invoke. Ours ran
+    `server_fall::update` in the 16 Hz Network schedule. Now in the late-invoke slot: ServerFall
+    times match vanilla's probe to 1–3 ms (35.8017 vs 35.8046, 16.3078 vs 16.3086, 43.5851 vs
+    43.5866). No score moved (10 respawn/sleeper entries). The "extra own GroupChange" was a
+    misread: vanilla's tap sends it too (35.802, one message to 3 conns).
+  - Still open: `update_network_groups` fires on the 16 Hz grid, so conn 1's group change lands at
+    40.858 (vanilla 40.8068 = due + 2 ms). Moving it to the late slot too
+    (out/veh40/groups-per-frame.full.patch; binary out/veh40/replay-B) gives 40.8052 / 35.5588
+    (vanilla 35.5603) and s38 differ 53→47, inv3-lifestory 30→26, woundroll 30→28, ramupdate
+    135→117, ramleave 25→23. But: s38 state 300→303 (the idmap pairs vanilla 40919 and 42681 both
+    to ours 43043), antihack3-utf8tp "server_requesttrees missing spawn player" back, and differ
+    +1 on combat4-hurtparent-s16 (#137 extra bardoors destroy/spawn), deaths2-carrepel-s31,
+    hurt-fire-s33. The same holds under `RSF_REGRESS_FRAME_GRID=1` except hurt-fire, so frame
+    phase is not the whole cause. Next: watch the bardoors' group on combat4 #137 (RSF_WATCH
+    ids=… and the `+rsf.trace` set above with UpdateSubscriptions) to see why ours' conn leaves
+    and re-enters that group.
+  - populate/pinned.rs split: pin placement is now `populate/pin_spawn.rs`.
+
 - vehicles39 (no Regress-Accept; deaths4-sleeperwound-s23 95/432 vs master 99/445,
   rotport-canrotate-s36 163 = master):
   - fix-vehicles39-speed: `children::parented_children` (only parent-linked entities, cached
@@ -137,7 +159,7 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     not in window.sav), but its pager's held entity 30506 is saved. Pin `held` (tools/replay
     probe_held.rs: saved uids in an unsaved pin's probed `Kill` cascade) → `loot::unsaved_held`
     kills them in the crate's `on_destroy`. Its rolled contents stay unseedable (not compared).
-  - Next (vehicles40):
+  - Next (vehicles40; 1–3 done, see the vehicles40 bullet):
     1. When batch 24 lands, merge origin/master into fix-vehicles39 and re-check deaths4,
        rotport and social2-poi-s38 scores.
     2. Goal 3: the player's 5 s `UpdateNetworkGroup` invoke must start in the respawn frame
