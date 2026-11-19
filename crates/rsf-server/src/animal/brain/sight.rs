@@ -91,7 +91,7 @@ pub fn perceive(world: &mut World, e: Entity, ai: &Ai, grids: &Grids, parts: &mu
 /// The senses' target's facts, when it can still be targeted (else the tick's `FindTarget`
 /// clears it).
 pub fn target_facts(world: &mut World, e: Entity, ai: &Ai, senses: &Senses) -> Option<Facts> {
-    let now = world.resource::<crate::sim::SimTime>().now.as_secs_f64();
+    let now = crate::clocks::vanilla::time(world);
     super::npc_target::ask(world, ai, e, senses, senses.target, now);
     let f = ServerSight { me: Some(e), ..ServerSight::new(world, ai) }.facts(senses.target?)?;
     senses.can_target(Some(&f), now).then_some(f)

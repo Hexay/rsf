@@ -46,6 +46,8 @@ pub struct Rec {
     #[serde(default)]
     pub fsm: Option<[u64; 2]>,
     #[serde(default)]
+    pub interest: Option<u32>,
+    #[serde(default)]
     pub checks: Vec<(String, u32, bool)>,
     #[serde(default)]
     pub max: Option<u32>,
@@ -159,6 +161,7 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
                 home: r.home,
                 sense: r.sense,
                 fsm: r.fsm,
+                interest: r.interest,
                 checks: r.checks.clone(),
                 max: r.max,
                 unsaved: r.unsaved,

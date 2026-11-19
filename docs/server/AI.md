@@ -201,6 +201,14 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
   server every captured `State_Dead` (all five classes; ai8/ai9 hunt probes) has no death
   `RootMotionData`, so `PlayDeathAnim` ragdolls at once: vanilla's corpse spawns 40–90 ms after
   the last pose (botfarm ai8/r2). The corpse's rigidbody: docs/server/ANIMALS.md.
+- Work queues (`brain/queue.rs`): vanilla runs senses + FSM tick from `TickFSMWorkQueue` with a
+  wall-clock budget (`ai.critters_frametime` 0.2 ms, `ai.fsm_frametime` 1 ms): a costly tick (a
+  wake) leaves the next FSMs to the next frame (ai11 r2: 12669 wakes one frame after 12668).
+  This is a pin, not a port: the stop follows `Stopwatch` wall time (probe overhead included),
+  which no seed reproduces. Live, all run every frame (a server under budget); replays skip what
+  tap FsmQueueTap recorded (`fsm_skip`). Locomotion and montages run every frame either way.
+  Brains read vanilla's `Time.time` (`clocks::vanilla::time`, REPLAY.md § Watch) and make one
+  pass per vanilla instant.
 - Random: every draw goes through `rand` sites (`Type.Method`, own stream, pins, draw log); the
   host borrows the draw resources (`rand::lend`).
 - Navmeshes: `out/nav/proceduralmap.1000.12345.289.navmesh`, `…2000.2026.289.navmesh`

@@ -37,6 +37,9 @@ pub struct Tick {
     /// `Time.time` f32 bits with 0 = never evaluated, `noPlayersInRange`) (tools/tap Gen2PhaseTap.cs).
     #[serde(default)]
     pub fsm: Option<[u64; 2]>,
+    /// A critter's `TimeSinceLastInterest` (the `Time.time` it counts from, f32 bits).
+    #[serde(default)]
+    pub interest: Option<u32>,
     #[serde(default)]
     pub checks: Vec<(String, u32, bool)>,
     /// horse_decay: `MaxHealth()` and the unsaved (lastRiddenTime, lastEatTime, nextDecayTime).

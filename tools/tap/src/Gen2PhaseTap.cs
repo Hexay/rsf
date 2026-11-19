@@ -13,7 +13,8 @@ namespace Rsf.Tap
     /// Trans_NoPlayerConnectionsInRange's 5 s check, which no save holds.
     /// "fsm": [nextRefreshTime, _lastTickTime ?? -1] (f64 bits);
     /// "checks": [[declaring state, last check's Time.time (f32 bits; 0 = never evaluated), noPlayersInRange]]
-    /// over every state reachable from the current one (rsf_server animal::brain::restore_ticks).
+    /// over every state reachable from the current one (rsf_server animal::brain::restore_ticks);
+    /// critters: "interest" = TimeSinceLastInterest's Time.time (f32 bits).
     /// </summary>
     internal static class Gen2PhaseTap
     {
@@ -39,7 +40,12 @@ namespace Rsf.Tap
             if (fsm == null || fsm.CurrentState == null) return line;
             var sb = new StringBuilder(line, 0, line.Length - 1, line.Length + 128);
             sb.Append(",\"fsm\":[").Append(Bits(Next(fsm))).Append(',').Append(Bits(Last(fsm) ?? -1.0)).Append(']');
-            if (NoPlayers != null && fsm is CritterAnimalFSM) AppendChecks(sb, fsm.CurrentState);
+            if (fsm is CritterAnimalFSM critter)
+            {
+                // TimeSinceLastInterest: set at InitShared, NonSerialized; gates Trans_IsInterestingLocationInRange
+                sb.Append(",\"interest\":").Append(BitConverter.SingleToInt32Bits(SinceTime(critter.TimeSinceLastInterest)).ToString(CultureInfo.InvariantCulture));
+                if (NoPlayers != null) AppendChecks(sb, fsm.CurrentState);
+            }
             return sb.Append('}').ToString();
         }
 

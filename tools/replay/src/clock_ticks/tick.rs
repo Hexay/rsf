@@ -30,6 +30,8 @@ pub struct Tick {
     pub sense: Option<[u64; 2]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fsm: Option<[u64; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub interest: Option<u32>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub checks: Vec<(String, u32, bool)>,
     #[serde(skip_serializing_if = "Option::is_none")]

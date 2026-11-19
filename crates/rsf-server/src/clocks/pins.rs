@@ -85,6 +85,9 @@ pub struct ClockPins {
     /// (`animal::brain::restore`; later ones are vanilla's for `replay aicmp` only).
     #[serde(default)]
     pub gen2_state: HashMap<String, VecDeque<Tick>>,
+    /// Gen2 FSMs vanilla's work queue budget left unrun in a frame (`animal::brain::queue`).
+    #[serde(default)]
+    pub fsm_skip: HashMap<String, VecDeque<Tick>>,
     /// A livestock animal's save cache built with its pose then (`livestock::save_pose`).
     #[serde(default)]
     pub herd_pose: HashMap<String, VecDeque<Tick>>,

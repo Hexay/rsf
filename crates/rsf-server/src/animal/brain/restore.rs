@@ -186,6 +186,9 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
         super::restore_ticks::restore_checks(fsm, &hist, &ticks);
     }
     super::restore_ticks::apply_mark(fsm, rec);
+    if let (Some(c), Some(b)) = (&mut h.parts.critter, rec.interest) {
+        c.mind.last_interest = f32::from_bits(b);
+    }
     let (Some(a), Some(nav)) = (&mut h.parts.agent, &h.nav) else { return };
     if !a.following || e.after {
         return;
