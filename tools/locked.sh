@@ -6,6 +6,15 @@
 # build has BUILD_SLOTS (default 2) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
 # install clone + port). Waiters queue FIFO (LOCK_PRIO=1 first) and the head takes whichever slot
 # frees first.
+# build also has REMOTE_SLOTS (default 2: 3 swapped there, measured 2026-11-19) on buildbox, through
+# tools/remote-build.sh, while its probe (cached in out/.rbuild.state, 30 s up / 60 s down) passes.
+# Free remote slots are taken before local ones, sparing the local scope's memory (RBUILD_PREFER=local
+# reverses that: a remote build is slower, cold replay 505 s vs 300 s, rsf-server body edit ~200 s vs 45 s). Remote-capable: `[nice -n N] cargo build|test|check|clippy|doc …`
+# (executables are copied back to the local target/build dirs), or a caller with LOCK_REMOTE_OK=1
+# that routes its own cargo stages when it gets RBUILD_SLOT=1 (fixgate.sh); anything else stays
+# local. Exit 74 from a remote slot = buildbox unusable: the waiter marks it down and queues again
+# at its old place. Merge yield rules apply to remote slots too, except the first-slot limit during a
+# merge's regress (remote builds cost the local scope no memory).
 # While waiting it prints who holds the lock, every LOCK_REPORT_S (default 300) seconds.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -41,14 +50,11 @@ for r in "${rels[@]}"; do
   locks+=("$root/$r")
   mkdir -p "$(dirname "$root/$r")" && touch "$root/$r" || exit 2
 done
-# build also has REMOTE_SLOTS (default 2) on buildbox (tools/remote-build.sh), tried before the local
-# ones while buildbox is up (probe cached in out/.rbuild.state). Remote-capable: cargo
-# build|test|check|clippy|doc (after an optional `nice -n N`), or a caller with LOCK_REMOTE_OK=1 that
-# routes its own cargo stages when it gets RBUILD_SLOT=1 (fixgate.sh). Exit 74 = buildbox unusable:
-# the waiter marks it down and queues again at its old place.
+# remote slots: see the header
+export REMOTE_SLOTS=${REMOTE_SLOTS:-2}
 rlocks=() rall=() cargo_args=() remote_ok=
 if [ "$name" = build ]; then
-  for ((i = 1; i <= ${REMOTE_SLOTS:-2}; i++)); do rall+=("$root/out/.rbuild$i.lock"); touch "${rall[-1]}" || exit 2; done
+  for ((i = 1; i <= REMOTE_SLOTS; i++)); do rall+=("$root/out/.rbuild$i.lock"); touch "${rall[-1]}" || exit 2; done
   c=("$@")
   [ "${c[0]}" = nice ] && { c=("${c[@]:1}"); [ "${c[0]:-}" = -n ] && c=("${c[@]:2}"); }
   case ${c[0]:-}/${c[1]:-} in
@@ -158,7 +164,9 @@ while [ -z "$got" ]; do
   slots=("${locks[@]}")
   # the merge's regress limits local builds to the first slot; remote slots cost it no memory
   [ "$yield" = building ] && merging pending && slots=("${locks[0]}")
-  [ ${#rlocks[@]} -gt 0 ] && remote_up && slots=("${rlocks[@]}" "${slots[@]}")
+  if [ ${#rlocks[@]} -gt 0 ] && remote_up; then
+    if [ "${RBUILD_PREFER:-remote}" = local ]; then slots+=("${rlocks[@]}"); else slots=("${rlocks[@]}" "${slots[@]}"); fi
+  fi
   for l in "${slots[@]}"; do
     cmd=("$@")
     case $l in */.rbuild*) remote_cmd "$@"; cmd=(env RBUILD_SLOT=1 "${cmd[@]}") ;; esac

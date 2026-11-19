@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# buildbox half of tools/remote-build.sh, run from the synced checkout (~/rsf-build/src/<checkout>).
-# usage: remote-build-host.sh probe | start <id> <checkout> <commit> <dirty> <slots> <cargo args…> | wait <id> [new]
+# buildbox half of tools/remote-build.sh, run from the synced checkout <dir> (see there).
+# usage: remote-build-host.sh probe | start <id> <dir> <commit> <dirty> <slots> <cargo args…> | wait <id> [new]
 #        | cancel <id>
 # Jobs run detached (setsid nohup) so a dropped ssh never kills a build; files in ~/rsf-build/jobs/<id>.*.
 # Exit 74 = unusable (bench lock held, toolchain missing, all slots busy, job lost).
@@ -21,8 +21,7 @@ benched() {
   return 1
 }
 export PATH=$HOME/.cargo/bin:$PATH RUSTUP_TOOLCHAIN=1.99.0 CARGO_HOME=$R/.cargo SCCACHE_DIR=$R/sccache \
-  SCCACHE_SERVER_PORT=4227 SCCACHE_CACHE_SIZE=25G RSF_INSTALL=$R/src/rust-builds/26139947
-export RSF_RUSTNATIVE=$RSF_INSTALL/RustDedicated_Data/Plugins/libRustNative.so
+  SCCACHE_SERVER_PORT=4227 SCCACHE_CACHE_SIZE=25G
 mode=${1:-}
 shift
 case $mode in
@@ -31,17 +30,25 @@ probe)
   rustc -V >/dev/null 2>&1 || { echo "toolchain 1.99.0 missing" >&2; exit 74; }
   ;;
 start)
-  id=$1 wt=$2 commit=$3 dirty=$4 slots=$5
+  id=$1 dir=$(realpath -m "$2") commit=$3 dirty=$4 slots=$5
   shift 5
   benched && { echo "bench lock held" >&2; exit 74; }
   mkdir -p "$J"
-  cd "$R/src/$wt" || exit 74
+  cd "$dir" || exit 74
   touch .
   # drop files the checkout no longer has (a stale mod.rs beside a new foo.rs breaks the build)
   find . \( -path ./target -o -path ./out \) -prune -o \( -type f -o -type l \) -print | sed 's#^\./##' | sort >"$J/$id.have"
-  sort -z "$R/src/$wt.files" | tr '\0' '\n' | comm -23 "$J/$id.have" - | tr '\n' '\0' | xargs -0 -r rm -f
+  sort -z "$dir.files" | tr '\0' '\n' | comm -23 "$J/$id.have" - | tr '\n' '\0' | xargs -0 -r rm -f
   ln -sfn "$R/data" out
-  find "$R/src" -mindepth 1 -maxdepth 1 -type d ! -name rust-builds -mtime +4 -exec rm -rf {} +
+  # checkouts: 5 GB (replay) to 18 GB (+ rsf-server tests) of target each. Drop any idle 4 days, then
+  # the least recently used beyond 40 GB, never one used in the last 30 min (it may be building)
+  find "${dir%/*}" -mindepth 1 -maxdepth 1 -type d ! -name rust-builds -mtime +4 -exec rm -rf {} +
+  for old in $(find "${dir%/*}" -mindepth 1 -maxdepth 1 -type d ! -name rust-builds -mmin +30 -printf '%T@ %p\n' | sort -n | cut -d' ' -f2); do
+    [ "$(du -s --block-size=1G "${dir%/*}" | cut -f1)" -gt 40 ] || break
+    rm -rf "$old" "$old.files"
+  done
+  export RSF_INSTALL=${dir%/*}/rust-builds/26139947
+  export RSF_RUSTNATIVE=$RSF_INSTALL/RustDedicated_Data/Plugins/libRustNative.so
   find "$J" -type f -mtime +1 -delete
   SCCACHE_IDLE_TIMEOUT=900 sccache --start-server >/dev/null 2>&1
   # taken after the sccache server starts, so the slot fd never leaks into it; the job inherits it

@@ -7,8 +7,11 @@
 # buildbox unreachable, benchmarking or full, nothing built; run standalone, that falls back to
 # `tools/locked.sh build cargo …` with REMOTE_SLOTS=0. -j becomes RBUILD_JOBS (default 4).
 # `cargo test` without --no-run runs there, over the out/ subset RBUILD_DATA (synced to
-# ~/rsf-build/data, which ~/rsf-build/src/<checkout>/out links to) and the install files tests read.
+# ~/rsf-build/data, which the remote checkout's out links to) and the install files tests read.
 # RBUILD_COPY=0 skips the copy-back (fixgate's test-build: its tests run there too).
+# Remote checkout: the local path itself when buildbox's /srv/agents/work is writable (baked paths
+# such as CARGO_MANIFEST_DIR then match, so copied test executables find their data here), else
+# ~/rsf-build/src/<checkout>, where copied test executables fail tests that read repo files.
 set -uo pipefail
 host=${RBUILD_HOST:-buildbox}
 data=${RBUILD_DATA:-truth/26139947 physics/26139947 building/26139947 combat/26139947 climate/26139947 occlusion/26139947 plugins/26139947 physx/src ledger/26139947.json}
@@ -53,22 +56,23 @@ tdir=$(python3 -I -c 'import json,sys; print(json.load(sys.stdin)["target_direct
 bdir=$(python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])' <<<"$meta")
 dirty=$([ -n "$(git -C "$top" status --porcelain --untracked-files=no)" ] && echo true || echo false)
 id=$wt.$(date +%s%N)
-host_sh="bash rsf-build/src/$wt/tools/remote-build-host.sh"
 mb() { awk '/^Total bytes (sent|received)/ {gsub(",", "", $4); s += $4} END {printf "%.1f", s / 1e6}' "$@"; }
 
 t0=$(date +%s.%N)
 list=$(mktemp)
 trap 'rm -f "$list" "$list".*' EXIT
 (cd "$top" && { git ls-files -z; git ls-files -z -o --exclude-standard; }) >"$list"
-r "mkdir -p rsf-build/src/$wt rsf-build/data rsf-build/src/rust-builds/26139947" || unavailable "buildbox unreachable"
-rs -a --from0 --files-from="$list" --delete-missing-args --stats "$top/" "$host:rsf-build/src/$wt/" >"$list.up" &&
-  rs -a "$list" "$host:rsf-build/src/$wt.files" &&
+dir=$(r "d=rsf-build/src/$wt; [ -w ${top%/*} ] && d=$top; mkdir -p \$d \${d%/*}/rust-builds/26139947 rsf-build/data && echo \$d") ||
+  unavailable "buildbox unreachable"
+host_sh="bash $dir/tools/remote-build-host.sh"
+rs -a --from0 --files-from="$list" --delete-missing-args --stats "$top/" "$host:$dir/" >"$list.up" &&
+  rs -a "$list" "$host:$dir.files" &&
   # shellcheck disable=SC2086
   (cd "$top/out" && rs -aR --delete --stats $data "$host:rsf-build/data/") >>"$list.up" &&
   rs -aR --stats "$inst/./cfg/ai" "$inst/./RustDedicated_Data/Plugins/libRustNative.so" \
-    "$host:rsf-build/src/rust-builds/26139947/" >>"$list.up" || unavailable "sync failed"
+    "$host:${dir%/*}/rust-builds/26139947/" >>"$list.up" || unavailable "sync failed"
 t1=$(date +%s.%N)
-r "$host_sh $(printf '%q ' start "$id" "$wt" "$(git -C "$top" rev-parse HEAD)" "$dirty" "${REMOTE_SLOTS:-3}" "$sub" \
+r "$host_sh $(printf '%q ' start "$id" "$dir" "$(git -C "$top" rev-parse HEAD)" "$dirty" "${REMOTE_SLOTS:-2}" "$sub" \
   --message-format=json-render-diagnostics -j "${RBUILD_JOBS:-4}" "${args[@]}")" || unavailable "buildbox would not start the job"
 trap 'r "$host_sh cancel $id"; exit 130' INT TERM
 r "$host_sh wait $id"
@@ -88,7 +92,7 @@ if [ $rc = 0 ] && [ $copy = 1 ]; then
   rs "$host:rsf-build/jobs/$id.exe" "$list.exe" && rs "$host:rsf-build/jobs/$id.steam" "$list.steam" || exit 1
   grep '/deps/' "$list.exe" >"$list.deps"
   grep -v '/deps/' "$list.exe" >"$list.bins"
-  src=$host:rsf-build/src/$wt/target/
+  src=$host:$dir/target/
   rs -aW --files-from="$list.bins" --stats "$src" "$tdir/" >"$list.down" &&
     rs -aW --files-from="$list.deps" --stats "$src" "$bdir/" >>"$list.down" || exit 1
   # libsteam_api.so beside every copied executable (they load it from $ORIGIN)
