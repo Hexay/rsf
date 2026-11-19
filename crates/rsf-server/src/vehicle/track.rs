@@ -15,6 +15,9 @@ use crate::entity::{NetId, NetIndex, Networkable, Transform, colliders};
 use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 
+/// How long after a physics step its poses are stamped, at most (pins' clock).
+const STEP_STAMP_LAG: f64 = 0.010;
+
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct StepPin {
     pub t: f64,
@@ -220,8 +223,11 @@ pub fn frame(world: &mut World) {
         claim_saved(world);
     }
     claim_pending(world, t);
+    // A step's pose is stamped a few ms after the step, still in its frame; vanilla's later
+    // frame work (hurt `OnTick` kills) sees it (clocks3-loot-s30: stamp +5.8 ms, attackerDistance).
+    let horizon = if super::hurt::physics_stepped(world) { t + STEP_STAMP_LAG } else { t };
     let mut due: Vec<(u64, Entity, Vec<StepPin>)> = Vec::new();
-    with_query::<(Entity, &Networkable, &mut Track), (), _>(world, |q, world| take_due_steps(q.iter_mut(world), t, &mut due));
+    with_query::<(Entity, &Networkable, &mut Track), (), _>(world, |q, world| take_due_steps(q.iter_mut(world), horizon, &mut due));
     due.sort_unstable_by_key(|d| d.0);
     for (e, s) in due.into_iter().flat_map(|(_, e, steps)| steps.into_iter().map(move |s| (e, s))) {
         pose(world, e, &s);
