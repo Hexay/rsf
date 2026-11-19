@@ -13,6 +13,7 @@ rsre ledger <build> [--since <old-build>] [--repo <path>] [--types]
 rsre surface <build> [--check] [--repo <path>]
 rsre packet <build> <system|Type.Method|all> [--systems data/systems.toml] [--repo <path>]
 rsre census <build> <census.json> [--systems data/systems.toml] [--repo <path>]
+rsre queue <build> [<system|Type.Method>] [--ready] [--top <n>] [--census <json>]
 ```
 
 - `snapshot` writes `index.json` (Cecil, ~3 s for ~60k methods) and, unless `--no-source`, a full
@@ -174,3 +175,20 @@ vanilla actually runs, and how often.
   lambda calls, status, systems) and `.md` (per system, unported by calls). A method belongs to the
   systems whose types declare it, else to the one system whose closure reaches it; helpers several
   reach go to "no system".
+
+## queue
+
+`queue <build> <system|Type.Method>` (`task port:queue -- …`, build = `PROTO_BUILD`): what to port
+next, callees before callers, so a port doesn't inline or approximate an unported callee.
+
+- Queued: unported (no `/// port:` resolves to it), not pinned, called in the census, IL with folds
+  above 12 bytes, not a `[closure] shared` glob unless an entry. Seeded from the packet closure,
+  then followed through queued callees past its depth bound. Not in the census = not queued: it
+  skips ctors, generics and struct methods.
+- Edges are direct calls only (a virtual call doesn't wait on every override). Call cycles become
+  one step, `[cycle of n]`, ported together. Order: topological, callees first; among steps that
+  are free, most waiting ported callers first.
+- Columns: `lvl` = longest chain of queued callees below (0 = `ready`: every callee it needs is
+  ported); `lines` = decompiled C# lines; `waits` = distinct ported methods calling it (ours
+  inlined or approximated it); `calls` = census total; `owner` = census system, `-` = shared/none.
+- `--ready` (no target = every system): only ready steps, ranked by `waits`, `--top n` (50).
