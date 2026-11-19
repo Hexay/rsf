@@ -1,0 +1,40 @@
+note = "io12: smart alarm, seismic sensor + landmine, wall cabinet, furnace IO, telephone, reactive target hits/reset/lower; 10 s checkpoints"
+source = "out/botfarm/repro-io12b/r6"
+
+[replay]
+from_mark = "start-6"
+to_mark = "end-6"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "58a662915ae9726398a77600a229500464841ed9f23a44f5d8b102e8d2e96927"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "da5c3c91ced17773a6757cc0d3086755787be62eb76f9807c5cb4f92b1545f97"
+"seg-1.sav" = "673c1fa962dac563487a82a144009868b5430e1a884071f4836c36c11cdf8771"
+"seg-2.sav" = "bfaff92d1adad801989d6c707715ffd52bfaa58b9347751370709d21c6744d0b"
+"seg-3.sav" = "6bc101feb02ae7f274f8bc0984ea6309df4bfa3850c82592a9c802c4e74909f2"
+"seg-4.sav" = "c2518b1715bf398c263acd7dae07dafcabd5b56da4108bc0857759268839df11"
+"seg-5.sav" = "9aa8b3d6b183d704759527c9edabffa27ae9cad309e606b4c0e78df46564f60e"
+"seg-6.sav" = "c132a14abc5933eb33bbbd30bfe96817648c22492d0b5c2fd6f9367db7fb1b78"
+"seg-7.sav" = "60c96e562b78d438e1b0d6df312dd9dc4623851e95b81cdac452ed5be3524260"
+"seg-8.sav" = "9876915910041ad7949f6f6f74a7f76c50b8dbaef0011d0c541c5c50a3aa2a2c"
+"seg-9.sav" = "76378521fa32498b038d739861d8525a4d279a23c13a82966e8fdc120e4c8852"
+"segments.json" = "5bc53dc69499ced68d02ab6ca54ad109a53bded93495f8cc7cec01db5e61b51e"
+"tap.jsonl" = "4605642f02baa37efd0cd8eb98bd25fc4415bfc3be373fda3cfc93c0b4ec7ac2"
+"vanilla.log" = "128dc7acddb944933e8580c1496806eb21ebd8d44590ed360c7407a5b2869f98"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "1aba1e83867d9f664de2c30e87abad410c916d9d9b4af8004aba936926407bfe"
+"window.end.sav" = "a3f0ac0d0a1137ae811d4b767461a1c267e8988207928b63c73fdac47de816ce"
+"window.navmesh" = "d268d2d79a88fadb465c5522c8248349299e9018a518f2416f8197459c9cd2bd"
+"window.sav" = "25bb45529a7eb49fdbe597abfa9ff4290df7f671e688d6dcd1217a75a9496947"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 81
+absent = []
+causes = ["rpc playerattack extra rpc signalfromserverex @ landmine: -"]

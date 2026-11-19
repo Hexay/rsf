@@ -1,0 +1,36 @@
+note = "io12: FuelGenerator → lamp, fuel clock to dry, 10 s checkpoints"
+source = "out/botfarm/repro-io12b/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "7eb6240c7a58f49c1f7bf47dd5e52063b827bbc2325350a347a36c209c82cb48"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "6e53e737a6cf4654459bf98a6190d78f985e5629b6952ff44fa619528934977c"
+"seg-1.sav" = "171cca741a667779d5e874014d0d025f41e250dfc669ff29ca483edf212067c7"
+"seg-2.sav" = "d904c9c5e24b608002653ac8c96bc44124a40b8dbbb740e9aee768355b438abe"
+"seg-3.sav" = "49c2c87fc5a07c8896863d9a1122cf3a02c1c931efc8a642e684452b8b608d41"
+"seg-4.sav" = "c717f3142018f1409927369c9a79d2ff8990d152d87e6e1a787c76b4430eb4c2"
+"seg-5.sav" = "37718c00b211c1d13d31a88118b3b072f62a3cf8166d6d20bdcacd34f1875768"
+"seg-6.sav" = "9cf80d7ad079a8de692aac74f0b6c5bb881fba46175460678b00ac686e9b56d1"
+"segments.json" = "3b27ea06e1a721ca6709a283026372e7ff388331242dac94548544b35c2db9b6"
+"tap.jsonl" = "aeac606cd0f19b4012774448f7b49b21494b5ee6125600267583e889e770c4f0"
+"vanilla.log" = "3f0376b3c8bbc222c998ea4cbb0eb6b567839287667b2c3f58acb80ef7415930"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "1aba1e83867d9f664de2c30e87abad410c916d9d9b4af8004aba936926407bfe"
+"window.end.sav" = "fe20c26dff8503ac256d1627695e2f511452ce5a511834fb850932ea517c207a"
+"window.sav" = "21af39bb45ca999b82f4f77bb686205107b88472c2d500805bb99892b61d5ca5"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 21
+absent = []
+causes = ["ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -"]

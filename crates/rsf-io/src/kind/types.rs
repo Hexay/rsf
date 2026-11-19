@@ -73,6 +73,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "SlidingProgressDoor" => Kind::ProgressDoor(crate::kinetic::ProgressDoor { sliding: Some(Default::default()), ..Default::default() }),
         "WheelSwitch" => Kind::WheelSwitch(Default::default()),
         "LiquidContainer" => Kind::Liquid(Default::default()),
+        "PaddlingPool" => Kind::Liquid(Box::new(crate::liquid::Liquid { pool: true, ..Default::default() })),
         "WaterCatcher" => Kind::Liquid(Box::new(crate::liquid::Liquid { catcher: Some(Default::default()), ..Default::default() })),
         "WaterPump" => Kind::Liquid(Box::new(crate::liquid::Liquid { pump: Some(Default::default()), ..Default::default() })),
         "WaterPurifier" => Kind::Liquid(Box::new(crate::liquid::Liquid { purifier: Some(Default::default()), ..Default::default() })),

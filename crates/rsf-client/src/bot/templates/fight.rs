@@ -59,18 +59,30 @@ pub fn nearest_hittable(bot: &Bot, v: &View) -> Option<Near> {
 /// centre with the hit point on their surface when the truth has them (MeleeHack measures the
 /// hit point to the bounds and overlaps the collider there), else 1 m above its origin.
 pub async fn swing_at(bot: &mut Bot, held: u64, target: &Near) -> Result<Outcome> {
-    swing_at_point(bot, held, target, false).await
+    swing_at_point(bot, held, target, &Aim::default()).await
 }
 
-/// [`swing_at`] with the hit point at the bounds' centre when `inside`: a collider well inside
-/// its bounds (the tesla coil), which a surface point misses.
-pub async fn swing_at_point(bot: &mut Bot, held: u64, target: &Near, inside: bool) -> Result<Outcome> {
+/// Where [`swing_at_point`] hits: the bounds' centre when `inside` (a collider well inside its
+/// bounds, the tesla coil, which a surface point misses), or `local` (a point in the target's
+/// yaw-rotated space); a non-zero `bone` (StringPool id) replaces the attack's hit bone.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Aim {
+    pub inside: bool,
+    pub bone: u32,
+    pub local: Option<[f32; 3]>,
+}
+
+/// [`swing_at`] aimed as `how` says.
+pub async fn swing_at_point(bot: &mut Bot, held: u64, target: &Near, how: &Aim) -> Result<Outcome> {
     let pose = bot.client()?.cache.get(target.id).cloned();
     let bounds = bot.sh.truth.bounds.get(&target.prefab).filter(|_| target.player.is_none()).cloned();
     let yaw = pose.as_ref().map_or(0.0, |p| p.rot.y);
-    let aim = bounds.as_ref().map_or_else(|| Vector3 { y: target.pos.y + 1.0, ..target.pos.clone() }, |b| {
-        rotate_yaw(&target.pos, yaw, &Vector3 { x: b.center.x, y: b.center.y, z: b.center.z })
-    });
+    let inside = how.inside || how.local.is_some();
+    let aim = match (how.local, bounds.as_ref()) {
+        (Some([x, y, z]), _) => rotate_yaw(&target.pos, yaw, &Vector3 { x, y, z }),
+        (None, Some(b)) => rotate_yaw(&target.pos, yaw, &Vector3 { x: b.center.x, y: b.center.y, z: b.center.z }),
+        (None, None) => Vector3 { y: target.pos.y + 1.0, ..target.pos.clone() },
+    };
     bot.face(&aim)?;
     let v = bot.view();
     let cx = Ctx { view: &v, target: None, aim: Some(target), aim_pose: pose.as_ref() };
@@ -79,9 +91,12 @@ pub async fn swing_at_point(bot: &mut Bot, held: u64, target: &Near, inside: boo
         let d = normalize(&Vector3 { x: aim.x - from.x, y: aim.y - from.y, z: aim.z - from.z });
         MeleeHit { target: target.id, start: from, end, normal: Vector3 { x: -d.x, y: -d.y, z: -d.z }, material: 0 }
     });
-    let Some(pa) = hit.map(|h| player_attack(&h, pose.as_ref())).or_else(|| melee_attack(&cx)) else {
+    let Some(mut pa) = hit.map(|h| player_attack(&h, pose.as_ref())).or_else(|| melee_attack(&cx)) else {
         return Ok(Outcome::failed("no hit"));
     };
+    if let Some(a) = pa.attack.as_mut().filter(|_| how.bone != 0) {
+        a.hit_bone = how.bone;
+    }
     bot.intent("rpc", "BaseMelee.PlayerAttack", json!({"hit": target.id}), held, 900, |c| {
         c.attack_with(held, &pa)
     })

@@ -1,5 +1,59 @@
 # Electricity handover (fix-io31)
 
+## io12 (branch fix-io12b, worktree rf-io11), 2026-11-19
+
+Branch `fix-io12b`: the name fix-io12 was taken by an older merged branch.
+
+Verified against vanilla. Install 26139947-io, run dir `BOTFARM_REPRO_RUN=repro-io12b`, probes
+`data/probes-io.toml`. Both sides were compared with `replay probes` (calls, args, rets and
+`this.*` watches):
+- FuelGenerator (`io-fuelgen-s10`, script io-fuelgen.txt). The 12 UseFuel calls are equal, and so
+  are every pendingFuel value, the currentEnergy/flags, TurnOn/TurnOff and the dry turn-off.
+  "Rounds once from double" is consistent with vanilla, but no reachable input can tell it apart
+  from plain f32. Fuel per tick is 1 and 3 s × 0.069444, and a simulation of 800k ticks gives
+  identical bits either way.
+- SmartAlarm (IOStateChanged sequence + flags), SeismicSensor (SetRange, power, landmine
+  Explode → SetVibrationLevel(1) with range/level/flags, SetOff +3.0 s, passthrough), wall cabinet
+  (ContainerIOEntity fallback) and every UpdateHasPower in the window (sequence diff empty),
+  ElectricFurnaceIO.UpdateHasPower, Telephone passthrough with no call (0), ReactiveTarget
+  (inputs, bullseye hits 100→50→0 knockdown, ignored hit while down, auto reset +6.0 s, RPC
+  Lower/Reset, main-collider hit; flags and knockdownHealth equal). These are in `io-devices-s10`
+  (script io-devices.txt).
+- PaddlingPool (`io-pool-s10`): its Save is now equal to vanilla's. Before the port, the end
+  state lacked WaterPool, ioEntity and syncVars. Unverified: FilledUp, because the bot cannot
+  move a liquid into a pool.
+
+Ported: PaddlingPool (`rsf_io::pool`, see DEPLOYABLES.md § IO graph). SeismicSensor.SetRange is
+now traced.
+
+Tooling:
+- rsf-io probes take `this.<field>` watches (`Sink::enter_this`, see PROBES.md).
+- The repro `swing` step takes `bone=<StringPool id>` and `at=x,y,z`. The reactive target's
+  plate colliders are not baked, so it is hit on its base box `at=0,0.07,-0.38` (from
+  `rsf-physics list --detail`).
+- Selective gate: rsf-io traced names are coverage tags, and porttags maps
+  `crates/rsf-io/src/device/` by them (REPLAY.md § Selective gate). Entries keep "no rsf-io
+  coverage" until their next run, so the first merge-wave refreshes them.
+
+Open:
+- io-devices: ours sends an extra `signalfromserverex` + `takedamagehit` on the landmine hatchet
+  hit (traps/combat).
+- Telephone calls are untested, because the bot has no way to read the random number.
+- Goal-2 classes, in order:
+  - RespawnableLootFridge (the IO part is small: Reserved10 = requiresPowerToOpen at ServerInit,
+    CloseAllLooters when unpowered, CanBeLooted). The class itself is a loot-respawn container
+    and is not in this world.
+  - LiquidContainerCrude: no IO override (only canAcceptItem/stack size/lock), so it can go into
+    `INHERITS`. Doing so gives nodes to modular car fuel tank modules, so check the car entries.
+  - NPCAutoTurret: probe vanilla Init/IOStateChanged on `sentry.scientist.static` before giving
+    it a node, because AutoTurret's IOStateChanged would shut down an unpowered On turret.
+  - WaterWell, the airfield terminals (ChargeUpIOEntity, SyncVars), CoalingTower,
+    WaterTreatmentWaterTank and WaterTreatmentWaterCatcher (it needs the tank's
+    `WaterTreatmentFlowRateBroadcast`): none of these monuments is on the 26139947 bigmap, so
+    they cannot be verified there.
+  - Hopper (469 lines): not started.
+- PaddlingPool splash (Sprinkler grid) and OnInventoryDirty's update.
+
 ## io11 (branch fix-io11, worktree rf-io11), 2026-11-19
 
 Done (rsf-io `device/`, `Kind::Device`; DEPLOYABLES.md § IO graph):

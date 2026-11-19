@@ -70,6 +70,15 @@ pub fn open(tag: &str, trace: bool, loose: bool, prefab: impl FnOnce() -> Option
     super::start(&p, &spec, at, s, loose, prefab)
 }
 
+/// The `this.<field>` watch paths `tag`'s spec reads here (none when it would not record).
+pub fn this_watches(tag: &str) -> Vec<String> {
+    CTX.with_borrow(|c| {
+        let spec = c.as_ref()?.probes.as_ref()?.0.fns.get(tag)?;
+        Some(spec.watch.iter().filter(|w| w.starts_with("this.")).cloned().collect())
+    })
+    .unwrap_or_default()
+}
+
 /// Whether a call of `tag` here would record.
 pub fn configured(tag: &str) -> bool {
     CTX.with_borrow(|c| c.as_ref().and_then(|c| c.probes.as_ref()).is_some_and(|p| p.0.fns.contains_key(tag)))

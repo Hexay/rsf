@@ -8,19 +8,21 @@ internal sealed record SystemDef(string Name, string[] Types, string[] Entries, 
 /// <summary>A <c>[[pin]]</c>: a replay pin section and the vanilla methods whose results it feeds ours.</summary>
 internal sealed record PinDef(string Name, string[] Methods);
 
-/// <summary>data/systems.toml (format in its header comment).</summary>
+/// <summary>data/systems.toml (format in its header comment) and the pins of the pins.toml beside it.</summary>
 internal sealed record SystemsConfig(int Depth, string[] Shared, string[] EntryMethods, List<SystemDef> Systems, List<PinDef> Pins)
 {
     public static SystemsConfig Load(string path)
     {
         var doc = MiniToml.Parse(File.ReadAllText(path));
         var closure = doc.Tables.GetValueOrDefault("closure") ?? new Dictionary<string, object>();
+        var pinsPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "pins.toml");
+        var pins = File.Exists(pinsPath) ? MiniToml.Parse(File.ReadAllText(pinsPath)).Tables.GetValueOrDefault("pins") : null;
         return new SystemsConfig(
             closure.TryGetValue("depth", out var d) ? Convert.ToInt32(d) : 4,
             Strings(closure, "shared"), Strings(closure, "entry_methods"),
             doc.Arrays.GetValueOrDefault("system", []).Select(t => new SystemDef(
                 (string)t["name"], Strings(t, "types"), Strings(t, "entries"), Strings(t, "convars"), Strings(t, "exclude"))).ToList(),
-            doc.Arrays.GetValueOrDefault("pin", []).Select(t => new PinDef((string)t["name"], Strings(t, "methods"))).ToList());
+            (pins ?? new Dictionary<string, object>()).Select(kv => new PinDef(kv.Key.Trim('"'), ((List<string>)kv.Value).ToArray())).ToList());
     }
 
     private static string[] Strings(Dictionary<string, object> t, string key) =>

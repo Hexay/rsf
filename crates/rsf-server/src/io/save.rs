@@ -92,6 +92,11 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         let current_fuel_type = s.fuel_type.as_deref().and_then(|f| defs.by_name(f)).map_or(0, |d| d.itemid);
         msg.sprinkler = Some(Box::new(rsf_proto::generated::protobuf::Sprinkler { current_fuel_type }));
     }
+    // PaddlingPool.Save
+    if matches!(&n.kind, Kind::Liquid(x) if x.pool) {
+        let fill_amount = rsf_io::pool::fill_level(&world.resource::<IoState>().io, id);
+        msg.water_pool = Some(Box::new(rsf_proto::generated::protobuf::WaterPool { fill_amount }));
+    }
     if let Kind::Generator(g) = &n.kind
         && info.for_disk
     {
