@@ -4,6 +4,8 @@
 //! fns it reaches (`graph.rs`); one outside fns by all of the file's tags. Anything else the replay
 //! binary is built from (other crates it links, tools/replay, data/, Cargo.lock) selects
 //! everything. Always added: `rng_canary` entries, entries without coverage, entries whose toml changed.
+//! With `--vectors <status>`: `VECTORS` (no regress) when every changed tag passes its vectors
+//! (`vectors.rs`) and no entry toml changed.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -46,7 +48,7 @@ impl Sel {
     }
 }
 
-pub fn select(base: &str, head: Option<&str>, verbose: bool) -> Result<u8, String> {
+pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&str>) -> Result<u8, String> {
     let mb = diff::git(&["merge-base", base, head.unwrap_or("HEAD")])?.trim().to_owned();
     let closure = crate::deps::replay_closure()?;
     let mut sel = Sel { head: head.map(str::to_owned), ..Sel::default() };
@@ -65,6 +67,15 @@ pub fn select(base: &str, head: Option<&str>, verbose: bool) -> Result<u8, Strin
     if let Some(r) = &sel.all {
         eprintln!("porttags select: ALL {} entries ({r})", names.len());
         println!("ALL");
+        return Ok(0);
+    }
+    if let Some(status) = vectors
+        && sel.entries.is_empty()
+        && !sel.tags.is_empty()
+        && crate::vectors::all_pass(status, &sel.tags)?
+    {
+        eprintln!("porttags select: VECTORS ({} changed fns, each passes ≥ {} vectors)", sel.tags.len(), crate::vectors::MIN_PASS);
+        println!("VECTORS");
         return Ok(0);
     }
     let mut picked: BTreeMap<String, &str> = BTreeMap::new();
