@@ -97,7 +97,7 @@ pub(super) fn read(world: &World) -> Option<std::sync::Arc<serde_json::Value>> {
     // older dumps wrote one world's groups as spawngroups.json (`load` checks its world)
     let path = Some(truth.join(format!("spawngroups.{}.{}.json", w.size, w.seed))).filter(|p| p.exists()).unwrap_or_else(|| truth.join("spawngroups.json"));
     let mut boot = BOOT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some((p, v)) = boot.as_ref().filter(|(p, _)| *p == path) {
+    if let Some((_, v)) = boot.as_ref().filter(|(p, _)| *p == path) {
         return Some(v.clone());
     }
     match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<serde_json::Value>(&t).map_err(|e| e.to_string())) {
