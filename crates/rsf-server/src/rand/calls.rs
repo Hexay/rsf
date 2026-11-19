@@ -9,6 +9,38 @@ use super::log::{self, Gen};
 use super::{Draws, SimStreams, UnityRandom, shared};
 use crate::sim::SimRng;
 
+/// While present, every draw comes from this site's open recorded call: vanilla has one global
+/// stream, and ours makes the call's nested draws (a fresh boot's SubFill spawning a tree, a junk
+/// pile) under their own sites. See [`with_nested`].
+#[derive(Resource)]
+struct Nested(&'static str);
+
+/// `f` with every draw taken from `outer`'s open recorded call (none open: as usual).
+pub fn with_nested<R>(world: &mut World, outer: &'static str, f: impl FnOnce(&mut World) -> R) -> R {
+    let prev = world.remove_resource::<Nested>();
+    world.insert_resource(Nested(outer));
+    let r = f(world);
+    world.remove_resource::<Nested>();
+    if let Some(p) = prev {
+        world.insert_resource(p);
+    }
+    r
+}
+
+/// The [`Nested`] site's pinned draw while its call is open, for a `site` the recording lacks
+/// (a recorded nested call replays itself; the outer call then resumes at the cursor).
+fn nested<R>(world: &mut World, site: &str, at: &Location, pin: impl FnOnce(&mut UnityRandom) -> R) -> Option<R> {
+    let outer = world.get_resource::<Nested>()?.0;
+    let d = world.get_resource::<Draws>()?;
+    if d.sites.contains_key(site) && site != outer {
+        return None;
+    }
+    d.sites.get(outer)?.live.as_ref().filter(|(g, end, _)| g.s != *end)?;
+    let (r, call, s0, s1) = world.resource_mut::<Draws>().draw(outer, pin)?;
+    log::record(world, outer, Gen::Pin(call), s0, s1, at);
+    Some(r)
+}
+
 /// `super::draw_keyed` for a call of `n` draws (the census lists each).
 pub(super) fn draw_keyed_n<R>(
     world: &mut World,
@@ -19,6 +51,9 @@ pub(super) fn draw_keyed_n<R>(
     pin: impl Fn(&mut UnityRandom) -> R,
     sim: impl FnOnce(&mut SimRng) -> R,
 ) -> R {
+    if let Some(r) = nested(world, site, at, &pin) {
+        return r;
+    }
     if let Some((r, call, s0, s1)) = world.get_resource_mut::<Draws>().and_then(|mut d| d.draw(site, &pin)) {
         log::record(world, site, Gen::Pin(call), s0, s1, at);
         return r;
@@ -33,9 +68,12 @@ pub(super) fn sim_draw_n<R>(
     key: &str,
     n: usize,
     at: &Location,
-    unity: impl FnOnce(&mut UnityRandom) -> R,
+    unity: impl Fn(&mut UnityRandom) -> R,
     sim: impl FnOnce(&mut SimRng) -> R,
 ) -> R {
+    if let Some(r) = nested(world, site, at, &unity) {
+        return r;
+    }
     if let Some(mut g) = shared::take_n(world, key, n) {
         let s0 = g.s;
         let r = unity(&mut g);
