@@ -6,8 +6,10 @@ version.workspace = true
 publish.workspace = true
 
 [features]
-default = ["steam"]
-# `+rsf.auth steam` (Steamworks game server); steam_api64.dll is delay-loaded (build.rs).
+default = []
+# `+rsf.auth steam` (Steamworks game server); steam_api64.dll is delay-loaded (build.rs). Off by
+# default: every harness runs `+rsf.auth dev`, and `replay` builds without it, so a default `steam`
+# made the gate compile rsf-server twice. A real-client server builds `--features steam`.
 steam = ["dep:steamworks", "dep:steamworks-sys"]
 # `+rsf.physx 1`: dropped items as PhysX 4.1.2 bodies (builds PhysX from source; research/physx-spike.md).
 physx = ["dep:rsf-physx"]
