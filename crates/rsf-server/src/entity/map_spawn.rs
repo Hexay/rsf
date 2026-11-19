@@ -1,0 +1,100 @@
+//! A fresh world's map entities (truth `mapspawn.json`, one world's): every entity the map's
+//! monuments carry, spawned when no save loaded, in tools/tap SpawnOrder's `key` order. The
+//! scene-authored IO wires come with the dump (far ends by map key). Not ported: ElevatorStatic's
+//! lift and the static MicrophoneStand's child (their `PostMapEntitySpawn`).
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::*;
+use serde::Deserialize;
+
+use super::Networkable;
+use crate::math::Vec3;
+
+#[derive(Deserialize)]
+struct Dump {
+    seed: u32,
+    size: u32,
+    entities: Vec<Rec>,
+}
+
+#[derive(Deserialize)]
+struct Rec {
+    key: String,
+    #[serde(rename = "prefabID")]
+    prefab_id: u32,
+    pos: [f32; 3],
+    rot: [f32; 4],
+    scale: Option<[f32; 3]>,
+    #[serde(default)]
+    kept: bool,
+    skip: Option<String>,
+    #[serde(default, rename = "ioOutputs")]
+    io_outputs: Vec<Wire>,
+}
+
+#[derive(Deserialize)]
+struct Wire {
+    slot: usize,
+    to: String,
+    #[serde(rename = "toSlot")]
+    to_slot: i32,
+}
+
+fn read(world: &World) -> Option<Dump> {
+    let path = world.resource::<crate::config::ServerConfig>().truth.join("mapspawn.json");
+    let text = std::fs::read_to_string(&path).map_err(|e| tracing::warn!("fresh map entities off: {}: {e}", path.display())).ok()?;
+    let dump: Dump = serde_json::from_str(&text).map_err(|e| tracing::warn!("fresh map entities off: {}: {e}", path.display())).ok()?;
+    let w = world.resource::<crate::world::WorldInfo>();
+    if (dump.seed, dump.size) != (w.seed, w.size) {
+        tracing::warn!("fresh map entities off: data is for world {}/{}, this is {}/{}", dump.seed, dump.size, w.seed, w.size);
+        return None;
+    }
+    Some(dump)
+}
+
+/// port: ServerMgr's `SaveRestore.SpawnMapEntities(FindMapEntities())` on a world no save
+/// loaded — each `SpawnAsMapEntity` (Spawn → ServerInit), then each `PostMapEntitySpawn`.
+#[crate::probe::hit]
+pub fn spawn_fresh(world: &mut World) {
+    let Some(mut dump) = read(world) else { return };
+    dump.entities.sort_by(|a, b| a.key.cmp(&b.key));
+    let mut placed: Vec<(usize, Entity)> = Vec::new();
+    for (k, r) in dump.entities.iter().enumerate() {
+        if r.skip.is_some() {
+            continue;
+        }
+        let stored = super::bounds::StoredRotation::new(rsf_physics::quat(r.rot[0], r.rot[1], r.rot[2], r.rot[3]));
+        let pos = Vec3::new(r.pos[0], r.pos[1], r.pos[2]);
+        let scale = r.scale.map_or(Vec3::new(1.0, 1.0, 1.0), |s| Vec3::new(s[0], s[1], s[2]));
+        let euler = stored.euler;
+        // the DisableSave ones are never saved (SaveRestore.ClearMapEntities keeps them)
+        let e = if r.kept {
+            super::spawn::create_entity_scaled(world, r.prefab_id, pos, euler, scale, (stored, crate::persist::save_list::Unsaved))
+        } else {
+            super::spawn::create_entity_scaled(world, r.prefab_id, pos, euler, scale, stored)
+        };
+        if let Some(e) = e {
+            placed.push((k, e));
+        }
+    }
+    let ids: HashMap<&str, u64> = placed
+        .iter()
+        .filter_map(|&(k, e)| Some((dump.entities[k].key.as_str(), world.get::<Networkable>(e)?.id.0)))
+        .collect();
+    let mut wires: Vec<(u64, usize, u64, i32)> = Vec::new();
+    for &(k, e) in &placed {
+        let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { continue };
+        for w in &dump.entities[k].io_outputs {
+            if let Some(&to) = ids.get(w.to.as_str()) {
+                wires.push((id, w.slot, to, w.to_slot));
+            }
+        }
+    }
+    let linked = crate::io::map_wires::wire_map(world, &wires);
+    // PostMapEntitySpawn: of its overrides ours ports IOEntity's
+    for &(_, e) in &placed {
+        crate::io::map_wires::post_map_entity_spawn(world, e);
+    }
+    tracing::info!("fresh map entities: {}/{} spawned, {linked}/{} wires", placed.len(), dump.entities.len(), wires.len());
+}

@@ -17,6 +17,7 @@ pub mod grid_spawn;
 pub mod industrial;
 mod laser;
 pub mod liquid;
+pub mod map_wires;
 pub mod powergrid;
 pub mod purifier;
 pub mod queues;
