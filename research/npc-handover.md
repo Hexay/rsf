@@ -823,6 +823,93 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc50 (not gated; ungated push; base fix-npc49-pin bd5f281e)
+
+- Fresh boot 1000/12345, vanilla vs ours, NPCs after the NPCSpawner LateSpawn (~16 s).
+  Vanilla probes `tmp-npc50/probes-initial.toml` (rf-npc3; `this.` paths: bare `name` reads
+  null), watch prefab list `tmp-npc50/npc-prefabs.txt`, runs `tmp-npc50/vanilla-fresh.sh`
+  (`MAP=` = cached map) / `tmp-npc50/ours-fresh.sh` (`+rsf.npc.live 1 +rsf.rustnative …
+  +rsf.navmesh out/nav/proceduralmap.1000.12345.289.navmesh`). Out: `out/npc50/{fresh*,mapfresh,
+  ours-fresh,ours-live}`.
+- Compare against vanilla booted from the cached `.map` (`tools/tap-run.sh MAP=`, new), never a
+  procedural first boot: ours always loads the `.map` (World.Cached). Procedurally generated,
+  `GenerateDungeonBase.SetupNavmesh` sizes the underwater lab's `LabNavmesh` before its links
+  register (18.8 × 18.2 m, 2×2 tiles), every lab NPCSpawner's 2 m sample fails and no
+  underwater dweller spawns; from the cached map it is 45.8 × 83.4 (truth indnav.json's, ours').
+- Oil rigs: the 7 rig NPCSpawners (L1–L6, DockSpawner per rig) spawn `scientist2`, not
+  `scientistnpc_oilrig`: 42 on both sides, none killed. No gap.
+- InitialSpawn pairing (names + root positions, `tmp-npc50/{vanilla,ours}-initial.txt`; ours'
+  per-entry `spawn groups: initial N …` debug line): vanilla 84 SpawnGroup + 22 NPCSpawner (incl.
+  junkpile) + 9 IndividualSpawner, ours 83 + 19 + 9. All named groups pair; the rest are random
+  per boot: junk piles (9 vs 6 junkpile `ScientistSpawner`s) and lab dwelling picks (crate
+  spawners 7 vs 6). Not a port gap.
+- Counts (vanilla mapfresh vs ours-live): scientist2 42/42, tunneldweller 9–11/10–11,
+  underwaterdweller 3/4 (dwelling rolls), junkpile scientist 1/0 (random), scarecrow_dungeon 3–9/0,
+  bandit_shopkeeper 1/0, boat_shopkeeper 1/0, missionprovider_fishing_a 1/0.
+- Gap 1 (not ported, large): fresh-world `SaveRestore.SpawnMapEntities`. Vanilla spawns all 399
+  map entities (`Spawning 399 entities from map`; shopkeepers via `SpawnAsMapEntity`, boat one
+  under `VehicleVendor.ServerInit`); ours spawns only truth `mapentities.json`'s 32 save-kept
+  ones and only after a save (`sim/mod.rs`, `MapEntityBase` from `saved::load`). Needs a truth
+  dump of every root map entity for the world (MapEntityDump without the DisableSave filter) and
+  a fresh-boot spawn path with their ServerInits.
+- Gap 2 (not ported): fresh-world minedungeon (`ProceduralDynamicDungeon.DoGeneration`'s random
+  layout, then `InitSpawnGroups` at +1 s → scarecrow_dungeon). Ours only restores truth's one
+  layout after a save (`dungeon_cells::post_server_load`).
+- Goal 2 (panther brain), not started beyond data: panther (`Panther : BaseNPC2`) runs
+  `TigerFSM` (decompile `Rust.Ai.Gen2/TigerFSM.cs`: ~20 states, 12 state kinds rsf-ai lacks —
+  CircleDynamic, FastSneak, Roar, Growl, Observe, DeadlyAttack, Circle, HurtWithAdditive,
+  FleeToHide, ApproachFood, EatFood, PlayAnimLoop, AttackUnreachableWarped, DragCorpse,
+  MoveToLastReachablePointNearTarget — and leaves IsWatchedByTarget, IsInTargetViewCone,
+  TargetIsNearFire, BlackboardCounterGte, HasBlackboardBool, ElapsedTime(Randomized),
+  RandomChance, Cooldown, IsTargetDown, SeesFood). Prefab fields: new truth `gen2.json`
+  (tools/truth `Gen2Dump.cs`: per FSM prefab its FSM/senses/agent/encounter/blackboard fields +
+  referenced clip lengths); staged `out/truth-stage/npc50/gen2.json` (SEED=12345, 27 prefabs:
+  Panther and Tiger → TigerFSM, Wolf2FSM, CrocodileFSM, CowFSM, Scientist2FSM*, …). Panther
+  `attack` = State_DeadlyAttack Damage 60 Bite range 4, `charge.speed` FullSprint. State
+  animations are `RootMotionData:` refs (their lengths not dumped yet: inline RootMotionData).
+  Not consumed by any code yet; install with the port. ai12-critters' `rand_bites` pin stays.
+- Tools: `replay probes --fn` + `replay watch` answered everything. Missing: `replay watch` prints
+  prefab ids only (name via truth prefabs.json by hand); probe `ret` of a Unity Object is always
+  null (`GetSpawnPoint`); a `when = { prefab }` filter did not narrow `BaseNetworkable.Spawn`.
+
+## fix-npc49 (not gated; ungated push; base origin/master e6eedd69)
+
+- ai5-roam-warm chicken 26276's late first leg = navmesh, not a port: the capture predates
+  `window.navmesh`, so the entry runs `out/nav/proceduralmap.2000.2026.289.navmesh` (another
+  boot's). Its tile bends the path (+0.8 m; restored dest y 12.650347 vs vanilla's 12.652552).
+  With `RSF_REGRESS_SERVER="+rsf.navmesh out/botfarm/npc47/r5/window.navmesh"` the dest y is
+  vanilla's bit for bit and Idle/Roam land at 4.0/14.0 (vanilla 3.9/13.9); its 2nd roam dest is
+  still 0.63 m off (that boot's tile differs there too). Navmesh tiles differ boot to boot near
+  activity: only the capture's own file is exact. Not installed (another boot's file).
+- Same entry, bear 26242: restored Roam drew another destination (capture has no `home`, so
+  ours scored "not away"). Restore now keeps vanilla's recorded `target` for home-less Roam
+  records (`Agent::retarget`): 26242 0/11 → 11/11 states ±0.5 s, aicmp 97 → 106/163. Its kill
+  now pairs with vanilla's chicken corpse 31259 (pos 0.8 m off): state≠ 25 → 30 (Regress-Accept).
+- ai12-critters rabbit 12673 −45 at 210.37 = panther 28906's bite (unbrained, never seen by the
+  bot): rand.jsonl gen2_state 28906 `charge` 208.75 → `attack` 209.76 other=12673, the rabbit's
+  `SenseComponent.Hurt` draw at the hit; 60 (panther, `species_bite`) × (1 − critter_protection
+  Bite 0.25) = 45. Pin: tools/replay `rand_bites.rs` (multi.rs, after the probe pins): hurt draw +
+  attack state ≤ 3 s before + biter's species bite from the pinned world. Ours' rabbit hits 55
+  at vt 210.3684 (vanilla 210.36876). No vanilla Hurt probe run (the event can't be re-staged);
+  the panther brain itself (FSM data absent from data/ai) is the real port, not started.
+- Scores (branch): ai12-critters 50 → 49, ai8-hunt 33 → 29, ai5-roam-warm 25 → 30 (accept);
+  ai5-roam 51, ai8-herd 34, ai8-roam 53, ai8-roam2 33, ai9-bears 50, ai12-hunt 41 unchanged.
+- Waves 20261119-062410/-064809: ai7-roam 30 → 31, drop-loot-r2 13 → 18 are rand_bites and are
+  context-free (alone on the branch binary: 18). wave-attrib's "base numbers" were stale (branch
+  run a 0.1 s cache hit; merged runs logged no `rand bites`). drop-loot-r2: bear 26326's 3 bites
+  (vanilla Hurt+Dead on chickens 26341, 26361) now make vanilla's corpse 32012 (7 cm, unpinned
+  settle rot); ai7-roam: wolf 28883's 3 bites kill bear 28806 as in vanilla, corpse id 31406 vs
+  vanilla 31525 (missing + extra). Accepted in the follow-up commit.
+- Goal 3 (oil rig fresh-boot NPC count, InitialSpawn 116 vs 111 pairing) not started: probes
+  with group `name` + `transform.position` (Getter resolves Unity properties) staged in
+  `tmp-npc49/probes-initial.toml` of rf-npc3; count NPCs with tap-run `RSF_WATCH='prefab=…;every=1000'`
+  (short names: truth prefabs.json npcplayer + prefabs/npc). Fresh boot = tap-run.sh SEED=12345
+  SIZE=1000, no SAVE.
+- Tools: aitrace + `aicmp` + `statediff --ab` answered goal 1; rand.jsonl gen2_state (read raw:
+  `replay probes` doesn't read clock lines) + `replay watch` answered goal 2. Missing: no tool
+  maps an unsaved net id to its prefab (pins.json world entries did); restore's frame walk is
+  not in aitrace.
+
 ## fix-npc48 (not gated; ungated push; base fix-npc46 d84a0689)
 
 - Batch 33's ai5-roam-warm 24 → 25: master's binary reads only `spawngroups.json` (drops it on

@@ -44,6 +44,7 @@ mod fast;
 mod fire;
 mod firstdiv;
 mod firstdiv_wire;
+mod joins;
 mod frames;
 mod group;
 mod hack_ticks;
@@ -85,6 +86,7 @@ mod probe_report;
 mod probe_spawns;
 mod probes;
 mod probes_gen;
+mod rand_bites;
 mod randdiff;
 mod regress;
 mod remap;
@@ -134,6 +136,7 @@ fn main() -> ExitCode {
         Some("aicmp") => return aicmp::main(&args[1..]),
         Some("spawndiff") => return spawndiff::main(&args[1..]),
         Some("firstdiv") => return firstdiv::main(&args[1..]),
+        Some("joins") => return joins::main(&args[1..]),
         Some(sub @ ("probes" | "watch")) => return decode::main(sub, &args[1..]),
         Some("vectors") => return rsf_vectors::cli::main(&args[1..]),
         Some("sav") => return sav::main(&args[1..]),
