@@ -46,6 +46,7 @@ pub fn init(world: &mut World) {
     let mut sinks: Vec<WorldPin> = pins.world.iter().filter(|p| p.sink.is_some()).cloned().collect();
     sinks.sort_by(|a, b| b.sink.unwrap_or(0.0).total_cmp(&a.sink.unwrap_or(0.0)));
     let placed = spawn(world, &now, false);
+    crate::gather::standing::place(world);
     world.resource_mut::<NetIds>().seal();
     tracing::info!(
         "pins: {placed}/{} recorded entities placed, {} later, {} saved ones removed",
@@ -71,6 +72,7 @@ pub fn start_clock(world: &mut World) {
     crate::deployable::farm::pins::phase_restored(world);
     crate::combat::pins::resume_saved_wounds(world);
     crate::animal::puppet::start_clock(world);
+    crate::gather::standing::start_clock(world);
 }
 
 /// The saved entities whose despawn timer ran out in the recording (`stream_pins`

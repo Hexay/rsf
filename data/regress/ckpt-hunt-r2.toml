@@ -1,0 +1,41 @@
+note = "repro hunt.txt (god), --segment 10 checkpoints; first divergence ~48 s (tools/retry.sh demo)"
+source = "out/botfarm/repro-tool12/r2"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "44e2dcc591a0a229d0c72c4b8b1058799c535d4556d9e33044568e83a50ebf41"
+"seg-1.sav" = "1d7558328ad1b9cfdd0eb6cfa10cb9fa3c3bfdb8b555c5473c638cd5ea8614c7"
+"seg-2.sav" = "26e4ec1e71b235e959601aa7cdf6b34e495e9472a7daaf9313b1341654aecfdd"
+"seg-3.sav" = "821eef0e98bca396eda5bc3d9b602bb0ed9006ce7987f2952f7374c87ca6f7b3"
+"seg-4.sav" = "0d1801cc2d0719ee4339e0ccd94e257aad6b10f0d4a339b3616fe16ee42ea49b"
+"seg-5.sav" = "e24f766d877cd185d59a2209b8692dffa76103f9c0128df496cbcc44f4172d39"
+"seg-6.sav" = "b391467a52c800678b36c94bb86eec2699ab363f20e00b1cf1e32e409403893a"
+"seg-7.sav" = "f05a0bbb22096b9a2bafd2da762d3362b7674ff7234b0a2967e2dbb845263ca7"
+"segments.json" = "bca1c6ab5d95954216c77396e81946134cb9faf50fbb381fc67185b824c6e9cc"
+"tap.jsonl" = "ce3ba84f43ee01df639f5abf65ca32be67b8a33642380ae9e52e946e9b2c0085"
+"vanilla.log" = "9dcc4ec5446913375438a5e1e5aa6b70d673d2b20c202dfebeacf4aff4dbbc1b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "ee27daff88f11b312149a7600fe75afaac9b759dbe049de4d32667e34357ff69"
+"window.end.sav" = "bd5b648ee60656074c832d14e5982359c8408d18ae6fd7a14e9ebdb547870d1d"
+"window.navmesh" = "f3f818d921628793db6598cd455c0a1061d970a1c46c2fbb299b8f733dce44d1"
+"window.sav" = "a134e71eb0ee9fcbf8929cba9eff21a4da62bfb81ab55200637cfd867602f469"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 1607
+absent = []
+causes = [
+    "rpc onprojectileattack missing rpc client_treespawned @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc startreload missing rpc client_treespawned @ pistol_revolver.entity: -",
+]
