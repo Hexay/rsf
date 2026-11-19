@@ -3,7 +3,7 @@ use super::*;
 fn field(key: &str, ty: &str, item: Option<&str>, flags: &str) -> Field {
     Field {
         key: key.into(),
-        name: key.split("::").nth(1).unwrap().into(),
+        name: key.split("::").nth(1).unwrap_or_default().into(),
         ty: ty.into(),
         item: item.map(Into::into),
         is_static: flags.contains('S'),
@@ -52,12 +52,13 @@ fn keys_split_state_graph_statics() {
 }
 
 #[test]
-fn probe_toml_parses() {
+fn probe_toml_parses() -> Result<(), toml::de::Error> {
     let k = Keys { state: ["a".to_string()].into(), rng: true, ..Default::default() };
-    let t: toml::Value = toml::from_str(&probe("A.B", &k, 200)).unwrap();
+    let t: toml::Value = toml::from_str(&probe("A.B", &k, 200))?;
     let p = &t["probe"][0];
     assert_eq!(p["fn"].as_str(), Some("A.B"));
     assert_eq!(p["save"].as_bool(), Some(true));
     assert_eq!(p["state"][0].as_str(), Some("a"));
     assert!(p.get("graph").is_none());
+    Ok(())
 }
