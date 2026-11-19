@@ -73,6 +73,8 @@ pub fn frame(world: &mut World) {
     if !physics_step_due(world) {
         return;
     }
+    let pinned_now = crate::populate::pinned::clock(world);
+    let reentered = pinned_now.map_or(Vec::new(), |c| super::hurt_pins::npc_enters(world, c));
     for (_, host) in hosts(world) {
         let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
         let list = triggers(world, host);
@@ -88,7 +90,18 @@ pub fn frame(world: &mut World) {
             let overlap: Vec<Entity> = if *on { now_inside.into_iter().filter(|&p| collider_on(world, p)).collect() } else { Vec::new() };
             let was: Vec<Entity> = st.entered.iter().map(|(p, _)| p).collect();
             let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::HurtNotChild, host, &was, &mut st.refused, overlap);
-            st.entered.retain(|p| inside.contains(&p));
+            let left: Vec<Entity> = st
+                .entered
+                .iter()
+                .filter(|&(p, at)| at < now && world.get::<Networkable>(p).is_some_and(|n| reentered.contains(&n.id.0)))
+                .map(|(p, _)| p)
+                .collect();
+            st.entered.retain(|p| inside.contains(&p) && !left.contains(&p));
+            if st.entered.is_empty() {
+                // OnEmpty's CancelInvoke(OnTick) before the step's enters: a same-step swap restarts
+                // the ticks (drops-backpack-s21: a cow out, 22729 in, ticked at once at 423.540).
+                st.next_tick = None;
+            }
             for p in &inside {
                 st.entered.enter(*p, now);
             }

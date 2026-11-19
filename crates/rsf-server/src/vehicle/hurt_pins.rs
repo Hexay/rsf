@@ -18,6 +18,23 @@ pub struct HurtEnter {
     pub userid: u64,
 }
 
+/// An NPC's enter into an empty hurt trigger (tools/replay `probe_hurt::npc_enters`). Its brain is
+/// not ported: a puppet pushed out by `TriggerPlayerForce` walks back in vanilla, every ~0.31 s
+/// (clans-results-s33 boar 29124: 331 enters, none ticked past `DamageDelay`), while ours holds
+/// its last pose through a track gap (19 s there: no viewer) and stays inside.
+#[derive(Debug, Clone, Deserialize)]
+pub struct NpcEnter {
+    pub t: f64,
+    pub ent: u64,
+}
+
+/// The NPCs (net ids) vanilla entered into a hurt trigger in the physics step at pins-clock `now`:
+/// one ours holds from earlier left and re-entered.
+pub fn npc_enters(world: &World, now: f64) -> Vec<u64> {
+    let Some(pins) = world.get_resource::<SpawnPins>() else { return Vec::new() };
+    pins.vehicles.hurt_npc_enters.iter().filter(|h| (h.t - now).abs() <= STEP / 2.0).map(|h| h.ent).collect()
+}
+
 /// A pinned enter turns the triggers on for the physics step holding it (16 Hz).
 const STEP: f64 = 0.0625;
 /// A pinned player this far from a heli entered another trigger.
