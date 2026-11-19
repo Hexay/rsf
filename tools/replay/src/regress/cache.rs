@@ -14,6 +14,8 @@ use super::outcome::Outcome;
 
 const BAKES: [&str; 8] = ["out/truth", "out/physics", "out/building", "out/combat", "out/climate", "out/occlusion", "out/ledger", "out/nav"];
 const ENV: [&str; 10] = ["RSF_TRUTH", "RSF_REGRESS_TRUTH", "RSF_MAP", "RSF_COLLIDERS", "RSF_REGRESS_COLLIDERS", "STATEDIFF_EXAMPLES", "RSF_REGRESS_LIVE_ANIMALS", "RSF_RUSTNATIVE", "RSF_REGRESS_FRAME_GRID", "RSF_WATCH"];
+/// `RSF_*` vars left out of the key: prune count; set per child by `run.rs`.
+const NEUTRAL: [&str; 2] = ["RSF_REGRESS_KEEP", "RSF_COVERAGE"];
 /// Cached outcomes kept per entry (newest first): one per recent binary.
 const KEEP: usize = 6;
 
@@ -60,13 +62,24 @@ fn global() -> Result<&'static str, String> {
         for p in data {
             h.update(format!("{}\n{}\n", p.display(), entry::checksum(&p)?).as_bytes());
         }
-        for k in ENV {
-            h.update(format!("{k}={:?}\n", std::env::var_os(k)).as_bytes());
-        }
+        h.update(env_part(std::env::vars_os()).as_bytes());
         Ok(h.finalize().to_hex().to_string())
     })
     .as_deref()
     .map_err(Clone::clone)
+}
+
+/// `ENV`, then every other `RSF_*` var set (trial switches such as `RSF_LIVE_CRITTERS`), sorted;
+/// `NEUTRAL` ones never change an outcome.
+pub(super) fn env_part(vars: impl Iterator<Item = (std::ffi::OsString, std::ffi::OsString)>) -> String {
+    let mut rsf: Vec<(String, std::ffi::OsString)> = vars
+        .filter_map(|(k, v)| Some((k.into_string().ok()?, v)))
+        .filter(|(k, _)| k.starts_with("RSF_") && !ENV.contains(&k.as_str()) && !NEUTRAL.contains(&k.as_str()))
+        .collect();
+    rsf.sort();
+    let mut s: String = ENV.iter().map(|k| format!("{k}={:?}\n", std::env::var_os(k))).collect();
+    rsf.iter().for_each(|(k, v)| s += &format!("{k}={v:?}\n"));
+    s
 }
 
 /// The cache key of `e`'s replay with this binary.
@@ -117,5 +130,24 @@ pub fn put(name: &str, key: &str, o: &Outcome) {
     all.sort_by_key(|a| std::cmp::Reverse(a.0));
     for (_, old) in all.into_iter().skip(KEEP) {
         _ = std::fs::remove_file(old);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::ffi::OsString;
+
+    fn part(vars: &[(&str, &str)]) -> String {
+        super::env_part(vars.iter().map(|(k, v)| (OsString::from(k), OsString::from(v))))
+    }
+
+    #[test]
+    fn trial_switches_change_the_key_and_neutral_vars_do_not() {
+        let base = part(&[("HOME", "/x")]);
+        assert_eq!(base, part(&[("RSF_REGRESS_KEEP", "9"), ("RSF_COVERAGE", "/c")]));
+        let trial = part(&[("RSF_LIVE_CRITTERS", "1")]);
+        assert_ne!(base, trial);
+        assert!(trial.ends_with("RSF_LIVE_CRITTERS=\"1\"\n"), "{trial}");
+        assert_eq!(part(&[("RSF_B", "1"), ("RSF_A", "1")]), part(&[("RSF_A", "1"), ("RSF_B", "1")]), "sorted");
     }
 }

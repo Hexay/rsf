@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! replay statediff --watch <vanilla watch.jsonl | dir> <ours watch.jsonl | dir>
-//!     [--by t|frame] [--tol S] [--offset N] [--idmap F] [--ab] [--allow F] [--schema F] [--names F]
+//!     [--by t|vt|frame] [--tol S] [--offset N] [--idmap F] [--ab] [--allow F] [--schema F] [--names F]
 //!     [--top N] [--json F] [--skip <path prefix,…>]
 //!     [--around N | --series all|diff [--max N]] [--ent <vanilla id>] [--field <path> | --static <path>]
 //! ```
@@ -34,29 +34,38 @@ type Flags = [(String, String)];
 
 pub enum By {
     Time(f32),
+    /// As `Time`, on ours' `vt` stamps (vanilla's clock; frames held before the opening never
+    /// pair). Ours without any `vt` (an older binary): `Time`.
+    Vt(f32),
     Frame(i64),
 }
 
 /// Index pairs (vanilla, ours), in vanilla's frame order.
 pub fn pair(van: &[Frame], ours: &[Frame], by: &By) -> Vec<(usize, usize)> {
+    let at_or_before = |key: &dyn Fn(&Frame) -> f32, t: f32, tol: f32| {
+        let n = ours.partition_point(|o| key(o) <= t);
+        n.checked_sub(1).filter(|&j| t - key(&ours[j]) <= tol)
+    };
+    let vt = |o: &Frame| o.vt.unwrap_or(f32::NEG_INFINITY);
+    let has_vt = ours.iter().any(|o| o.vt.is_some());
     van.iter()
         .enumerate()
         .filter_map(|(i, v)| match *by {
             By::Frame(off) => ours.binary_search_by_key(&(v.f + off), |o| o.f).ok().map(|j| (i, j)),
-            By::Time(tol) => {
-                let n = ours.partition_point(|o| o.tt <= v.tt);
-                n.checked_sub(1).filter(|&j| v.tt - ours[j].tt <= tol).map(|j| (i, j))
-            }
+            By::Vt(tol) if has_vt => at_or_before(&vt, v.tt, tol).map(|j| (i, j)),
+            By::Time(tol) | By::Vt(tol) => at_or_before(&|o| o.tt, v.tt, tol).map(|j| (i, j)),
         })
         .collect()
 }
 
 fn by(flags: &Flags) -> Result<By, String> {
     let num = |k: &str, d: &str| flag(flags, k).unwrap_or(d).to_owned();
+    let tol = || num("tol", "0.05").parse().map_err(|e| format!("--tol: {e}"));
     match flag(flags, "by").unwrap_or("t") {
-        "t" => num("tol", "0.05").parse().map(By::Time).map_err(|e| format!("--tol: {e}")),
+        "t" => tol().map(By::Time),
+        "vt" => tol().map(By::Vt),
         "frame" => num("offset", "0").parse().map(By::Frame).map_err(|e| format!("--offset: {e}")),
-        other => Err(format!("--by {other}: want t or frame")),
+        other => Err(format!("--by {other}: want t, vt or frame")),
     }
 }
 

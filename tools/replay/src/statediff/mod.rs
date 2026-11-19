@@ -22,7 +22,7 @@ mod rejudge;
 mod roundtrip;
 #[cfg(test)]
 mod tests;
-mod tree;
+pub(crate) mod tree;
 pub mod watch;
 
 use std::path::{Path, PathBuf};

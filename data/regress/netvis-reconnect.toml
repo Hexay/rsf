@@ -23,7 +23,7 @@ console = false
 [expect]
 max_differ = 74
 max_unmapped = 2
-max_kicked = 13
+max_kicked = 2
 max_unequal_probes = 1675
 absent = [
     "ConsoleCommand extra destroy spear_wooden.entity @ -: -",

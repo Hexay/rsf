@@ -4,7 +4,8 @@
 # Builds base, merged and base + each pin (one at a time, worktree ../rf-attrib, binaries cached in
 # out/attrib/bin/<inputs key>/), runs the failing entries on each (`regress run -j 2`, judged by the
 # merged tree's tomls in ../rf-attrib-judge), bisects a lone mover's first-parent commits
-# (base + commit) and writes <wave>/attribution-auto.md.
+# (base + commit; when that conflicts, base + tip less the later own commits) and writes
+# <wave>/attribution-auto.md.
 set -uo pipefail
 top=$(cd "$(dirname "$0")/.." && pwd)
 cd "$top" || exit 2
@@ -62,12 +63,16 @@ BIN_PATHS=(crates tools/replay tools/capdiff Cargo.lock Cargo.toml rust-toolchai
 # Commits with the same binary inputs share one binary.
 inputs_key() { for p in "${BIN_PATHS[@]}"; do git rev-parse -q --verify "$1:$p"; done | sha1sum | cut -c1-40; }
 
-# base + commit, merged in the build worktree with a fixed identity and date (same inputs → same sha).
+# Runs a git command with a fixed identity and date (same inputs → same sha).
+attrib_id() {
+  GIT_AUTHOR_NAME=attrib GIT_AUTHOR_EMAIL=attrib@localhost GIT_COMMITTER_NAME=attrib GIT_COMMITTER_EMAIL=attrib@localhost \
+    GIT_AUTHOR_DATE=2000-01-01T00:00:00Z GIT_COMMITTER_DATE=2000-01-01T00:00:00Z "$@"
+}
+
+# base + commit, merged in the build worktree.
 merge_onto_base() {
   git -C "$wt" reset -q --hard && git -C "$wt" checkout -q --detach "$base" || return 1
-  GIT_AUTHOR_NAME=attrib GIT_AUTHOR_EMAIL=attrib@localhost GIT_COMMITTER_NAME=attrib GIT_COMMITTER_EMAIL=attrib@localhost \
-    GIT_AUTHOR_DATE=2000-01-01T00:00:00Z GIT_COMMITTER_DATE=2000-01-01T00:00:00Z \
-    git -C "$wt" merge --no-ff --no-edit -q -m "attrib: base + ${1:0:10}" "$1" >/dev/null 2>&1 ||
+  attrib_id git -C "$wt" merge --no-ff --no-edit -q -m "attrib: base + ${1:0:10}" "$1" >/dev/null 2>&1 ||
     { git -C "$wt" merge --abort 2>/dev/null; return 1; }
   git -C "$wt" rev-parse HEAD
 }

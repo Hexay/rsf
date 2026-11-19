@@ -48,6 +48,17 @@ fn identical_logs_do_not_part() {
 }
 
 #[test]
+fn a_one_line_source_shift_is_the_same_place() {
+    let a = log(vec![sim(0, "X", "crates/a.rs:10", 1), sim(1, "Y", "b.rs:1", 2)]);
+    let b = log(vec![sim(0, "X", "crates/a.rs:11", 1), sim(1, "Y", "b.rs:1", 2)]);
+    let d = ab::diff(&a, &b);
+    assert!(d.first.is_none() && d.sim.is_none());
+    assert_eq!(a.recs[0].at_file(), Some("crates/a.rs"));
+    let other = log(vec![sim(0, "X", "crates/c.rs:10", 1), sim(1, "Y", "b.rs:1", 2)]);
+    assert!(ab::diff(&a, &other).sim.is_some(), "another file still parts");
+}
+
+#[test]
 fn a_reordered_pair_is_a_parting_of_different_draws() {
     let a = log(vec![sim(0, "X", "a.rs:1", 1), sim(1, "Y", "b.rs:1", 2)]);
     let b = log(vec![sim(0, "Y", "b.rs:1", 1), sim(1, "X", "a.rs:1", 2)]);
