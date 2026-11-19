@@ -175,6 +175,13 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
     h.forced = Some(UnityRandom::from_state(s0));
     fsm.set_state(h, id, (), None);
     h.forced = None;
+    // captures before HerdTap's `home` lose the roam's away-from-home scoring: vanilla's pick stands
+    if let (None, Some(t), "Roam", Some(a), Some(nav)) = (rec.home, rec.target, name, &mut h.parts.agent, &h.nav)
+        && a.following
+        && !rsf_ai::math::approx_eq(a.destination(), bits(t))
+    {
+        a.retarget(nav, bits(t), entered as f32);
+    }
     h.now = now;
     fsm.last_tick = Some(entered);
     fsm.next_refresh = refresh_phase(entered, &e.frames);

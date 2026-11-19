@@ -83,6 +83,7 @@ mod probe_report;
 mod probe_spawns;
 mod probes;
 mod probes_gen;
+mod rand_bites;
 mod randdiff;
 mod regress;
 mod remap;

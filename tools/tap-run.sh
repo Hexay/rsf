@@ -5,7 +5,8 @@
 # traffic with no client connected. See docs/net/TAP.md. RCON_PASSWORD=<pw> enables web RCON
 # on PORT+1 (the console: botfarm's rcon.rs).
 # usage (env, all optional): SERVER_DIR CAPTURE_SECONDS=120 MAX_MB=256 RELAY=1 TIMEOUT=1500 STOP_FILE
-#   SEED=1 SIZE=1000 SAVE=<map-sav .sav, .map beside it> OUT=out/tap/<build> IDENTITY=rsf-tap
+#   SEED=1 SIZE=1000 SAVE=<map-sav .sav, .map beside it> | MAP=<cached .map, fresh world>
+#   OUT=out/tap/<build> IDENTITY=rsf-tap
 #   PORT=28945 (rcon +1, query +2) MODERATORS/OWNERS=<comma SteamIDs> LOOPBACK_AUTH=1
 #   PROBES=<probes.toml> (function probes -> probe.jsonl, docs/net/PROBES.md)
 #   tools/tap-run.sh   (from the checkout root)
@@ -72,6 +73,9 @@ if [ -n "$SAVE" ]; then
   base=proceduralmap.$size.$seed.289
   mkdir -p "$idir" && cp "$SAVE" "$idir/$base.sav" && cp "$(dirname "$SAVE")/$base.map" "$idir/$base.map" ||
     die "copy $SAVE (and its .map) failed"
+elif [ -n "$MAP" ]; then
+  # A fresh world from a cached .map (World.Cached, as ours always boots), no save.
+  mkdir -p "$idir" && cp "$MAP" "$idir/proceduralmap.$size.$seed.289.map" || die "copy $MAP failed"
 fi
 
 set -- +server.identity "$identity" +server.seed "$seed" +server.worldsize "$size" +server.encryption 0 \

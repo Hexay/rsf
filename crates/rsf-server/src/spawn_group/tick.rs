@@ -210,8 +210,15 @@ pub fn initial_spawn(world: &mut World) {
         j += 1;
         match e {
             // IndividualSpawner.SpawnInitial is TrySpawnEntity
-            Entry::Individual(i) => try_spawn_entity(world, i),
-            Entry::Group(i) => spawn::spawn_initial(world, i),
+            Entry::Individual(i) => {
+                tracing::debug!("spawn groups: initial {j} IndividualSpawner{}", world.resource::<SpawnGroups>().individuals[i].place);
+                try_spawn_entity(world, i)
+            }
+            Entry::Group(i) => {
+                let d = &world.resource::<SpawnGroups>().live[i].def;
+                tracing::debug!("spawn groups: initial {j} {}{} active {} initial {}", d.type_name, d.place, d.active, d.wants_initial);
+                spawn::spawn_initial(world, i)
+            }
         }
     }
     tracing::info!("spawn groups: initial spawn walked {j} entries");

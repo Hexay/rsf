@@ -137,6 +137,7 @@ namespace Rsf.Truth
             o.Run("trains", TrainDump.Trains);
             o.Run("bradley", BradleyDump.Bradley);
             o.Run("npcs", NpcDump.Npcs);
+            o.Run("gen2", Gen2Dump.Gen2);
             o.Run("bones", BoneDump.Bones);
             o.Run("doornav", DoorNavDump.DoorNav);
             o.Run("modvol", ModVolDump.ModVol);

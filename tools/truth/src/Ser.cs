@@ -205,7 +205,7 @@ namespace Rsf.Truth
             return true;
         }
 
-        private sealed class RefEq : IEqualityComparer<object>
+        internal sealed class RefEq : IEqualityComparer<object>
         {
             public static readonly RefEq Instance = new RefEq();
             public new bool Equals(object a, object b) => ReferenceEquals(a, b);
