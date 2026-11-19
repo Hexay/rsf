@@ -23,7 +23,7 @@ console = false
 "window.sav" = "18ca3907cd838e81c53cc5d2e478eceef338aebfd6f42ee27acec671fd5b4b0b"
 
 [expect]
-max_differ = 40
+max_differ = 38
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -182,11 +182,12 @@ absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_updaterole missing destroy flares_playerheli @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_enginetoggle missing update @ rowboat: -",
+    "ConsoleCommand missing destroy powergrid_fusebox_small @ -: -",
+    "ConsoleCommand missing rpc updateitem @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: eat → #: no corpse there",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing destroy powergrid_fusebox_small @ -: -",
     "ConsoleCommand missing destroy sam_site_turret_deployed @ -: -",
     "ConsoleCommand missing destroy sam_site_turret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing effect lock.code.unlock @ -: bite # → #: target not spawned",
@@ -196,7 +197,6 @@ causes = [
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
-    "ConsoleCommand missing rpc updateitem @ -: -",
     "rpc broadcastsignalfromclient missing destroy sam_site_turret_deployed @ cowbell.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: -",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: RPC #: IsActiveItem failed",

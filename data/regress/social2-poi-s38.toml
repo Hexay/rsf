@@ -21,11 +21,11 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 52
+max_differ = 47
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 291
+max_state_diffs = 294
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
@@ -181,11 +181,13 @@ absent = [
     "rpc server_requestdata missing rpc updateditemcontainer @ industrialconveyor.deployed: -",
     "rpc server_swaproles extra spawn industrialconveyor.deployed @ clan_manager: -",
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand extra destroy crate_tools @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
-    'ConsoleCommand extra destroy crate_tools @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -200,7 +202,6 @@ causes = [
     "ConsoleCommand missing destroy junkpile_i @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy junkpile_j @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect attack @ -: -",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing effect attack @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
@@ -216,7 +217,6 @@ causes = [
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc clentitythrow missing destroy junkpile_a @ spear_wooden.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: -",
-    'rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     'rpc doplace missing destroy crate_normal_2 @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc doplace missing destroy junkpile_water_b @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc itemcmd extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
@@ -243,4 +243,5 @@ accepted = [
     "net +2 state = -2 deathInfo rows, +4 rows of player 34185 temperature at 1-2 ulps (master 0); master's TOD phase contradicts 19/19 captured dateTime samples (fit [-0.0750,-0.0678) s), both interval edges measured, 34185 stays 1-2 ulps [fix-gatherfarm14b-pin] — let through: state≠ 432>430",
     "IsSeatClipping now armed; paired 76->158, vanilla-only 87->5; 10 unequal rows on ent 38184 (seat-choice lead: vanilla also checks mountable 38190) [fix-vehicles34b-pin] — let through: probes≠ 10>0",
     "conn 1 #42 missing spawn player is the replay's 12 m label rule: vanilla's tap sends the teleported player's EntityPosition before the frame's Entities (30.9959 < 30.9963), ours at frame end; hidden while ours killed u0 at the teleport (30.997 vs vanilla 31.070, now 31.046) [fix-vehicles39s-pin] — let through: cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: state≠ 294>291",
 ]

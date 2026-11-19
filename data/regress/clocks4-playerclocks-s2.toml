@@ -23,11 +23,11 @@ console = false
 "window.sav" = "78d171f6ec9851afdec52d0c60e105919d3eb0173da4b5b714ef7598e201ea2a"
 
 [expect]
-max_differ = 25
+max_differ = 24
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 453
+max_state_diffs = 452
 absent = [
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -40,13 +40,13 @@ absent = [
     "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ cardtable.deployed: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "rpc doimmediatedemolish missing spawn item_drop @ storagemonitor.deployed: -",
+    "ConsoleCommand missing rpc client_domugshot @ -: DoDemolish rejected: CanDemolish",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
-    "ConsoleCommand missing rpc client_domugshot @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

@@ -24,11 +24,16 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
     at load outside lockstep (`entity/saved.rs` `defer_reason`: HotAirBalloon "physics",
     RidableHorse excluded from `vehicle::restorable`; server.log `save: deferred 4 ×
     HotAirBalloon`, `8 × RidableHorse`, children "parent deferred"). Vanilla's groups are plain
-    cells ([2:136,121] etc.). Not a group/ShouldNetworkTo bug.
+    cells ([2:136,121] etc.). Not a group/ShouldNetworkTo bug. Tried restoring them in windows
+    (as lockstep does): they are sent (user 2 batch e992 vs vanilla e997) but state≠ rises
+    (frames-siege-r2 65→67, parent-balloon 360→380, vehicles2-horseupdate 428→450,
+    vehicles3-horsedecay 114→130, deaths-npchits-s14 62→82): deferred records are written back
+    verbatim, restored ones go stale without their motion. Not shipped; needs balloon/horse
+    motion pinned in windows first.
   - 2 = fishing_rod 1129 / speargun 2136 held by missionprovider_fishing_a/b (1124/2131, saved,
-    flags 0): ours' load marks every HeldEntity `LimitNetworking`; vanilla sends them in the
-    NPC's cell. Patch (not yet measured): scratch gf30/goal1-saved.patch (an NPC's held item is
-    not limited at load).
+    flags 0): ours' load marked every HeldEntity `LimitNetworking`; vanilla sends them in the
+    NPC's cell. Fixed (`saved::load`: a restored NPC's held item is not limited): user 2 now
+    vanilla-only e42 (was e44); numbers equal on 19 entries.
   - 4 deepsea_portal (g0, global), crate_underwater ×6 + oceanwreckbuoy (parent 25578), simpleshark,
     door_barricade_a, scientist-held flashlight/lasersight: not in window.sav (unsaved live
     entities), ours never has them in a window replay. Window save = live snapshot gap.

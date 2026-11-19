@@ -21,7 +21,7 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 72
+max_differ = 71
 max_unmapped = 2
 max_kicked = 2
 max_unequal_probes = 1675
@@ -143,6 +143,9 @@ absent = [
     "rpc server_switchammoto missing destroy @ ballistagun.static.entity: MoveItem: no item #",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "World missing rpc client_receiveteaminfo @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing spawn generic_deploy @ -: -",
+    "ConsoleCommand missing spawn mushroom-cluster-5 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
@@ -176,8 +179,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn bush_spicebush_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn generic_deploy @ -: -",
-    "ConsoleCommand missing spawn mushroom-cluster-5 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -188,7 +189,6 @@ causes = [
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc milkcow missing update @ calf: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc moveitem extra destroy stag @ -: MoveItem: no item #",
-    "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
     "rpc onprojectileupdate extra spawn vending_mapmarker @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy player @ player: -",
     "rpc playerattack extra effect generic1 @ player: -",
@@ -202,6 +202,7 @@ causes = [
     "rpc server_fireclientprojectile missing console echo @ ballistagun.static.entity: -",
     "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
     "rpc server_requesttrees extra effect generic1 @ tree_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc server_requesttrees extra spawn building_planner.entity @ tree_manager: -",
     "rpc server_switchammoto missing destroy @ ballistagun.static.entity: player hurt: # type # health # [player #]",
     "rpc sv_requestfile missing update @ calf: -",
 ]

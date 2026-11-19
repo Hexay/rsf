@@ -21,7 +21,7 @@ console = false
 "window.sav" = "f76bdc217c4217538a473ff0efd5e9594fc2b9856bc58bcb11a445398c26619e"
 
 [expect]
-max_differ = 43
+max_differ = 34
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -117,15 +117,27 @@ absent = [
     "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc beginrotate missing update @ wheelswitch_wheel_only: -",
     "rpc cancelrotate missing update @ wheelswitch_wheel_only: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc doplace extra position generic_world @ building_planner.entity: -",
+    "rpc doplace missing destroy easter_basket.entity @ building_planner.entity: -",
+    "rpc droprpc missing destroy generic_deploy @ community: -",
+    "rpc itemcmd extra position generic_world @ -: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
+    'rpc moveitem missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
+    "rpc rpc_assist missing destroy easter_basket.entity @ player: -",
+    "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sv_drink extra destroy generic_deploy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.key @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console note.craft_done @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy lock.code @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand missing position generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -136,29 +148,24 @@ causes = [
     "ConsoleCommand missing spawn item_drop @ -: -",
     "ConsoleCommand missing spawn mortarpattern @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc doplace extra position generic_world @ building_planner.entity: -",
-    "rpc doplace missing destroy easter_basket.entity @ building_planner.entity: -",
-    "rpc droprpc missing destroy generic_deploy @ community: -",
-    "rpc itemcmd extra position generic_world @ -: -",
-    "rpc moveitem missing destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
-    'rpc moveitem missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
+    "rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: -",
+    "rpc doplace missing spawn spear_wooden.entity @ building_planner.entity: -",
+    "rpc droprpc extra spawn generic_world @ community: -",
+    "rpc moveitem extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
+    'rpc moveitem missing rpc signalfromserverex @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
     "rpc moveitem missing spawn pooltable.mountable @ -: -",
     "rpc onfeedbackreport extra spawn generic_world @ -: -",
     "rpc onprojectileattack missing spawn item_drop @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc onprojectileupdate missing note.inv @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy building_planner.entity @ player: player hurt: # type # health # [player #]",
-    "rpc rpc_assist missing destroy easter_basket.entity @ player: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
-    "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc server_removesavednumber missing rpc updateditemcontainer @ telephone.deployed: -",
     "rpc server_requestdata missing spawn item_drop @ command.block.deployed: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc serverfractionalreloadinsert extra spawn spear_wooden.entity @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc serverpetchicken extra destroy spear_wooden.entity @ simplechicken.entity: -",
-    "rpc sv_drink extra destroy generic_deploy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
 ]
 accepted = [
     "delayed pins placed at their recorded time each frame (not the 1 Hz tick) plus probe-only unseen spawns: unpinned loot rolls move (randdiff: first parting LootSpawn.SpawnIntoContainer, pin at its time vs sim at boot); trash-pile/crate contents and loot held entities — let through: state≠ 532>515",

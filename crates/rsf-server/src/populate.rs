@@ -21,6 +21,7 @@ mod validate;
 use bevy_ecs::prelude::*;
 use env::Env;
 use fill::place;
+pub use rng::SUB_FILL;
 
 use crate::entity::bounds::EntityScale;
 use crate::entity::spawn::{Despawned, Spawnable};

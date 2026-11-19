@@ -21,7 +21,7 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 52
+max_differ = 50
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -204,10 +204,10 @@ absent = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health # [player #]",
     "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
-    "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",

@@ -264,7 +264,7 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
     let mut groups: Vec<Group> = arr(json, "groups").filter(|g| scene(g) && b(g, "$registered")).map(|g| group(g, pool)).collect();
     let dungeons = dungeons(json, pool, &mut groups);
     let dwellings = arr(json, "prefabs")
-        .filter(|p| matches!(p.get("$type").and_then(Value::as_str), Some("NPCDwelling" | "JunkPile" | "JunkPileWater" | "DiveSite" | "GhostShip")))
+        .filter(|p| matches!(p.get("$type").and_then(Value::as_str), Some("NPCDwelling" | "JunkPile" | "JunkPileWater" | "DiveSite" | "GhostShip" | "ProceduralDungeonCell")))
         .filter_map(|p| Some((pool.get(p.get("path")?.as_str()?), dwelling(p, pool))))
         .collect();
     // PuzzleReset.Start: InvokeRandomized(ResetTick, …, resetTickTime (private, 10), 0.5) when it ever resets

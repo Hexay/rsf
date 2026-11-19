@@ -96,7 +96,9 @@ pub fn spawn_records(world: &mut World, records: &[ProtoEntity]) -> Result<Vec<E
         let mut ids = world.resource_mut::<NetIds>();
         ids.register(NetId(bn.uid.0));
         register_uids(&mut ids, rec);
-        out.push(crate::entity::saved::spawn_record(world, rec, &info));
+        let parent = rec.parent.as_deref().and_then(|p| world.resource::<crate::entity::NetIndex>().0.get(&NetId(p.uid.0)).copied());
+        let npc_held = parent.is_some_and(|p| crate::npc::is(world, p));
+        out.push(crate::entity::saved::spawn_record(world, rec, &info, npc_held));
     }
     let loading = world.contains_resource::<crate::stability::LoadingSave>();
     world.insert_resource(crate::stability::LoadingSave);
