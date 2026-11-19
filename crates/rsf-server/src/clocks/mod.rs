@@ -26,6 +26,7 @@ pub(crate) mod spoil_swap;
 pub use spoil::refrigerate_food;
 mod turret;
 pub use turret::send_aim_dir;
+pub mod vanilla;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockNeed};

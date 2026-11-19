@@ -65,6 +65,7 @@ pub fn start_clock(world: &mut World) {
     };
     d.start = Some(now);
     d.held = false;
+    crate::clocks::vanilla::start(world);
     arm_saved_despawns(world);
     crate::farming::pins::phase_restored(world);
     crate::combat::pins::resume_saved_wounds(world);
