@@ -91,7 +91,7 @@ fn spawn(world: &mut World, e: Entity) {
 /// port: TrainCar.SpaceIsClear — no `Vehicle World` collider in the car's `WorldSpaceBounds` but
 /// its own or its children's (`ColliderIsPartOfTrain`). npcw1: vanilla kills neither workcart.
 #[crate::probe::hit]
-pub(crate) fn space_is_clear(world: &World, e: Entity) -> bool {
+pub fn space_is_clear(world: &World, e: Entity) -> bool {
     use rsf_physics::{Obb, QueryFilter, Volume};
     let Some(b) = crate::entity::bounds::world_bounds(world, e) else { return true };
     let obb = Obb { center: b.position, rotation: b.rotation, half: b.extents };

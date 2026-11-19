@@ -64,7 +64,7 @@ pub fn on_enter_game(world: &mut World) {
 
 /// A held clock (a marker window, players already in game) starts when the window opens, not at
 /// the first FinishLoading.
-pub(crate) fn clock(world: &World) -> Option<f64> {
+pub fn clock(world: &World) -> Option<f64> {
     if world.get_resource::<SpawnPins>().is_some_and(|p| p.hold_clock) {
         return crate::populate::pinned::clock(world);
     }

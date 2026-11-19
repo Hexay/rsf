@@ -20,8 +20,7 @@ pub const SEND_DELAY: f32 = 0.0333;
 /// Each var's byte range in a type's `syncVars` (weaver id order); `None` when they run short.
 pub type Layout = fn(&[u8]) -> Option<Vec<Range<usize>>>;
 
-/// Test record of every `PackedSyncVar` sent: (net id, mask, values).
-#[cfg(test)]
+/// Test record of every `PackedSyncVar` sent: (net id, mask, values); only tests insert it.
 #[derive(Resource, Debug, Default)]
 pub struct SentLog(pub Vec<(u64, u32, Vec<u8>)>);
 
@@ -73,7 +72,6 @@ pub fn send_queue(world: &mut World, e: Entity) {
     let (Some(net), Some(b)) = (world.get::<Networkable>(e).cloned(), values(world, e)) else { return };
     let (Some(r), Some(g)) = (layout(&b), net.group) else { return };
     let values: Vec<u8> = (0..r.len()).filter(|&i| mask & 1 << i != 0).flat_map(|i| b[r[i].clone()].to_vec()).collect();
-    #[cfg(test)]
     if let Some(mut log) = world.get_resource_mut::<SentLog>() {
         log.0.push((net.id.0, mask, values.clone()));
     }

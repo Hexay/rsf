@@ -19,7 +19,8 @@ use crate::sim::SimTime;
 
 pub use super::mount_anchor::anchor_rotation;
 pub use super::mount_sync::{player_sync_cycle, sync};
-pub(crate) use super::mount_anchor::{anchor_position, ideal_seat, seat_frame};
+pub use super::mount_anchor::anchor_position;
+pub(crate) use super::mount_anchor::{ideal_seat, seat_frame};
 
 pub const RPC_WANTS_MOUNT: u32 = 4_014_300_952;
 pub const RPC_WANTS_DISMOUNT: u32 = 1_735_799_362;
@@ -203,7 +204,7 @@ pub(crate) fn attempt_mount(world: &mut World, player: Entity, seat: Entity) -> 
 /// immediate update, then the seat's and its vehicle's mount flags. Harmony patches run around it
 /// (`plugins::route_entity`).
 #[crate::probe::hit]
-pub(crate) fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
+pub fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
     crate::plugins::route_entity::mount_player(world, seat, player, |w| mount_player_unrouted(w, player, seat, anchor));
 }
 

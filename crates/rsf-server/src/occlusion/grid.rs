@@ -113,7 +113,6 @@ impl Grid {
             .sum()
     }
 
-    #[cfg(test)]
     pub fn set_blocked(&mut self, c: Cell) {
         let (q, r) = (c.map(|v| v / CELLS), c.map(|v| v % CELLS));
         let idx = (q[2] * self.chunks[0] * self.chunks[1] + q[1] * self.chunks[2] + q[0]) as usize;
