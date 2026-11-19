@@ -1,3 +1,43 @@
+# tool9 (fix-tool9, ungated)
+
+Docs: PROBES.md § Trace, § Reading records; REPLAY.md § Which tool (3 rows), § Regression set
+(`kicked`, `RSF_REGRESS_SERVER`), § Outcome cache, § Wave attribution, § Draw log, § First
+divergence, § Watch.
+
+Done (gaps file items):
+1. `+rsf.trace`: `Entity`/`Option<Entity>` params and results as net ids (resolved at the step's
+   end, `trace::flush`; `"e<idx>v<gen>"` if gone), `ent` = `this` else the first Entity param,
+   `ret` always on, `pt` = pins' clock. Probe records unchanged (V::Ent stripped). Validated:
+   combat5-flame-s26 via `RSF_REGRESS_SERVER="+rsf.trace F"`: hurt_amount (#[hit]) records carry
+   `ent`, `e`, `amount`, `pt`. New `RSF_REGRESS_SERVER` env adds server args to regress replays.
+2. `replay probes` / `replay watch` (`tools/replay/src/decode/`): floats decoded, filters
+   fn/ent/user/field/static/t/frames, `--bits`, `--all` leaves. Used on the runs below.
+3. Regress cache key hashes every `RSF_*` var (less RSF_REGRESS_KEEP/RSF_COVERAGE); same key as
+   before when none extra is set. `--fresh` already existed.
+4. Regress `kicked` = ours' kicks unmatched by vanilla.log's in-window kicks (user + reason);
+   matched shown `(+N as vanilla)`; vanilla.log pinned for new entries, lazily copied from
+   `source` for old ones. Ceilings stay valid (count can only drop). deaths3-prevlives-s3: 3
+   (+20), combat5-flame-s26 / vehicles3-deepsea: 0 (+1).
+5. wave-attrib bisect: a step whose merge onto base conflicts is built as base + tip with the
+   pin's later own non-merge commits reverted. gf24 batch 27 (base a71550ccda, tip d85df71566):
+   22 of 25 steps testable (was 2); 3 still conflict (df10ab88, 7983ccb2, 6ea681e8). Not run
+   end to end with builds.
+6. `TriggerBase.OnEntityLeave` in data/probes.toml + probes.auto.toml (hand section). Ours' leave
+   ports are #[hit] only, so unprobed: no probes≠ move (6-entry regress below).
+7. Ours' watch records carry `vt` (vanilla's clock, `clocks::frames::vanilla_now`; npc46's
+   `clocks::vanilla` not on master — swap if it lands and differs); `statediff --watch --by vt`;
+   firstdiv window mode pairs by vt (falls back to tt without stamps). repro-gf24 r1: tt − vt =
+   81.7 ms.
+8. randdiff A/B compares `at` by file only (one-line source shift is the same place).
+
+Regress (-j 2): bagpose-savedlaunch-s6, combat5-flame-s26, deaths3-prevlives-s3,
+vehicles3-deepsea, siege-wire-s4, ai8-roam2 all PASS; only `kicked` moved (down, paired).
+
+Left: wave-attrib keeps no run dirs; Oxide-ref RSF_WATCH; trace arg fields (item name);
+plugin hook-caller Rust call site; FSM tick times in statediff; probe early-init trap; rsre
+PortTags `+`; TOD_Sky watch statics unregistered on master (gf24's branch has them?);
+tools/replay/src/main.rs is 334 lines (was 332) — split due.
+
 # tool8 (fix-tool8, ungated)
 
 Docs: REPLAY.md § Which tool, § First divergence, § Watch (Series), § Diff engine (`--ab`);
