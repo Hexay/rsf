@@ -121,6 +121,37 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles41 (batch 25 attribution of 905690c6; origin/master a71550cc merged in; no new accepts):
+  - phase-terrainslice-s1 (now = master 55/533): a car spawned next to a player. Vanilla probe:
+    spawn 381.986, `TriggerBase.OnEntityEnter` 382.042 (the first step after the spawn), OnTick
+    382.046 (DamageDelay skip), hurt 30 at 383.046, AdminKill 384.015, 31 ms before the third
+    tick. vehicles39's in-step enter put ours' enter 27 ms after the spawn and the third tick
+    before the kill (player died); base's one-step lag was right by luck (+90 ms). Two causes:
+    (1) Unity runs FixedUpdate's trigger callbacks before Update's messages: `hurt::frame` now
+    runs in Inbound before `dispatch` (a car spawned in a step's frame is entered at the next
+    step); (2) the 16 Hz grid's phase in windows without bodies was arbitrary: tools/replay
+    `probe_grid.rs` adds vanilla's step records (depth-0 `TriggerBase.OnEntityEnter/Leave`,
+    `TriggerPlayerForce.ProcessContentsFixed`) to `fixed_grid`. Either alone leaves it at 129–131.
+  - turret-hostile-s7 48/173 (master 49/177) and rotport 163 better; deaths4 95/432 (vehicles40's
+    accept).
+  - Still worse vs master (G2 binary out/veh41/replay-g2):
+    - clans-results-s33 state 215→232: boar 29124 (Gen2) in a parked car's PlayerRepelTrigger.
+      Vanilla takes it (331 `IsInterested` 29124 true) but it re-enters every 5 steps (662
+      OnEntityEnter, ticks 0.3125 s apart, each one inside DamageDelay), so it is never hurt
+      (no OnDied). Ours' pinned boar stays inside and dies at its third tick (60). Not
+      `RemoveInvalidEntities` (its ClosestPoint is 0.43 m from the trigger pivot). Why vanilla's
+      boar leaves every 5 steps is unknown: next, a repro probe of `TriggerBase.OnEntityLeave` +
+      `OnTriggerExit` stacks with a boar parked in a car's repel box.
+    - drops-backpack-s21 state 718→721: vanilla hurts 22729 at the repel trigger's 2nd tick
+      (424.540); ours' 2nd tick (36.12) hurts no one of its 4 occupants. `+rsf.trace` can't name
+      the occupant (Entity params aren't recorded): next, trace with a net-id param.
+    - msgs-holster-s36 36/256: extra PlayerHurtRearTrigger hit on 40508 (host 42463) at 85.99;
+      vanilla never `IsInterested` 40508 (probes end 461.7, check the window covers it).
+    - siege-wire-s4 99 (no probes): same car-spawn scene; player 24124 dies at 29.85, vanilla's
+      corpse is gone by #46 (29.49), so vanilla's player likely died earlier. Needs a probed run.
+  - Tools: `replay firstdiv` named each window's first moving stream (kills/takes), but its draws
+    stream flags a pure line-number shift (`loot/mod.rs:154` vs `:155`) as the first divergence.
+
 - vehicles40 (1 Regress-Accept: deaths4-sleeperwound-s23, the vehicles39 re-pairing's 10 causes back):
   - Respawn timer (social2-poi-s38 conn 1 #76). Tools: `+rsf.trace` with `stack` on RespawnAt /
     ServerFall / MovePosition / UpdateNetworkGroup / SendNetworkGroupChange (ours) vs the window's

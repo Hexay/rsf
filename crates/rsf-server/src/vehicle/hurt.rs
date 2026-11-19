@@ -65,7 +65,8 @@ pub(crate) fn physics_stepped(world: &World) -> bool {
 }
 
 /// port: TriggerBase.OnEntityEnter/Leave (each physics step) + OnObjects/OnEmpty. The `OnTick`
-/// invokes they start run later in the frame ([`ticks`]).
+/// invokes they start run later in the frame ([`ticks`]). Runs before the frame's messages: a car
+/// spawned in a step's frame is entered at the next step (phase-terrainslice-s1).
 #[crate::probe::hit]
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
@@ -155,7 +156,8 @@ pub fn ticks(world: &mut World) {
                     continue;
                 }
                 // OnTick copies `entityContents` in the set's order.
-                let who: Vec<(Entity, f32)> = st.entered.iter().filter(|(p, _)| world.get_entity(*p).is_ok()).collect();                world.resource_mut::<PhysicsStep>().ticking = who.iter().map(|w| w.0).collect();
+                let who: Vec<(Entity, f32)> = st.entered.iter().filter(|(p, _)| world.get_entity(*p).is_ok()).collect();
+                world.resource_mut::<PhysicsStep>().ticking = who.iter().map(|w| w.0).collect();
                 for (p, at) in who {
                     tick(world, host, t, p, at, now);
                 }

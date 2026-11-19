@@ -69,6 +69,7 @@ mod probe_bites;
 mod probe_carry;
 mod probe_conveyor;
 mod probe_fire;
+mod probe_grid;
 mod probe_hurt;
 mod probe_held;
 mod probe_sinks;
