@@ -87,6 +87,10 @@ t0=$(date +%s)
     [ -e "$ticket" ] || exit 0
     ahead=0
     for f in "$queue"/*; do [ "$f" \< "$ticket" ] && ahead=$((ahead + 1)); done
+    if [ -n "$yield" ] && pending; then
+      echo "locked.sh: $name waiting $(($(date +%s) - t0)) s, $ahead ahead: yielding to a merge ($(ls "$root"/out/regress/.merge-pending.* 2>/dev/null | sed 's/.*\.//' | tr '\n' ' '))" >&2
+      continue
+    fi
     for l in "${locks[@]}"; do
       h=$(holders "$l" | head -1)
       # flock forks its command when it gets the lock: the child's age is the hold time
