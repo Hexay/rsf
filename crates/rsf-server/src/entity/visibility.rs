@@ -194,4 +194,11 @@ impl VisibilityGrid {
     fn is_deep_sea_cell(&self, id: u32) -> bool {
         !self.is_special(id) && self.deconstruct(id).2 == DEEP_SEA_LAYER
     }
+
+    /// port: NetworkVisibilityGrid.GetFarDistanceForRange (no override convar)
+    #[crate::probe::hit]
+    pub fn far_distance(&self, range: NetworkRange) -> f32 {
+        // Small/Medium/Large cell sizes = surface layers 0/1/2
+        self.layer(range as usize).map_or(0.0, |l| self.radius_far as f32 * l.cell_size)
+    }
 }

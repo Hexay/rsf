@@ -43,8 +43,8 @@ pub struct Host {
     pub(super) sends: Vec<(&'static str, Vec<u8>)>,
     /// Networked flag changes (`SetFlag` with `SendNetworkUpdate`), in order.
     pub(super) flags: Vec<(i32, bool)>,
-    /// The connected players' positions (sight.rs `Grids`).
-    pub(super) conns: Vec<[f32; 3]>,
+    /// A critter's `HasCloseConnections` when its check is due this tick (`critter::close_connections`).
+    pub(super) close_connections: Option<bool>,
     /// `lastAttackedTime` (0 when never: vanilla's guard reads `> 0`).
     pub(super) last_attacked: f32,
 }
@@ -60,11 +60,11 @@ fn health_fraction(world: &World, e: Entity) -> f32 {
     max.filter(|&m| m > 0.0).map_or(1.0, |m| health / m)
 }
 
-pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sight::Grids, layers: &mut Option<TerrainLayers>, restore: Option<super::restore::Entry>) {
+/// `queued`: the senses + FSM tick run this frame (`super::queue`).
+pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sight::Grids, layers: &mut Option<TerrainLayers>, restore: Option<super::restore::Entry>, queued: bool) {
     let Some(mut brain) = world.entity_mut(e).take::<Brain>() else { return };
     let (Some(parts), Some(tf)) = (brain.parts.take(), world.get::<Transform>(e).cloned()) else { return };
-    let t = world.resource::<SimTime>();
-    let (now, dt) = (t.now.as_secs_f64(), t.delta);
+    let (now, dt) = (crate::clocks::vanilla::time(world), world.resource::<SimTime>().delta);
     let r = tf.rotation;
     let q = crate::math::unity::euler(rsf_physics::v3(r.x, r.y, r.z));
     let mut parts = parts.into_inner();
@@ -80,8 +80,9 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         world.entity_mut(e).insert(brain);
         return;
     }
-    super::sight::perceive(world, e, ai, grids, &mut parts, pose, now);
+    if queued { super::sight::perceive(world, e, ai, grids, &mut parts, pose, now); }
     let target = super::sight::target_facts(world, e, ai, &parts.senses);
+    let is_critter = parts.critter.is_some();
     let mut h = Host {
         parts,
         nav: ai.nav.take().map(Excl::into_inner),
@@ -97,8 +98,8 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         ragdoll_now: false,
         sends: Vec::new(),
         flags: Vec::new(),
-        conns: grids.1.clone(),
-        last_attacked: world.get::<crate::combat::hurt::LastAttacked>(e).map_or(0.0, |a| a.0),
+        close_connections: None,
+        last_attacked: world.get::<crate::combat::hurt::LastAttacked>(e).map_or(0.0, |a| crate::clocks::vanilla::at(world, f64::from(a.0)) as f32),
     };
     if brain.fsm.current.is_none() {
         match h.parts.critter.is_some() {
@@ -109,7 +110,10 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     if let Some(rec) = &restore {
         super::restore::enter(&mut brain.fsm, &mut h, rec);
     }
-    brain.fsm.tick(&mut h);
+    if queued {
+        if is_critter { h.close_connections = super::critter::close_connections(world, &brain.fsm, h.pose.0, now as f32); }
+        brain.fsm.tick(&mut h);
+    }
     h.agent_tick();
     h.montage_tick();
     if let Some(p) = h.asleep_pose([tf.position.x, tf.position.y, tf.position.z])

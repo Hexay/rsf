@@ -49,6 +49,7 @@ namespace Rsf.Tap
             "BaseCorpse.SetupRigidBody", "EngineStorage.OnModuleDamaged", "ModularCar.PropagateDamageToModules",
             "State_Roam.TrySetRoamDestination", "Trans_RandomChance.OnStateEnter",
             "Trans_ElapsedTimeRandomized.OnStateEnter", "State_AnimalMontageLoop.OnStateEnter",
+            "State_PlayRandomAnimation.OnStateEnter",
             "RustNavMeshAgent.SampleConnectedPositions", "SenseComponent.Hurt", "State_Dead.StartRagdoll",
             "EggHuntEvent.SpawnEggs", "EggHuntEvent.GetRandomSpawnPoint", "EggHuntEvent.SpawnEggAtPoint",
             "EggHuntEvent.OnEggCollected", "CollectableEasterEgg.ServerInit",

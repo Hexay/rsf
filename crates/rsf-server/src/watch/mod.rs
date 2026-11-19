@@ -98,11 +98,12 @@ impl Watch {
 pub fn frame(world: &World) {
     let Some(w) = world.get_resource::<Watch>() else { return };
     let clock = world.resource::<SimTime>();
-    let (f, tt) = (clock.frame, clock.seconds());
+    // records carry vanilla's Time.time, so `statediff --watch` pairs a replay's frames exactly
+    let (f, tt) = (clock.frame, crate::clocks::vanilla::time(world) as f32);
     if !w.spec.due(f, tt) {
         return;
     }
-    let info = SaveInfo::disk(tt, f);
+    let info = SaveInfo::disk(clock.seconds(), f);
     // vanilla's clock in a replayed window (statediff --watch --by vt); held frames have none
     let window = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.frame_origin.is_some());
     let vt = window.then(|| crate::clocks::frames::vanilla_now(world)).flatten();

@@ -1,0 +1,30 @@
+note = "repro animals.txt r5 (warm vanilla), FsmQueueTap fsm_skip + Gen2PhaseTap (interest) + PRA site, watch on rabbits/squirrels in source"
+source = "out/botfarm/npc47/r5"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+
+[files]
+"probe.jsonl" = "268e75ea07aa47b74e302aeb0d2ac8b70dd7a2579a014a897b418570564ab78a"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "3072330b781f48f7d7e70c251fb05e352462e1988a204c0fd73261cf0d636baf"
+"tap.jsonl" = "996d9547d77deefab2cc2392dbaa98ca74bcb53bf42de302b7f000848ccd372a"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "f800eed2d31bb05829d7f883f172fd4d5f63ed9f347b73d1c5fe8ac469a7ef05"
+"window.end.sav" = "f85809e0d97f2b005623bd45989603614d8eb3fbe80a94a8b49552ce5f3b3608"
+"window.navmesh" = "f3fa64b71c213c9d0b31ae1315a97260a3990c9aaef6e8485032ea503c2aa203"
+"window.sav" = "1a6337b4b4de4aa56f4dc3a7613e6569535918aaf5714ed8c915c3ab0a53d608"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 50
+absent = []
+causes = []

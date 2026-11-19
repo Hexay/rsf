@@ -828,8 +828,13 @@ replay statediff --watch <vanilla watch.jsonl | dir> <ours watch.jsonl | dir> [-
     [--around N | --series all|diff [--max 200]] [--ent <vanilla id>] [--field <path> | --static <path>]
 ```
 - Pairing: `--by t` (default) puts each vanilla frame against ours' last frame at or before its
-  `tt`, at most `--tol` s earlier (exact under `+rsf.framegrid 1`). `--by vt` does the same on
-  ours' `vt` (held frames never pair; ours without `vt`: as `t`). `--by frame` uses ours' frame =
+  `tt`, at most `--tol` s earlier (exact under `+rsf.framegrid 1`). Ours' `tt` is vanilla's
+  `Time.time` (`clocks::vanilla::time`), not `SimTime`: a replay holds the window shut by both
+  save gaps (`save_gap::preroll`), so from the opening ours' clock runs `open − origin + lag`
+  ahead (~70 ms on ai11/ai12; the frame grid's own offset). Ports comparing restored vanilla
+  timestamps with the clock read `clocks::vanilla::time` (Gen2 brains do). `--by vt` does the
+  same on ours' `vt` (`clocks::frames::vanilla_now`; held frames never pair; ours without `vt`:
+  as `t`). `--by frame` uses ours' frame =
   vanilla's + `--offset` (det runs). Ids go through `--idmap`, defaulting to `idmap.json` beside
   ours' file, then to identity.
 - Compared as in § Diff engine: statediff's leaves, ulps and `data/statediff-allow.toml` (root =

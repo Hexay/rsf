@@ -1,0 +1,31 @@
+note = "repro animals.txt, watch on rabbits/squirrels (watch.jsonl in source), critter roam probes"
+source = "out/botfarm/npc46/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+frame_grid = true
+
+[files]
+"probe.jsonl" = "a9a6f6ca43cb22caae3b4acea89fcfa83d24c39c31aebfc6d16520f7a84dd1b1"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "73fd24708710a9dc793363f2ba6e77566d4389e47415eefa3485546265321ecb"
+"tap.jsonl" = "e6ad5520e64b365e49eac9e4d8bc551f22616c144e5d50ae823e912d2bca57c4"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "8782dadaa1c990f058112767ab9ca0d8019f4bf6ed1c540e58b128ca687fbca5"
+"window.end.sav" = "9322bf9baa81059c7f9b848c67248578642203f055a8e7427d66c6a256941bb5"
+"window.navmesh" = "7ec517c3a974753d2a810b72d93bb13e20001bf88aa52390ca406c753ecde224"
+"window.sav" = "8c0526f0a68d4c2b3f832d780bcdd9ee19f123a88ab960bc691af4737b0e265a"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 62
+absent = []
+causes = []

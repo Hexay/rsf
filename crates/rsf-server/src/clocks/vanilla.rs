@@ -1,0 +1,39 @@
+//! Vanilla's `Time.time` in a replayed window. The replay holds the window shut by both save gaps
+//! (REPLAY.md § World-state diff), so from the opening ours' clock runs `open − origin + lag` ahead
+//! of vanilla's — the frame grid's offset (`grid::start`) — and before it vanilla's stands at its
+//! opening (`frame_origin`). Frame-phase ports (Gen2 brains) read this, not `SimTime`. Live: `SimTime`.
+
+use bevy_ecs::prelude::*;
+
+use crate::gather::pins::SpawnPins;
+use crate::sim::SimTime;
+
+/// Ours' clock minus vanilla's from the window's opening.
+#[derive(Resource, Debug, Clone, Copy)]
+pub struct Shift(pub f64);
+
+/// At the window's opening (`populate::pinned::start_clock`), when the pins carry vanilla's origin.
+pub fn start(world: &mut World) {
+    let Some(c) = world.get_resource::<SpawnPins>().map(|p| &p.clocks) else { return };
+    let Some(origin) = c.frame_origin else { return };
+    let shift = world.resource::<SimTime>().now.as_secs_f64() - origin + c.frame_lag;
+    tracing::info!("vanilla clock: ours runs {shift:.4}s ahead from the opening");
+    world.insert_resource(Shift(shift));
+}
+
+/// Vanilla's `Time.time` now.
+pub fn time(world: &World) -> f64 {
+    let now = world.resource::<SimTime>().now.as_secs_f64();
+    if let Some(s) = world.get_resource::<Shift>() {
+        return now - s.0;
+    }
+    match world.get_resource::<SpawnPins>().and_then(|p| p.clocks.frame_origin) {
+        Some(origin) => now.min(origin),
+        None => now,
+    }
+}
+
+/// A `SimTime` instant (another system's stamp) on vanilla's clock.
+pub fn at(world: &World, sim: f64) -> f64 {
+    world.get_resource::<Shift>().map_or(sim, |s| sim - s.0)
+}

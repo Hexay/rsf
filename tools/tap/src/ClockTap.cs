@@ -75,6 +75,7 @@ namespace Rsf.Tap
             Patch(typeof(BaseHelicopter), "DelayedImpactDamage", nameof(HeliImpactPrefix));
             Debug.Log($"[rsf-tap] clock: {patched} methods patched");
             HerdTap.Arm(harmony);
+            FsmQueueTap.Arm(harmony);
             InventoryClockTap.Arm(harmony);
             TodClockTap.Arm(harmony);
         }
