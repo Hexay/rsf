@@ -240,6 +240,15 @@ offline in milliseconds (no vanilla, no replay, no gate).
   A port skips what it can't model (class not ported — reached only when dispatched to —, physics,
   graph at the cap) and says why in the table. `Port::normalize_static` maps a vanilla static to
   what the port models (rsf-io: the powergrid inputs → `powerline_energy`).
+- rsf-server (research/port-harness-design.md): `crates/rsf-server/tests/vectors.rs` over
+  `data/vectors/server/<system>/`; filter `RSF_VECTORS=<T.M>`, `RSF_VECTORS_SHUFFLE=<seed>` (order
+  leak check). Pre nodes load from their `save` like a live server's save (`SpawnPins::live_save`,
+  awake players), invokers come from `#[hit]`/`#[port]`; post is compared as save-proto leaves.
+  Needs out/truth/26139947 and the m2 map, else every vector skips. `known.txt` (`<fn> <src> #
+  why`) lists explained fails: reported KNOWN, test green, still fails for `porttags select
+  --vectors` (REPLAY.md § Selective gate); the test says when one passes again. Excludes:
+  `data/vector-probes/server/exclude.txt` (bare glob = never compared; `state: <glob>` = graph only;
+  a `Class::*` glob matches statics only, never node fields).
 
 ## World check (T4)
 

@@ -545,6 +545,20 @@ a full green gate is stamped. `tools/merge-verify.sh` (`FULL=1`) and `tools/merg
 run the full set on master, which catches what the name graph misses (trait dispatch, closures
 stored and called elsewhere, a bare common name used outside its file).
 
+**VECTORS** (port harness, research/port-harness-design.md § 6.1): fixgate's test stage sets
+`RSF_VECTORS_STATUS`, so `crates/rsf-server/tests/vectors.rs` writes per-fn pass/fail/skip
+counts to `out/gate/<run>/vectors.json`, and `select --vectors <it>` prints `VECTORS` when the
+diff maps to tags only (no entry toml changed, not ALL) and each passes ≥ 2 vectors
+(`porttags/src/vectors.rs` `MIN_PASS`) with no fail (a known.txt fail counts) or skip. Fixgate
+then skips regress. A change outside port fns, to a fn without vectors or with a failing one
+selects as above. `FULL=1` (merges) ignores it.
+
+**Vector-Skip** (§ 6.2): `porttags lint` also fails a port tag new since merge-base(`--base`,
+HEAD) that `out/census/*.json` shows vanilla calling and that has no
+`data/vectors/server/**/<T.M>.jsonl`. Capture vectors (PROBES.md § Vectors), or put
+`Vector-Skip: <T.M>: <why>` (reason required) in a commit message since the merge-base. Without a
+census the check is skipped with a note.
+
 ### Pins ratchet (`porttags pins`, `data/pins.toml`)
 
 Each `rsf.pins` section the server reads (`porttags/src/pin_sections.rs`: the keys of
