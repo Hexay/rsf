@@ -25,7 +25,7 @@ max_differ = 52
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 2
-max_state_diffs = 389
+max_state_diffs = 386
 absent = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.toptier @ -: -",

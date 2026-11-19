@@ -23,11 +23,11 @@ console = false
 "window.sav" = "b99c6f6fe2401e8495cd8cc08a44518dd5a7f208e300e6721804dbe9082be471"
 
 [expect]
-max_differ = 52
+max_differ = 47
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 166
+max_state_diffs = 158
 absent = [
     "rpc broadcastsignalfromclient missing rpc client_remotecancelledgesture @ legacybow.entity: -",
     "rpc itemcmd extra destroy legacybow.entity @ -: -",
@@ -63,6 +63,10 @@ absent = [
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: player hurt: # type # health #.# [player #]",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
+    "ConsoleCommand missing rpc updateloot @ -: player hurt: # type # health # [player #]",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
+    "rpc rpc_pickupstart missing update @ strobelight: StrobeLight.SetStrobe: IsVisible(#.#)",
+    "rpc setstrobe missing update @ strobelight: StrobeLight.SetStrobe: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -75,7 +79,6 @@ causes = [
     "ConsoleCommand missing effect electric-spotlight-reorient @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateloot @ -: player hurt: # type # health # [player #]",
     "rpc bowreload extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc bowreload missing rpc clientongamestarted @ compound_bow.entity: -",
     "rpc broadcastsignalfromclient extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -88,10 +91,8 @@ causes = [
     "rpc rpc_equip extra rpc forcepositiontoparentoffset @ locker.campermodule: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_freecratetimer missing effect electric-spotlight-reorient @ crate_underwater_advanced: DoDemolish rejected: CanDemolish",
     "rpc rpc_openlocker extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_openstorage extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_pickupstart missing update @ strobelight: StrobeLight.SetStrobe: IsVisible(#.#)",
     "rpc rpc_requestresetgame missing destroy pooltable.deployed @ pooltable.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_stringholdstatus missing destroy pooltable.mountable @ compound_bow.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -99,7 +100,6 @@ causes = [
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: RPC # rejected: MaxDistance(#)",
     "rpc serverfractionalreloadinsert extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack ReloadHack: Fractional reload not allowed (bow_hunting.entity)",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
-    "rpc setstrobe missing update @ strobelight: StrobeLight.SetStrobe: IsVisible(#.#)",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing destroy generic_world @ industrialconveyor.deployed: RPC_WantsMount: not mounted in the recording [user #]",

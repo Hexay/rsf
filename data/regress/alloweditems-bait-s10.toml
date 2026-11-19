@@ -24,11 +24,11 @@ console = false
 "window.sav" = "62d470d5944d650569b1580cb598c57003684f9f1df82a7c7dba94d402206b50"
 
 [expect]
-max_differ = 56
+max_differ = 54
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 139
+max_state_diffs = 133
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: -",
@@ -74,6 +74,8 @@ absent = [
     "rpc sv_requestfile missing update @ waterpistol.entity: -",
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
@@ -96,7 +98,6 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn dartboard.mountable @ -: -",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc clentitythrow extra update @ jackhammer.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
@@ -112,7 +113,6 @@ causes = [
     "rpc moveitem missing destroy player @ -: PartyBalloon.LockBalloon: CanUpdateSign",
     "rpc reload missing spawn 2module_camper @ lr300.entity: AntiHack ReloadHack: Request skipped (lr#.entity)",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
-    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_pickupstart extra destroy boomboxportable.weapon @ woodbox_deployed: -",
     "rpc rpc_pickupstart missing destroy player @ latex_balloon.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_pickupstart missing spawn player @ fishtrophy.deployed: -",

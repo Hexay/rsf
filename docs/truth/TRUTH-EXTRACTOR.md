@@ -93,8 +93,8 @@ no C# per question.
   bits, `"nan" "inf" "-0"`), `edges` (f32 specials), `ulps = N` with `around = [...]` or `live =
   "keys[].time"` (a path on `this`) — expanded as a product × `count`; drawn per row `range`,
   `log10`, `bits` (any f32/i32 pattern), `between = [i, j]`, `plus = i` (+ inner draw), `same`,
-  with `zero`/`neg` probabilities. Examples: `curve-*.toml` (gf22's CurveOracle, reproduced bit for
-  bit), `tod-celestials.toml` (set/read).
+  with `zero`/`neg` probabilities. Examples: `curve-*.toml` (native `AnimationCurve.Evaluate`:
+  live Climate curves, random two-key curves), `tod-celestials.toml` (set/read).
 - **Run** `SERVER_DIR=<your clone> task oracle:run [NAMES="a b"]` (background; `tools/oracle-run.sh`):
   `oracle spec` → one truth-only boot (`RSF_TRUTH_ONLY=oracle`, `RSF_ORACLE_IN`, world 1000/12345,
   port 28955, mod in `out/truth-stage/oracle/bin`) → `out/truth-stage/oracle/run/oracle.<name>.jsonl`

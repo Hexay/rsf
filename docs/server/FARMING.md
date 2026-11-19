@@ -106,6 +106,20 @@ tools/replay plant_ticks.rs → `farming::pins`): per plant uid, the times its s
 the first recorded one past its own age, 62.5 ms ahead of the snapshot (half an update batch);
 past the recording it keeps `planttick` + jitter.
 
+A restored `FarmableAnimal`'s 1 s `QueueHappinessTick` phase and health check are not saved
+either (`rsf.pins` `chicken_ticks`, tools/replay chicken_ticks.rs → `deployable::farm::pins`):
+per animal uid, its snapshots whose stats moved, `[t, health, hunger, thirst, love, sunlight]`.
+Each snapshot's hunger gives the seconds deducted since the first snapshot's last tick, so
+`t − deducted` is that tick plus the snapshot's lag behind a tick; its minimum is the grid, and
+the first snapshot on it went out in a tick's frame (the health check's `Heal`/`Hurt` update).
+When the pins' clock starts, ours' repeat moves onto that grid, `lastHappinessTick` onto the grid
+point at or before it, and the health check onto that tick. A fit stops at the first rise
+(eating, petting); an animal no client saw keeps the load's phase, and so does an ambiguous fit:
+a minimum no second estimate confirms within a tick frame, or one after the first snapshot
+(drops-backpack-s9 chicken 33699: every snapshot ~70 ms behind its tick, so the minimum was
+late and 184 ulps off; sja2-firespread-s35 36149: one estimate, 1 ulp off). New captures also record each
+`TickHappiness` job (ClockTap `happiness`, `lastHappinessTick`), not consumed yet.
+
 ## Vectors
 
 `data/vector-probes/farming.toml` + `data/scenarios/farming.txt` (planters large/small/pot, hemp

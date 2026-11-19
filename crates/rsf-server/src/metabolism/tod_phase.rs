@@ -35,6 +35,11 @@ pub enum Phase {
 
 pub fn pin(world: &World, c: &TodClock) -> Phase {
     let Some(clocks) = world.get_resource::<SpawnPins>().map(|p| &p.clocks) else { return Phase::Unpinned };
+    let loaded = c.loaded.as_deref().map(TodClock::binary);
+    if let Some(&(frac, _)) = clocks.tod_frac.iter().find(|&&(_, date)| Some(date) == loaded) {
+        tracing::info!("TOD timeFraction pinned at {} (recorded at the start save)", f32::from_bits(frac));
+        return Phase::Pinned(f32::from_bits(frac));
+    }
     if !clocks.frames.is_empty() {
         return by_frames(world, c).map_or(Phase::Unpinned, Phase::Pinned);
     }
@@ -118,6 +123,7 @@ fn by_frames(world: &World, c: &TodClock) -> Option<f32> {
             .count()
     };
     let step = 1.0 / 30.0 / PHASES as f32;
+    // Gotcha: the lowest agreeing phase, not the run's middle (measured worse on 4 of 6 entries).
     let (best, n) = (0..PHASES).map(|i| (i as f32 * step, score(i as f32 * step))).max_by_key(|&(f, n)| (n, std::cmp::Reverse((f * 1e6) as u32)))?;
     tracing::info!("TOD timeFraction pinned at {best} ({n} of {} networked dateTime samples)", samples.len());
     Some(best)

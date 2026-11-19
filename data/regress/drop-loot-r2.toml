@@ -1,0 +1,29 @@
+note = "repro drop-loot.txt: loot a dead player's backpack twice (timer reset, MaxStackable split leaves 2)"
+source = "out/botfarm/repro/r2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "c59f7063e4ab3619d99000ebc9117b213439fc5def10452cd8984f0fb8a36e8c"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "1b03a24d59e145d64c57e4e139c8222049103e6b8ad70ff72496c66966e7978b"
+"tap.jsonl" = "f4342118f5fa3744739a93522d27c92fcd58d1ccc3d30901b031ae9dcc017aef"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "c694a9fb0f4955ab86e7c87e03602f12627deead015cc89bf296d50f673c82f7"
+"window.end.sav" = "d1108ac7286216330acb6a89cf7a1a93ccb0b6f92c6184d18b7be72d4d5acf04"
+"window.navmesh" = "9435a8d8af64c942031e8ad691ec5f71803992fbeb6eedcc356c7debb4320787"
+"window.sav" = "542e166efe6fb90ac5f56fb1767d2c7f474225d6b7414b836373bdc921a0a1fb"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 13
+absent = []
+causes = []

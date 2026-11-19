@@ -1,0 +1,29 @@
+note = "repro temperature.txt (ClockTap inventory): bot in the open, by a lit campfire, away; every InventoryUpdate run pinned, container temperature exact; no tod_frac record: the TOD phase fit (60 of 256, true 163) leaves the metabolism temperature row"
+source = "out/botfarm/repro-gf20/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "0bee5b0486f9413dcdafbd89f86dcd8db8537b2169731803fe9015492e0a0162"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "62a9c176b824ccc242775b56c372dd34ff91e6333856450a8d7670326bc220aa"
+"tap.jsonl" = "c1608b7211c804cafca3e838fad83033ca5921ca593c0b10cbf903129b1fd73b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "ef998009071a6e33545d1da2c9cc1129817b67c0fb9c2411ed788a33f9afde68"
+"window.end.sav" = "bb41bb606828b48c2a837aa16579649dab5f2163ff8ee88c8891a2ccfe0045a2"
+"window.navmesh" = "001dce184385bff7c0e02dbac6ca4edb9506f1f6ff9c5d63311727cbfda5325f"
+"window.sav" = "1009e9f35a383d27d1d45a70d035451ce2ba88ebef0c8d889b0c8c3a61cf978e"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 22
+absent = []
+causes = []

@@ -99,6 +99,11 @@ pub struct Rec {
     pub item: Option<i32>,
     #[serde(default)]
     pub rid: Option<u32>,
+    /// tod_frac: `TOD_Time.timeFraction` (f32 bits) and the `dateTime` its save wrote.
+    #[serde(default)]
+    pub frac: Option<u32>,
+    #[serde(default)]
+    pub date: Option<i64>,
 }
 
 /// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
@@ -134,7 +139,12 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
     let mut out = Kinds::new();
     let mut frames: Vec<u32> = Vec::new();
     let mut runs: Vec<[u32; 2]> = Vec::new();
+    let mut tod_frac: Vec<(u32, i64)> = Vec::new();
     for r in &recs {
+        if r.clock == "tod_frac" {
+            tod_frac.extend(r.frac.zip(r.date));
+            continue;
+        }
         if r.clock == "frames" {
             runs.extend(r.tt.map(|tt| [u32::try_from(frames.len()).unwrap_or(u32::MAX), tt]));
             frames.extend(&r.dts);
@@ -195,6 +205,9 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
     let mut v = ClockTicks::new(out);
     // An older capture's anchored vehicle decays alone are not the clock hooks.
     v.set("recorded", json!(recs.iter().any(|r| r.clock != crate::decay_ticks::UNTIMED)));
+    if !tod_frac.is_empty() {
+        v.set("tod_frac", json!(tod_frac));
+    }
     if !frames.is_empty() {
         v.set("frames", json!(frames));
         v.set("frame_runs", json!(runs));

@@ -3,6 +3,8 @@
 
 use rsf_physics::{Quat, Vec3, v3};
 
+use super::unity::{cross_v, eq_v};
+
 fn normalize(v: Vec3) -> Vec3 {
     v.normalize_or_zero()
 }
@@ -15,28 +17,27 @@ pub fn look_rotation(forward: Vec3, up: Vec3) -> Quat {
 /// port: QuaternionEx.LookRotationForcedUp
 #[crate::probe::hit]
 pub fn look_rotation_forced_up(forward: Vec3, up: Vec3) -> Quat {
-    if forward == up {
+    if eq_v(forward, up) {
         return look_rotation(up, Vec3::UP);
     }
-    let rhs = forward.cross(up);
-    look_rotation(up.cross(rhs), up)
+    let rhs = cross_v(forward, up);
+    look_rotation(cross_v(up, rhs), up)
 }
 
 /// port: QuaternionEx.LookRotationNormal (no `up`)
 #[crate::probe::hit]
 pub fn look_rotation_normal(normal: Vec3) -> Quat {
-    let down = v3(0.0, -1.0, 0.0);
-    if normal == Vec3::UP {
+    if eq_v(normal, Vec3::UP) {
         return look_rotation_forced_up(v3(0.0, 0.0, 1.0), normal);
     }
-    if normal == down {
+    if eq_v(normal, v3(0.0, -1.0, 0.0)) {
         return look_rotation_forced_up(v3(0.0, 0.0, -1.0), normal);
     }
     if normal.y == 0.0 {
         return look_rotation_forced_up(Vec3::UP, normal);
     }
-    let rhs = normal.cross(Vec3::UP);
-    look_rotation_forced_up(-normal.cross(rhs), normal)
+    let rhs = cross_v(normal, Vec3::UP);
+    look_rotation_forced_up(-cross_v(normal, rhs), normal)
 }
 
 /// `Quaternion.eulerAngles` (Unity's ZXY order), degrees in [−0.0057, 360.0057).

@@ -25,7 +25,7 @@ max_differ = 66
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 2906
-max_state_diffs = 676
+max_state_diffs = 675
 absent = [
     "rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -150,6 +150,7 @@ absent = [
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect pistolbullet @ -: -",
     "rpc rpc_open_dashboard missing rpc rpc_openlootpanel @ mlrs.entity: -",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -192,7 +193,7 @@ causes = [
     "rpc rpc_reqequiphood missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_wantsdismount missing update @ catapult.entity: -",
-    "rpc rpc_wantsmount missing rpc signalfromserverex @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",

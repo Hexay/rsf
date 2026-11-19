@@ -1,7 +1,8 @@
 //! `FarmableAnimal` needs: `TickHappiness` (hunger, thirst, love, sunlight; sleeping; eating and
 //! drinking from the coop; eggs; heal/hurt), queued by a 1 s repeat from 10 s after
 //! `ServerInit`. Movement (`MoveToNewLocation`) is not ported. A restored chicken's invoke phase
-//! and timers (`lastEat`, `nextEggProduction`, …) are not saved: they start as on a server load.
+//! and timers (`lastEat`, `nextEggProduction`, …) are not saved: they start as on a server load
+//! (a replay pins the phase: `super::pins`).
 
 use bevy_ecs::prelude::*;
 use rsf_ai::math::remap_clamped;
@@ -106,6 +107,25 @@ pub fn server_init(world: &mut World, e: Entity) {
         woken_up: 0.0,
     });
     ctx::invoke(world, e, timer(Timer::HappinessTick), 10.0);
+}
+
+/// The restored animals with recorded snapshots (`super::pins`), with hunger's decay per second.
+pub(super) fn restored(world: &mut World) -> Vec<(Entity, Vec<[f64; 6]>, f64)> {
+    let es = crate::entity::net_cached::with_query::<Entity, (With<Happiness>, With<Restored>), _>(world, |q, w| q.iter(w).collect::<Vec<_>>());
+    es.into_iter().filter_map(|e| Some((e, super::pins::snapshots(world, e)?, w(fields(world, e).hunger) / 3600.0))).collect()
+}
+
+/// A replay's pins: the 1 s repeat onto vanilla's grid through `origin` (sim seconds),
+/// `lastHappinessTick` on the grid point at or before it, the health check on `health`'s tick.
+pub(super) fn rephase(world: &mut World, e: Entity, origin: f32, health: Option<f32>) {
+    let now = ctx::now(world);
+    let next = origin + (now - origin).ceil();
+    let Some(mut h) = world.get_mut::<Happiness>(e) else { return };
+    h.last_tick = origin + (h.last_tick - origin).floor();
+    if let Some(t) = health.filter(|&t| t >= next) {
+        h.next_health = t - 0.5;
+    }
+    ctx::invoke(world, e, timer(Timer::HappinessTick), next - now);
 }
 
 /// `QueueHappinessTick` (the needs queue runs the job this frame), then the next repeat.

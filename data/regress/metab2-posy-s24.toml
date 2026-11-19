@@ -28,7 +28,7 @@ max_differ = 26
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1079
-max_state_diffs = 67
+max_state_diffs = 66
 absent = [
     "ConsoleCommand missing effect pistolbullet @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect pistolbullet @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

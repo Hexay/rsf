@@ -24,11 +24,11 @@ console = false
 "window.sav" = "53c27a85c3883f867d6ba70f6c8ce0b3290d1ab2b1989abeb10bad749b5ed7c1"
 
 [expect]
-max_differ = 57
+max_differ = 48
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1793
-max_state_diffs = 664
+max_state_diffs = 658
 absent = [
     "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: -",
@@ -42,11 +42,17 @@ absent = [
     "ConsoleCommand missing effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing effect generic1 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc trycreateteam missing rpc client_domugshot @ relationship_manager: -",
+    "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc client_domugshot @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "rpc reqlighttoggleentity missing rpc client_domugshot @ -: -",
+    "rpc rpc_keepalive missing rpc client_recievelocalrelationships @ -: -",
+    "rpc rpc_pickupstart missing rpc client_domugshot @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_pickupstart missing rpc client_recievelocalrelationships @ fluidswitch: -",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
-    "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
@@ -55,9 +61,7 @@ causes = [
     "ConsoleCommand missing destroy paintballgun.entity @ -: bite # → #: target not spawned",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing effect pool-table-rack @ -: -",
-    "ConsoleCommand missing rpc client_domugshot @ -: -",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -82,12 +86,8 @@ causes = [
     "rpc playerattack missing effect lock.code.updated @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc updateditemcontainer @ player: player hurt: # type # health #.# [player #]",
     "rpc reload missing effect electric-spotlight-reorient @ paintballgun.entity: RPC #: IsActiveItem failed",
-    "rpc reqlighttoggleentity missing rpc client_domugshot @ -: -",
     "rpc requestanimalstats missing update @ cow: -",
-    "rpc rpc_keepalive missing rpc client_recievelocalrelationships @ -: -",
     "rpc rpc_pickupstart extra destroy woodbox_deployed @ woodbox_deployed: -",
-    "rpc rpc_pickupstart missing rpc client_domugshot @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_pickupstart missing rpc client_recievelocalrelationships @ fluidswitch: -",
     "rpc rpc_requestcancelgame missing effect pool-table-rack @ pooltable.deployed: -",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",

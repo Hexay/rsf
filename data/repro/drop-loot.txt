@@ -1,0 +1,25 @@
+# botfarm repro script (docs/net/REPRO.md): loot a dead player's backpack
+# (DroppedItemContainer.RPC_OpenLoot / PlayerStoppedLooting). Die holding four stacks, kill the
+# corpse (`clear`: its DropItems spawns item_drop_backpack), respawn, come back, take one stack
+# and end loot (removal timer reset), then take the rest (emptied: killed). Bigmap rally spot.
+teleport -256 440
+wait 2000
+give -151838493 300
+give -2099697608 300
+give 69511070 50
+give -932201673 50
+wait 1000
+console kill
+wait 3000
+clear 3
+wait 1500
+console respawn
+wait 3000
+teleport -256 440
+wait 1000
+wake
+wait 1500
+take item_drop_backpack 1
+wait 3000
+take item_drop_backpack
+wait 3000

@@ -23,12 +23,13 @@ namespace Rsf.Tap
     /// length ("dt"); dung: a livestock dung timer's start, its duration ("dt"); terrain: a player's
     /// AntiHack terrain time slice ("user", "ent", "f"). Batched per frame and dt ("ids"): spoil,
     /// FoodSpoilingWorkQueue.RunJob's lastUpdated per item uid (0 on an item's first run); needs,
-    /// LivestockNeedsQueue.RunJob's lastNeedsTick with TickNeeds' AI inputs ("flags"). Consumed
+    /// LivestockNeedsQueue.RunJob's lastNeedsTick with TickNeeds' AI inputs ("flags"); happiness,
+    /// FarmableAnimalNeedsWorkQueue.RunJob's lastHappinessTick (not consumed yet). Consumed
     /// by tools/replay clock_ticks.rs (rsf_server::clocks).
     /// </summary>
     internal static class ClockTap
     {
-        private static FieldInfo _decayTick, _spoilLast, _needsTick, _timeSinceTime, _pendingImpact;
+        private static FieldInfo _decayTick, _spoilLast, _needsTick, _happyTick, _timeSinceTime, _pendingImpact;
 
         public static void Arm(Harmony harmony)
         {
@@ -52,6 +53,8 @@ namespace Rsf.Tap
             Patch(typeof(MonumentBlocker), "DecayTick", nameof(DecayPrefix));
             Patch(spoil, "RunJob", nameof(SpoilPrefix));
             Patch(needs, "RunJob", nameof(NeedsPrefix));
+            _happyTick = AccessTools.Field(typeof(FarmableAnimal), "lastHappinessTick");
+            Patch(typeof(FarmableAnimal.FarmableAnimalNeedsWorkQueue), "RunJob", nameof(HappinessPrefix));
             _hourCheck = AccessTools.Field(typeof(NPCVendingMachine), "lastHourCheck");
             _canPrice = AccessTools.PropertyGetter(typeof(NPCVendingMachine), "CanApplyDynamicPricing");
             Patch(typeof(NPCVendingMachine), "HourCheck", nameof(HourPrefix));
@@ -73,6 +76,8 @@ namespace Rsf.Tap
             Debug.Log($"[rsf-tap] clock: {patched} methods patched");
             HerdTap.Arm(harmony);
             FsmQueueTap.Arm(harmony);
+            InventoryClockTap.Arm(harmony);
+            TodClockTap.Arm(harmony);
         }
 
         /// `TOD_Sky.Instance.IsNight` (TOD_Sky lives in Assembly-CSharp-firstpass, not referenced).
@@ -281,6 +286,12 @@ namespace Rsf.Tap
             var flags = (IsNight() || entity.IsSleeping() || entity.IsResting() ? 1 : 0) | (entity.IsGrazing() ? 2 : 0)
                 | (entity.IsGrazingFromTrough ? 4 : 0) | (entity.IsDrinking() ? 8 : 0);
             Job("needs", entity.net.ID.Value, Since(_needsTick.GetValue(entity)), flags);
+        }
+
+        private static void HappinessPrefix(FarmableAnimal entity)
+        {
+            if (!RandTap.OnMain || entity == null || entity.IsDestroyed || entity.net == null || _happyTick == null) return;
+            Job("happiness", entity.net.ID.Value, Since(_happyTick.GetValue(entity)), null);
         }
     }
 }

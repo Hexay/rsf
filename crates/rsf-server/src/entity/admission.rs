@@ -128,6 +128,7 @@ pub fn connected_players_update(world: &mut World) {
     for &e in &admitted {
         super::loading::enter_game_of(world, e);
     }
+    crate::metabolism::pins::run_deferred(world);
     crate::metabolism::update::update_metabolism(world, &alive);
     crate::modifiers::update_modifiers(world, &alive);
     for e in in_game {

@@ -85,6 +85,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     if world.get::<super::trees::Billboard>(e).is_some()
         && let Some(tf) = world.get::<super::Transform>(e).copied()
     {
+        crate::gather::tree_addition::try_kill(world, e);
         super::trees::on_tree_destroyed(world, net.id, tf.position);
     }
     if let Some(s) = world.get::<super::spawn::Spawnable>(e).copied() {

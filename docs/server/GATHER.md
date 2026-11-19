@@ -78,7 +78,10 @@ spawned or restored outside a death (`entity.spawn boar.corpse`) gets its dispen
 `lifecycle::server_init` (`animal::corpse::server_init`); a tree spawned after load joins
 `TreeManager` and sends `CLIENT_TreeSpawned` (`entity::tree_spawn`).
 `TreeEntity`: TreeMarkerData X markers (networked `TreeMarker`), marker hits ×(1 + 0.125·level),
-crack sounds, birds (`SeedRandom`), `TreeFall` + kill 2.5 s later. `OreResourceEntity`: the
+crack sounds, birds (`SeedRandom`), `TreeFall` + kill 2.5 s later; tree additions
+(`gather::tree_addition`: oak_b/c/e's natural beehive drawn at `ServerInit`, unsaved, `Die()`d
+with the tree, its `OnDied` spawns a bee swarm — `BeeSwarmAI` not ported; a replay's are pinned
+unsaved world entities, linked to their tree by spawn point at startup). `OreResourceEntity`: the
 hotspot minigame (first hit counts as a hotspot hit, the next spot on the same ray 0.25 s later,
 then turned sideways; hits within 1.5 × 0.15 m chain ×1.5…×3), `PlayBonusLevelSound`,
 `bonus_fail`; `StagedResourceEntity` stages networked with health. Hotspot-bypass tools
