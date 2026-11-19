@@ -102,7 +102,7 @@ binary() {
 
 # Outcome per label|entry: "VERDICT numbers" (numbers = the line between the name and " —" / " [").
 declare -A out
-verdicts() { grep -E '^(PASS|FAIL|ERROR|MISSING) ' | sed -E 's/ \[[0-9.]+s\]$//'; }
+verdicts() { grep -E '^(PASS|FAIL|ERROR|MISSING) ' | sed -E 's/ \[[0-9.]+s( cached)?\]$//'; }
 parse() { # label < verdict lines
   local v e rest
   while read -r v e rest; do out["$1|$e"]="$v $(echo "$rest" | sed -E 's/ — .*$//; s/ \(see .*$//')"; done
