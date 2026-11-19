@@ -563,9 +563,8 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
    now): `BOTFARM_REPRO_RUN=repro-gf4 botfarm repro up --server-dir …/26139947-gf2 --port 29460`.
    The `rsf_server::building` debug line in `socket_mod_overlap::sphere_check` names the
    colliders a SphereCheck hit.
-3. Side findings from the repro windows (not mine to fix): `clear`'s `entid kill` of a
-   `beehive.natural` destroys it in vanilla, not in ours (r11 #36); a respawn after `--reset` sends
-   extra `destroy(other)` in ours (r3 #2).
+3. Side findings: gone (gf24 re-replay at 8857f79e, out/truth-stage/gf24/r3, r11). r11 #36/#38
+   (hive dies with its oak) 2 differ → 0, fixed by 4ad27f92 (tree additions); r3 0 differ.
 5. **AntiHackPadding** (gathering research #14): ours lacks vanilla's overrides (SurveyCrater
    and BaseNPC2 2, PlayerCorpse 0.9, NaturalBeehive and DoorCloser 1, ServerGib 3, Shield 0.75
    or 3 for a bot's, Chandelier length + 0.25) and a mounted player's = its seat's
@@ -584,7 +583,7 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
    (`replay randdiff <entry>/rand.jsonl <last-dir>` for both runs.) The bullet flesh effects did
    not vanish: the shifted draws gave them other names. Both entries are accepted with this
    evidence; the full set otherwise passes, about 35 entries better (ai8-hunt differ 16→9,
-   ai9-bears 34→28). Left: Chandelier (length + 0.25) and a bot's Shield (3).
+   ai9-bears 34→28). Chandelier and a bot's Shield: done (56bf2efb).
 6. **Farm draws under lockstep: done** (fix-gatherfarm6). Before: under `+rsf.lockstep` the farm
    drew from its own stream (only a pinned `SiteRng::Unity` was copied in), so none of vanilla's
    371 farm census draws were made on vanilla's state, and every `with_farm` call was a
