@@ -87,8 +87,8 @@ impl Spawner {
     }
 }
 
-/// Builds the spawner and registers the save's spawnables; with no save, the initial fill.
-pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, loaded_save: bool) {
+/// Builds the spawner and registers the save's spawnables; a fresh world fills in [`initial_fill`].
+pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers) {
     let prefabs = world.resource::<Prefabs>().clone();
     let checks = defs.checks.clone();
     let known: Vec<(u32, String)> = prefabs.iter().map(|p| (p.id, p.path.clone())).collect();
@@ -168,7 +168,14 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
     enforce_limits(world, &saved);
     if world.get_resource::<SpawnPins>().is_some_and(SpawnPins::pins_world) {
         pinned::init(world);
-    } else if !loaded_save {
+    }
+}
+
+#[crate::probe::hit]
+/// port: SpawnHandler.InitialSpawn — its populations' half, a fresh world's only: after
+/// SpawnMapEntities, before the groups' half (`spawn_group::tick::initial_spawn`).
+pub fn initial_fill(world: &mut World) {
+    if !world.get_resource::<SpawnPins>().is_some_and(SpawnPins::pins_world) {
         fill::initial(world);
     }
 }

@@ -823,6 +823,57 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc52 (not gated; ungated push; base origin/master 2c152874)
+
+- Goal 1, spawn order, done. The fresh fill moved out of `Sim::new`: `populate::initial_fill`
+  runs after `map_spawn::spawn_fresh` in `install_free` (and in lockstep `install` for a fresh
+  world). Population children now spawn at Spawn (`fill::place(…, true)`). CreateImportantEntities
+  (`start::create_important_entities`: net_global, then the powergrid manager and powerlines) runs
+  after InitialSpawn on a fresh world (`start::boots_fresh`); `Sim::new` still makes them otherwise.
+- Verified: vanilla det fresh boot `out/npc51/vfresh` vs ours `tmp-npc52/ours-fresh.sh` →
+  `out/npc52/ours3` with `replay spawndiff`. Ids 1025–1468 now match (444 takes; before this branch
+  ours' map ids started at 2120). The first divergence is at 1469: the bandit shopkeeper's
+  `PlayerInventoryProperties.GiveToPlayer` gives 5 kit items in vanilla (shirt.collared, pants,
+  shoes.boots, burlap.gloves, mask.bandana) and 4 in ours (no burlap.gloves). After that ours runs
+  2 ids behind until PostMapEntitySpawn. Also: the boat_shopkeeper takes an id in ours where
+  vanilla has a kit item. The population fill then diverges on RNG (drift +3…+26 from 1515).
+- PostMapEntitySpawn (`entity/map_post.rs`; part of goal 3): ElevatorStatic gets its floors
+  (`update_floor_positions`, ElevatorStatics straight below a top floor, bottom first) and the top
+  floor's lift (3 lifts, same positions as vanilla). ElevatorStatic's template child is no longer
+  spawned at ServerInit (`children::spawn_for`). The static MicrophoneStand's IO child spawns at
+  stand + (0, 0.02, 0), parented on the stand. Order matches vanilla: 3 lifts then the mic IO (ours
+  1501–1504, vanilla 1503–1506).
+- Goal 2 (post-spawn flags/health), partly done. Tool: scratch `cmpstate.sh` (mapspawn.json vs
+  ours' `+rsf.watch` frame 1, joined by prefab + position; `replay watch --field
+  baseEntity.flags,baseCombat.health`). Fixed (`entity/init_flags.rs`): CardReader access level
+  (scene `accessLevel` is only in mapspawn's flags: `scene_access_level`, also sets the save's
+  `accessLevel`), NPCAutoTurret On|Reserved1, ElevatorStatic Reserved8|Reserved1=StaticTop,
+  InvisibleVendingMachine Reserved11 (`attach_shopkeepers`, NPCShopKeeper.PostInitShared).
+  ElevatorStatic and MicrophoneStand joined `events::RAW_FIELD_TYPES`, so their prefab fields are
+  readable. Still open:
+  - DoorManipulator: vanilla 0 (also at det-end), ours On. Vanilla's `FindDoor` (Vis 1 m, layer
+    2097152) finds no door for the 25 map manipulators. Probe `DoorManipulator.FindDoor` with
+    callees on a vanilla fresh boot before changing ours' `io::door::find_door`.
+  - Recycler (static, Green): vanilla Reserved11, ours 0. `io::grid_queue::server_init` returns
+    before `recycler_refresh` when the prefab has no `recycler_type` (truth has "Green" as a
+    string) or the target check fails. `+rsf.trace` `Recycler.Server_RefreshPowergridState`.
+  - Shopkeeper health: vanilla Random.Range(50, 60) (BasePlayer.StartHealth; HumanNPC/Scarecrow/
+    BasePet override it). Ported in `npc::spawn::start_health`, but map shopkeepers don't go
+    through `npc::spawn::spawned` (ours still 10000): find their Combat insert.
+  - OilSwitchBroadcast health 0 vs none (no Combat in ours).
+- Goal 3 (IO): ConnectedSpeaker already has a node (`Kind::Plain`). Its 7 scene wires stay
+  unlinked, and so do the 14 ElevatorStatic ones (no `of_type` kind) and the 2 TimerSwitch →
+  alarmsound ones: 143/166. The mic stand's speaker chain (`MicrophoneStand.PostMapEntitySpawn`:
+  OverlapSphere 128 m, each speaker's nearest stand, mic IO → speakers in overlap order) is not
+  ported. To read vanilla's actual chain, `replay sav near <det-end.sav> 498 -394 130 --prefab
+  speaker` now prints `out=[id:slot…]`. ElevatorStatic node: `Kind::Elevator` with 2 inputs,
+  passthrough = Reserved3, and CallElevator through the top floor's `floorPositions`. Not done.
+- Goal 4 (fresh minedungeon) not started.
+- Guard (filtered regress): all 5 pass. ai7-roam, combat-kill-s3, ballista-r2 and
+  join-metab-alive are unchanged. clocks-s5 is better by one (state≠ 385 vs 386; not
+  `--update`d). Harness worlds (no spawn populations in Content) still make net_global in
+  `Sim::new`: the tests' fixed player ids rely on it.
+
 ## fix-npc51 (not gated; ungated push; base origin/master a4b53a94)
 
 - Fresh-world map entities (npc50 gap 1) ported: `entity::map_spawn::spawn_fresh` from
