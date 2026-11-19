@@ -137,6 +137,18 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     spawned included; tools/replay probe_hurt.rs) — a speed-toggled trigger takes a new NPC only
     in a step where vanilla entered one (`hurt_pins::npc_may_enter`). One-sided: never refuses an
     enter vanilla made. Players are not gated (no case seen).
+  - Batch 37 (wave-attrib +1s on fix-vehicles39-pin): clocks3-loot-s30 / worlditem-spoil fixed
+    (654f3d5e): a step's pinned poses are stamped ~6 ms after it (clocks3 heli 32037: enter
+    55.2801, vanilla kill +3 ms, pose 55.2859), so ours' same-frame `OnTick` kill saw the pose
+    before (attackerDistance 0.7995 vs vanilla's 0.8095: the heli's 1 cm x jitter); poses within
+    `STEP_STAMP_LAG` (10 ms) now apply in a stepped frame. Also phase-terrainslice-s1 55 → 51.
+    Not vehicles44: life-seconds-s2 (33, CooldownHack spear) comes from vehicles40's ServerFall
+    late-invoke slot (96f6e27e): trial revert → 32/30 causes = base; first divergence player
+    22736 y 1.5 cm at frame 321 (`firstdiv` A/B). The slot is a measured port, kept; open.
+    itemact-throw-s31: a cause re-key only (same 43/582/241/41; the unported `rpc_triggeralarm`
+    at #31 is keyed by the nearest validate line). Underneath, car 38330's front trigger hurts
+    player 37171, which vanilla never did (window end health 58.28; master 48.87 = one 9.41 hurt,
+    branch 16.91 since 654f3d5e): open, no accept (ours matches vanilla on neither side).
   - Tools: the window's probe.jsonl named the car (42463, not 42295: that is a BatteringRam)
     and, through `GroundWatch.OnPhysicsNeighbourChanged` at the spawn, the deployables around
     it; bot.log timestamps showed r26's staggered bots. No tool lists a .sav's entities near a
