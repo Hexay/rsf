@@ -1,54 +1,64 @@
-# Port harness handover (harness1, 2026-11-19)
+# Port harness handover (harness2, 2026-11-19)
 
-Design: research/port-harness-design.md (§6 = user decisions, settled). Branch `fix-harness`.
-Capture side (step 2): research/harness-capture-handover.md (branch fix-harness-capture, merged here).
+Design: research/port-harness-design.md (§6 = user decisions). Branch `fix-harness`. Previous
+handover's items 1–4 are done; capture side: research/harness-capture-handover.md.
 
 ## State
 
-Step 1 done, pilot partly run. `tests/vectors.rs` green: pass 2, fail 0, skip 33; two shuffled
-runs (`RSF_VECTORS_SHUFFLE=7`) agree; bench boot ~0.9 s, vectors ms.
+`tests/vectors.rs`: pass 28, known-fail 7, skip 0 of 35 (shuffle seed 7 agrees).
 
-| fn | result | blocker |
-|---|---|---|
-| CCTV_RC.SetLookingAtPoint | 2/2 pass (full disk-save compare) | — |
-| BaseCombatEntity.DoRepair | 15 skip | awake player node (see 1) |
-| CodeLock.TryUnlock | 3 skip | awake player node (see 1) |
-| MiningQuarry.EngineSwitch | 5 skip | pre `canExtractLiquid` has no Field reader (see 2) |
-| AutoTurret.IdleTick | 10 skip | no invoker: both ports take `&mut Brain`/`&mut Turret` (see 3) |
+| fn | pass | known fail | cause |
+|---|---|---|---|
+| CCTV_RC.SetLookingAtPoint | 2/2 | — | |
+| MiningQuarry.EngineSwitch | 5/5 | — | |
+| BaseCombatEntity.DoRepair | 11/15 | #2 #15 #17 #19 | BuildingBlock `modelState`: vanilla 0 for an isolated stone foundation, ours' FoundationSide tests give 15 (`building/skin/conditions.rs`); vanilla's FindLink must miss there — probe `ModelConditionTest_FoundationSide.DoTest` |
+| AutoTurret.IdleTick | 8/10 | #1 #131 | harness: saved nodes carry only the save's euler; NPC turrets' real quaternion ≠ Euler(eulerAngles) by ulps. Fix: capture `transform.rotation` for save nodes, set `StoredRotation` from it |
+| CodeLock.TryUnlock | 2/3 | doors#2 | vanilla clears Locked, ours keeps it: not traced (whitelist / `can_interact` / RESERVED11) |
 
-No real parity bug found yet. Harness bugs found and fixed: clock must be set before loading pre
-saves (saved `x - Time.time` fields); pre saves must load as live snapshots (`SpawnPins.live_save`,
-else CCTV zoom clamps as a file load does); restore must ignore despawn-command errors of children.
+`data/vectors/server/known.txt` lists them (reported KNOWN, test green; still fails for
+`porttags select`). Drop a line when it passes (the test says so).
 
-## What's where
+Real port divergence found and fixed: `BasePlayer.Command` on a bot (`IsBot`) runs `BotCommand`,
+which sets IsDeveloper|IsAdmin (`entity/rpc.rs` `raw_command`) — vector repair#0.
 
-- `rsf_vectors::proto` (moved statediff tree + ulps; replay re-exports), `save` (leaf compare, ≤6
-  leaves listed), `run` (`load_dir`, `run_all`, outcomes), `check` (saves, kills, `Port::schema`).
-- `persist::load::spawn_records` + `entity::saved::spawn_record`.
-- `crates/rsf-server/src/vector/`: `mod.rs` Bench/ServerPort/Invoker, `arg.rs` decoding (RPC
-  `{player, read}` arg: a `player` Entity param binds its sender), `scope.rs` build/call/observe/
-  restore, `fields.rs` setters (`_health`, `_maxHealth` reader, `flags`), convars via
-  `conn::convars::get_or_set`. CCTV fields in `deployable/electric/cctv_aim.rs`.
-- rsf-port `invoker.rs`: auto invokers; `#[hit(vector = skip("why") | path::f)]`.
-- Run: `tools/locked.sh build cargo test -j 4 --profile sim -p rsf-server --test vectors --no-run`,
-  then the binary with `LD_LIBRARY_PATH=<build dir>/sim/build/steamworks-sys-*/out` (fixgate does
-  this; `cargo test` alone exits 127). `RSF_VECTORS=<substr>`, `RSF_VECTORS_SHUFFLE=<seed>`.
-- Re-extract after a capture: `target/debug/vectors out/vectors/server-<x>/probe.jsonl --out
-  data/vectors/server/<x> --cap 24 --per-shape 2` (rsf-vectors bin, save-aware).
+Harness fixes this session: awake player records load awake (`persist::sleeper::LoadAwake`, bench
+only); lockstep `StartFrame` re-based so `Time.time` = pre's clock; `spawn_records` runs the boot's
+child steps (link, colliders, `children::restored::spawn_for_records`: quarry children);
+statics resolve through convars.json `source` (`ConsoleVars::name_of_source`); exclude.txt read
+by the harness (`vector/statics.rs`, node fields by name, statics by `Type::field`; gotcha: a
+`Class::*` glob must not match node fields — it hid every field once); field registry allows
+one path per several types; readers: quarry consts + `pendingWork`, `lastAttackedTime`, `ioType`,
+turret `nextIdleAimTime`/`targetAimDir`; IdleTick hand invoker (`autoturret/vector.rs`).
+
+Callees (step 2): `vector/callees.rs` arms every probed fn as `+rsf.trace` does and records depth-1
+calls into `Observed.calls`; compared by `check::compare_calls`. No pilot vector records callees
+(the generated tomls probe one fn), so it is exercised but vacuous until probes-gen adds callee fns.
+Limit: `probed` is the union over all vectors, not per capture.
+
+run7 (in flight at handover): the whole tree with known.txt, `RSF_VECTORS_SHUFFLE=7`. Green =
+the 28/7 table holds and no state leaks between vectors; a moved outcome = a restore leak.
+
+## Measured (edit → result)
+
+`harness-run2.sh` (scratchpad): rsf-server body edit → test binary 78–132 s when the build lock is
+free (264–399 s queued behind other agents), test run 0.7 s (bench boot 0.6–0.9 s). Regress loop
+not measured this session.
+
+## WIP (uncommitted only if not in the last commit; check `git status`)
+
+- Decision 1: `porttags select --vectors <status>` prints `VECTORS` (no regress) when every changed
+  tag passes ≥ 2 vectors with no fail/skip (`tools/porttags/src/vectors.rs`); tests/vectors.rs
+  writes `RSF_VECTORS_STATUS`; `tools/fixgate.sh` wiring (export the status path, skip regress on
+  VECTORS). Not run end to end through fixgate yet.
+- Decision 2: `porttags lint` fails a new port tag (absent at merge-base) that the census
+  (`out/census/*.json`) calls and has no `data/vectors/server/**/<tag>.jsonl`, unless a commit
+  trailer `Vector-Skip: <T.M>: <why>`.
 
 ## Next
 
-1. Awake players: `spawn_records` makes every player record a sleeper (`sleeper::spawn`); vanilla's
-   pre player is awake (no Sleeping flag, no `currentLife`). Load it awake (no StartSleeping, no new
-   life story) when the record isn't sleeping, then drop the skip in `scope::build_nodes`. Unblocks
-   DoRepair and TryUnlock.
-2. Generated `state` lists are loose (capture handover): fields like `canExtractLiquid`,
-   `HopperMountType`, `clientLastAttackedTime`, BuildingBlock `_maxHealth` (vanilla 0) need a reader
-   (prefab constants), or a per-probe `ignore` key read by the harness. Consider: a pre field the
-   save covers (or client-only) should not be required — decide with the capture agent.
-3. IdleTick: hand invoker (`#[hit(vector = path)]`) building `Brain`/`Turret` from the entity.
-4. Callees: vectors with `calls` skip ("callees not traced yet"); hook `check::Trace` into
-   `probe::open`.
-5. Then pilot exit check, `task vectors` timing (< 15 s after build), and step 4 (decisions 1, 2:
-   pick K from pilot data).
-6. Docs: PROBES.md § Vectors paragraph for the server harness once DoRepair/TryUnlock run.
+1. Run fixgate once on this branch: lint (decision 2) must pass here, select must print VECTORS for
+   a diff touching only passing fns (e.g. a comment-free body edit in `cctv_aim.rs`).
+2. Docs: REPLAY.md § Selective gate (VECTORS, K=2), PROBES.md § Vectors (server harness, known.txt,
+   exclude rules), one line in FIX-AGENT-BRIEF (Vector-Skip trailer).
+3. The three known causes above; capture `transform.rotation` for save nodes.
+4. probes-gen: add the ported callees of a fn to its toml so `calls` are non-empty.
