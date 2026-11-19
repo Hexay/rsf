@@ -52,6 +52,9 @@ and run repro against it with its own port (pick from 29100 + 20·k, k unique to
   "<reason>" <names>` — never a blanket loosen — and put each in that commit's message as a
   trailer `Regress-Accept: <entry>: <reason>`: the merge driver keeps master's lower ceilings and
   `tools/merge-wave.sh` re-applies the trailers on the merged tree (REPLAY.md § Merging).
+- A new pin section or pinned method goes in `data/pins.toml`; each method added there needs a
+  trailer `Pin-Add: <Type.Method>: <why it can't be seeded>`, else fixgate's `pins` stage fails
+  (REPLAY.md § Pins ratchet). Unpinning is progress: drop the method from the file.
 - Parallel agents share one memory scope, and each rsf-server rustc takes 1–2.4 GB: take the
   shared locks as § Locks says; cargo at `-j 4`, ≤6 replays at once (fixgate's `regress run -j 6`); `vanilla` has 2 slots. Five concurrent builds swap
   for 1 h+; serialized, each takes minutes. The session scratchpad is tmpfs (counts as RAM):

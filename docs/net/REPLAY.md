@@ -545,6 +545,20 @@ a full green gate is stamped. `tools/merge-verify.sh` (`FULL=1`) and `tools/merg
 run the full set on master, which catches what the name graph misses (trait dispatch, closures
 stored and called elsewhere, a bare common name used outside its file).
 
+### Pins ratchet (`porttags pins`, `data/pins.toml`)
+
+Each `rsf.pins` section the server reads (`porttags/src/pin_sections.rs`: the keys of
+`gather::pins::Full`, through `#[serde(flatten)]`; a `…Pins` field's keys as `field.key`, e.g.
+`clock_ticks.turret`) has one entry in `data/pins.toml`: `[pins]` with the vanilla `Type.Method`s
+it stands in for (globs as in data/systems.toml; `rsre packet`/`census` mark them "pinned"), or
+`[none]` with why it replaces no method (replay plumbing, engine timing, pre-window state). Their
+union is the pinned-method count. `porttags pins [--base origin/master]` (a fixgate stage, so also
+merge-wave's `--test` gate) fails when a method is pinned in the working tree but not at the merge
+base without a commit trailer `Pin-Add: <Type.Method>: <why it can't be seeded>` in merge-base..HEAD
+(a swap counts as an add; moving a method between sections does not), and when a section is
+read but unmapped or mapped but no longer read. Removed methods are listed as progress. Seeding
+(`draws`, the per-site streams) is the alternative a trailer argues against.
+
 ### Bisect (`tools/regress-bisect.sh`)
 
 ```

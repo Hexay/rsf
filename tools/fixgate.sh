@@ -22,10 +22,11 @@ if [ "${1:-}" = --cargo ]; then
       "$@" >"$log/$name.txt" 2>&1; rc=$?
     fi
     echo "$name $([ $rc = 0 ] && echo ok || echo FAIL) $rc $(($(date +%s) - t))s"
-    [ $rc = 0 ] || { grep -E '^(error|warning)|panicked|FAILED|^test result|lacks' "$log/$name.txt" | head -n 12; exit 1; }
+    [ $rc = 0 ] || { grep -E '^(error|warning)|panicked|FAILED|^test result|lacks|UNJUSTIFIED|^  section|^porttags:' "$log/$name.txt" | head -n 12; exit 1; }
   }
   run build cargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags
   run porttags "${CARGO_TARGET_DIR:-target}/sim/porttags" lint
+  run pins "${CARGO_TARGET_DIR:-target}/sim/porttags" pins
   # shellcheck disable=SC2086
   run test-build cargo test -q -j 4 --profile sim $pk --no-run
   # Gotcha: cargo puts a -sys crate's OUT_DIR on the test loader path only inside the target dir, and

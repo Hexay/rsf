@@ -14,6 +14,7 @@ const ENTRIES: &str = "data/regress";
 const STORE: &str = "out/regress";
 const SERVER_SRC: &str = "crates/rsf-server/src/";
 const ROOT_ALL: &[&str] = &["Cargo.lock", "Cargo.toml", "rust-toolchain.toml"];
+const TOOLS_ONLY: &[&str] = &[crate::pins::MAP, "data/systems.toml"];
 /// Library code of linked crates that regress replays never run (guard: tests::bot_driver_unreached).
 pub const UNREACHED: &[&str] = &["crates/rsf-client/src/bot/"];
 
@@ -124,6 +125,8 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
             }
             Err(r) => sel.all(r),
         }
+    } else if TOOLS_ONLY.contains(&path) {
+        sel.why.push(format!("{path}: tooling data, no replay reads it"));
     } else if path.starts_with("data/") || ROOT_ALL.contains(&path) || path.starts_with(".cargo/") {
         sel.all(format!("{path} changed"));
     } else if closure.iter().any(|d| path.starts_with(d.as_str())) {
