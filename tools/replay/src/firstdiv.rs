@@ -33,6 +33,8 @@ pub struct Ctx<'a> {
     pub mode: Mode,
     pub offset: i64,
     pub tol: f32,
+    /// `--wire-tol` seconds (0.05): a send moving more than this parts the wire stream.
+    pub wire_tol: f64,
     pub pool: Names,
 }
 
@@ -41,7 +43,7 @@ type Found = Result<Vec<First>, String>;
 
 type Stream = fn(&Ctx) -> Result<Found, String>;
 
-const STREAMS: &[(&str, Stream)] = &[("spawns", spawns), ("draws", draws), ("watch", watch_stream)];
+const STREAMS: &[(&str, Stream)] = &[("spawns", spawns), ("draws", draws), ("watch", watch_stream), ("wire", crate::firstdiv_wire::stream)];
 
 pub fn main(args: &[String]) -> ExitCode {
     match run(args) {
@@ -67,15 +69,16 @@ pub fn mode_of(a: &Path) -> Mode {
 fn run(args: &[String]) -> Result<bool, String> {
     let (pos, flags) = parse_flags(args, &[])?;
     let [a, b] = pos.as_slice() else {
-        return Err("usage: replay firstdiv <vanilla dir | ours A dir> <ours dir> [--offset N] [--pos-tol M] [--names F]".into());
+        return Err("usage: replay firstdiv <vanilla dir | ours A dir> <ours dir> [--offset N] [--pos-tol M] [--wire-tol S] [--names F]".into());
     };
     let (a, b) = (Path::new(a), Path::new(b));
     let mode = mode_of(a);
     let offset = flag(&flags, "offset").map_or(Ok(if mode == Mode::Det { 1 } else { 0 }), str::parse).map_err(|e| format!("--offset: {e}"))?;
     let tol = flag(&flags, "pos-tol").map_or(Ok(0.01), str::parse).map_err(|e| format!("--pos-tol: {e}"))?;
+    let wire_tol = flag(&flags, "wire-tol").map_or(Ok(0.05), str::parse).map_err(|e| format!("--wire-tol: {e}"))?;
     let default_names = format!("{}/stringpool.json", rsf_server::config::DEFAULT_TRUTH);
     let pool = Names::load(flag(&flags, "names").unwrap_or(&default_names)).unwrap_or_default();
-    let ctx = Ctx { a, b, mode, offset, tol, pool };
+    let ctx = Ctx { a, b, mode, offset, tol, wire_tol, pool };
     match mode {
         Mode::Window => println!("firstdiv: {} / {} (window: paired by time; frames are ours')", a.display(), b.display()),
         _ => println!("firstdiv: {} / {} (ours frame = {} + {offset})", a.display(), b.display(), if mode == Mode::Ab { "A's" } else { "vanilla's" }),
