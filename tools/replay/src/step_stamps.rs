@@ -49,9 +49,12 @@ fn ours_step(grid: &[[f64; 2]], t: f64) -> f64 {
     near[1] + ((t - near[1] - 1e-6) / FIXED_DT).ceil() * FIXED_DT
 }
 
-/// Restamps every `vehicle_tracks` pose at ours' run of its step (pins' clock = warped − `origin`).
+/// Sets `fixed_grid` to the one exact phase, replacing the sampled ones (bodies.rs, probe_grid.rs:
+/// a step's records come late in its frame), then restamps every `vehicle_tracks` pose at ours'
+/// run of its step (pins' clock = warped − `origin`).
 pub fn pin(pins: &mut Value, clocks: &[Rec], origin: f64) {
     let Some(frames) = Frames::new(clocks) else { return };
+    pins["fixed_grid"] = serde_json::json!([[0.0, (frames.anchor - origin).rem_euclid(FIXED_DT)]]);
     let grid: Vec<[f64; 2]> = serde_json::from_value(pins["fixed_grid"].clone()).unwrap_or_default();
     let (mut n, mut before) = (0, 0);
     for s in pins["vehicle_tracks"].as_array_mut().into_iter().flatten().filter_map(|t| t["steps"].as_array_mut()).flatten() {
