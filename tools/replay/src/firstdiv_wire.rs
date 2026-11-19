@@ -124,9 +124,12 @@ mod tests {
     fn parts_on_order_then_timing_against_the_first_offset_then_count() {
         let a = msgs(&[(1.0, "Entities"), (1.1, "RPCMessage"), (1.2, "Effect")]);
         assert_eq!(part(&a, &msgs(&[(1.07, "Entities"), (1.17, "RPCMessage"), (1.27, "Effect")]), 0.02), None);
-        assert!(part(&a, &msgs(&[(1.0, "Entities"), (1.1, "Effect")]), 0.02).unwrap().1.starts_with("order: #1 RPCMessage / Effect"));
-        let (i, what) = part(&a, &msgs(&[(1.07, "Entities"), (1.2, "RPCMessage"), (1.27, "Effect")]), 0.02).unwrap();
-        assert_eq!((i, what.as_str()), (1, "timing: #1 RPCMessage moved +0.030s (offset +0.070s from #0)"));
-        assert_eq!(part(&a, &a[..2], 0.02).unwrap().1, "count: 3 / 2 sends, #2 Effect only vanilla/A");
+        let what = |b: &[Msg]| part(&a, b, 0.02).map(|(i, w)| format!("{i} {w}"));
+        assert!(what(&msgs(&[(1.0, "Entities"), (1.1, "Effect")])).is_some_and(|w| w.starts_with("1 order: #1 RPCMessage / Effect")));
+        assert_eq!(
+            what(&msgs(&[(1.07, "Entities"), (1.2, "RPCMessage"), (1.27, "Effect")])).as_deref(),
+            Some("1 timing: #1 RPCMessage moved +0.030s (offset +0.070s from #0)")
+        );
+        assert_eq!(what(&a[..2]).as_deref(), Some("2 count: 3 / 2 sends, #2 Effect only vanilla/A"));
     }
 }

@@ -13,6 +13,8 @@ use rsf_server::config::DEFAULT_TRUTH;
 
 use crate::events::short;
 
+type Flags = Vec<(String, String)>;
+
 const USAGE: &str = "usage: replay sav near <file.sav> <x> <z> <r> [--prefab S] [--names stringpool.json]";
 
 pub fn main(args: &[String]) -> ExitCode {
@@ -42,7 +44,7 @@ fn run(args: &[String]) -> Result<String, String> {
 }
 
 /// Only `--k` is a flag: `regress::parse_flags` takes `-k` too, which eats negative coordinates.
-fn split_args(args: &[String]) -> Result<(Vec<String>, Vec<(String, String)>), String> {
+fn split_args(args: &[String]) -> Result<(Vec<String>, Flags), String> {
     let (mut pos, mut flags) = (Vec::new(), Vec::new());
     let mut it = args.iter();
     while let Some(a) = it.next() {
@@ -137,10 +139,11 @@ mod tests {
     }
 
     #[test]
-    fn negative_coordinates_are_positionals() {
+    fn negative_coordinates_are_positionals() -> Result<(), String> {
         let args: Vec<String> = ["near", "f.sav", "-12.5", "--prefab", "box", "-3", "4"].map(String::from).into();
-        let (pos, flags) = split_args(&args).unwrap();
+        let (pos, flags) = split_args(&args)?;
         assert_eq!(pos, ["near", "f.sav", "-12.5", "-3", "4"]);
         assert_eq!(flag(&flags, "prefab"), Some("box"));
+        Ok(())
     }
 }
