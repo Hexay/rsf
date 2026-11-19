@@ -60,7 +60,7 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     let spawn = k.at.map(|t| StepPin { t, pos: k.spawn, rot: [0.0; 3], group: None });
     let last_step = (!k.moving_at_save).then(|| k.steps.back().map(|s| s.t));
     let mut ent = world.entity_mut(e);
-    ent.insert((Track(k.steps, None, spawn, None, None), super::track_sends::OwnSend::default()));
+    ent.insert((Track(k.steps, None, spawn, None), super::track_sends::OwnSend::default()));
     if !k.updates.is_empty() {
         ent.insert(UpdatePins(k.updates));
     }
@@ -73,21 +73,15 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     super::track_pins::claim_stationary(world, e, k.stationary, last_step);
 }
 
-/// The poses still to come; the last one applied (pins' clock), the velocity it implies and the
-/// one the pose before implied.
+/// The poses still to come; the last one applied (pins' clock) and the velocity it implies.
 #[derive(Component, Debug, Clone, Default)]
-pub struct Track(VecDeque<StepPin>, Option<f64>, Option<StepPin>, Option<rsf_physics::Vec3>, Option<rsf_physics::Vec3>);
+pub struct Track(VecDeque<StepPin>, Option<f64>, Option<StepPin>, Option<rsf_physics::Vec3>);
 
 impl Track {
-    /// The body's velocity while it moves (`None` at rest).
+    /// The body's velocity while it moves (`None` at rest): the `linearVelocity` the next
+    /// FixedUpdate sees, the last step's move / dt.
     pub fn velocity(&self) -> Option<rsf_physics::Vec3> {
         self.3
-    }
-
-    /// The velocity the body carried into the pose before the current one: what a FixedUpdate
-    /// sees before the step that moved it here (`linearVelocity` = the last step's move / dt).
-    pub fn velocity_before(&self) -> Option<rsf_physics::Vec3> {
-        self.4
     }
 
     /// Unseen after a recorded pose: its velocity expired.
@@ -244,19 +238,13 @@ fn take_due_steps<'a>(tracks: impl Iterator<Item = (Entity, &'a Networkable, Mut
         if let Some(&last) = steps.last() {
             let p = |s: &StepPin| rsf_physics::v3(s.pos[0], s.pos[1], s.pos[2]);
             let vel = |q: Option<StepPin>, s: &StepPin| q.filter(|q| s.t > q.t).map(|q| (p(s) - p(&q)) * (1.0 / (s.t - q.t) as f32));
-            let len = steps.len();
-            let prev = if len > 1 { Some(steps[len - 2]) } else { tr.2 };
-            tr.4 = match len {
-                1 => tr.3,
-                _ => vel(if len > 2 { Some(steps[len - 3]) } else { tr.2 }, &steps[len - 2]),
-            };
+            let prev = if steps.len() > 1 { Some(steps[steps.len() - 2]) } else { tr.2 };
             tr.3 = vel(prev, &last);
             tr.1 = Some(t);
             tr.2 = Some(last);
             due.push((n.id.0, e, steps));
         } else if tr.1.is_none_or(|m| t - m > MOVING_WINDOW) {
             tr.3 = None;
-            tr.4 = None;
         }
     }
 }

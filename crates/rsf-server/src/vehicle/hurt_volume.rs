@@ -31,8 +31,9 @@ pub(super) fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     let train = p.is("TrainCar");
     let v = if toggles { speed(world, e) } else { 0.0 };
     // BaseHelicopter.VehicleFixedUpdate: the kill triggers while `linearVelocity.y < 0`, settling
-    // jitter included (hunt-10 s27), set before the step that moves the box to the current pose:
-    // the velocity carried into the previous one. A fresh body before its first recorded pose is
+    // jitter included (hunt-10 s27), set before the step whose overlap takes the box at the current
+    // pose: the velocity carried into it (siege-wire-s4: a fresh heli's first pose turns them on,
+    // the next one was a step late for 33063 walking out). A fresh body before its first recorded pose is
     // falling (`track::Pending`); unpinned there is no body: off. With vanilla's enters probed,
     // they decide (`hurt_pins`); without, an awake body (`Reserved7` off) between poses is off.
     let heli = p.is("BaseHelicopter");
@@ -40,7 +41,7 @@ pub(super) fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     let pinned = heli.then(|| crate::populate::pinned::clock(world)).flatten().and_then(|now| super::hurt_pins::due(world, e, now));
     let unseen = heli && track.is_some_and(Track::unobserved) && !crate::base::flags::has(world, e, crate::base::flags::RESERVED7);
     let falling = pinned.unwrap_or_else(|| {
-        heli && !unseen && (super::track::falling(world, e) || track.and_then(Track::velocity_before).is_some_and(|v| v.y < 0.0))
+        heli && !unseen && (super::track::falling(world, e) || track.and_then(Track::velocity).is_some_and(|v| v.y < 0.0))
     });
     // MagnetCrane.VehicleFixedUpdate: its `OnTriggers` follow the engine.
     let engine_on = crate::base::flags::has(world, e, crate::base::flags::ON);
