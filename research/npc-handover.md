@@ -833,8 +833,11 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   ai8-roam2 38>33, ai8-hunt 10>9 still worse → pin kept.
 - FSM labels: critter idle = `PlayRandomAnimation` (class-name fallback); others matched the
   gen2_state captures already (`Startle` is serialized; basic `WaitForNavmesh` is vanilla's).
-- Regress (pinned): ai5-roam 51, ai8-roam2 33, events28-keycard 27 PASS; ai8-hunt/ai8-herd/
-  ai9-bears timed out twice under scope thrash (folio_wait, pressure ~60%): unverified.
+- Cadence (20cf6283): vanilla probe r24 (out/npc45/probes-close.toml) = one HasCloseConnections
+  per critter per ~5 s (guard evaluates every 0.5 s); ours calls it only when a guard on the
+  current chain is due (`critter::close_connections`).
+- Regress (pinned): ai5-roam 51, ai8-roam2 33, ai8-hunt 9/33, ai8-herd 34, ai9-bears 28/50,
+  events28-keycard 27: all PASS at ratchets.
 - Next: ai8-roam2/ai8-hunt live-critter divergences (aitrace vs gen2_state), then drop the
   critter pin; then npc44's 4442 probe, 4412 aitrace, RT=1; goal 3 (oil rig NPCs, NPCDwellings
   9 vs 82 real time) not started.
