@@ -30,13 +30,29 @@ DroppedItem.OnDroppedOn).
 | OnPlayerSleep / Ended | 32/27 | 34/29 | 36/31 |
 | OnServerInformationUpdated | 10 | 10 | 9 |
 
+- The RemoveSavedNumber kick raises `kicked` in bagpose-savedlaunch-s6, combat5-flame-s26, deaths3-prevlives-s3 and
+  vehicles3-deepsea: each window's vanilla.log has the same in-window "RPC Error in Server_RemoveSavedNumber" kick, so
+  the ratchet moves toward vanilla (Regress-Accept trailers on 3cbc9f44). Vanilla's list only becomes non-null through
+  Server_AddSavedNumber/AddSavedNumber (InitSavedNumbers, even for an invalid contact) or a save carrying it.
+
+OnMaxStackable gap, measured (run9 = `ref9.sh`, probe `Item.MaxStackable` stack 3; ours s3 = RSF_HOOK_CALLERS + debug
+line `stack_hooks` "at a collision enter"): vanilla 2857, ours 1441. DroppedItem.OnCollision accounts for 1237 vanilla
+vs 151 ours. Scrap overflow dropped at the crate's pivot gets ~7.6 PhysX contact enters per drop (terrain and crate),
+ours' sphere gets one. BoatAI.EnsureHasFuel → AddFuel accounts for 183 (3 boats every 4 s, refilled as they burn fuel
+driving: boats again). The rest (CanStack/MoveToContainer from loot and BetterLoot, GiveItem, ChestStackMultiplier's
+own calls on OnItemDropped 162 vs ~164) is within bot variance. So the hook port isn't missing anything here; the gap is
+physics contact fidelity (PhysX line: `item_physics/physx` `on_touches` only sees body-body pairs and never calls
+`world_item_collided`).
+
+OnEntityEnter gap, measured (run9 callers, all `TriggerBase.OnObjectAdded < OnTriggerEnter`): TargetDetection × vendors
+(turret), rhib scientists (boats), heatSource × tunnel dwellers 14 and × dungeon scarecrows 12, radiation × dungeon
+scarecrows 8 (NPC movement, no AI on ours). Left for plugins: TriggerParent × DroppedItem, TriggerParentEnclosed,
+TriggerEnsnare, TinCanAlarm detection (1–4 each; new kinds need `--host`).
+
 ### plugins43 next
-- OnEntityEnter rest (run7 detail): TargetTrigger × NPC vendors 54 (turret line), rhib scientists 67 (boats), TriggerTemperature/
-  Comfort × TunnelDweller 33/30 (dweller movement, and no Temperature/Comfort `TriggerKind`), TriggerParent × DroppedItem 3,
-  TriggerParentEnclosed 4, TriggerEnsnare 1, PlayerDetectionTrigger × TinCanAlarm 1 (new kinds need `--host`).
-- OnMaxStackable 2–4× short: vanilla calls Item.MaxStackable from many periodic sites (EntityFuelSystem fraction,
-  PercentFullStorageContainer, BaseOven, AutoTurret ammo, BuildingPrivlidge). Probe `Item.MaxStackable` with `stack = 2` in a
-  vanilla run to rank callers before porting.
+- If the PhysX line lands body-static touches, call `stack_hooks::world_item_collided` from them as well (vanilla's
+  OnCollision fires for statics with hitEntity null).
+- Small trigger kinds above.
 - OnEntityKill ProjectileWeaponMod/BaseProjectile ~3× and BaseLauncher 19/0 on ours (OnEntitySpawned too): bot gives differ
   per run, so check with RSF_HOOK_CALLERS before calling it a gap.
 
