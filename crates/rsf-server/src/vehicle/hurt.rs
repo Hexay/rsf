@@ -142,6 +142,21 @@ pub fn force_update(world: &mut World, player: Entity) {
     }
 }
 
+/// port: BasePlayer.RemovePlayerRigidbody's `RemoveFromTriggers` (StartSleeping): the player
+/// leaves every hurt trigger at once and its PhysX pair goes with the rigidbody (hunt-15 s23: a
+/// sleeper is not hurt; waking re-enters, restarting `DamageDelay`).
+#[crate::probe::hit]
+pub fn remove_from_triggers(world: &mut World, player: Entity) {
+    let Some(mut q) = world.try_query::<&mut HurtState>() else { return };
+    for mut s in q.iter_mut(world) {
+        for st in s.0.iter_mut() {
+            st.entered.retain(|p| p != player);
+            st.seen.retain(|&p| p != player);
+            st.refused.retain(|&p| p != player);
+        }
+    }
+}
+
 /// port: TriggerHurtNotChild.OnTick (`InvokeRepeating(OnTick, 0, 1 / DamageTickRate)` while
 /// occupied). Gotcha: invokes run after the physics step's every enter, so a player that
 /// step's `TriggerParent` parented on the host is spared (`parent::trigger::frame` runs first).
