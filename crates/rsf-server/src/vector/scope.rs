@@ -121,6 +121,9 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
     }
     let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
     crate::persist::load::spawn_records(world, &records)?;
+    for n in v.pre.nodes.iter().filter(|n| n.save.is_some()) {
+        hold_rotation(world, n);
+    }
     for n in v.pre.nodes.iter().filter(|n| n.save.is_none()) {
         let Some(id) = n.id else { continue };
         if entity(world, id).is_some() {
@@ -136,6 +139,18 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
         crate::lifecycle::server_init(world, e);
     }
     Ok(())
+}
+
+/// A saved node's recorded `transform.rotation` as the quaternion its transform holds: the save
+/// keeps only Euler angles, whose round trip is ulps off (`bounds::StoredRotation`).
+fn hold_rotation(world: &mut World, n: &rsf_vectors::format::Node) {
+    let (Some(id), Some(q)) = (n.id, n.v.get("transform.rotation").and_then(<rsf_physics::Quat as super::FromValue>::from_value)) else {
+        return;
+    };
+    let Some(e) = entity(world, id) else { return };
+    if let Some(euler) = world.get::<crate::entity::Transform>(e).map(|t| t.rotation) {
+        world.entity_mut(e).insert(crate::entity::bounds::StoredRotation { q, euler });
+    }
 }
 
 fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes) -> Observed {
