@@ -19,9 +19,24 @@ const CLOSE: f32 = 128.0;
 /// Its `checkTimeout`.
 const CHECK_EVERY: f32 = 5.0;
 
-/// `HasCloseConnections(Owner.transform.position, 128f)`.
-pub(super) fn close_connections(world: &bevy_ecs::world::World, pos: [f32; 3]) -> bool {
-    crate::entity::close_connections::has_close_connections(world, crate::math::Vec3::new(pos[0], pos[1], pos[2]), CLOSE)
+/// `HasCloseConnections(Owner.transform.position, 128f)`, only when a
+/// `Trans_NoPlayerConnectionsInRange` on the current state chain is due (its 5 s
+/// `timeSinceLastCheck`): vanilla calls it from nowhere else. One transition per tick, so the
+/// chain before the tick is the one evaluated.
+pub(super) fn close_connections<H: rsf_ai::fsm::Host<Leaf = Leaf>>(world: &bevy_ecs::world::World, fsm: &rsf_ai::fsm::Fsm<H>, pos: [f32; 3], now: f32) -> Option<bool> {
+    use rsf_ai::fsm::TransKind;
+    let due = |t: &rsf_ai::fsm::TransId| {
+        matches!(&fsm.trans[t.0 as usize].kind, TransKind::Leaf(Leaf::NoPlayerConnectionsInRange { checked_at, .. }) if checked_at.is_none_or(|c| now - c >= CHECK_EVERY))
+    };
+    let mut s = fsm.current;
+    while let Some(id) = s {
+        let node = &fsm.states[id.0 as usize];
+        if node.transitions.iter().any(|(t, _)| due(t)) {
+            return Some(crate::entity::close_connections::has_close_connections(world, crate::math::Vec3::new(pos[0], pos[1], pos[2]), CLOSE));
+        }
+        s = node.parent;
+    }
+    None
 }
 
 /// A critter brain's FSM-level state and its own bodies.
@@ -115,8 +130,11 @@ impl Host {
     /// port: Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.EvaluateInternal
     #[crate::probe::hit]
     fn no_players_in_range(&mut self, no_players: &mut bool, checked_at: &mut Option<f32>, now: f32) -> bool {
-        if checked_at.is_none_or(|t| now - t >= CHECK_EVERY) {
-            *no_players = !self.close_connections.unwrap_or(false);
+        // None: due but not on the pre-tick chain (see `close_connections`); checked next tick
+        if checked_at.is_none_or(|t| now - t >= CHECK_EVERY)
+            && let Some(close) = self.close_connections
+        {
+            *no_players = !close;
             *checked_at = Some(now);
         }
         *no_players

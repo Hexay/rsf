@@ -43,7 +43,7 @@ pub struct Host {
     pub(super) sends: Vec<(&'static str, Vec<u8>)>,
     /// Networked flag changes (`SetFlag` with `SendNetworkUpdate`), in order.
     pub(super) flags: Vec<(i32, bool)>,
-    /// A critter's `HasCloseConnections` at its tick's pose (None: not a critter).
+    /// A critter's `HasCloseConnections` when its check is due this tick (`critter::close_connections`).
     pub(super) close_connections: Option<bool>,
     /// `lastAttackedTime` (0 when never: vanilla's guard reads `> 0`).
     pub(super) last_attacked: f32,
@@ -98,7 +98,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         ragdoll_now: false,
         sends: Vec::new(),
         flags: Vec::new(),
-        close_connections: is_critter.then(|| super::critter::close_connections(world, pose.0)),
+        close_connections: None,
         last_attacked: world.get::<crate::combat::hurt::LastAttacked>(e).map_or(0.0, |a| a.0),
     };
     if brain.fsm.current.is_none() {
@@ -109,6 +109,9 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     }
     if let Some(rec) = &restore {
         super::restore::enter(&mut brain.fsm, &mut h, rec);
+    }
+    if is_critter {
+        h.close_connections = super::critter::close_connections(world, &brain.fsm, h.pose.0, now as f32);
     }
     brain.fsm.tick(&mut h);
     h.agent_tick();
