@@ -1,0 +1,41 @@
+note = "gather + mutate, --segment 10 checkpoints (tools/retry.sh demo)"
+source = "out/botfarm/repro-tool12/r1"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d651ff5b1da77590cfcfe5a505f324cff1caff5d12364a9472046c617d926f54"
+"seg-1.sav" = "d77268f88f3589a571b4f23bdab2d74ea1cc3fed1381ae372f0352afeac501bd"
+"seg-10.sav" = "688fba72552e71233adda741ebcd436dfec89e939407d2f99d8319fb74fe37d4"
+"seg-2.sav" = "ea961b03cc6ebb56ba7fc887dcef6a8f6717e2c6a59901f34c123166d1ba8b1a"
+"seg-3.sav" = "2e335e0f1189445afcb21b4bdfd6e8562520d83b80e2e1c631d01f0ec6c40008"
+"seg-4.sav" = "1e3e23bda04fdbf2b3844be8f42cb5a3b68ba18bf4199b86fe5fa264e7c6c67d"
+"seg-5.sav" = "c6bd2c7e470efa05a0db3763cc92fe649bf3baeb0f32c62f273b74fa68f557a3"
+"seg-6.sav" = "0d76426d555a752e174c817f9b0b102e9bb40b8a5463c5f852683839c8840912"
+"seg-7.sav" = "6748efa716883286bff5905bd617b3980aebe0e02ab1d47510a352c74608c1ce"
+"seg-8.sav" = "61a3d0cb5d33af3edfa5204626490e8603d8a546590c2efe54799a3076b5e8ee"
+"seg-9.sav" = "296c18cd949d867d89eca996eb7c506d1f81b42f6b5e4bb3be7e64d213c80d80"
+"segments.json" = "80751d965a265eed40cedac4d65b76b6982968a0f80c6c5ab36db2315b99a6b0"
+"tap.jsonl" = "73c00bc582c042738ac609554df935a99ba0921d23222bbbd000b80907a95413"
+"vanilla.log" = "8e14e914f7e107e0d899c1dbfa648102644d0a5d2cc4ff8c749b565967cd35db"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "ee27daff88f11b312149a7600fe75afaac9b759dbe049de4d32667e34357ff69"
+"window.end.sav" = "0d7f24db389c71de0d632a9e3f2f59a3513da6debf51da9f90a16ffa04c53fcb"
+"window.navmesh" = "121faf8bc40f40d94319195c5c12277c3ccedf6ab56c96561139138bface5fc7"
+"window.sav" = "b3c689999388621014460451d21cd44edef134a2114c2ae5859378bda710d122"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 55
+absent = []
+causes = []

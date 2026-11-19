@@ -44,6 +44,14 @@ pub struct Replay {
     /// Ours' frames on vanilla's recorded frame times (`+rsf.framegrid 1`; REPLAY.md § Frame grid).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub frame_grid: bool,
+    /// A checkpoint entry (`checkpoint.rs`): the store's save it opens from (else `window.sav`),
+    /// the end save (else `window.end.sav` when pinned) and its marker.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub save: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub save_end: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub save_mark: Option<String>,
 }
 
 /// Ceilings; `regress run --update` lowers them to the current numbers, never raises them;
@@ -69,9 +77,14 @@ pub struct Expect {
     pub accepted: Vec<String>,
 }
 
+/// A checkpoint entry (`<entry>@<k>`) keeps its toml in its store, outside the gate set, until
+/// it is copied into `data/regress/`.
 pub fn toml_path(name: &str) -> PathBuf {
-    Path::new(ENTRIES).join(format!("{name}.toml"))
+    let tracked = Path::new(ENTRIES).join(format!("{name}.toml"));
+    if name.contains('@') && !tracked.exists() { store(name).join(DERIVED_TOML) } else { tracked }
 }
+
+pub const DERIVED_TOML: &str = "entry.toml";
 
 pub fn store(name: &str) -> PathBuf {
     Path::new(STORE).join(name)
@@ -85,7 +98,9 @@ pub fn load(name: &str) -> Result<Entry, String> {
 
 pub fn save(name: &str, e: &Entry) -> Result<(), String> {
     let p = toml_path(name);
-    std::fs::create_dir_all(ENTRIES).map_err(|e| format!("{ENTRIES}: {e}"))?;
+    if let Some(d) = p.parent() {
+        std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+    }
     let s = toml::to_string_pretty(e).map_err(|e| e.to_string())?;
     std::fs::write(&p, s).map_err(|e| format!("{}: {e}", p.display()))
 }

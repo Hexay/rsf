@@ -60,7 +60,7 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     cmd.arg(dir.join("tap.jsonl"))
         .args(["--fast", "--session", "all", "--from-mark", &e.replay.from_mark, "--to-mark", &e.replay.to_mark])
         .arg("--save")
-        .arg(dir.join("window.sav"))
+        .arg(dir.join(e.replay.save.as_deref().unwrap_or("window.sav")))
         .arg("--map")
         .arg(dir.join(&e.replay.map))
         .args(["--server", &format!("{mods}+rsf.maxconnectionsperip 64")])
@@ -78,9 +78,12 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     if e.replay.console {
         cmd.arg("--console");
     }
-    let end = dir.join(crate::statediff::VANILLA_END);
+    let end = dir.join(e.replay.save_end.as_deref().unwrap_or(crate::statediff::VANILLA_END));
     if end.exists() {
         cmd.arg("--save-end").arg(end);
+        if let Some(m) = &e.replay.save_mark {
+            cmd.args(["--save-mark", m]);
+        }
     }
     let log_path = last.with_extension("log");
     let log = std::fs::File::create(&log_path).map_err(|err| format!("{}: {err}", log_path.display()))?;
@@ -226,7 +229,7 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
         TIMEOUT_S.store(s.parse().map_err(|e| format!("--timeout {s}: {e}"))?, Ordering::Relaxed);
     }
     let all = entry::names()?;
-    if let Some(n) = only.iter().find(|n| !all.contains(n)) {
+    if let Some(n) = only.iter().find(|n| !all.contains(n) && !entry::toml_path(n).exists()) {
         return Err(format!("no entry {}", entry::toml_path(n).display()));
     }
     let names: Vec<String> = match flag(&flags, "quick") {

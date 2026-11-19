@@ -45,6 +45,7 @@ own world, truth, names, colliders and `--server "+rsf.building …"`, as `task 
 |---|---|
 | Which client action first diverges from vanilla, and why did ours reject it? | `replay` report, `rsf_server::validate` lines (§ How it works) |
 | Did my change move regress entries? | `regress run <entries>` (§ Regression set) |
+| I know where a window diverges: replay only from just before it, over and over? | `regress checkpoint <entry> --at-firstdiv` → `<entry>@<k>`, then `tools/retry.sh <entry>@<k>` (§ Checkpoints) |
 | Which master commit made an entry fail? | `tools/regress-bisect.sh` (§ Bisect) |
 | Which pin of a failed merge wave moved an entry, and which of its commits? | `tools/wave-attrib.sh` (§ Wave attribution) |
 | Entries moved by 1–3 after a change: which draws changed? | `replay randdiff <A> <B>` (§ Draw log) |
@@ -574,6 +575,57 @@ entry's replay run dir (report, watch, draw logs) for base, merged and every pin
 `out/attrib/<stamp>/runs/<label>/<entry>/` (~50 MB each, `RUNS=0` keeps none; bisect steps' aren't
 kept; a label whose binary another label already ran has a cached outcome and no run dir), ready for `replay firstdiv`/`statediff --ab` between labels.
 Background it: a 3-pin wave with a bisect is ~1 h when nothing is cached.
+
+## Checkpoints (`regress checkpoint`, `tools/retry.sh`)
+
+```
+botfarm repro run <script> --segment 10            # vanilla saves seg-<k>.sav every 10 s in the window
+replay regress pin out/botfarm/<run>/r<n> <entry>  # keeps segments.json + every seg-<k>.sav
+replay regress checkpoint <entry> (--before <secs | #action> [--user U] | --at-firstdiv) [--span S]
+replay regress compare <entry>@<k>                 # its newest run vs the parent's over the same span
+tools/retry.sh <entry>@<k> [--watch SPEC] [--no-build]
+```
+A fix loop replays only the part after the divergence. `checkpoint` (`regress/checkpoint.rs`)
+picks the last vanilla checkpoint at least 1 s before the target. The target is seconds after the
+window's start, action `#N` of the parent's newest run, or `--at-firstdiv`: the earliest of that
+run's first differing action/ForcePosition and its first in-window pinned-draw mismatch
+(firstdiv's draws stream). It writes the derived entry `<entry>@<k>` (`@<k>-<j>` with `--span`,
+which ends at the first boundary `S` s on, with `--save-end seg-<j>.sav`). The entry opens at
+`seg-<n>-<k>` from `seg-<k>.sav` and its store holds reflinks of the parent's files. Its toml is
+`out/regress/<entry>@<k>/entry.toml`, outside the gate set until copied into `data/regress/`. Its
+ceilings come from its first run, which `checkpoint` prints beside the parent's same span:
+`part-only` = actions differing only (or differently) in the part, and how many fall in its first
+second. Run it like any entry. `tools/retry.sh` does an incremental locked build of `replay`
+(ours runs in-process), `regress run --fresh`, then prints the verdict, `firstdiv` against
+vanilla, and `statediff --ab` against the previous retry. Runs are kept as `retry`/`retry-prev`
+in the entry's store, outside the prune.
+
+Re-sync (a window opening mid-game, the same path as botfarm's segments, BOTFARM-RUN.md
+§ Segments):
+- `populate::rejoin`: a preconnected player rejoins while the pins' clock is held. Its
+  EnterGame team update and its first re-hold's deploy cooldown are skipped, because vanilla's
+  never left.
+- `gather::standing` (pins `standing`, tools/replay `standing.rs`): vanilla saves no ore
+  hotspots or tree markers. Those alive at the window's start come back with their uids and are
+  linked to their nodes, together with the ore streak, the tree's level, last hit, pending
+  `StopBonusGame` and bird cycle, read off the client's stream before the window.
+
+Measured 2026-11-19 on `ckpt-gather-r1` (repro gather + mutate, 102 s, 10 checkpoints, whole
+replay 0/115 differ). Part-only actions over @1..@10 went from 26 (6 in the first second) to 8
+(0). Left: @4, 2 ore-hotspot hits (a spot replaced around the boundary), and @9, 6 actions where
+ours' AntiHack rejects the rejoined client's first ticks (`too_far`, see below). On
+`ckpt-hunt-r2` @2: 5 part-only, all projectile hits on a boar in its first 3 s. The cause is
+not measured yet: a projectile fired before the boundary, or the pinned animal.
+A part's end-state diff is smaller than the whole's (49–12 vs 55): differences made before its
+checkpoint are re-synced away. Compare entities with `statediff --ab` of both runs, not counts.
+Timing (replay only, `--fast`): gather whole 12–16 s vs @7 5 s, @9 3 s; hunt whole 10 s vs @2
+8 s. About 5 s of each run is boot and save load. An incremental `replay` build adds about a
+minute on its own, and much more when the build queue is busy.
+Not re-synced yet: projectiles fired before the checkpoint (`firedProjectiles`), AntiHack state
+(the tick path end and its pauses), pending invokes other than `StopBonusGame`, live animal
+brains (pinned animals re-sync), and clans changed inside the window (the clans db is the
+window start's). `firstdiv`'s wire stream sets ours' rejoin against vanilla's in-game traffic at
+f0: read past it.
 
 ## Draw log (`+rsf.randlog`, `replay randdiff`)
 

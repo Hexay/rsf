@@ -98,6 +98,7 @@ mod save_gap;
 mod spawndiff;
 mod saved;
 mod server;
+mod standing;
 mod statediff;
 mod sync_sends;
 mod teams;
