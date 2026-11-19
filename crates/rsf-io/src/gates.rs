@@ -51,8 +51,11 @@ fn set_flags(io: &mut Io, id: u64, mode: Option<Send>, a: i32, b: i32, sum: i32,
     })
 }
 
-/// port: ANDSwitch.UpdateHasPower, ORSwitch.UpdateHasPower, XORSwitch.UpdateHasPower,
-/// ElectricalCombiner.UpdateHasPower (input 1 or 2), ElectricalBlocker.UpdateHasPower (input 2)
+/// port: ANDSwitch.UpdateHasPower
+/// port: ORSwitch.UpdateHasPower
+/// port: XORSwitch.UpdateHasPower
+/// port: ElectricalCombiner.UpdateHasPower (input 1 or 2)
+/// port: ElectricalBlocker.UpdateHasPower (input 2)
 pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
     let f = name(io, id, "UpdateHasPower");
     traced(io, &f, Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
@@ -62,13 +65,18 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
     })
 }
 
-/// port: ORSwitch.IOStateChanged, XORSwitch.IOStateChanged, ElectricalBlocker.IOStateChanged (base only)
+/// port: ORSwitch.IOStateChanged
+/// port: XORSwitch.IOStateChanged
+/// port: ElectricalBlocker.IOStateChanged (base only)
 pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
     let f = name(io, id, "IOStateChanged");
     traced(io, &f, Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| base::io_state_changed(io, id, amount, slot))
 }
 
-/// port: ANDSwitch.WantsPower, ORSwitch.WantsPower, XORSwitch.WantsPower, ElectricalBlocker.WantsPower
+/// port: ANDSwitch.WantsPower
+/// port: ORSwitch.WantsPower
+/// port: XORSwitch.WantsPower
+/// port: ElectricalBlocker.WantsPower
 pub fn wants_power(io: &mut Io, id: u64, input: i32) -> bool {
     let f = name(io, id, "WantsPower");
     traced(io, &f, Some(id), || vec![("inputIndex", int(input))], |io| {
@@ -89,8 +97,11 @@ pub fn wants_power(io: &mut Io, id: u64, input: i32) -> bool {
     })
 }
 
-/// port: ANDSwitch.GetPassthroughAmount, ORSwitch.GetPassthroughAmount, XORSwitch.GetPassthroughAmount,
-/// ElectricalCombiner.GetPassthroughAmount, ElectricalBlocker.GetPassthroughAmount
+/// port: ANDSwitch.GetPassthroughAmount
+/// port: ORSwitch.GetPassthroughAmount
+/// port: XORSwitch.GetPassthroughAmount
+/// port: ElectricalCombiner.GetPassthroughAmount
+/// port: ElectricalBlocker.GetPassthroughAmount
 pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
     let f = name(io, id, "GetPassthroughAmount");
     traced(io, &f, Some(id), || vec![("outputSlot", int(slot))], |io| {
