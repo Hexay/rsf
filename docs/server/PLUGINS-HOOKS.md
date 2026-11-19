@@ -94,6 +94,7 @@ in `HookAbi.flag` (`HookOut::value`).
 | PlayerMetabolism.RunMetabolism start | `metabolism::update::run_metabolism` | `OnRunPlayerMetabolism(metabolism, player, delta)`; non-null: skipped |
 | ServerUsers.Set / Remove (from commands) | `users::set_hooked` / `remove_hooked` (ban, unban, owner/moderator/skipqueue) | RustCore `OnServerUserSet` / `OnServerUserRemove` → `OnPlayerBanned`/`OnUserBanned`, `OnPlayerUnbanned`/`OnUserUnbanned`; the host mirrors these into `ServerUsers.users` |
 | ServerMgr.DoTick | `plugins::frame` (`InvokeRepeating(DoTick, 1, 1 / server.tickrate)` from the start, `world_hooks::tick`) | `OnTick` |
+| ServerMgr.UpdateServerInformation | `plugins::frame` (`InvokeRepeating(UpdateServerInformation, 2, 30)` from the start, `server_hooks::server_information`; Steam keys not ported) | `OnServerInformationUpdated` |
 | Door.RPC_CloseDoor end | `base::door::close` | `OnDoorClosed(door, player)` |
 | Signage / PhotoFrame / CarvablePumpkin.CanUpdateSign start | `signs::access::can_update_hooked` (sign RPCs; not WantedPoster) | `CanUpdateSign(player, sign)`; a `bool` is the answer |
 | Signage / PhotoFrame.UpdateSign end | `signs::signage` | `OnSignUpdated(sign, player[, frame])` (the frame: Signage only) |

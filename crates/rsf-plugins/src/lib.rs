@@ -123,6 +123,8 @@ impl PluginHost {
 
     /// Oxide's frame: timers, plugin hot reload, queued continuations.
     pub fn frame(&mut self, now: f64) -> Effects {
+        // Gotcha: boot may run on another thread than the sim's; `lent` reads this thread's copy.
+        RUNNING.set(Some((self._runtime, self.api)));
         // SAFETY: a managed export filled by Init, called on the starting thread.
         Self::call(self.api.frame, |f| unsafe { f(now) });
         take_effects()
@@ -232,7 +234,8 @@ impl PluginHost {
         };
         // SAFETY: as `frame`; every pointer outlives the call, `hit.damage` and `item` are
         // exclusively borrowed.
-        let rc = Self::call(self.api.entity_hook, |f| unsafe { f(hook as u32, &mut abi) });
+        let mut rc = -1;
+        let fx = outbox::own_effects(|| rc = Self::call(self.api.entity_hook, |f| unsafe { f(hook as u32, &mut abi) }));
         if let Some(b) = buffer
             && abi.bytes_len <= b.capacity()
         {
@@ -240,7 +243,7 @@ impl PluginHost {
             unsafe { b.set_len(abi.bytes_len) };
         }
         let value = (rc == 1 && abi.flag >= 0).then_some(abi.flag == 1);
-        HookOut { handled: rc == 1, value, fx: take_effects(), position: abi.position, ints: abi.ints, id: abi.value }
+        HookOut { handled: rc == 1, value, fx, position: abi.position, ints: abi.ints, id: abi.value }
     }
 
     /// The patched stand-in method of `site` (Harmony prefix → our port via `original` → postfix).

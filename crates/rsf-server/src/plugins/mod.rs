@@ -147,6 +147,7 @@ pub fn frame(world: &mut World) {
     hooks::flush_spawned(world);
     item_hooks::fire_container_moves(world);
     world_hooks::tick(world);
+    server_hooks::server_information(world);
     let now = world.resource::<SimTime>().now.as_secs_f64();
     let frame_fx = with_host(world, |h| h.frame(now));
     fx.append(&mut world.resource_mut::<Plugins>().queued);
