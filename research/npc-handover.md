@@ -823,6 +823,29 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc51 (not gated; ungated push; base origin/master a4b53a94)
+
+- Fresh-world map entities (npc50 gap 1) ported: `entity::map_spawn::spawn_fresh` from
+  `install_free` (fresh only, before junk/invokes/spawn tick), data = new truth `mapspawn.json`
+  (tools/truth `MapSpawnDump`: SpawnMapEntities prefix/postfix; per entity prefab/pose/scale/
+  `kept`/`skip`, post-spawn uid/flags/health, scene IO wires by map key; `spawned` = every uid the
+  call took). `truth-run.sh MAP=` = fresh boot from the cached .map. Staged
+  `out/truth-stage/npc51/mapspawn.json` (1000/12345): install into `out/truth/26139947/` at merge;
+  without it ours logs `fresh map entities off` and behaves as before.
+- Verified (vanilla det-mode fresh boot `tmp-npc51/vanilla-det-fresh.sh` → `out/npc51/vfresh`,
+  ours `tmp-npc51/ours-fresh.sh` → `out/npc51/ours-fresh`, `replay spawndiff` + jq on
+  det-spawns): all 399 spawn on both sides, same prefabs and f32 positions, same relative order
+  (vanilla's = the dump's key order); bandit_shopkeeper, boat_shopkeeper,
+  missionprovider_fishing_a/b 1/1 each. Map phase takes 479 ids (ours) vs 478 (vanilla).
+- Not matched: ours fills spawn populations (`populate::init` → `fill::initial`, in `Sim::new`)
+  before the map entities, vanilla's InitialSpawn after: ours' map ids start at 2120, not 1025.
+  Moving the fill into `install_free` after `spawn_fresh` needs its population children spawned at
+  Spawn (now `children::spawn_for_restored` makes them in Sim::new). IO wires: 143/166 linked;
+  ElevatorStatic and ConnectedSpeaker have no rsf-io node, 2 TimerSwitch → alarmsound (non-map
+  child) not linked. ElevatorStatic lift and static MicrophoneStand child (PostMapEntitySpawn)
+  not ported. Post-spawn flags/health per entity are in the dump but not compared yet.
+- Gap 2 (fresh minedungeon) not started.
+
 ## fix-npc50 (not gated; ungated push; base fix-npc49-pin bd5f281e)
 
 - Fresh boot 1000/12345, vanilla vs ours, NPCs after the NPCSpawner LateSpawn (~16 s).
@@ -1442,6 +1465,8 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
 
 ## Install at merge
 
+- fix-npc51: `out/truth-stage/npc51/mapspawn.json` → `out/truth/26139947/` (fresh-world map
+  entities; save-loading runs never read it).
 - fix-npc39: `out/physics-stage/npc39/colliders5.{bin,bv4,trig,root}` → `out/physics/26139947/`
   (the Taskfile physics:bake list + `assets/prefabs/missions/`, same scene dumps; 4156 meshes in
   the bv4). Without it the dungeon cells have no colliders and its scarecrows stay unspawned.

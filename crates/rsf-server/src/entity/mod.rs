@@ -36,6 +36,7 @@ pub mod kill;
 pub mod life_story;
 pub mod loading;
 pub mod map_entities;
+pub mod map_spawn;
 pub mod net_cache;
 pub mod net_cached;
 pub mod network;

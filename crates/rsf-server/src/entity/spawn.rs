@@ -125,7 +125,12 @@ pub fn create_entity_rotated(world: &mut World, prefab: u32, position: Vec3, rot
 }
 
 fn create_entity_with(world: &mut World, prefab: u32, position: Vec3, rotation: Vec3, extra: impl Bundle) -> Option<Entity> {
-    let e = create_prefab_with(world, None, prefab, position, rotation, Vec3::new(1.0, 1.0, 1.0), extra)?;
+    create_entity_scaled(world, prefab, position, rotation, Vec3::new(1.0, 1.0, 1.0), extra)
+}
+
+/// [`create_entity`] with a scale and `extra` in the spawn bundle.
+pub fn create_entity_scaled(world: &mut World, prefab: u32, position: Vec3, rotation: Vec3, scale: Vec3, extra: impl Bundle) -> Option<Entity> {
+    let e = create_prefab_with(world, None, prefab, position, rotation, scale, extra)?;
     crate::npc::entity_zones::on_spawn(world, e);
     crate::building::unplanned::before_server_init(world, e);
     crate::lifecycle::server_init(world, e);
