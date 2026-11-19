@@ -84,12 +84,14 @@ pub fn gather_players_to_update(world: &mut World) {
 
 /// The pinned grid's first point after sim time `t`; `None` before the pins' clock. Vanilla's
 /// next update is `(now + i, now + 2i]` on its grid, so `t = now + i/2` absorbs frame jitter and
-/// a first update off the grid.
+/// a first update off the grid. The phase is the segment's in effect at `t`: a rejoin's segment
+/// starts at its first FinishLoading send, after the join frame's own update looks ahead.
 fn grid_after(world: &World, segs: &[[f64; 2]], t: f64) -> Option<f64> {
     let clock = crate::populate::pinned::clock(world)?;
     let now = f64::from(world.resource::<SimTime>().seconds());
     let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
-    let phase = segs.iter().rev().find(|s| s[0] <= clock).or(segs.first())?[1];
+    let at = clock + (t - now);
+    let phase = segs.iter().rev().find(|s| s[0] <= at).or(segs.first())?[1];
     let (period, base) = (2.0 * i, now - clock + phase - SEND_LAG);
     let k = ((t - base) / period).floor() + 1.0;
     Some(base + k * period)

@@ -1,4 +1,4 @@
-//! `replay joins <run dir> [--tap F] [--span S] [--names F]`: each player join, vanilla's (the
+//! `replay joins <run dir> [--tap F] [--span S] [--names F] [--ids]`: each player join, vanilla's (the
 //! entry's `tap.jsonl`, the run dir's parent) beside ours' (`ours.jsonl`), paired by userid and
 //! occurrence: the FinishLoading sends (one per EnterGame) and the update frames after the Ready,
 //! relative to each side's Ready, each frame with its Entities / GroupEnter / GroupLeave counts and
@@ -13,7 +13,7 @@ use std::process::ExitCode;
 
 use capdiff::names::Names;
 use capdiff::session::{self, Select, Session};
-use rsf_net::Direction;
+use rsf_net::{Direction, Packet};
 use serde_json::Value;
 
 use crate::plan::rpc_name;
@@ -40,6 +40,8 @@ struct Join {
     first_out: Option<f64>,
     finishes: Vec<f64>,
     frames: Vec<Frame>,
+    /// (net id, prefab) of each entity its Entities sent, first send order.
+    ents: Vec<(u64, u32)>,
 }
 
 pub fn main(args: &[String]) -> ExitCode {
@@ -53,10 +55,11 @@ pub fn main(args: &[String]) -> ExitCode {
 }
 
 fn run(args: &[String]) -> Result<(), String> {
-    let (pos, flags) = parse_flags(args, &[])?;
+    let (pos, flags) = parse_flags(args, &["ids"])?;
     let [dir] = pos.as_slice() else {
-        return Err("usage: replay joins <run dir> [--tap F] [--span S] [--names F]".into());
+        return Err("usage: replay joins <run dir> [--tap F] [--span S] [--names F] [--ids]".into());
     };
+    let ids = flag(&flags, "ids").is_some();
     let dir = Path::new(dir);
     let tap = flag(&flags, "tap").map_or_else(|| dir.parent().unwrap_or(dir).join("tap.jsonl"), PathBuf::from);
     let span: f64 = flag(&flags, "span").map_or(Ok(0.6), str::parse).map_err(|e| format!("--span: {e}"))?;
@@ -83,6 +86,9 @@ fn run(args: &[String]) -> Result<(), String> {
             Some(o) => print_side("ours", o, o_ready),
             None => println!("  ours     no matching session"),
         }
+        if let Some(o) = o.filter(|_| ids) {
+            print_ids(v, o, &names);
+        }
         if let Some(ph) = o_ready.or(v_ready).and_then(|t| pinned_phase(&pins, v.userid, t)) {
             println!("  pinned phase [{:.0}]", ph * 1000.0);
         }
@@ -105,7 +111,7 @@ fn joins(path: &Path, names: &Names, span: f64) -> Result<Vec<Join>, String> {
 fn join_of(s: &Session, names: &Names, span: f64) -> Option<Join> {
     let ready = s.packets.iter().find(|p| p.dir == Direction::ClientToServer && p.ty == "Ready")?.t;
     // session times count from its start; `Join` keeps the capture's clock
-    let mut j = Join { userid: s.userid, ready: s.start + ready, first_out: None, finishes: Vec::new(), frames: Vec::new() };
+    let mut j = Join { userid: s.userid, ready: s.start + ready, first_out: None, finishes: Vec::new(), frames: Vec::new(), ents: Vec::new() };
     let mut last = f64::NEG_INFINITY;
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t >= ready && p.t <= ready + span) {
         j.first_out.get_or_insert(s.start + p.t);
@@ -121,6 +127,12 @@ fn join_of(s: &Session, names: &Names, span: f64) -> Option<Join> {
             j.frames.push(Frame { t: p.t - ready, ..Frame::default() });
         }
         last = p.t;
+        if let Some(Packet::Entities(e)) = &p.packet
+            && let Some(n) = &e.entity.base_networkable
+            && !j.ents.iter().any(|x| x.0 == n.uid.0)
+        {
+            j.ents.push((n.uid.0, n.prefab_id));
+        }
         let f = j.frames.last_mut()?;
         match p.ty.as_str() {
             "Entities" => f.ents += 1,
@@ -155,6 +167,25 @@ fn cell(f: &Frame, ready_pt: Option<f64>) -> String {
         s += " FL";
     }
     s
+}
+
+/// `--ids`: the entities only one side sent within the span, by prefab, a few ids each (a
+/// window's fresh entities carry other ids in ours; saved ones keep vanilla's).
+fn print_ids(v: &Join, o: &Join, names: &Names) {
+    for (side, a, b) in [("vanilla", v, o), ("ours", o, v)] {
+        let mut by: std::collections::BTreeMap<String, Vec<u64>> = std::collections::BTreeMap::new();
+        let only: Vec<&(u64, u32)> = a.ents.iter().filter(|x| !b.ents.iter().any(|y| y.0 == x.0)).collect();
+        for &&(id, prefab) in &only {
+            let name = names.get(prefab);
+            let short = name.rsplit('/').next().unwrap_or(&name).trim_end_matches(".prefab").to_owned();
+            by.entry(short).or_default().push(id);
+        }
+        let cells: Vec<String> = by
+            .iter()
+            .map(|(n, ids)| format!("{n}×{} [{}]", ids.len(), ids.iter().take(4).map(u64::to_string).collect::<Vec<_>>().join(",")))
+            .collect();
+        println!("  {side}-only e{}: {}", only.len(), cells.join("  "));
+    }
 }
 
 /// Ours' pins' clock origin, ours' seconds: the clock module logs at the window's opening.
@@ -196,7 +227,7 @@ mod tests {
         });
         assert_eq!(pinned_phase(&pins, 7, 0.1), Some(0.105));
         assert_eq!(pinned_phase(&pins, 7, 41.0), Some(0.029));
-        let j = Join { userid: 7, ready: 100.0, first_out: Some(100.07), finishes: Vec::new(), frames: Vec::new() };
+        let j = Join { userid: 7, ready: 100.0, first_out: Some(100.07), finishes: Vec::new(), frames: Vec::new(), ents: Vec::new() };
         let r = vanilla_ready(&pins, &j, Some(11.9));
         assert!(r.is_some_and(|r| (r - 11.93).abs() < 1e-9), "{r:?}");
         let f = Frame { t: 0.083, ents: 605, enter: 525, leave: 177, finish: true };

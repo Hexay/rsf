@@ -1,4 +1,40 @@
-# gatherfarm handover (2026-11-19, twenty-ninth pass: gatherfarm28 on fix-gatherfarm28)
+# gatherfarm handover (2026-11-19, thirtieth pass: gatherfarm29 on fix-gatherfarm29)
+
+gatherfarm29 (fix-gatherfarm29 off master 9a577c76). No vanilla run (captures + decompile
+answered). Scratch gf29/.
+- Goal 1, deaths4-sleeperwound-s23 join 6 (kick vs hurt tick): ours' free clock had a step at
+  63.0625 between vanilla's frames 249813/249814 (3.91 ms apart, `frames` records); the
+  PlayerRepelTrigger tick ran there, the kick packet came on 249814. Fix: `grid::between_frames`
+  (FrameGrid now built without `+rsf.framegrid`, stepping still opt-in) holds
+  `vehicle::hurt::ticks` off such a step when the two frames are ≤ one free step apart. Join 6
+  now alive (FL +0.119 vs vanilla +0.125). Tried first: moving whole free steps onto the next
+  packet's frame (multi_drive): fixed join 6 but reordered sends from the first second elsewhere
+  (inv5-beartrap 66→132, deaths-woundroll probes≠ 27→345: ballista dts); dropped.
+- Goal 2 (two-frame group leave): no rule. siege-wire-s3 user 1's g-140 / g-88 g+564 is one
+  `UpdateSubscriptions` integrate (removes then adds, no inbound or other sends between, a 20 ms
+  stall after leave 140; a split call would have added in its first frame too). frames-siege-r2
+  user 1's `g+464 g-43` / `e916 FL` is one 34 ms vanilla frame (frames record 331643). `replay
+  joins` splits frames on 4 ms send gaps; noted in REPLAY.md § Joins.
+- Goal 3a, inv3-pickupeat-s13 dead rejoin FL one update early: `admission::grid_after` looked up
+  the update phase segment at the frame's clock, but a rejoin's segment starts at its first FL
+  send (after the join frame), so the join frame predicted the next update on the old session's
+  phase. Now the segment in effect at the target time. Respawn update +0.123[10] vs vanilla
+  +0.122[9], FL +0.248 = vanilla. Same in deaths4 (user 2 joins 1/4, user 0 joins 3/5: FL +0.349
+  vs +0.350, was +0.225).
+- Goal 3b, frames-siege-r2 user 2 first batch: `replay joins --ids` (new): vanilla sends 27
+  entities ours never sends that rejoiner in 3 s though state pairs them: deepsea_portal ×4,
+  crate_underwater ×6, oceanwreckbuoy, simpleshark, hotairballoon ×2 + fuel/hab_storage, a
+  ridablehorse + saddles, a few held items. siege-wire-s3 user 1: the same family. Their queue
+  pushes vanilla past 1025 (two batches). Next: compare those entities' network group /
+  ShouldNetworkTo (watch or `+rsf.trace`); not started.
+- Filtered regress vs master (21 entries): deaths4-sleeperwound 110→71 differ, 427→104 state
+  (cause back accepted: user 1 lives as vanilla's); inv3-corpseuids 45→44, deaths3-prevlives
+  40→39, hurt-fire 28→27; the rest equal.
+- Tools: `replay probes --ent/--t/--fn` on the window answered the deaths4 cascade (34773's
+  teleportpos, ram ticks); `replay joins` A/B named every join move; `firstdiv` A/B showed the
+  step-move variant's early wire reorder; capture `frames` records + inbound `f` stamps proved
+  goal 2. Missing: frame bucketing from `frames` records in `replay joins`; a report diff between
+  two runs (still sed); group id per entity in `joins --ids`.
 
 gatherfarm28 (fix-gatherfarm28 off fix-gatherfarm27-pin 99f93784; replaces it in the merge).
 No vanilla run (the window's probes answered). Scratch gf28/.
