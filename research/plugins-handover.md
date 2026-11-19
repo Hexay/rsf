@@ -1,4 +1,44 @@
-# Oxide plugin host: handover (2026-11-19, fix-plugins42)
+# Oxide plugin host: handover (2026-11-19, fix-plugins43)
+
+## plugins43
+
+Branch `fix-plugins43` from master 419d2871. No `--host` (no RsfHost / stand-in change). Scripts and builds:
+`out/plugins43/` (plugins42's, paths moved; `cmp.sh` compares against `REFS`, default run7 run8; `vdecode.py`
+decodes probe hex floats; `drops.py` = Item.Drop positions, callers, pairs closer than 1 m).
+New reference **run8** (`out/plugins43/ref8.sh`, probes `probes-drop.toml`: scientists, triggers, Item.Drop stack 6,
+DroppedItem.OnDroppedOn).
+
+- Scientists in radiation: not spawn placement. Every TriggerRadiation (55) and NoRespawnZone (12) ScientistNPC enter
+  is a `scientistnpc_rhib` riding an oil rig boat group toward the rig. The boats spawn on the
+  ScientistBoatOilrigManager's 300 m ring at a random angle (FindBoatSpawnPositionInRadius): run7 (-128,1356),
+  run8 (366,1115), ours (-5,1110), all ~300 m from (177,1346). Ours' boats never move (VEHICLES.md § Physics
+  boundary: no boat body), so no scientist reaches a zone → vehicle/PhysX line. Mounted NPCs sit in world space
+  (RepositionPerFrame), so `radiation::contents` is right once boats move.
+- Dropped-item combine: equal for the same reason. run7 and run8's single CanCombineDroppedItem is
+  ItemPickup×ItemPickup (keycard_red_pickup hit by a blueprint-fragment pickup), as ours' r2. Vanilla's 147 GenerateScrap
+  overflow drops (one per container, `transform.position`, zero velocity) never meet another drop (run8: no OnDroppedOn);
+  ours' 164 (PopulateLoot) neither (s1 trace: no OnCollision). DropAtRest eggs at one spot don't merge on either side.
+- Server_RemoveSavedNumber on a phone without a saved list now kicks (vanilla NRE, run7's only kick: entity.spawn'd
+  telephone). Regress on the 6 entries carrying the RPC: all pass.
+
+| hook | run7 | run8 | s1 (this branch) |
+|---|---|---|---|
+| OnEntityEnter / Leave | 176/85 | 164/40 | 23/1 |
+| OnMaxStackable | 5503 | 3350 | 1519 |
+| OnEntityKill | 493 | 541 | 615 |
+| OnItemDropped / CanCombineDroppedItem | 163/1 | 166/1 | 173/0 |
+| OnPlayerSleep / Ended | 32/27 | 34/29 | 36/31 |
+| OnServerInformationUpdated | 10 | 10 | 9 |
+
+### plugins43 next
+- OnEntityEnter rest (run7 detail): TargetTrigger × NPC vendors 54 (turret line), rhib scientists 67 (boats), TriggerTemperature/
+  Comfort × TunnelDweller 33/30 (dweller movement, and no Temperature/Comfort `TriggerKind`), TriggerParent × DroppedItem 3,
+  TriggerParentEnclosed 4, TriggerEnsnare 1, PlayerDetectionTrigger × TinCanAlarm 1 (new kinds need `--host`).
+- OnMaxStackable 2–4× short: vanilla calls Item.MaxStackable from many periodic sites (EntityFuelSystem fraction,
+  PercentFullStorageContainer, BaseOven, AutoTurret ammo, BuildingPrivlidge). Probe `Item.MaxStackable` with `stack = 2` in a
+  vanilla run to rank callers before porting.
+- OnEntityKill ProjectileWeaponMod/BaseProjectile ~3× and BaseLauncher 19/0 on ours (OnEntitySpawned too): bot gives differ
+  per run, so check with RSF_HOOK_CALLERS before calling it a gap.
 
 ## plugins42
 
