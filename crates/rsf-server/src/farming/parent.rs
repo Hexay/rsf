@@ -28,6 +28,7 @@ pub fn supports_child_deployables(world: &World, target_prefab: u32) -> bool {
 #[crate::probe::hit]
 pub fn set_parent(world: &mut World, e: Entity, parent: Entity) {
     let (Some(id), Some(pid)) = (net_id(world, e), net_id(world, parent)) else { return };
+    crate::determinism::spawnlog::parented(world, e, Some(parent));
     world.entity_mut(e).insert((Child { parent: crate::entity::NetId(pid), bone: 0 }, WorldTransform));
     super::fertilizer::sync(world, parent);
     with_farm(world, |fm, env| {

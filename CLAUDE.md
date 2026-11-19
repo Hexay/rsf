@@ -87,6 +87,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   `data/replay-allow.toml` — see `docs/net/REPLAY.md`. Corpus index: `docs/corpus/CORPUS.md`.
   Many entries moved by 1–3: `replay randdiff` the two runs' draw logs; order dependence:
   `regress run --canary default` — REPLAY.md § Draw log, § Order canaries.
+  Which tool answers which divergence question (watch, firstdiv, spawndiff, probes, oracle,
+  wave attribution): REPLAY.md § Which tool — reach for it before a hand-written trace.
   Regression set: pinned botfarm/repro windows, `data/regress/*.toml` → `out/regress/`, ratcheted
   (`task regress`, in the gate; `task regress:pin`) — REPLAY.md § Regression set.
 - Trace oracle: vector probes (`data/vector-probes/`) + scenarios (`data/scenarios/`) →

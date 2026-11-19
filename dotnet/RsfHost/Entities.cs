@@ -47,7 +47,12 @@ static class Entities
             var known = prefabs.TryGetValue(e.PrefabId, out var pf);
             var type = known && pf.Type is { IsAbstract: false } t ? t : typeof(BaseEntity);
             p = (BaseNetworkable)Proxy.Create(type);
-            if (known) RsfHost.Prefabs.Fill(p, pf.Path);
+            if (known)
+            {
+                RsfHost.Prefabs.Fill(p, pf.Path);
+                // GameManager.CreatePrefab names the instance by its prefab path (LootFill.name reads it).
+                p.name = pf.Path;
+            }
             byId[e.NetId] = p;
         }
         return Refresh(p, e);
@@ -67,6 +72,7 @@ static class Entities
         var p = (BaseEntity)Proxy.Create(t);
         p.prefabID = id;
         p._prefabName = path;
+        p.name = path;
         p.transform.position = pos;
         p.transform.rotation = rot;
         return p;
@@ -131,6 +137,8 @@ static class Entities
         if (p is BasePlayer bp)
         {
             bp.playerFlags = (BasePlayer.PlayerFlags)e.Flags;
+            // A player-type NPC: vanilla's userID is a random id (NPCPlayer.ServerInit), not on the ABI; plugins key permissions on it.
+            if (bp.UserIDString == null) (bp.userID, bp.UserIDString) = (e.NetId, e.NetId.ToString());
             if (bp.eyes != null && (e.Ex, e.Ey, e.Ez, e.Ew) != (0, 0, 0, 0)) bp.eyes.bodyRotation = new UnityEngine.Quaternion(e.Ex, e.Ey, e.Ez, e.Ew);
             PlayerSync.Refresh(bp, e.NetId);
         }
@@ -149,8 +157,8 @@ static class Entities
             be.parentEntity.uid = new NetworkableId(e.Parent);
         }
         if (p is BaseCombatEntity c) c._health = e.Health;
-        // Its inventory is a field: read where the proxy is seen.
-        if (p is DroppedItemContainer or LootableCorpse) ContainerSync.Sync((BaseEntity)p);
+        // Its inventory is a field (IndustrialCrafter's interface getter reads the field): read where the proxy is seen.
+        if (p is DroppedItemContainer or LootableCorpse or IndustrialCrafter) ContainerSync.Sync((BaseEntity)p);
         WriteBack.Seen(p, e);
         return p;
     }

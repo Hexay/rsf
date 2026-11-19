@@ -138,7 +138,13 @@ pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
         .default_grade()
         .map(|g| g.cost.clone())
         .unwrap_or_default();
-    if !pay::can_afford(world, player, &cost, item_deploys.is_some()) {
+    let hooked = match item_deploys {
+        None if world.get::<PlayerInventory>(player).is_some() => {
+            crate::plugins::hooks::can_afford_to_place(world, planner, player, c.prefab_id)
+        }
+        _ => None,
+    };
+    if !hooked.unwrap_or_else(|| pay::can_afford(world, player, &cost, item_deploys.is_some())) {
         tracing::debug!(target: "rsf_server::validate", "DoPlace rejected: cannot afford");
         return pay::send_failed_resources(world, player, &cost);
     }

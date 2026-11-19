@@ -41,12 +41,15 @@ public partial class Item
 {
     static ulong rsfUids;
 
-    // Vanilla takes the uid from Net.sv and runs the mods' OnItemCreated; a plugin's item only lives in the host.
+    // Vanilla takes the uid from Net.sv and runs every mod's OnItemCreated; a plugin's item only lives in the
+    // host, so only the container mods run (OnVirginSpawn's default contents move into `contents`).
     public void Initialize(ItemDefinition template)
     {
         uid = new ItemId(++rsfUids);
         // The fields, not the setters: those run OnChanged (ItemMods, the parent container).
         if (info?.condition != null) _condition = _maxCondition = info.condition.max;
+        foreach (var mod in info?.itemMods ?? [])
+            if (mod is ItemModContainer c) c.OnItemCreated(this);
     }
 }
 

@@ -148,6 +148,7 @@ impl Sim {
         if let Some(layers) = &content.layers {
             crate::populate::apply_restored_scale(&mut world, layers);
         }
+        crate::plugins::boot(&mut world);
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {
             crate::populate::init(&mut world, spawns, layers, content.save.is_some());
         }
@@ -159,6 +160,7 @@ impl Sim {
         crate::children::spawn_for_restored(&mut world);
         crate::deployable::display::post_server_load(&mut world);
         crate::deployable::quarry::post_server_load(&mut world);
+        crate::deployable::excavator::post_server_load(&mut world);
         crate::deployable::electric::computer::post_server_load(&mut world);
         crate::deployable::electric::cctv_tick::post_server_load(&mut world);
         // brains first: live AI drops the pins of the classes they cover

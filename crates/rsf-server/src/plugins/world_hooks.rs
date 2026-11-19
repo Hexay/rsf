@@ -158,9 +158,21 @@ pub fn server_user_remove(world: &mut World, id: u64) {
     }
 }
 
-/// OnTick — ServerMgr.DoTick runs at `server.tickrate`; ours fires once per sim step, at `frame`.
+/// Sim time of the next ServerMgr.DoTick.
+#[derive(Resource)]
+pub(super) struct NextTick(f64);
+
+/// OnTick — ServerMgr.DoTick: `InvokeRepeating(DoTick, 1, 1 / server.tickrate)` from the server's
+/// start (OpenConnection), caught up at each `frame`.
 pub fn tick(world: &mut World) {
-    if subscribed(Hook::OnTick) {
-        world_call(world, Hook::OnTick, Args::default());
+    let now = world.resource::<crate::sim::SimTime>().now.as_secs_f64();
+    let period = 1.0 / f64::from(world.resource::<crate::config::ServerConfig>().tickrate.max(1));
+    let mut next = world.get_resource::<NextTick>().map_or(now + 1.0, |n| n.0);
+    while next <= now {
+        next += period;
+        if subscribed(Hook::OnTick) {
+            world_call(world, Hook::OnTick, Args::default());
+        }
     }
+    world.insert_resource(NextTick(next));
 }

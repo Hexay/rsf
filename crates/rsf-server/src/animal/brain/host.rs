@@ -81,7 +81,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         return;
     }
     super::sight::perceive(world, e, ai, grids, &mut parts, pose, now);
-    let target = super::sight::target_facts(world, ai, &parts.senses);
+    let target = super::sight::target_facts(world, e, ai, &parts.senses);
     let is_critter = parts.critter.is_some();
     let mut h = Host {
         parts,

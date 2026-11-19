@@ -21,14 +21,17 @@ pub fn client_ready(world: &mut World, conn: ConnId, ready: ClientReady) {
     if c.state != ConnState::Welcoming {
         return kick(world, conn, "Invalid connection state");
     }
+    for i in ready.client_info {
+        let Some(name) = i.name else { continue };
+        let value = i.value.unwrap_or_default();
+        crate::plugins::set_info(world, conn, &name, &value);
+        if let Some(mut c) = connection_mut(world, conn) {
+            c.info.insert(name, value);
+        }
+    }
     let Some(mut c) = connection_mut(world, conn) else {
         return;
     };
-    for i in ready.client_info {
-        if let Some(name) = i.name {
-            c.info.insert(name, i.value.unwrap_or_default());
-        }
-    }
     c.global_networking = ready.global_networking;
     c.state = ConnState::Connected;
     let who = PlayerIdentity {

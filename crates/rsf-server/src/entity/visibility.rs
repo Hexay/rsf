@@ -8,13 +8,21 @@ use super::tiles::push_unique;
 pub use super::tiles::tile_offsets;
 use crate::math::Vec3;
 
+mod inside;
+
 pub const GLOBAL_GROUP: u32 = 0;
 pub const LIMBO_GROUP: u32 = 1;
 pub const MAIN_ISLAND_GROUP: u32 = 2;
+/// `BaseNetworkable.DeepSeaGroup`.
+pub const DEEP_SEA_GROUP: u32 = 3;
 /// `RoomGroupIdStart`: ids at or above it are room groups (none in M1).
 const ROOM_GROUP_START: u32 = 4_288_413_696;
 const LAYERS: usize = 15;
 const DUNGEON_LAYER: usize = 10;
+/// `deepSeaLayer`: every position inside `DeepSeaBounds` (xz).
+const DEEP_SEA_LAYER: usize = 5;
+/// `ConVar.Net.visibilityRadiusDeepSea`.
+const RADIUS_DEEP_SEA: i32 = 10;
 
 /// `EntityNetworkRange`; `BaseNetworkable.networkRange` defaults to Medium (BaseNetworkable.cs:292).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -101,7 +109,7 @@ impl VisibilityGrid {
             dungeons_threshold: 1000.0,
             dungeons_interval: 100.0,
             layers,
-            offsets: (0..=radius_far).map(tile_offsets).collect(),
+            offsets: (0..=radius_far.max(RADIUS_DEEP_SEA)).map(tile_offsets).collect(),
         }
     }
 
@@ -120,13 +128,16 @@ impl VisibilityGrid {
         pos.y >= self.dungeons_threshold && self.dungeon_layer(pos.y) < 0
     }
 
-    /// port: NetworkVisibilityGrid.PositionToLayer — no deep sea or cave overrides yet (TODO).
+    /// port: NetworkVisibilityGrid.PositionToLayer — no cave override yet (TODO).
     /// Where vanilla throws (`get_id_throws`, tools/fuzz: y = 1e30) the top layer takes it.
     #[crate::probe::hit]
     pub fn position_to_layer(&self, pos: Vec3, terrain_y: f32, range: NetworkRange) -> usize {
         if pos.y >= self.dungeons_threshold {
             let i = self.dungeon_layer(pos.y);
             return if i < 0 { LAYERS - 1 } else { i as usize };
+        }
+        if crate::deep_sea::is_inside_deep_sea(rsf_physics::v3(pos.x, 0.0, pos.z)) {
+            return DEEP_SEA_LAYER;
         }
         let depth = pos.y - terrain_y;
         if depth < self.tunnels_threshold {
@@ -179,56 +190,9 @@ impl VisibilityGrid {
         id < self.start_id || id >= ROOM_GROUP_START
     }
 
-    /// port: NetworkVisibilityGrid.Layer.SetupGroup — the cell's bounds and `restricted`.
-    #[crate::probe::hit]
-    fn bounds(&self, id: u32) -> Option<(Vec3, Vec3, bool)> {
-        let (x, y, li) = self.deconstruct(id);
-        let l = self.layer(li)?;
-        let mut min = Vec3::new(l.grid_to_position(x), 0.0, l.grid_to_position(y));
-        let mut max = Vec3::new(min.x + l.cell_size, 0.0, min.z + l.cell_size);
-        let restricted = li >= DUNGEON_LAYER;
-        if restricted {
-            min.y = self.dungeons_threshold
-                + (li - DUNGEON_LAYER) as f32 * self.dungeons_interval
-                + f32::EPSILON;
-            max.y = min.y + self.dungeons_interval;
-        } else {
-            // Deep sea (5) bottoms out at DeepSeaBounds.min.y; unused until deep sea is ported.
-            min.y = -10000.0;
-            max.y = self.dungeons_threshold - f32::EPSILON;
-        }
-        Some((min, max, restricted))
-    }
-
-    /// port: NetworkVisibilityGrid.IsInside — hysteresis: stay while within `switchTolerance`
-    /// (a squared distance, compared unsquared, as vanilla does).
-    #[crate::probe::hit]
-    pub fn is_inside(&self, id: u32, pos: Vec3, terrain_y: f32, range: NetworkRange) -> bool {
-        if id >= ROOM_GROUP_START || self.is_special(id) {
-            return false;
-        }
-        let Some((min, max, restricted)) = self.bounds(id) else {
-            return false;
-        };
-        if self.position_to_layer(pos, terrain_y, range) != self.deconstruct(id).2 {
-            return false;
-        }
-        let d = |v: f32, lo: f32, hi: f32| {
-            if v < lo {
-                lo - v
-            } else if v > hi {
-                v - hi
-            } else {
-                0.0
-            }
-        };
-        let (dx, dy, dz) = (
-            d(pos.x, min.x, max.x),
-            d(pos.y, min.y, max.y),
-            d(pos.z, min.z, max.z),
-        );
-        let sqr = dx * dx + dy * dy + dz * dz;
-        sqr == 0.0 || (!restricted && sqr < self.switch_tolerance)
+    /// A grid cell (not special, not a room) on the deep sea layer.
+    fn is_deep_sea_cell(&self, id: u32) -> bool {
+        !self.is_special(id) && self.deconstruct(id).2 == DEEP_SEA_LAYER
     }
 
     /// port: NetworkVisibilityGrid.GetFarDistanceForRange (no override convar)
@@ -238,10 +202,12 @@ impl VisibilityGrid {
         self.layer(range as usize).map_or(0.0, |l| self.radius_far as f32 * l.cell_size)
     }
 
-    /// port: NetworkVisibilityGrid.GetVisibleFromFar (no override convars, no deep sea radius)
+    /// port: NetworkVisibilityGrid.GetVisibleFromFar (no override convar): deep sea cells see
+    /// `visibilityRadiusDeepSea` when it is larger.
     #[crate::probe::hit]
     pub fn visible_from_far(&self, id: u32) -> Vec<u32> {
-        self.visible_from(id, self.radius_far)
+        let r = if self.is_deep_sea_cell(id) { self.radius_far.max(RADIUS_DEEP_SEA) } else { self.radius_far };
+        self.visible_from(id, r)
     }
 
     /// port: NetworkVisibilityGrid.GetVisibleFromNear (no override convar)
@@ -256,7 +222,7 @@ impl VisibilityGrid {
     pub fn visible_from(&self, id: u32, radius: i32) -> Vec<u32> {
         let mut out = vec![GLOBAL_GROUP];
         if !self.is_special(id) {
-            out.push(MAIN_ISLAND_GROUP);
+            out.push(if self.is_deep_sea_cell(id) { DEEP_SEA_GROUP } else { MAIN_ISLAND_GROUP });
         }
         let (x, y, li) = self.deconstruct(id);
         let src = match (id >= self.start_id && id < ROOM_GROUP_START, self.layer(li)) {
@@ -299,7 +265,7 @@ impl VisibilityGrid {
     }
 
     fn offsets(&self, radius: i32) -> &[(i32, i32)] {
-        let r = radius.clamp(0, self.radius_far) as usize;
+        let r = radius.clamp(0, self.offsets.len() as i32 - 1) as usize;
         self.offsets.get(r).map_or(&[], Vec::as_slice)
     }
 }

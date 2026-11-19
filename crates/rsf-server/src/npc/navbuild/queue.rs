@@ -52,6 +52,11 @@ pub struct TileBuilder {
 }
 
 impl TileBuilder {
+    /// `TerrainMeta.HeightMap.res`.
+    pub fn height_res(&self) -> usize {
+        self.inputs.terrain.height_res
+    }
+
     /// Queues every independent navmesh's boot build (`IndependantNavmesh.Rebuild`); with a gate
     /// and `pin`, the pinned ones at their frames and the rest silently on the first tick.
     pub fn new(inputs: Arc<MapInputs>, grid: Grid, ind: IndNavs, gate: Option<u64>, sync: bool, check: Option<Check>, pin: Option<Vec<(NavTile, u64)>>) -> Self {
@@ -200,7 +205,8 @@ impl TileBuilder {
             .collect();
         let params = if got.hi_res { grid.p.params_hi } else { grid.p.params };
         let volumes = super::gates::volumes(&got.gates, params.agent_radius);
-        let terrain = self.inputs.terrain.terrain();
+        let deep = crate::deep_sea_terrain::layer_at(world, self.inputs.terrain.height_res);
+        let terrain = self.inputs.terrain.terrain(Some(&deep));
         nav.build_tile(grid, &params, t[0], t[1], Some(&terrain), &sources, &volumes, self.knobs)
     }
 }

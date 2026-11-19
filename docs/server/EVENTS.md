@@ -232,9 +232,28 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   open ServerTick (`TimeToWipe`, wipe steps' alarm effects, `Reserved1` and the wipe volume's
   amount for the last 300 s). Close (`deep_sea_close.rs`, `deepsea.close`, or `TimeToWipe` at 0):
   three `KillAllEntitiesAsync` passes, one kill per frame, then `ResetTimeToNextOpening`. Kill
-  order (`GetAllDeepSeaEntities`): the Server* lists, then the global and limbo groups' members
-  inside the bounds (supply planes and drops, killed within the close's first frames), then the
-  rest by net id (vanilla: `DeepSeaGroup`, then the grid's layer-5 cells; not modelled).
+  order (`GetAllDeepSeaEntities`): the Server* lists, then `DeepSeaGroup` (3), then the global and
+  limbo groups' members inside the bounds (supply planes and drops), then the grid's layer-5 cells
+  in `ForEachGroup` order (cell `y·count + x`). Layer 5 (`entity/visibility`) is the deep sea:
+  64 m cells, y from −2000, far radius 10, global group `DeepSeaGroup` instead of MainIsland.
+- Deep sea terrain (`deep_sea_terrain.rs`): `TerrainHeightMap.deepSeaHeights` (map `res`² over
+  `DeepSeaBounds`) starts at `SeaFloorDepth` (−50) and is reset at the close's end
+  (`ClearDeepSeaTerrainData`); an island's ServerInit `Invoke(ApplyBakedDeepSeaVectors, 0)` (cities
+  1 s, no heights baked) blits its `BakedShoreVectors` heights (truth deepseaheights.json) keeping
+  the higher short. The nav tile builder samples it for tiles centred inside the bounds
+  (`CreateSampler(deepSea)`); the manager's InitShared walls and y −50 floor cube are colliders and
+  nav sources. Island tiles: 3577/4117 byte-identical to vanilla's v1 geo dumps (out/ev41), the
+  rest ulp-level except ghost-ship door bits (TODO). `GetHeight`/`GetNormal(Vector3)` inside the
+  bounds sample this layer (`world::HeightMap::height` and rsf-physics `Terrain::height/normal`
+  share it: `deep_sea_terrain::publish` is the one writer, rsf_physics::terrain::deep_sea the
+  frame); `TerrainWaterMap.GetHeight` there is −50 (the ocean topology still raises the water
+  level to 0). Spawn points' `DropToGround` clamps up to it first. TODO: shore data.
+  Static `BoatBuildingStation`s (truth `IsStatic`) move to the water surface + 0.57 in ServerInit.
+  `attachToParent` groups (NPCSpawner, JunkPileWaterSpawner: ghost ships, dive sites, water junk
+  piles) parent each spawn (`SetParent(…, worldPositionStays)`, `children::parenting`): the kill
+  list skips them, they die with the ship. A parented NPC's moves keep its local pose
+  (`parenting::set_world_pose`) and its parent's group. Vanilla's yields per kind: tap
+  `RSF_DET_SPAWNS` (out/ev39/ds39); gaps in the handover (§ fix-events39).
   Under lockstep `ServerTick` runs from the start list (the tap's boot phase).
 - Signal computers (`events/excavator_signal.rs`, `ExcavatorSignalComputer`; deepsea.json
   `excavatorSignalComputers`, drop points in prefab space): the islands' `DeepSeaSignalComputer`
@@ -243,12 +262,13 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   drifts the charge an ulp), `RequestSupplies` (one supply) calls a cargo plane to a drop point
   ± 3 m. The dump's group spawn line adds `<flags> <chargePower>` (captures from out/ev34 on).
   `RequestSupplies` / `StopTransmitting`: data/scenarios/deepsea-supplies.txt (`rsf.set sc
-  chargePower 599.5`, then `rsf.call sc RequestSupplies`), capture out/ev35/supplies1: 46850/46850.
+  chargePower 599.5`, then `rsf.call sc RequestSupplies`), capture out/ev35/supplies1: 46845/46850 (the close's end).
   TODO: notification,
   `NetworkTreesScale`, planter boxes, edge radiation volumes, toasts, `ServerRHIBS`.
 - Check `deepsea_cycle_matches_vanilla` (data/scenarios/deepsea-cycle.txt: open, then
   `deepsea.settimetowipe 20` at f4700; capture out/ev32/deepsea3, 7600 frames; the tap dumps every
-  group spawn as `<group>[.<inner>] <point>`): 33937/33937. An ore field's points stayed wrong
+  group spawn as `<group>[.<inner>] <point>`): 33932/33937 (the close ends early: boat crews and
+  their corpses/backpacks, research/events-handover.md § fix-events39). An ore field's points stayed wrong
   (33510) until gatherfarm's census fix for the planters' uncensused draws (`Shared::frame_span`,
   `queue_draws`): the field's `GetSpawnPoint` draws were shifted, not its colliders.
   Also exact on out/ev34/deepsea4 (33624/33624) since spawn groups keep CreateEntity's quaternion
@@ -259,6 +279,24 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   signal computer's longer dump line moves it to f3251 (out/ev35 ds6/ds7/ds8: rerun, same install,
   bisected). Deterministic per tap binary (likely heap layout: allocation-ordered hashes), so
   neither capture is "more vanilla". Compare captures only from the same tap build.
+
+## Excavator (`deployable/excavator/`)
+
+- `DieselEngine` (`mod.rs`): `EngineSwitch` RPC, slot-0 diesel buys `runningTimePerFuelUnit` s
+  (`FixedUpdate`), `UpdateHasFuelFlag` (R3) on consume and loot close, on/off =
+  `BroadcastEntityMessage` (20 m, mask 1218652417) to the arm (R8; off stops mining) and the
+  signal computer (R8, `excavator_signal::on_engine_message`).
+- `ExcavatorArm` (`arm.rs`): `FixedUpdate` swing (throttle eases, yaw = `Lerp(yaw1, yaw2, (sin + 1) / 2)`),
+  `BeginMining`/`StopMining`, `ProduceResources` (lockstep `InvokeHandler`, else ours' timer)
+  into the output piles found by `Init` (`Vis.Entities` 200 m, mask 512), `RPC_SetResourceTarget`,
+  Save/Load (`ioEntity` generic float/int). Fields: truth entities.json (`truth/excavator.rs`).
+  Not modelled: the world notification, `ExcavatorServerEffects`, clan score, achievements, a full
+  pile's drop (the item is removed).
+- World check `excavator_matches_vanilla` (data/scenarios/excavator.txt, out/ev37/exc1, the
+  w3500 `RSF_WORLD_*`): engine and arm exact over 74 dumps (fuel time, flags, swing, throttle,
+  pending amounts). Vanilla's `Init` finds no pile on this world (piles stay empty, pending
+  amounts as ours). Remaining diffs: the piles' restored rotation (1 ulp in y and w) and the
+  launch-site AIZ `PuzzleReset` line (BRADLEY.md § Launch site).
 
 ## Coverage (vanilla 26139947)
 
@@ -280,10 +318,10 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 | Monument puzzles: `PuzzleReset` | ported (§ Puzzles) with the pre-reset radiation zone (no reset toast: no active reset sets `broadcastResetMessage`) | regress `events28-keycard` 0/26 |
 | Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | ported | repro `keycard.txt` |
 | `NoPlayersIOReset` | missing: only on `traincaboose.entity`/`.static` (its two light switches, 50 m, 180 s; truth spawngroups.json `noPlayersResets`); ours has no caboose | — |
-| Launch site Bradley (`BradleySpawner`) | ported (BRADLEY.md § Launch site); world 3500/12345 staged in `out/w3500-12345/`, no capture yet | — |
-| Excavator (`ExcavatorArm`; `ExcavatorSignalComputer` ported for the deep sea) | arm missing; world 3500/12345 (staged in `out/w3500-12345/`) has `excavator_1` | — |
+| Launch site Bradley (`BradleySpawner`) | ported (BRADLEY.md § Launch site); world 3500/12345 in `out/w3500-12345/` | 738/738 |
+| Excavator (`ExcavatorArm`, `DieselEngine`; `ExcavatorSignalComputer`) | ported (§ Excavator) | 366/366 |
 | MLRS | ported | VEHICLES.md § MLRS |
-| Deep sea (`DeepSeaManager`) | open/close cycle and island nav meshes ported (§ Deep sea); `ExcavatorSignalComputer` ported (§ Deep sea); notification, planter boxes missing | 33937/33937 |
+| Deep sea (`DeepSeaManager`) | open/close cycle and island nav meshes ported (§ Deep sea); `ExcavatorSignalComputer` ported (§ Deep sea); notification, planter boxes missing | 33932/33937 |
 | Dive sites | populations ported | heli main check |
 | XMas refill, `SantaSleigh`, `AdventCalendar` (`xmas.enabled` off) | missing | — |
 | `ConvarTimedPrefabSpawner` (interval 0: off) | missing | — |

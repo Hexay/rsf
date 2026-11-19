@@ -51,11 +51,13 @@ impl TerrainLayers {
         })
     }
 
-    pub fn terrain(&self) -> Terrain<'_> {
+    /// The sampled layers; `deep_sea` = `deepSeaHeights` (`height_res`², none: map heights only).
+    pub fn terrain<'a>(&'a self, deep_sea: Option<&'a [i16]>) -> Terrain<'a> {
         Terrain {
             height: Layer { data: &self.height, res: self.height_res },
             alpha: Layer { data: &self.alpha, res: self.alpha_res },
             meta: TerrainMeta::of_world(self.size),
+            deep_sea: deep_sea.map(|data| Layer { data, res: self.height_res }),
         }
     }
 }

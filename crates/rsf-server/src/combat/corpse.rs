@@ -44,6 +44,7 @@ fn take_container(world: &mut World, source: &ItemContainer) -> ItemContainer {
     let mut c =
         ItemContainer::server_initialize(uid, source.capacity, 0, source.volume, Accept::Any);
     for item in &source.items {
+        crate::item::container_log::note(source.uid, item, false);
         let mut item = item.clone();
         held_parent::on_left_player(world, &mut item);
         crate::loot::move_to(world, &mut c, item);

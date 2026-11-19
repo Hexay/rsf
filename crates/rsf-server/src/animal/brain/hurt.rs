@@ -36,8 +36,9 @@ fn hurt(world: &mut World, e: Entity, ai: &Ai, brain: &mut Brain, aid: u64) {
     };
     let Some(me) = me(world, e, pose, now) else { return };
     let uid = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0);
+    super::npc_target::ask(world, ai, e, &parts.senses, [aid], now);
     let mut lent = crate::rand::lend::lend(world);
-    let sw = ServerSight { world, ai };
+    let sw = ServerSight { me: Some(e), ..ServerSight::new(world, ai) };
     let facts = sw.facts(aid);
     if let Some(f) = &facts {
         parts.senses.note_attacker(f, me.id, now);

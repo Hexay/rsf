@@ -1,0 +1,15 @@
+# Giant Excavator payouts (docs/server/EVENTS.md § Excavator), world 3500/12345 (out/w3500-12345):
+# excavator.txt with the arm's `Init` re-run at f8 (the save load's PostServerLoad `Init` finds no
+# pile), so `ProduceResources` pays sulfur into the piles it finds; engine off at f1200.
+# Capture: SYSTEM=excavator-piles OUT=out/ev38/exc2 FRAMES=1600 VEC_OUT=out/ev38/exc2/vectors RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-1600 TAP_BIN=out/ev37/tap-bin SERVER_DIR=/srv/agents/work/rust-builds/26139947-events12 PORT=29240 SAVE=out/w3500-12345/m2/proceduralmap.3500.12345.289.sav SEED=12345 SIZE=3500 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 weather.ocean_scale 0
+2 bradley.enabled false
+3 rsf.tag eng DieselEngine
+4 rsf.tag arm ExcavatorArm
+5 rsf.give eng diesel_barrel 2
+6 rsf.set arm resourceMiningIndex 1
+7 rsf.call eng EngineOn
+8 rsf.call arm Init
+40 rsf.call arm BeginMining
+1200 rsf.call eng EngineOff
+36-1500/32 rsf.dumpev
