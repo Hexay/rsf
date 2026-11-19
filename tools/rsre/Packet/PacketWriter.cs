@@ -54,11 +54,11 @@ internal static class PacketWriter
             .OrderByDescending(g => g.Count(x => x.m.Status == "unported")).ThenBy(g => g.Key, StringComparer.Ordinal);
         foreach (var g in writes)
         {
-            var readers = r.Methods.Count(m => m.Reads.Contains(g.Key));
+            var readers = r.Methods.Count(m => m.Reads.Contains(g.Key) || m.Statics.Contains(g.Key));
             var ws = g.Select(x => x.m).ToList();
             sb.AppendLine($"- `{g.Key}` — {readers} readers; writers: {string.Join(", ", ws.Take(8).Select(m => $"`{m.Name}`{Mark(m)}"))}{(ws.Count > 8 ? $" +{ws.Count - 8}" : "")}");
         }
-        sb.AppendLine().AppendLine("Reads per method: the .json (`Reads`).");
+        sb.AppendLine().AppendLine("Reads per method: the .json (`Reads`; static fields in `Statics`).");
         return sb.ToString();
     }
 

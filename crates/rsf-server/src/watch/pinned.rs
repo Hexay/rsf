@@ -37,5 +37,5 @@ fn names_each_pin_family_on_the_entity() {
 }
 
 crate::probe::inventory::submit! {
-    super::Field { path: "rsf.pinned", read: |w, e| Some(V::Str(families(w, e).join(","))) }
+    super::Field { path: "rsf.pinned", read: |w, e| Some(V::Str(families(w, e).join(","))), set: None }
 }

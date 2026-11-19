@@ -59,6 +59,12 @@ pub struct Node {
     /// Pending invoke method names, sorted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub inv: Option<Vec<String>>,
+    /// `save = true` probes: base64 of the entity's disk `Save()` (`ProtoBuf.Entity`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub save: Option<String>,
+    /// Post only: the call killed it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub destroyed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -111,7 +111,9 @@ fn diff(pre: &Snap, post: Snap) -> Snap {
             let Some(old) = n.id.and_then(|id| pre.node(id)) else { return Some(n) };
             let v: Map<String, Value> = n.v.into_iter().filter(|(k, val)| old.v.get(k) != Some(val)).collect();
             let inv = if n.inv != old.inv { n.inv } else { None };
-            (!v.is_empty() || inv.is_some()).then_some(Node { id: n.id, ty: n.ty, v, inv })
+            let save = if n.save != old.save { n.save } else { None };
+            let keep = !v.is_empty() || inv.is_some() || save.is_some() || n.destroyed;
+            keep.then_some(Node { id: n.id, ty: n.ty, v, inv, save, destroyed: n.destroyed })
         })
         .collect();
     let s = post.s.into_iter().filter(|(k, val)| pre.s.get(k) != Some(val)).collect();
@@ -127,7 +129,8 @@ fn shape(v: &Vector) -> String {
         let rel = if n.id == v.ent { "this".to_string() } else { n.ty.clone() };
         let mut keys: Vec<&String> = n.v.keys().collect();
         keys.sort();
-        s.push_str(&format!("{rel}:{keys:?}{};", if n.inv.is_some() { "+inv" } else { "" }));
+        let save = if n.destroyed { "+killed" } else if n.save.is_some() { "+save" } else { "" };
+        s.push_str(&format!("{rel}:{keys:?}{}{save};", if n.inv.is_some() { "+inv" } else { "" }));
     }
     let mut statics: Vec<&String> = v.post.s.keys().collect();
     statics.sort();

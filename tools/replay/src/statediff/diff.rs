@@ -43,16 +43,7 @@ pub fn fields(v: &Leaves, o: &Leaves) -> Vec<FieldDiff> {
     out
 }
 
-/// Distance in representable values; ±0 are 0 apart.
-pub fn ulps(a: &Val, b: &Val) -> Option<u64> {
-    let ord32 = |x: u32| if x >> 31 == 1 { -i64::from(x & 0x7fff_ffff) } else { i64::from(x) };
-    let ord64 = |x: u64| if x >> 63 == 1 { -i128::from(x & !(1 << 63)) } else { i128::from(x) };
-    match (a, b) {
-        (Val::F32(x), Val::F32(y)) => Some(ord32(*x).abs_diff(ord32(*y))),
-        (Val::F64(x), Val::F64(y)) => Some(u64::try_from(ord64(*x).abs_diff(ord64(*y))).unwrap_or(u64::MAX)),
-        _ => None,
-    }
-}
+pub use rsf_vectors::proto::ulps;
 
 #[derive(Debug, Default, Clone, Serialize)]
 pub struct Totals {

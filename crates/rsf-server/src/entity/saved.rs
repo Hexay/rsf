@@ -116,15 +116,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
     for (e, info) in records {
         let uid = e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
         if kept.contains(&uid) {
-            let ent = if crate::persist::sleeper::is_sleeper_record(e, info) {
-                crate::persist::sleeper::spawn(world, e)
-            } else {
-                spawn(world, e, info)
-            };
-            crate::persist::load::on_spawned(world, ent, e);
-            if crate::npc::restorable(info) {
-                crate::npc::spawn::restored(world, ent);
-            }
+            let ent = spawn_record(world, e, info);
             if info.is("TreeEntity") || (info.is("BushEntity") && info.global_billboard) {
                 world.entity_mut(ent).insert(Billboard(billboards));
                 billboards += 1;
@@ -171,6 +163,21 @@ fn kept_uids(records: &[(&ProtoEntity, &PrefabInfo)], lockstep: bool) -> HashSet
             kept.remove(&o);
         }
     }
+}
+
+/// One kept record as `SaveRestore.Load` creates it (its uid already registered); `ServerInit`
+/// comes later (`lifecycle::init_restored`, or `persist::load::spawn_records`).
+pub fn spawn_record(world: &mut World, e: &ProtoEntity, info: &PrefabInfo) -> Entity {
+    let ent = if crate::persist::sleeper::is_sleeper_record(e, info) {
+        crate::persist::sleeper::spawn(world, e)
+    } else {
+        spawn(world, e, info)
+    };
+    crate::persist::load::on_spawned(world, ent, e);
+    if crate::npc::restorable(info) {
+        crate::npc::spawn::restored(world, ent);
+    }
+    ent
 }
 
 fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {

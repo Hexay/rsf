@@ -116,7 +116,7 @@ namespace Rsf.Tap
         private static void Prefix(object __instance, object[] __args, MethodBase __originalMethod, out Call __state)
         {
             __state = null;
-            if (_out == null || Thread.CurrentThread.ManagedThreadId != _mainThread || !Bounds.TryGetValue(__originalMethod, out var b)) return;
+            if (_out == null || EntitySave.Saving || Thread.CurrentThread.ManagedThreadId != _mainThread || !Bounds.TryGetValue(__originalMethod, out var b)) return;
             if (b.Within != null && b.Within.N == 0) return;
             var t0 = Stopwatch.GetTimestamp();
             if (b.Own != null) b.Own.N++;

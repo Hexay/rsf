@@ -5140,6 +5140,8 @@ dependencies = [
 name = "rsf-vectors"
 version = "0.1.0"
 dependencies = [
+ "base64",
+ "blake3",
  "serde",
  "serde_json",
  "toml",

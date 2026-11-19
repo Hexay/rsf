@@ -14,7 +14,8 @@
 //! `--fast`: lockstep on a virtual clock, no RakNet (`fast.rs`); the default is real time.
 //! `--console`: ConsoleMessage replies compared too, reported apart (`replies.rs`).
 //! Several sessions or a marker window: one sim for all (`multi.rs`, lockstep only).
-//! `replay probes-gen [--ledger …]`: writes data/probes.auto.toml (`probes_gen.rs`).
+//! `replay probes-gen [--ledger …]`: writes data/probes.auto.toml (`probes_gen.rs`);
+//! `--vectors <system>`: data/vector-probes/server/<system>.toml (`probes_vectors.rs`).
 //! Exit 0 when no life diverges, 1 otherwise, 2 on bad input.
 //! `replay regress pin|run …`: the pinned regression set (`regress/mod.rs`).
 //! `replay statediff …`: end-of-window world-state diff of two saves (`statediff/mod.rs`).
@@ -87,6 +88,7 @@ mod probe_report;
 mod probe_spawns;
 mod probes;
 mod probes_gen;
+mod probes_vectors;
 mod rand_bites;
 mod randdiff;
 mod regress;

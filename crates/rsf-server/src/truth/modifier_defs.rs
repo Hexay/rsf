@@ -73,7 +73,7 @@ impl Source {
     pub const MEDICAL_SYRINGE: i32 = 4;
 
     /// port: Modifier.HasNegativeSource
-    #[crate::probe::hit]
+    #[crate::probe::hit(vector = skip("associated fn"))]
     pub fn negative(source: i32) -> bool {
         source == Self::DART || source == Self::NEGATIVE_EFFECT
     }
