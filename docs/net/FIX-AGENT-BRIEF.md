@@ -20,6 +20,8 @@ Shared rules for agents fixing botfarm triage causes. The task prompt names the 
    (docs/net/PROBES.md). Don't guess between full runs.
 3. Fix ours (`/// port: Type.Method` on ported fns, `#[port]` where cheap). Re-run the repro until
    that cause is gone from the window; check other windows of the same cause.
+   Porting new vanilla methods: take them from `task port:queue -- <system|Type.Method>` in its
+   order (callees first; `--ready` = all callees ported), never inline an unported callee it lists.
 4. A cause needing a large unported system: port the observable part only if bounded; otherwise
    write it up (what vanilla does, size) in your report instead of half-porting.
 

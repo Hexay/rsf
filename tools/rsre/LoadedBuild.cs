@@ -56,7 +56,9 @@ internal sealed class LoadedBuild : IDisposable
 
     /// <summary>A method plus every generated body folded into it, as IlHasher does.</summary>
     public IEnumerable<MethodDefinition> WithFolds(MethodDefinition m) =>
-        new[] { m }.Concat(_owner.Where(kv => kv.Value == m).Select(kv => kv.Key));
+        new[] { m }.Concat((_folds ??= _owner.ToLookup(kv => kv.Value, kv => kv.Key))[m]);
+
+    private ILookup<MethodDefinition, MethodDefinition>? _folds;
 
     public static MethodDefinition? TryResolve(MethodReference r)
     {
