@@ -36,6 +36,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;
     };
+    crate::vehicle::loot::drop_storage_unit(world, e);
     crate::vehicle::dismount::dismount_all_players(world, e);
     crate::io::spawn::on_kill(world, e);
     crate::autoturret::on_kill(world, e);

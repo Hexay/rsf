@@ -193,12 +193,15 @@ fn spawn_ghost_ship_hackable_crate(world: &mut World) {
         let ship_rot = crate::entity::bounds::rotation_of(world, ship);
         let (pos, rot) = (ship_pos + rotate(ship_rot, local_pos), crate::math::unity::mul(ship_rot, local_rot));
         let stored = crate::entity::bounds::StoredRotation::new(rot);
-        crate::events::spawn_with(world, &path, pos.into(), |w, c| {
+        let crate_ = crate::events::spawn_with(world, &path, pos.into(), |w, c| {
             if let Some(mut tf) = w.get_mut::<crate::entity::Transform>(c) {
                 tf.rotation = stored.euler;
             }
-            w.entity_mut(c).insert((stored, crate::weapons::world_object::Parented { parent: ship, bone: 0, local_pos, local_rot }));
+            w.entity_mut(c).insert(stored);
         });
+        if let Some(c) = crate_ {
+            crate::children::parenting::set_parent(world, c, Some(ship), 0, true, false);
+        }
     }
 }
 

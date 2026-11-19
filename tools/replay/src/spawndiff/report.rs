@@ -9,15 +9,19 @@ use serde_json::{Value, json};
 use super::align::{Op, align_split, moved};
 use super::stream::{Label, Stream, Take};
 
-const SHOW: usize = 12;
+pub(super) const SHOW: usize = 12;
 
-struct Namer<'a> {
+pub(super) struct Namer<'a> {
     vanilla: &'a HashMap<u32, String>,
     pool: &'a Names,
 }
 
-impl Namer<'_> {
-    fn label(&self, t: &Take) -> String {
+impl<'a> Namer<'a> {
+    pub(super) fn new(vanilla: &'a HashMap<u32, String>, pool: &'a Names) -> Self {
+        Namer { vanilla, pool }
+    }
+
+    pub(super) fn label(&self, t: &Take) -> String {
         match t.label {
             Label::Entity(p) => self.prefab(p),
             Label::Other if !t.what.is_empty() => t.what.clone(),
@@ -25,14 +29,14 @@ impl Namer<'_> {
         }
     }
 
-    fn prefab(&self, p: u32) -> String {
+    pub(super) fn prefab(&self, p: u32) -> String {
         self.vanilla.get(&p).cloned().unwrap_or_else(|| {
             let path = self.pool.get(p);
             path.rsplit('/').next().unwrap_or(&path).trim_end_matches(".prefab").to_owned()
         })
     }
 
-    fn take(&self, t: &Take) -> String {
+    pub(super) fn take(&self, t: &Take) -> String {
         let pos = t.pos.map_or(String::new(), |p| format!(" @{:.1},{:.1},{:.1}", p[0], p[1], p[2]));
         let parent = if t.parent == 0 { String::new() } else { format!(" on {}", t.parent) };
         format!("f{} id {} {}{pos}{parent} ({})", t.frame, t.id, self.label(t), site(&t.site))
@@ -45,7 +49,8 @@ fn site(s: &str) -> String {
     parts.join(" < ")
 }
 
-pub fn render(a: &Stream, b: &Stream, pool: &Names) -> (String, Value, bool) {
+/// `tol`: metres a paired spawn's position may be off (lineage.rs).
+pub fn render(a: &Stream, b: &Stream, pool: &Names, tol: f32) -> (String, Value, bool) {
     let n = Namer { vanilla: &a.names, pool };
     let ops = align_split(&a.takes, &b.takes);
     let moved = moved(&ops, &a.takes, &b.takes);
@@ -94,8 +99,11 @@ pub fn render(a: &Stream, b: &Stream, pool: &Names) -> (String, Value, bool) {
     }
     let loads = loads(a, b, &n, &mut text);
     let kills = kills(a, b, &n, &mut text);
-    let clean = first.is_none() && loads && kills;
+    let lineage = super::lineage::compare(&ops, &moved, a, b, &n, tol);
+    text += &lineage.text;
+    let clean = first.is_none() && loads && kills && lineage.clean;
     let json = json!({
+        "lineage": lineage.json,
         "first": first.map(|f| f.1),
         "first_after_boot": first_live.map(|f| f.1),
         "drift": drift,

@@ -66,9 +66,9 @@ fn spawn(world: &mut World, i: usize, n: i32) {
     if g.use_spawn_chance && rand::value(world, "JunkpileNPCSpawner.Spawn") > NPC_JUNKPILE_SPAWN_CHANCE {
         return;
     }
-    let (alive, anchor) = {
+    let (alive, anchor, attach) = {
         let l = &world.resource::<SpawnGroups>().live[i];
-        (l.spawned.len() as i32, l.anchor)
+        (l.spawned.len() as i32, l.anchor, l.attach)
     };
     if let Some(a) = anchor {
         super::anchored::place_colliders(world, a);
@@ -82,11 +82,12 @@ fn spawn(world: &mut World, i: usize, n: i32) {
         let Some((p, pos, rot)) = get_spawn_point(world, i, prefab) else { continue };
         let unsaved = g.block_saving && g.points[p].kind != PointKind::SpaceChecking;
         let Some(e) = create(world, prefab, pos, rot, unsaved) else { continue };
-        if crate::children::spawns_own(world, e) {
-            crate::children::spawn_for(world, e);
-        }
         if let Some(a) = anchor {
             super::anchored::parent(world, a, e, pos, rot);
+        }
+        // NPCSpawner / JunkPileWaterSpawner.PostSpawnProcess: SetParent(attachToParent, worldPositionStays)
+        if let Some(p) = attach.filter(|&p| world.get_entity(p).is_ok()) {
+            crate::children::parenting::set_parent(world, e, Some(p), 0, true, false);
         }
         world.entity_mut(e).insert(super::members::Instance { group: i, point: p });        let mut s = world.resource_mut::<SpawnGroups>();
         let l = &mut s.live[i];
@@ -201,10 +202,13 @@ fn location(world: &mut World, p: &Point) -> (Vec3, Quat) {
 }
 
 #[crate::probe::hit]
-/// port: BaseSpawnPoint.DropToGround's ground ray. TODO: the terrain clamp before it, which
-/// needs TerrainCollision.GetIgnore (tunnels and labs sit below the terrain).
+/// port: BaseSpawnPoint.DropToGround — up to the terrain (outside terrain-ignore volumes: tunnels,
+/// labs), then the ground ray.
 fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
     let phys = world.resource::<crate::physics::Physics>();
+    if phys.world.terrain().is_some() && !phys.world.terrain_ignored(v3(pos.x, pos.y, pos.z), 0.01) {
+        pos.y = pos.y.max(phys.world.terrain_height(pos.x, pos.z));
+    }
     let origin = v3(pos.x, pos.y + 0.25, pos.z);
     if let Some(hit) = phys.world.raycast(origin, v3(0.0, -1.0, 0.0), 20.25, &QueryFilter::mask(GROUND_MASK)) {
         super::anchored::trace_ground_hit(phys, origin, &hit);

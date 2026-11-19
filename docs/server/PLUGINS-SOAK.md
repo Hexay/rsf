@@ -54,6 +54,9 @@ stay in `--out`.
 
 Options: `--server`, `--client` (default `target/sim/…`), `--script`, `--seconds`, `--port`
 (29520). A host that refuses the server's ABI fails the run at boot ("running without plugins").
+`--sim-seconds N` (counting host only, `$RSF_HOOK_COUNTS`): the bots stop once the snapshot's OnTick
+reaches N s of sim time; `--seconds` is then the wall cap (`soak/sim_clock.rs`). Lockstep runs at
+0.03–0.25 sim s per wall s with the 78 plugins, so it rarely reaches a reference's 240 s.
 
 A plugin that catches and swallows its own exception (BetterLoot's "Error initializing plugin"):
 `RSF_PLUGIN_FIRST_CHANCE=1` on the soak or server logs every exception thrown under a plugin frame on

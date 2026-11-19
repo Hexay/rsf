@@ -22,6 +22,8 @@ pub struct Gate {
     stack_asked: Vec<(Ask, Item, Item)>,
     max_answers: Vec<(Ask, Option<i32>)>,
     max_asked: Vec<(Ask, Item)>,
+    max_seen: Vec<(Ask, Item, u32)>,
+    stack_seen: Vec<(Ask, Item, Item, u32)>,
 }
 
 fn ask_of(container: &ItemContainer, item: &Item, target: i32) -> Ask {
@@ -78,6 +80,10 @@ impl Gate {
             return None;
         }
         let ask = (a.uid, b.uid, a.amount, b.amount);
+        match self.stack_seen.iter_mut().find(|(k, ..)| *k == ask) {
+            Some(seen) => seen.3 += 1,
+            None => self.stack_seen.push((ask, a.clone(), b.clone(), 1)),
+        }
         if let Some(&(_, ok)) = self.stack_answers.iter().find(|(k, _)| *k == ask) {
             return ok;
         }
@@ -90,11 +96,23 @@ impl Gate {
     /// Item.MaxStackable of `item` in `c`: OnMaxStackable's `int`, else vanilla's (an unanswered
     /// question is noted). Ask = (container uid, item uid, item amount, vanilla's max).
     pub fn max_stack(&mut self, c: &ItemContainer, item: &Item) -> i32 {
-        let native = c.max_stackable(item);
+        self.max_stack_of(c.uid, item, c.max_stackable(item))
+    }
+
+    /// [`Self::max_stack`] of an item no container holds (`parent == null`): container uid 0.
+    pub fn max_stack_loose(&mut self, item: &Item) -> i32 {
+        self.max_stack_of(0, item, item.stackable)
+    }
+
+    fn max_stack_of(&mut self, container: u64, item: &Item, native: i32) -> i32 {
         if !self.listening {
             return native;
         }
-        let ask = (c.uid, item.uid, item.amount, native);
+        let ask = (container, item.uid, item.amount, native);
+        match self.max_seen.iter_mut().find(|(k, ..)| *k == ask) {
+            Some(seen) => seen.2 += 1,
+            None => self.max_seen.push((ask, item.clone(), 1)),
+        }
         if let Some(&(_, n)) = self.max_answers.iter().find(|(k, _)| *k == ask) {
             return n.unwrap_or(native);
         }
@@ -106,8 +124,18 @@ impl Gate {
         std::mem::take(&mut self.max_asked)
     }
 
+    /// Each question [`Self::max_stack`] was asked since the last call, with how many times.
+    pub fn take_max_seen(&mut self) -> Vec<(Ask, Item, u32)> {
+        std::mem::take(&mut self.max_seen)
+    }
+
     pub fn answer_max(&mut self, ask: Ask, n: Option<i32>) {
         self.max_answers.push((ask, n));
+    }
+
+    /// Each question [`Self::stacks`] was asked since the last call, with how many times.
+    pub fn take_stack_seen(&mut self) -> Vec<(Ask, Item, Item, u32)> {
+        std::mem::take(&mut self.stack_seen)
     }
 
     pub fn take_stack_asked(&mut self) -> Vec<(Ask, Item, Item)> {

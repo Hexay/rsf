@@ -142,10 +142,18 @@ pub fn frame(world: &mut World) {
 
 pub const SERVER_TICK: &str = "DeepSeaManager.ServerTick";
 
+#[crate::probe::hit]
+/// port: DeepSeaManager.OnFlagsChanged — an Open change refreshes the NPC vending map markers.
+pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
+    if (old ^ new) & OPEN != 0 && ctx::is(world, e, "DeepSeaManager") {
+        crate::deployable::display::vending_marker::refresh_deep_sea_map_markers(world);
+    }
+}
+
 /// port: DeepSeaManager.IsInsideDeepSea(Vector3) — `DeepSeaBounds`, centre (-5900, 0, 0), size 4000.
 #[crate::probe::hit]
 pub fn is_inside_deep_sea(p: rsf_physics::Vec3) -> bool {
-    (p.x + 5900.0).abs() <= 2000.0 && p.y.abs() <= 2000.0 && p.z.abs() <= 2000.0
+    rsf_physics::terrain::deep_sea::contains(p.x, p.y, p.z)
 }
 
 /// Lockstep runs `ServerTick` from its invoke list (the tap's boot phase): ours' own cadence off.

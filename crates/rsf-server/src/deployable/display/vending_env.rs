@@ -29,6 +29,9 @@ pub fn with_machine<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut dyn Ven
     if m.marker.is_none() {
         m.marker = vending_marker::template_marker(world, e);
     }
+    // IsInDeepSeaCached is NPCVendingMachine's only
+    let at = world.get::<crate::entity::Transform>(e).map(|t| t.position.into());
+    m.unopened_deep_sea = m.npc.is_some() && at.is_some_and(|p| vending_marker::in_unopened_deep_sea(world, p));
     let r = f(&mut WorldEnv(world), &mut m);
     for bit in 0..31 {
         let flag = 1 << bit;

@@ -94,6 +94,11 @@ fn place(world: &mut World, e: Entity, p: V3, q: [f32; 4]) {
     }
     tf.position = pos;
     tf.rotation = rot;
+    // attachToParent's: Unity keeps the local pose (a parented entity keeps its parent's group)
+    if crate::children::parenting::set_world_pose(world, e, rsf_physics::v3(p[0], p[1], p[2]), rsf_physics::quat(q[0], q[1], q[2], q[3])).is_some() {
+        colliders::move_colliders(world, e);
+        return send_network_update_position(world, e);
+    }
     colliders::move_colliders(world, e);
     let group = grid_group(world, e);
     let was = world.get::<Networkable>(e).and_then(|n| n.group);

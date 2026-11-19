@@ -39,6 +39,7 @@ mod end_save;
 mod events;
 mod fast;
 mod fire;
+mod firstdiv;
 mod frames;
 mod group;
 mod hack_ticks;
@@ -163,6 +164,7 @@ fn main() -> ExitCode {
         Some("randdiff") => return randdiff::main(&args[1..]),
         Some("aicmp") => return aicmp::main(&args[1..]),
         Some("spawndiff") => return spawndiff::main(&args[1..]),
+        Some("firstdiv") => return firstdiv::main(&args[1..]),
         Some("vectors") => return rsf_vectors::cli::main(&args[1..]),
         Some("--build-info") => {
             let dirty = env!("RSF_GIT_DIRTY") == "true";

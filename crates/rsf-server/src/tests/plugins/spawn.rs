@@ -169,6 +169,7 @@ pub(super) fn die_and_respawn(h: &mut Harness) {
     assert_eq!(run(h, &format!("rsf.die {user}")).as_deref(), Some("ok"));
     h.advance(Duration::from_millis(50));
     assert_eq!(h.sim.world().get::<Player>(p).unwrap().lifestate, life::DEAD, "Die reached the server");
+    super::items::corpse_moves(h);
     run(h, "rsf.seen");
     crate::entity::respawn::respawn(h.sim.world_mut(), p);
     assert_eq!(run(h, "rsf.seen").as_deref(), Some("respawn;"));

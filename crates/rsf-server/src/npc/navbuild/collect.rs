@@ -46,6 +46,14 @@ fn staged(lib: &ColliderLibrary, prefab: u32, stage: usize, part: &Part) -> Opti
     Some(Part { shape: PartShape::Mesh { mesh, convex }, ..part.clone() })
 }
 
+/// The root-local positions of `prefab`'s embedded children that are [`skipped`]: the baked prefab
+/// holds their colliders, which vanilla reaches as the child entity's (a deep sea island's palms).
+fn skipped_embedded(world: &World, prefab: u32) -> Vec<Vec3> {
+    let Some(defs) = world.get_resource::<crate::children::templates::ChildTemplates>().and_then(|t| t.get(prefab)) else { return Vec::new() };
+    let prefabs = world.get_resource::<Prefabs>();
+    defs.iter().filter(|d| d.embedded && skipped(prefabs, d.prefab)).map(|d| d.pos).collect()
+}
+
 pub(super) fn root_of(world: &World, e: Entity) -> Option<Trs> {
     world.get::<Transform>(e)?;
     let (position, rotation) = crate::entity::child_colliders::pose(world, e);
@@ -59,8 +67,13 @@ fn entity_parts(world: &World, lib: &ColliderLibrary, e: Entity, prefab: u32) ->
     let id = Trs { position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE };
     let stage = world.get::<ColliderStage>(e).map_or(0, |s| s.0);
     let keep = crate::vehicle::conditionals::keep(world, e, lib);
-    let all = lib.prefab(prefab).unwrap_or_default().iter().filter(|p| keep.as_ref().is_none_or(|k| k(p)));
-    let parts = all.filter_map(|p| staged(lib, prefab, stage, p));
+    let skipped_children = skipped_embedded(world, prefab);
+    let at =|p: &Part, k: usize| matrix::chain(&id, &p.chain[..=k])[3];
+    let under = |p: &Part, c: Vec3| (0..p.chain.len()).any(|k| at(p, k)[..3].iter().zip([c.x, c.y, c.z]).all(|(a, b)| (a - b).abs() < 1e-3));
+    let own = |p: &Part| skipped_children.is_empty() || !skipped_children.iter().any(|&c| under(p, c));
+    let all = lib.prefab(prefab).unwrap_or_default().iter().filter(|p| keep.as_ref().is_none_or(|k| k(p)) && own(p));
+    let runtime = crate::deep_sea_terrain::runtime_parts(prefab);
+    let parts = all.filter_map(|p| staged(lib, prefab, stage, p)).chain(runtime);
     let mut out: Vec<_> = parts.filter_map(|p| Some((statics::item(lib, &p, &root)?, statics::item(lib, &p, &id)?.centre(lib)))).collect();
     let cells = world.get::<crate::spawn_group::dungeon_cells::DungeonCells>(e).map_or(&[][..], |c| c.0.as_slice());
     for &(cell, at) in cells {

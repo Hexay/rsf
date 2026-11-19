@@ -31,8 +31,21 @@ static class TruthObjects
             if (target.GetType().GetField(p.Name, Inst) is not { IsInitOnly: false } f) continue;
             try { if (Convert(p.Value, f.FieldType, f.GetValue(target)) is var (ok, v) && ok) f.SetValue(target, v); }
             catch (Exception) { }
+            if (f.FieldType == typeof(ItemDefinition) && f.GetValue(target) == null && p.Value.ValueKind == JsonValueKind.String
+                && p.Value.GetString() is { } s && s.StartsWith("item:"))
+                pending.Add((target, f, s[5..]));
         }
         if (target is UnityEngine.Object u && fields.TryGetProperty("$name", out var n)) u.name = n.GetString();
+    }
+
+    // Gotcha: items.json's own mods (ItemModUnwrap's LootSpawn) reference items before ItemManager has them.
+    static readonly List<(object Target, FieldInfo Field, string Name)> pending = new();
+
+    /// Sets the item references made before ItemManager was filled.
+    public static void ResolveItems()
+    {
+        foreach (var (t, f, name) in pending) f.SetValue(t, ItemManager.FindItemDefinition(name));
+        pending.Clear();
     }
 
     static (bool, object?) Convert(JsonElement v, Type t, object? current)

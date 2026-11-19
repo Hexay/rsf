@@ -261,6 +261,7 @@ hooks! {
     CanAffordToPlace,
     OnClientAuth,
     OnNpcTarget,
+    OnPlayerSetInfo,
 }
 
 const WORDS: usize = 4;

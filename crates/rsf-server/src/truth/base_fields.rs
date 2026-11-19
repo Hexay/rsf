@@ -110,6 +110,9 @@ pub struct BaseFields {
     pub firework: Option<super::firework::FireworkFields>,
     pub landmine: Option<super::landmine::LandmineFields>,
     pub mailbox: Option<super::mailbox::MailboxFields>,
+    pub excavator_arm: Option<super::excavator::ExcavatorArmFields>,
+    /// `DieselEngine.runningTimePerFuelUnit`.
+    pub diesel_engine: Option<f32>,
     pub container_io: Option<super::container_io::ContainerIoFields>,
     /// `MountedWeapon._weapon` / `_weapon2` (shortnames, nulls dropped), each with its
     /// `_attachPoint` / `_attachPoint2` transform name.
@@ -131,6 +134,8 @@ pub struct BaseFields {
     pub dropped: Option<DroppedFields>,
     /// `BaseMountable.blockLooting`.
     pub block_looting: bool,
+    /// `BoatBuildingStation.IsStatic`.
+    pub boat_station_static: bool,
 }
 
 /// `DroppedItemContainer`: `ItemBasedDespawn`, `lootPanelName`, `onlyOwnerLoot`.
@@ -263,6 +268,8 @@ impl BaseFields {
             firework: super::firework::parse(v, chain),
             landmine: super::landmine::parse(v, chain),
             mailbox: super::mailbox::parse(v, chain),
+            excavator_arm: super::excavator::parse_arm(v, chain),
+            diesel_engine: super::excavator::parse_engine(v, chain),
             container_io: super::container_io::parse(v, chain),
             mounted_weapons: if is("MountedWeapon") {
                 let gun = |w: &str, a: &str| Some((item(v, w)?, item(v, a).unwrap_or_default()));
@@ -293,6 +300,7 @@ impl BaseFields {
                 only_owner_loot: b(v, "onlyOwnerLoot", false),
             }),
             block_looting: b(v, "blockLooting", false),
+            boat_station_static: is("BoatBuildingStation") && v.get("IsStatic").and_then(Value::as_bool).unwrap_or(false),
         }
     }
 }

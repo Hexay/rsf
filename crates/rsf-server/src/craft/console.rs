@@ -92,6 +92,9 @@ fn add(world: &mut World, player: Entity, args: &Args) -> Option<String> {
 /// the crafting level, then `HasUnlocked`.
 #[crate::probe::hit]
 fn player_can_craft(world: &mut World, player: Entity, bp: &Blueprint, skin: i32) -> bool {
+    if let Some(answer) = crate::plugins::player_hooks::blueprints_can_craft(world, player, bp.itemid, skin) {
+        return answer;
+    }
     if skin != 0 {
         return false;
     }

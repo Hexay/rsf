@@ -1,8 +1,8 @@
 //! PuzzleReset's pre-reset radiation: a `TwoTierRadiationZoneSphere` (truth radiation.json
 //! `prefabs`: its Inner and Outer `TriggerRadiation`) created under the reset at
 //! `playerDetectionOrigin`, levelled by `SetRadiusRadiationAmount`. The zone's spheres dose through
-//! `metabolism::radiation::OwnedZones` while active. AIZ (box) resets: none has `radiationReset`
-//! in 26139947.
+//! `metabolism::radiation::OwnedZones` while active. An AIZ reset (`CheckSleepingAIZForPlayers`)
+//! gets a box only under an AIZ: not ported (`initialise`).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3 as PVec3};
@@ -39,6 +39,14 @@ fn scale_radius(c: &Convars, radius: f32) -> f32 {
 /// (unrotated: the height floors are along y, the spheres symmetric), then sized each call.
 #[crate::probe::hit]
 fn initialise(world: &mut World, sender: Entity, cfg: &Cfg, c: &Convars) {
+    if cfg.check_aiz {
+        // the AIZ branch: a box only under an AIZ (GetAIZone; none registered on w3500's boot)
+        if crate::npc::brain::zone_exists_at(world, [cfg.position.x, cfg.position.y, cfg.position.z]) {
+            // TODO: TwoTierRadiationZoneBox (twotierradiationbox.prefab sized to the AIZ)
+            tracing::debug!("puzzle radiation: AIZ box zone at {:?} not ported", cfg.position);
+        }
+        return;
+    }
     if world.get::<RadiationZone>(sender).is_none() {
         let Some(tpl) = world.get_resource::<PrefabTriggers>().and_then(|p| p.0.get(SPHERE_PATH)).cloned() else {
             return tracing::warn!("puzzle radiation: {SPHERE_PATH} missing from radiation.json");

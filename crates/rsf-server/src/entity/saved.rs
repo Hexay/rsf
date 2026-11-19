@@ -220,6 +220,7 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
     world.resource_mut::<Groups>().join(bn.group, id);
     // A child's transform is parent-local; vehicle modules get theirs once linked (child_colliders).
     if disk.parent.as_deref().is_none_or(|p| p.uid.0 == 0) {
+        world.entity_mut(e).insert(super::bounds::RestoredEuler(rotation));
         super::colliders::add_colliders(world, e);
     }
     e

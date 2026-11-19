@@ -1,79 +1,67 @@
-# Oxide plugin host: handover (2026-11-18, fix-plugins35, plugins37 pass)
+# Oxide plugin host: handover (2026-11-19, fix-plugins38, plugins41 pass)
 
-Branch `fix-plugins35` (from fix-plugins34-pin 047e4c0b), worktree `/srv/agents/work/rf-plugins5`.
-**ABI 18, unchanged** (new hooks are by name; stand-in unchanged). RsfHost changed (`WorldHooks.cs`,
-`PlayerHooks.cs`, `EntityHooks.cs`, `Entities.cs`): the merge needs `task plugins:build` from the
-merged tree before the plugin test. Branch builds: `out/plugins37/host`, `host-counts`, `bin`.
-Pushed ungated. Checks (`out/plugins37/test.sh`): plugins server test, gate clippy set,
-rsf-plugins / rsf-deploy tests, porttags lint.
+Branch `fix-plugins38`, worktree `/srv/agents/work/rf-plugins5`; master d866cd88 merged in (2f27f0aa).
+**ABI 18, unchanged. Stand-in unchanged since plugins40. RsfHost changed** (`PlayerHooks.cs` CanCraft
+flag 2 + LootFill.StorageContainer, `Entities.cs` NPC userID): the merge needs `task standin plugins:build`
+from the merged tree before the plugin test. Branch builds: `out/plugins41/{standin,host,host-counts,bin}`.
+Checks: `out/plugins41/test.sh` (rsf-server compiles go through `tools/locked.sh build`).
 
 ## Done in this pass
 
-- Goal 1: `io::plugin_hooks` has no unsafe left. Deferring the hooks past the IO pass does not
-  fit: both cancel their caller on non-null (UpdateFromInput returns, SetIsOnline skips the
-  toggle), so they run inline. `plugin_hooks::scope` moves the world into an
-  `Arc<Mutex<World>>` for the scope when OnInputUpdate/OnTurretToggle are subscribed (a spare
-  empty world sits in the caller's slot, reused; a drop guard puts it back, also on unwind);
-  `ServerEnv` and the hooks lock it per call, an overlapping lock panics. Unsubscribed: the
-  plain `&mut World`, no swap. Tests: `io::plugin_hooks::tests` (world comes back with its id,
-  overlap panics) + the existing OnInputUpdate test through `with_io`.
-- Goal 2: call sites (docs/server/PLUGINS-HOOKS.md rows):
-  - OnEntitySaved: `entity::net_cache::plugin_saved` in `send_asked_snapshot` when nothing is
-    cached for the viewer (vanilla's ToStream runs once per cache fill); the proto goes to the
-    host as a `ProtoBuf.Entity` in a SaveInfo (`forConnection` = viewer's), an edit comes back
-    and a cached send repeats it (`PluginSaved`).
-  - OnClientAuth (`plugins::client_auth`, handshake before the protocol checks; the username a
-    plugin sets is kept), CanAffordToPlace (`do_build_msg`, constructions only),
-    OnPlayerColliderEnable (ServerInit, RespawnAt, loaded sleepers, players present at boot),
-    OnEntityLeave (+ Enter for TriggerWorkbench via `trigger_hooks::moved`, TriggerParent enter /
-    leave, leaves out of `admit`), LootFill.DelayFill's OnLootSpawn (flag 1 = LootFill).
-  - QuickSort OnLootEntity NRE seen in a soak: IndustrialCrafter's `IItemContainerEntity.inventory`
-    reads the field without a sync; the proxy refresh now syncs it (`Entities.cs`).
-- Goal 3: OnNpcTarget for Gen2 animals: `animal::brain::npc_target::ask` asks the plugins before
-  each sense pass (near ids + target), FindTarget and Hurt, only for ids passing the rest of
-  CanTarget; rsf-ai reads the answer as `Facts::plugin_refused` (no closure through rsf-ai).
-- Goal 4: the BlueprintShare OnItemAction NRE is not ours: the auto bot sent `ItemCmd "study"`
-  on a non-blueprint item (uid 23265, `out/plugins36/counts/soak/bots-auto.log`); vanilla fires
-  OnItemAction there too and `blueprintTargetDef` is null for a non-blueprint. Not repeated in
-  `out/plugins37/base1` (that run had the QuickSort one instead, fixed above).
-- Tests: `tests/plugins/saves.rs` (RsfSaves: every new hook's arguments and answer).
+- Merge of master (npc43/44: kept both `npc_target` and `place` in `animal/brain/mod.rs`).
+- CanCraft(PlayerBlueprints, ItemDefinition, skin) at PlayerBlueprints.CanCraft (`craft::console`).
+- GenerateScrap: scrap that does not fit is dropped at the container (`loot::drop_overflow`), was removed.
+- OnPlayerSleep for every loaded player/NPC (BasePlayer.Load fromDisk → StartSleeping, after its
+  OnEntitySpawned + items); OnPlayerSleepEnded at NPCShopKeeper.DelayedSleepEnd.
+- AdminPanel OnPlayerSleepEnded NRE: NPC proxies had no UserIDString (now their net id; vanilla's
+  is random, not on the ABI). BetterLoot OnLootSpawn(LootFill) NRE: `StorageContainer` was unset.
+- Reference callers run `out/oxide-ref/run5` (`RSF_HOOK_CALLERS` for the gap hooks) and `run6` (tap
+  probes `out/plugins41/probes-scrap.toml` on GenerateScrap / Item.Drop).
 
 ## Results
 
-Counted soak `out/plugins37/final1` (312a6126 bins, host-counts) vs `out/oxide-ref/run1`:
-4 errors (StackSizeController Unload NRE + 3 unity), all also on the reference; no BlueprintShare
-or QuickSort NRE. Ref / ours: OnEntitySaved 11371 / 10467, OnClientAuth 23 / 20 (= connects
-23 / 20), CanAffordToPlace 42 / 63, OnPlayerColliderEnable 185 / 17, OnEntityEnter 218 / 5,
-OnEntityLeave 100 / 2, CanEntityBeTargeted 55 / 1, OnMaxStackable 4610 / 138, OnLootSpawn
-1178 / 0, CanCombineDroppedItem 407 / 0. The first three are within bot noise. Collider: the reference's
-185 exceeds ServerInit + respawns, so Oxide's hook sits before the enabled guard; the
-StartSleeping / EndSleeping callers (rsre xref) were added after that soak (fire only; not
-re-soaked; NPC ServerInit is still unhooked). Enter/Leave and CanEntityBeTargeted follow
-the unhooked trigger kinds (Next).
+`cmp.sh r1 r3` (real-time 240 s; r3 = this branch). Soak errors: only StackSizeController's Unload NRE
+(vanilla's too).
+
+| hook | ref1 | ref4 | r1 | r3 |
+|---|---|---|---|---|
+| OnItemRemovedFromContainer / Added | 3989/8439 | 4148/8572 | 3476/6849 | 4259/8555 |
+| OnLootSpawn | 1178 | 1161 | 807 | 1135 |
+| OnEntitySpawned | 13954 | 14015 | 11404 | 13181 |
+| OnPlayerSleep / Ended | 40/35 | 46/41 | 19/15 | 33/28 |
+| CanCraft | 18 | 20 | 9 | 20 |
+| OnEntityEnter | 218 | 147 | 3 | 25 |
+| OnItemDropped / CanCombineDroppedItem | 264/407 | 250/384 | 4/0 | 10/0 |
+
+Spawn volume is closed by npc44's real-time scene spawn groups (LootContainer 1061 vs ref 1050,
+NPCDwelling, scientists, dwellers all within a few).
 
 ## Next
 
-- OnMaxStackable (ref 4610): the Gate fires once per unique question (container, item, amount,
-  native), vanilla per call; unported callers: Item.CanStack (`ItemContainers::can_stack`),
-  ItemContainer.AddItem (`contents::move_into`), IsFull / HasPartialStack / GetIdealPickupContainer,
-  DroppedItem.OnCollision, ResourceDispenser splits, conveyor/crafter/turret paths. Routing
-  CanStack through the gate adds nothing while asks dedupe.
-- OnLootSpawn (ref 1178): the bigmap world (2026/2000) has no spawn-group data in truth ("spawn
-  groups: data is for world 12345/1000"), so no monument crates spawn on ours; needs a bigmap
-  truth dump (shared truth: not written here).
-- CanCombineDroppedItem / OnItemDropped (ref 407 / 264): ported; ours sees few drops (bots barely
-  send ItemCmd drop on either side): find what drops on the reference.
-- OnEntityEnter/Leave: comfort/temperature (no membership kept), safe zone (no owner entity),
-  radiation, ladder, water triggers are not hooked.
-- OnNpcTarget: HumanNPC.GetBestTarget, BaseNpc.GetWantsToAttack, WildlifeHazard, BoatAI sites.
-- OnTechTreeNodeUnlock(ed), OnEntityReskin(ned), and the "No port" list of
-  `git show 047e4c0b:research/plugins-handover.md`.
+- OnItemDropped / CanCombineDroppedItem (run6 probes, measured): 146 of ~250 drops are scrap from
+  `SimpleLoot.OnLootSpawn` → `LootContainer.PopulateLoot` → `GenerateScrap` on containers whose
+  `inventory.capacity` is 2–3 with 1–3 items (BetterLoot sets `capacity = itemList.Count`). The drops
+  then collide (CanCombineDroppedItem ~4.7 per drop). Ours routes the plugin's PopulateLoot
+  (`loot::fill::populate_loot`, drops now) but still drops ~0: check whether a plugin's
+  `container.capacity` write reaches the server's ItemContainer and the order of BetterLoot/SimpleLoot
+  calls inside OnLootSpawn at ServerInit (`player_hooks::loot_spawn_init`). The rest are AdminUtilities
+  `inventory.giveid` into full inventories (ChestStackMultiplier re-drops).
+- OnEntityEnter (run5 detail): TargetTrigger × NPC vendors 54 needs live NPCAutoTurret targeting
+  (`clocks/sentry` runs on replays only; turret line, not plugins). TriggerRadiation × ScientistNPC
+  37–47: ours' scientists spawn (25 vs 21) but `zone_hooks` (RUST_LOG `rsf_server::plugins::zone_hooks=debug`)
+  sees only 2–3 entities ever inside the 39 zones; compare scientist spawn positions (RSF_WATCH) with
+  vanilla's. Not ported: TriggerNoRespawnZone (10–14), horses' TriggerHurtNotChild/PlayerForce (7+7).
+- OnPlayerSleep rest: OnPlayerKicked 15/0 — run5 shows 15 StartSleeping from BasePlayer.Kick (a plugin
+  kicks bots on vanilla); find which plugin and why it does not on ours.
+- From before: lockstep with plugins 4–30× slower than wall; BlueprintShare study NRE (vanilla's too);
+  restored NPCs have no capsule; OnMaxStackable rest; OnServerInformationUpdated 9/0.
 
 ## Tools
 
-- `out/plugins37/build.sh hostonly` (host from this tree; stand-in = `out/plugins36/standin`),
-  `bins.sh`, `test.sh [quick]`, `build-counts.sh` (hook-counts patch applied to the shared
-  `out/oxide-src/Oxide.Core` only for that build, reverted after), `soak-counts.sh <tag> <host>
-  <bindir>` → `out/plugins37/<tag>/hook-counts.tsv`.
-- Reference: `tools/oxide-ref/build.sh`, `soak.sh`; outputs `out/oxide-ref/` (run1 = the
-  yardstick). Compare: `join -t$'\t' <(sort a.tsv) <(sort b.tsv)`.
+- `out/plugins41/build.sh [host|hostonly]`, `bins.sh` (locked), `test.sh [quick]` (locked),
+  `build-counts.sh` (rebuild after any RsfHost change: the soak's default host is host-counts),
+  `soak-counts.sh <tag> [host] [bindir]` (env `TRUTH`, `PLUGINS`, `SECS`, `SIM`, `RSF_SOAK_SERVER_ARGS`),
+  `cmp.sh <tags>` (`EXTRA=` more hooks), `gaps.sh <tag> [n]`, `rt-boot.sh` (ours on 2000/2026, spawn log).
+- Reference: `RUN=out/oxide-ref/runN RSF_HOOK_DEPTH=6 RSF_HOOK_CALLERS=a,b RSF_PROBES=<toml>
+  tools/locked.sh vanilla tools/oxide-ref/soak.sh`; callers land in `hook-counts.tsv.detail` (`hook@…`,
+  plugin frames hidden), probes in `runN/tap/probe.jsonl` (plugin frames shown in `stack`).

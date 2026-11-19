@@ -14,7 +14,7 @@
 //! Exit 0 when nothing parts, 1 otherwise, 2 on bad input.
 
 pub mod ab;
-mod det;
+pub mod det;
 #[cfg(test)]
 mod tests;
 mod vanilla;

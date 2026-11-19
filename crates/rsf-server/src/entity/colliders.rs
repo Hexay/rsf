@@ -102,6 +102,12 @@ fn add_own_colliders(world: &mut World, e: Entity) {
     } else {
         phys.library.instantiate_stage(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     }
+    let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
+    for p in crate::deep_sea_terrain::runtime_parts(net.prefab_id) {
+        if let Some(geom) = phys.library.place_part(&p, &root, None) {
+            parts.push(Collider { geom, layer: p.layer, owner: owner(net.id) });
+        }
+    }
     let is_player = net.prefab_id == super::player::PLAYER_PREFAB || crate::npc::is(world, e);
     let mut shape = None;
     if parts.is_empty() && is_player {

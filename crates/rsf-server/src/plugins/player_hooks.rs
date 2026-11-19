@@ -80,9 +80,9 @@ pub fn loot_spawn(world: &mut World, container: Entity) -> bool {
 }
 
 /// OnLootSpawn(lootFill) — LootFill.DelayFill once its StorageContainer exists: non-null skips the
-/// fill. `flag` 1 = the entity's LootFill component.
-pub fn loot_fill(world: &mut World, e: Entity) -> bool {
-    subscribed(Hook::OnLootSpawn) && call(world, Hook::OnLootSpawn, e, None, Args { flag: 1, ..Args::default() })
+/// fill. `flag` 1 = the entity's LootFill component; `storage` = its `StorageContainer`.
+pub fn loot_fill(world: &mut World, e: Entity, storage: Entity) -> bool {
+    subscribed(Hook::OnLootSpawn) && call(world, Hook::OnLootSpawn, e, Some(storage), Args { flag: 1, ..Args::default() })
 }
 
 /// OnLootSpawn at ServerInit's fill, before `c` is the entity's: it is there for the call, so the
@@ -107,6 +107,16 @@ pub fn can_craft(world: &mut World, player: Entity, itemid: i32, amount: i32, fr
         return None;
     }
     let args = Args { ints: [itemid, amount, 0], flag: i32::from(free), ..Args::default() };
+    call_out(world, Hook::CanCraft, player, None, args).1
+}
+
+/// CanCraft(blueprints, itemDefinition, skinItemId) — PlayerBlueprints.CanCraft past the definition
+/// check (flag 2 picks this overload on the host): a `bool` is the answer.
+pub fn blueprints_can_craft(world: &mut World, player: Entity, itemid: i32, skin: i32) -> Option<bool> {
+    if !subscribed(Hook::CanCraft) {
+        return None;
+    }
+    let args = Args { ints: [itemid, skin, 0], flag: 2, ..Args::default() };
     call_out(world, Hook::CanCraft, player, None, args).1
 }
 

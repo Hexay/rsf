@@ -13,7 +13,8 @@ namespace Rsf.Tap
     /// {"ev":"uid","f","id","what","site"} per Network.Server.TakeUID (what = entity, item:&lt;shortname&gt;,
     /// container or other; site = the managed callers, innermost first);
     /// {"ev":"spawn","f","id","prefab","type","name","parent","pos","load"} per BaseNetworkable.Spawn
-    /// (load = it came with its net id: a save record); {"ev":"kill","f","id","prefab"} per Kill.
+    /// (load = it came with its net id: a save record); {"ev":"kill","f","id","prefab"} per Kill;
+    /// {"ev":"parent","f","id","parent"} per SetParent of a spawned entity.
     /// `replay spawndiff` aligns it with ours' (docs/net/REPLAY.md § Spawn stream).
     /// </summary>
     internal static class SpawnLog
@@ -36,6 +37,8 @@ namespace Rsf.Tap
                 postfix: new HarmonyMethod(typeof(SpawnLog), nameof(SpawnPostfix)));
             harmony.Patch(AccessTools.Method(typeof(BaseNetworkable), nameof(BaseNetworkable.Kill)),
                 prefix: new HarmonyMethod(typeof(SpawnLog), nameof(KillPrefix)));
+            harmony.Patch(AccessTools.Method(typeof(BaseEntity), nameof(BaseEntity.SetParent), new[] { typeof(BaseEntity), typeof(uint), typeof(bool), typeof(bool) }),
+                postfix: new HarmonyMethod(typeof(SpawnLog), nameof(SetParentPostfix)));
             harmony.Patch(AccessTools.Method(typeof(Item), nameof(Item.Initialize)),
                 prefix: new HarmonyMethod(typeof(SpawnLog), nameof(ItemPrefix)));
             harmony.Patch(AccessTools.Method(typeof(ItemContainer), nameof(ItemContainer.GiveUID)),
@@ -88,6 +91,14 @@ namespace Rsf.Tap
                 .Append(",\"pos\":[").Append(F(p.x)).Append(',').Append(F(p.y)).Append(',').Append(F(p.z)).Append(']')
                 .Append(",\"load\":").Append(loaded ? "true" : "false");
             _out.WriteLine(sb.Append('}').ToString());
+        }
+
+        /// Only spawned entities: a SetParent before Spawn shows in the spawn's `parent`.
+        private static void SetParentPostfix(BaseEntity __instance)
+        {
+            if (!(Frame() is int f) || __instance.net == null) return;
+            var parent = __instance.GetParentEntity()?.net?.ID.Value ?? 0;
+            _out.WriteLine($"{{\"ev\":\"parent\",\"f\":{f},\"id\":{__instance.net.ID.Value},\"parent\":{parent}}}");
         }
 
         private static void KillPrefix(BaseNetworkable __instance)

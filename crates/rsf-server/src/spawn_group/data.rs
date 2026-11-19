@@ -64,6 +64,8 @@ pub struct Group {
     pub registered: bool,
     /// `resetBehavior` (`Default`, `Exclude`, `Include`).
     pub reset_behavior: String,
+    /// NPCSpawner / JunkPileWaterSpawner `attachToParent` (always its dwelling's root).
+    pub attach_to_parent: bool,
 }
 
 impl Group {
@@ -207,6 +209,7 @@ pub(crate) fn group(v: &Value, pool: &StringPool) -> Group {
         points: arr(v, "$points").map(point).collect(),
         registered: !b(v, "temporary"),
         reset_behavior: v.get("resetBehavior").and_then(Value::as_str).unwrap_or("Default").to_owned(),
+        attach_to_parent: v.get("attachToParent").and_then(Value::as_str).is_some_and(|a| !a.is_empty()),
     }
 }
 

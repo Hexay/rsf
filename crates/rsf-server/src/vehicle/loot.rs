@@ -176,6 +176,16 @@ pub fn fuel_storage(world: &mut World, vehicle: Entity) -> Option<Entity> {
     child_storage(world, &info, vehicle, "fuelStoragePrefab")
 }
 
+/// port: MotorRowboat.DoServerDestroy — `vehicle.vehiclesdroploot` (default on, not a convar
+/// here): its `storageUnitInstance` drops its items, before the dismounts.
+#[crate::probe::hit]
+pub fn drop_storage_unit(world: &mut World, vehicle: Entity) {
+    let Some(info) = world.get::<Networkable>(vehicle).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).filter(|i| i.is("MotorRowboat")).cloned() else { return };
+    if let Some(s) = child_storage(world, &info, vehicle, "storageUnitPrefab") {
+        crate::loot::drop_items(world, s);
+    }
+}
+
 /// The vehicle's child spawned from `field`'s prefab (`fuelStorageInstance` and the like).
 pub(super) fn child_storage(world: &mut World, info: &PrefabInfo, vehicle: Entity, field: &str) -> Option<Entity> {
     let want = info.fields.vehicle.as_ref()?.storages.iter().find(|(k, _)| k == field)?.1.clone();

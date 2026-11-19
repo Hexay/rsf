@@ -32,6 +32,7 @@ pub mod horse;
 pub mod items;
 pub mod landmine;
 pub mod liquid_weapon;
+pub mod excavator;
 pub mod mailbox;
 pub mod livestock;
 pub mod loot;

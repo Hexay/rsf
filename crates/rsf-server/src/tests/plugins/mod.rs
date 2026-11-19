@@ -191,7 +191,7 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     };
     let host = host_dir();
     // The building fixture's content: campfire, bags, locks, deployer, hemp, chair for spawn.rs; a cow for harmony_more.rs.
-    let mut content = super::building_fixture::content_patched(&[], super::livestock::patch_truth);
+    let mut content = super::building_fixture::content_patched(&[], items::patch_truth);
     // The fixture's truth has no convars; proxies::convar sets a real one.
     if let Ok(json) = std::fs::read_to_string(repo().join("out/truth/26139947/convars.json")) {
         content.truth.convars = crate::conn::convars::ConsoleVars::from_json(&json).unwrap();

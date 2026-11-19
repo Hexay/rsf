@@ -17,6 +17,26 @@ pub enum TriggerKind {
     Workbench = 2,
     /// A vehicle's / lift's TriggerParent.
     Parent = 3,
+    /// A monument's TriggerRadiation (no owner entity: [`world_enter`]).
+    Radiation = 4,
+    /// A monument's TriggerSafeZone (no owner entity: [`world_enter`]).
+    SafeZone = 5,
+}
+
+/// OnEntityEnter for a trigger no entity owns, `zone` = its index among its kind's, at `center`
+/// (the host keeps one trigger per kind and index). The answer is not kept: those triggers'
+/// effects go by position (radiation dose, `InSafeZone`).
+pub fn world_enter(world: &mut World, kind: TriggerKind, zone: usize, center: [f32; 3], ent: Entity) {
+    if subscribed(Hook::OnEntityEnter) {
+        call(world, Hook::OnEntityEnter, ent, None, Args { flag: kind as i32, value: zone as u64, position: center, ..Args::default() });
+    }
+}
+
+/// OnEntityLeave for a trigger [`world_enter`] reported.
+pub fn world_leave(world: &mut World, kind: TriggerKind, zone: usize, center: [f32; 3], ent: Entity) {
+    if subscribed(Hook::OnEntityLeave) {
+        call(world, Hook::OnEntityLeave, ent, None, Args { flag: kind as i32, value: zone as u64, position: center, ..Args::default() });
+    }
 }
 
 /// OnEntityEnter(trigger, entity) — TriggerBase.OnEntityEnter once `ent` is non-null, before

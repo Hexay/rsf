@@ -37,6 +37,10 @@ pub struct DeepSeaData(pub [Vec<u32>; 3]);
 #[derive(Resource, Debug, Default)]
 pub struct Content(pub [Vec<Entity>; 3]);
 
+/// `ServerRHIBS`: the boat groups' boats, in spawn order; only `KillAllEntitiesAsync` clears it.
+#[derive(Resource, Debug, Default)]
+pub struct ServerRhibs(pub Vec<Entity>);
+
 /// `ExitPortalDirection` and `placedPoints.Count`, as the manager last set them.
 #[derive(Component, Debug, Default, Clone, Copy)]
 pub struct OpenInfo {
@@ -87,6 +91,9 @@ pub fn load(world: &mut World, path: &std::path::Path) -> DeepSeaData {
     crate::deep_sea_life::load(world, &json);
     crate::deep_sea_nav::load(world, &json);
     crate::events::excavator_signal::load(world, &json);
+    if let Some(dir) = path.parent() {
+        crate::deep_sea_terrain::load(world, dir);
+    }
     d
 }
 
@@ -239,17 +246,23 @@ fn place(world: &mut World, stage: usize, p: (f32, f32), queue: &mut VecDeque<u3
     if stage == ISLANDS || stage == GHOST_SHIPS {
         crate::deep_sea_spawners::server_init(world, root);
     }
+    match stage {
+        ISLANDS => crate::deep_sea_terrain::queue_apply(world, root, 0.0),
+        GHOST_SHIPS => {}
+        _ => crate::deep_sea_terrain::queue_apply(world, root, 1.0),
+    }
     world.resource_mut::<Content>().0[stage].push(root);
 }
 
 #[crate::probe::hit]
 /// port: DeepSeaManager.GenerateContentAsync's RHIB callback — a group facing the deep sea's
-/// center (`BoatAI.SpawnBoatGroup`, PT boat first); `RegisterRHIBs` not ported.
+/// center (`BoatAI.SpawnBoatGroup`, PT boat first), then `RegisterRHIBs`.
 fn boat_group(world: &mut World, p: (f32, f32)) {
     let center = rsf_physics::v3(-5900.0, 0.0, 0.0);
     let dir = crate::math::unity::normalized_v(center - rsf_physics::v3(p.0, 0.0, p.1));
     let rot = crate::math::unity::look_rotation(dir, rsf_physics::v3(0.0, 1.0, 0.0));
-    crate::spawn_group::boat::spawn_group_at(world, p, rot, true);
+    let boats = crate::spawn_group::boat::spawn_group_at(world, p, rot, true);
+    world.get_resource_or_insert_with(ServerRhibs::default).0.extend(boats);
 }
 
 /// Mid-frame (`WaitForSeconds` and `yield null` resume after Update): the opening's due resume.

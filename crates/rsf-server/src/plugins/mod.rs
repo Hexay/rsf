@@ -26,6 +26,7 @@ pub mod route_server;
 pub mod server_hooks;
 pub mod stack_hooks;
 pub mod trigger_hooks;
+pub mod zone_hooks;
 mod view;
 pub mod world_hooks;
 mod writes;
@@ -39,7 +40,7 @@ use crate::console::Source;
 use crate::entity::player::Player;
 use crate::sim::SimTime;
 
-pub use connect::{client_auth, player_connected, player_disconnected, user_approve};
+pub use connect::{client_auth, player_connected, player_disconnected, set_info, user_approve};
 pub use net::COMMUNITY_PREFAB;
 
 /// The host build for the staging build: `task plugins:build`.
@@ -77,6 +78,8 @@ impl PluginConvars {
 #[derive(Resource)]
 struct Plugins {
     settings: Option<Settings>,
+    /// Booted; OnServerInitialized is due at the next `frame`.
+    initialize: bool,
     /// Taken out for the length of a call (`with_host`).
     host: Option<PluginHost>,
     /// Entity hooks' effects, applied by the next `frame`.
@@ -100,7 +103,7 @@ unsafe impl Send for Plugins {}
 // SAFETY: as Send — no `&Plugins` is used to call into the host.
 unsafe impl Sync for Plugins {}
 
-/// Registers the host when `rsf.plugins` is set; it boots on the first step.
+/// Registers the host when `rsf.plugins` is set; [`boot`] starts it.
 pub fn install(world: &mut World, cfg: &crate::config::ServerConfig) {
     let Some(root) = &cfg.plugins.dir else { return };
     let info = [
@@ -118,15 +121,29 @@ pub fn install(world: &mut World, cfg: &crate::config::ServerConfig) {
         info: info.into_iter().map(|(k, v)| (k.to_owned(), v)).collect(),
     };
     let root = root.clone();
-    world.insert_resource(Plugins { settings: Some(settings), host: None, queued: Vec::new(), spawned: Vec::new(), boot_error: None, root });
+    world.insert_resource(Plugins { settings: Some(settings), initialize: false, host: None, queued: Vec::new(), spawned: Vec::new(), boot_error: None, root });
 }
 
-/// End of every step: boot (then OnServerInitialized) on the first, the step's unfired spawns,
-/// then Oxide's frame; the entity hooks' queued effects apply here.
+/// Starts the host (the plugins' Init/Loaded) once the save and the map's entities are in, before
+/// the startup's populations, spawn groups and NPCs: Oxide loads before SaveRestore.Load, so those
+/// spawns and loot fills reach the plugins. Their effects and OnServerInitialized wait for `frame`.
+pub fn boot(world: &mut World) {
+    let Some(s) = world.get_resource_mut::<Plugins>().and_then(|mut p| p.settings.take()) else { return };
+    let fx = start(world, s);
+    let mut p = world.resource_mut::<Plugins>();
+    p.queued.extend(fx);
+    p.initialize = p.host.is_some();
+}
+
+/// End of every step: OnServerInitialized on the first, the step's unfired spawns, then Oxide's
+/// frame; the entity hooks' queued effects apply here.
 pub fn frame(world: &mut World) {
     let Some(mut p) = world.get_resource_mut::<Plugins>() else { return };
-    let settings = p.settings.take();
-    let mut fx = settings.map(|s| boot(world, s)).unwrap_or_default();
+    let mut fx = Vec::new();
+    if std::mem::take(&mut p.initialize) {
+        fx = std::mem::take(&mut p.queued);
+        fx.extend(with_host(world, PluginHost::server_initialized));
+    }
     hooks::flush_spawned(world);
     item_hooks::fire_container_moves(world);
     world_hooks::tick(world);
@@ -144,7 +161,7 @@ pub fn after_message(world: &mut World) {
     item_hooks::fire_container_moves(world);
 }
 
-fn boot(world: &mut World, mut s: Settings) -> Vec<Effects> {
+fn start(world: &mut World, mut s: Settings) -> Vec<Effects> {
     if let Some(id) = net::community(world) {
         s.info.push(("rsf.community".into(), id.to_string()));
     }
@@ -154,7 +171,7 @@ fn boot(world: &mut World, mut s: Settings) -> Vec<Effects> {
             server_hooks::terrain_initialized(world);
             route_server::boot_load(world);
             hooks::spawned_before_boot(world);
-            std::iter::once(fx).chain(with_host(world, PluginHost::server_initialized)).collect()
+            vec![fx]
         }
         Err(e) => {
             tracing::error!("plugins: {e}; running without plugins");

@@ -78,6 +78,10 @@ impl WorldView for View<'_> {
                 l.topology.topology(l.normalize(x), l.normalize(z)).into()
             }
             Terrain::WaterLevel => layers()?.water_level(x, z).into(),
+            Terrain::Biome(mask) => {
+                let l = layers()?;
+                l.biome.biome(l.normalize(x), l.normalize(z), mask).into()
+            }
         })
     }
 

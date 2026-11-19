@@ -30,6 +30,7 @@ pub mod deep_sea_open;
 pub mod deep_sea_portals;
 pub mod deep_sea_scatter;
 pub mod deep_sea_spawners;
+pub mod deep_sea_terrain;
 pub mod deployable;
 pub mod determinism;
 pub mod director;
