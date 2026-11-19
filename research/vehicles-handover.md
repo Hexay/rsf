@@ -146,11 +146,15 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     velocity), which the window can't show. Scene: the 3 bots stood ~0.8 m off the car's front
     (36793 at 699.36,4.08,-679.5; 38493/38624 stacked at 700,4.04,-680; ours' RSF_WATCH). Repro
     r25 (data/repro/car-calf.txt, one bot at 36793's spot, data/probes-carhurt.toml): vanilla's
-    car settles (|v| ≤ 0.2, both triggers off from step 2), no enters: still no bounce. Next:
-    `repro up --bots 3` with a per-bot teleport (rsf-client scripts run the same steps for every
-    bot: needs a bot-index step or 3 scripts) to stack two bots at 700,-680; read the probe's
-    `linearVelocity` at the step after the pop. If vanilla's velocity is small, ours' pose-diff
-    speed is the gap (no reachable pin: the window has no body probe).
+    car settles (|v| ≤ 0.2, both triggers off from step 2), no enters: still no bounce. r26
+    (`up --bots 3`, per-bot `only <i> teleport` to all three window spots, vanilla
+    RSF_WATCH car+calf): the identical settle trace, no IsInterested; the bots' standing spots
+    are not the pop source either (their positions in r26 not verified: check the vanilla
+    watch/tap). Open: what lifted the window's car +0.38 m at its first pose. Candidates not yet
+    tried: the bots' held items/mid-air states at 452.58, entities spawned in the window before
+    85.14 (`replay spawndiff` needs det-spawns; ours' world at 85.14 via RSF_WATCH prefab lists).
+    Without the pop, vanilla's post-pop `linearVelocity` can't be measured, and the entry stays
+    one calf-health row over master (no reachable pin: the window has no body probe).
   - Goal 2 (oil-rig RHIBs, scoped, not built): BoatAI logic is already ported
     (`spawn_group/boat_ai/`, `spawn_group/boat.rs`, EVENTS.md: oil-rig boats "ported"); only the
     rigid body is missing (`boat_ai::steer` → `engine/boat.rs` `boat_ai_input` stores

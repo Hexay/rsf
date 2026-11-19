@@ -1,10 +1,13 @@
-# botfarm repro script (docs/net/REPRO.md): msgs-holster-s36's admin car spawn onto a calf
-# (bigmap, 85.0 in the window); probes: data/probes-carhurt.toml. Vanilla never took calf 40508
-# into the car's rear hurt trigger; ours did. The window's bounce (+0.38 m, -0.3 m back) came from
-# the bots standing ~0.8 m off the car's front (36793 at 699.36,-679.5); vehicles42 r1 had none.
-teleport 699.36 -679.5
+# botfarm repro script (docs/net/REPRO.md), `up --bots 3`: msgs-holster-s36's admin car spawn onto
+# a calf (bigmap, 85.0 in the window); probes: data/probes-carhurt.toml. Vanilla never took calf
+# 40508 into the car's rear hurt trigger; ours did. The window's bots stood ~0.8 m off the car's
+# front (36793 at 699.36,-679.5; 38493/38624 stacked at 700,-680); vehicles43 r25 (one bot) and
+# vehicles42 r1 (none) didn't bounce.
+only 0 teleport 699.36 -679.5
+only 1 teleport 700 -680
+only 2 teleport 700 -680
 wait 1500
-console entity.spawn calfmale 695.58,4.5,-675.06
+only 0 console entity.spawn calfmale 695.58,4.5,-675.06
 wait 400
-console entity.spawn car_2mod_01 697.80,4.48,-676.94 0.519,0,-0.855
+only 0 console entity.spawn car_2mod_01 697.80,4.48,-676.94 0.519,0,-0.855
 wait 3000
