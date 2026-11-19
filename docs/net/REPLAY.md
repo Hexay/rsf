@@ -233,6 +233,12 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     `note.craft_start`/`craft_done` and own `UpdatedItemContainer`s no client packet caused); the
     server's next run snaps to the recorded one within half a period (`entity::inventory`), as the
     invoke's period is `0.1 × Random.Range(0.99, 1.01)` per wake and server hitches shift it.
+    `inventory_periods` (`_by_user`): per wake, its first run and the repeat its runs fit
+    (`ticks::inventory_period`: ≥ 5 runs over ≥ 20 s within 25 ms of one grid, every other
+    repeat twice as spread); the server runs on it (else 0.1). It decides the containers' saved
+    `temperature` (the last run's hour): held-loot-s39 went from 26–27 ulps to exact. A capture
+    with ClockTap's `inventory` record (every run's `tt`, per SteamID; tools/tap
+    InventoryClockTap.cs) pins each run exactly instead (`ClockPins::inventory_run_after`).
   - `impacts` (`impacts.rs` → `gather::stream_pins`): each fresh dropped item's spawn and its
     `PhysImpact` signals (time, argument); a dropped item of ours matching it (prefab, ±0.5 s,
     ≤ 1 m, or ≤ 4 m holding the same `itemid`: a spill's scatter) sends exactly those — its tumbles and pile-ups are no sphere's

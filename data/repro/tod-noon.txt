@@ -1,0 +1,5 @@
+# botfarm repro script (docs/net/REPRO.md): the TOD clock from 12:00 (gatherfarm24, TOD drift).
+# Up with RSF_WATCH='statics=TOD_Sky.Instance.Cycle.Hour,TOD_Sky.Instance.Cycle.Day,
+# TOD_Sky.Instance.Components.Time.timeFraction' and pair with `replay statediff --watch`.
+console env.time 12
+wait 60000

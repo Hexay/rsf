@@ -4,58 +4,8 @@
 
 use serde_json::Value;
 
+pub use super::base_parts::{BagFields, DoorFields, LockFields};
 use super::fields::ref_name;
-
-/// `Door`.
-#[derive(Debug, Clone, Default)]
-pub struct DoorFields {
-    pub can_take_lock: bool,
-    pub has_hatch: bool,
-    pub can_hand_open: bool,
-    pub can_reverse_open: bool,
-    pub knock_effect: Option<String>,
-    pub open_anim_length: f32,
-    pub close_anim_length: f32,
-    pub can_take_closer: bool,
-    pub can_take_knocker: bool,
-    pub can_npc_open: bool,
-    pub is_security_door: bool,
-    pub check_phys_boxes_on_open: bool,
-    /// `HasVehiclePushBoxes`
-    pub vehicle_push_boxes: bool,
-}
-
-/// `BaseLock` + `CodeLock` + `KeyLock`.
-#[derive(Debug, Clone, Default)]
-pub struct LockFields {
-    /// `itemType` (shortname): what `RPC_TakeLock` gives back.
-    pub item_type: Option<String>,
-    pub can_remove: bool,
-    /// `CodeLock.effectUnlocked/Locked/Denied/CodeChanged/Shock`.
-    pub effect_unlocked: Option<String>,
-    pub effect_locked: Option<String>,
-    pub effect_denied: Option<String>,
-    pub effect_code_changed: Option<String>,
-    pub effect_shock: Option<String>,
-    /// `KeyLock.keyItemType` (shortname).
-    pub key_item_type: Option<String>,
-}
-
-/// `SleepingBag`.
-#[derive(Debug, Clone, Default)]
-pub struct BagFields {
-    pub seconds_between_reuses: f32,
-    pub nice_name: String,
-    pub spawn_offset: [f32; 3],
-    /// `RespawnInformation.SpawnOptions.RespawnType` as its wire value.
-    pub respawn_type: i32,
-    pub can_be_public: bool,
-    pub can_reassign_to_friends: bool,
-    pub per_player_respawn_cooldown: bool,
-    pub is_static: bool,
-    pub clear_hostile: bool,
-    pub counts_towards_bag_limit: bool,
-}
 
 /// `BaseOven`.
 #[derive(Debug, Clone, Default)]
@@ -131,8 +81,19 @@ pub struct BaseFields {
     pub quarry: Option<super::quarry::QuarryFields>,
     /// `Recycler.recyclerType` (Green 0, Yellow 1, Red 2).
     pub recycler_type: Option<i32>,
+    pub dropped: Option<DroppedFields>,
+    /// `BaseMountable.blockLooting`.
+    pub block_looting: bool,
     /// `BoatBuildingStation.IsStatic`.
     pub boat_station_static: bool,
+}
+
+/// `DroppedItemContainer`: `ItemBasedDespawn`, `lootPanelName`, `onlyOwnerLoot`.
+#[derive(Debug, Clone, Default)]
+pub struct DroppedFields {
+    pub item_based_despawn: bool,
+    pub loot_panel_name: String,
+    pub only_owner_loot: bool,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -283,6 +244,12 @@ impl BaseFields {
             mannequin_poses: is("Mannequin").then(|| v.get("AvailablePoses").and_then(Value::as_array).map_or(0, |a| a.len() as i32)),
             quarry: super::quarry::parse(v, chain),
             recycler_type: is("Recycler").then(|| ["Green", "Yellow", "Red"].iter().position(|t| s(v, "recyclerType").as_deref() == Some(t)).unwrap_or(0) as i32),
+            dropped: is("DroppedItemContainer").then(|| DroppedFields {
+                item_based_despawn: b(v, "ItemBasedDespawn", false),
+                loot_panel_name: s(v, "lootPanelName").unwrap_or_else(|| "generic".into()),
+                only_owner_loot: b(v, "onlyOwnerLoot", false),
+            }),
+            block_looting: b(v, "blockLooting", false),
             boat_station_static: is("BoatBuildingStation") && v.get("IsStatic").and_then(Value::as_bool).unwrap_or(false),
         }
     }

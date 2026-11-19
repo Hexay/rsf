@@ -23,11 +23,11 @@ console = false
 "window.sav" = "8efff4056671df01100e64fd73edff12b988d084be822478bb4e17faa19c24ef"
 
 [expect]
-max_differ = 17
+max_differ = 16
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 68
+max_state_diffs = 65
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -36,18 +36,19 @@ absent = [
     "rpc server_switchammoto missing console echo @ ballistagun.static.entity: -",
     "rpc moveitem missing rpc client_recievelocalrelationships @ -: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
-    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "rpc doplace extra effect frame_place @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing destroy @ building_planner.entity: -",
+    "rpc doplace missing rpc client_recievelocalrelationships @ building_planner.entity: -",
     "rpc doplace missing spawn creosote_bush_b @ building_planner.entity: -",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Tree"))',

@@ -88,7 +88,7 @@ pub fn current_temperature(world: &mut World, e: Entity) -> f32 {
 /// `currentTemperature` after this frame's `TOD_Time.Update`: as invokes (`LateUpdate`) and the
 /// per-player update read it (hunt-14: core-temperature targets match vanilla's probed ones more often).
 pub fn late_temperature(world: &mut World, e: Entity) -> f32 {
-    let hour = super::tod::late_hour(world);
+    let hour = world.get::<super::Metabolism>(e).and_then(|m| m.frame_hour).or_else(|| super::tod::late_hour(world));
     temperature_at_hour(world, e, hour)
 }
 

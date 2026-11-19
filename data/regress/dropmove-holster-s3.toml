@@ -122,6 +122,7 @@ causes = [
     "ConsoleCommand missing rpc client_bodyvelocity @ -: -",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc client_bodyvelocity @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",

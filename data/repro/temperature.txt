@@ -1,0 +1,11 @@
+# botfarm repro script (docs/net/REPRO.md): metabolism and inventory temperature over a
+# window with the ClockTap `inventory` record. The bot stands in the open, then by a lit
+# campfire (BaseOven heat), then away from it. Run with --reset.
+clear 20
+wait 15000
+spawn campfire 0 -256 443
+fill campfire -151838493 50
+rpcx campfire BaseOven.SVSwitch 01
+wait 20000
+teleport -256 470
+wait 15000

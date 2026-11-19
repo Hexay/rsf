@@ -111,10 +111,10 @@ impl Attribute {
     }
 
     /// port: MetabolismAttribute.MoveTowards
-    #[crate::probe::hit]
-    pub fn move_towards(&mut self, target: f32, rate: f32) {
-        if rate != 0.0 {
-            self.value = self.clamped(move_towards(self.value, target, rate));
+    #[crate::probe::port(ent = None, user = None)]
+    pub fn move_towards(&mut self, f_target: f32, f_rate: f32) {
+        if f_rate != 0.0 {
+            self.value = self.clamped(move_towards(self.value, f_target, f_rate));
         }
     }
 

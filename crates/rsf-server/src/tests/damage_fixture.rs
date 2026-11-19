@@ -97,7 +97,7 @@ pub fn truth_files() -> Vec<String> {
     );
     e.push(json!({"prefabID": BACKPACK, "path": crate::combat::drop_container::ITEM_DROP_BACKPACK,
         "type": "DroppedItemContainer", "typeChain": ["DroppedItemContainer", "BaseCombatEntity",
-        "BaseEntity"], "fields": {}}));
+        "BaseEntity"], "fields": {"ItemBasedDespawn": true}}));
     files[1] = Value::Array(e).to_string();
     let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
     items.push(wearable(

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 135
+max_differ = 134
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 264
@@ -277,7 +277,6 @@ absent = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_d.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: DoDemolish rejected: CanDemolish",
     "rpc mountplayer missing rpc client_batteringramupdate @ ziplinelaunchpoint: -",
@@ -308,6 +307,8 @@ absent = [
     "rpc setwantson missing update @ spookyspeaker: -",
     "rpc rpc_enginetoggle missing update @ rhib: -",
     'rpc sv_requestfile missing update @ rhib: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "ConsoleCommand missing rpc signalfromserverex @ -: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc server_requestdata missing rpc client_receiveadditionaldata @ electrical.branch.deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -354,7 +355,7 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc signalfromserverex @ -: PlayerAttack: IsActiveItem failed",
     "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: StaticInstrument.Server_StopNote: FromMounted",
@@ -418,7 +419,6 @@ causes = [
     "rpc server_requestdata extra destroy metalshield.entity @ cctv_deployed: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc server_requestdata extra rpc updateditemcontainer @ command.block.deployed: -",
     "rpc server_requestdata missing destroy electrical.branch.deployed @ electrical.branch.deployed: -",
-    "rpc server_requestdata missing rpc client_receiveadditionaldata @ electrical.branch.deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc server_requestopenrcpanel missing rpc client_openrcpanel @ industrial_autoturret_deployed: -",
     "rpc server_setdir extra destroy bear @ cctv_deployed: player hurt: #.# type # health #.# [player #]",
@@ -445,4 +445,5 @@ accepted = [
     "a spent ThrownWeapon's item now queues DoRemoves (vanilla's second inventory send); ServerMgr.DoHeartbeat's phase is not captured, so that send lands ~0.9 s late on another action — let through: differ 182>181",
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: ConsoleCommand extra destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: ConsoleCommand extra destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "label only, #18 diverges identically; IOEntity.Server_RequestData IsVisible line dropped, differ 135->134 (out/b15-diag b19) [fix-gatherfarm24-pin] — let through: cause back: ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
 ]

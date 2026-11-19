@@ -23,11 +23,11 @@ console = false
 "window.sav" = "50ddefa5674db2bbdc315c209660a510e99d3e2a561c7ff5a9da1fa6959a2a36"
 
 [expect]
-max_differ = 45
+max_differ = 43
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 185
+max_state_diffs = 183
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing console echo @ -: -",
@@ -118,11 +118,12 @@ absent = [
     "rpc addselfauthorize missing update @ industrial_autoturret_deployed: AntiHack ProjectileHack: Missing ID (#)",
     "rpc server_notifywoundedclose missing destroy pistol_revolver.entity @ door.hinged.industrial_a_c: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc toggledisplaymode missing update @ counter: PowerCounter.ToggleDisplayMode: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
     "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy chicken @ -: -",
     "ConsoleCommand missing destroy handcuffs.entity @ -: player hurt: # type # health # [player #]",
@@ -162,7 +163,6 @@ causes = [
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc sv_drink extra spawn mortarpattern @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "rpc sv_requestfile extra update @ cow: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc toggledisplaymode missing update @ counter: PowerCounter.ToggleDisplayMode: IsVisible(#.#)",
 ]
 accepted = [
     "window uid sequence now vanilla (s16: first drop 34364 as vanilla, master 34628): id-order-dependent moves; s16 draws identical (randdiff), SteeringWheel deploy now fails IsVisible; s30 a calf destroy missing — let through: differ 99>87",

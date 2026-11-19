@@ -15,14 +15,13 @@ use crate::item::moves::{self, Containers};
 use crate::item::save::{save_container, save_container_with};
 use crate::item::{Item, ItemContainer, OWNERSHIP_BORN};
 use crate::net::Outbox;
-use crate::sim::SimTime;
 use crate::truth::ItemDefinitions;
 
 pub const UPDATED_ITEM_CONTAINER: u32 = 1_571_447_769;
-/// `InvokeRepeating(InventoryUpdate, 1f, 0.1f * Random.Range(0.99f, 1.01f))`: the jitter is
-/// dropped for determinism; a replay follows the recorded runs (`pinned_tick`).
-const INVENTORY_UPDATE_DELAY: f32 = 1.0;
-const INVENTORY_UPDATE_PERIOD: f32 = 0.1;
+/// `InvokeRepeating(InventoryUpdate, 1f, 0.1f * Random.Range(0.99f, 1.01f))`: the repeat is
+/// drawn per wake (`player::end_sleeping_invokes`); a replay takes the one fitted to vanilla's runs
+/// and follows the recorded runs (`inventory_tick`). `ServerUpdate` always gets 0.1.
+pub(crate) const INVENTORY_UPDATE_PERIOD: f32 = 0.1;
 
 #[derive(Component, Debug, Clone)]
 pub struct PlayerInventory {
@@ -31,6 +30,10 @@ pub struct PlayerInventory {
     pub active_item: u64,
     /// The next `InventoryUpdate` invoke, sim seconds; `None` while asleep.
     pub next_update: Option<f32>,
+    /// That run's recorded `Time.time` (ClockTap `inventory`), when pinned to one.
+    pub next_run: Option<f32>,
+    /// The invoke's repeat for this wake.
+    pub update_period: f32,
 }
 
 impl PlayerInventory {
@@ -48,6 +51,8 @@ impl PlayerInventory {
             containers: Containers([main, belt, wear]),
             active_item: 0,
             next_update: None,
+            next_run: None,
+            update_period: INVENTORY_UPDATE_PERIOD,
         }
     }
 
@@ -161,55 +166,7 @@ fn held_entity(world: &World, id: u64) -> Option<Entity> {
     (world.get::<Held>(e).is_some() && held::is_held_entity(world, e)).then_some(e)
 }
 
-/// port: BasePlayer.EndSleeping's `InvokeRepeating(InventoryUpdate, 1f, …)`.
-#[crate::probe::hit]
-pub fn start_inventory_updates(world: &mut World, player: Entity) {
-    let now = world.resource::<SimTime>().seconds();
-    let first = pinned_tick(world, player, now + INVENTORY_UPDATE_DELAY);
-    if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
-        inv.next_update = Some(first);
-    }
-}
-
-/// port: BasePlayer.InventoryUpdate (the invoke, every frame: Inbound) → PlayerInventory.ServerUpdate(0.1).
-#[crate::probe::hit]
-pub fn inventory_update(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
-    for e in super::network::subscribers_in_order(world) {
-        let due = world
-            .get::<PlayerInventory>(e)
-            .and_then(|i| i.next_update)
-            .is_some_and(|t| t <= now);
-        let alive = world
-            .get::<Player>(e)
-            .is_some_and(|p| p.lifestate == super::player::life::ALIVE);
-        if !due {
-            continue;
-        }
-        // InvokeHandlerBase.DoTick: the next run stays on the invoke's grid.
-        let next = world
-            .get::<PlayerInventory>(e)
-            .and_then(|i| i.next_update)
-            .map(|t| pinned_tick(world, e, now + INVENTORY_UPDATE_PERIOD - (now - t) % INVENTORY_UPDATE_PERIOD));
-        if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
-            inv.next_update = next;
-        }
-        if alive {
-            let temperature = crate::metabolism::environment::late_temperature(world, e);
-            server_update_by(world, e, INVENTORY_UPDATE_PERIOD, temperature);
-        }
-    }
-}
-
-/// The recorded run nearest `next` (within half a period), when the replay pins vanilla's
-/// (`inventory_ticks`: its period is drawn per wake and hitches shift it); else `next`.
-fn pinned_tick(world: &World, player: Entity, next: f32) -> f32 {
-    let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>() else {
-        return next;
-    };
-    let ticks = pins.inventory_ticks_of(world.get::<Player>(player).map_or(0, |p| p.userid));
-    crate::populate::pinned::nearest_tick(world, ticks, next, INVENTORY_UPDATE_PERIOD / 2.0).unwrap_or(next)
-}
+pub use super::inventory_tick::{inventory_update, start_inventory_updates};
 
 /// port: PlayerInventory.ServerUpdate(0f): containers take the temperature, nothing cooks.
 #[crate::probe::hit]
@@ -224,7 +181,7 @@ pub fn server_update(world: &mut World, player: Entity) {
 /// runs first (`craft::inventory_tick`), then the containers' temperature and cooking
 /// (`inventory_cook`) at the player's `currentTemperature`.
 #[crate::probe::hit]
-fn server_update_by(world: &mut World, player: Entity, delta: f32, temperature: f32) {
+pub(super) fn server_update_by(world: &mut World, player: Entity, delta: f32, temperature: f32) {
     crate::craft::inventory_tick(world, player);
     super::inventory_cook::update(world, player, delta, temperature);
     let (Some(owner), Some(net)) = (

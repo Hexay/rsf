@@ -1,4 +1,267 @@
-# gatherfarm handover (2026-11-18, sixteenth pass: fix-gatherfarm15)
+# gatherfarm handover (2026-11-19, twenty-fifth pass: gatherfarm24 on fix-gatherfarm23)
+
+gatherfarm24 (fix-gatherfarm23: merged origin/master d866cd88 = 4bcef925, pushed). Truth: none.
+Vanilla: none. Scratch gf24/ (cel.py: celestials Mono-precision model; wrap.py, arctic.py:
+AnimationCurve wrap/cache model; eval.s: native Evaluate disasm). Logs out/truth-stage/gf24/.
+- Merge: brain/mod.rs = both `mod npc_target;` and `mod place;`. A vehicles39-pin merge was
+  dropped unpushed (main's call); its pins.rs conflict = keep ours, add `held` to pin_records.rs.
+- Oracle cleanup: CurveOracle.cs + its TruthMod line gone; curve-climate/random lose `known`.
+- `AnimationCurve.Evaluate` (UnityPlayer.so 0xc138a0/0xc13cd0/0xc13e50 disassembled): the curve
+  object's segment cache is consulted first, so results depend on earlier calls on the same curve;
+  pre-wrap Loop is unclamped, post-wrap clamps after `+beg`; FindIndexForSampling is an upper
+  bound (`w` ≥ last key → segment (last, last)). `rsf_farm::curve::{Cache, evaluate_loop_cached}`;
+  Climate holds one cache per biome curve, TimeCurves one per TOD curve (old `looped` gone).
+  curve-climate 4335 → 4343/4343 (stateful, in row order); stateless leaves 2 history rows.
+- `LookRotationForcedUp`: managed wrapper = Unity `Vector3 ==` (approx) + Mono-double
+  `Vector3.Cross` (`math::unity::cross_v`) over the exact native LookRotation; spawn::quat
+  delegates to math::rot (one port). Non-unit `up`: spawn::decor (`lerp(rot·up, normal, a)`).
+  LookRotationNormal uses the same eq/cross.
+- celestials: `Mathf.Sin/Cos(num40)` narrow their argument (ours took sin of the wide num40);
+  Python model exact 1310/1310 with that; which four locals stay wide remains measured, not derived.
+- TOD drift at noon (goal 4), answered by the watch trace: repro `BOTFARM_REPRO_RUN=repro-gf24
+  … --server-dir …/26139947-gf2 --port 29460` with RSF_WATCH statics `TOD_Sky.Instance.Cycle.Hour`,
+  `.Cycle.Day`, `.Components.Time.timeFraction` (ours: `metabolism/tod_watch.rs`), script
+  data/repro/tod-noon.txt (`env.time 12`). Vanilla's single steps differed from ours by ±1 ulp on
+  470/1948 transitions. Cause: the climate bake sampled `TOD_Time.TimeCurve` with rsf-assets'
+  textbook Hermite; 9 of 25 samples were 1–2 ulps off (9–10 h exact, hence r1 matched). rsf-assets
+  now uses `rsf_farm::curve::evaluate`; staged rebake out/truth-stage/gf24/climate/climate.json
+  (only `tod_time.time_curve` changes) → all 1865 vanilla noon hours on ours' ladder (was 94).
+  Install at merge to out/climate/26139947/climate.json. With it: s14 72 → 62, s33 97 → 89,
+  ids3 67 → 62 (all below master); the other seven unchanged. Left: the unsaved `timeFraction`
+  phase (tod_phase pin), and the watch's 0.6 s hold at window start.
+- Tools: watch + statediff --watch found the TOD gap in one run; statediff stops at the first
+  differing static, so the per-frame series came from scratch todpair.py/ladder.py (a
+  `--around` for statics would cover it). The oracle answered the curve/quat/sun ports; what was
+  missing there: no way to reset an object's native state (cache) before rows.
+
+fix-gatherfarm23 (off fix-gatherfarm22 c49e048a, merged origin/master aa6a7bd2 clean). Truth: none.
+Vanilla: none. Scratch gf23/ (evpair.py, calrate.py, mtcount.py, around.py, evmatch.py, frames.py,
+offsets.py, rep.sh); staged replays out/truth-stage/gf23/.
+- Calories (goal 2), combat3-metabolism-s2: tick paths (lastPos/currentPos) equal vanilla's; finalize
+  stamps equal within 0.3 ms (p5–p95). Two inputs differed: (a) order: the pinned metabolism tick
+  ran on the update grid (`SEND_LAG` ahead of stamps) before a tick vanilla finalized earlier in that
+  frame (31.6 s: 0.4829 vs 0.3505 = previous tick's speed); (b) `TickDeltaTime` = vanilla's frame dts
+  summed, ours the stamps' spacing (±4 ms, no ClockTap frames in hunt-3). Fix: `metabolism::pins::
+  defer`/`run_deferred` (waits for the stamp, keeps the admission frame's TOD hour) + pin
+  `velocity_dts_by_user` (vanilla's probed dt per moving path). Heartrate targets 84 → 94 / 108,
+  temperature targets 94 → 96, state 906 (master 907). Left: ticks whose vanilla EV probe is `capped`
+  (~half): unpinnable without a full-rate capture. Calories rows remain (108.871 vs 108.848).
+- TOD (goal 3), s33: frame records contiguous (tt residuals ≤ 0.1 ms) and the warp offset constant
+  (0.28 ms over the window), so the frame-dt reconstruction is not the drift. Matching each sample
+  independently (any phase of 256, load frame shifted −4..+4): at most 1 of 23 samples equal. Ours'
+  values are off vanilla's ladder by whole ms, drifting +70000 → −340000 ticks over the window
+  (hour 12.07–12.35): per-step AddHours increments differ, i.e. TOD_Time.Update arithmetic is not
+  bit-exact at hour ~12 (exact at r1's 9.5 h). Not recoverable from dateTime samples without
+  fitting; the "3e6 behind" is one step plus that drift. Next: TOD_Time.Update probe at hour ~12
+  (repro, `env.time 12`), pair per-frame hour/timeFraction. The three accepted entries unchanged.
+- Regress (filtered): s14 74 → 72, social2-poi-s38 423 → 414, life5-tod 321 → 320, combat3 906,
+  bagpose 85; s33 97, ids3 67 as accepted; temperature-r1/r2, held-loot-s39 unchanged.
+
+fix-gatherfarm22 (off fix-gatherfarm21 ae39ee31, no master merge). Truth: staged
+out/truth-stage/gf22/curves/curves.json (RSF_TRUTH_ONLY=curves, seed 12345 / 1000; oracle only,
+not installed: nothing reads it). Vanilla: only that truth boot on 26139947-gf2, shut down by the script.
+- Curve form (goal 1): new truth oracle `CurveOracle.cs` (native `AnimationCurve.Evaluate` on the
+  live Climate curves + 9000 random curves). Native cache form (gf21) exact on every in-range
+  sample and 9000/9000 random; the old `1/dx²` form 2856–3563 of 4042 per biome, 6656/9000.
+  Scratch gf22/curvecmp.py, wrapsim.py.
+- Climate curves are wrap mode Loop both sides (placebake drops it): `rsf_farm::curve::evaluate_loop`
+  (Repeat, cache offset `t − wrapped`). Changes hours before the first key, Arctic 21–24 h, t on
+  the last key. Left: hours within 3 ulps below Arid/Jungle's first key are 1–3 ulps off.
+- repro-gf20 r1 is bigmap (2026/2000), not 1000/12345; still 328/329 (curvefit2 rerun).
+- deaths-npchits-s14 74>71, deaths3-mountpickup-s33 97>93, ids3-spoil 67>65: accepted (trailers).
+  Their temperature rows are input-limited: inventory temp ≤47 / ≤3 / ≤8893 ulps, metabolism
+  ≤2 / ≤23 / ≤25; per-tick vanilla MoveTowards temperature targets differ by 4–99 ulps on 34 of
+  54 / 31 of 69 unequal pairs (s14 / s33). TOD phase pin agrees with 16/23, 0/23, 11/20 dateTime samples.
+  s33's cause (bounded look): ours vs networked dateTime at phase 0: −70000 / −30000 ticks on the
+  first two samples (needs a phase below 0), then +3.0e6 ticks (~0.1 frame) from k≈2935 to
+  k≈23229, back to +0.34e6 after: the recorded frame dts' cumulative time departs from vanilla's
+  TOD mid-window. Not a scoring bug; next: per-frame TOD (TOD_Time.Update probe) on a capture with frames.
+- Calories (goal 2): `BasePlayer.Heal` is a probe port now; armed (scratch gf22/probes-heal.toml)
+  on combat3-metabolism-s2: 30 paired, 28 equal, 2 off by 1 ulp — heals are not the cause. The
+  calories/hydration excess ratio 5.6 = heartrate burn (0.375 vs 1/15). `MetabolismAttribute.MoveTowards`
+  is a probe port (fTarget/fRate; scratch gf22/probes-mt.toml): heartrate targets differ per tick
+  (e.g. 0.3505 vs 0.4829): `estimatedSpeed2D` at the metabolism tick. Next: pair
+  BasePlayer.UpdateEstimatedVelocity probes around those ticks.
+
+fix-gatherfarm21 (off fix-gatherfarm20 62556617, merged origin/master 418f42e4). Truth: staged
+out/truth-stage/gf21/unitymath_icalls.json (RSF_TRUTH_ONLY, seed 12345; AnimationCurve icalls;
+not installed). Vanilla: only that truth boot on 26139947-gf2, shut down by the script.
+- AnimationCurve.Evaluate (goal 1): disassembled (Evaluate_Injected 0x7da970 → 0xc138a0, cache
+  0xc13e50). Cache = ((c0·s+c1)·s+m1)·s+v with inv = 1/max(dx,1e-4), c0 = (d1+d2−2dy)·inv²·inv,
+  c1 = (3dy−2d1−d2)·inv², constant only on a +∞ tangent. 328/329 GetTemperature reads exact
+  (scratch gf21/curvefit2.py); the last is one TOD frame (hour 82 ulps). Home: rsf_farm::curve.
+- Tree additions (goal 3): `gather::tree_addition` (TryAdd/TryKill, NaturalBeehive.OnDied swarm).
+  Replays: the draw's outcome is vanilla's, beehives come as unsaved world pins and are linked by
+  spawn point. temperature-r3 3 → 0 differ. Left there: honeycomb amount (vanilla 4, ours 6: the
+  pinned hive's loot is ours' roll; a loot pin from the drop would fix it), trees 31291–95 (a
+  spawn-population tick out of range), BeeSwarmAI not ported. The bot's health/bleeding row is
+  not bees: six live-AI animal bites (animal/brain/bite.rs, 5/5/1 every 2 s from 47.5 s) — animals line.
+- Batch 19 regressions: the per-wake fitted InventoryUpdate repeat (gf18) is gone; replays run
+  0.1. bagpose-savedlaunch-s6, inv5-weaponmod-s30, held-loot-s39 (#37 back), hang-spread-s29 pass;
+  alloweditems-workbench-s39 already passed on gf20's tip. tools/replay still writes
+  `inventory_periods`; the server ignores it.
+- Calories (goal 2): not reached. combat3-metabolism-s2: ours keeps 0.004–0.04 more calories
+  (ratio to hydration ≈5.6) with equal health; vanilla probe has 31 BasePlayer.Heal records.
+  Making `metabolism::update::heal` a probe port recorded nothing (not in the entry's armed set);
+  next: arm it in the probe config, pair Heal times/amounts.
+
+fix-gatherfarm20 (off fix-gatherfarm19 70cbf6ee, no master merge). Truth: none new. Vanilla:
+repro-gf20 on install 26139947-gf2 (port 29460), down. Captures out/botfarm/repro-gf20/r1..r3
+(data/repro/temperature.txt; probes TOD_Time.Update, Climate.GetTemperature, RunMetabolism).
+- ClockTap `inventory` measured (r1): 534/534 bot runs recorded. The runs' `tt` is vanilla's
+  Time.time, but ours ran them on the sim clock, which leads the recorded frames' clock
+  (`frames::vanilla_now`) by 0.0765 s there: each run read the hour 2–3 TOD steps early, and one
+  extra run happened before the end save (111 ulps). Now `entity::inventory_tick` runs them on
+  vanilla_now (and none past a player's last recorded run): every run's time matches, container
+  temperature exact at the end save.
+- TOD (goal 2): `TOD_Time.Update` port is exact. With vanilla's true timeFraction at the load,
+  ours' hour equals the probe's on every frame until the end save (14366 frames; scratch
+  gf20/todcmp.py). The error was the phase pin: networked dateTime samples allowed phases
+  60..=255 and the fit took 60 (true 163). New ClockTap `tod_frac` (TodClockTap.cs, postfix on
+  EnvSync.Save for disk) records timeFraction + saved dateTime; `tod_phase::pin` takes it (r2/r3:
+  "recorded at the start save"). Old captures keep the lowest phase: the range's middle was
+  measured worse on 4 of 6 entries (hurt2-helikill-s1, sja2, msgs-holster; better r1, life5).
+- Climate: vanilla's `Mathf.Lerp` biome blend is Mono-wide: `lerp_exact` takes 271 → 289 of 329
+  bot GetTemperature reads exact (r1). The other ~12 % are 1 ulp off with the same hour/blend:
+  the native AnimationCurve.Evaluate. Tried (scratch gf20/lerpfit.py): Hermite basis, FMA in
+  Horner (each combination), c0 = x·(len/dx), x/dx³, (x/dx²)/dx, c1 = x/dx²: none exact. Next:
+  disassemble UnityPlayer's AnimationCurve evaluate (memory unity-rotate-sincos: icalls+objdump).
+- Calories (goal 3): hypothesis lastAttackedTime (unsaved; healing waits 10 s) at the window
+  start. Pin from own Client_SetJustAttacked before the window was built and reverted: none of 10
+  carriers has such an RPC before its origin (sessions start in the window), no effect.
+  Calories rows not further split.
+- held-loot-s39 differ 22 → 23 (#37 missing `rpc updateditemcontainer(other)`, same family as
+  #29): from `lerp_exact` alone (A/B: unchanged by the TOD pin choice); state≠ 168 → 154.
+- New regress entries: temperature-r1 (r1, old tap: inventory runs), temperature-r2 (r2,
+  --reset: tod_frac; the respawned bot's metabolism temperature/comfort differ: respawn path,
+  not TOD).
+- r3 (no --reset) side findings: `clear` kills trees/beehive vanilla destroys and ours does not
+  (known), player health/bleeding diff.
+
+fix-gatherfarm19 (off fix-gatherfarm18 59025d99, no master merge). Truth: none new. No vanilla run.
+- Chicken tick fit (batch 18 blocker): `deployable::farm::pins::grid` took the earliest hunger
+  estimate as the grid. That holds only if some snapshot went out in its tick's frame. Now a fit
+  needs a second estimate within `TICK_FRAME` and may not land after the first snapshot; else
+  the load phase. drops-backpack-s9 33699 and sja2-firespread-s35 36149 hunger exact again;
+  social2-poi-s38 (2–3/7/21 ulps) and dropmove-eggs-s35 (4/15/12) keep their gains. Also pushed
+  alone as fix-gatherfarm19-chick (cherry-pick onto 59025d99, not built separately).
+- ClockTap `inventory` (tools/tap InventoryClockTap.cs, built at out/tap-bin/gf19): every
+  `BasePlayer.InventoryUpdate` run's `tt` per SteamID → `ClockPins::inventory` →
+  `inventory_run_after` pins each run exactly (`entity::inventory::pinned_tick`). No capture has
+  it yet: a new capture with this tap is needed to measure it.
+- Inlier repeat fit for old captures: tried and reverted. It fit 64 more wakes than the strict fit,
+  and where both fit they agreed at 5, 8 and 12 ms windows. But on 10 temperature entries, no
+  temperature, calories or hydration row changed (count or ulps). The rows left are the TOD hour
+  (e.g. life5-tod containers 72 ulps), not the repeat. Survey script:
+  scratchpad gf19/robustfit.py (pins.json `inventory_ticks_by_user`).
+- Conveyor `send_transfer` → `entity::close_connections` (vanilla: `GetCloseConnections(pos, 30)`).
+  6 conveyor entries pass; itemphys-poses-s40 better (one cause gone).
+- Split: `gather/pin_records.rs` (Pin/WorldPin/GivePin/FirePin), `clocks/recorded.rs` (ClockPins'
+  recorded checks). pins.rs 250, clocks/pins.rs 284.
+- Next cause (calories, 64 entries): in 51 players the calories row comes with a health row
+  (healing spends calories; downstream of combat). The largest standalone rows are exact ±3.0
+  calorie offsets: a vehicle push, `RPC_WantsPush`'s `Subtract(3f)`. Ours accepts pushes vanilla
+  refuses. dropmove-eggs-s35 #76: vanilla probe shows RPC_WantsPush ran on rhib 38949 with no
+  calorie loss, while ours paid 3. Ours lacks the `CanPushNow` overrides (MotorRowboat:
+  IsStationary, pusher WaterFactor ≤ 0.6 or flipped, not standing on it; also PlayerBoat,
+  ModularCar, GroundVehicle, helis, Submarine, Tugboat, arcade, siege, …: 16 in all). Same
+  pattern in herd2-puppetpose and bagpose-savedlaunch-s6. This belongs to the vehicles line
+  (`vehicle/push.rs`).
+
+fix-gatherfarm18 (off fix-gatherfarm17 30aa5634, no master merge). Truth: none new. No vanilla run.
+- life6 49.11 s relationship send: not the sleeper bounds (unchanged, still right). The ray is
+  exactly level, and vanilla's `OBB.Trace` skips a slab whose direction component is 0, so a
+  level ray at eye height "enters" the half-height box. `guards::obb_trace` now calls the exact
+  port (`rsf_physics::vanilla::Obb::trace`); `visible_ray` normalizes the direction as `Ray` does.
+  Evidence: life6 probe.jsonl seq 78926 (`IsVisibleSpecificLayers` eye→eye, ret true).
+- `UpdateAcquaintancesFor` now takes `GetCloseConnections` (`entity::close_connections`: the
+  subscribers of the Small cell at the player, bounds within range). Vanilla's runs right after
+  a cross-map teleport list nobody (life6 556–560 s: no `ClosestPoint`/`GetRelations` until the
+  subscriptions catch up); ours saw everyone and capped 002→000 at 60 before vanilla's 66.
+  life6 57 → 48 differ, no relationship divergence or weight row left.
+  Not converted: `io/industrial/conveyor_frames::send_transfer` (same pattern, 30 m).
+- Temperature (goal 2): the container/metabolism rows are the last inventory run's hour. Cause:
+  `InventoryUpdate`'s repeat is `0.1 × Random.Range(0.99, 1.01)` per wake; ours ran 0.1, so the
+  grid drifts up to 1 %. Now the drawn repeat is used live (`end_sleeping_invokes` returns it),
+  the reschedule is the Mono-double `invoke_handler::reschedule`, and replays fit the repeat per
+  wake from the observed runs (`ticks::inventory_period` → `inventory_periods(_by_user)`,
+  `gather::inventory_pins`; else 0.1). held-loot-s39: all 6 container temperature rows exact
+  (were 26–27 ulps). Strict fit: only ~1 in 5 wakes fits (few observed runs or 25 ms+ spread);
+  others keep 0.1. Next: a ClockTap `inventory` record (prefix on `BasePlayer.InventoryUpdate`,
+  Time.time) for new captures would pin every run exactly; then remaining rows are TOD-frame.
+  Without recorded frames (clocks3-relations) the left error is ±1 vanilla frame of hour.
+- held-loot-s39 accepted 22 → 23 differ: #37 `missing rpc updateditemcontainer(other)` is the
+  entry's existing family (#7/#16/#20 already miss it: ours does not send another player's dirty
+  belt/wear at its tick); the moved tick put one more in that family.
+- Sizes: `gather/pins.rs` is over 300 (328); inventory pins moved out to `inventory_pins.rs`.
+
+fix-gatherfarm17 (off fix-gatherfarm16 43407007, merged origin/master b541fd59). Truth: none new.
+- combat3-metabolism-s2 #96 backpack destroys: these come from an `entity.spawn item_drop_backpack`
+  (hunt-3 probe: `CalculateRemovalTime` returned 30 s, killed 30.01 s later). The fix is
+  `ItemBasedDespawn`, which `removal_time` had backwards (truth: item_drop_backpack on,
+  item_drop off). It now comes from truth (`base_fields.dropped`), and `drop_container::server_init`
+  (ServerInit's `ResetRemovalTime`) arms every drop, console-spawned ones included. Result:
+  differ 43→37, state≠ 928→906.
+- Drop looting is ported (`combat::drop_loot`): RPC_OpenLoot (IsVisible 3, mount `blockLooting`),
+  PlayerOpenLoot, OnStartBeingLooted (safe-zone toast, onlyOwnerLoot, NPC item ownership,
+  Reserved2), EvaluateBagConditions, PlayerStoppedLooting, and RemoveMe's IsOpen check
+  (`Invoke::DropRemoveMe`). Not ported: InVerifiedSafeCombatZone (no combat zones, so always
+  false) and BuryLeftoverItems.
+- Loot MoveItem now clamps to `MaxStackable` and splits ownership (`loot/panel_move.rs`).
+  Vanilla moved 1 of a stack of 3 with stackable 1, so the drop kept 2 and was not killed.
+- Repro `data/repro/drop-loot.txt` (new bot steps `take <prefab> [n]` and `wake`; a respawned bot
+  sleeps, and CanInteract fails until `wake`). Run on vanilla with probes for DroppedItemContainer
+  and PlayerLoot.Clear: two opens; the first stop resets the timer to 1200 s; the second stop with
+  items left resets it to 300 s. Pinned as `drop-loot-r2` (0/46 differ, 13 state≠: metabolism,
+  temperature, frog/rabbit).
+- Filtered regress, 12 entries, all pass. Better: combat3-metabolism-s2, drops-backpack-s9,
+  inv2-corpsepair-s3, clocks3-loot-s30, held-loot-s39, social-relationships-s2, inv3-corpseuids-s8.
+  Unchanged: inventory-openlootpanel, vehicles-ramupdate, corpse2-ownerpair-s28.
+- life6-lifeclock-s2 on the combined tree: 57/425 (ceiling 57), unchanged under
+  `--canary default`, so it is not order dependent. The relationship sends are not extra. Ours
+  misses vanilla's 49.11 s send to user …002, who joins at 48.39. Vanilla's recorded
+  UpdateAcquaintancesFor at 48.417 runs while the joiner still sleeps (EndSleeping is at 48.451 in
+  both servers) and marks it dirty twice. Ours runs the same tick and sees nobody: its sleeper OBB
+  (half height, top y 3.006) misses the horizontal ray from the other's eyes to the joiner's eye
+  (y 3.606). Vanilla's probe shows `IsVisibleSpecificLayers` on that exact ray (other eyes → joiner
+  eye, both y 0x4066c5f4) returns **true**. So vanilla's `WorldSpaceBounds` at that moment is not
+  the halved sleeper box. Lead: find which bounds vanilla's `IsVisible(Ray)` traces for a sleeper
+  that is just initialising (the `bounds` field, the order of PlayerInit/flags, the transform
+  scale), and probe `BasePlayer.WorldSpaceBounds` there instead of reasoning. The earlier lead
+  (recorded writes skip the sleeping check) is a different path: this run has no writes.
+- Ranking (`tools/regress-causes.py`, shared out): player/container temperature leads
+  (134 entries), then metabolism calories/hydration and corpse/backpack rest poses (PhysX line).
+  Not started.
+
+fix-gatherfarm16 (off fix-gatherfarm15 87810c99, no master merge). Truth: none new.
+- Spoil queue cost: not a regression. Measured alone (`perf stat -e instructions:u`, fresh)
+  against master ce76e709, which lacks the recorded-mode queue: ai5-roam-warm 1.272e12 vs
+  1.275e12 instructions, 75.7 vs 75.5 s; drops-backpack-s9 1.549e12 vs 1.553e12, 86 s each.
+  The 128–190 s seen in the wave came from load or memory pressure, or another branch, not the scan.
+- `DroppedItemContainer.Load` now runs ServerInit's `ResetRemovalTime` (a full timer). Replays
+  are unchanged: `arm_saved_despawns` replaces that Kill at the pins' clock start. Filtered
+  regress counts are unchanged on drops-backpack-s21 and combat2-eats-s18.
+  Not ported, and no capture has it (no bot loots a drop): `RPC_OpenLoot` / `OnStartBeingLooted`
+  / `PlayerStoppedLooting` (an emptied drop is killed, otherwise the timer resets), `RemoveMe`'s
+  IsOpen check, `EvaluateBagConditions`, `BuryLeftoverItems`.
+  Check against captures where vanilla destroys drops (--fresh): vehicles-ramupdate (2) and
+  social-relationships-s2 (3) are matched in ours. combat3-metabolism-s2 still misses 2
+  `destroy item_drop_backpack` at #96 moveitem (63.4 s): that is the next drop lead. The entry
+  scored better (differ 43→39, state≠ 928→907) but that was not attributed to this change.
+- Chicken tick phase: the replay emits `chicken_ticks` (tools/replay chicken_ticks.rs: each
+  FarmableAnimal snapshot whose stats moved). `deployable::farm::pins` fits the 1 s grid from
+  hunger (FARMING.md § Pins). Results: social2-poi-s38 chickens went from 185/115/313 to
+  3/7/21 ulps (hunger/love/thirst) and dropmove-eggs-s35 from 6/15/17 to 4/15/12. The other
+  chicken entries (combat2-eats-s18, drops-backpack-s21, …) have no snapshots because no client
+  saw the coop, so they keep the load phase. The ClockTap `happiness` hook (lastHappinessTick
+  per job) is built at out/tap-bin/gf16 and not consumed yet: consume it in
+  clocks/clock_ticks when a capture has it.
+- life6-lifeclock-s2 extra relationship sends (main's question): they do not reproduce on this
+  branch alone (0 extra, master 1). Lead: `contacts_seen::update_acquaintances_for` skips the
+  sleeping check on recorded writes, so the sleeper half bounds move center_point visibility.
+  Needs the batch tree to reproduce. Note: master ce76e709 alone, run --fresh, gives 57/425
+  against a ceiling of 56, so the entry may depend on order or on a fresh run
+  (shared-rng-draw-order). Check with `regress run --canary` before treating a move as caused.
 
 fix-gatherfarm15 (off fix-gatherfarm13 0244bc70, no master merge). Truth: none new.
 - Spoil queue with records: recorded jobs ran exactly, but food no record names never spoiled
@@ -300,9 +563,8 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
    now): `BOTFARM_REPRO_RUN=repro-gf4 botfarm repro up --server-dir …/26139947-gf2 --port 29460`.
    The `rsf_server::building` debug line in `socket_mod_overlap::sphere_check` names the
    colliders a SphereCheck hit.
-3. Side findings from the repro windows (not mine to fix): `clear`'s `entid kill` of a
-   `beehive.natural` destroys it in vanilla, not in ours (r11 #36); a respawn after `--reset` sends
-   extra `destroy(other)` in ours (r3 #2).
+3. Side findings: gone (gf24 re-replay at 8857f79e, out/truth-stage/gf24/r3, r11). r11 #36/#38
+   (hive dies with its oak) 2 differ → 0, fixed by 4ad27f92 (tree additions); r3 0 differ.
 5. **AntiHackPadding** (gathering research #14): ours lacks vanilla's overrides (SurveyCrater
    and BaseNPC2 2, PlayerCorpse 0.9, NaturalBeehive and DoorCloser 1, ServerGib 3, Shield 0.75
    or 3 for a bot's, Chandelier length + 0.25) and a mounted player's = its seat's
@@ -321,7 +583,7 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
    (`replay randdiff <entry>/rand.jsonl <last-dir>` for both runs.) The bullet flesh effects did
    not vanish: the shifted draws gave them other names. Both entries are accepted with this
    evidence; the full set otherwise passes, about 35 entries better (ai8-hunt differ 16→9,
-   ai9-bears 34→28). Left: Chandelier (length + 0.25) and a bot's Shield (3).
+   ai9-bears 34→28). Chandelier and a bot's Shield: done (56bf2efb).
 6. **Farm draws under lockstep: done** (fix-gatherfarm6). Before: under `+rsf.lockstep` the farm
    drew from its own stream (only a pinned `SiteRng::Unity` was copied in), so none of vanilla's
    371 farm census draws were made on vanilla's state, and every `with_farm` call was a

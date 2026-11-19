@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "5fa2f401b741581c160926143676e07a44e828b7661303647f0519570a740b0f"
 
 [expect]
-max_differ = 49
+max_differ = 48
 max_unmapped = 1
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 65
+max_state_diffs = 62
 absent = [
     "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra position generic_world @ -: DoDemolish rejected: CanDemolish",
@@ -60,6 +60,7 @@ absent = [
     "rpc svswitch missing update @ industrialcrafter.deployed: -",
     "ConsoleCommand missing rpc client_horseupdate @ -: -",
     "rpc rpc_pickupstart missing rpc client_horseupdate @ electrical.branch.deployed: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
 ]
 causes = [
     "ConsoleCommand extra destroy jellyfish @ -: -",
@@ -82,7 +83,6 @@ causes = [
     "rpc rpc_assist missing rpc rpc_triggeralarm @ player: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
-    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_pickupstart missing rpc rpc_triggeralarm @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart missing rpc rpcsyncjoints @ electrical.branch.deployed: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",

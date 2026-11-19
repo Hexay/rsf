@@ -3,8 +3,7 @@
 //! `item_drop_backpack.prefab` a player corpse leaves (`LootableCorpse.DropItems`); its network
 //! form (`lootableCorpse` with the dead player's name and id, empty for a container's drop) and
 //! `RemoveMe` after `CalculateRemovalTime`; its rigidbody settles as an `item_physics` sphere.
-//! Not yet: looting it (`RPC_OpenLoot`; so it is never open when `RemoveMe` runs),
-//! `EvaluateBagConditions` (the sleeping-bag flag), buried leftovers.
+//! Looting it: `drop_loot`.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LootableCorpse as ProtoLootable};
@@ -64,7 +63,6 @@ pub fn drop_as(
     let e = crate::entity::spawn::create_prefab(world, prefab, pos, rot, Vec3::new(1.0, 1.0, 1.0))?;
     world.entity_mut(e).insert((owner, LootInventory(c)));
     crate::lifecycle::server_init(world, e);
-    reset_removal_time(world, e);
     network::send_network_update_immediate(world, e);
     crate::item_physics::settle(world, e, (rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO), BAG,crate::item_physics::net_position::RATE);
     Some(e)
@@ -113,33 +111,47 @@ const ITEM_DESPAWN_QUICK: f32 = 30.0;
 const CONTAINER_SCALE: f32 = 2.0;
 
 /// port: DroppedItemContainer.CalculateRemovalTime — `ItemBasedDespawn` (truth entities.json:
-/// item_drop on, item_drop_backpack off): the longest of its items' despawn durations, at least
+/// only item_drop_backpack): the longest of its items' despawn durations, at least
 /// `itemdespawn_quick`; else `itemdespawn × 16 × itemdespawn_container_scale`.
 #[crate::probe::hit]
 pub fn removal_time(world: &World, e: Entity) -> f32 {
-    let prefab = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id);
-    if prefab.is_none() || prefab != world.resource::<Prefabs>().id_of(ITEM_DROP) {
+    let prefab = world.get::<crate::entity::Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id));
+    if !prefab.and_then(|p| p.fields.base.dropped.as_ref()).is_some_and(|d| d.item_based_despawn) {
         return ITEM_DESPAWN * 16.0 * CONTAINER_SCALE;
     }
     let items = world.get::<LootInventory>(e).map(|l| l.0.items.clone()).unwrap_or_default();
     items.iter().map(|i| crate::entity::world_item::despawn_duration(world, i)).fold(ITEM_DESPAWN_QUICK, f32::max)
 }
 
-/// port: DroppedItemContainer.ResetRemovalTime — `RemoveMe` (Kill: it is never open, never
-/// looted) after `CalculateRemovalTime` (a replay's recorded lifetime when longer).
+/// port: DroppedItemContainer.ResetRemovalTime — `RemoveMe` (`drop_loot::remove_me`) after
+/// `CalculateRemovalTime` (a replay's recorded lifetime when longer).
 #[crate::probe::hit]
 pub fn reset_removal_time(world: &mut World, e: Entity) {
     let nominal = removal_time(world, e);
     let after = crate::populate::pinned::despawn_after(world, e, nominal);
-    crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::Kill, after);
+    crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::DropRemoveMe, after);
+}
+
+pub fn is_drop(world: &World, e: Entity) -> bool {
+    let p = world.resource::<Prefabs>();
+    world.get::<crate::entity::Networkable>(e).and_then(|n| p.get(n.prefab_id)).is_some_and(|i| i.is("DroppedItemContainer"))
+}
+
+/// port: DroppedItemContainer.ServerInit — `ResetRemovalTime` over what `TakeFrom` or `Load` put
+/// in it first; an `entity.spawn`ed one has no inventory, so `itemdespawn_quick` when item based
+/// (a replay's `saved_despawns` pin re-arms a restored one at the pins' clock start).
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, e: Entity) {
+    if is_drop(world, e) {
+        reset_removal_time(world, e);
+    }
 }
 
 /// port: DroppedItemContainer.Load (fromDisk) — the saved `storageBox` contents (so its food
-/// spoils) and the dead player's name and id. TODO: ServerInit's `ResetRemovalTime` on a load.
+/// spoils) and the dead player's name and id.
 #[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
-    let is = |p: &Prefabs, id| p.get(id).is_some_and(|i| i.is("DroppedItemContainer"));
-    if !world.get::<crate::entity::Networkable>(e).is_some_and(|n| is(world.resource::<Prefabs>(), n.prefab_id)) {
+    if !is_drop(world, e) {
         return;
     }
     let Some(saved) = rec.storage_box.as_deref().and_then(|b| b.contents.as_deref()) else { return };

@@ -286,6 +286,7 @@ pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     if world.get::<HotspotOwner>(e).is_some() {
         ore::hotspot_died(world, e);
     }
+    crate::gather::tree_addition::natural_beehive_on_died(world, e);
     crate::loot::on_died(world, e, info.initiator);
     if prefab_is(world, e, "DecayEntity") {
         crate::combat::structure::spawn_debris(world, e);

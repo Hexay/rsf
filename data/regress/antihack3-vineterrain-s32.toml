@@ -28,7 +28,7 @@ max_differ = 13
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 251
+max_state_diffs = 242
 absent = [
     "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",

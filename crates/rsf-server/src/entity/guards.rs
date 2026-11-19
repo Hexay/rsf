@@ -37,33 +37,11 @@ fn head_ray(world: &World, player: Entity) -> (PVec3, PVec3) {
     )
 }
 
-/// port: OBB.Trace(Ray, out RaycastHit, float) — slab test in box space; the entry distance.
+/// port: OBB.Trace(Ray, out RaycastHit, float) — the entry distance. Gotcha: a ray parallel to a
+/// face (direction component exactly 0) skips that slab, even from outside it.
 #[crate::probe::hit]
 fn obb_trace(obb: &Obb, origin: PVec3, dir: PVec3, max: f32) -> Option<f32> {
-    let inv = obb.rotation.conjugate();
-    let o = inv.rotate(origin - obb.position);
-    let d = inv.rotate(dir);
-    let (mut lo, mut hi) = (0.0f32, max);
-    for (oa, da, e) in [
-        (o.x, d.x, obb.extents.x),
-        (o.y, d.y, obb.extents.y),
-        (o.z, d.z, obb.extents.z),
-    ] {
-        if da.abs() < 1e-8 {
-            if oa.abs() > e {
-                return None;
-            }
-            continue;
-        }
-        let (t1, t2) = ((-e - oa) / da, (e - oa) / da);
-        let (a, b) = if t1 < t2 { (t1, t2) } else { (t2, t1) };
-        lo = lo.max(a);
-        hi = hi.min(b);
-        if lo > hi {
-            return None;
-        }
-    }
-    Some(lo)
+    obb.trace(origin, dir, max)
 }
 
 /// port: BaseEntity.IsVisible(Ray,int,float) — the ray meets the bounds, and the first physics
@@ -73,13 +51,14 @@ fn visible_ray(world: &World, e: Entity, origin: PVec3, dir: PVec3, mask: i32, m
     if !origin.is_finite() || !dir.is_finite() || dir == PVec3::ZERO {
         return false;
     }
+    let dir = normalized(dir);
     let Some(entry) = world_bounds(world, e).and_then(|b| obb_trace(&b, origin, dir, max)) else {
         return false;
     };
     let phys = world.resource::<Physics>();
     let Some(hit) = phys
         .game()
-        .trace(origin, normalized(dir), 0.0, max, mask, None)
+        .trace(origin, dir, 0.0, max, mask, None)
     else {
         return true;
     };

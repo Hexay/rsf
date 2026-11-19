@@ -28,6 +28,7 @@ mod allow;
 mod animals;
 mod bodies;
 mod causes;
+mod chicken_ticks;
 mod clock_ticks;
 mod decay_ticks;
 mod client;

@@ -11,89 +11,7 @@ use std::path::Path;
 use bevy_ecs::prelude::Resource;
 use serde::Deserialize;
 
-use crate::math::Vec3;
-
-#[derive(Debug, Clone, Copy, Deserialize)]
-pub struct Pin {
-    /// The ore node or tree the spot belongs to.
-    pub node: u64,
-    pub pos: [f32; 3],
-    /// Euler degrees, as networked.
-    pub rot: [f32; 3],
-}
-
-fn vec3(a: [f32; 3]) -> Vec3 {
-    Vec3::new(a[0], a[1], a[2])
-}
-
-impl Pin {
-    pub fn pose(&self) -> (Vec3, Vec3) {
-        (vec3(self.pos), vec3(self.rot))
-    }
-}
-
-/// A population-spawned entity of the recording, spawned with its net id.
-#[derive(Debug, Clone, Deserialize)]
-pub struct WorldPin {
-    pub uid: u64,
-    pub prefab: u32,
-    pub pos: [f32; 3],
-    pub rot: [f32; 3],
-    /// Seconds after the first player's FinishLoading; `None`: at startup.
-    #[serde(default)]
-    pub at: Option<f64>,
-    /// A junkpile's `SinkAndDestroy`, on the same clock: its `TimeOut` jitter is rolled.
-    #[serde(default)]
-    pub sink: Option<f64>,
-    /// The uids its spawn groups held at the sink.
-    #[serde(default)]
-    pub sink_group: Vec<u64>,
-    /// Alive when the recording's .sav was written but not in it: `enableSaving` off.
-    #[serde(default)]
-    pub unsaved: bool,
-    /// Pin: an unsaved container's items' saved held entities (its contents are not in the save),
-    /// from vanilla's `Kill` cascade (tools/replay probe_held.rs).
-    #[serde(default)]
-    pub held: Vec<u64>,
-}
-
-impl WorldPin {
-    pub fn pose(&self) -> (Vec3, Vec3) {
-        (vec3(self.pos), vec3(self.rot))
-    }
-}
-
-/// What the recording's server gave (`note.inv` itemid, amount) in reply to one client action
-/// on `node` — a PlayerAttack naming it as `hitID`, or a Pickup of it.
-#[derive(Debug, Clone, Deserialize)]
-pub struct GivePin {
-    pub node: u64,
-    pub items: Vec<[i32; 2]>,
-}
-
-/// A `FireBall` the recording spawned: its spawn position (which impact it came from), when its
-/// `Think` first found it stationary and where (rest), and its lifetime — its rolls.
-#[derive(Debug, Clone, Copy, Deserialize)]
-pub struct FirePin {
-    pub pos: [f32; 3],
-    /// Seconds after spawn; `None`: never at rest in the recording.
-    #[serde(default)]
-    pub rest_after: Option<f32>,
-    #[serde(default)]
-    pub rest: Option<[f32; 3]>,
-    /// Seconds from spawn to its destroy; `None`: outlived the recording.
-    #[serde(default)]
-    pub life: Option<f32>,
-    /// Its first `Think`, pins'-clock seconds (vanilla's probes); its grid's phase.
-    #[serde(default)]
-    pub think: Option<f64>,
-    /// Vanilla's id (`fireball_unrest`).
-    #[serde(default)]
-    pub uid: Option<u64>,
-    /// Pins'-clock seconds it came to rest (vanilla's probes); beats `rest_after`.
-    #[serde(default)]
-    pub rest_at: Option<f64>,
-}
+pub use super::pin_records::{FirePin, GivePin, Pin, WorldPin};
 
 #[derive(Deserialize, Default)]
 struct Full {
@@ -123,11 +41,9 @@ struct Full {
     fixed_grid: Vec<[f64; 2]>,
     #[serde(default)]
     game_lag: Vec<[f64; 2]>,
-    #[serde(default)]
-    inventory_ticks: Vec<f64>,
+    #[serde(flatten)]
+    inventory: super::inventory_pins::InventoryPins,
     // Gotcha: string keys — `flatten` above buffers the map, and u64 keys then fail to parse.
-    #[serde(default)]
-    inventory_ticks_by_user: HashMap<String, Vec<f64>>,
     #[serde(default)]
     spawns: HashMap<String, Vec<[f32; 4]>>,
     #[serde(default)]
@@ -163,6 +79,8 @@ struct Full {
     #[serde(flatten)]
     plants: crate::farming::pins::PlantPins,
     #[serde(flatten)]
+    chickens: crate::deployable::farm::pins::ChickenPins,
+    #[serde(flatten)]
     conveyors: crate::io::industrial::conveyor_frames::ConveyorPins,
 }
 
@@ -194,10 +112,7 @@ pub struct SpawnPins {
     /// Hitches that set the recording's game clock back while bodies flew: (seconds, lost);
     /// consumed as they pass (`weapons::body_pins::apply_lag`).
     pub game_lag: VecDeque<[f64; 2]>,
-    /// When vanilla's `InventoryUpdate` ran, pin-clock seconds (`entity::inventory`).
-    pub inventory_ticks: Vec<f64>,
-    /// The same per player (userid), when several replayed players are pinned.
-    pub inventory_ticks_by_user: HashMap<u64, Vec<f64>>,
+    pub inventory: super::inventory_pins::InventoryPins,
     /// Per userid, each next `RespawnAt`'s point `[x, y, z, yaw]` (several replayed players;
     /// `rsf.spawnpoint` is one point for everyone).
     spawns: HashMap<u64, VecDeque<[f32; 4]>>,
@@ -231,6 +146,7 @@ pub struct SpawnPins {
     pub notify: crate::notify::pins::NotifyPins,
     pub metabolism: crate::metabolism::pins::MetabolismPins,
     pub plants: crate::farming::pins::PlantPins,
+    pub chickens: crate::deployable::farm::pins::ChickenPins,
     pub conveyors: crate::io::industrial::conveyor_frames::ConveyorPins,
 }
 
@@ -282,8 +198,7 @@ impl SpawnPins {
             bodies: f.bodies,
             fixed_grid: f.fixed_grid,
             game_lag: f.game_lag.into(),
-            inventory_ticks: f.inventory_ticks,
-            inventory_ticks_by_user: by_user(f.inventory_ticks_by_user)?,
+            inventory: f.inventory,
             spawns: by_user(f.spawns)?.into_iter().map(|(u, v)| (u, v.into())).collect(),
             hold_clock: f.hold_clock,
             live_save: f.live_save,
@@ -301,6 +216,7 @@ impl SpawnPins {
             notify: f.notify,
             metabolism: f.metabolism,
             plants: f.plants,
+            chickens: f.chickens,
             conveyors: f.conveyors,
         })
     }
@@ -315,11 +231,6 @@ impl SpawnPins {
         if let Some(q) = self.spawns.get_mut(&userid) {
             q.pop_front();
         }
-    }
-
-    /// The `InventoryUpdate` runs pinned for `userid`.
-    pub fn inventory_ticks_of(&self, userid: u64) -> &[f64] {
-        self.inventory_ticks_by_user.get(&userid).unwrap_or(&self.inventory_ticks)
     }
 
     /// The next pinned launch rotation, consumed.

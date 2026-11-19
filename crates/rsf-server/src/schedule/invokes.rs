@@ -38,6 +38,7 @@ fn run(world: &mut World, late: bool) {
             Invoke::AttachWeapons => crate::vehicle::mounted_weapon::attach_weapons(world, e),
             Invoke::AdminBonus => crate::vehicle::modular_car::admin_bonus(world, e),
             Invoke::FinishStartingEngine => crate::vehicle::engine::finish_starting_engine(world, e),
+            Invoke::DropRemoveMe => crate::combat::drop_loot::remove_me(world, e),
             Invoke::CheckInvalidBoat => crate::vehicle::boat_load::check_invalid_boat(world, e),
             Invoke::BoatActualDeath => crate::vehicle::boat_load::actual_death(world, e),
             Invoke::BalloonScheduleOff => crate::vehicle::engine::boat::balloon_schedule_off(world, e),

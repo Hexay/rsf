@@ -23,20 +23,18 @@ console = false
 "window.sav" = "c1e451fdaa20386a48355882e6d1e8b9d964c14c5e63cf097f008f5a213c1b4c"
 
 [expect]
-max_differ = 5
+max_differ = 1
 max_unmapped = 0
 max_kicked = 5
 max_unequal_probes = 0
-max_state_diffs = 314
+max_state_diffs = 302
 absent = [
     "rpc server_receivemugshot extra rpc client_domugshot @ relationship_manager: -",
     "ConsoleCommand missing destroy @ -: -",
     "rpc server_requesttrees extra destroy @ tree_manager: -",
-]
-causes = [
     "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "rpc doplace extra rpc client_domugshot @ building_planner.entity: -",
 ]
+causes = ["ConsoleCommand missing spawn building_planner.entity @ -: -"]
 accepted = ["vanilla tap DisconnectReason RPC_WantsMount on conn …142 at +19.42 s [fix-vehicles34b-pin] — let through: kicked 5>4"]

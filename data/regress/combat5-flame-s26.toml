@@ -25,9 +25,9 @@ console = false
 [expect]
 max_differ = 56
 max_unmapped = 1
-max_kicked = 1
+max_kicked = 2
 max_unequal_probes = 0
-max_state_diffs = 350
+max_state_diffs = 348
 absent = [
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: FlameThrower.TogglePilotLight: IsActiveItem",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
@@ -164,4 +164,5 @@ accepted = [
     "found-condition roll back (vanilla's per-item condition draws on the PopulateLoot stream; pinned calls and first mismatch unchanged, only later unpinned draws shift) — let through: state≠ 362>359",
     "found-condition roll, pins unchanged, later unpinned draws shift [fix-turret2] — let through: state≠ 362>359",
     "vanilla kick RPC_WantsMount, probe seq 1886623 user …000 [fix-vehicles34b-pin] — let through: kicked 1>0",
+    "kicked 1->2 is vanilla's own in-window kick (hunt-7/s26 vanilla.log: rsfbot0 kicked: RPC Error in Server_RemoveSavedNumber); ours kicks with the same reason [fix-plugins43-pin] — let through: kicked 2>1",
 ]

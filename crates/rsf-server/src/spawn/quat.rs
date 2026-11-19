@@ -127,14 +127,11 @@ impl Quat {
         from_basis(r, u, f)
     }
 
-    /// port: QuaternionEx.LookRotationForcedUp(Vector3,Vector3)
-    #[crate::probe::hit]
+    /// `QuaternionEx.LookRotationForcedUp`: `math::rot`'s port.
     pub fn look_rotation_forced_up(forward: Vec3, up: Vec3) -> Self {
-        if approx_eq(forward, up) {
-            return Self::look_rotation(up, UP);
-        }
-        let rhs = cross(forward, up);
-        Self::look_rotation(cross(up, rhs), up)
+        let v = |a: Vec3| rsf_physics::v3(a.x, a.y, a.z);
+        let q = crate::math::rot::look_rotation_forced_up(v(forward), v(up));
+        Self { x: q.x, y: q.y, z: q.z, w: q.w }
     }
 
     /// `Quaternion.eulerAngles`: degrees, each in `[0, 360)`.

@@ -9,7 +9,6 @@ this = [
   "Climate:Jungle.Temperature",
 ]
 state = ["keys", "preWrapMode", "postWrapMode"]
-known = "Loop wrap + segment cache port is on fix-gatherfarm22 (rsf_farm::curve::evaluate_loop), not master"
 
 [[gen]] # every key ±3 ulps
 in = [{ ulps = 3, live = "keys[].time" }]

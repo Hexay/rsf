@@ -52,11 +52,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     if slot < -1 || root_locked || holder.is_locked() {
         return Ok(true);
     }
-    let take = if amount <= 0 {
-        item.amount
-    } else {
-        amount.clamp(1, item.amount)
-    };
+    let take = if amount <= 0 { item.amount } else { amount }.clamp(1, holder.max_stackable(&item).max(1)).min(item.amount);
     let left = item.amount - take;
     let to = world
         .get::<PlayerInventory>(player)
@@ -71,9 +67,14 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     let orig = item.clone();
     let answer = crate::plugins::stack_hooks::item_split(world, src, &item, take);
     item.amount = take;
+    let mut kept_ownership = None;
     if left > 0 {
-        // Item.SplitItem: the part taken is a new item.
+        // Item.SplitItem: the part taken is a new item with `take` of the ownership shares.
         item.uid = world.resource_mut::<crate::entity::NetIds>().take().0;
+        item.ownership = item.ownership.as_ref().map(|_| Vec::new());
+        let mut src_item = orig.clone();
+        src_item.migrate_ownership(&mut item, take);
+        kept_ownership = Some(src_item.ownership);
     }
     if let Some(part) = answer.as_ref().and_then(|a| a.part(world.resource::<ItemDefinitions>(), item.uid)) {
         item = part;
@@ -112,6 +113,9 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
             h.items.remove(i);
         } else {
             h.items[i].amount = after;
+            if let Some(o) = kept_ownership {
+                h.items[i].ownership = o;
+            }
         }
         h.dirty = true;
         mark_dirty(world, player);

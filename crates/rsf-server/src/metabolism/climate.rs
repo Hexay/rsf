@@ -1,5 +1,6 @@
 //! `Climate.GetTemperature`: the biome's `ClimateParameters.Temperature` curve at the TOD hour,
-//! blended toward the second-strongest biome by its weight. Curves: placebake `--climate`
+//! blended toward the second-strongest biome by its weight. Curves (wrap mode Loop, oracle
+//! `curve-climate`; the bake drops it): placebake `--climate`
 //! (`config::DEFAULT_CLIMATE`); hour: `TOD_Sky.Cycle.Hour` (`super::tod`, from the restored
 //! EnvSync's `environment.dateTime` and the baked TOD_Time). Weather does not enter it.
 
@@ -9,15 +10,20 @@ use serde_json::Value;
 
 use super::tod::{TimeCurves, TodClock};
 use crate::entity::saved::Restored;
-use crate::math::curve::evaluate;
+use std::sync::Mutex;
+
+use crate::math::curve::{Cache, evaluate_loop_cached};
 use crate::populate::Spawner;
 
 /// `Climate.climateLookup` order, `TerrainBiome.TypeToIndex`.
 const BIOMES: [&str; 5] = ["Arid", "Temperate", "Tundra", "Arctic", "Jungle"];
 
-#[derive(Resource, Debug, Clone)]
+#[derive(Resource, Debug)]
 pub struct Climate {
     curves: [Vec<[f32; 4]>; 5],
+    /// Each curve object's segment cache (`rsf_farm::curve` § Gotcha). Not saved by vanilla: a
+    /// restored world starts empty.
+    caches: Mutex<[Cache; 5]>,
     /// The map scene's `TOD_Time.DayLengthInMinutes` (`env.daylength` overrides it).
     day_length_minutes: f32,
     /// `TOD_Time.TimeCurve` sampled at linear hours 0..=24 (identity without `UseTimeCurve`).
@@ -42,6 +48,7 @@ impl Climate {
         }
         Ok(Self {
             curves: BIOMES.map(|b| keys(&v[b]["temperature"])),
+            caches: Mutex::default(),
             day_length_minutes: tod["day_length_minutes"].as_f64().map_or(45.0, |d| d as f32),
             time_curve,
         })
@@ -90,14 +97,23 @@ pub fn temperature_at(world: &World, at: PVec3, hour: f32) -> Option<f32> {
     let first = layers.biome.max_type(x, z, !0);
     let second = layers.biome.max_type(x, z, !first);
     let t = layers.biome.biome(x, z, second);
-    let a = evaluate(&c.curves[index(first)], hour);
-    let b = evaluate(&c.curves[index(second)], hour);
-    Some(a + (b - a) * t)
+    let a = c.evaluate(index(first), hour);
+    let b = c.evaluate(index(second), hour);
+    Some(crate::math::mathf::lerp_exact(a, b, t))
+}
+
+impl Climate {
+    /// `climateLookup[i].Temperature.Evaluate(hour)` through that curve's cache.
+    fn evaluate(&self, i: usize, hour: f32) -> f32 {
+        let mut caches = self.caches.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        evaluate_loop_cached(&self.curves[i], hour, &mut caches[i])
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::math::curve::evaluate_loop;
 
     #[test]
     fn curves_by_biome_index() {
@@ -106,9 +122,10 @@ mod tests {
         let c = Climate::from_json(json).unwrap();
         assert_eq!(index(2), 1, "Temperate");
         assert_eq!(index(8), 3, "Arctic");
-        assert_eq!(evaluate(&c.curves[index(2)], 14.0), 22.0);
-        assert_eq!(evaluate(&c.curves[index(2)], 7.0), 15.0, "flat tangents: the midpoint");
-        assert_eq!(evaluate(&c.curves[index(8)], 12.0), -35.0);
+        assert_eq!(evaluate_loop(&c.curves[index(2)], 14.0), 8.0, "the last key wraps to the first");
+        // Not exactly 15: the native cache rounds 1/dx before squaring it.
+        assert!((evaluate_loop(&c.curves[index(2)], 7.0) - 15.0).abs() < 1e-5, "flat tangents: the midpoint");
+        assert_eq!(evaluate_loop(&c.curves[index(8)], 12.0), -35.0);
         assert!(c.curves[index(1)].is_empty(), "absent biome");
     }
 }

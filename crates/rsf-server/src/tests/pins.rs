@@ -16,14 +16,26 @@ pub(super) fn load(json: &str) -> SpawnPins {
 fn several_players_spawn_and_tick_on_their_own_pins() {
     let mut p = load(
         r#"{"spawns":{"11":[[1,2,3,90],[4,5,6,0]]},"inventory_ticks":[1.0],
-            "inventory_ticks_by_user":{"11":[2.0]},"hold_clock":true}"#,
+            "inventory_ticks_by_user":{"11":[2.0]},"hold_clock":true,
+            "inventory_periods_by_user":{"11":[[2.0,0.1007],[60.0,0.0991]]}}"#,
     );
     assert!(p.pins_world(), "a held clock pins the world");
     assert_eq!(p.spawn_of(11), Some([1.0, 2.0, 3.0, 90.0]));
     p.spawned(11);
     assert_eq!(p.spawn_of(11), Some([4.0, 5.0, 6.0, 0.0]));
     assert_eq!(p.spawn_of(12), None);
-    assert_eq!((p.inventory_ticks_of(11), p.inventory_ticks_of(12)), (&[2.0][..], &[1.0][..]));
+    let inv = &p.inventory;
+    assert_eq!((inv.ticks_of(11), inv.ticks_of(12)), (&[2.0][..], &[1.0][..]));
+}
+
+#[test]
+fn recorded_inventory_runs_pin_the_next_run() {
+    let [a, b] = [10.05f32, 10.151].map(f32::to_bits);
+    let p = load(&format!(r#"{{"clock_ticks":{{"inventory":{{"11":[{{"tt":{a}}},{{"tt":{b}}}]}}}}}}"#));
+    let c = &p.clocks;
+    let runs = [9.0, 10.05, 10.1, 10.151].map(|now| c.inventory_run_after(11, now));
+    assert_eq!(runs, [Some(10.05), Some(10.151), Some(10.151), None].map(Some), "none past the last");
+    assert_eq!(c.inventory_run_after(12, 0.0), None, "no records of this player");
 }
 
 #[test]

@@ -81,6 +81,8 @@ pub enum Invoke {
     SiegeExplode,
     /// `AttackHelicopterTurret.RefreshGunState` outside lockstep (`vehicle::engine::turret`)
     HeliTurretRefresh,
+    /// `DroppedItemContainer.RemoveMe` (`combat::drop_loot`)
+    DropRemoveMe,
 }
 
 impl Invoke {

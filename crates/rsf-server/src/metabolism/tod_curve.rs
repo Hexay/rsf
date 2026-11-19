@@ -1,10 +1,14 @@
 //! `TOD_Time.timeCurve` / `timeCurveInverse` (see `tod`).
 
+use crate::math::curve::{Cache, evaluate_loop_cached};
+
 /// `TOD_Time.timeCurve` / `timeCurveInverse`: keys `[time, value, in, out]`, looping.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TimeCurves {
-    pub(super) curve: Vec<[f32; 4]>,
-    pub(super) inverse: Vec<[f32; 4]>,
+    curve: Vec<[f32; 4]>,
+    inverse: Vec<[f32; 4]>,
+    /// The two curve objects' segment caches (`rsf_farm::curve` § Gotcha); not saved.
+    caches: [Cache; 2],
 }
 
 impl TimeCurves {
@@ -23,7 +27,18 @@ impl TimeCurves {
         Self {
             curve: linear_tangents(hours.clone().zip(vals.iter().copied())),
             inverse: linear_tangents(vals.iter().copied().zip(hours)),
+            caches: [Cache::default(); 2],
         }
+    }
+
+    /// `timeCurve.Evaluate(x)` (Loop).
+    pub(super) fn curve(&mut self, x: f32) -> f32 {
+        evaluate_loop_cached(&self.curve, x, &mut self.caches[0])
+    }
+
+    /// `timeCurveInverse.Evaluate(x)` (Loop).
+    pub(super) fn inverse(&mut self, x: f32) -> f32 {
+        evaluate_loop_cached(&self.inverse, x, &mut self.caches[1])
     }
 }
 
@@ -40,16 +55,4 @@ fn linear_tangents(pts: impl Iterator<Item = (f32, f32)>) -> Vec<[f32; 4]> {
         }
     }
     k
-}
-
-/// `AnimationCurve.Evaluate` under `WrapMode.Loop`.
-pub(super) fn looped(keys: &[[f32; 4]], x: f32) -> f32 {
-    let (lo, hi) = (keys[0][0], keys[keys.len() - 1][0]);
-    let x = if x < lo || x > hi {
-        let (r, d) = (hi - lo, x - lo);
-        (d - (d / r).floor() * r) + lo
-    } else {
-        x
-    };
-    crate::math::curve::evaluate(keys, x)
 }
