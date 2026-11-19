@@ -10,7 +10,19 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
 
 - `IoState` holds the graph by net id. A node exists for a class `rsf_io::kind::of_type` ports
   (truth entities.json fields → `rsf_io::prefab`); other IO classes stay flag-only and their
-  wires are invisible to the graph.
+  wires are invisible to the graph. Nodes are made from the truth `typeChain`
+  (`kind::of_chain`): a subclass listed in `kind::INHERITS` (no IO override of its own, checked
+  in the decompile) runs its nearest ported ancestor and `Node::ty` names that ancestor.
+- Device classes (rsf-io `device/`, `Kind::Device`; `virt`'s default arms dispatch to
+  `device::virt`, then the base): FuelGenerator (fuel slot mirrored like the fog machine's,
+  `FuelConsumption` every 3 s, RPC_EngineSwitch), SmartAlarm (On follows input; no app push),
+  SeismicSensor (`Notify` from landmines and timed explosives, range RPC/save), ReactiveTarget
+  (inputs reset/lower, RPCs, hits via `io::device::reactive_on_attacked`; no turret collider
+  path or colliders), ElectricFurnaceIO (parent oven's On mirrored for DesiredPower; Start/StopCooking),
+  SamSite (power and outputs; ammo mirrored, no SAM targeting so never a target),
+  DeployableBoomBox, Telephone (call state mirrored), ModularCarGarage (On), CableTunnel,
+  CommandBlock (console run not ported). Host side: `io/device.rs` (`poll`, `host_invoke`),
+  RPCs `deployable/electric/devices.rs`.
 - Life: `ServerInit` creates the node (+ `Load(fromDisk)`: outputs, generic fields) and runs
   `Init` unless a save loads (then `PostServerLoad` in net id order); a kill runs `Shutdown`.
   After a load `rsf_io::tick::settle` rebuilds the unsaved energies with saved flags kept.

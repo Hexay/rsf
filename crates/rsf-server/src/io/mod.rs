@@ -7,6 +7,7 @@
 pub mod audio;
 pub mod biofuel;
 pub mod detector;
+pub mod device;
 pub mod door;
 pub mod fuse;
 mod gearbox;
@@ -168,6 +169,7 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
                     rsf_io::tick::run_host_invoke(io, env, id, method);
                 });
             }
+            m if device::host_invoke(world, e, id, m) => {}
             _ => fuse::tick_decay(world, e),
         }
     }
@@ -270,6 +272,7 @@ pub fn frame(world: &mut World) {
         tesla::poll(world);
         storage_monitor::poll(world);
         fog::poll(world);
+        device::poll(world);
         neon::poll(world);
         wheel::link_mountables(world);
         let c = clock(world);

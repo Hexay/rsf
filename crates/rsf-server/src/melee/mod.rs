@@ -260,6 +260,7 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     }
     let node = world.get::<HotspotOwner>(target).map(|h| h.0);
     crate::deployable::traps::on_attacked(world, target, info);
+    crate::io::device::reactive_on_attacked(world, target, info);
     match hurt::on_attacked(world, target, info).killed(target) {
         Some(dead) => on_died(world, dead, info),
         None => {

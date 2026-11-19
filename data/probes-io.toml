@@ -174,3 +174,21 @@ fn = "TriggerTemperature.WorkoutTemperature"
 [[probe]]
 fn = "IndustrialConveyor.RunConveyor"
 watch = ["this.multiFrameTransferInProcess", "this.multiFrameOutputIndex", "this.multiFrameInputIndex"]
+
+# io-fuelgen (io11): the generator's fuel clock and the lamp's power over time.
+[[probe]]
+fn = "FuelGenerator.UseFuel"
+args = ["seconds"]
+ret = true
+watch = ["this.pendingFuel", "this.currentEnergy", "this.flags"]
+
+[[probe]]
+fn = "FuelGenerator.TurnOn"
+
+[[probe]]
+fn = "FuelGenerator.TurnOff"
+
+[[probe]]
+fn = "IOEntity.UpdateHasPower"
+args = ["inputAmount", "inputSlot"]
+when = { prefab = "electric.tablelamp.deployed" }

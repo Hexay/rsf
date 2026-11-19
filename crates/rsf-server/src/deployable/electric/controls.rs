@@ -161,7 +161,10 @@ pub fn set_range(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_build(world, rpc.player) {
         return Ok(());
     }
-    let _range = rpc.read().i32().or_kick(rpc)?.clamp(1, 30);
+    let range = rpc.read().i32().or_kick(rpc)?;
+    if let Some(id) = crate::io::node_id(world, rpc.target) {
+        crate::io::with_io(world, |io| rsf_io::device::sensors::set_range(io, id, range));
+    }
     ctx::update(world, rpc.target);
     Ok(())
 }

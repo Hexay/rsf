@@ -50,6 +50,8 @@ pub struct ExplosiveFields {
     pub damage_types: Vec<(usize, f32)>,
     pub player_damage: Vec<(usize, f32)>,
     pub splash_wallpaper_through_walls: bool,
+    /// `SeismicSensor.Notify`'s level.
+    pub vibration_level: i32,
     /// `DudTimedExplosive`: `dudChance`, `fizzleEffect`, `itemToGive` (shortname).
     pub dud: Option<DudFields>,
     pub flame: Option<FlameFields>,
@@ -205,6 +207,7 @@ impl WeaponPrefab {
             damage_types: damage_list(v, "damageTypes"),
             player_damage: damage_list(v, "playerDamage"),
             splash_wallpaper_through_walls: b(v, "splashWallpaperThroughWalls", false),
+            vibration_level: f(v, "vibrationLevel", 3.0) as i32,
             dud,
             flame: is("FlameExplosive").then(|| FlameFields {
                 create_on_explode: s(v, "createOnExplode"),

@@ -56,6 +56,12 @@ pub fn door_node(id: u64, flags: i32) -> Node {
     }
 }
 
+/// [`node_of_prefab`] for a truth `typeChain`: the node of the class it runs
+/// ([`crate::kind::ported_class`]; `Node::ty` names that class).
+pub fn node_of_chain<S: AsRef<str>>(id: u64, chain: &[S], fields: &Map<String, Value>) -> Option<Node> {
+    node_of_prefab(id, crate::kind::ported_class(chain)?, fields)
+}
+
 /// `typeName`'s node for net id `id`, unwired, `None` for a class whose logic isn't ported.
 pub fn node_of_prefab(id: u64, ty: &str, fields: &Map<String, Value>) -> Option<Node> {
     let kind = of_type(ty)?;

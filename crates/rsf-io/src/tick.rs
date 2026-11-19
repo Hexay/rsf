@@ -92,6 +92,9 @@ pub fn method(name: &str) -> &'static str {
 
 /// An invoked action by its vanilla method name.
 pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
+    if crate::device::virt::run_invoke(io, id, name) {
+        return;
+    }
     match name {
         "MarkDirtyForceUpdateOutputs" => base::mark_dirty_force_update_outputs(io, id),
         "UnBusy" => switches::switch_unbusy(io, id),

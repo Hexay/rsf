@@ -140,6 +140,7 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
         }
         Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::CardReader | Kind::OilSwitch | Kind::Cctv | Kind::Laser | Kind::StorageMonitor | Kind::Crafter | Kind::StorageAdaptor { .. } | Kind::Conveyor(_) | Kind::FluidSwitch(_) | Kind::Unported(_) => {}
         Kind::Clock { is_ringing } => *is_ringing = b(v, "isRinging").unwrap_or(false),
+        Kind::Device(d) => super::device::read(d, v),
         Kind::Fog(x) => {
             x.fog_length = f(v, "fogLength").unwrap_or(x.fog_length);
             x.nozzle_blast_duration = f(v, "nozzleBlastDuration").unwrap_or(x.nozzle_blast_duration);
@@ -234,6 +235,7 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
         Kind::Biofuel(x) => super::biofuel::write(x, m),
         Kind::FlowRestrictor { gear: Some(g), .. } => super::kinetic::gear_write(g, m),
         Kind::Elevator(x) => put(m, "previousPowerAmount", Value::Array(x.previous_power_amount.iter().map(|&a| Value::from(a)).collect())),
+        Kind::Device(d) => super::device::write(d, m),
         Kind::Plain { .. }
         | Kind::Igniter(_)
         | Kind::Spooky(_)
