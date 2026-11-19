@@ -134,7 +134,14 @@ Also pin `LootContainer.SpawnLoot,LootContainer.PopulateLoot,LootSpawn.SpawnInto
 Compare with `replay spawndiff` and the map-entity flags/health join (mapspawn.json against ours'
 `+rsf.watch` frame 1; health there comes from truth's non-det boot, so random health values differ).
 Map shopkeepers' `EquipLoadout` pick and `StartHealth` (the network form's `baseCombat.health`)
-take vanilla's draws this way.
+take vanilla's draws this way. A cursor draw (`range_after_recorded`) advances the cursor only
+inside an open SubFill call (window replays' next loot call starts at the old cursor).
+Population weights (`PrefabParameters.Count`, era `PrefabWeight.Scale`) come from truth
+spawns.json `prefabWeights` (all 1 without it). The static mic stand's speaker order is PhysX's
+pruner order, measured into `data/fresh/mic-chains.toml`. ElevatorStatic shafts of a fresh world
+carry `StaticFloors`/`StaticOwner` (`deployable/elevator/statics.rs`). The minedungeon grid from
+`baseseed` is `spawn_group::dungeon_grid::generate` (checked against a truth layout); wiring it
+into the fresh boot is open (research/npc-handover.md § fix-npc54).
 
 ## Pins (`rsf.pins` → `npcs`)
 

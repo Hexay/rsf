@@ -823,6 +823,40 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc54 (not gated; ungated push; base fix-npc53, origin/master 881f30de merged)
+
+- Goal 0 (npc53's wave, 6 save-loading windows worse): `range_after_recorded`'s cursor
+  advance. `replay randdiff` master vs npc53 parted in all 6 at the first loot pin after a
+  StartLootRefreshCountdown cursor draw; vanilla's next call starts at the old cursor (deepsea
+  SpawnIntoContainer call 19), so vanilla drew nothing there. Fix: advance only inside an open
+  SubFill call (`Draws::advance_within_live`; "any open call" failed: stale unfinished calls of
+  other sites hold every later state). The 6 back to master's exact scores; not io11-specific.
+- 1: ore pick = weights. Vanilla probe (`tmp-npc54/ore.toml`, out/npc54/vprobe) `ores`
+  numToSpawn [9,18,9]: stone-ore `PrefabParameters.Count` 2; ours had all 1. Truth spawns.json
+  now carries `prefabWeights` (WorldDataDump); staged out/truth-stage/npc54/spawns.json (main
+  installs it after the pin). With it (`+rsf.truth out/truth-stage/npc54-full`) the fresh boot
+  matches **1025–2036**; next: id 2037 divesite_d out of order (ours 2045). Windows unchanged
+  (fills are pinned): 8 entries equal with the staged truth.
+- 2: mic stand order is PhysX's pruner traversal (not computable); measured into
+  `data/fresh/mic-chains.toml` from det-end.sav (`replay sav near … --prefab speaker` `out=`).
+  The truth boot (not key-ordered) has another order, so mapspawn.json's speaker wires don't
+  apply. Chain now equals vanilla. The 7 speaker wires link since io11's typeChain fallback
+  (06cbbfb5): 157/166.
+- 3: ElevatorStatic ported for fresh shafts (`deployable/elevator/statics.rs`): CallElevator via
+  ownerElevator, floor positions from floorPositions, OpenDoorsAtFloor, OnMoveBegin/ClearBusy,
+  the 10 s Reserved3 pulse. Not exercised against vanilla (no player on a fresh boot; a repro at
+  a monument shaft would). Loaded saves: PostServerLoad's UpdateFloorPositions is a TODO, they
+  keep the old path.
+- 4: `spawn_group::dungeon_grid::generate(baseseed, 6)` = GenerateGrid, test against a truth
+  layout (SpawnGroupDump now writes baseseed/gridResolution/gridSpacing/cell prefab; staged
+  out/truth-stage/npc54-sg). Open: fresh ServerInit's seed is `Random.Range(0, 12345567)` (pin
+  site `ProceduralDynamicDungeon.ServerInit`), the cells → DungeonCells/colliders, the cells'
+  spawn groups for a new layout (truth lists groups by the truth boot's positions: dump
+  per-cell-prefab group offsets), `Invoke(InitSpawnGroups, 1f)` (vanilla's scarecrow_dungeon at f32).
+- Tools: randdiff named Goal 0's cause directly; `replay probes` read numToSpawn arrays;
+  `replay sav near` gave the chain. Missing: `regress run` prunes per entry to 3 runs, so A/B dirs
+  need copying out; a scratch dir under the shared scratchpad vanished mid-session.
+
 ## fix-npc53 (not gated; ungated push; base origin/master a65ca729)
 
 - Reference: vanilla det fresh boot with boot rand sites `out/npc53/vfresh`
