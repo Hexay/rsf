@@ -70,7 +70,10 @@ and run repro against it with its own port (pick from 29100 + 20·k, k unique to
 Always `tools/locked.sh build|gate|vanilla <command>`, never a raw `flock -o out/…lock`:
 
 - `build`: every rsf-server/replay build, test build and clippy. `BUILD_SLOTS` slots (default 2;
-  needs a session scope above 16 GB, else `BUILD_SLOTS=1`).
+  needs a session scope above 16 GB, else `BUILD_SLOTS=1`). rsf-server tests:
+  `cargo test --profile sim --no-default-features -p rsf-server [--test server <name>]`; new tests go
+  in `crates/rsf-server/tests/server/` and make what they need `pub`, never `#[cfg(test)]` in `src/`
+  (SERVER.md § Tests).
 - `gate`: every multi-entry `regress run`/pin, multi-window replay batch or sweep.
 - `vanilla`: any vanilla server, truth extraction or `botfarm repro` (~6 GB each).
 
