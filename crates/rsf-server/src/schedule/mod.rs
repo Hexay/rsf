@@ -166,6 +166,8 @@ pub fn add_schedules(world: &mut World) {
                 crate::events::bradley::deploy::mid_frame,
                 crate::deep_sea_open::mid_frame,
                 invokes::run_late_invokes,
+                // an `Invoke`: InvokeHandler.LateUpdate every frame, not the 16 Hz Network pass
+                (crate::entity::group_pins::seed, network::update_network_groups).chain(),
                 crate::entity::server_fall::update,
                 crate::events::bradley::late_update,
                 crate::entity::invoke_handler::late_update,
@@ -188,8 +190,6 @@ pub fn add_schedules(world: &mut World) {
     net.add_systems(
         (
             crate::privilege::refresh_protected_minutes,
-            crate::entity::group_pins::seed,
-            network::update_network_groups,
             crate::occlusion::update,
             crate::craft::workbench::update_triggers,
             crate::io::detector::update_triggers,

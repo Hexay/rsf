@@ -121,6 +121,32 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles47 (branch fix-vehicles47 = fix-vehicles46 + master + per-frame group invoke):
+  - Goal 0 cause: the group-invoke pin's wave losses (out/merge-wave/20261119-182153). Ours ran
+    `update_network_groups` (the `UpdateNetworkGroup` invoke) in the 16 Hz Network pass, so every
+    group invoke fired up to 62 ms late (proj2 tap: teleport + 5.003–5.005 s vanilla, + 5.05 ours).
+    With the pin, proj2's pinned fire landed at 1.110 (vanilla 1.057); ours' next schedule
+    (1.17 → 6.17) then ran after the 6.123 teleport, vanilla's (≤ 1.12 → ≤ 6.12) before it, so
+    the whole own-GroupChange chain forked (+10 differ). Fix: the invoke runs per frame in the
+    Inbound late-invoke slot (schedule/mod.rs, with `group_pins::seed`). The same move was a trade
+    in vehicles40 (below); with the pin it is not. Own GroupChange series now match vanilla's tap
+    to ≤ 7 ms (proj2 10/11, shapes 7/8, turret-flap 18/19; scratch tools veh47/gc.sh, ent.sh).
+  - Scores vs master 64f62eab: deaths4 99→87, proj2 31→29, shapes 57→39, turret-flap 96→95,
+    itemphys 78→66, combat3-groundwatch 66→53, turret-hostile 48→40, siege-wire 89→88,
+    combat4-hurtparent 43→37, deaths2-carrepel 90→88, s38-invalidpos 40→39, inv3-lifestory
+    30→26, woundroll 29→27, ramupdate 133→115, ramleave 25→23; msgs-holster, clocks3 =.
+    On master a2ccf693's tomls deaths4 = 69 PASS (its bandage destroy at conn 17 #26: ours'
+    player is a fresh entity at join, so the pinned 64.150 switch takes it straight to vanilla's
+    66.054 group). Accepted (trailers): shapes and turret-flap (first-cause renames:
+    the destroys now match, decal entry/exit noise surfaces; turret-flap's later rows are
+    pinned `LookupEffect` order), antihack3-utf8tp (33 = 33; own switch Ready+5 ms, vanilla
+    +10, base +12; ours' 2 other GroupChanges at +8 ms are vanilla's +117 ms), hurt-fire +1
+    (own switch Ready+349 ms, vanilla +357, base +403; vanilla's re-spawns after it missing).
+  - Tools: `replay firstdiv` A/B named only "wire order" (no RPC/entity detail); report.txt action
+    diffs + capture GroupChange decoding (scratch gc.sh/ent.sh: per-entity GroupChange series)
+    answered it. Missing: a `replay groups <dir> --ent N` (own GroupChange series both sides on
+    the pins' clock; the tap's warp makes wall stamps ≠ pins' clock, hurt-fire 0.94 s).
+
 - vehicles46 (branch = master + group-invoke pin; pose work on `wip-veh46-poses`, not merged):
   - Group-subscription gap (itemphys-poses-s40, conn 3 joins as 37568 at +4.99 s; vanilla
     sends its SetJustAttacked and belt/wear `UpdatedItemContainer`s to conn 3 only, ours also

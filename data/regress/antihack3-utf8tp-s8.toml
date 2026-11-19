@@ -50,7 +50,6 @@ absent = [
     "rpc rpc_wantsdismount missing destroy player @ chair.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_addping missing console chat.add2 @ -: BasePlayer.Server_AddPing: InputValidation([Vector#, Int#, Bool])",
     "rpc server_getclanmetadata missing rpc updateditemcontainer @ clan_manager: MoveItem: no container #",
-    "rpc server_requesttrees missing spawn player @ tree_manager: -",
     "rpc sv_drink missing effect attack @ -: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
@@ -178,6 +177,7 @@ absent = [
     "rpc server_kick missing effect attack @ torch.entity: player hurt: #.# type # health # [player #]",
     "rpc startdurationplace extra rpc signalfromserverex @ wallpaper.tool.entity: Planner.StartDurationPlace: IsActiveItem",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "rpc server_requesttrees extra spawn chair.deployed @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -208,7 +208,7 @@ causes = [
     "rpc rpc_wantsmount extra destroy stag @ mortar.entity: -",
     "rpc server_kick missing effect attack @ torch.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_requesttrees extra effect pistolbullet @ tree_manager: -",
-    "rpc server_requesttrees extra spawn chair.deployed @ tree_manager: -",
+    "rpc server_requesttrees missing spawn player @ tree_manager: -",
     "rpc sv_drink missing effect attack @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "rpc sv_requestlongtermdata missing destroy @ vendingmachine.deployed: -",
 ]
@@ -220,4 +220,5 @@ accepted = [
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: differ 127>126; cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) [fix-metab] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed; cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: -; cause back: rpc moveitem extra destroy stonehatchet.entity @ -: -; cause back: rpc updatesteaminventory missing effect pistolbullet @ -: -",
     "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: state≠ 189>188",
+    "vehicles47 per-frame group invoke: conn 19 own switch Ready+5 ms (tap Ready+10, 16 Hz pass +12); missing spawn player follows ours' 2 other GroupChanges at Ready+8 ms that the tap has at +117 ms (pre-existing) — let through: cause back: rpc server_requesttrees missing spawn player @ tree_manager: -",
 ]
