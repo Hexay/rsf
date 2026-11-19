@@ -38,14 +38,15 @@ static class WorldSync
         ItemSkinDirectory._Instance = skins;
     }
 
-    /// TerrainMeta's height/water/topology maps (their samplers read the server: Standin/Impl/Terrain.cs)
+    /// TerrainMeta's height/water/topology/biome maps (their samplers read the server: Standin/Impl/Terrain.cs)
     /// and its extent, from `server.worldsize`.
     static void TerrainMaps()
     {
         TerrainMeta.HeightMap = (TerrainHeightMap)Proxy.Create(typeof(TerrainHeightMap));
         TerrainMeta.WaterMap = (TerrainWaterMap)Proxy.Create(typeof(TerrainWaterMap));
         TerrainMeta.TopologyMap = (TerrainTopologyMap)Proxy.Create(typeof(TerrainTopologyMap));
-        RsfWorld.Created.AddRange(new UnityEngine.Object[] { TerrainMeta.HeightMap, TerrainMeta.WaterMap, TerrainMeta.TopologyMap });
+        TerrainMeta.BiomeMap = (TerrainBiomeMap)Proxy.Create(typeof(TerrainBiomeMap));
+        RsfWorld.Created.AddRange(new UnityEngine.Object[] { TerrainMeta.HeightMap, TerrainMeta.WaterMap, TerrainMeta.TopologyMap, TerrainMeta.BiomeMap });
         float size = ConVar.Server.worldsize;
         // TerrainGenerator: 1000 m tall, its origin 500 m down (crates/rsf-server/src/world/height.rs).
         TerrainMeta.Size = new UnityEngine.Vector3(size, 1000f, size);

@@ -1,7 +1,7 @@
 //! A connection's Oxide calls: IOnUserApprove, IOnPlayerConnected, OnPlayerDisconnected.
 
 use bevy_ecs::prelude::*;
-use rsf_plugins::Caller;
+use rsf_plugins::{Args, Caller, Hook};
 
 use super::{effects, player_identity, with_host};
 use crate::entity::player::Player;
@@ -19,6 +19,37 @@ pub fn user_approve(world: &mut World, conn: ConnId) -> Option<String> {
     let reason = refused.then(|| std::mem::take(&mut fx.replies).into_iter().next().unwrap_or_default());
     effects::apply(world, fx);
     reason
+}
+
+/// OnClientAuth(connection) — ServerMgr.OnGiveUserInformation, the user read, before the
+/// protocol checks. RustCore strips rich-text tags from `username` there: Bytes carries it back.
+pub fn client_auth(world: &mut World, conn: ConnId) {
+    if !rsf_plugins::subscribed(Hook::OnClientAuth) {
+        return;
+    }
+    let Some(c) = crate::conn::connection(world, conn) else { return };
+    let (id, addr, mut name) = (c.user.userid, c.addr.to_string(), c.user.username.clone().into_bytes());
+    let ent = rsf_plugins::EntityInfo::default();
+    let args = Args { value: id, text: &addr, buffer: Some(&mut name), ..Args::default() };
+    let Some(out) = with_host(world, |h| h.entity_hook(Hook::OnClientAuth, &ent, args)) else { return };
+    effects::apply(world, out.fx);
+    if let (Ok(n), Some(mut c)) = (String::from_utf8(name), crate::conn::connection_mut(world, conn)) {
+        c.user.username = n;
+    }
+}
+
+/// OnPlayerSetInfo(connection, key, value) — ServerMgr.ClientReady, each client info before its
+/// `info.Set`.
+pub fn set_info(world: &mut World, conn: ConnId, key: &str, value: &str) {
+    if !rsf_plugins::subscribed(Hook::OnPlayerSetInfo) {
+        return;
+    }
+    let Some(id) = crate::conn::connection(world, conn).map(|c| c.user.userid) else { return };
+    let ent = rsf_plugins::EntityInfo::default();
+    let args = Args { value: id, text: key, bytes: value.as_bytes(), ..Args::default() };
+    if let Some(out) = with_host(world, |h| h.entity_hook(Hook::OnPlayerSetInfo, &ent, args)) {
+        effects::apply(world, out.fx);
+    }
 }
 
 /// The IOnPlayerConnected call at the end of BasePlayer.PlayerInit.

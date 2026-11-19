@@ -158,7 +158,7 @@ fn split_parks(world: &World, player: Entity, item: &Item, from: usize, to: usiz
     let cs = &inv.containers;
     cs.0[to]
         .slot(slot)
-        .is_some_and(|s| !cs.can_stack(defs, item, Some(from), &cs.0[to].items[s]))
+        .is_some_and(|s| !cs.can_stack(defs, item, Some(from), &cs.0[to].items[s], &mut Gate::open()))
 }
 
 /// Each of the player's items with its container and slot.
@@ -207,7 +207,7 @@ fn move_within(
         let occupied = cs.0[to].slot(slot).map(|s| cs.0[to].items[s].clone());
         let mut part = Moving::Loose(part);
         if let Some(o) = occupied
-            && !cs.can_stack(defs, &item, Some(from), &o)
+            && !cs.can_stack(defs, &item, Some(from), &o, &mut Gate::open())
         {
             let back = MoveOpts {
                 allow_stack: false,

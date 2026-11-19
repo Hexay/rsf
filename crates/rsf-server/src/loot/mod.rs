@@ -83,7 +83,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     if disk.is_none() && loot {
         if !crate::plugins::player_hooks::loot_spawn_init(world, e, &mut c) {
             let scope = refresh::draw_scope(world, e);
-            rand::with_scope(world, scope, |w| spawn_loot(w, info.id, &mut c));
+            let rest = rand::with_scope(world, scope, |w| spawn_loot(w, info.id, &mut c));
+            drop_overflow(world, e, rest);
         }
         crate::clocks::refrigerate_food(world, e, &mut c);
     }
@@ -102,12 +103,11 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 /// port: LootContainer.SpawnLoot → PopulateLoot (FillLoot + GenerateScrap). An NPC's
-/// `ApplyLoot` rolls its `LootSpawnSlots` the same way (`npc::corpse`).
+/// `ApplyLoot` rolls its `LootSpawnSlots` the same way (`npc::corpse`). Returns the scrap that
+/// found no room: GenerateScrap drops it at the container ([`drop_overflow`]).
 #[crate::probe::hit]
-pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) {
-    let Some(t) = world.resource::<LootTables>().0.get(&prefab).cloned() else {
-        return;
-    };
+pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) -> Option<Item> {
+    let t = world.resource::<LootTables>().0.get(&prefab).cloned()?;
     fill_loot(world, &t, c, "LootContainer.PopulateLoot");
     if t.found_condition {
         roll_found_conditions(world, c);
@@ -115,8 +115,17 @@ pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) 
     if t.scrap_amount > 0
         && let Some(item) = create(world, "scrap", t.scrap_amount)
     {
-        move_or_remove(world, None, c, item);
+        return place::move_or_rest(world, c, item);
     }
+    None
+}
+
+/// GenerateScrap's `item.Drop(transform.position, GetInheritedDropVelocity())` for `e`'s scrap
+/// that did not fit. TODO: the inherited velocity of a moving parent (static containers: zero).
+pub(crate) fn drop_overflow(world: &mut World, e: Entity, rest: Option<Item>) {
+    let Some(item) = rest else { return };
+    let (pos, _) = crate::entity::bounds::world_frame(world, e);
+    world_item::drop(world, item, pos.into());
 }
 
 /// PopulateLoot's ROADSIDE / TOWN part: each item with a condition (`itemList` order) at a

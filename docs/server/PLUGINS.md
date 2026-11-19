@@ -41,7 +41,7 @@ and next steps: `research/plugins-handover.md`.
 | part | where |
 |---|---|
 | hostfxr boot, C ABI (`ABI_VERSION` 18; the HostApi table in `host_api.rs`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
-| server glue: boot on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
+| server glue: boot in `Sim::new` before the startup's spawns (Oxide loads before SaveRestore), OnServerInitialized on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
 | managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `Monuments`, `LoadReport`) |
 
 A host built for another `ABI_VERSION` refuses to boot: after a merge that raises it, rebuild the
@@ -51,8 +51,8 @@ shared host (`task plugins:build`).
 Gotchas:
 - A process holds one CoreCLR, so at most one test per test binary may boot it.
 - CoreCLR turns NullReferenceExceptions into SIGSEGV handled on the sigaltstack. Rust's 8 KiB
-  alt stack overflows, so `PluginHost::start` installs a 1 MiB one (`altstack::ensure_large`). Only
-  the starting thread has it, so call the host from that thread alone (the sim thread).
+  alt stack overflows, so every call into the host (`with_view`) installs a 1 MiB one on its thread
+  (`altstack::ensure_large`): the host boots in `Sim::new` and runs on the sim thread.
 
 Stand-in generation rules:
 - Members are public, as Oxide's Publicizer makes them, except where its rule keeps the access. A
@@ -333,7 +333,9 @@ loopback auth through `tools/tap-run.sh`'s RsfTap mod).
   (Oxide log errors grouped as soak.md, plus `[Plugin]` server-log lines), `hook-counts.tsv`,
   `outbound.txt`.
 - Hook counts on both sides: `patches/Oxide.Core.hook-counts.patch` (calls reaching ≥1 subscribed
-  plugin, `$RSF_HOOK_COUNTS`, rewritten every 10 s and at shutdown). For ours, apply it to
+  plugin, `$RSF_HOOK_COUNTS`, rewritten every 10 s and at shutdown). `<file>.detail` splits each
+  hook by its first two arguments' types, and the hooks in `$RSF_HOOK_CALLERS` (comma list) by their
+  `$RSF_HOOK_DEPTH` (default 3) nearest non-Oxide stack frames (plugin frames are `Oxide.Plugins`: skipped). For ours, apply it to
   `out/oxide-src/Oxide.Core` after `dotnet/oxide/fetch.sh`, build a host into its own dir, run the
   soak with `RSF_HOOK_COUNTS` and that `--host`, then `git apply -R` it. Oxide-internal `IOn*`
   hooks differ by design (ours calls the public hook directly). Results: `research/plugins-handover.md`.

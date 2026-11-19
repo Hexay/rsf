@@ -66,6 +66,8 @@ pub fn settle_accept(world: &mut World, player: Option<Entity>, mut dry: impl Fn
     // CanStackItem's are answered first: an accept question asked past an unanswered one of
     // theirs may not be asked.
     for _ in 0..16 {
+        gate.take_max_seen();
+        gate.take_stack_seen();
         dry(world, &mut gate);
         let wear = gate.take_wear_asked();
         let stack = gate.take_stack_asked();
@@ -73,7 +75,7 @@ pub fn settle_accept(world: &mut World, player: Option<Entity>, mut dry: impl Fn
         let asked = gate.take_asked();
         if !wear.is_empty() || !stack.is_empty() || !max.is_empty() {
             for (ask, item) in max {
-                let n = super::stack_hooks::max_stackable(world, ask.0, &item, ask.3);
+                let n = super::stack_hooks::max_stackable_ask(world, player, ask, &item);
                 gate.answer_max(ask, n);
             }
             for (ask, item) in wear {
@@ -87,6 +89,13 @@ pub fn settle_accept(world: &mut World, player: Option<Entity>, mut dry: impl Fn
             continue;
         }
         if asked.is_empty() {
+            super::stack_hooks::repeat_max(world, &mut gate, |w, ask, item| _ = super::stack_hooks::max_stackable_ask(w, player, ask, item));
+            // CanStackItem per call too (see `stack_hooks::repeat_max`)
+            for (_, a, b, n) in gate.take_stack_seen() {
+                for _ in 1..n {
+                    can_stack_item(world, player, &a, &b);
+                }
+            }
             break;
         }
         for ((container, uid, amount, target), item) in asked {
@@ -168,11 +177,38 @@ pub fn lose_condition(world: &mut World, owner: Entity, uid: u64, amount: f32) -
 /// other containers, or ones gone by then, fire nothing.
 pub(super) fn fire_container_moves(world: &mut World) {
     for m in crate::item::container_log::take() {
-        let Some((owner, which)) = container_owner(world, m.container) else { continue };
+        let found = container_owner(world, m.container);
+        if tracing::enabled!(target: "rsf_server::plugins::moves", tracing::Level::DEBUG) {
+            let owner = found.map(|(e, _)| crate::guns::verify::short_name(world, e)).unwrap_or_default();
+            tracing::debug!(target: "rsf_server::plugins::moves", added = m.added, owner, which = found.map_or(-9, |f| f.1));
+        }
+        let Some((owner, which)) = found else { continue };
         let hook = if m.added { Hook::OnItemAddedToContainer } else { Hook::OnItemRemovedFromContainer };
         let mut item = hook_item(&m.item);
         let args = Args { value: m.item.uid, value2: m.container, ints: [which, 0, 0], item: Some(&mut item), ..Args::default() };
         call(world, hook, owner, None, args);
+    }
+}
+
+/// OnItemAddedToContainer for each item `e` holds at plugin boot: SaveRestore.Load's
+/// `Spawn(); Load(info)` inserts them after the entity's OnEntitySpawned (`hooks::spawned_before_boot`).
+pub(super) fn loaded_items(world: &mut World, e: Entity) {
+    if !subscribed(Hook::OnItemAddedToContainer) {
+        return;
+    }
+    let mut moves: Vec<(u64, i32, Item)> = Vec::new();
+    if let Some(inv) = world.get::<PlayerInventory>(e) {
+        for (k, c) in inv.containers.0.iter().enumerate() {
+            moves.extend(c.items.iter().map(|i| (c.uid, k as i32, i.clone())));
+        }
+    }
+    if let Some(LootInventory(c)) = world.get::<LootInventory>(e) {
+        moves.extend(c.items.iter().map(|i| (c.uid, -1, i.clone())));
+    }
+    for (container, which, it) in moves {
+        let mut item = hook_item(&it);
+        let args = Args { value: it.uid, value2: container, ints: [which, 0, 0], item: Some(&mut item), ..Args::default() };
+        call(world, Hook::OnItemAddedToContainer, e, None, args);
     }
 }
 
@@ -185,7 +221,8 @@ pub fn melee_thrown(world: &mut World, player: Entity, item: &Item, amount: i32)
     }
 }
 
-/// The owner and which of its containers: a player's main/belt/wear index, -1 = a loot inventory.
+/// The owner and which of its containers: a player's main/belt/wear or a corpse's main/wear/belt
+/// index, -1 = a loot inventory.
 pub(super) fn container_owner(world: &mut World, uid: u64) -> Option<(Entity, i32)> {
     let mut players = world.query::<(Entity, &PlayerInventory)>();
     let player = players
@@ -193,6 +230,11 @@ pub(super) fn container_owner(world: &mut World, uid: u64) -> Option<(Entity, i3
         .find_map(|(e, inv)| inv.containers.0.iter().position(|c| c.uid == uid).map(|i| (e, i as i32)));
     if player.is_some() {
         return player;
+    }
+    let mut corpses = world.query::<(Entity, &crate::combat::corpse::PlayerCorpse)>();
+    let corpse = corpses.iter(world).find_map(|(e, c)| c.containers.iter().position(|c| c.uid == uid).map(|i| (e, i as i32)));
+    if corpse.is_some() {
+        return corpse;
     }
     let mut loot = world.query::<(Entity, &LootInventory)>();
     loot.iter(world).find(|(_, l)| l.0.uid == uid).map(|(e, _)| (e, -1))

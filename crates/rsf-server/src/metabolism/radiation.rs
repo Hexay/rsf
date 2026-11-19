@@ -40,6 +40,11 @@ pub struct OwnedZones(pub std::collections::BTreeMap<Entity, Vec<Zone>>);
 #[derive(Resource, Debug, Clone, Default)]
 pub struct PrefabTriggers(pub std::collections::BTreeMap<String, Vec<(String, RadiationVolume)>>);
 
+/// Entity-carried triggers active in the dumped scene, by their root's world position (truth
+/// radiation.json `scene`).
+#[derive(Resource, Debug, Clone, Default)]
+pub struct EntityTriggers(pub Vec<([f32; 3], RadiationVolume)>);
+
 fn vec(a: [f32; 3]) -> PVec3 {
     v3(a[0], a[1], a[2])
 }
@@ -59,6 +64,7 @@ pub fn load(world: &mut World) {
         Ok(v) => {
             install(world, &crate::truth::radiation::parse(&v));
             world.insert_resource(PrefabTriggers(crate::truth::radiation::parse_prefabs(&v)));
+            world.insert_resource(EntityTriggers(crate::truth::radiation::parse_entity_triggers(&v)));
         }
         Err(e) => tracing::warn!("radiation: {}: {e}", path.display()),
     }
@@ -93,13 +99,66 @@ fn distance(a: PVec3, b: PVec3) -> f32 {
     crate::entity::tick_history::magnitude(a - b)
 }
 
-/// The box branch: 1 inside the falloff-shrunk extents, the least per-axis fade to the edge.
-fn box_fraction(z: &Zone, center: [f32; 3], size: [f32; 3], position: PVec3) -> f32 {
+/// `position`'s per-axis distance from the box's centre in its frame, and its half extents.
+fn box_axes(z: &Zone, center: [f32; 3], size: [f32; 3], position: PVec3) -> ([f32; 3], [f32; 3]) {
     let c = z.position + z.rotation.rotate(scale(z.lossy_scale, vec(center)));
     let ext = scale(vec(size) * 0.5, z.lossy_scale);
     let d = z.rotation.rotate_inv(position - c);
-    let d = [d.x.abs(), d.y.abs(), d.z.abs()];
-    let e = [ext.x, ext.y, ext.z];
+    ([d.x.abs(), d.y.abs(), d.z.abs()], [ext.x, ext.y, ext.z])
+}
+
+/// Whether `position` is inside the zone's collider.
+fn holds(z: &Zone, position: PVec3) -> bool {
+    match z.v.shape {
+        Shape::Sphere(r) => distance(z.position, position) <= r,
+        Shape::Box { center, size } => {
+            let (d, e) = box_axes(z, center, size, position);
+            (0..3).all(|i| d[i] <= e[i])
+        }
+    }
+}
+
+/// Each player's and player-type NPC's monument zones (indices into [`RadiationZones`]) by
+/// position, and the zones' positions: the triggers' contents for the plugin hooks.
+pub fn contents(world: &mut World) -> (Vec<(Entity, usize)>, Vec<[f32; 3]>) {
+    let mut zones = world.get_resource::<RadiationZones>().map(|z| z.0.clone()).unwrap_or_default();
+    zones.extend(entity_zones(world));
+    let mut q = world.query_filtered::<(Entity, &Transform), Or<(With<crate::entity::player::Player>, With<crate::npc::Npc>)>>();
+    let mut found = Vec::new();
+    for (e, tf) in q.iter(world) {
+        let pos: PVec3 = tf.position.into();
+        found.extend(zones.iter().enumerate().filter(|(_, z)| holds(z, pos)).map(|(i, _)| (e, i)));
+    }
+    (found, zones.iter().map(|z| [z.position.x, z.position.y, z.position.z]).collect())
+}
+
+/// The [`EntityTriggers`] of `RadiationSphere` entities standing at a dumped root (zero-dose
+/// triggers: plugin hooks only), in entity order.
+fn entity_zones(world: &mut World) -> Vec<Zone> {
+    let Some(triggers) = world.get_resource::<EntityTriggers>().map(|t| t.0.clone()) else { return Vec::new() };
+    let mut q = world.query_filtered::<(Entity, &Transform), With<crate::radiation_sphere::RadiationSphere>>();
+    let mut ents: Vec<(Entity, Transform)> = q.iter(world).map(|(e, tf)| (e, *tf)).collect();
+    ents.sort_by_key(|(e, _)| *e);
+    let mut zones = Vec::new();
+    for (_, tf) in ents {
+        let pos: PVec3 = tf.position.into();
+        let rot = euler(tf.rotation.x, tf.rotation.y, tf.rotation.z);
+        for (_, v) in triggers.iter().filter(|(root, _)| distance(vec(*root), pos) < 1.0) {
+            let [x, y, z, w] = v.rotation;
+            zones.push(Zone {
+                position: pos + rot.rotate(vec(v.position)),
+                rotation: rot.mul_native(Quat { x, y, z, w }),
+                lossy_scale: vec(v.lossy_scale),
+                v: v.clone(),
+            });
+        }
+    }
+    zones
+}
+
+/// The box branch: 1 inside the falloff-shrunk extents, the least per-axis fade to the edge.
+fn box_fraction(z: &Zone, center: [f32; 3], size: [f32; 3], position: PVec3) -> f32 {
+    let (d, e) = box_axes(z, center, size, position);
     let inner: [f32; 3] = match z.v.per_axis {
         Some(f) => std::array::from_fn(|i| (e[i] - f[i]).max(0.0)),
         None => e.map(|x| x * (1.0 - z.v.falloff.clamp(0.01, 1.0))),

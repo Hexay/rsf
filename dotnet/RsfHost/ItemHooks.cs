@@ -102,6 +102,7 @@ static unsafe class ItemHooks
         StorageContainer sc => sc.inventory,
         ContainerIOEntity io => io.inventory,
         DroppedItemContainer d => d.inventory,
+        LootableCorpse { containers: { } cs } => which >= 0 && which < cs.Length ? cs[which] : null,
         _ => null,
     };
 

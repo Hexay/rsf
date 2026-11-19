@@ -33,6 +33,8 @@ pub struct ItemBody {
     pub drag: f32,
     /// Seconds in contact below the sleep energy.
     pub resting: f32,
+    /// In contact last step: a new contact is a collision enter (`OnCollision`).
+    pub touching: bool,
 }
 
 /// A `ForceMode.VelocityChange` added right after the launch (`velocity::corpse_push`): PhysX
@@ -97,6 +99,7 @@ pub fn launch_spinning(world: &mut World, e: Entity, velocity: PVec3, spin: PVec
             offset: 0.0,
             drag,
             resting: 0.0,
+            touching: false,
         });
     }
     let is_item = world.get::<crate::entity::world_item::WorldItem>(e).is_some();
@@ -143,7 +146,7 @@ pub fn settle(world: &mut World, e: Entity, (velocity, spin): (PVec3, PVec3), sh
     }
     let Shape { radius, offset, drag } = shape;
     let velocity = world.entity_mut(e).take::<VelocityChange>().map_or(velocity, |dv| velocity + dv.0);
-    world.entity_mut(e).insert(ItemBody { velocity, radius, offset, drag, resting: 0.0 });
+    world.entity_mut(e).insert(ItemBody { velocity, radius, offset, drag, resting: 0.0, touching: false });
     net_position::start_with(world, e, tick_rate, false);
     track::claim_fresh(world, e);
 }
@@ -191,6 +194,7 @@ fn simulate(world: &mut World, now: f32) {
     let mut asleep = Vec::new();
     let mut impacts = Vec::new();
     let mut moved = Vec::new();
+    let mut entered = Vec::new();
     world.resource_scope(|world, info: Mut<WorldInfo>| {
         let floor = |x: f32, z: f32| info.height.height(x, z);
         let mut q = world.query::<(Entity, &mut ItemBody, &mut Transform, Option<&mut effects::PhysicsEffects>, Option<&mut net_position::PositionTick>, Option<&crate::entity::Networkable>)>();
@@ -211,6 +215,10 @@ fn simulate(world: &mut World, now: f32) {
             tf.position = (body.position - lift).into();
             b.velocity = body.velocity;
             moved.push((e, b.radius));
+            if step.contact.is_some() && !b.touching {
+                entered.push(e);
+            }
+            b.touching = step.contact.is_some();
             if let Some(mut fx) = fx
                 && let Some(arg) = effects::on_contact(&mut fx, now, step.contact.is_some(), step.impact, body.position)
             {
@@ -233,6 +241,9 @@ fn simulate(world: &mut World, now: f32) {
     }
     for &(e, _) in &moved {
         crate::entity::colliders::move_colliders(world, e);
+    }
+    for e in entered {
+        crate::plugins::stack_hooks::world_item_collided(world, e);
     }
     merge::on_contacts(world, &moved);
     for e in asleep {

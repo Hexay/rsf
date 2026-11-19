@@ -4,6 +4,7 @@
 //! bytes. It decides whether a queued snapshot goes ordered (`admission`).
 
 use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
 use super::player::{Player, flags};
 use crate::net::ConnId;
@@ -65,4 +66,30 @@ pub fn invalidate(world: &mut World, e: Entity) {
 /// `HasNetworkCache && CanUseNetworkCache(conn)`: a snapshot that needs no serialization.
 pub fn cached_for(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> bool {
     world.get::<NetCache>(target).is_some() && can_use(world, target, viewer, conn)
+}
+
+/// A plugin's OnEntitySaved edit of the serialization the cache holds: vanilla's cached sends
+/// repeat its bytes.
+#[derive(Component, Debug, Clone)]
+pub struct PluginSaved(ProtoEntity);
+
+/// OnEntitySaved where `ToStreamForNetwork` serializes (nothing cached for `viewer`); a cached send
+/// takes the cached edit instead.
+pub fn plugin_saved(world: &mut World, target: Entity, viewer: Entity, conn: ConnId, msg: &mut ProtoEntity) {
+    if !rsf_plugins::subscribed(rsf_plugins::Hook::OnEntitySaved) {
+        return;
+    }
+    if cached_for(world, target, viewer, conn) {
+        if let Some(p) = world.get::<PluginSaved>(target) {
+            *msg = p.0.clone();
+        }
+        return;
+    }
+    let edited = crate::plugins::net_hooks::entity_saved(world, target, viewer, msg);
+    if let Ok(mut em) = world.get_entity_mut(target) {
+        match edited && can_use(em.world(), target, viewer, conn) {
+            true => em.insert(PluginSaved(msg.clone())),
+            false => em.remove::<PluginSaved>(),
+        };
+    }
 }

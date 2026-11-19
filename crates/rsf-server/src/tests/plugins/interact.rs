@@ -13,6 +13,9 @@ use crate::plugins::{event_hooks as eh, interact_hooks as ih};
 #[path = "stacks.rs"]
 mod stacks;
 pub(super) use stacks::STACKS;
+#[path = "saves.rs"]
+mod saves;
+pub(super) use saves::SAVES;
 
 pub(super) const INTERACT: &str = r#"
 namespace Oxide.Plugins
@@ -33,6 +36,7 @@ namespace Oxide.Plugins
         object CanAffordUpgrade(BasePlayer player, BaseEntity block, BuildingGrade.Enum grade, ulong skin) { seen += "afford " + grade + ";"; return true; }
         object CanDropActiveItem(BasePlayer player) { seen += "drop?;"; return false; }
         void OnItemCraftCancelled(ItemCraftTask task, ItemCrafter crafter) { seen += "cancel " + task.taskUID + ";"; }
+        object CanCraft(PlayerBlueprints bps, ItemDefinition def, int skin) { seen += "bp " + def.shortname + " " + skin + " " + (bps != null) + ";"; return true; }
         object OnMeleeAttack(BasePlayer player, HitInfo info) { info.damageTypes.ScaleAll(2f); seen += "melee;"; return null; }
         void OnAirdrop(BaseEntity plane, UnityEngine.Vector3 at) { seen += "airdrop " + at.x + ";"; }
         object CanBeTargeted(BaseCombatEntity target, UnityEngine.MonoBehaviour turret) { seen += "target?;"; return false; }
@@ -79,6 +83,7 @@ pub(super) fn hooks(h: &mut Harness) {
     assert_eq!(ih::answer_one(w, Hook::CanDropActiveItem, p), Some(false));
     let t = crate::plugins::player_hooks::Task { itemid: -1252059217, uid: 9, amount: 1, skin: 0 };
     crate::plugins::player_hooks::item_craft_cancelled(w, p, &t);
+    assert_eq!(crate::plugins::player_hooks::blueprints_can_craft(w, p, -1252059217, 5), Some(true), "the bool is the answer");
     let mut info = generic(10.0);
     assert!(!eh::melee_attack(w, p, &mut info));
     assert_eq!(info.damage_types.total(), 20.0, "damage changed in place");
@@ -115,7 +120,8 @@ pub(super) fn hooks(h: &mut Harness) {
     let tail = format!("target?;vend?;msg hi SERVER #eee;cmd quit {uid};cmd status {uid};docked;combine?;trade 1x3True;purchase woodx4 77TrueTrue;input 7 2;supply?;supplied True;toggle;dud;mlrs;quarry;pay 7;up;lock?;code! 4321;rename home;shop shop;");
     assert_eq!(
         run(h, "rsf.interact").as_deref(),
-        Some(format!("closed;sign?;sign 3;buy 2x5;bed 42;code 1234 True;research hatchet;canresearch True;afford Stone;drop?;cancel 9;melee;airdrop 5;{tail}").as_str())
+        Some(format!("closed;sign?;sign 3;buy 2x5;bed 42;code 1234 True;research hatchet;canresearch True;afford Stone;drop?;cancel 9;bp hatchet 5 True;melee;airdrop 5;{tail}").as_str())
     );
     stacks::hooks(h);
+    saves::hooks(h);
 }

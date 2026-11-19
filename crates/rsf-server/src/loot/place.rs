@@ -38,6 +38,19 @@ pub(crate) fn move_or_remove(world: &mut World, owner: Option<Entity>, c: &mut I
     moved
 }
 
+/// `MoveToContainer`, ungated: a fully stacked item is removed; what found no room comes back
+/// (vanilla's caller drops it).
+pub(crate) fn move_or_rest(world: &mut World, c: &mut ItemContainer, item: Item) -> Option<Item> {
+    match place(world.resource::<ItemDefinitions>(), c, item, &mut Gate::open()) {
+        Placed::Inserted => None,
+        Placed::Stacked(gone) => {
+            crate::building::pay::remove_item(world, &gone);
+            None
+        }
+        Placed::Rest(rest) => Some(rest),
+    }
+}
+
 fn settle(world: &mut World, owner: Option<Entity>, c: &ItemContainer, item: &Item) -> Gate {
     let Some(owner) = owner else { return Gate::open() };
     crate::plugins::stack_hooks::settle_max(world, owner, |w, gate| {

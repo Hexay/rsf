@@ -89,15 +89,29 @@ pub(super) fn flush_spawned(world: &mut World) {
 /// OnEntitySpawned for what exists when the host boots (the save's entities, the map's): Oxide's
 /// plugins load before SaveRestore.Load, so vanilla fires it for each before OnServerInitialized.
 /// In net id order (the save's).
+/// A player's or player-type NPC's ServerInit (EnablePlayerCollider) comes first: a refusal
+/// takes its colliders off. Its loaded items' OnItemAddedToContainer follow (`Load`), then a
+/// player's OnPlayerSleep (BasePlayer.Load fromDisk clears Sleeping and calls StartSleeping).
 pub(super) fn spawned_before_boot(world: &mut World) {
-    if !subscribed(Hook::OnEntitySpawned) {
+    let (spawned, collider) = (subscribed(Hook::OnEntitySpawned), subscribed(Hook::OnPlayerColliderEnable));
+    if !(spawned || collider || subscribed(Hook::OnItemAddedToContainer) || subscribed(Hook::OnPlayerSleep)) {
         return;
     }
     let Some(index) = world.get_resource::<crate::entity::NetIndex>() else { return };
     let mut all: Vec<_> = index.0.iter().map(|(id, &e)| (id.0, e)).collect();
     all.sort_unstable_by_key(|&(id, _)| id);
     for (_, e) in all {
-        call(world, Hook::OnEntitySpawned, e, None, Args::default());
+        let player = world.get::<crate::entity::player::Player>(e).is_some() || world.get::<crate::npc::Npc>(e).is_some();
+        if collider && player && super::player_hooks::player_collider_enable(world, e) {
+            crate::entity::colliders::remove_colliders(world, e);
+        }
+        if spawned {
+            call(world, Hook::OnEntitySpawned, e, None, Args::default());
+        }
+        super::item_hooks::loaded_items(world, e);
+        if player {
+            player_sleep(world, e);
+        }
     }
 }
 
@@ -244,6 +258,15 @@ pub fn can_build(world: &mut World, planner: Entity, player: Entity, prefab: u32
 /// nothing is taken.
 pub fn pay_for_placement(world: &mut World, planner: Entity, player: Entity, prefab: u32) -> bool {
     subscribed(Hook::OnPayForPlacement) && call(world, Hook::OnPayForPlacement, planner, Some(player), Args { prefab, ..Args::default() })
+}
+
+/// CanAffordToPlace(player, planner, construction) — Planner.CanAffordToPlace for a construction
+/// (not a deployable) once the owner is known: a `bool` answers.
+pub fn can_afford_to_place(world: &mut World, planner: Entity, player: Entity, prefab: u32) -> Option<bool> {
+    if !subscribed(Hook::CanAffordToPlace) {
+        return None;
+    }
+    call_out(world, Hook::CanAffordToPlace, planner, Some(player), Args { prefab, ..Args::default() }).1
 }
 
 /// OnEntityBuilt(planner, gameObject) —Planner.DoBuild(Target) once DoPlacement made `built`.

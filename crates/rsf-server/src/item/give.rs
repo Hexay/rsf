@@ -79,7 +79,7 @@ impl Containers {
 
     /// [`Self::give`] asking `gate` (CanAcceptItem) at each container.
     pub fn give_gated(&mut self, defs: &ItemDefinitions, item: Item, container: Option<usize>, gate: &mut super::gate::Gate) -> Result<(), Item> {
-        let container = container.or_else(|| self.ideal_pickup_container(defs, &item));
+        let container = container.or_else(|| self.ideal_pickup_container(defs, &item, gate));
         let mut item = item;
         for to in container.into_iter().chain([MAIN, BELT]) {
             match self.move_to_container_gated(defs, Moving::Loose(item), to, -1, MoveOpts::default(), gate) {
@@ -93,8 +93,8 @@ impl Containers {
     /// port: PlayerInventory.GetIdealPickupContainer — existing stacks, then the belt for
     /// usable items. TODO wear-on-pickup clothing.
     #[crate::probe::hit]
-    fn ideal_pickup_container(&self, defs: &ItemDefinitions, item: &Item) -> Option<usize> {
-        if item.stackable > 1 {
+    fn ideal_pickup_container(&self, defs: &ItemDefinitions, item: &Item, gate: &mut super::gate::Gate) -> Option<usize> {
+        if gate.max_stack_loose(item) > 1 {
             for c in [BELT, MAIN] {
                 if self.0[c].items.iter().any(|i| i.itemid == item.itemid) {
                     return Some(c);

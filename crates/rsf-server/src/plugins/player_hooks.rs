@@ -79,6 +79,12 @@ pub fn loot_spawn(world: &mut World, container: Entity) -> bool {
     skip
 }
 
+/// OnLootSpawn(lootFill) — LootFill.DelayFill once its StorageContainer exists: non-null skips the
+/// fill. `flag` 1 = the entity's LootFill component; `storage` = its `StorageContainer`.
+pub fn loot_fill(world: &mut World, e: Entity, storage: Entity) -> bool {
+    subscribed(Hook::OnLootSpawn) && call(world, Hook::OnLootSpawn, e, Some(storage), Args { flag: 1, ..Args::default() })
+}
+
 /// OnLootSpawn at ServerInit's fill, before `c` is the entity's: it is there for the call, so the
 /// plugin's `inventory` reads it; its edits apply to `c` at once.
 pub fn loot_spawn_init(world: &mut World, container: Entity, c: &mut ItemContainer) -> bool {
@@ -101,6 +107,16 @@ pub fn can_craft(world: &mut World, player: Entity, itemid: i32, amount: i32, fr
         return None;
     }
     let args = Args { ints: [itemid, amount, 0], flag: i32::from(free), ..Args::default() };
+    call_out(world, Hook::CanCraft, player, None, args).1
+}
+
+/// CanCraft(blueprints, itemDefinition, skinItemId) — PlayerBlueprints.CanCraft past the definition
+/// check (flag 2 picks this overload on the host): a `bool` is the answer.
+pub fn blueprints_can_craft(world: &mut World, player: Entity, itemid: i32, skin: i32) -> Option<bool> {
+    if !subscribed(Hook::CanCraft) {
+        return None;
+    }
+    let args = Args { ints: [itemid, skin, 0], flag: 2, ..Args::default() };
     call_out(world, Hook::CanCraft, player, None, args).1
 }
 
@@ -143,4 +159,17 @@ pub fn inventory_network_update(world: &mut World, player: Entity, ty: usize, mo
     }
     let args = Args { ints: [ty as i32, mode, 0], buffer: Some(update), ..Args::default() };
     call(world, Hook::OnInventoryNetworkUpdate, player, None, args)
+}
+
+/// OnPlayerColliderEnable(player, collider) — BasePlayer.EnablePlayerCollider before its enabled
+/// guard (ServerInit, RespawnAt, Start/EndSleeping); non-null: an off collider stays off.
+pub fn player_collider_enable(world: &mut World, player: Entity) -> bool {
+    subscribed(Hook::OnPlayerColliderEnable) && call(world, Hook::OnPlayerColliderEnable, player, None, Args::default())
+}
+
+/// [`player_collider_enable`] then our colliders, unless refused.
+pub fn enable_player_collider(world: &mut World, player: Entity) {
+    if !player_collider_enable(world, player) {
+        crate::entity::colliders::add_colliders(world, player);
+    }
 }
