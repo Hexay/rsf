@@ -151,6 +151,13 @@ pub fn signed_angle_v(from: Vec3, to: Vec3, axis: Vec3) -> f32 {
     angle_v(from, to) * if s < 0.0 { -1.0 } else { 1.0 }
 }
 
+/// port: Vector3.Cross
+#[crate::probe::hit]
+pub fn cross_v(a: Vec3, b: Vec3) -> Vec3 {
+    let d = |p: f32, q: f32, r: f32, s: f32| (wide(p) * wide(q) - wide(r) * wide(s)) as f32;
+    v3(d(a.y, b.z, a.z, b.y), d(a.z, b.x, a.x, b.z), d(a.x, b.y, a.y, b.x))
+}
+
 /// port: Vector3.operator ==
 #[crate::probe::hit]
 pub fn eq_v(a: Vec3, b: Vec3) -> bool {

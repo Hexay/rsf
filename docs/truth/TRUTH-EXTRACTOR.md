@@ -65,7 +65,6 @@ game code.
 | `shore.<size>.<seed>.bin` | `ShoreDump.cs`: `TerrainTexturing`'s mainland and deep-sea `ShoreData` (distances, vectors, map size, scale, position) and `DeepSeaManager.DeepSeaBounds`, little-endian (layout in the file's doc comment). Per world: dump with the world's `SEED`/`SIZE` (`RSF_TRUTH_ONLY=shore`). The deep-sea map holds defaults (no deep sea open at boot). Read by `rsf_vehicle::shore`. | 262144 |
 | `safezones.<size>.<seed>.json` | `SafeZoneDump.cs`: `TriggerSafeZone.allSafeZones` in list order, each trigger collider's `bounds.center` and `GetRadius(localScale)` as float bits. Per world (`RSF_TRUTH_ONLY=safezones`, `SEED`/`SIZE`). Read by `world::safe_zones` (MLRS targeting). | 2 (1000/12345, 2000/2026) |
 | `unitymath.json` | `MathOracle.cs`: Unity's Quaternion/Vector3/Mathf/Transform ops and BallistaGun's ClampPitch/ClampYaw/TryGetAppliedAimDir on deterministic inputs, rows of f32 bits. Copy to `crates/rsf-server/src/math/unity_math_cal.json` (the `math::unity` bit-exact tests). | ~11k |
-| `curves.json` | `CurveOracle.cs`: native `AnimationCurve.Evaluate` oracle — each biome's live `ClimateParameters.Temperature` keys (weights, wrap modes) and samples, plus 3000 random two-key curves × 3 times. Oracle only (`RSF_TRUTH_ONLY=curves`), checked against `rsf_farm::curve` offline; its rows seed `curve_tests.rs`. | ~29000 |
 | `unitymath_icalls.json` | `MathIcalls.cs`: each Quaternion/Vector3/Transform/Mathf internal call's offset in UnityPlayer.so (stripped), for `objdump -d --start-address`. | ~80 |
 | `children.json` | Every entity prefab spawned as `entity.spawn` does (ConVar.Entity.svspawn) and killed in the same frame: the entities its spawn created (prefab, parent index + bone, pose, group, `enableSaving`, prefab-nested, disk save hex, died with the root). Runs last; docs/server/CHILDREN.md. | 361 |
 | `radiation.json` | `RadiationDump.cs`: every `TriggerRadiation` — `prefabs` (entity/autospawn prefabs that load through FindPrefab, prefab space; monuments do not, see `failed`) and `scene` (the loaded world's, with `$root`, root pose and `$rootLocalPosition/Rotation`). Monument triggers exist only in a world that has the monument: dump on the bigmap world (`RSF_TRUTH_ONLY=radiation SEED=2026 SIZE=2000`). Parsed by `truth::radiation` (scene triggers keyed by monument path), loaded by `metabolism::radiation::load` (optional). | 9 |
@@ -94,8 +93,8 @@ no C# per question.
   bits, `"nan" "inf" "-0"`), `edges` (f32 specials), `ulps = N` with `around = [...]` or `live =
   "keys[].time"` (a path on `this`) — expanded as a product × `count`; drawn per row `range`,
   `log10`, `bits` (any f32/i32 pattern), `between = [i, j]`, `plus = i` (+ inner draw), `same`,
-  with `zero`/`neg` probabilities. Examples: `curve-*.toml` (gf22's CurveOracle, reproduced bit for
-  bit), `tod-celestials.toml` (set/read).
+  with `zero`/`neg` probabilities. Examples: `curve-*.toml` (native `AnimationCurve.Evaluate`:
+  live Climate curves, random two-key curves), `tod-celestials.toml` (set/read).
 - **Run** `SERVER_DIR=<your clone> task oracle:run [NAMES="a b"]` (background; `tools/oracle-run.sh`):
   `oracle spec` → one truth-only boot (`RSF_TRUTH_ONLY=oracle`, `RSF_ORACLE_IN`, world 1000/12345,
   port 28955, mod in `out/truth-stage/oracle/bin`) → `out/truth-stage/oracle/run/oracle.<name>.jsonl`

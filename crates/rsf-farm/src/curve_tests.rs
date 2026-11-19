@@ -25,14 +25,14 @@ fn native_cache_form() {
     assert_eq!(evaluate(&k, f(0x4106_c34d)).to_bits(), 0x4192_02d9);
 }
 
-/// Truth `curves.json` random row 0 (the old `1/dx²` form misses a quarter of those rows).
+/// gf22's truth curves random row 0, now `data/oracle/curve-random` (the old `1/dx²` form misses a quarter of those rows).
 #[test]
 fn random_oracle_row() {
     let k = keys(&[[0x40bfcce6, 0xc21070b0, 0xc111c6b1, 0x3fbde23f], [0x428a6fca, 0x420d712c, 0xc094ecb1, 0xc05b17ca]]);
     assert_eq!(evaluate(&k, f(0x41190509)).to_bits(), 0xc1eed178);
 }
 
-/// Truth `curves.json`: the live Arctic and Arid temperature curves (Loop both sides) past their
+/// `data/oracle/curve-climate`: the live Arctic and Arid temperature curves (Loop both sides) past their
 /// last key, before their first, and on the last key (wraps to the first).
 #[test]
 fn loop_wrap_oracle() {
@@ -59,6 +59,8 @@ fn loop_wrap_oracle() {
         (&arctic, 0x40b335fb, 0xc20c0000),
         (&arid, 0x3e05db23, 0xc11548c3),
         (&arid, 0x41c1d74e, 0xc116b7fc),
+        // Wraps onto the last key: upper bound picks the segment (last, last).
+        (&arid, 0x3e6c953d, 0xc116bc64),
     ] {
         assert_eq!(evaluate_loop(k, f(t)).to_bits(), v, "t {t:#x}");
     }

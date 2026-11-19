@@ -1,4 +1,25 @@
-# gatherfarm handover (2026-11-18, twenty-fourth pass: fix-gatherfarm23)
+# gatherfarm handover (2026-11-19, twenty-fifth pass: gatherfarm24 on fix-gatherfarm23)
+
+gatherfarm24 (fix-gatherfarm23: merged origin/master d866cd88 = 4bcef925, pushed). Truth: none.
+Vanilla: none. Scratch gf24/ (cel.py: celestials Mono-precision model; wrap.py, arctic.py:
+AnimationCurve wrap/cache model; eval.s: native Evaluate disasm). Logs out/truth-stage/gf24/.
+- Merge: brain/mod.rs = both `mod npc_target;` and `mod place;`. A vehicles39-pin merge was
+  dropped unpushed (main's call); its pins.rs conflict = keep ours, add `held` to pin_records.rs.
+- Oracle cleanup: CurveOracle.cs + its TruthMod line gone; curve-climate/random lose `known`.
+- `AnimationCurve.Evaluate` (UnityPlayer.so 0xc138a0/0xc13cd0/0xc13e50 disassembled): the curve
+  object's segment cache is consulted first, so results depend on earlier calls on the same curve;
+  pre-wrap Loop is unclamped, post-wrap clamps after `+beg`; FindIndexForSampling is an upper
+  bound (`w` ≥ last key → segment (last, last)). `rsf_farm::curve::{Cache, evaluate_loop_cached}`;
+  Climate holds one cache per biome curve, TimeCurves one per TOD curve (old `looped` gone).
+  curve-climate 4335 → 4343/4343 (stateful, in row order); stateless leaves 2 history rows.
+- `LookRotationForcedUp`: managed wrapper = Unity `Vector3 ==` (approx) + Mono-double
+  `Vector3.Cross` (`math::unity::cross_v`) over the exact native LookRotation; spawn::quat
+  delegates to math::rot (one port). Non-unit `up`: spawn::decor (`lerp(rot·up, normal, a)`).
+  LookRotationNormal uses the same eq/cross.
+- celestials: `Mathf.Sin/Cos(num40)` narrow their argument (ours took sin of the wide num40);
+  Python model exact 1310/1310 with that; which four locals stay wide remains measured, not derived.
+- Watch statics for TOD (`metabolism/tod_watch.rs`): `TOD_Sky.Instance.Cycle.Hour`, `.Cycle.Day`,
+  `.Components.Time.timeFraction`; repro script data/repro/tod-noon.txt (goal 4, not run yet).
 
 fix-gatherfarm23 (off fix-gatherfarm22 c49e048a, merged origin/master aa6a7bd2 clean). Truth: none.
 Vanilla: none. Scratch gf23/ (evpair.py, calrate.py, mtcount.py, around.py, evmatch.py, frames.py,
