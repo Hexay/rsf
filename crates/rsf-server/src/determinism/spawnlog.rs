@@ -1,7 +1,8 @@
 //! Ours' net-id stream (`det-spawns.jsonl` beside `rsf.randlog`), tools/tap SpawnLog's shape:
 //! `{"ev":"uid","frame","id","site"}` per [`NetIds::take`](crate::entity::NetIds::take) (site =
 //! its caller), `{"ev":"spawn","frame","id","prefab","parent","pos"}` per `Networkable` added,
-//! `{"ev":"kill","frame","id","prefab","site"}` per one removed (site = `entity::kill`'s caller). `frame` is the sim frame (boot = 0);
+//! `{"ev":"kill","frame","id","prefab","site"}` per one removed (site = `entity::kill`'s caller),
+//! `{"ev":"parent","frame","id","parent"}` per `SetParent` of a spawned one. `frame` is the sim frame (boot = 0);
 //! `replay spawndiff` aligns it with vanilla's (docs/net/REPLAY.md § Spawn stream).
 //!
 //! `take` has no world, so events queue in a static and [`flush`] writes them each step.
@@ -31,6 +32,7 @@ enum Ev {
     Uid(u64, &'static Location<'static>),
     Spawn(Entity, u64, u32),
     Kill(u64, u32, Option<&'static Location<'static>>),
+    Parent(u64, u64),
 }
 
 /// Opens `det-spawns.jsonl` in the randlog's directory when `rsf.randlog` is set.
@@ -77,6 +79,17 @@ pub fn killed(n: &Networkable) {
     push(Ev::Kill(n.id.0, n.prefab_id, at));
 }
 
+/// A spawned entity's `SetParent` (tools/tap's postfix): `{"ev":"parent","frame","id","parent"}`.
+pub fn parented(world: &World, e: Entity, parent: Option<Entity>) {
+    if !ON.load(Ordering::Relaxed) {
+        return;
+    }
+    let id = |e| world.get::<Networkable>(e).map(|n| n.id.0);
+    if let Some(child) = id(e) {
+        push(Ev::Parent(child, parent.and_then(id).unwrap_or(0)));
+    }
+}
+
 /// Sets the running kill's caller; the previous one back.
 pub fn kill_site(at: Option<&'static Location<'static>>) -> Option<&'static Location<'static>> {
     std::mem::replace(&mut *KILL_SITE.lock().unwrap_or_else(|e| e.into_inner()), at)
@@ -104,6 +117,7 @@ pub fn flush(world: &World) {
                 let site = at.map_or_else(String::new, |a| format!("{}:{}", a.file(), a.line()));
                 serde_json::json!({ "ev": "kill", "frame": frame, "id": id, "prefab": prefab, "site": site })
             }
+            Ev::Parent(id, parent) => serde_json::json!({ "ev": "parent", "frame": frame, "id": id, "parent": parent }),
         };
         _ = writeln!(l.w, "{rec}");
     }

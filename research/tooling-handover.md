@@ -1,3 +1,42 @@
+# Replay tooling handover (fix-tool4)
+
+Branch `fix-tool4` (worktree `/srv/agents/work/rf-tool4`). Docs: docs/net/REPLAY.md § Which tool,
+§ Spawn stream (Parent and position), § First divergence, § Wave attribution.
+
+## Done
+
+- `spawndiff` compares paired spawns: parent at the end of the spawn frame (vanilla id through the
+  pairing map) and roots' positions (`--pos-tol`, 0.01 m). `parent` events added to both spawn
+  logs: tap `SetParent` postfix (uint-bone overload) and ours `spawnlog::parented`.
+- Finding: events39's ghost-ship scientists can't be named from existing captures. Vanilla's
+  `NPCSpawner.attachToParent` SetParent runs after `Spawn` (`PostSpawnProcess`), so ds39 shows
+  every scientist2 at `parent: 0`. Pre-fix ours (out/ev35) also has 0, so nothing differs. Post-fix
+  ours (out/ev40/ours-a1) lists 24 scientist2 under "parented only in ours, unconfirmed". The
+  synthetic test `an_unparented_ghost_ship_scientist_is_named` covers the case with parent events.
+  TODO: a deep-sea vanilla recapture with the new tap, to check the tap side.
+- Real data, ds39 vs ev40/ours-a1: 10 sofaseat "other parent" at f40. Label pairing matched seats
+  to other sofas, so the seats spawn in a different order. Also 110 root positions beyond 1 cm:
+  NPCs that settle in their spawn frame, plus statics paired out of order.
+- `replay firstdiv`: one `STREAMS` entry per stream (spawns, draws). tool5's watch.jsonl plugs in
+  as one more entry (TODO in `firstdiv.rs`). Tried on ds39/ev40 and on ai5-roam A/B (draws part at
+  MotorRowboat.ServerInit, line 176/177).
+- `tools/wave-attrib.sh` (+ `-bisect.sh`, `-report.sh`). Validation on wave 20261118-153317
+  (out/attrib/20261118-153317-run1/log.txt). Base passes everything. Base + fix-gatherfarm21-pin
+  reproduces exactly the 3 FAILs (state≠ 74/97/67, the wave's numbers). npc41 and veh35 leave
+  the 3 FAILs at base's numbers. The 5 timeouts pass on merged when re-run, except rotport, which
+  timed out again at ~50% memory pressure. The veh35 build path worked (174 s).
+- Bisect lesson: the first run judged "numbers off base's". Step 52a398ec moved ids3-spoil the
+  other way (state≠ 65→63, PASS), so that criterion would have stopped before 5742fa3e. The bisect
+  now judges FAIL verdicts against the merged tree's tomls.
+
+## Open
+
+- Bisect validation (expect FIRST BAD 5742fa3e) was not finished. Re-run
+  `tools/wave-attrib.sh out/merge-wave/20261118-153317` in the background. Base/merged/pin
+  binaries are cached (out/attrib/bin), and so is step 52a398ec.
+- Wave 20261118-165801 (b23) was not run.
+- firstdiv streams still to add: watch (tool5), probes, invoke registrations.
+
 # Replay tooling handover (fix-tool3)
 
 Branch `fix-tool3` (worktree `/srv/agents/work/rf-tool3`), based on origin/master 048e10fb.

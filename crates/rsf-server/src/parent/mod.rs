@@ -64,6 +64,7 @@ pub fn network_position(p: &Player, tf: &Transform) -> (crate::math::Vec3, Optio
 #[crate::probe::hit]
 pub fn set_parent(world: &mut World, player: Entity, new: Option<Entity>) {
     if change_parent(world, player, new) {
+        crate::determinism::spawnlog::parented(world, player, new);
         update_network_group(world, player);
         send_network_update_immediate(world, player);
     }
