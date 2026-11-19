@@ -823,6 +823,49 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc46 (not gated; ungated push; base fix-npc45 e2c9c30f, origin/master a71550cc merged)
+
+- Pinned as fix-npc46-pin at 5281c08b. Not merged with batch 27: gatherfarm24 conflicts in
+  `entity/close_connections.rs`; keep vanilla's grid-subscriber count + the 5 s cadence, read
+  gf24's intent with `git log` on that file.
+- Critter wake (goal 1): vanilla's `FSMComponent.Tick` enters a tick transition's state inside
+  the tick (next tick 0.5 s on); only end transitions force the next frame. Ours' restore treated
+  every entry as forced. `Trans_NoPlayerConnectionsInRange` has its own `timeSinceLastCheck` per
+  instance (Deactivate's and Can flee's), lazily `Init` to 999 on first evaluation, never saved:
+  ours checked at the first tick after load. Fix (`brain/restore_ticks.rs`): simulate the tick
+  chain and check timers from the recorded gen2_state entries over vanilla's frames; the mark now
+  records the exact phase (tap `Gen2PhaseTap.cs`: `fsm` = nextRefreshTime/_lastTickTime, `checks`
+  per declaring state) and ours takes it (`apply_mark`). Evidence: r1 probe (EvaluateInternal
+  every 0.502 s, checks at Deactivate entry + 0.5 + 5.02k: 23.80 → 34.37/39.37) and ai11 r2
+  (mark check 24.4 → wake 34.45, ours wakes on the same frame; first roam destinations bit-equal).
+- PRA clip pick drew on ours' own stream (`ArrayEx.GetRandom`, unrecorded): now site
+  `State_PlayRandomAnimation.OnStateEnter`, added to RandTap Sites (captures after the shared
+  tap-bin rebuild).
+- New entries: ai10-critters (r1, no mark phase), ai11-critters (r2, mark phase + PRA site),
+  both `live_animals`, pinned critters by default. `RSF_LIVE_CRITTERS=1` = trial switch.
+- Live critters, still worse: ai8-roam2 38>33, ai8-hunt 10/38 vs 9/33 (old captures: no PRA
+  site, no mark phase; 12668 wakes 1 frame early from the simulated chain), ai11 2/15 differ,
+  85>84. ai11's first diff: 12669 leaves PRA one FSM tick early (vanilla ticks +0.5023, +1.0046,
+  +1.5048 after waking; ours ~5 ms earlier). Ours' watch frames are not vanilla's after 35.967
+  (3.9 ms free steps vs vanilla 5.4/4.8) and no `frame grid:` line shows in the replay log even
+  with `+rsf.framegrid 1`: check first whether `clocks::grid::start` installs on these windows
+  (`frame_origin`, `frames` are in pins.json). The brain tick overshoot follows the frame grid.
+- Repro: own clone `rust-builds/26139947-npc46` (keep, port 29240), `TAP_BIN=out/tap-bin/npc46`,
+  `BOTFARM_REPRO_RUN=npc46`; probes `out/npc46/probes-critter.toml`; live replay of an entry with
+  watch: `ENTRY=ai11-critters out/npc46/ai10-replay.sh <out>`.
+- Not started: goal 2 (ai8-hunt hits, sci2 4442/4412, RT=1) and goal 3. Goal 3 recon (no
+  probe yet): oil rig scientists are 12 `NPCSpawner` groups (41 max) that vanilla fills only from
+  `ServerMgr.Initialize` → `SpawnHandler.InitialSpawn` on a fresh world (respawn delay Infinity,
+  not force-initial; with a save they return via `PuzzleReset`). Ours has no `InitialSpawn` port
+  (`spawn_group/mod.rs` `boot_invokes` queues force-initial groups only). NPCDwellings come from
+  `DwellingSpawner*` groups (force-initial) and deep sea islands; spawngroups.json is 12345/1000
+  only (`spawn_group::load` drops it on other worlds). Probe `SpawnHandler.InitialSpawn` /
+  `NPCSpawner.SpawnInitial` with `stack` on a fresh boot before porting.
+- Tool gaps: `+rsf.trace` records carry no time (`t` 1800000000) and missed
+  `CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.EvaluateInternal` (nested-type name);
+  `statediff --watch` cannot read vanilla's probe ticks, so FSM tick phases came from probe
+  wall-clock intervals; `firstdiv` was not needed (A/B pinned vs live is the regress result).
+
 ## fix-npc45 (not gated; ungated push; base origin/master d866cd88)
 
 - tool5 r1 rabbit group (goal 1): 12668/12669 are pinned critter puppets with no start pose →
