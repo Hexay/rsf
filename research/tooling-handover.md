@@ -1,3 +1,39 @@
+# tool8 (fix-tool8, ungated)
+
+Docs: REPLAY.md § Which tool, § First divergence, § Watch (Series), § Diff engine (`--ab`);
+PROBES.md § Re-arming a running vanilla; REPRO.md (`run --probes`); METABOLISM.md (`+rsf.climate`).
+
+Done:
+1. `firstdiv` window mode (`mode_of`: det / A-B / window): draws via randdiff's vanilla mode
+   (pins.json), watch stream (`statediff::watch::firsts`, by tt in windows, frame+offset else).
+   ai8-roam2 window vs last-3975638: earliest draws f5 RustNavMeshAgent.SampleConnectedPositions
+   call 0 Incomplete (same as `randdiff`). repro-gf24 r1 vs r1/replay: watch f26
+   TOD_Sky timeFraction/Cycle.Hour (15618 frames differ; ours' Hour flat: gf24's climate setup).
+2. `statediff --watch --series all|diff [--max N] [--static P | --ent --field]` (`watch/series.rs`);
+   statics report frames differing. gf24: `--static TOD_Sky.Instance.Cycle.Hour --series diff`.
+3. `statediff --ab <run A> <run B>` (end saves; also with `--watch`), ids A→vanilla→B
+   (`IdMap::compose`, B's table only). Not tried on a real moved entry yet.
+4. Ours-only watch field `rsf.pinned` (puppet/track/updates/stationary; `watch/pinned.rs`).
+5. SpawnGroups.Count: reader now counts registered groups + individuals outside lockstep
+   (`spawn_handler_count`; `unregister` clears `registered`). On bigmap windows ours still reads
+   0: real data gap, spawngroups.json is world 1000/12345 ("spawn groups: data is for world
+   12345/1000 … none"); needs a 2000/2026 truth spawngroups dump. IsGod 8 vs 4: not a behaviour
+   divergence (pure, false both sides); vanilla RunMetabolism calls IsGod twice per tick
+   (PlayerMetabolism.cs:292, :341), ours once (metabolism/update.rs:123 caches `god`); ours'
+   IsGod is `#[hit]` only, so probe pairing drops it.
+6. RCON `rsf.probes <toml>` re-patches vanilla probes live (tools/tap ProbeArm.cs; marker record
+   in probe.jsonl, seq continues); `repro run --probes F`. Validated on a live vanilla (DoTick ↔
+   DoHeartbeat swap); `repro run --probes` end to end not run.
+7. `+rsf.climate <path>` (`config.climate`, default `DEFAULT_CLIMATE`).
+8. config.rs → config/{mod,args}.rs; visibility.rs → + visibility/visible.rs.
+
+Regress (-j 2, RSF_WATCH statics on): ai5-roam, ai7-roam, ai8-roam2, deaths-npchits-s14,
+deaths2-npchits-s9, sja3-npcshots-s25 all PASS ("better" on two = tomls lag master).
+
+Open: `statediff --ab` on a real moved entry; `repro run --probes` live; IsGod `#[port]` + a
+second call to match vanilla's count; bigmap spawngroups truth; firstdiv probes/invoke streams;
+NavTap still load-time only.
+
 # Replay tooling handover (fix-tool4)
 
 Branch `fix-tool4` (worktree `/srv/agents/work/rf-tool4`). Docs: docs/net/REPLAY.md § Which tool,
