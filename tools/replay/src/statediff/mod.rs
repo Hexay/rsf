@@ -6,7 +6,10 @@
 //!                  [--schema F] [--names F] [--top N] [--show <vanilla id | group | ours:<id>>] [--report F]
 //! replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR] [...]
 //! replay statediff --watch <vanilla watch.jsonl> <ours watch.jsonl> [...]   # per frame (`watch/`)
+//! replay statediff --ab <ours run A dir> <ours run B dir> [...]   # two runs of one window
 //! ```
+//! `--ab` (also with `--watch`): A takes vanilla's place; ids go A → vanilla → B through both
+//! runs' `idmap.json` ([`ab_ids`]).
 //! `--roundtrip`: ours = our load of `<vanilla.sav>` saved at once, against `<vanilla.sav>` with
 //! vanilla's own `Load(fromDisk)` flag resets (the identity check, `roundtrip`).
 //! `--report <report.json>`: rewrite that replay report's state + `state:` triage rows (`rejudge`).
@@ -20,7 +23,7 @@ mod roundtrip;
 #[cfg(test)]
 mod tests;
 mod tree;
-mod watch;
+pub mod watch;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -54,6 +57,22 @@ pub struct Inputs<'a> {
     pub names: &'a Names,
     /// `--show <vanilla net id | group name>`: print records beside their pairs (`diff::show`).
     pub show: Option<&'a str>,
+    /// `--ab`: two of ours' run dirs of one window; ids go through both `idmap.json`s.
+    pub ab: Option<(&'a Path, &'a Path)>,
+}
+
+/// A's ids in B's space ([`IdMap::compose`]); identity when either run has no `idmap.json`.
+pub fn ab_ids(a: &Path, b: &Path) -> Result<IdMap, String> {
+    let (ma, mb) = (a.join(IDMAP), b.join(IDMAP));
+    if !ma.exists() || !mb.exists() {
+        return Ok(IdMap::identity(None));
+    }
+    Ok(IdMap::compose(&IdMap::load(&ma, None)?, &IdMap::load(&mb, None)?))
+}
+
+/// A run dir means its `name` (`ours.end.sav`, `watch.jsonl`).
+pub fn in_dir(p: &Path, name: &str) -> PathBuf {
+    if p.is_dir() { p.join(name) } else { p.to_owned() }
 }
 
 fn records(schema: &Schema, path: &Path) -> Result<Vec<Record>, String> {
@@ -76,9 +95,10 @@ pub fn compare(i: &Inputs) -> Result<Report, String> {
     let schema = Schema::load(i.schema)?;
     let allow = allow::Allow::load(i.allow)?;
     let loaded = i.start.map(|p| records(&schema, p).map(|r| Loaded::of(&r))).transpose()?;
-    let ids = match i.idmap {
-        Some(p) => IdMap::load(p, loaded)?,
-        None => IdMap::identity(loaded),
+    let ids = match (i.ab, i.idmap) {
+        (Some((a, b)), _) => ab_ids(a, b)?,
+        (None, Some(p)) => IdMap::load(p, loaded)?,
+        (None, None) => IdMap::identity(loaded),
     };
     let (van, ours) = (records(&schema, i.vanilla)?, records(&schema, i.ours)?);
     let name = |p: u32| crate::events::short(&i.names.get(p)).to_owned();
@@ -103,6 +123,7 @@ pub fn section(start: &Path, out: &Path, names: &Names, text: &mut String) -> Re
         schema: Path::new(DEFAULT_SCHEMA),
         names,
         show: None,
+        ab: None,
     };
     let r = compare(&inputs)?;
     text.push_str(&r.text(TOP));
@@ -121,14 +142,20 @@ pub fn main(args: &[String]) -> ExitCode {
 }
 
 fn run(args: &[String]) -> Result<bool, String> {
-    let (pos, flags) = parse_flags(args, &["roundtrip", "watch"])?;
+    let (pos, flags) = parse_flags(args, &["roundtrip", "watch", "ab"])?;
     if flag(&flags, "watch").is_some() {
         return watch::run(&pos, &flags);
     }
     let get = |k: &str| flag(&flags, k);
     let path = |k: &str| get(k).map(PathBuf::from);
+    let ab = get("ab").is_some().then(|| pos.iter().map(PathBuf::from).collect::<Vec<_>>());
+    if let Some(d) = &ab {
+        let [a, b] = d.as_slice() else { return Err("--ab wants <run A dir> <run B dir>".into()) };
+        println!("statediff A/B: \"vanilla\" = A {}, \"ours\" = B {}", a.display(), b.display());
+    }
     let vanilla = PathBuf::from(pos.first().ok_or("usage: see tools/replay/src/statediff/mod.rs")?);
     let (vanilla, ours) = match (pos.get(1), get("roundtrip")) {
+        (Some(o), None) if ab.is_some() => (in_dir(&vanilla, OURS_END), in_dir(Path::new(o), OURS_END)),
         (Some(o), None) => (vanilla, PathBuf::from(o)),
         (None, Some(_)) => roundtrip::save(&vanilla, get("map"), get("server"), &path("out").unwrap_or_else(|| "out/statediff/roundtrip".into()))?,
         _ => return Err("give <ours.sav> or --roundtrip".into()),
@@ -145,6 +172,7 @@ fn run(args: &[String]) -> Result<bool, String> {
         schema: Path::new(get("schema").unwrap_or(DEFAULT_SCHEMA)),
         names: &names,
         show: get("show"),
+        ab: ab.as_deref().map(|d| (d[0].as_path(), d[1].as_path())),
     };
     let r = compare(&inputs)?;
     let top = get("top").map_or(Ok(TOP), str::parse).map_err(|e| format!("--top: {e}"))?;

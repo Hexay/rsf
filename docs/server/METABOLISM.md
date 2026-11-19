@@ -81,7 +81,8 @@ PlayerInventory.cs (GetDropVelocity).
   `ClimateParameters.Temperature` curve at the TOD hour, lerped toward the second biome's by that
   biome's weight (`FindBlendParameters(Vector3)`; no sun zenith, no weather, no height). Curves:
   `out/climate/<build>/climate.json` from `placebake --bundles <server>/Bundles --climate --out
-  FILE` (the server bundles carry "BuildPlayer-AssetScene-world"'s Climate). Hour: `metabolism::tod`,
+  FILE` (the server bundles carry "BuildPlayer-AssetScene-world"'s Climate); `+rsf.climate <path>`
+  points ours at another bake (default `config::DEFAULT_CLIMATE`). Hour: `metabolism::tod`,
   a port of `TOD_Time.Update` from the restored EnvSync's `environment.dateTime` (one call per
   vanilla frame dt: whole 1/30 s steps of `1440 / env.daylength` s through `ApplyTimeCurve`, Mono's
   millisecond-rounded `AddHours`, the `Cycle.DateTime` Hour round trip; curve = climate.json
