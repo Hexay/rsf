@@ -9,10 +9,12 @@
 //! `select` prints `ALL` or the entry names; without `--head` it diffs the working tree (untracked
 //! files included). `--base` defaults to origin/master.
 
+mod cover;
 mod deps;
 mod diff;
 mod fns;
 mod graph;
+mod inputs;
 mod io;
 mod lint;
 #[cfg(test)]

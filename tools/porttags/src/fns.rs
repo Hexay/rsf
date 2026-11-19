@@ -1,5 +1,5 @@
 //! The fns of one source file with their line ranges (syn + proc-macro2 span lines), `/// port:`
-//! tags and the names their bodies call or reference (`graph.rs`).
+//! tags, impl owners and the names their bodies call or reference (`graph.rs`).
 
 use std::collections::BTreeSet;
 
@@ -7,21 +7,33 @@ use syn::spanned::Spanned;
 use syn::visit::{self, Visit};
 use syn::{Attribute, Block, Meta, Signature, Visibility};
 
+pub type Lines = (usize, usize);
+
 #[derive(Debug, Clone)]
 pub struct FnItem {
     pub ident: String,
     /// The `/// port:` tag.
     pub tag: Option<String>,
     /// 1-based, inclusive, doc lines and attributes included.
-    pub lines: (usize, usize),
+    pub lines: Lines,
     /// Where `#[hit]` goes: the signature's first line, below the attributes.
     pub sig_line: usize,
     /// Carries `#[hit]` or `#[port]`.
     pub instrumented: bool,
+    /// Carries `#[track]` (a coverage bit only, `rsf_cover`).
+    pub tracked: bool,
     /// const, or a trait declaration without a body: can't carry `#[hit]`.
     pub exempt: bool,
+    /// The self type of the impl it is in.
+    pub owner: Option<String>,
+    /// In an `impl Trait for T`: callers may never name it (operators, `{:?}`, generics).
+    pub trait_impl: bool,
+    /// The inline `mod`s around it, outermost first.
+    pub mods: Vec<String>,
     /// Last path segments of the calls, method calls and paths in the body.
     pub refs: BTreeSet<String>,
+    /// The coverage tags a call records (`cover::parse_at`).
+    pub cover: Vec<String>,
 }
 
 impl FnItem {
@@ -35,29 +47,46 @@ impl FnItem {
 #[derive(Debug, Default)]
 pub struct FileFns {
     pub fns: Vec<FnItem>,
-    /// Named non-fn items (struct, enum, const, static, type, trait) and struct fields.
-    pub items: Vec<(String, (usize, usize))>,
+    /// Named non-fn items (struct, enum, const, static, type, trait), fields and variants.
+    pub items: Vec<(String, Lines)>,
+    /// `impl` blocks: self type and lines.
+    pub impls: Vec<(String, Lines)>,
     /// `#[cfg(test)]` items, `use` and `mod x;` lines: changes there never move a replay by themselves.
-    pub inert: Vec<(usize, usize)>,
+    pub inert: Vec<Lines>,
+    /// Fields as type users: (field name, its struct or enum, the type names it spells).
+    pub fields: Vec<(Option<String>, String, BTreeSet<String>)>,
+    ctx_impl: Vec<(Option<String>, bool)>,
+    ctx_mods: Vec<String>,
+    ctx_adt: Vec<String>,
+}
+
+fn inside(r: Lines, line: usize) -> bool {
+    r.0 <= line && line <= r.1
 }
 
 impl FileFns {
     pub fn inert(&self, line: usize) -> bool {
-        self.inert.iter().any(|r| r.0 <= line && line <= r.1)
+        self.inert.iter().any(|r| inside(*r, line))
     }
 
     /// The innermost fn holding `line` that `keep` accepts.
     pub fn enclosing(&self, line: usize, keep: impl Fn(&FnItem) -> bool) -> Option<&FnItem> {
-        self.fns.iter().filter(|f| keep(f) && f.lines.0 <= line && line <= f.lines.1).min_by_key(|f| f.lines.1 - f.lines.0)
+        self.fns.iter().filter(|f| keep(f) && inside(f.lines, line)).min_by_key(|f| f.lines.1 - f.lines.0)
     }
 
     /// The innermost named item or field holding `line`.
-    pub fn item(&self, line: usize) -> Option<&str> {
-        self.items.iter().filter(|i| i.1.0 <= line && line <= i.1.1).min_by_key(|i| i.1.1 - i.1.0).map(|i| i.0.as_str())
+    pub fn item(&self, line: usize) -> Option<&(String, Lines)> {
+        self.items.iter().filter(|i| inside(i.1, line)).min_by_key(|i| i.1.1 - i.1.0)
     }
 
-    pub fn hit_tags(&self) -> impl Iterator<Item = &str> {
-        self.fns.iter().filter_map(FnItem::hit_tag)
+    /// The fields, variants and consts declared inside `r`, besides the item spanning it.
+    pub fn members(&self, r: Lines) -> impl Iterator<Item = &str> {
+        self.items.iter().filter(move |i| i.1 != r && r.0 <= i.1.0 && i.1.1 <= r.1).map(|i| i.0.as_str())
+    }
+
+    /// The innermost `impl` holding `line`.
+    pub fn impl_at(&self, line: usize) -> Option<&(String, Lines)> {
+        self.impls.iter().filter(|i| inside(i.1, line)).min_by_key(|i| i.1.1 - i.1.0)
     }
 }
 
@@ -87,7 +116,11 @@ fn is_cfg_test(attrs: &[Attribute]) -> bool {
     attrs.iter().any(|a| a.path().is_ident("cfg") && matches!(&a.meta, Meta::List(l) if l.tokens.to_string() == "test"))
 }
 
-fn lines(s: proc_macro2::Span) -> (usize, usize) {
+fn has_attr(attrs: &[Attribute], names: &[&str]) -> bool {
+    attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| names.iter().any(|n| s.ident == n)))
+}
+
+fn lines(s: proc_macro2::Span) -> Lines {
     (s.start().line, s.end().line)
 }
 
@@ -131,14 +164,20 @@ impl FileFns {
         if let Some(b) = body {
             refs.visit_block(b);
         }
+        let (owner, trait_impl) = self.ctx_impl.last().cloned().unwrap_or_default();
         self.fns.push(FnItem {
             ident: sig.ident.to_string(),
             tag: doc_tag(attrs),
             lines: lines(span),
             sig_line,
-            instrumented: attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| s.ident == "hit" || s.ident == "port")),
+            instrumented: has_attr(attrs, &["hit", "port"]),
+            tracked: has_attr(attrs, &["track"]),
             exempt: sig.constness.is_some() || body.is_none(),
+            owner,
+            trait_impl,
+            mods: self.ctx_mods.clone(),
             refs: refs.0,
+            cover: Vec::new(),
         });
     }
 
@@ -170,12 +209,23 @@ impl<'a> Visit<'a> for FileFns {
             self.inert.push(lines(i.span()));
         }
         self.inert_if(&i.attrs, i.span());
+        self.ctx_mods.push(i.ident.to_string());
         visit::visit_item_mod(self, i);
+        self.ctx_mods.pop();
     }
 
     fn visit_item_impl(&mut self, i: &'a syn::ItemImpl) {
         self.inert_if(&i.attrs, i.span());
+        let owner = match &*i.self_ty {
+            syn::Type::Path(p) => p.path.segments.last().map(|s| s.ident.to_string()),
+            _ => None,
+        };
+        if let Some(o) = &owner {
+            self.impls.push((o.clone(), lines(i.span())));
+        }
+        self.ctx_impl.push((owner, i.trait_.is_some()));
         visit::visit_item_impl(self, i);
+        self.ctx_impl.pop();
     }
 
     fn visit_item_use(&mut self, i: &'a syn::ItemUse) {
@@ -197,12 +247,24 @@ impl<'a> Visit<'a> for FileFns {
         if let Some(id) = id {
             self.items.push((id.to_string(), lines(i.span())));
         }
+        let adt = matches!(i, I::Struct(_) | I::Enum(_) | I::Union(_));
+        if let (true, Some(id)) = (adt, id) {
+            self.ctx_adt.push(id.to_string());
+        }
         visit::visit_item(self, i);
+        if adt && id.is_some() {
+            self.ctx_adt.pop();
+        }
     }
 
     fn visit_field(&mut self, f: &'a syn::Field) {
         if let Some(id) = &f.ident {
             self.items.push((id.to_string(), lines(f.span())));
+        }
+        if let Some(adt) = self.ctx_adt.last().cloned() {
+            let mut refs = Refs::default();
+            refs.visit_type(&f.ty);
+            self.fields.push((f.ident.as_ref().map(ToString::to_string), adt, refs.0));
         }
         visit::visit_field(self, f);
     }

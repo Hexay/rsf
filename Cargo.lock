@@ -4945,6 +4945,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-cover"
+version = "0.1.0"
+dependencies = [
+ "inventory",
+]
+
+[[package]]
 name = "rsf-deploy"
 version = "0.1.0"
 dependencies = [
@@ -4956,6 +4963,8 @@ dependencies = [
 name = "rsf-farm"
 version = "0.1.0"
 dependencies = [
+ "rsf-cover",
+ "rsf-port",
  "rsf-vectors",
  "serde_json",
 ]
@@ -5107,6 +5116,7 @@ dependencies = [
  "rsf-ai",
  "rsf-antihack",
  "rsf-client",
+ "rsf-cover",
  "rsf-deploy",
  "rsf-farm",
  "rsf-io",

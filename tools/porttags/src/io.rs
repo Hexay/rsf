@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use crate::diff::{self, Ranges};
 use crate::fns;
 
+pub const CRATE: &str = "crates/rsf-io/";
 pub const DEVICE: &str = "crates/rsf-io/src/device/";
 /// The kind map and dispatch: a change there can create or retype nodes in worlds whose coverage
 /// holds no device name.

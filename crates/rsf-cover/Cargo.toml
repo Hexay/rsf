@@ -1,0 +1,12 @@
+[package]
+name = "rsf-cover"
+description = "Coverage bits of #[rsf_port::track] fns, for the selective regress gate (docs/net/REPLAY.md § Selective gate)"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+inventory = "0.3.25"
+
+[lints]
+workspace = true

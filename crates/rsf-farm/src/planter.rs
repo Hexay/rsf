@@ -10,6 +10,7 @@ use crate::trace::{int, none, traced};
 
 /// port: PlanterBox.SetupTimeCaches (PlanterBoxStatic: none) — the rain invoke is the host's
 /// (`InvokeRandomized(CalculateRainFactor, 20, 30, 15)`).
+#[rsf_port::track]
 pub fn setup_time_caches(fm: &mut Farm, p: u64) {
     let now = fm.time;
     let pl = fm.pm(p);
@@ -24,6 +25,7 @@ pub fn setup_time_caches(fm: &mut Farm, p: u64) {
 }
 
 /// port: PlanterBox.ConsumeWater
+#[rsf_port::track]
 pub fn consume_water(fm: &mut Farm, env: &mut dyn Env, p: u64, amount: i32, ignore: Option<u64>) -> i32 {
     let args = || vec![("amount", int(amount)), ("ignoreEntity", ignore.map_or(serde_json::Value::Null, serde_json::Value::from))];
     traced(fm, env, "PlanterBox.ConsumeWater", Some(p), args, |fm, env| {
@@ -36,6 +38,7 @@ pub fn consume_water(fm: &mut Farm, env: &mut dyn Env, p: u64, amount: i32, igno
 }
 
 /// port: PlanterBox.RefreshGrowables (PlanterBoxStatic: nothing) — queues each other growable.
+#[rsf_port::track]
 pub fn refresh_growables(fm: &mut Farm, env: &mut dyn Env, p: u64, ignore: Option<u64>) {
     let args = || vec![("ignoreEntity", ignore.map_or(serde_json::Value::Null, serde_json::Value::from))];
     traced(fm, env, "PlanterBox.RefreshGrowables", Some(p), args, |fm, _| {
@@ -51,6 +54,7 @@ pub fn refresh_growables(fm: &mut Farm, env: &mut dyn Env, p: u64, ignore: Optio
 }
 
 /// port: PlanterBox.ForceLightUpdate
+#[rsf_port::track]
 pub fn force_light_update(fm: &mut Farm, p: u64) {
     let pl = fm.pm(p);
     for c in [&mut pl.sun, &mut pl.art_light].into_iter().flatten() {
@@ -61,6 +65,7 @@ pub fn force_light_update(fm: &mut Farm, p: u64) {
 /// port: CeilingLight.RefreshGrowables — past its `Vis.Entities` (`found`, the host's): each
 /// planter once re-samples its light, each growable recalculates with a forced artificial light
 /// and sends an update.
+#[rsf_port::track]
 pub fn ceiling_light_refresh(fm: &mut Farm, env: &mut dyn Env, found: &[u64]) {
     let mut planters = Vec::new();
     for &id in found {
@@ -87,6 +92,7 @@ pub fn queue_add(fm: &mut Farm, id: u64) {
 
 /// port: GrowableEntity+GrowableEntityUpdateQueue.RunJob — drained whole each frame (budget
 /// `growable.framebudgetms`; the deterministic mode drains it).
+#[rsf_port::track]
 pub fn run_queue(fm: &mut Farm, env: &mut dyn Env) {
     while let Some(id) = fm.queue.pop_front() {
         run_job(fm, env, id);
@@ -94,6 +100,7 @@ pub fn run_queue(fm: &mut Farm, env: &mut dyn Env) {
 }
 
 /// port: GrowableEntity+GrowableEntityUpdateQueue.RunJob
+#[rsf_port::track]
 pub fn run_job(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     traced(fm, env, "GrowableEntity+GrowableEntityUpdateQueue.RunJob", None, || vec![("entity", serde_json::Value::from(id))], |fm, env| {
         if fm.growables.get(&id).is_some_and(|g| !g.freed) {
@@ -103,6 +110,7 @@ pub fn run_job(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 }
 
 /// port: PlanterBox.FertilizeGrowables
+#[rsf_port::track]
 pub fn fertilize_growables(fm: &mut Farm, env: &mut dyn Env, p: u64) {
     traced(fm, env, "PlanterBox.FertilizeGrowables", Some(p), none, |fm, env| {
         let mut left = fm.p(p).fertilizer.iter().map(|f| f.1).sum::<i32>();
@@ -123,6 +131,7 @@ pub fn fertilize_growables(fm: &mut Farm, env: &mut dyn Env, p: u64) {
 }
 
 /// port: PlanterBox.ConsumeFertilizer — one from the first fertilizer slot.
+#[rsf_port::track]
 fn consume_fertilizer(fm: &mut Farm, p: u64) -> bool {
     let pl = fm.pm(p);
     let Some(f) = pl.fertilizer.iter_mut().find(|f| f.1 > 0) else { return false };
@@ -134,6 +143,7 @@ fn consume_fertilizer(fm: &mut Farm, p: u64) -> bool {
 }
 
 /// port: PlanterBox.CalculateRainFactor
+#[rsf_port::track]
 pub fn calculate_rain_factor(fm: &mut Farm, env: &mut dyn Env, p: u64) {
     traced(fm, env, "PlanterBox.CalculateRainFactor", Some(p), none, |fm, env| {
         let pos = fm.p(p).pos;
@@ -159,12 +169,14 @@ pub enum Water {
 }
 
 /// port: PlanterBox.WantsSplash
+#[rsf_port::track]
 pub fn wants_splash(fm: &Farm, p: u64, water: Water) -> bool {
     let pl = fm.p(p);
     !pl.destroyed && (water != Water::Fresh || pl.soil_saturation < pl.soil_saturation_max)
 }
 
 /// port: PlanterBox.DoSplash — returns the amount taken.
+#[rsf_port::track]
 pub fn do_splash(fm: &mut Farm, env: &mut dyn Env, p: u64, water: Water, amount: i32) -> i32 {
     let taken = match water {
         Water::Salt => {
@@ -193,6 +205,7 @@ pub fn do_splash(fm: &mut Farm, env: &mut dyn Env, p: u64, water: Water, amount:
 }
 
 /// port: PlanterBox.KillAllPlants — `ForceRemove` from the last child down.
+#[rsf_port::track]
 fn kill_all_plants(fm: &mut Farm, env: &mut dyn Env, p: u64) {
     for c in fm.p(p).children.clone().into_iter().rev() {
         if fm.growables.contains_key(&c) {

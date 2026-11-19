@@ -19,6 +19,7 @@ pub struct Gene {
 
 impl Gene {
     /// port: GrowableGene.Set
+    #[rsf_port::track]
     pub fn set(&mut self, ty: i32, first_set: bool) {
         self.previous = if first_set { ty } else { self.ty };
         self.ty = ty;
@@ -26,6 +27,7 @@ impl Gene {
 }
 
 /// port: GrowableGene.IsPositive
+#[rsf_port::track]
 pub fn is_positive(ty: i32) -> bool {
     matches!(ty, GROWTH_SPEED | HARDINESS | YIELD)
 }
@@ -35,31 +37,37 @@ pub struct Genes(pub [Gene; SLOTS]);
 
 impl Genes {
     /// port: GrowableGenes.GetGeneTypeCount
+    #[rsf_port::track]
     pub fn count(&self, ty: i32) -> i32 {
         self.0.iter().filter(|g| g.ty == ty).count() as i32
     }
 
     /// port: GrowableGenes.GetPositiveGeneCount
+    #[rsf_port::track]
     pub fn positive(&self) -> i32 {
         self.0.iter().filter(|g| is_positive(g.ty)).count() as i32
     }
 
     /// port: GrowableGenes.GetNegativeGeneCount
+    #[rsf_port::track]
     pub fn negative(&self) -> i32 {
         SLOTS as i32 - self.positive()
     }
 
     /// port: GrowableGeneEncoding.EncodeGenesToInt
+    #[rsf_port::track]
     pub fn encode(&self) -> i32 {
         self.0.iter().enumerate().fold(0, |n, (i, g)| set_bits(n, i, g.ty))
     }
 
     /// port: GrowableGeneEncoding.EncodePreviousGenesToInt
+    #[rsf_port::track]
     pub fn encode_previous(&self) -> i32 {
         self.0.iter().enumerate().fold(0, |n, (i, g)| set_bits(n, i, g.previous))
     }
 
     /// port: GrowableGeneEncoding.DecodeIntToGenes — `Set(type)`: previous = the old type.
+    #[rsf_port::track]
     pub fn decode(&mut self, data: i32) {
         for (i, g) in self.0.iter_mut().enumerate() {
             g.set(get_bits(data, i), false);
@@ -67,6 +75,7 @@ impl Genes {
     }
 
     /// port: GrowableGeneEncoding.DecodeIntToPreviousGenes
+    #[rsf_port::track]
     pub fn decode_previous(&mut self, data: i32) {
         for (i, g) in self.0.iter_mut().enumerate() {
             g.previous = get_bits(data, i);
@@ -74,6 +83,7 @@ impl Genes {
     }
 
     /// port: GrowableGenes.GenerateRandom — one weighted draw per slot (`firstSet`).
+    #[rsf_port::track]
     pub fn generate_random(&mut self, weights: &[GeneWeight; 5], rng: &mut Rand) {
         for (slot, g) in self.0.iter_mut().enumerate() {
             let w = slot_weights(weights, slot);
@@ -82,6 +92,7 @@ impl Genes {
     }
 
     /// port: GrowableGenes.GenerateFavourableGenes
+    #[rsf_port::track]
     pub fn generate_favourable(&mut self, weights: &[GeneWeight; 5], chance: f32, rng: &mut Rand) {
         for (slot, g) in self.0.iter_mut().enumerate() {
             let w = slot_weights(weights, slot);
@@ -91,12 +102,14 @@ impl Genes {
 }
 
 /// port: GrowableGeneEncoding.Set
+#[rsf_port::track]
 fn set_bits(storage: i32, slot: usize, value: i32) -> i32 {
     let shift = slot as i32 * 5;
     (storage & !(31 << shift)) | (value << shift)
 }
 
 /// port: GrowableGeneEncoding.Get
+#[rsf_port::track]
 fn get_bits(storage: i32, slot: usize) -> i32 {
     let shift = slot as i32 * 5;
     (storage & (31 << shift)) >> shift
@@ -105,6 +118,7 @@ fn get_bits(storage: i32, slot: usize) -> i32 {
 /// port: GrowableGenes.CalculateBaseWeights + CalculateSlotWeights — `baseWeights`/`slotWeights`
 /// are six-long statics of which the five gene types fill the first five; the sixth stays
 /// (weight 0, type Empty) and never wins a pick.
+#[rsf_port::track]
 fn slot_weights(weights: &[GeneWeight; 5], slot: usize) -> [(f32, i32); 6] {
     let mut w = [(0.0, EMPTY); 6];
     for (t, gw) in weights.iter().enumerate() {
@@ -114,6 +128,7 @@ fn slot_weights(weights: &[GeneWeight; 5], slot: usize) -> [(f32, i32); 6] {
 }
 
 /// port: GrowableGenes.PickWeightedGeneType
+#[rsf_port::track]
 fn pick_weighted(w: &[(f32, i32); 6], rng: &mut Rand) -> i32 {
     let total = w.iter().fold(0.0f32, |a, x| a + x.0);
     let pick = rng.range("GrowableGenes.PickWeightedGeneType", 0.0, total);
@@ -129,6 +144,7 @@ fn pick_weighted(w: &[(f32, i32); 6], rng: &mut Rand) -> i32 {
 
 /// port: GrowableGenes.PickFavourableGeneType (`chance` < 0: PlanterBoxStatic.FavourableGeneChance,
 /// resolved by the caller)
+#[rsf_port::track]
 fn pick_favourable(w: &[(f32, i32); 6], chance: f32, rng: &mut Rand) -> i32 {
     let (pos, neg): (Vec<_>, Vec<_>) = w.iter().copied().partition(|x| is_positive(x.1));
     let sum_pos = pos.iter().fold(0.0f32, |a, x| a + x.0);
@@ -152,6 +168,7 @@ fn pick_favourable(w: &[(f32, i32); 6], chance: f32, rng: &mut Rand) -> i32 {
 }
 
 /// port: Mathx.RemapValClamped (`a != b` here)
+#[rsf_port::track]
 fn remap_clamped(v: f32, a: f32, b: f32, c: f32, d: f32) -> f32 {
     let t = ((f64::from(v) - f64::from(a)) / (f64::from(b) - f64::from(a))) as f32;
     let t = t.clamp(0.0, 1.0);

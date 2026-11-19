@@ -10,6 +10,7 @@ use crate::model::{Env, Farm, Leaf};
 use crate::trace::{flag, none, traced, vec3};
 
 /// port: GrowableEntity.CalculateQualities
+#[rsf_port::track]
 pub fn calculate_qualities(fm: &mut Farm, env: &mut dyn Env, id: u64, first_time: bool, force_light: bool, force_temp: bool) {
     let args = || vec![("firstTime", flag(first_time)), ("forceArtificialLightUpdates", flag(force_light)), ("forceArtificialTemperatureUpdates", flag(force_temp))];
     traced(fm, env, "GrowableEntity.CalculateQualities", Some(id), args, |fm, env| {
@@ -37,6 +38,7 @@ pub fn calculate_qualities(fm: &mut Farm, env: &mut dyn Env, id: u64, first_time
 }
 
 /// port: GrowableEntity.CalculateQualities_Water (the work queue's job)
+#[rsf_port::track]
 pub fn calculate_qualities_water(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     calculate_water_quality(fm, env, id);
     calculate_water_consumption(fm, env, id);
@@ -44,6 +46,7 @@ pub fn calculate_qualities_water(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 }
 
 /// port: GrowableEntity.SetMaxGrowingConditions
+#[rsf_port::track]
 pub fn set_max_growing_conditions(fm: &mut Farm, id: u64) {
     let g = fm.gm(id);
     g.light_quality = 1.0;
@@ -54,6 +57,7 @@ pub fn set_max_growing_conditions(fm: &mut Farm, id: u64) {
 }
 
 /// port: GrowableEntity.CalculateLightQuality
+#[rsf_port::track]
 pub fn calculate_light_quality(fm: &mut Farm, env: &mut dyn Env, id: u64, force: bool) {
     traced(fm, env, "GrowableEntity.CalculateLightQuality", Some(id), || vec![("forceArtificalUpdate", flag(force))], |fm, env| {
         let tod = clamp01(evaluate(&fm.props(id).time_of_day_happiness, fm.hour));
@@ -73,6 +77,7 @@ pub fn calculate_light_quality(fm: &mut Farm, env: &mut dyn Env, id: u64, force:
 }
 
 /// port: GrowableEntity.CalculateSunExposure
+#[rsf_port::track]
 fn calculate_sun_exposure(fm: &mut Farm, env: &mut dyn Env, id: u64, force: bool) -> f32 {
     if fm.is_night {
         return 0.0;
@@ -91,6 +96,7 @@ fn calculate_sun_exposure(fm: &mut Farm, env: &mut dyn Env, id: u64, force: bool
 }
 
 /// port: GrowableEntity.GetArtificialLightExposure
+#[rsf_port::track]
 fn get_artificial_light_exposure(fm: &mut Farm, env: &mut dyn Env, id: u64, force: bool) -> f32 {
     if get_planter(fm, env, id).is_some()
         && let Some(p) = get_planter(fm, env, id)
@@ -106,6 +112,7 @@ fn get_artificial_light_exposure(fm: &mut Farm, env: &mut dyn Env, id: u64, forc
 }
 
 /// port: GrowableEntity.CalculateWaterQuality
+#[rsf_port::track]
 pub fn calculate_water_quality(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     traced(fm, env, "GrowableEntity.CalculateWaterQuality", Some(id), none, |fm, env| {
         let mut wq = if get_planter(fm, env, id).is_some()
@@ -130,6 +137,7 @@ pub fn calculate_water_quality(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 }
 
 /// port: GrowableEntity.CurrentTemperature
+#[rsf_port::track]
 fn current_temperature(fm: &mut Farm, env: &mut dyn Env, id: u64) -> f32 {
     if get_planter(fm, env, id).is_some()
         && let Some(p) = get_planter(fm, env, id)
@@ -148,6 +156,7 @@ fn current_temperature(fm: &mut Farm, env: &mut dyn Env, id: u64) -> f32 {
 }
 
 /// port: GrowableEntity.CalculateWaterConsumption
+#[rsf_port::track]
 pub fn calculate_water_consumption(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     traced(fm, env, "GrowableEntity.CalculateWaterConsumption", Some(id), none, |fm, env| {
         let t = current_temperature(fm, env, id);
@@ -159,6 +168,7 @@ pub fn calculate_water_consumption(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 }
 
 /// port: GrowableEntity.CalculateGroundQuality
+#[rsf_port::track]
 pub fn calculate_ground_quality(fm: &mut Farm, env: &mut dyn Env, id: u64, first_check: bool) {
     traced(fm, env, "GrowableEntity.CalculateGroundQuality", Some(id), || vec![("firstCheck", flag(first_check))], |fm, env| {
         if fm.g(id).under_water && !first_check {
@@ -202,6 +212,7 @@ pub fn restore_ground_caches(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 }
 
 /// port: GrowableEntity.CalculateTemperatureQuality
+#[rsf_port::track]
 pub fn calculate_temperature_quality(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     traced(fm, env, "GrowableEntity.CalculateTemperatureQuality", Some(id), none, |fm, env| {
         let t = current_temperature(fm, env, id);
@@ -214,6 +225,7 @@ pub fn calculate_temperature_quality(fm: &mut Farm, env: &mut dyn Env, id: u64) 
 }
 
 /// port: GrowableEntity.CalculateOverallQuality
+#[rsf_port::track]
 pub fn calculate_overall_quality(fm: &mut Farm, env: &mut dyn Env, id: u64) -> f32 {
     traced(fm, env, "GrowableEntity.CalculateOverallQuality", Some(id), none, |fm, _| {
         let g = fm.g(id);

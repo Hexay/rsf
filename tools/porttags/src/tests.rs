@@ -54,6 +54,32 @@ fn port_fns_have_lines_and_sig_lines() {
 }
 
 #[test]
+fn track_tags_spell_module_path() {
+    use crate::cover::module_path;
+    assert_eq!(module_path("crates/rsf-server/src/gather/pins.rs"), "rsf_server::gather::pins");
+    assert_eq!(module_path("crates/rsf-server/src/clocks/mod.rs"), "rsf_server::clocks");
+    assert_eq!(module_path("crates/rsf-ai/src/lib.rs"), "rsf_ai");
+    assert_eq!(module_path("tools/replay/src/main.rs"), "replay");
+    let src = "mod inner {\n    #[rsf_port::track]\n    fn f() {}\n}\n/// port: A.B\n#[rsf_port::track]\nfn g() {}\nfn h() {}\n";
+    let ff = crate::cover::parse_at("crates/rsf-ai/src/x.rs", src).unwrap_or_default();
+    let cover: Vec<&[String]> = ff.fns.iter().map(|f| f.cover.as_slice()).collect();
+    assert_eq!(cover, [&["rsf_ai::x::inner::f".to_owned()][..], &["A.B".to_owned()][..], &[][..]]);
+}
+
+#[test]
+fn impls_fields_and_members() {
+    let src = "struct S {\n    a: Inner,\n    b: u8,\n}\nimpl std::fmt::Debug for S {\n    fn fmt(&self) {}\n}\nimpl S {\n    fn new() {}\n}\n";
+    let ff = crate::fns::parse(src).unwrap_or_default();
+    let fmt = &ff.fns[0];
+    assert_eq!((fmt.owner.as_deref(), fmt.trait_impl), (Some("S"), true));
+    assert_eq!((ff.fns[1].owner.as_deref(), ff.fns[1].trait_impl), (Some("S"), false));
+    let s = ff.item(1).cloned().unwrap_or_default();
+    assert_eq!(ff.members(s.1).collect::<Vec<_>>(), ["a", "b"]);
+    assert!(ff.fields.iter().any(|(f, adt, t)| f.as_deref() == Some("a") && adt == "S" && t.contains("Inner")));
+    assert_eq!(ff.impl_at(5).map(|i| i.0.as_str()), Some("S"));
+}
+
+#[test]
 fn device_names_are_traced_literals() {
     let src = "fn a(io: &mut Io) {\n    traced(io, \"Fuel.Use\", Some(id), Vec::new, |io| {\n        traced(io, name, None, Vec::new, |_| ())\n    })\n}\n";
     assert_eq!(crate::io::traced_names(src).into_iter().collect::<Vec<_>>(), ["Fuel.Use"]);

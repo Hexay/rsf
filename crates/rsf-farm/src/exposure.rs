@@ -32,21 +32,25 @@ pub fn up(p: [f32; 3]) -> [f32; 3] {
 }
 
 /// port: GrowableEntity.SunRaycast(Vector3) — `ent` = the asking entity (the leaf's context).
+#[rsf_port::track]
 pub fn sun_raycast_at(fm: &mut Farm, env: &mut dyn Env, ent: u64, check: [f32; 3]) -> f32 {
     traced(fm, env, "GrowableEntity.SunRaycast", None, || vec![("checkPosition", vec3(check))], |_, env| env.leaf(Leaf::SunRaycast, ent, check))
 }
 
 /// port: GrowableEntity.CalculateArtificialLightExposure(Transform)
+#[rsf_port::track]
 pub fn artificial_light_at(fm: &mut Farm, env: &mut dyn Env, ent: u64, pos: [f32; 3]) -> f32 {
     traced(fm, env, "GrowableEntity.CalculateArtificialLightExposure", None, none, |_, env| env.leaf(Leaf::ArtificialLight, ent, pos))
 }
 
 /// port: GrowableEntity.CalculateArtificialTemperature(Transform)
+#[rsf_port::track]
 pub fn artificial_temperature_at(fm: &mut Farm, env: &mut dyn Env, ent: u64, pos: [f32; 3]) -> f32 {
     traced(fm, env, "GrowableEntity.CalculateArtificialTemperature", None, none, |_, env| env.leaf(Leaf::ArtificialTemperature, ent, pos))
 }
 
 /// port: Climate.GetTemperature
+#[rsf_port::track]
 pub fn climate_temperature(fm: &mut Farm, env: &mut dyn Env, ent: u64, pos: [f32; 3]) -> f32 {
     traced(fm, env, "Climate.GetTemperature", None, || vec![("position", vec3(pos))], |_, env| env.leaf(Leaf::Temperature, ent, pos))
 }
@@ -59,6 +63,7 @@ pub fn parent_planter(fm: &Farm, id: u64) -> Option<u64> {
 
 /// port: GrowableEntity.GetPlanter — `planter` caches the parent as a PlanterBox. Entities are
 /// pooled, never Unity-null, so a set cache sticks; one the host dropped reads as null.
+#[rsf_port::track]
 pub fn get_planter(fm: &mut Farm, env: &mut dyn Env, id: u64) -> Option<u64> {
     traced(fm, env, "GrowableEntity.GetPlanter", Some(id), none, |fm, _| {
         if fm.g(id).planter.is_none_or(|p| !fm.planters.contains_key(&p)) {
@@ -69,6 +74,7 @@ pub fn get_planter(fm: &mut Farm, env: &mut dyn Env, id: u64) -> Option<u64> {
 }
 
 /// port: PlanterBox.GetSunExposure
+#[rsf_port::track]
 pub fn planter_sun_exposure(fm: &mut Farm, env: &mut dyn Env, p: u64) -> f32 {
     traced(fm, env, "PlanterBox.GetSunExposure", Some(p), none, |fm, env| {
         cached(fm, env, p, |fm, p| &mut fm.pm(p).sun, false, |fm, env| {
@@ -79,6 +85,7 @@ pub fn planter_sun_exposure(fm: &mut Farm, env: &mut dyn Env, p: u64) -> f32 {
 }
 
 /// port: PlanterBox.GetArtificialLightExposure
+#[rsf_port::track]
 pub fn planter_artificial_light(fm: &mut Farm, env: &mut dyn Env, p: u64) -> f32 {
     traced(fm, env, "PlanterBox.GetArtificialLightExposure", Some(p), none, |fm, env| {
         cached(fm, env, p, |fm, p| &mut fm.pm(p).art_light, false, |fm, env| {
@@ -89,6 +96,7 @@ pub fn planter_artificial_light(fm: &mut Farm, env: &mut dyn Env, p: u64) -> f32
 }
 
 /// port: PlanterBox.GetPlantTemperature — `CalculatePlantTemperature` = Max(climate, 15).
+#[rsf_port::track]
 pub fn planter_plant_temperature(fm: &mut Farm, env: &mut dyn Env, p: u64) -> f32 {
     traced(fm, env, "PlanterBox.GetPlantTemperature", Some(p), none, |fm, env| {
         let base = cached(fm, env, p, |fm, p| &mut fm.pm(p).plant_temp, false, |fm, env| {

@@ -147,6 +147,7 @@ impl Growable {
     }
 
     /// port: BaseCombatEntity.health (set) — clamped to [0, MaxHealth].
+    #[rsf_port::track]
     pub fn set_health(&mut self, v: f32) {
         self.health = v.clamp(0.0, self.max_health);
     }
@@ -195,6 +196,7 @@ impl Planter {
     }
 
     /// port: PlanterBox.soilSaturationFraction
+    #[rsf_port::track]
     pub fn saturation_fraction(&self) -> f32 {
         self.soil_saturation as f32 / self.soil_saturation_max as f32
     }

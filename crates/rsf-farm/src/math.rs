@@ -11,21 +11,25 @@ pub fn clamp01(v: f32) -> f32 {
 }
 
 /// port: Mathf.Lerp
+#[rsf_port::track]
 pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
     (w(a) + (w(b) - w(a)) * w(clamp01(t))) as f32
 }
 
 /// port: Mathf.InverseLerp
+#[rsf_port::track]
 pub fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
     if a != b { clamp01(((w(v) - w(a)) / (w(b) - w(a))) as f32) } else { 0.0 }
 }
 
 /// port: Mathf.RoundToInt — `(int)Math.Round(f)`: half to even.
+#[rsf_port::track]
 pub fn round_to_int(f: f32) -> i32 {
     cvt(f64::from(f).round_ties_even())
 }
 
 /// port: Mathf.CeilToInt
+#[rsf_port::track]
 pub fn ceil_to_int(f: f32) -> i32 {
     cvt(f64::from(f).ceil())
 }
@@ -36,6 +40,7 @@ fn cvt(d: f64) -> i32 {
 }
 
 /// port: Mathf.Min / Max (float): `a < b ? a : b` / `a > b ? a : b`.
+#[rsf_port::track]
 pub fn min(a: f32, b: f32) -> f32 {
     if a < b { a } else { b }
 }
@@ -45,6 +50,7 @@ pub fn max(a: f32, b: f32) -> f32 {
 }
 
 /// port: GrowableEntity.RemapValue
+#[rsf_port::track]
 pub fn remap_value(v: f32, min_a: f32, max_a: f32, min_b: f32, max_b: f32) -> f32 {
     if v >= max_a {
         return max_b;

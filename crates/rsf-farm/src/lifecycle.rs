@@ -21,6 +21,7 @@ pub struct Saved {
 }
 
 /// port: GrowableGenes.GenerateRandom
+#[rsf_port::track]
 pub fn generate_random(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     traced(fm, env, "GrowableGenes.GenerateRandom", None, || vec![("growable", serde_json::Value::from(id))], |fm, _| {
         let Some(weights) = fm.props(id).genes else { return };
@@ -32,6 +33,7 @@ pub fn generate_random(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 
 /// port: GrowableEntity.ServerInit — 10 health, a fresh season, random genes, first qualities
 /// (not while a save loads).
+#[rsf_port::track]
 pub fn server_init(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     fm.gm(id).set_health(10.0);
     reset_season(fm, env, id);
@@ -42,6 +44,7 @@ pub fn server_init(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 }
 
 /// port: GrowableEntity.OnParentChanging — a new planter feeds its fertilizer to its plants.
+#[rsf_port::track]
 pub fn on_parent_changing(fm: &mut Farm, env: &mut dyn Env, id: u64, new_parent: Option<u64>) {
     let ent = |e: Option<u64>| e.map_or(serde_json::Value::Null, serde_json::Value::from);
     let old = fm.g(id).parent;
@@ -60,11 +63,13 @@ pub fn on_parent_changing(fm: &mut Farm, env: &mut dyn Env, id: u64, new_parent:
 }
 
 /// port: GrowableEntity.PostServerLoad
+#[rsf_port::track]
 pub fn post_server_load(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     calculate_qualities(fm, env, id, true, false, false);
 }
 
 /// port: GrowableEntity.Load (+ GrowableGenes.Load) — `None`: no growable message, random genes.
+#[rsf_port::track]
 pub fn load(fm: &mut Farm, env: &mut dyn Env, id: u64, saved: Option<Saved>) {
     let Some(s) = saved else {
         generate_random(fm, env, id);
@@ -82,6 +87,7 @@ pub fn load(fm: &mut Farm, env: &mut dyn Env, id: u64, saved: Option<Saved>) {
 }
 
 /// port: GrowableEntity.Save (+ GrowableGenes.Save)
+#[rsf_port::track]
 pub fn save(fm: &Farm, id: u64) -> Saved {
     let g = fm.g(id);
     Saved {

@@ -1,9 +1,15 @@
-//! The workspace crates the replay binary is built from (`cargo metadata`), as repo-relative dirs.
+//! What the replay binary is built from (`cargo metadata`, all features and targets): its
+//! workspace crates as repo-relative dirs, and every package name in its dependency closure.
 
 use std::collections::{HashMap, HashSet};
 use std::process::Command;
 
-pub fn replay_closure() -> Result<Vec<String>, String> {
+pub struct Closure {
+    pub dirs: Vec<String>,
+    pub packages: HashSet<String>,
+}
+
+pub fn replay_closure() -> Result<Closure, String> {
     let out = Command::new("cargo")
         .args(["metadata", "--format-version", "1", "--offline"])
         .output()
@@ -13,10 +19,9 @@ pub fn replay_closure() -> Result<Vec<String>, String> {
     }
     let m: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|e| format!("cargo metadata: {e}"))?;
     let root = m["workspace_root"].as_str().unwrap_or_default().to_owned() + "/";
-    let dir_of: HashMap<&str, String> = m["packages"]
-        .as_array()
-        .into_iter()
-        .flatten()
+    let pkgs = m["packages"].as_array().into_iter().flatten();
+    let name_of: HashMap<&str, &str> = pkgs.clone().filter_map(|p| Some((p["id"].as_str()?, p["name"].as_str()?))).collect();
+    let dir_of: HashMap<&str, String> = pkgs
         .filter_map(|p| {
             let dir = p["manifest_path"].as_str()?.strip_prefix(&root)?.strip_suffix("Cargo.toml")?;
             Some((p["id"].as_str()?, dir.to_owned()))
@@ -37,5 +42,8 @@ pub fn replay_closure() -> Result<Vec<String>, String> {
             }
         }
     }
-    Ok(seen.into_iter().filter_map(|id| dir_of.get(id).cloned()).collect())
+    Ok(Closure {
+        dirs: seen.iter().filter_map(|id| dir_of.get(id).cloned()).collect(),
+        packages: seen.iter().filter_map(|id| name_of.get(id).map(|n| (*n).to_owned())).collect(),
+    })
 }

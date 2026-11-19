@@ -21,12 +21,14 @@ impl TimeCached {
     }
 
     /// port: TimeCachedValue.Get (the cached-return test)
+    #[rsf_port::track]
     pub fn due(&self, now: f32, force: bool) -> bool {
         !(now - self.cooldown < self.refresh_cooldown && !force && self.has_run && !self.force_next_run)
     }
 
     /// port: TimeCachedValue.Get (the refresh before `updateValue`): the cooldown draw. Unkeyed:
     /// the census can't patch the generic `Get`, so its draw is its caller's next one.
+    #[rsf_port::track]
     pub fn begin_refresh(&mut self, now: f32, rng: &mut UnityRandom) {
         self.has_run = true;
         self.force_next_run = false;

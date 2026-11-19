@@ -42,6 +42,29 @@ pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     quote! { #(#attrs)* #vis #sig #body }.into()
 }
 
+/// `#[track]`: a coverage bit only (`rsf_cover`, the caller's crate depends on it), for fns the
+/// selective gate should see outside rsf-server's port set (docs/net/REPLAY.md § Selective gate).
+/// Tag: the `/// port:` line's, else `module_path!()::<fn>` (porttags `cover::track_tag`).
+#[proc_macro_attribute]
+pub fn track(_attr: TokenStream, item: TokenStream) -> TokenStream {
+    let f = parse_macro_input!(item as ItemFn);
+    if f.sig.constness.is_some() {
+        return Error::new_spanned(&f.sig, "#[track] needs a non-const fn").into_compile_error().into();
+    }
+    let ident = f.sig.ident.to_string();
+    let tag = doc_tag(&f).map_or_else(|| quote! { concat!(module_path!(), "::", #ident) }, |t| quote! { #t });
+    let (attrs, vis, sig, block) = (&f.attrs, &f.vis, &f.sig, &f.block);
+    quote! {
+        #(#attrs)* #vis #sig {
+            static __RSF_TRACK: ::rsf_cover::Bit = ::rsf_cover::Bit::new(#tag);
+            ::rsf_cover::inventory::submit! { ::rsf_cover::BitRef(&__RSF_TRACK) }
+            __RSF_TRACK.set();
+            #block
+        }
+    }
+    .into()
+}
+
 /// What a `#[port]` knows of the call beyond its params (`#[hit]`: nothing).
 struct Site {
     loose: bool,

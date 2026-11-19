@@ -517,16 +517,36 @@ sets the same bit): a static flag set on its first call, listed at exit by
 replay and keeps the newest plain (non-canary) replay's list as `out/regress/<name>/coverage.json`.
 `porttags lint` (a fixgate stage) fails on a port fn without the attribute; `lint --fix` adds it.
 
+Any crate the replay links can record coverage too: `#[rsf_port::track]` (crate depends on
+rsf-port and `crates/rsf-cover`) sets a bit on the fn's first call, tag = its `/// port:` tag, else
+`module_path!()::<fn>` (`porttags/src/cover.rs` spells the same). `coverage.json` lists the hit
+tags under `hits` and every tracked tag under `tracked`. The port fns of each `lint::TRACKED`
+crate (rsf-farm) must carry it (`lint --fix` adds it). Elsewhere put it on a fn whose *call* is
+conditional (per pin record, per RPC, per subsystem tick), never on an always-run system: a bit
+set in every entry selects every entry. Cost: one relaxed load per call.
+
 `porttags select [--base origin/master] [--head REV] [-v]` maps the diff merge-base..head (the
-working tree plus untracked files without `--head`) to entries:
-- a changed line inside a port fn → that tag (a nested helper counts as its fn);
-- inside another fn, or a struct/enum/field/const → the port fns a name-level call graph of
-  rsf-server reaches (`porttags/src/graph.rs`): fns naming it, climbing through non-port ones up
-  to 4 levels, plus the port fns each non-port fn on the way calls directly (a system with no
-  port caller runs whenever its port callees do). `module::name` paths resolve exactly; a bare
-  name only when few fns define/name it, else within its file. Reaching nothing → ALL;
-- another item-level line → the file's tags (none → ALL); `use`/`mod x;` lines, blank and
-  comment lines, `#[cfg(test)]` items and `tests.rs`/`*_tests.rs`/`tests/` files → nothing;
+working tree plus untracked files without `--head`) to entries (`-v` lists every ALL reason):
+- a changed line inside an instrumented fn (`#[hit]`/`#[port]`, `#[track]`, rsf-io `traced`) →
+  its tags (a nested helper counts as its fn);
+- inside another fn, or a struct/enum/field/const of a workspace crate the replay links → the
+  instrumented fns a name-level call graph of those crates reaches (`porttags/src/graph.rs`):
+  fns naming it, climbing through other ones up to 4 levels, plus the instrumented fns each
+  uninstrumented fn on the way calls directly (a system with no port caller runs whenever its
+  port callees do). A trait method climbs from its impl's type too (`fmt`, `deref`, `build` are
+  never named); a type climbs to the fields spelling it and their structs; an item's own line
+  (derive, serde attrs) changes its fields/variants. `module::name` paths resolve exactly; a bare
+  name only when few fns of a crate define/name it, else within its file (counts per crate; a
+  name the crate doesn't define resolves in the others). Reaching nothing → ALL;
+- an `impl` header → its fns; another item-level line → the file's tags (none → ALL); `use`/`mod
+  x;` lines, blank and comment lines, `#[cfg(test)]` items and `tests.rs`/`*_tests.rs`/`tests/`
+  files → nothing;
+- `tools/replay/src` (the driver, outside the graph): a line in a `#[track]` fn → its tag, any
+  other → ALL;
+- `data/…` (`porttags/src/inputs.rs`): a replay reads a data file only through a path spelled in
+  a closure source or regress toml (matched on `data/<top component>`, comments and `note`s
+  skipped), so each such source line counts as changed (a regress toml's → ALL); none → nothing;
+- `Cargo.lock`: ALL when a package of the replay's dependency closure changed, else nothing;
 - `crates/rsf-io/src/device/` (`porttags/src/io.rs`): rsf-io's `traced` names are coverage tags
   too (`rsf_io::cover`, on under `RSF_COVERAGE`; `coverage.json` `io_instrumented`). A line in a
   fn → its `traced` literals; one in a fn without any, or outside fns → every device file's;
@@ -534,11 +554,14 @@ working tree plus untracked files without `--head`) to entries:
   picked ("no rsf-io coverage");
 - other crates' `src/main.rs`, `src/bin/`, `examples/`, `benches/` (not linked into the replay) and
   `select::UNREACHED` (linked, never run by a replay: rsf-client's bot driver) → nothing;
-- **ALL** for any other workspace crate the replay binary links (`cargo metadata`: tools/replay,
-  capdiff, rsf-net, rsf-physics, rsf-antihack, rsf-port, …), `data/` outside `data/regress/`,
-  `Cargo.lock`, `Cargo.toml`, `rust-toolchain.toml`;
+- **ALL** for rsf-port (re-expands every instrumented fn), build scripts and any other file of a
+  crate the replay binary is built from (`cargo metadata`: capdiff, fidelity, …), any
+  `Cargo.toml`, `.cargo/`, `rust-toolchain.toml`;
 - selected: entries whose coverage holds a changed tag, plus every `rng_canary` entry, every
-  entry whose toml changed and every entry without coverage yet. Prints `ALL` or the names.
+  entry whose toml changed, every entry without coverage yet, and every entry whose coverage was
+  recorded before a changed `#[track]` tag existed (its `tracked` lacks it: a pre-track
+  `coverage.json` is one; it turns new-style on the entry's next plain replay). Prints `ALL` or
+  the names.
 
 `tools/fixgate.sh` runs only those (its `select` line names the count); `FULL=1` runs all, and only
 a full green gate is stamped. `tools/merge-verify.sh` (`FULL=1`) and `tools/merge-wave.sh` always

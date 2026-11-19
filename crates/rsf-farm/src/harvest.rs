@@ -14,22 +14,26 @@ fn player_arg(player: Option<u64>) -> serde_json::Value {
 }
 
 /// port: GrowableEntity.CanPick — the deep-sea toll (static planters there) is the host's check.
+#[rsf_port::track]
 pub fn can_pick(fm: &Farm, id: u64) -> bool {
     fm.stage(id).resources > 0.0
 }
 
 /// port: GrowableEntity.CanClone
+#[rsf_port::track]
 pub fn can_clone(fm: &Farm, id: u64) -> bool {
     fm.stage(id).resources > 0.0 && fm.props(id).clone_item.is_some()
 }
 
 /// port: GrowableEntity.CurrentPickAmount
+#[rsf_port::track]
 pub fn current_pick_amount(fm: &Farm, id: u64) -> i32 {
     let amount = ((w(fm.stage(id).resources) + w(fm.g(id).yield_)) * f64::from(fm.props(id).pickup_multiplier)) as f32;
     round_to_int(amount)
 }
 
 /// port: GrowableEntity.PickFruit
+#[rsf_port::track]
 pub fn pick_fruit(fm: &mut Farm, env: &mut dyn Env, id: u64, player: Option<u64>, eat: bool) {
     traced(fm, env, "GrowableEntity.PickFruit", Some(id), || vec![("player", player_arg(player)), ("eat", flag(eat))], |fm, env| {
         if !can_pick(fm, id) {
@@ -63,6 +67,7 @@ fn pick_effect(fm: &mut Farm, id: u64) {
 
 /// port: GrowableEntity.GiveFruit — one item per unit when the fruit has a condition (scaled by
 /// `fruitVisualScaleCurve` over the stage's progress). `RandomItemDispenser` is the host's.
+#[rsf_port::track]
 fn give_fruit(fm: &mut Farm, env: &mut dyn Env, id: u64, player: Option<u64>, amount: i32, eat: bool) {
     if amount <= 0 {
         return;
@@ -83,6 +88,7 @@ fn give_fruit(fm: &mut Farm, env: &mut dyn Env, id: u64, player: Option<u64>, am
 /// port: RandomItemDispenser.DistributeItems — each chance in order on the global Random
 /// (`TryAward`: won when `Chance >= Range(0, 1)`), stopping at the first win when `OnlyAwardOne`;
 /// no tutorial players, so `IgnoreInTutorial` never skips.
+#[rsf_port::track]
 fn distribute_items(fm: &mut Farm, env: &mut dyn Env, id: u64, player: Option<u64>) {
     let Some(d) = fm.plants.dispensers.get(&fm.g(id).prefab).cloned() else { return };
     for (item, amount, chance) in d.chances {
@@ -106,6 +112,7 @@ fn give(fm: &mut Farm, env: &mut dyn Env, e: Effect) {
 }
 
 /// port: GrowableEntity.TakeClones
+#[rsf_port::track]
 pub fn take_clones(fm: &mut Farm, env: &mut dyn Env, id: u64, player: u64) {
     if !can_clone(fm, id) {
         return;
@@ -123,6 +130,7 @@ pub fn take_clones(fm: &mut Farm, env: &mut dyn Env, id: u64, player: u64) {
 }
 
 /// port: GrowableEntity.RemoveDying
+#[rsf_port::track]
 pub fn remove_dying(fm: &mut Farm, env: &mut dyn Env, id: u64, receiver: Option<u64>) {
     traced(fm, env, "GrowableEntity.RemoveDying", Some(id), || vec![("receiver", player_arg(receiver))], |fm, env| {
         let Some(item) = fm.props(id).remove_dying_item.clone().filter(|_| fm.g(id).state == DYING) else { return };
@@ -141,6 +149,7 @@ fn remove_dying_effect(fm: &mut Farm, id: u64) {
 }
 
 /// port: GrowableEntity.ForceRemove
+#[rsf_port::track]
 pub fn force_remove(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     if fm.props(id).remove_dying_item.is_none() {
         return;

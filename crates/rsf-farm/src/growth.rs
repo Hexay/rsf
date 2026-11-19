@@ -10,6 +10,7 @@ use crate::quality::{calculate_overall_quality, calculate_qualities};
 use crate::trace::{flag, int, none, traced};
 
 /// port: GrowableEntity.RunUpdate (InvokeRandomized every `planttick` s)
+#[rsf_port::track]
 pub fn run_update(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     traced(fm, env, "GrowableEntity.RunUpdate", Some(id), none, |fm, env| {
         if fm.g(id).dead {
@@ -31,6 +32,7 @@ pub fn run_update(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 }
 
 /// port: GrowableEntity.UpdateAge
+#[rsf_port::track]
 pub fn update_age(fm: &mut Farm, env: &mut dyn Env, id: u64, overall: f32) -> f32 {
     traced(fm, env, "GrowableEntity.UpdateAge", Some(id), || vec![("overallQuality", crate::trace::float(overall))], |fm, _| {
         let dt = fm.grow_dt();
@@ -43,12 +45,14 @@ pub fn update_age(fm: &mut Farm, env: &mut dyn Env, id: u64, overall: f32) -> f3
 }
 
 /// port: GrowableEntity.GetGrowthBonus
+#[rsf_port::track]
 fn growth_bonus(fm: &Farm, id: u64, overall: f32) -> f32 {
     let bonus = (1.0 + f64::from(fm.g(id).genes.count(GROWTH_SPEED) as f32) * w(0.25)) as f32;
     if overall <= 0.0 { 1.0 } else { bonus }
 }
 
 /// port: GrowableEntity.UpdateHealthAndYield
+#[rsf_port::track]
 pub fn update_health_and_yield(fm: &mut Farm, env: &mut dyn Env, id: u64, overall: f32, increase: f32) {
     let args = || vec![("overallQuality", crate::trace::float(overall)), ("actualStageAgeIncrease", crate::trace::float(increase))];
     traced(fm, env, "GrowableEntity.UpdateHealthAndYield", Some(id), args, |fm, env| {
@@ -74,6 +78,7 @@ pub fn update_health_and_yield(fm: &mut Farm, env: &mut dyn Env, id: u64, overal
 }
 
 /// port: GrowableEntity.ApplyDeathRate
+#[rsf_port::track]
 fn apply_death_rate(fm: &mut Farm, id: u64) {
     let g = fm.gm(id);
     let mut rate = 0.0f32;
@@ -86,6 +91,7 @@ fn apply_death_rate(fm: &mut Farm, id: u64) {
 }
 
 /// port: GrowableEntity.UpdateState
+#[rsf_port::track]
 pub fn update_state(fm: &mut Farm, env: &mut dyn Env, id: u64) -> i32 {
     traced(fm, env, "GrowableEntity.UpdateState", Some(id), none, |fm, env| {
         let stage = fm.stage(id);
@@ -111,6 +117,7 @@ pub fn update_state(fm: &mut Farm, env: &mut dyn Env, id: u64) -> i32 {
 }
 
 /// port: GrowableEntity.ChangeState
+#[rsf_port::track]
 pub fn change_state(fm: &mut Farm, env: &mut dyn Env, id: u64, state: i32, reset_age: bool, loading: bool) {
     let args = || vec![("state", int(state)), ("resetAge", flag(reset_age)), ("loading", flag(loading))];
     traced(fm, env, "GrowableEntity.ChangeState", Some(id), args, |fm, env| {
@@ -139,6 +146,7 @@ pub fn change_state(fm: &mut Farm, env: &mut dyn Env, id: u64, state: i32, reset
 }
 
 /// port: GrowableEntity.ConsumeWater
+#[rsf_port::track]
 pub fn consume_water(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     traced(fm, env, "GrowableEntity.ConsumeWater", Some(id), none, |fm, env| {
         if fm.g(id).state == DYING || get_planter(fm, env, id).is_none() {
@@ -153,6 +161,7 @@ pub fn consume_water(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 }
 
 /// port: GrowableEntity.Fertilize
+#[rsf_port::track]
 pub fn fertilize(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     traced(fm, env, "GrowableEntity.Fertilize", Some(id), none, |fm, env| {
         if fm.g(id).fertilized {
@@ -165,6 +174,7 @@ pub fn fertilize(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 }
 
 /// port: GrowableEntity.ResetSeason
+#[rsf_port::track]
 pub fn reset_season(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     traced(fm, env, "GrowableEntity.ResetSeason", Some(id), none, |fm, _| {
         let g = fm.gm(id);
@@ -174,6 +184,7 @@ pub fn reset_season(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 }
 
 /// port: GrowableEntity.TellPlanter — `PlanterBox.OnPlantRemoved` is empty.
+#[rsf_port::track]
 pub fn tell_planter(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     if let Some(p) = parent_planter(fm, id) {
         traced(fm, env, "PlanterBox.OnPlantRemoved", Some(p), || vec![("entity", serde_json::Value::from(id)), ("byPlayer", serde_json::Value::Null)], |_, _| ());
@@ -182,6 +193,7 @@ pub fn tell_planter(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 
 /// port: BaseCombatEntity.Die + OnDied's `Kill(Gib)`: dead, destroyed, unparented
 /// (`SetParent(null)`: RemoveChild, then OnParentChanging), net freed.
+#[rsf_port::track]
 pub fn die(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     if fm.g(id).dead {
         return;
@@ -203,6 +215,7 @@ pub fn die(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 
 /// port: GrowableGenetics.CrossBreed — each slot takes the neighbours' dominant gene when its
 /// summed crossbreeding weight beats this gene's own.
+#[rsf_port::track]
 pub fn cross_breed(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     traced(fm, env, "GrowableGenetics.CrossBreed", None, || vec![("growable", serde_json::Value::from(id))], |fm, env| {
         if get_planter(fm, env, id).is_none() {
@@ -229,6 +242,7 @@ pub fn cross_breed(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 
 /// port: GrowableGenetics.GetDominantGeneWeighting — `dominant` is a static whose type outlives a
 /// call, but it is read only when its weight (reset to 0) beat the gene's: then this call set it.
+#[rsf_port::track]
 fn dominant(fm: &mut Farm, env: &mut dyn Env, id: u64, p: u64, neighbours: &[u64], slot: usize) -> (f32, i32) {
     if get_planter(fm, env, id).is_none() {
         return (-1.0, crate::genes::EMPTY);
