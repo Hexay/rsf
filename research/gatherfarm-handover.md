@@ -1,4 +1,37 @@
-# gatherfarm handover (2026-11-19, twenty-sixth pass: gatherfarm25 on fix-gatherfarm25)
+# gatherfarm handover (2026-11-19, twenty-seventh pass: gatherfarm26 on fix-gatherfarm26)
+
+gatherfarm26 (fix-gatherfarm26 off 757864f5). **Join rephase dropped**, measured: master's join
+update phase is right; v5 (stash `gf25-v5`, kept, not applied) moves joins one update early.
+New: `replay joins` (tools/replay/src/joins.rs, REPLAY.md § Joins), regress entries
+`join-metab-alive` / `join-metab-dead` (own vanilla repro, RunMetabolism probed),
+data/probes-jointick.toml fixed. Vanilla: own clone 26139947-gf2, down. Scratch gf26/.
+- Measure (Open 1 item 3): repro `--bots 3 --probes data/probes-jointick.toml`, join-tick.txt.
+  The old EnterGame probe broke the boot (any `this.*` watch on it runs FileStorage's cctor at mod
+  load); RunMetabolism with `this.owner.lastPlayerTick` works. alive (r1, 3 fresh joins): master's
+  RunMetabolism ticks equal vanilla's on the pins' clock (≤0.5 ms, same deltas, all 3 users);
+  v5's run joiners 2–3 125 ms early (state 37 vs 39). v5's "next update" pin (first `Entities`
+  flush ≥ start + 40 ms) is the off-grid immediate frame, so `grid` ≈ now: inv3-corpseuids-s8
+  shows the same (6 of 24 rephases one update early, e.g. 7840v0 grid 373.274 vs was 373.399).
+  That also explains inv4-s28's temperature ulps and inv3's 47→48. Nothing to accept.
+- dead (r2, `run --reset`: 3 dead rejoins, respawn in the window): master = v5; joiner 1 exact,
+  joiners 2–3's metabolism 125 ms early. `replay joins`: grid phases equal both sides, but the
+  respawn's EnterGame (2nd FinishLoading) comes one update later in vanilla (+0.338 vs ours
+  +0.208; +0.197 vs +0.068). Vanilla's respawn update ships e605 g+525 g-177 (then e1026, e199);
+  ours e1022 g+564 g-1 (then e782). At the respawn RPC (+0.008) vanilla subscribes g+445, ours
+  g+229; the final sets match. So vanilla's queue holds the dead-time groups' entities (queued at
+  +0.008, never cleared on leave), GatherFromQueue counts them (≤1025, before ShouldNetworkTo)
+  and the left groups' fail: two batches. Ours subscribes fewer groups at the respawn RPC
+  (`network::update_subscriptions_of` limits: 100-entity add limit unless RECEIVING_SNAPSHOT;
+  vanilla's RespawnAt sets ReceivingSnapshot before UpdateNetworkGroup), unconfirmed. Next:
+  probe `Networkable.UpdateSubscriptions` / `BasePlayer.UpdateNetworkGroup` with `stack` on a
+  `--reset` repro, compare with ours' trace; entry join-metab-dead is the check (and ids2,
+  deaths4, inv3: dead joiners).
+- livestock-herd (item 3): not a grid bug. Ours' grid sits on the pinned phase (105 ms) on the
+  pins' clock; vanilla's raw frames read 44–52 because vanilla handled the Ready 69 ms late (a
+  hitch: Time.time lag, which the replay warps), so Ready-relative offsets differ by the lag step.
+- Tools: `replay joins` answered items 1–3 (one clock, FinishLoading per EnterGame, entities and
+  groups per update frame); `replay probes --trace` gave ours' tick `pt`. Missing: a Ready-time
+  pin for vanilla (estimated from the join-update pin), RPC names for the in packets in the view.
 
 gatherfarm25 (fix-gatherfarm25 off 6b5869f0, merged origin/master twice, last e6eedd69). No code
 pushed: the join rephase (Open 1) stays off master; its v5 is stash `gf25-v5` in rf-gatherfarm2
@@ -530,7 +563,9 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
 
 ## Open
 
-1. **Join rephase: reverted** (code = master's, `rpc updatemodifiers(own)` allow kept). Versions:
+1. **Join rephase: dropped** (gatherfarm26 measured master's phase exact on join-metab-alive; the
+   remaining join diffs are the dead rejoin's respawn EnterGame, see the gatherfarm26 section).
+   History (code = master's, `rpc updatemodifiers(own)` allow kept). Versions:
    - v1 (R0 = FinishLoading, applied in `gather_players_to_update` whenever RECEIVING_SNAPSHOT):
      full set ran, ai5-roam passed (state 51→50), ~95 entries worse by 1–6 differ in the join
      phase (ours' modifiers a period late).
