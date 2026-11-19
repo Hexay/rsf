@@ -35,6 +35,8 @@ pub struct PopulationDef {
     pub filter_out_monuments: Vec<String>,
     /// `ConvarControlledSpawnPopulation.PopulationConvar`.
     pub population_convar: Option<String>,
+    /// Truth `prefabWeights`: lowercase path → (`PrefabParameters.Count`, era-active `PrefabWeight.Scale`).
+    pub prefab_weights: std::collections::HashMap<String, (Option<f32>, Option<f32>)>,
 }
 
 impl Default for PopulationDef {
@@ -65,6 +67,7 @@ impl Default for PopulationDef {
             filter_out_tutorial_islands: false,
             filter_out_monuments: Vec::new(),
             population_convar: None,
+            prefab_weights: Default::default(),
         }
     }
 }

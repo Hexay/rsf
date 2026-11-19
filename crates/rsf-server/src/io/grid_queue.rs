@@ -169,13 +169,12 @@ fn recycler_stage_changed(world: &mut World, e: Entity, stage: i32) {
 /// Yellow outside a safe zone is Green) `requiredPowergridStageToUse` reached.
 #[crate::probe::hit]
 pub fn recycler_refresh(world: &mut World, e: Entity) {
-    let Some(g) = world.get_resource::<Grid>() else { return };
     let mut ty = recycler_var(world, e, 1);
     if ty == 1 && !ctx::has(world, e, RESERVED9) {
         ty = 0;
     }
-    let need = g.recycler_required_stage(ty);
-    let stage = if g.conv.enabled { recycler_var(world, e, 0) } else { 0 };
+    let need = super::grid::recycler_required_stage(world, ty);
+    let stage = if world.get_resource::<Grid>().is_some_and(|g| g.conv.enabled) { recycler_var(world, e, 0) } else { 0 };
     set_flag_sent(world, e, RESERVED11, need <= 0 || stage >= need);
 }
 

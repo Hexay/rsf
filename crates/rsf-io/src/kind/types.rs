@@ -86,6 +86,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "BiofuelGenerator" => Kind::Biofuel(Default::default()),
         "Igniter" => Kind::Igniter(Default::default()),
         "Elevator" => Kind::Elevator(Default::default()),
+        "ElevatorStatic" => Kind::Elevator(crate::elevator::Elevator { is_static: true, ..Default::default() }),
         "SpookySpeaker" => Kind::Spooky(Default::default()),
         "PressurePad" => Kind::PressurePad(Default::default()),
         "StrobeLight" => Kind::Strobe(Default::default()),
