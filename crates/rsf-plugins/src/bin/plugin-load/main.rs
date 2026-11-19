@@ -2,7 +2,7 @@
 //! the real host, one process per plugin (a process holds one CoreCLR), and ranks what stopped
 //! them: compile errors and the stand-in members that threw. Writes `<out>/load.json` + `load.md`.
 //!
-//!   plugin-load --host out/plugins/26139947 --plugins out/modscan/src/oxide --out out/modscan
+//!   plugin-load --host out/plugins/26139947 --plugins out/modscan/src/oxide --out out/modscan [-j N]
 //!   plugin-load --one <file.cs|-> --host <dir>   (child: prints one report line)
 //!   plugin-load soak --host <dir> --plugins <dir> --load <load.json> --out <dir>   (soak/mod.rs)
 
@@ -15,11 +15,15 @@ use deps::requires;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use rsf_plugins::{Caller, PluginHost, SOURCE_CLIENT, Settings};
 
 const CHILD_TIMEOUT: Duration = Duration::from_secs(120);
+/// Children at once: 0.5–0.7 GB RSS and ~2 cores each, on a 16-core box shared with other sessions.
+const DEFAULT_JOBS: usize = 6;
 const REPORT_PREFIX: &str = "RSF-LOAD-REPORT ";
 /// Item definitions and the StringPool (run from the repo root, as the task does).
 const TRUTH: &str = "out/truth/26139947";
@@ -45,16 +49,14 @@ fn main() -> Result<(), String> {
         .filter(|p| only.as_deref().is_none_or(|o| p.file_stem().is_some_and(|s| s == o)))
         .collect();
     files.sort();
+    let jobs = match opt("-j") {
+        Some(j) => j.parse::<usize>().ok().filter(|&j| j > 0).ok_or("-j <N>: N >= 1")?,
+        None => DEFAULT_JOBS,
+    };
+    let started = Instant::now();
     let baseline = run_child(&host, "-")?;
-    let mut runs = Vec::new();
-    for f in &files {
-        let name = f.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-        let started = Instant::now();
-        let run = run_child(&host, &f.to_string_lossy()).unwrap_or_else(rank::Run::crashed);
-        let r = rank::Outcome::of(&name, &run, &baseline);
-        eprintln!("{name:<28} {:<9} {:>5.1}s {}", r.status, started.elapsed().as_secs_f64(), r.summary());
-        runs.push(r);
-    }
+    let runs = load_all(&host, &files, &baseline, jobs);
+    eprintln!("{} plugins in {:.0}s (-j {jobs})", runs.len(), started.elapsed().as_secs_f64());
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     let order = rank::order(&plugins);
     let (json, md) = rank::write(&runs, &order);
@@ -63,6 +65,29 @@ fn main() -> Result<(), String> {
     let ok = runs.iter().filter(|r| r.loaded()).count();
     eprintln!("{ok}/{} plugins load; wrote {}/load.json and load.md", runs.len(), out.display());
     Ok(())
+}
+
+/// One `--one` child per plugin, `jobs` at a time; outcomes in `files` order.
+fn load_all(host: &Path, files: &[PathBuf], baseline: &rank::Run, jobs: usize) -> Vec<rank::Outcome> {
+    let next = AtomicUsize::new(0);
+    let slots: Vec<Mutex<Option<rank::Outcome>>> = files.iter().map(|_| Mutex::new(None)).collect();
+    std::thread::scope(|s| {
+        for _ in 0..jobs.min(files.len()) {
+            s.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(f) = files.get(i) else { break };
+                    let name = f.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+                    let started = Instant::now();
+                    let run = run_child(host, &f.to_string_lossy()).unwrap_or_else(rank::Run::crashed);
+                    let r = rank::Outcome::of(&name, &run, baseline);
+                    eprintln!("{name:<28} {:<9} {:>5.1}s {}", r.status, started.elapsed().as_secs_f64(), r.summary());
+                    *slots[i].lock().unwrap_or_else(PoisonError::into_inner) = Some(r);
+                }
+            });
+        }
+    });
+    slots.into_iter().filter_map(|m| m.into_inner().unwrap_or_else(PoisonError::into_inner)).collect()
 }
 
 /// Runs `--one` in a fresh process and parses its report line.

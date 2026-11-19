@@ -3,7 +3,7 @@
 Both run the `plugin-load` binary (`crates/rsf-plugins/src/bin/plugin-load`) against a built host
 (`task plugins:build`; a branch host with `PLUGINHOST=out/x/host`).
 
-## Load check (`task modscan:load`, background, ~3 min for the top 50)
+## Load check (`task modscan:load`, background, ~1 min for the top 50, ~9 min for the top 500)
 
 Each plugin loads in its own process, with OnServerInitialized, a player joining, waking
 (OnPlayerSleepEnded) and chatting, and 30 frames. Its world (`plugin-load/world.rs`) holds only a
@@ -14,6 +14,13 @@ navmesh reads come back empty. Output: `out/modscan/load.md` + `load.json`, stat
 `load.json`'s `stacks` and load.md's "Degraded and failed: logged stacks" hold every logged error
 with the stack Oxide wrote after it (plugin frames; Oxide/BCL/RsfHost frames dropped unless that is
 all there is; `(no stack)`: none logged).
+- `-- -j N` children at once (default 6, ~0.4 GB RSS each; top 500 on the shared box: 55 min
+  serial before the reference cache, 8.6 min at 6). One plugin per process stays: plugins sharing
+  an Oxide process share hooks, static state and the process-wide stand-in hit/error report, so
+  a neighbour could change a verdict. `DOTNET_TieredPGO=0` was measured and gave nothing once the
+  framework shaping was cached. A plugin's listed compile errors can vary between runs (Roslyn
+  reports them in a concurrency-dependent order, five per file are kept; RaidableBases); the
+  status does not.
 - `-- --only <Name>` runs one plugin. Wider sets: `TOP=200 tools/modscan/fetch.sh` (resumable, into
   `out/modscan/src/oxide-top200`), then `task modscan:load PLUGINS=out/modscan/src/oxide-top200`.
 - `// Requires:` dependencies are copied in transitively (a leading BOM is skipped), from the
