@@ -84,6 +84,9 @@ static unsafe class PlayerHooks
                 if (Interface.CallHook(hook, player, at) is not BasePlayer.SpawnPoint sp) return null;
                 (a->Px, a->Py, a->Pz, a->I0) = (sp.pos.x, sp.pos.y, sp.pos.z, BitConverter.SingleToInt32Bits(sp.rot.eulerAngles.y));
                 return sp;
+            // Flag 2: PlayerBlueprints.CanCraft (blueprints, item definition, skin); else ItemCrafter.CanCraft.
+            case "CanCraft" when a->Flag == 2:
+                return ItemManager.FindItemDefinition(a->I0) is { } def ? Interface.CallHook(hook, Blueprints(player), def, a->I1) : null;
             case "CanCraft":
                 return Blueprint(a->I0) is { } bp ? Interface.CallHook(hook, Crafter(player), bp, a->I1, a->Flag != 0) : null;
             case "OnItemCraft":
@@ -116,6 +119,13 @@ static unsafe class PlayerHooks
         if (inv.crafting == null) inv.crafting = inv.gameObject.AddComponent<ItemCrafter>();
         inv.crafting.owner = p;
         return inv.crafting;
+    }
+
+    static PlayerBlueprints? Blueprints(BasePlayer? p)
+    {
+        if (p == null) return null;
+        if (p.blueprints == null) p.blueprints = p.gameObject.AddComponent<PlayerBlueprints>();
+        return p.blueprints;
     }
 
     /// An `ItemCraftTask` of the server's task: I0 = blueprint item id, I1 = task uid, I2 = amount; Value2 = skin.

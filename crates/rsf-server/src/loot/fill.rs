@@ -111,7 +111,8 @@ pub fn delay_fill(world: &mut World, e: Entity) {
 pub fn populate_loot(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return };
     let Some(mut c) = world.get::<LootInventory>(e).map(|l| l.0.clone()) else { return };
-    super::spawn_loot(world, prefab, &mut c);
+    let rest = super::spawn_loot(world, prefab, &mut c);
+    super::drop_overflow(world, e, rest);
     world.entity_mut(e).remove::<crate::base::storage::HasBeenLooted>();
     c.dirty = true;
     world.entity_mut(e).insert(LootInventory(c));

@@ -58,6 +58,7 @@ in `HookAbi.flag` (`HookOut::value`).
 | LootContainer.SpawnLoot start | `loot::refresh::spawn_loot`, the init fill in `loot/mod.rs` | `OnLootSpawn(container)`; non-null: not filled. The plugin's own fill of `inventory` applies at once (`player_hooks::loot_spawn_init`) |
 | CodeLock / KeyLock.OnTryToOpen start | `base::lock::on_try_to_open` | `CanUseLockedEntity(player, lock)`; a `bool` is the answer |
 | BasePlayer.RPC_ItemCmd, item found | `entity::rpc_item_cmd` | `OnItemAction(item, command, player)`; non-null: nothing done |
+| PlayerBlueprints.CanCraft past the definition check | `craft::console::player_can_craft` | `CanCraft(blueprints, itemDefinition, skinItemId)` (a `bool` is the answer; host flag 2) |
 | ItemCrafter.CraftItem start / task made | `craft::crafter::craft_item_with` | `CanCraft(crafter, blueprint, amount, free)` (a `bool` is the answer), `OnItemCraft(task, player, null)` (a `bool` returns early) |
 | ItemCrafter.FinishCrafting, item created | `craft::update::finish_crafting` | `OnItemCraftFinished(task, item, crafter)`; item amount/skin changed in place |
 | Deployer.DoDeploy_Slot, child slotted, before UseItemAmount | `base::deployer::deploy_slot` | `OnItemDeployed(deployer, parent, deployed)` |

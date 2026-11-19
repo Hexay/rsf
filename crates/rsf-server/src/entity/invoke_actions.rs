@@ -54,4 +54,5 @@ fn npc_end_sleeping(world: &mut World, a: InvokeAction) {
     super::colliders::refresh_due(world, a.key.sender, true);
     super::bot_colliders::add(world, a.key.sender);
     cancel_invoke(world, a.key.sender, "BasePlayer.OfflineMetabolism");
+    crate::plugins::hooks::player_sleep_ended(world, a.key.sender);
 }

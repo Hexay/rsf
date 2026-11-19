@@ -110,6 +110,16 @@ pub fn can_craft(world: &mut World, player: Entity, itemid: i32, amount: i32, fr
     call_out(world, Hook::CanCraft, player, None, args).1
 }
 
+/// CanCraft(blueprints, itemDefinition, skinItemId) — PlayerBlueprints.CanCraft past the definition
+/// check (flag 2 picks this overload on the host): a `bool` is the answer.
+pub fn blueprints_can_craft(world: &mut World, player: Entity, itemid: i32, skin: i32) -> Option<bool> {
+    if !subscribed(Hook::CanCraft) {
+        return None;
+    }
+    let args = Args { ints: [itemid, skin, 0], flag: 2, ..Args::default() };
+    call_out(world, Hook::CanCraft, player, None, args).1
+}
+
 /// OnItemCraft(task, owner, null) — ItemCrafter.CraftItem, the task made: a `bool` is CraftItem's
 /// answer (nothing queued).
 pub fn item_craft(world: &mut World, player: Entity, t: &Task) -> Option<bool> {
