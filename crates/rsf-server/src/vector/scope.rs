@@ -49,6 +49,15 @@ pub fn run(world: &mut World, v: &Vector, call: Call) -> Result<Observed, String
 }
 
 fn build_call_observe(world: &mut World, v: &Vector, call: Call, before: &mut Before) -> Result<Observed, String> {
+    // the clock first: loads turn saved relative times (`x - Time.time`) back into absolute ones
+    if let (Some(t), Some(f)) = (v.pre.time(), v.pre.frame()) {
+        let mut st = world.resource_mut::<SimTime>();
+        st.now = Duration::from_secs_f64(f64::from(t));
+        st.frame = f as u64;
+        if let Some(rt) = v.pre.realtime() {
+            world.insert_resource(RealTimeSkew(rt - t));
+        }
+    }
     build_nodes(world, v)?;
     for n in &v.pre.nodes {
         let e = n.id.and_then(|id| entity(world, id)).ok_or_else(|| format!("node {} not built", n.ty))?;
@@ -60,14 +69,6 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, before: &mut Be
     }
     for (k, val) in &v.pre.s {
         fields::set_static(world, k, val, &mut before.undo).map_err(|why| format!("pre static {k}: {why}"))?;
-    }
-    if let (Some(t), Some(f)) = (v.pre.time(), v.pre.frame()) {
-        let mut st = world.resource_mut::<SimTime>();
-        st.now = Duration::from_secs_f64(f64::from(t));
-        st.frame = f as u64;
-        if let Some(rt) = v.pre.realtime() {
-            world.insert_resource(RealTimeSkew(rt - t));
-        }
     }
     if let Some(s) = v.pre.rng {
         world.insert_resource(Shared::at_state(s.map(|w| w as u32)));

@@ -31,13 +31,24 @@ impl<'a> Cx<'a> {
         self.world.resource::<NetIndex>().0.get(&NetId(id)).copied().ok_or_else(|| format!("net id {id} not built"))
     }
 
-    /// An `Entity` parameter: the recorded arg of that name, else vanilla's `this` once.
+    /// The sender of a recorded `RPCMessage` arg (`{player, read}`), when the call had one.
+    fn rpc_player(&self) -> Option<Option<u64>> {
+        self.v.args.values().find_map(|a| a.as_object().filter(|o| o.contains_key("read")).map(|o| o.get("player").and_then(Value::as_u64)))
+    }
+
+    /// An `Entity` parameter: the recorded arg of that name, a `player` param the RPC's sender,
+    /// else vanilla's `this` once.
     fn ent_param(&mut self, name: &str) -> Result<Option<Entity>, String> {
         if let Some(a) = self.v.args.get(name) {
             return match a {
                 Value::Null => Ok(None),
                 a => a.as_u64().ok_or_else(|| format!("arg {name}: not a net id")).and_then(|id| self.entity(id)).map(Some),
             };
+        }
+        if name == "player"
+            && let Some(id) = self.rpc_player()
+        {
+            return id.map(|id| self.entity(id)).transpose();
         }
         if self.this_used {
             return Err(format!("arg {name} not recorded"));

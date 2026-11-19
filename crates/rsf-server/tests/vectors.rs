@@ -1,5 +1,5 @@
 //! rsf-server ports against vanilla vectors (research/port-harness-design.md, docs/net/PROBES.md §
-//! Vectors): `data/vectors/server/**/<Type.Method>.jsonl`, plus the pilot fns' older flat files.
+//! Vectors): `data/vectors/server/**/<Type.Method>.jsonl`.
 //! `RSF_VECTORS=<substring>` filters by fn; `RSF_VECTORS_SHUFFLE=<seed>` runs twice in two
 //! shuffled orders and fails when any outcome differs (state leaking between vectors).
 #![allow(clippy::unwrap_used)]
@@ -8,18 +8,9 @@ use rsf_server::vector::ServerPort;
 use rsf_vectors::Vector;
 use rsf_vectors::check::{load_dir, run_all};
 
-/// Flat `data/vectors/<fn>.jsonl` files checked here until their `server/` capture lands.
-const PILOT: &[&str] = &["CCTV_RC.SetLookingAtPoint", "MiningQuarry.EngineSwitch", "BaseCombatEntity.DoRepair"];
-
 fn vectors(root: &std::path::Path) -> Vec<Vector> {
     let server = root.join("data/vectors/server");
     let mut all = if server.exists() { load_dir(&server).unwrap() } else { Vec::new() };
-    for f in PILOT {
-        let p = root.join(format!("data/vectors/{f}.jsonl"));
-        if p.exists() && !all.iter().any(|v| v.f == *f) {
-            all.extend(rsf_vectors::format::load(&p).unwrap());
-        }
-    }
     let filter = std::env::var("RSF_VECTORS").unwrap_or_default();
     all.retain(|v| v.f.contains(&filter));
     all

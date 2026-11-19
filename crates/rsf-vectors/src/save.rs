@@ -8,6 +8,9 @@ use base64::Engine as _;
 use crate::format::Node;
 use crate::proto::{ENTITY, Leaves, Schema, ulps};
 
+/// Differing leaves a failure lists.
+const SHOWN: usize = 6;
+
 pub fn decode(schema: &Schema, b64: &str) -> Result<Leaves, String> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|e| format!("save base64: {e}"))?;
     schema.leaves(ENTITY, &bytes)
@@ -22,13 +25,19 @@ pub fn compare(schema: &Schema, pre: &Node, post: Option<&Node>, ours: &[u8], ig
     let keys = want.keys().chain(got.keys().filter(|k| !want.contains_key(*k)));
     let mut keys: Vec<&String> = keys.filter(|k| want.get(*k) != got.get(*k) && !ignored(k)).collect();
     keys.sort();
-    let Some(k) = keys.first() else { return Ok(()) };
+    if keys.is_empty() {
+        return Ok(());
+    }
     let show = |v: Option<&crate::proto::Val>| v.map_or("<missing>".into(), |v| v.show());
-    let (w, g) = (want.get(*k), got.get(*k));
-    let u = match (w, g) {
-        (Some(a), Some(b)) => ulps(a, b).map(|u| format!(" ({u} ulps)")).unwrap_or_default(),
-        _ => String::new(),
+    let leaf = |k: &String| {
+        let (w, g) = (want.get(k), got.get(k));
+        let u = match (w, g) {
+            (Some(a), Some(b)) => ulps(a, b).map(|u| format!(" ({u} ulps)")).unwrap_or_default(),
+            _ => String::new(),
+        };
+        format!("{k}: vanilla {} ours {}{u}", show(w), show(g))
     };
-    let more = if keys.len() > 1 { format!(" (+{} more leaves)", keys.len() - 1) } else { String::new() };
-    Err(format!("{}#{id} {k}: vanilla {} ours {}{u}{more}", pre.ty, show(w), show(g)))
+    let shown: Vec<String> = keys.iter().take(SHOWN).map(|k| leaf(k)).collect();
+    let more = if keys.len() > SHOWN { format!("; +{} more leaves", keys.len() - SHOWN) } else { String::new() };
+    Err(format!("{}#{id} {}{more}", pre.ty, shown.join("; ")))
 }
