@@ -141,6 +141,13 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     capped (new pins `hurt_capped`). 43/582/241 → 41/582/238, 37171 unhurt; causes back =
     re-keys (unported `rpc_triggeralarm`; an item_drop now keyed by 37171's NoClip line, present
     before too). Accepted.
+  - Wave 20261119-090642: combat3-groundwatch-s40 (probes≠ 2906→2918) and
+    social2-lootcountdowns-s23 (281→284) moved by 654f3d5e's `STEP_STAMP_LAG`: riderless gun
+    37120 on moving Ballista 37119 runs pinned `GunTicks` aimed along the owner's pose, which the
+    lag applied up to 10 ms early (ClampYaw targetYaw runs: vanilla f758×5 f512×4, base the same,
+    lagged f758×4). Lag 0 restored both; now tracks with `GunTicks` take poses at the stamp, the
+    rest keep the lag (clocks3/worlditem/phase-terrainslice unchanged). Found by diffing ours'
+    probe.jsonl Ballista records base vs merged, then a lag-0 trial build.
   - Tools: `replay probes` on the window and on ours' `trace.jsonl` answered both (ServerFall
     chain; IsInterested/OnEntityEnter); `replay watch` + pins.json `vehicle_tracks` gave the car's
     poses. Missing: `OnEntityEnter` records don't name the trigger (or its host), so which

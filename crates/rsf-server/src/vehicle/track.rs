@@ -225,18 +225,22 @@ pub fn frame(world: &mut World) {
     claim_pending(world, t);
     // A step's pose is stamped a few ms after the step, still in its frame; vanilla's later
     // frame work (hurt `OnTick` kills) sees it (clocks3-loot-s30: stamp +5.8 ms, attackerDistance).
-    let horizon = if super::hurt::physics_stepped(world) { t + STEP_STAMP_LAG } else { t };
+    // Gotcha: not a Ballista's: its riderless gun's pinned ticks aim at the stamped pose
+    // (social2-lootcountdowns-s23 gun 37120: vanilla's ClampYaw runs match only that).
+    let lag = if super::hurt::physics_stepped(world) { STEP_STAMP_LAG } else { 0.0 };
     let mut due: Vec<(u64, Entity, Vec<StepPin>)> = Vec::new();
-    with_query::<(Entity, &Networkable, &mut Track), (), _>(world, |q, world| take_due_steps(q.iter_mut(world), horizon, &mut due));
+    with_query::<(Entity, &Networkable, &mut Track, Has<GunTicks>), (), _>(world, |q, world| {
+        take_due_steps(q.iter_mut(world).map(|(e, n, tr, gun)| (e, n, tr, if gun { t } else { t + lag })), &mut due);
+    });
     due.sort_unstable_by_key(|d| d.0);
     for (e, s) in due.into_iter().flat_map(|(_, e, steps)| steps.into_iter().map(move |s| (e, s))) {
         pose(world, e, &s);
     }
 }
 
-/// Each track's poses due at `t`, consumed, with its velocity estimates updated.
-fn take_due_steps<'a>(tracks: impl Iterator<Item = (Entity, &'a Networkable, Mut<'a, Track>)>, t: f64, due: &mut Vec<(u64, Entity, Vec<StepPin>)>) {
-    for (e, n, mut tr) in tracks {
+/// Each track's poses due at its `t`, consumed, with its velocity estimates updated.
+fn take_due_steps<'a>(tracks: impl Iterator<Item = (Entity, &'a Networkable, Mut<'a, Track>, f64)>, due: &mut Vec<(u64, Entity, Vec<StepPin>)>) {
+    for (e, n, mut tr, t) in tracks {
         let mut steps = Vec::new();
         while tr.0.front().is_some_and(|s| s.t <= t) {
             steps.extend(tr.0.pop_front());
