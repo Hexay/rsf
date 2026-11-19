@@ -11,6 +11,9 @@ pub mod cli;
 pub mod extract;
 pub mod format;
 pub mod oracle;
+pub mod proto;
+pub mod run;
+pub mod save;
 
 pub use check::{Outcome, Report, Trace};
 pub use format::{Call, Node, Snap, Vector};

@@ -81,6 +81,7 @@ pub mod teams;
 pub mod testing;
 pub mod truth;
 pub mod users;
+pub mod vector;
 pub mod vehicle;
 pub mod watch;
 pub mod weapons;

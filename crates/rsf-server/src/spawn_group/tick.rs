@@ -228,6 +228,7 @@ crate::probe::inventory::submit! {
     crate::watch::Static {
         path: "SpawnHandler.Instance.SpawnGroups.Count",
         read: |w| crate::probe::V::Int(spawn_handler_count(w) as i64),
+        set: None,
     }
 }
 

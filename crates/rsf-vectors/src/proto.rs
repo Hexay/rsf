@@ -1,6 +1,7 @@
 //! A `ProtoBuf.Entity` record as typed leaves, walked off the wire with the build's
 //! `data/schema/<build>/schema.json`: C# field names, f32/f64 kept as bits, id wrappers
 //! (`NetworkableId`, `ItemId`, `ItemContainerId`) tagged so they can be translated through an idmap.
+//! Shared by `replay statediff` (re-exported there) and the per-function save compare (`save`).
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
@@ -237,6 +238,17 @@ fn scalar(f: &FieldDef, r: &Raw) -> Val {
         (Raw::Var(v), "bool") => Val::Bool(*v != 0),
         (Raw::Len(b), "string") => Val::Str(String::from_utf8_lossy(b).into_owned()),
         (r, _) => raw_val(r),
+    }
+}
+
+/// Distance in representable values; ±0 are 0 apart.
+pub fn ulps(a: &Val, b: &Val) -> Option<u64> {
+    let ord32 = |x: u32| if x >> 31 == 1 { -i64::from(x & 0x7fff_ffff) } else { i64::from(x) };
+    let ord64 = |x: u64| if x >> 63 == 1 { -i128::from(x & !(1 << 63)) } else { i128::from(x) };
+    match (a, b) {
+        (Val::F32(x), Val::F32(y)) => Some(ord32(*x).abs_diff(ord32(*y))),
+        (Val::F64(x), Val::F64(y)) => Some(u64::try_from(ord64(*x).abs_diff(ord64(*y))).unwrap_or(u64::MAX)),
+        _ => None,
     }
 }
 
