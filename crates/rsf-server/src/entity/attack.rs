@@ -104,6 +104,9 @@ pub fn start_attack_cooldown(
 /// `deployDelay × 0.9`.
 #[crate::probe::hit]
 pub fn on_held_changed(world: &mut World, weapon: Entity, owner: Option<Entity>) {
+    if crate::populate::rejoin::take_first_hold(world, owner) {
+        return;
+    }
     let deploy = world
         .get::<super::Networkable>(weapon)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))

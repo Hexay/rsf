@@ -13,6 +13,7 @@ mod pin_spawn;
 pub mod pinned;
 pub mod player_spawn;
 pub mod plugin;
+pub mod rejoin;
 mod rng;
 pub mod tick;
 mod validate;

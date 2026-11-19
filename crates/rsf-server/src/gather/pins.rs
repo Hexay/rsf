@@ -84,6 +84,8 @@ struct Full {
     chickens: crate::deployable::farm::pins::ChickenPins,
     #[serde(flatten)]
     conveyors: crate::io::industrial::conveyor_frames::ConveyorPins,
+    #[serde(flatten)]
+    standing: super::standing::StandingPins,
 }
 
 #[derive(Resource, Debug, Clone, Default)]
@@ -152,6 +154,7 @@ pub struct SpawnPins {
     pub plants: crate::farming::pins::PlantPins,
     pub chickens: crate::deployable::farm::pins::ChickenPins,
     pub conveyors: crate::io::industrial::conveyor_frames::ConveyorPins,
+    pub standing: super::standing::StandingPins,
 }
 
 pub use super::action_pins::{
@@ -223,6 +226,7 @@ impl SpawnPins {
             plants: f.plants,
             chickens: f.chickens,
             conveyors: f.conveyors,
+            standing: f.standing,
         })
     }
 

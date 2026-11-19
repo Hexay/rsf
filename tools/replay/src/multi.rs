@@ -108,6 +108,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         if let Some((end, _)) = sel.save_end {
             multi_pins::spare_survivors(&mut pins, end);
         }
+        pins["standing"] = crate::standing::pins(&g, cx.names);
         if let Some(recs) = &recs {
             pins["metabolism_ticks_by_user"] = serde_json::json!(crate::probe_metabolism::ticks(recs, g.origin()));
             pins["velocity_dts_by_user"] = serde_json::json!(crate::probe_metabolism::velocity_dts(recs, g.origin()));
