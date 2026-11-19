@@ -17,9 +17,15 @@ use crate::group::Group;
 /// `BaseEntity.TryScheduleUpdateNetworkGroup`'s delay (s).
 const DELAY: f64 = 5.0;
 
+/// An RPC after which a GroupChange can be a direct `UpdateNetworkGroup`: a respawn's
+/// StartLoading, a mount/dismount's `SetParent`.
+fn direct(rpc: &str) -> bool {
+    rpc == "startloading" || rpc.contains("mount")
+}
+
 /// Per userid, `[join, run]` on the pins' clock: the join, and the pending invoke's run (its first
-/// own GroupChange after FinishLoading with no respawn (StartLoading) before it, those being
-/// direct `UpdateNetworkGroup`s).
+/// own GroupChange after FinishLoading with no direct `UpdateNetworkGroup` cause before it: a
+/// respawn or teleport command, [`direct`] RPCs). siege-wire-s4: a dead joiner's `respawn`.
 pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, [f64; 2]> {
     let o = g.origin();
     let mut out = BTreeMap::new();
@@ -27,11 +33,12 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, [f64; 2]> {
         let s = &m.plan.session;
         let Some(own) = s.own_id else { continue };
         let joined = if m.preconnected { o } else { m.unix(m.plan.ready) };
-        let after = s.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t > m.life.finish_loading);
+        let after = s.packets.iter().filter(|p| p.t > m.life.finish_loading);
         let first = after
             .map_while(|p| match &p.packet {
-                Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "startloading" => None,
-                Some(Packet::GroupChange(c)) if c.id == own => Some(Some(m.unix(p.t))),
+                Some(Packet::RpcMessage(r)) if direct(&names.get(r.name_id)) => None,
+                Some(Packet::ConsoleCommandC2S(c)) if ["respawn", "teleport"].iter().any(|k| c.0.trim_start().starts_with(k)) => None,
+                Some(Packet::GroupChange(c)) if p.dir == Direction::ServerToClient && c.id == own => Some(Some(m.unix(p.t))),
                 _ => Some(None),
             })
             .flatten()
