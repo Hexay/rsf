@@ -35,8 +35,10 @@ calls into `Observed.calls`; compared by `check::compare_calls`. No pilot vector
 (the generated tomls probe one fn), so it is exercised but vacuous until probes-gen adds callee fns.
 Limit: `probed` is the union over all vectors, not per capture.
 
-run7 (in flight at handover): the whole tree with known.txt, `RSF_VECTORS_SHUFFLE=7`. Green =
-the 28/7 table holds and no state leaks between vectors; a moved outcome = a restore leak.
+run7 result: 28 pass / 7 fail, the two shuffled orders agree (no leak); the test still failed because
+known.txt parsing split at the `#` in `server-turrets#1`. Fixed in the working tree (split at
+" # "), not built yet. So ALL step-2 code is uncommitted WIP: rebuild, confirm green, run the full
+clippy set, then commit.
 
 ## Measured (edit → result)
 
