@@ -120,6 +120,10 @@ fn created_entities_pair_through_the_idmap_and_inner_ids_are_translated() -> R {
     assert_eq!(r.totals.equal, 3);
     let allow = "[[allow]]\nprefab = \"p6\"\npath = \"<missing>\"\nreason = \"test\"\n";
     assert_eq!(run(&van, &ours, &ids, allow)?.totals.differences, 1);
+    let (v, o) = (recs(&s, &van)?, recs(&s, &ours)?);
+    let one = super::diff::show(&v, &o, &ids, &name, "1300");
+    assert!(one.starts_with("== show vanilla only 1300 (p6)\n") && one.contains("  baseEntity.pos.y: 1.0"), "{one}");
+    assert_eq!(super::diff::show(&v, &o, &ids, &name, "p7"), "== ours only 1300 (4 leaves; --show ours:1300)\n");
     Ok(())
 }
 
