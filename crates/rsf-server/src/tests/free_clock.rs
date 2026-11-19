@@ -13,7 +13,7 @@ fn a_free_clock_server_gets_the_boot_invokes_and_keeps_stepping() {
 
 fn with_individual(h: &mut Harness, loaded: bool) {
     let w = h.sim.world_mut();
-    let prefab = w.resource::<crate::truth::Prefabs>().id_of("assets/prefabs/weapons/rock/rock.entity.prefab");
+    let Some(prefab) = w.resource::<crate::truth::Prefabs>().id_of("assets/prefabs/weapons/rock/rock.entity.prefab") else { panic!("synthetic truth has the rock") };
     let one = crate::spawn_group::tick::Individual {
         place: "test".into(),
         prefab,

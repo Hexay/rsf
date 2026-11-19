@@ -837,6 +837,18 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   picks another roam destination at window t 57.5 (508.0 vs master's 546.1, −532/−540), and the
   chicken walks into 26242 (Chase/Attack in the branch's aitrace only). Regress-Accept (chaotic
   live-hunt outcome). Next for chickens: why the restored roam leg arrives 0.8 s late.
+- Goal 2 (InitialSpawn): vanilla fresh 1000/12345 probe (`out/npc48/fresh/probe.jsonl`, probes
+  in `tmp-npc48/probes-initial.toml` of rf-npc3): `ServerMgr.Initialize → SpawnHandler.
+  InitialSpawn` → 85 `SpawnGroup` + 22 `NPCSpawner` + 9 `IndividualSpawner` SpawnInitial; the
+  NPCSpawners wait (`WaitingForNavMesh`) and spawn from `LateSpawn` 13–14 s later (33 calls);
+  `NPCDwelling.ServerInit` runs its own groups (11). Port: `spawn_group::tick::initial_spawn`
+  from `install_free` when `Persist.loaded` is false. Ours fresh (`out/npc48/ours-fresh`): walks
+  111 entries (vanilla 116: unpaired, the probe records carry no group identity — add a `watch`
+  of `$name` that resolves on MonoBehaviours), 42 oil rig + 36 other NPC spawn attempts.
+  Not measured: vanilla's NPC count after the boot (needs a watch static or an RCON count).
+- Merge of origin/master 3b1a160b: `entity/close_connections.rs` = master's GetCloseConnections
+  (bounds `SqrDistance`, dedupe) + ours' GetGroupForSubscriberChecks / HasCloseConnections, now
+  both on `subscriber_check_group` and the bounds distance (vanilla's `SqrDistance`).
 
 ## fix-npc47 (not gated; ungated push; base fix-npc46 f49f0d24)
 
