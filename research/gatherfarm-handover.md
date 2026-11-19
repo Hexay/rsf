@@ -1,4 +1,33 @@
-# gatherfarm handover (2026-11-19, twenty-seventh pass: gatherfarm26 on fix-gatherfarm26)
+# gatherfarm handover (2026-11-19, twenty-eighth pass: gatherfarm27 on fix-gatherfarm27)
+
+gatherfarm27 (fix-gatherfarm27 off 762eea5f). **Dead rejoins' EnterGame fixed.** Vanilla: clone
+26139947-gf2, down. Repro out/botfarm/repro-gf27 (r1 alive, r2 `--reset`), probes
+data/probes-respawngroup.toml. Scratch gf27/.
+- Cause (probes, r2): gf26's flag-order hypothesis was wrong (both set ReceivingSnapshot first).
+  Vanilla's `RespawnAt` → `SetParent(null)` → `UpdateNetworkGroup` at the *old* position (probe:
+  stack `SetParent < SetParent < RespawnAt`, group 1 → 272925930 = the extra ring's first
+  GroupEnter), then the new one. A fresh join's old position is `SpawnNewPlayer`'s own
+  FindSpawnPoint (PlayerInit stack `SpawnNewPlayer < ClientReady`), not the respawn point; ours
+  pinned both to the RespawnAt point. Its near ring's entities stay queued (no clear on leave):
+  two batches. Also: vanilla leaves Limbo at the join frame's UpdateSubscriptions
+  (OnNetworkGroupLeave group 1, stack `…UpdateSubscriptions < FinalizeTickParallel`): hardcoded
+  groups aren't restricted, `GetVisibleFrom` gives the globals only.
+- Fix: `respawn_at` runs `update_network_group` at `SetParent(null)`; pins `new_players`
+  (`plan::new_player_point`, consumed by `spawn_new_player`); `visible_from` of a hardcoded group
+  = globals. join-metab-dead: groups equal vanilla per frame, EnterGame +0.333/+0.192 vs vanilla
+  +0.337/+0.195 (was +0.208/+0.068).
+- Filtered regress (vs 762eea5f): join-metab-dead state 21→19, inv3-corpseuids 47→45,
+  deaths4-corpseorder 30→26, dropmove-holster 76→75; equal: join-metab-alive, ids2,
+  inv4-partialname, livestock. Accepted: deaths4-sleeperwound 123→128 (ours' joins 4/6 are dead
+  where vanilla's wake alive; leaving Limbo now drops their own RPCs), frames-siege-r2 16→17
+  (conn 2's teleport leave batches: vanilla 77, base 111/22, now 22/144; a batch-order effect).
+- Open: user 0's fresh join respawn lands +0.010 in ours vs vanilla's same frame; first-batch
+  entity counts differ (e997 vs e980 in frames-siege-r2 user 2, FL +0.202 vs +0.078: other
+  entities' groups); deaths4-sleeperwound joins 4/6 dead vs alive; remove-limit batch order.
+- Tools: probes `stack` + `within` answered the cause in one repro; `replay joins` checked each
+  step; firstdiv wire A/B only shows the first (join) difference. Missing: group ids in `replay
+  joins` (decoded GroupEnter ids by hand, scratch gsets.py); a per-conn GroupLeave/Destroy diff
+  between two of ours' runs.
 
 gatherfarm26 (fix-gatherfarm26 off 757864f5). **Join rephase dropped**, measured: master's join
 update phase is right; v5 (stash `gf25-v5`, kept, not applied) moves joins one update early.

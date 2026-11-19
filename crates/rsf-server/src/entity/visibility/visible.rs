@@ -27,9 +27,13 @@ impl VisibilityGrid {
             out.push(if self.is_deep_sea_cell(id) { DEEP_SEA_GROUP } else { MAIN_ISLAND_GROUP });
         }
         let (x, y, li) = self.deconstruct(id);
-        let src = match (id >= self.start_id && id < ROOM_GROUP_START, self.layer(li)) {
+        // Hardcoded groups (Limbo …) are not restricted: the globals only (a dead joiner leaves Limbo).
+        if id < self.start_id {
+            return out;
+        }
+        let src = match (id < ROOM_GROUP_START, self.layer(li)) {
             (true, Some(l)) if li < DUNGEON_LAYER => *l,
-            // Hardcoded (Limbo …), room and dungeon groups are restricted: themselves only [inferred].
+            // Room and dungeon groups are restricted: themselves only.
             _ => {
                 push_unique(&mut out, id);
                 return out;

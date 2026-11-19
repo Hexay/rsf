@@ -41,6 +41,7 @@ pub fn build(
     let mut mission_sends: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     let mut mission_at_once: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     let mut spawns: BTreeMap<String, Vec<[f32; 4]>> = BTreeMap::new();
+    let mut new_players: BTreeMap<String, Vec<[f32; 4]>> = BTreeMap::new();
     let mut a = animals::animals(plan, span, names);
     // A wire "bite" by a non-biter is a hurt trigger's hit (siege tower), which no probe bite replaces.
     let biters: HashSet<u64> = probe_bites.iter().flatten().map(|b| b.attacker).collect();
@@ -69,6 +70,9 @@ pub fn build(
             }
         }
         spawns.entry(user.to_string()).or_default().extend(&m.spawns);
+        if !m.preconnected && let Some(p) = crate::plan::new_player_point(&m.plan) {
+            new_players.entry(user.to_string()).or_default().push(p);
+        }
         let own = animals::animals(&m.plan, &m.life, names).bites.into_iter();
         let own = own.filter(|b| b.target == 0 && !replaced(b));
         a.bites.extend(own.map(|b| animals::Bite { t: b.t + d, userid: user, ..b }));
@@ -160,7 +164,8 @@ pub fn build(
     for (k, v) in rest {
         out[k] = v;
     }
-    out["spawn_ids"] = json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
+    out["new_players"] = json!(new_players);
+    out["spawn_ids"] =json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
     out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
     out
 }

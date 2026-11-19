@@ -72,7 +72,11 @@ pub fn find_spawn(world: &mut World, userid: u64) -> SpawnPoint {
 /// straight into Limbo, so other players never see the dead body.
 #[crate::probe::hit]
 pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) -> Entity {
-    let point = find_spawn(world, who.userid);
+    let pinned = world.get_resource_mut::<SpawnPins>().and_then(|mut p| p.take_new_player(who.userid));
+    let point = match pinned {
+        Some([x, y, z, yaw]) => SpawnPoint { pos: Vec3::new(x, y, z), yaw },
+        None => find_spawn(world, who.userid),
+    };
     let (id, inventory) = {
         let mut ids = world.resource_mut::<NetIds>();
         let id = ids.take();
@@ -155,8 +159,8 @@ pub fn respawn(world: &mut World, e: Entity) {
     respawn_at(world, e, point);
 }
 
-/// port: BasePlayer.RespawnAt — flags, transform, `UpdateNetworkGroup` (out of Limbo: GroupEnter
-/// of the new near ring, GroupChange), StartSleeping, LifeStoryStart, health, GiveDefaultItems,
+/// port: BasePlayer.RespawnAt — flags, `SetParent(null)` (UpdateNetworkGroup at the old position),
+/// transform, `UpdateNetworkGroup` (GroupEnter of the new near ring, GroupChange), StartSleeping, LifeStoryStart, health, GiveDefaultItems,
 /// then the snapshot to the group and RPC StartLoading. No metabolism or modifiers yet (TODO);
 /// `respawnId` is disk-only. Still at a position where `UpdateNetworkGroup` throws (an
 /// `OnInvalidPosition` death there): `SetParent(null)`'s throws after the first flags, the
@@ -176,8 +180,13 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
         world.entity_mut(e).insert(super::NetworkDirty);
         return;
     }
-    // `SetParent(null)`: the snapshot below carries it.
+    // `SetParent(null)`: the snapshot below carries it; its UpdateNetworkGroup runs at the old
+    // position (a dead joiner: out of Limbo into its SpawnNewPlayer cell, near ring subscribed).
     p.parent = None;
+    update_network_group(world, e);
+    let Some(mut p) = world.get_mut::<Player>(e) else {
+        return;
+    };
     p.transform_yaw = point.yaw;
     p.last_tick_time = None;
     let userid = p.userid;
