@@ -1,0 +1,9 @@
+# Join update phase (gatherfarm24, Open 1 rephase): vanilla's lastPlayerTick at EnterGame.
+# Use: `up --bots 3 --probes data/probes-jointick.toml`, script data/repro/join-tick.txt.
+# Gotcha: vector keys (`state`, `clock`) on a BasePlayer fn run FileStorage's type initializer at
+# mod load, before +server.identity: the save load then fails (sv.files under my_server_identity).
+
+[[probe]]
+fn = "BasePlayer.EnterGame"
+args = []
+watch = ["this.lastPlayerTick", "this.userID", "UnityEngine.Time.realtimeSinceStartupAsDouble"]
