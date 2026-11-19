@@ -121,6 +121,61 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles43 (origin/master 2e48c23f merged in; no accepts):
+  - siege-wire-s4 99 → 90 (= master; Regress-Accept for 5 re-keyed causes: master and ours
+    have the same 90 differing entries with identical missing/extra actions, the causes moved to
+    other reason lines with vehicles39's 60 ms earlier repel enters; 24124's death in #46 is
+    master's divergence too: vanilla's corpse is gone by 29.49, both kill at ~29.85-29.91, no
+    window probe to time vanilla's enter). The 9 extra differs and the cause back (too_far on the hazmat
+    destroy) are one event: master's scrap heli (vanilla uid 34017, ours 34023, spawned 80.42 at
+    -37,31,-60.8) kills player 33063 at 80.59; ours never did, so his later ticks ran too_far.
+    The heli's kill triggers read `Track::velocity_before`, made for master's one-step overlap lag;
+    vehicles39 moved the overlap to the step itself, so a fresh heli's triggers came on one pose
+    late (velocity_before is None at the first pose) and 33063 had walked from 2.75 m to 3.3 m
+    off the box centre (half-length 2.28 m). Fix: the heli reads `Track::velocity` (the last
+    recorded move = the `linearVelocity` the step's FixedUpdate sees); `velocity_before` removed.
+    Evidence: ours' RSF_WATCH (ids 34023,33063) poses + truth box; master vs ours server.log.
+  - msgs-holster-s36 still 36/256 (master 35/255): the lead is disproven. Test: hurt boxes at the
+    post-step pose (the pinned pose stamped before the next step) still took calf 40508 at the
+    same step, and moved car 42295's repel scene (+38624 hit, 39/262). PhysX runs trigger overlap
+    in the narrow phase before integration, so the pre-step pose (ours) is right; reverted.
+    Not the COM either: `GetSpeed` = `rigidBody.linearVelocity` (COM, `GroundVehicle.Velocity`
+    while not stationary), but for any COM height < 1.2 m the k1→k2 move stays < -1 m/s forward.
+    Not the layer matrix (truth drop-answers `collides 11` ⊇ `collides 17`). Left: vanilla's
+    rigid-body velocity after the spawn pop (depenetration moves the body without leaving
+    velocity), which the window can't show. Scene: the 3 bots stood ~0.8 m off the car's front
+    (36793 at 699.36,4.08,-679.5; 38493/38624 stacked at 700,4.04,-680; ours' RSF_WATCH). Repro
+    r25 (data/repro/car-calf.txt, one bot at 36793's spot, data/probes-carhurt.toml): vanilla's
+    car settles (|v| ≤ 0.2, both triggers off from step 2), no enters: still no bounce. Next:
+    `repro up --bots 3` with a per-bot teleport (rsf-client scripts run the same steps for every
+    bot: needs a bot-index step or 3 scripts) to stack two bots at 700,-680; read the probe's
+    `linearVelocity` at the step after the pop. If vanilla's velocity is small, ours' pose-diff
+    speed is the gap (no reachable pin: the window has no body probe).
+  - Goal 2 (oil-rig RHIBs, scoped, not built): BoatAI logic is already ported
+    (`spawn_group/boat_ai/`, `spawn_group/boat.rs`, EVENTS.md: oil-rig boats "ported"); only the
+    rigid body is missing (`boat_ai::steer` → `engine/boat.rs` `boat_ai_input` stores
+    steer/gas; fuel burn in `rsf-vehicle/src/boat.rs`). Vanilla chain: `BaseBoat.RunAIDriverTick`
+    → `BoatAI.OnTick` (RunGlobalMethods: EnsureHasFuel, AvoidObstacles raycasts, RunThink; state
+    Update; steer/gas) → `MotorRowboat.VehicleFixedUpdate` → `BaseBoat.VehicleFixedUpdate`
+    (`ApplyCorrectionForces` PID torque + water-height force, thrust `AddForceAtPosition`,
+    `UpdateDrag`, `Buoyancy` per-point forces). A contained port = buoyancy points (prefab data,
+    not in truth yet), drag/thrust/PID, an integrator, water/terrain contact, ~600–900 lines;
+    it would move the boats and give the plugin counts (183 = `EnsureHasFuel` → `AddFuel` under
+    50, gated by sleep/`HasCloseConnections`/`AI.move`; zone enters need positions over time) but
+    not bit-exact trajectories (raycast hits, arrival times and Random draws drift without
+    PhysX). The plugins43 comparison is a live run (no replay pins), so pinning poses is no
+    option there. Recommend: wait for the PhysX vehicle stage (research/physx-stage14-vehicles.md)
+    unless approximate counts are wanted.
+  - Tools: `statediff --ab` named msgs-holster's one moved row (calf 40508 health) at once.
+    `firstdiv` (window mode) on siege-wire named only a frame-0 loot draw surplus (the window has
+    no det-spawns/watch/probes). `spawndiff` needs det-spawns (windows lack it). RSF_WATCH's
+    `time=` filter matched nothing in a window (ours' tt runs ~+506 s off pins; use ids only).
+    The watch save decoder is still a scratch script (veh42/watchpos.py): a `statediff --watch
+    --series` over ours alone (no vanilla side) would replace it. `+rsf.trace` can't name
+    entities, so a temporary debug line was the only way to see per-trigger occupants.
+    The build queue held non-merge builds ~1 h behind a merge wave; a queued locked.sh blocks on
+    the lock it picked even when the other slot frees.
+
 - vehicles42 (ced63067 fixes, aac4bd26 docs; no accepts; master not merged in, origin/master is 2e48c23f):
   - drops-backpack-s21 state 721→716 (master 718): vanilla's cow 36723 (spawned in the window)
     left the repel trigger in the step 22729 entered; 22729's `IsInterested` 4 ms after its enter
