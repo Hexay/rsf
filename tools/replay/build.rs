@@ -13,9 +13,15 @@ fn main() {
     if std::env::var("TARGET").is_ok_and(|t| t.contains("linux")) {
         println!("cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN");
     }
-    let commit = git(&["rev-parse", "HEAD"]).unwrap_or_default();
+    // RSF_BUILD_*: tools/remote-build.sh builds in a copy without .git.
+    println!("cargo:rerun-if-env-changed=RSF_BUILD_COMMIT");
+    println!("cargo:rerun-if-env-changed=RSF_BUILD_DIRTY");
+    let commit = std::env::var("RSF_BUILD_COMMIT").ok().or_else(|| git(&["rev-parse", "HEAD"])).unwrap_or_default();
     // Dirty as of this script's run: a later source edit relinks without re-running it (see archive.rs).
-    let dirty = git(&["status", "--porcelain", "--untracked-files=no"]).is_none_or(|s| !s.is_empty());
+    let dirty = match std::env::var("RSF_BUILD_DIRTY") {
+        Ok(d) => d == "true",
+        Err(_) => git(&["status", "--porcelain", "--untracked-files=no"]).is_none_or(|s| !s.is_empty()),
+    };
     println!("cargo:rustc-env=RSF_GIT_COMMIT={commit}");
     println!("cargo:rustc-env=RSF_GIT_DIRTY={dirty}");
     // OUT_DIR = <target>/<profile>/build/replay-<hash>/out.
