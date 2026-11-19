@@ -29,7 +29,9 @@ pub struct Ctx<'a> {
 type Found = Result<Vec<First>, String>;
 
 /// TODO: watch.jsonl (fix-tool5, statediff/watch/load.rs): first (frame, entity, field) whose leaves differ.
-const STREAMS: &[(&str, fn(&Ctx) -> Result<Found, String>)] = &[("spawns", spawns), ("draws", draws)];
+type Stream = fn(&Ctx) -> Result<Found, String>;
+
+const STREAMS: &[(&str, Stream)] =&[("spawns", spawns), ("draws", draws)];
 
 pub fn main(args: &[String]) -> ExitCode {
     match run(args) {
