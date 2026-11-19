@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# buildbox half of tools/remote-build.sh, run from the synced checkout <dir> (see there).
+# usage: remote-build-host.sh probe | start <id> <dir> <commit> <dirty> <slots> <cargo args…> | wait <id> [new]
+#        | cancel <id>
+# Jobs run detached (setsid nohup) so a dropped ssh never kills a build; files in ~/rsf-build/jobs/<id>.*.
+# Exit 74 = unusable (bench lock held, toolchain missing, all slots busy, job lost).
+set -uo pipefail
+self=$(realpath "$0")
+R=$HOME/rsf-build
+J=$R/jobs
+# Other projects' benchmarks hold ~/bench*.lock (flock) while they run: start nothing then, and
+# SIGSTOP a running build until the lock is released.
+benched() {
+  local f d k
+  for f in "$HOME"/bench*.lock; do
+    [ -e "$f" ] || continue
+    d=$(stat -c %d "$f")
+    k=$(printf '%02x:%02x:%s' $((d >> 8)) $((d & 255)) "$(stat -c %i "$f")")
+    awk -v k="$k" '$2 != "->" && $6 == k {f = 1} END {exit !f}' /proc/locks && return 0
+  done
+  return 1
+}
+export PATH=$HOME/.cargo/bin:$PATH RUSTUP_TOOLCHAIN=1.99.0 CARGO_HOME=$R/.cargo SCCACHE_DIR=$R/sccache \
+  SCCACHE_SERVER_PORT=4227 SCCACHE_CACHE_SIZE=25G
+mode=${1:-}
+shift
+case $mode in
+probe)
+  benched && { echo "bench lock held" >&2; exit 74; }
+  rustc -V >/dev/null 2>&1 || { echo "toolchain 1.99.0 missing" >&2; exit 74; }
+  ;;
+start)
+  id=$1 dir=$(realpath -m "$2") commit=$3 dirty=$4 slots=$5
+  shift 5
+  benched && { echo "bench lock held" >&2; exit 74; }
+  mkdir -p "$J"
+  cd "$dir" || exit 74
+  touch .
+  # drop files the checkout no longer has (a stale mod.rs beside a new foo.rs breaks the build)
+  find . \( -path ./target -o -path ./out \) -prune -o \( -type f -o -type l \) -print | sed 's#^\./##' | sort >"$J/$id.have"
+  sort -z "$dir.files" | tr '\0' '\n' | comm -23 "$J/$id.have" - | tr '\n' '\0' | xargs -0 -r rm -f
+  ln -sfn "$R/data" out
+  # checkouts: 5 GB (replay) to 18 GB (+ rsf-server tests) of target each. Drop any idle 4 days, then
+  # the least recently used beyond 40 GB, never one used in the last 30 min (it may be building)
+  find "${dir%/*}" -mindepth 1 -maxdepth 1 -type d ! -name rust-builds -mtime +4 -exec rm -rf {} +
+  for old in $(find "${dir%/*}" -mindepth 1 -maxdepth 1 -type d ! -name rust-builds -mmin +30 -printf '%T@ %p\n' | sort -n | cut -d' ' -f2); do
+    [ "$(du -s --block-size=1G "${dir%/*}" | cut -f1)" -gt 40 ] || break
+    rm -rf "$old" "$old.files"
+  done
+  export RSF_INSTALL=${dir%/*}/rust-builds/26139947
+  export RSF_RUSTNATIVE=$RSF_INSTALL/RustDedicated_Data/Plugins/libRustNative.so
+  find "$J" -type f -mtime +1 -delete
+  SCCACHE_IDLE_TIMEOUT=900 sccache --start-server >/dev/null 2>&1
+  # taken after the sccache server starts, so the slot fd never leaks into it; the job inherits it
+  for ((i = 1; i <= slots; i++)); do
+    exec 9>"$R/slot$i.lock"
+    flock -n 9 && break
+  done
+  [ "$i" -le "$slots" ] || { echo "all $slots buildbox slots busy" >&2; exit 74; }
+  RSF_BUILD_COMMIT=$commit RSF_BUILD_DIRTY=$dirty setsid nohup "$self" job "$id" "$@" >"$J/$id.log" 2>&1 </dev/null &
+  echo $! >"$J/$id.pid"
+  ;;
+job)
+  id=$1
+  shift
+  setsid nice -n 10 cargo "$@" > >(awk -v j="$J/$id.json" '/^\{"reason":/ {print > j; next} {print; fflush()}') 9>&- &
+  cpid=$!
+  echo "$cpid" >"$J/$id.cpid"
+  ( while sleep 2; do benched && { kill -STOP -- -"$cpid"; while benched; do sleep 2; done; kill -CONT -- -"$cpid"; }; done ) 9>&- &
+  watch=$!
+  wait "$cpid"
+  rc=$?
+  kill "$watch"
+  wait
+  grep -o '"executable":"[^"]*"' "$J/$id.json" 2>/dev/null | sed "s#\"executable\":\"$PWD/target/##; s#\"\$##" >"$J/$id.exe"
+  # libsteam_api.so stays in steamworks-sys's OUT_DIR; executables load it from beside themselves
+  for p in $(sed 's#/.*##' "$J/$id.exe" | sort -u); do
+    ls -t target/"$p"/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1 | sed 's#^target/##'
+  done >"$J/$id.steam"
+  echo "$rc" >"$J/$id.rc"
+  ;;
+wait)
+  id=$1
+  pid=$(cat "$J/$id.pid") || exit 74
+  tail -n "$([ "${2:-}" = new ] && echo 0 || echo +1)" -f --pid="$pid" "$J/$id.log"
+  [ -s "$J/$id.rc" ] || exit 74
+  exit "$(cat "$J/$id.rc")"
+  ;;
+cancel)
+  kill -TERM -- -"$(cat "$J/$1.cpid")" 2>/dev/null
+  ;;
+*) sed -n '3,4p' "$0" >&2; exit 2 ;;
+esac

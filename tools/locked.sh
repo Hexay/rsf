@@ -6,6 +6,16 @@
 # build has BUILD_SLOTS (default 2) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
 # install clone + port). Waiters queue FIFO (LOCK_PRIO=1 first) and the head takes whichever slot
 # frees first.
+# build also has REMOTE_SLOTS (default 2: 3 swapped there, measured 2026-11-19) on buildbox, through
+# tools/remote-build.sh, while its probe (cached in out/.rbuild.state, 30 s up / 60 s down) passes.
+# Remote slots are overflow, tried after the local ones (RBUILD_PREFER=remote reverses that): a remote
+# build is slower (cold replay 505 s vs 300 s, rsf-server body edit ~200 s vs 45 s; the Xeon E-2136's
+# cores are much slower than the devbox's Ryzen 9700X and an edit rebuild is mostly one serial rustc). Remote-capable: `[nice -n N] cargo build|test|check|clippy|doc …`
+# (executables are copied back to the local target/build dirs), or a caller with LOCK_REMOTE_OK=1
+# that routes its own cargo stages when it gets RBUILD_SLOT=1 (fixgate.sh); anything else stays
+# local. Exit 74 from a remote slot = buildbox unusable: the waiter marks it down and queues again
+# at its old place. Merge yield rules hold for local slots only: remote builds cost the devbox no CPU
+# or memory, so during a merge any remote-capable waiter (not just the queue head) may take one.
 # While waiting it prints who holds the lock, every LOCK_REPORT_S (default 300) seconds.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -41,6 +51,30 @@ for r in "${rels[@]}"; do
   locks+=("$root/$r")
   mkdir -p "$(dirname "$root/$r")" && touch "$root/$r" || exit 2
 done
+# remote slots: see the header
+export REMOTE_SLOTS=${REMOTE_SLOTS:-2}
+rlocks=() rall=() cargo_args=() remote_ok=
+if [ "$name" = build ]; then
+  for ((i = 1; i <= REMOTE_SLOTS; i++)); do rall+=("$root/out/.rbuild$i.lock"); touch "${rall[-1]}" || exit 2; done
+  c=("$@")
+  [ "${c[0]}" = nice ] && { c=("${c[@]:1}"); [ "${c[0]:-}" = -n ] && c=("${c[@]:2}"); }
+  case ${c[0]:-}/${c[1]:-} in
+    cargo/build | cargo/test | cargo/check | cargo/clippy | cargo/doc) cargo_args=("${c[@]:1}") remote_ok=1 ;;
+    *) [ -n "${LOCK_REMOTE_OK:-}" ] && remote_ok=1 ;;
+  esac
+  [ -n "$remote_ok" ] && rlocks=("${rall[@]}")
+fi
+remote_cmd() {
+  if [ ${#cargo_args[@]} -gt 0 ]; then cmd=("$root/tools/remote-build.sh" "${cargo_args[@]}"); else cmd=("$@"); fi
+}
+remote_up() {
+  local st=$root/out/.rbuild.state age
+  age=$(($(date +%s) - $(stat -c %Y "$st" 2>/dev/null || echo 0)))
+  if [ "$age" -gt "$(grep -q '^up' "$st" 2>/dev/null && echo 30 || echo 60)" ]; then
+    timeout 20 "$root/tools/remote-build.sh" --probe 2>/dev/null && echo up >"$st" || echo down probe >"$st"
+  fi
+  grep -q '^up' "$st"
+}
 
 # Pids holding lock $1: /proc/locks field 6 is major:minor:inode ("->" lines are waiters). Matched on
 # the inode plus an open fd: on btrfs, stat's device (the subvolume's) isn't the one listed there.
@@ -66,6 +100,15 @@ is_ancestor() {
 for l in "${locks[@]}"; do
   for h in $(holders "$l"); do
     is_ancestor "$h" && exec "$@"
+  done
+done
+for l in "${rall[@]}"; do
+  for h in $(holders "$l"); do
+    # nested in a remote hold: remote-build.sh without RBUILD_SLOT falls back to a local slot itself
+    if is_ancestor "$h"; then
+      [ -n "$remote_ok" ] && remote_cmd "$@" && exec "${cmd[@]}"
+      exec "$@"
+    fi
   done
 done
 
@@ -115,23 +158,39 @@ ll=$root/out/.locks.log
 got=
 rc=1
 while [ -z "$got" ]; do
-  if { [ -n "$yield" ] && merging "$yield"; } || [ "$(head_ticket)" != "$ticket" ]; then
-    sleep 1
-    continue
+  yielding= head= slots=()
+  [ -n "$yield" ] && merging "$yield" && yielding=1
+  [ "$(head_ticket)" = "$ticket" ] && head=1
+  if [ -n "$head" ] && [ -z "$yielding" ]; then
+    slots=("${locks[@]}")
+    [ "$yield" = building ] && merging pending && slots=("${locks[0]}")
   fi
-  slots=("${locks[@]}")
-  [ "$yield" = building ] && merging pending && slots=("${locks[0]}")
+  # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the head
+  if [ ${#rlocks[@]} -gt 0 ] && [ -n "$head$yielding" ] && remote_up; then
+    if [ "${RBUILD_PREFER:-local}" = remote ]; then slots=("${rlocks[@]}" "${slots[@]}"); else slots+=("${rlocks[@]}"); fi
+  fi
+  [ ${#slots[@]} -gt 0 ] || { sleep 1; continue; }
   for l in "${slots[@]}"; do
+    cmd=("$@") y=$yield
+    case $l in */.rbuild*) remote_cmd "$@"; cmd=(env RBUILD_SLOT=1 "${cmd[@]}") y= ;; esac
     # the command drops our ticket once it holds the slot, so the next waiter can try the other one
     flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; date +%s >"$0"; rm -f "$3"; shift 3; exec "$@"' \
-      "$l.$$.got" "$yield" "$0" "$ticket" "$@"
+      "$l.$$.got" "$y" "$0" "$ticket" "${cmd[@]}"
     rc=$?
     [ -e "$l.$$.got" ] && { got=$l; break; }
   done
+  if [ $rc = 74 ] && [[ $got == */.rbuild* ]]; then
+    echo "down rc74 $(date -Is)" >"$root/out/.rbuild.state"
+    echo "locked.sh: buildbox unusable, queueing for a local slot" >&2
+    rm -f "$got.$$.got"
+    got=
+    : >"$ticket"
+    continue
+  fi
   [ -z "$got" ] && sleep 1
 done
 kill "$reporter" 2>/dev/null
 printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$got.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \
-  "$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")" "$(echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
+  "$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")" "$(case $got in */.rbuild*) printf '[remote] ' ;; esac; echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
 rm -f "$got.$$.got"
 exit $rc
