@@ -77,7 +77,7 @@ fn server_vectors() {
         match (o, known.get(k)) {
             (Outcome::Fail(_), Some(why)) => println!("KNOWN {k}: {why}"),
             (Outcome::Fail(_), None) => unknown.push(k),
-            (_, Some(_)) => println!("known.txt: {k} no longer fails: drop it"),
+            (Outcome::Pass, Some(_)) => println!("known.txt: {k} no longer fails: drop it"),
             _ => {}
         }
     }
