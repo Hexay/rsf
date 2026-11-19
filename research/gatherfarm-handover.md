@@ -1,4 +1,37 @@
-# gatherfarm handover (2026-11-19, thirtieth pass: gatherfarm29 on fix-gatherfarm29)
+# gatherfarm handover (2026-11-19, thirty-first pass: gatherfarm30 on fix-gatherfarm30)
+
+gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla run. Scratch gf30/.
+- Goal 0, wave 20261119-150138 (3 worse). Method: one binary with an env bit per gf29 change,
+  each turned off alone on the 3 entries. Change 2 (FrameGrid always built) is neutral.
+  - metab2-posy-s24 26→30 and netvis-reconnect 72→73 = change 3. `admission::grid_after` looked
+    the phase up at `t` (i/2 ahead) for every player, so the 10 s drift segments of
+    `update_phases_by_user` switched one update early (metab2 conn 2 GroupLeave one frame early at
+    33.54, firstdiv A/B), and an alive rejoin took its new segment early (netvis user 1 join 6: FL
+    +0.097, master +0.037, vanilla +0.015). Fix: look ahead only for a player joining dead
+    (`RECEIVING_SNAPSHOT` and not alive), as all gf29's wins were (inv3 respawn, deaths4).
+    A first try, all joiners, still moved netvis.
+  - sja3-npcshots-s25 = change 1 (hurt hold). `statediff --ab` master→branch: 2 rows only, player
+    34773's previousLife.secondsAlive/secondsWilderness (2.5670848→2.570991: the ram repel death
+    one frame later), and they are exactly the 2 rows that leave state≠ vs vanilla's
+    window.end.sav (193→191). Cause back = action #77's key: the held hurt now lands 1 ms after
+    its ConsoleCommand. Accepted with that evidence.
+  - Final filtered regress (13 entries): metab2 26, netvis 72, inv3-pickupeat 23 (gf29's fix
+    kept), deaths4-sleeperwound 69 differ / 103 state (gf29: 71/104), join-metab-* equal;
+    6 other guards equal (see push commit).
+- Goal 1, frames-siege-r2 user 2's 27 first-batch entities (`replay joins --ids` now prints
+  each as `id+t gGROUP[layer:x,z] ^parent`; group from the Entities packet). Families:
+  - 10 = 2 hotairballoons + fuel/hab_storage, ridablehorse 11737 + 3 saddles: ours *defers* them
+    at load outside lockstep (`entity/saved.rs` `defer_reason`: HotAirBalloon "physics",
+    RidableHorse excluded from `vehicle::restorable`; server.log `save: deferred 4 ×
+    HotAirBalloon`, `8 × RidableHorse`, children "parent deferred"). Vanilla's groups are plain
+    cells ([2:136,121] etc.). Not a group/ShouldNetworkTo bug.
+  - 2 = fishing_rod 1129 / speargun 2136 held by missionprovider_fishing_a/b (1124/2131, saved,
+    flags 0): ours' load marks every HeldEntity `LimitNetworking`; vanilla sends them in the
+    NPC's cell. Patch (not yet measured): scratch gf30/goal1-saved.patch (an NPC's held item is
+    not limited at load).
+  - 4 deepsea_portal (g0, global), crate_underwater ×6 + oceanwreckbuoy (parent 25578), simpleshark,
+    door_barricade_a, scientist-held flashlight/lasersight: not in window.sav (unsaved live
+    entities), ours never has them in a window replay. Window save = live snapshot gap.
 
 gatherfarm29 (fix-gatherfarm29 off master 9a577c76). No vanilla run (captures + decompile
 answered). Scratch gf29/.

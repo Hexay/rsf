@@ -40,8 +40,17 @@ struct Join {
     first_out: Option<f64>,
     finishes: Vec<f64>,
     frames: Vec<Frame>,
-    /// (net id, prefab) of each entity its Entities sent, first send order.
-    ents: Vec<(u64, u32)>,
+    /// Each entity its Entities sent, first send order.
+    ents: Vec<Sent>,
+}
+
+struct Sent {
+    id: u64,
+    prefab: u32,
+    /// After the Ready.
+    t: f64,
+    group: u32,
+    parent: u64,
 }
 
 pub fn main(args: &[String]) -> ExitCode {
@@ -129,9 +138,10 @@ fn join_of(s: &Session, names: &Names, span: f64) -> Option<Join> {
         last = p.t;
         if let Some(Packet::Entities(e)) = &p.packet
             && let Some(n) = &e.entity.base_networkable
-            && !j.ents.iter().any(|x| x.0 == n.uid.0)
+            && !j.ents.iter().any(|x| x.id == n.uid.0)
         {
-            j.ents.push((n.uid.0, n.prefab_id));
+            let parent = e.entity.parent.as_ref().map_or(0, |p| p.uid.0);
+            j.ents.push(Sent { id: n.uid.0, prefab: n.prefab_id, t: p.t - ready, group: n.group, parent });
         }
         let f = j.frames.last_mut()?;
         match p.ty.as_str() {
@@ -169,23 +179,36 @@ fn cell(f: &Frame, ready_pt: Option<f64>) -> String {
     s
 }
 
-/// `--ids`: the entities only one side sent within the span, by prefab, a few ids each (a
-/// window's fresh entities carry other ids in ours; saved ones keep vanilla's).
+/// `--ids`: the entities only one side sent within the span, by prefab, a few each as
+/// `id+t gGROUP[layer:x,z] ^parent` (a window's fresh entities carry other ids in ours; saved ones
+/// keep vanilla's).
 fn print_ids(v: &Join, o: &Join, names: &Names) {
+    let grid = rsf_server::entity::visibility::VisibilityGrid::vanilla();
     for (side, a, b) in [("vanilla", v, o), ("ours", o, v)] {
-        let mut by: std::collections::BTreeMap<String, Vec<u64>> = std::collections::BTreeMap::new();
-        let only: Vec<&(u64, u32)> = a.ents.iter().filter(|x| !b.ents.iter().any(|y| y.0 == x.0)).collect();
-        for &&(id, prefab) in &only {
-            let name = names.get(prefab);
+        let mut by: std::collections::BTreeMap<String, Vec<&Sent>> = std::collections::BTreeMap::new();
+        let only: Vec<&Sent> = a.ents.iter().filter(|x| !b.ents.iter().any(|y| y.id == x.id)).collect();
+        for &s in &only {
+            let name = names.get(s.prefab);
             let short = name.rsplit('/').next().unwrap_or(&name).trim_end_matches(".prefab").to_owned();
-            by.entry(short).or_default().push(id);
+            by.entry(short).or_default().push(s);
         }
-        let cells: Vec<String> = by
-            .iter()
-            .map(|(n, ids)| format!("{n}×{} [{}]", ids.len(), ids.iter().take(4).map(u64::to_string).collect::<Vec<_>>().join(",")))
-            .collect();
-        println!("  {side}-only e{}: {}", only.len(), cells.join("  "));
+        println!("  {side}-only e{}:", only.len());
+        for (n, ents) in &by {
+            let shown: Vec<String> = ents.iter().take(6).map(|s| sent_cell(s, &grid)).collect();
+            println!("    {n}×{} {}", ents.len(), shown.join(" "));
+        }
     }
+}
+
+fn sent_cell(s: &Sent, grid: &rsf_server::entity::visibility::VisibilityGrid) -> String {
+    let g = if grid.is_special(s.group) {
+        format!("g{}", s.group)
+    } else {
+        let (x, z, l) = grid.deconstruct(s.group);
+        format!("g{}[{l}:{x},{z}]", s.group)
+    };
+    let parent = if s.parent == 0 { String::new() } else { format!(" ^{}", s.parent) };
+    format!("{}{:+.3} {g}{parent}", s.id, s.t)
 }
 
 /// Ours' pins' clock origin, ours' seconds: the clock module logs at the window's opening.

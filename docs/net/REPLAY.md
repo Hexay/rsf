@@ -751,7 +751,8 @@ not a grid bug (livestock-herd: vanilla handled the Ready 69 ms late). Frames ar
 4 ms, so one long vanilla frame can print as two: siege-wire-s3 user 1's `g-140` / `g-88 g+564`
 is one `UpdateSubscriptions` (removes then adds, nothing between, a 20 ms stall mid-loop), and
 frames-siege-r2 user 1's `g+464 g-43` / `e916 FL` one 34 ms frame (its `frames` record). `--ids`
-lists the entities only one side sent within the span, by prefab. Code: `joins.rs`.
+lists the entities only one side sent within the span, by prefab, each `id+t gGROUP[layer:x,z]
+^parent` (the group its Entities carried). Code: `joins.rs`.
 
 ## Order canaries (`+rsf.canary`, `regress run --canary`)
 
