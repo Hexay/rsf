@@ -131,13 +131,20 @@ pub fn command(
     raw_command(world, player, &build_command(cmd, args));
 }
 
-/// port: BasePlayer.Command(string) — a command line sent as built, no argument quoting.
+/// port: BasePlayer.Command(string) — a command line sent as built, no argument quoting. A bot
+/// (`IsBot`) first runs it as `BotCommand`: IsDeveloper and IsAdmin set; the server-side run of
+/// a client command (`note.inv`, …) finds no server command and does nothing.
 #[crate::probe::hit]
 pub fn raw_command(
     world: &mut bevy_ecs::world::World,
     player: bevy_ecs::entity::Entity,
     line: &str,
 ) {
+    if world.get::<super::player::Player>(player).is_some_and(|p| p.userid < 10_000_000) {
+        use super::player::flags::{IS_ADMIN, IS_DEVELOPER};
+        super::sash::set_player_flag(world, player, IS_DEVELOPER, true);
+        super::sash::set_player_flag(world, player, IS_ADMIN, true);
+    }
     let Some(conn) = world
         .get::<super::player::Player>(player)
         .and_then(|p| p.owner)

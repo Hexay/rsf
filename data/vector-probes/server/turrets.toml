@@ -5,7 +5,7 @@
 fn = "AutoTurret.IdleTick"
 save = true
 clock = true
-state = ["AttachedWeapon", "nextIdleAimTime", "target", "targetAimDir"]
+state = ["AttachedWeapon", "nextIdleAimTime", "target", "targetAimDir", "transform.rotation"]
 graph = ["AttachedWeapon", "target"]
 rng = true
 cap = 200

@@ -15,9 +15,16 @@ use crate::watch::{Field, Static};
 /// Node keys the build itself answers (spawn from prefab and pose).
 pub const SPAWN_KEYS: &[&str] = &["prefabID", "transform.position", "transform.rotation", "IsDestroyed", "children"];
 
-fn field(path: &str) -> Option<&'static Field> {
-    static MAP: OnceLock<HashMap<&'static str, &'static Field>> = OnceLock::new();
-    MAP.get_or_init(|| inventory::iter::<Field>().map(|f| (f.path, f)).collect()).get(path).copied()
+/// The registration of `path` that reads `e` (several types may name a field alike), else the first.
+fn field(world: &World, e: Entity, path: &str) -> Option<&'static Field> {
+    static MAP: OnceLock<HashMap<&'static str, Vec<&'static Field>>> = OnceLock::new();
+    let map = MAP.get_or_init(|| {
+        let mut m: HashMap<&'static str, Vec<&'static Field>> = HashMap::new();
+        inventory::iter::<Field>().for_each(|f| m.entry(f.path).or_default().push(f));
+        m
+    });
+    let all = map.get(path)?;
+    all.iter().find(|f| (f.read)(world, e).is_some()).or(all.first()).copied()
 }
 
 fn static_(path: &str) -> Option<&'static Static> {
@@ -26,7 +33,7 @@ fn static_(path: &str) -> Option<&'static Static> {
 }
 
 pub fn read(world: &World, e: Entity, path: &str) -> Option<Value> {
-    field(path).map(|f| (f.read)(world, e).unwrap_or(V::Null).json())
+    field(world, e, path).map(|f| (f.read)(world, e).unwrap_or(V::Null).json())
 }
 
 pub fn read_static(world: &World, path: &str) -> Option<Value> {
@@ -38,15 +45,15 @@ fn held(got: Value, want: &Value) -> Result<(), String> {
 }
 
 pub fn set(world: &mut World, e: Entity, path: &str, val: &Value) -> Result<(), String> {
-    let f = field(path).ok_or("not settable")?;
+    let f = field(world, e, path).ok_or("not settable")?;
     match f.set {
         Some(set) => set(world, e, val),
         None => held((f.read)(world, e).unwrap_or(V::Null).json(), val),
     }
 }
 
-/// A static or `ConVar.Class.field` (as the console's `class.field`); the convar's bench value
-/// goes to `undo`.
+/// A registered static, else the convar backed by that C# field (convars.json `source`); the
+/// convar's bench value goes to `undo`.
 pub fn set_static(world: &mut World, path: &str, val: &Value, undo: &mut Vec<(String, String)>) -> Result<(), String> {
     if let Some(s) = static_(path) {
         return match s.set {
@@ -54,8 +61,8 @@ pub fn set_static(world: &mut World, path: &str, val: &Value, undo: &mut Vec<(St
             None => held((s.read)(world).json(), val),
         };
     }
-    let (class, var) = path.strip_prefix("ConVar.").and_then(|p| p.split_once('.')).ok_or("not settable")?;
-    let name = format!("{}.{var}", class.to_lowercase());
+    let vars = world.get_resource::<crate::conn::convars::ConsoleVars>().ok_or("no convars")?;
+    let name = vars.name_of_source(path).ok_or("not settable")?.to_owned();
     let text = match val {
         Value::Bool(b) => b.to_string(),
         Value::Number(n) => n.to_string(),
@@ -86,8 +93,31 @@ inventory::submit! {
 
 inventory::submit! {
     Field {
-        path: "_maxHealth",
-        read: |w, e| w.get::<crate::combat::hurt::Combat>(e).map(|_| V::F32(crate::privilege::decay::max_health(w, e))),
+        path: "lastAttackedTime",
+        read: |w, e| Some(V::F32(w.get::<crate::combat::hurt::LastAttacked>(e).map_or(f32::NEG_INFINITY, |a| a.0))),
+        set: Some(|w, e, v| {
+            let t = rsf_vectors::format::f32_of(v).ok_or("not a float")?;
+            let mut em = w.entity_mut(e);
+            if t == f32::NEG_INFINITY {
+                em.remove::<crate::combat::hurt::LastAttacked>();
+            } else {
+                em.insert(crate::combat::hurt::LastAttacked(t));
+            }
+            Ok(())
+        }),
+    }
+}
+
+/// `IOEntity.IOType` by its enum order.
+const IO_TYPES: [&str; 5] = ["Electric", "Fluidic", "Kinetic", "Generic", "Industrial"];
+
+inventory::submit! {
+    Field {
+        path: "ioType",
+        read: |w, e| {
+            let ty = crate::deployable::ctx::prefab(w, e)?.io.as_ref()?.get("ioType")?.as_str()?;
+            IO_TYPES.iter().position(|t| *t == ty).map(|i| V::Int(i as i64))
+        },
         set: None,
     }
 }

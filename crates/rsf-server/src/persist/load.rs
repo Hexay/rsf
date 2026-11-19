@@ -84,7 +84,7 @@ pub fn register_uids(ids: &mut NetIds, e: &ProtoEntity) {
 
 /// `SaveRestore.Load`'s per-record half for records loaded into a running world (the vector
 /// harness's pre nodes, in order): uids registered, spawned, `ServerInit` under `isLoadingSave`,
-/// then `PostServerLoad`. Records whose prefab is unknown or whose uid is taken are errors.
+/// `PostServerLoad`, then children linked and the unsaved ones spawned. Records whose prefab is unknown or whose uid is taken are errors.
 pub fn spawn_records(world: &mut World, records: &[ProtoEntity]) -> Result<Vec<Entity>, String> {
     let mut out = Vec::with_capacity(records.len());
     for rec in records {
@@ -107,6 +107,10 @@ pub fn spawn_records(world: &mut World, records: &[ProtoEntity]) -> Result<Vec<E
     if !loading {
         world.remove_resource::<crate::stability::LoadingSave>();
     }
+    // Sim::new's boot steps after `init_restored` that the records need (children linked and spawned)
+    crate::children::link_restored(world);
+    crate::entity::child_colliders::add_restored(world);
+    crate::children::restored::spawn_for_records(world, &out);
     Ok(out)
 }
 

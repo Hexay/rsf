@@ -24,6 +24,11 @@ pub fn is_sleeper_record(e: &ProtoEntity, info: &PrefabInfo) -> bool {
     info.id == PLAYER_PREFAB && e.base_player.is_some()
 }
 
+/// While present, a player record saved awake loads awake: no `StartSleeping`, no new life story.
+/// Only the vector bench (`vector::Bench`), whose pre saves are live players mid-call.
+#[derive(Resource)]
+pub struct LoadAwake;
+
 /// SaveRestore.Load's `CreateEntity` + `InitLoad` + `Spawn` for a sleeper record: the player in
 /// its saved group; `load` fills it once the item definitions exist.
 pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
@@ -95,9 +100,10 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
         .item_crafter
         .as_deref()
         .and_then(|c| super::player_disk::load_crafter(world, c));
+    let awake = world.contains_resource::<LoadAwake>() && bp.player_flags & flags::SLEEPING == 0;
     let story = match bp.current_life.as_deref() {
         Some(l) => Some(LifeStory::loaded(l, now - l.seconds_alive)),
-        None => (lifestate == life::ALIVE).then(|| LifeStory {
+        None => (lifestate == life::ALIVE && !awake).then(|| LifeStory {
             born: now,
             ..Default::default()
         }),
@@ -106,9 +112,11 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
         p.lifestate = lifestate;
         p.health = health;
         p.life_story = story;
-        p.set(flags::SLEEPING, true);
-        p.set(flags::SERVER_FALL, false);
-        p.set(flags::CONNECTED, false);
+        if !awake {
+            p.set(flags::SLEEPING, true);
+            p.set(flags::SERVER_FALL, false);
+            p.set(flags::CONNECTED, false);
+        }
     }
     let timers = super::player_disk::LoadedTimers::of(world, &bp);
     world.entity_mut(e).insert((inv, timers));
@@ -142,7 +150,7 @@ pub fn post_load(world: &mut World, loaded: &[Entity]) {
     for &e in loaded {
         let wounded = world
             .get::<Player>(e)
-            .is_some_and(|p| p.has(WOUNDED) && p.lifestate == life::ALIVE);
+            .is_some_and(|p| p.has(WOUNDED) && p.lifestate == life::ALIVE && p.has(flags::SLEEPING));
         if wounded {
             crate::combat::wounded::die(world, e, None);
         }
