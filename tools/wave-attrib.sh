@@ -25,6 +25,10 @@ stamp=$(basename "$wave")
 work=out/attrib/$stamp
 mkdir -p "$work" out/attrib/bin
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$work/log.txt" >&2; }
+# Gotcha: ../rf-attrib and ../rf-attrib-judge serve every run; a concurrent run's checkout mid-build
+# once cached another tree's binary under this one's key (REPLAY.md § Wave attribution).
+exec 8>out/attrib/.wave-attrib.lock
+flock -n 8 || { log "waiting for another wave-attrib run (out/attrib/.wave-attrib.lock)"; flock 8; }
 
 # The wave's merged tree (fixgate's "gate <sha>" line), its merges back to the base, and the pins.
 [ -n "$merged" ] || merged=$(awk '$1 == "gate" { print $2; exit }' "$wave/build.txt" 2>/dev/null)
@@ -87,6 +91,8 @@ binary() {
   git -C "$wt" reset -q --hard && git -C "$wt" checkout -q --detach "$sha" || return 1
   (cd "$wt" && "$top/tools/locked.sh" build nice -n 10 cargo build -q -j 4 --profile sim -p replay) >"$work/build-${sha:0:10}.log" 2>&1 ||
     { log "  build ${sha:0:10} FAILED ($work/build-${sha:0:10}.log)"; return 1; }
+  [ "$(git -C "$wt" rev-parse HEAD)" = "$sha" ] && git -C "$wt" diff --quiet HEAD ||
+    { log "  build ${sha:0:10}: worktree moved during the build, not cached"; return 1; }
   mkdir -p "$dir"
   cp "$wt/target/sim/libsteam_api.so" "$dir/" 2>/dev/null
   cp "$wt/target/sim/replay" "$dir/replay.tmp" && mv "$dir/replay.tmp" "$dir/replay" || return 1
