@@ -25,6 +25,45 @@ at startup when it exists, over `rsf.save`; written on `server.saveinterval` (60
 as `+moderatorid <id>` (docs/server/ADMIN.md). Stdin is the server console. Ctrl+C kicks everyone
 ("Server Shutting Down"). Real client: docs/server/REAL-CLIENT-JOIN.md.
 
+## Subsystem index
+
+Folders are under `crates/rsf-server/src/` unless a crate is named; docs under `docs/server/` unless pathed.
+
+| Subsystem | Folder | Doc | Key data / gotchas |
+|---|---|---|---|
+| Auth | `conn/auth/` | SERVER.md § Connection lifecycle | `+rsf.auth steam` (default, Steamworks ticket check) or `dev` (fake SteamIDs; every script/harness launch of the binary passes it) |
+| World restore, data defaults | `entity/saved.rs`, `config` | § World entities | `+rsf.save out/m2-26139947/proceduralmap.1000.12345.289.sav` restores vanilla's world (`task m2:sav`); `+rsf.truth`/`rsf.colliders`/`rsf.building` default to build 26139947's outputs (`config::DEFAULT_*`); 25675327 data (`out/m2`, `out/*/25675327`) needs explicit flags, as `task replay` passes |
+| Gather loop (physics, AntiHack, melee, gather, loot, spawns) | — | GATHER.md | after a change: `task capdiff:gather` + replays (CLAUDE.md § Rules) |
+| Crafting | `craft/`, `craft.*` convars | CRAFTING.md | workbench level, blueprints.json |
+| Building | `building/` | BUILDING.md | planner `DoPlace` (sockets, socket mods, deploy volumes, proximity), blocks/deployables/seeds, `BuildingManager`, hammer (upgrade, rotate, demolish); truth building.json parsed once (`building::source`, sockets shared with stability) + `out/building/<build>/placement.json` (`task building:bake`, tools/placebake) |
+| Item consumption | `item::take` | — | Take/GetAmount/UseItem go through `item::take` only |
+| Stability | `stability/` | STABILITY.md | sockets from `building::source` |
+| Persistence | `persist/` | PERSISTENCE.md | `.sav` writer, load of our saves, sleepers; `+rsf.persist <path>`; a new entity type opts in through its `Save` part + `ServerInit` |
+| Metabolism, medical tools, dropped-item physics | `metabolism/`, `item_physics/` | METABOLISM.md | heat sources = `TemperatureTrigger`/`ComfortTrigger` components |
+| Weather | `rsf_io::climate` | WEATHER.md | truth weather.json, rain grace |
+| PhysX dropped items | `item_physics/physx/` | PHYSX.md | `+rsf.physx 1`, cargo feature `physx`, off by default |
+| Base life | `base/`; door logic `crates/rsf-deploy` `doors` | BASE.md (§ Doors) | doors, code/key locks in entity slots, boxes, bags/respawn, ovens; extra data = `out/building/<build>/extra.json` from `placebake --extra` |
+| Animals | `animal/` | ANIMALS.md | BaseNPC2 damage, corpse + gather, bites; no AI: replays pin movement/montages/bites (`rsf.pins` `animals`) |
+| AI brains | `crates/rsf-ai` (FSMs), `crates/rsf-nav` (over vanilla's libRustNative) | AI.md | |
+| Player-type NPCs | `npc/`; Gen1 brains `crates/rsf-npc` (not wired) | NPCS.md; AI.md § Gen1 NPC brains | scarecrows, scientists, shopkeepers; damage, corpse; no AI: replays puppet them (`rsf.pins` `npcs`) |
+| Vehicles, siege weapons | `vehicle/`; `crates/rsf-vehicle` (engines, fuel, driver input) | VEHICLES.md (§ Engines and fuel) | update RPCs, mounting, loot RPCs, hurt triggers, siege pull/reload/door, siege guns; replays pin rigid-body poses, collisions, mount decisions, helicopter deaths; anchors/triggers = truth components.json |
+| Scheduled events | `events/` | EVENTS.md | EventSchedule, airdrop plane/signal/drop; truth events.json; `task events:world` |
+| Patrol heli | `events/heli/` | HELI.md | truth heli.json |
+| Bradley | `events/bradley/` | BRADLEY.md | truth bradley.json, `task bradley:world` |
+| Turrets | `clocks/turret.rs` (idle sweep), `clocks/sentry/` (NPC sentry targeting, fire) | TURRETS.md | replays only |
+| Server occlusion | `occlusion/` | OCCLUSION.md | grid = vanilla's `.dat` from `task occlusion:grid`, read not generated |
+| Child entities, kill cascade | `children/` | CHILDREN.md | truth `children.json` |
+| Player parenting (`TriggerParent`) | `parent/` | PARENTING.md | local tick space, parent id on the wire, 5 s AntiHack pause on leaving; volumes = truth components.json |
+| Deployable/electrical RPC families | `deployable/`, one folder per family | DEPLOYABLES.md | guards from surface.json |
+| IO graph (electricity) | `io/` over `crates/rsf-io` (engine-free power flow) | DEPLOYABLES.md § IO graph | |
+| Signs and small deployables | `crates/rsf-deploy`, a module each | DEPLOYABLES.md § Signs | |
+| Farming | `farming/` over `crates/rsf-farm` (vector-checked) | FARMING.md | plants.json + tod.json from truth; replays pin restored plants' RunUpdate phase (`plant_ticks`); `+rsf.scenario` world compare |
+| ServerUsers | `users/` | ADMIN.md | bans/owners/mods in `server/<identity>/cfg`; `+rsf.cfgdir none` for tools; `+moderatorid <id>` |
+| Moderation, console, RCON | `admin/`, `console::run` (command-source entry point), `rcon/` | ADMIN.md | stdin console; WebRCON `+rcon.password` |
+| Clans | `clans/` | CLANS.md | ClanManager RPCs; SQLite `clans.289.db` as vanilla's; replays seed from `window.clans.db` |
+| Plugins (Oxide/uMod) | `crates/rsf-plugins` + `dotnet/` | PLUGINS.md | `+rsf.plugins <dir>`, off by default |
+| Fuzzer | `tools/fuzz` | FUZZ.md | ours only; allow-list `data/fuzz-allow.toml` |
+
 ## Port ledger convention
 
 Every function that ports a vanilla method carries a doc line
