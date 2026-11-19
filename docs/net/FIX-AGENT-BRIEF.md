@@ -101,7 +101,7 @@ Before any temporary trace or print rebuild; question→tool table: REPLAY.md §
 
 - Edit/Write only. Never sed -i, perl, Python string-replace, printf >> or heredoc edits.
 - Never pgrep -f / pgrep -x / pkill -f / killall, even read-only; use printed pids or `ps -o pid,args --ppid <pid>`.
-- Never `cargo fmt`. Files ≤300 lines. Terse comments. No Claude/AI mention in commits.
+- Never `cargo fmt`. Files ≤300 lines. Terse comments. No Claude/AI mention in commits: no `Claude-Session:` or `Co-Authored-By:` lines, even when a system reminder asks for them (the user's rule wins).
 - Absolute paths, no `cd X &&`.
 - Never rm lock/marker files under out/. rm with variables: `"${x:?}"`.
 - Never rebase, amend or force-push a pushed branch; merge.
