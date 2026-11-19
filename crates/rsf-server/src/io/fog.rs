@@ -11,7 +11,7 @@ use crate::loot::LootInventory;
 
 /// port: FogMachine.GetFuelAmount — slot 0's amount, 0 when empty.
 #[crate::probe::hit]
-fn fuel_amount(world: &World, e: Entity) -> i32 {
+pub fn fuel_amount(world: &World, e: Entity) -> i32 {
     world.get::<LootInventory>(e).and_then(|inv| inv.0.slot(0).map(|i| inv.0.items[i].amount)).filter(|&a| a >= 1).unwrap_or(0)
 }
 
@@ -31,6 +31,13 @@ pub fn poll(world: &mut World) {
 #[crate::probe::hit]
 pub fn use_fuel(world: &mut World, e: Entity, id: u64) {
     let n = rsf_io::fog::take_used(&mut world.resource_mut::<IoState>().io, id);
+    use_slot0(world, e, n);
+    let a = fuel_amount(world, e);
+    rsf_io::fog::set_fuel(&mut world.resource_mut::<IoState>().io, id, a);
+}
+
+/// `inventory.GetSlot(0).UseItem(n)` (a fuel slot the graph burnt from).
+pub fn use_slot0(world: &mut World, e: Entity, n: i32) {
     let Some(uid) = world.get::<LootInventory>(e).and_then(|inv| inv.0.slot(0).map(|i| inv.0.items[i].uid)) else { return };
     let n = crate::plugins::item_hooks::item_use_in(world, e, uid, n);
     let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
@@ -41,8 +48,6 @@ pub fn use_fuel(world: &mut World, e: Entity, id: u64) {
     if gone {
         crate::item::removes::queue_loot(world, e, uid);
     }
-    let a = fuel_amount(world, e);
-    rsf_io::fog::set_fuel(&mut world.resource_mut::<IoState>().io, id, a);
 }
 
 /// port: FogMachine.PlayerStoppedLooting — R5 = HasFuel, before the base's close.

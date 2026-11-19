@@ -2,10 +2,10 @@
 //! Cassettes are not ported: `Cassette.Server_MakeNewFile` needs the cassette inside a held
 //! recorder, and ours parents associated entities to the player.
 
-mod phone;
+pub mod phone;
 mod phone_book;
 mod phone_rpc;
-mod sound;
+pub mod sound;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;

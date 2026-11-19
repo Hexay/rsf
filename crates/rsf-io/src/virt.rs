@@ -1,8 +1,10 @@
 //! IOEntity's virtual methods: each call goes to the most-derived override of the entity's class.
+//! Default arms go through `device::virt` (the `Kind::Device` classes), then the base.
 
+use crate::device::virt as device;
 use crate::graph::Io;
 use crate::kind::Kind;
-use crate::{base, battery, conn, dividers, doors, gates, lights, logic, monument, rf, switches, turret};
+use crate::{base, battery, dividers, doors, gates, lights, logic, monument, rf, switches, turret};
 
 fn kind(io: &Io, id: u64) -> &Kind {
     let k = &io.n(id).kind;
@@ -27,7 +29,7 @@ pub fn update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Igniter(_) => crate::igniter::update_from_input(io, id, amount, slot),
         Kind::Tesla(_) => crate::tesla::update_from_input(io, id, amount, slot),
         Kind::Neon(_) => crate::neon::update_from_input(io, id, amount, slot),
-        _ => base::update_from_input(io, id, amount, slot),
+        _ => device::update_from_input(io, id, amount, slot),
     }
 }
 
@@ -37,7 +39,7 @@ pub fn update_outputs(io: &mut Io, id: u64) {
         Kind::FlipFlop(_) => logic::ff_update_outputs(io, id),
         Kind::Liquid(x) if x.pump.is_some() => crate::pump::update_outputs(io, id),
         Kind::Liquid(_) => crate::liquid::update_outputs(io, id),
-        _ => base::update_outputs(io, id),
+        _ => device::update_outputs(io, id),
     }
 }
 
@@ -69,7 +71,7 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
         }
         Kind::Liquid(x) if x.pump.is_some() || powered_purifier(x) => flags_hooked(io, id, amount, slot),
         Kind::Plain { .. } if io.n(id).ty == "SearchLight" || crate::audio::is_listener(&io.n(id).ty) => flags_hooked(io, id, amount, slot),
-        _ => base::update_has_power(io, id, amount, slot),
+        _ => device::update_has_power(io, id, amount, slot),
     }
 }
 
@@ -106,7 +108,7 @@ pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Crafter => crate::crafter::io_state_changed(io, id, amount, slot),
         Kind::StorageAdaptor { .. } => crate::adaptor::io_state_changed(io, id, amount, slot),
         Kind::Conveyor(_) => crate::conveyor::io_state_changed(io, id, amount, slot),
-        _ => base::io_state_changed(io, id, amount, slot),
+        _ => device::io_state_changed(io, id, amount, slot),
     }
 }
 
@@ -142,7 +144,7 @@ pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
         Kind::Biofuel(_) => crate::biofuel::get_passthrough_amount(io, id, slot),
         Kind::StorageAdaptor { .. } => crate::adaptor::get_current_energy(io, id),
         Kind::Conveyor(_) => crate::conveyor::get_passthrough_amount(io, id, slot),
-        _ => base::get_passthrough_amount(io, id, slot),
+        _ => device::get_passthrough_amount(io, id, slot),
     }
 }
 
@@ -165,7 +167,7 @@ pub fn calculate_current_energy(io: &mut Io, id: u64, amount: i32, slot: i32) ->
         Kind::Microphone { .. } => monument::mic_calculate_current_energy(io, id, amount, slot),
         Kind::Liquid(_) => crate::liquid::calculate_current_energy(io, id, amount, slot),
         Kind::Sprinkler(_) => crate::sprinkler::calculate_current_energy(io, id, amount, slot),
-        _ => base::calculate_current_energy(io, id, amount, slot),
+        _ => device::calculate_current_energy(io, id, amount, slot),
     }
 }
 
@@ -180,7 +182,7 @@ pub fn desired_power(io: &mut Io, id: u64, input: i32) -> i32 {
         Kind::Neon(_) => crate::neon::desired_power(io, id, input),
         // port: Elevator.DesiredPower — 5, whatever the slot or energy
         Kind::Elevator(_) => crate::elevator::CONSUMPTION,
-        _ => base::desired_power(io, id, input),
+        _ => device::desired_power(io, id, input),
     }
 }
 
@@ -199,7 +201,7 @@ pub fn wants_power(io: &mut Io, id: u64, input: i32) -> bool {
         Kind::FlipFlop(_) => crate::trace::traced(io, "ElectricalDFlipFlop.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |_| input == 0),
         Kind::Crafter => crate::trace::traced(io, "IndustrialCrafter.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |_| input == 1),
         Kind::Conveyor(_) => crate::trace::traced(io, "IndustrialConveyor.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |_| input == 1),
-        _ => crate::trace::traced(io, "IOEntity.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |_| true),
+        _ => device::wants_power(io, id, input),
     }
 }
 
@@ -226,7 +228,7 @@ pub fn reset_io_state(io: &mut Io, id: u64) {
         Kind::OilSwitch => monument::oil_reset_io_state(io, id),
         Kind::ProgressDoor(_) => crate::kinetic::progress_reset_io_state(io, id),
         Kind::WheelSwitch(_) => crate::kinetic::cancel_player_rotation(io, id),
-        _ => base::reset_io_state(io, id),
+        _ => device::reset_io_state(io, id),
     }
 }
 
@@ -284,5 +286,5 @@ pub fn set_switch(io: &mut Io, id: u64, on: bool) {
 }
 
 pub fn init(io: &mut Io, id: u64) {
-    conn::init(io, id);
+    device::init(io, id);
 }

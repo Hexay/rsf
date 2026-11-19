@@ -17,6 +17,7 @@ pub mod climate;
 pub mod clock;
 pub mod conn;
 pub mod detector;
+pub mod device;
 pub mod dividers;
 pub mod door_pair;
 pub mod doors;

@@ -4,7 +4,7 @@ mod state;
 mod types;
 
 pub use state::*;
-pub use types::of_type;
+pub use types::{INHERITS, of_chain, of_type, ported_class};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Kind {
@@ -78,6 +78,8 @@ pub enum Kind {
     Fog(crate::fog::Fog),
     /// NeonSign (`neon`).
     Neon(crate::neon::Neon),
+    /// The later ports (`device`): FuelGenerator, SmartAlarm, SeismicSensor, ReactiveTarget, …
+    Device(crate::device::Device),
     Unported(String),
 }
 
@@ -134,6 +136,7 @@ impl Kind {
             Kind::Elevator(_) => crate::elevator::CONSUMPTION,
             Kind::Microphone { power_cost, .. } => *power_cost,
             Kind::AutoTurret(_) => 10,
+            Kind::Device(d) => d.consumption(),
             Kind::Unported(_) => self.unported(),
             _ => 0,
         }
@@ -147,7 +150,7 @@ impl Kind {
         matches!(
             self,
             Kind::Generator(_) | Kind::Battery(_) | Kind::Splitter | Kind::Combiner(_) | Kind::Microphone { is_static: true, .. } | Kind::Solar(_) | Kind::Wheel(_) | Kind::Windmill(_) | Kind::Liquid(_) | Kind::PressurePad(_)
-        )
+        ) || matches!(self, Kind::Device(d) if d.is_root())
     }
 
     /// Panics for an `Unported` class (see [`UNPORTED`]); returns for any other.

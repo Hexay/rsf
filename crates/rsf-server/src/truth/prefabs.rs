@@ -165,7 +165,7 @@ impl Prefabs {
                 position_tick: None,
                 impact_effect: None,
                 fields: super::fields::Fields::parse(&r.fields, &r.chain),
-                io: (rsf_io::kind::of_type(&r.type_name).is_some() || crate::events::RAW_FIELD_TYPES.contains(&r.type_name.as_str()))
+                io: (rsf_io::kind::of_chain(&r.chain).is_some() || crate::events::RAW_FIELD_TYPES.contains(&r.type_name.as_str()))
                     .then(|| r.fields.as_object())
                     .flatten()
                     .map(|m| std::sync::Arc::new(m.clone())),
