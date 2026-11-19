@@ -1,5 +1,44 @@
 # Electricity handover (fix-io31)
 
+## io11 (branch fix-io11, worktree rf-io11), 2026-11-19
+
+Done (rsf-io `device/`, `Kind::Device`; DEPLOYABLES.md § IO graph):
+- typeChain fallback: `kind::of_chain` / `ported_class` / `INHERITS` (ContainerIOEntity,
+  PressButton_TrainTunnel, Invisible/RentableShopVendingMachine, SpinnerWheel, BigWheelGame,
+  GasStationCarGarage; each checked in the decompile for IO overrides). `of_type` adds "Signage"
+  (Plain 0) and falls through to `device::of_type`.
+- Ported: FuelGenerator (+RPC_EngineSwitch), SmartAlarm, SeismicSensor (Notify from landmines
+  and TimedExplosive, range RPC/save/load), ReactiveTarget (inputs, RPC_Reset/Lower, hits),
+  ElectricFurnaceIO, SamSite (consumer + outputs + ToggleDefenderMode), CableTunnel,
+  CommandBlock, DeployableBoomBox, Telephone, ModularCarGarage.
+- Unit tests: `crates/rsf-io/tests/device.rs`. They cover the fallback map, a generator powering a
+  lamp (40 out, fuel clock, dry → off), seismic range and hold, reactive knockdown/lower, and SAM
+  outputs/mode.
+
+Not verified against vanilla: no repro or probe was run (out of budget). The script is ready:
+`data/repro/io-fuelgen.txt`, with probes appended to `data/probes-io.toml` (FuelGenerator.UseFuel/TurnOn/
+TurnOff, the lamp's UpdateHasPower). Next: `up --probes data/probes-io.toml` on install 26139947-io,
+then run io-fuelgen. Check pendingFuel: UseFuel rounds once from double (Mono), an assumption.
+Vectors: none recorded for device classes.
+
+Needed their own port (subclasses with IO overrides, so no fallback): RespawnableLootFridge
+(IOStateChanged → CloseAllLooters), LiquidContainerCrude / WaterWell / PaddlingPool (liquid
+overrides), WaterTreatmentWaterCatcher (CollectWater), NPCAutoTurret (ServerInit SetOnline/
+peacekeeper, ShouldApplyInterference false), AirfieldAirdrop/CallChinookTerminal (ChargeUpIOEntity).
+
+Open:
+- Hopper (item scan queue), ChargeUpIOEntity terminals, CoalingTower, WaterTreatmentWaterTank,
+  the liquid subclasses above, and NPCAutoTurret (needs its interference exclusion first).
+  ElevatorStatic and ConnectedSpeaker belong to NPC53.
+- SAM targeting isn't ported, so `has_target` is always false. Ammo is the first ammoType stack,
+  where vanilla's `ammoItem` is sticky.
+- Telephone in_call is polled. A state change runs MarkDirtyForceUpdateOutputs, but vanilla also
+  runs it on same-state sets and skips it in SetPhoneStateWithPlayer.
+- ReactiveTarget is missing the turret collider path, turretDamageScale, and the moving colliders.
+  The bullseye/knockdown effects use the bullseye bone. The ammo/parent/fuel mirrors run once per
+  frame, where vanilla reads them live.
+- CommandBlock's console run is a TODO.
+
 ## io31 (branch fix-io31, worktree rf-io6)
 
 Goal-3 gaps at the start (decompile vs ours):
