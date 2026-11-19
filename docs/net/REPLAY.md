@@ -418,6 +418,14 @@ with `save_rt`; the rest keep the free clock), the sim steps only on vanilla's f
   round trip waits a frame (0.125 s at the save hitch); a split frame takes `now − prev` as dt;
 - the end save keeps its exact step: saved timers run on the world clock, which runs ahead of
   the packets' clock by ours' late window opening (loot-countdown: 72 ms).
+Without the opt-in the recorded frames still hold the hurt triggers' 1 Hz ticks
+(`vehicle::hurt::ticks`) off a free step strictly between two vanilla frames at most one free
+step apart (`grid::between_frames`): vanilla ran that invoke in the later frame, after its
+packets (deaths4-sleeperwound-s23: the kick at 388.3116 before the hurt due 388.3115). Moving
+whole free steps onto the packet's frame instead was tried (gatherfarm29): it reordered sends
+from the first second in inv5-beartrap-s31 (66→132 differ) and deaths-woundroll-s15's ballista
+dts (27→345 probes≠). Hitch frames are left alone: ours' timers landing just after one's start
+would move a whole hitch late (frames-siege-r2's respawn update: 37 ms).
 Regress: `frame_grid = true` under `[replay]`, or `RSF_REGRESS_FRAME_GRID=1` for a trial on all.
 Status (fix-ai10, research/ai-handover.md § fix-ai10): trial on all moves 54 entries (10 better,
 23 worse, 21 mixed; differ 7719 → 7812, state 35548 → 35777).
@@ -758,7 +766,12 @@ after the Ready that carry Entities / GroupEnter / GroupLeave, each as `+dt[phas
 g-N FL`. Ours' clock start is server.log's `vanilla clock` line; vanilla's Ready is estimated
 from the `enter_games_by_user` pin. Vanilla's stamps are raw wall time: when its phases differ
 from the `pinned phase` line while ours' equal it, Time.time lagged during the join (the warp),
-not a grid bug (livestock-herd: vanilla handled the Ready 69 ms late). Code: `joins.rs`.
+not a grid bug (livestock-herd: vanilla handled the Ready 69 ms late). Frames are send gaps over
+4 ms, so one long vanilla frame can print as two: siege-wire-s3 user 1's `g-140` / `g-88 g+564`
+is one `UpdateSubscriptions` (removes then adds, nothing between, a 20 ms stall mid-loop), and
+frames-siege-r2 user 1's `g+464 g-43` / `e916 FL` one 34 ms frame (its `frames` record). `--ids`
+lists the entities only one side sent within the span, by prefab, each `id+t gGROUP[layer:x,z]
+^parent` (the group its Entities carried). Code: `joins.rs`.
 
 ## Order canaries (`+rsf.canary`, `regress run --canary`)
 

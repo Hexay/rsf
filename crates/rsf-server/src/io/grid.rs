@@ -58,6 +58,15 @@ impl Grid {
     }
 }
 
+/// [`Grid::recycler_required_stage`] also before the grid installs (a fresh world's map
+/// recyclers spawn before PostServerLoad; `RecyclerConfig` is an asset, there already).
+pub fn recycler_required_stage(world: &World, ty: i32) -> i32 {
+    match world.get_resource::<Grid>() {
+        Some(g) => g.recycler_required_stage(ty),
+        None => load_config(world).1.iter().find(|r| r.0 == ty).map_or(0, |r| r.1),
+    }
+}
+
 fn layout(b: &[u8]) -> Option<Vec<Range<usize>>> {
     (b.len() >= 4).then(|| std::iter::once(0..4).collect())
 }

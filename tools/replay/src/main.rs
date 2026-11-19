@@ -25,6 +25,7 @@
 //! `replay --build-info`: `{commit, dirty, profile}` as built (botfarm's binary archive).
 
 mod aicmp;
+mod bootpins;
 mod aim_ticks;
 mod align;
 mod allow;
@@ -139,6 +140,7 @@ fn main() -> ExitCode {
         Some("randdiff") => return randdiff::main(&args[1..]),
         Some("aicmp") => return aicmp::main(&args[1..]),
         Some("spawndiff") => return spawndiff::main(&args[1..]),
+        Some("bootpins") => return bootpins::main(&args[1..]),
         Some("firstdiv") => return firstdiv::main(&args[1..]),
         Some("joins") => return joins::main(&args[1..]),
         Some(sub @ ("probes" | "watch")) => return decode::main(sub, &args[1..]),

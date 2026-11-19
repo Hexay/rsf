@@ -23,12 +23,15 @@ pub enum Timer {
     ClearBusy,
     /// `ElevatorLift.ClearDirection`
     ClearDirection,
+    /// `ElevatorStatic.ClearPowerOutput`
+    ClearPowerOutput,
 }
 
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
         Timer::ClearBusy => clear_busy(world, e),
         Timer::ClearDirection => clear_direction(world, e),
+        Timer::ClearPowerOutput => super::statics::clear_power_output(world, e),
     }
 }
 
@@ -102,10 +105,14 @@ crate::probe::inventory::submit! { crate::probe::Port("Elevator.RequestMoveLiftT
 
 /// [`request_move_lift_to`] without its probe: the move's duration when it starts.
 fn move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
-    if crate::plugins::device_hooks::elevator_move(world, e, target) || ctx::has(world, e, BUSY) || !ctx::has(world, e, RESERVED8) || target < 0 || target > floor(world, e) {
+    let is_static = super::statics::is_static(world, e);
+    if crate::plugins::device_hooks::elevator_move(world, e, target) || ctx::has(world, e, BUSY) || !(is_static || ctx::has(world, e, RESERVED8)) || target < 0 || target > floor(world, e) {
         return None;
     }
     if lift_position_to_floor(world, e) == target {
+        if is_static {
+            super::statics::open_doors_at_floor(world, e, target);
+        }
         return None;
     }
     let l = lift_of(world, e)?;
@@ -117,6 +124,9 @@ fn move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
     let phys = world.get_resource::<crate::physics::Physics>()?;
     if !phys.game().line_of_sight(from, to, LOS_MASK, 0.0, 0.0, None) {
         return None;
+    }
+    if is_static {
+        super::statics::on_move_begin(world, e);
     }
     let speed = super::field_f32(world, e, "LiftSpeedPerMetre", 1.0);
     let delay = super::field_f32(world, e, "LiftMoveDelay", 0.0);
@@ -146,6 +156,9 @@ pub fn clear_busy(world: &mut World, e: Entity) {    ctx::set(world, e, BUSY, fa
     }
     for x in super::broadcast(world, e) {
         ctx::set(world, x, BUSY, false);
+    }
+    if super::statics::is_static(world, e) {
+        super::statics::clear_busy(world, e);
     }
 }
 

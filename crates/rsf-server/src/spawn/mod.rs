@@ -33,6 +33,10 @@ pub trait SpawnRng {
     fn range_i(&mut self, min: i32, max: i32) -> i32;
     /// The vanilla method (`Type.Method`) the next draws are made in.
     fn site(&mut self, _site: &'static str) {}
+    /// A new call of `site` begins (a pinned recording's previous call of it ends here).
+    fn enter(&mut self, site: &'static str) {
+        self.site(site);
+    }
 }
 
 /// `TerrainMeta` and `UnityEngine.Physics` as spawning sees them.

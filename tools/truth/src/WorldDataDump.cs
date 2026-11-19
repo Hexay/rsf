@@ -126,7 +126,25 @@ namespace Rsf.Truth
 
         private static List<object> Populations(Ser ser, SpawnPopulationBase[] pops) =>
             (pops ?? new SpawnPopulationBase[0]).Where(p => p != null)
-                .Select(p => (object)ser.Expand(p))
+                .Select(p => Population(ser, p))
                 .ToList();
+
+        /// <summary>The population plus <c>prefabWeights</c>: per loaded prefab (protected
+        /// <c>Prefabs</c>, Initialize's order) PrefabParameters.Count (null = none: weight 1) and
+        /// PrefabWeight.Scale when active in this era (DensitySpawnPopulation.UpdateWeights).</summary>
+        private static object Population(Ser ser, SpawnPopulationBase p)
+        {
+            var o = ser.Expand(p);
+            var prefabs = (Prefab<Spawnable>[])HarmonyLib.AccessTools.Field(typeof(SpawnPopulationBase), "Prefabs").GetValue(p);
+            o["prefabWeights"] = prefabs?.Select(pr =>
+            {
+                var w = Out.Obj();
+                w["name"] = pr.Name;
+                w["count"] = pr.Parameters != null ? (object)pr.Parameters.Count : null;
+                w["scale"] = pr.Weight != null && pr.Weight.IsActiveInEra() ? (object)pr.Weight.Scale : null;
+                return (object)w;
+            }).ToList();
+            return o;
+        }
     }
 }

@@ -2,7 +2,7 @@
 //! lift on a rising edge, input 2 powers the shaft (`Reserved8` = `HasPowerInput`, then every
 //! linked floor's: the host's `RefreshPowerStatus`).
 
-use crate::graph::{Io, RESERVED8, Send};
+use crate::graph::{Io, RESERVED3, RESERVED8, Send};
 use crate::kind::Kind;
 use crate::trace::{int, traced};
 
@@ -18,6 +18,13 @@ pub const CONSUMPTION: i32 = 5;
 pub struct Elevator {
     /// `previousPowerAmount`
     pub previous_power_amount: [i32; 3],
+    /// ElevatorStatic (monument shafts).
+    pub is_static: bool,
+}
+
+/// port: ElevatorStatic.GetPassthroughAmount — 1 while `LiftRecentlyArrived` (Reserved3).
+pub fn static_get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
+    traced(io, "ElevatorStatic.GetPassthroughAmount", Some(id), || vec![("outputSlot", int(slot))], |io| i32::from(io.n(id).has(RESERVED3)))
 }
 
 fn prev(io: &Io, id: u64) -> [i32; 3] {

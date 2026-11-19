@@ -7,7 +7,6 @@ use rsf_physics::{Vec3, v3};
 use super::{Networkable, Transform};
 use crate::base::flags::RESERVED1;
 use crate::deployable::ctx;
-use crate::deployable::elevator::Elevator;
 
 fn pos(world: &World, e: Entity) -> Vec3 {
     world.get::<Transform>(e).map_or(Vec3::ZERO, |t| t.position.into())
@@ -30,10 +29,7 @@ pub fn update_floor_positions(world: &mut World, placed: &[Entity]) {
             .map(|(q, e)| (q.y, e))
             .collect();
         below.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for (i, &(_, e)) in below.iter().enumerate() {
-            world.entity_mut(e).insert(Elevator { floor: i as i32, lift: None });
-        }
-        world.entity_mut(top).insert(Elevator { floor: below.len() as i32, lift: None });
+        crate::deployable::elevator::statics::set_shaft(world, top, below.into_iter().map(|(_, e)| e).collect());
     }
 }
 
