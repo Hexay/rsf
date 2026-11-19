@@ -52,6 +52,7 @@ own world, truth, names, colliders and `--server "+rsf.building …"`, as `task 
 | Which entity was taken, spawned, parented, placed or killed differently? | `replay spawndiff` (§ Spawn stream) |
 | What is entity X's / a static's value each frame on both sides, and where does it first differ? | `RSF_WATCH='ids=…;prefab=…;statics=…;fields=…'` on repro up/run (and on the replay), then `replay statediff --watch <vanilla dir> <replay out> [--skip …] [--around N --ent id --field path]` (§ Watch) |
 | Who calls X, and what do X's callees see, on both sides? | probes.toml `stack = N` + `callees = 1` (botfarm/repro expand it; `within` scopes the children), and on ours `--server "+rsf.trace F"` for #[hit]-only fns: one repro run + one replay (PROBES.md § Call chains, § Trace) |
+| When did each join's EnterGame(s) and update frames run, ours vs vanilla, on one clock? | `replay joins <last-pid dir>` (§ Joins) |
 | At which frame, in which stream, do two runs first part? | `replay firstdiv` (§ First divergence) |
 | Where does a replay window first part from vanilla, in draws or a watched value? | `replay firstdiv <window dir> <replay out \| last-<pid>>` (§ First divergence) |
 | A watched value's or static's whole series, or every frame it differs? | `replay statediff --watch … --series all\|diff [--static P \| --ent id --field P] [--max N]` (§ Watch) |
@@ -663,6 +664,17 @@ Not merged in: probes, invoke registrations. A regress run writes `randlog.jsonl
 `watch.jsonl` under `RSF_WATCH`, so `firstdiv out/regress/<entry> out/regress/<entry>/last-<pid>`
 names the first draw (and watched value) that parts from vanilla. Code: `firstdiv.rs`,
 `spawndiff/first.rs`, `statediff/watch/mod.rs` (`firsts`).
+
+## Joins (`replay joins`)
+
+`replay joins <run dir> [--tap F] [--span S]` (run dir = `out/regress/<entry>/last-<pid>`; tap
+defaults to its parent's `tap.jsonl`): per player join, vanilla's and ours' (paired by userid and
+occurrence) Ready on the pins' clock, FinishLoading sends (one per EnterGame) and the frames
+after the Ready that carry Entities / GroupEnter / GroupLeave, each as `+dt[phase ms] eN g+N
+g-N FL`. Ours' clock start is server.log's `vanilla clock` line; vanilla's Ready is estimated
+from the `enter_games_by_user` pin. Vanilla's stamps are raw wall time: when its phases differ
+from the `pinned phase` line while ours' equal it, Time.time lagged during the join (the warp),
+not a grid bug (livestock-herd: vanilla handled the Ready 69 ms late). Code: `joins.rs`.
 
 ## Order canaries (`+rsf.canary`, `regress run --canary`)
 
