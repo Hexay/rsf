@@ -107,6 +107,9 @@ fn hand_fns(text: &str) -> Result<BTreeSet<String>, String> {
 }
 
 pub fn main(args: &[(String, String)]) -> Result<(), String> {
+    if let Some((_, system)) = args.iter().rev().find(|a| a.0 == "vectors") {
+        return crate::probes_vectors::main(system, args);
+    }
     let get = |k: &str, d: &str| args.iter().rev().find(|a| a.0 == k).map_or(d.to_owned(), |a| a.1.clone());
     let read = |p: &str| std::fs::read_to_string(p).map_err(|e| format!("{p}: {e}"));
     let ledger_path = get("ledger", "out/ledger/26139947.json");

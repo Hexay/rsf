@@ -21,6 +21,9 @@ internal sealed class MethodFacts
     /// <summary>Convar member key (<c>Type::member</c>, or the accessor's method key) → convar name.</summary>
     private readonly Dictionary<string, string> _convars = new();
 
+    /// <summary>Every field key seen so far → its definition (for <see cref="FieldFacts"/>).</summary>
+    public Dictionary<string, FieldDefinition> Defs { get; } = new(StringComparer.Ordinal);
+
     public MethodFacts(LoadedBuild b, IEnumerable<ConvarRow> convars)
     {
         _b = b;
@@ -59,6 +62,7 @@ internal sealed class MethodFacts
         if (LoadedBuild.TryResolve(fr) is not { } def || def.Module.Assembly.Name.Name != Closure.GameAssembly || def.HasConstant) return;
         if (IlHasher.IsGenerated(def) || IlHasher.IsGenerated(def.DeclaringType)) return;
         var key = IlHasher.Normalize(def.DeclaringType.FullName) + "::" + def.Name;
+        Defs.TryAdd(key, def);
         if (_convars.TryGetValue(key, out var cv)) f.Convars.Add(cv);
         switch (op)
         {

@@ -144,6 +144,11 @@ method (all overloads, plus the subclasses' overrides).
   decomp `file:line` (text search of the ilspycmd project, overload by parameter count; a file
   without a line = not found); fields read/written (`ldflda` = both); RNG draw sites (calls into
   UnityEngine.Random, System.Random, SeedRandom, Unity.Mathematics.Random); convars read.
+  Instance reads are `Reads`, static ones (`ldsfld`) `Statics`.
+- `Fields` (json only): every field read, classified for `replay probes-gen --vectors`
+  (`Packet/FieldFacts.cs`): `Entity` (declared on a BaseNetworkable), `Edge` (holds entities),
+  `Simple` (the tap encodes it), `Saved` (some `Save(SaveInfo)` reads it, callees to depth 2 incl.
+  overrides of callvirts). `<Type.Method>` and system names may be comma-separated.
 - The md never quotes the decompile; out/ is gitignored.
 
 ## census
