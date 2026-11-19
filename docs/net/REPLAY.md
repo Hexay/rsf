@@ -39,6 +39,26 @@ own world, truth, names, colliders and `--server "+rsf.building …"`, as `task 
 25675327 session. The handshake sends vanilla's GiveUserInformation with our `rsf_net::PROTOCOL`
 (2634-era sessions still join); the generated codecs are the current build's (docs/proto/PROTO-PIPELINE.md).
 
+## Which tool
+
+| Question | Tool (section) |
+|---|---|
+| Which client action first diverges from vanilla, and why did ours reject it? | `replay` report, `rsf_server::validate` lines (§ How it works) |
+| Did my change move regress entries? | `regress run <entries>` (§ Regression set) |
+| Which master commit made an entry fail? | `tools/regress-bisect.sh` (§ Bisect) |
+| Which pin of a failed merge wave moved an entry, and which of its commits? | `tools/wave-attrib.sh` (§ Wave attribution) |
+| Entries moved by 1–3 after a change: which draws changed? | `replay randdiff <A> <B>` (§ Draw log) |
+| Which vanilla draw sites does ours miss or move? | `replay randdiff <vanilla> <ours>` (§ Draw log) |
+| Which entity was taken, spawned, parented, placed or killed differently? | `replay spawndiff` (§ Spawn stream) |
+| What is entity X's / a static's value each frame on both sides, and where does it first differ? | `RSF_WATCH='ids=…;prefab=…;statics=…;fields=…'` on repro up/run (and on the replay), then `replay statediff --watch <vanilla dir> <replay out> [--skip …] [--around N --ent id --field path]` (§ Watch) |
+| Who calls X, and what do X's callees see, on both sides? | probes.toml `stack = N` + `callees = 1` (botfarm/repro expand it; `within` scopes the children), and on ours `--server "+rsf.trace F"` for #[hit]-only fns: one repro run + one replay (PROBES.md § Call chains, § Trace) |
+| At which frame, in which stream, do two runs first part? | `replay firstdiv` (§ First divergence) |
+| Which saved field differs at the end of a window? | `replay statediff` (§ World-state diff) |
+| Is a result iteration-order dependent? | `regress run --canary` (§ Order canaries) |
+| Is our port of a pure/native vanilla fn bit-exact, and on which inputs does it differ? | `data/oracle/<name>.toml` + `SERVER_DIR=<clone> task oracle:run`, then `task oracle` (TRUTH-EXTRACTOR.md § Oracle) |
+
+## Output
+
 Exit 0 when no life diverges (allow-listed differences aside), 1 otherwise, 2 on bad input. Per
 life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-server.log` (every
 `rsf_server` line at debug, unix times) and `life<N>-pins.json` (the server's `+rsf.pins`).
@@ -502,6 +522,26 @@ replay at a time, so no gate lock. Every binary is judged by this checkout's `da
 ERROR (an old binary on a newer bake or toml) skips that step. Output: `FIRST BAD <sha> <subject>`
 and the entry's `report.txt` diff, last good vs first bad (`DIFF_LINES`, 80).
 
+### Wave attribution (`tools/wave-attrib.sh`)
+
+```
+tools/wave-attrib.sh out/merge-wave/<stamp> [--merged SHA] [--entries "a b"] [--no-bisect]
+```
+For a failed merge wave: the merged sha is build.txt's `gate <sha>` (else `--merged`), the base
+and pin shas come from its first-parent merges named by the wave's `merge-*.txt`, the entries are
+regress.txt's FAIL/ERROR/MISSING less trailer-accepted ones. It builds base, merged and base + each
+pin (fixed-date merges in worktree `../rf-attrib`, `git reset -q --hard` before every checkout;
+build lock, `nice -n 10`, `-j 4`, one at a time) and caches binaries by their inputs' tree ids
+(BIN_PATHS above) in `out/attrib/bin/<key>/replay` (`out/bin/<sha>` is used when there). Every
+binary runs the entries with `regress run -j 2` (no gate lock, no `--update`) in worktree
+`../rf-attrib-judge` at the merged tree, so all are judged by the failing tree's tomls; an entry
+that timed out is re-run once alone. A pin moves an entry when its numbers differ from base's.
+A pin that alone moves some entries is bisected over its first-parent commits (base..pin, steps
+grouped like regress-bisect, each built as base + the step's first commit; bad = any of those
+entries FAILs; numbers off base's are no test: earlier commits move entries the other way). Output: `<wave>/attribution-auto.md` (table of the fields that
+differ from base, verdict per entry, bisect steps), runs and logs in `out/attrib/<stamp>/`.
+Background it: a 3-pin wave with a bisect is ~1 h when nothing is cached.
+
 ## Draw log (`+rsf.randlog`, `replay randdiff`)
 
 Every `rand::` draw of ours goes to `+rsf.randlog <path>` in rand.jsonl's shape plus `gen`
@@ -548,6 +588,34 @@ truth `mapentities.json` in that order (`entity/map_entities.rs`; one world's, t
 own boot). Boot also covers modular cars' chassis/`GiveUIDs`/module items
 (`vehicle/modular_load.rs`); deep-sea boats' `LootFill` needs truth `lootfill.json`
 (`loot/fill.rs`).
+
+**Parent and position** (`spawndiff/lineage.rs`): paired entity takes compare their parent at the
+end of the spawn frame (vanilla's parent id through the pairing's id map) and, for roots on both
+sides, their position beyond `--pos-tol` (0.01 m; bit-unequal ones within it are counted with max
+ulps). Kinds: `unparented in ours`, `parented only in ours`, `other parent` (also what a
+same-label spawn order swap looks like), then later reparents. Both logs write
+`{"ev":"parent","f"|"frame","id","parent"}` per SetParent of a spawned entity (tap `SetParent`
+postfix; ours `spawnlog::parented` from `children::parenting`, `parent::set_parent`,
+`farming::parent`). Vanilla's `SetParent` after `Spawn` (NPCSpawner/JunkPileWaterSpawner
+`attachToParent`) shows only through these events: on a capture before them (2026-11-18), ours-only
+parents are listed as unconfirmed and don't fail the run. Ours reads position at the end of the
+frame, vanilla at `Spawn`: NPCs that settle in their spawn frame differ by design.
+
+## First divergence (`replay firstdiv`)
+
+```
+replay firstdiv <vanilla det dir | ours A dir> <ours dir> [--offset N] [--pos-tol M] [--names F]
+```
+Every frame-stamped stream both dirs hold, each stream's first divergence by frame, then the
+earliest with a few records around it. Streams: `det-spawns.jsonl` (takes, parent, position,
+reparent, kills: § Spawn stream) and draws (vanilla's `det-rand.jsonl` census against ours'
+`randlog.jsonl`, or two of ours' randlogs: § Draw log). A/B mode (the first dir has
+`randlog.jsonl`, no census) defaults `--offset` to 0. Replay windows' vanilla `rand.jsonl` is
+time-stamped, not framed: `randdiff` covers it. A stream is one `firstdiv::STREAMS` entry (reads
+both dirs, returns its first divergences in vanilla's frames or a skip note); next in line:
+`watch.jsonl` (per-frame entity/statics records, paired by `tt` in replay windows, by `f` +
+offset in det runs). Not yet merged in: probes, invoke registrations. Code: `firstdiv.rs`,
+`spawndiff/first.rs`.
 
 ## Order canaries (`+rsf.canary`, `regress run --canary`)
 

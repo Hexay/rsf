@@ -50,11 +50,13 @@ pub struct Live {
     pub clock: Option<tick::Clock>,
     /// The entity an anchored group rides ([`anchored`]).
     pub anchor: Option<Entity>,
+    /// The group's `attachToParent` entity (its dwelling): spawns are parented to it.
+    pub attach: Option<Entity>,
 }
 
 impl Live {
     fn new(def: Group) -> Self {
-        Self { free: vec![true; def.points.len()], def, spawned: Vec::new(), clock: None, anchor: None }
+        Self { free: vec![true; def.points.len()], def, spawned: Vec::new(), clock: None, anchor: None, attach: None }
     }
 }
 

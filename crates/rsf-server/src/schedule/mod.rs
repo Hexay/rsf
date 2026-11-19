@@ -96,6 +96,7 @@ pub fn add_schedules(world: &mut World) {
             (
                 crate::clocks::fixed::begin_frame,
                 crate::events::fixed_update,
+                crate::deployable::excavator::fixed_update,
                 crate::vehicle::engine::fixed_update,
                 crate::vehicle::mlrs::fixed_update,
                 crate::weapons::fixed_step,
@@ -132,6 +133,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::vehicle::frame,
                 crate::parent::trigger::frame,
                 crate::world::safe_zone_trigger::frame,
+                crate::plugins::zone_hooks::frame,
                 crate::vehicle::hurt::ticks,
                 crate::deployable::elevator::triggers::frame,
                 crate::io::frame,

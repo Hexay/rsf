@@ -227,9 +227,19 @@ pub fn send_position_at(world: &mut World, e: Entity, time: f32) {
     let to: Vec<ConnId> =
         subs.into_iter().filter(|&(_, v)| !occluded || v.is_none_or(|v| should_network_to(world, e, v))).map(|(c, _)| c).collect();
     let p = world.get::<Player>(e);
-    let rot = p.map_or(tf.rotation, Player::network_rotation);
-    let at = p.map_or((tf.position, None), |p| crate::parent::network_position(p, &tf));
+    let (at, rot) = match (p, parented_pose(world, e)) {
+        (Some(p), _) => (crate::parent::network_position(p, &tf), p.network_rotation()),
+        (None, Some(local)) => local,
+        (None, None) => ((tf.position, None), tf.rotation),
+    };
     send_position(&mut world.resource_mut::<Outbox>(), &to, &net, at, rot, time);
+}
+
+/// A `Parented` non-player's `localPosition`, parent id and `localRotation.eulerAngles`.
+fn parented_pose(world: &World, e: Entity) -> Option<((Vec3, Option<u64>), Vec3)> {
+    let p = world.get::<crate::weapons::world_object::Parented>(e)?;
+    let uid = world.get::<Networkable>(p.parent)?.id.0;
+    Some(((p.local_pos.into(), Some(uid)), crate::math::unity::euler_angles(p.local_rot).into()))
 }
 
 /// `at`: the local position and the parent's id while parented.

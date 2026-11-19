@@ -99,6 +99,7 @@ fn on_enter(world: &mut World, player: Entity, host: Entity, i: usize) {
     if should_parent(world, player, host, &t, false, false) {
         parent(world, player, host);
     }
+    crate::plugins::trigger_hooks::entity_enter(world, crate::plugins::trigger_hooks::TriggerKind::Parent, host, player);
     let Some(mut c) = contacts_mut(world, player) else { return };
     match c.inside.iter_mut().find(|c| c.host == host && c.trigger == i) {
         Some(c) => c.left = None,
@@ -109,6 +110,7 @@ fn on_enter(world: &mut World, player: Entity, host: Entity, i: usize) {
 /// port: TriggerParent.OnEntityLeave (a sleeper stays parented when `parentSleepers`).
 #[crate::probe::hit]
 fn leave(world: &mut World, player: Entity, host: Entity, i: usize) {
+    crate::plugins::trigger_hooks::entity_leave(world, crate::plugins::trigger_hooks::TriggerKind::Parent, host, player);
     if let Some(mut c) = contacts_mut(world, player) {
         c.inside.retain(|c| !(c.host == host && c.trigger == i));
     }

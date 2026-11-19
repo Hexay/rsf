@@ -69,6 +69,11 @@ namespace Oxide.Plugins
             arg.ReplyWith("ok");
         }
 
+        int added;
+        void OnItemAddedToContainer(ItemContainer c, Item i) { if (fill) added++; }
+        [ConsoleCommand("rsf.lootadded")]
+        void Added(ConsoleSystem.Arg arg) { arg.ReplyWith(added.ToString()); added = 0; }
+
         bool probe;
         string seen = "";
         [ConsoleCommand("rsf.lootprobe")]
@@ -120,6 +125,7 @@ pub(super) fn fill(h: &mut Harness) {
     let id = super::barrel(h, 50.0);
     assert_eq!(contents(h, id).0, [(SCRAP, 8, 0), (WOOD, 300, 42)], "the plugin's fill at ServerInit");
     assert_eq!(contents(h, id).1, 12);
+    assert_eq!(run(h, "rsf.lootadded").as_deref(), Some("2"), "the plugin's own inserts fire OnItemAddedToContainer");
 
     let e = entity(h, id).unwrap();
     crate::loot::refresh::spawn_loot(h.sim.world_mut(), e);

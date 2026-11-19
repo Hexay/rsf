@@ -87,9 +87,11 @@ pub(in super::super) fn hooks(h: &mut Harness) {
     let stacks: Vec<_> = c.items.iter().map(|i| i.amount).collect();
     // The rest's retry asks the full stack again, as MoveToContainer's recursion does.
     assert_eq!(stacks, [5, 8], "the 3 stack's max is the answer; the rest takes a slot");
+    // Per call: the give's GetIdealPickupContainer asks the loose 10; the settled placement's
+    // repeat of the 3 stack's question fires after the distinct ones.
     assert_eq!(
         run(h, "rsf.stacks").as_deref(),
-        Some("event assets/bundled/prefabs/world/event_airdrop.prefab assets/prefabs/npc/cargo plane/cargo_plane.prefab;net False;survey;split 3;max 10;enter True;enter True;split 3;max 3;max 5;")
+        Some("event assets/bundled/prefabs/world/event_airdrop.prefab assets/prefabs/npc/cargo plane/cargo_plane.prefab;net False;survey;split 3;max 10;enter True;enter True;max 10;split 3;max 3;max 5;max 3;")
     );
     assert_eq!(run(h, "rsf.stacks.on 0").as_deref(), Some("ok"));
 }

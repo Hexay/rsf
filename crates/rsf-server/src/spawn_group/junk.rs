@@ -41,11 +41,23 @@ pub fn install(world: &mut World) {
     for (_, e, prefab) in piles {
         let Some(order) = world.get_resource::<SpawnGroups>().and_then(|s| s.dwellings.get(&prefab)).map(|d| d.spawn_groups.clone()) else { continue };
         let Some(tf) = world.get::<Transform>(e).copied() else { continue };
-        let live = npc::dwelling_awake(world, prefab, tf.position, Quat::euler(tf.rotation));
+        let live = awake_attached(world, prefab, e, tf);
         let groups = order.iter().filter_map(|&g| live.get(g).copied()).collect();
         out.push(Coroutine { until: 1.0, groups, next: 0, last: None });
     }
     world.insert_resource(Coroutines(out));
+}
+
+/// The pile's groups awake (`npc::dwelling_awake`), each `attachToParent` group's on `e`.
+fn awake_attached(world: &mut World, prefab: u32, e: Entity, tf: Transform) -> Vec<usize> {
+    let live = npc::dwelling_awake(world, prefab, tf.position, Quat::euler(tf.rotation));
+    for &g in &live {
+        let l = &mut world.resource_mut::<SpawnGroups>().live[g];
+        if l.def.attach_to_parent {
+            l.attach = Some(e);
+        }
+    }
+    live
 }
 
 #[crate::probe::hit]
@@ -61,7 +73,7 @@ pub fn spawned(world: &mut World, e: Entity) -> Vec<usize> {
     }
     let order = world.get_resource::<SpawnGroups>().and_then(|s| s.dwellings.get(&prefab)).map(|d| d.spawn_groups.clone());
     let Some(tf) = world.get::<Transform>(e).copied() else { return Vec::new() };
-    let live = npc::dwelling_awake(world, prefab, tf.position, Quat::euler(tf.rotation));
+    let live = awake_attached(world, prefab, e, tf);
     if !info.is("GhostShip") {
         let timeout = 1800.0 + crate::rand::unpinned_range(world, "JunkPile.StartTimeout", -30.0, 30.0);
         invoke_randomized(world, e, "JunkPile.TimeOut", timeout, -1.0, 0.0);

@@ -23,6 +23,15 @@ pub struct Take {
     pub what: String,
     pub site: String,
     pub pos: Option<[f32; 3]>,
+    /// At the end of the spawn's frame: vanilla's `parent` events of that frame override the spawn's.
+    pub parent: u64,
+}
+
+/// A `parent` event after its entity's spawn frame.
+#[derive(Debug, Clone)]
+pub struct Reparent {
+    pub frame: i64,
+    pub id: u64,
     pub parent: u64,
 }
 
@@ -38,6 +47,9 @@ pub struct Stream {
     /// Save records: id → prefab.
     pub loads: HashMap<u64, u32>,
     pub kills: Vec<Kill>,
+    pub reparents: Vec<Reparent>,
+    /// The stream has `parent` events at all (vanilla captures before them don't).
+    pub parent_events: bool,
     /// Vanilla's short prefab names, by prefab id.
     pub names: HashMap<u32, String>,
 }
@@ -63,6 +75,7 @@ struct Line {
 }
 
 struct Spawn {
+    frame: i64,
     prefab: u32,
     pos: Option<[f32; 3]>,
     parent: u64,
@@ -86,7 +99,14 @@ pub fn load(path: &Path, offset: i64, frames: i64) -> Result<Stream, String> {
         }
         match l.ev.as_str() {
             "uid" => uids.push((l.id, frame, l.what, l.site)),
-            "spawn" => _ = spawns.entry(l.id).or_insert(Spawn { prefab: l.prefab, pos: l.pos, parent: l.parent, load: l.load }),
+            "spawn" => _ = spawns.entry(l.id).or_insert(Spawn { frame, prefab: l.prefab, pos: l.pos, parent: l.parent, load: l.load }),
+            "parent" => {
+                s.parent_events = true;
+                match spawns.get_mut(&l.id) {
+                    Some(sp) if sp.frame == frame => sp.parent = l.parent,
+                    _ => s.reparents.push(Reparent { frame, id: l.id, parent: l.parent }),
+                }
+            }
             "kill" => s.kills.push(Kill { frame, prefab: l.prefab }),
             _ => {}
         }

@@ -53,9 +53,11 @@ pub(super) fn pinned_point(world: &mut World, player: Entity, seat: Entity) -> O
 }
 
 /// port: BaseMountable.DismountAllPlayers (from `DoServerDestroy`, `OnDied`, a vine's
-/// `ProcessMovement`) — `DismountPlayer` (a replay compares with the point vanilla used).
+/// `ProcessMovement`) — `DismountPlayer` (a replay compares with the point vanilla used); a
+/// boat's `OnDismountAll` first (BaseVehicle's override).
 #[crate::probe::hit]
 pub fn dismount_all_players(world: &mut World, seat: Entity) {
+    crate::spawn_group::boat_ai::kill_all_remaining_scientists(world, seat);
     let Some(player) = mounted_on(world, seat) else { return };
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
     let res = match outcome(world, userid, false) {

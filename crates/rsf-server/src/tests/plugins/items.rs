@@ -31,6 +31,7 @@ namespace Oxide.Plugins
         void OnItemAddedToContainer(ItemContainer container, Item item)
         {
             if (container.playerOwner != null) seen += "added " + item.info.shortname + " " + item.amount + ";";
+            else if (container.entityOwner is LootableCorpse) seen += "corpse " + item.info.shortname + " " + item.amount + ";";
         }
 
         void OnItemRemovedFromContainer(ItemContainer container, Item item)
@@ -59,6 +60,16 @@ namespace Oxide.Plugins
 "#;
 
 const STONES: i32 = -2_099_697_608;
+
+/// livestock.rs's cow + the player corpse prefab (damage_fixture.rs's, unprotected).
+pub(super) fn patch_truth(files: &mut [String]) {
+    super::super::livestock::patch_truth(files);
+    let mut e: Vec<serde_json::Value> = serde_json::from_str(&files[1]).unwrap();
+    e.push(serde_json::json!({"prefabID": super::super::damage_fixture::CORPSE, "path": "assets/prefabs/player/player_corpse.prefab",
+        "type": "PlayerCorpse", "typeChain": ["PlayerCorpse", "LootableCorpse", "BaseCorpse", "BaseCombatEntity", "BaseEntity"],
+        "fields": {"startHealth": 100.0}}));
+    files[1] = serde_json::Value::Array(e).to_string();
+}
 
 pub(super) fn hooks(h: &mut Harness) {
     let p = player(h, 1);
@@ -95,6 +106,13 @@ pub(super) fn hooks(h: &mut Harness) {
     assert_eq!(crate::plugins::action_hooks::find_burnable(w, fire), Some(fuel.uid), "OnFindBurnable's Item is the mirrored wood");
     container_use(h, fire, fuel.uid);
     can_accept(h, p);
+}
+
+/// LootableCorpse.SetUpContainerFromSource at a death: each item leaves the player's container, then
+/// lands in the corpse's (spawn.rs `die_and_respawn`).
+pub(super) fn corpse_moves(h: &mut Harness) {
+    let seen = run(h, "rsf.items").unwrap_or_default();
+    assert!(seen.contains("removed rock;corpse rock 1;removed torch;corpse torch 1;"), "{seen}");
 }
 
 /// OnItemUse on a storage's item (a vehicle storage's UseItem, here on a campfire's wood): the

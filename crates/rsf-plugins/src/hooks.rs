@@ -255,6 +255,13 @@ hooks! {
     OnExcavatorSuppliesRequest,
     OnExcavatorSuppliesRequested,
     OnTurretToggle,
+    OnEntitySaved,
+    OnPlayerColliderEnable,
+    OnEntityLeave,
+    CanAffordToPlace,
+    OnClientAuth,
+    OnNpcTarget,
+    OnPlayerSetInfo,
 }
 
 const WORDS: usize = 4;

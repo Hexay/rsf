@@ -14,7 +14,7 @@ use bevy_ecs::world::DeferredWorld;
 pub use defs::ConditionalDefs;
 
 use super::{Block, Placed};
-use crate::entity::bounds::rotation_of;
+use crate::entity::bounds::instantiate_rotation;
 use crate::entity::colliders::{EntityColliders, owner, remove_colliders};
 use crate::entity::{NetworkDirty, Networkable, Transform};
 use crate::physics::Physics;
@@ -114,7 +114,7 @@ fn rebuild_colliders(world: &mut World, e: Entity, skin_id: u32, models: Option<
     ) else {
         return;
     };
-    let (pos, rot) = (rsf_physics::Vec3::from(tf.position), rotation_of(world, e));
+    let (pos, rot) = (rsf_physics::Vec3::from(tf.position), instantiate_rotation(world, e));
     let mut parts = Vec::new();
     phys.library.instantiate(skin_id, pos, rot, rsf_physics::Vec3::ONE, owner(net.id), &mut parts);
     for (i, m) in models.unwrap_or_default().iter().enumerate().take(64) {

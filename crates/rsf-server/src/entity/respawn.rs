@@ -124,7 +124,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
     super::colliders::refresh_due(world, e, true);
     let shape = super::colliders::PlayerShape::of(world, e);
     world.entity_mut(e).insert(shape);
-    super::colliders::add_colliders(world, e);
+    crate::plugins::player_hooks::enable_player_collider(world, e);
     crate::metabolism::reset(world, e);
     switch_group(world, e, LIMBO_GROUP);
     player_init(world, e, conn, &who);
@@ -190,7 +190,7 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     super::colliders::remove_colliders(world, e);
     // Vanilla's EnablePlayerCollider sees Wounded already cleared (ours: on_respawn_at, later).
     world.entity_mut(e).insert(super::colliders::PlayerShape::Standing);
-    super::colliders::add_colliders(world, e);
+    crate::plugins::player_hooks::enable_player_collider(world, e);
     super::tick_history::reset(world, e);
     super::antihack::respawn(world, e);
     super::estimated::reset(world, e);
@@ -228,6 +228,7 @@ pub fn start_sleeping(world: &mut World, e: Entity) {
         inv.next_update = None;
     }
     crate::loot::panel::clear(world, e);
+    crate::plugins::player_hooks::player_collider_enable(world, e);
     // botColliderWorkQueue.Remove → OnRemoved (called for any player) → forced refresh: lying down.
     super::colliders::refresh_player_collider(world, e);
 }

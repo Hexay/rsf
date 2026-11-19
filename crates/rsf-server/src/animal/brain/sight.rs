@@ -77,7 +77,7 @@ impl Grids {
 pub fn perceive(world: &mut World, e: Entity, ai: &Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64) {
     if parts.bite_at.is_some_and(|t| now >= t) {
         parts.bite_at = None;
-        if let Some(t) = target_facts(world, ai, &parts.senses).map(|f| f.id) {
+        if let Some(t) = target_facts(world, e, ai, &parts.senses).map(|f| f.id) {
             super::bite::do_damage(world, e, t, &super::bite::params(&parts.prefab), pose);
         }
     }
@@ -86,20 +86,32 @@ pub fn perceive(world: &mut World, e: Entity, ai: &Ai, grids: &Grids, parts: &mu
     }
     let Some(me) = me(world, e, pose, now) else { return };
     let near = grids.near(me.position, parts.sight.params.long_rect[2]);
-    let mut sw = ServerSight { world, ai };
+    let asked = near.iter().copied().filter(|&id| id != me.id).chain(parts.senses.target);
+    super::npc_target::ask(world, ai, e, &parts.senses, asked.collect::<Vec<_>>(), now);
+    let mut sw = ServerSight { me: Some(e), ..ServerSight::new(world, ai) };
     parts.sight.tick(&mut parts.senses, &mut sw, &me, &near);
 }
 
 /// The senses' target's facts, when it can still be targeted (else the tick's `FindTarget`
 /// clears it).
-pub fn target_facts(world: &World, ai: &Ai, senses: &Senses) -> Option<Facts> {
-    let f = ServerSight { world, ai }.facts(senses.target?)?;
-    senses.can_target(Some(&f), world.resource::<crate::sim::SimTime>().now.as_secs_f64()).then_some(f)
+pub fn target_facts(world: &mut World, e: Entity, ai: &Ai, senses: &Senses) -> Option<Facts> {
+    let now = world.resource::<crate::sim::SimTime>().now.as_secs_f64();
+    super::npc_target::ask(world, ai, e, senses, senses.target, now);
+    let f = ServerSight { me: Some(e), ..ServerSight::new(world, ai) }.facts(senses.target?)?;
+    senses.can_target(Some(&f), now).then_some(f)
 }
 
 pub struct ServerSight<'w> {
     pub world: &'w World,
     pub ai: &'w Ai,
+    /// The perceiving brain: its OnNpcTarget answers (`npc_target`).
+    pub me: Option<Entity>,
+}
+
+impl<'w> ServerSight<'w> {
+    pub fn new(world: &'w World, ai: &'w Ai) -> Self {
+        Self { world, ai, me: None }
+    }
 }
 
 impl ServerSight<'_> {
@@ -135,6 +147,7 @@ impl SightWorld for ServerSight<'_> {
             in_safe_zone: crate::world::safe_zone_trigger::entity_in_safe_zone(w, e),
             team: self.team(e),
             position: [pos.x, pos.y, pos.z],
+            plugin_refused: self.me.is_some_and(|me| super::npc_target::refused(w, me, id)),
         })
     }
 

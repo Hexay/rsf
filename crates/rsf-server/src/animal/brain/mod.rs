@@ -10,6 +10,7 @@ mod death;
 mod env;
 mod host;
 mod hurt;
+mod npc_target;
 mod place;
 mod restore;
 mod sight;

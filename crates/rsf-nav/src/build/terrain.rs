@@ -81,20 +81,36 @@ fn alpha_row(al: &Layer<'_, u8>, ax: &Axis, row: (usize, usize, f32), x: f32) ->
     (((b1 - b0) * f64::from(t) + b0 - a) * f64::from(wz) + a) as f32
 }
 
+/// `DeepSeaManager.DeepSeaBounds` (centre (−5900, 0, 0), size 4000).
+pub const DEEP_SEA_MIN: [f32; 2] = [-7900.0, -2000.0];
+pub const DEEP_SEA_SIZE: f32 = 4000.0;
+
+/// port: DeepSeaManager.IsInsideDeepSea at y 0 (`Bounds.Contains`).
+pub fn inside_deep_sea(x: f32, z: f32) -> bool {
+    (x + 5900.0).abs() <= 2000.0 && z.abs() <= 2000.0
+}
+
+/// `TerrainHeightMap.CreateSampler(deepSea)`'s frame: `DeepSeaBounds` in xz, the map's y.
+pub fn deep_sea_meta(m: &TerrainMeta) -> TerrainMeta {
+    TerrainMeta { position: [DEEP_SEA_MIN[0], m.position[1], DEEP_SEA_MIN[1]], size: [DEEP_SEA_SIZE, m.size[1], DEEP_SEA_SIZE] }
+}
+
 /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.ExtractTerrainGeometry
 /// Heightmap vertices of the `tile`-metre square at `corner` (y ignored), skipping holes (height
-/// < −1) and alpha-cut texels (< 0.1). TODO: deep-sea heights (`DeepSeaManager.IsInsideDeepSea`).
-pub fn extract(h: &Layer<'_, i16>, al: &Layer<'_, u8>, m: &TerrainMeta, corner: [f32; 3], tile: i32, verts: &mut Vec<V3>, tris: &mut Vec<i32>) {
+/// < −1) and alpha-cut texels (< 0.1). `h` is sampled over `m` (the map, or the deep sea's own
+/// heightmap over `deep_sea_meta`), the alpha map always over `am`, the map's.
+#[allow(clippy::too_many_arguments)]
+pub fn extract(h: &Layer<'_, i16>, m: &TerrainMeta, al: &Layer<'_, u8>, am: &TerrainMeta, corner: [f32; 3], tile: i32, verts: &mut Vec<V3>, tris: &mut Vec<i32>) {
     let n = (tile + 1) as usize;
     let mut idx = vec![-1i32; n * n];
     let (hl, al_len) = ((h.res - 1) as f32, (al.res - 1) as f32);
     let (hx, hz) = (Axis::new(hl, m.position[0], m.size[0]), Axis::new(hl, m.position[2], m.size[2]));
-    let one_over = [1.0 / m.size[0], 1.0 / m.size[2]];
+    let one_over = [1.0 / am.size[0], 1.0 / am.size[2]];
     let alpha_axis = |o: f32, k: f32| {
         let scale = (f64::from(k) * f64::from(al_len)) as f32;
         Axis { scale, base: (-f64::from(o) * f64::from(scale)) as f32 }
     };
-    let (ax, az) = (alpha_axis(m.position[0], one_over[0]), alpha_axis(m.position[2], one_over[1]));
+    let (ax, az) = (alpha_axis(am.position[0], one_over[0]), alpha_axis(am.position[2], one_over[1]));
     let mut k = 0;
     for i in 0..n {
         let z = (f64::from(corner[2]) + i as f64) as f32;

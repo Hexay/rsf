@@ -9,7 +9,7 @@ static unsafe class PlayerHooks
     [
         "OnPlayerLootEnd", "OnPlayerInput", "OnPlayerVoice", "CanUseLockedEntity", "OnItemAction", "OnLootSpawn",
         "OnItemCraft", "OnItemCraftFinished", "CanCraft", "OnItemDeployed", "OnGrowableGather", "OnPlayerRespawn",
-        "OnItemCraftCancelled", "OnPlayerTick", "OnInventoryNetworkUpdate",
+        "OnItemCraftCancelled", "OnPlayerTick", "OnInventoryNetworkUpdate", "OnPlayerColliderEnable",
     ];
 
     /// (inventory, container, updateItemContainer, type, mode): I0 = type, I1 = mode. A plugin's edit of the proto
@@ -55,10 +55,17 @@ static unsafe class PlayerHooks
             // (player, lock): the server passes the player as `other`.
             case "CanUseLockedEntity":
                 return Interface.CallHook(hook, by, target);
+            case "OnPlayerColliderEnable":
+                return player == null ? null : Interface.CallHook(hook, player, player.playerCollider);
             case "OnItemAction":
                 return OwnItem(player, a->Value) is { } item ? Interface.CallHook(hook, item, a->Text.ToString(), player) : null;
+            // Flag 1: LootFill.DelayFill, the entity's LootFill component.
             case "OnLootSpawn":
-                return Interface.CallHook(hook, target);
+                if (a->Flag != 1) return Interface.CallHook(hook, target);
+                if (target is not BaseEntity filled) return null;
+                var fill = filled.gameObject.GetComponent<LootFill>() ?? filled.gameObject.AddComponent<LootFill>();
+                fill.StorageContainer = by as StorageContainer;
+                return Interface.CallHook(hook, fill);
             // (deployer, entity deployed onto, deployed entity).
             case "OnItemDeployed":
                 return Interface.CallHook(hook, target, by, a->Third == null ? null : Entities.Of(*a->Third));
@@ -80,6 +87,9 @@ static unsafe class PlayerHooks
                 if (Interface.CallHook(hook, player, at) is not BasePlayer.SpawnPoint sp) return null;
                 (a->Px, a->Py, a->Pz, a->I0) = (sp.pos.x, sp.pos.y, sp.pos.z, BitConverter.SingleToInt32Bits(sp.rot.eulerAngles.y));
                 return sp;
+            // Flag 2: PlayerBlueprints.CanCraft (blueprints, item definition, skin); else ItemCrafter.CanCraft.
+            case "CanCraft" when a->Flag == 2:
+                return ItemManager.FindItemDefinition(a->I0) is { } def ? Interface.CallHook(hook, Blueprints(player), def, a->I1) : null;
             case "CanCraft":
                 return Blueprint(a->I0) is { } bp ? Interface.CallHook(hook, Crafter(player), bp, a->I1, a->Flag != 0) : null;
             case "OnItemCraft":
@@ -112,6 +122,13 @@ static unsafe class PlayerHooks
         if (inv.crafting == null) inv.crafting = inv.gameObject.AddComponent<ItemCrafter>();
         inv.crafting.owner = p;
         return inv.crafting;
+    }
+
+    static PlayerBlueprints? Blueprints(BasePlayer? p)
+    {
+        if (p == null) return null;
+        if (p.blueprints == null) p.blueprints = p.gameObject.AddComponent<PlayerBlueprints>();
+        return p.blueprints;
     }
 
     /// An `ItemCraftTask` of the server's task: I0 = blueprint item id, I1 = task uid, I2 = amount; Value2 = skin.

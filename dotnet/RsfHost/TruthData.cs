@@ -16,6 +16,7 @@ static class TruthData
         try { Monuments.Load(dir); }
         catch (Exception e) { Host.Warn($"monuments.json: {e.Message}"); }
         LoadItems(Path.Combine(dir, "items.json"));
+        TruthObjects.ResolveItems();
         LoadBlueprints(Path.Combine(dir, "blueprints.json"));
         ServerConvars.Load(Path.Combine(dir, "convars.json"));
         LoadSkyWorld(Path.Combine(dir, "tod.json"));

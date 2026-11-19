@@ -1,0 +1,23 @@
+# Vector probes for the Giant Excavator (docs/server/EVENTS.md § Excavator): ExcavatorArm's swing
+# and ProduceResources, DieselEngine's fuel burn. World 3500/12345 (out/w3500-12345).
+# Run: data/scenarios/excavator.txt's capture line.
+
+[[probe]]
+fn = "ExcavatorArm.ProduceResources"
+state = ["flags", "transform.rotation", "movedAmount", "currentTurnThrottle", "resourceMiningIndex",
+  "pendingResources.*.amount", "outputPiles.*.net.ID.Value"]
+clock = true
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "ExcavatorArm.FixedUpdate"
+state = ["flags", "movedAmount", "currentTurnThrottle", "lastMoveYaw"]
+clock = true
+cap = 400
+
+[[probe]]
+fn = "DieselEngine.FixedUpdate"
+state = ["flags", "cachedFuelTime", "inventory.itemList.*.amount"]
+clock = true
+cap = 400

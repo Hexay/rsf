@@ -30,6 +30,7 @@ pub fn facts(r: &Rec) -> Option<Facts> {
         in_safe_zone: b("InSafeZone()"),
         team: v.get("~SenseComponent.team.name").and_then(Value::as_str).map(str::to_owned),
         position: v.get("transform.position").and_then(super::record::v3).unwrap_or_default(),
+        plugin_refused: false,
     })
 }
 

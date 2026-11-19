@@ -21,9 +21,9 @@ pub struct LaunchSite {
     spawned: Option<Entity>,
     pending_respawn: bool,
     started: bool,
-    delayed_start: Option<f64>,
-    next_check: Option<f64>,
-    respawn_at: Option<f64>,
+    delayed_start: Option<f32>,
+    next_check: Option<f32>,
+    respawn_at: Option<f32>,
 }
 
 fn parse(v: &Value) -> Option<LaunchSite> {
@@ -66,7 +66,7 @@ pub fn install(world: &mut World) {
 
 /// port: BradleySpawner.Start — `DelayedStart` in 3 s.
 #[crate::probe::hit]
-fn start(s: &mut LaunchSite, now: f64) {
+fn start(s: &mut LaunchSite, now: f32) {
     s.started = true;
     s.delayed_start = Some(now + 3.0);
 }
@@ -82,15 +82,15 @@ fn enabled(world: &World) -> bool {
 
 /// Each frame in `InvokeHandler.LateUpdate`'s slot: the spawner's due invokes.
 pub fn frame(world: &mut World) {
-    // lockstep's `Time.time`, the clock the Bradley's fixed steps run on
-    let now = f64::from(crate::determinism::start::time(world));
+    // lockstep's `Time.time`; dues are f32 sums as InvokeHandler's (an f64 due fired a frame late)
+    let now = crate::determinism::start::time(world);
     let Some(mut s) = world.get_resource_mut::<LaunchSite>() else { return };
     if !s.started {
         start(&mut s, now);
     }
     let s = world.resource::<LaunchSite>();
-    let due = |t: Option<f64>| t.is_some_and(|t| t <= now);
-    let (start, respawn, check) = (due(s.delayed_start), due(s.respawn_at), due(s.next_check));
+    let due = |t: Option<f32>| t.is_some_and(|t| t <= now);
+    let (start, respawn, check) = (due(s.delayed_start), due(s.respawn_at), s.next_check.filter(|&t| due(Some(t))));
     if start {
         delayed_start(world, now);
     }
@@ -98,8 +98,8 @@ pub fn frame(world: &mut World) {
         world.resource_mut::<LaunchSite>().respawn_at = None;
         do_respawn(world);
     }
-    if check {
-        world.resource_mut::<LaunchSite>().next_check = Some(now + 5.0);
+    if let Some(due) = check {
+        world.resource_mut::<LaunchSite>().next_check = Some(crate::entity::invoke_handler::reschedule(now, due, 5.0));
         check_if_respawn_needed(world, now);
     }
 }
@@ -107,7 +107,7 @@ pub fn frame(world: &mut World) {
 /// port: BradleySpawner.DelayedStart — `initialSpawn`'s spawn, then `CheckIfRespawnNeeded` every 5 s
 /// from now.
 #[crate::probe::hit]
-fn delayed_start(world: &mut World, now: f64) {
+fn delayed_start(world: &mut World, now: f32) {
     let mut s = world.resource_mut::<LaunchSite>();
     s.delayed_start = None;
     let initial = s.initial_spawn;
@@ -119,7 +119,7 @@ fn delayed_start(world: &mut World, now: f64) {
 
 /// port: BradleySpawner.CheckIfRespawnNeeded
 #[crate::probe::hit]
-fn check_if_respawn_needed(world: &mut World, now: f64) {
+fn check_if_respawn_needed(world: &mut World, now: f32) {
     let s = world.resource::<LaunchSite>();
     // a dead Bradley is killed in its death frame (`death.rs`)
     let alive = s.spawned.is_some_and(|e| world.get_entity(e).is_ok());
@@ -130,11 +130,11 @@ fn check_if_respawn_needed(world: &mut World, now: f64) {
 
 /// port: BradleySpawner.ScheduleRespawn — `Range(minutes - variance, minutes + variance)` minutes.
 #[crate::probe::hit]
-fn schedule_respawn(world: &mut World, now: f64) {
+fn schedule_respawn(world: &mut World, now: f32) {
     let (m, v) = (convar(world, "bradley.respawndelayminutes", 60.0), convar(world, "bradley.respawndelayvariance", 1.0));
     let mins = crate::rand::range(world, "BradleySpawner.ScheduleRespawn", m - v, m + v);
     let mut s = world.resource_mut::<LaunchSite>();
-    s.respawn_at = Some(now + f64::from(mins * 60.0));
+    s.respawn_at = Some(now + mins * 60.0);
     s.pending_respawn = true;
 }
 
@@ -165,8 +165,7 @@ fn spawn_bradley(world: &mut World) {
     });
     if let Some(e) = e {
         super::install_patrol_path(world, e, path);
-        tracing::info!("BradleyAPC Spawned at :{at:?}");
-    }
+        tracing::info!("BradleyAPC Spawned at :{at:?}");    }
     world.resource_mut::<LaunchSite>().spawned = e;
 }
 

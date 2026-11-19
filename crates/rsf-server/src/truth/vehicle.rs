@@ -30,6 +30,9 @@ pub struct VehicleFields {
     pub fireball: Option<String>,
     /// `BaseMountable.allowSleeperMounting`.
     pub allow_sleeper_mounting: bool,
+    /// `BaseMountable.mountSyncType`: riders parented to the seat — `Some(false)` Parent (all),
+    /// `Some(true)` ParentAIOnly (HumanNPCs); `None` RepositionPerFrame.
+    pub mount_parent: Option<bool>,
     /// `BaseMountable.rigidBody != null` (a sofa's, a car module's and an arcade's is null).
     pub has_rigid_body: bool,
     /// `BaseMountable.canDrinkWhileMounted`.
@@ -184,6 +187,11 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         has_rigid_body: v.get("rigidBody").is_some_and(|r| !r.is_null()),
         can_drink_while_mounted: v.get("canDrinkWhileMounted").and_then(Value::as_bool).unwrap_or(true),
         can_wield_items: v.get("canWieldItems").and_then(Value::as_bool).unwrap_or(true),
+        mount_parent: match v.get("mountSyncType").and_then(Value::as_str) {
+            Some("Parent") => Some(false),
+            Some("ParentAIOnly") => Some(true),
+            _ => None,
+        },
         mount_time_category: match v.get("mountTimeStatType").and_then(Value::as_str) {
             Some("Flying") => 8,
             Some("Boating") => 16,

@@ -51,7 +51,7 @@ fn navbuild_statics() {
         let want_cs = 1.0 / f32::from_le_bytes(want[96..100].try_into().unwrap());
         let vanilla_hi = (want_cs - grid.p.params_hi.cell_size).abs() < 1e-4;
         let params = if vanilla_hi { grid.p.params_hi } else { grid.p.params };
-        let got = nav.build_tile(&grid, &params, tx, ty, Some(&terrain.terrain()), &srcs, &[], Knobs::default());
+        let got = nav.build_tile(&grid, &params, tx, ty, Some(&terrain.terrain(None)), &srcs, &[], Knobs::default());
         total += 1;
         match got {
             Ok(g) if g == want => equal += 1,
@@ -76,7 +76,7 @@ fn navbuild_terrain() {
     let dir = std::env::var("RSF_NAVGEO_VANILLA").unwrap_or_else(|_| format!("{out}/vectors/npcw8/geo"));
     let map = crate::physics::parse_map(format!("{out}/m2-26139947/proceduralmap.1000.12345.289.map").as_ref()).unwrap();
     let layers = super::TerrainLayers::from_map(&map).unwrap();
-    let t = layers.terrain();
+    let t = layers.terrain(None);
     let lib_path = format!("{ROOT}/../rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so");
     let nav = NavMesh::load(lib_path.as_ref(), format!("{out}/vectors/npcw7/start.navmesh").as_ref(), 1).unwrap();
     let grid = Grid::new(nav.payload.unwrap());
@@ -86,7 +86,7 @@ fn navbuild_terrain() {
         let (mut v, mut tr) = (Vec::new(), Vec::new());
         let b = grid.expand(grid.tile_bounds(g.tile.0, g.tile.1));
         let m = b.min();
-        rsf_nav::build::terrain::extract(&t.height, &t.alpha, &t.meta, [m[0], 0.0, m[2]], b.size()[0].ceil() as i32, &mut v, &mut tr);
+        rsf_nav::build::terrain::extract(&t.height, &t.meta, &t.alpha, &t.meta, [m[0], 0.0, m[2]], b.size()[0].ceil() as i32, &mut v, &mut tr);
         files += 1;
         let n = v.iter().zip(&g.verts).filter(|(a, b)| a != b).count() + v.len().saturating_sub(g.verts.len());
         verts += v.len();

@@ -204,6 +204,7 @@ pub fn clear(world: &mut World, player: Entity) {
         return;
     }
     crate::io::fog::player_stopped_looting(world, source);
+    crate::deployable::excavator::player_stopped_looting(world, source, player);
     set_open(world, source, false);
     if world.get::<crate::autoturret::Brain>(source).is_some() {
         crate::autoturret::weapon::player_stopped_looting(world, source);

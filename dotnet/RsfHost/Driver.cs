@@ -10,9 +10,12 @@ static class Driver
 {
     static double now, started = double.NaN;
     static double lastFrame;
+    // Without it the runtime's SIGINT default kills the process before the server's Ctrl+C shutdown runs.
+    static System.Runtime.InteropServices.PosixSignalRegistration? sigint;
 
     public static void Boot(string root, string hostDir, Dictionary<string, string> info, string[] hooks)
     {
+        sigint = System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGINT, c => c.Cancel = true);
         Environment.SetEnvironmentVariable("RSF_OXIDE_DIR", Path.GetFullPath(root));
         // Load from file into the default context first, so ExtensionManager reuses these and plugin
         // assemblies (loaded from bytes) bind to the same Oxide.Rust/Oxide.CSharp.

@@ -1,6 +1,6 @@
 //! `TriggerRadiation` volumes of the monuments (`radiation.json` from the truth extractor's
 //! `radiation` dumper, run on a world that has them: the scene's triggers in their monument's
-//! root space). Entity-carried ones (containers, cargo ship, oil rig) are not read.
+//! root space). Entity-carried ones (containers, cargo ship, oil rig) only by [`parse_entity_triggers`].
 
 use std::collections::BTreeMap;
 
@@ -113,6 +113,18 @@ pub fn parse(json: &Value) -> BTreeMap<String, Vec<RadiationVolume>> {
         }
     }
     out.into_iter().map(|(k, v)| (k, v.into_values().collect())).collect()
+}
+
+/// Entity-carried triggers active in the dumped scene (an oil rig's `oil_rig_radiation`: the rig's
+/// instance is active, unlike the prefab's), as (root's world position, volume in root space).
+pub fn parse_entity_triggers(json: &Value) -> Vec<([f32; 3], RadiationVolume)> {
+    let list = json.get("scene").and_then(Value::as_array).into_iter().flatten();
+    list.filter(|t| {
+        let root = t.get("$root").and_then(Value::as_str).unwrap_or("");
+        !root.starts_with("assets/") && b(t, "$active") && b(t, "$enabled")
+    })
+    .filter_map(|t| Some((v3(t, "$rootPosition"), volume(t)?)))
+    .collect()
 }
 
 /// Prefab path → its triggers (`$path` below the prefab, volume in prefab space), from `prefabs`.

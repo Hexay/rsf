@@ -44,7 +44,8 @@ pub(super) fn hooks(h: &mut Harness) {
     assert_eq!(wh::can_be_wounded(w, p, &generic(30.0)), Some(false), "the bool is the answer");
     assert!(!wh::single(w, Hook::OnPlayerRecover, p));
     assert!(wh::switch_toggle(w, p, p, false));
-    h.advance(Duration::from_millis(50));
+    // OnTick's first DoTick is 1 s after the start.
+    h.advance(Duration::from_millis(1100));
     assert_eq!(
         run(h, "rsf.actions").as_deref(),
         Some("demolish True;code 1234;code 0000;wounded? 30;recover;switch True;ticked")

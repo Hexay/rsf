@@ -84,7 +84,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     if disk.is_none() && loot {
         if !crate::plugins::player_hooks::loot_spawn_init(world, e, &mut c) {
             let scope = refresh::draw_scope(world, e);
-            rand::with_scope(world, scope, |w| spawn_loot(w, info.id, &mut c));
+            let rest = rand::with_scope(world, scope, |w| spawn_loot(w, info.id, &mut c));
+            drop_overflow(world, e, rest);
         }
         crate::clocks::refrigerate_food(world, e, &mut c);
     }
@@ -103,12 +104,11 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 /// port: LootContainer.SpawnLoot → PopulateLoot (FillLoot + GenerateScrap). An NPC's
-/// `ApplyLoot` rolls its `LootSpawnSlots` the same way (`npc::corpse`).
+/// `ApplyLoot` rolls its `LootSpawnSlots` the same way (`npc::corpse`). Returns the scrap that
+/// found no room: GenerateScrap drops it at the container ([`drop_overflow`]).
 #[crate::probe::hit]
-pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) {
-    let Some(t) = world.resource::<LootTables>().0.get(&prefab).cloned() else {
-        return;
-    };
+pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) -> Option<Item> {
+    let t = world.resource::<LootTables>().0.get(&prefab).cloned()?;
     fill_loot(world, &t, c, "LootContainer.PopulateLoot");
     if t.found_condition {
         roll_found_conditions(world, c);
@@ -116,8 +116,17 @@ pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) 
     if t.scrap_amount > 0
         && let Some(item) = create(world, "scrap", t.scrap_amount)
     {
-        move_or_remove(world, None, c, item);
+        return place::move_or_rest(world, c, item);
     }
+    None
+}
+
+/// GenerateScrap's `item.Drop(transform.position, GetInheritedDropVelocity())` for `e`'s scrap
+/// that did not fit. TODO: the inherited velocity of a moving parent (static containers: zero).
+pub(crate) fn drop_overflow(world: &mut World, e: Entity, rest: Option<Item>) {
+    let Some(item) = rest else { return };
+    let (pos, _) = crate::entity::bounds::world_frame(world, e);
+    world_item::drop(world, item, pos.into());
 }
 
 /// PopulateLoot's ROADSIDE / TOWN part: each item with a condition (`itemList` order) at a
@@ -198,10 +207,24 @@ pub fn drop_point(world: &World, e: Entity) -> (rsf_physics::Vec3, rsf_physics::
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
         .and_then(|p| p.fields.storage.as_ref().map(|s| s.drop_position))
         .unwrap_or([0.0; 3]);
+    let local = rsf_physics::v3(local[0], local[1], local[2]);
+    if crate::entity::bounds::parent_entity(world, e).is_some() {
+        let (p, q) = crate::entity::bounds::world_frame(world, e);
+        let v = crate::math::unity::rotate(q, local);
+        return (p + v, v);
+    }
     let tf = world.get::<crate::entity::Transform>(e).copied().unwrap_or_default();
     let q = crate::building::geom::euler(tf.rotation.into());
-    let v = crate::building::geom::rot(q, rsf_physics::v3(local[0], local[1], local[2]));
+    let v = crate::building::geom::rot(q, local);
     (rsf_physics::Vec3::from(tf.position) + v, v)
+}
+
+/// `transform.rotation` (euler) of `e`, in world space.
+fn world_euler(world: &World, e: Entity) -> crate::math::Vec3 {
+    if crate::entity::bounds::parent_entity(world, e).is_none() {
+        return world.get::<crate::entity::Transform>(e).map(|t| t.rotation).unwrap_or_default();
+    }
+    crate::math::unity::euler_angles(crate::entity::bounds::world_frame(world, e).1).into()
 }
 
 /// port: StorageContainer.DoServerDestroy — `Pool.Free(inventory)`: each item still in it
@@ -215,12 +238,19 @@ pub fn on_destroy(world: &mut World, e: Entity) {
     }
 }
 
-/// port: StorageContainer.OnDied → DropItems: a `LootContainer` (`ShouldDropItemsIndividually`)
-/// or a single item goes through DropUtil.DropItems (`server.dropitems`, OnContainerDropItems) — each item at the drop
-/// position (+1 m, ±0.25 m), falling from rest (the throw's draws are not made); more items go
-/// into an `item_drop` at `GetDropPosition` (`combat::drop_container`).
+/// port: StorageContainer.OnDied → DropItems (see [`drop_items`]).
 #[crate::probe::hit]
 pub fn on_died(world: &mut World, e: Entity, _initiator: Option<Entity>) {
+    drop_items(world, e);
+}
+
+/// port: StorageContainer.DropItems — a `LootContainer` (`ShouldDropItemsIndividually`) or a
+/// single item (not `dropFloats`) goes through DropUtil.DropItems (`server.dropitems`,
+/// OnContainerDropItems): each item
+/// at the drop position (+1 m, ±0.25 m), falling from rest (the throw's draws are not made); else
+/// an `item_drop` (`item_drop_buoyant` with `dropFloats`) at `GetDropPosition`.
+#[crate::probe::hit]
+pub fn drop_items(world: &mut World, e: Entity) {
     let info = world
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
@@ -228,7 +258,8 @@ pub fn on_died(world: &mut World, e: Entity, _initiator: Option<Entity>) {
     let storage = info.as_ref().and_then(|p| p.fields.storage.clone());
     let drops = storage.as_ref().is_some_and(|s| s.drops_loot);
     let count = world.get::<LootInventory>(e).map_or(0, |l| l.0.items.len());
-    let single = info.is_some_and(|p| p.is("LootContainer")) || count <= 1;
+    let floats = storage.as_ref().is_some_and(|s| s.drop_floats);
+    let single = info.is_some_and(|p| p.is("LootContainer")) || (count <= 1 && !floats);
     // A skipped drop leaves the items for DoServerDestroy (`on_destroy`).
     if drops && single && count > 0 && crate::plugins::combat_hooks::container_drop_items(world, e) {
         return;
@@ -240,9 +271,14 @@ pub fn on_died(world: &mut World, e: Entity, _initiator: Option<Entity>) {
         return;
     }
     if !single {
+        use crate::combat::drop_container::{ITEM_DROP_BUOYANT, drop, drop_as};
         let (at, _) = drop_point(world, e);
-        let rot = world.get::<crate::entity::Transform>(e).map(|t| t.rotation).unwrap_or_default();
-        crate::combat::drop_container::drop(world, c, at.into(), rot);
+        let rot = world_euler(world, e);
+        if floats {
+            drop_as(world, ITEM_DROP_BUOYANT, vec![c], (at.into(), rot), Default::default());
+        } else {
+            drop(world, c, at.into(), rot);
+        }
         return;
     }
     let at = position(world, e).unwrap_or_default();
