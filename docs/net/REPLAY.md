@@ -565,7 +565,7 @@ entries FAILs; numbers off base's are no test: earlier commits move entries the 
 differ from base, verdict per entry, bisect steps), runs and logs in `out/attrib/<stamp>/`; each
 entry's replay run dir (report, watch, draw logs) for base, merged and every pin in
 `out/attrib/<stamp>/runs/<label>/<entry>/` (~50 MB each, `RUNS=0` keeps none; bisect steps' aren't
-kept), ready for `replay firstdiv`/`statediff --ab` between labels.
+kept; a label whose binary another label already ran has a cached outcome and no run dir), ready for `replay firstdiv`/`statediff --ab` between labels.
 Background it: a 3-pin wave with a bisect is ~1 h when nothing is cached.
 
 ## Draw log (`+rsf.randlog`, `replay randdiff`)
