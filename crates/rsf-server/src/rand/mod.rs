@@ -244,8 +244,8 @@ pub fn unpinned_value(world: &mut World, site: &str) -> f32 {
 
 /// `Random.Range(float, float)` vanilla draws right after a recorded call, in an unrecorded method
 /// `site` (`StartLootRefreshCountdown` after `PopulateLoot`): a replay continues vanilla's stream
-/// from the cursor without advancing it; before any pinned draw (a replay's startup) it is the
-/// site's own stream.
+/// from the cursor and advances it; before any pinned draw (a replay's startup) it is the site's
+/// own stream.
 #[track_caller]
 pub fn range_after_recorded(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
     let at = Location::caller();
@@ -253,6 +253,8 @@ pub fn range_after_recorded(world: &mut World, site: &str, min: f32, max: f32) -
         let mut g = UnityRandom::from_state(c);
         let r = g.range(min, max);
         log::record(world, site, Gen::Cursor, c, g.s, at);
+        // an enclosing pinned call (a fresh boot's SubFill) resumes after this draw
+        world.resource_mut::<Draws>().cursor = Some(g.s);
         return r;
     }
     sim_draw(world, site, site, at, |g| g.range(min, max), |g| g.range(min, max))

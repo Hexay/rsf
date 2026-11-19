@@ -37,6 +37,38 @@ pub fn wire_map(world: &mut World, wires: &[(u64, usize, u64, i32)]) -> usize {
     linked.len()
 }
 
+/// `GamePhysics.OverlapSphere<T>` mask of MicrophoneStand.PostMapEntitySpawn (Deployed).
+const DEPLOYED: i32 = 256;
+const CHAIN_RADIUS: f32 = 128.0;
+
+/// port: MicrophoneStand.PostMapEntitySpawn's chain (static stand, after SpawnChildEntity): every
+/// ConnectedSpeaker within 128 m with no stand nearer, in overlap order, wired output 0 → input 0
+/// from the mic IO onward (earlier wires are overwritten, never cleared). Gotcha: vanilla's order
+/// is PhysX's overlap order; ours is rsf-physics'.
+#[crate::probe::hit]
+pub fn chain_speakers(world: &mut World, stand: Entity, mic_io: Entity) -> usize {
+    let Some(phys) = world.get_resource::<crate::physics::Physics>() else { return 0 };
+    let near = |world: &World, at: crate::math::Vec3, ty: &str| {
+        crate::building::vis::entities(world, phys, at.into(), CHAIN_RADIUS, DEPLOYED).into_iter().filter(|&x| crate::deployable::ctx::is(world, x, ty)).collect::<Vec<_>>()
+    };
+    let pos = |world: &World, e: Entity| world.get::<crate::entity::Transform>(e).map_or(crate::math::Vec3::default(), |t| t.position);
+    let speakers = near(world, pos(world, stand), "ConnectedSpeaker");
+    let mut chain = Vec::new();
+    for s in speakers {
+        let at = pos(world, s);
+        let stands = near(world, at, "MicrophoneStand");
+        let own = crate::entity::bounds::distance(world, stand, at.into());
+        if stands.len() > 1 && stands.iter().any(|&o| crate::entity::bounds::distance(world, o, at.into()) < own) {
+            continue;
+        }
+        chain.push(s);
+    }
+    let ids: Vec<u64> = std::iter::once(mic_io).chain(chain).filter_map(|e| super::node_id(world, e)).collect();
+    tracing::debug!("map microphone stand: chain {ids:?}");
+    let wires: Vec<(u64, usize, u64, i32)> = ids.windows(2).map(|w| (w[0], 0, w[1], 0)).collect();
+    wire_map(world, &wires)
+}
+
 /// port: IOEntity.PostMapEntitySpawn → Init (as `spawn::post_server_load`'s per-node pass).
 #[crate::probe::hit]
 pub fn post_map_entity_spawn(world: &mut World, e: Entity) {

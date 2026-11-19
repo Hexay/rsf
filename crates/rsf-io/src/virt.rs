@@ -117,6 +117,7 @@ pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
         Kind::Generator(_) => switches::generator_get_passthrough_amount(io, id, slot),
         Kind::Switch => switches::switch_get_passthrough_amount(io, id, slot),
         Kind::Timer(_) => switches::timer_get_passthrough_amount(io, id, slot),
+        Kind::Elevator(x) if x.is_static => crate::elevator::static_get_passthrough_amount(io, id, slot),
         Kind::Branch { .. } => dividers::branch_get_passthrough_amount(io, id, slot),
         Kind::Splitter => dividers::splitter_get_passthrough_amount(io, id, slot),
         Kind::And(_) | Kind::Or(_) | Kind::Xor(_) | Kind::Combiner(_) | Kind::Blocker(_) => gates::get_passthrough_amount(io, id, slot),

@@ -173,6 +173,10 @@ fn has_power_input(world: &World, e: Entity) -> bool {
 /// port: Elevator.CallElevator — the shaft's top floor moves the lift to this one.
 #[crate::probe::hit]
 pub fn call_elevator(world: &mut World, e: Entity) {
+    // TODO ElevatorStatic.CallElevator: the top floor's RequestMoveLiftTo over floorPositions
+    if ctx::is(world, e, "ElevatorStatic") {
+        return;
+    }
     let to = floor(world, e);
     for x in broadcast(world, e) {
         if ctx::has(world, x, RESERVED1) {

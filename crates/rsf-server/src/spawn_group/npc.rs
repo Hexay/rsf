@@ -59,6 +59,7 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     let loadouts = world.get_resource::<loadout::NpcDefs>().and_then(|s| s.0.get(&prefab)).map(|n| n.loadouts.clone()).unwrap_or_default();
     if !loadouts.is_empty() {
         let pick = rand::range_int(world, "NPCPlayer.EquipLoadout", 0, loadouts.len() as i32) as usize;
+        rand::end_call(world, "NPCPlayer.EquipLoadout");
         loadout::give(world, e, &loadouts[pick]);
     }
     if !crate::npc::brain::load_balanced(world, prefab) {

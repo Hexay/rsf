@@ -11,6 +11,10 @@ use serde::Deserialize;
 use super::Networkable;
 use crate::math::Vec3;
 
+/// A fresh world's map entity: its scene-serialized fields apply at ServerInit.
+#[derive(Component, Debug)]
+pub struct SceneSpawned;
+
 #[derive(Deserialize)]
 struct Dump {
     seed: u32,
@@ -73,9 +77,9 @@ pub fn spawn_fresh(world: &mut World) {
         let euler = stored.euler;
         // the DisableSave ones are never saved (SaveRestore.ClearMapEntities keeps them)
         let e = if r.kept {
-            super::spawn::create_entity_scaled(world, r.prefab_id, pos, euler, scale, (stored, crate::persist::save_list::Unsaved))
+            super::spawn::create_entity_scaled(world, r.prefab_id, pos, euler, scale, (stored, SceneSpawned, crate::persist::save_list::Unsaved))
         } else {
-            super::spawn::create_entity_scaled(world, r.prefab_id, pos, euler, scale, stored)
+            super::spawn::create_entity_scaled(world, r.prefab_id, pos, euler, scale, (stored, SceneSpawned))
         };
         if let Some(e) = e {
             super::init_flags::scene_access_level(world, e, r.flags);
@@ -102,7 +106,10 @@ pub fn spawn_fresh(world: &mut World) {
     for &e in &all {
         crate::io::map_wires::post_map_entity_spawn(world, e);
         super::map_post::elevator_static(world, e);
-        super::map_post::microphone_stand(world, e);
+        if let Some(mic) = super::map_post::microphone_stand(world, e) {
+            let n = crate::io::map_wires::chain_speakers(world, e, mic);
+            tracing::debug!("map microphone stand: {n} speakers chained");
+        }
     }
     tracing::info!("fresh map entities: {}/{} spawned, {linked}/{} wires", placed.len(), dump.entities.len(), wires.len());
 }

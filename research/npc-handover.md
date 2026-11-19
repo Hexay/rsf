@@ -823,6 +823,39 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc53 (not gated; ungated push; base origin/master a65ca729)
+
+- Reference: vanilla det fresh boot with boot rand sites `out/npc53/vfresh`
+  (`tmp-npc53/vanilla-det-fresh.sh`; its spawn stream equals npc51's vfresh). Pins:
+  `replay bootpins out/npc53/vfresh out/npc53/bootpins3.json NPCPlayer.EquipLoadout,BasePlayer.StartHealth,DensitySpawnPopulation.SubFill,LootContainer.SpawnLoot,LootContainer.PopulateLoot,LootSpawn.SpawnIntoContainer`;
+  ours `tmp-npc53/ours-fresh.sh out/npc53/ours7 20 +rsf.pins out/npc53/bootpins3.json`.
+  NPCS.md § Fresh boot.
+- Goal 1: the kit was right. Vanilla's EquipLoadout pick (2 sets) differed from ours'
+  (unpinned boot draws). With boot pins, ids 1025–1514 match. Pinning the fill (SubFill draws
+  through `populate::rng`, `range_after_recorded` now advances the cursor) gets **1025–1630**.
+  Next divergence: id 1631, an ore population's TryTakeRandomPrefab pick (vanilla stone-ore,
+  ours metal-ore, same position; positions keep matching after it). Probe
+  `DensitySpawnPopulation.TryTakeRandomPrefab` with `numToSpawn`/`sumToSpawn` on both sides.
+- Goal 2: map shopkeepers did go through `npc::spawn::spawned`; the network form (`Restored`)
+  kept the prefab's 10000. `spawned` now mirrors it (`set_health`). The randlog shows ours'
+  StartHealth draws at vanilla's states. mapspawn.json's health comes from truth's non-det boot,
+  so cmpstate still lists 4 health diffs; det's own values aren't readable from `replay sav`.
+- Goal 3: Recycler Reserved11 fixed (`io::grid::recycler_required_stage` reads
+  powergridstages.json before the grid installs). DoorManipulator: vanilla probe
+  (`out/npc53/vprobe`, `tmp-npc53/doorman.toml`) shows Init at IOEntity.Spawn with
+  `targetDoor` already set from the scene, no FindDoor and no SetTargetDoor, so no On. Ours
+  presets `target_door` for `SceneSpawned` map entities (`io::door::scene_target_door`, the
+  door FindDoor finds). +rsf.trace FindDoor: 25/25 equal vanilla's targetDoor ids. No flag diffs left.
+- Goal 4: ElevatorStatic is an IO node now (`of_type("ElevatorStatic")` → `Kind::Elevator
+  { is_static }`, passthrough = Reserved3). 150/166 scene wires link. Its CallElevator is a TODO
+  (`deployable::elevator::call_elevator` returns for statics). Mic stand chain ported
+  (`io::map_wires::chain_speakers`), but the order differs. Vanilla (same in 2 boots):
+  1506→1496→1497→1498→1494→1495→1499→1501→1500 (PhysX overlap order). Ours: 1506→1494…1501 (id
+  order). The 7 speaker scene wires still don't link in `wire_map` (cause not found); the chain
+  overwrites all of them, so the final wiring differs only in order.
+- Goal 5 not started.
+- Guard: all 5 pass, unchanged from npc52 (clocks-s5 385 state≠).
+
 ## fix-npc52 (not gated; ungated push; base origin/master 2c152874)
 
 - Goal 1, spawn order, done. The fresh fill moved out of `Sim::new`: `populate::initial_fill`

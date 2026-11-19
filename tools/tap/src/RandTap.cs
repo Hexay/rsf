@@ -72,7 +72,9 @@ namespace Rsf.Tap
             var prefix = new HarmonyMethod(typeof(RandTap), nameof(Prefix));
             var finalizer = new HarmonyMethod(typeof(RandTap), nameof(Finalizer));
             var patched = 0;
-            foreach (var site in Sites)
+            // RSF_TAP_RAND_SITES: extra comma-separated sites (fresh-boot pins: EquipLoadout, StartHealth)
+            var extra = (Environment.GetEnvironmentVariable("RSF_TAP_RAND_SITES") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (var site in Sites.Concat(extra))
             {
                 var dot = site.IndexOf('.');
                 var type = AccessTools.TypeByName(site.Substring(0, dot));

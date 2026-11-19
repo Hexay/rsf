@@ -140,6 +140,7 @@ pub fn restored_kit(world: &mut World, npc: Entity, prefab: u32) {
     server_init(world, npc);
     if !sets.is_empty() {
         let pick = crate::rand::range_int(world, "NPCPlayer.EquipLoadout", 0, sets.len() as i32) as usize;
+        crate::rand::end_call(world, "NPCPlayer.EquipLoadout");
         give(world, npc, &sets[pick]);
     }
     let kit = world.entity_mut(npc).take::<PlayerInventory>();
