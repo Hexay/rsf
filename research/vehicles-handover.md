@@ -142,6 +142,15 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     pinned `LookupEffect` order), antihack3-utf8tp (33 = 33; own switch Ready+5 ms, vanilla
     +10, base +12; ours' 2 other GroupChanges at +8 ms are vanilla's +117 ms), hurt-fire +1
     (own switch Ready+349 ms, vanilla +357, base +403; vanilla's re-spawns after it missing).
+  - Wave 20261119-211405 (batch 63): 17 entries +1..+2 or cause back (hackcrate-hackprogress
+    26→38). Every entity's GroupChange series vs the tap warped onto the pins' clock (scratch
+    veh47/groups.py, master 42b9a87e vs ef14af9e): ≤20 ms matches up in all 17, ours−vanilla
+    median ≈0 ms (master +0.4…+19). hackcrate-hackprogress: player 34903's 30.085 fire precedes
+    the 30.0854 teleport by 0.6 ms; vanilla ran both in one frame (messages first, 30.091 send),
+    and the capture has no frame stamps or `tt` records to place vanilla's frames. metab: the
+    pinned 88.578 switch of 24000 is vanilla's time, the group differs (ours' join kicked
+    "Invalid Packet: Client Ready", pre-existing). All 17 accepted, per-entry trailers. Pose work
+    parked: out/veh47/poses-wip.patch + step_stamps.rs.wip (built, not measured).
   - Tools: `replay firstdiv` A/B named only "wire order" (no RPC/entity detail); report.txt action
     diffs + capture GroupChange decoding (scratch gc.sh/ent.sh: per-entity GroupChange series)
     answered it. Missing: a `replay groups <dir> --ent N` (own GroupChange series both sides on
