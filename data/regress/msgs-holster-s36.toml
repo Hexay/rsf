@@ -28,7 +28,7 @@ max_differ = 35
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 255
+max_state_diffs = 244
 absent = [
     "ConsoleCommand extra destroy jackhammer.entity @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",

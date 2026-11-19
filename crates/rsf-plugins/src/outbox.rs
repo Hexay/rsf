@@ -104,6 +104,13 @@ pub fn take_effects() -> Effects {
     OUTBOX.with(|o| std::mem::take(&mut *o.borrow_mut()))
 }
 
+/// `f`'s effects only: a call nested in a managed call in flight leaves that call's pending ones.
+pub(crate) fn own_effects(f: impl FnOnce()) -> Effects {
+    let outer = take_effects();
+    f();
+    OUTBOX.with(|o| std::mem::replace(&mut *o.borrow_mut(), outer))
+}
+
 /// The container sets the managed call in flight queued for `net_id`, out of its effects.
 pub fn take_container_sets(net_id: u64) -> Vec<ContainerSet> {
     OUTBOX.with(|o| {

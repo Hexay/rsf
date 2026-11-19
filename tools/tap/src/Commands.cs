@@ -44,6 +44,13 @@ namespace Rsf.Tap
             };
             clear.Call = ClearBodies;
             Add(clear);
+            var probes = new ConsoleSystem.Command
+            {
+                Name = "probes", Parent = "rsf", FullName = "rsf.probes", ServerAdmin = true, Arguments = "<probes.toml>",
+                Description = "Unpatch the current function probes and arm this config's (docs/net/PROBES.md)",
+            };
+            probes.Call = a => a.ReplyWith(ProbeTap.Rearm(a.GetString(0)));
+            Add(probes);
             Scenario.Register(Add);
         }
 

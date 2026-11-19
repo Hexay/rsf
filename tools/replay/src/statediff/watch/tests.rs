@@ -10,6 +10,7 @@ use super::super::allow::Allow;
 use super::super::ids::IdMap;
 use super::super::tree::Schema;
 use super::report::{Ctx, report};
+use super::series::{MAX, Mode, Target, render};
 use super::{By, load, pair};
 
 type R<T = ()> = Result<T, String>;
@@ -38,6 +39,27 @@ fn stream(f0: i64, y: impl Fn(i64) -> f32, groups: i64, field: bool) -> R<String
     Ok(s)
 }
 
+/// firstdiv's watch stream on a window pair (vanilla dir with `watch.jsonl` only): frames are ours'.
+#[test]
+fn firstdiv_reads_a_window_watch_pair() -> R {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().map_err(|e| e.to_string())?;
+    // Gotcha: the schema and allow-list defaults are cwd-relative.
+    std::env::set_current_dir(&root).map_err(|e| e.to_string())?;
+    let dir = std::env::temp_dir().join(format!("firstdiv-watch-{}", std::process::id()));
+    let (a, b) = (dir.join("vanilla"), dir.join("ours"));
+    for (d, s) in [(&a, stream(100, |k| if k >= 2 { 25.7265 } else { 25.0 }, 104, false)?), (&b, stream(1, |_| 25.0, 104, false)?)] {
+        std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
+        std::fs::write(d.join("watch.jsonl"), s).map_err(|e| e.to_string())?;
+    }
+    assert_eq!(crate::firstdiv::mode_of(&a), crate::firstdiv::Mode::Window);
+    let hits = super::firsts(&a.join("watch.jsonl"), &b.join("watch.jsonl"), &By::Time(0.05), false);
+    _ = std::fs::remove_dir_all(&dir);
+    let hits = hits?;
+    assert_eq!(hits.len(), 1, "statics equal");
+    assert_eq!((hits[0].0.ours_f, hits[0].0.path.as_str()), (3, "baseEntity.pos.y"));
+    Ok(())
+}
+
 #[test]
 fn names_the_first_differing_frame_and_field() -> R {
     let s = schema()?;
@@ -54,6 +76,14 @@ fn names_the_first_differing_frame_and_field() -> R {
     assert_eq!((first.vanilla_f, first.ours_f, first.path.as_str(), first.prefab.as_str()), (102, 3, "baseEntity.pos.y", "p7"));
     assert_eq!((r.fields.len(), r.fields[0].frames), (1, 3), "the vanilla-only field is not a difference");
     assert_eq!(r.statics.len(), 1);
-    assert_eq!(r.statics[0].vanilla_f, 100);
+    assert_eq!((r.statics[0].first.vanilla_f, r.statics[0].frames), (100, 5));
+    let t = Target::Static("@SpawnHandler.Instance.SpawnGroups.Count".into());
+    let all = render(&t, &Mode::All, MAX, &ids, &van, &ours, &pairs);
+    assert!(all.starts_with("-- static @SpawnHandler.Instance.SpawnGroups.Count: 5 of 5 paired frames differ, first f100 last f104"), "{all}");
+    assert_eq!(all.lines().count(), 6);
+    let t = Target::Ent { vid: 12668, oid: 12668, path: "baseEntity.pos.y".into() };
+    let diff = render(&t, &Mode::Diff, 2, &ids, &van, &ours, &pairs);
+    assert_eq!(diff.lines().filter(|l| l.starts_with('!')).count(), 2, "{diff}");
+    assert!(diff.contains("1 more (--max)"), "{diff}");
     Ok(())
 }

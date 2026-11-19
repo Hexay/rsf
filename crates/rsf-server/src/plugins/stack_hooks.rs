@@ -58,6 +58,7 @@ pub fn world_item_collided(world: &mut World, e: Entity) {
         return;
     }
     if let Some(item) = world.get::<crate::entity::world_item::WorldItem>(e).map(|w| w.0.clone()) {
+        tracing::debug!("OnMaxStackable at a collision enter: item {}", item.itemid);
         max_stackable_loose(world, e, &item);
     }
 }

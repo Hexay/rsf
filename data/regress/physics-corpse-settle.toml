@@ -21,11 +21,11 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 67
+max_differ = 63
 max_unmapped = 20
 max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 578
+max_state_diffs = 575
 absent = [
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -313,6 +313,11 @@ absent = [
     "rpc addselfauthorize missing update @ industrial_autoturret_deployed: player hurt: #.# type # health #.# [player #]",
     "rpc removeselfauthorize missing update @ industrial_autoturret_deployed: player hurt: #.# type # health #.# [player #]",
     "rpc server_requesttrees missing rpc signalfromserverex @ tree_manager: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc updateloot @ -: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_startclimb missing rpc client_setjustattacked @ player: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -320,7 +325,6 @@ causes = [
     "ConsoleCommand extra note.inv @ -: -",
     "ConsoleCommand extra rpc cl_stopmontage @ -: ResearchTable.DoResearch: no item in slot #",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -340,7 +344,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc updateloot @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn pooltable.mountable @ -: player hurt: #.# type # health #.# [player #]",
     "EAC missing rpc signalfromserverex @ -: -",
@@ -353,9 +356,7 @@ causes = [
     "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc pickup missing spawn metal_detector.entity @ generic_world: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_assist extra update @ player: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
-    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_startclimb missing rpc client_setjustattacked @ player: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_startclimb extra update @ player: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ chair.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ chair.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: CanInteract",

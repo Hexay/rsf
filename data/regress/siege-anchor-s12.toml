@@ -23,11 +23,11 @@ console = false
 "window.sav" = "d3e66fbd2190c6c20492888864455c33582b45f8a94adab8b85ad6b61bb00e36"
 
 [expect]
-max_differ = 50
+max_differ = 46
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 91
-max_state_diffs = 142
+max_state_diffs = 139
 absent = [
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc forceresetrotation @ megaphone.weapon: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -196,6 +196,10 @@ absent = [
     "rpc server_peacekeeper missing effect targetacquired @ industrial_autoturret_deployed: -",
     "rpc cancelrotate missing update @ gearbox: -",
     "rpc flipaim missing rpc client_receiveaimdir @ industrial_autoturret_deployed: AutoTurret.FlipAim: IsVisible(#.#)",
+    "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no container #",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ woodbox_deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: -",
@@ -213,7 +217,6 @@ causes = [
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack ProjectileHack: Entity out of network range",
-    "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn industrial_autoturret_deployed @ -: -",
     "rpc clearlist missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
@@ -224,8 +227,6 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc moveitem missing destroy building_planner.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
     "rpc moveitem missing effect metal1 @ -: -",
-    "rpc moveitem missing rpc updateditemcontainer @ -: -",
-    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no container #",
     "rpc onprojectileattack missing effect metal1 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scarecrow bone #)",
     "rpc onprojectileattack missing effect metal1 @ -: AntiHack ProjectileHack: Entity out of network range",
     "rpc onprojectilericochet missing rpc signalfromserverex @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -237,7 +238,6 @@ causes = [
     "rpc removeselfauthorize missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
     "rpc rpc_keepalive missing spawn pistol_revolver.entity @ -: -",
     "rpc rpc_openloot missing destroy homing_missile_launcher.entity @ gearbox: -",
-    "rpc rpc_openloot missing rpc rpc_openlootpanel @ woodbox_deployed: -",
     "rpc rpc_useportal missing destroy player @ halloweenportalentry: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancelgesture extra spawn industrial_autoturret_deployed @ -: -",

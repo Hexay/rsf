@@ -24,14 +24,16 @@ console = false
 "window.sav" = "d5efb2d1271d7856289b8a048f5d82cd6352a1ee8329f1eb3c48a58e13005170"
 
 [expect]
-max_differ = 27
+max_differ = 25
 max_unmapped = 3
 max_kicked = 27
 max_unequal_probes = 1749
-max_state_diffs = 126
+max_state_diffs = 125
 absent = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+    "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: BasePlayer.Server_AddPing: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: bite # → #: target not spawned",
@@ -47,14 +49,12 @@ causes = [
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
-    "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc requestjoingesture missing rpc client_remotecancelledgesture @ vehicle_parts: -",
     "rpc requestrespawninformation missing rpc onrespawninformation @ -: -",
-    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_clearmapmarkers missing destroy @ -: bite # → #: target not spawned",

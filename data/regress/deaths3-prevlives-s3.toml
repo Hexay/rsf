@@ -25,7 +25,7 @@ console = false
 [expect]
 max_differ = 45
 max_unmapped = 7
-max_kicked = 23
+max_kicked = 24
 max_unequal_probes = 0
 max_state_diffs = 469
 absent = [
@@ -179,4 +179,7 @@ causes = [
     "rpc startreload missing destroy @ homing_missile_launcher.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc trylock missing destroy @ lock.code: -",
 ]
-accepted = ["label only: PhysX ray_obb (inside-origin no hit, as Unity raycasts) drops the Door.DoSimpleUpgrade IsVisible rejection, so #46's cause takes the terrain_kill line; outputs and counts unchanged, 2 fresh runs (out/b15-diag/b18b) [fix-npc39b-pin] — let through: cause back: rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]"]
+accepted = [
+    "label only: PhysX ray_obb (inside-origin no hit, as Unity raycasts) drops the Door.DoSimpleUpgrade IsVisible rejection, so #46's cause takes the terrain_kill line; outputs and counts unchanged, 2 fresh runs (out/b15-diag/b18b) [fix-npc39b-pin] — let through: cause back: rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "kicked 23->24 is vanilla's own in-window kick (hunt-14/s3 vanilla.log: rsfbot0 kicked: RPC Error in Server_RemoveSavedNumber); ours kicks with the same reason [fix-plugins43-pin] — let through: kicked 24>23",
+]

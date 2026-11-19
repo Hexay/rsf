@@ -11,7 +11,7 @@ static unsafe class WorldHooks
         "CanHackCrate", "CanPickupLock", "OnStructureDemolish", "OnCodeEntered", "OnActiveItemChanged", "OnItemPickup",
         "OnGrowableGathered", "OnServerUserSet", "OnServerUserRemove", "OnTick", "OnItemDropped", "OnRunPlayerMetabolism",
         "OnRocketLaunched", "OnEventTrigger", "CanNetworkTo", "OnEntityEnter", "OnEntityLeave",
-        "OnEntitySaved", "OnClientAuth", "OnPlayerSetInfo",
+        "OnEntitySaved", "OnClientAuth", "OnPlayerSetInfo", "OnServerInformationUpdated",
     ];
 
     /// (connection, key, value): Value = the user id, Text = the key, Bytes = the value; the
@@ -98,7 +98,7 @@ static unsafe class WorldHooks
                 return Interface.CallHook(hook, dropped, target);
             case "OnRunPlayerMetabolism":
                 return target is BasePlayer mp ? Interface.CallHook(hook, mp.metabolism, mp, a->Px) : null;
-            case "OnTick":
+            case "OnTick" or "OnServerInformationUpdated":
                 return Interface.CallHook(hook);
             case "OnEventTrigger":
                 return Interface.CallHook(hook, EventPrefab(a));

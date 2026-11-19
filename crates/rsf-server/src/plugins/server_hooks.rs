@@ -50,3 +50,22 @@ pub fn player_kicked(world: &mut World, player: Entity, reason: &str) {
 pub fn client_command(world: &mut World, player: Entity, line: &str) -> bool {
     subscribed(Hook::OnClientCommand) && call(world, Hook::OnClientCommand, player, None, Args { text: line, ..Args::default() })
 }
+
+/// Sim time of the next ServerMgr.UpdateServerInformation.
+#[derive(Resource)]
+pub(super) struct NextServerInformation(f64);
+
+/// OnServerInformationUpdated() — end of ServerMgr.UpdateServerInformation:
+/// `InvokeRepeating(UpdateServerInformation, 2, 30)` at OpenConnection (StartSteamServer), caught
+/// up at each `frame` as `world_hooks::tick`. The Steam keys it sets are not ported.
+pub(super) fn server_information(world: &mut World) {
+    let now = world.resource::<crate::sim::SimTime>().now.as_secs_f64();
+    let mut next = world.get_resource::<NextServerInformation>().map_or(now + 2.0, |n| n.0);
+    while next <= now {
+        next += 30.0;
+        if subscribed(Hook::OnServerInformationUpdated) {
+            world_call(world, Hook::OnServerInformationUpdated, Args::default());
+        }
+    }
+    world.insert_resource(NextServerInformation(next));
+}

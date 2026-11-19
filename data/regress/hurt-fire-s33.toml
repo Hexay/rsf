@@ -23,11 +23,11 @@ console = false
 "window.sav" = "2e9a66c80806cdab7f94b7310bbb4635c95a633958ea88c3c844d73052446739"
 
 [expect]
-max_differ = 29
+max_differ = 28
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 736
-max_state_diffs = 107
+max_state_diffs = 100
 absent = [
     "ConsoleCommand extra effect fire @ -: -",
     "ConsoleCommand missing effect fire @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -122,6 +122,7 @@ absent = [
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount missing rpc forcepositiontoparentoffset @ chair.deployed: -",
+    "rpc rpc_reqremovecuffs missing update @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -144,7 +145,6 @@ causes = [
     "rpc rpc_knockdoor extra rpc signalfromserverex @ door.hinged.industrial_a_c: door RPC #: MaxDistance(#)",
     "rpc rpc_reqforceswapseat extra rpc client_setjustattacked @ -: -",
     "rpc rpc_reqforceswapseat missing rpc client_setjustattacked @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
-    "rpc rpc_reqremovecuffs missing update @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount extra effect wooden-box-deploy @ chair.deployed: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_requestvalidmissionsupdate extra rpc client_receivevalidmissionstates @ -: -",

@@ -28,7 +28,7 @@ max_differ = 57
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 5377
-max_state_diffs = 124
+max_state_diffs = 122
 absent = [
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: bite # → #: attacker or target not spawned",
     "rpc moveitem missing destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
@@ -43,6 +43,7 @@ absent = [
     "rpc moveitem missing destroy building_planner.entity @ -: bite # → #: target not spawned",
     "rpc playerattack missing rpc client_batteringramupdate @ player: -",
     "rpc doplace missing rpc client_batteringramupdate @ building_planner.entity: -",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -58,7 +59,6 @@ causes = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
