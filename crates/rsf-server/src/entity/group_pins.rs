@@ -8,8 +8,10 @@ use super::network::PendingGroupUpdate;
 use crate::gather::pins::SpawnPins;
 use crate::sim::SimTime;
 
-/// Once the pins' clock runs, each pinned player in game gets its pending invoke: queued before
-/// any of ours (`isCallingUpdateNetworkGroup` blocked those), so the earlier run stands.
+/// From its pinned join on, a pinned player in game gets its pending invoke: queued before any of
+/// ours (`isCallingUpdateNetworkGroup` blocked those), so the earlier run stands. Gotcha: not
+/// before the join; a user's earlier session in the window owns the same player
+/// (turret-hostile-s7: seeded at the start, its `calling` blocked every move's schedule).
 pub fn seed(world: &mut World) {
     let Some(clock) = crate::populate::pinned::clock(world) else { return };
     if world.get_resource::<SpawnPins>().is_none_or(|p| p.group_invokes.is_empty()) {
@@ -18,7 +20,9 @@ pub fn seed(world: &mut World) {
     let offset = f64::from(world.resource::<SimTime>().seconds()) - clock;
     let players: Vec<(Entity, u64)> = world.query::<(Entity, &Player)>().iter(world).filter(|(_, p)| p.owner.is_some()).map(|(e, p)| (e, p.userid)).collect();
     for (e, userid) in players {
-        let Some(t) = world.resource_mut::<SpawnPins>().group_invokes.remove(&userid) else { continue };
+        let mut pins = world.resource_mut::<SpawnPins>();
+        let Some(&[_, t]) = pins.group_invokes.get(&userid).filter(|p| p[0] <= clock) else { continue };
+        pins.group_invokes.remove(&userid);
         let at = (t + offset) as f32;
         let mut ent = world.entity_mut(e);
         match ent.get_mut::<PendingGroupUpdate>() {

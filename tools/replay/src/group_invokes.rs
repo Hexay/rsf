@@ -17,9 +17,10 @@ use crate::group::Group;
 /// `BaseEntity.TryScheduleUpdateNetworkGroup`'s delay (s).
 const DELAY: f64 = 5.0;
 
-/// Per userid, the pins'-clock time of the pending invoke's run: its first own GroupChange after
-/// FinishLoading with no respawn (StartLoading) before it, those being direct `UpdateNetworkGroup`s.
-pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, f64> {
+/// Per userid, `[join, run]` on the pins' clock: the join, and the pending invoke's run (its first
+/// own GroupChange after FinishLoading with no respawn (StartLoading) before it, those being
+/// direct `UpdateNetworkGroup`s).
+pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, [f64; 2]> {
     let o = g.origin();
     let mut out = BTreeMap::new();
     for m in &g.members {
@@ -36,7 +37,7 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, f64> {
             .flatten()
             .next();
         if let Some(t) = first.filter(|&t| t - joined < DELAY) {
-            out.insert(s.userid.to_string(), t - o);
+            out.insert(s.userid.to_string(), [joined - o, t - o]);
         }
     }
     out
