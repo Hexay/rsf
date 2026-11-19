@@ -17,7 +17,7 @@ pub mod ab;
 pub mod det;
 #[cfg(test)]
 mod tests;
-mod vanilla;
+pub mod vanilla;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

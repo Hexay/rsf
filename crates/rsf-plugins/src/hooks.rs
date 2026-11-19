@@ -262,6 +262,7 @@ hooks! {
     OnClientAuth,
     OnNpcTarget,
     OnPlayerSetInfo,
+    OnServerInformationUpdated,
 }
 
 const WORDS: usize = 4;

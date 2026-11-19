@@ -3,28 +3,31 @@
 //!
 //! ```text
 //! replay statediff --watch <vanilla watch.jsonl | dir> <ours watch.jsonl | dir>
-//!     [--by t|frame] [--tol S] [--offset N] [--idmap F] [--allow F] [--schema F] [--names F]
-//!     [--top N] [--json F] [--skip <path prefix,…>] [--around N [--ent <vanilla id>] [--field <path>]]
+//!     [--by t|frame] [--tol S] [--offset N] [--idmap F] [--ab] [--allow F] [--schema F] [--names F]
+//!     [--top N] [--json F] [--skip <path prefix,…>]
+//!     [--around N | --series all|diff [--max N]] [--ent <vanilla id>] [--field <path> | --static <path>]
 //! ```
 //! `--by t` (default): each vanilla frame pairs with ours' last frame at or before its `Time.time`,
 //! at most `--tol` (0.05 s) earlier. `--by frame`: ours' frame = vanilla's + `--offset`.
 //! `--idmap`: default the replay's `idmap.json` beside ours' file; else ids are their own.
+//! `--ab`: two of ours' run dirs (super::ab_ids).
 
 mod load;
 mod report;
+mod series;
 #[cfg(test)]
 mod tests;
 
-use std::fmt::Write as _;
 use std::path::Path;
 
 use capdiff::names::Names;
 
 use super::allow::Allow;
 use super::ids::IdMap;
-use super::tree::{DEFAULT_SCHEMA, Schema, Val};
+use super::tree::{DEFAULT_SCHEMA, Schema};
 use crate::regress::flag;
 use load::Frame;
+pub use report::Hit;
 use report::Ctx;
 
 type Flags = [(String, String)];
@@ -57,58 +60,76 @@ fn by(flags: &Flags) -> Result<By, String> {
     }
 }
 
-/// `--around N`: the field's series on both sides over ±N paired frames of its first difference.
-fn around(c: &Ctx, van: &[Frame], ours: &[Frame], pairs: &[(usize, usize)], r: &report::Report, flags: &Flags) -> Result<String, String> {
-    let n: usize = flag(flags, "around").unwrap_or("0").parse().map_err(|e| format!("--around: {e}"))?;
-    let ent = match flag(flags, "ent") {
-        Some(e) => e.parse().map_err(|e| format!("--ent: {e}"))?,
-        None => r.first.as_ref().map_or(0, |h| h.vanilla_id),
+/// Both sides loaded and paired.
+struct Opened {
+    van: Vec<Frame>,
+    ours: Vec<Frame>,
+    ids: IdMap,
+    allow: Allow,
+    names: Names,
+    pairs: Vec<(usize, usize)>,
+}
+
+/// `flags`: `--idmap`, `--ab`, `--schema`, `--allow`, `--names`.
+fn open(v: &Path, o: &Path, by: &By, flags: &Flags) -> Result<Opened, String> {
+    let schema = Schema::load(Path::new(flag(flags, "schema").unwrap_or(DEFAULT_SCHEMA)))?;
+    let op = load::resolve(o);
+    let (van, ours) = (load::load(v, &schema)?, load::load(&op, &schema)?);
+    let beside = op.with_file_name(super::IDMAP);
+    let ids = match flag(flags, "idmap").map(Path::new).or_else(|| beside.exists().then_some(beside.as_path())) {
+        _ if flag(flags, "ab").is_some() => super::ab_ids(&load::resolve(v).with_file_name(""), &op.with_file_name(""))?,
+        Some(p) => IdMap::load(p, None)?,
+        None => IdMap::identity(None),
     };
-    let first = r.entities.iter().find(|e| e.first.vanilla_id == ent).map(|e| e.first.path.clone());
-    let Some(path) = flag(flags, "field").map(str::to_owned).or(first) else {
-        return Ok(format!("-- around: entity {ent} never differs; pass --field\n"));
+    let allow = Allow::load(Path::new(flag(flags, "allow").unwrap_or(super::ALLOW)))?;
+    let names = match flag(flags, "names") {
+        Some(n) => Names::load(n)?,
+        None => Names::load(&format!("{}/stringpool.json", rsf_server::config::DEFAULT_TRUTH)).unwrap_or_default(),
     };
-    let oid = c.ids.get(super::tree::IdKind::Net, ent).unwrap_or(ent);
-    let get = |k: usize| {
-        let (i, j) = pairs[k];
-        let v = van[i].ents.get(&ent).map(|e| e.leaves.get(&path));
-        (v, ours[j].ents.get(&oid).and_then(|e| e.leaves.get(&path)))
-    };
-    let at = (0..pairs.len()).find(|&k| matches!(get(k), (Some(v), o) if v != o)).unwrap_or(0);
-    let mut s = format!("-- {ent} {path} around f{}\n", pairs.get(at).map_or(0, |&(i, _)| van[i].f));
-    let show = |l: Option<&Val>| l.map_or("-".to_owned(), Val::show);
-    let from = at.saturating_sub(n);
-    for (k, &(i, j)) in pairs.iter().enumerate().skip(from).take(at + n + 1 - from) {
-        let (Some(v), o) = get(k) else { continue };
-        let mark = if v == o { ' ' } else { '!' };
-        _ = writeln!(s, "{mark} f{}/{} tt {:.4}  vanilla {}  ours {}", van[i].f, ours[j].f, van[i].tt, show(v), show(o));
+    let pairs = pair(&van, &ours, by);
+    Ok(Opened { van, ours, ids, allow, names, pairs })
+}
+
+impl Opened {
+    fn report(&self, skip: Vec<String>) -> report::Report {
+        let name = |p: u32| crate::events::short(&self.names.get(p)).to_owned();
+        report::report(&Ctx { ids: &self.ids, allow: &self.allow, name: &name, skip }, &self.van, &self.ours, &self.pairs)
     }
-    Ok(s)
+}
+
+/// `replay firstdiv`'s watch stream: the first differing entity field (context: its other paths
+/// that frame and the next entities' firsts) and the first differing frame of each static.
+/// `ab`: two of ours' runs (ids through both maps).
+pub fn firsts(v: &Path, o: &Path, by: &By, ab: bool) -> Result<Vec<(Hit, Vec<String>)>, String> {
+    let flags: Vec<(String, String)> = if ab { vec![("ab".into(), String::new())] } else { Vec::new() };
+    let r = open(v, o, by, &flags)?.report(Vec::new());
+    let mut out = Vec::new();
+    if let Some(h) = r.first.clone() {
+        let mut ctx: Vec<String> = r.entities.iter().take(1).flat_map(|e| e.also.iter().take(4).map(|p| format!("also {p}"))).collect();
+        ctx.extend(r.entities.iter().skip(1).take(4).map(|e| format!("then {}", report::line(&e.first))));
+        out.push((h, ctx));
+    }
+    for s in r.statics {
+        let note = format!("{} frames differ (statediff --watch --static {} --series diff)", s.frames, s.path.trim_start_matches(load::FIELD));
+        out.push((s.first, vec![note]));
+    }
+    Ok(out)
 }
 
 /// Whether nothing differs.
 pub fn run(pos: &[String], flags: &Flags) -> Result<bool, String> {
     let [v, o] = pos else { return Err("--watch wants <vanilla> <ours>".into()) };
-    let schema = Schema::load(Path::new(flag(flags, "schema").unwrap_or(DEFAULT_SCHEMA)))?;
-    let (vp, op) = (Path::new(v), load::resolve(Path::new(o)));
-    let (van, ours) = (load::load(vp, &schema)?, load::load(&op, &schema)?);
-    let beside = op.with_file_name(super::IDMAP);
-    let ids = match flag(flags, "idmap").map(Path::new).or_else(|| beside.exists().then_some(beside.as_path())) {
-        Some(p) => IdMap::load(p, None)?,
-        None => IdMap::identity(None),
-    };
-    let allow = Allow::load(Path::new(flag(flags, "allow").unwrap_or(super::ALLOW)))?;
-    let default_names = format!("{}/stringpool.json", rsf_server::config::DEFAULT_TRUTH);
-    let names = Names::load(flag(flags, "names").unwrap_or(&default_names))?;
-    let name = |p: u32| crate::events::short(&names.get(p)).to_owned();
+    let w = open(Path::new(v), Path::new(o), &by(flags)?, flags)?;
     let skip = flag(flags, "skip").map_or_else(Vec::new, |s| s.split(',').map(str::to_owned).collect());
-    let c = Ctx { ids: &ids, allow: &allow, name: &name, skip };
-    let pairs = pair(&van, &ours, &by(flags)?);
-    let r = report::report(&c, &van, &ours, &pairs);
+    let r = w.report(skip);
     let top = flag(flags, "top").unwrap_or("20").parse().map_err(|e| format!("--top: {e}"))?;
     print!("{}", r.text(top));
-    if flag(flags, "around").is_some() {
-        print!("{}", around(&c, &van, &ours, &pairs, &r, flags)?);
+    if let Some(mode) = series::mode(flags)? {
+        let max = flag(flags, "max").map_or(Ok(series::MAX), str::parse).map_err(|e| format!("--max: {e}"))?;
+        match series::target(&r, &w.ids, flags)? {
+            Ok(t) => print!("{}", series::render(&t, &mode, max, &w.ids, &w.van, &w.ours, &w.pairs)),
+            Err(note) => println!("-- series: {note}"),
+        }
     }
     if let Some(j) = flag(flags, "json") {
         crate::write(Path::new(j), &serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?)?;

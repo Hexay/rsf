@@ -84,6 +84,14 @@ impl IdMap {
         table.get(&v).copied().or_else(|| (self.identity && loaded.is_none_or(|l| l.contains(&v))).then_some(v))
     }
 
+    /// Two of ours' runs of one window: A's id → vanilla's (A's map, inverted) → B's (B's map).
+    /// Ids neither map names (loaded, or ours-only) stay their own.
+    pub fn compose(a: &IdMap, b: &IdMap) -> Self {
+        // b's table only: its identity fallback would hand A's fresh ids vanilla's number
+        let via = |am: &HashMap<u64, u64>, bm: &HashMap<u64, u64>| -> HashMap<u64, u64> { am.iter().filter_map(|(v, &ao)| Some((ao, *bm.get(v)?))).collect() };
+        Self { net: via(&a.net, &b.net), uid: via(&a.uid, &b.uid), identity: true, loaded: None }
+    }
+
     /// Vanilla's leaves with every id in ours' space (an unmapped one left as it is).
     pub fn translate(&self, l: &Leaves) -> Leaves {
         l.iter()

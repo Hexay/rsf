@@ -61,6 +61,11 @@ and `ret` (as `#[port]`'s, `loose`, no `ent`), into `trace.jsonl` beside probe.j
 `+rsf.probes`, so regress's probes≠ never moves. Off, a `#[hit]` call costs one relaxed load of
 its static; armed, only the named fns build records. The log line lists configured fns with no
 `#[hit]`/`#[port]`. Through the replay: `--server "+rsf.trace F"`. `probe/trace.rs`.
+- Nested types: tags keep `+` (`Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.
+  EvaluateInternal`); before 2026-11-19 they stopped at it, so such fns never armed. rsre's
+  PortTags.cs still truncates there (ledger).
+- `t` = ours' epoch (`+rsf.epoch`, replays 1800000000) + sim time; records of the boot frame all
+  read exactly the epoch, later ones advance. `frame` is not recorded.
 
 ## Auto probes
 
@@ -72,6 +77,16 @@ params (Harmony boxes `__args`), and the globs of `data/probes.exclude.txt` (per
 fns, network plumbing, pure helpers, fns whose patching breaks a static constructor — each with
 its reason). Regenerate after a ledger change. Gotcha: the tap patches at mod load; a new
 `not patched: The type initializer for … threw` in the server log means a fn to exclude.
+
+## Re-arming a running vanilla
+
+`rsf.probes <probes.toml>` (tap console command, RCON-reachable, absolute path) unpatches only
+the probe patches (other taps keep theirs) and patches the new config; no restart. probe.jsonl is
+appended to after a `{"fn":"rsf.probes","v":{"file":…}}` record, `seq` keeps counting, so
+botfarm's slice offsets hold. A config that fails to parse keeps the current probes. Works on a
+vanilla booted without `RSF_PROBES` too (NavTap's `RSF_TAP_NAV` stays load-only).
+`callees`/`callers` need expanding first: `botfarm repro run <script> --probes F` does it, sends
+the command, and keeps F for ours' replay and later runs. `ProbeArm.cs`.
 
 ## Caps
 

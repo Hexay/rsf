@@ -22,10 +22,11 @@ struct Args {
     seed: Option<u64>,
     /// Skip `rsf.clearbodies` before the start save: earlier runs' bodies enter it as saved ones.
     keep_bodies: bool,
+    probes: Option<PathBuf>,
 }
 
 fn parse(args: Vec<String>) -> Result<Args, String> {
-    let mut a = Args { script: PathBuf::new(), reset: false, duration: None, rally: None, seed: None, keep_bodies: false };
+    let mut a = Args { script: PathBuf::new(), reset: false, duration: None, rally: None, seed: None, keep_bodies: false, probes: None };
     let mut it = args.into_iter();
     while let Some(f) = it.next() {
         match f.as_str() {
@@ -38,6 +39,7 @@ fn parse(args: Vec<String>) -> Result<Args, String> {
             }
             "--duration" => a.duration = Some(it.next().and_then(|v| v.parse().ok()).ok_or("--duration wants seconds")?),
             "--seed" => a.seed = Some(it.next().and_then(|v| v.parse().ok()).ok_or("--seed wants a number")?),
+            "--probes" => a.probes = Some(it.next().ok_or("--probes wants a probes.toml")?.into()),
             s if !s.starts_with("--") && a.script.as_os_str().is_empty() => a.script = s.into(),
             other => return Err(format!("unknown repro run argument {other}")),
         }
@@ -59,6 +61,24 @@ fn reset(st: &mut State, bots: &[u64]) -> Result<(), String> {
     Ok(())
 }
 
+/// `--probes F`: swaps vanilla's probes in place (`rsf.probes`, PROBES.md § Re-arming) and keeps
+/// F as the `up` flag, so ours' replay and later runs use it too.
+fn rearm(st: &mut State, probes: &Path) -> Result<(), String> {
+    let p = std::path::absolute(probes).map_err(|e| e.to_string())?.display().to_string();
+    match st.args.iter().position(|x| x == "--probes") {
+        Some(i) if i + 1 < st.args.len() => st.args[i + 1] = p,
+        _ => st.args.extend(["--probes".to_owned(), p]),
+    }
+    let expanded = config(&st.args)?.probes.ok_or("--probes lost")?;
+    let expanded = std::path::absolute(expanded).map_err(|e| e.to_string())?;
+    let reply = st.handle.console(&format!("rsf.probes \"{}\"", expanded.display()))?;
+    println!("{}", reply.trim());
+    if !reply.contains("rsf.probes: unpatched") {
+        return Err(format!("vanilla did not re-arm its probes: {}", reply.trim()));
+    }
+    st.save()
+}
+
 /// One past the highest existing `r<N>` under `root`: a new `repro up` restarts the window count
 /// (`State::runs`), not the dirs.
 fn next_dir(root: &std::path::Path) -> u32 {
@@ -74,6 +94,9 @@ pub fn run(args: Vec<String>) -> Result<(), String> {
     let mut st = State::load()?;
     if !st.alive() {
         return Err(format!("tap-run {} is gone; `botfarm repro down` then `up`", st.pid));
+    }
+    if let Some(p) = &a.probes {
+        rearm(&mut st, p)?;
     }
     let mut cfg = config(&st.args)?;
     cfg.duration = a.duration.unwrap_or(120);
