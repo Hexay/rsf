@@ -1,5 +1,46 @@
 # Electricity handover (fix-io31)
 
+## io13 (branch fix-io13, worktree rf-io6), 2026-11-19
+
+Vectors: `data/vectors/io-devices2` (scenario `data/scenarios/io-devices2.txt`, probes
+`data/vector-probes/io-devices2.toml`; capture: install 26139947-io, PORT=29320,
+TAP_BIN=out/io13/tap-bin, FRAMES=2400). 415 pass, 0 fail. These cover FuelGenerator, SmartAlarm,
+SeismicSensor, ReactiveTarget, ElectricFurnaceIO, SamSite, CableTunnel, CommandBlock,
+DeployableBoomBox and Telephone (passthrough only). Dispatch is in `vector::device_calls`.
+Batteries feed the furnace and the boombox, because only batteries query DesiredPower. The other
+rsf-io vector dirs are unchanged: all pass.
+
+Fixed: DeployableBoomBox `ServerTogglePlay` (On + MarkDirtyForceUpdateOutputs) now runs inside
+UpdateHasPower, as vanilla does, and the RPC toggle goes through the graph too (before, it never
+marked the outputs dirty). The host keeps the DeductCondition clock (`sound::condition_clock`,
+vanilla's branch).
+
+Ported (tags only, logic was inline): IORef.Get/Set/Clear, GetQueueType,
+HasBlockedUpdatedOutputsThisFrame, TouchIOState, RFManager.GetListenerSet/GetBroadcasterSet,
+WaterCatcher.IsFull/hasResource, ElectricalDFlipFlop.DetectShortCircuit. Comma-listed tags in
+rsf-io are split one per line, because rsre reads only a line's first method. Six such tags in
+rsf-server are left as they are.
+
+Regress (-j 2): io-fuelgen-s10, io-devices-s10, io-pool-s10, car2-damage, decay-vehicles-s20 and
+vehicles-ramupdate all PASS.
+
+Open:
+- `vector::IoPort::ignored` drops FuelGenerator/SamSite inventory and ElectricOven entirely,
+  because the host owns them.
+- LiquidContainerCrude: it is not a pure INHERITS case. Its OnItemAddedOrRemoved/canAcceptItem
+  change `maxStackSize` (crude 2000) and lock the item. The only prefab is
+  `modular_car_2mod_fuel_tank` (2 fluid in, 2 fluid out, autofillOutputs, max 200000), so check
+  the car entries.
+- RespawnableLootFridge: not in any world we run (truth has it only in loot/prefabs). Left alone.
+- Hopper is still not started. The queue remainder is mostly Save/Load and getters
+  (`out/io13-queue.txt`).
+
+Files read: vanilla FuelGenerator, SmartAlarm, SeismicSensor, ReactiveTarget, SamSite,
+DeployableBoomBox/BoomBox, CableTunnel, CommandBlock, Telephone, LiquidContainer(+Crude),
+WaterCatcher, ElectricalDFlipFlop, RespawnableLootFridge, Hopper (overrides only), RFManager.
+Ours: rsf-io `device/*`, `vector/*`, `rf.rs`, `catcher.rs`, `liquid.rs`, `logic.rs`, `graph.rs`;
+rsf-server `deployable/media/sound.rs`, `io/device.rs`, `base/storage.rs`, `loot/panel.rs`.
+
 ## io12 (branch fix-io12b, worktree rf-io11), 2026-11-19
 
 Branch `fix-io12b`: the name fix-io12 was taken by an older merged branch.
