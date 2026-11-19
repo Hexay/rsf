@@ -15,9 +15,6 @@ use crate::entity::{NetId, NetIndex, Networkable, Transform, colliders};
 use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 
-/// How long after a physics step its poses are stamped, at most (pins' clock).
-const STEP_STAMP_LAG: f64 = 0.010;
-
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct StepPin {
     pub t: f64,
@@ -223,14 +220,10 @@ pub fn frame(world: &mut World) {
         claim_saved(world);
     }
     claim_pending(world, t);
-    // A step's pose is stamped a few ms after the step, still in its frame; vanilla's later
-    // frame work (hurt `OnTick` kills) sees it (clocks3-loot-s30: stamp +5.8 ms, attackerDistance).
-    // Gotcha: not a Ballista's: its riderless gun's pinned ticks aim at the stamped pose
-    // (social2-lootcountdowns-s23 gun 37120: vanilla's ClampYaw runs match only that).
-    let lag = if super::hurt::physics_stepped(world) { STEP_STAMP_LAG } else { 0.0 };
+    // Poses are stamped at their vanilla physics step's grid time (tools/replay step_stamps.rs).
     let mut due: Vec<(u64, Entity, Vec<StepPin>)> = Vec::new();
-    with_query::<(Entity, &Networkable, &mut Track, Has<GunTicks>), (), _>(world, |q, world| {
-        take_due_steps(q.iter_mut(world).map(|(e, n, tr, gun)| (e, n, tr, if gun { t } else { t + lag })), &mut due);
+    with_query::<(Entity, &Networkable, &mut Track), (), _>(world, |q, world| {
+        take_due_steps(q.iter_mut(world).map(|(e, n, tr)| (e, n, tr, t)), &mut due);
     });
     due.sort_unstable_by_key(|d| d.0);
     for (e, s) in due.into_iter().flat_map(|(_, e, steps)| steps.into_iter().map(move |s| (e, s))) {

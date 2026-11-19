@@ -109,6 +109,7 @@ mod ticks;
 mod triage;
 mod vehicle_deaths;
 mod send_rounds;
+mod step_stamps;
 mod vehicle_tracks;
 mod vehicles;
 mod view;
