@@ -227,6 +227,7 @@ absent = [
     "rpc server_getlogs extra console echo @ clan_manager: ClanManager.Server_GetLogs: CallsPerSecond(#)",
     "rpc serverhangup missing spawn pistol_revolver.entity @ telephone.deployed: -",
     "rpc swaphotbar missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing effect pistolbullet @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra effect battering-ram-door-open-end @ -: player hurt: # type # health # [player #]",
@@ -249,13 +250,13 @@ causes = [
     "ConsoleCommand missing effect attack @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect battering-ram-door-open-end @ -: -",
-    "ConsoleCommand missing effect pistolbullet @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: -",
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
+    "ConsoleCommand missing spawn 50cal.left.entity @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing spawn player @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "0412615cc1d4b7caf232c5a350e2e8fd5d513cddd596d248518e70b911b88f65"
 
 [expect]
-max_differ = 26
+max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1079
-max_state_diffs = 66
+max_state_diffs = 59
 absent = [
     "ConsoleCommand missing effect pistolbullet @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect pistolbullet @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -39,32 +39,35 @@ absent = [
     "rpc doplace extra destroy stag @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     'rpc moveitem extra effect pistolbullet @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "rpc onprojectilericochet extra destroy chicken @ -: AntiHack ProjectileHack: Missing ID (#)",
-]
-causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn creosote_bush_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn birch_big_tundra @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cactus-6 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn creosote_bush_dry_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    'ConsoleCommand missing spawn ridablehorse @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
-    "rpc doplace extra destroy polarbear @ building_planner.entity: -",
     "rpc doplace extra effect frame_place @ building_planner.entity: -",
-    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     'rpc doplace missing spawn creosote_bush_c @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc moveitem extra destroy building_planner.entity @ -: -",
-    "rpc moveitem extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     'rpc moveitem extra destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem extra spawn pistol_revolver.entity @ -: -",
+]
+causes = [
+    "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing spawn ridablehorse @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc doplace extra destroy polarbear @ building_planner.entity: -",
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    "rpc moveitem extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
 ]

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f2caf700fbb1978f56c964972cf5f3451c9d4162d246b8f5d7c7823188c26552"
 
 [expect]
-max_differ = 29
+max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 27
@@ -103,6 +103,8 @@ absent = [
     "rpc switchammoto missing rpc signalfromserverex @ homing_missile_launcher.entity: -",
     "rpc throwegg missing update @ pumpkin_basket.entity: EasterBasket.ThrowEgg: IsActiveItem",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
+    "rpc doplace extra destroy chainsaw.entity @ building_planner.entity: -",
+    "rpc sv_requestfile missing destroy building_planner.entity @ chainsaw.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy panther @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -114,7 +116,6 @@ causes = [
     "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc dodemolish missing rpc client_resetline @ woodbox_deployed: DoDemolish rejected: CanDemolish",
-    "rpc doplace extra destroy chainsaw.entity @ building_planner.entity: -",
     'rpc doplace extra effect experiment-start @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc milkcow extra rpc signalfromserverex @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -129,6 +130,5 @@ causes = [
     "rpc server_reloadstart extra destroy mobileinventory.entity @ ballistagun.static.entity: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: -",
-    "rpc sv_requestfile missing destroy building_planner.entity @ chainsaw.entity: -",
     "rpc sv_requestfile missing update @ jackhammer.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]

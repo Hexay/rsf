@@ -24,7 +24,7 @@ console = false
 "window.sav" = "2d6ecf972a69c56279e1dfd7b1fdbac7b550513dfcd678203659dec432312456"
 
 [expect]
-max_differ = 78
+max_differ = 66
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -125,12 +125,24 @@ absent = [
     "rpc throwcontents missing rpc updateditemcontainer @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount missing destroy generic_deploy @ car_4mod_01: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra spawn 2module_camper @ -: -",
+    "ConsoleCommand missing destroy door.double.hinged.bardoors @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "ConsoleCommand missing destroy electric.chandelier.deployed @ -: -",
+    "ConsoleCommand missing destroy item_drop_buoyant @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn electric.chandelier.deployed @ -: -",
+    "ConsoleCommand missing spawn item_drop_buoyant @ -: bite # → #: target not spawned",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
+    "rpc moveitem missing spawn pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc onprojectilericochet extra rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc useself missing destroy @ bandage.entity: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "ConsoleCommand extra destroy lock.key @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -138,23 +150,17 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc updateditemcontainer @ -: bite # → #: target not spawned",
-    "ConsoleCommand extra spawn 2module_camper @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/admin_prefabs/#_modules/car_#mod_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy cupboard.tool.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy door.double.hinged.bardoors @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "ConsoleCommand missing destroy electric.chandelier.deployed @ -: -",
-    "ConsoleCommand missing destroy item_drop_buoyant @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing spawn electric.chandelier.deployed @ -: -",
     "ConsoleCommand missing spawn item_drop @ -: -",
-    "ConsoleCommand missing spawn item_drop_buoyant @ -: bite # → #: target not spawned",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc clearlist missing update @ cupboard.tool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dodemolish missing console gametip.showtoast_translated @ cupboard.tool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -163,14 +169,10 @@ causes = [
     "rpc doimmediatedemolish extra rpc updateditemcontainer @ command.block.deployed: -",
     "rpc itemcmd missing destroy cupboard.tool.deployed @ -: -",
     "rpc moveitem extra destroy cupboard.tool.deployed @ -: DoDemolish rejected: CanDemolish",
-    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy generic_deploy @ -: -",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
-    "rpc moveitem missing spawn pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc onprojectilericochet extra rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack missing destroy door.double.hinged.bardoors @ woodbox_deployed: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc removeselfauthorize missing destroy cupboard.tool.deployed @ cupboard.tool.deployed: -",
     "rpc requestanimalstats extra rpc forcepositiontoparentoffset @ cow: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
@@ -194,7 +196,6 @@ causes = [
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc throwcontents missing rpc updateditemcontainer @ waterjug.entity: -",
-    "rpc useself missing destroy @ bandage.entity: RPC #: IsActiveItem failed",
 ]
 accepted = [
     "frame batching: a window starting at its frame's first packet catches a held stopfillingsounds — let through: differ 81>80",

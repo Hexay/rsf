@@ -23,7 +23,7 @@ console = false
 "window.sav" = "770ab8bea93b7d42715d6e44fef7f551f32d28c1090c5530de45f828aba0f610"
 
 [expect]
-max_differ = 36
+max_differ = 35
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -137,12 +137,12 @@ absent = [
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: RPC # rejected: MaxDistance(#)",
     "rpc switchammoto missing rpc signalfromserverex @ minigun.entity: -",
     "rpc turnon missing rpc signalfromserverex @ smallengine.deployed: -",
+    "ConsoleCommand missing position generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn overgrazedarea @ -: -",
-    "ConsoleCommand missing position generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc cl_updatenearest @ -: Planner.StartDurationPlace: IsActiveItem",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
