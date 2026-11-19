@@ -93,6 +93,7 @@ if [ $rc = 0 ] && [ $copy = 1 ]; then
   grep '/deps/' "$list.exe" >"$list.deps"
   grep -v '/deps/' "$list.exe" >"$list.bins"
   src=$host:$dir/target/
+  mkdir -p "$tdir" "$bdir"
   rs -aW --files-from="$list.bins" --stats "$src" "$tdir/" >"$list.down" &&
     rs -aW --files-from="$list.deps" --stats "$src" "$bdir/" >>"$list.down" || exit 1
   # libsteam_api.so beside every copied executable (they load it from $ORIGIN)

@@ -62,10 +62,10 @@ Before any temporary trace or print rebuild; question→tool table: REPLAY.md §
 - `tools/locked.sh build|gate|vanilla <command>`, never a raw `flock -o out/…lock`.
 - `build`: every cargo build/test/clippy compiling rsf-server or replay: `tools/locked.sh build nice -n 10 cargo …`.
   `BUILD_SLOTS` (default 2; scope ≤16 GB → 1); merges jump the queue. One acquisition per job, not per cargo step.
-- `build` also has 2 buildbox slots, taken automatically when the command itself is `[nice -n N] cargo
-  build|test|check|clippy|doc …` (a `sh -c` job stays local): the checkout syncs there, executables come back to
-  their usual local paths (printed), `cargo test` runs there. Slower than local (body edit ~200 s vs 45 s):
-  `RBUILD_PREFER=local` takes a free local slot first, `REMOTE_SLOTS=0` opts out.
+- `build` also has 2 overflow slots on buildbox, taken when no local slot is free (also during a merge) and the
+  command itself is `[nice -n N] cargo build|test|check|clippy|doc …` (a `sh -c` job stays local): the checkout
+  syncs there, executables come back to their usual local paths (printed), `cargo test` runs there. Slower per
+  build (slower cores: body edit ~200 s vs 45 s); `REMOTE_SLOTS=0` opts out.
   Details: `tools/locked.sh` and `tools/remote-build.sh` headers.
 - `gate`: full regress runs, pins, replay batches, sweeps. Never filtered regress (queues 45–60 min behind merge-wave).
 - `vanilla` (2 slots): vanilla servers, truth extraction, `botfarm repro` (~6 GB each).

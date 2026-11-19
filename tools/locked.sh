@@ -8,13 +8,14 @@
 # frees first.
 # build also has REMOTE_SLOTS (default 2: 3 swapped there, measured 2026-11-19) on buildbox, through
 # tools/remote-build.sh, while its probe (cached in out/.rbuild.state, 30 s up / 60 s down) passes.
-# Free remote slots are taken before local ones, sparing the local scope's memory (RBUILD_PREFER=local
-# reverses that: a remote build is slower, cold replay 505 s vs 300 s, rsf-server body edit ~200 s vs 45 s). Remote-capable: `[nice -n N] cargo build|test|check|clippy|doc …`
+# Remote slots are overflow, tried after the local ones (RBUILD_PREFER=remote reverses that): a remote
+# build is slower (cold replay 505 s vs 300 s, rsf-server body edit ~200 s vs 45 s; the Xeon E-2136's
+# cores are much slower than the devbox's Ryzen 9700X and an edit rebuild is mostly one serial rustc). Remote-capable: `[nice -n N] cargo build|test|check|clippy|doc …`
 # (executables are copied back to the local target/build dirs), or a caller with LOCK_REMOTE_OK=1
 # that routes its own cargo stages when it gets RBUILD_SLOT=1 (fixgate.sh); anything else stays
 # local. Exit 74 from a remote slot = buildbox unusable: the waiter marks it down and queues again
-# at its old place. Merge yield rules apply to remote slots too, except the first-slot limit during a
-# merge's regress (remote builds cost the local scope no memory).
+# at its old place. Merge yield rules hold for local slots only: remote builds cost the devbox no CPU
+# or memory, so during a merge any remote-capable waiter (not just the queue head) may take one.
 # While waiting it prints who holds the lock, every LOCK_REPORT_S (default 300) seconds.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -157,22 +158,24 @@ ll=$root/out/.locks.log
 got=
 rc=1
 while [ -z "$got" ]; do
-  if { [ -n "$yield" ] && merging "$yield"; } || [ "$(head_ticket)" != "$ticket" ]; then
-    sleep 1
-    continue
+  yielding= head= slots=()
+  [ -n "$yield" ] && merging "$yield" && yielding=1
+  [ "$(head_ticket)" = "$ticket" ] && head=1
+  if [ -n "$head" ] && [ -z "$yielding" ]; then
+    slots=("${locks[@]}")
+    [ "$yield" = building ] && merging pending && slots=("${locks[0]}")
   fi
-  slots=("${locks[@]}")
-  # the merge's regress limits local builds to the first slot; remote slots cost it no memory
-  [ "$yield" = building ] && merging pending && slots=("${locks[0]}")
-  if [ ${#rlocks[@]} -gt 0 ] && remote_up; then
-    if [ "${RBUILD_PREFER:-remote}" = local ]; then slots+=("${rlocks[@]}"); else slots=("${rlocks[@]}" "${slots[@]}"); fi
+  # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the head
+  if [ ${#rlocks[@]} -gt 0 ] && [ -n "$head$yielding" ] && remote_up; then
+    if [ "${RBUILD_PREFER:-local}" = remote ]; then slots=("${rlocks[@]}" "${slots[@]}"); else slots+=("${rlocks[@]}"); fi
   fi
+  [ ${#slots[@]} -gt 0 ] || { sleep 1; continue; }
   for l in "${slots[@]}"; do
-    cmd=("$@")
-    case $l in */.rbuild*) remote_cmd "$@"; cmd=(env RBUILD_SLOT=1 "${cmd[@]}") ;; esac
+    cmd=("$@") y=$yield
+    case $l in */.rbuild*) remote_cmd "$@"; cmd=(env RBUILD_SLOT=1 "${cmd[@]}") y= ;; esac
     # the command drops our ticket once it holds the slot, so the next waiter can try the other one
     flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; date +%s >"$0"; rm -f "$3"; shift 3; exec "$@"' \
-      "$l.$$.got" "$yield" "$0" "$ticket" "${cmd[@]}"
+      "$l.$$.got" "$y" "$0" "$ticket" "${cmd[@]}"
     rc=$?
     [ -e "$l.$$.got" ] && { got=$l; break; }
   done
