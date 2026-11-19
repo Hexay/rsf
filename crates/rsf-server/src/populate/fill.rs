@@ -120,6 +120,7 @@ pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Trans
         position: tf.position,
     });
     crate::lifecycle::server_init(world, e);
+    crate::gather::tree_addition::link_pinned(world, e);
     if children {
         crate::children::spawn_for(world, e);
     }

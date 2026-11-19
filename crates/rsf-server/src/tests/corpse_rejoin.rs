@@ -13,7 +13,7 @@ use crate::entity::Networkable;
 use crate::entity::player::{Player, life};
 use crate::loot::LootInventory;
 
-fn kill_b(f: &mut Fight) {
+pub(super) fn kill_b(f: &mut Fight) {
     let b = f.b();
     let w = f.h.sim.world_mut();
     let mut hit = crate::combat::hit::HitInfo::new_damage(
@@ -45,7 +45,9 @@ fn a_removed_corpse_drops_its_items_into_the_dead_players_backpack() {
     assert_eq!(net.prefab_id, BACKPACK);
     assert_eq!((owner.player_name.as_deref(), owner.player_steam_id), (Some("player8"), 8));
     assert_eq!((inv.0.items.len(), inv.0.capacity), (held, held as i32));
-    assert_eq!(removal_time(w, bag), 300.0 * 16.0 * 2.0, "no ItemBasedDespawn on the backpack");
+    let items = inv.0.items.clone();
+    let longest = items.iter().map(|i| crate::entity::world_item::despawn_duration(w, i)).fold(30.0, f32::max);
+    assert_eq!(removal_time(w, bag), longest, "the backpack's ItemBasedDespawn (hunt-3 probe: 30 s empty)");
 }
 
 /// hunt-3: vanilla's corpses carry the sash as `Reserved5` and drop `parentID` once the dead

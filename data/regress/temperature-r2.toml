@@ -1,0 +1,29 @@
+note = "repro temperature.txt --reset (ClockTap inventory + tod_frac): TOD timeFraction recorded at the start save; the bot respawns in the window"
+source = "out/botfarm/repro-gf20/r2"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "f532a4c2c7b0fd72270c7385c741dd08db66e37eaf975908e6a78dc5a414a47f"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "9f27cba86e4aa70ee30ae1b6b81d4a34953f69a506cecdd7bdcef086254a8be8"
+"tap.jsonl" = "e8b4d5cf83c5189a9f616a2d45da05ec89483dbe3118f6e91b4bbb5db2fa87c5"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "f66e5758c46af9876c393226050772ce8bc04a2ec07107d5baf5a383c1533b8b"
+"window.end.sav" = "6273ba24280b5b22643c4e3c3b9b1eee0186a65a5ebf0449d8bf64d4403635a7"
+"window.navmesh" = "00313f417a91152ace7d0f586582f71ce1c79778c2995029a651de64cd0972fc"
+"window.sav" = "c7bd133fce6c5cf6797a9442e209d72bcc24ebe92be24b53f1de9f887a11a678"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 25
+absent = []
+causes = []

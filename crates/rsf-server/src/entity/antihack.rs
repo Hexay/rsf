@@ -206,7 +206,7 @@ pub fn antihack_frame(world: &mut World) {
         let kick_reason = ah.state.enforce(&cfg);
         world.entity_mut(e).insert(ah);
         if finalizing && tick_dt > 0.0 {
-            super::estimated::update(world, e, claimed.0, claimed.1, tick_dt);
+            super::estimated::update(world, e, claimed.0, claimed.1, super::estimated::tick_dt(world, e, claimed, tick_dt));
         }
         if let Some(out) = outcome {
             if out.change == PositionChange::Valid {

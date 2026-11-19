@@ -67,6 +67,7 @@ pub fn start_clock(world: &mut World) {
     d.held = false;
     arm_saved_despawns(world);
     crate::farming::pins::phase_restored(world);
+    crate::deployable::farm::pins::phase_restored(world);
     crate::combat::pins::resume_saved_wounds(world);
     crate::animal::puppet::start_clock(world);
 }
@@ -85,7 +86,13 @@ fn arm_saved_despawns(world: &mut World) {
             continue;
         };
         let item = world.get::<crate::entity::world_item::WorldItem>(e).is_some();
-        let kind = if item { Invoke::IdleDestroy } else { Invoke::Kill };
+        let kind = if item {
+            Invoke::IdleDestroy
+        } else if crate::combat::drop_container::is_drop(world, e) {
+            Invoke::DropRemoveMe
+        } else {
+            Invoke::Kill
+        };
         schedule(world, e, kind, p.at as f32);
     }
     crate::building::block::arm_window_closes(world);
@@ -107,6 +114,7 @@ fn start(world: &mut World, now: f32) -> Option<f32> {
     world.resource_mut::<Delayed>().start = Some(now);
     arm_saved_despawns(world);
     crate::farming::pins::phase_restored(world);
+    crate::deployable::farm::pins::phase_restored(world);
     Some(now)
 }
 

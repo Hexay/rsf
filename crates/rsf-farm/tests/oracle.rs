@@ -9,9 +9,17 @@ fn keys(v: &Value) -> Vec<[f32; 4]> {
     v.as_array().unwrap().iter().map(|x| [k(x, "time"), k(x, "value"), k(x, "inTangent"), k(x, "outTangent")]).collect()
 }
 
+/// Rows run in order on the live curves, so each keeps its segment cache (rsf_farm::curve § Gotcha).
 #[test]
 fn curve_climate() {
-    check("curve-climate", |o, r| Some(vec![Out::F32(rsf_farm::curve::evaluate(&keys(o.state(r.t, "keys")), r.f32(0)))])).unwrap().assert();
+    let caches = std::cell::RefCell::new(std::collections::HashMap::<usize, rsf_farm::curve::Cache>::new());
+    check("curve-climate", |o, r| {
+        let mut caches = caches.borrow_mut();
+        let cache = caches.entry(r.t).or_default();
+        Some(vec![Out::F32(rsf_farm::curve::evaluate_loop_cached(&keys(o.state(r.t, "keys")), r.f32(0), cache))])
+    })
+    .unwrap()
+    .assert();
 }
 
 #[test]

@@ -9,7 +9,6 @@ set = [
   { path = "Cycle.Day", type = "i32" },
   { path = "Cycle.Hour", type = "f32" },
 ]
-known = "metabolism::sun::celestials: 5/1310 rows off by 14-134 ulps (2026-11-18, research/tooling-handover.md § tool6)"
 read = ["SunZenith", "SunAzimuth", "LerpValue", "Components.Sun.transform.position"]
 
 [[gen]]

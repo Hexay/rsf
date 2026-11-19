@@ -26,6 +26,12 @@ pub fn update(world: &mut World, e: Entity, last_pos: PVec3, current_pos: PVec3,
     });
 }
 
+/// The finalized tick's `TickDeltaTime`: ours, or a replay's pinned vanilla one for that path
+/// (`metabolism::pins::velocity_dt`).
+pub fn tick_dt(world: &World, e: Entity, (a, b): (PVec3, PVec3), ours: f32) -> f32 {
+    crate::metabolism::pins::velocity_dt(world, e, [a.x, a.y, a.z], [b.x, b.y, b.z]).unwrap_or(ours)
+}
+
 /// `estimatedVelocity = Vector3.zero` (RespawnAt).
 /// Absent already reads as zero; inserting would move the archetype (query order).
 pub fn reset(world: &mut World, e: Entity) {

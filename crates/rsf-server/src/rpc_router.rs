@@ -164,7 +164,8 @@ fn on_gameplay_rpc(
         panel::RPC_OPEN_LOOT => Ok(panel::rpc_open_loot(world, player, target)
             || crate::loot::container_io::rpc_open_loot(world, player, target)
             || crate::io::industrial::crafter_rpc::rpc_open_loot(world, player, target)
-            || crate::deployable::display::vending::rpc_open_loot(world, player, target)),
+            || crate::deployable::display::vending::rpc_open_loot(world, player, target)
+            || crate::combat::drop_loot::rpc_open_loot(world, player, target)),
         crate::loot::drone::SV_OPEN_STORAGE => Ok(crate::loot::drone::sv_open_storage(world, player, target)),
         crate::persist::sleeper_loot::RPC_LOOT_PLAYER => Ok(
             crate::persist::sleeper_loot::rpc_loot_player(world, player, target),

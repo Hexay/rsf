@@ -18,7 +18,6 @@ const TICKS_MASK: i64 = 0x3FFF_FFFF_FFFF_FFFF;
 pub(super) const STEP: f32 = 1.0 / 30.0;
 
 pub use super::tod_curve::TimeCurves;
-use super::tod_curve::looped;
 
 /// port: DateTime.AddHours (Mono): whole milliseconds, rounded half away from zero.
 #[crate::probe::hit]
@@ -106,10 +105,10 @@ impl TodClock {
 
     /// port: TOD_Time.ApplyTimeCurve
     #[crate::probe::hit]
-    fn apply_time_curve(&self, delta: f32) -> f32 {
+    fn apply_time_curve(&mut self, delta: f32) -> f32 {
         let hour = self.cycle.hour;
-        let num = looped(&self.curves.inverse, hour) + delta;
-        let d = looped(&self.curves.curve, num) - hour;
+        let num = self.curves.inverse(hour) + delta;
+        let d = self.curves.curve(num) - hour;
         if num >= 24.0 {
             d + ((num as i32) / 24 * 24) as f32
         } else if num < 0.0 {

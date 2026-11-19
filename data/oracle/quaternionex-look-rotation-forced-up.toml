@@ -1,7 +1,6 @@
 # Differential fuzz: QuaternionEx.LookRotationForcedUp(Vector3,Vector3) (rsf-server math::rot and spawn::quat).
 fn = "UnityEngine.QuaternionEx::LookRotationForcedUp"
 args = ["vec3", "vec3"]
-known = "math::rot and spawn::quat ports drift 1-1374 ulps; rot returns identity for forward ∥ up (2026-11-18, research/tooling-handover.md § tool6)"
 
 [[gen]] # spawn's case: terrain normals as up
 count = 1500

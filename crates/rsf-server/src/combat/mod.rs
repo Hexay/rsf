@@ -16,6 +16,7 @@ pub mod death;
 pub mod death_marker;
 pub mod direction;
 pub mod drop_container;
+pub mod drop_loot;
 pub mod effects;
 pub mod fall;
 pub mod hit;

@@ -109,6 +109,9 @@ target, `rt` = the realtime it read; a transpiler); SeenClockTap's `seen` (an
 `UpdateAcquaintancesFor`'s `lastSeenTime` writes, `pairs` [other SteamID, bits], joined onto its
 `relations` run, which then carries `seen`: replays take who it saw from `pairs`), `set_seen` (a `SetSeen`'s write) and `save_seen` (a disk save's realtime per
 `ToProto`, `rts` in serialization order) — `notify::contacts_clock`, `save_clock::loading_read`.
+ClockTap `inventory` (`InventoryClockTap.cs`: each `BasePlayer.InventoryUpdate` run, `user`) and
+`tod_frac` (`TodClockTap.cs`, captures after 2026-11-18: `TOD_Time.timeFraction` bits at each disk
+save's `EnvSync.Save`, `date` = the saved dateTime) — `entity::inventory_tick`, `metabolism::tod_phase`.
 `BodyTap.cs` (captures after 2026-11-10): `body`, a player's `eyes.bodyRotation` (`q`, f32 bits;
 `user`; `state` = the reading site: `PlayerInventory.GetDropVelocity`, `BasePlayer.GetDropVelocity`,
 `BasePlayer.CreateCorpse`, or `mark` for every player at each `rsf.mark`) — `entity::body_facing`;

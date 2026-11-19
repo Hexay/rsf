@@ -2,9 +2,9 @@
 //! `Components.Sun.transform.position` (the sun's local position on the dome, through the dome
 //! transform), from the clock's date and hour (`super::tod`). World inputs and the dome pose:
 //! truth `tod.json`, which also holds the oracle table `tests` checks against.
-//! Mono semantics: a multi-op expression runs in double and narrows at its store, except four
-//! locals vanilla's JIT keeps wide (`num40`, `num46`, `num52`, `num61`) — fitted to tod.json,
-//! which this matches on all but 4 of 576 samples (those within 11 ulps, `tests`).
+//! Mono semantics: a multi-op expression runs in double and narrows at its store, and a `Mathf`
+//! call narrows its float argument, except four locals vanilla's JIT keeps wide (`num40`,
+//! `num46`, `num52`, `num61`; which ones is measured, not derived: oracle `tod-celestials`).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3, v3};
@@ -107,7 +107,8 @@ fn orbit(d: f32) -> (f64, f32, f32) {
     let e = (w(0.016709) - w(1.151e-9) * w(d)) as f32;
     let m = (w(356.047) + w(0.985_600_23) * w(d)) as f32;
     let mr = w(RAD) * w(m);
-    let (sm, cm) = (mr.sin() as f32, mr.cos() as f32);
+    // Mathf.Sin/Cos take a float: num40 narrows at the call, stays wide in `ea`.
+    let (sm, cm) = (sin(mr as f32), cos(mr as f32));
     let ea = (mr + w(e) * w(sm) * (1.0 + w(e) * w(cm))) as f32;
     let xv = (w(cos(ea)) - w(e)) as f32;
     let yv = (w(sqrt((1.0 - w(e) * w(e)) as f32)) * w(sin(ea))) as f32;
