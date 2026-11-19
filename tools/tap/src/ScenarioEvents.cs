@@ -19,8 +19,19 @@ namespace Rsf.Tap
         {
             "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall",
             "BasePlayer", "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip", "CH47HelicopterAIController",
-            "HackableLockedCrate", "BradleyAPC", "ServerGib", "F15",
+            "HackableLockedCrate", "BradleyAPC", "ServerGib", "F15", "DieselEngine", "ExcavatorArm", "ExcavatorOutputPile",
         };
+
+        private static string Loot(StorageContainer c) =>
+            string.Join(",", c.inventory?.itemList.OrderBy(i => i.position).Select(i => $"{i.info.shortname}:{i.amount}") ?? Enumerable.Empty<string>());
+
+        // movedAmount currentTurnThrottle resourceMiningIndex pending amounts (bits, comma-joined)
+        private static string Arm(ExcavatorArm a)
+        {
+            var pending = (ItemAmount[])AccessTools.Field(typeof(ExcavatorArm), "pendingResources").GetValue(a) ?? new ItemAmount[0];
+            var idx = AccessTools.Field(typeof(ExcavatorArm), "resourceMiningIndex").GetValue(a);
+            return $"{F(a, "movedAmount")} {F(a, "currentTurnThrottle")} {idx} {string.Join(",", pending.Select(p => $"0x{Bits(p.amount):x8}"))}";
+        }
 
         private static uint Bits(float f) => BitConverter.ToUInt32(BitConverter.GetBytes(f), 0);
 
@@ -85,6 +96,15 @@ namespace Rsf.Tap
                         break;
                     case BradleyAPC apc:
                         extra = ScenarioBradley.Extra(apc);
+                        break;
+                    case DieselEngine de:
+                        extra = $"{F(de, "cachedFuelTime")} {Loot(de)}";
+                        break;
+                    case ExcavatorOutputPile pile:
+                        extra = Loot(pile);
+                        break;
+                    case ExcavatorArm arm:
+                        extra = Arm(arm);
                         break;
                     case F15 jet:
                         var move = (Vector3)AccessTools.Field(typeof(F15), "movePosition").GetValue(jet);

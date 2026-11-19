@@ -22,7 +22,7 @@ pub(super) fn pose_turret(world: &mut World, e: Entity) {
     let Some(parts) = phys.library.prefab(net.0) else { return };
     let root = Trs {
         position: tf.into(),
-        rotation: rsf_physics::math::unity::normalize_on_store(crate::entity::bounds::rotation_of(world, e)),
+        rotation: rsf_physics::math::unity::normalize_on_store(crate::entity::bounds::instantiate_rotation(world, e)),
         scale: rsf_physics::Vec3::ONE,
     };
     let owner = crate::entity::colliders::owner(net.1);

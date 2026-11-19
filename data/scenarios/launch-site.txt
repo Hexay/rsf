@@ -2,7 +2,7 @@
 # (out/w3500-12345). The boot Bradley (initialSpawn, 3 s after Start) is killed; with a 6 s respawn
 # delay the next CheckIfRespawnNeeded schedules a spawn at a random interest zone, which then
 # patrols the launch site's BasePath (speed zones).
-# Capture: SYSTEM=launch-site PROBES=data/vector-probes/bradley.toml OUT=out/ev36/launch1 FRAMES=4000 VEC_OUT=out/ev36/launch1/vectors RSF_DET_RANDLOG=1 TAP_BIN=out/ev36/tap-bin SERVER_DIR=/srv/agents/work/rust-builds/26139947-events12 PORT=29240 SAVE=out/w3500-12345/m2/proceduralmap.3500.12345.289.sav SEED=12345 SIZE=3500 tools/locked.sh vanilla sh tools/vectors-run.sh
+# Capture: SYSTEM=launch-site PROBES=data/vector-probes/bradley.toml OUT=out/ev37/launch2 FRAMES=4000 VEC_OUT=out/ev37/launch2/vectors RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-4000 TAP_BIN=out/ev37/tap-bin SERVER_DIR=/srv/agents/work/rust-builds/26139947-events12 PORT=29240 SAVE=out/w3500-12345/m2/proceduralmap.3500.12345.289.sav SEED=12345 SIZE=3500 tools/locked.sh vanilla sh tools/vectors-run.sh
 1 weather.ocean_scale 0
 2 bradley.respawndelayminutes 0.1
 3 bradley.respawndelayvariance 0

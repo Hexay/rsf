@@ -1,0 +1,15 @@
+# Giant Excavator (docs/server/EVENTS.md § Excavator), world 3500/12345 (out/w3500-12345). The
+# launch site's Bradley is off. Two diesel into the engine, sulfur as the target, engine on (the
+# arm and signal computer get Reserved8), mining from f40: the arm swings up to full throttle and
+# pays sulfur into both output piles each tick; engine off at f1600 stops mining, the swing eases out.
+# Capture: SYSTEM=excavator OUT=out/ev37/exc1 FRAMES=2500 VEC_OUT=out/ev37/exc1/vectors RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-2500 TAP_BIN=out/ev37/tap-bin SERVER_DIR=/srv/agents/work/rust-builds/26139947-events12 PORT=29240 SAVE=out/w3500-12345/m2/proceduralmap.3500.12345.289.sav SEED=12345 SIZE=3500 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 weather.ocean_scale 0
+2 bradley.enabled false
+3 rsf.tag eng DieselEngine
+4 rsf.tag arm ExcavatorArm
+5 rsf.give eng diesel_barrel 2
+6 rsf.set arm resourceMiningIndex 1
+7 rsf.call eng EngineOn
+40 rsf.call arm BeginMining
+1600 rsf.call eng EngineOff
+36-2400/32 rsf.dumpev

@@ -18,6 +18,7 @@ use crate::math::Vec3;
 use crate::truth::Prefabs;
 
 const ITEM_DROP: &str = "assets/prefabs/misc/item drop/item_drop.prefab";
+pub const ITEM_DROP_BUOYANT: &str = "assets/prefabs/misc/item drop/item_drop_buoyant.prefab";
 pub const ITEM_DROP_BACKPACK: &str = "assets/prefabs/misc/item drop/item_drop_backpack.prefab";
 /// `ItemContainer.Flag.DroppedItemContainer`.
 const DROPPED_ITEM_CONTAINER: i32 = 0x400;

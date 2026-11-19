@@ -184,7 +184,8 @@ fn set(world: &mut World, tag: &str, field: &str, value: &str) -> String {
                 .or_else(|| crate::deployable::quarry::scenario::set(world, e, field, value))
                 .or_else(|| crate::io::biofuel::scenario_set(world, e, field, value))
                 .or_else(|| crate::spawn_group::puzzle_scenario::set(world, e, field, value))
-                .or_else(|| crate::events::excavator_signal::scenario_set(world, e, field, value));
+                .or_else(|| crate::events::excavator_signal::scenario_set(world, e, field, value))
+                .or_else(|| crate::deployable::excavator::scenario::set(world, e, field, value));
             match set.or_else(|| crate::deployable::display::vending_scenario::set(world, e, field, value, other)) {
                 Some(true) => {}
                 Some(false) => return bad(),
@@ -229,7 +230,8 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
     if let Some(reply) = crate::base::door_scenario::call(world, e, method, args, player, second) {
         return format!("rsf.call {method} -> {reply}");
     }
-    let reply = crate::base::oven_scenario::call(world, e, method).or_else(|| crate::events::excavator_signal::scenario_call(world, e, method));
+    let reply = crate::base::oven_scenario::call(world, e, method).or_else(|| crate::events::excavator_signal::scenario_call(world, e, method))
+        .or_else(|| crate::deployable::excavator::scenario::call(world, e, method));
     let reply = reply.or_else(|| crate::deployable::display::vending_scenario::call(world, e, method, args, player)).or_else(|| {
         let item = |a: &String| a.split_once('/').and_then(|(t, rest)| crate::deployable::racks::scenario::item_ref(world, find(world, t)?, rest));
         let items = [0, 1].map(|i| args.get(i).and_then(item));

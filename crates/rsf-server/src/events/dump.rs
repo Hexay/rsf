@@ -8,9 +8,10 @@ use super::cargo_plane::CargoPlane;
 use super::supply_drop::SupplyDrop;
 use crate::entity::Networkable;
 
-const TYPES: [&str; 16] = [
+const TYPES: [&str; 19] = [
     "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall", "BasePlayer",
     "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip", "CH47HelicopterAIController", "BradleyAPC", "ServerGib", "F15",
+    "DieselEngine", "ExcavatorArm", "ExcavatorOutputPile",
 ];
 
 /// Every dump's lines, kept when present (the events world check).
@@ -119,6 +120,16 @@ pub fn dump(w: &mut World) -> usize {
         }
         if let Some(j) = w.get::<super::f15::F15>(e) {
             v.push(super::f15::dump_tokens(j));
+        }
+        if let Some(g) = w.get::<crate::deployable::excavator::Engine>(e) {
+            v.extend([bits(g.cached_fuel_time), loot(w, e)]);
+        }
+        if v[1] == "ExcavatorOutputPile" {
+            v.push(loot(w, e));
+        }
+        if let Some(a) = w.get::<crate::deployable::excavator::Arm>(e) {
+            let pending: Vec<String> = a.pending.iter().map(|&p| bits(p)).collect();
+            v.extend([bits(a.moved_amount), bits(a.current_turn_throttle), a.resource_mining_index.to_string(), pending.join(",")]);
         }
         if v[1] == "BasePlayer" {
             v.extend([bits(crate::combat::state::health(w, e)), i32::from(crate::combat::state::is_dead(w, e)).to_string()]);

@@ -30,7 +30,9 @@ global — vanilla's crate marker has group 0 while its crate sits in a cell), e
 else (loose) its own cell, `SpawnedBy` link, `lifecycle::server_init`, immediate update. A parented
 child carries `weapons::world_object::Parented` (snapshot = parent + local pose, `Transform` =
 world pose). An embedded child's first snapshot has the prefab-local pose and no parent, then a
-queued update with the parent — vanilla's `Spawn` before `SetParent`.
+queued update with the parent — vanilla's `Spawn` before `SetParent`. A root in the unopened deep
+sea skips its vending map markers (the dump spawned it on land; `IsInUnopenedDeepSea` makes none
+until the open's `RefreshDeepSeaMapMarkers`).
 
 Restored roots (`children::spawn_for_restored`, after `populate::init` so pinned uids are
 reserved first) get only their unsaved `MapMarker` children (vending markers, crate markers) —

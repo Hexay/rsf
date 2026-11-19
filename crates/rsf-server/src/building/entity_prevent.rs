@@ -5,7 +5,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::Volume;
 
-use crate::entity::bounds::{rotation_of, scale_of};
+use crate::entity::bounds::{instantiate_rotation, scale_of};
 use crate::entity::{Networkable, Transform};
 use crate::physics::Physics;
 
@@ -28,7 +28,7 @@ pub fn overlapping(world: &World, volume: &Volume) -> Vec<(Entity, String)> {
         phys.library.instantiate_prevent(
             n.prefab_id,
             tf.position.into(),
-            rotation_of(world, e),
+            instantiate_rotation(world, e),
             scale_of(world, e),
             &mut placed,
         );

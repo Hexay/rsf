@@ -124,7 +124,10 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
   `OverlapBounds` = PhysX pruner order; ours = statics index order, then entities by net id).
 - Terrain: `HeightSampler.SampleRow` keeps its local `num` in double (Mono), `BeginRow` narrows;
   `navbuild_terrain` (ignored) is exact on all npcw8 dumps.
-- TODO: `MonumentBlocker`, deep-sea heights.
+- Deep sea: tiles centred in `DeepSeaBounds` sample `deepSeaHeights` (EVENTS.md § Deep sea). A
+  prefab's baked colliders under an embedded `TreeEntity` child (island palms) are the child's,
+  so they are skipped like it (`collect::skipped_embedded`).
+- TODO: `MonumentBlocker`.
 
 ### Independent navmeshes
 

@@ -51,6 +51,9 @@ pub struct Terrain<'a> {
     pub height: Layer<'a, i16>,
     pub alpha: Layer<'a, u8>,
     pub meta: TerrainMeta,
+    /// `TerrainHeightMap.deepSeaHeights` (the map's `res`), sampled for tiles centred inside
+    /// `DeepSeaBounds`.
+    pub deep_sea: Option<Layer<'a, i16>>,
 }
 
 /// The tile-build convars (`RustNav.legacyBuild`, `detailSampleDistMult`, `detailSampleMaxErrorMult`).
@@ -151,8 +154,14 @@ impl NavMesh {
         let (mut verts, mut tris, mut areas) = (Vec::new(), Vec::new(), Vec::new());
         let bounds = grid.expand(grid.tile_bounds(tx, ty));
         if let Some(t) = terrain {
-            let m = bounds.min();
-            terrain::extract(&t.height, &t.alpha, &t.meta, [m[0], 0.0, m[2]], bounds.size()[0].ceil() as i32, &mut verts, &mut tris);
+            let (m, size) = (bounds.min(), bounds.size()[0].ceil() as i32);
+            let centre = |c: f32| (f64::from(c) + f64::from(size as f32 * 0.5)) as f32;
+            let deep = t.deep_sea.as_ref().filter(|_| terrain::inside_deep_sea(centre(m[0]), centre(m[2])));
+            let (h, hm) = match deep {
+                Some(d) => (d, terrain::deep_sea_meta(&t.meta)),
+                None => (&t.height, t.meta),
+            };
+            terrain::extract(h, &hm, &t.alpha, &t.meta, [m[0], 0.0, m[2]], size, &mut verts, &mut tris);
         }
         for s in sources {
             if unwalkable {

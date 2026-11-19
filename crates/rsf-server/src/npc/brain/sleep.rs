@@ -50,6 +50,11 @@ impl ZoneSleep {
     }
 }
 
+/// `AIInformationZone.GetForPoint(p) != null` (nearest fallback: null only with no zone at all).
+pub fn zone_exists_at(world: &World, p: V3) -> bool {
+    world.get_resource::<super::NpcAi>().is_some_and(|ai| super::zones::for_point(&ai.data.zones, p).is_some())
+}
+
 /// `AIInformationZone.GetForPoint(p).Sleeping` (false without a zone: `AIZSleeping`).
 pub fn zone_sleeping_at(world: &World, p: V3) -> bool {
     let Some(ai) = world.get_resource::<super::NpcAi>() else { return false };
