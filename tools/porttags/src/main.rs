@@ -13,6 +13,7 @@ mod deps;
 mod diff;
 mod fns;
 mod graph;
+mod io;
 mod lint;
 #[cfg(test)]
 mod pin_tests;

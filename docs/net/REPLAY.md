@@ -527,6 +527,11 @@ working tree plus untracked files without `--head`) to entries:
   name only when few fns define/name it, else within its file. Reaching nothing → ALL;
 - another item-level line → the file's tags (none → ALL); `use`/`mod x;` lines, blank and
   comment lines, `#[cfg(test)]` items and `tests.rs`/`*_tests.rs`/`tests/` files → nothing;
+- `crates/rsf-io/src/device/` (`porttags/src/io.rs`): rsf-io's `traced` names are coverage tags
+  too (`rsf_io::cover`, on under `RSF_COVERAGE`; `coverage.json` `io_instrumented`). A line in a
+  fn → its `traced` literals; one in a fn without any, or outside fns → every device file's;
+  `mod.rs`/`virt.rs` (kind map, dispatch) → ALL. An entry whose coverage predates the io tags is
+  picked ("no rsf-io coverage");
 - other crates' `src/main.rs`, `src/bin/`, `examples/`, `benches/` (not linked into the replay) and
   `select::UNREACHED` (linked, never run by a replay: rsf-client's bot driver) → nothing;
 - **ALL** for any other workspace crate the replay binary links (`cargo metadata`: tools/replay,

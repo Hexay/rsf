@@ -8,7 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::diff::{self, Ranges};
-use crate::{fns, graph};
+use crate::{fns, graph, io};
 
 const ENTRIES: &str = "data/regress";
 const STORE: &str = "out/regress";
@@ -26,6 +26,8 @@ struct Sel {
     why: Vec<String>,
     head: Option<String>,
     graph: Option<graph::Graph>,
+    /// Some tags are rsf-io device names (`io.rs`).
+    io: bool,
 }
 
 impl Sel {
@@ -79,7 +81,8 @@ pub fn select(base: &str, head: Option<&str>, verbose: bool) -> Result<u8, Strin
         } else {
             match coverage(n) {
                 None => "no coverage",
-                Some(hits) if hits.iter().any(|h| sel.tags.contains(h)) => "covers a changed fn",
+                Some((_, false)) if sel.io => "no rsf-io coverage",
+                Some((hits, _)) if hits.iter().any(|h| sel.tags.contains(h)) => "covers a changed fn",
                 Some(_) => continue,
             }
         };
@@ -113,6 +116,15 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
         sel.entries.insert(e.to_owned());
     } else if path.starts_with(SERVER_SRC) && path.ends_with(".rs") {
         return map_hunks(sel, path, rev, ranges, whole);
+    } else if path.starts_with(io::DEVICE) && path.ends_with(".rs") {
+        match io::tags(path, rev, ranges, whole) {
+            Ok(t) => {
+                sel.why.push(format!("{path}: {} traced device fns", t.len()));
+                sel.tags.extend(t);
+                sel.io = true;
+            }
+            Err(r) => sel.all(r),
+        }
     } else if TOOLS_ONLY.contains(&path) {
         sel.why.push(format!("{path}: tooling data, no replay reads it"));
     } else if path.starts_with("data/") || ROOT_ALL.contains(&path) || path.starts_with(".cargo/") {
@@ -190,8 +202,10 @@ fn canary(name: &str) -> bool {
         .is_some_and(|t| t.get("rng_canary").and_then(toml::Value::as_bool) == Some(true))
 }
 
-/// The tags the entry's newest plain replay reached; `None` before its first.
-fn coverage(name: &str) -> Option<BTreeSet<String>> {
+/// The tags the entry's newest plain replay reached, and whether they include rsf-io's traced
+/// names; `None` before its first.
+fn coverage(name: &str) -> Option<(BTreeSet<String>, bool)> {
     let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{STORE}/{name}/coverage.json")).ok()?).ok()?;
-    Some(v["hits"].as_array()?.iter().filter_map(|h| h.as_str().map(str::to_owned)).collect())
+    let hits = v["hits"].as_array()?.iter().filter_map(|h| h.as_str().map(str::to_owned)).collect();
+    Some((hits, v["io_instrumented"].as_u64().is_some_and(|n| n > 0)))
 }
