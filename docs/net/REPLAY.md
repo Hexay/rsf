@@ -532,6 +532,8 @@ working tree plus untracked files without `--head`) to entries:
   fn → its `traced` literals; one in a fn without any, or outside fns → every device file's;
   `mod.rs`/`virt.rs` (kind map, dispatch) → ALL. An entry whose coverage predates the io tags is
   picked ("no rsf-io coverage");
+- other crates' `src/main.rs`, `src/bin/`, `examples/`, `benches/` (not linked into the replay) and
+  `select::UNREACHED` (linked, never run by a replay: rsf-client's bot driver) → nothing;
 - **ALL** for any other workspace crate the replay binary links (`cargo metadata`: tools/replay,
   capdiff, rsf-net, rsf-physics, rsf-antihack, rsf-port, …), `data/` outside `data/regress/`,
   `Cargo.lock`, `Cargo.toml`, `rust-toolchain.toml`;
