@@ -165,6 +165,8 @@ pub fn normalize(field: &str, v: &Value) -> Value {
             s.sort_unstable();
             Value::Array(s.into_iter().map(Value::from).collect())
         }
+        // a null slot array (MicrophoneStand's IO child) is no slots
+        (f, Value::Null) if f.starts_with("inputs.*.") || f.starts_with("outputs.*.") => Value::Array(Vec::new()),
         _ => v.clone(),
     }
 }

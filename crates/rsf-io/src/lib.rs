@@ -29,6 +29,7 @@ pub mod fluid_switch;
 pub mod gates;
 pub mod gearbox;
 pub mod graph;
+pub mod node;
 pub mod elevator;
 pub mod igniter;
 pub mod invoke;

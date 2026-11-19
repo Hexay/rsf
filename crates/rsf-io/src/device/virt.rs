@@ -41,7 +41,7 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
 
 pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
     match device(io, id) {
-        Some(Device::SmartAlarm) => sensors::alarm_io_state_changed(io, id, amount, slot),
+        Some(Device::SmartAlarm { .. }) => sensors::alarm_io_state_changed(io, id, amount, slot),
         Some(Device::CableTunnel(_)) => cable::tunnel_io_state_changed(io, id, amount, slot),
         Some(Device::CommandBlock { .. }) => cable::command_io_state_changed(io, id, amount, slot),
         Some(Device::CarGarage { .. }) => cable::garage_io_state_changed(io, id, amount, slot),
