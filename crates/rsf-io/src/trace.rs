@@ -51,6 +51,14 @@ pub trait Sink: std::fmt::Debug + Send + Sync {
     fn wants(&self, f: &str) -> bool;
     fn enter(&mut self, f: &str, ent: Option<u64>, args: &[(&'static str, Value)]);
     fn exit(&mut self, ret: Option<Value>);
+    /// Whether a record of `f` reads `this`'s fields (watch paths).
+    fn wants_this(&self, _f: &str) -> bool {
+        false
+    }
+    /// [`Sink::enter`] with `this`'s modelled fields (`vector::fields::fields`, vanilla names).
+    fn enter_this(&mut self, f: &str, ent: Option<u64>, args: &[(&'static str, Value)], _this: Option<&serde_json::Map<String, Value>>) {
+        self.enter(f, ent, args);
+    }
 }
 
 impl Io {
@@ -110,6 +118,7 @@ pub fn names() -> impl Iterator<Item = &'static str> {
 
 /// Runs `body` as vanilla's `f` on `this` (`ent`), recording it when a trace or sink is on.
 pub fn traced<R: ToVal>(io: &mut Io, f: &str, ent: Option<u64>, args: impl FnOnce() -> Vec<(&'static str, Value)>, body: impl FnOnce(&mut Io) -> R) -> R {
+    crate::cover::hit(f);
     let sunk = io.probe.as_ref().is_some_and(|s| s.wants(f));
     if io.trace.is_none() && !sunk {
         return body(io);
@@ -118,8 +127,11 @@ pub fn traced<R: ToVal>(io: &mut Io, f: &str, ent: Option<u64>, args: impl FnOnc
     if let Some(t) = io.trace.as_mut() {
         t.enter(f, ent, &a);
     }
-    if sunk && let Some(s) = io.probe.as_mut() {
-        s.enter(f, ent, &a);
+    if sunk {
+        let this = io.probe.as_ref().is_some_and(|s| s.wants_this(f)).then(|| ent.and_then(|id| io.nodes.get(&id)).map(crate::vector::fields::fields)).flatten();
+        if let Some(s) = io.probe.as_mut() {
+            s.enter_this(f, ent, &a, this.as_ref());
+        }
     }
     let r = body(io);
     let ret = r.to_val();

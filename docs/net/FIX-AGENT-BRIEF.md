@@ -1,97 +1,114 @@
-# Divergence-fix agent brief
+# Agent brief
 
-Shared rules for agents fixing botfarm triage causes. The task prompt names the causes and area.
+Every agent reads this first; the task names area and causes.
 
 ## Setup
 
-- Worktree off origin/master: `git -C /srv/agents/work/rustframework worktree add /srv/agents/work/rf-<area> -b fix-<area> origin/master`,
+- `git -C /srv/agents/work/rustframework worktree add /srv/agents/work/rf-<area> -b fix-<area> origin/master`,
   then `ln -s /srv/agents/work/rustframework/out /srv/agents/work/rf-<area>/out` (untracked). Build there.
-- Commit + push branch `fix-<area>`; don't merge. Stage only your own files.
-- Read CLAUDE.md, ~/.claude/CLAUDE.md, docs/net/PROBES.md (§ Triage, § Ours), docs/net/REPLAY.md
-  (Regression set), docs/net/REPRO.md, and the area's docs/server/*.md.
+- Push `fix-<area>`; never merge into master. Stage only your files.
+- Read CLAUDE.md, ~/.claude/CLAUDE.md, docs/net/PROBES.md (§ Triage, § Ours), docs/net/REPLAY.md (§ Which tool,
+  § Regression set), docs/net/REPRO.md, the area's doc (docs/server/SERVER.md § Subsystem index).
+- Long-lived worktree: `git merge origin/master` early.
 
-## Loop per cause
+## Tools first
 
-1. Read the cause's rows in the run's `triage.md` (count, example windows, ready offline repro
-   command, code location). Run the repro (~10 s, no vanilla) and read the first differing probe
-   values / messages.
-2. Read vanilla's code (`out/decomp/26139947/src/Assembly-CSharp/`, read only, never copy into
-   tracked files; `task rsre -- xref …`). When vanilla's values aren't evident, probe them
-   (docs/net/PROBES.md). Don't guess between full runs.
-3. Fix ours (`/// port: Type.Method` on ported fns, `#[port]` where cheap). Re-run the repro until
-   that cause is gone from the window; check other windows of the same cause.
-4. A cause needing a large unported system: port the observable part only if bounded; otherwise
-   write it up (what vanilla does, size) in your report instead of half-porting.
+Before any temporary trace or print rebuild; question→tool table: REPLAY.md § Which tool.
+- Probe/trace/watch files: `replay probes <file|dir> [--trace --fn --ent --user --field --t]`,
+  `replay watch <file|dir> [--ent --field --static --frames --t]`. Never write a scratch decoder.
+- First parting of two runs: `replay firstdiv` (vanilla vs ours, or two ours' run dirs). Spawn/parent/place/kill
+  differences: `replay spawndiff` (REPLAY.md § First divergence, § Spawn stream).
+- Rows moved between two regress runs: `replay statediff --ab <runA> <runB>`. Many entries moved by 1–3:
+  `replay randdiff` the draw logs (§ Draw log).
+- Entity/static divergence: `RSF_WATCH='ids=…;prefab=…;statics=…;fields=…'` on repro up/run and the replay, then
+  `replay statediff --watch <vanilla dir> <replay out>` (§ Watch); add `watch::Field`/`Static` readers as needed.
+  Series: `statediff --watch --series all|diff`; by vanilla clock: `--by vt`. Field `rsf.pinned` = pinned puppets.
+- Callers/callees, both sides: probes.toml `stack = N`, `callees = 1`, `within`, `when = {ent,user,prefab,frames,t,args}`;
+  ours' `#[hit]` fns via `--server "+rsf.trace F"` (PROBES.md § When, § Stacks, § Call chains, § Trace).
+  Trace records carry ent, Entity args/results as net ids, ret, pt (pins' clock).
+- Filtered regress with server args: `RSF_REGRESS_SERVER='+rsf.trace F'`. Cache keys include every RSF_* var.
+  `kicked` counts only kicks vanilla.log lacks.
+- Re-arm vanilla probes live: RCON `rsf.probes <toml>` / `repro run --probes F`. Staged climate: `+rsf.climate <path>`.
+- Bit-exact port of a pure/native fn: `data/oracle/<name>.toml`, `SERVER_DIR=<clone> task oracle:run`, `task oracle`
+  (docs/truth/TRUTH-EXTRACTOR.md § Oracle).
+- Replay binary at any sha: `tools/replay-at.sh`. Entry broke on master: `tools/regress-bisect.sh <entry> <good> <bad>`.
+- Ours' SimTime runs ~70–75 ms ahead of vanilla's Time.time in replays (save_gap preroll): check before chasing a timer gap.
+
+## Loop
+
+1. Read the cause's rows in `triage.md`; run its offline repro (~10 s, no vanilla); read the first differing values.
+2. Read vanilla (`out/decomp/26139947/src/Assembly-CSharp/`, read only, never copy into tracked files;
+   `task rsre -- xref …`). Values unclear: probe them (PROBES.md). Don't guess between full runs.
+3. Fix ours (`/// port: Type.Method`, `#[port]` where cheap). Repro until the cause is gone; check its other windows.
+4. Fast loop: `botfarm repro run --segment 10` windows; `replay regress checkpoint <entry> --at-firstdiv` → `<entry>@k`;
+   `tools/retry.sh <entry>@k` (build + run + verdict + firstdiv + statediff vs last try); `replay regress compare <entry>@k`
+   (REPLAY.md § Checkpoints). Checkpoint-pinned windows only.
+5. Port work: `task port:queue -- <system|Type.Method>` in order (callees first; `--ready` = callees ported). Never
+   approximate an unported callee: port it, or tag equivalent code `/// port:` (e.g. BaseNetworkableEx.IsValid).
+6. Prefer porting into the engine-free vector-checked crates (rsf-io/deploy/farm/vehicle/npc): ~2× faster; replay for wiring.
+7. Needs a large unported system: port the observable part if bounded, else write it up (what vanilla does, size).
 
 ## Vanilla access
 
-A long botfarm run is using the main install and clones farm0/farm1. If you need live vanilla,
-make your own clone: `cp -a --reflink=always /srv/agents/work/rust-builds/26139947 /srv/agents/work/rust-builds/26139947-<area>`
-and run repro against it with its own port (pick from 29100 + 20·k, k unique to your area; check
-`ss -ltnu` first). One RustDedicated per clone; `repro down` when done. Check `free -g` first.
+- Never use the main install or farm0/farm1. Clone:
+  `cp -a --reflink=always /srv/agents/work/rust-builds/26139947 /srv/agents/work/rust-builds/26139947-<area>`.
+- Port 29100 + 20·k, k unique per area; check `ss -ltnu`, `free -g`. One RustDedicated per clone.
+- Truth dumps: pass the world (truth-run.sh defaults SEED=1); stage under out/truth-stage/<you>/.
+- Never write shared out/truth, out/physics, out/building, out/tap-bin, out/plugins. Plugin host: branch-local dir.
+- Stop every vanilla/repro you start (`repro down`; confirm the pid is gone). Remove your clones.
+
+## Locks and waiting
+
+- `tools/locked.sh build|gate|vanilla <command>`, never a raw `flock -o out/…lock`.
+- `build`: every cargo build/test/clippy compiling rsf-server or replay: `tools/locked.sh build nice -n 10 cargo …`.
+  `BUILD_SLOTS` (default 2; scope ≤16 GB → 1); merges jump the queue. One acquisition per job, not per cargo step.
+- `gate`: full regress runs, pins, replay batches, sweeps. Never filtered regress (queues 45–60 min behind merge-wave).
+- `vanilla` (2 slots): vanilla servers, truth extraction, `botfarm repro` (~6 GB each).
+- locked.sh is re-entrant-safe and names the holder every 5 min (see its header; `regress run --timeout` default 600).
+  `task regress`, `task rebank`, `tools/botfarm-replay.sh`, `tools/merge-wave.sh` lock themselves.
+- One heavy job at a time: a build, ≤2 replays, one world check, or one vanilla/repro (concurrent rustc thrashed the
+  shared scope 1 h+). `nice -n 10`, cargo `-j 4`, output to a log, backgrounded past 60 s.
+- Wait: end the turn, or background `until <cond>; do sleep N; done` first. No Monitor, `tail --pid` or `echo waiting`.
+- Scratchpad = shared tmpfs: scripts only, in `<scratchpad>/<area>/`; dumps and replay output in your `out/`. Delete only yours.
+- Context: world checks and tests go to a log; read tail/score lines only. grep/tail ≤20 lines; ranged reads ≤60 lines;
+  never Read a large file, JSON/jsonl or capture whole.
 
 ## Gate before pushing
 
-- While iterating: `task regress -- --quick <area>` (your area + the RNG-shift canaries) or the
-  named entries; the full set once, at the end.
-- The gate is one command, `tools/fixgate.sh` (background it): build + test + clippy + `porttags
-  lint` in one build-lock hold, then under the gate lock only the regress entries whose coverage
-  reaches the port fns your diff against origin/master changed, plus the RNG canaries (everything
-  when you touch tools/replay, data/, Cargo.lock, another linked crate or an rsf-server file without
-  port fns: REPLAY.md § Selective gate); one line per stage, exit 0 = green. New `/// port:` fns
-  need `#[crate::probe::hit]` (`porttags lint --fix` adds it). The full set runs on master at merge
-  (merge-verify). An entry that broke on master: `tools/regress-bisect.sh <entry> <good> <bad>`
-  (REPLAY.md § Bisect). Don't take the build lock once per cargo step: each
-  acquisition re-queues behind every other agent. Regress outcomes are cached per binary
-  (REPLAY.md § Outcome cache): after `--accept`/`--update`/a pin, re-gating the same build
-  replays only new entries, and with none skips the gate lock.
-- Right before the final gate, `git merge origin/master` (other waves land meanwhile).
-- The regress set must pass: no ceiling exceeded. Never `regress run --update`: only
-  `tools/merge-verify.sh` ratchets, on master after the merge, so ceilings never conflict.
-  A reviewed trade (a fix that pairs more actions and exposes other areas' causes): `--accept
-  "<reason>" <names>` — never a blanket loosen — and put each in that commit's message as a
-  trailer `Regress-Accept: <entry>: <reason>`: the merge driver keeps master's lower ceilings and
-  `tools/merge-wave.sh` re-applies the trailers on the merged tree (REPLAY.md § Merging).
-- Parallel agents share one memory scope, and each rsf-server rustc takes 1–2.4 GB: take the
-  shared locks as § Locks says; cargo at `-j 4`, ≤6 replays at once (fixgate's `regress run -j 6`); `vanilla` has 2 slots. Five concurrent builds swap
-  for 1 h+; serialized, each takes minutes. The session scratchpad is tmpfs (counts as RAM):
-  scripts only, under `<scratchpad>/<area>/` — dumps, query files and replay output go in your
-  worktree's `out/`. When you report, delete only those; the scratchpad itself is shared with the
-  coordinator and other agents.
-- Pin 1–3 windows where your fix removed causes (`task regress:pin`, name `<area>-<cause>`).
-
-## Locks
-
-Always `tools/locked.sh build|gate|vanilla <command>`, never a raw `flock -o out/…lock`:
-
-- `build`: every rsf-server/replay build, test build and clippy. `BUILD_SLOTS` slots (default 2;
-  needs a session scope above 16 GB, else `BUILD_SLOTS=1`).
-- `gate`: every multi-entry `regress run`/pin, multi-window replay batch or sweep.
-- `vanilla`: any vanilla server, truth extraction or `botfarm repro` (~6 GB each).
-
-flock is not re-entrant: a command that takes a lock its caller already holds blocks forever (the
-gate deadlocked for 6.6 h on 2026-11-07 when `tools/botfarm-replay.sh`, which locks the gate itself,
-ran under a hand-written `flock -o out/regress/.gate.lock`). locked.sh runs the command directly
-when an ancestor holds that lock (found in `/proc/locks`, so a raw outer `flock` counts too), and
-while it waits prints the holder's pid, age and command every 5 min. Waiters queue FIFO in
-`out/.locks.queue/<lock>/` (merges first) and the head takes whichever slot frees first. While a
-merge builds, other builds wait; during its regress they get the first build slot only, and gate
-requests wait for the whole merge. `task regress`,
-`task rebank`, `tools/botfarm-replay.sh` and `tools/merge-wave.sh` lock themselves: call them
-bare, or under locked.sh, both are safe. Hangs can't hold the gate: `regress run` kills an entry's
-replay after `--timeout S` (default 600, reported ERROR), botfarm-replay.sh after `REPLAY_TIMEOUT`
-(900). A gate busy far longer than a full run (~10 min): look at the holder locked.sh names.
+- Iterating: build + relevant tests, no clippy.
+- Filtered regress: binary directly, `nice -n 10 <bin> regress run -j 2 <entries>` (or `--quick <area>`), ≤10 entries,
+  never a full run, never via `tools/locked.sh gate`.
+- Before pushing, once: `git merge origin/master`; under the build lock
+  `cargo clippy -j 4 --profile sim -p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-npc -p rsf-nav -p rsf-vehicle -p rsf-plugins -p rsf-deploy -p rsf-farm -p rsf-io -p rsf-vectors --all-targets -- -D warnings`;
+  targeted tests (confirm ≥1 ran); `porttags lint` (every `/// port:` fn needs `#[crate::probe::hit]`; `--fix`). Push ungated.
+- Main gates at merge: `tools/fixgate.sh` (selective entries, REPLAY.md § Selective gate), merge-wave, merge-verify.
+  Run fixgate yourself only if the task says so.
+- Never `regress run --update`; only `tools/merge-verify.sh` ratchets, on master.
+- Regress-Accept: reviewed trades only, with measured vanilla probe/capture evidence (a decompile-reasoned accept was
+  disproved by a probe). `--accept "<reason>" <names>`, never blanket, plus commit trailer `Regress-Accept: <entry>: <reason>`;
+  toml-only accepts fail merge-wave as "cause back" (REPLAY.md § Merging).
+- Pins: each pin section the code reads needs a `data/pins.toml` entry (vanilla method, or `[none]` + reason); each added
+  method needs trailer `Pin-Add: <Type.Method>: <why it can't be seeded>`, else `porttags pins` fails (REPLAY.md § Pins
+  ratchet). Pin only unseedable vanilla state. Unpinning is progress.
+- Pin 1–3 windows your fix cleared (`task regress:pin`, name `<area>-<cause>`).
 
 ## Rules
 
-Edit/Write tools for all file edits (no sed -i/perl/python/heredoc rewriting). Never `cargo fmt`.
-Comments only when non-obvious. Files ≤ 300 lines. No Claude attribution in commits. Background
-anything > 60 s; `-j 4`. Absolute paths, no `cd X &&` prefix. To wait: end your turn (the
-background job notifies you), or run an `until …; do sleep N; done` wait as Bash with
-`run_in_background` and end your turn. Not Monitor (bash-guard blocks its loops), no foreground
-`tail --pid` polls, no `echo waiting` calls.
+- Edit/Write only. Never sed -i, perl, Python string-replace, printf >> or heredoc edits.
+- Never pgrep -f / pgrep -x / pkill -f / killall, even read-only; use printed pids or `ps -o pid,args --ppid <pid>`.
+- Never `cargo fmt`. Files ≤300 lines. Terse comments. No Claude/AI mention in commits.
+- Absolute paths, no `cd X &&`.
+- Never rm lock/marker files under out/. rm with variables: `"${x:?}"`.
+- Never rebase, amend or force-push a pushed branch; merge.
+- Keep `rsf_server::validate` wording stable (it is the cause key).
+- `RSF_WORLD_TRUTH` must be an absolute path (cargo test's cwd is the crate dir).
 
-## Report (≤ 20 lines)
+## Handover
 
-Per cause: fixed / partly / not, with before→after counts on the repro windows; commits; anything
-deferred with its size.
+- Wrap at ~350k tokens; by 400k pushed, handover updated, main told sha, scores, installs.
+- Include a "files read" map (path:range + fact).
+
+## Report (≤20 lines, to "main" via SendMessage)
+
+Per cause: fixed / partly / not, before→after counts; shas; regress scores; clones left; deferred work + size;
+which tool answered what, what was missing.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs a command under one of the shared locks (docs/net/FIX-AGENT-BRIEF.md § Locks).
+# Runs a command under one of the shared locks (docs/net/FIX-AGENT-BRIEF.md § Locks and waiting).
 # usage: tools/locked.sh build|gate|vanilla <command…>
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.

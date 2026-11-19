@@ -2,8 +2,8 @@
 # [[system]]: types = "T" (that type) or "T+" (and its subclasses); nested types come along.
 #   entries = extra "Type.Method" roots; convars = name prefixes (commands become entry points);
 #   exclude = "Type.Method" globs never followed.
-# [[pin]]: a replay pin section (`rsf.pins`, docs/net/REPLAY.md § Pins) and the vanilla methods
-#   whose outcome ours takes from it; such methods are "pinned" when no `/// port:` names them.
+# Pins (the vanilla methods replay pin sections stand in for) live in data/pins.toml beside this file;
+#   such methods are "pinned" when no `/// port:` names them.
 # Globs: * = anything; the type part matches a full dotted name or a trailing part of it.
 
 [closure]
@@ -98,26 +98,3 @@ types = ["Mailbox+"]
 [[system]]
 name = "racks"
 types = ["Mannequin", "WeaponRack+", "WeaponRackSlot", "HitchTrough"]
-
-[[pin]]
-name = "animals"
-methods = ["BaseAIBrain.*", "AnimalBrain.*", "AIBrainSenses.*", "BaseNavigator.*", "BaseAnimalNPC.*Navigat*",
-  "Rust.Ai.Gen2.*FSM*.*", "Rust.Ai.Gen2.State_*.*", "Rust.Ai.Gen2.Nav.*", "Rust.Ai.Gen2.RustNavMeshAgent.*"]
-
-[[pin]]
-name = "npcs"
-methods = ["ScientistBrain.*", "ScarecrowBrain.*", "NPCPlayer.*Navigat*", "HumanNPC.Server*Think*"]
-
-[[pin]]
-name = "world"
-methods = ["SpawnHandler.*Fill*", "SpawnHandler.SpawnInitial", "SpawnHandler.EnforceLimits", "SpawnGroup.Fill",
-  "SpawnGroup.Spawn*", "SpawnPopulationBase.*", "PuzzleReset.*Reset*"]
-
-[[pin]]
-name = "vehicle_tracks"
-methods = ["CarPhysics`1.*", "BaseVehicle.*Physics*", "BaseBoat.*Physics*", "PlayerHelicopter.*Physics*",
-  "BaseVehicle.OnCollisionEnter", "BaseVehicle.ProcessCollision", "BaseVehicle.*Pose*"]
-
-[[pin]]
-name = "metabolism_ticks_by_user"
-methods = ["BaseMetabolism.ServerUpdate"]

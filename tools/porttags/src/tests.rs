@@ -54,6 +54,14 @@ fn port_fns_have_lines_and_sig_lines() {
 }
 
 #[test]
+fn device_names_are_traced_literals() {
+    let src = "fn a(io: &mut Io) {\n    traced(io, \"Fuel.Use\", Some(id), Vec::new, |io| {\n        traced(io, name, None, Vec::new, |_| ())\n    })\n}\n";
+    assert_eq!(crate::io::traced_names(src).into_iter().collect::<Vec<_>>(), ["Fuel.Use"]);
+    let all = crate::io::tags("crates/rsf-io/src/device/virt.rs", None, &vec![(1, 1)], false);
+    assert!(all.is_err(), "dispatch selects everything");
+}
+
+#[test]
 fn bot_driver_unreached() {
     fn rs_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
         for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {

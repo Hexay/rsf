@@ -242,10 +242,24 @@ pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32, arg: RpcArg<
     bot.rpc_named((ty, name, id), n.id, args, shown, 1000).await.map(drop)
 }
 
-/// `swing <itemid> <prefab> [n] [centre]`: wields the item and swings it `n` times (default 1) at
-/// the nearest `prefab` (a hammer's repair, a rock's damage), [`SWING_GAP`] apart; `centre` hits
-/// the bounds' centre (`swing_at_point`).
-pub async fn swing(bot: &mut Bot, itemid: i32, short: &str, n: u32, centre: bool) -> Result<()> {
+/// `swing`'s options after `n`: `centre`, `bone=<id>`, `at=x,y,z`.
+pub(super) fn swing_aim(opts: &[&str], line: &str) -> std::result::Result<super::templates::Aim, String> {
+    let bad = || format!("bad swing option in script line: {line}");
+    let bone = opts.iter().find_map(|o| o.strip_prefix("bone=")).map_or(Ok(0), |s| s.parse().map_err(|_| bad()))?;
+    let local = match opts.iter().find_map(|o| o.strip_prefix("at=")) {
+        Some(s) => match s.split(',').map(str::parse::<f32>).collect::<std::result::Result<Vec<_>, _>>().map_err(|_| bad())?[..] {
+            [x, y, z] => Some([x, y, z]),
+            _ => return Err(bad()),
+        },
+        None => None,
+    };
+    Ok(super::templates::Aim { inside: opts.contains(&"centre"), bone, local })
+}
+
+/// `swing <itemid> <prefab> [n] [centre] [bone=<id>] [at=x,y,z]`: wields the item and swings it `n`
+/// times (default 1) at the nearest `prefab` (a hammer's repair, a rock's damage), [`SWING_GAP`]
+/// apart, aimed as [`Aim`](super::templates::Aim) says.
+pub async fn swing(bot: &mut Bot, itemid: i32, short: &str, n: u32, how: &super::templates::Aim) -> Result<()> {
     let Some(t) = nearest(bot, short) else { return missing(bot, "swing", short) };
     let Some(h) = bot.wield(itemid, 1).await? else { return missing(bot, "swing", "the item") };
     approach(bot, &t).await?;
@@ -253,7 +267,7 @@ pub async fn swing(bot: &mut Bot, itemid: i32, short: &str, n: u32, centre: bool
         if i > 0 {
             bot.idle(SWING_GAP).await?;
         }
-        super::templates::swing_at_point(bot, h.entity, &t, centre).await?;
+        super::templates::swing_at_point(bot, h.entity, &t, how).await?;
     }
     Ok(())
 }
