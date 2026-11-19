@@ -106,6 +106,8 @@ pub struct Shared {
     pub gaps: super::gaps::Gaps,
     /// The earliest instant the next connect may start.
     pub next_join: Cell<Instant>,
+    /// Bots whose join has finished, joined or failed (the script's `joined` step).
+    pub joins_done: Cell<usize>,
 }
 
 impl Shared {

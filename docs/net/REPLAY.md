@@ -62,6 +62,9 @@ own world, truth, names, colliders and `--server "+rsf.building …"`, as `task 
 | Which entity did ours' traced fn act on, what did it return, at which pins' clock time? | `--server "+rsf.trace F"`: `Entity` params as net ids, `ent` = the first, `ret` always, `pt` (PROBES.md § Trace) |
 | Line up ours' watch frames with vanilla's on vanilla's clock? | `statediff --watch --by vt` (ours' `vt` stamps; § Watch) |
 | Re-arm vanilla probes without a restart? | `repro run --probes F` / RCON `rsf.probes F` (PROBES.md § Re-arming a running vanilla) |
+| Does a connection get its server messages in another order or at another time (join rephase, an RPC to the wrong conn)? | `replay firstdiv` `wire` stream (§ First divergence) |
+| Which entities does a `.sav` hold near a point (prefab, net id, pos, children)? | `replay sav near <file.sav> x z r [--prefab S]` (`sav.rs`) |
+| A failed wave's entry: what did each pin's run do? | `tools/wave-attrib.sh` keeps `out/attrib/<stamp>/runs/<label>/<entry>/` (§ Wave attribution) |
 | Is a result iteration-order dependent? | `regress run --canary` (§ Order canaries) |
 | Is our port of a pure/native vanilla fn bit-exact, and on which inputs does it differ? | `data/oracle/<name>.toml` + `SERVER_DIR=<clone> task oracle:run`, then `task oracle` (TRUTH-EXTRACTOR.md § Oracle) |
 
@@ -562,7 +565,10 @@ conflicts (a pin whose later commit merged master), as base + the pin's tip with
 non-merge commits reverted (`revert_onto_base`; gf24's batch 27: 22 of 25 steps testable, 2
 by merge alone); bad = any of those
 entries FAILs; numbers off base's are no test: earlier commits move entries the other way). Output: `<wave>/attribution-auto.md` (table of the fields that
-differ from base, verdict per entry, bisect steps), runs and logs in `out/attrib/<stamp>/`.
+differ from base, verdict per entry, bisect steps), runs and logs in `out/attrib/<stamp>/`; each
+entry's replay run dir (report, watch, draw logs) for base, merged and every pin in
+`out/attrib/<stamp>/runs/<label>/<entry>/` (~50 MB each, `RUNS=0` keeps none; bisect steps' aren't
+kept; a label whose binary another label already ran has a cached outcome and no run dir), ready for `replay firstdiv`/`statediff --ab` between labels.
 Background it: a 3-pin wave with a bisect is ~1 h when nothing is cached.
 
 ## Draw log (`+rsf.randlog`, `replay randdiff`)
@@ -628,7 +634,7 @@ frame, vanilla at `Spawn`: NPCs that settle in their spawn frame differ by desig
 ## First divergence (`replay firstdiv`)
 
 ```
-replay firstdiv <vanilla dir | ours A dir> <ours dir> [--offset N] [--pos-tol M] [--names F]
+replay firstdiv <vanilla dir | ours A dir> <ours dir> [--offset N] [--pos-tol M] [--wire-tol S] [--names F]
 ```
 Every stream both dirs hold, each stream's first divergence by frame, then the earliest with a
 few records around it. Mode from the first dir (`firstdiv::mode_of`):
@@ -649,6 +655,12 @@ Streams (one `firstdiv::STREAMS` entry each; skipped with a note when a side lac
   paths that frame, the next entities' firsts) and each static's first differing frame. Windows
   pair as `--by vt` (ours' `vt` on vanilla's `tt`; repro-gf24 r1: ours' `tt` runs 81.7 ms ahead
   of its `vt`), det/A-B by frame + offset (A/B ids through both idmaps).
+- wire: per connection (window: vanilla's conn → ours' from report.json `connections`; A/B: same
+  conn id), the server→client messages in send order, vanilla's `tap.jsonl` window slice or A's
+  `ours.jsonl` against ours' `ours.jsonl`: the first message whose type differs (order), whose send
+  time moved more than `--wire-tol` (0.05 s) against the connection's first-message offset (timing;
+  the save_gap preroll is in that offset), or past the shorter list (count); context = ±2 sends,
+  both sides. Window and A/B only (`firstdiv_wire.rs`).
 
 Not merged in: probes, invoke registrations. A regress run writes `randlog.jsonl` always and
 `watch.jsonl` under `RSF_WATCH`, so `firstdiv out/regress/<entry> out/regress/<entry>/last-<pid>`
@@ -745,7 +757,8 @@ A window's end state, vanilla's vs ours, as three files:
 replay statediff <vanilla.sav> <ours.sav> [--idmap idmap.json] [--start window.sav]
     [--allow data/statediff-allow.toml] [--json F] [--schema F] [--names F] [--top N]
     [--report report.json]   # rewrite that replay report's state + state: triage rows
-    [--show <vanilla net id | group>]   # one record's leaves beside its pair's / a group's differing ones
+    [--show <vanilla net id | group>]   # one record's leaves beside its pair's / a group's differing ones;
+                                        # unpaired: a vanilla-only id's leaves, a group's vanilla-/ours-only ids
 replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR]   # identity check
 replay statediff --ab <ours run A dir> <ours run B dir> [--allow F] [--top N] [--show …]   # two runs of one entry
 ```

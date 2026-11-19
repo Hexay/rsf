@@ -38,6 +38,7 @@ public class LedgerTests
     [InlineData("/// port: BasePlayer.SendSnapshots (one entity)", "BasePlayer.SendSnapshots", null)]
     [InlineData("/// port: ServerMgr.OnPlayerTick → BasePlayer.OnReceivedTick", "ServerMgr.OnPlayerTick", null)]
     [InlineData("/// port: Checksum (Facepunch.System)", "Checksum", null)]
+    [InlineData("/// port: ScientistBrain+CoverState.StateEnter — x", "ScientistBrain+CoverState.StateEnter", null)]
     public void Parses_the_first_dotted_token_and_an_attached_hint(string line, string tag, string? hint)
     {
         var t = Tag(line);
@@ -56,6 +57,7 @@ public class LedgerTests
     [InlineData("/// port: Network.Server.OnNewConnection(ulong,string)", "method", "Network.Server::OnNewConnection(System.UInt64,System.String)")]
     [InlineData("/// port: TerrainHeightMapJobs.HeightMapData.GetHeight01(Vector2,ReadOnly,int)", "method",
         "TerrainHeightMapJobs/HeightMapData::GetHeight01(UnityEngine.Vector2,Unity.Collections.NativeArray`1/ReadOnly<System.Int16>,System.Int32)")]
+    [InlineData("/// port: TerrainHeightMapJobs+HeightMapData.GetHeight01(int,int)", "method", "TerrainHeightMapJobs/HeightMapData::GetHeight01(System.Int32,System.Int32)")]
     [InlineData("/// port: OBB.Trace(Ray,out RaycastHit,float)", "method", "OBB::Trace(UnityEngine.Ray,UnityEngine.RaycastHit&,System.Single)")]
     [InlineData("/// port: BasePlayer.IsSleeping", "method", "BasePlayer::get_IsSleeping()")]
     [InlineData("/// port: Checksum", "type", "Checksum::Add(System.Int32),Checksum::Get()")]
