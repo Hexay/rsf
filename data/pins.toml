@@ -19,6 +19,7 @@
 "new_players" = ["ServerMgr.FindSpawnPoint", "SpawnHandler.GetSpawnPoint"]
 "missions" = ["BaseMission.Server_UpdateMissionValidState"]
 "update_phases_by_user" = ["BasePlayer.GatherPlayersToUpdate"]
+"group_invokes_by_user" = ["BasePlayer.UpdateNetworkGroup"]
 "contacts_phase" = ["RelationshipManager.SendRelationships"]
 "hack_ticks" = ["HackableLockedCrate.HackProgress"]
 # stream / ids / inventory (gather/stream_pins.rs, entity/id_pins.rs, gather/inventory_pins.rs)
