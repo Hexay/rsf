@@ -103,11 +103,14 @@ pub fn spawn_fresh(world: &mut World) {
     let all: Vec<Entity> = placed.iter().map(|&(_, e)| e).collect();
     super::init_flags::attach_shopkeepers(world, &all);
     super::map_post::update_floor_positions(world, &all);
-    for &e in &all {
+    let by_key: HashMap<&str, Entity> = placed.iter().map(|&(k, e)| (dump.entities[k].key.as_str(), e)).collect();
+    for &(k, e) in &placed {
         crate::io::map_wires::post_map_entity_spawn(world, e);
         super::map_post::elevator_static(world, e);
         if let Some(mic) = super::map_post::microphone_stand(world, e) {
-            let n = crate::io::map_wires::chain_speakers(world, e, mic);
+            let measured = crate::io::map_wires::measured_chain(world, &dump.entities[k].key).unwrap_or_default();
+            let measured: Vec<Entity> = measured.iter().filter_map(|s| by_key.get(s.as_str()).copied()).collect();
+            let n = crate::io::map_wires::chain_speakers(world, e, mic, &measured);
             tracing::debug!("map microphone stand: {n} speakers chained");
         }
     }

@@ -1,0 +1,139 @@
+//! ElevatorStatic (monument shafts): no entity links; the top floor (StaticTop, Reserved1) keeps
+//! `floorPositions` (bottom first) and each lower floor its `ownerElevator`. A lift arriving at a
+//! floor raises Reserved3 there (GetPassthroughAmount 1) for 10 s.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{Vec3, v3};
+
+use super::{Elevator, floor, lift_of, position};
+use crate::base::flags::{RESERVED1, RESERVED3};
+use crate::deployable::Timer as DTimer;
+use crate::deployable::ctx;
+use crate::entity::invoke::{Invoke, cancel, schedule};
+
+/// `Invoke(ClearPowerOutput, 10f)`.
+const POWER_PULSE: f32 = 10.0;
+
+/// The top floor's `floorPositions`, bottom first (index = that floor's `Floor`).
+#[derive(Component, Debug, Clone, Default, PartialEq)]
+pub struct StaticFloors(pub Vec<Entity>);
+
+/// A lower floor's `ownerElevator`.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct StaticOwner(pub Entity);
+
+/// An ElevatorStatic whose shaft is known (a fresh world's; a loaded save's take the Elevator path).
+pub fn is_static(world: &World, e: Entity) -> bool {
+    world.get::<StaticFloors>(e).is_some() || world.get::<StaticOwner>(e).is_some()
+}
+
+/// port: ElevatorStatic.SetFloorDetails (and the top's `Floor` = the count) over one shaft.
+#[crate::probe::hit]
+pub fn set_shaft(world: &mut World, top: Entity, floors: Vec<Entity>) {
+    for (i, &e) in floors.iter().enumerate() {
+        world.entity_mut(e).insert((Elevator { floor: i as i32, lift: None }, StaticOwner(top)));
+    }
+    world.entity_mut(top).insert((Elevator { floor: floors.len() as i32, lift: None }, StaticFloors(floors)));
+}
+
+fn floors(world: &World, top: Entity) -> Vec<Entity> {
+    world.get::<StaticFloors>(top).map(|f| f.0.clone()).unwrap_or_default()
+}
+
+/// port: ElevatorStatic.CallElevator — the owner (or a top floor itself) moves the lift here.
+#[crate::probe::hit]
+pub fn call_elevator(world: &mut World, e: Entity) {
+    let to = floor(world, e);
+    if let Some(owner) = world.get::<StaticOwner>(e).map(|o| o.0) {
+        super::lift::request_move_lift_to(world, owner, to);
+    } else if ctx::has(world, e, RESERVED1) && world.get::<StaticFloors>(e).is_some() {
+        // TODO PostServerLoad's Invoke(UpdateFloorPositions, 1f): a loaded save's shafts have no StaticFloors yet
+        super::lift::request_move_lift_to(world, e, to);
+    }
+}
+
+/// port: ElevatorStatic.GetWorldSpaceFloorPosition — 1 m above the target floor's stand.
+#[crate::probe::hit]
+pub fn floor_position(world: &World, e: Entity, target: i32) -> Vec3 {
+    let mut p = position(world, e);
+    if target == floor(world, e) {
+        return p + v3(0.0, 1.0, 0.0);
+    }
+    if let Some(&f) = usize::try_from(target).ok().and_then(|i| world.get::<StaticFloors>(e)?.0.get(i)) {
+        p.y = position(world, f).y + 1.0;
+    }
+    p
+}
+
+/// `ElevatorAtFloor`.
+fn at_floor(world: &World, top: Entity, f: i32) -> Option<Entity> {
+    if f == floor(world, top) {
+        return Some(top);
+    }
+    usize::try_from(f).ok().and_then(|i| floors(world, top).get(i).copied())
+}
+
+/// port: ElevatorStatic.OpenDoorsAtFloor — that floor's OpenLiftDoors.
+#[crate::probe::hit]
+pub fn open_doors_at_floor(world: &mut World, top: Entity, f: i32) {
+    if let Some(x) = at_floor(world, top, f) {
+        notify_lift_doors_open(world, x, true);
+        on_lift_arrived_at_floor(world, x);
+    }
+}
+
+/// port: ElevatorStatic.OnMoveBegin — the floor it leaves drops its power, the lift doors close.
+#[crate::probe::hit]
+pub fn on_move_begin(world: &mut World, top: Entity) {
+    let f = super::lift::lift_position_to_floor(world, top);
+    if let Some(x) = at_floor(world, top, f) {
+        clear_power_output(world, x);
+        cancel(world, x, pulse());
+    }
+    notify_lift_doors_open(world, top, false);
+}
+
+/// port: ElevatorStatic.ClearBusy (after Elevator.ClearBusy) — the floor it reached powers up,
+/// the lift doors open.
+#[crate::probe::hit]
+pub fn clear_busy(world: &mut World, top: Entity) {
+    let f = super::lift::lift_position_to_floor(world, top);
+    if let Some(x) = at_floor(world, top, f) {
+        on_lift_arrived_at_floor(world, x);
+    }
+    notify_lift_doors_open(world, top, true);
+}
+
+fn pulse() -> Invoke {
+    Invoke::Deployable(DTimer::Elevator(super::lift::Timer::ClearPowerOutput))
+}
+
+/// port: ElevatorStatic.OnLiftArrivedAtFloor
+#[crate::probe::hit]
+pub fn on_lift_arrived_at_floor(world: &mut World, e: Entity) {
+    set_power_output(world, e, true);
+    schedule(world, e, pulse(), POWER_PULSE);
+}
+
+/// port: ElevatorStatic.ClearPowerOutput
+#[crate::probe::hit]
+pub fn clear_power_output(world: &mut World, e: Entity) {
+    set_power_output(world, e, false);
+}
+
+/// Reserved3, then `MarkDirty`.
+fn set_power_output(world: &mut World, e: Entity, on: bool) {
+    ctx::set(world, e, RESERVED3, on);
+    if let Some(id) = crate::io::node_id(world, e) {
+        crate::io::with_io(world, |io| rsf_io::base::mark_dirty(io, id));
+    }
+}
+
+/// port: Elevator.NotifyLiftEntityDoorsOpen — `SetOpen(state)` on the lift's Door children.
+#[crate::probe::hit]
+pub fn notify_lift_doors_open(world: &mut World, e: Entity, state: bool) {
+    let Some(l) = lift_of(world, e) else { return };
+    for c in crate::children::children_of(world, l) {
+        crate::base::door_model::with_door(world, c, |env, d| rsf_deploy::doors::set_open(env, d, state, false));
+    }
+}

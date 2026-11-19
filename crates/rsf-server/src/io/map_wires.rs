@@ -41,18 +41,41 @@ pub fn wire_map(world: &mut World, wires: &[(u64, usize, u64, i32)]) -> usize {
 const DEPLOYED: i32 = 256;
 const CHAIN_RADIUS: f32 = 128.0;
 
+#[derive(serde::Deserialize)]
+struct Chains {
+    chain: Vec<Chain>,
+}
+
+#[derive(serde::Deserialize)]
+struct Chain {
+    world: String,
+    stand: String,
+    speakers: Vec<String>,
+}
+
+/// Vanilla's measured chain order (speaker map keys) for the stand with map key `stand` on this
+/// world: data/fresh/mic-chains.toml.
+pub fn measured_chain(world: &World, stand: &str) -> Option<Vec<String>> {
+    let chains: Chains = toml::from_str(include_str!("../../../../data/fresh/mic-chains.toml")).ok()?;
+    let w = world.resource::<crate::world::WorldInfo>();
+    let here = format!("{}/{}", w.seed, w.size);
+    chains.chain.into_iter().find(|c| c.world == here && c.stand == stand).map(|c| c.speakers)
+}
+
 /// port: MicrophoneStand.PostMapEntitySpawn's chain (static stand, after SpawnChildEntity): every
 /// ConnectedSpeaker within 128 m with no stand nearer, in overlap order, wired output 0 → input 0
 /// from the mic IO onward (earlier wires are overwritten, never cleared). Gotcha: vanilla's order
-/// is PhysX's overlap order; ours is rsf-physics'.
+/// is PhysX's pruner order, not computable: `measured` (from [`measured_chain`]) ranks the
+/// speakers it lists first, in its order; the rest keep rsf-physics' order.
 #[crate::probe::hit]
-pub fn chain_speakers(world: &mut World, stand: Entity, mic_io: Entity) -> usize {
+pub fn chain_speakers(world: &mut World, stand: Entity, mic_io: Entity, measured: &[Entity]) -> usize {
     let Some(phys) = world.get_resource::<crate::physics::Physics>() else { return 0 };
     let near = |world: &World, at: crate::math::Vec3, ty: &str| {
         crate::building::vis::entities(world, phys, at.into(), CHAIN_RADIUS, DEPLOYED).into_iter().filter(|&x| crate::deployable::ctx::is(world, x, ty)).collect::<Vec<_>>()
     };
     let pos = |world: &World, e: Entity| world.get::<crate::entity::Transform>(e).map_or(crate::math::Vec3::default(), |t| t.position);
-    let speakers = near(world, pos(world, stand), "ConnectedSpeaker");
+    let mut speakers = near(world, pos(world, stand), "ConnectedSpeaker");
+    speakers.sort_by_key(|s| measured.iter().position(|m| m == s).unwrap_or(usize::MAX));
     let mut chain = Vec::new();
     for s in speakers {
         let at = pos(world, s);

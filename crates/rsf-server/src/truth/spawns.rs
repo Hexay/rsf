@@ -8,36 +8,9 @@ use crate::spawn::{HandlerSettings, PopulationDef, SpawnFilter};
 
 /// `TerrainTopology.Enum`, bit `i` = name `i`.
 pub(crate) const TOPOLOGY: [&str; 31] = [
-    "Field",
-    "Cliff",
-    "Summit",
-    "Beachside",
-    "Beach",
-    "Forest",
-    "Forestside",
-    "Ocean",
-    "Oceanside",
-    "Decor",
-    "Monument",
-    "Road",
-    "Roadside",
-    "Swamp",
-    "River",
-    "Riverside",
-    "Lake",
-    "Lakeside",
-    "Offshore",
-    "Rail",
-    "Railside",
-    "Building",
-    "Cliffside",
-    "Mountain",
-    "Clutter",
-    "Alt",
-    "Tier0",
-    "Tier1",
-    "Tier2",
-    "Mainland",
+    "Field", "Cliff", "Summit", "Beachside", "Beach", "Forest", "Forestside", "Ocean", "Oceanside", "Decor",
+    "Monument", "Road", "Roadside", "Swamp", "River", "Riverside", "Lake", "Lakeside", "Offshore", "Rail",
+    "Railside", "Building", "Cliffside", "Mountain", "Clutter", "Alt", "Tier0", "Tier1", "Tier2", "Mainland",
     "Hilltop",
 ];
 /// `TerrainBiome.Enum`.
@@ -217,6 +190,15 @@ struct RawPopulation {
     filter_out_tutorial_islands: bool,
     filter_out_monuments: Vec<Value>,
     population_convar: Option<String>,
+    #[serde(rename = "prefabWeights")]
+    prefab_weights: Option<Vec<RawPrefabWeight>>,
+}
+
+#[derive(Deserialize)]
+struct RawPrefabWeight {
+    name: String,
+    count: Option<f32>,
+    scale: Option<f32>,
 }
 
 impl Default for RawPopulation {
@@ -248,6 +230,7 @@ impl Default for RawPopulation {
             filter_out_tutorial_islands: d.filter_out_tutorial_islands,
             filter_out_monuments: Vec::new(),
             population_convar: d.population_convar,
+            prefab_weights: None,
         }
     }
 }
@@ -294,6 +277,7 @@ impl RawPopulation {
                 .map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_owned))
                 .collect(),
             population_convar: self.population_convar,
+            prefab_weights: self.prefab_weights.into_iter().flatten().map(|w| (w.name.to_lowercase(), (w.count, w.scale))).collect(),
         })
     }
 }

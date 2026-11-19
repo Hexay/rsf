@@ -6,6 +6,7 @@
 pub mod colliders;
 pub mod lift;
 mod links;
+pub mod statics;
 pub mod triggers;
 
 use bevy_ecs::prelude::*;
@@ -84,6 +85,9 @@ fn is_powered(world: &World, e: Entity) -> bool {
 /// below this one, less one metre.
 #[crate::probe::hit]
 pub fn floor_position(world: &World, e: Entity, target: i32) -> Vec3 {
+    if statics::is_static(world, e) {
+        return statics::floor_position(world, e, target);
+    }
     let height = match field_f32(world, e, "FloorHeightOverride", 0.0) {
         h if h > 0.0 => h,
         _ => 3.0,
@@ -173,9 +177,8 @@ fn has_power_input(world: &World, e: Entity) -> bool {
 /// port: Elevator.CallElevator — the shaft's top floor moves the lift to this one.
 #[crate::probe::hit]
 pub fn call_elevator(world: &mut World, e: Entity) {
-    // TODO ElevatorStatic.CallElevator: the top floor's RequestMoveLiftTo over floorPositions
     if ctx::is(world, e, "ElevatorStatic") {
-        return;
+        return statics::call_elevator(world, e);
     }
     let to = floor(world, e);
     for x in broadcast(world, e) {
