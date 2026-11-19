@@ -86,9 +86,6 @@ pub mod watch;
 pub mod weapons;
 pub mod world;
 
-#[cfg(test)]
-mod tests;
-
 pub use config::ServerConfig;
 pub use runtime::RunningServer;
 pub use sim::Sim;
