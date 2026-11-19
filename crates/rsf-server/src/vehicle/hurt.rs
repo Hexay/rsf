@@ -167,7 +167,6 @@ pub fn remove_from_triggers(world: &mut World, player: Entity) {
     for mut s in q.iter_mut(world) {
         for st in s.0.iter_mut() {
             st.entered.retain(|p| p != player);
-            st.seen.retain(|&p| p != player);
             st.refused.retain(|&p| p != player);
         }
     }
