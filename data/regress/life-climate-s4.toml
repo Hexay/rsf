@@ -24,7 +24,7 @@ console = false
 "window.sav" = "b1d9e16f9b817034dae286cc5ab68e95a4df6d4c79df97e68229d0abb3cc3e2f"
 
 [expect]
-max_differ = 30
+max_differ = 29
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 1689
@@ -43,13 +43,13 @@ absent = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing destroy mortar.entity @ -: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     'ConsoleCommand extra destroy bear @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra destroy wolf2 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',

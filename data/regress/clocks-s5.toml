@@ -205,6 +205,7 @@ absent = [
     "ConsoleCommand extra console chat.add @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health # [player #]",
     "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -216,8 +217,8 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand missing console echo @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (lr#.entity)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
