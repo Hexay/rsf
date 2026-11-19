@@ -141,7 +141,7 @@ method (all overloads, plus the subclasses' overrides).
   overrides. `shared` globs (BaseNetworkable, Item, BasePlayer, …) are listed as `shared` and not
   followed; methods at the bound as `frontier`.
 - Per method: `ported` = a `/// port:` tag resolves to it (our file:line, as the ledger), else
-  `pinned` = a `[[pin]]` glob matches (its outcome comes from a replay pin section), else `unported`;
+  `pinned` = a `data/pins.toml` `[pins]` glob matches (its outcome comes from a replay pin section), else `unported`;
   decomp `file:line` (text search of the ilspycmd project, overload by parameter count; a file
   without a line = not found); fields read/written (`ldflda` = both); RNG draw sites (calls into
   UnityEngine.Random, System.Random, SeedRandom, Unity.Mathematics.Random); convars read.
