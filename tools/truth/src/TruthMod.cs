@@ -23,6 +23,7 @@ namespace Rsf.Truth
             {
                 _harmony = new Harmony(HarmonyId);
                 _harmony.Patch(AccessTools.Method(typeof(ServerMgr), "Update"), postfix: new HarmonyMethod(typeof(TruthMod), nameof(UpdatePostfix)));
+                if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1") MapSpawnDump.Arm(_harmony);
                 Debug.Log("[rsf-truth] armed");
             }
             catch (Exception ex) { Debug.LogError("[rsf-truth] load failed: " + ex); }
@@ -120,6 +121,7 @@ namespace Rsf.Truth
             o.Run("spawngroups", SpawnGroupDump.SpawnGroups);
             o.Run("vending", VendingDump.Vending);
             o.Run("mapentities", MapEntityDump.MapEntities);
+            o.Run("mapspawn", MapSpawnDump.MapSpawn);
             o.Run("spawnchecks", SpawnCheckDump.SpawnChecks);
             o.Run("plants", PlantDump.Plants);
             o.Run("tod", TodDump.Tod);

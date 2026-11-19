@@ -122,7 +122,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     }
 }
 
-/// A free-clock server: vanilla's boot invokes, junk piles and spawn-group tick as [`install`]
+/// A free-clock server: a fresh world's map entities, vanilla's boot invokes, junk piles and spawn-group tick as [`install`]
 /// has them, minus its seeded stream, census and start frame. A recorded world's (`rsf.pins`)
 /// spawns come from its pins instead.
 pub fn install_free(world: &mut World) {
@@ -130,10 +130,15 @@ pub fn install_free(world: &mut World) {
     if pins.is_some_and(|p| p.pins_world() || p.live_save) {
         return;
     }
+    let fresh = !world.get_resource::<crate::persist::Persist>().is_some_and(|p| p.loaded);
+    if fresh {
+        // ServerMgr: SpawnMapEntities right after the (absent) load, before the SpawnHandler's
+        crate::entity::map_spawn::spawn_fresh(world);
+    }
     crate::spawn_group::junk::install(world);
     install_start_invokes(world);
     crate::spawn_group::tick::install(world);
-    if !world.get_resource::<crate::persist::Persist>().is_some_and(|p| p.loaded) {
+    if fresh {
         crate::spawn_group::tick::initial_spawn(world);
     }
 }

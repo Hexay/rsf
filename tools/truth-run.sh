@@ -2,7 +2,7 @@
 # Linux port of tools/truth-run.ps1: builds tools/truth against the install, deploys it, boots the
 # server until the dump's manifest.json appears, copies the dump to out/truth/<build>/ and
 # undeploys. See docs/truth/TRUTH-EXTRACTOR.md.
-# usage: SERVER_DIR=<install> [TIMEOUT=1200] [DEST=dir] [SEED=1 SIZE=1000] [SAVE=x.sav] [RSF_TRUTH_ONLY=a,b]
+# usage: SERVER_DIR=<install> [TIMEOUT=1200] [DEST=dir] [SEED=1 SIZE=1000] [SAVE=x.sav | MAP=x.map] [RSF_TRUTH_ONLY=a,b]
 #        [TRUTH_BIN=dir (default out/truth-bin/<build>: a branch's mod builds elsewhere)]
 #        [PORT=28935 (game; rcon +1, query +2: a second clone running at once needs another)]
 #        tools/truth-run.sh   (from the checkout root)
@@ -32,6 +32,10 @@ if [ -n "${SAVE:-}" ]; then
   base=proceduralmap.${SIZE:-1000}.${SEED:-1}.289 idir=$SERVER_DIR/server/$identity
   mkdir -p "$idir" && cp "$SAVE" "$idir/$base.sav" && cp "$(dirname "$SAVE")/$base.map" "$idir/$base.map" ||
     die "copy $SAVE (and its .map) failed"
+elif [ -n "${MAP:-}" ]; then
+  # MAP: fresh world from that cached .map (World.Cached), as tools/tap-run.sh MAP=
+  idir=$SERVER_DIR/server/$identity
+  mkdir -p "$idir" && cp "$MAP" "$idir/proceduralmap.${SIZE:-1000}.${SEED:-1}.289.map" || die "copy $MAP failed"
 fi
 
 # Off 28015 so the run never collides with another server on this machine.
