@@ -24,7 +24,7 @@ console = false
 "window.sav" = "62d470d5944d650569b1580cb598c57003684f9f1df82a7c7dba94d402206b50"
 
 [expect]
-max_differ = 54
+max_differ = 45
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -76,24 +76,29 @@ absent = [
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
+    "ConsoleCommand extra destroy lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra spawn 2module_camper @ -: -",
+    "ConsoleCommand extra spawn spear_wooden.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ReloadHack: Request skipped (lr#.entity)",
+    "rpc itemcmd missing position generic_world @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc itemcmd missing spawn pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc reload missing spawn 2module_camper @ lr300.entity: AntiHack ReloadHack: Request skipped (lr#.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
-    "ConsoleCommand extra destroy lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra spawn 2module_camper @ -: -",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand extra spawn spear_wooden.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand extra spawn spear_wooden.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ReloadHack: Request skipped (lr#.entity)",
     "ConsoleCommand missing destroy pooltable.mountable @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
@@ -104,14 +109,10 @@ causes = [
     "rpc doimmediatedemolish missing rpc clientongamestarted @ io.table.deployed: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc itemcmd extra position generic_world @ -: -",
-    "rpc itemcmd missing position generic_world @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc itemcmd missing rpc updateitem @ -: -",
-    "rpc itemcmd missing spawn pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra rpc signalfromserverex @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy player @ -: PartyBalloon.LockBalloon: CanUpdateSign",
-    "rpc reload missing spawn 2module_camper @ lr300.entity: AntiHack ReloadHack: Request skipped (lr#.entity)",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
     "rpc rpc_pickupstart extra destroy boomboxportable.weapon @ woodbox_deployed: -",
     "rpc rpc_pickupstart missing destroy player @ latex_balloon.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

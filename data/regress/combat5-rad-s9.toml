@@ -23,7 +23,7 @@ console = false
 "window.sav" = "13d2b55ae4ef3b3444b0f6b1b62aea45906a9d83c79b0adef5d8341e8a1ee41f"
 
 [expect]
-max_differ = 24
+max_differ = 20
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 255
@@ -41,6 +41,10 @@ absent = [
     "rpc clentitythrow missing update @ krieg_chainsword.entity: AntiHack ProjectileHack: Not throwable (krieg_chainsword.entity)",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn berry-green-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy spear_wooden.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -52,18 +56,14 @@ causes = [
     "ConsoleCommand extra destroy sickle.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn cactus-3 @ -: -",
     "ConsoleCommand extra spawn lock.code @ -: -",
-    'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    "ConsoleCommand missing destroy spear_wooden.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect targetacquired @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_currentclanchanged @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn berry-green-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra spawn pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
     "rpc moveitem extra destroy squirrel @ -: -",
     "rpc moveitem missing destroy mortar_shell_basic @ -: -",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
     "rpc rpc_unlock missing update @ lock.key: -",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
