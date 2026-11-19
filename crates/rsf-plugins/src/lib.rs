@@ -232,10 +232,12 @@ impl PluginHost {
             items: if args.items.is_empty() { std::ptr::null_mut() } else { args.items.as_mut_ptr() },
             items_len: args.items.len(),
         };
-        // SAFETY: as `frame`; every pointer outlives the call, `hit.damage` and `item` are
-        // exclusively borrowed.
         let mut rc = -1;
-        let fx = outbox::own_effects(|| rc = Self::call(self.api.entity_hook, |f| unsafe { f(hook as u32, &mut abi) }));
+        let fx = outbox::own_effects(|| {
+            // SAFETY: as `frame`; every pointer outlives the call, `hit.damage` and `item` are
+            // exclusively borrowed.
+            rc = Self::call(self.api.entity_hook, |f| unsafe { f(hook as u32, &mut abi) });
+        });
         if let Some(b) = buffer
             && abi.bytes_len <= b.capacity()
         {
