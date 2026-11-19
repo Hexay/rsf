@@ -121,6 +121,45 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles42 (ced63067 fixes, aac4bd26 docs; no accepts; master not merged in, origin/master is 2e48c23f):
+  - drops-backpack-s21 state 721→716 (master 718): vanilla's cow 36723 (spawned in the window)
+    left the repel trigger in the step 22729 entered; 22729's `IsInterested` 4 ms after its enter
+    (423.5404) shows `OnObjects` restarting `OnTick`, so its 2nd tick (424.540, 1.004 s) hurt it.
+    Ours swapped the two in one step without emptying, keeping the cow's tick phase. Fix:
+    `hurt::frame` cancels the ticks when the leaves empty a trigger, before the enters.
+  - clans-results-s33 state 232→215 (= master): boar 29124's pinned track (pins.json `animals`) has
+    a 19.1 s gap (24.98–44.09, no viewer). Ours held it inside the box (67 steps in a row, the debug
+    occupancy log) and killed it. Vanilla's boar kept the ~0.31 s enter+tick cycle all window
+    (331 pairs, max gap 0.345 s): `TriggerPlayerForce` pushes it out (`BaseNPC2.ApplyInheritedVelocity`
+    → `RustNavMeshAgent.Move`, not ported) and its brain walks it back. Where pinned, the sawtooth
+    shows in its poses (+0.27 m jumps every ~0.31 s). Fix: pin `hurt_npc_enters` (tools/replay
+    `probe_hurt::npc_enters`: an `OnEntityEnter` + `IsInterested` ≤ 10 ms later, non-player,
+    not window-spawned); ours re-enters such an NPC it holds. Ours' pinned stretches still hold the
+    boar 2–4 steps per cycle vs vanilla's 1–2 (possibly the NPC47 clock offset; not measured).
+  - msgs-holster-s36 36/256 (master 35/255) open: an admin `entity.spawn car_2mod_01` (#163,
+    vanilla 452.584 wall = pins 85.14) lands on something, bounces (+0.38 m, then -0.3 m back:
+    3 pinned poses 85.174/85.238/85.301), killed at #164. Ours: the rear trigger is on at the step
+    at pins 85.2975 (velocity = pose diff k1→k2, -4.9 m/s along forward) and calf 40508 (layer 11,
+    in the mask 0x40020800) overlaps the box at all 4 steps. Vanilla has no `OnEntityEnter` at all
+    in the car's life. Unproven lead: `hurt::frame` runs before `track::frame` and the poses are
+    stamped ~3 ms after the step, so ours' boxes sit one pose behind vanilla's post-simulate overlap
+    (k3 moved the rear box ~0.2 m away from the calf). Repro `data/repro/car-calf.txt` +
+    `data/probes-carhurt.toml` (r1): same spawn, calf in place. The car settles without bouncing,
+    and neither side has enters. Measured: at the spawn step both front/rear are `activeSelf` true at
+    `VehicleFixedUpdate` start and SetActive(false) before the step. Next: find what the window's
+    car hit (window.sav entities within 3 m of 697.8,-676.94), add it to the repro, read the
+    per-step `linearVelocity` from the probe file and compare the rear box at k2 vs k3.
+  - siege-wire-s4 99 (no probes): not started. Cause back: AntiHack too_far on a
+    hazmat_youtooz destroy. Same car-spawn-onto-player scene: reuse car-calf.txt with the player.
+  - Tools: the window's probe.jsonl (vanilla enters/ticks per NPC) + a temporary `veh42` debug
+    target in `hurt_volume::occupants` (host, box, refs, sim and pins time; removed) answered
+    clans and drops. `+rsf.trace GroundVehicle.GetSpeed` gave no ret and no time (all
+    t=1800000000, v={}), and no entity, so it was useless for speed. ours' RSF_WATCH + a
+    scratch decoder gave the boar/car poses. `statediff --watch` (fix-tool8) on the repro paired
+    frames but showed ours' car first at vanilla tt +84 ms (spawned late, or the clock offset).
+    `statediff --ab` named the moved rows (boar corpse extra, the id shift after it).
+    `OnEntityLeave` is not in probes.auto.toml: windows never record leaves.
+
 - vehicles41 (batch 25 attribution of 905690c6; origin/master a71550cc merged in; no new accepts):
   - phase-terrainslice-s1 (now = master 55/533): a car spawned next to a player. Vanilla probe:
     spawn 381.986, `TriggerBase.OnEntityEnter` 382.042 (the first step after the spawn), OnTick
