@@ -98,12 +98,19 @@ namespace Rsf.Tap
         }
 
         /// The player's userID into the turret's `authorizedPlayers` (AddSelfAuthorize without
-        /// its online/build checks).
+        /// its online/build checks) or a code lock's `whitelistPlayers` (as entering its code).
         private static void Auth(ConsoleSystem.Arg arg)
         {
-            if (!(Find(arg.GetString(0)) is AutoTurret t) || !(Find(arg.GetString(1)) is BasePlayer p))
+            var target = Find(arg.GetString(0));
+            if (target is CodeLock lk && Find(arg.GetString(1)) is BasePlayer lp)
             {
-                arg.ReplyWith("rsf.auth: no turret or player");
+                lk.whitelistPlayers.Add(lp.userID);
+                arg.ReplyWith($"rsf.auth {lp.userID}");
+                return;
+            }
+            if (!(target is AutoTurret t) || !(Find(arg.GetString(1)) is BasePlayer p))
+            {
+                arg.ReplyWith("rsf.auth: no turret, code lock or player");
                 return;
             }
             var set = (HashSet<ulong>)AccessTools.Field(typeof(AutoTurret), "authorizedPlayers").GetValue(t);

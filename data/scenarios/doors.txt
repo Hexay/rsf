@@ -5,6 +5,8 @@
 # garage door and a high wood gate (vehicle push-box invokes), a shutter (no lock slot: canNpcOpen
 # stays), bar doors (ForceOpenNPCDoor → CloseRequest 5 s later), an apartment door (apartmentDoor
 # save). The end save compares door/apartmentDoor messages, flags and slots.
+# Code lock (CodeLock.TryUnlock/TryLock, RPCMessage args = player tags): d9 wood door, lk in its Lock
+# slot, pl whitelisted; unlock while unlocked, lock, unlock by p2 (not listed), unlock by pl, relock.
 32 server.stability false
 32 rsf.spawn d1 assets/prefabs/building/door.hinged/door.hinged.wood.prefab -50 -40
 32 rsf.spawn d2 assets/prefabs/building/door.hinged/door.hinged.toptier.prefab -46 -40
@@ -15,6 +17,8 @@
 32 rsf.spawn d7 assets/prefabs/building/door.hinged/door.hinged.metal.prefab -40 -32
 32 rsf.spawn d8 assets/bundled/prefabs/static/door.apartment.a.prefab -36 -32
 32 rsf.spawn pl assets/prefabs/player/player.prefab -44 -36
+32 rsf.spawn d9 assets/prefabs/building/door.hinged/door.hinged.wood.prefab -32 -40
+32 rsf.spawn p2 assets/prefabs/player/player.prefab -34 -36
 48 rsf.plant c1 d1 assets/prefabs/misc/doorcloser/doorcloser.prefab 0 0 0
 48 rsf.call d1 SetSlot UpperModifier c1
 48 rsf.plant k1 d1 assets/prefabs/misc/halloween/skull_door_knocker/skull_door_knocker.deployed.prefab 0 0 0
@@ -22,6 +26,15 @@
 48 rsf.plant c7 d7 assets/prefabs/misc/doorcloser/doorcloser.prefab 0 0 0
 48 rsf.call d7 SetSlot UpperModifier c7
 48 rsf.plant x7 c7 assets/prefabs/misc/doorcloser/doorcloser.prefab 0 0 0
+48 rsf.plant lk d9 assets/prefabs/locks/keypad/lock.code.prefab 0 0 0
+48 rsf.call d9 SetSlot Lock lk
+72 rsf.set lk code 1234
+72 rsf.auth lk pl
+80 rsf.call lk TryUnlock pl
+96 rsf.call lk TryLock pl
+104 rsf.call lk TryUnlock p2
+112 rsf.call lk TryUnlock pl
+120 rsf.call lk TryLock pl
 56 rsf.call d1 HasSlot Lock
 56 rsf.call d1 HasSlot CenterDecoration
 56 rsf.call d4 HasSlot Lock

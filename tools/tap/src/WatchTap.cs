@@ -16,15 +16,11 @@ namespace Rsf.Tap
     /// </summary>
     internal static class WatchTap
     {
-        /// Set while a watch save runs: RandTap drops what the save's own hooks write.
-        internal static bool Saving;
-
         private static StreamWriter _out;
         private static readonly List<ulong> Ids = new List<ulong>();
         private static readonly HashSet<string> Prefabs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private static readonly List<(string, string[], Type)> Fields = new List<(string, string[], Type)>();
         private static readonly List<(string, Func<object>)> Statics = new List<(string, Func<object>)>();
-        private static readonly MemoryStream Buf = new MemoryStream();
         private static bool _players;
         private static long _f0 = long.MinValue, _f1 = long.MaxValue, _every = 1;
         private static float _t0 = float.NegativeInfinity, _t1 = float.PositiveInfinity;
@@ -143,22 +139,9 @@ namespace Rsf.Tap
 
         private static void Entity(string head, BaseNetworkable n)
         {
-            var info = new BaseNetworkable.SaveInfo { forDisk = true, cachedTime = BaseNetworkable.ThreadSafeTime.TakeSnapshot() };
-            Saving = true;
-            try
-            {
-                using (info.msg = Facepunch.Pool.Get<ProtoBuf.Entity>())
-                {
-                    n.Save(info);
-                    Buf.SetLength(0);
-                    info.msg.WriteToStream(Buf);
-                    n.PostSave(info);
-                }
-            }
-            finally { Saving = false; }
             var sb = new StringBuilder(head, 256).Append(",\"ent\":").Append(n.net.ID.Value.ToString(CultureInfo.InvariantCulture))
                 .Append(",\"pid\":").Append(n.prefabID.ToString(CultureInfo.InvariantCulture))
-                .Append(",\"save\":\"").Append(Convert.ToBase64String(Buf.GetBuffer(), 0, (int)Buf.Length)).Append('"');
+                .Append(",\"save\":\"").Append(EntitySave.Base64(n)).Append('"');
             if (Fields.Count > 0)
             {
                 sb.Append(",\"v\":{");

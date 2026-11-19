@@ -211,8 +211,15 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `statics` = static fields/convars (`Type.field.path`), `clock` (Time.time, realtime, frameCount),
   `rng` (UnityEngine.Random state), `invokes` (pending Invoke names per node), `roots` (statics
   whose entities join the walk's start, e.g. `RFManager._listeners`), `overrides` (also patch
-  every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe).
-- Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,inv}], s, clk, rng}`; post
+  every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe),
+  `save` (each networkable node carries `save` = base64 `ProtoBuf.Entity` of `Save(forDisk)` +
+  `PostSave`, `tools/tap/src/EntitySave.cs`; a node the call killed: `"destroyed":true`, no save;
+  probes and RandTap record nothing while it saves). With `save`, `state` lists only fields the save
+  lacks. rsf-server's `data/vector-probes/server/<system>.toml` are generated:
+  `replay probes-gen --vectors <system>`.
+- Args: an `RPCMessage` param records `{"player": <net id>, "read": "<base64 of the unread stream>"}`
+  (read at entry, position untouched) and its player joins the graph roots.
+- Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,save,inv}], s, clk, rng}`; post
   re-walks pre's nodes (a fn may cut the edges or empty the statics it started from). A call over
   `cap` writes `{"skip":true}` so nesting survives. probe.jsonl stops at `RSF_PROBE_MAX_MB`
   (default 1024): big graphs over a long scenario need more (farming ≈ 3000).

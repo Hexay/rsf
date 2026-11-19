@@ -2,13 +2,13 @@ namespace Rsre.Packet;
 
 internal sealed record PacketMethod(
     string Key, string Name, int Depth, string? Via, string[] Kinds, string? Stop, string Status, string[] Ours, string[] Pins,
-    string? Decomp, string[] Reads, string[] Writes, SortedDictionary<string, int> Rng, string[] Convars);
+    string? Decomp, string[] Reads, string[] Writes, SortedDictionary<string, int> Rng, string[] Convars, string[] Statics);
 
 internal sealed record PacketConvar(string Name, string Kind, string? Default, string Member);
 
 internal sealed record PacketReport(
     string Build, string System, int Depth, string[] TypePatterns, int TypeCount, int Ported, int Pinned, int Unported,
-    List<PacketMethod> Methods, List<PacketConvar> Convars, List<string> Warnings);
+    List<PacketMethod> Methods, List<PacketConvar> Convars, List<string> Warnings, List<PacketField> Fields);
 
 /// <summary>Joins a system's closure with the port tags, the pin globs and the decompile (README § packet).</summary>
 internal sealed class PacketBuilder
@@ -18,6 +18,7 @@ internal sealed class PacketBuilder
     private readonly SystemsConfig _cfg;
     private readonly List<ConvarRow> _convars;
     private readonly MethodFacts _facts;
+    private readonly FieldFacts _fields;
     private readonly DecompLines _lines;
     private readonly Dictionary<string, List<string>> _ported = new();
     private readonly List<(PinDef Pin, Globs Globs)> _pins;
@@ -29,6 +30,7 @@ internal sealed class PacketBuilder
         _cfg = cfg;
         _convars = Convars.All(b).Cast<ConvarRow>().ToList();
         _facts = new MethodFacts(b, _convars);
+        _fields = new FieldFacts(b);
         _lines = new DecompLines(buildDir);
         _pins = cfg.Pins.Select(p => (p, new Globs(p.Methods))).ToList();
         var resolver = new TagResolver(index);
@@ -106,8 +108,12 @@ internal sealed class PacketBuilder
             .OrderBy(cv => cv.Name, StringComparer.Ordinal).ToList();
         return new PacketReport(_index.Build, sys.Name, _cfg.Depth, sys.Types, c.Types.Count,
             methods.Count(m => m.Status == "ported"), methods.Count(m => m.Status == "pinned"), methods.Count(m => m.Status == "unported"),
-            methods, convars, c.Warnings);
+            methods, convars, c.Warnings, Fields(methods));
     }
+
+    private List<PacketField> Fields(List<PacketMethod> methods) =>
+        methods.SelectMany(m => m.Reads.Concat(m.Statics)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
+            .Where(_facts.Defs.ContainsKey).Select(k => _fields.Describe(k, _facts.Defs[k])).ToList();
 
     private PacketMethod Method(Node n)
     {
@@ -116,6 +122,6 @@ internal sealed class PacketBuilder
         var pins = PinsOf(Closure.Dotted(_b, n.Def));
         var status = ours.Length > 0 ? "ported" : pins.Length > 0 ? "pinned" : "unported";
         return new PacketMethod(n.Key, Closure.Dotted(_b, n.Def), n.Depth, n.Via, n.Kinds.ToArray(), n.Stop, status, ours, pins,
-            _lines.Find(n.Def), f.Reads.ToArray(), f.Writes.ToArray(), f.Rng, f.Convars.ToArray());
+            _lines.Find(n.Def), f.Reads.ToArray(), f.Writes.ToArray(), f.Rng, f.Convars.ToArray(), f.Statics.ToArray());
     }
 }

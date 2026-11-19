@@ -22,7 +22,7 @@ namespace Rsf.Tap
         {
             if (t.IsByRef) t = t.GetElementType();
             return t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(Vector3) || t == typeof(Quaternion)
-                || t == typeof(Vector2) || typeof(BaseNetworkable).IsAssignableFrom(t);
+                || t == typeof(Vector2) || t == typeof(BaseEntity.RPCMessage) || typeof(BaseNetworkable).IsAssignableFrom(t);
         }
 
         /// Follows `members` from `root`; null when any link is null, missing or throws. A `*` member
@@ -169,6 +169,7 @@ namespace Rsf.Tap
                     if (net == null) sb.Append("null");
                     else sb.Append(net.ID.Value.ToString(CultureInfo.InvariantCulture));
                     return;
+                case BaseEntity.RPCMessage msg: Rpc(sb, msg); return;
                 case Enum e: sb.Append(Convert.ToInt64(e, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)); return;
                 case ulong u: sb.Append(u.ToString(CultureInfo.InvariantCulture)); return;
                 // Gen1 AI scene objects (no net id): identity + what the brain reads off them.
@@ -208,6 +209,22 @@ namespace Rsf.Tap
                     else sb.Append("null");
                     return;
             }
+        }
+
+        /// `{"player": net id, "read": base64 of the unread bytes}`; the read position is left as found.
+        private static void Rpc(StringBuilder sb, BaseEntity.RPCMessage msg)
+        {
+            sb.Append("{\"player\":");
+            Append(sb, msg.player);
+            sb.Append(",\"read\":");
+            if (msg.read == null) sb.Append("null");
+            else
+            {
+                var (buf, len) = msg.read.GetBuffer();
+                var pos = (int)msg.read.Position;
+                sb.Append('"').Append(Convert.ToBase64String(buf, pos, Math.Max(0, Math.Min(len, (int)msg.read.Length) - pos))).Append('"');
+            }
+            sb.Append('}');
         }
 
         private static void AiPoint(StringBuilder sb, Component c, float radius, float wait)
