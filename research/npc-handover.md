@@ -823,6 +823,21 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc48 (not gated; ungated push; base fix-npc46 d84a0689)
+
+- Batch 33's ai5-roam-warm 24 → 25: master's binary reads only `spawngroups.json` (drops it on
+  2000/2026), so the installed `spawngroups.2000.2026.json` only acts on the branch; not the
+  cause here. `statediff --ab` master vs branch: one extra `chicken.corpse` 31653 (518.57, 11.47,
+  −534.12, tt 184.77) — live predator 26242 kills chicken 26276. Vanilla kills the same chicken
+  earlier elsewhere (rand.jsonl `SenseComponent.Hurt` + `State_Dead.StartRagdoll`, gen2_state
+  Dead tt 158.09 at 527.99, 12.29, −534.26); window.end.sav holds 4 chicken corpses (26270/72/73/
+  76 hurt) that neither binary makes. Both binaries' chickens are off before the hunt: at
+  vanilla's Idle entry of 26276 (tt 123.04, x 539.304) ours (both) still walk at x ≈ 538.89 and
+  stop at 539.293 ~0.8 s later (watch A/B series). The branch's ~7 mm lead over master then
+  picks another roam destination at window t 57.5 (508.0 vs master's 546.1, −532/−540), and the
+  chicken walks into 26242 (Chase/Attack in the branch's aitrace only). Regress-Accept (chaotic
+  live-hunt outcome). Next for chickens: why the restored roam leg arrives 0.8 s late.
+
 ## fix-npc47 (not gated; ungated push; base fix-npc46 f49f0d24)
 
 - `frame grid:` does install on ai8-roam2/ai10/ai11 (npc46 grepped the wrong log). The ~5 ms
