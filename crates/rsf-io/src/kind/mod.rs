@@ -122,6 +122,8 @@ impl Kind {
             | Kind::ProgressDoor(_)
             | Kind::WheelSwitch(_)
             | Kind::Wheel(_) => 1,
+            // PaddlingPool.ConsumptionAmount
+            Kind::Liquid(x) if x.pool => 0,
             Kind::Liquid(x) => match (&x.pump, x.purifier.as_ref().and_then(|p| p.powered)) {
                 (Some(p), _) => p.power_consumption,
                 (None, Some((_, drain))) => drain,

@@ -203,11 +203,16 @@ namespace Rsf.Truth
                 var rec = new SortedDictionary<string, object>();
                 rec["$position"] = ser.Value(d.transform.position);
                 rec["entrance"] = d.entranceHack != null ? ser.Value(d.entranceHack.transform.position) : null;
+                // GenerateGrid's input: baseseed (seed has advanced past it), the grid
+                rec["baseseed"] = d.baseseed;
+                rec["gridResolution"] = d.gridResolution;
+                rec["gridSpacing"] = d.gridSpacing;
                 var cells = new List<object>();
                 foreach (var c in d.spawnedCells)
                 {
                     var cell = new SortedDictionary<string, object>();
                     cell["$position"] = ser.Value(c.transform.position);
+                    cell["prefab"] = c.name;
                     var gs = new List<object>();
                     foreach (var g in c.spawnGroups) gs.Add(ser.Value(g.transform.position));
                     cell["groups"] = gs;

@@ -120,6 +120,29 @@ sample (`DoesRequireNavmeshToSpawn`), and its agent's `OnEnable` sync runs at `C
 rebuilds land), so `attach` skips it. Without a navmesh under it (a ghost ship's before its
 build), attach still syncs.
 
+### Fresh boot
+
+Comparing a fresh 1000/12345 boot (cached `.map`) with vanilla's det-mode boot: vanilla's boot
+draws come from `Random.InitState(1)` at StartServer, which ours can't reproduce, so the draws that
+pick ids and state are pinned. Vanilla records the extra sites with
+`RSF_TAP_RAND_SITES=NPCPlayer.EquipLoadout,BasePlayer.StartHealth,DensitySpawnPopulation.SubFill`
+(docs/net/TAP.md). `replay bootpins <vanilla dir> <pins.json> [sites]` turns its rand.jsonl into a
+draws-only pins file (outermost calls, untagged). Ours runs with `+rsf.pins <pins.json>`; a
+recording with SubFill calls makes the initial fill draw through `populate::rng` (every
+draw inside a SubFill call, the call ended at each `enter`) instead of the seeded spawner stream.
+Also pin `LootContainer.SpawnLoot,LootContainer.PopulateLoot,LootSpawn.SpawnIntoContainer`.
+Compare with `replay spawndiff` and the map-entity flags/health join (mapspawn.json against ours'
+`+rsf.watch` frame 1; health there comes from truth's non-det boot, so random health values differ).
+Map shopkeepers' `EquipLoadout` pick and `StartHealth` (the network form's `baseCombat.health`)
+take vanilla's draws this way. A cursor draw (`range_after_recorded`) advances the cursor only
+inside an open SubFill call (window replays' next loot call starts at the old cursor).
+Population weights (`PrefabParameters.Count`, era `PrefabWeight.Scale`) come from truth
+spawns.json `prefabWeights` (all 1 without it). The static mic stand's speaker order is PhysX's
+pruner order, measured into `data/fresh/mic-chains.toml`. ElevatorStatic shafts of a fresh world
+carry `StaticFloors`/`StaticOwner` (`deployable/elevator/statics.rs`). The minedungeon grid from
+`baseseed` is `spawn_group::dungeon_grid::generate` (checked against a truth layout); wiring it
+into the fresh boot is open (research/npc-handover.md § fix-npc54).
+
 ## Pins (`rsf.pins` → `npcs`)
 
 `tools/replay/src/npcs.rs`: every unsaved entity of vanilla's stream with a `basePlayer` whose

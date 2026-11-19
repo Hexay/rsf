@@ -79,7 +79,9 @@ is untouched): `{"t":<unix s>,"site":"Type.Method","depth":<open recorded calls>
 "s1":[4 u32]}` per call that drew. At server start one `{"t",…,"cal":[{"op","v":[f32 bits],"s"}]}`
 line holds seeded outputs of every Random API (state saved and restored), the test vectors for
 `rsf_server::rand::unity`. `rand-done.json`: calls, records, ms spent. Replay: docs/net/REPLAY.md
-§ Pins `draws`. Cost (staging 26139947, M2 save, relay, boot + 120 s): 1,768 calls, 1,484 records,
+§ Pins `draws`. `RSF_TAP_RAND_SITES=<Type.Method,…>` records extra sites for one capture (a fresh
+boot's `NPCPlayer.EquipLoadout`/`BasePlayer.StartHealth`, pinned into ours' fresh run as a
+draws-only `+rsf.pins`: docs/server/NPCS.md § Fresh boot). Cost (staging 26139947, M2 save, relay, boot + 120 s): 1,768 calls, 1,484 records,
 9.6 ms total. The same file takes BallistaGun's wall-clock aim timing (`AimTickTap.cs`):
 `{"t","aim":"tick","ent","user","dt":<f32 bits>}` per `RotateBallista` and `{"t","aim":"input",
 "ent","user"}` per `UpdateManualAim` (`user` = the rider, 0 = none) — pins `ballista_ticks`.

@@ -29,9 +29,19 @@ impl PrefabEntry {
 /// port: SpawnPopulationBase.Initialize — `ResourceList` wins over `ResourceFolder`. `known` is
 /// every prefab `(id, path)`; folder members are its direct children, sorted ordinally (vanilla's
 /// `List.Sort` is culture-aware). Unknown `ResourceList` paths are dropped (vanilla throws).
-/// TODO: PrefabParameters.Count and PrefabWeight are not dumped; every weight is 1, no scale.
+/// Weights from truth `prefabWeights` (1, no scale without it: truth before npc54).
 #[crate::probe::hit]
 pub fn resolve(def: &PopulationDef, known: &[(u32, String)]) -> Vec<PrefabEntry> {
+    let mut out = resolve_paths(def, known);
+    for p in &mut out {
+        if let Some(&(count, scale)) = def.prefab_weights.get(&p.path) {
+            (p.weight, p.weight_scale) = (count.unwrap_or(1.0), scale);
+        }
+    }
+    out
+}
+
+fn resolve_paths(def: &PopulationDef, known: &[(u32, String)]) -> Vec<PrefabEntry> {
     let lower: Vec<(u32, String)> = known
         .iter()
         .map(|(id, p)| (*id, p.to_lowercase()))

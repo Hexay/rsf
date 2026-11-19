@@ -1,0 +1,11 @@
+[[probe]]
+fn = "DensitySpawnPopulation.TryTakeRandomPrefab"
+watch = ["name", "sumToSpawn", "numToSpawn"]
+ret = true
+cap = 0
+
+[[probe]]
+fn = "DensitySpawnPopulation.UpdateWeights"
+args = ["targetCount"]
+watch = ["name", "sumToSpawn", "numToSpawn"]
+cap = 0

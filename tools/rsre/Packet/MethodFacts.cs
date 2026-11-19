@@ -4,7 +4,9 @@ using Mono.Cecil.Cil;
 namespace Rsre.Packet;
 
 /// <summary>What one method (with its folded lambdas) touches: fields, RNG draws, convars.</summary>
-internal sealed record Facts(SortedSet<string> Reads, SortedSet<string> Writes, SortedDictionary<string, int> Rng, SortedSet<string> Convars);
+/// <c>Reads</c> are instance fields; static field reads (<c>ldsfld</c>) are <c>Statics</c>, so a vector
+/// probe can record them as statics rather than node state.
+internal sealed record Facts(SortedSet<string> Reads, SortedSet<string> Writes, SortedDictionary<string, int> Rng, SortedSet<string> Convars, SortedSet<string> Statics);
 
 /// <summary>
 /// Field and convar access from IL. RNG draw sites are calls into the types of <see cref="RngTypes"/>
@@ -19,6 +21,9 @@ internal sealed class MethodFacts
     /// <summary>Convar member key (<c>Type::member</c>, or the accessor's method key) → convar name.</summary>
     private readonly Dictionary<string, string> _convars = new();
 
+    /// <summary>Every field key seen so far → its definition (for <see cref="FieldFacts"/>).</summary>
+    public Dictionary<string, FieldDefinition> Defs { get; } = new(StringComparer.Ordinal);
+
     public MethodFacts(LoadedBuild b, IEnumerable<ConvarRow> convars)
     {
         _b = b;
@@ -32,7 +37,7 @@ internal sealed class MethodFacts
 
     public Facts Of(MethodDefinition m)
     {
-        var f = new Facts(new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal));
+        var f = new Facts(new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal));
         foreach (var body in _b.WithFolds(m).Where(x => x.HasBody))
         foreach (var ins in body.Body.Instructions)
         {
@@ -57,12 +62,15 @@ internal sealed class MethodFacts
         if (LoadedBuild.TryResolve(fr) is not { } def || def.Module.Assembly.Name.Name != Closure.GameAssembly || def.HasConstant) return;
         if (IlHasher.IsGenerated(def) || IlHasher.IsGenerated(def.DeclaringType)) return;
         var key = IlHasher.Normalize(def.DeclaringType.FullName) + "::" + def.Name;
+        Defs.TryAdd(key, def);
         if (_convars.TryGetValue(key, out var cv)) f.Convars.Add(cv);
         switch (op)
         {
-            case Code.Ldfld or Code.Ldsfld: f.Reads.Add(key); break;
+            case Code.Ldfld: f.Reads.Add(key); break;
+            case Code.Ldsfld: f.Statics.Add(key); break;
             case Code.Stfld or Code.Stsfld: f.Writes.Add(key); break;
-            case Code.Ldflda or Code.Ldsflda: f.Reads.Add(key); f.Writes.Add(key); break;
+            case Code.Ldflda: f.Reads.Add(key); f.Writes.Add(key); break;
+            case Code.Ldsflda: f.Statics.Add(key); f.Writes.Add(key); break;
         }
     }
 

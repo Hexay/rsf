@@ -59,6 +59,18 @@ pub fn setup_initial_door_connection(world: &mut World, _e: Entity, id: u64) {
     }
 }
 
+/// A map DoorManipulator's scene-serialized `targetDoor`, set before its Init without
+/// `SetTargetDoor` (so no On, no DoAction). The scene door is taken as the one `FindDoor` picks:
+/// all 25 on 1000/12345 match vanilla's Init probe (out/npc53/vprobe).
+pub fn scene_target_door(world: &World, e: Entity, kind: &mut Kind) {
+    if let Kind::DoorManipulator(d) = kind
+        && d.target_door.is_none()
+        && world.get::<crate::entity::map_spawn::SceneSpawned>(e).is_some()
+    {
+        d.target_door = find_door(world, e);
+    }
+}
+
 /// `DoActionDoorMissing` requests the graph left: `FindDoor`, then `SetTargetDoor`.
 pub fn find_requested(world: &mut World, ids: Vec<u64>) {
     for id in ids {

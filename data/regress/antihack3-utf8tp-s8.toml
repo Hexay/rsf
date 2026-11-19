@@ -24,7 +24,7 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 33
+max_differ = 32
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 2
@@ -177,6 +177,7 @@ absent = [
     "rpc server_changewallpapertoolskin extra destroy hatchet.entity @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
     "rpc server_kick missing effect attack @ torch.entity: player hurt: #.# type # health # [player #]",
     "rpc startdurationplace extra rpc signalfromserverex @ wallpaper.tool.entity: Planner.StartDurationPlace: IsActiveItem",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -187,7 +188,6 @@ causes = [
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: MoveItem: no item #",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",

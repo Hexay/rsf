@@ -36,6 +36,11 @@ tasks:
     deps: [rsre:build]
     cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll surface {{.PROTO_BUILD}} --check']
 
+  port:queue:
+    desc: 'unported, census-called callees first, e.g. task port:queue -- electricity, -- IOEntity.UpdateOutputs, -- --ready (tools/rsre/README.md § queue)'
+    deps: [rsre:build]
+    cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll queue {{.PROTO_BUILD}} {{.CLI_ARGS}}']
+
   modscan:
     desc: 'Oxide plugin / Harmony mod API usage → out/modscan/usage.json + tables.md (sources: tools/modscan/fetch.sh; research/12-mod-compat.md)'
     vars:
@@ -200,8 +205,9 @@ tasks:
     cmds: ['cargo run -q --profile sim -p replay -- regress pin {{.CLI_ARGS}}']
 
   vectors:
-    desc: 'trace-oracle check: every data/vectors/*.jsonl against the ported fns (rsf-io, rsf-farm, rsf-deploy), seconds, no vanilla (docs/net/PROBES.md § Vectors)'
+    desc: 'trace-oracle check: every data/vectors/*.jsonl against the ported fns (rsf-io, rsf-farm, rsf-deploy, rsf-server), seconds, no vanilla (docs/net/PROBES.md § Vectors)'
     cmds:
+      - 'tools/locked.sh build nice -n 10 cargo test -q -j 4 --profile sim -p rsf-server --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-io --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-farm --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-deploy --test vectors -- --nocapture {{.CLI_ARGS}}'

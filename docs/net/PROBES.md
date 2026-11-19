@@ -144,7 +144,10 @@ time, ~9 µs per record; before the "Hot" excludes 1.6 % and 8.4 M capped calls.
   prints `== probes: N of M config fns armed; unarmed: …` — a probes≠ of 0 means nothing for the
   unarmed ones.
 - rsf-io's graph ports record through `probe::io_sink` (`Io::probe`, attached in `io::with_io`).
-  A `traced` site that computes its name lists it in `rsf_io::trace::COMPUTED`.
+  A `traced` site that computes its name lists it in `rsf_io::trace::COMPUTED`. `this.<field>`
+  watches read the node's modelled fields (`rsf_io::vector::fields::fields`, vanilla names;
+  `Sink::enter_this`); a field the node doesn't model is null. `when.prefab` fails on them (no
+  prefab on the node).
 - Two more ways in. `probe::call(world, "Type.Method", |w| Site {..})` + `probe::ret` for full control
   (watch paths, ent/user from components). Or `#[crate::probe::port(..)]` on the `/// port:`
   function (proc macro `crates/rsf-port`): records every parameter that converts
@@ -211,8 +214,15 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `statics` = static fields/convars (`Type.field.path`), `clock` (Time.time, realtime, frameCount),
   `rng` (UnityEngine.Random state), `invokes` (pending Invoke names per node), `roots` (statics
   whose entities join the walk's start, e.g. `RFManager._listeners`), `overrides` (also patch
-  every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe).
-- Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,inv}], s, clk, rng}`; post
+  every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe),
+  `save` (each networkable node carries `save` = base64 `ProtoBuf.Entity` of `Save(forDisk)` +
+  `PostSave`, `tools/tap/src/EntitySave.cs`; a node the call killed: `"destroyed":true`, no save;
+  probes and RandTap record nothing while it saves). With `save`, `state` lists only fields the save
+  lacks. rsf-server's `data/vector-probes/server/<system>.toml` are generated:
+  `replay probes-gen --vectors <system>`.
+- Args: an `RPCMessage` param records `{"player": <net id>, "read": "<base64 of the unread stream>"}`
+  (read at entry, position untouched) and its player joins the graph roots.
+- Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,save,inv}], s, clk, rng}`; post
   re-walks pre's nodes (a fn may cut the edges or empty the statics it started from). A call over
   `cap` writes `{"skip":true}` so nesting survives. probe.jsonl stops at `RSF_PROBE_MAX_MB`
   (default 1024): big graphs over a long scenario need more (farming ≈ 3000).

@@ -1,0 +1,35 @@
+note = "io12: paddling + above-ground pools spawned (fill by hand needs a liquid item: not scriptable); state = WaterPool/ioEntity save"
+source = "out/botfarm/repro-io12b/r5"
+
+[replay]
+from_mark = "start-5"
+to_mark = "end-5"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "ba7442b3e54be76d5fea8dd5312c4a0bce0bb6aa79d3f6cf514175c8629ddc48"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "2bc09fb970175cb12c6274097eafcdfd38b479671a37247e15505276e75310da"
+"seg-1.sav" = "279db611c7296b340ed3cb06380ea9f611d7011a22f756fbd3104d6809157fa9"
+"segments.json" = "44730cbaaac49851b5b5dd8f1cda6e700c73191748b0f60904074029795a3023"
+"tap.jsonl" = "c3b0364c7e0be4dad5b9ef37ebc81584011f030388cea1dd657aa2ebbac94be7"
+"vanilla.log" = "c82a69e1e289e6182c41aecdbb82ac21fdbab01a7dfe3bcf82b38eabfb509898"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "1aba1e83867d9f664de2c30e87abad410c916d9d9b4af8004aba936926407bfe"
+"window.end.sav" = "7aee19364bc425d1284652cf07f5af97bedc335ca29ac97ce334712e2831fb45"
+"window.navmesh" = "0f20f22bc4ce3386e76ad7fd2afed5c1b9abffc816fb0ddfdb1d6228c2349bf7"
+"window.sav" = "c7ecfb07ef80e279a7b5c81815dec478b5256ef9cb836c3b5485f84241d748a2"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 39
+absent = []
+causes = [
+    "ConsoleCommand missing destroy junkpile_c @ -: -",
+    "ConsoleCommand missing destroy junkpile_d @ -: -",
+]

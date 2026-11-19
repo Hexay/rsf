@@ -1,0 +1,18 @@
+# botfarm repro script (docs/net/REPRO.md): io12, PaddlingPool. A paddling pool (maxStackSize 500)
+# gets 500 water at once (FilledUp); an above-ground pool (2000) gets 300, then 300 more (merged
+# into the stack: OnInventoryDirty only, no OnItemAddedOrRemoved). Run with --reset.
+god
+teleport -256 440
+wait 1500
+clear 20
+spawn paddlingpool.deployed 0 -256 446
+spawn abovegroundpool.deployed 0 -246 446
+wait 1500
+fill paddlingpool.deployed -1779180711 500
+wait 2000
+teleport -246 441
+wait 1000
+fill abovegroundpool.deployed -1779180711 300
+wait 1500
+fill abovegroundpool.deployed -1779180711 300
+wait 3000
