@@ -24,11 +24,19 @@ if [ "${1:-}" = --cargo ]; then
     echo "$name $([ $rc = 0 ] && echo ok || echo FAIL) $rc $(($(date +%s) - t))s"
     [ $rc = 0 ] || { grep -E '^(error|warning)|panicked|FAILED|^test result|lacks|UNJUSTIFIED|^  section|^porttags:' "$log/$name.txt" | head -n 12; exit 1; }
   }
-  run build cargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags
+  # On a buildbox slot (RBUILD_SLOT, tools/locked.sh) the cargo stages run there; 74 = buildbox lost.
+  rcargo() {
+    [ -n "${RBUILD_SLOT:-}" ] || { cargo "$@"; return; }
+    tools/remote-build.sh "$@"
+    local rc=$?
+    [ $rc = 74 ] && { echo "fixgate: buildbox unusable, cargo $1 runs locally"; cargo "$@"; return; }
+    return $rc
+  }
+  run build rcargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags
   run porttags "${CARGO_TARGET_DIR:-target}/sim/porttags" lint
   run pins "${CARGO_TARGET_DIR:-target}/sim/porttags" pins
   # shellcheck disable=SC2086
-  run test-build cargo test -q -j 4 --profile sim $pk --no-run
+  RBUILD_COPY=0 run test-build rcargo test -q -j 4 --profile sim $pk --no-run
   # Gotcha: cargo puts a -sys crate's OUT_DIR on the test loader path only inside the target dir, and
   # CARGO_BUILD_BUILD_DIR moves it out, so test binaries linking libsteam_api.so exit 127.
   steam=$(ls -td "$bdir"/sim/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1)
@@ -36,11 +44,11 @@ if [ "${1:-}" = --cargo ]; then
   # tests/vectors.rs writes per-fn outcomes for `porttags select --vectors` (test cwd = the crate)
   export RSF_VECTORS_STATUS="$PWD/$log/vectors.json"
   # shellcheck disable=SC2086
-  run test cargo test -q -j 4 --profile sim $pk
+  run test rcargo test -q -j 4 --profile sim $pk
   # shellcheck disable=SC2086
-  [ "$clippy" = 1 ] && run clippy cargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
+  [ "$clippy" = 1 ] && run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
   # the physx feature is off by default and broke unnoticed once: lint it too
-  [ "$clippy" = 1 ] && run clippy-physx cargo clippy -q -j 4 --profile sim -p rsf-server --features physx --all-targets -- -D warnings
+  [ "$clippy" = 1 ] && run clippy-physx rcargo clippy -q -j 4 --profile sim -p rsf-server --features physx --all-targets -- -D warnings
   exit 0
 fi
 
@@ -68,7 +76,7 @@ if [ -z "$dirty" ] && [ -n "$regress" ] && [ "$clippy" = 1 ] && [ $# = 0 ] && [ 
   [ -z "${FORCE:-}" ] && [ -n "${FULL:-}" ] && [ -f "$stamp" ] && { echo "gate ok: this tree and inputs passed already ($(head -n 1 "$stamp"))"; exit 0; }
 fi
 t0=$(date +%s)
-tools/locked.sh build "$0" --cargo "$log" "$clippy" || { echo "gate FAIL after $(($(date +%s) - t0))s"; exit 1; }
+LOCK_REMOTE_OK=1 tools/locked.sh build "$0" --cargo "$log" "$clippy" || { echo "gate FAIL after $(($(date +%s) - t0))s"; exit 1; }
 if [ -n "$regress" ]; then
   t=$(date +%s)
   bin=${CARGO_TARGET_DIR:-target}/sim/replay
