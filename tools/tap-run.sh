@@ -5,6 +5,7 @@
 # traffic with no client connected. See docs/net/TAP.md. RCON_PASSWORD=<pw> enables web RCON
 # on PORT+1 (the console: botfarm's rcon.rs).
 # usage (env, all optional): SERVER_DIR CAPTURE_SECONDS=120 MAX_MB=256 RELAY=1 TIMEOUT=1500 STOP_FILE
+#   BOOT_TIMEOUT=600 (with SAVE/MAP: fail when "Server startup complete" is later; 0 = off)
 #   SEED=1 SIZE=1000 SAVE=<map-sav .sav, .map beside it> | MAP=<cached .map, fresh world>
 #   OUT=out/tap/<build> IDENTITY=rsf-tap
 #   PORT=28945 (rcon +1, query +2) MODERATORS/OWNERS=<comma SteamIDs> LOOPBACK_AUTH=1
@@ -94,8 +95,20 @@ unset RSF_TAP RSF_TAP_SECONDS RSF_TAP_MAX_MB RSF_TAP_RELAY RSF_PROBES
 
 stopped=
 deadline=$(($(date +%s) + timeout))
+# Boot watchdog for a cached world (SAVE/MAP: no procgen): a boot past BOOT_TIMEOUT is a stalled
+# machine, not a slow world (11-19: a doors det boot crawled 6,592 s under memory thrash).
+boot_timeout=${BOOT_TIMEOUT:-600}
+boot_by=
+[ -n "$SAVE$MAP" ] && [ "$boot_timeout" != 0 ] && boot_by=$(($(date +%s) + boot_timeout))
 while [ ! -f "$tapdir/done.json" ] && vanilla_running && [ "$(date +%s)" -lt "$deadline" ]; do
   if [ -n "$STOP_FILE" ] && [ -f "$STOP_FILE" ]; then stopped=1; sleep 2; break; fi
+  if [ -n "$boot_by" ]; then
+    if grep -aqs 'Server startup complete' "$dest/server.log"; then
+      boot_by=
+    elif [ "$(date +%s)" -ge "$boot_by" ]; then
+      die "vanilla not started within ${boot_timeout}s (BOOT_TIMEOUT; 0 = off); see $dest/server.log"
+    fi
+  fi
   sleep 1
 done
 cleanup
