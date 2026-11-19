@@ -22,7 +22,7 @@ live_animals = true
 "window.sav" = "90627895ef2b1e874c35c6b2aebd30a25ddcabbe5d87dafbd6581b77dacd107b"
 
 [expect]
-max_differ = 28
+max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -37,10 +37,10 @@ absent = [
     "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #.#m in #.#s)",
     "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
     "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #.#m in #.#s)",
+    "rpc clproject extra rpc signalfromserverex @ pistol_revolver.entity: -",
 ]
 causes = [
     "ConsoleCommand missing rpc sethostilelength @ -: -",
-    "rpc clproject extra rpc signalfromserverex @ pistol_revolver.entity: -",
     "rpc clproject missing destroy bear @ pistol_revolver.entity: -",
     "rpc clproject missing destroy stag @ pistol_revolver.entity: -",
     "rpc onprojectileattack missing destroy bear @ -: -",

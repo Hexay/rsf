@@ -24,6 +24,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 24
+max_state_diffs = 25
 absent = []
 causes = []
+accepted = ["state 24->25 = one extra chicken.corpse (live predator 26242 kills chicken 26276 at tt 184.77); vanilla rand.jsonl kills the same chicken at tt 158.09 (SenseComponent.Hurt, State_Dead.StartRagdoll, gen2_state Dead at 527.99,12.29,-534.26) and window.end.sav holds 4 chicken corpses ours lacks; at vanilla's Idle entry of 26276 (tt 123.04, x 539.304) master's and ours' chicken are both still at x 538.89 [fix-npc46-pin] — let through: state≠ 25>24"]

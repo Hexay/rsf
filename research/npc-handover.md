@@ -823,6 +823,134 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc48 (not gated; ungated push; base fix-npc46 d84a0689)
+
+- Batch 33's ai5-roam-warm 24 → 25: master's binary reads only `spawngroups.json` (drops it on
+  2000/2026), so the installed `spawngroups.2000.2026.json` only acts on the branch; not the
+  cause here. `statediff --ab` master vs branch: one extra `chicken.corpse` 31653 (518.57, 11.47,
+  −534.12, tt 184.77) — live predator 26242 kills chicken 26276. Vanilla kills the same chicken
+  earlier elsewhere (rand.jsonl `SenseComponent.Hurt` + `State_Dead.StartRagdoll`, gen2_state
+  Dead tt 158.09 at 527.99, 12.29, −534.26); window.end.sav holds 4 chicken corpses (26270/72/73/
+  76 hurt) that neither binary makes. Both binaries' chickens are off before the hunt: at
+  vanilla's Idle entry of 26276 (tt 123.04, x 539.304) ours (both) still walk at x ≈ 538.89 and
+  stop at 539.293 ~0.8 s later (watch A/B series). The branch's ~7 mm lead over master then
+  picks another roam destination at window t 57.5 (508.0 vs master's 546.1, −532/−540), and the
+  chicken walks into 26242 (Chase/Attack in the branch's aitrace only). Regress-Accept (chaotic
+  live-hunt outcome). Next for chickens: why the restored roam leg arrives 0.8 s late.
+- Goal 2 (InitialSpawn): vanilla fresh 1000/12345 probe (`out/npc48/fresh/probe.jsonl`, probes
+  in `tmp-npc48/probes-initial.toml` of rf-npc3): `ServerMgr.Initialize → SpawnHandler.
+  InitialSpawn` → 85 `SpawnGroup` + 22 `NPCSpawner` + 9 `IndividualSpawner` SpawnInitial; the
+  NPCSpawners wait (`WaitingForNavMesh`) and spawn from `LateSpawn` 13–14 s later (33 calls);
+  `NPCDwelling.ServerInit` runs its own groups (11). Port: `spawn_group::tick::initial_spawn`
+  from `install_free` when `Persist.loaded` is false. Ours fresh (`out/npc48/ours-fresh`): walks
+  111 entries (vanilla 116: unpaired, the probe records carry no group identity — add a `watch`
+  of `$name` that resolves on MonoBehaviours), 42 oil rig + 36 other NPC spawn attempts.
+  Not measured: vanilla's NPC count after the boot (needs a watch static or an RCON count).
+- Merge of origin/master 3b1a160b: `entity/close_connections.rs` = master's GetCloseConnections
+  (bounds `SqrDistance`, dedupe) + ours' GetGroupForSubscriberChecks / HasCloseConnections, now
+  both on `subscriber_check_group` and the bounds distance (vanilla's `SqrDistance`).
+
+## fix-npc47 (not gated; ungated push; base fix-npc46 f49f0d24)
+
+- `frame grid:` does install on ai8-roam2/ai10/ai11 (npc46 grepped the wrong log). The ~5 ms
+  drift was the window clock: the replay holds the window shut by both save gaps, so ours' clock
+  runs `open − origin + lag` (~70 ms) ahead of vanilla's from the opening, grid frames included.
+  `clocks::vanilla::time` (own commit) = vanilla's Time.time; brains and watch `tt` read it; a
+  brain makes one pass per vanilla instant (`brain::Pass`). Other lines may need it (main told).
+- Critter wake one frame apart (ai11: 12668 then 12669): `TickFSMWorkQueue.RunList`'s
+  wall-clock budget (critters 0.2 ms) stops after a costly tick; probe wall times 12 ms apart.
+  Pin: tap `FsmQueueTap` → `fsm_skip` ids per frame, `brain/queue.rs` skips them (AI.md § Server).
+- `Trans_IsInterestingLocationInRange`: `TimeSinceLastInterest` (InitShared, NonSerialized) now
+  in Gen2PhaseTap (`interest`), restored in `restore::enter`.
+- New entries ai12-critters (r5, no frame grid) and ai12-hunt (r6), captures with both records;
+  watch in `out/botfarm/npc47/r5/watch.jsonl`. Live (RSF_LIVE_CRITTERS=1) ai12-critters: every
+  critter state on vanilla's frame; first divergence 12668 rot.y 1 ulp at 142.348 (recovers),
+  then pos 1 ulp at 142.423 → agent steering numerics (MoveInternal/RotateTowards), next.
+  12673 health 55 vs 100 at 210.37: unknown hurt source, not looked at.
+- Live vs pinned: ai12-critters 0/16 49 vs 50; ai10 =; ai11 85 vs 86; ai5/ai8-herd/ai9 =;
+  ai8-roam 60>56, ai8-roam2 37>33, ai8-hunt 10/40 vs 9/33, ai12-hunt 10/47 vs 11/42 (old
+  captures lack fsm_skip/interest). Critter pin stays; `RSF_LIVE_CRITTERS` not in the regress
+  cache key: bust with `RSF_WATCH='ids=N;frames=0-0'`.
+- Spawngroups per world: truth writes `spawngroups.<size>.<seed>.json`, ours falls back to
+  `spawngroups.json`. Staged 2000/2026: `out/truth-stage/npc47/spawngroups.2000.2026.json`
+  (trial dir `out/truth-stage/npc47/full`): animal entries unchanged.
+- Install at merge: that file into out/truth/26139947/; rebuild shared tap-bin (FsmQueueTap,
+  Gen2PhaseTap interest).
+- Goal 3 not started beyond recon: SpawnHandler.InitialSpawn (fresh worlds only,
+  `ServerMgr.Initialize`, skipped when the save loaded) = populations then every
+  `SpawnGroups` entry's SpawnInitial in Awake order; ours has `spawn_initial` and
+  `tick::install`'s walk order but no InitialSpawn call (`determinism::start::install_free`
+  is the place, needs `loaded_save`). Probe on a fresh 1000/12345 boot first.
+- Tools: statediff --watch + --around found every step; `firstdiv` not used (A/B only, no
+  window watch). Gaps: watch `tt` was SimTime (fixed); regress cache ignores RSF_LIVE_CRITTERS.
+
+## fix-npc46 (not gated; ungated push; base fix-npc45 e2c9c30f, origin/master a71550cc merged)
+
+- Pinned as fix-npc46-pin at 5281c08b. Not merged with batch 27: gatherfarm24 conflicts in
+  `entity/close_connections.rs`; keep vanilla's grid-subscriber count + the 5 s cadence, read
+  gf24's intent with `git log` on that file.
+- Critter wake (goal 1): vanilla's `FSMComponent.Tick` enters a tick transition's state inside
+  the tick (next tick 0.5 s on); only end transitions force the next frame. Ours' restore treated
+  every entry as forced. `Trans_NoPlayerConnectionsInRange` has its own `timeSinceLastCheck` per
+  instance (Deactivate's and Can flee's), lazily `Init` to 999 on first evaluation, never saved:
+  ours checked at the first tick after load. Fix (`brain/restore_ticks.rs`): simulate the tick
+  chain and check timers from the recorded gen2_state entries over vanilla's frames; the mark now
+  records the exact phase (tap `Gen2PhaseTap.cs`: `fsm` = nextRefreshTime/_lastTickTime, `checks`
+  per declaring state) and ours takes it (`apply_mark`). Evidence: r1 probe (EvaluateInternal
+  every 0.502 s, checks at Deactivate entry + 0.5 + 5.02k: 23.80 → 34.37/39.37) and ai11 r2
+  (mark check 24.4 → wake 34.45, ours wakes on the same frame; first roam destinations bit-equal).
+- PRA clip pick drew on ours' own stream (`ArrayEx.GetRandom`, unrecorded): now site
+  `State_PlayRandomAnimation.OnStateEnter`, added to RandTap Sites (captures after the shared
+  tap-bin rebuild).
+- New entries: ai10-critters (r1, no mark phase), ai11-critters (r2, mark phase + PRA site),
+  both `live_animals`, pinned critters by default. `RSF_LIVE_CRITTERS=1` = trial switch.
+- Live critters, still worse: ai8-roam2 38>33, ai8-hunt 10/38 vs 9/33 (old captures: no PRA
+  site, no mark phase; 12668 wakes 1 frame early from the simulated chain), ai11 2/15 differ,
+  85>84. ai11's first diff: 12669 leaves PRA one FSM tick early (vanilla ticks +0.5023, +1.0046,
+  +1.5048 after waking; ours ~5 ms earlier). Ours' watch frames are not vanilla's after 35.967
+  (3.9 ms free steps vs vanilla 5.4/4.8) and no `frame grid:` line shows in the replay log even
+  with `+rsf.framegrid 1`: check first whether `clocks::grid::start` installs on these windows
+  (`frame_origin`, `frames` are in pins.json). The brain tick overshoot follows the frame grid.
+- Repro: own clone `rust-builds/26139947-npc46` (keep, port 29240), `TAP_BIN=out/tap-bin/npc46`,
+  `BOTFARM_REPRO_RUN=npc46`; probes `out/npc46/probes-critter.toml`; live replay of an entry with
+  watch: `ENTRY=ai11-critters out/npc46/ai10-replay.sh <out>`.
+- Not started: goal 2 (ai8-hunt hits, sci2 4442/4412, RT=1) and goal 3. Goal 3 recon (no
+  probe yet): oil rig scientists are 12 `NPCSpawner` groups (41 max) that vanilla fills only from
+  `ServerMgr.Initialize` → `SpawnHandler.InitialSpawn` on a fresh world (respawn delay Infinity,
+  not force-initial; with a save they return via `PuzzleReset`). Ours has no `InitialSpawn` port
+  (`spawn_group/mod.rs` `boot_invokes` queues force-initial groups only). NPCDwellings come from
+  `DwellingSpawner*` groups (force-initial) and deep sea islands; spawngroups.json is 12345/1000
+  only (`spawn_group::load` drops it on other worlds). Probe `SpawnHandler.InitialSpawn` /
+  `NPCSpawner.SpawnInitial` with `stack` on a fresh boot before porting.
+- Tool gaps: `+rsf.trace` records carry no time (`t` 1800000000) and missed
+  `CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.EvaluateInternal` (nested-type name);
+  `statediff --watch` cannot read vanilla's probe ticks, so FSM tick phases came from probe
+  wall-clock intervals; `firstdiv` was not needed (A/B pinned vs live is the regress result).
+
+## fix-npc45 (not gated; ungated push; base origin/master d866cd88)
+
+- tool5 r1 rabbit group (goal 1): 12668/12669 are pinned critter puppets with no start pose →
+  `puppet::hide` (Limbo) until their first step (t 5.44); window.sav holds the grid cell. Pin
+  artifact; it goes when critters run live.
+- `HasCloseConnections` ported (`entity/close_connections.rs`): subscribers of the medium cell
+  only. Critters live: ai5-roam 12668 wakes t 10.33 (vanilla ~10.2, was 5.3), state≠ 50<51;
+  ai8-roam2 38>33, ai8-hunt 10>9 still worse → pin kept.
+- FSM labels: critter idle = `PlayRandomAnimation` (class-name fallback); others matched the
+  gen2_state captures already (`Startle` is serialized; basic `WaitForNavmesh` is vanilla's).
+- Cadence (20cf6283): vanilla probe r24 (out/npc45/probes-close.toml) = one HasCloseConnections
+  per critter per ~5 s (guard evaluates every 0.5 s); ours calls it only when a guard on the
+  current chain is due (`critter::close_connections`).
+- Regress (pinned): ai5-roam 51, ai8-roam2 33, ai8-hunt 9/33, ai8-herd 34, ai9-bears 28/50,
+  events28-keycard 27: all PASS at ratchets.
+- Next: ai8-roam2/ai8-hunt live-critter divergences, then drop the critter pin. Plan: a
+  trial switch in `drives_pinned` (npc45 used `RSF_LIVE_CRITTERS`, removed before push); fresh
+  vanilla capture with `RSF_WATCH='prefab=rabbit,squirrel;fields=FSMComponent.CurrentState.Name'`
+  (`task repro:run -- data/repro/animals.txt`; ai8-roam2's capture predates watch), then
+  `statediff --watch --around` on the first critter. `replay firstdiv` (fix-tool4) does not
+  read windows' time-stamped rand.jsonl nor watch.jsonl yet (REPLAY.md § First divergence);
+  A/B (pinned vs live run dirs) works. then npc44's 4442 probe, 4412 aitrace, RT=1; goal 3 (oil rig NPCs, NPCDwellings
+  9 vs 82 real time) not started.
+
 ## fix-npc44 (not gated; ungated push; base fix-npc43 8cd4556b)
 
 - Real-time scene NPCs (goal 1): `runtime.rs` without lockstep calls `start::install_free`

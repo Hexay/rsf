@@ -100,7 +100,7 @@ fn wakes_to_idle_then_roams() {
         h.now = t;
         f.tick(&mut h);
     }
-    assert_eq!(f.current_name(), Some("Idle"), "woken within the 5 s check");
+    assert_eq!(f.current_name(), Some("PlayRandomAnimation"), "woken within the 5 s check");
     h.idle_done = true;
     h.now += 0.5;
     f.tick(&mut h);

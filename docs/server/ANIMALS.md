@@ -76,10 +76,11 @@ across action windows).
   12668), and a lone `TakeDamageHit` after a critter's montage (ai8-hunt 12668, t 6.23/6.30;
   source unidentified, CritterAnimalFSM has no attack) is pinned on it. Unpinned critters run
   their brain. npc44 (critters live): ai5-roam passes at its ratchet, ai8-roam2/ai8-hunt worse.
-  12668 now leaves `WaitForNavMesh` at vanilla's time (pin below) but wakes 5 s early: ours'
-  first `Trans_NoPlayerConnectionsInRange` check after Deactivate (window t 5.3) finds the bot,
-  vanilla's (t ~5.2) does not — compare `HasCloseConnections`' group-subscriber test after the
-  rally teleport next.
+  `HasCloseConnections` counts only the subscribers of the point's grid cell
+  (`entity/close_connections.rs`; npc45): with critters live, ai5-roam's 12668 wakes at t 10.33
+  (vanilla ~10.2, was 5.3), ai5-roam state≠ 50<51, but ai8-roam2 38>33 and ai8-hunt differ
+  10>9 stay, so the pin stays. A pinned critter with no start pose hides in Limbo until its
+  first step (tool5 r1: group 1 vs vanilla's grid cell until t 5.44): a pin artifact.
 - A restored brain whose last state before the save is `WaitForNavMesh` keeps
   `IsNavmeshReady` false until its recorded next state (`restore.rs` `nav_ready`; none recorded:
   never): vanilla's async navmesh build finishes mid-window (ai5-roam's critters at tt 20.87,

@@ -177,17 +177,44 @@ fn group_spawn_repeating(world: &mut World, i: usize, time: f32) {
 }
 
 #[crate::probe::hit]
-/// port: IndividualSpawner.SpawnRepeating → TrySpawnEntity — `enableSaving` off unless
-/// `oneTimeSpawner`. TODO: HasSpaceToSpawn (its miss draws the next spawn time), and
-/// ObjectRetired's respawn delay draw when the entity dies.
+/// port: IndividualSpawner.SpawnRepeating — TODO: ObjectRetired's respawn delay draw when the
+/// entity dies.
 fn individual_spawn_repeating(world: &mut World, i: usize, time: f32) {
+    let d = &world.resource::<SpawnGroups>().individuals[i];
+    if d.one_time || time < d.next_spawn_time {
+        return;
+    }
+    try_spawn_entity(world, i);
+}
+
+#[crate::probe::hit]
+/// port: IndividualSpawner.TrySpawnEntity — `enableSaving` off unless `oneTimeSpawner`.
+/// TODO: HasSpaceToSpawn (its miss draws the next spawn time).
+fn try_spawn_entity(world: &mut World, i: usize) {
     let d = world.resource::<SpawnGroups>().individuals[i].clone();
-    let alive = d.spawned.is_some_and(|e| world.get_entity(e).is_ok());
-    if alive || d.one_time || time < d.next_spawn_time {
+    if d.spawned.is_some_and(|e| world.get_entity(e).is_ok()) {
         return;
     }
     let e = spawn::create(world, d.prefab, d.position, d.rotation, !d.one_time);
     world.resource_mut::<SpawnGroups>().individuals[i].spawned = e;
+}
+
+#[crate::probe::hit]
+/// port: SpawnHandler.InitialSpawn — its groups' half (`spawn.respawn_groups` on): each entry of
+/// `SpawnGroups`, in [`GroupTick`]'s order. The populations' half is `populate::fill::initial`.
+/// A fresh world's only (`ServerMgr.Initialize` skips it when the save loaded).
+pub fn initial_spawn(world: &mut World) {
+    // `j < SpawnGroups.Count` per step: a dwelling spawned here registers its groups at the end
+    let mut j = 0;
+    while let Some(e) = world.get_resource::<GroupTick>().and_then(|t| t.walk.get(j).copied()) {
+        j += 1;
+        match e {
+            // IndividualSpawner.SpawnInitial is TrySpawnEntity
+            Entry::Individual(i) => try_spawn_entity(world, i),
+            Entry::Group(i) => spawn::spawn_initial(world, i),
+        }
+    }
+    tracing::info!("spawn groups: initial spawn walked {j} entries");
 }
 
 crate::probe::inventory::submit! {

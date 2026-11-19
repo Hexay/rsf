@@ -7,13 +7,12 @@ use rsf_ai::life::state::Corpse;
 
 use super::Brain;
 use crate::combat::hit::HitInfo;
-use crate::sim::SimTime;
 
 /// port: Rust.Ai.Gen2.BasicAnimalFsm.OnDied
 /// (`FSMComponent.OnDied` returns false: no `Kill`.)
 #[crate::probe::hit]
 pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
-    let now = world.resource::<SimTime>().now.as_secs_f64();
+    let now = crate::clocks::vanilla::time(world);
     let Some(mut brain) = world.get_mut::<Brain>(e) else { return };
     let d = info.point_end - info.point_start;
     let len = d.length();
