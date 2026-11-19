@@ -25,7 +25,7 @@ max_differ = 52
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 386
+max_state_diffs = 385
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra spawn calfmale @ bandage.entity: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",

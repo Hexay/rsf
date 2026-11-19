@@ -23,7 +23,7 @@ console = false
 "window.sav" = "39fc428f73263ab52fe0814abb6f374323ff4cf87c9e3653795d4e719f6c87c9"
 
 [expect]
-max_differ = 52
+max_differ = 51
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 374
@@ -90,6 +90,7 @@ absent = [
     "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: T-#.#s (minigun.entity)",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc dosimpleupgrade missing rpc client_receiveteaminfo @ siegetower.drawbridge_01: Door.DoSimpleUpgrade: IsVisible(#.#)",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -105,7 +106,6 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack ReloadHack: T-#.#s (minigun.entity)",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: bite # → #: target not spawned",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc broadcastsignalfromclient missing rpc clientongamestarted @ mace.entity: -",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",

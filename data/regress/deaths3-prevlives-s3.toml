@@ -23,7 +23,7 @@ console = false
 "window.sav" = "4408cb2b01a60dc58689b570934fa8df463dad340eb4cb937647b2eb67150765"
 
 [expect]
-max_differ = 45
+max_differ = 40
 max_unmapped = 7
 max_kicked = 3
 max_unequal_probes = 0
@@ -135,14 +135,15 @@ absent = [
     "rpc moveitem missing rpc client_recievelocalrelationships @ -: MoveItem: no item #",
     "rpc updatesteaminventory missing rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: Door.DoSimpleUpgrade: IsVisible(#.#)",
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn player @ -: -",
+    "ConsoleCommand missing destroy rock.entity @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy player @ -: -",
-    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
-    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn player @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
@@ -151,7 +152,6 @@ causes = [
     "ConsoleCommand missing destroy @ -: ClanManager.Server_DeleteRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing destroy rock.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc addui @ -: RPC #: IsActiveItem failed",

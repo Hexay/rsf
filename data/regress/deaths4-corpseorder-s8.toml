@@ -24,17 +24,20 @@ console = false
 "window.sav" = "49d725aa65e232eecfcfa12b887e1c212930b2af42005d8e9e70b6ce90963e6c"
 
 [expect]
-max_differ = 30
+max_differ = 26
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 69
-absent = []
-causes = [
+absent = [
     "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_wantsmount missing destroy @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_sendfreshcontacts missing rpc client_receiveteaminfo @ relationship_manager: -",
+]
+causes = [
     "ConsoleCommand extra destroy bear @ -: -",
     "ConsoleCommand extra destroy stag @ -: -",
-    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
@@ -51,10 +54,8 @@ causes = [
     "rpc notifydebugcameraended missing destroy @ -: -",
     "rpc requestparachutedeploy missing rpc client_recievelocalrelationships @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc rpc_reqdorestrainedpush missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_wantsmount missing destroy @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_getclanmetadata extra destroy player @ clan_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_receiveteaminfo @ relationship_manager: -",
     "rpc serverrpc_underwearchange extra destroy player @ -: -",
     "rpc updateaccessoryonitem extra destroy stag @ -: -",
 ]

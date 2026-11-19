@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a7d4e45fd10833ffb4962f885c079d9ed0e4299bce5ba9c7a99d53f68ed9b9c4"
 
 [expect]
-max_differ = 90
+max_differ = 89
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
@@ -114,6 +114,7 @@ absent = [
     "rpc itemcmd missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing destroy lr300.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health #.# [player #]",
@@ -127,7 +128,6 @@ causes = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
     "ConsoleCommand missing destroy cassetterecorder.deployed @ -: bite # → #: target not spawned",
-    "ConsoleCommand missing destroy lr300.entity @ -: -",
     "ConsoleCommand missing destroy player @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing destroy wolf2 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy woodenshield.entity @ -: -",

@@ -81,7 +81,7 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
             return place_live(&mut world, d, ids[d.population]);
         }
         let tf = Transform { position: d.position, rotation: d.rotation.to_euler() };
-        let Some(e) = place(&mut world, None, d.prefab_id, tf, ids[d.population], &w, !initial) else { return false };
+        let Some(e) = place(&mut world, None, d.prefab_id, tf, ids[d.population], &w, true) else { return false };
         if !initial {
             crate::spawn_group::junk::spawned(&mut world, e);
         }
@@ -102,9 +102,8 @@ fn place_live(world: &mut World, d: &SpawnDecision, population: u32) -> bool {
     true
 }
 
-/// Spawns a population's prefab (`id`: a net id taken beforehand) with its decor scale; at runtime
-/// (`children`) its `ServerInit` children too — at startup `children::spawn_for_restored` makes
-/// what the save lacks.
+/// Spawns a population's prefab (`id`: a net id taken beforehand) with its decor scale; with
+/// `children` its `ServerInit` children too (a pinned restore's come from the save).
 pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Transform, population: u32, w: &Env, children: bool) -> Option<Entity> {
     let seed = world.resource::<WorldInfo>().seed;
     let scale = decor_scale(world, prefab, tf.position, tf.rotation, seed, w)

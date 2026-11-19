@@ -1,0 +1,25 @@
+# Dead rejoin's respawn (gatherfarm27): which group switches RespawnAt makes and who leaves a
+# group. Use: `up --bots 3 --probes data/probes-respawngroup.toml`, script data/repro/join-tick.txt
+# with `run --reset`; read with `replay probes --fn … --stack`. No `this.*` watch on a BasePlayer fn
+# (data/probes-jointick.toml's gotcha).
+
+[[probe]]
+fn = "BasePlayer.RespawnAt"
+args = ["position"]
+stack = 4
+
+[[probe]]
+fn = "BaseEntity.UpdateNetworkGroup"
+watch = ["this.net.group.ID"]
+within = "BasePlayer.RespawnAt"
+stack = 4
+
+[[probe]]
+fn = "BasePlayer.OnNetworkGroupLeave"
+watch = ["group.ID"]
+stack = 8
+cap = 20
+
+[[probe]]
+fn = "BasePlayer.PlayerInit"
+stack = 4

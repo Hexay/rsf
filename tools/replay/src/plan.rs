@@ -88,6 +88,16 @@ pub fn own_states(plan: &Plan, from: f64, to: f64) -> Vec<(f64, f32, i32, i32)> 
         .collect()
 }
 
+/// Where the join's player was created, `[x, y, z, yaw]`: its first own snapshot after the Ready
+/// when that one is dead (ServerMgr.SpawnNewPlayer's point, or a dead player kept for its
+/// KillMessage); a woken sleeper gives `None`.
+pub fn new_player_point(plan: &Plan) -> Option<[f32; 4]> {
+    let s = &plan.session;
+    let e = s.packets.iter().filter(|p| p.t >= plan.ready).find_map(|p| own_entity(p, s.userid))?;
+    let b = e.base_entity.as_ref().filter(|_| state(e).1 == DEAD)?;
+    Some([b.pos.x, b.pos.y, b.pos.z, b.rot.y])
+}
+
 fn state(e: &Entity) -> (i32, i32) {
     let flags = e.base_player.as_ref().map_or(0, |b| b.player_flags);
     let life = e.base_combat.as_ref().map_or(0, |c| c.state);

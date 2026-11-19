@@ -102,9 +102,13 @@ fn name(e: &Entity, names: &Names) -> String {
 fn line(e: &Entity, names: &Names) -> String {
     let id = e.base_networkable.as_ref().map_or(0, |n| n.uid.0);
     let v = |v: &Vector3| format!("{},{},{}", v.x, v.y, v.z);
+    let wires = e.io_entity.as_ref().map_or_else(String::new, |io| {
+        let outs: Vec<String> = io.outputs.iter().map(|o| format!("{}:{}", o.connected_id.0, o.connected_to_slot)).collect();
+        if outs.iter().all(|o| o.starts_with("0:")) { String::new() } else { format!(" out=[{}]", outs.join(",")) }
+    });
     match &e.base_entity {
-        Some(b) => format!("{id} {} pos={} rot={} flags={}", name(e, names), v(&b.pos), v(&b.rot), b.flags),
-        None => format!("{id} {} (no BaseEntity)", name(e, names)),
+        Some(b) => format!("{id} {} pos={} rot={} flags={}{wires}", name(e, names), v(&b.pos), v(&b.rot), b.flags),
+        None => format!("{id} {} (no BaseEntity){wires}", name(e, names)),
     }
 }
 

@@ -172,6 +172,7 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
         crate::plugins::hooks::player_sleep(world, e);
         crate::vehicle::dismount::on_start_sleeping(world, e);
         crate::entity::server_fall::set_server_fall(world, e, true);
+        crate::vehicle::hurt::remove_from_triggers(world, e);
     }
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.set(flags::SLEEPING, true);

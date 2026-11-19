@@ -1,7 +1,7 @@
 //! A fresh world's map entities (truth `mapspawn.json`, one world's): every entity the map's
 //! monuments carry, spawned when no save loaded, in tools/tap SpawnOrder's `key` order. The
-//! scene-authored IO wires come with the dump (far ends by map key). Not ported: ElevatorStatic's
-//! lift and the static MicrophoneStand's child (their `PostMapEntitySpawn`).
+//! scene-authored IO wires come with the dump (far ends by map key). PostMapEntitySpawn overrides:
+//! `map_post`.
 
 use std::collections::HashMap;
 
@@ -31,6 +31,9 @@ struct Rec {
     skip: Option<String>,
     #[serde(default, rename = "ioOutputs")]
     io_outputs: Vec<Wire>,
+    /// Vanilla's flags after the spawn: the scene's per-instance fields show only here.
+    #[serde(default)]
+    flags: i32,
 }
 
 #[derive(Deserialize)]
@@ -75,6 +78,7 @@ pub fn spawn_fresh(world: &mut World) {
             super::spawn::create_entity_scaled(world, r.prefab_id, pos, euler, scale, stored)
         };
         if let Some(e) = e {
+            super::init_flags::scene_access_level(world, e, r.flags);
             placed.push((k, e));
         }
     }
@@ -92,9 +96,13 @@ pub fn spawn_fresh(world: &mut World) {
         }
     }
     let linked = crate::io::map_wires::wire_map(world, &wires);
-    // PostMapEntitySpawn: of its overrides ours ports IOEntity's
-    for &(_, e) in &placed {
+    let all: Vec<Entity> = placed.iter().map(|&(_, e)| e).collect();
+    super::init_flags::attach_shopkeepers(world, &all);
+    super::map_post::update_floor_positions(world, &all);
+    for &e in &all {
         crate::io::map_wires::post_map_entity_spawn(world, e);
+        super::map_post::elevator_static(world, e);
+        super::map_post::microphone_stand(world, e);
     }
     tracing::info!("fresh map entities: {}/{} spawned, {linked}/{} wires", placed.len(), dump.entities.len(), wires.len());
 }
