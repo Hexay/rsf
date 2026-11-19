@@ -1,4 +1,40 @@
-# Oxide plugin host: handover (2026-11-19, fix-plugins38, plugins41 pass)
+# Oxide plugin host: handover (2026-11-19, fix-plugins42)
+
+## plugins42
+
+Branch `fix-plugins42` (worktree rf-plugins5), origin/master a71550cc merged in. ABI 18 unchanged.
+**Needs `--host`**: RsfHost (WorldHooks names) and the stand-in (`Impl/ServerInfo.cs`) changed. Builds and scripts:
+`out/plugins42/` (same tools as plugins41's, paths moved).
+
+- Kicks 15/0: not plugins. Our reference patcher boxed literal hook args with `Import(typeof(bool))`, which
+  resolves to the patcher's .NET 10 CoreLib, so the patched DoDemolish/DoImmediateDemolish (and
+  OnTeamMemberInvite) threw TypeLoadException → "RPC Error" kick. `tools/oxide-ref/patches/Oxide.Patcher.patch`
+  now uses `TypeSystem.Boolean`. The shared reference is rebuilt (patcher patch rust install verify), and run7 has
+  1 kick: a real vanilla NRE in PhoneController.Server_RemoveSavedNumber. **Refs run1–6 are stale for any
+  hook a bot's demolish or rejoin touches** (OnItemDropped, CanCombineDroppedItem, OnPlayerSleep…): compare against run7.
+- OnItemDropped: hooks fired inside a routed body (SimpleLoot's PopulateLoot → GenerateScrap → Drop) never reached
+  Oxide. `PluginHost::lent` read a thread-local the boot thread set, but the sim runs on another thread. `frame` now sets
+  it. Nested entity hooks also keep the outer call's pending effects (`outbox::own_effects`).
+- OnServerInformationUpdated (2 s, then every 30 s; `server_hooks::server_information`), and SteamServer.GameTags
+  without a Steam server (RustCore appends to it: that was an NRE).
+
+| hook | run7 (fixed ref) | ref4 | r1 (pre-GameTags) | r2 |
+|---|---|---|---|---|
+| OnItemDropped / CanCombineDroppedItem | 163/1 | 250/384 | 150/0 | 160/1 |
+| OnServerInformationUpdated | 10 | 9 | 9 | 10 |
+| OnPlayerKicked | 1 | 15 | 0 | 0 |
+
+### plugins42 next
+- Scientists in radiation zones: `out/oxide-ref/run7/tap/probe.jsonl` has vanilla's 22 ScientistNPC.ServerInit positions
+  and the TriggerBase enters/leaves (`this.name` "trigger" = TriggerRadiation, 55; "NoRespawnZone", 12). The floats are
+  written as `"0x…"` bit strings (decode before rounding). Not yet compared with ours (`out/plugins42/sci.sh`;
+  ours' side needs `rt-boot.sh` det-spawns + `prefab-names.json`). If the cause is spawn-group placement → NPC line.
+- Ours' dropped items never call DroppedItem.OnCollision in a soak (trace `out/plugins42/trace-merge.toml`). Moot for
+  counts against run7 (1 combine), but check that the overflow scrap stacks the way vanilla's does.
+- Kick at PhoneController.Server_RemoveSavedNumber (vanilla NRE): check ours' answer (telephone RPCs).
+- Re-run `cmp.sh` refs against run7: OnEntityEnter, OnPlayerSleep and the other gaps may have moved too.
+
+# plugins41 (older)
 
 Branch `fix-plugins38`, worktree `/srv/agents/work/rf-plugins5`; master d866cd88 merged in (2f27f0aa).
 **ABI 18, unchanged. Stand-in unchanged since plugins40. RsfHost changed** (`PlayerHooks.cs` CanCraft
