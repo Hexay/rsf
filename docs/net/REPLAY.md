@@ -621,8 +621,8 @@ not measured yet: a projectile fired before the boundary, or the pinned animal.
 A part's end-state diff is smaller than the whole's (49–12 vs 55): differences made before its
 checkpoint are re-synced away. Compare entities with `statediff --ab` of both runs, not counts.
 Timing (replay only, `--fast`): gather whole 12–16 s vs @7 5 s, @9 3 s; hunt whole 10 s vs @2
-8 s. About 5 s of each run is boot and save load. An incremental `replay` build adds about a
-minute on its own, and much more when the build queue is busy.
+8 s. About 5 s of each run is boot and save load. The locked build waits behind
+the build queue: a retry measured 790 s with a merge queued, almost all of it waiting.
 Not re-synced yet: projectiles fired before the checkpoint (`firedProjectiles`), AntiHack state
 (the tick path end and its pauses), pending invokes other than `StopBonusGame`, live animal
 brains (pinned animals re-sync), and clans changed inside the window (the clans db is the
