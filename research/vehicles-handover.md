@@ -149,6 +149,17 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
       vanilla never `IsInterested` 40508 (probes end 461.7, check the window covers it).
     - siege-wire-s4 99 (no probes): same car-spawn scene; player 24124 dies at 29.85, vanilla's
       corpse is gone by #46 (29.49), so vanilla's player likely died earlier. Needs a probed run.
+  - Next (main, 2026-11-19; keep the NPC-occupant half, measure each, no reasoned accepts,
+    commit each fix with its entry's score), in order:
+    1. clans boar 29124: why vanilla's boar leaves every 5 steps. Compare its pinned positions
+       with the trigger bounds on vanilla's leave steps (probe/tap); `statediff --ab` (fix-tool8,
+       build from /srv/agents/work/rf-tool4) master run vs ours for the rows that moved. Pins
+       outside the box on leave steps = ours' trigger test or bounds wrong.
+    2. drops-backpack: name the occupant of the repel trigger's 2nd tick (36.12).
+    3. msgs-holster: why ours takes 40508 into the rear trigger (layer / interest mask).
+    4. siege-wire last (no probes).
+    Runner: scratchpad veh40-one.sh `<entry> <out> "+rsf.trace <toml>" <bin>`; G2 bin =
+    out/veh41/replay-g2 (= d411ac52).
   - Tools: `replay firstdiv` named each window's first moving stream (kills/takes), but its draws
     stream flags a pure line-number shift (`loot/mod.rs:154` vs `:155`) as the first divergence.
 
