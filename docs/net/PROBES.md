@@ -61,6 +61,11 @@ and `ret` (as `#[port]`'s, `loose`, no `ent`), into `trace.jsonl` beside probe.j
 `+rsf.probes`, so regress's probes≠ never moves. Off, a `#[hit]` call costs one relaxed load of
 its static; armed, only the named fns build records. The log line lists configured fns with no
 `#[hit]`/`#[port]`. Through the replay: `--server "+rsf.trace F"`. `probe/trace.rs`.
+- Nested types: tags keep `+` (`Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.
+  EvaluateInternal`); before 2026-11-19 they stopped at it, so such fns never armed. rsre's
+  PortTags.cs still truncates there (ledger).
+- `t` = ours' epoch (`+rsf.epoch`, replays 1800000000) + sim time; records of the boot frame all
+  read exactly the epoch, later ones advance. `frame` is not recorded.
 
 ## Auto probes
 
