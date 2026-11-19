@@ -144,8 +144,8 @@ pub fn remove_saved_number(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
     }
     let number = rpc.read().u32().or_kick(rpc)?;
     let Some(mut p) = world.get_mut::<Phone>(rpc.target) else { return Ok(()) };
-    // Vanilla accepts these on phones nothing was saved on (its list exists): no kick.
-    let Some(saved) = p.saved_numbers.as_mut() else { return Ok(()) };
+    // A fresh phone's list is null: vanilla NREs and kicks (oxide-ref run7, entity.spawn'd telephone).
+    let Some(saved) = p.saved_numbers.as_mut() else { return Err(rpc.err()) };
     let before = saved.len();
     saved.retain(|(n, _)| i64::from(*n) != i64::from(number));
     let removed = saved.len() != before;
@@ -196,5 +196,23 @@ pub fn delete_voicemail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     match phone(world, rpc) {
         Some(p) if p.voicemail_list => Ok(()),
         _ => Err(rpc.err()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A fresh phone (no list) kicks like vanilla's NRE; an empty list does not.
+    #[test]
+    fn remove_saved_number_kicks_without_a_list() {
+        let mut world = World::new();
+        let player = world.spawn_empty().id();
+        let target = world.spawn(Phone { current_player: Some(player), ..Default::default() }).id();
+        let args = 3u32.to_le_bytes();
+        let rpc = Rpc { player, target, key: "Telephone.Server_RemoveSavedNumber", args: &args };
+        assert!(matches!(remove_saved_number(&mut world, &rpc), Err(RpcError::InHandler("Server_RemoveSavedNumber"))));
+        world.get_mut::<Phone>(target).unwrap().saved_numbers = Some(Vec::new());
+        assert!(remove_saved_number(&mut world, &rpc).is_ok());
     }
 }
