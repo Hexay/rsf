@@ -15,6 +15,10 @@ Done (rsf-io `device/`, `Kind::Device`; DEPLOYABLES.md § IO graph):
   lamp (40 out, fuel clock, dry → off), seismic range and hold, reactive knockdown/lower, and SAM
   outputs/mode.
 
+Gate checks passed: the clippy set (rsf-server and rsf-io) is clean and porttags lint shows 0 missing. A filtered
+regress run of 5 entries all PASS: clocks2-vending-r1 0/13, turret-flap-s12 96/391, turret-hostile-s7
+49/377, signal-physimpact-s16 36/565, combat5-flame-s26 56/651. `porttags select` picks ALL, because
+rsf-io/device has no port coverage, so the full set runs at merge.
 Not verified against vanilla: no repro or probe was run (out of budget). The script is ready:
 `data/repro/io-fuelgen.txt`, with probes appended to `data/probes-io.toml` (FuelGenerator.UseFuel/TurnOn/
 TurnOff, the lamp's UpdateHasPower). Next: `up --probes data/probes-io.toml` on install 26139947-io,
