@@ -188,6 +188,7 @@ pub fn add_schedules(world: &mut World) {
     net.add_systems(
         (
             crate::privilege::refresh_protected_minutes,
+            crate::entity::group_pins::seed,
             network::update_network_groups,
             crate::occlusion::update,
             crate::craft::workbench::update_triggers,
