@@ -823,6 +823,38 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc49 (not gated; ungated push; base origin/master e6eedd69)
+
+- ai5-roam-warm chicken 26276's late first leg = navmesh, not a port: the capture predates
+  `window.navmesh`, so the entry runs `out/nav/proceduralmap.2000.2026.289.navmesh` (another
+  boot's). Its tile bends the path (+0.8 m; restored dest y 12.650347 vs vanilla's 12.652552).
+  With `RSF_REGRESS_SERVER="+rsf.navmesh out/botfarm/npc47/r5/window.navmesh"` the dest y is
+  vanilla's bit for bit and Idle/Roam land at 4.0/14.0 (vanilla 3.9/13.9); its 2nd roam dest is
+  still 0.63 m off (that boot's tile differs there too). Navmesh tiles differ boot to boot near
+  activity: only the capture's own file is exact. Not installed (another boot's file).
+- Same entry, bear 26242: restored Roam drew another destination (capture has no `home`, so
+  ours scored "not away"). Restore now keeps vanilla's recorded `target` for home-less Roam
+  records (`Agent::retarget`): 26242 0/11 → 11/11 states ±0.5 s, aicmp 97 → 106/163. Its kill
+  now pairs with vanilla's chicken corpse 31259 (pos 0.8 m off): state≠ 25 → 30 (Regress-Accept).
+- ai12-critters rabbit 12673 −45 at 210.37 = panther 28906's bite (unbrained, never seen by the
+  bot): rand.jsonl gen2_state 28906 `charge` 208.75 → `attack` 209.76 other=12673, the rabbit's
+  `SenseComponent.Hurt` draw at the hit; 60 (panther, `species_bite`) × (1 − critter_protection
+  Bite 0.25) = 45. Pin: tools/replay `rand_bites.rs` (multi.rs, after the probe pins): hurt draw +
+  attack state ≤ 3 s before + biter's species bite from the pinned world. Ours' rabbit hits 55
+  at vt 210.3684 (vanilla 210.36876). No vanilla Hurt probe run (the event can't be re-staged);
+  the panther brain itself (FSM data absent from data/ai) is the real port, not started.
+- Scores (branch): ai12-critters 50 → 49, ai8-hunt 33 → 29, ai5-roam-warm 25 → 30 (accept);
+  ai5-roam 51, ai8-herd 34, ai8-roam 53, ai8-roam2 33, ai9-bears 50, ai12-hunt 41 unchanged.
+- Goal 3 (oil rig fresh-boot NPC count, InitialSpawn 116 vs 111 pairing) not started: probes
+  with group `name` + `transform.position` (Getter resolves Unity properties) staged in
+  `tmp-npc49/probes-initial.toml` of rf-npc3; count NPCs with tap-run `RSF_WATCH='prefab=…;every=1000'`
+  (short names: truth prefabs.json npcplayer + prefabs/npc). Fresh boot = tap-run.sh SEED=12345
+  SIZE=1000, no SAVE.
+- Tools: aitrace + `aicmp` + `statediff --ab` answered goal 1; rand.jsonl gen2_state (read raw:
+  `replay probes` doesn't read clock lines) + `replay watch` answered goal 2. Missing: no tool
+  maps an unsaved net id to its prefab (pins.json world entries did); restore's frame walk is
+  not in aitrace.
+
 ## fix-npc48 (not gated; ungated push; base fix-npc46 d84a0689)
 
 - Batch 33's ai5-roam-warm 24 → 25: master's binary reads only `spawngroups.json` (drops it on

@@ -120,6 +120,17 @@ impl Agent {
         }
     }
 
+    /// Not vanilla: a fresh path from where it stands to `target`, keeping the movement params
+    /// the state set (a restore pinning vanilla's recorded destination).
+    pub fn retarget(&mut self, nav: &NavMesh, target: V3, time: f32) -> bool {
+        let kept = (self.desired, self.acceleration, self.deceleration, self.auto_braking, self.stopping_override);
+        let at = self.next;
+        self.warp(nav, at);
+        let ok = self.set_destination(nav, target, time);
+        (self.desired, self.acceleration, self.deceleration, self.auto_braking, self.stopping_override) = kept;
+        ok
+    }
+
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetDestination
     pub fn set_destination(&mut self, nav: &NavMesh, target: V3, time: f32) -> bool {
         if self.following && math::approx_eq(self.path.destination(), target) {

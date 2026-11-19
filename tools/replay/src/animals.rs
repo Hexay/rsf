@@ -85,7 +85,7 @@ const SAME_FRAME: f64 = 0.05;
 
 /// `State_AnimalBite.Damage` (FSM data, not in the truth dump) as vanilla's `HitInfo.Init` probes
 /// recorded it on animal targets (botfarm hunt-1, 26139947).
-fn species_bite(prefab: &str) -> Option<f32> {
+pub fn species_bite(prefab: &str) -> Option<f32> {
     Some(match prefab.rsplit('/').next()? {
         "bear.prefab" => 35.0,
         "wolf2.prefab" => 30.0,

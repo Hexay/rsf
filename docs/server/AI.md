@@ -260,7 +260,9 @@ The respawn's ids match vanilla's only with the det start's sorted `GetSpawnGrou
   vanilla's recorded frames up to the save (without frames: jumps to the current pose and
   re-paths, `Agent::relocate`). The FSM's next refresh follows vanilla's ticks over those frames
   (a forced tick the frame after the entry, then every 0.5 s), else every restored brain shares
-  ours' restore phase. An animal first recorded after the save (its state then is unknown)
+  ours' restore phase. A restored `Roam` from a capture without `home` (before fix-ai6) keeps
+  vanilla's recorded `target` (`Agent::retarget`): without home, ours' scoring picks elsewhere
+  (ai5-roam-warm bear 26242: 0/11 → 11/11 states). An animal first recorded after the save (its state then is unknown)
   waits until that entry and enters it from its own pose.
 - Puppets' hidden stretches (`animal::shadow`): a pinned animal no viewer sees yet (no `start`)
   or that left to Limbo follows its `gen2_state` poses, as after its track ends; before, ours
