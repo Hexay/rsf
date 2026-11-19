@@ -47,6 +47,7 @@ mod firstdiv_wire;
 mod joins;
 mod frames;
 mod group;
+mod group_invokes;
 mod hack_ticks;
 mod plant_ticks;
 mod idmap;

@@ -63,6 +63,8 @@ struct Full {
     #[serde(default)]
     update_phases_by_user: HashMap<String, Vec<[f64; 2]>>,
     #[serde(default)]
+    group_invokes_by_user: HashMap<String, f64>,
+    #[serde(default)]
     npcs: Vec<crate::npc::pins::NpcPin>,
     #[serde(default)]
     contacts_phase: Option<f64>,
@@ -137,6 +139,8 @@ pub struct SpawnPins {
     pub vehicles: crate::vehicle::pins::VehiclePins,
     /// Per userid, `[from, phase]` on the pins' clock (`entity::admission`).
     pub update_phases: HashMap<u64, Vec<[f64; 2]>>,
+    /// Per userid, its pending group invoke's run on the pins' clock (`entity::network`).
+    pub group_invokes: HashMap<u64, f64>,
     /// The recording's player-type NPCs (`crate::npc`), taken by `animal::puppet::init`.
     pub npcs: Vec<crate::npc::pins::NpcPin>,
     /// A time (pins' clock) vanilla's `RelationshipManager.SendRelationships` ran (`notify::contacts`).
@@ -215,6 +219,7 @@ impl SpawnPins {
             missions: f.missions,
             vehicles: f.vehicles,
             update_phases: by_user(f.update_phases_by_user)?,
+            group_invokes: by_user(f.group_invokes_by_user)?,
             npcs: f.npcs,
             contacts_phase: f.contacts_phase,
             npc_throws: f.npc_throws,
