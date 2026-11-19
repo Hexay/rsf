@@ -34,8 +34,31 @@ namespace Rsf.Tap
             catch (Exception ex) { Debug.LogError($"[rsf-tap] probes: {path}: {ex.Message}"); return; }
             _mainThread = Thread.CurrentThread.ManagedThreadId;
             Open(FileMode.Create);
-            Debug.Log($"[rsf-tap] probes: {PatchAll(specs)} methods patched from {path}");
             if (Environment.GetEnvironmentVariable("RSF_TAP_NAV") == "1") NavTap.Patch(harmony);
+            if (SingletonComponent<ServerMgr>.Instance != null)
+            {
+                Debug.Log($"[rsf-tap] probes: {PatchAll(specs)} methods patched from {path}");
+                return;
+            }
+            // Patching JITs the target, which can run type initializers: at mod load FileStorage's
+            // would open sv.files under the default identity (+server.identity isn't applied yet)
+            // and the save load fails. So the boot's probes are patched after Bootstrap.Init_Config.
+            _deferred = (specs, path);
+            harmony.Patch(AccessTools.Method(typeof(Bootstrap), nameof(Bootstrap.Init_Config)),
+                postfix: new HarmonyMethod(typeof(ProbeTap), nameof(ArmDeferred)));
+            Debug.Log($"[rsf-tap] probes: {specs.Count} specs from {path}, patched after Bootstrap.Init_Config");
+        }
+
+        private static (List<ProbeSpec> Specs, string Path)? _deferred;
+
+        private static void ArmDeferred()
+        {
+            if (_deferred == null) return;
+            var (specs, path) = _deferred.Value;
+            _deferred = null;
+            _mainThread = Thread.CurrentThread.ManagedThreadId;
+            try { Debug.Log($"[rsf-tap] probes: {PatchAll(specs)} methods patched from {path} (after Init_Config)"); }
+            catch (Exception ex) { Debug.LogError("[rsf-tap] probes: deferred patch failed: " + ex); }
         }
 
         /// Swaps the probe patches for `path`'s on the live server; probe.jsonl is appended to (seq

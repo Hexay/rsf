@@ -25,6 +25,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 30
+max_state_diffs = 31
 absent = []
 causes = []
+accepted = ["state 30->31 = wolf 28883's 3 unseen bites on bear 28806 (vanilla SenseComponent.Hurt draws; vanilla end save has bear.corpse 31525) now kill the bear as vanilla did; ours' corpse id 31406 differs (missing + extra instead of missing) [fix-npc49-pin] — let through: state≠ 31>30"]

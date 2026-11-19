@@ -200,12 +200,7 @@ pub fn show(van: &[Record], ours: &[Record], ids: &IdMap, name: &dyn Fn(u32) -> 
     // `ours:<net id>`: one of our records; `ours~<text>` / `vanilla~<text>`: the leaves showing it.
     if let Some(Ok(id)) = what.strip_prefix("ours:").map(str::parse::<u64>) {
         for r in ours.iter().filter(|r| r.uid == id) {
-            let _ = writeln!(s, "== show ours {id} ({})", name(r.prefab));
-            let mut keys: Vec<_> = r.leaves.iter().collect();
-            keys.sort_by(|a, b| a.0.cmp(b.0));
-            for (k, v) in keys {
-                let _ = writeln!(s, "  {k}: {}", v.show());
-            }
+            all_leaves(&mut s, &format!("ours {id} ({})", name(r.prefab)), r);
         }
         return s;
     }
@@ -221,7 +216,8 @@ pub fn show(van: &[Record], ours: &[Record], ids: &IdMap, name: &dyn Fn(u32) -> 
         return s;
     }
     let id = what.parse::<u64>().ok();
-    for (i, j) in pair(van, ours, ids).pairs {
+    let p = pair(van, ours, ids);
+    for &(i, j) in &p.pairs {
         if id.map_or(name(van[i].prefab) != what, |id| van[i].uid != id) {
             continue;
         }
@@ -238,10 +234,30 @@ pub fn show(van: &[Record], ours: &[Record], ids: &IdMap, name: &dyn Fn(u32) -> 
             let _ = writeln!(s, "{} {k}: {} | {}", if a == b { ' ' } else { '!' }, cell(a), cell(b));
         }
     }
+    // Unpaired: a vanilla id prints every leaf; a group lists its records (one `--show` each).
+    match id {
+        Some(id) => p.missing.iter().filter(|&&i| van[i].uid == id).for_each(|&i| all_leaves(&mut s, &format!("vanilla only {id} ({})", name(van[i].prefab)), &van[i])),
+        None => {
+            for (side, recs, idx, hint) in [("vanilla only", van, &p.missing, ""), ("ours only", ours, &p.extra, "ours:")] {
+                for r in idx.iter().map(|&k| &recs[k]).filter(|r| name(r.prefab) == what) {
+                    let _ = writeln!(s, "== {side} {} ({} leaves; --show {hint}{})", r.uid, r.leaves.len(), r.uid);
+                }
+            }
+        }
+    }
     if s.is_empty() {
-        s = format!("--show {what}: no paired vanilla record\n");
+        s = format!("--show {what}: no vanilla record with that id or group\n");
     }
     s
+}
+
+fn all_leaves(s: &mut String, title: &str, r: &Record) {
+    let _ = writeln!(s, "== show {title}");
+    let mut keys: Vec<_> = r.leaves.iter().collect();
+    keys.sort_by(|a, b| a.0.cmp(b.0));
+    for (k, v) in keys {
+        let _ = writeln!(s, "  {k}: {}", v.show());
+    }
 }
 
 impl Report {

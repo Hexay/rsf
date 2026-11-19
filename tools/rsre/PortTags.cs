@@ -15,8 +15,9 @@ internal sealed record Resolution(PortTag Tag, string Kind, List<MethodEntry> Me
 
 internal static partial class PortTags
 {
-    // The name is the first dotted token; "(Params)" counts as an overload hint only when it touches it.
-    [GeneratedRegex(@"^\s*///\s*port:\s*(?<tag>[A-Za-z_][A-Za-z0-9_.]*[A-Za-z0-9_])(?:\((?<hint>[^)]*)\))?")]
+    // The name is the first dotted token (`+` = reflection's nested-type separator, `Outer+Inner.M`);
+    // "(Params)" counts as an overload hint only when it touches it.
+    [GeneratedRegex(@"^\s*///\s*port:\s*(?<tag>[A-Za-z_][A-Za-z0-9_.+]*[A-Za-z0-9_])(?:\((?<hint>[^)]*)\))?")]
     private static partial Regex TagLine();
 
     public static PortTag? Parse(string line, string file, int lineNo)
@@ -69,11 +70,12 @@ internal sealed class TagResolver
 
     public Resolution Resolve(PortTag tag)
     {
-        var dot = tag.Tag.LastIndexOf('.');
+        var dotted = tag.Tag.Replace('+', '.');
+        var dot = dotted.LastIndexOf('.');
         if (dot > 0)
         {
-            var types = MatchTypes(tag.Tag[..dot]);
-            var member = tag.Tag[(dot + 1)..];
+            var types = MatchTypes(dotted[..dot]);
+            var member = dotted[(dot + 1)..];
             var named = types.SelectMany(t => _byType[t]).Where(m => m.Name == member).ToList();
             if (named.Count == 0)
                 named = types.SelectMany(t => _byType[t]).Where(m => m.Name == "get_" + member || m.Name == "set_" + member).ToList();
@@ -88,7 +90,7 @@ internal sealed class TagResolver
             if (named.Count > 0) return Fail(tag, "no overload matches the hint");
         }
 
-        var whole = MatchTypes(tag.Tag);
+        var whole = MatchTypes(dotted);
         return whole.Count switch
         {
             1 => new Resolution(tag, "type", _byType[whole[0]].Select(m => m.Entry).ToList(), null),
