@@ -121,6 +121,32 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles45 (origin/master merged in; accepts: life-seconds-s2, itemact-throw-s31):
+  - life-seconds-s2 33 (CooldownHack spear, #105 at 87 s): not a ServerFall bug. The window's own
+    probes (22750 = ours 22736) match ours' `+rsf.trace` bit for bit: RespawnAt y 1.186356,
+    ServerFall in the respawn frame (a 124 ms frame: num 0.099999905, so same Time.time),
+    ApplyFallDamageFromVelocity -1.2262489, MovePosition y 1.1715589, then the tick's
+    UpdateEstimatedVelocity dt 0.13049224 back to 1.186356; the other two respawn falls match too
+    (22968's y 0.07012114 vs 0.07012126, a SphereCast ulp). The trial revert falls a 16 Hz step
+    late, i.e. off vanilla; its 32 was luck. Accepted on that evidence.
+  - itemact-throw-s31: car 38330 (spawned 969.407 into the deployables at ~695,4,-682) rises
+    0.63-0.675 m per 1/16 s step: Unity's default `maxDepenetrationVelocity` (10 m/s; nothing
+    sets it for cars), i.e. a depenetration push that leaves `linearVelocity` near 0. Ours reads
+    the pose step (`GetSpeed` 2.35 at step pt 45.7028), turns the front trigger on, and its box
+    takes 37171; from the next step the box is above his head. Vanilla entered him into some
+    trigger in that step (`OnEntityEnter` 969.7778 = pt 45.7022) but never ran `IsInterested`
+    on him (2 records in the window, none his), and an enter's first `OnTick` runs in its frame.
+    Fix: `hurt_pins::player_may_enter`: a speed-toggled trigger takes a new player only where
+    vanilla's `IsInterested` took that user within the step (pins `hurt_enters`) or the probe was
+    capped (new pins `hurt_capped`). 43/582/241 → 41/582/238, 37171 unhurt; causes back =
+    re-keys (unported `rpc_triggeralarm`; an item_drop now keyed by 37171's NoClip line, present
+    before too). Accepted.
+  - Tools: `replay probes` on the window and on ours' `trace.jsonl` answered both (ServerFall
+    chain; IsInterested/OnEntityEnter); `replay watch` + pins.json `vehicle_tracks` gave the car's
+    poses. Missing: `OnEntityEnter` records don't name the trigger (or its host), so which
+    trigger vanilla's 37171 enter was is inferred; `firstdiv`'s window mode needs a watch.jsonl
+    for values.
+
 - vehicles44 (origin/master 49d2fc60 merged in; no accepts):
   - msgs-holster-s36 36/256 → 35/244 (master 35/255). Cause: vanilla's `GetSpeed` is
     `linearVelocity`·forward at the step's start (0 when `ModularCar.DetermineIfStationary`: pose

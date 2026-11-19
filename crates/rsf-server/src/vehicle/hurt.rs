@@ -89,12 +89,14 @@ pub fn frame(world: &mut World) {
             // vanilla's ram repel enters at fixed step 734.0, a step lag put ours at 734.0625).
             let now_inside = occupants(world, host, t);
             let was: Vec<Entity> = st.entered.iter().map(|(p, _)| p).collect();
-            let gated = !npc_may_enter && speed_gated(world, host, t);
+            let gate = pinned_now.filter(|_| speed_gated(world, host, t));
+            let may_enter = |p: Entity| match (gate, world.get::<crate::entity::player::Player>(p)) {
+                (None, _) => true,
+                (Some(c), Some(pl)) => super::hurt_pins::player_may_enter(world, c, pl.userid),
+                (Some(_), None) => npc_may_enter,
+            };
             let overlap: Vec<Entity> = if *on {
-                now_inside
-                    .into_iter()
-                    .filter(|&p| collider_on(world, p) && (!gated || was.contains(&p) || world.get::<crate::entity::player::Player>(p).is_some()))
-                    .collect()
+                now_inside.into_iter().filter(|&p| collider_on(world, p) && (was.contains(&p) || may_enter(p))).collect()
             } else {
                 Vec::new()
             };

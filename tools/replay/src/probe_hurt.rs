@@ -74,6 +74,11 @@ pub fn pin(pins: &mut Value, recs: &[Rec], origin: f64) {
     }
     pins["hurt_enters"] = enters(recs, origin).into_iter().map(|(t, userid)| json!({ "t": t, "userid": userid })).collect();
     pins["hurt_npc_enters"] = npc_enters(recs, origin).into_iter().map(|(t, ent)| json!({ "t": t, "ent": ent })).collect();
+    pins["hurt_capped"] = recs
+        .iter()
+        .filter(|r| r.capped && r.f == "TriggerHurtNotChild.IsInterested" && r.cap_end >= origin)
+        .map(|r| json!([r.t - origin, r.cap_end - origin]))
+        .collect();
     if let Some(times) = npc_enter_times(recs, origin) {
         pins["hurt_npc_enter_times"] = json!(times);
     }
@@ -118,6 +123,20 @@ mod tests {
         let times = npc_enter_times(&recs, 100.0).ok_or("enters were probed")?;
         assert_eq!(times.len(), 2, "window-spawned NPCs count: {times:?}");
         assert!(npc_enter_times(&recs[1..2], 100.0).is_none(), "no enter records: not probed");
+        Ok(())
+    }
+
+    #[test]
+    fn capped_seconds_are_pinned() -> Result<(), String> {
+        let mut recs = vec![
+            rec(r#"{"t":101.2,"seq":1,"fn":"TriggerHurtNotChild.IsInterested","v":{"ent":1,"ret":true}}"#)?,
+            rec(r#"{"t":102.4,"seq":2,"fn":"TriggerHurtNotChild.IsInterested","capped":true}"#)?,
+        ];
+        recs.iter_mut().for_each(|r| r.cap_end = r.t.floor() + 1.0);
+        let mut pins = json!({});
+        pin(&mut pins, &recs, 100.0);
+        let span = pins["hurt_capped"][0].as_array().ok_or("one capped span")?;
+        assert!((span[0].as_f64().unwrap_or(0.0) - 2.4).abs() < 1e-9 && (span[1].as_f64().unwrap_or(0.0) - 3.0).abs() < 1e-9);
         Ok(())
     }
 }
