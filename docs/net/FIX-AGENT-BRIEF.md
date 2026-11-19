@@ -77,7 +77,9 @@ gate deadlocked for 6.6 h on 2026-11-07 when `tools/botfarm-replay.sh`, which lo
 ran under a hand-written `flock -o out/regress/.gate.lock`). locked.sh runs the command directly
 when an ancestor holds that lock (found in `/proc/locks`, so a raw outer `flock` counts too), and
 while it waits prints the holder's pid, age and command every 5 min. Waiters queue FIFO in
-`out/.locks.queue/<lock>/` (merges first) and the head takes whichever slot frees first. `task regress`,
+`out/.locks.queue/<lock>/` (merges first) and the head takes whichever slot frees first. While a
+merge builds, other builds wait; during its regress they get the first build slot only, and gate
+requests wait for the whole merge. `task regress`,
 `task rebank`, `tools/botfarm-replay.sh` and `tools/merge-wave.sh` lock themselves: call them
 bare, or under locked.sh, both are safe. Hangs can't hold the gate: `regress run` kills an entry's
 replay after `--timeout S` (default 600, reported ERROR), botfarm-replay.sh after `REPLAY_TIMEOUT`
@@ -87,7 +89,10 @@ replay after `--timeout S` (default 600, reported ERROR), botfarm-replay.sh afte
 
 Edit/Write tools for all file edits (no sed -i/perl/python/heredoc rewriting). Never `cargo fmt`.
 Comments only when non-obvious. Files ≤ 300 lines. No Claude attribution in commits. Background
-anything > 60 s; `-j 4`. Absolute paths, no `cd X &&` prefix.
+anything > 60 s; `-j 4`. Absolute paths, no `cd X &&` prefix. To wait: end your turn (the
+background job notifies you), or run an `until …; do sleep N; done` wait as Bash with
+`run_in_background` and end your turn. Not Monitor (bash-guard blocks its loops), no foreground
+`tail --pid` polls, no `echo waiting` calls.
 
 ## Report (≤ 20 lines)
 
