@@ -1,4 +1,39 @@
-# gatherfarm handover (2026-11-19, twenty-fifth pass: gatherfarm24 on fix-gatherfarm23)
+# gatherfarm handover (2026-11-19, twenty-sixth pass: gatherfarm25 on fix-gatherfarm25)
+
+gatherfarm25 (fix-gatherfarm25 off 6b5869f0, merged origin/master twice, last e6eedd69). No code
+pushed: the join rephase (Open 1) stays off master; its v5 is stash `gf25-v5` in rf-gatherfarm2
+(admission.rs, notify/pins.rs, tools/replay modifier_sends.rs). Truth: none. Vanilla: none.
+Scratch gf25/ (readyline.py: out-bursts after each Ready; entframes.py: `Entities` frames after
+each Ready with offset mod 125 ms; framematch.py: ours' join frames vs vanilla's, per conn).
+- gf24's premise was wrong. Over clans-s33, inv4-s28, dropmove-s3 (14 joins each), each join has
+  one `Entities` frame ~40 ms off the joiner's steady 125 ms grid (dropmove conn …470810's +0.061 is
+  that one; its grid frames are +0.108, +0.238…). The first grid update falls 0.07–0.12 s after the
+  Ready. Ours reproduces the off-grid frame without any rephase (inv4 conn 13: ours 0.060/0.075,
+  vanilla 0.060/0.078), so it's an immediate send, not the update.
+- v4's real bug: `grid_after` takes the phase of the chunk at `now`, but the joiner's own chunk
+  (phases.rs) starts at its FinishLoading, after the join update, so the first next update used the
+  previous session's phase. v5: `grid_after_in(…, ahead)`. Pins `[enter start, next Entities flush
+  ≥ start + 40 ms]`, alive lives only (a dead rejoin's first pair matched ours' alive entry in
+  frames-siege-r2). Rephase = vanilla's next snapped onto the new chunk's grid. Ours entering
+  >10 ms before vanilla's join update (clans 8159: 68 ms; livestock) is a different update: v5
+  skips the rephase there (rephasing it moved spawns into scored action #12, clans 30→31).
+- v5 filtered regress (20 entries): dropmove-s3, clans-s33, shapes-s17, frames-siege-r2 back to
+  master (v4 was worse on 3); combat-bites, gunpairing, metab-lifestory, world-paint, sja3, ids2,
+  ai5-roam (51, no gain), deaths4, misc15, livestock, mutate-r2/r5, loot-countdown, itemphys-s40
+  equal to master. Worse: inv4-s28 state 100→101 (2 players' metabolism.temperature ≤8 ulps
+  replace a sheep pos diff) and inv3-corpseuids-s8 differ 47→48 (deterministic, 3 runs). inv3
+  conn 4: vanilla frames +0.075, +0.117, master's same, v5 +0.055, +0.074. Its debug `grid` equals
+  `was`, so it's the `pinned: true` insert or the alive gate, not the grid value. Unresolved.
+  No entry improved, so nothing to accept. framematch: inv4 79→81 matched frames, inv3 equal.
+- Next: (1) inv3 conn 4: diff UpdateTick before/after the rephase (pinned flag). (2) livestock-herd:
+  ours' grid sits ~60 ms (half a period) off vanilla's in both master and v5 (ours 0.146+0.125k
+  vs vanilla ~0.08+0.125k after Ready); check the pins clock vs ours' Ready there first. (3) Only
+  a vanilla measurement can settle the metabolism ulps: repro with data/probes-jointick.toml plus a
+  RunMetabolism time probe, then replay that window with master and v5.
+- Tools: none of firstdiv/statediff answer "when did the joiner's updates run". statediff --ab
+  named the moved fields (livestock: 1 player's calories/hydration/temperature). The tap/ours
+  timelines (scratch scripts) answered the rest. Missing: a `replay joins` view of each Ready's
+  update frames, ours vs vanilla, on one clock.
 
 gatherfarm24 (fix-gatherfarm23: merged origin/master d866cd88 = 4bcef925, pushed). Truth: none.
 Vanilla: none. Scratch gf24/ (cel.py: celestials Mono-precision model; wrap.py, arctic.py:
