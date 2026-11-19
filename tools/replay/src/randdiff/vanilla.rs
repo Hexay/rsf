@@ -159,7 +159,7 @@ pub fn diff<'a>(vanilla: &'a Log, ours: &'a Log, pins: &Path, tol: f64) -> Resul
     Ok(Report { ours, vanilla, offset, rows, sim_only })
 }
 
-fn kind_text(m: &Mismatch) -> String {
+pub fn kind_text(m: &Mismatch) -> String {
     match m.kind {
         Kind::Missing => format!("vanilla drew it ({} draws), ours never did", m.vanilla_n.unwrap_or(0)),
         Kind::Incomplete => format!("ours drew less than vanilla's {} draws (its end state never reached)", m.vanilla_n.unwrap_or(0)),

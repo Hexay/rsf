@@ -107,6 +107,9 @@ pub(super) fn register(world: &mut World, i: usize) {
 #[crate::probe::hit]
 /// port: SpawnGroup.OnDestroy — `SpawnGroups.Remove` (ListHashSet: the last entry takes its slot).
 pub(super) fn unregister(world: &mut World, i: usize) {
+    if let Some(l) = world.resource_mut::<SpawnGroups>().live.get_mut(i) {
+        l.def.registered = false;
+    }
     let Some(mut t) = world.get_resource_mut::<GroupTick>() else { return };
     if let Some(at) = t.walk.iter().position(|e| matches!(e, Entry::Group(g) if *g == i)) {
         t.walk.swap_remove(at);
@@ -190,6 +193,15 @@ fn individual_spawn_repeating(world: &mut World, i: usize, time: f32) {
 crate::probe::inventory::submit! {
     crate::watch::Static {
         path: "SpawnHandler.Instance.SpawnGroups.Count",
-        read: |w| crate::probe::V::Int(w.get_resource::<GroupTick>().map_or(0, |t| t.walk.len() as i64)),
+        read: |w| crate::probe::V::Int(spawn_handler_count(w) as i64),
     }
+}
+
+/// `SpawnHandler.SpawnGroups.Count`: registered groups plus IndividualSpawners. GroupTick
+/// (lockstep only) holds the list; elsewhere it is counted from `SpawnGroups`.
+pub fn spawn_handler_count(world: &World) -> usize {
+    if let Some(t) = world.get_resource::<GroupTick>() {
+        return t.walk.len();
+    }
+    world.get_resource::<SpawnGroups>().map_or(0, |s| s.live.iter().filter(|l| l.def.registered).count() + s.individuals.len())
 }

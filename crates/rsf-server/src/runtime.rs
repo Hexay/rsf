@@ -163,8 +163,8 @@ pub fn install_world_data(sim: &mut Sim, combat: crate::combat::data::CombatData
     sim.world_mut().insert_resource(combat);
     crate::combat::corpse_box::add_to_restored(sim.world_mut());
     crate::vehicle::mlrs::init_restored(sim.world_mut());
-    let climate = std::path::Path::new(crate::config::DEFAULT_CLIMATE);
-    crate::metabolism::climate::load(sim.world_mut(), climate);
+    let climate = sim.world().get_resource::<crate::config::ServerConfig>().map_or_else(|| crate::config::DEFAULT_CLIMATE.into(), |c| c.climate.clone());
+    crate::metabolism::climate::load(sim.world_mut(), &climate);
     crate::world::monuments::load(sim.world_mut());
     crate::metabolism::radiation::load(sim.world_mut());
     crate::spawn_group::load(sim.world_mut());

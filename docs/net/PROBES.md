@@ -73,6 +73,16 @@ fns, network plumbing, pure helpers, fns whose patching breaks a static construc
 its reason). Regenerate after a ledger change. Gotcha: the tap patches at mod load; a new
 `not patched: The type initializer for … threw` in the server log means a fn to exclude.
 
+## Re-arming a running vanilla
+
+`rsf.probes <probes.toml>` (tap console command, RCON-reachable, absolute path) unpatches only
+the probe patches (other taps keep theirs) and patches the new config; no restart. probe.jsonl is
+appended to after a `{"fn":"rsf.probes","v":{"file":…}}` record, `seq` keeps counting, so
+botfarm's slice offsets hold. A config that fails to parse keeps the current probes. Works on a
+vanilla booted without `RSF_PROBES` too (NavTap's `RSF_TAP_NAV` stays load-only).
+`callees`/`callers` need expanding first: `botfarm repro run <script> --probes F` does it, sends
+the command, and keeps F for ours' replay and later runs. `ProbeArm.cs`.
+
 ## Caps
 
 A capped fn records at most `cap` calls per wall second on vanilla; the first call over writes
