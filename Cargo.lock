@@ -4920,6 +4920,7 @@ version = "0.1.0"
 dependencies = [
  "lz4_flex",
  "memmap2",
+ "rsf-farm",
  "serde_json",
  "texture2ddecoder",
  "windows-sys 0.61.2",

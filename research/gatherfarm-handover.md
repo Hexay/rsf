@@ -18,8 +18,21 @@ AnimationCurve wrap/cache model; eval.s: native Evaluate disasm). Logs out/truth
   LookRotationNormal uses the same eq/cross.
 - celestials: `Mathf.Sin/Cos(num40)` narrow their argument (ours took sin of the wide num40);
   Python model exact 1310/1310 with that; which four locals stay wide remains measured, not derived.
-- Watch statics for TOD (`metabolism/tod_watch.rs`): `TOD_Sky.Instance.Cycle.Hour`, `.Cycle.Day`,
-  `.Components.Time.timeFraction`; repro script data/repro/tod-noon.txt (goal 4, not run yet).
+- TOD drift at noon (goal 4), answered by the watch trace: repro `BOTFARM_REPRO_RUN=repro-gf24
+  … --server-dir …/26139947-gf2 --port 29460` with RSF_WATCH statics `TOD_Sky.Instance.Cycle.Hour`,
+  `.Cycle.Day`, `.Components.Time.timeFraction` (ours: `metabolism/tod_watch.rs`), script
+  data/repro/tod-noon.txt (`env.time 12`). Vanilla's single steps differed from ours by ±1 ulp on
+  470/1948 transitions. Cause: the climate bake sampled `TOD_Time.TimeCurve` with rsf-assets'
+  textbook Hermite; 9 of 25 samples were 1–2 ulps off (9–10 h exact, hence r1 matched). rsf-assets
+  now uses `rsf_farm::curve::evaluate`; staged rebake out/truth-stage/gf24/climate/climate.json
+  (only `tod_time.time_curve` changes) → all 1865 vanilla noon hours on ours' ladder (was 94).
+  Install at merge to out/climate/26139947/climate.json. With it: s14 72 → 62, s33 97 → 89,
+  ids3 67 → 62 (all below master); the other seven unchanged. Left: the unsaved `timeFraction`
+  phase (tod_phase pin), and the watch's 0.6 s hold at window start.
+- Tools: watch + statediff --watch found the TOD gap in one run; statediff stops at the first
+  differing static, so the per-frame series came from scratch todpair.py/ladder.py (a
+  `--around` for statics would cover it). The oracle answered the curve/quat/sun ports; what was
+  missing there: no way to reset an object's native state (cache) before rows.
 
 fix-gatherfarm23 (off fix-gatherfarm22 c49e048a, merged origin/master aa6a7bd2 clean). Truth: none.
 Vanilla: none. Scratch gf23/ (evpair.py, calrate.py, mtcount.py, around.py, evmatch.py, frames.py,
