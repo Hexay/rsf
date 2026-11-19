@@ -27,7 +27,7 @@ max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 351
-max_state_diffs = 138
+max_state_diffs = 135
 absent = [
     "rpc clentitythrow missing update @ chainsaw.entity: -",
     "rpc milkcow missing update @ cow: DoDemolish rejected: CanDemolish",

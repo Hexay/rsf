@@ -21,7 +21,7 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 54
+max_differ = 53
 max_unmapped = 3
 max_kicked = 3
 max_unequal_probes = 0
@@ -203,6 +203,7 @@ absent = [
     "rpc rpc_wantsdismount missing rpc forcepositionto @ horsesaddle: -",
     "rpc rpc_wantsdismount missing rpc forcepositionto @ horsesaddle: MoveItem: no item #",
     "rpc rpc_wantsmount extra rpc forcepositionto @ ridablehorse: player hurt: # type # health # [player #]",
+    "rpc rpc_wantsmount extra update @ ridablehorse: MoveItem: no container #",
 ]
 causes = [
     "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
@@ -240,7 +241,6 @@ causes = [
     'rpc rpc_lootplayer extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc rpc_reqequiphood missing destroy building_planner.entity @ player: -",
     "rpc rpc_wantsmount extra update @ ridablehorse: BasePlayer.UpdateSpectatePositionFromDebugCamera: InputValidation([Vector#])",
-    "rpc rpc_wantsmount extra update @ ridablehorse: MoveItem: no container #",
     "rpc server_cancelinvitation extra destroy pistol_revolver.entity @ clan_manager: -",
     "rpc server_clearpointsofinterest missing destroy firecrackers.entity @ -: -",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",

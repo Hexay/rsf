@@ -23,7 +23,7 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 47
+max_differ = 44
 max_unmapped = 6
 max_kicked = 1
 max_unequal_probes = 2
@@ -115,12 +115,15 @@ absent = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: RelationshipManager.SERVER_ChangeRelationship: CallsPerSecond(#)",
     "ConsoleCommand missing rpc updateloot @ -: player hurt: # type # health # [player #]",
-]
-causes = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing spawn chair.deployed @ -: -",
+    "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+]
+causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand extra destroy lock.key @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -142,7 +145,6 @@ causes = [
     "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no container #",
     "ConsoleCommand missing spawn bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn chair.deployed @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
@@ -150,7 +152,6 @@ causes = [
     "rpc notifydebugcameraended missing spawn spear_wooden.entity @ player: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
-    "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_openloot missing destroy @ item_drop_backpack: ClanManager.Server_AcceptInvitation: CallsPerSecond(#)",
     "rpc rpc_pickupstart extra update @ calf: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_reqdorestrainedpush extra destroy stag @ player: -",

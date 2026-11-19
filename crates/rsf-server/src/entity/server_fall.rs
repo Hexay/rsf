@@ -45,7 +45,8 @@ pub fn set_server_fall(world: &mut World, e: Entity, on: bool) {
     }
 }
 
-/// The due `ServerFall` invokes, in net-id order.
+/// The due `ServerFall` invokes, in net-id order, in `InvokeHandler.LateUpdate`'s slot: a
+/// respawn's delay-0 first run lands in its own frame.
 pub fn update(world: &mut World) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
     let mut q = world.query::<(Entity, &Player, &super::Networkable)>();

@@ -21,7 +21,7 @@ console = false
 "window.sav" = "84cb734c3fda87b4bed2138d638b3e7e91cc746b34b19a77c36f2f2a600afc8a"
 
 [expect]
-max_differ = 19
+max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 89
@@ -102,6 +102,7 @@ absent = [
     "rpc stopfiring missing update @ watergun.entity: -",
     "rpc rpc_wantspush missing update @ rhib: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc svswitch missing update @ industrialcrafter.deployed: -",
+    "rpc moveitem missing effect fleshbloodimpact @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy waterstorage @ -: -",
@@ -117,7 +118,6 @@ causes = [
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc dodrink extra update @ watergun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarinesolo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc milkcow extra update @ cow: -",
-    "rpc moveitem missing effect fleshbloodimpact @ -: -",
     "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ piano.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc serverupdatesettings missing rpc client_receiveteaminfo @ soundlight.deployed: -",

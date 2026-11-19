@@ -1,0 +1,19 @@
+# botfarm repro script (docs/net/REPRO.md): io11. A small fuel generator (outputEnergy 40) wired
+# to a table lamp: 2 low grade fuel in, EngineSwitch on (1 fuel on start, fuelPerSec × 3 every
+# 3 s), off after 10 s, on again; the 2nd unit burns at ~30 s, the slot runs dry and it turns
+# off, the lamp unpowered. Run with --reset.
+teleport -256 440
+wait 1500
+clear 20
+spawn small_fuel_generator.deployed 0 -256 442
+spawn electric.tablelamp.deployed 0 -259 443
+wait 1500
+wire small_fuel_generator.deployed 0 electric.tablelamp.deployed 0
+fill small_fuel_generator.deployed -946369541 2
+wait 1000
+rpcx small_fuel_generator.deployed FuelGenerator.RPC_EngineSwitch 01
+wait 10000
+rpcx small_fuel_generator.deployed FuelGenerator.RPC_EngineSwitch 00
+wait 2000
+rpcx small_fuel_generator.deployed FuelGenerator.RPC_EngineSwitch 01
+wait 40000

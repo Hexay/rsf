@@ -173,7 +173,7 @@ fn tick_runs(plan: &Plan, life: &Life, names: &Names) -> Vec<Vec<(f64, f64)>> {
     runs
 }
 
-const FIXED_DT: f64 = 0.0625;
+pub const FIXED_DT: f64 = 0.0625;
 
 /// A `TimedExplosive` with a `ServerProjectile`: rockets (under ammo/), mortar shells, cannonballs.
 fn server_projectile(prefab: &str) -> bool {

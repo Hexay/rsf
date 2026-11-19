@@ -23,7 +23,7 @@ console = false
 "window.sav" = "c36182ca1b6321a9d29ab6056b5a364012e59efb9534eaa3dd48baeb9f6e0a77"
 
 [expect]
-max_differ = 59
+max_differ = 58
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 254
@@ -135,6 +135,7 @@ absent = [
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra spawn spear_wooden.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc reload extra rpc cl_stopmontage @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "ConsoleCommand missing destroy player @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -157,7 +158,6 @@ causes = [
     "ConsoleCommand missing destroy junkpile_i @ -: -",
     "ConsoleCommand missing destroy junkpile_j @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC # rejected: MaxDistance(#)",
-    "ConsoleCommand missing destroy player @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",

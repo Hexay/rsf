@@ -22,7 +22,7 @@ console = false
 "window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
 
 [expect]
-max_differ = 30
+max_differ = 28
 max_unmapped = 7
 max_kicked = 14
 max_unequal_probes = 0
@@ -96,6 +96,7 @@ absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "rpc itemcmd missing spawn pistol_revolver.entity @ -: -",
     "rpc server_requesttrees extra spawn bear @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc rpc_wantsdismount missing destroy player @ chair.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: player hurt: # type # health # [player #]",
@@ -115,7 +116,6 @@ causes = [
     "rpc doplace missing spawn ridablehorse @ building_planner.entity: -",
     "rpc ignite missing rpc client_receiveteaminfo @ torch.entity: -",
     "rpc rpc_lootcorpse extra rpc updateditemcontainer @ player_corpse: -",
-    "rpc rpc_wantsdismount missing destroy player @ chair.deployed: -",
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: ClanManager.Server_CancelInvite: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",

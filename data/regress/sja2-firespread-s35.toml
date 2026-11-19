@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f05345c1fcb281df48477792e575daccd38da0f616077f9eee736aed9388f879"
 
 [expect]
-max_differ = 148
+max_differ = 147
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4
-max_state_diffs = 254
+max_state_diffs = 253
 absent = [
     "ConsoleCommand extra destroy player_corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
@@ -177,6 +177,7 @@ absent = [
     "rpc sv_requestfile missing rpc signalfromserverex @ pipetool.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc stopfiring missing update @ waterpistol.entity: -",
+    "rpc toggledefendermode missing update @ sam_site_turret_deployed: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -284,7 +285,6 @@ causes = [
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: DoDemolish rejected: CanInteract",
     "rpc switchammoto missing effect fire @ homing_missile_launcher.entity: -",
-    "rpc toggledefendermode missing update @ sam_site_turret_deployed: -",
     "rpc togglefiremode missing effect fire @ homing_missile_launcher.entity: -",
     "rpc unlockwithcode missing update @ lock.code.a.pilot: -",
     "rpc updatesign missing destroy player_corpse @ carvable.pumpkin: CarvablePumpkin.UpdateSign: frame out of range",

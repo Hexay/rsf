@@ -1,0 +1,27 @@
+# Car hurt triggers vs a livestock calf (data/repro/car-calf.txt): per-step body state at
+# VehicleFixedUpdate's start (before its SetActive and the step), and the triggers' enters/leaves.
+[[probe]]
+fn = "ModularCar.VehicleFixedUpdate"
+args = []
+watch = ["this.rigidBody.linearVelocity", "this.transform.position", "this.transform.rotation", "this.hurtTriggerRear.gameObject.activeSelf", "this.hurtTriggerFront.gameObject.activeSelf"]
+
+[[probe]]
+fn = "GroundVehicle.GetSpeed"
+ret = true
+watch = ["this.Velocity", "this.rigidBody.linearVelocity", "this.transform.forward"]
+
+[[probe]]
+fn = "TriggerBase.OnEntityEnter"
+watch = ["this.gameObject.name", "this.transform.position"]
+
+[[probe]]
+fn = "TriggerBase.OnEntityLeave"
+watch = ["this.gameObject.name", "this.transform.position"]
+
+[[probe]]
+fn = "TriggerHurtNotChild.IsInterested"
+
+[[probe]]
+fn = "BaseCombatEntity.Hurt"
+args = []
+watch = ["this.transform.position"]

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5269412580d2e229705b6ceb00d89758941d3c99db9008ed3692cc53c2c9fa2b"
 
 [expect]
-max_differ = 28
+max_differ = 27
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
@@ -35,6 +35,7 @@ absent = [
     "ConsoleCommand extra destroy panther @ -: -",
     "rpc onprojectileupdate missing rpc client_recievelocalrelationships @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc trycreateteam missing destroy player @ creosote_bush_a: BasePlayer.Server_RemovePointOfInterest: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -61,5 +62,4 @@ causes = [
     "rpc server_clearpointsofinterest extra rpc client_receiveteaminfo @ -: -",
     "rpc server_kick missing rpc client_receiveteaminfo @ clan_manager: ClanManager.Server_Kick: CallsPerSecond(#)",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
-    "rpc trycreateteam missing destroy player @ creosote_bush_a: BasePlayer.Server_RemovePointOfInterest: CallsPerSecond(#)",
 ]

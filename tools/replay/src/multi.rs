@@ -108,6 +108,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         if let Some((end, _)) = sel.save_end {
             multi_pins::spare_survivors(&mut pins, end);
         }
+        pins["standing"] = crate::standing::pins(&g, cx.names);
         if let Some(recs) = &recs {
             pins["metabolism_ticks_by_user"] = serde_json::json!(crate::probe_metabolism::ticks(recs, g.origin()));
             pins["velocity_dts_by_user"] = serde_json::json!(crate::probe_metabolism::velocity_dts(recs, g.origin()));
@@ -116,11 +117,12 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
             crate::probe_npc_hits::pin(&mut pins, recs, g.origin(), &crate::npc_hits::killers(&g, cx.names));
             crate::probe_npc_shots::pin(&mut pins, recs, g.origin());
             crate::probe_hurt::pin(&mut pins, recs, g.origin());
-            if crate::probe_conveyor::probed(recs) {
+            crate::probe_grid::pin(&mut pins, recs, g.origin());            if crate::probe_conveyor::probed(recs) {
                 pins["conveyor_frames"] = serde_json::json!(crate::probe_conveyor::stops(recs, g.origin()));
             }
             if let Some(world) = pins["world"].as_array_mut() {
                 crate::probe_sinks::pin(world, recs);
+                crate::probe_held::pin(world, recs, &saved);
             }
             if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {
                 crate::probe_spawns::merge(world, recs, g.origin(), base, cx.names);

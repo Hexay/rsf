@@ -24,6 +24,9 @@ pub struct HurtTrigger {
     pub damage_delay: f32,
     pub damage_type: usize,
     pub ignore_npc: bool,
+    pub npc_multiplier: f32,
+    /// `TriggerBase.interestLayers` (Unity layer bits).
+    pub interest_layers: i32,
     pub hit_impacts: bool,
     pub require_up_axis: bool,
     pub use_source_multiplier: bool,
@@ -123,6 +126,8 @@ pub fn hurt_trigger(c: &Value) -> Option<HurtTrigger> {
         damage_delay: num(c, "DamageDelay").unwrap_or(0.0),
         damage_type: damage_type(c.get("damageType")).unwrap_or(0),
         ignore_npc: flag(c, "ignoreNPC", true),
+        npc_multiplier: num(c, "npcMultiplier").unwrap_or(1.0),
+        interest_layers: c.get("interestLayers").and_then(Value::as_i64).map_or(rsf_physics::layers::mask::SERVER_PLAYERS, |m| m as i32),
         hit_impacts: flag(c, "triggerHitImpacts", true),
         require_up_axis: flag(c, "RequireUpAxis", false),
         use_source_multiplier: flag(c, "UseSourceEntityDamageMultiplier", true),

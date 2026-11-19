@@ -4,12 +4,12 @@
 
 use bevy_ecs::prelude::*;
 
-use super::{Env, Spawner, place};
+use super::Spawner;
+use super::pin_spawn::{placeable, spawn};
 use crate::entity::player::{Player, flags};
 use crate::entity::invoke::{Invoke, schedule};
 use crate::entity::{NetId, NetIds, NetIndex, Transform, kill};
 use crate::gather::pins::{SpawnPins, WorldPin};
-use crate::physics::Physics;
 use crate::sim::SimTime;
 
 /// Pins with an `at`, latest first; their clock starts when the first player is in game.
@@ -46,6 +46,7 @@ pub fn init(world: &mut World) {
     let mut sinks: Vec<WorldPin> = pins.world.iter().filter(|p| p.sink.is_some()).cloned().collect();
     sinks.sort_by(|a, b| b.sink.unwrap_or(0.0).total_cmp(&a.sink.unwrap_or(0.0)));
     let placed = spawn(world, &now, false);
+    crate::gather::standing::place(world);
     world.resource_mut::<NetIds>().seal();
     tracing::info!(
         "pins: {placed}/{} recorded entities placed, {} later, {} saved ones removed",
@@ -71,6 +72,7 @@ pub fn start_clock(world: &mut World) {
     crate::deployable::farm::pins::phase_restored(world);
     crate::combat::pins::resume_saved_wounds(world);
     crate::animal::puppet::start_clock(world);
+    crate::gather::standing::start_clock(world);
 }
 
 /// The saved entities whose despawn timer ran out in the recording (`stream_pins`
@@ -231,87 +233,5 @@ pub fn frame(world: &mut World) {
         };
         let group: Vec<Entity> = p.sink_group.iter().filter_map(|u| index.get(&NetId(*u)).copied()).collect();
         super::junkpile::sink_and_destroy(world, pile, &group);
-    }
-}
-
-/// Spawns pins whose prefab a run population has, as one of it (later ones with their children);
-/// returns how many.
-fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usize {
-    if pins.is_empty() {
-        return 0;
-    }
-    let Some(mut s) = world.remove_resource::<Spawner>() else {
-        return 0;
-    };
-    let phys = world.resource::<Physics>().clone();
-    let layers = s.layers.clone();
-    let w = Env {
-        phys: &phys,
-        layers: &layers,
-    };
-    let mut placed = 0;
-    for p in pins {
-        let Some((pop, pickup)) = placeable(world, &s, p) else { continue };
-        if world.resource::<NetIndex>().0.contains_key(&NetId(p.uid)) {
-            tracing::warn!("pins: uid {} is taken; not placed", p.uid);
-            continue;
-        }
-        let (position, rotation) = p.pose();
-        let tf = Transform { position, rotation };
-        let pops = &s.handler.populations;
-        let id = pop.map_or(0, |i| pops[i].def.filename_string_id);
-        if !children {
-            world.resource_mut::<NetIds>().rebase(p.uid);
-        }
-        let ok = crate::entity::associated::from_save(world, p.unsaved, |wd| place(wd, Some(NetId(p.uid)), p.prefab, tf, id, &w, children)).is_some();
-        world.resource_mut::<NetIds>().restore();
-        if ok {
-            if p.unsaved || (pop.is_none() && (pickup || spawn_group_loot(world, p.prefab))) {
-                unsave(world, p.uid);
-                if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(p.uid)).copied() {
-                    crate::loot::refresh::take_recorded_countdown(world, e);
-                }
-            }
-            if let Some(i) = pop {
-                s.handler.add_instance(i, p.prefab, position);
-            }
-            placed += 1;
-        }
-    }
-    world.insert_resource(s);
-    placed
-}
-
-/// Whether this places pin `p`: as its population's (index), else as loot / an item pickup
-/// (`true`: a pickup) no population has.
-fn placeable(world: &World, s: &Spawner, p: &WorldPin) -> Option<(Option<usize>, bool)> {
-    let pop = s
-        .handler
-        .populations
-        .iter()
-        .position(|q| q.prefabs.iter().any(|e| e.id == p.prefab))
-        .filter(|_| !s.skipped_prefabs.contains(&p.prefab));
-    // A junkpile's spawn groups place simulated types no population has (crates, vehicle parts);
-    // a monument's, item pickups (keycards).
-    let pickup = world.resource::<crate::truth::Prefabs>().get(p.prefab).is_some_and(|i| i.fields.item_pickup.is_some());
-    let other = pickup || super::simulated(world, p.prefab) || crate::animal::is_animal(world, p.prefab);
-    (pop.is_some() || other).then_some((pop, pickup))
-}
-
-/// Loot no population has: a SpawnGroup's (radtown, junkpile, roadside), never a hackable crate
-/// (events spawn those, saved).
-fn spawn_group_loot(world: &World, prefab: u32) -> bool {
-    let prefabs = world.resource::<crate::truth::Prefabs>();
-    prefabs.get(prefab).is_some_and(|i| i.is("LootContainer") && !i.is("HackableLockedCrate"))
-}
-
-/// port: SpawnGroup.Spawn's `enableSaving = false` (BlockSpawnedEntitySaving) on a pinned spawn;
-/// set before `Spawn` in vanilla, so its loot's held entities never save either.
-#[crate::probe::hit]
-fn unsave(world: &mut World, uid: u64) {
-    let Some(e) = world.resource::<NetIndex>().0.get(&NetId(uid)).copied() else { return };
-    crate::persist::save_list::disable_saving(world, e);
-    if let Some(items) = world.get::<crate::loot::LootInventory>(e).map(|l| l.0.items.clone()) {
-        crate::persist::held_saving::forbid(world, &items);
     }
 }

@@ -6,6 +6,8 @@
 //! replay regress run [name… | --quick AREA] [--update | --accept REASON] [-j N] [--timeout S]
 //! replay regress run [name…] --canary <default | archetypes=N,resources=N,entities=N,uidbase=K> [-j N]
 //! replay regress prune [--keep N]
+//! replay regress checkpoint <entry> (--before <secs | #action> [--user U] | --at-firstdiv) [--span S]
+//! replay regress compare <entry@k>
 //! ```
 //! `--canary`: order-dependence check (`canary.rs`), not part of a normal run. Every `run` ends
 //! with a prune (`--keep N`, default 3, or `RSF_REGRESS_KEEP`). `--timeout S` (default 600) kills
@@ -14,6 +16,7 @@
 
 mod cache;
 mod canary;
+mod checkpoint;
 mod child;
 mod entry;
 mod kicks;
@@ -21,6 +24,7 @@ mod outcome;
 mod pin;
 mod prune;
 mod run;
+mod span;
 
 use std::process::ExitCode;
 
@@ -34,11 +38,13 @@ pub fn main(args: Vec<String>) -> ExitCode {
     let res = match args.first().map(String::as_str) {
         Some("pin") => pin::pin(&args[1..]).map(|()| 0),
         Some("run") => run::run_all(&args[1..]),
+        Some("checkpoint") => checkpoint::checkpoint(&args[1..]).map(|()| 0),
+        Some("compare") => checkpoint::compare(&args[1..]).map(|()| 0),
         Some("prune") => parse_flags(&args[1..], &[]).and_then(|(_, f)| keep_flag(&f)).map(|keep| {
             println!("regress: pruned {} old outputs", prune::prune_store(keep));
             0
         }),
-        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update | --accept REASON] [--fresh | --cached-only] [-j N] [--keep N] | prune [--keep N]".into()),
+        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update | --accept REASON] [--fresh | --cached-only] [-j N] [--keep N] | prune [--keep N] | checkpoint <entry> (--before <secs | #N> | --at-firstdiv) [--span S] | compare <entry@k>".into()),
     };
     match res {
         Ok(code) => ExitCode::from(code),

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d62eb9439ba7d2889eac022e40eecde33227176d4541a39c17670adee73027e3"
 
 [expect]
-max_differ = 22
+max_differ = 23
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -100,6 +100,7 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing spawn bow_hunting.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc blast missing update @ confetticannon.deployed: -",
+    "rpc extinguish extra rpc client_receivevalidmissionstates @ torch.entity: RPC #: IsActiveItem failed",
     "rpc itemcmd missing rpc client_getwoundedinformation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing effect confetticannon blast @ -: MoveItem: no item #",
@@ -118,4 +119,5 @@ accepted = [
     "growables now grow; restored plants' RunUpdate invoke phase is unpinned (one planttick behind vanilla's pre-window phase) — let through: state≠ 165>164",
     "growables now grow; restored plants' RunUpdate invoke phase is unpinned (one planttick behind vanilla's pre-window phase) [fix-lockstep] — let through: state≠ 165>164",
     "frame batching: a window starting 6.6 ms earlier (its frame's first packet) catches a smallengine.deployed spawn — let through: differ 25>24",
+    "differ 22->23; gf27 moved user 0 join 6's EnterGame 63.832->63.885 (+rsf.trace BaseMission A/B vs 2c152874), so its at-once mission answer flushes waiter 29690's queue into action #70; vanilla's tap: that dead rejoin's FL is at +0.248, ours +0.123 (still one update early, pre-existing) [fix-gatherfarm28-pin] — let through: differ 23>22",
 ]

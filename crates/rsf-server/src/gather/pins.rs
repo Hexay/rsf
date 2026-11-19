@@ -47,6 +47,8 @@ struct Full {
     #[serde(default)]
     spawns: HashMap<String, Vec<[f32; 4]>>,
     #[serde(default)]
+    new_players: HashMap<String, Vec<[f32; 4]>>,
+    #[serde(default)]
     hold_clock: bool,
     #[serde(default)]
     live_save: bool,
@@ -82,6 +84,8 @@ struct Full {
     chickens: crate::deployable::farm::pins::ChickenPins,
     #[serde(flatten)]
     conveyors: crate::io::industrial::conveyor_frames::ConveyorPins,
+    #[serde(flatten)]
+    standing: super::standing::StandingPins,
 }
 
 #[derive(Resource, Debug, Clone, Default)]
@@ -116,6 +120,8 @@ pub struct SpawnPins {
     /// Per userid, each next `RespawnAt`'s point `[x, y, z, yaw]` (several replayed players;
     /// `rsf.spawnpoint` is one point for everyone).
     spawns: HashMap<u64, VecDeque<[f32; 4]>>,
+    /// Per userid, each next `SpawnNewPlayer`'s point (tools/replay `plan::new_player_point`).
+    new_players: HashMap<u64, VecDeque<[f32; 4]>>,
     /// The pins' clock waits for the replay's `populate::pinned::start_clock` instead of starting
     /// with the first player in game (a replayed window's players join before it opens).
     pub hold_clock: bool,
@@ -148,6 +154,7 @@ pub struct SpawnPins {
     pub plants: crate::farming::pins::PlantPins,
     pub chickens: crate::deployable::farm::pins::ChickenPins,
     pub conveyors: crate::io::industrial::conveyor_frames::ConveyorPins,
+    pub standing: super::standing::StandingPins,
 }
 
 pub use super::action_pins::{
@@ -200,6 +207,7 @@ impl SpawnPins {
             game_lag: f.game_lag.into(),
             inventory: f.inventory,
             spawns: by_user(f.spawns)?.into_iter().map(|(u, v)| (u, v.into())).collect(),
+            new_players: by_user(f.new_players)?.into_iter().map(|(u, v)| (u, v.into())).collect(),
             hold_clock: f.hold_clock,
             live_save: f.live_save,
             uid_base: f.uid_base,
@@ -218,6 +226,7 @@ impl SpawnPins {
             plants: f.plants,
             chickens: f.chickens,
             conveyors: f.conveyors,
+            standing: f.standing,
         })
     }
 
@@ -231,6 +240,11 @@ impl SpawnPins {
         if let Some(q) = self.spawns.get_mut(&userid) {
             q.pop_front();
         }
+    }
+
+    /// `userid`'s next pinned `SpawnNewPlayer` point, consumed.
+    pub fn take_new_player(&mut self, userid: u64) -> Option<[f32; 4]> {
+        self.new_players.get_mut(&userid)?.pop_front()
     }
 
     /// The next pinned launch rotation, consumed.

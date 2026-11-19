@@ -70,6 +70,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         }
         Kind::Windmill(w) if !info.for_disk => (io.generic_float1, io.generic_float2) = (info.time, w.server_wind_speed),
         Kind::Hbhf(h) => io.generic_int1 = h.range,
+        // SeismicSensor.Save
+        Kind::Device(rsf_io::device::Device::Seismic(s)) => io.generic_int1 = s.range,
         Kind::Liquid(x) => {
             if let Some(v) = x.catcher.as_ref().and_then(|c| rsf_io::catcher::save_generic_float1(c, info.for_disk)) {
                 io.generic_float1 = v;

@@ -3,6 +3,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_io::graph::{IoType, Node, Slot};
+use rsf_io::device::Device;
 use rsf_io::kind::Kind;
 use rsf_proto::generated::protobuf::{IOEntity as ProtoIo, IOEntityIOConnection as ProtoSlot};
 use serde_json::{Map, Value};
@@ -95,8 +96,9 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
         Kind::RfBroadcaster { frequency } | Kind::RfReceiver { frequency } => *frequency = i1,
         Kind::PressButton(p) => p.press_duration = f1,
         Kind::DoorManipulator(d) => d.power_action = i1,
-        // HBHFSensor.Load
+        // HBHFSensor.Load, SeismicSensor.Load
         Kind::Hbhf(h) => h.range = i1,
+        Kind::Device(Device::Seismic(s)) => s.range = i1,
         Kind::CardReader => (proto.generic_int1, proto.generic_float1) = (i1, f1),
         // PowerCounter.Load
         Kind::Counter(c) => (c.counter_number, c.target_counter_number, c.reset_target_number) = (i1, saved.generic_int3, f1 as i32),
@@ -116,6 +118,7 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
 /// port: IOEntity.ServerInit (and ElectricBattery's `DischargeQueue.Add`) — a node for a class
 /// rsf-io ports; `Spawn`'s `Init` unless a save is loading (then [`post_server_load`]).
 /// port: Sprinkler.Load
+/// port: SeismicSensor.Load
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
@@ -125,7 +128,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     let Some(fields) = p.io.clone() else { return };
     let catcher = rsf_io::catcher::is_catcher(&p.type_name);
-    let Some(mut node) = rsf_io::prefab::node_of_prefab(id, &p.type_name, &fields) else { return };
+    let Some(mut node) = rsf_io::prefab::node_of_chain(id, &p.chain, &fields) else { return };
     if let Some(tf) = world.get::<crate::entity::Transform>(e) {
         let q = rsf_physics::math::unity::euler(tf.rotation.x, tf.rotation.y, tf.rotation.z);
         (node.pos, node.rot) = ([tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]);
@@ -162,6 +165,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         load(&mut node, s, &mut proto);
     }
     let receiver = matches!(node.kind, Kind::RfReceiver { .. });
+    // SeismicSensor.Load(fromDisk): SetVibrationLevel(0)
+    let seismic = saved.is_some() && matches!(node.kind, Kind::Device(Device::Seismic(_)));
     let battery = matches!(node.kind, Kind::Battery(_));
     super::queues::host_init(world, e, &mut node.kind);
     let liquid = matches!(node.kind, Kind::Liquid(_));
@@ -207,8 +212,11 @@ pub fn server_init(world: &mut World, e: Entity) {
         if receiver && saved.is_some() {
             rsf_io::rf::receiver_signal_update(io, id, false);
         }
+        if seismic {
+            rsf_io::device::sensors::set_vibration_level(io, id, 0);
+        }
         if !loading {
-            rsf_io::conn::init(io, id);
+            rsf_io::virt::init(io, id);
         }
     });
     if liquid {
@@ -247,7 +255,7 @@ pub fn post_server_load(world: &mut World) {
         ids
     });
     for id in ids {
-        with_io(world, |io| rsf_io::conn::init(io, id));
+        with_io(world, |io| rsf_io::virt::init(io, id));
         if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
             super::door::setup_initial_door_connection(world, e, id);
         }

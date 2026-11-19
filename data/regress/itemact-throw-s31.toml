@@ -23,11 +23,11 @@ console = false
 "window.sav" = "538b6fcfed91d09017fdf12a938c4ac1ea0caebbac9d6a3c24b0137ead8764e0"
 
 [expect]
-max_differ = 43
+max_differ = 40
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 241
+max_state_diffs = 238
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -79,9 +79,7 @@ absent = [
     "rpc rpc_repairitem missing destroy 50cal.single.entity @ electrical.modularcarlift.deployed: -",
     "rpc sv_requestfile missing destroy 50cal.single.entity @ corn.entity: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing spawn item_drop @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra effect fleshbloodimpact @ -: -",
-    "rpc moveitem missing rpc rpc_triggeralarm @ -: fuelStoragePrefab loot RPC: out of fuel range",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ ptboat_turret_front: -",
@@ -117,16 +115,20 @@ absent = [
     "rpc startreload missing rpc updateditemcontainer @ minigun.entity: -",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ powergrid_fusebox_small: -",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn item_drop @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing rpc rpc_triggeralarm @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc toggledefendermode missing update @ sam_site_turret_deployed: -",
 ]
 causes = [
-    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: -",
     "ConsoleCommand missing effect small-boat-push-land @ -: fuelStoragePrefab loot RPC: vehicle refused",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: fuelStoragePrefab loot RPC: out of fuel range",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn item_drop @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn item_drop @ -: eat → #: no corpse there",
-    "ConsoleCommand missing spawn item_drop @ -: player hurt: #.# type # health #.# [player #]",
     "rpc broadcastsignalfromclient extra rpc client_startgesture @ instant_camera.entity: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc doimmediatedemolish missing destroy slotmachinestorage @ slotmachinestorage: DoDemolish rejected: CanDemolish",
@@ -134,11 +136,10 @@ causes = [
     "rpc doimmediatedemolish missing spawn metal_detector.entity @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: DoDemolish rejected: CanDemolish",
     "rpc itemcmd extra rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
-    "rpc moveitem extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing rpc cl_updatenearest @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc rpc_triggeralarm @ -: -",
-    "rpc moveitem missing rpc rpc_triggeralarm @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing rpc rpc_triggeralarm @ -: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc removeselfauthorize missing update @ playerboat_privilege: -",
     "rpc rpc_createkey missing console note.craft_add @ lock.key: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc rpc_kickpassengers extra rpc client_startgesture @ 1module_taxi: -",
@@ -159,5 +160,5 @@ causes = [
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc takephoto missing rpc client_receiveplayers @ instant_camera.entity: -",
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc toggledefendermode missing update @ sam_site_turret_deployed: -",
 ]
+accepted = ["differ 43 -> 41, state 241 -> 238, player 37171 no longer hurt (vanilla's window has no IsInterested for him); causes back are re-keys (unported rpc_triggeralarm; item_drop keyed by 37171's existing NoClip line) [fix-vehicles39-pin] — let through: cause back: ConsoleCommand missing spawn item_drop @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]; cause back: rpc moveitem missing rpc rpc_triggeralarm @ -: fuelStoragePrefab loot RPC: out of fuel range"]

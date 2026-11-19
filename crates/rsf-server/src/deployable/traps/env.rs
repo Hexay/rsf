@@ -146,8 +146,9 @@ impl TrapEnv for WorldEnv<'_> {
         radius_damage(self.0, &p);
     }
 
-    /// TODO SeismicSensor.Notify: no seismic sensor is ported.
-    fn seismic_notify(&mut self, _center: [f32; 3], _vibration: i32) {}
+    fn seismic_notify(&mut self, center: [f32; 3], vibration: i32) {
+        crate::io::device::seismic_notify(self.0, center, vibration);
+    }
 
     fn is_destroyed(&mut self, ent: u64) -> bool {
         self.ent(ent).is_none()

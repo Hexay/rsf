@@ -1,13 +1,14 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles38` (from fix-vehicles37 b85cc483), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles39` (vehicles40 continues on it: origin/master d866cd88 merged in), worktree
+/srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
 
-fix-vehicles38, fix-vehicles37, fix-vehicles36: none (fix-vehicles35's trains file still applies).
+fix-vehicles39 (vehicles40 commits included), fix-vehicles39-speed, fix-vehicles38, fix-vehicles37, fix-vehicles36: none (fix-vehicles35's trains file still applies).
 
 fix-vehicles35: `out/truth-stage/veh35/trains.1000.12345.json` → `out/truth/26139947/trains.1000.12345.json`
 (TrainDump; without it workcarts keep their spawn-point pose).
@@ -119,6 +120,285 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     too (the convar is `heli.lifetimeminutes`): both keep 30 min, not a cause.
 
 ## Open (in the brief's order)
+
+- vehicles45 (origin/master merged in; accepts: life-seconds-s2, itemact-throw-s31):
+  - life-seconds-s2 33 (CooldownHack spear, #105 at 87 s): not a ServerFall bug. The window's own
+    probes (22750 = ours 22736) match ours' `+rsf.trace` bit for bit: RespawnAt y 1.186356,
+    ServerFall in the respawn frame (a 124 ms frame: num 0.099999905, so same Time.time),
+    ApplyFallDamageFromVelocity -1.2262489, MovePosition y 1.1715589, then the tick's
+    UpdateEstimatedVelocity dt 0.13049224 back to 1.186356; the other two respawn falls match too
+    (22968's y 0.07012114 vs 0.07012126, a SphereCast ulp). The trial revert falls a 16 Hz step
+    late, i.e. off vanilla; its 32 was luck. Accepted on that evidence.
+  - itemact-throw-s31: car 38330 (spawned 969.407 into the deployables at ~695,4,-682) rises
+    0.63-0.675 m per 1/16 s step: Unity's default `maxDepenetrationVelocity` (10 m/s; nothing
+    sets it for cars), i.e. a depenetration push that leaves `linearVelocity` near 0. Ours reads
+    the pose step (`GetSpeed` 2.35 at step pt 45.7028), turns the front trigger on, and its box
+    takes 37171; from the next step the box is above his head. Vanilla entered him into some
+    trigger in that step (`OnEntityEnter` 969.7778 = pt 45.7022) but never ran `IsInterested`
+    on him (2 records in the window, none his), and an enter's first `OnTick` runs in its frame.
+    Fix: `hurt_pins::player_may_enter`: a speed-toggled trigger takes a new player only where
+    vanilla's `IsInterested` took that user within the step (pins `hurt_enters`) or the probe was
+    capped (new pins `hurt_capped`). 43/582/241 → 41/582/238, 37171 unhurt; causes back =
+    re-keys (unported `rpc_triggeralarm`; an item_drop now keyed by 37171's NoClip line, present
+    before too). Accepted.
+  - Wave 20261119-090642: combat3-groundwatch-s40 (probes≠ 2906→2918) and
+    social2-lootcountdowns-s23 (281→284) moved by 654f3d5e's `STEP_STAMP_LAG`: riderless gun
+    37120 on moving Ballista 37119 runs pinned `GunTicks` aimed along the owner's pose, which the
+    lag applied up to 10 ms early (ClampYaw targetYaw runs: vanilla f758×5 f512×4, base the same,
+    lagged f758×4). Lag 0 restored both; now tracks with `GunTicks` take poses at the stamp, the
+    rest keep the lag (clocks3/worlditem/phase-terrainslice unchanged). Found by diffing ours'
+    probe.jsonl Ballista records base vs merged, then a lag-0 trial build.
+  - Tools: `replay probes` on the window and on ours' `trace.jsonl` answered both (ServerFall
+    chain; IsInterested/OnEntityEnter); `replay watch` + pins.json `vehicle_tracks` gave the car's
+    poses. Missing: `OnEntityEnter` records don't name the trigger (or its host), so which
+    trigger vanilla's 37171 enter was is inferred; `firstdiv`'s window mode needs a watch.jsonl
+    for values.
+
+- vehicles44 (origin/master 49d2fc60 merged in; no accepts):
+  - msgs-holster-s36 36/256 → 35/244 (master 35/255). Cause: vanilla's `GetSpeed` is
+    `linearVelocity`·forward at the step's start (0 when `ModularCar.DetermineIfStationary`: pose
+    unchanged since the last FixedUpdate); a spawn pop's depenetration moves the body without
+    leaving that velocity, ours reads the pose step. Repro r1 (out/botfarm/veh44/r1, probe
+    `GroundVehicle.GetSpeed` ret): the car pops 4.48 → 4.81 and tilts; speeds -0.41, 1.25, -0.20,
+    -0.85, 0.17… while the pose steps say +0.92 m/s at step 2; rear never on, no enters. What
+    popped it: the window's deployables inside its footprint (window.sav = window.end.sav there:
+    SAM site 36791 at 1.5 m, confetti cannons, woodboxes, slot machine, mortar patterns; scratch
+    decoder veh44/savnear.py). r26's 3-bot stack never stood at spawn time: bots join ~2.5 s
+    apart and run the script on their own clocks (bot 0 spawned the car before 1/2 arrived);
+    car-calf.txt now waits for them and spawns the cluster first. Not reproducible as a port
+    (no rigid body), so a pin: `hurt_npc_enter_times` (every non-player `OnEntityEnter`, window-
+    spawned included; tools/replay probe_hurt.rs) — a speed-toggled trigger takes a new NPC only
+    in a step where vanilla entered one (`hurt_pins::npc_may_enter`). One-sided: never refuses an
+    enter vanilla made. Players are not gated (no case seen).
+  - Batch 37 (wave-attrib +1s on fix-vehicles39-pin): clocks3-loot-s30 / worlditem-spoil fixed
+    (654f3d5e): a step's pinned poses are stamped ~6 ms after it (clocks3 heli 32037: enter
+    55.2801, vanilla kill +3 ms, pose 55.2859), so ours' same-frame `OnTick` kill saw the pose
+    before (attackerDistance 0.7995 vs vanilla's 0.8095: the heli's 1 cm x jitter); poses within
+    `STEP_STAMP_LAG` (10 ms) now apply in a stepped frame. Also phase-terrainslice-s1 55 → 51.
+    Not vehicles44: life-seconds-s2 (33, CooldownHack spear) comes from vehicles40's ServerFall
+    late-invoke slot (96f6e27e): trial revert → 32/30 causes = base; first divergence player
+    22736 y 1.5 cm at frame 321 (`firstdiv` A/B). The slot is a measured port, kept; open.
+    itemact-throw-s31: a cause re-key only (same 43/582/241/41; the unported `rpc_triggeralarm`
+    at #31 is keyed by the nearest validate line). Underneath, car 38330's front trigger hurts
+    player 37171, which vanilla never did (window end health 58.28; master 48.87 = one 9.41 hurt,
+    branch 16.91 since 654f3d5e): open, no accept (ours matches vanilla on neither side).
+  - Tools: the window's probe.jsonl named the car (42463, not 42295: that is a BatteringRam)
+    and, through `GroundWatch.OnPhysicsNeighbourChanged` at the spawn, the deployables around
+    it; bot.log timestamps showed r26's staggered bots. No tool lists a .sav's entities near a
+    point (needed a scratch protobuf decoder); `spawndiff` needs det-spawns.
+
+- vehicles43 (origin/master 2e48c23f merged in; no accepts):
+  - siege-wire-s4 99 → 90 (= master; Regress-Accept for 5 re-keyed causes: master and ours
+    have the same 90 differing entries with identical missing/extra actions, the causes moved to
+    other reason lines with vehicles39's 60 ms earlier repel enters; 24124's death in #46 is
+    master's divergence too: vanilla's corpse is gone by 29.49, both kill at ~29.85-29.91, no
+    window probe to time vanilla's enter). The 9 extra differs and the cause back (too_far on the hazmat
+    destroy) are one event: master's scrap heli (vanilla uid 34017, ours 34023, spawned 80.42 at
+    -37,31,-60.8) kills player 33063 at 80.59; ours never did, so his later ticks ran too_far.
+    The heli's kill triggers read `Track::velocity_before`, made for master's one-step overlap lag;
+    vehicles39 moved the overlap to the step itself, so a fresh heli's triggers came on one pose
+    late (velocity_before is None at the first pose) and 33063 had walked from 2.75 m to 3.3 m
+    off the box centre (half-length 2.28 m). Fix: the heli reads `Track::velocity` (the last
+    recorded move = the `linearVelocity` the step's FixedUpdate sees); `velocity_before` removed.
+    Evidence: ours' RSF_WATCH (ids 34023,33063) poses + truth box; master vs ours server.log.
+  - msgs-holster-s36 still 36/256 (master 35/255): the lead is disproven. Test: hurt boxes at the
+    post-step pose (the pinned pose stamped before the next step) still took calf 40508 at the
+    same step, and moved car 42295's repel scene (+38624 hit, 39/262). PhysX runs trigger overlap
+    in the narrow phase before integration, so the pre-step pose (ours) is right; reverted.
+    Not the COM either: `GetSpeed` = `rigidBody.linearVelocity` (COM, `GroundVehicle.Velocity`
+    while not stationary), but for any COM height < 1.2 m the k1→k2 move stays < -1 m/s forward.
+    Not the layer matrix (truth drop-answers `collides 11` ⊇ `collides 17`). Left: vanilla's
+    rigid-body velocity after the spawn pop (depenetration moves the body without leaving
+    velocity), which the window can't show. Scene: the 3 bots stood ~0.8 m off the car's front
+    (36793 at 699.36,4.08,-679.5; 38493/38624 stacked at 700,4.04,-680; ours' RSF_WATCH). Repro
+    r25 (data/repro/car-calf.txt, one bot at 36793's spot, data/probes-carhurt.toml): vanilla's
+    car settles (|v| ≤ 0.2, both triggers off from step 2), no enters: still no bounce. r26
+    (`up --bots 3`, per-bot `only <i> teleport` to all three window spots, vanilla
+    RSF_WATCH car+calf): the identical settle trace, no IsInterested; the bots' standing spots
+    are not the pop source either (their positions in r26 not verified: check the vanilla
+    watch/tap). Open: what lifted the window's car +0.38 m at its first pose. Candidates not yet
+    tried: the bots' held items/mid-air states at 452.58, entities spawned in the window before
+    85.14 (`replay spawndiff` needs det-spawns; ours' world at 85.14 via RSF_WATCH prefab lists).
+    Without the pop, vanilla's post-pop `linearVelocity` can't be measured, and the entry stays
+    one calf-health row over master (no reachable pin: the window has no body probe).
+  - Goal 2 (oil-rig RHIBs, scoped, not built): BoatAI logic is already ported
+    (`spawn_group/boat_ai/`, `spawn_group/boat.rs`, EVENTS.md: oil-rig boats "ported"); only the
+    rigid body is missing (`boat_ai::steer` → `engine/boat.rs` `boat_ai_input` stores
+    steer/gas; fuel burn in `rsf-vehicle/src/boat.rs`). Vanilla chain: `BaseBoat.RunAIDriverTick`
+    → `BoatAI.OnTick` (RunGlobalMethods: EnsureHasFuel, AvoidObstacles raycasts, RunThink; state
+    Update; steer/gas) → `MotorRowboat.VehicleFixedUpdate` → `BaseBoat.VehicleFixedUpdate`
+    (`ApplyCorrectionForces` PID torque + water-height force, thrust `AddForceAtPosition`,
+    `UpdateDrag`, `Buoyancy` per-point forces). A contained port = buoyancy points (prefab data,
+    not in truth yet), drag/thrust/PID, an integrator, water/terrain contact, ~600–900 lines;
+    it would move the boats and give the plugin counts (183 = `EnsureHasFuel` → `AddFuel` under
+    50, gated by sleep/`HasCloseConnections`/`AI.move`; zone enters need positions over time) but
+    not bit-exact trajectories (raycast hits, arrival times and Random draws drift without
+    PhysX). The plugins43 comparison is a live run (no replay pins), so pinning poses is no
+    option there. Recommend: wait for the PhysX vehicle stage (research/physx-stage14-vehicles.md)
+    unless approximate counts are wanted.
+  - Tools: `statediff --ab` named msgs-holster's one moved row (calf 40508 health) at once.
+    `firstdiv` (window mode) on siege-wire named only a frame-0 loot draw surplus (the window has
+    no det-spawns/watch/probes). `spawndiff` needs det-spawns (windows lack it). RSF_WATCH's
+    `time=` filter matched nothing in a window (ours' tt runs ~+506 s off pins; use ids only).
+    The watch save decoder is still a scratch script (veh42/watchpos.py): a `statediff --watch
+    --series` over ours alone (no vanilla side) would replace it. `+rsf.trace` can't name
+    entities, so a temporary debug line was the only way to see per-trigger occupants.
+    The build queue held non-merge builds ~1 h behind a merge wave; a queued locked.sh blocks on
+    the lock it picked even when the other slot frees.
+
+- vehicles42 (ced63067 fixes, aac4bd26 docs; no accepts; master not merged in, origin/master is 2e48c23f):
+  - drops-backpack-s21 state 721→716 (master 718): vanilla's cow 36723 (spawned in the window)
+    left the repel trigger in the step 22729 entered; 22729's `IsInterested` 4 ms after its enter
+    (423.5404) shows `OnObjects` restarting `OnTick`, so its 2nd tick (424.540, 1.004 s) hurt it.
+    Ours swapped the two in one step without emptying, keeping the cow's tick phase. Fix:
+    `hurt::frame` cancels the ticks when the leaves empty a trigger, before the enters.
+  - clans-results-s33 state 232→215 (= master): boar 29124's pinned track (pins.json `animals`) has
+    a 19.1 s gap (24.98–44.09, no viewer). Ours held it inside the box (67 steps in a row, the debug
+    occupancy log) and killed it. Vanilla's boar kept the ~0.31 s enter+tick cycle all window
+    (331 pairs, max gap 0.345 s): `TriggerPlayerForce` pushes it out (`BaseNPC2.ApplyInheritedVelocity`
+    → `RustNavMeshAgent.Move`, not ported) and its brain walks it back. Where pinned, the sawtooth
+    shows in its poses (+0.27 m jumps every ~0.31 s). Fix: pin `hurt_npc_enters` (tools/replay
+    `probe_hurt::npc_enters`: an `OnEntityEnter` + `IsInterested` ≤ 10 ms later, non-player,
+    not window-spawned); ours re-enters such an NPC it holds. Ours' pinned stretches still hold the
+    boar 2–4 steps per cycle vs vanilla's 1–2 (possibly the NPC47 clock offset; not measured).
+  - msgs-holster-s36 36/256 (master 35/255) open: an admin `entity.spawn car_2mod_01` (#163,
+    vanilla 452.584 wall = pins 85.14) lands on something, bounces (+0.38 m, then -0.3 m back:
+    3 pinned poses 85.174/85.238/85.301), killed at #164. Ours: the rear trigger is on at the step
+    at pins 85.2975 (velocity = pose diff k1→k2, -4.9 m/s along forward) and calf 40508 (layer 11,
+    in the mask 0x40020800) overlaps the box at all 4 steps. Vanilla has no `OnEntityEnter` at all
+    in the car's life. Unproven lead: `hurt::frame` runs before `track::frame` and the poses are
+    stamped ~3 ms after the step, so ours' boxes sit one pose behind vanilla's post-simulate overlap
+    (k3 moved the rear box ~0.2 m away from the calf). Repro `data/repro/car-calf.txt` +
+    `data/probes-carhurt.toml` (r1): same spawn, calf in place. The car settles without bouncing,
+    and neither side has enters. Measured: at the spawn step both front/rear are `activeSelf` true at
+    `VehicleFixedUpdate` start and SetActive(false) before the step. Next: find what the window's
+    car hit (window.sav entities within 3 m of 697.8,-676.94), add it to the repro, read the
+    per-step `linearVelocity` from the probe file and compare the rear box at k2 vs k3.
+  - siege-wire-s4 99 (no probes): not started. Cause back: AntiHack too_far on a
+    hazmat_youtooz destroy. Same car-spawn-onto-player scene: reuse car-calf.txt with the player.
+  - Tools: the window's probe.jsonl (vanilla enters/ticks per NPC) + a temporary `veh42` debug
+    target in `hurt_volume::occupants` (host, box, refs, sim and pins time; removed) answered
+    clans and drops. `+rsf.trace GroundVehicle.GetSpeed` gave no ret and no time (all
+    t=1800000000, v={}), and no entity, so it was useless for speed. ours' RSF_WATCH + a
+    scratch decoder gave the boar/car poses. `statediff --watch` (fix-tool8) on the repro paired
+    frames but showed ours' car first at vanilla tt +84 ms (spawned late, or the clock offset).
+    `statediff --ab` named the moved rows (boar corpse extra, the id shift after it).
+    `OnEntityLeave` is not in probes.auto.toml: windows never record leaves.
+
+- vehicles41 (batch 25 attribution of 905690c6; origin/master a71550cc merged in; no new accepts):
+  - phase-terrainslice-s1 (now = master 55/533): a car spawned next to a player. Vanilla probe:
+    spawn 381.986, `TriggerBase.OnEntityEnter` 382.042 (the first step after the spawn), OnTick
+    382.046 (DamageDelay skip), hurt 30 at 383.046, AdminKill 384.015, 31 ms before the third
+    tick. vehicles39's in-step enter put ours' enter 27 ms after the spawn and the third tick
+    before the kill (player died); base's one-step lag was right by luck (+90 ms). Two causes:
+    (1) Unity runs FixedUpdate's trigger callbacks before Update's messages: `hurt::frame` now
+    runs in Inbound before `dispatch` (a car spawned in a step's frame is entered at the next
+    step); (2) the 16 Hz grid's phase in windows without bodies was arbitrary: tools/replay
+    `probe_grid.rs` adds vanilla's step records (depth-0 `TriggerBase.OnEntityEnter/Leave`,
+    `TriggerPlayerForce.ProcessContentsFixed`) to `fixed_grid`. Either alone leaves it at 129–131.
+  - turret-hostile-s7 48/173 (master 49/177) and rotport 163 better; deaths4 95/432 (vehicles40's
+    accept).
+  - Still worse vs master (G2 binary out/veh41/replay-g2):
+    - clans-results-s33 state 215→232: boar 29124 (Gen2) in a parked car's PlayerRepelTrigger.
+      Vanilla takes it (331 `IsInterested` 29124 true) but it re-enters every 5 steps (662
+      OnEntityEnter, ticks 0.3125 s apart, each one inside DamageDelay), so it is never hurt
+      (no OnDied). Ours' pinned boar stays inside and dies at its third tick (60). Not
+      `RemoveInvalidEntities` (its ClosestPoint is 0.43 m from the trigger pivot). Why vanilla's
+      boar leaves every 5 steps is unknown: next, a repro probe of `TriggerBase.OnEntityLeave` +
+      `OnTriggerExit` stacks with a boar parked in a car's repel box.
+    - drops-backpack-s21 state 718→721: vanilla hurts 22729 at the repel trigger's 2nd tick
+      (424.540); ours' 2nd tick (36.12) hurts no one of its 4 occupants. `+rsf.trace` can't name
+      the occupant (Entity params aren't recorded): next, trace with a net-id param.
+    - msgs-holster-s36 36/256: extra PlayerHurtRearTrigger hit on 40508 (host 42463) at 85.99;
+      vanilla never `IsInterested` 40508 (probes end 461.7, check the window covers it).
+    - siege-wire-s4 99 (no probes): same car-spawn scene; player 24124 dies at 29.85, vanilla's
+      corpse is gone by #46 (29.49), so vanilla's player likely died earlier. Needs a probed run.
+  - Next (main, 2026-11-19; keep the NPC-occupant half, measure each, no reasoned accepts,
+    commit each fix with its entry's score), in order:
+    1. clans boar 29124: why vanilla's boar leaves every 5 steps. Compare its pinned positions
+       with the trigger bounds on vanilla's leave steps (probe/tap); `statediff --ab` (fix-tool8,
+       build from /srv/agents/work/rf-tool4) master run vs ours for the rows that moved. Pins
+       outside the box on leave steps = ours' trigger test or bounds wrong.
+    2. drops-backpack: name the occupant of the repel trigger's 2nd tick (36.12).
+    3. msgs-holster: why ours takes 40508 into the rear trigger (layer / interest mask).
+    4. siege-wire last (no probes).
+    Runner: scratchpad veh40-one.sh `<entry> <out> "+rsf.trace <toml>" <bin>`; G2 bin =
+    out/veh41/replay-g2 (= d411ac52).
+  - Tools: `replay firstdiv` named each window's first moving stream (kills/takes), but its draws
+    stream flags a pure line-number shift (`loot/mod.rs:154` vs `:155`) as the first divergence.
+
+- vehicles40 (1 Regress-Accept: deaths4-sleeperwound-s23, the vehicles39 re-pairing's 10 causes back):
+  - Respawn timer (social2-poi-s38 conn 1 #76). Tools: `+rsf.trace` with `stack` on RespawnAt /
+    ServerFall / MovePosition / UpdateNetworkGroup / SendNetworkGroupChange (ours) vs the window's
+    probe.jsonl (vanilla). Vanilla's ServerFall (StartSleeping's `InvokeRandomized(ServerFall, 0, …)`)
+    runs 3–4 ms after RespawnAt, same frame; its MovePosition starts the 5 s group invoke. Ours ran
+    `server_fall::update` in the 16 Hz Network schedule. Now in the late-invoke slot: ServerFall
+    times match vanilla's probe to 1–3 ms (35.8017 vs 35.8046, 16.3078 vs 16.3086, 43.5851 vs
+    43.5866). No score moved (10 respawn/sleeper entries). The "extra own GroupChange" was a
+    misread: vanilla's tap sends it too (35.802, one message to 3 conns).
+  - Still open: `update_network_groups` fires on the 16 Hz grid, so conn 1's group change lands at
+    40.858 (vanilla 40.8068 = due + 2 ms). Moving it to the late slot too
+    (out/veh40/groups-per-frame.full.patch; binary out/veh40/replay-B) gives 40.8052 / 35.5588
+    (vanilla 35.5603) and s38 differ 53→47, inv3-lifestory 30→26, woundroll 30→28, ramupdate
+    135→117, ramleave 25→23. But: s38 state 300→303 (the idmap pairs vanilla 40919 and 42681 both
+    to ours 43043), antihack3-utf8tp "server_requesttrees missing spawn player" back, and differ
+    +1 on combat4-hurtparent-s16 (#137 extra bardoors destroy/spawn), deaths2-carrepel-s31,
+    hurt-fire-s33. The same holds under `RSF_REGRESS_FRAME_GRID=1` except hurt-fire, so frame
+    phase is not the whole cause.
+  - combat4 #137 traced (`+rsf.trace` stacks, ours A = master bin vs B, vs the window's tap/probe).
+    The group/destroy messages are identical between A and B except one ordering flip. Player
+    33353 (0x8249) respawns:
+    - Vanilla: RespawnAt at 74.7245 wall, ServerFall + MovePosition at 74.7624/74.7630, and the
+      5 s invoke's GroupChange at 79.8120, i.e. 5.049 s after the MovePosition. The bar door
+      0x8703 (StabilityCheck kill) is destroyed at 79.7666, before the GroupChange, so conn …344
+      doesn't get that destroy.
+    - Ours B: RespawnAt, ServerFall and the schedule all at 74.8558, the invoke at 79.8597
+      (+5.004 s), the door's destroy at 79.8697, after it. So conn 2 gets 2 extra destroys and 1
+      spawn.
+    - Ours A only got it right by luck: the 16 Hz grid fired at 79.875.
+    - The gap is vanilla's due being +45 ms later on the wall clock: the invoke runs on Time.time,
+      which lags wall time in botfarm windows (memory time-time-lag). It is not a different rule.
+      Under `RSF_REGRESS_FRAME_GRID` it remains, so check whether the grid's frame times carry
+      vanilla's Time.time for the respawn frame. The utf8tp cause and the s38 idmap double-pair
+      (vanilla 40919 + 42681 → ours 43043) are not traced yet. Probably the same ordering class
+      (a group change landing just before or after a spawn or destroy), but unverified.
+  - populate/pinned.rs split: pin placement is now `populate/pin_spawn.rs`.
+  - Trains `TryFindTrackNear` (train_track.rs `find_track_near`), read from the decompile, not
+    measured: vanilla never tests `distance <= maxDist`. Its candidates are the splines found by
+    `GetComponentsInParent` from Terrain-layer (65536) colliders in
+    `OverlapSphere(pos, maxDist)`, and of those the nearest wins with a strict `<`, in overlap order.
+    Ours filters by distance over every spline. A real port needs to know which colliders belong
+    to which spline. Neither trains.json (spline `path` only) nor the WRLD bake (statics have
+    owner 0, no instance id) records that. Next: TrainDump could write each spline's Terrain-layer
+    collider bounds (truth stage under out/truth-stage/, explicit world), then do the overlap
+    against those. Dropping the filter alone would be wrong, so it is not done. No corpus window
+    tells the two apart (npcw1 has one candidate spline).
+
+- vehicles39 (no Regress-Accept; deaths4-sleeperwound-s23 95/432 vs master 99/445,
+  rotport-canrotate-s36 163 = master):
+  - fix-vehicles39-speed: `children::parented_children` (only parent-linked entities, cached
+    query) for `car::children` / `child_storage`: attacked-fireball user 101.9 → 21.3 s,
+    inv3-lifestory-s14 132.2 → 28.4 s, outputs byte-identical.
+  - deaths4 ram cause: not DamageDelay. Wolf 26468 (wolf2, unsaved pin) entered the ram's
+    `PlayerRepelTrigger` (`interestLayers` = AI + Player_Server, `ignoreNPC` false) at fixed
+    step 734.0 and set the `OnTick` phase (IsInterested 26468 at probe 18.091; 34408's first tick
+    19.071 is inside its 1 s DamageDelay). Ours took players only. Now: NPC occupants
+    (`hurt_volume::interested`, `npcMultiplier`, no Flesh on Gen2), `DoTick` reschedule, and no
+    one-step overlap lag (vanilla's enters land in the step; the lag put wolf + players one step
+    late). 20 vehicle/hurt entries unchanged or better with the lag gone.
+  - rotport crate 30502: not a saved crate. Junkpile crates are unsaved (`BlockSpawnedEntitySaving`;
+    not in window.sav), but its pager's held entity 30506 is saved. Pin `held` (tools/replay
+    probe_held.rs: saved uids in an unsaved pin's probed `Kill` cascade) → `loot::unsaved_held`
+    kills them in the crate's `on_destroy`. Its rolled contents stay unseedable (not compared).
+  - Next (vehicles40; 1–3 done, see the vehicles40 bullet):
+    1. When batch 24 lands, merge origin/master into fix-vehicles39 and re-check deaths4,
+       rotport and social2-poi-s38 scores.
+    2. Goal 3: the player's 5 s `UpdateNetworkGroup` invoke must start in the respawn frame
+       (social2-poi-s38 conn 1 #76; vanilla 35.80, ours 35.858 + an extra own GroupChange). See the
+       vehicles38 bullet below; code: entity/respawn.rs `RespawnAt`, entity/network.rs. Try
+       master's `RSF_WATCH` / `replay statediff --watch` and probe `stack`/`callees`/`when` /
+       `+rsf.trace` before writing temporary traces.
+    3. Split populate/pinned.rs (304 lines, over the 300 limit).
 
 - vehicles38 (1 Regress-Accept: social2-poi-s38):
   - s38 73 vs 55: per-action diff (d56efcde vs b85cc483 binaries) = 18 heli-death rows, not sinks
