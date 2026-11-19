@@ -144,7 +144,10 @@ time, ~9 µs per record; before the "Hot" excludes 1.6 % and 8.4 M capped calls.
   prints `== probes: N of M config fns armed; unarmed: …` — a probes≠ of 0 means nothing for the
   unarmed ones.
 - rsf-io's graph ports record through `probe::io_sink` (`Io::probe`, attached in `io::with_io`).
-  A `traced` site that computes its name lists it in `rsf_io::trace::COMPUTED`.
+  A `traced` site that computes its name lists it in `rsf_io::trace::COMPUTED`. `this.<field>`
+  watches read the node's modelled fields (`rsf_io::vector::fields::fields`, vanilla names;
+  `Sink::enter_this`); a field the node doesn't model is null. `when.prefab` fails on them (no
+  prefab on the node).
 - Two more ways in. `probe::call(world, "Type.Method", |w| Site {..})` + `probe::ret` for full control
   (watch paths, ent/user from components). Or `#[crate::probe::port(..)]` on the `/// port:`
   function (proc macro `crates/rsf-port`): records every parameter that converts

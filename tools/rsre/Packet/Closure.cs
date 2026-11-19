@@ -123,7 +123,8 @@ internal sealed class Closure
         return null;
     }
 
-    private IEnumerable<MethodDefinition> Callees(MethodDefinition m)
+    /// <summary>Distinct Assembly-CSharp callees of the method and its folds, plus (<paramref name="overrides"/>) the system's overrides of virtual ones.</summary>
+    public IEnumerable<MethodDefinition> Callees(MethodDefinition m, bool overrides = true)
     {
         var seen = new HashSet<MethodDefinition>();
         foreach (var body in _b.WithFolds(m).Where(x => x.HasBody))
@@ -133,7 +134,7 @@ internal sealed class Closure
                 || ins.Operand is not MethodReference r || LoadedBuild.TryResolve(r) is not { } d) continue;
             if (d.Module.Assembly.Name.Name != GameAssembly || IlHasher.IsGenerated(d)) continue;
             if (seen.Add(d)) yield return d;
-            if (!d.IsVirtual || ins.OpCode.Code == Code.Call) continue;
+            if (!overrides || !d.IsVirtual || ins.OpCode.Code == Code.Call) continue;
             foreach (var o in _overrides[Signature(d)].Where(o => o != d && Inherits(o.DeclaringType, d.DeclaringType)))
                 if (seen.Add(o)) yield return o;
         }

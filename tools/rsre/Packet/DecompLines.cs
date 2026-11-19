@@ -14,11 +14,34 @@ internal sealed partial class DecompLines(string buildDir)
 
     public string? Find(MethodDefinition m)
     {
+        var (rel, _, at) = Locate(m);
+        return rel is null ? null : at is { } i ? $"{rel}:{i + 1}" : rel;
+    }
+
+    /// <summary>Lines from the declaration to its closing brace (or an expression body's <c>;</c>); null when not found.</summary>
+    public int? BodyLines(MethodDefinition m)
+    {
+        if (Locate(m) is not (_, { } lines, { } start)) return null;
+        var depth = 0;
+        var opened = false;
+        for (var i = start; i < lines.Length; i++)
+        {
+            var l = lines[i];
+            if (!opened && l.Contains("=>") && l.TrimEnd().EndsWith(';')) return i - start + 1;
+            depth += l.Count(c => c == '{') - l.Count(c => c == '}');
+            opened |= l.Contains('{');
+            if (opened && depth <= 0) return i - start + 1;
+        }
+        return null;
+    }
+
+    private (string? Rel, string[]? Lines, int? At) Locate(MethodDefinition m)
+    {
         var outer = m.DeclaringType;
         while (outer.DeclaringType is not null) outer = outer.DeclaringType;
         var ns = string.IsNullOrEmpty(outer.Namespace) ? "" : outer.Namespace + "/";
         var rel = $"src/{m.Module.Assembly.Name.Name}/{ns}{StripArity(outer.Name)}.cs";
-        if (Lines(rel) is not { } lines) return null;
+        if (Lines(rel) is not { } lines) return (null, null, null);
 
         var start = TypeStart(lines, m.DeclaringType);
         var name = m.IsConstructor ? StripArity(m.DeclaringType.Name) : m.Name;
@@ -32,9 +55,9 @@ internal sealed partial class DecompLines(string buildDir)
             if (i > start && TypeDecl().IsMatch(lines[i]) && Indent(lines[i]) <= Indent(lines[start])) break;
             if (!pattern.IsMatch(lines[i]) || IsUse(lines[i], prop.Success ? prop.Groups[2].Value : name)) continue;
             first ??= i;
-            if (prop.Success || ParamCount(lines[i], name) == m.Parameters.Count) return $"{rel}:{i + 1}";
+            if (prop.Success || ParamCount(lines[i], name) == m.Parameters.Count) return (rel, lines, i);
         }
-        return first is { } f ? $"{rel}:{f + 1}" : rel;
+        return (rel, lines, first);
     }
 
     private string[]? Lines(string rel)

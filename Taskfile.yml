@@ -36,6 +36,11 @@ tasks:
     deps: [rsre:build]
     cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll surface {{.PROTO_BUILD}} --check']
 
+  port:queue:
+    desc: 'unported, census-called callees first, e.g. task port:queue -- electricity, -- IOEntity.UpdateOutputs, -- --ready (tools/rsre/README.md § queue)'
+    deps: [rsre:build]
+    cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll queue {{.PROTO_BUILD}} {{.CLI_ARGS}}']
+
   modscan:
     desc: 'Oxide plugin / Harmony mod API usage → out/modscan/usage.json + tables.md (sources: tools/modscan/fetch.sh; research/12-mod-compat.md)'
     vars:

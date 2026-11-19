@@ -85,6 +85,24 @@ fn fuel_generator_powers_a_lamp() {
     assert!(!io.n(1).has(ON) && !io.n(2).has(RESERVED8), "dry: off");
 }
 
+/// Paddling pool (maxStackSize 500): its own class, no power draw; FilledUp (Reserved4) set by
+/// the add that fills it, not by a later merge into the stack.
+#[test]
+fn paddling_pool_filled_up() {
+    let Some(all) = truth() else { return };
+    let mut io = Io::default();
+    io.nodes.insert(1, node(&all, "paddlingpool.deployed.prefab", 1));
+    io.nodes.insert(2, node(&all, "abovegroundpool.deployed.prefab", 2));
+    assert_eq!(io.n(1).ty, "PaddlingPool");
+    assert_eq!(io.n(1).kind.consumption(), 0);
+    rsf_io::liquid::set_item(&mut io, 1, Some(("water".into(), 500)));
+    assert!(io.n(1).has(rsf_io::graph::RESERVED4));
+    rsf_io::liquid::set_item(&mut io, 2, Some(("water".into(), 300)));
+    rsf_io::liquid::set_item(&mut io, 2, Some(("water".into(), 2000)));
+    assert!(!io.n(2).has(rsf_io::graph::RESERVED4), "a merge runs no OnItemAddedOrRemoved");
+    assert_eq!(rsf_io::pool::fill_level(&io, 2), 1.0);
+}
+
 /// Seismic sensor: powered, a vibration within range + 0.5 m turns it On at that level for 3 s;
 /// a sensor ranged 5 ignores one 10 m off; unpowered, nothing.
 #[test]

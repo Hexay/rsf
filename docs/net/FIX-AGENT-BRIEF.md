@@ -20,6 +20,8 @@ Shared rules for agents fixing botfarm triage causes. The task prompt names the 
    (docs/net/PROBES.md). Don't guess between full runs.
 3. Fix ours (`/// port: Type.Method` on ported fns, `#[port]` where cheap). Re-run the repro until
    that cause is gone from the window; check other windows of the same cause.
+   Porting new vanilla methods: take them from `task port:queue -- <system|Type.Method>` in its
+   order (callees first; `--ready` = all callees ported), never inline an unported callee it lists.
 4. A cause needing a large unported system: port the observable part only if bounded; otherwise
    write it up (what vanilla does, size) in your report instead of half-porting.
 
@@ -52,6 +54,9 @@ and run repro against it with its own port (pick from 29100 + 20·k, k unique to
   "<reason>" <names>` — never a blanket loosen — and put each in that commit's message as a
   trailer `Regress-Accept: <entry>: <reason>`: the merge driver keeps master's lower ceilings and
   `tools/merge-wave.sh` re-applies the trailers on the merged tree (REPLAY.md § Merging).
+- A new pin section or pinned method goes in `data/pins.toml`; each method added there needs a
+  trailer `Pin-Add: <Type.Method>: <why it can't be seeded>`, else fixgate's `pins` stage fails
+  (REPLAY.md § Pins ratchet). Unpinning is progress: drop the method from the file.
 - Parallel agents share one memory scope, and each rsf-server rustc takes 1–2.4 GB: take the
   shared locks as § Locks says; cargo at `-j 4`, ≤6 replays at once (fixgate's `regress run -j 6`); `vanilla` has 2 slots. Five concurrent builds swap
   for 1 h+; serialized, each takes minutes. The session scratchpad is tmpfs (counts as RAM):
@@ -74,7 +79,9 @@ gate deadlocked for 6.6 h on 2026-11-07 when `tools/botfarm-replay.sh`, which lo
 ran under a hand-written `flock -o out/regress/.gate.lock`). locked.sh runs the command directly
 when an ancestor holds that lock (found in `/proc/locks`, so a raw outer `flock` counts too), and
 while it waits prints the holder's pid, age and command every 5 min. Waiters queue FIFO in
-`out/.locks.queue/<lock>/` (merges first) and the head takes whichever slot frees first. `task regress`,
+`out/.locks.queue/<lock>/` (merges first) and the head takes whichever slot frees first. While a
+merge builds, other builds wait; during its regress they get the first build slot only, and gate
+requests wait for the whole merge. `task regress`,
 `task rebank`, `tools/botfarm-replay.sh` and `tools/merge-wave.sh` lock themselves: call them
 bare, or under locked.sh, both are safe. Hangs can't hold the gate: `regress run` kills an entry's
 replay after `--timeout S` (default 600, reported ERROR), botfarm-replay.sh after `REPLAY_TIMEOUT`
@@ -84,7 +91,10 @@ replay after `--timeout S` (default 600, reported ERROR), botfarm-replay.sh afte
 
 Edit/Write tools for all file edits (no sed -i/perl/python/heredoc rewriting). Never `cargo fmt`.
 Comments only when non-obvious. Files ≤ 300 lines. No Claude attribution in commits. Background
-anything > 60 s; `-j 4`. Absolute paths, no `cd X &&` prefix.
+anything > 60 s; `-j 4`. Absolute paths, no `cd X &&` prefix. To wait: end your turn (the
+background job notifies you), or run an `until …; do sleep N; done` wait as Bash with
+`run_in_background` and end your turn. Not Monitor (bash-guard blocks its loops), no foreground
+`tail --pid` polls, no `echo waiting` calls.
 
 ## Report (≤ 20 lines)
 

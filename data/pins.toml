@@ -1,0 +1,151 @@
+# Replay pin sections (`rsf.pins`, docs/net/REPLAY.md § Pins) → the vanilla methods each stands in for.
+# Every section the server reads has exactly one entry (`porttags pins` checks; § Pins ratchet):
+#   [pins] "<section>" = ["Type.Method", …]  (no namespace; nested Outer.Inner.Method; globs as data/systems.toml)
+#   [none] "<section>" = "<why it replaces no vanilla method>"
+# A method added here needs a commit trailer `Pin-Add: <Type.Method>: <why it can't be seeded>`.
+
+[pins]
+# gather / world (gather/pins.rs Full)
+"spots" = ["OreResourceEntity.SpawnBonusSpot", "TreeEntity.SpawnNewHotspotMarker", "TreeMarkerData.GetNearbyPoint",
+  "TreeMarkerData.TryGetClosestPoint"]
+"world" = ["SpawnHandler.InitialSpawn", "SpawnHandler.SpawnTick", "SpawnHandler.SpawnGroupTick", "SpawnHandler.*Fill*",
+  "SpawnHandler.SpawnInitial", "SpawnHandler.EnforceLimits", "SpawnGroup.Fill", "SpawnGroup.Spawn*", "SpawnPopulationBase.*",
+  "PuzzleReset.*Reset*"]
+"gives" = ["ResourceDispenser.GiveResources", "ResourceDispenser.GiveResourceFromItem", "RandomItemDispenser.TryAward"]
+"consumes" = ["ItemAmountRandom.RandomAmount"]
+"launches" = ["AimConeUtil.GetModifiedAimConeDirection"]
+"fireballs" = ["ItemModProjectileSpawn.ServerProjectileHit", "FireBall.ServerInit"]
+"spawns" = ["ServerMgr.FindSpawnPoint", "SpawnHandler.GetSpawnPoint"]
+"new_players" = ["ServerMgr.FindSpawnPoint", "SpawnHandler.GetSpawnPoint"]
+"missions" = ["BaseMission.Server_UpdateMissionValidState"]
+"update_phases_by_user" = ["BasePlayer.GatherPlayersToUpdate"]
+"contacts_phase" = ["RelationshipManager.SendRelationships"]
+"hack_ticks" = ["HackableLockedCrate.HackProgress"]
+# stream / ids / inventory (gather/stream_pins.rs, entity/id_pins.rs, gather/inventory_pins.rs)
+"lookups" = ["EffectDictionary.LookupEffect"]
+"despawns" = ["DroppedItem.IdleDestroy", "DroppedItemContainer.RemoveMe", "DebrisEntity.RemoveCorpse"]
+"impacts" = ["PhysicsEffects.OnCollisionEnter"]
+"saved_despawns" = ["DroppedItem.IdleDestroy", "BaseCorpse.RemoveCorpse", "DroppedItemContainer.RemoveMe"]
+"window_closes" = ["DecayEntity.StopBeingDemolishable", "BuildingBlock.StopBeingRotatable"]
+"merges" = ["EntityCollisionMessage.OnCollisionEnter"]
+"spawn_ids" = ["Server.TakeUID"]
+"inventory_ticks" = ["BasePlayer.InventoryUpdate"]
+"inventory_ticks_by_user" = ["BasePlayer.InventoryUpdate"]
+# teams / notify / metabolism / farming / io
+"team_updates_by_user" = ["BasePlayer.TeamUpdate"]
+"mission_sends_by_user" = ["BaseMission.UpdateMissionValidStateWorkQueue.RunJob"]
+"mission_at_once_by_user" = ["BaseMission.UpdateMissionValidStateWorkQueue.RunJob"]
+"contacts_sends" = ["RelationshipManager.SendRelationships"]
+"sync_sends" = ["DeepSeaManager.ServerTick"]
+"metabolism_ticks_by_user" = ["BaseMetabolism.ServerUpdate"]
+"velocity_dts_by_user" = ["BasePlayer.GatherPlayersToFinalize"]
+"plant_ticks" = ["GrowableEntity.RunUpdate"]
+"chicken_ticks" = ["FarmableAnimal.QueueHappinessTick", "FarmableAnimal.TickHappiness"]
+"conveyor_frames" = ["IndustrialConveyor.RunConveyor"]
+# animals / NPCs (animal/pins.rs, npc/pins.rs)
+# (live brains behind +rsf.ai / +rsf.npc.live port some of these; replays puppet by default)
+"animals.pins" = ["BaseAIBrain.*", "AnimalBrain.*", "AIBrainSenses.*", "BaseNavigator.*", "BaseAnimalNPC.*Navigat*",
+  "FSMComponent.*", "Rust.Ai.Gen2.*FSM*.*", "Rust.Ai.Gen2.State_*.*", "RustNavMeshAgent.*", "SenseComponent.*",
+  "RootMotionPlayer.*"]
+"animals.bites" = ["State_AnimalBite.OnStateEnter", "State_AnimalBite.ScheduleDamage", "BaseNpc.Attack"]
+"animals.eggs" = ["Chicken.QueueEggDropCheck", "Chicken.CheckEggDrop"]
+"npcs" = ["ScientistBrain.*", "ScarecrowBrain.*", "NPCPlayer.ServerThink", "NPCPlayer.TickAi", "NPCPlayer.TickMovement",
+  "NPCPlayer.MovementUpdate", "HumanNPC.TryThink", "HumanNPC.ServerThink", "ScarecrowNPC.TryThink", "ScarecrowNPC.ServerThink",
+  "NPCPlayer.EquipLoadout"]
+"npc_throws" = ["NPCPlayer.TryUseThrownWeapon", "NPCPlayer.DoThrow"]
+"npc_hits" = ["BaseMelee.ServerUse_Strike", "BaseProjectile.ServerUse"]
+"npc_shots" = ["HumanNPC.AttackTick", "HumanNPC.GetAimDirection", "AimConeUtil.GetModifiedAimConeDirection"]
+# vehicles (vehicle/pins.rs)
+"vehicle_tracks" = ["CarPhysics`1.*", "Bike.AwakeBikePhysicsTick", "Bike.PDPitchStab", "Bike.PDRollStab",
+  "Bike.StabiliseSnowmobileStyle", "Bike.DoBunnyHop", "PlayerHelicopter.ApplyForceAtWheels",
+  "PlayerHelicopter.ApplyForceWithoutWheels", "PlayerHelicopter.ApplyWheelForce", "BaseBoat.ApplyCorrectionForces",
+  "PlayerBoat.RudderTorque", "PlayerBoat.HandleBeachedPushing", "Buoyancy.BuoyancyFixedUpdate", "BaseVehicle.DoPushAction",
+  "TriggerVehiclePush.FixedUpdate"]
+"vehicle_collisions" = ["GroundVehicle.ProcessCollision", "BaseHelicopter.ProcessCollision", "BaseSubmarine.ProcessCollision",
+  "RidableHorse.ProcessCollision", "RidableHorse.OnLanded", "CompleteTrain.ApplyCollisions",
+  "ScrapTransportHelicopterWheelEffects.DoImpactEffect"]
+"mounts" = ["BaseMountable.NearMountPoint", "BaseMountable.GetDistanceFromMountAnchor"]
+"vehicle_pushes" = ["TriggerPlayerForce.GetPushVelocity", "TriggerBase.OnTriggerEnter"]
+"vehicle_deaths" = ["BaseHelicopter.OnCollisionEnter", "BaseHelicopter.ProcessCollision"]
+"hurt_enters" = ["TriggerBase.OnTriggerEnter"]
+"hurt_npc_enters" = ["TriggerBase.OnTriggerEnter"]
+"hurt_npc_enter_times" = ["TriggerBase.OnTriggerEnter"]
+# timing pins name the invoked method, ported or not (its frame/jitter phase is vanilla's)
+"ballista_ticks" = ["BallistaGun.ServerTick"]
+"ballista_sends" = ["BallistaGun.SendAimDir"]
+# world clocks (clocks/pins.rs ClockPins, under `clock_ticks`)
+"clock_ticks.turret" = ["AutoTurret.IdleTick", "AutoTurret.SendAimDir"]
+"clock_ticks.decay" = ["MonumentBlocker.DecayTick"]
+"clock_ticks.spoil" = ["ItemModFoodSpoiling.FoodSpoilingWorkQueue.RunJob"]
+"clock_ticks.needs" = ["LivestockAnimal.LivestockNeedsQueue.RunJob"]
+"clock_ticks.vending" = ["NPCVendingMachine.HourCheck"]
+"clock_ticks.horse_decay" = ["RidableHorse.HorseDecay"]
+"clock_ticks.relations" = ["BasePlayer.RelationshipUpdateQueue.RunJob", "RelationshipManager.UpdateAcquaintancesFor"]
+"clock_ticks.inventory" = ["BasePlayer.InventoryUpdate"]
+"clock_ticks.loot" = ["LootContainer.StartLootRefreshCountdown", "LootContainer.SpawnLoot"]
+"clock_ticks.save_loot" = ["LootContainer.Save"]
+"clock_ticks.dung" = ["LivestockAnimal.StartDungTimer", "LivestockAnimal.DropDung"]
+"clock_ticks.entity_decay" = ["DecayEntity.DecayTick", "DecayEntity.OnDecay"]
+"clock_ticks.vehicle_decay" = ["ModularCar.DecayTick", "BaseSiegeWeapon.DecayTick", "HotAirBalloon.DecayTick"]
+"clock_ticks.demolish_stop" = ["DecayEntity.StopBeingDemolishable"]
+"clock_ticks.rotate_stop" = ["BuildingBlock.StopBeingRotatable"]
+"clock_ticks.herd_state" = ["FSMComponent.SetState"]
+"clock_ticks.herd_flag" = ["LivestockAnimal.SetGrazing", "LivestockAnimal.SetDrinking", "LivestockAnimal.SetSleeping",
+  "LivestockAnimal.SetMating", "LivestockAnimal.SetResting", "LivestockAnimal.SetFrisky", "LivestockAnimal.SetLyingIn"]
+"clock_ticks.gen2_state" = ["FSMComponent.SetState"]
+"clock_ticks.fsm_skip" = ["FSMComponent.TickFSMWorkQueue.RunJob"]
+"clock_ticks.herd_pose" = ["BaseNetworkable.GetSaveCache", "SaveRestore.WarmUpEntityCaches"]
+"clock_ticks.herd_familiar" = ["LivestockAnimal.OnPlayerSensed", "LivestockAnimal.AddFamiliarity"]
+"clock_ticks.overgraze" = ["OvergrazedArea.MarkOvergrazed"]
+"clock_ticks.depleted_kill" = ["DepletedArea.KillMe"]
+"clock_ticks.car_damage" = ["GroundVehicle.DoCollisionDamage", "ModularCar.DoCollisionDamage"]
+"clock_ticks.heli_damage" = ["BaseHelicopter.DelayedImpactDamage"]
+"clock_ticks.terrain_checks" = ["AntiHack.ValidateAgainstTerrain"]
+"clock_ticks.save_rt" = ["BaseNetworkable.GetSaveCache", "BasePlayer.Save", "ResearchTable.Save", "MixingTable.Save",
+  "DudTimedExplosive.Save", "RelationshipManager.Save"]
+"clock_ticks.save_rt_user" = ["BaseNetworkable.GetSaveCache", "BasePlayer.Save"]
+"clock_ticks.set_seen" = ["RelationshipManager.SetSeen"]
+"clock_ticks.save_seen" = ["RelationshipManager.Save", "RelationshipManager.PlayerRelationshipInfo.ToProto"]
+"clock_ticks.until" = ["BasePlayer.Save"]
+"clock_ticks.until_user" = ["BasePlayer.Save"]
+"clock_ticks.body" = ["BasePlayer.GetDropVelocity", "PlayerInventory.GetDropVelocity", "BasePlayer.CreateCorpse"]
+"clock_ticks.save_body" = ["SaveRestore.Save"]
+"clock_ticks.launch" = ["Item.Drop", "ItemContainer.Drop", "BasePlayer.CreateCorpse"]
+# TOD_Time lives in Assembly-CSharp-firstpass (not decompiled)
+"clock_ticks.tod" = ["TOD_Time.Update", "EnvSync.UpdateNetwork"]
+"clock_ticks.tod_t" = ["TOD_Time.Update", "EnvSync.UpdateNetwork"]
+"clock_ticks.tod_frac" = ["EnvSync.Save", "TOD_Time.Update"]
+
+[none]
+"draws" = "seeding, not a stand-in: vanilla's Random.State per call of RandTap.cs's sites; the methods run as ours"
+"gone" = "pre-window kills (the save predates them), applied at startup"
+"bodies" = "PhysX contact response of loosened explosives: engine physics, no C# method (COMBAT.md)"
+"fixed_grid" = "Unity's FixedUpdate phase per moving body: engine loop timing"
+"game_lag" = "game time vanilla's hitches lost while bodies flew: engine timing"
+"hold_clock" = "replay control: the pins' clock waits for the replay's start mark"
+"live_save" = "metadata: the .sav is a running server's snapshot (botfarm window)"
+"uid_base" = "metadata: vanilla's last net id at the window's start mark"
+"previous_lives" = "pre-window UserPersistance rows the save lacks; ported GetLastLifeStory reads them"
+"previous_life_stories" = "PlayerLifeStory payloads of those pre-window rows"
+"item_tracks" = "PhysX rigid-body poses of dropped items: engine physics"
+"standing" = "unsaved pre-window bonus-game state (hotspots, X markers, node timers) of a checkpoint window"
+"team_ids" = "lastTeamIndex from relationship.289.db, not in the save; ported CreateTeam continues from it"
+"modifiers_unsent_users" = "pre-window state: vanilla had already sent a sleeper's modifiers"
+"enter_games_by_user" = "read by `replay joins` diagnostics only since the join rephase was reverted"
+"start_health" = "seeding: vanilla's Random draw in ported BasePlayer.StartHealth"
+"start_metabolism" = "seeding: vanilla's Random rolls in ported PlayerMetabolism.Reset"
+"wounded_before" = "pre-window state: lastWoundedStartTime, not saved"
+"saved_wounds" = "pre-window state: the WoundingTick invoke and woundedDuration, not saved"
+"hostile_before" = "pre-window state: State.unHostileTimestamp, not saved"
+"saved_fireballs" = "pre-window state: Think/Extinguish timers set before the save; FireBall.ServerInit is ported"
+"fireball_spreads" = "PhysX flight and rest of ported FireBall.TryToSpread's children: engine physics"
+"fireball_unrest" = "PhysX nudging a resting fireball (ported FireBall.Think): engine physics"
+"hurt_capped" = "capture artifact: spans where vanilla's IsInterested probe was capped"
+"clock_ticks.recorded" = "flag: the capture carries ClockTap records"
+"clock_ticks.frames" = "per-frame Time.deltaTime: engine frame timing"
+"clock_ticks.wall" = "Time.time to wall-clock offset for save epochs: engine/OS time"
+"clock_ticks.frame_lag" = "replay plumbing: packet delivery lag shifting the frame grid"
+"clock_ticks.frame_runs" = "replay plumbing: index and Time.time of each recorded frame run"
+"clock_ticks.frame_origin" = "replay plumbing: vanilla Time.time at the pins' clock origin"
+"clock_ticks.draw_tags" = "seeding plumbing: tags draw-site calls with their loot container"
+"clock_ticks.draw_tag_times" = "seeding plumbing: SpawnLoot times matching ours' containers to tags"
