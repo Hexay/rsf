@@ -21,7 +21,10 @@ use crate::net::Outbox;
 use crate::rand::shared::Shared;
 use crate::sim::{RealTimeSkew, SimTime};
 
-type Call = fn(&mut World, &Vector) -> Result<Option<Json>, String>;
+/// `BasePlayer.PlayerFlags.Sleeping`.
+const SLEEPING: i32 = 16;
+
+type Call =fn(&mut World, &Vector) -> Result<Option<Json>, String>;
 
 /// What the bench held before the vector.
 struct Before {
@@ -95,6 +98,10 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
         }
     }
     let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
+    // TODO: load an awake player as awake; spawn_records makes every player record a sleeper
+    if records.iter().any(|r| r.base_player.as_ref().is_some_and(|p| p.player_flags & SLEEPING == 0)) {
+        return Err("awake player node (loads as a sleeper)".into());
+    }
     crate::persist::load::spawn_records(world, &records)?;
     for n in v.pre.nodes.iter().filter(|n| n.save.is_none()) {
         let Some(id) = n.id else { continue };
