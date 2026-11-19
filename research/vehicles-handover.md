@@ -121,6 +121,27 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles44 (origin/master 49d2fc60 merged in; no accepts):
+  - msgs-holster-s36 36/256 → 35/244 (master 35/255). Cause: vanilla's `GetSpeed` is
+    `linearVelocity`·forward at the step's start (0 when `ModularCar.DetermineIfStationary`: pose
+    unchanged since the last FixedUpdate); a spawn pop's depenetration moves the body without
+    leaving that velocity, ours reads the pose step. Repro r1 (out/botfarm/veh44/r1, probe
+    `GroundVehicle.GetSpeed` ret): the car pops 4.48 → 4.81 and tilts; speeds -0.41, 1.25, -0.20,
+    -0.85, 0.17… while the pose steps say +0.92 m/s at step 2; rear never on, no enters. What
+    popped it: the window's deployables inside its footprint (window.sav = window.end.sav there:
+    SAM site 36791 at 1.5 m, confetti cannons, woodboxes, slot machine, mortar patterns; scratch
+    decoder veh44/savnear.py). r26's 3-bot stack never stood at spawn time: bots join ~2.5 s
+    apart and run the script on their own clocks (bot 0 spawned the car before 1/2 arrived);
+    car-calf.txt now waits for them and spawns the cluster first. Not reproducible as a port
+    (no rigid body), so a pin: `hurt_npc_enter_times` (every non-player `OnEntityEnter`, window-
+    spawned included; tools/replay probe_hurt.rs) — a speed-toggled trigger takes a new NPC only
+    in a step where vanilla entered one (`hurt_pins::npc_may_enter`). One-sided: never refuses an
+    enter vanilla made. Players are not gated (no case seen).
+  - Tools: the window's probe.jsonl named the car (42463, not 42295: that is a BatteringRam)
+    and, through `GroundWatch.OnPhysicsNeighbourChanged` at the spawn, the deployables around
+    it; bot.log timestamps showed r26's staggered bots. No tool lists a .sav's entities near a
+    point (needed a scratch protobuf decoder); `spawndiff` needs det-spawns.
+
 - vehicles43 (origin/master 2e48c23f merged in; no accepts):
   - siege-wire-s4 99 → 90 (= master; Regress-Accept for 5 re-keyed causes: master and ours
     have the same 90 differing entries with identical missing/extra actions, the causes moved to

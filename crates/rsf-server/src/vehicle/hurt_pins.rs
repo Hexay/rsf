@@ -36,10 +36,8 @@ pub fn npc_enters(world: &World, now: f64) -> Vec<u64> {
 }
 
 /// Whether a speed-toggled trigger (`hurt_volume::speed_gated`) may take a new non-player in the
-/// step at pins-clock `now`: only where vanilla entered one into some trigger. Its toggle reads
-/// `linearVelocity`, which a spawn pop's depenetration leaves near 0 while the pose jumps (car-calf
-/// repro r1: speed -0.41 where the pose step says +0.92 m/s), so ours' pose-diff speed can switch
-/// on a trigger vanilla's never did (msgs-holster-s36 calf 40508). True without the probe.
+/// step at pins-clock `now`: only where vanilla entered one into some trigger; true without the
+/// probe. Why: docs/server/VEHICLES.md § TriggerHurtNotChild (front/rear triggers).
 pub fn npc_may_enter(world: &World, now: f64) -> bool {
     let Some(times) = world.get_resource::<SpawnPins>().and_then(|p| p.vehicles.hurt_npc_enter_times.as_ref()) else { return true };
     times.iter().any(|t| (t - now).abs() <= STEP / 2.0)
