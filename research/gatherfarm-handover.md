@@ -37,6 +37,22 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
   - 4 deepsea_portal (g0, global), crate_underwater ×6 + oceanwreckbuoy (parent 25578), simpleshark,
     door_barricade_a, scientist-held flashlight/lasersight: not in window.sav (unsaved live
     entities), ours never has them in a window replay. Window save = live snapshot gap.
+- Goal 2 (be648a07), family 3 seeded from the window's own records:
+  - `tools/replay/src/world.rs`: an unsaved `world` pin keeps its first snapshot (`snapshot`) and
+    its parented children at any depth (`children`, `ChildPin`); saved pins drop both.
+    `npcs.rs`: children at any depth (flashlight under gun under NPC), sorted by depth.
+  - `entity/snapshot_spawn.rs`: spawn-as-snapshot (`Restored(msg)`); `Unsaved` must be in the
+    spawn bundle (save_list `on_add`). npc::spawn uses it.
+  - `populate/pin_live.rs`: unsaved DeepSeaPortal/Barricade/SimpleShark pins (ROOTS) that no
+    prefab placement covers spawn from the snapshot; children placed under a root or a DiveSite
+    (HOSTS). Wired in `pin_spawn.rs` (after placement) and `pinned.rs` (uid reserve).
+    Not in ROOTS (open): SnakeHazard, shreddable_pickuptruck, ItemPickup, NPCDwelling,
+    MagnetCrane, workcart; map markers excluded (ours spawns its own, new uids).
+  - Pin-Add DeepSeaManager.SpawnEntrancePortals; shark/barricade/buoy/crates come via
+    SpawnGroup.Spawn* (prefab refs, JunkPile.SpawnInitialCoroutine), already listed.
+  - frames-siege-r2 user 2 vanilla-only now = family 1 + markers only; 17/65 unchanged. Better:
+    inv3-pickupeat 23→22, netvis 72→71, dropmove-holster 75→71; 7 guards equal.
+- Goal 3 next: balloon/horse motion pins (family 1), see the state≠ list above.
 
 gatherfarm29 (fix-gatherfarm29 off master 9a577c76). No vanilla run (captures + decompile
 answered). Scratch gf29/.
