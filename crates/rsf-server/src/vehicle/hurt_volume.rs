@@ -18,6 +18,14 @@ pub(super) fn hurt_prefab(world: &World, e: Entity) -> Option<&crate::truth::Pre
     world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
 }
 
+const SPEED_TOGGLED: [&str; 4] = ["Bike", "Snowmobile", "ModularCar", "TrainCar"];
+
+/// A front/rear trigger [`triggers`] switches by `GetSpeed`.
+pub(super) fn speed_gated(world: &World, host: Entity, t: &HurtTrigger) -> bool {
+    (t.path.ends_with("FrontTrigger") || t.path.ends_with("RearTrigger"))
+        && hurt_prefab(world, host).is_some_and(|p| SPEED_TOGGLED.iter().any(|c| p.is(c)))
+}
+
 /// The entity's hurt triggers; a toggled one is kept inactive (empty box) so indices stay stable.
 pub(super) fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     let Some(p) = hurt_prefab(world, e) else {
@@ -27,7 +35,7 @@ pub(super) fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     // `hurtTriggerMinSpeed` (1) forwards, the rear one only backwards; other owners never toggle.
     // Their other triggers (a car's PlayerRepelTrigger: hunt-13 s16/s31) stay on, a train's
     // `hurtOrRepelTriggersInternal` aside (approximated: off).
-    let toggles = ["Bike", "Snowmobile", "ModularCar", "TrainCar"].iter().any(|c| p.is(c));
+    let toggles = SPEED_TOGGLED.iter().any(|c| p.is(c));
     let train = p.is("TrainCar");
     let v = if toggles { speed(world, e) } else { 0.0 };
     // BaseHelicopter.VehicleFixedUpdate: the kill triggers while `linearVelocity.y < 0`, settling

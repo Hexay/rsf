@@ -2,11 +2,29 @@
 # a calf (bigmap, 85.0 in the window); probes: data/probes-carhurt.toml. Vanilla never took calf
 # 40508 into the car's rear hurt trigger; ours did. The window's bots stood ~0.8 m off the car's
 # front (36793 at 699.36,-679.5; 38493/38624 stacked at 700,-680); vehicles43 r25 (one bot) and
-# vehicles42 r1 (none) didn't bounce.
+# vehicles42 r1 (none) didn't bounce. The car spawned into the window's deployables (window.sav,
+# unchanged to window.end.sav; vehicles44): spawned first, at their saved pose (forceUp 0 = Euler).
+# Bots join ~2.5 s apart, each on its own clock: bot 0 waits for the other two to stand (r26
+# spawned the car before they came), they stay until it settled.
+only 0 console entity.spawn woodbox_deployed 697.02002,4.42000008,-677.76001 0,36.2168884,0 0
+only 0 console entity.spawn woodbox_deployed 697.650024,4.55000019,-674.73999 0,26.9236259,0 0
+only 0 console entity.spawn woodbox_deployed 700.640015,4.26000023,-678.099976 0,12.5350237,0 0
+only 0 console entity.spawn sam_site_turret_deployed 698.349976,4.57000017,-675.52002 0,216.423172,0 0
+only 0 console entity.spawn mailbox.deployed 698.469971,4.57000017,-674.650024 0,120.000732,0 0
+only 0 console entity.spawn confetticannon.deployed 696.890015,4.40999985,-677.880005 0,44.2706757,0 0
+only 0 console entity.spawn confetticannon.deployed 698.890015,4.42999983,-677.030029 0,83.7990265,0 0
+only 0 console entity.spawn slotmachine 699.299988,4.21999979,-678.559998 0,36.2969627,0 0
+only 0 console entity.spawn mortarpattern 698.25,4.42999983,-677.559998 0,144.275864,0 0
+only 0 console entity.spawn mortarpattern 696.01001,4.48999977,-674.98999 0,169.218384,0 0
+only 0 console entity.spawn item.painted.storage 695.080017,4.44999981,-675.340027 0,150.127197,0 0
+only 0 console entity.spawn vineswingmountable 700.299988,4.1500001,-679.01001 0,252.779144,0 0
 only 0 teleport 699.36 -679.5
 only 1 teleport 700 -680
 only 2 teleport 700 -680
 wait 1500
+only 0 wait 6500
+only 1 wait 9000
+only 2 wait 9000
 only 0 console entity.spawn calfmale 695.58,4.5,-675.06
 wait 400
 only 0 console entity.spawn car_2mod_01 697.80,4.48,-676.94 0.519,0,-0.855

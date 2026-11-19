@@ -50,6 +50,23 @@ pub fn npc_enters(recs: &[Rec], origin: f64) -> Vec<(f64, u64)> {
     out
 }
 
+/// Pins'-clock times of every non-player `OnEntityEnter` (any trigger, window-spawned included),
+/// or None when the window recorded none (enters not probed).
+pub fn npc_enter_times(recs: &[Rec], origin: f64) -> Option<Vec<f64>> {
+    let all: Vec<&Rec> = recs.iter().filter(|r| r.f == "TriggerBase.OnEntityEnter").collect();
+    if all.is_empty() {
+        return None;
+    }
+    let players = player_users(recs);
+    let mut out: Vec<f64> = all
+        .into_iter()
+        .filter(|r| r.t >= origin && r.v.get("ent").and_then(Value::as_u64).is_some_and(|e| !players.contains_key(&e)))
+        .map(|r| r.t - origin)
+        .collect();
+    out.sort_by(f64::total_cmp);
+    Some(out)
+}
+
 /// Only a window that probed `IsInterested` pins (an empty list then means no enters).
 pub fn pin(pins: &mut Value, recs: &[Rec], origin: f64) {
     if !recs.iter().any(|r| r.f == "TriggerHurtNotChild.IsInterested") {
@@ -57,6 +74,9 @@ pub fn pin(pins: &mut Value, recs: &[Rec], origin: f64) {
     }
     pins["hurt_enters"] = enters(recs, origin).into_iter().map(|(t, userid)| json!({ "t": t, "userid": userid })).collect();
     pins["hurt_npc_enters"] = npc_enters(recs, origin).into_iter().map(|(t, ent)| json!({ "t": t, "ent": ent })).collect();
+    if let Some(times) = npc_enter_times(recs, origin) {
+        pins["hurt_npc_enter_times"] = json!(times);
+    }
 }
 
 #[cfg(test)]
@@ -95,6 +115,9 @@ mod tests {
         let e = npc_enters(&recs, 100.0);
         assert_eq!(e.len(), 1, "a later tick and a window-spawned NPC are no enters: {e:?}");
         assert!((e[0].0 - 1.0).abs() < 1e-9 && e[0].1 == 29124);
+        let times = npc_enter_times(&recs, 100.0).ok_or("enters were probed")?;
+        assert_eq!(times.len(), 2, "window-spawned NPCs count: {times:?}");
+        assert!(npc_enter_times(&recs[1..2], 100.0).is_none(), "no enter records: not probed");
         Ok(())
     }
 }

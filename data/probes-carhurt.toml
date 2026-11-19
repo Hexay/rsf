@@ -6,6 +6,11 @@ args = []
 watch = ["this.rigidBody.linearVelocity", "this.transform.position", "this.transform.rotation", "this.hurtTriggerRear.gameObject.activeSelf", "this.hurtTriggerFront.gameObject.activeSelf"]
 
 [[probe]]
+fn = "GroundVehicle.GetSpeed"
+ret = true
+watch = ["this.Velocity", "this.rigidBody.linearVelocity", "this.transform.forward"]
+
+[[probe]]
 fn = "TriggerBase.OnEntityEnter"
 watch = ["this.gameObject.name", "this.transform.position"]
 

@@ -61,6 +61,9 @@ pub struct VehiclePins {
     pub hurt_enters: Option<Vec<super::hurt_pins::HurtEnter>>,
     #[serde(default)]
     pub hurt_npc_enters: Vec<super::hurt_pins::NpcEnter>,
+    /// Pins'-clock times of every non-player trigger enter (`hurt_pins::npc_may_enter`).
+    #[serde(default)]
+    pub hurt_npc_enter_times: Option<Vec<f64>>,
     #[serde(default)]
     pub ballista_ticks: HashMap<String, VecDeque<super::ballista::tick_pins::TickPin>>,
     /// Per rider, pins-clock seconds of its gun's `SendAimDir` runs (`ballista::tick_pins`).

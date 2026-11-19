@@ -6,7 +6,7 @@
 use bevy_ecs::prelude::*;
 
 use super::hurt_contents::Contents;
-use super::hurt_volume::{collider_on, hosts, hurt_prefab, occupants, triggers};
+use super::hurt_volume::{collider_on, hosts, hurt_prefab, occupants, speed_gated, triggers};
 use super::track::Track;
 use crate::combat::effects::impact_effect;
 use crate::combat::hit::HitInfo;
@@ -75,6 +75,7 @@ pub fn frame(world: &mut World) {
     }
     let pinned_now = crate::populate::pinned::clock(world);
     let reentered = pinned_now.map_or(Vec::new(), |c| super::hurt_pins::npc_enters(world, c));
+    let npc_may_enter = pinned_now.is_none_or(|c| super::hurt_pins::npc_may_enter(world, c));
     for (_, host) in hosts(world) {
         let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
         let list = triggers(world, host);
@@ -87,8 +88,16 @@ pub fn frame(world: &mut World) {
             // (an off trigger empties). Enters land in the step itself (deaths4-sleeperwound-s23:
             // vanilla's ram repel enters at fixed step 734.0, a step lag put ours at 734.0625).
             let now_inside = occupants(world, host, t);
-            let overlap: Vec<Entity> = if *on { now_inside.into_iter().filter(|&p| collider_on(world, p)).collect() } else { Vec::new() };
             let was: Vec<Entity> = st.entered.iter().map(|(p, _)| p).collect();
+            let gated = !npc_may_enter && speed_gated(world, host, t);
+            let overlap: Vec<Entity> = if *on {
+                now_inside
+                    .into_iter()
+                    .filter(|&p| collider_on(world, p) && (!gated || was.contains(&p) || world.get::<crate::entity::player::Player>(p).is_some()))
+                    .collect()
+            } else {
+                Vec::new()
+            };
             let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::HurtNotChild, host, &was, &mut st.refused, overlap);
             let left: Vec<Entity> = st
                 .entered
