@@ -73,7 +73,8 @@ flock is not re-entrant: a command that takes a lock its caller already holds bl
 gate deadlocked for 6.6 h on 2026-11-07 when `tools/botfarm-replay.sh`, which locks the gate itself,
 ran under a hand-written `flock -o out/regress/.gate.lock`). locked.sh runs the command directly
 when an ancestor holds that lock (found in `/proc/locks`, so a raw outer `flock` counts too), and
-while it waits prints the holder's pid, age and command every 5 min. `task regress`,
+while it waits prints the holder's pid, age and command every 5 min. Waiters queue FIFO in
+`out/.locks.queue/<lock>/` (merges first) and the head takes whichever slot frees first. `task regress`,
 `task rebank`, `tools/botfarm-replay.sh` and `tools/merge-wave.sh` lock themselves: call them
 bare, or under locked.sh, both are safe. Hangs can't hold the gate: `regress run` kills an entry's
 replay after `--timeout S` (default 600, reported ERROR), botfarm-replay.sh after `REPLAY_TIMEOUT`

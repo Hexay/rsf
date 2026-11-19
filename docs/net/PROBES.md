@@ -11,7 +11,7 @@ first function whose record differs — where in the code we diverge, with the v
 [[probe]]
 fn = "Planner.HasLineOfSight"     # Type.Method, as in the decompile (nested types: Outer+Inner)
 args = ["deployPos"]              # parameter names to record; omit = all simple-typed params
-watch = ["player.eyes.position", "target.ray.origin"]   # member paths off `this`/params
+watch = ["player.eyes.position", "target.ray.origin"]   # member paths off `this`/params; another root = a member of `this` (`currentPopulation`, `name`)
 ret = true                        # record the return value
 tags = ["Admin.moderatorid"]      # `/// port:` tags naming this fn other than `fn` (ours looks up either)
 auto = true                       # generated: only `#[port]` functions record it on ours

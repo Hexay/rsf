@@ -104,11 +104,16 @@ impl RunningServer {
         if let Some(state) = rcon_state {
             sim.world_mut().insert_resource(state);
         }
-        if let Some(l) = lockstep {
-            sim.world_mut().insert_resource(l);
-            crate::determinism::start::install(sim.world_mut(), l.0.as_secs_f64(), &determ);
-        } else {
-            crate::determinism::start::install_free(sim.world_mut());
+        {
+            // a probe/trace scope, so the boot's initial spawns are recorded too
+            let _probes = crate::probe::scope(sim.world());
+            if let Some(l) = lockstep {
+                sim.world_mut().insert_resource(l);
+                crate::determinism::start::install(sim.world_mut(), l.0.as_secs_f64(), &determ);
+            } else {
+                crate::determinism::start::install_free(sim.world_mut());
+            }
+            crate::probe::trace::flush(sim.world());
         }
         let sim = thread::Builder::new()
             .name("rsf-sim".into())

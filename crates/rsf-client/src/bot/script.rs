@@ -6,7 +6,7 @@
 //! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `wet <prefab> <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
 //! · `rpcs <prefab> <Type.Method> <text>` · `rpci <prefab> <Type.Method> <i32>` · `rpcx <prefab> <Type.Method> <hex>` (script_ent.rs) · `deploy <itemid> <prefab>` (script_deploy.rs) ·
 //! `swing <itemid> <prefab> [n] [centre]` · `wire <out prefab> <slot> <in prefab> <slot>` (script_wire.rs) ·`voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
-//! `wait <ms>` · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
+//! `wait <ms>` · `joined [ms]` (every bot's join done) · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
 //! appeared near it since its join, for the next run's reset.
 
 use std::path::Path;
@@ -18,9 +18,8 @@ use tracing::warn;
 use super::agent::Bot;
 use super::observe::Outcome;
 use super::scenario;
-use super::script_ent::{self, RPC_OPEN_LOOT, RpcArg};
+use super::script_ent::{self, RpcArg};
 use super::templates::Template;
-use super::view::NEARBY;
 use crate::error::{ClientError, Result};
 
 /// Classes `placed.json` leaves out: what walks in by itself.
@@ -64,6 +63,9 @@ pub enum Step {
     /// `rpcx <prefab> <Type.Method> <hex>`: raw argument bytes (a `msg.read.Proto<T>()` body).
     RpcRaw(String, String, Vec<u8>),
     Wait(u64),
+    /// `joined [ms]`: idles until every bot's join has finished (joined or failed), at most `ms`
+    /// (60000).
+    Joined(u64),
     /// `god`: joins with `global.god` on (applied at the join, wherever the line stands).
     God,
     /// `voice <bytes>`: one raw VoiceData packet, payload `i as u8` for i in 0..bytes.
@@ -166,6 +168,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "rpcb" => Step::RpcBool(word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)? == "1"),
             "rpcx" => Step::RpcRaw(word(w.next(), line)?, word(w.next(), line)?, hex(&word(w.next(), line)?, line)?),
             "wait" => Step::Wait(num(w.next(), line)?),
+            "joined" => Step::Joined(w.next().map_or(Ok(60_000), |s| num(Some(s), line))?),
             "god" => Step::God,
             _ => return Err(format!("unknown script line: {line}")),
         }
@@ -175,18 +178,6 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
 pub fn load(path: &Path) -> Result<Vec<Step>> {
     let text = std::fs::read_to_string(path).map_err(|e| ClientError::Protocol(format!("{}: {e}", path.display())))?;
     parse(&text).map_err(|e| ClientError::Protocol(format!("{}: {e}", path.display())))
-}
-
-async fn open_nearest(bot: &mut Bot) -> Result<()> {
-    let v = bot.view();
-    let Some(b) = v.near_of(&bot.sh.truth, "StorageContainer").find(|n| n.dist < NEARBY).cloned() else {
-        bot.note("script", "open", Value::Null, &Outcome::failed("no storage container near"));
-        return Ok(());
-    };
-    bot.go_to(&b.pos, 1.5).await?;
-    bot.face(&rsf_net::Vector3 { y: b.pos.y + 0.4, ..b.pos.clone() })?;
-    bot.rpc_named(("StorageContainer", "RPC_OpenLoot", RPC_OPEN_LOOT), b.id, Vec::new(), Value::Null, 900).await?;
-    bot.end_loot().await.map(drop)
 }
 
 async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
@@ -214,7 +205,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
             bot.intent("console", name, json!(line), 0, 1500, |c| c.console(line)).await.map(drop)
         }
         Step::PlaceBox => bot.place_box().await.map(drop),
-        Step::Open => open_nearest(bot).await,
+        Step::Open => super::script_loot::open_nearest(bot).await,
         Step::Place(item, prefab, ahead) => script_ent::place(bot, *item, prefab, *ahead).await,
         Step::Socket(item, prefab, target, socket) => script_ent::place_socket(bot, *item, prefab, (target, socket)).await,
         Step::Deploy(item, target) => super::script_deploy::deploy(bot, *item, target).await,
@@ -233,6 +224,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::RpcBool(prefab, method, b) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Bool(*b)).await,
         Step::RpcRaw(prefab, method, bytes) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Raw(bytes)).await,
         Step::Wait(ms) => bot.idle(*ms).await,
+        Step::Joined(ms) => wait_joined(bot, *ms).await,
         Step::God => Ok(()),
         Step::Voice(n) => {
             let data: Vec<u8> = (0..*n).map(|i| i as u8).collect();
@@ -250,6 +242,18 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
     }
 }
 
+async fn wait_joined(bot: &mut Bot, ms: u64) -> Result<()> {
+    let (total, until) = (bot.sh.cfg.total(), Instant::now() + std::time::Duration::from_millis(ms));
+    while bot.sh.joins_done.get() < total {
+        if Instant::now() >= until {
+            bot.note("script", "joined", json!(total), &Outcome::failed(format!("{} of {total} joined", bot.sh.joins_done.get())));
+            return Ok(());
+        }
+        bot.idle(100).await?;
+    }
+    Ok(())
+}
+
 /// Entities in view now with a net id past `newest` (vanilla allocates ids in order, so they
 /// were spawned since), minus players and NPCs.
 fn placed(bot: &Bot, newest: u64) -> Vec<u64> {
@@ -265,7 +269,9 @@ fn placed(bot: &Bot, newest: u64) -> Vec<u64> {
 
 /// Joins (kit, rally), runs `steps` in order until done or `deadline`, leaves alive.
 pub async fn run_bot(mut bot: Bot, steps: std::rc::Rc<Vec<Step>>, out: Option<std::path::PathBuf>, deadline: Instant) {
-    if let Err(e) = scenario::join(&mut bot).await {
+    let joined = scenario::join(&mut bot).await;
+    bot.sh.joins_done.set(bot.sh.joins_done.get() + 1);
+    if let Err(e) = joined {
         bot.note("setup", "join", Value::Null, &Outcome::failed(e.to_string()));
         return;
     }

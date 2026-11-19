@@ -79,6 +79,13 @@ namespace Rsf.Tap
         {
             var ps = m.GetParameters();
             int Index(string n) => n == "this" ? (m.IsStatic ? Missing : This) : Array.FindIndex(ps, p => p.Name == n) is var i && i >= 0 ? i : Missing;
+            // a path not rooted at `this` or a param is a member of `this` (`currentPopulation`)
+            (int, string[]) Rooted(string w)
+            {
+                var s = w.Split('.');
+                var i = Index(s[0]);
+                return i == Missing && !m.IsStatic && s[0] != "this" ? (This, new[] { "this" }.Concat(s).ToArray()) : (i, s);
+            }
             var args = spec.Args?.Select(a => (a, Index(a)))
                 ?? ps.Where(p => ProbeValue.IsSimple(p.ParameterType)).Select(p => (p.Name, p.Position));
             return new Bound
@@ -86,11 +93,11 @@ namespace Rsf.Tap
                 Fn = fn,
                 Vector = vector,
                 Args = args.ToArray(),
-                Watch = spec.Watch.Select(w => { var s = w.Split('.'); return (w, Index(s[0]), s); }).ToArray(),
+                Watch = spec.Watch.Select(w => { var (i, s) = Rooted(w); return (w, i, s); }).ToArray(),
                 UserArg = Array.FindIndex(ps, p => typeof(BasePlayer).IsAssignableFrom(p.ParameterType.IsByRef ? p.ParameterType.GetElementType() : p.ParameterType)),
                 Budget = budget,
                 When = spec.When,
-                WhenPaths = spec.When?.Args.ToDictionary(a => a.Key, a => { var s = a.Key.Split('.'); return (Index(s[0]), s); }),
+                WhenPaths = spec.When?.Args.ToDictionary(a => a.Key, a => Rooted(a.Key)),
                 Stack = spec.Stack,
                 SpecFn = spec.Fn,
                 WithinFn = spec.Within,

@@ -118,3 +118,11 @@ fn an_unenterable_read_skips_the_entry() {
     let cx = Ctx { view: &view, target: None, aim: None, aim_pose: None };
     assert!(generate(&s.rpcs[0], &cx, &mut Rng::for_bot(1, 0)).is_none());
 }
+
+#[test]
+fn joined_takes_an_optional_timeout() {
+    use super::script::{Step, parse};
+    let s = parse("joined\njoined 5000\n").unwrap();
+    assert!(matches!(s[..], [Step::Joined(60_000), Step::Joined(5000)]), "{s:?}");
+    assert!(parse("joined x").is_err());
+}
