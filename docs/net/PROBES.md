@@ -265,8 +265,8 @@ offline in milliseconds (no vanilla, no replay, no gate).
   takes `#[hit(host = true)]`. The bench keeps the static colliders (each vector's entities drop
   theirs); a saved node without a group (taken mid-ServerInit) leaves the one its restore joined; a
   pose key (`transform.rotation`) is set when ours models it with a setter, else the build answers it.
-  Needs out/truth/26139947 and the m2 map, else every vector skips. `known.txt` (`<fn> <src> #
-  why`) lists explained fails: reported KNOWN, test green, still fails for `porttags select
+  Needs out/truth/26139947 and the m2 map, else every vector skips. `<dir>/known.txt` (`<fn> <src> #
+  why`, one per vector dir; the test fails on a line naming no vector of its dir) lists explained fails: reported KNOWN, test green, still fails for `porttags select
   --vectors` (REPLAY.md § Selective gate); the test says when one passes again. Excludes:
   `data/vector-probes/server/exclude.txt` (bare glob = never compared; `state: <glob>` = graph only;
   a `Class::*` glob matches statics only, never node fields).

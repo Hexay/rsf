@@ -1,0 +1,4 @@
+BaseCombatEntity.DoRepair server-repair#2 # scenario: `rsf.call fd SetGrade Stone` skips UpdateSkin, so vanilla's live model stays the twig 0; loading the save (ours, and vanilla's Load(fromDisk)) recomputes 15
+BaseCombatEntity.DoRepair server-repair#15 # as #2
+BaseCombatEntity.DoRepair server-repair#17 # as #2
+BaseCombatEntity.DoRepair server-repair#19 # as #2

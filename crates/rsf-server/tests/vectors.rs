@@ -4,7 +4,7 @@
 //! shuffled orders and fails when any outcome differs (state leaking between vectors).
 //! `RSF_VECTORS_ALL=1` prints every vector's outcome. `RSF_VECTORS_STATUS=<file>` writes the
 //! per-fn counts there (fixgate → `porttags select --vectors`). Fails listed in
-//! `data/vectors/server/known.txt` are reported, not failed. No bench (truth, map or colliders
+//! `data/vectors/server/<dir>/known.txt` (or the shared `server/known.txt`) are reported, not failed. No bench (truth, map or colliders
 //! missing) fails the test unless `RSF_VECTORS_ALLOW_NO_TRUTH=1`.
 #![allow(clippy::unwrap_used)]
 
@@ -23,9 +23,8 @@ fn vectors(root: &std::path::Path) -> Vec<Vector> {
     all
 }
 
-/// known.txt: `<fn> <src> # why` → why.
-fn known(root: &std::path::Path) -> BTreeMap<String, String> {
-    let text = std::fs::read_to_string(root.join("data/vectors/server/known.txt")).unwrap_or_default();
+/// `<fn> <src> # why` lines → (key, why).
+fn known_lines(text: &str) -> Vec<(String, String)> {
     text.lines()
         .filter(|l| !l.trim_start().starts_with('#'))
         .filter_map(|l| {
@@ -35,6 +34,28 @@ fn known(root: &std::path::Path) -> BTreeMap<String, String> {
             (!key.is_empty()).then(|| (key, why.trim().to_owned()))
         })
         .collect()
+}
+
+/// `server/known.txt` plus each `server/<dir>/known.txt`, whose lines must name a vector of that dir.
+/// Per-dir files keep vector branches from colliding on one append-only file.
+fn known(root: &std::path::Path) -> BTreeMap<String, String> {
+    let server = root.join("data/vectors/server");
+    let mut out: BTreeMap<String, String> =
+        known_lines(&std::fs::read_to_string(server.join("known.txt")).unwrap_or_default()).into_iter().collect();
+    let Ok(dirs) = std::fs::read_dir(&server) else { return out };
+    let mut misplaced = Vec::new();
+    for d in dirs.filter_map(Result::ok).map(|e| e.path()).filter(|p| p.is_dir()) {
+        let Ok(text) = std::fs::read_to_string(d.join("known.txt")) else { continue };
+        let srcs: std::collections::HashSet<String> = load_dir(&d).unwrap().into_iter().map(|v| format!("{} {}", v.f, v.src)).collect();
+        for (k, why) in known_lines(&text) {
+            if !srcs.contains(&k) {
+                misplaced.push(format!("{}: {k}", d.display()));
+            }
+            out.insert(k, why);
+        }
+    }
+    assert!(misplaced.is_empty(), "known.txt lines naming no vector of their dir (move or drop them): {misplaced:#?}");
+    out
 }
 
 /// xorshift Fisher–Yates: reproducible without a rand dependency.
