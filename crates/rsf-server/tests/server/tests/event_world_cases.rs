@@ -102,6 +102,12 @@ fn cargoship_matches_vanilla() {
 }
 
 #[test]
+#[ignore = "needs out/truth/26139947 (+ cranes.json), the m2 map + colliders and a vanilla cargo-crane run"]
+fn cargo_crane_matches_vanilla() {
+    check("RSF_CRANE_WORLD", "ev1/cap-cargo-crane/server.log");
+}
+
+#[test]
 #[ignore = "needs out/truth/26139947 (+ ch47.json, or RSF_CH47_JSON), the m2 map + colliders and a vanilla ch47 run"]
 fn ch47_matches_vanilla() {
     check("RSF_CH47_WORLD", "events9/ch47a/server.log");

@@ -166,8 +166,7 @@ pub fn process_crane_movement(world: &mut World, e: Entity) {
     c.grab_local = grab;
     if carry {
         let tower = tower_position(world, e, &c);
-        let (_, r) = container::pose(world, box_e);
-        container::set_pose(world, box_e, tower - UP * size_y, r);
+        container::set_position(world, box_e, tower - UP * size_y);
     }
     write(world, e, c);
     let ship = world.get::<Crane>(e).and_then(|c| container_entity(world, c.to_parent));
