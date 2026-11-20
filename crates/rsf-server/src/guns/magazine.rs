@@ -96,18 +96,23 @@ pub fn set_ammo_count(world: &mut World, weapon: Entity, n: i32) {
     if let Some(mut m) = world.get_mut::<Magazine>(weapon) {
         m.contents = n;
     }
-    let (Some(player), Some(uid)) = (
+    let (Some(owner), Some(uid)) = (
         owner_player(world, weapon),
         world.get::<Held>(weapon).map(|h| h.item_uid),
     ) else {
         return;
     };
-    let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
-        return;
-    };
-    if let Some((c, i)) = inv.containers.find(uid) {
-        inv.containers.0[c].items[i].ammo_count = n + 1;
-        inv.containers.0[c].dirty = true;
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(owner) {
+        if let Some((c, i)) = inv.containers.find(uid) {
+            inv.containers.0[c].items[i].ammo_count = n + 1;
+            inv.containers.0[c].dirty = true;
+        }
+    // a turret's gun: `owner` is the turret, its item in the turret's storage
+    } else if let Some(mut c) = world.get_mut::<crate::loot::LootInventory>(owner)
+        && let Some(i) = c.0.find(uid)
+    {
+        c.0.items[i].ammo_count = n + 1;
+        c.0.dirty = true;
     }
 }
 
