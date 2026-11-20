@@ -15,7 +15,7 @@ use crate::combat::hurt::Combat;
 use super::place::place;
 use crate::entity::rpc::rpc_to_group;
 use crate::entity::{Networkable, Transform};
-use crate::rand::lend::{Lent, give_back, lend};
+use crate::rand::lend::{Lent, give_back_detached, lend_detached};
 use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
 use crate::world::layers::TerrainLayers;
@@ -87,7 +87,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         parts,
         nav: ai.nav.take().map(Excl::into_inner),
         layers: layers.take(),
-        rand: lend(world),
+        rand: lend_detached(world),
         forced: None,
         now,
         dt,
@@ -123,7 +123,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     }
     ai.nav = h.nav.take().map(Excl);
     *layers = h.layers.take();
-    give_back(world, h.rand);
+    give_back_detached(world, h.rand);
     let pose = h.parts.agent.as_ref().map_or(h.pose, |a| (a.position, a.rotation));
     let moved = h.parts.agent.is_some();
     let sends = std::mem::take(&mut h.sends);
