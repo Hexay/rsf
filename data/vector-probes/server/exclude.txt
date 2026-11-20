@@ -22,3 +22,4 @@ state: BaseNetworkable::children # rebuilt from the saves' parent links
 state: BaseNetworkable::parentEntity # in the save
 state: BaseEntity::entitySlots # in the save
 state: ItemContainer::playerOwner # rebuilt with the player's inventory
+state: BasePlayer::mounted* # in the save (BasePlayer.mounted); `*` covers the recorded `mounted.uid`

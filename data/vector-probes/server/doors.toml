@@ -5,6 +5,8 @@
 fn = "CodeLock.TryUnlock"
 save = true
 clock = true
+ret = true
+state = ["transform.rotation"]
 graph = ["children"]
 cap = 200
 
