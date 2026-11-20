@@ -18,6 +18,8 @@ Before any temporary trace or print rebuild; question→tool table: REPLAY.md §
   `replay watch <file|dir> [--ent --field --static --frames --t]`. Never write a scratch decoder.
 - First parting of two runs: `replay firstdiv` (vanilla vs ours, or two ours' run dirs). Spawn/parent/place/kill
   differences: `replay spawndiff` (REPLAY.md § First divergence, § Spawn stream).
+- Your own run of an entry: `replay regress mine <entry>` (or `out/regress/<entry>/mine`); out/regress is shared by every
+  worktree, so never pick a run dir with `ls -t`.
 - Rows moved between two regress runs: `replay statediff --ab <runA> <runB>`. Many entries moved by 1–3:
   `replay randdiff` the draw logs (§ Draw log).
 - Entity/static divergence: `RSF_WATCH='ids=…;prefab=…;statics=…;fields=…'` on repro up/run and the replay, then
