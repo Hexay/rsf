@@ -142,7 +142,9 @@ namespace Rsf.Tap
             sb.Append("{\"t\":").Append(TapWriter.Format(now)).Append(",\"seq\":").Append(_seq++).Append(",\"fn\":");
             ProbeValue.Str(sb, b.Fn);
             sb.Append(",\"depth\":").Append(_depth++).Append(",\"ent\":");
-            ProbeValue.Append(sb, ProbeTargets.OwnerOf(__instance));
+            var owner = ProbeTargets.OwnerOf(__instance);
+            if (owner == null && b.Vector != null && __instance is UnityEngine.Component comp) owner = ProbeLocate.Host(comp);
+            ProbeValue.Append(sb, owner);
             sb.Append(",\"user\":");
             if (user == null) sb.Append("null");
             else sb.Append(((ulong)user.userID).ToString(CultureInfo.InvariantCulture));

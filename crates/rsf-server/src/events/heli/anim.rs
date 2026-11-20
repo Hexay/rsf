@@ -37,7 +37,7 @@ fn tilt(p: &AnimParams, dir: PVec3, axis: PVec3, last: f32, dt: f32) -> f32 {
 }
 
 /// port: AIHelicopterAnimation.UpdateAnimation + UpdateLastPosition
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::vector::update_animation)]
 pub fn update(p: &AnimParams, h: &mut PatrolHeli, time: f32, dt: f32) {
     let a = &mut h.anim;
     let dir = unity::normalized_v(h.pos - a.last_position);

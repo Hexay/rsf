@@ -19,6 +19,7 @@ mod save;
 mod states;
 mod strafe;
 pub(crate) mod targets;
+mod vector;
 pub mod water;
 pub(crate) mod wreck;
 mod zones;

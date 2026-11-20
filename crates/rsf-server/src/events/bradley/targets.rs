@@ -14,14 +14,14 @@ use crate::math::mathf::inverse_lerp_exact;
 use crate::math::unity::normalized_v;
 
 /// `BradleyAPC.sightUpdateRate`
-const SIGHT_UPDATE_RATE: f32 = 0.5;
+pub(super) const SIGHT_UPDATE_RATE: f32 = 0.5;
 /// `SphereCast` mask between the turret and a target's eyes.
 const SIGHT_MASK: i32 = 10_551_297;
 /// `Vis.Entities` mask of `UpdateTargetList`.
 const PLAYER_MASK: i32 = 133_120;
 
 /// port: BradleyAPC.TargetInfo.IsVisible
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::vector::is_visible)]
 pub fn is_visible(t: &Target, now: f32) -> bool {
     t.last_seen_time != -1.0 && now - t.last_seen_time < SIGHT_UPDATE_RATE * 2.0
 }

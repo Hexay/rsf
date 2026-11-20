@@ -19,7 +19,32 @@ fn method(name: &str, rng: bool) -> Method {
     if rng {
         r.insert("UnityEngine.Random.Range".into(), 1);
     }
-    Method { key: format!("{name}()"), name: name.into(), status: "ported".into(), rng: r, convars: vec!["decay.upkeep".into()] }
+    Method { key: format!("{name}()"), name: name.into(), status: "ported".into(), rng: r, convars: vec!["decay.upkeep".into()], writes: Vec::new() }
+}
+
+#[test]
+fn component_this_fields_are_node_state() {
+    let mut m = method("HelicopterTurret.TurretThink", false);
+    m.writes = vec!["HelicopterTurret::lastFireTime".into(), "PatrolHelicopter::spotlightTarget".into(), "Other::x".into()];
+    let p = Packet {
+        build: "1".into(),
+        methods: vec![m],
+        convars: Vec::new(),
+        fields: vec![
+            field("HelicopterTurret::_heliAI", "PatrolHelicopterAI", None, ""),
+            field("HelicopterTurret::_target", "BaseCombatEntity", None, ">s"),
+            field("HelicopterTurret::left", "System.Boolean", None, "s"),
+            field("PatrolHelicopterAI::helicopterBase", "PatrolHelicopter", None, ">s"),
+            field("PatrolHelicopter::bulletDamage", "System.Single", None, "Es"),
+            field("HitInfo::HitBone", "System.UInt32", None, "s"),
+        ],
+    };
+    let k = keys(&p, &Excludes::parse(""), "HelicopterTurret");
+    let set = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
+    assert_eq!(k.state, set(&["_target", "bulletDamage", "helicopterBase", "lastFireTime", "left", "spotlightTarget"]));
+    assert_eq!(k.graph, set(&["_heliAI", "_target", "helicopterBase"]));
+    // an entity `this` keeps the old rules: no parts
+    assert_eq!(keys(&p, &Excludes::parse(""), "PatrolHelicopter").graph, set(&[]));
 }
 
 #[test]
@@ -43,7 +68,7 @@ fn keys_split_state_graph_statics() {
         ],
     };
     let ex = Excludes::parse("BaseNetworkable::isSpawned # why\nstate: BaseNetworkable::children\nstate: BaseNetworkable::parentEntity\n");
-    let k = keys(&p, &ex);
+    let k = keys(&p, &ex, "MiningQuarry");
     let set = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
     assert_eq!(k.state, set(&["pendingWork", "target"]));
     assert_eq!(k.graph, set(&["children", "engineSwitchPrefab.instance", "parentEntity.uid", "target"]));

@@ -32,6 +32,8 @@ pub struct Observed {
     /// `this` when it has no net id (a component such as `AIBrainSenses`): compared with the
     /// id-less node, as `nodes` are.
     pub this_node: Option<Map<String, Value>>,
+    /// Located component nodes ([`Node::part`]) → modelled fields, compared as `nodes` are.
+    pub parts: BTreeMap<(u64, String), Map<String, Value>>,
 }
 
 pub trait Port {
@@ -128,6 +130,12 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
     {
         let changed = v.post.nodes.iter().find(|p| p.id.is_none());
         compare_fields(port, &n.ty, "this", &n.v, changed.map(|c| &c.v), Some(m))?;
+    }
+    for n in &v.pre.nodes {
+        let Some((host, at)) = n.part() else { continue };
+        let Some(ours) = obs.parts.get(&(host, at.to_owned())) else { continue };
+        let changed = v.post.part(host, at);
+        compare_fields(port, &n.ty, &format!("{host}.{at}"), &n.v, changed.map(|c| &c.v), Some(ours))?;
     }
     for n in &v.pre.nodes {
         let Some(id) = n.id else { continue };

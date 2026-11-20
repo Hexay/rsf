@@ -23,8 +23,26 @@ impl<'a> Cx<'a> {
         Self { world, v, this_used: false }
     }
 
+    /// A recorded arg, else a field of a component or by-value `this` (ports pass those as params:
+    /// `HelicopterTurret.left`).
     pub fn arg(&self, name: &str) -> Result<&'a Value, String> {
-        self.v.args.get(name).ok_or_else(|| format!("arg {name} not recorded"))
+        let this = self.this_node().map(|n| &n.v);
+        self.v.args.get(name).or_else(|| this.and_then(|t| t.get(name))).ok_or_else(|| format!("arg {name} not recorded"))
+    }
+
+    /// `this` when it has no net id: a component (host + `at`) or a plain class by value.
+    pub fn this_node(&self) -> Option<&'a rsf_vectors::format::Node> {
+        self.v.this().filter(|n| n.id.is_none())
+    }
+
+    /// The member path from the host entity to a component `this` (`myAI.leftGun`).
+    pub fn this_at(&self) -> Result<&'a str, String> {
+        self.this_node().and_then(|n| n.at.as_deref()).ok_or_else(|| "this: not a located component".into())
+    }
+
+    /// The entity vanilla's `this` is, or hangs under (`ent`).
+    pub fn host(&self) -> Result<Entity, String> {
+        super::part::host(self.world, self.v)
     }
 
     fn entity(&self, id: u64) -> Result<Entity, String> {

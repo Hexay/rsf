@@ -7,6 +7,7 @@
 mod arg;
 mod callees;
 mod fields;
+mod part;
 mod scope;
 mod statics;
 
@@ -15,6 +16,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub use arg::{Cx, Dec, DecArg, DecSkip, FromProbe, FromValue, ret_json};
+pub use part::{Leaf, PutArg, PutSkip, ToWorld, host};
 pub use bevy_ecs::world::World;
 pub use rsf_vectors::Vector;
 pub use serde_json::Value as Json;

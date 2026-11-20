@@ -1,8 +1,9 @@
 //! The vector invoker of a `/// port:` fn (`crate::vector::Invoker`, research/port-harness-design.md
 //! § 2.3): each parameter decoded from the vector's args by its camelCase name (`&mut World` /
 //! `&World` = the bench; an `Entity` not among the args = vanilla's `this`), the fn called, its
-//! return encoded. Generated when every parameter is the world, `&str` or an owned type without
-//! `impl`/`dyn`/`Self`/references; `vector = skip("why")` opts out, `vector = path::f` registers a
+//! return encoded. Generated when every parameter is the world, `&str`, an owned type or a plain
+//! `&T`/`&mut T` (a part of `this`, put back after) without `impl`/`dyn`/`Self`/nested references;
+//! `vector = skip("why")` opts out, `vector = path::f` registers a
 //! hand-written `fn(&mut World, &Vector) -> Result<Option<Json>, String>` instead.
 
 use proc_macro2::TokenStream as Tokens;
@@ -62,7 +63,7 @@ fn auto(f: &ItemFn) -> Option<Tokens> {
     if out.is_some_and(|t| has_word(&words(t), "Self") || matches!(t, Type::Never(_))) {
         return None;
     }
-    let (mut decs, mut args) = (Vec::new(), Vec::new());
+    let (mut decs, mut args, mut puts) = (Vec::new(), Vec::new(), Vec::new());
     for (i, a) in sig.inputs.iter().enumerate() {
         let FnArg::Typed(t) = a else { return None };
         let Pat::Ident(p) = &*t.pat else { return None };
@@ -79,6 +80,20 @@ fn auto(f: &ItemFn) -> Option<Tokens> {
                 decs.push(quote! { let #var = (&crate::vector::Dec::<String>::new()).dec(&mut __cx, #name)?; });
                 args.push(quote! { #var.as_str() });
             }
+            // a part of `this` (`&mut PatrolHeli`, `&mut Gun`) or a borrowed value: decoded owned,
+            // lent to the call, a `&mut` one put back after (`vector::ToWorld`)
+            // unsized std types can't decode owned (a `dyn` alias needs `vector = skip`)
+            Type::Reference(r) if ["Path", "OsStr", "CStr"].iter().any(|u| words(&r.elem).rsplit("::").next().map(str::trim) == Some(*u)) => return None,
+            Type::Reference(r) if r.lifetime.is_none() && !words(&r.elem).contains('&') && !matches!(&*r.elem, Type::Slice(_)) && !name.is_empty() => {
+                let elem = &r.elem;
+                decs.push(quote! { let mut #var = (&crate::vector::Dec::<#elem>::new()).dec(&mut __cx, #name)?; });
+                if r.mutability.is_some() {
+                    args.push(quote! { &mut #var });
+                    puts.push(quote! { (&crate::vector::Dec::<#elem>::new()).put(&mut *__w, __v, #var)?; });
+                } else {
+                    args.push(quote! { &#var });
+                }
+            }
             ty if !s.contains('&') && !name.is_empty() => {
                 decs.push(quote! { let #var = (&crate::vector::Dec::<#ty>::new()).dec(&mut __cx, #name)?; });
                 args.push(quote! { #var });
@@ -92,11 +107,13 @@ fn auto(f: &ItemFn) -> Option<Tokens> {
     let call = if out.is_some_and(super::recordable) {
         quote! {
             let __r = #ident(#(#args),*);
+            #(#puts)*
             Ok(crate::vector::ret_json(&*__w, (&crate::probe::Arg(&__r)).probe_arg().or_else(|| (&crate::probe::EntOf(&__r)).probe_ent())))
         }
     } else {
         quote! {
             let _ = #ident(#(#args),*);
+            #(#puts)*
             Ok(None)
         }
     };
@@ -104,7 +121,7 @@ fn auto(f: &ItemFn) -> Option<Tokens> {
         #[allow(unused_mut, unused_variables, clippy::let_unit_value, clippy::unit_arg)]
         fn __rsf_invoke(__w: &mut crate::vector::World, __v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
             #[allow(unused_imports)]
-            use crate::vector::{DecArg as _, DecSkip as _};
+            use crate::vector::{DecArg as _, DecSkip as _, PutArg as _, PutSkip as _};
             #[allow(unused_imports)]
             use crate::probe::{RecArg as _, RecEnt as _, SkipArg as _, SkipEnt as _};
             let mut __cx = crate::vector::Cx::new(&*__w, __v);
