@@ -141,7 +141,11 @@ pub fn load(path: &Path) -> Result<Vec<Vector>, String> {
     text.lines()
         .filter(|l| !l.trim().is_empty())
         .enumerate()
-        .map(|(i, l)| serde_json::from_str(l).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1)))
+        .map(|(i, l)| {
+            let mut v: Vector = serde_json::from_str(l).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1))?;
+            crate::killed::pair(&mut v);
+            Ok(v)
+        })
         .collect()
 }
 
