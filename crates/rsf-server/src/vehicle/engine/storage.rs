@@ -46,8 +46,9 @@ fn signature(c: &crate::item::ItemContainer) -> Vec<(i32, i32, i32)> {
     c.items.iter().map(|i| (i.itemid, i.amount, i.position)).collect()
 }
 
-/// port: EngineStorage.OnItemAddedOrRemoved / OnInventoryFirstCreated — every storage whose
+/// port: EngineStorage.OnItemAddedOrRemoved — every storage whose
 /// items changed since its last refresh, in net id order.
+/// port: EngineStorage.OnInventoryFirstCreated
 #[crate::probe::hit]
 pub fn poll(world: &mut World) {
     let mut due: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &LootInventory, &Seen), (), _>(world, |q, w| {

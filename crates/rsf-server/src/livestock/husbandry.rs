@@ -88,7 +88,8 @@ impl Animal<'_> {
         }
     }
 
-    /// port: Cow.TryGetYield / Sheep.TryGetYield (`geneYieldGood` sets the best of breed).
+    /// port: Cow.TryGetYield (`geneYieldGood` sets the best of breed).
+    /// port: Sheep.TryGetYield
     #[crate::probe::hit]
     pub fn yield_now(&self) -> Option<Yield> {
         let (s, good) = (self.scale(Gene::Yield), genes::good(Gene::Yield).max(0.01));
@@ -122,7 +123,8 @@ impl Animal<'_> {
         best.filter(|_| interval > 0.0).map(|i| Yield { item: i.clone(), amount, interval, best_of_breed })
     }
 
-    /// port: LivestockAnimal.NextDungInterval and DungBestOfBreed, when `DungEnabled`.
+    /// port: LivestockAnimal.NextDungInterval, when `DungEnabled`.
+    /// port: LivestockAnimal.DungBestOfBreed
     #[crate::probe::hit]
     pub fn dung(&self) -> Option<(&str, f32, f32)> {
         let item = self.f.dung_item.as_deref().filter(|_| self.f.dung_interval > 0.0)?;

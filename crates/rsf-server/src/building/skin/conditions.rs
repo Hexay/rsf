@@ -138,8 +138,9 @@ fn test(v: &View, models: &[Model], c: &Cond) -> bool {
     }
 }
 
-/// port: ModelConditionTest_WallTriangleLeft/Right.CheckCondition — no wall, floor or the
+/// port: ModelConditionTest_WallTriangleLeft.CheckCondition — no wall, floor or the
 /// side's stability neighbour, and a roof (within 10°) or roof triangle (40°) on the top socket.
+/// port: ModelConditionTest_WallTriangleRight.CheckCondition
 #[crate::probe::hit]
 fn wall_triangle(v: &View, left: bool) -> bool {
     let stability = if left { "wall/sockets/stability/1" } else { "wall/sockets/stability/2" };
@@ -166,7 +167,8 @@ fn wall_triangle(v: &View, left: bool) -> bool {
     })
 }
 
-/// port: ModelConditionTest_WallCornerLeft/Right.DoTest
+/// port: ModelConditionTest_WallCornerLeft.DoTest
+/// port: ModelConditionTest_WallCornerRight.DoTest
 #[crate::probe::hit]
 fn wall_corner(v: &View, left: bool) -> bool {
     let (sockets, own) = if left { (&WALL_SOCKETS_LEFT, "sockets/stability/2") } else { (&WALL_SOCKETS_RIGHT, "sockets/stability/1") };
@@ -209,8 +211,9 @@ fn foundation_side(v: &View, socket: &str) -> bool {
     })
 }
 
-/// port: ModelConditionTest_FoundationCornerLeft/Right.DoTest — no foundation (square or
+/// port: ModelConditionTest_FoundationCornerLeft.DoTest — no foundation (square or
 /// triangle) on the corner socket.
+/// port: ModelConditionTest_FoundationCornerRight.DoTest
 #[crate::probe::hit]
 fn foundation_corner(v: &View, socket: &str) -> bool {
     let Some(conns) = v.find(&[socket]) else {

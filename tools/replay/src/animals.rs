@@ -12,6 +12,11 @@ use serde::Serialize;
 
 use crate::plan::{Life, Plan};
 
+#[path = "animals_classify.rs"]
+mod classify;
+use classify::{BITE_MONTAGE_WINDOW, is_explosion, is_trigger_impact};
+pub use classify::species_bite;
+
 #[cfg(test)]
 #[path = "animals_tests.rs"]
 mod tests;
@@ -76,35 +81,13 @@ const ATTACKER_RANGE: f32 = 3.0;
 const RESPONSE_TAIL: f64 = 3.0;
 /// A `Client_SetJustAttacked` this soon after a client attack on the same entity is that attack's.
 const CLIENT_ATTACK_WINDOW: f64 = 1.0;
-/// `State_AnimalBite.DoDamage` lands ~0.53 s after its `CL_PlayMontage*` (clip fraction + delay).
-const BITE_MONTAGE_WINDOW: f64 = 1.0;
 /// `State_AnimalBite.Damage`'s default, for a species the session never bit a mortal player with.
 const DEFAULT_BITE_DAMAGE: f32 = 20.0;
 /// `DirectionalDamage` and `TakeDamageHit` of one hit go out in the same frame.
 const SAME_FRAME: f64 = 0.05;
 
-/// `State_AnimalBite.Damage` (FSM data, not in the truth dump) as vanilla's `HitInfo.Init` probes
-/// recorded it on animal targets (botfarm hunt-1, 26139947).
-pub fn species_bite(prefab: &str) -> Option<f32> {
-    Some(match prefab.rsplit('/').next()? {
-        "bear.prefab" => 35.0,
-        "wolf2.prefab" => 30.0,
-        "panther.prefab" => 60.0,
-        "crocodile.prefab" => 40.0,
-        _ => return None,
-    })
-}
-
 fn is_zero(v: &u64) -> bool {
     *v == 0
-}
-
-/// `TriggerHurtNotChild.OnTick`'s `Effect.server.ImpactEffect`: Flesh on the player at its local
-/// `(0, 1, 0)` with no normal.
-fn is_trigger_impact(name: &str, fx: &rsf_proto::generated::global::EffectData) -> bool {
-    (name.contains("fleshbloodimpact") || name.contains("decal_stab_flesh"))
-        && (fx.origin.x, fx.origin.y, fx.origin.z) == (0.0, 1.0, 0.0)
-        && (fx.normal.x, fx.normal.y, fx.normal.z) == (0.0, 0.0, 0.0)
 }
 
 fn is_animal(path: &str) -> bool {
@@ -233,6 +216,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
             Packet::Effect(fx) if Some(fx.0.entity.0) == own && is_trigger_impact(&names.get(fx.0.pooledstringid), &fx.0) => {
                 trigger_hits.push(p.t);
             }
+            Packet::Effect(fx) if is_explosion(&names.get(fx.0.pooledstringid)) => trigger_hits.push(p.t),
             Packet::RpcMessage(r) => {
                 let name = names.get(r.name_id);
                 if name.starts_with("cl_") && seen.contains_key(&r.entity) {
@@ -270,7 +254,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
         }
     }
     // A hurt trigger's hit (siege weapons' `TriggerHurtNotChild`) plays its impact on the player in
-    // the same frame; it is no bite even with an animal nearby.
+    // the same frame, an explosion its effect: no bite even with an animal nearby.
     let triggered = |t: f64| trigger_hits.iter().any(|&h| (h - t).abs() <= SAME_FRAME);
     let mut bites = Vec::new();
     for (t, attacker, damage, damage_type) in player_bites.into_iter().filter(|b| !triggered(b.0)) {

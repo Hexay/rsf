@@ -173,7 +173,8 @@ fn space_free(world: &World, p: &Point, prefab: u32) -> bool {
 }
 
 #[crate::probe::hit]
-/// port: GenericSpawnPoint.GetLocation / RadialSpawnPoint.GetLocation
+/// port: GenericSpawnPoint.GetLocation
+/// port: RadialSpawnPoint.GetLocation
 fn location(world: &mut World, p: &Point) -> (Vec3, Quat) {
     if p.kind == PointKind::Radial {
         let (x, y) = rand::inside_unit_circle(world, "RadialSpawnPoint.GetLocation");
@@ -218,9 +219,10 @@ fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
 }
 
 #[crate::probe::hit]
-/// port: GameManager.CreateEntity + BaseEntity.Spawn of a group's spawn: the net id, then
+/// port: GameManager.CreateEntity of a group's spawn: the net id, then
 /// ServerInit (BaseEntity's position tick first, then the type's), `enableSaving` off when the
 /// group blocks it; a dwelling's groups wake (`AwakeFromInstantiate`) before it spawns.
+/// port: BaseEntity.Spawn
 pub(crate) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsaved: bool) -> Option<Entity> {
     let info = world.resource::<Prefabs>().get(prefab)?.clone();
     let nested = info.is("NPCDwelling").then(|| npc::dwelling_awake(world, prefab, pos, rot));

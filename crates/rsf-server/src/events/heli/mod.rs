@@ -212,8 +212,9 @@ pub fn install(world: &mut World) {
     world.init_resource::<Convars>();
 }
 
-/// port: PatrolHelicopterAI.Awake + PatrolHelicopter.ServerInit — the wind invoke, then (no
+/// port: PatrolHelicopterAI.Awake — the wind invoke, then (no
 /// interest zone) `SetInitialDestination(zero, 1.25)`, full throttle, patrol.
+/// port: PatrolHelicopter.ServerInit
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !super::is(world, e, "PatrolHelicopter") || world.get::<PatrolHeli>(e).is_some() {

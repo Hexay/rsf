@@ -256,8 +256,9 @@ pub(super) fn move_position(world: &mut World, player: Entity, to: Vec3) {
     crate::entity::player_grid::move_player(world, player);
 }
 
-/// port: BaseMountable.UpdateMountFlags + BaseVehicle.UpdateMountFlags — the seat's `Busy`; the
+/// port: BaseMountable.UpdateMountFlags — the seat's `Busy`; the
 /// vehicle's (a car's, not its module's) `InUse`, `Reserved11` (full), `Reserved17` (a driver).
+/// port: BaseVehicle.UpdateMountFlags
 #[crate::probe::hit]
 pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
     let busy = mounted_on(world, seat).is_some();

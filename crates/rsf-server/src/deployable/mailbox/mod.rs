@@ -77,10 +77,11 @@ pub fn player_stopped_looting(world: &mut World, e: Entity, player: Entity) -> b
     with_mailbox(world, e, |env, m| mailbox::player_stopped_looting(env, m, p)).is_some()
 }
 
-/// port: Mailbox.PlayerOpenLoot + AddContainers — an owner opens `ownerPanel` on the inventory; a
+/// port: Mailbox.PlayerOpenLoot — an owner opens `ownerPanel` on the inventory; a
 /// visitor `panelName` unless `CanOpenLootPanel` refuses (a full box). `None`: no mailbox, or a
 /// visitor's open, left to the storage's. TODO the visitor's session on the InputContainer (the
 /// loot session holds one `LootInventory`, so it shows the inventory).
+/// port: Mailbox.AddContainers
 #[crate::probe::hit]
 pub fn player_open_loot(world: &mut World, e: Entity, player: Entity) -> Option<bool> {
     let p = player_of(world, player);

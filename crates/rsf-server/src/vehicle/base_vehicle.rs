@@ -1,0 +1,152 @@
+//! `BaseVehicle`'s own state: its flag getters, pose, mount points and recent drivers.
+
+use std::collections::VecDeque;
+
+use bevy_ecs::prelude::*;
+
+use crate::base::flags::{self, IN_USE, LOCKED, RESERVED7};
+use crate::entity::invoke::{self, Invoke};
+
+/// port: BaseVehicle.AnyMounted — `InUse` (`mount::update_mount_flags`).
+#[crate::probe::hit]
+pub fn any_mounted(world: &World, v: Entity) -> bool {
+    flags::has(world, v, IN_USE)
+}
+
+/// port: BaseVehicle.IsStationary
+#[crate::probe::hit]
+pub fn is_stationary(world: &World, v: Entity) -> bool {
+    flags::has(world, v, RESERVED7)
+}
+
+/// port: BaseVehicle.IsMoving
+#[crate::probe::hit]
+pub fn is_moving(world: &World, v: Entity) -> bool {
+    !flags::has(world, v, RESERVED7)
+}
+
+/// port: BaseVehicle.OnlyOwnerAccessible
+#[crate::probe::hit]
+pub fn only_owner_accessible(world: &World, v: Entity) -> bool {
+    flags::has(world, v, LOCKED)
+}
+
+/// port: BaseVehicle.IsFlipped — the body's world rotation.
+#[crate::probe::hit]
+pub fn is_flipped(world: &World, v: Entity) -> bool {
+    let (_, q) = crate::entity::bounds::world_frame(world, v);
+    rsf_vehicle::base::is_flipped(q.rotate(rsf_physics::v3(0.0, 1.0, 0.0)).y)
+}
+
+/// port: BaseVehicle.GetLocalVelocityServer — `rigidBody.linearVelocity`: the pinned track's (no
+/// body, or at rest: zero).
+#[crate::probe::hit]
+pub fn local_velocity_server(world: &World, v: Entity) -> rsf_physics::Vec3 {
+    world.get::<super::track::Track>(v).and_then(|t| t.velocity()).unwrap_or(rsf_physics::Vec3::ZERO)
+}
+
+/// `childVehicles`: the non-root vehicles (car modules) parented to `v`, in net id order.
+fn child_vehicles(world: &mut World, v: Entity) -> Vec<Entity> {
+    crate::vehicle::engine::car::children(world, v, "BaseVehicleModule")
+}
+
+/// port: BaseVehicle.HasMountPoints — its prefab's `mountPoints`, else any child vehicle's.
+#[crate::probe::hit]
+pub fn has_mount_points(world: &mut World, v: Entity) -> bool {
+    let own = super::prefab(world, v).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|f| !f.mount_points.is_empty());
+    own || child_vehicles(world, v).into_iter().any(|c| has_mount_points(world, c))
+}
+
+/// port: BaseVehicleModule.get_Vehicle — set by `ModuleAdded` on a car's socket: the modular
+/// vehicle it is parented to.
+#[crate::probe::hit]
+pub fn module_vehicle(world: &World, module: Entity) -> Option<Entity> {
+    crate::entity::bounds::parent_entity(world, module).filter(|&p| super::prefab(world, p).is_some_and(|i| i.is("BaseModularVehicle")))
+}
+
+/// port: BaseVehicleModule.get_IsOnAVehicle
+#[crate::probe::hit]
+pub fn is_on_a_vehicle(world: &World, module: Entity) -> bool {
+    module_vehicle(world, module).is_some()
+}
+
+/// `allMountPoints`: its own seats, then each child vehicle's, with their `isDriver`.
+pub fn all_mount_points(world: &mut World, v: Entity) -> Vec<(Entity, bool)> {
+    let mut out: Vec<(Entity, bool)> = super::seats_of(world, v).into_iter().map(|s| (s, super::is_driver_seat(world, v, s))).collect();
+    for c in child_vehicles(world, v) {
+        out.extend(all_mount_points(world, c));
+    }
+    out
+}
+
+/// port: BaseVehicle.GetDriver — the first driver mount point's rider; without mount points, its
+/// own.
+#[crate::probe::hit]
+pub fn get_driver(world: &mut World, v: Entity) -> Option<Entity> {
+    if !has_mount_points(world, v) {
+        return super::mount::mounted_on(world, v);
+    }
+    all_mount_points(world, v).into_iter().filter(|&(_, driver)| driver).find_map(|(s, _)| super::mount::mounted_on(world, s))
+}
+
+/// port: BaseVehicleMountPoint.VehicleParent — the parent vehicle, past car modules to the root
+/// (a plain `BaseMountable`'s parent is never a module); none for a vehicle
+/// (`BaseVehicle.VehicleParent`).
+#[crate::probe::hit]
+pub fn vehicle_parent(world: &World, seat: Entity) -> Option<Entity> {
+    let is = |e: Entity, t: &str| super::prefab(world, e).is_some_and(|i| i.is(t));
+    if is(seat, "BaseVehicle") {
+        return None;
+    }
+    let mut v = super::parent_of(world, seat).filter(|&p| is(p, "BaseVehicle"))?;
+    while is(v, "BaseVehicleModule") {
+        match super::parent_of(world, v).filter(|&p| is(p, "BaseVehicle")) {
+            Some(p) => v = p,
+            None => break,
+        }
+    }
+    Some(v)
+}
+
+/// `recentDrivers`: every player who dismounted in the last 3 s chain, oldest first.
+#[derive(Component, Debug, Clone, Default)]
+pub struct RecentDrivers(VecDeque<Entity>);
+
+const CLEAR_RECENT_DRIVER_DELAY: f32 = 3.0;
+
+/// port: BaseVehicle.PlayerDismounted — any rider, driver or not.
+#[crate::probe::hit]
+pub fn player_dismounted(world: &mut World, v: Entity, player: Entity) {
+    let Ok(mut ent) = world.get_entity_mut(v) else { return };
+    match ent.get_mut::<RecentDrivers>() {
+        Some(mut r) => r.0.push_back(player),
+        None => {
+            ent.insert(RecentDrivers(VecDeque::from([player])));
+        }
+    }
+    if invoke::due_at(world, v, Invoke::ClearRecentDriver).is_none() {
+        invoke::schedule(world, v, Invoke::ClearRecentDriver, CLEAR_RECENT_DRIVER_DELAY);
+    }
+}
+
+/// port: BaseVehicle.ClearRecentDriver
+#[crate::probe::hit]
+pub fn clear_recent_driver(world: &mut World, v: Entity) {
+    let Some(mut r) = world.get_mut::<RecentDrivers>(v) else { return };
+    r.0.pop_front();
+    if !r.0.is_empty() {
+        invoke::schedule(world, v, Invoke::ClearRecentDriver, CLEAR_RECENT_DRIVER_DELAY);
+    }
+}
+
+/// port: BaseVehicle.GetPlayerDamageInitiator — the driver, else the oldest recent driver (a
+/// destroyed one is Unity-null: none).
+#[crate::probe::hit]
+pub fn player_damage_initiator(world: &mut World, v: Entity) -> Option<Entity> {
+    // HasDriver: `Reserved17` (`UpdateMountFlags`' HasDriverSlow)
+    if flags::has(world, v, flags::RESERVED17) {
+        return get_driver(world, v);
+    }
+    let first = world.get::<RecentDrivers>(v)?.0.front().copied()?;
+    world.get_entity(first).is_ok().then_some(first)
+}

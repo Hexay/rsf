@@ -62,7 +62,7 @@ pub fn do_weapon_aiming(world: &World, b: &mut Bradley) {
         b.desired_aim = normalized_v(aim_point(world, t) - world_position(world, b, "mainTurretEyePos"));
     }
     let now = time(world);
-    let live = |i: usize| b.targets.get(i).filter(|t| world.get_entity(t.entity).is_ok() && super::targets::is_visible(t, now)).map(|t| t.entity);
+    let live = |i: usize| b.targets.get(i).filter(|t| super::targets::is_valid(world, t) && super::targets::is_visible(t, now)).map(|t| t.entity);
     let top = if b.targets.len() > 1 { live(1).or_else(|| live(0)) } else { live(0) };
     b.desired_top_aim = match top {
         Some(t) => normalized_v(aim_point(world, t) - world_position(world, b, "topTurretEyePos")),

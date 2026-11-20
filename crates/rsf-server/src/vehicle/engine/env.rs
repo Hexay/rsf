@@ -174,8 +174,7 @@ impl Env for WorldEnv<'_> {
     }
 
     fn any_mounted(&mut self, _ent: u64) -> bool {
-        crate::vehicle::mount::mounted_on(self.world, self.e).is_some()
-            || super::car::seats(self.world, self.e).into_iter().any(|s| crate::vehicle::mount::mounted_on(self.world, s).is_some())
+        crate::vehicle::base_vehicle::any_mounted(self.world, self.e)
     }
 
     /// The world check's pinned `Reserved6` (a DPV's `IsSleeping() && !AnyMounted()`); else as it is.

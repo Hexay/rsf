@@ -222,8 +222,10 @@ fn integrity_after(world: &World, def: &ProjectileDef, info: &HitInfo, integrity
     (integrity - penetration_resistance(world, t) / def.penetration_power).clamp(0.0, 1.0)
 }
 
-/// port: BaseEntity/BaseCombatEntity/BasePlayer.PenetrationResistance — players and entities
+/// port: BaseEntity.PenetrationResistance — players and entities
 /// without `baseProtection` 100, else that protection's density (no vehicles yet).
+/// port: BaseCombatEntity.PenetrationResistance
+/// port: BasePlayer.PenetrationResistance
 #[crate::probe::hit]
 fn penetration_resistance(world: &World, e: Entity) -> f32 {
     if world.get::<Player>(e).is_some() {

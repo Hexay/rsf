@@ -99,7 +99,8 @@ fn membership_changed(world: &mut World, steam_id: u64, id: i64) {
     }
 }
 
-/// port: BasePlayer.FindByID + IsConnected
+/// port: BasePlayer.FindByID
+/// port: BasePlayer.IsConnected
 #[crate::probe::hit]
 pub fn connected(world: &World, steam_id: u64) -> Option<Entity> {
     crate::admin::find_by_id(world, steam_id).filter(|&e| world.get::<Player>(e).is_some_and(|p| p.owner.is_some()))

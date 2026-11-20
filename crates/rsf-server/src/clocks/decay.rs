@@ -78,8 +78,9 @@ const BOAT_DEEP_MINUTES: f32 = 120.0;
 /// `WaterVehicleDecay`'s `decayTickRate` (both callers pass 60).
 const BOAT_DECAY_TICK: f32 = 60.0;
 
-/// port: Bike.BikeDecay / PlayerHelicopter.DecayTick past their gates: `Hurt(MaxHealth × frac,
+/// port: Bike.BikeDecay past their gates: `Hurt(MaxHealth × frac,
 /// Decay, this, useProtection: false)`.
+/// port: PlayerHelicopter.DecayTick
 #[crate::probe::hit]
 fn self_decay(world: &mut World, e: Entity, frac: f32) {
     let amount = max_health(world, e) * frac;

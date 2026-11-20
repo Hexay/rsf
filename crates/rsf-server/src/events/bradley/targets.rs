@@ -26,6 +26,12 @@ pub fn is_visible(t: &Target, now: f32) -> bool {
     t.last_seen_time != -1.0 && now - t.last_seen_time < SIGHT_UPDATE_RATE * 2.0
 }
 
+/// port: BradleyAPC.TargetInfo.IsValid (`entity != null`: destroyed is null)
+#[crate::probe::hit]
+pub fn is_valid(world: &World, t: &Target) -> bool {
+    world.get_entity(t.entity).is_ok()
+}
+
 fn pos(world: &World, e: Entity) -> PVec3 {
     crate::entity::bounds::position(world, e).unwrap_or_default()
 }
@@ -105,7 +111,7 @@ pub fn update_target_visibilities(world: &mut World, e: Entity, b: &mut Bradley)
     let now = time(world);
     for i in 0..b.targets.len() {
         let t = b.targets[i].entity;
-        if world.get_entity(t).is_ok() && visibility_test(world, e, b, t) {
+        if is_valid(world, &b.targets[i]) && visibility_test(world, e, b, t) {
             b.targets[i].last_seen_time = now;
             b.targets[i].last_seen_position = pos(world, t);
         }

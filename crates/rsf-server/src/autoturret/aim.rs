@@ -7,6 +7,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3, v3};
 
 use super::Brain;
+use crate::clocks::sentry::geom as sentry_geom;
 use crate::entity::bounds::{position, rotation_of};
 use crate::math::{mathf, unity};
 use crate::metabolism::environment::water_factor;
@@ -27,6 +28,14 @@ fn pivot() -> Vec3 {
 /// `eyePos.position` (the pitch pivot: the server's rig never turns).
 pub fn eye(world: &World, e: Entity) -> Vec3 {
     position(world, e).unwrap_or_default() + unity::rotate(rotation_of(world, e), pivot())
+}
+
+/// `eyePos.position` of a player turret or a sentry (its gun converged on `aimDir`).
+pub fn eye_of(world: &World, e: Entity, b: &Brain) -> Vec3 {
+    match sentry_geom::rig(world, e) {
+        Some(rig) => sentry_geom::eye(world, e, rig, b.aim_dir),
+        None => eye(world, e),
+    }
 }
 
 /// port: AutoTurret.GetCenterMuzzle (Merged) — (position, forward).
@@ -50,7 +59,11 @@ fn update_aiming(world: &World, e: Entity, b: &mut Brain, has_target: bool, dt: 
     if b.aim_dir == Vec3::ZERO || !b.player {
         return;
     }
-    let speed = if has_target { 35.0 } else { 15.0 };
+    let speed = match (super::is_being_controlled(b), has_target) {
+        (true, _) => 5.0,
+        (false, true) => 35.0,
+        (false, false) => 15.0,
+    };
     let q = unity::look_rotation(b.aim_dir, Vec3::UP);
     let want = unity::mul(unity::inverse(unity::mul(rotation_of(world, e), YAW_ROT)), q);
     if !unity::eq(b.gun_ls, want) {
@@ -61,9 +74,9 @@ fn update_aiming(world: &World, e: Entity, b: &mut Brain, has_target: bool, dt: 
 /// port: AutoTurret.UpdateFacingToTarget (+ `UpdateAiming`)
 #[crate::probe::hit]
 pub fn update_facing_to_target(world: &mut World, e: Entity, b: &mut Brain, dt: f32) {
-    let visible = super::scan::target_visible(world, e);
-    if let Some(t) = b.target.filter(|&t| visible && world.get_entity(t).is_ok()) {
-        let eye = eye(world, e);
+    let visible = super::scan::target_visible(world, e, b);
+    if let Some(t) = b.target.filter(|&t| visible && !super::is_being_controlled(b) && world.get_entity(t).is_ok()) {
+        let eye = eye_of(world, e, b);
         let mut at = crate::clocks::sentry::scan::aim_offset(world, t);
         if b.peek != 0 {
             at = at + unity::normalized_v(at - eye).cross(Vec3::UP) * crate::clocks::sentry::scan::VISIBILITY_OFFSETS[b.peek];

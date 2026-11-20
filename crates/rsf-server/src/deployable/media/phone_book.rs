@@ -88,7 +88,8 @@ pub fn directory(world: &mut World, ignore: i32, page: i32, per_page: usize) -> 
     dir
 }
 
-/// port: Telephone.Save / MobilePhone.Save (the `telephone` part; voicemail is never stored).
+/// port: Telephone.Save (the `telephone` part; voicemail is never stored).
+/// port: MobilePhone.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(p) = world.get::<Phone>(e) else { return };

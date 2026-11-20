@@ -26,8 +26,8 @@ fn spawns(world: &World) -> Vec<([f32; 3], [f32; 4])> {
     list.iter().map(|s| ([f(s, "position", 0), f(s, "position", 1), f(s, "position", 2)], [f(s, "rotation", 0), f(s, "rotation", 1), f(s, "rotation", 2), f(s, "rotation", 3)])).collect()
 }
 
-/// port: ServerMgr.CreateImportantEntity<PowergridManager> + PowergridManager.ServerInit
-/// (`!World.LoadedFromSave`: SpawnPowerlineAccessPoints) — fresh worlds only.
+/// port: ServerMgr.CreateImportantEntity<PowergridManager>
+/// port: PowergridManager.ServerInit (`!World.LoadedFromSave`: SpawnPowerlineAccessPoints) — fresh worlds only.
 #[crate::probe::hit]
 pub fn create_for_fresh_world(world: &mut World) {
     let exists = world.query::<&Networkable>().iter(world).any(|n| n.prefab_id == MANAGER_PREFAB);

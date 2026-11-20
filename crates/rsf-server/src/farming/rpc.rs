@@ -66,8 +66,11 @@ fn run(world: &mut World, id: u64, player: Entity, act: Act, all: bool) {
     }
 }
 
-/// port: GrowableEntity.RPC_PickFruit / RPC_EatFruit / RPC_PickFruitAll / RPC_TakeClone /
+/// port: GrowableEntity.RPC_PickFruit /
 /// RPC_TakeCloneAll
+/// port: GrowableEntity.RPC_EatFruit
+/// port: GrowableEntity.RPC_PickFruitAll
+/// port: GrowableEntity.RPC_TakeClone
 #[crate::probe::hit]
 fn harvest(world: &mut World, id: u64, by: Entity, act: Act, all: bool) {
     let player = by.to_bits();
@@ -102,7 +105,8 @@ fn gather_hooked(world: &mut World, g: u64, player: Entity, eat: bool) -> bool {
     crate::plugins::spawn_hooks::growable_gather(world, e, player, eat)
 }
 
-/// port: GrowableEntity.RPC_RemoveDying / RPC_RemoveDyingAll
+/// port: GrowableEntity.RPC_RemoveDying
+/// port: GrowableEntity.RPC_RemoveDyingAll
 #[crate::probe::hit]
 fn remove_dying(world: &mut World, id: u64, by: Entity, all: bool) {
     let player = by.to_bits();

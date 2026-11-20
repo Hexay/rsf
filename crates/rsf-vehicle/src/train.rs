@@ -139,7 +139,8 @@ fn throttle_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, b: i32
     true
 }
 
-/// port: TrainEngine.IncreaseThrottle / DecreaseThrottle
+/// port: TrainEngine.IncreaseThrottle
+/// port: TrainEngine.DecreaseThrottle
 fn step_throttle(env: &mut dyn Env, v: &mut Vehicle, step: i32) {
     let limit = if step > 0 { MAX_THROTTLE } else { MIN_THROTTLE };
     if v.train.throttle != limit {

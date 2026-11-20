@@ -28,9 +28,10 @@ pub fn avoid_obstacles(world: &mut World, boat: Entity, b: &mut Brain) {
     }
 }
 
-/// port: BoatAI.FillRaycastCommands + ProcessHits — the nearest hit per feeler that is neither
+/// port: BoatAI.FillRaycastCommands — the nearest hit per feeler that is neither
 /// the BoatAI nor under the boat's root. Gotcha: `BoatAIAvoid`-tagged triggers are not in our
 /// physics (triggers never are).
+/// port: BoatAI.ProcessHits
 #[crate::probe::hit]
 fn cast_feelers(world: &mut World, boat: Entity, b: &mut Brain) {
     let from = pose(world, boat).0;

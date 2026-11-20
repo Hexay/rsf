@@ -1,5 +1,5 @@
 //! The vector harness's view of a turret (crate::vector): `Brain` fields by vanilla name, and
-//! the `IdleTick` invoker (the port takes the `Brain` out of the entity).
+//! the invokers of ports that take the `Brain` (taken out of the entity, or read in place).
 
 use bevy_ecs::prelude::{Entity, World};
 use rsf_physics::Vec3;
@@ -16,6 +16,24 @@ pub fn idle_tick(world: &mut World, v: &Vector) -> Result<Option<Json>, String> 
     };
     with_brain(world, e, |w, b| super::aim::idle_tick(w, e, b, dt)).ok_or("no Brain")?;
     Ok(None)
+}
+
+fn this(world: &World, v: &Vector) -> Result<Entity, String> {
+    Entity::from_probe(&mut Cx::new(world, v), "this")
+}
+
+/// `is_being_controlled` on `this`'s `Brain`.
+pub fn is_being_controlled(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let e = this(world, v)?;
+    let r = super::is_being_controlled(brain(world, e).ok_or("no Brain")?);
+    Ok(crate::vector::ret_json(world, Some(V::Bool(r))))
+}
+
+/// `weapon::gun` on `this`'s `Brain`: `TryGetAttachedWeapon`'s bool.
+pub fn try_get_attached_weapon(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let e = this(world, v)?;
+    let r = super::weapon::gun(world, brain(world, e).ok_or("no Brain")?).is_some();
+    Ok(crate::vector::ret_json(world, Some(V::Bool(r))))
 }
 
 fn brain(w: &World, e: Entity) -> Option<&Brain> {
