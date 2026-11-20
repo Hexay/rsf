@@ -225,6 +225,7 @@ fn world_euler(world: &World, e: Entity) -> crate::math::Vec3 {
 
 /// port: StorageContainer.DoServerDestroy — `Pool.Free(inventory)`: each item still in it
 /// removed (`Item.Remove`: its held entity killed).
+/// port: ContainerIOEntity.DoServerDestroy — the same free (a liquid slot holds no entity).
 #[crate::probe::hit]
 pub fn on_destroy(world: &mut World, e: Entity) {
     unsaved_held::kill(world, e);

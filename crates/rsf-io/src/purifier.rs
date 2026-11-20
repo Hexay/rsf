@@ -65,7 +65,7 @@ fn storage(io: &Io, id: u64) -> Option<u64> {
 
 /// port: WaterPurifier.HasDirtyWater
 pub fn has_dirty_water(io: &Io, id: u64) -> bool {
-    liquid::count(io, id) > 0
+    liquid::get_liquid_count(io, id) > 0
 }
 
 /// port: WaterPurifier.ConvertWater
@@ -85,7 +85,7 @@ pub fn convert_water(io: &mut Io, id: u64, time_cooked: f32) {
         pm(io, id).dirty_water_processed += num;
         let processed = p(io, id).dirty_water_processed;
         if processed >= 1.0 {
-            let n = (processed.floor() as i32).min(liquid::count(io, id));
+            let n = (processed.floor() as i32).min(liquid::get_liquid_count(io, id));
             num = n as f32;
             use_item(io, id, n);
             pm(io, id).dirty_water_processed -= n as f32;

@@ -1,0 +1,16 @@
+# WaterTreatmentWaterCatcher (Water Treatment Plant pipe producer) without a tank: `<frame> <command>`.
+# Small map (out/m2-26139947). FRAMES=400; probes: data/vector-probes/io-treatment.toml.
+# Flow 0: CollectWater evaporates (wp holds water, wp2 is empty); force_flow_rate 120: it produces.
+1 env.time 12
+1 ai.think false
+32 rsf.spawn wp "assets/scenes/prefabs/water treatment plant/maintainables/watertreatment_pipe_waterproducer.prefab" -30 70
+32 rsf.spawn wp2 "assets/scenes/prefabs/water treatment plant/maintainables/watertreatment_pipe_waterproducer.prefab" -26 70
+60 rsf.give wp water 500
+80 rsf.call wp CollectWater
+80 rsf.call wp2 CollectWater
+120 rsf.call wp CollectWater
+160 watertreatmentflowratebroadcast.force_flow_rate 120
+200 rsf.call wp CollectWater
+200 rsf.call wp2 CollectWater
+240 watertreatmentflowratebroadcast.force_flow_rate
+280 rsf.call wp2 CollectWater
