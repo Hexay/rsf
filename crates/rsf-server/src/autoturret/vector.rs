@@ -37,12 +37,12 @@ pub fn try_get_attached_weapon(world: &mut World, v: &Vector) -> Result<Option<J
 }
 
 fn brain(w: &World, e: Entity) -> Option<&Brain> {
-    w.get::<Brain>(e)
+    super::brain(w, e)
 }
 
 fn set<T: FromValue>(w: &mut World, e: Entity, v: &Json, f: impl FnOnce(&mut Brain, T)) -> Result<(), String> {
     let x = T::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-    f(&mut *w.get_mut::<Brain>(e).ok_or("no Brain")?, x);
+    f(&mut *super::brain_mut(w, e).ok_or("no Brain")?, x);
     Ok(())
 }
 
