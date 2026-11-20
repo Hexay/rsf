@@ -4,6 +4,7 @@
 
 mod actors;
 mod bake;
+mod bake_io;
 mod behaviours;
 mod codec;
 mod codec_sections;
@@ -12,6 +13,7 @@ mod components;
 mod destroy;
 pub mod diff;
 mod door_groups;
+mod door_poses;
 mod files;
 mod mesh_cache;
 mod names;
@@ -31,6 +33,7 @@ pub use actors::{PhysMaterial, PlacedPart, WorldPart};
 pub use bake::{BakeInput, BakeReport, bake};
 pub use destroy::{DestroyKind, Destroyed, Destroyer, drop_indices, position_seed, seed_value};
 pub use door_groups::DoorGroups;
+pub use door_poses::{DoorPose, DoorState};
 pub use names::read_stringpool;
 pub use triggers::TriggerDestroyer;
 pub use scene::{import_scene, map_key};

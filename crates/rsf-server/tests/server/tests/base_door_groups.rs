@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
-use rsf_physics::library::{DoorGroups, Part, PartShape};
-use rsf_physics::{Geom, v3};
+use rsf_physics::library::{DoorGroups, DoorPose, DoorState, Part, PartShape, Trs};
+use rsf_physics::{Geom, quat, v3};
 
 use super::base_harness::*;
 use super::building::{foundation, h, id_of};
@@ -22,13 +22,24 @@ fn slat() -> Part {
     Part { layer: 21, exclude_layers: 0, chain: Vec::new(), shape: PartShape::Box { center: v3(0.0, 0.1, 0.0), size: v3(0.1, 0.2, 1.2) } }
 }
 
-fn grouped_builder() -> Builder {
+/// The fixture door's leaf swung 90° about y (its open pose).
+fn swung() -> DoorPose {
+    let (s, c) = std::f32::consts::FRAC_PI_4.sin_cos();
+    let chain = vec![Trs { position: v3(0.0, 0.0, 0.0), rotation: quat(0.0, s, 0.0, c), scale: v3(1.0, 1.0, 1.0) }];
+    DoorPose { part: 0, state: DoorState::Open, chain }
+}
+
+fn grouped_builder(slatted: bool) -> Builder {
     let mut c = content(&[]);
     let p = c.physics.take().unwrap();
     let mut lib = Arc::try_unwrap(p.library).ok().expect("the fixture's library has one owner");
-    let leaf = lib.prefab(DOOR).unwrap()[0].clone();
-    lib.insert_prefab(DOOR, vec![leaf, slat()]);
-    lib.set_door_groups(DOOR, DoorGroups { closed: vec![0], busy: vec![1] });
+    if slatted {
+        let leaf = lib.prefab(DOOR).unwrap()[0].clone();
+        lib.insert_prefab(DOOR, vec![leaf, slat()]);
+        lib.set_door_groups(DOOR, DoorGroups { closed: vec![0], busy: vec![1], ..Default::default() });
+    } else {
+        lib.set_door_groups(DOOR, DoorGroups { poses: vec![swung()], ..Default::default() });
+    }
     c.physics = Some(Physics { world: p.world, library: Arc::new(lib) });
     let spawn = [0.0, h(0.0), 0.0];
     Builder::new(Harness::with_content(|c| c.spawn_point = Some((spawn, Some(0.0))), c))
@@ -47,14 +58,44 @@ fn heights(b: &Builder, id: u64) -> Vec<i32> {
         .collect()
 }
 
-#[test]
-fn a_grouped_door_swaps_its_closed_leaf_for_its_busy_slat_while_it_swings() {
-    let mut b = grouped_builder();
+/// A builder with the fixture door hung and the player stood outside it: (builder, door id).
+fn hung(slatted: bool) -> (Builder, u64) {
+    let mut b = grouped_builder(slatted);
     b.give_main("wood", 85);
     let f = foundation(&mut b);
     let (d, out) = door(&mut b, &f);
-    let id = id_of(&d);
     stand(&mut b, 1, out);
+    (b, id_of(&d))
+}
+
+/// The door's box colliders' world rotations.
+fn rotations(b: &Builder, id: u64) -> Vec<rsf_physics::Quat> {
+    let w = b.h.sim.world();
+    let phys = w.resource::<Physics>();
+    let Some(cs) = w.get::<EntityColliders>(entity(b, id).unwrap()) else { return Vec::new() };
+    cs.0.iter().filter_map(|&h| match phys.world.dynamic(h)?.geom { Geom::Box(o) => Some(o.rotation), _ => None }).collect()
+}
+
+#[test]
+fn a_posed_leaf_stays_solid_swung_open_and_swings_back() {
+    let (mut b, id) = hung(false);
+    let closed = rotations(&b, id);
+    assert_eq!(closed.len(), 1, "closed: the leaf");
+    rpc(&mut b, id, RPC_OPEN_DOOR, Vec::new());
+    advance(&mut b, 1300);
+    assert_eq!(world_flags(&b, id) & (OPEN | BUSY), OPEN);
+    let open = rotations(&b, id);
+    assert_eq!(open.len(), 1, "open: the leaf is still there");
+    let dot = (closed[0].x * open[0].x + closed[0].y * open[0].y + closed[0].z * open[0].z + closed[0].w * open[0].w).abs();
+    assert!((dot - std::f32::consts::FRAC_1_SQRT_2).abs() < 1e-3, "open: swung 90°, dot {dot}");
+    rpc(&mut b, id, RPC_CLOSE_DOOR, Vec::new());
+    advance(&mut b, 1300);
+    assert_eq!(rotations(&b, id), closed, "closed again: the baked pose");
+}
+
+#[test]
+fn a_grouped_door_swaps_its_closed_leaf_for_its_busy_slat_while_it_swings() {
+    let (mut b, id) = hung(true);
     assert_eq!(heights(&b, id), vec![22], "closed: the leaf");
 
     rpc(&mut b, id, RPC_OPEN_DOOR, Vec::new());
