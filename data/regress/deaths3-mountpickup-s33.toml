@@ -27,7 +27,7 @@ max_differ = 38
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1446
-max_state_diffs = 88
+max_state_diffs = 86
 absent = [
     "ConsoleCommand missing destroy mortar.entity @ -: -",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

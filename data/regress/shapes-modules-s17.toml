@@ -26,7 +26,7 @@ console = false
 max_differ = 22
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1802
+max_unequal_probes = 1791
 max_state_diffs = 136
 absent = [
     "ConsoleCommand extra rpc client_clearteam @ -: -",
@@ -103,6 +103,7 @@ absent = [
     "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc doplace extra destroy chicken @ building_planner.entity: -",
     "rpc doplace extra effect decal_bullet_flesh_exit_01 @ building_planner.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc switchammoto extra rpc updateditemcontainer @ homing_missile_launcher.entity: -",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
@@ -124,8 +125,8 @@ causes = [
     "rpc server_sendfreshcontacts extra spawn mortarpattern @ relationship_manager: -",
     "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc server_updaterole missing effect fleshbloodimpact @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc serverfractionalreloadinsert extra rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc starttutorial missing effect decal_bullet_flesh_exit_01 @ -: -",
-    "rpc switchammoto extra rpc updateditemcontainer @ homing_missile_launcher.entity: -",
 ]
 accepted = [
     "fix-ballsweep capsule sweep: ballista mountAnchor.position equals vanilla 81/202 (master 1, none lost); the mounted player's seat moves onto vanilla's position at 34.05 s, shifting later visibility/projectile actions (probes 2114->1981, state 179->175) — let through: differ 76>67",

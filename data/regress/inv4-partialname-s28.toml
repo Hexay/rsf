@@ -27,7 +27,7 @@ max_differ = 25
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 100
+max_state_diffs = 96
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

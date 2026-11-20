@@ -24,11 +24,11 @@ console = false
 "window.sav" = "c452679844cc32a3c5022ad5d7ac1a3d87941298afc80b62b3ed510068e21077"
 
 [expect]
-max_differ = 69
+max_differ = 68
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 103
+max_state_diffs = 101
 absent = [
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health #.# [player #]",
@@ -228,10 +228,10 @@ absent = [
     "rpc serverhangup missing spawn pistol_revolver.entity @ telephone.deployed: -",
     "rpc swaphotbar missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing effect pistolbullet @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
+    "ConsoleCommand extra rpc client_batteringramupdate @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra effect battering-ram-door-open-end @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand extra rpc client_batteringramupdate @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc directionaldamage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",

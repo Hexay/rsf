@@ -23,7 +23,7 @@ console = false
 "window.sav" = "25c033f00215a2f06a1f5180c472e7b4a8c082f747b3cbbde36f9575d7b98e42"
 
 [expect]
-max_differ = 72
+max_differ = 73
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -59,6 +59,7 @@ causes = [
     "ConsoleCommand extra spawn metalshield.entity @ -: -",
     "ConsoleCommand missing destroy @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "ConsoleCommand missing destroy flamethrower_fireball @ -: -",
+    "ConsoleCommand missing destroy flamethrower_fireball @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy sam_site_turret_deployed @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
@@ -115,4 +116,5 @@ causes = [
 accepted = [
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 118>117",
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 72>70",
+    "differ 73>72: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …5105 #70 30.192s ConsoleCommand | missing: destroy flamethrower_fireball(other), destroy flamethrower_fireball(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 73>72",
 ]
