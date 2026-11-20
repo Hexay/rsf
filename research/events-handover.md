@@ -443,13 +443,26 @@ Docs:
     cost 502 ulp diffs. Event checks drop types older captures predate (`NEWER_TYPES`); dump
     tokens `toParent`/`parent` compare as labels. cargo (events8/cargo1) stays 19128/19128 with
     cranes.json installed.
-  - Crane vectors (data/vectors/server/cargo-crane, 49): SetTargeted/ToggleHurtCollider pass; the
-    rest skip on unsettable prefab fields (LockTime, MaxMoveDistance, MaxContainerStackSize: watch
-    Fields onto CraneData next) or no invoker (AssignDestination, Start/OnArrivedAtHarbor).
-  - Next: crane watch Fields (vectors), the dump-249 tower ulps; CH47 OnSpawnedHuman, deep sea
-    TODOs, turret RC.
-  - Local vectors after the porttags1 merge: BaseCombatEntity.DoRepair server-repair#15/#17 fail
-    (buildingBlock.model vanilla missing / ours 15) — master dropped them from known.txt; not mine.
+  - Fourth push:
+    - **Heli bench H1**: Load sets spotlightTarget, group 2 (globalNetworkBehavior MainIsland),
+      a restored tiltRot is kept as the rotor pivot it was saved from. UpdateLastPosition is
+      called by the AI's Update (frame.rs), not inside UpdateAnimation. What remains in
+      known.txt is labelled H3/H6/H7/H8 (H7: 1-ulp rotation, open).
+    - **Tap graph**: ProbeState follows `IEntityRef` (EntityRef<T>), ProbeValue walks a boxed
+      Nullable (`moveInProcess`). Crane vectors now carry the target container and the ship.
+      Recaptured (55 vectors).
+    - Crane rotation is read from the transform (no `Crane.rot` copy that a bench's held
+      rotation left stale).
+    - **CargoShipContainer.ShouldInheritNetworkGroup** = false: SetParent onto the ship takes the
+      grid cell, not the ship's group (`regroup::inherits_network_group`, used by set_parent).
+    - Generic watch Fields `creationFrame`, `parentBone` (watch/entity.rs).
+    - Crane vectors: 30 known as cap-cargoship#123 (the bench's ServerInit re-seats the ship at
+      y -0.346; vanilla's live hull sits at -0.0836 with tilt). The rest skip: maxTargetHeight /
+      containerDestinations / enableSaving setters, the `destination` arg, the
+      AssignDestination invoker, UpdateArm not ported, a held MedicalTool's parentBone (held
+      entities aren't Parented).
+  - Next: hold a restored ship's recorded pose in the bench (turns the 30 known into passes), H7, the
+    dump-249 tower ulps; CH47 OnSpawnedHuman, deep sea TODOs, turret RC.
 
 ## World checks
 

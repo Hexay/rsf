@@ -7,6 +7,7 @@ pub mod container;
 pub mod data;
 pub mod dump;
 mod movement;
+mod vector;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
@@ -50,7 +51,6 @@ pub struct Move {
 /// HarborCraneContainerPickup's server state.
 #[derive(Component, Debug, Clone, Default)]
 pub struct Crane {
-    pub rot: Quat,
     /// `Stacks`: the dumped stack and its `CurrentStackSize`.
     pub stacks: Vec<(data::Stack, i32)>,
     pub start_forward: PVec3,
@@ -96,7 +96,6 @@ pub fn server_init(world: &mut World, e: Entity) {
     let live = Some(live);
     let grab_local = d.tower_grab.last().map_or(PVec3::ZERO, |l| l.position);
     let crane = Crane {
-        rot,
         stacks: live.map(|l| l.stacks.iter().map(|s| (*s, 0)).collect()).unwrap_or_default(),
         start_forward: crate::math::unity::rotate(rot, v3(0.0, 0.0, 1.0)),
         grab_local,
@@ -181,7 +180,7 @@ pub(super) fn tower_chain(world: &World, pos: PVec3, rot: Quat, grab: PVec3) -> 
 /// `ServerTowerGrab.position`
 pub(super) fn tower_position(world: &World, e: Entity, c: &Crane) -> PVec3 {
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
-    world_position(&tower_chain(world, pos, c.rot, c.grab_local))
+    world_position(&tower_chain(world, pos, crate::entity::bounds::transform_rotation(world, e), c.grab_local))
 }
 
 /// port: HarborCraneContainerPickup.ReplenishContainers() — 2 or 3 containers.
