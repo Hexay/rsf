@@ -25,7 +25,7 @@ pub(super) fn vec3(b: [u32; 3]) -> Vec3 {
 }
 
 /// One FSM flag bit, else `None`.
-fn fsm_bit(bit: i32) -> Option<i32> {
+pub fn fsm_bit(bit: i32) -> Option<i32> {
     (bit.count_ones() == 1 && bit & FSM_FLAGS == bit).then_some(bit)
 }
 
@@ -67,17 +67,5 @@ pub fn enter_state(world: &mut World, id: u64, tick: &Tick) {
     let group = grid_group(world, e);
     if switch_group(world, e, group) {
         send_network_group_change(world, e);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_single_fsm_flag_bits_are_applied() {
-        assert_eq!(fsm_bit(0x1_0000), Some(0x1_0000));
-        assert_eq!(fsm_bit(0x2_0000), None, "the yield flag is a timer's");
-        assert_eq!(fsm_bit(0x1_0000 | 0x8_0000), None);
     }
 }

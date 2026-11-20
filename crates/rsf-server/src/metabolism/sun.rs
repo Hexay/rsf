@@ -26,11 +26,11 @@ pub struct Sky {
     pub dome_scale: Vec3,
 }
 
-pub(crate) fn hex(v: &Value) -> Option<f32> {
+pub fn hex(v: &Value) -> Option<f32> {
     u32::from_str_radix(v.as_str()?, 16).ok().map(f32::from_bits)
 }
 
-fn hex3(v: &Value) -> Option<Vec3> {
+pub fn hex3(v: &Value) -> Option<Vec3> {
     Some(v3(hex(&v[0])?, hex(&v[1])?, hex(&v[2])?))
 }
 
@@ -220,7 +220,3 @@ pub fn position(world: &World) -> Option<Vec3> {
     let sky = world.get_resource::<Sky>()?;
     Some(now(world)?.world_position(sky))
 }
-
-#[cfg(test)]
-#[path = "sun_tests.rs"]
-mod tests;

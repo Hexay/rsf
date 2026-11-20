@@ -2,8 +2,6 @@
 //! its colliders stand, from its socket, its neighbours, its health and the car's lock.
 
 pub mod data;
-#[cfg(test)]
-mod tests;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::library::{ColliderLibrary, Part, Trs};
@@ -20,11 +18,11 @@ pub struct ModuleConditionals {
 
 /// One attached module: entity, prefab, first socket, sockets taken.
 #[derive(Clone, Copy)]
-struct Placed {
-    e: Entity,
-    prefab: u32,
-    first: usize,
-    taken: usize,
+pub struct Placed {
+    pub e: Entity,
+    pub prefab: u32,
+    pub first: usize,
+    pub taken: usize,
 }
 
 fn prefab(world: &World, e: Entity) -> Option<u32> {
@@ -110,7 +108,7 @@ fn socket_active(socket: &Socket, s: &data::SocketSettings) -> bool {
 /// port: BaseVehicleModule.RefreshConditional — health, lock, adjacency, then each socket the
 /// conditional spans. Car locks are not modelled (`IsLockable` false).
 #[crate::probe::hit]
-fn conditional_active(data: &ModuleData, c: &Conditional, me: Placed, mods: &[Placed], sockets: &[Socket], health: f32) -> bool {
+pub fn conditional_active(data: &ModuleData, c: &Conditional, me: Placed, mods: &[Placed], sockets: &[Socket], health: f32) -> bool {
     let mut on = true;
     if c.on_health {
         let (lo, hi) = c.health;

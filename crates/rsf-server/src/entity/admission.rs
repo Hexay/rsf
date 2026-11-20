@@ -101,7 +101,6 @@ fn grid_after(world: &World, e: Entity, segs: &[[f64; 2]], t: f64) -> Option<f64
 }
 
 /// Tests: `e`'s next update runs on the next frame (as a new player's first one).
-#[cfg(test)]
 pub fn make_due(world: &mut World, e: Entity) {
     world.entity_mut(e).remove::<UpdateTick>();
 }

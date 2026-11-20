@@ -25,17 +25,6 @@ pub fn families(world: &World, e: Entity) -> Vec<&'static str> {
     out
 }
 
-#[cfg(test)]
-#[test]
-fn names_each_pin_family_on_the_entity() {
-    let mut w = World::new();
-    let (own, pinned) = (w.spawn_empty().id(), w.spawn(crate::vehicle::track_pins::UpdatePins::default()).id());
-    assert!(families(&w, own).is_empty());
-    assert_eq!(families(&w, pinned), ["updates"]);
-    let f = crate::probe::inventory::iter::<super::Field>().find(|f| f.path == "rsf.pinned").expect("registered");
-    assert!(matches!((f.read)(&w, pinned), Some(V::Str(s)) if s == "updates"));
-}
-
 crate::probe::inventory::submit! {
     super::Field { path: "rsf.pinned", read: |w, e| Some(V::Str(families(w, e).join(","))), set: None }
 }

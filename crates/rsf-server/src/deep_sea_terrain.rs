@@ -25,10 +25,10 @@ const BOUNDS_SIZE: f32 = deep_sea::SIZE;
 /// A prefab's `BakedShoreVectors.ShoreVectorData` height part.
 #[derive(Debug)]
 pub struct Baked {
-    world_size: f32,
-    dimension: usize,
-    info: (f32, f32),
-    heights: Vec<i16>,
+    pub world_size: f32,
+    pub dimension: usize,
+    pub info: (f32, f32),
+    pub heights: Vec<i16>,
 }
 
 /// Per island / floating city prefab its baked heights (the cities bake none).
@@ -128,7 +128,7 @@ pub fn apply(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 /// port: TerrainTexturing.BlitBakedData — every destination texel of the rotated source square
 /// (nearest source texel) as `(source index, destination index)`.
-fn blit(b: &Baked, res: usize, x: f32, z: f32, yaw: f32, mut action: impl FnMut(usize, usize)) {
+pub fn blit(b: &Baked, res: usize, x: f32, z: f32, yaw: f32, mut action: impl FnMut(usize, usize)) {
     let inv = f64::from(1.0f32 / BOUNDS_SIZE);
     let norm = |p: f32, min: f32| ((f64::from(p) - f64::from(min)) * inv) as f32;
     let (nx, nz) = (norm(x, BOUNDS_MIN[0]), norm(z, BOUNDS_MIN[1]));
@@ -198,19 +198,4 @@ fn manager_parts() -> Vec<Part> {
         wall(v3(0.0, 0.0, h), v3(s, s, 1.0)),
         Part { layer: 16, exclude_layers: 0, chain: vec![id, floor], shape: PartShape::Box { center: Vec3::ZERO, size: Vec3::ONE } },
     ]
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn blit_centres_the_source_on_the_entity() {
-        let b = Baked { world_size: 512.0, dimension: 64, info: (0.0, 1.0), heights: vec![0; 64 * 64] };
-        let mut hits = Vec::new();
-        blit(&b, 1025, -5900.0, 0.0, 0.0, |si, di| hits.push((si, di)));
-        assert!(hits.len() > 64 * 64 && hits.iter().all(|&(s, d)| s < 64 * 64 && d < 1025 * 1025));
-        assert_eq!(hits.iter().find(|h| h.1 == 512 * 1025 + 512).map(|h| h.0), Some(32 * 64 + 32));
-        assert_eq!(deep_sea::floor_layer(2)[0], deep_sea::float2short(0.45));
-    }
 }
