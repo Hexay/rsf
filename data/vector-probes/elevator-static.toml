@@ -1,0 +1,24 @@
+# Vector probes for ElevatorStatic's load path — docs/net/PROBES.md § Vectors. Every det run boots
+# the m2 save, which holds the map's shafts (3 tops, 4 floors); scenario data/scenarios/elevator-static.txt.
+
+[[probe]]
+fn = "ElevatorStatic.PostServerLoad"
+save = true
+invokes = true
+state = ["prefabID", "flags", "Floor", "StaticTop", "transform.position"]
+clock = true
+cap = 20
+
+# 1 s after load: the top's trace down; the floors it finds are bench map entities.
+[[probe]]
+fn = "ElevatorStatic.UpdateFloorPositions"
+save = true
+state = ["prefabID", "flags", "Floor", "StaticTop", "floorPositions", "ownerElevator", "transform.position"]
+clock = true
+cap = 20
+
+[[probe]]
+fn = "ElevatorStatic.SetFloorDetails"
+save = true
+state = ["prefabID", "flags", "Floor", "ownerElevator", "transform.position"]
+cap = 20

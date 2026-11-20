@@ -12,24 +12,14 @@ fn pos(world: &World, e: Entity) -> Vec3 {
     world.get::<Transform>(e).map_or(Vec3::ZERO, |t| t.position.into())
 }
 
-/// port: ElevatorStatic.Spawn's UpdateFloorPositions (a fresh top floor) — the ElevatorStatics
-/// its 200 m trace down hits, bottom first: each one's `Floor` its index, the top's their count.
-/// Ours takes the ones straight below (same x/z) for the trace on their trigger colliders.
+/// port: ElevatorStatic.Spawn — not loading a save: `UpdateFloorPositions` on each placed one
+/// (a no-op below the top).
 #[crate::probe::hit]
 pub fn update_floor_positions(world: &mut World, placed: &[Entity]) {
-    let statics: Vec<Entity> = placed.iter().copied().filter(|&e| ctx::is(world, e, "ElevatorStatic")).collect();
-    let tops: Vec<Entity> = statics.iter().copied().filter(|&e| ctx::has(world, e, RESERVED1)).collect();
-    for top in tops {
-        let p = pos(world, top);
-        let mut below: Vec<(f32, Entity)> = statics
-            .iter()
-            .filter(|&&e| e != top)
-            .map(|&e| (pos(world, e), e))
-            .filter(|(q, _)| (q.x - p.x).abs() < 0.01 && (q.z - p.z).abs() < 0.01 && q.y < p.y && p.y - q.y <= 200.0)
-            .map(|(q, e)| (q.y, e))
-            .collect();
-        below.sort_by(|a, b| a.0.total_cmp(&b.0));
-        crate::deployable::elevator::statics::set_shaft(world, top, below.into_iter().map(|(_, e)| e).collect());
+    for &e in placed {
+        if ctx::is(world, e, "ElevatorStatic") {
+            crate::deployable::elevator::statics::update_floor_positions(world, e);
+        }
     }
 }
 
