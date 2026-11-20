@@ -27,7 +27,7 @@ console = false
 max_differ = 22
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 5747
+max_unequal_probes = 5679
 max_state_diffs = 151
 absent = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",

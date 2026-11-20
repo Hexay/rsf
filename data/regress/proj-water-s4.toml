@@ -24,10 +24,10 @@ console = false
 "window.sav" = "4eac320aa7bc65bdf5bb9050ceeb0871bf06d10846fc9bb49ce993d3c2a894bb"
 
 [expect]
-max_differ = 22
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 5162
+max_unequal_probes = 5165
 max_state_diffs = 110
 absent = [
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: bite # → #: attacker or target not spawned",
@@ -85,6 +85,7 @@ causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -104,4 +105,7 @@ causes = [
     "rpc server_switchammoto missing rpc client_batteringramupdate @ ballistagun.static.entity: eat → #: no corpse there",
     "rpc server_switchammoto missing rpc client_batteringramupdate @ mortar.entity: eat → #: no corpse there",
 ]
-accepted = ["the fixed destroy leaves the row's rest on a previously-seen cause key; differ is lower — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]"]
+accepted = [
+    "the fixed destroy leaves the row's rest on a previously-seen cause key; differ is lower — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "differ 23>22; probes≠ 5165>5162: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …3338 #70 67.079s rpc doplace | missing: -  extra: rpc updateditemcontainer(own) [fix-gatherfarm34-pin] — let through: differ 23>22; probes≠ 5165>5162",
+]

@@ -23,6 +23,11 @@ pub fn open(world: &mut World) {
     world.init_resource::<BootQueue>();
 }
 
+/// Whether a fresh boot holds the invokes queued now.
+pub fn is_open(world: &World) -> bool {
+    world.contains_resource::<BootQueue>()
+}
+
 /// `QueueAdd` while held (a later add of its key replaces it).
 pub fn hold(world: &mut World, a: InvokeAction) {
     let Some(mut q) = world.get_resource_mut::<BootQueue>() else { return };
@@ -60,9 +65,23 @@ pub fn phase_queued_repeats(world: &mut World) {
         tracing::debug!(target: "lockstep", "start invoke {} {due} {site} {}", a.key.method, a.id);
         h.insert(a, due);
     }
+    log_queued_one_shots(world);
 }
 
-fn row(world: &World, a: InvokeAction) -> Option<Row> {
+/// The start-list rows the start frame's `ApplyAdds` will add, logged as the listed ones are.
+fn log_queued_one_shots(world: &World) {
+    if !tracing::enabled!(target: "lockstep", tracing::Level::DEBUG) {
+        return;
+    }
+    for a in world.resource::<InvokeHandler>().queued().iter().filter(|a| a.repeat < 0.0) {
+        let site = row(world, *a).map(|r| r.1).or_else(|| crate::spawn_group::sender_site(world, a.key.sender, a.key.method));
+        if let Some(site) = site {
+            tracing::debug!(target: "lockstep", "start invoke {} {} {site} {}", a.key.method, a.initial, a.id);
+        }
+    }
+}
+
+pub fn row(world: &World, a: InvokeAction) -> Option<Row> {
     let net = world.get::<Networkable>(a.key.sender)?;
     let info = world.resource::<Prefabs>().get(net.prefab_id)?;
     let place = super::place::entity_place(world, a.key.sender)?;

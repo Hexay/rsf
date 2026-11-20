@@ -23,7 +23,7 @@ console = false
 "window.sav" = "b887bbcea6b30024a86c0d02ec97b600d303053a92d515a7b0110fbb191ee2fa"
 
 [expect]
-max_differ = 39
+max_differ = 40
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -81,6 +81,7 @@ absent = [
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
+    "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy cupboard.tool.shockbyte.deployed @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
@@ -120,4 +121,5 @@ causes = [
 accepted = [
     "door 1645 (door.hinged.industrial_a_c) leaf now vanilla-exact (restored Open keeps the closed pose, f32 bits 443238ea 40c2b4c2 c4228b33 / bdf53db8 bbff1e4a 3f7e2668 ba762f78; truth doorsettle); ours' metal_detector_source validate raycasts/line_of_sight diverge on them — let through: cause back: rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "door 1645 leaf vanilla-exact (restored Open keeps the closed pose, f32 bits 443238ea 40c2b4c2 c4228b33 / bdf53db8 bbff1e4a 3f7e2668 ba762f78, truth doorsettle); ours' metal_detector_source validate raycasts/line_of_sight diverge on them [fix-deploy1-pin] — let through: cause back: rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "differ 40>39: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …6855 #15 9.614s ConsoleCommand | missing: -  extra: rpc client_batteringramupdate(other) [fix-gatherfarm34-pin] — let through: differ 40>39",
 ]

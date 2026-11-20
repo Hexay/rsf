@@ -24,7 +24,7 @@ console = false
 "window.sav" = "2d6ecf972a69c56279e1dfd7b1fdbac7b550513dfcd678203659dec432312456"
 
 [expect]
-max_differ = 56
+max_differ = 55
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -151,6 +151,7 @@ absent = [
     "rpc rpc_takelock missing destroy lock.key @ lock.key: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_unlock missing update @ lock.key: -",
     "rpc rpc_wantsmount missing destroy generic_deploy @ car_4mod_01: RPC_WantsMount: IsVisible(#)",
+    "rpc sendfilling missing rpc updateditemcontainer @ waterjug.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -191,7 +192,6 @@ causes = [
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_wantsmount missing spawn pistol_revolver.entity @ car_4mod_01: RPC_WantsMount: IsVisible(#)",
-    "rpc sendfilling missing rpc updateditemcontainer @ waterjug.entity: -",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: -",
     "rpc startfiring missing rpc directionaldamage @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc startfiring missing rpc updateditemcontainer @ watergun.entity: -",
