@@ -140,6 +140,18 @@ Pushed f9e81d53 (landed on master, batch 70).
   raycasts/line_of_sight near the same leaf (missing cl_updatenearest).
 - Gap: Busy holds the target pose. Next: (c) Door.OnObjects + push boxes, then (d).
 
+## Doors c: Busy clips + push boxes
+- truth `doorpush` (DoorPushDump.cs/DoorPushTables.cs, `RSF_TRUTH_ONLY=doorpush`, 45 s of frames)
+  → doorclips.json (`truth::door_clips`, Busy = the animator state's length) + doorboxes.json
+  (`truth::door_boxes`, box poses by normalizedTime). Staged: out/truth-stage/deploy1/push/;
+  trial truth dirs out/truth-stage/deploy1/clips (A) and pushtruth (B). Main installs both json.
+- A (clips): 10 door entries pass (3 accepted ones need RSF_REGRESS_COLLIDERS = the staged .door).
+- B (push): rsf-deploy `doors::push`, server `base::door_push` + `door_env`; state on DoorState
+  (no new component/Invokes: archetype order). Vanilla vectors: data/vectors/Door.{OnObjects,
+  EnableVehiclePhysBoxes,DisableVehiclePhysBox,StopCheckingForBlockages}.jsonl (doorpush.txt).
+- Gaps: no world check of doorpush.txt yet (vanilla reverses d2 only; d1's driven car misses);
+  reverse-way clips reuse normal poses; contents per owner entity; SmallRamp no boxes.
+
 ## RoomOcclusionManager (doors queue d: write-up, not ported)
 Server-side interior occlusion. It partitions player bases into rooms bounded by building faces,
 with doors and windows as portals (RoomSolver, RoomSpatialIndex, RoomExteriorIndex,

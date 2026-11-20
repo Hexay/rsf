@@ -46,12 +46,13 @@ namespace Rsf.Truth
 
         /// <summary>
         /// doorboxes.json (crates/rsf-server/src/base/door_push.rs): per push-box door, each box's
-        /// collider (center, size) and its pose samples over the open and the close.
+        /// collider (center, size), interestLayers and its pose samples over the open and the close.
         /// </summary>
         private static List<object> Boxes()
         {
             var by = new SortedDictionary<uint, SortedDictionary<string, object>>();
-            foreach (var r in Live.Where(r => r.Fraction < 0 && r.Samples.Count > 0 && r.Door != null && !r.Door.IsDestroyed))
+            // only clips Clips() measured: a several-state door's samples mix its states (SmallRamp)
+            foreach (var r in Live.Where(r => r.Fraction < 0 && r.Samples.Count > 0 && r.Busy.Count == 1 && !r.BusyAtEnd && r.Door != null && !r.Door.IsDestroyed))
             {
                 if (!by.TryGetValue(r.PrefabID, out var c))
                 {

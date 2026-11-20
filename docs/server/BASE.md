@@ -191,8 +191,8 @@ cannot follow that.
 ## Doors (`crates/rsf-deploy` `doors`, `base::door_model`)
 
 Engine-free port of Door's state machine for every subclass (gates, garage, hatch, bar, apartment
-doors): SetOpen / CloseRequest / ForceOpenNPCDoor / SetLocked, StartCheckingForBlockages (push-box
-invoke names; the boxes are engine triggers, not scheduled), OnFlagsChanged with
+doors): SetOpen / CloseRequest / ForceOpenNPCDoor / SetLocked, StartCheckingForBlockages and the
+push boxes (below), OnFlagsChanged with
 AnimatedBuildingBlock.UpdateAnimationParameters (a changed open state sets `Busy`; init/first call
 snaps), DoorCloser.Think (every door flag change re-arms `SendClose`, 3 s) and SendClose (a closer
 with children re-arms, else the parent's CloseRequest), HasSlot, InitializeNpcInteraction (a door
@@ -208,6 +208,16 @@ model from prefab fields + flags + `DoorState`; its `WorldEnv.set_flag` re-enter
   `open/closeAnimLength` only time the push-box invokes. They differ on the drawbridges, vent,
   elevator, bunker/NMS hatches (close field 4.0), double doors (0.625 vs 1.25 / 0.667), the
   animal gate and the shipping container. SmallRamp (several states) keeps the fields.
+- Push boxes (`doors::push`, `base::door_push`): StartCheckingForBlockages' Enable/Disable invokes
+  are kept on `DoorState` (an invoke or new component would re-archetype every opened door), the
+  boxes posed from truth `doorboxes.json` at the clip's normalizedTime and overlapped at each
+  physics step (`hurt::physics_stepped`); a box's first content runs OnObjects (blocker filter,
+  dot check, ReverseDoorAnimation: the other clip runs from `1 - normalizedTime`, SetOpen
+  suppressed, StopCheckingForBlockages, `OnDoorInterrupted`). Contents by owner entity, not per
+  collider GameObject; reverse-way (`Reserved1`) clips use the normal clips' poses and lengths.
+  Vectors: `data/vector-probes/doorpush.toml` + `data/scenarios/doorpush.txt` (a car parked in a
+  closing garage door reverses it; `SYSTEM=doorpush FRAMES=800 tools/vectors-run.sh`); the
+  dot-check doors' OnObjects skip (box and blocker transforms are engine).
 
 - Vectors: `data/vector-probes/doors.toml` + `data/scenarios/doors.txt` (wood door with closer and
   knocker, metal door whose closer has a child, top-tier, garage, high gate, shutter, bar doors,
@@ -222,7 +232,7 @@ model from prefab fields + flags + `DoorState`; its `WorldEnv.set_flag` re-enter
   them only for constructions), a closer-child's network group, spawn height ulps.
 - Deferred: wounded opens (`Server_NotifyWoundedOpen`/`CheckTimedOutPlayers`: crawlers never
   open), GestureDoor delayed open/kick, LegacyShelterDoor/DoorOneWayHandOpen/SmallRamp overrides,
-  ApartmentDoor.BreakIn, DoSimpleUpgrade, nav gates/links/NPC trigger boxes, vehicle push boxes,
+  ApartmentDoor.BreakIn, DoSimpleUpgrade, nav gates/links/NPC trigger boxes, SmallRamp's push boxes,
   collider roots (ours: baked colliders), disabled-explosive reparenting, room occlusion,
   CanBeReskinned, OnPickedUp manipulators.
 
