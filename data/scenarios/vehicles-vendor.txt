@@ -6,6 +6,7 @@
 # CleanupConversingPlayers drops them: no other-player node, no nudge),
 # then begins at a busy pad (branch → startbusy) and buys again (!ProviderBusy → padbusy).
 # pb: 100 scrap, HasScrap fails for the rhib and the rowboat (failed node "" → end).
+# The bought rowboat's `rsf.dumpveh` lines: the world check (`task vendor:world`).
 # Capture: docs/net/PROBES.md § Vectors with SEED=12345 RSF_SCENARIO=$PWD/data/scenarios/vehicles-vendor.txt FRAMES=400.
 1 ai.think false
 32 rsf.spawn pa assets/prefabs/player/player.prefab -4 -222
@@ -23,6 +24,8 @@
 82 rsf.talk @boat_shopkeeper pb respond 7 0
 90 rsf.talk @boat_shopkeeper pa respond 6 0
 100 rsf.talk @boat_shopkeeper pa respond 1 0
+104 rsf.tag rb MotorRowboat
+105-275/1 rsf.dumpveh
 130 rsf.talk @boat_shopkeeper pa begin
 140 rsf.talk @boat_shopkeeper pa respond 0 0
 150 rsf.talk @boat_shopkeeper pa respond 1 0

@@ -7,6 +7,7 @@ mod action;
 mod conditions;
 mod graph;
 pub mod provider;
+pub mod scenario;
 mod vector;
 
 pub use action::ActionPlayer;
@@ -135,6 +136,7 @@ pub fn cleanup_conversing_players(world: &mut World, npc: Entity) {
 }
 
 /// port: BasePlayer.SetActiveTalkingToNpc
+#[crate::probe::hit]
 fn set_active_talking_to_npc(world: &mut World, player: Entity, npc: Entity) {
     if world.get::<TalkingTo>(player).is_some_and(|t| t.0 == npc) {
         return;
@@ -144,6 +146,7 @@ fn set_active_talking_to_npc(world: &mut World, player: Entity, npc: Entity) {
 }
 
 /// port: BasePlayer.ClearActiveTalkingToNpc
+#[crate::probe::hit]
 fn clear_active_talking_to_npc(world: &mut World, player: Entity) {
     world.entity_mut(player).remove::<TalkingTo>();
 }

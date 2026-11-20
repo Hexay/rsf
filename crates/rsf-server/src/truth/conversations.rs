@@ -102,16 +102,19 @@ impl Conversations {
 
 impl ConversationData {
     /// port: ConversationData.GetSpeechNodeIndex
+    #[crate::probe::hit]
     pub fn speech_node_index(&self, guid: &str) -> i32 {
         self.speech.iter().position(|n| n.guid == guid).map_or(-1, |i| i as i32)
     }
 
     /// port: ConversationData.GetSpeechNodeData
+    #[crate::probe::hit]
     pub fn speech_node(&self, index: i32) -> Option<&SpeechNode> {
         usize::try_from(index).ok().and_then(|i| self.speech.get(i))
     }
 
     /// port: ConversationData.GetNodeData — entry point, then speech nodes, then control nodes.
+    #[crate::probe::hit]
     pub fn node(&self, guid: &str) -> Option<Node<'_>> {
         if guid.trim().is_empty() {
             return None;

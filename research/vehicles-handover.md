@@ -8,6 +8,13 @@ it predates most ports).
 
 ## Install at merge
 
+fix-vehicles47 (vendor): `out/truth-stage/vehicles47/conversations.json` and
+`out/truth-stage/vehicles47/vehiclespawners.json` → `out/truth/26139947/` (ConversationDump,
+VehicleSpawnerDump; world 1000/12345). Without them no NPC talks (`provider::conversation_for` is
+None) and the vehicles-vendor vectors fail. `out/veh47/vendor-world/` → `out/vectors/vehicles-vendor/`
+(`task vendor:world`). Before install: `RSF_VECTORS_TRUTH=<overlay>` (vector bench) and
+`RSF_WORLD_TRUTH=<overlay>` (world check); overlay used: out/veh47/truth.
+
 fix-vehicles39 (vehicles40 commits included), fix-vehicles39-speed, fix-vehicles38, fix-vehicles37, fix-vehicles36: none (fix-vehicles35's trains file still applies).
 
 fix-vehicles35: `out/truth-stage/veh35/trains.1000.12345.json` → `out/truth/26139947/trains.1000.12345.json`
@@ -120,6 +127,27 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     too (the convar is `heli.lifetimeminutes`): both keep 30 min, not a cause.
 
 ## Open (in the brief's order)
+
+- vehicles47 boat vendor (2026-11-20; `npc/talking/`, `vehicle/spawner/`, `entity/broadcast.rs`):
+  - Ported: NPCTalking's conversation RPCs (begin both overloads, end, response pressed), graph
+    walk, conditions (HasHealth, HasScrap, ProviderBusy, ConVar, IsNPCInDeepSea,
+    VehiclePadRepaired), OnConversationAction's scrap payment + broadcast; VehicleVendor
+    (spawner link, UpdateFlags, IsPadUsable); VehicleSpawner (OnEntityMessage, SpawnVehicle,
+    cleanup / nudge, occupancy, starting fuel); BaseEntity.BroadcastEntityMessage (spawner
+    receiver only). Generic parts (any NPCTalking): `npc::talking` minus `provider`.
+  - Checks: vehicles-vendor vectors (rsf.talk scenario, real conversation RPCs) 41 pass,
+    known V5 (bench drops colliders: pad occupancy, broadcast) and V6 (net-id counter), skips:
+    GetFirstSpeechNodeFrom / ConversationCondition.Passes (provider arg unrecorded),
+    SpawnVehicle (`&SpawnerDef` signature), BroadcastEntityMessage (Speargun field; H4 behind it).
+    `task vendor:world` 170/171: dump 0 (f105) lacks the boat's Reserved7/9, physics pinned only
+    from the first dump on (the rowboat is tagged at f104, after its spawn).
+  - TODO: `openvending` (InvisibleVendingMachine shop), AddStartingFlares, HorseSpawner respawn,
+    mission branches (`_activeMissionIndex` held -1), other NPCTalking providers (`provider::PORTED`),
+    NudgeTrigger membership (`spawner/area.rs` in_trigger is a point-in-OBB approximation),
+    BroadcastEntityMessage's other receivers.
+  - Harness bits: `#[port(ent = None)]` Entity params resolve at entry so `+rsf.trace` keeps `ent`
+    null (vanilla's for a non-entity `this`); `RSF_VECTORS_TRUTH`; property-convar backing fields
+    (`ConVar.Time._missiontimerscale`) set through the property's convar.
 
 - vehicles47 rider pose (2026-11-20; `vehicle/rider_pose.rs`, `entity/bounds_eyes.rs`):
   - Parent seats (truth `mountSyncType`, not names: turret seats, PT boat, RHIB driver, rowboat
