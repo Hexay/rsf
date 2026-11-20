@@ -1,0 +1,17 @@
+# LiquidContainer's slot-0 getters (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame> <command>`.
+# Small map (out/m2-26139947), west of io-crude. A catcher with water pushes into barrel wb, whose
+# output feeds a sprinkler (GetCurrentEnergy → GetLiquidCount); wb2 stays empty (HasLiquidItem false).
+1 env.time 12
+1 ai.think false
+32 rsf.spawn wc "assets/prefabs/deployable/water catcher/water_catcher_small.prefab" -60 20
+32 rsf.spawn wb assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab -60 24
+32 rsf.spawn sp assets/prefabs/deployable/playerioents/sprinkler/electric.sprinkler.deployed.prefab -56 24
+32 rsf.spawn wb2 assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab -52 24
+40 rsf.wire wc 0 wb 0
+40 rsf.wire wb 0 sp 0
+60 rsf.give wc water 300
+64 rsf.call wc OnCircuitChanged true
+66 rsf.call wb2 OnCircuitChanged true
+200 rsf.call wc CollectWater
+400 rsf.call wc CollectWater
+460 rsf.call wb2 OnCircuitChanged true
