@@ -8,11 +8,14 @@ BaseNetworkable::networkRange # network visibility
 BaseEntity::_serverSyncVarQueue # network sync bookkeeping
 BaseEntity::syncPosition # network sync
 BasePlayer::ActivePlayerInd # index into activePlayerList
+BasePlayer::UserIDString # userID's cached string; userid is in the save
+state: NPCShopKeeper::invisibleVendingMachineRef* # in the save (shopKeeper.vendingRef)
 NpcFireManager::fireGrid # spatial index of burning entities, rebuilt on flag change
 EntityRef*::* # a ref's cache; its holder records `<field>.uid`
 ConVar.Server::netcachesize # network cache sizing (SendNetworkUpdate)
 ConVar.Server::savecachesize # save cache sizing
 ItemManager::EnablePooling # item pooling, not game state
+WorldPositionGenerator::* # spawn-position precalculation cache, not game state
 Facepunch.Rust.Profiling.EntityProfiler::* # profiler counters, not game state
 BaseCombatEntity::clientLastAttackedTime # client-side only
 state: BaseCombatEntity::_maxHealth # prefab value (MaxHealth() is virtual): ours' max from truth shows in the post save's health
