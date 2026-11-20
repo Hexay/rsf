@@ -1005,15 +1005,30 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
     Gen2 animal to its bound nav pose before `phase_queued_repeats`.
   - Vehicles: compare artefact. Ours logs the key's `#id` place, det-invokes logs Where (prefab
     path), so they show as only-vanilla and only-ours; their dues matched (mds7).
-  - LootContainer.SpawnLoot ×156: ported (port:queue: 16 unported callees, mostly velocity /
-    networking / NpcFoodManager); the rows are StartLootRefreshCountdown one-shots, ours on
-    `entity::invoke` (loot/refresh.rs), not the InvokeHandler. Earliest vanilla due 973.84 s,
-    outside every det window: moving them is the "boot invokes on vanilla's clock" change.
-    Architecture item (agreed deferred): `entity::invoke` (entity/invoke.rs, its own one-shot and
-    repeat clock, ~30 `Invoke` variants) has 41 `invoke::schedule` sites in 25 files; each moved
-    variant needs an InvokeHandler action, its start-list place/key, and boot_queue carry. Size: a
-    full line-push per family (loot refresh first: loot/refresh.rs, 277 lines), A/B on the whole
-    regress set, since every window's invoke order moves.
+  - LootContainer.SpawnLoot ×156: moved onto the InvokeHandler in fix-npc56 (below).
+    Architecture item: `entity::invoke` (entity/invoke.rs, its own one-shot and repeat clock,
+    ~30 `Invoke` variants) has 41 `invoke::schedule` sites in 25 files; each moved variant needs
+    an InvokeHandler action, its start-list place/key, and the boot carry. One family per push,
+    the gate as measurement over the whole regress set (every window's invoke order moves).
+- fix-npc56, loot refresh clock (`loot/refresh_clock.rs`): under lockstep `Invoke(c.action,
+  length)` is a handler one-shot (repeat −1, LateUpdate slot); the `Invoke::SpawnLoot(Countdown)`
+  entry stays as the countdown record (`refresh::running`, save, GetLootCountdownTimeRemaining)
+  parked at ∞, ended when the handler runs it. Countdowns ours' clock holds at
+  `install_start_invokes` (fresh fill, loaded saves) become start-list rows (`take_start_rows`,
+  due = at − now); spawn-group containers queue and land at the start frame's ApplyAdds.
+  `Countdown.action` names the method, so io13's RespawnableLootFridge
+  (`RespawnableLootFridge.OnLootRefreshElapsed`) reuses it with its own route in
+  `entity::invoke_actions` / `schedule::invokes`. `boot_queue` now logs the queued one-shots as
+  `start invoke` lines too, so `startcmp.py` sees them.
+  Fresh lc2 vs vfresh6: 3683/3683 takes, kills 4/4, no divergence; start list both 328 → 458,
+  due≠ 0. SpawnLoot 156/156 rows present with vanilla's dues; 154 keyed-matched, 2 differ in place
+  by 1 ulp of the container's pose (loot-barrel-1 z 41ae2dd3/d4, crate_normal_2 x
+  4231851d/1e): spawn pose, not the clock. NPCSpawner.LateSpawn ×29 still only-vanilla with the
+  queued one-shots logged: next look.
+- Vanilla boot navmesh by default (asked by main): not recommended. vnav1 moves only the fresh
+  loop's 7 Gen2 animal start rows (304 → 312) and the scarecrow's snap source; it is one boot's
+  artifact (seed/build/boot-time tiles), and replays keep out/nav. Which regress entries it would
+  move: not measured; the window replays load saves and don't run `snap_fresh`, so expected none.
   - Unported only-vanilla rows: IOEntity.MarkDirtyForceUpdateOutputs ×21,
     SendPackedSyncVarQueue ×18, MonumentBlocker.DecayTick ×17, WorldItem.SendItemUpdate ×10, ….
 - MetalDetectorSource vectors: data/vector-probes/metal-detector.toml (hand-written; probes-gen

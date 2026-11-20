@@ -24,8 +24,8 @@ console = false
 max_differ = 14
 max_unmapped = 4
 max_kicked = 3
-max_unequal_probes = 281
-max_state_diffs = 456
+max_unequal_probes = 278
+max_state_diffs = 455
 absent = [
     "ConsoleCommand missing destroy @ -: BasePlayer.Server_RequestLootCountdowns: CallsPerSecond(#)",
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
@@ -130,9 +130,9 @@ absent = [
     "rpc server_changerelationship missing rpc signalfromserverex @ relationship_manager: -",
     "rpc server_swaproles missing destroy generic_world @ -: -",
     "rpc serverfractionalreloadinsert extra rpc client_setjustattacked @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra rpc client_currentclanchanged @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
-    "ConsoleCommand extra rpc client_currentclanchanged @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: StaticInstrument.Server_StopNote: FromMounted",
@@ -143,6 +143,7 @@ causes = [
     "rpc moveitem missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
     "rpc rpc_lootplayer missing update @ player: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
+    "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_startgesture extra rpc signalfromserverex @ -: BasePlayer.Server_StartGesture: CallsPerSecond(#)",
     "rpc sv_launch extra rpc signalfromserverex @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",

@@ -24,11 +24,11 @@ console = false
 "window.sav" = "37e0cdfae78816d142bdb13f8b1cf85d888f3883b1254e15837341071d30b854"
 
 [expect]
-max_differ = 33
+max_differ = 35
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 503
+max_state_diffs = 502
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc rpc_pickupstart missing rpc client_domugshot @ lamb: bite # → #: attacker or target not spawned",
@@ -85,6 +85,7 @@ causes = [
     "rpc moveitem missing rpc client_receiveteaminfo @ -: -",
     "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc reload missing rpc client_receiveteaminfo @ lr300.entity: AntiHack ReloadHack: T-#.#s (lr#.entity)",
+    "rpc reload missing rpc signalfromserverex @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc requestrespawninformation extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
@@ -93,9 +94,11 @@ causes = [
     "rpc server_deleterole extra rpc client_receiveteaminfo @ clan_manager: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     'rpc setstrobespeed missing rpc client_receiveteaminfo @ strobelight: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc sv_requestfile extra rpc updateditemcontainer @ woodenshield.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc updatesign missing rpc client_receiveteaminfo @ reactivetarget_deployed: Signage.UpdateSign: frame out of range",
 ]
 accepted = [
     "ours' ServerFall chain for player 22736 (vanilla 22750) equals the window's vanilla probes bit for bit (fall velocity -1.2262489, MovePosition y 1.1715589 in the respawn frame, next tick dt 0.13049224); the reverted slot does not, the spear CooldownHack at 87 s is downstream order [fix-vehicles39-pin] — let through: differ 33>32; cause back: rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "subscription-pass pin: viewer passes now in vanilla's phase (passmatch 5/11->11/11 car2, 20/68->64/69 inv5, 103/180->171/179 mount); exposed visibility edges at pass boundaries — let through: differ 33>32",
+    "differ 35>33: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …2627 #83 41.358s rpc moveitem | missing: -  extra: rpc updateditemcontainer(other) [fix-gatherfarm34-pin] — let through: differ 35>33",
 ]

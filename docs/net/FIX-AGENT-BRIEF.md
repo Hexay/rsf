@@ -34,7 +34,7 @@ Before any temporary trace or print rebuild; question→tool table: REPLAY.md §
 - Bit-exact port of a pure/native fn: `data/oracle/<name>.toml`, `SERVER_DIR=<clone> task oracle:run`, `task oracle`
   (docs/truth/TRUTH-EXTRACTOR.md § Oracle).
 - Replay binary at any sha: `tools/replay-at.sh`. Entry broke on master: `tools/regress-bisect.sh <entry> <good> <bad>`.
-- Ours' SimTime runs ~70–75 ms ahead of vanilla's Time.time in replays (save_gap preroll): check before chasing a timer gap.
+- Replays with `frame_origin` run SimTime = vanilla's Time.time (the save gap's end part runs after the mark, REPLAY.md § Clocks); older captures still run ~70–75 ms ahead: check before chasing a timer gap.
 
 ## Loop
 

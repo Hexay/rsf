@@ -50,6 +50,20 @@ impl EndSave {
         Some(Duration::from_secs_f64(t.max(0.0)))
     }
 
+    /// The preroll's end part: vanilla's `save-end` mark → its save frame, which runs after the
+    /// mark, not before the window. The opening's `Time.time` (`frame_origin`) splits the preroll:
+    /// load → opening is the start gap, the rest the end gap. Held at the start, it put every
+    /// packet that much late against `Time.time`-keyed ticks (turret-flap-s12: 0.080 s); 0
+    /// without the origin.
+    pub fn end_gap(&self, world: &World) -> f64 {
+        let (Some((pre, _)), Some(c)) = (self.preroll, world.get_resource::<rsf_server::gather::pins::SpawnPins>().map(|p| &p.clocks)) else {
+            return 0.0;
+        };
+        let Some(origin) = c.frame_origin else { return 0.0 };
+        let load = world.resource::<rsf_server::sim::SimTime>().now.as_secs_f64();
+        (load + pre - origin + c.frame_lag).clamp(0.0, pre)
+    }
+
     /// Writes ours' save now (`unix` = our clock) unless already written.
     pub fn write(&mut self, world: &mut World, unix: f64, late: bool) -> Result<(), String> {
         if !self.pending() {
