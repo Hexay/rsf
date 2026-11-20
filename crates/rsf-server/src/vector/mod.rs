@@ -8,7 +8,7 @@ mod arg;
 mod callees;
 mod fields;
 mod scope;
-mod statics;
+pub mod statics;
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};

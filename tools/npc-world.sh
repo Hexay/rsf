@@ -10,7 +10,7 @@ shift || true
 mkdir -p out/npc-world
 log=out/npc-world/$tag.log
 RUST_LOG=${RUST_LOG:-rsf_server::navbuild=debug} nice -n 10 \
-    cargo test -q -j 4 -p rsf-server --profile sim --lib npc_world -- --ignored --nocapture "$@" > "$log" 2>&1
+    cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server npc_world -- --ignored --nocapture "$@" > "$log" 2>&1
 rc=$?
 grep -v DEBUG "$log" | grep -E "navtiles check:|door writes:|world check over|pinned boot|^error|panicked|test result" | cut -c1-300
 echo "exit $rc, log $log"

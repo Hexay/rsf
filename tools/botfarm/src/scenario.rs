@@ -125,11 +125,17 @@ pub fn record_window(v: &Handle, n: u32, dir: &Path, ph: &mut Phases, keep_bodie
         eprintln!("botfarm: s{n} end save: {e}");
     }
     timed(&mut ph.capture, || {
-        // The mod flushes tap/coverage every second.
-        std::thread::sleep(Duration::from_millis(1500));
+        flush_live(v);
         offsets.slice_into(dir)
     })?;
     Ok(((t0, t1), bots, capture::coverage_lines(&dir.join("coverage.jsonl"), (t0, t1))))
+}
+
+/// Gets the mod's live streams onto disk: `rsf.flush`, else its own once-a-second flush (an older mod).
+fn flush_live(v: &Handle) {
+    if !v.console("rsf.flush").is_ok_and(|r| r.contains("rsf.flush done")) {
+        std::thread::sleep(Duration::from_millis(1500));
+    }
 }
 
 /// The end-of-window state: the `save-end-<n>` marker the replay saves ours at, then

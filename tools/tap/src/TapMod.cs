@@ -118,13 +118,9 @@ namespace Rsf.Tap
                 if (Time.realtimeSinceStartup >= _nextFlush)
                 {
                     _nextFlush = Time.realtimeSinceStartup + 1f;
-                    _tap.Flush();
-                    _coverage?.Flush();
+                    FlushStreams();
                     // Refreshed every second: a stop-file run kills the server before the close below.
                     if (_coverage != null) File.WriteAllText(Path.Combine(_dir, "coverage-done.json"), _coverage.Summary());
-                    RandTap.Flush();
-                    ProbeTap.Flush();
-                    WatchTap.Flush();
                     if (ProbeTap.Armed) File.WriteAllText(Path.Combine(_dir, "probe-done.json"), ProbeTap.Summary());
                 }
                 if (_stopAt > 0 && Time.realtimeSinceStartup >= _stopAt)
@@ -152,6 +148,16 @@ namespace Rsf.Tap
             RustRelayFakePlayer.Shutdown();
             RustRelayFakePlayer.SyncWithConfig();
             Debug.Log("[rsf-tap] fake player re-created on the live server");
+        }
+
+        /// Flushes every live stream (tap, coverage, rand, probe, watch) to disk now.
+        internal static void FlushStreams()
+        {
+            _tap?.Flush();
+            _coverage?.Flush();
+            RandTap.Flush();
+            ProbeTap.Flush();
+            WatchTap.Flush();
         }
 
         /// Closes the capture on the next frame (RSF_DETERMINISM's frame-count end).

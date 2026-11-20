@@ -10,12 +10,12 @@ use bevy_ecs::prelude::*;
 
 use crate::conn::convars::ConsoleVars;
 
-const TICKS_PER_DAY: i64 = 864_000_000_000;
-const TICKS_PER_MS: i64 = 10_000;
+pub const TICKS_PER_DAY: i64 = 864_000_000_000;
+pub const TICKS_PER_MS: i64 = 10_000;
 const TICKS_PER_MINUTE: i64 = 600_000_000;
-const TICKS_MASK: i64 = 0x3FFF_FFFF_FFFF_FFFF;
+pub const TICKS_MASK: i64 = 0x3FFF_FFFF_FFFF_FFFF;
 /// `1f / 30f`.
-pub(super) const STEP: f32 = 1.0 / 30.0;
+pub const STEP: f32 = 1.0 / 30.0;
 
 pub use super::tod_curve::TimeCurves;
 
@@ -28,7 +28,7 @@ fn add_hours(ticks: i64, hours: f64) -> i64 {
 /// `TOD_CycleParameters`: the date (days since 0001-01-01) and `Hour`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Cycle {
-    day: i64,
+    pub day: i64,
     pub hour: f32,
 }
 
@@ -79,11 +79,11 @@ pub struct TodClock {
     /// The clock as loaded, for the save's replay of recorded frames.
     pub loaded: Option<Box<TodClock>>,
     /// `timeFraction` was pinned (or found unpinned).
-    pub(crate) phased: bool,
+    pub phased: bool,
     /// The frames run while the pin waits, rerun from `loaded` once pinned.
-    pub(super) waited: Vec<f32>,
+    pub waited: Vec<f32>,
     /// Seconds of frames the clock still skips (a pinned late start, `tod_phase`).
-    pub(super) hold: f32,
+    pub hold: f32,
     /// Seconds vanilla's end save runs after ours' (`tod_phase::led`).
     pub(super) save_lead: f32,
 }
@@ -242,38 +242,5 @@ impl TodClock {
     pub fn set_cycle(&mut self, day: i64, hour: f32) {
         self.cycle = Cycle { day, hour };
         self.loaded = None;
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const NOON: i64 = 0x4000_0000_0000_0000 | (738_000 * TICKS_PER_DAY + 12 * 36_000_000_000);
-
-    #[test]
-    fn the_cycle_keeps_whole_milliseconds() {
-        let c = Cycle::from_ticks(NOON & TICKS_MASK);
-        assert_eq!(c.ticks(), NOON & TICKS_MASK);
-        assert_eq!(TodClock::load(NOON, TimeCurves::new(&std::array::from_fn(|h| h as f32)), 80.0).binary(), NOON);
-        let odd = (NOON & TICKS_MASK) + 1234 * TICKS_PER_MS;
-        let back = Cycle::from_ticks(odd).ticks();
-        assert!(back % TICKS_PER_MS == 0 && (back - odd).abs() <= 4 * TICKS_PER_MS, "f32 Hour keeps ~3.4 ms at noon");
-    }
-
-    #[test]
-    fn the_cycle_date_is_gregorian() {
-        assert_eq!(Cycle { day: 0, hour: 0.0 }.date(), (1, 1, 1));
-        assert_eq!(Cycle { day: 719_162, hour: 0.0 }.date(), (1970, 1, 1));
-        assert_eq!(Cycle { day: 738_944, hour: 0.0 }.date(), (2024, 2, 29));
-    }
-
-    #[test]
-    fn a_frame_runs_whole_steps_and_keeps_the_rest() {
-        let mut c = TodClock::load(NOON, TimeCurves::new(&std::array::from_fn(|h| h as f32)), 80.0);
-        c.frame(0.05, 80.0);
-        let moved = ((c.binary() - NOON) as f64 / 1e7) as f32;
-        assert!((moved - 0.6).abs() < 0.002, "one 1/30 s step at 18× is 0.6 game s: {moved}");
-        assert!((c.fraction - (0.05 - STEP)).abs() < 1e-6);
     }
 }

@@ -39,7 +39,7 @@ have gather $g/tap.jsonl out/m2/proceduralmap.1000.12345.289.map out/m2/procedur
   --colliders out/physics/25675327/colliders.bin --server "+rsf.building out/building/25675327/placement.json" \
   --life all --fast >$log-gather.txt 2>&1 & }
 if [ -z "$REPLAYS_ONLY" ]; then
-  cargo test -q --profile sim -p rsf-server -p replay -p capdiff 2>&1 | grep -E '^test result|FAILED|panicked|^error'
+  cargo test -q --profile sim --no-default-features -p rsf-server -p replay -p capdiff 2>&1 | grep -E '^test result|FAILED|panicked|^error'
   cargo clippy -q --no-deps --all-targets -p rsf-server -p replay -p capdiff -- -D warnings 2>&1 | grep -E '^(error|warning)' -A4 | head -30
   echo "clippy done"
 fi
