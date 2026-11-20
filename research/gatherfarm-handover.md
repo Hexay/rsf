@@ -129,6 +129,19 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
   - subscription pass tie (a2a5b174): BasePlayer.UpdateSubscriptions gates on realtime mid-frame;
     8-vs-9-update tie pinned from vanilla's GroupEnter/Leave frames (`subscription_passes_by_user`).
     TODO: prefer ClockTap `subs` (fix-clocktap2 captures, every pass incl. empty ones).
+    Pins see only passes that sent an Enter/Leave: `pinned_tie` decides on a pass pinned now
+    (run) or one update later (defer), else the plain gate. Batch 107 failed 8 (car2-damage,
+    life-seconds-s2, inv5, deaths-npchits-s14, combat3-groundwatch-s40, mount-staletick,
+    proj2-anchortie, vehicles-ramupdate): all 8 pass with `pinned_tie` off, but the pin aligns
+    ours' passes to vanilla's (scratch gf30/passmatch.py `<run dir>`: car2 5→11/11, inv5 20→64/69,
+    mount 103→171/179, combat3 49→91/99), so accepted with rows (commit trailers).
+    car2 #17 (open): pinned boar 26438's first snapshot is vanilla's group-enter batch at 7.44
+    (pass 7.4367, send 7.4385); ours poses it out of Limbo one frame after our pass, its snapshot
+    queues, and the 7.52 regroup sends a bare EntityDestroy. Fix idea: unhide a puppet whose next
+    step's group a viewer enters in the same vanilla frame before that pass.
+  - group_invokes per session (27b14814): one entry per user kept only the last session's invoke
+    (deepsea user 0: 81.81 overwrote 1.15 → teleport regrouped 5 s late). Deepsea/flame 42→37,
+    deaths2 18→12, social2 48→43, netvis 70→68.
   - next: the exposed viewers' pass phase is off ~1.1 s, not a tie (mutate-r4 conn 2 leaves cell
     …869 at 69.52 vs 68.39; deepsea conn 1 subscribes ~4 s late; combat4/netgroup conns lead
     ~0.2 s). Check the per-player timer start, join time, first pass after spawn; a fresh capture
