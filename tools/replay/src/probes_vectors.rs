@@ -27,6 +27,9 @@ struct Packet {
     convars: Vec<Convar>,
     #[serde(default)]
     fields: Vec<Field>,
+    /// Write-only fields (rsre `Written`): an entity-holding one is a graph edge too.
+    #[serde(default)]
+    written: Vec<Field>,
 }
 
 #[derive(Deserialize)]
@@ -74,6 +77,8 @@ struct Keys {
     state: BTreeSet<String>,
     graph: BTreeSet<String>,
     statics: BTreeSet<String>,
+    /// Static entity holders read (`MLRSRocket.serverList`): their entities join the walk.
+    roots: BTreeSet<String>,
     rng: bool,
     invokes: bool,
 }
@@ -150,11 +155,16 @@ fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
         let (ty, name) = w.split_once("::").unwrap_or(("", w));
         if (parts.contains(&type_name(ty)) || entity_types.contains(ty)) && !Excludes::any(&ex.state, w) {
             k.state.insert(name.to_owned());
+            if let Some(f) = p.written.iter().find(|f| f.key == *w && f.edge && f.item.is_none()) {
+                k.graph.insert(format!("{name}{}", ref_suffix(&f.ty)));
+            }
         }
     }
     for f in &fields {
         if f.is_static {
-            if f.simple && f.item.is_none() {
+            if f.edge && f.item.is_some() {
+                k.roots.insert(dotted(&f.key));
+            } else if f.simple && f.item.is_none() {
                 k.statics.insert(dotted(&f.key));
             }
             continue;
@@ -168,6 +178,13 @@ fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
         };
         if node && f.simple && (!f.saved || f.edge) && !Excludes::any(&ex.state, &f.key) {
             k.state.insert(leaf.clone());
+        }
+        // a holder of the entity's own nested class (`SamSite.mostRecentTargetType`): its simple fields read
+        let nested = f.ty.strip_prefix(owner(&f.key)).is_some_and(|r| r.starts_with('/'));
+        if node && nested && !f.simple && !f.edge && f.item.is_none() && !Excludes::any(&ex.state, &f.key) {
+            for g in fields.iter().filter(|g| !g.is_static && g.simple && !g.edge && owner(&g.key) == f.ty) {
+                k.state.insert(format!("{}.{}", f.name, g.name));
+            }
         }
         if !f.edge {
             continue;
@@ -215,7 +232,7 @@ fn probe(fn_name: &str, k: &Keys, cap: u32) -> String {
     // the save keeps Euler angles only; the harness holds the real quaternion (vector/scope.rs)
     let mut state = k.state.clone();
     state.insert("transform.rotation".to_owned());
-    for (name, items) in [("state", &state), ("graph", &k.graph), ("statics", &k.statics)] {
+    for (name, items) in [("state", &state), ("graph", &k.graph), ("statics", &k.statics), ("roots", &k.roots)] {
         if !items.is_empty() {
             _ = writeln!(s, "{name} = {}", list(items));
         }
