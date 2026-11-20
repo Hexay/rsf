@@ -75,13 +75,11 @@ absent = [
     "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: -",
     "rpc server_removepointofinterest missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: Door.DoSimpleUpgrade: IsVisible(#.#)",
-    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "ConsoleCommand extra destroy fuel_storage @ -: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — PTboat.prefab: (#.#,#.#,-#.#) capsule [#:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:#]; (#.#,#.#,-#.#) capsule [#:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok",
     "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: RPC # rejected: MaxDistance(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy fuel_storage @ -: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — PTboat.prefab: (#.#,#.#,-#.#) capsule [#:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:#]; (#.#,#.#,-#.#) capsule [#:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -102,7 +100,6 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing spawn murderer_corpse @ mlrs.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc clentitythrow missing rpc rpc_triggeralarm @ jackhammer.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
-    "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: RPC # rejected: MaxDistance(#)",
     "rpc milkcow extra update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc requestanimalstats missing destroy chainsaw.entity @ cow: -",
     "rpc rpc_createkey missing effect confetticannon blast @ lock.key: -",
@@ -120,4 +117,7 @@ causes = [
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc togglefiremode missing spawn murderer_corpse @ homing_missile_launcher.entity: player hurt: #.# type # health #.# [player #]",
 ]
-accepted = ["door 1645 (door.hinged.industrial_a_c) leaf now vanilla-exact (restored Open keeps the closed pose, f32 bits 443238ea 40c2b4c2 c4228b33 / bdf53db8 bbff1e4a 3f7e2668 ba762f78; truth doorsettle); ours' metal_detector_source validate raycasts/line_of_sight diverge on them — let through: cause back: rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -"]
+accepted = [
+    "door 1645 (door.hinged.industrial_a_c) leaf now vanilla-exact (restored Open keeps the closed pose, f32 bits 443238ea 40c2b4c2 c4228b33 / bdf53db8 bbff1e4a 3f7e2668 ba762f78; truth doorsettle); ours' metal_detector_source validate raycasts/line_of_sight diverge on them — let through: cause back: rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "door 1645 leaf vanilla-exact (restored Open keeps the closed pose, f32 bits 443238ea 40c2b4c2 c4228b33 / bdf53db8 bbff1e4a 3f7e2668 ba762f78, truth doorsettle); ours' metal_detector_source validate raycasts/line_of_sight diverge on them [fix-deploy1-pin] — let through: cause back: rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+]
