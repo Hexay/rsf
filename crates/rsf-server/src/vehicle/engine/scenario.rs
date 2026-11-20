@@ -144,22 +144,9 @@ fn input(world: &mut World, p: Option<Entity>, buttons: &str, mouse_dx: f32, aim
     Some(format!("rsf.input {bits} -> {id}"))
 }
 
-/// port: EntityFuelSystem.AddFuel — `AddItem(allowedItem, amount)` into the tank.
-#[crate::probe::hit]
+/// `rsf.fuel <vehicle> <n>`: `EntityFuelSystem.AddFuel(n)`; replies the tank's fuel total.
 fn fuel(world: &mut World, v: Option<Entity>, amount: i32) -> Option<String> {
-    let v = v?;
-    let tank = crate::vehicle::loot::fuel_storage(world, v)?;
-    super::fuel_added(world, v);
-    let name = crate::vehicle::prefab(world, tank).and_then(|i| i.fields.base.storage_allowed_items.first().cloned())?;
-    let id = world.resource::<ItemDefinitions>().by_name(&name)?.itemid;
-    let mut c = world.get::<LootInventory>(tank)?.0.clone();
-    if let Some(item) = crate::item_create::create(world, id, amount) {
-        let _ = crate::loot::move_to(world, &mut c, item);
-    }
-    let total: i32 = c.items.iter().filter(|i| i.itemid == id).map(|i| i.amount).sum();
-    world.entity_mut(tank).insert(LootInventory(c));
-    super::fuel_added(world, v);
-    Some(format!("rsf.fuel {total}"))
+    super::add_fuel(world, v?, amount).map(|total| format!("rsf.fuel {total}"))
 }
 
 /// `rsf.torpedo <sub> <n>`: n straight torpedoes into `GetTorpedoContainer()`.

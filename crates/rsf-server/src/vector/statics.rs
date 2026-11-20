@@ -59,6 +59,19 @@ inventory::submit! {
 }
 
 inventory::submit! {
+    // ours places no dynamic dungeons (Halloween/Christmas events): the start value
+    Static { path: "DynamicDungeon.nextDungeonPos", read: |_| V::Floats(vec![0.0; 3]), set: None }
+}
+
+inventory::submit! {
+    Static { path: "World._size", read: |w| V::Int(w.resource::<crate::world::WorldInfo>().height.size() as i64), set: None }
+}
+
+inventory::submit! {
+    Static { path: "ApartmentRoom.Flag_IsRented", read: |_| V::Int(crate::base::flags::RESERVED1.into()), set: None }
+}
+
+inventory::submit! {
     // a plain static, not a convar: ours has no Unity navmesh path (rsf-ai `agent`)
     Static { path: "ConVar.AI.useUnityNavmesh", read: |_| V::Bool(false), set: None }
 }
