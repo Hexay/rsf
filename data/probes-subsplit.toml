@@ -18,13 +18,13 @@ watch = ["this.ID.Value", "this.handler.lastSubscriptionTick", "this.handler.IsR
 # subscribed-set watch would hit the tap's 256-item cap (ProbeValue.MaxItems).
 [[probe]]
 fn = "ServerMgr.OnLeaveVisibility"
-watch = ["group.ID", "group.networkables.Count", "group.networkables.*.ID.Value", "group.networkables.*.handler.ShortPrefabName"]
-cap = 4000
+watch = ["connection.userid", "group.ID", "group.networkables.Count", "group.networkables.*.ID.Value", "group.networkables.*.handler.ShortPrefabName"]
+cap = 15000
 
 [[probe]]
 fn = "ServerMgr.OnEnterVisibility"
-watch = ["group.ID", "group.networkables.Count"]
-cap = 4000
+watch = ["connection.userid", "group.ID", "group.networkables.Count"]
+cap = 15000
 
 [[probe]]
 fn = "Network.Networkable.OnSubscriptionChange"
