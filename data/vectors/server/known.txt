@@ -24,29 +24,6 @@ AIHelicopterAnimation.UpdateAnimation patrolheli-guns#20764 # H3
 AIHelicopterAnimation.UpdateAnimation patrolheli-guns#21250 # H3
 AIHelicopterAnimation.UpdateAnimation patrolheli-guns#21268 # H3
 AIHelicopterAnimation.UpdateAnimation patrolheli-guns#34 # H3
-# H7 (bench, open): myAI.transform.rotation (or baseEntity.rot.y) 1 ulp off after a call that doesn't write it
-PatrolHelicopterAI.GetThrottleForDistance patrolheli-guns#26459 # H7
-PatrolHelicopterAI.GetThrottleForDistance patrolheli-guns#26478 # H7
-PatrolHelicopterAI.GetThrottleForDistance patrolheli-guns#26941 # H7
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#26939 # H7
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#28587 # H7
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#28723 # H7
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#28926 # H7
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30137 # H7
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30309 # H7
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30422 # H7
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30535 # H7
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30648 # H7
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30892 # H7
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#31136 # H7
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#31248 # H7
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#33022 # H7
-AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#108 # H7
-AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#110 # H7
-AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#144 # H7
-AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#146 # H7
-AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#198 # H7
-AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#200 # H7
 # H8 (harness): UpdateRotation writes the host's transform.rotation, which ours models as myAI.transform.rotation ("not modelled")
 PatrolHelicopterAI.UpdateRotation patrolheli-guns#14 # H8
 PatrolHelicopterAI.UpdateRotation patrolheli-guns#292 # H8
