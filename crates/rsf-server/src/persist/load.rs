@@ -93,7 +93,8 @@ pub fn register_uids(ids: &mut NetIds, e: &ProtoEntity) {
 /// `SaveRestore.Load`'s per-record half for records loaded into a running world (the vector
 /// harness's pre nodes, in order): uids registered, spawned, `ServerInit` under `isLoadingSave`,
 /// `PostServerLoad`, then children linked and the unsaved ones spawned. Records whose prefab is unknown or whose uid is taken are errors.
-pub fn spawn_records(world: &mut World, records: &[ProtoEntity]) -> Result<Vec<Entity>, String> {
+/// `before_init` runs once all are spawned, before any `ServerInit`.
+pub fn spawn_records(world: &mut World, records: &[ProtoEntity], before_init: &mut dyn FnMut(&mut World)) -> Result<Vec<Entity>, String> {
     let mut out = Vec::with_capacity(records.len());
     for rec in records {
         let bn = rec.base_networkable.as_deref().ok_or("record without baseNetworkable")?;
@@ -108,6 +109,7 @@ pub fn spawn_records(world: &mut World, records: &[ProtoEntity]) -> Result<Vec<E
         let npc_held = parent.is_some_and(|p| crate::npc::is(world, p));
         out.push(crate::entity::saved::spawn_record(world, rec, &info, npc_held));
     }
+    before_init(world);
     let loading = world.contains_resource::<crate::stability::LoadingSave>();
     world.insert_resource(crate::stability::LoadingSave);
     for &e in &out {

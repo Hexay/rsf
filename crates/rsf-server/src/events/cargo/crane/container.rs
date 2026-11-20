@@ -121,6 +121,19 @@ fn moved(world: &mut World, e: Entity) {
     }
 }
 
+/// port: CargoShipContainer.ShouldInheritNetworkGroup — set down on a ship, it keeps its grid cell.
+#[crate::probe::hit(vector = should_inherit_network_group_vector)]
+pub fn should_inherit_network_group() -> bool {
+    false
+}
+
+fn should_inherit_network_group_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
+    use crate::vector::FromProbe;
+    let e = Entity::from_probe(&mut crate::vector::Cx::new(world, v), "this")?;
+    world.get::<Container>(e).ok_or("no Container")?;
+    Ok(crate::vector::ret_json(world, Some(crate::probe::V::Bool(should_inherit_network_group()))))
+}
+
 /// `bounds.max.y` and `bounds.size.y` of the container prefab.
 pub fn heights(world: &World) -> (f32, f32) {
     let (c, s) = world.resource::<CraneData>().container_bounds;
