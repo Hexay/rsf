@@ -924,10 +924,19 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   match by count only). Lockstep's fresh install now runs install_free's `start::boot_world`, then the
   start-frame reseed: boot matches through 3486 under lockstep too. `with_span` and `nested()`'s
   open-next are gated on `boots_fresh` (they leaked into windows: batch 89, 7 entries worse).
-- Vending timing (next): vanilla's boot spans ~56k frames with Time.time running, so invokes
-  registered >1 s before the start frame fire at f1 (6 scrap Refills), the last frames' at f30
-  (Refill) / f32 (InstallFromVendingOrders). Ours' start invokes use a canonical phase. Needs each
-  boot registration's frame offset: tap InvokeRegLog skips pre-start adds (`StartFrame < 0`).
+- Measured (tap InvokeRegLog now logs pre-start adds `@frameCount`, ApplyAdds dues `A`, and
+  InvokeOrder's normalized list `N`; out/npc55/vfresh3): boot adds all land at Time.time 0 (det
+  timeScale 0), and InvokeOrder re-dues every repeat at `Phase(site) × repeat`. Vending Refill at
+  f1/f30 came from the site string: vanilla's `Where` is the GameObject hierarchy, and a map
+  entity's GameObject keeps its scene name (`/Shopkeeper_VM_Invis (4)`, all 399 differ from
+  `/`+prefab path). Truth mapspawn.json `goPath` (+ `vendingOrders` where a monument's machine
+  overrides the prefab's: fishing village's Fishing_Village / BoatVendor) → `map_spawn::SceneFields`;
+  `start::boot_invokes` uses the goPath, `vending_defs::of` the orders. Staged
+  out/truth-stage/npc55g (mapspawn + entities, merged-master truth-bin). Invoke dues: scratchpad
+  invcmp.py (vanilla N lines vs ours `LOG=lockstep=debug` "start invoke"): 111 shared, all equal.
+- Lockstep fresh now matches through 3544 (vending refills/installs, fishing rod/paddle held
+  entities, the tunnel dwellers' LateSpawn at f32). Next: 3545 crate_normal_2 at f32 in the portal
+  dungeon (-327.8,1025.3,-295.4): ours picks prefab 2857304752 there (dungeon cell spawn group draw).
 - SubFill calls still short of vanilla (ids unaffected): 0 (1102/1106), 55 (16/17), 60 (21/22), 62 (34/35).
 - Next divergence, post-boot f30: vanilla 3487 fishing_rod.entity, then f32 paddle/fishing_rod
   3491/3500 (ItemModEntity.OnItemCreated). Vanilla's dwellers (NPCSpawner LateSpawn) come at f32,

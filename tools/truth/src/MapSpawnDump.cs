@@ -75,6 +75,18 @@ namespace Rsf.Truth
                     if (e.skinID != 0) rec["skin"] = e.skinID;
                     var parent = e.GetParentEntity();
                     if (parent != null && parent.net != null) rec["parent"] = parent.net.ID.Value;
+                    // tap InvokeOrder.Where's hierarchy part: only when not "/" + the prefab path
+                    var path = HierarchyPath(e.transform);
+                    if (path != "/" + e.PrefabName) rec["goPath"] = path;
+                    // a monument's machine can carry its own orders (scene-serialized)
+                    if (e is NPCVendingMachine vm)
+                    {
+                        var def = GameManager.server.FindPrefab(e.PrefabName)?.GetComponent<NPCVendingMachine>();
+                        if (vm.vendingOrders != null && vm.vendingOrders != def?.vendingOrders) rec["vendingOrders"] = vm.vendingOrders.name;
+                        var alt = vm.alternativeVendingOrders ?? new NPCVendingOrder[0];
+                        if (!alt.SequenceEqual(def?.alternativeVendingOrders ?? new NPCVendingOrder[0]))
+                            rec["alternativeVendingOrders"] = alt.Select(o => o != null ? o.name : null).ToList();
+                    }
                     if (e is IOEntity io)
                     {
                         var ins = Wires(io.inputs);
@@ -85,6 +97,13 @@ namespace Rsf.Truth
                 }
             }
             catch (Exception ex) { UnityEngine.Debug.LogError("[rsf-truth] mapspawn postfix: " + ex); }
+        }
+
+        private static string HierarchyPath(UnityEngine.Transform t)
+        {
+            var sb = new System.Text.StringBuilder();
+            for (; t != null; t = t.parent) sb.Insert(0, "/" + t.name);
+            return sb.ToString();
         }
 
         /// Connected slots: {slot, to (the far end's map key, else its prefab), toSlot}.
