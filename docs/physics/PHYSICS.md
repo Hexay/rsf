@@ -234,8 +234,7 @@ swinging trees, oil rig and harbor parts).
   (`TargetPoseDump.cs`) records each target's colliders upright and knocked (door_poses' key);
   `physics:bake --target-poses` (`TARGET_POSES`) keeps each chain that differs from the baked one
   in the `.targ` sidecar (`library/target_poses.rs`, RSFTRG01). rsf-server
-  `deployable::electric::target_colliders` re-places them on an On toggle. **Gaps:**
-  `paintable_reactive_target` (misc/artist_dlc) is outside the bake's entity prefixes;
+  `deployable::electric::target_colliders` re-places them on an On toggle. **Gap:**
   `movablePlayerForceTrigger` isn't toggled. Install: `targetposes.json` → `out/truth/<build>/`,
   then rebake (only `.targ` is new).
 - **`TerrainMargin` planes.** `PhysicsWorld::from_map` appends the 8 terrain-sized planes ringing
