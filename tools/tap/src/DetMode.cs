@@ -29,6 +29,9 @@ namespace Rsf.Tap
         /// Armed and the start frame not reached yet (RSF_DET_NAVWAIT can hold it past server start).
         public static bool Waiting => _out != null && _startFrame < 0;
 
+        /// Armed and driving DetClock (not RSF_DET_PASSIVE=1).
+        public static bool Clocked => Armed && !_passive;
+
         public static void Arm(Harmony harmony, string dir)
         {
             var env = Environment.GetEnvironmentVariable("RSF_DETERMINISM");

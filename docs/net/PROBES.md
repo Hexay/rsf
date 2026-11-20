@@ -15,7 +15,7 @@ watch = ["player.eyes.position", "target.ray.origin"]   # member paths off `this
 ret = true                        # record the return value
 tags = ["Admin.moderatorid"]      # `/// port:` tags naming this fn other than `fn` (ours looks up either)
 auto = true                       # generated: only `#[port]` functions record it on ours
-cap = 40                          # vanilla: records per wall second (§ Caps); 0/absent = no cap
+cap = 40                          # vanilla: records per second (wall; det runs: det clock, § Caps); 0/absent = no cap
 when = { ent = [24855], frames = "160-170", args = { amount = 5 } }   # § When
 stack = 4                         # record the caller chain (§ Stacks)
 callees = 1                       # / callers = N: arm the chain too (§ Call chains)
@@ -109,6 +109,16 @@ A capped fn records at most `cap` calls per wall second on vanilla; the first ca
 `{"t","seq","fn","capped":true}` and the rest of that second records nothing. The replay drops the
 fn from every action window that overlaps a capped second, on both sides, so occurrence pairing
 holds. `probe-done.json` (beside `probe.jsonl`): `records`, `capped` (calls skipped), `ms` in the tap.
+Det runs (`RSF_DETERMINISM`, not passive) count det-clock seconds instead (32 frames at the default
+step) and the whole boot before det frame 0 as one second, so identical runs keep identical records
+whatever the machine speed (wall seconds gave doors 1,753 vs 2,577 capped calls). A det capture's
+`capped` marker `t` is still wall time: its wall second is not the capped window.
+Measured 2026-11-20, doors FRAMES=800 twice: records 7,508 / capped 6,242 both, the same record
+multiset (one 30-record run of `Door.get_IsNpcOpenable` in another order), vectors identical;
+electricity: 28,470 records / 13,013 capped (wall caps: 27,148 / 14,200). A fresh electricity
+capture then fails 12 of rsf-io's checks for reasons older than the cap change: callees now carry
+`rng` (extract.rs since 779e3dcb, after the checked-in vectors) and `GetFrameBudgetForQueue`
+returns det mode's unlimited budget.
 Measured 2026-11-03 (staging, 1 bot, siege window, all 1297 auto probes armed): 0.3 % of wall
 time, ~9 µs per record; before the "Hot" excludes 1.6 % and 8.4 M capped calls.
 
