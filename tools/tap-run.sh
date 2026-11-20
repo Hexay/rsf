@@ -124,7 +124,8 @@ while [ ! -f "$tapdir/done.json" ] && vanilla_running && [ "$(date +%s)" -lt "$d
 done
 cleanup
 trap - EXIT INT TERM
-if [ "$RSF_DET_NAVCACHE" = save ] && [ -f "$dest/boot.navmesh" ]; then
+# a fresh world (MAP, no SAVE) has no cache path: boot.navmesh stays in $dest
+if [ "$RSF_DET_NAVCACHE" = save ] && [ -n "${navcache:-}" ] && [ -f "$dest/boot.navmesh" ]; then
   mv "$dest/boot.navmesh" "$navcache.$$" && mv "$navcache.$$" "$navcache" && echo "$navkey" >"$navcache.key" &&
     echo "navmesh cache saved: $navcache"
 fi
