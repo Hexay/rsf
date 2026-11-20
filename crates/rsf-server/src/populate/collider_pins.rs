@@ -29,7 +29,7 @@ fn hex(s: &str) -> Option<f32> {
 
 /// `typed <id> <prefab> <pos> <rot xyzw> <scale>` (bits); spawn frames from `spawns` (an id's
 /// `"ev":"spawn"` record), else 0.
-fn parse(log: &str, spawns: &str) -> Vec<ColliderPin> {
+pub fn parse(log: &str, spawns: &str) -> Vec<ColliderPin> {
     let frames: std::collections::HashMap<u64, u32> = spawns
         .lines()
         .filter(|l| l.contains("\"ev\":\"spawn\""))
@@ -80,18 +80,5 @@ pub fn frame(world: &mut World) {
         for c in parts {
             phys.world.add_dynamic(c);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn parses_typed_lines_with_spawn_frames() {
-        let log = "[rsf-tap] typed 5136 1429756914 0x43e3cb93 0xc247f6a0 0xc39d7f86 0x00000000 0x3f797901 0x00000000 0xbe65c2db 0x3f800000 0x3f800000 0x3f800000\n\
-                   [rsf-tap] typed 5136 1429756914 0x43e3cb93 0xc247f6a0 0xc39d7f86 0x00000000 0x3f797901 0x00000000 0xbe65c2db 0x3f800000 0x3f800000 0x3f800000\n";
-        let spawns = r#"{"ev":"spawn","f":1932,"id":5136,"prefab":1429756914}"#;
-        let pins = super::parse(log, spawns);
-        assert_eq!(pins.len(), 1);
-        assert_eq!((pins[0].frame, pins[0].prefab, pins[0].pos.x.to_bits(), pins[0].rot.w.to_bits()), (1932, 1429756914, 0x43e3cb93, 0xbe65c2db));
     }
 }

@@ -25,8 +25,12 @@ fn lights(l: &Lights) -> NeonSignLights {
     }
 }
 
-/// port: Signage.Save / CarvablePumpkin.Save / PhotoFrame.Save / NeonSign.Save, with
-/// BaseEntity.Save's `ownerInfo` (ShouldNetworkOwnerInfo) and Signage/PhotoFrame.AutoSaveSyncVars.
+/// port: Signage.Save
+/// port: CarvablePumpkin.Save
+/// port: PhotoFrame.Save
+/// port: NeonSign.Save
+/// — with BaseEntity.Save's `ownerInfo` (ShouldNetworkOwnerInfo) and `AutoSaveSyncVars` (the
+/// stored `syncVars` bytes are `_autosaveBuffer`: sync.rs).
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(s) = state::current(world, e) else { return };
@@ -36,15 +40,12 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         msg.owner_info = Some(Box::new(OwnerInfo { steamid: signs::owner_info(s.owner_id, info.for_disk, viewer) }));
     }
     if let Some(b) = msg.base_entity.as_deref_mut() {
-        let mut vars = Vec::new();
-        if signs::write_sync_var(&mut env, &s, 0, &mut vars) {
-            // a subclass (OrnateFrame, ShutterFrame) appends its own vars after the EaselId
-            match b.sync_vars.as_mut().filter(|v| v.len() >= vars.len()) {
-                Some(old) => old[..vars.len()].copy_from_slice(&vars),
-                None => b.sync_vars = Some(vars),
-            }
+        let mut buf = b.sync_vars.clone().unwrap_or_default();
+        if let Some(v) = signs::auto_save(&mut env, &s, &mut buf) {
+            b.sync_vars = Some(v);
         }
     }
+    super::frame_io::save(world, e, msg);
     if s.class.has_slots() {
         let out = signs::save_sign(&s, info.for_disk);
         msg.sign = Some(Box::new(ProtoSign { imageid: 0, image_ids: out.image_ids, edit_history: out.edit_history.unwrap_or_default() }));

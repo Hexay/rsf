@@ -1,0 +1,19 @@
+# MicrophoneStand.PostMapEntitySpawn's speaker chain on a fresh det world: vanilla's PhysX
+# OverlapSphere order, measured (not computable: it is the scene pruner's traversal order).
+# Source: det-end.sav of a det fresh boot (`replay sav near <sav> x z r --prefab speaker`, `out=`),
+# same in 3 boots (npc53 vfresh/vprobe, npc54 vprobe). Keys = mapspawn.json `key`.
+# Read by rsf-server io::map_chains (compiled in). world = "<seed>/<size>".
+
+[[chain]]
+world = "12345/1000"
+stand = "assets/prefabs/voiceaudio/microphonestand/microphonestand.deployed.static.prefab@43f917c2,c22d05ef,c3c523f8"
+speakers = [
+  "assets/prefabs/voiceaudio/hornspeaker/connectedspeaker.deployed.static.prefab@43f61148,c20aef68,c3b711d0",
+  "assets/prefabs/voiceaudio/hornspeaker/connectedspeaker.deployed.static.prefab@43f65eb1,c209718e,c3c3134c",
+  "assets/prefabs/voiceaudio/hornspeaker/connectedspeaker.deployed.static.prefab@43f92a2e,c22239f4,c3c326e1",
+  "assets/prefabs/voiceaudio/hornspeaker/connectedspeaker.deployed.static.prefab@43f1f4dd,c221eb50,c3bd58d5",
+  "assets/prefabs/voiceaudio/hornspeaker/connectedspeaker.deployed.static.prefab@43f50d63,c2234360,c3bcfc0f",
+  "assets/prefabs/voiceaudio/hornspeaker/connectedspeaker.deployed.static.prefab@43fa4d9f,c2234984,c3cdc7f7",
+  "assets/prefabs/voiceaudio/hornspeaker/connectedspeaker.deployed.static.prefab@43fd8dbe,c2213126,c3d19804",
+  "assets/prefabs/voiceaudio/hornspeaker/connectedspeaker.deployed.static.prefab@43fabe29,c2234360,c3b0b25f",
+]

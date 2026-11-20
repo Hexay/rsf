@@ -92,8 +92,8 @@ Schedules (`schedule/mod.rs`), every system chained in written order, single-thr
 
 | Schedule | Rate | Systems |
 |---|---|---|
-| `Inbound` | every loop (= one frame, `SimTime::frame`): a packet, or `sim::SERVER_FPS` (240, `fps.limit`) after the last loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → … → `invokes::run_invokes` → `inventory_update` (the `InventoryUpdate` invoke) → … → `loot_tick` → `admission::gather_players_to_update` → `send_network_positions` → `admission::connected_players_update` → … → `invokes::run_late_invokes` → `server_fall::update` (a vanilla invoke: first frame at or after its time, a respawn's delay-0 run in its own frame) → … |
-| `Network` | `player.tickrate_sv` (16 Hz) | `refresh_protected_minutes` → `update_network_groups` (vanilla: per frame; vehicles-handover § vehicles40) → `occlusion::update` → … |
+| `Inbound` | every loop (= one frame, `SimTime::frame`): a packet, or `sim::SERVER_FPS` (240, `fps.limit`) after the last loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → … → `invokes::run_invokes` → `inventory_update` (the `InventoryUpdate` invoke) → … → `loot_tick` → `admission::gather_players_to_update` → `send_network_positions` → `admission::connected_players_update` → … → `invokes::run_late_invokes` → `group_pins::seed` → `update_network_groups` (the `UpdateNetworkGroup` invoke, per frame like vanilla's InvokeHandler; vehicles-handover § vehicles47) → `server_fall::update` (a vanilla invoke: first frame at or after its time, a respawn's delay-0 run in its own frame) → … |
+| `Network` | `player.tickrate_sv` (16 Hz) | `refresh_protected_minutes` → `occlusion::update` → … |
 | `Housekeeping` | 1 Hz | `kick_unresponsive` → `kick_auth_timed_out` → `log_status` → `spawn_tick` |
 
 **Per-player updates** (`entity/admission.rs`, BasePlayer.ServerUpdateParallel /
@@ -151,9 +151,9 @@ players are separate entities linked by `ConnId` (`Connections`, `SubscriberInde
    = the licence owner. Responses for players already in kick "Steam: <Status>" (VAC/publisher bans
    announced once). `server.authtimeout` (60) kicks "Authentication Timed Out" (Housekeeping, 1 Hz).
    The provider (`Auth`: begin/end session, update user, poll responses) only talks to Steam:
-   `+rsf.auth steam` (default; Steamworks game server, anonymous logon, not advertised, shared
+   `+rsf.auth steam` (default; needs a `--features steam` build; Steamworks game server, anonymous logon, not advertised, shared
    query port so `net/query.rs` keeps A2S and the process binds only the game socket; needs a Steam
-   install — not a running client — and steam_api64.dll, which `cargo run` puts on PATH; on Linux the binary needs libsteam_api.so even for
+   install — not a running client — and steam_api64.dll, which `cargo run` puts on PATH; on Linux a steam build needs libsteam_api.so even for
    `dev` — `cargo run` sets the path, a direct launch needs it beside the binary (RUNPATH `$ORIGIN`, `build.rs`)) or `+rsf.auth dev` (`DevAuth`: every session an immediate OK — tests,
    replay, fuzz, capdiff, scripts; loopback only).
 4. `ConnectionAuth.Approve`: "You are already connected as a player!", then (no queue in M1)
@@ -480,14 +480,23 @@ Values are not compared: the reference player is dead and fake (no persistantDat
 
 ## Tests
 
-`cargo test -p rsf-server` — unit tests through a headless harness (`src/tests/harness.rs`: feed
+Every rsf-server test lives under `tests/`, none in `src/`: the lib has `test = false`, so an edit
+compiles the lib once, shared by `build` and `test`, plus the small test crates. Run them with
+`cargo test --profile sim --no-default-features -p rsf-server` (without `steam` the lib is the same
+unit as replay's). `tests/server/` is one target: `tests/server/tests/` holds the harness tests,
+whose `crate::<module>` paths reach the lib through `main.rs`'s `use rsf_server::*`, and
+`tests/server/unit/<a>_<b>.rs` holds the unit tests of `src/<a>/<b>.rs`. A test reaches the lib only
+through `pub` items, so a new test makes what it needs `pub`; never add `#[cfg(test)]` to the lib.
+Filter: `--test server <name>`.
+
+`tests/server/tests/` — tests through a headless harness (`harness.rs`: feed
 `NetEvent`s at explicit times, decode the `NetCommand`s) per system: handshake, join order and
 owner snapshot, client RPCs, visibility, movement/broadcast rate/group switch, disconnect/kick/shutdown/timeout,
 world (load, height, checksum, spawn, World batching), schedule. Plus `tests/loopback.rs`: the
 real `RunningServer` on 127.0.0.1:0 and a raw rsf-raknet client doing the handshake, and
 `tests/two_clients.rs` (the M1 CI test, ~4 s): two DevAuth rsf-clients join, wake, A walks 5 m,
 each sees the other's player and B sees A's EntityPositions move.
-`cargo test -p rsf-server -- --ignored` adds the vanilla map and vanilla snapshot checks (need
+`-- --ignored` adds the vanilla map and vanilla snapshot checks (need
 `out/`). Vanilla parity of a whole join: `pwsh -File tools/capdiff-run.ps1` (docs/net/CAPDIFF.md).
 
 ## Open questions

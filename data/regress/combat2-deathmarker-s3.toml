@@ -22,11 +22,11 @@ console = false
 "window.sav" = "816feb916ad937382467553ba74205250aaa2e9acbe9bd937a8df683907c5b64"
 
 [expect]
-max_differ = 54
+max_differ = 53
 max_unmapped = 3
 max_kicked = 3
 max_unequal_probes = 0
-max_state_diffs = 498
+max_state_diffs = 492
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
@@ -99,7 +99,6 @@ absent = [
     "rpc updatesteaminventory missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: eat → #: no corpse there",
     "ConsoleCommand extra spawn generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: MoveItem: no item #",
@@ -146,11 +145,15 @@ absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "rpc updatesteaminventory extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy lock.key @ -: -",
+    "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy lock.key @ -: -",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra destroy player @ -: -",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -181,7 +184,6 @@ causes = [
     "rpc playerrequestedtutorialstart extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc requestanimalstats extra update @ calfmale: bite # → #: target not spawned",
     "rpc requestjoingesture missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc rpc_tryopenwithkeycode missing rpc signalfromserverex @ 1module_taxi: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: MoveItem: no item #",
     "rpc server_clearmapmarkers missing spawn metalshield.entity @ -: bite # → #: target not spawned",
@@ -193,7 +195,7 @@ causes = [
     "rpc svswitch extra rpc updateditemcontainer @ refinery_small_deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc swaphotbar missing destroy instant_camera.entity @ -: -",
     "rpc updatespectatepositionfromdebugcamera missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc updatesteaminventory extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc updatesteaminventory extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 accepted = [
     "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: state≠ 1484>1474",
@@ -202,4 +204,5 @@ accepted = [
     "unmapped 5->6, one cause back; differ 143->96 [fix-cmds] — let through: cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "cause churn from merging fix-cmds+fix-inv3+fix-combat6; differ and state improved [fix-combat6] — let through: cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "OnKilled corpse push: one sphere corpse's pos.x moves (+1 state field) — let through: state≠ 521>520",
+    "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 55>54; cause back: ConsoleCommand extra destroy player @ -: -",
 ]

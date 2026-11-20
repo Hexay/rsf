@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d1b9c083903b5cc96539e87eb4af0ecb50e017be68a090c33bce25860c290092"
 
 [expect]
-max_differ = 89
+max_differ = 87
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -198,21 +198,23 @@ absent = [
     "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
     "rpc rpc_lock missing destroy building_planner.entity @ lock.key: player hurt: # type # health #.# [player #]",
     "rpc rpc_lower missing update @ paintable_reactive_target.deployed: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "ConsoleCommand missing destroy cassetterecorder.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_createkey missing console note.craft_add @ lock.key: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "ConsoleCommand extra destroy syringe_medical.entity @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateitem @ -: -",
     "ConsoleCommand extra spawn syringe_medical.entity @ -: -",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: Telephone.UpdatePhoneName: MaxDistance { max: #.#, check_parent: false }",
-    "ConsoleCommand missing destroy cassetterecorder.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "ConsoleCommand missing destroy chicken.corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy modular_car_fuel_storage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -236,6 +238,7 @@ causes = [
     "ConsoleCommand missing spawn item_drop @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing spawn item_drop @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc clentitythrow missing update @ handcuffs.entity: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ woodbox_deployed: DoDemolish rejected: CanDemolish",
@@ -254,7 +257,6 @@ causes = [
     "rpc moveitem missing rpc client_bodyvelocity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc onprojectilericochet missing spawn spear_wooden.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reload missing spawn building_planner.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
-    "rpc rpc_createkey missing console note.craft_add @ lock.key: player hurt: # type # health #.# [player #]",
     "rpc rpc_lock missing destroy building_planner.entity @ lock.key: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_opendoor extra update @ batteringram.entity: player hurt: # type # health # [player #]",
     "rpc rpc_openfuel extra update @ car_4mod_01: fuelStoragePrefab loot RPC: out of fuel range",

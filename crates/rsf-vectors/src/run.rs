@@ -1,0 +1,115 @@
+//! Running a set of vectors against a [`Port`]: per-fn counts, the first failure of each fn.
+
+use std::collections::{BTreeMap, HashSet};
+use std::path::Path;
+
+use crate::check::{Outcome, Port, check};
+use crate::format::{Vector, load};
+
+#[derive(Debug, Default)]
+pub struct Counts {
+    pub pass: usize,
+    pub fail: usize,
+    pub skip: usize,
+    pub first_fail: Option<(String, String)>,
+    pub skip_reasons: BTreeMap<String, usize>,
+}
+
+#[derive(Debug, Default)]
+pub struct Report {
+    pub per_fn: BTreeMap<String, Counts>,
+    /// `src` → outcome, for comparing two runs (`--shuffle`).
+    pub outcomes: BTreeMap<String, Outcome>,
+}
+
+impl Report {
+    pub fn totals(&self) -> (usize, usize, usize) {
+        self.per_fn.values().fold((0, 0, 0), |a, c| (a.0 + c.pass, a.1 + c.fail, a.2 + c.skip))
+    }
+
+    /// One line per fn, then the first failure of each failing fn.
+    pub fn render(&self) -> String {
+        let mut s = String::new();
+        for (f, c) in &self.per_fn {
+            let why: Vec<String> = c.skip_reasons.iter().map(|(r, n)| format!("{r} ×{n}")).collect();
+            s.push_str(&format!("{f}: pass {} fail {} skip {}{}\n", c.pass, c.fail, c.skip, if why.is_empty() { String::new() } else { format!(" ({})", why.join(", ")) }));
+        }
+        for (f, c) in &self.per_fn {
+            if let Some((src, e)) = &c.first_fail {
+                s.push_str(&format!("FAIL {f} [{src}]: {e}\n"));
+            }
+        }
+        let (p, f, k) = self.totals();
+        s.push_str(&format!("== vectors: pass {p} fail {f} skip {k}\n"));
+        s
+    }
+
+    /// `{fn: {pass, fail, skip}}`: what `porttags select --vectors` reads (docs/net/REPLAY.md §
+    /// Selective gate).
+    pub fn status_json(&self) -> serde_json::Value {
+        let m = self.per_fn.iter().map(|(f, c)| (f.clone(), serde_json::json!({ "pass": c.pass, "fail": c.fail, "skip": c.skip })));
+        serde_json::Value::Object(m.collect())
+    }
+}
+
+/// Every vector of every `<fn>.jsonl` under `dir` (recursively), files in name order.
+pub fn load_dir(dir: &Path) -> Result<Vec<Vector>, String> {
+    let mut files = Vec::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).map_err(|e| format!("{}: {e}", d.display()))?.filter_map(Result::ok) {
+            let p = e.path();
+            if p.is_dir() {
+                stack.push(p);
+            } else if p.extension().is_some_and(|x| x == "jsonl") {
+                files.push(p);
+            }
+        }
+    }
+    files.sort();
+    let mut all = Vec::new();
+    for p in &files {
+        all.extend(load(p)?);
+    }
+    Ok(all)
+}
+
+/// `vectors` in the given order. `probed` = every fn named by a vector or a recorded callee.
+pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
+    let mut probed: HashSet<String> = vectors.iter().map(|v| v.f.clone()).collect();
+    probed.extend(vectors.iter().flat_map(|v| v.calls.iter().map(|c| c.f.clone())));
+    let mut rep = Report::default();
+    for v in vectors {
+        let out = check(port, v, &probed);
+        let c = rep.per_fn.entry(v.f.clone()).or_default();
+        match &out {
+            Outcome::Pass => c.pass += 1,
+            Outcome::Fail(e) => {
+                c.fail += 1;
+                c.first_fail.get_or_insert((v.src.clone(), e.clone()));
+            }
+            Outcome::Skip(r) => {
+                c.skip += 1;
+                *c.skip_reasons.entry(r.clone()).or_default() += 1;
+            }
+        }
+        rep.outcomes.insert(format!("{} {}", v.f, v.src), out);
+    }
+    rep
+}
+
+/// Every `<fn>.jsonl` directly under `dir`.
+pub fn run_dir(dir: &Path, port: &dyn Port) -> Result<Report, String> {
+    let mut files: Vec<_> = std::fs::read_dir(dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "jsonl"))
+        .collect();
+    files.sort();
+    let mut all = Vec::new();
+    for p in &files {
+        all.extend(load(p)?);
+    }
+    Ok(run_all(&all, port))
+}

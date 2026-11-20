@@ -184,7 +184,7 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     calls unused instead of handing them to the next one. Ported code draws through
     `rsf_server::rand` (`rand::range(world, "Type.Method", a, b)`, `take`/`put` for functions
     that take a generator): a pinned site re-runs Unity's xorshift128 from `s0` — bit-exact,
-    checked against vanilla's calibration block (`rand/unity_tests.rs`) — and opens the next
+    checked against vanilla's calibration block (`tests/server/unit/rand_unity.rs`) — and opens the next
     call once the generator reaches `s1`; vanilla's one global stream is followed by jumping a
     call to the last pinned draw's state when that lies ahead on its path (nested sites). Unpinned
     sites, and every pre-rand capture, draw from the site's own `SimRng` stream, seeded from the
@@ -418,6 +418,14 @@ with `save_rt`; the rest keep the free clock), the sim steps only on vanilla's f
   round trip waits a frame (0.125 s at the save hitch); a split frame takes `now − prev` as dt;
 - the end save keeps its exact step: saved timers run on the world clock, which runs ahead of
   the packets' clock by ours' late window opening (loot-countdown: 72 ms).
+Without the opt-in the recorded frames still hold the hurt triggers' 1 Hz ticks
+(`vehicle::hurt::ticks`) off a free step strictly between two vanilla frames at most one free
+step apart (`grid::between_frames`): vanilla ran that invoke in the later frame, after its
+packets (deaths4-sleeperwound-s23: the kick at 388.3116 before the hurt due 388.3115). Moving
+whole free steps onto the packet's frame instead was tried (gatherfarm29): it reordered sends
+from the first second in inv5-beartrap-s31 (66→132 differ) and deaths-woundroll-s15's ballista
+dts (27→345 probes≠). Hitch frames are left alone: ours' timers landing just after one's start
+would move a whole hitch late (frames-siege-r2's respawn update: 37 ms).
 Regress: `frame_grid = true` under `[replay]`, or `RSF_REGRESS_FRAME_GRID=1` for a trial on all.
 Status (fix-ai10, research/ai-handover.md § fix-ai10): trial on all moves 54 entries (10 better,
 23 worse, 21 mixed; differ 7719 → 7812, state 35548 → 35777).
@@ -567,6 +575,20 @@ working tree plus untracked files without `--head`) to entries (`-v` lists every
 a full green gate is stamped. `tools/merge-verify.sh` (`FULL=1`) and `tools/merge-wave.sh` always
 run the full set on master, which catches what the name graph misses (trait dispatch, closures
 stored and called elsewhere, a bare common name used outside its file).
+
+**VECTORS** (port harness, research/port-harness-design.md § 6.1): fixgate's test stage sets
+`RSF_VECTORS_STATUS`, so `crates/rsf-server/tests/vectors.rs` writes per-fn pass/fail/skip
+counts to `out/gate/<run>/vectors.json`, and `select --vectors <it>` prints `VECTORS` when the
+diff maps to tags only (no entry toml changed, not ALL) and each passes ≥ 2 vectors
+(`porttags/src/vectors.rs` `MIN_PASS`) with no fail (a known.txt fail counts) or skip. Fixgate
+then skips regress. A change outside port fns, to a fn without vectors or with a failing one
+selects as above. `FULL=1` (merges) ignores it.
+
+**Vector-Skip** (§ 6.2): `porttags lint` also fails a port tag new since merge-base(`--base`,
+HEAD) that `out/census/*.json` shows vanilla calling and that has no
+`data/vectors/server/**/<T.M>.jsonl`. Capture vectors (PROBES.md § Vectors), or put
+`Vector-Skip: <T.M>: <why>` (reason required) in a commit message since the merge-base. Without a
+census the check is skipped with a note.
 
 ### Pins ratchet (`porttags pins`, `data/pins.toml`)
 
@@ -781,7 +803,12 @@ after the Ready that carry Entities / GroupEnter / GroupLeave, each as `+dt[phas
 g-N FL`. Ours' clock start is server.log's `vanilla clock` line; vanilla's Ready is estimated
 from the `enter_games_by_user` pin. Vanilla's stamps are raw wall time: when its phases differ
 from the `pinned phase` line while ours' equal it, Time.time lagged during the join (the warp),
-not a grid bug (livestock-herd: vanilla handled the Ready 69 ms late). Code: `joins.rs`.
+not a grid bug (livestock-herd: vanilla handled the Ready 69 ms late). Frames are send gaps over
+4 ms, so one long vanilla frame can print as two: siege-wire-s3 user 1's `g-140` / `g-88 g+564`
+is one `UpdateSubscriptions` (removes then adds, nothing between, a 20 ms stall mid-loop), and
+frames-siege-r2 user 1's `g+464 g-43` / `e916 FL` one 34 ms frame (its `frames` record). `--ids`
+lists the entities only one side sent within the span, by prefab, each `id+t gGROUP[layer:x,z]
+^parent` (the group its Entities carried). Code: `joins.rs`.
 
 ## Order canaries (`+rsf.canary`, `regress run --canary`)
 

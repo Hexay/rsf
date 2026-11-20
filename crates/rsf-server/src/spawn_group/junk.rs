@@ -28,12 +28,16 @@ struct Coroutine {
 #[derive(Resource, Debug, Default)]
 pub struct Coroutines(Vec<Coroutine>);
 
+/// A pile [`spawned`] already started (a fresh boot's initial fill), skipped by [`install`].
+#[derive(Component)]
+struct Started;
+
 #[crate::probe::hit]
 /// port: JunkPile.ServerInit of the restored piles, in load order — the groups' Awake
 /// (load-time draws: call before lockstep's stream) and `StartCoroutine(SpawnInitialCoroutine)`.
 pub fn install(world: &mut World) {
     // saved::load spawns in file order, so the entity index is the load order
-    let all: Vec<_> =world.query::<(Entity, &Networkable)>().iter(world).map(|(e, n)| (e.index(), e, n.prefab_id)).collect();
+    let all: Vec<_> = world.query_filtered::<(Entity, &Networkable), Without<Started>>().iter(world).map(|(e, n)| (e.index(), e, n.prefab_id)).collect();
     let prefabs = world.resource::<Prefabs>();
     let mut piles: Vec<_> = all.into_iter().filter(|p| prefabs.get(p.2).is_some_and(|i| i.is("JunkPile"))).collect();
     piles.sort_unstable();
@@ -45,7 +49,7 @@ pub fn install(world: &mut World) {
         let groups = order.iter().filter_map(|&g| live.get(g).copied()).collect();
         out.push(Coroutine { until: 1.0, groups, next: 0, last: None });
     }
-    world.insert_resource(Coroutines(out));
+    world.get_resource_or_init::<Coroutines>().0.extend(out);
 }
 
 /// The pile's groups awake (`npc::dwelling_awake`), each `attachToParent` group's on `e`.
@@ -73,6 +77,7 @@ pub fn spawned(world: &mut World, e: Entity) -> Vec<usize> {
     }
     let order = world.get_resource::<SpawnGroups>().and_then(|s| s.dwellings.get(&prefab)).map(|d| d.spawn_groups.clone());
     let Some(tf) = world.get::<Transform>(e).copied() else { return Vec::new() };
+    world.entity_mut(e).insert(Started);
     let live = awake_attached(world, prefab, e, tf);
     if !info.is("GhostShip") {
         let timeout = 1800.0 + crate::rand::unpinned_range(world, "JunkPile.StartTimeout", -30.0, 30.0);
@@ -89,6 +94,16 @@ pub fn spawned(world: &mut World, e: Entity) -> Vec<usize> {
     let check = SLEEPING_BAG_CHECK + crate::rand::unpinned_range(world, "FacepunchBehaviour.Invoke", -half, half);
     invoke_randomized(world, e, "JunkPile.KillIfOnSleepingBag", check, -1.0, 0.0);
     live
+}
+
+/// port: JunkPileWater.Spawn — before `base.Spawn`, the pile moves to the water surface
+/// (`GetWaterSurface(waves: false, volumes: false)`). Other prefabs keep `pos`.
+#[crate::probe::hit]
+pub fn spawn_position(world: &World, prefab: u32, mut pos: crate::math::Vec3) -> crate::math::Vec3 {
+    if world.resource::<Prefabs>().get(prefab).is_some_and(|i| i.is("JunkPileWater")) {
+        pos.y = crate::events::cargo::water_surface(world, rsf_physics::v3(pos.x, pos.y, pos.z));
+    }
+    pos
 }
 
 /// End of frame: each resumed pile's next group.

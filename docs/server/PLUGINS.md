@@ -14,7 +14,11 @@ and next steps: `research/plugins-handover.md`.
   - Oxide.MySql sits in the host dir with MySqlConnector unmerged (upstream ILRepacks it), so it loads
     as a core extension and plugins can compile `using MySqlConnector;` (XPerience). Oxide.SQLite
     is not built: no top-50 plugin uses it.
-  - `task standin` generates the stand-in Assembly-CSharp.
+  - `task standin` generates the stand-in Assembly-CSharp. Its decompile of vanilla bodies (~35 s)
+    is cached in `out/standin-cache/` (`--cache`, `StandinGen/BodyCache.cs`: keyed by every
+    `Managed` dll, the type list and the generator's binaries; newest 3 kept), so a rebuild with
+    the same game build skips it: host rebuild 81 → 38 s. The compile is deterministic (same
+    inputs, byte-identical stand-in).
   - `dotnet/RsfHost` is compiled.
 - `+rsf.plugins <dir>` is Oxide's root: `plugins/`, `config/`, `data/`, `lang/`, `logs/`.
   `+rsf.pluginhost <dir>` (default `out/plugins/26139947`) points at the built host.
@@ -27,7 +31,10 @@ and next steps: `research/plugins-handover.md`.
   a BCL member Unity's Mono lacks is hidden, so overloads bind as on vanilla (MonumentAddons'
   `string.Join("/", ArraySegment)` was CS0121 against .NET's `params ReadOnlySpan`). The Mono
   copies are the stand-in's `monobcl/` (StandinGen copies the game's `Managed` BCL), copied into
-  the host; without them nothing is hidden. Language version is C# 11, what released Oxide.Compiler
+  the host; without them nothing is hidden. Shaping (Cecil over every framework dll, ~3 s) runs once:
+  the rewritten images are cached in `<host>/monobcl-shaped/<key>/` (key: framework paths, sizes
+  and mtimes, monobcl contents, `MonoSurface.Version`; bump it when what is hidden changes; delete
+  the dir to force a reshape). Language version is C# 11, what released Oxide.Compiler
   (Roslyn 4.5) gives for Oxide's Preview: C# 14's first-class spans bind `array.Reverse()` to the
   void `MemoryExtensions.Reverse(Span)` (BoxLooters, CS0023).
 - Boot waits for plugin loads at most `OxideMod.BootLoadTimeout` (90 s, wall clock: Oxide's own
@@ -282,7 +289,7 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   replies, chat commands, IOnPlayerChat, item lookup and the report; plus a dependency that fails
   to compile (compiled once, its two dependents fail as missing, boot in seconds). It skips without .NET or the
   host, and when `out/plugins` holds another branch's ABI.
-- `crates/rsf-server/src/tests/plugins.rs`: two real top-50 plugins (`out/modscan/src/oxide`, from
+- `crates/rsf-server/tests/server/tests/plugins/`: two real top-50 plugins (`out/modscan/src/oxide`, from
   `tools/modscan/fetch.sh`) plus plugins of ours (timer, entity hooks, write-back, give, sunrise),
   run through the server harness. The `RsfHooks` plugin (`tests/plugins/hooks.rs`) covers CUI on
   the wire, a network-group ClientRPC, the community snapshot on join, gather (triples a pine's
@@ -309,7 +316,7 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   `LD_LIBRARY_PATH=<build_directory>/<profile>/build/steamworks-sys-*/out` (`build_directory` from
   `cargo metadata --format-version 1 --no-deps`, under `/srv/agents/cache/cargo/`;
   `tools/fixgate.sh` sets it).
-- Load check (`task modscan:load`, one plugin per process) and runtime soak (`task plugins:soak`,
+- Load check (`task modscan:load`, one plugin per process, `-j N` at once) and runtime soak (`task plugins:soak`,
   the clean loaders together with bots playing): `docs/server/PLUGINS-SOAK.md`.
 
 ## Vanilla+Oxide reference

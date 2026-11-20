@@ -87,7 +87,7 @@ fn zone(z: &Value) -> Option<SafeZone> {
     })
 }
 
-fn parse(v: &Value) -> Vec<SafeZone> {
+pub fn parse(v: &Value) -> Vec<SafeZone> {
     v.get("safeZones").and_then(Value::as_array).into_iter().flatten().filter_map(zone).collect()
 }
 
@@ -101,27 +101,4 @@ pub fn load_world(world: &mut World, size: u32, seed: u32) {
 pub fn load(world: &mut World) {
     let Some((size, seed)) = world.get_resource::<super::WorldInfo>().map(|w| (w.size, w.seed)) else { return };
     load_world(world, size, seed);
-}
-
-#[cfg(test)]
-mod tests {
-    use rsf_physics::v3;
-
-    #[test]
-    fn parses_bits() {
-        let v = serde_json::json!({"safeZones": [{"center": ["3f800000", "40000000", "c0400000"], "radius": "42c80000"}]});
-        let z = super::parse(&v);
-        assert_eq!(z.len(), 1);
-        assert_eq!((z[0].center.x, z[0].center.y, z[0].center.z, z[0].radius), (1.0, 2.0, -3.0, 100.0));
-        assert_eq!(z[0].shape, super::Shape::Sphere(100.0));
-    }
-
-    #[test]
-    fn height_checks() {
-        let v = serde_json::json!({"safeZones": [{"center": ["0", "0", "0"], "radius": "42c80000"}]});
-        let z = super::parse(&v)[0];
-        assert!(z.passes_height_checks(v3(0.0, -19.0, 0.0)));
-        assert!(!z.passes_height_checks(v3(0.0, -21.0, 0.0)));
-        assert!(z.passes_height_checks(v3(0.0, 500.0, 0.0)));
-    }
 }

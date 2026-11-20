@@ -175,8 +175,12 @@ pub fn remove_from_triggers(world: &mut World, player: Entity) {
 /// port: TriggerHurtNotChild.OnTick (`InvokeRepeating(OnTick, 0, 1 / DamageTickRate)` while
 /// occupied). Gotcha: invokes run after the physics step's every enter, so a player that
 /// step's `TriggerParent` parented on the host is spared (`parent::trigger::frame` runs first).
+/// A replay step between vanilla's frames holds the ticks for the next (`grid::between_frames`).
 #[crate::probe::hit]
 pub fn ticks(world: &mut World) {
+    if crate::clocks::grid::between_frames(world) {
+        return;
+    }
     let now = world.resource::<SimTime>().seconds();
     for (_, host) in hosts(world) {
         let Some(mut state) = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)) else { continue };

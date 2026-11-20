@@ -22,7 +22,7 @@ console = false
 "window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
 
 [expect]
-max_differ = 28
+max_differ = 30
 max_unmapped = 7
 max_kicked = 14
 max_unequal_probes = 0
@@ -101,6 +101,7 @@ absent = [
 causes = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra spawn hemp-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn player @ -: -",
     "ConsoleCommand missing destroy player @ -: -",
     "ConsoleCommand missing rpc addui @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
@@ -116,6 +117,7 @@ causes = [
     "rpc doplace missing spawn ridablehorse @ building_planner.entity: -",
     "rpc ignite missing rpc client_receiveteaminfo @ torch.entity: -",
     "rpc rpc_lootcorpse extra rpc updateditemcontainer @ player_corpse: -",
+    "rpc rpc_wantsdismount extra spawn player @ chair.deployed: -",
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: ClanManager.Server_CancelInvite: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
@@ -124,4 +126,5 @@ causes = [
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 763→771 (+guitar/binocular, -knife/hatchet/paddle held entities) — let through: state≠ 771>763",
     "merge with fix-wtimers loot refresh: state 364 vs master 416 (decay fields gone), +4 over the pre-merge ceiling from loot churn — let through: state≠ 364>360",
+    "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 30>28",
 ]

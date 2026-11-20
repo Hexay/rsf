@@ -13,6 +13,20 @@ use crate::truth::ItemDefinitions;
 
 type Slot = Option<(String, i32)>;
 
+/// port: LiquidContainerCrude.OnItemAddedOrRemoved's host part — `inventory.maxStackSize` as
+/// the graph set it; `lock`: slot 0's crude `LockUnlock(true)`.
+#[crate::probe::hit]
+pub fn crude_request(world: &mut World, e: Entity, id: u64, lock: bool) {
+    let max = rsf_io::liquid::l(&world.resource::<IoState>().io, id).max_stack;
+    let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
+    let c = &mut inv.0;
+    c.max_stack_size = max;
+    if lock && let Some(i) = c.slot(0) {
+        c.items[i].flags |= crate::item::item_flags::IS_LOCKED;
+    }
+    c.dirty = true;
+}
+
 /// `inventory.itemList[0]` as (shortname, amount).
 pub fn slot0(world: &World, e: Entity) -> Slot {
     let c = &world.get::<LootInventory>(e)?.0;
@@ -29,6 +43,12 @@ pub fn seed(world: &World, e: Entity, kind: &mut Kind, restored: bool) -> Slot {
     let slot = slot0(world, e);
     if restored {
         x.item = slot.map(|(short, amount)| rsf_io::liquid::Item { short, amount, removing: false });
+        // a crude tank's saved inventory.maxStackSize (2000 holding crude)
+        if x.crude.is_some()
+            && let Some(inv) = world.get::<LootInventory>(e).filter(|inv| inv.0.max_stack_size > 0)
+        {
+            x.max_stack = inv.0.max_stack_size;
+        }
         return None;
     }
     slot

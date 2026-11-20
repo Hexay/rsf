@@ -2,8 +2,11 @@
 //! entities, freehand spray lines.
 
 use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::{Entity as ProtoEntity, SkullTrophy};
 
 use super::fields;
+use crate::entity::save::SaveInfo;
+use crate::loot::LootInventory;
 use crate::base::flags::{BUSY, RESERVED1};
 use crate::deployable::ctx::{self, Args, Rpc};
 use crate::entity::Transform;
@@ -35,6 +38,29 @@ pub fn use_fish(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     clear_busy_later(world, e, cooldown);
     ctx::rpc_group(world, e, "PlayAnimation", Args::new());
     Ok(())
+}
+
+/// port: SkullTrophy.Save — network only: with exactly one item, its `name` and `streamerName ??
+/// name` (`Item.GetName(false/true)`); otherwise an existing message's names are emptied.
+#[crate::probe::hit]
+pub fn save_skull_trophy(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    if info.for_disk || !ctx::is(world, e, "SkullTrophy") {
+        return;
+    }
+    let inv = world.get::<LootInventory>(e).map(|c| &c.0.items);
+    match inv.filter(|i| i.len() == 1).map(|i| i[0].unmodelled.as_deref()) {
+        Some(item) => {
+            let name = item.and_then(|p| p.name.clone());
+            let streamer = item.and_then(|p| p.streamer_name.clone()).or_else(|| name.clone());
+            msg.skull_trophy = Some(Box::new(SkullTrophy { player_name: name, streamer_name: streamer }));
+        }
+        None => {
+            if let Some(t) = msg.skull_trophy.as_deref_mut() {
+                t.player_name = Some(String::new());
+                t.streamer_name = Some(String::new());
+            }
+        }
+    }
 }
 
 /// port: DeployedFigurine.Server_Poke — not busy: `Hurt(HurtPerUse, Generic)` without

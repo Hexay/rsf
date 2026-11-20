@@ -68,7 +68,9 @@ pub fn post_server_load(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     calculate_qualities(fm, env, id, true, false, false);
 }
 
-/// port: GrowableEntity.Load (+ GrowableGenes.Load) — `None`: no growable message, random genes.
+/// port: GrowableEntity.Load
+/// port: GrowableGenes.Load
+/// — `None`: no growable message, random genes.
 #[rsf_port::track]
 pub fn load(fm: &mut Farm, env: &mut dyn Env, id: u64, saved: Option<Saved>) {
     let Some(s) = saved else {
@@ -86,7 +88,8 @@ pub fn load(fm: &mut Farm, env: &mut dyn Env, id: u64, saved: Option<Saved>) {
     change_state(fm, env, id, s.state, false, true);
 }
 
-/// port: GrowableEntity.Save (+ GrowableGenes.Save)
+/// port: GrowableEntity.Save
+/// port: GrowableGenes.Save
 #[rsf_port::track]
 pub fn save(fm: &Farm, id: u64) -> Saved {
     let g = fm.g(id);

@@ -15,7 +15,7 @@ watch = ["player.eyes.position", "target.ray.origin"]   # member paths off `this
 ret = true                        # record the return value
 tags = ["Admin.moderatorid"]      # `/// port:` tags naming this fn other than `fn` (ours looks up either)
 auto = true                       # generated: only `#[port]` functions record it on ours
-cap = 40                          # vanilla: records per wall second (§ Caps); 0/absent = no cap
+cap = 40                          # vanilla: records per second (wall; det runs: det clock, § Caps); 0/absent = no cap
 when = { ent = [24855], frames = "160-170", args = { amount = 5 } }   # § When
 stack = 4                         # record the caller chain (§ Stacks)
 callees = 1                       # / callers = N: arm the chain too (§ Call chains)
@@ -109,6 +109,16 @@ A capped fn records at most `cap` calls per wall second on vanilla; the first ca
 `{"t","seq","fn","capped":true}` and the rest of that second records nothing. The replay drops the
 fn from every action window that overlaps a capped second, on both sides, so occurrence pairing
 holds. `probe-done.json` (beside `probe.jsonl`): `records`, `capped` (calls skipped), `ms` in the tap.
+Det runs (`RSF_DETERMINISM`, not passive) count det-clock seconds instead (32 frames at the default
+step) and the whole boot before det frame 0 as one second, so identical runs keep identical records
+whatever the machine speed (wall seconds gave doors 1,753 vs 2,577 capped calls). A det capture's
+`capped` marker `t` is still wall time: its wall second is not the capped window.
+Measured 2026-11-20, doors FRAMES=800 twice: records 7,508 / capped 6,242 both, the same record
+multiset (one 30-record run of `Door.get_IsNpcOpenable` in another order), vectors identical;
+electricity: 28,470 records / 13,013 capped (wall caps: 27,148 / 14,200). A fresh electricity
+capture then fails 12 of rsf-io's checks for reasons older than the cap change: callees now carry
+`rng` (extract.rs since 779e3dcb, after the checked-in vectors) and `GetFrameBudgetForQueue`
+returns det mode's unlimited budget.
 Measured 2026-11-03 (staging, 1 bot, siege window, all 1297 auto probes armed): 0.3 % of wall
 time, ~9 µs per record; before the "Hot" excludes 1.6 % and 8.4 M capped calls.
 
@@ -214,8 +224,15 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `statics` = static fields/convars (`Type.field.path`), `clock` (Time.time, realtime, frameCount),
   `rng` (UnityEngine.Random state), `invokes` (pending Invoke names per node), `roots` (statics
   whose entities join the walk's start, e.g. `RFManager._listeners`), `overrides` (also patch
-  every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe).
-- Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,inv}], s, clk, rng}`; post
+  every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe),
+  `save` (each networkable node carries `save` = base64 `ProtoBuf.Entity` of `Save(forDisk)` +
+  `PostSave`, `tools/tap/src/EntitySave.cs`; a node the call killed: `"destroyed":true`, no save;
+  probes and RandTap record nothing while it saves). With `save`, `state` lists only fields the save
+  lacks. rsf-server's `data/vector-probes/server/<system>.toml` are generated:
+  `replay probes-gen --vectors <system>`.
+- Args: an `RPCMessage` param records `{"player": <net id>, "read": "<base64 of the unread stream>"}`
+  (read at entry, position untouched) and its player joins the graph roots.
+- Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,save,inv}], s, clk, rng}`; post
   re-walks pre's nodes (a fn may cut the edges or empty the statics it started from). A call over
   `cap` writes `{"skip":true}` so nesting survives. probe.jsonl stops at `RSF_PROBE_MAX_MB`
   (default 1024): big graphs over a long scenario need more (farming ≈ 3000).
@@ -225,7 +242,9 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `rsf.call <tag> <Method> [args]`, `rsf.set`; lines `<frame> <command>`, `RSF_SCENARIO`), then
   `replay vectors <probe.jsonl> --out data/vectors --cap N --per-shape K` (crates/rsf-vectors)
   pairs calls with their direct probed callees, stores post as a diff against pre and keeps ≤ K
-  vectors per outcome shape (this type, written fields, ret, callees), ≤ N per fn.
+  vectors per outcome shape (this type, written fields, ret, callees), ≤ N per fn. The det boot
+  loads `<save>.navmesh` when its `.key` matches (the first boot writes it); boot and frame costs:
+  research/determinism-spike.md § Cost.
 - Check: a crate implements `rsf_vectors::check::Port` (build state from `pre`, run the port, report
   nodes/statics/invokes/rng/ret and its traced direct calls); `check::run_dir` compares bit for bit:
   every field vanilla wrote, nothing it kept, same statics, invokes, RNG state, return and callee
@@ -233,6 +252,15 @@ offline in milliseconds (no vanilla, no replay, no gate).
   A port skips what it can't model (class not ported — reached only when dispatched to —, physics,
   graph at the cap) and says why in the table. `Port::normalize_static` maps a vanilla static to
   what the port models (rsf-io: the powergrid inputs → `powerline_energy`).
+- rsf-server (research/port-harness-design.md): `crates/rsf-server/tests/vectors.rs` over
+  `data/vectors/server/<system>/`; filter `RSF_VECTORS=<T.M>`, `RSF_VECTORS_SHUFFLE=<seed>` (order
+  leak check). Pre nodes load from their `save` like a live server's save (`SpawnPins::live_save`,
+  awake players), invokers come from `#[hit]`/`#[port]`; post is compared as save-proto leaves.
+  Needs out/truth/26139947 and the m2 map, else every vector skips. `known.txt` (`<fn> <src> #
+  why`) lists explained fails: reported KNOWN, test green, still fails for `porttags select
+  --vectors` (REPLAY.md § Selective gate); the test says when one passes again. Excludes:
+  `data/vector-probes/server/exclude.txt` (bare glob = never compared; `state: <glob>` = graph only;
+  a `Class::*` glob matches statics only, never node fields).
 
 ## World check (T4)
 

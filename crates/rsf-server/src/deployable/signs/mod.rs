@@ -4,11 +4,13 @@
 pub mod access;
 mod decor;
 mod fields;
+pub mod frame_io;
 mod save;
 pub mod scenario;
 mod signage;
 mod spray;
 pub mod state;
+mod sync;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -29,6 +31,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "NeonSign.SetAnimationSpeed" => signage::neon_set_animation_speed,
         "NeonSign.UpdateNeonColors" => signage::neon_update_colors,
         "OrnateFrame.RPC_ConfigureFrame" => signage::configure_frame,
+        "ShutterFrame.RPC_ToggleShutter" => signage::toggle_shutter,
         "PartyBalloon.RPC_ConfigureBalloon" => signage::configure_balloon,
         "WantedPoster.UpdatePoster" => signage::update_poster,
         "WantedPoster.ClearPlayer" => signage::clear_poster,
@@ -70,8 +73,11 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     }
 }
 
-pub fn server_init(_world: &mut World, _e: Entity) {}
+pub fn server_init(world: &mut World, e: Entity) {
+    sync::server_init(world, e);
+}
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     save::save(world, e, info, msg);
+    decor::save_skull_trophy(world, e, info, msg);
 }

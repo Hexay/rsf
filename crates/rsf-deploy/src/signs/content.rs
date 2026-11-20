@@ -5,8 +5,9 @@ use serde_json::Value;
 use super::{Class, Sign};
 use crate::env::{Env, traced};
 
-/// port: Signage.EnsureInitialized / CarvablePumpkin.EnsureInitialized — `textureIDs` resized
-/// (kept prefix, zero fill) to `Max(paintableSources.Length, 1)`.
+/// port: Signage.EnsureInitialized
+/// port: CarvablePumpkin.EnsureInitialized
+/// — `textureIDs` resized (kept prefix, zero fill) to `Max(paintableSources.Length, 1)`.
 pub fn ensure_initialized(env: &mut dyn Env, s: &mut Sign) {
     traced(env, &format!("{}.EnsureInitialized", s.class.name()), s.id, &[], |_| {
         let n = s.texture_count.max(1);
@@ -17,7 +18,26 @@ pub fn ensure_initialized(env: &mut dyn Env, s: &mut Sign) {
     })
 }
 
-/// port: Signage.Load / CarvablePumpkin.Load — the ids (`imageIds` over the slots, else the old
+/// port: Signage.ServerInit
+/// port: CarvablePumpkin.ServerInit
+/// — after the base's: `EnsureInitialized`.
+pub fn server_init(env: &mut dyn Env, s: &mut Sign) {
+    traced(env, &format!("{}.ServerInit", s.class.name()), s.id, &[], |env| {
+        if s.class.has_slots() {
+            ensure_initialized(env, s);
+        }
+    })
+}
+
+/// port: Signage.PostInitShared — its server side only evaluates `GetParentEntity() is
+/// RentableShop` and drops it.
+pub fn post_init_shared(env: &mut dyn Env, s: &Sign) {
+    traced(env, "Signage.PostInitShared", s.id, &[], |_| ())
+}
+
+/// port: Signage.Load
+/// port: CarvablePumpkin.Load
+/// — the ids (`imageIds` over the slots, else the old
 /// single `imageid`) and the history. Not ported: the FileStorage pass that clears an id whose file
 /// is gone and unlocks a sign left with none.
 pub fn load_sign(env: &mut dyn Env, s: &mut Sign, image_ids: &[u32], imageid: u32, history: &[u64]) {
@@ -32,8 +52,10 @@ pub fn load_sign(env: &mut dyn Env, s: &mut Sign, image_ids: &[u32], imageid: u3
     s.edit_history = history.to_vec();
 }
 
-/// port: Signage.LogEdit / CarvablePumpkin.LogEdit / PhotoFrame.LogEdit — newest first, at most
-/// five (ten removals per call).
+/// port: Signage.LogEdit
+/// port: CarvablePumpkin.LogEdit
+/// port: PhotoFrame.LogEdit
+/// — newest first, at most five (ten removals per call).
 pub fn log_edit(env: &mut dyn Env, s: &mut Sign, player: u64, userid: u64) {
     traced(env, &format!("{}.LogEdit", s.class.name()), s.id, &[("byPlayer", Value::from(player))], |_| {
         if s.edit_history.contains(&userid) {
@@ -59,8 +81,11 @@ pub fn update_slot(env: &mut dyn Env, s: &mut Sign, frame: usize, crc: Option<u3
     log_edit(env, s, player, userid);
 }
 
-/// port: Signage.SetTextureCRCs / CarvablePumpkin.SetTextureCRCs (a copy) / PhotoFrame.SetTextureCRCs
-/// (the first, if any, becomes the overlay). The caller sends the network update.
+/// port: Signage.SetTextureCRCs
+/// port: CarvablePumpkin.SetTextureCRCs
+/// port: PhotoFrame.SetTextureCRCs
+/// — the pumpkin's a copy; the frame's first, if any, becomes the overlay. The caller sends the
+/// network update.
 pub fn set_texture_crcs(env: &mut dyn Env, s: &mut Sign, crcs: &[u32]) {
     let args = [("crcs", Value::from(crcs.to_vec()))];
     traced(env, &format!("{}.SetTextureCRCs", s.class.name()), s.id, &args, |_| {
@@ -72,8 +97,11 @@ pub fn set_texture_crcs(env: &mut dyn Env, s: &mut Sign, crcs: &[u32]) {
     })
 }
 
-/// port: Signage.ClearContent / CarvablePumpkin.ClearContent (`SetTextureCRCs([])`: no slots
-/// at all until the next `EnsureInitialized`) / PhotoFrame.ClearContent (overlay 0).
+/// port: Signage.ClearContent
+/// port: CarvablePumpkin.ClearContent
+/// port: PhotoFrame.ClearContent
+/// — the slotted ones `SetTextureCRCs([])` (no slots at all until the next `EnsureInitialized`),
+/// the frame's overlay 0.
 pub fn clear_content(env: &mut dyn Env, s: &mut Sign) {
     traced(env, &format!("{}.ClearContent", s.class.name()), s.id, &[], |env| {
         if s.class == Class::PhotoFrame {

@@ -8,6 +8,7 @@ mod deposit;
 pub mod scenario;
 pub mod survey;
 mod tick;
+mod watch;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, MiningQuarry as ProtoQuarry, ResourceExtractor};
@@ -181,8 +182,8 @@ fn set_on(world: &mut World, e: Entity, on: bool) {
 
 /// port: MiningQuarry.EngineSwitch
 #[crate::probe::hit]
-pub fn engine_switch(world: &mut World, e: Entity, on: bool) {
-    let on = on && fuel_check(world, e);
+pub fn engine_switch(world: &mut World, e: Entity, is_on: bool) {
+    let on = is_on && fuel_check(world, e);
     set_on(world, e, on);
 }
 

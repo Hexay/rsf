@@ -1,0 +1,14 @@
+# LiquidContainerCrude (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame> <command>`. Small map
+# (out/m2-26139947), io-devices' area. FRAMES=1500. Standalone car fuel tanks (no vehicle parent).
+# c1 (raised) takes 1500 crude (stack 2000, locked) and autofills c2 below over a hose; c3 refuses
+# 2500 crude (over MaxStackSizeCrude); w1 takes water (stack back to the prefab's 200000).
+1 env.time 12
+1 ai.think false
+32 rsf.spawn c1 assets/content/vehicles/modularcar/subents/modular_car_2mod_fuel_tank.prefab -50 20 0 2
+32 rsf.spawn c2 assets/content/vehicles/modularcar/subents/modular_car_2mod_fuel_tank.prefab -50 24
+32 rsf.spawn c3 assets/content/vehicles/modularcar/subents/modular_car_2mod_fuel_tank.prefab -44 20
+32 rsf.spawn w1 assets/content/vehicles/modularcar/subents/modular_car_2mod_fuel_tank.prefab -40 20
+40 rsf.wire c1 0 c2 0
+60 rsf.give c1 crude.oil 1500
+60 rsf.give c3 crude.oil 2500
+60 rsf.give w1 water 100

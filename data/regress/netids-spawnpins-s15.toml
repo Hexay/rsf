@@ -23,11 +23,11 @@ console = false
 "window.sav" = "e9393a14add8b683e013598d21c72eb8e06c49a514be9341df9bb7bac81f9a49"
 
 [expect]
-max_differ = 23
+max_differ = 17
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 351
-max_state_diffs = 135
+max_state_diffs = 136
 absent = [
     "rpc clentitythrow missing update @ chainsaw.entity: -",
     "rpc milkcow missing update @ cow: DoDemolish rejected: CanDemolish",
@@ -79,23 +79,23 @@ absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/generators/fuel generator/small_fuel_generator.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_openstorage missing rpc signalfromserverex @ minicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/generators/fuel generator/small_fuel_generator.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
+    "rpc dodemolish missing rpc updateditemcontainer @ ptboat_turret_front: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing destroy generic_deploy @ -: ConfettiCannon.Blast: IsVisible(#.#)",
+    "rpc rpc_openloot missing destroy @ ptboat_turret_front: -",
+    "rpc rpc_openloot missing rpc updateditemcontainer @ small_fuel_generator.deployed: DoDemolish rejected: CanDemolish",
+    "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
     "ConsoleCommand missing destroy smallcandleset @ -: -",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
-    "rpc dodemolish missing rpc updateditemcontainer @ ptboat_turret_front: DoDemolish rejected: CanDemolish",
-    "rpc moveitem missing destroy generic_deploy @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc onprojectileupdate missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc requestanimalstats extra update @ calfmale: -",
     "rpc rpc_changecode missing rpc updateditemcontainer @ lock.code: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_lead extra update @ calfmale: -",
-    "rpc rpc_openloot missing destroy @ ptboat_turret_front: -",
-    "rpc rpc_openloot missing rpc updateditemcontainer @ small_fuel_generator.deployed: DoDemolish rejected: CanDemolish",
     "rpc rpc_pickupstart missing rpc rpc_triggeralarm @ simplechicken.entity: -",
-    "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ drumkit.deployed: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "rpc rpc_wantsmount missing rpc forcepositionto @ minicopter.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc forcepositionto @ twitch_rivals_sofa.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -108,4 +108,5 @@ causes = [
 accepted = [
     "ballsweep gun aim now exact: residual aimDir ulps spread over more probe fields while actions improve (differ 63->41, 29 causes gone) — let through: probes≠ 1893>1755",
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 154>153",
+    "state +1 = the lock now taken via rpc_takelock (as vanilla) lands in invMain slot 10 vs vanilla's 11 with its held entity saved; base had the item missing; differ 23->17, 6 causes gone [fix-harness2-pin] — let through: state≠ 136>135",
 ]

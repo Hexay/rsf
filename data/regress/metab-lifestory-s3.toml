@@ -24,40 +24,46 @@ console = false
 "window.sav" = "d5efb2d1271d7856289b8a048f5d82cd6352a1ee8329f1eb3c48a58e13005170"
 
 [expect]
-max_differ = 24
+max_differ = 21
 max_unmapped = 3
 max_kicked = 2
 max_unequal_probes = 1749
-max_state_diffs = 125
+max_state_diffs = 107
 absent = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "ConsoleCommand extra destroy @ -: bite # → #: target not spawned",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "rpc requestjoingesture missing rpc client_remotecancelledgesture @ vehicle_parts: -",
+    "ConsoleCommand extra destroy lock.code @ -: -",
+    "ConsoleCommand extra spawn generic_deploy @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",
-    "ConsoleCommand extra spawn generic_deploy @ -: -",
+    "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
-    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc requestjoingesture missing rpc client_remotecancelledgesture @ vehicle_parts: -",
+    "rpc moveitem extra spawn pistol_revolver.entity @ -: MoveItem: no container #",
     "rpc requestrespawninformation missing rpc onrespawninformation @ -: -",
-    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_clearmapmarkers missing destroy @ -: bite # → #: target not spawned",
     "rpc server_notifywoundedopen extra destroy spear_wooden.entity @ door.hinged.industrial_a_c: -",
 ]
-accepted = ["vanilla kicks RPC_WantsMount user …000 x6, …002 x3 [fix-vehicles34b-pin] — let through: kicked 27>18"]
+accepted = [
+    "vanilla kicks RPC_WantsMount user …000 x6, …002 x3 [fix-vehicles34b-pin] — let through: kicked 27>18",
+    "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 25>24",
+]

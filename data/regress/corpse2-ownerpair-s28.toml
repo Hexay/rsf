@@ -24,21 +24,23 @@ frame_grid = true
 "window.sav" = "c31265616352bfa5ae9d7c8a4648197ac3224931ded988f6e7e13de2b6f39cb8"
 
 [expect]
-max_differ = 67
+max_differ = 64
 max_unmapped = 6
 max_kicked = 4
 max_unequal_probes = 55
-max_state_diffs = 332
+max_state_diffs = 331
 absent = [
     "rpc requestrespawninformation extra spawn mortarpattern @ -: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc server_requesttrees extra spawn calfmale @ tree_manager: -",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn creosote_bush_d @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem extra destroy player @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy player @ -: -",
-    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_clearteam @ -: -",
@@ -71,7 +73,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn american_beech_e @ -: -",
     "ConsoleCommand missing spawn boar @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn creosote_bush_d @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn mortarpattern @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -83,7 +84,6 @@ causes = [
     'rpc doplace missing rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     "rpc issuepetcommand extra rpc updateditemcontainer @ -: -",
     "rpc issuepetcommandraycast missing effect damage @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc moveitem extra destroy player @ -: player hurt: # type # health # [player #]",
     "rpc moveitem extra spawn mortarpattern @ -: MoveItem: no item #",
     "rpc onprojectilericochet missing effect damage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc requestanimalstats extra update @ calfmale: -",

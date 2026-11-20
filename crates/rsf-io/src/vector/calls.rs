@@ -6,22 +6,22 @@ use crate::graph::{Io, QueueType};
 use crate::trace::ToVal;
 use crate::{base, battery, catcher, conn, detector, dividers, doors, gates, gearbox, kinetic, lights, liquid, liquid_drain, liquid_push, logic, monument, pump, rf, sprinkler, switches, turret, virt, windmill};
 
-type Args<'a> = &'a Map<String, Value>;
+pub(super) type Args<'a> = &'a Map<String, Value>;
 pub type Call = fn(&mut Io, Option<u64>, Args) -> Result<Option<Value>, String>;
 
-fn this(ent: Option<u64>, io: &Io) -> Result<u64, String> {
+pub(super) fn this(ent: Option<u64>, io: &Io) -> Result<u64, String> {
     ent.filter(|e| io.nodes.contains_key(e)).ok_or_else(|| "no `this` node".to_string())
 }
 
-fn int(a: Args, k: &str) -> Result<i32, String> {
+pub(super) fn int(a: Args, k: &str) -> Result<i32, String> {
     a.get(k).and_then(Value::as_i64).map(|x| x as i32).ok_or(format!("arg {k}"))
 }
 
-fn boolean(a: Args, k: &str) -> Result<bool, String> {
+pub(super) fn boolean(a: Args, k: &str) -> Result<bool, String> {
     a.get(k).and_then(Value::as_bool).ok_or(format!("arg {k}"))
 }
 
-fn real(a: Args, k: &str) -> Result<f32, String> {
+pub(super) fn real(a: Args, k: &str) -> Result<f32, String> {
     a.get(k).and_then(rsf_vectors::format::f32_of).ok_or(format!("arg {k}"))
 }
 
@@ -47,6 +47,7 @@ macro_rules! table {
         }
     };
 }
+pub(super) use table;
 
 fn queue(a: Args) -> Result<QueueType, String> {
     QueueType::from_i64(int(a, "type")? as i64).ok_or("queue type".into())

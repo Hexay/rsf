@@ -152,3 +152,135 @@ cap = 200
 fn = "BasePlayer.CanBuild"
 ret = true
 cap = 200
+
+# Sync vars (EaselId, OrnateFrame FrameText/TextColour, ShutterFrame IsShutterOpen): the setters'
+# queue (`_serverSyncVarQueue`, the packed send invoke), the autosave buffer, the write order.
+[[probe]]
+fn = "OrnateFrame.SetFrameText"
+state = ["flags", "OwnerID", "editHistory", "TextureCount", "parentEntity.uid", "__sync_EaselId", "_overlayTextureCrc",
+  "_photoEntity.uid", "__sync_FrameText", "__sync_TextColour.r", "__sync_TextColour.g", "__sync_TextColour.b",
+  "__sync_TextColour.a", "__sync_IsShutterOpen", "_serverSyncVarQueue", "_autosaveBuffer", "textureIDs"]
+args = ["text"]
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "OrnateFrame.set_FrameText"
+like = "OrnateFrame.SetFrameText"
+args = ["value"]
+cap = 200
+
+[[probe]]
+fn = "OrnateFrame.set_TextColour"
+like = "OrnateFrame.SetFrameText"
+args = ["value"]
+cap = 200
+
+[[probe]]
+fn = "OrnateFrame.ServerInit"
+like = "OrnateFrame.SetFrameText"
+args = []
+cap = 200
+
+[[probe]]
+fn = "ShutterFrame.set_IsShutterOpen"
+like = "OrnateFrame.SetFrameText"
+args = ["value"]
+cap = 200
+
+[[probe]]
+fn = "ShutterFrame.RPC_ToggleShutter"
+like = "OrnateFrame.SetFrameText"
+args = []
+cap = 200
+
+[[probe]]
+fn = "ShutterFrame.OnFlagToggled"
+like = "OrnateFrame.SetFrameText"
+args = ["state"]
+cap = 200
+
+[[probe]]
+fn = "BaseEntity.QueueSyncVar"
+args = ["nameID"]
+cap = 400
+
+[[probe]]
+fn = "OrnateFrame.__GetWeaverID"
+args = ["propertyName"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "ShutterFrame.__GetWeaverID"
+like = "OrnateFrame.__GetWeaverID"
+cap = 200
+
+[[probe]]
+fn = "OrnateFrame.WriteSyncVar"
+like = "OrnateFrame.SetFrameText"
+args = ["id"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "ShutterFrame.WriteSyncVar"
+like = "OrnateFrame.WriteSyncVar"
+cap = 200
+
+[[probe]]
+fn = "Signage.WriteAutoSaveSyncVars"
+like = "OrnateFrame.SetFrameText"
+args = []
+cap = 200
+
+[[probe]]
+fn = "PhotoFrame.WriteAutoSaveSyncVars"
+like = "Signage.WriteAutoSaveSyncVars"
+cap = 200
+
+[[probe]]
+fn = "OrnateFrame.WriteAutoSaveSyncVars"
+like = "Signage.WriteAutoSaveSyncVars"
+cap = 200
+
+[[probe]]
+fn = "ShutterFrame.WriteAutoSaveSyncVars"
+like = "Signage.WriteAutoSaveSyncVars"
+cap = 200
+
+[[probe]]
+fn = "Signage.AutoSaveSyncVars"
+like = "Signage.WriteAutoSaveSyncVars"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "PhotoFrame.AutoSaveSyncVars"
+like = "Signage.AutoSaveSyncVars"
+cap = 200
+
+[[probe]]
+fn = "OrnateFrame.AutoSaveSyncVars"
+like = "Signage.AutoSaveSyncVars"
+cap = 200
+
+[[probe]]
+fn = "ShutterFrame.AutoSaveSyncVars"
+like = "Signage.AutoSaveSyncVars"
+cap = 200
+
+[[probe]]
+fn = "Signage.ServerInit"
+like = "Signage.CanUpdateSign"
+cap = 200
+
+[[probe]]
+fn = "CarvablePumpkin.ServerInit"
+like = "Signage.CanUpdateSign"
+cap = 200
+
+[[probe]]
+fn = "Signage.PostInitShared"
+like = "Signage.CanUpdateSign"
+cap = 200

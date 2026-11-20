@@ -34,6 +34,11 @@ use crate::world::sav::SavFile;
 pub const SERVER_FPS: f32 = 240.0;
 const FRAME: Duration = Duration::from_nanos(1_000_000_000 / SERVER_FPS as u64);
 
+/// The free clock's frame period.
+pub fn frame_period(world: &World) -> Duration {
+    crate::determinism::frame_step(world, FRAME)
+}
+
 /// What the world starts with besides the map: the game data and an optional vanilla save.
 #[derive(Clone, Default)]
 pub struct Content {
@@ -56,7 +61,7 @@ pub struct Content {
 pub struct Sim {
     world: World,
     network: FixedRate,
-    pub(crate) housekeeping: FixedRate,
+    pub housekeeping: FixedRate,
 }
 
 impl Sim {
@@ -252,7 +257,7 @@ impl Sim {
         }
         let pinned = crate::animal::puppet::next_due(&self.world).unwrap_or(Duration::MAX);
         let weapons = crate::weapons::next_due(&self.world).unwrap_or(Duration::MAX);
-        let frame = self.world.resource::<SimTime>().now + crate::determinism::frame_step(&self.world, FRAME);
+        let frame = self.world.resource::<SimTime>().now + frame_period(&self.world);
         self.network.next().min(self.housekeeping.next()).min(pinned).min(weapons).min(frame)
     }
 

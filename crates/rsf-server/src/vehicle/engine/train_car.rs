@@ -91,7 +91,7 @@ fn spawn(world: &mut World, e: Entity) {
 /// port: TrainCar.SpaceIsClear — no `Vehicle World` collider in the car's `WorldSpaceBounds` but
 /// its own or its children's (`ColliderIsPartOfTrain`). npcw1: vanilla kills neither workcart.
 #[crate::probe::hit]
-pub(crate) fn space_is_clear(world: &World, e: Entity) -> bool {
+pub fn space_is_clear(world: &World, e: Entity) -> bool {
     use rsf_physics::{Obb, QueryFilter, Volume};
     let Some(b) = crate::entity::bounds::world_bounds(world, e) else { return true };
     let obb = Obb { center: b.position, rotation: b.rotation, half: b.extents };
@@ -129,16 +129,3 @@ pub fn base_train(world: &World, e: Entity, info: &crate::truth::PrefabInfo, kid
 
 /// `TrainCar.decayTickSpacing`.
 const DECAY_TICK_SPACING: f32 = 60.0;
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bogie_yaw_is_clockwise_from_above() {
-        let (fwd, up) = (v3(0.0, 0.0, 1.0), v3(0.0, 1.0, 0.0));
-        assert!((u::signed_angle_v(fwd, v3(1.0, 0.0, 0.0), up) - 90.0).abs() < 1e-4);
-        assert!((u::signed_angle_v(fwd, v3(-1.0, 0.0, 0.0), up) + 90.0).abs() < 1e-4);
-        assert_eq!(u::signed_angle_v(fwd, fwd, up), 0.0);
-    }
-}

@@ -10,7 +10,7 @@ use bevy_ecs::prelude::*;
 use crate::Error;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Kind {
+pub enum Kind {
     Int,
     Float,
     Bool,
@@ -23,6 +23,8 @@ struct ConVar {
     kind: Kind,
     /// `ServerAdmin` without `RconOnly`: what a connection with an auth level may run.
     admin: bool,
+    /// The C# field, `Class.field` (`ConVar.Server.x` for the ConVar classes).
+    source: String,
 }
 
 /// `ConsoleSystem.Index` variables by lowercase full name.
@@ -41,6 +43,8 @@ impl ConsoleVars {
             ty: String,
             flags: Vec<String>,
             variable: bool,
+            #[serde(default)]
+            source: Option<String>,
         }
         let raw: Vec<Raw> = serde_json::from_str(json).map_err(|e| format!("convars.json: {e}"))?;
         let has = |r: &Raw, f: &str| r.flags.iter().any(|x| x == f);
@@ -55,7 +59,8 @@ impl ConsoleVars {
                         _ => Kind::Text,
                     };
                     let admin = has(&r, "ServerAdmin") && !has(&r, "RconOnly");
-                    let v = ConVar { value: r.current.clone().unwrap_or_default(), kind, admin };
+                    let source = r.source.clone().unwrap_or_default();
+                    let v = ConVar { value: r.current.clone().unwrap_or_default(), kind, admin, source };
                     (r.full_name.to_lowercase(), v)
                 })
                 .collect(),
@@ -64,6 +69,11 @@ impl ConsoleVars {
 
     pub fn get(&self, name: &str) -> Option<&str> {
         self.0.get(name).map(|v| v.value.as_str())
+    }
+
+    /// The full name of the variable backed by C# field `source` (`BoomBox.BacktrackLength`).
+    pub fn name_of_source(&self, source: &str) -> Option<&str> {
+        self.0.iter().find(|(_, v)| v.source == source).map(|(k, _)| k.as_str())
     }
 
     /// The server's own `Command.Set` (no reply, no permission check); unknown names are ignored.
@@ -102,7 +112,7 @@ pub fn get_or_set(world: &mut World, name: &str, set: Option<&str>) -> Option<St
 
 /// The generated `SetOveride` then `GetOveride`: the string parsed as the field's type and
 /// printed back (`int`/`float`/`bool.ToString()`).
-fn parse(kind: Kind, raw: &str) -> String {
+pub fn parse(kind: Kind, raw: &str) -> String {
     use crate::console_args::{to_decimal, to_float};
     match kind {
         Kind::Int => {
@@ -134,7 +144,7 @@ pub(crate) fn to_bool(s: &str) -> bool {
 
 /// port: StringExtensions.QuoteSafe — `"…"` with `"` escaped and a trailing `\` doubled.
 #[crate::probe::hit]
-fn quote_safe(s: &str) -> String {
+pub fn quote_safe(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
     for ch in s.replace('\n', "").chars() {
@@ -192,20 +202,5 @@ fn apply(world: &mut World, name: &str, value: &str) {
     };
     if let Err(e) = r {
         tracing::debug!("{name} {value}: {e}");
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn values_print_as_their_type() {
-        assert_eq!(parse(Kind::Int, "3.9"), "3");
-        assert_eq!(parse(Kind::Int, "x"), "0");
-        assert_eq!(parse(Kind::Float, "0.50"), "0.5");
-        assert_eq!(parse(Kind::Bool, "true"), "True");
-        assert_eq!(parse(Kind::Bool, "0"), "False");
-        assert_eq!(quote_safe(r#"a"b"#), r#""a\"b""#);
     }
 }

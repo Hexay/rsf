@@ -823,6 +823,94 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc55 (in progress; base origin/master 5fc3d7f2)
+
+- Loop: `tmp-npc55/fresh.sh <name>` = build + `tmp-npc53/ours-fresh.sh out/npc55/<name> 20 +rsf.pins
+  out/npc53/bootpins3.json` + `replay spawndiff out/npc53/vfresh` → `out/npc55/<name>.diff`.
+- Goal 1, 2037 divesite: vanilla's spawn inside SubFill draws from the same global stream
+  (JunkPile.ServerInit StartTimeout, Spawn's Invoke(KillIfOnSleepingBag, 4, 2), SpawnGroup.Awake
+  LocalClock, TreeEntity.ServerInit, tree addition). Ours drew them on their own sites, and the
+  initial fill skipped `junk::spawned` (install did it later, with no draws). Fix:
+  `rand::with_nested(SUB_FILL)` around the fill's spawn: a draw of a site the recording lacks
+  comes from the open SubFill call (recorded nested sites, e.g. loot, still replay their own).
+  `junk::spawned` runs in the initial fill too (`Started` marker; install skips those).
+  JunkPileWater.Spawn's water-surface y ported (`junk::spawn_position`). Result: **1025–2555**
+  (9dd5c8fa). Next: 2556 pedalbike, the vehicle convar populations (pedalbike, rowboat, 2 horses,
+  3 modular cars, HAB), then halloweenportalentry (2642: HalloweenDungeon → minedungeon → exit
+  portal), scarecrow, 35 metal detector sources, animals.
+- Guard (filtered regress, `tools/replay-at.sh f0ed5a1e`): ai7-roam, combat-kill-s3, ballista-r2,
+  join-metab-alive, clocks-s5, vehicles3-deepsea, spawns-unsaved-s4, netids-spawnpins-s15 all pass
+  (clocks-s5 385 state≠ as before).
+- Not on the id stream: DiveSiteBuoy.ServerInit's UpdateMovement (buoy y to the wave surface;
+  ours keeps the prefab's -513 m local offset).
+
+## fix-npc54 (not gated; ungated push; base fix-npc53, origin/master 881f30de merged)
+
+- Goal 0 (npc53's wave, 6 save-loading windows worse): `range_after_recorded`'s cursor
+  advance. `replay randdiff` master vs npc53 parted in all 6 at the first loot pin after a
+  StartLootRefreshCountdown cursor draw; vanilla's next call starts at the old cursor (deepsea
+  SpawnIntoContainer call 19), so vanilla drew nothing there. Fix: advance only inside an open
+  SubFill call (`Draws::advance_within_live`; "any open call" failed: stale unfinished calls of
+  other sites hold every later state). The 6 back to master's exact scores; not io11-specific.
+- 1: ore pick = weights. Vanilla probe (`tmp-npc54/ore.toml`, out/npc54/vprobe) `ores`
+  numToSpawn [9,18,9]: stone-ore `PrefabParameters.Count` 2; ours had all 1. Truth spawns.json
+  now carries `prefabWeights` (WorldDataDump); staged out/truth-stage/npc54/spawns.json (main
+  installs it after the pin). With it (`+rsf.truth out/truth-stage/npc54-full`) the fresh boot
+  matches **1025–2036**; next: id 2037 divesite_d out of order (ours 2045). Windows unchanged
+  (fills are pinned): 8 entries equal with the staged truth.
+- 2: mic stand order is PhysX's pruner traversal (not computable); measured into
+  `data/fresh/mic-chains.toml` from det-end.sav (`replay sav near … --prefab speaker` `out=`).
+  The truth boot (not key-ordered) has another order, so mapspawn.json's speaker wires don't
+  apply. Chain now equals vanilla. The 7 speaker wires link since io11's typeChain fallback
+  (06cbbfb5): 157/166.
+- 3: ElevatorStatic ported for fresh shafts (`deployable/elevator/statics.rs`): CallElevator via
+  ownerElevator, floor positions from floorPositions, OpenDoorsAtFloor, OnMoveBegin/ClearBusy,
+  the 10 s Reserved3 pulse. Not exercised against vanilla (no player on a fresh boot; a repro at
+  a monument shaft would). Loaded saves: PostServerLoad's UpdateFloorPositions is a TODO, they
+  keep the old path.
+- 4: `spawn_group::dungeon_grid::generate(baseseed, 6)` = GenerateGrid, test against a truth
+  layout (SpawnGroupDump now writes baseseed/gridResolution/gridSpacing/cell prefab; staged
+  out/truth-stage/npc54-sg). Open: fresh ServerInit's seed is `Random.Range(0, 12345567)` (pin
+  site `ProceduralDynamicDungeon.ServerInit`), the cells → DungeonCells/colliders, the cells'
+  spawn groups for a new layout (truth lists groups by the truth boot's positions: dump
+  per-cell-prefab group offsets), `Invoke(InitSpawnGroups, 1f)` (vanilla's scarecrow_dungeon at f32).
+- Tools: randdiff named Goal 0's cause directly; `replay probes` read numToSpawn arrays;
+  `replay sav near` gave the chain. Missing: `regress run` prunes per entry to 3 runs, so A/B dirs
+  need copying out; a scratch dir under the shared scratchpad vanished mid-session.
+
+## fix-npc53 (not gated; ungated push; base origin/master a65ca729)
+
+- Reference: vanilla det fresh boot with boot rand sites `out/npc53/vfresh`
+  (`tmp-npc53/vanilla-det-fresh.sh`; its spawn stream equals npc51's vfresh). Pins:
+  `replay bootpins out/npc53/vfresh out/npc53/bootpins3.json NPCPlayer.EquipLoadout,BasePlayer.StartHealth,DensitySpawnPopulation.SubFill,LootContainer.SpawnLoot,LootContainer.PopulateLoot,LootSpawn.SpawnIntoContainer`;
+  ours `tmp-npc53/ours-fresh.sh out/npc53/ours7 20 +rsf.pins out/npc53/bootpins3.json`.
+  NPCS.md § Fresh boot.
+- Goal 1: the kit was right. Vanilla's EquipLoadout pick (2 sets) differed from ours'
+  (unpinned boot draws). With boot pins, ids 1025–1514 match. Pinning the fill (SubFill draws
+  through `populate::rng`, `range_after_recorded` now advances the cursor) gets **1025–1630**.
+  Next divergence: id 1631, an ore population's TryTakeRandomPrefab pick (vanilla stone-ore,
+  ours metal-ore, same position; positions keep matching after it). Probe
+  `DensitySpawnPopulation.TryTakeRandomPrefab` with `numToSpawn`/`sumToSpawn` on both sides.
+- Goal 2: map shopkeepers did go through `npc::spawn::spawned`; the network form (`Restored`)
+  kept the prefab's 10000. `spawned` now mirrors it (`set_health`). The randlog shows ours'
+  StartHealth draws at vanilla's states. mapspawn.json's health comes from truth's non-det boot,
+  so cmpstate still lists 4 health diffs; det's own values aren't readable from `replay sav`.
+- Goal 3: Recycler Reserved11 fixed (`io::grid::recycler_required_stage` reads
+  powergridstages.json before the grid installs). DoorManipulator: vanilla probe
+  (`out/npc53/vprobe`, `tmp-npc53/doorman.toml`) shows Init at IOEntity.Spawn with
+  `targetDoor` already set from the scene, no FindDoor and no SetTargetDoor, so no On. Ours
+  presets `target_door` for `SceneSpawned` map entities (`io::door::scene_target_door`, the
+  door FindDoor finds). +rsf.trace FindDoor: 25/25 equal vanilla's targetDoor ids. No flag diffs left.
+- Goal 4: ElevatorStatic is an IO node now (`of_type("ElevatorStatic")` → `Kind::Elevator
+  { is_static }`, passthrough = Reserved3). 150/166 scene wires link. Its CallElevator is a TODO
+  (`deployable::elevator::call_elevator` returns for statics). Mic stand chain ported
+  (`io::map_wires::chain_speakers`), but the order differs. Vanilla (same in 2 boots):
+  1506→1496→1497→1498→1494→1495→1499→1501→1500 (PhysX overlap order). Ours: 1506→1494…1501 (id
+  order). The 7 speaker scene wires still don't link in `wire_map` (cause not found); the chain
+  overwrites all of them, so the final wiring differs only in order.
+- Goal 5 not started.
+- Guard: all 5 pass, unchanged from npc52 (clocks-s5 385 state≠).
+
 ## fix-npc52 (not gated; ungated push; base origin/master 2c152874)
 
 - Goal 1, spawn order, done. The fresh fill moved out of `Sim::new`: `populate::initial_fill`

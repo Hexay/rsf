@@ -1,0 +1,85 @@
+//! rsf-server ports against vanilla vectors (research/port-harness-design.md, docs/net/PROBES.md §
+//! Vectors): `data/vectors/server/**/<Type.Method>.jsonl`.
+//! `RSF_VECTORS=<substring>` filters by fn; `RSF_VECTORS_SHUFFLE=<seed>` runs twice in two
+//! shuffled orders and fails when any outcome differs (state leaking between vectors).
+//! `RSF_VECTORS_ALL=1` prints every vector's outcome. `RSF_VECTORS_STATUS=<file>` writes the
+//! per-fn counts there (fixgate → `porttags select --vectors`). Fails listed in
+//! `data/vectors/server/known.txt` are reported, not failed.
+#![allow(clippy::unwrap_used)]
+
+use std::collections::BTreeMap;
+
+use rsf_server::vector::ServerPort;
+use rsf_vectors::check::{Outcome, load_dir, run_all};
+use rsf_vectors::Vector;
+
+fn vectors(root: &std::path::Path) -> Vec<Vector> {
+    let server = root.join("data/vectors/server");
+    let mut all = if server.exists() { load_dir(&server).unwrap() } else { Vec::new() };
+    let filter = std::env::var("RSF_VECTORS").unwrap_or_default();
+    all.retain(|v| v.f.contains(&filter));
+    all
+}
+
+/// known.txt: `<fn> <src> # why` → why.
+fn known(root: &std::path::Path) -> BTreeMap<String, String> {
+    let text = std::fs::read_to_string(root.join("data/vectors/server/known.txt")).unwrap_or_default();
+    text.lines()
+        .filter(|l| !l.trim_start().starts_with('#'))
+        .filter_map(|l| {
+            // srcs hold `#` (`server-turrets#1`): the reason starts at " # "
+            let (key, why) = l.split_once(" # ").unwrap_or((l, ""));
+            let key = key.split_whitespace().collect::<Vec<_>>().join(" ");
+            (!key.is_empty()).then(|| (key, why.trim().to_owned()))
+        })
+        .collect()
+}
+
+/// xorshift Fisher–Yates: reproducible without a rand dependency.
+fn shuffle(v: &mut [Vector], mut s: u64) {
+    for i in (1..v.len()).rev() {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        v.swap(i, (s % (i as u64 + 1)) as usize);
+    }
+}
+
+#[test]
+fn server_vectors() {
+    let root = ServerPort::root();
+    let mut all = vectors(&root);
+    let started = std::time::Instant::now();
+    let port = ServerPort::new(&root);
+    let boot = started.elapsed();
+    let seed = std::env::var("RSF_VECTORS_SHUFFLE").ok().and_then(|s| s.parse::<u64>().ok());
+    if let Some(s) = seed {
+        shuffle(&mut all, s.max(1));
+    }
+    let rep = run_all(&all, &port);
+    print!("{}", rep.render());
+    if std::env::var_os("RSF_VECTORS_ALL").is_some() {
+        rep.outcomes.iter().for_each(|(k, o)| println!("  {k}: {o:?}"));
+    }
+    println!("== bench boot {:.1} s, vectors {:.1} s", boot.as_secs_f64(), (started.elapsed() - boot).as_secs_f64());
+    if let Ok(path) = std::env::var("RSF_VECTORS_STATUS") {
+        std::fs::write(&path, rep.status_json().to_string()).unwrap();
+    }
+    if let Some(s) = seed {
+        shuffle(&mut all, s.wrapping_mul(0x9e37_79b9_7f4a_7c15).max(1));
+        let again = run_all(&all, &port);
+        let moved: Vec<&String> = rep.outcomes.iter().filter(|(k, o)| again.outcomes.get(*k) != Some(*o)).map(|(k, _)| k).collect();
+        assert!(moved.is_empty(), "outcomes differ between shuffled runs (leak): {moved:?}");
+    }
+    let known = known(&root);
+    let mut unknown = Vec::new();
+    for (k, o) in &rep.outcomes {
+        match (o, known.get(k)) {
+            (Outcome::Fail(_), Some(why)) => println!("KNOWN {k}: {why}"),
+            (Outcome::Fail(_), None) => unknown.push(k),
+            (Outcome::Pass, Some(_)) => println!("known.txt: {k} no longer fails: drop it"),
+            _ => {}
+        }
+    }
+    assert!(unknown.is_empty(), "vector failures: {unknown:?}");
+}

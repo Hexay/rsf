@@ -89,6 +89,12 @@ namespace Rsf.Truth
                 .Where(g => g.prefabs != null).SelectMany(g => g.prefabs).Select(e => e?.prefab?.resourcePath).ToList();
             // JunkPile.SpawnInitialCoroutine spawns its `spawngroups` (piles come from spawn populations)
             paths.AddRange(Game.Entities().Where(e => Game.Prefab(e.Key)?.GetComponent<JunkPile>() != null).Select(e => e.Key));
+            // ProceduralDynamicDungeon.GenerateGrid instantiates these cells; InitSpawnGroups spawns their groups
+            foreach (var e in Game.Entities())
+            {
+                var pdd = Game.Prefab(e.Key)?.GetComponent<ProceduralDynamicDungeon>();
+                if (pdd?.cellPrefabReferences != null) paths.AddRange(pdd.cellPrefabReferences.Select(r => r?.resourcePath));
+            }
             foreach (var path in paths)
             {
                 if (string.IsNullOrEmpty(path) || !seen.Add(path)) continue;
@@ -118,6 +124,12 @@ namespace Rsf.Truth
                 }
                 if (ent is JunkPile jp)
                     prec["spawnGroups"] = jp.spawngroups.Select(sg => sg != null ? VehicleDump.Path(sg.transform, go.transform) : null).ToList();
+                if (go.GetComponent<ProceduralDungeonCell>() != null)
+                {
+                    // ProceduralDungeonCell.Awake: spawnGroups = GetComponentsInChildren<SpawnGroup>() (active only)
+                    prec["$type"] = "ProceduralDungeonCell";
+                    prec["spawnGroups"] = go.GetComponentsInChildren<SpawnGroup>().Select(sg => VehicleDump.Path(sg.transform, go.transform)).ToList();
+                }
                 prec["groups"] = inner;
                 prefabs.Add(prec);
             }
@@ -203,11 +215,16 @@ namespace Rsf.Truth
                 var rec = new SortedDictionary<string, object>();
                 rec["$position"] = ser.Value(d.transform.position);
                 rec["entrance"] = d.entranceHack != null ? ser.Value(d.entranceHack.transform.position) : null;
+                // GenerateGrid's input: baseseed (seed has advanced past it), the grid
+                rec["baseseed"] = d.baseseed;
+                rec["gridResolution"] = d.gridResolution;
+                rec["gridSpacing"] = d.gridSpacing;
                 var cells = new List<object>();
                 foreach (var c in d.spawnedCells)
                 {
                     var cell = new SortedDictionary<string, object>();
                     cell["$position"] = ser.Value(c.transform.position);
+                    cell["prefab"] = c.name;
                     var gs = new List<object>();
                     foreach (var g in c.spawnGroups) gs.Add(ser.Value(g.transform.position));
                     cell["groups"] = gs;

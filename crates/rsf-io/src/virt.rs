@@ -108,6 +108,7 @@ pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Crafter => crate::crafter::io_state_changed(io, id, amount, slot),
         Kind::StorageAdaptor { .. } => crate::adaptor::io_state_changed(io, id, amount, slot),
         Kind::Conveyor(_) => crate::conveyor::io_state_changed(io, id, amount, slot),
+        Kind::Hopper => crate::hopper::io_state_changed(io, id, amount, slot),
         _ => device::io_state_changed(io, id, amount, slot),
     }
 }
@@ -119,6 +120,7 @@ pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
         Kind::Generator(_) => switches::generator_get_passthrough_amount(io, id, slot),
         Kind::Switch => switches::switch_get_passthrough_amount(io, id, slot),
         Kind::Timer(_) => switches::timer_get_passthrough_amount(io, id, slot),
+        Kind::Elevator(x) if x.is_static => crate::elevator::static_get_passthrough_amount(io, id, slot),
         Kind::Branch { .. } => dividers::branch_get_passthrough_amount(io, id, slot),
         Kind::Splitter => dividers::splitter_get_passthrough_amount(io, id, slot),
         Kind::And(_) | Kind::Or(_) | Kind::Xor(_) | Kind::Combiner(_) | Kind::Blocker(_) => gates::get_passthrough_amount(io, id, slot),
@@ -182,6 +184,7 @@ pub fn desired_power(io: &mut Io, id: u64, input: i32) -> i32 {
         Kind::Neon(_) => crate::neon::desired_power(io, id, input),
         // port: Elevator.DesiredPower — 5, whatever the slot or energy
         Kind::Elevator(_) => crate::elevator::CONSUMPTION,
+        Kind::Hopper => crate::hopper::desired_power(io, id, input),
         _ => device::desired_power(io, id, input),
     }
 }
@@ -265,6 +268,8 @@ pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
         crate::crafter::on_flags_changed(io, id, old);
     } else if let Kind::Conveyor(_) = &io.n(id).kind {
         crate::conveyor::on_flags_changed(io, id, old);
+    } else if let Kind::Hopper = &io.n(id).kind {
+        crate::hopper::on_flags_changed(io, id, old);
     }
 }
 

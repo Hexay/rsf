@@ -50,7 +50,7 @@ pub fn gather_players_to_update(world: &mut World) {
         if on_clock && tick.is_some_and(|t| !t.1) {
             // Updated before the pins' clock (a window's rejoins): onto the grid from the first
             // point at most half an interval back.
-            if let Some(g) = segs.as_deref().and_then(|s| grid_after(world, s, now - i / 2.0)) {
+            if let Some(g) = segs.as_deref().and_then(|s| grid_after(world, e, s, now - i / 2.0)) {
                 last = g - i;
                 world.entity_mut(e).insert(UpdateTick { last, pinned: true });
             }
@@ -58,7 +58,7 @@ pub fn gather_players_to_update(world: &mut World) {
         if now < last + i {
             continue;
         }
-        let last = match segs.as_deref().and_then(|s| grid_after(world, s, now + i / 2.0)) {
+        let last = match segs.as_deref().and_then(|s| grid_after(world, e, s, now + i / 2.0)) {
             Some(next) => next - i,
             None => {
                 let mut l = last;
@@ -84,19 +84,23 @@ pub fn gather_players_to_update(world: &mut World) {
 
 /// The pinned grid's first point after sim time `t`; `None` before the pins' clock. Vanilla's
 /// next update is `(now + i, now + 2i]` on its grid, so `t = now + i/2` absorbs frame jitter and
-/// a first update off the grid.
-fn grid_after(world: &World, segs: &[[f64; 2]], t: f64) -> Option<f64> {
+/// a first update off the grid. The phase is the segment's in effect now, or at `t` for a player
+/// joining dead: a dead rejoin's segment starts at its first FinishLoading send, after the join
+/// frame's own update looks ahead (inv3-pickupeat-s13). Measured: the 10 s drift segments
+/// (metab2-posy-s24) and alive rejoins (netvis-reconnect user 1 join 6) must not.
+fn grid_after(world: &World, e: Entity, segs: &[[f64; 2]], t: f64) -> Option<f64> {
     let clock = crate::populate::pinned::clock(world)?;
     let now = f64::from(world.resource::<SimTime>().seconds());
     let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
-    let phase = segs.iter().rev().find(|s| s[0] <= clock).or(segs.first())?[1];
+    let joining = world.get::<Player>(e).is_some_and(|p| p.has(flags::RECEIVING_SNAPSHOT) && p.lifestate != life::ALIVE);
+    let at = if joining { clock + (t - now) } else { clock };
+    let phase = segs.iter().rev().find(|s| s[0] <= at).or(segs.first())?[1];
     let (period, base) = (2.0 * i, now - clock + phase - SEND_LAG);
     let k = ((t - base) / period).floor() + 1.0;
     Some(base + k * period)
 }
 
 /// Tests: `e`'s next update runs on the next frame (as a new player's first one).
-#[cfg(test)]
 pub fn make_due(world: &mut World, e: Entity) {
     world.entity_mut(e).remove::<UpdateTick>();
 }

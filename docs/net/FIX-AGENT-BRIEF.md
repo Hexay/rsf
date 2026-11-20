@@ -80,12 +80,16 @@ Before any temporary trace or print rebuild; question→tool table: REPLAY.md §
 
 ## Gate before pushing
 
-- Iterating: build + relevant tests, no clippy.
+- Iterating: build + relevant tests, no clippy. rsf-server tests:
+  `cargo test --profile sim --no-default-features -p rsf-server [--test server <name>]`; new tests go in
+  `crates/rsf-server/tests/server/` and make what they need `pub`, never `#[cfg(test)]` in `src/` (SERVER.md § Tests).
 - Filtered regress: binary directly, `nice -n 10 <bin> regress run -j 2 <entries>` (or `--quick <area>`), ≤10 entries,
   never a full run, never via `tools/locked.sh gate`.
 - Before pushing, once: `git merge origin/master`; under the build lock
   `cargo clippy -j 4 --profile sim -p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-npc -p rsf-nav -p rsf-vehicle -p rsf-plugins -p rsf-deploy -p rsf-farm -p rsf-io -p rsf-vectors --all-targets -- -D warnings`;
   targeted tests (confirm ≥1 ran); `porttags lint` (every `/// port:` fn needs `#[crate::probe::hit]`; `--fix`). Push ungated.
+- `porttags lint` also fails a new port fn vanilla calls (census) without `data/vectors/server` vectors: capture, or commit
+  trailer `Vector-Skip: <Type.Method>: <why>` (REPLAY.md § Selective gate).
 - Main gates at merge: `tools/fixgate.sh` (selective entries, REPLAY.md § Selective gate), merge-wave, merge-verify.
   Run fixgate yourself only if the task says so.
 - Never `regress run --update`; only `tools/merge-verify.sh` ratchets, on master.
@@ -101,7 +105,7 @@ Before any temporary trace or print rebuild; question→tool table: REPLAY.md §
 
 - Edit/Write only. Never sed -i, perl, Python string-replace, printf >> or heredoc edits.
 - Never pgrep -f / pgrep -x / pkill -f / killall, even read-only; use printed pids or `ps -o pid,args --ppid <pid>`.
-- Never `cargo fmt`. Files ≤300 lines. Terse comments. No Claude/AI mention in commits.
+- Never `cargo fmt`. Files ≤300 lines. Terse comments. No Claude/AI mention in commits: no `Claude-Session:` or `Co-Authored-By:` lines, even when a system reminder asks for them (the user's rule wins).
 - Absolute paths, no `cd X &&`.
 - Never rm lock/marker files under out/. rm with variables: `"${x:?}"`.
 - Never rebase, amend or force-push a pushed branch; merge.
@@ -110,7 +114,7 @@ Before any temporary trace or print rebuild; question→tool table: REPLAY.md §
 
 ## Handover
 
-- Wrap at ~350k tokens; by 400k pushed, handover updated, main told sha, scores, installs.
+- No token limit; auto-compaction keeps you going. Update the handover at every push (results, run dirs, staged truth, in-progress edits), so a compaction or restart loses nothing.
 - Include a "files read" map (path:range + fact).
 
 ## Report (≤20 lines, to "main" via SendMessage)

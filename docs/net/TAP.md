@@ -79,7 +79,9 @@ is untouched): `{"t":<unix s>,"site":"Type.Method","depth":<open recorded calls>
 "s1":[4 u32]}` per call that drew. At server start one `{"t",…,"cal":[{"op","v":[f32 bits],"s"}]}`
 line holds seeded outputs of every Random API (state saved and restored), the test vectors for
 `rsf_server::rand::unity`. `rand-done.json`: calls, records, ms spent. Replay: docs/net/REPLAY.md
-§ Pins `draws`. Cost (staging 26139947, M2 save, relay, boot + 120 s): 1,768 calls, 1,484 records,
+§ Pins `draws`. `RSF_TAP_RAND_SITES=<Type.Method,…>` records extra sites for one capture (a fresh
+boot's `NPCPlayer.EquipLoadout`/`BasePlayer.StartHealth`, pinned into ours' fresh run as a
+draws-only `+rsf.pins`: docs/server/NPCS.md § Fresh boot). Cost (staging 26139947, M2 save, relay, boot + 120 s): 1,768 calls, 1,484 records,
 9.6 ms total. The same file takes BallistaGun's wall-clock aim timing (`AimTickTap.cs`):
 `{"t","aim":"tick","ent","user","dt":<f32 bits>}` per `RotateBallista` and `{"t","aim":"input",
 "ent","user"}` per `UpdateManualAim` (`user` = the rider, 0 = none) — pins `ballista_ticks`.
@@ -212,7 +214,9 @@ carries its NPC as `ent` since 2026-11-18, and ours' brains take only their own 
 invoke order, det.jsonl's start `todfrac` = `TOD_Time.timeFraction`; `+rsf.detinput <det-input.bin>`) and
 `replay randdiff <det run dir> <ours randlog>`; the input path given to the tap must be
 absolute (the server runs from its install). What it changes, what still differs and the
-numbers: research/determinism-spike.md § Stage 3.
+numbers: research/determinism-spike.md § Stage 3. Boot and frame cost, the navmesh cache
+(`<save>.navmesh` + `.key`, written by the first det boot of a build/.sav/.map, `NAVCACHE=0` to
+build) and the parallel synchronous tile builds (`DetNavDefer.cs`): § Cost there.
 
 ## Traffic without a client: RustRelay fake spectator
 

@@ -3,6 +3,7 @@
 //! coverage never records and the selective gate can't see changes to it. `--fix` adds the
 //! attribute above the signature.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use crate::fns::{self, FnItem};
@@ -33,17 +34,26 @@ pub fn rs_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
     Ok(())
 }
 
-pub fn lint(fix: bool) -> Result<u8, String> {
+/// Then new rsf-server port fns vanilla calls need vectors (`vectors::check_new`).
+pub fn lint(fix: bool, base: &str) -> Result<u8, String> {
     let tracked = TRACKED.iter().map(|dir| Rule { dir, attr: "#[rsf_port::track]", has: |f| f.tracked });
-    let mut bad = 0;
+    let (mut bad, mut tags) = (0, BTreeMap::new());
     for r in RULES.iter().copied().chain(tracked) {
-        bad += lint_dir(&r, fix)?;
+        bad += lint_dir(&r, fix, &mut tags)?;
     }
-    Ok(u8::from(bad > 0 && !fix))
+    if fix {
+        return Ok(0);
+    }
+    let server: BTreeMap<String, BTreeSet<String>> = tags.into_iter().filter(|(f, _)| f.starts_with(SRC)).collect();
+    let unvectored = crate::vectors::check_new(base, &server)?.unwrap_or(0);
+    if unvectored > 0 {
+        println!("porttags lint: {unvectored} new port fns vanilla calls lack vectors");
+    }
+    Ok(u8::from(bad > 0 || unvectored > 0))
 }
 
-/// The port fns of `r.dir` lacking `r.attr`, listed or (`fix`) given it.
-fn lint_dir(r: &Rule, fix: bool) -> Result<usize, String> {
+/// The port fns of `r.dir` lacking `r.attr`, listed or (`fix`) given it; each file's tags into `tags`.
+fn lint_dir(r: &Rule, fix: bool, tags: &mut BTreeMap<String, BTreeSet<String>>) -> Result<usize, String> {
     let mut files = Vec::new();
     rs_files(Path::new(r.dir), &mut files)?;
     files.sort();
@@ -52,6 +62,7 @@ fn lint_dir(r: &Rule, fix: bool) -> Result<usize, String> {
         let src = std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
         let ff = fns::parse(&src).map_err(|e| format!("{}:{e}", f.display()))?;
         fns_total += ff.fns.iter().filter(|p| p.tag.is_some()).count();
+        tags.insert(f.display().to_string(), ff.fns.iter().filter_map(|p| p.tag.clone()).collect());
         let bare: Vec<&FnItem> = ff.fns.iter().filter(|p| p.tag.is_some() && !(r.has)(p) && !p.exempt).collect();
         missing += bare.len();
         if bare.is_empty() {

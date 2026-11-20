@@ -13,7 +13,8 @@ task repro:down                     # always, when done: the install is shared
 ```
 
 - `up` waits (30 min max) while any RustDedicated from the install runs, boots tap-run in its own
-  process group, copies the `.map`, computes rally spots, writes `out/botfarm/repro/state.json`
+  process group, waits out the save's post-load work (`rsf.postload`, ≤ 15 s; its progress lines
+  are in `up`'s output; BOTFARM-RUN.md § What one run does), copies the `.map`, computes rally spots, writes `out/botfarm/repro/state.json`
   (tap-run pid, RCON port, the `up` flags, map, run counter, placed entity ids). Other botfarm
   flags pass through (`config.rs`); the bot is `76561190000000000`, an owner
   (`up --bots N`: N bots from `…000` on, all running the script, e.g. `data/repro/relations.txt`).
@@ -95,6 +96,9 @@ docs/server/VEHICLES.md § Siege guns); `--probes data/probes.auto.toml` arms ev
 `box-open` 14 s total (0/18 actions differ); `template siege` 25–30 s when it fails fast, 128 s
 when the template walks its three relocation rounds (play 86 s, replay 40 s). `task repro:run`
 adds cargo's up-to-date check (~1 s; a rebuild of ours when it changed).
+2026-11-20 (own install clone, port 29760): `up` 45–69 s with the post-load wait (14–19 s of it)
+against 67 s with the old fixed 15 s; capture 0.3 s (`rsf.flush`) instead of 1.7 s, so `box-open`
+8.6–14.8 s (was 13.2–13.6 s), `animals` 115–118 s (was 124–128 s; replay variance dominates).
 
 ## Limits
 

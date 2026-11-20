@@ -12,7 +12,7 @@ namespace Rsf.Tap
         public string[] Args;
         public string[] Watch = Array.Empty<string>();
         public bool Ret;
-        /// Records per wall second, 0 = no cap; past it the second's rest is a `capped` marker.
+        /// Records per second (det runs: det-clock seconds, i.e. frames), 0 = no cap; past it the second's rest is a `capped` marker.
         public int Cap;
         /// Vector probes (docs/net/PROBES.md § Vectors): `pre`/`post` snapshots of these paths off each
         /// graph node (`this` first), of the `graph` edge paths' entities, and of `statics`.
@@ -22,6 +22,8 @@ namespace Rsf.Tap
         /// Statics whose entities also seed the graph (e.g. RF listeners a broadcaster reaches).
         public string[] Roots = Array.Empty<string>();
         public bool Clock, Rng, Invokes;
+        /// Each entity node carries its disk save (`save`, base64 ProtoBuf.Entity).
+        public bool Save;
         /// Also probe every subclass override, each under its own `Type.Method`.
         public bool Overrides;
         /// Copy the vector keys from an earlier probe's `fn`.
@@ -31,7 +33,7 @@ namespace Rsf.Tap
         public int Stack;
         /// Records only while a call of this probed fn is in flight (`within`).
         public string Within;
-        public bool IsVector => State.Length > 0 || Statics.Length > 0 || Clock || Rng;
+        public bool IsVector => State.Length > 0 || Statics.Length > 0 || Clock || Rng || Save;
     }
 
     /// <summary>
@@ -81,6 +83,7 @@ namespace Rsf.Tap
                     case "clock": cur.Clock = Bool(v, "clock"); break;
                     case "rng": cur.Rng = Bool(v, "rng"); break;
                     case "invokes": cur.Invokes = Bool(v, "invokes"); break;
+                    case "save": cur.Save = Bool(v, "save"); break;
                     case "overrides": cur.Overrides = Bool(v, "overrides"); break;
                     case "like": cur.Like = Str(v); break;
                     // ours' keys (rsf-server probe::Spec)
@@ -94,7 +97,7 @@ namespace Rsf.Tap
                 if (s.Like == null) continue;
                 var src = specs.Find(o => o.Fn == s.Like) ?? throw new FormatException($"probes: like = {s.Like}: no such probe");
                 s.State = src.State; s.Graph = src.Graph; s.Statics = src.Statics; s.Roots = src.Roots;
-                s.Clock = src.Clock; s.Rng = src.Rng; s.Invokes = src.Invokes;
+                s.Clock = src.Clock; s.Rng = src.Rng; s.Invokes = src.Invokes; s.Save = src.Save;
             }
             foreach (var s in specs)
                 if (s.Fn == null || s.Fn.IndexOf('.') <= 0) throw new FormatException("probes: a [[probe]] needs fn = \"Type.Method\"");

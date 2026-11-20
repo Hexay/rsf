@@ -15,11 +15,13 @@ pub struct Oracle<'a> {
     v: &'a Vector,
     used: HashMap<String, usize>,
     pub trace: Trace,
+    /// `_serverSyncVarQueue` bits the port queued.
+    pub queued: u32,
 }
 
 impl<'a> Oracle<'a> {
     pub fn new(v: &'a Vector, probed: &HashSet<String>) -> Self {
-        Self { v, used: HashMap::new(), trace: Trace::new(probed) }
+        Self { v, used: HashMap::new(), trace: Trace::new(probed), queued: 0 }
     }
 
     fn leaf_bool(&mut self, f: &str) -> bool {
@@ -41,6 +43,12 @@ impl Env for Oracle<'_> {
 
     fn id_in_use(&mut self, _id: &str) -> bool {
         self.leaf_bool("RemoteControlEntity.IDInUse")
+    }
+
+    fn queue_sync_var(&mut self, id: u8) {
+        if id < 32 {
+            self.queued |= 1 << id;
+        }
     }
 
     fn trace(&mut self) -> Option<&mut Trace> {

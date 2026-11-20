@@ -10,8 +10,9 @@ use crate::liquid::Item;
 const AMOUNTS: &str = "inventory.itemList.*.amount";
 const SHORTS: &str = "inventory.itemList.*.info.shortname";
 const TYPES: &str = "inventory.itemList.*.info.itemType";
-/// `ItemType.Liquid`.
+/// `ItemType.Liquid`; crude oil is `Generic` (1) though a crude tank holds it.
 const LIQUID: i32 = 2;
+const GENERIC: i32 = 1;
 
 fn ids(v: &Map<String, Value>, k: &str) -> Vec<u64> {
     list(v, k).iter().filter_map(Value::as_u64).collect()
@@ -31,6 +32,9 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) {
             let amount = list(v, AMOUNTS).first().and_then(Value::as_i64);
             x.item = amount.map(|a| Item { short: list(v, SHORTS).first().and_then(Value::as_str).unwrap_or("water").to_string(), amount: a as i32, removing: false });
             x.max_stack = i(v, "inventory.maxStackSize").or(i(v, "maxStackSize")).unwrap_or(x.max_stack);
+            if let Some(c) = x.crude.as_mut() {
+                c.max_stack_size = i(v, "maxStackSize").unwrap_or(x.max_stack);
+            }
             x.valid_items = list(v, "ValidItems.*.shortname").iter().filter_map(Value::as_str).map(str::to_string).collect();
             x.default_liquid = short(v, "defaultLiquid.shortname");
             x.only_allowed = short(v, "onlyAllowedItem.shortname");
@@ -99,7 +103,7 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
             let items: Vec<&Item> = x.item.iter().collect();
             put(m, AMOUNTS, Value::Array(items.iter().map(|i| Value::from(i.amount)).collect()));
             put(m, SHORTS, Value::Array(items.iter().map(|i| Value::from(i.short.clone())).collect()));
-            put(m, TYPES, Value::Array(items.iter().map(|_| Value::from(LIQUID)).collect()));
+            put(m, TYPES, Value::Array(items.iter().map(|i| Value::from(if i.short == crate::crude::CRUDE { GENERIC } else { LIQUID })).collect()));
             put(m, "currentDrainAmount", x.current_drain_amount);
             put(m, "connectedList", Value::Array(x.connected_list.iter().map(|&c| Value::from(c)).collect()));
             put(m, "pushTargets", Value::Array(x.push_targets.iter().map(|&c| Value::from(c)).collect()));
@@ -108,6 +112,9 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
             put(m, "lastOutputDrainUpdate", f32_val(x.last_output_drain_update));
             if let Some(c) = &x.catcher {
                 put(m, "nextCollect", f32_val(c.next_collect));
+            }
+            if x.crude.is_some() {
+                put(m, "inventory.maxStackSize", x.max_stack);
             }
         }
         Kind::Sprinkler(s) => {

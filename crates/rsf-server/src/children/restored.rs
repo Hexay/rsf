@@ -23,7 +23,13 @@ fn has_kept(world: &World, prefab: u32) -> bool {
 #[crate::probe::hit]
 /// port: SaveRestore.Load's boot spawns of the restored records (see the module doc).
 pub fn spawn_for_restored(world: &mut World) {
-    let mut roots: Vec<(u64, Entity, u32)> = world.query::<(Entity, &Networkable)>().iter(world).map(|(e, n)| (n.id.0, e, n.prefab_id)).collect();
+    let all: Vec<Entity> = world.query_filtered::<Entity, With<Networkable>>().iter(world).collect();
+    spawn_for_records(world, &all);
+}
+
+/// [`spawn_for_restored`] for `records` only (`persist::load::spawn_records`).
+pub fn spawn_for_records(world: &mut World, records: &[Entity]) {
+    let mut roots: Vec<(u64, Entity, u32)> = records.iter().filter_map(|&e| world.get::<Networkable>(e).map(|n| (n.id.0, e, n.prefab_id))).collect();
     roots.sort_unstable();
     let is = |world: &World, prefab: u32, t: &str| world.resource::<Prefabs>().get(prefab).is_some_and(|i| i.is(t));
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>();

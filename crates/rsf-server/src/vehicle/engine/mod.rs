@@ -20,7 +20,7 @@ pub mod rockets;
 pub mod scenario;
 pub mod storage;
 mod tank;
-pub(crate) mod torpedo;
+pub mod torpedo;
 pub mod train;
 pub mod train_car;
 pub mod train_track;

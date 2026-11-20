@@ -95,7 +95,11 @@ pub async fn run(mut cfg: BotConfig) -> Result<()> {
             None => set.spawn_local(scenario::run_bot(bot, deadline)),
         };
     }
-    set.await;
+    // Ctrl+C ends the run with the summary so far (plugin-load soak --once stops the auto bots so).
+    tokio::select! {
+        _ = set => {}
+        _ = tokio::signal::ctrl_c() => tracing::info!("interrupted: summary so far"),
+    }
     let mut l = log.borrow_mut();
     l.flush();
     println!("{}", l.summary());

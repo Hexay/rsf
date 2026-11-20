@@ -160,6 +160,7 @@ pub fn build(
         ("previous_life_stories", json!(saved::previous_life_stories(g, names))),
         ("window_closes", json!(saved::window_closes(plan, span, saved))),
         ("item_tracks", json!(crate::item_tracks::item_tracks(plan, span, names, saved))),
+        ("group_invokes_by_user", json!(crate::group_invokes::by_user(g, names))),
     ];
     for (k, v) in rest {
         out[k] = v;

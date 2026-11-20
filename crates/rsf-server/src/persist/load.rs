@@ -82,6 +82,40 @@ pub fn register_uids(ids: &mut NetIds, e: &ProtoEntity) {
     }
 }
 
+/// `SaveRestore.Load`'s per-record half for records loaded into a running world (the vector
+/// harness's pre nodes, in order): uids registered, spawned, `ServerInit` under `isLoadingSave`,
+/// `PostServerLoad`, then children linked and the unsaved ones spawned. Records whose prefab is unknown or whose uid is taken are errors.
+pub fn spawn_records(world: &mut World, records: &[ProtoEntity]) -> Result<Vec<Entity>, String> {
+    let mut out = Vec::with_capacity(records.len());
+    for rec in records {
+        let bn = rec.base_networkable.as_deref().ok_or("record without baseNetworkable")?;
+        let info = world.resource::<Prefabs>().get(bn.prefab_id).cloned().ok_or_else(|| format!("unknown prefab {}", bn.prefab_id))?;
+        if world.resource::<crate::entity::NetIndex>().0.contains_key(&NetId(bn.uid.0)) {
+            return Err(format!("uid {} already taken", bn.uid.0));
+        }
+        let mut ids = world.resource_mut::<NetIds>();
+        ids.register(NetId(bn.uid.0));
+        register_uids(&mut ids, rec);
+        let parent = rec.parent.as_deref().and_then(|p| world.resource::<crate::entity::NetIndex>().0.get(&NetId(p.uid.0)).copied());
+        let npc_held = parent.is_some_and(|p| crate::npc::is(world, p));
+        out.push(crate::entity::saved::spawn_record(world, rec, &info, npc_held));
+    }
+    let loading = world.contains_resource::<crate::stability::LoadingSave>();
+    world.insert_resource(crate::stability::LoadingSave);
+    for &e in &out {
+        crate::lifecycle::server_init(world, e);
+    }
+    post_load(world);
+    if !loading {
+        world.remove_resource::<crate::stability::LoadingSave>();
+    }
+    // Sim::new's boot steps after `init_restored` that the records need (children linked and spawned)
+    crate::children::link_restored(world);
+    crate::entity::child_colliders::add_restored(world);
+    crate::children::restored::spawn_for_records(world, &out);
+    Ok(out)
+}
+
 /// First in `lifecycle::server_init` while a save loads: the simulated state from the record.
 pub fn load_record(world: &mut World, e: Entity) {
     let Some(rec) = world.get::<SavedRecord>(e).map(|r| r.0.clone()) else {

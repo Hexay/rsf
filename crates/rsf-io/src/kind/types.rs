@@ -74,6 +74,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "WheelSwitch" => Kind::WheelSwitch(Default::default()),
         "LiquidContainer" => Kind::Liquid(Default::default()),
         "PaddlingPool" => Kind::Liquid(Box::new(crate::liquid::Liquid { pool: true, ..Default::default() })),
+        "LiquidContainerCrude" => Kind::Liquid(Box::new(crate::liquid::Liquid { crude: Some(Default::default()), ..Default::default() })),
         "WaterCatcher" => Kind::Liquid(Box::new(crate::liquid::Liquid { catcher: Some(Default::default()), ..Default::default() })),
         "WaterPump" => Kind::Liquid(Box::new(crate::liquid::Liquid { pump: Some(Default::default()), ..Default::default() })),
         "WaterPurifier" => Kind::Liquid(Box::new(crate::liquid::Liquid { purifier: Some(Default::default()), ..Default::default() })),
@@ -86,6 +87,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "BiofuelGenerator" => Kind::Biofuel(Default::default()),
         "Igniter" => Kind::Igniter(Default::default()),
         "Elevator" => Kind::Elevator(Default::default()),
+        "ElevatorStatic" => Kind::Elevator(crate::elevator::Elevator { is_static: true, ..Default::default() }),
         "SpookySpeaker" => Kind::Spooky(Default::default()),
         "PressurePad" => Kind::PressurePad(Default::default()),
         "StrobeLight" => Kind::Strobe(Default::default()),
@@ -97,6 +99,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "IndustrialCrafter" => Kind::Crafter,
         "IndustrialStorageAdaptor" => Kind::StorageAdaptor { cached_passthrough_power: 0 },
         "IndustrialConveyor" => Kind::Conveyor(Default::default()),
+        "Hopper" => Kind::Hopper,
         "FogMachine" | "SnowMachine" => Kind::Fog(Default::default()),
         "NeonSign" => Kind::Neon(Default::default()),
         // ConsumptionAmount 0; the rest of Signage is the sign's

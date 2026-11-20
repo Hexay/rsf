@@ -126,3 +126,23 @@ fn hunks_parse_per_side() {
     assert_eq!((c[0].old_ranges.clone(), c[0].new_ranges.clone()), (vec![(10, 10)], vec![(4, 5)]));
     assert!(c[1].whole() && c[1].new.as_deref() == Some("new.rs"));
 }
+
+#[test]
+fn vector_skip_trailers_need_a_reason() {
+    let log = "fix x\n\nVector-Skip: Foo.Bar: no scenario reaches it\nVector-Skip: Foo.Baz:\n  Vector-Skip: A+B.C: nav\n";
+    let got: Vec<String> = crate::vectors::parse_trailers(log).into_iter().collect();
+    assert_eq!(got, ["A+B.C", "Foo.Bar"]);
+}
+
+#[test]
+fn vectors_pass_needs_min_and_no_fail_or_skip() -> Result<(), String> {
+    let path = std::env::temp_dir().join(format!("porttags-status-{}", std::process::id()));
+    let status = r#"{"A.a":{"pass":2,"fail":0,"skip":0},"B.b":{"pass":5,"fail":0,"skip":1},"C.c":{"pass":1,"fail":0,"skip":0}}"#;
+    std::fs::write(&path, status).map_err(|e| e.to_string())?;
+    let p = path.to_string_lossy().into_owned();
+    let pass = |t: &[&str]| crate::vectors::all_pass(&p, &t.iter().map(|s| s.to_string()).collect());
+    let got = [pass(&["A.a"])?, pass(&["A.a", "B.b"])?, pass(&["C.c"])?, pass(&["A.a", "D.d"])?];
+    _ = std::fs::remove_file(&path);
+    assert_eq!(got, [true, false, false, false]);
+    Ok(())
+}
