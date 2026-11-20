@@ -59,7 +59,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         env.date_time = dt;
     }
     if let Some(tf) = world.get::<Transform>(e) {
-        save_base_entity(tf, info, &mut msg);
+        let scale = (!info.for_disk && world.get::<super::bounds::NetworkEntityScale>(e).is_some()).then(|| super::bounds::scale_of(world, e));
+        save_base_entity(tf, scale, info, &mut msg);
     }
     if let Some(h) = world.get::<Held>(e) {
         save_held(world, e, h, &mut msg);
@@ -136,15 +137,18 @@ fn save_base_networkable(net: &Networkable, info: SaveInfo, msg: &mut ProtoEntit
 }
 
 /// port: BaseEntity.Save — the pose over what the entity carries; `time` (and `scale`, cleared
-/// by `persist::disk::begin`) are network-only.
+/// by `persist::disk::begin`) are network-only; `scale` = `localScale` when `networkEntityScale`.
 #[crate::probe::hit]
-fn save_base_entity(tf: &Transform, info: SaveInfo, msg: &mut ProtoEntity) {
+fn save_base_entity(tf: &Transform, scale: Option<rsf_physics::Vec3>, info: SaveInfo, msg: &mut ProtoEntity) {
     let b = msg
         .base_entity
         .get_or_insert_with(|| Box::new(BaseEntity::default()));
     b.pos = tf.position.proto();
     b.rot = tf.rotation.proto();
     b.time = if info.for_disk { 0.0 } else { info.time };
+    if let Some(s) = scale {
+        b.scale = crate::math::Vec3::new(s.x, s.y, s.z).proto();
+    }
 }
 
 /// `should_network_to_native`, answered first by a plugin's CanNetworkTo.
