@@ -184,7 +184,7 @@ pub fn set_item(io: &mut Io, id: u64, item: Option<(String, i32)>) {
 
 /// `ItemManager.DoRemoves` for queued `Item.Remove()`s (call once per frame).
 pub fn do_removes(io: &mut Io) {
-    let ids: Vec<u64> = io.nodes.iter().filter(|(_, n)| matches!(&n.kind, Kind::Liquid(x) if x.item.as_ref().is_some_and(|i| i.removing))).map(|(&id, _)| id).collect();
+    let ids: Vec<u64> = io.nodes.of(|k| matches!(k, Kind::Liquid(_))).filter(|n| matches!(&n.kind, Kind::Liquid(x) if x.item.as_ref().is_some_and(|i| i.removing))).map(|n| n.id).collect();
     for id in ids {
         lm(io, id).item = None;
         lm(io, id).dirty = true;
