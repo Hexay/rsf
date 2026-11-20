@@ -1037,3 +1037,30 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
 - fix-gatherfarm6: Open 1 not resumed (no per-entry evidence gathered). Lockstep-only change:
   replays don't install `Shared`/`InvokeHandler`, so their farm draws are unchanged.
 - fixgate's PKGS does not test rsf-deploy; run `cargo test -p rsf-deploy` too.
+
+# fix-gatherfarm31 (2026-11-20): a player's NetworkPositionTick tail
+
+- BasePlayer.MovePosition runs BaseEntity.NetworkPositionTick: a send + group-invoke reschedule
+  on a change and six calls after (`entity/position_tick.rs`). MountedPlayerSync calls it every
+  frame for non-parented riders (`vehicle/mount_sync.rs`), so a stopped mount keeps sending.
+  deaths-npchits-s14 player 22664 on mortar 34116: vanilla's invoke run 18.26 reschedules from
+  the tail (next run 23.28); ours had no send after 18.238 and ran 25.78. 52→34 differ.
+- A/B vs a7a62833 (20 mount/vehicle/antihack/group entries): only deaths-npchits-s14 moves.
+- vehicles47 merge: a `Parent` seat's rider stays unsent (`place(…, sent: false)`, no tick, reschedule
+  as master); the per-frame MovePosition and its tail run only for unparented riders.
+- After both merges (master 5be0387f): the 20 + inv5-beartrap-s31 + phase-terrainslice-s1 pass;
+  deaths-npchits-s14 32 differ (base 52).
+- Vectors: `data/vectors/server/position-tick/` from `data/scenarios/position-tick.txt` (mortar
+  mount/dismount; CAP/PER_SHAPE in its header). 15 player vectors pass (change + reschedule, 0→6,
+  idle at 6, reset); a limit of 5 fails one. Other `this` types skip (HasBrain unset: not ported).
+  Invoker + non-saved fields: `entity/position_tick_vector.rs`; `position_tick::step` is shared
+  with `item_physics::net_position` (one invoker per tag: that one is `vector = skip`).
+- Batch 125 failed 3 (combat-kill-s3 69→72, sja2-firespread-s35 140→146, siege-wire-s4 86→95):
+  `changed` compared the move's own before/after, so a respawn's earlier Transform write read as
+  no change and a saturated tail dropped vanilla's send (combat-kill player 22661: vanilla and
+  base send at 78.88 after its respawn, gf31 didn't; its 5 s group invoke then ran 84.388 vs
+  vanilla 83.896). Now `position_tick::tick` = moved since the last tick (`TickedAt`): all 3 back
+  to base, tail kept (distinct send frames vs vanilla: siege 33063 422→956 of 1367, firespread
+  35846 101→248 of 272), the 22 pass, deaths-npchits-s14 32.
+- Harness: a rider's `basePlayer.mounted` isn't compared when its seat isn't a vector node
+  (`vector::unbuildable_leaves`; the bench can't seat it).

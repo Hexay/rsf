@@ -84,7 +84,7 @@ pub fn has_target(world: &World, s: &Sentry) -> bool {
 }
 
 /// port: AutoTurret.SetTarget — no IO outputs on the sentries.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("replay stand-in: autoturret::scan owns the vectors"))]
 pub fn set_target(world: &mut World, e: Entity, s: &mut Sentry, new: Option<Entity>, now: f32, aim: Option<Vec3>) {
     let _p = crate::probe::call(world, "AutoTurret.SetTarget", |w| crate::autoturret::probe_sites::set_target(w, e, aim, s.target, new, s.visible));
     if crate::plugins::action_hooks::turret_target(world, e, new) {
@@ -149,7 +149,7 @@ pub fn object_visible(world: &mut World, e: Entity, rig: &Rig, st: &Turret, obj:
 }
 
 /// port: AutoTurret.ObjectVisible — from `eye` (`eyePos.position`); `Some(peekIndex)` when seen.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("replay stand-in: autoturret::scan owns the vectors"))]
 pub fn object_visible_from(world: &World, e: Entity, eye: Vec3, sight_range: f32, obj: Entity) -> Option<usize> {
     // GamePhysics.CheckSphere's UseGlobal: triggers count
     if world.resource::<Physics>().game().check_sphere_global(eye, 0.1, BLOCK_EYE) {
@@ -189,7 +189,7 @@ pub fn trigger_contents(world: &World, e: Entity, radius: f32, cache: &mut rsf_p
 }
 
 /// port: AutoTurret.TargetScan — `asleep_for` gives each sleeper's `secondsSleeping`.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("replay stand-in: autoturret::scan owns the vectors"))]
 pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: &mut Sentry, now: f32, asleep_for: &dyn Fn(&World, Entity) -> Option<f32>) {
     if let Some(t) = s.target {
         let why = if !alive(world, t) {

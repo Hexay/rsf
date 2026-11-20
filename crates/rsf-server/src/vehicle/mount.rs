@@ -244,7 +244,8 @@ pub fn ensure_dismounted(world: &mut World, player: Entity) {
     }
 }
 
-/// port: BasePlayer.MovePosition — the AntiHack tick path restarts there (`TickCache.Reset`).
+/// port: BasePlayer.MovePosition — the AntiHack tick path restarts there (`TickCache.Reset`);
+/// its `NetworkPositionTick` sends on a change and six calls after (`entity::position_tick`).
 #[crate::probe::hit]
 pub(super) fn move_position(world: &mut World, player: Entity, to: Vec3) {
     place(world, player, to, true);
@@ -259,11 +260,13 @@ pub(super) fn place(world: &mut World, player: Entity, to: Vec3, sent: bool) {
     }
     let Some(mut tf) = world.get_mut::<Transform>(player) else { return };
     tf.position = to;
-    let mut ent = world.entity_mut(player);
-    if sent {
+    if !sent {
+        try_schedule_group_update(&mut world.entity_mut(player), now);
+    } else if crate::entity::position_tick::tick(world, player) {
+        let mut ent = world.entity_mut(player);
         ent.insert(PositionDirty);
+        try_schedule_group_update(&mut ent, now);
     }
-    try_schedule_group_update(&mut ent, now);
     tick_history::record(world, player);
     colliders::move_colliders(world, player);
     crate::entity::player_grid::move_player(world, player);
