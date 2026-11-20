@@ -15,8 +15,21 @@ fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
   (standalone tanks; c3 refuses 2500): 14/14. Car tanks now get nodes; car regress unchanged.
   Not ported: the host's player-move gate for liquid containers, and the vehicle-module
   `AllowWireConnections` exception.
-- The six comma-listed rsf-server tags are now split one per line. Still open: 50 slash-listed
-  tags (`/// port: A.M / B.M`), where rsre also reads only the first method; grep `port: [^ ]+ / `.
+- The six comma-listed rsf-server tags are now split one per line. The 50 slash-listed tags
+  (`/// port: A.M / B.M`) stay: the speed session rewrites every multi-method line after testsplit.
+- Save/Load (2026-11-20): CommandBlock and OilSwitchBroadcast (`io/disk_fields.rs`, forDisk),
+  OrientableLight (`electric/orientable_aim.rs`, rcEntity.aim; SERVER_SetDir not ported). Load keeps
+  the values as components from `persist::load::on_spawned`: `SavedRecord` is taken in `post_load`.
+  Verified on a vanilla save: `data/scenarios/io-saves.txt` (default + `rsf.set` instances, then
+  `InvalidateNetworkCache`, as a field set skips `_SaveCache`) → `det-end.sav`, then
+  `replay statediff <it> --roundtrip`: every field equal, incl. map oil switch 1407 (0.5).
+  Tags only (logic existed): SeismicSensor/SlidingProgressDoor/WheelSwitch/CardReader/
+  IndustrialStorageAdaptor/ContainerIOEntity/ItemBasedFlowRestrictor.Save.
+  Suspect, not fixed: `search_light_aim::save` reads `SavedRecord` at save time, so a restored
+  SearchLight aim is lost on saves after `post_load`.
+- Pending (rustframework-3): a fresh electricity capture fails 12 checked-in checks (callee RNG
+  field since 779e3dcb; det-mode GetFrameBudgetForQueue unlimited). On the next recapture of an
+  electricity dir: refresh where only the shape changed, raise value diffs as port questions.
 - Regress (-j 2), all PASS with scores unchanged: io-fuelgen-s10, io-devices-s10, io-pool-s10,
   car2-damage, decay-vehicles-s20, vehicles-ramupdate, combat5-flame-s26, combat6-fire-s28,
   vehicles3-deepsea.
@@ -47,7 +60,7 @@ Open:
 - `vector::IoPort::ignored` drops FuelGenerator/SamSite inventory and ElectricOven entirely,
   because the host owns them.
 - RespawnableLootFridge: not in any world we run (truth has it only in loot/prefabs). Left alone.
-- The queue remainder is mostly Save/Load and getters (`out/io13-queue.txt`).
+- The queue remainder is mostly Save/Load and getters (`out/io13-queue2.txt`).
 
 Files read: vanilla FuelGenerator, SmartAlarm, SeismicSensor, ReactiveTarget, SamSite,
 DeployableBoomBox/BoomBox, CableTunnel, CommandBlock, Telephone, LiquidContainer(+Crude),

@@ -30,6 +30,9 @@ fn io_type(name: &str) -> i32 {
 }
 
 /// The prefab's slots, unwired.
+/// port: CardReader.Save — accessLevel / accessDuration as genericInt1 / genericFloat1 (the
+/// `IoProto` that `io::save` clones; a map reader's level: `init_flags::scene_access_level`).
+#[crate::probe::hit]
 fn template(fields: &Map<String, Value>) -> ProtoIo {
     let slots = |k: &str| -> Vec<ProtoSlot> {
         fields.get(k).and_then(Value::as_array).map_or_else(Vec::new, |a| {

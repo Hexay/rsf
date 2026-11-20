@@ -1,0 +1,20 @@
+# Disk-save records of IO classes whose setters ours does not port (RSF_SCENARIO, tools/tap/src/Scenario.cs):
+# `<frame> <command>`. Small map (out/m2-26139947). FRAMES=200; read det-end.sav (`replay statediff --roundtrip`).
+# cb0/sp0/os0: as spawned; cb1/sp1/os1: the fields their RPC / Load would set.
+1 env.time 12
+1 ai.think false
+32 rsf.spawn cb0 assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab -50 60
+32 rsf.spawn cb1 assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab -48 60
+32 rsf.spawn sp0 assets/prefabs/deployable/playerioents/lights/cozypack/orientablespotlight/electric.spotlight.deployed.prefab -46 60
+32 rsf.spawn sp1 assets/prefabs/deployable/playerioents/lights/cozypack/orientablespotlight/tripod/electric.spotlight.tripod.deployed.prefab -44 60
+32 rsf.spawn os0 assets/prefabs/io/electric/other/oilswitchbroadcaster.static.prefab -42 60
+32 rsf.spawn os1 assets/prefabs/io/electric/other/oilswitchbroadcaster.static.prefab -40 60
+40 rsf.set cb1 currentCommand say.hi
+40 rsf.set cb1 lastPlayerID 76561198000000001
+40 rsf.set sp1 pitchAmount 12.5
+40 rsf.set sp1 yawAmount -30.25
+40 rsf.set os1 OilOutputMultiplier 2.5
+# a field set bypasses SendNetworkUpdate: drop the disk save cache (BaseNetworkable._SaveCache)
+41 rsf.call cb1 InvalidateNetworkCache
+41 rsf.call sp1 InvalidateNetworkCache
+41 rsf.call os1 InvalidateNetworkCache
