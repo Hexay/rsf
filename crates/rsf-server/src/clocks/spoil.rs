@@ -59,15 +59,21 @@ fn food_uids(defs: Option<&ItemDefinitions>, c: &ItemContainer, out: &mut Vec<u6
     }
 }
 
-/// Per scan, by holder entity index: the entity, its component's change tick and its
-/// `food_uids` then. A tick equal to the world's when cached is not kept: a later change in that
-/// tick would not move it.
+/// Per scan (holder kind): the scans' cache of each holder's `food_uids`.
 #[derive(Debug, Clone, Default)]
-pub struct Index([Vec<Option<Slot>>; 7]);
+pub struct Index([Kind; 7]);
 
-type Slot = (Entity, Option<Tick>, Vec<u64>);
+/// `scanned`: the world's change tick at the last scan; a component changed before it is as
+/// read then (one changed in that very tick is read again). By holder entity index: whether it
+/// holds food (dense, so the walk past the rest stays cheap) and the entity with its uids.
+#[derive(Debug, Clone, Default)]
+struct Kind {
+    scanned: Option<Tick>,
+    food: Vec<bool>,
+    slots: Vec<(Option<Entity>, Vec<u64>)>,
+}
 
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub enum Holder {
     Loot,
     Customer,
@@ -83,33 +89,41 @@ type Holders = FxHashMap<u64, (Entity, Holder)>;
 
 type Each<'a> = &'a mut dyn FnMut(&ItemContainer);
 
-/// Per holder entity: its food uids (cached; a world item's own item not among them).
+/// Per holder entity with food, in scan order: its food uids (cached; a world item's own item
+/// not among them).
 pub(super) type Visit<'a> = &'a mut dyn FnMut(Entity, Holder, &[u64]);
 
 fn scan<C: Component>(world: &mut World, ix: &mut Index, h: Holder, cs: fn(&C, Each), each: Visit) {
     let now = world.read_change_tick();
     with_query::<(Entity, Ref<C>), (), _>(world, |q, w| {
         let defs = w.get_resource::<ItemDefinitions>();
-        let slots = &mut ix.0[h as usize];
+        let k = &mut ix.0[h as usize];
+        let scanned = k.scanned.replace(now);
         for (e, c) in q.iter(w) {
-            let tick = Some(c.last_changed()).filter(|&t| t != now);
             let i = e.index_u32() as usize;
-            if slots.len() <= i {
-                slots.resize_with(i + 1, || None);
+            let read = scanned.is_some_and(|s| s.is_newer_than(c.last_changed(), now));
+            if read && !k.food.get(i).copied().unwrap_or(false) {
+                continue;
             }
-            let slot = &mut slots[i];
-            if !matches!(slot, Some((se, Some(t), _)) if *se == e && Some(*t) == tick) {
-                let mut uids = slot.take().map(|s| s.2).unwrap_or_default();
-                uids.clear();
-                cs(&c, &mut |c| food_uids(defs, c, &mut uids));
-                *slot = Some((e, tick, uids));
+            if k.slots.len() <= i {
+                k.slots.resize_with(i + 1, Default::default);
+                k.food.resize(i + 1, false);
             }
-            each(e, h, slot.as_ref().map_or(&[][..], |s| &s.2[..]));
+            let slot = &mut k.slots[i];
+            if !read || slot.0 != Some(e) {
+                slot.1.clear();
+                cs(&c, &mut |c| food_uids(defs, c, &mut slot.1));
+                slot.0 = Some(e);
+                k.food[i] = !slot.1.is_empty();
+            }
+            if k.food[i] {
+                each(e, h, &slot.1);
+            }
         }
     });
 }
 
-/// Every holder of every kind, with the food uids in its containers.
+/// Every holder of every kind with food, with the food uids in its containers.
 pub(super) fn each_holder(world: &mut World, ix: &mut Index, each: Visit) {
     scan::<LootInventory>(world, ix, Holder::Loot, |c, f| f(&c.0), each);
     scan::<CustomerInventory>(world, ix, Holder::Customer, |c, f| f(&c.0), each);

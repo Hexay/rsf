@@ -32,11 +32,12 @@ pub fn port(attr: TokenStream, item: TokenStream) -> TokenStream {
     expand(opts, f).unwrap_or_else(Error::into_compile_error).into()
 }
 
-/// `#[hit]`, `#[hit("Type.Method")]` or `#[hit(tag = "…", vector = …)]` (`invoker::Opt`).
+/// `#[hit]`, `#[hit("Type.Method")]` or `#[hit(tag = "…", vector = …, host = true)]` (`invoker::Opt`;
+/// `host`: vanilla's `this` is a component of the current host, `crate::probe::host`).
 #[proc_macro_attribute]
 pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     let f = parse_macro_input!(item as ItemFn);
-    let (mut tag, mut vector) = (None, Opt::Auto);
+    let (mut tag, mut vector, mut host) = (None, Opt::Auto, false);
     if let Ok(s) = syn::parse::<syn::LitStr>(attr.clone()) {
         tag = Some(s.value());
     } else if !attr.is_empty() {
@@ -45,7 +46,8 @@ pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
             let r = match nv.path.get_ident().map(ToString::to_string).as_deref() {
                 Some("tag") => lit_str(&nv.value).map(|t| tag = Some(t)),
                 Some("vector") => Opt::parse(&nv.value).map(|o| vector = o),
-                _ => Err(Error::new_spanned(nv.path, "#[hit]: expected tag or vector")),
+                Some("host") => lit_bool(&nv.value).map(|b| host = b),
+                _ => Err(Error::new_spanned(nv.path, "#[hit]: expected tag, vector or host")),
             };
             if let Err(e) = r {
                 return e.into_compile_error().into();
@@ -55,7 +57,8 @@ pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     let Some(tag) = tag.or_else(|| doc_tag(&f)) else {
         return Error::new_spanned(&f.sig.ident, "#[hit]: no `/// port: Type.Method` doc line").into_compile_error().into();
     };
-    let site = Site { loose: true, ent: None, user: None, prefab: quote! { None } };
+    let ent = host.then(|| quote! { crate::probe::host() });
+    let site = Site { loose: true, ent, user: None, prefab: quote! { None } };
     let body = wrap(&tag, &f, &site, false, &vector);
     let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
     quote! { #(#attrs)* #vis #sig #body }.into()
@@ -79,7 +82,7 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool, vector: &Opt) -> Tokens 
     let fill = quote! {
         |__rsf_site: &mut crate::probe::Site| {
             #[allow(unused_imports)]
-            use crate::probe::{RecArg as _, RecEnt as _, SkipArg as _, SkipEnt as _};
+            use crate::probe::{RecArg as _, RecEnt as _, RecHost as _, SkipArg as _, SkipEnt as _, SkipHost as _};
             #ent #user #(#pushes)*
         }
     };
@@ -123,7 +126,8 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool, vector: &Opt) -> Tokens 
     }}
 }
 
-/// One push per parameter that is a plain name: its value, when it converts.
+/// One push per parameter that is a plain name: its value, when it converts; a part of a host
+/// (`crate::probe::ProbeHost`) sets a missing `ent` to the host's.
 fn pushes(f: &ItemFn) -> Vec<Tokens> {
     f.sig
         .inputs
@@ -135,6 +139,9 @@ fn pushes(f: &ItemFn) -> Vec<Tokens> {
             (!name.is_empty()).then(|| quote! {
                 if let Some(v) = (&crate::probe::Arg(&#id)).probe_arg().or_else(|| (&crate::probe::EntOf(&#id)).probe_ent()) {
                     __rsf_site.v.push((#name, v));
+                }
+                if __rsf_site.ent.is_none() && (&crate::probe::HostOf(&#id)).probe_host() {
+                    __rsf_site.ent = crate::probe::host();
                 }
             })
         })
@@ -177,6 +184,13 @@ fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<
             #body
         }
     })
+}
+
+fn lit_bool(e: &Expr) -> syn::Result<bool> {
+    match e {
+        Expr::Lit(ExprLit { lit: Lit::Bool(b), .. }) => Ok(b.value),
+        _ => Err(Error::new_spanned(e, "#[hit]: expected true or false")),
+    }
 }
 
 fn lit_str(e: &Expr) -> syn::Result<String> {

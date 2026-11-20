@@ -45,7 +45,7 @@ pub fn net_entity(world: &World, v: &Json) -> Result<Option<bevy_ecs::entity::En
 }
 
 /// The world vectors are built into: map 1000/12345 (the det run's), truth, no spawn
-/// populations, no physics.
+/// populations; the static colliders are kept (terrain pushback, visibility traces).
 pub struct Bench {
     pub sim: Sim,
 }
@@ -69,7 +69,6 @@ impl Bench {
         cfg.combat = Some(root.join(crate::config::DEFAULT_COMBAT));
         cfg.climate = root.join(crate::config::DEFAULT_CLIMATE);
         let (map, mut content, combat) = crate::runtime::load_world(&cfg).map_err(|e| format!("vector bench: {e}"))?;
-        content.physics = None;
         content.spawns = None;
         let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
         sim.world_mut().insert_resource(combat);

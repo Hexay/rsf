@@ -25,3 +25,7 @@ state: ItemContainer::playerOwner # rebuilt with the player's inventory
 state: BasePlayer::mounted* # in the save (BasePlayer.mounted); `*` covers the recorded `mounted.uid`
 state: BaseOven::*Slots # prefab constants (truth base_fields)
 state: ElectricOven::spawnedIo # in the save (simpleUID)
+Vis::colCount # the Vis query scratch buffer's fill count, reset by every query
+MountedWeaponSeat::_nextSearchTime # the seat's mounted-weapon lookup cache
+MountedWeaponSeat::_searchCount # the seat's mounted-weapon lookup cache
+MountedWeaponSeat::_mountedWeaponGameObject # the seat's mounted-weapon lookup cache
