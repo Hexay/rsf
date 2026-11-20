@@ -1,5 +1,6 @@
-//! The vector harness's view of a turret's rsf-io node: `nearbyTurrets` by vanilla name (sorted,
-//! as rsf-io's vectors normalize the HashSet), and the invoker of `ServerInit_Interference`.
+//! The vector harness's view of a turret's rsf-io node: `nearbyTurrets` (sorted, as rsf-io's
+//! vectors normalize the HashSet), `ensureOutputsUpdated`, `lastPassthroughEnergy` by vanilla
+//! name, and the invoker of `ServerInit_Interference`.
 
 use bevy_ecs::prelude::{Entity, World};
 use rsf_io::kind::Kind;
@@ -35,4 +36,47 @@ fn set_nearby(w: &mut World, e: Entity, v: &Json) -> Result<(), String> {
 
 inventory::submit! {
     crate::watch::Field { path: "nearbyTurrets", read: nearby, set: Some(set_nearby) }
+}
+
+/// A turret's node field; a sentry has no node, so its field keeps the `IOEntity` default.
+fn node_field<T>(w: &World, e: Entity, get: fn(&rsf_io::node::Node) -> T, default: T) -> Option<T> {
+    if !crate::deployable::ctx::is(w, e, "AutoTurret") {
+        return None;
+    }
+    let Some(id) = super::node_id(w, e) else { return Some(default) };
+    w.resource::<IoState>().io.nodes.get(&id).map(get)
+}
+
+fn set_node_field(w: &mut World, e: Entity, f: impl FnOnce(&mut rsf_io::node::Node)) -> Result<(), String> {
+    let id = super::node_id(w, e).ok_or("no IO node")?;
+    f(w.resource_mut::<IoState>().io.nodes.get_mut(&id).ok_or("no IO node")?);
+    Ok(())
+}
+
+inventory::submit! {
+    crate::watch::Field {
+        path: "ensureOutputsUpdated",
+        read: |w, e| node_field(w, e, |n| n.ensure_outputs_updated, false).map(V::Bool),
+        set: Some(|w, e, v| {
+            let b = v.as_bool().ok_or("not a bool")?;
+            if super::node_id(w, e).is_none() {
+                return if b { Err("not settable (no IO node)".into()) } else { Ok(()) };
+            }
+            set_node_field(w, e, |n| n.ensure_outputs_updated = b)
+        }),
+    }
+}
+
+inventory::submit! {
+    crate::watch::Field {
+        path: "lastPassthroughEnergy",
+        read: |w, e| node_field(w, e, |n| n.last_passthrough_energy, -1).map(V::from),
+        set: Some(|w, e, v| {
+            let x = v.as_i64().and_then(|x| i32::try_from(x).ok()).ok_or("not an int")?;
+            if super::node_id(w, e).is_none() {
+                return if x == -1 { Ok(()) } else { Err("not settable (no IO node)".into()) };
+            }
+            set_node_field(w, e, |n| n.last_passthrough_energy = x)
+        }),
+    }
 }
