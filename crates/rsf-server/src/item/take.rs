@@ -85,16 +85,29 @@ fn count(
         .sum()
 }
 
-/// port: PlayerInventory.GetAmount(int) — main + belt + wear, no backpack, no redirects.
+/// port: PlayerInventory.GetAmount(Int32,Boolean,Boolean) — main + belt + wear, then the
+/// backpack's contents when `include_backpack` (no 26139947 caller passes either flag).
 #[crate::probe::hit]
-pub fn player_amount(c: &Containers, defs: &ItemDefinitions, itemid: i32) -> i32 {
+pub fn player_amount(c: &Containers, defs: &ItemDefinitions, itemid: i32, include_backpack: bool, redirect: bool) -> i32 {
     if itemid == 0 {
         return 0;
     }
-    [MAIN, BELT, WEAR]
-        .iter()
-        .map(|&k| amount(&c.0[k], defs, itemid, false))
-        .sum()
+    let worn: i32 = [MAIN, BELT, WEAR].iter().map(|&k| amount(&c.0[k], defs, itemid, redirect)).sum();
+    let pack = include_backpack.then(|| backpack_with_inventory(c)).flatten().and_then(|b| b.contents.as_deref());
+    worn + pack.map_or(0, |p| amount(p, defs, itemid, redirect))
+}
+
+/// port: PlayerInventory.GetAnyBackpack — the wear container's slot 7.
+#[crate::probe::hit]
+pub fn any_backpack(c: &Containers) -> Option<&Item> {
+    let wear = &c.0[WEAR];
+    wear.slot(super::container::BACKPACK_SLOT).map(|i| &wear.items[i])
+}
+
+/// port: PlayerInventory.GetBackpackWithInventory
+#[crate::probe::hit]
+pub fn backpack_with_inventory(c: &Containers) -> Option<&Item> {
+    any_backpack(c).filter(|b| b.contents.is_some())
 }
 
 /// An item `Take` collects: a whole stack (removed after the scan, as vanilla) or a split piece.

@@ -5,7 +5,7 @@
 pub mod convars;
 pub mod grid;
 mod pairs;
-mod send;
+pub(crate) mod send;
 pub mod trace;
 
 use std::collections::{HashMap, HashSet, VecDeque};
