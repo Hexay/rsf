@@ -201,9 +201,17 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     and the OnInventoryDirty caller not ported. Vectors: #777/#780 pass; AnyMounted #2/#5 are
     snapshots taken inside ServerInit (storage still 48), known.txt. 20 horse-world entries PASS
     (vehicles2-horseupdate better).
-  - Next: RidableHorse.SERVER_OpenLoot (social2-poi-s38 #30, "RPC 3442949235 has no M1
-    handler"): HorseInventories into the loot path like `combat::corpse_loot`. Then
-    BaseVehicle.MountEligable / ClearOwnerEntry (need `creatorEntity`, not
+  - RidableHorse.SERVER_OpenLoot (`vehicle/horse_loot.rs`): CanOpenStorage, the equipment or
+    storage container in UpdateLoot, MoveItem out (`loot::component_take`, shared with corpses)
+    → OnInventoryDirty → EquipmentUpdate. Not ported: moving items into the horse. RPC ports
+    reading a body take `vector::RpcRead` (named `rpc`) so the harness can invoke them.
+    Vectors: `data/scenarios/horse-loot.txt` (tap `rsf.horsegive/horsetake/horseloot`), probes
+    `server/horse-loot.toml`: OpenLoot 2/2, CanOpenStorage 3/4, EquipmentUpdate 4/6,
+    OnInventoryDirty 4/6, PlayerIsMounted 1/2; the fails are bench artifacts in known.txt (the
+    bench's load runs ServerInit's EquipmentUpdate; a save's `mounted` isn't restored).
+    social2-poi-s38 #30 needs gatherfarm30's flip (horse 11755 mapped) to check on the wire.
+  - Open: vehicles-base.toml predates harness3 (no `ret`/`invokes`): regenerate and recapture
+    with `data/scenarios/vehicles.txt`. Next: BaseVehicle.MountEligable / ClearOwnerEntry (need `creatorEntity`, not
     tracked), ModularCar.DoDecayDamage, BaseModularVehicle.get_IsEditableNow (lift),
     BaseMountable.AttemptDismount / DoServerDestroy, TrainCar wheel positions.
 

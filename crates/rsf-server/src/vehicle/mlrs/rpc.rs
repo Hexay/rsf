@@ -7,7 +7,7 @@ use rsf_net::{NetReader, RpcMessage};
 use super::Mlrs;
 use crate::entity::rpc_server::RpcError;
 use crate::rpc_surface::dispatch::{conditions, decl_for};
-use crate::vehicle::mount::Mounted;
+use crate::vehicle::base_vehicle::player_is_mounted;
 
 /// An MLRS RPC; `false` when the target is no MLRS or `msg` none of its RPCs.
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
@@ -30,16 +30,11 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     Ok(true)
 }
 
-/// `BaseVehicle.PlayerIsMounted`: on one of this vehicle's mount points.
-fn player_is_mounted(world: &World, player: Entity, e: Entity) -> bool {
-    world.get::<Mounted>(player).is_some_and(|m| crate::vehicle::vehicle_of(world, m.seat) == Some(e))
-}
-
 /// port: MLRS.RPC_SetTargetHitPos — a mounted player's target.
 #[crate::probe::hit]
 fn set_target_hit_pos(world: &mut World, player: Entity, e: Entity, msg: &RpcMessage) -> Result<(), RpcError> {
     let v = NetReader::new(&msg.args).vector3()?;
-    if !player_is_mounted(world, player, e) {
+    if !player_is_mounted(world, e, player) {
         return Ok(());
     }
     let Some(mut m) = world.get::<Mlrs>(e).cloned() else { return Ok(()) };
@@ -51,7 +46,7 @@ fn set_target_hit_pos(world: &mut World, player: Entity, e: Entity, msg: &RpcMes
 /// port: MLRS.RPC_Fire_Rockets — a mounted player fires.
 #[crate::probe::hit]
 fn fire_rockets(world: &mut World, player: Entity, e: Entity) {
-    if player_is_mounted(world, player, e) {
+    if player_is_mounted(world, e, player) {
         super::fire::fire(world, e, player);
     }
 }
