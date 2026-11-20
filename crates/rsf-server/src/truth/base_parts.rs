@@ -10,6 +10,10 @@ pub struct DoorFields {
     pub knock_effect: Option<String>,
     pub open_anim_length: f32,
     pub close_anim_length: f32,
+    /// The animator's open/close state lengths (doorclips.json; else the anim lengths): when
+    /// `SendMessageToEntityOnAnimationFinish` clears `Busy`.
+    pub open_clip: f32,
+    pub close_clip: f32,
     pub can_take_closer: bool,
     pub can_take_knocker: bool,
     pub can_npc_open: bool,
@@ -17,6 +21,8 @@ pub struct DoorFields {
     pub check_phys_boxes_on_open: bool,
     /// `HasVehiclePushBoxes`
     pub vehicle_push_boxes: bool,
+    /// The boxes' colliders and clip poses (doorboxes.json; `None`: not dumped, no trigger runs).
+    pub push_boxes: Option<std::sync::Arc<Vec<super::door_boxes::PushBox>>>,
 }
 
 /// `BaseLock` + `CodeLock` + `KeyLock`.

@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use rsf_physics::library::{BUSY_ROOT, CLOSED_ROOT, DoorGroups, DoorPose, DoorState, Part, PartBones, PartShape, Trs};
-use rsf_physics::{Geom, quat, v3};
+use rsf_physics::{Geom, QueryFilter, quat, v3};
 
 use super::base_harness::*;
 use super::building::{foundation, h, id_of};
@@ -25,10 +25,11 @@ fn slat() -> Part {
     Part { layer: 21, exclude_layers: 0, chain: Vec::new(), shape: PartShape::Box { center: v3(0.0, 0.1, 0.0), size: v3(0.1, 0.2, 1.2) } }
 }
 
-/// The fixture door's leaf swung 90° about y (its open pose).
+/// The fixture door's leaf swung 90° about y on a hinge at its z = +0.6 edge (its open pose),
+/// clear of the doorway's opening.
 fn swung() -> DoorPose {
     let (s, c) = std::f32::consts::FRAC_PI_4.sin_cos();
-    let chain = vec![Trs { position: v3(0.0, 0.0, 0.0), rotation: quat(0.0, s, 0.0, c), scale: v3(1.0, 1.0, 1.0) }];
+    let chain = vec![Trs { position: v3(-0.6, 0.0, 0.6), rotation: quat(0.0, s, 0.0, c), scale: v3(1.0, 1.0, 1.0) }];
     DoorPose { part: 0, state: DoorState::Open, chain }
 }
 
@@ -78,6 +79,52 @@ fn rotations(b: &Builder, id: u64) -> Vec<rsf_physics::Quat> {
     let phys = w.resource::<Physics>();
     let Some(cs) = w.get::<EntityColliders>(entity(b, id).unwrap()) else { return Vec::new() };
     cs.0.iter().filter_map(|&h| match phys.world.dynamic(h)?.geom { Geom::Box(o) => Some(o.rotation), _ => None }).collect()
+}
+
+/// The closed leaf's box (centre, thin axis), the line a shot through the doorway takes.
+fn doorway_line(b: &Builder, id: u64) -> (rsf_physics::Vec3, rsf_physics::Vec3) {
+    let w = b.h.sim.world();
+    let phys = w.resource::<Physics>();
+    let cs = w.get::<EntityColliders>(entity(b, id).unwrap()).expect("the door's colliders");
+    let o = cs.0.iter().find_map(|&h| match phys.world.dynamic(h)?.geom { Geom::Box(o) => Some(o), _ => None }).expect("the leaf");
+    (o.center, o.rotation.rotate(v3(1.0, 0.0, 0.0)))
+}
+
+/// What a deployed-layer ray along `line` from 2 m before the leaf hits first.
+fn shoot(b: &Builder, (at, dir): (rsf_physics::Vec3, rsf_physics::Vec3)) -> Option<u64> {
+    let phys = b.h.sim.world().resource::<Physics>();
+    phys.world.raycast(at - dir * 2.0, dir, 4.0, &QueryFilter::mask(1 << 21)).map(|h| h.owner)
+}
+
+#[test]
+fn a_shot_through_the_doorway_hits_the_shut_leaf_and_passes_the_open_one() {
+    let (mut b, id) = hung(false);
+    let line = doorway_line(&b, id);
+    assert_eq!(shoot(&b, line), Some(id), "shut: the leaf");
+    rpc(&mut b, id, RPC_OPEN_DOOR, Vec::new());
+    advance(&mut b, 1300);
+    assert_eq!(world_flags(&b, id) & (OPEN | BUSY), OPEN);
+    assert_eq!(shoot(&b, line), None, "open: the leaf swung aside");
+    rpc(&mut b, id, RPC_CLOSE_DOOR, Vec::new());
+    advance(&mut b, 1300);
+    assert_eq!(shoot(&b, line), Some(id), "shut again");
+}
+
+#[test]
+fn a_door_restored_open_keeps_its_load_pose_until_it_animates() {
+    let (mut b, id) = hung(false);
+    let closed = rotations(&b, id);
+    rpc(&mut b, id, RPC_OPEN_DOOR, Vec::new());
+    advance(&mut b, 1300);
+    let e = entity(&b, id).unwrap();
+    // as a save load: Open restored, no LoadedFirst/Cached pose in the fixture → the rest chain
+    crate::base::door_colliders::server_init(b.h.sim.world_mut(), e, true);
+    assert_eq!(rotations(&b, id), closed, "restored open: the load pose");
+    rpc(&mut b, id, RPC_CLOSE_DOOR, Vec::new());
+    advance(&mut b, 1300);
+    rpc(&mut b, id, RPC_OPEN_DOOR, Vec::new());
+    advance(&mut b, 1300);
+    assert_ne!(rotations(&b, id), closed, "opened live: swung");
 }
 
 #[test]

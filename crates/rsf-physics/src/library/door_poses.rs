@@ -1,6 +1,7 @@
 //! Door end poses (`.door` sidecar, `door_groups`) from the truth dump's `doorposes.json`
 //! (tools/truth `DoorPoseDump.cs`): each Door prefab's animator snapped closed, open and reversed,
-//! with every non-trigger collider's local chain per state. A baked part pairs with the dump
+//! and as a save load leaves it Open (`DoorState::LoadedFirst`/`LoadedCached`), with every
+//! non-trigger collider's local chain per state. A baked part pairs with the dump
 //! collider of the same key (`RawPart::key`: name path with same-name occurrence and total,
 //! collider ordinal), exact by construction; layer and shape must agree too, else it is reported unpaired.
 
@@ -19,11 +20,23 @@ pub enum DoorState {
     Open = 1,
     /// Open with `Flags.Reserved1` (`Door.canReverseOpen`).
     Reverse = 2,
+    /// Restored Open (`PostServerLoad`'s snap) after the nav-gate measure missed the prefab cache.
+    LoadedFirst = 3,
+    /// Restored Open after a cache hit (`Door.navGateCacheByPrefab`).
+    LoadedCached = 4,
 }
+
+const STATES: [(&str, DoorState); 5] = [
+    ("closed", DoorState::Closed),
+    ("open", DoorState::Open),
+    ("reverse", DoorState::Reverse),
+    ("loadedFirst", DoorState::LoadedFirst),
+    ("loadedCached", DoorState::LoadedCached),
+];
 
 impl DoorState {
     pub(super) fn from_u8(v: u8) -> Option<DoorState> {
-        [DoorState::Closed, DoorState::Open, DoorState::Reverse].into_iter().find(|s| *s as u8 == v)
+        STATES.into_iter().map(|(_, s)| s).find(|s| *s as u8 == v)
     }
 }
 
@@ -86,7 +99,7 @@ pub(super) fn collider(c: &Value) -> Option<DumpCollider> {
     let level = |l: &Value| Some((l.get(0)?.as_str()?.to_owned(), l.get(1)?.as_u64()? as u16, l.get(2)?.as_u64()? as u16));
     let names = c["names"].as_array()?.iter().map(level).collect::<Option<Vec<_>>>()?;
     let mut states = Vec::new();
-    for (name, s) in [("closed", DoorState::Closed), ("open", DoorState::Open), ("reverse", DoorState::Reverse)] {
+    for (name, s) in STATES {
         let Some(st) = c["states"].get(name) else { continue };
         states.push((s, st["chain"].as_array()?.iter().map(trs).collect::<Option<Vec<_>>>()?));
     }

@@ -47,10 +47,14 @@ namespace Rsf.Truth
 
         private static SortedDictionary<string, object> Prefab(string path, Door d, MethodInfo snap)
         {
+            var anim = d.model != null ? d.model.GetType().GetField("animator")?.GetValue(d.model) : null;
+            var initialized = anim?.GetType().GetProperty("isInitialized")?.GetValue(anim) as bool?;
             var colliders = d.GetComponentsInChildren<Collider>(true).Where(c => !c.isTrigger).ToList();
             var states = new List<(string, bool, bool)> { ("closed", false, false), ("open", true, false) };
             if (d.canReverseOpen) states.Add(("reverse", true, true));
             var recs = colliders.Select(c => Collider(d.transform, c)).ToList();
+            // as Spawn left it (ServerInit's own snap, if the animator was initialized by then)
+            for (var i = 0; i < colliders.Count; i++) recs[i]["spawn"] = Chain(d.transform, colliders[i].transform);
             foreach (var (name, open, reverse) in states)
             {
                 Snap(d, snap, false, false);
@@ -65,13 +69,38 @@ namespace Rsf.Truth
                 }
             }
             Snap(d, snap, false, false);
+            // loaded with Open, as PostServerLoad leaves it: after a nav-gate cache miss, then a hit
+            Door.ClearNavGateCache();
+            foreach (var name in new[] { "loadedFirst", "loadedCached" })
+            {
+                var l = GameManager.server.CreateEntity(path, d.transform.position, d.transform.rotation) as Door;
+                if (l == null) continue;
+                try
+                {
+                    l.SetFlagLocal(BaseEntity.Flags.Open, true);
+                    Rust.Application.isLoadingSave = true;
+                    try { l.Spawn(); }
+                    finally { Rust.Application.isLoadingSave = false; }
+                    l.PostServerLoad();
+                    var lc = l.GetComponentsInChildren<Collider>(true).Where(c => !c.isTrigger).ToList();
+                    for (var i = 0; i < lc.Count && i < recs.Count; i++)
+                    {
+                        var s = Out.Obj();
+                        s["enabled"] = lc[i].enabled && lc[i].gameObject.activeInHierarchy;
+                        s["chain"] = Chain(l.transform, lc[i].transform);
+                        ((SortedDictionary<string, object>)recs[i]["states"])[name] = s;
+                    }
+                }
+                finally { if (!l.IsDestroyed) l.Kill(); }
+            }
             var rec = Out.Obj();
             rec["path"] = path;
             rec["prefabID"] = d.prefabID;
             rec["type"] = d.GetType().Name;
             rec["canReverseOpen"] = d.canReverseOpen;
             // reflection: Animator lives in UnityEngine.AnimationModule, which the mod doesn't reference
-            rec["hasAnimator"] = d.model != null && d.model.GetType().GetField("animator")?.GetValue(d.model) is UnityEngine.Object a && a != null;
+            rec["hasAnimator"] = anim is UnityEngine.Object a && a != null;
+            rec["animatorInitializedAfterSpawn"] = initialized;
             rec["colliders"] = recs.Cast<object>().ToList();
             return rec;
         }
@@ -119,7 +148,7 @@ namespace Rsf.Truth
         }
 
         /// <summary>Local TRS from the root's child down to <paramref name="t"/>; empty on the root.</summary>
-        private static List<object> Chain(Transform root, Transform t)
+        internal static List<object> Chain(Transform root, Transform t)
         {
             var chain = new List<object>();
             for (var x = t; x != null && x != root; x = x.parent)
@@ -135,7 +164,7 @@ namespace Rsf.Truth
             return chain;
         }
 
-        private static string PathOf(Transform root, Transform t)
+        internal static string PathOf(Transform root, Transform t)
         {
             var parts = new List<string>();
             for (var x = t; x != null && x != root; x = x.parent) parts.Add(x.name);
