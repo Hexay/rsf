@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 113
+max_differ = 109
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 264
@@ -311,7 +311,6 @@ absent = [
     "rpc server_requestdata missing rpc client_receiveadditionaldata @ electrical.branch.deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
     "rpc rpc_lower missing update @ reactivetarget_deployed: -",
     "ConsoleCommand extra destroy boomboxportable.weapon @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
@@ -334,13 +333,17 @@ absent = [
     "rpc rpc_takelock missing destroy lock.code @ lock.code: PlayerAttack: IsActiveItem failed",
     "ConsoleCommand extra destroy mp5.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing destroy lasersight.entity @ item_drop_buoyant: -",
+    "ConsoleCommand extra destroy bear @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra destroy lasersight.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: SERVER_FireClientProjectile: attribute guard",
+    "rpc server_setdir extra destroy bear @ cctv_deployed: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
-    "ConsoleCommand extra destroy bear @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy electrical.branch.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy lasersight.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
@@ -353,7 +356,6 @@ causes = [
     "ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy creosote_bush_d @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand missing destroy woodbox_deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -363,7 +365,6 @@ causes = [
     "ConsoleCommand missing effect handcuffs-break @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing rpc cl_updatenearest @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "ConsoleCommand missing rpc client_batteringramupdate @ -: SERVER_FireClientProjectile: attribute guard",
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -431,7 +432,6 @@ causes = [
     "rpc server_requestdata missing destroy electrical.branch.deployed @ electrical.branch.deployed: -",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc server_requestopenrcpanel missing rpc client_openrcpanel @ industrial_autoturret_deployed: -",
-    "rpc server_setdir extra destroy bear @ cctv_deployed: player hurt: #.# type # health #.# [player #]",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: -",
     "rpc server_stopnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc serverfractionalreloadinsert missing effect electric-spotlight-reorient @ ak47u.glass.entity: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
@@ -453,4 +453,5 @@ accepted = [
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: ConsoleCommand extra destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: ConsoleCommand extra destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "label only, #18 diverges identically; IOEntity.Server_RequestData IsVisible line dropped, differ 135->134 (out/b15-diag b19) [fix-gatherfarm24-pin] — let through: cause back: ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
+    "subscription-pass pin: viewer passes now in vanilla's phase (passmatch 5/11->11/11 car2, 20/68->64/69 inv5, 103/180->171/179 mount); exposed visibility edges at pass boundaries — let through: cause back: ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]

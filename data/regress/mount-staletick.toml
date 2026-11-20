@@ -23,11 +23,11 @@ console = false
 "window.sav" = "a581d44440b6d21d67c5848340c00a8470e130da4dca8e4a98627af5d8d764f4"
 
 [expect]
-max_differ = 24
+max_differ = 22
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 3121
-max_state_diffs = 129
+max_state_diffs = 125
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -87,16 +87,17 @@ absent = [
     "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra rpc client_setjustattacked @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "ConsoleCommand extra destroy squirrel @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace extra destroy bear @ building_planner.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: eat → #: no corpse there",
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
-    "ConsoleCommand extra destroy squirrel @ -: -",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "ConsoleCommand missing destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -106,7 +107,6 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand missing spawn compound_bow.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc doplace extra destroy bear @ building_planner.entity: -",
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -121,4 +121,5 @@ accepted = [
     "found-condition roll back (vanilla's per-item condition draws on the PopulateLoot stream; pinned calls and first mismatch unchanged, only later unpinned draws shift) — let through: state≠ 141>131",
     "found-condition roll, pins unchanged, later unpinned draws shift [fix-turret2] — let through: state≠ 141>131",
     "state≠ 134→135 is car 11930's baseEntity.flags Reserved7: its last observed flip is False (pins 119.75) and vanilla's end save has it True again (an unobserved re-stationary after the viewer left); before the Reserved7 pins ours kept the window save's flag and matched by accident [fix-io29b-pin] — let through: state≠ 135>134",
+    "subscription-pass pin: viewer passes now in vanilla's phase (passmatch 5/11->11/11 car2, 20/68->64/69 inv5, 103/180->171/179 mount); exposed visibility edges at pass boundaries — let through: cause back: ConsoleCommand missing destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]

@@ -40,6 +40,7 @@ fn run(args: &[String]) -> Result<(), String> {
     let top: usize = flag(&flags, "top").map_or(Ok(20), str::parse).map_err(|e| format!("--top: {e}"))?;
     let only = flag(&flags, "prefab");
     if flag(&flags, "passes").is_some() {
+        crate::groups_passes::print(dir, &tap, top)?;
         return crate::clock_ticks::realtime::print(&tap, top);
     }
     let to_vanilla = ours_to_vanilla(&dir.join("idmap.json"));

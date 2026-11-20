@@ -12,6 +12,7 @@ use rsf_proto::generated::protobuf::Entity;
 use serde::Serialize;
 
 use crate::animals::{Rpc, Step};
+use crate::regroups::{self, Regroup};
 use crate::plan::{Life, Plan};
 
 #[cfg(test)]
@@ -37,6 +38,8 @@ pub struct Npc {
     pub start: Option<Step>,
     pub track: Vec<Step>,
     pub leaves: Vec<f64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub regroups: Vec<Regroup>,
     pub rpcs: Vec<Rpc>,
     /// Later snapshots whose state (not pose) changed.
     pub snaps: Vec<Snap>,
@@ -143,6 +146,11 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
             Some(Packet::EntityDestroy(d)) if out.get(&d.id).is_some_and(|a| a.parent == 0) => {
                 destroys.entry(d.id).or_default().push(p.t);
             }
+            Some(Packet::GroupChange(g)) if in_life(p.t) => {
+                if let Some(a) = out.get_mut(&g.id).filter(|a| a.parent == 0) {
+                    regroups::push(&mut a.regroups, p.t - t0, g.group);
+                }
+            }
             // An NPC's owner RPCs (`SetHostileLength`, `UpdateMetabolism` …) reach no one.
             Some(Packet::RpcMessage(r)) if !p.unheard => {
                 let name = names.get(r.name_id);
@@ -170,7 +178,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                 }
                 continue;
             }
-            let regrouped = seen.iter().any(|&s| s >= t && s - t <= SWITCH);
+            let regrouped = regroups::switched(&a.regroups, t - t0) || seen.iter().any(|&s| s >= t && s - t <= SWITCH);
             let next_seen = seen.iter().copied().filter(|&s| s > t).fold(f64::INFINITY, f64::min);
             let still_heard = heard.get(&a.uid).is_some_and(|h| h.iter().any(|&h| h > t + VIEWER_LEAVE && h < next_seen));
             if in_life(t) && !regrouped && !still_heard {
