@@ -15,6 +15,13 @@
   state). The invokers in `io/tank_vector.rs` run the base chain by hand: the health init and the
   DecayEntity variance draw for ServerInit, IOEntity's shutdown for DoServerDestroy. Post reads a
   snapshot of the destroyed node (`kept_node`).
+- fix-io32 was pinned as batch 173. fix-io33 (branched from it) has NPCAutoTurret's constant
+  overrides in `autoturret/npc.rs`. GetMaxAngleForEngagement and HasFallbackWeapon have vectors
+  in `data/vectors/server/sentry-overrides` (sentry-target scenario). TargetScanRate,
+  CheckPeekers and HasAmmo have no server caller (vector skip). Sentries get no IO node: their
+  prefabs have no slots and aren't roots (agreed with main).
+- Later branch: capture WaterTreatmentFlowRateBroadcast.Refresh (now a Vector-Skip, "static
+  over the broadcaster components"). Root it the way events1 rooted deep sea's static list.
 - SAM (fix-io16b) landed in batch 157. bones2 is installed, so vectors no longer need
   out/io13/truth-sam.
 - Queued (from npc55's fresh-world triage): port IOEntity.MarkDirtyForceUpdateOutputs. It
@@ -22,6 +29,11 @@
   (~line 1030) does `Invoke(MarkDirtyForceUpdateOutputs, Random.Range(1, 1))`, one shared-RNG
   draw per call, so the draw order matters. Check it on a fresh-world boot (npc55's lc3 vs
   vfresh6). Order: after io32 and NPCAutoTurret, or sooner if it turns out cheap.
+  Cause: (a) `conn::init` draws `io.rng`, not the lent world stream (ours' lc3 rand.jsonl has
+  no IO draws); (b) the one-shot sits on rsf-io's handler, not lockstep's. Plan (agreed): a
+  site-tagged lent draw, and pending one-shots moved through npc58's
+  `entity/invoke_lockstep.rs` start-row carry (no third carry). Merge master after batch 172.
+- RespawnableLootFridge is unblocked (fix-npc56 landed, batch 165). It comes after MarkDirty.
 - Next after the tank: RespawnableLootFridge. Build it on fix-npc56's LootContainer refresh family
   (the invoke clock move in `loot/refresh.rs`), once that lands. Scoping:
   - Prefab: `fridge_respawnableloot.static` (2291424085), chain RLF → Fridge → ContainerIOEntity.
