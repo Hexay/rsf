@@ -1,0 +1,32 @@
+# Subscription pass split (gatherfarm32): which gate runs each pass after a teleport, with what
+# limits, and whether its flag stays set (vehicles-gunpairing user 0 at 7.46: vanilla leaves 335,
+# then 0.108 s later 11 + 14 enters; ours all at once). Use: `up --probes data/probes-subsplit.toml`,
+# script data/repro/sub-split.txt with `run --reset`; read with `replay probes --fn …`.
+# Gotcha: no `this.*` watch on a BasePlayer fn (data/probes-jointick.toml); players are read
+# through Networkable's handler.
+
+[[probe]]
+fn = "Network.Networkable.UpdateSubscriptions"
+watch = ["removeLimits.*", "addLimits.*", "nets.*.ID.Value", "nets.*.handler.IsReceivingSnapshot", "nets.*.handler.lastSubscriptionTick"]
+
+[[probe]]
+fn = "Network.Networkable.SetUpdateSubscriptions"
+args = ["shouldUpdate"]
+watch = ["this.ID.Value", "this.handler.lastSubscriptionTick", "this.handler.IsReceivingSnapshot"]
+
+[[probe]]
+fn = "Network.Networkable.OnSubscriptionChange"
+watch = ["this.ID.Value", "this.updateSubscriptions"]
+stack = 4
+
+[[probe]]
+fn = "Network.Networkable.InvalidateSubscriptions"
+args = ["maxNewCells"]
+watch = ["this.ID.Value"]
+stack = 4
+
+[[probe]]
+fn = "Network.Networkable.UpdateHighPrioritySubscriptions"
+watch = ["this.ID.Value"]
+stack = 3
+cap = 60
