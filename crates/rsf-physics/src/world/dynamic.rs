@@ -1,11 +1,22 @@
 //! Colliders that move: server entities. A uniform XZ hash grid, because entities are small and
 //! churn (spawn, move, despawn) far more often than anything would rebuild a tree.
 
+mod ray;
+
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use rustc_hash::FxHashMap;
 
 use crate::layers::{self, Layer};
-use crate::math::{Aabb, Vec3, inverse_dir};
+use crate::math::Aabb;
 use crate::shape::{Collider, Geom};
+
+/// Process-wide, so a stamp never repeats across sets (`clear_dynamics`) or worlds.
+static STAMPS: AtomicU64 = AtomicU64::new(1);
+
+pub(crate) fn next_stamp() -> u64 {
+    STAMPS.fetch_add(1, Ordering::Relaxed)
+}
 
 const CELL: f32 = 16.0;
 /// A ray crossing more cells than this is clipped to it — a 64 km ray at 16 m cells.
@@ -52,6 +63,8 @@ pub(crate) struct DynamicSet {
     free: Vec<u32>,
     /// Looked up by cell only, never iterated in an order that matters.
     grid: FxHashMap<Cell, CellList>,
+    /// Each cell's last link/unlink (`region_stamp`); kept when the cell empties.
+    stamps: FxHashMap<Cell, u64>,
     /// Union of every box ever inserted; bounds a ray's walk. Never shrinks.
     extent: Option<Aabb>,
     live: usize,
@@ -154,7 +167,9 @@ impl DynamicSet {
     }
 
     fn link(&mut self, index: u32, aabb: &Aabb, layer: Layer) {
+        let stamp = next_stamp();
         for c in cells(aabb) {
+            self.stamps.insert(c, stamp);
             let list = self.grid.entry(c).or_default();
             list.ids.push(index);
             list.per_layer[usize::from(layer)] += 1;
@@ -164,7 +179,9 @@ impl DynamicSet {
     }
 
     fn unlink(&mut self, index: u32, aabb: &Aabb, layer: Layer) {
+        let stamp = next_stamp();
         for c in cells(aabb) {
+            self.stamps.insert(c, stamp);
             if let Some(list) = self.grid.get_mut(&c) {
                 let before = list.ids.len();
                 list.ids.retain(|&i| i != index);
@@ -192,13 +209,17 @@ impl DynamicSet {
         self.resolve(ids, |aabb| aabb.intersects(query))
     }
 
-    /// `f` on each live collider whose box meets `query`, once per cell it shares with it, at
-    /// least those on a layer of `mask` (no allocation, no order).
+    /// `f` once on each live collider on a layer of `mask` whose box meets `query` (no
+    /// allocation, no order).
     pub(crate) fn for_each_near(&self, query: &Aabb, mask: i32, mut f: impl FnMut(&Collider)) {
+        let (x0, z0) = (cell_of(query.min.x), cell_of(query.min.z));
         for c in cells(query) {
             for &i in self.grid.get(&c).filter(|l| l.sees(mask)).into_iter().flat_map(|l| &l.ids) {
+                // Visit a collider only in its first cell shared with the query.
                 if let Some(slot) = &self.slots[i as usize]
+                    && layers::in_mask(mask, slot.collider.layer)
                     && slot.aabb.intersects(query)
+                    && c == (cell_of(slot.aabb.min.x).max(x0), cell_of(slot.aabb.min.z).max(z0))
                 {
                     f(&slot.collider);
                 }
@@ -206,54 +227,17 @@ impl DynamicSet {
         }
     }
 
-    /// Live colliders on a layer of `mask` in the cells a ray inflated by `inflate` crosses within
-    /// `max`, each once (others may come with them).
-    pub(crate) fn near_ray(&self, origin: Vec3, dir: Vec3, max: f32, inflate: f32, mask: i32) -> Vec<(DynamicHandle, &Collider)> {
-        let Some(extent) = self.extent.map(|e| e.expand(inflate)) else {
-            return Vec::new();
-        };
-        let inv = inverse_dir(dir);
-        let Some(enter) = extent.ray_entry(origin, inv, max) else {
-            return Vec::new();
-        };
-        // Exit of the extent along the ray: the entry of the reversed ray from far away.
-        let far = max.min(enter + extent.extent().length() + 1.0);
-        let start = origin + dir * enter;
-        let ring = (inflate / CELL).ceil() as i32;
-        let (mut cx, mut cz) = (cell_of(start.x), cell_of(start.z));
-        let axis = |d: f32, p: f32, c: i32| -> (i32, f32, f32) {
-            if d > 0.0 {
-                (1, (c.saturating_add(1) as f32 * CELL - p) / d, CELL / d)
-            } else if d < 0.0 {
-                (-1, (c as f32 * CELL - p) / d, -CELL / d)
-            } else {
-                (0, f32::INFINITY, f32::INFINITY)
-            }
-        };
-        let (sx, mut tx, dtx) = axis(dir.x, start.x, cx);
-        let (sz, mut tz, dtz) = axis(dir.z, start.z, cz);
-        let span = far - enter;
-        let mut ids = Vec::new();
-        // Saturating: an entity far out (a client can put one at 1e30) puts the walk at the edge
-        // of i32 cell space (tools/fuzz).
-        for _ in 0..MAX_CELLS {
-            for dz in -ring..=ring {
-                for dx in -ring..=ring {
-                    if let Some(list) = self.grid.get(&(cx.saturating_add(dx), cz.saturating_add(dz))).filter(|l| l.sees(mask)) {
-                        ids.extend_from_slice(&list.ids);
-                    }
-                }
-            }
-            if tx.min(tz) > span {
-                break;
-            }
-            if tx < tz {
-                (cx, tx) = (cx.saturating_add(sx), tx + dtx);
-            } else {
-                (cz, tz) = (cz.saturating_add(sz), tz + dtz);
+    /// The latest change to any cell `query` covers (0: none ever): equal stamps across two
+    /// calls mean no collider that could meet `query` was added, moved or removed in between.
+    pub(crate) fn region_stamp(&self, query: &Aabb) -> u64 {
+        let (x0, x1, z0, z1) = (cell_of(query.min.x), cell_of(query.max.x), cell_of(query.min.z), cell_of(query.max.z));
+        let mut latest = 0;
+        for z in z0..=z1 {
+            for x in x0..=x1 {
+                latest = latest.max(self.stamps.get(&(x, z)).copied().unwrap_or(0));
             }
         }
-        self.resolve(ids, |_| true)
+        latest
     }
 
     fn resolve(

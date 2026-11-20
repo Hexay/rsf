@@ -24,7 +24,7 @@ console = false
 "window.sav" = "135d4e38e91a3d10eac489c881c9b71bbaafcb032428086c2c6fcc7e5a59f253"
 
 [expect]
-max_differ = 27
+max_differ = 26
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -124,6 +124,7 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "rpc moveitem extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: -",
@@ -135,7 +136,6 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc cleararea missing update @ boatbuildingstation.deployed: -",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
-    "rpc moveitem extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc requestanimalstats extra update @ lamb: -",
     "rpc requestanimalstats extra update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_lead extra update @ lamb: -",

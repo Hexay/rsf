@@ -97,9 +97,11 @@ pub fn update_subscriptions_of(world: &mut World, e: Entity) {
     if !sub.update {
         return;
     }
+    let since = now - sub.last_subscription_tick - ENTITY_BATCH_TIME;
+    let batch_due = super::admission::pinned_tie(world, e, since).unwrap_or(now > sub.last_subscription_tick + ENTITY_BATCH_TIME);
     let (mut remove_limit, mut add_limit) = if p.has(flags::RECEIVING_SNAPSHOT) {
         (usize::MAX, usize::MAX)
-    } else if now > sub.last_subscription_tick + ENTITY_BATCH_TIME {
+    } else if batch_due {
         // Gotcha: vanilla passes its two limit lists swapped into `Networkable.UpdateSubscriptions`.
         (ENTITY_BATCH_SIZE * 2, ENTITY_BATCH_SIZE)
     } else {
@@ -128,6 +130,7 @@ pub fn update_subscriptions_of(world: &mut World, e: Entity) {
             again = true;
             continue;
         }
+        crate::animal::puppet::unhide_entering(world, g);
         add_limit = add_limit.saturating_sub(world.resource::<Groups>().members(g).len());
         subscribe(world, e, g);
     }

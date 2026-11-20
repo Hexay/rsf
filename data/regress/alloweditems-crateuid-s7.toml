@@ -24,7 +24,7 @@ console = false
 "window.sav" = "f4a697f300825dbdc0f5932a3d5db8da699c61d54eddaf29d307774ac69b6107"
 
 [expect]
-max_differ = 49
+max_differ = 50
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -65,22 +65,26 @@ absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     'rpc doplace extra destroy hatchet.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'ConsoleCommand extra destroy chicken @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "ConsoleCommand missing spawn 2module_flatbed @ -: -",
+    "rpc clentitythrow missing spawn american_beech_b @ spear_wooden.entity: BaseMelee.CLEntityThrow: IsActiveItem",
+    'rpc moveitem extra spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc sv_requestfile missing destroy chicken @ chippyarcademachine: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
-    'ConsoleCommand extra destroy chicken @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     "ConsoleCommand extra destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand extra spawn attackhelicopter.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand extra spawn birch_big_temp @ -: -",
+    "ConsoleCommand missing destroy chicken @ -: -",
     "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc endhosting @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player died: type None initiator # weapon # [player #]",
-    "ConsoleCommand missing spawn 2module_flatbed @ -: -",
     "ConsoleCommand missing spawn arcadeuser @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing spawn halloween-bone-collectable @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
@@ -89,16 +93,17 @@ causes = [
     "ConsoleCommand missing spawn survey_crater @ -: -",
     "rpc broadcastentitymessage missing rpc client_setjustattacked @ chippyarcademachine: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc clentitythrow missing spawn american_beech_b @ spear_wooden.entity: BaseMelee.CLEntityThrow: IsActiveItem",
+    "rpc clentitythrow missing destroy wolf2 @ spear_wooden.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc dodemolish missing rpc rpc_playnpcattackimpactsound @ soundlight.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc updateloot @ waterwellstatic: DoDemolish rejected: CanDemolish",
     'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     "rpc doplace extra destroy hatchet.entity @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc itemcmd extra position generic_world @ -: -",
-    'rpc moveitem extra spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    'rpc moveitem extra destroy stag @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc moveitem extra spawn junkpile_i @ -: player hurt: #.# type # health #.# [player #]",
     "rpc requestanimalstats extra update @ calfmale: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_configureballoon extra destroy stag @ speechbubble_balloon.deployed: -",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
     "rpc rpc_pickupstart missing effect drink_generic @ soundlight.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_pump missing update @ waterwellstatic: -",
@@ -110,9 +115,13 @@ causes = [
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantspush extra spawn arcadeuser @ chippyarcademachine: RPC_WantsPush: refused",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsMount: IsVisible(#)",
+    "rpc server_receivemugshot missing destroy bear @ relationship_manager: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing destroy sickle.entity @ building_planner.entity: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
     "rpc svdrink missing effect drink_generic @ waterwellstatic: player hurt: #.# type # health #.# [player #]",
     "rpc updateaccessoryonitem missing spawn calfmale @ -: -",
 ]
-accepted = ["vanilla kick RPC_WantsMount, probe seq 462813 user …001 [fix-vehicles34b-pin] — let through: kicked 1>0"]
+accepted = [
+    "vanilla kick RPC_WantsMount, probe seq 462813 user …001 [fix-vehicles34b-pin] — let through: kicked 1>0",
+    "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 51>49",
+]

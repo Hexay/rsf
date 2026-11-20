@@ -64,7 +64,7 @@ internal sealed class MethodFacts
     private void Field(Facts f, FieldReference fr, Code op)
     {
         if (LoadedBuild.TryResolve(fr) is not { } def || def.Module.Assembly.Name.Name != Closure.GameAssembly || def.HasConstant) return;
-        if (IlHasher.IsGenerated(def) || IlHasher.IsGenerated(def.DeclaringType)) return;
+        if ((IlHasher.IsGenerated(def) && !IsAutoBacking(def)) || IlHasher.IsGenerated(def.DeclaringType)) return;
         var key = IlHasher.Normalize(def.DeclaringType.FullName) + "::" + def.Name;
         Defs.TryAdd(key, def);
         if (_convars.TryGetValue(key, out var cv)) f.Convars.Add(cv);
@@ -76,6 +76,21 @@ internal sealed class MethodFacts
             case Code.Ldflda: f.Reads.Add(key); f.Writes.Add(key); break;
             case Code.Ldsflda: f.Statics.Add(key); f.Writes.Add(key); break;
         }
+    }
+
+    /// <summary>
+    /// <c>&lt;X&gt;k__BackingField</c> of an auto-property (<c>get_X</c> only loads it): the closure reads
+    /// it through the getter, so it is the property's state and counts like any field.
+    /// </summary>
+    internal static bool IsAutoBacking(FieldDefinition f)
+    {
+        const string suffix = ">k__BackingField";
+        if (!f.Name.StartsWith('<') || !f.Name.EndsWith(suffix, StringComparison.Ordinal) || IlHasher.IsGenerated(f.DeclaringType)) return false;
+        var name = f.Name[1..^suffix.Length];
+        if (f.DeclaringType.Properties.FirstOrDefault(p => p.Name == name)?.GetMethod is not { HasBody: true } get) return false;
+        var ins = get.Body.Instructions.Where(i => i.OpCode.Code != Code.Nop).ToList();
+        return ins.Count == (f.IsStatic ? 2 : 3) && ins[^1].OpCode.Code == Code.Ret
+            && ins[^2].OpCode.Code is Code.Ldfld or Code.Ldsfld && ins[^2].Operand is FieldReference r && r.Name == f.Name;
     }
 
     private static void Bump(SortedDictionary<string, int> d, string k) => d[k] = d.GetValueOrDefault(k) + 1;

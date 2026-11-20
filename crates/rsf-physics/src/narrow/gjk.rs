@@ -88,23 +88,21 @@ pub(crate) fn distance(
     a: &(impl Support + ?Sized),
     b: &(impl Support + ?Sized),
 ) -> (f32, Vec3, Vec3) {
-    // Simplex vertices as (Minkowski point, a point, b point).
-    let mut simplex: Vec<(Vec3, Vec3, Vec3)> = Vec::with_capacity(4);
     let (pa, pb) = (a.any_point(), b.any_point());
-    simplex.push((pa - pb, pa, pb));
+    let mut simplex = Simplex::of(&[(pa - pb, pa, pb)]);
     let mut closest = (pa - pb, pa, pb);
     for _ in 0..64 {
-        let (v, on_a, on_b, reduced) = closest_on_simplex(&simplex);
+        let (v, on_a, on_b, reduced) = closest_on_simplex(simplex.verts());
         simplex = reduced;
         closest = (v, on_a, on_b);
         let vv = v.length_squared();
-        if vv < 1e-14 || simplex.len() == 4 {
+        if vv < 1e-14 || simplex.len == 4 {
             return (0.0, on_a, on_b);
         }
         let sa = a.support(-v);
         let sb = b.support(v);
         let w = sa - sb;
-        if vv - v.dot(w) <= vv * 1e-6 + 1e-12 || simplex.iter().any(|s| s.0 == w) {
+        if vv - v.dot(w) <= vv * 1e-6 + 1e-12 || simplex.verts().iter().any(|s| s.0 == w) {
             break;
         }
         simplex.push((w, sa, sb));
@@ -113,15 +111,41 @@ pub(crate) fn distance(
     (v.length(), on_a, on_b)
 }
 
+/// A simplex vertex: (Minkowski point, a point, b point).
 type Vert = (Vec3, Vec3, Vec3);
 /// Nearest point, its points on A and B, and the reduced simplex.
-type Closest = (Vec3, Vec3, Vec3, Vec<Vert>);
+type Closest = (Vec3, Vec3, Vec3, Simplex);
+
+#[derive(Clone, Copy)]
+struct Simplex {
+    v: [Vert; 4],
+    len: usize,
+}
+
+impl Simplex {
+    fn of(verts: &[Vert]) -> Simplex {
+        let mut s = Simplex { v: [(Vec3::ZERO, Vec3::ZERO, Vec3::ZERO); 4], len: 0 };
+        for &x in verts {
+            s.push(x);
+        }
+        s
+    }
+
+    fn push(&mut self, x: Vert) {
+        self.v[self.len] = x;
+        self.len += 1;
+    }
+
+    fn verts(&self) -> &[Vert] {
+        &self.v[..self.len]
+    }
+}
 
 /// The point of the simplex nearest the origin, the matching points on A and B, and the smallest
 /// sub-simplex that still contains it.
 fn closest_on_simplex(s: &[Vert]) -> Closest {
     match s.len() {
-        1 => (s[0].0, s[0].1, s[0].2, s.to_vec()),
+        1 => (s[0].0, s[0].1, s[0].2, Simplex::of(s)),
         2 => segment(s[0], s[1]),
         3 => triangle(s[0], s[1], s[2]),
         _ => tetrahedron(s),
@@ -140,15 +164,15 @@ fn segment(a: Vert, b: Vert) -> Closest {
     let ab = b.0 - a.0;
     let t = -a.0.dot(ab);
     if t <= 0.0 {
-        return (a.0, a.1, a.2, vec![a]);
+        return (a.0, a.1, a.2, Simplex::of(&[a]));
     }
     let len = ab.length_squared();
     if t >= len {
-        return (b.0, b.1, b.2, vec![b]);
+        return (b.0, b.1, b.2, Simplex::of(&[b]));
     }
     let t = t / len;
     let (v, pa, pb) = blend(&[(a, 1.0 - t), (b, t)]);
-    (v, pa, pb, vec![a, b])
+    (v, pa, pb, Simplex::of(&[a, b]))
 }
 
 /// Ericson's `ClosestPtPointTriangle` with the query point at the origin.
@@ -157,12 +181,12 @@ fn triangle(a: Vert, b: Vert, c: Vert) -> Closest {
     let (ab, ac, ap) = (pb - pa, pc - pa, -pa);
     let (d1, d2) = (ab.dot(ap), ac.dot(ap));
     if d1 <= 0.0 && d2 <= 0.0 {
-        return (pa, a.1, a.2, vec![a]);
+        return (pa, a.1, a.2, Simplex::of(&[a]));
     }
     let bp = -pb;
     let (d3, d4) = (ab.dot(bp), ac.dot(bp));
     if d3 >= 0.0 && d4 <= d3 {
-        return (pb, b.1, b.2, vec![b]);
+        return (pb, b.1, b.2, Simplex::of(&[b]));
     }
     let vc = d1 * d4 - d3 * d2;
     if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
@@ -171,7 +195,7 @@ fn triangle(a: Vert, b: Vert, c: Vert) -> Closest {
     let cp = -pc;
     let (d5, d6) = (ab.dot(cp), ac.dot(cp));
     if d6 >= 0.0 && d5 <= d6 {
-        return (pc, c.1, c.2, vec![c]);
+        return (pc, c.1, c.2, Simplex::of(&[c]));
     }
     let vb = d5 * d2 - d1 * d6;
     if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
@@ -184,7 +208,7 @@ fn triangle(a: Vert, b: Vert, c: Vert) -> Closest {
     let denom = 1.0 / (va + vb + vc);
     let (v, w) = (vb * denom, vc * denom);
     let (p, qa, qb) = blend(&[(a, 1.0 - v - w), (b, v), (c, w)]);
-    (p, qa, qb, vec![a, b, c])
+    (p, qa, qb, Simplex::of(&[a, b, c]))
 }
 
 fn tetrahedron(s: &[Vert]) -> Closest {
@@ -210,7 +234,7 @@ fn tetrahedron(s: &[Vert]) -> Closest {
         Some((_, found)) if !inside => found,
         _ => {
             let (v, a, b) = blend(&[(s[0], 0.25), (s[1], 0.25), (s[2], 0.25), (s[3], 0.25)]);
-            (v * 0.0, a, b, s.to_vec())
+            (v * 0.0, a, b, Simplex::of(s))
         }
     }
 }

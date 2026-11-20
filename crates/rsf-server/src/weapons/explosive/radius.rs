@@ -35,10 +35,17 @@ pub fn vis_entities(world: &World, pos: PVec3, radius: f32, mask: i32) -> Vec<En
     let index = &world.resource::<NetIndex>().0;
     let mut ids = phys.world.overlap_owners(&rsf_physics::Volume::Sphere { center: pos, radius }, &QueryFilter::mask(mask));
     ids.sort_unstable();
-    ids.dedup();
     ids.into_iter()
         .filter_map(|id| index.get(&NetId(id)).copied())
         .collect()
+}
+
+/// `vis_entities` for a caller asking from the same place every frame (a turret's trigger),
+/// reusing `cache` while nothing under the sphere changed.
+pub fn vis_entities_cached(world: &World, pos: PVec3, radius: f32, mask: i32, cache: &mut rsf_physics::OwnersCache) -> Vec<Entity> {
+    let index = &world.resource::<NetIndex>().0;
+    let ids = world.resource::<Physics>().world.overlap_owners_cached(pos, radius, &QueryFilter::mask(mask), cache);
+    ids.iter().filter_map(|id| index.get(&NetId(*id)).copied()).collect()
 }
 
 /// `TimedExplosive.GetDamageList(entity)`: players take `playerDamage` when it has entries.

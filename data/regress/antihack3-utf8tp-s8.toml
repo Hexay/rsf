@@ -24,7 +24,7 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 31
+max_differ = 30
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 2
@@ -179,6 +179,7 @@ absent = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "rpc server_requesttrees extra spawn chair.deployed @ tree_manager: -",
     "rpc moveitem extra destroy m92.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_wantsmount extra destroy stag @ mortar.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -205,7 +206,6 @@ causes = [
     "rpc rpc_assist missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_reqforcemountnearest extra rpc updateditemcontainer @ vehicle_parts: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount extra destroy player @ chair.deployed: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc rpc_wantsmount extra destroy stag @ mortar.entity: -",
     "rpc server_kick missing effect attack @ torch.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_requesttrees extra effect pistolbullet @ tree_manager: -",
     "rpc server_requesttrees missing spawn player @ tree_manager: -",

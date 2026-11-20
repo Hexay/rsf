@@ -3,7 +3,7 @@
 
 use serde::Deserialize;
 
-use crate::animal::pins::{RpcPin, Step};
+use crate::animal::pins::{Regroup, RpcPin, Step};
 
 /// A later snapshot whose state changed (flags, model state, held entity …).
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -30,6 +30,8 @@ pub struct NpcPin {
     pub track: Vec<Step>,
     #[serde(default)]
     pub leaves: Vec<f64>,
+    #[serde(default)]
+    pub regroups: Vec<Regroup>,
     #[serde(default)]
     pub rpcs: Vec<RpcPin>,
     #[serde(default)]

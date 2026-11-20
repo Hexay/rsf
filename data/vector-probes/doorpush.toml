@@ -1,0 +1,34 @@
+# Vector probes for the door push boxes (docs/net/PROBES.md § Vectors; docs/server/BASE.md § Doors):
+# Door.OnObjects (a blocker in a push box reverses the door), the boxes' invokes and
+# StopCheckingForBlockages. OnObjects takes a TriggerNotify the probe can't record: its state has
+# the door's boxes and their contents (graph nodes: `BlocksDoors`, a module's `Vehicle.BlocksDoors`). Run with data/scenarios/doorpush.txt:
+# SYSTEM=doorpush FRAMES=800 tools/vectors-run.sh.
+
+[[probe]]
+fn = "Door.OnObjects"
+state = ["flags", "checkPhysBoxesOnOpen", "canReverseOpen", "HasVehiclePushBoxes", "openAnimLength", "closeAnimLength",
+  "animatorIsOpen", "vehiclePhysBoxes.*.entityContents", "vehiclePhysBoxes.*.isActiveAndEnabled", "parentEntity.uid",
+  "prefabID", "IsDestroyed", "BlocksDoors", "Vehicle.BlocksDoors"]
+graph = ["parentEntity.uid", "vehiclePhysBoxes.*.entityContents"]
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "Door.EnableVehiclePhysBoxes"
+like = "Door.OnObjects"
+cap = 200
+
+[[probe]]
+fn = "Door.DisableVehiclePhysBox"
+like = "Door.OnObjects"
+cap = 200
+
+[[probe]]
+fn = "Door.StopCheckingForBlockages"
+like = "Door.OnObjects"
+cap = 200
+
+[[probe]]
+fn = "Door.SetOpen"
+like = "Door.OnObjects"
+cap = 200
