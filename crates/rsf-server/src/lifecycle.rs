@@ -39,6 +39,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::spawn_group::dungeon_fresh::server_init(world, e);
     crate::spawn_group::dungeon_fresh::dungeon_server_init(world, e);
     crate::weapons::fire_pins::server_init_loaded(world, e);
+    crate::weapons::explosive::stick::server_init_loaded(world, e);
     // port: BuildingBlock.ServerInit's UpdateSkin (a restored block's Load(fromDisk) one too): the
     // links exist by now, unlinked while a save loads, as vanilla's are.
     crate::building::skin::update_skin(world, e, false);

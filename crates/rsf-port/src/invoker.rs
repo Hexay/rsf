@@ -43,11 +43,11 @@ pub fn register(tag: &str, f: &ItemFn, opt: &Opt) -> Tokens {
     }
 }
 
-fn words(t: &impl ToTokens) -> String {
+pub(crate) fn words(t: &impl ToTokens) -> String {
     t.to_token_stream().to_string()
 }
 
-fn has_word(s: &str, w: &str) -> bool {
+pub(crate) fn has_word(s: &str, w: &str) -> bool {
     s.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|x| x == w)
 }
 

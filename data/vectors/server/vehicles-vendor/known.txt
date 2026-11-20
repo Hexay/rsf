@@ -1,0 +1,13 @@
+# Vehicles V5 (H4, bench): GetVehicleOccupying and Vis.Entities are overlaps and the bench drops colliders (vector/mod.rs content.physics = None): the bought rowboat's pad reads free (Reserved1 128 missing), buyboat's broadcast reaches no spawner (vanilla's spawn takes 3 Random draws)
+NPCTalking.OnConversationAction vec-vendor#63 # V5
+NPCTalking.Server_BeginTalking vec-vendor#71 # V5
+NPCTalking.Server_BeginTalking vec-vendor#72 # V5
+NPCTalking.Server_BeginTalking vec-vendor#97 # V5
+NPCTalking.Server_BeginTalking vec-vendor#98 # V5
+NPCTalking.Server_ResponsePressed vec-vendor#87 # V5
+NPCTalking.Server_ResponsePressed vec-vendor#120 # V5
+VehicleVendor.UpdateFlags vec-vendor#74 # V5
+VehicleSpawner.IsPadOccupied vec-vendor#75 # V5
+VehicleSpawner.IsPadOccupied vec-vendor#89 # V5
+# Vehicles V6 (bench): vectors carry no net-id counter; the spawned vehicle takes the bench next id (3999), vanilla run-wide 4001
+VehicleSpawner.OnEntityMessage vec-vendor#66 # V6

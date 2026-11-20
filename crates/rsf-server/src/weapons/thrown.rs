@@ -186,11 +186,12 @@ pub fn do_drop(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Res
         send_throw_result(world, player, id, None);
         return Ok(());
     };
-    if f.can_stick && let Some((target, point, normal)) = stick_probe(world, eye, dir) {
+    if f.can_stick && let Some((target, point, normal, collider)) = stick_probe(world, eye, dir) {
         if let Some(mut x) = world.get_mut::<Explosive>(e) {
             x.only_damage_parent = true;
         }
-        stick::do_stick(world, e, point, normal, target);
+        let c = crate::children::bone_id::HitCollider::of(world, collider);
+        stick::do_stick(world, e, point, normal, target, c);
     }
     spawn_thrown(world, e, player, id);
     start_attack_cooldown(world, w, Some(player), f.repeat_delay);
@@ -200,7 +201,7 @@ pub fn do_drop(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Res
 }
 
 /// The `StabilityEntity` a 5 cm sphere cast from the eyes meets within 1.5 m.
-fn stick_probe(world: &World, eye: PVec3, dir: PVec3) -> Option<(Entity, PVec3, PVec3)> {
+fn stick_probe(world: &World, eye: PVec3, dir: PVec3) -> Option<(Entity, PVec3, PVec3, rsf_physics::ColliderRef)> {
     let filter = rsf_physics::QueryFilter::mask(STICK_MASK);
     let phys = world.resource::<Physics>();
     let h = phys.world.spherecast(eye, dir, STICK_RADIUS, STICK_DISTANCE, &filter)?;
@@ -209,7 +210,7 @@ fn stick_probe(world: &World, eye: PVec3, dir: PVec3) -> Option<(Entity, PVec3, 
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
         .is_some_and(|p| p.is("StabilityEntity"));
-    stability.then_some((e, h.point, h.normal))
+    stability.then_some((e, h.point, h.normal, h.collider))
 }
 
 /// port: HeldEntity.UseItemAmount — the owner item loses `n`; spent, the weapon announces

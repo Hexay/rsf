@@ -132,6 +132,7 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     }
     let line = death_line(world, e, info, last_damage);
     rpc::raw_command(world, e, &format!("echo {line}"));
+    crate::npc::talking::end_active_conversation(world, e);
     network::send_network_update_immediate(world, e);
     let d = death_info(world, e, blow, last_damage);
     if let Some(at) = position(world, e) {

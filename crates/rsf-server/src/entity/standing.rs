@@ -24,6 +24,12 @@ pub fn is_on_ground(world: &World, player: Entity) -> bool {
     model_flags_of(world, player) & model_flags::ON_GROUND != 0
 }
 
+/// port: BasePlayer.IsFlying — `modelState.flying`.
+#[crate::probe::hit]
+pub fn is_flying(world: &World, player: Entity) -> bool {
+    model_flags_of(world, player) & model_flags::FLYING != 0
+}
+
 /// port: BasePlayer.IsSwimming — `EvaluateSwimming(WaterFactor(), swimmingState)`. TODO
 /// `swimmingState`'s hysteresis (0.9 m once swimming): ours always takes the 1.17 m entry bar.
 #[crate::probe::hit]

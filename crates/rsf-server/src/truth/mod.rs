@@ -16,6 +16,7 @@ pub mod blueprints;
 pub mod bones;
 pub mod components;
 pub mod consume;
+pub mod conversations;
 pub mod container_io;
 pub mod debris;
 pub mod door_boxes;
@@ -54,12 +55,14 @@ pub mod radiation;
 pub mod rarity;
 pub mod spawn_checks;
 pub mod spawns;
+pub mod talking_fields;
 pub mod terrain;
 pub mod trains;
 pub mod usernames;
 pub mod vehicle;
 pub mod attack_heli;
 pub mod vehicle_engine;
+pub mod vehicle_spawners;
 pub mod vehicle_parts;
 pub mod weapon;
 
@@ -94,6 +97,10 @@ pub struct Truth {
     pub usernames: usernames::RandomUsernames,
     /// terrain.json, optional (without it every terrain hit reads as the default surface).
     pub terrain: terrain::TerrainMaterials,
+    /// conversations.json, optional (without it no NPC talks).
+    pub conversations: conversations::Conversations,
+    /// vehiclespawners.json, optional (without it a vendor's purchase spawns nothing).
+    pub vehicle_spawners: vehicle_spawners::VehicleSpawners,
 }
 
 /// `StringPool.Get`, both ways: lowercase name ↔ pooled id (effects and materials travel by it).
@@ -186,6 +193,12 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     if let Ok(text) = read(terrain::FILE) {
         truth.terrain = terrain::TerrainMaterials::from_json(&text)?;
     }
+    if let Ok(text) = read(conversations::FILE) {
+        truth.conversations = conversations::Conversations::from_json(&text)?;
+    }
+    if let Ok(text) = read(vehicle_spawners::FILE) {
+        truth.vehicle_spawners = vehicle_spawners::VehicleSpawners::from_json(&text, &truth.prefabs)?;
+    }
     Ok(truth)
 }
 
@@ -214,6 +227,8 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
         missions: Default::default(),
         usernames: Default::default(),
         terrain: Default::default(),
+        conversations: Default::default(),
+        vehicle_spawners: Default::default(),
     })
 }
 
