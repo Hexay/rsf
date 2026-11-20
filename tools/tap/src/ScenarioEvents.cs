@@ -20,6 +20,7 @@ namespace Rsf.Tap
             "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall",
             "BasePlayer", "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip", "CH47HelicopterAIController",
             "HackableLockedCrate", "BradleyAPC", "ServerGib", "F15", "DieselEngine", "ExcavatorArm", "ExcavatorOutputPile",
+            "HarborCraneContainerPickup", "CargoShipContainer",
         };
 
         private static string Loot(StorageContainer c) =>
@@ -102,6 +103,12 @@ namespace Rsf.Tap
                         break;
                     case ExcavatorOutputPile pile:
                         extra = Loot(pile);
+                        break;
+                    case HarborCraneContainerPickup crane:
+                        extra = ScenarioCargo.Crane(crane);
+                        break;
+                    case CargoShipContainer box:
+                        extra = ScenarioCargo.Container(box);
                         break;
                     case ExcavatorArm arm:
                         extra = Arm(arm);

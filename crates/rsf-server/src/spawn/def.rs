@@ -73,12 +73,20 @@ impl Default for PopulationDef {
 }
 
 impl PopulationDef {
-    /// Uses `DensitySpawnPopulation.SubFill` unmodified (spawn-point and rail subclasses don't).
+    /// Uses `DensitySpawnPopulation.SubFill` (a spawn-point population's only change is
+    /// [`Self::spawn_point_override`]; rail subclasses aren't ported).
     pub fn is_density(&self) -> bool {
         matches!(
             self.type_name.as_str(),
-            "DensitySpawnPopulation" | "ConvarControlledSpawnPopulation"
+            "DensitySpawnPopulation" | "ConvarControlledSpawnPopulation" | "ConvarControlledSpawnPointPopulation"
         )
+    }
+
+    /// Whether `GetSpawnPosOverride` is ConvarControlledSpawnPointPopulation's. TODO: its spawn
+    /// points (`BaseSpawnPoint.spawnPoints[spawnPointType]`, none modelled): it rejects every
+    /// sample, drawing nothing, as vanilla does with no points of the type.
+    pub fn spawn_point_override(&self) -> bool {
+        self.type_name == "ConvarControlledSpawnPointPopulation"
     }
 
     fn density_scale(&self, c: &SpawnConvars, players: u32) -> f32 {

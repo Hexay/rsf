@@ -887,6 +887,22 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   (staged out/truth-stage/npc55b/spawngroups.1000.12345.json). TODO: mapOffset, portal links,
   Update lifetime, CheckBlocked.
 - HAB.Population (HotAirBalloon) is still skipped (not in SIMULATED); vanilla runs it.
+- Resolved (fix-npc55b, 2c42fed0): vanilla's calls 53/54 are Motorbikes_/PedalBikes_Monuments
+  (ConvarControlledSpawnPointPopulation, ahead of PedalBikes_World in convarPopulations). Ours
+  dropped that type (`is_density`); it now runs SubFill with `spawn_point_override` rejecting each
+  sample (no BaseSpawnPoint modelled; TODO the points). Call→pop map: `LOG=info,subfill=debug`
+  "open … call N for <pop>". Per-call steps, ours vs vanilla: scratchpad `oursteps.py` /
+  `steps.py` (vfresh); ours from first s0 to last s1 of `site == SubFill` pins.
+- decayVariance: `privilege::decay::draw_variance` drew only under lockstep (`Shared`), but a
+  fresh fill spawns cars whose engine/fuel storages draw it inside vanilla's SubFill call. Now
+  also while `rand::nested_open`. Call 58 = vanilla's 91 steps; car 2599 placed as vanilla.
+  Ids 1025–2620 match. Calls still short of vanilla: 0 (1102/1106), 55 (16/17).
+- Next divergence, id 2621: vanilla's `2module_car_spawned` spawns with prefabID 3386615946
+  (car_chassis_2module): the loaded prefab's baked BaseNetworkable.prefabID is the chassis's (the
+  only such prefab; PrefabDump now writes `loadedPrefabID`/`loadedName`, staged
+  out/truth-stage/npc55d/entities.json). Ours uses the path id. Fix needs a runtime prefab id
+  (wire, save, PrefabAttribute lookups) apart from the template the car's data is keyed by.
+- Then: HAB at 2637 (vanilla hotairballoon + fuel_storage + hab_storage; ours other prefabs).
 
 ## fix-npc54 (not gated; ungated push; base fix-npc53, origin/master 881f30de merged)
 
