@@ -10,12 +10,11 @@ lifecycle). `+rsf.auth dev` trusts the SteamID instead: keep that on loopback.
 ## 1. Start our server
 
 ```
-cargo run -p rsf-server -- +rsf.map out/maps/proceduralmap.1000.12345.289.map ^
+cargo run -p rsf-server --features steam -- +rsf.map out/maps/proceduralmap.1000.12345.289.map ^
   +server.ip 127.0.0.1 +server.port 28015 +rsf.capture out/capdiff/realclient.jsonl
 ```
 
-(`task server -- +server.ip 127.0.0.1 +rsf.capture out/capdiff/realclient.jsonl +rsf.auth steam`
-is the same; `task server` alone uses dev auth.) No RustDedicated may be bound to UDP 28015. The
+(`task server` builds without the `steam` feature and uses dev auth.) No RustDedicated may be bound to UDP 28015. The
 log must show `auth: steam (…)`, later `SteamServer Connected`, and:
 
 ```

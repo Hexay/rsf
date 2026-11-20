@@ -227,7 +227,9 @@ mod codec {
         }
 
         fn u32s(&mut self, n: usize) -> Option<Vec<u32>> {
-            (0..n).map(|_| self.u32()).collect()
+            let (h, t) = self.0.split_at_checked(n.checked_mul(4)?)?;
+            self.0 = t;
+            Some(h.as_chunks::<4>().0.iter().map(|b| u32::from_le_bytes(*b)).collect())
         }
     }
 

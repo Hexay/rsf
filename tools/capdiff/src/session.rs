@@ -20,6 +20,8 @@ pub struct Pkt {
     pub dir: Direction,
     pub ty: String,
     pub len: usize,
+    /// A client packet's bytes (the replay resends them); empty for server sends, which are
+    /// most of a capture and only read decoded.
     pub raw: Vec<u8>,
     pub packet: Option<Packet>,
     pub shared: bool,
@@ -173,7 +175,7 @@ pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared
             ty: r.ty.clone(),
             len: r.raw.len(),
             packet: Packet::decode(dir, &r.raw).ok(),
-            raw: r.raw.clone(),
+            raw: client_raw(dir, &r.raw),
             shared,
             label: String::new(),
             unheard: false,
@@ -203,6 +205,10 @@ pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared
     Ok(s)
 }
 
+fn client_raw(dir: Direction, raw: &[u8]) -> Vec<u8> {
+    if dir == Direction::ClientToServer { raw.to_vec() } else { Vec::new() }
+}
+
 /// Every line of the capture as one stream, from its first line: what the server sent anyone
 /// (each send once: the tap writes a broadcast under its first recipient) and every client's
 /// packets. No own player.
@@ -218,7 +224,7 @@ pub fn global(recs: &[Record], names: &Names) -> Session {
                 ty: r.ty.clone(),
                 len: r.raw.len(),
                 packet: Packet::decode(dir, &r.raw).ok(),
-                raw: r.raw.clone(),
+                raw: client_raw(dir, &r.raw),
                 shared: r.to >= 2,
                 label: String::new(),
                 unheard: dir == Direction::ServerToClient && r.to == 0,

@@ -9,20 +9,6 @@ use serde::Deserialize;
 
 pub use super::tick::Tick;
 
-impl Tick {
-    pub fn dt(&self) -> Option<f32> {
-        self.dt.map(f32::from_bits)
-    }
-
-    pub fn rt(&self) -> Option<f32> {
-        self.rt.map(f32::from_bits)
-    }
-
-    pub fn has(&self, flag: u8) -> bool {
-        self.flags.unwrap_or(0) & flag != 0
-    }
-}
-
 pub fn vec3(bits: [u32; 3]) -> Vec3 {
     v3(f32::from_bits(bits[0]), f32::from_bits(bits[1]), f32::from_bits(bits[2]))
 }

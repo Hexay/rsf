@@ -67,8 +67,10 @@ pub(super) fn read_meshes(r: &mut Reader) -> io::Result<Vec<Arc<TriMesh>>> {
     let mesh_count = r.u32()? as usize;
     let mut meshes = Vec::with_capacity(mesh_count);
     for _ in 0..mesh_count {
-        let vertices = (0..r.u32()?).map(|_| r.v3()).collect::<io::Result<Vec<_>>>()?;
-        let indices = (0..r.u32()? * 3).map(|_| r.u32()).collect::<io::Result<Vec<_>>>()?;
+        let nv = r.u32()? as usize;
+        let vertices: Vec<Vec3> = r.u32s(nv * 3)?.as_chunks::<3>().0.iter().map(|c| v3(f32::from_bits(c[0]), f32::from_bits(c[1]), f32::from_bits(c[2]))).collect();
+        let nt = r.u32()? as usize;
+        let indices = r.u32s(nt * 3)?;
         meshes.push(Arc::new(TriMesh::new(vertices, &indices).ok_or_else(|| bad("degenerate mesh"))?));
     }
     Ok(meshes)
@@ -254,6 +256,10 @@ impl Reader<'_> {
     pub(super) fn u32(&mut self) -> io::Result<u32> {
         let b = self.take(4)?;
         Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    }
+    fn u32s(&mut self, n: usize) -> io::Result<Vec<u32>> {
+        let b = self.take(n.checked_mul(4).ok_or_else(|| bad("truncated"))?)?;
+        Ok(b.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect())
     }
     fn f32(&mut self) -> io::Result<f32> {
         Ok(f32::from_bits(self.u32()?))
