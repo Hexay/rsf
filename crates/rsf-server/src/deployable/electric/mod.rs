@@ -2,6 +2,7 @@
 //! tool. A class rsf-io ports drives its node (`crate::io`); the others keep flags only, as if
 //! unwired.
 
+pub mod alarm;
 mod biofuel;
 pub mod candle;
 pub mod card_reader;
@@ -65,8 +66,8 @@ pub fn handler(key: &str) -> Option<Handler> {
         "IndustrialConveyor.RPC_ChangeFilters" => crate::io::industrial::conveyor_rpc::rpc_change_filters,
         "IndustrialCrafter.SvSwitch" => crate::io::industrial::crafter_rpc::sv_switch,
         "IndustrialStorageAdaptor.UpdatedStorageSettings" => crate::io::industrial::adaptor::updated_storage_settings,
-        "SmartAlarm.StartSetupNotification" => controls::alarm_start_setup,
-        "SmartAlarm.SetNotificationTextImpl" => controls::alarm_set_text,
+        "SmartAlarm.StartSetupNotification" => alarm::start_setup,
+        "SmartAlarm.SetNotificationTextImpl" => alarm::set_text,
         "AppIOEntity.PairWithApp" => controls::pair_with_app,
         "AudioVisualisationEntity.ServerUpdateSettings" => controls::av_update_settings,
         "Candle.SetWantsOn" => lights::candle_set_wants_on,

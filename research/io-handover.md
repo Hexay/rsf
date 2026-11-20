@@ -8,6 +8,9 @@
   boot gives 166/166 scene wires (157 before) and 0 post-spawn flag diffs. This needs the staged
   `out/truth-stage/io13/mapspawn/mapspawn.json` installed. Recycler Reserved11, DoorManipulator
   flags and the mic chain were already equal (npc53, scene_target_door, `data/fresh/mic-chains.toml`).
+- SmartAlarm Save/Load/InitShared (`deployable/electric/alarm.rs`, hooked from `io/disk_fields.rs`):
+  title, body and subscriptions persist (before, the text was lost on restart). Verified:
+  io-saves sa0/sa1 → `replay statediff out/vectors/io-saves2/det-end.sav --roundtrip`, both equal.
 - Player IO parts: all six have rsf-io `Device` nodes. Their trivial overrides (ConsumptionAmount,
   IsRootEntity) live in the `Kind`/`Device` dispatch tables. Open: SamSite targeting (ServerInit,
   FixedUpdate/TargetScan/Set/ClearTarget, Save), not IO; ReactiveTarget.OnFlagsChanged colliders,

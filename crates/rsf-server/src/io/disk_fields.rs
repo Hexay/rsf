@@ -23,6 +23,7 @@ pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
     if let Some(c) = disk.command_block.as_deref() {
         world.entity_mut(e).insert(LoadedCommand(c.clone()));
     }
+    crate::deployable::electric::alarm::load(world, e, disk);
 }
 
 /// port: OilSwitchBroadcast.Load — the node's multiplier (rsf-io's broadcast sums it).
@@ -60,12 +61,18 @@ pub fn post_server_load(world: &mut World, e: Entity) {
     }
 }
 
+/// SmartAlarm: [`crate::deployable::electric::alarm`].
 /// port: CommandBlock.Save — forDisk: `currentCommand`, `lastPlayerID` (SERVER_SetCommand not ported).
 /// port: OilSwitchBroadcast.Save — forDisk: `OilOutputMultiplier`.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, kind: &Kind, msg: &mut ProtoEntity) {
     if let Kind::OilSwitch { multiplier } = kind {
         msg.oilswitch_broadcast = Some(Box::new(OilSwitchBroadcast { oil_output_multiplier: *multiplier }));
+        return;
+    }
+    if let Kind::Device(rsf_io::device::Device::SmartAlarm { .. }) = kind {
+        let alarm = crate::deployable::electric::alarm::save(world.get(e));
+        msg.smart_alarm = Some(Box::new(alarm));
         return;
     }
     if ctx::prefab(world, e).is_some_and(|p| p.is("CommandBlock")) {
