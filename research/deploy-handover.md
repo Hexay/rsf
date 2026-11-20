@@ -277,3 +277,13 @@ project: the partition solver, a group allocator and a subscription path beside 
 - Gaps: blend approximates the curves; closing from reversed open holds the target; Unity's
   frame phase (animator after Update) not modelled; each sweep starts from the previous one's
   leftover animator state (dump order open, close, reverse).
+
+## Relations probe pin (fix-deploy7)
+- The "NoClip-vs-door" mugshot lead was the RelationshipUpdateQueue phase: hunt-era captures lack
+  ClockTap `relations`, so ours ran its own phase (x.12 vs vanilla x.85) and sampled a turning bot's
+  yaw differently (WantsMugshot facing). Visibility passed on every pair; colliders not involved.
+- Pin `clock_ticks.relation_probes` (tools/replay probe_relations.rs → clocks::relation_probe_runs):
+  vanilla's UpdateAcquaintancesFor probe records (user, deltaSeconds, pins' clock), only when
+  ClockTap `relations` is absent. Gap: no realtime, so `lastSeenTime` is ours'.
+- 46 entries use it (source has the probe fn, rand.jsonl no `relations`). building-demolish-s1
+  differ 165 → 136; every mugshot pair count matches vanilla but bot3→bot1 (one extra first run).
