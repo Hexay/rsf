@@ -39,6 +39,19 @@ inventory::submit! {
 
 inventory::submit! {
     crate::watch::Field {
+        path: "transform.rotation",
+        read: |w, e| {
+            if w.get::<Crane>(e).is_some() {
+                return Some(V::from(crate::entity::bounds::transform_rotation(w, e)));
+            }
+            crate::events::is(w, e, "CargoShipContainer").then(|| V::from(super::container::pose(w, e).1))
+        },
+        set: None,
+    }
+}
+
+inventory::submit! {
+    crate::watch::Field {
         path: "lockOnTime",
         read: |w, e| w.get::<Crane>(e).map(|c| V::F32(c.lock_on_time)),
         set: Some(|w, e, v| {

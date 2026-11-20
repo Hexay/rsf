@@ -163,6 +163,10 @@ namespace Rsf.Tap
                         foreach (var t in Targets(item))
                             yield return t;
                     yield break;
+                case IEntityRef r:
+                    var refd = BaseNetworkable.serverEntities.Find(r.uid);
+                    if (refd != null) yield return refd;
+                    yield break;
                 case ValueType v when !(v is ulong):
                     var inner = ProbeValue.Unwrap(v);
                     if (inner is ulong)

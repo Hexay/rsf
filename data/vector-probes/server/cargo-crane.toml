@@ -5,15 +5,18 @@
 fn = "HarborCraneContainerPickup.AssignDestination"
 save = true
 clock = true
-state = ["LockTime", "MaxMoveDistance", "PickedUpObjectRotationSpeed", "grabOffset", "lockOnTime", "toParent", "transform.rotation"]
+ret = true
+state = ["LockTime", "MaxMoveDistance", "PickedUpObjectRotationSpeed", "grabOffset", "lockOnTime", "parentBone", "toParent", "transform.rotation"]
 graph = ["children", "moveInProcess.*.TargetEntity", "movesToMake.*.TargetEntity", "parentEntity.uid", "toParent"]
 statics = ["StringPool.closest"]
+invokes = true
 cap = 200
 
 [[probe]]
 fn = "HarborCraneContainerPickup.IsDestinationValidForCrane"
 save = true
 clock = true
+ret = true
 state = ["MaxMoveDistance", "transform.rotation"]
 cap = 200
 
@@ -21,43 +24,52 @@ cap = 200
 fn = "HarborCraneContainerPickup.ReplenishContainers"
 save = true
 clock = true
-state = ["MaxContainerStackSize", "transform.rotation"]
+ret = true
+state = ["MaxContainerStackSize", "creationFrame", "maxTargetHeight", "transform.rotation"]
 graph = ["movesToMake.*.TargetEntity", "parentEntity.uid"]
 statics = ["CargoShip.docking_debug", "Vis.colCount"]
 rng = true
+invokes = true
 cap = 200
 
 [[probe]]
 fn = "HarborCraneContainerPickup.CheckMoveQueue"
 save = true
 clock = true
-state = ["LockTime", "MaxMoveDistance", "PickedUpObjectRotationSpeed", "grabOffset", "lockOnTime", "toParent", "transform.rotation"]
+ret = true
+state = ["LockTime", "MaxMoveDistance", "PickedUpObjectRotationSpeed", "grabOffset", "lockOnTime", "parentBone", "toParent", "transform.rotation"]
 graph = ["children", "moveInProcess.*.TargetEntity", "movesToMake.*.TargetEntity", "parentEntity.uid", "toParent"]
 statics = ["StringPool.closest"]
+invokes = true
 cap = 200
 
 [[probe]]
 fn = "HarborCraneContainerPickup.CountdownDelay"
 save = true
 clock = true
-state = ["LockTime", "MaxMoveDistance", "PickedUpObjectRotationSpeed", "grabOffset", "lockOnTime", "toParent", "transform.rotation"]
+ret = true
+state = ["LockTime", "MaxMoveDistance", "PickedUpObjectRotationSpeed", "grabOffset", "lockOnTime", "parentBone", "toParent", "transform.rotation"]
 graph = ["children", "moveInProcess.*.TargetEntity", "movesToMake.*.TargetEntity", "parentEntity.uid", "toParent"]
 statics = ["StringPool.closest"]
+invokes = true
 cap = 200
 
 [[probe]]
 fn = "HarborCraneContainerPickup.ProcessCraneMovement"
 save = true
 clock = true
-state = ["LockTime", "MaxMoveDistance", "PickedUpObjectRotationSpeed", "grabOffset", "lockOnTime", "toParent", "transform.rotation"]
+ret = true
+state = ["LockTime", "MaxMoveDistance", "PickedUpObjectRotationSpeed", "grabOffset", "lockOnTime", "parentBone", "toParent", "transform.rotation"]
 graph = ["children", "moveInProcess.*.TargetEntity", "movesToMake.*.TargetEntity", "parentEntity.uid", "toParent"]
 statics = ["StringPool.closest"]
+invokes = true
 cap = 200
 
 [[probe]]
 fn = "HarborCraneContainerPickup.UpdateArm"
 save = true
 clock = true
+ret = true
 state = ["MaxMoveDistance", "transform.rotation"]
 cap = 200
 
@@ -65,16 +77,19 @@ cap = 200
 fn = "CargoShip.OnArrivedAtHarbor"
 save = true
 clock = true
-state = ["LockTime", "MaxMoveDistance", "PickedUpObjectRotationSpeed", "grabOffset", "hornCount", "lockOnTime", "toParent", "transform.rotation"]
+ret = true
+state = ["LockTime", "MaxMoveDistance", "PickedUpObjectRotationSpeed", "creationFrame", "enableSaving", "grabOffset", "hornCount", "lockOnTime", "parentBone", "toParent", "transform.rotation"]
 graph = ["children", "entitySlots.*.uid", "moveInProcess.*.TargetEntity", "movesToMake.*.TargetEntity", "parentEntity.uid", "toParent"]
 statics = ["CargoShip.dock_time", "CargoShip.docking_debug", "CargoShip.loot_rounds", "CargoShip.refresh_loot_on_dock", "StringPool.closest"]
 rng = true
+invokes = true
 cap = 200
 
 [[probe]]
 fn = "CargoShip.ClearAllHarborEntitiesOnShip"
 save = true
 clock = true
+ret = true
 state = ["transform.rotation"]
 graph = ["children"]
 cap = 200
@@ -83,16 +98,19 @@ cap = 200
 fn = "CargoShip.StartHarborApproach"
 save = true
 clock = true
-state = ["MaxContainerStackSize", "hornCount", "transform.rotation"]
+ret = true
+state = ["MaxContainerStackSize", "containerDestinations", "creationFrame", "hornCount", "isDoingHarborApproach", "maxTargetHeight", "shouldLookAhead", "transform.rotation"]
 graph = ["children", "entitySlots.*.uid", "movesToMake.*.TargetEntity", "parentEntity.uid"]
 statics = ["CargoShip.docking_debug", "Vis.colCount"]
 rng = true
+invokes = true
 cap = 200
 
 [[probe]]
 fn = "CargoShipContainer.SetTargeted"
 save = true
 clock = true
+ret = true
 state = ["transform.rotation"]
 graph = ["children"]
 cap = 200
@@ -101,6 +119,7 @@ cap = 200
 fn = "CargoShipContainer.ToggleHurtCollider"
 save = true
 clock = true
+ret = true
 state = ["transform.rotation"]
 graph = ["children"]
 cap = 200

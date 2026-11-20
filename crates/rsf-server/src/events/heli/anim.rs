@@ -26,6 +26,19 @@ pub struct Anim {
     pub smoothed_time: f32,
     /// `rotorPivot.localRotation`
     pub rotor_pivot: Quat,
+    /// A restored pivot and the Euler angles it came from: `eulerAngles` of it is that, not the
+    /// round trip (ulps off), until the pivot moves.
+    pub restored_tilt: Option<(Quat, PVec3)>,
+}
+
+impl Anim {
+    /// `rotorPivot.localRotation.eulerAngles`
+    pub fn tilt_euler(&self) -> PVec3 {
+        match self.restored_tilt {
+            Some((q, e)) if q == self.rotor_pivot => e,
+            _ => unity::euler_angles(self.rotor_pivot),
+        }
+    }
 }
 
 fn tilt(p: &AnimParams, dir: PVec3, axis: PVec3, last: f32, dt: f32) -> f32 {
