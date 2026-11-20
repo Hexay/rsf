@@ -8,7 +8,7 @@ it predates most ports).
 
 ## Install at merge
 
-fix-vehicles51 (GetSpeed pin): none (the tap mod rebuilds at each tap-run boot). fix-vehicles50 (flares): none. fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
+fix-vehicles53 (carshove entry): none. fix-vehicles52 (heli save): none (truth `fuelGaugeMax` is already in entities.json). fix-vehicles51 (GetSpeed pin): none (the tap mod rebuilds at each tap-run boot). fix-vehicles50 (flares): none. fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
 
 fix-vehicles47 (vendor): `out/truth-stage/vehicles47/conversations.json` and
 `out/truth-stage/vehicles47/vehiclespawners.json` → `out/truth/26139947/` (ConversationDump,
@@ -130,6 +130,16 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles53 carshove regress (2026-11-20; `data/regress/vehicles5-carshove.toml`, repro
+  `data/repro/car-shove-player.txt`): the heli overlap shoves car 31373 forwards (GetSpeed +2.8..9.5)
+  into 29133. With the speed pin ours' PlayerHurtFrontTrigger hits it (11.14) as vanilla's does; with
+  GetSpeed stripped from probe.jsonl it doesn't (state≠ 81 vs 83: previousLife totalDamageTaken /
+  totalHealing). The shove direction varies per run (r6 backwards, r7 turned car also backwards).
+- vehicles52 PlayerHelicopter.Save (2026-11-20; `vehicle/engine/heli_save.rs`): `miniCopter.fuelStorageID`
+  (engine tank, else the parented fuel storage, else the loaded id) and `fuelFraction`
+  (CalculateFuelFraction over truth `fuelGaugeMax`; no built tank: the loaded value). Pitch/roll/yaw
+  save 0 (riderless; TODO: PilotInput / SetDefaultInputState). V10 now only the bench's unlinkable
+  mid-spawn fuel child.
 - vehicles51 GetSpeed pin (2026-11-20; `vehicle/track_pins.rs` SpeedPins, tools/replay `vehicle_speeds.rs`):
   - Default probe (data/probes.toml): `GroundVehicle.GetSpeed` `within` `BaseVehicle.VehicleFixedUpdate`
     with the new tap key `changes = true` (writes a ret only when it differs from that entity's last;

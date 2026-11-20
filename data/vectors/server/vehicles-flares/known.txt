@@ -1,4 +1,4 @@
 # V6: see vehicles-vendor/known.txt (the refill's item and held-entity ids: vanilla run-wide 4078, the bench next 3577)
 HelicopterFlares.RefillFlares flares#20 # V6
-# Vehicles V10 (port gap): PlayerHelicopter.Save is not ported (ours keeps the restored `miniCopter`): the fuel storage child's OnChildAdded post save lacks vanilla's `miniCopter.fuelStorageID`
+# Vehicles V10 (state the probe can't encode): the pre saves are mid-spawn (no parent), so ours can't link the fuel storage child (`fuelStorageInstance`, set by vanilla's CheckNewChild at spawn) and saves `miniCopter.fuelStorageID` 0
 PlayerHelicopterWithFlares.OnChildAdded flares#0 # V10

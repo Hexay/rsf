@@ -54,8 +54,29 @@ fn now(world: &World) -> Now {
 pub fn relation_runs(world: &mut World) -> Option<Vec<(u64, Tick)>> {
     let game = frames::vanilla_now(world).map_or(f32::NEG_INFINITY, |t| t as f32);
     let now = Now { game, ..now(world) };
-    let mut p = world.get_resource_mut::<SpawnPins>().filter(|p| !p.clocks.relations.is_empty())?;
+    if world.get_resource::<SpawnPins>()?.clocks.relations.is_empty() {
+        return relation_probe_runs(world);
+    }
+    let mut p = world.get_resource_mut::<SpawnPins>()?;
     Some(due(&mut p.clocks.relations, now).into_iter().map(|(_, user, t)| (user, t)).collect())
+}
+
+/// The probe-recorded runs (`relation_probes`) due by the pins' clock, oldest first; none while
+/// it is held. Gap: they carry no realtime, so `lastSeenTime` is ours' (`contacts_seen`).
+fn relation_probe_runs(world: &mut World) -> Option<Vec<(u64, Tick)>> {
+    let clock = crate::populate::pinned::clock(world);
+    let mut p = world.get_resource_mut::<SpawnPins>().filter(|p| !p.clocks.relation_probes.is_empty())?;
+    let Some(clock) = clock else { return Some(Vec::new()) };
+    let mut out = Vec::new();
+    for (user, q) in &mut p.clocks.relation_probes {
+        let Ok(user) = user.parse::<u64>() else { continue };
+        while let Some(&(t, dt)) = q.front().filter(|r| r.0 <= clock) {
+            q.pop_front();
+            out.push((t, user, Tick::from(tick::TickData { dt: Some(dt), ..Default::default() })));
+        }
+    }
+    out.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    Some(out.into_iter().map(|(_, user, t)| (user, t)).collect())
 }
 
 /// How far from ours' start a recorded countdown start may be and still be this one.
