@@ -64,6 +64,18 @@ pub fn spawns_own(world: &World, root: Entity) -> bool {
     prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_some_and(|defs| defs.iter().any(own))
 }
 
+/// `root`'s template children of class `class` only (a loaded root making a missing one again).
+pub fn spawn_class(world: &mut World, root: Entity, class: &str) {
+    let ids: Vec<u32> = {
+        let (Some(t), Some(n)) = (world.get_resource::<ChildTemplates>(), world.get::<Networkable>(root)) else { return };
+        let prefabs = world.resource::<Prefabs>();
+        t.get(n.prefab_id).iter().flat_map(|d| d.iter()).map(|d| d.prefab).filter(|&p| prefabs.get(p).is_some_and(|i| i.is(class))).collect()
+    };
+    if !ids.is_empty() {
+        spawn_filtered(world, root, |d| !d.skip && ids.contains(&d.prefab));
+    }
+}
+
 pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -> bool) {
     let Some(prefab) = world.get::<Networkable>(root).map(|n| n.prefab_id) else {
         return;
