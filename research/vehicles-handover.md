@@ -135,8 +135,10 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     (spawner link, UpdateFlags, IsPadUsable); VehicleSpawner (OnEntityMessage, SpawnVehicle,
     cleanup / nudge, occupancy, starting fuel); BaseEntity.BroadcastEntityMessage (spawner
     receiver only). Generic parts (any NPCTalking): `npc::talking` minus `provider`.
-  - Checks: vehicles-vendor vectors (rsf.talk scenario, real conversation RPCs) 41 pass,
-    known V5 (bench drops colliders: pad occupancy, broadcast) and V6 (net-id counter), skips:
+  - Checks: vehicles-vendor + vehicles-vendor2 vectors (rsf.talk scenarios, real conversation
+    RPCs; vendor2 = ServerInit links, EndActiveConversation on sleep/death): all pass but known.txt
+    V5 (bench drops colliders: pad occupancy, broadcast), V6 (net-id counter), V7 (boot save
+    clock), V8 (EntityRef<T> unrecorded), V9 (mid-OnDied save, untraced); skips:
     GetFirstSpeechNodeFrom / ConversationCondition.Passes (provider arg unrecorded),
     SpawnVehicle (`&SpawnerDef` signature), BroadcastEntityMessage (Speargun field; H4 behind it).
     `task vendor:world` 170/171: dump 0 (f105) lacks the boat's Reserved7/9, physics pinned only
@@ -147,7 +149,9 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     BroadcastEntityMessage's other receivers.
   - Harness bits: `#[port(ent = None)]` Entity params resolve at entry so `+rsf.trace` keeps `ent`
     null (vanilla's for a non-entity `this`); `RSF_VECTORS_TRUTH`; property-convar backing fields
-    (`ConVar.Time._missiontimerscale`) set through the property's convar.
+    (`ConVar.Time._missiontimerscale`) set through the property's convar; rsf-vectors `run_all`
+    arms callees per capture run (`src` before `#`), not across all vectors (vendor2's new probes
+    had broken vendor's callee lists).
 
 - vehicles47 rider pose (2026-11-20; `vehicle/rider_pose.rs`, `entity/bounds_eyes.rs`):
   - Parent seats (truth `mountSyncType`, not names: turret seats, PT boat, RHIB driver, rowboat
