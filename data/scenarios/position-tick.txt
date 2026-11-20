@@ -1,0 +1,15 @@
+# A player's NetworkPositionTick (RSF_SCENARIO, tools/tap/src/Scenario.cs; crates/rsf-server
+# entity/position_tick.rs): BasePlayer.MovePosition runs it; MountedPlayerSync calls MovePosition
+# every frame for a RepositionPerFrame rider. pl1 mounts mortar m1 (a change, then the six-call
+# tail with ticksSinceStopped 1..6, then early returns), dismounts (a change and its tail off the
+# mount: no more calls), remounts. Each TransformChanged sends and reschedules the group invoke.
+# Capture: SYSTEM=position-tick FRAMES=auto PROBES=data/vector-probes/server/position-tick.toml CAP=1000
+#   PER_SHAPE=6 VEC_OUT=data/vectors/server/position-tick tools/locked.sh vanilla sh tools/vectors-run.sh
+# (PER_SHAPE=6 keeps the tail's every step: each is one shape; world entities fill the rest, skipped)
+1 ai.think false
+32 rsf.spawn m1 assets/prefabs/deployable/mortar/mortar.entity.prefab -50 -40
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -51.5 -39
+64 rsf.call m1 AttemptMount pl1 False
+128 rsf.call m1 DismountPlayer pl1 False
+192 rsf.call m1 AttemptMount pl1 False
+256 rsf.end
