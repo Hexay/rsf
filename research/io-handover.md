@@ -17,6 +17,10 @@
 - Tooling, all additive: rsre FieldFacts (an interface only entities implement is an edge) and
   packet `Written`; probes-gen `roots` (static entity lists), graph edges for write-only entity
   fields, nested-class holder fields (`mostRecentTargetType.*`); tap records ISamSiteTarget args.
+  Merged with events1: its HELD table and the nested holders are one map (`held()` in
+  `tools/replay/src/probes_vectors_parts.rs`), and both read and written fields go to state under
+  the holder's path. Regenerating ch47-reinforce.toml would add `roots = ["BaseMountable.Mounted"]`.
+  That needs a recapture, so the checked-in file is left as it is.
 - Gap (a), routed: heli/balloon IsValidSAMTarget need rigidbody sleep/kinematic (ours has none);
   balloon inflation, parachute mountTime and drone control are not ported either. These return
   not-a-target (`targets.rs` TODOs), so only MLRS rockets are targets today.
