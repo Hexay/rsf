@@ -8,6 +8,7 @@ pub mod audio;
 pub mod biofuel;
 pub mod detector;
 pub mod device;
+pub mod disk_fields;
 pub mod door;
 mod flush;
 pub mod fuse;

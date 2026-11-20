@@ -176,7 +176,7 @@ pub fn spawn_record(world: &mut World, e: &ProtoEntity, info: &PrefabInfo, npc_h
     } else {
         spawn(world, e, info, npc_held)
     };
-    crate::persist::load::on_spawned(world, ent, e);
+    crate::persist::load::on_spawned(world, ent, e, info);
     if crate::npc::restorable(info) {
         crate::npc::spawn::restored(world, ent);
     }

@@ -19,6 +19,7 @@ mod computer_rpc;
 pub(crate) mod controls;
 pub mod kinetic;
 mod lights;
+pub mod orientable_aim;
 mod rf;
 mod search_light_aim;
 mod turret;
@@ -153,6 +154,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     crate::io::turret::save(world, e, info, msg);
     search_light_aim::save(world, e, msg);
+    orientable_aim::save(world, e, msg);
     cctv::save(world, e, info, msg);
     computer::save(world, e, info, msg);
     rf::pager_save(world, e, msg);
