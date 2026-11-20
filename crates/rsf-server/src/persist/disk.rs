@@ -87,6 +87,9 @@ pub fn begin(world: &World, e: Entity, msg: &mut ProtoEntity) {
 }
 
 /// After the parts: the disk branches of the existing types' `Save`.
+/// port: ContainerIOEntity.Save — forDisk `storageBox` from the `LootInventory`.
+/// port: ItemBasedFlowRestrictor.Save
+#[crate::probe::hit]
 pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     owner_info(world, e, msg);
     spawnable(world, e, msg);

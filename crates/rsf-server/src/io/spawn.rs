@@ -30,6 +30,9 @@ fn io_type(name: &str) -> i32 {
 }
 
 /// The prefab's slots, unwired.
+/// port: CardReader.Save — accessLevel / accessDuration as genericInt1 / genericFloat1 (the
+/// `IoProto` that `io::save` clones; a map reader's level: `init_flags::scene_access_level`).
+#[crate::probe::hit]
 fn template(fields: &Map<String, Value>) -> ProtoIo {
     let slots = |k: &str| -> Vec<ProtoSlot> {
         fields.get(k).and_then(Value::as_array).map_or_else(Vec::new, |a| {
@@ -224,9 +227,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     if !loading {
         super::door::setup_initial_door_connection(world, e, id);
-        if turret {
-            super::turret::add_nearby_turrets(world, id);
-        }
+    }
+    if turret {
+        super::turret::server_init_interference(world, id);
     }
     super::grid_queue::on_spawned(world, e);
     super::purifier::link_spawned(world, e, id);

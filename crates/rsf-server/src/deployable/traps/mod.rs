@@ -98,8 +98,8 @@ pub fn with_trap<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv, 
     Some(r)
 }
 
-/// port: BearTrap.ServerInit (after `DecayEntity.ServerInit`).
-/// port: Landmine.ServerInit
+/// port: BearTrap.ServerInit
+/// port: Landmine.ServerInit (after `DecayEntity.ServerInit`).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     with_trap(world, e, |env, t| traps::server_init(env, t));

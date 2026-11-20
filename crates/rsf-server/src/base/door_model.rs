@@ -174,9 +174,11 @@ pub fn with_door(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv, &mu
     true
 }
 
-/// port: Door.ServerInit (+ AnimatedBuildingBlock's) — a restored door's
-/// `Load` first; the animator snapped to its state, `InitializeNpcInteraction`.
+/// port: Door.ServerInit
 /// port: Door.PostServerLoad
+/// port: AnimatedBuildingBlock.ServerInit
+/// port: AnimatedBuildingBlock.PostServerLoad — a restored door's
+/// `Load` first; the animator snapped to its state, `InitializeNpcInteraction`.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else { return };

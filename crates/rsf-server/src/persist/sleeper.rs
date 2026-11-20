@@ -118,6 +118,9 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
             p.set(flags::CONNECTED, false);
         }
     }
+    if !awake {
+        crate::entity::sleep_time::on_start_sleeping(world, e);
+    }
     let timers = super::player_disk::LoadedTimers::of(world, &bp);
     world.entity_mut(e).insert((inv, timers));
     if let Some(c) = crafter {
@@ -178,6 +181,7 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     }
     if world.get::<Player>(e).is_some_and(|p| !p.has(flags::SLEEPING)) {
         crate::plugins::hooks::player_sleep(world, e);
+        crate::entity::sleep_time::on_start_sleeping(world, e);
         crate::vehicle::dismount::on_start_sleeping(world, e);
         crate::entity::server_fall::set_server_fall(world, e, true);
         crate::vehicle::hurt::remove_from_triggers(world, e);

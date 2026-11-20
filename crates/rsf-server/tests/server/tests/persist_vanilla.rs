@@ -106,12 +106,31 @@ fn a_saved_cargo_ship_restores() {
     // its ServerInit reads CargoData, loaded before the save's entities init (vehicles26's panic)
     let mut first = boot(&vanilla_save());
     let path = "assets/content/vehicles/boats/cargoship/cargoshiptest.prefab";
-    crate::events::spawn(first.world_mut(), path, crate::math::Vec3::new(-400.0, 0.0, -400.0)).expect("cargo ship");
+    let ship = crate::events::spawn(first.world_mut(), path, crate::math::Vec3::new(-400.0, 0.0, -400.0)).expect("cargo ship");
+    {
+        let mut s = first.world_mut().get_mut::<crate::events::cargo::CargoShip>(ship).unwrap();
+        (s.dock_count, s.lifetime, s.loot_rounds_passed) = (1, 600.0, 2);
+    }
+    let plane_path = "assets/prefabs/npc/cargo plane/cargo_plane.prefab";
+    let plane = crate::events::spawn(first.world_mut(), plane_path, crate::math::Vec3::new(0.0, 0.0, 0.0)).expect("cargo plane");
+    {
+        let mut p = first.world_mut().get_mut::<crate::events::cargo_plane::CargoPlane>(plane).unwrap();
+        (p.seconds_taken, p.dropped) = (12.5, true);
+    }
     let dir = Path::new(OUT).join("persist");
     std::fs::create_dir_all(&dir).unwrap();
     let ours = dir.join("m2-26139947.cargo.sav");
     std::fs::write(&ours, to_bytes(first.world()).0).unwrap();
+    let want_ship = first.world().get::<crate::events::cargo::CargoShip>(ship).cloned().unwrap();
+    let want_plane = *first.world().get::<crate::events::cargo_plane::CargoPlane>(plane).unwrap();
     let mut second = boot(&ours);
-    let ships = second.world_mut().query::<&crate::events::cargo::CargoShip>().iter(second.world()).count();
-    assert_eq!(ships, 1, "the restored ship runs CargoShip.ServerInit");
+    let ships: Vec<_> = second.world_mut().query::<&crate::events::cargo::CargoShip>().iter(second.world()).cloned().collect();
+    assert_eq!(ships.len(), 1, "the restored ship runs CargoShip.ServerInit");
+    let got = (ships[0].layout, ships[0].dock_count, ships[0].lifetime, ships[0].loot_rounds_passed);
+    assert_eq!(got, (want_ship.layout, 1, 600.0, 2), "CargoShip.Load");
+    let planes: Vec<_> = second.world_mut().query::<&crate::events::cargo_plane::CargoPlane>().iter(second.world()).copied().collect();
+    assert_eq!(planes.len(), 1);
+    // Initialize re-rolls the path after Load; the drop and the progress stay
+    let got = (planes[0].drop_position, planes[0].seconds_taken, planes[0].dropped);
+    assert_eq!(got, (want_plane.drop_position, 12.5, true), "CargoPlane.Save/Load");
 }

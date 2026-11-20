@@ -2,8 +2,9 @@
 
 `clocks/turret.rs`: every `AutoTurret`'s idle sweep (`IdleTick`) and `SendAimDir`, on vanilla's
 recorded ticks (`rsf.pins` `clock_ticks`, docs/server/PERSISTENCE.md). `clocks/sentry/`: the
-`NPCAutoTurret` sentries (bandit camp, outpost, barge) also target and fire. Replays only: live
-play has no recorded ticks, so turrets keep their loaded aim.
+`NPCAutoTurret` sentries (bandit camp, outpost, barge) also target and fire. Replays only. Live
+(no recorded ticks), every turret, sentries included, runs the `autoturret/` brain (§ Live
+sentries).
 
 ## Sentry targeting (`clocks/sentry/`)
 
@@ -48,8 +49,8 @@ play has no recorded ticks, so turrets keep their loaded aim.
 
 - Schedule: `ServerInit`'s three invokes (lockstep: the shared `InvokeHandler`, else ours' own
   dues) feed `ServerMgr.Update`'s queues (scan list, ammo, tick); `RunScheduledTick` → offline
-  aim up / `TargetTick` / `IdleTick` (two draws on the shared stream). NPC sentries get a brain
-  for the idle sweep only (vanilla's draws come in the same frames). Replays keep vanilla's
+  aim up / `TargetTick` / `IdleTick` (two draws on the shared stream). NPC sentries get the same
+  brain (§ Live sentries). Replays keep vanilla's
   recorded ticks and pins (`clocks::turret`): the turret draws on the global stream.
 - Replays (`replay.rs`): player turrets get the brain without invokes. The tap records
   `IdleTick` only, so ours runs `OfflineTick` (aim up) every frame while offline, `ServerDo`
@@ -79,9 +80,27 @@ play has no recorded ticks, so turrets keep their loaded aim.
   Check: `data/scenarios/turret-weapons.txt` (minigun, hunting bow, crossbow vs scarecrows;
   probes `data/vector-probes/turret-weapons.toml`). An NPC's `baseProtection` is its clothing's.
 
+## Live sentries (`autoturret/`, `!Brain::player`)
+
+- `NPCAutoTurret`'s overrides on the shared brain: no interference (`ShouldApplyInterference`),
+  `Ignore` (scientists, bandit guards), its `IsEntityHostile` (shopkeepers never; sleepers after
+  `sleeperhostiledelay` of `secondsSleeping`, `entity::sleep_time`), `InFiringArc` always, the rig
+  and `sightRange` from `clocks::sentry::geom`, and `TargetTick`'s fallback weapon
+  (`clocks::sentry::fire::fire_gun`, 15° engagement, 0.115 s refire). No IO node: `targetVisible`
+  and `authDirty` live on the brain, `SetTarget` plays the effects itself.
+- `TargetScan` admits the `TargetTrigger` contents through `plugins::trigger_hooks` (OnEntityEnter)
+  every frame, so vendors and NPCs walking into a sentry's trigger reach plugins live.
+- Check: `data/scenarios/sentry-target.txt` (capture line in it), `RSF_IO_WORLD=$PWD/out/vectors/
+  sentry-target/server.log task io:world`: 32/32 over 7 dumps. The check dumps a sentry's IO line
+  without an rsf-io node (energy 0). Ours still draws `AutoTurret.TargetTick` / aim cone keys at
+  f121/f129 that vanilla's census lacks (NPC fire sites: unmatched, outcomes equal).
+- `IsBeingControlled` (`ViewerCount`, `ControllingViewerId`) is ported; turret remote control
+  (`InitializeControl`/`StopControl`) is not, so it stays false.
+
 ## Not ported
 
 Player turrets: remote control, instruments, train targets, the muzzle-aligned weapon pose.
+`GunTrap` (~200 lines): its `TargetTrigger` is a scaled convex mesh collider, not in our physics.
 Rocket ammo is unreachable: every launcher has `usableByTurret` false.
 Scenario NPCs run NPCPlayer.ServerInit (`spawn_group::npc_server_init`: loadout from
 spawngroups.json `npcs`, `RSF_IO_SPAWNGROUPS` in the check) and the check loads the combat data

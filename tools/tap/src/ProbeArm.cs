@@ -98,12 +98,24 @@ namespace Rsf.Tap
                 _out = new StreamWriter(new FileStream(Path.Combine(_dir, "probe.jsonl"), mode, FileAccess.Write, FileShare.Read), new UTF8Encoding(false), 1 << 16);
         }
 
+        /// `Outer.Inner` names a nested type too (`AutoTurret.UpdateAutoTurretScanQueue`: reflection's `Outer+Inner`).
+        private static Type TypeOf(string name)
+        {
+            var type = AccessTools.TypeByName(name);
+            for (var dot = name.LastIndexOf('.'); type == null && dot > 0; dot = name.LastIndexOf('.', dot - 1))
+            {
+                name = name.Substring(0, dot) + "+" + name.Substring(dot + 1);
+                type = AccessTools.TypeByName(name);
+            }
+            return type;
+        }
+
         private static int PatchAll(List<ProbeSpec> specs)
         {
             foreach (var spec in specs)
             {
                 var dot = spec.Fn.LastIndexOf('.');
-                var type = AccessTools.TypeByName(spec.Fn.Substring(0, dot));
+                var type = TypeOf(spec.Fn.Substring(0, dot));
                 var name = spec.Fn.Substring(dot + 1);
                 var declared = type == null ? new List<MethodInfo>()
                     : AccessTools.GetDeclaredMethods(type).Where(m => m.Name == name && !m.IsGenericMethodDefinition).ToList();
