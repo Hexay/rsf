@@ -23,11 +23,11 @@ console = false
 "window.sav" = "b99c6f6fe2401e8495cd8cc08a44518dd5a7f208e300e6721804dbe9082be471"
 
 [expect]
-max_differ = 45
+max_differ = 46
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 158
+max_state_diffs = 155
 absent = [
     "rpc broadcastsignalfromclient missing rpc client_remotecancelledgesture @ legacybow.entity: -",
     "rpc itemcmd extra destroy legacybow.entity @ -: -",
@@ -36,7 +36,6 @@ absent = [
     "rpc clentitythrow missing update @ skinningknife.entity: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ cow: -",
     "rpc sendfilling missing rpc updateditemcontainer @ watergun.entity: -",
-    "rpc sv_requestfile missing rpc updateditemcontainer @ industrialcrafter.deployed: -",
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: -",
     "rpc milkcow missing update @ cow: -",
     "rpc requestanimalstats missing update @ cow: -",
@@ -68,6 +67,7 @@ absent = [
     "rpc rpc_pickupstart missing update @ strobelight: StrobeLight.SetStrobe: IsVisible(#.#)",
     "rpc setstrobe missing update @ strobelight: StrobeLight.SetStrobe: IsVisible(#.#)",
     "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc itemcmd missing rpc signalfromserverex @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -86,11 +86,11 @@ causes = [
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ modular_car_camper_storage: RPC # rejected: MaxDistance(#)",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc moveitem missing destroy pooltable.mountable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_equip extra rpc forcepositiontoparentoffset @ locker.campermodule: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_freecratetimer missing effect electric-spotlight-reorient @ crate_underwater_advanced: DoDemolish rejected: CanDemolish",
     "rpc rpc_openlocker extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_openloot extra rpc updateditemcontainer @ industrialcrafter.deployed: -",
     "rpc rpc_openstorage extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_requestresetgame missing destroy pooltable.deployed @ pooltable.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -103,10 +103,12 @@ causes = [
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing destroy generic_world @ industrialconveyor.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ industrialcrafter.deployed: -",
     "rpc switchammoto extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc togglefiremode extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 accepted = [
     "life5 TOD port: frameless capture, timeFraction unpinnable; temperature ulps shift while dateTime 0.86 s -> <=0.3 s — let through: state≠ 238>236",
     "same window and diff as netids-containers-s30: IndustrialCrafter loot now matches vanilla, end pairing maps backpack 37949 to 38204; contents.UID 37949 on both sides (out/b14b-diag) [fix-io29b-pin] — let through: state≠ 167>166",
+    "differ 46>45; cause back: rpc sv_requestfile missing rpc updateditemcontainer @ industrialcrafter.deployed: -: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …2147 #96 40.636s ConsoleCommand | missing: rpc updateditemcontainer(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 46>45; cause back: rpc sv_requestfile missing rpc updateditemcontainer @ industrialcrafter.deployed: -",
 ]

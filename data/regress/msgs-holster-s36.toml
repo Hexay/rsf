@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "e1c7a33c5a88457678d9b8e213f498ce3af5cc79e73f2bb4da0c131eb4e15a29"
@@ -23,7 +24,7 @@ console = false
 "window.sav" = "da5844249ae3763c4cd2ae9aa19c0bc38767c20f6095398cec0ae7a5814dd699"
 
 [expect]
-max_differ = 35
+max_differ = 36
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -65,6 +66,7 @@ absent = [
     "rpc server_setmotd missing rpc signalfromserver @ clan_manager: -",
     "rpc stopfiring missing update @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
     "rpc server_changewallpapertoolskin extra rpc client_changeskin @ wallpaper.tool.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
+    "rpc throwcontents extra rpc updateditemcontainer @ watergun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -100,3 +102,4 @@ causes = [
     "rpc throwcontents extra rpc updateditemcontainer @ watergun.entity: -",
     "rpc updatespectatepositionfromdebugcamera extra spawn mortarpattern @ -: -",
 ]
+accepted = ["differ 36>35: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …5186 #84 41.757s rpc throwcontents | missing: -  extra: rpc updateditemcontainer(own); missing: rpc updateitem(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 36>35"]

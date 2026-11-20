@@ -23,11 +23,11 @@ console = false
 "window.sav" = "e277bed81438e7f36e2e1a5e6bedaba5748674ae28b664ada20c1a7cbe836a80"
 
 [expect]
-max_differ = 85
+max_differ = 86
 max_unmapped = 24
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 393
+max_state_diffs = 390
 absent = [
     "ConsoleCommand extra destroy torch.entity @ -: eat → #: no corpse there",
     "ConsoleCommand extra destroy torch.entity @ -: player hurt: #.# type # health # [player #]",
@@ -39,7 +39,6 @@ absent = [
     "ConsoleCommand missing console chat.add @ -: Planner.StartDurationPlace: IsActiveItem",
     "ConsoleCommand missing console chat.add @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console echo @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing destroy boomboxportable.weapon @ -: eat → #: no corpse there",
     "ConsoleCommand missing destroy honeybandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy metal_detector.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy torch.entity @ -: eat → #: no corpse there",
@@ -88,6 +87,7 @@ absent = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra destroy chicken @ -: -",
     "rpc server_getleaderboard extra destroy chicken @ clan_manager: -",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: eat → #: no corpse there",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -104,6 +104,7 @@ causes = [
     "ConsoleCommand missing console chat.add @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing console chat.add @ -: eat → #: no corpse there",
     "ConsoleCommand missing console echo @ -: -",
+    "ConsoleCommand missing destroy boomboxportable.weapon @ -: eat → #: no corpse there",
     "ConsoleCommand missing destroy compound_bow.entity @ -: -",
     "ConsoleCommand missing destroy mobilephone.weapon @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health #.# [player #]",
@@ -111,7 +112,6 @@ causes = [
     "ConsoleCommand missing destroy syringe_medical.entity @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing effect drink_generic @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
@@ -148,6 +148,7 @@ causes = [
     "rpc rpc_pickupstart missing update @ attackhelicopter.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: ModularCarRadio.ServerTogglePlay: IsVisible(#.#)",
     "rpc rpc_wantsdismount extra rpc client_remotecancelledgesture @ car_4mod_01: player hurt: # type # health # [player #]",
+    "rpc rpc_wantsmount extra update @ attackhelicopter.entity: -",
     "rpc rpc_wantsmount missing console chat.add @ car_4mod_01: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing spawn compound_bow.entity @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc selectedrpsoption missing rpc signalfromserverex @ -: -",
@@ -168,3 +169,4 @@ causes = [
     "rpc updatesteaminventory missing destroy syringe_medical.entity @ -: RPC #: IsActiveItem failed",
     "rpc useself missing destroy syringe_medical.entity @ syringe_medical.entity: RPC #: IsActiveItem failed",
 ]
+accepted = ["differ 86>85; cause back: ConsoleCommand missing destroy boomboxportable.weapon @ -: eat → #: no corpse there: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …3346 #83 33.661s ConsoleCommand | missing: -  extra: update(target) [fix-gatherfarm34-pin] — let through: differ 86>85; cause back: ConsoleCommand missing destroy boomboxportable.weapon @ -: eat → #: no corpse there"]

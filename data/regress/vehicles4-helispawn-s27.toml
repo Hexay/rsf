@@ -24,11 +24,11 @@ console = false
 "window.sav" = "07e31eb39d02ba680336eee4a0c82e3ae6dff488b2cc1e31c1050fbfed16e4cf"
 
 [expect]
-max_differ = 55
+max_differ = 54
 max_unmapped = 1
 max_kicked = 0
-max_unequal_probes = 307
-max_state_diffs = 147
+max_unequal_probes = 410
+max_state_diffs = 146
 absent = [
     "ConsoleCommand extra destroy easter_basket.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
@@ -216,6 +216,7 @@ absent = [
     "rpc playerattack extra destroy bear @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_wantsmount extra destroy bear @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra effect generic1 @ -: player hurt: # type # health # [player #]",
+    "rpc sv_requestfile missing update @ homing_missile_launcher.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -254,7 +255,6 @@ causes = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_clearmapmarkers missing destroy player_temp_ragdoll @ -: -",
     "rpc server_requestmarkers missing rpc rpcsyncjoints @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc sv_requestfile missing update @ homing_missile_launcher.entity: -",
 ]
 accepted = [
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: ConsoleCommand extra destroy lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc broadcastsignalfromclient missing rpc rpc_playnpcattackimpactsound @ slotmachine: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted; cause back: rpc rpc_wantsmount missing destroy player @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
@@ -263,4 +263,5 @@ accepted = [
     "prefab-inactive hurt triggers (siege tower front/rear, horse front) off: probed repro-gf7 r1, extra player hurts gone; differ better, one draw-shifted cause back each — let through: cause back: rpc rpc_changefilters missing update @ industrialconveyor.deployed: -; cause back: rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
     "prefab-inactive hurt triggers stay off as in vanilla; differ 71→67, one earlier cause (conveyor filter update) back [fix-gatherfarm7] — let through: cause back: rpc rpc_changefilters missing update @ industrialconveyor.deployed: -; cause back: rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
     "the fixed destroy leaves the row's rest on a previously-seen cause key; differ is lower — let through: cause back: ConsoleCommand extra rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
+    "probes≠ 410>307: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …3680 #37 17.824s rpc switchammoto | missing: update(target)  extra: - [fix-gatherfarm34-pin] — let through: probes≠ 410>307",
 ]

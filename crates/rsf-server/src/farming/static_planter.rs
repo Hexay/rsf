@@ -54,6 +54,18 @@ crate::probe::inventory::submit! {
     }
 }
 
+// a prefab constant (truth): pre may only restate it
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "randomPerSlot",
+        read: |w, e| fields(w, e).map(|f| crate::probe::V::Bool(f.1)),
+        set: Some(|w, e, v| match (fields(w, e), v.as_bool()) {
+            (Some(f), Some(b)) if f.1 == b => Ok(()),
+            _ => Err(format!("randomPerSlot {v}: the prefab's is {:?}", fields(w, e).map(|f| f.1))),
+        }),
+    }
+}
+
 /// `PlanterBoxStatic.ServerInit`: `InvokeRepeating(CreateStaticPlants, 1, DeepSeaMode ? 120 : respawnCheckTimer)`.
 pub fn server_init(world: &mut World, e: Entity) {
     schedule(world, e, Invoke::Deployable(DeployTimer::Farm(Timer::CreateStaticPlants)), 1.0);
