@@ -130,6 +130,7 @@ pub fn update_subscriptions_of(world: &mut World, e: Entity) {
             again = true;
             continue;
         }
+        crate::animal::puppet::unhide_entering(world, g);
         add_limit = add_limit.saturating_sub(world.resource::<Groups>().members(g).len());
         subscribe(world, e, g);
     }

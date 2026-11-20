@@ -22,6 +22,9 @@ use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 use crate::sim::SimTime;
 
+mod enter;
+pub use enter::unhide_entering;
+
 enum Event {
     Step(Step),
     Leave,
