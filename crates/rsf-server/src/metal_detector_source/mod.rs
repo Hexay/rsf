@@ -39,13 +39,27 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     // Gotcha: vanilla sets it before Spawn's UpdateNetworkGroup, so no subscriber gets a destroy.
     world.entity_mut(e).insert(crate::entity::saved::LimitNetworking);
-    // the setter's UpdateNetworkGroup: limited → limbo (not spawned yet, so no group change sent)
-    crate::entity::groups::switch_group(world, e, crate::entity::visibility::LIMBO_GROUP);
+    to_limbo_unannounced(world, e);
     let radius = crate::rand::unpinned_range(world, "MetalDetectorSource.ServerInit", RADIUS.0, RADIUS.1);
     world.entity_mut(e).insert(MetalDetectorSource { radius, locations: Vec::new() });
     reset_timeout(world, e);
     let delay = crate::rand::unpinned_range(world, "MetalDetectorSource.ServerInit", 0.1, 1.5);
     invoke_randomized(world, e, "MetalDetectorSource.SpawnSources", delay, -1.0, 0.0);
+}
+
+/// The limitNetworking setter's UpdateNetworkGroup (limited → limbo). Vanilla's runs in ServerInit,
+/// before Spawn gives the entity any group, so no viewer hears of it; ours already holds its
+/// spawn group, which therefore changes silently (no destroys, no group change).
+fn to_limbo_unannounced(world: &mut World, e: Entity) {
+    let limbo = crate::entity::visibility::LIMBO_GROUP;
+    let Some(mut net) = world.get_mut::<Networkable>(e) else { return };
+    let (id, old) = (net.id, net.group.replace(limbo));
+    let mut groups = world.resource_mut::<crate::entity::groups::Groups>();
+    if let Some(o) = old.filter(|&o| o != limbo) {
+        groups.leave(o, id);
+    }
+    groups.join(limbo, id);
+    crate::entity::net_cache::invalidate(world, e);
 }
 
 #[crate::probe::hit]
