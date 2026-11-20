@@ -1,0 +1,27 @@
+# Mounted eyes (vectors: BaseMountable.EyePositionForPlayer). Standalone seats: two 50cal turret
+# seats (eyePositionOverride), a pilot seat and a rowboat passenger; each gets a rider, then the
+# eye is asked for the rider, for a stranger, and again after the rider leaves.
+# Capture: docs/net/PROBES.md § Vectors with RSF_SCENARIO=$PWD/data/scenarios/vehicles-eyes.txt FRAMES=200.
+1 ai.think false
+32 rsf.spawn s1 assets/prefabs/vehicle/seats/internalmounteddouble50calturretseat.prefab -8 -40 30
+32 rsf.spawn s2 assets/prefabs/vehicle/seats/standingmounted50calturretseat.prefab -14 -40 110
+32 rsf.spawn s3 assets/prefabs/vehicle/seats/pilotseat.prefab -20 -40 200
+32 rsf.spawn s4 assets/prefabs/vehicle/seats/smallboatpassenger.prefab -26 -40 300
+32 rsf.spawn pa assets/prefabs/player/player.prefab -8 -41
+32 rsf.spawn pb assets/prefabs/player/player.prefab -14 -41
+32 rsf.spawn pc assets/prefabs/player/player.prefab -20 -41
+32 rsf.spawn pd assets/prefabs/player/player.prefab -26 -41
+32 rsf.spawn px assets/prefabs/player/player.prefab -11 -44
+60 rsf.call s1 AttemptMount pa False
+60 rsf.call s2 AttemptMount pb False
+60 rsf.call s3 AttemptMount pc False
+60 rsf.call s4 AttemptMount pd False
+70 rsf.call s1 EyePositionForPlayer pa 0,0,0,1
+70 rsf.call s2 EyePositionForPlayer pb 0,0.38268,0,0.92388
+70 rsf.call s3 EyePositionForPlayer pc 0,0,0,1
+70 rsf.call s4 EyePositionForPlayer pd 0,0,0,1
+70 rsf.call s1 EyePositionForPlayer px 0,0,0,1
+100 rsf.call pa EnsureDismounted
+100 rsf.call pc EnsureDismounted
+110 rsf.call s1 EyePositionForPlayer pa 0,0,0,1
+110 rsf.call s3 EyePositionForPlayer pc 0,0,0,1

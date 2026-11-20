@@ -121,6 +121,33 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles47 rider pose (2026-11-20; `vehicle/rider_pose.rs`, `entity/bounds_eyes.rs`):
+  - Parent seats (truth `mountSyncType`, not names: turret seats, PT boat, RHIB driver, rowboat
+    seats, tugboat; ParentAIOnly = steering wheel, SledSeatRear, StandingMounted50Cal for NPCs).
+    Scrap-heli/minicopter pilots and horses are RepositionPerFrame. Wire now as vanilla (decoder:
+    scratch `riderwire.py`, own-player Entities rows): mount = immediate send parented at the
+    seat-local stand pose, then local 0; dismount = an unparented still-mounted send first; the
+    rider sits at the seat origin, no position sends while parented. inv5-beartrap 50cal and
+    helispawn rowboat passenger match vanilla's rows exactly (pose, rot, unparent pos).
+  - MountPlayer's OverrideViewAngles (anchor rotation) ported; bone-hung seats (horse saddle,
+    bike) skipped: ours doesn't animate the bone (vanilla horse: anchor = horse yaw + 8.17,
+    upright; ours' static frame gives roll 270). Same root cause as known.txt V3.
+  - EyePositionForPlayer feeds eyes.position / worldMountedPosition (vectors vehicles-eyes),
+    except bone-hung seats (Parented bone != 0): those keep the old eye. Batch 110 found it:
+    alloweditems-crateuid-s7 #115 — craneoperator hangs on bone 3042214834; ours' unposed
+    frame put the eye > 3 m from the crane's fuel_storage, so PlayerLoot.Check cleared the
+    loot silently and the kill's LootableDoesntExist toast + updateloot went missing. Open: the AttackHeliGunnerSeat/BasicCar overrides; HandleMountedOnLoad on a disk load
+    (known.txt V4: a Parent rider's disk save lacks ParentInfo; the loader would need to rebuild
+    seat-local players). Live snapshots restore the rider from basePlayer.mounted.
+  - phase-terrainslice-s1 (accepted): acquaintance weight caps at 60 (+2 per sighting), so 30
+    sightings per pair, each a mugshot chance. Vanilla's B (23131) can't see C (24086) on the
+    50cal seat 24221 for 2 s (vanilla +22.37: all 3 IsVisibleSpecificLayers rays, B's eye to
+    C's centre/position/eye, false on mask 1218519041); ours sees it, caps early and loses
+    the last sightings' mugshots (anchor pose: 1 of 2 seen, 1 missing; seat origin: 2 of 2,
+    2 missing). The blocking collider: § Physics gaps.
+    Trace: scratch `contacts-trace.toml` (SetRelationship, UpdateAcquaintancesFor,
+    IsPlayerVisibleToUs, SetRelationship.WantsMugshot) via `RSF_REGRESS_SERVER=+rsf.trace`.
+
 - vehicles47 (branch fix-vehicles47 = fix-vehicles46 + master + per-frame group invoke):
   - Goal 0 cause: the group-invoke pin's wave losses (out/merge-wave/20261119-182153). Ours ran
     `update_network_groups` (the `UpdateNetworkGroup` invoke) in the 16 Hz Network pass, so every
@@ -851,6 +878,18 @@ or through `task rsre -- xref`, never whole.
   (`item_physics::gib`). veh27 r1: ours' gibs now have gibName/flags 4 as vanilla's (scores once
   fix-tool2-pin's burst pairing is in). event_world heli/bradley not re-run.
 - vehicles4's 2 lines (f658–659): physics; a ` gr=` IsGrounded column + pin would close them.
+
+## Physics gaps
+
+- Vanilla blocks line of sight to a PT boat 50cal rider that ours lets through (likely a bake
+  miss: PT boat / turret part colliders). Measured in phase-terrainslice-s1
+  (out/botfarm/hunt-9/s1, map 2000/2026): at vanilla +22.37 s, all three
+  `IsVisibleSpecificLayers` rays (mask 1218519041) from 23131's eye (702.662, 5.669, -678.32)
+  to the rider 24086 on InternalMountedDouble50CalTurretSeat 24221 are false: centre
+  (701.166, 5.307, -683.328), position (701.233, 4.41, -683.292), eye (700.972, 5.67, -683.789).
+  Ours' `IsPlayerVisibleToUs` returns true for the same pair (trace recipe: § Open, vehicles47 rider pose). Check: which
+  collider the probe's `ClosestPoint`/`IsVisibleSpecificLayers` hits there in a vanilla
+  `rsf.call` raycast, then whether colliders5.bin / the child-collider bake holds it.
 
 ## Probe recipe (short det capture, own clone)
 

@@ -233,6 +233,13 @@ fn owned_place(world: &World, g: &Group, owner: Option<Entity>) -> Option<(Strin
     Some((format!("/{root}{hierarchy}@{},{},{}", b(p.x), b(p.y), b(p.z)), net.id.0))
 }
 
+/// The census id of group `i`'s one-shot invokes (`census::CensusId`): its place's.
+pub(crate) fn census_id(world: &World, i: usize) -> Option<crate::determinism::census::CensusId> {
+    let l = world.get_resource::<SpawnGroups>()?.live.get(i)?;
+    let place = owned_place(world, &l.def, l.owner).map_or_else(|| l.def.place.clone(), |p| p.0);
+    Some(crate::determinism::census::CensusId(crate::determinism::census::place_id(&place)))
+}
+
 /// The spawn-group half of an entity's DestroyShared (a dwelling's own groups).
 pub fn on_destroy(world: &mut World, e: Entity) {
     members::retire(world, e);

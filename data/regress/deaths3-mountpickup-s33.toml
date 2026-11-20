@@ -23,11 +23,11 @@ console = false
 "window.sav" = "36bac9277e56d82950126884973011c7c01a15de8edb55350a273b8fb05dd9b8"
 
 [expect]
-max_differ = 39
+max_differ = 38
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1446
-max_state_diffs = 89
+max_state_diffs = 88
 absent = [
     "ConsoleCommand missing destroy mortar.entity @ -: -",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -43,6 +43,7 @@ absent = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     'ConsoleCommand extra destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -58,7 +59,6 @@ causes = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",

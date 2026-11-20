@@ -2,7 +2,7 @@
 
 use crate::base;
 use crate::graph::{Io, IoType, ON};
-use crate::liquid::{DEDUCT_FUEL, get_liquid_item, is_liquid, l, lm, remove_item};
+use crate::liquid::{DEDUCT_FUEL, get_liquid_item, has_liquid_item, is_liquid, l, lm, remove_item};
 use crate::trace::traced;
 use crate::{fluid, virt};
 
@@ -70,6 +70,9 @@ fn calculate_drain(io: &mut Io, me: u64, ent: u64, from: [f32; 3], depth: i32, a
 /// port: LiquidContainer.DeductFuel
 pub fn deduct_fuel(io: &mut Io, id: u64) {
     traced(io, "LiquidContainer.DeductFuel", Some(id), Vec::new, |io| {
+        if !has_liquid_item(io, id) {
+            return;
+        }
         let x = lm(io, id);
         let drain = x.current_drain_amount;
         let Some(i) = x.item.as_mut() else { return };

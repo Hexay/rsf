@@ -1,0 +1,32 @@
+# Door push boxes (docs/server/BASE.md § Doors; RSF_SCENARIO, tools/tap/src/Scenario.cs): a garage
+# door d1 (yaw 90: its plane spans world x) opens, a mounted car c1 drives into its doorway and stops,
+# the door closes onto it: the push box on the descending bottom edge (on 10 %..80 % of
+# closeAnimLength) takes the car, Door.OnObjects reverses the door (OnDoorInterrupted). The car backs
+# out, the door closes clean. d2 the same with an unmounted car c2 parked in the doorway. d3 a wooden
+# door (checkPhysBoxesOnOpen: the dot check) with a car c3 at its leaf, opened and closed.
+# Capture: SYSTEM=doorpush FRAMES=800 PROBES=data/vector-probes/doorpush.toml tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+32 server.stability false
+32 rsf.spawn d1 assets/prefabs/building/wall.frame.garagedoor/wall.frame.garagedoor.prefab -50 -30 90
+32 rsf.spawn d2 assets/prefabs/building/wall.frame.garagedoor/wall.frame.garagedoor.prefab -30 -30 90
+32 rsf.spawn d3 assets/prefabs/building/door.hinged/door.hinged.wood.prefab -10 -30
+32 rsf.spawn c1 assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab -50 -37
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -51.5 -36
+32 rsf.fuel c1 50
+64 rsf.call d1 SetOpen true
+64 rsf.call d2 SetOpen true
+64 rsf.call c1 AttemptMount pl1 False
+96-179/1 rsf.input pl1 -
+180-215/1 rsf.input pl1 FORWARD
+216-223/1 rsf.input pl1 BACKWARD
+224-399/1 rsf.input pl1 -
+200 rsf.spawn c2 assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab -30 -30
+200 rsf.spawn c3 assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab -10 -31.6
+260 rsf.call d1 SetOpen false
+260 rsf.call d2 SetOpen false
+300 rsf.call d3 SetOpen true
+400-459/1 rsf.input pl1 BACKWARD
+460-519/1 rsf.input pl1 -
+480 rsf.call d3 SetOpen false
+520 rsf.call d1 SetOpen false
+800 rsf.end

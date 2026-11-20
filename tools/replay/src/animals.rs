@@ -11,6 +11,7 @@ use rsf_proto::generated::protobuf::{PlayerAttack, PlayerProjectileAttack};
 use serde::Serialize;
 
 use crate::plan::{Life, Plan};
+use crate::regroups::{self, Regroup};
 
 #[path = "animals_classify.rs"]
 mod classify;
@@ -43,6 +44,8 @@ pub struct Animal {
     pub start: Option<Step>,
     pub track: Vec<Step>,
     pub leaves: Vec<f64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub regroups: Vec<Regroup>,
     pub rpcs: Vec<Rpc>,
 }
 
@@ -203,6 +206,9 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                     }
                 }
             }
+            Packet::GroupChange(g) if in_life(p.t) => {
+                out.get_mut(&g.id).into_iter().for_each(|a| regroups::push(&mut a.regroups, p.t - t0, g.group));
+            }
             Packet::GroupLeave(g) => {
                 for (uid, s) in seen.iter_mut().filter(|(_, s)| s.group == g.0 && s.observed) {
                     s.observed = false;
@@ -283,6 +289,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
     }
     bites.sort_by(|a, b| a.t.total_cmp(&b.t));
     let mut pins: Vec<Animal> = out.into_values().collect();
+    pins.iter_mut().for_each(|a| a.leaves.retain(|&t| !regroups::switched(&a.regroups, t)));
     pins.sort_by_key(|a| a.uid);
     Animals { pins, bites }
 }

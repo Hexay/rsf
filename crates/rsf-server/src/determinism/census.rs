@@ -62,9 +62,9 @@ pub fn census_key(world: &bevy_ecs::world::World, method: &str, sender: bevy_ecs
     jitter_key(method, vanilla.or(own).unwrap_or(id))
 }
 
-/// A group's one-shot `SpawnInitial`s log id 0: [`log_lines`] keys them by place, so each runs
-/// in its own vanilla slot (`invoke_handler::visit_order`).
-const SPAWN_INITIAL: &[&str] = &["SpawnGroup.SpawnInitial", "NPCSpawner.SpawnInitial"];
+/// A group's one-shots (`SpawnInitial`, `LateSpawn`) log id 0: [`log_lines`] keys them by place,
+/// so each runs in its own vanilla slot (`invoke_handler::visit_order`).
+const PLACE_KEYED: &[&str] = &["SpawnGroup.SpawnInitial", "NPCSpawner.SpawnInitial", "NPCSpawner.LateSpawn"];
 
 /// The id vanilla's InvokeLog keys an unnetworked sender's invokes by ([`place_id`] of its place),
 /// where the action's own id is the start list's (its owner's net id).
@@ -267,7 +267,7 @@ pub fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
                 if owner == 0 && jitter && p[4] == "BaseAIBrain.TickMovement" {
                     orphans.push(i);
                 }
-                let by_place = jitter || SPAWN_INITIAL.contains(&p[4]);
+                let by_place = jitter || PLACE_KEYED.contains(&p[4]);
                 Some(owner).filter(|&o| o > 0 || !by_place).unwrap_or_else(|| place_id(&place(p)))
             }
             id => id,

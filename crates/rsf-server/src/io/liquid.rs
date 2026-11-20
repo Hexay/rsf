@@ -61,19 +61,20 @@ pub fn server_init(io: &mut rsf_io::graph::Io, id: u64, start: Slot) {
     if start.is_some() {
         rsf_io::liquid::set_item(io, id, start);
     }
-    let x = rsf_io::liquid::l(io, id);
-    if x.autofill_outputs && x.item.is_some() {
+    if rsf_io::liquid::l(io, id).autofill_outputs && rsf_io::liquid::has_liquid_item(io, id) {
         rsf_io::liquid_push::update_push_liquid_targets(io, id);
     }
 }
 
-/// The liquid nodes the last graph call changed, their dirty mark cleared.
-pub fn take_dirty(s: &mut IoState) -> Vec<(Entity, Slot)> {
+/// The liquid nodes the last graph call changed, their dirty mark cleared (`touched`: see flush.rs).
+pub fn take_dirty(s: &mut IoState, touched: &[u64]) -> Vec<(Entity, Slot)> {
     let mut out = Vec::new();
-    for n in s.io.nodes.values_mut() {
-        if let Kind::Liquid(x) = &mut n.kind
+    let dirty = |n: &rsf_io::graph::Node| matches!(&n.kind, Kind::Liquid(x) if x.dirty);
+    let ids: Vec<u64> = touched.iter().copied().filter(|id| s.io.nodes.get(id).is_some_and(dirty)).collect();
+    for id in ids {
+        if let Some(Kind::Liquid(x)) = s.io.nodes.get_mut(&id).map(|n| &mut n.kind)
             && std::mem::take(&mut x.dirty)
-            && let Some(&e) = s.ents.get(&n.id)
+            && let Some(&e) = s.ents.get(&id)
         {
             out.push((e, x.item.as_ref().map(|i| (i.short.clone(), i.amount))));
         }
@@ -157,12 +158,23 @@ pub fn refresh_water_level(world: &mut World, e: Entity, queue: bool) {
     }
 }
 
+/// The graph's liquid set to slot 0 as it stands, no callbacks (a vector's pre state).
+pub fn mirror(world: &mut World, e: Entity) {
+    let Some(id) = super::node_id(world, e) else { return };
+    let slot = slot0(world, e);
+    if let Some(n) = world.resource_mut::<IoState>().io.nodes.get_mut(&id)
+        && let Kind::Liquid(x) = &mut n.kind
+    {
+        x.item = slot.map(|(short, amount)| rsf_io::liquid::Item { short, amount, removing: false });
+    }
+}
+
 /// Per frame, before the IO queues: a container whose slot 0 changed outside the graph tells it.
 pub fn poll(world: &mut World) {
     let nodes: Vec<(u64, Entity, Slot)> = {
         let s = world.resource::<IoState>();
         s.io.nodes
-            .values()
+            .of(|k| matches!(k, Kind::Liquid(_)))
             .filter_map(|n| match &n.kind {
                 Kind::Liquid(x) if !x.item.as_ref().is_some_and(|i| i.removing) => {
                     Some((n.id, *s.ents.get(&n.id)?, x.item.as_ref().map(|i| (i.short.clone(), i.amount))))

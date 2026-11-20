@@ -11,7 +11,7 @@ use crate::deployable::signs::state;
 pub fn poll(world: &mut World) {
     let list: Vec<(u64, Entity)> = {
         let s = world.resource::<IoState>();
-        s.io.nodes.values().filter(|n| matches!(n.kind, Kind::Neon(_))).filter_map(|n| Some((n.id, *s.ents.get(&n.id)?))).collect()
+        s.io.nodes.of(|k| matches!(k, Kind::Neon(_))).filter_map(|n| Some((n.id, *s.ents.get(&n.id)?))).collect()
     };
     for (id, e) in list {
         let Some(s) = state::current(world, e) else { continue };

@@ -109,6 +109,9 @@ pub struct DefaultNavBuilding;
 pub fn invoke_late_spawn(world: &mut World, i: usize, delay: f32) {
     let sender = world.query::<(Entity, &GroupSender)>().iter(world).find(|(_, g)| g.0 == i).map(|(e, _)| e);
     let sender = sender.unwrap_or_else(|| world.spawn(GroupSender(i)).id());
+    if let Some(c) = crate::spawn_group::census_id(world, i) {
+        world.entity_mut(sender).insert(c);
+    }
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
         h.queue_add(InvokeAction { key: Key { sender, method: LATE_SPAWN }, id: 0, initial: delay, repeat: -1.0, random: 0.0 });
     }

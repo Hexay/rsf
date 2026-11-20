@@ -9,6 +9,11 @@ use crate::vector::Json;
 
 fn set_mounted(w: &mut World, seat: Entity, v: &Json) -> Result<(), String> {
     let rider = crate::vector::net_entity(w, v)?;
+    seat_rider(w, seat, rider)
+}
+
+/// `seat`'s rider set to `rider`, seated where it stands, without `MountPlayer`'s side effects.
+pub(super) fn seat_rider(w: &mut World, seat: Entity, rider: Option<Entity>) -> Result<(), String> {
     if mounted_on(w, seat) == rider {
         return Ok(());
     }
@@ -23,6 +28,19 @@ fn set_mounted(w: &mut World, seat: Entity, v: &Json) -> Result<(), String> {
         w.entity_mut(seat).insert(Rider(p));
     }
     Ok(())
+}
+
+/// A live snapshot's rider (`BasePlayer.Load`'s `mounted.uid`: the player was seated when it was
+/// taken). TODO: a disk load's `HandleMountedOnLoad` (MountPlayer, `AllowSleeperMounting`).
+pub fn restore_rider(w: &mut World, player: Entity, mounted: u64) {
+    let live = w.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    let seat = w.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(mounted)).copied();
+    if let (true, Some(seat)) = (live && mounted != 0, seat)
+        && super::super::prefab(w, seat).is_some_and(|i| i.is("BaseMountable"))
+        && mounted_on(w, seat).is_none()
+    {
+        let _ = seat_rider(w, seat, Some(player));
+    }
 }
 
 crate::probe::inventory::submit! {

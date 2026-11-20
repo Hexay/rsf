@@ -44,7 +44,7 @@ pub fn settle(io: &mut Io) {
         io.clock.frame += 1;
         base::process_queue(io);
     }
-    for (id, n) in &mut io.nodes {
+    for (id, n) in io.nodes.iter_mut() {
         let Some(b) = before.get(id) else { continue };
         n.flags = b.flags;
         n.last_update_time = b.last_update_time;
