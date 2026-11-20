@@ -1,0 +1,8 @@
+# botfarm repro script (docs/net/REPRO.md): vehicles-gunpairing user 0's own action (hunt-1 s4,
+# window 5.172): standing at its spawn, then one `teleportpos` of ~900 m and standing (gatherfarm32:
+# vanilla's 7.458 pass leaves 335 with no enters, 0.108 s later 11 + 14). Up with
+# `--probes data/probes-subsplit.toml`.
+teleport 650 -725
+wait 8000
+teleport -10 -100
+wait 8000

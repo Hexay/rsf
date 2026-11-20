@@ -65,7 +65,10 @@ impl Bench {
         cfg.truth = truth;
         cfg.cfg_dir = None;
         // cargo test runs in the crate dir; the default data paths are root-relative
-        cfg.colliders = Some(root.join(crate::config::DEFAULT_COLLIDERS));
+        // a staged bake (its sidecars) before it is installed: RSF_VECTORS_COLLIDERS, else the gate's RSF_REGRESS_COLLIDERS
+        let staged = std::env::var_os("RSF_VECTORS_COLLIDERS").or_else(|| std::env::var_os("RSF_REGRESS_COLLIDERS"));
+        let colliders = staged.map_or_else(|| root.join(crate::config::DEFAULT_COLLIDERS), |p| root.join(p));
+        cfg.colliders = Some(colliders);
         cfg.building = Some(root.join(crate::config::DEFAULT_BUILDING));
         cfg.combat = Some(root.join(crate::config::DEFAULT_COMBAT));
         cfg.climate = root.join(crate::config::DEFAULT_CLIMATE);

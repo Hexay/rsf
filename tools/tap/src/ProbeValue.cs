@@ -26,6 +26,10 @@ namespace Rsf.Tap
                 || typeof(IAIPathNode).IsAssignableFrom(t) || t == typeof(Rust.Ai.AStarNode);
         }
 
+        /// A parameter type `args` records: IsSimple, plus hit colliders and bone transforms (not fields).
+        public static bool IsArg(Type t) =>
+            IsSimple(t) || typeof(Collider).IsAssignableFrom(t) || t == typeof(Transform);
+
         /// Follows `members` from `root`; null when any link is null, missing or throws. A `*` member
         /// maps the rest of the path over a collection (a list of results); an integer indexes one.
         public static object Walk(object root, string[] members, int from)
@@ -172,6 +176,20 @@ namespace Rsf.Tap
                     else sb.Append(net.ID.Value.ToString(CultureInfo.InvariantCulture));
                     return;
                 case BaseEntity.RPCMessage msg: Rpc(sb, msg); return;
+                // the hit collider (DoStick): its entity and world AABB (ours matches it to a baked part)
+                case Collider c:
+                    sb.Append("{\"entity\":");
+                    Append(sb, c.ToBaseEntity());
+                    sb.Append(",\"min\":");
+                    Append(sb, c.bounds.min);
+                    sb.Append(",\"max\":");
+                    Append(sb, c.bounds.max);
+                    sb.Append('}');
+                    return;
+                // a bone transform (FindBoneID): as its GameObject's collider, null without one
+                case Transform t:
+                    Append(sb, t.GetComponent<Collider>());
+                    return;
                 case Enum e: sb.Append(Convert.ToInt64(e, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)); return;
                 case ulong u: sb.Append(u.ToString(CultureInfo.InvariantCulture)); return;
                 // Gen1 AI scene objects (no net id): identity + what the brain reads off them.

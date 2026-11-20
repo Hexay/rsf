@@ -1064,3 +1064,23 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
   35846 101→248 of 272), the 22 pass, deaths-npchits-s14 32.
 - Harness: a rider's `basePlayer.mounted` isn't compared when its seat isn't a vector node
   (`vector::unbuildable_leaves`; the bench can't seat it).
+
+# fix-gatherfarm32 (2026-11-20): subscription pass drift — gate measured, split parked
+
+Branch off master, merged cc14a888 (gf31 = batch 128). Scratch gf30/ (members.py, sentids.py,
+chain.py, *.sh); copies out/gf32/{farport,h1port,h1port2,h1port6,gp}.
+- sub_passes (961b2a86): frames chain send to send, not from the burst's first send (a 7 ms
+  emission was several pinned passes). gunpairing pins: user 0 126→90 (ours 81). A/B vs master
+  cc14a888, 10 entries (gunpairing, combat-kill-s3, siege-wire-s4, sja2-firespread-s35,
+  inv5-beartrap-s31, phase-terrainslice-s1, netvis-reconnect, join-metab-alive, frames-siege-r2,
+  mortar-r12): all numbers equal (pinned_tie only decides ties).
+  Limit: no gap rule is right — a 6-player pass pauses 15 ms mid-emission (h1port6 conn 63249 at
+  8.34, one gate call), high-prio → limited pass can be 8 ms. Chaining through Entities sends
+  merges the latter (chain.py): worse. Real fix = ClockTap `subs` records (TODO in sub_passes.rs).
+- `botfarm --save F.sav` (cabd587b): boot vanilla from a window.sav (.map beside, bigmap name).
+- Gate mechanism, measured: docs/net/REPLAY.md § Groups. Ours' loop (`entity/network.rs`) matches.
+- Parked: vehicles-gunpairing user 0 7.458 L335 E0 → 7.566 L11 E14 (ours 7.455 L346 E13, then one
+  pass behind). Only action = `teleportpos -10,31.3,-100` at 5.172, Ticks steady. Decompile: the
+  GroupLeave sources are the static gate, RoomOcclusionDelivery (server.occlusion 0) and
+  spectate's InvalidateSubscriptions; a 2nd pass < 1 s needs IsReceivingSnapshot. Repros
+  (bigmap; hunt-1 save with 1 and 6 bots, same action) never split. Don't pin it.

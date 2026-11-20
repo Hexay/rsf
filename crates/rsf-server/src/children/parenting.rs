@@ -103,7 +103,7 @@ fn send_children_network_update(world: &mut World, e: Entity, group: u32, immedi
 
 /// The bone `SetParent` attaches to and its pose in the parent's root space (truth bones.json):
 /// 0 or a model-less parent is the root itself.
-fn bone_pose(world: &mut World, parent: Entity, bone: u32) -> (u32, Pose) {
+pub(crate) fn bone_pose(world: &mut World, parent: Entity, bone: u32) -> (u32, Pose) {
     let root = Pose { pos: PVec3::ZERO, rot: rsf_physics::Quat::IDENTITY };
     let Some(prefab) = world.get::<Networkable>(parent).map(|n| n.prefab_id).filter(|_| bone != 0) else { return (bone, root) };
     crate::truth::bones::get(world).0.get(&prefab).map_or((bone, root), |m| m.find(bone))

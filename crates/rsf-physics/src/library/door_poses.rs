@@ -79,7 +79,15 @@ fn read(text: &str) -> io::Result<HashMap<u32, Vec<DumpCollider>>> {
     Ok(out)
 }
 
-fn collider(c: &Value) -> Option<DumpCollider> {
+impl DumpCollider {
+    /// The bake's part with this key, layer and shape.
+    pub(super) fn is(&self, key: &Key, part: &Part) -> bool {
+        &self.key == key && self.layer == part.layer && same_shape(&self.shape, &part.shape)
+    }
+}
+
+/// A dumped collider record (`DoorPoseDump.Collider`); `states` optional.
+pub(super) fn collider(c: &Value) -> Option<DumpCollider> {
     let f = |k: &str| c[k].as_f64().map(|x| x as f32);
     let shape = match c["type"].as_str()? {
         "BoxCollider" => Shape::Box(vec(&c["center"])?, vec(&c["size"])?),
@@ -157,7 +165,7 @@ pub(super) fn attach(
 fn pair(parts: &[Part], keys: &[Key], dump: &[DumpCollider]) -> (Vec<DoorPose>, usize) {
     let (mut poses, mut paired) = (Vec::new(), 0);
     for (i, (part, key)) in parts.iter().zip(keys).enumerate() {
-        let Some(c) = dump.iter().find(|c| &c.key == key && c.layer == part.layer && same_shape(&c.shape, &part.shape)) else {
+        let Some(c) = dump.iter().find(|c| c.is(key, part)) else {
             continue;
         };
         paired += 1;
