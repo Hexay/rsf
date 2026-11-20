@@ -32,10 +32,12 @@ pub struct DrawnVariance(pub f32);
 
 #[crate::probe::hit]
 /// port: DecayEntity.ServerInit's `decayVariance = Random.Range(0.95, 1)`, before the subclasses'
-/// ServerInit (loot): under lockstep, for a DecayEntity not loaded from the save.
+/// ServerInit (loot): under lockstep or a fresh boot's pinned fill, for a DecayEntity not loaded
+/// from the save.
 pub fn draw_variance(world: &mut World, e: Entity) {
     let decay = world.get::<Networkable>(e).and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id)).is_some_and(|i| i.is("DecayEntity"));
-    if !decay || !world.contains_resource::<crate::rand::shared::Shared>() || world.get::<crate::entity::saved::Disk>(e).is_some() {
+    let drawn = world.contains_resource::<crate::rand::shared::Shared>() || crate::rand::nested_open(world);
+    if !decay || !drawn || world.get::<crate::entity::saved::Disk>(e).is_some() {
         return;
     }
     let v = crate::rand::unpinned_range(world, "DecayEntity.ServerInit", 0.95, 1.0);
