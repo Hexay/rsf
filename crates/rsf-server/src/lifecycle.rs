@@ -15,6 +15,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::gather::resource::server_init(world, e);
     crate::combat::hurt::server_init(world, e);
     crate::animal::corpse::server_init(world, e);
+    crate::animal::swimming::server_init(world, e);
     crate::combat::drop_container::server_init(world, e);
     crate::entity::tree_spawn::on_tree_spawned(world, e);
     crate::loot::server_init(world, e);
