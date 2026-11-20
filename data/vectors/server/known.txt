@@ -172,3 +172,9 @@ BaseVehicle.GetDriver server-vehicles-base#4854 # V3
 BaseVehicle.GetDriver server-vehicles-base#4858 # V3
 BaseVehicle.GetDriver server-vehicles-base#4860 # V3
 BaseVehicle.GetPlayerDamageInitiator server-vehicles-base#51922 # V3
+# M1: the bench has no physics (vector::Bench, content.physics None), so every ValidateSourcePosition
+# raycast misses and ours kills the source; the fresh boot checks SpawnSources (kills 4/4, spawndiff)
+MetalDetectorSource.SpawnSources metal-detector#2 # M1
+MetalDetectorSource.SpawnSources metal-detector#4 # M1
+# M2: the tap records a killed node's post id as null, so check::compare never pairs it (reads it as kept)
+MetalDetectorSource.SpawnSources metal-detector#3 # M2

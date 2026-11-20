@@ -960,8 +960,26 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   - f320's 29 NPCSpawner.LateSpawn ran in ours' queue order: they log id 0 like SpawnInitial, so
     they're place-keyed too (`census::PLACE_KEYED`), and `deep_sea_nav::invoke_late_spawn`'s sender
     carries `spawn_group::census_id`.
-- Next: kills, vanilla 4 / ours 1 — MetalDetectorSource.KillIfNoSources at f28/f35/f36 (2665, 2659,
-  2667); ours lacks MetalDetectorSource's SpawnSources/Timeout invokes (35 each in vanilla's list).
+- Kills 4/4 (2665, 2659, 2667 by KillIfNoSources at vanilla f28/f35/f36): a fresh boot has no
+  InvokeHandler during the fill, so every invoke queued there went nowhere. `determinism::boot_queue`
+  holds them from `boot_world` until `start_invokes`, which carries every one TABLE lacks, keyed
+  by `determinism::place::entity_place` (scene name / `#id` / prefab path, as boot_invokes). The
+  70 MetalDetectorSource dues already equalled vanilla's (det-invokereg, out/npc55/vfresh7 with
+  the MetalDetectorSource sites): SubFill's nested pin supplies the draws. Now in the start list
+  as vanilla's (mds5 vs vfresh6 det-invokes frame 0): JunkPile.TimeOut/KillIfOnSleepingBag ×33
+  (actions unported: no-ops), NPCPlayer.EquipTest/ServerThink_Internal ×5 (the map NPCs and a
+  scarecrow; before, they never thought under lockstep).
+- Next: invokes registered after `install_start_invokes` but before the start frame
+  (`initial_spawn`, `create_important_entities`: TrainCar.UpdateClients/DecayTick ×2 and the
+  rest of start-list "only vanilla") go through `queue_add` with due = initial; the tap puts them
+  in the frame-0 list (repeats at phase × repeat). Normalize them too; the LateSpawn one-shots
+  (matched by 116ca93a) keep due = initial either way. Also ours-only BasePlayer.OfflineMetabolism
+  ×5 on a fresh boot's NPCs (TABLE's loaded-asleep row), and the scarecrow 2648's start y
+  (ours 0x41756162, vanilla 0x4171dc43).
+- MetalDetectorSource vectors: data/vector-probes/metal-detector.toml (hand-written; probes-gen
+  misses the auto-property fields `<SpawnRadius>k__BackingField`/`<SpawnLocations>k__BackingField`,
+  which its packet reads only through the getters), scenario data/scenarios/metal-detector.txt,
+  data/vectors/server/metal-detector/ (ServerInit ×2, SpawnSources ×3: 3 spots, killed, re-run).
 - Truth: npc55g installed in out/truth/26139947 (batch 99); no overlay needed (installed run = same).
 - SubFill calls still short of vanilla (ids unaffected): 0 (1102/1106), 55 (16/17), 60 (21/22), 62 (34/35).
 - Next divergence, post-boot f30: vanilla 3487 fishing_rod.entity, then f32 paddle/fishing_rod

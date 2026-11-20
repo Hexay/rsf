@@ -2,6 +2,8 @@
 //! short delay it picks 2–4 buried sub-source spots around itself and dies when none is valid.
 //! TODO: Save's spawn locations, RemoveSource (digging a spot up).
 
+mod watch;
+
 use bevy_ecs::prelude::*;
 
 use crate::entity::invoke_handler::invoke_randomized;
@@ -37,6 +39,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     // Gotcha: vanilla sets it before Spawn's UpdateNetworkGroup, so no subscriber gets a destroy.
     world.entity_mut(e).insert(crate::entity::saved::LimitNetworking);
+    // the setter's UpdateNetworkGroup: limited → limbo (not spawned yet, so no group change sent)
+    crate::entity::groups::switch_group(world, e, crate::entity::visibility::LIMBO_GROUP);
     let radius = crate::rand::unpinned_range(world, "MetalDetectorSource.ServerInit", RADIUS.0, RADIUS.1);
     world.entity_mut(e).insert(MetalDetectorSource { radius, locations: Vec::new() });
     reset_timeout(world, e);
@@ -47,6 +51,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 /// port: MetalDetectorSource.ResetTimeout
 fn reset_timeout(world: &mut World, e: Entity) {
+    crate::entity::invoke_handler::cancel_invoke(world, e, "MetalDetectorSource.Timeout");
     let t = TIMEOUT * crate::rand::unpinned_range(world, "MetalDetectorSource.ResetTimeout", 0.8, 1.2);
     invoke_randomized(world, e, "MetalDetectorSource.Timeout", t, -1.0, 0.0);
 }
@@ -66,6 +71,8 @@ pub fn spawn_sources(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(s);
     if none {
         kill::kill(world, e);
+    } else {
+        world.entity_mut(e).insert(crate::entity::NetworkDirty);
     }
 }
 
