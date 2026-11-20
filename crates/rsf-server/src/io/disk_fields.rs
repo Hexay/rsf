@@ -43,6 +43,7 @@ pub fn load_kind(world: &World, e: Entity, kind: &mut Kind) {
                 w.rotate_progress = s.radius;
             }
         }
+        Kind::Tank(x) => x.pressure = super::tank::saved_pressure(world, e),
         Kind::Sprinkler(s) => {
             if let Some(t) = r.sprinkler.as_ref().map(|s| s.current_fuel_type) {
                 s.fuel_type = world.resource::<crate::truth::ItemDefinitions>().get(t).map(|d| d.shortname.clone());
