@@ -67,7 +67,7 @@ struct Full {
     #[serde(default)]
     subscription_passes_by_user: HashMap<String, Vec<f64>>,
     #[serde(default)]
-    group_invokes_by_user: HashMap<String, [f64; 2]>,
+    group_invokes_by_user: HashMap<String, Vec<[f64; 2]>>,
     #[serde(default)]
     npcs: Vec<crate::npc::pins::NpcPin>,
     #[serde(default)]
@@ -148,8 +148,9 @@ pub struct SpawnPins {
     /// Per userid, the frames (pins' clock) vanilla's limited subscription passes sent in
     /// (tools/replay `sub_passes.rs`; `entity::network::update_subscriptions_of`'s tie).
     pub subscription_passes: HashMap<u64, Vec<f64>>,
-    /// Per userid, `[join, run]` of its pending group invoke on the pins' clock (`entity::group_pins`).
-    pub group_invokes: HashMap<u64, [f64; 2]>,
+    /// Per userid, each session's `[join, run]` of its pending group invoke on the pins' clock, in
+    /// join order (`entity::group_pins`).
+    pub group_invokes: HashMap<u64, Vec<[f64; 2]>>,
     /// The recording's player-type NPCs (`crate::npc`), taken by `animal::puppet::init`.
     pub npcs: Vec<crate::npc::pins::NpcPin>,
     /// A time (pins' clock) vanilla's `RelationshipManager.SendRelationships` ran (`notify::contacts`).
