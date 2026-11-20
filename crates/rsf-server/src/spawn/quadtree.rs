@@ -6,8 +6,10 @@ use super::SpawnRng;
 #[derive(Debug, Clone)]
 pub struct ByteQuadtree {
     size: usize,
-    /// `levels[0]` is the base map; `levels[i]` has side `size >> i`, row-major `y * side + x`.
-    levels: Vec<Vec<u32>>,
+    /// Level 0, kept as bytes (most of the tree: one per map cell).
+    base: Vec<u8>,
+    /// `upper[i - 1]` is level `i`, side `size >> i`, row-major `y * side + x`.
+    upper: Vec<Vec<u32>>,
 }
 
 /// `ByteQuadtree.Element`: cell `(x, y)` of `level` (0 = leaf).
@@ -24,12 +26,14 @@ impl ByteQuadtree {
     pub fn new(base: &[u8]) -> Self {
         let size = (base.len() as f32).sqrt().round() as usize;
         let levels_n = (size.max(1) as f32).log2().max(0.0).round() as usize + 1;
-        let mut levels = vec![base.iter().map(|&b| u32::from(b)).collect::<Vec<_>>()];
+        let mut upper: Vec<Vec<u32>> = Vec::with_capacity(levels_n.saturating_sub(1));
         for i in 1..levels_n {
             let side = 1usize << (levels_n - i - 1);
-            let prev = &levels[i - 1];
             let prev_side = if i == 1 { size } else { side * 2 };
-            let at = |x: usize, y: usize| prev.get(y * prev_side + x).copied().unwrap_or(0);
+            let at = |x: usize, y: usize| match upper.last() {
+                None => base.get(y * prev_side + x).map_or(0, |&b| u32::from(b)),
+                Some(prev) => prev.get(y * prev_side + x).copied().unwrap_or(0),
+            };
             let mut level = vec![0; side * side];
             for y in 0..side {
                 for x in 0..side {
@@ -39,9 +43,13 @@ impl ByteQuadtree {
                         + at(2 * x + 1, 2 * y + 1);
                 }
             }
-            levels.push(level);
+            upper.push(level);
         }
-        Self { size, levels }
+        Self { size, base: base.to_vec(), upper }
+    }
+
+    fn levels(&self) -> usize {
+        self.upper.len() + 1
     }
 
     pub fn size(&self) -> usize {
@@ -52,7 +60,7 @@ impl ByteQuadtree {
         Node {
             x: 0,
             y: 0,
-            level: self.levels.len() - 1,
+            level: self.levels() - 1,
         }
     }
 
@@ -62,15 +70,16 @@ impl ByteQuadtree {
         if level == 0 {
             self.size
         } else {
-            1 << (self.levels.len() - level - 1)
+            1 << (self.levels() - level - 1)
         }
     }
 
     pub fn value(&self, n: Node) -> u32 {
-        self.levels[n.level]
-            .get(n.y * self.side(n.level) + n.x)
-            .copied()
-            .unwrap_or(0)
+        let i = n.y * self.side(n.level) + n.x;
+        match n.level {
+            0 => self.base.get(i).map_or(0, |&b| u32::from(b)),
+            l => self.upper[l - 1].get(i).copied().unwrap_or(0),
+        }
     }
 
     /// port: ByteQuadtree.Element.RandChild — an all-zero parent yields child 4 (NaN compares).

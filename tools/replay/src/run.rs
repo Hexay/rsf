@@ -100,9 +100,9 @@ pub fn run(sink: &LogSink) -> Result<bool, String> {
         let pins = a.get("pins") != Some("false");
         let replies = a.get("console").is_some();
         let probes = probes.as_ref();
-        let cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes, aim: &aim, clocks: &clocks, wall: &wall };
+        let mut cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes, aim: &aim, clocks, wall: &wall };
         let save_end = a.get("save-end").map(|p| (Path::new(p), a.get("save-mark")));
-        return multi::run(&cx, &recs, &marks, &rand, &multi::Selection { which, from, to, until, save_end });
+        return multi::run(&mut cx, &recs, &marks, &rand, &multi::Selection { which, from, to, until, save_end });
     }
     if a.get("save-end").is_some() {
         return Err("--save-end needs a marker window or several sessions".into());
