@@ -126,6 +126,25 @@ pub struct RecentDrivers(VecDeque<Entity>);
 
 const CLEAR_RECENT_DRIVER_DELAY: f32 = 3.0;
 
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "recentDrivers",
+        read: |w, e| {
+            let is = super::prefab(w, e).is_some_and(|i| i.is("BaseVehicle"));
+            is.then(|| {
+                let ids: Vec<serde_json::Value> = w.get::<RecentDrivers>(e).map(|r| r.0.iter().map(|&p| crate::probe::V::ent(w, p).json()).collect()).unwrap_or_default();
+                crate::probe::V::Json(ids.into())
+            })
+        },
+        set: Some(|w, e, v| {
+            let ids = v.as_array().ok_or_else(|| format!("not a list: {v}"))?;
+            let ps = ids.iter().map(|x| crate::vector::net_entity(w, x)?.ok_or_else(|| "null driver".to_string())).collect::<Result<VecDeque<_>, _>>()?;
+            w.entity_mut(e).insert(RecentDrivers(ps));
+            Ok(())
+        }),
+    }
+}
+
 /// port: BaseVehicle.PlayerDismounted — any rider, driver or not.
 #[crate::probe::hit]
 pub fn player_dismounted(world: &mut World, v: Entity, player: Entity) {

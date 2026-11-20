@@ -26,6 +26,11 @@ impl Default for OwnerEntry {
     }
 }
 
+/// `creatorEntity`.
+pub fn creator(world: &World, v: Entity) -> Option<Entity> {
+    world.get::<OwnerEntry>(v).and_then(|o| o.creator)
+}
+
 /// port: BaseVehicle.SetupOwner — no `BaseGameMode` in ours: `Locked` always on (sent).
 /// `OwnerID` goes to the disk record (`ownerInfo`).
 #[crate::probe::hit]
