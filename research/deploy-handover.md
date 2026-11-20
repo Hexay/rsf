@@ -67,8 +67,19 @@ Pushed f9e81d53 (landed on master, batch 70).
   GetMostRevenueGeneratingItems/GetPeakSaleHourTimestamp + customers (`rsf-deploy
   vending/history.rs`, LINQ stable order, checked sums → kick). InstallDefaultSellOrders tagged.
 - Vector-Skip: CanAcceptItem, CanMoveItemsFrom, GetEntriesProto (see commit); unit tests
-  instead. Regress clocks2-vending-r1 0, inventory-openlootpanel 165, netids-containers-s30 45,
+  instead. Follow-up (main): once harness3 lands (records return values), capture
+  GetEntriesProto vectors and drop its skip. Regress clocks2-vending-r1 0, inventory-openlootpanel 165, netids-containers-s30 45,
   clocks-s5 41, netvis-reconnect 71, antihack3-utf8tp-s8 32 (all pass).
+
+## Racks (checkpoint 5)
+- Queue: WeaponRack.SpawnLightSubEntities and HitchTrough.ServerInit's fresh spawn are the
+  children system's (truth templates, `children::spawn::spawn_for`). Ported: HitchTrough's
+  load path (`racks/trough.rs`: a loaded trough without a LiquidContainer child respawns it,
+  `children::spawn::spawn_class`), WeaponRack.ClearGridCellContentsRefs split out (rsf-deploy
+  grid.rs). TODO AttemptToHitch (hitching unmodelled). HeldEntity visibility,
+  SendUpdatedInventory, GetInheritedDropVelocity: shared core, left.
+- Regress pass: vehicles2-horseupdate 51, vehicles3-horsedecay 0, clocks-s5 41,
+  netids-containers-s30 45, clocks2-vending-r1 0, siege-wire-s1 47. rsf-deploy vectors 951/0.
 
 ## Deferred (signs)
 - `EntityFlag_ToggleNotify` wiring (IO child flag → OnFlagToggled; FlagTogglePhotoFrame flags):
