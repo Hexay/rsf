@@ -54,6 +54,22 @@ Pushed f9e81d53 (landed on master, batch 70).
 - rsf-farm vectors 679/0 fail; server 87 pass / 14 fail (turrets, repair, cargo — none farming).
 - Left: PlanterBox SplashableGrid hooks (registry), Climate.FindBlendParameters, DeepSeaManager.
 
+## Vending (checkpoint 4)
+- set_PendingItemId: a change goes out at once as `SyncVar` (var 0, NetOnly; vending auto-saves
+  none) — ours never sent it. Known order gap: vanilla's flag update precedes the SyncVar/RPC in
+  Set/ClearPendingOrder; ours applies flags after `with_machine` returns.
+- `vending_guard.rs`: purchasingPlayers (customer panel), PlayerStoppedLooting (empty flag,
+  pending order cleared, purchaser removed), CanAcceptItem at `loot::deposit::move_to_loot`,
+  CanMoveFrom at `loot::panel_move` (toast). Before: customers could put items in and take
+  stock out of any machine. TODO RentableShop intruder pass, other `ICanMoveFrom` types,
+  ItemCmd's CanMoveItemsFrom (drop from a loot panel).
+- Stats panels were answering empty: GetProto/GetRecentPurchases/GetBestSoldItems/
+  GetMostRevenueGeneratingItems/GetPeakSaleHourTimestamp + customers (`rsf-deploy
+  vending/history.rs`, LINQ stable order, checked sums → kick). InstallDefaultSellOrders tagged.
+- Vector-Skip: CanAcceptItem, CanMoveItemsFrom, GetEntriesProto (see commit); unit tests
+  instead. Regress clocks2-vending-r1 0, inventory-openlootpanel 165, netids-containers-s30 45,
+  clocks-s5 41, netvis-reconnect 71, antihack3-utf8tp-s8 32 (all pass).
+
 ## Deferred (signs)
 - `EntityFlag_ToggleNotify` wiring (IO child flag → OnFlagToggled; FlagTogglePhotoFrame flags):
   needs a hook on the child's network update with the component's flag mask; ~1 file.

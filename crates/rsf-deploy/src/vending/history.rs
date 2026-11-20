@@ -16,7 +16,7 @@ pub const MOST_REVENUE: i32 = 2;
 /// Purchases within `seconds` of `now`, newest first (stable on equal timestamps).
 fn within(history: &[PurchaseDetails], now: i32, seconds: i32, take: usize) -> Vec<PurchaseDetails> {
     let mut v: Vec<PurchaseDetails> = history.iter().filter(|p| now.wrapping_sub(p.timestamp) <= seconds).copied().collect();
-    v.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+    v.sort_by_key(|a| std::cmp::Reverse(a.timestamp));
     v.truncate(take);
     v
 }
@@ -52,7 +52,7 @@ pub fn get_best_sold_items(history: &[PurchaseDetails], now: i32, seconds: i32) 
         let f = g[0];
         out.push(PurchaseDetails { item_id: f.item_id, amount, price_id: 0, price: 0, timestamp: 0, item_is_bp: f.item_is_bp, price_is_bp: f.price_is_bp });
     }
-    out.sort_by(|a, b| b.amount.cmp(&a.amount));
+    out.sort_by_key(|a| std::cmp::Reverse(a.amount));
     out.truncate(MAX_RETURNED);
     Some(out)
 }
@@ -67,7 +67,7 @@ pub fn get_most_revenue_generating_items(history: &[PurchaseDetails], now: i32, 
         let f = g[0];
         out.push(PurchaseDetails { item_id: f.item_id, amount, price_id: f.price_id, price, timestamp: 0, item_is_bp: f.item_is_bp, price_is_bp: f.price_is_bp });
     }
-    out.sort_by(|a, b| b.price.cmp(&a.price));
+    out.sort_by_key(|a| std::cmp::Reverse(a.price));
     out.truncate(MAX_RETURNED);
     Some(out)
 }
@@ -114,16 +114,16 @@ mod tests {
     #[test]
     fn best_sold_sums_per_item_and_keeps_first_seen_order_on_ties() {
         let h = [p(1, 5, 9, 1, 1), p(2, 5, 9, 1, 2), p(1, 2, 8, 1, 3), p(3, 7, 9, 1, 4)];
-        let r: Vec<(i32, i32)> = get_best_sold_items(&h, 10, 100).unwrap().iter().map(|x| (x.item_id, x.amount)).collect();
+        let r = get_best_sold_items(&h, 10, 100).map(|v| v.iter().map(|x| (x.item_id, x.amount)).collect::<Vec<_>>());
         // newest first: 3, 1, 2, 1 → groups 3 (7), 1 (7), 2 (5)
-        assert_eq!(r, [(3, 7), (1, 7), (2, 5)]);
+        assert_eq!(r, Some(vec![(3, 7), (1, 7), (2, 5)]));
     }
 
     #[test]
     fn most_revenue_groups_by_price_item_too() {
         let h = [p(1, 1, 9, 10, 1), p(1, 1, 8, 30, 2), p(1, 1, 9, 10, 3)];
-        let r: Vec<(i32, i32)> = get_most_revenue_generating_items(&h, 10, 100).unwrap().iter().map(|x| (x.price_id, x.price)).collect();
-        assert_eq!(r, [(8, 30), (9, 20)]);
+        let r = get_most_revenue_generating_items(&h, 10, 100).map(|v| v.iter().map(|x| (x.price_id, x.price)).collect::<Vec<_>>());
+        assert_eq!(r, Some(vec![(8, 30), (9, 20)]));
     }
 
     #[test]
