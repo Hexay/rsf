@@ -72,9 +72,9 @@ pub fn defer(m: &mut Metabolism, t: f64, delta: f32, (clock, hour): (f64, Option
 /// Every frame, before the admitted players' metabolism: the deferred pinned ticks now due.
 pub fn run_deferred(world: &mut World) {
     let Some(clock) = crate::populate::pinned::clock(world) else { return };
-    let mut q = world.query::<(Entity, &Metabolism)>();
-    let mut due: Vec<(Entity, f32)> =
-        q.iter(world).filter_map(|(e, m)| m.deferred.filter(|d| d.0 <= clock).map(|d| (e, d.1))).collect();
+    let mut due: Vec<(Entity, f32)> = crate::entity::net_cached::with_query::<(Entity, &Metabolism), (), _>(world, |q, w| {
+        q.iter(w).filter_map(|(e, m)| m.deferred.filter(|d| d.0 <= clock).map(|d| (e, d.1))).collect()
+    });
     due.sort_unstable_by_key(|d| d.0);
     for (e, delta) in due {
         super::get_mut(world, e).deferred = None;
