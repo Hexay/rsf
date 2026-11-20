@@ -19,7 +19,7 @@ pub fn get(f: &str) -> Option<Job> {
         "SolarPanel.SunUpdate" => |io, env, id| ToVal::to_val(&solar::sun_update(io, env, id)),
         "ElectricWaterWheel.PowerUpdate" => |io, env, id| ToVal::to_val(&wheel::power_update(io, env, id)),
         "ElectricWaterWheel.WaterUpdate" => |io, env, id| ToVal::to_val(&wheel::water_update(io, env, id)),
-        "WaterCatcher.CollectWater" => |io, env, id| ToVal::to_val(&catcher::collect_water(io, env, id)),
+        "WaterCatcher.CollectWater" | "WaterTreatmentWaterCatcher.CollectWater" => |io, env, id| ToVal::to_val(&catcher::collect_water(io, env, id)),
         "ElectricWindmill.WindUpdate" => |io, env, id| ToVal::to_val(&windmill::wind_update(io, env, id)),
         "ElectricWindmill.AmIVisible" => |io, env, id| ToVal::to_val(&windmill::am_i_visible(io, env, id)),
         "HBHFSensor.UpdatePassthroughAmount" => |io, env, id| ToVal::to_val(&detector::update_passthrough_amount(io, env, id)),

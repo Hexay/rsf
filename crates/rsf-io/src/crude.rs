@@ -8,7 +8,7 @@ use crate::trace::{flag, traced};
 
 /// `LiquidContainerCrude.MaxStackSizeCrude`.
 pub const MAX_STACK_SIZE_CRUDE: i32 = 2000;
-/// `CrudeItem`.
+/// port: LiquidContainerCrude.get_CrudeItem — the definition, by shortname.
 pub const CRUDE: &str = "crude.oil";
 /// Host request after a crude item arrived: `item.LockUnlock(true)` on slot 0, and the
 /// container's `maxStackSize` mirrored.

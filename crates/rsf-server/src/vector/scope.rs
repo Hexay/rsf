@@ -139,10 +139,12 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
         }
     }
     let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
-    crate::persist::load::spawn_records(world, &records)?;
-    for n in v.pre.nodes.iter().filter(|n| n.save.is_some()) {
-        hold_rotation(world, n);
-    }
+    // held before ServerInit, which may cache the rotation (a crane's, a ship's)
+    crate::persist::load::spawn_records(world, &records, &mut |world| {
+        for n in v.pre.nodes.iter().filter(|n| n.save.is_some()) {
+            hold_rotation(world, n);
+        }
+    })?;
     for n in v.pre.nodes.iter().filter(|n| n.save.is_none()) {
         let Some(id) = n.id else { continue };
         if entity(world, id).is_some() {
