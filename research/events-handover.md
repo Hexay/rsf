@@ -475,7 +475,15 @@ Docs:
       (seats on bones, a container's Door) aren't posed in Unity's frame: 3 Door vectors are known.
   - H7 (22 heli vectors, 1-ulp rotation) was the same cause: the heli cached the save's Euler
     rotation before the bench held vanilla's quaternion. Fixed by `before_init`; removed from known.txt.
-  - Next: template children's world pose (the container Door), the dump-249 tower ulps;
+  - Template children's world pose (the 3 Door known vectors): tried and reverted (88e27cb5,
+    747006ff). In the bench a restored child's world rotation = parent world ∘ local,
+    with local = `Quaternion.Euler(saved angles)` or the children.json template's exact
+    quaternion (nearest def by local position; exact-position match misses the doors). Either way
+    the Door stays 1–2 ulps off vanilla. The same Field also mis-models vehicle seats/modules
+    (1 ulp, q vs −q sign flips) and bone-mounted saddles, so it stays SetParent-only. Open: how
+    Unity derives a live template child's world rotation; likely the stored world matrix, not
+    parent·local.
+  - Next: the Door/template-child pose question above, the dump-249 tower ulps;
     CH47 OnSpawnedHuman, deep sea TODOs, turret RC.
 
 ## World checks
