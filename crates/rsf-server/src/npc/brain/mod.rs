@@ -165,7 +165,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         let now = crate::determinism::start::time(world);
         let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
         let body = Body {
-            senses: Senses { p: class.prefab.senses, ..Default::default() },
+            senses: Senses { p: overrides::senses(world, e, class.prefab.senses), ..Default::default() },
             navigator: class.prefab.navigator.clone(),
             agent,
             bound,
