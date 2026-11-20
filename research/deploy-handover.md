@@ -27,6 +27,20 @@ racks, traps, ovens (task brief). Queue: `rsre queue 26139947 <system> --repo <w
   50, attacked-fireball 36, clocks-s5 52, inventory-openlootpanel 168, siege-wire-s4 89,
   netvis-reconnect 72, ai5-roam 0 — all at their ceilings, none moved.
 
+Pushed f9e81d53 (landed on master, batch 70).
+
+### Landmine hatchet divergence (checkpoint 2)
+- Not a trap port bug. Ours' second `TakeDamageHit` was a pinned "immortal bite" (animal 28852,
+  140 m off): `tools/replay/src/animals.rs` read vanilla's god-player hit from the landmine's
+  explosion as a bite after an unrelated montage. Fix: a hit in an explosion effect's frame is no
+  bite (`animals_classify.rs` `is_explosion`; Landmine/TimedExplosive.Explode run the effect right
+  before RadiusDamage). A distance gate was tried and fails: vanilla's god bot takes hits pinned as
+  bites with every montaging animal 50–250 m off (ai8-hunt worse 11>9); those belong to animals.
+- Regress: io-devices-s10 differ 1→0; ai12-hunt 11, ai8-hunt 9, ai9-bears 27, combat-bites-s4
+  144, combat6-bites-s25 33, ckpt-hunt-r2 2, inv5-beartrap-s31 55 — unchanged.
+- Tag splits in traps and doors only (main: leave the rest, the speed session rewrites them).
+- Doors: remaining queue is nav-gate/collider (npc/navbuild's), skipped by main's decision.
+
 ## Deferred (signs)
 - `EntityFlag_ToggleNotify` wiring (IO child flag → OnFlagToggled; FlagTogglePhotoFrame flags):
   needs a hook on the child's network update with the component's flag mask; ~1 file.
