@@ -105,7 +105,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     let fresh = boots_fresh(world);
     if fresh {
         crate::populate::initial_fill(world);
-        create_important_entities(world);
+        super::important::create_important_entities(world);
     }
     // the piles' Awake draws are load-time: before the shared stream, and before tick::install
     crate::spawn_group::junk::install(world);
@@ -146,7 +146,7 @@ pub fn install_free(world: &mut World) {
     crate::spawn_group::tick::install(world);
     if fresh {
         crate::spawn_group::tick::initial_spawn(world);
-        create_important_entities(world);
+        super::important::create_important_entities(world);
     }
 }
 
@@ -158,14 +158,6 @@ fn fresh_world(world: &World) -> bool {
 pub fn boots_fresh(world: &World) -> bool {
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
     fresh_world(world) && !pins.is_some_and(|p| p.pins_world() || p.live_save)
-}
-
-/// port: ServerMgr.CreateImportantEntities, the ones ours has (net_global, then the powergrid
-/// manager with its powerline access points): after InitialSpawn on a fresh world.
-#[crate::probe::hit]
-pub fn create_important_entities(world: &mut World) {
-    crate::entity::global::create_if_missing(world);
-    crate::io::grid_spawn::create_for_fresh_world(world);
 }
 
 /// `TOD_Time.timeFraction` at the det run's start (det.jsonl start record `todfrac`, f32 bits).

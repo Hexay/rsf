@@ -22,7 +22,7 @@ pub(crate) fn fill_loot(world: &mut World, t: &LootTable, c: &mut ItemContainer,
         spawn_slots(world, &t.slots, c, site, "LootContainer.FillLoot");
     } else if let Some(d) = &t.definition {
         for _ in 0..t.max_definitions_to_spawn {
-            spawn_into(world, d, c);
+            spawn_into_outer(world, d, c);
         }
     }
 }
@@ -32,10 +32,15 @@ fn spawn_slots(world: &mut World, slots: &[LootSlot], c: &mut ItemContainer, sit
     for slot in slots {
         for _ in 0..slot.number_to_spawn {
             if rand::range_as(world, site, key, 0.0, 1.0) <= slot.probability {
-                spawn_into(world, &slot.definition, c);
+                spawn_into_outer(world, &slot.definition, c);
             }
         }
     }
+}
+
+/// A top-level `SpawnIntoContainer`: one vanilla call (`rand::with_span`).
+fn spawn_into_outer(world: &mut World, spawn: &crate::truth::loot::LootSpawn, c: &mut ItemContainer) {
+    rand::with_span(world, super::SPAWN_INTO, |world| spawn_into(world, spawn, c));
 }
 
 /// port: ScarecrowNPC.ApplyLoot (`site`, their census key) — `LootSpawnSlots`, then a
