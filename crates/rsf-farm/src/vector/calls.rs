@@ -61,6 +61,12 @@ macro_rules! table {
 
 table! {
     "GrowableEntity.RunUpdate" => |fm, env, t, a| growth::run_update(fm, env, this_g(t, fm)?);
+    "GrowableEntity.SunRaycast" => |fm, env, t, a| {
+        if a.contains_key("checkPosition") {
+            return Err("SunRaycast(Vector3) is the engine raycast".into());
+        }
+        exposure::sun_raycast(fm, env, this_g(t, fm)?)
+    };
     "GrowableEntity.CalculateQualities" => |fm, env, t, a| quality::calculate_qualities(fm, env, this_g(t, fm)?, boolean(a, "firstTime")?, boolean(a, "forceArtificialLightUpdates")?, boolean(a, "forceArtificialTemperatureUpdates")?);
     "GrowableEntity.CalculateLightQuality" => |fm, env, t, a| quality::calculate_light_quality(fm, env, this_g(t, fm)?, boolean(a, "forceArtificalUpdate")?);
     "GrowableEntity.CalculateWaterQuality" => |fm, env, t, a| quality::calculate_water_quality(fm, env, this_g(t, fm)?);

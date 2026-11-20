@@ -10,9 +10,23 @@ pub fn clear_pending_order(env: &mut dyn VendingEnv, m: &mut Machine) {
         env.cancel_invoke(m.id, "CompletePendingOrder");
         m.pending = Pending::default();
         m.set(RESERVED10, false);
-        m.pending_item_id = 0;
+        set_pending_item_id(env, m, 0);
         env.client_rpc(m.id, "CLIENT_CancelVendingSounds", None);
     })
+}
+
+/// port: VendingMachine.set_PendingItemId — a changed value is sent at once (`SV_SyncVarSend`;
+/// network only: VendingMachine auto-saves no sync vars).
+pub fn set_pending_item_id(env: &mut dyn VendingEnv, m: &mut Machine, value: i32) {
+    if m.pending_item_id != value {
+        m.pending_item_id = value;
+        env.send_pending_item_id(m.id, value);
+    }
+}
+
+/// port: VendingMachine.InstallDefaultSellOrders — a new, empty order list.
+pub fn install_default_sell_orders(m: &mut Machine) {
+    m.orders = Vec::new();
 }
 
 /// port: VendingMachine.GetBuyDuration (InvisibleVendingMachine: 0.5 s).
@@ -25,8 +39,8 @@ pub fn buy_duration(m: &Machine) -> f32 {
 pub fn set_pending_order(env: &mut dyn VendingEnv, m: &mut Machine, buyer: u64, index: i32, transactions: i32) -> bool {
     clear_pending_order(env, m);
     let Some(item) = usize::try_from(index).ok().and_then(|i| m.orders.get(i)).map(|o| o.item_to_sell_id) else { return false };
-    m.pending_item_id = item;
-    m.pending = Pending { player: Some(buyer), sell_order_id: index, transactions };
+    set_pending_item_id(env, m, item);
+    m.pending =Pending { player: Some(buyer), sell_order_id: index, transactions };
     m.set(RESERVED10, true);
     if !m.invisible {
         env.client_rpc(m.id, "CLIENT_StartVendingSounds", Some(index));
