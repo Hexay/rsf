@@ -64,7 +64,7 @@ fn tap_run(cfg: &Config, dir: &Path, stop: &Path) -> Command {
         .env("LOOPBACK_AUTH", "1")
         .env("RCON_PASSWORD", RCON_PASSWORD)
         .env("OWNERS", owners.join(","));
-    if let Some(s) = cfg.world.save {
+    if let Some(s) = cfg.boot_save() {
         c.env("SAVE", s);
     }
     if let Some(p) = &cfg.probes {
@@ -77,7 +77,7 @@ fn tap_run(cfg: &Config, dir: &Path, stop: &Path) -> Command {
 fn tap_run(cfg: &Config, dir: &Path, stop: &Path) -> Command {
     let owners: Vec<String> = cfg.ids().iter().map(|i| ps_quote(&i.to_string())).collect();
     let p = cfg.port;
-    let save = cfg.world.save.map(|s| format!(" -Save {}", ps_quote(s))).unwrap_or_default();
+    let save = cfg.boot_save().map(|s| format!(" -Save {}", ps_quote(&s.display().to_string()))).unwrap_or_default();
     pwsh(&format!(
         "& tools/tap-run.ps1 -ServerDir {} -CaptureSeconds {FOREVER} -TimeoutSeconds {FOREVER} -MaxMB {} -Relay $false \
          -StopFile {} -Seed {} -Size {}{save} -Out {} -Identity {IDENTITY} -Port {p} -RconPort {} -QueryPort {} \

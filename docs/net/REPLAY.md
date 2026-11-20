@@ -819,6 +819,17 @@ each unmatched pass's gap to the other side's nearest (+0.125 = one update late)
 `subs` gate reads when the capture has them. Code: `groups.rs`,
 `groups_steps.rs`, `groups_passes.rs`.
 
+Measured gate (gatherfarm32 probes, `data/probes-subsplit.toml`, repro `data/repro/sub-farport.txt`
+on hunt-1 s4's save via `botfarm --save`): a cell change runs SwitchGroup → OnSubscriptionChange →
+high-prio adds (enters only), then the limited pass (remove 200 / add 100, IsReceivingSnapshot
+false) 0.008–0.1 s later; removes stop at the group where the summed `networkables.Count` reaches
+200 (held-item entities the client never gets count), adds run in the same frame; a hit limit
+keeps the flag and the next pass is ≥1.0 s later (1.000/1.123 s on the 8 Hz grid). Pass starts
+from sends alone are ambiguous: one pass's emission can pause 15 ms (six players, Entities
+snapshots between), while high-prio and its limited pass can be 8 ms apart. Unexplained:
+vehicles-gunpairing user 0's 7.458 (L335 E0) then 7.566 (L11 E14) — the gate allows a second
+pass within 1 s only while IsReceivingSnapshot, and no 1- or 6-bot repro shows it.
+
 ## Order canaries (`+rsf.canary`, `regress run --canary`)
 
 `+rsf.canary archetypes=N,resources=N,entities=N,uidbase=K` shifts what a correct port can't
