@@ -112,7 +112,7 @@ pub fn drop_turned(
     // Spawn's SendNetworkUpdateImmediate; the group enter's queued update follows.
     super::network::send_network_update_immediate(world, e);
     // WorldItem.InitializeItem → OnItemDirty → DoItemNetworking.
-    schedule(world, e, Invoke::SendItemUpdate, 0.1);
+    super::invoke_lockstep::send_item_update(world, e);
     start_despawn(world, e);
     crate::item_physics::launch(world, e, velocity);
     crate::plugins::world_hooks::item_dropped(world, e, &item);
@@ -190,9 +190,10 @@ pub fn spawn_pickup(world: &mut World, e: Entity) {
     item.skin = f.skin;
     // Spawn's snapshot went out itemless; vanilla's next network tick carries one with the item.
     world.entity_mut(e).insert((WorldItem(item), super::NetworkDirty));
-    // At startup the update can reach no one; our first frames run only once a player joins.
-    if world.query::<&super::player::Player>().iter(world).any(|p| p.owner.is_some()) {
-        schedule(world, e, Invoke::SendItemUpdate, 0.1);
+    // At startup the update can reach no one; our first frames run only once a player joins
+    // (lockstep's run from its start frame, with the invoke in its list).
+    if super::invoke_lockstep::on_handler(world) || world.query::<&super::player::Player>().iter(world).any(|p| p.owner.is_some()) {
+        super::invoke_lockstep::send_item_update(world, e);
     }
 }
 
