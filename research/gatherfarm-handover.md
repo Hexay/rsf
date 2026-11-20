@@ -76,6 +76,34 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
     65→56, siege-wire-s2 26→25, vehicles-gunpairing 144→143, vehicles4-helispawn unmapped 2→1.
   - still open: vehicles2 trash-pile rows (loot/spoil clock shift), vehicles3 balloon 4× health
     (a decay tick missing on the dormant path too).
+- Budgeted subscription steps (2765b2f3). New `replay groups` (REPLAY.md § Groups): one-sided
+  sends by prefab; `--steps V,O` pairs one conn's steps, enter order `group:sent`, per-group
+  one-sided entities.
+  - proj2-pitchsetter conn 2 (vanilla 1785910818793996721): first parting is step 7 (+10.97 s);
+    ours enters 272598257 (17 members) too. Cause 1 (fixed): `npc/mod.rs` follow moved an NPC's
+    held entities but not their mods (flashlight 24112 > mp5 24092 > scientist 24087 stayed in
+    272483575); now `inherit_group` recurses `children::children_of` (vanilla
+    OnNetworkGroupChange → child.net.SwitchGroup). Also the wave-67 depth-2 mods' route.
+  - cause 2 (fixed): after cause 1 both sides send 99 in step 7's 22 groups, yet vanilla's 100
+    budget stopped: it counts members it never sends. An NPC's idle belt items
+    (ItemModEntity.OnItemCreated: limitNetworking; ParentToPlayer: in the NPC's group; e.g.
+    scientist 24087's syringe.medical item 24094 → held 24095) are sent to nobody. The NPC
+    snapshot's belt carries their uids: `npc/spawn.rs` idle_held spawns them (`held::spawn_as`,
+    SpawnedBy, saving off); `npc::follow` keeps a `Held` child limited. proj2 conn 2 steps pair
+    to step 14 (was 7).
+  - next gap (open, (b)): proj2 conn 3 parts at step 2: vanilla sends scientists 24087/24097 +
+    guns in g272483575/6 there, ours not in that step (sci hide/visibility timing); dwellings and
+    trees one step apart. Conn 1 parts at step 1 (+523/−135 vs +125): join-time step shape.
+  - live-spawned NPCs' loadout held entities (`Held.owner`, no SpawnedBy) don't follow
+    `npc::follow` either: open.
+  - batch 77: combat3-metabolism-s2 +3 = flip's restored balloon velocity residual (pinned-track
+    jitter); `balloon_ground.rs` save_velocity zeroes under PhysX sleep (½|v|² < 0.01); vanilla
+    end save has no velocity, pose within 0.7 mm. social2-poi-s38 +1 = horse 11755 now mapped
+    exposes unported RidableHorse.SERVER_OpenLoot (vehicles47). siege-wire-s1, alloweditems-bait-s10,
+    proj2-pitchsetter +1 = budget reshuffles, accepted with rows (commit trailers).
+  - hackcrate-loot accepted: vanilla tap destroys lasersight 24131 > mp5 24120 > scientist 24115
+    together at 4 stamps on one conn; ours did mp5+scientist only (lasersight never sent), now
+    all three, same intervals. 24 vehicle/frames/siege entries + 5 NPC entries: counts equal.
 
 gatherfarm29 (fix-gatherfarm29 off master 9a577c76). No vanilla run (captures + decompile
 answered). Scratch gf29/.

@@ -23,11 +23,11 @@ console = false
 "window.sav" = "234089f1497ce49f671a6bef9f62d8c32241cb556b1d806810545c54aa30a265"
 
 [expect]
-max_differ = 23
+max_differ = 20
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 59
+max_state_diffs = 52
 absent = [
     "ConsoleCommand missing effect pistolbullet @ -: -",
     'ConsoleCommand missing rpc client_setpetprefabid @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
@@ -55,6 +55,10 @@ absent = [
     "rpc reload extra destroy building_planner.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc server_requesttrees missing spawn pistol_revolver.entity @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy lasersight.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn boatbuildingstation.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace extra destroy m92.entity @ building_planner.entity: -",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -62,19 +66,16 @@ causes = [
     "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy lasersight.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect attack @ -: -",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing spawn boatbuildingstation.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn snake.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    "rpc doplace extra destroy m92.entity @ building_planner.entity: -",
+    "rpc doplace extra destroy lasersight.entity @ building_planner.entity: -",
     "rpc doplace extra destroy stag @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra destroy wolf2 @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
-    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
 ]
 accepted = ["seeded NPC held-item mods (flashlight/lasersight under the gun, vanilla's) add members to NPC cells; budgeted UpdateSubscriptions spends networkables.Count, so one viewer group step moves: extra animal/player destroy. A/B on merged master: mods off = old ceiling, on = +1, nothing else differs — let through: differ 23>22"]

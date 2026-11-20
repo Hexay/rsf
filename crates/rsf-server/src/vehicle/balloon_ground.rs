@@ -72,7 +72,11 @@ pub fn on_flags_changed(world: &mut World, e: Entity, new: i32) {
 #[crate::probe::hit]
 pub fn save_velocity(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
     let (Some(t), Some(h)) = (world.get::<super::track::Track>(e), msg.hot_air_balloon.as_mut()) else { return };
-    let v = t.velocity().unwrap_or_default();
+    let mut v = t.velocity().unwrap_or_default();
+    // PhysX sleep: ½|v|² (mass-normalised) < sleepThreshold (physics.sleepthreshold 0.01) zeroes a body's velocity
+    if 0.5 * (v.x * v.x + v.y * v.y + v.z * v.z) < 0.01 {
+        v = rsf_physics::Vec3::default();
+    }
     h.velocity = rsf_proto::generated::unityengine::Vector3 { x: v.x, y: v.y, z: v.z };
 }
 

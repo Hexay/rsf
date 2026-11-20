@@ -20,11 +20,15 @@ pub fn init(world: &mut World) {
     let uid_base = world.get_resource::<SpawnPins>().and_then(|p| p.uid_base);
     let last = world.resource::<NetIds>().last();
     let mut placed = 0;
+    let mut belts = Vec::new();
     for p in &pins {
         let Some(msg) = decode(&p.snapshot) else {
             tracing::warn!("pins: npc {} snapshot undecodable", p.uid);
             continue;
         };
+        if p.parent == 0 {
+            belts.push((p.uid, belt_held(&msg)));
+        }
         if world.resource::<NetIndex>().0.contains_key(&NetId(p.uid)) {
             tracing::warn!("pins: npc uid {} is taken; not placed", p.uid);
             continue;
@@ -36,12 +40,41 @@ pub fn init(world: &mut World) {
         spawn(world, p.uid, p.prefab, msg, parent.flatten());
         placed += 1;
     }
+    for (npc, belt) in belts {
+        idle_held(world, npc, &belt);
+    }
     // An NPC first seen late in the window carries uids vanilla gave out after its start.
     if uid_base.is_some() {
         world.resource_mut::<NetIds>().rewind(last);
     }
     if !pins.is_empty() {
         tracing::info!("pins: {placed}/{} npcs and their children placed", pins.len());
+    }
+}
+
+/// (held uid, item uid, itemid) of each belt item with a held entity, from an NPC's snapshot.
+fn belt_held(msg: &ProtoEntity) -> Vec<(u64, u64, i32)> {
+    let belt = msg.base_player.as_deref().and_then(|b| b.inventory.as_deref()).and_then(|i| i.inv_belt.as_deref());
+    belt.into_iter().flat_map(|c| &c.contents).filter(|i| i.held_entity.0 != 0).map(|i| (i.held_entity.0, i.uid.0, i.itemid)).collect()
+}
+
+/// The belt's held entities vanilla never networked (limited while not held: a scientist's
+/// syringe) still count in the NPC's group (`networkables.Count`, the subscription budget):
+/// `ItemModEntity.OnItemCreated` + `ParentToPlayer` under their saved uids.
+fn idle_held(world: &mut World, npc: u64, belt: &[(u64, u64, i32)]) {
+    let Some(&e) = world.resource::<NetIndex>().0.get(&NetId(npc)) else { return };
+    for &(held, item, itemid) in belt {
+        if world.resource::<NetIndex>().0.contains_key(&NetId(held)) {
+            continue;
+        }
+        let Some(prefab) = world.resource::<crate::truth::ItemDefinitions>().get(itemid).and_then(|d| d.held_entity) else { continue };
+        world.resource_mut::<NetIds>().register(NetId(held));
+        crate::entity::held::spawn_as(world, prefab, item, NetId(held));
+        if let Some(&h) = world.resource::<NetIndex>().0.get(&NetId(held)) {
+            world.entity_mut(h).insert((crate::persist::held_saving::SaveForbidden, SpawnedBy(e)));
+            crate::persist::save_list::disable_saving(world, h);
+        }
+        crate::entity::held::set_owner_player(world, NetId(held), e);
     }
 }
 

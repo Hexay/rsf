@@ -84,7 +84,8 @@ pub fn follow(world: &mut World, e: Entity) {
     for c in children(world, e) {
         if hidden {
             world.entity_mut(c).insert(LimitNetworking);
-        } else {
+        } else if world.get::<crate::entity::held::Held>(c).is_none() {
+            // an idle belt item (npc::spawn idle_held) stays limited
             world.entity_mut(c).remove::<LimitNetworking>();
         }
         if switch_group(world, c, group) {

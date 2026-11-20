@@ -39,17 +39,19 @@ absent = [
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cassetterecorder.deployed @ -: -",
     'rpc doplace extra spawn cassetterecorder.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand extra destroy mp5.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy chicken @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra destroy mp5.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra destroy flashlight.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy stag @ -: -",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
-    "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -76,4 +78,5 @@ accepted = [
     "growables now grow; restored plants' RunUpdate invoke phase is unpinned (one planttick behind vanilla's pre-window phase) — let through: state≠ 122>121",
     "growables now grow; restored plants' RunUpdate invoke phase is unpinned (one planttick behind vanilla's pre-window phase) [fix-lockstep] — let through: state≠ 122>121",
     "seeded NPC held-item mods (flashlight/lasersight under the gun, vanilla's) add members to NPC cells; budgeted UpdateSubscriptions spends networkables.Count, so one viewer group step moves: extra animal/player destroy. A/B on merged master: mods off = old ceiling, on = +1, nothing else differs — let through: differ 30>29",
+    "subscription-budget reshuffle from vanilla-grounded NPC group membership (see commit) — let through: differ 30>29",
 ]

@@ -56,6 +56,12 @@ pub struct Held {
 #[crate::probe::hit]
 pub fn spawn(world: &mut World, prefab: u32, item_uid: u64) -> NetId {
     let id = world.resource_mut::<NetIds>().take();
+    spawn_as(world, prefab, item_uid, id);
+    id
+}
+
+/// [`spawn`] under a known uid (a pinned NPC's item that vanilla never networked).
+pub fn spawn_as(world: &mut World, prefab: u32, item_uid: u64, id: NetId) {
     let info = world
         .resource::<Prefabs>()
         .get(prefab)
@@ -86,7 +92,6 @@ pub fn spawn(world: &mut World, prefab: u32, item_uid: u64) -> NetId {
     crate::guns::magazine::server_init(world, e);
     crate::weapons::flamethrower::server_init(world, e, None);
     crate::weapons::chainsaw::server_init(world, e, None);
-    id
 }
 
 /// `ourEntity as HeldEntity` — an item entity that is no HeldEntity (a weapon mod) never parents

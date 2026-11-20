@@ -24,7 +24,7 @@ console = false
 "window.sav" = "62d470d5944d650569b1580cb598c57003684f9f1df82a7c7dba94d402206b50"
 
 [expect]
-max_differ = 45
+max_differ = 46
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -88,6 +88,7 @@ absent = [
     "rpc reload missing spawn 2module_camper @ lr300.entity: AntiHack ReloadHack: Request skipped (lr#.entity)",
 ]
 causes = [
+    "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy hammer.entity @ -: -",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: # type # health #.# [player #]",
@@ -135,4 +136,5 @@ causes = [
 accepted = [
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 165>164",
     "vanilla kick RPC_WantsMount, probe seq 751742 user …002 [fix-vehicles34b-pin] — let through: kicked 1>0",
+    "subscription-budget reshuffle from vanilla-grounded NPC group membership (see commit) — let through: differ 46>45",
 ]
