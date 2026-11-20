@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 109
+max_differ = 107
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 264
@@ -338,6 +338,8 @@ absent = [
     "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: SERVER_FireClientProjectile: attribute guard",
     "rpc server_setdir extra destroy bear @ cctv_deployed: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -353,10 +355,8 @@ causes = [
     "ConsoleCommand extra spawn cratemarker @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy creosote_bush_d @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand missing destroy woodbox_deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing effect battering-ram-door-close-end @ -: player hurt: # type # health # [player #]",

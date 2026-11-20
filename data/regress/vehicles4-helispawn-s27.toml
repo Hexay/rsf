@@ -24,7 +24,7 @@ console = false
 "window.sav" = "07e31eb39d02ba680336eee4a0c82e3ae6dff488b2cc1e31c1050fbfed16e4cf"
 
 [expect]
-max_differ = 56
+max_differ = 55
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 307
@@ -215,10 +215,10 @@ absent = [
     "ConsoleCommand extra destroy wolf2 @ -: player hurt: #.# type # health #.# [player #]",
     "rpc playerattack extra destroy bear @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_wantsmount extra destroy bear @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra effect generic1 @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
-    "ConsoleCommand extra effect generic1 @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_remotecancelledgesture @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: DoDemolish rejected: CanDemolish",

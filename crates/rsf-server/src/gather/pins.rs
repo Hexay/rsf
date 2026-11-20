@@ -69,6 +69,8 @@ struct Full {
     #[serde(default)]
     group_invokes_by_user: HashMap<String, Vec<[f64; 2]>>,
     #[serde(default)]
+    group_switches_by_user: HashMap<String, Vec<f64>>,
+    #[serde(default)]
     npcs: Vec<crate::npc::pins::NpcPin>,
     #[serde(default)]
     contacts_phase: Option<f64>,
@@ -151,6 +153,8 @@ pub struct SpawnPins {
     /// Per userid, each session's `[join, run]` of its pending group invoke on the pins' clock, in
     /// join order (`entity::group_pins`).
     pub group_invokes: HashMap<u64, Vec<[f64; 2]>>,
+    /// Per userid, the pins'-clock starts of vanilla's invoke-run group switches (`entity::group_pins`).
+    pub group_switches: HashMap<u64, Vec<f64>>,
     /// The recording's player-type NPCs (`crate::npc`), taken by `animal::puppet::init`.
     pub npcs: Vec<crate::npc::pins::NpcPin>,
     /// A time (pins' clock) vanilla's `RelationshipManager.SendRelationships` ran (`notify::contacts`).
@@ -232,6 +236,7 @@ impl SpawnPins {
             update_phases: by_user(f.update_phases_by_user)?,
             subscription_passes: by_user(f.subscription_passes_by_user)?,
             group_invokes: by_user(f.group_invokes_by_user)?,
+            group_switches: by_user(f.group_switches_by_user)?,
             npcs: f.npcs,
             contacts_phase: f.contacts_phase,
             npc_throws: f.npc_throws,

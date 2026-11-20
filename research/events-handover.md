@@ -494,9 +494,14 @@ Docs:
     (probes_vectors.rs): a write to a non-entity type an entity reaches by a property path
     (AIBrainSenses → `Brain.Senses`) goes to `state` under that path. ch47-reinforce was
     recaptured: OnSpawnedHuman 2 pass (post false → true). SpawnPassenger's 8 still skip
-    (pre `allowedGestures` not settable, as before). TODO in SpawnInternal: `scientistPrefab`'s
-    `Brain.SetEnabled(false)` (BaseAIBrain.SetEnabled is not ported).
-  - Next: the dump-249 tower ulps, deep sea TODOs, turret RC, the parked Door.
+    (pre `allowedGestures` not settable, as before).
+  - BaseAIBrain.SetEnabled ported (npc/brain/overrides.rs): the `BrainDisabled` marker on the NPC
+    is the state, mirrored into `Core.disabled` (Think's check) at attach and on each call. Field
+    `<Brain>k__BackingField.disabled` (component node). Callers: SpawnInternal for
+    `scientistPrefab` (`Passenger` enum, since vanilla compares GameObjectRefs by reference),
+    InitiateAnger (on) and UnHostile (off) over mounted ScientistNPCs. Vectors: server/ch47
+    (900-frame capture), 2 pass.
+  - Next: deep sea TODOs, turret RC, the dump-249 tower ulps, the parked Door.
 
 ## World checks
 
