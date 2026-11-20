@@ -21,7 +21,7 @@ console = false
 "window.sav" = "e6d5d53d549e0e485f63da8efc46f725cbea420ac195685dd7c67c5f9c2d2380"
 
 [expect]
-max_differ = 51
+max_differ = 52
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 3956
@@ -123,6 +123,7 @@ absent = [
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc updateloot @ -: -",
     "ConsoleCommand extra spawn codelockedhackablecrate @ -: -",
@@ -178,4 +179,5 @@ accepted = [
     "entity Prevent_Building fix: ForcePosition 97->22, differ 90->80; antihack crate-spawn cause re-attributed — let through: cause back: ConsoleCommand missing spawn codelockedhackablecrate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "merge churn: cause accepted on master by fix-build2 (crate-spawn AntiHack attribution), dropped by fix-proj2's older ceilings — let through: cause back: ConsoleCommand missing spawn codelockedhackablecrate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: cause back: rpc rpc_updatesplinedistance missing rpc client_setjustattacked @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "seeded NPC held-item mods (flashlight/lasersight under the gun, vanilla's) add members to NPC cells; budgeted UpdateSubscriptions spends networkables.Count, so one viewer group step moves: extra animal/player destroy. A/B on merged master: mods off = old ceiling, on = +1, nothing else differs — let through: differ 52>51",
 ]
