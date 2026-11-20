@@ -240,7 +240,8 @@ swinging trees, oil rig and harbor parts).
   the clip = clip length − (`busy_until` − now) (ReverseDoorAnimation's start included); parts and
   bones take the blended sample, re-placed every frame from `door_model::tick`. **Gaps:** the
   blend between samples (lerp / nlerp) approximates the curves; closing from a reversed open keeps
-  the target pose (no sweep from there); arctic garage clips (15 s) are cut at 150 samples (5 s).
+  the target pose (no sweep from there). A sweep also ends after 3 s unchanged (within 1e-6; the
+  arctic garage settles a denormal off the snap) or at 630 samples (21 s; longest clip NMS_hatch 19.3 s).
   Install: `doorsweeps.json` → `out/truth/<build>/`, then rebake with `DOOR_SWEEPS` (only `.dswp` is new).
 - **Reactive target poses.** `ReactiveTarget.OnFlagsChanged` turns `movableColliderRoot` to
   `movableColliderKnockedDownAngle` while On is unset. truth `targetposes.json`

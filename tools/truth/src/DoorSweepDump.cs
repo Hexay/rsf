@@ -13,13 +13,17 @@ namespace Rsf.Truth
     /// bool, no snap), then <c>Animator.Update(dt)</c> per sample. Sweeps: open (closed → open), close
     /// (open → closed), reverse (closed → open with Reserved1). Per non-trigger collider whose chain
     /// moves: DoorPoseDump's record with states <c>&lt;sweep&gt;@&lt;k&gt;</c> = the chain at t = k·dt,
-    /// from k = 0 (the start pose) until it rests at the end snap's chain (or <c>MaxSamples</c>).
+    /// from k = 0 (the start pose) until it rests at the end snap's chain, stops changing for
+    /// <c>StillSamples</c>, or reaches <c>MaxSamples</c>.
     /// </summary>
     internal static class DoorSweepDump
     {
         private const BindingFlags Inst = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         private const float Dt = 1f / 30f;
-        private const int MaxSamples = 150;
+        // 21 s: the longest clip (NMS_hatch, 19.3 s) with margin
+        private const int MaxSamples = 630;
+        // 3 s: small_ramp's close holds still 2.2 s before it moves
+        private const int StillSamples = 90;
 
         public static void DoorSweeps(Out o)
         {
@@ -66,29 +70,36 @@ namespace Rsf.Truth
             foreach (var (name, from, to, reverse) in sweeps)
             {
                 DoorPoseDump.Snap(d, snap, to, reverse);
-                var end = colliders.Select(c => Key(d.transform, c.transform)).ToList();
+                var end = colliders.Select(c => Pose(d.transform, c.transform)).ToList();
                 DoorPoseDump.Snap(d, snap, from, false);
                 d.SetFlagLocal(BaseEntity.Flags.Reserved1, reverse);
                 d.SetFlagLocal(BaseEntity.Flags.Open, to);
                 snap?.Invoke(d, new object[] { false });
                 var k = 0;
+                var still = 0;
+                var prev = new float[colliders.Count][];
                 for (; k < MaxSamples; k++)
                 {
                     if (k > 0) update.Invoke(anim, new object[] { Dt });
                     var rest = true;
+                    var same = k > 0;
                     for (var i = 0; i < colliders.Count; i++)
                     {
                         var s = Out.Obj();
                         s["enabled"] = colliders[i].enabled && colliders[i].gameObject.activeInHierarchy;
                         s["chain"] = DoorPoseDump.Chain(d.transform, colliders[i].transform);
                         ((SortedDictionary<string, object>)recs[i]["states"])[name + "@" + k] = s;
-                        var at = Key(d.transform, colliders[i].transform);
-                        if (at != end[i]) rest = false;
-                        if (k > 0 && at != Key0(recs[i], name)) moved[i] = true;
+                        var at = Pose(d.transform, colliders[i].transform);
+                        // bit-exact: swings pass through the end pose before settling (a blend into the rest state)
+                        if (Bits(at) != Bits(end[i])) rest = false;
+                        if (!Near(at, prev[i])) same = false;
+                        prev[i] = at;
+                        if (k > 0 && Bits(at) != Key0(recs[i], name)) moved[i] = true;
                     }
-                    if (rest && k > 0) break;
+                    still = same ? still + 1 : 0;
+                    if (k > 0 && (rest || still >= StillSamples)) break;
                 }
-                lengths[name] = k + 1;
+                lengths[name] = Math.Min(k + 1, MaxSamples);
             }
             DoorPoseDump.Snap(d, snap, false, false);
             var rec = Out.Obj();
@@ -100,20 +111,29 @@ namespace Rsf.Truth
             return rec;
         }
 
-        /// <summary>The chain as exact float bits, for rest/moved comparisons.</summary>
-        private static string Key(Transform root, Transform t)
+        /// <summary>The chain leaf-up, 7 floats (local position, rotation) per level.</summary>
+        private static float[] Pose(Transform root, Transform t)
         {
-            var parts = new List<string>();
+            var v = new List<float>();
             for (var x = t; x != null && x != root; x = x.parent)
             {
                 var p = x.localPosition;
                 var q = x.localRotation;
-                parts.Add(string.Join(",", new[] { p.x, p.y, p.z, q.x, q.y, q.z, q.w }.Select(f => BitConverter.SingleToInt32Bits(f).ToString())));
+                v.AddRange(new[] { p.x, p.y, p.z, q.x, q.y, q.z, q.w });
             }
-            return string.Join("|", parts);
+            return v.ToArray();
         }
 
-        /// <summary>The sweep's k = 0 chain as recorded (the start pose), keyed like <see cref="Key"/>.</summary>
+        /// <summary>Equal within 1e-6 per component: the still test (the arctic garage settles in denormal jitter).</summary>
+        private static bool Near(float[] a, float[] b) =>
+            b != null && a.Length == b.Length && a.Zip(b, (x, y) => Math.Abs(x - y)).All(e => e <= 1e-6f);
+
+        /// <summary>A pose as exact float bits, for the moved test.</summary>
+        private static string Bits(float[] v) =>
+            string.Join("|", Enumerable.Range(0, v.Length / 7).Select(j =>
+                string.Join(",", v.Skip(j * 7).Take(7).Select(f => BitConverter.SingleToInt32Bits(f).ToString()))));
+
+        /// <summary>The sweep's k = 0 chain as recorded (the start pose), keyed like <see cref="Bits"/>.</summary>
         private static string Key0(SortedDictionary<string, object> rec, string sweep)
         {
             var s = (SortedDictionary<string, object>)((SortedDictionary<string, object>)rec["states"])[sweep + "@0"];

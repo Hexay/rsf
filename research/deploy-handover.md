@@ -262,8 +262,9 @@ project: the partition solver, a group allocator and a subscription path beside 
   (init alone snaps with Update(0)+Update(20)). So "pose t s into the swing" is the dump's
   `Animator.Update(dt)` from the start snap; AnimationClip.SampleAnimation would skip the state
   machine (transitions, the wood door's 0.2 s delay and 95° overshoot/settle).
-- truth `DoorSweepDump.cs` → out/truth-stage/deploy1/sweeps/doorsweeps.json (66 MB, 80 doors, dt
-  1/30, samples ≈ doorclips length + 1). Bake `--door-sweeps` → `.dswp` (RSFDSW01, 5.4 MB): 80
+- truth `DoorSweepDump.cs` → out/truth-stage/deploy1/sweeps/doorsweeps.json (73 MB, 80 doors, dt
+  1/30, samples ≈ doorclips length + 1; full length: arctic garage open 547, NMS_hatch 583; a
+  3 s still exit, since small_ramp close idles 2.2 s first). Bake `--door-sweeps` → `.dswp` (RSFDSW01, 6.1 MB): 80
   prefabs, 285 colliders paired, 1 unpaired (bankheist door.vault.static). Staged bake
   out/physics-stage/deploy6/26139947: every other sidecar byte-identical; only `.dswp` new.
 - Server: `door_colliders::swing` (t = clip − (busy_until − now)), parts and bones blend the
@@ -271,6 +272,8 @@ project: the partition solver, a group allocator and a subscription path beside 
   Without `.dswp` nothing changes.
 - Split for the 300-line rule: library/instantiate.rs (from mod.rs), bin/rsf-physics/report.rs.
 - Test `a_swinging_leaf_is_part_way_while_busy`; door regress 10 installed vs staged identical
-  (staged ~3 s slower per entry: per-frame rebuilds while Busy). No vector can check mid-swing (S1).
-- Gaps: blend approximates the curves; closing from reversed open holds the target; arctic
-  garage (15 s clip) cut at 5 s; Unity's frame phase (animator after Update) not modelled.
+  No vector can check mid-swing (S1). Cost: `perf stat -e instructions:u`, installed → staged, +0.06–0.11%
+  (inv3-pickupeat, clocks2-warp, building-demolish); the earlier ~3 s wall gap was box contention.
+- Gaps: blend approximates the curves; closing from reversed open holds the target; Unity's
+  frame phase (animator after Update) not modelled; each sweep starts from the previous one's
+  leftover animator state (dump order open, close, reverse).
