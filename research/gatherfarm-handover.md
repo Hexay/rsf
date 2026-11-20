@@ -1084,3 +1084,21 @@ chain.py, *.sh); copies out/gf32/{farport,h1port,h1port2,h1port6,gp}.
   GroupLeave sources are the static gate, RoomOcclusionDelivery (server.occlusion 0) and
   spectate's InvalidateSubscriptions; a 2nd pass < 1 s needs IsReceivingSnapshot. Repros
   (bigmap; hunt-1 save with 1 and 6 bots, same action) never split. Don't pin it.
+
+# fix-gatherfarm33 (2026-11-20): UpdateNetworkGroup invoke fire frame pinned
+
+Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33.sh); out/gf33/.
+- Cause (vehicles-ramupdate user 5): teleport 14.024, vanilla's invoke ran +5.019 s (19.043, past
+  the 19.031 player update: limited pass 19.157, chain 20.282 …); ours +5.000 (19.025, before
+  the 19.029 update: chain 20.029 …, one update early). pinned_tie never applies (2 updates off).
+  deaths-npchits-s14 user 1: same shape (vanilla's switch 45.792, 18 ms after its 45.774 pass).
+- `group_switches_by_user` (tools/replay group_invokes.rs) + `entity::group_pins::invoke_due`
+  (±50 ms guard, pin used once, debug line "group switch pin"). Dropped for captures with ClockTap
+  `frames` (npchits, firespread, beartrap, deaths2/3, mount-*: 0 pins) — derivation from frames is
+  the follow-up.
+- A/B vs 7ce32347, 25 entries: gunpairing 139→136, ramupdate 109→107, helispawn 56→55, 22 equal.
+  gunpairing's "cause back" (extra client_setjustattacked(other) at conn …9301 #51): ours' sends
+  of that RPC to the conn are identical base vs mine (11, 40–58 s; vanilla 2): #50 now matches
+  vanilla's group enters and the report pairs the old extra into #51. Accepted with that.
+- Lead: rejected pins (no ours invoke within 50 ms): gunpairing 11/42, ramupdate 4/28,
+  combat-kill-s3 6/18 — why ours' invoke is that far off there is its own cause.
