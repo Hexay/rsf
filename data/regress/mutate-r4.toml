@@ -16,7 +16,7 @@ console = false
 "window.sav" = "4727273779dcf1a0e71f9c30c4c9f9ddd06c4a8da10c556d2870b6b04d682e02"
 
 [expect]
-max_differ = 7
+max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -53,7 +53,9 @@ causes = [
     "ConsoleCommand missing rpc updateloot @ -: -",
     "rpc performancereport extra rpc client_receiveteaminfo @ -: -",
     "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
+    "rpc rpc_wantsdismount extra destroy wolf2 @ chair.deployed: -",
     "rpc rpc_wantsdismount missing update @ 4module_car_spawned.entity: -",
     "rpc rpc_wantsmount missing update @ 4module_car_spawned.entity: -",
     "rpc selectedrpsoption missing rpc client_receiveteaminfo @ -: -",
 ]
+accepted = ["regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 8>7"]

@@ -1,74 +1,18 @@
 # Vector FAILs with an explained cause not fixed yet: `<fn> <src> # why` (tests/vectors.rs prints
 # them as KNOWN; they still count as fails for `porttags select --vectors`). research/harness-handover.md,
-# research/harness3-handover.md (heli).
+# research/harness3-handover.md, research/harness4-handover.md (heli).
 AutoTurret.IdleTick server-turrets#1 # targetAimDir 2 ulps off with the recorded transform.rotation held (w < 0); forward/LookRotation/AngleAxis chain (math/unity/native.rs) not traced
 BaseCombatEntity.DoRepair server-repair#2 # scenario: `rsf.call fd SetGrade Stone` skips UpdateSkin, so vanilla's live model stays the twig 0; loading the save (ours, and vanilla's Load(fromDisk)) recomputes 15
 BaseCombatEntity.DoRepair server-repair#15 # as #2
 BaseCombatEntity.DoRepair server-repair#17 # as #2
 BaseCombatEntity.DoRepair server-repair#19 # as #2
-# H1 (group 2, spotlightVec, tiltRot on restore) fixed by events1. Left behind it:
-# H6 (bench): recorded inside the heli's ServerInit (frame 17819) before UpdateNetworkGroup gives it group 2; the bench's restore runs all of ServerInit
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#2 # H6
-PatrolHelicopterAI.SetIdealRotation patrolheli-guns#3 # H6
-PatrolHelicopterAI.GetThrottleForDistance patrolheli-guns#4 # H6
-PatrolHelicopterAI.GetThrottleForDistance patrolheli-guns#5 # H6
-PatrolHelicopterAI.IsInNoGoZone patrolheli-guns#7 # H6
-PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#9 # H6
-PatrolHelicopterAI.SetIdealRotation patrolheli-guns#10 # H6
-# H3 (harness) on UpdateAnimation: its traced callees (UpdateForwardBackTilting, …) record no ent on ours
-AIHelicopterAnimation.UpdateAnimation patrolheli-guns#10216 # H3
-AIHelicopterAnimation.UpdateAnimation patrolheli-guns#10810 # H3
-AIHelicopterAnimation.UpdateAnimation patrolheli-guns#16 # H3
-AIHelicopterAnimation.UpdateAnimation patrolheli-guns#20746 # H3
-AIHelicopterAnimation.UpdateAnimation patrolheli-guns#20764 # H3
-AIHelicopterAnimation.UpdateAnimation patrolheli-guns#21250 # H3
-AIHelicopterAnimation.UpdateAnimation patrolheli-guns#21268 # H3
-AIHelicopterAnimation.UpdateAnimation patrolheli-guns#34 # H3
-# H8 (harness): UpdateRotation writes the host's transform.rotation, which ours models as myAI.transform.rotation ("not modelled")
-PatrolHelicopterAI.UpdateRotation patrolheli-guns#14 # H8
-PatrolHelicopterAI.UpdateRotation patrolheli-guns#292 # H8
-PatrolHelicopterAI.UpdateRotation patrolheli-guns#314 # H8
-PatrolHelicopterAI.UpdateRotation patrolheli-guns#32 # H8
-PatrolHelicopterAI.UpdateRotation patrolheli-guns#7964 # H8
-PatrolHelicopterAI.UpdateRotation patrolheli-guns#8054 # H8
-# H3 first (HasTarget callee records no ent); behind it TurretThink's visibility/fire traces need the bench's colliders (H4)
-HelicopterTurret.TurretThink patrolheli-guns#1637 # H3, then H4
-HelicopterTurret.TurretThink patrolheli-guns#1710 # H3, then H4
-HelicopterTurret.TurretThink patrolheli-guns#1872 # H3, then H4
-HelicopterTurret.TurretThink patrolheli-guns#1875 # H3, then H4
-HelicopterTurret.TurretThink patrolheli-guns#24 # H3, then H4
-HelicopterTurret.TurretThink patrolheli-guns#27 # H3, then H4
-HelicopterTurret.TurretThink patrolheli-guns#918 # H3, then H4
-HelicopterTurret.TurretThink patrolheli-guns#991 # H3, then H4
-# H2 (bench): the restored heli's pos.y is off before the call (vanilla 0.0157, ours 1.5e-5)
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#12 # H2
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#15504 # H2
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#15522 # H2
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#17736 # H2
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#17754 # H2
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#19140 # H2
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#19158 # H2
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#22056 # H2
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#22074 # H2
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#22308 # H2
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#22326 # H2
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#22650 # H2
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#22668 # H2
-PatrolHelicopterAI.MoveToDestination patrolheli-guns#30 # H2
-# H3 (harness): a traced callee with a component `this` (GetYawRotationTo) records no ent on ours (vanilla 3572)
-PatrolHelicopterAI.SetTargetDestination patrolheli-guns#1 # H3
-PatrolHelicopterAI.SetTargetDestination patrolheli-guns#26938 # H3
-PatrolHelicopterAI.SetTargetDestination patrolheli-guns#283 # H3
-PatrolHelicopterAI.SetTargetDestination patrolheli-guns#28586 # H3
-PatrolHelicopterAI.SetTargetDestination patrolheli-guns#28627 # H3
-PatrolHelicopterAI.SetTargetDestination patrolheli-guns#30136 # H3
-PatrolHelicopterAI.SetTargetDestination patrolheli-guns#30213 # H3
-PatrolHelicopterAI.SetTargetDestination patrolheli-guns#326 # H3
-PatrolHelicopterAI.SetTargetDestination patrolheli-guns#33021 # H3
-PatrolHelicopterAI.SetTargetDestination patrolheli-guns#8 # H3
-# H4 (bench): vector/mod.rs drops the loaded colliders (content.physics = None): no terrain/obstacle push, no traces
-PatrolHelicopterAI.TerrainPushback patrolheli-guns#13 # H4
-PatrolHelicopterAI.TerrainPushback patrolheli-guns#31 # H4
+# Heli H9 (port limit): TerrainPushback's water trace hits vanilla's waves (OceanSimulation.GetHeight, ~0.012 m
+# at the spawn point; baked spectra, not ported, heli/water.rs); ours traces the calm plane. The vector has no
+# GetHeight records to pin WaveHeights from (not a direct callee). Spawn frame 17820 only.
+PatrolHelicopterAI.TerrainPushback patrolheli-guns#13 # H9
+PatrolHelicopterAI.TerrainPushback patrolheli-guns#31 # H9
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#12 # H9 (its TerrainPushback)
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#30 # H9 (its TerrainPushback)
 BaseNetworkableEx.IsValid sentry-target#6231 # the map's sentry 1036 (not IsValid): vanilla's live save has no container UID (open: ContainerIOEntity gives one), and rcEntity.password is the pooled RCEntity's residue
 BaseNetworkableEx.IsValid sentry-target#6232 # as #6231
 BaseNetworkableEx.IsValid sentry-target#6233 # as #6231
@@ -156,7 +100,7 @@ BaseVehicleModule.get_Vehicle server-vehicles-base#721 # V1
 BaseVehicleModule.get_Vehicle server-vehicles-base#723 # V1
 BaseVehicleModule.get_Vehicle server-vehicles-base#725 # V1
 BaseVehicleModule.get_Vehicle server-vehicles-base#99 # V1
-# Vehicles V3 (bench): a rider's save rot.x/z is its seat-local rotation (vanilla parents riders); ours keeps riders unparented and saves the yaw only
+# Vehicles V3 (divergence): a bike rider's saved rotation is its seat's world rotation; the bike seat hangs off an animated bone ours does not pose (ours: bike × local)
 BaseVehicle.GetDriver server-vehicles-base#4828 # V3
 BaseVehicle.GetDriver server-vehicles-base#4830 # V3
 BaseVehicle.GetDriver server-vehicles-base#4833 # V3
@@ -172,3 +116,7 @@ BaseVehicle.GetDriver server-vehicles-base#4854 # V3
 BaseVehicle.GetDriver server-vehicles-base#4858 # V3
 BaseVehicle.GetDriver server-vehicles-base#4860 # V3
 BaseVehicle.GetPlayerDamageInitiator server-vehicles-base#51922 # V3
+ElevatorStatic.UpdateFloorPositions elevator-static#11 # the top's floors are found by a physics trace, not by a field the probe walks, so the bench has none of them (pre is the top alone); vanilla numbers 1451, 1145
+# Vehicles V4 (divergence): a Parent seat's rider's disk save lacks ParentInfo (vanilla: the seat, local pose 0); ours' loader does not re-parent players (HandleMountedOnLoad unported)
+BaseMountable.EyePositionForPlayer server-vehicles-eyes#0 # V4
+BaseMountable.EyePositionForPlayer server-vehicles-eyes#3 # V4

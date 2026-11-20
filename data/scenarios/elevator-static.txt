@@ -1,0 +1,5 @@
+# ElevatorStatic's load path (RSF_SCENARIO, tools/tap/src/Scenario.cs): the m2 save's shafts load
+# (Load, PostServerLoad), and a second later each top's UpdateFloorPositions numbers its floors.
+1 env.time 12
+1 ai.think false
+400 rsf.end

@@ -186,7 +186,7 @@ pub fn sync_items(io: &mut Io, id: u64, now: Vec<BioItem>) -> Vec<BioItem> {
 
 /// `ItemManager.DoRemoves` for the generators' used-up items (call once per frame).
 pub fn do_removes(io: &mut Io) {
-    let ids: Vec<u64> = io.nodes.iter().filter(|(_, n)| matches!(&n.kind, Kind::Biofuel(x) if x.items.iter().any(|i| i.removing))).map(|(&id, _)| id).collect();
+    let ids: Vec<u64> = io.nodes.of(|k| matches!(k, Kind::Biofuel(_))).filter(|n| matches!(&n.kind, Kind::Biofuel(x) if x.items.iter().any(|i| i.removing))).map(|n| n.id).collect();
     for id in ids {
         while let Some(k) = b(io, id).items.iter().position(|i| i.removing) {
             let mut it = bm(io, id).items.remove(k);

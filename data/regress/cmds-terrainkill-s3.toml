@@ -24,7 +24,7 @@ console = false
 "window.sav" = "da23652dad6c524579a4ed93aa98c6fc29466102fa8462c90ce2115775b0c804"
 
 [expect]
-max_differ = 28
+max_differ = 20
 max_unmapped = 1
 max_kicked = 2
 max_unequal_probes = 0
@@ -72,11 +72,19 @@ absent = [
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra destroy wolf2 @ -: -",
+    "rpc cancelclicked extra destroy chicken @ modular_car_1mod_trade: ShopFront.CancelClicked: IsVisible(#.#)",
+    "rpc doimmediatedemolish extra destroy chicken @ locker.deployed: -",
+    "rpc doimmediatedemolish extra destroy wolf2 @ wantedposter.wantedposter2: -",
+    "rpc itemcmd extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd extra destroy wolf2 @ -: -",
+    "rpc onprojectileattack extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc serverfractionalreloadinsert extra destroy chicken @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra destroy wolf2 @ -: -",
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra spawn chicken @ -: MoveItem: no item #",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
@@ -85,17 +93,10 @@ causes = [
     "VoiceData missing effect confetticannon blast @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc blast missing update @ confetticannon.deployed: -",
     "rpc broadcastsignalfromclient extra update @ bandage.entity: -",
-    "rpc cancelclicked extra destroy chicken @ modular_car_1mod_trade: ShopFront.CancelClicked: IsVisible(#.#)",
     "rpc clearplayer missing destroy @ wantedposter.wantedposter2: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc clentitythrow extra rpc updateditemcontainer @ rock.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
-    "rpc doimmediatedemolish extra destroy chicken @ locker.deployed: -",
-    "rpc doimmediatedemolish extra destroy wolf2 @ wantedposter.wantedposter2: -",
-    "rpc itemcmd extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc itemcmd extra destroy wolf2 @ -: -",
-    "rpc onprojectileattack extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc rpc_wantsmount missing effect confetticannon blast @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_getlogs extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc serverfractionalreloadinsert extra destroy chicken @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc useother extra rpc updateditemcontainer @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
 ]

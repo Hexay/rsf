@@ -24,7 +24,7 @@ console = false
 "window.sav" = "c40be199931d7917963f1c9228ca44a6725658dec359618574ffe1c6820212bf"
 
 [expect]
-max_differ = 27
+max_differ = 26
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -123,9 +123,9 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -",
     "rpc serverfractionalreloadinsert extra destroy bear @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra destroy bear @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy bear @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy bear @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing destroy goldframe.xxl @ -: -",

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f9638f75d6ced41734030cf9573e020a348fd81078d1f5dee77928fceaf1c303"
 
 [expect]
-max_differ = 39
+max_differ = 35
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 38
@@ -64,11 +64,11 @@ absent = [
     "ConsoleCommand missing spawn player @ -: MoveItem: no container #",
     'rpc doplace missing destroy player @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-]
-causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy wolf2 @ -: -",
+]
+causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field/oak_e.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",

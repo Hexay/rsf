@@ -115,9 +115,9 @@ absent = [
     "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing destroy lr300.entity @ -: -",
+    "ConsoleCommand extra destroy bear @ -: player hurt: # type # health #.# [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy bear @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

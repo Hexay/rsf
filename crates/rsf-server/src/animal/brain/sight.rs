@@ -11,7 +11,9 @@ use rsf_physics::Vec3 as PVec3;
 use super::{Ai, Parts};
 use crate::combat::hurt::Combat;
 use crate::entity::player::{Player, life, model_flags};
+use crate::entity::net_cached::with_query;
 use crate::entity::{NetId, NetIndex, Networkable, Transform, bounds};
+use crate::npc::Npc;
 use crate::truth::Prefabs;
 
 /// `IsLineOccluded`'s mask (`1218519041`).
@@ -31,30 +33,23 @@ fn v(p: PVec3) -> [f32; 3] {
     [p.x, p.y, p.z]
 }
 
-/// A brain-grid member: an animal or a player-type NPC.
-fn is_brain(world: &World, e: Entity) -> bool {
-    crate::animal::is(world, e) || crate::npc::is(world, e)
-}
-
 fn cell(x: f32) -> i32 {
     let n = (GRID_WORLD / CELL + 0.5) as i32;
     (((x + GRID_WORLD * 0.5) / CELL) as i32).clamp(0, n - 1)
 }
 
-/// The frame's player and brain grids: (is brain, cell x, cell z, net id), sorted.
+/// The frame's player and brain grids: (is brain, cell x, cell z, net id), sorted. Brain-grid
+/// members: animals and player-type NPCs.
 #[derive(Default)]
 pub struct Grids(Vec<(bool, i32, i32, u64)>);
 
 impl Grids {
-    pub fn of(world: &mut World) -> Grids {
-        let mut q = world.query::<(Entity, &Networkable, &Transform)>();
-        let mut v: Vec<_> = q
-            .iter(world)
-            .filter_map(|(e, n, t)| {
-                let brain = if world.get::<Player>(e).is_some() { false } else if is_brain(world, e) { true } else { return None };
-                Some((brain, cell(t.position.x), cell(t.position.z), n.id.0))
-            })
-            .collect();
+    pub fn of(world: &mut World, animals: &[Entity]) -> Grids {
+        let key = |brain: bool, n: &Networkable, t: &Transform| (brain, cell(t.position.x), cell(t.position.z), n.id.0);
+        let mut v: Vec<_> = with_query::<(&Networkable, &Transform), With<Player>, _>(world, |q, w| q.iter(w).map(|(n, t)| key(false, n, t)).collect());
+        with_query::<(&Networkable, &Transform), (With<Npc>, Without<Player>), _>(world, |q, w| v.extend(q.iter(w).map(|(n, t)| key(true, n, t))));
+        let w = &*world;
+        v.extend(animals.iter().filter(|&&e| w.get::<Player>(e).is_none() && w.get::<Npc>(e).is_none()).filter_map(|&e| Some(key(true, w.get::<Networkable>(e)?, w.get::<Transform>(e)?))));
         v.sort_unstable();
         Grids(v)
     }

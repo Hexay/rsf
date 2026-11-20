@@ -1,0 +1,83 @@
+//! A mounted player's pose as vanilla holds it (`BaseMountable.MountPlayer`, `MountedPlayerSync`):
+//! a `Parent` seat's rider is the seat's child at its origin (identity rotation); a
+//! `RepositionPerFrame` rider stays unparented with the mount anchor's world rotation. Ours keeps
+//! every rider unparented (`Mounted`) and answers the saves from here.
+
+use bevy_ecs::prelude::*;
+
+use super::{Mounted, anchor_rotation, parent_seat};
+use crate::entity::Networkable;
+use crate::entity::network::send_network_update_immediate;
+use crate::math::Vec3;
+
+/// The pose one `SetParent(…, worldPositionStays, sendImmediate)` send carries.
+#[derive(Component, Clone, Copy)]
+enum Reparenting {
+    /// mounting: parented, the player still where it stood (seat-local)
+    To(Vec3),
+    /// dismounting: unparented, still mounted
+    Away,
+}
+
+/// `parentEntity` and `transform.localPosition` of a `Parent` seat's rider.
+pub fn network_parent(world: &World, player: Entity) -> Option<(u64, Vec3)> {
+    let local = match world.get::<Reparenting>(player) {
+        Some(Reparenting::Away) => return None,
+        Some(Reparenting::To(l)) => *l,
+        None => Vec3::ZERO,
+    };
+    let uid = world.get::<Networkable>(parent_seat(world, player)?)?.id.0;
+    Some((uid, local))
+}
+
+/// MountPlayer's `SetParent(seat, worldPositionStays: true, sendImmediate: true)`, before the
+/// rider is moved onto the seat.
+pub fn send_parented(world: &mut World, player: Entity) {
+    let (Some(seat), Some(at)) = (parent_seat(world, player), world.get::<crate::entity::Transform>(player).map(|t| t.position)) else { return };
+    let (p, q) = super::super::mount_anchor::seat_frame(world, seat);
+    let local = q.rotate_inv(rsf_physics::Vec3::from(at) - p).into();
+    send_with(world, player, Reparenting::To(local));
+}
+
+/// DismountPlayer's `SetParent(null, worldPositionStays: true, sendImmediate: true)`.
+pub fn send_unparented(world: &mut World, player: Entity) {
+    if parent_seat(world, player).is_some() {
+        send_with(world, player, Reparenting::Away);
+    }
+}
+
+fn send_with(world: &mut World, player: Entity, r: Reparenting) {
+    world.entity_mut(player).insert(r);
+    send_network_update_immediate(world, player);
+    world.entity_mut(player).remove::<Reparenting>();
+}
+
+/// Where a rider stands: a `Parent` seat's at the seat's origin (`localPosition` 0), else at `anchor`.
+pub fn seated_position(world: &World, player: Entity, anchor: Vec3) -> Vec3 {
+    match parent_seat(world, player) {
+        Some(seat) => super::super::mount_anchor::seat_frame(world, seat).0.into(),
+        None => anchor,
+    }
+}
+
+/// MountPlayer's `OverrideViewAngles(mountAnchor.rotation.eulerAngles)`. Gotcha: a seat on a bone
+/// (horse saddle, bike) is skipped: ours doesn't animate the bone, so its anchor's roll is bogus.
+pub fn face_anchor(world: &mut World, player: Entity, seat: Entity) {
+    if world.get::<crate::weapons::world_object::Parented>(seat).is_some_and(|p| p.bone != 0) {
+        return;
+    }
+    let view = crate::math::unity::euler_angles(anchor_rotation(world, seat)).into();
+    if let Some(mut p) = world.get_mut::<crate::entity::player::Player>(player) {
+        p.view_angles = view;
+    }
+}
+
+/// `transform.localRotation.eulerAngles` of a rider: identity under a `Parent` seat, else the
+/// anchor's rotation. Gotcha: vanilla's is the last `MountedPlayerSync`'s; ours reads the anchor now.
+pub fn local_rotation(world: &World, player: Entity) -> Option<Vec3> {
+    let seat = world.get::<Mounted>(player)?.seat;
+    if parent_seat(world, player).is_some() {
+        return Some(Vec3::ZERO);
+    }
+    Some(crate::math::unity::euler_angles(anchor_rotation(world, seat)).into())
+}

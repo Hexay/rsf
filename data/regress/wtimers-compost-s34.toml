@@ -23,7 +23,7 @@ console = false
 "window.sav" = "dc04dabc43bf6ee61bd2d9369078e0ae9dcada86601de0e76732f16e48d0bc81"
 
 [expect]
-max_differ = 16
+max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1400
@@ -48,11 +48,12 @@ absent = [
     "rpc reload missing spawn pistol_revolver.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc server_fireclientprojectile missing destroy @ ballistagun.static.entity: SERVER_FireClientProjectile: attribute guard",
     "ConsoleCommand missing spawn snake.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy wolf2 @ -: -",
+    "rpc moveitem missing destroy butcherknife.entity @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
-    "ConsoleCommand extra destroy wolf2 @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc updatehackprogress @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn creosote_bush_dry_b @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -63,7 +64,6 @@ causes = [
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: SERVER_FireClientProjectile: attribute guard",
     "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc moveitem missing destroy butcherknife.entity @ -: -",
     "rpc startreload extra update @ m249.entity: -",
 ]
 accepted = ["frame batching: launch timing at frame start moves DoMovement probe values — let through: probes≠ 1400>1353"]

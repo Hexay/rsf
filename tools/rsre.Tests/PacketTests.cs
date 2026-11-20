@@ -52,4 +52,22 @@ public class PacketTests
 
     [Fact]
     public void EmptyGlobsMatchNothing() => Assert.False(new Globs([]).Match("A.B"));
+
+    public class AutoProps
+    {
+        public float SpawnRadius { get; private set; }
+        public static int Count { get; set; }
+        private float _shown;
+        public float Shown { get => _shown * 2f; set => _shown = value; }
+    }
+
+    [Theory]
+    [InlineData("<SpawnRadius>k__BackingField", true)]
+    [InlineData("<Count>k__BackingField", true)]
+    [InlineData("_shown", false)]
+    public void AutoPropertyBackingFieldsCount(string field, bool auto)
+    {
+        var t = Mono.Cecil.ModuleDefinition.ReadModule(typeof(AutoProps).Assembly.Location).GetType(typeof(AutoProps).FullName!.Replace('+', '/'));
+        Assert.Equal(auto, MethodFacts.IsAutoBacking(t.Fields.Single(f => f.Name == field)));
+    }
 }

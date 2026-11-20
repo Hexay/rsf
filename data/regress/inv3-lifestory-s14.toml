@@ -23,11 +23,11 @@ console = false
 "window.sav" = "734830997c6ba24cf9e760c3d811b3abbb7ae9b11994a67017529f7e049f771d"
 
 [expect]
-max_differ = 26
+max_differ = 20
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 373
-max_state_diffs = 118
+max_state_diffs = 114
 absent = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -62,18 +62,20 @@ absent = [
     'rpc doplace extra destroy chicken @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     'rpc doplace missing rpc client_batteringramupdate @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     "rpc server_reloadstart extra rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]",
-]
-causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing rpc client_batteringramupdate @ building_planner.entity: -",
+    "rpc rpc_wantsmount extra destroy wolf2 @ mortar.entity: -",
+]
+causes = [
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect beancan_grenade_explosion @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect beancan_grenade_explosion @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc sethostilelength @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace extra destroy @ building_planner.entity: -",
@@ -83,10 +85,8 @@ causes = [
     "rpc doplace missing effect beancan_grenade_explosion @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing effect bounce @ building_planner.entity: -",
     'rpc doplace missing effect bounce @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
-    "rpc doplace missing rpc client_batteringramupdate @ building_planner.entity: -",
     "rpc doplace missing rpc updateditemcontainer @ building_planner.entity: -",
     'rpc moveitem missing effect attack @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc rpc_wantsmount extra destroy wolf2 @ mortar.entity: -",
     "rpc server_requesttrees missing rpc client_batteringramupdate @ tree_manager: -",
     "rpc useother missing destroy @ syringe_medical.entity: RPC #: IsActiveItem failed",
 ]

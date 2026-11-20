@@ -154,7 +154,7 @@ fn start_converting(io: &mut Io, id: u64) {
 /// port: PoweredWaterPurifier.OnItemAddedOrRemoved (after LiquidContainer's)
 pub fn on_item_added_or_removed(io: &mut Io, id: u64, added: bool) {
     traced(io, "PoweredWaterPurifier.OnItemAddedOrRemoved", Some(id), || vec![("added", flag(added))], |io| {
-        if l(io, id).item.is_some() {
+        if crate::liquid::has_liquid_item(io, id) {
             if io.n(id).has(RESERVED8) {
                 start_converting(io, id);
             }

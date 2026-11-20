@@ -179,7 +179,7 @@ impl Default for World {
 
 #[derive(Debug, Default)]
 pub struct Io {
-    pub nodes: BTreeMap<u64, Node>,
+    pub nodes: crate::nodes::Nodes,
     /// By `QueueType as usize`; members may be entities outside `nodes`.
     pub queues: [VecDeque<u64>; 6],
     pub clock: Clock,

@@ -3,6 +3,7 @@
 mod bag;
 mod cctv;
 mod doors;
+mod doors_push;
 mod item_info;
 mod mailbox;
 mod mannequin;

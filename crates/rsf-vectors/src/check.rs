@@ -111,6 +111,9 @@ impl Trace {
 }
 
 pub fn check(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> Outcome {
+    if let Some(why) = crate::killed::unpaired(v) {
+        return Outcome::Skip(why);
+    }
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| port.run(v, probed)));
     let Ok(run) = run else { return Outcome::Fail("port panicked".into()) };
     let obs = match run {
@@ -128,7 +131,7 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
     if let Some(m) = &obs.this_node
         && let Some(n) = v.pre.nodes.iter().find(|n| n.id.is_none())
     {
-        let changed = v.post.nodes.iter().find(|p| p.id.is_none());
+        let changed = v.post.nodes.iter().find(|p| p.id.is_none() && !p.destroyed);
         compare_fields(port, &n.ty, "this", &n.v, changed.map(|c| &c.v), Some(m))?;
     }
     for n in &v.pre.nodes {

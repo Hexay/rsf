@@ -21,7 +21,7 @@ use crate::truth::Prefabs;
 
 /// Whether the prefab is an animal (`BaseNPC2`).
 pub fn is_animal(world: &World, prefab: u32) -> bool {
-    world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("BaseNPC2"))
+    world.resource::<Prefabs>().is_animal(prefab)
 }
 
 pub fn is(world: &World, e: Entity) -> bool {

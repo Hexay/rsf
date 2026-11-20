@@ -18,6 +18,8 @@ pub struct AnimalPin {
     /// When vanilla's viewers lost it (`EntityDestroy` from a group switch): it goes to Limbo.
     #[serde(default)]
     pub leaves: Vec<f64>,
+    #[serde(default)]
+    pub regroups: Vec<Regroup>,
     /// Animation RPCs (`RootMotionPlayer`'s `CL_PlayMontage*` / `CL_StopMontage`).
     #[serde(default)]
     pub rpcs: Vec<RpcPin>,
@@ -32,6 +34,14 @@ pub struct Step {
     /// `EntityPosition`.
     #[serde(default)]
     pub group: Option<u32>,
+}
+
+/// A `GroupChange` vanilla sent, to no viewer too (tools/replay `Regroup`): a switch without a
+/// snapshot, whose destroys are the viewers losing it, not a leave.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+pub struct Regroup {
+    pub t: f64,
+    pub group: u32,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]

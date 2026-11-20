@@ -79,9 +79,9 @@ pub fn this_watches(tag: &str) -> Vec<String> {
     .unwrap_or_default()
 }
 
-/// Whether a call of `tag` here would record.
+/// Whether a call of `tag` here would record, into the probes or `+rsf.trace`'s.
 pub fn configured(tag: &str) -> bool {
-    CTX.with_borrow(|c| c.as_ref().and_then(|c| c.probes.as_ref()).is_some_and(|p| p.0.fns.contains_key(tag)))
+    CTX.with_borrow(|c| c.as_ref().is_some_and(|c| c.probes.iter().chain(&c.trace).any(|p| p.0.fns.contains_key(tag))))
 }
 
 /// Ends `call` with its result, when the result converts.
