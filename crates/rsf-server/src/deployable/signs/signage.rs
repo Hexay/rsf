@@ -8,7 +8,7 @@ use rsf_net::NetReader;
 use rsf_deploy::{file_storage, signs};
 
 use super::access::{self, can_interact, can_update, can_update_hooked};
-use super::{fields, state};
+use super::{fields, state, sync};
 use crate::base::flags::{LOCKED, RESERVED1};
 use crate::deployable::ctx::{self, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
@@ -161,10 +161,21 @@ pub fn neon_update_colors(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
 
 /// port: OrnateFrame.RPC_ConfigureFrame — text and colour go out as sync vars, not an update.
 #[crate::probe::hit]
-pub fn configure_frame(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+pub fn configure_frame(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
-    r.game_string(256).or_kick(rpc)?;
-    read_color(&mut r, rpc)?;
+    let text = r.game_string(256).or_kick(rpc)?;
+    let colour = read_color(&mut r, rpc)?;
+    sync::edit(world, rpc.target, |env, s| {
+        signs::ornate_set_frame_text(env, s, Some(text));
+        signs::ornate_set_text_colour(env, s, colour);
+    });
+    Ok(())
+}
+
+/// port: ShutterFrame.RPC_ToggleShutter — a sync var, not an update.
+#[crate::probe::hit]
+pub fn toggle_shutter(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    sync::edit(world, rpc.target, signs::toggle_shutter);
     Ok(())
 }
 
