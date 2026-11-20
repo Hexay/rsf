@@ -33,8 +33,36 @@ Merged origin/master 3b378600 (harness7 landed) at start.
     `Item.held_entity`) in order, before clearing. Touches regress (destroy timing) for NPC deaths.
   - TargetScan nextShotTime +1 behind (8): T5 (trigger contents not in pre → ours returns early).
 
+## Results
+
+- T6 (14 known): state fixed on all 14; 11 now fail first on an older call-record cause
+  (sentry RunScheduledTick 6 → T2, turret-target RunJob 5 → T1), 3 kills → T6b.
+- Hand invokers: TargetTick 15 (13 T10, 2 T6b), TargetScan 24 (2 pass, 14 T5, 2 T10, 2 T11 …
+  see sentry-target/known.txt), SetTarget 4 (2 T11, 2 T12; nextShotTime fixed), FireGun 8
+  (6 pass, 2 T13).
+- Gate at 8be76626 (out/harness8/g-*.log, `REMOTE_SLOTS=0`): vectors `667 pass, 209 known, 478 skip,
+  0 fail` plain and shuffled 7; `--test server` 594 pass; clippy 13 clean; porttags 0 missing.
+- After merging origin/master 7ce32347 (c1feed87): vectors `709 pass, 229 known, 490 skip, 0 fail`
+  plain and shuffled; `--test server` 597 pass; clippy and porttags clean.
+- Filtered regress (worktree replay, -j 2; out/harness8/regress.log): turret-flap-s12, turret-hostile-s7,
+  deaths-npchits-s14, deaths2-npchits-s9, events27-halloween, sja3-npcshots-s25, combat-kill-s3,
+  deaths4-corpseorder-s8: 8 PASS.
+- No vanilla boots, clones or tap-bin made.
+
+## Next (priority)
+
+1. T6b (3 + 2 TargetTick): kill held entities in `npc::corpse::strip` (above).
+2. T10 (15): extractor skip-record depth fix + re-extract sentry-target, re-key known.
+3. T11/T12/T13, T8 Ignore (2), T9 elevator saves: not started.
+
 ## Files read
 
 - BasePlayer.cs:17219 OnAttacked (NPC bleeding += total*0.2*clot).
 - ours: entity/save.rs:44 save chain (Restored clone, then `save_player` only with a `Player`),
   npc/corpse.rs:121 strip (clears Restored containers + heldEntity), npc/damage.rs on_attacked/hurt.
+- persist/disk.rs:137 npc_player (DiskOnly basePlayer re-emitted), npc/spawn.rs:83 restored NPCs
+  (Restored + DiskOnly, no Player). BasePlayer.cs:12225 OnDied → CreateCorpse → Strip;
+  NPCPlayer.cs:581 CreateCorpse (TakeFrom, Clear but wear); PlayerInventory.cs:1622 Strip.
+- BasePlayer.cs:15165 MarkHostileFor (State.unHostileTimestamp); BaseCombatEntity.cs:838.
+- AutoTurret.cs:1569 SetTarget (`+= 0.10000000149011612`), 2333 TargetScan, 2146 TargetTick.
+- rsf-vectors check.rs:230 compare_calls, extract.rs:40-90; probe/host.rs ProbeHost.
