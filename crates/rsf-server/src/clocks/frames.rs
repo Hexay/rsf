@@ -108,20 +108,6 @@ pub fn take_started(world: &mut World) -> Option<Vec<f32>> {
     Some(f.frames[from..to].iter().map(|&(_, dt)| dt).collect())
 }
 
-/// The sim time vanilla runs an invoke ours has due at `at` (sim s, `delay` after its schedule):
-/// `Invoke` counts from its frame's `Time.time` and runs in the first recorded frame whose
-/// `Time.time` reaches that. `None` without recorded frames (or before they are read).
-pub fn invoke_fire(world: &World, at: f32, delay: f32) -> Option<f32> {
-    let f = world.get_resource::<VanillaFrames>()?;
-    let shift = vanilla_now(world)? - world.resource::<crate::sim::SimTime>().now.as_secs_f64();
-    let starts = &f.frames;
-    let sched = f64::from(at - delay) + shift;
-    let k = starts.partition_point(|&(t, _)| t <= sched).checked_sub(1)?;
-    let due = starts[k].0 + f64::from(delay);
-    let fire = starts.get(starts.partition_point(|&(t, _)| t < due))?.0;
-    Some((fire - shift) as f32)
-}
-
 fn init(world: &mut World) {
     if !world.contains_resource::<VanillaFrames>() {
         let f = VanillaFrames::build(world).unwrap_or_default();
