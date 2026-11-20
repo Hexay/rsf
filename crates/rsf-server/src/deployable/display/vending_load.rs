@@ -114,6 +114,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         npc: npc.then(|| npc_model(&def)),
         ..Default::default()
     };
+    vend::install_default_sell_orders(&mut m);
     let mut name_last_edited_by = 0;
     if let Some(r) = &record {
         load(&mut m, r, &def);

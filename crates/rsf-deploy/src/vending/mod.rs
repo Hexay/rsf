@@ -3,6 +3,7 @@
 //! `ShopFront`'s two-party trade. Item mechanics (create, stack, split, give) are the engine's
 //! ([`VendingEnv`]); the port decides what moves (docs/server/DEPLOYABLES.md § Vending).
 
+pub mod history;
 mod marker;
 mod npc;
 mod pending;
@@ -15,7 +16,7 @@ pub use marker::{Marker, MarkerEnv, is_broadcasting, marker_sell_orders, set_ven
     update_map_marker};
 pub use npc::{Entry, EntryRandom, Npc, VendingOrders, add_item_for_sale, get_bp_state, get_max_stock, get_random_entries,
     get_random_price, install_from_vending_orders, refill};
-pub use pending::{buy_duration, clear_pending_order, complete_pending_order, set_pending_order};
+pub use pending::{buy_duration, clear_pending_order, complete_pending_order, install_default_sell_orders, set_pending_item_id, set_pending_order};
 pub use pricing::{PricingConfig, SalesData, check_sales_data_length, get_discount_for_slot, get_received_quantity_multiplier,
     hour_check, interval_seconds, record_sale};
 pub use stock::{add_sell_order, can_sell_or_buy_item, full_update, get_items_to_sell, on_inventory_dirty, get_total_price_for_order,
@@ -192,6 +193,8 @@ pub trait VendingEnv: Env {
     fn send_network_update(&mut self, _ent: u64) {}
     /// `ClientRPC(NetworkGroup(name), arg)`.
     fn client_rpc(&mut self, _ent: u64, _name: &'static str, _arg: Option<i32>) {}
+    /// `SV_SyncVarSend(PendingItemId)`: the new value to the network group now.
+    fn send_pending_item_id(&mut self, _ent: u64, _value: i32) {}
     /// `ItemManager.Create(item, amount)` (a blueprint of `bp_target` when not 0) moved into `m`'s
     /// inventory, removed when it does not fit.
     fn create_into(&mut self, m: u64, itemid: i32, amount: i32, bp_target: i32);
