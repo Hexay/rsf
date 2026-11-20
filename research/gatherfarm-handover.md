@@ -1119,3 +1119,13 @@ Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33
   Scratch gf30/passgap.py, gapcmp.py (switch→pass phase vs vanilla), contentdiff.py.
 - Lead: vehicles-gunpairing user 3's third switch (vanilla/pinned 93.383) runs unpinned at 91.475
   with the frame-early pins (its schedule moved 88.38 → 86.48); 136 → 138 vs the old pin, master 139.
+- Batch 143 failed siege-wire-s3 31→42, vehicles2-ramleave 18→21, inv3 20→21: "any Entities
+  within 0.02 s" mostly caught `ServerUpdateOcclusionParallel` found pairs (another player + its
+  children, every frame, +1–5 ms) — 16 siege-wire switches led while vanilla's drain came
+  +42–111 ms later. `update_follows` now wants a snapshot of an entity the conn didn't hold
+  (`hold`: snapshots, destroys, group leaves) in a group the switch's enters subscribed, players
+  and their children skipped. siege-wire 31, ramleave 18. Accepted: inv3 21 (user 1's 91.44 lead
+  is right by the drain, but puts ours' switch 1.3 ms before NPC 28869's SignalFromServerEx that
+  vanilla sent 3 ms before its enters: ours' update phase, not the switch, is a frame off) and
+  turret-flap 96 (no lead involved; the turret cadence lead). Debug trick: env-gated file writes
+  in `switches_by_user` (stderr is swallowed under `regress run`); scratch gf30/near.py.
