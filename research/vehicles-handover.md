@@ -177,14 +177,26 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     UpdateClients, engine env, track_pins); GetDriver walks a car's module seats; hurt triggers'
     initiator is GetPlayerDamageInitiator (driver, else the oldest of `recentDrivers`, cleared
     by a 3 s late invoke per dismount); HasEntityInParents follows a player's TriggerParent
-    (shore drift). 20 vehicle entries PASS unchanged; vectors 527/0. Vector-Skip trailers on
-    every new tag (fix-harness not landed yet; `recentDrivers` needs probe state for a Queue).
+    (shore drift). 20 vehicle entries PASS unchanged; vectors 527/0.
+  - Checkpoint 2: vanilla vectors for the checkpoint-1 tags (`data/vector-probes/server/
+    vehicles-base.toml`, scenario vehicles on the det clone; recipe at § Probe recipe). Server
+    vectors had all skipped as "no truth" on master: the bench's default colliders path was
+    crate-dir relative under `cargo test` (fixed in `vector/mod.rs`). Results: AnyMounted,
+    IsFlipped, IsMoving, IsStationary, OnlyOwnerAccessible, GetLocalVelocityServer,
+    get_IsOnAVehicle, get_Vehicle, VehicleParent pass. 5 fails are save round-trips, not the call
+    (known.txt: TrainCar load re-places the train/track time; RidableHorse.EquipmentUpdate not
+    ported, so storage capacity stays 48). Skips: the probe can't set `childVehicles`,
+    `recentDrivers`, `childMountableHandleDismountPoints` or `timeSinceLastPush` (GetDriver,
+    HasMountPoints, PlayerDismounted, ClearRecentDriver, GetPlayerDamageInitiator,
+    GetDismountPosition, get_RecentlyPushed); GetSocket/GetNumSocketsTaken take truth data, not
+    an entity (no invoker); HasEntityInParents is reached by no scenario.
   - Oil-rig RHIBs (routed): the decision layer is already ported (`spawn_group/boat_ai/`, used
     by `spawn_group/boat.rs` for oil-rig groups and by deep-sea). They stand still because
     MotorRowboat's thrust acts on a buoyant rigid body (S14f, research/physx-stage14-vehicles.md);
     ours' stuck timer then reverses where vanilla drives on. No further port without the body;
     npc:world pins hull poses instead (VEHICLES.md § Not ported).
-  - Next in the queue: BaseVehicle.MountEligable / ClearOwnerEntry (need `creatorEntity`, not
+  - Next in the queue: RidableHorse.EquipmentUpdate (item data in truth items.json
+    `additionalInventorySlots`; clears the 2 horse known fails), BaseVehicle.MountEligable / ClearOwnerEntry (need `creatorEntity`, not
     tracked), ModularCar.DoDecayDamage, BaseModularVehicle.get_IsEditableNow (lift),
     BaseMountable.AttemptDismount / DoServerDestroy, TrainCar wheel positions.
 
