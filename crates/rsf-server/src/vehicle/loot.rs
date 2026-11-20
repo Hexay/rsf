@@ -194,15 +194,24 @@ fn storage_prefab(info: &PrefabInfo, field: &str) -> Option<String> {
 
 /// The vehicle's child whose prefab is `want`.
 fn child_storage_of(world: &mut World, want: String, vehicle: Entity) -> Option<Entity> {
-    // A prefab-nested storage is dumped as `Type:name`.
-    let name = want.rsplit(':').next().unwrap_or(&want).to_owned();
     let kids = crate::children::parented_children(world, vehicle);
-    let prefabs = world.resource::<Prefabs>();
-    let matches = |id: u32| {
-        prefabs.get(id).is_some_and(|p| {
-            let path = p.path.to_lowercase();
-            path == want || path.rsplit('/').next().and_then(|f| f.strip_suffix(".prefab")) == Some(name.as_str())
-        })
-    };
-    kids.into_iter().find(|&e| e != vehicle && world.get::<Networkable>(e).is_some_and(|n| matches(n.prefab_id)))
+    kids.into_iter().find(|&e| e != vehicle && world.get::<Networkable>(e).is_some_and(|n| is_prefab(world, &want, n.prefab_id)))
+}
+
+/// The fuel storage child's net id, read-only (a save's): a scan of the entities parented to it.
+pub fn fuel_storage_id(world: &World, vehicle: Entity) -> Option<u64> {
+    let want = storage_prefab(world.resource::<Prefabs>().get(world.get::<Networkable>(vehicle)?.prefab_id)?, "fuelStoragePrefab")?;
+    let mut q = world.try_query::<(Entity, &Networkable)>()?;
+    q.iter(world)
+        .find(|(e, n)| *e != vehicle && is_prefab(world, &want, n.prefab_id) && crate::children::parent_of(world, *e) == Some(vehicle))
+        .map(|(_, n)| n.id.0)
+}
+
+fn is_prefab(world: &World, want: &str, id: u32) -> bool {
+    // A prefab-nested storage is dumped as `Type:name`.
+    let name = want.rsplit(':').next().unwrap_or(want);
+    world.resource::<Prefabs>().get(id).is_some_and(|p| {
+        let path = p.path.to_lowercase();
+        path == want || path.rsplit('/').next().and_then(|f| f.strip_suffix(".prefab")) == Some(name)
+    })
 }

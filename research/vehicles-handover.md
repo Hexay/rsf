@@ -8,7 +8,7 @@ it predates most ports).
 
 ## Install at merge
 
-fix-vehicles51 (GetSpeed pin): none (the tap mod rebuilds at each tap-run boot). fix-vehicles50 (flares): none. fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
+fix-vehicles52 (heli save): none (truth `fuelGaugeMax` is already in entities.json). fix-vehicles51 (GetSpeed pin): none (the tap mod rebuilds at each tap-run boot). fix-vehicles50 (flares): none. fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
 
 fix-vehicles47 (vendor): `out/truth-stage/vehicles47/conversations.json` and
 `out/truth-stage/vehicles47/vehiclespawners.json` → `out/truth/26139947/` (ConversationDump,
@@ -130,6 +130,11 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles52 PlayerHelicopter.Save (2026-11-20; `vehicle/engine/heli_save.rs`): `miniCopter.fuelStorageID`
+  (engine tank, else the parented fuel storage, else the loaded id) and `fuelFraction`
+  (CalculateFuelFraction over truth `fuelGaugeMax`; no built tank: the loaded value). Pitch/roll/yaw
+  save 0 (riderless; TODO: PilotInput / SetDefaultInputState). V10 now only the bench's unlinkable
+  mid-spawn fuel child.
 - vehicles51 GetSpeed pin (2026-11-20; `vehicle/track_pins.rs` SpeedPins, tools/replay `vehicle_speeds.rs`):
   - Default probe (data/probes.toml): `GroundVehicle.GetSpeed` `within` `BaseVehicle.VehicleFixedUpdate`
     with the new tap key `changes = true` (writes a ret only when it differs from that entity's last;
