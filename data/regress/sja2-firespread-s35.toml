@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f05345c1fcb281df48477792e575daccd38da0f616077f9eee736aed9388f879"
 
 [expect]
-max_differ = 140
+max_differ = 138
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4
-max_state_diffs = 248
+max_state_diffs = 247
 absent = [
     "ConsoleCommand extra destroy player_corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
@@ -186,6 +186,8 @@ absent = [
     "ConsoleCommand extra destroy bear @ -: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd extra destroy bear @ -: -",
     "rpc sv_requestfile missing destroy butcherknife.entity @ survey_crater_oil: -",
+    "rpc rpc_pickupstart extra rpc client_setjustattacked @ wall.frame.shopfront.metal: player died: type None initiator # weapon # [player #]",
+    "rpc sv_requestfile extra rpc signalfromserverex @ flare.weapon: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -262,7 +264,6 @@ causes = [
     "rpc rpc_makeconnection extra rpc client_setjustattacked @ pipetool.entity: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_opendoor missing update @ door.hinged.industrial_a_c: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart extra destroy pistol_revolver.entity @ wall.frame.shopfront.metal: player hurt: # type # health #.# [player #]",
-    "rpc rpc_pickupstart extra rpc client_setjustattacked @ wall.frame.shopfront.metal: player died: type None initiator # weapon # [player #]",
     "rpc rpc_requestchangecolor extra rpc client_setjustattacked @ pipetool.entity: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_requestclear extra rpc client_setjustattacked @ pipetool.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: CarvablePumpkin.UpdateSign: frame out of range",
@@ -283,7 +284,6 @@ causes = [
     "rpc startreload extra destroy @ homing_missile_launcher.entity: -",
     "rpc sv_requestfile extra console echo @ wall.frame.shopfront.metal: player hurt: # type # health #.# [player #]",
     'rpc sv_requestfile extra rpc client_setjustattacked @ mobilephone.weapon: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    "rpc sv_requestfile extra rpc signalfromserverex @ flare.weapon: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
     "rpc sv_requestfile missing destroy woodenshield.entity @ building_planner.entity: -",
     "rpc sv_requestfile missing effect fire @ honeybandage.entity: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",

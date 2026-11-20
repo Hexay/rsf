@@ -23,11 +23,11 @@ console = false
 "window.sav" = "d96214c3058d8db4004012111052f1d3d9484e1bb8c6e0ae347fb08dd5c52a97"
 
 [expect]
-max_differ = 50
+max_differ = 51
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 178
-max_state_diffs = 507
+max_state_diffs = 506
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: RustigeEgg.RPC_Spin: IsVisible(#.#)",
@@ -222,7 +222,6 @@ absent = [
     "rpc rpc_wantsdismount missing rpc forcepositiontoparentoffset @ car_4mod_01: -",
     "rpc togglefiremode missing spawn item_drop @ homing_missile_launcher.entity: -",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc rpc_wantsmount extra update @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc client_domugshot @ -: fuelStoragePrefab loot RPC: no such child",
@@ -267,6 +266,7 @@ causes = [
     "rpc rpc_wantsdismount missing destroy oceanwreckbuoy @ magnetcrane.entity: -",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
     "rpc rpc_wantsmount extra destroy mobileinventory.entity @ ptboat: -",
+    "rpc rpc_wantsmount extra update @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc clientongamestarted @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ 1module_taxi: RPC_WantsMount: IsVisible(#)",
     "rpc server_createclan missing rpc client_domugshot @ clan_manager: ShopFront.CancelClicked: IsVisible(#.#)",
@@ -288,4 +288,5 @@ accepted = [
     "PT boat 50cal guns now spawn/destroy as in vanilla: those actions pair, leaving master's client_domugshot extra as their cause label; differ 81->76, 8 causes gone — let through: cause back: ConsoleCommand extra rpc client_domugshot @ -: -",
     "merge churn: cause accepted on master by fix-ids2 (gun spawn/destroy pairing relabels the existing client_domugshot extra), dropped by fix-life6's older ceilings — let through: cause back: ConsoleCommand extra rpc client_domugshot @ -: -",
     "a 50cal rider vanilla's LOS can't see for 2 s (3 rays blocked on mask 1218519041) is seen by ours; the 60-weight acquaintance cap then stops 2 sightings early and their mugshots go missing — let through: cause back: ConsoleCommand missing rpc client_domugshot @ -: -",
+    "differ 51>50; cause back: rpc rpc_wantsmount extra update @ pedaltrike: RPC_WantsMount: not mounted in the recording [us: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …3687 #52 18.973s rpc dodemolish | missing: -  extra: update(target) [fix-gatherfarm34-pin] — let through: differ 51>50; cause back: rpc rpc_wantsmount extra update @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
 ]

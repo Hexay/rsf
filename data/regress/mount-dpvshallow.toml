@@ -23,11 +23,11 @@ console = false
 "window.sav" = "471270586ae7b0a04578d3db0102e29905a337342502236433794187ff2c352d"
 
 [expect]
-max_differ = 34
+max_differ = 30
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 128
+max_state_diffs = 126
 absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -104,6 +104,11 @@ absent = [
     "rpc itemcmd missing rpc client_horseupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt # cast # [player #]",
     "rpc moveitem missing rpc client_horseupdate @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "ConsoleCommand extra destroy @ -: -",
+    "rpc cancelrotate extra rpc updateditemcontainer @ wheelswitch_wheel_only: -",
+    "rpc dragrpc missing rpc updateditemcontainer @ community: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
+    "rpc removeselfauthorize extra rpc updateditemcontainer @ playerboat_privilege: -",
+    "rpc server_setspinbutton extra rpc updateditemcontainer @ minigun.entity: -",
+    "rpc togglefiremode missing rpc updateditemcontainer @ minigun.entity: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
@@ -116,26 +121,21 @@ causes = [
     "ConsoleCommand missing rpc rpcsyncjoints @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt # cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc blast missing update @ confetticannon.deployed: -",
-    "rpc cancelrotate extra rpc updateditemcontainer @ wheelswitch_wheel_only: -",
     "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
     "rpc doimmediatedemolish missing destroy modular_car_1mod_trade @ modular_car_1mod_trade: -",
     "rpc doimmediatedemolish missing rpc updateditemcontainer @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     'rpc doplace missing rpc rpcsyncjoints @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    "rpc dragrpc missing rpc updateditemcontainer @ community: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc itemcmd missing rpc rpcsyncjoints @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt # cast # [player #]",
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy player_temp_ragdoll @ -: -",
     "rpc moveitem missing rpc rpcsyncjoints @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc removeselfauthorize extra rpc updateditemcontainer @ playerboat_privilege: -",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_setmotd missing rpc updateditemcontainer @ clan_manager: -",
-    "rpc server_setspinbutton extra rpc updateditemcontainer @ minigun.entity: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ minicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc togglefiremode missing rpc updateditemcontainer @ minigun.entity: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
 ]
 accepted = [
     "pin made on fix-mount's base before the netgroup/proj/hurt2/life5/inv5 wave; their aim/anchor and hurt shifts move a few actions, its fixed causes stay absent — let through: differ 58>56",
