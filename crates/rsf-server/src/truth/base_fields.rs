@@ -139,12 +139,15 @@ impl BaseFields {
             knock_effect: s(v, "knockEffect"),
             open_anim_length: f(v, "openAnimLength", 4.0),
             close_anim_length: f(v, "closeAnimLength", 4.0),
+            open_clip: f(v, "openAnimLength", 4.0),
+            close_clip: f(v, "closeAnimLength", 4.0),
             can_take_closer: b(v, "canTakeCloser", false),
             can_take_knocker: b(v, "canTakeKnocker", false),
             can_npc_open: b(v, "canNpcOpen", true),
             is_security_door: b(v, "isSecurityDoor", false),
             check_phys_boxes_on_open: b(v, "checkPhysBoxesOnOpen", false),
             vehicle_push_boxes: v.get("vehiclePhysBoxes").and_then(Value::as_array).is_some_and(|a| !a.is_empty()),
+            push_boxes: None,
         });
         let lock = is("BaseLock").then(|| LockFields {
             item_type: item(v, "itemType"),

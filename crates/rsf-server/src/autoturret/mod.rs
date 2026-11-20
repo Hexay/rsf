@@ -50,6 +50,7 @@ pub struct Brain {
     inside: Vec<Entity>,
     /// Inside but refused by a plugin's OnEntityEnter.
     refused: Vec<Entity>,
+    contents: rsf_physics::OwnersCache,
     pub weapon: weapon::Attached,
     /// `ViewerCount`, `ControllingViewerId` (the viewer's user id). Turret remote control
     /// (`InitializeControl`/`StopControl`) is not ported: they stay 0/None.
@@ -84,6 +85,7 @@ impl Brain {
             replay_next_tick: 0.0,
             inside: Vec::new(),
             refused: Vec::new(),
+            contents: Default::default(),
             weapon: weapon::Attached::default(),
             viewer_count: 0,
             controlling_viewer: None,

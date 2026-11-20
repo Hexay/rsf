@@ -5,7 +5,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3, v3};
 
-use super::{Elevator, floor, lift_of, position};
+use super::{floor, lift_of, position};
 use crate::base::flags::{RESERVED1, RESERVED3};
 use crate::deployable::Timer as DTimer;
 use crate::deployable::ctx;
@@ -22,18 +22,37 @@ pub struct StaticFloors(pub Vec<Entity>);
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct StaticOwner(pub Entity);
 
-/// An ElevatorStatic whose shaft is known (a fresh world's; a loaded save's take the Elevator path).
-pub fn is_static(world: &World, e: Entity) -> bool {
-    world.get::<StaticFloors>(e).is_some() || world.get::<StaticOwner>(e).is_some()
+/// port: ElevatorStatic.UpdateFloorPositions — the top floor's 200 m trace down: every other live
+/// ElevatorStatic it hits, bottom first. Ours takes the ones straight below (same x/z) for the
+/// hits on their trigger colliders.
+#[crate::probe::hit]
+pub fn update_floor_positions(world: &mut World, top: Entity) {
+    if !ctx::has(world, top, RESERVED1) {
+        return;
+    }
+    let p = position(world, top);
+    let mut below: Vec<(f32, Entity)> = world
+        .query::<(Entity, &crate::entity::Transform)>()
+        .iter(world)
+        .filter(|&(e, _)| e != top && ctx::is(world, e, "ElevatorStatic"))
+        .map(|(e, t)| (Vec3::from(t.position), e))
+        .filter(|(q, _)| (q.x - p.x).abs() < 0.01 && (q.z - p.z).abs() < 0.01 && q.y < p.y && p.y - q.y <= 200.0)
+        .map(|(q, e)| (q.y, e))
+        .collect();
+    below.sort_by(|a, b| a.0.total_cmp(&b.0));
+    set_shaft(world, top, below.into_iter().map(|(_, e)| e).collect());
 }
 
 /// port: ElevatorStatic.SetFloorDetails (and the top's `Floor` = the count) over one shaft.
 #[crate::probe::hit]
 pub fn set_shaft(world: &mut World, top: Entity, floors: Vec<Entity>) {
     for (i, &e) in floors.iter().enumerate() {
-        world.entity_mut(e).insert((Elevator { floor: i as i32, lift: None }, StaticOwner(top)));
+        super::update_state(world, e, |s| s.floor = i as i32);
+        world.entity_mut(e).insert(StaticOwner(top));
     }
-    world.entity_mut(top).insert((Elevator { floor: floors.len() as i32, lift: None }, StaticFloors(floors)));
+    let n = floors.len() as i32;
+    super::update_state(world, top, |s| s.floor = n);
+    world.entity_mut(top).insert(StaticFloors(floors));
 }
 
 fn floors(world: &World, top: Entity) -> Vec<Entity> {
@@ -46,8 +65,7 @@ pub fn call_elevator(world: &mut World, e: Entity) {
     let to = floor(world, e);
     if let Some(owner) = world.get::<StaticOwner>(e).map(|o| o.0) {
         super::lift::request_move_lift_to(world, owner, to);
-    } else if ctx::has(world, e, RESERVED1) && world.get::<StaticFloors>(e).is_some() {
-        // TODO PostServerLoad's Invoke(UpdateFloorPositions, 1f): a loaded save's shafts have no StaticFloors yet
+    } else if ctx::has(world, e, RESERVED1) {
         super::lift::request_move_lift_to(world, e, to);
     }
 }

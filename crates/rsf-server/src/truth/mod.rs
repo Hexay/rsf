@@ -18,6 +18,8 @@ pub mod components;
 pub mod consume;
 pub mod container_io;
 pub mod debris;
+pub mod door_boxes;
+pub mod door_clips;
 pub mod fields;
 pub mod tree_fields;
 pub mod repair_fields;
@@ -168,6 +170,12 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     truth.convars = crate::conn::convars::ConsoleVars::from_json(&read("convars.json")?)?;
     if let Ok(text) = read("unsaved.json") {
         truth.prefabs.set_unsaved(&text)?;
+    }
+    if let Ok(text) = read(door_clips::FILE) {
+        door_clips::apply(&mut truth.prefabs, &text)?;
+    }
+    if let Ok(text) = read(door_boxes::FILE) {
+        door_boxes::apply(&mut truth.prefabs, &text)?;
     }
     if let Ok(text) = read("missions.json") {
         truth.missions = missions::MissionData::from_json(&text, &truth.prefabs)?;

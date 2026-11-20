@@ -1,6 +1,7 @@
 //! World-space collider geometry and the per-collider narrowphase: ray, sphere sweep, overlap.
 
 mod posed_mesh;
+mod sphere_quick;
 pub(crate) mod sweep_box;
 
 use std::sync::Arc;
@@ -258,31 +259,23 @@ impl Geom {
     }
 
     pub fn overlaps(&self, volume: &Volume) -> bool {
+        if let Volume::Sphere { center, radius } = volume
+            && let Some(hit) = sphere_quick::decide(self, *center, *radius)
+        {
+            return hit;
+        }
+        self.overlaps_gjk(volume)
+    }
+
+    pub(crate) fn overlaps_gjk(&self, volume: &Volume) -> bool {
         match self {
             Geom::Box(obb) => volume.separation(obb) <= 0.0,
             Geom::Sphere { center, radius } => volume.separation(center) <= *radius,
             Geom::Capsule { a, b, radius, .. } => volume.separation(&[*a, *b]) <= *radius,
-            Geom::Mesh {
-                mesh,
-                position,
-                rotation,
-                scale,
-                convex: true,
-            } => {
-                volume.separation(&Hull {
-                    mesh,
-                    position: *position,
-                    rotation: *rotation,
-                    scale: *scale,
-                }) <= 0.0
+            Geom::Mesh { mesh, position, rotation, scale, convex: true } => {
+                volume.separation(&Hull { mesh, position: *position, rotation: *rotation, scale: *scale }) <= 0.0
             }
-            Geom::Mesh {
-                mesh,
-                position,
-                rotation,
-                scale,
-                convex: false,
-            } => {
+            Geom::Mesh { mesh, position, rotation, scale, convex: false } => {
                 let mut hit = false;
                 mesh_candidates(mesh, *position, *rotation, *scale, &volume.aabb(), |tri| {
                     hit = hit || volume.separation(&tri) <= 0.0;

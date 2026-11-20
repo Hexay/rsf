@@ -25,6 +25,8 @@ pub enum Timer {
     ClearDirection,
     /// `ElevatorStatic.ClearPowerOutput`
     ClearPowerOutput,
+    /// `ElevatorStatic.UpdateFloorPositions`
+    UpdateFloorPositions,
 }
 
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
@@ -32,7 +34,13 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::ClearBusy => clear_busy(world, e),
         Timer::ClearDirection => clear_direction(world, e),
         Timer::ClearPowerOutput => super::statics::clear_power_output(world, e),
+        Timer::UpdateFloorPositions => super::statics::update_floor_positions(world, e),
     }
+}
+
+/// `Invoke(UpdateFloorPositions, 1f)`.
+pub fn schedule_update_floor_positions(world: &mut World, e: Entity) {
+    crate::entity::invoke::schedule(world, e, invoke(Timer::UpdateFloorPositions), 1.0);
 }
 
 fn invoke(t: Timer) -> Invoke {
@@ -105,7 +113,7 @@ crate::probe::inventory::submit! { crate::probe::Port("Elevator.RequestMoveLiftT
 
 /// [`request_move_lift_to`] without its probe: the move's duration when it starts.
 fn move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
-    let is_static = super::statics::is_static(world, e);
+    let is_static = super::static_load::is(world, e);
     if crate::plugins::device_hooks::elevator_move(world, e, target) || ctx::has(world, e, BUSY) || !(is_static || ctx::has(world, e, RESERVED8)) || target < 0 || target > floor(world, e) {
         return None;
     }
@@ -159,7 +167,7 @@ pub fn clear_busy(world: &mut World, e: Entity) {
     for x in super::broadcast(world, e) {
         ctx::set(world, x, BUSY, false);
     }
-    if super::statics::is_static(world, e) {
+    if super::static_load::is(world, e) {
         super::statics::clear_busy(world, e);
     }
 }

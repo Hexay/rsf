@@ -6,6 +6,7 @@
 mod closer;
 pub mod npc_trigger;
 mod open;
+pub mod push;
 mod save;
 mod slots;
 
@@ -112,4 +113,13 @@ pub trait DoorEnv: Env {
     fn lock(&mut self, d: &Door) -> Option<u64>;
     /// `BaseLock.GetPlayerLockPermission(player)`.
     fn lock_permission(&mut self, lock: u64, player: u64) -> bool;
+    /// `CancelInvoke(method)` on entity `ent`.
+    fn cancel_invoke(&mut self, _ent: u64, _method: &'static str) {}
+    /// `ToggleVehiclePushBoxes(state)`: the boxes' `gameObject.SetActive`.
+    fn toggle_vehicle_push_boxes(&mut self, _d: &Door, _on: bool) {}
+    /// `ReverseDoorAnimation(wasOpening, reverse)`: the animator plays the other clip from
+    /// `1 - normalizedTime`.
+    fn reverse_door_animation(&mut self, _d: &Door, _was_opening: bool, _reverse: bool) {}
+    /// `ClientRPC(RpcTarget.NetworkGroup(name), args…)`.
+    fn client_rpc_bools(&mut self, _ent: u64, _name: &'static str, _args: &[bool]) {}
 }

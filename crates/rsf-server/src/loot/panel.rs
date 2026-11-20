@@ -212,7 +212,7 @@ pub fn clear(world: &mut World, player: Entity) {
     crate::deployable::excavator::player_stopped_looting(world, source, player);
     set_open(world, source, false);
     crate::deployable::display::vending_guard::player_stopped_looting(world, source, player);
-    if world.get::<crate::autoturret::Brain>(source).is_some() {
+    if crate::autoturret::brain(world, source).is_some() {
         crate::autoturret::weapon::player_stopped_looting(world, source);
     }
     let empty = world
