@@ -220,3 +220,6 @@ BaseVehicle.GetDriver server-vehicles-base#4854 # V3
 BaseVehicle.GetDriver server-vehicles-base#4858 # V3
 BaseVehicle.GetDriver server-vehicles-base#4860 # V3
 BaseVehicle.GetPlayerDamageInitiator server-vehicles-base#51922 # V3
+# Vehicles V4 (divergence): a Parent seat's rider's disk save lacks ParentInfo (vanilla: the seat, local pose 0); ours' loader does not re-parent players (HandleMountedOnLoad unported)
+BaseMountable.EyePositionForPlayer server-vehicles-eyes#0 # V4
+BaseMountable.EyePositionForPlayer server-vehicles-eyes#3 # V4

@@ -204,6 +204,9 @@ pub fn post_load(world: &mut World) {
                 set_health(world, e, if h.is_nan() || h > max { max } else { h });
             }
         }
+        if let Some(m) = rec.base_player.as_deref().map(|b| b.mounted.0) {
+            crate::vehicle::mount::restore_rider(world, e, m);
+        }
         crate::vehicle::ballista::post_load(world, e);
         crate::vehicle::boat_load::post_load(world, e);
         crate::vehicle::base_vehicle::owner::post_load(world, e);
