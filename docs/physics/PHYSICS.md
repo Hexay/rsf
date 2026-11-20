@@ -79,7 +79,7 @@ logs `N world-generation` colliders). Re-dump per build and per world (both are 
 
 Format 05 (`DSTR`) is `colliders5.bin`; readers reject newer formats, so 04's `colliders4.bin`
 and 03's `colliders.bin` stay for branches that predate them. The `.bv4` sidecar is per file
-(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`, `.dorl`, `.bone`) carry
+(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`, `.dorl`, `.bone`, `.targ`) carry
 data older readers ignore, so they add to a format without bumping it (§ Semantics).
 
 ### Load-time destroys (`library/destroy.rs`)
@@ -229,6 +229,15 @@ swinging trees, oil rig and harbor parts).
   (`library/part_bones.rs`, RSFBON01). rsf-server `children::bone_id` matches a hit collider to a
   bone part placed as `entity::colliders` placed it (equal AABB). Install: `bones.json` →
   `out/truth/<build>/`, then rebake (only `.bone` is new).
+- **Reactive target poses.** `ReactiveTarget.OnFlagsChanged` turns `movableColliderRoot` to
+  `movableColliderKnockedDownAngle` while On is unset. truth `targetposes.json`
+  (`TargetPoseDump.cs`) records each target's colliders upright and knocked (door_poses' key);
+  `physics:bake --target-poses` (`TARGET_POSES`) keeps each chain that differs from the baked one
+  in the `.targ` sidecar (`library/target_poses.rs`, RSFTRG01). rsf-server
+  `deployable::electric::target_colliders` re-places them on an On toggle. **Gaps:**
+  `paintable_reactive_target` (misc/artist_dlc) is outside the bake's entity prefixes;
+  `movablePlayerForceTrigger` isn't toggled. Install: `targetposes.json` → `out/truth/<build>/`,
+  then rebake (only `.targ` is new).
 - **`TerrainMargin` planes.** `PhysicsWorld::from_map` appends the 8 terrain-sized planes ringing
   the map (layer 16, y = heightmap texel (0,0)) after the library statics (`world/margin.rs`);
   the built-in Plane mesh isn't in the bundles, so it is a table read from the install's
