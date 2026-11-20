@@ -1100,5 +1100,22 @@ Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33
   gunpairing's "cause back" (extra client_setjustattacked(other) at conn …9301 #51): ours' sends
   of that RPC to the conn are identical base vs mine (11, 40–58 s; vanilla 2): #50 now matches
   vanilla's group enters and the report pairs the old extra into #51. Accepted with that.
+- Frame derivation tried and reverted (008f6837 / 301c81a2): `clocks::frames::invoke_fire` mapped
+  ours' due through `vanilla_now` onto the recorded frames' Time.time; deaths-npchits-s14 32→53
+  differ, user 0 matched passes 60→17, switches ~2.5 s late (25.775 vs vanilla 23.275). Time.time
+  lags wall in these windows (carrepel: realtime − Time.time 41.96 s at the end save), so it
+  needs the pins-clock↔Time.time warp first — its own item. Frame captures stay unpinned.
 - Lead: rejected pins (no ours invoke within 50 ms): gunpairing 11/42, ramupdate 4/28,
   combat-kill-s3 6/18 — why ours' invoke is that far off there is its own cause.
+- Batch 138 (9f2859e8) failed 7 entries outside the 25. netvis-reconnect user 2: vanilla drains
+  the switch 4 ms after it (21.465 → 21.469, the next frame's update); the pin put ours' switch in
+  the update's frame after the update, so 517 snapshots went one update late and mushroom-cluster
+  26438/26442/26444 (dirtied 2 ms after) went twice (update queue 64.716, snapshot queue 64.843;
+  vanilla once). spawns-unsaved-s4 user 2 the same (14.447 → 14.455). Vanilla's frame order is
+  ours (ServerMgr.Update → ServerCycle, then InvokeHandlerBase.LateUpdate), so group_invokes.rs
+  pins a frame early when the first Entities follow within 0.02 s (`update_follows`; frames
+  captures stay unpinned). turret-flap-s12 #138: pinned switch = vanilla's (68.498), ours'
+  client_firegun ~70 ms early (68.498/68.696 vs 68.566/68.773) — turret fire cadence is a lead.
+  Scratch gf30/passgap.py, gapcmp.py (switch→pass phase vs vanilla), contentdiff.py.
+- Lead: vehicles-gunpairing user 3's third switch (vanilla/pinned 93.383) runs unpinned at 91.475
+  with the frame-early pins (its schedule moved 88.38 → 86.48); 136 → 138 vs the old pin, master 139.
