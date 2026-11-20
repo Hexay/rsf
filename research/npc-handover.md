@@ -975,6 +975,8 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   UpdateClients/DecayTick ×2 now in the list with vanilla's dues (mds7). TABLE's
   BasePlayer.OfflineMetabolism skipped on a fresh boot (StartSleeping's; vanilla's fresh list
   has none, DelayedSleepEnd ×4 kept).
+- fix-npc55c gate: fresh mds13 3683/3683 takes, kills 4/4, no divergence; guard
+  (`tmp-npc55/guard.sh <replay> <tag>`, 16 entries) 16/16, differ counts equal master bac977db's.
 - Start list (fix-npc55c; mds12 vs vfresh6 frame 0, scratchpad `startcmp.py` keys by (method,
   place), `startrows.py <log> <det-invokes> <method>` lists one method's unmatched rows):
   - Fixed: ItemPickups' place is `/<shortname> (world)` (WorldItem.InitializeItem renames the
