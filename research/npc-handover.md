@@ -987,8 +987,7 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   misses the auto-property fields `<SpawnRadius>k__BackingField`/`<SpawnLocations>k__BackingField`,
   which its packet reads only through the getters), scenario data/scenarios/metal-detector.txt,
   data/vectors/server/metal-detector/ (ServerInit ×2, SpawnSources ×3: 3 spots, killed, re-run).
-  With harness4's bench colliders SpawnSources #2/#4 pass (spots bit-exact); after batch 121
-  (fix-harness5: null-id kills pair) retry known M2 (#3) and drop it if it passes. fix-harness5's probes-gen now covers the backing
+  All 5 pass (harness4's bench colliders: spots bit-exact; harness5: the kill pairs), none known. fix-harness5's probes-gen now covers the backing
   fields; its generated server/metal-detector.toml lacks SpawnSources `invokes = true` (the kept
   Timeout), so the hand file stays until that's merged into it.
 - Truth: npc55g installed in out/truth/26139947 (batch 99); no overlay needed (installed run = same).
