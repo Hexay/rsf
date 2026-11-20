@@ -26,6 +26,14 @@ impl HorseBreeds {
     }
 }
 
+/// A RidableHorse record's `MaxHealth` from its saved breed (`RidableHorse.Load`'s `ApplyBreed`).
+pub fn record_max_health(world: &World, prefab_id: u32, horse: Option<&rsf_proto::generated::protobuf::Horse>) -> Option<f32> {
+    if !world.resource::<crate::truth::Prefabs>().get(prefab_id).is_some_and(|p| p.is("RidableHorse")) {
+        return None;
+    }
+    world.get_resource::<HorseBreeds>()?.max_health(horse?.breed_index)
+}
+
 /// Startup: `<truth>/horse.json` (`RSF_HORSE_JSON` overrides: a staged dump); none: no breeds.
 pub fn load(world: &mut World) {
     let path = std::env::var_os("RSF_HORSE_JSON").map_or_else(|| world.resource::<crate::config::ServerConfig>().truth.join("horse.json"), Into::into);

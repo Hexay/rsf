@@ -10,8 +10,9 @@ use crate::item::ItemContainer;
 use crate::item::container::Accept;
 use crate::persist::load::SavedRecord;
 
-/// `RidableHorse.CreateStorageInventory`'s fixed slot count.
-const STORAGE_SLOTS: i32 = 48;
+/// Storage capacity after ServerInit's `EquipmentUpdate` with no saddlebags (`numStorageSlots`);
+/// `CreateInventory`'s 48 never reaches a save.
+const STORAGE_SLOTS: i32 = 0;
 /// `equipmentSlots` (4 on the one `RidableHorse` prefab).
 const EQUIPMENT_SLOTS: i32 = 4;
 
@@ -37,7 +38,11 @@ pub fn server_init(world: &mut World, e: Entity) {
         c
     };
     let (storage, equipment) = match &saved {
-        Some(h) => (make(world, STORAGE_SLOTS, h.storage_container.as_deref()), make(world, EQUIPMENT_SLOTS, h.equipment_container.as_deref())),
+        // LoadContainer + EquipmentUpdate: the saddlebags' slots the save holds
+        Some(h) => {
+            let storage = h.storage_container.as_deref();
+            (make(world, storage.map_or(STORAGE_SLOTS, |c| c.slots), storage), make(world, EQUIPMENT_SLOTS, h.equipment_container.as_deref()))
+        }
         None => {
             let mut storage = make(world, STORAGE_SLOTS, None);
             storage.uid = world.resource_mut::<NetIds>().take().0;

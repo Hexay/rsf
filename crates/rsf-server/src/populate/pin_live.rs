@@ -25,13 +25,21 @@ pub(super) fn is_root(world: &World, p: &WorldPin) -> bool {
     p.unsaved && !p.snapshot.is_empty() && is_a(world, p.prefab, ROOTS)
 }
 
+/// Whether the pins place a `type_name` root: then ours' boot must not spawn its own (a window's
+/// entrance portals, `children::restored`).
+pub fn seeds(world: &World, type_name: &str) -> bool {
+    let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>() else { return false };
+    pins.world.iter().any(|p| is_root(world, p) && is_a(world, p.prefab, &[type_name]))
+}
+
 /// Places root pin `p` from its snapshot; false when it is undecodable.
 pub(super) fn place_root(world: &mut World, p: &WorldPin) -> bool {
     let Some(msg) = crate::npc::decode(&p.snapshot) else {
         tracing::warn!("pins: live {} snapshot undecodable", p.uid);
         return false;
     };
-    crate::entity::snapshot_spawn::spawn(world, p.uid, p.prefab, msg, None, true);
+    let e = crate::entity::snapshot_spawn::spawn(world, p.uid, p.prefab, msg, None, true);
+    crate::deep_sea_portals::adopt(world, e);
     true
 }
 

@@ -66,6 +66,15 @@ pub fn on_flags_changed(world: &mut World, e: Entity, new: i32) {
     }
 }
 
+/// port: HotAirBalloon.Save's `velocity = myRigidbody.linearVelocity` for a balloon its pinned
+/// track drives (`vehicle::track`): the last step's velocity, zero at rest (a sleeping body's).
+#[crate::probe::hit]
+pub fn save_velocity(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    let (Some(t), Some(h)) = (world.get::<super::track::Track>(e), msg.hot_air_balloon.as_mut()) else { return };
+    let v = t.velocity().unwrap_or_default();
+    h.velocity = rsf_proto::generated::unityengine::Vector3 { x: v.x, y: v.y, z: v.z };
+}
+
 /// port: HotAirBalloon.CheckGlobal
 #[crate::probe::hit]
 fn check_global(world: &mut World, e: Entity, f: i32) {

@@ -51,7 +51,7 @@ pub fn spawn_for_restored(world: &mut World) {
             } else if has_kept(world, prefab) {
                 spawn_filtered(world, root, kept);
             }
-            if is(world, prefab, "DeepSeaManager") {
+            if is(world, prefab, "DeepSeaManager") && !crate::populate::pin_live::seeds(world, "DeepSeaPortal") {
                 boot_only(world, &crate::deep_sea_portals::spawn_entrance_portals);
             }
         }

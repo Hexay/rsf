@@ -12,7 +12,6 @@ use super::pins::{ClockPins, Now, due};
 use crate::building::block::{flags, set_flag};
 use crate::entity::Networkable;
 use crate::entity::saved::Restored;
-use crate::persist::save_list::SaveList;
 use crate::privilege::decay::{hurt_decay, recorded_on_decay};
 use crate::truth::Prefabs;
 
@@ -32,10 +31,11 @@ pub fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         }
     }
     for (_, id, tick) in due(&mut c.vehicle_decay, now) {
-        match restored(world, id) {
-            Some(e) => vehicle_decay(world, e, tick.has(1)),
-            None if super::horse::decay_recorded(world, id, tick.has(1)) => {}
-            None => balloon_decay(world, id, tick.has(1)),
+        if super::horse::decay_recorded(world, id, tick.has(1)) || balloon_decay(world, id, tick.has(1)) {
+            continue;
+        }
+        if let Some(e) = restored(world, id) {
+            vehicle_decay(world, e, tick.has(1));
         }
     }
     for (kinds, flag) in [(&mut c.demolish_stop, flags::DEMOLISH), (&mut c.rotate_stop, flags::CAN_ROTATE)] {
@@ -169,25 +169,21 @@ fn car_decay(world: &mut World, e: Entity, outside: bool) {
 
 /// port: HotAirBalloon.DecayTick past its gate (alive, not blasted for 600 s, not a fully
 /// inflated balloon that moved): `Hurt(MaxHealth / outsidedecayminutes)` outside or inflated,
-/// without protection. Balloons are not run (`entity::saved` DEFERRED): it lands on the dormant
-/// record as `health -= amount` (a death is not modelled).
+/// without protection. Balloons are not run outside lockstep (`entity::saved` DEFERRED): it lands
+/// on the dormant record, or on the entity a window restored (`horse::Target`). False: not a balloon.
 #[crate::probe::hit]
-fn balloon_decay(world: &mut World, uid: u64, outside: bool) {
-    let Some(rec) = world.get_resource_mut::<SaveList>().and_then(|mut l| l.dormant_mut(uid).cloned()) else {
-        return;
-    };
+fn balloon_decay(world: &mut World, uid: u64, outside: bool) -> bool {
+    let Some((target, rec)) = super::horse::record(world, uid) else { return false };
     let prefab = rec.base_networkable.as_deref().map_or(0, |n| n.prefab_id);
+    let Some(start) = world.resource::<Prefabs>().get(prefab).filter(|p| p.is("HotAirBalloon")).map(|p| p.start_health) else {
+        return false;
+    };
     let inflated = rec.hot_air_balloon.as_deref().is_some_and(|b| b.inflation_amount >= 1.0);
-    let Some(c) = rec.base_combat.as_deref() else { return };
+    let Some(c) = rec.base_combat.as_deref() else { return true };
     if !(outside || inflated) {
-        return;
+        return true;
     }
-    let start = world.resource::<Prefabs>().get(prefab).filter(|p| p.is("HotAirBalloon")).and_then(|p| p.start_health);
-    let Some(max) = (if c.max_health_override > 0.0 { Some(c.max_health_override) } else { start }) else { return };
-    let num = 1.0 / BALLOON_DECAY_MINUTES;
-    if let Some(mut list) = world.get_resource_mut::<SaveList>()
-        && let Some(bc) = list.dormant_mut(uid).and_then(|r| r.base_combat.as_deref_mut())
-    {
-        bc.health = (c.health - max * num).max(0.0);
-    }
+    let Some(max) = (if c.max_health_override > 0.0 { Some(c.max_health_override) } else { start }) else { return true };
+    super::horse::hurt_target(world, target, c.health, max * (1.0 / BALLOON_DECAY_MINUTES));
+    true
 }
