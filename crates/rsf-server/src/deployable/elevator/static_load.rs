@@ -52,21 +52,24 @@ pub fn save(world: &World, e: Entity, m: &mut ProtoElevator) {
     m.floor_display = world.get::<FloorDisplay>(e).map_or(0, |d| d.0);
 }
 
-/// port: ElevatorStatic.PostServerLoad — `Invoke(UpdateFloorPositions, 1f)`, in net id order.
-#[crate::probe::hit]
+/// Every ElevatorStatic's [`post_server_load_on`], in net id order.
 pub fn post_server_load(world: &mut World) {
     let mut es: Vec<(u64, Entity)> =
         world.query::<(Entity, &Networkable)>().iter(world).filter(|&(e, _)| is(world, e)).map(|(e, n)| (n.id.0, e)).collect();
     es.sort_unstable();
-    let live = live_save(world);
     for (_, e) in es {
-        if !live {
-            super::lift::schedule_update_floor_positions(world, e);
-            continue;
-        }
-        let Some(SavedFloors(ids)) = world.entity_mut(e).take::<SavedFloors>() else { continue };
-        let index = world.resource::<crate::entity::NetIndex>();
-        let floors: Vec<Entity> = ids.iter().filter_map(|id| index.0.get(id).copied()).collect();
-        set_shaft(world, e, floors);
+        post_server_load_on(world, e);
     }
+}
+
+/// port: ElevatorStatic.PostServerLoad — `Invoke(UpdateFloorPositions, 1f)`.
+#[crate::probe::hit]
+pub fn post_server_load_on(world: &mut World, e: Entity) {
+    if !live_save(world) {
+        return super::lift::schedule_update_floor_positions(world, e);
+    }
+    let Some(SavedFloors(ids)) = world.entity_mut(e).take::<SavedFloors>() else { return };
+    let index = world.resource::<crate::entity::NetIndex>();
+    let floors: Vec<Entity> = ids.iter().filter_map(|id| index.0.get(id).copied()).collect();
+    set_shaft(world, e, floors);
 }

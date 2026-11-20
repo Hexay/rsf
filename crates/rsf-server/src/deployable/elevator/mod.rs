@@ -4,6 +4,7 @@
 //! § Elevator.
 
 pub mod colliders;
+mod fields;
 pub mod lift;
 mod links;
 pub mod static_load;
