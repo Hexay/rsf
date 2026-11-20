@@ -951,7 +951,17 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   count draws = 71 calls − the waiting station Spawner − that group + 12 dungeon groups.
   Guard 16/16 unchanged; randdiff A/B (master d6a76004 vs this) identical on ai7-roam,
   combat-kill-s3, deaths3-prevlives-s3.
-- Next: f128 extra in ours: 4331 rhib.deepsea @609.8,0.0,-249.8 (entity/mod.rs:122).
+- The f128 rhib was past the vanilla reference's window (out/npc53/vfresh logs spawns to f40).
+  New reference: out/npc55/vfresh6 (640 frames, census; `VREF=out/npc55/vfresh6 tmp-npc55/fresh.sh`,
+  `+rsf.detfill out/npc55/vfresh6`). Two fixes, then no divergence over all 640 frames (3683 takes):
+  - The rhib came from an oilrig puzzle reset at f128: ElectricGenerator.ServerInit queues
+    ForcePuzzleReset only when `!enableSaving` (PostServerLoad always), so a fresh boot's start
+    list skips it for saved generators (`start::boot_invokes`).
+  - f320's 29 NPCSpawner.LateSpawn ran in ours' queue order: they log id 0 like SpawnInitial, so
+    they're place-keyed too (`census::PLACE_KEYED`), and `deep_sea_nav::invoke_late_spawn`'s sender
+    carries `spawn_group::census_id`.
+- Next: kills, vanilla 4 / ours 1 — MetalDetectorSource.KillIfNoSources at f28/f35/f36 (2665, 2659,
+  2667); ours lacks MetalDetectorSource's SpawnSources/Timeout invokes (35 each in vanilla's list).
 - Truth: npc55g installed in out/truth/26139947 (batch 99); no overlay needed (installed run = same).
 - SubFill calls still short of vanilla (ids unaffected): 0 (1102/1106), 55 (16/17), 60 (21/22), 62 (34/35).
 - Next divergence, post-boot f30: vanilla 3487 fishing_rod.entity, then f32 paddle/fishing_rod
