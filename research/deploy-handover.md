@@ -303,3 +303,10 @@ project: the partition solver, a group allocator and a subscription path beside 
   37457 at 0.2408. Root: ours misses vanilla's Gen2 State_AnimalBite.DoDamage (attacker 26361,
   35 dmg) at tap −5.141, so no death / RespawnAt UpdateNetworkGroup / 5 s ServerFall switch;
   join-time group logic matches. Follow-up fix-deploy9 (the bite). Decoders: scratch ents.py, grpchg.py.
+
+## Player bite victim (fix-deploy9)
+- The bite pin fired (trace: State_AnimalBite.DoDamage at 64.50 / 67.51) but `animal/bite.rs`
+  `target()` took the userid's lowest-id player: hunt-2/s28 user 1 owns 33109 and 35714.
+- Pins now carry `victim` (probe HitInfo.Init target; a saved player keeps its id) and `pos`
+  (vhitPosition) on player bites (tools/replay probe_bites.rs); fallback nearest `pos`.
+  netvis-reconnect differ 68 → 42 (17 causes gone; the fix-deploy8 accept is moot there).
