@@ -58,7 +58,8 @@ pub fn on_kill(world: &mut World, e: Entity) {
     }
 }
 
-/// port: MLRSRocket.IsValidSAMTarget / PlayerHelicopter.IsValidSAMTarget
+/// port: MLRSRocket.IsValidSAMTarget
+/// port: PlayerHelicopter.IsValidSAMTarget
 /// TODO: HotAirBalloon/Drone/Parachute.IsValidSAMTarget: their shape is here, their reads are
 /// below (not-a-target until then); a helicopter's sleep is known only for replayed bodies.
 #[crate::probe::hit]
