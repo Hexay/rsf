@@ -107,6 +107,10 @@ pub fn range_as(world: &mut World, site: &str, key: &str, min: f32, max: f32) ->
 /// [`range_int`] filled as census key `key` under lockstep ([`draw_keyed`]).
 #[track_caller]
 pub fn range_int_as(world: &mut World, site: &str, key: &str, min: i32, max: i32) -> i32 {
+    // Unity's RandomRangeInt returns min for an empty range without drawing (no census record)
+    if min == max {
+        return min;
+    }
     draw_keyed(world, site, key, Location::caller(), |g| g.range_int(min, max), |g| g.range_int(min, max))
 }
 
@@ -152,6 +156,10 @@ pub fn unpinned_range(world: &mut World, site: &str, min: f32, max: f32) -> f32 
 /// `Random.Range(int, int)` in `site`, unpinned as [`unpinned_range`].
 #[track_caller]
 pub fn unpinned_range_int(world: &mut World, site: &str, min: i32, max: i32) -> i32 {
+    // see range_int_as
+    if min == max {
+        return min;
+    }
     sim_draw(world, site, site, Location::caller(), |g| g.range_int(min, max), |g| g.range_int(min, max))
 }
 
@@ -181,7 +189,7 @@ pub fn range_after_recorded(world: &mut World, site: &str, min: f32, max: f32) -
 /// `Random.Range(int, int)` in `site`.
 #[track_caller]
 pub fn range_int(world: &mut World, site: &str, min: i32, max: i32) -> i32 {
-    draw_keyed(world, site, site, Location::caller(), |g| g.range_int(min, max), |g| g.range_int(min, max))
+    range_int_as(world, site, site, min, max)
 }
 
 /// `Random.insideUnitCircle` in `site` (two census draws; unpinned: rejection-sampled over

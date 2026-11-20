@@ -54,11 +54,13 @@ pub struct Live {
     pub anchor: Option<Entity>,
     /// The group's `attachToParent` entity (its dwelling): spawns are parented to it.
     pub attach: Option<Entity>,
+    /// The entity whose prefab holds the group (a dwelling, a pile): its invokes' place and id.
+    pub owner: Option<Entity>,
 }
 
 impl Live {
     fn new(def: Group) -> Self {
-        Self { free: vec![true; def.points.len()], def, spawned: Vec::new(), clock: None, anchor: None, attach: None }
+        Self { free: vec![true; def.points.len()], def, spawned: Vec::new(), clock: None, anchor: None, attach: None, owner: None }
     }
 }
 
@@ -147,14 +149,15 @@ pub fn load(world: &mut World) {
 /// The start list's scene invokes (`determinism::start`): `(type, method, place, action)`.
 pub fn boot_invokes(world: &mut World) -> Vec<(String, &'static str, String, InvokeAction)> {
     let mut out = Vec::new();
-    let groups: Vec<(usize, String, String)> = world.get_resource::<SpawnGroups>().map_or_else(Vec::new, |s| {
+    let groups: Vec<(usize, Group, Option<Entity>)> = world.get_resource::<SpawnGroups>().map_or_else(Vec::new, |s| {
         let force = s.live.iter().enumerate().filter(|(_, l)| l.def.force_initial);
-        force.map(|(i, l)| (i, l.def.type_name.clone(), l.def.place.clone())).collect()
+        force.map(|(i, l)| (i, l.def.clone(), l.owner)).collect()
     });
-    for (i, type_name, place) in groups {
-        let method = if type_name == "NPCSpawner" { "NPCSpawner.SpawnInitial" } else { "SpawnGroup.SpawnInitial" };
-        let sender = world.spawn(GroupSender(i)).id();
-        out.push((type_name, method, place, action(sender, method, 1.0, -1.0, 0.0)));
+    for (i, g, owner) in groups {
+        let method = if matches!(g.type_name.as_str(), "NPCSpawner" | "JunkpileNPCSpawner") { "NPCSpawner.SpawnInitial" } else { "SpawnGroup.SpawnInitial" };
+        let (place, id) = owned_place(world, &g, owner).unwrap_or((g.place, 0));
+        let sender = world.spawn((GroupSender(i), crate::determinism::census::CensusId(crate::determinism::census::place_id(&place)))).id();
+        out.push((g.type_name, method, place, InvokeAction { id, ..action(sender, method, 1.0, -1.0, 0.0) }));
     }
     for (type_name, place, sender, repeat, random) in install_tickers(world) {
         puzzle::det_group_order(world, sender);
@@ -217,6 +220,24 @@ pub(super) fn entity_at(world: &mut World, at: crate::math::Vec3) -> Option<(Ent
     let same = |t: &crate::entity::Transform| [t.position.x, t.position.y, t.position.z].map(f32::to_bits) == [at.x, at.y, at.z].map(f32::to_bits);
     let (e, net, t) = q.iter(world).find(|(_, _, t)| same(t))?;
     Some((e, net.id.0, crate::determinism::start::place(world.resource::<crate::truth::StringPool>().name(net.prefab_id), t)))
+}
+
+/// tools/tap InvokeOrder.Where for a group inside an entity's prefab: the root GameObject is
+/// named by the prefab path, the group's own position in world space; the key's id is the owner's.
+fn owned_place(world: &World, g: &Group, owner: Option<Entity>) -> Option<(String, u64)> {
+    let net = world.get::<crate::entity::Networkable>(owner?)?;
+    let hierarchy = g.place.split('@').next().unwrap_or("");
+    let root = world.resource::<crate::truth::StringPool>().name(net.prefab_id);
+    let b = |v: f32| format!("{:08x}", v.to_bits());
+    let p = g.position;
+    Some((format!("/{root}{hierarchy}@{},{},{}", b(p.x), b(p.y), b(p.z)), net.id.0))
+}
+
+/// The census id of group `i`'s one-shot invokes (`census::CensusId`): its place's.
+pub(crate) fn census_id(world: &World, i: usize) -> Option<crate::determinism::census::CensusId> {
+    let l = world.get_resource::<SpawnGroups>()?.live.get(i)?;
+    let place = owned_place(world, &l.def, l.owner).map_or_else(|| l.def.place.clone(), |p| p.0);
+    Some(crate::determinism::census::CensusId(crate::determinism::census::place_id(&place)))
 }
 
 /// The spawn-group half of an entity's DestroyShared (a dwelling's own groups).

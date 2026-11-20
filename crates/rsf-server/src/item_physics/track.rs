@@ -124,25 +124,27 @@ pub fn run(world: &mut World) {
     if !world.contains_resource::<SavedClaimed>() {
         claim_saved(world);
     }
-    let mut moved = Vec::new();
-    let mut q = world.query::<(Entity, &mut Track, &mut Transform, Option<&mut PositionTick>)>();
-    for (e, mut tr, mut tf, tick) in q.iter_mut(world) {
-        let mut last = None;
-        while tr.0.front().is_some_and(|s| s.t <= t) {
-            last = tr.0.pop_front();
+    let moved = crate::entity::net_cached::with_query::<(Entity, &mut Track, &mut Transform, Option<&mut PositionTick>), (), _>(world, |q, w| {
+        let mut moved = Vec::new();
+        for (e, mut tr, mut tf, tick) in q.iter_mut(w) {
+            let mut last = None;
+            while tr.0.front().is_some_and(|s| s.t <= t) {
+                last = tr.0.pop_front();
+            }
+            let Some(s) = last else { continue };
+            let (pos, rot) = (Vec3::new(s.pos[0], s.pos[1], s.pos[2]), Vec3::new(s.rot[0], s.rot[1], s.rot[2]));
+            if tf.position == pos && tf.rotation == rot {
+                continue;
+            }
+            tf.position = pos;
+            tf.rotation = rot;
+            if let Some(mut tick) = tick {
+                tick.changed = true;
+            }
+            moved.push(e);
         }
-        let Some(s) = last else { continue };
-        let (pos, rot) = (Vec3::new(s.pos[0], s.pos[1], s.pos[2]), Vec3::new(s.rot[0], s.rot[1], s.rot[2]));
-        if tf.position == pos && tf.rotation == rot {
-            continue;
-        }
-        tf.position = pos;
-        tf.rotation = rot;
-        if let Some(mut tick) = tick {
-            tick.changed = true;
-        }
-        moved.push(e);
-    }
+        moved
+    });
     for e in moved {
         crate::entity::colliders::move_colliders(world, e);
     }

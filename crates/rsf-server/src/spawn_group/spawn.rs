@@ -247,6 +247,9 @@ pub(crate) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsav
     }
     if let Some(groups) = nested {
         crate::npc::brain::dwelling::add_points(world, e);
+        for &g in &groups {
+            world.resource_mut::<SpawnGroups>().live[g].owner = Some(e);
+        }
         npc::dwelling_server_init(world, prefab, &groups);
         world.entity_mut(e).insert(npc::DwellingGroups(groups));
     }
