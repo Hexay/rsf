@@ -12,6 +12,7 @@ use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 use rsf_proto::{Limits, Message};
 use rsf_vectors::Vector;
 use rsf_vectors::check::Observed;
+use rsf_vectors::format::Node;
 use serde_json::{Map, Value};
 
 use super::Json;
@@ -78,16 +79,30 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
             }
         }
     }
+    if let Some(dt) = v.pre.delta_time() {
+        world.resource_mut::<SimTime>().delta = dt;
+    }
     build_nodes(world, v)?;
     for n in &v.pre.nodes {
         // a non-entity `this` (a work queue) with nothing recorded: nothing to build
         if n.id.is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
             continue;
         }
-        let e = n.id.and_then(|id| entity(world, id)).ok_or_else(|| format!("node {} not built", n.ty))?;
+        // a located component's fields are its host's under the member path; a plain-class `this`
+        // (no host) is by value: the invoker decodes it
+        let (e, at) = match (n.id, n.part()) {
+            (Some(id), _) => (entity(world, id), None),
+            (None, Some((host, at))) => (entity(world, host), Some(at)),
+            (None, None) if n.host.is_some() => return Err(format!("component {} not located from its host", n.ty)),
+            (None, None) => continue,
+        };
+        let e = e.ok_or_else(|| format!("node {} not built", n.ty))?;
         for (k, val) in &n.v {
-            if !val.is_null() && !SPAWN_KEYS.contains(&k.as_str()) && !cfg.excludes.field_excluded(k) {
-                fields::set(world, e, k, val).map_err(|why| format!("pre {}.{k}: {why}", n.ty))?;
+            let path = at.map_or_else(|| k.clone(), |at| format!("{at}.{k}"));
+            // a part's pose is its host's unless ours models it (`myAI.transform.rotation`)
+            let spawned = SPAWN_KEYS.contains(&k.as_str()) && (at.is_none() || !fields::has(world, e, &path));
+            if !val.is_null() && !spawned && !cfg.excludes.field_excluded(k) {
+                fields::set(world, e, &path, val).map_err(|why| format!("pre {}.{k}: {why}", n.ty))?;
             }
         }
     }
@@ -172,10 +187,12 @@ fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes) ->
         {
             obs.saves.insert(id, bytes);
         }
-        let post = v.post.node(id).map(|p| &p.v);
-        let keys: BTreeMap<&String, ()> = n.v.keys().chain(post.into_iter().flat_map(|p| p.keys())).map(|k| (k, ())).collect();
-        let read: Map<String, Value> = keys.into_keys().filter(|k| !excludes.field_excluded(k)).filter_map(|k| Some((k.clone(), fields::read(world, e, k)?))).collect();
-        obs.nodes.insert(id, read);
+        obs.nodes.insert(id, read_fields(world, e, None, n, v.post.node(id), excludes));
+    }
+    for n in &v.pre.nodes {
+        let Some((host, at)) = n.part() else { continue };
+        let Some(e) = entity(world, host) else { continue };
+        obs.parts.insert((host, at.to_owned()), read_fields(world, e, Some(at), n, v.post.part(host, at), excludes));
     }
     for k in v.pre.s.keys().filter(|k| !excludes.static_excluded(k)) {
         if let Some(val) = fields::read_static(world, k) {
@@ -186,6 +203,18 @@ fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes) ->
         obs.rng = world.get_resource::<Shared>().map(|s| s.g.s.map(i64::from));
     }
     obs
+}
+
+/// The fields pre or post names that ours registers, read off `e` (a component's under `at.`).
+fn read_fields(world: &World, e: Entity, at: Option<&str>, pre: &Node, post: Option<&Node>, excludes: &Excludes) -> Map<String, Value> {
+    let keys: BTreeMap<&String, ()> = pre.v.keys().chain(post.into_iter().flat_map(|p| p.v.keys())).map(|k| (k, ())).collect();
+    keys.into_keys()
+        .filter(|k| !excludes.field_excluded(k))
+        .filter_map(|k| {
+            let path = at.map_or_else(|| k.clone(), |at| format!("{at}.{k}"));
+            Some((k.clone(), fields::read(world, e, &path)?))
+        })
+        .collect()
 }
 
 fn restore(world: &mut World, before: Before) {

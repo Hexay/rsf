@@ -1,0 +1,147 @@
+//! The vector harness's view of a patrol heli (crate::vector, docs/net/PROBES.md § Vectors,
+//! component nodes): vanilla's components live on ours' `PatrolHeli`, so a component node at
+//! `myAI` (PatrolHelicopterAI), `myAI.leftGun`/`rightGun` (HelicopterTurret) or
+//! `~AIHelicopterAnimation` (the host GameObject's) maps onto its fields; `&mut PatrolHeli`/`&mut Gun` params decode from
+//! the host and are put back as `with_heli` does.
+
+use bevy_ecs::prelude::World;
+use serde_json::Value;
+
+use super::guns::Gun;
+use super::{PatrolHeli, State, data::HeliData, flight};
+use crate::probe::V;
+use crate::vector::{Cx, FromProbe, Json, Leaf, ToWorld, Vector};
+
+impl FromProbe for PatrolHeli {
+    fn from_probe(cx: &mut Cx, _: &str) -> Result<Self, String> {
+        cx.world.get::<PatrolHeli>(cx.host()?).cloned().ok_or_else(|| "this: no PatrolHeli".into())
+    }
+}
+
+impl ToWorld for PatrolHeli {
+    fn put(self, world: &mut World, v: &Vector) -> Result<(), String> {
+        let e = crate::vector::host(world, v)?;
+        flight::write_pose(world, e, &self);
+        world.entity_mut(e).insert(self);
+        Ok(())
+    }
+}
+
+/// `leftGun` = `guns[0]`.
+fn gun_index(v: &Vector) -> Result<usize, String> {
+    match v.this().and_then(|n| n.at.as_deref()) {
+        Some("myAI.leftGun") => Ok(0),
+        Some("myAI.rightGun") => Ok(1),
+        at => Err(format!("this: not a door gun ({at:?})")),
+    }
+}
+
+impl FromProbe for Gun {
+    fn from_probe(cx: &mut Cx, _: &str) -> Result<Self, String> {
+        let h = cx.world.get::<PatrolHeli>(cx.host()?).ok_or("this: no PatrolHeli")?;
+        Ok(h.guns[gun_index(cx.v)?])
+    }
+}
+
+impl ToWorld for Gun {
+    fn put(self, world: &mut World, v: &Vector) -> Result<(), String> {
+        let (e, i) = (crate::vector::host(world, v)?, gun_index(v)?);
+        world.get_mut::<PatrolHeli>(e).ok_or("this: no PatrolHeli")?.guns[i] = self;
+        Ok(())
+    }
+}
+
+impl Leaf for State {
+    fn to_v(&self, _: &World) -> V {
+        V::Int(*self as i64)
+    }
+    fn from_json(v: &Value, _: &World) -> Result<Self, String> {
+        let all = [State::Idle, State::Move, State::Orbit, State::Strafe, State::Patrol, State::OrbitStrafe, State::Flee, State::Death];
+        all.into_iter().find(|s| v.as_i64() == Some(*s as i64)).ok_or_else(|| format!("aiState {v}"))
+    }
+}
+
+/// `AIHelicopterAnimation.UpdateAnimation`'s invoker: the component's params from the heli data,
+/// `Time.time` and `Time.deltaTime` from the bench clock.
+pub fn update_animation(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let e = crate::vector::host(world, v)?;
+    let p = world.resource::<HeliData>().params.anim;
+    let time = crate::determinism::start::time(world);
+    let dt = world.resource::<crate::sim::SimTime>().delta;
+    super::with_heli(world, e, |_, h| super::anim::update(&p, h, time, dt)).ok_or("this: no PatrolHeli")?;
+    Ok(None)
+}
+
+crate::part_fields!(PatrolHeli {
+    "myAI.transform.rotation" => |h| h.rot;
+    "myAI._currentState" => |h| h.state;
+    "myAI.destination" => |h| h.destination;
+    "myAI.interestZoneOrigin" => |h| h.interest_zone_origin;
+    "myAI.hasInterestZone" => |h| h.has_interest_zone;
+    "myAI.moveSpeed" => |h| h.move_speed;
+    "myAI.targetRotation" => |h| h.target_rotation;
+    "myAI.targetWindVec" => |h| h.target_wind_vec;
+    "myAI.targetThrottleSpeed" => |h| h.target_throttle_speed;
+    "myAI.throttleSpeed" => |h| h.throttle_speed;
+    "myAI.maxRotationSpeed" => |h| h.max_rotation_speed;
+    "myAI.rotationSpeed" => |h| h.rotation_speed;
+    "myAI._aimTarget" => |h| h.aim_target;
+    "myAI.movementLockingAiming" => |h| h.movement_locking_aiming;
+    "myAI.hasAimTarget" => |h| h.has_aim_target;
+    "myAI.aimDoorSide" => |h| h.aim_door_side;
+    "myAI.pushVec" => |h| h.push_vec;
+    "myAI._lastPos" => |h| h.last_pos;
+    "myAI._lastMoveDir" => |h| h.last_move_dir;
+    "myAI.isDead" => |h| h.is_dead;
+    "myAI.isRetiring" => |h| h.is_retiring;
+    "myAI.spawnTime" => |h| h.spawn_time;
+    "myAI.lastDamageTime" => |h| h.last_damage_time;
+    "myAI.forceTerrainPushback" => |h| h.force_terrain_pushback;
+    "myAI.destination_min_dist" => |h| h.destination_min_dist;
+    "spotlightTarget" => |h| h.spotlight_target;
+    "myAI.leftGun._target" => |h| h.guns[0].target;
+    "myAI.leftGun.lastBurstTime" => |h| h.guns[0].last_burst;
+    "myAI.leftGun.lastFireTime" => |h| h.guns[0].last_fire;
+    "myAI.leftGun.lastSeenTargetTime" => |h| h.guns[0].last_seen;
+    "myAI.leftGun.targetVisible" => |h| h.guns[0].visible;
+    "myAI.rightGun._target" => |h| h.guns[1].target;
+    "myAI.rightGun.lastBurstTime" => |h| h.guns[1].last_burst;
+    "myAI.rightGun.lastFireTime" => |h| h.guns[1].last_fire;
+    "myAI.rightGun.lastSeenTargetTime" => |h| h.guns[1].last_seen;
+    "myAI.rightGun.targetVisible" => |h| h.guns[1].visible;
+    "~AIHelicopterAnimation.lastPosition" => |h| h.anim.last_position;
+    "~AIHelicopterAnimation.lastForwardBackScalar" => |h| h.anim.forward_back;
+    "~AIHelicopterAnimation.lastStrafeScalar" => |h| h.anim.strafe;
+    "~AIHelicopterAnimation.smoothedTime" => |h| h.anim.smoothed_time;
+    "rotorPivot.transform.localRotation" => |h| h.anim.rotor_pivot;
+});
+
+crate::probe::inventory::submit! {
+    crate::watch::Field { path: "myAI.helicopterBase", read: |w, e| w.get::<PatrolHeli>(e).map(|_| V::ent(w, e)), set: None }
+}
+
+crate::part_consts!(PatrolHeli {
+    "myAI.leftGun.left" => |w| true;
+    "myAI.rightGun.left" => |w| false;
+    "myAI.leftGun.fireRate" => |w| w.resource::<HeliData>().params.guns[0].fire_rate;
+    "myAI.leftGun.burstLength" => |w| w.resource::<HeliData>().params.guns[0].burst_length;
+    "myAI.leftGun.timeBetweenBursts" => |w| w.resource::<HeliData>().params.guns[0].time_between_bursts;
+    "myAI.leftGun.maxTargetRange" => |w| w.resource::<HeliData>().params.guns[0].max_target_range;
+    "myAI.leftGun.loseTargetAfter" => |w| w.resource::<HeliData>().params.guns[0].lose_target_after;
+    "myAI.rightGun.fireRate" => |w| w.resource::<HeliData>().params.guns[1].fire_rate;
+    "myAI.rightGun.burstLength" => |w| w.resource::<HeliData>().params.guns[1].burst_length;
+    "myAI.rightGun.timeBetweenBursts" => |w| w.resource::<HeliData>().params.guns[1].time_between_bursts;
+    "myAI.rightGun.maxTargetRange" => |w| w.resource::<HeliData>().params.guns[1].max_target_range;
+    "myAI.rightGun.loseTargetAfter" => |w| w.resource::<HeliData>().params.guns[1].lose_target_after;
+    "bulletDamage" => |w| w.resource::<HeliData>().params.bullet_damage;
+    "myAI.maxSpeed" => |w| w.resource::<HeliData>().params.max_speed;
+    "myAI.courseAdjustLerpTime" => |w| w.resource::<HeliData>().params.course_adjust_lerp_time;
+    "myAI.windForce" => |w| w.resource::<HeliData>().params.wind_force;
+    "myAI.terrainPushForce" => |w| w.resource::<HeliData>().params.terrain_push_force;
+    "myAI.obstaclePushForce" => |w| w.resource::<HeliData>().params.obstacle_push_force;
+    "myAI.windVec" => |w| w.resource::<HeliData>().params.wind_vec;
+    "~AIHelicopterAnimation.degreeMax" => |w| w.resource::<HeliData>().params.anim.degree_max;
+    "~AIHelicopterAnimation.impactSwayAmount" => |w| w.resource::<HeliData>().params.anim.impact_sway_amount;
+    "~AIHelicopterAnimation.swayAmount" => |w| w.resource::<HeliData>().params.anim.sway_amount;
+    "~AIHelicopterAnimation.swaySmoothingFactor" => |w| w.resource::<HeliData>().params.anim.sway_smoothing_factor;
+});

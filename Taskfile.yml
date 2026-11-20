@@ -207,7 +207,7 @@ tasks:
   vectors:
     desc: 'trace-oracle check: every data/vectors/*.jsonl against the ported fns (rsf-io, rsf-farm, rsf-deploy, rsf-server), seconds, no vanilla (docs/net/PROBES.md § Vectors)'
     cmds:
-      - 'tools/locked.sh build nice -n 10 cargo test -q -j 4 --profile sim -p rsf-server --test vectors -- --nocapture {{.CLI_ARGS}}'
+      - 'REMOTE_SLOTS=0 tools/locked.sh build nice -n 10 cargo test -q -j 4 --profile sim -p rsf-server --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-io --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-farm --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-deploy --test vectors -- --nocapture {{.CLI_ARGS}}'

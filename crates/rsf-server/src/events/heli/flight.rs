@@ -57,7 +57,8 @@ pub use super::parent::{set_position, set_rotation};
 
 /// port: PatrolHelicopterAI.GetThrottleForDistance
 #[crate::probe::hit]
-pub fn throttle_for_distance(d: f32) -> f32 {
+pub fn throttle_for_distance(dist_to_target: f32) -> f32 {
+    let d = dist_to_target;
     if d >= 75.0 {
         1.0
     } else if d >= 50.0 {
@@ -73,27 +74,28 @@ pub fn throttle_for_distance(d: f32) -> f32 {
 
 /// port: PatrolHelicopterAI.SetIdealRotation (`override` −1: by move speed).
 #[crate::probe::hit]
-pub fn set_ideal_rotation(world: &World, h: &mut PatrolHeli, q: Quat, speed_override: f32) {
+pub fn set_ideal_rotation(world: &World, h: &mut PatrolHeli, new_target_rot: Quat, rotation_speed_override: f32) {
     let max_speed = world.resource::<HeliData>().params.max_speed;
-    let num = if speed_override == -1.0 { clamp01((wide(h.move_speed) / (wide(max_speed) * 0.5)) as f32) } else { speed_override };
+    let o = rotation_speed_override;
+    let num = if o == -1.0 { clamp01((wide(h.move_speed) / (wide(max_speed) * 0.5)) as f32) } else { o };
     h.rotation_speed = num * h.max_rotation_speed;
-    h.target_rotation = q;
+    h.target_rotation = new_target_rot;
 }
 
 /// port: PatrolHelicopterAI.GetYawRotationTo
 #[crate::probe::hit]
-pub fn yaw_rotation_to(h: &PatrolHeli, target: PVec3) -> Quat {
-    let n = unity::normalized_v(v3(target.x, 0.0, target.z) - v3(h.pos.x, 0.0, h.pos.z));
+pub fn yaw_rotation_to(h: &PatrolHeli, target_dest: PVec3) -> Quat {
+    let n = unity::normalized_v(v3(target_dest.x, 0.0, target_dest.z) - v3(h.pos.x, 0.0, h.pos.z));
     if unity::eq_v(n, PVec3::ZERO) { Quat::IDENTITY } else { look_rotation(n, UP) }
 }
 
 /// port: PatrolHelicopterAI.SetTargetDestination
 #[crate::probe::hit]
-pub fn set_target_destination(world: &World, h: &mut PatrolHeli, dest: PVec3, min_dist: f32, min_dist_facing: f32) {
-    h.destination = dest;
+pub fn set_target_destination(world: &World, h: &mut PatrolHeli, target_dest: PVec3, min_dist: f32, min_dist_for_facing_rotation: f32) {
+    h.destination = target_dest;
     h.destination_min_dist = min_dist;
-    let num = distance(dest, h.pos);
-    if num > min_dist_facing && !h.has_aim_target {
+    let num = distance(target_dest, h.pos);
+    if num > min_dist_for_facing_rotation && !h.has_aim_target {
         let q = yaw_rotation_to(h, h.destination);
         set_ideal_rotation(world, h, q, -1.0);
     }

@@ -87,11 +87,12 @@ impl RuntimePath {
     }
 }
 
-struct AStarNode {
-    g: f32,
-    h: f32,
-    parent: Option<usize>,
-    node: usize,
+/// `parent`: index into `find_path`'s arena; `node`: into the path.
+pub struct AStarNode {
+    pub g: f32,
+    pub h: f32,
+    pub parent: Option<usize>,
+    pub node: usize,
 }
 
 impl AStarNode {

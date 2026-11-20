@@ -47,6 +47,9 @@ pub struct Snap {
     /// `UnityEngine.Random.state` words.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rng: Option<[i64; 4]>,
+    /// Entry only: `Time.deltaTime` bits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dt: Option<Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -65,6 +68,23 @@ pub struct Node {
     /// Post only: the call killed it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub destroyed: bool,
+    /// A component node (no net id): the entity it hangs under (`GetComponentInParent<BaseEntity>`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host: Option<u64>,
+    /// … and the member path from that entity that reaches it (`myAI.leftGun`). Absent on a
+    /// component no path reaches and on a plain-class `this`, which is recorded by value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<String>,
+}
+
+impl Node {
+    /// A located component: (host net id, member path).
+    pub fn part(&self) -> Option<(u64, &str)> {
+        if self.id.is_some() {
+            return None;
+        }
+        Some((self.host?, self.at.as_deref()?))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -92,6 +112,15 @@ impl Vector {
 impl Snap {
     pub fn node(&self, id: u64) -> Option<&Node> {
         self.nodes.iter().find(|n| n.id == Some(id))
+    }
+
+    /// The component node at `at` under entity `host`.
+    pub fn part(&self, host: u64, at: &str) -> Option<&Node> {
+        self.nodes.iter().find(|n| n.part() == Some((host, at)))
+    }
+
+    pub fn delta_time(&self) -> Option<f32> {
+        self.dt.as_ref().and_then(f32_of)
     }
 
     pub fn realtime(&self) -> Option<f32> {

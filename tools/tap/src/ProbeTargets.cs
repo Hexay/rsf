@@ -24,6 +24,7 @@ namespace Rsf.Tap
         }
 
         /// `ent`: the networkable `this`, or for Gen2 AI parts (FSM states, transitions, components) their owner.
+        /// Vector probes fall back to any other component's host (`ProbeLocate.Host`).
         public static BaseNetworkable OwnerOf(object o)
         {
             switch (o)
