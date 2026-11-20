@@ -192,6 +192,10 @@ fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
             k.statics.insert(dotted(&c.member));
         }
     }
+    // a Unity property, not a field: NetworkPositionTick's input
+    if p.methods.iter().any(|m| m.externals.iter().any(|e| e == "UnityEngine.Transform.get_hasChanged")) {
+        k.state.insert("transform.hasChanged".to_owned());
+    }
     k.rng = p.methods.iter().any(|m| !m.rng.is_empty());
     let invoke = |n: &str| n.starts_with("Invoke") || n == "CancelInvoke" || n == "IsInvoking";
     k.invokes = p.methods.iter().any(|m| {

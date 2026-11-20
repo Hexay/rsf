@@ -13,8 +13,6 @@ use crate::sim::SimTime;
 
 /// `BaseEntity.PositionTickRate`.
 pub const RATE: f32 = 0.1;
-/// `NetworkPositionTick`'s `ticksSinceStopped` limit.
-const TICKS_AFTER_STOP: u8 = 6;
 
 /// The invoke's state; `changed` stands for `transform.hasChanged` (a fixed step of an awake body
 /// writes its pose back).
@@ -71,14 +69,10 @@ pub fn run(world: &mut World) {
 }
 
 /// port: BaseEntity.NetworkPositionTick — whether `TransformChanged` runs.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("one invoker per tag: entity::position_tick_vector"))]
 pub fn tick(t: &mut PositionTick) -> bool {
-    if t.changed {
-        t.stopped = 0;
-    } else if t.stopped >= TICKS_AFTER_STOP {
+    if !crate::entity::position_tick::step(&mut t.stopped, t.changed) {
         return false;
-    } else {
-        t.stopped += 1;
     }
     t.changed = false;
     true
