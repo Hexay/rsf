@@ -25,8 +25,8 @@ fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
   `replay statediff <it> --roundtrip`: every field equal, incl. map oil switch 1407 (0.5).
   Tags only (logic existed): SeismicSensor/SlidingProgressDoor/WheelSwitch/CardReader/
   IndustrialStorageAdaptor/ContainerIOEntity/ItemBasedFlowRestrictor.Save.
-  Suspect, not fixed: `search_light_aim::save` reads `SavedRecord` at save time, so a restored
-  SearchLight aim is lost on saves after `post_load`.
+  SearchLight.Load/Save fixed the same way (it read `SavedRecord` at save time): io-saves sl1's
+  aimDir was lost before, and the round trip is now 1032/1032 equal.
 - Pending (rustframework-3): a fresh electricity capture fails 12 checked-in checks (callee RNG
   field since 779e3dcb; det-mode GetFrameBudgetForQueue unlimited). On the next recapture of an
   electricity dir: refresh where only the shape changed, raise value diffs as port questions.
