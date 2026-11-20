@@ -55,6 +55,12 @@ impl Handle {
         crate::rcon::command(self.rcon_port, RCON_PASSWORD, line)
     }
 
+    /// [`Self::console`] for a command that logs before returning (rcon.rs `command_until`).
+    #[cfg(unix)]
+    pub fn console_until(&self, line: &str, done: impl Fn(&str) -> bool, timeout: std::time::Duration) -> Result<String, String> {
+        crate::rcon::command_until(self.rcon_port, RCON_PASSWORD, line, done, timeout)
+    }
+
     /// Several lines over one RCON connection (see rcon.rs on bursts).
     #[cfg(unix)]
     pub fn console_batch(&self, lines: &[String]) -> Result<Vec<String>, String> {

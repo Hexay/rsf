@@ -237,11 +237,11 @@ tasks:
 
   io:world:
     desc: 'IO world check: the electricity scenario on ours vs a deterministic vanilla run''s end state (out/io-world2; docs/net/PROBES.md § World check)'
-    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim io_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --lib io_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   events:world:
     desc: 'Events world check: the airdrop scenario on ours vs vanilla''s out/vectors/airdrop run (docs/server/EVENTS.md)'
-    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim event_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --lib event_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   npc:world:
     desc: 'NPC world check: data/scenarios/npc-combat.txt with live brains vs vanilla''s out/vectors/npcw1 run (docs/server/NPCS.md § Live brains)'
