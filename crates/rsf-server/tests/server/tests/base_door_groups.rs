@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use rsf_physics::library::{BUSY_ROOT, CLOSED_ROOT, ColliderLibrary, DoorGroups, DoorPose, DoorState, Part, PartBones, PartShape, TargetPoses, Trs};
+use rsf_physics::library::{BUSY_ROOT, CLOSED_ROOT, ColliderLibrary, DoorGroups, DoorPose, DoorState, DoorSweep, DoorSweeps, Part, PartBones, PartShape, TargetPoses, Trs};
 use rsf_physics::{Geom, QueryFilter, quat, v3};
 
 use super::base_harness::*;
@@ -206,6 +206,32 @@ fn a_leaf_bone_follows_the_open_pose() {
     let open = pose(&mut b);
     assert_eq!(open.pos, v3(-0.6, 0.0, 0.6), "open: the swung chain");
     assert_eq!(open.rot, swung().chain[0].rotation);
+}
+
+/// While Busy the leaf sweeps (`.dswp` samples, every frame), then rests at the open pose.
+#[test]
+fn a_swinging_leaf_is_part_way_while_busy() {
+    let mut b = builder_with(|lib| {
+        lib.set_door_groups(DOOR, DoorGroups { poses: vec![swung()], ..Default::default() });
+        let rest = lib.prefab(DOOR).unwrap()[0].chain.clone();
+        lib.set_door_sweeps(DOOR, DoorSweeps { dt: 1.0, sweeps: vec![DoorSweep { to: DoorState::Open, part: 0, chains: vec![rest, swung().chain] }] });
+    });
+    b.give_main("wood", 85);
+    let f = foundation(&mut b);
+    let (d, out) = door(&mut b, &f);
+    stand(&mut b, 1, out);
+    let id = id_of(&d);
+    let closed = rotations(&b, id);
+    let dot = |a: rsf_physics::Quat, b: rsf_physics::Quat| (a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w).abs();
+    rpc(&mut b, id, RPC_OPEN_DOOR, Vec::new());
+    advance(&mut b, 300);
+    assert_eq!(world_flags(&b, id) & BUSY, BUSY);
+    let mid = dot(closed[0], rotations(&b, id)[0]);
+    assert!(mid < 0.9999 && mid > std::f32::consts::FRAC_1_SQRT_2 + 1e-3, "busy: part way, dot {mid}");
+    advance(&mut b, 1300);
+    assert_eq!(world_flags(&b, id) & (OPEN | BUSY), OPEN);
+    let open = dot(closed[0], rotations(&b, id)[0]);
+    assert!((open - std::f32::consts::FRAC_1_SQRT_2).abs() < 1e-3, "open: the end pose, dot {open}");
 }
 
 /// ReactiveTarget.OnFlagsChanged on the fixture door's prefab given `.targ` poses: the knocked

@@ -209,6 +209,7 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         doors: Default::default(),
         bones: Default::default(),
         targets: Default::default(),
+        sweeps: Default::default(),
     })
 }
 
