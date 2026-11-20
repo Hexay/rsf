@@ -37,7 +37,9 @@ fn nav_gate_miss(world: &mut World, e: Entity, prefab: u32) -> bool {
 #[crate::probe::hit(vector = skip("Animator pose bookkeeping: collider state, not entity state"))]
 pub fn server_init(world: &mut World, e: Entity, restored: bool) {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return };
-    let leaves = (restored && flags::get(world, e) & OPEN != 0)
+    // a live window's save: its doors were animated live, no PostServerLoad snap
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    let leaves = (restored && !live && flags::get(world, e) & OPEN != 0)
         .then(|| if nav_gate_miss(world, e, prefab) { DoorState::LoadedFirst } else { DoorState::LoadedCached });
     set_leaves(world, e, leaves);
     if world.get::<crate::entity::colliders::EntityColliders>(e).is_some() && has_groups(world, e) {
