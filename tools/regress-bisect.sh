@@ -10,6 +10,7 @@ set -uo pipefail
 e=$1
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
+. tools/rundir-lib.sh
 [ -f "data/regress/$e.toml" ] || { echo "no entry data/regress/$e.toml" >&2; exit 2; }
 good=$(git rev-parse "$2^{commit}") && bad=$(git rev-parse "$3^{commit}") || exit 2
 git merge-base --is-ancestor "$good" "$bad" || { echo "$2 is not an ancestor of $3" >&2; exit 2; }
@@ -94,10 +95,10 @@ for s in "$lo" "$hi"; do [ -n "${bin[$s]:-}" ] || build "$s" || exit 1; done
 report() {
   local pf=out/bisect-$e.$1.pid
   sh -c 'echo $$ >"$0"; exec "$@"' "$pf" "${bin[$1]}" regress run --fresh "$e" >/dev/null 2>&1
-  echo "out/regress/$e/last-$(cat "$pf")/report.txt"
+  echo "$(run_dir "$e" "$(cat "$pf")")/report.txt"
   rm -f "$pf"
 }
 a=$(report "$lo") b=$(report "$hi")
 echo "report diff ${first[$lo]:0:10} → ${first[$hi]:0:10} ($a vs $b):"
-diff -u "$a" "$b" | sed -E 's/last-[0-9]+/last-N/g' | head -n "${DIFF_LINES:-80}"
+diff -u "$a" "$b" | sed -E 's/last-([^/]*-)?[0-9]+/last-N/g' | head -n "${DIFF_LINES:-80}"
 exit 0
