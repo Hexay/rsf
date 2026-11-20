@@ -108,6 +108,17 @@ Pushed f9e81d53 (landed on master, batch 70).
   `Registered`); BaseOven.OnParentChanging (ours' splash grid reads live positions, so the
   static/mobile re-register is moot; a static entity's stale registration position isn't modelled).
 
+## Doors b (a)+(b): collider groups (pushed 27b0e51e)
+- Bake: `.door` sidecar (`rsf-physics library/door_groups.rs`, RSFDOR01) = closed/busy part
+  indices; colliders5.bin/.bv4/.trig/.root byte-identical to out/physics (sha256 checked). Staged
+  bake: out/physics-stage/deploy1/26139947/ (main installs `colliders5.door` beside the live one).
+  `task physics:bake physics:bv4 PHYS_OUT=… RUST_SERVER_DIR=…`; the task now passes `--build`.
+- Server: `base::door_colliders` (UpdateColliderStates); grouped doors by flags at spawn and on
+  change, others keep all-or-nothing. Test: tests/server/tests/base_door_groups.rs.
+- Known gap (PHYSICS.md § Door collider groups): non-entity readers keep slats always solid.
+- Regress 10 entries, installed vs staged bake: identical, 10/10 (no entry has a garage door).
+- Next: (e) sizing reported; awaiting main's order for (c)/(d)/(e).
+
 ## RoomOcclusionManager (doors queue d: write-up, not ported)
 Server-side interior occlusion. It partitions player bases into rooms bounded by building faces,
 with doors and windows as portals (RoomSolver, RoomSpatialIndex, RoomExteriorIndex,
