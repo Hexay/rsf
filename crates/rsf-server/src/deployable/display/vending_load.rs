@@ -84,7 +84,7 @@ const NPC_SKIN: u64 = 861_142_659;
 
 /// `NPCVendingMachine.RefillTime` of `e`'s prefab.
 pub fn refill_time(world: &World, prefab: u32) -> Option<f32> {
-    world.get_resource::<VendingDefs>()?.0.get(&prefab).map(|d| d.refill_time)
+    world.get_resource::<VendingDefs>()?.by_prefab.get(&prefab).map(|d| d.refill_time)
 }
 
 /// port: VendingMachine.ServerInit (+ Load fromDisk) — the inventory,

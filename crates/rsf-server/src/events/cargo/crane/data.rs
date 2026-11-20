@@ -40,6 +40,8 @@ pub struct CraneData {
     pub container_variants: i32,
     /// `ServerTowerGrab`'s chain under the crane root (its own local pose last).
     pub tower_grab: Vec<Local>,
+    /// HarborCrane's `ArmRoot`, `CraneGrab`, `ArmSupportLower`, `ArmSupportUpper` chains (scene poses).
+    pub arm: [Vec<Local>; 4],
     /// `(layout or -1, chain under the ship)` in `GetComponentsInChildren` order.
     pub destinations: Vec<(i32, Vec<Local>)>,
     pub live: Vec<LiveCrane>,
@@ -60,7 +62,10 @@ impl CraneData {
         let f = |k: &str, d: f32| crane.get(k).and_then(bits).unwrap_or(d);
         let container = j.get("container").cloned().unwrap_or(Value::Null);
         let cv = |k: &str| container.get(k).and_then(vec).unwrap_or(PVec3::ZERO);
-        let tower = crane.get("ServerTowerGrab").and_then(Value::as_str).and_then(|n| j.get("transforms")?.get(n)).map(chain_of).unwrap_or_default();
+        let named = |n: Option<&Value>| n.and_then(Value::as_str).and_then(|n| j.get("transforms")?.get(n)).map(chain_of).unwrap_or_default();
+        let tower = named(crane.get("ServerTowerGrab"));
+        let base = |k: &str| named(crane.get("$base").and_then(|b| b.get(k)));
+        let arm = ["ArmRoot", "CraneGrab", "ArmSupportLower", "ArmSupportUpper"].map(base);
         let arr = |k: &str| j.get(k).and_then(Value::as_array).cloned().unwrap_or_default();
         Self {
             lock_time: f("LockTime", 5.0),
@@ -72,6 +77,7 @@ impl CraneData {
             container_bounds: (cv("boundsCenter"), cv("boundsSize")),
             container_variants: container.get("variants").and_then(Value::as_i64).unwrap_or(0) as i32,
             tower_grab: tower,
+            arm,
             destinations: arr("destinations")
                 .iter()
                 .map(|d| (d.get("$layout").and_then(Value::as_i64).unwrap_or(-1) as i32, d.get("$chain").map(chain_of).unwrap_or_default()))

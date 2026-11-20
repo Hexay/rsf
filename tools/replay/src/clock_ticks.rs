@@ -3,6 +3,7 @@
 //! uid), each tick on the pins' clock in recorded order (rsf_server::clocks). `recorded` tells a
 //! capture whose tap had the hooks from an older one (no ticks: ours leaves those clocks alone).
 
+pub mod realtime;
 mod tick;
 
 use std::path::Path;
@@ -58,9 +59,18 @@ pub struct Rec {
     pub user: Option<u64>,
     #[serde(default)]
     pub rt: Option<u32>,
-    /// frames: one run of consecutive frames' `Time.deltaTime` (f32 bits).
+    /// frames: one run of consecutive frames' `Time.deltaTime` (f32 bits) and realtime bit
+    /// deltas after `rt`; subs: the previous call's realtime, the players that passed (realtime.rs).
     #[serde(default)]
     pub dts: Vec<u32>,
+    #[serde(default)]
+    pub drts: Vec<u32>,
+    #[serde(default)]
+    pub prev: Option<u32>,
+    #[serde(default)]
+    pub pass: Vec<u64>,
+    #[serde(default)]
+    pub f: Option<i64>,
     /// entity_decay: `decayVariance` (f32 bits).
     #[serde(default)]
     pub var: Option<u32>,
@@ -131,11 +141,12 @@ pub fn time_at(frames: &[(f64, f32)], t: f64) -> Option<f32> {
 
 /// `turret_send` runs join their turret's `turret` ticks (no `dt`). Every record is kept, before
 /// the window's start too: the server drops those its start save holds (by `tt`). Records
-/// without `tt` (the first ClockTap) are ignored; `terrain` goes to `terrain_gate`. `frames` runs
+/// without `tt` (the first ClockTap) are ignored; `terrain` goes to `terrain_gate`, `subs` to
+/// [`realtime`] (not pinned). `frames` runs
 /// join into one `frames` list (rsf_server::clocks::frame_dts), each `save_rt` marked with its
 /// place in it (`fi`).
 pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
-    let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some() && r.clock != "terrain").collect();
+    let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some() && r.clock != "terrain" && r.clock != "subs").collect();
     let mut out = Kinds::new();
     let mut frames: Vec<u32> = Vec::new();
     let mut runs: Vec<[u32; 2]> = Vec::new();

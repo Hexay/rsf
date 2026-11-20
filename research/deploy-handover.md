@@ -117,7 +117,18 @@ Pushed f9e81d53 (landed on master, batch 70).
   change, others keep all-or-nothing. Test: tests/server/tests/base_door_groups.rs.
 - Known gap (PHYSICS.md § Door collider groups): non-entity readers keep slats always solid.
 - Regress 10 entries, installed vs staged bake: identical, 10/10 (no entry has a garage door).
-- Next: (e) sizing reported; awaiting main's order for (c)/(d)/(e).
+- Landed batch 94 (master ea96c3e8); colliders5.door installed.
+
+## Doors e: open poses (pushed 8911fd36)
+- truth `doorposes.json` (tools/truth DoorPoseDump.cs, `RSF_TRUTH_ONLY=doorposes`; staged
+  out/truth-stage/deploy1/) → `physics:bake --door-poses` (`DOOR_POSES`) → `.door` RSFDOR02 poses
+  (`library/door_poses.rs`); server `door_colliders` instantiates parts in the flags' pose.
+- Key: per level (name, earlier same-named, all same-named), collider ordinal over kept colliders;
+  layer+shape must agree. 367 paired, 0 unpaired, 0 duplicate-name keys (PHYSICS.md § Door poses).
+- Staged bake out/physics-stage/deploy1/26139947/: .bin/.bv4/.trig/.root cmp-identical; .door
+  68396 B (installed 296). Main installs doorposes.json → out/truth/26139947/ and the .door.
+- Regress 10 entries installed vs staged: identical 10/10. Gap: Busy holds the target pose.
+- Next: (c) Door.OnObjects + push boxes, then (d). Clone 26139947-deploy1 still kept.
 
 ## RoomOcclusionManager (doors queue d: write-up, not ported)
 Server-side interior occlusion. It partitions player bases into rooms bounded by building faces,
