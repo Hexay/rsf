@@ -6,13 +6,7 @@ use bevy_ecs::prelude::*;
 
 use crate::deployable::ctx::{self, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
-use crate::vehicle::Mounted;
-
-/// port: BaseVehicle.PlayerIsMounted — the player's mounted vehicle is this one.
-#[crate::probe::hit]
-fn player_is_mounted(world: &World, target: Entity, player: Entity) -> bool {
-    world.get::<Mounted>(player).is_some_and(|m| m.root == target)
-}
+use crate::vehicle::base_vehicle::player_is_mounted;
 
 /// port: BaseCardGameEntity.RPC_Play — a seated player joins the table's game.
 #[crate::probe::hit]

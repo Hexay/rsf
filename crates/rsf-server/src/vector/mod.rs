@@ -15,7 +15,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-pub use arg::{Cx, Dec, DecArg, DecSkip, FromProbe, FromValue, path_nodes, ret_json};
+pub use arg::{Cx, Dec, DecArg, DecSkip, FromProbe, FromValue, RpcRead, path_nodes, ret_json};
 pub use part::{Leaf, PutArg, PutSkip, ToWorld, host};
 pub use bevy_ecs::world::World;
 pub use rsf_vectors::Vector;
