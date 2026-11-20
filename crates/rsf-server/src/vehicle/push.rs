@@ -18,7 +18,7 @@ pub fn recently_pushed(world: &World, e: Entity) -> bool {
 
 /// port: BaseVehicle.RPC_WantsPush (MaxDistance 5) — not mounted, not pushed within 1 s,
 /// `CanPushNow` (`push_rules`), a `rigidBody` (truth; not a sofa, car module or arcade); `false` for another
-/// RPC. TODO `OnlyOwnerAccessible` (`Locked` and not the creator): creators are not tracked.
+/// RPC; an owner-locked vehicle by its creator only.
 #[crate::probe::hit]
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> bool {
     if name != world.resource::<StringPool>().get("RPC_WantsPush") || world.get::<super::Vehicle>(target).is_none() {
@@ -33,6 +33,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     if !crate::rpc_surface::guards::test(world, player, target, name, crate::rpc_surface::Guard::distance(5.0))
         || world.get::<super::Mounted>(player).is_some()
         || world.get::<LastPush>(target).is_some_and(|l| now - l.0 < 1.0)
+        || (super::base_vehicle::only_owner_accessible(world, target) && super::base_vehicle::owner::creator(world, target) != Some(player))
         || !super::push_rules::can_push_now(world, player, target)
         || !super::prefab(world, target).is_some_and(|p| p.fields.vehicle.as_ref().is_some_and(|v| v.has_rigid_body))
     {
@@ -48,4 +49,18 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     crate::metabolism::send::send_changes(world, player);
     world.entity_mut(target).insert(LastPush(now));
     true
+}
+
+crate::probe::inventory::submit! {
+    // no push yet: vanilla's TimeSince holds 0 (a replay's sim clock may start under 1 s, so absent
+    // stays "never pushed" in play)
+    crate::watch::Field {
+        path: "timeSinceLastPush",
+        read: |w, e| w.get::<super::Vehicle>(e).map(|_| crate::probe::V::F32(w.get::<LastPush>(e).map_or(0.0, |l| l.0))),
+        set: Some(|w, e, v| {
+            let t = <f32 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+            w.entity_mut(e).insert(LastPush(t));
+            Ok(())
+        }),
+    }
 }

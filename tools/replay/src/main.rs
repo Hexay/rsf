@@ -21,6 +21,7 @@
 //! `replay statediff …`: end-of-window world-state diff of two saves (`statediff/mod.rs`).
 //! `replay randdiff …`: where two draw logs part (`randdiff/mod.rs`).
 //! `replay sav near <file.sav> x z r`: saved entities near a point (`sav.rs`).
+//! `replay groups …`: one-sided entity sends and subscription steps (`groups.rs`).
 //! The default subcommand's flow: `run.rs`.
 //! `replay --build-info`: `{commit, dirty, profile}` as built (botfarm's binary archive).
 
@@ -46,6 +47,8 @@ mod fast;
 mod fire;
 mod firstdiv;
 mod firstdiv_wire;
+mod groups;
+mod groups_steps;
 mod joins;
 mod frames;
 mod group;
@@ -143,6 +146,7 @@ fn main() -> ExitCode {
         Some("bootpins") => return bootpins::main(&args[1..]),
         Some("firstdiv") => return firstdiv::main(&args[1..]),
         Some("joins") => return joins::main(&args[1..]),
+        Some("groups") => return groups::main(&args[1..]),
         Some(sub @ ("probes" | "watch")) => return decode::main(sub, &args[1..]),
         Some("vectors") => return rsf_vectors::cli::main(&args[1..]),
         Some("sav") => return sav::main(&args[1..]),

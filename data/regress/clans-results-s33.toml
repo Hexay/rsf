@@ -22,11 +22,11 @@ console = false
 "window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
 
 [expect]
-max_differ = 30
-max_unmapped = 7
+max_differ = 29
+max_unmapped = 2
 max_kicked = 14
 max_unequal_probes = 0
-max_state_diffs = 212
+max_state_diffs = 206
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
@@ -97,6 +97,7 @@ absent = [
     "rpc itemcmd missing spawn pistol_revolver.entity @ -: -",
     "rpc server_requesttrees extra spawn bear @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc rpc_wantsdismount missing destroy player @ chair.deployed: -",
+    "rpc doplace missing spawn ridablehorse @ building_planner.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: player hurt: # type # health # [player #]",
@@ -114,7 +115,6 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: -",
-    "rpc doplace missing spawn ridablehorse @ building_planner.entity: -",
     "rpc ignite missing rpc client_receiveteaminfo @ torch.entity: -",
     "rpc rpc_lootcorpse extra rpc updateditemcontainer @ player_corpse: -",
     "rpc rpc_wantsdismount extra spawn player @ chair.deployed: -",

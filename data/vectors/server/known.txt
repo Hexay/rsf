@@ -204,3 +204,19 @@ BaseVehicleModule.get_Vehicle server-vehicles-base#721 # V1
 BaseVehicleModule.get_Vehicle server-vehicles-base#723 # V1
 BaseVehicleModule.get_Vehicle server-vehicles-base#725 # V1
 BaseVehicleModule.get_Vehicle server-vehicles-base#99 # V1
+# Vehicles V3 (bench): a rider's save rot.x/z is its seat-local rotation (vanilla parents riders); ours keeps riders unparented and saves the yaw only
+BaseVehicle.GetDriver server-vehicles-base#4828 # V3
+BaseVehicle.GetDriver server-vehicles-base#4830 # V3
+BaseVehicle.GetDriver server-vehicles-base#4833 # V3
+BaseVehicle.GetDriver server-vehicles-base#4835 # V3
+BaseVehicle.GetDriver server-vehicles-base#4838 # V3
+BaseVehicle.GetDriver server-vehicles-base#4840 # V3
+BaseVehicle.GetDriver server-vehicles-base#4843 # V3
+BaseVehicle.GetDriver server-vehicles-base#4845 # V3
+BaseVehicle.GetDriver server-vehicles-base#4848 # V3
+BaseVehicle.GetDriver server-vehicles-base#4850 # V3
+BaseVehicle.GetDriver server-vehicles-base#4852 # V3
+BaseVehicle.GetDriver server-vehicles-base#4854 # V3
+BaseVehicle.GetDriver server-vehicles-base#4858 # V3
+BaseVehicle.GetDriver server-vehicles-base#4860 # V3
+BaseVehicle.GetPlayerDamageInitiator server-vehicles-base#51922 # V3

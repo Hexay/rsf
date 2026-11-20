@@ -11,7 +11,7 @@ use std::path::Path;
 use bevy_ecs::prelude::Resource;
 use serde::Deserialize;
 
-pub use super::pin_records::{FirePin, GivePin, Pin, WorldPin};
+pub use super::pin_records::{ChildPin, FirePin, GivePin, Pin, WorldPin};
 
 #[derive(Deserialize, Default)]
 struct Full {
@@ -21,6 +21,8 @@ struct Full {
     world: Vec<WorldPin>,
     #[serde(default)]
     gone: Vec<u64>,
+    #[serde(default)]
+    hosted: Vec<ChildPin>,
     #[serde(default)]
     gives: Vec<GivePin>,
     #[serde(default)]
@@ -98,6 +100,8 @@ pub struct SpawnPins {
     pub(super) consumes: VecDeque<Vec<(i32, i32)>>,
     pub world: Vec<WorldPin>,
     pub gone: Vec<u64>,
+    /// Unsaved children of saved junk piles alive at the start (tools/replay world.rs `hosted`).
+    pub hosted: Vec<ChildPin>,
     /// Each launched server projectile's spawn rotation (euler degrees), in launch order: the
     /// recording's `AimConeUtil` draw (see `weapons::launcher`).
     launches: VecDeque<[f32; 3]>,
@@ -201,6 +205,7 @@ impl SpawnPins {
             consumes,
             world: f.world,
             gone: f.gone,
+            hosted: f.hosted,
             launches: f.launches.into(),
             fireballs: f.fireballs,
             draws: f.draws,

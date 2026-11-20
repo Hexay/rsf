@@ -24,7 +24,7 @@ console = false
 "window.sav" = "8ebb1225bb3cedffb715d8f13a4a5b47ff4d06313f1333a775f2d6c03aabc913"
 
 [expect]
-max_differ = 46
+max_differ = 47
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 273
@@ -63,6 +63,7 @@ absent = [
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy chicken @ -: -",
     "ConsoleCommand extra destroy squirrel @ -: -",
     "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra position generic_world @ -: -",
@@ -103,3 +104,4 @@ causes = [
     "rpc sv_requestfile missing update @ cow: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]
+accepted = ["seeded NPC held-item mods (flashlight/lasersight under the gun, vanilla's) add members to NPC cells; budgeted UpdateSubscriptions spends networkables.Count, so one viewer group step moves: extra animal/player destroy. A/B on merged master: mods off = old ceiling, on = +1, nothing else differs — let through: differ 47>46"]

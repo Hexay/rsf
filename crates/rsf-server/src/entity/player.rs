@@ -121,7 +121,7 @@ pub fn network_group_throws(world: &World, pos: crate::math::Vec3) -> bool {
 
 /// port: BaseNetworkable.UpdateNetworkGroup — `net.UpdateGroups(position, networkRange)`, then
 /// `GroupChange` to the new group's subscribers when it moved; parented held entities follow
-/// (BaseEntity.OnNetworkGroupChange → children's UpdateNetworkGroup, group inherited).
+/// silently (BaseEntity.OnNetworkGroupChange → `child.net.SwitchGroup`, no GroupChange).
 #[crate::probe::hit]
 pub fn update_network_group(world: &mut World, e: Entity) {
     super::network::group_update_ran(world, e);
@@ -146,9 +146,7 @@ pub fn update_network_group(world: &mut World, e: Entity) {
         let mut children = super::held::children_of(world, id);
         children.extend(crate::base::slots::children_of(world, id));
         for child in children {
-            if switch_group(world, child, group) {
-                super::network::send_network_group_change(world, child);
-            }
+            switch_group(world, child, group);
         }
     }
 }
