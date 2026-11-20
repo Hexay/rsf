@@ -52,7 +52,30 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
     SpawnGroup.Spawn* (prefab refs, JunkPile.SpawnInitialCoroutine), already listed.
   - frames-siege-r2 user 2 vanilla-only now = family 1 + markers only; 17/65 unchanged. Better:
     inv3-pickupeat 23→22, netvis 72→71, dropmove-holster 75→71; 7 guards equal.
-- Goal 3 next: balloon/horse motion pins (family 1), see the state≠ list above.
+- Wave 67 (a5a16175 +1 on build2-portal, deaths2-npchits-s9, hackcrate-loot, proj2-pitchsetter):
+  - ours' boot spawned its own 4 entrance portals in windows too (`children/restored.rs`
+    boot_only, aside ids, cell groups) next to the seeded ones: now skipped when
+    `pin_live::seeds(world, "DeepSeaPortal")`; `deep_sea_portals::adopt` gives seeded ones `Portal`.
+  - the +1s are the npcs depth-2 children (gun mods). Split A/B (env toggles, removed): roots
+    off/on equal, mods off = old ceilings. Mechanism: `network.rs` update_subscriptions_of spends
+    members(g).len() (= vanilla `networkables.Count`) per group, so one budgeted group step moves
+    (proj2 conn 2: stag 26294 sent +31.23, destroyed +33.35; players/animals equal every frame by
+    watch A/B, draws identical). Accepted 8c9269f8. Ours' budget steps already differ from
+    vanilla's group sets (other membership gaps): open lead.
+- Goal 3 (0c0f0bba), restoring balloons/horses in windows (`entity/saved.rs` defer_reason) was
+  worse only by save fields, not motion (tracks already pin it):
+  - decay skipped on a restored one (clocks/horse.rs `Target`: dormant record or live entity;
+    decay.rs balloon_decay → hurt_target).
+  - horse storage capacity 48 vs vanilla numStorageSlots (horse_inventory.rs; 0 without bags).
+  - balloon velocity: start save's kept; now track velocity, zero at rest (balloon_ground.rs
+    save_velocity, called from entity/save.rs).
+  - restored horse health clamped to startHealth; vanilla max = StartHealth × breed.maxHealth
+    (truth/horse.rs record_max_health in combat/hurt.rs server_init).
+  - with these, restore on: frames-siege-r2 state 65→56, vehicles2-horseupdate 428→427,
+    parent-balloon/deaths-npchits-s14/vehicles3-horsedecay equal. NOT yet flipped (defer kept);
+    next: flip defer_reason for windows, run the vehicles/parent/frames areas wider, then push.
+  - still open: vehicles2 trash-pile rows (loot/spoil clock shift), vehicles3 balloon 4× health
+    (a decay tick missing on the dormant path too).
 
 gatherfarm29 (fix-gatherfarm29 off master 9a577c76). No vanilla run (captures + decompile
 answered). Scratch gf29/.
