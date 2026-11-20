@@ -22,7 +22,7 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 45
+max_differ = 42
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
@@ -258,10 +258,13 @@ absent = [
     "ConsoleCommand extra spawn hatchet.entity @ -: -",
     "rpc requestserveremoji missing destroy lasersight.entity @ -: MoveItem: no item #",
     "rpc server_updateplayernote missing destroy lasersight.entity @ relationship_manager: -",
-]
-causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy panther @ -: -",
+    "rpc clproject extra destroy bear @ pistol_revolver.entity: -",
+    "rpc setshellfuselength extra destroy panther @ unknown: -",
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: MoveItem: no container #",
     "ConsoleCommand extra destroy ptz_cctv_deployed @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: RPC_WantsPush: refused",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -276,7 +279,6 @@ causes = [
     "ConsoleCommand missing spawn pipetool.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ pipetool.entity: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc clproject extra destroy bear @ pistol_revolver.entity: -",
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     "rpc finishbuilding missing update @ boatbuildingstation.deployed: -",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
@@ -298,7 +300,6 @@ causes = [
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: -",
     "rpc server_invite missing rpc rpc_playnpcattackimpactsound @ clan_manager: -",
     "rpc server_receivemugshot missing rpc rpc_playnpcattackimpactsound @ relationship_manager: -",
-    "rpc setshellfuselength extra destroy panther @ unknown: -",
     "rpc sv_requestfile missing update @ lamb: RPC_WantsPush: refused",
 ]
 accepted = [

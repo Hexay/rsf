@@ -129,7 +129,7 @@ fn entity(world: &World, id: u64) -> Option<Entity> {
     world.resource::<NetIndex>().0.get(&NetId(id)).copied().filter(|&e| world.get_entity(e).is_ok())
 }
 
-fn decode(b64: &str) -> Result<ProtoEntity, String> {
+pub(super) fn decode(b64: &str) -> Result<ProtoEntity, String> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|e| e.to_string())?;
     ProtoEntity::decode(&bytes, Limits::NONE).map_err(|e| format!("save: {e:?}"))
 }

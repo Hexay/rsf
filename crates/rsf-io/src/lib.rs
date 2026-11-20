@@ -30,6 +30,7 @@ pub mod gates;
 pub mod gearbox;
 pub mod graph;
 pub mod node;
+pub mod nodes;
 pub mod elevator;
 pub mod crude;
 pub mod oil;

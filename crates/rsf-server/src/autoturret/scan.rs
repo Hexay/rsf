@@ -191,7 +191,7 @@ pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
     {
         set_target(world, e, b, None);
     }
-    let overlap = trigger_contents(world, e, sight_range(world, e));
+    let overlap = trigger_contents(world, e, sight_range(world, e), &mut b.contents);
     let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &b.inside, &mut b.refused, overlap);
     if inside.iter().any(|&t| !b.inside.contains(&t) && base_player(world, t) && !authed(world, e, t)) {
         set_auth_dirty(world, e, b, true);

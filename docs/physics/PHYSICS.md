@@ -79,7 +79,7 @@ logs `N world-generation` colliders). Re-dump per build and per world (both are 
 
 Format 05 (`DSTR`) is `colliders5.bin`; readers reject newer formats, so 04's `colliders4.bin`
 and 03's `colliders.bin` stay for branches that predate them. The `.bv4` sidecar is per file
-(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`) carry
+(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`, `.dorl`) carry
 data older readers ignore, so they add to a format without bumping it (§ Semantics).
 
 ### Load-time destroys (`library/destroy.rs`)
@@ -192,7 +192,15 @@ swinging trees, oil rig and harbor parts).
   prefab's collider chains closed, open and reversed (`Reserved1`, `canReverseOpen`); `physics:bake
   --door-poses` (`DOOR_POSES`, default `out/truth/<build>/doorposes.json`) writes each part's chain
   per state where it differs from rest into the `.door` sidecar (`library/door_poses.rs`), and
-  rsf-server `base::door_colliders` instantiates a door's parts in its flags' pose. Pairing is an
+  rsf-server `base::door_colliders` instantiates a door's parts in its leaves' pose. That is the
+  flags' end state after a live Open change (`OnFlagsChanged` animates), but a door restored Open
+  keeps what `PostServerLoad`'s snap left after `Door.InitializeNavGate` drove the animator: the
+  dump's `loadedFirst` (`navGateCacheByPrefab` miss: no other live door of the prefab, `door_colliders::nav_gate_miss`) or `loadedCached`
+  (hit), states 3/4, written to the `.dorl` sidecar (`RSFDLD01`, same layout, poses only) since
+  readers before it error on an unknown state in `.door`; readers now skip unknown states. 26139947 moving colliders loaded Open: first 255 closed / 22 open, cached
+  183 closed / 91 open / 3 other. Door 1645 (`door.hinged.industrial_a_c`, f32 bits): vanilla's
+  shut and loaded-Open leaf = ours' posed Closed chain under ours' fold, exactly; the bake's rest
+  chain is not (ULPs off). Pairing is an
   exact key, never nearest: per GameObject level `(name, earlier same-named siblings, all same-named
   siblings)`, then the collider's ordinal among its GameObject's kept colliders; layer and shape must
   agree. Not sibling indices: PreProcess strips client-only siblings (triangle ladder hatch), so
@@ -213,7 +221,7 @@ swinging trees, oil rig and harbor parts).
   door.double.hinged.industrial_a_b / door.hinged.shipping_container / wall.frame.shopfront 2, the
   other 39 prefabs 1. **Gap:** while Busy the leaves sit at the target pose (vanilla sweeps them
   through the animation). Install: `doorposes.json` → `out/truth/<build>/`, then rebake (`.bin`,
-  `.bv4`, `.trig`, `.root` stay byte-identical; only `.door` changes).
+  `.bv4`, `.trig`, `.root` stay byte-identical; only `.door` / `.dorl` change).
 - **`TerrainMargin` planes.** `PhysicsWorld::from_map` appends the 8 terrain-sized planes ringing
   the map (layer 16, y = heightmap texel (0,0)) after the library statics (`world/margin.rs`);
   the built-in Plane mesh isn't in the bundles, so it is a table read from the install's

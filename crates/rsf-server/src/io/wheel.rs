@@ -13,7 +13,7 @@ pub fn link_mountables(world: &mut World) {
     let pending: Vec<(u64, Entity)> = {
         let s = world.resource::<IoState>();
         s.io.nodes
-            .values()
+            .of(|k| matches!(k, Kind::Wheel(_)))
             .filter(|n| matches!(&n.kind, Kind::Wheel(w) if w.mountable_ref.is_none()))
             .filter_map(|n| Some((n.id, *s.ents.get(&n.id)?)))
             .collect()

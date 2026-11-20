@@ -21,11 +21,11 @@ console = false
 "window.sav" = "8098a87597031eb809e955f7e05e7b26b6f86515cde5899ca84903f624eaffe3"
 
 [expect]
-max_differ = 53
+max_differ = 52
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 2906
-max_state_diffs = 672
+max_state_diffs = 669
 absent = [
     "rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -164,12 +164,12 @@ absent = [
     "rpc milkcow missing spawn spear_wooden.entity @ cow: -",
     "rpc mountplayer missing destroy pistol_revolver.entity @ ziplinelaunchpoint: -",
     "rpc onprojectilericochet missing spawn doorcloser @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc rpc_pickupstart missing spawn mortarpattern @ player: -",
     "rpc server_stopdeploying extra destroy building_planner.entity @ xmas.advanced.lights.deployed: -",
     "rpc sv_requestfile missing destroy @ wallpaper.tool.entity: player died: type None initiator # weapon # [player #]",
+    "ConsoleCommand extra destroy stag @ -: -",
+    "rpc rpc_pickupstart missing destroy bear @ player: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy stag @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: AntiHack ReloadHack: Request skipped (thompson.entity)",
     "ConsoleCommand extra rpc updatehackprogress @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -192,7 +192,7 @@ causes = [
     "rpc onprojectileupdate missing destroy junkpile_h @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reload extra destroy waterstorage @ thompson.entity: AntiHack ReloadHack: Request skipped (thompson.entity)",
     "rpc requestanimalstats missing destroy junkpile_c @ cow: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc rpc_pickupstart missing destroy bear @ player: -",
+    "rpc rpc_pickupstart missing spawn mortarpattern @ player: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqequiphood missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
@@ -208,4 +208,5 @@ accepted = [
     "rebased onto b54d7e7: pinned on the pre-merge base; master's uid/vehicle/physics changes move one action and one state field (169/1550), probes 3169->3025 — let through: differ 169>168; state≠ 1550>1549",
     "fix-items: saved wounds now conclude (wounded-at-save players die/recover on vanilla's time), more actions pair (differ 169→126 / 77→33, unmapped →0-3); probes≠ rises on the newly paired actions; the planner extra destroy is the held-entity unparent double-destroy (unfixed, see fix-items report) — let through: probes≠ 4027>3025",
     "probe bites on players: vanilla's two HitInfo.Init bites (12 pre-armor each) replace the wire's single post-armor 6; differ 155<168 / state +4, one stag destroy cause back — let through: state≠ 1068>1064",
+    "subscription-pass pin: viewer passes now in vanilla's phase (passmatch 5/11->11/11 car2, 20/68->64/69 inv5, 103/180->171/179 mount); exposed visibility edges at pass boundaries — let through: cause back: rpc rpc_pickupstart missing spawn mortarpattern @ player: -",
 ]

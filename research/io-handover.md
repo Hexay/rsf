@@ -67,14 +67,22 @@ fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
   RegisterUID) after the map entities. Push checks include `cargo test -p replay --bin replay statediff`.
 - Queue3 (c1d0e6c5..): GetLiquidItem/HasLiquidItem/GetLiquidCount accessors (the latter two
   traced, vectors io-liquid); IOEntity.Spawn, get_CrudeItem tagged (Vector-Skip: can't encode).
-  ContainerIOEntity.DoServerDestroy is untagged: the server vector harness can't read/set a
-  LootInventory yet. Valid Vector-Skip reasons: unreachable by any scenario, or state the probe
-  can't encode. Next: ElevatorStatic Save/Load/
-  PostServerLoad (ours: `elevator::is` excludes statics, so a loaded save's shafts get no
-  Elevator/StaticFloors and never move; Save omits floor/spawnedLift/floorList/floorDisplay on
-  the wire too). Plan: live snapshot → shaft from the saved top's floorList; disk load →
-  Invoke(UpdateFloorPositions, 1 s) via a shared `statics::update_floor_positions(top)`.
-  Open: a fresh io-kinetic capture fails Sprinkler.DoSplash #2872 (vanilla moved
+  Valid Vector-Skip reasons: unreachable by any scenario, or state the probe can't encode.
+- LootInventory in the server harness: `loot/inventory_fields.rs` (`inventory.itemList.*.
+  {info.shortname,amount,info.itemType}`, `inventory.maxStackSize`; the rsf-io liquid mirror
+  follows slot 0, `io::liquid::mirror`). `probe::io_sink` also feeds `+rsf.trace`, so rsf-io
+  traced getters appear in a server port's calls. ContainerIOEntity.DoServerDestroy:
+  `data/vectors/server/io-liquid` (its invoker opens the record to span base's Shutdown). The calls
+  diff found 4 `item.is_some()` sites that vanilla does as HasLiquidItem() (traced): fixed.
+- ElevatorStatic load path (`deployable/elevator/static_load.rs`): Load (Elevator's floor/lift
+  too; from disk Reserved3 off, floorDisplay), Save (floor, spawnedLift, the top's floorList,
+  floorDisplay), PostServerLoad: a disk load runs `statics::update_floor_positions` 1 s later
+  (fresh maps share it via `map_post`); a live snapshot takes the shaft from the saved floorList.
+  Static-ness is the class now (`static_load::is`), not a known shaft. Vectors
+  `data/vectors/server/elevator-static` (every det boot loads the m2 save's 3 shafts; fields in
+  `elevator/fields.rs`); the top's UpdateFloorPositions is known.txt (its floors come from a
+  trace, outside the probe graph). statediff's vanilla model: Reserved3 off, empty floorList.
+- Open: a fresh io-kinetic capture fails Sprinkler.DoSplash #2872 (vanilla moved
   DynamicObjectsTrigger.transform.position; not modelled); the checked-in DoSplash is unchanged.
 - Pending (rustframework-3): a fresh electricity capture fails 12 checked-in checks (callee RNG
   field since 779e3dcb; det-mode GetFrameBudgetForQueue unlimited). On the next recapture of an

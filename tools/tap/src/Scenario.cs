@@ -264,6 +264,11 @@ namespace Rsf.Tap
                 var c = s.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
                 return new Vector3(c[0], c[1], c[2]);
             }
+            if (t == typeof(Quaternion))
+            {
+                var c = s.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+                return new Quaternion(c[0], c[1], c[2], c[3]);
+            }
             return Convert.ChangeType(s, t, CultureInfo.InvariantCulture);
         }
 

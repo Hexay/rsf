@@ -23,11 +23,11 @@ console = false
 "window.sav" = "50ddefa5674db2bbdc315c209660a510e99d3e2a561c7ff5a9da1fa6959a2a36"
 
 [expect]
-max_differ = 27
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 165
+max_state_diffs = 164
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing console echo @ -: -",
@@ -138,10 +138,11 @@ absent = [
     "rpc rpc_openlocker missing destroy pistol_revolver.entity @ 2module_camper: player hurt: # type # health # [player #]",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc server_notifywoundedclose missing destroy pistol_revolver.entity @ door.hinged.industrial_a_c: Door.Server_NotifyWoundedClose: IsVisible(#.#)",
-]
-causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
     "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc itemcmd extra destroy chicken @ -: -",
+]
+causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy chicken @ -: -",
@@ -152,7 +153,6 @@ causes = [
     "ConsoleCommand missing spawn item_drop @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing spawn mortarpattern @ -: player hurt: #.# type # health #.# [player #]",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ cupboard.tool.deployed: -",
-    "rpc itemcmd extra destroy chicken @ -: -",
     "rpc milkcow extra update @ calfmale: -",
     "rpc milkcow extra update @ cow: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

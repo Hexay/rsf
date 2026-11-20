@@ -1,5 +1,5 @@
 //! A library on disk: `colliders5.bin` (`codec`) and its sidecars, `.bv4` (`mesh::bv4`),
-//! `.trig` (`codec_triggers`), `.root` (`roots`) and `.door` (`door_groups`).
+//! `.trig` (`codec_triggers`), `.root` (`roots`), `.door` and `.dorl` (`door_groups`).
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -37,12 +37,20 @@ impl ColliderLibrary {
             }
             lib.root_scales = scales;
         }
-        if let Ok(bytes) = std::fs::read(Self::doors_path(path)) {
-            let (build, doors) = door_groups::decode(&bytes)?;
+        for (sidecar, loaded) in [(Self::doors_path(path), false), (Self::doors_loaded_path(path), true)] {
+            let Ok(bytes) = std::fs::read(&sidecar) else { continue };
+            let (build, doors, unknown) = door_groups::decode(&bytes)?;
             if build != lib.build {
                 return Err(codec::bad(&format!("door-group sidecar is build {build}, colliders {}", lib.build)));
             }
-            lib.doors = doors;
+            if unknown > 0 {
+                eprintln!("warning: {}: skipped {unknown} door poses of states this binary doesn't know (merge master)", sidecar.display());
+            }
+            if loaded {
+                door_groups::merge_loaded(&mut lib.doors, doors);
+            } else {
+                lib.doors = doors;
+            }
         }
         Ok(lib)
     }
@@ -70,6 +78,10 @@ impl ColliderLibrary {
         }
         if !self.doors.is_empty() {
             std::fs::write(Self::doors_path(path), door_groups::encode(&self.build, &self.doors))?;
+        }
+        match door_groups::encode_loaded(&self.build, &self.doors) {
+            Some(bytes) => std::fs::write(Self::doors_loaded_path(path), bytes)?,
+            None => drop(std::fs::remove_file(Self::doors_loaded_path(path))),
         }
         Ok(())
     }

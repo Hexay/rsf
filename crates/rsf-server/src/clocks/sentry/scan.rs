@@ -180,9 +180,9 @@ pub fn object_visible_from(world: &World, e: Entity, eye: Vec3, sight_range: f32
 }
 
 /// The `TargetTrigger`'s contents: combat entities with a collider on its layers in the sphere.
-pub fn trigger_contents(world: &World, e: Entity, radius: f32) -> Vec<Entity> {
+pub fn trigger_contents(world: &World, e: Entity, radius: f32, cache: &mut rsf_physics::OwnersCache) -> Vec<Entity> {
     let at = position(world, e).unwrap_or_default();
-    crate::weapons::explosive::radius::vis_entities(world, at, radius, INTEREST)
+    crate::weapons::explosive::radius::vis_entities_cached(world, at, radius, INTEREST, cache)
         .into_iter()
         .filter(|&t| t != e && (world.get::<Player>(t).is_some() || world.get::<crate::combat::hurt::Combat>(t).is_some()))
         .collect()
@@ -208,7 +208,7 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
             set_target(world, e, s, None, now, Some(st.aim));
         }
     }
-    let overlap = trigger_contents(world, e, rig.sight_range);
+    let overlap = trigger_contents(world, e, rig.sight_range, &mut s.contents);
     let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &s.inside, &mut s.refused, overlap);
     if inside.iter().any(|t| !s.inside.contains(t) && world.get::<Player>(*t).is_some()) {
         s.auth_dirty = true;

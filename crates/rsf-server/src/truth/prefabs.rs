@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use bevy_ecs::prelude::Resource;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 
 use crate::Error;
@@ -91,7 +91,12 @@ pub struct Prefabs {
     unsaved: std::collections::HashSet<u32>,
     /// Path id → the loaded object's baked `prefabID`, where they differ ([`Self::runtime_id`]).
     loaded: FxHashMap<u32, u32>,
+    /// Prefabs whose chain holds [`ANIMAL_TYPE`] (`animal::is_animal`, per frame per networkable).
+    animals: FxHashSet<u32>,
 }
+
+/// The base class of every animal (`Rust.Ai.Gen2.BaseNPC2`).
+pub const ANIMAL_TYPE: &str = "BaseNPC2";
 
 #[derive(Deserialize)]
 struct Raw {
@@ -196,6 +201,11 @@ impl Prefabs {
         let mut p = Self::default();
         for info in infos {
             p.by_path.insert(info.path.to_ascii_lowercase(), info.id);
+            if info.is(ANIMAL_TYPE) {
+                p.animals.insert(info.id);
+            } else {
+                p.animals.remove(&info.id);
+            }
             p.by_id.insert(info.id, info);
         }
         p
@@ -203,6 +213,11 @@ impl Prefabs {
 
     pub fn get(&self, id: u32) -> Option<&PrefabInfo> {
         self.by_id.get(&id)
+    }
+
+    /// Whether the prefab is an animal (its chain holds [`ANIMAL_TYPE`]).
+    pub fn is_animal(&self, id: u32) -> bool {
+        self.animals.contains(&id)
     }
 
     pub fn get_mut(&mut self, id: u32) -> Option<&mut PrefabInfo> {

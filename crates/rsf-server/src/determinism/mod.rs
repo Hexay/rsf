@@ -4,11 +4,13 @@
 //! base of ours' fresh net ids (the replay remaps those). A replay whose numbers move under one
 //! depends on such an order (`replay regress run --canary`; docs/net/REPLAY.md § Order canaries).
 
+pub mod boot_queue;
 pub mod census;
 mod census_chain;
 pub mod census_pairs;
 pub mod important;
 pub mod input;
+mod place;
 pub mod spawnlog;
 pub mod start;
 

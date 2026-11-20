@@ -65,6 +65,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "start_metabolism": { (plan.session.userid.to_string()): [plan::spawn_metabolism(plan, life).filter(|_| !life.dead)] },
         "merges": merges,
         "update_phases_by_user": phases::by_user_of_life(plan, life),
+        "subscription_passes_by_user": crate::sub_passes::by_user_of_life(plan, life),
         "npc_throws": npc_throws::throws(plan, life, cx.saved, names, &npcs),
         "npcs": npcs,
     });

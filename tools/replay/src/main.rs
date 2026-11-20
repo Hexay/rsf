@@ -21,7 +21,7 @@
 //! `replay statediff …`: end-of-window world-state diff of two saves (`statediff/mod.rs`).
 //! `replay randdiff …`: where two draw logs part (`randdiff/mod.rs`).
 //! `replay sav near <file.sav> x z r`: saved entities near a point (`sav.rs`).
-//! `replay groups …`: one-sided entity sends and subscription steps (`groups.rs`).
+//! `replay groups …`: one-sided entity sends, subscription steps and passes (`groups.rs`).
 //! The default subcommand's flow: `run.rs`.
 //! `replay --build-info`: `{commit, dirty, profile}` as built (botfarm's binary archive).
 
@@ -48,6 +48,7 @@ mod fire;
 mod firstdiv;
 mod firstdiv_wire;
 mod groups;
+mod groups_passes;
 mod groups_steps;
 mod joins;
 mod frames;
@@ -80,6 +81,8 @@ mod plan;
 mod probe_bites;
 mod probe_carry;
 mod probe_conveyor;
+mod regroups;
+mod sub_passes;
 mod probe_fire;
 mod probe_grid;
 mod probe_hurt;

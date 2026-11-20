@@ -116,8 +116,7 @@ pub fn is_event_active(h: &Hunt) -> bool {
 #[crate::probe::hit]
 pub fn update(world: &mut World) {
     let (dt, frame) = world.get_resource::<crate::sim::SimTime>().map_or((0.0, 0), |t| (t.delta, t.frame));
-    let mut q = world.query_filtered::<Entity, With<Hunt>>();
-    let mut hunts: Vec<Entity> = q.iter(world).collect();
+    let mut hunts: Vec<Entity> = crate::entity::net_cached::with_query::<Entity, With<Hunt>, _>(world, |q, w| q.iter(w).collect());
     hunts.sort_by_key(|&e| ctx::net_id(world, e));
     for e in hunts {
         eggs::resume(world, e);

@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "5fa2f401b741581c160926143676e07a44e828b7661303647f0519570a740b0f"
 
 [expect]
-max_differ = 44
+max_differ = 42
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -65,9 +65,9 @@ absent = [
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
     "rpc togglefiremode missing effect lock.code.updated @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc unlockwithcode missing update @ lock.code: -",
+    "ConsoleCommand extra destroy jellyfish @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy jellyfish @ -: -",
     "ConsoleCommand missing destroy chair.deployed @ -: -",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: RPC_WantsPush: refused",

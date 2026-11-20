@@ -8,6 +8,7 @@ mod filter;
 mod ignores;
 mod margin;
 mod overlap;
+mod owners;
 mod prevent;
 mod pruner;
 mod query;
@@ -16,6 +17,7 @@ mod triggers;
 pub use build::{MapBuild, MapPlacement, map_placements};
 pub use dynamic::DynamicHandle;
 pub use filter::QueryFilter;
+pub use owners::OwnersCache;
 pub use pruner::{StaticTree, TreeStats};
 pub use query::Visit;
 
@@ -78,6 +80,8 @@ pub struct PhysicsWorld {
     dynamic: RwLock<DynamicSet>,
     ocean: Option<crate::water::Ocean>,
     queries: std::sync::atomic::AtomicU64,
+    /// Unique per world in the process (`OwnersCache` keys).
+    id: u64,
 }
 
 /// Sizes of the world's parts, for the load report.
@@ -107,6 +111,7 @@ impl PhysicsWorld {
             dynamic: RwLock::default(),
             ocean: None,
             queries: Default::default(),
+            id: dynamic::next_stamp(),
         }
     }
 
@@ -190,29 +195,6 @@ impl PhysicsWorld {
             ColliderRef::Water => Some((layers::layer::WATER, 0)),
             ColliderRef::Trigger(t) => self.trigger(t).map(|c| (c.layer, c.owner)),
         }
-    }
-
-    /// The non-zero owners of the colliders `overlap` lists for `volume`, unordered and possibly
-    /// repeated, without walking the statics when none has an owner (terrain and water have none).
-    pub fn overlap_owners(&self, volume: &crate::shape::Volume, filter: &QueryFilter) -> Vec<Owner> {
-        self.count_query();
-        let query = volume.aabb();
-        let mut out = Vec::new();
-        let hit = |c: &Collider| c.owner != 0 && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume);
-        if self.owned_statics && filter.mask & self.static_layers != 0 {
-            self.static_bvh.query(&query, |i| {
-                let c = &self.statics[i as usize];
-                if hit(c) {
-                    out.push(c.owner);
-                }
-            });
-        }
-        self.read_dynamic().for_each_near(&query, filter.mask, |c| {
-            if hit(c) {
-                out.push(c.owner);
-            }
-        });
-        out
     }
 
     pub fn add_dynamic(&self, collider: Collider) -> DynamicHandle {

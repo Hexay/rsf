@@ -21,7 +21,7 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 71
+max_differ = 68
 max_unmapped = 4
 max_kicked = 1
 max_unequal_probes = 0
@@ -107,9 +107,12 @@ absent = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "rpc requestserveremoji missing update @ player: MoveItem: no item #",
     "rpc rpc_reqremovehood extra rpc client_receivevalidmissionstates @ player: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra destroy chicken @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc dragrpc extra destroy stag @ community: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem extra destroy stag @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_openloot extra destroy chicken @ loot_barrel_2: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy chicken @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc signalfromserverex @ -: eat → #: no corpse there",
@@ -135,10 +138,9 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc blast missing effect confetticannon blast @ confetticannon.deployed: player hurt: # type # health # [player #]",
     "rpc dodeploy missing effect genericdig @ generic_deploy: -",
-    "rpc dragrpc extra destroy stag @ community: player hurt: #.# type # health #.# [player #]",
     "rpc extinguish extra console chat.add @ torch.entity: DoDemolish rejected: CanDemolish",
     "rpc moveitem extra destroy mobileinventory.entity @ -: player hurt: # type # health #.# [player #]",
-    "rpc moveitem extra destroy stag @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem extra rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no container #",
     "rpc moveitem missing destroy @ -: MoveItem: no item #",
     "rpc moveitem missing rpc client_bodyvelocity @ -: -",
@@ -149,7 +151,6 @@ causes = [
     "rpc reqlighttoggleentity missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
     "rpc requestserveremoji extra update @ player: player hurt: # type # health #.# [player #]",
     "rpc rpc_keepalive extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
-    "rpc rpc_openloot extra destroy chicken @ loot_barrel_2: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_reqdorestrainedpush extra update @ player: player hurt: # type # health # [player #]",
     "rpc rpc_reqforceswapseat extra update @ player: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
     "rpc rpc_reqremovehood missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

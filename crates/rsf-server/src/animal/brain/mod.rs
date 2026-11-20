@@ -15,6 +15,7 @@ mod place;
 mod queue;
 mod restore;
 mod restore_ticks;
+mod scan;
 mod sight;
 mod trace;
 
@@ -191,12 +192,16 @@ fn map<H: Into<Handles>>((f, h): (Fsm<Host>, H)) -> (Fsm<Host>, Handles) {
 
 /// `BasicAnimalFsm.InitShared` / `CritterAnimalFSM.InitShared` for every new animal of a known
 /// class.
-fn attach(world: &mut World, ai: &mut Ai) {
-    let fresh: Vec<Entity> = world.query_filtered::<Entity, (With<Networkable>, Without<Brain>)>().iter(world).collect();
+fn attach(world: &mut World, ai: &mut Ai, animals: &[Entity]) {
+    if !scan::attachable(world, ai, animals) {
+        return;
+    }
+    // Gotcha: keep With<Networkable> a filter: a filter-only query walks archetypes by id, one reading &Networkable by hash
+    let fresh: Vec<Entity> = crate::entity::net_cached::with_query::<Entity, (With<Networkable>, Without<Brain>), _>(world, |q, w| {
+        let prefabs = w.resource::<Prefabs>();
+        q.iter(w).filter(|&e| w.get::<Networkable>(e).is_some_and(|n| prefabs.is_animal(n.prefab_id))).collect()
+    });
     for e in fresh {
-        if !crate::animal::is(world, e) {
-            continue;
-        }
         if world.resource::<crate::config::ServerConfig>().ai.live
             && let Some(uid) = world.get::<Networkable>(e).map(|n| n.id.0)
             && class_of(world, ai, e).is_some_and(|p| live_class(&p))
@@ -249,10 +254,11 @@ pub fn frame(world: &mut World) {
     }
     world.insert_resource(Pass(now));
     let Some(mut ai) = world.remove_resource::<Ai>() else { return };
-    attach(world, &mut ai);
+    let animals = scan::animals(world);
+    attach(world, &mut ai, &animals);
     let mut layers = world.remove_resource::<crate::world::layers::TerrainLayers>();
-    let brains: Vec<Entity> = world.query_filtered::<Entity, With<Brain>>().iter(world).collect();
-    let grids = sight::Grids::of(world);
+    let brains: Vec<Entity> = crate::entity::net_cached::with_query::<Entity, With<Brain>, _>(world, |q, w| q.iter(w).collect());
+    let grids = sight::Grids::of(world, &animals);
     for e in brains {
         // draws keyed per animal, as RandTap tags vanilla's Gen2 calls
         let uid = world.get::<Networkable>(e).map(|n| n.id.0);

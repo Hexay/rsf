@@ -23,12 +23,14 @@ fn direct(rpc: &str) -> bool {
     rpc == "startloading" || rpc.contains("mount")
 }
 
-/// Per userid, `[join, run]` on the pins' clock: the join, and the pending invoke's run (its first
-/// own GroupChange after FinishLoading with no direct `UpdateNetworkGroup` cause before it: a
-/// respawn or teleport command, [`direct`] RPCs). siege-wire-s4: a dead joiner's `respawn`.
-pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, [f64; 2]> {
+/// Per userid, each session's `[join, run]` on the pins' clock, in join order: the join, and the
+/// pending invoke's run (its first own GroupChange after FinishLoading with no direct
+/// `UpdateNetworkGroup` cause before it: a respawn or teleport command, [`direct`] RPCs).
+/// siege-wire-s4: a dead joiner's `respawn`. vehicles3-deepsea user 0: session 1's run at +1.15
+/// (after a `teleportpos`), session 5's at 81.81; one entry per user kept only the last.
+pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
     let o = g.origin();
-    let mut out = BTreeMap::new();
+    let mut out: BTreeMap<String, Vec<[f64; 2]>> = BTreeMap::new();
     for m in &g.members {
         let s = &m.plan.session;
         let Some(own) = s.own_id else { continue };
@@ -47,8 +49,11 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, [f64; 2]> {
             .next();
         let first = change.map(|i| m.unix(switch_start(&after[..=i])));
         if let Some(t) = first.filter(|&t| t - joined < DELAY) {
-            out.insert(s.userid.to_string(), [joined - o, t - o]);
+            out.entry(s.userid.to_string()).or_default().push([joined - o, t - o]);
         }
+    }
+    for v in out.values_mut() {
+        v.sort_by(|a, b| a[0].total_cmp(&b[0]));
     }
     out
 }
