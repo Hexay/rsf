@@ -122,7 +122,8 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
     let mut origin: Option<f64> = None;
     let mut linger_until: Option<Duration> = None;
     let mut idle_since = ls.now;
-    let preroll = ls.now + save.as_deref().and_then(|s| s.preroll).map_or(Duration::ZERO, |(p, _)| secs(p));
+    let gap = save.as_deref().map_or(0.0, |s| s.end_gap(ls.sim.world()));
+    let preroll = ls.now + save.as_deref().and_then(|s| s.preroll).map_or(Duration::ZERO, |(p, _)| secs(p - gap));
     loop {
         let reference = if g.windowed {
             origin.map(|o| (o, g.origin()))
@@ -153,9 +154,8 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
             linger_until = Some(ls.now + secs(LINGER));
         }
         // Everything due at or before vanilla's save moment has run; the next thing is after it.
-        let save_at = save.as_deref().filter(|s| s.pending()).and_then(|s| s.due(origin, g.origin()));
-        // A frame at the window's opening and at the save, so both land on vanilla's clock (on the
-        // grid too: the save's timers run on the world clock, ahead of the packets' by ours' late opening).
+        let save_at = save.as_deref().filter(|s| s.pending()).and_then(|s| s.due(origin, g.origin())).map(|d| d + secs(gap));
+        // A frame at the window's opening and at the save, so both land on vanilla's clock (on the grid too).
         let exact = [(origin.is_none() && ls.now < preroll).then_some(preroll), save_at.filter(|&at| ls.now < at)];
         let (grid, free) = next_step(ls, &wire, seats);
         let step_at = exact.into_iter().flatten().fold(free, Duration::min).max(ls.now);
