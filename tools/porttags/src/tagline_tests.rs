@@ -11,6 +11,10 @@ fn multi_reads_separators_and_qualifies_bare_names() {
     assert_eq!(m("/// port: A.Die + OnDied's `Kill(Gib)`"), None);
     assert_eq!(m("/// port: A.B, then Lerp(src, dst)"), None);
     assert_eq!(m("/// port: A.B — see C.D / E.F"), None);
+    assert_eq!(m("/// port: A.B / C.D's lock part"), None);
+    assert_eq!(m("/// port: A.B / C.D(x)'s"), None);
+    assert_eq!(m("/// port: A.B / C.D."), Some("A.B | C.D".into()));
+    assert_eq!(m("/// port: CreateEntity + Spawn of a type"), None);
 }
 
 #[test]

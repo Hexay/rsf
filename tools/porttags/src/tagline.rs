@@ -52,8 +52,7 @@ pub fn split(rest: &str) -> Option<(Vec<String>, &str)> {
         let tag = if name(tok).contains('.') {
             tok.to_owned()
         } else {
-            let prev = name(tags.last()?);
-            let (ty, _) = prev.rsplit_once('.')?;
+            let Some((ty, _)) = tags.last().and_then(|p| name(p).rsplit_once('.')) else { break };
             format!("{ty}.{tok}")
         };
         tags.push(tag);

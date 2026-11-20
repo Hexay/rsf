@@ -524,6 +524,8 @@ sets the same bit): a static flag set on its first call, listed at exit by
 `rsf_server::probe::write_hits` when `RSF_COVERAGE=<file>` is set. `regress run` sets it per
 replay and keeps the newest plain (non-canary) replay's list as `out/regress/<name>/coverage.json`.
 `porttags lint` (a fixgate stage) fails on a port fn without the attribute; `lint --fix` adds it.
+It also fails a `/// port:` line naming several methods (SERVER.md § Port ledger convention) and any
+`cfg(test)` under `crates/rsf-server/src` (SERVER.md § Tests).
 
 `porttags select [--base origin/master] [--head REV] [-v]` maps the diff merge-base..head (the
 working tree plus untracked files without `--head`) to entries:

@@ -55,6 +55,7 @@ public class LedgerTests
     [InlineData("/// port: A.B(Item,int) + SetSlot")]
     [InlineData("/// port: A.B, C.D")]
     [InlineData("/// port: A.B and C.D")]
+    [InlineData("/// port: A.B / C.D.")]
     public void Several_methods_on_one_line_throw(string line) => Assert.Throws<FormatException>(() => PortTags.Parse(line, "x.rs", 1));
 
     [Theory]
@@ -62,6 +63,9 @@ public class LedgerTests
     [InlineData("/// port: A.B, then Lerp(src, dst)")]
     [InlineData("/// port: A.B — see C.D / E.F")]
     [InlineData("/// port: A.Band")]
+    [InlineData("/// port: CreateEntity + Spawn of a type")]
+    [InlineData("/// port: A.B / C.D's lock part")]
+    [InlineData("/// port: A.B / C.D(x)'s")]
     public void Prose_after_one_method_parses(string line) => Assert.NotNull(PortTags.Parse(line, "x.rs", 1));
 
     [Theory]

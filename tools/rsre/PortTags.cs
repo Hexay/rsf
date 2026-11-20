@@ -21,7 +21,7 @@ internal static partial class PortTags
     private static partial Regex TagLine();
 
     // A second method after the tag (`A / B`, `A, B`, `A + B`, `A and B`); mirrors tools/porttags/src/tagline.rs.
-    [GeneratedRegex(@"^\s*(?:,|/|\+|&|(?<=\s)and\s)\s*[A-Z][A-Za-z0-9_.+]*[A-Za-z0-9_](?:\([^)]*\))?(?![A-Za-z0-9_'`’])")]
+    [GeneratedRegex(@"^\s*(?:,|/|\+|&|(?<=\s)and\s)\s*(?<next>[A-Z][A-Za-z0-9_.+]*[A-Za-z0-9_])(?:\([^)]*\))?(?![A-Za-z0-9_'`’(]|[.+][A-Za-z0-9_.+])")]
     private static partial Regex MultiMethod();
 
     /// <summary>The tag of a <c>/// port:</c> line; throws on a line naming several methods (only the first would count).</summary>
@@ -29,7 +29,9 @@ internal static partial class PortTags
     {
         var m = TagLine().Match(line);
         if (!m.Success) return null;
-        if (MultiMethod().IsMatch(line[m.Length..]))
+        // a bare `B` counts only after a dotted tag, which qualifies it (`T.A / B` = `T.B`)
+        var next = MultiMethod().Match(line[m.Length..]);
+        if (next.Success && (m.Groups["tag"].Value.Contains('.') || next.Groups["next"].Value.Contains('.')))
             throw new FormatException($"{file}:{lineNo}: a `/// port:` line names several methods; one line per method (`porttags fix-multi`)");
         var hint = m.Groups["hint"].Success ? MemberQuery.SplitParams(m.Groups["hint"].Value) : null;
         return new PortTag(file, lineNo, m.Groups["tag"].Value, hint);
@@ -39,6 +41,7 @@ internal static partial class PortTags
     public static List<PortTag> Scan(string repo)
     {
         var tags = new List<PortTag>();
+        var errors = new List<string>();
         var crates = Path.Combine(repo, "crates");
         foreach (var path in Directory.EnumerateFiles(crates, "*.rs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
@@ -46,8 +49,18 @@ internal static partial class PortTags
             if (rel.Split('/').Contains("target")) continue;
             var lines = File.ReadAllLines(path);
             for (var i = 0; i < lines.Length; i++)
-                if (Parse(lines[i], rel, i + 1) is { } tag) tags.Add(tag);
+            {
+                try
+                {
+                    if (Parse(lines[i], rel, i + 1) is { } tag) tags.Add(tag);
+                }
+                catch (FormatException e)
+                {
+                    errors.Add(e.Message);
+                }
+            }
         }
+        if (errors.Count > 0) throw new FormatException(string.Join("\n", errors));
         return tags;
     }
 }
