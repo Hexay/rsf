@@ -76,6 +76,11 @@ pub struct WorldTransform;
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct EntityScale(pub PVec3);
 
+/// `BaseEntity.networkEntityScale` set at runtime (DeepSeaManager.NetworkTreesScale): the network
+/// save carries `localScale`.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct NetworkEntityScale;
+
 /// `transform.lossyScale` of a root entity: its spawn scale, the saved `baseEntity.scale`, else
 /// its prefab root's `localScale`.
 pub fn scale_of(world: &World, e: Entity) -> PVec3 {

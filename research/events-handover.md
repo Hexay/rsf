@@ -505,16 +505,37 @@ Docs:
     `lastDeepSeaSpawn` wait (`DeepSeaRespawnCheckTimer`, manager Busy), and `OnDeepSeaSpawned` at
     the end of the open (each floating city has 19 planters). Fix: `is_entity_inside_deep_sea` read
     the raw Transform, which is parent-local for a template child. It now uses
-    `bounds::world_frame`. Vectors: server/deepsea-cycle (4700-frame capture), get_DeepSeaMode 2
-    known (the city isn't in the vector, and the planter's save has no parent link).
-    OnDeepSeaSpawned is a Vector-Skip: its state is the static `AllStaticPlanters`. CreateStaticPlants
-    isn't vectored: rsf-server has no setters for the planter's farm state (soilSaturationMax,
-    sunExposure, ...; rsf-farm's vector model holds them). Cycle check 33936/33937 (baseline).
-  - io16b (batch 157) merged HELD into `probes_vectors_parts.rs`. After it lands, regenerating
-    ch47-reinforce.toml adds `roots = ["BaseMountable.Mounted"]`: recapture it then.
-  - Next: the other deep sea TODOs (NetworkTreesScale, DoOpenNotification, edge rad volumes, wipe
-    toasts, close's shore data/WipeCoordination, island map markers), turret RC, the dump-249
-    tower ulps, the parked Door.
+    `bounds::world_frame`. Vectors: server/deepsea-cycle (4700-frame capture):
+    - OnDeepSeaSpawned: 1 pass, RNG state included (io16b's `roots` = AllStaticPlanters). Pre
+      holds the 19 planters; post is capped at 64 nodes.
+    - CreateStaticPlants: 8 pass, through planter/growable Fields in farming/watch.rs
+      (soilSaturation(Max), stageAge, yieldPool, planter) and randomPerSlot (truth constant). A null
+      time cache needs no Field.
+    - get_DeepSeaMode: 2 known. They're taken in ServerInit while the planter is still a Unity child
+      of the city: the save holds the city-local position and no parent link, and later saves hold
+      the world one. No held/roots path reaches a hierarchy-only parent.
+    Cycle check 33936/33937 (baseline).
+  - io16b (batch 157) merged HELD into `probes_vectors_parts.rs`. Regenerating ch47-reinforce.toml
+    now adds `roots = ["BaseMountable.Mounted"]`: recapture it the next time CH47 is touched.
+  - Deep sea open/close TODOs:
+    - CreateRadVolumes / DestroyRadVolumes (deep_sea_rad.rs): a 250 m LOW slab on every side but
+      the exit's, plus the wipe volume over the bounds while `wipe_radiation` is set. All are
+      `OwnedZones` of the manager.
+    - DoOpenNotification at `PortalEntrance`, the manager's `PortalEntranceTransform`.
+      `send_world_notification` now applies the in/out deep-sea split (TODO: IsInTutorial).
+    - NetworkTreesScale: the `NetworkEntityScale` marker, so a network save writes `scale`.
+    - Fields `__sync_CurrentEntrancePortalDirection` and the `TriggerBase.UseExcludeLayers`
+      statics (false; ours has no exclude masks).
+    - deepsea-cycle recaptured: the 4 new fns pass (1 each).
+  - Next deep sea TODOs:
+    - wipe-step toasts
+    - the close's shore data, WipeCoordination and fog
+    - island map markers
+    - the vending IsInsideDeepSea bypass
+    - Physics.SetBounds
+    - the boats' RegisterRHIBs/LoadMode
+    - PostServerLoad's rad volume re-create
+  - Then turret RC, the dump-249 tower ulps, the ch47-reinforce recapture and the parked Door.
 
 ## World checks
 

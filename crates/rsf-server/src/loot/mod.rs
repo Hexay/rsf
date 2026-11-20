@@ -15,6 +15,7 @@ pub mod panel;
 pub mod pickup;
 mod place;
 pub mod refresh;
+pub mod refresh_clock;
 mod refresh_vector;
 mod scrap;
 pub mod swap;

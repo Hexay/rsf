@@ -23,11 +23,11 @@ console = false
 "window.sav" = "c36182ca1b6321a9d29ab6056b5a364012e59efb9534eaa3dd48baeb9f6e0a77"
 
 [expect]
-max_differ = 58
+max_differ = 55
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 254
-max_state_diffs = 232
+max_state_diffs = 230
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -137,6 +137,9 @@ absent = [
     "ConsoleCommand missing destroy player @ -: -",
     "ConsoleCommand extra destroy player @ -: ClanManager.Server_CreateRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "VoiceData extra rpc updateditemcontainer @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc startopendesigner extra rpc updateditemcontainer @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -166,7 +169,6 @@ causes = [
     "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "VoiceData extra rpc updateditemcontainer @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "VoiceData missing destroy junkpile_j @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
     "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ ballistagun.static.entity: Planner.StartDurationPlace: IsActiveItem",
     "rpc doplace missing destroy junkpile_g @ building_planner.entity: -",
@@ -174,7 +176,6 @@ causes = [
     "rpc itemcmd missing destroy junkpile_i @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing destroy junkpile_a @ -: MoveItem: no item #",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
-    "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: MoveItem: no container #",
     "rpc onprojectileattack missing spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc reqlighttoggle missing spawn confetticannon.deployed @ -: -",
@@ -193,7 +194,6 @@ causes = [
     "rpc server_reloadstart missing destroy junkpile_b @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc serversetfireworkdesign missing destroy junkpile_j @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc startdurationplace extra rpc updateditemcontainer @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
-    "rpc startopendesigner extra rpc updateditemcontainer @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
 ]
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 1706→1714 (+guitar/bow/waterbottle, -hatchet held entities) — let through: state≠ 1714>1706",

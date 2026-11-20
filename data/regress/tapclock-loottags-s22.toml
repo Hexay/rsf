@@ -27,7 +27,7 @@ max_differ = 37
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 380
+max_state_diffs = 382
 absent = [
     "ConsoleCommand missing destroy @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
@@ -132,4 +132,5 @@ accepted = [
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 394>393",
     "vanilla kick RPC_WantsMount, probe seq 1516375 user …000 [fix-vehicles34b-pin] — let through: kicked 1>0",
     "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 37>36",
+    "state≠ 382>380: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); no mine-only rows (probe/state ulps only) [fix-gatherfarm34-pin] — let through: state≠ 382>380",
 ]

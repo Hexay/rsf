@@ -132,6 +132,11 @@ impl InvokeHandler {
         taken
     }
 
+    /// The queued adds, in queue order.
+    pub fn queued(&self) -> &[InvokeAction] {
+        &self.add.vals
+    }
+
     pub fn len(&self) -> usize {
         self.keys.len()
     }

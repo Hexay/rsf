@@ -56,6 +56,9 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     // loaded asleep (NPCShopKeeper.DelayedSleepEnd pending): RunOfflineMetabolism(true)
     ("NPCPlayer", "BasePlayer.OfflineMetabolism", 1.0, 1.0, 0.1),
     ("NPCShopKeeper", "NPCShopKeeper.DelayedSleepEnd", 3.0, -1.0, 0.0),
+    // ServerInit when CanDecay (every placed blocker prefab); cadence only: the grace timer runs
+    // on vanilla's recorded ticks (clocks::queues::decay_tick)
+    ("MonumentBlocker", "MonumentBlocker.DecayTick", 60.0, 60.0, 0.0),
 ];
 
 /// Ours' frame that is vanilla's start frame, and the frame step.
@@ -214,6 +217,7 @@ fn start_invokes(world: &mut World) -> InvokeHandler {
     let mut list = boot_invokes(world);
     let held = super::boot_queue::take(world, &list);
     list.extend(held);
+    list.extend(crate::loot::refresh_clock::take_start_rows(world));
     for (type_name, method, place, a) in crate::spawn_group::boot_invokes(world) {
         let site = format!("{type_name}/{method}/{place}");
         list.push((format!("{site}/{:020}", a.id), site, a));

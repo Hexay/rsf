@@ -1,0 +1,10 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`: car-shove.txt's spawn with player 1 ~4 m behind
+# the car. The heli overlap's shove direction varies run to run (r6 -7 m/s, r8 +2.8..9.5 m/s with earlier
+# runs' cars still parked): run it until a window has |GetSpeed| > 1 and a front/rear trigger hurt
+# (r8 → regress vehicles5-carshove).
+only 0 console entity.spawn attackhelicopter.entity 698.85,4.11,-679.69 0,24.4,0
+only 0 teleport 698.58 -679.61
+only 1 teleport 692.3 -682.8
+wait 4000
+only 0 console entity.spawn car_4mod_01 695.91,4.06,-680.98 0.889,0,0.457
+wait 4000

@@ -53,12 +53,20 @@ pub fn update_queue(world: &mut World) {
     }
 }
 
-/// A replay's recorded queue runs (ClockTap `relations`): the queue's frame budget and each
+/// A replay's recorded queue runs (ClockTap `relations`, else probe records): the queue's frame budget and each
 /// player's phase are vanilla's; with its writes recorded (`seen`), who it saw and their
 /// `lastSeenTime` are too (`pairs`), else its realtime.
 fn recorded_runs(world: &mut World, runs: Vec<(u64, crate::clocks::pins::Tick)>) {
+    let now = world.resource::<SimTime>().seconds();
+    let realtime = crate::sim::real_time(world, now);
     for (user, tick) in runs {
-        let (Some(dt), Some(rt)) = (tick.dt(), tick.rt()) else { continue };
+        let Some(dt) = tick.dt() else { continue };
+        // a probe-recorded run (no `tt`) has no realtime: clocks::relation_probe_runs
+        let rt = match tick.rt() {
+            Some(rt) => rt,
+            None if tick.tt.is_none() => realtime,
+            None => continue,
+        };
         if let Some(p) = connected(world, user) {
             update_acquaintances_for(world, p, dt, rt, tick.seen.then_some(&tick.pairs[..]));
         }

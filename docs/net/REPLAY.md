@@ -867,14 +867,19 @@ A window's end state, vanilla's vs ours, as three files:
   `+rsf.realclock` = `environment.engineTime`, its realtime) and holds the window shut for the
   measured gap: vanilla's `Time.time` between its two saves minus the marks' span (`preroll`,
   printed as `save gap:`; engineTime when a save has no harbor crane), stepping a frame exactly at
-  the opening. At the save it pins `sim::RealTimeSkew` to the end save's realtime − `Time.time`.
+  the opening. With the opening's `Time.time` (pins `frame_origin`) the gap splits: the window
+  opens after the start part (load → opening) and the end part (`EndSave::end_gap`, `save-end` →
+  the save frame, ~75 ms) runs after the mark, so packets, `tt`-keyed ticks and the save share
+  one clock (held whole at the start, every packet ran that much late: turret-flap-s12 0.080 s). At the save it pins `sim::RealTimeSkew` to the end save's realtime − `Time.time`.
   Ours then saves on vanilla's clock to the frame: `harborCrane.time`, `bike.time`, `engineTime`
   equal, loaded `TimeSince`/`TimeUntil` fields one rounding apart (allow-listed at 1 ulp: the
   countdown's start is not saved). Which loaded clocks ours advances: docs/server/PERSISTENCE.md;
   ClockTap's recorded ticks (pins `clock_ticks`) land on this clock by their `Time.time`, so they
   run the measured gap ahead of the packets; per-player frame work (`clocks::frames`: life
   story, TOD) and the relationship queue runs use the pins' clock instead
-  (`frames::vanilla_now`, pins `frame_origin`; COMBAT.md § Life story). The end gap is counted before the window, not after its last
+  (`frames::vanilla_now`, pins `frame_origin`; COMBAT.md § Life story); a capture without ClockTap
+  `relations` pins the queue from vanilla's `UpdateAcquaintancesFor` probe records instead
+  (`clock_ticks.relation_probes`, `populate::pinned::clock`; no realtime, so `lastSeenTime` is ours'). The end gap is counted before the window, not after its last
   event. Fields vanilla reads from realtime *while* serializing (`loadingTimeout`,
   `researchTimeLeft`: up to ±100 ms off its `engineTime` snapshot) use each entity's own
   serialization realtime in both saves when the capture has SaveClockTap's `save_rt` records
@@ -1008,9 +1013,9 @@ replay statediff --watch <vanilla watch.jsonl | dir> <ours watch.jsonl | dir> [-
 ```
 - Pairing: `--by t` (default) puts each vanilla frame against ours' last frame at or before its
   `tt`, at most `--tol` s earlier (exact under `+rsf.framegrid 1`). Ours' `tt` is vanilla's
-  `Time.time` (`clocks::vanilla::time`), not `SimTime`: a replay holds the window shut by both
-  save gaps (`save_gap::preroll`), so from the opening ours' clock runs `open − origin + lag`
-  ahead (~70 ms on ai11/ai12; the frame grid's own offset). Ports comparing restored vanilla
+  `Time.time` (`clocks::vanilla::time`), not `SimTime`: from the opening ours' clock runs
+  `open − origin + lag` ahead, ~0 since the end gap runs after the mark (§ Clocks; ~70 ms before
+  on ai11/ai12, and still in captures without `frame_origin`). Ports comparing restored vanilla
   timestamps with the clock read `clocks::vanilla::time` (Gen2 brains do). `--by vt` does the
   same on ours' `vt` (`clocks::frames::vanilla_now`; held frames never pair; ours without `vt`:
   as `t`). `--by frame` uses ours' frame =

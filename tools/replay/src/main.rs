@@ -91,6 +91,7 @@ mod probe_sinks;
 mod probe_metabolism;
 mod probe_npc_hits;
 mod probe_npc_shots;
+mod probe_relations;
 mod probe_report;
 mod probe_spawns;
 mod probes;
