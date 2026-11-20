@@ -276,6 +276,7 @@ pub fn update_wind(world: &mut World, e: Entity) {
 /// `f` on the heli's state, then its pose written back to the transform.
 fn with_heli<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut World, &mut PatrolHeli) -> R) -> Option<R> {
     let mut h = world.get::<PatrolHeli>(e)?.clone();
+    let _host = crate::probe::host_scope(crate::probe::ent(world, e));
     let r = f(world, &mut h);
     flight::write_pose(world, e, &h);
     world.entity_mut(e).insert(h);
