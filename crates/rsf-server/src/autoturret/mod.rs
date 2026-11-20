@@ -1,4 +1,5 @@
-//! Player-deployed `AutoTurret` (NPC sentries: `clocks::sentry`): its schedule (`ServerThink` →
+//! `AutoTurret`, player-deployed and (live) the `NPCAutoTurret` sentries (on replays those are
+//! `clocks::sentry`'s): its schedule (`ServerThink` →
 //! `RunScheduledTick`, `ServerDo`, `SendAimDir`), idle sweep, targeting, the attached weapon and
 //! its ammo. Power, interference and auth: rsf-io `turret` + `io::turret`. Replays keep vanilla's
 //! recorded idle ticks (`clocks::turret`, `replay`). See docs/server/TURRETS.md § Player turrets.
@@ -50,6 +51,15 @@ pub struct Brain {
     /// Inside but refused by a plugin's OnEntityEnter.
     refused: Vec<Entity>,
     pub weapon: weapon::Attached,
+    /// `ViewerCount`, `ControllingViewerId` (the viewer's user id). Turret remote control
+    /// (`InitializeControl`/`StopControl`) is not ported: they stay 0/None.
+    pub viewer_count: i32,
+    pub controlling_viewer: Option<u64>,
+    /// `targetVisible`, `authDirty` of a turret with no rsf-io node (`NPCAutoTurret`).
+    target_visible: bool,
+    auth_dirty: bool,
+    /// `numConsecutiveMisses` (`FireGun`).
+    misses: u32,
 }
 
 impl Brain {
@@ -75,8 +85,19 @@ impl Brain {
             inside: Vec::new(),
             refused: Vec::new(),
             weapon: weapon::Attached::default(),
+            viewer_count: 0,
+            controlling_viewer: None,
+            target_visible: false,
+            auth_dirty: false,
+            misses: 0,
         }
     }
+}
+
+/// port: AutoTurret.get_IsBeingControlled
+#[crate::probe::hit(vector = vector::is_being_controlled)]
+pub fn is_being_controlled(b: &Brain) -> bool {
+    b.viewer_count > 0 && b.controlling_viewer.is_some()
 }
 
 /// `Time.time`: lockstep's frame clock, else the sim's.

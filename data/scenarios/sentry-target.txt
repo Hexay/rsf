@@ -1,0 +1,28 @@
+# NPCAutoTurret sentries targeting live (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame> <command>`.
+# Small map (out/m2-26139947), turret-target's flat shore (z 90..125). Sentries are always online
+# and peacekeeper; AI is off so the NPCs stand. Lanes 135 m apart (the scientist sentry sees 100 m).
+# Bandit lane (x -75, sight 40): a shopkeeper 8 m ahead (not hostile: never targeted), then a
+# scientist (Ignore), then a scarecrow 15 m ahead (hostile: shot dead).
+# Scientist lane (x 60, sight 100): a scarecrow 30 m ahead (shot), then one behind a high stone
+# wall (not visible).
+# Each `rsf.dumpio` block: `ent` (pose, health, eyes, userID), `io`, `turret` lines per tag.
+# Capture (~2 min): SYSTEM=sentry-target PROBES=data/vector-probes/server/sentry-target.toml
+# VEC_OUT=data/vectors/server/sentry-target FRAMES=700 RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-700
+# tools/locked.sh vanilla sh tools/vectors-run.sh (the invokes key the turrets' DoTick draws)
+# The check spawns an NPC at its first dumped pose: dump on the frame a short-lived one spawns.
+1 ai.think false
+32 rsf.spawn sb assets/content/props/sentry_scientists/sentry.bandit.static.prefab -75 90
+32 rsf.spawn ss assets/content/props/sentry_scientists/sentry.scientist.static.prefab 60 90
+36 rsf.spawn kb assets/prefabs/npc/bandit/shopkeepers/bandit_shopkeeper.prefab -75 98
+48 rsf.dumpio
+64 rsf.spawn ib assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_full_any.prefab -73 100
+100 rsf.dumpio
+120 rsf.spawn ab assets/prefabs/npc/scarecrow/scarecrow.prefab -75 105
+120 rsf.spawn as assets/prefabs/npc/scarecrow/scarecrow.prefab 60 120
+120 rsf.dumpio
+200 rsf.dumpio
+300 rsf.dumpio
+400 rsf.spawn ws assets/prefabs/building/wall.external.high.stone/wall.external.high.stone.prefab 60 100
+404 rsf.spawn aw assets/prefabs/npc/scarecrow/scarecrow.prefab 60 110
+500 rsf.dumpio
+640 rsf.dumpio

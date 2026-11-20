@@ -20,7 +20,7 @@ pub mod fire_projectile;
 pub mod heli_damage;
 pub mod horse_inventory;
 pub mod hurt;
-mod hurt_contents;
+pub mod hurt_contents;
 mod hurt_pins;
 mod hurt_volume;
 pub mod keycode;

@@ -12,7 +12,7 @@ pub(crate) fn scale(a: Vec3, s: f32) -> Vec3 {
     Vec3::new(a.x * s, a.y * s, a.z * s)
 }
 
-pub(crate) fn dot(a: Vec3, b: Vec3) -> f32 {
+pub fn dot(a: Vec3, b: Vec3) -> f32 {
     a.x * b.x + a.y * b.y + a.z * b.z
 }
 
@@ -31,7 +31,7 @@ pub(crate) fn lerp(a: Vec3, b: Vec3, t: f32) -> Vec3 {
 }
 
 /// `Vector3.normalized`: zero below Unity's 1e-5 magnitude cutoff.
-pub(crate) fn normalize(a: Vec3) -> Vec3 {
+pub fn normalize(a: Vec3) -> Vec3 {
     let m = dot(a, a).sqrt();
     if m > 1e-5 {
         scale(a, 1.0 / m)
@@ -46,8 +46,8 @@ pub(crate) fn approx_eq(a: Vec3, b: Vec3) -> bool {
     dot(d, d) < 1e-10
 }
 
-pub(crate) const UP: Vec3 = Vec3::new(0.0, 1.0, 0.0);
-pub(crate) const FORWARD: Vec3 = Vec3::new(0.0, 0.0, 1.0);
+pub const UP: Vec3 = Vec3::new(0.0, 1.0, 0.0);
+pub const FORWARD: Vec3 = Vec3::new(0.0, 0.0, 1.0);
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Quat {
@@ -227,31 +227,5 @@ impl Mul<Vec3> for Quat {
         let q = Vec3::new(self.x, self.y, self.z);
         let t = scale(cross(q, v), 2.0);
         add(add(v, scale(t, self.w)), cross(q, t))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn close(a: Vec3, b: Vec3) -> bool {
-        (a.x - b.x).abs() < 1e-3 && (a.y - b.y).abs() < 1e-3 && (a.z - b.z).abs() < 1e-3
-    }
-
-    #[test]
-    fn euler_round_trips_and_matches_forward() {
-        let e = Vec3::new(30.0, 120.0, 45.0);
-        let q = Quat::euler(e);
-        assert!(close(q.to_euler(), e), "{:?}", q.to_euler());
-        assert!(close(q * FORWARD, Vec3::forward_from_euler(e)));
-    }
-
-    #[test]
-    fn look_rotation_forced_up_keeps_up() {
-        let n = normalize(Vec3::new(0.2, 1.0, -0.1));
-        let q = Quat::look_rotation_forced_up(Quat::euler(Vec3::new(0.0, 70.0, 0.0)) * FORWARD, n);
-        assert!(close(q * UP, n));
-        assert!(dot(q * FORWARD, n).abs() < 1e-4);
-        assert!(close(Quat::look_rotation(UP, UP) * FORWARD, UP));
     }
 }

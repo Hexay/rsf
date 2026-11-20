@@ -225,7 +225,7 @@ pub(crate) fn categorize(world: &World, e: Entity) -> String {
 
 /// port: BaseEntity.Categorize — the most derived override in a type chain.
 #[crate::probe::hit]
-pub(crate) fn category(chain: &[String]) -> &'static str {
+pub fn category(chain: &[String]) -> &'static str {
     chain
         .iter()
         .find_map(|t| CATEGORIES.iter().find(|(c, _)| c == t).map(|(_, s)| *s))

@@ -1,7 +1,7 @@
 //! Server settings, parsed from vanilla-style `+name value` arguments (`args`). Defaults are
 //! vanilla's (`out/truth/26139947/convars.json`) except where noted.
 
-mod args;
+pub mod args;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;

@@ -61,7 +61,7 @@ pub struct Content {
 pub struct Sim {
     world: World,
     network: FixedRate,
-    pub(crate) housekeeping: FixedRate,
+    pub housekeeping: FixedRate,
 }
 
 impl Sim {

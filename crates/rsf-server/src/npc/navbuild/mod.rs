@@ -18,8 +18,6 @@ pub mod runtime;
 pub mod settle;
 pub mod space;
 pub mod statics;
-#[cfg(test)]
-mod tests;
 
 use std::sync::Arc;
 

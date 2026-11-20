@@ -13,9 +13,9 @@ pub type Call = ([u32; 4], [u32; 4]);
 /// none) open only inside [`super::with_scope`] of that tag, and untagged ones only outside any; a
 /// site without tags opens its calls in order.
 #[derive(Debug, Default)]
-pub(super) struct Site {
+pub struct Site {
     pub(super) calls: VecDeque<(Call, u64)>,
-    pub(super) live: Option<(UnityRandom, [u32; 4], u64)>,
+    pub live: Option<(UnityRandom, [u32; 4], u64)>,
     /// Calls opened so far (the live one is `opened - 1`).
     pub(super) opened: usize,
     pub(super) tagged: bool,
@@ -26,7 +26,7 @@ pub(super) struct Site {
 /// The recording's calls per site, in order (`rsf.pins` `draws`).
 #[derive(Resource, Debug, Default)]
 pub struct Draws {
-    pub(super) sites: HashMap<String, Site>,
+    pub sites: HashMap<String, Site>,
     pub(super) cursor: Option<[u32; 4]>,
     pub(super) scope: u64,
     /// Who draws now (a SubFill's population, [`super::set_label`]): names spills.

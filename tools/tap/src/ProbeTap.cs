@@ -163,13 +163,14 @@ namespace Rsf.Tap
             _ticks += Stopwatch.GetTimestamp() - t0;
         }
 
-        /// Past the fn's cap this wall second: the first call over it writes the `capped` marker
-        /// (docs/net/PROBES.md § Caps), the rest of the second records nothing.
+        /// Past the fn's cap this second: the first call over it writes the `capped` marker, the rest
+        /// records nothing. Det runs count det-clock seconds, the whole boot before det frame 0 as one
+        /// (docs/net/PROBES.md § Caps).
         private static bool OverBudget(Bound b, double now)
         {
             var bu = b.Budget;
             if (bu.Cap <= 0) return false;
-            var sec = (long)now;
+            var sec = !DetMode.Clocked ? (long)now : DetClock.StartFrame < 0 ? long.MinValue : (long)DetClock.RealtimeD();
             if (sec != bu.Second)
             {
                 bu.Second = sec;

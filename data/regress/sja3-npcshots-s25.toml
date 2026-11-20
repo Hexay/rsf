@@ -28,7 +28,7 @@ max_differ = 52
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4
-max_state_diffs = 163
+max_state_diffs = 161
 absent = [
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect pistolbullet @ -: -",

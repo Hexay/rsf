@@ -266,7 +266,3 @@ fn parse_flags(s: &str) -> u32 {
         })
         .fold(0, |a, b| a | b)
 }
-
-#[cfg(test)]
-#[path = "items_tests.rs"]
-mod tests;

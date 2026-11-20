@@ -7,7 +7,7 @@ mod bite;
 mod convars;
 mod critter;
 mod death;
-mod env;
+pub mod env;
 mod host;
 mod hurt;
 mod npc_target;

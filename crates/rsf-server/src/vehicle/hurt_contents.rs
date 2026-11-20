@@ -5,7 +5,7 @@
 use bevy_ecs::prelude::*;
 
 #[derive(Debug, Default, Clone)]
-pub(super) struct Contents {
+pub struct Contents {
     /// Occupant and its `OnEntityEnter` time.
     slots: Vec<Option<(Entity, f32)>>,
     free: Vec<usize>,
@@ -48,28 +48,5 @@ impl Contents {
             self.slots.clear();
             self.free.clear();
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn freed_slots_reused_most_recent_first() {
-        let e: Vec<Entity> = (1..=5).map(|i| Entity::from_raw_u32(i).unwrap()).collect();
-        let mut c = Contents::default();
-        for &x in &e[..4] {
-            c.enter(x, 0.0);
-        }
-        c.retain(|x| x != e[0] && x != e[2]);
-        c.enter(e[4], 1.0);
-        c.enter(e[0], 1.0);
-        let order: Vec<Entity> = c.iter().map(|(x, _)| x).collect();
-        assert_eq!(order, vec![e[0], e[1], e[4], e[3]]);
-        c.retain(|_| false);
-        c.enter(e[3], 2.0);
-        c.enter(e[1], 2.0);
-        assert_eq!(c.iter().map(|(x, _)| x).collect::<Vec<_>>(), vec![e[3], e[1]]);
     }
 }

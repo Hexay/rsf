@@ -65,23 +65,10 @@ fn set_sky(world: &mut World, t: SkyTime) {
 }
 
 /// Days since 0001-01-01 of a proleptic Gregorian date (inverse of `tod::Cycle::date`).
-fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+pub fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     let y = if m <= 2 { y - 1 } else { y };
     let (era, yoe) = (y.div_euclid(400), y.rem_euclid(400));
     let doy = (153 * ((m + 9) % 12) + 2) / 5 + d - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     era * 146_097 + doe - 306
-}
-
-#[cfg(test)]
-mod tests {
-    use super::days_from_civil;
-
-    #[test]
-    fn civil_days_match_the_clock_epoch() {
-        assert_eq!(days_from_civil(1, 1, 1), 0);
-        assert_eq!(days_from_civil(1970, 1, 1), 719_162);
-        assert_eq!(days_from_civil(2024, 2, 29), 738_944);
-        assert_eq!(days_from_civil(2024, 3, 1) - days_from_civil(2024, 2, 1), 29);
-    }
 }

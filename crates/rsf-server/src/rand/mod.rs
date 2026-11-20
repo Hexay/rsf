@@ -190,6 +190,3 @@ pub fn inside_unit_sphere(world: &mut World, site: &str) -> [f32; 3] {
         }
     })
 }
-
-#[cfg(test)]
-mod tests;

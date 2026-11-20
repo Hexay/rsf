@@ -94,7 +94,3 @@ fn sin(a: f32) -> f32 {
 fn cos(a: f32) -> f32 {
     a.cos()
 }
-
-#[cfg(test)]
-#[path = "unity_tests.rs"]
-mod tests;

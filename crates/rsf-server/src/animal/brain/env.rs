@@ -11,7 +11,7 @@ use rsf_ai::montage::{Clip, Montage};
 use super::host::Host;
 
 /// `Animator.StringToHash`: CRC-32 (IEEE) of the name, as an int.
-pub(super) fn anim_hash(name: &str) -> i32 {
+pub fn anim_hash(name: &str) -> i32 {
     let mut c = !0u32;
     for b in name.bytes() {
         c ^= u32::from(b);
@@ -246,17 +246,5 @@ impl AnimalEnv for Host {
 
     fn start_ragdoll(&mut self) {
         self.ragdoll_now = true;
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    /// The CRC-32 check value, and pinned vanilla `CL_PlayMontageDelayed` args (regress mortar-r3).
-    #[test]
-    fn anim_hash_is_crc32() {
-        assert_eq!(super::anim_hash("123456789"), 0xCBF4_3926_u32 as i32);
-        let hex = |n: &str| super::anim_hash(n).to_le_bytes().iter().map(|b| format!("{b:02x}")).collect::<String>();
-        assert_eq!(hex("idle"), "15b524dc");
-        assert_eq!(hex("sleeping"), "beeb9106");
     }
 }

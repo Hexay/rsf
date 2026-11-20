@@ -64,7 +64,7 @@ pub(super) fn tick_start_delay(world: &World, e: Entity, prefab: f32) -> f32 {
     world.get::<SpawnOverride>(e).and_then(|o| o.movement_tick_start_delay).unwrap_or(prefab)
 }
 
-pub(super) fn pose(pos: V3, q: [f32; 4], z: &Zone) -> Zone {
+pub fn pose(pos: V3, q: [f32; 4], z: &Zone) -> Zone {
     let p = |l: V3| add(pos, rotate(q, l));
     let mut out = z.clone();
     for m in &mut out.move_points {
@@ -103,27 +103,5 @@ impl Live<'_> {
     /// A virtual zone's picker state, rebuilt from the current pose (nothing persists in it).
     pub(super) fn virtual_picker(&self, zi: usize) -> Option<rsf_npc::zone::Zone> {
         (zi >= VIRTUAL).then(|| self.zone(zi).map(|z| z.picker(zi))).flatten()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::npc::brain::data::{CoverPoint, MovePoint};
-
-    #[test]
-    fn pose_follows_parent() {
-        let local = Zone {
-            move_points: vec![MovePoint { pos: [1.0, 0.0, 0.0], look_at: vec![[0.0, 0.0, 2.0]], active: true, ..Default::default() }],
-            cover_points: vec![CoverPoint { pos: [0.0, 1.0, 0.0], forward: [0.0, 0.0, 1.0], cover_dot: 0.5, ..Default::default() }],
-            ..Default::default()
-        };
-        let s = std::f32::consts::FRAC_1_SQRT_2;
-        let z = pose([10.0, 0.0, 0.0], [0.0, s, 0.0, s], &local);
-        let near = |a: V3, b: V3| (0..3).all(|i| (a[i] - b[i]).abs() < 1e-5);
-        assert!(near(z.move_points[0].pos, [10.0, 0.0, -1.0]));
-        assert!(near(z.move_points[0].look_at[0], [12.0, 0.0, 0.0]));
-        assert!(near(z.cover_points[0].pos, [10.0, 1.0, 0.0]));
-        assert!(near(z.cover_points[0].forward, [1.0, 0.0, 0.0]));
     }
 }

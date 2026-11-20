@@ -15,10 +15,10 @@ use crate::proc;
 /// tap-run.ps1 closes the capture after this many seconds; a run restarts long before.
 const FOREVER: &str = "604800";
 
-/// Wall time past "Server startup complete" before a window may open: a loaded save's
-/// post-load invokes (ElectricGenerator.PostServerLoad's `ForcePuzzleReset` at 4 s, its
-/// `RespawnGroups` 1 s later, oilrig RHIBs) would otherwise land in the first window, which
-/// a replay loading `window.sav` cannot reproduce (BOTFARM-RUN.md § Boot).
+/// Longest wait past "Server startup complete" for a loaded save's post-load invokes
+/// (`rsf.postload`, tools/tap/src/PostLoad.cs) to drain before a window may open: they would
+/// otherwise land in the first window, which a replay loading `window.sav` cannot reproduce
+/// (BOTFARM-RUN.md § What one run does).
 const POST_LOAD_SETTLE: Duration = Duration::from_secs(15);
 
 pub struct Vanilla {
@@ -177,7 +177,7 @@ impl Vanilla {
             }
             let text = std::fs::read_to_string(&log).unwrap_or_default();
             if text.contains("Server startup complete") {
-                std::thread::sleep(POST_LOAD_SETTLE);
+                self.wait_post_load();
                 return match self.alive() {
                     true => Ok(()),
                     false => Err(format!("tap-run exited after boot; see {}", self.dir.with_extension("log").display())),
@@ -194,6 +194,33 @@ impl Vanilla {
             "no 'Server startup complete' in {} after 20 min",
             log.display()
         ))
+    }
+
+    /// Polls `rsf.postload` until nothing post-load is pending, at most [`POST_LOAD_SETTLE`]
+    /// (the whole of it when the console cannot answer, e.g. Windows' vanilla-console).
+    fn wait_post_load(&self) {
+        let t0 = Instant::now();
+        let mut last = String::new();
+        // 0.5 s apart: web RCON resets a burst of connections (rcon.rs).
+        let drained = loop {
+            let r = self.console("rsf.postload").unwrap_or_else(|e| e);
+            if r != last {
+                eprintln!("botfarm: {:.1} s after startup: {}", t0.elapsed().as_secs_f64(), r.trim());
+                last = r;
+            }
+            if last.contains("rsf.postload pending 0 ") {
+                break true;
+            }
+            if t0.elapsed() >= POST_LOAD_SETTLE {
+                break false;
+            }
+            std::thread::sleep(Duration::from_millis(500));
+        };
+        let s = t0.elapsed().as_secs_f64();
+        match drained {
+            true => eprintln!("botfarm: post-load work done {s:.1} s after startup"),
+            false => eprintln!("botfarm: post-load work not done after {s:.1} s, going on: {}", last.trim()),
+        }
     }
 
     pub fn alive(&mut self) -> bool {

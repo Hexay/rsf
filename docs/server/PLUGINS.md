@@ -289,7 +289,7 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   replies, chat commands, IOnPlayerChat, item lookup and the report; plus a dependency that fails
   to compile (compiled once, its two dependents fail as missing, boot in seconds). It skips without .NET or the
   host, and when `out/plugins` holds another branch's ABI.
-- `crates/rsf-server/src/tests/plugins.rs`: two real top-50 plugins (`out/modscan/src/oxide`, from
+- `crates/rsf-server/tests/server/tests/plugins/`: two real top-50 plugins (`out/modscan/src/oxide`, from
   `tools/modscan/fetch.sh`) plus plugins of ours (timer, entity hooks, write-back, give, sunrise),
   run through the server harness. The `RsfHooks` plugin (`tests/plugins/hooks.rs`) covers CUI on
   the wire, a network-group ClientRPC, the community snapshot on join, gather (triples a pine's
