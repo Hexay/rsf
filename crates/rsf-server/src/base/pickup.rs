@@ -86,12 +86,13 @@ fn should_display(world: &World, player: Entity, e: Entity, p: &PrefabInfo, f: &
     base
 }
 
-/// port: BaseMountable.AnyMounted (`IsBusy`)
-/// port: BaseVehicle.AnyMounted (`InUse`)
+/// port: BaseMountable.AnyMounted (`IsBusy`); a vehicle's override: `base_vehicle`.
 #[crate::probe::hit]
 fn any_mounted(world: &World, e: Entity, p: &PrefabInfo) -> bool {
-    let flag = if p.is("BaseVehicle") { flags::IN_USE } else { flags::BUSY };
-    flags::has(world, e, flag)
+    if p.is("BaseVehicle") {
+        return crate::vehicle::base_vehicle::any_mounted(world, e);
+    }
+    flags::has(world, e, flags::BUSY)
 }
 
 /// port: CanCompletePickup of StorageContainer, BoxStorage, BaseOven, BearTrap — the error

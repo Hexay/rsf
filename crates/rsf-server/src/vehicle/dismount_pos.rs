@@ -191,7 +191,7 @@ fn stationary_points(world: &World, m: Entity) -> Vec<PVec3> {
     if !is(world, m, "MotorRowboat") {
         return vec![];
     }
-    let speed = world.get::<super::track::Track>(m).and_then(|t| t.velocity()).map_or(0.0, |v| v.length());
+    let speed = super::base_vehicle::local_velocity_server(world, m).length();
     if speed > 4.0 {
         return vec![];
     }
@@ -212,26 +212,34 @@ pub fn has_valid_dismount_position(world: &mut World, seat: Entity) -> bool {
     all.into_iter().any(|p| valid_dismount_position(world, m, p))
 }
 
-/// port: BaseMountable.GetDismountPosition — the first valid
-/// point, nearest the player's `TriggerPoint` first on a vehicle with `dismountStyle` Closest;
-/// PooltableMountable falls back to its mount anchor. `None`: no valid point.
-/// port: BaseVehicle.GetDismountPosition
+/// port: BaseMountable.GetDismountPosition — the points' owner's (a vehicle's: below), else the
+/// first valid point; PooltableMountable falls back to its mount anchor. `None`: no valid point.
 #[crate::probe::hit]
 pub fn get_dismount_position(world: &mut World, seat: Entity, player: Entity) -> Option<PVec3> {
     let m = points_owner(world, seat);
     let at = world.get::<crate::entity::Transform>(player).map_or(PVec3::ZERO, |t| t.position.into());
-    // MotorRowboat.GetDismountPosition: the valid stationary point nearest the rider.
+    if is(world, m, "BaseVehicle") {
+        return vehicle_dismount_position(world, m, at);
+    }
+    let hit = points(world, m).into_iter().find(|&p| valid_dismount_position(world, m, p));
+    hit.or_else(|| is(world, seat, "PooltableMountable").then(|| super::mount::anchor_position(world, seat)))
+}
+
+/// port: BaseVehicle.GetDismountPosition (MotorRowboat's first: the valid stationary point nearest
+/// the rider) — the first valid point, nearest the player's `TriggerPoint` first with
+/// `dismountStyle` Closest. `points_owner` already walked up the vehicle parents.
+#[crate::probe::hit]
+fn vehicle_dismount_position(world: &mut World, m: Entity, at: PVec3) -> Option<PVec3> {
     let mut still: Vec<PVec3> = stationary_points(world, m).into_iter().filter(|&p| valid_dismount_position(world, m, p)).collect();
     still.sort_by(|a, b| (*a - at).length().total_cmp(&(*b - at).length()));
     if let Some(&p) = still.first() {
         return Some(p);
     }
     let mut pts = points(world, m);
-    if is(world, m, "BaseVehicle") && fields(world, m).closest {
+    if fields(world, m).closest {
         let tp = at + rsf_antihack::noclip::noclip_offset();
         // Gotcha: .NET's List.Sort is unstable; equal distances may order differently there.
         pts.sort_by(|a, b| (*a - tp).length_squared().total_cmp(&(*b - tp).length_squared()));
     }
-    let hit = pts.into_iter().find(|&p| valid_dismount_position(world, m, p));
-    hit.or_else(|| is(world, seat, "PooltableMountable").then(|| super::mount::anchor_position(world, seat)))
+    pts.into_iter().find(|&p| valid_dismount_position(world, m, p))
 }

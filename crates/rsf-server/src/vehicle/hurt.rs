@@ -229,7 +229,7 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
         .get::<super::Mounted>(player)
         .is_some_and(|m| super::vehicle_of(world, m.seat) == Some(host) || m.root == host);
     let mounted_any = world.get::<super::Mounted>(player).is_some();
-    if (t.has_source && (mounted_here || in_parents(world, player, host))) || (t.ignore_all_vehicle_mounted && mounted_any) {
+    if (t.has_source && (mounted_here || crate::children::has_entity_in_parents(world, player, host))) || (t.ignore_all_vehicle_mounted && mounted_any) {
         return;
     }
     if t.damage_delay > 0.0 && entered + t.damage_delay > now {
@@ -258,21 +258,14 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
     // `item is BasePlayer || item is BaseNpc`: a Gen2 animal (`BaseNPC2`) hits no material.
     let flesh_hit = player_type || crate::npc::is(world, player) || super::prefab(world, player).is_some_and(|p| p.is("BaseNpc"));
     let flesh = if flesh_hit { world.resource::<StringPool>().get("Flesh") } else { 0 };
-    let driver = if user {
-        super::seats_of(world, host)
-            .into_iter()
-            .filter(|&s| super::is_driver_seat(world, host, s))
-            .find_map(|s| super::mount::mounted_on(world, s))
-    } else {
-        None
-    };
+    let initiator = if user { super::base_vehicle::player_damage_initiator(world, host) } else { None };
     tracing::debug!(
         "hurt trigger {} of {:?} on player {:?}: {amount}",
         t.path,
         world.get::<Networkable>(host).map(|n| n.id.0),
         world.get::<Networkable>(player).map(|n| n.id.0)
     );
-    let mut info = HitInfo::new_damage(Some(driver.unwrap_or(host)), player, t.damage_type, amount, at, rsf_physics::Vec3::ZERO);
+    let mut info = HitInfo::new_damage(Some(initiator.unwrap_or(host)), player, t.damage_type, amount, at, rsf_physics::Vec3::ZERO);
     info.hit_position_local = rsf_physics::v3(0.0, 1.0, 0.0);
     info.hit_normal_world = rsf_physics::v3(0.0, 1.0, 0.0);
     info.hit_material = flesh;
@@ -280,20 +273,6 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
     if t.hit_impacts && world.get_entity(player).is_ok() {
         impact_effect(world, &info, None);
     }
-}
-
-/// `BasePlayer.HasEntityInParents(host)`: a player parented (`TriggerParent`) on the host or
-/// on something under it.
-fn in_parents(world: &World, player: Entity, host: Entity) -> bool {
-    let mut at = crate::parent::of(world, player).map(|p| p.entity);
-    for _ in 0..8 {
-        match at {
-            Some(x) if x == host => return true,
-            Some(x) => at = crate::children::parent_of(world, x),
-            None => return false,
-        }
-    }
-    false
 }
 
 /// port: GroundVehicle.GetSpeed — the pinned body's velocity along its forward.

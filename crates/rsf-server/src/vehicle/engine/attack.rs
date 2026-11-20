@@ -18,8 +18,7 @@ fn is_passenger(world: &mut World, vehicle: Entity, player: Entity) -> bool {
 
 /// `GetDriver() == player`
 fn is_driver(world: &mut World, vehicle: Entity, player: Entity) -> bool {
-    let seats = super::car::seats(world, vehicle);
-    seats.into_iter().any(|s| super::car::is_driver_seat(world, s) && crate::vehicle::mount::mounted_on(world, s) == Some(player))
+    crate::vehicle::driver(world, vehicle) == Some(player)
 }
 
 /// port: AttackHelicopter.RPC_OpenGunnerView /
