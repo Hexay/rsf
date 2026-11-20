@@ -169,7 +169,8 @@ fn puppet(p: AnimalPin, mut events: Vec<(f64, Event)>) -> Puppet {
 pub fn next_due(world: &World) -> Option<Duration> {
     let p = world.get_resource::<Puppets>()?;
     let start = p.start?;
-    let timed = |ev: &Event| !matches!(ev, Event::Step(s) if s.group.is_none());
+    // Gotcha: a regroup deadline splits frames (ballista-r10 probes 972→1106: same-frame RPCs reordered).
+    let timed = |ev: &Event| !matches!(ev, Event::Regroup(_) | Event::Step(Step { group: None, .. }));
     let fronts = p.list.iter().filter_map(|a| a.events.iter().find(|(_, ev)| timed(ev)).map(|(t, _)| *t));
     let t = fronts.chain(p.bites.front().map(|b| b.t)).chain(p.eggs.front().map(|e| e.t)).min_by(f64::total_cmp)?;
     Some(at(start, t))
