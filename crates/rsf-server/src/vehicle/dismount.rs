@@ -236,6 +236,8 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     leave_seat(world, player, seat);
     world.entity_mut(player).insert(NetworkDirty);
     if let Some(mut p) = world.get_mut::<Player>(player) {
+        // transform.rotation = LookRotation(forward, up)
+        p.transform_yaw = 0.0;
         p.view_angles = Vec3::ZERO;
     }
     move_position(world, player, res);

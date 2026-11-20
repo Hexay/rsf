@@ -24,6 +24,8 @@ pub(crate) use super::mount_anchor::{ideal_seat, seat_frame};
 
 #[path = "mount_vector.rs"]
 mod vector;
+#[path = "rider_pose.rs"]
+pub mod rider_pose;
 
 pub const RPC_WANTS_MOUNT: u32 = 4_014_300_952;
 pub const RPC_WANTS_DISMOUNT: u32 = 1_735_799_362;
@@ -242,6 +244,12 @@ pub fn ensure_dismounted(world: &mut World, player: Entity) {
 /// port: BasePlayer.MovePosition — the AntiHack tick path restarts there (`TickCache.Reset`).
 #[crate::probe::hit]
 pub(super) fn move_position(world: &mut World, player: Entity, to: Vec3) {
+    place(world, player, to, true);
+}
+
+/// [`move_position`]; `sent` false: no position update (a `Parent` seat's rider: its local pose
+/// stays the seat origin).
+pub(super) fn place(world: &mut World, player: Entity, to: Vec3, sent: bool) {
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut ah) = world.get_mut::<AntiHack>(player) {
         ah.state.teleport(to.into());
@@ -249,7 +257,9 @@ pub(super) fn move_position(world: &mut World, player: Entity, to: Vec3) {
     let Some(mut tf) = world.get_mut::<Transform>(player) else { return };
     tf.position = to;
     let mut ent = world.entity_mut(player);
-    ent.insert(PositionDirty);
+    if sent {
+        ent.insert(PositionDirty);
+    }
     try_schedule_group_update(&mut ent, now);
     tick_history::record(world, player);
     colliders::move_colliders(world, player);

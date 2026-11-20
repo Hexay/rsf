@@ -204,7 +204,7 @@ BaseVehicleModule.get_Vehicle server-vehicles-base#721 # V1
 BaseVehicleModule.get_Vehicle server-vehicles-base#723 # V1
 BaseVehicleModule.get_Vehicle server-vehicles-base#725 # V1
 BaseVehicleModule.get_Vehicle server-vehicles-base#99 # V1
-# Vehicles V3 (bench): a rider's save rot.x/z is its seat-local rotation (vanilla parents riders); ours keeps riders unparented and saves the yaw only
+# Vehicles V3 (divergence): a bike rider's saved rotation is its seat's world rotation; the bike seat hangs off an animated bone ours does not pose (ours: bike × local)
 BaseVehicle.GetDriver server-vehicles-base#4828 # V3
 BaseVehicle.GetDriver server-vehicles-base#4830 # V3
 BaseVehicle.GetDriver server-vehicles-base#4833 # V3

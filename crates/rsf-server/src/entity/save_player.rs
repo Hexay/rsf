@@ -17,12 +17,15 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
     }
     // port: BaseEntity.Save's `localPosition` and `ParentInfo`; the disk form keeps the world
     // pose (our loader does not re-parent players).
-    if !info.for_disk && let Some(par) = p.parent {
+    // a `Parent` seat's rider: the seat's child at its origin (`vehicle::mount::rider_pose`)
+    let parent = p.parent.map(|par| (par.uid, crate::math::Vec3::from(par.local)))
+        .or_else(|| crate::vehicle::mount::rider_pose::parent_uid(world, e).map(|uid| (uid, crate::math::Vec3::ZERO)));
+    if !info.for_disk && let Some((uid, local)) = parent {
         if let Some(b) = msg.base_entity.as_deref_mut() {
-            b.pos = crate::math::Vec3::from(par.local).proto();
+            b.pos = local.proto();
         }
         msg.parent = Some(Box::new(rsf_proto::generated::protobuf::ParentInfo {
-            uid: NetworkableId(par.uid),
+            uid: NetworkableId(uid),
             bone: 0,
         }));
     }
