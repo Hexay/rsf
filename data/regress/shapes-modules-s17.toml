@@ -23,11 +23,11 @@ console = false
 "window.sav" = "db90cd223847736de72d99c65aa33f43100b11434e7da99e2ff170e292c99df6"
 
 [expect]
-max_differ = 39
+max_differ = 29
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1802
-max_state_diffs = 140
+max_state_diffs = 139
 absent = [
     "ConsoleCommand extra rpc client_clearteam @ -: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
@@ -86,11 +86,18 @@ absent = [
     "rpc server_sendfreshcontacts extra spawn building_planner.entity @ relationship_manager: -",
     "rpc startreload missing destroy building_planner.entity @ pistol_revolver.entity: -",
     "rpc trylock extra spawn 2module_camper @ lock.code: -",
+    "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra destroy lock.code @ -: DoDemolish rejected: CanDemolish",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
+    "rpc rpc_requestnewcode missing rpc updateditemcontainer @ electrical.modularcarlift.deployed: -",
+    "rpc rpc_requestremovelock missing destroy lock.code @ electrical.modularcarlift.deployed: -",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "rpc rpc_wantsmount missing effect lock.code.updated @ dartboard.mountable: RPC_WantsMount: IsVisible(#)",
+    "rpc sv_requestfile missing effect lock.code.updated @ electrical.branch.deployed: RPC_WantsMount: IsVisible(#)",
+    "rpc unlockwithcode missing update @ lock.code.a.pilot: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand extra destroy lock.code @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy lasersight.entity @ -: player hurt: # type # health # [player #]",
@@ -107,12 +114,7 @@ causes = [
     "rpc doplace missing effect fleshbloodimpact @ building_planner.entity: -",
     "rpc moveitem extra spawn mortarpattern @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc moveitem missing destroy lasersight.entity @ -: SERVER_CancelReload: attribute guard",
-    "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
-    "rpc rpc_requestnewcode missing rpc updateditemcontainer @ electrical.modularcarlift.deployed: -",
-    "rpc rpc_requestremovelock missing destroy lock.code @ electrical.modularcarlift.deployed: -",
     "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
-    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
-    "rpc rpc_wantsmount missing effect lock.code.updated @ dartboard.mountable: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
     "rpc server_reloadstart missing destroy butcherknife.entity @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_reloadstart missing destroy lasersight.entity @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
@@ -121,10 +123,8 @@ causes = [
     "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc server_updaterole missing effect fleshbloodimpact @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc starttutorial missing effect decal_bullet_flesh_exit_01 @ -: -",
-    "rpc sv_requestfile missing effect lock.code.updated @ electrical.branch.deployed: RPC_WantsMount: IsVisible(#)",
     "rpc switchammoto extra rpc updateditemcontainer @ homing_missile_launcher.entity: -",
     "rpc trylock missing destroy lasersight.entity @ lock.code: player hurt: # type # health # [player #]",
-    "rpc unlockwithcode missing update @ lock.code.a.pilot: -",
 ]
 accepted = [
     "fix-ballsweep capsule sweep: ballista mountAnchor.position equals vanilla 81/202 (master 1, none lost); the mounted player's seat moves onto vanilla's position at 34.05 s, shifting later visibility/projectile actions (probes 2114->1981, state 179->175) — let through: differ 76>67",

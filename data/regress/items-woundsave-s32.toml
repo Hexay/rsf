@@ -21,11 +21,11 @@ console = false
 "window.sav" = "f76bdc217c4217538a473ff0efd5e9594fc2b9856bc58bcb11a445398c26619e"
 
 [expect]
-max_differ = 34
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 223
+max_state_diffs = 198
 absent = [
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -121,7 +121,6 @@ absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc doplace extra position generic_world @ building_planner.entity: -",
     "rpc doplace missing destroy easter_basket.entity @ building_planner.entity: -",
     "rpc droprpc missing destroy generic_deploy @ community: -",
     "rpc itemcmd extra position generic_world @ -: -",
@@ -131,16 +130,24 @@ absent = [
     "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy pistol_revolver.entity @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_drink extra destroy generic_deploy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+    "ConsoleCommand extra destroy lock.key @ -: -",
+    "ConsoleCommand missing destroy lock.code @ -: -",
+    "ConsoleCommand missing position generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: -",
+    "rpc doplace missing spawn spear_wooden.entity @ building_planner.entity: -",
+    'rpc moveitem missing rpc signalfromserverex @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
+    "rpc onprojectileupdate missing note.inv @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
+    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_removesavednumber missing rpc updateditemcontainer @ telephone.deployed: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy lock.key @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console note.craft_done @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy lock.code @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "ConsoleCommand missing position generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: RPC_WantsMount: IsVisible(#)",
@@ -148,21 +155,14 @@ causes = [
     "ConsoleCommand missing spawn item_drop @ -: -",
     "ConsoleCommand missing spawn mortarpattern @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: -",
-    "rpc doplace missing spawn spear_wooden.entity @ building_planner.entity: -",
+    "rpc doplace extra position generic_world @ building_planner.entity: -",
     "rpc droprpc extra spawn generic_world @ community: -",
     "rpc moveitem extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
-    'rpc moveitem missing rpc signalfromserverex @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
     "rpc moveitem missing spawn pooltable.mountable @ -: -",
     "rpc onfeedbackreport extra spawn generic_world @ -: -",
     "rpc onprojectileattack missing spawn item_drop @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc onprojectileupdate missing note.inv @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy building_planner.entity @ player: player hurt: # type # health # [player #]",
-    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
-    "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
-    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
-    "rpc server_removesavednumber missing rpc updateditemcontainer @ telephone.deployed: -",
     "rpc server_requestdata missing spawn item_drop @ command.block.deployed: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc serverfractionalreloadinsert extra spawn spear_wooden.entity @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc serverpetchicken extra destroy spear_wooden.entity @ simplechicken.entity: -",
@@ -172,4 +172,5 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 293>292",
     "found-condition roll back (vanilla's per-item condition draws on the PopulateLoot stream; pinned calls and first mismatch unchanged, only later unpinned draws shift) — let through: state≠ 241>236",
     "found-condition roll, pins unchanged, later unpinned draws shift [fix-turret2] — let through: state≠ 241>236",
+    "doplace #23 (17.882s) extra position generic_world is on base too, filed under its missing spawn spear_wooden.entity, which ours now spawns as vanilla; 11 causes gone [fix-harness2-pin] — let through: cause back: rpc doplace extra position generic_world @ building_planner.entity: -",
 ]

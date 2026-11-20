@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f05345c1fcb281df48477792e575daccd38da0f616077f9eee736aed9388f879"
 
 [expect]
-max_differ = 145
+max_differ = 141
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4
-max_state_diffs = 253
+max_state_diffs = 249
 absent = [
     "ConsoleCommand extra destroy player_corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
@@ -180,6 +180,9 @@ absent = [
     "rpc toggledefendermode missing update @ sam_site_turret_deployed: -",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
     "rpc broadcastsignalfromclient extra spawn player @ waterpistol.entity: -",
+    "ConsoleCommand missing effect lock.code.updated @ -: -",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
+    "rpc unlockwithcode missing update @ lock.code.a.pilot: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -214,7 +217,6 @@ causes = [
     "ConsoleCommand missing effect fire @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "ConsoleCommand missing effect fire @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand missing effect fire @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing effect lock.code.updated @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc forcepositionto @ -: player hurt: #.# type # health #.# [player #]",
@@ -252,7 +254,6 @@ causes = [
     "rpc onprojectilericochet missing effect fire @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reload missing destroy pistol_revolver.entity @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc rpc_cancelpendingwire extra rpc client_setjustattacked @ pipetool.entity: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
     "rpc rpc_closedoor missing update @ door.hinged.industrial_a_c: door RPC #: MaxDistance(#)",
     "rpc rpc_hack missing destroy loot_barrel_2 @ codelockedhackablecrate: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_makeconnection extra rpc client_setjustattacked @ pipetool.entity: player hurt: #.# type # health #.# [player #]",
@@ -287,7 +288,6 @@ causes = [
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: DoDemolish rejected: CanInteract",
     "rpc switchammoto missing effect fire @ homing_missile_launcher.entity: -",
     "rpc togglefiremode missing effect fire @ homing_missile_launcher.entity: -",
-    "rpc unlockwithcode missing update @ lock.code.a.pilot: -",
     "rpc updatesign missing destroy player_corpse @ carvable.pumpkin: CarvablePumpkin.UpdateSign: frame out of range",
     "rpc useother missing effect fire @ syringe_medical.entity: UseOther: refused (interact true, amount true, near false)",
     "rpc useself missing effect fire @ syringe_medical.entity: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",

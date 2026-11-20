@@ -24,7 +24,7 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 74
+max_differ = 70
 max_unmapped = 9
 max_kicked = 5
 max_unequal_probes = 0
@@ -461,6 +461,10 @@ absent = [
     "ConsoleCommand extra spawn generic_deploy @ -: -",
     "rpc moveitem extra destroy @ -: MoveItem: no item #",
     "rpc onfeedbackreport missing position generic_world @ -: -",
+    "World missing effect lock.code.updated @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
+    "rpc rpc_wantsmount missing effect lock.code.unlock @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -491,7 +495,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "World missing effect lock.code.updated @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "World missing rpc forcepositiontoparentoffset @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ researchtable_deployed: -",
     "rpc itemcmd missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -502,14 +505,12 @@ causes = [
     "rpc moveitem missing rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc onfeedbackreport extra destroy player @ -: -",
     "rpc playerattack extra spawn codelockedhackablecrate_ghostship @ player: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
     "rpc rpc_keepalive extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_openloot missing destroy @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqforceswapseat missing update @ player: RPC #: IsActiveItem failed",
     "rpc rpc_wantsdismount extra destroy door.double.hinged.bardoors @ chair.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing destroy pistol_revolver.entity @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsdismount missing position generic_world @ 1module_cockpit_with_engine: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "rpc rpc_wantsmount missing effect lock.code.unlock @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing effect tree-impact @ pedaltrike: -",
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: IsVisible(#)",
@@ -527,7 +528,6 @@ causes = [
     "rpc sv_descend missing rpc signalfromserverex @ vineswingmountable: player hurt: # type # health # [player #]",
     "rpc sv_requestfile missing update @ boomboxportable.weapon: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc switchammoto missing console chat.add @ -: -",
-    "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
 ]
 accepted = [
     "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: differ 180>178",
