@@ -69,6 +69,15 @@ pub fn enable_global_broadcast(world: &mut World, e: Entity, wants: bool) {
 const OWN_GROUP_TYPES: [&str; 8] =
     ["BasePlayer", "Drone", "FireBall", "DroppedItem", "HelicopterDebris", "BaseCorpse", "DroppedItemContainer", "CargoShipContainer"];
 
+/// port: BaseEntity.ShouldInheritNetworkGroup
+#[crate::probe::hit]
+pub fn inherits_network_group(world: &World, e: Entity) -> bool {
+    !world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| OWN_GROUP_TYPES.iter().any(|t| p.is(t)))
+}
+
 /// port: BaseNetworkable.OnNetworkGroupChange — children (slot children, template children such
 /// as a boat's seats, restored records parented to it) inherit the new group: `net.SwitchGroup`,
 /// no `GroupChange`; in net id order.
@@ -93,11 +102,7 @@ fn children_follow(world: &mut World, e: Entity, group: u32) {
     kids.sort_by_key(|(n, _)| *n);
     kids.dedup_by_key(|(n, _)| *n);
     for (_, child) in kids {
-        let own = world
-            .get::<Networkable>(child)
-            .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-            .is_some_and(|p| OWN_GROUP_TYPES.iter().any(|t| p.is(t)));
-        if !own && world.get::<super::world_item::WorldItem>(child).is_none() && switch_group(world, child, group) {
+        if inherits_network_group(world, child) &&world.get::<super::world_item::WorldItem>(child).is_none() && switch_group(world, child, group) {
             children_follow(world, child, group);
         }
     }

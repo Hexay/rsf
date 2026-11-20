@@ -26,6 +26,19 @@ pub struct Anim {
     pub smoothed_time: f32,
     /// `rotorPivot.localRotation`
     pub rotor_pivot: Quat,
+    /// A restored pivot and the Euler angles it came from: `eulerAngles` of it is that, not the
+    /// round trip (ulps off), until the pivot moves.
+    pub restored_tilt: Option<(Quat, PVec3)>,
+}
+
+impl Anim {
+    /// `rotorPivot.localRotation.eulerAngles`
+    pub fn tilt_euler(&self) -> PVec3 {
+        match self.restored_tilt {
+            Some((q, e)) if q == self.rotor_pivot => e,
+            _ => unity::euler_angles(self.rotor_pivot),
+        }
+    }
 }
 
 fn tilt(p: &AnimParams, dir: PVec3, axis: PVec3, last: f32, dt: f32) -> f32 {
@@ -66,18 +79,17 @@ fn modify_helicopter_angles(p: &AnimParams, a: &mut Anim) {
 
 /// port: AIHelicopterAnimation.UpdateLastPosition
 #[crate::probe::hit]
-fn update_last_position(h: &mut PatrolHeli) {
+pub fn update_last_position(h: &mut PatrolHeli) {
     h.anim.last_position = h.pos;
 }
 
-/// port: AIHelicopterAnimation.UpdateAnimation — then `UpdateLastPosition`.
+/// port: AIHelicopterAnimation.UpdateAnimation
 #[crate::probe::hit(vector = super::vector::update_animation)]
 pub fn update(p: &AnimParams, h: &mut PatrolHeli, time: f32, dt: f32) {
     update_forward_back_tilting(p, h, dt);
     update_strafe_tilting(p, h, dt);
     modify_helicopter_angles(p, &mut h.anim);
     h.anim.smoothed_time = lerp_exact(h.anim.smoothed_time, time, p.sway_smoothing_factor * dt);
-    update_last_position(h);
 }
 
 /// A transform's pose chain under the heli (`links` from the rotor pivot down), the pivot as

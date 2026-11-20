@@ -10,6 +10,8 @@ use crate::math::Vec3;
 
 /// port: BaseVehicle.GetIdealMountPoint — the free seat nearest a metre ahead of the eyes (the
 /// seat's position stands in for its mount anchor); a pinned mount names vanilla's seat type.
+/// An owner-locked vehicle: none for a stranger outside the creator's team, driver seats only
+/// for a creator without a team.
 #[crate::probe::hit]
 pub(crate) fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Entity> {
     let eyes = crate::entity::bounds::eyes_position(world, player);
@@ -17,12 +19,25 @@ pub(crate) fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> 
     let (fwd, userid) = (Vec3::forward_from_euler(p.view_angles), p.userid);
     let aim = rsf_physics::v3(eyes.x + fwd.x, eyes.y + fwd.y, eyes.z + fwd.z);
     let want = super::pins::pinned_seat(world, userid);
+    let creator = world.get::<super::base_vehicle::owner::OwnerEntry>(vehicle).and_then(|o| o.creator).filter(|&c| world.get::<Player>(c).is_some());
+    let is_creator = creator == Some(player);
+    let creator_team = creator.is_some_and(|c| crate::teams::current_team(world, c) != 0);
+    if let Some(c) = creator.filter(|_| !is_creator)
+        && super::base_vehicle::only_owner_accessible(world, vehicle)
+    {
+        let cid = crate::teams::userid(world, c);
+        let team = crate::teams::current_team(world, player);
+        if crate::teams::find(world, team).is_none_or(|t| !t.members.contains(&cid)) {
+            return None;
+        }
+    }
     let free: Vec<Entity> = super::engine::car::seats(world, vehicle).into_iter().filter(|&s| mounted_on(world, s).is_none()).collect();
     let is_pinned = |s: Entity| world.get::<Networkable>(s).map(|n| n.prefab_id) == want;
     let any_pinned = free.iter().any(|&s| is_pinned(s));
     let replaying = super::pins::replaying(world);
     // `vanilla_d` runs clip checks as vanilla's loop (replay: only for a mount it made, by its seat).
     let (mut best, mut best_d, mut vanilla_d) = (None, f32::INFINITY, f32::INFINITY);
+    let mut owner_locked = None;
     for s in free {
         let d = (anchor_position(world, s) - aim).length();
         let clip = d <= vanilla_d && (!replaying || want.is_some()) && super::clipping::is_seat_clipping(world, vehicle, s);
@@ -30,6 +45,12 @@ pub(crate) fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> 
             vanilla_d = d;
         }
         if d > best_d || (any_pinned && !is_pinned(s)) || (!replaying && clip) {
+            continue;
+        }
+        // Gotcha: vanilla calls OnlyOwnerAccessible per seat reaching this check, in its
+        // allMountPoints order; ours visits seats in another order, so it asks once (the traces agree)
+        let locked = *owner_locked.get_or_insert_with(|| super::base_vehicle::only_owner_accessible(world, vehicle));
+        if locked && is_creator && !creator_team && !super::is_driver_seat(world, vehicle, s) {
             continue;
         }
         (best, best_d) = (Some(s), d);

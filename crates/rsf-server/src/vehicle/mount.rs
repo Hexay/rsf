@@ -22,6 +22,9 @@ pub use super::mount_sync::{player_sync_cycle, sync};
 pub use super::mount_anchor::anchor_position;
 pub(crate) use super::mount_anchor::{ideal_seat, seat_frame};
 
+#[path = "mount_vector.rs"]
+mod vector;
+
 pub const RPC_WANTS_MOUNT: u32 = 4_014_300_952;
 pub const RPC_WANTS_DISMOUNT: u32 = 1_735_799_362;
 /// `ModelState.Flag.Mounted`.
@@ -111,12 +114,9 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<(), 
             if mounted_on(world, v).is_some() {
                 return Ok(());
             }
-            if super::prefab(world, v).is_some_and(|i| i.is("ModularCar")) {
-                let ideal = ideal_seat(world, v, player);
-                if !super::modular_car::lock::mount_eligible(world, v, ideal, player) {
-                    tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: car lock");
-                    return Ok(());
-                }
+            if !super::base_vehicle::owner::mount_eligable(world, v, player) {
+                tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: MountEligable");
+                return Ok(());
             }
             // port: Catapult.AttemptMount — refused while loaded (`Unused23`).
             if super::catapult::is_catapult(world, v) && flags::has(world, v, flags::UNUSED23) {

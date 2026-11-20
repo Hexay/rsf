@@ -210,9 +210,36 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     OnInventoryDirty 4/6, PlayerIsMounted 1/2; the fails are bench artifacts in known.txt (the
     bench's load runs ServerInit's EquipmentUpdate; a save's `mounted` isn't restored).
     social2-poi-s38 #30 needs gatherfarm30's flip (horse 11755 mapped) to check on the wire.
-  - Open: vehicles-base.toml predates harness3 (no `ret`/`invokes`): regenerate and recapture
-    with `data/scenarios/vehicles.txt`. Next: BaseVehicle.MountEligable / ClearOwnerEntry (need `creatorEntity`, not
-    tracked), ModularCar.DoDecayDamage, BaseModularVehicle.get_IsEditableNow (lift),
+  - Owner entry (`vehicle/owner.rs`, `base_vehicle::owner`): `OwnerEntry` = creatorEntity,
+    safe area, spawnTime; SetupOwner (OwnerID → the disk record's ownerInfo), ClearOwnerEntry,
+    the VehicleFixedUpdate safe-area clear, PostServerLoad's clear (skipped on live snapshots:
+    replays and the vector bench). MountEligable with the MotorRowboat / TrainCar /
+    BaseModularVehicle / ModularCar overrides as vanilla's nesting (`owner::mount_eligable`
+    dispatches; WantsMount asks it for every vehicle). GetIdealMountPoint's owner rules
+    (`mount_anchor::ideal_seat`). HasMountPoints no longer recurses (vanilla enumerates
+    `allMountPoints`); loot.rs's duplicate GetDriver port now delegates. No `VehicleSpawner` yet,
+    so in play nothing sets an owner.
+  - Vectors: `data/scenarios/vehicles-owner.txt` (SetupOwner via `rsf.call`, stranger / owner /
+    cleared mounts on a mini, car and rowboat, a 1 m safe area) → `server/vehicles-owner`: all
+    pass but ClearOwnerEntry ×4 (skip: the creator player is not in its probe graph).
+    `server/vehicles-load` (boot): PostServerLoad skips on unported state
+    (`_transferProtectionRemaining` …), its ClearOwnerEntry 14/14. vehicles-base recaptured
+    post-harness3 (`ret` compared): new known.txt groups V1 (get_Vehicle / get_IsOnAVehicle:
+    module built without its car) and V2 (GetLocalVelocityServer: no rigidbody velocity in the
+    probe); the TrainCar entries renumbered. Vector Fields for the mountable clip constants and
+    `childVehicles` (`vehicle/clip_vector.rs`) turned the HasMountPoints / MountEligable skips
+    into runs.
+  - Vector Fields `_mounted` (`vehicle/mount_vector.rs`: seats the rider without MountPlayer),
+    `recentDrivers`, `timeSinceLastPush` (absent = 0, as vanilla's TimeSince), `creationFrame`
+    (`vector/fields.rs`), and the shared `vector::net_entity`. GetDriver, ClearRecentDriver and
+    RecentlyPushed now run; known.txt V3 = a rider's seat-local save rotation (ours keeps riders
+    unparented). PlayerDismounted still skips on `mountSyncType`. RPC_WantsPush now refuses an
+    owner-locked vehicle to anyone but its creator.
+  - Next (main, 2026-11-20): the vehicle-vendor path end to end. NPCTalking conversation RPCs
+    (generic conversation state + action dispatch, reusable by other vendors), VehicleVendor,
+    VehicleSpawner, scrap payment; ConversationData via a tools/truth dump staged under
+    out/truth-stage/vehicles47/; vectors from a tap scenario that drives the conversation RPCs.
+    Later: ModularCar.DoDecayDamage, BaseModularVehicle.get_IsEditableNow (lift),
     BaseMountable.AttemptDismount / DoServerDestroy, TrainCar wheel positions.
 
 - vehicles46 (branch = master + group-invoke pin; pose work on `wip-veh46-poses`, not merged):

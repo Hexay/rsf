@@ -1,0 +1,45 @@
+//! BaseNetworkable/BaseEntity fields every entity has, by vanilla name (crate::vector).
+
+use bevy_ecs::prelude::{Entity, World};
+use serde_json::Value;
+
+use crate::entity::Networkable;
+use crate::probe::{V, inventory};
+use crate::weapons::world_object::Parented;
+
+fn int(v: &Value) -> Result<u64, String> {
+    v.as_u64().ok_or_else(|| format!("not an int: {v}"))
+}
+
+inventory::submit! {
+    super::Field {
+        path: "creationFrame",
+        read: |w, e| w.get::<Networkable>(e).map(|n| V::from(n.creation_frame)),
+        set: Some(|w, e, v| {
+            w.get_mut::<Networkable>(e).ok_or("no Networkable")?.creation_frame = int(v)?;
+            Ok(())
+        }),
+    }
+}
+
+fn parent_bone(w: &World, e: Entity) -> Option<V> {
+    w.get::<Networkable>(e)?;
+    Some(V::from(w.get::<Parented>(e).map_or(0, |p| u64::from(p.bone))))
+}
+
+inventory::submit! {
+    super::Field {
+        path: "parentBone",
+        read: parent_bone,
+        set: Some(|w, e, v| {
+            let bone = u32::try_from(int(v)?).map_err(|_| format!("bone {v}"))?;
+            match w.get_mut::<Parented>(e) {
+                Some(mut p) => p.bone = bone,
+                // unparented: vanilla's SetParent(null) leaves 0
+                None if bone == 0 => {}
+                None => return Err(format!("parentBone {bone} on an unparented entity")),
+            }
+            Ok(())
+        }),
+    }
+}
