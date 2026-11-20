@@ -123,7 +123,9 @@ pub fn turn_off(io: &mut Io, id: u64) {
 
 /// port: FuelGenerator.SetGeneratorState (RPC_EngineSwitch)
 pub fn set_generator_state(io: &mut Io, id: u64, on: bool) {
-    if on { turn_on(io, id) } else { turn_off(io, id) }
+    traced(io, "FuelGenerator.SetGeneratorState", Some(id), || vec![("wantsOn", crate::trace::flag(on))], |io| {
+        if on { turn_on(io, id) } else { turn_off(io, id) }
+    })
 }
 
 /// port: FuelGenerator.FuelConsumption

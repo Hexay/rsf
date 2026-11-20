@@ -32,6 +32,7 @@ absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing effect attack @ -: -",
     "rpc server_reloadstart missing effect attack @ mortar.entity: -",
+    "ConsoleCommand missing spawn foodbox @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: player hurt: #.# type # health #.# [player #]",
@@ -43,7 +44,7 @@ causes = [
     "ConsoleCommand missing destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn crate_tools @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn foodbox @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn ridablehorse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace extra destroy chicken @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     "rpc doplace missing effect frame_place @ building_planner.entity: -",

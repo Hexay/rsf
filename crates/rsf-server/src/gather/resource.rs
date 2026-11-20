@@ -26,9 +26,9 @@ pub struct Resource {
     pub killed: bool,
 }
 
-fn info(world: &World, e: Entity) -> Option<PrefabInfo> {
+fn info(world: &World, e: Entity) -> Option<&PrefabInfo> {
     let id = world.get::<Networkable>(e)?.prefab_id;
-    world.resource::<Prefabs>().get(id).cloned()
+    world.resource::<Prefabs>().get(id)
 }
 
 /// `ResourceEntity.MaxHealth` (`startHealth`).
@@ -44,34 +44,34 @@ pub fn server_init(world: &mut World, e: Entity) {
         return;
     };
     let health = p.start_health.unwrap_or(0.0);
-    let mut ent = world.entity_mut(e);
-    ent.insert(Resource {
-        health,
-        killed: false,
-    });
     let dispenser = p
         .components
         .dispenser
         .as_ref()
         .and_then(|d| Dispenser::new(d, world.resource::<ItemDefinitions>()));
+    let (is_tree, is_ore) = (p.is("TreeEntity"), p.is("OreResourceEntity"));
+    world.entity_mut(e).insert(Resource {
+        health,
+        killed: false,
+    });
     if let Some(d) = dispenser {
         world.entity_mut(e).insert(d);
     }
-    if p.is("TreeEntity") {
+    if is_tree {
         tree::server_init(world, e);
-    } else if p.is("OreResourceEntity") {
+    } else if is_ore {
         world.entity_mut(e).insert(ore::OreState::default());
     }
 }
 
 /// `BaseEntity.OnAttacked` for a resource: the tree and ore overrides, else ResourceEntity's.
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
-    let Some(p) = self::info(world, e) else {
+    let Some((is_tree, is_ore)) = self::info(world, e).map(|p| (p.is("TreeEntity"), p.is("OreResourceEntity"))) else {
         return;
     };
-    if p.is("TreeEntity") {
+    if is_tree {
         tree::on_attacked(world, e, info);
-    } else if p.is("OreResourceEntity") {
+    } else if is_ore {
         ore::on_attacked(world, e, info);
     } else {
         base_on_attacked(world, e, info);
@@ -93,7 +93,7 @@ pub fn base_on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
         return;
     }
     let protection = self::info(world, e)
-        .and_then(|p| p.fields.resource.and_then(|r| r.base_protection))
+        .and_then(|p| p.fields.resource.as_ref().and_then(|r| r.base_protection.clone()))
         .and_then(|n| world.resource::<Protections>().get(&n).copied());
     if let Some(p) = protection {
         p.scale(&mut info.damage_types.0);

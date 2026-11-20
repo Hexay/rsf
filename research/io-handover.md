@@ -1,5 +1,60 @@
 # Electricity handover (fix-io31)
 
+## io13 (branch fix-io13 → fix-io13b, worktree rf-io6), 2026-11-19
+
+fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
+- Hopper (rsf-io `hopper`, host `io/industrial/hopper.rs`): Power In, QueueScan invoke →
+  industrial queue, DesiredPower 8, industrial storage = the parent box's inventory, mount flags on
+  `SetParent` (`children::parenting`; truth `BoxStorage.HopperMountType`). Vectors
+  `data/vectors/io-hopper`: 10/10 Hopper calls (187 pass, 0 fail). Vanilla mount flags confirmed
+  (box 1024, barrel 512); host test `tests/io_hopper.rs`. Not ported: the item intake, which needs
+  the ItemTrigger/RaycastOriginPoint/MoveTarget geometry from the client bundles (`rsf-assets-scan`).
+- LiquidContainerCrude (rsf-io `crude`): CanAcceptItem replaces LiquidContainer's, maxStackSize
+  2000/prefab, refuses more than 2000 crude, item lock (host `io::liquid::crude_request`), restored
+  maxStackSize. `liquid::accepts` now takes the offered amount. Vectors `data/vectors/io-crude`
+  (standalone tanks; c3 refuses 2500): 14/14. Car tanks now get nodes; car regress unchanged.
+  Not ported: the host's player-move gate for liquid containers, and the vehicle-module
+  `AllowWireConnections` exception.
+- The six comma-listed rsf-server tags are now split one per line. Still open: 50 slash-listed
+  tags (`/// port: A.M / B.M`), where rsre also reads only the first method; grep `port: [^ ]+ / `.
+- Regress (-j 2), all PASS with scores unchanged: io-fuelgen-s10, io-devices-s10, io-pool-s10,
+  car2-damage, decay-vehicles-s20, vehicles-ramupdate, combat5-flame-s26, combat6-fire-s28,
+  vehicles3-deepsea.
+
+Vectors: `data/vectors/io-devices2` (scenario `data/scenarios/io-devices2.txt`, probes
+`data/vector-probes/io-devices2.toml`; capture: install 26139947-io, PORT=29320,
+TAP_BIN=out/io13/tap-bin, FRAMES=2400). 415 pass, 0 fail. These cover FuelGenerator, SmartAlarm,
+SeismicSensor, ReactiveTarget, ElectricFurnaceIO, SamSite, CableTunnel, CommandBlock,
+DeployableBoomBox and Telephone (passthrough only). Dispatch is in `vector::device_calls`.
+Batteries feed the furnace and the boombox, because only batteries query DesiredPower. The other
+rsf-io vector dirs are unchanged: all pass.
+
+Fixed: DeployableBoomBox `ServerTogglePlay` (On + MarkDirtyForceUpdateOutputs) now runs inside
+UpdateHasPower, as vanilla does, and the RPC toggle goes through the graph too (before, it never
+marked the outputs dirty). The host keeps the DeductCondition clock (`sound::condition_clock`,
+vanilla's branch).
+
+Ported (tags only, logic was inline): IORef.Get/Set/Clear, GetQueueType,
+HasBlockedUpdatedOutputsThisFrame, TouchIOState, RFManager.GetListenerSet/GetBroadcasterSet,
+WaterCatcher.IsFull/hasResource, ElectricalDFlipFlop.DetectShortCircuit. Comma-listed tags in
+rsf-io are split one per line, because rsre reads only a line's first method. Six such tags in
+rsf-server are left as they are.
+
+Regress (-j 2): io-fuelgen-s10, io-devices-s10, io-pool-s10, car2-damage, decay-vehicles-s20 and
+vehicles-ramupdate all PASS.
+
+Open:
+- `vector::IoPort::ignored` drops FuelGenerator/SamSite inventory and ElectricOven entirely,
+  because the host owns them.
+- RespawnableLootFridge: not in any world we run (truth has it only in loot/prefabs). Left alone.
+- The queue remainder is mostly Save/Load and getters (`out/io13-queue.txt`).
+
+Files read: vanilla FuelGenerator, SmartAlarm, SeismicSensor, ReactiveTarget, SamSite,
+DeployableBoomBox/BoomBox, CableTunnel, CommandBlock, Telephone, LiquidContainer(+Crude),
+WaterCatcher, ElectricalDFlipFlop, RespawnableLootFridge, Hopper (overrides only), RFManager.
+Ours: rsf-io `device/*`, `vector/*`, `rf.rs`, `catcher.rs`, `liquid.rs`, `logic.rs`, `graph.rs`;
+rsf-server `deployable/media/sound.rs`, `io/device.rs`, `base/storage.rs`, `loot/panel.rs`.
+
 ## io12 (branch fix-io12b, worktree rf-io11), 2026-11-19
 
 Branch `fix-io12b`: the name fix-io12 was taken by an older merged branch.

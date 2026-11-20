@@ -250,11 +250,10 @@ pub fn base_map_values(
     res: usize,
 ) -> Vec<u8> {
     let mut out = vec![0u8; res * res];
+    let axes: Vec<_> = (0..res).map(|i| layers.axis((i as f32 + 0.5) / res as f32)).collect();
     for z in 0..res {
         for x in 0..res {
-            let nx = (x as f32 + 0.5) / res as f32;
-            let nz = (z as f32 + 0.5) / res as f32;
-            let f = filter.factor(layers, nx, nz);
+            let f = filter.factor_axes(layers, axes[x], axes[z]);
             out[z * res + x] = if f > cutoff { (255.0 * f) as u8 } else { 0 };
         }
     }

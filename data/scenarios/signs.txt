@@ -4,6 +4,8 @@
 # checks: unlocked, locked by someone else (OwnerID 7), locked by itself (OwnerID 0), Reserved3,
 # then as admin. Edit history, cleared textures, then the player is killed and the end save
 # (ShouldNetworkOwnerInfo, sign/photoFrame/neonSign messages, the EaselId sync var) is compared.
+# Sync vars: an ornate frame's text set, kept and shortened (the autosave buffer keeps its tail),
+# a shutter frame toggled by RPC and by its IO flag, a light-up frame.
 32 rsf.spawn s1 assets/prefabs/deployable/signs/sign.small.wood.prefab -50 -40
 32 rsf.spawn s2 assets/prefabs/deployable/signs/sign.large.wood.prefab -48 -40
 32 rsf.spawn n1 assets/prefabs/misc/xmas/neon_sign/sign.neon.xl.animated.prefab -46 -40
@@ -12,6 +14,9 @@
 32 rsf.spawn pk assets/prefabs/misc/halloween/carvablepumpkin/carvable.pumpkin.prefab -48 -37
 32 rsf.spawn sk "assets/prefabs/misc/halloween/trophy skulls/skulltrophy.deployed.prefab" -46 -37
 32 rsf.spawn fm assets/prefabs/misc/decor_dlc/huntingtrophy_fish/fishtrophy.deployed.prefab -44 -37
+32 rsf.spawn of "assets/prefabs/misc/artist_dlc/ornate frame/goldframe.small.prefab" -50 -34
+32 rsf.spawn sf "assets/prefabs/misc/artist_dlc/scrap frame/scrapframe.small.prefab" -48 -34
+32 rsf.spawn lf "assets/prefabs/misc/artist_dlc/light-up frame/lightupframe.small.prefab" -46 -34
 32 rsf.spawn pl assets/prefabs/player/player.prefab -40 -34
 64 rsf.call s1 CanUpdateSign pl
 64 rsf.call s1 CanLockSign pl
@@ -43,6 +48,13 @@
 160 rsf.call n2 ClearContent
 160 rsf.call pk ClearContent
 160 rsf.call pf ClearContent
+168 rsf.call of SetFrameText hello
+168 rsf.call sf RPC_ToggleShutter pl
+184 rsf.call of SetFrameText hello
+184 rsf.call sf OnFlagToggled true
+200 rsf.call of SetFrameText a
+200 rsf.call sf OnFlagToggled false
+200 rsf.call sf RPC_ToggleShutter pl
 176 rsf.call s1 ShouldNetworkOwnerInfo
 176 rsf.call pf ShouldNetworkOwnerInfo
 176 rsf.call pk ShouldNetworkOwnerInfo

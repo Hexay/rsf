@@ -23,11 +23,11 @@ console = false
 "window.sav" = "2beb92321071e7130c1252e48d0c39f49c58e2bb0c5d13751872dfe7a6ae0cf3"
 
 [expect]
-max_differ = 47
+max_differ = 37
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 599
-max_state_diffs = 174
+max_state_diffs = 171
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
@@ -84,9 +84,18 @@ absent = [
     "rpc rpc_openloot missing spawn item_drop @ powergrid_fusebox_small: -",
     "rpc rpc_tryopenwithkeycode missing rpc forcepositiontoparentoffset @ 1module_engine: -",
     "ConsoleCommand extra spawn attackhelidriver @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra destroy lock.code @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing position generic_world @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "rpc rpc_takelock missing destroy lock.key @ lock.key: player hurt: # type # health #.# [player #]",
+    "rpc rpc_wantspush missing rpc signalfromserverex @ catapult.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile missing effect lock.code.updated @ beachtowel.deployed: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy lock.code @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "ConsoleCommand extra destroy lr300.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
@@ -97,11 +106,8 @@ causes = [
     "ConsoleCommand missing destroy @ -: SERVER_ReloadStart: attribute guard",
     "ConsoleCommand missing destroy modular_car_v8_engine_storage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect small-boat-push-land @ -: RPC_WantsMount: IsVisible(#)",
-    "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing position generic_world @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc clientongamestarted @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (torch.entity)",
     "ConsoleCommand missing spawn item_drop @ -: -",
@@ -113,25 +119,20 @@ causes = [
     "rpc dothrow extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
     "rpc playerattack extra destroy bear @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
-    "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc requestanimalstats extra update @ calf: -",
-    "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
     "rpc rpc_lead extra update @ calf: -",
     "rpc rpc_openfuel missing rpc rpc_openlootpanel @ attackhelicopter.entity: fuelStoragePrefab loot RPC: attribute guard",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: DoDemolish rejected: CanDemolish",
     "rpc rpc_openloot missing spawn item_drop @ powergrid_fusebox_small: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
-    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
-    "rpc rpc_takelock missing destroy lock.key @ lock.key: player hurt: # type # health #.# [player #]",
     "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",
-    "rpc rpc_wantspush missing rpc signalfromserverex @ catapult.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantspush missing update @ catapult.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_reloadstart missing destroy @ ballistagun.entity: SERVER_ReloadStart: attribute guard",
     "rpc server_requestopenpanel extra spawn pistol_revolver.entity @ rfbroadcaster: -",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
     "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: -",
     "rpc serverfractionalreloadinsert missing rpc clientongamestarted @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc sv_requestfile missing effect lock.code.updated @ beachtowel.deployed: -",
 ]
 accepted = [
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 283>281; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",

@@ -8,6 +8,7 @@ mod deposit;
 pub mod scenario;
 pub mod survey;
 mod tick;
+mod watch;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, MiningQuarry as ProtoQuarry, ResourceExtractor};

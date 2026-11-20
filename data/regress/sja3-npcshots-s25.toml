@@ -24,11 +24,11 @@ console = false
 "window.sav" = "6f5ee610757b0430d405cf16d7c081fe2e251daabef5468a42e9c0b931bfa3bb"
 
 [expect]
-max_differ = 60
+max_differ = 52
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4
-max_state_diffs = 193
+max_state_diffs = 163
 absent = [
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect pistolbullet @ -: -",
@@ -90,18 +90,24 @@ absent = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "rpc moveitem extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_resetline @ -: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — RHIB.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok",
-    "ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
     "rpc toggledefendermode missing update @ sam_site_turret_deployed: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy door.double.hinged.bardoors @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc playerattack extra rpc client_batteringramupdate @ player: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra destroy lock.key @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ biofuel_generator.stirmount: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
+    "rpc rpc_takelock missing console note.craft_done @ lock.key: -",
+    "rpc rpc_takelock missing destroy lock.key @ lock.key: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy lock.key @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing destroy door.double.hinged.bardoors @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy fishing_rod.entity @ -: BaseFishingRod.Server_RequestCast: IsActiveItem",
     "ConsoleCommand missing destroy flashlight.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
@@ -115,11 +121,10 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn snake.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ biofuel_generator.stirmount: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "ConsoleCommand missing spawn snake.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc createfrankenstein missing rpc client_setjustattacked @ frankensteintable.deployed: player hurt: # type # health #.# [player #]",
     "rpc dodemolish missing rpc signalfromserverex @ frankensteintable.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
@@ -129,12 +134,10 @@ causes = [
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc client_setjustattacked @ -: PlayerAttack: IsActiveItem failed",
-    "rpc playerattack extra rpc client_batteringramupdate @ player: player hurt: # type # health #.# [player #]",
     "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
     "rpc playerattack missing spawn fishing_rod.entity @ wolf2: PlayerAttack: IsActiveItem failed",
     "rpc requestanimalstats extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
     "rpc requestsleepfrankenstein extra destroy waterstorage @ frankensteintable.deployed: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
     "rpc rpc_openloot missing update @ electrical.modularcarlift.deployed: -",
     "rpc rpc_pickupstart extra rpc client_setjustattacked @ rfbroadcaster: player hurt: #.# type # health #.# [player #]",
@@ -142,8 +145,6 @@ causes = [
     "rpc rpc_reqdorestrainedpush missing destroy flashlight.entity @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
-    "rpc rpc_takelock missing console note.craft_done @ lock.key: -",
-    "rpc rpc_takelock missing destroy lock.key @ lock.key: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: BaseFishingRod.Server_Cancel: IsActiveItem",
     "rpc server_getinvitations missing effect attack @ clan_manager: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: BaseFishingRod.Server_RequestCast: IsActiveItem",
@@ -151,4 +152,7 @@ causes = [
     "rpc sv_requestfile missing position generic_world @ frankensteintable.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing rpc signalfromserverex @ photo.entity: DoDemolish rejected: CanDemolish",
 ]
-accepted = ["probes slot_of tie-break: same-ours_t actions pair IsSeatClipping probes to the later vanilla action — let through: probes≠ 4>0"]
+accepted = [
+    "probes slot_of tie-break: same-ours_t actions pair IsSeatClipping probes to the later vanilla action — let through: probes≠ 4>0",
+    "the hurt-tick hold moves player 34773's ram-repel death one frame later; statediff --ab master vs branch differs only in its previousLife.secondsAlive/secondsWilderness, the 2 rows that leave state≠ against vanilla's window.end.sav (193->191); the returned cause is action #77's key now being that hurt line, 1 ms after the command, same missing destroys [fix-gatherfarm30-pin] — let through: cause back: ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
+]

@@ -31,6 +31,7 @@ fn a_non_admin_cannot_give_and_gets_no_reply() {
 
 #[test]
 fn give_spawns_the_stack_toasts_and_announces_it() {
+    super::harness::steam_clients();
     let mut c = admin();
     let out = c.console("inventory.give wood 5000");
     assert_eq!(c.amount(WOOD), 5000);

@@ -5,8 +5,10 @@
 //! `tests/vectors.rs` runs `data/vectors/server/**` through [`ServerPort`].
 
 mod arg;
+mod callees;
 mod fields;
 mod scope;
+mod statics;
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -56,16 +58,18 @@ impl Bench {
         sim.world_mut().insert_resource(combat);
         // pre saves are live snapshots, not files vanilla loaded (memory: window save = live snapshot)
         sim.world_mut().resource_mut::<crate::gather::pins::SpawnPins>().live_save = true;
+        sim.world_mut().insert_resource(crate::persist::sleeper::LoadAwake);
         Some(Self { sim })
     }
 }
 
-/// [`Port`] over the bench. Callees aren't traced yet: a vector with recorded callees skips.
+/// [`Port`] over the bench; direct probed callees are traced (`callees`).
 pub struct ServerPort {
     bench: Option<RefCell<Bench>>,
     invokers: HashMap<&'static str, &'static Invoker>,
     hits: HashSet<&'static str>,
     schema: Option<Schema>,
+    excludes: statics::Excludes,
 }
 
 impl ServerPort {
@@ -73,7 +77,8 @@ impl ServerPort {
         let invokers = inventory::iter::<Invoker>().map(|i| (i.tag, i)).collect();
         let hits = crate::probe::hits().0.into_iter().collect();
         let schema = Schema::load(&root.join(rsf_vectors::proto::DEFAULT_SCHEMA)).ok();
-        Self { bench: Bench::boot(root).map(RefCell::new), invokers, hits, schema }
+        let excludes = statics::Excludes::load(root);
+        Self { bench: Bench::boot(root).map(RefCell::new), invokers, hits, schema, excludes }
     }
 
     pub fn root() -> PathBuf {
@@ -82,19 +87,21 @@ impl ServerPort {
 }
 
 impl Port for ServerPort {
-    fn run(&self, v: &Vector, _probed: &HashSet<String>) -> Option<Result<Observed, String>> {
+    fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
         let Some(inv) = self.invokers.get(v.f.as_str()) else {
             return self.hits.contains(v.f.as_str()).then(|| Err("no invoker (signature)".into()));
         };
         let Some(bench) = &self.bench else { return Some(Err("no truth".into())) };
-        if !v.calls.is_empty() && !v.partial {
-            return Some(Err("callees not traced yet".into()));
-        }
         let mut bench = bench.borrow_mut();
-        Some(scope::run(bench.sim.world_mut(), v, inv.call))
+        let cfg = scope::Cfg { excludes: &self.excludes, probed };
+        Some(scope::run(bench.sim.world_mut(), v, inv.call, cfg))
     }
 
     fn schema(&self) -> Option<&Schema> {
         self.schema.as_ref()
+    }
+
+    fn ignored(&self, _ty: &str, field: &str) -> bool {
+        self.excludes.field_excluded(field)
     }
 }

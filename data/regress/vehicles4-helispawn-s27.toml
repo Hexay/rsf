@@ -24,7 +24,7 @@ console = false
 "window.sav" = "07e31eb39d02ba680336eee4a0c82e3ae6dff488b2cc1e31c1050fbfed16e4cf"
 
 [expect]
-max_differ = 65
+max_differ = 61
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 307
@@ -202,24 +202,27 @@ absent = [
     "ConsoleCommand missing rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra destroy @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "rpc playerattack extra rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn item.painted.storage @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd extra destroy building_planner.entity @ -: player hurt: # type # health #.# [player #]",
+    "rpc playerattack missing destroy building_planner.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
     "ConsoleCommand extra destroy lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra effect generic1 @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_remotecancelledgesture @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc forcepositionto @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn item.painted.storage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console echo @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
-    "ConsoleCommand missing destroy spear_wooden.entity @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing destroy spear_wooden.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy torch.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -237,11 +240,9 @@ causes = [
     "rpc doplace missing destroy lasersight.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc doplace missing effect attack @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing spawn biofuel_generator.stirmount @ building_planner.entity: -",
-    "rpc itemcmd extra destroy building_planner.entity @ -: player hurt: # type # health #.# [player #]",
     "rpc playerattack extra destroy @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra destroy bear @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
-    "rpc playerattack missing destroy building_planner.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_pickupstart extra update @ ridablehorse: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsmount extra destroy bear @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",

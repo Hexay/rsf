@@ -21,7 +21,7 @@ kept for its numbers; § Stage 2 supersedes its open items.
 | Wall-clock reads | callers transpiled (Unity's getters are InternalCalls): `realtimeSinceStartup[AsDouble]`, `unscaledTime[AsDouble]`, `TimeEx.realtimeSinceStartup/currentTimestamp`, `DateTime.Now/UtcNow`, `Environment.TickCount`, `Stopwatch.GetTimestamp/Elapsed*`, `RealTimeSince/Until` operators (Mono inlines their IL past a patched body). Realtime = 3600 s frozen through boot, then 3600 + frame × dt; Stopwatch elapsed = 0 inside a frame | 514 methods, 765 call sites, 2.2–3.1 s at boot |
 | Frame budgets | `ObjectWorkQueue.RunQueue` / `PersistentObjectWorkQueue[ListBacked].RunList` budget → ∞ (drain per call) | 34 closed runners |
 | RNG | `Random.InitState(seed)` at mod load, at `Bootstrap.StartServer` and at the start frame; parameterless `new System.Random()` → seeded; `BuriedItems.Random` reseeded | 4 `new Random()` sites |
-| Navmesh | `RustNavigation.Load/RebuildDefaultNavmesh/RebuildTilesInBounds` forced `synchronous` (background tile builds finished at wall-dependent frames) | 3 |
+| Navmesh | `RustNavigation.Load/RebuildDefaultNavmesh/RebuildTilesInBounds` forced `synchronous` (background tile builds finished at wall-dependent frames); `DetNavDefer` builds the synchronous tiles in parallel, `<save>.navmesh` cache (§ Cost) | 3 |
 | End | frame N: blocking save → `det-end.sav`, tap closes | — |
 
 Gotchas met:
@@ -270,6 +270,37 @@ world). NPC spawn points need navmesh sampling (`RustNavMeshHelpers.SamplePositi
 | 7 | AI decision layer | direct for scientists (navmesh now synchronous: identical 600 s); animals pinned | livestock/horse movement diverges |
 | 8–9 | Vehicles, PhysX | pins | multi-body PhysX |
 | 10 | Remainder | direct | — |
+
+## Cost (2026-11-19, fix-det1)
+
+Bisected with `RSF_DET_OFF=clock|queues|nav|hash` on the doors scenario (FRAMES=800, small-map save,
+load average ~10; boot = process start → start frame, frames = start → frame 800):
+
+| det part | boot s | frames s | where |
+|---|---|---|---|
+| all (master) | 46.0 | 19.4 | — |
+| synchronous navmesh | **22.7** | 4.5 | save load: 777 synchronous rebuilds of 101 oilrig/lab tiles (map 2.9 + save 12.0 + limits 1.5 s); default navmesh, 3207 tiles one at a time, 9.0 s; frames: per-spawn tile rebuilds |
+| DetClock | ~3–6 | ~1 | patching 531 callers (2.4–4.1 s) |
+| WorkQueues, entity hash | within noise (±3) | within noise | — |
+
+Fixes (outputs checked against master runs on the same inputs):
+- `DetNavDefer.cs`: a synchronous tile enqueue collects geometry at once but builds later, in parallel
+  (≤ 8 threads), adding tiles in request order; a re-requested tile builds once. Windows: the
+  synchronous `RustNavmesh` constructor, one `RebuildTilesInBounds` call, and boot's
+  `SaveRestore.Load` (with a read guard on every tile-reading `RustNavmesh` method).
+- `<save>.navmesh` cache (tools/tap-run.sh): the first det boot of a build/.sav/.map saves its start
+  frame's navmesh; later boots load it (`.key` = build + sha256 of .sav and .map). `NAVCACHE=0` builds.
+- Tried and dropped: background builds through boot plus a start-frame wait for them. The wait frames
+  run frame-driven work (spoil queue, Gen2 FSM states) before start: rand.jsonl differed.
+
+Result (master → fix-det1, same install and port, back to back): doors boot 76 → 54 s, wall 117 →
+95 s (load ~20); ai (FRAMES=2500) boot 61 → 34 s, wall 276 → 218 s; vehicles (FRAMES=2900) boot
+71 → 40 s, wall 276 → 243 s. Navmesh share of boot: 38 s → 2.4 s. det.jsonl, rand.jsonl and
+det-end.sav byte-identical in every pair; probe.jsonl identical (doors), identical except Detour
+poly ref values (ai: tile slot/salt bits; two master runs differ in 8.9k of 647k records there
+too), uncapped fns identical (vehicles; capped fns follow the per-wall-second cap, and
+`TOD_Sky.get_IsNight` counts boot frames, which follow wall time). The
+remaining frame cost is not a det part (nav off: 14.9 s, libmono-heavy); not bisected further.
 
 ## Reproduce
 

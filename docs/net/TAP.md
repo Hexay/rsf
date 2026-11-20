@@ -214,7 +214,9 @@ carries its NPC as `ent` since 2026-11-18, and ours' brains take only their own 
 invoke order, det.jsonl's start `todfrac` = `TOD_Time.timeFraction`; `+rsf.detinput <det-input.bin>`) and
 `replay randdiff <det run dir> <ours randlog>`; the input path given to the tap must be
 absolute (the server runs from its install). What it changes, what still differs and the
-numbers: research/determinism-spike.md § Stage 3.
+numbers: research/determinism-spike.md § Stage 3. Boot and frame cost, the navmesh cache
+(`<save>.navmesh` + `.key`, written by the first det boot of a build/.sav/.map, `NAVCACHE=0` to
+build) and the parallel synchronous tile builds (`DetNavDefer.cs`): § Cost there.
 
 ## Traffic without a client: RustRelay fake spectator
 

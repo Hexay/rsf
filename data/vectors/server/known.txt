@@ -1,0 +1,7 @@
+# Vector FAILs with an explained cause not fixed yet: `<fn> <src> # why` (tests/vectors.rs prints
+# them as KNOWN; they still count as fails for `porttags select --vectors`). research/harness-handover.md.
+AutoTurret.IdleTick server-turrets#1 # targetAimDir 2 ulps off with the recorded transform.rotation held (w < 0); forward/LookRotation/AngleAxis chain (math/unity/native.rs) not traced
+BaseCombatEntity.DoRepair server-repair#2 # scenario: `rsf.call fd SetGrade Stone` skips UpdateSkin, so vanilla's live model stays the twig 0; loading the save (ours, and vanilla's Load(fromDisk)) recomputes 15
+BaseCombatEntity.DoRepair server-repair#15 # as #2
+BaseCombatEntity.DoRepair server-repair#17 # as #2
+BaseCombatEntity.DoRepair server-repair#19 # as #2

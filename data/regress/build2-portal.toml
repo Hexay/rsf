@@ -59,6 +59,7 @@ absent = [
     "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc stopfiring missing update @ waterpistol.entity: -",
     "rpc server_requesttrees extra spawn scientistnpc_junkpile_pistol @ tree_manager: -",
+    "rpc sv_requestfile extra spawn generic_world @ doorcontroller.deployed: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -71,6 +72,7 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: -",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: CarvablePumpkin.UpdateSign: frame out of range",
+    "ConsoleCommand extra spawn generic_world @ -: -",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc cl_addpredatorhuntingplayer @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on woodbox_deployed with #.#m > #.#m in #.#s)",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
@@ -98,7 +100,6 @@ causes = [
     "rpc serverrpc_underwearchange extra destroy sheep @ player: -",
     "rpc startsetupnotification missing rpc client_receiveteaminfo @ smartalarm: -",
     "rpc stopfiring extra rpc updateditemcontainer @ waterpistol.entity: -",
-    "rpc sv_requestfile extra spawn generic_world @ doorcontroller.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestfile missing update @ cow: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]

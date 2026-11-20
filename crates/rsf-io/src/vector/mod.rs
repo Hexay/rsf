@@ -4,6 +4,7 @@ mod biofuel;
 mod calls;
 pub mod climate;
 mod device;
+mod device_calls;
 mod fluid;
 mod fluid_env;
 mod jobs;
@@ -28,11 +29,13 @@ use crate::rng::UnityRandom;
 pub struct IoPort;
 
 /// Vanilla fields the port does not model (no server logic reads them).
-const IGNORED: &[&str] = &["<lastUsedPlayer>k__BackingField", "lastResetIndex"];
+/// `_cacheTime` / `_lastSentTime`: AppIOEntity's privilege cache and SmartAlarm's push throttle,
+/// read only for app notifications (not ported).
+const IGNORED: &[&str] = &["<lastUsedPlayer>k__BackingField", "lastResetIndex", "_cacheTime", "_lastSentTime"];
 
 impl Port for IoPort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
-        let call = calls::get(&v.f);
+        let call = calls::get(&v.f).or_else(|| device_calls::get(&v.f));
         let job = jobs::get(&v.f);
         if call.is_none() && job.is_none() {
             return None;
@@ -71,7 +74,9 @@ impl Port for IoPort {
 
     fn ignored(&self, ty: &str, field: &str) -> bool {
         // the gearbox's inventory is the host's (used-up gears linger at amount 0 until DoRemoves)
-        IGNORED.contains(&field) || (ty == "ItemRestrictedWheelSwitch" && field.starts_with("inventory."))
+        // so are the fuel generator's and the SAM's (pendingFuel's drop checks the burn)
+        let host_inventory = matches!(ty, "ItemRestrictedWheelSwitch" | "FuelGenerator" | "SamSite");
+        IGNORED.contains(&field) || (host_inventory && field.starts_with("inventory.")) || ty == "ElectricOven"
     }
 
     fn unordered_calls(&self, f: &str) -> bool {
@@ -120,6 +125,7 @@ fn build(v: &Vector) -> Result<Io, String> {
             io.invokes.seed(id, name);
         }
     }
+    device_calls::link_parents(&mut io, &pre.nodes);
     if let Some(q) = pre.s.get("IOEntity._processQueues").and_then(Value::as_object) {
         for t in QUEUE_ORDER {
             for id in q.get(t.name()).and_then(Value::as_array).into_iter().flatten() {
@@ -170,7 +176,8 @@ fn convars(s: &Map<String, Value>) -> Convars {
 
 fn observe(io: Io, ret: Option<Value>) -> Observed {
     let mut o = Observed { ret, rng: Some(io.rng.s.map(i64::from)), ..Default::default() };
-    for (id, n) in &io.nodes {
+    // an electric furnace's oven cooks on the host (`cable::OVEN_START` / `OVEN_STOP`)
+    for (id, n) in io.nodes.iter().filter(|(_, n)| n.ty != "ElectricOven") {
         o.nodes.insert(*id, fields::fields(n));
         if n.ty != "Door" {
             o.inv.insert(*id, io.invokes.names(*id));

@@ -23,11 +23,11 @@ console = false
 "window.sav" = "4408cb2b01a60dc58689b570934fa8df463dad340eb4cb937647b2eb67150765"
 
 [expect]
-max_differ = 40
+max_differ = 37
 max_unmapped = 7
 max_kicked = 3
 max_unequal_probes = 0
-max_state_diffs = 467
+max_state_diffs = 466
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -139,9 +139,11 @@ absent = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn player @ -: -",
     "ConsoleCommand missing destroy rock.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra destroy lock.code @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
@@ -160,7 +162,6 @@ causes = [
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "id239 extra rpc updateditemcontainer @ -: -",
     "rpc clentitythrow extra destroy player @ rock.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -170,7 +171,6 @@ causes = [
     "rpc requestrespawninformation missing destroy @ -: -",
     "rpc rpc_knockdoor extra destroy @ door.hinged.industrial_a_c: player hurt: # type # health # [player #]",
     "rpc rpc_openloot missing rpc clientondialfailed @ telephone.deployed: -",
-    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_changerelationship extra rpc client_receiveteaminfo @ relationship_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc server_getclan missing destroy @ clan_manager: -",

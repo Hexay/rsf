@@ -33,8 +33,9 @@ pub fn load_planter(world: &mut World, e: Entity, id: u64) {
     }
 }
 
-/// port: GrowableEntity.Save (+ GrowableGenes.Save) / PlanterBox.Save — the qualities go to
-/// clients only.
+/// port: GrowableEntity.Save
+/// port: PlanterBox.Save
+/// — the qualities go to clients only; the genes are rsf-farm's GrowableGenes.Save.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let (Some(id), Some(f)) = (net_id(world, e), world.get_resource::<Farming>()) else { return };
