@@ -67,9 +67,14 @@ fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
   RegisterUID) after the map entities. Push checks include `cargo test -p replay --bin replay statediff`.
 - Queue3 (c1d0e6c5..): GetLiquidItem/HasLiquidItem/GetLiquidCount accessors (the latter two
   traced, vectors io-liquid); IOEntity.Spawn, get_CrudeItem tagged (Vector-Skip: can't encode).
-  ContainerIOEntity.DoServerDestroy is untagged: the server vector harness can't read/set a
-  LootInventory yet. Valid Vector-Skip reasons: unreachable by any scenario, or state the probe
-  can't encode. Next: ElevatorStatic Save/Load/
+  Valid Vector-Skip reasons: unreachable by any scenario, or state the probe can't encode.
+- LootInventory in the server harness: `loot/inventory_fields.rs` (`inventory.itemList.*.
+  {info.shortname,amount,info.itemType}`, `inventory.maxStackSize`; the rsf-io liquid mirror
+  follows slot 0, `io::liquid::mirror`). `probe::io_sink` also feeds `+rsf.trace`, so rsf-io
+  traced getters appear in a server port's calls. ContainerIOEntity.DoServerDestroy:
+  `data/vectors/server/io-liquid` (its invoker opens the record to span base's Shutdown). The calls
+  diff found 4 `item.is_some()` sites that vanilla does as HasLiquidItem() (traced): fixed.
+- Next: ElevatorStatic Save/Load/
   PostServerLoad (ours: `elevator::is` excludes statics, so a loaded save's shafts get no
   Elevator/StaticFloors and never move; Save omits floor/spawnedLift/floorList/floorDisplay on
   the wire too). Plan: live snapshot → shaft from the saved top's floorList; disk load →

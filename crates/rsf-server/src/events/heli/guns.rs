@@ -72,7 +72,10 @@ fn in_firing_arc(world: &mut World, e: Entity, h: &PatrolHeli, left: bool, t: En
 /// trace from 6 m past the muzzle.
 #[crate::probe::hit]
 fn update_target_visibility(world: &mut World, e: Entity, h: &PatrolHeli, g: &mut Gun, left: bool) {
-    let Some(t) = g.target.filter(|_| has_target(world, g)) else { return };
+    if !has_target(world, g) {
+        return;
+    }
+    let Some(t) = g.target else { return };
     let at = if world.get::<crate::entity::player::Player>(t).is_some() || crate::npc::is(world, t) {
         crate::entity::bounds::eyes_position(world, t)
     } else {
@@ -132,7 +135,10 @@ fn turret_think(world: &mut World, e: Entity, h: &PatrolHeli, g: &mut Gun, left:
         g.target = None;
         g.visible = false;
     }
-    let Some(t) = g.target.filter(|_| has_target(world, g)) else { return };
+    if !has_target(world, g) {
+        return;
+    }
+    let Some(t) = g.target else { return };
     let time = crate::determinism::start::time(world);
     let w = f64::from;
     if w(time) - w(g.last_burst) > w(p.burst_length) + w(p.time_between_bursts) && {

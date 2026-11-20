@@ -23,7 +23,7 @@ console = false
 "window.sav" = "b887bbcea6b30024a86c0d02ec97b600d303053a92d515a7b0110fbb191ee2fa"
 
 [expect]
-max_differ = 41
+max_differ = 39
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -75,6 +75,9 @@ absent = [
     "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: -",
     "rpc server_removepointofinterest missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: Door.DoSimpleUpgrade: IsVisible(#.#)",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "ConsoleCommand extra destroy fuel_storage @ -: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — PTboat.prefab: (#.#,#.#,-#.#) capsule [#:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:#]; (#.#,#.#,-#.#) capsule [#:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok",
+    "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: RPC # rejected: MaxDistance(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

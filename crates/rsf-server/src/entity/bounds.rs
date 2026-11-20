@@ -11,6 +11,11 @@ use super::saved::Restored;
 use super::{Networkable, Transform};
 use crate::truth::Prefabs;
 
+#[path = "bounds_eyes.rs"]
+mod eyes;
+pub use eyes::eye_position_for_player;
+use eyes::world_mounted_position;
+
 /// `transform.rotation`: a player's is its yaw alone (view angles are not its rotation).
 pub fn rotation_of(world: &World, e: Entity) -> Quat {
     if let Some(p) = world.get::<Player>(e) {
@@ -235,9 +240,12 @@ crate::probe::inventory::submit! {
     crate::watch::Static { path: "PlayerEyes.EyeOffset", read: |_| crate::probe::V::from(EYE_OFFSET), set: None }
 }
 
-/// `PlayerEyes.position` (unmounted): `pos + rotation × (EyeOffset + viewOffset)`, the view
-/// offset lerped to `DuckOffset` by the model's ducking.
+/// `PlayerEyes.position`: mounted, the seat's eye; else `pos + rotation × (EyeOffset +
+/// viewOffset)`, the view offset lerped to `DuckOffset` by the model's ducking.
 pub fn eyes_position(world: &World, player: Entity) -> PVec3 {
+    if let Some(eye) = world_mounted_position(world, player) {
+        return eye;
+    }
     let duck = world
         .get::<Player>(player)
         .map_or(0.0, |p| p.model_state.ducking);
@@ -248,9 +256,12 @@ pub fn eyes_position(world: &World, player: Entity) -> PVec3 {
 
 /// `IsPlayerVisibleToUs`' eye: `eyes.worldStandingPosition` (`pos + EyeOffset`, unrotated, unlike
 /// `eyes.position`), `+ DuckOffset` ducked, `+ CrawlOffset` crawling.
-/// TODO: mounted (`worldMountedPosition`: the mount's `EyePositionForPlayer`).
+/// Mounted: `worldMountedPosition`.
 pub fn world_eye_position(world: &World, player: Entity) -> PVec3 {
     use super::player_consts::model_flags::{CRAWLING, DUCKED};
+    if let Some(eye) = world_mounted_position(world, player) {
+        return eye;
+    }
     let flags = world.get::<Player>(player).map_or(0, |p| p.model_state.flags);
     let standing = position(world, player).unwrap_or_default() + EYE_OFFSET;
     if flags & DUCKED != 0 {

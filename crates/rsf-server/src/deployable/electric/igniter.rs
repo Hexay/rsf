@@ -73,7 +73,7 @@ fn sync(world: &mut World, e: Entity, id: u64, after_ignite: bool) {
 /// Per frame before the IO queues: damage or a repair since the last frame (`OnRepair`).
 pub fn poll(world: &mut World) {
     let ids: Vec<(u64, Entity)> = match world.get_resource::<IoState>() {
-        Some(s) => s.io.nodes.values().filter(|n| matches!(n.kind, rsf_io::kind::Kind::Igniter(_))).filter_map(|n| Some((n.id, *s.ents.get(&n.id)?))).collect(),
+        Some(s) => s.io.nodes.of(|k| matches!(k, rsf_io::kind::Kind::Igniter(_))).filter_map(|n| Some((n.id, *s.ents.get(&n.id)?))).collect(),
         None => return,
     };
     for (id, e) in ids {

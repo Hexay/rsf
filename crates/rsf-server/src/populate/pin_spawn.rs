@@ -18,10 +18,9 @@ pub(super) fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usi
         return 0;
     };
     let phys = world.resource::<Physics>().clone();
-    let layers = s.layers.clone();
     let w = Env {
         phys: &phys,
-        layers: &layers,
+        layers: &s.layers,
     };
     let mut placed = 0;
     for p in pins {

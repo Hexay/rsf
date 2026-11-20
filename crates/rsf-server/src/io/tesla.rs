@@ -35,7 +35,7 @@ pub fn on_repair(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn poll(world: &mut World) {
     let list: Vec<(u64, Entity)> = match world.get_resource::<IoState>() {
-        Some(s) => s.io.nodes.values().filter(|n| matches!(n.kind, Kind::Tesla(_))).filter_map(|n| Some((n.id, *s.ents.get(&n.id)?))).collect(),
+        Some(s) => s.io.nodes.of(|k| matches!(k, Kind::Tesla(_))).filter_map(|n| Some((n.id, *s.ents.get(&n.id)?))).collect(),
         None => return,
     };
     for (id, e) in list {

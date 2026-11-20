@@ -122,7 +122,7 @@ pub fn post_server_load(io: &mut Io, id: u64) {
 
 /// [`post_server_load`] for every WaterCatcher, in net id order.
 pub fn post_server_load_all(io: &mut Io) {
-    let ids: Vec<u64> = io.nodes.values().filter(|n| matches!(&n.kind, Kind::Liquid(x) if x.catcher.is_some())).map(|n| n.id).collect();
+    let ids: Vec<u64> = io.nodes.of(|k| matches!(k, Kind::Liquid(_))).filter(|n| matches!(&n.kind, Kind::Liquid(x) if x.catcher.is_some())).map(|n| n.id).collect();
     for id in ids {
         post_server_load(io, id);
     }

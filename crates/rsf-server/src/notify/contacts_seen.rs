@@ -181,6 +181,8 @@ pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity,
     }
 }
 
+/// SetRelationship's mugshot condition, traceable on its own (`+rsf.trace`).
+#[crate::probe::hit(tag = "RelationshipManager.SetRelationship.WantsMugshot", vector = skip("ours' split of SetRelationship"))]
 fn wants_mugshot(world: &World, player: Entity, other: Entity) -> bool {
     let alive = world.get::<Player>(other).is_some_and(|p| p.lifestate == life::ALIVE);
     let Some(p) = world.get::<Player>(player) else { return false };
