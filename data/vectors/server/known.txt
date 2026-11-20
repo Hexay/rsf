@@ -153,11 +153,68 @@ RidableHorse.EquipmentUpdate server-horse-loot#1653 # loading the pre save runs 
 RidableHorse.EquipmentUpdate server-horse-loot#1655 # as #1653
 RidableHorse.OnInventoryDirty server-horse-loot#1652 # as RidableHorse.EquipmentUpdate server-horse-loot#1653
 RidableHorse.OnInventoryDirty server-horse-loot#1654 # as RidableHorse.EquipmentUpdate server-horse-loot#1653
-BaseVehicle.AnyMounted server-vehicles-base#252532 # save round-trip, not the call: our TrainCar load re-places the train on its track (pos, rot.z) unlike vanilla's
-BaseVehicle.IsMoving server-vehicles-base#252586 # save round-trip, not the call: our TrainCar load re-derives baseTrain.time (track distance) 1/32 off
-BaseVehicle.IsMoving server-vehicles-base#252587 # as #252586
 CargoPlane.Initialize cap-airdrop#0 # the bench's ServerInit already ran Initialize, so the call sees its dropPosition (not recorded) instead of zero and skips RandomDropPosition
 CargoPlane.Initialize cap-airdrop#46 # as #0
 LootContainer.GenerateScrap cap-airdrop#2 # a pre item's heldEntity 3637 is no recorded node, so the bench's uid counter hands it out again; vanilla's skipped it (scrap 3638)
 CargoShip.get_HasFinishedDocking cap-cargoship#123 # the bench's ServerInit seats the hull on the water line (y -0.346); vanilla's live ship was recorded at y 0 (the returned bool matches)
 CargoShip.ClearAllHarborEntitiesOnShip cap-cargo-crane#3 # as cap-cargoship#123: the bench's ServerInit re-seats the recorded ship (pos.y, rot ulps); the clear itself is the cargo-crane world check's
+BaseVehicle.HasMountPoints server-vehicles-base#0 # as BaseVehicle.AnyMounted server-vehicles-base#2
+BaseVehicle.HasMountPoints server-vehicles-base#1 # as BaseVehicle.AnyMounted server-vehicles-base#2
+BaseVehicle.IsMoving server-vehicles-base#252629 # save round-trip, not the call: our TrainCar load re-derives baseTrain.time (track distance) 1/32 off
+BaseVehicle.IsMoving server-vehicles-base#252630 # as #252629
+BaseVehicle.IsMoving server-vehicles-base#253959 # as #252629
+BaseVehicle.IsMoving server-vehicles-base#253960 # as #252629
+# Vehicles V1 (bench): the probe graph has a module but not its car (`Vehicle` is a cached field, no parentEntity edge): the bench builds it unparented
+# Vehicles V2 (bench): rigidBody.linearVelocity is not probe state; the bench has no body or pinned track (ours: zero)
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#1004 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#1015 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#1023 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#1040 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#1062 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#1080 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#1091 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#1099 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#810 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#832 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#850 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#863 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#871 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#888 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#910 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#928 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#939 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#947 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#964 # V2
+BaseVehicle.GetLocalVelocityServer server-vehicles-base#986 # V2
+BaseVehicleModule.get_IsOnAVehicle server-vehicles-base#101 # V1
+BaseVehicleModule.get_IsOnAVehicle server-vehicles-base#150 # V1
+BaseVehicleModule.get_IsOnAVehicle server-vehicles-base#219 # V1
+BaseVehicleModule.get_IsOnAVehicle server-vehicles-base#222 # V1
+BaseVehicleModule.get_IsOnAVehicle server-vehicles-base#290 # V1
+BaseVehicleModule.get_IsOnAVehicle server-vehicles-base#293 # V1
+BaseVehicleModule.get_IsOnAVehicle server-vehicles-base#616 # V1
+BaseVehicleModule.get_IsOnAVehicle server-vehicles-base#619 # V1
+BaseVehicleModule.get_IsOnAVehicle server-vehicles-base#758 # V1
+BaseVehicleModule.get_IsOnAVehicle server-vehicles-base#98 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#100 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#151 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#152 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#2011 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#2012 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#2069 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#2070 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#210 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#211 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#220 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#221 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#2230 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#2231 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#2282 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#2283 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#291 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#292 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#719 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#721 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#723 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#725 # V1
+BaseVehicleModule.get_Vehicle server-vehicles-base#99 # V1

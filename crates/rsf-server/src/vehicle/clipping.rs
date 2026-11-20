@@ -10,6 +10,9 @@ use crate::physics::Physics;
 use crate::probe::{self, Site, V};
 use crate::truth::vehicle::SeatClip;
 
+#[path = "clip_vector.rs"]
+mod vector;
+
 /// `BaseMountable.GetClipCheckMask`.
 const MOUNTABLE_MASK: i32 = 1_210_122_497;
 /// `BaseVehicle.GetClipCheckMask`'s `checkVehicleClipping` bit (Vehicle Large).
