@@ -78,7 +78,7 @@ const REMOVE_FRACTION: &str = "ItemContainer.RemoveFractionOfContainer";
 /// reach the drop: per source, `ItemContainer.RemoveFractionOfContainer` takes its stacks last to
 /// first, then its single items in `List.Shuffle` order from one `Random.Range(0, 1e9)` seed.
 #[crate::probe::hit]
-fn take_all(world: &mut World, sources: Vec<ItemContainer>) -> Vec<Item> {
+pub fn take_all(world: &mut World, sources: Vec<ItemContainer>) -> Vec<Item> {
     let mut out = Vec::new();
     for c in sources {
         if c.items.is_empty() {
@@ -95,7 +95,7 @@ fn take_all(world: &mut World, sources: Vec<ItemContainer>) -> Vec<Item> {
 
 /// port: ListEx.Shuffle(List, uint) — `Count` swaps of two `SeedRandom.Range` picks.
 #[crate::probe::hit]
-pub(crate) fn shuffle<T>(list: &mut [T], seed: u32) {
+pub fn shuffle<T>(list: &mut [T], seed: u32) {
     use crate::spawn::SpawnRng;
     let mut rng = crate::spawn::XorshiftRng(seed);
     let n = list.len() as i32;
@@ -173,37 +173,5 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
             streamer_name: Some(String::new()),
             ..Default::default()
         }));
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn container(amounts: &[i32]) -> ItemContainer {
-        let mut c = ItemContainer::server_initialize(1, 24, 0, 0, Accept::Any);
-        let def = crate::truth::ItemDefinition { stackable: 1000, ..Default::default() };
-        c.items = amounts.iter().enumerate().map(|(i, &n)| Item::new(i as u64 + 1, &def, n, 0)).collect();
-        c
-    }
-
-    #[test]
-    fn stacks_come_out_last_to_first_before_the_shuffled_singles() {
-        let mut w = World::new();
-        w.init_resource::<crate::rand::SimStreams>();
-        let out = take_all(&mut w, vec![container(&[5, 1, 7, 1, 1, 9])]);
-        let uids: Vec<u64> = out.iter().map(|i| i.uid).collect();
-        assert_eq!(uids[..3], [6, 3, 1]);
-        let mut singles = uids[3..].to_vec();
-        singles.sort();
-        assert_eq!(singles, [2, 4, 5]);
-    }
-
-    /// `SeedRandom.Range(ref seed, 0, n)` = `Xorshift(seed) % n`, two per element.
-    #[test]
-    fn shuffle_swaps_count_pairs_of_xorshift_picks() {
-        let mut list = [0, 1, 2];
-        shuffle(&mut list, 1);
-        assert_eq!(list, [2, 1, 0]);
     }
 }

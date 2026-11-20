@@ -20,7 +20,7 @@ const BIOMES: [&str; 5] = ["Arid", "Temperate", "Tundra", "Arctic", "Jungle"];
 
 #[derive(Resource, Debug)]
 pub struct Climate {
-    curves: [Vec<[f32; 4]>; 5],
+    pub curves: [Vec<[f32; 4]>; 5],
     /// Each curve object's segment cache (`rsf_farm::curve` § Gotcha). Not saved by vanilla: a
     /// restored world starts empty.
     caches: Mutex<[Cache; 5]>,
@@ -78,7 +78,7 @@ pub fn load(world: &mut World, path: &std::path::Path) {
     }
 }
 
-fn index(biome_type: i32) -> usize {
+pub fn index(biome_type: i32) -> usize {
     (biome_type.max(1).trailing_zeros() as usize).min(BIOMES.len() - 1)
 }
 
@@ -107,25 +107,5 @@ impl Climate {
     fn evaluate(&self, i: usize, hour: f32) -> f32 {
         let mut caches = self.caches.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         evaluate_loop_cached(&self.curves[i], hour, &mut caches[i])
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::math::curve::evaluate_loop;
-
-    #[test]
-    fn curves_by_biome_index() {
-        let json = r#"{"Temperate": {"temperature": [[0.0, 8.0, 0.0, 0.0], [14.0, 22.0, 0.0, 0.0]]},
-                       "Arctic": {"temperature": [[0.0, -35.0, 0.0, 0.0]]}}"#;
-        let c = Climate::from_json(json).unwrap();
-        assert_eq!(index(2), 1, "Temperate");
-        assert_eq!(index(8), 3, "Arctic");
-        assert_eq!(evaluate_loop(&c.curves[index(2)], 14.0), 8.0, "the last key wraps to the first");
-        // Not exactly 15: the native cache rounds 1/dx before squaring it.
-        assert!((evaluate_loop(&c.curves[index(2)], 7.0) - 15.0).abs() < 1e-5, "flat tangents: the midpoint");
-        assert_eq!(evaluate_loop(&c.curves[index(8)], 12.0), -35.0);
-        assert!(c.curves[index(1)].is_empty(), "absent biome");
     }
 }

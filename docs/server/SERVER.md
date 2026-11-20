@@ -480,14 +480,23 @@ Values are not compared: the reference player is dead and fake (no persistantDat
 
 ## Tests
 
-`cargo test -p rsf-server` — unit tests through a headless harness (`src/tests/harness.rs`: feed
+Every rsf-server test lives under `tests/`, none in `src/`: the lib has `test = false`, so an edit
+compiles the lib once, shared by `build` and `test`, plus the small test crates. Run them with
+`cargo test --profile sim --no-default-features -p rsf-server` (without `steam` the lib is the same
+unit as replay's). `tests/server/` is one target: `tests/server/tests/` holds the harness tests,
+whose `crate::<module>` paths reach the lib through `main.rs`'s `use rsf_server::*`, and
+`tests/server/unit/<a>_<b>.rs` holds the unit tests of `src/<a>/<b>.rs`. A test reaches the lib only
+through `pub` items, so a new test makes what it needs `pub`; never add `#[cfg(test)]` to the lib.
+Filter: `--test server <name>`.
+
+`tests/server/tests/` — tests through a headless harness (`harness.rs`: feed
 `NetEvent`s at explicit times, decode the `NetCommand`s) per system: handshake, join order and
 owner snapshot, client RPCs, visibility, movement/broadcast rate/group switch, disconnect/kick/shutdown/timeout,
 world (load, height, checksum, spawn, World batching), schedule. Plus `tests/loopback.rs`: the
 real `RunningServer` on 127.0.0.1:0 and a raw rsf-raknet client doing the handshake, and
 `tests/two_clients.rs` (the M1 CI test, ~4 s): two DevAuth rsf-clients join, wake, A walks 5 m,
 each sees the other's player and B sees A's EntityPositions move.
-`cargo test -p rsf-server -- --ignored` adds the vanilla map and vanilla snapshot checks (need
+`-- --ignored` adds the vanilla map and vanilla snapshot checks (need
 `out/`). Vanilla parity of a whole join: `pwsh -File tools/capdiff-run.ps1` (docs/net/CAPDIFF.md).
 
 ## Open questions

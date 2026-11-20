@@ -51,6 +51,20 @@ namespace Rsf.Tap
             };
             probes.Call = a => a.ReplyWith(ProbeTap.Rearm(a.GetString(0)));
             Add(probes);
+            var flush = new ConsoleSystem.Command
+            {
+                Name = "flush", Parent = "rsf", FullName = "rsf.flush", ServerAdmin = true,
+                Description = "Flush the live tap/coverage/rand/probe/watch streams now (botfarm, before slicing a window)",
+            };
+            flush.Call = a => { TapMod.FlushStreams(); a.ReplyWith("rsf.flush done"); };
+            Add(flush);
+            var postload = new ConsoleSystem.Command
+            {
+                Name = "postload", Parent = "rsf", FullName = "rsf.postload", ServerAdmin = true,
+                Description = "Count the loaded save's post-load work still pending (botfarm boot; tools/tap/src/PostLoad.cs)",
+            };
+            postload.Call = a => a.ReplyWith("rsf.postload " + PostLoad.Pending());
+            Add(postload);
             Scenario.Register(Add);
         }
 

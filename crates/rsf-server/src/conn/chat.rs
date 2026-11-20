@@ -126,11 +126,3 @@ pub fn escape_rich_text(s: &str) -> String {
         .replace('>', "\u{200b}>")
         .replace('\\', "\\\u{200b}")
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn rich_text_is_escaped_with_zero_width_spaces() {
-        assert_eq!(super::escape_rich_text("<b>a\\"), "<\u{200b}b\u{200b}>a\\\u{200b}");
-    }
-}

@@ -11,7 +11,7 @@ use crate::truth::livestock::LivestockFields;
 const SLEEPING: u8 = 1;
 const GRAZING: u8 = 2;
 const TROUGH: u8 = 4;
-const DRINKING: u8 = 8;
+pub const DRINKING: u8 = 8;
 
 /// port: MonumentBlocker.DecayTick — the grace timer only: the decay hit past
 /// `DecayGracePeriodMinutes` (720 min) is not ported.
@@ -75,20 +75,5 @@ pub fn tick_needs(needs: &mut Needs, f: &LivestockFields, tick: &Tick, dt: f32) 
         && let Some((value, _)) = needs.get_mut(2)
     {
         *value = mathf::move_towards(*value, 1.0, f.hydration_fill_rate * dt);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_need_decays_by_the_elapsed_period_when_its_countdown_runs_out() {
-        let f = crate::truth::livestock::parse(&serde_json::json!({}), &["LivestockAnimal".into()]).unwrap();
-        let mut needs = vec![(1.0, 0.5), (0.7, 3.0), (0.9, 0.2)];
-        tick_needs(&mut needs, &f, &Tick::from(super::super::tick::TickData { flags: Some(DRINKING), ..Default::default() }), 1.0);
-        assert_eq!(needs[0], (1.0 - (f64::from(0.001f32) * 5.5) as f32, 5.0));
-        assert_eq!(needs[1], (0.7, 2.0));
-        assert_eq!(needs[2], (1.0, 5.0));
     }
 }

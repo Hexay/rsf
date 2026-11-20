@@ -165,7 +165,6 @@ pub fn is_invoking(world: &World, sender: Entity, method: &'static str) -> bool 
 
 /// The queued adds at this frame's time: a test step runs after the frame's `late_update`,
 /// vanilla's scenario step before it.
-#[cfg(test)]
 pub fn apply_adds_now(world: &mut World) {
     let time = crate::determinism::start::time(world);
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
