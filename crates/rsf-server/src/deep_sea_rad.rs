@@ -11,8 +11,8 @@ use crate::metabolism::radiation::{OwnedZones, Zone};
 use crate::truth::radiation::{RadiationVolume, Shape, tier_amount};
 
 /// The slabs' thickness and their per-axis falloff along it.
-const SLAB: f32 = 250.0;
-const SLAB_FALLOFF: f32 = 60.0;
+pub const SLAB: f32 = 250.0;
+pub const SLAB_FALLOFF: f32 = 60.0;
 
 // The `TriggerBase.UseExcludeLayers` server var: off by default, and ours has no exclude masks.
 crate::probe::inventory::submit! {
@@ -32,7 +32,7 @@ pub struct RadVolumes {
 
 /// `CreateRadiationVolume`: a box trigger on the manager's transform, `BypassArmor`, per-axis
 /// falloff 60 along a 250 m side; `RadiationAmountOverride` 0 = the default tier (LOW).
-fn volume(manager: &crate::entity::Transform, center: [f32; 3], size: [f32; 3]) -> Zone {
+pub fn volume(manager: &crate::entity::Transform, center: [f32; 3], size: [f32; 3]) -> Zone {
     let per_axis = size.map(|s| if s == SLAB { SLAB_FALLOFF } else { 0.0 });
     let v = RadiationVolume {
         amount: tier_amount("LOW"),
@@ -101,20 +101,4 @@ fn publish(world: &mut World, e: Entity) {
         zones.push(w);
     }
     world.get_resource_or_insert_with(OwnedZones::default).0.insert(e, zones);
-}
-
-#[cfg(test)]
-mod tests {
-    use rsf_physics::Quat;
-
-    use super::*;
-
-    #[test]
-    fn a_slab_falls_off_only_along_its_thin_side() {
-        let tf = crate::entity::Transform::default();
-        let z = volume(&tf, [2000.0, 0.0, 0.0], [SLAB, SIZE, SIZE]);
-        assert_eq!(z.v.per_axis, Some([SLAB_FALLOFF, 0.0, 0.0]));
-        assert_eq!(volume(&tf, [0.0; 3], [SIZE; 3]).v.per_axis, Some([0.0; 3]));
-        assert_eq!(z.rotation, Quat::IDENTITY);
-    }
 }
