@@ -160,6 +160,7 @@ fn boot_world(world: &mut World, fresh: bool) {
         crate::spawn_group::tick::initial_spawn(world);
         super::important::create_important_entities(world);
         super::boot_queue::phase_queued_repeats(world);
+        crate::entity::invoke_fixed::phase_queued(world);
     }
 }
 
@@ -203,6 +204,7 @@ fn continue_ids_after(world: &mut World, uid: u64) {
 pub fn install_start_invokes(world: &mut World) {
     let h = start_invokes(world);
     world.insert_resource(h);
+    crate::entity::invoke_fixed::install_start(world);
     crate::io::fuse::hand_decay_to_lockstep(world);
     crate::deployable::display::hand_install_to_lockstep(world);
     crate::deep_sea::hand_tick_to_lockstep(world);

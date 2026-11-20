@@ -2,13 +2,14 @@
 //! repeating invokes in registration order, swap-removed, run in `LateUpdate` with each repeat's
 //! `Random.Range(-random, random)` jitter drawn from the shared stream. Holds the invokes
 //! `determinism::start` registers; `entity::invoke` keeps ours' own one-shots. Actions ours has
-//! not ported are cadence only: their jitter draws, nothing else.
+//! not ported are cadence only: their jitter draws, nothing else. The tick: `super::invoke_tick`;
+//! `InvokeHandlerFixedTime`'s list is the same type (`super::invoke_fixed`).
 
 use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
 
-use crate::determinism::census::{DO_TICK, InvokeOrder, census_key};
+pub use super::invoke_tick::reschedule;
 
 /// `InvokeAction`'s identity: its sender and method (vanilla `Type.Method`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -29,13 +30,13 @@ pub struct InvokeAction {
 
 /// `ListHashSet<InvokeAction>`: insertion order, swap-remove.
 #[derive(Debug, Default)]
-struct ListSet {
+pub(super) struct ListSet {
     vals: Vec<InvokeAction>,
     idx: HashMap<Key, usize>,
 }
 
 impl ListSet {
-    fn contains(&self, k: Key) -> bool {
+    pub(super) fn contains(&self, k: Key) -> bool {
         self.idx.contains_key(&k)
     }
 
@@ -63,12 +64,12 @@ impl ListSet {
 #[derive(Resource, Debug, Default)]
 pub struct InvokeHandler {
     /// `curList`: the actions and their due times, index-aligned.
-    keys: Vec<InvokeAction>,
-    dues: Vec<f32>,
+    pub(super) keys: Vec<InvokeAction>,
+    pub(super) dues: Vec<f32>,
     idx: HashMap<Key, usize>,
     add: ListSet,
-    del: ListSet,
-    null_index: usize,
+    pub(super) del: ListSet,
+    pub(super) null_index: usize,
 }
 
 impl InvokeHandler {
@@ -108,7 +109,7 @@ impl InvokeHandler {
 
     #[crate::probe::hit]
     /// port: InvokeHandlerBase.ApplyAdds
-    fn apply_adds(&mut self, time: f32) {
+    pub(super) fn apply_adds(&mut self, time: f32) {
         for a in std::mem::take(&mut self.add.vals) {
             self.insert(a, time + a.initial);
         }
@@ -117,7 +118,7 @@ impl InvokeHandler {
 
     #[crate::probe::hit]
     /// port: InvokeHandlerBase.ApplyRemoves
-    fn apply_removes(&mut self) {
+    pub(super) fn apply_removes(&mut self) {
         for a in std::mem::take(&mut self.del.vals) {
             self.remove(a.key);
         }
@@ -139,6 +140,11 @@ impl InvokeHandler {
 
     pub fn len(&self) -> usize {
         self.keys.len()
+    }
+
+    /// The listed action of `k`, if any.
+    pub fn listed(&self, k: Key) -> Option<InvokeAction> {
+        self.idx.get(&k).map(|&i| self.keys[i])
     }
 
     /// port: InvokeHandlerBase.IsInvoking — listed or queued to be, and not queued for removal.
@@ -170,7 +176,7 @@ pub fn cancel_invoke(world: &mut World, sender: Entity, method: &'static str) {
     let Some(mut h) = world.get_resource_mut::<InvokeHandler>() else {
         return crate::determinism::boot_queue::cancel(world, sender, method);
     };
-    if let Some(a) = h.idx.get(&Key { sender, method }).map(|&i| h.keys[i]) {
+    if let Some(a) = h.listed(Key { sender, method }) {
         h.queue_remove(a);
     }
 }
@@ -180,116 +186,12 @@ pub fn is_invoking(world: &World, sender: Entity, method: &'static str) -> bool 
     world.get_resource::<InvokeHandler>().is_some_and(|h| h.is_invoking(sender, method))
 }
 
-/// The queued adds at this frame's time: a test step runs after the frame's `late_update`,
-/// vanilla's scenario step before it.
+/// The queued adds at this frame's time (both handlers): a test step runs after the frame's
+/// `late_update`, vanilla's scenario step before it.
 pub fn apply_adds_now(world: &mut World) {
     let time = crate::determinism::start::time(world);
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
         h.apply_adds(time);
     }
-}
-
-#[crate::probe::hit]
-/// port: InvokeHandlerBase.LateUpdate
-pub fn late_update(world: &mut World) {
-    if !world.contains_resource::<InvokeHandler>() {
-        return;
-    }
-    let time = crate::determinism::start::time(world);
-    let mut h = world.resource_mut::<InvokeHandler>();
-    h.apply_removes();
-    h.apply_adds(time);
-    do_tick(world, time);
-    remove_expired(world);
-    let mut h = world.resource_mut::<InvokeHandler>();
-    h.apply_removes();
-    h.apply_adds(time);
-}
-
-#[crate::probe::hit]
-/// port: InvokeHandlerBase.DoTick — adds and removes are queued meanwhile, so the list holds.
-fn do_tick(world: &mut World, time: f32) {
-    if world.contains_resource::<crate::npc::poses::TickPoses>() {
-        let h = world.resource::<InvokeHandler>();
-        let due: Vec<Entity> = h.keys.iter().zip(&h.dues).filter(|(a, d)| a.key.method == crate::npc::poses::NPT && time >= **d).map(|(a, _)| a.key.sender).collect();
-        crate::npc::poses::record_due(world, &due);
-    }
-    for i in visit_order(world) {
-        let h = world.resource::<InvokeHandler>();
-        let (a, due) = (h.keys[i], h.dues[i]);
-        // NaN due (a NaN initial or a 0 repeat) runs every frame
-        if time < due {
-            continue;
-        }
-        let alive = world.get_entity(a.key.sender).is_ok();
-        if !alive || world.resource::<InvokeHandler>().del.contains(a.key) {
-            world.resource_mut::<InvokeHandler>().queue_remove(a);
-            continue;
-        }
-        if a.repeat >= 0.0 {
-            let mut next = reschedule(time, due, a.repeat);
-            if a.random > 0.0 {
-                next += match crate::rand::jitter::pinned(world, a.key.method, a.id, a.random) {
-                    Some(v) => v,
-                    None => {
-                        let key = census_key(world, a.key.method, a.key.sender, a.id);
-                        crate::rand::keyed_range(world, DO_TICK, &key, -a.random, a.random)
-                    }
-                };
-                tracing::trace!(target: "rsf_server::invoke", "invoke jitter {} {} t {time} due {due} next {next}", a.key.method, a.id);
-            }
-            world.resource_mut::<InvokeHandler>().dues[i] = next;
-        } else {
-            world.resource_mut::<InvokeHandler>().queue_remove(a);
-        }
-        super::invoke_actions::run(world, a);
-    }
-}
-
-/// The list in order; with a census [`InvokeOrder`], the slots of the invokes vanilla ran this
-/// frame take them in vanilla's list order (ours' list lacks vanilla's other invokes, so its
-/// swap-removes differ).
-fn visit_order(world: &World) -> Vec<usize> {
-    let h = world.resource::<InvokeHandler>();
-    let mut order: Vec<usize> = (0..h.len()).collect();
-    let (Some(o), Some(s)) = (world.get_resource::<InvokeOrder>(), world.get_resource::<crate::rand::shared::Shared>()) else { return order };
-    let f = world.resource::<crate::sim::SimTime>().frame as i64 - s.start as i64;
-    let Some(pos) = o.0.get(&f) else { return order };
-    let at = |i: usize| pos.get(&census_key(world, h.keys[i].key.method, h.keys[i].key.sender, h.keys[i].id)).copied();
-    let slots: Vec<usize> = order.iter().copied().filter(|&i| at(i).is_some()).collect();
-    let mut known = slots.clone();
-    known.sort_by_key(|&i| at(i));
-    for (slot, i) in slots.into_iter().zip(known) {
-        order[slot] = i;
-    }
-    order
-}
-
-/// DoTick's next due before the jitter: `time + repeat - (time - due) % repeat`. Gotcha: vanilla's
-/// Mono evaluates that sum in double and rounds once (checked against det-invokes dues).
-pub fn reschedule(time: f32, due: f32, repeat: f32) -> f32 {
-    let late = time - due;
-    (f64::from(time) + f64::from(repeat) - f64::from(late % repeat)) as f32
-}
-
-#[crate::probe::hit]
-/// port: InvokeHandlerBase.RemoveExpired — 50 senders a frame checked for death.
-fn remove_expired(world: &mut World) {
-    let h = world.resource::<InvokeHandler>();
-    let count = h.len();
-    let mut at = if h.null_index >= count { 0 } else { h.null_index };
-    let end = (at + 50).min(count);
-    let mut dead = Vec::new();
-    while at < end {
-        let a = world.resource::<InvokeHandler>().keys[at];
-        if world.get_entity(a.key.sender).is_err() {
-            dead.push(a);
-        }
-        at += 1;
-    }
-    let mut h = world.resource_mut::<InvokeHandler>();
-    h.null_index = at;
-    for a in dead {
-        h.queue_remove(a);
-    }
+    super::invoke_fixed::apply_adds_now(world);
 }
