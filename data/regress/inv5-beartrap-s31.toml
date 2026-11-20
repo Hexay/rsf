@@ -23,11 +23,11 @@ console = false
 "window.sav" = "b887bbcea6b30024a86c0d02ec97b600d303053a92d515a7b0110fbb191ee2fa"
 
 [expect]
-max_differ = 55
+max_differ = 41
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 127
+max_state_diffs = 118
 absent = [
     "ConsoleCommand extra position generic_world @ -: -",
     "ConsoleCommand extra position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -62,35 +62,41 @@ absent = [
     "rpc sv_requestfile missing rpc client_batteringramupdate @ homing_missile_launcher.entity: player hurt: #.# type # health #.# [player #]",
     "rpc unlocksign missing rpc client_batteringramupdate @ goldframe.large: PhotoFrame.UnLockSign: CanUnlockSign",
     "rpc updatesign missing effect batteringram_debris_effect @ goldframe.large: -",
+    "ConsoleCommand extra destroy lock.code @ -: -",
+    "ConsoleCommand extra destroy lock.key @ -: -",
+    "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ minigun.entity: -",
+    "rpc rpc_pickupstart missing rpc updateditemcontainer @ snowmobile: -",
+    "rpc rpc_requestflag missing position generic_world @ metal_detector.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: -",
+    "rpc server_removepointofinterest missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy fuel_storage @ -: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — PTboat.prefab: (#.#,#.#,-#.#) capsule [#:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:#]; (#.#,#.#,-#.#) capsule [#:#]; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok",
-    "ConsoleCommand extra destroy lock.code @ -: -",
-    "ConsoleCommand extra destroy lock.key @ -: -",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy cupboard.tool.shockbyte.deployed @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing effect batteringram_debris_effect @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect confetticannon blast @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: RPC # rejected: MaxDistance(#)",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn murderer_corpse @ -: player hurt: #.# type # health #.# [player #]",
     "rpc addauthorize missing console gametip.showtoast_translated @ cupboard.tool.shockbyte.deployed: -",
     "rpc assigntofriend missing rpc client_receiveaimdir @ autoturret_deployed: -",
     "rpc blast missing update @ confetticannon.deployed: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ minigun.entity: -",
     "rpc broadcastsignalfromclient missing spawn murderer_corpse @ mlrs.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc clentitythrow missing rpc rpc_triggeralarm @ jackhammer.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: RPC # rejected: MaxDistance(#)",
@@ -99,16 +105,11 @@ causes = [
     "rpc rpc_createkey missing effect confetticannon blast @ lock.key: -",
     "rpc rpc_openloot missing rpc client_setjustattacked @ fuel_storage_attackheli: DoDemolish rejected: CanDemolish",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ cupboard.tool.shockbyte.deployed: Door.Server_NotifyWoundedClose: IsVisible(#.#)",
-    "rpc rpc_pickupstart missing rpc updateditemcontainer @ snowmobile: -",
     "rpc rpc_reqforceswapseat missing effect confetticannon blast @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_requestflag missing position generic_world @ metal_detector.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
-    "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount missing rpc forcepositionto @ snowmobile: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_notifywoundedclose missing destroy cupboard.tool.shockbyte.deployed @ door.hinged.industrial_a_c: Door.Server_NotifyWoundedClose: IsVisible(#.#)",
-    "rpc server_removepointofinterest missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc serverfractionalreloadinsert missing rpc forceresetrotation @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",

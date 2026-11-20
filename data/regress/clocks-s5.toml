@@ -21,11 +21,11 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 50
+max_differ = 41
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 385
+max_state_diffs = 383
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra spawn calfmale @ bandage.entity: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
@@ -207,12 +207,18 @@ absent = [
     "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy @ -: -",
-]
-causes = [
-    "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (lr#.entity)",
+    "rpc moveitem missing effect lock.code.unlock @ -: -",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
+    "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
+]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra rpc onrespawninformation @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand missing console echo @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
@@ -220,7 +226,6 @@ causes = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (lr#.entity)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_changeskin @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -234,18 +239,15 @@ causes = [
     "rpc itemcmd extra console chat.add @ -: -",
     "rpc moveitem extra console chat.add @ -: -",
     "rpc moveitem extra console chat.add @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
-    "rpc moveitem missing effect lock.code.unlock @ -: -",
+    "rpc moveitem extra destroy rabbit @ -: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
     "rpc rpc_lead extra update @ calfmale: -",
     "rpc rpc_makebed extra console gametip.showtoast_translated @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_pickupstart extra rpc signalfromserverex @ easel.deployed: DismountPlayer: invalid dismount point, killing the player",
     "rpc rpc_pickupstart extra update @ calf: -",
     "rpc rpc_pickupstart extra update @ scraptransporthelicopter: -",
-    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
-    "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_addping missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
@@ -255,7 +257,6 @@ causes = [
     "rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_togglereverse missing destroy @ smallengine.deployed: -",
     "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
-    "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
 ]
 accepted = [
     "corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 828>819",

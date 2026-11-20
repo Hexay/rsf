@@ -23,11 +23,11 @@ console = false
 "window.sav" = "11b288003f85637193714607164ad868684bb6873b1ae5dd9176e77e2849cf33"
 
 [expect]
-max_differ = 17
+max_differ = 9
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 105
+max_state_diffs = 39
 absent = [
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
@@ -46,23 +46,23 @@ absent = [
     "rpc server_setlogo missing destroy @ clan_manager: -",
     "rpc sv_requestfile missing destroy pistol_revolver.entity @ bota_bag.entity: -",
     "rpc throwcontents missing spawn cactus-1 @ bota_bag.entity: -",
-]
-causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: eat → #: no corpse there",
-    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc moveitem missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc reload extra rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc reload missing destroy @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
-    "rpc rpc_pickupstart extra update @ cow: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
-    "rpc server_changerelationship extra rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_clearpointsofinterest missing destroy @ -: -",
     "rpc server_setlogo extra destroy @ clan_manager: -",
+]
+causes = [
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: eat → #: no corpse there",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
+    "rpc moveitem missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc reload extra rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc rpc_pickupstart extra update @ cow: RPC_PickupStart: MaxDistance(#)",
+    "rpc server_changerelationship extra rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc throwcontents extra spawn codelockedhackablecrate_ghostship @ bota_bag.entity: -",
     "rpc useother extra rpc signalfromserverex @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
 ]

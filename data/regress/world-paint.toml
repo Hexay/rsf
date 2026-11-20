@@ -21,11 +21,11 @@ console = false
 "window.sav" = "63ca71caf33f438ab05fc47170542bc0bf17c7557fefe297e560b5a136169389"
 
 [expect]
-max_differ = 51
+max_differ = 45
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 468
-max_state_diffs = 959
+max_state_diffs = 952
 absent = [
     "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -131,17 +131,21 @@ absent = [
     "ConsoleCommand missing spawn drone.storage @ -: -",
     "rpc dodrink missing update @ watergun.entity: -",
     "rpc stopfiring missing update @ watergun.entity: -",
-]
-causes = [
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing destroy generic_deploy @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+]
+causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: bite # → #: target not spawned",
+    "ConsoleCommand extra spawn slotmachinestorage @ -: -",
     "ConsoleCommand missing destroy calfmale @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
@@ -153,8 +157,6 @@ causes = [
     "rpc doplace missing effect handcuffs-break @ building_planner.entity: RPC_StartClimb: not mounted",
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc itemcmd missing destroy calfmale @ -: -",
-    "rpc moveitem missing destroy generic_deploy @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
-    "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc onprojectilericochet extra destroy calfmale @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectileupdate extra destroy calfmale @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -165,7 +167,6 @@ causes = [
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_setskinmode extra rpc client_setjustattacked @ vendingmachine.deployed: bite # → #: target not spawned",
     "rpc rpc_takelock missing destroy calfmale @ lock.code.a.pilot: -",
-    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc rpc_takelock missing rpc updateditemcontainer @ lock.code: -",
     "rpc rpc_wantsmount extra destroy calfmale @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc rpc_triggeralarm @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",

@@ -43,6 +43,13 @@ impl Report {
         s.push_str(&format!("== vectors: pass {p} fail {f} skip {k}\n"));
         s
     }
+
+    /// `{fn: {pass, fail, skip}}`: what `porttags select --vectors` reads (docs/net/REPLAY.md §
+    /// Selective gate).
+    pub fn status_json(&self) -> serde_json::Value {
+        let m = self.per_fn.iter().map(|(f, c)| (f.clone(), serde_json::json!({ "pass": c.pass, "fail": c.fail, "skip": c.skip })));
+        serde_json::Value::Object(m.collect())
+    }
 }
 
 /// Every vector of every `<fn>.jsonl` under `dir` (recursively), files in name order.

@@ -87,6 +87,7 @@ mod item_physics;
 mod item_physics_hunt;
 mod item_physics_vanilla;
 mod io_world;
+mod io_hopper;
 mod event_world;
 mod event_world_compare;
 mod npc_world;

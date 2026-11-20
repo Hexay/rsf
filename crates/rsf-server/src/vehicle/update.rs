@@ -115,10 +115,14 @@ fn horse_stamina(world: &World, e: Entity) -> (f32, f32) {
         .map_or((10.0, 10.0), |h| (h.stamina, h.max_stamina))
 }
 
-/// port: BatteringRam.UpdateClients, Bike.UpdateClients, Snowmobile.UpdateClients,
-/// BaseSubmarine.UpdateClients, ModularCar.UpdateClients, DiverPropulsionVehicle.SendClientUpdate,
-/// RidableHorse.UpdateClients — the ram's always, a horse's while ridden (`IsLeading` is not
+/// port: BatteringRam.UpdateClients — the ram's always, a horse's while ridden (`IsLeading` is not
 /// ported), the others' only with a driver (a mounted rider for the DPV).
+/// port: Bike.UpdateClients
+/// port: Snowmobile.UpdateClients
+/// port: BaseSubmarine.UpdateClients
+/// port: ModularCar.UpdateClients
+/// port: DiverPropulsionVehicle.SendClientUpdate
+/// port: RidableHorse.UpdateClients
 #[crate::probe::hit]
 pub fn update_clients(world: &mut World, e: Entity) {
     update_clients_forced(world, e, false);
