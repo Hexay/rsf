@@ -53,10 +53,12 @@ pub fn load_kind(world: &World, e: Entity, kind: &mut Kind) {
 }
 
 /// port: ContainerIOEntity.PostServerLoad — Open off (an update if it was set). The inventory's
-/// `GiveUID` is the loader's (`persist::load::register_uids`). Not on a replay's live snapshot.
+/// `GiveUID` is the loader's (`persist::load::register_uids`). Not on a replay's live snapshot
+/// nor a vector's pre save (`live_save`).
 #[crate::probe::hit]
 pub fn post_server_load(world: &mut World, e: Entity) {
-    if ctx::is(world, e, "ContainerIOEntity") && !crate::persist::live_snapshot(world) {
+    let live = crate::persist::live_snapshot(world) || world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    if ctx::is(world, e, "ContainerIOEntity") && !live {
         ctx::set(world, e, crate::base::flags::OPEN, false);
     }
 }

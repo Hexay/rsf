@@ -15,6 +15,7 @@ pub mod pins;
 pub mod poses;
 pub mod scenario;
 pub mod sci2;
+pub mod shopkeeper;
 pub mod shots;
 pub mod spawn;
 pub mod talking;

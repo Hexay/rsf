@@ -11,13 +11,21 @@ use crate::entity::inventory::PlayerInventory;
 #[derive(Component, Debug, Clone, Copy)]
 pub struct ActionPlayer(pub Entity);
 
-/// port: NPCTalking.OnConversationAction — TODO "openvending" (`InvisibleVendingMachine`'s
-/// open: `KeeperLookAt`, the Talk shop event, its loot panel); ours takes vanilla's no-machine
-/// path. Every other conversing player gets the other-player-invoked node; a player short of
-/// scrap the too-poor node; else the cost is used from the stacks in find order and the
-/// message broadcast with the player as `lastActionPlayer`.
+/// port: NPCTalking.OnConversationAction — "openvending" within 5 m of a shopkeeper with a
+/// machine ends the conversation and opens its customer panel. Otherwise every other conversing
+/// player gets the other-player-invoked node; a player short of scrap the too-poor node; else
+/// the cost is used from the stacks in find order and the message broadcast with the player as
+/// `lastActionPlayer`.
 #[crate::probe::port(this = npc, player = player)]
 pub fn on_conversation_action(world: &mut World, npc: Entity, player: Entity, action: &str) {
+    if action == "openvending"
+        && let Some(vm) = crate::npc::shopkeeper::get_vending_machine(world, npc)
+        && (world_position(world, player) - world_position(world, npc)).length() < 5.0
+    {
+        super::force_end_conversation(world, npc, player);
+        crate::deployable::display::vending::open_for_shopkeeper(world, vm, player);
+        return;
+    }
     let Some(ra) = provider::result_actions(world, npc).into_iter().find(|a| a.action == action) else { return };
     super::cleanup_conversing_players(world, npc);
     let Some(conv) = provider::conversation_for(world, npc) else { return };
@@ -51,4 +59,8 @@ fn scrap_stacks(world: &World, player: Entity) -> Vec<(u64, i32)> {
     let uids = crate::guns::ammo::find_items_by_itemid(world, player, id);
     let Some(inv) = world.get::<PlayerInventory>(player) else { return Vec::new() };
     uids.into_iter().filter_map(|u| inv.containers.find(u).map(|(c, i)| (u, inv.containers.0[c].items[i].amount))).collect()
+}
+
+fn world_position(world: &World, e: Entity) -> rsf_physics::Vec3 {
+    crate::entity::bounds::world_frame(world, e).0
 }

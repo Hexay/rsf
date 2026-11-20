@@ -1,0 +1,16 @@
+# Boat vendor "openvending" (vectors: data/vector-probes/server/vehicles-vendor3.toml).
+# World SEED=12345 SIZE=1000 (one boat_shopkeeper at (-3.1, 2.0, -223.6) and its InvisibleVendingMachine).
+# pa picks the intro's shop response (OnConversationAction "openvending" → ForceEndConversation,
+# InvisibleVendingMachine.PlayerOpenLoot: the Talk event), then stops looting (EndConvoBoughtNothing);
+# pb opens it from 6 m away (no machine path: the action falls through).
+# Capture: docs/net/PROBES.md § Vectors with SYSTEM=vehicles-vendor3 FRAMES=160.
+1 ai.think false
+32 rsf.spawnat pa assets/prefabs/player/player.prefab -3.5 2.1 -222.5 0
+32 rsf.spawnat pb assets/prefabs/player/player.prefab -3 2.1 -217.5 0
+50 rsf.talk @boat_shopkeeper pa ground
+50 rsf.talk @boat_shopkeeper pb ground
+60 rsf.talk @boat_shopkeeper pa begin
+60 rsf.talk @boat_shopkeeper pb begin
+70 rsf.talk @boat_shopkeeper pa respond 0 1
+72 rsf.talk @boat_shopkeeper pb respond 0 1
+100 rsf.call pa EndLooting

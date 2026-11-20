@@ -10,6 +10,10 @@ BaseEntity::syncPosition # network sync
 BasePlayer::ActivePlayerInd # index into activePlayerList
 BasePlayer::UserIDString # userID's cached string; userid is in the save
 state: NPCShopKeeper::invisibleVendingMachineRef* # in the save (shopKeeper.vendingRef)
+state: InvisibleVendingMachine::cachedShopKeeper* # in the save (npcVendingMachine.attachedNpc)
+state: VendingMachine::customerPanel # prefab constant ("vendingmachine.customer")
+state: VendingMachine::maxCurrencyVolume # prefab constant
+state: BasePlayer::viewAngles # an NPC's eyes are its transform.rotation (body_facing); a player's come from ticks
 NpcFireManager::fireGrid # spatial index of burning entities, rebuilt on flag change
 EntityRef*::* # a ref's cache; its holder records `<field>.uid`
 ConVar.Server::netcachesize # network cache sizing (SendNetworkUpdate)
