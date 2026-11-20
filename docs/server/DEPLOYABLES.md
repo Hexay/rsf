@@ -415,13 +415,25 @@ and a restored record, and keeps a `SignState` only after an edit (no archetype 
   sends no update; ours does not model stale save caches); IOEntity `ioEntity` slot names,
   StorageContainer `maxStackSize`, container uids, spawn height ulps (other layers). A
   subclass's own sync vars (OrnateFrame, ShutterFrame) follow EaselId: Save rewrites only its 8 bytes.
+- Sync vars (`signs/sync.rs`, server `deployable/signs/sync.rs`): EaselId (0), OrnateFrame
+  FrameText (1) / TextColour (2), ShutterFrame IsShutterOpen (1) — setters, `__GetWeaverID`,
+  Write/On/ReadAutoSave/AutoSave/AutoLoadSyncVars. The `Restored` `syncVars` bytes are both the
+  vars and `_autosaveBuffer` (grown only when short, so a shorter text keeps the old tail; ours
+  rewrites them at the setter, vanilla at the next save — differs only if two edits fall between
+  saves; a load drops the tail as vanilla's fresh buffer does). OrnateFrame.ServerInit queues
+  TextColour black; `RPC_ConfigureFrame` / `RPC_ToggleShutter` queue the packed send
+  (`entity::sync_vars`). ShutterFrame/FlagTogglePhotoFrame `spawnedIo` = the children.json IO
+  child, saved as `simpleUID` (`frame_io.rs`).
 - Uploads (Signage, PhotoFrame) take FileStorage's id, `rsf_deploy::file_storage::crc` (Ionic
   CRC32 of the bytes + type byte; equal to vanilla's saved ids, repro `io-neon-frames`).
 - Deferred: FileStorage's store (sv.files.db, `SendRequestedFile` answers, the Load pass that
   clears ids whose file is gone and unlocks), WantedPoster's JPG id, editHistory networked for restored Signage, rentable shop
   parents, FishMount.Save (`simpleInt` needs ItemModFishable), SkullTrophy.Save (network names of
   its item), HeadEntity/PaintedItemStorageEntity/Cassette, BoomBox.CurrentRadioIp, easels,
-  neon animation (power-driven frame loop), `AdminsCanAlwaysUpdateSigns` as a convar.
+  neon animation (power-driven frame loop), `AdminsCanAlwaysUpdateSigns` as a convar,
+  `EntityFlag_ToggleNotify` (the IO child's flag → ShutterFrame.OnFlagToggled /
+  FlagTogglePhotoFrame flags: ported in rsf-deploy, not wired), DoServerDestroy/RemoveFromEasel
+  (needs the easel's `paintable`), PartyBalloon's sync vars.
 
 ## Vending (`crates/rsf-deploy` `vending`)
 

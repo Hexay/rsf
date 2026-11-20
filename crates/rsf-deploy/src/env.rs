@@ -17,6 +17,9 @@ pub trait Env {
         false
     }
 
+    /// `BaseEntity.QueueSyncVar(nameID)` on the port's entity (the packed send 0.0333 s later).
+    fn queue_sync_var(&mut self, _id: u8) {}
+
     fn trace(&mut self) -> Option<&mut Trace> {
         None
     }

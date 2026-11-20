@@ -1,0 +1,48 @@
+# deploy1 handover — small deployable families
+
+Branch `fix-deploy1` (worktree /srv/agents/work/rf-deploy1). Order: signs, doors, farming, vending,
+racks, traps, ovens (task brief). Queue: `rsre queue 26139947 <system> --repo <worktree>`
+(`DOTNET_ROLL_FORWARD=Major`); without `--repo` it scans the main checkout.
+
+## Done
+
+### Signs (checkpoint 1)
+- `rsf-deploy/src/signs/sync.rs`: sync vars of Signage/PhotoFrame (EaselId 0), OrnateFrame
+  (FrameText 1, TextColour 2), ShutterFrame (IsShutterOpen 1): setters, `__GetWeaverID`,
+  WriteSyncVar (+ base), Write/ReadAutoSaveSyncVars, AutoSave/AutoLoadSyncVars, OnSyncVar,
+  OrnateFrame.ServerInit/SetFrameText/SetTextColour, ShutterFrame.RPC_ToggleShutter/OnFlagToggled.
+  `Env::queue_sync_var` = BaseEntity.QueueSyncVar.
+- `content.rs`: Signage/CarvablePumpkin.ServerInit, Signage.PostInitShared.
+- Server: `deployable/signs/sync.rs` (Restored `syncVars` = vars + `_autosaveBuffer`, layouts,
+  `edit` → `entity::sync_vars::queue`), `frame_io.rs` (SpawnIOEnt link via children::spawn_for,
+  ShutterFrame/FlagTogglePhotoFrame.Save simpleUID), `decor.rs` SkullTrophy.Save,
+  RPC_ConfigureFrame now sets the vars, RPC_ToggleShutter routed.
+- Tag hygiene: rsre reads only the first `/// port:` token per line — `A / B / C` tags counted
+  only A. Split into one line per class (signs). Other families likely have the same (farming:
+  `GrowableEntity.Save (+ GrowableGenes.Save)`): check before porting anything.
+- Vectors: data/scenarios/signs.txt (+ ornate/scrap/light-up frames), data/vector-probes/signs.toml
+  (sync var probes); capture `v.sh signs 800` (clone 26139947-deploy1, port 29840,
+  TAP_BIN out/deploy1/tap-bin). rsf-deploy vectors 951 pass / 0 fail (signs 114).
+- Regress (filtered, -j 2): building-demolish-s1 168, build2-portal 46, alloweditems-crateuid-s7
+  50, attacked-fireball 36, clocks-s5 52, inventory-openlootpanel 168, siege-wire-s4 89,
+  netvis-reconnect 72, ai5-roam 0 — all at their ceilings, none moved.
+
+## Deferred (signs)
+- `EntityFlag_ToggleNotify` wiring (IO child flag → OnFlagToggled; FlagTogglePhotoFrame flags):
+  needs a hook on the child's network update with the component's flag mask; ~1 file.
+- DoServerDestroy/RemoveFromEasel/get_parentEasel: needs EaselDeployable `paintable` (easels
+  unmodelled). FishMount.Save: `currentFishItemIndex` needs ItemModFishable data (truth dump).
+- `_autosaveBuffer` grows at the setter in ours, at the next save in vanilla: differs only when
+  two edits fall between saves (stale tail bytes).
+- PartyBalloon.RPC_ConfigureBalloon sync vars (not in the census).
+
+## Files read (facts)
+- out/decomp/…/Signage.cs:30-130 (EaselId setter/QueueSyncVar), :470-560 (ServerInit, Save,
+  DoServerDestroy), :680-790 (sync var methods; ShouldInvalidateCache id 0 true).
+- OrnateFrame.cs:128-304 (ServerInit TextColour black; vars 1/2); ShutterFrame.cs:140-304
+  (SpawnIOEnt !isLoadingSave, var 1); FlagTogglePhotoFrame.cs (SpawnIOEnt, Save simpleUID).
+- BaseEntity.cs:3723-3830 (QueueSyncVar → WarmupSyncVars Invoke 0.0333, packed send),
+  :4941 (AutoSaveSyncVars when baseEntity), :5070 (AutoLoadSyncVars); SaveRestore.cs:231-262
+  (Spawn before Load on load). ExactArrayPool.cs (exact sizes). NetworkWriteEx.cs (WriteObject
+  encodings); Facepunch.Network NetWrite.cs:232-400, NetRead.cs:151-393.
+- SkullTrophy.cs:44-62 (network-only names), Item.cs:437 (GetName).
