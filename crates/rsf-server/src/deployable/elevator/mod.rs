@@ -4,8 +4,10 @@
 //! § Elevator.
 
 pub mod colliders;
+mod fields;
 pub mod lift;
 mod links;
+pub mod static_load;
 pub mod statics;
 pub mod triggers;
 
@@ -85,7 +87,7 @@ fn is_powered(world: &World, e: Entity) -> bool {
 /// below this one, less one metre.
 #[crate::probe::hit]
 pub fn floor_position(world: &World, e: Entity, target: i32) -> Vec3 {
-    if statics::is_static(world, e) {
+    if static_load::is(world, e) {
         return statics::floor_position(world, e, target);
     }
     let height = match field_f32(world, e, "FloorHeightOverride", 0.0) {
@@ -237,10 +239,14 @@ pub fn on_kill(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let r = world.get::<crate::persist::load::SavedRecord>(e).map(|r| r.0.clone());
-    if let Some(m) = r.as_ref().and_then(|r| r.elevator.as_ref()).filter(|_| is(world, e)) {
+    let statik = static_load::is(world, e);
+    if let Some(m) = r.as_ref().and_then(|r| r.elevator.as_ref()).filter(|_| statik || is(world, e)) {
         let lift = (m.spawned_lift.0 != 0).then_some(NetId(m.spawned_lift.0));
         world.entity_mut(e).insert(Elevator { floor: m.floor, lift });
         crate::base::flags::set_local(world, e, BUSY, false);
+        if statik {
+            static_load::load(world, e, m);
+        }
     }
     if let Some(m) = r.as_ref().and_then(|r| r.elevator_lift.as_ref()) {
         world.entity_mut(e).insert(Lift { owner: NetId(m.owner.0) });
@@ -255,10 +261,15 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// port: ElevatorLift.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
-    if is(world, e) {
+    let statik = static_load::is(world, e);
+    if statik || is(world, e) {
         let s = state(world, e);
         let lift = rsf_proto::generated::global::NetworkableId(s.lift.map_or(0, |n| n.0));
-        msg.elevator = Some(Box::new(ProtoElevator { floor: s.floor, spawned_lift: lift, ..Default::default() }));
+        let mut m = ProtoElevator { floor: s.floor, spawned_lift: lift, ..Default::default() };
+        if statik {
+            static_load::save(world, e, &mut m);
+        }
+        msg.elevator = Some(Box::new(m));
     }
     if let Some(l) = world.get::<Lift>(e) {
         let mut m = ProtoLift::default();

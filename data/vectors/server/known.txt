@@ -194,6 +194,7 @@ BaseNetworkableEx.IsValid cap-turret-target#41462 # T9
 BaseNetworkableEx.IsValid sentry-target#41465 # T9
 NPCAutoTurret.Ignore sentry-target#58169 # T8
 NPCAutoTurret.Ignore sentry-target#63457 # T8
+ElevatorStatic.UpdateFloorPositions elevator-static#11 # the top's floors are found by a physics trace, not by a field the probe walks, so the bench has none of them (pre is the top alone); vanilla numbers 1451, 1145
 # Vehicles V4 (divergence): a Parent seat's rider's disk save lacks ParentInfo (vanilla: the seat, local pose 0); ours' loader does not re-parent players (HandleMountedOnLoad unported)
 BaseMountable.EyePositionForPlayer server-vehicles-eyes#0 # V4
 BaseMountable.EyePositionForPlayer server-vehicles-eyes#3 # V4
