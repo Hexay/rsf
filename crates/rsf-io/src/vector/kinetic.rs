@@ -1,4 +1,5 @@
-//! Fields ↔ state for the kinetic classes (ProgressDoor, SlidingProgressDoor, WheelSwitch).
+//! Fields ↔ state for the kinetic classes (ProgressDoor, SlidingProgressDoor, WheelSwitch,
+//! WaterTreatmentWaterTank).
 
 use rsf_vectors::format::f32_val;
 use serde_json::{Map, Value};
@@ -35,6 +36,13 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) {
             w.rotate_progress = f(v, "rotateProgress").unwrap_or(0.0);
             w.kinetic_energy_per_sec = f(v, "kineticEnergyPerSec").unwrap_or(w.kinetic_energy_per_sec);
             w.rotator = v.get("rotatorPlayer").and_then(Value::as_u64);
+        }
+        Kind::Tank(x) => {
+            x.pressure = f(v, "__sync_Pressure").unwrap_or(0.0);
+            x.flow_rate_per_minute = f(v, "FlowRatePerMinute").unwrap_or(0.0);
+            // TimeSince's one field: the stamp
+            x.last_increase = f(v, "timeSinceLastPressureIncrease").unwrap_or(0.0);
+            x.latest_flow_rate = i(v, "latestFlowRate").unwrap_or(0);
         }
         _ => {}
     }
@@ -73,6 +81,12 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
             }
         }
         Kind::WheelSwitch(w) => put(m, "rotateProgress", f32_val(w.rotate_progress)),
+        Kind::Tank(x) => {
+            put(m, "__sync_Pressure", f32_val(x.pressure));
+            put(m, "FlowRatePerMinute", f32_val(x.flow_rate_per_minute));
+            put(m, "timeSinceLastPressureIncrease", f32_val(x.last_increase));
+            put(m, "latestFlowRate", x.latest_flow_rate);
+        }
         _ => {}
     }
 }

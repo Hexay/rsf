@@ -101,6 +101,7 @@ pub fn queue_sync_vars(io: &mut Io) {
     let synced = |k: &Kind| match k {
         Kind::Biofuel(x) => x.synced != 0,
         Kind::FlowRestrictor { gear: Some(g), .. } => g.synced != 0,
+        Kind::Tank(x) => x.synced,
         _ => false,
     };
     let ids: Vec<u64> = io.nodes.values().filter(|n| synced(&n.kind)).map(|n| n.id).collect();

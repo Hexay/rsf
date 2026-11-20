@@ -1,0 +1,36 @@
+# From `replay probes-gen --vectors tank --fns WaterTreatmentWaterTank.ServerInit,…set_Pressure,…DoServerDestroy`
+# (build 26139947), hand-edited: DoServerDestroy has no save mid-destroy, so it records the spawn
+# keys instead (as io-liquid's ContainerIOEntity.DoServerDestroy). docs/net/PROBES.md § Vectors.
+# Scenario data/scenarios/tank.txt; capture into data/vectors/server/tank (FRAMES=1200).
+
+[[probe]]
+fn = "WaterTreatmentWaterTank.ServerInit"
+save = true
+clock = true
+ret = true
+state = ["FlowRatePerMinute", "__sync_Pressure", "ensureOutputsUpdated", "lastPassthroughEnergy", "latestFlowRate", "timeSinceLastPressureIncrease", "transform.rotation"]
+graph = ["broadcaster.Tank", "children"]
+statics = ["IOEntity.infiniteIoPower", "WaterTreatmentFlowRateBroadcast.WaterTreatmentBroadcastFlowRate", "WaterTreatmentFlowRateBroadcast.forcedFlowRate", "WaterTreatmentWaterTank.maxFlowRatePerMinute", "WaterTreatmentWaterTank.maximumPressure", "WaterTreatmentWaterTank.pressureDecayPerMinute"]
+rng = true
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "WaterTreatmentWaterTank.set_Pressure"
+save = true
+clock = true
+ret = true
+state = ["__sync_Pressure", "transform.rotation"]
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "WaterTreatmentWaterTank.DoServerDestroy"
+clock = true
+ret = true
+state = ["prefabID", "IsDestroyed", "transform.position", "FlowRatePerMinute", "__sync_Pressure", "ensureOutputsUpdated", "ioType", "lastEnergy", "lastPassthroughEnergy", "latestFlowRate", "timeSinceLastPressureIncrease", "transform.rotation"]
+graph = ["broadcaster.Tank", "children"]
+statics = ["IOEntity.infiniteIoPower", "WaterTreatmentFlowRateBroadcast.WaterTreatmentBroadcastFlowRate", "WaterTreatmentFlowRateBroadcast.forcedFlowRate", "WaterTreatmentWaterTank.maxFlowRatePerMinute", "WaterTreatmentWaterTank.maximumPressure", "WaterTreatmentWaterTank.pressureDecayPerMinute"]
+invokes = true
+cap = 200
+
