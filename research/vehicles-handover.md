@@ -890,6 +890,11 @@ or through `task rsre -- xref`, never whole.
   Ours' `IsPlayerVisibleToUs` returns true for the same pair (trace recipe: § Open, vehicles47 rider pose). Check: which
   collider the probe's `ClosestPoint`/`IsVisibleSpecificLayers` hits there in a vanilla
   `rsf.call` raycast, then whether colliders5.bin / the child-collider bake holds it.
+- Root gap: bone poses for mounted seats. Vanilla animates the bones bone-parented seats hang
+  on (horse saddle, bikes, craneoperator bone 3042214834); ours keeps the static frame. Behind
+  known.txt V3 (bike seat eye), the skipped OverrideViewAngles (`rider_pose::face_anchor`) and
+  the eye guard in `entity/bounds_eyes.rs` (`world_mounted_position`: a bone-hung seat keeps
+  the old eye, an approximation). Posing the bones would retire all three.
 
 ## Probe recipe (short det capture, own clone)
 
