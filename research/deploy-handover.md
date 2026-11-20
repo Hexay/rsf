@@ -287,3 +287,15 @@ project: the partition solver, a group allocator and a subscription path beside 
   ClockTap `relations` is absent. Gap: no realtime, so `lastSeenTime` is ours'.
 - 46 entries use it (source has the probe fn, rand.jsonl no `relations`). building-demolish-s1
   differ 165 → 136; every mugshot pair count matches vanilla but bot3→bot1 (one extra first run).
+
+## Late group-switch pins (fix-deploy8)
+- bot3→bot1 extra mugshot: bot3's 5 s UpdateNetworkGroup invoke (scheduled at the respawn
+  ServerFall MovePosition, as in vanilla: repro r1 with TryScheduleUpdateNetworkGroup probes,
+  `out/deploy1/grp-probes.toml`, 0/54 differ) ran 5.00 s on; vanilla's 5.67 s on wall stamps:
+  Time.time lag, and hunt-1 has no `tt` to warp it. Occlusion admission not involved.
+- `group_pins::pinned_switch`: without `frame_origin`, a pinned switch up to half the invoke delay
+  late is the invoke's run, unless the player hadn't finished loading. s1 differ 136 → 129,
+  social-relationships-s2 241 → 231.
+- netvis-reconnect user 1 cause back (missing spawn generic_deploy): the late pin (+0.19 s) is
+  vanilla's switch (its Entities follow 0.07 s later), but ours sends nothing in the 0.26 s
+  before the kick; the old early switch hid ours' slow post-switch subscription.
