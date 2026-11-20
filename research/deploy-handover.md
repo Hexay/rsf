@@ -255,3 +255,25 @@ project: the partition solver, a group allocator and a subscription path beside 
   stickbones-load #0 and stickbones-open #6 are S3 (ulps); full run 720 pass, 235 known, 0 fail.
 - Test: base_door_groups `a_leaf_bone_follows_the_open_pose`. Regress 10 door entries 10/10.
 - Gap: while Busy a bone holds the target state's pose (vanilla sweeps it, the colliders' TODO).
+- Landed batch 147 (master 8945f84c).
+
+## Doors g: Busy sweep (fix-deploy6)
+- Scope finding: live, a flag change only sets the animator's Open bool; Unity's frames step it
+  (init alone snaps with Update(0)+Update(20)). So "pose t s into the swing" is the dump's
+  `Animator.Update(dt)` from the start snap; AnimationClip.SampleAnimation would skip the state
+  machine (transitions, the wood door's 0.2 s delay and 95° overshoot/settle).
+- truth `DoorSweepDump.cs` → out/truth-stage/deploy1/sweeps/doorsweeps.json (73 MB, 80 doors, dt
+  1/30, samples ≈ doorclips length + 1; full length: arctic garage open 547, NMS_hatch 583; a
+  3 s still exit, since small_ramp close idles 2.2 s first). Bake `--door-sweeps` → `.dswp` (RSFDSW01, 6.1 MB): 80
+  prefabs, 285 colliders paired, 1 unpaired (bankheist door.vault.static). Staged bake
+  out/physics-stage/deploy6/26139947: every other sidecar byte-identical; only `.dswp` new.
+- Server: `door_colliders::swing` (t = clip − (busy_until − now)), parts and bones blend the
+  samples; `door_model::tick` re-places a sweeping door's colliders and bone children every frame.
+  Without `.dswp` nothing changes.
+- Split for the 300-line rule: library/instantiate.rs (from mod.rs), bin/rsf-physics/report.rs.
+- Test `a_swinging_leaf_is_part_way_while_busy`; door regress 10 installed vs staged identical
+  No vector can check mid-swing (S1). Cost: `perf stat -e instructions:u`, installed → staged, +0.06–0.11%
+  (inv3-pickupeat, clocks2-warp, building-demolish); the earlier ~3 s wall gap was box contention.
+- Gaps: blend approximates the curves; closing from reversed open holds the target; Unity's
+  frame phase (animator after Update) not modelled; each sweep starts from the previous one's
+  leftover animator state (dump order open, close, reverse).

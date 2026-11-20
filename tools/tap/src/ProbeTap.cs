@@ -56,6 +56,8 @@ namespace Rsf.Tap
             public bool Skip;
             /// Not recorded; only ends the call's flight.
             public bool Silent;
+            /// `this`'s net id, 0 = none.
+            public ulong Ent;
         }
 
         private sealed class Budget
@@ -63,6 +65,8 @@ namespace Rsf.Tap
             public int Cap;
             public long Second = -1;
             public int Count;
+            /// `changes`: each entity's last written `ret` text; emptied at every rsf.mark (`Mark`).
+            public Dictionary<ulong, string> Last;
         }
 
         private const int This = -1, Missing = -2;
@@ -156,7 +160,7 @@ namespace Rsf.Tap
                 Field(sb, ref first, name, i == Missing ? null : i == This ? __instance : __args[i]);
             foreach (var (key, root, members) in b.Watch)
                 Field(sb, ref first, key, root == Missing ? null : ProbeValue.Walk(root == This ? __instance : __args[root], members, 1));
-            __state = new Call { Sb = sb, B = b };
+            __state = new Call { Sb = sb, B = b, Ent = owner?.net?.ID.Value ?? 0 };
             if (b.Vector != null)
             {
                 var pre = new StringBuilder(512);
@@ -214,6 +218,12 @@ namespace Rsf.Tap
             return __exception;
         }
 
+        /// At rsf.mark: a window's slice starts there, so each `changes` probe writes every entity's next call.
+        public static void Mark()
+        {
+            foreach (var b in Bounds.Values) b.Budget.Last?.Clear();
+        }
+
         private static void Finish(Call call, bool hasRet, object ret, bool threw)
         {
             if (call.B.Own != null) call.B.Own.N--;
@@ -231,7 +241,19 @@ namespace Rsf.Tap
             {
                 if (sb[sb.Length - 1] != '{') sb.Append(',');
                 sb.Append("\"ret\":");
+                var at = sb.Length;
                 ProbeValue.Append(sb, ret);
+                var last = call.B.Budget.Last;
+                if (last != null && call.Ent != 0)
+                {
+                    var text = sb.ToString(at, sb.Length - at);
+                    if (last.TryGetValue(call.Ent, out var prev) && prev == text)
+                    {
+                        _ticks += Stopwatch.GetTimestamp() - t0;
+                        return;
+                    }
+                    last[call.Ent] = text;
+                }
             }
             sb.Append('}');
             if (call.Pre != null)

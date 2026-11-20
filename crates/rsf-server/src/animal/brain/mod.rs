@@ -4,6 +4,7 @@
 //! vanilla: FSM tick, agent tick, then the montage clock. See docs/server/AI.md § Server.
 
 mod bite;
+pub mod boot_pose;
 mod convars;
 mod critter;
 mod death;

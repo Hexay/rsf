@@ -60,13 +60,22 @@ pub fn mark_io_dirty(io: &mut Io, id: u64) {
     })
 }
 
-/// The host's target / ammo state; a change while powered runs `MarkIODirty` (SetTarget's and
-/// the inventory callback's).
-pub fn set_state(io: &mut Io, id: u64, has_target: bool, ammo: Option<i32>) {
+/// The host's ammo state; a change while powered runs `MarkIODirty` (the inventory callback's).
+pub fn set_ammo(io: &mut Io, id: u64, ammo: Option<i32>) {
     let x = sam_mut(io, id);
-    let changed = x.has_target != has_target || x.ammo != ammo;
-    (x.has_target, x.ammo) = (has_target, ammo);
+    let changed = x.ammo != ammo;
+    x.ammo = ammo;
     if changed && is_powered(io, id) {
+        mark_io_dirty(io, id);
+    }
+}
+
+/// SetTarget's half: `currentTarget` set or not; a change runs `MarkIODirty`.
+pub fn set_has_target(io: &mut Io, id: u64, has_target: bool) {
+    let x = sam_mut(io, id);
+    let changed = x.has_target != has_target;
+    x.has_target = has_target;
+    if changed {
         mark_io_dirty(io, id);
     }
 }

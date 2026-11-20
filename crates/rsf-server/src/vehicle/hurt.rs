@@ -278,6 +278,9 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
 /// port: GroundVehicle.GetSpeed — the pinned body's velocity along its forward.
 #[crate::probe::hit]
 pub fn speed(world: &World, e: Entity) -> f32 {
+    if let Some(v) = super::track_pins::pinned_speed(world, e) {
+        return v;
+    }
     let Some(v) = world.get::<Track>(e).and_then(Track::velocity) else { return 0.0 };
     let fwd = rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
     v.dot(fwd)

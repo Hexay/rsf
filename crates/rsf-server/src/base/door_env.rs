@@ -35,7 +35,7 @@ fn timer(method: &str) -> Option<DisplayTimer> {
 }
 
 /// The clip `d` plays: its measured length (`truth::door_clips`).
-fn clip(w: &World, e: Entity, opening: bool) -> f32 {
+pub(super) fn clip(w: &World, e: Entity, opening: bool) -> f32 {
     fields(w, e).map_or(0.0, |f| if opening { f.open_clip } else { f.close_clip })
 }
 

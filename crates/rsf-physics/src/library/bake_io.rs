@@ -20,6 +20,8 @@ pub struct BakeInput {
     pub bones: Option<String>,
     /// The truth dump's `targetposes.json` text (`target_poses`); `None` bakes no target poses.
     pub target_poses: Option<String>,
+    /// The truth dump's `doorsweeps.json` text (`door_sweeps`); `None` bakes no swing samples.
+    pub door_sweeps: Option<String>,
 }
 
 #[derive(Default, Debug, Clone)]
@@ -49,6 +51,9 @@ pub struct BakeReport {
     /// Prefabs with reactive-target poses, and per dumped target (id, paired, unpaired).
     pub targets: usize,
     pub target_pairs: Vec<(u32, usize, usize)>,
+    /// Prefabs with door swing samples, and per dumped door (id, colliders paired, unpaired).
+    pub sweeps: usize,
+    pub sweep_pairs: Vec<(u32, usize, usize)>,
     /// Prevent_Building colliders (triggers too), and those naming their monument.
     pub prevent_building: usize,
     pub prevent_named: usize,

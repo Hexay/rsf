@@ -148,6 +148,7 @@ namespace Rsf.Truth
             o.Run("doornav", DoorNavDump.DoorNav);
             o.Run("doorposes", DoorPoseDump.DoorPoses);
             o.Run("targetposes", TargetPoseDump.TargetPoses);
+            o.Run("doorsweeps", DoorSweepDump.DoorSweeps);
             o.Run("doorsettle", DoorSettleDump.Start);
             o.Run("doorpush", DoorPushDump.Start);
             o.Run("modvol", ModVolDump.ModVol);

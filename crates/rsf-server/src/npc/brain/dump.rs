@@ -23,6 +23,13 @@ pub(super) fn core_of(kind: &Kind) -> &rsf_npc::brain::Core {
     }
 }
 
+pub(super) fn core_mut(kind: &mut Kind) -> &mut rsf_npc::brain::Core {
+    match kind {
+        Kind::Scientist(b) => &mut b.core,
+        Kind::Scarecrow(b) => &mut b.core,
+    }
+}
+
 /// The brain's state and container.
 pub(super) fn state_key(kind: &Kind) -> (i32, i32) {
     let c = core_of(kind);

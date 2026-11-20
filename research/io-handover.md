@@ -1,5 +1,31 @@
 # Electricity handover (fix-io31)
 
+## io13 (branch fix-io16b, worktree rf-io6), 2026-11-20
+
+- SamSite targeting ported (`deployable/sam/`): ServerInit (target-type statics, rig, TargetScan
+  invoke), TargetScan/SetTarget/ClearTarget, FixedUpdate (lead, aim error, yaw/pitch pose),
+  WeaponTick/ReloadVolley/FireProjectile (tube origin, ammo UseItem, muzzle effect), Save. Lockstep
+  invokes, else own dues (`schedule.rs`); none on replays. `Targets` = ISamSiteTarget.serverList +
+  MLRSRocket.serverList.
+- The rig needs bones.json `parent` + `local` (BoneDump.cs, staged
+  out/truth-stage/io13/bones2, a superset of the installed file). Without it: eye/tubes at the root,
+  and 5 WeaponTick vectors fail.
+- Vectors: `data/scenarios/sam.txt` (mlrs.txt's MLRS firing past three SAMs), 56 in
+  data/vectors/server/sam: 31 pass, 21 known (`sam/known.txt`: currentEnergy not encoded, destroyed
+  targets recorded null, target velocity outside the closure), 4 skip (Save signature; ServerInit
+  `allowedContents`).
+- Tooling, all additive: rsre FieldFacts (an interface only entities implement is an edge) and
+  packet `Written`; probes-gen `roots` (static entity lists), graph edges for write-only entity
+  fields, nested-class holder fields (`mostRecentTargetType.*`); tap records ISamSiteTarget args.
+  Merged with events1: its HELD table and the nested holders are one map (`held()` in
+  `tools/replay/src/probes_vectors_parts.rs`), and both read and written fields go to state under
+  the holder's path. Regenerating ch47-reinforce.toml would add `roots = ["BaseMountable.Mounted"]`.
+  That needs a recapture, so the checked-in file is left as it is.
+- Gap (a), routed: heli/balloon IsValidSAMTarget need rigidbody sleep/kinematic (ours has none);
+  balloon inflation, parachute mountTime and drone control are not ported either. These return
+  not-a-target (`targets.rs` TODOs), so only MLRS rockets are targets today.
+- Not ported: SelfHeal/Die (static SAM respawn), the `samsite.*` convars (defaults, TODO).
+
 ## io13 (branch fix-io14b, worktree rf-io6), 2026-11-20
 
 - Fresh-world IO: scene instances whose slot arrays differ in length from the prefab's
