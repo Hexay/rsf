@@ -7,7 +7,7 @@
 use bevy_ecs::prelude::*;
 
 use crate::entity::{NetId, NetIndex};
-use crate::gather::pins::WorldPin;
+use crate::gather::pins::{ChildPin, WorldPin};
 use crate::truth::Prefabs;
 
 /// Types placed from their snapshot when no population has them. Not the map markers: ours
@@ -48,8 +48,14 @@ pub(super) fn place_children(world: &mut World, p: &WorldPin) -> usize {
     if p.children.is_empty() || !(is_root(world, p) || is_a(world, p.prefab, HOSTS)) {
         return 0;
     }
+    place_all(world, &p.children)
+}
+
+/// Unsaved children under their loaded parents (`SpawnPins::hosted`: a saved junk pile's), as
+/// vanilla's first snapshot of each; how many were placed.
+pub(super) fn place_all(world: &mut World, children: &[ChildPin]) -> usize {
     let mut placed = 0;
-    for c in &p.children {
+    for c in children {
         let index = &world.resource::<NetIndex>().0;
         let Some(parent) = index.get(&NetId(c.parent)).copied() else { continue };
         if index.contains_key(&NetId(c.uid)) {

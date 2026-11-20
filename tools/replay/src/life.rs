@@ -43,6 +43,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "spots": pins::bonus_spots(plan, life, names),
         "world": world.world,
         "gone": world.gone,
+        "hosted": world.hosted,
         "gives": pins::gives(plan, life, names),
         "consumes": pins::consumes(plan, life, names),
         "launches": pins::launches(plan, life, names),
