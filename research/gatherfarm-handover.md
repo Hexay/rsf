@@ -71,9 +71,9 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
     save_velocity, called from entity/save.rs).
   - restored horse health clamped to startHealth; vanilla max = StartHealth × breed.maxHealth
     (truth/horse.rs record_max_health in combat/hurt.rs server_init).
-  - with these, restore on: frames-siege-r2 state 65→56, vehicles2-horseupdate 428→427,
-    parent-balloon/deaths-npchits-s14/vehicles3-horsedecay equal. NOT yet flipped (defer kept);
-    next: flip defer_reason for windows, run the vehicles/parent/frames areas wider, then push.
+  - flipped (saved.rs defer_reason: balloons/horses always restored; `lockstep` param gone).
+    24 vehicle/parent/frames/siege/mount entries off/on: none worse; frames-siege-r2 state
+    65→56, siege-wire-s2 26→25, vehicles-gunpairing 144→143, vehicles4-helispawn unmapped 2→1.
   - still open: vehicles2 trash-pile rows (loot/spoil clock shift), vehicles3 balloon 4× health
     (a decay tick missing on the dormant path too).
 
