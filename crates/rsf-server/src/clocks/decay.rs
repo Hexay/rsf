@@ -169,8 +169,8 @@ fn car_decay(world: &mut World, e: Entity, outside: bool) {
 
 /// port: HotAirBalloon.DecayTick past its gate (alive, not blasted for 600 s, not a fully
 /// inflated balloon that moved): `Hurt(MaxHealth / outsidedecayminutes)` outside or inflated,
-/// without protection. Balloons are not run outside lockstep (`entity::saved` DEFERRED): it lands
-/// on the dormant record, or on the entity a window restored (`horse::Target`). False: not a balloon.
+/// without protection, on the restored balloon or a dormant record (`horse::Target`). False: not a
+/// balloon.
 #[crate::probe::hit]
 fn balloon_decay(world: &mut World, uid: u64, outside: bool) -> bool {
     let Some((target, rec)) = super::horse::record(world, uid) else { return false };
