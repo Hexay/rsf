@@ -31,14 +31,15 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     }
     if slot >= -1
         && subscribed(Hook::CanMoveItem)
-        && let Some(item) = loot_item(world, src, uid)
+        && let Some(item) = loot_item(world, player, src, uid)
         && can_move_item(world, player, &MoveArgs { uid, container, slot, amount, modifier }, Some(&item))
     {
         return Ok(true);
     }
     let Some(LootInventory(mut c)) = world.get::<LootInventory>(src).cloned() else {
         let moved = crate::persist::sleeper_loot::move_from(world, player, src, uid, container, slot, amount)
-            || crate::combat::corpse_loot::move_from(world, player, src, uid, container, slot, amount);
+            || crate::combat::corpse_loot::move_from(world, player, src, uid, container, slot, amount)
+            || crate::vehicle::horse_inventory::loot::move_from(world, player, src, uid, container, slot, amount);
         return Ok(moved);
     };
     let root_locked = c.is_locked();
@@ -127,8 +128,8 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
 }
 
 /// The open loot source's item `uid` (`PlayerLoot.FindItem`): a box (nested too), a sleeper or a
-/// corpse.
-fn loot_item(world: &World, src: Entity, uid: u64) -> Option<Item> {
+/// corpse or a horse.
+fn loot_item(world: &World, player: Entity, src: Entity, uid: u64) -> Option<Item> {
     if let Some(LootInventory(c)) = world.get::<LootInventory>(src) {
         let mut c = c.clone();
         return nested::holder_mut(&mut c, uid).and_then(|h| h.find(uid).map(|i| h.items[i].clone()));
@@ -137,4 +138,5 @@ fn loot_item(world: &World, src: Entity, uid: u64) -> Option<Item> {
         .get::<PlayerInventory>(src)
         .and_then(|inv| inv.containers.item(uid).cloned())
         .or_else(|| crate::combat::corpse_loot::find_item(world, src, uid).map(|(_, i)| i))
+        .or_else(|| crate::vehicle::horse_inventory::loot::find_item(world, player, src, uid))
 }

@@ -1,7 +1,8 @@
 //! `replay firstdiv <vanilla dir | ours A dir> <ours dir> [--offset N] [--pos-tol M] [--names F]`:
 //! every frame-stamped stream both dirs hold, each stream's first divergence and the earliest
 //! overall with a few records around it. Exit 0 when nothing differs. See docs/net/REPLAY.md
-//! § First divergence.
+//! § First divergence. `firstdiv out/regress/<e>` = against this checkout's newest run of it
+//! (`<e>/mine`, `regress/rundir.rs`).
 //!
 //! Modes ([`Mode`]): a det run (vanilla's frame census; ours' frame = vanilla's + `--offset`, 1),
 //! A/B (two of ours' runs; offset 0), or a replay window (vanilla's time-stamped `rand.jsonl` /
@@ -16,7 +17,7 @@ use std::process::ExitCode;
 use capdiff::names::Names;
 
 use crate::randdiff;
-use crate::regress::{flag, parse_flags};
+use crate::regress::{flag, parse_flags, rundir};
 use crate::spawndiff::first::{First, firsts};
 use crate::statediff::watch;
 
@@ -67,9 +68,13 @@ pub fn mode_of(a: &Path) -> Mode {
 }
 
 fn run(args: &[String]) -> Result<bool, String> {
-    let (pos, flags) = parse_flags(args, &[])?;
+    let (mut pos, flags) = parse_flags(args, &[])?;
+    if let [store] = pos.as_slice() {
+        pos.push(Path::new(store).join(rundir::MINE).display().to_string());
+    }
+    let pos = rundir::resolve_all(pos)?;
     let [a, b] = pos.as_slice() else {
-        return Err("usage: replay firstdiv <vanilla dir | ours A dir> <ours dir> [--offset N] [--pos-tol M] [--wire-tol S] [--names F]".into());
+        return Err("usage: replay firstdiv <vanilla dir | ours A dir> [<ours dir>, default <A>/mine] [--offset N] [--pos-tol M] [--wire-tol S] [--names F]".into());
     };
     let (a, b) = (Path::new(a), Path::new(b));
     let mode = mode_of(a);

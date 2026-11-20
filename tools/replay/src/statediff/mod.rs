@@ -7,7 +7,9 @@
 //! replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR] [...]
 //! replay statediff --watch <vanilla watch.jsonl> <ours watch.jsonl> [...]   # per frame (`watch/`)
 //! replay statediff --ab <ours run A dir> <ours run B dir> [...]   # two runs of one window
+//! replay statediff out/regress/<e> [...]   # its window.end.sav vs this checkout's newest run
 //! ```
+//! A `<e>/mine` path component = this checkout's newest run of `<e>` (`regress/rundir.rs`).
 //! `--ab` (also with `--watch`): A takes vanilla's place; ids go A → vanilla → B through both
 //! runs' `idmap.json` ([`ab_ids`]).
 //! `--roundtrip`: ours = our load of `<vanilla.sav>` saved at once, against `<vanilla.sav>` with
@@ -36,7 +38,7 @@ pub use diff::{Group, Report, example};
 use ids::{IdMap, Loaded, Record};
 use tree::{DEFAULT_SCHEMA, ENTITY, Schema};
 
-use crate::regress::{flag, parse_flags};
+use crate::regress::{flag, parse_flags, rundir};
 
 pub const ALLOW: &str = "data/statediff-allow.toml";
 /// Vanilla's save at the window's end, beside the window's start save.
@@ -143,6 +145,7 @@ pub fn main(args: &[String]) -> ExitCode {
 
 fn run(args: &[String]) -> Result<bool, String> {
     let (pos, flags) = parse_flags(args, &["roundtrip", "watch", "ab"])?;
+    let pos = rundir::resolve_all(pos)?;
     if flag(&flags, "watch").is_some() {
         return watch::run(&pos, &flags);
     }
@@ -154,15 +157,22 @@ fn run(args: &[String]) -> Result<bool, String> {
         println!("statediff A/B: \"vanilla\" = A {}, \"ours\" = B {}", a.display(), b.display());
     }
     let vanilla = PathBuf::from(pos.first().ok_or("usage: see tools/replay/src/statediff/mod.rs")?);
-    let (vanilla, ours) = match (pos.get(1), get("roundtrip")) {
-        (Some(o), None) if ab.is_some() => (in_dir(&vanilla, OURS_END), in_dir(Path::new(o), OURS_END)),
-        (Some(o), None) => (vanilla, PathBuf::from(o)),
-        (None, Some(_)) => roundtrip::save(&vanilla, get("map"), get("server"), &path("out").unwrap_or_else(|| "out/statediff/roundtrip".into()))?,
+    let store = vanilla.clone();
+    let run = match (pos.len(), get("roundtrip")) {
+        (1, None) if ab.is_none() && store.join(VANILLA_END).is_file() => Some(rundir::newest_own(&store)?),
+        _ => None,
+    };
+    let (vanilla, ours) = match (pos.get(1), get("roundtrip"), &run) {
+        (.., Some(r)) => (store.join(VANILLA_END), r.join(OURS_END)),
+        (Some(o), None, _) if ab.is_some() => (in_dir(&vanilla, OURS_END), in_dir(Path::new(o), OURS_END)),
+        (Some(o), None, _) => (vanilla, PathBuf::from(o)),
+        (None, Some(_), _) => roundtrip::save(&vanilla, get("map"), get("server"), &path("out").unwrap_or_else(|| "out/statediff/roundtrip".into()))?,
         _ => return Err("give <ours.sav> or --roundtrip".into()),
     };
     let default_names = format!("{DEFAULT_TRUTH}/stringpool.json");
     let names = Names::load(get("names").unwrap_or(&default_names))?;
-    let (idmap, start) = (path("idmap"), path("start"));
+    let idmap = path("idmap").or_else(|| run.as_ref().map(|r| r.join(IDMAP)).filter(|p| p.exists()));
+    let start = path("start").or_else(|| run.as_ref().map(|_| store.join("window.sav")).filter(|p| p.exists()));
     let inputs = Inputs {
         vanilla: &vanilla,
         ours: &ours,

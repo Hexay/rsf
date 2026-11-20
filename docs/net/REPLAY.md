@@ -441,7 +441,9 @@ Captured windows (a botfarm scenario dir or `repro` `r<n>`) that must not get wo
 `<run-dir>/../vanilla*/*.map`) into `out/regress/<name>/` (reflinks on btrfs), replays it once
 and writes `data/regress/<name>.toml`: the replay flags botfarm used (marks `start-<n>`/`end-<n>`,
 the members as moderators), a blake3 per file, and `[expect]` = today's numbers. `run` replays
-every entry in parallel (output `out/regress/<name>/last-<pid>/`, log `last-<pid>.log`, per process so parallel runs don't collide; each run ends by pruning every
+every entry in parallel (output `out/regress/<name>/last-<worktree>-<pid>/`, log `.log` beside it, per checkout and process since `out/` is shared; the verdict line
+ends with it; "the newest run" is always your checkout's: `out/regress/<name>/mine` in firstdiv/statediff/randdiff/joins paths, `firstdiv|statediff out/regress/<name>`,
+`replay regress mine <name>`, none of yours = an error; older `last-<pid>` dirs work passed explicitly; each run ends by pruning every
 entry to its newest 3 runs plus those of live pids: `--keep N`, `RSF_REGRESS_KEEP`, or
 `regress prune [--keep N]` alone) and prints one line
 each: `PASS`, `FAIL` (a ceiling exceeded, or an `absent` cause back), `MISSING` (a pinned file
@@ -647,7 +649,7 @@ ceilings come from its first run, which `checkpoint` prints beside the parent's 
 `part-only` = actions differing only (or differently) in the part, and how many fall in its first
 second. Run it like any entry. `tools/retry.sh` does an incremental locked build of `replay`
 (ours runs in-process), `regress run --fresh`, then prints the verdict, `firstdiv` against
-vanilla, and `statediff --ab` against the previous retry. Runs are kept as `retry`/`retry-prev`
+vanilla, and `statediff --ab` against the previous retry. Runs are kept as `retry-<worktree>`/`retry-prev-<worktree>`
 in the entry's store, outside the prune.
 
 Re-sync (a window opening mid-game, the same path as botfarm's segments, BOTFARM-RUN.md

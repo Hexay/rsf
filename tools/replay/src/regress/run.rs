@@ -6,14 +6,13 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use super::{cache, child};
+use super::{cache, child, rundir};
 use super::entry::{self, Entry};
 use super::outcome::{self, Outcome};
 use super::{DEFAULT_JOBS, flag, parse_flags};
 
 /// The pinned window replayed by this binary, as botfarm's `replay::run` does; output in
-/// `out/regress/<name>/last-<pid>/` (per process: parallel agents' runs must not delete each
-/// other's output), with ours' draw log `randlog.jsonl` (`replay randdiff`).
+/// this process's run dir (`rundir.rs`), with ours' draw log `randlog.jsonl` (`replay randdiff`).
 pub fn replay(name: &str, e: &Entry) -> Result<Outcome, String> {
     replay_in(name, e, "", "").map(|(o, _)| o)
 }
@@ -34,10 +33,10 @@ fn ai_args(map: &str, dir: &std::path::Path, last: &std::path::Path) -> String {
     format!("+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh {nav} +rsf.rustnative {lib} +rsf.ai.live 1 +rsf.ai.trace {} ", trace.display())
 }
 
-/// [`replay`] into `last-<pid><tag>/` with `server` (`+k v …`) added; also returns the dir.
+/// [`replay`] into the run dir named with `tag` and `server` (`+k v …`) added; also returns the dir.
 pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outcome, PathBuf), String> {
     let dir = entry::store(name);
-    let last = dir.join(format!("last-{}{tag}", std::process::id()));
+    let last = dir.join(rundir::name(tag));
     _ = std::fs::remove_dir_all(&last);
     std::fs::create_dir_all(&last).map_err(|err| format!("{}: {err}", last.display()))?;
     let mut mods: String = e.replay.moderators.iter().map(|id| format!("+moderatorid {id} ")).collect();
@@ -151,12 +150,12 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
         Ok(k) => k,
         Err(err) => return fail(Status::Error, err),
     };
-    let (o, cached) = match cache::get(name, &key).filter(|_| !fresh) {
-        Some(o) => (o, " cached"),
-        None => match replay(name, &e) {
-            Ok(o) => {
+    let (o, cached, run) = match cache::get(name, &key).filter(|_| !fresh) {
+        Some(o) => (o, " cached", String::new()),
+        None => match replay_in(name, &e, "", "") {
+            Ok((o, run)) => {
                 cache::put(name, &key, &o);
-                (o, "")
+                (o, "", format!(" {}", run.display()))
             }
             Err(err) => return fail(Status::Error, err),
         },
@@ -189,7 +188,7 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
     if let Some(err) = legacy_live {
         note.push_str(&format!(" — WARN: {err}"));
     }
-    line(status, name, &format!("{}{worse}{note} [{:.1}s{cached}]", outcome::summary(&o), t.elapsed().as_secs_f64()))
+    line(status, name, &format!("{}{worse}{note} [{:.1}s{cached}]{run}", outcome::summary(&o), t.elapsed().as_secs_f64()))
 }
 
 /// `--cached-only`: the names with no cached outcome for this binary (nothing is replayed).
