@@ -16,6 +16,36 @@
   FixedUpdate/TargetScan/Set/ClearTarget, Save), not IO; ReactiveTarget.OnFlagsChanged colliders,
   which need a bake of movableColliderRoot children (like `.door`).
 
+## io13 (branch fix-io15b, worktree rf-io6), 2026-11-20
+
+- io-saves round trip: two map industrial doors were saved Open|Busy. Vanilla's own reload
+  (`io-saves-reload`, out/vectors/io-saves-reload2) clears Busy at PostServerLoad, as ours does.
+  The roundtrip's vanilla model now does the same (`statediff/roundtrip.rs`): 1039/1039.
+- SamSite targeting, the plan (main approved; not started in code):
+  - Module `deployable/sam/` after `autoturret/schedule.rs`: lockstep invokes, else own dues; no
+    invokes on replays. ServerInit sets the four `SamTargetType` statics from this SAM's
+    vehicle/missileScanRadius (a world resource: they are static, the last ServerInit wins), then
+    `InvokeRandomized(TargetScan, 1, 3, 0.2)`. Prefab fields come from `PrefabInfo.io` (SamSite is an
+    rsf-io kind).
+  - Targets = `ISamSiteTarget.serverList`: PlayerHelicopter, HotAirBalloon, Drone, Parachute,
+    MLRSRocket, added at Spawn and removed at DoServerDestroy (List order), plus
+    `MLRSRocket.serverList` for missiles. TargetScan picks the first that is above eyePoint,
+    `IsVisible(eye, 2·scanRadius)` (`entity::guards::is_visible_from`) and IsValidSAMTarget.
+  - The aim: eyePoint = root · EyePos (bones.json, fixed under the root). FixedUpdate leads by
+    projectile speed × speedMultiplier, with sin(3t) aim error; rocket speed from rocket_sam's ServerProjectile.
+  - WeaponTick/FireProjectile (ServerProjectile ported): the tube origin goes down the bone chain
+    re-posed by the yaw (Euler(0, y, 0)) and pitch (z = Lerp(15, −75, …)) local rotations.
+    bones.json `parentBone` (BoneDump.cs, staged out/truth-stage/io13/bones, additive:
+    642/642 records equal without it) gives Tube N → turret_pitch_axle → root_piston → … → rig_yaw.
+  - Gap (a), not approximated: PlayerHelicopter/HotAirBalloon.IsValidSAMTarget read
+    `rigidBody.IsSleeping()` / `isKinematic`. Ours has no vehicle rigidbody: sleep only exists as
+    replayed `Reserved7` pins (sleep && !mounted). It needs a body-sleep state from the vehicle
+    line or the probe, else helis and balloons can't be targets.
+  - Vectors: scenario with a powered SAM with ammo and a minicopter spawned ~80 m up beside it (it
+    falls: awake). Probe TargetScan/SetTarget/WeaponTick/FixedUpdate (cap). `rsre queue SamSite.ServerInit`
+    lists callees first (BaseEntity.Get*Velocity, BaseMountable.ConvertVector, ContainerIOEntity
+    inventory hooks).
+
 ## io13 (branch fix-io13 → fix-io13b, worktree rf-io6), 2026-11-19
 
 fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):

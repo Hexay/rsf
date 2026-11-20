@@ -34,6 +34,7 @@ namespace Rsf.Truth
                     var b = Pose(ser, root, transforms[i]);
                     b["name"] = names[i];
                     b["hash"] = StringPool.Get(names[i]);
+                    b["parentBone"] = NearestBone(transforms[i], transforms);
                     // FindBoneID(collider.transform) names this bone for these (the bake's part keys)
                     var cs = new List<object>();
                     foreach (var c in transforms[i].GetComponents<Collider>())
@@ -61,6 +62,15 @@ namespace Rsf.Truth
                 prefabs.Add(rec);
             }
             o.Write("bones.json", prefabs, prefabs.Count);
+        }
+
+        /// The nearest ancestor that is itself a bone (null: none), so a scripted bone's local
+        /// rotation (a SAM's yaw/pitch) can be re-posed down the chain.
+        private static string NearestBone(Transform t, Transform[] bones)
+        {
+            for (var p = t.parent; p != null; p = p.parent)
+                if (System.Array.IndexOf(bones, p) >= 0) return p.name;
+            return null;
         }
 
         private static bool Under(Transform t, GameObject[] roots)

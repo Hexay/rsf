@@ -4,3 +4,5 @@
 BaseEntity.FindBoneID server-stickbones#10 # S1 (ret matches)
 Door.ReparentDisabledExplosives server-stickbones#9 # S1 (the C4's new bone and pose match)
 Door.ReparentDisabledExplosives server-stickbones#22 # S2
+TimedExplosive.DoStick server-stickbones#3 # S2 (the wood door's hinge bone: rest pose 1.1° off the closed animator's)
+TimedExplosive.DoStick server-stickbones#5 # S3: local rot.z 1 ulp off; SetParent's bone-frame chain (children::parenting local_pose) not traced

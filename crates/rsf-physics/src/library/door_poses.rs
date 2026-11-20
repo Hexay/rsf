@@ -106,6 +106,11 @@ pub(super) fn collider(c: &Value) -> Option<DumpCollider> {
     Some(DumpCollider { key: (names, c["ordinal"].as_u64()? as u8), layer: c["layer"].as_u64()? as u8, shape, states })
 }
 
+/// A dumped collider record's chain in state `name` (`states.<name>.chain`).
+pub(super) fn state_chain(c: &Value, name: &str) -> Option<Vec<Trs>> {
+    c["states"].get(name)?["chain"].as_array()?.iter().map(trs).collect()
+}
+
 fn vec(v: &Value) -> Option<Vec3> {
     let a = v.as_array()?;
     Some(v3(a.first()?.as_f64()? as f32, a.get(1)?.as_f64()? as f32, a.get(2)?.as_f64()? as f32))
@@ -119,7 +124,7 @@ fn trs(n: &Value) -> Option<Trs> {
 
 /// The bake's f32 and the dump's round-trip text of the same value are equal; the slack only
 /// absorbs a sign-equivalent quaternion.
-fn same_chain(a: &[Trs], b: &[Trs]) -> bool {
+pub(super) fn same_chain(a: &[Trs], b: &[Trs]) -> bool {
     let q = |a: Quat, b: Quat| (a.x, a.y, a.z, a.w) == (b.x, b.y, b.z, b.w) || (a.x, a.y, a.z, a.w) == (-b.x, -b.y, -b.z, -b.w);
     a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.position == y.position && q(x.rotation, y.rotation) && x.scale == y.scale)
 }
