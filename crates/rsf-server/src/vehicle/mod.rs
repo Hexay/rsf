@@ -259,8 +259,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     ballista::save(world, e, msg);
     mlrs::save::save(world, e, msg);
     vine::save(world, e, msg);
-    engine::storage::save(world, e, msg);
-    engine::heli_flares::save(world, e, msg);
+    engine::save(world, e, msg);
     balloon_equip::save(world, e, msg);
 }
 

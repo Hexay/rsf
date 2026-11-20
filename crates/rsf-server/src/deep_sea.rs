@@ -156,10 +156,11 @@ pub fn is_inside_deep_sea(p: rsf_physics::Vec3) -> bool {
     rsf_physics::terrain::deep_sea::contains(p.x, p.y, p.z)
 }
 
-/// port: DeepSeaManager.IsInsideDeepSea(BaseNetworkable) — its world position.
+/// port: DeepSeaManager.IsInsideDeepSea(BaseNetworkable) — its world position (a template
+/// child's `Transform` is parent-local: the floating cities' planters).
 #[crate::probe::hit]
 pub fn is_entity_inside_deep_sea(world: &World, entity: Entity) -> bool {
-    crate::entity::bounds::position(world, entity).is_some_and(is_inside_deep_sea)
+    world.get::<crate::entity::Transform>(entity).is_some() && is_inside_deep_sea(crate::entity::bounds::world_frame(world, entity).0)
 }
 
 /// Lockstep runs `ServerTick` from its invoke list (the tap's boot phase): ours' own cadence off.

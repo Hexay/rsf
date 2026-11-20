@@ -11,6 +11,7 @@ mod env;
 mod env_helpers;
 mod fuel_env;
 pub mod heli_flares;
+mod heli_save;
 mod ground;
 pub mod horse;
 mod human;
@@ -44,6 +45,13 @@ use tank::{defer_fuel_removal, tank_changes, vanilla_time_zero};
 
 #[derive(Component, Debug, Clone)]
 pub struct Engine(pub Vehicle);
+
+/// The engine family's save parts: an engine storage's, a helicopter's `miniCopter` and its flares link.
+pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    storage::save(world, e, msg);
+    heli_save::save(world, e, msg);
+    heli_flares::save(world, e, msg);
+}
 
 /// port: GroundVehicle.InitShared's / PlayerHelicopter.InitShared's `VehicleEngineController` (Bike,
 /// Snowmobile, ModularCar, minicopter and scrap heli: `Reserved4` starting) — the model, off; an

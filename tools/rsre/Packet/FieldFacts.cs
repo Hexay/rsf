@@ -6,7 +6,7 @@ namespace Rsre.Packet;
 /// <summary>
 /// One field a packet's methods read, classified for vector-probe generation (`replay probes-gen
 /// --vectors`): <c>Entity</c> = declared on a BaseNetworkable subclass; <c>Edge</c> = holds an entity
-/// (entity, EntityRef, NetworkableId, or a collection of those); <c>Simple</c> = the tap encodes it;
+/// (entity, EntityRef, NetworkableId, an interface only entities implement, or a collection of those); <c>Simple</c> = the tap encodes it;
 /// <c>Saved</c> = some <c>Save(SaveInfo)</c> reads it (its body and callees to depth 2), so an entity's
 /// disk save carries it. <c>Item</c> = the element type of an array or one-argument generic.
 /// </summary>
@@ -25,8 +25,9 @@ internal sealed class FieldFacts
     {
         var t = f.FieldType;
         var item = t is ArrayType at ? at.ElementType : t is GenericInstanceType g && g.GenericArguments.Count == 1 ? g.GenericArguments[0] : null;
-        var edge = EntityLike(t) || (item is not null && EntityLike(item));
-        var simple = Scalar(t) || (item is not null && Scalar(item));
+        var iface = EntityInterface(t) || (item is not null && EntityInterface(item));
+        var edge = EntityLike(t) || (item is not null && EntityLike(item)) || iface;
+        var simple = Scalar(t) || (item is not null && Scalar(item)) || iface;
         return new PacketField(key, f.Name, Xref.Name(t), item is null ? null : Xref.Name(item), f.IsStatic,
             Derives(f.DeclaringType, "BaseNetworkable"), edge, simple, !f.IsStatic && Saved().Contains(key));
     }
@@ -49,6 +50,18 @@ internal sealed class FieldFacts
 
     private static bool EntityLike(TypeReference t) =>
         t.Name.StartsWith("EntityRef", StringComparison.Ordinal) || t.FullName == "NetworkableId" || Derives(t, "BaseNetworkable");
+
+    private Dictionary<string, bool>? _ifaces;
+
+    /// An interface every game-assembly implementor of which is a BaseNetworkable (`SamSite.ISamSiteTarget`).
+    private bool EntityInterface(TypeReference t)
+    {
+        if (Resolve(t) is not { IsInterface: true } d) return false;
+        _ifaces ??= new Dictionary<string, bool>(StringComparer.Ordinal);
+        if (_ifaces.TryGetValue(d.FullName, out var known)) return known;
+        var impls = _b.Types.Where(x => !x.IsInterface && x.Module.Assembly.Name.Name == Closure.GameAssembly && x.Interfaces.Any(i => i.InterfaceType.FullName == d.FullName)).ToList();
+        return _ifaces[d.FullName] = impls.Count > 0 && impls.All(x => Derives(x, "BaseNetworkable"));
+    }
 
     /// What ProbeValue encodes: primitives, enums, strings, Unity vectors, entities, one-field structs.
     private static bool Scalar(TypeReference t)
