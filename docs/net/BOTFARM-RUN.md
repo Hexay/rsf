@@ -58,12 +58,19 @@ and the report row follow when it lands.
    `-Command`, not `-File`: with `-File` the owner list arrives as one string.
    Before deploying, botfarm waits (up to 30 min) while any RustDedicated from that install runs:
    the install is shared with other sessions. Ready = `Server startup complete` in its server.log,
-   then 15 s (`POST_LOAD_SETTLE`): the loaded save's post-load invokes (ElectricGenerator's
-   `ForcePuzzleReset` 4 s after load: every unoccupied monument puzzle killed and respawned,
-   oilrig RHIBs too) must fire before the first window's `window.sav`. hunt-14's lane-first
-   windows s1–s3 opened ~2 s early: 21 `puzzleReset.danglingSpawnedInstances` + 15
-   `smallboatpassenger` state rows each that no replay of a `.sav` can pin (the respawns are
-   mostly off the wire and over the probe cap).
+   then `rsf.postload` (tools/tap/src/PostLoad.cs) polled every 0.5 s until it reports nothing
+   pending, at most 15 s (`POST_LOAD_SETTLE`): ElectricGenerator's `ForcePuzzleReset` (4 s after
+   load: every unoccupied monument puzzle killed and respawned, oilrig RHIBs too), the
+   `PuzzleReset.RespawnGroups` it queues 1 s later, the new RHIBs' `LootFill.DelayFill` (5 s
+   later: drybox loot) and restored ground vehicles still awake (cars, bikes settling) must be
+   done before the first window's `window.sav`. hunt-14's lane-first windows s1–s3 opened ~2 s
+   early: 21 `puzzleReset.danglingSpawnedInstances` + 15 `smallboatpassenger` state rows each that
+   no replay of a `.sav` can pin (the respawns are mostly off the wire and over the probe cap).
+   Waiting on the puzzle invokes alone (6.4 s) left a first repro window with 232 state
+   differences (drybox loot, rolling cars/bikes) against 22–32 later. Bigmap, 2026-11-20: resets
+   done 5–7 s, fills ~9.5 s, the last vehicles asleep 14–19 s after startup (one boot ran past
+   the cap on a slow RCON reply), so bigmap gains nothing: the wait is exact instead of a guess. After `end-<n>` the slices follow `rsf.flush` (the mod
+   flushes its streams before replying) instead of a 1.5 s sleep.
    The world's `.map` is copied to `vanilla-<k>/` under its own name (rsf-server reads the seed
    from it) for the bots' `--map` and the replays. Its rally spots are computed once per map and
    collider bake (`rsf-client rallies --map … --colliders …` → `out/botfarm/rallies-<map>.json`,
