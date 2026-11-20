@@ -113,14 +113,17 @@ fn same_shape(s: &Shape, p: &PartShape) -> bool {
     }
 }
 
+/// Per dumped prefab: (id, parts paired, parts unpaired).
+pub(super) type Pairs = Vec<(u32, usize, usize)>;
+
 /// Adds each dumped door's poses to `doors` (a door without groups gets an entry of its own).
-/// Returns the prefabs with poses and, per dumped prefab, (id, parts paired, parts unpaired).
+/// Returns the prefabs with poses and the `Pairs`.
 pub(super) fn attach(
     doors: &mut HashMap<u32, DoorGroups>,
     prefabs: &HashMap<u32, Vec<Part>>,
     keys: &HashMap<u32, Vec<Key>>,
     text: &str,
-) -> io::Result<(usize, Vec<(u32, usize, usize)>)> {
+) -> io::Result<(usize, Pairs)> {
     let (mut with, mut pairs) = (0, Vec::new());
     let mut dump: Vec<(u32, Vec<DumpCollider>)> = read(text)?.into_iter().collect();
     dump.sort_unstable_by_key(|(id, _)| *id);
