@@ -88,6 +88,11 @@ pub fn is_puppet(world: &World, uid: u64) -> bool {
     world.get_resource::<Puppets>().is_some_and(|p| p.list.iter().any(|a| a.uid == uid))
 }
 
+/// Whether [`release`] would drop anything of `uid`'s.
+pub fn holds(world: &World, uid: u64) -> bool {
+    world.get_resource::<Puppets>().is_some_and(|p| p.list.iter().any(|a| a.uid == uid) || p.bites.iter().any(|b| b.attacker == uid))
+}
+
 /// Drops net id `uid`'s pins and bites (`rsf.ai.live`: an animal spawned inside the window, which
 /// `init` could not see, gets a brain instead); whether it had any.
 pub fn release(world: &mut World, uid: u64) -> bool {
