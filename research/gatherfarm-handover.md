@@ -135,10 +135,14 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
     proj2-anchortie, vehicles-ramupdate): all 8 pass with `pinned_tie` off, but the pin aligns
     ours' passes to vanilla's (scratch gf30/passmatch.py `<run dir>`: car2 5→11/11, inv5 20→64/69,
     mount 103→171/179, combat3 49→91/99), so accepted with rows (commit trailers).
-    car2 #17 (open): pinned boar 26438's first snapshot is vanilla's group-enter batch at 7.44
-    (pass 7.4367, send 7.4385); ours poses it out of Limbo one frame after our pass, its snapshot
-    queues, and the 7.52 regroup sends a bare EntityDestroy. Fix idea: unhide a puppet whose next
-    step's group a viewer enters in the same vanilla frame before that pass.
+    car2 #17 (fixed, `animal::puppet::unhide_entering`): pinned boar 26438's first snapshot is
+    vanilla's group-enter batch at 7.44 (pass 7.4367, send 7.4385); ours posed it out of Limbo one
+    frame after our pass, so the 7.52 regroup sent a bare EntityDestroy. Now a pass entering a
+    group first unhides puppets whose next step joins it within 10 ms (car2 1→0, mount 22→21,
+    deaths2 12→11).
+  - `replay groups <run dir> --passes`: per viewer, ours' passes vs vanilla's (tap conn) on the
+    pins' clock with each unmatched pass's gap; replaces scratch passmatch.py. deaths-npchits-s14
+    user 0 shows ours ~2.5 s behind from 23 s, user 1 ±0.125 ties: the drift work's input.
   - group_invokes per session (27b14814): one entry per user kept only the last session's invoke
     (deepsea user 0: 81.81 overwrote 1.15 → teleport regrouped 5 s late). Deepsea/flame 42→37,
     deaths2 18→12, social2 48→43, netvis 70→68.
