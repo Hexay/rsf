@@ -2,8 +2,10 @@
 //! (§ Pins ratchet). Run at the repo top.
 //!
 //! ```text
-//! porttags lint [--fix]                          every non-const port fn of rsf-server carries #[hit]
-//! porttags select [--base REV] [--head REV] [-v] regress entries the diff merge-base(REV, head)..head can move
+//! porttags lint [--fix] [--base REV]             every non-const port fn of rsf-server carries #[hit];
+//!                                                new ones vanilla calls have vectors (vectors.rs)
+//! porttags select [--base REV] [--head REV] [-v] [--vectors STATUS]
+//!                                                regress entries the diff merge-base(REV, head)..head can move
 //! porttags pins [--base REV]                     pinned vanilla methods: no unjustified additions since merge-base
 //! ```
 //! `select` prints `ALL` or the entry names; without `--head` it diffs the working tree (untracked
@@ -20,6 +22,7 @@ mod pin_tests;
 mod pin_sections;
 mod pins;
 mod select;
+mod vectors;
 #[cfg(test)]
 mod tests;
 
@@ -31,10 +34,10 @@ fn main() -> ExitCode {
     let val = |f: &str| args.iter().position(|a| a == f).and_then(|i| args.get(i + 1)).map(String::as_str);
     let base = val("--base").unwrap_or("origin/master");
     let res = match args.first().map(String::as_str) {
-        Some("lint") => lint::lint(has("--fix")),
-        Some("select") => select::select(base, val("--head"), has("-v")),
+        Some("lint") => lint::lint(has("--fix"), base),
+        Some("select") => select::select(base, val("--head"), has("-v"), val("--vectors")),
         Some("pins") => pins::pins(base),
-        _ => Err("usage: porttags lint [--fix] | select [--base REV] [--head REV] [-v] | pins [--base REV]".into()),
+        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] | pins [--base REV]".into()),
     };
     match res {
         Ok(c) => ExitCode::from(c),

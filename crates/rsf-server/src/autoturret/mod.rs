@@ -11,6 +11,7 @@ pub mod scan;
 mod schedule;
 pub mod spin;
 mod tick;
+mod vector;
 pub mod weapon;
 
 use bevy_ecs::prelude::*;
