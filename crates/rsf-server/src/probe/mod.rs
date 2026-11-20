@@ -18,6 +18,7 @@
 mod arg;
 mod frames;
 mod hit;
+mod host;
 mod record;
 mod scope;
 pub mod io_sink;
@@ -36,6 +37,7 @@ use serde_json::Value;
 
 pub use arg::{Arg, EntOf, ProbeArg, ProbeEnt, RecArg, RecEnt, SkipArg, SkipEnt};
 pub use hit::{Hit, HitRef, hits, write_hits};
+pub use host::{HostOf, HostScope, ProbeHost, RecHost, SkipHost, host, host_scope};
 pub use inventory;
 pub use rsf_port::{hit, port};
 pub use frames::Frame;

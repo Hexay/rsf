@@ -12,6 +12,12 @@ use super::{PatrolHeli, State, data::HeliData, flight};
 use crate::probe::V;
 use crate::vector::{Cx, FromProbe, Json, Leaf, ToWorld, Vector};
 
+impl crate::probe::ProbeHost for PatrolHeli {}
+
+impl crate::probe::ProbeHost for Gun {}
+
+impl crate::probe::ProbeHost for super::anim::Anim {}
+
 impl FromProbe for PatrolHeli {
     fn from_probe(cx: &mut Cx, _: &str) -> Result<Self, String> {
         cx.world.get::<PatrolHeli>(cx.host()?).cloned().ok_or_else(|| "this: no PatrolHeli".into())
@@ -72,8 +78,11 @@ pub fn update_animation(world: &mut World, v: &Vector) -> Result<Option<Json>, S
     Ok(None)
 }
 
+// one GameObject: the host's transform is every part's
 crate::part_fields!(PatrolHeli {
+    "transform.rotation" => |h| h.rot;
     "myAI.transform.rotation" => |h| h.rot;
+    "~AIHelicopterAnimation.transform.rotation" => |h| h.rot;
     "myAI._currentState" => |h| h.state;
     "myAI.destination" => |h| h.destination;
     "myAI.interestZoneOrigin" => |h| h.interest_zone_origin;
@@ -119,7 +128,6 @@ crate::part_fields!(PatrolHeli {
 crate::probe::inventory::submit! {
     crate::watch::Field { path: "myAI.helicopterBase", read: |w, e| w.get::<PatrolHeli>(e).map(|_| V::ent(w, e)), set: None }
 }
-
 crate::part_consts!(PatrolHeli {
     "myAI.leftGun.left" => |w| true;
     "myAI.rightGun.left" => |w| false;
