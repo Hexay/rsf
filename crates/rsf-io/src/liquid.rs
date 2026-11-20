@@ -115,9 +115,19 @@ pub fn is_liquid(io: &Io, id: u64) -> bool {
     matches!(io.n(id).kind, Kind::Liquid(_))
 }
 
-/// `GetLiquidCount()`.
-pub fn count(io: &Io, id: u64) -> i32 {
-    l(io, id).item.as_ref().map_or(0, |i| i.amount)
+/// port: LiquidContainer.GetLiquidItem — `itemList[0]`; a removing item stays until DoRemoves.
+pub fn get_liquid_item(io: &Io, id: u64) -> Option<&Item> {
+    l(io, id).item.as_ref()
+}
+
+/// port: LiquidContainer.HasLiquidItem
+pub fn has_liquid_item(io: &Io, id: u64) -> bool {
+    get_liquid_item(io, id).is_some()
+}
+
+/// port: LiquidContainer.GetLiquidCount
+pub fn get_liquid_count(io: &Io, id: u64) -> i32 {
+    get_liquid_item(io, id).map_or(0, |i| i.amount)
 }
 
 /// `ItemContainer.CanAcceptItem(null, item, 0)` for a liquid item of `amount` (`allowedContents`
@@ -229,14 +239,14 @@ pub fn update_on_flag(io: &mut Io, id: u64) {
 
 /// port: LiquidContainer.GetCurrentEnergy
 pub fn get_current_energy(io: &mut Io, id: u64) -> i32 {
-    traced(io, "LiquidContainer.GetCurrentEnergy", Some(id), Vec::new, |io| base::clamp(count(io, id), 0, l(io, id).max_output_flow))
+    traced(io, "LiquidContainer.GetCurrentEnergy", Some(id), Vec::new, |io| base::clamp(get_liquid_count(io, id), 0, l(io, id).max_output_flow))
 }
 
 /// port: LiquidContainer.CalculateCurrentEnergy
 pub fn calculate_current_energy(io: &mut Io, id: u64, amount: i32, slot: i32) -> i32 {
     let args = || vec![("inputAmount", crate::trace::int(amount)), ("inputSlot", crate::trace::int(slot))];
     traced(io, "LiquidContainer.CalculateCurrentEnergy", Some(id), args, |io| {
-        if l(io, id).item.is_none() { base::calculate_current_energy(io, id, amount, slot) } else { virt::get_current_energy(io, id) }
+        if !has_liquid_item(io, id) { base::calculate_current_energy(io, id, amount, slot) } else { virt::get_current_energy(io, id) }
     })
 }
 
