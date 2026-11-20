@@ -7,7 +7,7 @@ use crate::world::{self, World};
 pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--vanillas V] [--scenarios reach,auto,<template>,…] [--duration SECS]
     [--world bigmap|default] [--colliders out/physics/<build>/colliders5.bin]
     [--max-scenarios N] [--stub] [--seed S] [--server-dir DIR] [--port P] [--world-seed S]
-    [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB] [--console] [--probes data/probes.toml] [--segment SECS] [--vs-bin COMMIT|PATH]
+    [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB] [--console] [--probes data/probes.toml] [--segment SECS] [--vs-bin COMMIT|PATH] [--save F.sav]
 botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a run's scenario.json files
 botfarm triage <RUN|out/botfarm/RUN> [--colliders F] [--bin-dir DIR] [--replay-dir NAME] [--only 3,25] [--segments]
     [--vs PREV-RUN [--vs-bin COMMIT|PATH] [--jobs N] [--probes F]]   divergences by cause → <run>/triage.md (--vs: triage-vs-<prev>.md)
@@ -62,9 +62,17 @@ pub struct Config {
     /// `--vs-bin <commit|path>`: each kept scenario is also replayed with this (the previous
     /// hunt's) binary while the lane plays on, so a later `triage --vs` finds it done.
     pub vs_bin: Option<String>,
+    /// `--save F`: boot vanilla from this `.sav` (its `.map` beside it, same base name) instead
+    /// of the world's, e.g. a hunt window's `window.sav` to probe vanilla on that world state.
+    pub save: Option<PathBuf>,
 }
 
 impl Config {
+    /// The `.sav` vanilla boots from: `--save`, else the world's.
+    pub fn boot_save(&self) -> Option<PathBuf> {
+        self.save.clone().or_else(|| self.world.save.map(PathBuf::from))
+    }
+
     /// Every bot of every group.
     pub fn ids(&self) -> Vec<u64> {
         (0..u64::from(self.bots * self.groups)).map(|i| BOT_BASE + i).collect()
@@ -150,6 +158,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         probes: None,
         segment: None,
         vs_bin: None,
+        save: None,
     };
     let mut it = args;
     while let Some(flag) = it.next() {
@@ -179,6 +188,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
             "--probes" => c.probes = Some(val()?.into()),
             "--segment" => c.segment = Some(num(&val()?)?).filter(|k| *k > 0),
             "--vs-bin" => c.vs_bin = Some(val()?),
+            "--save" => c.save = Some(val()?.into()),
             other => return Err(format!("unknown flag {other}\n{USAGE}")),
         }
     }

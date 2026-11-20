@@ -17,6 +17,41 @@ pub fn idle_tick(world: &mut World, v: &Vector) -> Result<Option<Json>, String> 
     Ok(None)
 }
 
+/// `f` on `this`'s `Brain`, taken out and put back.
+fn on_brain(world: &mut World, v: &Vector, f: impl FnOnce(&mut World, Entity, &mut Brain)) -> Result<Option<Json>, String> {
+    let e = this(world, v)?;
+    with_brain(world, e, |w, b| f(w, e, b)).ok_or("no Brain")?;
+    Ok(None)
+}
+
+/// `tick::target_tick`'s invoker.
+pub fn target_tick(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    on_brain(world, v, super::tick::target_tick)
+}
+
+/// `scan::target_scan`'s invoker.
+pub fn target_scan(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    on_brain(world, v, super::scan::target_scan)
+}
+
+/// `scan::set_target`'s invoker: arg `newTarget`.
+pub fn set_target(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let new = Option::<Entity>::from_probe(&mut Cx::new(world, v), "newTarget")?;
+    on_brain(world, v, |w, e, b| super::scan::set_target(w, e, b, new))
+}
+
+/// `clocks::sentry::fire::fire_gun`'s invoker from the `Brain`: arg `target` (`targetPos` is
+/// overwritten by vanilla; `aimCone` is the rig's), the gun at `aimDir`.
+pub fn fire_gun(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let t = Option::<Entity>::from_probe(&mut Cx::new(world, v), "target")?.ok_or("no target")?;
+    let e = this(world, v)?;
+    let rig = crate::clocks::sentry::geom::rig(world, e).ok_or("no sentry rig")?;
+    on_brain(world, v, |w, e, b| {
+        let visible = super::scan::target_visible(w, e, b);
+        crate::clocks::sentry::fire::fire_gun(w, e, rig, b.aim_dir, t, visible, &mut b.misses);
+    })
+}
+
 fn this(world: &World, v: &Vector) -> Result<Entity, String> {
     Entity::from_probe(&mut Cx::new(world, v), "this")
 }

@@ -1,0 +1,16 @@
+# Stick bones scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# C4 stuck (rsf.stick: a ray at the door, TimedExplosive.DoStick on the hit collider → FindBoneID)
+# onto a wood door (hinge bone) and a garage door (ClosedCollider, a closed-root bone), then both open
+# and close: Door.ReparentDisabledExplosives moves the garage C4 onto a slat bone and back. Rays at
+# -z from these spots hit the cliff. The C4 fuse (~10 s = 320 frames) outlasts the end at 352.
+32 server.stability false
+32 rsf.spawn d1 assets/prefabs/building/door.hinged/door.hinged.wood.prefab -50 -40
+32 rsf.spawn d3 assets/prefabs/building/wall.frame.garagedoor/wall.frame.garagedoor.prefab -42 -40
+64 rsf.stick w2 assets/prefabs/tools/c4/explosive.timed.deployed.prefab d1 -1 1 0.3 1 0 0
+64 rsf.stick g3 assets/prefabs/tools/c4/explosive.timed.deployed.prefab d3 -1 2.5 0 1 0 0
+96 rsf.call d1 SetOpen true
+96 rsf.call d3 SetOpen true
+224 rsf.call d1 SetOpen false
+224 rsf.call d3 SetOpen false
+# ours (+rsf.scenario): save to +rsf.persist and exit
+352 rsf.end

@@ -251,7 +251,7 @@ fn explosion_normal(world: &World, e: Entity, f: &ExplosiveFields) -> PVec3 {
 }
 
 /// `DudTimedExplosive.Save` (`dudExplosive.fuseTimeLeft`) and `RFTimedExplosive.Save`
-/// (`explosive.creatorID`; no RF frequencies).
+/// (`explosive.creatorID`; the disk `freq`: [`save_disk`]).
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     let Some(x) = world.get::<Explosive>(e) else {
         return;
@@ -276,4 +276,14 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
             fuse_time_left: x.explode_time - now,
         }));
     }
+}
+
+/// `RFTimedExplosive.Save`'s forDisk `explosive.freq` (`GetFrequency`: ours arms no RF C4, so
+/// a loaded record's frequency, else the unset -1).
+pub fn save_disk(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    let Some(x) = msg.explosive.as_mut().filter(|_| world.get::<Explosive>(e).is_some()) else {
+        return;
+    };
+    let loaded = world.get::<crate::persist::disk::DiskOnly>(e).and_then(|d| d.0.explosive.as_deref().map(|x| x.freq));
+    x.freq = loaded.unwrap_or(-1);
 }

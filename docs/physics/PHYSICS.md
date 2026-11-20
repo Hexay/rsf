@@ -79,7 +79,7 @@ logs `N world-generation` colliders). Re-dump per build and per world (both are 
 
 Format 05 (`DSTR`) is `colliders5.bin`; readers reject newer formats, so 04's `colliders4.bin`
 and 03's `colliders.bin` stay for branches that predate them. The `.bv4` sidecar is per file
-(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`, `.dorl`) carry
+(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`, `.dorl`, `.bone`) carry
 data older readers ignore, so they add to a format without bumping it (§ Semantics).
 
 ### Load-time destroys (`library/destroy.rs`)
@@ -222,6 +222,13 @@ swinging trees, oil rig and harbor parts).
   other 39 prefabs 1. **Gap:** while Busy the leaves sit at the target pose (vanilla sweeps them
   through the animation). Install: `doorposes.json` → `out/truth/<build>/`, then rebake (`.bin`,
   `.bv4`, `.trig`, `.root` stay byte-identical; only `.door` / `.dorl` change).
+- **Bone parts.** `BaseEntity.FindBoneID(collider.transform)` (DoStick's parent bone) is the
+  collider's GameObject's `Model` bone name, else `closest`. truth `bones.json` lists per bone its
+  non-trigger colliders (door_poses' key) and, on a Door, whether it sits under a closed/busy
+  collider root; `physics:bake --bones` (`BONES`) pairs them by key into the `.bone` sidecar
+  (`library/part_bones.rs`, RSFBON01). rsf-server `children::bone_id` matches a hit collider to a
+  bone part placed as `entity::colliders` placed it (equal AABB). Install: `bones.json` →
+  `out/truth/<build>/`, then rebake (only `.bone` is new).
 - **`TerrainMargin` planes.** `PhysicsWorld::from_map` appends the 8 terrain-sized planes ringing
   the map (layer 16, y = heightmap texel (0,0)) after the library statics (`world/margin.rs`);
   the built-in Plane mesh isn't in the bundles, so it is a table read from the install's

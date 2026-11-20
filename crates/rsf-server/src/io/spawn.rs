@@ -129,7 +129,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     if p.is("Door") {
         return super::door::server_init(world, e, id);
     }
-    let Some(fields) = p.io.clone() else { return };
+    let Some(fields) = p.io.clone().map(|f| crate::entity::map_spawn::scene_io_fields(world, e, f)) else { return };
     let catcher = rsf_io::catcher::is_catcher(&p.type_name);
     let Some(mut node) = rsf_io::prefab::node_of_chain(id, &p.chain, &fields) else { return };
     if let Some(tf) = world.get::<crate::entity::Transform>(e) {
