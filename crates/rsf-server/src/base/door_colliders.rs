@@ -24,7 +24,7 @@ pub fn state_changed(old: i32, new: i32) -> bool {
     (old ^ new) & (OPEN | BUSY | RESERVED1) != 0
 }
 
-/// port: Door.navGateCacheByPrefab — a miss iff no other door of `e`'s prefab has run ServerInit
+/// `Door.navGateCacheByPrefab`: a miss iff no other door of `e`'s prefab has run ServerInit
 /// (`InitializeNavGate`: the first instance's `CaptureLeafRestSlabs` drives the animator).
 /// Gotcha: derived from the live doors, not kept (a resource or component reorders queries);
 /// differs only after a door of the prefab was destroyed, and restored doors all init at load.

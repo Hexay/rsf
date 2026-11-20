@@ -107,8 +107,8 @@ fn doors(world: &mut World) -> Vec<(u64, Entity)> {
     v
 }
 
-/// port: Door.EnableVehiclePhysBoxes / Door.DisableVehiclePhysBox (their invokes, due this frame),
-/// then TriggerBase.OnTriggerEnter (the boxes, at a physics step) → TriggerNotify.OnObjects.
+/// port: TriggerBase.OnTriggerEnter — the boxes at a physics step → TriggerNotify.OnObjects, after
+/// this frame's due EnableVehiclePhysBoxes / DisableVehiclePhysBox invokes.
 /// After `vehicle::hurt::frame`, which steps physics.
 #[crate::probe::hit]
 pub fn frame(world: &mut World) {
@@ -117,11 +117,15 @@ pub fn frame(world: &mut World) {
     for (_, e) in doors(world) {
         let Some(s) = world.get::<DoorState>(e).copied() else { continue };
         if s.push_enable_at.is_some_and(|t| t <= now) {
-            world.get_mut::<DoorState>(e).expect("door").push_enable_at = None;
+            if let Some(mut s) = world.get_mut::<DoorState>(e) {
+                s.push_enable_at = None;
+            }
             with_door(world, e, |env, d| port::enable_vehicle_phys_boxes(env, d));
         }
         if s.push_disable_at.is_some_and(|t| t <= now) {
-            world.get_mut::<DoorState>(e).expect("door").push_disable_at = None;
+            if let Some(mut s) = world.get_mut::<DoorState>(e) {
+                s.push_disable_at = None;
+            }
             with_door(world, e, |env, d| port::disable_vehicle_phys_box(env, d));
         }
         if stepped && world.get::<DoorState>(e).is_some_and(|s| s.push_on) {

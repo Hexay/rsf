@@ -54,7 +54,7 @@ impl DoorEnv for WorldEnv<'_> {
             let now = w.resource::<SimTime>().seconds();
             if let Some(mut s) = w.get_mut::<DoorState>(e) {
                 let from = s.play_from.take().unwrap_or(0.0);
-                s.busy_until = on.then(|| now + len * (1.0 - from));
+                s.busy_until = on.then_some(now + len * (1.0 - from));
             }
         }
         if unchanged {

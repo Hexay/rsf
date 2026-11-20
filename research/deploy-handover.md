@@ -151,6 +151,11 @@ Pushed f9e81d53 (landed on master, batch 70).
   EnableVehiclePhysBoxes,DisableVehiclePhysBox,StopCheckingForBlockages}.jsonl (doorpush.txt).
 - Gaps: no world check of doorpush.txt yet (vanilla reverses d2 only; d1's driven car misses);
   reverse-way clips reuse normal poses; contents per owner entity; SmallRamp no boxes.
+- Batch 114 fix: the e2 `.door` broke master's reader (unknown state 3/4) → load poses moved to
+  `colliders5.dorl` (RSFDLD01); readers skip unknown states. weaponmod 99→100 was e2's
+  NavGateCache resource + Leaves insert (spoil round robin moved), now `nav_gate_miss` + a
+  DoorState field. Re-staged bake out/physics-stage/deploy1/26139947: install `.door` AND `.dorl`
+  (.bin/.trig/.root/.bv4 unchanged). Master's binary on it: 4/4 pass, no ERROR.
 
 ## RoomOcclusionManager (doors queue d: write-up, not ported)
 Server-side interior occlusion. It partitions player bases into rooms bounded by building faces,
