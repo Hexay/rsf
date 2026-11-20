@@ -1,0 +1,142 @@
+//! The recording's calls per site and the cursor between them (see the module doc of `rand`).
+
+use std::collections::{HashMap, VecDeque};
+
+use bevy_ecs::prelude::*;
+
+use super::UnityRandom;
+
+/// One recorded call: Random.State before and after.
+pub type Call = ([u32; 4], [u32; 4]);
+
+/// Calls with a tag (`rsf.pins` `draw_tags`: the loot container whose `SpawnLoot` made them, 0 =
+/// none) open only inside [`super::with_scope`] of that tag, and untagged ones only outside any; a
+/// site without tags opens its calls in order.
+#[derive(Debug, Default)]
+pub struct Site {
+    pub(super) calls: VecDeque<(Call, u64)>,
+    pub live: Option<(UnityRandom, [u32; 4], u64)>,
+    /// Calls opened so far (the live one is `opened - 1`).
+    pub(super) opened: usize,
+    pub(super) tagged: bool,
+    /// [`Draws::label`] when each call opened.
+    labels: Vec<String>,
+}
+
+/// The recording's calls per site, in order (`rsf.pins` `draws`).
+#[derive(Resource, Debug, Default)]
+pub struct Draws {
+    pub sites: HashMap<String, Site>,
+    pub(super) cursor: Option<[u32; 4]>,
+    pub(super) scope: u64,
+    /// Who draws now (a SubFill's population, [`super::set_label`]): names spills.
+    pub(super) label: String,
+    /// The site `label` draws on: other sites' calls follow each other by design.
+    pub(super) label_site: String,
+    /// Calls a caller ran past the end of into the next one ([`Draws::generator`]).
+    pub spills: usize,
+}
+
+/// Longest stretch of one recorded call searched for the cursor.
+pub(super) const MAX_CALL_DRAWS: usize = 4096;
+
+/// Whether `target` is reached stepping from `from` before passing `end`.
+fn ahead(from: [u32; 4], target: [u32; 4], end: [u32; 4]) -> bool {
+    let mut g = UnityRandom::from_state(from);
+    for _ in 0..MAX_CALL_DRAWS {
+        if g.s == end {
+            return false;
+        }
+        g.next_u32();
+        if g.s == target {
+            return true;
+        }
+    }
+    false
+}
+
+impl Draws {
+    /// `draws`: site → `[s0 (4 words), s1 (4 words)]` per call.
+    pub fn new(draws: HashMap<String, Vec<[u32; 8]>>) -> Self {
+        Self::tagged(draws, &HashMap::new())
+    }
+
+    /// `new` with `tags`: site → one tag per call (missing = 0).
+    pub fn tagged(draws: HashMap<String, Vec<[u32; 8]>>, tags: &HashMap<String, Vec<u64>>) -> Self {
+        let sites = draws
+            .into_iter()
+            .map(|(site, calls)| {
+                let t = tags.get(&site).map_or(&[][..], Vec::as_slice);
+                let calls = calls
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, c)| (([c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]]), t.get(i).copied().unwrap_or(0)))
+                    .collect();
+                let tagged = t.iter().any(|&x| x != 0);
+                (site, Site { calls, live: None, opened: 0, tagged, labels: Vec::new() })
+            })
+            .collect();
+        Self { sites, ..Self::default() }
+    }
+
+    /// Whether a call tagged `tag` is still unopened.
+    pub fn tag_open(&self, tag: u64) -> bool {
+        self.sites.values().any(|s| s.calls.iter().any(|c| c.1 == tag))
+    }
+
+    /// The generator for `site`'s current call and that call's index, opening the next one (of
+    /// this scope's) when the last is done or another scope's. A labelled caller that drew its
+    /// call to the end and opens the next is a spill: ours draws more than vanilla's call did, so
+    /// the next caller lands a call late; it is logged and counted where it starts.
+    pub(super) fn generator(&mut self, site: &str) -> Option<(&mut UnityRandom, usize)> {
+        let (cursor, scope) = (self.cursor, self.scope);
+        let s = self.sites.get_mut(site)?;
+        let want = if s.tagged { scope } else { 0 };
+        if s.live.as_ref().is_none_or(|(g, end, tag)| g.s == *end || (s.tagged && *tag != want)) {
+            let ran_out = s.live.as_ref().is_some_and(|(g, end, _)| g.s == *end);
+            let i = if s.tagged { s.calls.iter().position(|c| c.1 == want)? } else { 0 };
+            let ((s0, s1), tag) = s.calls.remove(i)?;
+            s.live = Some((UnityRandom::from_state(s0), s1, tag));
+            s.opened += 1;
+            let prev = s.labels.last().cloned().unwrap_or_default();
+            if ran_out && self.label_site == site && !self.label.is_empty() && prev == self.label {
+                self.spills += 1;
+                tracing::warn!(target: "rsf_server::rand", "spill: {site} call {} ({prev}) drawn to its end; {} draws on into call {}, so the next caller starts a call late", s.opened - 2, self.label, s.opened - 1);
+            }
+            if self.label_site == site {
+                tracing::debug!(target: "subfill", "open {site} call {} for {}", s.opened - 1, self.label);
+            }
+            s.labels.push(self.label.clone());
+        }
+        let call = s.opened - 1;
+        let (g, end, _) = s.live.as_mut()?;
+        if let Some(c) = cursor.filter(|&c| c != g.s && ahead(g.s, c, *end)) {
+            g.s = c;
+        }
+        Some((g, call))
+    }
+
+    /// `f`'s result, the call's index, and the state before and after.
+    pub(super) fn draw<R>(&mut self, site: &str, f: impl FnOnce(&mut UnityRandom) -> R) -> Option<(R, usize, [u32; 4], [u32; 4])> {
+        let (g, call) = self.generator(site)?;
+        let s0 = g.s;
+        let r = f(g);
+        let s1 = g.s;
+        self.cursor = Some(s1);
+        Some((r, call, s0, s1))
+    }
+
+    pub(super) fn end_call(&mut self, site: &str) {
+        if let Some(s) = self.sites.get_mut(site) {
+            s.live = None;
+        }
+    }
+
+    /// Cursor to `state` only inside an open SubFill call (fresh boots). Gotcha: windows' next loot
+    /// call starts at the old cursor (vehicles3-deepsea SpawnIntoContainer call 19).
+    pub(super) fn advance_within_live(&mut self, state: [u32; 4]) {
+        if self.sites.get("DensitySpawnPopulation.SubFill").and_then(|s| s.live.as_ref()).is_some_and(|(g, end, _)| g.s != *end && ahead(g.s, state, *end)) {
+            self.cursor = Some(state);
+        }
+    }
+}

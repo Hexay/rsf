@@ -49,6 +49,8 @@ pub struct Liquid {
     pub pool: bool,
     /// LiquidContainerCrude (`crate::crude`).
     pub crude: Option<crate::crude::Crude>,
+    /// `considerConnectedTo` (a purifier's storage: its purifier).
+    pub consider_connected_to: Option<u64>,
 }
 
 impl Default for Liquid {
@@ -75,8 +77,19 @@ impl Default for Liquid {
             dirty: false,
             pool: false,
             crude: None,
+            consider_connected_to: None,
         }
     }
+}
+
+/// port: LiquidContainer.SetConnectedTo
+pub fn set_connected_to(io: &mut Io, id: u64, entity: u64) {
+    lm(io, id).consider_connected_to = Some(entity);
+}
+
+/// port: LiquidContainer.ConsiderConnectedTo — IOEntity's is false.
+pub fn consider_connected_to(io: &Io, id: u64, entity: u64) -> bool {
+    matches!(&io.n(id).kind, Kind::Liquid(x) if x.consider_connected_to == Some(entity))
 }
 
 pub const UPDATE_DRAIN_AMOUNT: &str = "UpdateDrainAmount";

@@ -29,6 +29,10 @@ pub fn spawn_for(world: &mut World, root: Entity) {
     if crate::deployable::ctx::is(world, root, "ElevatorStatic") {
         return;
     }
+    // a portal dungeon's sub-entities are spawn_group::dungeon_fresh's
+    if ["HalloweenDungeon", "ProceduralDynamicDungeon"].iter().any(|t| crate::deployable::ctx::is(world, root, t)) {
+        return;
+    }
     spawn_filtered(world, root, |d| !d.skip);
     crate::deployable::quarry::children_spawned(world, root);
     crate::deployable::electric::computer::link_io(world, root);
@@ -84,6 +88,13 @@ pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&Chi
     };
     let base = Made { e: root, pos, rot: crate::entity::bounds::rotation_of(world, root) };
     let mut made = vec![Some(base)];
+    let preset = crate::vehicle::modular_preset::has_preset(world, root);
+    if preset {
+        crate::vehicle::modular_preset::spawn_modules(world, root);
+    }
+    let module = |world: &World, d: &ChildDef| {
+        preset && matches!(d.attach, Attach::Parent { index: 0, .. }) && world.resource::<Prefabs>().get(d.prefab).is_some_and(|p| p.is("BaseVehicleModule"))
+    };
     let hide_markers = crate::deployable::display::vending_marker::in_unopened_deep_sea(world, pos);
     for d in defs.iter() {
         if hide_markers && crate::deployable::display::vending_marker::is_marker(world, d.prefab) {
@@ -100,12 +111,12 @@ pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&Chi
             },
             Attach::Loose => None,
         };
-        if !keep(d) {
+        if !keep(d) || module(world, d) {
             made.push(None);
             continue;
         }
         let condition = if matches!(d.attach, Attach::Parent { index: 0, .. }) {
-            crate::vehicle::modular_car::before_module(world, root, d.prefab)
+            crate::vehicle::modular_car::before_module(world, root, d.prefab, None)
         } else {
             None
         };

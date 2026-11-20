@@ -14,6 +14,7 @@
 //! inner one, or opening after a nested call that our port happens to draw first.
 
 mod calls;
+mod draws;
 pub mod jitter;
 pub mod lend;
 pub mod log;
@@ -22,11 +23,12 @@ mod site_rng;
 mod streams;
 pub mod unity;
 
-use std::collections::{HashMap, VecDeque};
 use std::panic::Location;
 
 use bevy_ecs::prelude::*;
 
+pub use draws::{Call, Draws};
+use draws::MAX_CALL_DRAWS;
 pub use calls::{on_unit_sphere, range_then_int, range2, rotation, vector3_range, with_nested};
 pub use site_rng::{Draw, SiteRng, put, take};
 pub use streams::SimStreams;
@@ -35,118 +37,11 @@ pub use unity::UnityRandom;
 use crate::sim::SimRng;
 use log::Gen;
 
-/// One recorded call: Random.State before and after.
-pub type Call = ([u32; 4], [u32; 4]);
-
-/// Calls with a tag (`rsf.pins` `draw_tags`: the loot container whose `SpawnLoot` made them, 0 =
-/// none) open only inside [`with_scope`] of that tag, and untagged ones only outside any; a
-/// site without tags opens its calls in order.
-#[derive(Debug, Default)]
-pub struct Site {
-    calls: VecDeque<(Call, u64)>,
-    pub live: Option<(UnityRandom, [u32; 4], u64)>,
-    /// Calls opened so far (the live one is `opened - 1`).
-    opened: usize,
-    tagged: bool,
-}
-
-/// The recording's calls per site, in order (`rsf.pins` `draws`).
-#[derive(Resource, Debug, Default)]
-pub struct Draws {
-    pub sites: HashMap<String, Site>,
-    cursor: Option<[u32; 4]>,
-    scope: u64,
-}
-
-/// Longest stretch of one recorded call searched for the cursor.
-const MAX_CALL_DRAWS: usize = 4096;
-
-/// Whether `target` is reached stepping from `from` before passing `end`.
-fn ahead(from: [u32; 4], target: [u32; 4], end: [u32; 4]) -> bool {
-    let mut g = UnityRandom::from_state(from);
-    for _ in 0..MAX_CALL_DRAWS {
-        if g.s == end {
-            return false;
-        }
-        g.next_u32();
-        if g.s == target {
-            return true;
-        }
-    }
-    false
-}
-
-impl Draws {
-    /// `draws`: site → `[s0 (4 words), s1 (4 words)]` per call.
-    pub fn new(draws: HashMap<String, Vec<[u32; 8]>>) -> Self {
-        Self::tagged(draws, &HashMap::new())
-    }
-
-    /// `new` with `tags`: site → one tag per call (missing = 0).
-    pub fn tagged(draws: HashMap<String, Vec<[u32; 8]>>, tags: &HashMap<String, Vec<u64>>) -> Self {
-        let sites = draws
-            .into_iter()
-            .map(|(site, calls)| {
-                let t = tags.get(&site).map_or(&[][..], Vec::as_slice);
-                let calls = calls
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, c)| (([c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]]), t.get(i).copied().unwrap_or(0)))
-                    .collect();
-                let tagged = t.iter().any(|&x| x != 0);
-                (site, Site { calls, live: None, opened: 0, tagged })
-            })
-            .collect();
-        Self { sites, cursor: None, scope: 0 }
-    }
-
-    /// Whether a call tagged `tag` is still unopened.
-    pub fn tag_open(&self, tag: u64) -> bool {
-        self.sites.values().any(|s| s.calls.iter().any(|c| c.1 == tag))
-    }
-
-    /// The generator for `site`'s current call and that call's index, opening the next one (of
-    /// this scope's) when the last is done or another scope's.
-    fn generator(&mut self, site: &str) -> Option<(&mut UnityRandom, usize)> {
-        let (cursor, scope) = (self.cursor, self.scope);
-        let s = self.sites.get_mut(site)?;
-        let want = if s.tagged { scope } else { 0 };
-        if s.live.as_ref().is_none_or(|(g, end, tag)| g.s == *end || (s.tagged && *tag != want)) {
-            let i = if s.tagged { s.calls.iter().position(|c| c.1 == want)? } else { 0 };
-            let ((s0, s1), tag) = s.calls.remove(i)?;
-            s.live = Some((UnityRandom::from_state(s0), s1, tag));
-            s.opened += 1;
-        }
-        let call = s.opened - 1;
-        let (g, end, _) = s.live.as_mut()?;
-        if let Some(c) = cursor.filter(|&c| c != g.s && ahead(g.s, c, *end)) {
-            g.s = c;
-        }
-        Some((g, call))
-    }
-
-    /// `f`'s result, the call's index, and the state before and after.
-    fn draw<R>(&mut self, site: &str, f: impl FnOnce(&mut UnityRandom) -> R) -> Option<(R, usize, [u32; 4], [u32; 4])> {
-        let (g, call) = self.generator(site)?;
-        let s0 = g.s;
-        let r = f(g);
-        let s1 = g.s;
-        self.cursor = Some(s1);
-        Some((r, call, s0, s1))
-    }
-
-    fn end_call(&mut self, site: &str) {
-        if let Some(s) = self.sites.get_mut(site) {
-            s.live = None;
-        }
-    }
-
-    /// Cursor to `state` only inside an open SubFill call (fresh boots). Gotcha: windows' next loot
-    /// call starts at the old cursor (vehicles3-deepsea SpawnIntoContainer call 19).
-    fn advance_within_live(&mut self, state: [u32; 4]) {
-        if self.sites.get("DensitySpawnPopulation.SubFill").and_then(|s| s.live.as_ref()).is_some_and(|(g, end, _)| g.s != *end && ahead(g.s, state, *end)) {
-            self.cursor = Some(state);
-        }
+/// Labels what draws next (a SubFill's population) so a spill names it ([`Draws::generator`]).
+pub fn set_label(world: &mut World, site: &str, label: &str) {
+    if let Some(mut d) = world.get_resource_mut::<Draws>() {
+        d.label = label.to_owned();
+        d.label_site = site.to_owned();
     }
 }
 

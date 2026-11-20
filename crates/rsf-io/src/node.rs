@@ -16,7 +16,7 @@ pub struct Slot {
 }
 
 impl Slot {
-    /// `IOSlot.Clear()`.
+    /// port: IOEntity.IOSlot.Clear — line points/anchors are the host's (`io::save` drops them).
     pub fn clear(&mut self) {
         self.clear_ref();
         self.connected_to_slot = 0;

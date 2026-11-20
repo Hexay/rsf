@@ -843,6 +843,50 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   (clocks-s5 385 state≠ as before).
 - Not on the id stream: DiveSiteBuoy.ServerInit's UpdateMovement (buoy y to the wave surface;
   ours keeps the prefab's -513 m local offset).
+- Vehicles: BaseVehicle in populate SIMULATED (1025–2585). ModularCar.SpawnPreassignedModules
+  ported (`vehicle/modular_preset.rs`: preset roll, per-socket item + health, module entity at the
+  socket, then the DecayTick draw); presets from truth vehiclemodules.json `presets` (staged:
+  out/truth-stage/npc55/vehiclemodules.json, `RSF_VEHICLEMODULES_JSON`). 1025–2603.
+- 2599+ is a position divergence, not the presets: from 2556 (pedalbike) every vehicle sits
+  elsewhere. Draw counts per SubFill call (scratchpad steps.py: s0→s1 xorshift steps vs ours'
+  pinned draws) match vanilla for calls 62–71, and PedalBikes_World's base map matches vanilla
+  row for row (truth `RSF_TRUTH_BASEMAPS=1` → spawns.json `baseMapRows`/`baseMapCols`; ours
+  `LOG=basemap=debug`). Ours takes the 3rd sample at node 115,97 (-48.3,-117.3); the first two hit
+  placement layer 16 at y≈16.0. Vanilla's bike is at node 141,94, so vanilla rejected that
+  sample too.
+- Not physics: the vanilla oracle (`tools/physics-oracle.sh`, out/npc55/l16 and l16b) agrees
+  bit-exact with ours on 428 placement rays over the spot and on the RadiusCheck/placement
+  sphere casts. The layer-16 hit is lighthouse's `Road 0/Road Mesh`, the same on both sides, and
+  vanilla has no entity within 10 m.
+- Cause: call misalignment. `Draws::draw` moves on to the next recorded call when ours exhausts
+  one, which hides it. Ours' per-call site pattern (8 RandChild values, then rng.rs:51 = a
+  population start) shows spills: ours' call 56 population (jungle-plant-berry-blue) runs into
+  call 57, and call 60's (berry-yellow) runs into 61 and 62. Each spill comes after that
+  population's last spawn, so ids and positions still match until the next population. From
+  then on every later population (collectable-hqm, then PedalBikes_World …) sits 2 calls late,
+  and the "matching" draw counts for 62–71 were spilled tails, not the same populations.
+  Correction (spill log, below): ours' spills are RidableHorse (call 55 → 56, 57) and Scarecrow
+  (60 → 61, 62). Vanilla's call 53 (300 draws) is not ours' pedalbike call, so before
+  PedalBikes_World vanilla opens 2 SubFill calls ours never opens. The horse spill happens to
+  re-sync the later calls, which is why counts match from 62 on. Candidates for those two
+  populations, in truth spawns.json order: Tugboat, v3_ores_jungle, shore_crate, ore_hqm,
+  ore_hqm_jungle (ours' fill 0 or not run). Next: name each vanilla call's population, then make
+  ours open those calls (or end_call past them) and stop at each call's end.
+- Spill log (8c3aa2b1, `rand/draws.rs`): `Draws` takes a label (`rand::set_label(site,
+  name)`; the population sets it through `SpawnRng::label`). Drawing a labelled site's call to
+  its end and opening the next warns `rsf_server::rand: spill: <site> call N (<pop>) …` and
+  counts `Draws::spills`. The fill logs the total ("N SubFill calls spilled").
+- Portal dungeon (`spawn_group/dungeon_fresh.rs`, HalloweenDungeon in SIMULATED): ServerInit's
+  timeAlive draw → TryFindFreeNetworkGroup (`VisibilityGrid::dungeon_cells`) → minedungeon at
+  (-292,1025,-292) as vanilla → seed draw → generate (cells, cell groups awake, colliders, the
+  `SpawnGroups::dungeons` record so InitSpawnGroups runs at +1 s) → exit portal at the entrance
+  cell's exitPointHack (matches vanilla's -292,1025,-328) → cells' nested entities
+  (hobobarrel_static_alwayson). `children::spawn_for` skips both types. The barrels sit in other
+  cells than vanilla's because the seed comes from the misaligned stream above. Truth:
+  SpawnGroupDump cell `entities`/`exitPoint`, dungeon `prefab`/`exitPortalPrefab`/`cellPrefabs`
+  (staged out/truth-stage/npc55b/spawngroups.1000.12345.json). TODO: mapOffset, portal links,
+  Update lifetime, CheckBlocked.
+- HAB.Population (HotAirBalloon) is still skipped (not in SIMULATED); vanilla runs it.
 
 ## fix-npc54 (not gated; ungated push; base fix-npc53, origin/master 881f30de merged)
 

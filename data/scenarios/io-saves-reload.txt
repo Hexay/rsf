@@ -1,0 +1,8 @@
+# Boots io-saves' det-end.sav (SAVE=…, beside the m2 .map) and saves again: vanilla's
+# PostServerLoad effects on it (ContainerIOEntity Open off). FRAMES=64.
+1 env.time 12
+1 ai.think false
+1 rsf.tag og FuelGenerator -34 4.49 60
+1 rsf.tag eg ElectricGenerator -32 4.49 60
+2 rsf.call og HasFlag Open
+2 rsf.call eg HasFlag Open
