@@ -108,7 +108,9 @@ pub fn make_due(world: &mut World, e: Entity) {
 
 /// The subscription gate's tie (`since` = now − last pass − `entitybatchtime` within half an
 /// update of 0) broken as vanilla's realtime broke it: whether a pinned pass ran at this update
-/// (tools/replay `sub_passes.rs`). `None` off a tie or unpinned: the plain gate.
+/// (tools/replay `sub_passes.rs`): a pinned pass now runs it, one an update later defers it.
+/// `None` off a tie, unpinned, or neither pinned: the plain gate.
+/// Gotcha: pins only see passes that sent an Enter/Leave, so no pass now is no evidence of a skip.
 pub fn pinned_tie(world: &World, e: Entity, since: f32) -> Option<bool> {
     let half = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
     if f64::from(since).abs() >= half {
@@ -116,7 +118,14 @@ pub fn pinned_tie(world: &World, e: Entity, since: f32) -> Option<bool> {
     }
     let passes = world.get_resource::<crate::gather::pins::SpawnPins>()?.subscription_passes.get(&world.get::<Player>(e)?.userid)?;
     let clock = crate::populate::pinned::clock(world)?;
-    Some(passes.iter().any(|&t| (t - SEND_LAG - clock).abs() < half))
+    let at = |at: f64| passes.iter().any(|&t| (t - SEND_LAG - at).abs() < half);
+    if at(clock) {
+        Some(true)
+    } else if at(clock + 2.0 * half) {
+        Some(false)
+    } else {
+        None
+    }
 }
 
 /// `e`'s pinned `[from, phase]` segments.
