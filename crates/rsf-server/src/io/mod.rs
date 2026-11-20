@@ -137,7 +137,8 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
                 let powered = world.resource::<IoState>().io.n(id).has(rsf_io::graph::RESERVED8);
                 crate::deployable::electric::update_rc_access(world, e, powered);
             }
-            rsf_io::crafter::CHECK_CRAFT | rsf_io::conveyor::SCHEDULE_MOVE => industrial::add(world, id),
+            rsf_io::crafter::CHECK_CRAFT | rsf_io::conveyor::SCHEDULE_MOVE | rsf_io::hopper::QUEUE_SCAN => industrial::add(world, id),
+            rsf_io::crude::LOCK_ITEM | rsf_io::crude::SYNC_STACK => liquid::crude_request(world, e, id, method == rsf_io::crude::LOCK_ITEM),
             rsf_io::conveyor::SWITCHED_ON => industrial::conveyor::switched(world, e, true),
             rsf_io::conveyor::SWITCHED_OFF => industrial::conveyor::switched(world, e, false),
             rsf_io::adaptor::ADD_TO_QUEUE => industrial::adaptor::add_to_queue(world, id),

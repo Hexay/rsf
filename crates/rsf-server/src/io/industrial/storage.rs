@@ -22,6 +22,8 @@ enum StorageKind {
     Crafter,
     /// An adaptor on a plain container, a locker (local x), or a drop box.
     Adaptor { locker_x: Option<f32>, drop_box: bool },
+    /// `Hopper.Container`: its parent StorageContainer's inventory, every slot both ways.
+    Hopper,
 }
 
 /// The storage behind industrial node `id`.
@@ -36,11 +38,12 @@ pub fn of(world: &World, id: u64) -> Option<Storage> {
             let drop_box = p.is_some_and(|p| ctx::is(world, p.parent, "DropBox"));
             StorageKind::Adaptor { locker_x, drop_box }
         }
+        Kind::Hopper => StorageKind::Hopper,
         _ => return None,
     };
     let container = match kind {
         StorageKind::Crafter => Some(node),
-        StorageKind::Adaptor { .. } => super::adaptor::parent(world, node).filter(|&p| !ctx::is(world, p, "BaseOven")),
+        StorageKind::Adaptor { .. } | StorageKind::Hopper => super::adaptor::parent(world, node).filter(|&p| !ctx::is(world, p, "BaseOven")),
     };
     let container = container.filter(|&c| world.get::<LootInventory>(c).is_some());
     Some(Storage { node, net_id: id, container, kind })
@@ -64,17 +67,19 @@ fn locker_range(x: f32) -> (i32, i32) {
 }
 
 /// port: IndustrialStorageAdaptor.InputSlotRange / IndustrialCrafter.InputSlotRange
+/// port: Hopper.InputSlotRange
 #[crate::probe::hit]
 pub fn input_slot_range(world: &World, s: &Storage, slot: i32) -> (i32, i32) {
     match s.kind {
         StorageKind::Crafter if slot == 3 => (0, 3),
         StorageKind::Crafter => (4, 8),
         StorageKind::Adaptor { locker_x: Some(x), .. } => locker_range(x),
-        StorageKind::Adaptor { .. } => whole(world, s),
+        StorageKind::Adaptor { .. } | StorageKind::Hopper => whole(world, s),
     }
 }
 
 /// port: IndustrialStorageAdaptor.OutputSlotRange / IndustrialCrafter.OutputSlotRange
+/// port: Hopper.OutputSlotRange
 #[crate::probe::hit]
 pub fn output_slot_range(world: &World, s: &Storage, slot: i32) -> (i32, i32) {
     match s.kind {
@@ -82,7 +87,7 @@ pub fn output_slot_range(world: &World, s: &Storage, slot: i32) -> (i32, i32) {
         StorageKind::Crafter => (9, 12),
         StorageKind::Adaptor { drop_box: true, .. } => whole(world, s),
         StorageKind::Adaptor { locker_x: Some(x), .. } => locker_range(x),
-        StorageKind::Adaptor { .. } => whole(world, s),
+        StorageKind::Adaptor { .. } | StorageKind::Hopper => whole(world, s),
     }
 }
 

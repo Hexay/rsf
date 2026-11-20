@@ -105,7 +105,7 @@ pub fn convert_water(io: &mut Io, id: u64, time_cooked: f32) {
                 }
                 y.dirty = true;
             }
-            None if liquid::accepts(io, s, &x.fresh_water) => liquid::add_item(io, s, &x.fresh_water, n),
+            None if liquid::accepts(io, s, &x.fresh_water, n) => liquid::add_item(io, s, &x.fresh_water, n),
             None => {}
         }
         io.sends.push((s, Send::Update));

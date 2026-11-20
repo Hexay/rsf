@@ -1,10 +1,11 @@
-//! Vanilla `Type.Method` → the `crate::device` port (the rest: `calls`).
+//! Vanilla `Type.Method` → the `crate::device`, `hopper` and `crude` ports (the rest: `calls`).
 
 use serde_json::Value;
 
 use super::calls::{Args, Call, boolean, int, real, table, this};
 use crate::device::{cable, fuel, media, reactive, sam, sensors};
 use crate::graph::Io;
+use crate::{crude, hopper};
 use crate::trace::ToVal;
 
 table! {
@@ -48,6 +49,10 @@ table! {
     "DeployableBoomBox.GetPassthroughAmount" => |io, t, a| media::box_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "DeployableBoomBox.CalculateCurrentEnergy" => |io, t, a| media::box_calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "Telephone.GetPassthroughAmount" => |io, t, a| media::phone_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "Hopper.IOStateChanged" => |io, t, a| hopper::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "Hopper.DesiredPower" => |io, t, a| hopper::desired_power(io, t?, int(a, "inputIndex")?);
+    "Hopper.OnFlagsChanged" => |io, t, a| hopper::on_flags_changed(io, t?, int(a, "old")?);
+    "LiquidContainerCrude.OnItemAddedOrRemoved" => |io, t, a| crude::on_item_added_or_removed(io, t?, boolean(a, "added")?);
 }
 
 /// `ElectricFurnaceIO.GetParentEntity().IsOn()`: the parent oven is a node of the walk (graph

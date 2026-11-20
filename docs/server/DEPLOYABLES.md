@@ -31,6 +31,12 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   (Reserved4) + update after LiquidContainer's `OnItemAddedOrRemoved`, `WaterPool.fillAmount` in
   `Save`. Not ported: the splash grid (its only fill path besides a player's liquid item),
   `OnInventoryDirty`'s update.
+- LiquidContainerCrude (`rsf_io::crude`; a `Kind::Liquid` with `crude`): the car's 2-module fuel
+  tank. Its CanAcceptItem replaces LiquidContainer's (ValidItems; crude oil sets maxStackSize 2000
+  and refuses more than 2000 or a car in an editable location, never in ours); crude arriving
+  locks the item (host `io::liquid::crude_request`). Vectors `data/vectors/io-crude`. Not ported:
+  player moves into any liquid container skip CanAcceptItem (no host gate), and
+  `AllowWireConnections`' vehicle-module exception (`io/wire_check.rs`).
 - Life: `ServerInit` creates the node (+ `Load(fromDisk)`: outputs, generic fields) and runs
   `Init` unless a save loads (then `PostServerLoad` in net id order); a kill runs `Shutdown`.
   After a load `rsf_io::tick::settle` rebuilds the unsaved energies with saved flags kept.
@@ -355,6 +361,12 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   (`conveyor_frames`: vanilla's next-run `multiFrame*` fields, probe watch); unpinned, runs
   complete (`conveyor_frames.rs`). Adaptors on ovens: no
   container (not ported). Repro `data/repro/io-conveyor.txt` (`pipe` step = the pipe tool).
+  Hopper (rsf-io `hopper`, host `hopper.rs`): Power In (0) ≥ 8 sets Reserved8, which repeats
+  QueueScan every 0.5 s (→ `IndustrialEntity.Queue`); its industrial storage is the parent box's
+  whole inventory; `SetParent` sets the mount flags from the box's `HopperMountType` (Barrel
+  Reserved3, else Reserved4). Not ported: the item intake (ScanForItemsTick, MovingItems, IntakeItem
+  need the ItemTrigger / RaycastOriginPoint / MoveTarget geometry from the client bundles).
+  Vectors `data/vectors/io-hopper`.
   Placement parents a setSocketParent deployable to a `SupportsChildDeployables` target
   (`farming::parent::supports_child_deployables`; building blocks still not). Not ported:
   ElevatorStatic (bigmap has it only on deep-sea floating cities).

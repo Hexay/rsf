@@ -1,0 +1,19 @@
+# Hopper's IO side (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame> <command>`. Small map
+# (out/m2-26139947), io-devices' area. FRAMES=900.
+# h1 on a large box (Flat mount), switched on/off/on from a test generator (QueueScan starts and
+# stops with Reserved8). h2 on a storage barrel (Barrel mount), fed by an empty battery (DesiredPower).
+1 env.time 12
+1 ai.think false
+32 rsf.spawn b1 "assets/prefabs/deployable/large wood storage/box.wooden.large.prefab" -50 20
+32 rsf.spawn b2 assets/prefabs/misc/decor_dlc/storagebarrel/storage_barrel_c.prefab -44 20
+32 rsf.spawn g1 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 14
+32 rsf.spawn s1 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -50 16
+32 rsf.spawn bat assets/prefabs/deployable/playerioents/batteries/medium/medium.rechargable.battery.deployed.prefab -44 14
+34 rsf.plant h1 b1 assets/prefabs/deployable/hopper/hopper.deployed.prefab 0 0.8 0
+34 rsf.plant h2 b2 assets/prefabs/deployable/hopper/hopper.deployed.prefab 0 0.8 0
+40 rsf.wire g1 0 s1 0
+40 rsf.wire s1 0 h1 0
+40 rsf.wire bat 0 h2 0
+100 rsf.call s1 SetSwitch true
+300 rsf.call s1 SetSwitch false
+500 rsf.call s1 SetSwitch true

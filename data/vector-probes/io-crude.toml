@@ -1,0 +1,24 @@
+# Vector probes for LiquidContainerCrude (the car's 2-module fuel tank, standalone) — docs/net/PROBES.md
+# § Vectors. Scenario data/scenarios/io-crude.txt:
+#   SYSTEM=io-crude FRAMES=1500 VEC_OUT=data/vectors/io-crude tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "LiquidContainer.OnItemAddedOrRemoved"
+overrides = true
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "outputs.*.handlePosition", "inputs.*.handlePosition", "inventory.itemList.*.info.itemType", "inventory.itemList.*.amount", "inventory.itemList.*.info.shortname", "inventory.maxStackSize", "ValidItems.*.shortname", "pushTargets.Count", "transform.position", "transform.rotation"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime", "ConVar.Server.waterContainersLeaveWaterBehind"]
+clock = true
+rng = true
+invokes = true
+cap = 100
+
+[[probe]]
+fn = "LiquidContainer.UpdatePushLiquidTargets"
+like = "LiquidContainer.OnItemAddedOrRemoved"
+cap = 100
+
+[[probe]]
+fn = "LiquidContainer.PushLiquidThroughOutputs"
+like = "LiquidContainer.OnItemAddedOrRemoved"
+cap = 100
