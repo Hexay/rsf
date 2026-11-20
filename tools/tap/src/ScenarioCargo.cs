@@ -32,7 +32,7 @@ namespace Rsf.Tap
             var moves = (System.Collections.IList)HarmonyLib.AccessTools.Field(t, "movesToMake").GetValue(c);
             var inProcess = HarmonyLib.AccessTools.Field(t, "moveInProcess").GetValue(c) != null;
             var parent = HarmonyLib.AccessTools.Field(t, "toParent").GetValue(c);
-            var uid = parent == null ? 0 : ((NetworkableId)HarmonyLib.AccessTools.Field(parent.GetType(), "uid").GetValue(parent)).Value;
+            var uid = parent == null ? 0 : HarmonyLib.Traverse.Create(parent).Property("uid").GetValue<NetworkableId>().Value;
             return $"{ScenarioHeli.Tokens(c, "", CraneFields)} towerGrab={ScenarioHeli.Fmt(c.ServerTowerGrab.localPosition)} " +
                    $"moves={moves.Count} inProcess={inProcess} toParent={uid}";
         }

@@ -1,7 +1,6 @@
 //! The harbor visit: approach (the harbor's `BasePath` nodes at their `maxVelocityOnApproach`),
 //! docking (flags, the leave timers, a loot refresh), leaving, the approach's end; the horn.
-//! Not ported: the harbor cranes and containers (`HarborCraneContainerPickup`,
-//! `CargoShipContainerDestination`, `ClearAllHarborEntitiesOnShip`) and `HarborProximityManager`.
+//! The cranes: `crane`. Not ported: `HarborProximityManager`.
 
 use bevy_ecs::prelude::*;
 use rsf_plugins::Hook;
@@ -41,6 +40,51 @@ pub fn start_harbor_approach(world: &mut World, e: Entity, s: &mut CargoShip) {
     s.approaching = true;
     s.dock_count += 1;
     s.look_ahead = false;
+    clear_all_harbor_entities_on_ship(world, e);
+    let nodes = &world.resource::<CargoData>().harbors[s.harbor_index as usize].nodes;
+    let middle = nodes[nodes.len() / 2].0;
+    super::crane::replenish_near(world, middle);
+}
+
+/// port: CargoShip.ClearAllHarborEntitiesOnShip — the containers parented to it killed.
+#[crate::probe::hit]
+fn clear_all_harbor_entities_on_ship(world: &mut World, e: Entity) {
+    let kids: Vec<Entity> = world
+        .iter_entities()
+        .map(|c| c.id())
+        .filter(|&c| world.get::<super::crane::Container>(c).is_some() && crate::children::parent_of(world, c) == Some(e))
+        .collect();
+    for c in kids {
+        crate::entity::kill::kill(world, c);
+    }
+}
+
+/// OnArrivedAtHarbor's crane loop: each crane whose bounds come within 150 m gets the ship's destinations in its
+/// reach, the first after `delay`, each next one `dock_time × [0.1, 0.15)` later.
+fn assign_cranes(world: &mut World, e: Entity, s: &CargoShip, mut delay: f32, dock_time: f32) {
+    let frame = [crate::math::unity::transform::local(s.pos, s.rot)];
+    let dests: Vec<(rsf_physics::Vec3, rsf_physics::Quat)> = world
+        .resource::<super::crane::data::CraneData>()
+        .destinations
+        .iter()
+        .filter(|(layout, _)| *layout < 0 || *layout == s.layout as i32)
+        .map(|(_, chain)| {
+            let c: Vec<_> = frame.iter().chain(chain).copied().collect();
+            (crate::math::unity::transform::world_position(&c), crate::math::unity::transform::world_rotation(&c))
+        })
+        .collect();
+    for crane in super::crane::all(world) {
+        let p = crate::entity::bounds::closest_point(world, crane, s.pos);
+        if crate::math::unity::sqr_magnitude(p - s.pos) > 22500.0 {
+            continue;
+        }
+        let mine: Vec<_> = dests.iter().copied().filter(|(d, _)| super::crane::is_destination_valid(world, crane, *d)).collect();
+        if !mine.is_empty() {
+            super::crane::assign_destination(world, crane, &mine, e, delay);
+            let r = crate::rand::range(world, "CargoShip.OnArrivedAtHarbor", 0.1, 0.15);
+            delay = (f64::from(delay) + f64::from(dock_time) * f64::from(r)) as f32;
+        }
+    }
 }
 
 /// port: CargoShip.AdvanceHarborApproach
@@ -56,14 +100,15 @@ pub fn advance_harbor_approach(world: &mut World, e: Entity, s: &mut CargoShip) 
     }
 }
 
-/// port: CargoShip.OnArrivedAtHarbor — docked; the crane delay draw (cranes not ported), the
+/// port: CargoShip.OnArrivedAtHarbor — docked; the cranes' destinations (`assign_cranes`), the
 /// leave timers, a loot round, the harbor flag.
 #[crate::probe::hit]
 fn on_arrived_at_harbor(world: &mut World, e: Entity, s: &mut CargoShip) {
     let c = *world.resource::<Convars>();
     flags::set(world, e, RESERVED1, true);
     let k = |f: f32| (f64::from(c.dock_time) * f64::from(f)) as f32;
-    let _ = crate::rand::range(world, "CargoShip.OnArrivedAtHarbor", k(0.05), k(0.1));
+    let delay = crate::rand::range(world, "CargoShip.OnArrivedAtHarbor", k(0.05), k(0.1));
+    assign_cranes(world, e, s, delay, c.dock_time);
     timer(world, e, Timer::PreHarborLeaveHorn, c.dock_time - 60.0);
     if c.refresh_loot_on_dock {
         loot::respawn_loot(world, e, s);

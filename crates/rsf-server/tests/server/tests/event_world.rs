@@ -69,9 +69,9 @@ impl Labels {
         out.into_iter().map(|(l, v)| (l, v.iter().map(|t| self.ids_in(t)).collect())).collect()
     }
 
-    /// A heli's or Bradley's gun target / target list token with its net ids as labels.
+    /// A heli's or Bradley's gun target / target list token, or a crane's or container's parent, with its net ids as labels.
     fn ids_in(&self, t: &str) -> String {
-        let Some((k, v)) = t.split_once('=').filter(|(k, _)| ["L._target", "R._target", "targets", "mainGunTarget"].contains(k)) else { return t.to_owned() };
+        let Some((k, v)) = t.split_once('=').filter(|(k, _)| ["L._target", "R._target", "targets", "mainGunTarget", "toParent", "parent"].contains(k)) else { return t.to_owned() };
         let label = |id: &str| id.parse().ok().and_then(|id| self.0.get(&id)).cloned().unwrap_or_else(|| id.to_owned());
         // Bradley target entries (`id:time:damage:x,y,z`) are `;`-joined, the heli's `,`-joined
         let sep = if v.split(',').next().is_some_and(|e| e.matches(':').count() > 1) { ';' } else { ',' };

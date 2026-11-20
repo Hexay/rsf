@@ -8,10 +8,10 @@ use super::cargo_plane::CargoPlane;
 use super::supply_drop::SupplyDrop;
 use crate::entity::Networkable;
 
-const TYPES: [&str; 19] = [
+const TYPES: [&str; 21] = [
     "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall", "BasePlayer",
     "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip", "CH47HelicopterAIController", "BradleyAPC", "ServerGib", "F15",
-    "DieselEngine", "ExcavatorArm", "ExcavatorOutputPile",
+    "DieselEngine", "ExcavatorArm", "ExcavatorOutputPile", "HarborCraneContainerPickup", "CargoShipContainer",
 ];
 
 /// Every dump's lines, kept when present (the events world check).
@@ -87,8 +87,10 @@ pub fn dump(w: &mut World) -> usize {
             lines.push(line);
             continue;
         }
-        let p = crate::entity::bounds::position(w, e).unwrap_or_default();
-        let r = crate::entity::bounds::rotation_of(w, e);
+        let (p, r) = match w.get::<crate::events::cargo::crane::container::Container>(e) {
+            Some(_) => crate::events::cargo::crane::container::pose(w, e),
+            None => (crate::entity::bounds::position(w, e).unwrap_or_default(), crate::entity::bounds::rotation_of(w, e)),
+        };
         let fl = w.get::<crate::weapons::world_object::EntityFlags>(e).map_or_else(|| crate::deployable::ctx::flags(w, e), |f| f.0);
         let mut v: Vec<String> = vec![id.to_string(), ty];
         v.extend([p.x, p.y, p.z, r.x, r.y, r.z, r.w].map(bits));
@@ -114,6 +116,12 @@ pub fn dump(w: &mut World) -> usize {
         }
         if let Some(s) = w.get::<super::cargo::CargoShip>(e) {
             v.push(super::cargo::dump::tokens(w, e, s));
+        }
+        if let Some(c) = w.get::<super::cargo::crane::Crane>(e) {
+            v.push(super::cargo::crane::dump::crane(c));
+        }
+        if v[1] == "CargoShipContainer" {
+            v.push(super::cargo::crane::dump::container(w, e));
         }
         if let Some(b) = w.get::<super::bradley::Bradley>(e) {
             v.push(super::bradley::dump::tokens(w, e, b));

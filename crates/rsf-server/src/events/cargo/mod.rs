@@ -4,6 +4,7 @@
 //! egresses. Float maths follows Mono (wide within a statement, narrowed per store: `math::unity`).
 
 mod convars;
+pub mod crane;
 pub mod data;
 pub mod dump;
 mod harbor;
@@ -81,6 +82,7 @@ impl CargoShip {
 
 pub fn install(world: &mut World) {
     data::install(world);
+    crane::install(world);
     world.init_resource::<Convars>();
 }
 
@@ -169,6 +171,8 @@ fn run(world: &mut World, e: Entity, t: Timer) {
         Timer::UpdateRadiation => loot::update_radiation(world, e),
         Timer::LeaveHarbor => harbor::leave_harbor(world, e),
         Timer::PreHarborLeaveHorn => harbor::play_horn(world, e),
+        Timer::CraneCountdownDelay => crane::countdown_delay(world, e),
+        Timer::CraneProcessMovement => crane::process_crane_movement(world, e),
     }
 }
 
