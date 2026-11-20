@@ -41,6 +41,19 @@ Pushed f9e81d53 (landed on master, batch 70).
 - Tag splits in traps and doors only (main: leave the rest, the speed session rewrites them).
 - Doors: remaining queue is nav-gate/collider (npc/navbuild's), skipped by main's decision.
 
+## Farming (checkpoint 3)
+- Ports: GrowableEntity.SetGrowing (`farming/invokes.rs`, replaces start_run_update; `false`
+  cancels), SunRaycast() split out of CalculateSunExposure (`rsf-farm/exposure.rs`),
+  get_currentStage tagged. `farming/watch.rs`: seasons/underWater/terrainTypeValue settable for
+  server vectors.
+- Vectors: farming scenario recaptured on the clone; +302 rsf-farm vectors appended (replacing
+  lost coverage). Probe graph gained `planter`: GetPlanter's cache names a planter while
+  `parentEntity` is still 0 (8 false fails before). SunRaycast(Vector3) stays a leaf (skip).
+- SetGrowing server vectors (2, pass) needed a local `invokes = true` override: `probes-gen`
+  sets invokes=false because packets miss FacepunchBehaviour Invoke* (reported to main).
+- rsf-farm vectors 679/0 fail; server 87 pass / 14 fail (turrets, repair, cargo — none farming).
+- Left: PlanterBox SplashableGrid hooks (registry), Climate.FindBlendParameters, DeepSeaManager.
+
 ## Deferred (signs)
 - `EntityFlag_ToggleNotify` wiring (IO child flag → OnFlagToggled; FlagTogglePhotoFrame flags):
   needs a hook on the child's network update with the component's flag mask; ~1 file.

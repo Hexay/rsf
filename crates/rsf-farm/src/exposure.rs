@@ -31,6 +31,14 @@ pub fn up(p: [f32; 3]) -> [f32; 3] {
     [p[0], p[1] + 1.0, p[2]]
 }
 
+/// port: GrowableEntity.SunRaycast() — from a metre above the plant.
+pub fn sun_raycast(fm: &mut Farm, env: &mut dyn Env, id: u64) -> f32 {
+    traced(fm, env, "GrowableEntity.SunRaycast", Some(id), none, |fm, env| {
+        let pos = up(fm.g(id).pos);
+        sun_raycast_at(fm, env, id, pos)
+    })
+}
+
 /// port: GrowableEntity.SunRaycast(Vector3) — `ent` = the asking entity (the leaf's context).
 pub fn sun_raycast_at(fm: &mut Farm, env: &mut dyn Env, ent: u64, check: [f32; 3]) -> f32 {
     traced(fm, env, "GrowableEntity.SunRaycast", None, || vec![("checkPosition", vec3(check))], |_, env| env.leaf(Leaf::SunRaycast, ent, check))
