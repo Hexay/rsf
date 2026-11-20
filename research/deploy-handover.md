@@ -287,3 +287,19 @@ project: the partition solver, a group allocator and a subscription path beside 
   ClockTap `relations` is absent. Gap: no realtime, so `lastSeenTime` is ours'.
 - 46 entries use it (source has the probe fn, rand.jsonl no `relations`). building-demolish-s1
   differ 165 → 136; every mugshot pair count matches vanilla but bot3→bot1 (one extra first run).
+
+## Late group-switch pins (fix-deploy8)
+- bot3→bot1 extra mugshot: bot3's 5 s UpdateNetworkGroup invoke (scheduled at the respawn
+  ServerFall MovePosition, as in vanilla: repro r1 with TryScheduleUpdateNetworkGroup probes,
+  `out/deploy1/grp-probes.toml`, 0/54 differ) ran 5.00 s on; vanilla's 5.67 s on wall stamps:
+  Time.time lag, and hunt-1 has no `tt` to warp it. Occlusion admission not involved.
+- `group_pins::pinned_switch`: without `frame_origin`, a pinned switch up to half the invoke delay
+  late is the invoke's run, unless the player hadn't finished loading. s1 differ 136 → 129,
+  social-relationships-s2 241 → 231.
+- netvis-reconnect user 1 cause back (missing spawn generic_deploy), accepted: the switch now
+  runs at vanilla's (subscription step 0.284 / ours 0.285 s, `replay groups --steps`). The kit
+  give before it lands in the reconnect join group, which differs (vanilla g272975081, ours
+  g272762116): ours sent the old belt generic_deploy 37503 while loading, vanilla the new kit's
+  37457 at 0.2408. Root: ours misses vanilla's Gen2 State_AnimalBite.DoDamage (attacker 26361,
+  35 dmg) at tap −5.141, so no death / RespawnAt UpdateNetworkGroup / 5 s ServerFall switch;
+  join-time group logic matches. Follow-up fix-deploy9 (the bite). Decoders: scratch ents.py, grpchg.py.
