@@ -32,15 +32,21 @@ impl Sources<'_> {
         let mut out = Vec::new();
         let mut removed = HashSet::new();
         let mut destroyers = Vec::new();
-        let mut stack = vec![(root.path_id(), Vec::<Trs>::new(), 0usize, Vec::<u16>::new(), 0u8)];
+        let mut stack = vec![(root.path_id(), Vec::<Trs>::new(), 0usize, Vec::<u16>::new(), 0u8, 0u8)];
         let mut seen = HashSet::new();
-        while let Some((id, chain, depth, mut inherited, mut entity)) = stack.pop() {
+        let mut door_roots: Option<(HashSet<i64>, HashSet<i64>)> = None;
+        while let Some((id, chain, depth, mut inherited, mut entity, door)) = stack.pop() {
             if depth > MAX_DEPTH || !seen.insert(id) {
                 continue;
             }
             let go_site = root.with_path_id(id);
             let Some((CLASS_GAMEOBJECT, go)) = self.read(go_site) else {
                 continue;
+            };
+            let door = match &door_roots {
+                Some((c, _)) if c.contains(&id) => 1,
+                Some((_, b)) if b.contains(&id) => 2,
+                _ => door,
             };
             // Prefab roots are stored deactivated in the scene bundles; spawning activates them.
             if depth > 0 && go.get("m_IsActive").and_then(Value::as_i64).unwrap_or(1) == 0 {
@@ -92,6 +98,9 @@ impl Sources<'_> {
                         tag = tag.or_else(|| monument_tag(&v));
                         kinds.extend(destroy_kind(&v, || self.script(go_site, &v)));
                         is_entity |= behaviours::is_entity(&v);
+                        if depth == 0 && door_roots.is_none() {
+                            door_roots = super::door_groups::door_roots(&v);
+                        }
                     }
                     _ => {}
                 }
@@ -103,7 +112,7 @@ impl Sources<'_> {
                 inherited.push(destroyers.len() as u16);
                 destroyers.push((kind, own_chain.clone()));
             }
-            stack.extend(children.into_iter().map(|c| (c, own_chain.clone(), depth + 1, inherited.clone(), entity)));
+            stack.extend(children.into_iter().map(|c| (c, own_chain.clone(), depth + 1, inherited.clone(), entity, door)));
             let part = |shape, mesh, exclude_layers, kind| RawPart {
                 layer,
                 exclude_layers,
@@ -114,6 +123,7 @@ impl Sources<'_> {
                 material: None,
                 destroyers: inherited.clone(),
                 entity,
+                door,
             };
             // EnvironmentVolume's collider is a trigger: each volume is in the trigger set too.
             let mut volume_part = |comp, shape, mesh| {

@@ -11,7 +11,9 @@ mod codec_triggers;
 mod components;
 mod destroy;
 pub mod diff;
+mod door_groups;
 mod files;
+mod mesh_cache;
 mod names;
 mod place;
 mod preprocess;
@@ -28,6 +30,7 @@ mod walk_prefab;
 pub use actors::{PhysMaterial, PlacedPart, WorldPart};
 pub use bake::{BakeInput, BakeReport, bake};
 pub use destroy::{DestroyKind, Destroyed, Destroyer, drop_indices, position_seed, seed_value};
+pub use door_groups::DoorGroups;
 pub use names::read_stringpool;
 pub use triggers::TriggerDestroyer;
 pub use scene::{import_scene, map_key};
@@ -120,6 +123,8 @@ pub struct ColliderLibrary {
     triggers: triggers::Triggers,
     /// Non-unit prefab root scales, from the `.root` sidecar (`roots`).
     root_scales: HashMap<u32, Vec3>,
+    /// Door collider groups, from the `.door` sidecar (`door_groups`).
+    doors: HashMap<u32, door_groups::DoorGroups>,
 }
 
 impl ColliderLibrary {
@@ -138,6 +143,11 @@ impl ColliderLibrary {
 
     pub fn prefab(&self, id: u32) -> Option<&[Part]> {
         self.prefabs.get(&id).map(Vec::as_slice)
+    }
+
+    /// Replaces prefab `id`'s parts (fixtures).
+    pub fn insert_prefab(&mut self, id: u32, parts: Vec<Part>) {
+        self.prefabs.insert(id, parts);
     }
 
     /// Whether any collider of prefab `id` has an `excludeLayers` bit.

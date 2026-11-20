@@ -12,7 +12,8 @@ use super::scene::intern;
 use super::walk::{RawKind, RawPart, Site, Skipped, Sources};
 use super::destroy::Destroyer;
 use super::triggers::TriggerBake;
-use super::{ColliderLibrary, NO_MESH, Part, PartShape};
+pub(super) use super::mesh_cache::MeshCache;
+use super::{ColliderLibrary, DoorGroups, NO_MESH, Part, PartShape};
 use crate::mesh::TriMesh;
 
 pub struct BakeInput {
@@ -41,6 +42,8 @@ pub struct BakeReport {
     pub staged: usize,
     /// `TerrainCollisionTrigger` volumes.
     pub terrain_ignores: usize,
+    /// Prefabs with door collider groups (`door_groups`).
+    pub doors: usize,
     /// Prevent_Building colliders (triggers too), and those naming their monument.
     pub prevent_building: usize,
     pub prevent_named: usize,
@@ -89,6 +92,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let mut prefabs = HashMap::new();
     let mut stages = HashMap::new();
     let mut ignores = HashMap::new();
+    let mut doors = HashMap::new();
     let mut prevent = HashMap::new();
     let mut destroy = HashMap::new();
     let mut mesh_index: HashMap<Site, Option<u32>> = HashMap::new();
@@ -155,6 +159,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         let mut part_mats = Vec::with_capacity(best.len());
         let mut part_reroots = Vec::with_capacity(best.len());
         let mut volumes = Vec::new();
+        let mut door = DoorGroups::default();
         let pieces = best.len();
         for raw in best {
             if raw.kind == RawKind::Trigger {
@@ -188,6 +193,11 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                     continue;
                 }
                 RawKind::Solid | RawKind::Trigger => {}
+            }
+            match raw.door {
+                1 => door.closed.push(parts.len() as u32),
+                2 => door.busy.push(parts.len() as u32),
+                _ => {}
             }
             let kind = match shape {
                 PartShape::Box { .. } => 0,
@@ -225,6 +235,10 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         if !volumes.is_empty() {
             ignores.insert(*id, volumes);
         }
+        if door != DoorGroups::default() {
+            report.doors += 1;
+            doors.insert(*id, door);
+        }
         destroyers.retain(|d| !(d.solids.is_empty() && d.ignores.is_empty() && d.prevent.is_empty()));
         if !destroyers.is_empty() {
             report.destroyers += destroyers.len();
@@ -250,6 +264,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let mut lib = ColliderLibrary::new(input.build.clone(), prefabs, meshes);
     lib.stages = stages;
     lib.ignores = ignores;
+    lib.doors = doors;
     lib.prevent = prevent;
     lib.destroyers = destroy;
     report.materials = materials.len();
@@ -261,30 +276,6 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     report.broken_meshes += triggers.broken_meshes;
     lib.triggers = triggers.set;
     Ok((lib, report))
-}
-
-/// Mesh assets decoded once each, by site; a broken mesh is remembered as `None`.
-pub(super) struct MeshCache<'a> {
-    pub index: &'a mut HashMap<Site, Option<u32>>,
-    pub meshes: &'a mut Vec<Arc<TriMesh>>,
-}
-
-impl MeshCache<'_> {
-    pub fn get(&mut self, sources: &Sources<'_>, site: Site) -> Option<u32> {
-        if let Some(&i) = self.index.get(&site) {
-            return i;
-        }
-        let mesh = sources
-            .mesh(site)
-            .ok()
-            .and_then(|(v, i)| TriMesh::new(v, &i));
-        let i = mesh.map(|m| {
-            self.meshes.push(Arc::new(m));
-            (self.meshes.len() - 1) as u32
-        });
-        self.index.insert(site, i);
-        i
-    }
 }
 
 /// `assets/.../rock_formation_small_a.prefab` -> `rock_formation_small_a`, lowercased because
