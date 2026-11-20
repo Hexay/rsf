@@ -151,6 +151,7 @@ fn boot_world(world: &mut World, fresh: bool) {
         super::boot_queue::open(world);
         crate::entity::map_spawn::spawn_fresh(world);
         crate::populate::initial_fill(world);
+        crate::animal::brain::boot_pose::snap_fresh(world);
     }
     crate::spawn_group::junk::install(world);
     install_start_invokes(world);
