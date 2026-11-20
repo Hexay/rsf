@@ -19,7 +19,7 @@ pub fn fuel_amount(world: &World, e: Entity) -> i32 {
 pub fn poll(world: &mut World) {
     let list: Vec<(u64, Entity)> = {
         let s = world.resource::<IoState>();
-        s.io.nodes.values().filter(|n| matches!(n.kind, Kind::Fog(_))).filter_map(|n| Some((n.id, *s.ents.get(&n.id)?))).collect()
+        s.io.nodes.of(|k| matches!(k, Kind::Fog(_))).filter_map(|n| Some((n.id, *s.ents.get(&n.id)?))).collect()
     };
     for (id, e) in list {
         let a = fuel_amount(world, e);
@@ -69,7 +69,7 @@ pub fn post_server_load(world: &mut World) {
         return;
     }
     poll(world);
-    let ids: Vec<u64> = world.resource::<IoState>().io.nodes.values().filter(|n| matches!(n.kind, Kind::Fog(_))).map(|n| n.id).collect();
+    let ids = world.resource::<IoState>().io.nodes.ids_of(|k| matches!(k, Kind::Fog(_)));
     for id in ids {
         super::queues::with_env(world, |io, env| rsf_io::fog::post_server_load(io, env, id));
     }

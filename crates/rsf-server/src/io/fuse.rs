@@ -62,7 +62,7 @@ pub fn poll(world: &mut World) {
     let boxes: Vec<(u64, Entity, bool, bool)> = {
         let s = world.resource::<IoState>();
         s.io.nodes
-            .values()
+            .of(|k| matches!(k, Kind::FlowRestrictor { .. }))
             .filter_map(|n| match &n.kind {
                 Kind::FlowRestrictor { has_item, gear } => Some((n.id, *s.ents.get(&n.id)?, *has_item, gear.is_some())),
                 _ => None,
@@ -178,7 +178,7 @@ pub(super) fn mark_looters(world: &mut World, e: Entity) {
 /// (`determinism::start`).
 pub fn hand_decay_to_lockstep(world: &mut World) {
     if let Some(mut s) = world.get_resource_mut::<IoState>() {
-        let ids: Vec<u64> = s.io.nodes.values().filter(|n| matches!(n.kind, Kind::FlowRestrictor { .. })).map(|n| n.id).collect();
+        let ids = s.io.nodes.ids_of(|k| matches!(k, Kind::FlowRestrictor { .. }));
         for id in ids {
             s.io.cancel_invoke(id, rsf_io::tick::DECAY);
             s.io.cancel_invoke(id, rsf_io::gearbox::TICK_DESTROY);

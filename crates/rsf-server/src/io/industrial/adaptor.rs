@@ -89,7 +89,7 @@ fn any_dirty(c: &ItemContainer) -> bool {
 pub fn poll_dirty(world: &mut World) {
     let adaptors: Vec<(u64, Entity)> = {
         let Some(s) = world.get_resource::<super::super::IoState>() else { return };
-        s.io.nodes.values().filter(|n| matches!(n.kind, rsf_io::kind::Kind::StorageAdaptor { .. }) && !n.destroyed).filter_map(|n| Some((n.id, *s.ents.get(&n.id)?))).collect()
+        s.io.nodes.of(|k| matches!(k, rsf_io::kind::Kind::StorageAdaptor { .. })).filter(|n| !n.destroyed).filter_map(|n| Some((n.id, *s.ents.get(&n.id)?))).collect()
     };
     for (id, e) in adaptors {
         let Some(p) = parent(world, e) else { continue };

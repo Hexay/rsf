@@ -20,13 +20,15 @@ pub struct Dirty {
     bytes: Vec<u8>,
 }
 
-/// The gearboxes whose vars the last graph call queued, their marks cleared.
-pub fn take_dirty(s: &mut IoState) -> Vec<Dirty> {
+/// The gearboxes whose vars the last graph call queued, their marks cleared (`touched`: see flush.rs).
+pub fn take_dirty(s: &mut IoState, touched: &[u64]) -> Vec<Dirty> {
     let mut out = Vec::new();
-    for n in s.io.nodes.values_mut() {
-        let Kind::FlowRestrictor { gear: Some(g), .. } = &mut n.kind else { continue };
+    let marked = |n: &rsf_io::graph::Node| matches!(&n.kind, Kind::FlowRestrictor { gear: Some(g), .. } if g.synced != 0);
+    let ids: Vec<u64> = touched.iter().copied().filter(|id| s.io.nodes.get(id).is_some_and(marked)).collect();
+    for id in ids {
+        let Some(Kind::FlowRestrictor { gear: Some(g), .. }) = s.io.nodes.get_mut(&id).map(|n| &mut n.kind) else { continue };
         let synced = std::mem::take(&mut g.synced);
-        let Some(&e) = s.ents.get(&n.id).filter(|_| synced != 0) else { continue };
+        let Some(&e) = s.ents.get(&id) else { continue };
         let bytes = [g.passthrough_item_id.to_le_bytes(), g.rotate_progress.to_le_bytes(), g.outputted_power.to_le_bytes()].concat();
         out.push(Dirty { e, synced, bytes });
     }
