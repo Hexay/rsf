@@ -19,7 +19,7 @@ fn bursting(f: &WeaponFields, m: &Magazine, fired: i32) -> bool {
 }
 
 /// port: AutoTurret.TargetTick — train targets and instruments are not ported.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::vector::target_tick)]
 pub fn target_tick(world: &mut World, e: Entity, b: &mut Brain) {
     let _p = crate::probe::call(world, "AutoTurret.TargetTick", |w| super::probe_sites::target_tick(w, e, b.aim_dir, scan::target_visible(w, e, b), b.next_vis));
     let Some(t) = b.target else { return };
