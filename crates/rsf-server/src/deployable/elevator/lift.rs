@@ -143,7 +143,8 @@ fn move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
     // init's `time <= 0 → Mathf.Epsilon`
     let tween_time = if travel <= 0.0 { f32::from_bits(1) } else { travel };
     world.entity_mut(l).insert(Tween { to: to.y, time: tween_time, delay, passed: 0.0, from: None });
-    let time = travel + delay;    ctx::set(world, e, BUSY, true);
+    let time = travel + delay;
+    ctx::set(world, e, BUSY, true);
     if target < floor(world, e) {
         super::triggers::toggle_hurt_trigger(world, l, true);
     }
@@ -157,7 +158,8 @@ fn move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
 
 /// port: Elevator.ClearBusy
 #[crate::probe::port(this = e)]
-pub fn clear_busy(world: &mut World, e: Entity) {    ctx::set(world, e, BUSY, false);
+pub fn clear_busy(world: &mut World, e: Entity) {
+    ctx::set(world, e, BUSY, false);
     if let Some(l) = lift_of(world, e) {
         super::triggers::toggle_hurt_trigger(world, l, false);
         ctx::set(world, l, BUSY, false);
@@ -173,7 +175,8 @@ pub fn clear_busy(world: &mut World, e: Entity) {    ctx::set(world, e, BUSY, fa
 /// port: ElevatorLift.ClearDirection
 #[crate::probe::hit]
 pub fn clear_direction(world: &mut World, l: Entity) {
-    let f = ctx::flags(world, l);    let new = f & !(RESERVED1 | RESERVED2 | RESERVED6);
+    let f = ctx::flags(world, l);
+    let new = f & !(RESERVED1 | RESERVED2 | RESERVED6);
     if new != f {
         crate::base::flags::set_local(world, l, RESERVED1 | RESERVED2 | RESERVED6, false);
         ctx::update(world, l);
