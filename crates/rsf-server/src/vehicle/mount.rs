@@ -221,7 +221,9 @@ pub(crate) fn mount_player_unrouted(world: &mut World, player: Entity, seat: Ent
     world.entity_mut(player).insert(m);
     crate::entity::colliders::refresh_player_collider(world, player);
     world.entity_mut(seat).insert(Rider(player));
-    move_position(world, player, anchor);
+    rider_pose::send_parented(world, player);
+    move_position(world, player, rider_pose::seated_position(world, player, anchor));
+    rider_pose::face_anchor(world, player, seat);
     send_network_update_immediate(world, player);
     update_mount_flags(world, seat);
     super::ballista::on_mounted(world, seat);

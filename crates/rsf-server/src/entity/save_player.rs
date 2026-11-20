@@ -19,7 +19,7 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
     // pose (our loader does not re-parent players).
     // a `Parent` seat's rider: the seat's child at its origin (`vehicle::mount::rider_pose`)
     let parent = p.parent.map(|par| (par.uid, crate::math::Vec3::from(par.local)))
-        .or_else(|| crate::vehicle::mount::rider_pose::parent_uid(world, e).map(|uid| (uid, crate::math::Vec3::ZERO)));
+        .or_else(|| crate::vehicle::mount::rider_pose::network_parent(world, e));
     if !info.for_disk && let Some((uid, local)) = parent {
         if let Some(b) = msg.base_entity.as_deref_mut() {
             b.pos = local.proto();
