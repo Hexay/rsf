@@ -188,7 +188,7 @@ mod tests {
         let doors = HashMap::from([(7, full), (9, DoorGroups::default())]);
         let (_, mut back, _) = decode(&encode("b", &doors))?;
         assert!(back.values().all(|g| g.poses.iter().all(|p| in_door_file(p.state))));
-        let (_, loaded, _) = decode(&encode_loaded("b", &doors).expect("loaded poses"))?;
+        let (_, loaded, _) = decode(&encode_loaded("b", &doors).ok_or_else(|| bad("no loaded poses"))?)?;
         assert_eq!(loaded.keys().collect::<Vec<_>>(), [&7]);
         merge_loaded(&mut back, loaded);
         assert_eq!(back, doors);
