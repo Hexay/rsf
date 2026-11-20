@@ -1025,6 +1025,18 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   by 1 ulp of the container's pose (loot-barrel-1 z 41ae2dd3/d4, crate_normal_2 x
   4231851d/1e): spawn pose, not the clock. NPCSpawner.LateSpawn ×29 still only-vanilla with the
   queued one-shots logged: next look.
+- Only-vanilla triage (fresh lc3; ours spawns every sender, counts equal vanilla's):
+  NPCSpawner.LateSpawn ×29 was a log gap (group senders lack Networkable; `spawn_group::
+  sender_site`), now 29/29. Vehicle NetworkPositionTick ×9 and TrainSignal.RefreshLightState ×10
+  → vehicles47; IOEntity.MarkDirtyForceUpdateOutputs ×21 → io13; animal/scarecrow NPT ×9 =
+  no AI snap in this loop (fix-npc55d). Remaining mine: MonumentBlocker HealthSync →
+  SendPackedSyncVarQueue ×17 (+ DeepSeaManager 1; ours' sync_vars is on `entity::invoke`).
+- fix-npc57: `MonumentBlocker.DecayTick` TABLE row (60/60/0, cadence only; grace timer on
+  recorded ticks). lc4: 17/17, start list 487 → 504.
+- fix-npc58: `WorldItem.SendItemUpdate` on the handler (`entity::invoke_lockstep`: the handled
+  kinds and the shared start-list carry, loot's included); fresh pickups queue it under lockstep
+  without players. lc5: 10/10, start list 532 (master's vehicle rows included), due≠ 0. Guard
+  16/16 identical to fix-npc57's binary; fixgate ok.
 - Vanilla boot navmesh by default (asked by main): not recommended. vnav1 moves only the fresh
   loop's 7 Gen2 animal start rows (304 → 312) and the scarecrow's snap source; it is one boot's
   artifact (seed/build/boot-time tiles), and replays keep out/nav. Which regress entries it would
