@@ -1,7 +1,9 @@
 //! `porttags lint [--fix]`: every non-const `/// port:` fn of rsf-server carries `#[hit]` (or
 //! `#[port]`, which sets the same bit), else its coverage never records and the selective gate
-//! can't see changes to it. `--fix` adds the attribute above the signature.
+//! can't see changes to it. `--fix` adds the attribute above the signature. Then new port fns
+//! vanilla calls need vectors (`vectors::check_new`).
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use crate::fns;
@@ -22,15 +24,17 @@ pub fn rs_files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
     Ok(())
 }
 
-pub fn lint(fix: bool) -> Result<u8, String> {
+pub fn lint(fix: bool, base: &str) -> Result<u8, String> {
     let mut files = Vec::new();
     rs_files(Path::new(SRC), &mut files)?;
     files.sort();
     let (mut missing, mut fns_total) = (0, 0);
+    let mut tags = BTreeMap::new();
     for f in &files {
         let src = std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
         let ff = fns::parse(&src).map_err(|e| format!("{}:{e}", f.display()))?;
         fns_total += ff.fns.iter().filter(|p| p.tag.is_some()).count();
+        tags.insert(f.display().to_string(), ff.fns.iter().filter_map(|p| p.tag.clone()).collect::<BTreeSet<_>>());
         let bare: Vec<&fns::FnItem> = ff.fns.iter().filter(|p| p.tag.is_some() && !p.instrumented && !p.exempt).collect();
         missing += bare.len();
         if bare.is_empty() {
@@ -58,5 +62,12 @@ pub fn lint(fix: bool) -> Result<u8, String> {
     }
     let verb = if fix { "added" } else { "missing" };
     println!("porttags lint: {fns_total} port fns in {} files, {missing} {verb} {ATTR}", files.len());
-    Ok(u8::from(missing > 0 && !fix))
+    if fix {
+        return Ok(0);
+    }
+    let unvectored = crate::vectors::check_new(base, &tags)?.unwrap_or(0);
+    if unvectored > 0 {
+        println!("porttags lint: {unvectored} new port fns vanilla calls lack vectors");
+    }
+    Ok(u8::from(missing > 0 || unvectored > 0))
 }

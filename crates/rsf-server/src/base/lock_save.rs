@@ -3,6 +3,8 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{CodeLock as ProtoCodeLock, CodeLockPrivate, Entity as ProtoEntity, KeyLock as ProtoKeyLock, OwnerInfo};
 
+use super::code_lock::Code;
+use super::key_lock::Key;
 use super::lock::{Kind, LockState};
 use crate::entity::save::SaveInfo;
 
@@ -26,6 +28,33 @@ pub fn code_lock(world: &World, l: Entity, info: SaveInfo, msg: &mut ProtoEntity
             })
         }),
     }));
+}
+
+/// port: CodeLock.Load + KeyLock.Load (and BaseEntity.Load's `ownerInfo`, skin) — a restored
+/// lock's state from its record: the codes and lists (`pv`), or the key code.
+#[crate::probe::hit]
+pub fn load(rec: &ProtoEntity, key: bool) -> LockState {
+    let kind = if key {
+        Kind::Key(Key { key_code: rec.key_lock.as_ref().map_or(0, |k| k.code), first_key_created: false })
+    } else {
+        let mut c = Code::default();
+        if let Some(cl) = rec.code_lock.as_deref() {
+            c.has_code = cl.has_code;
+            c.has_guest_code = cl.has_guest_code;
+            if let Some(pv) = cl.pv.as_deref() {
+                c.code = pv.code.clone().unwrap_or_default();
+                c.whitelist = pv.users.clone();
+                c.guest_code = pv.guest_code.clone().unwrap_or_default();
+                c.guests = pv.guest_users.clone();
+            }
+        }
+        Kind::Code(Box::new(c))
+    };
+    LockState {
+        owner: rec.owner_info.as_ref().map_or(0, |o| o.steamid),
+        skin: rec.base_entity.as_ref().map_or(0, |b| b.skinid),
+        kind,
+    }
 }
 
 /// port: KeyLock.Save — `keyLock.code` on disk (its `ownerInfo` there: `persist::disk`).

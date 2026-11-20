@@ -105,7 +105,7 @@ fn get_angle(from: Vec3, to: Vec3, velocity: f32, gravity_scale: f32) -> f32 {
 
 /// port: AutoTurret.IdleTick — a new idle heading every 4–5 s (realtime), ±45° off the turret's
 /// forward.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::vector::idle_tick)]
 pub fn idle_tick(world: &mut World, e: Entity, b: &mut Brain, dt: f32) {
     if let Some(w) = b.weapon.weapon.filter(|&w| world.get_entity(w).is_ok()) {
         super::spin::warmup_tick(world, w, false);
