@@ -1,7 +1,6 @@
-//! Vehicles and siege weapons (`BaseVehicle`, `BaseMountable`): what runs without rigidbody
-//! physics — the per-vehicle `UpdateClients` RPCs on their invoke cadence, mounting and
-//! dismounting seats, and, in a replay, the collisions vanilla's physics produced. Boundary and
-//! status: docs/server/VEHICLES.md.
+//! Vehicles and siege weapons (`BaseVehicle`, `BaseMountable`) without rigidbody physics: the
+//! `UpdateClients` RPCs on their cadence, seats, and a replay's collisions from vanilla's physics.
+//! Boundary and status: docs/server/VEHICLES.md.
 
 pub mod ballista;
 pub mod balloon_equip;
@@ -30,6 +29,7 @@ pub mod loot;
 pub mod mlrs;
 pub mod modular_car;
 pub mod modular_load;
+pub mod modular_preset;
 pub mod mount;
 mod mount_anchor;
 mod mount_sync;

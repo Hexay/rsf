@@ -82,12 +82,7 @@ fn calculate_sun_exposure(fm: &mut Farm, env: &mut dyn Env, id: u64, force: bool
     {
         return planter_sun_exposure(fm, env, p);
     }
-    cached(fm, env, id, |fm, id| &mut fm.gm(id).sun, force, |fm, env| {
-        traced(fm, env, "GrowableEntity.SunRaycast", Some(id), none, |fm, env| {
-            let pos = up(fm.g(id).pos);
-            sun_raycast_at(fm, env, id, pos)
-        })
-    })
+    cached(fm, env, id, |fm, id| &mut fm.gm(id).sun, force, |fm, env| sun_raycast(fm, env, id))
 }
 
 /// port: GrowableEntity.GetArtificialLightExposure

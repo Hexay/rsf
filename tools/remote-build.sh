@@ -6,9 +6,10 @@
 # tools/locked.sh build routes cargo here for its remote slots (scheduler: see its header). Exit 74 =
 # buildbox unreachable, benchmarking or full, nothing built; run standalone, that falls back to
 # `tools/locked.sh build cargo …` with REMOTE_SLOTS=0. -j becomes RBUILD_JOBS (default 4).
-# `cargo test` without --no-run runs there, over the out/ subset RBUILD_DATA (synced to
-# ~/rsf-build/data, which the remote checkout's out links to) and the install files tests read.
-# RBUILD_COPY=0 skips the copy-back (fixgate's test-build: its tests run there too).
+# `cargo test` without --no-run builds there with --no-run and runs the copied test executables here
+# (package dir as cwd, args after `--`, stop at the first failure unless --no-fail-fast, exit 101),
+# so tests read the local out/ (buildbox's out/ subset RBUILD_DATA is only for physx builds). No
+# doctests. RBUILD_COPY=0 skips the copy-back of other commands.
 # Remote checkout: the local path itself when buildbox's /srv/agents/work is writable (baked paths
 # such as CARGO_MANIFEST_DIR then match, so copied test executables find their data here), else
 # ~/rsf-build/src/<checkout>, where copied test executables fail tests that read repo files.
@@ -38,19 +39,26 @@ wt=$(basename "$top")
 sub=$1
 shift
 case $sub in build | test | check | clippy | doc) ;; *) unavailable "cargo $sub stays local" ;; esac
-args=() copy=1 no_run=
+args=() targs=() copy=1 no_run= nff= run_here=
 while [ $# -gt 0 ]; do
   case $1 in
     -j | --jobs) shift 2; continue ;;
     -j* | --jobs=*) shift; continue ;;
     --no-run) no_run=1 ;;
-    --) args+=("$@"); break ;;
+    --no-fail-fast) nff=1 ;;
+    --) targs=("${@:2}"); break ;;
   esac
   args+=("$1")
   shift
 done
-case $sub/$no_run in test/ | check/* | clippy/* | doc/*) copy=0 ;; esac
+case $sub/$no_run in check/* | clippy/* | doc/*) copy=0 ;; esac
 [ "${RBUILD_COPY:-1}" = 0 ] && copy=0
+if [ "$sub/$no_run" = test/ ]; then
+  run_here=1 copy=1
+  args+=(--no-run)
+elif [ ${#targs[@]} -gt 0 ]; then
+  args+=(-- "${targs[@]}")
+fi
 meta=$(cargo metadata -q --format-version 1 --no-deps --manifest-path "$top/Cargo.toml") || exit 2
 tdir=$(python3 -I -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])' <<<"$meta")
 bdir=$(python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])' <<<"$meta")
@@ -103,9 +111,17 @@ if [ $rc = 0 ] && [ $copy = 1 ]; then
     [ -s "$list.deps" ] && { rs -a "$src$s" "$bdir/$p/deps/" || exit 1; }
   done <"$list.steam"
   n=$(wc -l <"$list.exe")
-  sed "s#^#$bdir/#" "$list.deps"
-  sed "s#^#$tdir/#" "$list.bins"
+  [ -z "$run_here" ] && sed "s#^#$bdir/#" "$list.deps" && sed "s#^#$tdir/#" "$list.bins"
 fi
 log "$(awk -v a="$t0" -v b="$t1" -v c="$t2" -v d="$(date +%s.%N)" 'BEGIN {printf "sync %.1fs, cargo %.1fs, fetch %.1fs", b - a, c - b, d - c}'),\
  up $(mb "$list.up") MB, $n executables down $(mb "$list.down") MB, rc $rc"
+[ -n "$run_here" ] && [ $rc = 0 ] || exit $rc
+rs "$host:rsf-build/jobs/$id.man" "$list.man" || exit 1
+while read -r p; do LD_LIBRARY_PATH=$bdir/${p%%/*}/deps${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}; done <"$list.steam"
+export LD_LIBRARY_PATH
+while read -r -u 3 exe pkg; do
+  case $exe in */deps/*) ;; *) continue ;; esac
+  echo "     Running $bdir/$exe" >&2
+  (cd "$top/$pkg" && CARGO_MANIFEST_DIR=$PWD exec "$bdir/$exe" "${targs[@]}") || { rc=101; [ -n "$nff" ] || break; }
+done 3<"$list.man"
 exit $rc

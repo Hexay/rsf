@@ -16,6 +16,7 @@ pub mod pins;
 pub mod rpc;
 pub mod save;
 pub mod static_planter;
+mod watch;
 
 use std::sync::Arc;
 
@@ -192,7 +193,7 @@ fn growable_init(world: &mut World, e: Entity, id: u64, prefab: u32, mut pos: [f
         }
     });
     world.entity_mut(e).insert(Growable);
-    invokes::start_run_update(world, e);
+    invokes::set_growing(world, e, true);
 }
 
 /// `GrowableEntity.ServerInit`: `base.health = 10f`.

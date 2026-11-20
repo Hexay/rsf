@@ -165,7 +165,8 @@ pub fn shutdown(io: &mut Io, id: u64) {
     clear_connections(io, id);
 }
 
-/// port: IOEntity.IsConnectedTo — the `slot` overload when `slot` is Some (main power slots only).
+/// port: IOEntity.IsConnectedTo(IOEntity,Int32,Int32,Boolean) — `slot` Some (main power slots only).
+/// port: IOEntity.IsConnectedTo(IOEntity,Int32,Boolean) — `slot` None.
 pub fn is_connected_to(io: &mut Io, id: u64, entity: u64, slot: Option<i32>, depth: i32, default: bool) -> bool {
     let args = || {
         let mut a = vec![("entity", serde_json::Value::from(entity)), ("depth", int(depth)), ("defaultReturn", flag(default))];
@@ -186,7 +187,7 @@ pub fn is_connected_to(io: &mut Io, id: u64, entity: u64, slot: Option<i32>, dep
                 continue;
             }
             let Some(up) = io.connected(id, i, true) else { continue };
-            if up == entity || is_connected_to(io, up, entity, None, depth - 1, default) {
+            if up == entity || crate::liquid::consider_connected_to(io, id, entity) || is_connected_to(io, up, entity, None, depth - 1, default) {
                 return true;
             }
         }

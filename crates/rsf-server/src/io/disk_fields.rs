@@ -1,5 +1,6 @@
 //! Disk-only `Save` fields of IO classes whose setters are not ported: the loaded value, else the
-//! prefab's. `SavedRecord` is gone after `post_load`, so `load` keeps them as components.
+//! prefab's. `SavedRecord` is gone after `post_load`, so `load` keeps them as components. Also
+//! ContainerIOEntity's `PostServerLoad`.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{CommandBlock, Entity as ProtoEntity, OilSwitchBroadcast};
@@ -27,6 +28,15 @@ pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
     }
     if let Some(o) = disk.oilswitch_broadcast.as_ref() {
         world.entity_mut(e).insert(LoadedOilMultiplier(o.oil_output_multiplier));
+    }
+}
+
+/// port: ContainerIOEntity.PostServerLoad — Open off (an update if it was set). The inventory's
+/// `GiveUID` is the loader's (`persist::load::register_uids`). Not on a replay's live snapshot.
+#[crate::probe::hit]
+pub fn post_server_load(world: &mut World, e: Entity) {
+    if ctx::is(world, e, "ContainerIOEntity") && !crate::persist::live_snapshot(world) {
+        ctx::set(world, e, crate::base::flags::OPEN, false);
     }
 }
 

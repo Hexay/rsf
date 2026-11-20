@@ -56,6 +56,9 @@ pub struct Socket {
 pub struct ModuleData {
     pub modules: HashMap<u32, ModuleDef>,
     pub chassis: HashMap<u32, Vec<Socket>>,
+    /// Per spawned-car prefab, `spawnSettings.configurationOptions`: each preset's module prefab per
+    /// socket (`socketItemDefs[i]`'s `entityPrefab`; None = empty).
+    pub presets: HashMap<u32, Vec<Vec<Option<u32>>>>,
 }
 
 fn bits(v: &Value) -> Option<f32> {
@@ -110,6 +113,11 @@ impl ModuleData {
                 Some(Socket { location: int(s.first()?), wheel: int(s.get(1)?), position: vec3(s.get(2)?)? })
             };
             d.chassis.insert(id, s.as_array().into_iter().flatten().filter_map(socket).collect());
+        }
+        for (path, list) in j.get("presets").and_then(Value::as_object).into_iter().flatten() {
+            let Some(id) = id_of(path) else { continue };
+            let preset = |p: &Value| p.as_array().into_iter().flatten().map(|m| m.as_str().and_then(&id_of)).collect();
+            d.presets.insert(id, list.as_array().into_iter().flatten().map(preset).collect());
         }
         d
     }

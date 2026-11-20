@@ -6,7 +6,7 @@ use crate::graph::{Io, RESERVED4, Send};
 use crate::liquid::{self, l};
 use crate::trace::{flag, traced};
 
-/// `GetNormalisedFillLevel` — slot 0's amount over `maxStackSize`.
+/// port: PaddlingPool.GetNormalisedFillLevel — slot 0's amount over `maxStackSize`.
 pub fn fill_level(io: &Io, id: u64) -> f32 {
     let x = l(io, id);
     x.item.as_ref().map_or(0.0, |i| i.amount as f32 / x.max_stack as f32)

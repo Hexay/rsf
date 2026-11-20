@@ -1,6 +1,7 @@
 # Vector probes for farming (docs/net/PROBES.md § Vectors): growables and their planter, entry and
 # exit state. Full graph: a growable → its planter (parentEntity) → the planter's children
-# (crossbreed neighbours, RefreshGrowables, Die). Lite (`GrowableEntity.CalculateWaterQuality` and
+# (crossbreed neighbours, RefreshGrowables, Die); `planter` too: GetPlanter's cache can name a planter
+# while `parentEntity` is still unset (just after rsf.plant). Lite (`GrowableEntity.CalculateWaterQuality` and
 # those `like` it): the growable and its planter only, for the per-tick parts. Engine leaves (sun
 # raycast, climate, splat, biome, water level, ceiling lights, heat sources, rain) are plain arg/ret
 # probes: the port answers them from the record. Volume: run with RSF_PROBE_MAX_MB (≈3 GB for
@@ -17,7 +18,7 @@ state = ["@GrowableEntity", "@PlanterBox", "health", "lifestate", "flags", "IsDe
   "plantTemperature.cachedValue", "plantTemperature.cooldown", "plantTemperature.hasRun", "plantTemperature.forceNextRun",
   "plantArtificalTemperature.cachedValue", "plantArtificalTemperature.cooldown", "plantArtificalTemperature.hasRun", "plantArtificalTemperature.forceNextRun",
   "inventory.itemList.*.info.shortname", "inventory.itemList.*.amount", "inventory.itemList.*.position"]
-graph = ["parentEntity.uid", "children"]
+graph = ["parentEntity.uid", "planter", "children"]
 statics = ["ConVar.Server.planttick", "ConVar.Server.planttickscale", "ConVar.Server.useMinimumPlantCondition",
   "ConVar.Server.nonPlanterDeathChancePerTick", "ConVar.Server.optimalPlanterQualitySaturation",
   "ConVar.Server.plantlightdetection", "TOD_Sky.Instance.Cycle.Hour", "TOD_Sky.Instance.IsNight",
@@ -100,7 +101,7 @@ state = ["@GrowableEntity", "@PlanterBox", "health", "lifestate", "flags", "IsDe
   "plantTemperature.cachedValue", "plantTemperature.cooldown", "plantTemperature.hasRun", "plantTemperature.forceNextRun",
   "plantArtificalTemperature.cachedValue", "plantArtificalTemperature.cooldown", "plantArtificalTemperature.hasRun", "plantArtificalTemperature.forceNextRun",
   "inventory.itemList.*.info.shortname", "inventory.itemList.*.amount", "inventory.itemList.*.position"]
-graph = ["parentEntity.uid"]
+graph = ["parentEntity.uid", "planter"]
 statics = ["ConVar.Server.planttick", "ConVar.Server.planttickscale", "ConVar.Server.useMinimumPlantCondition",
   "ConVar.Server.nonPlanterDeathChancePerTick", "ConVar.Server.optimalPlanterQualitySaturation",
   "ConVar.Server.plantlightdetection", "TOD_Sky.Instance.Cycle.Hour", "TOD_Sky.Instance.IsNight",
@@ -198,8 +199,10 @@ cap = 5000
 
 # Engine leaves: args + ret only.
 
+# Both overloads share this entry: SunRaycast() is checked (lite state), SunRaycast(Vector3) stays a leaf.
 [[probe]]
 fn = "GrowableEntity.SunRaycast"
+like = "GrowableEntity.CalculateWaterQuality"
 ret = true
 cap = 2000
 

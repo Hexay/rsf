@@ -41,7 +41,7 @@ fn check_push_liquid(io: &mut Io, me: u64, connected: u64, short: &str, amount: 
     }
     let backtracking = io.conv.backtracking;
     let src = fluid::find_gravity_source(io, connected, backtracking * 2, true);
-    if src.is_some_and(|(g, p)| !fluid::allow_liquid_passthrough(io, connected, g, p)) || connected == me {
+    if src.is_some_and(|(g, p)| !fluid::allow_liquid_passthrough(io, connected, g, p)) || connected == me || crate::liquid::consider_connected_to(io, me, connected) {
         return;
     }
     // `connected is ContainerIOEntity`: the ported ones are the liquid containers

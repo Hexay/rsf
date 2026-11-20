@@ -118,6 +118,12 @@ impl VendingEnv for WorldEnv<'_> {
         }
     }
 
+    fn send_pending_item_id(&mut self, ent: u64, value: i32) {
+        let Some(e) = self.entity(ent) else { return };
+        self.0.entity_mut(e).insert(crate::entity::sync_vars::NetOnly(value.to_le_bytes().to_vec()));
+        crate::entity::sync_vars::send_now(self.0, e, 0, |b| (b.len() >= 4).then(|| std::iter::once(0..4).collect()));
+    }
+
     fn client_rpc(&mut self, ent: u64, name: &'static str, arg: Option<i32>) {
         let Some(e) = self.entity(ent) else { return };
         let args = arg.map_or_else(Args::new, |a| Args::new().i32(a));

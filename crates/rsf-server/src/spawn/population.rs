@@ -151,6 +151,7 @@ impl Population {
         try_spawn: &mut TrySpawn,
     ) -> Vec<SpawnDecision> {
         let target = self.target_count(ctx.world.layers().size, ctx.convars, ctx.players);
+        tracing::debug!(target: "subfill", "initial {}: target {target}, have {}, prefabs {}", self.def.name, self.distribution.count, self.prefabs.len());
         self.fill(ctx, target - self.distribution.count, true, try_spawn)
     }
 
@@ -231,6 +232,8 @@ impl Population {
         let mut budget = num_to_fill * per;
         let mut out = Vec::new();
         ctx.rng.enter("DensitySpawnPopulation.SubFill");
+        ctx.rng.label(&self.def.name);
+        tracing::debug!(target: "subfill", "SubFill {} fill {num_to_fill} cluster {} budget {budget} sum {}", self.def.name, self.def.cluster_size_max, self.sum_to_spawn);
         while num_to_fill >= self.def.cluster_size_max && budget > 0 && self.sum_to_spawn > 0 {
             let node = self.distribution.sample_node(ctx.rng);
             ctx.rng.site("DensitySpawnPopulation.SubFill");
@@ -246,6 +249,11 @@ impl Population {
                 let Some(i) = self.try_take_random_prefab(ctx) else {
                     continue;
                 };
+                // port: ConvarControlledSpawnPointPopulation.GetSpawnPosOverride (no spawn points)
+                if self.def.spawn_point_override() {
+                    self.return_prefab(i);
+                    continue;
+                }
                 let decision = SpawnDecision {
                     population: self.index,
                     prefab_id: self.prefabs[i].id,
