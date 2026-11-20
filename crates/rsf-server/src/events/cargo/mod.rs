@@ -140,7 +140,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     let line = inverse_transform_point(&[root], world_position(&chain));
     let slots = d.crate_spawns.len();
     let surface = water_surface(world, pos);
-    let pos = v3(pos.x, surface - line.y, pos.z);
+    // gotcha: a live snapshot's hull is where the running ship was (harbor y, tilt), not the water line
+    let live = saved.is_some() && loading && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    let pos = if live { pos } else { v3(pos.x, surface - line.y, pos.z) };
     let s = CargoShip::new(pos, root.rotation, layout, slots);
     movement::write_pose(world, e, &s);
     if !loading && harbor::finished_docking(world, &s) {

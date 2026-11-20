@@ -461,8 +461,20 @@ Docs:
       containerDestinations / enableSaving setters, the `destination` arg, the
       AssignDestination invoker, UpdateArm not ported, a held MedicalTool's parentBone (held
       entities aren't Parented).
-  - Next: hold a restored ship's recorded pose in the bench (turns the 30 known into passes), H7, the
-    dump-249 tower ulps; CH47 OnSpawnedHuman, deep sea TODOs, turret RC.
+  - Fifth push:
+    - **Ship re-seat (bench)**: a ship restored from a live snapshot (`SpawnPins::live_save`)
+      keeps its hull pose. ServerInit's water-line seat is only for real loads. The bench holds
+      recorded rotations before ServerInit (`spawn_records`' `before_init`), so the crane's and
+      the ship's cached rotations are vanilla's. All 31 ship-reseat known entries are gone.
+    - **UpdateArm / HarborCrane.UpdateArmSupports** ported (`crane/tower.rs`): ArmRoot pitch from
+      CraneGrab (`ServerTowerGrab.position + grabOffset`, the scene hook before the first move),
+      the supports' LookRotation. Chains come from cranes.json (`$base` names).
+    - CargoShipContainer.ShouldInheritNetworkGroup is its own port. BaseEntity's dispatches to it.
+      Both are captured (cargo-crane).
+    - The `transform.rotation` Field reads a SetParent child's world pose. Template/slot children
+      (seats on bones, a container's Door) aren't posed in Unity's frame: 3 Door vectors are known.
+  - Next: H7, template children's world pose (the container Door), the dump-249 tower ulps;
+    CH47 OnSpawnedHuman, deep sea TODOs, turret RC.
 
 ## World checks
 

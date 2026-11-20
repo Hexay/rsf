@@ -66,16 +66,25 @@ pub fn enable_global_broadcast(world: &mut World, e: Entity, wants: bool) {
 }
 
 /// `ShouldInheritNetworkGroup` overrides returning false (their `UpdateNetworkGroup` is not ported).
-const OWN_GROUP_TYPES: [&str; 8] =
-    ["BasePlayer", "Drone", "FireBall", "DroppedItem", "HelicopterDebris", "BaseCorpse", "DroppedItemContainer", "CargoShipContainer"];
+const OWN_GROUP_TYPES: [&str; 7] = ["BasePlayer", "Drone", "FireBall", "DroppedItem", "HelicopterDebris", "BaseCorpse", "DroppedItemContainer"];
 
-/// port: BaseEntity.ShouldInheritNetworkGroup
-#[crate::probe::hit]
+/// port: BaseEntity.ShouldInheritNetworkGroup — and its overrides.
+#[crate::probe::hit(vector = inherits_network_group_vector)]
 pub fn inherits_network_group(world: &World, e: Entity) -> bool {
-    !world
-        .get::<Networkable>(e)
-        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-        .is_some_and(|p| OWN_GROUP_TYPES.iter().any(|t| p.is(t)))
+    let Some(p) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else {
+        return true;
+    };
+    if p.is("CargoShipContainer") {
+        return crate::events::cargo::crane::container::should_inherit_network_group();
+    }
+    !OWN_GROUP_TYPES.iter().any(|t| p.is(t))
+}
+
+fn inherits_network_group_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
+    use crate::vector::FromProbe;
+    let e = Entity::from_probe(&mut crate::vector::Cx::new(world, v), "this")?;
+    let r = inherits_network_group(world, e);
+    Ok(crate::vector::ret_json(world, Some(crate::probe::V::Bool(r))))
 }
 
 /// port: BaseNetworkable.OnNetworkGroupChange — children (slot children, template children such
