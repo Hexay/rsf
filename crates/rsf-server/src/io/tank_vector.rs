@@ -73,7 +73,10 @@ fn tank(w: &World, e: Entity) -> Option<&Tank> {
 fn set_tank(w: &mut World, e: Entity, f: impl FnOnce(&mut Tank)) -> Result<(), String> {
     let id = super::node_id(w, e).ok_or("no IO node")?;
     match w.resource_mut::<IoState>().io.nodes.get_mut(&id).map(|n| &mut n.kind) {
-        Some(Kind::Tank(x)) => Ok(f(x)),
+        Some(Kind::Tank(x)) => {
+            f(x);
+            Ok(())
+        }
         _ => Err("not a tank node".into()),
     }
 }
