@@ -27,7 +27,10 @@ and next steps: `research/plugins-handover.md`.
   a BCL member Unity's Mono lacks is hidden, so overloads bind as on vanilla (MonumentAddons'
   `string.Join("/", ArraySegment)` was CS0121 against .NET's `params ReadOnlySpan`). The Mono
   copies are the stand-in's `monobcl/` (StandinGen copies the game's `Managed` BCL), copied into
-  the host; without them nothing is hidden. Language version is C# 11, what released Oxide.Compiler
+  the host; without them nothing is hidden. Shaping (Cecil over every framework dll, ~3 s) runs once:
+  the rewritten images are cached in `<host>/monobcl-shaped/<key>/` (key: framework paths, sizes
+  and mtimes, monobcl contents, `MonoSurface.Version`; bump it when what is hidden changes; delete
+  the dir to force a reshape). Language version is C# 11, what released Oxide.Compiler
   (Roslyn 4.5) gives for Oxide's Preview: C# 14's first-class spans bind `array.Reverse()` to the
   void `MemoryExtensions.Reverse(Span)` (BoxLooters, CS0023).
 - Boot waits for plugin loads at most `OxideMod.BootLoadTimeout` (90 s, wall clock: Oxide's own
@@ -309,7 +312,7 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   `LD_LIBRARY_PATH=<build_directory>/<profile>/build/steamworks-sys-*/out` (`build_directory` from
   `cargo metadata --format-version 1 --no-deps`, under `/srv/agents/cache/cargo/`;
   `tools/fixgate.sh` sets it).
-- Load check (`task modscan:load`, one plugin per process) and runtime soak (`task plugins:soak`,
+- Load check (`task modscan:load`, one plugin per process, `-j N` at once) and runtime soak (`task plugins:soak`,
   the clean loaders together with bots playing): `docs/server/PLUGINS-SOAK.md`.
 
 ## Vanilla+Oxide reference

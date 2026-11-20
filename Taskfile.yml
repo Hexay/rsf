@@ -50,7 +50,7 @@ tasks:
       - 'dotnet tools/modscan/bin/Release/net9.0/modscan.dll --managed {{.MANAGED}} --oxide out/modscan/ref/oxide --opj out/modscan/ref/Rust.opj --plugins {{.PLUGINS}} --harmony out/modscan/src/harmony --out {{.MODSCANOUT | default "out/modscan"}}/usage.json --tables {{.MODSCANOUT | default "out/modscan"}}/tables.md'
 
   modscan:load:
-    desc: 'load each out/modscan/src/oxide plugin into the plugin host (task plugins:build first) → out/modscan/load.md + load.json: load count, ranked blocking stand-in members (background: ~5 min)'
+    desc: 'load each out/modscan/src/oxide plugin into the plugin host (task plugins:build first) → out/modscan/load.md + load.json: load count, ranked blocking stand-in members; `-- -j N` children at once, default 6 (background: ~1 min top 50, ~9 min top 500)'
     cmds:
       - cargo build -j 4 -p rsf-plugins --bin plugin-load
       - 'target/debug/plugin-load --host {{.PLUGINHOST}} --plugins {{.PLUGINS}} --out {{.LOADOUT | default "out/modscan"}} {{.CLI_ARGS}}'
