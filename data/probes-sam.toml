@@ -1,0 +1,21 @@
+# repro data/repro/sam-heli.txt: a static SAM's scan of a falling minicopter (docs/net/PROBES.md).
+[[probe]]
+fn = "PlayerHelicopter.IsValidSAMTarget"
+args = ["staticRespawn"]
+ret = true
+
+[[probe]]
+fn = "SamSite.SetTarget"
+args = []
+watch = ["this.currentTarget"]
+
+[[probe]]
+fn = "SamSite.FireProjectile"
+args = []
+watch = ["this.currentTarget"]
+
+[[probe]]
+fn = "SamSite.TargetScan"
+args = []
+watch = ["this.currentTarget"]
+cap = 10

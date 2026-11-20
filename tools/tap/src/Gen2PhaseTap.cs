@@ -68,7 +68,7 @@ namespace Rsf.Tap
                     if (t == null || t.GetType() != NoPlayers) continue;
                     float at = t.Owner == null ? 0f : SinceTime(Since.GetValue(t));
                     sb.Append(first ? "" : ",").Append("[\"").Append(s.Name).Append("\",")
-                        .Append(BitConverter.SingleToInt32Bits(at).ToString(CultureInfo.InvariantCulture)).Append(',')
+                        .Append(((uint)BitConverter.SingleToInt32Bits(at)).ToString(CultureInfo.InvariantCulture)).Append(',')
                         .Append((bool)InRange.GetValue(t) ? "true" : "false").Append(']');
                     first = false;
                 }
