@@ -1,5 +1,5 @@
 //! A horse's storage and equipment inventories: made (the uids, the save's containers) and sized
-//! by `EquipmentUpdate`, never opened or equipped — the horse's loot RPCs are not ported.
+//! by `EquipmentUpdate`; looted through [`loot`].
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, Horse};
@@ -11,6 +11,9 @@ use crate::item::ItemContainer;
 use crate::item::container::Accept;
 use crate::persist::load::SavedRecord;
 use crate::truth::ItemDefinitions;
+
+#[path = "horse_loot.rs"]
+pub mod loot;
 
 /// `RidableHorse.CreateStorageInventory`'s fixed slot count.
 const STORAGE_SLOTS: i32 = 48;
@@ -57,7 +60,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// port: RidableHorse.EquipmentUpdate — clears `Reserved4/8/6/Unused23`, sets each equipped
 /// item's `WearableFlag` (`Reserved4` for `hideHair`); storage capacity = the items'
 /// `additionalInventorySlots`, items past it dropped. Protections and speed mod not modelled;
-/// its `SendNetworkUpdate` is a no-op for the one caller, ServerInit (not spawned yet).
+/// its `SendNetworkUpdate` is the caller's (a no-op in ServerInit, before spawn).
 #[crate::probe::hit]
 pub fn equipment_update(world: &mut World, e: Entity) {
     let Some(HorseInventories(_, equipment)) = world.get::<HorseInventories>(e) else { return };

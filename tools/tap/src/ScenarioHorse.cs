@@ -10,9 +10,54 @@ namespace Rsf.Tap
     /// then the body's side the world check pins:
     /// ` p=IsSleeping:|linearVelocity|:isGrounded:normalVariation:position.x:position.z:avoidanceSteeringInput:Dot(velocity, forward):|angularVelocity|:IsStandCollisionClear`.
     /// `rsf.breeds <horse>` logs `[rsf-tap] breed <i> <maxSpeed> <maxHealth> <maxStamina> <staminaDrain>`.
+    /// `rsf.horsegive <horse> <equipment|storage> <shortname> [slot]` moves a new item in and
+    /// `rsf.horsetake <horse> <equipment|storage> <shortname> <player>` one out to the player's main
+    /// (both `MarkDirty` → OnInventoryDirty → EquipmentUpdate); `rsf.horseloot <horse> <player>
+    /// <panel>` runs SERVER_OpenLoot with the panel string (its IsVisible guard skipped).
     /// </summary>
     internal static class ScenarioHorse
     {
+        public static void Register(Action<ConsoleSystem.Command> add, Func<string, string, Action<ConsoleSystem.Arg>, ConsoleSystem.Command> cmd)
+        {
+            add(cmd("horsegive", "<horse> <equipment|storage> <shortname> [slot]", Give));
+            add(cmd("horsetake", "<horse> <equipment|storage> <shortname> <player>", Take));
+            add(cmd("horseloot", "<horse> <player> <panel>", Loot));
+        }
+
+        private static ItemContainer Inv(RidableHorse r, string which) =>
+            F(r, which == "storage" ? "storageInventory" : "equipmentInventory") as ItemContainer;
+
+        private static void Give(ConsoleSystem.Arg arg)
+        {
+            var def = ItemManager.FindItemDefinition(arg.GetString(2));
+            if (!(Scenario.Find(arg.GetString(0)) is RidableHorse r) || def == null) { arg.ReplyWith("rsf.horsegive: no horse/item"); return; }
+            var item = ItemManager.Create(def, 1);
+            var ok = item.MoveToContainer(Inv(r, arg.GetString(1)), arg.GetInt(3, -1));
+            if (!ok) item.Remove();
+            arg.ReplyWith($"rsf.horsegive {arg.GetString(2)} -> {ok}");
+        }
+
+        private static void Take(ConsoleSystem.Arg arg)
+        {
+            if (!(Scenario.Find(arg.GetString(0)) is RidableHorse r) || !(Scenario.Find(arg.GetString(3)) is BasePlayer p)) { arg.ReplyWith("rsf.horsetake: no horse/player"); return; }
+            var item = Inv(r, arg.GetString(1))?.itemList.Find(i => i.info.shortname == arg.GetString(2));
+            var ok = item != null && item.MoveToContainer(p.inventory.containerMain);
+            arg.ReplyWith($"rsf.horsetake {item?.info.shortname} -> {ok}");
+        }
+
+        private static void Loot(ConsoleSystem.Arg arg)
+        {
+            if (!(Scenario.Find(arg.GetString(0)) is RidableHorse r) || !(Scenario.Find(arg.GetString(1)) is BasePlayer p)) { arg.ReplyWith("rsf.horseloot: no horse/player"); return; }
+            var text = System.Text.Encoding.UTF8.GetBytes(arg.GetString(2));
+            var buf = new byte[4 + text.Length];
+            BitConverter.GetBytes((uint)text.Length).CopyTo(buf, 0);
+            text.CopyTo(buf, 4);
+            var read = Facepunch.Pool.Get<Network.NetRead>();
+            read.Init(buf);
+            var msg = new BaseEntity.RPCMessage { connection = p.net?.connection, player = p, read = read };
+            AccessTools.Method(typeof(RidableHorse), "SERVER_OpenLoot").Invoke(r, new object[] { msg });
+            arg.ReplyWith($"rsf.horseloot {arg.GetString(2)} -> {p.inventory.loot.entitySource == r}");
+        }
         private static string B(float f) => $"0x{BitConverter.ToUInt32(BitConverter.GetBytes(f), 0):x8}";
 
         private static object F(object o, string name) => o == null ? null : AccessTools.Field(o.GetType(), name)?.GetValue(o);

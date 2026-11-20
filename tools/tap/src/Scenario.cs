@@ -94,6 +94,7 @@ namespace Rsf.Tap
             add(Cmd("hit", "<tag> <attacker> <amount> <DamageType> [bone]", ScenarioHit.Hit));
             ScenarioInput.Register(add, Cmd);
             ScenarioBoat.Register(add, Cmd);
+            ScenarioHorse.Register(add, Cmd);
             ScenarioPhys.Register(add, Cmd);
         }
 

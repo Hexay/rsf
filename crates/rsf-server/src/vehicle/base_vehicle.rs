@@ -13,6 +13,13 @@ pub fn any_mounted(world: &World, v: Entity) -> bool {
     flags::has(world, v, IN_USE)
 }
 
+/// port: BaseVehicle.PlayerIsMounted — the player's `GetMountedVehicle` (its seat's
+/// `VehicleParent`) is this one.
+#[crate::probe::hit]
+pub fn player_is_mounted(world: &World, v: Entity, player: Entity) -> bool {
+    world.get::<super::Mounted>(player).and_then(|m| vehicle_parent(world, m.seat)) == Some(v)
+}
+
 /// port: BaseVehicle.IsStationary
 #[crate::probe::hit]
 pub fn is_stationary(world: &World, v: Entity) -> bool {

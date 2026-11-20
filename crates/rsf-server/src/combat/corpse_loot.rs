@@ -6,19 +6,16 @@ use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::ItemContainer as ProtoContainer;
 
 use super::corpse::PlayerCorpse;
-use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::entity::player::Player;
 use crate::entity::rpc::client_rpc;
 use crate::entity::{NetworkDirty, Networkable};
-use crate::item::Item;
-use crate::item::give::SplitAnswer;
-use crate::item::moves::{MoveOpts, Moving};
 use crate::item::save::save_container;
-use crate::loot::panel::{clear, mark_dirty, send_update};
+use crate::loot::component_take::{settle_in, take_out};
+use crate::loot::panel::{clear, send_update};
 use crate::loot::pickup::can_interact;
 use crate::net::Outbox;
 use crate::sim::SimTime;
-use crate::truth::{ItemDefinitions, StringPool};
+use crate::truth::StringPool;
 
 /// `StringPool.Get("RPC_LootCorpse")` (LootableCorpse.OnRpcMessage).
 pub const RPC_LOOT_CORPSE: u32 = 2_278_459_738;
@@ -115,49 +112,12 @@ pub fn find_item(world: &World, corpse: Entity, uid: u64) -> Option<(usize, crat
 /// lootable items.
 #[crate::probe::hit]
 pub fn move_from(world: &mut World, looter: Entity, corpse: Entity, uid: u64, container: u64, slot: i32, amount: i32) -> bool {
-    let Some((ci, mut item)) = find_item(world, corpse, uid) else {
+    let Some((ci, item)) = find_item(world, corpse, uid) else {
         return false;
     };
-    if slot < -1 {
-        return true;
-    }
-    let take = if amount <= 0 { item.amount } else { amount.clamp(1, item.amount) };
-    let (had, answer) = (item.amount, crate::plugins::stack_hooks::item_split(world, corpse, &item, take));
-    if take < item.amount {
-        // Item.SplitItem: the part taken is a new item.
-        item.uid = world.resource_mut::<crate::entity::NetIds>().take().0;
-        item.held_entity = 0;
-    }
-    item.amount = take;
-    if let Some(part) = answer.as_ref().and_then(|a| a.part(world.resource::<ItemDefinitions>(), item.uid)) {
-        item = part;
-    }
-    let take = item.amount;
-    let moved = item.uid;
-    let to = world.get::<PlayerInventory>(looter).and_then(|inv| inv.containers.container_of_uid(container));
-    let rest: Option<Item> = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-        let mut inv = world.get_mut::<PlayerInventory>(looter)?;
-        let res = match to {
-            Some(to) => inv.containers.move_to_container(&defs, Moving::Loose(item), to, slot, MoveOpts::default()).map(|_| ()),
-            None => inv.containers.give(&defs, item, None),
-        };
-        res.err()
-    });
-    let rest = rest.as_ref().map_or(0, |r| r.amount);
-    let (given, left) = (take - rest, SplitAnswer::source_after(answer.as_ref(), had, take, rest));
-    if given > 0
-        && let Some(mut c) = world.get_mut::<PlayerCorpse>(corpse)
-        && let Some(i) = c.containers[ci].items.iter().position(|x| x.uid == uid)
-    {
-        if left <= 0 {
-            c.containers[ci].items.remove(i);
-        } else {
-            c.containers[ci].items[i].amount = left;
+    take_out(world, looter, corpse, item, container, slot, amount, |world, left| {
+        if let Some(mut c) = world.get_mut::<PlayerCorpse>(corpse) {
+            settle_in(&mut c.containers[ci], uid, left);
         }
-        c.containers[ci].dirty = true;
-        crate::entity::held_parent::on_given_to_player(world, looter, moved);
-    }
-    mark_dirty(world, looter);
-    server_update(world, looter);
-    true
+    })
 }
