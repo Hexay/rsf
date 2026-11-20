@@ -16,6 +16,7 @@ use crate::loot::panel;
 use crate::math::Vec3;
 
 use super::vending_env::with_machine;
+use super::vending_invisible as invisible;
 use super::vending_save::container;
 use super::{Timer, timer};
 
@@ -104,9 +105,25 @@ pub fn buy_item(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
+/// `CompletePendingOrder`'s virtual dispatch (the order timer).
+pub fn complete_pending_order(world: &mut World, vm: Entity) {
+    if invisible::is_invisible(world, vm) {
+        invisible_complete_pending_order(world, vm);
+    } else {
+        vending_complete_pending_order(world, vm);
+    }
+}
+
+/// port: InvisibleVendingMachine.CompletePendingOrder — `on_sale`, then VendingMachine's.
+#[crate::probe::hit]
+fn invisible_complete_pending_order(world: &mut World, vm: Entity) {
+    invisible::on_sale(world, vm);
+    vending_complete_pending_order(world, vm);
+}
+
 /// port: VendingMachine.CompletePendingOrder — `DoTransaction`, the clear, the decay touch.
 #[crate::probe::hit]
-pub fn complete_pending_order(world: &mut World, vm: Entity) {
+fn vending_complete_pending_order(world: &mut World, vm: Entity) {
     with_machine(world, vm, vend::complete_pending_order);
 }
 
@@ -141,7 +158,13 @@ pub fn rpc_open_admin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 #[crate::probe::hit]
 fn open_shop(world: &mut World, vm: Entity, player: Entity, panel_name: &str) {
     send_sell_orders(world, vm, player);
-    player_open_loot(world, vm, player, panel_name);
+    open_loot(world, vm, player, panel_name);
+}
+
+/// A talking shopkeeper's "openvending" (NPCTalking.OnConversationAction): its machine's
+/// customer panel (`InvisibleVendingMachine.PlayerOpenLoot` drops `doPositionChecks: false`).
+pub fn open_for_shopkeeper(world: &mut World, vm: Entity, player: Entity) {
+    open_loot(world, vm, player, CUSTOMER_PANEL);
 }
 
 /// port: ContainerIOEntity.RPC_OpenLoot (guard IsVisible(3)) on a VendingMachine →
@@ -153,31 +176,49 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, vm: Entity) -> bool {
     }
     let panel_name = ctx::prefab(world, vm).and_then(|p| p.io.as_ref()?.get("lootPanelName")?.as_str().map(str::to_owned));
     if crate::rpc_surface::guards::test(world, player, vm, crate::loot::panel::RPC_OPEN_LOOT, crate::rpc_surface::Guard::IsVisible(3.0)) {
-        player_open_loot(world, vm, player, panel_name.as_deref().unwrap_or("generic_resizable"));
+        open_loot(world, vm, player, panel_name.as_deref().unwrap_or("generic_resizable"));
     }
     true
+}
+
+/// `PlayerOpenLoot`'s virtual dispatch.
+fn open_loot(world: &mut World, vm: Entity, player: Entity, panel_name: &str) {
+    if invisible::is_invisible(world, vm) {
+        invisible_player_open_loot(world, vm, player, panel_name);
+    } else {
+        player_open_loot(world, vm, player, panel_name);
+    }
+}
+
+/// port: InvisibleVendingMachine.PlayerOpenLoot — `on_open`, then VendingMachine's (it drops
+/// `doPositionChecks: false`).
+#[crate::probe::hit]
+fn invisible_player_open_loot(world: &mut World, vm: Entity, player: Entity, panel_to_open: &str) -> bool {
+    invisible::on_open(world, vm, player);
+    player_open_loot(world, vm, player, panel_to_open)
 }
 
 /// port: VendingMachine.PlayerOpenLoot — the customer panel's player into `purchasingPlayers`,
 /// CanOpenLootPanel (customer panel, else `CanPlayerAdmin`) → StorageContainer's open.
 #[crate::probe::hit]
-fn player_open_loot(world: &mut World, vm: Entity, player: Entity, panel_name: &str) {
-    if panel_name == CUSTOMER_PANEL {
+fn player_open_loot(world: &mut World, vm: Entity, player: Entity, panel_to_open: &str) -> bool {
+    if panel_to_open == CUSTOMER_PANEL {
         super::vending_guard::add_purchasing(world, vm, player);
     }
     let allowed = crate::plugins::interact_hooks::answer(world, Hook::CanUseVending, player, vm);
-    if !allowed.unwrap_or_else(|| panel_name == CUSTOMER_PANEL || can_player_admin(world, vm, player)) {
-        return;
+    if !allowed.unwrap_or_else(|| panel_to_open == CUSTOMER_PANEL || can_player_admin(world, vm, player)) {
+        return false;
     }
     if world.get::<LootInventory>(vm).is_none() || !crate::loot::pickup::can_interact(world, player) {
-        return;
+        return false;
     }
     panel::clear(world, player);
     panel::start_looting(world, player, vm);
     ctx::set_local(world, vm, OPEN, true);
     panel::send_update(world, player);
-    panel::open_panel(world, player, panel_name);
+    panel::open_panel(world, player, panel_to_open);
     ctx::update(world, vm);
+    true
 }
 
 /// port: VendingMachine.UpdateEmptyFlag — `Reserved1` while the inventory is empty.

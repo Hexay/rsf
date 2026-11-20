@@ -28,8 +28,11 @@ fn rf(world: &World, e: Entity) -> Rf {
 /// port: RFManager.ClampFrequency
 #[crate::probe::hit]
 fn clamp(f: i32) -> i32 {
-    f.clamp(1, 999_999)
+    f.clamp(*FREQS.start(), *FREQS.end())
 }
+
+/// `RFManager.minFreq..=maxFreq`.
+pub const FREQS: std::ops::RangeInclusive<i32> = 1..=999_999;
 
 /// port: RFManager.ReserveErrorPrint
 #[crate::probe::hit]

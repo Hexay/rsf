@@ -77,6 +77,35 @@ inventory::submit! {
 }
 
 inventory::submit! {
+    Static { path: "RFManager.minFreq", read: |_| V::Int((*crate::deployable::electric::rf::FREQS.start()).into()), set: None }
+}
+
+inventory::submit! {
+    Static { path: "RFManager.maxFreq", read: |_| V::Int((*crate::deployable::electric::rf::FREQS.end()).into()), set: None }
+}
+
+inventory::submit! {
+    Static { path: "SeismicSensor.MaxRange", read: |_| V::Int(rsf_io::device::sensors::MAX_RANGE.into()), set: None }
+}
+
+inventory::submit! {
+    Static { path: "World.<Seed>k__BackingField", read: |w| V::Int(w.resource::<crate::world::WorldInfo>().seed.into()), set: None }
+}
+
+inventory::submit! {
+    Static { path: "World.<Salt>k__BackingField", read: |w| V::Int(crate::deployable::quarry::deposit::salt(w).into()), set: None }
+}
+
+inventory::submit! {
+    // World.Procedural: no level URL (a custom map's)
+    Static {
+        path: "World.<Procedural>k__BackingField",
+        read: |w| V::Bool(w.get_resource::<crate::config::ServerConfig>().is_none_or(|c| c.level_url.is_empty())),
+        set: None,
+    }
+}
+
+inventory::submit! {
     Static {
         path: "StringPool.closest",
         read: |w| V::Int(w.resource::<crate::truth::StringPool>().get("closest").into()),
