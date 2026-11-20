@@ -147,7 +147,8 @@ fn run_event(world: &mut World, ev: &TriggeredEvent) {
 }
 
 /// port: BasePlayer.Server_SendWorldNotificationToAllActivePlayers — `Client_DoWorldNotification`
-/// to every connected, awake player. No deep sea split (no event spawns inside it) nor tutorial.
+/// to every connected, awake player on the event's side of the deep sea (when a manager exists).
+/// TODO: `IsInTutorial` players are skipped too.
 #[crate::probe::hit]
 pub fn send_world_notification(world: &mut World, kind: i32, at: Vec3) {
     let name = world.resource::<crate::truth::StringPool>().get("Client_DoWorldNotification");
@@ -155,7 +156,12 @@ pub fn send_world_notification(world: &mut World, kind: i32, at: Vec3) {
     for c in [at.x, at.y, at.z] {
         args.extend_from_slice(&c.to_le_bytes());
     }
+    let manager = crate::deep_sea::instance(world).is_some();
+    let event_in_sea = manager && crate::deep_sea::is_inside_deep_sea(at.into());
     for e in crate::admin::active_players(world) {
+        if (manager && crate::deep_sea::is_entity_inside_deep_sea(world, e)) != event_in_sea {
+            continue;
+        }
         let (Some(p), Some(id)) = (world.get::<Player>(e), world.get::<Networkable>(e).map(|n| n.id)) else { continue };
         let Some(conn) = p.owner.filter(|_| !p.has(flags::SLEEPING)) else { continue };
         crate::entity::rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, NetId(id.0), name, args.clone());

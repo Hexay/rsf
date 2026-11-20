@@ -16,6 +16,7 @@ mod console;
 mod console_args;
 mod console_text;
 mod deep_sea_portals;
+mod deep_sea_rad;
 mod deep_sea_scatter;
 mod deep_sea_terrain;
 mod deployable_display_vending_guard;

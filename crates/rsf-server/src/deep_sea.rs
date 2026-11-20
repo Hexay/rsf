@@ -48,6 +48,18 @@ pub fn entrance_direction(world: &World, e: Entity) -> i32 {
     var(world, e, ENTRANCE).map_or(0, i32::from_le_bytes)
 }
 
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "__sync_CurrentEntrancePortalDirection",
+        read: |w, e| ctx::is(w, e, "DeepSeaManager").then(|| crate::probe::V::Int(entrance_direction(w, e).into())),
+        set: Some(|w, e, v| {
+            let d = v.as_i64().and_then(|x| i32::try_from(x).ok()).ok_or_else(|| format!("not an int: {v}"))?;
+            set_var(w, e, ENTRANCE, d.to_le_bytes());
+            Ok(())
+        }),
+    }
+}
+
 /// A sync var's setter: a change queues it.
 fn set_var(world: &mut World, e: Entity, id: u8, v: [u8; 4]) {
     let at = usize::from(id) * 4;
