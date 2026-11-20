@@ -114,9 +114,68 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
     `hosted`, placed after boot pins. proj2 differ stays 30.
   - batch 90 ids2-dropzero 24>22 (5c035cb5): mission states stamped at the queue's start, as
     vanilla's jobs run then; 50e7baab's longer join had moved the stamp past the 3 s cooldown.
-  - buildbox overflow broken (relative rustc-wrap path, 3e3bb8bb; routed to rustframework-4):
-    build with REMOTE_SLOTS=0 until fixed.
-  - next: rank proj2's and hackcrate's remaining causes (`replay regress mine` + firstdiv).
+  - buildbox overflow was broken by eviction by dir mtime (deleted active checkouts), fixed by
+    rbuild3 (master c9da2e5c); remote overflow builds work again.
+  - item 3, ranking (proj2 30, hackcrate 46): A pinned animals' cell switches (proj2 ~8 rows),
+    B deploy chain (hackcrate ~8, routed to deploy1), C tethered scientist + kit destroys (3).
+    A and C were one replay-side cause: vanilla's snapshotless `GroupChange`s (to no viewer too)
+    were not pinned and a switch's `EntityDestroy` was pinned as a leave (Limbo hide → D0 to all).
+    Fix: `regroups` ([{t, group}], tools/replay `regroups.rs`) on animals and NPCs, replayed by
+    `animal::puppet` `regroup`, untimed (ac8db059: a regroup deadline split frames, ballista-r10
+    probes 972→1106). Batch 101 failed 22 on the timed version: every changed row is an animal/NPC
+    destroy (randdiff mutate-r4 identical); 11 rows fixed, 10 exposed where ours' viewer
+    subscription is out of phase at the switch (accepted with rows, scratch gf30/switchviewers.py
+    `<tap> <run dir>` lists them).
+  - subscription pass tie (a2a5b174): BasePlayer.UpdateSubscriptions gates on realtime mid-frame;
+    8-vs-9-update tie pinned from vanilla's GroupEnter/Leave frames (`subscription_passes_by_user`).
+    TODO: prefer ClockTap `subs` (fix-clocktap2 captures, every pass incl. empty ones).
+    Pins see only passes that sent an Enter/Leave: `pinned_tie` decides on a pass pinned now
+    (run) or one update later (defer), else the plain gate. Batch 107 failed 8 (car2-damage,
+    life-seconds-s2, inv5, deaths-npchits-s14, combat3-groundwatch-s40, mount-staletick,
+    proj2-anchortie, vehicles-ramupdate): all 8 pass with `pinned_tie` off, but the pin aligns
+    ours' passes to vanilla's (scratch gf30/passmatch.py `<run dir>`: car2 5→11/11, inv5 20→64/69,
+    mount 103→171/179, combat3 49→91/99), so accepted with rows (commit trailers).
+    car2 #17 (fixed, `animal::puppet::unhide_entering`): pinned boar 26438's first snapshot is
+    vanilla's group-enter batch at 7.44 (pass 7.4367, send 7.4385); ours posed it out of Limbo one
+    frame after our pass, so the 7.52 regroup sent a bare EntityDestroy. Now a pass entering a
+    group first unhides puppets whose next step joins it within 10 ms (car2 1→0, mount 22→21,
+    deaths2 12→11).
+  - drift, deaths-npchits-s14 user 0 (player 22664): ours' passes ~2.5 s behind from 23 s.
+    Cause: its 5 s TryScheduleUpdateNetworkGroup chain. Rebuilding the chain from each side's
+    own EntityPosition sends (schedule = first send after a run) reproduces both: vanilla runs
+    18.26 → 23.27 (seen 23.283), ours 18.26 → 25.78 (seen 25.779). Vanilla's last send before a
+    pause is 18.285, after the 18.26 run, so it reschedules; ours' is 18.238, before it, so ours
+    waits for the next move at 20.78. Vanilla sends nearly every frame while a tick is consumed
+    (TickInterpolator; ServerFinalizePlayers broadcasts on PositionChange.Valid, same bytes but
+    a fresh stamp, through the non-moving tick at 18.273); ours sends once per moving tick (this
+    player 307 vs 825 sends). Fix belongs in the player tick/position send cadence
+    (entity/tick.rs, network.rs send_network_positions): it moves every entry.
+  - open: pins lack vanilla frame indices; tolerances stand in (unhide_entering's 10 ms LEAD).
+    Only inbound tap packets carry `frame`; mapping send times onto rand.jsonl frames
+    (`frame_origin`/`frame_lag`) is one shared fix with the STEP_STAMP_LAG / pose-stamp finding.
+  - `replay groups <run dir> --passes`: per viewer, ours' passes vs vanilla's (tap conn) on the
+    pins' clock with each unmatched pass's gap; replaces scratch passmatch.py. deaths-npchits-s14
+    user 0 shows ours ~2.5 s behind from 23 s, user 1 ±0.125 ties: the drift work's input.
+  - group_invokes per session (27b14814): one entry per user kept only the last session's invoke
+    (deepsea user 0: 81.81 overwrote 1.15 → teleport regrouped 5 s late). Deepsea/flame 42→37,
+    deaths2 18→12, social2 48→43, netvis 70→68.
+  - next: the exposed viewers' pass phase is off ~1.1 s, not a tie (mutate-r4 conn 2 leaves cell
+    …869 at 69.52 vs 68.39; deepsea conn 1 subscribes ~4 s late; combat4/netgroup conns lead
+    ~0.2 s). Check the per-player timer start, join time, first pass after spawn; a fresh capture
+    with `subs` (merge master, `grep -c drts rand.jsonl` > 0) shows vanilla's passes directly.
+  - deaths2-npchits-s9 cause back (#99 missing destroy junkpile scientist 29057 + kit): vanilla
+    viewer …7590 GroupLeaves cell 272532748 at 94.30, before the switch at 94.46; ours' conn 2
+    leaves at 95.30 (1.0 s late), so the replayed switch finds it subscribed. The old leave pin
+    hid that. Next: why conn 2's GroupLeave is 1.0 s late (subscription timing, firstdiv).
+  - B rows for deploy1 (conn 1 of hackcrate-loot unless noted; `regress mine` report):
+    #47 20.1 s extra gametip.showtoast_translated; #91 63.1 s missing toast, extra planner
+    destroys + ballista-deploy effect; #93/#95/#97 66.5–73.3 s missing toast (DoPlace rejected
+    "Cannot build this close to …" in ours, vanilla toast differs); #100 77.3 s missing planner
+    held destroy+spawn; #105 83.9 s missing planner destroys, ballista-deploy, ballistagun.static
+    spawn; #115 99.1 s missing ballistagun.static destroy; #67/#108 missing hammerhead bolt
+    effect. proj2: DoPlace rejected rows (report "rpc doplace … extra destroy stag", "missing spawn
+    homing_missile_launcher").
+  - deaths2 conn 2 lag: fixed by the pass tie pin (deaths2 18→12).
   - batch 77: combat3-metabolism-s2 +3 = flip's restored balloon velocity residual (pinned-track
     jitter); `balloon_ground.rs` save_velocity zeroes under PhysX sleep (½|v|² < 0.01); vanilla
     end save has no velocity, pose within 0.7 mm. social2-poi-s38 +1 = horse 11755 now mapped
@@ -978,3 +1037,50 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
 - fix-gatherfarm6: Open 1 not resumed (no per-entry evidence gathered). Lockstep-only change:
   replays don't install `Shared`/`InvokeHandler`, so their farm draws are unchanged.
 - fixgate's PKGS does not test rsf-deploy; run `cargo test -p rsf-deploy` too.
+
+# fix-gatherfarm31 (2026-11-20): a player's NetworkPositionTick tail
+
+- BasePlayer.MovePosition runs BaseEntity.NetworkPositionTick: a send + group-invoke reschedule
+  on a change and six calls after (`entity/position_tick.rs`). MountedPlayerSync calls it every
+  frame for non-parented riders (`vehicle/mount_sync.rs`), so a stopped mount keeps sending.
+  deaths-npchits-s14 player 22664 on mortar 34116: vanilla's invoke run 18.26 reschedules from
+  the tail (next run 23.28); ours had no send after 18.238 and ran 25.78. 52→34 differ.
+- A/B vs a7a62833 (20 mount/vehicle/antihack/group entries): only deaths-npchits-s14 moves.
+- vehicles47 merge: a `Parent` seat's rider stays unsent (`place(…, sent: false)`, no tick, reschedule
+  as master); the per-frame MovePosition and its tail run only for unparented riders.
+- After both merges (master 5be0387f): the 20 + inv5-beartrap-s31 + phase-terrainslice-s1 pass;
+  deaths-npchits-s14 32 differ (base 52).
+- Vectors: `data/vectors/server/position-tick/` from `data/scenarios/position-tick.txt` (mortar
+  mount/dismount; CAP/PER_SHAPE in its header). 15 player vectors pass (change + reschedule, 0→6,
+  idle at 6, reset); a limit of 5 fails one. Other `this` types skip (HasBrain unset: not ported).
+  Invoker + non-saved fields: `entity/position_tick_vector.rs`; `position_tick::step` is shared
+  with `item_physics::net_position` (one invoker per tag: that one is `vector = skip`).
+- Batch 125 failed 3 (combat-kill-s3 69→72, sja2-firespread-s35 140→146, siege-wire-s4 86→95):
+  `changed` compared the move's own before/after, so a respawn's earlier Transform write read as
+  no change and a saturated tail dropped vanilla's send (combat-kill player 22661: vanilla and
+  base send at 78.88 after its respawn, gf31 didn't; its 5 s group invoke then ran 84.388 vs
+  vanilla 83.896). Now `position_tick::tick` = moved since the last tick (`TickedAt`): all 3 back
+  to base, tail kept (distinct send frames vs vanilla: siege 33063 422→956 of 1367, firespread
+  35846 101→248 of 272), the 22 pass, deaths-npchits-s14 32.
+- Harness: a rider's `basePlayer.mounted` isn't compared when its seat isn't a vector node
+  (`vector::unbuildable_leaves`; the bench can't seat it).
+
+# fix-gatherfarm32 (2026-11-20): subscription pass drift — gate measured, split parked
+
+Branch off master, merged cc14a888 (gf31 = batch 128). Scratch gf30/ (members.py, sentids.py,
+chain.py, *.sh); copies out/gf32/{farport,h1port,h1port2,h1port6,gp}.
+- sub_passes (961b2a86): frames chain send to send, not from the burst's first send (a 7 ms
+  emission was several pinned passes). gunpairing pins: user 0 126→90 (ours 81). A/B vs master
+  cc14a888, 10 entries (gunpairing, combat-kill-s3, siege-wire-s4, sja2-firespread-s35,
+  inv5-beartrap-s31, phase-terrainslice-s1, netvis-reconnect, join-metab-alive, frames-siege-r2,
+  mortar-r12): all numbers equal (pinned_tie only decides ties).
+  Limit: no gap rule is right — a 6-player pass pauses 15 ms mid-emission (h1port6 conn 63249 at
+  8.34, one gate call), high-prio → limited pass can be 8 ms. Chaining through Entities sends
+  merges the latter (chain.py): worse. Real fix = ClockTap `subs` records (TODO in sub_passes.rs).
+- `botfarm --save F.sav` (cabd587b): boot vanilla from a window.sav (.map beside, bigmap name).
+- Gate mechanism, measured: docs/net/REPLAY.md § Groups. Ours' loop (`entity/network.rs`) matches.
+- Parked: vehicles-gunpairing user 0 7.458 L335 E0 → 7.566 L11 E14 (ours 7.455 L346 E13, then one
+  pass behind). Only action = `teleportpos -10,31.3,-100` at 5.172, Ticks steady. Decompile: the
+  GroupLeave sources are the static gate, RoomOcclusionDelivery (server.occlusion 0) and
+  spectate's InvalidateSubscriptions; a 2nd pass < 1 s needs IsReceivingSnapshot. Repros
+  (bigmap; hunt-1 save with 1 and 6 bots, same action) never split. Don't pin it.

@@ -935,8 +935,62 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   out/truth-stage/npc55g (mapspawn + entities, merged-master truth-bin). Invoke dues: scratchpad
   invcmp.py (vanilla N lines vs ours `LOG=lockstep=debug` "start invoke"): 111 shared, all equal.
 - Lockstep fresh now matches through 3544 (vending refills/installs, fishing rod/paddle held
-  entities, the tunnel dwellers' LateSpawn at f32). Next: 3545 crate_normal_2 at f32 in the portal
-  dungeon (-327.8,1025.3,-295.4): ours picks prefab 2857304752 there (dungeon cell spawn group draw).
+  entities, the tunnel dwellers' LateSpawn at f32).
+- 3545 fixed (now through 4064, `+rsf.detfill out/npc55/vfresh4`, census det boot on the npc55
+  clone): f32's group order. A pile's/dwelling's groups (`Live::owner`) key their SpawnInitial as
+  tools/tap does: place `/<prefab path>/<group path>@<world pos>`, id = owner's net id, and
+  JunkpileNPCSpawner's method is `NPCSpawner.SpawnInitial`. The census logs those one-shots with
+  id 0, so `census::log_lines` keys them by `place_id(place)` and ours' sender carries the same
+  (`census::CensusId`); `visit_order` then runs each in its own vanilla slot (vanilla's swap-removes
+  had moved divesite_f's sharks ahead of the dungeon).
+- 4065 fixed (now through 4330, f128): `rand::range_int(_as)`/`unpinned_range_int` with min == max
+  return min without a draw, as Unity's RandomRangeInt. Census evidence (out/npc55/vfresh4 f32;
+  call order from the SpawnInitial probe out/npc55/vfresh5 + out/npc55/probes-pilegroups.toml):
+  the Range(2,2) group (module_900x900_1way_ladder DwellingSpawner, min 2 max 1) runs between
+  Spawn slots 39 and 40, and slot 39's s1 is slot 40's s0 with no record between. vanilla 81 f32
+  count draws = 71 calls − the waiting station Spawner − that group + 12 dungeon groups.
+  Guard 16/16 unchanged; randdiff A/B (master d6a76004 vs this) identical on ai7-roam,
+  combat-kill-s3, deaths3-prevlives-s3.
+- The f128 rhib was past the vanilla reference's window (out/npc53/vfresh logs spawns to f40).
+  New reference: out/npc55/vfresh6 (640 frames, census; `VREF=out/npc55/vfresh6 tmp-npc55/fresh.sh`,
+  `+rsf.detfill out/npc55/vfresh6`). Two fixes, then no divergence over all 640 frames (3683 takes):
+  - The rhib came from an oilrig puzzle reset at f128: ElectricGenerator.ServerInit queues
+    ForcePuzzleReset only when `!enableSaving` (PostServerLoad always), so a fresh boot's start
+    list skips it for saved generators (`start::boot_invokes`).
+  - f320's 29 NPCSpawner.LateSpawn ran in ours' queue order: they log id 0 like SpawnInitial, so
+    they're place-keyed too (`census::PLACE_KEYED`), and `deep_sea_nav::invoke_late_spawn`'s sender
+    carries `spawn_group::census_id`.
+- Kills 4/4 (2665, 2659, 2667 by KillIfNoSources at vanilla f28/f35/f36): a fresh boot has no
+  InvokeHandler during the fill, so every invoke queued there went nowhere. `determinism::boot_queue`
+  holds them from `boot_world` until `start_invokes`, which carries every one TABLE lacks, keyed
+  by `determinism::place::entity_place` (scene name / `#id` / prefab path, as boot_invokes). The
+  70 MetalDetectorSource dues already equalled vanilla's (det-invokereg, out/npc55/vfresh7 with
+  the MetalDetectorSource sites): SubFill's nested pin supplies the draws. Now in the start list
+  as vanilla's (mds5 vs vfresh6 det-invokes frame 0): JunkPile.TimeOut/KillIfOnSleepingBag ×33
+  (actions unported: no-ops), NPCPlayer.EquipTest/ServerThink_Internal ×5 (the map NPCs and a
+  scarecrow; before, they never thought under lockstep).
+- Repeats queued after `install_start_invokes` (`initial_spawn`, `create_important_entities`)
+  now join the list at phase × repeat (`boot_queue::phase_queued_repeats`); one-shots stay
+  queued (the start frame's ApplyAdds at 0 gives `initial`, LateSpawn's as matched). TrainCar
+  UpdateClients/DecayTick ×2 now in the list with vanilla's dues (mds7). TABLE's
+  BasePlayer.OfflineMetabolism skipped on a fresh boot (StartSleeping's; vanilla's fresh list
+  has none, DelayedSleepEnd ×4 kept).
+- Start-list gaps left (mds7 vs vfresh6 frame 0, `startcmp.py` in the session scratchpad):
+  ItemPickups' place is vanilla's item GameObject name (`/keycard_blue`, `/basicblueprintfragment
+  (world)`), ours the prefab path, so their NetworkPositionTick phase differs (6 keycards); the
+  animals' and scarecrow 2648's start y differ (place bits; scarecrow ours 0x41756162, vanilla
+  0x4171dc43); unported "only vanilla" rows (LootContainer.SpawnLoot ×156,
+  IOEntity.MarkDirtyForceUpdateOutputs ×21, SendPackedSyncVarQueue ×18, MonumentBlocker.DecayTick
+  ×17, …); ours-only PuzzleReset.ResetTick ×24, SpawnGroup/NPCSpawner.SpawnInitial ×15 (keyed by
+  id 0 in vanilla's census: check they are vanilla's list under another name).
+- MetalDetectorSource vectors: data/vector-probes/metal-detector.toml (hand-written; probes-gen
+  misses the auto-property fields `<SpawnRadius>k__BackingField`/`<SpawnLocations>k__BackingField`,
+  which its packet reads only through the getters), scenario data/scenarios/metal-detector.txt,
+  data/vectors/server/metal-detector/ (ServerInit ×2, SpawnSources ×3: 3 spots, killed, re-run).
+  All 5 pass (harness4's bench colliders: spots bit-exact; harness5: the kill pairs), none known. fix-harness5's probes-gen now covers the backing
+  fields; its generated server/metal-detector.toml lacks SpawnSources `invokes = true` (the kept
+  Timeout), so the hand file stays until that's merged into it.
+- Truth: npc55g installed in out/truth/26139947 (batch 99); no overlay needed (installed run = same).
 - SubFill calls still short of vanilla (ids unaffected): 0 (1102/1106), 55 (16/17), 60 (21/22), 62 (34/35).
 - Next divergence, post-boot f30: vanilla 3487 fishing_rod.entity, then f32 paddle/fishing_rod
   3491/3500 (ItemModEntity.OnItemCreated). Vanilla's dwellers (NPCSpawner LateSpawn) come at f32,

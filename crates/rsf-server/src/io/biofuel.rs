@@ -97,16 +97,18 @@ pub struct Dirty {
     merged: u32,
 }
 
-/// The generators the last graph call changed, their marks cleared.
-pub fn take_dirty(s: &mut IoState) -> Vec<Dirty> {
+/// The generators the last graph call changed, their marks cleared (`touched`: see flush.rs).
+pub fn take_dirty(s: &mut IoState, touched: &[u64]) -> Vec<Dirty> {
     let mut out = Vec::new();
-    for n in s.io.nodes.values_mut() {
-        let Kind::Biofuel(x) = &mut n.kind else { continue };
+    let any = |n: &rsf_io::graph::Node| matches!(&n.kind, Kind::Biofuel(x) if x.dirty || x.synced != 0 || x.marked || x.merged != 0);
+    let ids: Vec<u64> = touched.iter().copied().filter(|id| s.io.nodes.get(id).is_some_and(any)).collect();
+    for id in ids {
+        let Some(Kind::Biofuel(x)) = s.io.nodes.get_mut(&id).map(|n| &mut n.kind) else { continue };
         let (dirty, synced, marked) = (std::mem::take(&mut x.dirty), std::mem::take(&mut x.synced), std::mem::take(&mut x.marked));
         let merged = std::mem::take(&mut x.merged);
-        let Some(&e) = s.ents.get(&n.id).filter(|_| dirty || synced != 0 || marked) else { continue };
+        let Some(&e) = s.ents.get(&id).filter(|_| dirty || synced != 0 || marked) else { continue };
         let items = dirty.then(|| x.items.iter().filter(|i| !i.removing).cloned().collect());
-        out.push(Dirty { e, id: n.id, items, synced, vars: [x.stir_charge, x.processed_fuel], marked, merged });
+        out.push(Dirty { e, id, items, synced, vars: [x.stir_charge, x.processed_fuel], marked, merged });
     }
     out
 }
@@ -178,7 +180,7 @@ pub fn poll(world: &mut World) {
     let nodes: Vec<(u64, Entity, Shape)> = {
         let Some(s) = world.get_resource::<IoState>() else { return };
         s.io.nodes
-            .values()
+            .of(|k| matches!(k, Kind::Biofuel(_)))
             .filter_map(|n| match &n.kind {
                 Kind::Biofuel(x) => Some((n.id, *s.ents.get(&n.id)?, shape(x.items.iter().filter(|i| !i.removing)))),
                 _ => None,
@@ -239,7 +241,7 @@ pub fn dismount_all(world: &mut World, e: Entity) {
 /// port: BiofuelGenerator.PostServerLoad, after the graph's own (`spawn::post_server_load`).
 #[crate::probe::hit]
 pub fn post_server_load(world: &mut World) {
-    let ids: Vec<u64> = world.resource::<IoState>().io.nodes.values().filter(|n| matches!(n.kind, Kind::Biofuel(_))).map(|n| n.id).collect();
+    let ids = world.resource::<IoState>().io.nodes.ids_of(|k| matches!(k, Kind::Biofuel(_)));
     for id in ids {
         with_io(world, |io| {
             rsf_io::biofuel::bm(io, id).loading = false;

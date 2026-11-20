@@ -10,6 +10,7 @@ use rsf_io::powergrid::{self as pg, GridConvars};
 
 use super::IoState;
 use crate::deployable::ctx::{self, Args};
+use crate::entity::net_cached::with_query;
 use crate::entity::{Networkable, sync_vars};
 use crate::loot::LootInventory;
 
@@ -77,22 +78,22 @@ fn current_stage(world: &World, m: Entity) -> i32 {
 
 fn read_convars(world: &World) -> GridConvars {
     let vars = world.get_resource::<crate::conn::convars::ConsoleVars>();
-    let get = |n: &str| vars.and_then(|v| v.get(&format!("powergrid.{n}")));
+    let get = |n: &str| vars.and_then(|v| v.get(n));
     let f = |n: &str, d: f32| get(n).and_then(|s| s.parse().ok()).unwrap_or(d);
     let i = |n: &str, d: i32| get(n).and_then(|s| s.parse().ok()).unwrap_or(d);
     let d = GridConvars::default();
     GridConvars {
-        enabled: get("enabled").and_then(crate::config::parse_bool).unwrap_or(d.enabled),
-        simulate_fuses: i("simulatepowerplantfuses", d.simulate_fuses),
-        fuse_lifespan: f("fuselifespanseconds", d.fuse_lifespan),
-        full_decay_count: i("fusefulldecaycount", d.full_decay_count),
-        slow_min: f("fuseslowdecayfractionmin", d.slow_min),
-        slow_max: f("fuseslowdecayfractionmax", d.slow_max),
-        low_pop: i("fusedecaylowpop", d.low_pop),
-        high_pop: i("fusedecayhighpop", d.high_pop),
-        low_pop_scale: f("fusedecaylowpopscale", d.low_pop_scale),
-        base_output: i("powerlinebasepoweroutput", d.base_output),
-        max_output: i("powerlinemaxpoweroutput", d.max_output),
+        enabled: get("powergrid.enabled").and_then(crate::config::parse_bool).unwrap_or(d.enabled),
+        simulate_fuses: i("powergrid.simulatepowerplantfuses", d.simulate_fuses),
+        fuse_lifespan: f("powergrid.fuselifespanseconds", d.fuse_lifespan),
+        full_decay_count: i("powergrid.fusefulldecaycount", d.full_decay_count),
+        slow_min: f("powergrid.fuseslowdecayfractionmin", d.slow_min),
+        slow_max: f("powergrid.fuseslowdecayfractionmax", d.slow_max),
+        low_pop: i("powergrid.fusedecaylowpop", d.low_pop),
+        high_pop: i("powergrid.fusedecayhighpop", d.high_pop),
+        low_pop_scale: f("powergrid.fusedecaylowpopscale", d.low_pop_scale),
+        base_output: i("powergrid.powerlinebasepoweroutput", d.base_output),
+        max_output: i("powergrid.powerlinemaxpoweroutput", d.max_output),
     }
 }
 
@@ -171,15 +172,16 @@ fn set_graph_state(world: &mut World) {
 pub fn frame(world: &mut World) -> Option<i32> {
     let mut g = world.remove_resource::<Grid>()?;
     g.conv = read_convars(world);
-    let mut q = world.query::<(Entity, &Networkable, &LootInventory)>();
-    let n = q.iter(world).count();
-    if n != g.inventories {
-        // a fuse box's ServerInit (Server_AddPowergridFuseBox): rescan when containers come or go
-        g.inventories = n;
-        let mut new: Vec<(u64, Entity, i32)> = q.iter(world).filter(|(e, ..)| !g.boxes.iter().any(|b| b.0 == *e)).map(|(e, net, c)| (net.id.0, e, c.0.capacity)).collect();
-        new.sort_unstable_by_key(|x| x.0);
-        g.boxes.extend(new.into_iter().filter(|&(_, e, _)| ctx::is(world, e, "PowergridFuseBox")).map(|(_, e, c)| (e, c)));
-    }
+    with_query::<(Entity, &Networkable, &LootInventory), (), _>(world, |q, world| {
+        let n = q.iter(world).count();
+        if n != g.inventories {
+            // a fuse box's ServerInit (Server_AddPowergridFuseBox): rescan when containers come or go
+            g.inventories = n;
+            let mut new: Vec<(u64, Entity, i32)> = q.iter(world).filter(|(e, ..)| !g.boxes.iter().any(|b| b.0 == *e)).map(|(e, net, c)| (net.id.0, e, c.0.capacity)).collect();
+            new.sort_unstable_by_key(|x| x.0);
+            g.boxes.extend(new.into_iter().filter(|&(_, e, _)| ctx::is(world, e, "PowergridFuseBox")).map(|(_, e, c)| (e, c)));
+        }
+    });
     g.boxes.retain(|&(e, _)| world.get_entity(e).is_ok());
     g.fuses.retain(|&(e, uid)| box_fuses(world, e).contains(&uid));
     for &(e, _) in &g.boxes {

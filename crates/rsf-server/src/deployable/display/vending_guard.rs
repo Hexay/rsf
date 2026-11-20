@@ -27,11 +27,30 @@ fn purchasing(world: &World, vm: Entity, player: Entity) -> bool {
     world.get::<Purchasing>(vm).is_some_and(|p| p.0.contains(&player))
 }
 
-/// port: VendingMachine.PlayerStoppedLooting — after the base close: `UpdateEmptyFlag`, the
-/// player's pending order cleared, out of `purchasingPlayers`. No-op on anything else.
+/// `PlayerStoppedLooting`'s virtual dispatch, after the base close. No-op on anything but a
+/// vending machine.
+pub fn stopped_looting(world: &mut World, vm: Entity, player: Entity) {
+    if super::vending_invisible::is_invisible(world, vm) {
+        invisible_player_stopped_looting(world, vm, player);
+    } else {
+        player_stopped_looting(world, vm, player);
+    }
+}
+
+/// port: InvisibleVendingMachine.PlayerStoppedLooting — VendingMachine's, then `on_stopped_looting`.
 #[crate::probe::hit]
-pub fn player_stopped_looting(world: &mut World, vm: Entity, player: Entity) {
+fn invisible_player_stopped_looting(world: &mut World, vm: Entity, player: Entity) {
+    player_stopped_looting(world, vm, player);
+    super::vending_invisible::on_stopped_looting(world, vm);
+}
+
+/// port: VendingMachine.PlayerStoppedLooting — the base close (ContainerIOEntity's: Open off;
+/// `loot::panel::clear` has done it already), `UpdateEmptyFlag`, the player's pending order
+/// cleared, out of `purchasingPlayers`. No-op on anything else.
+#[crate::probe::hit]
+fn player_stopped_looting(world: &mut World, vm: Entity, player: Entity) {
     let Some(pending) = world.get::<Vending>(vm).map(|v| v.m.pending.player) else { return };
+    crate::loot::panel::set_open(world, vm, false);
     update_empty_flag(world, vm);
     if pending.is_some_and(|p| p == ctx::net_id(world, player)) {
         clear_pending_order(world, vm);

@@ -123,7 +123,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     // DynamicPricingServerInit: `lastHourCheck = 0f` (a TimeSince: now)
     let last_hour_check = crate::determinism::start::time(world);
+    let attached = record.as_deref().or(world.get::<Restored>(e).map(|r| &r.0)).and_then(|r| r.npc_vending_machine.as_ref()).map(|n| n.attached_npc.0);
     world.entity_mut(e).insert(Vending { m, name_last_edited_by, last_hour_check });
+    super::vending_invisible::load(world, e, attached);
     let has_template_marker = crate::children::has_marker_template(world, e);
     let drone = super::vending_drone::drone_accessible(world, e);
     with_machine(world, e, |env, m| {

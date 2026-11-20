@@ -8,11 +8,18 @@ BaseNetworkable::networkRange # network visibility
 BaseEntity::_serverSyncVarQueue # network sync bookkeeping
 BaseEntity::syncPosition # network sync
 BasePlayer::ActivePlayerInd # index into activePlayerList
+BasePlayer::UserIDString # userID's cached string; userid is in the save
+state: NPCShopKeeper::invisibleVendingMachineRef* # in the save (shopKeeper.vendingRef)
+state: InvisibleVendingMachine::cachedShopKeeper* # in the save (npcVendingMachine.attachedNpc)
+state: VendingMachine::customerPanel # prefab constant ("vendingmachine.customer")
+state: VendingMachine::maxCurrencyVolume # prefab constant
+state: BasePlayer::viewAngles # an NPC's eyes are its transform.rotation (body_facing); a player's come from ticks
 NpcFireManager::fireGrid # spatial index of burning entities, rebuilt on flag change
 EntityRef*::* # a ref's cache; its holder records `<field>.uid`
 ConVar.Server::netcachesize # network cache sizing (SendNetworkUpdate)
 ConVar.Server::savecachesize # save cache sizing
 ItemManager::EnablePooling # item pooling, not game state
+WorldPositionGenerator::* # spawn-position precalculation cache, not game state
 Facepunch.Rust.Profiling.EntityProfiler::* # profiler counters, not game state
 BaseCombatEntity::clientLastAttackedTime # client-side only
 state: BaseCombatEntity::_maxHealth # prefab value (MaxHealth() is virtual): ours' max from truth shows in the post save's health
@@ -25,3 +32,7 @@ state: ItemContainer::playerOwner # rebuilt with the player's inventory
 state: BasePlayer::mounted* # in the save (BasePlayer.mounted); `*` covers the recorded `mounted.uid`
 state: BaseOven::*Slots # prefab constants (truth base_fields)
 state: ElectricOven::spawnedIo # in the save (simpleUID)
+Vis::colCount # the Vis query scratch buffer's fill count, reset by every query
+MountedWeaponSeat::_nextSearchTime # the seat's mounted-weapon lookup cache
+MountedWeaponSeat::_searchCount # the seat's mounted-weapon lookup cache
+MountedWeaponSeat::_mountedWeaponGameObject # the seat's mounted-weapon lookup cache

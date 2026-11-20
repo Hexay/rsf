@@ -168,8 +168,8 @@ pub(super) fn driver_of(world: &mut World, vehicle: Entity) -> Option<Entity> {
 /// The vehicle's fuel storage child (`EntityFuelSystem.GetFuelContainer`).
 pub fn fuel_storage(world: &mut World, vehicle: Entity) -> Option<Entity> {
     let prefab = world.get::<Networkable>(vehicle)?.prefab_id;
-    let info = world.resource::<Prefabs>().get(prefab)?.clone();
-    child_storage(world, &info, vehicle, "fuelStoragePrefab")
+    let want = storage_prefab(world.resource::<Prefabs>().get(prefab)?, "fuelStoragePrefab")?;
+    child_storage_of(world, want, vehicle)
 }
 
 /// port: MotorRowboat.DoServerDestroy — `vehicle.vehiclesdroploot` (default on, not a convar
@@ -184,7 +184,16 @@ pub fn drop_storage_unit(world: &mut World, vehicle: Entity) {
 
 /// The vehicle's child spawned from `field`'s prefab (`fuelStorageInstance` and the like).
 pub(super) fn child_storage(world: &mut World, info: &PrefabInfo, vehicle: Entity, field: &str) -> Option<Entity> {
-    let want = info.fields.vehicle.as_ref()?.storages.iter().find(|(k, _)| k == field)?.1.clone();
+    child_storage_of(world, storage_prefab(info, field)?, vehicle)
+}
+
+/// `field`'s storage prefab path in the vehicle's truth fields.
+fn storage_prefab(info: &PrefabInfo, field: &str) -> Option<String> {
+    Some(info.fields.vehicle.as_ref()?.storages.iter().find(|(k, _)| k == field)?.1.clone())
+}
+
+/// The vehicle's child whose prefab is `want`.
+fn child_storage_of(world: &mut World, want: String, vehicle: Entity) -> Option<Entity> {
     // A prefab-nested storage is dumped as `Type:name`.
     let name = want.rsplit(':').next().unwrap_or(&want).to_owned();
     let kids = crate::children::parented_children(world, vehicle);

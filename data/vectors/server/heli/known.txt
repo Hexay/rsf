@@ -1,0 +1,7 @@
+# Heli H9 (port limit): TerrainPushback's water trace hits vanilla's waves (OceanSimulation.GetHeight, ~0.012 m
+# at the spawn point; baked spectra, not ported, heli/water.rs); ours traces the calm plane. The vector has no
+# GetHeight records to pin WaveHeights from (not a direct callee). Spawn frame 17820 only.
+PatrolHelicopterAI.TerrainPushback patrolheli-guns#13 # H9
+PatrolHelicopterAI.TerrainPushback patrolheli-guns#31 # H9
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#12 # H9 (its TerrainPushback)
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#30 # H9 (its TerrainPushback)

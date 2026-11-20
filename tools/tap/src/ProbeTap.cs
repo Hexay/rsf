@@ -51,6 +51,7 @@ namespace Rsf.Tap
             public StringBuilder Sb;
             public Bound B;
             public List<object> Nodes;
+            public Dictionary<object, ulong> Ids;
             public string Pre;
             public bool Skip;
             /// Not recorded; only ends the call's flight.
@@ -87,7 +88,7 @@ namespace Rsf.Tap
                 return i == Missing && !m.IsStatic && s[0] != "this" ? (This, new[] { "this" }.Concat(s).ToArray()) : (i, s);
             }
             var args = spec.Args?.Select(a => (a, Index(a)))
-                ?? ps.Where(p => ProbeValue.IsSimple(p.ParameterType)).Select(p => (p.Name, p.Position));
+                ?? ps.Where(p => ProbeValue.IsArg(p.ParameterType)).Select(p => (p.Name, p.Position));
             return new Bound
             {
                 Fn = fn,
@@ -159,7 +160,8 @@ namespace Rsf.Tap
             if (b.Vector != null)
             {
                 var pre = new StringBuilder(512);
-                __state.Nodes = ProbeState.Snapshot(pre, b.Vector, ProbeState.Roots(b.Vector, __instance, __args), "pre", entry: true);
+                __state.Ids = new Dictionary<object, ulong>(RefEq.Instance);
+                __state.Nodes = ProbeState.Snapshot(pre, b.Vector, ProbeState.Roots(b.Vector, __instance, __args), "pre", entry: true, __state.Ids);
                 __state.Pre = pre.ToString();
             }
             _ticks += Stopwatch.GetTimestamp() - t0;
@@ -235,7 +237,7 @@ namespace Rsf.Tap
             if (call.Pre != null)
             {
                 sb.Append(call.Pre);
-                ProbeState.Snapshot(sb, call.B.Vector, call.Nodes, "post", entry: false);
+                ProbeState.Snapshot(sb, call.B.Vector, call.Nodes, "post", entry: false, call.Ids);
                 if (threw) sb.Append(",\"threw\":true");
             }
             sb.Append("}\n");

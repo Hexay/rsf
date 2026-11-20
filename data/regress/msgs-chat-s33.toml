@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5269412580d2e229705b6ceb00d89758941d3c99db9008ed3692cc53c2c9fa2b"
 
 [expect]
-max_differ = 23
+max_differ = 18
 max_unmapped = 4
 max_kicked = 1
 max_unequal_probes = 0
@@ -40,11 +40,13 @@ absent = [
     "rpc moveitem extra spawn foundation @ -: BasePlayer.OnPlayerReported: CallsPerSecond(#)",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing spawn ridablehorse @ -: -",
-]
-causes = [
     "ConsoleCommand extra destroy panther @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy stag @ -: AntiHack ProjectileHack: Not throwable (rock.entity)",
+    "rpc itemcmd extra destroy stag @ -: -",
+    "rpc reqlighttoggleentity extra destroy polarbear @ -: -",
+]
+causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra spawn door.double.hinged.bardoors @ -: -",
@@ -54,11 +56,9 @@ causes = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc itemcmd extra destroy stag @ -: -",
     "rpc itemcmd missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc onplayerreported missing rpc client_receiveteaminfo @ -: -",
-    "rpc reqlighttoggleentity extra destroy polarbear @ -: -",
     "rpc server_clearpointsofinterest extra rpc client_receiveteaminfo @ -: -",
     "rpc server_kick missing rpc client_receiveteaminfo @ clan_manager: ClanManager.Server_Kick: CallsPerSecond(#)",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",

@@ -10,6 +10,7 @@ pub mod check;
 pub mod cli;
 pub mod extract;
 pub mod format;
+pub mod killed;
 pub mod oracle;
 pub mod proto;
 pub mod run;

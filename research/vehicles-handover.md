@@ -8,6 +8,15 @@ it predates most ports).
 
 ## Install at merge
 
+fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
+
+fix-vehicles47 (vendor): `out/truth-stage/vehicles47/conversations.json` and
+`out/truth-stage/vehicles47/vehiclespawners.json` → `out/truth/26139947/` (ConversationDump,
+VehicleSpawnerDump; world 1000/12345). Without them no NPC talks (`provider::conversation_for` is
+None) and the vehicles-vendor vectors fail. `out/veh47/vendor-world/` → `out/vectors/vehicles-vendor/`
+(`task vendor:world`). Before install: `RSF_VECTORS_TRUTH=<overlay>` (vector bench) and
+`RSF_WORLD_TRUTH=<overlay>` (world check); overlay used: out/veh47/truth.
+
 fix-vehicles39 (vehicles40 commits included), fix-vehicles39-speed, fix-vehicles38, fix-vehicles37, fix-vehicles36: none (fix-vehicles35's trains file still applies).
 
 fix-vehicles35: `out/truth-stage/veh35/trains.1000.12345.json` → `out/truth/26139947/trains.1000.12345.json`
@@ -120,6 +129,81 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     too (the convar is `heli.lifetimeminutes`): both keep 30 min, not a cause.
 
 ## Open (in the brief's order)
+
+- vehicles49 comfort (2026-11-20; `metabolism/environment.rs`, `vehicle/comfort.rs`):
+  - `BasePlayer.currentComfort` = max(seat `GetComfort`, best `TriggerComfort`) + the `Comfort`
+    modifier (a fish pie's tea: 1.0 for 1200 s). deaths2-carrepel-s31: 35846's natural regen from
+    30.07 (vanilla heals 14.4 hp before the car; ours now 15.6: one more tick, see (a)).
+  - GetComfort vectors: Vector-Skip (only `RunMetabolism`'s `IsConnected` branch reaches it; det
+    scenario players have no connection).
+  - carrepel (a), open: vanilla's car front/rear trigger hits 35846 and kills 33979 at 59.737 (the
+    attack heli debris shoves the car: `GetSpeed` > 1 for one step). The pinned poses barely move
+    (cm), so ours' `GetSpeed` stays ~0 and the speed-gated trigger never turns on. PhysX boundary:
+    needs a pinned per-step speed or hurt amount (`hurt_enters` lets the enter through, not the
+    trigger's activation or the |speed| damage scale).
+  - HelicopterFlares (minicopter, scrap heli, attack heli flare storage) is unported: RefillFlares
+    (`ItemContainer.AddItem` with `LimitStack.All`, unported too), the `HasFlares` sync var,
+    `Load`, `CanBeLooted`, PlayerHelicopterWithFlares' `helicopterFlares.flareStorageID` save,
+    TryFireFlare / LaunchFlare / HeliPilotFlare. Bounded (~225 + 44 vanilla lines); AddStartingFlares
+    and `AdminFixUp` wait on it.
+- vehicles48 openvending (2026-11-20; `npc/shopkeeper.rs`, `deployable/display/vending_invisible.rs`):
+  - Ported: InvisibleVendingMachine (SetAttachedNPC, Load's keeper, PlayerOpenLoot, PlayerStoppedLooting,
+    CompletePendingOrder, NotifyShopkeeper, KeeperLookAt, CanBeLooted), NPCShopKeeper (NotifyEvent,
+    GetVendingMachine), OnConversationAction `openvending`. Shopkeeper aim keeps vanilla's eyes identity
+    products (-0 → +0).
+  - Checks: vehicles-vendor3 vectors (`rsf.call pa EndLooting`): all pass but SetAttachedNPC (V7).
+  - TODO: Greeting, buyEffect, victory gesture.
+- vehicles47 boat vendor (2026-11-20; `npc/talking/`, `vehicle/spawner/`, `entity/broadcast.rs`):
+  - Ported: NPCTalking's conversation RPCs (begin both overloads, end, response pressed), graph
+    walk, conditions (HasHealth, HasScrap, ProviderBusy, ConVar, IsNPCInDeepSea,
+    VehiclePadRepaired), OnConversationAction's scrap payment + broadcast; VehicleVendor
+    (spawner link, UpdateFlags, IsPadUsable); VehicleSpawner (OnEntityMessage, SpawnVehicle,
+    cleanup / nudge, occupancy, starting fuel); BaseEntity.BroadcastEntityMessage (spawner
+    receiver only). Generic parts (any NPCTalking): `npc::talking` minus `provider`.
+  - Checks: vehicles-vendor + vehicles-vendor2 vectors (rsf.talk scenarios, real conversation
+    RPCs; vendor2 = ServerInit links, EndActiveConversation on sleep/death): all pass but known.txt
+    V5 (bench drops colliders: pad occupancy, broadcast), V6 (net-id counter), V7 (boot save
+    clock), V8 (EntityRef<T> unrecorded), V9 (bench disk-loads a live sleeper: load fall + LifeStoryStart); skips:
+    GetFirstSpeechNodeFrom / ConversationCondition.Passes (provider arg unrecorded),
+    SpawnVehicle (`&SpawnerDef` signature), BroadcastEntityMessage (Speargun field; H4 behind it).
+    `task vendor:world` 170/171: dump 0 (f105) lacks the boat's Reserved7/9, physics pinned only
+    from the first dump on (the rowboat is tagged at f104, after its spawn).
+  - TODO: AddStartingFlares (blocked: HelicopterFlares / RefillFlares unported), HorseSpawner respawn,
+    mission branches (`_activeMissionIndex` held -1), other NPCTalking providers (`provider::PORTED`; the rest are mission providers),
+    NudgeTrigger membership (`spawner/area.rs` in_trigger is a point-in-OBB approximation),
+    BroadcastEntityMessage's other receivers.
+  - Harness bits: `#[port(ent = None)]` Entity params resolve at entry so `+rsf.trace` keeps `ent`
+    null (vanilla's for a non-entity `this`); `RSF_VECTORS_TRUTH`; property-convar backing fields
+    (`ConVar.Time._missiontimerscale`) set through the property's convar; rsf-vectors `run_all`
+    arms callees per capture run (`src` before `#`), not across all vectors (vendor2's new probes
+    had broken vendor's callee lists).
+
+- vehicles47 rider pose (2026-11-20; `vehicle/rider_pose.rs`, `entity/bounds_eyes.rs`):
+  - Parent seats (truth `mountSyncType`, not names: turret seats, PT boat, RHIB driver, rowboat
+    seats, tugboat; ParentAIOnly = steering wheel, SledSeatRear, StandingMounted50Cal for NPCs).
+    Scrap-heli/minicopter pilots and horses are RepositionPerFrame. Wire now as vanilla (decoder:
+    scratch `riderwire.py`, own-player Entities rows): mount = immediate send parented at the
+    seat-local stand pose, then local 0; dismount = an unparented still-mounted send first; the
+    rider sits at the seat origin, no position sends while parented. inv5-beartrap 50cal and
+    helispawn rowboat passenger match vanilla's rows exactly (pose, rot, unparent pos).
+  - MountPlayer's OverrideViewAngles (anchor rotation) ported; bone-hung seats (horse saddle,
+    bike) skipped: ours doesn't animate the bone (vanilla horse: anchor = horse yaw + 8.17,
+    upright; ours' static frame gives roll 270). Same root cause as known.txt V3.
+  - EyePositionForPlayer feeds eyes.position / worldMountedPosition (vectors vehicles-eyes),
+    except bone-hung seats (Parented bone != 0): those keep the old eye. Batch 110 found it:
+    alloweditems-crateuid-s7 #115 — craneoperator hangs on bone 3042214834; ours' unposed
+    frame put the eye > 3 m from the crane's fuel_storage, so PlayerLoot.Check cleared the
+    loot silently and the kill's LootableDoesntExist toast + updateloot went missing. Open: the AttackHeliGunnerSeat/BasicCar overrides; HandleMountedOnLoad on a disk load
+    (known.txt V4: a Parent rider's disk save lacks ParentInfo; the loader would need to rebuild
+    seat-local players). Live snapshots restore the rider from basePlayer.mounted.
+  - phase-terrainslice-s1 (accepted): acquaintance weight caps at 60 (+2 per sighting), so 30
+    sightings per pair, each a mugshot chance. Vanilla's B (23131) can't see C (24086) on the
+    50cal seat 24221 for 2 s (vanilla +22.37: all 3 IsVisibleSpecificLayers rays, B's eye to
+    C's centre/position/eye, false on mask 1218519041); ours sees it, caps early and loses
+    the last sightings' mugshots (anchor pose: 1 of 2 seen, 1 missing; seat origin: 2 of 2,
+    2 missing). The blocking collider: § Physics gaps.
+    Trace: scratch `contacts-trace.toml` (SetRelationship, UpdateAcquaintancesFor,
+    IsPlayerVisibleToUs, SetRelationship.WantsMugshot) via `RSF_REGRESS_SERVER=+rsf.trace`.
 
 - vehicles47 (branch fix-vehicles47 = fix-vehicles46 + master + per-frame group invoke):
   - Goal 0 cause: the group-invoke pin's wave losses (out/merge-wave/20261119-182153). Ours ran
@@ -851,6 +935,23 @@ or through `task rsre -- xref`, never whole.
   (`item_physics::gib`). veh27 r1: ours' gibs now have gibName/flags 4 as vanilla's (scores once
   fix-tool2-pin's burst pairing is in). event_world heli/bradley not re-run.
 - vehicles4's 2 lines (f658–659): physics; a ` gr=` IsGrounded column + pin would close them.
+
+## Physics gaps
+
+- Vanilla blocks line of sight to a PT boat 50cal rider that ours lets through (likely a bake
+  miss: PT boat / turret part colliders). Measured in phase-terrainslice-s1
+  (out/botfarm/hunt-9/s1, map 2000/2026): at vanilla +22.37 s, all three
+  `IsVisibleSpecificLayers` rays (mask 1218519041) from 23131's eye (702.662, 5.669, -678.32)
+  to the rider 24086 on InternalMountedDouble50CalTurretSeat 24221 are false: centre
+  (701.166, 5.307, -683.328), position (701.233, 4.41, -683.292), eye (700.972, 5.67, -683.789).
+  Ours' `IsPlayerVisibleToUs` returns true for the same pair (trace recipe: § Open, vehicles47 rider pose). Check: which
+  collider the probe's `ClosestPoint`/`IsVisibleSpecificLayers` hits there in a vanilla
+  `rsf.call` raycast, then whether colliders5.bin / the child-collider bake holds it.
+- Root gap: bone poses for mounted seats. Vanilla animates the bones bone-parented seats hang
+  on (horse saddle, bikes, craneoperator bone 3042214834); ours keeps the static frame. Behind
+  known.txt V3 (bike seat eye), the skipped OverrideViewAngles (`rider_pose::face_anchor`) and
+  the eye guard in `entity/bounds_eyes.rs` (`world_mounted_position`: a bone-hung seat keeps
+  the old eye, an approximation). Posing the bones would retire all three.
 
 ## Probe recipe (short det capture, own clone)
 

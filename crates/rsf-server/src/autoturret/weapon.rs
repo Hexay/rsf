@@ -121,18 +121,6 @@ fn find_ammo(world: &World, e: Entity, f: &WeaponFields, m: &Magazine) -> Vec<(u
         .collect()
 }
 
-/// `SetAmmoCount` with the gun's item in the turret: its `ammoCount` follows.
-fn set_count(world: &mut World, e: Entity, w: Entity, n: i32) {
-    set_ammo_count(world, w, n);
-    let uid = world.get::<crate::entity::held::Held>(w).map(|h| h.item_uid);
-    if let (Some(uid), Some(mut c)) = (uid, world.get_mut::<LootInventory>(e))
-        && let Some(i) = c.0.find(uid)
-    {
-        c.0.items[i].ammo_count = n + 1;
-        c.0.dirty = true;
-    }
-}
-
 /// port: BaseProjectile.GetTurretReloadDuration (no owner: `GetAvailableAmmo` is the contents)
 #[crate::probe::hit]
 fn turret_reload_duration(f: &WeaponFields, m: &Magazine) -> f32 {
@@ -169,7 +157,7 @@ pub fn reload(world: &mut World, e: Entity, b: &mut Brain) {
             let _ = crate::loot::move_to_gated(world, e, &mut c.0, item);
             world.entity_mut(e).insert(c);
         }
-        set_count(world, e, w, 0);
+        set_ammo_count(world, w, 0);
     }
     refill(world, e, b, w, &f);
     if let Some(a) = world.get::<Magazine>(w).and_then(|m| ammo_def(world, m.ammo_type)) {
@@ -202,8 +190,6 @@ fn refill(world: &mut World, e: Entity, b: &mut Brain, w: Entity, f: &WeaponFiel
             let n = amount.min(m.capacity - m.contents);
             use_item(world, e, uid, n);
             modify_ammo_count(world, w, n);
-            let c = mag(world).contents;
-            set_count(world, e, w, c);
         }
     }
 }

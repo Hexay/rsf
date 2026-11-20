@@ -184,7 +184,7 @@ pub fn set_item(io: &mut Io, id: u64, item: Option<(String, i32)>) {
 
 /// `ItemManager.DoRemoves` for queued `Item.Remove()`s (call once per frame).
 pub fn do_removes(io: &mut Io) {
-    let ids: Vec<u64> = io.nodes.iter().filter(|(_, n)| matches!(&n.kind, Kind::Liquid(x) if x.item.as_ref().is_some_and(|i| i.removing))).map(|(&id, _)| id).collect();
+    let ids: Vec<u64> = io.nodes.of(|k| matches!(k, Kind::Liquid(_))).filter(|n| matches!(&n.kind, Kind::Liquid(x) if x.item.as_ref().is_some_and(|i| i.removing))).map(|n| n.id).collect();
     for id in ids {
         lm(io, id).item = None;
         lm(io, id).dirty = true;
@@ -223,7 +223,7 @@ pub fn on_item_added_or_removed(io: &mut Io, id: u64, added: bool) {
                 base::send_changed_to_root(io, c, true);
             }
         }
-        if l(io, id).item.is_some() && l(io, id).autofill_outputs {
+        if has_liquid_item(io, id) && l(io, id).autofill_outputs {
             io.invoke_in(id, UPDATE_PUSH_TARGETS, 0.1);
         }
         if added {
@@ -281,7 +281,7 @@ pub fn on_circuit_changed(io: &mut Io, id: u64, force: bool) {
 pub fn refresh_drains_and_push_targets(io: &mut Io, id: u64) {
     clear_drains(io, id);
     io.invoke_in(id, UPDATE_DRAIN_AMOUNT, 0.1);
-    if l(io, id).autofill_outputs && l(io, id).item.is_some() {
+    if l(io, id).autofill_outputs && has_liquid_item(io, id) {
         io.invoke_in(id, UPDATE_PUSH_TARGETS, 0.1);
     }
 }

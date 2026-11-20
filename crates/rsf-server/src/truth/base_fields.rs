@@ -52,6 +52,10 @@ pub struct BaseFields {
     pub storage_monitorable: bool,
     pub only_one_user: bool,
     pub needs_building_privilege_to_use: bool,
+    /// `requireAuthIfNotLocked` of a `StorageContainer` or `ContainerIOEntity`.
+    pub require_auth_if_not_locked: Option<bool>,
+    /// `ContainerIOEntity.lootPanelName`.
+    pub container_io_panel: Option<String>,
     /// `StorageContainer.allowedItems` + `allowedItem` + `allowedItem2` (shortnames, nulls
     /// dropped): `CreateInventory`'s `SetOnlyAllowedItems`.
     pub storage_allowed_items: Vec<String>,
@@ -139,12 +143,15 @@ impl BaseFields {
             knock_effect: s(v, "knockEffect"),
             open_anim_length: f(v, "openAnimLength", 4.0),
             close_anim_length: f(v, "closeAnimLength", 4.0),
+            open_clip: f(v, "openAnimLength", 4.0),
+            close_clip: f(v, "closeAnimLength", 4.0),
             can_take_closer: b(v, "canTakeCloser", false),
             can_take_knocker: b(v, "canTakeKnocker", false),
             can_npc_open: b(v, "canNpcOpen", true),
             is_security_door: b(v, "isSecurityDoor", false),
             check_phys_boxes_on_open: b(v, "checkPhysBoxesOnOpen", false),
             vehicle_push_boxes: v.get("vehiclePhysBoxes").and_then(Value::as_array).is_some_and(|a| !a.is_empty()),
+            push_boxes: None,
         });
         let lock = is("BaseLock").then(|| LockFields {
             item_type: item(v, "itemType"),
@@ -209,6 +216,8 @@ impl BaseFields {
             storage_monitorable: is("StorageContainer") && b(v, "isMonitorable", false),
             only_one_user: b(v, "onlyOneUser", false),
             needs_building_privilege_to_use: b(v, "needsBuildingPrivilegeToUse", false),
+            require_auth_if_not_locked: (is("StorageContainer") || is("ContainerIOEntity")).then(|| b(v, "requireAuthIfNotLocked", false)),
+            container_io_panel: is("ContainerIOEntity").then(|| s(v, "lootPanelName").unwrap_or_else(|| "generic".into())),
             storage_allowed_items: if is("StorageContainer") {
                 let list = v.get("allowedItems").and_then(Value::as_array).into_iter().flatten();
                 let list = list.filter_map(Value::as_str).filter(|r| !r.is_empty()).map(|r| ref_name(r).to_owned());

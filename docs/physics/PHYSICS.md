@@ -79,7 +79,7 @@ logs `N world-generation` colliders). Re-dump per build and per world (both are 
 
 Format 05 (`DSTR`) is `colliders5.bin`; readers reject newer formats, so 04's `colliders4.bin`
 and 03's `colliders.bin` stay for branches that predate them. The `.bv4` sidecar is per file
-(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`) carry
+(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`, `.dorl`, `.bone`) carry
 data older readers ignore, so they add to a format without bumping it (§ Semantics).
 
 ### Load-time destroys (`library/destroy.rs`)
@@ -176,7 +176,7 @@ swinging trees, oil rig and harbor parts).
   `ClosedColliderRoots` GameObject active iff neither Open nor Busy and each `BusyColliderRoots`
   one iff Busy; a door's other colliders are untouched. The bake writes the closed and busy
   roots' part indices into the prefab's parts to the `.door` sidecar (`library/door_groups.rs`,
-  magic `RSFDOR01`); it only adds data, `colliders5.bin` is unchanged. 26139947: 3 prefabs, the
+  magic `RSFDOR02` with poses; `RSFDOR01` still reads); it only adds data, `colliders5.bin` is unchanged. 26139947: 3 prefabs, the
   garage doors (`wall.frame.garagedoor`, its industrial skin, `gasstationwidegaragedoor`); the
   wall one has 17 busy slats (`collider1..N`, active in the prefab). rsf-server
   `base::door_colliders` instantiates entity doors by flags; a library without the sidecar has no
@@ -186,6 +186,49 @@ swinging trees, oil rig and harbor parts).
   `npc/navbuild` (`collect.rs`, `statics.rs`), rsf-game `physics.rs`, `rsf-physics probe|list`.
   Wire them through `ColliderLibrary::door_groups` (at rest: drop `busy`, keep `closed`).
   `task physics:bake physics:bv4 PHYS_OUT=out/physics-stage/<you>` stages a bake beside the live one.
+- **Door poses.** The bake prefab holds the leaves at rest (closed); vanilla's server animator snaps
+  them to the end pose (`AnimatedBuildingBlock.UpdateAnimationParameters(init: true)`), so an open
+  door's colliders swing with it. truth `doorposes.json` (`DoorPoseDump.cs`) records each Door
+  prefab's collider chains closed, open and reversed (`Reserved1`, `canReverseOpen`); `physics:bake
+  --door-poses` (`DOOR_POSES`, default `out/truth/<build>/doorposes.json`) writes each part's chain
+  per state where it differs from rest into the `.door` sidecar (`library/door_poses.rs`), and
+  rsf-server `base::door_colliders` instantiates a door's parts in its leaves' pose. That is the
+  flags' end state after a live Open change (`OnFlagsChanged` animates), but a door restored Open
+  keeps what `PostServerLoad`'s snap left after `Door.InitializeNavGate` drove the animator: the
+  dump's `loadedFirst` (`navGateCacheByPrefab` miss: no other live door of the prefab, `door_colliders::nav_gate_miss`) or `loadedCached`
+  (hit), states 3/4, written to the `.dorl` sidecar (`RSFDLD01`, same layout, poses only) since
+  readers before it error on an unknown state in `.door`; readers now skip unknown states. 26139947 moving colliders loaded Open: first 255 closed / 22 open, cached
+  183 closed / 91 open / 3 other. Door 1645 (`door.hinged.industrial_a_c`, f32 bits): vanilla's
+  shut and loaded-Open leaf = ours' posed Closed chain under ours' fold, exactly; the bake's rest
+  chain is not (ULPs off). Pairing is an
+  exact key, never nearest: per GameObject level `(name, earlier same-named siblings, all same-named
+  siblings)`, then the collider's ordinal among its GameObject's kept colliders; layer and shape must
+  agree. Not sibling indices: PreProcess strips client-only siblings (triangle ladder hatch), so
+  runtime indices shift; a stripped same-named sibling changes the total and leaves the part
+  unpaired (no pose, rest chain). 26139947: 80 door prefabs, 79 move (`small_ramp.deployed` does
+  not), 2 reversible (`small_ramp.deployed`, `door.double.hinged.bardoors`); 367 parts paired, 0
+  unpaired, 0 keys with a duplicate-name level. Paired per prefab (unpaired 0 everywhere):
+  floor.triangle.ladder.hatch 27, small_ramp.deployed 29, industrial.garage.door.deployable 24,
+  gasstationwidegaragedoor 20, wall.frame.garagedoor 19, floor.ladder.hatch 15,
+  floor.triangle.ladder.hatch.toptier 15, floor.ladder.hatch.toptier 14, door.hinged.elevator_door 14,
+  siegetower.drawbridge_02 11, door.hinged.mboat.wood 11, siegetower.drawbridge_01/_03 10,
+  shutter.wood.a 8, door.hinged.nms_hatch 7, door.hinged.toptier / door.double.hinged.toptier /
+  door.hinged.security.{blue,black,green,red} / door.hinged.elevator_door_office /
+  door.hinged.elevator_door_dilapidated 5, gates.external.high.{wood,stone,adobe,legacy} /
+  door.hinged.bunker_hatch / wall.frame.fence.gate 4, door.double.hinged.{wood,metal,bardoors} /
+  medieval.door.double.hinged.metal / door_test_static / wall.frame.cell.gate 3,
+  door.hinged.elevator_inside_door_{office,dilapidated} / door.hinged.zigg_security_gate /
+  door.double.hinged.industrial_a_b / door.hinged.shipping_container / wall.frame.shopfront 2, the
+  other 39 prefabs 1. **Gap:** while Busy the leaves sit at the target pose (vanilla sweeps them
+  through the animation). Install: `doorposes.json` → `out/truth/<build>/`, then rebake (`.bin`,
+  `.bv4`, `.trig`, `.root` stay byte-identical; only `.door` / `.dorl` change).
+- **Bone parts.** `BaseEntity.FindBoneID(collider.transform)` (DoStick's parent bone) is the
+  collider's GameObject's `Model` bone name, else `closest`. truth `bones.json` lists per bone its
+  non-trigger colliders (door_poses' key) and, on a Door, whether it sits under a closed/busy
+  collider root; `physics:bake --bones` (`BONES`) pairs them by key into the `.bone` sidecar
+  (`library/part_bones.rs`, RSFBON01). rsf-server `children::bone_id` matches a hit collider to a
+  bone part placed as `entity::colliders` placed it (equal AABB). Install: `bones.json` →
+  `out/truth/<build>/`, then rebake (only `.bone` is new).
 - **`TerrainMargin` planes.** `PhysicsWorld::from_map` appends the 8 terrain-sized planes ringing
   the map (layer 16, y = heightmap texel (0,0)) after the library statics (`world/margin.rs`);
   the built-in Plane mesh isn't in the bundles, so it is a table read from the install's

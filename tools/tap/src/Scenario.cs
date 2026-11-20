@@ -92,9 +92,11 @@ namespace Rsf.Tap
             add(Cmd("give", "<tag> <shortname> <amount> [slot|customer]", Give));
             add(Cmd("auth", "<turret> <player tag>", Auth));
             add(Cmd("hit", "<tag> <attacker> <amount> <DamageType> [bone]", ScenarioHit.Hit));
+            add(Cmd("stick", "<tag> <prefab> <target> <ox> <oy> <oz> <dx> <dy> <dz>", ScenarioStick.Stick));
             ScenarioInput.Register(add, Cmd);
             ScenarioBoat.Register(add, Cmd);
             ScenarioHorse.Register(add, Cmd);
+            ScenarioTalk.Register(add, Cmd);
             ScenarioPhys.Register(add, Cmd);
         }
 
@@ -263,6 +265,11 @@ namespace Rsf.Tap
             {
                 var c = s.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
                 return new Vector3(c[0], c[1], c[2]);
+            }
+            if (t == typeof(Quaternion))
+            {
+                var c = s.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+                return new Quaternion(c[0], c[1], c[2], c[3]);
             }
             return Convert.ChangeType(s, t, CultureInfo.InvariantCulture);
         }

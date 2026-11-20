@@ -74,13 +74,15 @@ pub struct PinnedImpacts(pub VecDeque<(f64, String)>);
 /// Broadcasts the pinned impacts due by the pins' clock.
 pub fn fire_pinned(world: &mut World) {
     let Some(now) = crate::populate::pinned::clock(world) else { return };
-    let mut due = Vec::new();
-    let mut q = world.query::<(Entity, &mut PinnedImpacts)>();
-    for (e, mut pin) in q.iter_mut(world) {
-        while pin.0.front().is_some_and(|(t, _)| *t <= now) {
-            due.extend(pin.0.pop_front().map(|(_, arg)| (e, arg)));
+    let due = crate::entity::net_cached::with_query::<(Entity, &mut PinnedImpacts), (), _>(world, |q, w| {
+        let mut due = Vec::new();
+        for (e, mut pin) in q.iter_mut(w) {
+            while pin.0.front().is_some_and(|(t, _)| *t <= now) {
+                due.extend(pin.0.pop_front().map(|(_, arg)| (e, arg)));
+            }
         }
-    }
+        due
+    });
     for (e, arg) in due {
         broadcast(world, e, &arg);
     }

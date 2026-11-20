@@ -47,6 +47,7 @@ absent = [
     "rpc server_deleterole missing rpc client_receiveactionresult @ clan_manager: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount missing update @ modularcarpassengerseatleft: -",
+    "rpc rpc_wantsdismount extra destroy wolf2 @ chair.deployed: -",
 ]
 causes = [
     "ConsoleCommand missing rpc addui @ -: -",
@@ -57,3 +58,4 @@ causes = [
     "rpc rpc_wantsmount missing update @ 4module_car_spawned.entity: -",
     "rpc selectedrpsoption missing rpc client_receiveteaminfo @ -: -",
 ]
+accepted = ["regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 8>7"]

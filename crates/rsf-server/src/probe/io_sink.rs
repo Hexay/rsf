@@ -9,9 +9,9 @@ use serde_json::{Map, Value};
 
 use super::{Call, Probes, V, scope};
 
-/// Open records, innermost last (`None`: a call that did not start one).
+/// Open records, innermost last: the probes' and `+rsf.trace`'s (`None`: not started there).
 #[derive(Default)]
-pub struct IoSink(Vec<Option<Call>>);
+pub struct IoSink(Vec<(Option<Call>, Option<Call>)>);
 
 impl std::fmt::Debug for IoSink {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -25,10 +25,7 @@ impl rsf_io::trace::Sink for IoSink {
     }
 
     fn enter(&mut self, f: &str, ent: Option<u64>, args: &[(&'static str, Value)]) {
-        self.0.push(scope::enter(f, false, |s| {
-            s.ent = ent;
-            s.v = args.iter().map(|(k, v)| (*k, V::Json(v.clone()))).collect();
-        }));
+        self.enter_this(f, ent, args, None);
     }
 
     fn wants_this(&self, f: &str) -> bool {
@@ -37,19 +34,25 @@ impl rsf_io::trace::Sink for IoSink {
 
     fn enter_this(&mut self, f: &str, ent: Option<u64>, args: &[(&'static str, Value)], this: Option<&Map<String, Value>>) {
         let watches = scope::this_watches(f);
-        self.0.push(scope::enter(f, false, |s| {
+        let probed = scope::enter(f, false, |s| {
             s.ent = ent;
             s.v = args.iter().map(|(k, v)| (*k, V::Json(v.clone()))).collect();
             for w in &watches {
                 let v = w.strip_prefix("this.").and_then(|k| this?.get(k)).cloned().unwrap_or(Value::Null);
                 s.v.push((intern(w), V::Json(v)));
             }
-        }));
+        });
+        let traced = scope::open(f, true, false, || None, |s| {
+            s.ent = ent;
+            s.v = args.iter().map(|(k, v)| (*k, V::Json(v.clone()))).collect();
+        });
+        self.0.push((probed, traced));
     }
 
     fn exit(&mut self, ret: Option<Value>) {
-        if let Some(c) = self.0.pop() {
-            scope::exit(c, || ret.map(V::Json));
+        if let Some((p, t)) = self.0.pop() {
+            scope::exit(p, || ret.clone().map(V::Json));
+            scope::exit(t, || ret.map(V::Json));
         }
     }
 }
@@ -66,9 +69,9 @@ fn intern(w: &str) -> &'static str {
     n
 }
 
-/// Gives `io` a sink while `world` records probes.
+/// Gives `io` a sink while `world` records probes or a trace.
 pub fn attach(world: &World, io: &mut Io) {
-    if io.probe.is_none() && world.contains_resource::<Probes>() {
+    if io.probe.is_none() && (world.contains_resource::<Probes>() || world.contains_resource::<super::trace::Trace>()) {
         io.probe = Some(Box::new(IoSink::default()));
     }
 }

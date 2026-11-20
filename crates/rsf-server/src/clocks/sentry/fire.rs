@@ -35,7 +35,7 @@ pub fn angle_to_target(world: &World, e: Entity, rig: &Rig, aim: Vec3, t: Entity
 }
 
 /// port: AutoTurret.TargetTick
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("replay stand-in: autoturret::tick owns the vectors"))]
 pub fn target_tick(world: &mut World, e: Entity, rig: &Rig, st: &Turret, s: &mut Sentry, now: f32) {
     let _p = crate::probe::call(world, "AutoTurret.TargetTick", |w| crate::autoturret::probe_sites::target_tick(w, e, st.aim, s.visible, f64::from(s.next_vis)));
     let Some(t) = s.target else { return };
@@ -57,7 +57,7 @@ pub fn target_tick(world: &mut World, e: Entity, rig: &Rig, st: &Turret, s: &mut
 
 /// port: NPCAutoTurret.FireGun — `AutoTurret.FireGun` from `muzzleRight`, then a blocked
 /// sleeping target still takes 5 (`forceDamageBlockedSleepers`).
-#[crate::probe::hit]
+#[crate::probe::hit(vector = crate::autoturret::vector::fire_gun)]
 pub fn fire_gun(world: &mut World, e: Entity, rig: &Rig, aim: Vec3, t: Entity, visible: bool, misses: &mut u32) {
     let before = state::health(world, t);
     let pk = ctx::flags(world, e) & rsf_io::graph::RESERVED1 != 0;

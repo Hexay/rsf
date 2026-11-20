@@ -1,12 +1,11 @@
-//! The vector harness's view of a turret (crate::vector): `Brain` fields by vanilla name, and
-//! the invokers of ports that take the `Brain` (taken out of the entity, or read in place).
+//! The vector harness's invokers of turret ports that take the `Brain` (taken out of the entity,
+//! or read in place); its fields by vanilla name: `vector_fields`.
 
 use bevy_ecs::prelude::{Entity, World};
-use rsf_physics::Vec3;
 
 use super::{Brain, with_brain};
-use crate::probe::{V, inventory};
-use crate::vector::{Cx, FromProbe, FromValue, Json, Vector};
+use crate::probe::V;
+use crate::vector::{Cx, FromProbe, Json, Vector};
 
 /// `aim::idle_tick`'s invoker: `this`'s `Brain` taken out, the tick run, put back.
 pub fn idle_tick(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
@@ -16,6 +15,41 @@ pub fn idle_tick(world: &mut World, v: &Vector) -> Result<Option<Json>, String> 
     };
     with_brain(world, e, |w, b| super::aim::idle_tick(w, e, b, dt)).ok_or("no Brain")?;
     Ok(None)
+}
+
+/// `f` on `this`'s `Brain`, taken out and put back.
+fn on_brain(world: &mut World, v: &Vector, f: impl FnOnce(&mut World, Entity, &mut Brain)) -> Result<Option<Json>, String> {
+    let e = this(world, v)?;
+    with_brain(world, e, |w, b| f(w, e, b)).ok_or("no Brain")?;
+    Ok(None)
+}
+
+/// `tick::target_tick`'s invoker.
+pub fn target_tick(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    on_brain(world, v, super::tick::target_tick)
+}
+
+/// `scan::target_scan`'s invoker.
+pub fn target_scan(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    on_brain(world, v, super::scan::target_scan)
+}
+
+/// `scan::set_target`'s invoker: arg `newTarget`.
+pub fn set_target(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let new = Option::<Entity>::from_probe(&mut Cx::new(world, v), "newTarget")?;
+    on_brain(world, v, |w, e, b| super::scan::set_target(w, e, b, new))
+}
+
+/// `clocks::sentry::fire::fire_gun`'s invoker from the `Brain`: arg `target` (`targetPos` is
+/// overwritten by vanilla; `aimCone` is the rig's), the gun at `aimDir`.
+pub fn fire_gun(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let t = Option::<Entity>::from_probe(&mut Cx::new(world, v), "target")?.ok_or("no target")?;
+    let e = this(world, v)?;
+    let rig = crate::clocks::sentry::geom::rig(world, e).ok_or("no sentry rig")?;
+    on_brain(world, v, |w, e, b| {
+        let visible = super::scan::target_visible(w, e, b);
+        crate::clocks::sentry::fire::fire_gun(w, e, rig, b.aim_dir, t, visible, &mut b.misses);
+    })
 }
 
 fn this(world: &World, v: &Vector) -> Result<Entity, String> {
@@ -38,26 +72,4 @@ pub fn try_get_attached_weapon(world: &mut World, v: &Vector) -> Result<Option<J
 
 fn brain(w: &World, e: Entity) -> Option<&Brain> {
     w.get::<Brain>(e)
-}
-
-fn set<T: FromValue>(w: &mut World, e: Entity, v: &Json, f: impl FnOnce(&mut Brain, T)) -> Result<(), String> {
-    let x = T::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-    f(&mut *w.get_mut::<Brain>(e).ok_or("no Brain")?, x);
-    Ok(())
-}
-
-inventory::submit! {
-    crate::watch::Field {
-        path: "nextIdleAimTime",
-        read: |w, e| brain(w, e).map(|b| V::F64(b.next_idle_aim)),
-        set: Some(|w, e, v| set(w, e, v, |b, t: f64| b.next_idle_aim = t)),
-    }
-}
-
-inventory::submit! {
-    crate::watch::Field {
-        path: "targetAimDir",
-        read: |w, e| brain(w, e).map(|b| V::from(b.target_aim_dir)),
-        set: Some(|w, e, v| set(w, e, v, |b, d: Vec3| b.target_aim_dir = d)),
-    }
 }

@@ -55,6 +55,7 @@ namespace Rsf.Truth
                     else if (e.IsDestroyed) rec["skip"] = "destroyed";
                     else if (pe != null) { rec["skip"] = "parent"; rec["sceneParent"] = pe.PrefabName; }
                     if (e is ApartmentRoom room) rec["roomNumber"] = room.RoomNumber;
+                    if (e is IOEntity io && SceneSlots(io) is { } slots) rec["ioSlots"] = slots;
                     Recs.Add((e, rec));
                 }
             }
@@ -104,6 +105,40 @@ namespace Rsf.Truth
             var sb = new System.Text.StringBuilder();
             for (; t != null; t = t.parent) sb.Insert(0, "/" + t.name);
             return sb.ToString();
+        }
+
+        /// The scene instance's slot arrays when their lengths differ from the prefab's (a monument's
+        /// generator with 8 outputs over the prefab's 6): `{inputs, outputs}` in entities.json's slot form.
+        private static SortedDictionary<string, object> SceneSlots(IOEntity io)
+        {
+            var def = GameManager.server.FindPrefab(io.PrefabName)?.GetComponent<IOEntity>();
+            int Len(IOEntity.IOSlot[] s) => s?.Length ?? 0;
+            if (def != null && Len(io.inputs) == Len(def.inputs) && Len(io.outputs) == Len(def.outputs)) return null;
+            var o = Out.Obj();
+            o["inputs"] = Slots(io.inputs);
+            o["outputs"] = Slots(io.outputs);
+            return o;
+        }
+
+        private static List<SortedDictionary<string, object>> Slots(IOEntity.IOSlot[] slots)
+        {
+            var list = new List<SortedDictionary<string, object>>();
+            foreach (var s in slots ?? new IOEntity.IOSlot[0])
+            {
+                var w = Out.Obj();
+                w["niceName"] = s.niceName;
+                w["type"] = s.type.ToString();
+                w["wireColour"] = s.wireColour.ToString();
+                w["lineThickness"] = s.lineThickness;
+                w["mainPowerSlot"] = s.mainPowerSlot;
+                w["rootConnectionsOnly"] = s.rootConnectionsOnly;
+                var h = s.handlePosition;
+                var hp = Out.Obj();
+                hp["x"] = h.x; hp["y"] = h.y; hp["z"] = h.z;
+                w["handlePosition"] = hp;
+                list.Add(w);
+            }
+            return list;
         }
 
         /// Connected slots: {slot, to (the far end's map key, else its prefab), toSlot}.

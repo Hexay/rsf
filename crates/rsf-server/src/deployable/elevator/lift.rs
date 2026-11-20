@@ -25,6 +25,8 @@ pub enum Timer {
     ClearDirection,
     /// `ElevatorStatic.ClearPowerOutput`
     ClearPowerOutput,
+    /// `ElevatorStatic.UpdateFloorPositions`
+    UpdateFloorPositions,
 }
 
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
@@ -32,7 +34,13 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::ClearBusy => clear_busy(world, e),
         Timer::ClearDirection => clear_direction(world, e),
         Timer::ClearPowerOutput => super::statics::clear_power_output(world, e),
+        Timer::UpdateFloorPositions => super::statics::update_floor_positions(world, e),
     }
+}
+
+/// `Invoke(UpdateFloorPositions, 1f)`.
+pub fn schedule_update_floor_positions(world: &mut World, e: Entity) {
+    crate::entity::invoke::schedule(world, e, invoke(Timer::UpdateFloorPositions), 1.0);
 }
 
 fn invoke(t: Timer) -> Invoke {
@@ -105,7 +113,7 @@ crate::probe::inventory::submit! { crate::probe::Port("Elevator.RequestMoveLiftT
 
 /// [`request_move_lift_to`] without its probe: the move's duration when it starts.
 fn move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
-    let is_static = super::statics::is_static(world, e);
+    let is_static = super::static_load::is(world, e);
     if crate::plugins::device_hooks::elevator_move(world, e, target) || ctx::has(world, e, BUSY) || !(is_static || ctx::has(world, e, RESERVED8)) || target < 0 || target > floor(world, e) {
         return None;
     }
@@ -135,7 +143,8 @@ fn move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
     // init's `time <= 0 → Mathf.Epsilon`
     let tween_time = if travel <= 0.0 { f32::from_bits(1) } else { travel };
     world.entity_mut(l).insert(Tween { to: to.y, time: tween_time, delay, passed: 0.0, from: None });
-    let time = travel + delay;    ctx::set(world, e, BUSY, true);
+    let time = travel + delay;
+    ctx::set(world, e, BUSY, true);
     if target < floor(world, e) {
         super::triggers::toggle_hurt_trigger(world, l, true);
     }
@@ -149,7 +158,8 @@ fn move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
 
 /// port: Elevator.ClearBusy
 #[crate::probe::port(this = e)]
-pub fn clear_busy(world: &mut World, e: Entity) {    ctx::set(world, e, BUSY, false);
+pub fn clear_busy(world: &mut World, e: Entity) {
+    ctx::set(world, e, BUSY, false);
     if let Some(l) = lift_of(world, e) {
         super::triggers::toggle_hurt_trigger(world, l, false);
         ctx::set(world, l, BUSY, false);
@@ -157,7 +167,7 @@ pub fn clear_busy(world: &mut World, e: Entity) {    ctx::set(world, e, BUSY, fa
     for x in super::broadcast(world, e) {
         ctx::set(world, x, BUSY, false);
     }
-    if super::statics::is_static(world, e) {
+    if super::static_load::is(world, e) {
         super::statics::clear_busy(world, e);
     }
 }
@@ -165,7 +175,8 @@ pub fn clear_busy(world: &mut World, e: Entity) {    ctx::set(world, e, BUSY, fa
 /// port: ElevatorLift.ClearDirection
 #[crate::probe::hit]
 pub fn clear_direction(world: &mut World, l: Entity) {
-    let f = ctx::flags(world, l);    let new = f & !(RESERVED1 | RESERVED2 | RESERVED6);
+    let f = ctx::flags(world, l);
+    let new = f & !(RESERVED1 | RESERVED2 | RESERVED6);
     if new != f {
         crate::base::flags::set_local(world, l, RESERVED1 | RESERVED2 | RESERVED6, false);
         ctx::update(world, l);
@@ -209,7 +220,7 @@ pub fn rpc_raise_lower_floor(world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
 /// LeanTween.update for the lifts' tweens (`LTDescr.updateInternal`, MOVE_Y).
 pub fn frame(world: &mut World) {
     let dt = world.resource::<crate::sim::SimTime>().delta;
-    let lifts: Vec<(Entity, Tween)> = world.query::<(Entity, &Tween)>().iter(world).map(|(e, t)| (e, *t)).collect();
+    let lifts: Vec<(Entity, Tween)> = crate::entity::net_cached::with_query::<(Entity, &Tween), (), _>(world, |q, w| q.iter(w).map(|(e, t)| (e, *t)).collect());
     for (l, mut t) in lifts {
         if t.delay > 0.0 {
             t.delay -= dt;

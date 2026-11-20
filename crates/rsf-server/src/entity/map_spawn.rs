@@ -24,7 +24,24 @@ pub struct SceneFields {
     pub go_path: Option<String>,
     /// NPCVendingMachine `vendingOrders` asset name.
     pub vending_orders: Option<String>,
+    /// An IOEntity's `{inputs, outputs}` slot arrays when the scene's lengths differ from the
+    /// prefab's (`ioSlots`, entities.json's slot form).
+    pub io_slots: Option<serde_json::Value>,
 }
+
+/// `fields` (a prefab's IO fields) with a map entity's scene slot arrays in place of the prefab's.
+pub fn scene_io_fields(world: &World, e: Entity, fields: IoFields) -> IoFields {
+    let Some(s) = world.get::<SceneFields>(e).and_then(|f| f.io_slots.as_ref()) else { return fields };
+    let mut m = (*fields).clone();
+    for k in ["inputs", "outputs"] {
+        if let Some(v) = s.get(k) {
+            m.insert(k.into(), v.clone());
+        }
+    }
+    std::sync::Arc::new(m)
+}
+
+type IoFields = std::sync::Arc<serde_json::Map<String, serde_json::Value>>;
 
 #[derive(Deserialize)]
 struct Dump {
@@ -53,6 +70,8 @@ struct Rec {
     go_path: Option<String>,
     #[serde(rename = "vendingOrders")]
     vending_orders: Option<String>,
+    #[serde(rename = "ioSlots")]
+    io_slots: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -90,7 +109,7 @@ pub fn spawn_fresh(world: &mut World) {
         let pos = Vec3::new(r.pos[0], r.pos[1], r.pos[2]);
         let scale = r.scale.map_or(Vec3::new(1.0, 1.0, 1.0), |s| Vec3::new(s[0], s[1], s[2]));
         let euler = stored.euler;
-        let fields = SceneFields { go_path: r.go_path.clone(), vending_orders: r.vending_orders.clone() };
+        let fields = SceneFields { go_path: r.go_path.clone(), vending_orders: r.vending_orders.clone(), io_slots: r.io_slots.clone() };
         // the DisableSave ones are never saved (SaveRestore.ClearMapEntities keeps them)
         let e = if r.kept {
             super::spawn::create_entity_scaled(world, r.prefab_id, pos, euler, scale, (stored, SceneSpawned, fields, crate::persist::save_list::Unsaved))

@@ -49,12 +49,9 @@ pub fn set_server_fall(world: &mut World, e: Entity, on: bool) {
 /// respawn's delay-0 first run lands in its own frame.
 pub fn update(world: &mut World) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
-    let mut q = world.query::<(Entity, &Player, &super::Networkable)>();
-    let mut due: Vec<(u64, Entity)> = q
-        .iter(world)
-        .filter(|(_, p, _)| p.fall.is_some_and(|f| f.next <= now))
-        .map(|(e, _, n)| (n.id.0, e))
-        .collect();
+    let mut due: Vec<(u64, Entity)> = super::net_cached::with_query::<(Entity, &Player, &super::Networkable), (), _>(world, |q, w| {
+        q.iter(w).filter(|(_, p, _)| p.fall.is_some_and(|f| f.next <= now)).map(|(e, _, n)| (n.id.0, e)).collect()
+    });
     due.sort_unstable();
     for (_, e) in due {
         server_fall(world, e, now);
@@ -153,7 +150,7 @@ fn land(world: &mut World, e: Entity) {
 }
 
 /// port: BasePlayer.MovePosition(newPos, forceUpdateTriggers: false) — `NetworkPositionTick`
-/// sends one EntityPosition and starts the 5 s group invoke (`TryScheduleUpdateNetworkGroup`).
+/// (`super::position_tick`) sends an EntityPosition and starts the 5 s group invoke.
 #[crate::probe::hit]
 fn move_position(world: &mut World, e: Entity, to: PVec3, now: f32) {
     if let Some(mut ah) = world.get_mut::<super::antihack::AntiHack>(e) {
@@ -165,6 +162,8 @@ fn move_position(world: &mut World, e: Entity, to: PVec3, now: f32) {
     super::tick_history::record(world, e);
     super::colliders::move_colliders(world, e);
     super::player_grid::move_player(world, e);
-    super::network::send_network_update_position(world, e);
-    super::network::try_schedule_group_update(&mut world.entity_mut(e), now);
+    if super::position_tick::tick(world, e) {
+        super::network::send_network_update_position(world, e);
+        super::network::try_schedule_group_update(&mut world.entity_mut(e), now);
+    }
 }

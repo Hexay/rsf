@@ -58,7 +58,16 @@ macro_rules! plain_leaf {
     )*};
 }
 
-plain_leaf!(f32, bool, i32, rsf_physics::Vec3, rsf_physics::Quat);
+plain_leaf!(f32, f64, bool, i32, rsf_physics::Vec3, rsf_physics::Quat);
+
+impl Leaf for u32 {
+    fn to_v(&self, _: &World) -> V {
+        V::Int(i64::from(*self))
+    }
+    fn from_json(v: &Value, _: &World) -> Result<Self, String> {
+        <u32 as super::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))
+    }
+}
 
 impl Leaf for Option<Entity> {
     fn to_v(&self, world: &World) -> V {

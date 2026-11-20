@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 25
+max_differ = 22
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -157,13 +157,13 @@ absent = [
     "rpc moveitem missing destroy lock.code @ -: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc server_removesavednumber missing destroy building_planner.entity @ mobilephone.weapon: player hurt: # type # health #.# [player #]",
-]
-causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand extra destroy chicken @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra destroy stag @ -: -",
+]
+causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "ConsoleCommand extra destroy stag @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy fuel_storage @ -: -",

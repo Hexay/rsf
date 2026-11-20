@@ -1,4 +1,4 @@
-//! `replay groups <run dir> [--tap F] [--names F] [--top N] [--prefab S] [--steps V,O]`: the entities only one
+//! `replay groups <run dir> [--tap F] [--names F] [--top N] [--prefab S] [--steps V,O] [--passes]`: the entities only one
 //! side ever sends (any connection's `Entities`), ours' ids through `idmap.json`, counted by prefab
 //! with the network group each was last sent in. A group's member count is what the budgeted
 //! `Networkable.UpdateSubscriptions` spends, so these are the membership gaps that move its steps.
@@ -29,7 +29,7 @@ pub fn main(args: &[String]) -> ExitCode {
 }
 
 fn run(args: &[String]) -> Result<(), String> {
-    let (pos, flags) = parse_flags(args, &[])?;
+    let (pos, flags) = parse_flags(args, &["passes"])?;
     let [dir] = pos.as_slice() else {
         return Err("usage: replay groups <run dir> [--tap F] [--names F] [--top N] [--prefab S]".into());
     };
@@ -39,6 +39,10 @@ fn run(args: &[String]) -> Result<(), String> {
     let names = Names::load(flag(&flags, "names").unwrap_or(&default_names)).unwrap_or_default();
     let top: usize = flag(&flags, "top").map_or(Ok(20), str::parse).map_err(|e| format!("--top: {e}"))?;
     let only = flag(&flags, "prefab");
+    if flag(&flags, "passes").is_some() {
+        crate::groups_passes::print(dir, &tap, top)?;
+        return crate::clock_ticks::realtime::print(&tap, top);
+    }
     let to_vanilla = ours_to_vanilla(&dir.join("idmap.json"));
     if let Some(conns) = flag(&flags, "steps") {
         return crate::groups_steps::print(&tap, &dir.join("ours.jsonl"), conns, top, &to_vanilla, &names);

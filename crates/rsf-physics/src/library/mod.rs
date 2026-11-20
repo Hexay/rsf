@@ -4,6 +4,7 @@
 
 mod actors;
 mod bake;
+mod bake_io;
 mod behaviours;
 mod codec;
 mod codec_sections;
@@ -12,9 +13,11 @@ mod components;
 mod destroy;
 pub mod diff;
 mod door_groups;
+mod door_poses;
 mod files;
 mod mesh_cache;
 mod names;
+mod part_bones;
 mod place;
 mod preprocess;
 mod prevent;
@@ -31,7 +34,9 @@ pub use actors::{PhysMaterial, PlacedPart, WorldPart};
 pub use bake::{BakeInput, BakeReport, bake};
 pub use destroy::{DestroyKind, Destroyed, Destroyer, drop_indices, position_seed, seed_value};
 pub use door_groups::DoorGroups;
+pub use door_poses::{DoorPose, DoorState};
 pub use names::read_stringpool;
+pub use part_bones::{BUSY_ROOT, CLOSED_ROOT, PartBones};
 pub use triggers::TriggerDestroyer;
 pub use scene::{import_scene, map_key};
 pub use walk::Skipped;
@@ -125,6 +130,8 @@ pub struct ColliderLibrary {
     root_scales: HashMap<u32, Vec3>,
     /// Door collider groups, from the `.door` sidecar (`door_groups`).
     doors: HashMap<u32, door_groups::DoorGroups>,
+    /// Bone parts, from the `.bone` sidecar (`part_bones`).
+    bones: HashMap<u32, part_bones::PartBones>,
 }
 
 impl ColliderLibrary {

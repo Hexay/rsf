@@ -426,6 +426,8 @@ whole free steps onto the packet's frame instead was tried (gatherfarm29): it re
 from the first second in inv5-beartrap-s31 (66→132 differ) and deaths-woundroll-s15's ballista
 dts (27→345 probes≠). Hitch frames are left alone: ours' timers landing just after one's start
 would move a whole hitch late (frames-siege-r2's respawn update: 37 ms).
+Each frame's `realtimeSinceStartup` and the subscription passes' reads are recorded too, not
+pinned yet (TAP.md § clocks, `frames` `rt`/`drts` and `subs`).
 Regress: `frame_grid = true` under `[replay]`, or `RSF_REGRESS_FRAME_GRID=1` for a trial on all.
 Status (fix-ai10, research/ai-handover.md § fix-ai10): trial on all moves 54 entries (10 better,
 23 worse, 21 mixed; differ 7719 → 7812, state 35548 → 35777).
@@ -570,6 +572,16 @@ HEAD) that `out/census/*.json` shows vanilla calling and that has no
 `data/vectors/server/**/<T.M>.jsonl`. Capture vectors (PROBES.md § Vectors), or put
 `Vector-Skip: <T.M>: <why>` (reason required) in a commit message since the merge-base. Without a
 census the check is skipped with a note.
+
+**Perf-only changes**: the bar is byte-identical run dirs, not regress PASS. An order change inside a
+frame (sends, draws) passed 184/184 once and only a byte compare caught it (fix-simbrain1). Copy the
+base and the branch replay binaries out of `target/`, then
+`tools/ab-bytes.sh <base-replay> <branch-replay> <entry>…` on the entries the change touches plus
+one other. It prints `same|DIFF` per `.jsonl`/`.sav`/`.json` output and `statediff --ab`, and exits
+1 on any DIFF. A moved call site can change a `site` line number in `det-spawns.jsonl`: check
+that diff by hand. Master binaries: `out/bin/<sha>/replay`. A DIFF counts only if the base
+binary run against itself (`ab-bytes.sh <base> <base> <entry>`) is identical: ai9-bears
+(2026-11-20) differs run to run in ours/aitrace/randlog with equal state, so it is no byte-compare entry.
 
 ### Pins ratchet (`porttags pins`, `data/pins.toml`)
 
@@ -800,7 +812,23 @@ sides' enter order as `group:sent` (the snapshot burst ≤50 ms after the step) 
 one side sent per group. A budgeted `Networkable.UpdateSubscriptions` (adds 100) spends each
 group's `networkables.Count`, unsent members (`limitNetworking`) included: a step where ours adds
 more groups on equal sends means vanilla counts a member it never sends (proj2-pitchsetter conn 2
-step 7: 99 sent on both sides, vanilla stops before 272598257). Code: `groups.rs`, `groups_steps.rs`.
+step 7: 99 sent on both sides, vanilla stops before 272598257). `--passes`: per user (sessions
+merged), the subscription passes (frames of `GroupEnter`/`GroupLeave`) ours vs vanilla's pinned
+ones (the run's pins.json; the tap's when it has none) on the pins' clock, matched ±0.02 s, with
+each unmatched pass's gap to the other side's nearest (+0.125 = one update late), then vanilla's
+`subs` gate reads when the capture has them. Code: `groups.rs`,
+`groups_steps.rs`, `groups_passes.rs`.
+
+Measured gate (gatherfarm32 probes, `data/probes-subsplit.toml`, repro `data/repro/sub-farport.txt`
+on hunt-1 s4's save via `botfarm --save`): a cell change runs SwitchGroup → OnSubscriptionChange →
+high-prio adds (enters only), then the limited pass (remove 200 / add 100, IsReceivingSnapshot
+false) 0.008–0.1 s later; removes stop at the group where the summed `networkables.Count` reaches
+200 (held-item entities the client never gets count), adds run in the same frame; a hit limit
+keeps the flag and the next pass is ≥1.0 s later (1.000/1.123 s on the 8 Hz grid). Pass starts
+from sends alone are ambiguous: one pass's emission can pause 15 ms (six players, Entities
+snapshots between), while high-prio and its limited pass can be 8 ms apart. Unexplained:
+vehicles-gunpairing user 0's 7.458 (L335 E0) then 7.566 (L11 E14) — the gate allows a second
+pass within 1 s only while IsReceivingSnapshot, and no 1- or 6-bot repro shows it.
 
 ## Order canaries (`+rsf.canary`, `regress run --canary`)
 

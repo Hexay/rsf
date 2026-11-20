@@ -50,7 +50,15 @@ pub(super) struct RawPart {
     pub entity: u8,
     /// Under a `Door`'s closed collider root (1) or busy one (2); 0 elsewhere.
     pub door: u8,
+    /// `door_poses`' exact key: a `Level` per GameObject from the root's child down; then the
+    /// collider's place among the GameObject's kept colliders in `m_Component` order (`u8::MAX`:
+    /// not a collider component of its own).
+    pub key: (Vec<Level>, u8),
 }
+
+/// A GameObject's name, how many earlier siblings share it, and how many siblings share it in all
+/// (so a stripped same-named sibling changes the key rather than shifting it).
+pub(super) type Level = (String, u16, u16);
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) enum RawKind {
@@ -118,6 +126,11 @@ impl<'a> Sources<'a> {
             }
         }
         out
+    }
+
+    /// A GameObject's `m_Name` ("" when unreadable).
+    pub(super) fn name(&self, go: Site) -> String {
+        self.read(go).and_then(|(_, v)| v.get("m_Name").and_then(Value::as_str).map(str::to_owned)).unwrap_or_default()
     }
 
     pub(super) fn read(&self, site: Site) -> Option<(i32, Value<'_>)> {

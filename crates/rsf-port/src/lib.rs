@@ -8,7 +8,7 @@
 //! `this` = vanilla's `this` (record `ent` = its net id), `player` = its first BasePlayer
 //! parameter (`user`; without one, `this` when it is a player — vanilla's rule), `world` = how to
 //! reach the world (default `world`); `ent`/`user` set the values directly (`ent = None` for a
-//! static or non-networkable `this`). A record without both is `loose` (paired on fn and order
+//! static or non-networkable `this`; its `Entity` params then never stand in for `ent`). A record without both is `loose` (paired on fn and order
 //! only). `tag` overrides the doc line's.
 //!
 //! `#[hit]`: the coverage bit (`crate::probe::hit`, docs/net/REPLAY.md § Selective gate), the
@@ -32,11 +32,12 @@ pub fn port(attr: TokenStream, item: TokenStream) -> TokenStream {
     expand(opts, f).unwrap_or_else(Error::into_compile_error).into()
 }
 
-/// `#[hit]`, `#[hit("Type.Method")]` or `#[hit(tag = "…", vector = …)]` (`invoker::Opt`).
+/// `#[hit]`, `#[hit("Type.Method")]` or `#[hit(tag = "…", vector = …, host = true)]` (`invoker::Opt`;
+/// `host`: vanilla's `this` is a component of the current host, `crate::probe::host`).
 #[proc_macro_attribute]
 pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     let f = parse_macro_input!(item as ItemFn);
-    let (mut tag, mut vector) = (None, Opt::Auto);
+    let (mut tag, mut vector, mut host) = (None, Opt::Auto, false);
     if let Ok(s) = syn::parse::<syn::LitStr>(attr.clone()) {
         tag = Some(s.value());
     } else if !attr.is_empty() {
@@ -45,7 +46,8 @@ pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
             let r = match nv.path.get_ident().map(ToString::to_string).as_deref() {
                 Some("tag") => lit_str(&nv.value).map(|t| tag = Some(t)),
                 Some("vector") => Opt::parse(&nv.value).map(|o| vector = o),
-                _ => Err(Error::new_spanned(nv.path, "#[hit]: expected tag or vector")),
+                Some("host") => lit_bool(&nv.value).map(|b| host = b),
+                _ => Err(Error::new_spanned(nv.path, "#[hit]: expected tag, vector or host")),
             };
             if let Err(e) = r {
                 return e.into_compile_error().into();
@@ -55,7 +57,8 @@ pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     let Some(tag) = tag.or_else(|| doc_tag(&f)) else {
         return Error::new_spanned(&f.sig.ident, "#[hit]: no `/// port: Type.Method` doc line").into_compile_error().into();
     };
-    let site = Site { loose: true, ent: None, user: None, prefab: quote! { None } };
+    let ent = host.then(|| quote! { crate::probe::host() });
+    let site = Site { loose: true, ent, user: None, prefab: quote! { None }, plain: None };
     let body = wrap(&tag, &f, &site, false, &vector);
     let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
     quote! { #(#attrs)* #vis #sig #body }.into()
@@ -67,6 +70,8 @@ struct Site {
     ent: Option<Tokens>,
     user: Option<Tokens>,
     prefab: Tokens,
+    /// `ent = None`'s world: `Entity` params resolve at entry, so `+rsf.trace` leaves `ent` null.
+    plain: Option<Tokens>,
 }
 
 /// The fn's body inside its coverage bit and frame (`crate::probe::Hit`, registered once per fn),
@@ -75,11 +80,11 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool, vector: &Opt) -> Tokens 
     let (loose, prefab) = (site.loose, &site.prefab);
     let ent = site.ent.as_ref().map(|e| quote! { __rsf_site.ent = #e; });
     let user = site.user.as_ref().map(|u| quote! { __rsf_site.user = #u; });
-    let pushes = pushes(f);
+    let pushes = pushes(f, site.plain.as_ref());
     let fill = quote! {
         |__rsf_site: &mut crate::probe::Site| {
             #[allow(unused_imports)]
-            use crate::probe::{RecArg as _, RecEnt as _, SkipArg as _, SkipEnt as _};
+            use crate::probe::{RecArg as _, RecEnt as _, RecHost as _, SkipArg as _, SkipEnt as _, SkipHost as _};
             #ent #user #(#pushes)*
         }
     };
@@ -123,8 +128,10 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool, vector: &Opt) -> Tokens 
     }}
 }
 
-/// One push per parameter that is a plain name: its value, when it converts.
-fn pushes(f: &ItemFn) -> Vec<Tokens> {
+/// One push per parameter that is a plain name: its value, when it converts; a part of a host
+/// (`crate::probe::ProbeHost`) sets a missing `ent` to the host's.
+fn pushes(f: &ItemFn, plain: Option<&Tokens>) -> Vec<Tokens> {
+    let resolve = plain.map(|w| quote! { let v = v.resolved(&*#w); });
     f.sig
         .inputs
         .iter()
@@ -132,9 +139,14 @@ fn pushes(f: &ItemFn) -> Vec<Tokens> {
             let FnArg::Typed(t) = a else { return None };
             let Pat::Ident(p) = &*t.pat else { return None };
             let (id, name) = (&p.ident, camel(&p.ident.to_string()));
+            let resolve = resolve.as_ref().filter(|_| invoker::has_word(&invoker::words(&t.ty), "Entity"));
             (!name.is_empty()).then(|| quote! {
                 if let Some(v) = (&crate::probe::Arg(&#id)).probe_arg().or_else(|| (&crate::probe::EntOf(&#id)).probe_ent()) {
+                    #resolve
                     __rsf_site.v.push((#name, v));
+                }
+                if __rsf_site.ent.is_none() && (&crate::probe::HostOf(&#id)).probe_host() {
+                    __rsf_site.ent = crate::probe::host();
                 }
             })
         })
@@ -168,7 +180,8 @@ fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<
         Some(t) => t,
         None => return Err(Error::new_spanned(&f.sig.ident, "#[port]: no `/// port: Type.Method` doc line")),
     };
-    let site = Site { loose: ent.is_none() || user.is_none(), ent, user, prefab };
+    let plain = ent.as_ref().is_some_and(|e| e.to_string() == "None").then(|| w.clone());
+    let site = Site { loose: ent.is_none() || user.is_none(), ent, user, prefab, plain };
     let body = wrap(&tag, &f, &site, true, &vector);
     let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
     Ok(quote! {
@@ -177,6 +190,13 @@ fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<
             #body
         }
     })
+}
+
+fn lit_bool(e: &Expr) -> syn::Result<bool> {
+    match e {
+        Expr::Lit(ExprLit { lit: Lit::Bool(b), .. }) => Ok(b.value),
+        _ => Err(Error::new_spanned(e, "#[hit]: expected true or false")),
+    }
 }
 
 fn lit_str(e: &Expr) -> syn::Result<String> {

@@ -17,15 +17,18 @@ namespace Rsf.Tap
     /// as BaseNetworkable.GetSaveCache serializes it, {"t","tt","clock":"save_rt","ent","rt"}
     /// (rt = realtimeSinceStartup bits; a blocking save spans ~50 ms of one frame). frames: each
     /// frame's Time.deltaTime as HalloweenDungeon.Update adds it, {"t","tt","clock":"frames","f",
-    /// "dts":[bits]} per run of consecutive frames (tt, f = the run's first). A run is flushed
-    /// before every save_rt record, so file order says which frames' Updates a save saw.
+    /// "dts":[bits],"rt","drts":[…]} per run of consecutive frames (tt, f, rt = the run's first;
+    /// rt = realtimeSinceStartup bits then, drts = each later frame's rt bits minus the frame
+    /// before's). A run is flushed before every save_rt record, so file order says which frames'
+    /// Updates a save saw. subs: SubsClockTap.
     /// until: see LoadingLeft; save_loot: see LootSavePostfix; the relationship clocks: SeenClockTap.
     /// Consumed by tools/replay clock_ticks.rs.
     /// </summary>
     internal static class SaveClockTap
     {
         private static AccessTools.FieldRef<BaseNetworkable, MemoryStream> _cache;
-        private static readonly List<uint> Dts = new List<uint>();
+        private static readonly List<uint> Dts = new List<uint>(), Drts = new List<uint>();
+        private static uint _rt0, _rtLast;
         private static int _first, _last = -1;
         private static string _head;
 
@@ -42,7 +45,11 @@ namespace Rsf.Tap
             harmony.Patch(AccessTools.Method(typeof(LootContainer), "Save"), postfix: new HarmonyMethod(typeof(SaveClockTap), nameof(LootSavePostfix)));
             Debug.Log("[rsf-tap] save clocks: 4 methods patched");
             SeenClockTap.Arm(harmony);
+            SubsClockTap.Arm(harmony);
         }
+
+        /// The realtime the game reads: DetClock's when armed (its transpilers rewrite the game's reads).
+        private static float Realtime() => DetClock.StartFrame >= 0 ? DetClock.Realtime() : Time.realtimeSinceStartup;
 
         private static FieldInfo _untilTime, _loading;
 
@@ -50,8 +57,8 @@ namespace Rsf.Tap
         /// target and the realtime it read, {"clock":"until","ent","until","rt"} (bits).
         public static float LoadingLeft(RealTimeUntil ts, BasePlayer p)
         {
-            // this transpiler replaces the call DetClock would have rewritten: read its clock when armed
-            var rt = DetClock.StartFrame >= 0 ? DetClock.Realtime() : Time.realtimeSinceStartup;
+            // this transpiler replaces the call DetClock would have rewritten
+            var rt = Realtime();
             var target = (float)_untilTime.GetValue(ts);
             if (RandTap.OnMain && p?.net != null)
                 RandTap.Write(new StringBuilder(120).Append(ClockTap.Head()).Append(",\"clock\":\"until\",\"ent\":")
@@ -109,9 +116,11 @@ namespace Rsf.Tap
             var f = Time.frameCount;
             if (!RandTap.OnMain || __instance == null || __instance.isClient || f == _last) return;
             if (f != _last + 1 || Dts.Count >= 1024) FlushFrames();
-            if (Dts.Count == 0) (_first, _head) = (f, ClockTap.Head());
+            var rt = Bits(Realtime());
+            if (Dts.Count == 0) (_first, _head, _rt0) = (f, ClockTap.Head(), rt);
+            else Drts.Add(rt - _rtLast);
             Dts.Add(Bits(Time.deltaTime));
-            _last = f;
+            (_last, _rtLast) = (f, rt);
         }
 
         private static void FlushFrames()
@@ -119,8 +128,11 @@ namespace Rsf.Tap
             if (Dts.Count == 0) return;
             RandTap.Write(new StringBuilder(64 + 11 * Dts.Count).Append(_head).Append(",\"clock\":\"frames\",\"f\":")
                 .Append(_first.ToString(CultureInfo.InvariantCulture)).Append(",\"dts\":[")
-                .Append(string.Join(",", Dts.Select(d => d.ToString(CultureInfo.InvariantCulture)))).Append("]}").ToString());
+                .Append(string.Join(",", Dts.Select(d => d.ToString(CultureInfo.InvariantCulture))))
+                .Append("],\"rt\":").Append(_rt0.ToString(CultureInfo.InvariantCulture)).Append(",\"drts\":[")
+                .Append(string.Join(",", Drts.Select(d => d.ToString(CultureInfo.InvariantCulture)))).Append("]}").ToString());
             Dts.Clear();
+            Drts.Clear();
         }
     }
 }

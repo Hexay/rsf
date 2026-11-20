@@ -1,0 +1,1 @@
+ElectricOven.ServerInit ovens#0 # vanilla records base.ServerInit too (fresh: health = startHealth 500); the bench loads the pre save as restored (health 0) and runs only the ElectricOven part; simpleUID matches

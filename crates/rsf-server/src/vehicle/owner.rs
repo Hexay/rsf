@@ -1,6 +1,5 @@
 //! A vehicle's owner entry (`creatorEntity`, the safe area `SetupOwner` gives a spawner's
-//! vehicle) and `MountEligable` with its type overrides. `VehicleSpawner` is not ported, so no
-//! vehicle of ours gets an owner from play yet.
+//! vehicle, `vehicle::spawner`) and `MountEligable` with its type overrides.
 
 use bevy_ecs::prelude::*;
 
@@ -44,6 +43,14 @@ pub fn setup_owner(world: &mut World, v: Entity, owner: Entity, new_safe_area_or
     world.entity_mut(v).entry::<crate::persist::disk::DiskOnly>().or_default().get_mut().0.owner_info = owner_info;
     world.entity_mut(v).insert(OwnerEntry { creator: Some(owner), safe_origin: new_safe_area_origin, safe_radius: new_safe_area_radius, spawn_time });
     flags::set(world, v, LOCKED, true);
+}
+
+/// port: BaseVehicle.IsDespawnEligable
+/// port: HotAirBalloon.IsDespawnEligable
+#[crate::probe::hit]
+pub fn is_despawn_eligable(world: &World, v: Entity) -> bool {
+    let spawn_time = world.get::<OwnerEntry>(v).map_or(-1.0, |o| o.spawn_time);
+    spawn_time == -1.0 || spawn_time + 300.0 < crate::autoturret::realtime(world) as f32
 }
 
 /// port: BaseVehicle.VehicleFixedUpdate's safe-area part — an owner-locked vehicle outside its

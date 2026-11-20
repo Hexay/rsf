@@ -45,7 +45,7 @@ pub fn net_entity(world: &World, v: &Json) -> Result<Option<bevy_ecs::entity::En
 }
 
 /// The world vectors are built into: map 1000/12345 (the det run's), truth, no spawn
-/// populations, no physics.
+/// populations; the static colliders are kept (terrain pushback, visibility traces).
 pub struct Bench {
     pub sim: Sim,
 }
@@ -56,7 +56,8 @@ impl Bench {
     pub fn boot(root: &Path) -> Result<Self, String> {
         let out = root.join("out");
         let map = out.join("m2-26139947/proceduralmap.1000.12345.289.map");
-        let truth = out.join("truth/26139947");
+        // RSF_VECTORS_TRUTH: an overlay with staged dumps (out/truth-stage/<you>/), before they're installed
+        let truth = std::env::var_os("RSF_VECTORS_TRUTH").map_or_else(|| out.join("truth/26139947"), Into::into);
         if !map.exists() || !truth.join("entities.json").exists() {
             return Err(format!("no truth: {} or {}/entities.json missing", map.display(), truth.display()));
         }
@@ -64,12 +65,14 @@ impl Bench {
         cfg.truth = truth;
         cfg.cfg_dir = None;
         // cargo test runs in the crate dir; the default data paths are root-relative
-        cfg.colliders = Some(root.join(crate::config::DEFAULT_COLLIDERS));
+        // a staged bake (its sidecars) before it is installed: RSF_VECTORS_COLLIDERS, else the gate's RSF_REGRESS_COLLIDERS
+        let staged = std::env::var_os("RSF_VECTORS_COLLIDERS").or_else(|| std::env::var_os("RSF_REGRESS_COLLIDERS"));
+        let colliders = staged.map_or_else(|| root.join(crate::config::DEFAULT_COLLIDERS), |p| root.join(p));
+        cfg.colliders = Some(colliders);
         cfg.building = Some(root.join(crate::config::DEFAULT_BUILDING));
         cfg.combat = Some(root.join(crate::config::DEFAULT_COMBAT));
         cfg.climate = root.join(crate::config::DEFAULT_CLIMATE);
         let (map, mut content, combat) = crate::runtime::load_world(&cfg).map_err(|e| format!("vector bench: {e}"))?;
-        content.physics = None;
         content.spawns = None;
         let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
         sim.world_mut().insert_resource(combat);
@@ -87,6 +90,19 @@ pub struct ServerPort {
     hits: HashSet<&'static str>,
     schema: Option<Schema>,
     excludes: statics::Excludes,
+    /// The running vector's [`unbuildable_leaves`].
+    unbuildable: RefCell<HashSet<&'static str>>,
+}
+
+/// Save leaves the bench can't rebuild, so not compared: a rider's `basePlayer.mounted` whose seat
+/// isn't a node (`restore_rider` needs it built; a fn that reads `mounted` walks to the seat).
+fn unbuildable_leaves(v: &Vector) -> HashSet<&'static str> {
+    let ids: HashSet<u64> = v.pre.nodes.iter().filter_map(|n| n.id).collect();
+    let unbuilt = |n: &rsf_vectors::format::Node| {
+        let rec = n.save.as_deref().and_then(|s| scope::decode(s).ok());
+        rec.and_then(|r| r.base_player.map(|b| b.mounted.0)).is_some_and(|m| m != 0 && !ids.contains(&m))
+    };
+    v.pre.nodes.iter().any(unbuilt).then_some("basePlayer.mounted").into_iter().collect()
 }
 
 impl ServerPort {
@@ -95,7 +111,7 @@ impl ServerPort {
         let hits = crate::probe::hits().0.into_iter().collect();
         let schema = Schema::load(&root.join(rsf_vectors::proto::DEFAULT_SCHEMA)).ok();
         let excludes = statics::Excludes::load(root);
-        Self { bench: Bench::boot(root).map(RefCell::new), invokers, hits, schema, excludes }
+        Self { bench: Bench::boot(root).map(RefCell::new), invokers, hits, schema, excludes, unbuildable: RefCell::default() }
     }
 
     /// Why the bench didn't boot (every vector skips with it).
@@ -117,6 +133,7 @@ impl Port for ServerPort {
             Ok(b) => b,
             Err(why) => return Some(Err(why.clone())),
         };
+        *self.unbuildable.borrow_mut() = unbuildable_leaves(v);
         let mut bench = bench.borrow_mut();
         let cfg = scope::Cfg { excludes: &self.excludes, probed };
         Some(scope::run(bench.sim.world_mut(), v, inv.call, cfg))
@@ -127,6 +144,6 @@ impl Port for ServerPort {
     }
 
     fn ignored(&self, _ty: &str, field: &str) -> bool {
-        self.excludes.field_excluded(field)
+        self.excludes.field_excluded(field) || self.unbuildable.borrow().contains(field)
     }
 }

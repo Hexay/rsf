@@ -1,0 +1,8 @@
+# Metal detector sources (crates/rsf-server/src/metal_detector_source/): the boot fill's 35 run
+# ServerInit and, 0.1–1.5 s in, SpawnSources (vanilla kills 4 without a valid spot); s1 on open
+# ground, s2 on the large oil rig (no terrain under it: killed), s1's SpawnSources once more.
+# Capture: SYSTEM=metal-detector PROBES=data/vector-probes/metal-detector.toml FRAMES=auto OUT=out/npc55/metal-detector VEC_OUT=data/vectors/server/metal-detector SERVER_DIR=/srv/agents/work/rust-builds/26139947-npc55 PORT=29771 tools/locked.sh vanilla sh tools/vectors-run.sh
+32 rsf.spawn s1 assets/prefabs/tools/metaldetector/metal_detector_source.entity.prefab 10 -40
+32 rsf.spawnat s2 assets/prefabs/tools/metaldetector/metal_detector_source.entity.prefab 828 36.1 -441
+120 rsf.call s1 SpawnSources
+200 rsf.end

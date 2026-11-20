@@ -12,7 +12,8 @@ pub mod scan;
 mod schedule;
 pub mod spin;
 mod tick;
-mod vector;
+pub(crate) mod vector;
+mod vector_fields;
 pub mod weapon;
 
 use bevy_ecs::prelude::*;
@@ -36,12 +37,15 @@ pub struct Brain {
     last_server_tick: f64,
     /// `gunAimPitchOrTotalRotLS` (Merged rig; `default(Quaternion)` until the first aim).
     gun_ls: Quat,
+    /// `gunAimYawRotLS` (Separate rigs only).
+    gun_yaw_ls: Quat,
     pub target: Option<Entity>,
     next_vis: f64,
     last_seen: f64,
     last_damage: f64,
     last_scan: f64,
     pub next_shot: f64,
+    last_shot: f64,
     peek: usize,
     last_offset: Vec3,
     /// Replays: the next unrecorded `RunScheduledTick` (`replay`).
@@ -50,6 +54,7 @@ pub struct Brain {
     inside: Vec<Entity>,
     /// Inside but refused by a plugin's OnEntityEnter.
     refused: Vec<Entity>,
+    contents: rsf_physics::OwnersCache,
     pub weapon: weapon::Attached,
     /// `ViewerCount`, `ControllingViewerId` (the viewer's user id). Turret remote control
     /// (`InitializeControl`/`StopControl`) is not ported: they stay 0/None.
@@ -73,17 +78,20 @@ impl Brain {
             last_sent: crate::math::unity::FORWARD,
             last_server_tick: 0.0,
             gun_ls: Quat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
+            gun_yaw_ls: Quat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
             target: None,
             next_vis: 0.0,
             last_seen: 0.0,
             last_damage: 0.0,
             last_scan: 0.0,
             next_shot: 0.0,
+            last_shot: 0.0,
             peek: 0,
             last_offset: Vec3::ZERO,
             replay_next_tick: 0.0,
             inside: Vec::new(),
             refused: Vec::new(),
+            contents: Default::default(),
             weapon: weapon::Attached::default(),
             viewer_count: 0,
             controlling_viewer: None,
@@ -115,12 +123,15 @@ fn replaying(world: &World) -> bool {
     world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.recorded)
 }
 
+impl crate::probe::ProbeHost for Brain {}
+
 pub fn brain(world: &World, e: Entity) -> Option<&Brain> {
     world.get::<Brain>(e)
 }
 
 /// `e`'s brain taken out for `f` (which may touch the rest of the world), then put back.
 fn with_brain<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut World, &mut Brain) -> R) -> Option<R> {
+    let _host = crate::probe::host_scope(crate::probe::ent(world, e));
     let mut b = world.get_entity_mut(e).ok()?.take::<Brain>()?;
     let r = f(world, &mut b);
     if let Ok(mut ent) = world.get_entity_mut(e) {

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "63ca71caf33f438ab05fc47170542bc0bf17c7557fefe297e560b5a136169389"
 
 [expect]
-max_differ = 44
+max_differ = 42
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 468
-max_state_diffs = 946
+max_state_diffs = 945
 absent = [
     "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -138,6 +138,8 @@ absent = [
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "ConsoleCommand missing spawn ridablehorse @ -: -",
+    "rpc onprojectileupdate extra destroy calfmale @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc sv_requestfile missing destroy calfmale @ advendcalendar.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -158,7 +160,6 @@ causes = [
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc itemcmd missing destroy calfmale @ -: -",
     "rpc onprojectilericochet extra destroy calfmale @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc onprojectileupdate extra destroy calfmale @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_assist missing update @ player: bite # → #: target not spawned",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
@@ -171,7 +172,6 @@ causes = [
     "rpc rpc_wantsmount extra destroy calfmale @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc rpc_triggeralarm @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_cancelgesture missing effect handcuffs-break @ -: -",
-    "rpc sv_requestfile missing destroy calfmale @ advendcalendar.deployed: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ slotmachine: -",
     "rpc sv_requestfile missing spawn building_planner.entity @ handcuffs.entity: -",

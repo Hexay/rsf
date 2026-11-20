@@ -1,0 +1,10 @@
+# V5: see vehicles-vendor/known.txt
+VehicleVendor.FindVehicleSpawner vec-vendor2#9 # V5 (no spawner overlapped: vanilla's two SpawnsFor calls missing)
+# Vehicles V7 (bench): recorded in world load (Time.time 0); an NPC player's saved loadingTimeout reads that boot's per-entity realtimeSinceStartup, which vectors carry no save clock for (clocks/save_clock.rs pins it only from SaveClockTap records)
+BasePlayer.EndActiveConversation vec-vendor2#0 # V7
+BasePlayer.EndActiveConversation vec-vendor2#5 # V7
+VehicleVendor.FindVehicleSpawner vec-vendor2#3 # V7
+# Vehicles V8 (probe): `EntityRef<VehicleSpawner> spawnerRef` records null (tools/tap ProbeState doesn't unwrap the generic ref), so a linked vendor's FindVehicleSpawner early return can't be set up: ours searches again
+VehicleVendor.FindVehicleSpawner vec-vendor2#8 # V8
+# Vehicles V9 (bench): recorded at the end of pa's StartSleeping (clock 2.5 s = f80), a live sleeper with ServerFall on and no currentLife; the bench disk-loads it (persist::sleeper::load), which lands the load fall (ServerFall off) and starts a life story as BasePlayer.Load's LifeStoryStart does; EndActiveConversation writes neither
+BasePlayer.EndActiveConversation vec-vendor2#14 # V9

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 38
+max_differ = 34
 max_unmapped = 4
 max_kicked = 1
 max_unequal_probes = 2
@@ -125,11 +125,12 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no container #",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
-]
-causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_reqdorestrainedpush extra destroy stag @ player: -",
+]
+causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
@@ -155,7 +156,6 @@ causes = [
     "rpc playerattack extra rpc signalfromserverex @ player: -",
     "rpc rpc_openloot missing destroy @ item_drop_backpack: ClanManager.Server_AcceptInvitation: CallsPerSecond(#)",
     "rpc rpc_pickupstart extra update @ calf: RPC_PickupStart: MaxDistance(#)",
-    "rpc rpc_reqdorestrainedpush extra destroy stag @ player: -",
     "rpc rpc_reqremovecuffs missing spawn pistol_revolver.entity @ -: -",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

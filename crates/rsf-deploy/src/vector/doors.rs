@@ -8,6 +8,7 @@ use rsf_vectors::check::Observed;
 use rsf_vectors::{Node, Trace, Vector};
 use serde_json::{Map, Value};
 
+use super::doors_push as push;
 use super::oracle::{Oracle, UNRECORDED};
 use crate::doors::{self, Closer, Door, DoorDef, DoorEnv, slot};
 use crate::env::{Env, Ret};
@@ -19,7 +20,7 @@ const KNOWN: [&str; 11] = [
 ];
 
 pub fn run(v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
-    if !KNOWN.contains(&v.f.as_str()) {
+    if !KNOWN.contains(&v.f.as_str()) && !push::FNS.contains(&v.f.as_str()) {
         return None;
     }
     Some(check(v, probed))
@@ -60,6 +61,21 @@ fn call(env: &mut DoorOracle, v: &Vector, id: u64) -> Result<Option<Value>, Stri
     if v.f == "DoorCloser.Think" {
         let c = env.closer_node(id).ok_or("no closer node")?;
         doors::think(env, &c);
+        return Ok(None);
+    }
+    if push::FNS.contains(&v.f.as_str()) {
+        let n = env.node(id).ok_or("no door node")?;
+        let mut d = push::door_of(n)?;
+        match v.f.as_str() {
+            "Door.OnObjects" => {
+                let (kind, active, contents) = push::inputs(v, n)?;
+                doors::push::on_objects(env, &mut d, &kind, active, &contents, &[]);
+            }
+            "Door.EnableVehiclePhysBoxes" => doors::push::enable_vehicle_phys_boxes(env, &d),
+            "Door.DisableVehiclePhysBox" => doors::push::disable_vehicle_phys_box(env, &d),
+            _ => doors::push::stop_checking_for_blockages(env, &d),
+        }
+        env.keep(Some(d));
         return Ok(None);
     }
     let mut d = env.door_node(id).ok_or("no door node")?;
@@ -143,12 +159,14 @@ struct DoorOracle<'a> {
     v: &'a Vector,
     inv: BTreeMap<u64, BTreeSet<String>>,
     doors: BTreeMap<u64, Door>,
+    /// `ToggleVehiclePushBoxes`' last state per door.
+    boxes: BTreeMap<u64, bool>,
 }
 
 impl<'a> DoorOracle<'a> {
     fn new(v: &'a Vector, probed: &HashSet<String>) -> Self {
         let inv = v.pre.nodes.iter().filter_map(|n| Some((n.id?, n.inv.iter().flatten().cloned().collect()))).collect();
-        Self { o: Oracle::new(v, probed), v, inv, doors: BTreeMap::new() }
+        Self { o: Oracle::new(v, probed), v, inv, doors: BTreeMap::new(), boxes: BTreeMap::new() }
     }
 
     fn node(&self, id: u64) -> Option<&'a Node> {
@@ -180,6 +198,9 @@ impl<'a> DoorOracle<'a> {
             m.insert("canNpcOpen".into(), Value::from(d.can_npc_open));
             m.insert("animatorIsOpen".into(), Value::from(d.anim_open));
             m.insert("animatorNeedsInitializing".into(), Value::from(d.anim_needs_init));
+            if let (Some(&on), Some(n)) = (self.boxes.get(id), self.v.pre.node(*id)) {
+                m.extend(push::toggled(n, on));
+            }
             o.nodes.insert(*id, m);
         }
         for (id, names) in self.inv {
@@ -215,6 +236,14 @@ impl DoorEnv for DoorOracle<'_> {
 
     fn invoke(&mut self, ent: u64, method: &'static str, _delay: f32) {
         self.inv.entry(ent).or_default().insert(method.to_string());
+    }
+
+    fn cancel_invoke(&mut self, ent: u64, method: &'static str) {
+        self.inv.entry(ent).or_default().remove(method);
+    }
+
+    fn toggle_vehicle_push_boxes(&mut self, d: &Door, on: bool) {
+        self.boxes.insert(d.id, on);
     }
 
     fn closer(&mut self, d: &Door) -> Option<Closer> {

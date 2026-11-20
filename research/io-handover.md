@@ -1,5 +1,51 @@
 # Electricity handover (fix-io31)
 
+## io13 (branch fix-io14b, worktree rf-io6), 2026-11-20
+
+- Fresh-world IO: scene instances whose slot arrays differ in length from the prefab's
+  (generators 8 outputs vs 6, timerswitch 11/8, alarmsystem 2/1) now take truth mapspawn `ioSlots`
+  (`tools/truth/src/MapSpawnDump.cs` → `entity::map_spawn::scene_io_fields`). A fresh cached-map
+  boot gives 166/166 scene wires (157 before) and 0 post-spawn flag diffs. This needs the staged
+  `out/truth-stage/io13/mapspawn/mapspawn.json` installed. Recycler Reserved11, DoorManipulator
+  flags and the mic chain were already equal (npc53, scene_target_door, `data/fresh/mic-chains.toml`).
+- SmartAlarm Save/Load/InitShared (`deployable/electric/alarm.rs`, hooked from `io/disk_fields.rs`):
+  title, body and subscriptions persist (before, the text was lost on restart). Verified:
+  io-saves sa0/sa1 → `replay statediff out/vectors/io-saves2/det-end.sav --roundtrip`, both equal.
+- Player IO parts: all six have rsf-io `Device` nodes. Their trivial overrides (ConsumptionAmount,
+  IsRootEntity) live in the `Kind`/`Device` dispatch tables. Open: SamSite targeting (ServerInit,
+  FixedUpdate/TargetScan/Set/ClearTarget, Save), not IO; ReactiveTarget.OnFlagsChanged colliders,
+  which need a bake of movableColliderRoot children (like `.door`).
+
+## io13 (branch fix-io15b, worktree rf-io6), 2026-11-20
+
+- io-saves round trip: two map industrial doors were saved Open|Busy. Vanilla's own reload
+  (`io-saves-reload`, out/vectors/io-saves-reload2) clears Busy at PostServerLoad, as ours does.
+  The roundtrip's vanilla model now does the same (`statediff/roundtrip.rs`): 1039/1039.
+- SamSite targeting, the plan (main approved; not started in code):
+  - Module `deployable/sam/` after `autoturret/schedule.rs`: lockstep invokes, else own dues; no
+    invokes on replays. ServerInit sets the four `SamTargetType` statics from this SAM's
+    vehicle/missileScanRadius (a world resource: they are static, the last ServerInit wins), then
+    `InvokeRandomized(TargetScan, 1, 3, 0.2)`. Prefab fields come from `PrefabInfo.io` (SamSite is an
+    rsf-io kind).
+  - Targets = `ISamSiteTarget.serverList`: PlayerHelicopter, HotAirBalloon, Drone, Parachute,
+    MLRSRocket, added at Spawn and removed at DoServerDestroy (List order), plus
+    `MLRSRocket.serverList` for missiles. TargetScan picks the first that is above eyePoint,
+    `IsVisible(eye, 2·scanRadius)` (`entity::guards::is_visible_from`) and IsValidSAMTarget.
+  - The aim: eyePoint = root · EyePos (bones.json, fixed under the root). FixedUpdate leads by
+    projectile speed × speedMultiplier, with sin(3t) aim error; rocket speed from rocket_sam's ServerProjectile.
+  - WeaponTick/FireProjectile (ServerProjectile ported): the tube origin goes down the bone chain
+    re-posed by the yaw (Euler(0, y, 0)) and pitch (z = Lerp(15, −75, …)) local rotations.
+    bones.json `parentBone` (BoneDump.cs, staged out/truth-stage/io13/bones, additive:
+    642/642 records equal without it) gives Tube N → turret_pitch_axle → root_piston → … → rig_yaw.
+  - Gap (a), not approximated: PlayerHelicopter/HotAirBalloon.IsValidSAMTarget read
+    `rigidBody.IsSleeping()` / `isKinematic`. Ours has no vehicle rigidbody: sleep only exists as
+    replayed `Reserved7` pins (sleep && !mounted). It needs a body-sleep state from the vehicle
+    line or the probe, else helis and balloons can't be targets.
+  - Vectors: scenario with a powered SAM with ammo and a minicopter spawned ~80 m up beside it (it
+    falls: awake). Probe TargetScan/SetTarget/WeaponTick/FixedUpdate (cap). `rsre queue SamSite.ServerInit`
+    lists callees first (BaseEntity.Get*Velocity, BaseMountable.ConvertVector, ContainerIOEntity
+    inventory hooks).
+
 ## io13 (branch fix-io13 → fix-io13b, worktree rf-io6), 2026-11-19
 
 fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
@@ -67,14 +113,22 @@ fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
   RegisterUID) after the map entities. Push checks include `cargo test -p replay --bin replay statediff`.
 - Queue3 (c1d0e6c5..): GetLiquidItem/HasLiquidItem/GetLiquidCount accessors (the latter two
   traced, vectors io-liquid); IOEntity.Spawn, get_CrudeItem tagged (Vector-Skip: can't encode).
-  ContainerIOEntity.DoServerDestroy is untagged: the server vector harness can't read/set a
-  LootInventory yet. Valid Vector-Skip reasons: unreachable by any scenario, or state the probe
-  can't encode. Next: ElevatorStatic Save/Load/
-  PostServerLoad (ours: `elevator::is` excludes statics, so a loaded save's shafts get no
-  Elevator/StaticFloors and never move; Save omits floor/spawnedLift/floorList/floorDisplay on
-  the wire too). Plan: live snapshot → shaft from the saved top's floorList; disk load →
-  Invoke(UpdateFloorPositions, 1 s) via a shared `statics::update_floor_positions(top)`.
-  Open: a fresh io-kinetic capture fails Sprinkler.DoSplash #2872 (vanilla moved
+  Valid Vector-Skip reasons: unreachable by any scenario, or state the probe can't encode.
+- LootInventory in the server harness: `loot/inventory_fields.rs` (`inventory.itemList.*.
+  {info.shortname,amount,info.itemType}`, `inventory.maxStackSize`; the rsf-io liquid mirror
+  follows slot 0, `io::liquid::mirror`). `probe::io_sink` also feeds `+rsf.trace`, so rsf-io
+  traced getters appear in a server port's calls. ContainerIOEntity.DoServerDestroy:
+  `data/vectors/server/io-liquid` (its invoker opens the record to span base's Shutdown). The calls
+  diff found 4 `item.is_some()` sites that vanilla does as HasLiquidItem() (traced): fixed.
+- ElevatorStatic load path (`deployable/elevator/static_load.rs`): Load (Elevator's floor/lift
+  too; from disk Reserved3 off, floorDisplay), Save (floor, spawnedLift, the top's floorList,
+  floorDisplay), PostServerLoad: a disk load runs `statics::update_floor_positions` 1 s later
+  (fresh maps share it via `map_post`); a live snapshot takes the shaft from the saved floorList.
+  Static-ness is the class now (`static_load::is`), not a known shaft. Vectors
+  `data/vectors/server/elevator-static` (every det boot loads the m2 save's 3 shafts; fields in
+  `elevator/fields.rs`); the top's UpdateFloorPositions is known.txt (its floors come from a
+  trace, outside the probe graph). statediff's vanilla model: Reserved3 off, empty floorList.
+- Open: a fresh io-kinetic capture fails Sprinkler.DoSplash #2872 (vanilla moved
   DynamicObjectsTrigger.transform.position; not modelled); the checked-in DoSplash is unchanged.
 - Pending (rustframework-3): a fresh electricity capture fails 12 checked-in checks (callee RNG
   field since 779e3dcb; det-mode GetFrameBudgetForQueue unlimited). On the next recapture of an

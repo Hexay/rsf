@@ -66,12 +66,9 @@ pub fn group_update_ran(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn update_network_groups(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut due: Vec<(Entity, u64)> = world
-        .query::<(Entity, &PendingGroupUpdate, &Networkable)>()
-        .iter(world)
-        .filter(|(_, p, _)| p.at <= now)
-        .map(|(e, _, n)| (e, n.id.0))
-        .collect();
+    let mut due: Vec<(Entity, u64)> = super::net_cached::with_query::<(Entity, &PendingGroupUpdate, &Networkable), (), _>(world, |q, w| {
+        q.iter(w).filter(|(_, p, _)| p.at <= now).map(|(e, _, n)| (e, n.id.0)).collect()
+    });
     due.sort_by_key(|&(_, id)| id);
     for (e, _) in due {
         world.entity_mut(e).remove::<PendingGroupUpdate>();
@@ -100,9 +97,11 @@ pub fn update_subscriptions_of(world: &mut World, e: Entity) {
     if !sub.update {
         return;
     }
+    let since = now - sub.last_subscription_tick - ENTITY_BATCH_TIME;
+    let batch_due = super::admission::pinned_tie(world, e, since).unwrap_or(now > sub.last_subscription_tick + ENTITY_BATCH_TIME);
     let (mut remove_limit, mut add_limit) = if p.has(flags::RECEIVING_SNAPSHOT) {
         (usize::MAX, usize::MAX)
-    } else if now > sub.last_subscription_tick + ENTITY_BATCH_TIME {
+    } else if batch_due {
         // Gotcha: vanilla passes its two limit lists swapped into `Networkable.UpdateSubscriptions`.
         (ENTITY_BATCH_SIZE * 2, ENTITY_BATCH_SIZE)
     } else {
@@ -131,6 +130,7 @@ pub fn update_subscriptions_of(world: &mut World, e: Entity) {
             again = true;
             continue;
         }
+        crate::animal::puppet::unhide_entering(world, g);
         add_limit = add_limit.saturating_sub(world.resource::<Groups>().members(g).len());
         subscribe(world, e, g);
     }

@@ -17,6 +17,7 @@ use crate::server::ServerOpts;
 const RESERVED1: i32 = 0x80;
 const RESERVED2: i32 = 0x100;
 const OPEN: i32 = 0x8;
+const RESERVED3: i32 = 0x200;
 
 /// Writes our save of `vanilla` to `<out>/ours.roundtrip.sav` and vanilla's loaded form to
 /// `<out>/vanilla.loaded.sav`; returns (vanilla loaded, ours).
@@ -44,7 +45,8 @@ pub fn save(vanilla: &Path, map: Option<&str>, server: Option<&str>, out: &Path)
 /// What vanilla's `Load(fromDisk)` resets: `BuildingBlock.Load` (Reserved1), `DecayEntity.Load`
 /// when `IsDemolishSupported` (Reserved2), `BasePlayer.Load` (asleep, not Connected) and
 /// `ItemCrafter.Load` (an overdue task restarts unstarted: `remainingTime` 0); `DeepSeaManager`'s
-/// countdown re-roll; `CCTV_RC.Load`'s zoom clamp; ContainerIOEntity's Open off.
+/// countdown re-roll; `CCTV_RC.Load`'s zoom clamp; ContainerIOEntity's Open off; ElevatorStatic's
+/// Reserved3 off and its empty floor list; an AnimatedBuildingBlock's Busy off.
 fn loaded(world: &bevy_ecs::world::World, vanilla: &Path) -> Result<Vec<u8>, String> {
     let sav = rsf_server::world::sav::load(vanilla).map_err(|e| e.to_string())?;
     let (prefabs, defs) = (world.resource::<Prefabs>(), world.get_resource::<BuildingDefs>());
@@ -74,6 +76,13 @@ fn vanilla_load(e: &mut Entity, info: &rsf_server::truth::PrefabInfo, can_be_dem
         if info.is("ContainerIOEntity") {
             b.flags &= !OPEN;
         }
+        if info.is("ElevatorStatic") {
+            b.flags &= !RESERVED3;
+        }
+        // AnimatedBuildingBlock.PostServerLoad → PutAnimatorToSleep (measured: io-saves-reload)
+        if info.is("AnimatedBuildingBlock") {
+            b.flags &= !rsf_server::base::flags::BUSY;
+        }
         // DeepSeaManager.PostServerLoad → StartServerTick: never opened, the countdown re-rolls
         // (the default cooldown range is one value).
         let (min, max) = rsf_server::deep_sea::WIPE_COOLDOWN;
@@ -82,6 +91,12 @@ fn vanilla_load(e: &mut Entity, info: &rsf_server::truth::PrefabInfo, can_be_dem
         {
             v.copy_from_slice(&min.to_le_bytes());
         }
+    }
+    // ElevatorStatic: floorPositions stays empty until PostServerLoad's Invoke(UpdateFloorPositions, 1f)
+    if info.is("ElevatorStatic")
+        && let Some(m) = e.elevator.as_mut()
+    {
+        m.floor_list.clear();
     }
     if info.is("CCTV_RC")
         && let Some(rc) = e.rc_entity.as_mut()

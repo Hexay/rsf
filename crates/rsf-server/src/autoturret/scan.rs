@@ -19,6 +19,8 @@ use crate::math::unity;
 
 /// `sightRange` (autoturret_deployed.prefab).
 pub const SIGHT_RANGE: f32 = 30.0;
+/// `SetTarget`'s `nextShotTime += 0.1f` (a float literal widened to double).
+const RETARGET_DELAY: f64 = 0.1f32 as f64;
 
 fn node<R>(world: &World, e: Entity, f: impl FnOnce(&rsf_io::kind::Turret) -> R) -> Option<R> {
     let id = node_id(world, e)?;
@@ -50,11 +52,11 @@ pub fn set_target_visible(world: &mut World, e: Entity, b: &mut Brain, v: bool) 
     }
 }
 
-fn auth_dirty(world: &World, e: Entity, b: &Brain) -> bool {
+pub(super) fn auth_dirty(world: &World, e: Entity, b: &Brain) -> bool {
     node(world, e, |t| t.auth_dirty).unwrap_or(b.auth_dirty)
 }
 
-fn set_auth_dirty(world: &mut World, e: Entity, b: &mut Brain, v: bool) {
+pub(super) fn set_auth_dirty(world: &mut World, e: Entity, b: &mut Brain, v: bool) {
     if !node_mut(world, e, |t| t.auth_dirty = v) {
         b.auth_dirty = v;
     }
@@ -91,13 +93,13 @@ pub fn has_target(world: &World, b: &Brain) -> bool {
 fn sync(world: &World, e: Entity, b: &mut Brain) {
     if b.target.is_some() && node(world, e, |t| !t.has_target).unwrap_or(false) {
         b.target = None;
-        b.next_shot += 0.1;
+        b.next_shot += RETARGET_DELAY;
         b.next_vis = 0.0;
     }
 }
 
 /// port: AutoTurret.SetTarget
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::vector::set_target)]
 pub fn set_target(world: &mut World, e: Entity, b: &mut Brain, new: Option<Entity>) {
     let _p = crate::probe::call(world, "AutoTurret.SetTarget", |w| super::probe_sites::set_target(w, e, Some(b.aim_dir), b.target, new, target_visible(w, e, b)));
     if crate::plugins::action_hooks::turret_target(world, e, new) {
@@ -105,7 +107,7 @@ pub fn set_target(world: &mut World, e: Entity, b: &mut Brain, new: Option<Entit
     }
     let changed = new != b.target;
     if changed {
-        b.next_shot += 0.1;
+        b.next_shot += RETARGET_DELAY;
     }
     match node_id(world, e).filter(|_| node(world, e, |_| ()).is_some()) {
         Some(id) => with_io(world, |io| rsf_io::turret::set_target(io, id, new.is_some(), changed)),
@@ -182,7 +184,7 @@ fn lost(world: &World, e: Entity, b: &Brain, t: Entity, now: f64) -> bool {
 
 /// port: AutoTurret.TargetScan — `Sentry.targetall` off. `OnEntityEnterTrigger`'s `authDirty`
 /// runs here, over the trigger's contents this frame.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::vector::target_scan)]
 pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
     sync(world, e, b);
     let now = realtime(world);
@@ -191,7 +193,7 @@ pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
     {
         set_target(world, e, b, None);
     }
-    let overlap = trigger_contents(world, e, sight_range(world, e));
+    let overlap = trigger_contents(world, e, sight_range(world, e), &mut b.contents);
     let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &b.inside, &mut b.refused, overlap);
     if inside.iter().any(|&t| !b.inside.contains(&t) && base_player(world, t) && !authed(world, e, t)) {
         set_auth_dirty(world, e, b, true);

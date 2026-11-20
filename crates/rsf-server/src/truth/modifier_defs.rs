@@ -49,6 +49,7 @@ impl Type {
     pub const FARMING_BETTER_GENES: i32 = 19;
     pub const HORSE_GALLOP_SPEED: i32 = 20;
     pub const HORSE_DUNG_PRODUCTION_BOOST: i32 = 21;
+    pub const COMFORT: i32 = 22;
     pub const RADIATION: i32 = 25;
     pub const DIGESTION_BOOST_TIME_MOD: i32 = 26;
 

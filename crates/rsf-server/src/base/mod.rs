@@ -10,7 +10,10 @@ pub mod defs;
 pub mod deployer;
 pub mod door;
 pub mod door_colliders;
+pub mod door_env;
 pub mod door_model;
+pub mod door_push;
+pub mod door_reparent;
 pub mod door_scenario;
 pub mod firework;
 pub mod flags;
@@ -29,6 +32,7 @@ pub mod pickup;
 pub mod respawn;
 pub mod slots;
 pub mod storage;
+mod storage_vector;
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;

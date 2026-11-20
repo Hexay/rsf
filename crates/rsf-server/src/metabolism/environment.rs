@@ -7,6 +7,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
 use crate::entity::Transform;
+use crate::entity::net_cached::with_query;
 use crate::entity::player::{Player, flags, life};
 use crate::math::mathf::{inverse_lerp, lerp};
 
@@ -99,12 +100,9 @@ fn temperature_at_hour(world: &mut World, e: Entity, hour: Option<f32>) -> f32 {
         .map(|c| c.0)
         .or_else(|| super::climate::temperature_at(world, at, hour?))
         .unwrap_or(15.0);
-    let mut q = world.query::<(&TemperatureTrigger, &Transform)>();
-    let mut triggers: Vec<(TemperatureTrigger, PVec3)> = q
-        .iter(world)
-        .filter(|(t, _)| t.on)
-        .map(|(t, tf)| (*t, PVec3::from(tf.position) + t.offset))
-        .collect();
+    let mut triggers: Vec<(TemperatureTrigger, PVec3)> = with_query::<(&TemperatureTrigger, &Transform), (), _>(world, |q, w| {
+        q.iter(w).filter(|(t, _)| t.on).map(|(t, tf)| (*t, PVec3::from(tf.position) + t.offset)).collect()
+    });
     triggers.retain(|(t, c)| distance(*c, at) <= t.trigger_size + PLAYER_RADIUS);
     for (t, center) in triggers {
         temp = workout_temperature(&t, center, at, temp);
@@ -123,33 +121,39 @@ pub fn calculate_comfort(t: &ComfortTrigger, center: PVec3, at: PVec3, others: f
     (t.base_comfort + 0.25 * others) * falloff
 }
 
-/// port: BasePlayer.currentComfort — the best trigger the player overlaps (never mounted, no
-/// `Comfort` modifiers).
+/// port: BasePlayer.currentComfort — the seat's comfort or the best trigger the player overlaps,
+/// plus the `Comfort` modifier.
 #[crate::probe::hit]
 pub fn current_comfort(world: &mut World, e: Entity) -> f32 {
+    let seated = world.get::<crate::vehicle::Mounted>(e).map_or(0.0, |m| crate::vehicle::comfort::get_comfort(world, m.seat));
+    let modifier = world.get::<crate::modifiers::PlayerModifiers>(e).map_or(0.0, |m| m.get_value(crate::modifiers::Type::COMFORT, 0.0));
+    trigger_comfort(world, e).max(seated) + modifier
+}
+
+fn trigger_comfort(world: &mut World, e: Entity) -> f32 {
     let at = PVec3::from(world.get::<Transform>(e).map_or(Default::default(), |t| t.position))
         + rsf_physics::v3(0.0, 0.9, 0.0);
-    let mut q = world.query::<(&ComfortTrigger, &Transform)>();
-    let triggers: Vec<(ComfortTrigger, PVec3)> = q
-        .iter(world)
-        .filter(|(t, _)| t.on)
-        .map(|(t, tf)| (*t, PVec3::from(tf.position) + t.offset))
-        .collect();
-    let mut players = world.query::<(Entity, &Player, &Transform)>();
-    let others: Vec<(PVec3, f32)> = players
-        .iter(world)
-        .filter(|(p, _, _)| *p != e)
-        .map(|(_, p, tf)| {
-            let w = if p.has(flags::SLEEPING) {
-                0.5
-            } else if p.lifestate != life::ALIVE {
-                0.0
-            } else {
-                1.0
-            };
-            (tf.position.into(), w)
-        })
-        .collect();
+    let triggers: Vec<(ComfortTrigger, PVec3)> = with_query::<(&ComfortTrigger, &Transform), (), _>(world, |q, w| {
+        q.iter(w).filter(|(t, _)| t.on).map(|(t, tf)| (*t, PVec3::from(tf.position) + t.offset)).collect()
+    });
+    if triggers.is_empty() {
+        return 0.0;
+    }
+    let others: Vec<(PVec3, f32)> = with_query::<(Entity, &Player, &Transform), (), _>(world, |q, w| {
+        q.iter(w)
+            .filter(|(p, _, _)| *p != e)
+            .map(|(_, p, tf)| {
+                let w = if p.has(flags::SLEEPING) {
+                    0.5
+                } else if p.lifestate != life::ALIVE {
+                    0.0
+                } else {
+                    1.0
+                };
+                (tf.position.into(), w)
+            })
+            .collect()
+    });
     let mut best = 0.0f32;
     for (t, center) in triggers {
         if distance(center, at) > t.trigger_size + PLAYER_RADIUS {

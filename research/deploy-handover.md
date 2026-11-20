@@ -117,7 +117,45 @@ Pushed f9e81d53 (landed on master, batch 70).
   change, others keep all-or-nothing. Test: tests/server/tests/base_door_groups.rs.
 - Known gap (PHYSICS.md § Door collider groups): non-entity readers keep slats always solid.
 - Regress 10 entries, installed vs staged bake: identical, 10/10 (no entry has a garage door).
-- Next: (e) sizing reported; awaiting main's order for (c)/(d)/(e).
+- Landed batch 94 (master ea96c3e8); colliders5.door installed.
+
+## Doors e: open poses (pushed 8911fd36)
+- truth `doorposes.json` (tools/truth DoorPoseDump.cs, `RSF_TRUTH_ONLY=doorposes`; staged
+  out/truth-stage/deploy1/) → `physics:bake --door-poses` (`DOOR_POSES`) → `.door` RSFDOR02 poses
+  (`library/door_poses.rs`); server `door_colliders` instantiates parts in the flags' pose.
+- Key: per level (name, earlier same-named, all same-named), collider ordinal over kept colliders;
+  layer+shape must agree. 367 paired, 0 unpaired, 0 duplicate-name keys (PHYSICS.md § Door poses).
+- Staged bake out/physics-stage/deploy1/26139947/: .bin/.bv4/.trig/.root cmp-identical; .door
+  68396 B (installed 296). Main installs doorposes.json → out/truth/26139947/ and the .door.
+- Landed batch 104; its install broke 3 entries (batch 105), backups restored (.door = RSFDOR01).
+- Fix (e2): vanilla probe (truth doorsettle.json): a door restored Open keeps the pose
+  PostServerLoad's snap leaves after Door.InitializeNavGate (cache miss/hit per prefab); ported as
+  `door_colliders::{NavGateCache, Leaves, server_init}`, dump states loadedFirst/loadedCached.
+  Closed poses kept: door 1645's posed Closed leaf = vanilla's runtime bits exactly (rest is not).
+- Accepts (main), vanilla-exact leaf, ours' consumer diverges:
+  building-demolish-s1 / inventory-openlootpanel: door 1645 (door.hinged.industrial_a_c) leaf at
+  t≈1800000035.537: ours' `Door.DoSimpleUpgrade` IsVisible(3.0) passes on the exact closed bits
+  (rejects on rest bits, as vanilla), so the extra client_domugshot's cause falls to the scrap-heli
+  NoClip line (identical in both runs). inv5-beartrap-s31: metal_detector_source validate
+  raycasts/line_of_sight near the same leaf (missing cl_updatenearest).
+- Gap: Busy holds the target pose. Next: (c) Door.OnObjects + push boxes, then (d).
+
+## Doors c: Busy clips + push boxes
+- truth `doorpush` (DoorPushDump.cs/DoorPushTables.cs, `RSF_TRUTH_ONLY=doorpush`, 45 s of frames)
+  → doorclips.json (`truth::door_clips`, Busy = the animator state's length) + doorboxes.json
+  (`truth::door_boxes`, box poses by normalizedTime). Staged: out/truth-stage/deploy1/push/;
+  trial truth dirs out/truth-stage/deploy1/clips (A) and pushtruth (B). Main installs both json.
+- A (clips): 10 door entries pass (3 accepted ones need RSF_REGRESS_COLLIDERS = the staged .door).
+- B (push): rsf-deploy `doors::push`, server `base::door_push` + `door_env`; state on DoorState
+  (no new component/Invokes: archetype order). Vanilla vectors: data/vectors/Door.{OnObjects,
+  EnableVehiclePhysBoxes,DisableVehiclePhysBox,StopCheckingForBlockages}.jsonl (doorpush.txt).
+- Gaps: no world check of doorpush.txt yet (vanilla reverses d2 only; d1's driven car misses);
+  reverse-way clips reuse normal poses; contents per owner entity; SmallRamp no boxes.
+- Batch 114 fix: the e2 `.door` broke master's reader (unknown state 3/4) → load poses moved to
+  `colliders5.dorl` (RSFDLD01); readers skip unknown states. weaponmod 99→100 was e2's
+  NavGateCache resource + Leaves insert (spoil round robin moved), now `nav_gate_miss` + a
+  DoorState field. Re-staged bake out/physics-stage/deploy1/26139947: install `.door` AND `.dorl`
+  (.bin/.trig/.root/.bv4 unchanged). Master's binary on it: 4/4 pass, no ERROR.
 
 ## RoomOcclusionManager (doors queue d: write-up, not ported)
 Server-side interior occlusion. It partitions player bases into rooms bounded by building faces,
@@ -155,3 +193,24 @@ project: the partition solver, a group allocator and a subscription path beside 
   (Spawn before Load on load). ExactArrayPool.cs (exact sizes). NetworkWriteEx.cs (WriteObject
   encodings); Facepunch.Network NetWrite.cs:232-400, NetRead.cs:151-393.
 - SkullTrophy.cs:44-62 (network-only names), Item.cs:437 (GetName).
+
+## Doors d: stick bones + ReparentDisabledExplosives (fix-deploy2)
+- truth bones.json (BoneDump.cs) gains per-bone colliders (DoorPoseDump keys) + Door
+  closedRoot/busyRoot; staged out/truth-stage/deploy1/bones/. `physics:bake --bones` → `.bone`
+  (RSFBON01, library/part_bones.rs). Staged bake out/physics-stage/deploy2/26139947 = installed
+  files + colliders5.bone (.bin/.trig/.root cmp-identical; .door copied from installed).
+- Server: children::bone_id (hit collider → bone part by equal AABB), DoStick parents on it via
+  parenting::set_parent; base::door_reparent on Open|Busy changes (only the 3 garage doors have
+  root bones). Test: base_door_groups `a_hit_collider_names_its_bone`.
+- Regress 10 (explosive/door entries): identical installed vs staged, 10/10 (none sticks to a bone).
+- Vectors: tap `rsf.stick` (ScenarioStick.cs) + data/scenarios/stickbones.txt (C4 on a wood
+  door's hinge, a garage door's ClosedCollider; open, close) → data/vectors/server/stickbones.
+  Run on the staged bake: `RSF_VECTORS_COLLIDERS=out/physics-stage/deploy2/26139947/colliders5.bin`
+  (or the gate's RSF_REGRESS_COLLIDERS). FindBoneID 3 pass + S1; Reparent 2 pass + S1 + S2
+  (known.txt); DoStick skips (hadRB/rb*: Rigidbody props not modelled).
+- Loaded C4: `stick::server_init_loaded` (fuse + saved parent/bone), `explosive::save_disk` (freq).
+- Gaps: bone poses are bones.json rest poses: an open leaf's or animated slat's bone doesn't move
+  (S2: local pos after a reparent onto a slat differs); a hit on body/staged-mesh placements stays
+  `closest`; a pre door mid-animation loses Busy (S1); TimedExplosive.PostServerLoad re-stick
+  (TODO in stick.rs); no regress entry sticks to a bone (needs a botfarm session).
+- Install: bones.json → out/truth/26139947/, colliders5.bone beside colliders5.bin.

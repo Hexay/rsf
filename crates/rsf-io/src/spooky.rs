@@ -61,7 +61,7 @@ pub fn delayed_off(io: &mut Io, id: u64) {
 
 /// Every speaker's `PostServerLoad` (`UpdateInvokes` on the restored flags).
 pub fn post_server_load(io: &mut Io) {
-    let ids: Vec<u64> = io.nodes.values().filter(|n| matches!(n.kind, Kind::Spooky(_))).map(|n| n.id).collect();
+    let ids = io.nodes.ids_of(|k| matches!(k, Kind::Spooky(_)));
     for id in ids {
         update_invokes(io, id);
     }

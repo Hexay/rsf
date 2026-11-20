@@ -7,6 +7,7 @@
 pub mod brain;
 pub mod corpse;
 pub mod damage;
+pub mod disk_state;
 pub mod entity_zones;
 pub mod equip;
 pub mod navbuild;
@@ -14,8 +15,10 @@ pub mod pins;
 pub mod poses;
 pub mod scenario;
 pub mod sci2;
+pub mod shopkeeper;
 pub mod shots;
 pub mod spawn;
+pub mod talking;
 pub mod throws;
 pub mod weapon;
 

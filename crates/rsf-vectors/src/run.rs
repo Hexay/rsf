@@ -1,6 +1,6 @@
 //! Running a set of vectors against a [`Port`]: per-fn counts, the first failure of each fn.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
 use crate::check::{Outcome, Port, check};
@@ -74,13 +74,23 @@ pub fn load_dir(dir: &Path) -> Result<Vec<Vector>, String> {
     Ok(all)
 }
 
-/// `vectors` in the given order. `probed` = every fn named by a vector or a recorded callee.
+/// A vector's capture run: its `src` before `#`.
+fn run_of(v: &Vector) -> &str {
+    v.src.split_once('#').map_or(v.src.as_str(), |(r, _)| r)
+}
+
+/// `vectors` in the given order. `probed` = every fn named by a vector or a recorded callee of the
+/// same capture run (vanilla's probe set there: another run's fns were invisible to it).
 pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
-    let mut probed: HashSet<String> = vectors.iter().map(|v| v.f.clone()).collect();
-    probed.extend(vectors.iter().flat_map(|v| v.calls.iter().map(|c| c.f.clone())));
+    let mut probed: HashMap<&str, HashSet<String>> = HashMap::new();
+    for v in vectors {
+        let set = probed.entry(run_of(v)).or_default();
+        set.insert(v.f.clone());
+        set.extend(v.calls.iter().map(|c| c.f.clone()));
+    }
     let mut rep = Report::default();
     for v in vectors {
-        let out = check(port, v, &probed);
+        let out = check(port, v, &probed[run_of(v)]);
         let c = rep.per_fn.entry(v.f.clone()).or_default();
         match &out {
             Outcome::Pass => c.pass += 1,

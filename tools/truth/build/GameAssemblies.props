@@ -41,6 +41,8 @@
     <Reference Include="UnityEngine.TerrainPhysicsModule"><HintPath>$(RustManagedDir)\UnityEngine.TerrainPhysicsModule.dll</HintPath><Private>false</Private></Reference>
     <!-- NavMesh.GetSettingsByID for npcs.json's agentSettings. -->
     <Reference Include="UnityEngine.AIModule"><HintPath>$(RustManagedDir)\UnityEngine.AIModule.dll</HintPath><Private>false</Private></Reference>
+    <!-- Animator state info for doorpush.json's clip lengths. -->
+    <Reference Include="UnityEngine.AnimationModule"><HintPath>$(RustManagedDir)\UnityEngine.AnimationModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
 </Project>

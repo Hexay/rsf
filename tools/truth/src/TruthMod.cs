@@ -36,6 +36,7 @@ namespace Rsf.Truth
         }
 
         private static Out _watching;
+        private static Func<Out, bool> _tick = WatchDump.Tick;
         private static DateTime _started;
 
         private static void UpdatePostfix()
@@ -44,7 +45,7 @@ namespace Rsf.Truth
             {
                 try
                 {
-                    if (!WatchDump.Tick(_watching)) return;
+                    if (!_tick(_watching)) return;
                 }
                 catch (Exception ex) { _watching.Errors["watch"] = ex.ToString(); }
                 Finish(_watching);
@@ -111,6 +112,8 @@ namespace Rsf.Truth
             o.Run("shore", ShoreDump.Shore);
             o.Run("safezones", SafeZoneDump.SafeZones);
             o.Run("missions", MissionDump.Missions);
+            o.Run("conversations", ConversationDump.Conversations);
+            o.Run("vehiclespawners", VehicleSpawnerDump.Spawners);
             o.Run("unitymath", MathOracle.Dump);
             o.Run("unitymath_icalls", MathIcalls.Dump);
             o.Run("radiation", RadiationDump.Radiation);
@@ -143,12 +146,40 @@ namespace Rsf.Truth
             o.Run("gen2", Gen2Dump.Gen2);
             o.Run("bones", BoneDump.Bones);
             o.Run("doornav", DoorNavDump.DoorNav);
+            o.Run("doorposes", DoorPoseDump.DoorPoses);
+            o.Run("doorsettle", DoorSettleDump.Start);
+            o.Run("doorpush", DoorPushDump.Start);
             o.Run("modvol", ModVolDump.ModVol);
             o.Run("indnav", IndNavDump.IndNav);
             // Last: it spawns and kills every entity prefab.
             o.Run("children", ChildrenDump.Children);
             o.Run("translations", TranslateDump.Translations);
             o.Run("oracle", OracleRunner.Run);
+            // the door dumps read over frames: the watch (or, under Only, the manifest) waits for them
+            if (DoorSettleDump.Pending || DoorPushDump.Pending)
+            {
+                _tick = DoorDumpsThenWatch;
+                _watching = o;
+                return;
+            }
+            StartWatch(o);
+        }
+
+        private static bool DoorDumpsThenWatch(Out o)
+        {
+            var settled = !DoorSettleDump.Pending || DoorSettleDump.Tick(o);
+            var pushed = !DoorPushDump.Pending || DoorPushDump.Tick(o);
+            if (!settled || !pushed) return false;
+            if (Out.Only != null) return true;
+            // StartWatch either sets _watching (the watch ticks next) or finishes itself
+            _tick = WatchDump.Tick;
+            _watching = null;
+            StartWatch(o);
+            return false;
+        }
+
+        private static void StartWatch(Out o)
+        {
             if (Out.Only != null)
             {
                 Finish(o);
