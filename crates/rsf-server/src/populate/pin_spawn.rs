@@ -25,8 +25,15 @@ pub(super) fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usi
     };
     let mut placed = 0;
     for p in pins {
-        let Some((pop, pickup)) = placeable(world, &s, p) else { continue };
-        if world.resource::<NetIndex>().0.contains_key(&NetId(p.uid)) {
+        let taken = world.resource::<NetIndex>().0.contains_key(&NetId(p.uid));
+        let Some((pop, pickup)) = placeable(world, &s, p) else {
+            if !taken && super::pin_live::is_root(world, p) && super::pin_live::place_root(world, p) {
+                super::pin_live::place_children(world, p);
+                placed += 1;
+            }
+            continue;
+        };
+        if taken {
             tracing::warn!("pins: uid {} is taken; not placed", p.uid);
             continue;
         }
@@ -50,6 +57,7 @@ pub(super) fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usi
             if let Some(i) = pop {
                 s.handler.add_instance(i, p.prefab, position);
             }
+            super::pin_live::place_children(world, p);
             placed += 1;
         }
     }

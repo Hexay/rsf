@@ -125,7 +125,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let saved_combat = world.get::<Restored>(e).and_then(|r| r.0.base_combat.as_deref());
     let override_max = saved_combat.map(|c| c.max_health_override).filter(|&m| m > 0.0);
     let saved = saved_combat.map(|c| (c.health, c.state != 0));
-    let module_max = vehicle_module_max_health(world, prefab_id);
+    let module_max = vehicle_module_max_health(world, prefab_id).or_else(|| crate::truth::horse::record_max_health(world, prefab_id, world.get::<Restored>(e).and_then(|r| r.0.horse.as_deref())));
     let start = module_max.unwrap_or(start);
     let max = override_max.or(module_max).unwrap_or(start);
     let (health, dead) = saved.unwrap_or((start, false));

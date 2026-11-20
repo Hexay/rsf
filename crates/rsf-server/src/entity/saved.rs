@@ -53,14 +53,13 @@ const DEFERRED: &[(&str, &str)] = &[
     ("BasePlayer", "NPC players and bots: no AI (sleepers: persist)"),
     ("BaseNpc", "Gen1 animals: no AI"),
     ("BaseVehicle", "vehicles: no physics"),
-    ("HotAirBalloon", "physics"),
 ];
 const PARENT_DEFERRED: &str = "parent deferred";
 
-/// Lockstep restores balloons and horses too: an idle det run's invokes and ids need them; their
-/// motion (horses settle and wander) is not simulated.
-fn defer_reason(info: &PrefabInfo, lockstep: bool) -> Option<&'static str> {
-    if crate::vehicle::restorable(info) || crate::npc::restorable(info) || (lockstep && (info.is("HotAirBalloon") || info.is("RidableHorse"))) {
+/// Balloons and horses are restored too: their motion is not simulated but a replay pins it
+/// (`vehicle_tracks`), and their decay and save fields are ours (`clocks::horse::Target`).
+fn defer_reason(info: &PrefabInfo) -> Option<&'static str> {
+    if crate::vehicle::restorable(info) || crate::npc::restorable(info) || info.is("HotAirBalloon") || info.is("RidableHorse") {
         return None;
     }
     DEFERRED
@@ -110,8 +109,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
     world.insert_resource(chassis);
     let base = if records.is_empty() { 1024 } else { last };
     world.insert_resource(super::map_entities::MapEntityBase(base));
-    let lockstep = world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0);
-    let kept = kept_uids(&records, lockstep);
+    let kept = kept_uids(&records);
     let npcs: HashSet<u64> = records.iter().filter(|(_, info)| crate::npc::restorable(info)).map(|(e, _)| e.base_networkable.as_deref().map_or(0, |b| b.uid.0)).collect();
     let mut billboards = 0;
     for (e, info) in records {
@@ -126,7 +124,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
             *report.spawned.entry(info.type_name.clone()).or_default() += 1;
         } else {
             crate::persist::save_list::add_dormant(world, e);
-            let why = defer_reason(info, lockstep).unwrap_or(PARENT_DEFERRED);
+            let why = defer_reason(info).unwrap_or(PARENT_DEFERRED);
             report
                 .deferred
                 .entry(info.type_name.clone())
@@ -138,12 +136,12 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
 }
 
 /// Records whose type is simulated and whose parent chain is kept too.
-fn kept_uids(records: &[(&ProtoEntity, &PrefabInfo)], lockstep: bool) -> HashSet<u64> {
+fn kept_uids(records: &[(&ProtoEntity, &PrefabInfo)]) -> HashSet<u64> {
     let uid = |e: &ProtoEntity| e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
     let mut kept: HashSet<u64> = records
         .iter()
         .filter(|(e, info)| {
-            defer_reason(info, lockstep).is_none() || crate::persist::sleeper::is_sleeper_record(e, info)
+            defer_reason(info).is_none() || crate::persist::sleeper::is_sleeper_record(e, info)
         })
         .map(|(e, _)| uid(e))
         .collect();
