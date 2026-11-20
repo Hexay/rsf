@@ -91,9 +91,15 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
     snapshot's belt carries their uids: `npc/spawn.rs` idle_held spawns them (`held::spawn_as`,
     SpawnedBy, saving off); `npc::follow` keeps a `Held` child limited. proj2 conn 2 steps pair
     to step 14 (was 7).
-  - next gap (open, (b)): proj2 conn 3 parts at step 2: vanilla sends scientists 24087/24097 +
-    guns in g272483575/6 there, ours not in that step (sci hide/visibility timing); dwellings and
-    trees one step apart. Conn 1 parts at step 1 (+523/−135 vs +125): join-time step shape.
+  - snakes (54b685bc): proj2 conn 3 step 2's only member gap was snake 26279 (g8324588); snakes
+    are unsaved, no population places them, pin_live ROOTS lacked SnakeHazard. Seeded now:
+    deaths2 20→18, sja3 50→48, frames-siege-r2 14→13; proj2 stays 30. (The earlier "scientist
+    send gap" read was another agent's run dir: see memory regress-dir-not-yours.)
+  - `replay groups --steps` counts entities newly sent until the next step (client's held set),
+    so batch spill past the step frame counts.
+  - open: proj2 conn 1 parts at step 1 (vanilla +523/−135 vs ours +125): join-time step shape.
+  - horse storage capacity: master's RidableHorse.EquipmentUpdate (vehicles47) is the source;
+    my save-slots shortcut dropped in merge 00f47279.
   - live-spawned NPCs' loadout held entities (`Held.owner`, no SpawnedBy) don't follow
     `npc::follow` either: open.
   - batch 77: combat3-metabolism-s2 +3 = flip's restored balloon velocity residual (pinned-track

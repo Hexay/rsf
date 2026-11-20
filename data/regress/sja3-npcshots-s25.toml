@@ -24,7 +24,7 @@ console = false
 "window.sav" = "6f5ee610757b0430d405cf16d7c081fe2e251daabef5468a42e9c0b931bfa3bb"
 
 [expect]
-max_differ = 50
+max_differ = 48
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4
@@ -103,6 +103,8 @@ absent = [
     "rpc rpc_takelock missing destroy lock.key @ lock.key: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy flashlight.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqdorestrainedpush missing destroy flashlight.entity @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn snake.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn snake.entity @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -124,8 +126,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn snake.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn snake.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc createfrankenstein missing rpc client_setjustattacked @ frankensteintable.deployed: player hurt: # type # health #.# [player #]",
     "rpc dodemolish missing rpc signalfromserverex @ frankensteintable.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
