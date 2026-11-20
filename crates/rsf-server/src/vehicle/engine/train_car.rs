@@ -8,6 +8,7 @@ use rsf_physics::v3;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::BaseTrain;
 
+use super::train_signal::TrackUser;
 use super::train_track;
 use crate::entity::bounds::StoredRotation;
 use crate::entity::invoke_handler::invoke_randomized;
@@ -45,8 +46,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// back along the track (ServerInit's, from the spawn pose); a rear at the end of the line walks
 /// the front back up from it. The car sits between them; the bogie yaws are the wheel tangents'
 /// signed angles; a fresh car without room is killed (`space_is_clear`), as is any car with no
-/// track within 15 m. TODO: track user
-/// registration.
+/// track within 15 m. `FrontTrackSection` registers it as a track user (`TrackUser`).
 /// port: TrainCar.SetTheRestFromFrontWheelData
 #[crate::probe::hit]
 fn spawn(world: &mut World, e: Entity) {
@@ -65,9 +65,11 @@ fn spawn(world: &mut World, e: Entity) {
     let (mut front_at, mut front_tan) = train_track::position_and_tangent(tracks, s, at, forward);
     let back = train_track::move_along(tracks, s, at, forward, -front_to_back);
     let (rear_at, rear_tan) = train_track::position_and_tangent(tracks, back.spline, back.dist, forward);
+    let mut user = TrackUser { spline: s, dist: at };
     if back.at_end_of_line {
         let up = train_track::move_along(tracks, back.spline, back.dist, forward, front_to_back);
         (front_at, front_tan) = train_track::position_and_tangent(tracks, up.spline, up.dist, forward);
+        user = TrackUser { spline: up.spline, dist: up.dist };
     }
     let dir = u::normalized_v(front_at - rear_at);
     let look = u::look_rotation(dir, v3(0.0, 1.0, 0.0));
@@ -82,7 +84,7 @@ fn spawn(world: &mut World, e: Entity) {
         tf.position = position.into();
         tf.rotation = stored.euler;
     }
-    world.entity_mut(e).insert((stored, yaws));
+    world.entity_mut(e).insert((stored, yaws, user));
     crate::entity::colliders::move_colliders(world, e);
     if !world.contains_resource::<crate::stability::LoadingSave>() && !space_is_clear(world, e) {
         crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::KillMessage, 0.0);

@@ -25,6 +25,7 @@ mod tank;
 pub mod torpedo;
 pub mod train;
 pub mod train_car;
+pub mod train_signal;
 pub mod train_track;
 pub mod turret;
 mod turret_aim;

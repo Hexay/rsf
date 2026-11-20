@@ -160,7 +160,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::spawn_group::boat_ai::run_queue,
             )
                 .chain(),
-            (trees::send_pending_trees, crate::io::industrial::adaptor::run_sort_queue).chain(),
+            (trees::send_pending_trees, crate::io::industrial::adaptor::run_sort_queue, crate::vehicle::engine::train_signal::frame).chain(),
             (
                 crate::entity::holster::watch_holdables,
                 crate::populate::tick::mid_frame,

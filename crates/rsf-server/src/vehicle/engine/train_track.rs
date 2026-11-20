@@ -131,7 +131,7 @@ pub struct Moved {
 
 /// port: TrainTrackSpline.IsForward
 #[crate::probe::hit]
-fn is_forward(t: &TrainTracks, s: usize, asker_forward: Vec3, at: f32) -> bool {
+pub fn is_forward(t: &TrainTracks, s: usize, asker_forward: Vec3, at: f32) -> bool {
     let sp = &t.splines[s];
     let tan = point_and_tangent(&t.datas[sp.data], at).1;
     let w = u::rotate(sp.rotation, tan).mul_elem(sp.local_scale);
@@ -142,25 +142,43 @@ fn is_forward(t: &TrainTracks, s: usize, asker_forward: Vec3, at: f32) -> bool {
 /// default track selection and no preferred alternatives (a spawn's walk).
 #[crate::probe::hit]
 pub fn move_along(t: &TrainTracks, s: usize, prev_dist: f32, asker_forward: Vec3, moved: f32) -> Moved {
-    let fwd = is_forward(t, s, asker_forward, prev_dist);
-    walk(t, s, prev_dist, moved, fwd)
+    move_along_with(t, s, prev_dist, asker_forward, moved, &mut |_| {})
 }
 
-fn walk(t: &TrainTracks, s: usize, from: f32, max_move: f32, fwd: bool) -> Moved {
+/// `MoveResult` as a `MoveRequest.onSpline` sees it on one spline: the request's start, the
+/// projected end (the callback may pull it in), `totalDistMoved` before this spline.
+#[derive(Debug, Clone, Copy)]
+pub struct SplineStep {
+    pub spline: usize,
+    pub from: f32,
+    pub to: f32,
+    pub total: f32,
+    pub length: f32,
+}
+
+/// [`move_along`] with `MoveAlongSpline`'s `onSpline` callback, run on each spline walked.
+pub fn move_along_with(t: &TrainTracks, s: usize, prev_dist: f32, asker_forward: Vec3, moved: f32, on: &mut dyn FnMut(&mut SplineStep)) -> Moved {
+    let fwd = is_forward(t, s, asker_forward, prev_dist);
+    walk(t, s, prev_dist, moved, fwd, 0.0, on)
+}
+
+fn walk(t: &TrainTracks, s: usize, from: f32, max_move: f32, fwd: bool, total: f32, on: &mut dyn FnMut(&mut SplineStep)) -> Moved {
     let length = t.datas[t.splines[s].data].length;
-    let dist = if fwd { from + max_move } else { from - max_move };
+    let mut step = SplineStep { spline: s, from, to: if fwd { from + max_move } else { from - max_move }, total, length };
+    on(&mut step);
+    let dist = step.to;
     let sp = &t.splines[s];
     if dist < 0.0 {
         let Some(l) = select(&sp.prev, sp.straightest_prev) else { return Moved { spline: s, dist: 0.0, at_end_of_line: true } };
-        let rest = if fwd { dist } else { -dist };
+        let (rest, total) = (if fwd { dist } else { -dist }, total + from);
         let len = t.datas[t.splines[l.track].data].length;
-        return if l.reverse { walk(t, l.track, 0.0, rest, !fwd) } else { walk(t, l.track, len, rest, fwd) };
+        return if l.reverse { walk(t, l.track, 0.0, rest, !fwd, total, on) } else { walk(t, l.track, len, rest, fwd, total, on) };
     }
     if dist > length {
         let Some(l) = select(&sp.next, sp.straightest_next) else { return Moved { spline: s, dist: length, at_end_of_line: true } };
-        let rest = if fwd { dist - length } else { -(dist - length) };
+        let (rest, total) = (if fwd { dist - length } else { -(dist - length) }, total + (length - from));
         let len = t.datas[t.splines[l.track].data].length;
-        return if l.reverse { walk(t, l.track, len, rest, !fwd) } else { walk(t, l.track, 0.0, rest, fwd) };
+        return if l.reverse { walk(t, l.track, len, rest, !fwd, total, on) } else { walk(t, l.track, 0.0, rest, fwd, total, on) };
     }
     Moved { spline: s, dist, at_end_of_line: false }
 }

@@ -87,6 +87,8 @@ pub enum Invoke {
     ClearRecentDriver,
     /// `BaseCorpse.RemoveCorpse` (`combat::corpse`)
     RemoveCorpse,
+    /// `TrainSignal.RefreshLightState` off lockstep (`vehicle::engine::train_signal`)
+    TrainSignalRefresh,
 }
 
 impl Invoke {
