@@ -173,7 +173,7 @@ pub fn take(
     num
 }
 
-/// port: PlayerInventory.Take(collect, itemid, amount) — main, then belt, then wear.
+/// port: PlayerInventory.Take(List,Int32,Int32) — main, then belt, then wear.
 #[crate::probe::hit]
 pub fn player_take(
     c: &mut Containers,

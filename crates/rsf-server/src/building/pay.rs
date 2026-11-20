@@ -47,7 +47,7 @@ pub fn remove_item(world: &mut World, item: &Item) {
     crate::entity::associated::on_remove(world, item);
 }
 
-/// port: PlayerInventory.Take(collect, itemid, amount)
+/// port: PlayerInventory.Take(List,Int32,Int32)
 #[crate::probe::hit]
 pub fn take(world: &mut World, player: Entity, itemid: i32, amount: i32) -> Vec<Item> {
     let answer = crate::plugins::stack_hooks::take_split(
