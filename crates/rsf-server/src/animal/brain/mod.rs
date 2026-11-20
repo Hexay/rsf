@@ -196,9 +196,10 @@ fn attach(world: &mut World, ai: &mut Ai, animals: &[Entity]) {
     if !scan::attachable(world, ai, animals) {
         return;
     }
-    let fresh: Vec<Entity> = crate::entity::net_cached::with_query::<(Entity, &Networkable), Without<Brain>, _>(world, |q, w| {
+    // Gotcha: keep With<Networkable> a filter: a filter-only query walks archetypes by id, one reading &Networkable by hash
+    let fresh: Vec<Entity> = crate::entity::net_cached::with_query::<Entity, (With<Networkable>, Without<Brain>), _>(world, |q, w| {
         let prefabs = w.resource::<Prefabs>();
-        q.iter(w).filter(|(_, n)| prefabs.is_animal(n.prefab_id)).map(|(e, _)| e).collect()
+        q.iter(w).filter(|&e| w.get::<Networkable>(e).is_some_and(|n| prefabs.is_animal(n.prefab_id))).collect()
     });
     for e in fresh {
         if world.resource::<crate::config::ServerConfig>().ai.live
