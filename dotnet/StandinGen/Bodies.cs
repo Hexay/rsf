@@ -39,6 +39,23 @@ sealed class Bodies
         LoadInMemory = true,
     };
 
+    /// Load's result from `cacheDir` (BodyCache) when there, else Load's and stores it; whether it was a hit.
+    public static (Bodies, bool) LoadCached(string managed, IReadOnlyDictionary<string, List<string>> typesByAsm, int threads, string cacheDir)
+    {
+        var path = BodyCache.PathFor(cacheDir, managed, typesByAsm);
+        if (BodyCache.Read(path) is { } e)
+        {
+            var c = new Bodies { Failed = e.Failed };
+            foreach (var (k, v) in e.Inits) c.inits[k] = v;
+            foreach (var (k, v) in e.Bodies) c.bodies[k] = v;
+            foreach (var (k, v) in e.CtorInits) c.ctorInits[k] = v;
+            return (c, true);
+        }
+        var b = Load(managed, typesByAsm, threads);
+        BodyCache.Write(path, new(b.Failed, new(b.inits), new(b.bodies), new(b.ctorInits)));
+        return (b, false);
+    }
+
     /// Decompiles the given top-level types (Cecil full names) of each assembly with `threads` decompilers each.
     public static Bodies Load(string managed, IReadOnlyDictionary<string, List<string>> typesByAsm, int threads)
     {

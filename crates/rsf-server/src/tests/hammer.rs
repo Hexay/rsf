@@ -199,6 +199,7 @@ fn a_wall_turns_inside_its_window_and_not_after() {
 
 #[test]
 fn demolish_inside_the_window_gibs_and_is_refused_after() {
+    super::harness::steam_clients();
     let mut b = builder(0.0, 0.0, &[]);
     b.give_main("wood", 100);
     let fs = foundation(&mut b);

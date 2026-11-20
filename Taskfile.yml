@@ -50,27 +50,27 @@ tasks:
       - 'dotnet tools/modscan/bin/Release/net9.0/modscan.dll --managed {{.MANAGED}} --oxide out/modscan/ref/oxide --opj out/modscan/ref/Rust.opj --plugins {{.PLUGINS}} --harmony out/modscan/src/harmony --out {{.MODSCANOUT | default "out/modscan"}}/usage.json --tables {{.MODSCANOUT | default "out/modscan"}}/tables.md'
 
   modscan:load:
-    desc: 'load each out/modscan/src/oxide plugin into the plugin host (task plugins:build first) → out/modscan/load.md + load.json: load count, ranked blocking stand-in members (background: ~5 min)'
+    desc: 'load each out/modscan/src/oxide plugin into the plugin host (task plugins:build first) → out/modscan/load.md + load.json: load count, ranked blocking stand-in members; `-- -j N` children at once, default 6 (background: ~1 min top 50, ~9 min top 500)'
     cmds:
       - cargo build -j 4 -p rsf-plugins --bin plugin-load
       - 'target/debug/plugin-load --host {{.PLUGINHOST}} --plugins {{.PLUGINS}} --out {{.LOADOUT | default "out/modscan"}} {{.CLI_ARGS}}'
 
   plugins:soak:
-    desc: 'rsf-server with the plugins that load clean (LOAD=load.json of modscan:load) + bots playing a few minutes → out/plugins-soak/soak.md: plugin errors grouped by cause (background: ~8 min; docs/server/PLUGINS-SOAK.md)'
+    desc: 'rsf-server with the plugins that load clean (LOAD=load.json of modscan:load) + bots playing a few minutes → out/plugins-soak/soak.md: plugin errors grouped by cause (background: ~5 min; `-- --once` one scripted pass, ~2 min; docs/server/PLUGINS-SOAK.md)'
     cmds:
       - cargo build -j 4 --profile sim -p rsf-server -p rsf-client
       - cargo build -j 4 -p rsf-plugins --bin plugin-load
       - 'target/debug/plugin-load soak --host {{.PLUGINHOST}} --plugins {{.PLUGINS}} --load {{.LOAD | default "out/modscan/load.json"}} --out {{.SOAKOUT | default "out/plugins-soak"}} {{.CLI_ARGS}}'
 
   standin:
-    desc: 'signatures-only stand-in of the game managed API → out/standin/<build>/Assembly-CSharp.dll + report.txt (dotnet/StandinGen; impls dotnet/Standin/Impl)'
+    desc: 'signatures-only stand-in of the game managed API → out/standin/<build>/Assembly-CSharp.dll + report.txt (dotnet/StandinGen; impls dotnet/Standin/Impl; decompile cached in out/standin-cache)'
     vars:
       MANAGED: '{{.MANAGED | default (printf "/srv/agents/work/rust-builds/%s/RustDedicated_Data/Managed" .PROTO_BUILD)}}'
     cmds:
       # Impl files reference Oxide.Core (BasePlayer.IPlayer); Oxide.Core does not depend on the stand-in.
       - dotnet build dotnet/oxide/Oxide.Core/Oxide.Core.csproj -c Release -nologo -v q -m:2 -o out/plugins/oxide-core-ref
       - dotnet build dotnet/StandinGen/StandinGen.csproj -c Release -nologo -v q -m:2
-      - 'dotnet dotnet/StandinGen/bin/Release/net9.0/standingen.dll --managed {{.MANAGED}} --impl dotnet/Standin/Impl --out {{.STANDIN}} --ref out/plugins/oxide-core-ref/Oxide.Core.dll --ref out/plugins/oxide-core-ref/Oxide.Common.dll'
+      - 'dotnet dotnet/StandinGen/bin/Release/net9.0/standingen.dll --managed {{.MANAGED}} --impl dotnet/Standin/Impl --out {{.STANDIN}} --ref out/plugins/oxide-core-ref/Oxide.Core.dll --ref out/plugins/oxide-core-ref/Oxide.Common.dll --cache out/standin-cache'
 
   plugins:build:
     desc: 'Oxide plugin host → out/plugins/<build>/ (RsfHost + Oxide from out/oxide-src + stand-in; docs/server/PLUGINS.md); +rsf.plugins needs it'
@@ -237,11 +237,11 @@ tasks:
 
   io:world:
     desc: 'IO world check: the electricity scenario on ours vs a deterministic vanilla run''s end state (out/io-world2; docs/net/PROBES.md § World check)'
-    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim io_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --lib io_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   events:world:
     desc: 'Events world check: the airdrop scenario on ours vs vanilla''s out/vectors/airdrop run (docs/server/EVENTS.md)'
-    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim event_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --lib event_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   npc:world:
     desc: 'NPC world check: data/scenarios/npc-combat.txt with live brains vs vanilla''s out/vectors/npcw1 run (docs/server/NPCS.md § Live brains)'

@@ -61,17 +61,28 @@ pub fn toggle_play(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: BoomBox.ServerTogglePlay(bool) — `On`, and `DeductCondition` every second while on.
+/// port: BoomBox.ServerTogglePlay(bool) — `On`, and `DeductCondition` every second while on. A
+/// deployed box's `On` and outputs are the IO graph's (`rsf_io::device::media::box_toggle_play`).
 #[crate::probe::hit]
 pub fn set_playing(world: &mut World, e: Entity, play: bool) {
+    if let Some(id) = crate::io::node_id(world, e) {
+        crate::io::with_io(world, |io| rsf_io::device::media::box_toggle_play(io, id, play));
+        return;
+    }
     if ctx::has(world, e, ON) == play {
         return;
     }
     ctx::set(world, e, ON, play);
+    condition_clock(world, e, play);
+}
+
+/// `DeductCondition` every second while a box plays (`ServerTogglePlay`'s invoke part).
+pub fn condition_clock(world: &mut World, e: Entity, play: bool) {
     let t = timer(Timer::BoomBoxCondition);
-    if play && !ctx::is_invoking(world, e, t) {
+    let invoking = ctx::is_invoking(world, e, t);
+    if play && !invoking && BOOMBOX_CONDITION_LOSS > 0.0 {
         ctx::invoke(world, e, t, 1.0);
-    } else if !play {
+    } else if invoking {
         ctx::cancel(world, e, t);
     }
 }

@@ -26,6 +26,8 @@ namespace Rsf.Tap
         private static bool _done, _passive;
 
         public static bool Armed => _out != null;
+        /// Armed and the start frame not reached yet (RSF_DET_NAVWAIT can hold it past server start).
+        public static bool Waiting => _out != null && _startFrame < 0;
 
         public static void Arm(Harmony harmony, string dir)
         {
@@ -62,8 +64,8 @@ namespace Rsf.Tap
             _harmony = null;
             // asset loading draws per frame, and its frame count follows the disk
             Random.InitState(DetClock.Seed);
-            DetClock.Arm(h);
-            WorkQueues.Arm(h);
+            if (!Off("clock")) DetClock.Arm(h);
+            if (!Off("queues")) WorkQueues.Arm(h);
             RandCensus.Arm(h, _dir);
             InvokeLog.Arm(h, _dir);
             InvokeRegLog.Arm(h, _dir);
@@ -75,14 +77,12 @@ namespace Rsf.Tap
             StackProbe.Arm(h, _dir);
             SpawnLog.Arm(h, _dir);
             InputLock.Arm(h, _dir);
-            // RustNav builds tiles on a background thread; which are ready at a frame follows wall time
-            var sync = new HarmonyMethod(typeof(DetMode), nameof(SyncPrefix));
-            var nav = typeof(Rust.Ai.Gen2.Nav.RustNavigation);
-            foreach (var m in new[] { "RebuildDefaultNavmesh", "Load", "RebuildTilesInBounds" })
-                h.Patch(AccessTools.Method(nav, m), prefix: sync);
+            if (!Off("nav")) DetNav.Arm(h);
         }
 
-        private static void SyncPrefix(ref bool synchronous) => synchronous = true;
+        /// RSF_DET_OFF=&lt;comma list&gt; (clock, queues, nav, hash): cost bisection only, outputs not deterministic.
+        private static readonly string[] OffList = (Environment.GetEnvironmentVariable("RSF_DET_OFF") ?? "").Split(',');
+        internal static bool Off(string part) => Array.IndexOf(OffList, part) >= 0;
 
         /// ServerMgr.Update's postfix, every frame.
         public static void Frame()
@@ -95,6 +95,7 @@ namespace Rsf.Tap
                 if (_fps > 0) Application.targetFrameRate = _fps;
                 if (!_passive)
                 {
+                    DetNavDefer.OnStart();
                     DetClock.StartFrame = _startFrame;
                     Time.timeScale = 1f;
                     if (Time.maximumDeltaTime < DetClock.Step) Time.maximumDeltaTime = (float)DetClock.Step;
@@ -108,10 +109,11 @@ namespace Rsf.Tap
                 .Append(",\"dt\":").Append(Bits(Time.deltaTime)).Append(",\"ft\":").Append(Bits(Time.fixedTime)).Append(",\"s\":").Append(RandTap.Ints(Random.state))
                 .Append(",\"n\":").Append(BaseNetworkable.serverEntities.Count)
                 .Append(",\"uid\":").Append(Commands.Server()?.GetLastUIDGiven() ?? 0);
-            if (_hashEvery > 0 && f % _hashEvery == 0) sb.Append(",\"h\":\"").Append(EntityHash().ToString("x16")).Append('"');
+            if (_hashEvery > 0 && f % _hashEvery == 0 && !Off("hash")) sb.Append(",\"h\":\"").Append(EntityHash().ToString("x16")).Append('"');
             _out.WriteLine(sb.Append('}').ToString());
             if (f == 0 && Environment.GetEnvironmentVariable("RSF_DET_START_SAVE") == "1") SaveTo("det-start.sav");
             if (f == 0 && Environment.GetEnvironmentVariable("RSF_TAP_NAV") == "1") NavTileTap.SaveStart(_dir);
+            if (f == 0) DetNav.SaveCache(_dir);
             // the navmesh once the start's dwellings and dungeons built their tiles (world checks load it)
             if (Environment.GetEnvironmentVariable("RSF_TAP_NAVSAVE") is string at && f.ToString() == at) NavTileTap.SaveStart(_dir);
             if (f == 0 || f >= _frames) Dump(f);
@@ -155,6 +157,7 @@ namespace Rsf.Tap
         private static void Finish(int f)
         {
             _done = true;
+            DetNavDefer.Summary("frames");
             var t0 = Time.realtimeSinceStartup;
             var ok = SaveTo("det-end.sav");
             _out.Dispose();

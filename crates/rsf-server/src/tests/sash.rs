@@ -21,7 +21,7 @@ fn own_flags(out: &[crate::net::NetCommand]) -> Vec<i32> {
     packets(out, 1)
         .into_iter()
         .filter_map(|p| match p {
-            rsf_net::Packet::Entities(e) => e.entity.base_player.filter(|b| b.userid == 7).map(|b| b.player_flags),
+            rsf_net::Packet::Entities(e) => e.entity.base_player.filter(|b| b.userid == super::harness::client(7)).map(|b| b.player_flags),
             _ => None,
         })
         .collect()
@@ -29,6 +29,7 @@ fn own_flags(out: &[crate::net::NetCommand]) -> Vec<i32> {
 
 #[test]
 fn a_hostile_weapon_shows_the_sash_with_an_update() {
+    super::harness::steam_clients();
     let mut f = Fight::with(content());
     f.h.advance(NET);
     give(&mut f.h, 1, BOX, 1);

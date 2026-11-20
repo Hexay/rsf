@@ -110,12 +110,17 @@ pub fn ff_update_state(io: &mut Io, id: u64) {
     })
 }
 
+/// port: ElectricalDFlipFlop.DetectShortCircuit — two outputs loop back to the cell.
+fn detect_short_circuit(io: &mut Io, id: u64) -> bool {
+    let depth = io.conv.backtracking;
+    (0..io.n(id).outputs.len()).filter(|&i| outputs_connected_to(io, id, id, depth, i as i32)).take(2).count() >= 2
+}
+
 /// port: ElectricalDFlipFlop.UpdateFromInput — set/reset/toggle on inputs 1–3; two outputs
 /// looping back to it short the cell (Reserved7, inputs read as 0).
 pub fn ff_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
     traced(io, "ElectricalDFlipFlop.UpdateFromInput", Some(id), args(amount, slot), |io| {
-        let depth = io.conv.backtracking;
-        let short = (0..io.n(id).outputs.len()).filter(|&i| outputs_connected_to(io, id, id, depth, i as i32)).take(2).count() >= 2;
+        let short = detect_short_circuit(io, id);
         io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED7, short));
         let amount = if short && amount > 0 { 0 } else { amount };
         let changed = match slot {

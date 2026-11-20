@@ -15,7 +15,7 @@ pub struct ContainerIo {
 
 /// `is IIndustrialStorage` among the classes with industrial slots.
 pub fn is_storage(k: &Kind) -> bool {
-    matches!(k, Kind::Crafter | Kind::StorageAdaptor { .. })
+    matches!(k, Kind::Crafter | Kind::StorageAdaptor { .. } | Kind::Hopper)
 }
 
 /// port: IOEntity.FindContainerSource

@@ -232,7 +232,9 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `rsf.call <tag> <Method> [args]`, `rsf.set`; lines `<frame> <command>`, `RSF_SCENARIO`), then
   `replay vectors <probe.jsonl> --out data/vectors --cap N --per-shape K` (crates/rsf-vectors)
   pairs calls with their direct probed callees, stores post as a diff against pre and keeps ≤ K
-  vectors per outcome shape (this type, written fields, ret, callees), ≤ N per fn.
+  vectors per outcome shape (this type, written fields, ret, callees), ≤ N per fn. The det boot
+  loads `<save>.navmesh` when its `.key` matches (the first boot writes it); boot and frame costs:
+  research/determinism-spike.md § Cost.
 - Check: a crate implements `rsf_vectors::check::Port` (build state from `pre`, run the port, report
   nodes/statics/invokes/rng/ret and its traced direct calls); `check::run_dir` compares bit for bit:
   every field vanilla wrote, nothing it kept, same statics, invokes, RNG state, return and callee

@@ -24,11 +24,11 @@ console = false
 "window.sav" = "135d4e38e91a3d10eac489c881c9b71bbaafcb032428086c2c6fcc7e5a59f253"
 
 [expect]
-max_differ = 32
+max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 113
+max_state_diffs = 112
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy huntingtrophysmall.deployed @ -: -",
@@ -119,22 +119,23 @@ absent = [
     "rpc engineswitch missing update @ hotairballoon: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "rpc server_requestopenpanel extra effect fleshbloodimpact @ rfbroadcaster: player hurt: # type # health #.# [player #]",
+    "rpc doimmediatedemolish extra destroy bear @ hab_storage: -",
+    "ConsoleCommand extra destroy lock.code @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: -",
-    "ConsoleCommand extra destroy lock.code @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "ConsoleCommand extra rpc updateloot @ -: RPC_WantsMount: BallistaGun.HasGround / IsSeatClipping",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
     "ConsoleCommand missing destroy chair.deployed @ -: -",
     "ConsoleCommand missing destroy chair.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc cleararea missing update @ boatbuildingstation.deployed: -",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
-    "rpc doimmediatedemolish extra destroy bear @ hab_storage: -",
     "rpc moveitem extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc requestanimalstats extra update @ lamb: -",
     "rpc requestanimalstats extra update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_lead extra update @ lamb: -",
@@ -144,7 +145,6 @@ causes = [
     "rpc rpc_pickupstart extra update @ lamb: -",
     "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
     "rpc rpc_pump missing update @ waterwellstatic: -",
-    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",

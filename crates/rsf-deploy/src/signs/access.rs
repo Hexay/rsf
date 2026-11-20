@@ -21,8 +21,10 @@ fn held_check(s: &Sign, p: &Player) -> bool {
     s.required_held.is_none_or(|need| p.held_item == Some(need))
 }
 
-/// port: Signage.CanUpdateSign / CarvablePumpkin.CanUpdateSign / PhotoFrame.CanUpdateSign —
-/// Signage's admin pass is gated by `AdminsCanAlwaysUpdateSigns` and it also checks the held item
+/// port: Signage.CanUpdateSign
+/// port: CarvablePumpkin.CanUpdateSign
+/// port: PhotoFrame.CanUpdateSign
+/// — Signage's admin pass is gated by `AdminsCanAlwaysUpdateSigns` and it also checks the held item
 /// and a rentable shop parent.
 pub fn can_update_sign(env: &mut dyn Env, s: &Sign, p: &Player, admins_always: bool) -> bool {
     traced(env, &fn_name(s, "CanUpdateSign"), s.id, &player_arg(p), |env| {
@@ -58,8 +60,10 @@ fn update_check(env: &mut dyn Env, s: &Sign, p: &Player, admins_always: bool) ->
     }
 }
 
-/// port: Signage.CanUnlockSign / CarvablePumpkin.CanUnlockSign / PhotoFrame.CanUnlockSign —
-/// Signage's `Reserved3` (`BlockUnlocking`) keeps it locked.
+/// port: Signage.CanUnlockSign
+/// port: CarvablePumpkin.CanUnlockSign
+/// port: PhotoFrame.CanUnlockSign
+/// — Signage's `Reserved3` (`BlockUnlocking`) keeps it locked.
 pub fn can_unlock_sign(env: &mut dyn Env, s: &Sign, p: &Player, admins_always: bool) -> bool {
     traced(env, &fn_name(s, "CanUnlockSign"), s.id, &player_arg(p), |env| {
         if !s.locked() {
@@ -72,7 +76,9 @@ pub fn can_unlock_sign(env: &mut dyn Env, s: &Sign, p: &Player, admins_always: b
     })
 }
 
-/// port: Signage.CanLockSign / CarvablePumpkin.CanLockSign / PhotoFrame.CanLockSign
+/// port: Signage.CanLockSign
+/// port: CarvablePumpkin.CanLockSign
+/// port: PhotoFrame.CanLockSign
 pub fn can_lock_sign(env: &mut dyn Env, s: &Sign, p: &Player, admins_always: bool) -> bool {
     traced(env, &fn_name(s, "CanLockSign"), s.id, &player_arg(p), |env| {
         if s.locked() || (s.class == Class::Signage && !held_check(s, p)) {

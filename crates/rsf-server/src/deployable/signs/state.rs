@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_deploy::env::Env;
-use rsf_deploy::signs::{self, Class, Lights, Sign};
+use rsf_deploy::signs::{self, Class, Frame, Lights, Sign};
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 use rsf_proto::generated::unityengine::Color;
 
@@ -44,15 +44,13 @@ fn color(c: &Color) -> [f32; 4] {
     [c.r, c.g, c.b, c.a]
 }
 
-/// port: Signage.Load / CarvablePumpkin.Load / PhotoFrame.Load / NeonSign.Load (a restored record).
+/// port: Signage.Load
+/// port: CarvablePumpkin.Load
+/// port: PhotoFrame.Load
+/// port: NeonSign.Load
+/// — a restored record's messages; its sync vars (`AutoLoadSyncVars`) are [`current`]'s.
 #[crate::probe::hit]
 fn load(world: &World, s: &mut Sign, msg: &ProtoEntity) {
-    // AutoLoadSyncVars: EaselId is var 0, the first 8 bytes (u64 LE)
-    if matches!(s.class, Class::Signage | Class::PhotoFrame)
-        && let Some(b) = msg.base_entity.as_deref().and_then(|b| b.sync_vars.as_deref()).and_then(|v| v.get(..8))
-    {
-        s.easel_id = b.iter().rev().fold(0, |acc, &x| acc << 8 | u64::from(x));
-    }
     if let Some(m) = msg.sign.as_deref() {
         signs::load_sign(&mut WorldEnv(world), s, &m.image_ids, m.imageid, &m.edit_history);
     }
@@ -83,9 +81,8 @@ pub fn current(world: &World, e: Entity) -> Option<Sign> {
             let info = ctx::prefab(world, e)?;
             let count = info.fields.base.paintable_sources.unwrap_or(0);
             let mut s = Sign::new(ctx::net_id(world, e), class, count, info.is("NeonSign"));
-            if class.has_slots() {
-                signs::ensure_initialized(&mut WorldEnv(world), &mut s);
-            }
+            s.frame = Frame::of(info.chain.iter().map(String::as_str));
+            signs::server_init(&mut WorldEnv(world), &mut s);
             if let Some(r) = world.get::<Restored>(e) {
                 load(world, &mut s, &r.0);
             }
@@ -94,6 +91,8 @@ pub fn current(world: &World, e: Entity) -> Option<Sign> {
     };
     s.flags = ctx::flags(world, e);
     s.owner_id = access::owner(world, e);
+    let vars = world.get::<Restored>(e).and_then(|r| r.0.base_entity.as_deref()?.sync_vars.as_deref());
+    super::sync::read_vars(&mut WorldEnv(world), &mut s, vars);
     Some(s)
 }
 

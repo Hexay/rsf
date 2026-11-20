@@ -23,11 +23,11 @@ console = false
 "window.sav" = "50ddefa5674db2bbdc315c209660a510e99d3e2a561c7ff5a9da1fa6959a2a36"
 
 [expect]
-max_differ = 43
+max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 181
+max_state_diffs = 166
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing console echo @ -: -",
@@ -120,48 +120,50 @@ absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc toggledisplaymode missing update @ counter: PowerCounter.ToggleDisplayMode: IsVisible(#.#)",
+    "ConsoleCommand missing spawn telephone.deployed @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn weaponrack_wide.deployed @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc doimmediatedemolish missing destroy telephone.deployed @ telephone.deployed: -",
+    "rpc loadweaponammo extra spawn 2module_camper @ weaponrack_wide.deployed: RPC #: IsActiveItem failed",
+    "rpc onprojectilericochet missing spawn 2module_camper @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc reqtakeall missing update @ weaponrack_wide.deployed: -",
+    "rpc serverhangup missing spawn lock.code.a.pilot @ telephone.deployed: -",
+    "rpc sv_drink extra spawn mortarpattern @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+    "ConsoleCommand missing destroy lock.code.a.pilot @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
+    "rpc dodemolish missing destroy pistol_revolver.entity @ locker.deployed: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing destroy lock.code.a.pilot @ -: -",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_openlocker missing destroy pistol_revolver.entity @ 2module_camper: player hurt: # type # health # [player #]",
+    "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
+    "rpc server_notifywoundedclose missing destroy pistol_revolver.entity @ door.hinged.industrial_a_c: Door.Server_NotifyWoundedClose: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
     "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy chicken @ -: -",
     "ConsoleCommand missing destroy handcuffs.entity @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing destroy lock.code.a.pilot @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn item_drop @ -: -",
     "ConsoleCommand missing spawn item_drop @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn item_drop @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing spawn mortarpattern @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing spawn telephone.deployed @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing spawn weaponrack_wide.deployed @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc dodemolish missing destroy pistol_revolver.entity @ locker.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ cupboard.tool.deployed: -",
-    "rpc doimmediatedemolish missing destroy telephone.deployed @ telephone.deployed: -",
     "rpc itemcmd extra destroy chicken @ -: -",
-    "rpc loadweaponammo extra spawn 2module_camper @ weaponrack_wide.deployed: RPC #: IsActiveItem failed",
     "rpc milkcow extra update @ calfmale: -",
     "rpc milkcow extra update @ cow: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
-    "rpc moveitem missing destroy lock.code.a.pilot @ -: -",
-    "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
-    "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc onprojectilericochet missing spawn 2module_camper @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc removeselfauthorize missing update @ cupboard.tool.deployed: -",
-    "rpc reqtakeall missing update @ weaponrack_wide.deployed: -",
     "rpc rpc_lead extra destroy chicken @ cow: -",
-    "rpc rpc_openlocker missing destroy pistol_revolver.entity @ 2module_camper: player hurt: # type # health # [player #]",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ cupboard.tool.deployed: -",
     "rpc rpc_pickupstart extra update @ cow: -",
     "rpc rpc_reqforceswapseat missing rpc client_setjustattacked @ player: -",
-    "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
-    "rpc server_notifywoundedclose missing destroy pistol_revolver.entity @ door.hinged.industrial_a_c: Door.Server_NotifyWoundedClose: IsVisible(#.#)",
     "rpc server_requestdata extra rpc client_receiveadditionaldata @ timer: -",
-    "rpc serverhangup missing spawn lock.code.a.pilot @ telephone.deployed: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
-    "rpc sv_drink extra spawn mortarpattern @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+    "rpc sv_drink extra destroy door.double.hinged.bardoors @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "rpc sv_requestfile extra update @ cow: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 accepted = [

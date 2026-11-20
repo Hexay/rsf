@@ -143,6 +143,8 @@ pub fn frame(world: &mut World) {
     if std::mem::take(&mut p.initialize) {
         fx = std::mem::take(&mut p.queued);
         fx.extend(with_host(world, PluginHost::server_initialized));
+        // plugin-load soak --once waits for this exact text (soak::INITIALIZED)
+        tracing::info!("plugins: OnServerInitialized called");
     }
     hooks::flush_spawned(world);
     item_hooks::fire_container_moves(world);

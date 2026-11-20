@@ -23,7 +23,7 @@ console = false
 "window.sav" = "2e9a66c80806cdab7f94b7310bbb4635c95a633958ea88c3c844d73052446739"
 
 [expect]
-max_differ = 28
+max_differ = 29
 max_unmapped = 3
 max_kicked = 1
 max_unequal_probes = 736
@@ -135,6 +135,7 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: ClanManager.Server_UpdateRole: CallsPerSecond(#)",
     "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc locksign extra update @ reactivetarget_deployed: -",
@@ -160,4 +161,5 @@ accepted = [
     "spawn: ServerInit enables the player collider and RefreshColliderSize/metabolism draw as vanilla; one more action differs (MoveItem: no item after the fire hurt), not yet root-caused — let through: differ 34>33; cause back: rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
     "IO snapshots now carry ioEntity; one MoveItem's item uid is translated before the replay learns it (MoveItem: no item), end save identical to master's and same final idmap — let through: differ 34>33; cause back: rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
     "frame batching: same-frame actions share one ours_t and re-pair probes; differ 33->31, 2 causes gone — let through: probes≠ 750>736",
+    "vehicles47 per-frame group invoke: conn 14 pinned own switch Ready+349 ms (tap Ready+357, 16 Hz pass +403); vanilla's re-spawns of 2 players after its switch are missing in ours (subscription content, pre-existing) — let through: differ 29>28",
 ]

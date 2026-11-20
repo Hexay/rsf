@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5269412580d2e229705b6ceb00d89758941d3c99db9008ed3692cc53c2c9fa2b"
 
 [expect]
-max_differ = 27
+max_differ = 24
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
@@ -36,9 +36,11 @@ absent = [
     "rpc onprojectileupdate missing rpc client_recievelocalrelationships @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc trycreateteam missing destroy player @ creosote_bush_a: BasePlayer.Server_RemovePointOfInterest: CallsPerSecond(#)",
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra spawn foundation @ -: BasePlayer.OnPlayerReported: CallsPerSecond(#)",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy panther @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy stag @ -: AntiHack ProjectileHack: Not throwable (rock.entity)",
@@ -55,8 +57,6 @@ causes = [
     "rpc itemcmd missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc itemcmd missing spawn ridablehorse @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
-    "rpc moveitem extra spawn foundation @ -: BasePlayer.OnPlayerReported: CallsPerSecond(#)",
-    "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc onplayerreported missing rpc client_receiveteaminfo @ -: -",
     "rpc reqlighttoggleentity extra destroy polarbear @ -: -",
     "rpc server_clearpointsofinterest extra rpc client_receiveteaminfo @ -: -",

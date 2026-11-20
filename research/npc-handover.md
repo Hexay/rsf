@@ -823,6 +823,27 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc55 (in progress; base origin/master 5fc3d7f2)
+
+- Loop: `tmp-npc55/fresh.sh <name>` = build + `tmp-npc53/ours-fresh.sh out/npc55/<name> 20 +rsf.pins
+  out/npc53/bootpins3.json` + `replay spawndiff out/npc53/vfresh` → `out/npc55/<name>.diff`.
+- Goal 1, 2037 divesite: vanilla's spawn inside SubFill draws from the same global stream
+  (JunkPile.ServerInit StartTimeout, Spawn's Invoke(KillIfOnSleepingBag, 4, 2), SpawnGroup.Awake
+  LocalClock, TreeEntity.ServerInit, tree addition). Ours drew them on their own sites, and the
+  initial fill skipped `junk::spawned` (install did it later, with no draws). Fix:
+  `rand::with_nested(SUB_FILL)` around the fill's spawn: a draw of a site the recording lacks
+  comes from the open SubFill call (recorded nested sites, e.g. loot, still replay their own).
+  `junk::spawned` runs in the initial fill too (`Started` marker; install skips those).
+  JunkPileWater.Spawn's water-surface y ported (`junk::spawn_position`). Result: **1025–2555**
+  (9dd5c8fa). Next: 2556 pedalbike, the vehicle convar populations (pedalbike, rowboat, 2 horses,
+  3 modular cars, HAB), then halloweenportalentry (2642: HalloweenDungeon → minedungeon → exit
+  portal), scarecrow, 35 metal detector sources, animals.
+- Guard (filtered regress, `tools/replay-at.sh f0ed5a1e`): ai7-roam, combat-kill-s3, ballista-r2,
+  join-metab-alive, clocks-s5, vehicles3-deepsea, spawns-unsaved-s4, netids-spawnpins-s15 all pass
+  (clocks-s5 385 state≠ as before).
+- Not on the id stream: DiveSiteBuoy.ServerInit's UpdateMovement (buoy y to the wave surface;
+  ours keeps the prefab's -513 m local offset).
+
 ## fix-npc54 (not gated; ungated push; base fix-npc53, origin/master 881f30de merged)
 
 - Goal 0 (npc53's wave, 6 save-loading windows worse): `range_after_recorded`'s cursor

@@ -2,8 +2,11 @@
 //! plane-major `(plane * res + z) * res + x` (`TerrainMap.FromByteArray` is a raw copy), and the
 //! resolution (`alphamapResolution`) is recovered from the byte length.
 
+mod axis;
+
 use rsf_map::biome_planes;
 
+pub use axis::Axis;
 use crate::Error;
 
 /// `TerrainBiomeMap.num`: `TerrainBiome.COUNT`. A pre-jungle 4-plane layer leaves plane 4 zero.
@@ -201,17 +204,7 @@ impl SplatMap {
     /// port: TerrainSplatMap.GetSplat(float,float,int) — bilinear over texel corners (`res - 1`).
     #[crate::probe::hit]
     pub fn splat(&self, norm_x: f32, norm_z: f32, mask: i32) -> f32 {
-        let last = self.res - 1;
-        let fx = norm_x * last as f32;
-        let fz = norm_z * last as f32;
-        let x0 = (fx as i32).clamp(0, last as i32) as usize;
-        let z0 = (fz as i32).clamp(0, last as i32) as usize;
-        let (x1, z1) = ((x0 + 1).min(last), (z0 + 1).min(last));
-        let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t.clamp(0.0, 1.0);
-        let tx = fx - x0 as f32;
-        let a = lerp(self.splat_at(x0, z0, mask), self.splat_at(x1, z0, mask), tx);
-        let b = lerp(self.splat_at(x0, z1, mask), self.splat_at(x1, z1, mask), tx);
-        lerp(a, b, fz - z0 as f32)
+        self.splat_axes(self.axis(norm_x), self.axis(norm_z), mask)
     }
 
     /// port: TerrainSplatMap.GetSplatMaxIndex(int,int,int)

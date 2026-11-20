@@ -23,7 +23,7 @@ use crate::weapons::world_object::Parented;
 pub struct BonePose(pub Pose);
 
 /// port: BaseEntity.SetParent(entity, boneID, worldPositionStays, sendImmediate) — a bone is the
-/// parent's own transform (bone poses are not known here); no `OnParentChanging` overrides, and
+/// parent's own transform (bone poses are not known here); `OnParentChanging`: Hopper's only, and
 /// children's own updates are not resent.
 #[crate::probe::hit]
 pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u32, world_stays: bool, send_immediate: bool) {
@@ -32,6 +32,7 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
     }
     let Some((pos, rot)) = pose(world, e) else { return };
     let old = world.get::<Parented>(e).copied();
+    crate::io::industrial::hopper::on_parent_changing(world, e, parent);
     // Without worldPositionStays the local pose is kept: the old local one, or the world pose of a root.
     let (lp, lr) = match old {
         Some(o) if !world_stays => (o.local_pos, o.local_rot),
