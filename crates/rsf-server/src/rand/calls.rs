@@ -48,8 +48,11 @@ fn nested<R>(world: &mut World, site: &str, at: &Location, pin: impl FnOnce(&mut
     if d.sites.contains_key(site) && site != outer {
         return None;
     }
-    if d.sites.get(outer)?.live.as_ref().is_some_and(|(g, end, _)| g.s == *end) {
-        return None;
+    match d.sites.get(outer)?.live.as_ref() {
+        Some((g, end, _)) if g.s == *end => return None,
+        // only a fresh boot opens the next call (windows: pinned only inside an open one)
+        None if !crate::determinism::start::boots_fresh(world) => return None,
+        _ => {}
     }
     let (r, call, s0, s1) = world.resource_mut::<Draws>().draw(outer, pin)?;
     log::record(world, outer, Gen::Pin(call), s0, s1, at);
