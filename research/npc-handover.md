@@ -996,6 +996,11 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
     networking / NpcFoodManager); the rows are StartLootRefreshCountdown one-shots, ours on
     `entity::invoke` (loot/refresh.rs), not the InvokeHandler. Earliest vanilla due 973.84 s,
     outside every det window: moving them is the "boot invokes on vanilla's clock" change.
+    Architecture item (agreed deferred): `entity::invoke` (entity/invoke.rs, its own one-shot and
+    repeat clock, ~30 `Invoke` variants) has 41 `invoke::schedule` sites in 25 files; each moved
+    variant needs an InvokeHandler action, its start-list place/key, and boot_queue carry. Size: a
+    full line-push per family (loot refresh first: loot/refresh.rs, 277 lines), A/B on the whole
+    regress set, since every window's invoke order moves.
   - Unported only-vanilla rows: IOEntity.MarkDirtyForceUpdateOutputs ×21,
     SendPackedSyncVarQueue ×18, MonumentBlocker.DecayTick ×17, WorldItem.SendItemUpdate ×10, ….
 - MetalDetectorSource vectors: data/vector-probes/metal-detector.toml (hand-written; probes-gen
