@@ -124,6 +124,14 @@ impl InvokeHandler {
         self.del.clear();
     }
 
+    /// The queued adds `pick` selects, out of the queue; the rest keep their order.
+    pub fn take_queued(&mut self, pick: impl Fn(&InvokeAction) -> bool) -> Vec<InvokeAction> {
+        let (taken, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.add.vals).into_iter().partition(|a| pick(a));
+        self.add.clear();
+        kept.into_iter().for_each(|a| self.add.add(a));
+        taken
+    }
+
     pub fn len(&self) -> usize {
         self.keys.len()
     }
@@ -145,14 +153,18 @@ impl InvokeHandler {
 /// only: `run` has the ported actions); nothing otherwise.
 pub fn invoke_randomized(world: &mut World, sender: Entity, method: &'static str, initial: f32, repeat: f32, random: f32) {
     let Some(id) = world.get::<super::Networkable>(sender).map(|n| n.id.0) else { return };
-    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
-        h.queue_add(InvokeAction { key: Key { sender, method }, id, initial, repeat, random });
+    let a = InvokeAction { key: Key { sender, method }, id, initial, repeat, random };
+    match world.get_resource_mut::<InvokeHandler>() {
+        Some(mut h) => h.queue_add(a),
+        None => crate::determinism::boot_queue::hold(world, a),
     }
 }
 
 /// `CancelInvoke(method)` on `sender` (nothing without lockstep's handler).
 pub fn cancel_invoke(world: &mut World, sender: Entity, method: &'static str) {
-    let Some(mut h) = world.get_resource_mut::<InvokeHandler>() else { return };
+    let Some(mut h) = world.get_resource_mut::<InvokeHandler>() else {
+        return crate::determinism::boot_queue::cancel(world, sender, method);
+    };
     if let Some(a) = h.idx.get(&Key { sender, method }).map(|&i| h.keys[i]) {
         h.queue_remove(a);
     }
