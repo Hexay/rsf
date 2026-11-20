@@ -12,7 +12,7 @@ pub mod scan;
 mod schedule;
 pub mod spin;
 mod tick;
-mod vector;
+pub(crate) mod vector;
 mod vector_fields;
 pub mod weapon;
 
@@ -123,12 +123,15 @@ fn replaying(world: &World) -> bool {
     world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.recorded)
 }
 
+impl crate::probe::ProbeHost for Brain {}
+
 pub fn brain(world: &World, e: Entity) -> Option<&Brain> {
     world.get::<Brain>(e)
 }
 
 /// `e`'s brain taken out for `f` (which may touch the rest of the world), then put back.
 fn with_brain<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut World, &mut Brain) -> R) -> Option<R> {
+    let _host = crate::probe::host_scope(crate::probe::ent(world, e));
     let mut b = world.get_entity_mut(e).ok()?.take::<Brain>()?;
     let r = f(world, &mut b);
     if let Ok(mut ent) = world.get_entity_mut(e) {

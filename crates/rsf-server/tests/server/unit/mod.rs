@@ -19,6 +19,7 @@ mod deep_sea_portals;
 mod deep_sea_scatter;
 mod deep_sea_terrain;
 mod deployable_display_vending_guard;
+mod deployable_electric_alarm;
 mod deployable_electric_cctv_aim;
 mod deployable_farm_pins;
 mod deployable_media_phone_rpc;
