@@ -1,0 +1,34 @@
+note = "car shoved forwards (GetSpeed +2.8..9.5) by an overlapping attack heli: FrontTrigger hits 29133 only with vanilla's pinned GetSpeed (vehicle_tracks speeds); poses alone read ~0"
+source = "out/botfarm/veh50/r8"
+area = "vehicles"
+
+[replay]
+from_mark = "start-4"
+to_mark = "end-4"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+]
+console = false
+
+[files]
+"probe.jsonl" = "b9e4a1eb1fbed1a13bcc56f0a5f4c4b04fe364c328cfb6efbe0328d92232bda5"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "c9ff6b9dad382ddc5e50d7ee7adf5bc00e66a06ad3d62bba45cc98215911ebe3"
+"tap.jsonl" = "b7260764a10f4531aeb5d6d409dc38198a5450f73e4b5e94a16a67e6cc56f313"
+"vanilla.log" = "63ad2941842a22de13be837c9d28bcecd326707c2445f5dbc9a9589398d15a33"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "4fc6e1276624fb56aec884bdb5c88591cda15efc4f6e69d2ef4488aecdf106fb"
+"window.end.sav" = "8e8fc5692e584dffcfe90ddd598241923b928358e1f3b2a5ca6b098648ea4b3a"
+"window.navmesh" = "663dcee892f4045924cbdcae6c8e6c9f3c07beda7900e7f26d4bf082d06e45eb"
+"window.sav" = "1c4a8efcf831f1cd2488637116b34e84e7a9e60be89a9f38f1feabe9921bfe76"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 81
+absent = []
+causes = ["ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]"]
