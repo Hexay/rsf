@@ -186,6 +186,28 @@ fn a_hit_collider_names_its_bone() {
     assert_eq!(bone(&b), SLAT_BONE, "opening: the slat");
 }
 
+/// The leaf's bone sits where the animator left the leaf: its rest pose shut, the open chain open.
+#[test]
+fn a_leaf_bone_follows_the_open_pose() {
+    let mut b = builder_with(|lib| {
+        lib.set_door_groups(DOOR, DoorGroups { poses: vec![swung()], ..Default::default() });
+        lib.set_bones(DOOR, PartBones { parts: vec![(0, LEAF_BONE)], roots: vec![] });
+    });
+    b.give_main("wood", 85);
+    let f = foundation(&mut b);
+    let (d, out) = door(&mut b, &f);
+    stand(&mut b, 1, out);
+    let id = id_of(&d);
+    let e = entity(&b, id).unwrap();
+    let pose = |b: &mut Builder| crate::children::parenting::bone_pose(b.h.sim.world_mut(), e, LEAF_BONE).1;
+    assert_eq!(pose(&mut b).pos, v3(0.0, 0.0, 0.0), "shut: no truth bones, the root");
+    rpc(&mut b, id, RPC_OPEN_DOOR, Vec::new());
+    advance(&mut b, 1300);
+    let open = pose(&mut b);
+    assert_eq!(open.pos, v3(-0.6, 0.0, 0.6), "open: the swung chain");
+    assert_eq!(open.rot, swung().chain[0].rotation);
+}
+
 /// ReactiveTarget.OnFlagsChanged on the fixture door's prefab given `.targ` poses: the knocked
 /// chain while On is unset, the upright (baked) one once On is set, knocked again when cleared.
 #[test]

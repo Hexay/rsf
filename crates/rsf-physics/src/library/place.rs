@@ -59,6 +59,15 @@ pub(super) fn chain_position(chain: &[Trs], root: &Trs) -> Vec3 {
     pose(chain, root).1
 }
 
+impl Trs {
+    /// `Transform.position` / `.rotation` in the prefab root's space of the GameObject at `chain`.
+    pub fn chain_pose(chain: &[Trs]) -> (Vec3, Quat) {
+        let root = Trs { position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE };
+        let (_, p, q) = pose(chain, &root);
+        (p, q)
+    }
+}
+
 /// `Transform.lossyScale` of `part` under `root`.
 pub(super) fn engine_scale(part: &Part, root: &Trs) -> Vec3 {
     transform(part, root).2

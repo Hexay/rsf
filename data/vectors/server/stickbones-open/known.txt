@@ -1,0 +1,2 @@
+# Stick bones open (S3 as data/vectors/server/stickbones/known.txt): the C4 on the open leaf's hinge bone.
+TimedExplosive.DoStick stickbones-open#6 # S3: pos 1-7 ulps on the hinge's open animated pose; rot.x/y ~1e-8 noise

@@ -33,6 +33,15 @@ fn facepunch_invoke_callee_sets_invokes() {
 }
 
 #[test]
+fn held_type_writes_take_their_entity_path() {
+    let mut m = method("CH47HelicopterAIController.OnSpawnedHuman", false);
+    m.writes = vec!["AIBrainSenses::ignoreTutorialPlayers".into(), "Other::x".into()];
+    let p = Packet { build: "1".into(), methods: vec![m], convars: Vec::new(), fields: Vec::new(), written: Vec::new() };
+    let k = keys(&p, &Excludes::parse(""), "CH47HelicopterAIController");
+    assert_eq!(k.state, BTreeSet::from(["Brain.Senses.ignoreTutorialPlayers".to_string()]));
+}
+
+#[test]
 fn component_this_fields_are_node_state() {
     let mut m = method("HelicopterTurret.TurretThink", false);
     m.writes = vec!["HelicopterTurret::lastFireTime".into(), "PatrolHelicopter::spotlightTarget".into(), "Other::x".into()];

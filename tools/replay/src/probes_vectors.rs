@@ -18,6 +18,10 @@ use serde::Deserialize;
 
 use crate::probes_gen::{canonical, excludes, glob};
 
+#[path = "probes_vectors_parts.rs"]
+mod parts;
+use parts::{held, part_types};
+
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct Packet {
@@ -118,27 +122,6 @@ fn type_name(t: &str) -> String {
     t.replace(['/', '+'], ".")
 }
 
-/// Non-entity types whose instances are vector nodes (docs/net/PROBES.md § Vectors, component
-/// nodes): a non-entity `this` (a component such as HelicopterTurret, or a plain class recorded by
-/// value) and the types its fields hold whose fields the closure reads (`HelicopterTurret._heliAI`);
-/// those holding fields are graph edges.
-fn part_types(fields: &[&Field], this_ty: &str) -> (BTreeSet<String>, BTreeSet<String>) {
-    let (mut types, mut edges) = (BTreeSet::new(), BTreeSet::new());
-    let own = |f: &&Field| !f.is_static && type_name(owner(&f.key)) == this_ty;
-    if fields.iter().copied().filter(own).any(|f| f.entity) {
-        return (types, edges);
-    }
-    types.insert(this_ty.to_owned());
-    for f in fields.iter().copied().filter(own).filter(|f| !f.simple) {
-        let held = type_name(f.item.as_deref().unwrap_or(&f.ty));
-        if fields.iter().any(|g| !g.entity && type_name(owner(&g.key)) == held) {
-            types.insert(held);
-            edges.insert(f.name.clone());
-        }
-    }
-    (types, edges)
-}
-
 /// Entity-holding fields go to `state` even when a Save reads them (a Save may read one only for
 /// the network message, e.g. AutoTurret.target), unless the exclude file says the save rebuilds it.
 /// Fields of [`part_types`] count as entity fields; so do the closure's write-only fields of
@@ -148,16 +131,27 @@ fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
     let (parts, edges) = part_types(&fields, this_ty);
     let mut k = Keys { graph: edges, ..Keys::default() };
     let read: BTreeSet<&str> = fields.iter().map(|f| f.key.as_str()).collect();
+    let held = held(&fields, ex);
     // entity types: owners of entity fields, and what entity edges hold (`helicopterBase`)
     let entity_types: BTreeSet<&str> =
         fields.iter().filter(|f| f.entity).map(|f| owner(&f.key)).chain(fields.iter().filter(|f| f.edge && f.item.is_none()).map(|f| f.ty.as_str())).collect();
     for w in p.methods.iter().flat_map(|m| m.writes.iter()).filter(|w| !read.contains(w.as_str()) && !Excludes::any(&ex.all, w)) {
         let (ty, name) = w.split_once("::").unwrap_or(("", w));
-        if (parts.contains(&type_name(ty)) || entity_types.contains(ty)) && !Excludes::any(&ex.state, w) {
+        if Excludes::any(&ex.state, w) {
+            continue;
+        }
+        if parts.contains(&type_name(ty)) || entity_types.contains(ty) {
             k.state.insert(name.to_owned());
             if let Some(f) = p.written.iter().find(|f| f.key == *w && f.edge && f.item.is_none()) {
                 k.graph.insert(format!("{name}{}", ref_suffix(&f.ty)));
             }
+        } else if let Some((_, path)) = held.iter().find(|h| h.0 == ty) {
+            k.state.insert(format!("{path}.{name}"));
+        }
+    }
+    for g in fields.iter().filter(|g| !g.is_static && g.simple && !g.edge && !Excludes::any(&ex.state, &g.key)) {
+        if let Some((_, path)) = held.iter().find(|h| h.0 == owner(&g.key)) {
+            k.state.insert(format!("{path}.{}", g.name));
         }
     }
     for f in &fields {
@@ -178,13 +172,6 @@ fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
         };
         if node && f.simple && (!f.saved || f.edge) && !Excludes::any(&ex.state, &f.key) {
             k.state.insert(leaf.clone());
-        }
-        // a holder of the entity's own nested class (`SamSite.mostRecentTargetType`): its simple fields read
-        let nested = f.ty.strip_prefix(owner(&f.key)).is_some_and(|r| r.starts_with('/'));
-        if node && nested && !f.simple && !f.edge && f.item.is_none() && !Excludes::any(&ex.state, &f.key) {
-            for g in fields.iter().filter(|g| !g.is_static && g.simple && !g.edge && owner(&g.key) == f.ty) {
-                k.state.insert(format!("{}.{}", f.name, g.name));
-            }
         }
         if !f.edge {
             continue;

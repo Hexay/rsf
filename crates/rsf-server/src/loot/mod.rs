@@ -1,6 +1,7 @@
 //! Loot: `LootContainer` inventories (restored from the save or rolled from loot.json), their
 //! drops on death (barrels), the loot panel (`panel`), and pickups (`pickup`).
 
+pub mod add_item;
 pub mod component_take;
 pub mod container_io;
 pub mod deposit;

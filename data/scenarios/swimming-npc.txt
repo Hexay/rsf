@@ -1,0 +1,11 @@
+# Swimming NPCs (crates/rsf-server/src/animal/swimming.rs): ServerInit's WaterClamp. The boot fill's
+# jellyfish and turtles, then spawns at vanilla's own fresh-boot x/z: under the sea floor (clamped up),
+# above the water (clamped down), mid-water (kept).
+# Capture: SYSTEM=swimming-npc PROBES=data/vector-probes/swimming-npc.toml FRAMES=auto OUT=out/npc55/swimming-npc VEC_OUT=data/vectors/server/swimming-npc SERVER_DIR=/srv/agents/work/rust-builds/26139947-npc55 PORT=29771 tools/locked.sh vanilla sh tools/vectors-run.sh
+32 rsf.spawnat j1 assets/rust.ai/agents/jellyfish/jellyfish.prefab 67.77 -60 -355.37
+32 rsf.spawnat j2 assets/rust.ai/agents/jellyfish/jellyfish.prefab 67.77 5 -355.37
+32 rsf.spawnat j3 assets/rust.ai/agents/jellyfish/jellyfish.prefab 67.77 -20 -355.37
+32 rsf.spawnat t1 assets/rust.ai/agents/seaturtle/seaturtle.prefab 225.55 -30 -213.36
+32 rsf.spawnat t2 assets/rust.ai/agents/seaturtle/seaturtle.prefab 225.55 3 -213.36
+32 rsf.spawnat t3 assets/rust.ai/agents/seaturtle/seaturtle.prefab 225.55 -8 -213.36
+120 rsf.end

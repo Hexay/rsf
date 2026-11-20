@@ -475,8 +475,28 @@ Docs:
       (seats on bones, a container's Door) aren't posed in Unity's frame: 3 Door vectors are known.
   - H7 (22 heli vectors, 1-ulp rotation) was the same cause: the heli cached the save's Euler
     rotation before the bench held vanilla's quaternion. Fixed by `before_init`; removed from known.txt.
-  - Next: template children's world pose (the container Door), the dump-249 tower ulps;
-    CH47 OnSpawnedHuman, deep sea TODOs, turret RC.
+  - Template children's world pose (the 3 Door known vectors): tried and reverted (88e27cb5,
+    747006ff). In the bench a restored child's world rotation = parent world ∘ local,
+    with local = `Quaternion.Euler(saved angles)` or the children.json template's exact
+    quaternion (nearest def by local position; exact-position match misses the doors). Either way
+    the Door stays 1–2 ulps off vanilla. The same Field also mis-models vehicle seats/modules
+    (1 ulp, q vs −q sign flips) and bone-mounted saddles, so it stays SetParent-only. Open: how
+    Unity derives a live template child's world rotation.
+    Follow-up (offline, f32 over cap-cargo-crane#11625's pre): fold order doesn't matter for
+    a root container's 2-level chain. container·template reproduces Door 5147 bit-exact, but
+    Door 5148 needs local w 0x3f350500 where children.json has 0x3f350501 (store() keeps it).
+    Likely: vanilla spawns the child at parent·template world pose, then SetParent(worldPositionStays)
+    re-derives the local (1 ulp). An exact model needs the container's spawn-time rotation;
+    parked. Once the container is on the ship, fold the full chain leaf-up (ship, container, door).
+  - CH47 OnSpawnedHuman ported (ch47/crew.rs): marker `overrides::IgnoreTutorialPlayers`, read
+    into `Senses.p` when the brain attaches (prefab value is always false). Field
+    `Brain.Senses.ignoreTutorialPlayers` sits beside it. probes-gen gained `HELD`
+    (probes_vectors.rs): a write to a non-entity type an entity reaches by a property path
+    (AIBrainSenses → `Brain.Senses`) goes to `state` under that path. ch47-reinforce was
+    recaptured: OnSpawnedHuman 2 pass (post false → true). SpawnPassenger's 8 still skip
+    (pre `allowedGestures` not settable, as before). TODO in SpawnInternal: `scientistPrefab`'s
+    `Brain.SetEnabled(false)` (BaseAIBrain.SetEnabled is not ported).
+  - Next: the dump-249 tower ulps, deep sea TODOs, turret RC, the parked Door.
 
 ## World checks
 
