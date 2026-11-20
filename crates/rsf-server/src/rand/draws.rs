@@ -35,6 +35,8 @@ pub struct Draws {
     pub(super) label_site: String,
     /// Calls a caller ran past the end of into the next one ([`Draws::generator`]).
     pub spills: usize,
+    /// Sites whose span began but drew nothing yet ([`Draws::begin_span`]).
+    pending: Vec<String>,
 }
 
 /// Longest stretch of one recorded call searched for the cursor.
@@ -89,6 +91,11 @@ impl Draws {
     /// call to the end and opens the next is a spill: ours draws more than vanilla's call did, so
     /// the next caller lands a call late; it is logged and counted where it starts.
     pub(super) fn generator(&mut self, site: &str) -> Option<(&mut UnityRandom, usize)> {
+        for p in std::mem::take(&mut self.pending) {
+            if p != site {
+                let _ = self.generator(&p);
+            }
+        }
         let (cursor, scope) = (self.cursor, self.scope);
         let s = self.sites.get_mut(site)?;
         let want = if s.tagged { scope } else { 0 };
@@ -126,16 +133,32 @@ impl Draws {
         Some((r, call, s0, s1))
     }
 
+    /// A vanilla call of `site` begins (untagged, fresh-boot sites only): the recorder writes it
+    /// iff any draw lands in its span, its own or a nested call's, so the first such draw opens
+    /// its next call ([`Draws::generator`]); [`Draws::end_span`] drops it when none did.
+    pub(super) fn begin_span(&mut self, site: &str) {
+        if self.sites.get(site).is_some_and(|s| !s.tagged) {
+            self.end_call(site);
+            self.pending.push(site.to_owned());
+        }
+    }
+
+    pub(super) fn end_span(&mut self, site: &str) {
+        self.pending.retain(|p| p != site);
+    }
+
     pub(super) fn end_call(&mut self, site: &str) {
         if let Some(s) = self.sites.get_mut(site) {
             s.live = None;
         }
     }
 
-    /// Cursor to `state` only inside an open SubFill call (fresh boots). Gotcha: windows' next loot
-    /// call starts at the old cursor (vehicles3-deepsea SpawnIntoContainer call 19).
-    pub(super) fn advance_within_live(&mut self, state: [u32; 4]) {
-        if self.sites.get("DensitySpawnPopulation.SubFill").and_then(|s| s.live.as_ref()).is_some_and(|(g, end, _)| g.s != *end && ahead(g.s, state, *end)) {
+    /// Cursor to `state` only inside an open call of `outer` (fresh boots: the nested scope's
+    /// SubFill or SpawnInitial; SubFill without one). Gotcha: windows' next loot call starts at
+    /// the old cursor (vehicles3-deepsea SpawnIntoContainer call 19).
+    pub(super) fn advance_within_live(&mut self, outer: Option<&str>, state: [u32; 4]) {
+        let site = outer.unwrap_or("DensitySpawnPopulation.SubFill");
+        if self.sites.get(site).and_then(|s| s.live.as_ref()).is_some_and(|(g, end, _)| g.s != *end && ahead(g.s, state, *end)) {
             self.cursor = Some(state);
         }
     }

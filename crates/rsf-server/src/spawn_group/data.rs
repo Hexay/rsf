@@ -62,6 +62,8 @@ pub struct Group {
     pub points: Vec<Point>,
     /// In SpawnHandler.SpawnGroups (not `temporary`): SpawnGroupTick walks it.
     pub registered: bool,
+    /// Truth `$handlerIndex`: its place in the truth boot's SpawnHandler.SpawnGroups (`tick::install`).
+    pub handler_index: Option<i64>,
     /// `resetBehavior` (`Default`, `Exclude`, `Include`).
     pub reset_behavior: String,
     /// NPCSpawner / JunkPileWaterSpawner `attachToParent` (always its dwelling's root).
@@ -186,6 +188,11 @@ fn point(v: &Value) -> Point {
     }
 }
 
+/// Truth `$handlerIndex` when registered (≥ 0).
+pub(crate) fn handler_index(v: &Value) -> Option<i64> {
+    v.get("$handlerIndex").and_then(Value::as_i64).filter(|&i| i >= 0)
+}
+
 pub(crate) fn group(v: &Value, pool: &StringPool) -> Group {
     let prefabs = arr(v, "prefabs").map(|e| (e.get("prefab").and_then(Value::as_str).map(|p| pool.get(p)), i(e, "weight"))).collect();
     Group {
@@ -208,6 +215,7 @@ pub(crate) fn group(v: &Value, pool: &StringPool) -> Group {
         rotation: quat(v, "$rotation"),
         points: arr(v, "$points").map(point).collect(),
         registered: !b(v, "temporary"),
+        handler_index: handler_index(v),
         reset_behavior: v.get("resetBehavior").and_then(Value::as_str).unwrap_or("Default").to_owned(),
         attach_to_parent: v.get("attachToParent").and_then(Value::as_str).is_some_and(|a| !a.is_empty()),
     }

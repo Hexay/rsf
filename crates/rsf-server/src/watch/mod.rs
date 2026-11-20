@@ -4,6 +4,7 @@
 //! `replay statediff --watch` diffs them. Spec, record and differ: docs/net/REPLAY.md § Watch.
 //! Off (no `Watch` resource), a frame costs one resource lookup.
 
+pub mod entity;
 pub mod pinned;
 pub mod spec;
 

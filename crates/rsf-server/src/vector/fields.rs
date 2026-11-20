@@ -49,7 +49,13 @@ pub fn has(world: &World, e: Entity, path: &str) -> bool {
 }
 
 pub fn read(world: &World, e: Entity, path: &str) -> Option<Value> {
-    field(world, e, path).map(|f| (f.read)(world, e).unwrap_or(V::Null).json())
+    let f = field(world, e, path)?;
+    match (f.read)(world, e) {
+        Some(v) => Some(v.json()),
+        // a pose key only some types model (the crane's `transform.rotation`) is never null
+        None if SPAWN_KEYS.contains(&path) => None,
+        None => Some(Value::Null),
+    }
 }
 
 pub fn read_static(world: &World, path: &str) -> Option<Value> {
