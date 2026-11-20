@@ -48,6 +48,8 @@ pub struct Body {
     /// A mortar shell's `lateralAcceleration` and `curveTimeRemaining`
     /// (`server_projectile::start_lateral_curve`).
     pub lateral: Option<(PVec3, f32)>,
+    /// `TimedExplosive.hadRB`: `SetMotionEnabled(false)` took its Rigidbody away once.
+    pub had_rb: bool,
 }
 
 /// `NetworkPositionTick` keeps calling `TransformChanged` this many ticks after a stop.
@@ -73,6 +75,7 @@ impl Body {
             stopped_ticks: 0,
             unstuck: false,
             lateral: None,
+            had_rb: false,
         }
     }
 
@@ -82,6 +85,7 @@ impl Body {
         self.velocity = PVec3::ZERO;
         self.angular = PVec3::ZERO;
         self.stopped_ticks = 0;
+        self.had_rb = true;
     }
 
     /// `SetMotionEnabled(true)` after `UnStick`: a fresh Rigidbody falls from rest.

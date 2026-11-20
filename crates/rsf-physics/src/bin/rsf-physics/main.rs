@@ -7,6 +7,7 @@
 //!                    [--scene [<other.map>=]<scene dump>]…  (world-generation meshes per map)
 //!                    [--door-poses <truth doorposes.json>]  (open-state door chains, .door sidecar)
 //!                    [--bones <truth bones.json>]  (FindBoneID's bone parts, .bone sidecar)
+//!                    [--target-poses <truth targetposes.json>]  (knocked-down target chains, .targ sidecar)
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
 //!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N] [--siege]
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin> [--dump <tsv>]
@@ -201,6 +202,7 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         gib_sources,
         door_poses: flag(argv, "--door-poses").map(|p| std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))).transpose()?,
         bones: flag(argv, "--bones").map(|p| std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))).transpose()?,
+        target_poses: flag(argv, "--target-poses").map(|p| std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))).transpose()?,
     };
     let (library, r) = bake(&input).map_err(|e| e.to_string())?;
     println!("baked in      {:.1} s", started.elapsed().as_secs_f64());
@@ -256,6 +258,8 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
     for (id, _, u) in r.bone_pairs.iter().filter(|b| b.2 > 0) {
         println!("  bones       {u:3} unpaired  {}", input.paths.get(id).map_or("?", String::as_str));
     }
+    let (paired, unpaired) = r.target_pairs.iter().fold((0, 0), |(a, b), (_, p, u)| (a + p, b + u));
+    println!("targets       {} prefabs with target poses; parts {paired} paired by key, {unpaired} unpaired (--target-poses, .targ sidecar)", r.targets);
     println!("triggers      {} trigger colliders (.trig sidecar)", r.triggers);
     println!("destroyers    {} RandomDestroy/DestroyIfInMonumentNoBuildZone holding colliders", r.destroyers);
     for (id, g) in &r.gibs {

@@ -36,12 +36,13 @@ pub fn player_drop(world: &mut World, player: Entity) -> PVec3 {
 }
 
 /// port: BaseCorpse.SetupRigidBody's launch — `Vector3Ex.Range(-1, 1) + up` and
-/// `Vector3Ex.Range(-10, 10)`; their means, `up` and zero, when the site's draws are unrecorded.
+/// `Vector3Ex.Range(-10, 10)`; their means, `up` and zero, when the site's draws are unrecorded
+/// and no lockstep stream (`rand::shared`) runs.
 #[crate::probe::hit]
 pub fn corpse_launch(world: &mut World) -> (PVec3, PVec3) {
     const SITE: &str = "BaseCorpse.SetupRigidBody";
     let up = rsf_physics::v3(0.0, 1.0, 0.0);
-    if !crate::rand::recorded(world, SITE) {
+    if !crate::rand::recorded(world, SITE) && !world.contains_resource::<crate::rand::shared::Shared>() {
         return (up, PVec3::ZERO);
     }
     let mut r = |a: f32, b: f32| crate::rand::range(world, SITE, a, b);

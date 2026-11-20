@@ -11,6 +11,7 @@ pub mod car_damage;
 pub mod catapult;
 pub mod climb;
 pub mod clipping;
+pub mod comfort;
 pub mod conditionals;
 pub mod death;
 pub mod dismount;

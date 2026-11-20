@@ -95,6 +95,9 @@ fn add_own_colliders(world: &mut World, e: Entity) {
     } else if let Some(door) = crate::base::door_colliders::parts(world, e, &phys.library) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
         parts.extend(door.iter().filter_map(|p| phys.library.place_part(p, &root, None).map(|geom| Collider { geom, layer: p.layer, owner: owner(net.id) })));
+    } else if let Some(target) = crate::deployable::electric::target_colliders::parts(world, e, &phys.library) {
+        let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
+        parts.extend(target.iter().filter_map(|p| phys.library.place_part(p, &root, None).map(|geom| Collider { geom, layer: p.layer, owner: owner(net.id) })));
     } else if let Some(keep) = crate::deployable::elevator::colliders::keep(world, e) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
         for p in phys.library.prefab(net.prefab_id).unwrap_or_default().iter().filter(|p| keep(p)) {
