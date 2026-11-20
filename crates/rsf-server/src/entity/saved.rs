@@ -99,6 +99,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
         };
         world.resource_mut::<NetIds>().register(NetId(bn.uid.0));
         crate::persist::load::register_uids(&mut world.resource_mut::<NetIds>(), e);
+        crate::persist::spawn_takes::note(world, e, info);
         last = last.max(bn.uid.0);
         if info.is("BaseModularVehicle") {
             last += 1;

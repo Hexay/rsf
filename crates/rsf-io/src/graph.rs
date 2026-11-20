@@ -127,7 +127,7 @@ pub enum Send {
 }
 
 /// Static state outside the IO graph that IO classes read or write.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct World {
     /// `OilSwitchBroadcast.activeSwitches` (a List: insertion order).
     pub oil_active: Vec<u64>,
@@ -149,6 +149,32 @@ pub struct World {
     pub stations_on: BTreeSet<u64>,
     /// `WaterCatcher.ForceEnableConditionalSpawning`.
     pub force_enable_conditional_spawning: bool,
+    /// `WaterTreatmentFlowRateBroadcast.WaterTreatmentBroadcastFlowRate` and `receivers`;
+    /// `WaterTreatmentWaterCatcher.evaporationPerMinute`.
+    pub treatment_flow_rate: f32,
+    pub treatment_receivers: i32,
+    pub evaporation_per_minute: f32,
+}
+
+/// The convars' vanilla defaults.
+impl Default for World {
+    fn default() -> Self {
+        Self {
+            oil_active: Vec::new(),
+            oil_receivers: Vec::new(),
+            rf_broadcasters: BTreeMap::new(),
+            rf_listeners: BTreeMap::new(),
+            rf_broadcasting: BTreeMap::new(),
+            powerline_energy: 0,
+            oil_production_start_delay: 900.0,
+            turret_power_counter: 0,
+            stations_on: BTreeSet::new(),
+            force_enable_conditional_spawning: false,
+            treatment_flow_rate: 0.0,
+            treatment_receivers: 0,
+            evaporation_per_minute: 200.0,
+        }
+    }
 }
 
 #[derive(Debug, Default)]

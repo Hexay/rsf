@@ -2,66 +2,20 @@
 
 use std::collections::{HashMap, HashSet};
 use std::io;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use rsf_assets::Library;
 
 use super::actors::NO_MATERIAL;
 use super::scene::intern;
-use super::walk::{RawKind, RawPart, Site, Skipped, Sources};
+use super::walk::{RawKind, RawPart, Site, Sources};
 use super::destroy::Destroyer;
 use super::triggers::TriggerBake;
 pub(super) use super::mesh_cache::MeshCache;
 use super::{ColliderLibrary, DoorGroups, NO_MESH, Part, PartShape};
 use crate::mesh::TriMesh;
 
-pub struct BakeInput {
-    pub build: String,
-    /// Opened in this order; a name found in several keeps the walk with the most colliders.
-    pub bundles: Vec<PathBuf>,
-    /// Prefab id → asset path (`read_stringpool`).
-    pub paths: HashMap<u32, String>,
-    pub ids: Vec<u32>,
-    /// `ServerGib` prefabs baked as their gib source's pieces instead (`walk_gibs`).
-    pub gib_sources: HashSet<u32>,
-}
-
-#[derive(Default, Debug, Clone)]
-pub struct BakeReport {
-    pub wanted: usize,
-    pub unnamed: usize,
-    pub not_found: usize,
-    pub without_colliders: usize,
-    pub with_colliders: usize,
-    pub parts: [usize; 4],
-    pub meshes: usize,
-    pub triangles: usize,
-    pub broken_meshes: usize,
-    /// Prefabs with destruction-stage collider meshes.
-    pub staged: usize,
-    /// `TerrainCollisionTrigger` volumes.
-    pub terrain_ignores: usize,
-    /// Prefabs with door collider groups (`door_groups`).
-    pub doors: usize,
-    /// Prevent_Building colliders (triggers too), and those naming their monument.
-    pub prevent_building: usize,
-    pub prevent_named: usize,
-    /// `RandomDestroy`/`DestroyIfInMonumentNoBuildZone` components holding colliders.
-    pub destroyers: usize,
-    /// Distinct PhysicMaterials, and material references that did not resolve (default kept).
-    pub materials: usize,
-    pub unresolved_materials: usize,
-    /// Solid parts under a map-nested `BaseEntity` GameObject (`ColliderLibrary::reroot_level`).
-    pub rerooted: usize,
-    /// Trigger colliders (the `.trig` sidecar).
-    pub triggers: usize,
-    pub skipped: Skipped,
-    /// Per gib source prefab, its pieces' renderer names (part order), or why it was left out.
-    pub gibs: Vec<(u32, Result<Vec<String>, String>)>,
-    /// Layer → part count.
-    pub layers: [usize; 32],
-}
+pub use super::bake_io::{BakeInput, BakeReport};
 
 pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let mut report = BakeReport::default();
@@ -101,6 +55,8 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let mut materials = Vec::new();
     let mut part_materials = HashMap::new();
     let (mut reroots, mut root_scales) = (HashMap::new(), HashMap::new());
+    // per prefab, each part's `RawPart::key` (only with door poses to pair)
+    let mut door_keys = HashMap::new();
     let mut triggers = TriggerBake::default();
     for (id, full, stem) in &keys {
         // The full path is unambiguous; a stem can name several prefabs in different folders.
@@ -158,6 +114,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         let mut parts = Vec::with_capacity(best.len());
         let mut part_mats = Vec::with_capacity(best.len());
         let mut part_reroots = Vec::with_capacity(best.len());
+        let mut part_keys = Vec::new();
         let mut volumes = Vec::new();
         let mut door = DoorGroups::default();
         let pieces = best.len();
@@ -216,6 +173,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             });
             part_mats.push(material);
             part_reroots.push(raw.entity);
+            part_keys.push(raw.key);
             note(&raw.destroyers, |d| &mut d.solids, parts.len());
             parts.push(Part {
                 layer: raw.layer,
@@ -256,11 +214,17 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         } else {
             report.with_colliders += 1;
             prefabs.insert(*id, parts);
+            if input.door_poses.is_some() {
+                door_keys.insert(*id, part_keys);
+            }
         }
     }
     report.meshes = meshes.len();
     report.triangles = meshes.iter().map(|m: &Arc<TriMesh>| m.triangle_count()).sum();
     report.staged = stages.len();
+    if let Some(text) = &input.door_poses {
+        (report.door_poses, report.door_pairs) = super::door_poses::attach(&mut doors, &prefabs, &door_keys, text)?;
+    }
     let mut lib = ColliderLibrary::new(input.build.clone(), prefabs, meshes);
     lib.stages = stages;
     lib.ignores = ignores;

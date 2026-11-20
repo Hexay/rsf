@@ -120,6 +120,7 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
 
 /// port: IOEntity.ServerInit (and ElectricBattery's `DischargeQueue.Add`) — a node for a class
 /// rsf-io ports; `Spawn`'s `Init` unless a save is loading (then [`post_server_load`]).
+/// port: IOEntity.Spawn
 /// port: SeismicSensor.Load
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
@@ -177,7 +178,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             super::liquid::server_init(io, id, start);
         }
         if catcher {
-            rsf_io::catcher::server_init(io, env, id);
+            rsf_io::catcher::server_init(io, env, id, restored);
         }
         if biofuel {
             rsf_io::biofuel_items::server_init(io, id);

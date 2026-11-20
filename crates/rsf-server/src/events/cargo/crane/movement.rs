@@ -5,7 +5,8 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3 as PVec3, quat, v3};
 
-use super::{Crane, State, cancel_process, check_move_queue, container, container_entity, tower_position};
+use super::tower::{self, tower_position};
+use super::{Crane, State, cancel_process, check_move_queue, container, container_entity};
 use crate::base::flags::{BUSY, RESERVED1};
 use crate::deployable::ctx;
 use crate::math::mathf;
@@ -165,10 +166,12 @@ pub fn process_crane_movement(world: &mut World, e: Entity) {
     grab = move_towards(grab, v3(0.0, num2, z), dt * 2.0);
     c.grab_local = grab;
     write(world, e, c, rot);
+    tower::place_crane_grab(world, e);
     if carry && let Some(c) = world.get::<Crane>(e) {
         let tower = tower_position(world, e, c);
         container::set_position(world, box_e, tower - UP * size_y);
     }
+    tower::update_arm(world, e);
     let ship = world.get::<Crane>(e).and_then(|c| container_entity(world, c.to_parent));
     if ship.is_none_or(|s| ctx::has(world, s, RESERVED1)) {
         return;
@@ -194,6 +197,8 @@ fn left_harbor(world: &mut World, e: Entity, box_e: Entity, position: PVec3, num
     let rot = store(unity::look_rotation(normalized_v(vector), UP));
     c.grab_local = v3(0.0, num, z);
     write(world, e, c, rot);
+    tower::place_crane_grab(world, e);
+    tower::update_arm(world, e);
     ctx::set_local(world, e, BUSY, false);
     world.entity_mut(e).insert(crate::entity::NetworkDirty);
     cancel_process(world, e);

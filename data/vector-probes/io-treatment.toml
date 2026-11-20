@@ -1,0 +1,13 @@
+# Vector probes for WaterTreatmentWaterCatcher (no tank: the broadcast flow rate is forced or 0) —
+# docs/net/PROBES.md § Vectors. Scenario data/scenarios/io-treatment.txt:
+#   SYSTEM=io-treatment FRAMES=400 VEC_OUT=data/vectors/io-treatment tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "WaterTreatmentWaterCatcher.CollectWater"
+state = ["@IOEntity", "flags", "IsDestroyed", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "outputs.*.handlePosition", "inputs.*.handlePosition", "inventory.itemList.*.info.itemType", "inventory.itemList.*.amount", "inventory.itemList.*.info.shortname", "inventory.maxStackSize", "pushTargets.Count", "transform.position", "transform.rotation", "collectionRates.baseRate", "collectionRates.fogRate", "collectionRates.rainRate", "collectionRates.snowRate", "itemToCreate.shortname"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime", "WaterCatcher.ForceEnableConditionalSpawning", "WaterTreatmentFlowRateBroadcast.WaterTreatmentBroadcastFlowRate", "WaterTreatmentFlowRateBroadcast.receivers", "WaterTreatmentWaterCatcher.evaporationPerMinute", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned", "ConVar.Server.waterContainersLeaveWaterBehind"]
+clock = true
+rng = true
+invokes = true
+cap = 40

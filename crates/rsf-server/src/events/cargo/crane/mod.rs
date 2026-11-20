@@ -1,12 +1,13 @@
 //! `HarborCraneContainerPickup` (docs/server/EVENTS.md § Harbor cranes): stacks of
 //! `CargoShipContainer`s replenished when a cargo ship starts its harbor approach, carried onto
 //! the docked ship one move at a time (`movement`), killed and reset when it leaves. Data:
-//! truth cranes.json (`data`). The arm and its supports are client visuals (not ported).
+//! truth cranes.json (`data`). The arm follows the grab (`tower`).
 
 pub mod container;
 pub mod data;
 pub mod dump;
 mod movement;
+mod tower;
 mod vector;
 
 use bevy_ecs::prelude::*;
@@ -19,7 +20,6 @@ use super::timers::{Timer, cancel, is_invoking, repeating};
 use crate::base::flags::BUSY;
 use crate::deployable::ctx;
 use crate::entity::NetId;
-use crate::math::unity::transform::{Local, local, world_position};
 use data::CraneData;
 
 /// `PickupState`
@@ -64,6 +64,12 @@ pub struct Crane {
     pub state: State,
     pub lock_on_time: f32,
     pub max_target_height: f32,
+    /// `CraneGrab.position` once a move set it (else the scene's)
+    pub crane_grab: Option<PVec3>,
+    /// `ArmRoot.localEulerAngles` once `UpdateArm` set it
+    pub arm_euler: Option<PVec3>,
+    /// `ArmSupportLower/Upper.rotation`
+    pub support_rotation: Option<Quat>,
 }
 
 /// `HarborCraneContainerPickup.AllCranes` in ServerInit order.
@@ -101,12 +107,16 @@ pub fn server_init(world: &mut World, e: Entity) {
         grab_local,
         ..Default::default()
     };
-    world.entity_mut(e).insert((crane, crate::entity::bounds::StoredRotation::new(rot)));
+    world.entity_mut(e).insert(crane);
+    if world.get::<crate::entity::bounds::StoredRotation>(e).is_none() {
+        world.entity_mut(e).insert(crate::entity::bounds::StoredRotation::new(rot));
+    }
     world.resource_mut::<AllCranes>().0.push(e);
     crate::item_physics::net_position::start_synced(world, e);
     if let Some(m) = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.harbor_crane.as_deref().cloned()) {
         load(world, e, &m);
     }
+    tower::update_arm(world, e);
 }
 
 /// port: HarborCraneContainerPickup.Load (server) — the grab, queue and state; the per-frame
@@ -164,23 +174,6 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
         current_pickup_state: c.state as i32,
         ..Default::default()
     }));
-}
-
-/// `ServerTowerGrab`'s chain under the crane at `pos`/`rot`, with its local position `grab`.
-pub(super) fn tower_chain(world: &World, pos: PVec3, rot: Quat, grab: PVec3) -> Vec<Local> {
-    let d = world.resource::<CraneData>();
-    let mut chain = vec![local(pos, rot)];
-    chain.extend(d.tower_grab.iter().copied());
-    if let Some(last) = chain.last_mut().filter(|_| !d.tower_grab.is_empty()) {
-        last.position = grab;
-    }
-    chain
-}
-
-/// `ServerTowerGrab.position`
-pub(super) fn tower_position(world: &World, e: Entity, c: &Crane) -> PVec3 {
-    let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
-    world_position(&tower_chain(world, pos, crate::entity::bounds::transform_rotation(world, e), c.grab_local))
 }
 
 /// port: HarborCraneContainerPickup.ReplenishContainers() — 2 or 3 containers.

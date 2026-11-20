@@ -33,6 +33,7 @@ pub mod node;
 pub mod elevator;
 pub mod crude;
 pub mod oil;
+pub mod treatment;
 pub mod hopper;
 pub mod igniter;
 pub mod invoke;
