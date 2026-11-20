@@ -29,6 +29,28 @@ pub struct Summary {
 struct Pending {
     call: Call,
     skip: bool,
+    seq: Option<u64>,
+}
+
+/// The record's callees: the deeper records that began after it (seq is taken at entry), minus
+/// the probed getters its snapshots ran. The tap decrements depth before the post walk, so that
+/// walk's calls exit at the record's depth, after it began and before it is written: dropped, and
+/// they must not take its callees. The pre walk's run one deeper, right after entry: as many as
+/// the post walk's (same nodes and getters), dropped when they lead with the same fns.
+fn take_kids(pending: &mut [Vec<Pending>], depth: usize, seq: Option<u64>) -> Vec<Pending> {
+    let Some(s) = seq else { return std::mem::take(&mut pending[depth + 1]) };
+    let (post_walk, siblings) = std::mem::take(&mut pending[depth]).into_iter().partition::<Vec<_>, _>(|p| p.seq.is_some_and(|q| q > s));
+    pending[depth] = siblings;
+    let (mut kids, older): (Vec<_>, Vec<_>) = std::mem::take(&mut pending[depth + 1]).into_iter().partition(|p| p.seq.is_none_or(|q| q > s));
+    pending[depth + 1] = older;
+    let pre_walk = kids
+        .iter()
+        .zip(&post_walk)
+        .enumerate()
+        .take_while(|(i, (k, w))| k.seq == Some(s + 1 + *i as u64) && k.call.f == w.call.f)
+        .count();
+    kids.drain(..pre_walk);
+    kids
 }
 
 pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, String> {
@@ -49,7 +71,8 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
         if pending.len() <= depth + 1 {
             pending.resize_with(depth + 2, Vec::new);
         }
-        let kids = std::mem::take(&mut pending[depth + 1]);
+        let seq = rec.get("seq").and_then(Value::as_u64);
+        let kids = take_kids(&mut pending, depth, seq);
         let f = rec.get("fn").and_then(Value::as_str).unwrap_or("").to_string();
         let skip = rec.get("skip").is_some();
         let ent = rec.get("ent").and_then(Value::as_u64);
@@ -57,7 +80,7 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
         let ret = args.remove("ret");
         if depth > 0 {
             let rng = rec.pointer("/post/rng").and_then(|r| serde_json::from_value(r.clone()).ok());
-            pending[depth].push(Pending { call: Call { f: f.clone(), ent, args: args.clone(), ret: ret.clone(), rng }, skip });
+            pending[depth].push(Pending { call: Call { f: f.clone(), ent, args: args.clone(), ret: ret.clone(), rng }, skip, seq });
         }
         if skip || rec.get("threw").is_some() {
             continue;
@@ -66,7 +89,7 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
         let (Ok(pre), Ok(post)) = (serde_json::from_value::<Snap>(pre.clone()), serde_json::from_value::<Snap>(post.clone())) else {
             continue;
         };
-        let seq = rec.get("seq").and_then(Value::as_u64).unwrap_or(0);
+        let seq = seq.unwrap_or(0);
         let partial = kids.iter().any(|k| k.skip);
         let post = diff(&pre, post);
         let v = Vector { f: f.clone(), ent, args, ret, pre, post, calls: kids.into_iter().map(|k| k.call).collect(), partial, src: format!("{run}#{seq}") };
