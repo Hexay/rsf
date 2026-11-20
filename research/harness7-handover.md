@@ -49,4 +49,9 @@ Runner: scratchpad `harness7/vt.sh <log> [fn]` (locked build, `RSF_VECTORS_ALL=1
 
 ## Results
 
-See the gate section (appended at push).
+Gate at 93728112 (out/harness7/g-*.log, local `REMOTE_SLOTS=0`): vectors `621 pass, 167 known, 173 skip,
+0 fail` plain and `RSF_VECTORS_SHUFFLE=7`; `--test server` 590 pass; 13-package clippy clean; porttags lint 0
+missing. Filtered regress (worktree replay, -j 2): turret-flap-s12, turret-hostile-s7, life5-tod,
+siege-anchor-s12 all PASS (out/harness7/regress.log). Not merged with origin/master (cc14a888, per-dir
+known.txt): successor merges, applying this branch's known.txt edits to sentry-target/ and turret-target/known.txt.
+No vanilla boots, clones or tap-bin made.
