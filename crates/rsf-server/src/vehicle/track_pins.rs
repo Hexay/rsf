@@ -100,5 +100,5 @@ pub fn apply_stationary(world: &mut World) {
 /// `BaseVehicle.AnyMounted`: its `InUse` (`mount::update_mount_flags`). ModularCar's
 /// `DetermineIfStationary` is the pose unchanged since the last step, riders or not.
 fn any_mounted(world: &World, vehicle: Entity) -> bool {
-    flags::has(world, vehicle, flags::IN_USE) && !super::prefab(world, vehicle).is_some_and(|i| i.is("ModularCar"))
+    super::base_vehicle::any_mounted(world, vehicle) && !super::prefab(world, vehicle).is_some_and(|i| i.is("ModularCar"))
 }

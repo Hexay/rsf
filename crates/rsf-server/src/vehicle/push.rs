@@ -10,7 +10,8 @@ use crate::truth::StringPool;
 #[derive(Component, Debug, Clone, Copy)]
 pub struct LastPush(f32);
 
-/// `BaseVehicle.RecentlyPushed` (a push under 1 s ago).
+/// port: BaseVehicle.get_RecentlyPushed — a push under 1 s ago.
+#[crate::probe::hit]
 pub fn recently_pushed(world: &World, e: Entity) -> bool {
     world.get::<LastPush>(e).is_some_and(|l| world.resource::<SimTime>().seconds() - l.0 < 1.0)
 }

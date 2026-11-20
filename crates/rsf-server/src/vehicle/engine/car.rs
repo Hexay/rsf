@@ -71,7 +71,7 @@ pub fn car_of(world: &World, seat: Entity) -> Option<Entity> {
     if !is(world, v, "BaseVehicleModule") {
         return Some(v);
     }
-    crate::children::parent_of(world, v).filter(|&c| is(world, c, "ModularCar"))
+    crate::vehicle::base_vehicle::module_vehicle(world, v)
 }
 
 /// `GetPlayerSeatInfo(…).isDriver` for a seat of `vehicle` (directly or on one of its modules).

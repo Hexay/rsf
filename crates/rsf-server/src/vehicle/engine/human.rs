@@ -4,12 +4,7 @@ use bevy_ecs::prelude::*;
 
 use crate::metabolism::Metabolism;
 
-/// `GetDriver()` of `vehicle`.
-fn driver(world: &mut World, vehicle: Entity) -> Option<Entity> {
-    let seats = super::car::seats(world, vehicle);
-    let seat = seats.into_iter().find(|&s| super::car::is_driver_seat(world, s))?;
-    crate::vehicle::mount::mounted_on(world, seat)
-}
+use crate::vehicle::driver;
 
 /// The driver's `[calories, hydration]` as `(value, Fraction())`.
 pub fn food(world: &mut World, vehicle: Entity) -> Option<[(f32, f32); 2]> {
