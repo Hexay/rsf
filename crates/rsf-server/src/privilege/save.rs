@@ -77,12 +77,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
 pub fn refresh_protected_minutes(world: &mut World) {
     world.get_resource_or_init::<NameIdPool>();
     let now = world.resource::<SimTime>().seconds();
-    let due: Vec<Entity> = world
-        .query_filtered::<(Entity, &Privilege), With<crate::entity::NetworkDirty>>()
-        .iter(world)
-        .filter(|(_, p)| now >= p.next_protected_calc)
-        .map(|(e, _)| e)
-        .collect();
+    let due: Vec<Entity> = crate::entity::net_cached::with_query::<(Entity, &Privilege), With<crate::entity::NetworkDirty>, _>(world, |q, w| {
+        q.iter(w).filter(|(_, p)| now >= p.next_protected_calc).map(|(e, _)| e).collect()
+    });
     for e in due {
         super::upkeep::protected_minutes(world, e, true);
     }
