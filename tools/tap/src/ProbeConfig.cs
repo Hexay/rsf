@@ -12,7 +12,7 @@ namespace Rsf.Tap
         public string[] Args;
         public string[] Watch = Array.Empty<string>();
         public bool Ret;
-        /// Records per wall second, 0 = no cap; past it the second's rest is a `capped` marker.
+        /// Records per second (det runs: det-clock seconds, i.e. frames), 0 = no cap; past it the second's rest is a `capped` marker.
         public int Cap;
         /// Vector probes (docs/net/PROBES.md § Vectors): `pre`/`post` snapshots of these paths off each
         /// graph node (`this` first), of the `graph` edge paths' entities, and of `statics`.
