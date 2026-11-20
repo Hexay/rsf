@@ -6,6 +6,7 @@ pub mod dud;
 pub mod flame;
 pub mod radius;
 pub mod stick;
+mod vector_fields;
 
 use bevy_ecs::prelude::*;
 use rsf_net::DestroyMode;

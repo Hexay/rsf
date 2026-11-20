@@ -26,7 +26,7 @@ fn method(name: &str, rng: bool) -> Method {
 fn facepunch_invoke_callee_sets_invokes() {
     let mut m = method("GrowableEntity.SetGrowing", false);
     m.externals = vec!["UnityEngine.Mathf.Max".into()];
-    let mut p = Packet { build: "1".into(), methods: vec![m], convars: Vec::new(), fields: Vec::new() };
+    let mut p = Packet { build: "1".into(), methods: vec![m], convars: Vec::new(), fields: Vec::new(), written: Vec::new() };
     assert!(!keys(&p, &Excludes::parse(""), "GrowableEntity").invokes);
     p.methods[0].externals.push("FacepunchBehaviour.CancelInvoke".into());
     assert!(keys(&p, &Excludes::parse(""), "GrowableEntity").invokes);
@@ -36,7 +36,7 @@ fn facepunch_invoke_callee_sets_invokes() {
 fn held_type_writes_take_their_entity_path() {
     let mut m = method("CH47HelicopterAIController.OnSpawnedHuman", false);
     m.writes = vec!["AIBrainSenses::ignoreTutorialPlayers".into(), "Other::x".into()];
-    let p = Packet { build: "1".into(), methods: vec![m], convars: Vec::new(), fields: Vec::new() };
+    let p = Packet { build: "1".into(), methods: vec![m], convars: Vec::new(), fields: Vec::new(), written: Vec::new() };
     let k = keys(&p, &Excludes::parse(""), "CH47HelicopterAIController");
     assert_eq!(k.state, BTreeSet::from(["Brain.Senses.ignoreTutorialPlayers".to_string()]));
 }
@@ -57,6 +57,7 @@ fn component_this_fields_are_node_state() {
             field("PatrolHelicopter::bulletDamage", "System.Single", None, "Es"),
             field("HitInfo::HitBone", "System.UInt32", None, "s"),
         ],
+        written: Vec::new(),
     };
     let k = keys(&p, &Excludes::parse(""), "HelicopterTurret");
     let set = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
@@ -85,6 +86,7 @@ fn keys_split_state_graph_statics() {
             field("BaseNetworkable::serverEntities", "BaseNetworkable/EntityRealm", None, "SE"),
             field("BaseNetworkable::isSpawned", "System.Boolean", None, "Es"),
         ],
+        written: Vec::new(),
     };
     let ex = Excludes::parse("BaseNetworkable::isSpawned # why\nstate: BaseNetworkable::children\nstate: BaseNetworkable::parentEntity\n");
     let k = keys(&p, &ex, "MiningQuarry");
@@ -96,7 +98,33 @@ fn keys_split_state_graph_statics() {
 }
 
 #[test]
-fn probe_toml_parses() -> Result<(), toml::de::Error> {
+fn static_entity_lists_are_roots() {
+    let p = Packet {
+        build: "1".into(),
+        methods: vec![method("SamSite.TargetScan", false)],
+        convars: Vec::new(),
+        fields: vec![
+            field("MLRSRocket::serverList", "System.Collections.Generic.HashSet`1", Some("MLRSRocket"), "S>s"),
+            field("SamSite/ISamSiteTarget::serverList", "System.Collections.Generic.List`1", Some("SamSite/ISamSiteTarget"), "S>s"),
+            field("SamSite::autoreloaddelay", "System.Single", None, "Ss"),
+            field("SamSite::mostRecentTargetType", "SamSite/SamTargetType", None, "E"),
+            field("SamSite/SamTargetType::timeBetweenBursts", "System.Single", None, "s"),
+            field("BaseEntity::flags", "BaseEntity/Flags", None, "Esv"),
+        ],
+        written: vec![field("BaseEntity::creatorEntity", "BaseEntity", None, "E>s")],
+    };
+    let mut p = p;
+    p.methods[0].writes = vec!["BaseEntity::creatorEntity".into()];
+    let k = keys(&p, &Excludes::parse(""), "SamSite");
+    let set = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
+    assert_eq!(k.roots, set(&["MLRSRocket.serverList", "SamSite+ISamSiteTarget.serverList"]));
+    assert_eq!(k.statics, set(&["SamSite.autoreloaddelay"]));
+    assert_eq!(k.state, set(&["creatorEntity", "mostRecentTargetType.timeBetweenBursts"]));
+    assert_eq!(k.graph, set(&["creatorEntity"]));
+}
+
+#[test]
+fn probe_toml_parses()-> Result<(), toml::de::Error> {
     let k = Keys { state: ["a".to_string()].into(), rng: true, ..Default::default() };
     let t: toml::Value = toml::from_str(&probe("A.B", &k, 200))?;
     let p = &t["probe"][0];

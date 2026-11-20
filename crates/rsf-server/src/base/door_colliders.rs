@@ -4,7 +4,7 @@
 //! Doors without an entry keep `door_model::on_flags_changed`'s all-or-nothing leaves.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::library::{ColliderLibrary, DoorGroups, DoorState, Part};
+use rsf_physics::library::{ColliderLibrary, DoorGroups, DoorState, Part, Trs};
 
 use super::door_model::DoorState as Model;
 use super::flags::{self, BUSY, OPEN, RESERVED1};
@@ -62,7 +62,7 @@ pub fn animated(world: &mut World, e: Entity) {
 
 /// The state the leaves are posed at: a restored door's load pose (`set_leaves`) where the bake
 /// has one, else the flags' end state (`Door.ReverseOpen` = Reserved1 only for a door with reverse
-/// poses). TODO: while Busy vanilla's animator sweeps the leaves; ours holds the target.
+/// poses). While Busy the leaves sweep toward it ([`swing`]).
 fn pose_state(g: &DoorGroups, flags: i32, leaves: Option<DoorState>) -> DoorState {
     if let Some(s) = leaves {
         return s;
@@ -90,21 +90,50 @@ pub fn parts(world: &World, e: Entity, lib: &ColliderLibrary) -> Option<Vec<Part
 pub fn bone_pose(world: &World, e: Entity, lib: &ColliderLibrary, bone: u32) -> Option<(rsf_physics::Vec3, rsf_physics::Quat)> {
     let id = world.get::<Networkable>(e)?.prefab_id;
     let g = lib.door_groups(id)?;
-    let state = pose_state(g, flags::get(world, e), world.get::<Model>(e).and_then(|s| s.leaves));
-    let chain = lib.bones(id)?.parts.iter().filter(|(_, b)| *b == bone).find_map(|&(i, _)| g.pose(i, state))?;
-    Some(rsf_physics::library::Trs::chain_pose(chain))
+    let f = flags::get(world, e);
+    let (state, swing) = (pose_state(g, f, world.get::<Model>(e).and_then(|s| s.leaves)), swing(world, e, g, f));
+    let chain = lib.bones(id)?.parts.iter().filter(|(_, b)| *b == bone).find_map(|&(i, _)| posed_chain(lib, id, g, i, state, swing))?;
+    Some(Trs::chain_pose(&chain))
+}
+
+/// A Busy door's swing: the end state its leaves head for and the seconds into the clip
+/// (`busy_until` counts down the clip's rest, from where ReverseDoorAnimation started it). `None`
+/// when not Busy, and closing from a reversed open (the dump's close sweep starts from the plain one).
+fn swing(world: &World, e: Entity, g: &DoorGroups, f: i32) -> Option<(DoorState, f32)> {
+    if f & BUSY == 0 || (f & (OPEN | RESERVED1) == RESERVED1 && g.poses.iter().any(|p| p.state == DoorState::Reverse)) {
+        return None;
+    }
+    let until = world.get::<Model>(e)?.busy_until?;
+    let len = super::door_env::clip(world, e, f & OPEN != 0);
+    let now = world.resource::<crate::sim::SimTime>().seconds();
+    Some((pose_state(g, f, None), (len - (until - now)).max(0.0)))
+}
+
+/// Part `i`'s chain now: mid-swing the bake's sample (`.dswp`), else its pose in `state`; `None`
+/// for a part at its baked chain.
+fn posed_chain(lib: &ColliderLibrary, id: u32, g: &DoorGroups, i: u32, state: DoorState, swing: Option<(DoorState, f32)>) -> Option<Vec<Trs>> {
+    swing.and_then(|(to, t)| lib.door_sweeps(id)?.sample(i, to, t)).or_else(|| g.pose(i, state).map(<[Trs]>::to_vec))
+}
+
+/// Whether `e` is a Busy door whose leaves the bake samples mid-swing (moved every frame: `door_model::tick`).
+pub fn sweeping(world: &World, e: Entity) -> bool {
+    let Some(p) = world.get_resource::<crate::physics::Physics>() else { return false };
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return false };
+    let f = flags::get(world, e);
+    p.library.door_sweeps(id).is_some() && groups(world, e, &p.library).is_some_and(|g| swing(world, e, g, f).is_some())
 }
 
 /// [`parts`] with each part's index into the prefab's.
 pub fn indexed_parts(world: &World, e: Entity, lib: &ColliderLibrary) -> Option<Vec<(u32, Part)>> {
     let g = groups(world, e, lib)?;
-    let all = lib.prefab(world.get::<Networkable>(e)?.prefab_id).unwrap_or_default();
+    let id = world.get::<Networkable>(e)?.prefab_id;
+    let all = lib.prefab(id).unwrap_or_default();
     let f = flags::get(world, e);
     let leaves = world.get::<Model>(e).and_then(|s| s.leaves);
-    let (busy, closed, state) = (f & BUSY != 0, f & (OPEN | BUSY) == 0, pose_state(g, f, leaves));
+    let (busy, closed, state, swing) = (f & BUSY != 0, f & (OPEN | BUSY) == 0, pose_state(g, f, leaves), swing(world, e, g, f));
     let active = |i: u32| (closed || !g.closed.contains(&i)) && (busy || !g.busy.contains(&i));
-    let posed = |i: u32, p: &Part| match g.pose(i, state) {
-        Some(chain) => Part { chain: chain.to_vec(), ..p.clone() },
+    let posed = |i: u32, p: &Part| match posed_chain(lib, id, g, i, state, swing) {
+        Some(chain) => Part { chain, ..p.clone() },
         None => p.clone(),
     };
     Some(all.iter().enumerate().filter(|(i, _)| active(*i as u32)).map(|(i, p)| (i as u32, posed(i as u32, p))).collect())

@@ -8,7 +8,7 @@ internal sealed record PacketConvar(string Name, string Kind, string? Default, s
 
 internal sealed record PacketReport(
     string Build, string System, int Depth, string[] TypePatterns, int TypeCount, int Ported, int Pinned, int Unported,
-    List<PacketMethod> Methods, List<PacketConvar> Convars, List<string> Warnings, List<PacketField> Fields);
+    List<PacketMethod> Methods, List<PacketConvar> Convars, List<string> Warnings, List<PacketField> Fields, List<PacketField> Written);
 
 /// <summary>Joins a system's closure with the port tags, the pin globs and the decompile (README § packet).</summary>
 internal sealed class PacketBuilder
@@ -114,12 +114,19 @@ internal sealed class PacketBuilder
             .OrderBy(cv => cv.Name, StringComparer.Ordinal).ToList();
         return new PacketReport(_index.Build, sys.Name, _cfg.Depth, sys.Types, c.Types.Count,
             methods.Count(m => m.Status == "ported"), methods.Count(m => m.Status == "pinned"), methods.Count(m => m.Status == "unported"),
-            methods, convars, c.Warnings, Fields(methods));
+            methods, convars, c.Warnings, Fields(methods.SelectMany(m => m.Reads.Concat(m.Statics))), Written(methods));
     }
 
-    private List<PacketField> Fields(List<PacketMethod> methods) =>
-        methods.SelectMany(m => m.Reads.Concat(m.Statics)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
+    private List<PacketField> Fields(IEnumerable<string> keys) =>
+        keys.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
             .Where(_facts.Defs.ContainsKey).Select(k => _fields.Describe(k, _facts.Defs[k])).ToList();
+
+    /// Fields the closure writes and never reads (`creatorEntity` of a spawned rocket).
+    private List<PacketField> Written(List<PacketMethod> methods)
+    {
+        var read = methods.SelectMany(m => m.Reads.Concat(m.Statics)).ToHashSet(StringComparer.Ordinal);
+        return Fields(methods.SelectMany(m => m.Writes).Where(k => !read.Contains(k)));
+    }
 
     private PacketMethod Method(Node n)
     {

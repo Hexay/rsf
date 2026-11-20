@@ -102,6 +102,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::deployable::excavator::fixed_update,
                 crate::vehicle::engine::fixed_update,
                 crate::vehicle::mlrs::fixed_update,
+                crate::deployable::sam::fixed_update,
                 crate::weapons::fixed_step,
                 crate::vehicle::mount::player_sync_cycle,
                 invokes::run_invokes,
@@ -141,6 +142,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::deployable::elevator::triggers::frame,
                 crate::io::frame,
                 crate::autoturret::update,
+                crate::deployable::sam::update,
             )
                 .chain(),
             (

@@ -27,7 +27,7 @@ max_differ = 22
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 86
-max_state_diffs = 99
+max_state_diffs = 98
 absent = [
     "ConsoleCommand extra effect genericdig @ -: -",
     "ConsoleCommand extra position generic_world @ -: -",

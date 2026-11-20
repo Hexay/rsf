@@ -44,7 +44,9 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         }
         "NPCVendingMachine.Refill" | "NPCVendingMachine.HourCheck" => crate::deployable::display::run_npc_invoke(world, e, a.key.method),
         m => {
-            crate::autoturret::run_invoke(world, e, m);
+            if !crate::deployable::sam::run_invoke(world, e, m) {
+                crate::autoturret::run_invoke(world, e, m);
+            }
         }
     }
 }

@@ -184,15 +184,25 @@ fn all_or_nothing(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &DoorState), (), _>(world, |q, world| {
-        q.iter(world).filter(|(_, _, s)| s.busy_until.is_some_and(|t| t <= now)).map(|(e, n, _)| (n.id.0, e)).collect()
+    let mut busy: Vec<(u64, Entity, bool)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &DoorState), (), _>(world, |q, world| {
+        q.iter(world).filter_map(|(e, n, s)| Some((n.id.0, e, s.busy_until? <= now))).collect()
     });
-    due.sort_unstable();
-    for (_, e) in due {
+    busy.sort_unstable();
+    for &(_, e, done) in &busy {
+        if !done {
+            continue;
+        }
         if let Some(mut s) = world.get_mut::<DoorState>(e) {
             s.busy_until = None;
         }
         flags::set(world, e, BUSY, false);
+    }
+    // the animator moves a swinging door's leaves (and stuck bones) every frame
+    for (_, e, _) in busy.into_iter().filter(|b| !b.2) {
+        if super::door_colliders::sweeping(world, e) {
+            colliders::rebuild_colliders(world, e);
+            crate::children::parenting::refresh_bone_poses(world, e);
+        }
     }
 }
 
