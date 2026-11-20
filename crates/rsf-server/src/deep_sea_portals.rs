@@ -30,6 +30,10 @@ pub struct Portal {
     pub direction: i32,
 }
 
+/// The manager's `PortalEntranceTransform.position`: the last activated entrance portal.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct PortalEntrance(pub Vec3);
+
 #[crate::probe::hit]
 /// port: DeepSeaManager.GetEntrancePortalBounds(depth 300) — the center's distance from the
 /// origin and the width.
