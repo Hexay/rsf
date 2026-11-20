@@ -903,8 +903,9 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   BasePlayer.StartHealth,DensitySpawnPopulation.SubFill,LootContainer.SpawnLoot,LootContainer.PopulateLoot,
   LootSpawn.SpawnIntoContainer,SpawnGroup.SpawnInitial`. Steps, in order:
   - 2621 runtime prefab id: 2module_car_spawned's baked prefabID is car_chassis_2module's.
-    Truth entities.json `loadedPrefabID`/`loadedName` (only when ids differ; staged
-    out/truth-stage/npc55e/entities.json, the only such entry). `Prefabs::runtime_id` is the one
+    Truth entities.json `loadedPrefabID`/`loadedName`; the installed io13 dump works (the reader
+    ignores equal ids). PrefabDump now emits them only when ids differ; don't install npc55e (truth-bin
+    predates io13's baseRate inlining). Restage from merged master at the next truth boot. `Prefabs::runtime_id` is the one
     mapping; `create_prefab_with` sets the runtime id and adds `PrefabTemplate(path id)`;
     children/presets/conditionals key by `entity::spawn::template_id`. Wire, save, attributes: runtime id.
   - HAB + rail: `ConvarControlledSpawnPopulationRail` joins `is_density`; it and the spawn-point type
