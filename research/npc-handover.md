@@ -865,11 +865,17 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   population's last spawn, so ids and positions still match until the next population. From
   then on every later population (collectable-hqm, then PedalBikes_World …) sits 2 calls late,
   and the "matching" draw counts for 62–71 were spilled tails, not the same populations.
-  Two causes to check: ours keeps drawing after vanilla's loop ends (`sumToSpawn`/budget in
-  `spawn/population.rs` sub_fill vs DensitySpawnPopulation.SubFill), and vanilla calls 57/61/62
-  may be populations ours never opens. Next: per vanilla call, name its population (vanilla
-  det-spawns between call timestamps, or a SubFill-entry name hook in tools/tap), then make each
-  ours population end exactly at its call end (`rand::end_call` per population, no spill).
+  Correction (spill log, below): ours' spills are RidableHorse (call 55 → 56, 57) and Scarecrow
+  (60 → 61, 62). Vanilla's call 53 (300 draws) is not ours' pedalbike call, so before
+  PedalBikes_World vanilla opens 2 SubFill calls ours never opens. The horse spill happens to
+  re-sync the later calls, which is why counts match from 62 on. Candidates for those two
+  populations, in truth spawns.json order: Tugboat, v3_ores_jungle, shore_crate, ore_hqm,
+  ore_hqm_jungle (ours' fill 0 or not run). Next: name each vanilla call's population, then make
+  ours open those calls (or end_call past them) and stop at each call's end.
+- Spill log (8c3aa2b1, `rand/draws.rs`): `Draws` takes a label (`rand::set_label(site,
+  name)`; the population sets it through `SpawnRng::label`). Drawing a labelled site's call to
+  its end and opening the next warns `rsf_server::rand: spill: <site> call N (<pop>) …` and
+  counts `Draws::spills`. The fill logs the total ("N SubFill calls spilled").
 - Portal dungeon (`spawn_group/dungeon_fresh.rs`, HalloweenDungeon in SIMULATED): ServerInit's
   timeAlive draw → TryFindFreeNetworkGroup (`VisibilityGrid::dungeon_cells`) → minedungeon at
   (-292,1025,-292) as vanilla → seed draw → generate (cells, cell groups awake, colliders, the
