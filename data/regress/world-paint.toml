@@ -21,11 +21,11 @@ console = false
 "window.sav" = "63ca71caf33f438ab05fc47170542bc0bf17c7557fefe297e560b5a136169389"
 
 [expect]
-max_differ = 45
-max_unmapped = 1
+max_differ = 44
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 468
-max_state_diffs = 952
+max_state_diffs = 946
 absent = [
     "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -137,6 +137,7 @@ absent = [
     "rpc moveitem missing destroy generic_deploy @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "ConsoleCommand missing spawn ridablehorse @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -149,7 +150,6 @@ causes = [
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
-    "ConsoleCommand missing spawn ridablehorse @ -: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Missing ID (#)",
     "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: DoDemolish rejected: CanDemolish",

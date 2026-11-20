@@ -28,7 +28,7 @@ max_differ = 39
 max_unmapped = 8
 max_kicked = 0
 max_unequal_probes = 1291
-max_state_diffs = 179
+max_state_diffs = 173
 absent = [
     "ConsoleCommand extra rpc updatehackprogress @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
@@ -87,6 +87,7 @@ absent = [
     "rpc doplace missing effect frame_place @ building_planner.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc doplace missing spawn creosote_bush_a @ building_planner.entity: -",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy lasersight.entity @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -101,11 +102,11 @@ causes = [
     "ConsoleCommand missing destroy junkpile_g @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy junkpile_h @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy junkpile_h @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy lasersight.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy loot_barrel_2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing destroy mortar_shell_basic @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "ConsoleCommand missing destroy scientistnpc_junkpile_pistol @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

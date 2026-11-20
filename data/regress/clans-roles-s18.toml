@@ -22,11 +22,11 @@ console = false
 "window.sav" = "9d537e650916e7aa7d28264888837c5371f89f3bc1675919401a1a192c817e18"
 
 [expect]
-max_differ = 54
-max_unmapped = 30
+max_differ = 49
+max_unmapped = 18
 max_kicked = 14
 max_unequal_probes = 16
-max_state_diffs = 517
+max_state_diffs = 511
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
@@ -111,6 +111,12 @@ absent = [
     "rpc moveitem missing rpc forcepositiontoparentoffset @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "rpc sv_descend missing destroy player @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "rpc doplace missing spawn player @ building_planner.entity: ClanManager.Server_CancelInvitation: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc client_horseupdate @ -: MoveItem: no container #",
+    "rpc onfeedbackreport missing rpc client_horseupdate @ -: -",
+    "rpc server_acceptinvitation missing rpc client_horseupdate @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getclanmetadata missing rpc client_horseupdate @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setplayernotes missing rpc client_horseupdate @ clan_manager: MoveItem: no container #",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -120,7 +126,6 @@ causes = [
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
-    "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: MoveItem: no container #",
@@ -134,26 +139,22 @@ causes = [
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy player @ -: -",
     "rpc moveitem missing destroy player @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
-    "rpc moveitem missing rpc client_horseupdate @ -: MoveItem: no container #",
     "rpc moveitem missing rpc forcepositiontoparentoffset @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "rpc moveitem missing spawn piano.deployed @ -: -",
     "rpc moveitem missing spawn player @ -: -",
-    "rpc onfeedbackreport missing rpc client_horseupdate @ -: -",
     "rpc onplayerlanded missing spawn chair.deployed @ -: player hurt: # type # health # [player #]",
     "rpc pickupeat missing destroy player @ halloween-sulfur-collectible: -",
     "rpc playerrequestedtutorialstart missing spawn chair.deployed @ -: MoveItem: no item #",
     "rpc requestanimalstats extra update @ calf: -",
-    "rpc server_acceptinvitation missing rpc client_horseupdate @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount extra update @ ridablehorse: -",
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_deleterole missing rpc forcepositiontoparentoffset @ clan_manager: -",
-    "rpc server_getclanmetadata missing rpc client_horseupdate @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_getinvitations missing rpc forcepositiontoparentoffset @ clan_manager: ClanManager.Server_GetInvitations: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_onclientdemorecordingstatechanged missing spawn chair.deployed @ -: MoveItem: no item #",
     "rpc server_receivemugshot missing spawn player_corpse @ -: -",
     "rpc server_requesttrees missing spawn chair.deployed @ tree_manager: -",
-    "rpc server_setplayernotes missing rpc client_horseupdate @ clan_manager: MoveItem: no container #",
     "rpc server_setplayernotes missing rpc client_receiveteaminfo @ clan_manager: bite # → #: target not spawned",
     "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc sv_descend missing console echo @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
