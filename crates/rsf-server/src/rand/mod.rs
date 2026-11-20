@@ -29,7 +29,7 @@ use bevy_ecs::prelude::*;
 
 pub use draws::{Call, Draws};
 use draws::MAX_CALL_DRAWS;
-pub use calls::{on_unit_sphere, range_then_int, range2, rotation, vector3_range, with_nested};
+pub use calls::{nested_open, on_unit_sphere, range_then_int, range2, rotation, vector3_range, with_nested};
 pub use site_rng::{Draw, SiteRng, put, take};
 pub use streams::SimStreams;
 pub use unity::UnityRandom;

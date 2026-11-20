@@ -249,6 +249,11 @@ impl Population {
                 let Some(i) = self.try_take_random_prefab(ctx) else {
                     continue;
                 };
+                // port: ConvarControlledSpawnPointPopulation.GetSpawnPosOverride (no spawn points)
+                if self.def.spawn_point_override() {
+                    self.return_prefab(i);
+                    continue;
+                }
                 let decision = SpawnDecision {
                     population: self.index,
                     prefab_id: self.prefabs[i].id,
