@@ -11,6 +11,7 @@ use rsf_physics::Vec3 as PVec3;
 use super::{Ai, Parts};
 use crate::combat::hurt::Combat;
 use crate::entity::player::{Player, life, model_flags};
+use crate::entity::net_cached::with_query;
 use crate::entity::{NetId, NetIndex, Networkable, Transform, bounds};
 use crate::npc::Npc;
 use crate::truth::Prefabs;
@@ -43,16 +44,12 @@ fn cell(x: f32) -> i32 {
 pub struct Grids(Vec<(bool, i32, i32, u64)>);
 
 impl Grids {
-    pub fn of(world: &mut World) -> Grids {
-        let mut v: Vec<_> = crate::entity::net_cached::with_query::<(&Networkable, &Transform, Has<Player>, Has<Npc>), (), _>(world, |q, w| {
-            let prefabs = w.resource::<Prefabs>();
-            q.iter(w)
-                .filter_map(|(n, t, player, npc)| {
-                    let brain = !player && (npc || prefabs.is_animal(n.prefab_id));
-                    (player || brain).then(|| (brain, cell(t.position.x), cell(t.position.z), n.id.0))
-                })
-                .collect()
-        });
+    pub fn of(world: &mut World, animals: &[Entity]) -> Grids {
+        let key = |brain: bool, n: &Networkable, t: &Transform| (brain, cell(t.position.x), cell(t.position.z), n.id.0);
+        let mut v: Vec<_> = with_query::<(&Networkable, &Transform), With<Player>, _>(world, |q, w| q.iter(w).map(|(n, t)| key(false, n, t)).collect());
+        with_query::<(&Networkable, &Transform), (With<Npc>, Without<Player>), _>(world, |q, w| v.extend(q.iter(w).map(|(n, t)| key(true, n, t))));
+        let w = &*world;
+        v.extend(animals.iter().filter(|&&e| w.get::<Player>(e).is_none() && w.get::<Npc>(e).is_none()).filter_map(|&e| Some(key(true, w.get::<Networkable>(e)?, w.get::<Transform>(e)?))));
         v.sort_unstable();
         Grids(v)
     }
