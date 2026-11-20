@@ -7,10 +7,21 @@
   produce at the tanks' rate. Vectors: `data/scenarios/io-tank.txt` (a gearbox into a tank, plus
   a catcher), 23 in `data/vectors/io-tank`, all pass. No world we run has a plant (it is not on
   the 26139947 bigmap). Not ported: the console commands and the ServerVars.
-- `rsf_io::tick::server_init` / `do_server_destroy` now dispatch the classes that need nothing
-  from the host (solar, wheel, sliding door, tank). This keeps spawn.rs under 300 lines.
+- `rsf_io::tick::server_init` now dispatches the classes that need nothing from the host (solar,
+  wheel, sliding door). This keeps spawn.rs under 300 lines. The tank's ServerInit,
+  DoServerDestroy and set_Pressure are host ports (`io/tank.rs`). Their server-bench vectors are
+  in `data/vectors/server/tank` (8, from `data/scenarios/tank.txt` and a hand-edited
+  `data/vector-probes/server/tank.toml`; don't regenerate it without keeping the DoServerDestroy
+  state). The invokers in `io/tank_vector.rs` run the base chain by hand: the health init and the
+  DecayEntity variance draw for ServerInit, IOEntity's shutdown for DoServerDestroy. Post reads a
+  snapshot of the destroyed node (`kept_node`).
 - SAM (fix-io16b) landed in batch 157. bones2 is installed, so vectors no longer need
   out/io13/truth-sam.
+- Queued (from npc55's fresh-world triage): port IOEntity.MarkDirtyForceUpdateOutputs. It
+  accounts for 21 only-vanilla rows: ElectricGenerator ×20 and one microphonestand. IOEntity
+  (~line 1030) does `Invoke(MarkDirtyForceUpdateOutputs, Random.Range(1, 1))`, one shared-RNG
+  draw per call, so the draw order matters. Check it on a fresh-world boot (npc55's lc3 vs
+  vfresh6). Order: after io32 and NPCAutoTurret, or sooner if it turns out cheap.
 - Next after the tank: RespawnableLootFridge. Build it on fix-npc56's LootContainer refresh family
   (the invoke clock move in `loot/refresh.rs`), once that lands. Scoping:
   - Prefab: `fridge_respawnableloot.static` (2291424085), chain RLF → Fridge → ContainerIOEntity.

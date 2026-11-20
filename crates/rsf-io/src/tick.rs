@@ -196,16 +196,7 @@ pub fn server_init(io: &mut Io, id: u64) {
         Kind::Solar(_) => crate::solar::server_init(io, id),
         Kind::Wheel(_) => crate::wheel::server_init(io, id),
         Kind::ProgressDoor(d) if d.sliding.is_some() => kinetic::sliding_spawn(io, id),
-        Kind::Tank(_) => crate::tank::server_init(io, id),
         _ => {}
-    }
-}
-
-/// The DoServerDestroy overrides before IOEntity's Shutdown.
-pub fn do_server_destroy(io: &mut Io, id: u64) {
-    crate::rf::do_server_destroy(io, id);
-    if let Kind::Tank(_) = io.n(id).kind {
-        crate::tank::do_server_destroy(io, id);
     }
 }
 

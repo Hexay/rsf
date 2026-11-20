@@ -9,6 +9,34 @@ use rsf_io::kind::Kind;
 use super::IoState;
 use crate::entity::sync_vars;
 
+/// port: WaterTreatmentWaterTank.ServerInit — after IOEntity's (`io::spawn`): Pressure and the flow
+/// rate zeroed, the broadcaster registered, the 5 s TickWaterPressure.
+#[crate::probe::hit(vector = super::tank_vector::server_init)]
+pub fn server_init(world: &mut World, e: Entity) {
+    let Some(id) = super::node_id(world, e).filter(|id| is_tank(world, *id)) else { return };
+    set_pressure(world, e, 0.0);
+    super::with_io(world, |io| rsf_io::tank::server_init(io, id));
+}
+
+/// port: WaterTreatmentWaterTank.DoServerDestroy — TickWaterPressure cancelled, the broadcaster's
+/// CleanUp. Runs before IOEntity's (`io::spawn::on_kill`), which drops the node; neither touches
+/// what the other does.
+#[crate::probe::hit(vector = super::tank_vector::do_server_destroy)]
+pub fn on_kill(world: &mut World, e: Entity) {
+    if crate::deployable::ctx::is(world, e, "WaterTreatmentWaterTank") {
+        destroy(world, e);
+    }
+}
+
+pub(super) fn destroy(world: &mut World, e: Entity) {
+    let Some(id) = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0) else { return };
+    super::with_io(world, |io| rsf_io::tank::do_server_destroy(io, id));
+}
+
+pub(super) fn is_tank(world: &World, id: u64) -> bool {
+    matches!(world.resource::<IoState>().io.nodes.get(&id).map(|n| &n.kind), Some(Kind::Tank(_)))
+}
+
 fn layout(b: &[u8]) -> Option<Vec<Range<usize>>> {
     (b.len() >= 4).then(|| std::iter::once(0..4).collect())
 }
@@ -40,8 +68,16 @@ pub fn take_dirty(s: &mut IoState, touched: &[u64]) -> Vec<Dirty> {
     out
 }
 
-/// port: WaterTreatmentWaterTank.set_Pressure — the value into the auto-saved bytes (made on the
-/// first write), then `QueueSyncVar`.
+/// port: WaterTreatmentWaterTank.set_Pressure — from the host: the node's Pressure (rsf-io
+/// `Tank::set_pressure` inside the graph), the sync var at the flush ([`write_back`]).
+#[crate::probe::hit(vector = super::tank_vector::set_pressure)]
+pub fn set_pressure(world: &mut World, e: Entity, value: f32) {
+    let Some(id) = super::node_id(world, e).filter(|id| is_tank(world, *id)) else { return };
+    super::with_io(world, |io| rsf_io::tank::set_pressure(io, id, value));
+}
+
+/// The Pressure a graph call set into the auto-saved bytes (made on the first write), then
+/// `QueueSyncVar`.
 /// port: WaterTreatmentWaterTank.WriteAutoSaveSyncVars
 #[crate::probe::hit]
 pub fn write_back(world: &mut World, dirty: Vec<Dirty>) {

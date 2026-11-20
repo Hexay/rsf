@@ -50,10 +50,15 @@ pub fn pressure_as_percentage(io: &mut Io, id: u64) -> f32 {
     })
 }
 
-/// port: WaterTreatmentWaterTank.ServerInit — after IOEntity's.
+/// `set_Pressure` from outside the class (the vector bench's invoker).
+pub fn set_pressure(io: &mut Io, id: u64, v: f32) {
+    t(io, id).set_pressure(v);
+}
+
+/// WaterTreatmentWaterTank.ServerInit after IOEntity's and its `Pressure = 0` (its port tag and
+/// that call: host `io::tank`).
 pub fn server_init(io: &mut Io, id: u64) {
     let x = t(io, id);
-    x.set_pressure(0.0);
     x.flow_rate_per_minute = 0.0;
     if x.broadcaster {
         crate::treatment::set_water_tank(io, id);
@@ -61,12 +66,11 @@ pub fn server_init(io: &mut Io, id: u64) {
     io.invoke_repeating(id, TICK_WATER_PRESSURE, 5.0, 5.0);
 }
 
-/// port: WaterTreatmentWaterTank.DoServerDestroy — after IOEntity's.
+/// WaterTreatmentWaterTank.DoServerDestroy after IOEntity's, once the node left the graph (its
+/// port tag: host `io::tank`); every tank has its broadcaster.
 pub fn do_server_destroy(io: &mut Io, id: u64) {
     io.cancel_invoke(id, TICK_WATER_PRESSURE);
-    if t(io, id).broadcaster {
-        crate::treatment::clean_up(io, id);
-    }
+    crate::treatment::clean_up(io, id);
 }
 
 /// port: WaterTreatmentWaterTank.ResetIOState

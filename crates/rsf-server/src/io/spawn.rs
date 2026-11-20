@@ -201,6 +201,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             rsf_io::virt::init(io, id);
         }
     });
+    super::tank::server_init(world, e);
     if liquid {
         super::liquid::refresh_water_level(world, e, false);
     }
@@ -274,7 +275,7 @@ pub fn on_kill(world: &mut World, e: Entity) {
         if matches!(io.n(id).kind, Kind::AutoTurret(_)) {
             rsf_io::turret::remove_from_nearby_turrets(io, id);
         }
-        rsf_io::tick::do_server_destroy(io, id);
+        rsf_io::rf::do_server_destroy(io, id);
         rsf_io::conn::shutdown(io, id);
         io.m(id).destroyed = true;
         io.invokes.forget(id);
