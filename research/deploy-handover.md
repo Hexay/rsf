@@ -300,4 +300,6 @@ project: the partition solver, a group allocator and a subscription path beside 
   runs at vanilla's (subscription step 0.284 / ours 0.285 s, `replay groups --steps`). The kit
   give before it lands in the reconnect join group, which differs (vanilla g272975081, ours
   g272762116): ours sent the old belt generic_deploy 37503 while loading, vanilla the new kit's
-  37457 at 0.2408. Follow-up fix-deploy9 (join group at reconnect). Entities decode: scratch ents.py.
+  37457 at 0.2408. Root: ours misses vanilla's Gen2 State_AnimalBite.DoDamage (attacker 26361,
+  35 dmg) at tap −5.141, so no death / RespawnAt UpdateNetworkGroup / 5 s ServerFall switch;
+  join-time group logic matches. Follow-up fix-deploy9 (the bite). Decoders: scratch ents.py, grpchg.py.
