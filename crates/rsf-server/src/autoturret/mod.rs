@@ -61,8 +61,6 @@ pub struct Brain {
     auth_dirty: bool,
     /// `numConsecutiveMisses` (`FireGun`).
     misses: u32,
-    /// A placeholder while `with_brain` has the real one out.
-    taken: bool,
 }
 
 impl Brain {
@@ -94,7 +92,6 @@ impl Brain {
             target_visible: false,
             auth_dirty: false,
             misses: 0,
-            taken: false,
         }
     }
 }
@@ -120,29 +117,16 @@ fn replaying(world: &World) -> bool {
     world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.recorded)
 }
 
-/// `e`'s brain, unless `with_brain` has it out.
 pub fn brain(world: &World, e: Entity) -> Option<&Brain> {
-    world.get::<Brain>(e).filter(|b| !b.taken)
+    world.get::<Brain>(e)
 }
 
-fn brain_mut(world: &mut World, e: Entity) -> Option<Mut<'_, Brain>> {
-    world.get_mut::<Brain>(e).filter(|b| !b.taken)
-}
-
-/// `e`'s brain taken out for `f` (which may touch the rest of the world), then put back. A
-/// placeholder holds its slot meanwhile: removing the component would move the entity between
-/// tables, reordering every query over turrets.
+/// `e`'s brain taken out for `f` (which may touch the rest of the world), then put back.
 fn with_brain<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut World, &mut Brain) -> R) -> Option<R> {
-    let held = Brain { taken: true, ..Brain::new(false, Vec3::ZERO) };
-    let mut b = std::mem::replace(&mut *brain_mut(world, e)?, held);
+    let mut b = world.get_entity_mut(e).ok()?.take::<Brain>()?;
     let r = f(world, &mut b);
     if let Ok(mut ent) = world.get_entity_mut(e) {
-        match ent.get_mut::<Brain>() {
-            Some(mut slot) => *slot = b,
-            None => {
-                ent.insert(b);
-            }
-        }
+        ent.insert(b);
     }
     Some(r)
 }

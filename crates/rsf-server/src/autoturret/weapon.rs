@@ -229,7 +229,7 @@ fn get_total_ammo(world: &World, e: Entity, b: &Brain) -> i32 {
 /// port: AutoTurret.UpdateTotalAmmo — mirrored on the IO node (its ammo outputs).
 #[crate::probe::hit]
 pub fn update_total_ammo(world: &mut World, e: Entity) {
-    let Some(total) = super::brain(world, e).map(|b| get_total_ammo(world, e, b)) else { return };
+    let Some(total) = world.get::<Brain>(e).map(|b| get_total_ammo(world, e, b)) else { return };
     let Some(id) = crate::io::node_id(world, e) else { return };
     crate::io::with_io(world, |io| rsf_io::turret::set_total_ammo(io, id, total));
 }

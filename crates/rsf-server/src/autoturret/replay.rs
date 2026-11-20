@@ -9,14 +9,14 @@ use std::collections::HashMap;
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
 
-use super::{aim, realtime, scan, schedule, tick, with_brain};
+use super::{Brain, aim, realtime, scan, schedule, tick, with_brain};
 use crate::clocks::pins::Turret;
 use crate::entity::Networkable;
 
 const TICK: f32 = 0.2;
 
 fn player_brain(world: &World, e: Entity) -> bool {
-    super::brain(world, e).is_some_and(|b| b.player)
+    world.get::<Brain>(e).is_some_and(|b| b.player)
 }
 
 /// A recorded `RunScheduledTick` at `at`: `TargetTick` when ours has a target (true), else the
@@ -39,14 +39,14 @@ pub fn scheduled_tick(world: &mut World, e: Entity, at: f32) -> bool {
 
 /// The recorded `IdleTick`'s aim becomes the brain's.
 pub fn idled(world: &mut World, e: Entity, st: &Turret) {
-    if let Some(mut b) = super::brain_mut(world, e).filter(|b| b.player) {
+    if let Some(mut b) = world.get_mut::<Brain>(e).filter(|b| b.player) {
         b.aim_dir = st.aim;
     }
 }
 
 /// A recorded `SendAimDir`: the brain's aim and whether it targets; `None`: no player brain.
 pub fn send_state(world: &World, e: Entity, st: &mut Turret) -> Option<bool> {
-    let b = super::brain(world, e).filter(|b| b.player)?;
+    let b = world.get::<Brain>(e).filter(|b| b.player)?;
     st.aim = b.aim_dir;
     Some(scan::has_target(world, b))
 }

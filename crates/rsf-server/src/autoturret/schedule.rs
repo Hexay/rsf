@@ -104,7 +104,7 @@ pub(super) fn update_attached_weapon_pending(world: &World, e: Entity) -> bool {
 
 /// An `InvokeHandler` action of a turret; `false`: not one of these.
 pub fn run_invoke(world: &mut World, e: Entity, method: &str) -> bool {
-    if super::brain(world, e).is_none() {
+    if world.get::<Brain>(e).is_none() {
         return false;
     }
     match method {
@@ -209,7 +209,7 @@ pub fn update(world: &mut World) {
     let ammo: Vec<Entity> = q.ammo.drain(..).collect();
     let ticks: Vec<Entity> = q.tick.drain(..).collect();
     for &e in &scans {
-        if super::brain(world, e).is_some_and(|b| b.player) {
+        if world.get::<Brain>(e).is_some_and(|b| b.player) {
             weapon::watch(world, e);
         }
     }
@@ -240,14 +240,14 @@ fn run_own_invokes(world: &mut World) {
     }
     for (e, mut dues) in own {
         for (i, (method, repeat, random)) in INVOKES.into_iter().enumerate() {
-            if dues[i] > now || super::brain(world, e).is_none() {
+            if dues[i] > now || world.get::<Brain>(e).is_none() {
                 continue;
             }
             let jitter = if random > 0.0 { crate::rand::unpinned_range(world, method, -random, random) } else { 0.0 };
             dues[i] = now + f64::from(repeat + jitter);
             run_invoke(world, e, method);
         }
-        if super::brain(world, e).is_some() {
+        if world.get::<Brain>(e).is_some() {
             world.resource_mut::<Queues>().own.insert(e, dues);
         }
     }
