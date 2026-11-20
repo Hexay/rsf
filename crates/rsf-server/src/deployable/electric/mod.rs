@@ -21,7 +21,7 @@ pub(crate) mod controls;
 pub mod kinetic;
 mod lights;
 pub mod orientable_aim;
-mod rf;
+pub(crate) mod rf;
 pub mod search_light_aim;
 mod turret;
 
