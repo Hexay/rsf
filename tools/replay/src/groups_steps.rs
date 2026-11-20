@@ -1,5 +1,5 @@
 //! `replay groups <run dir> --steps <vanilla conn>,<ours conn>`: one connection's subscription
-//! steps on each side (GroupEnter/GroupLeave sends, with the snapshot burst after them per group),
+//! steps on each side (GroupEnter/GroupLeave sends, with the entities newly sent until the next step per group),
 //! paired in order; prints the first steps whose groups or sends part: each side's enter order with
 //! its per-group sent counts, and the entities only one side sent (ours' ids through `idmap.json`).
 //! A budgeted step spends each group's member count, so a gap names the entity to look at.
@@ -19,7 +19,7 @@ struct Step {
     t: f64,
     enter: Vec<u32>,
     leave: Vec<u32>,
-    /// (uid, prefab) per group, in the burst after the step's group sends.
+    /// (uid, prefab) per group, newly sent until the next step.
     sent: BTreeMap<u32, Vec<(u64, u32)>>,
 }
 
@@ -76,8 +76,9 @@ fn steps(path: &Path, conn: u64, to_vanilla: &HashMap<u64, u64>) -> Result<Vec<S
     let recs = session::load(&path.display().to_string())?;
     let mut out: Vec<Step> = Vec::new();
     let mut last = f64::NEG_INFINITY;
-    // (step, uid): a step's snapshot burst counts each entity once
-    let mut seen = HashSet::new();
+    // what the client holds (uid → group): a send counts toward the step only when it is new, so
+    // snapshot batches spilling past the step's frame still count, updates never
+    let mut known: HashMap<u64, u32> = HashMap::new();
     for r in recs.iter().filter(|r| r.dir == "out" && (r.conn == conn || r.conns.contains(&conn))) {
         match r.ty.as_str() {
             ty @ ("GroupEnter" | "GroupLeave") => {
@@ -86,15 +87,22 @@ fn steps(path: &Path, conn: u64, to_vanilla: &HashMap<u64, u64>) -> Result<Vec<S
                 }
                 last = r.t;
                 let g = r.raw.get(1..5).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])).ok_or("short group packet")?;
+                if ty == "GroupLeave" {
+                    known.retain(|_, k| *k != g);
+                }
                 if let Some(s) = out.last_mut() {
                     if ty == "GroupEnter" { s.enter.push(g) } else { s.leave.push(g) }
                 }
             }
-            "Entities" if r.t - last <= GAP => {
-                let i = out.len();
+            "EntityDestroy" => {
+                if let Some(b) = r.raw.get(1..9) {
+                    known.remove(&u64::from_le_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]]));
+                }
+            }
+            "Entities" => {
                 if let (Some(s), Ok(Packet::Entities(e))) = (out.last_mut(), Packet::decode(Direction::ServerToClient, &r.raw))
                     && let Some(n) = &e.entity.base_networkable
-                    && seen.insert((i, n.uid.0))
+                    && known.insert(n.uid.0, n.group).is_none()
                 {
                     let id = to_vanilla.get(&n.uid.0).copied().unwrap_or(n.uid.0);
                     s.sent.entry(n.group).or_default().push((id, n.prefab_id));

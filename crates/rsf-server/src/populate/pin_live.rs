@@ -1,6 +1,6 @@
 //! Unsaved world pins no population of ours places, placed as vanilla's first snapshot of them:
 //! entities alive when the window opened that its save left out (deep sea portals, door
-//! barricades, sharks), and the parented descendants of unsaved pins (a dive site's crates and
+//! barricades, sharks, snakes), and the parented descendants of unsaved pins (a dive site's crates and
 //! buoy). They stand in for spawns before the window (`DeepSeaManager.SpawnEntrancePortals`,
 //! spawn groups); none is saved, as vanilla's were not.
 
@@ -12,7 +12,7 @@ use crate::truth::Prefabs;
 
 /// Types placed from their snapshot when no population has them. Not the map markers: ours
 /// spawns its own.
-const ROOTS: &[&str] = &["DeepSeaPortal", "Barricade", "SimpleShark"];
+const ROOTS: &[&str] = &["DeepSeaPortal", "Barricade", "SimpleShark", "SnakeHazard"];
 /// Placed pins whose recorded children are placed too: their spawn groups' (ours spawns none).
 const HOSTS: &[&str] = &["DiveSite"];
 
