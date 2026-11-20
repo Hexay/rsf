@@ -264,7 +264,7 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
             .zip(&outcome.seats)
             .map(|((m, r), o)| probe_report::Member { conn: m.plan.session.conn, user: m.plan.session.userid, report: r, remap: &o.remap })
             .collect();
-        let c = probe_report::compare(p, &cx.out.join("probe.jsonl"), &members, &unseen, &mut text)?;
+        let c = probe_report::compare(p, &cx.out.join("probe.jsonl"), &cx.out.join("pins.json"), &members, &unseen, &mut text)?;
         (json["probes"], first) = (c.json, c.first);
     }
     let rows: Vec<_> =
