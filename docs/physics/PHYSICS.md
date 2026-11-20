@@ -79,7 +79,7 @@ logs `N world-generation` colliders). Re-dump per build and per world (both are 
 
 Format 05 (`DSTR`) is `colliders5.bin`; readers reject newer formats, so 04's `colliders4.bin`
 and 03's `colliders.bin` stay for branches that predate them. The `.bv4` sidecar is per file
-(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`, `.dorl`, `.bone`, `.targ`) carry
+(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`, `.dorl`, `.bone`, `.targ`, `.dswp`) carry
 data older readers ignore, so they add to a format without bumping it (§ Semantics).
 
 ### Load-time destroys (`library/destroy.rs`)
@@ -219,8 +219,8 @@ swinging trees, oil rig and harbor parts).
   medieval.door.double.hinged.metal / door_test_static / wall.frame.cell.gate 3,
   door.hinged.elevator_inside_door_{office,dilapidated} / door.hinged.zigg_security_gate /
   door.double.hinged.industrial_a_b / door.hinged.shipping_container / wall.frame.shopfront 2, the
-  other 39 prefabs 1. **Gap:** while Busy the leaves sit at the target pose (vanilla sweeps them
-  through the animation). Install: `doorposes.json` → `out/truth/<build>/`, then rebake (`.bin`,
+  other 39 prefabs 1. While Busy the leaves sweep (§ Door sweeps; without `.dswp` they sit at the
+  target pose). Install: `doorposes.json` → `out/truth/<build>/`, then rebake (`.bin`,
   `.bv4`, `.trig`, `.root` stay byte-identical; only `.door` / `.dorl` change).
 - **Bone parts.** `BaseEntity.FindBoneID(collider.transform)` (DoStick's parent bone) is the
   collider's GameObject's `Model` bone name, else `closest`. truth `bones.json` lists per bone its
@@ -232,6 +232,17 @@ swinging trees, oil rig and harbor parts).
   at that chain (`door_colliders::bone_pose`; `children::parenting::refresh_bone_poses` on a state
   change), others at bones.json's rest pose. Install: `bones.json` → `out/truth/<build>/`, then
   rebake (only `.bone` is new).
+- **Door sweeps.** A flag change leaves the door's animator to Unity's frames (only init snaps).
+  truth `doorsweeps.json` (`DoorSweepDump.cs`) steps it (`Animator.Update(1/30 s)`) from each
+  start snap through open, close and reverse, recording moving colliders' chains per sample until
+  they rest at the end snap; `physics:bake --door-sweeps` (`DOOR_SWEEPS`) writes the `.dswp`
+  sidecar (`library/door_sweeps.rs`, RSFDSW01). rsf-server `door_colliders::swing`: seconds into
+  the clip = clip length − (`busy_until` − now) (ReverseDoorAnimation's start included); parts and
+  bones take the blended sample, re-placed every frame from `door_model::tick`. **Gaps:** the
+  blend between samples (lerp / nlerp) approximates the curves; closing from a reversed open keeps
+  the target pose (no sweep from there). A sweep also ends after 3 s unchanged (within 1e-6; the
+  arctic garage settles a denormal off the snap) or at 630 samples (21 s; longest clip NMS_hatch 19.3 s).
+  Install: `doorsweeps.json` → `out/truth/<build>/`, then rebake with `DOOR_SWEEPS` (only `.dswp` is new).
 - **Reactive target poses.** `ReactiveTarget.OnFlagsChanged` turns `movableColliderRoot` to
   `movableColliderKnockedDownAngle` while On is unset. truth `targetposes.json`
   (`TargetPoseDump.cs`) records each target's colliders upright and knocked (door_poses' key);
