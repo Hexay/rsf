@@ -121,6 +121,11 @@ impl SpawnDistribution {
     fn at_res(filter: &SpawnFilter, cutoff: f32, layers: &TerrainLayers, per_metre: f32) -> Self {
         let res = ((layers.size * per_metre) as u32).next_power_of_two() as usize;
         let base = base_map_values(filter, cutoff, layers, res);
+        // vs truth spawns.json `baseMapRows` (RSF_TRUTH_BASEMAPS=1)
+        if tracing::enabled!(target: "basemap", tracing::Level::DEBUG) {
+            let rows: Vec<u32> = base.chunks(res).map(|r| r.iter().map(|&b| b as u32).sum()).collect();
+            tracing::debug!(target: "basemap", "basemap {:?} {cutoff} {rows:?}", filter);
+        }
         let s = layers.size;
         let origin = Vec3::new(-s * 0.5, TERRAIN_Y, -s * 0.5);
         Self::new(&base, origin, Vec3::new(s, TERRAIN_HEIGHT, s))

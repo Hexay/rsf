@@ -231,6 +231,7 @@ impl Population {
         let mut budget = num_to_fill * per;
         let mut out = Vec::new();
         ctx.rng.enter("DensitySpawnPopulation.SubFill");
+        tracing::debug!(target: "subfill", "SubFill {} fill {num_to_fill}", self.def.name);
         while num_to_fill >= self.def.cluster_size_max && budget > 0 && self.sum_to_spawn > 0 {
             let node = self.distribution.sample_node(ctx.rng);
             ctx.rng.site("DensitySpawnPopulation.SubFill");

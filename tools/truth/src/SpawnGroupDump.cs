@@ -77,7 +77,7 @@ namespace Rsf.Truth
             tree["individuals"] = individuals;
             tree["puzzles"] = puzzles;
             tree["noPlayersResets"] = NoPlayersResets(ser);
-            tree["dungeons"] = Dungeons(ser);
+            tree["dungeons"] = DungeonDump.Dungeons(ser);
             o.Write($"spawngroups.{World.Size}.{World.Seed}.json", tree, groups.Count);
         }
 
@@ -110,7 +110,7 @@ namespace Rsf.Truth
                     inner.Add(rec);
                 }
                 var ent = go.GetComponent<BaseEntity>();
-                if (inner.Count == 0 && !(ent is NPCDwelling)) continue;
+                if (inner.Count == 0 && !(ent is NPCDwelling) && go.GetComponent<ProceduralDungeonCell>() == null) continue;
                 var prec = Out.Obj();
                 prec["path"] = path;
                 prec["$type"] = ent != null ? ent.GetType().Name : "";
@@ -129,6 +129,19 @@ namespace Rsf.Truth
                     // ProceduralDungeonCell.Awake: spawnGroups = GetComponentsInChildren<SpawnGroup>() (active only)
                     prec["$type"] = "ProceduralDungeonCell";
                     prec["spawnGroups"] = go.GetComponentsInChildren<SpawnGroup>().Select(sg => VehicleDump.Path(sg.transform, go.transform)).ToList();
+                    // the dungeon's Spawn broadcasts OnParentSpawning: these nested entities spawn, in this order
+                    var ents = new List<object>();
+                    foreach (var ne in go.GetComponentsInChildren<BaseEntity>())
+                    {
+                        var er = Local(ser, ne, ne.transform, go.transform);
+                        er["prefab"] = ne.PrefabName;
+                        ents.Add(er);
+                    }
+                    prec["entities"] = ents;
+                    var pc = go.GetComponent<ProceduralDungeonCell>();
+                    prec["entrance"] = pc.entrance;
+                    // ServerInit spawns exitPortalPrefab at entranceHack.exitPointHack
+                    if (pc.exitPointHack != null) prec["exitPoint"] = Local(ser, pc, pc.exitPointHack, go.transform);
                 }
                 prec["groups"] = inner;
                 prefabs.Add(prec);
@@ -207,35 +220,6 @@ namespace Rsf.Truth
         }
 
         // InitSpawnGroups' walk: spawnedCells in order, each cell's groups by world position
-        private static List<object> Dungeons(Ser ser)
-        {
-            var list = new List<object>();
-            foreach (var d in Object.FindObjectsByType<ProceduralDynamicDungeon>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                var rec = new SortedDictionary<string, object>();
-                rec["$position"] = ser.Value(d.transform.position);
-                rec["entrance"] = d.entranceHack != null ? ser.Value(d.entranceHack.transform.position) : null;
-                // GenerateGrid's input: baseseed (seed has advanced past it), the grid
-                rec["baseseed"] = d.baseseed;
-                rec["gridResolution"] = d.gridResolution;
-                rec["gridSpacing"] = d.gridSpacing;
-                var cells = new List<object>();
-                foreach (var c in d.spawnedCells)
-                {
-                    var cell = new SortedDictionary<string, object>();
-                    cell["$position"] = ser.Value(c.transform.position);
-                    cell["prefab"] = c.name;
-                    var gs = new List<object>();
-                    foreach (var g in c.spawnGroups) gs.Add(ser.Value(g.transform.position));
-                    cell["groups"] = gs;
-                    cells.Add(cell);
-                }
-                rec["cells"] = cells;
-                list.Add(rec);
-            }
-            return list;
-        }
-
         private static List<object> Wakes(Ser ser)
         {
             var wakes = new List<object>();
