@@ -23,6 +23,7 @@ mod lights;
 pub mod orientable_aim;
 pub(crate) mod rf;
 pub mod search_light_aim;
+pub mod target_colliders;
 mod turret;
 
 pub use cctv::{loaded_zoom, update_rc_access};
