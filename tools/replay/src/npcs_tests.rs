@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use capdiff::names::Names;
 use capdiff::session::{Pkt, Session};
-use rsf_net::{DestroyMode, Direction, Entities, EntityDestroy, Packet, RpcMessage};
+use rsf_net::{DestroyMode, Direction, Entities, EntityDestroy, GroupChange, Packet, RpcMessage};
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{BaseEntity, BaseNetworkable, BasePlayer, Entity, ParentInfo};
 use rsf_proto::generated::unityengine::Vector3;
@@ -49,6 +49,9 @@ fn npcs_pin_children_state_changes_signals_and_real_leaves_only() {
         destroy(8.0, 10),
         ent(8.2, 10, SCARECROW, 1.0, 512, 0),
         destroy(12.0, 10),
+        destroy(14.0, 10),
+        pkt(14.01, Packet::GroupChange(Box::new(GroupChange { id: 10, group: 77 }))),
+        pkt(14.01, Packet::GroupChange(Box::new(GroupChange { id: 10, group: 77 }))),
     ];
     let plan = Plan {
         session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(500), packets, notes: Vec::new() },
@@ -70,6 +73,7 @@ fn npcs_pin_children_state_changes_signals_and_real_leaves_only() {
     assert_eq!(s.track.iter().map(|s| (s.t * 10.0).round()).collect::<Vec<_>>(), vec![10.0, 32.0]);
     assert_eq!(s.snaps.iter().map(|s| s.t).collect::<Vec<_>>(), vec![1.0], "the flag change; the move is a track step");
     assert_eq!(s.rpcs.iter().map(|r| r.t).collect::<Vec<_>>(), vec![2.0], "SetJustAttacked is the server's own");
-    assert_eq!(s.leaves, vec![7.0], "the destroy before a regroup snapshot is a group switch");
+    assert_eq!(s.leaves, vec![7.0], "the destroys before a regroup snapshot or in a GroupChange's frame are switches");
+    assert_eq!(s.regroups.iter().map(|r| (r.group, (r.t * 100.0).round())).collect::<Vec<_>>(), vec![(77, 901.0)]);
     assert!(!n[1].snapshot.is_empty());
 }

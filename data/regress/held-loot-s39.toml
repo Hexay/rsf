@@ -23,11 +23,11 @@ console = false
 "window.sav" = "9051aebbda0a1ebb469076a8f2547510e4f43419c3a773ab316c911fae09aeb8"
 
 [expect]
-max_differ = 14
+max_differ = 9
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1732
-max_state_diffs = 160
+max_state_diffs = 157
 absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -44,18 +44,18 @@ absent = [
     'rpc doplace extra effect frame_place @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     'rpc doplace missing spawn building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     "rpc moveitem extra spawn foundation @ -: -",
+    "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace missing effect ballista.bolt.hammerhead.projectile @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc moveitem extra destroy bear @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing destroy @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace missing destroy junkpile_a @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    'rpc doplace missing effect ballista.bolt.hammerhead.projectile @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
-    "rpc moveitem extra destroy bear @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy junkpile_b @ -: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_reloadstart extra destroy @ ballistagun.static.entity: -",

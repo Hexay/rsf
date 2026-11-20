@@ -23,7 +23,7 @@ console = false
 "window.sav" = "198c1c2ad8880a4ac0c7d622e612def9b841484295caeeddb9f8552b5c9bffb9"
 
 [expect]
-max_differ = 41
+max_differ = 37
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -118,9 +118,13 @@ absent = [
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: FlameThrower: IsActiveItem failed",
     "rpc server_clearmapmarkers missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_sendfreshcontacts missing position generic_world @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra spawn 2module_camper @ -: -",
+    "rpc itemcmd missing position generic_world @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc moveitem missing spawn 2module_flatbed @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc onprojectileupdate missing spawn 2module_camper @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_wantspush extra destroy chicken @ 2module_fuel_tank: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_j.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
-    "ConsoleCommand extra spawn 2module_camper @ -: -",
     "ConsoleCommand extra spawn door.double.hinged.bardoors @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_fuel_tank.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy mace.baseballbat @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_fuel_tank.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -139,9 +143,6 @@ causes = [
     "rpc doimmediatedemolish missing destroy modular_car_2mod_fuel_tank @ modular_car_2mod_fuel_tank: AntiHack ProjectileHack: Missing ID (#)",
     "rpc doreload missing rpc updateditemcontainer @ flamethrower.entity: -",
     "rpc itemcmd missing destroy modular_car_2mod_fuel_tank @ -: -",
-    "rpc itemcmd missing position generic_world @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc moveitem missing spawn 2module_flatbed @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc onprojectileupdate missing spawn 2module_camper @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc paste missing destroy player @ copy_paste: player hurt: # type # health # [player #]",
     "rpc reload missing rpc destroyentity @ thompson.entity: AntiHack ReloadHack: Request skipped (thompson.entity)",
     "rpc reqlighttoggleentity missing effect metal1 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -165,4 +166,5 @@ accepted = [
     "found-condition roll, pins unchanged, later unpinned draws shift [fix-turret2] — let through: state≠ 362>359",
     """kicked 0 -> 1 is vanilla's own kick: probe.jsonl seq 1886622 IsSeatClipping ent 36178 ret null and "Kicked: RPC Error in RPC_WantsMount"; ours throws on the same mountable [fix-vehicles34b-pin] — let through: kicked 1>0""",
     "kicked 1->2 is vanilla's own in-window kick (hunt-7/s26 vanilla.log: rsfbot0 kicked: RPC Error in Server_RemoveSavedNumber); ours kicks with the same reason [fix-plugins43-pin] — let through: kicked 2>1",
+    "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 42>41",
 ]

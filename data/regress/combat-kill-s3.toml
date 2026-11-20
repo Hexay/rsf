@@ -24,7 +24,7 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 70
+max_differ = 69
 max_unmapped = 9
 max_kicked = 5
 max_unequal_probes = 0
@@ -465,10 +465,10 @@ absent = [
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
     "rpc rpc_wantsmount missing effect lock.code.unlock @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
+    "ConsoleCommand extra destroy bear @ -: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand extra destroy bear @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra effect decal_stab_flesh_01 @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand extra effect decal_stab_flesh_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
