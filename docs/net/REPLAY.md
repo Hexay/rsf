@@ -579,7 +579,9 @@ base and the branch replay binaries out of `target/`, then
 `tools/ab-bytes.sh <base-replay> <branch-replay> <entry>…` on the entries the change touches plus
 one other. It prints `same|DIFF` per `.jsonl`/`.sav`/`.json` output and `statediff --ab`, and exits
 1 on any DIFF. A moved call site can change a `site` line number in `det-spawns.jsonl`: check
-that diff by hand. Master binaries: `out/bin/<sha>/replay`.
+that diff by hand. Master binaries: `out/bin/<sha>/replay`. A DIFF counts only if the base
+binary run against itself (`ab-bytes.sh <base> <base> <entry>`) is identical: ai9-bears
+(2026-11-20) differs run to run in ours/aitrace/randlog with equal state, so it is no byte-compare entry.
 
 ### Pins ratchet (`porttags pins`, `data/pins.toml`)
 

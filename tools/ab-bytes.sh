@@ -19,8 +19,8 @@ for e in "$@"; do
     dirs+=("$d")
   done
   echo "== $e ${dirs[*]}"
-  # report.txt carries paths and timings: statediff covers its content
-  for f in $( (cd "${dirs[0]}" && ls) | grep -E '\.(jsonl|sav|json)$'); do
+  # report.txt/report.json carry run-dir paths and timings: statediff covers their content
+  for f in $( (cd "${dirs[0]}" && ls) | grep -E '\.(jsonl|sav|json)$' | grep -vx 'report.json'); do
     if cmp -s "${dirs[0]}/$f" "${dirs[1]}/$f"; then echo "  same $f"; else echo "  DIFF $f"; bad=1; fi
   done
   "$b" statediff --ab "${dirs[0]}" "${dirs[1]}" 2>&1 | tail -n 4
