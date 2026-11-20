@@ -21,7 +21,7 @@ console = false
 "window.sav" = "3acc97658d497dec6fc6cc063e976650f70228c698c554707f2c612007b07b6d"
 
 [expect]
-max_differ = 42
+max_differ = 41
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -112,11 +112,12 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: DoDemolish rejected: CanDemolish",
     "rpc updateposter missing rpc updateditemcontainer @ wantedposter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
+    "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn submarineduo.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -138,7 +139,6 @@ causes = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
-    "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
     "rpc serverfractionalreloadinsert missing rpc forcepositionto @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc sv_requestfile missing rpc client_setjustattacked @ pooltable.mountable: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
