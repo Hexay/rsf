@@ -13,7 +13,6 @@ use crate::base::mailbox::MailboxInput;
 use super::refrigeration::{Cold, deduct, refresh};
 use crate::combat::corpse::PlayerCorpse;
 use crate::entity::inventory::PlayerInventory;
-use crate::entity::invoke::{Invoke, schedule};
 use crate::entity::net_cached::with_query;
 use crate::entity::world_item::WorldItem;
 use crate::item::{Item, ItemContainer};
@@ -173,7 +172,7 @@ fn deduct_world(world: &mut World, e: Entity, uid: u64, cold: Cold, dt: f32) -> 
     };
     let (d, itemid) = (deduct(item, cold, dt, false), item.itemid);
     if d.dirty {
-        schedule(world, e, Invoke::SendItemUpdate, 0.1);
+        crate::entity::invoke_lockstep::send_item_update(world, e);
     }
     d.spoiled.then_some(itemid)
 }
