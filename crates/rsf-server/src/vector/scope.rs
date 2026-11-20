@@ -16,15 +16,14 @@ use serde_json::{Map, Value};
 
 use super::Json;
 use super::fields::{self, SPAWN_KEYS};
+use super::statics::Excludes;
 use crate::entity::{NetId, NetIds, NetIndex, Networkable};
 use crate::net::Outbox;
+use crate::determinism::start::StartFrame;
 use crate::rand::shared::Shared;
 use crate::sim::{RealTimeSkew, SimTime};
 
-/// `BasePlayer.PlayerFlags.Sleeping`.
-const SLEEPING: i32 = 16;
-
-type Call =fn(&mut World, &Vector) -> Result<Option<Json>, String>;
+type Call = fn(&mut World, &Vector) -> Result<Option<Json>, String>;
 
 /// What the bench held before the vector.
 struct Before {
@@ -32,26 +31,35 @@ struct Before {
     ids: NetIds,
     time: SimTime,
     skew: Option<f32>,
+    start: Option<StartFrame>,
     shared: bool,
     /// Convars the vector set, with their bench values.
     undo: Vec<(String, String)>,
 }
 
-pub fn run(world: &mut World, v: &Vector, call: Call) -> Result<Observed, String> {
+/// What the scope takes from the port besides the vector.
+pub struct Cfg<'a> {
+    pub excludes: &'a Excludes,
+    /// Every fn a vector names or records as a callee.
+    pub probed: &'a HashSet<String>,
+}
+
+pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observed, String> {
     let mut before = Before {
         entities: world.query::<Entity>().iter(world).collect(),
         ids: world.resource::<NetIds>().clone(),
         time: *world.resource::<SimTime>(),
         skew: world.get_resource::<RealTimeSkew>().map(|s| s.0),
+        start: world.get_resource::<StartFrame>().copied(),
         shared: world.contains_resource::<Shared>(),
         undo: Vec::new(),
     };
-    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| build_call_observe(world, v, call, &mut before)));
+    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| build_call_observe(world, v, call, &cfg, &mut before)));
     restore(world, before);
     r.unwrap_or_else(|p| std::panic::resume_unwind(p))
 }
 
-fn build_call_observe(world: &mut World, v: &Vector, call: Call, before: &mut Before) -> Result<Observed, String> {
+fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, before: &mut Before) -> Result<Observed, String> {
     // the clock first: loads turn saved relative times (`x - Time.time`) back into absolute ones
     if let (Some(t), Some(f)) = (v.pre.time(), v.pre.frame()) {
         let mut st = world.resource_mut::<SimTime>();
@@ -60,24 +68,38 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, before: &mut Be
         if let Some(rt) = v.pre.realtime() {
             world.insert_resource(RealTimeSkew(rt - t));
         }
+        // lockstep's Time.time counts frames from its start frame: put that where pre's time is 0
+        if let Some(s) = before.start {
+            let k = (f64::from(t) / s.dt).round();
+            if (k * s.dt - f64::from(t)).abs() < 1e-6 && k as i64 <= f {
+                world.insert_resource(StartFrame { frame: (f - k as i64) as u64, dt: s.dt });
+            } else {
+                world.remove_resource::<StartFrame>();
+            }
+        }
     }
     build_nodes(world, v)?;
     for n in &v.pre.nodes {
         let e = n.id.and_then(|id| entity(world, id)).ok_or_else(|| format!("node {} not built", n.ty))?;
         for (k, val) in &n.v {
-            if !val.is_null() && !SPAWN_KEYS.contains(&k.as_str()) {
+            if !val.is_null() && !SPAWN_KEYS.contains(&k.as_str()) && !cfg.excludes.field_excluded(k) {
                 fields::set(world, e, k, val).map_err(|why| format!("pre {}.{k}: {why}", n.ty))?;
             }
         }
     }
-    for (k, val) in &v.pre.s {
+    for (k, val) in v.pre.s.iter().filter(|(k, _)| !cfg.excludes.static_excluded(k)) {
         fields::set_static(world, k, val, &mut before.undo).map_err(|why| format!("pre static {k}: {why}"))?;
     }
     if let Some(s) = v.pre.rng {
         world.insert_resource(Shared::at_state(s.map(|w| w as u32)));
     }
-    let ret = call(world, v)?;
-    Ok(observe(world, v, ret))
+    let tracer = super::callees::install(world, cfg.probed)?;
+    let ret = {
+        let _scope = crate::probe::scope(world);
+        call(world, v)?
+    };
+    let calls = tracer.calls(world);
+    Ok(Observed { calls, ..observe(world, v, ret, cfg.excludes) })
 }
 
 fn entity(world: &World, id: u64) -> Option<Entity> {
@@ -98,11 +120,10 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
         }
     }
     let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
-    // TODO: load an awake player as awake; spawn_records makes every player record a sleeper
-    if records.iter().any(|r| r.base_player.as_ref().is_some_and(|p| p.player_flags & SLEEPING == 0)) {
-        return Err("awake player node (loads as a sleeper)".into());
-    }
     crate::persist::load::spawn_records(world, &records)?;
+    for n in v.pre.nodes.iter().filter(|n| n.save.is_some()) {
+        hold_rotation(world, n);
+    }
     for n in v.pre.nodes.iter().filter(|n| n.save.is_none()) {
         let Some(id) = n.id else { continue };
         if entity(world, id).is_some() {
@@ -120,7 +141,19 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
     Ok(())
 }
 
-fn observe(world: &World, v: &Vector, ret: Option<Json>) -> Observed {
+/// A saved node's recorded `transform.rotation` as the quaternion its transform holds: the save
+/// keeps only Euler angles, whose round trip is ulps off (`bounds::StoredRotation`).
+fn hold_rotation(world: &mut World, n: &rsf_vectors::format::Node) {
+    let (Some(id), Some(q)) = (n.id, n.v.get("transform.rotation").and_then(<rsf_physics::Quat as super::FromValue>::from_value)) else {
+        return;
+    };
+    let Some(e) = entity(world, id) else { return };
+    if let Some(euler) = world.get::<crate::entity::Transform>(e).map(|t| t.rotation) {
+        world.entity_mut(e).insert(crate::entity::bounds::StoredRotation { q, euler });
+    }
+}
+
+fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes) -> Observed {
     let mut obs = Observed { ret, ..Default::default() };
     let clock = world.resource::<SimTime>();
     let info = crate::entity::save::SaveInfo::disk(clock.seconds(), clock.frame);
@@ -137,10 +170,10 @@ fn observe(world: &World, v: &Vector, ret: Option<Json>) -> Observed {
         }
         let post = v.post.node(id).map(|p| &p.v);
         let keys: BTreeMap<&String, ()> = n.v.keys().chain(post.into_iter().flat_map(|p| p.keys())).map(|k| (k, ())).collect();
-        let read: Map<String, Value> = keys.into_keys().filter_map(|k| Some((k.clone(), fields::read(world, e, k)?))).collect();
+        let read: Map<String, Value> = keys.into_keys().filter(|k| !excludes.field_excluded(k)).filter_map(|k| Some((k.clone(), fields::read(world, e, k)?))).collect();
         obs.nodes.insert(id, read);
     }
-    for k in v.pre.s.keys() {
+    for k in v.pre.s.keys().filter(|k| !excludes.static_excluded(k)) {
         if let Some(val) = fields::read_static(world, k) {
             obs.statics.insert(k.clone(), val);
         }
@@ -158,11 +191,15 @@ fn restore(world: &mut World, before: Before) {
     if !before.shared {
         world.remove_resource::<Shared>();
     }
+    world.remove_resource::<crate::probe::trace::Trace>();
     match before.skew {
         Some(s) => world.insert_resource(RealTimeSkew(s)),
         None => _ = world.remove_resource::<RealTimeSkew>(),
     }
     world.insert_resource(before.time);
+    if let Some(s) = before.start {
+        world.insert_resource(s);
+    }
     let new: Vec<Entity> = world.query::<Entity>().iter(world).filter(|e| !before.entities.contains(e)).collect();
     // a parent's despawn takes its children: their own queued despawns then fail, harmlessly
     let handler = world.get_resource::<FallbackErrorHandler>().copied();

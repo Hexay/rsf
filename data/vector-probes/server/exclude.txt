@@ -13,6 +13,11 @@ EntityRef*::* # a ref's cache; its holder records `<field>.uid`
 ConVar.Server::netcachesize # network cache sizing (SendNetworkUpdate)
 ConVar.Server::savecachesize # save cache sizing
 ItemManager::EnablePooling # item pooling, not game state
+Facepunch.Rust.Profiling.EntityProfiler::* # profiler counters, not game state
+BaseCombatEntity::clientLastAttackedTime # client-side only
+state: BaseCombatEntity::_maxHealth # prefab value (MaxHealth() is virtual): ours' max from truth shows in the post save's health
+state: BaseCombatEntity::startHealth # prefab constant, as _maxHealth
+state: BoxStorage::HopperMountType # prefab constant, no truth reader
 state: BaseNetworkable::children # rebuilt from the saves' parent links
 state: BaseNetworkable::parentEntity # in the save
 state: BaseEntity::entitySlots # in the save

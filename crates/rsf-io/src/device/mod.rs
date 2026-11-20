@@ -13,8 +13,9 @@ pub mod virt;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Device {
     FuelGenerator(fuel::FuelGenerator),
-    /// SmartAlarm: IOStateChanged only (On follows the input; the app push is not ported).
-    SmartAlarm,
+    /// SmartAlarm: IOStateChanged only (On follows the input; `Value` is the app's, whose push is
+    /// not ported).
+    SmartAlarm { value: bool },
     Seismic(sensors::Seismic),
     Reactive(reactive::Reactive),
     /// ElectricFurnaceIO: `PowerConsumption`; `parent_on` = the parent oven's `IsOn` (None: no
@@ -42,7 +43,7 @@ impl Device {
             Device::SamSite(_) => sam::CONSUMPTION,
             Device::BoomBox { .. } => 10,
             Device::CarGarage { .. } => 5,
-            Device::SmartAlarm | Device::Seismic(_) | Device::Reactive(_) | Device::CableTunnel(_) | Device::Telephone { .. } => 1,
+            Device::SmartAlarm { .. } | Device::Seismic(_) | Device::Reactive(_) | Device::CableTunnel(_) | Device::Telephone { .. } => 1,
         }
     }
 
@@ -56,7 +57,7 @@ impl Device {
 pub fn of_type(ty: &str) -> Option<Device> {
     Some(match ty {
         "FuelGenerator" => Device::FuelGenerator(Default::default()),
-        "SmartAlarm" => Device::SmartAlarm,
+        "SmartAlarm" => Device::SmartAlarm { value: false },
         "SeismicSensor" => Device::Seismic(Default::default()),
         "ReactiveTarget" => Device::Reactive(Default::default()),
         "ElectricFurnaceIO" => Device::FurnaceIo { consumption: 3, parent_on: None },

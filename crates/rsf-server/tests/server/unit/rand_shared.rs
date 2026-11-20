@@ -30,6 +30,39 @@ fn a_call_takes_each_of_its_draws() {
 }
 
 #[test]
+fn the_key_index_seeks_as_the_linear_scan() {
+    let mut x = 0x2545_f491_u64;
+    let mut rnd = |m: u64| {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        x % m
+    };
+    let keys = ["A", "B", "C", SERVER_UPDATE];
+    let fill: Vec<Draw> = (0..3000u32)
+        .map(|n| Draw { f: i64::from(n / 600), ent: rnd(3), ..draw(keys[rnd(4) as usize], n) })
+        .collect();
+    let (mut lin, mut idx) = (Shared::new(1, 0, fill.clone()), Shared::new(1, 0, fill));
+    lin.index_min = usize::MAX;
+    idx.index_min = 0;
+    let mut f = 0;
+    for step in 0..4000 {
+        f = (f + i64::from(rnd(50) == 0)).min(5);
+        let call_f = if rnd(40) == 0 { f + 1 } else { f };
+        let (key, n, owner, queue) = (keys[rnd(3) as usize], rnd(4) as usize, rnd(3), rnd(97) == 0);
+        for s in [&mut lin, &mut idx] {
+            s.owner = owner;
+            if queue {
+                s.queue_draws(call_f as u64);
+            } else {
+                s.seek(call_f, key, n);
+            }
+        }
+        assert_eq!((lin.g.s, lin.next, &lin.taken), (idx.g.s, idx.next, &idx.taken), "step {step}");
+    }
+}
+
+#[test]
 fn queue_draws_are_the_last_update_run() {
     let u = SERVER_UPDATE;
     let fill = vec![draw(u, 1), draw("AI", 2), draw(u, 3), draw(u, 4), draw("Junk", 5)];

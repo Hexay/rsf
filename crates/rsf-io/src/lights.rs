@@ -13,7 +13,8 @@ fn name(io: &Io, id: u64, method: &str) -> String {
     }
 }
 
-/// port: SimpleLight.ResetIOState, ComputerStationIO.ResetIOState
+/// port: SimpleLight.ResetIOState
+/// port: ComputerStationIO.ResetIOState
 pub fn reset_io_state(io: &mut Io, id: u64) {
     let f = name(io, id, "ResetIOState");
     traced(io, &f, Some(id), Vec::new, |io| {
@@ -25,7 +26,8 @@ pub fn reset_io_state(io: &mut Io, id: u64) {
     })
 }
 
-/// port: SimpleLight.IOStateChanged, ComputerStationIO.IOStateChanged
+/// port: SimpleLight.IOStateChanged
+/// port: ComputerStationIO.IOStateChanged
 pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
     let f = name(io, id, "IOStateChanged");
     traced(io, &f, Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {

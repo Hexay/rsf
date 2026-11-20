@@ -9,6 +9,7 @@ pub mod biofuel;
 pub mod detector;
 pub mod device;
 pub mod door;
+mod flush;
 pub mod fuse;
 mod gearbox;
 pub mod grid;
@@ -40,11 +41,9 @@ mod wire_reconnect;
 use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
-use rsf_io::graph::{Clock, Io, Send};
+use rsf_io::graph::{Clock, Io};
 
-use crate::deployable::ctx;
 use crate::entity::Networkable;
-use crate::entity::net_cached::with_query;
 
 #[derive(Resource, Default)]
 pub struct IoState {
@@ -52,6 +51,8 @@ pub struct IoState {
     pub ents: BTreeMap<u64, Entity>,
     /// Each StorageMonitor's parent inventory as last seen (`storage_monitor::poll`).
     pub monitors: BTreeMap<u64, Vec<(u64, i32)>>,
+    /// Each node's flags as the last flush compared them (`flush::changed_flags`).
+    pub synced: rustc_hash::FxHashMap<u64, i32>,
 }
 
 /// The graph node's net id of `e`, when `e` has one.
@@ -106,7 +107,7 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
     let effects = std::mem::take(&mut s.io.effects);
     let frames = std::mem::take(&mut s.io.neon_frames);
     let speakers = std::mem::take(&mut s.io.audio.rpcs);
-    flush(world, s);
+    flush::flush(world, s);
     for (id, frame, send) in frames {
         if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
             neon::set_frame(world, e, frame, send);
@@ -136,7 +137,8 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
                 let powered = world.resource::<IoState>().io.n(id).has(rsf_io::graph::RESERVED8);
                 crate::deployable::electric::update_rc_access(world, e, powered);
             }
-            rsf_io::crafter::CHECK_CRAFT | rsf_io::conveyor::SCHEDULE_MOVE => industrial::add(world, id),
+            rsf_io::crafter::CHECK_CRAFT | rsf_io::conveyor::SCHEDULE_MOVE | rsf_io::hopper::QUEUE_SCAN => industrial::add(world, id),
+            rsf_io::crude::LOCK_ITEM | rsf_io::crude::SYNC_STACK => liquid::crude_request(world, e, id, method == rsf_io::crude::LOCK_ITEM),
             rsf_io::conveyor::SWITCHED_ON => industrial::conveyor::switched(world, e, true),
             rsf_io::conveyor::SWITCHED_OFF => industrial::conveyor::switched(world, e, false),
             rsf_io::adaptor::ADD_TO_QUEUE => industrial::adaptor::add_to_queue(world, id),
@@ -181,49 +183,6 @@ pub(super) fn clock(world: &World) -> Clock {
     let time = t.seconds();
     let delta = t.delta;
     Clock { realtime: crate::sim::real_time(world, time), time, frame: t.frame as i32, delta }
-}
-
-/// The graph's flags onto the entities (`OnFlagsChanged` runs), then its sends in call order:
-/// an EntityFlags message carries the flags as they end, not as they were mid-call.
-fn flush(world: &mut World, mut s: IoState) {
-    let mut sends = std::mem::take(&mut s.io.sends);
-    // SendNetworkUpdate* return early while `isLoadingSave`
-    if world.contains_resource::<crate::stability::LoadingSave>() {
-        sends.clear();
-    }
-    let changed: Vec<(Entity, i32)> = with_query::<ctx::FlagParts, (), _>(world, |q, world| {
-        let q = q.query(world);
-        s.io.nodes
-            .values()
-            .map(|n| (n.id, n.flags))
-            .filter_map(|(id, f)| s.ents.get(&id).map(|&e| (e, f)))
-            .filter(|&(e, f)| q.get(e).is_ok_and(|p| ctx::flags_of(p) != f))
-            .collect()
-    });
-    let ents: Vec<Option<Entity>> = sends.iter().map(|(id, _)| s.ents.get(id).copied()).collect();
-    let liquids = liquid::take_dirty(&mut s);
-    let bio = biofuel::take_dirty(&mut s);
-    let gears = gearbox::take_dirty(&mut s);
-    world.insert_resource(s);
-    liquid::write_back(world, liquids);
-    biofuel::write_back(world, bio);
-    gearbox::write_back(world, gears);
-    for (e, new) in changed {
-        let old = ctx::flags(world, e);
-        ctx::set_local(world, e, new & !old, true);
-        ctx::set_local(world, e, old & !new, false);
-    }
-    for ((_, send), e) in sends.into_iter().zip(ents) {
-        let Some(e) = e.filter(|&e| world.get_entity(e).is_ok()) else { continue };
-        match send {
-            Send::Flags => {
-                let f = ctx::flags(world, e);
-                crate::guns::broadcast::send_flags(world, e, f);
-            }
-            Send::Update => ctx::update(world, e),
-            Send::Immediate => ctx::update_now(world, e),
-        }
-    }
 }
 
 /// port: IOEntity.SendAdditionalData (+ GetPassthroughAmountForAnySlot), ElectricBattery's —

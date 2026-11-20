@@ -102,7 +102,9 @@ fn get_bits(storage: i32, slot: usize) -> i32 {
     (storage & (31 << shift)) >> shift
 }
 
-/// port: GrowableGenes.CalculateBaseWeights + CalculateSlotWeights — `baseWeights`/`slotWeights`
+/// port: GrowableGenes.CalculateBaseWeights
+/// port: GrowableGenes.CalculateSlotWeights
+/// — `baseWeights`/`slotWeights`
 /// are six-long statics of which the five gene types fill the first five; the sixth stays
 /// (weight 0, type Empty) and never wins a pick.
 fn slot_weights(weights: &[GeneWeight; 5], slot: usize) -> [(f32, i32); 6] {

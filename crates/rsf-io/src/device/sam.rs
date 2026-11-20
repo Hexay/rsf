@@ -38,9 +38,11 @@ fn sam_mut(io: &mut Io, id: u64) -> &mut Sam {
 }
 
 /// port: SamSite.HasAmmo
-pub fn has_ammo(io: &Io, id: u64) -> bool {
-    let x = sam(io, id);
-    x.static_respawn || x.ammo.is_some_and(|a| a > 0)
+pub fn has_ammo(io: &mut Io, id: u64) -> bool {
+    traced(io, "SamSite.HasAmmo", Some(id), Vec::new, |io| {
+        let x = sam(io, id);
+        x.static_respawn || x.ammo.is_some_and(|a| a > 0)
+    })
 }
 
 /// port: SamSite.IsPowered — a static (monument) SAM always is.
@@ -50,10 +52,12 @@ pub fn is_powered(io: &Io, id: u64) -> bool {
 
 /// port: SamSite.MarkIODirty
 pub fn mark_io_dirty(io: &mut Io, id: u64) {
-    if !sam(io, id).static_respawn {
-        io.m(id).last_passthrough_energy = -1;
-        mark_dirty_force_update_outputs(io, id);
-    }
+    traced(io, "SamSite.MarkIODirty", Some(id), Vec::new, |io| {
+        if !sam(io, id).static_respawn {
+            io.m(id).last_passthrough_energy = -1;
+            mark_dirty_force_update_outputs(io, id);
+        }
+    })
 }
 
 /// The host's target / ammo state; a change while powered runs `MarkIODirty` (SetTarget's and

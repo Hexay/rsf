@@ -3,7 +3,8 @@
 //! Each capture with its own probe set has its own directory (a vector's callees are those its
 //! capture probed): data/vectors (electricity), data/vectors/io-queues, io-logic, io-devices and
 //! io-kinetic, io-climate (Climate getters: `vector::climate`, needs truth weather.json),
-//! io-biofuel (item definitions from truth items.json), io-powergrid (`vector::powergrid`).
+//! io-biofuel (item definitions from truth items.json), io-powergrid (`vector::powergrid`),
+//! io-devices2 (`crate::device` classes), io-hopper, io-crude.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -28,7 +29,7 @@ fn vectors() {
     let dirs = match std::env::var_os("RSF_IO_VECTORS") {
         // one directory only (a scratch copy of a few .jsonl files while iterating)
         Some(d) => vec![d.into()],
-        None => vec![root.clone(), root.join("io-queues"), root.join("io-logic"), root.join("io-devices"), root.join("io-kinetic"), root.join("io-climate"), root.join("io-biofuel"), root.join("io-powergrid"), root.join("io-gearbox")],
+        None => vec![root.clone(), root.join("io-queues"), root.join("io-logic"), root.join("io-devices"), root.join("io-kinetic"), root.join("io-climate"), root.join("io-biofuel"), root.join("io-powergrid"), root.join("io-gearbox"), root.join("io-devices2"), root.join("io-hopper"), root.join("io-crude")],
     };
     for dir in dirs {
         if !dir.is_dir() {

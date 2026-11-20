@@ -1,0 +1,145 @@
+# Vector probes for io11's device classes (FuelGenerator, SmartAlarm, SeismicSensor, ReactiveTarget,
+# ElectricFurnaceIO, SamSite, CableTunnel, CommandBlock, DeployableBoomBox, Telephone) — docs/net/PROBES.md
+# § Vectors. Scenario data/scenarios/io-devices2.txt:
+#   SYSTEM=io-devices2 FRAMES=2400 VEC_OUT=data/vectors/io-devices2 tools/locked.sh vanilla sh tools/vectors-run.sh
+# Host-mirrored state rides in `state`: the fuel/ammo slots, the furnace's parent oven (graph), the
+# SAM's target and the phone's call state.
+
+[[probe]]
+fn = "IOEntity.UpdateFromInput"
+overrides = true
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "healthFraction", "transform.position", "transform.rotation", "parentEntity.uid", "inventory.itemList.*.amount", "inventory.itemList.*.position", "ammoItem.amount", "currentTarget", "Controller.serverState", "inputAmounts.*"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid", "parentEntity.uid"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime"]
+clock = true
+rng = true
+invokes = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.UpdateOutputs"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.UpdateHasPower"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.GetPassthroughAmount"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.IOStateChanged"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.Init"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.MarkDirty"
+like = "IOEntity.UpdateFromInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.DesiredPower"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.CalculateCurrentEnergy"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.ResetIOState"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "FuelGenerator.UseFuel"
+like = "IOEntity.UpdateFromInput"
+ret = true
+
+[[probe]]
+fn = "FuelGenerator.TurnOn"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "FuelGenerator.TurnOff"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "FuelGenerator.FuelConsumption"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "FuelGenerator.SetGeneratorState"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "SeismicSensor.SetVibrationLevel"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "SeismicSensor.SetOff"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "SeismicSensor.SetRange"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ReactiveTarget.LowerTarget"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ReactiveTarget.ResetTarget"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ReactiveTarget.QueueReset"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ReactiveTarget.SendPowerBurst"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ReactiveTarget.CanToggle"
+like = "IOEntity.UpdateFromInput"
+ret = true
+
+[[probe]]
+fn = "ReactiveTarget.CanLower"
+like = "IOEntity.UpdateFromInput"
+ret = true
+
+[[probe]]
+fn = "ReactiveTarget.CanReset"
+like = "IOEntity.UpdateFromInput"
+ret = true
+
+[[probe]]
+fn = "SamSite.MarkIODirty"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "SamSite.HasAmmo"
+like = "IOEntity.UpdateFromInput"
+ret = true

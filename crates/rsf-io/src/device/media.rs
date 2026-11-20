@@ -4,13 +4,13 @@
 
 use crate::base;
 use crate::device::Device;
-use crate::graph::{Io, ON, RESERVED8};
+use crate::graph::{Io, ON, RESERVED8, Send};
 use crate::kind::Kind;
 use crate::trace::{int, traced};
 
-/// Host request: `BoxController.ServerTogglePlay(true)`.
+/// Host request: the `DeductCondition` clock of a box [`box_toggle_play`] started.
 pub const BOX_PLAY: &str = "DeployableBoomBox.ServerTogglePlay/true";
-/// Host request: `BoxController.ServerTogglePlay(false)`.
+/// Host request: the `DeductCondition` clock of a box [`box_toggle_play`] stopped.
 pub const BOX_STOP: &str = "DeployableBoomBox.ServerTogglePlay/false";
 
 /// port: IOEntity.IsConnectedToAnySlot (ConsiderConnectedTo: false in the base)
@@ -28,12 +28,23 @@ pub fn box_update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
         if slot == 0 {
             base::update_has_power(io, id, amount, slot);
             if !io.n(id).has(RESERVED8) && io.n(id).has(ON) {
-                io.host_invokes.push((id, BOX_STOP));
+                box_toggle_play(io, id, false);
             }
         } else if io.n(id).has(RESERVED8) && !is_connected_to_any_slot(io, id, id, slot, io.conv.backtracking) {
-            io.host_invokes.push((id, if amount > 0 { BOX_PLAY } else { BOX_STOP }));
+            box_toggle_play(io, id, amount > 0);
         }
     })
+}
+
+/// port: BoomBox.ServerTogglePlay(bool) on a DeployableBoomBox — `On` and the outputs; the
+/// `DeductCondition` clock is the host's (`BOX_PLAY` / `BOX_STOP`).
+pub fn box_toggle_play(io: &mut Io, id: u64, play: bool) {
+    if io.n(id).has(ON) == play {
+        return;
+    }
+    io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(ON, play));
+    base::mark_dirty_force_update_outputs(io, id);
+    io.host_invokes.push((id, if play { BOX_PLAY } else { BOX_STOP }));
 }
 
 /// port: DeployableBoomBox.DesiredPower

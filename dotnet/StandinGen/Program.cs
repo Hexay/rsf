@@ -2,7 +2,7 @@ using System.Diagnostics;
 using StandinGen;
 
 const string Usage = """
-    standingen --managed <RustDedicated_Data/Managed> --impl <dir of hand-written partials> --out <dir> [--rounds N] [--ref <dll>]...
+    standingen --managed <RustDedicated_Data/Managed> --impl <dir of hand-written partials> --out <dir> [--rounds N] [--ref <dll>]... [--cache <dir>]
     Writes <out>/src/*.cs, Assembly-CSharp.dll, members.tsv and report.txt: a signatures-only stand-in of the
     game's managed API (bodies throw Rsf.Standin.NotImpl) with the impl dir's members compiled in.
     standingen smoke <out dir> <dir of .cs>   compile check against a generated stand-in
@@ -33,11 +33,14 @@ var ext = ExternalIndex.Load();
 var sel = TypeSelection.Load(opt["managed"], ext);
 Step($"selected {sel.Emit.Count} types ({sel.Duplicates.Count} duplicate names)");
 var impl = ImplIndex.Load(opt["impl"], Compiler.ParseOptions);
-var bodies = Bodies.Load(opt["managed"], sel.Order
+var bodyTypes = sel.Order
     .Where(d => d.DeclaringType == null && (TypeSelection.IsIncluded(TypeSelection.Asm(d)) || TypeSelection.IsEngineManaged(d)))
-    .GroupBy(TypeSelection.Asm).ToDictionary(g => g.Key, g => g.Select(d => d.FullName).ToList()),
-    opt.TryGetValue("threads", out var th) ? int.Parse(th) : 4);
-Step($"decompiled bodies ({bodies.Failed} types failed)");
+    .GroupBy(TypeSelection.Asm).ToDictionary(g => g.Key, g => g.Select(d => d.FullName).ToList());
+int threads = opt.TryGetValue("threads", out var th) ? int.Parse(th) : 4;
+var (bodies, cached) = opt.TryGetValue("cache", out var cacheDir)
+    ? Bodies.LoadCached(opt["managed"], bodyTypes, threads, cacheDir)
+    : (Bodies.Load(opt["managed"], bodyTypes, threads), false);
+Step($"{(cached ? "bodies from the cache" : "decompiled bodies")} ({bodies.Failed} types failed)");
 var types = new TypeEmit(sel, impl, bodies);
 types.Build();
 var files = SourceFile.Split(types.Top);

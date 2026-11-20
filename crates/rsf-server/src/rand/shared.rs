@@ -25,8 +25,8 @@ pub struct Shared {
     pub start: u64,
     fill: Vec<Draw>,
     /// The current frame's first census draw, and which of its draws ours took.
-    next: usize,
-    taken: Vec<bool>,
+    pub next: usize,
+    pub taken: Vec<bool>,
     /// Draws the census had no match for (frame, key), the first few.
     pub unmatched: Vec<(i64, String)>,
     seed: i32,
@@ -34,12 +34,46 @@ pub struct Shared {
     isolated: HashMap<&'static str, UnityRandom>,
     /// Vanilla's id of the NPC whose brain draws now ([`with_owner`]; 0 = any draw of the key).
     pub owner: u64,
+    /// The draw count of `fill[next]`'s frame, once counted.
+    frame_len: Option<usize>,
+    /// Per-key positions in the current span, built for spans of `index_min` draws or more (a
+    /// census frame can hold 100k+ draws: a linear scan per draw is quadratic).
+    index: KeyIndex,
+    pub index_min: usize,
+}
+
+/// One frame span's draws by key; `built` = the span length it indexes (`usize::MAX` = stale).
+#[derive(Debug)]
+struct KeyIndex {
+    built: usize,
+    runs: rustc_hash::FxHashMap<Box<str>, KeyRun>,
+}
+
+/// One key's positions in the span; every position before `cur` is taken.
+#[derive(Debug, Default)]
+struct KeyRun {
+    at: Vec<usize>,
+    cur: usize,
 }
 
 impl Shared {
     pub fn new(seed: i32, start: u64, fill: Vec<Draw>) -> Self {
         let g = UnityRandom::init_state(seed);
-        Self { g, start, fill, next: 0, taken: Vec::new(), unmatched: Vec::new(), seed, isolated: HashMap::new(), owner: 0 }
+        let index = KeyIndex { built: usize::MAX, runs: Default::default() };
+        Self {
+            g,
+            start,
+            fill,
+            next: 0,
+            taken: Vec::new(),
+            unmatched: Vec::new(),
+            seed,
+            isolated: HashMap::new(),
+            owner: 0,
+            frame_len: None,
+            index,
+            index_min: 256,
+        }
     }
 
     /// A stream at a recorded `Random.state` and no census (the vector harness's `pre.rng`).
@@ -51,8 +85,8 @@ impl Shared {
 
     /// A census draw ours' current owner may take: one recorded for another NPC is not (vanilla's
     /// queue thinks NPCs ours doesn't run: their timer draws interleave the crew's).
-    fn fits(&self, d: &Draw, key: &str) -> bool {
-        d.key == key && (self.owner == 0 || d.ent == 0 || d.ent == self.owner)
+    fn fits(d: &Draw, key: &str, owner: u64) -> bool {
+        d.key == key && (owner == 0 || d.ent == 0 || d.ent == owner)
     }
 
     /// Positions the stream for ours' `n` draws of `key` (one call) at census frame `f`: vanilla's
@@ -63,12 +97,10 @@ impl Shared {
             return;
         }
         let n = self.frame_span(f);
-        let span = &self.fill[self.next..];
-        let hit = (0..n).find(|&i| !self.taken[i] && self.fits(&span[i], key));
+        let hit = if n >= self.index_min { self.hit_indexed(key, n, n_draws) } else { self.hit_linear(key, n, n_draws) };
         match hit {
-            Some(i) => {
-                self.g.s = span[i].s0;
-                let rest: Vec<usize> = (i..n).filter(|&j| !self.taken[j] && self.fits(&span[j], key)).take(n_draws).collect();
+            Some((i, rest)) => {
+                self.g.s = self.fill[self.next + i].s0;
                 for j in rest {
                     self.taken[j] = true;
                 }
@@ -83,6 +115,35 @@ impl Shared {
         }
     }
 
+    /// The first untaken draw of `key` the owner may take in the `n`-draw span, and the draws
+    /// (from it) the call takes.
+    fn hit_linear(&self, key: &str, n: usize, n_draws: usize) -> Option<(usize, Vec<usize>)> {
+        let span = &self.fill[self.next..];
+        let fits = |j: usize| !self.taken[j] && Self::fits(&span[j], key, self.owner);
+        let i = (0..n).find(|&i| fits(i))?;
+        Some((i, (i..n).filter(|&j| fits(j)).take(n_draws).collect()))
+    }
+
+    /// [`Self::hit_linear`] over the span's [`KeyIndex`].
+    fn hit_indexed(&mut self, key: &str, n: usize, n_draws: usize) -> Option<(usize, Vec<usize>)> {
+        let Self { fill, next, taken, owner, index, .. } = self;
+        let span = &fill[*next..*next + n];
+        if index.built != n {
+            index.runs.clear();
+            for (i, d) in span.iter().enumerate() {
+                index.runs.entry(d.key.as_str().into()).or_default().at.push(i);
+            }
+            index.built = n;
+        }
+        let run = index.runs.get_mut(key)?;
+        while run.at.get(run.cur).is_some_and(|&i| taken[i]) {
+            run.cur += 1;
+        }
+        let mut picks = run.at[run.cur..].iter().copied().filter(|&j| !taken[j] && Self::fits(&span[j], key, *owner));
+        let i = picks.next()?;
+        Some((i, std::iter::once(i).chain(picks).take(n_draws).collect()))
+    }
+
     /// Moves `next` to census frame `f`'s first draw; the frame's draw count.
     fn frame_span(&mut self, f: i64) -> usize {
         if self.fill.get(self.next).is_some_and(|d| d.f < f) {
@@ -90,6 +151,7 @@ impl Shared {
             while self.fill.get(self.next).is_some_and(|d| d.f < f) {
                 self.next += 1;
             }
+            self.frame_len = None;
             if tracing::enabled!(target: "lockstep", tracing::Level::DEBUG) {
                 for (i, d) in self.fill[from..self.next].iter().enumerate().filter(|(i, _)| !self.taken.get(*i).copied().unwrap_or(false)) {
                     tracing::debug!(target: "lockstep", "census: ours skipped {} at frame {} (#{})", d.key, d.f, from + i);
@@ -97,7 +159,14 @@ impl Shared {
             }
             self.taken.clear();
         }
-        let n = self.fill[self.next..].iter().take_while(|d| d.f == f).count();
+        let n = match self.fill.get(self.next) {
+            Some(d) if d.f == f => *self.frame_len.get_or_insert_with(|| self.fill[self.next..].iter().take_while(|d| d.f == f).count()),
+            _ => 0,
+        };
+        // Gotcha: another frame's call truncates `taken`, so its marks (and the index's cursors) reset.
+        if self.taken.len() != n {
+            self.index.built = usize::MAX;
+        }
         self.taken.resize(n, false);
         n
     }
