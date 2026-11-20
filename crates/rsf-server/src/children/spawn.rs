@@ -47,7 +47,7 @@ pub fn spawn_for(world: &mut World, root: Entity) {
 /// gets all of them ([`spawn_for`]); loose non-marker templates of a dwelling are its spawn
 /// groups' (not ServerInit's). Call after the root's ServerInit.
 pub fn spawn_for_group(world: &mut World, root: Entity) {
-    let prefab = world.get::<Networkable>(root).map(|n| n.prefab_id);
+    let prefab = crate::entity::spawn::template_id(world, root);
     if prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_none() {
         return;
     }
@@ -61,7 +61,7 @@ pub fn spawn_for_group(world: &mut World, root: Entity) {
 /// parts): [`spawn_for_group`] then spawns all of them through [`spawn_for`].
 pub fn spawns_own(world: &World, root: Entity) -> bool {
     let own = |d: &ChildDef| !d.skip && !d.embedded && !d.marker && matches!(d.attach, Attach::Parent { index: 0, .. });
-    let prefab = world.get::<Networkable>(root).map(|n| n.prefab_id);
+    let prefab = crate::entity::spawn::template_id(world, root);
     prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_some_and(|defs| defs.iter().any(own))
 }
 
@@ -78,7 +78,7 @@ pub fn spawn_class(world: &mut World, root: Entity, class: &str) {
 }
 
 pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -> bool) {
-    let Some(prefab) = world.get::<Networkable>(root).map(|n| n.prefab_id) else {
+    let Some(prefab) = crate::entity::spawn::template_id(world, root) else {
         return;
     };
     let Some(defs) = world.get_resource::<ChildTemplates>().and_then(|t| t.get(prefab)) else {

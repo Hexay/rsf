@@ -38,7 +38,7 @@ pub fn children_of(world: &mut World, e: Entity) -> Vec<Entity> {
 
 /// Whether `e`'s prefab template makes a map marker (unsaved, re-made on load).
 pub fn has_marker_template(world: &World, e: Entity) -> bool {
-    let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return false };
+    let Some(prefab) = crate::entity::spawn::template_id(world, e) else { return false };
     world.get_resource::<ChildTemplates>().and_then(|t| t.get(prefab)).is_some_and(|d| d.iter().any(|c| c.marker && !c.skip))
 }
 

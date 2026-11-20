@@ -25,6 +25,7 @@ mod auth_steam;
 mod base_bag;
 mod base_box;
 mod base_door;
+mod base_door_groups;
 mod base_fixture;
 mod base_harness;
 mod base_key;

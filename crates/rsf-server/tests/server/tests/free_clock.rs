@@ -23,6 +23,7 @@ fn with_individual(h: &mut Harness, loaded: bool) {
         respawn: (60.0, 120.0),
         spawned: None,
         next_spawn_time: -1.0,
+        handler_index: None,
     };
     w.insert_resource(crate::spawn_group::SpawnGroups { individuals: vec![one], ..Default::default() });
     w.resource_mut::<crate::persist::Persist>().loaded = loaded;
@@ -53,9 +54,11 @@ fn map_entities_after_boot(loaded: bool) -> usize {
     std::fs::write(dir.join("mapspawn.json"), dump.to_string()).unwrap();
     w.resource_mut::<crate::config::ServerConfig>().truth = dir.clone();
     w.resource_mut::<crate::persist::Persist>().loaded = loaded;
-    let before = w.query::<&crate::entity::Networkable>().iter(w).count();
+    // CreateImportantEntities also spawns on a fresh world: count the map's prefab only
+    let rocks = |w: &mut bevy_ecs::world::World| w.query::<&crate::entity::Networkable>().iter(w).filter(|n| n.prefab_id == prefab).count();
+    let before = rocks(w);
     install_free(w);
-    let after = w.query::<&crate::entity::Networkable>().iter(w).count();
+    let after = rocks(w);
     let _ = std::fs::remove_dir_all(&dir);
     after - before
 }

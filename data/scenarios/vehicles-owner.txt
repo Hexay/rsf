@@ -1,0 +1,39 @@
+# Vehicle owner entry (vectors: BaseVehicle.SetupOwner, ClearOwnerEntry, MountEligable and the
+# MotorRowboat / BaseModularVehicle / ModularCar overrides). A minicopter, a 2-module car and a
+# rowboat each get an owner (`SetupOwner`, as VehicleSpawner does): a stranger's mount is refused,
+# the owner's taken; after `ClearOwnerEntry` the stranger mounts. The minicopter's second owner
+# area is 1 m: its next VehicleFixedUpdate clears the entry (the safe-area check).
+# Capture: docs/net/PROBES.md § Vectors with RSF_SCENARIO=$PWD/data/scenarios/vehicles-owner.txt FRAMES=300.
+1 ai.think false
+1 weather.ocean_scale 0
+32 rsf.spawn h1 assets/content/vehicles/minicopter/minicopter.entity.prefab -8 -40
+32 rsf.spawn c1 assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab -50 -40
+32 rsf.spawn bt assets/content/vehicles/boats/rowboat/rowboat.prefab -112 -228 0 2.24
+32 rsf.spawn pa assets/prefabs/player/player.prefab -9.5 -40.4
+32 rsf.spawn pb assets/prefabs/player/player.prefab -9.5 -39.6
+32 rsf.spawn pc assets/prefabs/player/player.prefab -51.5 -39
+32 rsf.spawn pd assets/prefabs/player/player.prefab -51.5 -39.8
+32 rsf.spawn pe assets/prefabs/player/player.prefab -112 -233 0 2.4
+32 rsf.spawn pf assets/prefabs/player/player.prefab -112.6 -233 0 2.4
+60 rsf.call h1 SetupOwner pa -8,0,-40 50
+60 rsf.call c1 SetupOwner pc -50,0,-40 50
+60 rsf.call bt SetupOwner pe -112,0,-228 50
+70 rsf.call h1 AttemptMount pb False
+70 rsf.call c1 AttemptMount pd False
+70 rsf.call bt AttemptMount pf False
+80 rsf.call h1 AttemptMount pa False
+80 rsf.call c1 AttemptMount pc False
+80 rsf.call bt AttemptMount pe False
+100 rsf.call pa EnsureDismounted
+100 rsf.call pc EnsureDismounted
+100 rsf.call pe EnsureDismounted
+120 rsf.call h1 ClearOwnerEntry
+120 rsf.call c1 ClearOwnerEntry
+120 rsf.call bt ClearOwnerEntry
+130 rsf.call h1 AttemptMount pb False
+130 rsf.call c1 AttemptMount pd False
+130 rsf.call bt AttemptMount pf False
+150 rsf.call pb EnsureDismounted
+150 rsf.call pd EnsureDismounted
+150 rsf.call pf EnsureDismounted
+170 rsf.call h1 SetupOwner pa -8,0,-60 1

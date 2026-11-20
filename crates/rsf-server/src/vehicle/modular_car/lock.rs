@@ -38,9 +38,7 @@ pub fn can_swap_to(world: &World, seat: Entity, player: Entity) -> bool {
     }
 }
 
-/// port: ModularCar.MountEligable's own part — the ideal seat's module not lockable, else
-/// `PlayerCanUseThis` (Door). `BaseVehicle.MountEligable`'s owner rule is not ported.
-#[crate::probe::hit]
+/// `ModularCar.MountEligable`'s own part (`base_vehicle::owner`).
 pub fn mount_eligible(world: &World, car: Entity, ideal: Option<Entity>, player: Entity) -> bool {
     ideal.and_then(|s| seating_module(world, s)).is_some_and(|(_, lockable)| !lockable) || player_can_use(world, car, player, true)
 }

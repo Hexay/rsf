@@ -1,10 +1,10 @@
-//! A library on disk: `colliders5.bin` (`codec`) and its sidecars, `.bv4` (`mesh::bv4`) and
-//! `.trig` (`codec_triggers`).
+//! A library on disk: `colliders5.bin` (`codec`) and its sidecars, `.bv4` (`mesh::bv4`),
+//! `.trig` (`codec_triggers`), `.root` (`roots`) and `.door` (`door_groups`).
 
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::{ColliderLibrary, codec, codec_triggers, roots};
+use super::{ColliderLibrary, codec, codec_triggers, door_groups, roots};
 
 impl ColliderLibrary {
     /// Also attaches PhysX's cooked mesh trees from the `.bv4` sidecar beside it when present
@@ -37,6 +37,13 @@ impl ColliderLibrary {
             }
             lib.root_scales = scales;
         }
+        if let Ok(bytes) = std::fs::read(Self::doors_path(path)) {
+            let (build, doors) = door_groups::decode(&bytes)?;
+            if build != lib.build {
+                return Err(codec::bad(&format!("door-group sidecar is build {build}, colliders {}", lib.build)));
+            }
+            lib.doors = doors;
+        }
         Ok(lib)
     }
 
@@ -60,6 +67,9 @@ impl ColliderLibrary {
         }
         if !self.root_scales.is_empty() {
             std::fs::write(Self::roots_path(path), roots::encode(&self.build, &self.root_scales))?;
+        }
+        if !self.doors.is_empty() {
+            std::fs::write(Self::doors_path(path), door_groups::encode(&self.build, &self.doors))?;
         }
         Ok(())
     }

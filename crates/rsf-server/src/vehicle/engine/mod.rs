@@ -234,10 +234,12 @@ fn fixed_step(world: &mut World, _: f32) {
     bare.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
     for (_, e) in bare {
         crate::vehicle::clipping::vehicle_fixed_update(world, e);
+        crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
     }
     let (balloons, mountables): (Vec<_>, Vec<_>) = due.into_iter().partition(|d| d.2 == Kind::Balloon);
     for (_, e, _) in mountables.into_iter().chain(balloons) {
         crate::vehicle::clipping::vehicle_fixed_update(world, e);
+        crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
         with_engine(world, e, |env, v| {
             match v.kind {
                 Kind::Heli => return rsf_vehicle::heli::fixed_update(env, v),
