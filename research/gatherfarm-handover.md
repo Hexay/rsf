@@ -1171,7 +1171,14 @@ Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33
   extra/missing at 30.04/32.75/33.79, periodic vehicle send re-pairs). Probes worse on Ballista:
   weaponmod 82→384, build2 296→545 (ClampYaw/RotateBallista pairing; tick pins run on the pins'
   clock between the rider's inputs, and the grid batches a frame's inputs). Run dirs out/gf35/.
-- Next (gf36, after gf35 lands): the grid's batching is vanilla's (a frame's packets, then the
-  tick); move the ballista tick pins (`vehicle/ballista/tick_pins.rs`) onto frame steps on
-  frame-record captures.
+
+# fix-gatherfarm36 (2026-11-20): ballista tick pins on frame steps
+
+- The grid's batching is vanilla's (a frame's packets, then the tick). `tick_pins::due_now`: on
+  the stepping grid a pinned tick/send is due anywhere in the stepped frame (`grid::frame_end`),
+  else at or before the pins' clock as before.
+- gf35 → gf36 probes≠: deaths-woundroll 260 → 0, build2-portal 545 → 140 (free clock 296),
+  inv5-weaponmod 384 → 136 (free 82: ClampYaw parentYaw, TryRotate), deaths-npchits 1683 → 1515;
+  ballista-r2/r5/r10, frames-siege-r2, siege-wire-s1, siege-anchor unchanged. Sends on frames
+  had no measured effect on these 10 (kept: same mechanism).
 
