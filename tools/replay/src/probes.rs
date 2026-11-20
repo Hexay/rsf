@@ -34,6 +34,11 @@ pub struct Rec {
     pub cap_end: f64,
 }
 
+/// A probe float (`"0x…"` f32 bits).
+pub fn f32_of(v: &Value) -> Option<f32> {
+    u32::from_str_radix(v.as_str()?.strip_prefix("0x")?, 16).ok().map(f32::from_bits)
+}
+
 /// Each player's net id → its userid: the `user` most of its `BasePlayer.*` records carry. Gotcha:
 /// `user` is the first BasePlayer param's when there is one (`ShouldNetworkTo(player)`), so a
 /// player's records also name the others.
