@@ -89,6 +89,8 @@ pub struct Prefabs {
     by_path: HashMap<String, u32>,
     /// Prefabs whose `BaseEntity.enableSaving` is off (unsaved.json).
     unsaved: std::collections::HashSet<u32>,
+    /// Path id → the loaded object's baked `prefabID`, where they differ ([`Self::runtime_id`]).
+    loaded: FxHashMap<u32, u32>,
 }
 
 #[derive(Deserialize)]
@@ -104,6 +106,8 @@ struct Raw {
     fields: serde_json::Value,
     #[serde(default)]
     flags: i32,
+    #[serde(rename = "loadedPrefabID")]
+    loaded: Option<u32>,
 }
 
 #[derive(Deserialize, Default)]
@@ -140,7 +144,8 @@ impl Prefabs {
     pub fn from_json(json: &str, pool: &HashMap<String, u32>) -> Result<Self, Error> {
         let raw: Vec<Raw> =
             serde_json::from_str(json).map_err(|e| format!("entities.json: {e}"))?;
-        Ok(Self::new(raw.into_iter().map(|r| {
+        let loaded = raw.iter().filter_map(|r| r.loaded.filter(|&l| l != r.prefab_id).map(|l| (r.prefab_id, l))).collect();
+        let mut p = Self::new(raw.into_iter().map(|r| {
             let fields: RawFields = serde_json::from_value(r.fields.clone()).unwrap_or_default();
             let bone = |b: &str| pool.get(&b.to_ascii_lowercase()).copied();
             PrefabInfo {
@@ -176,7 +181,15 @@ impl Prefabs {
                 start_health: fields.start_health.as_ref().and_then(float),
                 smelt_speed: fields.smelt_speed.as_ref().and_then(float),
             }
-        })))
+        }));
+        p.loaded = loaded;
+        Ok(p)
+    }
+
+    /// The `prefabID` an entity created from `prefab` carries: its loaded object's baked id
+    /// (2module_car_spawned's is car_chassis_2module's), else `prefab`. See `entity::PrefabTemplate`.
+    pub fn runtime_id(&self, prefab: u32) -> u32 {
+        self.loaded.get(&prefab).copied().unwrap_or(prefab)
     }
 
     pub fn new(infos: impl IntoIterator<Item = PrefabInfo>) -> Self {

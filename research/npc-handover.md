@@ -897,12 +897,50 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   fresh fill spawns cars whose engine/fuel storages draw it inside vanilla's SubFill call. Now
   also while `rand::nested_open`. Call 58 = vanilla's 91 steps; car 2599 placed as vanilla.
   Ids 1025–2620 match. Calls still short of vanilla: 0 (1102/1106), 55 (16/17).
-- Next divergence, id 2621: vanilla's `2module_car_spawned` spawns with prefabID 3386615946
-  (car_chassis_2module): the loaded prefab's baked BaseNetworkable.prefabID is the chassis's (the
-  only such prefab; PrefabDump now writes `loadedPrefabID`/`loadedName`, staged
-  out/truth-stage/npc55d/entities.json). Ours uses the path id. Fix needs a runtime prefab id
-  (wire, save, PrefabAttribute lookups) apart from the template the car's data is keyed by.
-- Then: HAB at 2637 (vanilla hotairballoon + fuel_storage + hab_storage; ours other prefabs).
+- **Whole fresh boot matches vanilla: ids 1025–3486** (f-1). Loop now: `PINS=out/npc55/bootpins4.json
+  LOG=info RSF_VEHICLEMODULES_JSON=out/truth-stage/npc55/vehiclemodules.json tmp-npc55/fresh.sh <name>
+  +rsf.truth out/truth-stage/npc55-full`. bootpins4 = `replay bootpins out/npc53/vfresh … NPCPlayer.EquipLoadout,
+  BasePlayer.StartHealth,DensitySpawnPopulation.SubFill,LootContainer.SpawnLoot,LootContainer.PopulateLoot,
+  LootSpawn.SpawnIntoContainer,SpawnGroup.SpawnInitial`. Steps, in order:
+  - 2621 runtime prefab id: 2module_car_spawned's baked prefabID is car_chassis_2module's.
+    Truth entities.json `loadedPrefabID`/`loadedName`; the installed io13 dump works (the reader
+    ignores equal ids). PrefabDump now emits them only when ids differ; don't install npc55e (truth-bin
+    predates io13's baseRate inlining). Restage from merged master at the next truth boot. `Prefabs::runtime_id` is the one
+    mapping; `create_prefab_with` sets the runtime id and adds `PrefabTemplate(path id)`;
+    children/presets/conditionals key by `entity::spawn::template_id`. Wire, save, attributes: runtime id.
+  - HAB + rail: `ConvarControlledSpawnPopulationRail` joins `is_density`; it and the spawn-point type
+    `rejecting_override()` (each sample returned; TODO points/sidings). HotAirBalloon, SnakeHazard in FILL_ONLY.
+  - Spawn groups on a fresh boot register in truth `$handlerIndex` order (map order), a loaded save in key
+    order (`spawn_group/tick.rs` install). Each group's InitialSpawn opens a `SpawnGroup.SpawnInitial`
+    call with nested draws.
+  - Loot spans: a call is recorded only if its span drew, so `rand::with_span` (lazy: `Draws::pending`,
+    opened at the span's first draw) wraps PopulateLoot and each SpawnIntoContainer; `calls::nested()`
+    opens the outer's next call when none is live. Eager opening moved the divergence earlier.
+  - NPCSpawners wait in InitialSpawn on a fresh boot (`deep_sea_nav::DefaultNavBuilding` while the
+    initial walk runs), as vanilla's default navmesh isn't built yet.
+  - `determinism/important.rs`: CreateImportantEntities in vanilla's order; the deep-sea manager's
+    ServerInit spawns the portals (an explicit portal spawn duplicated them).
+- Post-boot needs lockstep on vanilla's 1/32 grid (`+rsf.lockstep 0.03125`; free-clock ids after 3474
+  match by count only). Lockstep's fresh install now runs install_free's `start::boot_world`, then the
+  start-frame reseed: boot matches through 3486 under lockstep too. `with_span` and `nested()`'s
+  open-next are gated on `boots_fresh` (they leaked into windows: batch 89, 7 entries worse).
+- Measured (tap InvokeRegLog now logs pre-start adds `@frameCount`, ApplyAdds dues `A`, and
+  InvokeOrder's normalized list `N`; out/npc55/vfresh3): boot adds all land at Time.time 0 (det
+  timeScale 0), and InvokeOrder re-dues every repeat at `Phase(site) × repeat`. Vending Refill at
+  f1/f30 came from the site string: vanilla's `Where` is the GameObject hierarchy, and a map
+  entity's GameObject keeps its scene name (`/Shopkeeper_VM_Invis (4)`, all 399 differ from
+  `/`+prefab path). Truth mapspawn.json `goPath` (+ `vendingOrders` where a monument's machine
+  overrides the prefab's: fishing village's Fishing_Village / BoatVendor) → `map_spawn::SceneFields`;
+  `start::boot_invokes` uses the goPath, `vending_defs::of` the orders. Staged
+  out/truth-stage/npc55g (mapspawn + entities, merged-master truth-bin). Invoke dues: scratchpad
+  invcmp.py (vanilla N lines vs ours `LOG=lockstep=debug` "start invoke"): 111 shared, all equal.
+- Lockstep fresh now matches through 3544 (vending refills/installs, fishing rod/paddle held
+  entities, the tunnel dwellers' LateSpawn at f32). Next: 3545 crate_normal_2 at f32 in the portal
+  dungeon (-327.8,1025.3,-295.4): ours picks prefab 2857304752 there (dungeon cell spawn group draw).
+- SubFill calls still short of vanilla (ids unaffected): 0 (1102/1106), 55 (16/17), 60 (21/22), 62 (34/35).
+- Next divergence, post-boot f30: vanilla 3487 fishing_rod.entity, then f32 paddle/fishing_rod
+  3491/3500 (ItemModEntity.OnItemCreated). Vanilla's dwellers (NPCSpawner LateSpawn) come at f32,
+  ours at f240/241.
 
 ## fix-npc54 (not gated; ungated push; base fix-npc53, origin/master 881f30de merged)
 

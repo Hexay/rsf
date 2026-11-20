@@ -30,14 +30,24 @@ pub struct NpcDef {
     pub manifest: Vec<Option<VendingOrders>>,
 }
 
-/// By prefab id.
 #[derive(Resource, Debug, Default)]
-pub struct VendingDefs(pub HashMap<u32, NpcDef>);
+pub struct VendingDefs {
+    pub by_prefab: HashMap<u32, NpcDef>,
+    /// Every `NPCVendingOrder` asset by name (a map entity's scene `vendingOrders`).
+    named: HashMap<String, VendingOrders>,
+}
 
-/// `e`'s prefab's fields (defaults for a prefab truth lacks).
+/// `e`'s prefab's fields (defaults for a prefab truth lacks), with a map entity's scene-authored
+/// `vendingOrders` (`SceneFields`) in place of the prefab's.
 pub fn of(world: &World, e: Entity) -> NpcDef {
     let prefab = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.prefab_id);
-    world.get_resource::<VendingDefs>().and_then(|d| d.0.get(&prefab)).cloned().unwrap_or_default()
+    let Some(d) = world.get_resource::<VendingDefs>() else { return NpcDef::default() };
+    let mut def = d.by_prefab.get(&prefab).cloned().unwrap_or_default();
+    let scene = world.get::<crate::entity::map_spawn::SceneFields>(e).and_then(|s| s.vending_orders.as_deref());
+    if let Some(o) = scene.and_then(|n| d.named.get(n)) {
+        def.orders = Some(o.clone());
+    }
+    def
 }
 
 /// `Era` by name (`ConVar.Server.Era`'s enum).
@@ -124,5 +134,7 @@ pub fn load(world: &mut World, path: &std::path::Path) {
             manifest: manifest.into_iter().flatten().map(|n| orders(defs, all, n.as_str()?)).collect(),
         });
     }
-    world.insert_resource(VendingDefs(out));
+    let names = all.as_object().into_iter().flat_map(|m| m.keys());
+    let named = names.filter_map(|n| Some((n.clone(), orders(defs, all, n)?))).collect();
+    world.insert_resource(VendingDefs { by_prefab: out, named });
 }

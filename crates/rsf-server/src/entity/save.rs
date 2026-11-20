@@ -94,6 +94,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         super::save_player::save_player(world, e, p, info, &mut msg);
     }
     crate::vehicle::save(world, e, info, &mut msg);
+    crate::vehicle::balloon_ground::save_velocity(world, e, &mut msg);
     crate::clocks::save(world, e, &mut msg);
     if info.for_disk {
         crate::persist::disk::finish(world, e, info, &mut msg);

@@ -10,7 +10,8 @@
   "TreeMarkerData.TryGetClosestPoint"]
 "world" = ["SpawnHandler.InitialSpawn", "SpawnHandler.SpawnTick", "SpawnHandler.SpawnGroupTick", "SpawnHandler.*Fill*",
   "SpawnHandler.SpawnInitial", "SpawnHandler.EnforceLimits", "SpawnGroup.Fill", "SpawnGroup.Spawn*", "SpawnPopulationBase.*",
-  "PuzzleReset.*Reset*"]
+  "PuzzleReset.*Reset*", "DeepSeaManager.SpawnEntrancePortals"]
+"hosted" = ["JunkPile.SpawnInitialCoroutine", "JunkPileWaterSpawner.PostSpawnProcess"]
 "gives" = ["ResourceDispenser.GiveResources", "ResourceDispenser.GiveResourceFromItem", "RandomItemDispenser.TryAward"]
 "consumes" = ["ItemAmountRandom.RandomAmount"]
 "launches" = ["AimConeUtil.GetModifiedAimConeDirection"]

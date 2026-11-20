@@ -41,17 +41,19 @@ pub fn init(world: &mut World) {
         world.resource_mut::<NetIds>().register(NetId(max));
     }
     if let Some(s) = world.remove_resource::<Spawner>() {
-        let placed = |w: &World, p: &WorldPin| placeable(w, &s, p).is_some();
+        let placed = |w: &World, p: &WorldPin| placeable(w, &s, p).is_some() || super::pin_live::is_root(w, p);
         crate::entity::id_pins::reserve(world, &pinned, placed, &s.skipped_prefabs);
         world.insert_resource(s);
     }
     let mut sinks: Vec<WorldPin> = pinned.iter().filter(|p| p.sink.is_some()).cloned().collect();
     sinks.sort_by(|a, b| b.sink.unwrap_or(0.0).total_cmp(&a.sink.unwrap_or(0.0)));
     let placed = spawn(world, &now, false);
+    let hosted = world.resource::<SpawnPins>().hosted.clone();
+    let hosted = super::pin_live::place_all(world, &hosted);
     crate::gather::standing::place(world);
     world.resource_mut::<NetIds>().seal();
     tracing::info!(
-        "pins: {placed}/{} recorded entities placed, {} later, {} saved ones removed",
+        "pins: {placed}/{} recorded entities placed (+{hosted} junk pile children), {} later, {} saved ones removed",
         now.len(),
         later.len(),
         gone.len()

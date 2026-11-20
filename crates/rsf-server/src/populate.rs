@@ -9,6 +9,7 @@ pub mod collider_pins;
 mod env;
 mod fill;
 pub mod junkpile;
+pub mod pin_live;
 mod pin_spawn;
 pub mod pinned;
 pub mod player_spawn;
@@ -50,7 +51,7 @@ const SIMULATED: &[&str] = &[
 /// Entity types a population spawns in ours' fills only: like [`LIVE`], a recorded world's pins
 /// never place them and they stay `skipped_prefabs` (placing rhib.deepsea pins added 3 RHIBs and
 /// their crews to life-seconds-s2 that vanilla's window lacks).
-const FILL_ONLY: &[&str] = &["BaseVehicle", "HalloweenDungeon"];
+const FILL_ONLY: &[&str] = &["BaseVehicle", "HalloweenDungeon", "HotAirBalloon", "SnakeHazard"];
 
 /// Entity types a population spawns only on ours' own ticks: a recorded world (`rsf.pins`) has its
 /// NPC and animal pins place them, so for it they stay `skipped_prefabs`.

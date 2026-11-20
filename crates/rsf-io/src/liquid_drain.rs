@@ -2,7 +2,7 @@
 
 use crate::base;
 use crate::graph::{Io, IoType, ON};
-use crate::liquid::{DEDUCT_FUEL, is_liquid, l, lm, remove_item};
+use crate::liquid::{DEDUCT_FUEL, get_liquid_item, is_liquid, l, lm, remove_item};
 use crate::trace::traced;
 use crate::{fluid, virt};
 
@@ -11,7 +11,7 @@ use crate::{fluid, virt};
 pub fn update_drain_amount(io: &mut Io, id: u64) {
     traced(io, "LiquidContainer.UpdateDrainAmount", Some(id), Vec::new, |io| {
         let mut amount = 0;
-        if let Some(short) = l(io, id).item.as_ref().map(|i| i.short.clone()) {
+        if let Some(short) = get_liquid_item(io, id).map(|i| i.short.clone()) {
             let mut checked = Vec::new();
             for k in 0..io.n(id).outputs.len() {
                 let s = io.n(id).outputs[k].clone();

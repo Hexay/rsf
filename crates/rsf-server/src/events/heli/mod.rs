@@ -235,6 +235,15 @@ pub fn server_init(world: &mut World, e: Entity) {
     if restored {
         h.rot = crate::entity::bounds::rotation_of(world, e);
     }
+    if let Some(r) = world.get::<crate::entity::saved::Restored>(e) {
+        save::load(&mut h, &r.0);
+        // the live rotor pivot a snapshot was taken with (Load leaves the transform to the scene)
+        if let Some(m) = r.0.helicopter.as_deref().filter(|_| restored) {
+            let t = rsf_physics::v3(m.tilt_rot.x, m.tilt_rot.y, m.tilt_rot.z);
+            h.anim.rotor_pivot = crate::math::unity::transform::store(crate::math::unity::euler(t));
+            h.anim.restored_tilt = Some((h.anim.rotor_pivot, t));
+        }
+    }
     world.entity_mut(e).insert(h);
     let repeat = 1.0 / world.resource::<data::HeliData>().params.wind_frequency;
     crate::entity::invoke_handler::invoke_randomized(world, e, UPDATE_WIND, 0.0, repeat, 0.0);
@@ -247,7 +256,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         states::exit_current_state(world, h);
         states::patrol_enter(world, h);
     });
-    crate::entity::groups::set_global_broadcast(world, e);
+    // the prefab's globalNetworkBehavior is MainIsland: vanilla's saves carry group 2 (patrolheli-guns vectors)
+    crate::entity::groups::set_global_broadcast_in(world, e, crate::entity::visibility::MAIN_ISLAND_GROUP);
     crate::item_physics::net_position::start_with(world, e, crate::item_physics::net_position::RATE, false);
 }
 

@@ -14,6 +14,17 @@ use crate::sim::SimTime;
 use crate::truth::{PrefabInfo, Prefabs};
 use crate::world::WorldInfo;
 
+/// The prefab an entity was created from, where its `Networkable::prefab_id` (wire, save,
+/// PrefabAttribute lookups) is another prefab's id ([`Prefabs::runtime_id`]): the hierarchy it
+/// has (child templates, a car's presets and sockets) is this one's. Read via [`template_id`].
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct PrefabTemplate(pub u32);
+
+/// The prefab whose hierarchy `e` has: [`PrefabTemplate`], else its `prefab_id`.
+pub fn template_id(world: &World, e: Entity) -> Option<u32> {
+    world.get::<PrefabTemplate>(e).map(|t| t.0).or_else(|| world.get::<Networkable>(e).map(|n| n.prefab_id))
+}
+
 /// `Spawnable`: the entity counts toward a spawn population (`FilenameStringId`), at the
 /// position it spawned at (the distribution's cell).
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -172,15 +183,19 @@ pub fn create_prefab_with(
         }
         None => world.resource_mut::<NetIds>().take(),
     };
+    let runtime = world.resource::<Prefabs>().runtime_id(prefab);
     let net = Networkable {
         id,
-        prefab_id: prefab,
+        prefab_id: runtime,
         group: None,
         creation_frame: world.resource::<SimTime>().frame,
     };
     let tf = Transform { position, rotation };
     let template = Restored(network_template(world, prefab, &info, scale));
     let e = world.spawn((net, tf, template, extra)).id();
+    if runtime != prefab {
+        world.entity_mut(e).insert(PrefabTemplate(prefab));
+    }
     world.resource_mut::<NetIndex>().0.insert(id, e);
     let terrain = world
         .resource::<WorldInfo>()

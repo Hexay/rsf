@@ -40,23 +40,36 @@ start)
   find . \( -path ./target -o -path ./out \) -prune -o \( -type f -o -type l \) -print | sed 's#^\./##' | sort >"$J/$id.have"
   sort -z "$dir.files" | tr '\0' '\n' | comm -23 "$J/$id.have" - | tr '\n' '\0' | xargs -0 -r rm -f
   ln -sfn "$R/data" out
-  # checkouts: 5 GB (replay) to 18 GB (+ rsf-server tests) of target each. Drop any idle 4 days, then
-  # the least recently used beyond 40 GB, never one used in the last 30 min (it may be building)
-  find "${dir%/*}" -mindepth 1 -maxdepth 1 -type d ! -name rust-builds -mtime +4 -exec rm -rf {} +
-  for old in $(find "${dir%/*}" -mindepth 1 -maxdepth 1 -type d ! -name rust-builds -mmin +30 -printf '%T@ %p\n' | sort -n | cut -d' ' -f2); do
-    [ "$(du -s --block-size=1G "${dir%/*}" | cut -f1)" -gt 40 ] || break
-    rm -rf "$old" "$old.files"
+  # checkouts: 5 GB (replay) to 18 GB (+ rsf-server tests) of target each. Drop the least recently
+  # used beyond RBUILD_CAP_GB, and any idle 4 days. Gotcha: a checkout is "used" when its mtime is
+  # fresh (remote-build.sh touches it before syncing) and while a job holds its lock; evicting by
+  # mtime alone deleted checkouts mid-build (2026-11-20: "could not execute tools/rustc-wrap.sh").
+  evict() {
+    exec 7>"$1.lock"
+    flock -n -x 7 || { exec 7>&-; return 1; }
+    rm -rf "$1" "$1.files"
+    exec 7>&-
+  }
+  checkouts() { find "${dir%/*}" -mindepth 1 -maxdepth 1 -type d ! -name rust-builds ! -path "$dir" "$@"; }
+  for old in $(checkouts -mtime +4); do evict "$old"; done
+  for old in $(checkouts -mmin +30 -printf '%T@ %p\n' | sort -n | cut -d' ' -f2); do
+    [ "$(checkouts -print0 | du -cs --block-size=1G --files0-from=- | tail -n 1 | cut -f1)" -gt "${RBUILD_CAP_GB:-120}" ] || break
+    evict "$old"
   done
   export RSF_INSTALL=${dir%/*}/rust-builds/26139947
   export RSF_RUSTNATIVE=$RSF_INSTALL/RustDedicated_Data/Plugins/libRustNative.so
   find "$J" -type f -mtime +1 -delete
   SCCACHE_IDLE_TIMEOUT=900 sccache --start-server >/dev/null 2>&1
-  # taken after the sccache server starts, so the slot fd never leaks into it; the job inherits it
+  # both locks are taken after the sccache server starts, so neither fd leaks into it; the job
+  # inherits them. The checkout lock (shared) is held for the job's whole run: eviction skips it.
+  exec 8>"$dir.lock"
+  flock -s 8
   for ((i = 1; i <= slots; i++)); do
     exec 9>"$R/slot$i.lock"
     flock -n 9 && break
   done
   [ "$i" -le "$slots" ] || { echo "all $slots buildbox slots busy" >&2; exit 74; }
+  # the job inherits fds 8 (checkout lock) and 9 (slot)
   RSF_BUILD_COMMIT=$commit RSF_BUILD_DIRTY=$dirty setsid nohup "$self" job "$id" "$@" >"$J/$id.log" 2>&1 </dev/null &
   echo $! >"$J/$id.pid"
   ;;

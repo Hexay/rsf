@@ -75,8 +75,9 @@ pub fn process_crane_movement(world: &mut World, e: Entity) {
     let (max_y, size_y) = container::heights(world);
     let dt = dt(world);
     let position = crate::entity::bounds::position(world, e).unwrap_or_default();
-    let frame = [local(position, c.rot)];
-    let forward = unity::rotate(c.rot, v3(0.0, 0.0, 1.0));
+    let rot = crate::entity::bounds::transform_rotation(world, e);
+    let frame = [local(position, rot)];
+    let forward = unity::rotate(rot, v3(0.0, 0.0, 1.0));
     let num = mathf::max(MIN_HEIGHT, mathf::max(mv.position.y, c.max_target_height));
     let mut num2 = num;
     let (box_pos, box_rot) = container::pose(world, box_e);
@@ -130,8 +131,7 @@ pub fn process_crane_movement(world: &mut World, e: Entity) {
                     container::set_pose(world, box_e, mv.position, store(rot));
                     new_box_rot = None;
                     let ship = container_entity(world, c.to_parent);
-                    crate::children::parenting::set_parent(world, box_e, ship, 0, true, false);
-                    container::set_targeted(world, box_e, false);
+                    crate::children::parenting::set_parent(world, box_e, ship, 0, true, false);                    container::set_targeted(world, box_e, false);
                     c.lock_on_time = 0.0;
                 }
             }
@@ -160,15 +160,15 @@ pub fn process_crane_movement(world: &mut World, e: Entity) {
     }
     container::toggle_hurt_collider(world, box_e, c.state == State::Drop);
     let to = unity::look_rotation(normalized_v(vector), UP);
-    c.rot = store(rotate_towards(c.rot, to, 5.0 * dt));
+    let rot = store(rotate_towards(rot, to, 5.0 * dt));
     let z = distance(with_y(v, position.y), position);
     grab = move_towards(grab, v3(0.0, num2, z), dt * 2.0);
     c.grab_local = grab;
-    if carry {
-        let tower = tower_position(world, e, &c);
+    write(world, e, c, rot);
+    if carry && let Some(c) = world.get::<Crane>(e) {
+        let tower = tower_position(world, e, c);
         container::set_position(world, box_e, tower - UP * size_y);
     }
-    write(world, e, c);
     let ship = world.get::<Crane>(e).and_then(|c| container_entity(world, c.to_parent));
     if ship.is_none_or(|s| ctx::has(world, s, RESERVED1)) {
         return;
@@ -191,18 +191,18 @@ fn left_harbor(world: &mut World, e: Entity, box_e: Entity, position: PVec3, num
     let v = position + c.start_forward * 26.0;
     let vector = with_y(v, position.y) - position;
     let z = distance(with_y(v, position.y), position);
-    c.rot = store(unity::look_rotation(normalized_v(vector), UP));
+    let rot = store(unity::look_rotation(normalized_v(vector), UP));
     c.grab_local = v3(0.0, num, z);
-    write(world, e, c);
+    write(world, e, c, rot);
     ctx::set_local(world, e, BUSY, false);
     world.entity_mut(e).insert(crate::entity::NetworkDirty);
     cancel_process(world, e);
 }
 
 /// The crane's state and rotation into the entity; `SendNetworkUpdate`.
-fn write(world: &mut World, e: Entity, c: Crane) {
+fn write(world: &mut World, e: Entity, c: Crane, rot: Quat) {
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
-    crate::children::parenting::set_pose(world, e, pos, c.rot);
+    crate::children::parenting::set_pose(world, e, pos, rot);
     if let Some(mut t) = world.get_mut::<crate::item_physics::net_position::PositionTick>(e) {
         t.changed = true;
     }

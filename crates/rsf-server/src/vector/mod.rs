@@ -35,6 +35,15 @@ pub struct Invoker {
 
 inventory::collect!(Invoker);
 
+/// A recorded entity reference (a net id, or null) as the built entity: for a `Field`'s setter.
+pub fn net_entity(world: &World, v: &Json) -> Result<Option<bevy_ecs::entity::Entity>, String> {
+    match v.as_u64() {
+        Some(id) => world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied().map(Some).ok_or_else(|| format!("net id {id} not built")),
+        None if v.is_null() => Ok(None),
+        None => Err(format!("not an entity: {v}")),
+    }
+}
+
 /// The world vectors are built into: map 1000/12345 (the det run's), truth, no spawn
 /// populations, no physics.
 pub struct Bench {

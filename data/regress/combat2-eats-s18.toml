@@ -22,7 +22,7 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 47
+max_differ = 45
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
@@ -256,6 +256,8 @@ absent = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: ClanManager.Server_GetScoreEvents: CallsPerSecond(#)",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra spawn hatchet.entity @ -: -",
+    "rpc requestserveremoji missing destroy lasersight.entity @ -: MoveItem: no item #",
+    "rpc server_updateplayernote missing destroy lasersight.entity @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health # [player #]",
@@ -284,7 +286,6 @@ causes = [
     "rpc onprojectilericochet missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: player hurt: # type # health # [player #]",
     "rpc requestanimalstats missing update @ lamb: -",
-    "rpc requestserveremoji missing destroy lasersight.entity @ -: MoveItem: no item #",
     "rpc rpc_assist missing update @ player: -",
     "rpc rpc_lead missing update @ lamb: ClanManager.Server_CreateClan: CallsPerSecond(#)",
     "rpc rpc_pickupstart missing update @ lamb: -",
@@ -297,7 +298,6 @@ causes = [
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: -",
     "rpc server_invite missing rpc rpc_playnpcattackimpactsound @ clan_manager: -",
     "rpc server_receivemugshot missing rpc rpc_playnpcattackimpactsound @ relationship_manager: -",
-    "rpc server_updateplayernote missing destroy lasersight.entity @ relationship_manager: -",
     "rpc setshellfuselength extra destroy panther @ unknown: -",
     "rpc sv_requestfile missing update @ lamb: RPC_WantsPush: refused",
 ]

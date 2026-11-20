@@ -15,6 +15,17 @@ use crate::math::Vec3;
 #[derive(Component, Debug)]
 pub struct SceneSpawned;
 
+/// A map entity's scene-authored instance fields (truth mapspawn.json; `None` = the prefab's).
+/// Spawned with the entity, so its ServerInit sees them.
+#[derive(Component, Debug, Default)]
+pub struct SceneFields {
+    /// GameObject hierarchy path (`goPath`): a monument object keeps its scene name, e.g.
+    /// `/Shopkeeper_VM_Invis (4)` (tools/tap InvokeOrder.Where's site).
+    pub go_path: Option<String>,
+    /// NPCVendingMachine `vendingOrders` asset name.
+    pub vending_orders: Option<String>,
+}
+
 #[derive(Deserialize)]
 struct Dump {
     seed: u32,
@@ -38,6 +49,10 @@ struct Rec {
     /// Vanilla's flags after the spawn: the scene's per-instance fields show only here.
     #[serde(default)]
     flags: i32,
+    #[serde(rename = "goPath")]
+    go_path: Option<String>,
+    #[serde(rename = "vendingOrders")]
+    vending_orders: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -75,11 +90,12 @@ pub fn spawn_fresh(world: &mut World) {
         let pos = Vec3::new(r.pos[0], r.pos[1], r.pos[2]);
         let scale = r.scale.map_or(Vec3::new(1.0, 1.0, 1.0), |s| Vec3::new(s[0], s[1], s[2]));
         let euler = stored.euler;
+        let fields = SceneFields { go_path: r.go_path.clone(), vending_orders: r.vending_orders.clone() };
         // the DisableSave ones are never saved (SaveRestore.ClearMapEntities keeps them)
         let e = if r.kept {
-            super::spawn::create_entity_scaled(world, r.prefab_id, pos, euler, scale, (stored, SceneSpawned, crate::persist::save_list::Unsaved))
+            super::spawn::create_entity_scaled(world, r.prefab_id, pos, euler, scale, (stored, SceneSpawned, fields, crate::persist::save_list::Unsaved))
         } else {
-            super::spawn::create_entity_scaled(world, r.prefab_id, pos, euler, scale, (stored, SceneSpawned))
+            super::spawn::create_entity_scaled(world, r.prefab_id, pos, euler, scale, (stored, SceneSpawned, fields))
         };
         if let Some(e) = e {
             super::init_flags::scene_access_level(world, e, r.flags);

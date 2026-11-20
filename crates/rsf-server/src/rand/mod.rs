@@ -53,6 +53,22 @@ pub fn end_call(world: &mut World, site: &str) {
     }
 }
 
+/// `f` as one vanilla call of `site`, recorded iff it draws (untagged sites): `Draws::begin_span`.
+/// Fresh boots only: a window's loot calls keep their old pin pairing (social2-lootcountdowns-s23).
+pub fn with_span<R>(world: &mut World, site: &str, f: impl FnOnce(&mut World) -> R) -> R {
+    if !crate::determinism::start::boots_fresh(world) {
+        return f(world);
+    }
+    if let Some(mut d) = world.get_resource_mut::<Draws>() {
+        d.begin_span(site);
+    }
+    let r = f(world);
+    if let Some(mut d) = world.get_resource_mut::<Draws>() {
+        d.end_span(site);
+    }
+    r
+}
+
 /// `f` drawing as `tag`'s calls (`Site`'s tags; `None` = untagged ones).
 pub fn with_scope<R>(world: &mut World, tag: Option<u64>, f: impl FnOnce(&mut World) -> R) -> R {
     let set = |world: &mut World, t: u64| world.get_resource_mut::<Draws>().map(|mut d| std::mem::replace(&mut d.scope, t));
@@ -155,7 +171,8 @@ pub fn range_after_recorded(world: &mut World, site: &str, min: f32, max: f32) -
         let mut g = UnityRandom::from_state(c);
         let r = g.range(min, max);
         log::record(world, site, Gen::Cursor, c, g.s, at);
-        world.resource_mut::<Draws>().advance_within_live(g.s);
+        let outer = calls::nested_outer(world);
+        world.resource_mut::<Draws>().advance_within_live(outer, g.s);
         return r;
     }
     sim_draw(world, site, site, at, |g| g.range(min, max), |g| g.range(min, max))

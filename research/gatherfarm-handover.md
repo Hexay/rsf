@@ -37,6 +37,94 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
   - 4 deepsea_portal (g0, global), crate_underwater ×6 + oceanwreckbuoy (parent 25578), simpleshark,
     door_barricade_a, scientist-held flashlight/lasersight: not in window.sav (unsaved live
     entities), ours never has them in a window replay. Window save = live snapshot gap.
+- Goal 2 (be648a07), family 3 seeded from the window's own records:
+  - `tools/replay/src/world.rs`: an unsaved `world` pin keeps its first snapshot (`snapshot`) and
+    its parented children at any depth (`children`, `ChildPin`); saved pins drop both.
+    `npcs.rs`: children at any depth (flashlight under gun under NPC), sorted by depth.
+  - `entity/snapshot_spawn.rs`: spawn-as-snapshot (`Restored(msg)`); `Unsaved` must be in the
+    spawn bundle (save_list `on_add`). npc::spawn uses it.
+  - `populate/pin_live.rs`: unsaved DeepSeaPortal/Barricade/SimpleShark pins (ROOTS) that no
+    prefab placement covers spawn from the snapshot; children placed under a root or a DiveSite
+    (HOSTS). Wired in `pin_spawn.rs` (after placement) and `pinned.rs` (uid reserve).
+    Not in ROOTS (open): SnakeHazard, shreddable_pickuptruck, ItemPickup, NPCDwelling,
+    MagnetCrane, workcart; map markers excluded (ours spawns its own, new uids).
+  - Pin-Add DeepSeaManager.SpawnEntrancePortals; shark/barricade/buoy/crates come via
+    SpawnGroup.Spawn* (prefab refs, JunkPile.SpawnInitialCoroutine), already listed.
+  - frames-siege-r2 user 2 vanilla-only now = family 1 + markers only; 17/65 unchanged. Better:
+    inv3-pickupeat 23→22, netvis 72→71, dropmove-holster 75→71; 7 guards equal.
+- Wave 67 (a5a16175 +1 on build2-portal, deaths2-npchits-s9, hackcrate-loot, proj2-pitchsetter):
+  - ours' boot spawned its own 4 entrance portals in windows too (`children/restored.rs`
+    boot_only, aside ids, cell groups) next to the seeded ones: now skipped when
+    `pin_live::seeds(world, "DeepSeaPortal")`; `deep_sea_portals::adopt` gives seeded ones `Portal`.
+  - the +1s are the npcs depth-2 children (gun mods). Split A/B (env toggles, removed): roots
+    off/on equal, mods off = old ceilings. Mechanism: `network.rs` update_subscriptions_of spends
+    members(g).len() (= vanilla `networkables.Count`) per group, so one budgeted group step moves
+    (proj2 conn 2: stag 26294 sent +31.23, destroyed +33.35; players/animals equal every frame by
+    watch A/B, draws identical). Accepted 8c9269f8. Ours' budget steps already differ from
+    vanilla's group sets (other membership gaps): open lead.
+- Goal 3 (0c0f0bba), restoring balloons/horses in windows (`entity/saved.rs` defer_reason) was
+  worse only by save fields, not motion (tracks already pin it):
+  - decay skipped on a restored one (clocks/horse.rs `Target`: dormant record or live entity;
+    decay.rs balloon_decay → hurt_target).
+  - horse storage capacity 48 vs vanilla numStorageSlots (horse_inventory.rs; 0 without bags).
+  - balloon velocity: start save's kept; now track velocity, zero at rest (balloon_ground.rs
+    save_velocity, called from entity/save.rs).
+  - restored horse health clamped to startHealth; vanilla max = StartHealth × breed.maxHealth
+    (truth/horse.rs record_max_health in combat/hurt.rs server_init).
+  - flipped (saved.rs defer_reason: balloons/horses always restored; `lockstep` param gone).
+    24 vehicle/parent/frames/siege/mount entries off/on: none worse; frames-siege-r2 state
+    65→56, siege-wire-s2 26→25, vehicles-gunpairing 144→143, vehicles4-helispawn unmapped 2→1.
+  - still open: vehicles2 trash-pile rows (loot/spoil clock shift), vehicles3 balloon 4× health
+    (a decay tick missing on the dormant path too).
+- Budgeted subscription steps (2765b2f3). New `replay groups` (REPLAY.md § Groups): one-sided
+  sends by prefab; `--steps V,O` pairs one conn's steps, enter order `group:sent`, per-group
+  one-sided entities.
+  - proj2-pitchsetter conn 2 (vanilla 1785910818793996721): first parting is step 7 (+10.97 s);
+    ours enters 272598257 (17 members) too. Cause 1 (fixed): `npc/mod.rs` follow moved an NPC's
+    held entities but not their mods (flashlight 24112 > mp5 24092 > scientist 24087 stayed in
+    272483575); now `inherit_group` recurses `children::children_of` (vanilla
+    OnNetworkGroupChange → child.net.SwitchGroup). Also the wave-67 depth-2 mods' route.
+  - cause 2 (fixed): after cause 1 both sides send 99 in step 7's 22 groups, yet vanilla's 100
+    budget stopped: it counts members it never sends. An NPC's idle belt items
+    (ItemModEntity.OnItemCreated: limitNetworking; ParentToPlayer: in the NPC's group; e.g.
+    scientist 24087's syringe.medical item 24094 → held 24095) are sent to nobody. The NPC
+    snapshot's belt carries their uids: `npc/spawn.rs` idle_held spawns them (`held::spawn_as`,
+    SpawnedBy, saving off); `npc::follow` keeps a `Held` child limited. proj2 conn 2 steps pair
+    to step 14 (was 7).
+  - snakes (54b685bc): proj2 conn 3 step 2's only member gap was snake 26279 (g8324588); snakes
+    are unsaved, no population places them, pin_live ROOTS lacked SnakeHazard. Seeded now:
+    deaths2 20→18, sja3 50→48, frames-siege-r2 14→13; proj2 stays 30. (The earlier "scientist
+    send gap" read was another agent's run dir: see memory regress-dir-not-yours.)
+  - `replay groups --steps` counts entities newly sent until the next step (client's held set),
+    so batch spill past the step frame counts.
+  - proj2 conn 1 step 1 (fixed, 892d3b08): `group_invokes.rs` pinned the invoke at the
+    GroupChange packet, ~2 ms into the frame (SwitchGroup's high-prio enters go first); ours
+    switched a frame late, after admission, and the far ring waited a tick. Pinned at the first
+    preceding GroupEnter now: step 1 +523/−135 both sides, 61/61 steps pair; left in step 1:
+    g273056996 4 barrels vanilla-only (22294/22455/22459/22463). Differ stays 30.
+    Moved: inv3-pickupeat-s13 23→22, netgroup-anchorflip-s14 −1 cause.
+  - children's GroupChange (a2dc6e44): vanilla's inheriting children SwitchGroup silently; only
+    non-inheriting ones (BasePlayer, e.g. scientistnpc_rhib on a RHIB) UpdateNetworkGroup and
+    send. Probe evidence repro r29 in the commit body. No regress entry moves from it alone.
+  - horse storage capacity: master's RidableHorse.EquipmentUpdate (vehicles47) is the source;
+    my save-slots shortcut dropped in merges 00f47279 and 570362b3 (social2-poi-s38 48→47 after).
+  - live-spawned NPCs' loadout held entities and weapon mods (`Held.owner`) follow now
+    (120c9290, `npc::kids`); hide/show marks children limited only by the hide (`HiddenWithParent`).
+  - proj2 step 1's 4 barrels (e1cc7f1a): unsaved children of saved water pile 4949; pinned as
+    `hosted`, placed after boot pins. proj2 differ stays 30.
+  - batch 90 ids2-dropzero 24>22 (5c035cb5): mission states stamped at the queue's start, as
+    vanilla's jobs run then; 50e7baab's longer join had moved the stamp past the 3 s cooldown.
+  - buildbox overflow broken (relative rustc-wrap path, 3e3bb8bb; routed to rustframework-4):
+    build with REMOTE_SLOTS=0 until fixed.
+  - next: rank proj2's and hackcrate's remaining causes (`replay regress mine` + firstdiv).
+  - batch 77: combat3-metabolism-s2 +3 = flip's restored balloon velocity residual (pinned-track
+    jitter); `balloon_ground.rs` save_velocity zeroes under PhysX sleep (½|v|² < 0.01); vanilla
+    end save has no velocity, pose within 0.7 mm. social2-poi-s38 +1 = horse 11755 now mapped
+    exposes unported RidableHorse.SERVER_OpenLoot (vehicles47). siege-wire-s1, alloweditems-bait-s10,
+    proj2-pitchsetter +1 = budget reshuffles, accepted with rows (commit trailers).
+  - hackcrate-loot accepted: vanilla tap destroys lasersight 24131 > mp5 24120 > scientist 24115
+    together at 4 stamps on one conn; ours did mp5+scientist only (lasersight never sent), now
+    all three, same intervals. 24 vehicle/frames/siege entries + 5 NPC entries: counts equal.
 
 gatherfarm29 (fix-gatherfarm29 off master 9a577c76). No vanilla run (captures + decompile
 answered). Scratch gf29/.

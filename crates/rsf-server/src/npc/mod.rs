@@ -27,7 +27,6 @@ use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 use crate::children::SpawnedBy;
 use crate::combat::hurt::Combat;
 use crate::entity::groups::switch_group;
-use crate::entity::network::send_network_group_change;
 use crate::entity::saved::{LimitNetworking, Restored};
 use crate::entity::{NetworkDirty, Networkable};
 use crate::item::Item;
@@ -71,24 +70,55 @@ pub fn children(world: &mut World, e: Entity) -> Vec<Entity> {
     if !is(world, e) {
         return Vec::new();
     }
-    crate::children::children_of(world, e)
+    kids(world, e)
+}
+
+/// `e`'s children by either link, in net id order: pinned/restored ones (`SpawnedBy`) and a
+/// live loadout's (`Held.owner`: an NPC's weapons, a weapon's mods).
+fn kids(world: &mut World, e: Entity) -> Vec<Entity> {
+    let mut v = crate::children::children_of(world, e);
+    if let Some(id) = world.get::<Networkable>(e).map(|n| n.id) {
+        for h in crate::entity::held::children_of(world, id) {
+            if !v.contains(&h) {
+                v.push(h);
+            }
+        }
+    }
+    v.sort_by_key(|&c| world.get::<Networkable>(c).map(|n| n.id));
+    v
 }
 
 /// The NPC moved groups or hid: its children follow (`OnNetworkGroupChange` → the children's
-/// `UpdateNetworkGroup`, the parent's group; hidden with it).
+/// `net.SwitchGroup`, no GroupChange: proj2-pitchsetter vanilla sends none for mp5 24092; hidden with it).
 pub fn follow(world: &mut World, e: Entity) {
     let Some(group) = world.get::<Networkable>(e).and_then(|n| n.group) else {
         return;
     };
     let hidden = world.get::<LimitNetworking>(e).is_some();
     for c in children(world, e) {
-        if hidden {
-            world.entity_mut(c).insert(LimitNetworking);
-        } else {
-            world.entity_mut(c).remove::<LimitNetworking>();
+        let mut c_mut = world.entity_mut(c);
+        if hidden && !c_mut.contains::<LimitNetworking>() {
+            c_mut.insert((LimitNetworking, HiddenWithParent));
+        } else if !hidden && c_mut.take::<HiddenWithParent>().is_some() {
+            c_mut.remove::<LimitNetworking>();
         }
-        if switch_group(world, c, group) && !hidden {
-            send_network_group_change(world, c);
+        if switch_group(world, c, group) {
+            inherit_group(world, c, group);
+        }
+    }
+}
+
+/// A child limited only because its NPC hid; one limited on its own (an idle belt item,
+/// `npc::spawn` idle_held) stays limited when the NPC shows again.
+#[derive(Component)]
+pub(crate) struct HiddenWithParent;
+
+/// `child.net.SwitchGroup` down a held entity's own children (a weapon's mods), each level's
+/// `OnNetworkGroupChange` passing it on; no `GroupChange`.
+fn inherit_group(world: &mut World, e: Entity, group: u32) {
+    for c in kids(world, e) {
+        if switch_group(world, c, group) {
+            inherit_group(world, c, group);
         }
     }
 }
