@@ -35,7 +35,7 @@ pub fn angle_to_target(world: &World, e: Entity, rig: &Rig, aim: Vec3, t: Entity
 }
 
 /// port: AutoTurret.TargetTick
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("replay stand-in: autoturret::tick owns the vectors"))]
 pub fn target_tick(world: &mut World, e: Entity, rig: &Rig, st: &Turret, s: &mut Sentry, now: f32) {
     let _p = crate::probe::call(world, "AutoTurret.TargetTick", |w| crate::autoturret::probe_sites::target_tick(w, e, st.aim, s.visible, f64::from(s.next_vis)));
     let Some(t) = s.target else { return };

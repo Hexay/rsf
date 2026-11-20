@@ -89,6 +89,19 @@ pub struct ServerPort {
     hits: HashSet<&'static str>,
     schema: Option<Schema>,
     excludes: statics::Excludes,
+    /// The running vector's [`unbuildable_leaves`].
+    unbuildable: RefCell<HashSet<&'static str>>,
+}
+
+/// Save leaves the bench can't rebuild, so not compared: a rider's `basePlayer.mounted` whose seat
+/// isn't a node (`restore_rider` needs it built; a fn that reads `mounted` walks to the seat).
+fn unbuildable_leaves(v: &Vector) -> HashSet<&'static str> {
+    let ids: HashSet<u64> = v.pre.nodes.iter().filter_map(|n| n.id).collect();
+    let unbuilt = |n: &rsf_vectors::format::Node| {
+        let rec = n.save.as_deref().and_then(|s| scope::decode(s).ok());
+        rec.and_then(|r| r.base_player.map(|b| b.mounted.0)).is_some_and(|m| m != 0 && !ids.contains(&m))
+    };
+    v.pre.nodes.iter().any(unbuilt).then_some("basePlayer.mounted").into_iter().collect()
 }
 
 impl ServerPort {
@@ -97,7 +110,7 @@ impl ServerPort {
         let hits = crate::probe::hits().0.into_iter().collect();
         let schema = Schema::load(&root.join(rsf_vectors::proto::DEFAULT_SCHEMA)).ok();
         let excludes = statics::Excludes::load(root);
-        Self { bench: Bench::boot(root).map(RefCell::new), invokers, hits, schema, excludes }
+        Self { bench: Bench::boot(root).map(RefCell::new), invokers, hits, schema, excludes, unbuildable: RefCell::default() }
     }
 
     /// Why the bench didn't boot (every vector skips with it).
@@ -119,6 +132,7 @@ impl Port for ServerPort {
             Ok(b) => b,
             Err(why) => return Some(Err(why.clone())),
         };
+        *self.unbuildable.borrow_mut() = unbuildable_leaves(v);
         let mut bench = bench.borrow_mut();
         let cfg = scope::Cfg { excludes: &self.excludes, probed };
         Some(scope::run(bench.sim.world_mut(), v, inv.call, cfg))
@@ -129,6 +143,6 @@ impl Port for ServerPort {
     }
 
     fn ignored(&self, _ty: &str, field: &str) -> bool {
-        self.excludes.field_excluded(field)
+        self.excludes.field_excluded(field) || self.unbuildable.borrow().contains(field)
     }
 }

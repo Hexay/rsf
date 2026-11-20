@@ -6,7 +6,9 @@
 
 pub mod entity;
 pub mod pinned;
+mod player;
 pub mod spec;
+mod weapon;
 
 use std::collections::HashSet;
 use std::io::Write;
