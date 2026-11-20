@@ -1,0 +1,19 @@
+# SwimmingNPC (data/scenarios/swimming-npc.txt): ServerInit's WaterClamp of the spawn point.
+
+[[probe]]
+fn = "SwimmingNPC.ServerInit"
+save = true
+clock = true
+ret = true
+state = ["transform.position", "destination"]
+statics = ["SeaTurtle.forceSurfaceAmount"]
+cap = 200
+
+[[probe]]
+fn = "SwimmingNPC.WaterClamp"
+save = true
+clock = true
+ret = true
+state = ["transform.position"]
+statics = ["SeaTurtle.forceSurfaceAmount"]
+cap = 200
