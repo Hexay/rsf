@@ -226,10 +226,14 @@ offline in milliseconds (no vanilla, no replay, no gate).
   whose entities join the walk's start, e.g. `RFManager._listeners`), `overrides` (also patch
   every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe),
   `save` (each networkable node carries `save` = base64 `ProtoBuf.Entity` of `Save(forDisk)` +
-  `PostSave`, `tools/tap/src/EntitySave.cs`; a node the call killed: `"destroyed":true`, no save;
+  `PostSave`, `tools/tap/src/EntitySave.cs`; a node the call killed: `"destroyed":true`, no save,
+  its entry net id (Kill drops `net`; captures before 2026-11-20 wrote `"id":null`: `replay vectors`
+  fills it by position from a raw probe.jsonl, loading a stored vector pairs it by type and order or
+  skips it, rule in crates/rsf-vectors/src/killed.rs);
   probes and RandTap record nothing while it saves). With `save`, `state` lists only fields the save
   lacks. rsf-server's `data/vector-probes/server/<system>.toml` are generated:
-  `replay probes-gen --vectors <system>`.
+  `replay probes-gen --vectors <system>` (an auto-property's `<X>k__BackingField`, read through
+  `get_X`, counts as a field: rsre `MethodFacts.IsAutoBacking`).
 - Args: an `RPCMessage` param records `{"player": <net id>, "read": "<base64 of the unread stream>"}`
   (read at entry, position untouched) and its player joins the graph roots.
 - Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,save,inv}], s, clk, rng}`; post
