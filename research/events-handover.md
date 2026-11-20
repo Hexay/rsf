@@ -481,8 +481,13 @@ Docs:
     quaternion (nearest def by local position; exact-position match misses the doors). Either way
     the Door stays 1–2 ulps off vanilla. The same Field also mis-models vehicle seats/modules
     (1 ulp, q vs −q sign flips) and bone-mounted saddles, so it stays SetParent-only. Open: how
-    Unity derives a live template child's world rotation; likely the stored world matrix, not
-    parent·local.
+    Unity derives a live template child's world rotation.
+    Follow-up (offline, f32 over cap-cargo-crane#11625's pre): fold order doesn't matter for
+    a root container's 2-level chain. container·template reproduces Door 5147 bit-exact, but
+    Door 5148 needs local w 0x3f350500 where children.json has 0x3f350501 (store() keeps it).
+    Likely: vanilla spawns the child at parent·template world pose, then SetParent(worldPositionStays)
+    re-derives the local (1 ulp). An exact model needs the container's spawn-time rotation;
+    parked. Once the container is on the ship, fold the full chain leaf-up (ship, container, door).
   - Next: the Door/template-child pose question above, the dump-249 tower ulps;
     CH47 OnSpawnedHuman, deep sea TODOs, turret RC.
 
