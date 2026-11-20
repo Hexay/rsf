@@ -83,6 +83,16 @@ pub fn parts(world: &World, e: Entity, lib: &ColliderLibrary) -> Option<Vec<Part
     Some(indexed_parts(world, e, lib)?.into_iter().map(|(_, p)| p).collect())
 }
 
+/// `bone`'s pose in the root's space as the animator leaves it: the posed chain of a part on it
+/// (`.bone`'s bone = the collider's own GameObject); `None` while no part on it is posed (rest pose).
+pub fn bone_pose(world: &World, e: Entity, lib: &ColliderLibrary, bone: u32) -> Option<(rsf_physics::Vec3, rsf_physics::Quat)> {
+    let id = world.get::<Networkable>(e)?.prefab_id;
+    let g = lib.door_groups(id)?;
+    let state = pose_state(g, flags::get(world, e), world.get::<Model>(e).and_then(|s| s.leaves));
+    let chain = lib.bones(id)?.parts.iter().filter(|(_, b)| *b == bone).find_map(|&(i, _)| g.pose(i, state))?;
+    Some(rsf_physics::library::Trs::chain_pose(chain))
+}
+
 /// [`parts`] with each part's index into the prefab's.
 pub fn indexed_parts(world: &World, e: Entity, lib: &ColliderLibrary) -> Option<Vec<(u32, Part)>> {
     let g = groups(world, e, lib)?;
