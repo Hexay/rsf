@@ -13,6 +13,8 @@ use crate::rand;
 use crate::spawn::quat::Quat;
 use crate::truth::StringPool;
 
+const SPAWN_INITIAL: &str = "SpawnGroup.SpawnInitial";
+
 /// An `IndividualSpawner` SpawnHandler holds (truth `individuals`, `$handlerIndex` ≥ 0).
 #[derive(Debug, Clone)]
 pub struct Individual {
@@ -24,13 +26,15 @@ pub struct Individual {
     pub respawn: (f32, f32),
     pub spawned: Option<Entity>,
     pub next_spawn_time: f32,
+    /// See `data::Group::handler_index`.
+    pub handler_index: Option<i64>,
 }
 
 pub fn parse_individuals(json: &Value, pool: &StringPool) -> Vec<Individual> {
-    let registered = |v: &&Value| v.get("$handlerIndex").and_then(Value::as_i64).is_some_and(|i| i >= 0);
-    let list = json.get("individuals").and_then(Value::as_array).into_iter().flatten().filter(registered);
+    let list = json.get("individuals").and_then(Value::as_array).into_iter().flatten().filter(|v| data::handler_index(v).is_some());
     list.filter_map(|v| {
         Some(Individual {
+            handler_index: data::handler_index(v),
             place: data::place(v),
             prefab: pool.get(v.get("entityPrefab")?.as_str()?),
             position: data::vec(v, "$position"),
@@ -75,10 +79,14 @@ pub struct GroupTick {
 }
 
 /// The walk's order and the scene groups' clocks, at the start frame: the coroutine's wait ends
-/// 1 s in (vanilla det census: the first entry at frame 32).
+/// 1 s in (vanilla det census: the first entry at frame 32). Order: a loaded save registers its
+/// groups in SpawnOrder's `{type}{place}` order; a fresh world in its map spawn order, the truth
+/// boot's `$handlerIndex` for that world (vanilla fresh boot: harbor_2 Crates_spawner first).
 pub fn install(world: &mut World) {
+    let fresh = crate::determinism::start::boots_fresh(world);
     let Some(mut s) = world.get_resource_mut::<SpawnGroups>() else { return };
-    let mut keyed: Vec<(String, Entry)> = Vec::new();
+    let rank = |h: Option<i64>| if fresh { h.unwrap_or(i64::MAX) } else { 0 };
+    let mut keyed: Vec<((i64, String), Entry)> = Vec::new();
     for (i, l) in s.live.iter_mut().enumerate().filter(|(_, l)| l.def.registered) {
         let key = format!("{}{}", l.def.type_name, l.def.place);
         if l.def.respawn_max != f32::INFINITY {
@@ -87,9 +95,9 @@ pub fn install(world: &mut World) {
             let phase = crate::determinism::start::phase(&format!("{key}#0"));
             l.clock = Some(Clock { time: delta + (2.0 * phase - 1.0) * variance, delta, variance });
         }
-        keyed.push((key, Entry::Group(i)));
+        keyed.push(((rank(l.def.handler_index), key), Entry::Group(i)));
     }
-    keyed.extend(s.individuals.iter().enumerate().map(|(i, d)| (format!("IndividualSpawner{}", d.place), Entry::Individual(i))));
+    keyed.extend(s.individuals.iter().enumerate().map(|(i, d)| ((rank(d.handler_index), format!("IndividualSpawner{}", d.place)), Entry::Individual(i))));
     keyed.sort_by(|a, b| a.0.cmp(&b.0));
     tracing::info!("spawn group tick: {} entries", keyed.len());
     world.insert_resource(GroupTick { walk: keyed.into_iter().map(|k| k.1).collect(), at: At::Wait(1.0) });
@@ -206,6 +214,7 @@ fn try_spawn_entity(world: &mut World, i: usize) {
 pub fn initial_spawn(world: &mut World) {
     // `j < SpawnGroups.Count` per step: a dwelling spawned here registers its groups at the end
     let mut j = 0;
+    world.insert_resource(crate::deep_sea_nav::DefaultNavBuilding);
     while let Some(e) = world.get_resource::<GroupTick>().and_then(|t| t.walk.get(j).copied()) {
         j += 1;
         match e {
@@ -217,10 +226,14 @@ pub fn initial_spawn(world: &mut World) {
             Entry::Group(i) => {
                 let d = &world.resource::<SpawnGroups>().live[i].def;
                 tracing::debug!("spawn groups: initial {j} {}{} active {} initial {}", d.type_name, d.place, d.active, d.wants_initial);
-                spawn::spawn_initial(world, i)
+                // a recording with SpawnInitial calls (fresh boots) pins each group's draws by its call
+                crate::rand::end_call(world, SPAWN_INITIAL);
+                crate::rand::with_nested(world, SPAWN_INITIAL, |world| spawn::spawn_initial(world, i))
             }
         }
     }
+    crate::rand::end_call(world, SPAWN_INITIAL);
+    world.remove_resource::<crate::deep_sea_nav::DefaultNavBuilding>();
     tracing::info!("spawn groups: initial spawn walked {j} entries");
 }
 
