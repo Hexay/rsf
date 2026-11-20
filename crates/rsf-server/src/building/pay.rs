@@ -23,11 +23,11 @@ pub enum Toast {
     Concatenated,
 }
 
-/// port: PlayerInventory.GetAmount(int)
+/// port: PlayerInventory.GetAmount(Int32,Boolean,Boolean) — the defaults (no backpack, no redirects).
 #[crate::probe::port(ent = None, user = None)]
 pub fn get_amount(world: &World, player: Entity, itemid: i32) -> i32 {
     world.get::<PlayerInventory>(player).map_or(0, |inv| {
-        player_amount(&inv.containers, world.resource::<ItemDefinitions>(), itemid)
+        player_amount(&inv.containers, world.resource::<ItemDefinitions>(), itemid, false, false)
     })
 }
 
@@ -47,7 +47,7 @@ pub fn remove_item(world: &mut World, item: &Item) {
     crate::entity::associated::on_remove(world, item);
 }
 
-/// port: PlayerInventory.Take(collect, itemid, amount)
+/// port: PlayerInventory.Take(List,Int32,Int32)
 #[crate::probe::hit]
 pub fn take(world: &mut World, player: Entity, itemid: i32, amount: i32) -> Vec<Item> {
     let answer = crate::plugins::stack_hooks::take_split(

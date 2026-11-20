@@ -108,6 +108,23 @@ Pushed f9e81d53 (landed on master, batch 70).
   `Registered`); BaseOven.OnParentChanging (ours' splash grid reads live positions, so the
   static/mobile re-register is moot; a static entity's stale registration position isn't modelled).
 
+## RoomOcclusionManager (doors queue d: write-up, not ported)
+Server-side interior occlusion. It partitions player bases into rooms bounded by building faces,
+with doors and windows as portals (RoomSolver, RoomSpatialIndex, RoomExteriorIndex,
+RoomEntityBridge). RoomNetworkGroups gives each room a network group, and RoomOcclusionDelivery
+subscribes players to the rooms visible through open portals, so entities inside closed rooms
+aren't networked to outside players. It does affect network visibility, but only when
+`room.occlusion` is 2 (enforce). 1 is shadow mode (computes and logs, hides nothing); 0 is off and
+is the 26139947 default (truth convars.json), as on any server that doesn't set it.
+Door.OnFlagsChanged → OnPortalStateChanged always bumps the static `PortalStateVersion` (no other
+effect when off). OnPortalOpened repartitions and flushes nearby players only when the partition
+is active and `room.occlusion_door_immediate` is on (default true). Size: 13 classes, ~3.2k
+decompiled lines (RoomOcclusionDelivery 652, RoomNetworkGroups 616, RoomOcclusionManager 554,
+RoomEntityBridge 411, RoomExteriorIndex 302), plus hooks in BaseEntity and BasePlayer and the
+`room.*` convars. Porting it only matters for servers that set room.occlusion 2. A separate
+project: the partition solver, a group allocator and a subscription path beside the
+`occlusion/` grid.
+
 ## Deferred (signs)
 - `EntityFlag_ToggleNotify` wiring (IO child flag → OnFlagToggled; FlagTogglePhotoFrame flags):
   needs a hook on the child's network update with the component's flag mask; ~1 file.
