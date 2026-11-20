@@ -63,7 +63,7 @@ pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
 /// port: WaterPump.GetPassthroughAmount
 pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
     traced(io, "WaterPump.GetPassthroughAmount", Some(id), || vec![("outputSlot", crate::trace::int(slot))], |io| {
-        crate::base::clamp(liquid::count(io, id), 0, l(io, id).max_output_flow)
+        crate::base::clamp(liquid::get_liquid_count(io, id), 0, l(io, id).max_output_flow)
     })
 }
 

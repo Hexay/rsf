@@ -21,7 +21,7 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 75
+max_differ = 71
 max_unmapped = 4
 max_kicked = 1
 max_unequal_probes = 0
@@ -103,10 +103,13 @@ absent = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_requesttrees extra spawn bear @ tree_manager: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "rpc requestserveremoji missing update @ player: MoveItem: no item #",
+    "rpc rpc_reqremovehood extra rpc client_receivevalidmissionstates @ player: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc signalfromserverex @ -: eat → #: no corpse there",
@@ -124,7 +127,6 @@ causes = [
     "ConsoleCommand missing rpc client_bodyvelocity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
@@ -146,12 +148,10 @@ causes = [
     "rpc moveitem missing rpc client_bodyvelocity @ -: eat → #: no corpse there",
     "rpc reqlighttoggleentity missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
     "rpc requestserveremoji extra update @ player: player hurt: # type # health #.# [player #]",
-    "rpc requestserveremoji missing update @ player: MoveItem: no item #",
     "rpc rpc_keepalive extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
     "rpc rpc_openloot extra destroy chicken @ loot_barrel_2: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_reqdorestrainedpush extra update @ player: player hurt: # type # health # [player #]",
     "rpc rpc_reqforceswapseat extra update @ player: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
-    "rpc rpc_reqremovehood extra rpc client_receivevalidmissionstates @ player: player hurt: # type # health # [player #]",
     "rpc rpc_reqremovehood missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_startclimb missing rpc client_bodyvelocity @ unknown: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
     "rpc rpc_switch missing rpc client_bodyvelocity @ simpleswitch_lightswitch: -",

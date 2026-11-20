@@ -2,7 +2,7 @@
 //! and the transfer tick (`PushLiquidThroughOutputs`).
 
 use crate::graph::{Io, IoType};
-use crate::liquid::{PUSH_LIQUID, UPDATE_PUSH_TARGETS, accepts, add_item, is_liquid, l, lm, remove_item};
+use crate::liquid::{PUSH_LIQUID, UPDATE_PUSH_TARGETS, accepts, add_item, get_liquid_item, has_liquid_item, is_liquid, l, lm, remove_item};
 use crate::trace::traced;
 use crate::{conn, fluid};
 
@@ -11,10 +11,10 @@ pub fn update_push_liquid_targets(io: &mut Io, id: u64) {
     traced(io, "LiquidContainer.UpdatePushLiquidTargets", Some(id), Vec::new, |io| {
         lm(io, id).push_targets.clear();
         let depth = io.conv.backtracking * 2;
-        if l(io, id).item.is_none() || conn::is_connected_to(io, id, id, None, depth, false) {
+        if !has_liquid_item(io, id) || conn::is_connected_to(io, id, id, None, depth, false) {
             return;
         }
-        let (short, amount) = l(io, id).item.as_ref().map(|i| (i.short.clone(), i.amount)).unwrap_or_default();
+        let (short, amount) = get_liquid_item(io, id).map(|i| (i.short.clone(), i.amount)).unwrap_or_default();
         let mut checked = Vec::new();
         for k in 0..io.n(id).outputs.len() {
             let s = io.n(id).outputs[k].clone();
@@ -74,7 +74,7 @@ pub fn push_liquid_through_outputs(io: &mut Io, id: u64) {
         if l(io, id).water_transfer_start_time - io.clock.time > 0.0 {
             return;
         }
-        let Some((short, mut left)) = l(io, id).item.as_ref().map(|i| (i.short.clone(), i.amount)) else {
+        let Some((short, mut left)) = get_liquid_item(io, id).map(|i| (i.short.clone(), i.amount)) else {
             io.cancel_invoke(id, PUSH_LIQUID);
             return;
         };

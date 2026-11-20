@@ -24,7 +24,7 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 32
+max_differ = 31
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 2
@@ -178,6 +178,7 @@ absent = [
     "rpc startdurationplace extra rpc signalfromserverex @ wallpaper.tool.entity: Planner.StartDurationPlace: IsActiveItem",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "rpc server_requesttrees extra spawn chair.deployed @ tree_manager: -",
+    "rpc moveitem extra destroy m92.entity @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -198,7 +199,6 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dragrpc missing rpc forcepositiontoparentoffset @ community: -",
     "rpc itemcmd extra destroy player @ -: -",
-    "rpc moveitem extra destroy m92.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra destroy stonehatchet.entity @ -: -",
     "rpc reqlighttoggle missing rpc updateditemcontainer @ -: -",
     "rpc requestanimalstats extra update @ calf: -",

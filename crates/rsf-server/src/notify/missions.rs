@@ -110,7 +110,7 @@ pub fn player_requested_update(world: &mut World, player: Entity) {
     };
     if !m.pending.is_empty() {
         if answered_at_once(world, player, m.last_queue) {
-            finish_queue(world, now);
+            finish_queue(world);
             send_valid_states(world, player);
         } else {
             let mut m = world.resource_mut::<Missions>();
@@ -164,16 +164,20 @@ pub fn frame(world: &mut World) {
     if pinned_completion(world, &waiters, started).is_some_and(|at| now < at) {
         return;
     }
-    finish_queue(world, now);
+    finish_queue(world);
 }
 
 /// port: BaseMission.Server_SendValidMissionStatesIfWorkQueueComplete — stores the queued
 /// states (`Server_UpdateMissionValidState`) and sends the table to every waiter still connected and awake.
 #[crate::probe::hit]
-fn finish_queue(world: &mut World, now: f32) {
+fn finish_queue(world: &mut World) {
     let mut m = world.resource_mut::<Missions>();
+    // Gotcha: vanilla stamps a state when its job runs (Server_UpdateMissionValidState, the frames
+    // right after the start), not at the later send: ids2-dropzero rsfbot1's join found them stale
+    // 3.127 s after the start though the send was 2.90 s back.
+    let updated = m.last_queue;
     for i in std::mem::take(&mut m.pending) {
-        let c = State { updated: now, ..m.catalog[i] };
+        let c = State { updated, ..m.catalog[i] };
         match m.states.iter_mut().find(|s| s.provider == c.provider && s.mission == c.mission) {
             Some(s) => *s = c,
             None => m.states.push(c),

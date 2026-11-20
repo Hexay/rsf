@@ -33,19 +33,35 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, [f64; 2]> {
         let s = &m.plan.session;
         let Some(own) = s.own_id else { continue };
         let joined = if m.preconnected { o } else { m.unix(m.plan.ready) };
-        let after = s.packets.iter().filter(|p| p.t > m.life.finish_loading);
-        let first = after
-            .map_while(|p| match &p.packet {
+        let after: Vec<_> = s.packets.iter().filter(|p| p.t > m.life.finish_loading).collect();
+        let change = after
+            .iter()
+            .enumerate()
+            .map_while(|(i, p)| match &p.packet {
                 Some(Packet::RpcMessage(r)) if direct(&names.get(r.name_id)) => None,
                 Some(Packet::ConsoleCommandC2S(c)) if ["respawn", "teleport"].iter().any(|k| c.0.trim_start().starts_with(k)) => None,
-                Some(Packet::GroupChange(c)) if p.dir == Direction::ServerToClient && c.id == own => Some(Some(m.unix(p.t))),
+                Some(Packet::GroupChange(c)) if p.dir == Direction::ServerToClient && c.id == own => Some(Some(i)),
                 _ => Some(None),
             })
             .flatten()
             .next();
+        let first = change.map(|i| m.unix(switch_start(&after[..=i])));
         if let Some(t) = first.filter(|&t| t - joined < DELAY) {
             out.insert(s.userid.to_string(), [joined - o, t - o]);
         }
     }
     out
+}
+
+/// The switch's first send: `OnSubscriptionChange`'s high-priority GroupEnters go out before the
+/// GroupChange (`SwitchGroup`). proj2-pitchsetter user 1: enters +0.8268 s, GroupChange +0.8286 s,
+/// so pinning the GroupChange ran ours' switch a frame late, after that frame's subscription update.
+fn switch_start(upto: &[&capdiff::session::Pkt]) -> f64 {
+    let (last, before) = upto.split_last().map_or((0.0, &[][..]), |(l, b)| (l.t, b));
+    before
+        .iter()
+        .rev()
+        .take_while(|p| p.dir == Direction::ServerToClient && matches!(p.packet, Some(Packet::GroupEnter(_))))
+        .last()
+        .map_or(last, |p| p.t)
 }

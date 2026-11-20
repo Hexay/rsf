@@ -24,11 +24,11 @@ console = false
 "window.sav" = "4eac320aa7bc65bdf5bb9050ceeb0871bf06d10846fc9bb49ce993d3c2a894bb"
 
 [expect]
-max_differ = 25
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 5162
-max_state_diffs = 121
+max_state_diffs = 118
 absent = [
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: bite # → #: attacker or target not spawned",
     "rpc moveitem missing destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
@@ -77,18 +77,18 @@ absent = [
     "rpc moveitem missing destroy mortar_shell_basic @ -: eat → #: no corpse there",
     'rpc moveitem missing rpc client_batteringramupdate @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
     "rpc playerattack missing rpc client_batteringramupdate @ player: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn ridablehorse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
-    "ConsoleCommand missing spawn ridablehorse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: eat → #: no corpse there",
     "rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: eat → #: no corpse there",

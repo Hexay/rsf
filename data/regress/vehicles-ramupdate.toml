@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 114
+max_differ = 113
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 264
@@ -332,13 +332,15 @@ absent = [
     "rpc sv_requestfile missing rpc client_batteringramupdate @ ziplinelaunchpoint: Signage.UpdateSign: frame out of range",
     "ConsoleCommand extra destroy lock.code @ -: player hurt: # type # health #.# [player #]",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: PlayerAttack: IsActiveItem failed",
+    "ConsoleCommand extra destroy mp5.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc sv_requestfile missing destroy lasersight.entity @ item_drop_buoyant: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy bear @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy electrical.branch.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy mp5.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra destroy lasersight.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
@@ -436,7 +438,6 @@ causes = [
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc servertoggleplay missing destroy hatchet.entity @ boomboxportable.weapon: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc sv_requestfile extra spawn metalshield.entity @ cctv_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc sv_requestfile missing destroy lasersight.entity @ item_drop_buoyant: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: player hurt: # type # health # [player #]",
     "rpc svdrink missing destroy creosote_bush_d @ paddlingpool.deployed: -",

@@ -63,6 +63,7 @@ namespace Rsf.Tap
             var sorted = items.OrderBy(x => x.key, StringComparer.Ordinal).ToList();
             list.Clear();
             foreach (var x in sorted) list.Add(x.a, x.due);
+            InvokeRegLog.Normalized(__instance, sorted.Select(x => (x.key, x.due)));
             // RemoveExpired's 50-per-frame dead-sender sweep resumes where boot's last frame left it
             AccessTools.Field(__instance.GetType().BaseType, "nullIndex").SetValue(__instance, 0);
             Normalized += sorted.Count;

@@ -21,7 +21,7 @@ console = false
 "window.sav" = "73dbd886b890a96c9d13b07bf5c1778eb1042657220c179e2d781ce1dd7040a4"
 
 [expect]
-max_differ = 24
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1979
@@ -76,6 +76,7 @@ absent = [
     'rpc doplace missing spawn button @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Player rsfbot#"))',
     'rpc moveitem missing spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     "rpc moveitem missing spawn generic_world @ -: -",
+    "rpc doplace missing effect frame_place @ building_planner.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -92,7 +93,6 @@ causes = [
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
-    "rpc doplace missing effect frame_place @ building_planner.entity: -",
     "rpc doplace missing spawn creosote_bush_c @ building_planner.entity: -",
     'rpc doplace missing spawn cupboard.tool.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Button"))',
     'rpc doplace missing spawn cupboard.tool.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Player rsfbot#"))',
