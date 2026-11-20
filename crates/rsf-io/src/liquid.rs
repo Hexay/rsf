@@ -121,13 +121,18 @@ pub fn get_liquid_item(io: &Io, id: u64) -> Option<&Item> {
 }
 
 /// port: LiquidContainer.HasLiquidItem
-pub fn has_liquid_item(io: &Io, id: u64) -> bool {
-    get_liquid_item(io, id).is_some()
+pub fn has_liquid_item(io: &mut Io, id: u64) -> bool {
+    traced(io, "LiquidContainer.HasLiquidItem", Some(id), Vec::new, |io| get_liquid_item(io, id).is_some())
 }
 
 /// port: LiquidContainer.GetLiquidCount
-pub fn get_liquid_count(io: &Io, id: u64) -> i32 {
-    get_liquid_item(io, id).map_or(0, |i| i.amount)
+pub fn get_liquid_count(io: &mut Io, id: u64) -> i32 {
+    traced(io, "LiquidContainer.GetLiquidCount", Some(id), Vec::new, |io| {
+        if !has_liquid_item(io, id) {
+            return 0;
+        }
+        get_liquid_item(io, id).map_or(0, |i| i.amount)
+    })
 }
 
 /// `ItemContainer.CanAcceptItem(null, item, 0)` for a liquid item of `amount` (`allowedContents`

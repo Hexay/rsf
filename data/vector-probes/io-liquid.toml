@@ -1,0 +1,18 @@
+# Vector probes for LiquidContainer's slot-0 getters — docs/net/PROBES.md § Vectors. Scenario
+# data/scenarios/io-liquid.txt:
+#   SYSTEM=io-liquid VEC_OUT=data/vectors/io-liquid tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "LiquidContainer.HasLiquidItem"
+ret = true
+state = ["@IOEntity", "flags", "IsDestroyed", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "inventory.itemList.*.info.itemType", "inventory.itemList.*.amount", "inventory.itemList.*.info.shortname", "inventory.maxStackSize", "pushTargets.Count", "transform.position", "transform.rotation", "collectionRates.baseRate", "collectionRates.fogRate", "collectionRates.rainRate", "collectionRates.snowRate", "itemToCreate.shortname"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+statics = ["IOEntity.backtracking", "ConVar.Server.waterContainersLeaveWaterBehind"]
+clock = true
+cap = 40
+
+[[probe]]
+fn = "LiquidContainer.GetLiquidCount"
+like = "LiquidContainer.HasLiquidItem"
+ret = true
+cap = 40

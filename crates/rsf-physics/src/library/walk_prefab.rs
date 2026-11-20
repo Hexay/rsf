@@ -1,6 +1,6 @@
 //! The walk from a prefab root to its colliders and terrain-ignore volumes.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use rsf_assets::Value;
 
@@ -23,6 +23,18 @@ const MAX_DEPTH: usize = 24;
 
 type Collider<'v> = (i64, i32, Value<'v>);
 
+/// A GameObject the walk has yet to visit, with what it inherits from its parents.
+struct Node {
+    id: i64,
+    chain: Vec<Trs>,
+    depth: usize,
+    inherited: Vec<u16>,
+    entity: u8,
+    door: u8,
+    /// `RawPart::key`'s levels from the root down.
+    names: Vec<super::walk::Level>,
+}
+
 impl Sources<'_> {
     /// Every enabled collider under the GameObject at `root` (triggers as `RawKind::Trigger`), every
     /// `TerrainCollisionTrigger` volume and every enabled Prevent_Building collider (triggers
@@ -32,10 +44,10 @@ impl Sources<'_> {
         let mut out = Vec::new();
         let mut removed = HashSet::new();
         let mut destroyers = Vec::new();
-        let mut stack = vec![(root.path_id(), Vec::<Trs>::new(), 0usize, Vec::<u16>::new(), 0u8, 0u8)];
+        let mut stack = vec![Node { id: root.path_id(), chain: Vec::new(), depth: 0, inherited: Vec::new(), entity: 0, door: 0, names: Vec::new() }];
         let mut seen = HashSet::new();
         let mut door_roots: Option<(HashSet<i64>, HashSet<i64>)> = None;
-        while let Some((id, chain, depth, mut inherited, mut entity, door)) = stack.pop() {
+        while let Some(Node { id, chain, depth, mut inherited, mut entity, door, names }) = stack.pop() {
             if depth > MAX_DEPTH || !seen.insert(id) {
                 continue;
             }
@@ -80,13 +92,21 @@ impl Sources<'_> {
                         if depth > 0 {
                             own_chain.push(trs(&v));
                         }
+                        let mut named: HashMap<String, u16> = HashMap::new();
+                        let start = children.len();
                         for child in v.get("m_Children").and_then(Value::as_array).unwrap_or(&[]) {
                             let Value::Pptr(0, t) = child else { continue };
                             if let Some((_, tv)) = self.read(root.with_path_id(*t))
                                 && let Some(Value::Pptr(0, child_go)) = tv.get("m_GameObject")
                             {
-                                children.push(*child_go);
+                                let name = self.name(root.with_path_id(*child_go));
+                                let n = named.entry(name.clone()).or_default();
+                                children.push(((name, *n, 0), *child_go));
+                                *n += 1;
                             }
+                        }
+                        for ((name, _, all), _) in &mut children[start..] {
+                            *all = named[name.as_str()];
                         }
                     }
                     CLASS_BOX_COLLIDER | CLASS_SPHERE_COLLIDER | CLASS_CAPSULE_COLLIDER | CLASS_MESH_COLLIDER => {
@@ -112,7 +132,15 @@ impl Sources<'_> {
                 inherited.push(destroyers.len() as u16);
                 destroyers.push((kind, own_chain.clone()));
             }
-            stack.extend(children.into_iter().map(|c| (c, own_chain.clone(), depth + 1, inherited.clone(), entity, door)));
+            stack.extend(children.into_iter().map(|(level, c)| Node {
+                id: c,
+                chain: own_chain.clone(),
+                depth: depth + 1,
+                inherited: inherited.clone(),
+                entity,
+                door,
+                names: names.iter().cloned().chain([level.clone()]).collect(),
+            }));
             let part = |shape, mesh, exclude_layers, kind| RawPart {
                 layer,
                 exclude_layers,
@@ -124,6 +152,7 @@ impl Sources<'_> {
                 destroyers: inherited.clone(),
                 entity,
                 door,
+                key: (names.clone(), u8::MAX),
             };
             // EnvironmentVolume's collider is a trigger: each volume is in the trigger set too.
             let mut volume_part = |comp, shape, mesh| {
@@ -158,7 +187,10 @@ impl Sources<'_> {
                 .and_then(|s| self.read(s))
                 .and_then(|(_, v)| monument_name(&v))
                 .unwrap_or_default();
+            // the key's ordinal counts the colliders the server keeps (RealmedCollider strips one)
+            let live: Vec<i64> = colliders.iter().map(|c| c.0).filter(|c| !removed.contains(c)).collect();
             for (comp, class, v) in colliders {
+                let ordinal = live.iter().position(|&c| c == comp).map_or(u8::MAX, |i| i as u8);
                 if Some(comp) == trigger_comp {
                     continue;
                 }
@@ -185,7 +217,8 @@ impl Sources<'_> {
                     .and_then(Value::as_i64)
                     .unwrap_or(0) as i32;
                 let material = v.get("m_Material").and_then(Value::as_asset_ref).and_then(|r| self.locate(go_site, r));
-                out.push((comp, RawPart { material, ..part(shape, mesh, exclude_layers, RawKind::Solid) }));
+                let key = (names.clone(), ordinal);
+                out.push((comp, RawPart { material, key, ..part(shape, mesh, exclude_layers, RawKind::Solid) }));
             }
         }
         let before = out.len();

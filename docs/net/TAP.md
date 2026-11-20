@@ -114,6 +114,16 @@ target, `rt` = the realtime it read; a transpiler); SeenClockTap's `seen` (an
 ClockTap `inventory` (`InventoryClockTap.cs`: each `BasePlayer.InventoryUpdate` run, `user`) and
 `tod_frac` (`TodClockTap.cs`, captures after 2026-11-18: `TOD_Time.timeFraction` bits at each disk
 save's `EnvSync.Save`, `date` = the saved dateTime) — `entity::inventory_tick`, `metabolism::tod_phase`.
+Realtime per frame and per subscription pass (captures after 2026-11-20): each `frames` run also
+carries `rt` (its first frame's `realtimeSinceStartup` bits, DetClock's when armed) and `drts`
+(each later frame's rt bits minus the previous frame's, so `len(drts) = len(dts) − 1`; floats
+grow, so the deltas are ≥ 0); `subs` (`SubsClockTap.cs`) per `BasePlayer.UpdateSubscriptions`
+call where any player passed its `entitybatchtime` gate, passes that send nothing included,
+snapshot passes not: `{"t","tt","clock":"subs","f","rt","prev","pass":[SteamID…]}` (`rt` = the
+`currTime` the gate read, FinalizeTickParallel's realtime mid-frame, µs–ms after the frame's;
+`prev` = the previous call's; `f` = frameCount). Not pinned: tools/replay
+`clock_ticks::realtime::{frame_realtimes, subscription_passes}`, `replay groups <dir> --passes`.
+Cost (bigmap, one bot, 300 s, ~245 fps): +303 KB on a 43.5 MB rand.jsonl (4.1 B/frame), `subs` 631 B.
 `BodyTap.cs` (captures after 2026-11-10): `body`, a player's `eyes.bodyRotation` (`q`, f32 bits;
 `user`; `state` = the reading site: `PlayerInventory.GetDropVelocity`, `BasePlayer.GetDropVelocity`,
 `BasePlayer.CreateCorpse`, or `mark` for every player at each `rsf.mark`) — `entity::body_facing`;
