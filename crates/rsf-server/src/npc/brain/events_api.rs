@@ -7,6 +7,7 @@ use std::sync::Arc;
 use bevy_ecs::prelude::*;
 use rsf_npc::design::{AiState, Design};
 
+use super::dump::core_mut;
 use super::{Kind, Live, NpcAi, NpcBrain, with_host};
 
 /// The event entity that spawned the NPC (`VirtualInfoZone`'s owner, `MountAPC`'s fallback).
@@ -168,13 +169,6 @@ pub fn load_ai_design_at_index(world: &mut World, e: Entity, index: usize) -> bo
         true
     })
     .unwrap_or(false)
-}
-
-fn core_mut(kind: &mut Kind) -> &mut rsf_npc::brain::Core {
-    match kind {
-        Kind::Scientist(b) => &mut b.core,
-        Kind::Scarecrow(b) => &mut b.core,
-    }
 }
 
 fn switch_and_think(kind: &mut Kind, s: AiState, container: i32, h: &mut Live) {
