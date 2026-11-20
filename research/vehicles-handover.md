@@ -121,6 +121,25 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles47 rider pose (2026-11-20; `vehicle/rider_pose.rs`, `entity/bounds_eyes.rs`):
+  - Parent seats (truth `mountSyncType`, not names: turret seats, PT boat, RHIB driver, rowboat
+    seats, tugboat; ParentAIOnly = steering wheel, SledSeatRear, StandingMounted50Cal for NPCs).
+    Scrap-heli/minicopter pilots and horses are RepositionPerFrame. Wire now as vanilla (decoder:
+    scratch `riderwire.py`, own-player Entities rows): mount = immediate send parented at the
+    seat-local stand pose, then local 0; dismount = an unparented still-mounted send first; the
+    rider sits at the seat origin, no position sends while parented. inv5-beartrap 50cal and
+    helispawn rowboat passenger match vanilla's rows exactly (pose, rot, unparent pos).
+  - MountPlayer's OverrideViewAngles (anchor rotation) ported; bone-hung seats (horse saddle,
+    bike) skipped: ours doesn't animate the bone (vanilla horse: anchor = horse yaw + 8.17,
+    upright; ours' static frame gives roll 270). Same root cause as known.txt V3.
+  - EyePositionForPlayer feeds eyes.position / worldMountedPosition (vectors vehicles-eyes).
+    Open: the AttackHeliGunnerSeat/BasicCar overrides; HandleMountedOnLoad on a disk load
+    (known.txt V4: a Parent rider's disk save lacks ParentInfo; the loader would need to rebuild
+    seat-local players). Live snapshots restore the rider from basePlayer.mounted.
+  - phase-terrainslice-s1: 3 extra client_domugshot gone, 1 missing (#77, 37.9 s, nobody
+    mounted in vanilla then; vanilla sees all pairs every second, 30 each). Ours writes no
+    relationship trace: instrument contacts_seen before chasing it.
+
 - vehicles47 (branch fix-vehicles47 = fix-vehicles46 + master + per-frame group invoke):
   - Goal 0 cause: the group-invoke pin's wave losses (out/merge-wave/20261119-182153). Ours ran
     `update_network_groups` (the `UpdateNetworkGroup` invoke) in the 16 Hz Network pass, so every
