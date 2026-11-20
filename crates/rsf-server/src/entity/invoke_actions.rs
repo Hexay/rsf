@@ -38,6 +38,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::vehicle::balloon_ground::UPDATE => crate::vehicle::balloon_ground::update_is_grounded(world, e),
         "MetalDetectorSource.SpawnSources" => crate::metal_detector_source::spawn_sources(world, e),
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
+        crate::loot::refresh_clock::SPAWN_LOOT => crate::loot::refresh_clock::lockstep_spawn_loot(world, e),
         "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);

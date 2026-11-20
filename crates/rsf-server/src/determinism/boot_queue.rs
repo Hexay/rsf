@@ -62,7 +62,7 @@ pub fn phase_queued_repeats(world: &mut World) {
     }
 }
 
-fn row(world: &World, a: InvokeAction) -> Option<Row> {
+pub fn row(world: &World, a: InvokeAction) -> Option<Row> {
     let net = world.get::<Networkable>(a.key.sender)?;
     let info = world.resource::<Prefabs>().get(net.prefab_id)?;
     let place = super::place::entity_place(world, a.key.sender)?;
