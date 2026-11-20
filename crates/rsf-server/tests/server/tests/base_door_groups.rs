@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use rsf_physics::library::{BUSY_ROOT, CLOSED_ROOT, DoorGroups, DoorPose, DoorState, Part, PartBones, PartShape, Trs};
+use rsf_physics::library::{BUSY_ROOT, CLOSED_ROOT, ColliderLibrary, DoorGroups, DoorPose, DoorState, Part, PartBones, PartShape, TargetPoses, Trs};
 use rsf_physics::{Geom, QueryFilter, quat, v3};
 
 use super::base_harness::*;
@@ -33,21 +33,28 @@ fn swung() -> DoorPose {
     DoorPose { part: 0, state: DoorState::Open, chain }
 }
 
-fn grouped_builder(slatted: bool) -> Builder {
+/// A builder on the fixture content with its collider library edited by `edit`.
+fn builder_with(edit: impl FnOnce(&mut ColliderLibrary)) -> Builder {
     let mut c = content(&[]);
     let p = c.physics.take().unwrap();
     let mut lib = Arc::try_unwrap(p.library).ok().expect("the fixture's library has one owner");
-    if slatted {
-        let leaf = lib.prefab(DOOR).unwrap()[0].clone();
-        lib.insert_prefab(DOOR, vec![leaf, slat()]);
-        lib.set_door_groups(DOOR, DoorGroups { closed: vec![0], busy: vec![1], ..Default::default() });
-        lib.set_bones(DOOR, PartBones { parts: vec![(0, LEAF_BONE), (1, SLAT_BONE)], roots: vec![(LEAF_BONE, CLOSED_ROOT), (SLAT_BONE, BUSY_ROOT)] });
-    } else {
-        lib.set_door_groups(DOOR, DoorGroups { poses: vec![swung()], ..Default::default() });
-    }
+    edit(&mut lib);
     c.physics = Some(Physics { world: p.world, library: Arc::new(lib) });
     let spawn = [0.0, h(0.0), 0.0];
     Builder::new(Harness::with_content(|c| c.spawn_point = Some((spawn, Some(0.0))), c))
+}
+
+fn grouped_builder(slatted: bool) -> Builder {
+    builder_with(|lib| {
+        if slatted {
+            let leaf = lib.prefab(DOOR).unwrap()[0].clone();
+            lib.insert_prefab(DOOR, vec![leaf, slat()]);
+            lib.set_door_groups(DOOR, DoorGroups { closed: vec![0], busy: vec![1], ..Default::default() });
+            lib.set_bones(DOOR, PartBones { parts: vec![(0, LEAF_BONE), (1, SLAT_BONE)], roots: vec![(LEAF_BONE, CLOSED_ROOT), (SLAT_BONE, BUSY_ROOT)] });
+        } else {
+            lib.set_door_groups(DOOR, DoorGroups { poses: vec![swung()], ..Default::default() });
+        }
+    })
 }
 
 /// The heights (box size y, rounded to 0.1 m) of the door's colliders.
@@ -177,4 +184,25 @@ fn a_hit_collider_names_its_bone() {
     assert_eq!(bone(&b), LEAF_BONE, "closed: the leaf");
     rpc(&mut b, id, RPC_OPEN_DOOR, Vec::new());
     assert_eq!(bone(&b), SLAT_BONE, "opening: the slat");
+}
+
+/// ReactiveTarget.OnFlagsChanged on the fixture door's prefab given `.targ` poses: the knocked
+/// chain while On is unset, the upright (baked) one once On is set, knocked again when cleared.
+#[test]
+fn a_target_posed_part_follows_its_on_flag() {
+    let mut b = builder_with(|lib| lib.set_target_poses(DOOR, TargetPoses { upright: vec![], knocked: vec![(0, swung().chain)] }));
+    b.give_main("wood", 85);
+    let f = foundation(&mut b);
+    let (d, out) = door(&mut b, &f);
+    stand(&mut b, 1, out);
+    let id = id_of(&d);
+    let e = entity(&b, id).unwrap();
+    let knocked = rotations(&b, id);
+    assert_eq!(knocked.len(), 1);
+    crate::base::flags::set_local(b.h.sim.world_mut(), e, crate::base::flags::ON, true);
+    let upright = rotations(&b, id);
+    let dot = (knocked[0].x * upright[0].x + knocked[0].y * upright[0].y + knocked[0].z * upright[0].z + knocked[0].w * upright[0].w).abs();
+    assert!((dot - std::f32::consts::FRAC_1_SQRT_2).abs() < 1e-3, "on: upright, 90° from knocked, dot {dot}");
+    crate::base::flags::set_local(b.h.sim.world_mut(), e, crate::base::flags::ON, false);
+    assert_eq!(rotations(&b, id), knocked, "off: knocked again");
 }

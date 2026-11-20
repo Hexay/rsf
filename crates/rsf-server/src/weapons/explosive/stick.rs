@@ -65,7 +65,9 @@ pub fn do_stick(world: &mut World, e: Entity, position: PVec3, normal: PVec3, en
     let bone = crate::children::bone_id::find_bone_id(world, target, collider);
     let rotation = euler_of(world_rot);
     if bone != closest {
-        world.entity_mut(e).insert(Transform { position: position.into(), rotation: rotation.into() });
+        // the stored quaternion, not its Euler round trip, is what SetParent makes local
+        let stored = crate::entity::bounds::StoredRotation::new(world_rot);
+        world.entity_mut(e).insert((Transform { position: position.into(), rotation: stored.euler }, stored));
         crate::children::parenting::set_parent(world, e, Some(target), bone, true, false);
     } else {
         let bone = if collider.is_some() && is(world, target, "MotorRowboat") { 0 } else { closest };
@@ -123,7 +125,7 @@ pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: 
 
 /// A restored explosive (`SaveRestore.Load`, then `ServerInit`): its fuse, and a stuck one back on
 /// its saved `parentEntity`/`parentBone` at its parent-local pose (`BaseEntity.Load`), motion off.
-/// TODO PostServerLoad's re-stick (`DoStick(position, forward, parent, null)`: bone `closest`).
+/// [`post_server_load`] sticks it again.
 pub fn server_init_loaded(world: &mut World, e: Entity) {
     let Some(r) = world.get::<crate::entity::saved::Restored>(e) else { return };
     if world.get::<Explosive>(e).is_some() || fields(world, e).is_none() {
@@ -146,6 +148,46 @@ pub fn server_init_loaded(world: &mut World, e: Entity) {
     }
     if let Some((at, q)) = crate::children::parenting::world_pose(world, e) {
         world.entity_mut(e).insert(Transform { position: at.into(), rotation: euler_of(q).into() });
+    }
+}
+
+/// Every loaded stuck explosive's [`restick`], in net id order. Not in a replayed window (a live
+/// snapshot: vanilla never ran PostServerLoad there).
+pub fn post_server_load(world: &mut World) {
+    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
+        return;
+    }
+    let mut es: Vec<(u64, Entity)> = world
+        .query_filtered::<(Entity, &crate::entity::Networkable), (With<Explosive>, With<Parented>, With<crate::entity::saved::Restored>)>()
+        .iter(world)
+        .map(|(e, n)| (n.id.0, e))
+        .collect();
+    es.sort_unstable();
+    for (_, e) in es {
+        restick(world, e);
+    }
+}
+
+/// port: TimedExplosive.PostServerLoad — on a valid parent, `DoStick(transform.position,
+/// transform.forward, parent, null)`: no collider, so the bone becomes `closest`.
+#[crate::probe::hit]
+pub fn restick(world: &mut World, e: Entity) {
+    let Some(p) = world.get::<Parented>(e).map(|p| p.parent).filter(|&p| world.get_entity(p).is_ok()) else {
+        return;
+    };
+    let Some((at, q)) = crate::children::parenting::world_pose(world, e) else { return };
+    do_stick(world, e, at, q.rotate(rsf_physics::v3(0.0, 0.0, 1.0)), p, None);
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "hadRB",
+        read: |w, e| w.get::<Explosive>(e).and(w.get::<Body>(e)).map(|b| crate::probe::V::from(b.had_rb)),
+        set: Some(|w, e, v| {
+            let had = v.as_bool().ok_or_else(|| format!("not a bool: {v}"))?;
+            w.get_mut::<Body>(e).ok_or("no Body")?.had_rb = had;
+            Ok(())
+        }),
     }
 }
 

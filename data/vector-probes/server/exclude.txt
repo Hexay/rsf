@@ -36,3 +36,7 @@ Vis::colCount # the Vis query scratch buffer's fill count, reset by every query
 MountedWeaponSeat::_nextSearchTime # the seat's mounted-weapon lookup cache
 MountedWeaponSeat::_searchCount # the seat's mounted-weapon lookup cache
 MountedWeaponSeat::_mountedWeaponGameObject # the seat's mounted-weapon lookup cache
+GlobalNetworkHandler::server # the net_global singleton's ref (ours: entity::global's resource), no vector node
+ResourceDepositManager::_manager # the deposit manager singleton's ref (ours: quarry::deposit's resource), no vector node
+state: TimedExplosive::rb* # SetMotionEnabled(false)'s copy of the prefab Rigidbody's constants (no truth reader; ours' flight has no mass/drag)
+state: TimedExplosive::predictedBody # the Rigidbody SetMotionEnabled(true) re-adds (ours: Body)

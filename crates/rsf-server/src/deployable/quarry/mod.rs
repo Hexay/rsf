@@ -4,7 +4,7 @@
 //! table; a deployed one shares its 20 m cell's `ResourceDepositManager` deposit. Docs:
 //! docs/server/GATHER.md § Quarries.
 
-mod deposit;
+pub(crate) mod deposit;
 pub mod scenario;
 pub mod survey;
 mod tick;
