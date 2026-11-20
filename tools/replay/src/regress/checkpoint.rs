@@ -11,7 +11,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use super::entry::{self, Entry};
-use super::{flag, outcome, parse_flags, run, span};
+use super::{flag, outcome, parse_flags, run, rundir, span};
 
 /// Boundaries vanilla saved (`botfarm/src/segments.rs`).
 const SEGMENTS: &str = "segments.json";
@@ -49,7 +49,7 @@ fn marks(tap: &Path) -> Result<BTreeMap<String, f64>, String> {
 
 /// The parent's newest run report (the action numbers and first divergence come from it).
 fn parent_report(name: &str) -> Result<Value, String> {
-    let dir = span::newest_run(&entry::store(name)).ok_or(format!("no run of {name} yet: `replay regress run --fresh {name}` first"))?;
+    let dir = rundir::newest_own(&entry::store(name))?;
     span::load(&dir.join("report.json"))
 }
 
@@ -82,7 +82,7 @@ fn first_divergence(name: &str, start: f64) -> Result<f64, String> {
     let r = parent_report(name)?;
     let conns = r["connections"].as_array().cloned().unwrap_or_default();
     let action = conns.iter().filter_map(|c| Some(action_base(c) + c["first_divergence"]["vanilla_t"].as_f64()?)).min_by(f64::total_cmp);
-    let run = span::newest_run(&entry::store(name));
+    let run = rundir::newest_own(&entry::store(name)).ok();
     let draw = run.and_then(|run| first_draw(&entry::store(name), &run, start).inspect_err(|e| println!("firstdiv draws: {e}")).ok().flatten());
     if let Some(t) = draw {
         println!("firstdiv draws: first mismatch at +{:.2}s", t - start);
@@ -161,22 +161,21 @@ pub fn checkpoint(args: &[String]) -> Result<(), String> {
     let (o, last) = run::replay_in(&derived, &d, "", "")?;
     d.expect = outcome::baseline(&o);
     entry::save(&derived, &d)?;
-    println!("{derived}: {} [{:.1}s] — ceilings from this run; run it as `replay regress run --fresh {derived}`", outcome::summary(&o), t.elapsed().as_secs_f64());
+    println!("{derived}: {} [{:.1}s] {} — ceilings from this run; run it as `replay regress run --fresh {derived}`", outcome::summary(&o), t.elapsed().as_secs_f64(), last.display());
     print_compare(name, &last);
     Ok(())
 }
 
 /// The span check against the parent's newest run, when there is one.
 fn print_compare(parent: &str, part_run: &Path) {
-    let whole = span::newest_run(&entry::store(parent)).map(|d| span::load(&d.join("report.json")));
+    let whole = rundir::newest_own(&entry::store(parent)).and_then(|d| span::load(&d.join("report.json")));
     match (whole, span::load(&part_run.join("report.json"))) {
-        (Some(Ok(w)), Ok(p)) => {
+        (Ok(w), Ok(p)) => {
             println!("vs {parent}: {}", span::render(&span::compare(&w, &p)));
             let st = |r: &Value| r["state"]["totals"]["differences"].as_u64().map_or("-".into(), |n| n.to_string());
             println!("end state≠: part {} / whole {}", st(&p), st(&w));
         }
-        (None, _) => println!("vs {parent}: no run of it to compare (`regress run --fresh {parent}`)"),
-        (Some(Err(err)), _) | (_, Err(err)) => println!("vs {parent}: {err}"),
+        (Err(err), _) | (_, Err(err)) => println!("vs {parent}: {err}"),
     }
 }
 
@@ -186,7 +185,7 @@ pub fn compare(args: &[String]) -> Result<(), String> {
     let [name] = pos.as_slice() else { return Err("usage: regress compare <entry@k>".into()) };
     let (parent, _) = name.split_once('@').ok_or("compare takes a checkpoint entry (<entry>@<k>)")?;
     let _: Entry = entry::load(name)?;
-    let part = span::newest_run(&entry::store(name)).ok_or(format!("no run of {name} yet"))?;
+    let part = rundir::newest_own(&entry::store(name))?;
     print_compare(parent, &part);
     Ok(())
 }

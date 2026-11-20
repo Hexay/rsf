@@ -47,10 +47,10 @@ pub(super) fn one(name: &str, spec: &str) -> Line {
     if !moved.is_empty() {
         let more = if moved.len() > 4 { format!(" (+{} more)", moved.len() - 4) } else { String::new() };
         let shown = moved.iter().take(4).cloned().collect::<Vec<_>>().join(", ");
-        return line(Status::Fail, name, &format!("ORDER-DEPENDENT: {shown}{more}{detail} [{secs:.1}s]"));
+        return line(Status::Fail, name, &format!("ORDER-DEPENDENT: {shown}{more}{detail} [{secs:.1}s] {}", dir_a.display()));
     }
     let latent = if notes.is_empty() { String::new() } else { format!(" — latent{detail}") };
-    line(Status::Pass, name, &format!("{} unchanged under canary{latent} [{secs:.1}s]", summary(&base)))
+    line(Status::Pass, name, &format!("{} unchanged under canary{latent} [{secs:.1}s] {}", summary(&base), dir_a.display()))
 }
 
 fn changes(a: &Outcome, b: &Outcome) -> Vec<String> {
