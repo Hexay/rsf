@@ -114,9 +114,28 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
     `hosted`, placed after boot pins. proj2 differ stays 30.
   - batch 90 ids2-dropzero 24>22 (5c035cb5): mission states stamped at the queue's start, as
     vanilla's jobs run then; 50e7baab's longer join had moved the stamp past the 3 s cooldown.
-  - buildbox overflow broken (relative rustc-wrap path, 3e3bb8bb; routed to rustframework-4):
-    build with REMOTE_SLOTS=0 until fixed.
-  - next: rank proj2's and hackcrate's remaining causes (`replay regress mine` + firstdiv).
+  - buildbox overflow was broken by eviction by dir mtime (deleted active checkouts), fixed by
+    rbuild3 (master c9da2e5c); remote overflow builds work again.
+  - item 3, ranking (proj2 30, hackcrate 46): A pinned animals' cell switches (proj2 ~8 rows),
+    B deploy chain (hackcrate ~8, routed to deploy1), C tethered scientist + kit destroys (3).
+    A and C were one replay-side cause: vanilla's snapshotless `GroupChange`s (to no viewer too)
+    were not pinned and a switch's `EntityDestroy` was pinned as a leave (Limbo hide → D0 to all).
+    Fix: `regroups` ([{t, group}], tools/replay `regroups.rs`) on animals and NPCs, replayed by
+    `animal::puppet` `regroup`. Timed (own frame deadline); untimed tried: ai12-hunt +1,
+    social2 +1. proj2 30→25, hackcrate 46→43.
+  - deaths2-npchits-s9 cause back (#99 missing destroy junkpile scientist 29057 + kit): vanilla
+    viewer …7590 GroupLeaves cell 272532748 at 94.30, before the switch at 94.46; ours' conn 2
+    leaves at 95.30 (1.0 s late), so the replayed switch finds it subscribed. The old leave pin
+    hid that. Next: why conn 2's GroupLeave is 1.0 s late (subscription timing, firstdiv).
+  - B rows for deploy1 (conn 1 of hackcrate-loot unless noted; `regress mine` report):
+    #47 20.1 s extra gametip.showtoast_translated; #91 63.1 s missing toast, extra planner
+    destroys + ballista-deploy effect; #93/#95/#97 66.5–73.3 s missing toast (DoPlace rejected
+    "Cannot build this close to …" in ours, vanilla toast differs); #100 77.3 s missing planner
+    held destroy+spawn; #105 83.9 s missing planner destroys, ballista-deploy, ballistagun.static
+    spawn; #115 99.1 s missing ballistagun.static destroy; #67/#108 missing hammerhead bolt
+    effect. proj2: DoPlace rejected rows (report "rpc doplace … extra destroy stag", "missing spawn
+    homing_missile_launcher").
+  - next: deaths2 conn 2 GroupLeave lag; proj2/hackcrate re-rank after regroups.
   - batch 77: combat3-metabolism-s2 +3 = flip's restored balloon velocity residual (pinned-track
     jitter); `balloon_ground.rs` save_velocity zeroes under PhysX sleep (½|v|² < 0.01); vanilla
     end save has no velocity, pose within 0.7 mm. social2-poi-s38 +1 = horse 11755 now mapped
