@@ -51,6 +51,14 @@ fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
   boot; install that file only). Until installed, our catchers collect 0. io-climate (re-extracted
   `--per-shape 20`) and io-kinetic's CollectWater re-captured with the rate fields.
   Gotcha: a probe's `like` overwrites its own `roots` (ProbeConfig.cs): put roots on the source.
+- WaterTreatmentWaterCatcher (rsf-io `treatment`; catcher `treatment` flag): ServerInit/
+  DoServerDestroy (receivers), ToggleProducing (Reserved3 = flow > 0), CollectWater (flow share in,
+  else evaporationPerMinute out), RemoveResource. The bigmap's 2 pipe producers had no node before.
+  Vectors `data/vectors/io-treatment` (flow 0, forced 120, back to 0): 5/5. Not ported:
+  WaterTreatmentWaterTank and FlowRateBroadcast.Refresh/force_flow_rate (no world we run has a tank;
+  rate stays 0). Also: `liquid::remove_item` zeroes the amount (Item.Remove); `graph::World`
+  defaults are vanilla's convars (OilProductionStartDelay was 0 on our server, so the rig timers ran
+  1200 s instead of 2100 and oil pumps skipped the warm-up).
   Open: a fresh io-kinetic capture fails Sprinkler.DoSplash #2872 (vanilla moved
   DynamicObjectsTrigger.transform.position; not modelled); the checked-in DoSplash is unchanged.
 - Pending (rustframework-3): a fresh electricity capture fails 12 checked-in checks (callee RNG

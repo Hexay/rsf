@@ -179,8 +179,10 @@ pub fn do_removes(io: &mut Io) {
 
 /// `Item.Remove()`.
 pub fn remove_item(io: &mut Io, id: u64) {
+    // Item.Remove: amount 0 too (the item stays in the list until DoRemoves)
     if let Some(i) = lm(io, id).item.as_mut() {
         i.removing = true;
+        i.amount = 0;
     }
 }
 

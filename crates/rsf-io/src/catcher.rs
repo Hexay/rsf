@@ -32,6 +32,8 @@ pub struct Catcher {
     pub saved_oil_production_warm_up: f32,
     pub current_oil_rig_multiplier: f32,
     pub oil_production_warm_up: f32,
+    /// A WaterTreatmentWaterCatcher (`crate::treatment`).
+    pub treatment: bool,
 }
 
 impl Default for Catcher {
@@ -53,6 +55,7 @@ impl Default for Catcher {
             saved_oil_production_warm_up: -1.0,
             current_oil_rig_multiplier: 0.0,
             oil_production_warm_up: 0.0,
+            treatment: false,
         }
     }
 }
@@ -64,9 +67,9 @@ pub fn load(c: &mut Catcher, generic_float1: f32, from_disk: bool) {
     }
 }
 
-/// The runtime types ported here (WaterTreatmentWaterCatcher overrides both and is not).
+/// The runtime types ported here.
 pub fn is_catcher(ty: &str) -> bool {
-    ty == "WaterCatcher"
+    matches!(ty, "WaterCatcher" | "WaterTreatmentWaterCatcher")
 }
 
 pub(crate) fn c(io: &Io, id: u64) -> &Catcher {
@@ -81,12 +84,14 @@ fn interval(c: &Catcher) -> f32 {
     if c.override_collect_interval > 0.0 { c.override_collect_interval } else { 60.0 }
 }
 
-/// `nextCollect = interval + Random.Range(0, interval * 0.1)` drawn in `site`.
-fn schedule(io: &mut Io, env: &mut dyn Env, id: u64, site: &'static str) {
+/// `nextCollect = interval + Random.Range(0, interval * 0.1)` drawn in `site`; returns
+/// `(float)nextCollect` (the TimeUntil read back: target − now, as f32).
+pub(crate) fn schedule_collect(io: &mut Io, env: &mut dyn Env, id: u64, site: &'static str) -> f32 {
     let num = interval(c(io, id));
     let r = io.range(env, site, id, 0.0, num * 0.1);
     let t = io.clock.time;
     cm(io, id).next_collect = t + (num + r);
+    c(io, id).next_collect - t
 }
 
 fn produce_blocked(io: &Io, id: u64) -> bool {
@@ -97,12 +102,15 @@ fn produce_blocked(io: &Io, id: u64) -> bool {
 /// away, queued, `Reserved4` = needs the powergrid.
 pub fn server_init(io: &mut Io, env: &mut dyn Env, id: u64) {
     add_resource(io, id, 1);
-    schedule(io, env, id, "WaterCatcher.ServerInit");
+    schedule_collect(io, env, id, "WaterCatcher.ServerInit");
     io.work.get(Which::Catcher).add(id);
     let on = c(io, id).required_powergrid_stage > 0;
     io.flags_scope(id, Some(Send::Flags), |io| io.m(id).set(RESERVED4, on));
     if c(io, id).require_oil_switch_active {
         crate::oil::register_receiver(io, id);
+    }
+    if c(io, id).treatment {
+        crate::treatment::server_init(io);
     }
 }
 
@@ -114,18 +122,21 @@ pub fn run_job(io: &mut Io, env: &mut dyn Env, id: u64) {
 }
 
 /// port: WaterCatcher.IsFull
-fn is_full(io: &Io, id: u64) -> bool {
+pub(crate) fn is_full(io: &Io, id: u64) -> bool {
     let x = l(io, id);
     x.item.as_ref().is_some_and(|i| i.amount >= x.max_stack)
 }
 
 /// port: WaterCatcher.hasResource
-fn has_resource(io: &Io, id: u64) -> bool {
+pub(crate) fn has_resource(io: &Io, id: u64) -> bool {
     l(io, id).item.as_ref().is_some_and(|i| i.amount > 0)
 }
 
 /// port: WaterCatcher.CollectWater
 pub fn collect_water(io: &mut Io, env: &mut dyn Env, id: u64) {
+    if c(io, id).treatment {
+        return crate::treatment::collect_water(io, env, id);
+    }
     traced(io, "WaterCatcher.CollectWater", Some(id), Vec::new, |io| {
         let p = c(io, id).clone();
         if p.do_dripping_flags {
@@ -135,7 +146,7 @@ pub fn collect_water(io: &mut Io, env: &mut dyn Env, id: u64) {
         if produce_blocked(io, id) {
             return;
         }
-        schedule(io, env, id, "WaterCatcher.CollectWater");
+        schedule_collect(io, env, id, "WaterCatcher.CollectWater");
         if is_full(io, id) {
             return;
         }
@@ -237,6 +248,9 @@ fn check_push_liquid(io: &mut Io, me: u64, connected: u64, short: &str, depth: i
 
 /// port: WaterCatcher.ToggleProducing(Boolean) — `Reserved3`; an oil pump only with a rig multiplier.
 pub fn toggle_producing(io: &mut Io, id: u64, state: bool) {
+    if c(io, id).treatment {
+        return crate::treatment::toggle_producing(io, id);
+    }
     let p = c(io, id);
     let state = io.world.force_enable_conditional_spawning || (state && !(p.require_oil_switch_active && p.current_oil_rig_multiplier <= 0.0));
     io.flags_scope(id, Some(Send::Flags), |io| io.m(id).set(RESERVED3, state));
@@ -262,5 +276,8 @@ pub fn do_server_destroy(io: &mut Io, id: u64) {
     io.work.get(Which::Catcher).remove(id);
     if c(io, id).require_oil_switch_active {
         crate::oil::deregister_receiver(io, id);
+    }
+    if c(io, id).treatment {
+        crate::treatment::do_server_destroy(io);
     }
 }

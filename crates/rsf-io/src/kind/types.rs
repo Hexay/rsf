@@ -76,6 +76,10 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "PaddlingPool" => Kind::Liquid(Box::new(crate::liquid::Liquid { pool: true, ..Default::default() })),
         "LiquidContainerCrude" => Kind::Liquid(Box::new(crate::liquid::Liquid { crude: Some(Default::default()), ..Default::default() })),
         "WaterCatcher" => Kind::Liquid(Box::new(crate::liquid::Liquid { catcher: Some(Default::default()), ..Default::default() })),
+        "WaterTreatmentWaterCatcher" => {
+            let catcher = crate::catcher::Catcher { treatment: true, ..Default::default() };
+            Kind::Liquid(Box::new(crate::liquid::Liquid { catcher: Some(catcher), ..Default::default() }))
+        }
         "WaterPump" => Kind::Liquid(Box::new(crate::liquid::Liquid { pump: Some(Default::default()), ..Default::default() })),
         "WaterPurifier" => Kind::Liquid(Box::new(crate::liquid::Liquid { purifier: Some(Default::default()), ..Default::default() })),
         "PoweredWaterPurifier" => {
