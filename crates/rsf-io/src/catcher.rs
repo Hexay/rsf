@@ -101,7 +101,7 @@ fn produce_blocked(io: &Io, id: u64) -> bool {
 /// port: WaterCatcher.ServerInit — `AddResource(1)`, the first collect a minute (+ up to 10 %)
 /// away, queued, `Reserved4` = needs the powergrid. `restored`: SaveRestore's `Load` follows
 /// `Spawn`, so the saved inventory and flags replace AddResource's item.
-// TODO a disk load's AddResource still takes a uid in vanilla (ReturnUID is a no-op); not burnt
+// its uid (ReturnUID is a no-op) is taken at load: rsf-server `persist::spawn_takes`
 pub fn server_init(io: &mut Io, env: &mut dyn Env, id: u64, restored: bool) {
     if !restored {
         add_resource(io, id, 1);

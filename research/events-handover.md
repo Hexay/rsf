@@ -473,7 +473,9 @@ Docs:
       Both are captured (cargo-crane).
     - The `transform.rotation` Field reads a SetParent child's world pose. Template/slot children
       (seats on bones, a container's Door) aren't posed in Unity's frame: 3 Door vectors are known.
-  - Next: H7, template children's world pose (the container Door), the dump-249 tower ulps;
+  - H7 (22 heli vectors, 1-ulp rotation) was the same cause: the heli cached the save's Euler
+    rotation before the bench held vanilla's quaternion. Fixed by `before_init`; removed from known.txt.
+  - Next: template children's world pose (the container Door), the dump-249 tower ulps;
     CH47 OnSpawnedHuman, deep sea TODOs, turret RC.
 
 ## World checks
