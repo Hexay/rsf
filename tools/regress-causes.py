@@ -2,10 +2,14 @@
 """Rank regress triage causes across out/regress/<entry>/last-*/report.json by entry count.
 
 usage: regress-causes.py [--run PID] [--area REGEX] [--top N] [--entries CAUSE_REGEX]
-Picks each entry's newest last-* (or last-PID with --run). Digits in causes are masked.
+Picks each entry's newest run from this checkout (or that pid's with --run; naming:
+tools/replay/src/regress/rundir.rs). Digits in causes are masked.
 --entries prints the entries (with counts) carrying causes matching the regex.
 """
 import argparse, collections, json, os, re, sys
+
+WORKTREE = os.path.basename(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+OWN = re.compile(rf"last-{re.escape(WORKTREE)}-\d+")
 
 AREAS = (r"gather|melee|attack|loot|corpse|ore|tree|bush|collectible|resource|planter|plant|seed|"
          r"corn|pumpkin|hemp|growable|farm|droppeditem|item_drop|worldmodel|physics|rigidbody|"
@@ -13,9 +17,9 @@ AREAS = (r"gather|melee|attack|loot|corpse|ore|tree|bush|collectible|resource|pl
 
 def latest(entry_dir, run):
     if run:
-        p = os.path.join(entry_dir, f"last-{run}", "report.json")
-        return p if os.path.exists(p) else None
-    runs = [d for d in os.listdir(entry_dir) if d.startswith("last-") and os.path.isdir(os.path.join(entry_dir, d))]
+        ps = [os.path.join(entry_dir, f"last-{n}", "report.json") for n in (f"{WORKTREE}-{run}", run)]
+        return next((p for p in ps if os.path.exists(p)), None)
+    runs = [d for d in os.listdir(entry_dir) if OWN.fullmatch(d) and os.path.isdir(os.path.join(entry_dir, d))]
     runs = [os.path.join(entry_dir, d, "report.json") for d in runs]
     runs = [p for p in runs if os.path.exists(p)]
     return max(runs, key=os.path.getmtime) if runs else None

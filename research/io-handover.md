@@ -35,7 +35,17 @@ fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
   (ElectricGenerator) Open, `io-saves-reload.txt` boots that save (SAVE=… beside the m2 .map):
   vanilla clears og only; ours the same. The roundtrip's vanilla model now applies it too.
   Gotcha: `generator.small` is an ElectricGenerator, not a ContainerIOEntity.
-- Tags: IOEntity.IsConnectedTo (both overloads), IOSlot.Clear, PaddlingPool.GetNormalisedFillLevel.
+- Tags: IOEntity.IsConnectedTo (both overloads), IOSlot.Clear, PaddlingPool.GetNormalisedFillLevel,
+  StrobeLight.SetStrobe (both overloads).
+- Oil pumps (rsf-io `oil`): OilSwitchBroadcast receivers/Broadcast/TotalOutputLevel; WaterCatcher
+  OnOilSwitchToggled, UpdateOilWarmUpFlag (Reserved6), IsOilWarmingUp, OnWaterMoved/
+  ClearWaterMovedFlag (Reserved10), PostServerLoad (not on replay snapshots), Save. AddResource waits
+  out the warm-up, scales by the multiplier, takes the crude stack limits; `Kind::OilSwitch` carries
+  OilOutputMultiplier (`io/disk_fields.rs::load_kind` on restore). Vectors `data/vectors/io-oil`
+  (`io-oil.txt`: delay 5 s, a second switch at 0.5, power loss, re-power): 23/23. io-saves round
+  trip 1038/1038 equal. Also fixed for every catcher: `collectionRates` per prefab asset
+  (`catcher::collect_rates`; crude base 6) and `itemToCreate` from truth's "item:x" (all made water).
+  Gotcha: a probe's `like` overwrites its own `roots` (ProbeConfig.cs): put roots on the source.
 - Pending (rustframework-3): a fresh electricity capture fails 12 checked-in checks (callee RNG
   field since 779e3dcb; det-mode GetFrameBudgetForQueue unlimited). On the next recapture of an
   electricity dir: refresh where only the shape changed, raise value diffs as port questions.

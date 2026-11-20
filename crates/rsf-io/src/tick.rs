@@ -87,6 +87,8 @@ pub fn method(name: &str) -> &'static str {
         crate::crafter::CHECK_CRAFT => crate::crafter::CHECK_CRAFT,
         crate::conveyor::SCHEDULE_MOVE => crate::conveyor::SCHEDULE_MOVE,
         crate::hopper::QUEUE_SCAN => crate::hopper::QUEUE_SCAN_METHOD,
+        crate::oil::UPDATE_OIL_WARM_UP_FLAG => "WaterCatcher.UpdateOilWarmUpFlag",
+        crate::oil::CLEAR_WATER_MOVED_FLAG => "WaterCatcher.ClearWaterMovedFlag",
         _ => "",
     }
 }
@@ -111,6 +113,8 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         crate::fog::DISABLE_NOZZLE => crate::fog::disable_nozzle(io, id),
         crate::fog::FINISH_FOGGING => crate::fog::finish_fogging(io, id),
         crate::neon::SWITCH_TO_NEXT_FRAME => crate::neon::switch_to_next_frame(io, id),
+        crate::oil::UPDATE_OIL_WARM_UP_FLAG => crate::oil::update_oil_warm_up_flag(io, id),
+        crate::oil::CLEAR_WATER_MOVED_FLAG => crate::oil::clear_water_moved_flag(io, id),
         "SetOff" => monument::dummy_set_on(io, id, false),
         "SetOnline" => crate::turret::set_is_online(io, id, true),
         "GrantCard" => monument::card_reader_grant_card(io, id),

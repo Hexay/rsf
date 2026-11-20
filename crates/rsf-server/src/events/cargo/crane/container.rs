@@ -101,6 +101,20 @@ pub fn set_pose(world: &mut World, e: Entity, pos: PVec3, rot: Quat) {
     if crate::children::parenting::set_world_pose(world, e, pos, rot).is_none() {
         crate::children::parenting::set_pose(world, e, pos, rot);
     }
+    moved(world, e);
+}
+
+/// `transform.position` in world space: a parented container keeps its local rotation.
+pub fn set_position(world: &mut World, e: Entity, pos: PVec3) {
+    if crate::children::parenting::set_world_position(world, e, pos).is_none() {
+        let rot = crate::entity::bounds::transform_rotation(world, e);
+        crate::children::parenting::set_pose(world, e, pos, rot);
+    }
+    moved(world, e);
+}
+
+/// Colliders follow, the position tick sends it.
+fn moved(world: &mut World, e: Entity) {
     crate::entity::colliders::move_colliders(world, e);
     if let Some(mut t) = world.get_mut::<crate::item_physics::net_position::PositionTick>(e) {
         t.changed = true;

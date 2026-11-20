@@ -20,7 +20,7 @@ use crate::truth::Prefabs;
 const SCIENTIST_CORPSE: &str = "assets/prefabs/npc/scientist/scientist_corpse.prefab";
 const MURDERER_CORPSE: &str = "assets/prefabs/npc/murderer/murderer_corpse.prefab";
 /// `server.npccorpsedespawn` (NPCPlayerCorpse.GetRemovalTime).
-const NPC_CORPSE_DESPAWN: f32 = 600.0;
+pub const NPC_CORPSE_DESPAWN: f32 = 600.0;
 /// `NPCPlayer.CreateCorpse`'s `SetLootableIn(2f)`.
 const LOOTABLE_IN: f32 = 2.0;
 /// `PlayerFlags.DisplaySash`.
@@ -94,7 +94,7 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
         let b = r.0.base_entity.get_or_insert_with(Default::default);
         b.flags |= RESERVED2 | if sash { RESERVED5 } else { 0 };
     }
-    schedule(world, c, Invoke::Kill, NPC_CORPSE_DESPAWN);
+    crate::combat::corpse::reset_removal_time(world, c);
     crate::combat::corpse_loot::set_lootable_in(world, c, LOOTABLE_IN);
     if hooked && !crate::plugins::combat_hooks::corpse_populate(world, e, c) {
         populate(world, c, prefab, site, soul);

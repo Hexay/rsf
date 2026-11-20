@@ -24,7 +24,7 @@ use std::process::ExitCode;
 
 use serde::Deserialize;
 
-use crate::regress::{flag, parse_flags};
+use crate::regress::{flag, parse_flags, rundir};
 
 /// One line of rand.jsonl (vanilla: no `gen`) or of ours' randlog.
 #[derive(Debug, Clone, Default, Deserialize, PartialEq)]
@@ -120,6 +120,7 @@ pub fn main(args: &[String]) -> ExitCode {
 
 fn run(args: &[String]) -> Result<bool, String> {
     let (pos, flags) = parse_flags(args, &[])?;
+    let pos = rundir::resolve_all(pos)?;
     let [a, b] = pos.as_slice() else {
         return Err("usage: replay randdiff <vanilla rand.jsonl | ours A> <ours randlog> [--pins F] [--tol S] [--json F]".into());
     };

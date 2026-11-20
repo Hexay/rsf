@@ -436,16 +436,18 @@ Docs:
     OnArrivedAtHarbor's AssignDestination loop). Data = truth `cranes.json` (tools/truth
     `CraneDump.cs`, staged at out/truth-stage/events1/cranes.json); a crane it doesn't list stays
     inert (old behaviour). Capture out/ev1/cap-cargo-crane (data/scenarios/cargo-crane.txt, 21000
-    frames) with `RSF_WORLD_TRUTH=out/ev1/truth RSF_CARGO_WORLD=…/server.log
-    cargoship_matches_vanilla`: 12442/12944, every crane line exact; the 502 left are parented
-    containers' rotation ulps (tiny x/z components, some w) — Unity's world rotation through the
-    ship vs our `world_rotation` chain. Event checks drop types older captures predate
-    (`NEWER_TYPES`); dump tokens `toParent`/`parent` compare as labels.
+    frames), case `cargo_crane_matches_vanilla`: 12943/12944. The one left: a carried container's
+    pos.x 2 ulps at dump 249 (`ServerTowerGrab.position` through the crane's hierarchy while it
+    turns). Gotcha fixed: line 372's `transform.position =` on a just-parented container keeps
+    its local rotation (`parenting::set_world_position`); re-deriving it from the world rotation
+    cost 502 ulp diffs. Event checks drop types older captures predate (`NEWER_TYPES`); dump
+    tokens `toParent`/`parent` compare as labels. cargo (events8/cargo1) stays 19128/19128 with
+    cranes.json installed.
   - Crane vectors (data/vectors/server/cargo-crane, 49): SetTargeted/ToggleHurtCollider pass; the
     rest skip on unsettable prefab fields (LockTime, MaxMoveDistance, MaxContainerStackSize: watch
     Fields onto CraneData next) or no invoker (AssignDestination, Start/OnArrivedAtHarbor).
-  - Next: container rotation ulps, crane watch Fields, a `cargo_crane_matches_vanilla` case once
-    cranes.json is installed; CH47 OnSpawnedHuman, deep sea TODOs, turret RC.
+  - Next: crane watch Fields (vectors), the dump-249 tower ulps; CH47 OnSpawnedHuman, deep sea
+    TODOs, turret RC.
   - Local vectors after the porttags1 merge: BaseCombatEntity.DoRepair server-repair#15/#17 fail
     (buildingBlock.model vanilla missing / ours 15) — master dropped them from known.txt; not mine.
 
@@ -456,6 +458,7 @@ Docs:
 | bradley / guns / road | 2065/2065, 429/429, 880/880 |
 | bradley crew | 260/676 on master a25a56a2 (first diff dump 25: the bot's health 14.06 vanilla / 18.86 ours, crew fire = NPC brain; its fireballs from dump 34 follow) |
 | airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 (fix-events36) |
+| cargo cranes (out/ev1/cap-cargo-crane) | 12943/12944 over 328 dumps (fix-events1) |
 | heli main / guns / strafe3 / flee | 2072/2073 physx (fix-events36; 2072/2072 at fix-events34), 166/166, 672/672, 482/482; fireball dumps 0 |
 | heli-f3 (out/ev23/heli-f3) | 3238/3238 over 358 dumps (3 past the census end); fireball dumps 0 |
 | f15 (out/ev26/f15a) | 438/438 |
@@ -475,9 +478,7 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
 
 ## Install at merge
 
-- fix-events1: install out/truth-stage/events1/cranes.json into out/truth/26139947 (or rerun
-  `task truth`: CraneDump is registered). Rebuild shared tap bins (ProbeArm binds nested types;
-  ScenarioCargo Crane/Container tokens).
+- fix-events1: none (cranes.json installed at batch 80).
 
 - fix-events43: none of its own (fix-events42's and fix-events41's below still apply).
 

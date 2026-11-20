@@ -1,0 +1,24 @@
+# Oil pump warm-up (WaterCatcher with requireOilSwitchActive, OilSwitchBroadcast receivers):
+# `<frame> <command>`. Small map (out/m2-26139947). FRAMES=800; probes: data/vector-probes/io-oil.toml.
+# os powered → Broadcast(1) → warm-up (5 s) → production at the rig multiplier; os2 (multiplier 0.5)
+# joins (no new warm-up); both lose power → 0 (not producing, Reserved6 off); gen4 → a fresh warm-up.
+1 env.time 12
+1 ai.think false
+1 watercatcher.oilproductionstartdelay 5
+32 rsf.spawn op assets/prefabs/resource/liquidproducer/crudeoilproducer.prefab -30 70
+32 rsf.spawn os assets/prefabs/io/electric/other/oilswitchbroadcaster.static.prefab -24 70
+32 rsf.spawn os2 assets/prefabs/io/electric/other/oilswitchbroadcaster.static.prefab -24 74
+32 rsf.spawn gen assets/prefabs/deployable/playerioents/generators/generator.small.prefab -20 70
+32 rsf.spawn gen2 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -20 74
+32 rsf.spawn gen4 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -20 78
+36 rsf.set os2 OilOutputMultiplier 0.5
+40 rsf.wire gen 0 os 0
+64 rsf.call op CollectWater
+400 rsf.call op CollectWater
+420 rsf.wire gen2 0 os2 0
+440 rsf.call op CollectWater
+480 rsf.call gen Hurt 10000 Generic
+480 rsf.call gen2 Hurt 10000 Generic
+520 rsf.call op CollectWater
+560 rsf.wire gen4 0 os 0
+600 rsf.call op CollectWater

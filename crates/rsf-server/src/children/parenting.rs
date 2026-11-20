@@ -116,6 +116,18 @@ pub fn set_world_pose(world: &mut World, e: Entity, pos: PVec3, rot: Quat) -> Op
     Some(out)
 }
 
+/// A `Parented` child's `transform.position` assigned in world space: the local rotation stays.
+/// Returns the world position read back; `None` when `e` is not `Parented`.
+pub fn set_world_position(world: &mut World, e: Entity, pos: PVec3) -> Option<PVec3> {
+    let (par, frame) = parent_frame(world, e)?;
+    let local_pos = inverse_transform_point(&frame, pos);
+    let chain = [frame[0], frame[1], local(local_pos, par.local_rot)];
+    let out = world_position(&chain);
+    set_pose(world, e, out, world_rotation(&chain));
+    world.entity_mut(e).insert(Parented { local_pos, ..par });
+    Some(out)
+}
+
 /// A `Parented` child's `transform.position` / `rotation` read now, through its parent's current
 /// pose (`Transform` holds the world pose as of the last write).
 pub fn world_pose(world: &World, e: Entity) -> Option<(PVec3, Quat)> {

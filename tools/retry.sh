@@ -3,7 +3,7 @@
 # (docs/net/REPLAY.md § Checkpoints): incremental locked build of the replay binary (ours runs
 # in-process), a fresh replay, then the verdict, the first divergence from vanilla (firstdiv) and
 # the end-state diff against the previous retry (statediff --ab). Runs land in
-# out/regress/<entry>/retry (previous: retry-prev), outside regress's prune.
+# out/regress/<entry>/retry-<worktree> (previous: retry-prev-<worktree>), outside regress's prune.
 # usage: tools/retry.sh <entry> [--watch 'ids=…;fields=…'] [--no-build]
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -21,34 +21,36 @@ done
 store=out/regress/$entry
 bin=target/sim/replay
 [ -d "$store" ] || { echo "retry: no $store" >&2; exit 2; }
+wt=$(basename "$root")
+cur=$store/retry-$wt prev=$store/retry-prev-$wt
 now() { date +%s.%N; }
 t0=$(now)
 if [ "$build" = 1 ]; then
-  if ! tools/locked.sh build nice -n 10 cargo build -j 4 -q --profile sim -p replay > "$store/retry-build.log" 2>&1; then
-    tail -n 20 "$store/retry-build.log"
+  if ! tools/locked.sh build nice -n 10 cargo build -j 4 -q --profile sim -p replay > "$cur.build.log" 2>&1; then
+    tail -n 20 "$cur.build.log"
     exit 2
   fi
 fi
 t1=$(now)
-nice -n 10 "$bin" regress run --fresh "$entry" > "$store/retry-run.log" 2>&1
+nice -n 10 "$bin" regress run --fresh "$entry" > "$cur.run.log" 2>&1
 code=$?
 t2=$(now)
-grep -E '^(PASS|FAIL|MISSING|ERROR) ' "$store/retry-run.log" | head -n 3
-newest=$(ls -td "$store"/last-*/ 2>/dev/null | head -n 1)
-if [ -z "$newest" ] || [ ! -f "$newest/report.json" ]; then
-  tail -n 10 "$store/retry-run.log"
+grep -E '^(PASS|FAIL|MISSING|ERROR) ' "$cur.run.log" | head -n 3
+# the verdict line ends with this run's dir
+run=$(grep -m1 -E '^(PASS|FAIL) ' "$cur.run.log" | awk '{ print $NF }')
+if [ -z "$run" ] || [ ! -f "$run/report.json" ]; then
+  tail -n 10 "$cur.run.log"
   exit 2
 fi
-newest=${newest%/}
-rm -rf "${store:?}/retry-prev"
-[ -d "$store/retry" ] && mv "$store/retry" "$store/retry-prev"
-mv "$newest" "$store/retry"
-[ -f "$newest.log" ] && mv "$newest.log" "$store/retry.log"
+rm -rf "${prev:?}"
+[ -d "$cur" ] && mv "$cur" "$prev"
+mv "$run" "$cur"
+[ -f "$run.log" ] && mv "$run.log" "$cur.log"
 echo "== firstdiv (vanilla vs this retry)"
-"$bin" firstdiv "$store" "$store/retry" 2>&1 | grep -v '^  skipped' | head -n 12
-if [ -d "$store/retry-prev" ]; then
+"$bin" firstdiv "$store" "$cur" 2>&1 | grep -v '^  skipped' | head -n 12
+if [ -d "$prev" ]; then
   echo "== statediff --ab (previous retry vs this one)"
-  "$bin" statediff --ab "$store/retry-prev" "$store/retry" 2>&1 | tail -n 12
+  "$bin" statediff --ab "$prev" "$cur" 2>&1 | tail -n 12
 fi
 case $entry in
   *@*) echo "== span vs ${entry%@*}"; "$bin" regress compare "$entry" 2>&1 | head -n 6 ;;
