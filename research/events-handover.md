@@ -425,8 +425,14 @@ Docs:
     container UID 0 in vanilla's live save is unexplained.
   - Filtered regress 10/10 PASS (turret ×2, heli ×3, deepsea, halloween, woundsave, netvis,
     staletick).
-  - Next: the events queue (cargo cranes/harbor approach, CH47 SetLandingTarget/OnSpawnedHuman
-    (brain flag only), deep sea TODOs); turret RC (InitializeControl/StopControl, UpdateIdentifier).
+  - Second push: LootContainer.GenerateScrap (9/10 vectors; 1 known: bench uid reuse),
+    SupplyDrop.RemoveParachute (4/4), BradleyAPC.Initialize (1/1; destinations now zero until it
+    runs), CargoShip.CalculateHarborApproachNodes (computed over the physics scene, asserted equal
+    to the dump in `a_saved_cargo_ship_restores`), DeepSeaManager.IsInsideDeepSea(entity), and
+    KillAllEntitiesAsync's real-player branch (1000 Radiation, `CLIENT_ClearDeepSeaShoreData`).
+    Server vectors 99 pass / 15 known (local binary, cwd = worktree root).
+  - Next: CH47 OnSpawnedHuman (no-op: no tutorial senses flag), cargo cranes/harbor containers,
+    deep sea TODOs (shore data, toasts); turret RC (InitializeControl/StopControl, UpdateIdentifier).
 
 ## World checks
 
