@@ -59,6 +59,14 @@ fn spawn_internal(world: &mut World, e: Entity, at: PVec3, path: &str) {
     if let Some(seat) = ideal_seat(world, e, at) {
         crate::vehicle::npc_mount::attempt_mount_unchecked(world, npc, seat);
     }
+    // TODO: `scientistPrefab` passengers get Brain.SetEnabled(false) (not ported)
+    on_spawned_human(world, e, npc);
+}
+
+/// port: CH47HelicopterAIController.OnSpawnedHuman
+#[crate::probe::hit]
+fn on_spawned_human(world: &mut World, _e: Entity, human: Entity) {
+    crate::npc::brain::overrides::set_ignore_tutorial_players(world, human);
 }
 
 /// port: BaseVehicle.GetIdealMountPoint(eyes, eyes + HeadForward) for a just-spawned NPC (eyes

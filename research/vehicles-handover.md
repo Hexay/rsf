@@ -8,7 +8,7 @@ it predates most ports).
 
 ## Install at merge
 
-fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
+fix-vehicles50 (flares): none. fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
 
 fix-vehicles47 (vendor): `out/truth-stage/vehicles47/conversations.json` and
 `out/truth-stage/vehicles47/vehiclespawners.json` → `out/truth/26139947/` (ConversationDump,
@@ -130,6 +130,19 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles50 flares (2026-11-20; `vehicle/engine/heli_flares.rs`, `loot/add_item.rs`):
+  - Ported: HelicopterFlares (RefillFlares, OnItemAddedOrRemoved as a per-frame uid poll, Load,
+    FindFlareAmmo, CanBeLooted, `HasFlares` network-only sync var 0), PlayerHelicopterWithFlares
+    (OnChildAdded, GetFlares, Save's `helicopterFlares.flareStorageID`), AddStartingFlares (in
+    SpawnVehicle), ItemContainer.AddItem (LimitStack). The minicopter and scrap heli carry it (the
+    attack heli's flares are its rocket pod's).
+  - Checks: vehicles-flares vectors (`rsf.call fl RefillFlares` twice): all pass but V6 (refill ids)
+    and V10 (PlayerHelicopter.Save unported: `miniCopter.fuelStorageID`, fuelFraction, input).
+  - Batch 146 miss (fixed): `instance()`'s `try_query::<HasFlares>()?` returned None while no flare
+    storage existed, skipping the Restored `flareStorageID` (PlayerHelicopterWithFlares.Load): 11
+    server-vehicles-base fails (Minicopter#3637 saved `helicopterFlares {}`).
+  - TODO: TryFireFlare / LaunchFlare / HeliPilotFlare (the pilot's FIRE_SECONDARY), FlareFireFailed,
+    DoServerDestroy's DropItems, AdminFixUp's refill, PlayerHelicopter.Save (V10).
 - vehicles49 comfort (2026-11-20; `metabolism/environment.rs`, `vehicle/comfort.rs`):
   - `BasePlayer.currentComfort` = max(seat `GetComfort`, best `TriggerComfort`) + the `Comfort`
     modifier (a fish pie's tea: 1.0 for 1200 s). deaths2-carrepel-s31: 35846's natural regen from
@@ -141,11 +154,6 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     (cm), so ours' `GetSpeed` stays ~0 and the speed-gated trigger never turns on. PhysX boundary:
     needs a pinned per-step speed or hurt amount (`hurt_enters` lets the enter through, not the
     trigger's activation or the |speed| damage scale).
-  - HelicopterFlares (minicopter, scrap heli, attack heli flare storage) is unported: RefillFlares
-    (`ItemContainer.AddItem` with `LimitStack.All`, unported too), the `HasFlares` sync var,
-    `Load`, `CanBeLooted`, PlayerHelicopterWithFlares' `helicopterFlares.flareStorageID` save,
-    TryFireFlare / LaunchFlare / HeliPilotFlare. Bounded (~225 + 44 vanilla lines); AddStartingFlares
-    and `AdminFixUp` wait on it.
 - vehicles48 openvending (2026-11-20; `npc/shopkeeper.rs`, `deployable/display/vending_invisible.rs`):
   - Ported: InvisibleVendingMachine (SetAttachedNPC, Load's keeper, PlayerOpenLoot, PlayerStoppedLooting,
     CompletePendingOrder, NotifyShopkeeper, KeeperLookAt, CanBeLooted), NPCShopKeeper (NotifyEvent,

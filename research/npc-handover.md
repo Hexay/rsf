@@ -975,14 +975,40 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   UpdateClients/DecayTick ×2 now in the list with vanilla's dues (mds7). TABLE's
   BasePlayer.OfflineMetabolism skipped on a fresh boot (StartSleeping's; vanilla's fresh list
   has none, DelayedSleepEnd ×4 kept).
-- Start-list gaps left (mds7 vs vfresh6 frame 0, `startcmp.py` in the session scratchpad):
-  ItemPickups' place is vanilla's item GameObject name (`/keycard_blue`, `/basicblueprintfragment
-  (world)`), ours the prefab path, so their NetworkPositionTick phase differs (6 keycards); the
-  animals' and scarecrow 2648's start y differ (place bits; scarecrow ours 0x41756162, vanilla
-  0x4171dc43); unported "only vanilla" rows (LootContainer.SpawnLoot ×156,
-  IOEntity.MarkDirtyForceUpdateOutputs ×21, SendPackedSyncVarQueue ×18, MonumentBlocker.DecayTick
-  ×17, …); ours-only PuzzleReset.ResetTick ×24, SpawnGroup/NPCSpawner.SpawnInitial ×15 (keyed by
-  id 0 in vanilla's census: check they are vanilla's list under another name).
+- fix-npc55c gate: fresh mds14 3683/3683 takes, kills 4/4, no divergence; guard
+  (`tmp-npc55/guard.sh <replay> <tag>`, 16 entries) 16/16, differ counts equal master's; server
+  vectors 0 fail. SwimmingNPC vectors: data/vectors/server/swimming-npc (ServerInit 8, WaterClamp
+  24; capture line in data/scenarios/swimming-npc.txt).
+- Next (main): the navmesh snap. Fresh loop + `+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh
+  out/nav/proceduralmap.1000.12345.289.navmesh +rsf.rustnative <install>/RustDedicated_Data/Plugins/libRustNative.so`
+  (regress `ai_args`); vanilla's det boot built its own navmesh (not bit-identical across boots),
+  so check the snap against vfresh6's rows before trusting the file.
+- Start list (fix-npc55c; mds12 vs vfresh6 frame 0, scratchpad `startcmp.py` keys by (method,
+  place), `startrows.py <log> <det-invokes> <method>` lists one method's unmatched rows):
+  - Fixed: ItemPickups' place is `/<shortname> (world)` (WorldItem.InitializeItem renames the
+    GameObject; `place::entity_place`). Jellyfish/sea turtle y: SwimmingNPC.ServerInit's WaterClamp
+    (`animal::swimming`; vanilla's spawn record is already clamped, +0.2 over ours' raw sample).
+  - Not gaps: PuzzleReset.ResetTick 24, SpawnGroup.SpawnInitial 27, NPCSpawner.SpawnInitial 8
+    equal vanilla's counts; the old compare keyed them by id (vanilla logs owner 0).
+  - Bears/boars/polar bear (spawn record = ours bit-exact; start row moved ≤0.2 m y, ≤3 mm xz) and
+    scarecrow 2648 (spawn record already moved, OnEnable): vanilla's navmesh snap
+    (RustNavMeshAgent OnEnable / TryBindNavmesh + TrySyncWorldPosWithNavPos before the start).
+    The fresh loop runs without `+rsf.ai`/`rsf.navmesh` (no `ai: … animal classes` line), so
+    ours has no navmesh to snap to. Next: the fresh loop with the AI navmesh, then sync each
+    Gen2 animal to its bound nav pose before `phase_queued_repeats`.
+  - Vehicles: compare artefact. Ours logs the key's `#id` place, det-invokes logs Where (prefab
+    path), so they show as only-vanilla and only-ours; their dues matched (mds7).
+  - LootContainer.SpawnLoot ×156: ported (port:queue: 16 unported callees, mostly velocity /
+    networking / NpcFoodManager); the rows are StartLootRefreshCountdown one-shots, ours on
+    `entity::invoke` (loot/refresh.rs), not the InvokeHandler. Earliest vanilla due 973.84 s,
+    outside every det window: moving them is the "boot invokes on vanilla's clock" change.
+    Architecture item (agreed deferred): `entity::invoke` (entity/invoke.rs, its own one-shot and
+    repeat clock, ~30 `Invoke` variants) has 41 `invoke::schedule` sites in 25 files; each moved
+    variant needs an InvokeHandler action, its start-list place/key, and boot_queue carry. Size: a
+    full line-push per family (loot refresh first: loot/refresh.rs, 277 lines), A/B on the whole
+    regress set, since every window's invoke order moves.
+  - Unported only-vanilla rows: IOEntity.MarkDirtyForceUpdateOutputs ×21,
+    SendPackedSyncVarQueue ×18, MonumentBlocker.DecayTick ×17, WorldItem.SendItemUpdate ×10, ….
 - MetalDetectorSource vectors: data/vector-probes/metal-detector.toml (hand-written; probes-gen
   misses the auto-property fields `<SpawnRadius>k__BackingField`/`<SpawnLocations>k__BackingField`,
   which its packet reads only through the getters), scenario data/scenarios/metal-detector.txt,

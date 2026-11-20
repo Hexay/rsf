@@ -271,7 +271,8 @@ pub fn loot_tick(world: &mut World) {
                     && !crate::persist::sleeper_loot::can_be_looted(world, src, p)
                     && !crate::combat::corpse_loot::is_corpse(world, src)
                     && !crate::vehicle::horse_inventory::loot::is_horse(world, src))
-                || !crate::deployable::display::vending_invisible::can_be_looted(world, src);
+                || !crate::deployable::display::vending_invisible::can_be_looted(world, src)
+                || !crate::vehicle::engine::heli_flares::can_be_looted(world, src);
             if gone || distance(world, src, eyes_position(world, p)) > 3.0 {
                 clear(world, p);
             }
