@@ -1155,3 +1155,20 @@ Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33
     moves stop at 17.937 while 22664 stays mounted until 21.66 (gf30/bursts.py RUNDIR CONNSTART).
   - Lead: ours' group chain for 22664 runs ~0.14 s early (5.454/22.939/28.065 vs vanilla
     5.593/23.082/28.211; first schedule 0.452 vs vanilla's move at 0.578).
+
+# fix-gatherfarm35 (2026-11-20): frame grid by default on frame-record captures
+
+- Both gf34 leads resolved. 22664's sends match vanilla change for change; the run ends six
+  `NetworkPositionTick` sends after the mortar stops: 22 ms on ours' 4.17 ms free frames, 37 ms
+  on vanilla's, which decides the 17.93 invoke's reschedule (gf30/posruns.py, runend.py). The
+  0.14 s is a uniform conn-relative shift (inbound ticks too): the join handshake, not a server offset.
+- `DetermConvars::frame_grid` is `Option<bool>`, unset = grid (only windows with frame records
+  get one); `+rsf.framegrid 0` / `RSF_REGRESS_FREE_CLOCK=1` = free clock for A/B. The entry flag
+  `frame_grid` is gone.
+- A/B on 10 frame-record entries (free → grid, differ): attacked-fireball 54→31 (state 191→118),
+  deaths-npchits 51→32, weaponmod 28→26, proj-water 23→21, estvel 35→34, sja3 47→46, ai12 10→9,
+  build2 38, ids3 42; worse inv5-beartrap 40→43 (conn …6855 CLIENT_BatteringRamUpdate
+  extra/missing at 30.04/32.75/33.79, periodic vehicle send re-pairs). Probes worse on Ballista:
+  weaponmod 82→384, build2 296→545 (ClampYaw/RotateBallista pairing; tick pins run on the pins'
+  clock between the rider's inputs, and the grid batches a frame's inputs). Run dirs out/gf35/.
+
