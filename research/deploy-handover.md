@@ -296,6 +296,8 @@ project: the partition solver, a group allocator and a subscription path beside 
 - `group_pins::pinned_switch`: without `frame_origin`, a pinned switch up to half the invoke delay
   late is the invoke's run, unless the player hadn't finished loading. s1 differ 136 → 129,
   social-relationships-s2 241 → 231.
-- netvis-reconnect user 1 cause back (missing spawn generic_deploy): the late pin (+0.19 s) is
-  vanilla's switch (its Entities follow 0.07 s later), but ours sends nothing in the 0.26 s
-  before the kick; the old early switch hid ours' slow post-switch subscription.
+- netvis-reconnect user 1 cause back (missing spawn generic_deploy), accepted: the switch now
+  runs at vanilla's (subscription step 0.284 / ours 0.285 s, `replay groups --steps`). The kit
+  give before it lands in the reconnect join group, which differs (vanilla g272975081, ours
+  g272762116): ours sent the old belt generic_deploy 37503 while loading, vanilla the new kit's
+  37457 at 0.2408. Follow-up fix-deploy9 (join group at reconnect). Entities decode: scratch ents.py.
