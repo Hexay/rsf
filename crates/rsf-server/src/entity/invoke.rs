@@ -85,6 +85,8 @@ pub enum Invoke {
     DropRemoveMe,
     /// `BaseVehicle.ClearRecentDriver` (`vehicle::base_vehicle`)
     ClearRecentDriver,
+    /// `BaseCorpse.RemoveCorpse` (`combat::corpse`)
+    RemoveCorpse,
 }
 
 impl Invoke {

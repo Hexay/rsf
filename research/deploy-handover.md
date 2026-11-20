@@ -80,6 +80,21 @@ Pushed f9e81d53 (landed on master, batch 70).
   SendUpdatedInventory, GetInheritedDropVelocity: shared core, left.
 - Regress pass: vehicles2-horseupdate 51, vehicles3-horsedecay 0, clocks-s5 41,
   netids-containers-s30 45, clocks2-vending-r1 0, siege-wire-s1 47. rsf-deploy vectors 951/0.
+- Proved on vanilla (main's ask): `data/scenarios/racks-saves.txt` (tr1's storage killed) →
+  det-end.sav; a second vanilla boot of it (SAVE=, map beside it) respawns it in PostServerLoad;
+  ours' `statediff --roundtrip` of the first save vs that second save: the respawned
+  `hitchtrough.waterstorage` (vanilla 4781, ours 4787) has equal leaves but the net id (parent
+  tr1, pose, IO input, container); tr0's kept storage pairs equal. The rest of that diff is boot
+  respawns (crates, boats) with other ids. Out: out/deploy1/trough/.
+
+## Corpses (traps queue)
+- BaseCorpse.ResetRemovalTime(Single)/() and RemoveCorpse: removal was a plain `Invoke::Kill`; now
+  `Invoke::RemoveCorpse`, which a looted (Open) PlayerCorpse answers by re-arming
+  (LootableCorpse.CanRemove), and `ResetRemovalTime()` takes the NPC corpse's npccorpsedespawn
+  (corpse_loot's end-of-loot reset used corpsedespawn for NPCs). BearTrap's radial reset and
+  replay's pinned corpse despawns use it too.
+- Traps queue else: ConstructionSkin.DetermineConditionalModelState / SetConditionalModel are
+  building's (not traps').
 
 ## Deferred (signs)
 - `EntityFlag_ToggleNotify` wiring (IO child flag → OnFlagToggled; FlagTogglePhotoFrame flags):
