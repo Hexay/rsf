@@ -573,6 +573,14 @@ HEAD) that `out/census/*.json` shows vanilla calling and that has no
 `Vector-Skip: <T.M>: <why>` (reason required) in a commit message since the merge-base. Without a
 census the check is skipped with a note.
 
+**Perf-only changes**: the bar is byte-identical run dirs, not regress PASS. An order change inside a
+frame (sends, draws) passed 184/184 once and only a byte compare caught it (fix-simbrain1). Copy the
+base and the branch replay binaries out of `target/`, then
+`tools/ab-bytes.sh <base-replay> <branch-replay> <entry>…` on the entries the change touches plus
+one other. It prints `same|DIFF` per `.jsonl`/`.sav`/`.json` output and `statediff --ab`, and exits
+1 on any DIFF. A moved call site can change a `site` line number in `det-spawns.jsonl`: check
+that diff by hand. Master binaries: `out/bin/<sha>/replay`.
+
 ### Pins ratchet (`porttags pins`, `data/pins.toml`)
 
 Each `rsf.pins` section the server reads (`porttags/src/pin_sections.rs`: the keys of
