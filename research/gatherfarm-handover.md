@@ -1055,5 +1055,12 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
   idle at 6, reset); a limit of 5 fails one. Other `this` types skip (HasBrain unset: not ported).
   Invoker + non-saved fields: `entity/position_tick_vector.rs`; `position_tick::step` is shared
   with `item_physics::net_position` (one invoker per tag: that one is `vector = skip`).
+- Batch 125 failed 3 (combat-kill-s3 69→72, sja2-firespread-s35 140→146, siege-wire-s4 86→95):
+  `changed` compared the move's own before/after, so a respawn's earlier Transform write read as
+  no change and a saturated tail dropped vanilla's send (combat-kill player 22661: vanilla and
+  base send at 78.88 after its respawn, gf31 didn't; its 5 s group invoke then ran 84.388 vs
+  vanilla 83.896). Now `position_tick::tick` = moved since the last tick (`TickedAt`): all 3 back
+  to base, tail kept (distinct send frames vs vanilla: siege 33063 422→956 of 1367, firespread
+  35846 101→248 of 272), the 22 pass, deaths-npchits-s14 32.
 - Harness: a rider's `basePlayer.mounted` isn't compared when its seat isn't a vector node
   (`vector::unbuildable_leaves`; the bench can't seat it).
