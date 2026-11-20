@@ -78,7 +78,9 @@ pub fn switches_by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<f64>> 
                 Some(Packet::RpcMessage(r)) if direct(&names.get(r.name_id)) => cause = p.t,
                 Some(Packet::ConsoleCommandC2S(c)) if ["respawn", "teleport"].iter().any(|k| c.0.trim_start().starts_with(k)) => cause = p.t,
                 Some(Packet::GroupChange(c)) if p.dir == Direction::ServerToClient && c.id == own && p.t - cause > DIRECT_WINDOW => {
-                    out.entry(s.userid.to_string()).or_default().push(m.unix(switch_start(&after[..=i])) - o);
+                    let start = switch_start(&after[..=i]);
+                    let lead = if update_follows(&after[i + 1..], start) { FRAME } else { 0.0 };
+                    out.entry(s.userid.to_string()).or_default().push(m.unix(start) - o - lead);
                 }
                 _ => {}
             }
@@ -88,6 +90,25 @@ pub fn switches_by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<f64>> 
         v.sort_by(f64::total_cmp);
     }
     out
+}
+
+/// Ours' frame (the lockstep grid).
+const FRAME: f64 = 1.0 / 240.0;
+
+/// The switch's drain (its first `Entities`) this soon means "the next vanilla frame": above one
+/// frame (3–8 ms seen), far below the 0.125 s update interval. A frame-gap stand-in, since pinned
+/// captures have no ClockTap frames (multi.rs drops the pin when they do).
+const UPDATE_FOLLOWS: f64 = 0.02;
+
+/// Whether vanilla's player update came the frame after the switch. Vanilla's order matches ours
+/// (ServerMgr.Update → BasePlayer.ServerCycle, then InvokeHandlerBase.LateUpdate), so the invoke
+/// ran in the frame before; the send stamp maps it into ours' update frame, after that update,
+/// draining one update late (netvis-reconnect user 2 21.465 → 21.469; spawns-unsaved-s4 user 2
+/// 14.447 → 14.455). Pinned a frame early then.
+fn update_follows(rest: &[&capdiff::session::Pkt], start: f64) -> bool {
+    rest.iter()
+        .take_while(|p| p.t - start < UPDATE_FOLLOWS)
+        .any(|p| p.dir == Direction::ServerToClient && matches!(p.packet, Some(Packet::Entities(_))))
 }
 
 /// The switch's first send: `OnSubscriptionChange`'s high-priority GroupEnters go out before the
