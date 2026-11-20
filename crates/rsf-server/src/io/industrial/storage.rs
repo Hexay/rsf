@@ -66,7 +66,8 @@ fn locker_range(x: f32) -> (i32, i32) {
     }
 }
 
-/// port: IndustrialStorageAdaptor.InputSlotRange / IndustrialCrafter.InputSlotRange
+/// port: IndustrialStorageAdaptor.InputSlotRange
+/// port: IndustrialCrafter.InputSlotRange
 /// port: Hopper.InputSlotRange
 #[crate::probe::hit]
 pub fn input_slot_range(world: &World, s: &Storage, slot: i32) -> (i32, i32) {
@@ -78,7 +79,8 @@ pub fn input_slot_range(world: &World, s: &Storage, slot: i32) -> (i32, i32) {
     }
 }
 
-/// port: IndustrialStorageAdaptor.OutputSlotRange / IndustrialCrafter.OutputSlotRange
+/// port: IndustrialStorageAdaptor.OutputSlotRange
+/// port: IndustrialCrafter.OutputSlotRange
 /// port: Hopper.OutputSlotRange
 #[crate::probe::hit]
 pub fn output_slot_range(world: &World, s: &Storage, slot: i32) -> (i32, i32) {

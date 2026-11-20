@@ -83,9 +83,10 @@ fn ground_vehicle(world: &World, pusher: Entity, target: Entity) -> bool {
         && !is_standing_on_entity(world, pusher, target, DETAILED)
 }
 
-/// port: BaseModularVehicle.CanPushNow + ModularCar.CanPushNow — TODO `IsEditableNow` (a car
+/// port: BaseModularVehicle.CanPushNow — TODO `IsEditableNow` (a car
 /// lift's `inEditableLocation`): never. Car code locks are not modelled (`keycode`), so
 /// `CarLock.HasLockPermission` is the pusher being alive.
+/// port: ModularCar.CanPushNow
 #[crate::probe::hit]
 fn modular_vehicle(world: &World, pusher: Entity, target: Entity) -> bool {
     if !ground_vehicle(world, pusher, target) || flags::has(world, target, RESERVED6) {

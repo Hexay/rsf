@@ -37,8 +37,9 @@ pub struct PlayerInventory {
 }
 
 impl PlayerInventory {
-    /// port: PlayerInventory.Initialize + ServerInit — main 24, belt 6, wear 8 (volume 2), uids
+    /// port: PlayerInventory.Initialize — main 24, belt 6, wear 8 (volume 2), uids
     /// taken in that order right after the player's own id.
+    /// port: PlayerInventory.ServerInit
     #[crate::probe::hit]
     pub fn server_init(ids: &mut NetIds) -> Self {
         let mut c = |cap, flags, volume, accept| {

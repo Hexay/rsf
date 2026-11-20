@@ -37,6 +37,8 @@ pub trait SpawnRng {
     fn enter(&mut self, site: &'static str) {
         self.site(site);
     }
+    /// Who draws in this call (a population's name), for a pinned recording's spill log.
+    fn label(&mut self, _name: &str) {}
 }
 
 /// `TerrainMeta` and `UnityEngine.Physics` as spawning sees them.

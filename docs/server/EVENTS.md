@@ -44,7 +44,9 @@ and the spawned body's `centerOfMass`).
 
 `events/cargo/`. Data = truth `cargo.json` (tools/truth `CargoDump.cs`): `OceanPatrolFar`, each
 harbor's approach node and path nodes (`maxVelocityOnApproach`), the FerryAvoid triggers, crate
-spawn chains, the hull's water line, layouts and crate prefabs.
+spawn chains, the hull's water line, layouts and crate prefabs. The first ServerInit recomputes the
+approach nodes over the physics scene (`CalculateHarborApproachNodes`; a mismatch with the dump
+warns; checked in `a_saved_cargo_ship_restores`).
 
 - Spawn: `TriggeredEventSpawn` (`RandomPointOffshore`, water surface), the layout draw, the hull on
   the water line, `FindInitialNode` at 2 s (nearest patrol node not crossing a FerryAvoid).
@@ -67,8 +69,14 @@ spawn chains, the hull's water line, layouts and crate prefabs.
   (`ai.think` off in the capture). Gap: 10 of the 15 local poses are ulps off (the deck hit on
   some hull shapes), so the check compares ship NPCs to 1 cm; `npc_spawn_on_cargo_ship`, the
   navmesh wait and the `triggerParents` volumes themselves are not read.
-- Not ported: cranes and harbor containers, `HarborProximityManager`, `BuildingCheck`, the
-  radiation volume.
+- Harbor cranes (`cargo/crane/`; truth `cranes.json`, tools/truth `CraneDump.cs`: crane fields,
+  tower grab chain, stacks per live crane, the ship's container destinations per layout): the
+  approach clears the ship's containers and refills each crane within 150 m of the path's middle
+  node; docking queues moves (`AssignDestination`, the 0.1–0.15 × dock_time stagger draw);
+  `CountdownDelay`/`ProcessCraneMovement` run as per-frame invokes; containers parent to the ship
+  on drop and die when it leaves. A crane `cranes.json` doesn't list stays inert. Arm/support
+  visuals (`UpdateArm`) are client-only state and not ported.
+- Not ported: `HarborProximityManager`, `BuildingCheck`, the radiation volume.
 
 ## CH47
 

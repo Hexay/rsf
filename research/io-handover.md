@@ -25,8 +25,17 @@ fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
   `replay statediff <it> --roundtrip`: every field equal, incl. map oil switch 1407 (0.5).
   Tags only (logic existed): SeismicSensor/SlidingProgressDoor/WheelSwitch/CardReader/
   IndustrialStorageAdaptor/ContainerIOEntity/ItemBasedFlowRestrictor.Save.
-  Suspect, not fixed: `search_light_aim::save` reads `SavedRecord` at save time, so a restored
-  SearchLight aim is lost on saves after `post_load`.
+  SearchLight.Load/Save fixed the same way (it read `SavedRecord` at save time): io-saves sl1's
+  aimDir was lost before, and the round trip is now 1032/1032 equal.
+- LiquidContainer.SetConnectedTo/ConsiderConnectedTo (rsf-io `liquid`): a purifier's storage
+  skips its purifier in CheckPushLiquid and IsConnectedTo. Vectors `data/vectors/io-purifier`
+  (storage wired back into its purifier): 4/4; without the check #3 fails (ours pushes into 3572).
+- ContainerIOEntity.PostServerLoad (`io/disk_fields.rs`, from `persist::load::post_load`; not on
+  replay snapshots): Open off. Measured: `io-saves.txt` saves og (FuelGenerator) and eg
+  (ElectricGenerator) Open, `io-saves-reload.txt` boots that save (SAVE=… beside the m2 .map):
+  vanilla clears og only; ours the same. The roundtrip's vanilla model now applies it too.
+  Gotcha: `generator.small` is an ElectricGenerator, not a ContainerIOEntity.
+- Tags: IOEntity.IsConnectedTo (both overloads), IOSlot.Clear, PaddlingPool.GetNormalisedFillLevel.
 - Pending (rustframework-3): a fresh electricity capture fails 12 checked-in checks (callee RNG
   field since 779e3dcb; det-mode GetFrameBudgetForQueue unlimited). On the next recapture of an
   electricity dir: refresh where only the shape changed, raise value diffs as port questions.

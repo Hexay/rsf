@@ -17,9 +17,11 @@ fn contents(world: &World, e: Entity) -> Option<Vec<(u64, i32)>> {
     Some(v)
 }
 
-/// port: StorageMonitor.OnItemAddedRemoved / OnItemAddedToStack / OnItemRemovedFromStack — a
+/// port: StorageMonitor.OnItemAddedRemoved — a
 /// changed contents list since the last frame runs `OnContainerChanged` once. Moves within the
 /// container fire none of them, so positions are left out; a monitor's first look only records.
+/// port: StorageMonitor.OnItemAddedToStack
+/// port: StorageMonitor.OnItemRemovedFromStack
 #[crate::probe::hit]
 pub fn poll(world: &mut World) {
     let list: Vec<(u64, Entity)> = {

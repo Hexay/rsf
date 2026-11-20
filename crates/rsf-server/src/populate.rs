@@ -47,6 +47,11 @@ const SIMULATED: &[&str] = &[
     "MetalDetectorSource",
 ];
 
+/// Entity types a population spawns in ours' fills only: like [`LIVE`], a recorded world's pins
+/// never place them and they stay `skipped_prefabs` (placing rhib.deepsea pins added 3 RHIBs and
+/// their crews to life-seconds-s2 that vanilla's window lacks).
+const FILL_ONLY: &[&str] = &["BaseVehicle", "HalloweenDungeon"];
+
 /// Entity types a population spawns only on ours' own ticks: a recorded world (`rsf.pins`) has its
 /// NPC and animal pins place them, so for it they stay `skipped_prefabs`.
 const LIVE: &[&str] = &["NPCPlayer", "BaseNPC2"];
@@ -127,7 +132,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers) {
         if unsimulated(SIMULATED).is_some() {
             skipped_prefabs.extend(p.prefabs.iter().map(|e| e.id));
         }
-        let bad = unsimulated(&[SIMULATED, LIVE].concat());
+        let bad = unsimulated(&[SIMULATED, LIVE, FILL_ONLY].concat());
         if let Some(t) = &bad {
             skipped.push((p.def.name.clone(), t.clone()));
         }
@@ -183,8 +188,9 @@ pub fn initial_fill(world: &mut World) {
     }
 }
 
-/// port: ResourceEntity/BushEntity.InitShared for restored ones — the decor scale. A disk save
+/// port: ResourceEntity.InitShared for restored ones — the decor scale. A disk save
 /// keeps no scale, so without it a restored tree has the prefab's 1 (spawn populations or not).
+/// port: BushEntity.InitShared
 #[crate::probe::hit]
 pub fn apply_restored_scale(world: &mut World, layers: &TerrainLayers) {
     let (Some(seed), Some(phys)) = (world.get_resource::<WorldInfo>().map(|w| w.seed), world.get_resource::<Physics>().cloned()) else { return };
@@ -202,8 +208,9 @@ pub fn apply_restored_scale(world: &mut World, layers: &TerrainLayers) {
     }
 }
 
-/// port: ResourceEntity/BushEntity.InitShared for one spawned after load (`entity.spawn`, …);
+/// port: ResourceEntity.InitShared for one spawned after load (`entity.spawn`, …);
 /// a population's spawn and restored ones bring theirs.
+/// port: BushEntity.InitShared
 #[crate::probe::hit]
 pub fn apply_spawned_scale(world: &mut World, e: Entity) {
     if world.contains_resource::<crate::stability::LoadingSave>() || world.get::<EntityScale>(e).is_some() {

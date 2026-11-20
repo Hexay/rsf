@@ -51,9 +51,10 @@ pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
     }
 }
 
-/// port: BaseEntity.ShouldNetworkTo + BaseNetworkable.ShouldNetworkTo — `should_network_to`, and
+/// port: BaseEntity.ShouldNetworkTo — `should_network_to`, and
 /// the viewer subscribes to the entity's group; a held entity inherits its player's (a player
 /// always reaches itself). A plugin's CanNetworkTo answers for both.
+/// port: BaseNetworkable.ShouldNetworkTo
 #[crate::probe::hit]
 fn network_to(world: &mut World, target: Entity, viewer: Entity) -> bool {
     if let Some(answer) = crate::plugins::net_hooks::can_network_to(world, target, viewer) {
@@ -72,9 +73,10 @@ fn network_to(world: &mut World, target: Entity, viewer: Entity) -> bool {
     world.get::<Subscriber>(viewer).is_some_and(|s| s.subscribed.contains(&g))
 }
 
-/// port: BasePlayer.BuildSnapshotDependencyChains + SendEntitySnapshots.FilterPairsForThreads —
+/// port: BasePlayer.BuildSnapshotDependencyChains —
 /// one queue's targets: an entity chains to its root (its nearest ancestor not gathered before it
 /// in this queue); a chain goes unordered when none of it needs serialization.
+/// port: SendEntitySnapshots.FilterPairsForThreads
 #[crate::probe::hit]
 fn classify(world: &World, viewer: Entity, targets: &[Entity], pairs: &mut Vec<Pair>) {
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {

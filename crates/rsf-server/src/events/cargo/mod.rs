@@ -4,6 +4,7 @@
 //! egresses. Float maths follows Mono (wide within a statement, narrowed per store: `math::unity`).
 
 mod convars;
+pub mod crane;
 pub mod data;
 pub mod dump;
 mod harbor;
@@ -81,6 +82,7 @@ impl CargoShip {
 
 pub fn install(world: &mut World) {
     data::install(world);
+    crane::install(world);
     world.init_resource::<Convars>();
 }
 
@@ -109,7 +111,8 @@ pub fn triggered_event_spawn(world: &mut World, e: Entity) {
     }
 }
 
-/// port: CargoShip.Spawn (the layout draw) + CargoShip.ServerInit — FindInitialNode in 2 s, the
+/// port: CargoShip.Spawn (the layout draw)
+/// port: CargoShip.ServerInit — FindInitialNode in 2 s, the
 /// hull set on the water line, the crate slots, StartEgress when docking is done, the loot rounds.
 /// SpawnSubEntities and CreateMapMarker are children.json's; BuildingCheck is not ported. A saved
 /// ship (`Restored` with `cargoShip`) is `Load`ed after.
@@ -118,6 +121,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !super::is(world, e, "CargoShip") || world.get::<CargoShip>(e).is_some() {
         return;
     }
+    harbor::calculate_harbor_approach_nodes(world);
     let saved = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.cargo_ship.as_deref().cloned());
     let loading = world.contains_resource::<crate::stability::LoadingSave>();
     let layouts = world.resource::<data::CargoData>().layouts;
@@ -168,6 +172,8 @@ fn run(world: &mut World, e: Entity, t: Timer) {
         Timer::UpdateRadiation => loot::update_radiation(world, e),
         Timer::LeaveHarbor => harbor::leave_harbor(world, e),
         Timer::PreHarborLeaveHorn => harbor::play_horn(world, e),
+        Timer::CraneCountdownDelay => crane::countdown_delay(world, e),
+        Timer::CraneProcessMovement => crane::process_crane_movement(world, e),
     }
 }
 

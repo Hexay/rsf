@@ -64,9 +64,10 @@ pub(crate) fn physics_stepped(world: &World) -> bool {
     world.get_resource::<PhysicsStep>().is_some_and(|s| s.stepped)
 }
 
-/// port: TriggerBase.OnEntityEnter/Leave (each physics step) + OnObjects/OnEmpty. The `OnTick`
+/// port: TriggerBase.OnEntityEnter (each physics step) + OnObjects/OnEmpty. The `OnTick`
 /// invokes they start run later in the frame ([`ticks`]). Runs before the frame's messages: a car
 /// spawned in a step's frame is entered at the next step (phase-terrainslice-s1).
+/// port: TriggerBase.Leave
 #[crate::probe::hit]
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();

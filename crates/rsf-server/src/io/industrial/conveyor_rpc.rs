@@ -67,8 +67,9 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     msg.industrial_conveyor = Some(Box::new(ProtoConveyor { filters: c.filters.iter().map(ItemFilter::to_proto).collect(), conveyor_mode: c.mode }));
 }
 
-/// port: IndustrialConveyor.Load + PostServerLoad — the saved filters (an item or a category) and
+/// port: IndustrialConveyor.Load — the saved filters (an item or a category) and
 /// mode; inputs and outputs are found again at the next run.
+/// port: IndustrialConveyor.PostServerLoad
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity, id: u64) {
     let record = world.get::<crate::persist::load::SavedRecord>(e);

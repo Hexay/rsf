@@ -19,8 +19,9 @@ fn is(world: &World, e: Entity, t: &str) -> bool {
         .is_some_and(|p| p.is(t))
 }
 
-/// port: TimedExplosive.CanStickTo + DudTimedExplosive.CanStickTo — not decor deployables,
+/// port: TimedExplosive.CanStickTo — not decor deployables,
 /// drones or the travelling vendor; a dud only while its wick burns.
+/// port: DudTimedExplosive.CanStickTo
 #[crate::probe::hit]
 pub fn can_stick_to(world: &World, e: Entity, target: Entity) -> bool {
     if is(world, target, "Drone") || is(world, target, "TravellingVendor") {

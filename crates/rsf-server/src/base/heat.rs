@@ -59,7 +59,8 @@ fn switch_flag(world: &World, e: Entity) -> i32 {
 }
 
 /// port: EntityFlag_Toggle (flag On) — the triggers follow the flag.
-/// port: SnowMachine.EnableFogField / SnowMachine.FinishFogging — `tempTrigger.SetActive`.
+/// port: SnowMachine.EnableFogField — `tempTrigger.SetActive`.
+/// port: SnowMachine.FinishFogging
 #[crate::probe::hit]
 pub fn sync(world: &mut World, e: Entity) {
     let on = flags::has(world, e, switch_flag(world, e));

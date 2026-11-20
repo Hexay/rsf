@@ -87,6 +87,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     }
     crate::events::cargo::save(world, e, info, &mut msg);
     crate::events::cargo_plane::save(world, e, info, &mut msg);
+    crate::events::cargo::crane::save(world, e, info, &mut msg);
     crate::events::hunt::save(world, e, &mut msg);
     crate::events::excavator_signal::save(world, e, &mut msg);
     if let Some(p) = world.get::<Player>(e) {

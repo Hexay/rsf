@@ -116,7 +116,8 @@ pub fn transaction_start(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError>
     Ok(())
 }
 
-/// port: VendingMachine.RPC_OpenShop / RPC_OpenShopNoLOS → OpenShop(customerPanel)
+/// port: VendingMachine.RPC_OpenShop → OpenShop(customerPanel)
+/// port: VendingMachine.RPC_OpenShopNoLOS
 #[crate::probe::hit]
 pub fn rpc_open_shop(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     open_shop(world, rpc.target, rpc.player, CUSTOMER_PANEL);
@@ -157,10 +158,13 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, vm: Entity) -> bool {
     true
 }
 
-/// port: VendingMachine.PlayerOpenLoot → CanOpenLootPanel (customer panel, else `CanPlayerAdmin`)
-/// → StorageContainer's open.
+/// port: VendingMachine.PlayerOpenLoot — the customer panel's player into `purchasingPlayers`,
+/// CanOpenLootPanel (customer panel, else `CanPlayerAdmin`) → StorageContainer's open.
 #[crate::probe::hit]
 fn player_open_loot(world: &mut World, vm: Entity, player: Entity, panel_name: &str) {
+    if panel_name == CUSTOMER_PANEL {
+        super::vending_guard::add_purchasing(world, vm, player);
+    }
     let allowed = crate::plugins::interact_hooks::answer(world, Hook::CanUseVending, player, vm);
     if !allowed.unwrap_or_else(|| panel_name == CUSTOMER_PANEL || can_player_admin(world, vm, player)) {
         return;

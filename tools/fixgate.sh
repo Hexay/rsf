@@ -37,7 +37,7 @@ if [ "${1:-}" = --cargo ]; then
   run pins "${CARGO_TARGET_DIR:-target}/sim/porttags" pins
   # Without default features rsf-server's lib is the build stage's unit (replay's), so no second lib compile.
   # shellcheck disable=SC2086
-  RBUILD_COPY=0 run test-build rcargo test -q -j 4 --profile sim --no-default-features $pk --no-run
+  run test-build rcargo test -q -j 4 --profile sim --no-default-features $pk --no-run
   # Gotcha: cargo puts a -sys crate's OUT_DIR on the test loader path only inside the target dir, and
   # CARGO_BUILD_BUILD_DIR moves it out, so test binaries linking libsteam_api.so exit 127.
   steam=$(ls -td "$bdir"/sim/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1)

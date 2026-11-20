@@ -86,7 +86,8 @@ pub struct Rack {
 }
 
 impl Rack {
-    /// port: WeaponRack.InitShared — `Capacity` empty slots, `ClearGridCellContentsRefs`.
+    /// port: WeaponRack.InitShared — `Capacity` empty slots, `ClearGridCellContentsRefs` (a null
+    /// grid: allocated empty).
     pub fn new(id: u64, def: RackDef) -> Self {
         let slots = vec![Slot::default(); def.capacity.max(0) as usize];
         let cells = vec![None; (def.grid_x * def.grid_y).max(0) as usize];

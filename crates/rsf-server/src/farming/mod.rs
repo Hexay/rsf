@@ -16,6 +16,7 @@ pub mod pins;
 pub mod rpc;
 pub mod save;
 pub mod static_planter;
+mod watch;
 
 use std::sync::Arc;
 
@@ -128,8 +129,9 @@ pub fn entity_of(world: &World, id: u64) -> Option<Entity> {
     world.resource::<NetIndex>().0.get(&NetId(id)).copied()
 }
 
-/// port: GrowableEntity.ServerInit / PlanterBox.ServerInit — a growable or planter joins the
+/// port: GrowableEntity.ServerInit — a growable or planter joins the
 /// farm (a restored one with its saved state, `save::load_*`).
+/// port: PlanterBox.ServerInit
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let (Some(n), Some(fm)) = (world.get::<Networkable>(e), world.get_resource::<Farming>()) else { return };
@@ -191,7 +193,7 @@ fn growable_init(world: &mut World, e: Entity, id: u64, prefab: u32, mut pos: [f
         }
     });
     world.entity_mut(e).insert(Growable);
-    invokes::start_run_update(world, e);
+    invokes::set_growing(world, e, true);
 }
 
 /// `GrowableEntity.ServerInit`: `base.health = 10f`.

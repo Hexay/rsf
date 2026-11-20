@@ -17,5 +17,7 @@ BaseVehicle.AnyMounted server-vehicles-base#252532 # save round-trip, not the ca
 BaseVehicle.IsMoving server-vehicles-base#252586 # save round-trip, not the call: our TrainCar load re-derives baseTrain.time (track distance) 1/32 off
 BaseVehicle.IsMoving server-vehicles-base#252587 # as #252586
 CargoPlane.Initialize cap-airdrop#0 # the bench's ServerInit already ran Initialize, so the call sees its dropPosition (not recorded) instead of zero and skips RandomDropPosition
-CargoPlane.Initialize cap-airdrop#1 # as #0
+CargoPlane.Initialize cap-airdrop#46 # as #0
+LootContainer.GenerateScrap cap-airdrop#2 # a pre item's heldEntity 3637 is no recorded node, so the bench's uid counter hands it out again; vanilla's skipped it (scrap 3638)
 CargoShip.get_HasFinishedDocking cap-cargoship#123 # the bench's ServerInit seats the hull on the water line (y -0.346); vanilla's live ship was recorded at y 0 (the returned bool matches)
+CargoShip.ClearAllHarborEntitiesOnShip cap-cargo-crane#3 # as cap-cargoship#123: the bench's ServerInit re-seats the recorded ship (pos.y, rot ulps); the clear itself is the cargo-crane world check's

@@ -87,7 +87,8 @@ Before any temporary trace or print rebuild; question→tool table: REPLAY.md §
   never a full run, never via `tools/locked.sh gate`.
 - Before pushing, once: `git merge origin/master`; under the build lock
   `cargo clippy -j 4 --profile sim -p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-npc -p rsf-nav -p rsf-vehicle -p rsf-plugins -p rsf-deploy -p rsf-farm -p rsf-io -p rsf-vectors --all-targets -- -D warnings`;
-  targeted tests (confirm ≥1 ran); `porttags lint` (every `/// port:` fn needs `#[crate::probe::hit]`; `--fix`). Push ungated.
+  targeted tests (confirm ≥1 ran); `porttags lint` (every `/// port:` fn needs `#[crate::probe::hit]`; `--fix`;
+  one method per `/// port:` line; no `cfg(test)` in rsf-server's src). Push ungated.
 - `porttags lint` also fails a new port fn vanilla calls (census) without `data/vectors/server` vectors: capture, or commit
   trailer `Vector-Skip: <Type.Method>: <why>` (REPLAY.md § Selective gate).
 - Main gates at merge: `tools/fixgate.sh` (selective entries, REPLAY.md § Selective gate), merge-wave, merge-verify.

@@ -4,7 +4,8 @@
 use bevy_ecs::prelude::*;
 use rsf_deploy::vending::{PurchaseDetails, SalesData, SellOrder};
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, SalesData as ProtoSales, VendingDynamicPricing,
-    VendingMachine as VendingProto, VendingMachinePurchaseHistoryEntryMessage as ProtoPurchase, VendingMachineSellOrder,
+    VendingMachine as VendingProto, VendingMachinePurchaseHistoryEntryMessage as ProtoPurchase,
+    VendingMachinePurchaseHistoryEntrySmallMessage as ProtoPurchaseSmall, VendingMachineSellOrder,
     VendingMachineSellOrderContainer, VendingMachineStats};
 
 use super::vending::Vending;
@@ -70,6 +71,39 @@ pub fn sales_of(s: &ProtoSales) -> SalesData {
     }
 }
 
+/// port: VendingMachine.GetEntriesProto (GetEntryProto per entry)
+#[crate::probe::hit]
+pub fn get_entries_proto(details: &[PurchaseDetails]) -> Vec<ProtoPurchase> {
+    details
+        .iter()
+        .map(|p| ProtoPurchase {
+            item_id: p.item_id,
+            amount: p.amount,
+            price_id: p.price_id,
+            price: p.price,
+            date_time: p.timestamp,
+            item_is_bp: p.item_is_bp,
+            price_is_bp: p.price_is_bp,
+        })
+        .collect()
+}
+
+/// port: VendingMachine.GetEntriesProtoSmall (GetEntryProtoSmall per entry)
+#[crate::probe::hit]
+pub fn get_entries_proto_small(details: &[PurchaseDetails]) -> Vec<ProtoPurchaseSmall> {
+    details
+        .iter()
+        .map(|p| ProtoPurchaseSmall {
+            item_id: p.item_id,
+            amount: p.amount,
+            price_id: p.price_id,
+            price: p.price,
+            item_is_bp: p.item_is_bp,
+            price_is_bp: p.price_is_bp,
+        })
+        .collect()
+}
+
 pub fn purchase_of(p: &ProtoPurchase) -> PurchaseDetails {
     PurchaseDetails {
         item_id: p.item_id,
@@ -82,10 +116,11 @@ pub fn purchase_of(p: &ProtoPurchase) -> PurchaseDetails {
     }
 }
 
-/// port: VendingMachine.Save (+ NPCVendingMachine.Save, InvisibleVendingMachine's `vmoIndex`) —
+/// port: VendingMachine.Save (+ InvisibleVendingMachine's `vmoIndex`) —
 /// `vendingMachine {shopName, sellOrderContainer, translationToken}` over what a restored record
 /// carried (deep sea),
 /// on disk `nameLastEditedBy`, a player machine's stats and an NPC machine's sales data.
+/// port: NPCVendingMachine.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(v) = world.get::<Vending>(e) else { return };
@@ -107,15 +142,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     }
     if let Some((history, customers)) = &v.m.history {
         msg.vending_machine_stats = Some(Box::new(VendingMachineStats {
-            purchase_history: history.iter().map(|p| ProtoPurchase {
-                item_id: p.item_id,
-                amount: p.amount,
-                price_id: p.price_id,
-                price: p.price,
-                date_time: p.timestamp,
-                item_is_bp: p.item_is_bp,
-                price_is_bp: p.price_is_bp,
-            }).collect(),
+            purchase_history: get_entries_proto(history),
             customers: customers.iter().map(|c| c.0).collect(),
             customers_visits: customers.iter().map(|c| c.1).collect(),
         }));

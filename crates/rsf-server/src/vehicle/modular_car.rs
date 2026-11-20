@@ -14,9 +14,15 @@ use crate::item::{Item, ItemContainer};
 use crate::loot::LootInventory;
 use crate::persist::load::SavedRecord;
 use crate::truth::modular_car::ModularFields;
+use crate::vehicle::conditionals::data::ModuleData;
 use crate::truth::{ItemDefinitions, Prefabs};
 
 const SPAWN_ROLLS: &str = "ModularCar.SpawnPreassignedModules";
+
+/// The rolled `ModularCarPresetConfig`: its module prefab per socket, spawned with the car's
+/// children ([`crate::vehicle::modular_preset`]); taken when they are.
+#[derive(Component, Debug, Clone)]
+pub struct PresetModules(pub Vec<Option<u32>>);
 
 /// `ModularVehicleInventory.moduleContainer` / `chassisContainer` (never saved).
 #[derive(Component, Debug, Clone)]
@@ -56,17 +62,32 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     world.entity_mut(e).insert(ModularInventory { modules, chassis });
     let Some(s) = m.spawn.filter(|s| s.configurations > 0) else { return };
-    crate::rand::range_int(world, SPAWN_ROLLS, 0, s.configurations);
+    let roll = crate::rand::range_int(world, SPAWN_ROLLS, 0, s.configurations);
+    let car = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id);
+    let preset = world.get_resource::<ModuleData>().zip(car).and_then(|(d, c)| d.presets.get(&c)?.get(roll as usize).cloned());
     if s.admin_tier > 0 {
         schedule(world, e, Invoke::AdminBonus, 0.0);
     }
+    match preset {
+        // its modules spawn with the car's children, then the decay draw
+        Some(p) => {
+            world.entity_mut(e).insert(PresetModules(p));
+        }
+        None => decay_draw(world),
+    }
+}
+
+/// ModularCar.ServerInit's `InvokeRandomized(DecayTick, Random.Range(30, 60), 60, 6)` draw, after
+/// SpawnPreassignedModules. TODO: the invoke itself for a fresh car (clocks::decay has loaded ones).
+pub fn decay_draw(world: &mut World) {
+    crate::rand::unpinned_range(world, "ModularCar.ServerInit", 30.0, 60.0);
 }
 
 /// port: SpawnPreassignedModules' per-socket `ItemManager.Create` (condition × the start health
-/// roll) and `TryAddModule`, whose module entity is `module` — a template child of `car`.
-/// Returns the item's condition for `set_up_module`.
+/// roll) and `TryAddModule`, whose module entity is `module` — a template child of `car`, or the
+/// rolled preset's at `socket` (`modular_preset`). Returns the item's condition for `set_up_module`.
 #[crate::probe::hit]
-pub fn before_module(world: &mut World, car: Entity, module: u32) -> Option<f32> {
+pub fn before_module(world: &mut World, car: Entity, module: u32, socket: Option<i32>) -> Option<f32> {
     if world.get::<ModularInventory>(car).is_none() || !world.resource::<Prefabs>().get(module).is_some_and(|p| p.is("BaseVehicleModule")) {
         return None;
     }
@@ -78,6 +99,9 @@ pub fn before_module(world: &mut World, car: Entity, module: u32) -> Option<f32>
         *c = *max * health;
     }
     let condition = item.condition.map(|(c, _)| c);
+    if let Some(slot) = socket {
+        item.position = slot;
+    }
     if let Some(mut inv) = world.get_mut::<ModularInventory>(car) {
         let _ = inv.modules.insert(item);
     }

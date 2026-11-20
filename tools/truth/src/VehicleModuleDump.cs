@@ -87,7 +87,25 @@ namespace Rsf.Truth
                 chassis[path] = sl;
                 car.Kill();
             }
+            // SpawnPreassignedModules' presets: per car, per configurationOptions entry, socket i's module prefab (null = none)
+            var presets = Out.Obj();
+            var settings = AccessTools.Field(typeof(ModularCar), "spawnSettings");
+            foreach (var path in Cars)
+            {
+                var car = Game.Prefab(path)?.GetComponent<ModularCar>();
+                var options = car != null ? (settings.GetValue(car) as ModularCar.SpawnSettings)?.configurationOptions : null;
+                if (options == null) continue;
+                var list = new List<object>();
+                foreach (var cfg in options)
+                {
+                    var socks = new List<object>();
+                    foreach (var m in cfg.socketItemDefs) socks.Add(m != null ? m.entityPrefab.resourcePath : null);
+                    list.Add(socks);
+                }
+                presets[path] = list;
+            }
             var root = Out.Obj();
+            root["presets"] = presets;
             root["modules"] = defs;
             root["chassis"] = chassis;
             root["cars"] = cars;

@@ -87,9 +87,10 @@ pub fn refill_time(world: &World, prefab: u32) -> Option<f32> {
     world.get_resource::<VendingDefs>()?.0.get(&prefab).map(|d| d.refill_time)
 }
 
-/// port: VendingMachine.ServerInit (+ NPCVendingMachine.ServerInit, Load fromDisk) — the inventory,
+/// port: VendingMachine.ServerInit (+ Load fromDisk) — the inventory,
 /// `InstallDefaultSellOrders`, then a loaded record's orders, name, stats and sales data;
 /// `Reserved10` off, the stock refresh and (machines without a template marker) the map marker.
+/// port: NPCVendingMachine.ServerInit
 /// NPC machines: `InstallFromVendingOrders` in 1 s, `Refill` and `HourCheck` invokes.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
@@ -114,6 +115,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         npc: npc.then(|| npc_model(&def)),
         ..Default::default()
     };
+    vend::install_default_sell_orders(&mut m);
     let mut name_last_edited_by = 0;
     if let Some(r) = &record {
         load(&mut m, r, &def);
@@ -145,8 +147,10 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// port: VendingMachine.Load (fromDisk) + NPCVendingMachine.Load + InvisibleVendingMachine.Load —
+/// port: VendingMachine.Load (fromDisk) —
 /// orders, stats, sales data; an invisible machine's order list from its manifest's `vmoIndex`.
+/// port: NPCVendingMachine.Load
+/// port: InvisibleVendingMachine.Load
 #[crate::probe::hit]
 fn load(m: &mut Machine, r: &rsf_proto::generated::protobuf::Entity, def: &NpcDef) {
     if let Some(c) = r.vending_machine.as_ref().and_then(|v| v.sell_order_container.as_ref()) {

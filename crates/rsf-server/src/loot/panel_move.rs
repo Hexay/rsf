@@ -49,7 +49,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     let Some(mut item) = holder.find(uid).map(|i| holder.items[i].clone()) else {
         return Ok(false);
     };
-    if slot < -1 || root_locked || holder.is_locked() {
+    if slot < -1 || root_locked || holder.is_locked() || !crate::deployable::display::vending_guard::can_move_from(world, src, player) {
         return Ok(true);
     }
     let take = if amount <= 0 { item.amount } else { amount }.clamp(1, holder.max_stackable(&item).max(1)).min(item.amount);

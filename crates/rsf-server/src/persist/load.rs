@@ -30,6 +30,9 @@ pub fn on_spawned(world: &mut World, e: Entity, disk: &ProtoEntity, info: &crate
     if info.is("OrientableLight") {
         crate::deployable::electric::orientable_aim::load(world, e, disk);
     }
+    if info.is("SearchLight") {
+        crate::deployable::electric::search_light_aim::load(world, e, disk);
+    }
 }
 
 /// The item containers a record carries (storage, a player's inventory, a corpse's).
@@ -65,8 +68,9 @@ fn register_container(ids: &mut NetIds, c: &ProtoContainer) {
     }
 }
 
-/// port: Item.Load / ItemContainer.Load — `Net.sv.RegisterUID` of every item and container in
+/// port: Item.Load — `Net.sv.RegisterUID` of every item and container in
 /// the record, so new uids follow them too.
+/// port: ItemContainer.Load
 #[crate::probe::hit]
 pub fn register_uids(ids: &mut NetIds, e: &ProtoEntity) {
     for c in containers(e) {
@@ -202,6 +206,7 @@ pub fn post_load(world: &mut World) {
         }
         crate::vehicle::ballista::post_load(world, e);
         crate::vehicle::boat_load::post_load(world, e);
+        crate::io::disk_fields::post_server_load(world, e);
     }
     super::sleeper::post_load(world, &sleepers);
 }
