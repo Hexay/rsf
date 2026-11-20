@@ -203,22 +203,33 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::npc::navbuild::doorflags::register(world, e);
 }
 
-/// port: Door.OnFlagsChanged — the port's part, then the leaf colliders (present iff neither
-/// `Open` nor `Busy`).
+/// port: Door.OnFlagsChanged — the port's part, then the colliders: a door with collider groups
+/// rebuilt from them ([`super::door_colliders`]); otherwise all of them present iff neither `Open`
+/// nor `Busy`. TODO: vanilla keeps the leaves, posed by the animator.
 #[crate::probe::hit]
 pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     if !with_door(world, e, |env, d| doors::on_flags_changed(env, d, old, new)) {
         return;
     }
+    if super::door_colliders::has_groups(world, e) {
+        if super::door_colliders::groups_changed(old, new) {
+            colliders::rebuild_colliders(world, e);
+        }
+    } else {
+        all_or_nothing(world, e);
+    }
+    if (old ^ new) & OPEN != 0 {
+        crate::npc::navbuild::doorflags::on_door_toggled(world, e);
+    }
+}
+
+fn all_or_nothing(world: &mut World, e: Entity) {
     let closed = !flags::has(world, e, OPEN) && !flags::has(world, e, BUSY);
     let has = world.get::<colliders::EntityColliders>(e).is_some();
     if closed && !has {
         colliders::add_colliders(world, e);
     } else if !closed && has {
         colliders::remove_colliders(world, e);
-    }
-    if (old ^ new) & OPEN != 0 {
-        crate::npc::navbuild::doorflags::on_door_toggled(world, e);
     }
 }
 

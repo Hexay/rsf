@@ -79,7 +79,8 @@ logs `N world-generation` colliders). Re-dump per build and per world (both are 
 
 Format 05 (`DSTR`) is `colliders5.bin`; readers reject newer formats, so 04's `colliders4.bin`
 and 03's `colliders.bin` stay for branches that predate them. The `.bv4` sidecar is per file
-(`task physics:bv4`; 05's equals 04's).
+(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`) carry
+data older readers ignore, so they add to a format without bumping it (§ Semantics).
 
 ### Load-time destroys (`library/destroy.rs`)
 
@@ -171,6 +172,20 @@ swinging trees, oil rig and harbor parts).
   (`library/roots.rs`, magic `RSFRSC01`; 26139947: 87 prefabs); rsf-server `bounds::scale_of`
   falls back to it, `populate::decor_scale` starts from it. `SpawnHandler.Validate` still checks
   with scale one.
+- **Door collider groups.** `Door.UpdateColliderStates` (ServerInit, OnFlagsChanged) sets each
+  `ClosedColliderRoots` GameObject active iff neither Open nor Busy and each `BusyColliderRoots`
+  one iff Busy; a door's other colliders are untouched. The bake writes the closed and busy
+  roots' part indices into the prefab's parts to the `.door` sidecar (`library/door_groups.rs`,
+  magic `RSFDOR01`); it only adds data, `colliders5.bin` is unchanged. 26139947: 3 prefabs, the
+  garage doors (`wall.frame.garagedoor`, its industrial skin, `gasstationwidegaragedoor`); the
+  wall one has 17 busy slats (`collider1..N`, active in the prefab). rsf-server
+  `base::door_colliders` instantiates entity doors by flags; a library without the sidecar has no
+  groups and doors keep the all-or-nothing leaves (`door_model::on_flags_changed`).
+  **Known gap:** every other reader instantiates all parts, so busy slats are always solid there:
+  `PhysicsWorld::from_map` statics (`world/build.rs`; monument-nested doors), rsf-server
+  `npc/navbuild` (`collect.rs`, `statics.rs`), rsf-game `physics.rs`, `rsf-physics probe|list`.
+  Wire them through `ColliderLibrary::door_groups` (at rest: drop `busy`, keep `closed`).
+  `task physics:bake physics:bv4 PHYS_OUT=out/physics-stage/<you>` stages a bake beside the live one.
 - **`TerrainMargin` planes.** `PhysicsWorld::from_map` appends the 8 terrain-sized planes ringing
   the map (layer 16, y = heightmap texel (0,0)) after the library statics (`world/margin.rs`);
   the built-in Plane mesh isn't in the bundles, so it is a table read from the install's

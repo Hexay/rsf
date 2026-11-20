@@ -206,6 +206,7 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         reroots: s.reroots,
         triggers: Default::default(),
         root_scales: Default::default(),
+        doors: Default::default(),
     })
 }
 
