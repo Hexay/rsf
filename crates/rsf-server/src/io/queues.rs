@@ -135,7 +135,7 @@ impl rsf_io::env::Draws for LentDraws {
 /// Lends the world's draws to `io` when it may draw (`always`: a work-queue run; else only with a
 /// RANDSwitch to roll); [`return_draws`] after.
 pub fn lend_draws(world: &mut World, io: &mut Io, always: bool) {
-    if always || io.nodes.values().any(|n| matches!(n.kind, Kind::Rand(_))) {
+    if always || io.nodes.any_of(|k| matches!(k, Kind::Rand(_))) {
         io.draws = Some(rsf_io::env::HostDraws(Box::new(LentDraws(crate::rand::lend::lend(world), io.rng))));
     }
 }

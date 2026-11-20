@@ -42,7 +42,7 @@ pub fn poll(world: &mut World) {
             Kind::Device(Device::Telephone { .. }) => Some(3),
             _ => None,
         };
-        s.io.nodes.values().filter_map(|n| Some((n.id, *s.ents.get(&n.id)?, tag(&n.kind)?))).collect()
+        s.io.nodes.of(|k| matches!(k, Kind::Device(_))).filter_map(|n| tag(&n.kind).and_then(|t| Some((n.id, *s.ents.get(&n.id)?, t)))).collect()
     };
     for (id, e, tag) in list {
         let m = match tag {

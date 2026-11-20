@@ -26,7 +26,7 @@ fn contents(world: &World, e: Entity) -> Option<Vec<(u64, i32)>> {
 pub fn poll(world: &mut World) {
     let list: Vec<(u64, Entity)> = {
         let s = world.resource::<IoState>();
-        s.io.nodes.values().filter(|n| matches!(n.kind, Kind::StorageMonitor)).filter_map(|n| Some((n.id, *s.ents.get(&n.id)?))).collect()
+        s.io.nodes.of(|k| matches!(k, Kind::StorageMonitor)).filter_map(|n| Some((n.id, *s.ents.get(&n.id)?))).collect()
     };
     world.resource_mut::<IoState>().monitors.retain(|id, _| list.iter().any(|(m, _)| m == id));
     for (id, e) in list {
