@@ -80,12 +80,8 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) {
                 c.lock_inventory = b(v, "lockInventory").unwrap_or(false);
                 c.require_oil_switch_active = b(v, "requireOilSwitchActive").unwrap_or(false);
                 c.saved_oil_production_warm_up = f(v, "savedOilProductionWarmUp").unwrap_or(-1.0);
-                // the prefab's asset name (truth), else the vector's recorded fields
-                if let Some(r) = v.get("collectionRates").and_then(Value::as_str).and_then(crate::catcher::collect_rates) {
-                    c.rates = r;
-                }
                 for (k, key) in ["baseRate", "fogRate", "rainRate", "snowRate"].iter().enumerate() {
-                    c.rates[k] = f(v, &format!("collectionRates.{key}")).unwrap_or(c.rates[k]);
+                    c.rates[k] = f(v, &format!("collectionRates.{key}")).unwrap_or(0.0);
                 }
                 c.current_oil_rig_multiplier = f(v, "currentOilRigMultiplier").unwrap_or(0.0);
                 c.oil_production_warm_up = f(v, "oilProductionWarmUp").unwrap_or(0.0);

@@ -240,3 +240,22 @@ fn neon_sign_inputs_pick_frames() {
     switch_to_next_frame(&mut io, 1);
     assert_eq!(io.neon_frames, vec![(1, 1, false)]);
 }
+
+/// A catcher takes `itemToCreate` ("item:x") and its inlined `collectionRates` asset from truth
+/// (CrudeOilProducer's fields as entities.json writes them).
+#[test]
+fn catcher_reads_rates_and_item_from_truth() -> Result<(), String> {
+    let fields = serde_json::json!({
+        "itemToCreate": "item:crude.oil",
+        "requireOilSwitchActive": true,
+        "collectionRates": {"$name": "StaticCrudeProducerRate", "$type": "WaterCatcherCollectRate", "baseRate": 6.0, "fogRate": 2.0, "rainRate": 1.0, "snowRate": 0.5}
+    });
+    let fields = fields.as_object().ok_or("fields")?;
+    let node = rsf_io::prefab::node_of_prefab(1, "WaterCatcher", fields).ok_or("no node")?;
+    let rsf_io::kind::Kind::Liquid(x) = &node.kind else { return Err("not liquid".into()) };
+    let c = x.catcher.as_ref().ok_or("no catcher")?;
+    assert_eq!(c.rates, [6.0, 2.0, 1.0, 0.5]);
+    assert_eq!(c.item_to_create.as_deref(), Some("crude.oil"));
+    assert!(c.require_oil_switch_active);
+    Ok(())
+}
