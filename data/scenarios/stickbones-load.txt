@@ -1,0 +1,6 @@
+# Stick bones load scenario: boots SAVE = the stickbones run's det-end.sav (its two stuck C4s, at
+# frame 352: before their fuse), so SaveRestore.Load runs TimedExplosive.PostServerLoad's re-stick
+# (bone `closest`). Capture: copy out/vectors/server-stickbones/det-end.sav beside the m2 .map
+# (proceduralmap.1000.12345.289.map) and pass it as SAVE to tools/vectors-run.sh.
+# ours (+rsf.scenario): save to +rsf.persist and exit
+64 rsf.end
