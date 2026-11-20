@@ -20,6 +20,7 @@ pub mod entity_updates;
 pub mod estimated;
 pub mod file_request;
 pub mod global;
+pub mod group_pins;
 pub mod groups;
 pub mod guards;
 pub mod held;

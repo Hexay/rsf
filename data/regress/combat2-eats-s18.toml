@@ -22,7 +22,7 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 48
+max_differ = 47
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
@@ -255,6 +255,7 @@ absent = [
     "rpc sv_requestfile missing update @ lamb: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: ClanManager.Server_GetScoreEvents: CallsPerSecond(#)",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand extra spawn hatchet.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health # [player #]",
@@ -263,7 +264,6 @@ causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: RPC_WantsPush: refused",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",
-    "ConsoleCommand extra spawn hatchet.entity @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing destroy @ -: -",

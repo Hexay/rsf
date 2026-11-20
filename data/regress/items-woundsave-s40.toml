@@ -21,7 +21,7 @@ console = false
 "window.sav" = "955fe7f9912a017b0d5ed26e34391f0574fa1c95a6719f53754c878832df67ae"
 
 [expect]
-max_differ = 49
+max_differ = 48
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -213,6 +213,7 @@ absent = [
     "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: Request skipped (minigun.entity)",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc toggledefendermode missing update @ sam_site_turret_deployed: -",
+    "rpc moveitem missing spawn megaphone.weapon @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
@@ -234,7 +235,6 @@ causes = [
     "rpc milkcow missing update @ cow: -",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc moveitem missing effect handcuffs-break @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
-    "rpc moveitem missing spawn megaphone.weapon @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc onprojectileattack missing destroy cupboard.tool.deployed @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc onprojectileupdate missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc requestanimalstats missing update @ cow: -",

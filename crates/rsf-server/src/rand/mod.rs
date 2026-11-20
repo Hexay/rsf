@@ -27,7 +27,7 @@ use std::panic::Location;
 
 use bevy_ecs::prelude::*;
 
-pub use calls::{on_unit_sphere, range_then_int, range2, rotation, vector3_range};
+pub use calls::{on_unit_sphere, range_then_int, range2, rotation, vector3_range, with_nested};
 pub use site_rng::{Draw, SiteRng, put, take};
 pub use streams::SimStreams;
 pub use unity::UnityRandom;
@@ -206,7 +206,7 @@ fn sim_draw<R>(
     site: &str,
     key: &str,
     at: &Location,
-    unity: impl FnOnce(&mut UnityRandom) -> R,
+    unity: impl Fn(&mut UnityRandom) -> R,
     sim: impl FnOnce(&mut SimRng) -> R,
 ) -> R {
     calls::sim_draw_n(world, site, key, 1, at, unity, sim)

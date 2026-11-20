@@ -24,7 +24,7 @@ console = false
 "window.sav" = "6f5ee610757b0430d405cf16d7c081fe2e251daabef5468a42e9c0b931bfa3bb"
 
 [expect]
-max_differ = 60
+max_differ = 58
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4
@@ -92,16 +92,17 @@ absent = [
     "ConsoleCommand missing rpc client_resetline @ -: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — RHIB.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok",
     "rpc toggledefendermode missing update @ sam_site_turret_deployed: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy door.double.hinged.bardoors @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc playerattack extra rpc client_batteringramupdate @ player: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy lock.key @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing destroy door.double.hinged.bardoors @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy fishing_rod.entity @ -: BaseFishingRod.Server_RequestCast: IsActiveItem",
     "ConsoleCommand missing destroy flashlight.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
@@ -119,6 +120,7 @@ causes = [
     "ConsoleCommand missing spawn confetticannon.deployed @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn snake.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn snake.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ biofuel_generator.stirmount: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc createfrankenstein missing rpc client_setjustattacked @ frankensteintable.deployed: player hurt: # type # health #.# [player #]",
     "rpc dodemolish missing rpc signalfromserverex @ frankensteintable.deployed: DoDemolish rejected: CanDemolish",
@@ -129,7 +131,6 @@ causes = [
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc client_setjustattacked @ -: PlayerAttack: IsActiveItem failed",
-    "rpc playerattack extra rpc client_batteringramupdate @ player: player hurt: # type # health #.# [player #]",
     "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
     "rpc playerattack missing spawn fishing_rod.entity @ wolf2: PlayerAttack: IsActiveItem failed",
     "rpc requestanimalstats extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",

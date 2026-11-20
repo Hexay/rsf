@@ -113,20 +113,30 @@ pub fn run_job(io: &mut Io, env: &mut dyn Env, id: u64) {
     }
 }
 
+/// port: WaterCatcher.IsFull
+fn is_full(io: &Io, id: u64) -> bool {
+    let x = l(io, id);
+    x.item.as_ref().is_some_and(|i| i.amount >= x.max_stack)
+}
+
+/// port: WaterCatcher.hasResource
+fn has_resource(io: &Io, id: u64) -> bool {
+    l(io, id).item.as_ref().is_some_and(|i| i.amount > 0)
+}
+
 /// port: WaterCatcher.CollectWater
 pub fn collect_water(io: &mut Io, env: &mut dyn Env, id: u64) {
     traced(io, "WaterCatcher.CollectWater", Some(id), Vec::new, |io| {
         let p = c(io, id).clone();
         if p.do_dripping_flags {
-            let drip = io.n(id).has(RESERVED3) && liquid::count(io, id) > 0 && l(io, id).push_targets.is_empty();
+            let drip = io.n(id).has(RESERVED3) && has_resource(io, id) && l(io, id).push_targets.is_empty();
             io.flags_scope(id, Some(Send::Flags), |io| io.m(id).set(RESERVED9, drip));
         }
         if produce_blocked(io, id) {
             return;
         }
         schedule(io, env, id, "WaterCatcher.CollectWater");
-        let x = l(io, id);
-        if x.item.as_ref().is_some_and(|i| i.amount >= x.max_stack) {
+        if is_full(io, id) {
             return;
         }
         let mut num2 = p.rates[0];
