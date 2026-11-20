@@ -35,6 +35,6 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 81
+max_state_diffs = 79
 absent = ["rpc playerattack extra rpc signalfromserverex @ landmine: -"]
 causes = []

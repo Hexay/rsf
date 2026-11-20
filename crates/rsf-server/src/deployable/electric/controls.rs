@@ -1,7 +1,7 @@
 //! Switch-like IO entities and their configuration RPCs: branches, timers, counters, buttons,
-//! seismic sensors, conveyors, smart switches and alarms, sound lights.
+//! seismic sensors, conveyors, smart switches, sound lights.
 
-use crate::base::flags::{RESERVED6, RESERVED9, RESERVED10};
+use crate::base::flags::{RESERVED9, RESERVED10};
 use bevy_ecs::prelude::*;
 
 use super::{Timer, can_build, set_switch, timer};
@@ -175,55 +175,6 @@ pub fn set_range(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 pub fn conveyor_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let on = !ctx::has(world, rpc.target, ON);
     set_switch(world, rpc.target, on, &[RESERVED9, RESERVED10]);
-    Ok(())
-}
-
-/// `SmartAlarm._notificationTitle` / `_notificationBody`.
-#[derive(Component, Debug, Clone)]
-pub struct AlarmText(String, String);
-
-impl Default for AlarmText {
-    fn default() -> Self {
-        Self("Alarm".into(), "Your base is under attack!".into())
-    }
-}
-
-/// `CanInteract` and, under a cupboard, `CanAdministrate` (approximated by `CanBuild`).
-fn may_configure_alarm(world: &World, player: Entity) -> bool {
-    crate::base::door::can_interact(world, player, false) && can_build(world, player)
-}
-
-/// port: SmartAlarm.StartSetupNotification — `SetupNotification(title, body)` to the asker.
-#[crate::probe::hit]
-pub fn alarm_start_setup(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if !may_configure_alarm(world, rpc.player) {
-        return Ok(());
-    }
-    let AlarmText(title, body) = world.get::<AlarmText>(rpc.target).cloned().unwrap_or_default();
-    let args = Args::new().string(&title).string(&body);
-    ctx::rpc_player(world, rpc.target, rpc.player, "SetupNotification", args);
-    Ok(())
-}
-
-/// port: SmartAlarm.SetNotificationTextImpl — non-blank title (≤128) and body (≤512) replace
-/// the old ones; `Reserved6` with a queued update.
-#[crate::probe::hit]
-pub fn alarm_set_text(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if !may_configure_alarm(world, rpc.player) {
-        return Ok(());
-    }
-    let mut r = rpc.read();
-    let title = r.game_string(128).or_kick(rpc)?;
-    let body = r.game_string(512).or_kick(rpc)?;
-    let mut text = world.get::<AlarmText>(rpc.target).cloned().unwrap_or_default();
-    if !title.trim().is_empty() {
-        text.0 = title;
-    }
-    if !body.trim().is_empty() {
-        text.1 = body;
-    }
-    world.entity_mut(rpc.target).insert(text);
-    ctx::set(world, rpc.target, RESERVED6, true);
     Ok(())
 }
 
