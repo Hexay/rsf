@@ -27,7 +27,6 @@ use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 use crate::children::SpawnedBy;
 use crate::combat::hurt::Combat;
 use crate::entity::groups::switch_group;
-use crate::entity::network::send_network_group_change;
 use crate::entity::saved::{LimitNetworking, Restored};
 use crate::entity::{NetworkDirty, Networkable};
 use crate::item::Item;
@@ -75,7 +74,7 @@ pub fn children(world: &mut World, e: Entity) -> Vec<Entity> {
 }
 
 /// The NPC moved groups or hid: its children follow (`OnNetworkGroupChange` → the children's
-/// `UpdateNetworkGroup`, the parent's group; hidden with it).
+/// `net.SwitchGroup`, no GroupChange: proj2-pitchsetter vanilla sends none for mp5 24092; hidden with it).
 pub fn follow(world: &mut World, e: Entity) {
     let Some(group) = world.get::<Networkable>(e).and_then(|n| n.group) else {
         return;
@@ -89,9 +88,6 @@ pub fn follow(world: &mut World, e: Entity) {
             world.entity_mut(c).remove::<LimitNetworking>();
         }
         if switch_group(world, c, group) {
-            if !hidden {
-                send_network_group_change(world, c);
-            }
             inherit_group(world, c, group);
         }
     }
