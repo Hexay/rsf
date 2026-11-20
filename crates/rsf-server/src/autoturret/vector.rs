@@ -1,12 +1,11 @@
-//! The vector harness's view of a turret (crate::vector): `Brain` fields by vanilla name, and
-//! the invokers of ports that take the `Brain` (taken out of the entity, or read in place).
+//! The vector harness's invokers of turret ports that take the `Brain` (taken out of the entity,
+//! or read in place); its fields by vanilla name: `vector_fields`.
 
 use bevy_ecs::prelude::{Entity, World};
-use rsf_physics::Vec3;
 
 use super::{Brain, with_brain};
-use crate::probe::{V, inventory};
-use crate::vector::{Cx, FromProbe, FromValue, Json, Vector};
+use crate::probe::V;
+use crate::vector::{Cx, FromProbe, Json, Vector};
 
 /// `aim::idle_tick`'s invoker: `this`'s `Brain` taken out, the tick run, put back.
 pub fn idle_tick(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
@@ -38,26 +37,4 @@ pub fn try_get_attached_weapon(world: &mut World, v: &Vector) -> Result<Option<J
 
 fn brain(w: &World, e: Entity) -> Option<&Brain> {
     w.get::<Brain>(e)
-}
-
-fn set<T: FromValue>(w: &mut World, e: Entity, v: &Json, f: impl FnOnce(&mut Brain, T)) -> Result<(), String> {
-    let x = T::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-    f(&mut *w.get_mut::<Brain>(e).ok_or("no Brain")?, x);
-    Ok(())
-}
-
-inventory::submit! {
-    crate::watch::Field {
-        path: "nextIdleAimTime",
-        read: |w, e| brain(w, e).map(|b| V::F64(b.next_idle_aim)),
-        set: Some(|w, e, v| set(w, e, v, |b, t: f64| b.next_idle_aim = t)),
-    }
-}
-
-inventory::submit! {
-    crate::watch::Field {
-        path: "targetAimDir",
-        read: |w, e| brain(w, e).map(|b| V::from(b.target_aim_dir)),
-        set: Some(|w, e, v| set(w, e, v, |b, d: Vec3| b.target_aim_dir = d)),
-    }
 }

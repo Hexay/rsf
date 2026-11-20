@@ -50,11 +50,11 @@ pub fn set_target_visible(world: &mut World, e: Entity, b: &mut Brain, v: bool) 
     }
 }
 
-fn auth_dirty(world: &World, e: Entity, b: &Brain) -> bool {
+pub(super) fn auth_dirty(world: &World, e: Entity, b: &Brain) -> bool {
     node(world, e, |t| t.auth_dirty).unwrap_or(b.auth_dirty)
 }
 
-fn set_auth_dirty(world: &mut World, e: Entity, b: &mut Brain, v: bool) {
+pub(super) fn set_auth_dirty(world: &mut World, e: Entity, b: &mut Brain, v: bool) {
     if !node_mut(world, e, |t| t.auth_dirty = v) {
         b.auth_dirty = v;
     }

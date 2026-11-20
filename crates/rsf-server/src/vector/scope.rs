@@ -129,7 +129,7 @@ fn entity(world: &World, id: u64) -> Option<Entity> {
     world.resource::<NetIndex>().0.get(&NetId(id)).copied().filter(|&e| world.get_entity(e).is_ok())
 }
 
-fn decode(b64: &str) -> Result<ProtoEntity, String> {
+pub(super) fn decode(b64: &str) -> Result<ProtoEntity, String> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|e| e.to_string())?;
     ProtoEntity::decode(&bytes, Limits::NONE).map_err(|e| format!("save: {e:?}"))
 }
@@ -143,6 +143,8 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
         }
     }
     let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
+    let users = records.iter().map(|r| r.autoturret.as_ref().map_or(0, |a| a.users.len()).max(r.building_privilege.as_ref().map_or(0, |b| b.users.len())));
+    crate::privilege::save::prime_name_id_pool(world, users.max().unwrap_or(0));
     // held before ServerInit, which may cache the rotation (a crane's, a ship's, the heli's)
     crate::persist::load::spawn_records(world, &records, &mut |world| {
         for n in v.pre.nodes.iter().filter(|n| n.save.is_some()) {

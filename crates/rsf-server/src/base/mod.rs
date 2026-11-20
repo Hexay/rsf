@@ -31,6 +31,7 @@ pub mod pickup;
 pub mod respawn;
 pub mod slots;
 pub mod storage;
+mod storage_vector;
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;

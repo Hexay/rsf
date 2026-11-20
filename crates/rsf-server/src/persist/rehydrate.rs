@@ -89,7 +89,8 @@ pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
 }
 
 /// port: HeldEntity.Load (`InitOwnerPlayer`) for the held entity of an item in
-/// a player's inventory: owned and holstered like a runtime one, its magazine as saved.
+/// a player's inventory (owned and holstered like a runtime one) or of a turret's gun; its
+/// magazine as saved.
 /// port: HeldEntity.PostServerLoad
 #[crate::probe::hit]
 pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
@@ -97,7 +98,10 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
         return;
     };
     let owner = world.resource::<NetIndex>().0.get(&NetId(parent.uid.0)).copied();
-    if owner.is_none_or(|o| world.get::<Player>(o).is_none()) {
+    let player = owner.is_some_and(|o| world.get::<Player>(o).is_some());
+    // a turret's gun: `ClearOwnerPlayer`, then `UpdateAttachedWeapon` parents it back (`owner`)
+    let turret = owner.is_some_and(|o| crate::deployable::ctx::is(world, o, "AutoTurret"));
+    if !player && !turret {
         return;
     }
     let info = world.resource::<Prefabs>().get(prefab(world, e)).cloned().unwrap_or_default();
@@ -116,7 +120,7 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let live = world
         .get_resource::<crate::gather::pins::SpawnPins>()
         .is_some_and(|p| p.live_save);
-    if live {
+    if live && player {
         crate::entity::holster::restore_saved_visibility(world, e);
     }
     crate::guns::magazine::server_init(world, e);

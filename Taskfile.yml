@@ -271,6 +271,10 @@ tasks:
     desc: 'Boats world check: data/scenarios/boats.txt on ours vs vanilla''s out/vectors/boats run (docs/server/VEHICLES.md § World check)'
     cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/boats/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
+  vendor:world:
+    desc: 'Boat vendor world check: data/scenarios/vehicles-vendor.txt on ours vs vanilla''s out/vectors/vehicles-vendor run (docs/server/VEHICLES.md § World check)'
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles-vendor/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
   kayak:world:
     desc: 'Kayak world check: data/scenarios/kayak.txt on ours vs vanilla''s out/vectors/kayak run (docs/server/VEHICLES.md § World check)'
     cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/kayak/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']

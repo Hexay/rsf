@@ -51,6 +51,7 @@ pub fn target_tick(world: &mut World, e: Entity, b: &mut Brain) {
             + match rig {
                 Some(r) => {
                     sentry_fire::fire_gun(world, e, r, b.aim_dir, t, visible, &mut b.misses);
+                    b.last_shot = now;
                     f64::from(sentry_fire::REFIRE)
                 }
                 None => 1.0,
@@ -90,4 +91,5 @@ pub fn target_tick(world: &mut World, e: Entity, b: &mut Brain) {
     };
     b.next_shot = now + f64::from(delay);
     b.weapon.out_of_ammo_update = true;
+    b.last_shot = now;
 }

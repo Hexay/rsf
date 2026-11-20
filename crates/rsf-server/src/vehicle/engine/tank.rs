@@ -37,6 +37,25 @@ pub(super) fn tank_changes(world: &mut World, e: Entity, tank: Option<Entity>, v
     changed
 }
 
+/// port: EntityFuelSystem.AddFuel — `AddItem(allowedItem, amount)` into the tank; the tank's
+/// fuel total after, `None` without a tank.
+#[crate::probe::hit]
+pub fn add_fuel(world: &mut World, v: Entity, amount: i32) -> Option<i32> {
+    use crate::loot::LootInventory;
+    let tank = crate::vehicle::loot::fuel_storage(world, v)?;
+    fuel_added(world, v);
+    let name = crate::vehicle::prefab(world, tank).and_then(|i| i.fields.base.storage_allowed_items.first().cloned())?;
+    let id = world.resource::<crate::truth::ItemDefinitions>().by_name(&name)?.itemid;
+    let mut c = world.get::<LootInventory>(tank)?.0.clone();
+    if let Some(item) = crate::item_create::create(world, id, amount) {
+        let _ = crate::loot::move_to(world, &mut c, item);
+    }
+    let total: i32 = c.items.iter().filter(|i| i.itemid == id).map(|i| i.amount).sum();
+    world.entity_mut(tank).insert(LootInventory(c));
+    fuel_added(world, v);
+    Some(total)
+}
+
 /// The tank's `onItemAddedRemoved` now (an item just added): the model's next `HasFuel` re-checks.
 pub fn fuel_added(world: &mut World, e: Entity) {
     with_engine(world, e, |_, _| ());
