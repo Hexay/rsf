@@ -1,4 +1,4 @@
-# Stick bones load (S2/S3 as data/vectors/server/stickbones/known.txt): the loaded C4's world pose goes through its
+# Stick bones load (S3 as data/vectors/server/stickbones/known.txt): the loaded C4's world pose goes through its
 # saved bone's pose before the re-stick makes it root-local.
-TimedExplosive.PostServerLoad server-stickbones-load#0 # S2 (the wood door's hinge bone: rest pose 1.1° off the closed animator's)
-TimedExplosive.PostServerLoad server-stickbones-load#1 # S3: local rot.x 3 ulps off through the garage bone frame (children::parenting) not traced
+TimedExplosive.PostServerLoad server-stickbones-load#0 # S3: local rot.x 2 ulps through the hinge bone frame
+TimedExplosive.PostServerLoad server-stickbones-load#1 # S3: local rot.x 3 ulps through the garage bone frame

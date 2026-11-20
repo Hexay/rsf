@@ -240,3 +240,18 @@ project: the partition solver, a group allocator and a subscription path beside 
 - Test: base_door_groups `a_target_posed_part_follows_its_on_flag`. Vector-Skip trailers (collider
   Transform state, Door precedent). Regress 8 installed vs staged: identical, 8/8.
 - Gap: `movablePlayerForceTrigger` SetActive not modelled (TODO in target_colliders.rs).
+- Landed batch 144 (master 6ca67678); .targ, doorposes.json, targetposes.json installed.
+
+## Doors f: animated bone poses (fix-deploy5)
+- `door_colliders::bone_pose`: a door bone whose part has a `.door` chain for the current state
+  (closed too) sits at that chain, folded like the colliders; else bones.json's rest pose.
+  `parenting::bone_pose` uses it (unless ReparentToTargetBone redirects); `refresh_bone_poses`
+  re-reads stuck children's `BonePose` after a door state change (after ReparentDisabledExplosives:
+  vanilla's animator moves the bones from the next frame).
+- `door_colliders::server_init`: no load pose under `SpawnPins.live_save` (a live window's doors
+  were animated live; PostServerLoad's snap is a boot effect). Needed for the open-leaf vector.
+- Vectors: new data/scenarios/stickbones-open.txt (C4 on an open wood door's hinge, close, open)
+  → data/vectors/server/stickbones-open (vanilla capture). S2 gone: stickbones #3/#22,
+  stickbones-load #0 and stickbones-open #6 are S3 (ulps); full run 720 pass, 235 known, 0 fail.
+- Test: base_door_groups `a_leaf_bone_follows_the_open_pose`. Regress 10 door entries 10/10.
+- Gap: while Busy a bone holds the target state's pose (vanilla sweeps it, the colliders' TODO).
