@@ -67,9 +67,13 @@ pub struct BitePin {
     pub userid: u64,
     pub damage: f32,
     pub damage_type: usize,
-    /// An eat's corpse position in the recording (finds a corpse spawned with another id here).
+    /// An eat's corpse position in the recording (finds a corpse spawned with another id here);
+    /// a player bite's victim position.
     #[serde(default)]
     pub pos: Option<[f32; 3]>,
+    /// With `target` 0: the victim's net id in vanilla; 0 unknown.
+    #[serde(default)]
+    pub victim: u64,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
