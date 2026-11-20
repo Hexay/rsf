@@ -96,6 +96,18 @@ Pushed f9e81d53 (landed on master, batch 70).
 - Traps queue else: ConstructionSkin.DetermineConditionalModelState / SetConditionalModel are
   building's (not traps').
 
+## Ovens (checkpoint 6)
+- ElectricOven.ServerInit (`oven_model::electric_server_init`, from `children::spawn_for`): links
+  the template IO child + SendChangedToRoot(force). Bug fixed: spawnedIo was linked lazily on the
+  first cook-model call, so a fresh furnace's snapshots/saves sent simpleUID 0.
+- ElectricOven.Load (saved simpleUID at restored ServerInit), ElectricOven.Save /
+  BaseOven.SaveVisualFood split out of BaseOven.Save (base/oven.rs).
+- Tests: tests/server/tests/base_oven_electric.rs (fixture data/electric_furnace_fixture.json,
+  filtered from truth entities/components).
+- No port fn (implicit): BaseOven.DoServerDestroy (despawn drops `Oven.queued` and splash
+  `Registered`); BaseOven.OnParentChanging (ours' splash grid reads live positions, so the
+  static/mobile re-register is moot; a static entity's stale registration position isn't modelled).
+
 ## Deferred (signs)
 - `EntityFlag_ToggleNotify` wiring (IO child flag → OnFlagToggled; FlagTogglePhotoFrame flags):
   needs a hook on the child's network update with the component's flag mask; ~1 file.
