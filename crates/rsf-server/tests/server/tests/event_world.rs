@@ -17,6 +17,9 @@ use crate::sim::Content;
 pub(super) const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
 const STEP: Duration = Duration::from_nanos(31_250_000);
 
+/// Dumped types older captures predate (tools/tap ScenarioEvents.Types gained them later).
+const NEWER_TYPES: [&str; 2] = ["HarborCraneContainerPickup", "CargoShipContainer"];
+
 /// One dump: `(type, fields after the type)` by net id.
 type Dump = BTreeMap<u64, (String, Vec<String>)>;
 
@@ -128,7 +131,11 @@ pub(super) fn world_check_cfg(log_path: &str, cfg: impl FnOnce(&mut crate::confi
         w.insert_resource(vanilla_ids(&log));
         extra(w);
     });
-    let ours: Vec<Dump> = h.sim.world_mut().remove_resource::<crate::events::dump::Dumps>().unwrap().0.iter().map(|d| d.iter().filter_map(|l| parse(l)).collect()).collect();
+    // a capture from before a type joined `events::dump::TYPES` has none of its lines
+    let types: std::collections::BTreeSet<&String> = want.iter().flat_map(|(_, d)| d.values().map(|(t, _)| t)).collect();
+    let ours: Vec<Dump> = h.sim.world_mut().remove_resource::<crate::events::dump::Dumps>().unwrap().0.iter()
+        .map(|d| d.iter().filter_map(|l| parse(l)).filter(|(_, (t, _))| types.contains(t) || !NEWER_TYPES.contains(&t.as_str())).collect())
+        .collect();
     let (mut lv, mut lo) = (Labels::default(), Labels::default());
     let (mut same, mut total) = (0, 0);
     let compared = want.iter().take_while(|(f, _)| *f <= end).count();

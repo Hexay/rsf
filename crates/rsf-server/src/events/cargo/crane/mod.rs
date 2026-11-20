@@ -284,7 +284,7 @@ pub fn check_move_queue(world: &mut World, e: Entity) {
 pub fn replenish_near(world: &mut World, middle: PVec3) {
     for c in all(world) {
         let p = crate::entity::bounds::closest_point(world, c, middle);
-        if !(crate::events::heli::flight::distance_2d(p, middle) > 150.0) {
+        if crate::events::heli::flight::distance_2d(p, middle).partial_cmp(&150.0) != Some(std::cmp::Ordering::Greater) {
             replenish(world, c);
         }
     }
