@@ -8,7 +8,7 @@ it predates most ports).
 
 ## Install at merge
 
-fix-vehicles48 (openvending): none.
+fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
 
 fix-vehicles47 (vendor): `out/truth-stage/vehicles47/conversations.json` and
 `out/truth-stage/vehicles47/vehiclespawners.json` → `out/truth/26139947/` (ConversationDump,
@@ -130,6 +130,22 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles49 comfort (2026-11-20; `metabolism/environment.rs`, `vehicle/comfort.rs`):
+  - `BasePlayer.currentComfort` = max(seat `GetComfort`, best `TriggerComfort`) + the `Comfort`
+    modifier (a fish pie's tea: 1.0 for 1200 s). deaths2-carrepel-s31: 35846's natural regen from
+    30.07 (vanilla heals 14.4 hp before the car; ours now 15.6: one more tick, see (a)).
+  - GetComfort vectors: Vector-Skip (only `RunMetabolism`'s `IsConnected` branch reaches it; det
+    scenario players have no connection).
+  - carrepel (a), open: vanilla's car front/rear trigger hits 35846 and kills 33979 at 59.737 (the
+    attack heli debris shoves the car: `GetSpeed` > 1 for one step). The pinned poses barely move
+    (cm), so ours' `GetSpeed` stays ~0 and the speed-gated trigger never turns on. PhysX boundary:
+    needs a pinned per-step speed or hurt amount (`hurt_enters` lets the enter through, not the
+    trigger's activation or the |speed| damage scale).
+  - HelicopterFlares (minicopter, scrap heli, attack heli flare storage) is unported: RefillFlares
+    (`ItemContainer.AddItem` with `LimitStack.All`, unported too), the `HasFlares` sync var,
+    `Load`, `CanBeLooted`, PlayerHelicopterWithFlares' `helicopterFlares.flareStorageID` save,
+    TryFireFlare / LaunchFlare / HeliPilotFlare. Bounded (~225 + 44 vanilla lines); AddStartingFlares
+    and `AdminFixUp` wait on it.
 - vehicles48 openvending (2026-11-20; `npc/shopkeeper.rs`, `deployable/display/vending_invisible.rs`):
   - Ported: InvisibleVendingMachine (SetAttachedNPC, Load's keeper, PlayerOpenLoot, PlayerStoppedLooting,
     CompletePendingOrder, NotifyShopkeeper, KeeperLookAt, CanBeLooted), NPCShopKeeper (NotifyEvent,

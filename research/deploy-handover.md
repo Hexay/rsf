@@ -211,6 +211,20 @@ project: the partition solver, a group allocator and a subscription path beside 
 - Loaded C4: `stick::server_init_loaded` (fuse + saved parent/bone), `explosive::save_disk` (freq).
 - Gaps: bone poses are bones.json rest poses: an open leaf's or animated slat's bone doesn't move
   (S2: local pos after a reparent onto a slat differs); a hit on body/staged-mesh placements stays
-  `closest`; a pre door mid-animation loses Busy (S1); TimedExplosive.PostServerLoad re-stick
-  (TODO in stick.rs); no regress entry sticks to a bone (needs a botfarm session).
+  `closest`; a pre door mid-animation loses Busy (S1); no regress entry sticks to a bone (needs
+  a botfarm session).
+
+## Doors e: TimedExplosive.PostServerLoad re-stick (fix-deploy3)
+- `stick::post_server_load` → `restick` per loaded stuck explosive (net id order; skipped on a
+  live window save): `DoStick(position, forward, parent, null)` → bone `closest`.
+- Vectors: data/scenarios/stickbones-load.txt boots SAVE = the stickbones det-end.sav (staged
+  beside the m2 .map: out/vectors/deploy1-stickload-save/) → data/vectors/server/stickbones-load;
+  both run, known S2 (#0 hinge) / S3 (#1 3 ulps). Watch fields added for its closure:
+  watch/explosive.rs (TimedExplosive prefab consts, truth `ExplosiveConsts`), watch/combat.rs
+  (lastDamage, lastDealtDamageTime, markAttackerHostile), entity.rs `<OwnerID>k__BackingField`;
+  statics RFManager min/maxFreq, SeismicSensor.MaxRange, World Seed/Salt/Procedural;
+  GlobalNetworkHandler.server / ResourceDepositManager._manager excluded (singleton refs).
+- DoStick vectors now run: `hadRB` is a watch field (Body.had_rb, set by `stop`); rb*/predictedBody
+  are state-excluded (exclude.txt: prefab Rigidbody constants). #3 S2 (hinge rest pose 1.1° off),
+  #5 S3 (1 ulp local rot.z). DoStick stores its LookRotation (StoredRotation) before SetParent.
 - Install: bones.json → out/truth/26139947/, colliders5.bone beside colliders5.bin.
