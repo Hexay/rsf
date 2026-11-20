@@ -45,9 +45,12 @@ const SIMULATED: &[&str] = &[
     "LootContainer",
     "JunkPile",
     "MetalDetectorSource",
-    "BaseVehicle",
-    "HalloweenDungeon",
 ];
+
+/// Entity types a population spawns in ours' fills only: like [`LIVE`], a recorded world's pins
+/// never place them and they stay `skipped_prefabs` (placing rhib.deepsea pins added 3 RHIBs and
+/// their crews to life-seconds-s2 that vanilla's window lacks).
+const FILL_ONLY: &[&str] = &["BaseVehicle", "HalloweenDungeon"];
 
 /// Entity types a population spawns only on ours' own ticks: a recorded world (`rsf.pins`) has its
 /// NPC and animal pins place them, so for it they stay `skipped_prefabs`.
@@ -129,7 +132,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers) {
         if unsimulated(SIMULATED).is_some() {
             skipped_prefabs.extend(p.prefabs.iter().map(|e| e.id));
         }
-        let bad = unsimulated(&[SIMULATED, LIVE].concat());
+        let bad = unsimulated(&[SIMULATED, LIVE, FILL_ONLY].concat());
         if let Some(t) = &bad {
             skipped.push((p.def.name.clone(), t.clone()));
         }

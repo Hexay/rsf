@@ -103,6 +103,9 @@ impl Draws {
                 self.spills += 1;
                 tracing::warn!(target: "rsf_server::rand", "spill: {site} call {} ({prev}) drawn to its end; {} draws on into call {}, so the next caller starts a call late", s.opened - 2, self.label, s.opened - 1);
             }
+            if self.label_site == site {
+                tracing::debug!(target: "subfill", "open {site} call {} for {}", s.opened - 1, self.label);
+            }
             s.labels.push(self.label.clone());
         }
         let call = s.opened - 1;
