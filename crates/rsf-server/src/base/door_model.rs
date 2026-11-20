@@ -218,6 +218,9 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     } else {
         all_or_nothing(world, e);
     }
+    if (old ^ new) & (OPEN | BUSY) != 0 {
+        super::door_reparent::reparent_disabled_explosives(world, e);
+    }
     if (old ^ new) & OPEN != 0 {
         crate::npc::navbuild::doorflags::on_door_toggled(world, e);
     }

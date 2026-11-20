@@ -2,7 +2,7 @@
 //! to the entity it hit, at the contact point facing out of the surface.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::Vec3 as PVec3;
+use rsf_physics::{ColliderRef, Vec3 as PVec3};
 
 use super::{Explosive, fields};
 use crate::building::geom::{inverse, look_rotation, mul, rot};
@@ -33,17 +33,18 @@ pub fn can_stick_to(world: &World, e: Entity, target: Entity) -> bool {
 }
 
 /// port: TimedExplosive.DoStick — onto another explosive's parent (if it has one), motion off,
-/// at `position` facing `normal` (`LookRotation(normal, up)`), parented with the `closest` bone
-/// (no models: `FindBoneID` falls back), `SetJustAttacked` on a combat parent, the stick effect.
+/// at `position` facing `normal` (`LookRotation(normal, up)`), parented on `collider`'s bone
+/// (`FindBoneID`; a MotorRowboat's `closest` parents to its root), `SetJustAttacked` on a combat
+/// parent, the stick effect.
 #[crate::probe::hit]
-pub fn do_stick(world: &mut World, e: Entity, position: PVec3, normal: PVec3, target: Entity) {
-    let (mut target, mut position) = (target, position);
+pub fn do_stick(world: &mut World, e: Entity, position: PVec3, normal: PVec3, target: Entity, collider: Option<ColliderRef>) {
+    let (mut target, mut position, mut on_parent) = (target, position, false);
     if world.get::<Explosive>(target).is_some() {
         let Some(p) = world.get::<Parented>(target).copied() else {
             return;
         };
         position = world.get::<Transform>(target).map_or(position, |t| t.position.into());
-        target = p.parent;
+        (target, on_parent) = (p.parent, true);
     }
     if let Some(mut b) = world.get_mut::<Body>(e) {
         b.stop();
@@ -57,22 +58,23 @@ pub fn do_stick(world: &mut World, e: Entity, position: PVec3, normal: PVec3, ta
     let parent_pos: PVec3 = world
         .get::<Transform>(target)
         .map_or(PVec3::ZERO, |t| t.position.into());
-    let bone = world.resource::<StringPool>().get("closest");
-    let p = Parented {
-        parent: target,
-        bone,
-        local_pos: rot(inverse(parent_rot), position - parent_pos),
-        local_rot: mul(inverse(parent_rot), world_rot),
-    };
+    let closest = world.resource::<StringPool>().get("closest");
+    // on another explosive's parent the collider is that explosive's: never one of the parent's bones
+    let bone = crate::children::bone_id::find_bone_id(world, target, collider.filter(|_| !on_parent));
     let rotation = euler_of(world_rot);
-    world.entity_mut(e).insert((
-        p,
-        Transform {
-            position: position.into(),
-            rotation: rotation.into(),
-        },
-        NetworkDirty,
-    ));
+    if bone != closest {
+        world.entity_mut(e).insert(Transform { position: position.into(), rotation: rotation.into() });
+        crate::children::parenting::set_parent(world, e, Some(target), bone, true, false);
+    } else {
+        let bone = if collider.is_some() && is(world, target, "MotorRowboat") { 0 } else { closest };
+        let p = Parented {
+            parent: target,
+            bone,
+            local_pos: rot(inverse(parent_rot), position - parent_pos),
+            local_rot: mul(inverse(parent_rot), world_rot),
+        };
+        world.entity_mut(e).insert((p, Transform { position: position.into(), rotation: rotation.into() }, NetworkDirty));
+    }
     crate::entity::colliders::move_colliders(world, e);
     if world.get::<crate::combat::hurt::Combat>(target).is_some() {
         crate::combat::hurt::set_just_attacked(world, target);
@@ -97,7 +99,7 @@ pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: 
         && world.get::<Parented>(e).is_none()
         && let Some(t) = target.filter(|&t| can_stick_to(world, e, t))
     {
-        do_stick(world, e, h.point, h.normal, t);
+        do_stick(world, e, h.point, h.normal, t, Some(h.collider));
     }
     let now = world.resource::<crate::sim::SimTime>().seconds();
     if f.explode_on_contact {

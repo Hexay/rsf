@@ -84,7 +84,7 @@ namespace Rsf.Truth
             snap?.Invoke(d, new object[] { true });
         }
 
-        private static SortedDictionary<string, object> Collider(Transform root, Collider c)
+        internal static SortedDictionary<string, object> Collider(Transform root, Collider c)
         {
             var r = Out.Obj();
             r["path"] = PathOf(root, c.transform);

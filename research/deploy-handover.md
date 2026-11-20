@@ -166,3 +166,16 @@ project: the partition solver, a group allocator and a subscription path beside 
   (Spawn before Load on load). ExactArrayPool.cs (exact sizes). NetworkWriteEx.cs (WriteObject
   encodings); Facepunch.Network NetWrite.cs:232-400, NetRead.cs:151-393.
 - SkullTrophy.cs:44-62 (network-only names), Item.cs:437 (GetName).
+
+## Doors d: stick bones + ReparentDisabledExplosives (fix-deploy2)
+- truth bones.json (BoneDump.cs) gains per-bone colliders (DoorPoseDump keys) + Door
+  closedRoot/busyRoot; staged out/truth-stage/deploy1/bones/. `physics:bake --bones` → `.bone`
+  (RSFBON01, library/part_bones.rs). Staged bake out/physics-stage/deploy2/26139947 = installed
+  files + colliders5.bone (.bin/.trig/.root cmp-identical; .door copied from installed).
+- Server: children::bone_id (hit collider → bone part by equal AABB), DoStick parents on it via
+  parenting::set_parent; base::door_reparent on Open|Busy changes (only the 3 garage doors have
+  root bones). Test: base_door_groups `a_hit_collider_names_its_bone`.
+- Regress 10 (explosive/door entries): identical installed vs staged, 10/10 (none sticks to a bone).
+- Gaps: bone poses are bones.json rest poses (a leaf's open pose doesn't move its bone); a hit
+  on body/staged-mesh placements stays `closest`; no vanilla vectors (no stick scenario command).
+- Install: bones.json → out/truth/26139947/, colliders5.bone beside colliders5.bin.

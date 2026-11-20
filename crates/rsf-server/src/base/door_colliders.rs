@@ -40,6 +40,11 @@ fn pose_state(g: &DoorGroups, flags: i32) -> DoorState {
 /// a sidecar entry.
 #[crate::probe::hit(vector = skip("GameObject.SetActive: collider state, not entity state"))]
 pub fn parts(world: &World, e: Entity, lib: &ColliderLibrary) -> Option<Vec<Part>> {
+    Some(indexed_parts(world, e, lib)?.into_iter().map(|(_, p)| p).collect())
+}
+
+/// [`parts`] with each part's index into the prefab's.
+pub fn indexed_parts(world: &World, e: Entity, lib: &ColliderLibrary) -> Option<Vec<(u32, Part)>> {
     let g = groups(world, e, lib)?;
     let all = lib.prefab(world.get::<Networkable>(e)?.prefab_id).unwrap_or_default();
     let f = flags::get(world, e);
@@ -49,5 +54,5 @@ pub fn parts(world: &World, e: Entity, lib: &ColliderLibrary) -> Option<Vec<Part
         Some(chain) => Part { chain: chain.to_vec(), ..p.clone() },
         None => p.clone(),
     };
-    Some(all.iter().enumerate().filter(|(i, _)| active(*i as u32)).map(|(i, p)| posed(i as u32, p)).collect())
+    Some(all.iter().enumerate().filter(|(i, _)| active(*i as u32)).map(|(i, p)| (i as u32, posed(i as u32, p))).collect())
 }

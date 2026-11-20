@@ -1,10 +1,10 @@
 //! A library on disk: `colliders5.bin` (`codec`) and its sidecars, `.bv4` (`mesh::bv4`),
-//! `.trig` (`codec_triggers`), `.root` (`roots`) and `.door` (`door_groups`).
+//! `.trig` (`codec_triggers`), `.root` (`roots`), `.door` (`door_groups`) and `.bone` (`part_bones`).
 
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::{ColliderLibrary, codec, codec_triggers, door_groups, roots};
+use super::{ColliderLibrary, codec, codec_triggers, door_groups, part_bones, roots};
 
 impl ColliderLibrary {
     /// Also attaches PhysX's cooked mesh trees from the `.bv4` sidecar beside it when present
@@ -44,6 +44,13 @@ impl ColliderLibrary {
             }
             lib.doors = doors;
         }
+        if let Ok(bytes) = std::fs::read(Self::bones_path(path)) {
+            let (build, bones) = part_bones::decode(&bytes)?;
+            if build != lib.build {
+                return Err(codec::bad(&format!("bone sidecar is build {build}, colliders {}", lib.build)));
+            }
+            lib.bones = bones;
+        }
         Ok(lib)
     }
 
@@ -70,6 +77,9 @@ impl ColliderLibrary {
         }
         if !self.doors.is_empty() {
             std::fs::write(Self::doors_path(path), door_groups::encode(&self.build, &self.doors))?;
+        }
+        if !self.bones.is_empty() {
+            std::fs::write(Self::bones_path(path), part_bones::encode(&self.build, &self.bones))?;
         }
         Ok(())
     }

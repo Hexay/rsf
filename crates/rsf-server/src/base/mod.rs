@@ -10,6 +10,7 @@ pub mod defs;
 pub mod deployer;
 pub mod door;
 pub mod door_colliders;
+pub mod door_reparent;
 pub mod door_model;
 pub mod door_scenario;
 pub mod firework;

@@ -214,7 +214,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         } else {
             report.with_colliders += 1;
             prefabs.insert(*id, parts);
-            if input.door_poses.is_some() {
+            if input.door_poses.is_some() || input.bones.is_some() {
                 door_keys.insert(*id, part_keys);
             }
         }
@@ -225,7 +225,16 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     if let Some(text) = &input.door_poses {
         (report.door_poses, report.door_pairs) = super::door_poses::attach(&mut doors, &prefabs, &door_keys, text)?;
     }
+    let bones = match &input.bones {
+        Some(text) => {
+            let (bones, pairs) = super::part_bones::attach(&prefabs, &door_keys, text)?;
+            (report.bones, report.bone_pairs) = (bones.len(), pairs);
+            bones
+        }
+        None => HashMap::new(),
+    };
     let mut lib = ColliderLibrary::new(input.build.clone(), prefabs, meshes);
+    lib.bones = bones;
     lib.stages = stages;
     lib.ignores = ignores;
     lib.doors = doors;

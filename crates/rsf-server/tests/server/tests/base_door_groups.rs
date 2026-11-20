@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use rsf_physics::library::{DoorGroups, DoorPose, DoorState, Part, PartShape, Trs};
+use rsf_physics::library::{BUSY_ROOT, CLOSED_ROOT, DoorGroups, DoorPose, DoorState, Part, PartBones, PartShape, Trs};
 use rsf_physics::{Geom, quat, v3};
 
 use super::base_harness::*;
@@ -16,6 +16,9 @@ use crate::base::door::{RPC_CLOSE_DOOR, RPC_OPEN_DOOR};
 use crate::base::flags::{BUSY, OPEN};
 use crate::entity::colliders::EntityColliders;
 use crate::physics::Physics;
+
+const LEAF_BONE: u32 = 0x7100_0101;
+const SLAT_BONE: u32 = 0x7100_0102;
 
 /// The busy root's slat: 0.2 m tall, told apart from the fixture's 2.2 m leaf (the closed root).
 fn slat() -> Part {
@@ -37,6 +40,7 @@ fn grouped_builder(slatted: bool) -> Builder {
         let leaf = lib.prefab(DOOR).unwrap()[0].clone();
         lib.insert_prefab(DOOR, vec![leaf, slat()]);
         lib.set_door_groups(DOOR, DoorGroups { closed: vec![0], busy: vec![1], ..Default::default() });
+        lib.set_bones(DOOR, PartBones { parts: vec![(0, LEAF_BONE), (1, SLAT_BONE)], roots: vec![(LEAF_BONE, CLOSED_ROOT), (SLAT_BONE, BUSY_ROOT)] });
     } else {
         lib.set_door_groups(DOOR, DoorGroups { poses: vec![swung()], ..Default::default() });
     }
@@ -110,4 +114,19 @@ fn a_grouped_door_swaps_its_closed_leaf_for_its_busy_slat_while_it_swings() {
     advance(&mut b, 600);
     assert_eq!(world_flags(&b, id) & (OPEN | BUSY), 0);
     assert_eq!(heights(&b, id), vec![22], "closed again");
+}
+
+/// FindBoneID: the hit collider's part's bone (`.bone` sidecar), the leaf's shut, the slat's busy.
+#[test]
+fn a_hit_collider_names_its_bone() {
+    let (mut b, id) = hung(true);
+    let bone = |b: &Builder| {
+        let w = b.h.sim.world();
+        let e = entity(b, id).unwrap();
+        let h = w.get::<EntityColliders>(e).unwrap().0[0];
+        crate::children::bone_id::find_bone_id(w, e, Some(rsf_physics::ColliderRef::Dynamic(h)))
+    };
+    assert_eq!(bone(&b), LEAF_BONE, "closed: the leaf");
+    rpc(&mut b, id, RPC_OPEN_DOOR, Vec::new());
+    assert_eq!(bone(&b), SLAT_BONE, "opening: the slat");
 }
