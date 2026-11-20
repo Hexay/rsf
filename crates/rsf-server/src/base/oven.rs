@@ -23,7 +23,8 @@ const CONTAINER_LOCKED: (&str, &str) = ("error_containerlocked", "Container lock
 
 /// An oven's state beside its container: cook-queue membership, the two `TimeSince` stamps,
 /// visual food, ElectricOven's IO child, and the items `Item.Remove` queued (at their
-/// `itemList` index) until the heartbeat's DoRemoves.
+/// `itemList` index) until the heartbeat's DoRemoves. Despawn drops it and `Registered`
+/// (BaseOven.DoServerDestroy's `cookQueue` / SplashableGrid removal).
 #[derive(Component, Debug, Clone, Default, PartialEq)]
 pub struct Oven {
     pub queued: bool,
@@ -137,6 +138,7 @@ pub fn server_init(world: &mut World, e: Entity, restored: bool) {
         }
         return;
     }
+    electric_load(world, e);
     with_model(world, e, |env, o| {
         if ovens::automatically_start_cooking(env, o) {
             ovens::update_auto_state(env, o);
@@ -147,31 +149,50 @@ pub fn server_init(world: &mut World, e: Entity, restored: bool) {
     });
 }
 
-/// port: BaseOven.Save (`baseOven {cookSpeed, cookingItems}` for the network only) +
-/// ElectricOven.Save (`simpleUID` = its IO child, disk too).
+/// port: BaseOven.Save — `baseOven {cookSpeed, cookingItems}` for the network only.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, for_disk: bool, msg: &mut ProtoEntity) {
     let Some(s) = world.get::<Oven>(e) else { return };
     if super::oven_model::kind(world, e) == ovens::Kind::Electric {
-        msg.simple_uid = Some(Box::new(SimpleUID { uid: NetworkableId(s.spawned_io) }));
+        electric_save(s, msg);
     }
     if for_disk {
         msg.base_oven = None;
         return;
     }
     let Some(f) = fields(world, e) else { return };
-    let cooking_items = if f.visual_food {
-        s.cooking_items
-            .iter()
-            .map(|c| BaseOvenCookingItem {
-                item_id: c.itemid,
-                slot_index: c.slot_index,
-                initial_stack_size: c.initial_stack,
-                cooking_progress: c.progress,
-            })
-            .collect()
-    } else {
-        Vec::new()
-    };
+    let cooking_items = if f.visual_food { save_visual_food(s) } else { Vec::new() };
     msg.base_oven = Some(Box::new(ProtoOven { cook_speed: f.smelt_speed as f32, cooking_items }));
+}
+
+/// port: BaseOven.SaveVisualFood
+#[crate::probe::hit]
+fn save_visual_food(s: &Oven) -> Vec<BaseOvenCookingItem> {
+    s.cooking_items
+        .iter()
+        .map(|c| BaseOvenCookingItem {
+            item_id: c.itemid,
+            slot_index: c.slot_index,
+            initial_stack_size: c.initial_stack,
+            cooking_progress: c.progress,
+        })
+        .collect()
+}
+
+/// port: ElectricOven.Save — `simpleUID` = its IO child, disk too.
+#[crate::probe::hit]
+fn electric_save(s: &Oven, msg: &mut ProtoEntity) {
+    msg.simple_uid = Some(Box::new(SimpleUID { uid: NetworkableId(s.spawned_io) }));
+}
+
+/// port: ElectricOven.Load — the saved `simpleUID`.
+#[crate::probe::hit]
+fn electric_load(world: &mut World, e: Entity) {
+    if super::oven_model::kind(world, e) != ovens::Kind::Electric {
+        return;
+    }
+    let uid = world.get::<crate::persist::load::SavedRecord>(e).and_then(|r| r.0.simple_uid.as_ref().map(|u| u.uid.0));
+    if let (Some(uid), Some(mut s)) = (uid, world.get_mut::<Oven>(e)) {
+        s.spawned_io = uid;
+    }
 }

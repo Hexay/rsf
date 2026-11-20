@@ -1,21 +1,153 @@
 # Vector FAILs with an explained cause not fixed yet: `<fn> <src> # why` (tests/vectors.rs prints
-# them as KNOWN; they still count as fails for `porttags select --vectors`). research/harness-handover.md.
+# them as KNOWN; they still count as fails for `porttags select --vectors`). research/harness-handover.md,
+# research/harness3-handover.md (heli).
 AutoTurret.IdleTick server-turrets#1 # targetAimDir 2 ulps off with the recorded transform.rotation held (w < 0); forward/LookRotation/AngleAxis chain (math/unity/native.rs) not traced
 BaseCombatEntity.DoRepair server-repair#2 # scenario: `rsf.call fd SetGrade Stone` skips UpdateSkin, so vanilla's live model stays the twig 0; loading the save (ours, and vanilla's Load(fromDisk)) recomputes 15
 BaseCombatEntity.DoRepair server-repair#15 # as #2
 BaseCombatEntity.DoRepair server-repair#17 # as #2
 BaseCombatEntity.DoRepair server-repair#19 # as #2
+# Heli, cause H1 (bench): the restored heli's save lacks group 2 (global broadcast) and helicopter.spotlightVec (not loaded from the pre save)
+PatrolHelicopterAI.AtDestination patrolheli-guns#23 # H1
+PatrolHelicopterAI.AtDestination patrolheli-guns#26935 # H1
+PatrolHelicopterAI.AtDestination patrolheli-guns#302 # H1
+PatrolHelicopterAI.AtDestination patrolheli-guns#41 # H1
+PatrolHelicopterAI.GetThrottleForDistance patrolheli-guns#26459 # H1
+PatrolHelicopterAI.GetThrottleForDistance patrolheli-guns#26478 # H1
+PatrolHelicopterAI.GetThrottleForDistance patrolheli-guns#26941 # H1
+PatrolHelicopterAI.GetThrottleForDistance patrolheli-guns#286 # H1
+PatrolHelicopterAI.GetThrottleForDistance patrolheli-guns#287 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#26939 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#284 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#28528 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#28587 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#28628 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#28723 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#28926 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30137 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30214 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30309 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30422 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30535 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30648 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30761 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#30892 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#31005 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#31136 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#31248 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#327 # H1
+PatrolHelicopterAI.GetYawRotationTo patrolheli-guns#33022 # H1
+PatrolHelicopterAI.IsInNoGoZone patrolheli-guns#288 # H1
+PatrolHelicopterAI.SetIdealRotation patrolheli-guns#26940 # H1
+PatrolHelicopterAI.SetIdealRotation patrolheli-guns#285 # H1
+PatrolHelicopterAI.UpdateRotation patrolheli-guns#14 # H1
+PatrolHelicopterAI.UpdateRotation patrolheli-guns#292 # H1
+PatrolHelicopterAI.UpdateRotation patrolheli-guns#31259 # H1
+PatrolHelicopterAI.UpdateRotation patrolheli-guns#31278 # H1
+PatrolHelicopterAI.UpdateRotation patrolheli-guns#314 # H1
+PatrolHelicopterAI.UpdateRotation patrolheli-guns#32 # H1
+PatrolHelicopterAI.UpdateRotation patrolheli-guns#7964 # H1
+PatrolHelicopterAI.UpdateRotation patrolheli-guns#8054 # H1
+PatrolHelicopterAI.UpdateRotation patrolheli-guns#9026 # H1
+PatrolHelicopterAI.UpdateRotation patrolheli-guns#9044 # H1
+PatrolHelicopterAI.UpdateSpotlight patrolheli-guns#15 # H1
+PatrolHelicopterAI.UpdateSpotlight patrolheli-guns#315 # H1
+PatrolHelicopterAI.UpdateSpotlight patrolheli-guns#33 # H1
+PatrolHelicopterAI.UpdateSpotlight patrolheli-guns#928 # H1
+# H1 on events1's ports (not ported before the merge)
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#18 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#20 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#36 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#38 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#54 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#56 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#72 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#74 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#90 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#92 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#108 # H1; also baseEntity.rot.y 1 ulp
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#110 # H1; also baseEntity.rot.y 1 ulp
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#126 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#128 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#144 # H1; also baseEntity.rot.y 1 ulp
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#146 # H1; also baseEntity.rot.y 1 ulp
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#162 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#164 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#180 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#182 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#198 # H1; also baseEntity.rot.y 1 ulp
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#200 # H1; also baseEntity.rot.y 1 ulp
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#216 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#218 # H1
+AIHelicopterAnimation.UpdateLastPosition patrolheli-guns#22 # H1
+AIHelicopterAnimation.UpdateLastPosition patrolheli-guns#40 # H1
+HelicopterTurret.HasTarget patrolheli-guns#25 # H1
+HelicopterTurret.HasTarget patrolheli-guns#26 # H1
+HelicopterTurret.HasTarget patrolheli-guns#914 # H1
+HelicopterTurret.HasTarget patrolheli-guns#919 # H1
+HelicopterTurret.HasTarget patrolheli-guns#1873 # H1
+HelicopterTurret.HasTarget patrolheli-guns#1874 # H1
+PatrolHelicopterAI.ClearAimTarget patrolheli-guns#26937 # H1
+PatrolHelicopterAI.ClearAimTarget patrolheli-guns#28526 # H1
+# H1 first; behind it TurretThink's visibility/fire traces need the bench's colliders (H4)
+HelicopterTurret.TurretThink patrolheli-guns#1637 # H1, then H4
+HelicopterTurret.TurretThink patrolheli-guns#1710 # H1, then H4
+HelicopterTurret.TurretThink patrolheli-guns#1872 # H1, then H4
+HelicopterTurret.TurretThink patrolheli-guns#1875 # H1, then H4
+HelicopterTurret.TurretThink patrolheli-guns#24 # H1, then H4
+HelicopterTurret.TurretThink patrolheli-guns#27 # H1, then H4
+HelicopterTurret.TurretThink patrolheli-guns#918 # H1, then H4
+HelicopterTurret.TurretThink patrolheli-guns#991 # H1, then H4
+# H2 (bench): the restored heli's pos.y is off before the call (vanilla 0.0157, ours 1.5e-5)
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#12 # H2
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#15504 # H2
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#15522 # H2
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#17736 # H2
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#17754 # H2
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#19140 # H2
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#19158 # H2
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#22056 # H2
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#22074 # H2
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#22308 # H2
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#22326 # H2
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#22650 # H2
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#22668 # H2
+PatrolHelicopterAI.MoveToDestination patrolheli-guns#30 # H2
+# H3 (harness): a traced callee with a component `this` (GetYawRotationTo) records no ent on ours (vanilla 3572)
+PatrolHelicopterAI.SetTargetDestination patrolheli-guns#1 # H3
+PatrolHelicopterAI.SetTargetDestination patrolheli-guns#26938 # H3
+PatrolHelicopterAI.SetTargetDestination patrolheli-guns#283 # H3
+PatrolHelicopterAI.SetTargetDestination patrolheli-guns#28586 # H3
+PatrolHelicopterAI.SetTargetDestination patrolheli-guns#28627 # H3
+PatrolHelicopterAI.SetTargetDestination patrolheli-guns#30136 # H3
+PatrolHelicopterAI.SetTargetDestination patrolheli-guns#30213 # H3
+PatrolHelicopterAI.SetTargetDestination patrolheli-guns#326 # H3
+PatrolHelicopterAI.SetTargetDestination patrolheli-guns#33021 # H3
+PatrolHelicopterAI.SetTargetDestination patrolheli-guns#8 # H3
+# H4 (bench): vector/mod.rs drops the loaded colliders (content.physics = None): no terrain/obstacle push, no traces
+PatrolHelicopterAI.TerrainPushback patrolheli-guns#13 # H4
+PatrolHelicopterAI.TerrainPushback patrolheli-guns#31 # H4
+PatrolHelicopterAI.TerrainPushback patrolheli-guns#7207 # H4
+PatrolHelicopterAI.TerrainPushback patrolheli-guns#7225 # H4
+# H5 (port split): ours' UpdateAnimation fn still ends in update_last_position (lastPosition moves); vanilla's caller runs it
+AIHelicopterAnimation.UpdateAnimation patrolheli-guns#10216 # H5
+AIHelicopterAnimation.UpdateAnimation patrolheli-guns#10810 # H5
+AIHelicopterAnimation.UpdateAnimation patrolheli-guns#16 # H5
+AIHelicopterAnimation.UpdateAnimation patrolheli-guns#20746 # H5
+AIHelicopterAnimation.UpdateAnimation patrolheli-guns#20764 # H5
+AIHelicopterAnimation.UpdateAnimation patrolheli-guns#21250 # H5
+AIHelicopterAnimation.UpdateAnimation patrolheli-guns#21268 # H5
+AIHelicopterAnimation.UpdateAnimation patrolheli-guns#34 # H5
 BaseNetworkableEx.IsValid sentry-target#6231 # the map's sentry 1036 (not IsValid): vanilla's live save has no container UID (open: ContainerIOEntity gives one), and rcEntity.password is the pooled RCEntity's residue
 BaseNetworkableEx.IsValid sentry-target#6232 # as #6231
 BaseNetworkableEx.IsValid sentry-target#6233 # as #6231
 BaseNetworkableEx.IsValid cap-turret-target#6231 # as sentry-target#6231
 BaseNetworkableEx.IsValid cap-turret-target#6232 # as sentry-target#6231
 BaseNetworkableEx.IsValid cap-turret-target#6233 # as sentry-target#6231
+BaseVehicle.AnyMounted server-vehicles-base#2 # recorded inside RidableHorse.ServerInit (t 0) before its closing EquipmentUpdate (storage still 48); the bench runs the whole ServerInit
+BaseVehicle.AnyMounted server-vehicles-base#5 # as #2
 BaseVehicle.AnyMounted server-vehicles-base#252532 # save round-trip, not the call: our TrainCar load re-places the train on its track (pos, rot.z) unlike vanilla's
 BaseVehicle.IsMoving server-vehicles-base#252586 # save round-trip, not the call: our TrainCar load re-derives baseTrain.time (track distance) 1/32 off
 BaseVehicle.IsMoving server-vehicles-base#252587 # as #252586
-BaseVehicle.OnlyOwnerAccessible server-vehicles-base#777 # save round-trip, not the call: RidableHorse.EquipmentUpdate (storage capacity = equipment's additionalInventorySlots) not ported, ours keeps 48
-BaseVehicle.OnlyOwnerAccessible server-vehicles-base#780 # as #777
 CargoPlane.Initialize cap-airdrop#0 # the bench's ServerInit already ran Initialize, so the call sees its dropPosition (not recorded) instead of zero and skips RandomDropPosition
 CargoPlane.Initialize cap-airdrop#46 # as #0
 LootContainer.GenerateScrap cap-airdrop#2 # a pre item's heldEntity 3637 is no recorded node, so the bench's uid counter hands it out again; vanilla's skipped it (scrap 3638)

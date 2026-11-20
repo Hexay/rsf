@@ -5,6 +5,7 @@
 fn = "CCTV_RC.SetLookingAtPoint"
 save = true
 clock = true
-state = ["pitchClamp", "yawClamp"]
+ret = true
+state = ["pitchAmount", "pitchClamp", "transform.rotation", "yawAmount", "yawClamp"]
 cap = 200
 

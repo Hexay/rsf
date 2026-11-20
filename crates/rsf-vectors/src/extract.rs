@@ -108,17 +108,21 @@ fn diff(pre: &Snap, post: Snap) -> Snap {
         .nodes
         .into_iter()
         .filter_map(|n| {
-            let Some(old) = n.id.and_then(|id| pre.node(id)) else { return Some(n) };
+            let old = match n.part() {
+                Some((host, at)) => pre.part(host, at),
+                None => n.id.and_then(|id| pre.node(id)),
+            };
+            let Some(old) = old else { return Some(n) };
             let v: Map<String, Value> = n.v.into_iter().filter(|(k, val)| old.v.get(k) != Some(val)).collect();
             let inv = if n.inv != old.inv { n.inv } else { None };
             let save = if n.save != old.save { n.save } else { None };
             let keep = !v.is_empty() || inv.is_some() || save.is_some() || n.destroyed;
-            keep.then_some(Node { id: n.id, ty: n.ty, v, inv, save, destroyed: n.destroyed })
+            keep.then_some(Node { v, inv, save, ..n })
         })
         .collect();
     let s = post.s.into_iter().filter(|(k, val)| pre.s.get(k) != Some(val)).collect();
     let rng = if post.rng != pre.rng { post.rng } else { None };
-    Snap { nodes, s, clk: None, rrt: None, rng }
+    Snap { nodes, s, clk: None, rrt: None, rng, dt: None }
 }
 
 /// The outcome's shape: `this` type, what changed (positions, not values), return value, callees.

@@ -4,10 +4,12 @@
 //! shuffled orders and fails when any outcome differs (state leaking between vectors).
 //! `RSF_VECTORS_ALL=1` prints every vector's outcome. `RSF_VECTORS_STATUS=<file>` writes the
 //! per-fn counts there (fixgate → `porttags select --vectors`). Fails listed in
-//! `data/vectors/server/known.txt` are reported, not failed.
+//! `data/vectors/server/known.txt` are reported, not failed. No bench (truth, map or colliders
+//! missing) fails the test unless `RSF_VECTORS_ALLOW_NO_TRUTH=1`.
 #![allow(clippy::unwrap_used)]
 
 use std::collections::BTreeMap;
+use std::io::Write as _;
 
 use rsf_server::vector::ServerPort;
 use rsf_vectors::check::{Outcome, load_dir, run_all};
@@ -52,6 +54,11 @@ fn server_vectors() {
     let started = std::time::Instant::now();
     let port = ServerPort::new(&root);
     let boot = started.elapsed();
+    if let Some(why) = port.bench_error() {
+        let allowed = std::env::var_os("RSF_VECTORS_ALLOW_NO_TRUTH").is_some();
+        assert!(all.is_empty() || allowed, "{} vectors but no bench ({why}); RSF_VECTORS_ALLOW_NO_TRUTH=1 skips them", all.len());
+        println!("== NO BENCH, every vector skips: {why}");
+    }
     let seed = std::env::var("RSF_VECTORS_SHUFFLE").ok().and_then(|s| s.parse::<u64>().ok());
     if let Some(s) = seed {
         shuffle(&mut all, s.max(1));
@@ -72,14 +79,24 @@ fn server_vectors() {
         assert!(moved.is_empty(), "outcomes differ between shuffled runs (leak): {moved:?}");
     }
     let known = known(&root);
-    let mut unknown = Vec::new();
+    let (mut unknown, mut pass, mut skip, mut kn) = (Vec::new(), 0, 0, 0);
     for (k, o) in &rep.outcomes {
         match (o, known.get(k)) {
-            (Outcome::Fail(_), Some(why)) => println!("KNOWN {k}: {why}"),
+            (Outcome::Fail(_), Some(why)) => {
+                kn += 1;
+                println!("KNOWN {k}: {why}");
+            }
             (Outcome::Fail(_), None) => unknown.push(k),
-            (Outcome::Pass, Some(_)) => println!("known.txt: {k} no longer fails: drop it"),
-            _ => {}
+            (Outcome::Pass, known) => {
+                pass += 1;
+                if known.is_some() {
+                    println!("known.txt: {k} no longer fails: drop it");
+                }
+            }
+            (Outcome::Skip(_), _) => skip += 1,
         }
     }
+    // std::io::stderr() bypasses libtest's capture: the summary shows without --nocapture
+    _ = writeln!(std::io::stderr(), "vectors: {pass} pass, {kn} known, {skip} skip, {} fail", unknown.len());
     assert!(unknown.is_empty(), "vector failures: {unknown:?}");
 }

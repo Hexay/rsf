@@ -131,6 +131,21 @@ pub fn with_model<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv,
     Some(r)
 }
 
+/// port: ElectricOven.ServerInit — fresh only (`children::spawn_for`): SpawnIOEnt's child is the
+/// template's, linked, then `SendChangedToRoot(forceUpdate: true)`. A restored one keeps its
+/// saved uid ([`super::oven::server_init`]).
+#[crate::probe::hit]
+pub fn electric_server_init(world: &mut World, e: Entity) {
+    if kind(world, e) != Kind::Electric || world.get::<Oven>(e).is_none_or(|s| s.spawned_io != 0) {
+        return;
+    }
+    link_io(world, e);
+    let io = world.get::<Oven>(e).map_or(0, |s| s.spawned_io);
+    if let Some(id) = entity_of(world, io).and_then(|c| crate::io::node_id(world, c)) {
+        crate::io::with_io(world, |io| rsf_io::base::send_changed_to_root(io, id, true));
+    }
+}
+
 /// port: ElectricOven.SpawnIOEnt's `spawnedIo` — the `ElectricFurnaceIO` child, once it exists.
 #[crate::probe::hit]
 fn link_io(world: &mut World, e: Entity) {
