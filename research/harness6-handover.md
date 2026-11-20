@@ -72,5 +72,9 @@ Kill vectors (scratchpad kills list; `"destroyed":true` in the new data):
    `Port::ignored`-style callee filter.
 4. Remove clone /srv/agents/work/rust-builds/26139947-harness6 when no recapture is pending.
 
+Gate at 686c7d87: vectors `617 pass, 171 known, 173 skip, 0 fail` plain and `RSF_VECTORS_SHUFFLE=7`
+(out/harness6/t4*.log); clippy 13-package set clean; porttags lint 0 missing; `--test server` 590
+pass. fix-harness5 not on master at push: merge origin/master once it lands. Clone removed.
+
 Live code touched: autoturret Brain (`last_shot`, `gun_yaw_ls` stored only), `vector = skip` attrs.
 No regress run yet (behaviour unchanged except the new write-only `last_shot`).
