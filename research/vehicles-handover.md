@@ -171,6 +171,22 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
   - Tools: ab.sh (fresh A/B, copied run dirs), groups.py `--type EntityPosition` (wire stamps vs
     tap: unchanged ≤20 ms), `replay probes --fn` on both probe.jsonl, raw `Entities` grep by
     uid varint. Missing: a report line naming which entity an `update(target)` diff is.
+  - Goal 2, porting (`task port:queue -- vehicles --ready`, callees first). Checkpoint 1
+    (5bee56c7): `vehicle/base_vehicle.rs` holds BaseVehicle's own state ports; each replaced
+    ours' copies (see the commit). Behaviour changes: AnyMounted reads `InUse` (horse
+    UpdateClients, engine env, track_pins); GetDriver walks a car's module seats; hurt triggers'
+    initiator is GetPlayerDamageInitiator (driver, else the oldest of `recentDrivers`, cleared
+    by a 3 s late invoke per dismount); HasEntityInParents follows a player's TriggerParent
+    (shore drift). 20 vehicle entries PASS unchanged; vectors 527/0. Vector-Skip trailers on
+    every new tag (fix-harness not landed yet; `recentDrivers` needs probe state for a Queue).
+  - Oil-rig RHIBs (routed): the decision layer is already ported (`spawn_group/boat_ai/`, used
+    by `spawn_group/boat.rs` for oil-rig groups and by deep-sea). They stand still because
+    MotorRowboat's thrust acts on a buoyant rigid body (S14f, research/physx-stage14-vehicles.md);
+    ours' stuck timer then reverses where vanilla drives on. No further port without the body;
+    npc:world pins hull poses instead (VEHICLES.md § Not ported).
+  - Next in the queue: BaseVehicle.MountEligable / ClearOwnerEntry (need `creatorEntity`, not
+    tracked), ModularCar.DoDecayDamage, BaseModularVehicle.get_IsEditableNow (lift),
+    BaseMountable.AttemptDismount / DoServerDestroy, TrainCar wheel positions.
 
 - vehicles46 (branch = master + group-invoke pin; pose work on `wip-veh46-poses`, not merged):
   - Group-subscription gap (itemphys-poses-s40, conn 3 joins as 37568 at +4.99 s; vanilla
