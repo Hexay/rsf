@@ -136,6 +136,20 @@ fn an_entity_valued_field_compares_through_the_remap() {
 }
 
 #[test]
+fn a_frame_batch_cut_at_another_boundary_takes_vanillas_cut() {
+    let yaw = |t, seq, ent, y: &str| rec(t, seq, "BallistaGun.ClampYaw", Some(ent), None, json!({ "parentYaw": y }));
+    // Vanilla cuts x | y z w, ours x y z | w: two calls a window early, beyond a one-call carry.
+    let van = vec![yaw(100.4, 0, 500, "0x1"), yaw(100.6, 1, 500, "0x2"), yaw(100.65, 2, 500, "0x3"), yaw(100.7, 3, 500, "0x4")];
+    let ours = vec![yaw(1000.3, 0, 9, "0x1"), yaw(1000.35, 1, 9, "0x2"), yaw(1000.38, 2, 9, "0x3"), yaw(1000.6, 3, 9, "0x4")];
+    let d = diff(&van, &ours, &slots(), &ids, &ALL);
+    assert_eq!((d.totals.paired, d.totals.unequal), (4, 0));
+    // A real difference in the run keeps ours' cut.
+    let ours = vec![yaw(1000.3, 0, 9, "0x1"), yaw(1000.35, 1, 9, "0x2"), yaw(1000.38, 2, 9, "0x5"), yaw(1000.6, 3, 9, "0x4")];
+    let d = diff(&van, &ours, &slots(), &ids, &ALL);
+    assert!(d.totals.unequal > 0);
+}
+
+#[test]
 fn shows_floats_and_bits() {
     use crate::probe_report::show;
     assert_eq!(show(&json!("0x3f800000")), "1 (0x3f800000)");

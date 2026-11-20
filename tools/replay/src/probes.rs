@@ -200,6 +200,7 @@ pub fn diff(van: &[Rec], ours: &[Rec], slots: &[Slot], ids: &dyn Fn(usize, u64) 
         }
     }
     crate::probe_carry::carry(&vb, &mut ob, slots, ids);
+    crate::probe_resplit::resplit(&vb, &mut ob, slots, ids);
     let empty = BTreeMap::new();
     for (i, slot) in slots.iter().enumerate() {
         let (v, o) = (vb.get(&i).unwrap_or(&empty), ob.get(&i).unwrap_or(&empty));
