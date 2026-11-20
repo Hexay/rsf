@@ -219,7 +219,11 @@ project: the partition solver, a group allocator and a subscription path beside 
   live window save): `DoStick(position, forward, parent, null)` → bone `closest`.
 - Vectors: data/scenarios/stickbones-load.txt boots SAVE = the stickbones det-end.sav (staged
   beside the m2 .map: out/vectors/deploy1-stickload-save/) → data/vectors/server/stickbones-load;
-  2 vectors skip (pre `<OwnerID>k__BackingField` not settable: PostServerLoad's 51-field state).
+  both run, known S2 (#0 hinge) / S3 (#1 3 ulps). Watch fields added for its closure:
+  watch/explosive.rs (TimedExplosive prefab consts, truth `ExplosiveConsts`), watch/combat.rs
+  (lastDamage, lastDealtDamageTime, markAttackerHostile), entity.rs `<OwnerID>k__BackingField`;
+  statics RFManager min/maxFreq, SeismicSensor.MaxRange, World Seed/Salt/Procedural;
+  GlobalNetworkHandler.server / ResourceDepositManager._manager excluded (singleton refs).
 - DoStick vectors now run: `hadRB` is a watch field (Body.had_rb, set by `stop`); rb*/predictedBody
   are state-excluded (exclude.txt: prefab Rigidbody constants). #3 S2 (hinge rest pose 1.1° off),
   #5 S3 (1 ulp local rot.z). DoStick stores its LookRotation (StoredRotation) before SetParent.
