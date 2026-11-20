@@ -139,6 +139,7 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         kinetic::ROTATE_PROGRESS => io.host_invokes.push((id, kinetic::ROTATE_CHECK)),
         gearbox::DECAY_MAX_POWER_OUTPUT => gearbox::decay_max_power_output(io, id),
         gearbox::TICK_DESTROY => gearbox::tick_destroy_passthrough_item(io, id),
+        crate::tank::TICK_WATER_PRESSURE => crate::tank::tick_water_pressure(io, id),
         liquid::UPDATE_DRAIN_AMOUNT => crate::liquid_drain::update_drain_amount(io, id),
         liquid::DEDUCT_FUEL => crate::liquid_drain::deduct_fuel(io, id),
         liquid::UPDATE_PUSH_TARGETS => crate::liquid_push::update_push_liquid_targets(io, id),
@@ -187,6 +188,25 @@ pub fn run_host_invoke(io: &mut Io, env: &mut dyn Env, id: u64, method: &str) ->
         _ => return false,
     }
     true
+}
+
+/// The ServerInit (SlidingProgressDoor: Spawn) work of the classes that need nothing from the host.
+pub fn server_init(io: &mut Io, id: u64) {
+    match &io.n(id).kind {
+        Kind::Solar(_) => crate::solar::server_init(io, id),
+        Kind::Wheel(_) => crate::wheel::server_init(io, id),
+        Kind::ProgressDoor(d) if d.sliding.is_some() => kinetic::sliding_spawn(io, id),
+        Kind::Tank(_) => crate::tank::server_init(io, id),
+        _ => {}
+    }
+}
+
+/// The DoServerDestroy overrides before IOEntity's Shutdown.
+pub fn do_server_destroy(io: &mut Io, id: u64) {
+    crate::rf::do_server_destroy(io, id);
+    if let Kind::Tank(_) = io.n(id).kind {
+        crate::tank::do_server_destroy(io, id);
+    }
 }
 
 /// `ItemBasedFlowRestrictor.TickPassthroughItemDecay`: the item's condition is the host's.

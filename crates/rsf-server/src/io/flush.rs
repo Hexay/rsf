@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_io::graph::Send;
 
-use super::{IoState, biofuel, gearbox, liquid};
+use super::{IoState, biofuel, gearbox, liquid, tank};
 use crate::deployable::ctx;
 use crate::entity::net_cached::with_query;
 
@@ -22,10 +22,12 @@ pub(super) fn flush(world: &mut World, mut s: IoState) {
     let liquids = liquid::take_dirty(&mut s, &touched);
     let bio = biofuel::take_dirty(&mut s, &touched);
     let gears = gearbox::take_dirty(&mut s, &touched);
+    let tanks = tank::take_dirty(&mut s, &touched);
     world.insert_resource(s);
     liquid::write_back(world, liquids);
     biofuel::write_back(world, bio);
     gearbox::write_back(world, gears);
+    tank::write_back(world, tanks);
     for (e, new) in changed {
         let old = ctx::flags(world, e);
         ctx::set_local(world, e, new & !old, true);

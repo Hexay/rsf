@@ -1,5 +1,30 @@
 # Electricity handover (fix-io31)
 
+## io13 (branch fix-io32, worktree rf-io6), 2026-11-20
+
+- Next after the tank: RespawnableLootFridge. Build it on fix-npc56's LootContainer refresh family
+  (the invoke clock move in `loot/refresh.rs`), once that lands. Scoping:
+  - Prefab: `fridge_respawnableloot.static` (2291424085), chain RLF → Fridge → ContainerIOEntity.
+    requiresPowerToOpen, blockPlayerItemInput and initialLootSpawn are all true; refresh
+    900–1200 s; refreshesForFullRefresh 4. It is not on the bigmap, so vectors need a
+    `data/scenarios` spawn.
+  - IO part: ServerInit's Reserved10, IOStateChanged → CloseAllLooters (EndLooting, in `panel`),
+    and the CanBeLooted gate (`loot/container_io.rs` can_open).
+  - Loot cycle: ServerInit → SpawnFullLoot → RefreshLoot (full or reduced slots,
+    openedSinceFullSpawn, refreshesUntilFullSpawn) → AdvanceRefreshCycle →
+    StartLootRefreshCountdown. Save/Load carry refreshesUntilFullSpawn and openedSinceFullSpawn.
+    NoItemInput is set at ServerInit and PostServerLoad. OnStartBeingLooted sets FirstLooterId
+    and item ownership.
+  - Reuse `loot/refresh.rs`: its Countdown and `Invoke::SpawnLoot` are LootContainer's, so the
+    fridge needs its own invoke kind or a variant. Reuse `loot/fill.rs` FillLoot too. Before
+    porting RefreshLoot, check that truth loot.json holds the reduced slot set.
+  - fix-npc56 adds `loot/refresh_clock.rs`. Its `invoke_countdown(world, e, Countdown { started,
+    length, action }, delay)` runs as a one-shot handler under lockstep and as entity::invoke
+    otherwise. It also has `end_lockstep_record` and `take_start_rows`, both keyed by action, and
+    makes `refresh::Countdown` and `running` pub. The fridge adds its own action
+    "RespawnableLootFridge.OnLootRefreshElapsed" and routes it in invoke_actions and
+    schedule/invokes.
+
 ## io13 (branch fix-io16b, worktree rf-io6), 2026-11-20
 
 - SamSite targeting ported (`deployable/sam/`): ServerInit (target-type statics, rig, TargetScan

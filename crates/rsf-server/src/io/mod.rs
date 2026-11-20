@@ -29,6 +29,7 @@ pub mod spawn;
 mod splash;
 pub mod splash_targets;
 mod storage_monitor;
+mod tank;
 pub mod fog;
 pub mod neon;
 pub mod plugin_hooks;

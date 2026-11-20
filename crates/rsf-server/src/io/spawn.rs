@@ -151,7 +151,6 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     super::fuse::server_init(world, e, &mut node.kind);
     super::disk_fields::load_kind(world, e, &mut node.kind);
-    let sliding = matches!(&node.kind, Kind::ProgressDoor(d) if d.sliding.is_some());
     let mut proto = template(&fields);
     if let Some(s) = &saved {
         load(&mut node, s, &mut proto);
@@ -165,7 +164,6 @@ pub fn server_init(world: &mut World, e: Entity) {
     let start = super::liquid::seed(world, e, &mut node.kind, world.get::<SavedRecord>(e).is_some());
     let (biofuel, restored, loading) = (matches!(node.kind, Kind::Biofuel(_)), world.get::<SavedRecord>(e).is_some(), world.contains_resource::<crate::stability::LoadingSave>());
     super::biofuel::seed(world, e, &mut node.kind, restored, loading);
-    let (solar, wheel) = (matches!(node.kind, Kind::Solar(_)), matches!(node.kind, Kind::Wheel(_)));
     let windmill = if let Kind::Windmill(w) = &node.kind { Some(w.cached_height) } else { None };
     super::door::scene_target_door(world, e, &mut node.kind);
     let owners = node.outputs.iter().map(|s| s.connected).collect();
@@ -189,17 +187,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         if battery {
             io.work.get(rsf_io::workq::Which::Discharge).add(id);
         }
-        if solar {
-            rsf_io::solar::server_init(io, id);
-        }
-        if wheel {
-            rsf_io::wheel::server_init(io, id);
-        }
+        rsf_io::tick::server_init(io, id);
         if let Some(h) = windmill {
             rsf_io::windmill::server_init(io, id, h);
-        }
-        if sliding {
-            rsf_io::kinetic::sliding_spawn(io, id);
         }
         if receiver && saved.is_some() {
             rsf_io::rf::receiver_signal_update(io, id, false);
@@ -284,7 +274,7 @@ pub fn on_kill(world: &mut World, e: Entity) {
         if matches!(io.n(id).kind, Kind::AutoTurret(_)) {
             rsf_io::turret::remove_from_nearby_turrets(io, id);
         }
-        rsf_io::rf::do_server_destroy(io, id);
+        rsf_io::tick::do_server_destroy(io, id);
         rsf_io::conn::shutdown(io, id);
         io.m(id).destroyed = true;
         io.invokes.forget(id);
