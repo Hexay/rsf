@@ -123,7 +123,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     }
     ai.nav = h.nav.take().map(Excl);
     *layers = h.layers.take();
-    give_back(world, std::mem::replace(&mut h.rand, Lent(World::new())));
+    give_back(world, h.rand);
     let pose = h.parts.agent.as_ref().map_or(h.pose, |a| (a.position, a.rotation));
     let moved = h.parts.agent.is_some();
     let sends = std::mem::take(&mut h.sends);

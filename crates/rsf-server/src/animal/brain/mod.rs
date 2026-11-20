@@ -192,11 +192,11 @@ fn map<H: Into<Handles>>((f, h): (Fsm<Host>, H)) -> (Fsm<Host>, Handles) {
 /// `BasicAnimalFsm.InitShared` / `CritterAnimalFSM.InitShared` for every new animal of a known
 /// class.
 fn attach(world: &mut World, ai: &mut Ai) {
-    let fresh: Vec<Entity> = world.query_filtered::<Entity, (With<Networkable>, Without<Brain>)>().iter(world).collect();
+    let fresh: Vec<Entity> = crate::entity::net_cached::with_query::<(Entity, &Networkable), Without<Brain>, _>(world, |q, w| {
+        let prefabs = w.resource::<Prefabs>();
+        q.iter(w).filter(|(_, n)| prefabs.is_animal(n.prefab_id)).map(|(e, _)| e).collect()
+    });
     for e in fresh {
-        if !crate::animal::is(world, e) {
-            continue;
-        }
         if world.resource::<crate::config::ServerConfig>().ai.live
             && let Some(uid) = world.get::<Networkable>(e).map(|n| n.id.0)
             && class_of(world, ai, e).is_some_and(|p| live_class(&p))
