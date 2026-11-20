@@ -8,8 +8,13 @@ use super::world_frame;
 use crate::truth::Prefabs;
 
 /// `eyes.worldMountedPosition`: the seat's `EyePositionForPlayer` (zero falls through).
+/// Gotcha: a bone-parented seat (crane operator, horse, bike) falls through too: ours doesn't
+/// pose the bone, so its frame is off by metres (alloweditems-crateuid-s7: fuel loot > 3 m).
 pub(super) fn world_mounted_position(world: &World, player: Entity) -> Option<PVec3> {
     let seat = world.get::<crate::vehicle::mount::Mounted>(player)?.seat;
+    if world.get::<crate::weapons::world_object::Parented>(seat).is_some_and(|p| p.bone != 0) {
+        return None;
+    }
     let eye = eye_position_for_player(world, seat, player, Quat::IDENTITY);
     (eye != PVec3::ZERO).then_some(eye)
 }

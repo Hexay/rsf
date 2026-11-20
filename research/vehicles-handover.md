@@ -132,8 +132,11 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
   - MountPlayer's OverrideViewAngles (anchor rotation) ported; bone-hung seats (horse saddle,
     bike) skipped: ours doesn't animate the bone (vanilla horse: anchor = horse yaw + 8.17,
     upright; ours' static frame gives roll 270). Same root cause as known.txt V3.
-  - EyePositionForPlayer feeds eyes.position / worldMountedPosition (vectors vehicles-eyes).
-    Open: the AttackHeliGunnerSeat/BasicCar overrides; HandleMountedOnLoad on a disk load
+  - EyePositionForPlayer feeds eyes.position / worldMountedPosition (vectors vehicles-eyes),
+    except bone-hung seats (Parented bone != 0): those keep the old eye. Batch 110 found it:
+    alloweditems-crateuid-s7 #115 — craneoperator hangs on bone 3042214834; ours' unposed
+    frame put the eye > 3 m from the crane's fuel_storage, so PlayerLoot.Check cleared the
+    loot silently and the kill's LootableDoesntExist toast + updateloot went missing. Open: the AttackHeliGunnerSeat/BasicCar overrides; HandleMountedOnLoad on a disk load
     (known.txt V4: a Parent rider's disk save lacks ParentInfo; the loader would need to rebuild
     seat-local players). Live snapshots restore the rider from basePlayer.mounted.
   - phase-terrainslice-s1 (accepted): acquaintance weight caps at 60 (+2 per sighting), so 30
