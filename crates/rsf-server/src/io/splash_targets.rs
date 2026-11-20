@@ -36,8 +36,10 @@ pub fn post_server_load(world: &mut World) {
     }
 }
 
-/// port: BaseOven.WantsSplash, Candle.WantsSplash, DeployableSiegeExplosive.WantsSplash,
-/// SprayCanSpray.WantsSplash
+/// port: BaseOven.WantsSplash
+/// port: Candle.WantsSplash
+/// port: DeployableSiegeExplosive.WantsSplash
+/// port: SprayCanSpray.WantsSplash
 #[crate::probe::hit]
 pub fn wants(world: &World, e: Entity, class: &str, amount: i32) -> bool {
     match class {
@@ -52,8 +54,10 @@ pub fn wants(world: &World, e: Entity, class: &str, amount: i32) -> bool {
     }
 }
 
-/// port: BaseOven.DoSplash, Candle.DoSplash, DeployableSiegeExplosive.DoSplash,
-/// SprayCanSpray.DoSplash — the water used.
+/// port: BaseOven.DoSplash — the water used.
+/// port: Candle.DoSplash
+/// port: DeployableSiegeExplosive.DoSplash
+/// port: SprayCanSpray.DoSplash
 #[crate::probe::hit]
 pub fn splash(world: &mut World, e: Entity, class: &str, amount: i32) -> i32 {
     match class {

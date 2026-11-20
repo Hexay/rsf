@@ -28,26 +28,28 @@ pub fn from_config(
     cfg: &crate::config::ServerConfig,
     truth: &crate::truth::Truth,
 ) -> Result<(BuildingDefs, BlockDefs), Error> {
-    let mut placement = cfg.building.as_deref();
-    if let Some(path) = placement
-        && !path.exists()
-        && path == Path::new(crate::config::DEFAULT_BUILDING)
-    {
-        tracing::warn!(
-            "building: {} missing (task building:bake) — no construction can be placed",
-            path.display()
-        );
-        placement = None;
+    let loaded = load_quiet(cfg, truth)?;
+    log_loaded(cfg, &loaded.0);
+    Ok(loaded)
+}
+
+/// `cfg`'s placement file; `None` when the default one was never baked.
+fn placement(cfg: &crate::config::ServerConfig) -> Option<&Path> {
+    cfg.building.as_deref().filter(|p| p.exists() || *p != Path::new(crate::config::DEFAULT_BUILDING))
+}
+
+/// [`from_config`] without its log lines (`runtime::load_world` runs it beside the physics load
+/// and logs with [`log_loaded`] in order).
+pub fn load_quiet(cfg: &crate::config::ServerConfig, truth: &crate::truth::Truth) -> Result<(BuildingDefs, BlockDefs), Error> {
+    load_both(&cfg.truth, placement(cfg), truth)
+}
+
+pub fn log_loaded(cfg: &crate::config::ServerConfig, building: &BuildingDefs) {
+    match (cfg.building.as_deref(), placement(cfg)) {
+        (Some(path), None) => tracing::warn!("building: {} missing (task building:bake) — no construction can be placed", path.display()),
+        (_, Some(path)) => tracing::info!("building {}: {} constructions", path.display(), building.constructions.len()),
+        (None, None) => {}
     }
-    let (building, blocks) = load_both(&cfg.truth, placement, truth)?;
-    if let Some(path) = placement {
-        tracing::info!(
-            "building {}: {} constructions",
-            path.display(),
-            building.constructions.len()
-        );
-    }
-    Ok((building, blocks))
 }
 
 /// Both definition sets from one read of `<truth_dir>/building.json`; no constructions without

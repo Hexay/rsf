@@ -47,6 +47,8 @@ pub struct Liquid {
     pub dirty: bool,
     /// PaddlingPool (`crate::pool`).
     pub pool: bool,
+    /// LiquidContainerCrude (`crate::crude`).
+    pub crude: Option<crate::crude::Crude>,
 }
 
 impl Default for Liquid {
@@ -72,6 +74,7 @@ impl Default for Liquid {
             only_allowed: None,
             dirty: false,
             pool: false,
+            crude: None,
         }
     }
 }
@@ -104,12 +107,17 @@ pub fn count(io: &Io, id: u64) -> i32 {
     l(io, id).item.as_ref().map_or(0, |i| i.amount)
 }
 
-/// `ItemContainer.CanAcceptItem(null, item, 0)` for a liquid (`allowedContents` = Liquid on
-/// every ported container; `onlyAllowedItems`, then `ValidItems` through LiquidContainer's
-/// `canAcceptItem`).
-pub fn accepts(io: &Io, id: u64, short: &str) -> bool {
-    let x = l(io, id);
-    x.only_allowed.as_ref().is_none_or(|o| o == short) && (x.valid_items.is_empty() || x.valid_items.iter().any(|s| s == short))
+/// `ItemContainer.CanAcceptItem(null, item, 0)` for a liquid item of `amount` (`allowedContents`
+/// = Liquid on every ported container): `canAcceptItem` (LiquidContainer's `ValidItems`, or
+/// LiquidContainerCrude's), then `onlyAllowedItems`.
+pub fn accepts(io: &mut Io, id: u64, short: &str, amount: i32) -> bool {
+    let delegate = if crate::crude::is_crude(io, id) {
+        crate::crude::can_accept_item(io, id, short, amount)
+    } else {
+        let x = l(io, id);
+        x.valid_items.is_empty() || x.valid_items.iter().any(|s| s == short)
+    };
+    delegate && l(io, id).only_allowed.as_ref().is_none_or(|o| o == short)
 }
 
 /// `inventory.AddItem(def, amount)` (LimitStack.Existing, one slot): onto a stack of the same
@@ -163,10 +171,12 @@ pub fn remove_item(io: &mut Io, id: u64) {
     }
 }
 
-/// The node's own `OnItemAddedOrRemoved` (a pool's runs LiquidContainer's first).
+/// The node's own `OnItemAddedOrRemoved` (a pool's and a crude tank's run LiquidContainer's first).
 fn item_added_or_removed(io: &mut Io, id: u64, added: bool) {
     if l(io, id).pool {
         crate::pool::on_item_added_or_removed(io, id, added);
+    } else if crate::crude::is_crude(io, id) {
+        crate::crude::on_item_added_or_removed(io, id, added);
     } else {
         on_item_added_or_removed(io, id, added);
     }

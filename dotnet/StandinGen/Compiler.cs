@@ -16,7 +16,7 @@ sealed class Compiler(ExternalIndex ext, IReadOnlyList<string> extraRefs)
     static readonly CSharpCompilationOptions Options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
         .WithAllowUnsafe(true).WithOptimizationLevel(OptimizationLevel.Release)
         .WithNullableContextOptions(NullableContextOptions.Disable).WithWarningLevel(0)
-        .WithGeneralDiagnosticOption(ReportDiagnostic.Suppress).WithConcurrentBuild(true);
+        .WithGeneralDiagnosticOption(ReportDiagnostic.Suppress).WithConcurrentBuild(true).WithDeterministic(true);
 
     public CSharpCompilation? Compilation { get; private set; }
     public readonly List<string> Unresolved = [];
@@ -117,7 +117,7 @@ sealed class Compiler(ExternalIndex ext, IReadOnlyList<string> extraRefs)
         Directory.CreateDirectory(dir);
         var corlib = Compilation!.References.First(r => r.Display?.EndsWith("System.Runtime.dll") == true);
         foreach (var n in names)
-            CSharpCompilation.Create(n, [], [corlib], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+            CSharpCompilation.Create(n, [], [corlib], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary).WithDeterministic(true))
                 .Emit(Path.Combine(dir, n + ".dll"));
     }
 }

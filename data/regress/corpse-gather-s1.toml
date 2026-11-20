@@ -23,11 +23,11 @@ console = false
 "window.sav" = "39fc428f73263ab52fe0814abb6f374323ff4cf87c9e3653795d4e719f6c87c9"
 
 [expect]
-max_differ = 50
+max_differ = 44
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 374
-max_state_diffs = 440
+max_state_diffs = 416
 absent = [
     "ConsoleCommand extra destroy anchor.deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -93,10 +93,15 @@ absent = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: RPC_WantsPush: refused",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
+    "ConsoleCommand extra destroy lock.key @ -: -",
+    "rpc doimmediatedemolish missing effect lock.code.updated @ photoframe.landscape: -",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
+    "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
+    "rpc sv_requestfile missing effect lock.code.updated @ counter: -",
+    "rpc unlockwithcode missing update @ lock.code.a.pilot: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy lock.key @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateitem @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -112,7 +117,6 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc clientongamestarted @ mace.entity: -",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
-    "rpc doimmediatedemolish missing effect lock.code.updated @ photoframe.landscape: -",
     "rpc doimmediatedemolish missing rpc client_receiveteaminfo @ counter: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dosimpleupgrade missing rpc client_receiveteaminfo @ siegetower.drawbridge_01: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd extra rpc client_receiveteaminfo @ -: -",
@@ -120,12 +124,10 @@ causes = [
     "rpc moveitem missing effect electric-spotlight-reorient @ -: RPC_WantsMount: seat taken",
     "rpc moveitem missing rpc clientongamestarted @ -: AntiHack CooldownHack: T-#.#s (mace.entity)",
     "rpc requestanimalstats extra update @ cow: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
     "rpc rpc_openfuel missing rpc client_receiveteaminfo @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: -",
     "rpc rpc_pickupstart missing rpc client_receiveteaminfo @ item_drop_backpack: -",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
-    "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc rpc_wantsdismount extra rpc client_receiveteaminfo @ magnetcrane.entity: RPC_WantsPush: refused",
     "rpc rpc_wantsmount extra rpc client_receiveteaminfo @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing effect electric-spotlight-reorient @ mortar.entity: RPC_WantsMount: seat taken",
@@ -135,10 +137,8 @@ causes = [
     "rpc server_requestdata extra rpc client_receiveteaminfo @ ptz_cctv_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc sv_requestfile missing effect lock.code.updated @ counter: -",
     "rpc sv_requestfile missing rpc forceresetrotation @ spookyspeaker: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
-    "rpc unlockwithcode missing update @ lock.code.a.pilot: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 accepted = [
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 375>374",

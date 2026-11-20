@@ -30,7 +30,8 @@ pub struct Cx<'a> {
     pub replies: bool,
     pub probes: Option<&'a probe_report::Setup>,
     pub aim: &'a [crate::aim_ticks::Rec],
-    pub clocks: &'a [crate::clock_ticks::Rec],
+    /// Owned: `run` drops them once the pins are written, before the server loads (hundreds of MB).
+    pub clocks: Vec<crate::clock_ticks::Rec>,
     /// `warp::wall_offsets` of the unwarped records.
     pub wall: &'a [[f64; 2]],
 }
@@ -46,7 +47,8 @@ pub struct Selection<'a> {
 }
 
 /// Returns whether no connection diverged.
-pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: &Selection) -> Result<bool, String> {
+pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: &Selection) -> Result<bool, String> {
+    let all_clocks = std::mem::take(&mut cx.clocks);
     let save = rsf_server::world::sav::load(&cx.opts.save).map_err(|e| e.to_string())?;
     let saved: HashSet<u64> = save.entities.iter().filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0)).collect();
     let loaded = sel.save_end.map(|_| idmap::loaded_ids(&save.entities));
@@ -128,12 +130,12 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
                 crate::probe_spawns::merge(world, recs, g.origin(), base, cx.names);
             }
         }
-        crate::rand_bites::pin(&mut pins, rand, cx.clocks, g.origin());
+        crate::rand_bites::pin(&mut pins, rand, &all_clocks, g.origin());
         let save_at = end_save.as_ref().and_then(|e| e.at);
         if let Some(at) = save_at {
             crate::vehicle_tracks::mark_moving_at_save(&mut pins["vehicle_tracks"], at - g.origin());
         }
-        let clocks = crate::decay_ticks::anchor(cx.clocks, start_clocks.time, g.origin(), save_at);
+        let clocks = crate::decay_ticks::anchor(&all_clocks, start_clocks.time, g.origin(), save_at);
         let mut ct = crate::clock_ticks::clock_ticks(&clocks, g.origin());
         crate::launches::apply(&mut pins, ct.kind("launch"), &saved);
         let own: Vec<(u64, u64)> = g.members.iter().filter_map(|m| Some((m.plan.session.own_id?, m.plan.session.userid))).collect();
@@ -147,9 +149,9 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         }
         let s = &g.merged.session;
         let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet.as_ref()?)));
-        ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(cx.clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));
+        ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(&all_clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));
         ct.set("tod_t", serde_json::json!(crate::clock_ticks::tod_times(sent(), g.origin())));
-        ct.set("terrain_checks", serde_json::json!(crate::terrain_gate::checks(cx.clocks, recs, g.origin())));
+        ct.set("terrain_checks", serde_json::json!(crate::terrain_gate::checks(&all_clocks, recs, g.origin())));
         for k in ["draw_tags", "draw_tag_times"] {
             ct.set(k, pins.as_object_mut().and_then(|p| p.remove(k)).unwrap_or_else(|| serde_json::json!({})));
         }
@@ -159,6 +161,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         write(&pins_path, &multi_pins::to_string(&pins, &ct)?)?;
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
     }
+    drop(all_clocks);
     cx.sink.take();
     let started = std::time::Instant::now();
     let injects: Vec<Vec<inject::Inject>> = g

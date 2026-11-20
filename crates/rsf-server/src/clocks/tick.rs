@@ -1,9 +1,58 @@
-//! One recorded vanilla tick of `rsf.pins` `clock_ticks` (see `pins`).
+//! One recorded clock tick (`rsf.pins` `clock_ticks`, see [`super::pins`]).
+//!
+//! Hundreds of thousands per window, nearly all `spoil` / `needs` records that carry only
+//! `tt`/`dt`/`flags`: those stay inline, the rest of [`TickData`] is boxed only when a record
+//! sets any of it. Reads go through `Deref`, so `tick.aim0` reads as before.
+
+use std::ops::Deref;
+use std::sync::LazyLock;
 
 use serde::Deserialize;
 
 #[derive(Debug, Clone, Default, Deserialize)]
+#[serde(from = "TickData")]
 pub struct Tick {
+    pub tt: Option<u32>,
+    pub dt: Option<u32>,
+    pub flags: Option<u8>,
+    extra: Option<Box<TickData>>,
+}
+
+static NONE: LazyLock<TickData> = LazyLock::new(TickData::default);
+
+impl Deref for Tick {
+    type Target = TickData;
+
+    fn deref(&self) -> &TickData {
+        self.extra.as_deref().unwrap_or(&NONE)
+    }
+}
+
+impl From<TickData> for Tick {
+    fn from(d: TickData) -> Self {
+        let (tt, dt, flags) = (d.tt, d.dt, d.flags);
+        let common = d == TickData { tt, dt, flags, ..Default::default() };
+        Tick { tt, dt, flags, extra: (!common).then(|| Box::new(d)) }
+    }
+}
+
+impl Tick {
+    pub fn dt(&self) -> Option<f32> {
+        self.dt.map(f32::from_bits)
+    }
+
+    pub fn rt(&self) -> Option<f32> {
+        self.rt.map(f32::from_bits)
+    }
+
+    pub fn has(&self, flag: u8) -> bool {
+        self.flags.unwrap_or(0) & flag != 0
+    }
+}
+
+/// Every field a tick record can carry, as the JSON has it.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct TickData {
     /// Vanilla's `Time.time`, f32 bits (`Now`).
     #[serde(default)]
     pub tt: Option<u32>,

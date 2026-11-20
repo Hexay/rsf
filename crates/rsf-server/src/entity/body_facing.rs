@@ -78,7 +78,7 @@ fn take(world: &mut World, user: u64, until: f32) -> Vec<(Quat, String)> {
     let mut out = Vec::new();
     while q.front().is_some_and(|t| t.tt.is_some_and(|tt| f32::from_bits(tt) <= until)) {
         let Some(t) = q.pop_front() else { break };
-        out.extend(t.q.map(|b| (q_of(b), t.state.unwrap_or_default())));
+        out.extend(t.q.map(|b| (q_of(b), t.state.clone().unwrap_or_default())));
     }
     out
 }

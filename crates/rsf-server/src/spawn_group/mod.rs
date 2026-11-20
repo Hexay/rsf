@@ -85,18 +85,37 @@ pub struct Ticker;
 #[derive(Resource, Debug, Default)]
 struct Tickers(Vec<data::Ticker>);
 
-pub(super) fn read(world: &World) -> Option<serde_json::Value> {
+type Parsed = Option<(std::path::PathBuf, std::sync::Arc<serde_json::Value>)>;
+
+/// The boot's one parse of spawngroups.json (12 MB, three readers), until [`end_boot`]. Not a
+/// resource: a new one mid-boot shifts archetype ids (`entity::net_cached`).
+static BOOT: std::sync::Mutex<Parsed> = std::sync::Mutex::new(None);
+
+pub(super) fn read(world: &World) -> Option<std::sync::Arc<serde_json::Value>> {
     let truth = &world.resource::<crate::config::ServerConfig>().truth;
     let w = world.resource::<crate::world::WorldInfo>();
     // older dumps wrote one world's groups as spawngroups.json (`load` checks its world)
     let path = Some(truth.join(format!("spawngroups.{}.{}.json", w.size, w.seed))).filter(|p| p.exists()).unwrap_or_else(|| truth.join("spawngroups.json"));
-    match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
-        Ok(v) => Some(v),
+    let mut boot = BOOT.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((_, v)) = boot.as_ref().filter(|(p, _)| *p == path) {
+        return Some(v.clone());
+    }
+    match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<serde_json::Value>(&t).map_err(|e| e.to_string())) {
+        Ok(v) => {
+            let v = std::sync::Arc::new(v);
+            *boot = Some((path, v.clone()));
+            Some(v)
+        }
         Err(e) => {
             tracing::warn!("spawn groups: {}: {e} — none", path.display());
             None
         }
     }
+}
+
+/// Drops [`read`]'s parse once the boot's readers are done.
+pub fn end_boot() {
+    *BOOT.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
 }
 
 /// spawngroups.json's NPC loadouts, before the save's shopkeepers init (`children::restored`):

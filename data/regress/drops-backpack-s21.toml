@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 67
+max_differ = 66
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 715
+max_state_diffs = 693
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -301,9 +301,10 @@ absent = [
     "rpc stopfiring missing update @ watergun.entity: -",
     "rpc cancelrotate missing update @ gearbox: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
+    "ConsoleCommand extra destroy lock.key @ -: -",
+    "rpc rpc_takelock missing destroy lock.key @ lock.key: player hurt: # type # health #.# [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy lock.key @ -: -",
     "ConsoleCommand extra destroy spinner.wheel.deployed @ -: -",
     "ConsoleCommand missing destroy chicken.corpse @ -: -",
     "ConsoleCommand missing destroy chicken.corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -335,7 +336,7 @@ causes = [
     "rpc rpc_pickupstart missing rpc signalfromserverex @ fireplace.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_takeclone missing rpc signalfromserverex @ corn.entity: -",
-    "rpc rpc_takelock missing destroy lock.key @ lock.key: player hurt: # type # health #.# [player #]",
+    "rpc rpc_takelock missing rpc signalfromserverex @ lock.key: player hurt: # type # health #.# [player #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: -",
     "rpc server_cancelinvitation missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_openammo missing update @ catapult.entity: -",

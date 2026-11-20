@@ -23,7 +23,7 @@ console = false
 "window.sav" = "770ab8bea93b7d42715d6e44fef7f551f32d28c1090c5530de45f828aba0f610"
 
 [expect]
-max_differ = 35
+max_differ = 32
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -138,6 +138,9 @@ absent = [
     "rpc switchammoto missing rpc signalfromserverex @ minigun.entity: -",
     "rpc turnon missing rpc signalfromserverex @ smallengine.deployed: -",
     "ConsoleCommand missing position generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
+    "rpc startreload missing effect lock.code.unlock @ homing_missile_launcher.entity: -",
+    "rpc tryunlock missing effect lock.code.unlock @ lock.code.a.pilot: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
@@ -155,7 +158,6 @@ causes = [
     "rpc lockballoon extra destroy mobileinventory.entity @ circle_balloon.deployed: -",
     "rpc moveitem missing destroy mortarpattern @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc reload missing destroy mortarpattern @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
-    "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
     "rpc rpc_pickupstart extra destroy mobileinventory.entity @ frankensteintable.deployed: -",
     "rpc rpc_pickupstart missing rpc rpcfire @ advendcalendar.deployed: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
@@ -164,11 +166,9 @@ causes = [
     "rpc server_addsavednumber missing rpc rpc_triggeralarm @ mobilephone.weapon: -",
     "rpc server_getleaderboard extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc servertoggleplay extra update @ boomboxportable.weapon: player hurt: #.# type # health #.# [player #]",
-    "rpc startreload missing effect lock.code.unlock @ homing_missile_launcher.entity: -",
     "rpc sv_requestfile extra destroy stag @ researchtable_deployed: eat → #: no corpse there",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: DoDemolish rejected: CanDemolish",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc togglepilotlight extra spawn lamb @ militaryflamethrower.entity: -",
     "rpc trylock missing destroy mortarpattern @ lock.code.a.pilot: -",
-    "rpc tryunlock missing effect lock.code.unlock @ lock.code.a.pilot: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
 ]

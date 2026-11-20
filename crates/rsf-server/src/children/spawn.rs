@@ -32,6 +32,7 @@ pub fn spawn_for(world: &mut World, root: Entity) {
     spawn_filtered(world, root, |d| !d.skip);
     crate::deployable::quarry::children_spawned(world, root);
     crate::deployable::electric::computer::link_io(world, root);
+    crate::deployable::signs::frame_io::link_io(world, root);
 }
 
 /// A spawn group's spawn: its map marker (a hackable crate's `CreateMapMarker`) and, port:
