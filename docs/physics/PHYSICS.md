@@ -176,7 +176,7 @@ swinging trees, oil rig and harbor parts).
   `ClosedColliderRoots` GameObject active iff neither Open nor Busy and each `BusyColliderRoots`
   one iff Busy; a door's other colliders are untouched. The bake writes the closed and busy
   roots' part indices into the prefab's parts to the `.door` sidecar (`library/door_groups.rs`,
-  magic `RSFDOR01`); it only adds data, `colliders5.bin` is unchanged. 26139947: 3 prefabs, the
+  magic `RSFDOR02` with poses; `RSFDOR01` still reads); it only adds data, `colliders5.bin` is unchanged. 26139947: 3 prefabs, the
   garage doors (`wall.frame.garagedoor`, its industrial skin, `gasstationwidegaragedoor`); the
   wall one has 17 busy slats (`collider1..N`, active in the prefab). rsf-server
   `base::door_colliders` instantiates entity doors by flags; a library without the sidecar has no
@@ -186,6 +186,34 @@ swinging trees, oil rig and harbor parts).
   `npc/navbuild` (`collect.rs`, `statics.rs`), rsf-game `physics.rs`, `rsf-physics probe|list`.
   Wire them through `ColliderLibrary::door_groups` (at rest: drop `busy`, keep `closed`).
   `task physics:bake physics:bv4 PHYS_OUT=out/physics-stage/<you>` stages a bake beside the live one.
+- **Door poses.** The bake prefab holds the leaves at rest (closed); vanilla's server animator snaps
+  them to the end pose (`AnimatedBuildingBlock.UpdateAnimationParameters(init: true)`), so an open
+  door's colliders swing with it. truth `doorposes.json` (`DoorPoseDump.cs`) records each Door
+  prefab's collider chains closed, open and reversed (`Reserved1`, `canReverseOpen`); `physics:bake
+  --door-poses` (`DOOR_POSES`, default `out/truth/<build>/doorposes.json`) writes each part's chain
+  per state where it differs from rest into the `.door` sidecar (`library/door_poses.rs`), and
+  rsf-server `base::door_colliders` instantiates a door's parts in its flags' pose. Pairing is an
+  exact key, never nearest: per GameObject level `(name, earlier same-named siblings, all same-named
+  siblings)`, then the collider's ordinal among its GameObject's kept colliders; layer and shape must
+  agree. Not sibling indices: PreProcess strips client-only siblings (triangle ladder hatch), so
+  runtime indices shift; a stripped same-named sibling changes the total and leaves the part
+  unpaired (no pose, rest chain). 26139947: 80 door prefabs, 79 move (`small_ramp.deployed` does
+  not), 2 reversible (`small_ramp.deployed`, `door.double.hinged.bardoors`); 367 parts paired, 0
+  unpaired, 0 keys with a duplicate-name level. Paired per prefab (unpaired 0 everywhere):
+  floor.triangle.ladder.hatch 27, small_ramp.deployed 29, industrial.garage.door.deployable 24,
+  gasstationwidegaragedoor 20, wall.frame.garagedoor 19, floor.ladder.hatch 15,
+  floor.triangle.ladder.hatch.toptier 15, floor.ladder.hatch.toptier 14, door.hinged.elevator_door 14,
+  siegetower.drawbridge_02 11, door.hinged.mboat.wood 11, siegetower.drawbridge_01/_03 10,
+  shutter.wood.a 8, door.hinged.nms_hatch 7, door.hinged.toptier / door.double.hinged.toptier /
+  door.hinged.security.{blue,black,green,red} / door.hinged.elevator_door_office /
+  door.hinged.elevator_door_dilapidated 5, gates.external.high.{wood,stone,adobe,legacy} /
+  door.hinged.bunker_hatch / wall.frame.fence.gate 4, door.double.hinged.{wood,metal,bardoors} /
+  medieval.door.double.hinged.metal / door_test_static / wall.frame.cell.gate 3,
+  door.hinged.elevator_inside_door_{office,dilapidated} / door.hinged.zigg_security_gate /
+  door.double.hinged.industrial_a_b / door.hinged.shipping_container / wall.frame.shopfront 2, the
+  other 39 prefabs 1. **Gap:** while Busy the leaves sit at the target pose (vanilla sweeps them
+  through the animation). Install: `doorposes.json` → `out/truth/<build>/`, then rebake (`.bin`,
+  `.bv4`, `.trig`, `.root` stay byte-identical; only `.door` changes).
 - **`TerrainMargin` planes.** `PhysicsWorld::from_map` appends the 8 terrain-sized planes ringing
   the map (layer 16, y = heightmap texel (0,0)) after the library statics (`world/margin.rs`);
   the built-in Plane mesh isn't in the bundles, so it is a table read from the install's
