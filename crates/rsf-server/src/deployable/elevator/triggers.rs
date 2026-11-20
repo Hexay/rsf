@@ -91,9 +91,13 @@ pub fn toggle_hurt_trigger(world: &mut World, l: Entity, on: bool) {
     }
 }
 
-/// port: TriggerBase.OnEntityEnter/Leave + TriggerHurt.OnObjects/OnEmpty/OnTick for the lifts'
+/// port: TriggerBase.OnEntityEnter for the lifts'
 /// CrushTriggers: contents each physics step, `InvokeRepeating(OnTick, 0, 1 / DamageTickRate)`
 /// while any.
+/// port: TriggerBase.Leave
+/// port: TriggerHurt.OnObjects
+/// port: TriggerHurt.OnEmpty
+/// port: TriggerHurt.OnTick
 #[crate::probe::hit]
 pub fn frame(world: &mut World) {
     let mut lifts: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable), With<Crush>, _>(world, |q, world| {
@@ -130,9 +134,10 @@ pub fn frame(world: &mut World) {
     }
 }
 
-/// port: CrushTrigger.CanHurt + TriggerHurt.OnTick for one occupant: its centre at or below the
+/// port: CrushTrigger.CanHurt for one occupant: its centre at or below the
 /// trigger, in sight of it (`GamePhysics.LineOfSight`, Solid, the occupant ignored), then
 /// `Hurt(DamagePerSecond / DamageTickRate, BluntTrauma, lift)`.
+/// port: TriggerHurt.OnTick
 #[crate::probe::hit]
 fn on_tick(world: &mut World, l: Entity, e: Entity) {
     if world.get_entity(e).is_err() || world.get_entity(l).is_err() {

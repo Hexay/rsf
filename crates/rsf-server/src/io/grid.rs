@@ -121,9 +121,10 @@ fn box_fuses(world: &World, e: Entity) -> Vec<u64> {
     v.into_iter().map(|(_, uid)| uid).collect()
 }
 
-/// port: PowergridManager.ServerInit + PostServerLoad (Server_RestoreFuseInsertionOrder) — the
+/// port: PowergridManager.ServerInit (Server_RestoreFuseInsertionOrder) — the
 /// restored manager, the fuse boxes' ServerInit registration and their loaded fuses in the
 /// saved `fuseItemIds` order (the rest after, as loaded).
+/// port: PowergridManager.PostServerLoad
 #[crate::probe::hit]
 pub fn post_server_load(world: &mut World) {
     let mut q = world.query::<(Entity, &Networkable)>();

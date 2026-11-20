@@ -11,7 +11,6 @@ use super::scenario::{DepthPins, Dumps, FlagPins, SpeedPins};
 use super::storage::Loadout;
 use crate::entity::Networkable;
 use crate::loot::LootInventory;
-use crate::vehicle::mount::mounted_on;
 
 fn b(f: f32) -> String {
     format!("0x{:08x}", f.to_bits())
@@ -72,13 +71,7 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
     let amount = human.map_or(amount, |h| h.0);
     let [throttle, brake, steer] = super::driving_inputs(world, e).map_or([0.0; 3], |i| i.0);
     let health = crate::combat::state::health(world, e);
-    let driver = super::car::seats(world, e)
-        .into_iter()
-        .filter(|&s| super::car::is_driver_seat(world, s))
-        .find_map(|s| mounted_on(world, s))
-        .or_else(|| mounted_on(world, e))
-        .and_then(|p| world.get::<Networkable>(p))
-        .map_or(0, |n| n.id.0);
+    let driver = crate::vehicle::driver(world, e).and_then(|p| world.get::<Networkable>(p)).map_or(0, |n| n.id.0);
     // the tap's `GetSpeed` column is a GroundVehicle's: 0 for a horse
     let horse = model.as_ref().is_some_and(|v| v.kind == rsf_vehicle::Kind::Horse);
     let speed = if horse { 0.0 } else { pinned(world, tag).unwrap_or_else(|| crate::vehicle::hurt::speed(world, e)) };

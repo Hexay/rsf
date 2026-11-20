@@ -65,10 +65,11 @@ fn awake_attached(world: &mut World, prefab: u32, e: Entity, tf: Transform) -> V
 }
 
 #[crate::probe::hit]
-/// port: JunkPile.ServerInit + JunkPile.Spawn of a pile a population spawned — its groups' Awake
+/// port: JunkPile.ServerInit of a pile a population spawned — its groups' Awake
 /// (at instantiate), StartTimeout (GhostShip's is empty), `StartCoroutine(SpawnInitialCoroutine)`,
 /// then Spawn's `Invoke(KillIfOnSleepingBag, 4, 2)`; JunkPileWater.ServerInit's
 /// EnqueueNearPlayersCheck. The pile's live groups (prefab group order) come back.
+/// port: JunkPile.Spawn
 pub fn spawned(world: &mut World, e: Entity) -> Vec<usize> {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return Vec::new() };
     let Some(info) = world.resource::<Prefabs>().get(prefab).cloned() else { return Vec::new() };

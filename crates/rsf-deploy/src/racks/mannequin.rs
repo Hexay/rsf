@@ -157,7 +157,9 @@ pub fn swap_player_inventory_with_container(env: &mut dyn MannequinEnv, man: &Ma
     result
 }
 
-/// port: Mannequin.ItemFilter + IsBackpackSlot + CanAcceptItem (ItemModWearable.CanExistWith).
+/// port: Mannequin.ItemFilter (ItemModWearable.CanExistWith).
+/// port: Mannequin.IsBackpackSlot
+/// port: Mannequin.CanAcceptItem
 pub fn item_filter(env: &mut dyn MannequinEnv, m: &Mannequin, player: u64, itemid: i32, target: i32) -> bool {
     let args = [("player", Value::from(player)), ("targetSlot", Value::from(target))];
     traced(env, "Mannequin.ItemFilter", m.id, &args, |env| {

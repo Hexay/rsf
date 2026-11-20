@@ -73,7 +73,9 @@ Every function that ports a vanilla method carries a doc line
 ```
 
 `Type.Method` is the C# type and method (nested types dotted, e.g.
-`TerrainHeightMapJobs.HeightMapData.GetHeight01`). One tag per function, first line of its doc.
+`TerrainHeightMapJobs.HeightMapData.GetHeight01`). One method per `/// port:` line: rsre reads only
+a line's first, so `A / B` left `B` unported (`porttags lint` rejects it, `porttags fix-multi` splits
+it). A fn porting several takes one line each; the first is its `#[hit]`/`#[port]` tag.
 An overloaded method takes its parameter types touching the name: `/// port: WorldNetworking.SendWorldData(Connection)`.
 `rsre ledger` resolves every tag and reports coverage and changed ports per update — see
 `tools/rsre/README.md` § Port ledger. No macro, nothing to compile.

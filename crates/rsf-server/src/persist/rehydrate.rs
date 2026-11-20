@@ -30,11 +30,12 @@ pub fn container(world: &World, p: &rsf_proto::generated::protobuf::ItemContaine
     crate::item::save::load_container(p, world.resource::<ItemDefinitions>(), accept)
 }
 
-/// port: DecayEntity.Load + BuildingBlock.Load (fromDisk) for a prefab the server builds:
+/// port: DecayEntity.Load (fromDisk) for a prefab the server builds:
 /// owner, flags without `Reserved1`/`Reserved2` (rotate and demolish windows closed), grade and
 /// model, the saved building (`AttachToBuilding` + `LoadBuildingID`), the grade's skin colliders.
 /// A running server's save (`SpawnPins::live_save`) was never reloaded there: its open windows
 /// stay open (their unsaved `Invoke`s are taken as outlasting the replayed window).
+/// port: BuildingBlock.Load
 #[crate::probe::hit]
 pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let Some(c) = world
@@ -87,8 +88,9 @@ pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
     }
 }
 
-/// port: HeldEntity.Load + PostServerLoad (`InitOwnerPlayer`) for the held entity of an item in
+/// port: HeldEntity.Load (`InitOwnerPlayer`) for the held entity of an item in
 /// a player's inventory: owned and holstered like a runtime one, its magazine as saved.
+/// port: HeldEntity.PostServerLoad
 #[crate::probe::hit]
 pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let (Some(h), Some(parent)) = (rec.held_entity.as_deref(), rec.parent.as_deref()) else {

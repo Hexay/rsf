@@ -119,9 +119,10 @@ fn mul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
 }
 
 #[crate::probe::hit]
-/// port: AIInformationZone.Init + WakeAIZ.Init of a spawned entity's own zones — each zone's
+/// port: AIInformationZone.Init of a spawned entity's own zones — each zone's
 /// `areaBox` at the entity's pose, then each wake's sphere and `SetZonesSleeping(true)`
 /// (`SleepAI`: `AI.sleepwake` on, the zone's `ShouldSleepAI`). No-op without NPC AI.
+/// port: WakeAIZ.Init
 pub fn on_spawn(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return };
     let Some(def) = world.get_resource::<NpcAi>().and_then(|ai| ai.data.entity_zones.get(&prefab)).cloned() else { return };

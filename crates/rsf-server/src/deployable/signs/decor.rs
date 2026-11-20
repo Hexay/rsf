@@ -94,7 +94,8 @@ pub fn trophy_clear(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: EaselDeployable.Server_StartPainting / Server_StopPainting — empty in vanilla.
+/// port: EaselDeployable.Server_StartPainting — empty in vanilla.
+/// port: EaselDeployable.Server_StopPainting
 #[crate::probe::hit]
 pub fn easel_noop(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
@@ -107,9 +108,10 @@ pub fn image_requested(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: SprayCanSpray_Freehand.Server_AddPointMidSpray / Server_FinishEditing — only the
+/// port: SprayCanSpray_Freehand.Server_AddPointMidSpray — only the
 /// editing player's, set by `BeginFreehandSpray`, which never succeeds here (no freehand
 /// unlock): a line has no editor, so both are ignored.
+/// port: SprayCanSpray_Freehand.Server_FinishEditing
 #[crate::probe::hit]
 pub fn freehand_noop(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())

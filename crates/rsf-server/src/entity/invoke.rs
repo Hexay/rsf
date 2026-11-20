@@ -83,6 +83,8 @@ pub enum Invoke {
     HeliTurretRefresh,
     /// `DroppedItemContainer.RemoveMe` (`combat::drop_loot`)
     DropRemoveMe,
+    /// `BaseVehicle.ClearRecentDriver` (`vehicle::base_vehicle`)
+    ClearRecentDriver,
 }
 
 impl Invoke {
@@ -106,6 +108,7 @@ impl Invoke {
                 | Self::Event(crate::events::Timer::Hunt(_))
                 | Self::FlameTick
                 | Self::StopFlameState
+                | Self::ClearRecentDriver
         )
     }
 }

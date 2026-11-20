@@ -67,9 +67,10 @@ pub fn is_phone(world: &World, e: Entity) -> bool {
     ctx::is(world, e, "Telephone") || ctx::is(world, e, "MobilePhone")
 }
 
-/// port: PhoneController.ServerInit / PostServerLoad (+ the classes' `Load`) — a saved phone keeps
+/// port: PhoneController.ServerInit (+ the classes' `Load`) — a saved phone keeps
 /// its number, name, saved numbers and voicemail list; a new one draws a number. Held phones
 /// are not server-initialised by ours, so a mobile phone is set up on its first call.
+/// port: PhoneController.PostServerLoad
 #[crate::probe::hit]
 pub fn ensure(world: &mut World, e: Entity) {
     if world.get::<Phone>(e).is_some() || !is_phone(world, e) {

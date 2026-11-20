@@ -18,12 +18,13 @@ fn is_passenger(world: &mut World, vehicle: Entity, player: Entity) -> bool {
 
 /// `GetDriver() == player`
 fn is_driver(world: &mut World, vehicle: Entity, player: Entity) -> bool {
-    let seats = super::car::seats(world, vehicle);
-    seats.into_iter().any(|s| super::car::is_driver_seat(world, s) && crate::vehicle::mount::mounted_on(world, s) == Some(player))
+    crate::vehicle::driver(world, vehicle) == Some(player)
 }
 
-/// port: AttackHelicopter.RPC_OpenGunnerView / RPC_CloseGunnerView / RPC_SetRocketAmmoType /
+/// port: AttackHelicopter.RPC_OpenGunnerView /
 /// RPC_TriggerRocketReload (each `IsVisible(3)`); `false` for another RPC.
+/// port: AttackHelicopter.RPC_CloseGunnerView
+/// port: AttackHelicopter.RPC_SetRocketAmmoType
 #[crate::probe::hit]
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> bool {
     let pool = world.resource::<crate::truth::StringPool>();
@@ -62,8 +63,9 @@ pub fn gunner_view(world: &mut World, target: Entity, player: Entity, open: bool
     with_engine(world, target, |env, v| rsf_vehicle::attack_heli::set_gunner_view(env, v, open, passenger, safe));
 }
 
-/// port: AttackHelicopter.EnterTrigger / LeaveTrigger — `Reserved10` = `InSafeZone()`. Ours runs
+/// port: AttackHelicopter.EnterTrigger — `Reserved10` = `InSafeZone()`. Ours runs
 /// on a safe zone enter/leave only (a vehicle's other triggers don't re-evaluate it).
+/// port: AttackHelicopter.LeaveTrigger
 #[crate::probe::hit]
 pub fn on_safe_zone_change(world: &mut World, e: Entity) {
     if !attack(world, e) {

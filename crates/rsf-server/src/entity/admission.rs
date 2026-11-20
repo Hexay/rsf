@@ -34,8 +34,9 @@ pub struct UpdateTick {
 #[derive(Resource, Debug, Default)]
 pub struct Admitted(Vec<Entity>);
 
-/// port: BasePlayer.GatherPlayersToUpdate + BasePlayer.UpdateSubscriptions(indices) — every frame,
+/// port: BasePlayer.GatherPlayersToUpdate — every frame,
 /// before the positions.
+/// port: BasePlayer.UpdateSubscriptions (indices)
 #[crate::probe::hit]
 pub fn gather_players_to_update(world: &mut World) {
     let now = f64::from(world.resource::<SimTime>().seconds());

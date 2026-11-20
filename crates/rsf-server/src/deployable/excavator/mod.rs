@@ -58,7 +58,8 @@ fn running_time_per_fuel_unit(world: &World, e: Entity) -> Option<f32> {
     ctx::prefab(world, e)?.fields.base.diesel_engine
 }
 
-/// port: ExcavatorArm.Load / DieselEngine.Load (a restored record's state).
+/// port: ExcavatorArm.Load (a restored record's state).
+/// port: DieselEngine.Load
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let restored = world.get::<crate::entity::saved::Restored>(e).map(|r| (r.0.io_entity.as_deref().cloned(), r.0.diesel_engine.as_deref().cloned()));
@@ -76,8 +77,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// port: ExcavatorArm.PostServerLoad / DieselEngine.PostServerLoad, in net id order. Not in a
+/// port: ExcavatorArm.PostServerLoad, in net id order. Not in a
 /// replayed window (a live snapshot).
+/// port: DieselEngine.PostServerLoad
 #[crate::probe::hit]
 pub fn post_server_load(world: &mut World) {
     if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
@@ -274,7 +276,8 @@ pub fn run_timer(world: &mut World, e: Entity) {
     arm::produce_timer(world, e);
 }
 
-/// port: ExcavatorArm.Save / DieselEngine.Save
+/// port: ExcavatorArm.Save
+/// port: DieselEngine.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if let Some(a) = world.get::<Arm>(e) {

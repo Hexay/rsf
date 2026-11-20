@@ -151,7 +151,9 @@ fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
     if a == b { 0.0 } else { ((f64::from(v) - f64::from(a)) / (f64::from(b) - f64::from(a))) as f32 }.clamp(0.0, 1.0)
 }
 
-/// port: Climate.Update (+ WeatherPreset.Fade, WeatherPreset.Override)
+/// port: Climate.Update
+/// port: WeatherPreset.Fade
+/// port: WeatherPreset.Override
 pub fn update(p: &Presets, ticks: i64, world_seed: u32, chances: &[f32; 6], grace: bool, overrides: Fields) -> Weather {
     let slot = ticks / TICKS_PER_WEATHER + i64::from(world_seed);
     let blend = inverse_lerp(0.0, TICKS_FADE as f32, (ticks % TICKS_PER_WEATHER) as f32);

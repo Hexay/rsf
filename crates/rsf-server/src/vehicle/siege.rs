@@ -101,9 +101,11 @@ pub(super) fn pos(world: &World, e: Entity) -> PVec3 {
     world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into())
 }
 
-/// port: BaseSiegeWeapon.SERVER_StartPulling + CanPullNow + StartPulling — 3 calories, the pull
+/// port: BaseSiegeWeapon.SERVER_StartPulling — 3 calories, the pull
 /// point in the weapon's frame, `Reserved12`. `IsStandingOnEntity` and player modifiers are not
 /// modelled.
+/// port: BaseSiegeWeapon.CanPullNow
+/// port: BaseSiegeWeapon.StartPulling
 #[crate::probe::hit]
 fn start_pulling(world: &mut World, player: Entity, target: Entity) {
     let mounted = world.get::<super::Mounted>(player).is_some();
@@ -164,8 +166,9 @@ fn close_door(world: &mut World, ram: Entity) {
     door_effect(world, ram, "closeEffect");
 }
 
-/// port: BatteringRam.SERVER_WantsAttack + CanAttack — `CLIENT_Attack`, the head's scan and impact
+/// port: BatteringRam.SERVER_WantsAttack — `CLIENT_Attack`, the head's scan and impact
 /// (`ram_attack`), `Busy` for `timeBetweenFire`. The driver's `InSafeZone` is not modelled.
+/// port: BatteringRam.CanAttack
 #[crate::probe::hit]
 pub(crate) fn wants_attack(world: &mut World, player: Entity, ram: Entity) {
     let driver = super::seats_of(world, ram)

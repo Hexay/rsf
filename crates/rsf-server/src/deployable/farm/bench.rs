@@ -190,8 +190,9 @@ pub fn do_research(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: ResearchTable.ResearchAttemptFinished + EndResearch — without the scrap and blueprint
+/// port: ResearchTable.ResearchAttemptFinished — without the scrap and blueprint
 /// exchange (TODO): an immediate update, unlocked, `On` off, SendNetworkUpdate.
+/// port: ResearchTable.EndResearch
 #[crate::probe::hit]
 pub fn research_finished(world: &mut World, e: Entity) {
     ctx::update_now(world, e);

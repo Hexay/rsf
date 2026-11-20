@@ -125,7 +125,9 @@ pub fn inventory_item_filter(env: &mut dyn RackEnv, itemid: i32) -> bool {
     env.mount_config(itemid).is_some()
 }
 
-/// port: WeaponRack.MountWeapon(Item,BasePlayer,int,int,bool) + SetSlotItem/WeaponRackSlot.SetItem.
+/// port: WeaponRack.MountWeapon(Item,BasePlayer,int,int,bool).
+/// port: WeaponRack.SetSlotItem
+/// port: WeaponRackSlot.SetItem
 pub fn mount_weapon(env: &mut dyn RackEnv, r: &mut Rack, uid: u64, player: u64, cell: i32, rotation: i32, send_update: bool) -> bool {
     let item = env.item(uid);
     let args = [("player", Value::from(player)), ("gridCellIndex", int(cell)), ("rotation", int(rotation)), ("sendUpdate", Value::from(send_update))];

@@ -34,8 +34,9 @@ fn linecast(world: &World, a: Vec3, b: Vec3) -> bool {
     len > 0.0 && phys.world.raycast(a, u::normalized_v(d), len, &QueryFilter::mask(MASK)).is_some()
 }
 
-/// port: BallistaGun.HasGround + Cannon.HasGround (a Cannon's or Mortar's linecast from
+/// port: BallistaGun.HasGround (a Cannon's or Mortar's linecast from
 /// `middleGroundCheck` must miss first).
+/// port: Cannon.HasGround
 #[crate::probe::hit]
 pub fn has_ground(world: &World, e: Entity, gun: &Gun, node: usize) -> bool {
     let c = chain(world, e, gun, node);

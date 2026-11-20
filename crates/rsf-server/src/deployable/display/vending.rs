@@ -116,7 +116,8 @@ pub fn transaction_start(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError>
     Ok(())
 }
 
-/// port: VendingMachine.RPC_OpenShop / RPC_OpenShopNoLOS → OpenShop(customerPanel)
+/// port: VendingMachine.RPC_OpenShop → OpenShop(customerPanel)
+/// port: VendingMachine.RPC_OpenShopNoLOS
 #[crate::probe::hit]
 pub fn rpc_open_shop(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     open_shop(world, rpc.target, rpc.player, CUSTOMER_PANEL);

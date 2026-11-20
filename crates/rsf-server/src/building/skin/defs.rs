@@ -140,8 +140,10 @@ fn angle(j: &Json) -> i32 {
     }
 }
 
-/// port: ModelConditionTest_FoundationSide/CornerLeft/CornerRight.AttributeSetup — the socket
+/// port: ModelConditionTest_FoundationSide.AttributeSetup — the socket
 /// facing `worldRotation * right`, `suffix` "" (foundation-top) or "-l" / "-r" (corner).
+/// port: ModelConditionTest_FoundationCornerLeft.AttributeSetup
+/// port: ModelConditionTest_FoundationCornerRight.AttributeSetup
 #[crate::probe::hit]
 fn foundation_socket(c: &Json, skin: &str, kind: &str, suffix: &str) -> String {
     let r = quat(&c["$worldRotation"]).rotate(v3(1.0, 0.0, 0.0));

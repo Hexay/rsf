@@ -116,10 +116,11 @@ pub fn purchase_of(p: &ProtoPurchase) -> PurchaseDetails {
     }
 }
 
-/// port: VendingMachine.Save (+ NPCVendingMachine.Save, InvisibleVendingMachine's `vmoIndex`) —
+/// port: VendingMachine.Save (+ InvisibleVendingMachine's `vmoIndex`) —
 /// `vendingMachine {shopName, sellOrderContainer, translationToken}` over what a restored record
 /// carried (deep sea),
 /// on disk `nameLastEditedBy`, a player machine's stats and an NPC machine's sales data.
+/// port: NPCVendingMachine.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(v) = world.get::<Vending>(e) else { return };

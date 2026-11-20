@@ -67,7 +67,8 @@ impl Dispenser {
         Some(d)
     }
 
-    /// port: ResourceDispenser.UpdateFraction + UpdateRemainingCategories
+    /// port: ResourceDispenser.UpdateFraction
+    /// port: ResourceDispenser.UpdateRemainingCategories
     #[crate::probe::hit]
     pub fn update_vars(&mut self) {
         let (mut start, mut left) = (0.0f32, 0.0f32);

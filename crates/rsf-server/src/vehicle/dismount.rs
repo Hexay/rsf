@@ -14,8 +14,9 @@ use crate::math::Vec3;
 use crate::net::Outbox;
 use crate::truth::StringPool;
 
-/// port: BaseMountable.RPC_WantsDismount + AttemptDismount — `HasValidDismountPosition` (ours; a
+/// port: BaseMountable.RPC_WantsDismount — `HasValidDismountPosition` (ours; a
 /// replay takes the recording's verdict and logs where ours differs).
+/// port: BaseMountable.AttemptDismount
 #[crate::probe::hit]
 pub(super) fn rpc_wants_dismount(world: &mut World, player: Entity, seat: Entity) {
     if world.get::<Mounted>(player).is_none_or(|m| m.seat != seat) {
@@ -100,6 +101,9 @@ fn leave_seat(world: &mut World, player: Entity, seat: Entity) {
         s.remove::<Rider>();
     }
     super::ballista::on_dismounted(world, seat);
+    if let Some(v) = super::base_vehicle::vehicle_parent(world, seat) {
+        super::base_vehicle::player_dismounted(world, v, player);
+    }
     super::engine::player_dismounted(world, seat);
     super::update::horse_dismounted(world, seat);
     super::waterwheel::on_player_dismounted(world, seat);
@@ -184,6 +188,9 @@ pub(super) fn leave_in_place(world: &mut World, player: Entity, m: Mounted, seat
     world.entity_mut(player).insert(NetworkDirty);
     if seat_ok {
         world.entity_mut(m.seat).remove::<Rider>();
+        if let Some(v) = super::base_vehicle::vehicle_parent(world, m.seat) {
+            super::base_vehicle::player_dismounted(world, v, player);
+        }
         update_mount_flags(world, m.seat);
         super::ballista::on_dismounted(world, m.seat);
     }
