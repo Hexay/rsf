@@ -59,8 +59,9 @@ pub fn on_kill(world: &mut World, e: Entity) {
 }
 
 /// port: MLRSRocket.IsValidSAMTarget
-/// TODO: PlayerHelicopter/HotAirBalloon/Drone/Parachute.IsValidSAMTarget: their shape is here,
-/// their reads are gap (a) below (always not-a-target until then).
+/// port: PlayerHelicopter.IsValidSAMTarget
+/// TODO: HotAirBalloon/Drone/Parachute.IsValidSAMTarget: their shape is here, their reads are
+/// below (not-a-target until then); a helicopter's sleep is known only for replayed bodies.
 #[crate::probe::hit]
 pub fn is_valid_sam_target(world: &World, e: Entity, static_respawn: bool) -> bool {
     let safe = || crate::world::safe_zone_trigger::in_safe_zone(world, e);
@@ -85,9 +86,14 @@ pub fn is_valid_sam_target(world: &World, e: Entity, static_respawn: bool) -> bo
 // TODO: state ours does not model yet (research/io-handover.md § io13 fix-io15b gap (a)); `None`
 // leaves the class untargeted, never guessed.
 
-/// `!rigidBody.IsSleeping() && !rigidBody.isKinematic`: no body sleep outside replay pins.
-fn body_awake(_world: &World, _e: Entity) -> Option<bool> {
-    None
+/// `!rigidBody.IsSleeping() && !rigidBody.isKinematic`. Kinematic = `IsTransferProtected()`
+/// (PlayerHelicopter/HotAirBalloon.OnFlagsChanged; a cargo ship's SetToKinematic is not ported);
+/// sleep only exists as replay pins (`track_pins::body_sleeping`).
+fn body_awake(world: &World, e: Entity) -> Option<bool> {
+    if crate::base::flags::has(world, e, crate::base::flags::PROTECTED) {
+        return Some(false);
+    }
+    crate::vehicle::track_pins::body_sleeping(world, e).map(|s| !s)
 }
 
 /// `HotAirBalloon.IsFullyInflated` (`inflationLevel >= 1`): not ported.
