@@ -41,6 +41,7 @@ pub struct Sentry {
     inside: Vec<Entity>,
     /// Inside but refused by a plugin's OnEntityEnter.
     refused: Vec<Entity>,
+    contents: rsf_physics::OwnersCache,
 }
 
 /// Sentries keyed by net id, and each sleeper's sleep start (userid; first seen asleep: a
