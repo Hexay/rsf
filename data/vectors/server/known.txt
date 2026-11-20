@@ -143,11 +143,11 @@ BaseNetworkableEx.IsValid sentry-target#6233 # as #6231
 BaseNetworkableEx.IsValid cap-turret-target#6231 # as sentry-target#6231
 BaseNetworkableEx.IsValid cap-turret-target#6232 # as sentry-target#6231
 BaseNetworkableEx.IsValid cap-turret-target#6233 # as sentry-target#6231
+BaseVehicle.AnyMounted server-vehicles-base#2 # recorded inside RidableHorse.ServerInit (t 0) before its closing EquipmentUpdate (storage still 48); the bench runs the whole ServerInit
+BaseVehicle.AnyMounted server-vehicles-base#5 # as #2
 BaseVehicle.AnyMounted server-vehicles-base#252532 # save round-trip, not the call: our TrainCar load re-places the train on its track (pos, rot.z) unlike vanilla's
 BaseVehicle.IsMoving server-vehicles-base#252586 # save round-trip, not the call: our TrainCar load re-derives baseTrain.time (track distance) 1/32 off
 BaseVehicle.IsMoving server-vehicles-base#252587 # as #252586
-BaseVehicle.OnlyOwnerAccessible server-vehicles-base#777 # save round-trip, not the call: RidableHorse.EquipmentUpdate (storage capacity = equipment's additionalInventorySlots) not ported, ours keeps 48
-BaseVehicle.OnlyOwnerAccessible server-vehicles-base#780 # as #777
 CargoPlane.Initialize cap-airdrop#0 # the bench's ServerInit already ran Initialize, so the call sees its dropPosition (not recorded) instead of zero and skips RandomDropPosition
 CargoPlane.Initialize cap-airdrop#46 # as #0
 LootContainer.GenerateScrap cap-airdrop#2 # a pre item's heldEntity 3637 is no recorded node, so the bench's uid counter hands it out again; vanilla's skipped it (scrap 3638)

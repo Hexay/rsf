@@ -58,6 +58,17 @@ pub fn of((placed, base, restored): (Option<&Placed>, Option<&BaseFlags>, Option
     }
 }
 
+/// A `BaseEntity.Flags` value as truth dumps it: its enum name, or a number ("0").
+pub fn named(name: &str) -> Option<i32> {
+    const NAMES: [&str; 31] = [
+        "Placeholder", "On", "OnFire", "Open", "Locked", "Debugging", "Disabled", "Reserved1", "Reserved2", "Reserved3",
+        "Reserved4", "Reserved5", "Broken", "Busy", "Reserved6", "Reserved7", "Reserved8", "Reserved9", "Reserved10",
+        "Reserved11", "InUse", "Reserved12", "Reserved13", "Unused23", "Protected", "Transferring", "Reserved14",
+        "Reserved15", "Reserved16", "Reserved17", "Reserved18",
+    ];
+    NAMES.iter().position(|n| *n == name).map(|i| 1 << i).or_else(|| name.parse().ok())
+}
+
 pub fn get(world: &World, e: Entity) -> i32 {
     if let Some(p) = world.get::<Placed>(e) {
         return p.flags;
