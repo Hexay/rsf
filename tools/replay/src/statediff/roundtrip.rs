@@ -46,7 +46,7 @@ pub fn save(vanilla: &Path, map: Option<&str>, server: Option<&str>, out: &Path)
 /// when `IsDemolishSupported` (Reserved2), `BasePlayer.Load` (asleep, not Connected) and
 /// `ItemCrafter.Load` (an overdue task restarts unstarted: `remainingTime` 0); `DeepSeaManager`'s
 /// countdown re-roll; `CCTV_RC.Load`'s zoom clamp; ContainerIOEntity's Open off; ElevatorStatic's
-/// Reserved3 off and its empty floor list.
+/// Reserved3 off and its empty floor list; an AnimatedBuildingBlock's Busy off.
 fn loaded(world: &bevy_ecs::world::World, vanilla: &Path) -> Result<Vec<u8>, String> {
     let sav = rsf_server::world::sav::load(vanilla).map_err(|e| e.to_string())?;
     let (prefabs, defs) = (world.resource::<Prefabs>(), world.get_resource::<BuildingDefs>());
@@ -78,6 +78,10 @@ fn vanilla_load(e: &mut Entity, info: &rsf_server::truth::PrefabInfo, can_be_dem
         }
         if info.is("ElevatorStatic") {
             b.flags &= !RESERVED3;
+        }
+        // AnimatedBuildingBlock.PostServerLoad → PutAnimatorToSleep (measured: io-saves-reload)
+        if info.is("AnimatedBuildingBlock") {
+            b.flags &= !rsf_server::base::flags::BUSY;
         }
         // DeepSeaManager.PostServerLoad → StartServerTick: never opened, the countdown re-rolls
         // (the default cooldown range is one value).
