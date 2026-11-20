@@ -145,6 +145,14 @@ BaseNetworkableEx.IsValid cap-turret-target#6232 # as sentry-target#6231
 BaseNetworkableEx.IsValid cap-turret-target#6233 # as sentry-target#6231
 BaseVehicle.AnyMounted server-vehicles-base#2 # recorded inside RidableHorse.ServerInit (t 0) before its closing EquipmentUpdate (storage still 48); the bench runs the whole ServerInit
 BaseVehicle.AnyMounted server-vehicles-base#5 # as #2
+BaseVehicle.AnyMounted server-horse-loot#0 # as server-vehicles-base#2
+BaseVehicle.AnyMounted server-horse-loot#2 # as server-vehicles-base#2
+BaseVehicle.PlayerIsMounted server-horse-loot#2158 # the bench doesn't restore a save's basePlayer.mounted (the rider's seat), so the rider is unmounted on ours
+RidableHorse.CanOpenStorage server-horse-loot#2156 # as BaseVehicle.PlayerIsMounted server-horse-loot#2158
+RidableHorse.EquipmentUpdate server-horse-loot#1653 # loading the pre save runs ServerInit's EquipmentUpdate first (capacity from the remaining gear, nothing dropped: storage loads at 0), so the call finds nothing past it; vanilla's live storage was 18
+RidableHorse.EquipmentUpdate server-horse-loot#1655 # as #1653
+RidableHorse.OnInventoryDirty server-horse-loot#1652 # as RidableHorse.EquipmentUpdate server-horse-loot#1653
+RidableHorse.OnInventoryDirty server-horse-loot#1654 # as RidableHorse.EquipmentUpdate server-horse-loot#1653
 BaseVehicle.AnyMounted server-vehicles-base#252532 # save round-trip, not the call: our TrainCar load re-places the train on its track (pos, rot.z) unlike vanilla's
 BaseVehicle.IsMoving server-vehicles-base#252586 # save round-trip, not the call: our TrainCar load re-derives baseTrain.time (track distance) 1/32 off
 BaseVehicle.IsMoving server-vehicles-base#252587 # as #252586
