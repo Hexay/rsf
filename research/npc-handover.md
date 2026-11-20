@@ -969,13 +969,20 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   as vanilla's (mds5 vs vfresh6 det-invokes frame 0): JunkPile.TimeOut/KillIfOnSleepingBag ×33
   (actions unported: no-ops), NPCPlayer.EquipTest/ServerThink_Internal ×5 (the map NPCs and a
   scarecrow; before, they never thought under lockstep).
-- Next: invokes registered after `install_start_invokes` but before the start frame
-  (`initial_spawn`, `create_important_entities`: TrainCar.UpdateClients/DecayTick ×2 and the
-  rest of start-list "only vanilla") go through `queue_add` with due = initial; the tap puts them
-  in the frame-0 list (repeats at phase × repeat). Normalize them too; the LateSpawn one-shots
-  (matched by 116ca93a) keep due = initial either way. Also ours-only BasePlayer.OfflineMetabolism
-  ×5 on a fresh boot's NPCs (TABLE's loaded-asleep row), and the scarecrow 2648's start y
-  (ours 0x41756162, vanilla 0x4171dc43).
+- Repeats queued after `install_start_invokes` (`initial_spawn`, `create_important_entities`)
+  now join the list at phase × repeat (`boot_queue::phase_queued_repeats`); one-shots stay
+  queued (the start frame's ApplyAdds at 0 gives `initial`, LateSpawn's as matched). TrainCar
+  UpdateClients/DecayTick ×2 now in the list with vanilla's dues (mds7). TABLE's
+  BasePlayer.OfflineMetabolism skipped on a fresh boot (StartSleeping's; vanilla's fresh list
+  has none, DelayedSleepEnd ×4 kept).
+- Start-list gaps left (mds7 vs vfresh6 frame 0, `startcmp.py` in the session scratchpad):
+  ItemPickups' place is vanilla's item GameObject name (`/keycard_blue`, `/basicblueprintfragment
+  (world)`), ours the prefab path, so their NetworkPositionTick phase differs (6 keycards); the
+  animals' and scarecrow 2648's start y differ (place bits; scarecrow ours 0x41756162, vanilla
+  0x4171dc43); unported "only vanilla" rows (LootContainer.SpawnLoot ×156,
+  IOEntity.MarkDirtyForceUpdateOutputs ×21, SendPackedSyncVarQueue ×18, MonumentBlocker.DecayTick
+  ×17, …); ours-only PuzzleReset.ResetTick ×24, SpawnGroup/NPCSpawner.SpawnInitial ×15 (keyed by
+  id 0 in vanilla's census: check they are vanilla's list under another name).
 - MetalDetectorSource vectors: data/vector-probes/metal-detector.toml (hand-written; probes-gen
   misses the auto-property fields `<SpawnRadius>k__BackingField`/`<SpawnLocations>k__BackingField`,
   which its packet reads only through the getters), scenario data/scenarios/metal-detector.txt,

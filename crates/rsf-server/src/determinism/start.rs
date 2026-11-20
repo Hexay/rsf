@@ -158,6 +158,7 @@ fn boot_world(world: &mut World, fresh: bool) {
     if fresh {
         crate::spawn_group::tick::initial_spawn(world);
         super::important::create_important_entities(world);
+        super::boot_queue::phase_queued_repeats(world);
     }
 }
 
@@ -262,8 +263,9 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
         let tick = info.position_tick.filter(|&(rate, fixed)| rate >= 0.0 && !fixed).map(|(rate, _)| position_tick(rate));
         // NPCVendingMachine.ServerInit: InvokeRandomized(Refill, 1, RefillTime, 0.1), per prefab
         let refill = crate::deployable::display::refill_time(world, net.prefab_id).map(|t| ("NPCVendingMachine.Refill", 1.0, t, 0.1));
-        // ElectricGenerator.ServerInit queues ForcePuzzleReset only when !enableSaving; PostServerLoad (a load) always
-        let skip = |m: &str| fresh && !unsaved && m == "ElectricGenerator.ForcePuzzleReset";
+        // ElectricGenerator.ServerInit queues ForcePuzzleReset only when !enableSaving; PostServerLoad (a load) always.
+        // OfflineMetabolism is StartSleeping's: only a load starts an NPC asleep
+        let skip = |m: &str| fresh && ((!unsaved && m == "ElectricGenerator.ForcePuzzleReset") || m == "BasePlayer.OfflineMetabolism");
         let rows = TABLE.iter().filter(|r| info.is(r.0) && !skip(r.1)).map(|r| (r.1, r.2, r.3, r.4));
         for (method, initial, repeat, random) in rows.chain(tick).chain(refill) {
             let site = format!("{}/{method}/{place}", info.type_name);

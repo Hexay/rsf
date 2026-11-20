@@ -124,6 +124,14 @@ impl InvokeHandler {
         self.del.clear();
     }
 
+    /// The queued adds `pick` selects, out of the queue; the rest keep their order.
+    pub fn take_queued(&mut self, pick: impl Fn(&InvokeAction) -> bool) -> Vec<InvokeAction> {
+        let (taken, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.add.vals).into_iter().partition(|a| pick(a));
+        self.add.clear();
+        kept.into_iter().for_each(|a| self.add.add(a));
+        taken
+    }
+
     pub fn len(&self) -> usize {
         self.keys.len()
     }

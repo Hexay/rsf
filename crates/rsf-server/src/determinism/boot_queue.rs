@@ -1,14 +1,19 @@
-//! Invokes a fresh boot queues before lockstep's start list exists (the population fill, the
-//! junk piles): vanilla's start list has them, registered at time 0 (tools/tap det-invokes.txt
-//! frame 0). Held while [`open`], carried into the start list.
+//! Invokes a fresh boot queues before the start frame: vanilla's start list has them all,
+//! normalized as tools/tap det-invokes.txt frame 0 shows. Those queued before lockstep's start
+//! list exists (the population fill, the junk piles) are held while [`open`] and carried in
+//! ([`take`]); the repeats queued after it (`initial_spawn`, `create_important_entities`) are
+//! phased in ([`phase_queued_repeats`]).
 
 use std::collections::HashSet;
 
 use bevy_ecs::prelude::*;
 
-use crate::entity::invoke_handler::{InvokeAction, Key};
+use crate::entity::invoke_handler::{InvokeAction, InvokeHandler, Key};
 use crate::entity::Networkable;
 use crate::truth::Prefabs;
+
+/// A start-list row: (canonical sort key, phase key, action).
+pub type Row = (String, String, InvokeAction);
 
 #[derive(Resource, Default)]
 struct BootQueue(Vec<InvokeAction>);
@@ -33,19 +38,34 @@ pub fn cancel(world: &mut World, sender: Entity, method: &'static str) {
 }
 
 /// The held invokes of live senders that `list` (the start list's own rows, which keep their
-/// place keys) lacks, keyed as its rows; holding ends.
-pub fn take(world: &mut World, list: &[(String, String, InvokeAction)]) -> Vec<(String, String, InvokeAction)> {
+/// place keys) lacks, as rows; holding ends.
+pub fn take(world: &mut World, list: &[Row]) -> Vec<Row> {
     let Some(q) = world.remove_resource::<BootQueue>() else { return Vec::new() };
     let have: HashSet<Key> = list.iter().map(|r| r.2.key).collect();
-    let prefabs = world.resource::<Prefabs>();
-    q.0.into_iter()
-        .filter(|a| !have.contains(&a.key))
-        .filter_map(|a| {
-            let net = world.get::<Networkable>(a.key.sender)?;
-            let info = prefabs.get(net.prefab_id)?;
-            let place = super::place::entity_place(world, a.key.sender)?;
-            let site = format!("{}/{}/{place}", info.type_name, a.key.method);
-            Some((format!("{site}/{:020}", a.id), site, a))
-        })
-        .collect()
+    q.0.into_iter().filter(|a| !have.contains(&a.key)).filter_map(|a| row(world, a)).collect()
+}
+
+/// The queued repeating adds of placed senders, out of the queue into the list at their start
+/// due (`start::phase` × repeat), in canonical order. One-shots stay queued: the start frame's
+/// `ApplyAdds` at time 0 already gives them `initial`, as vanilla's list has (LateSpawn's).
+pub fn phase_queued_repeats(world: &mut World) {
+    let taken = world.resource_scope(|world, mut h: Mut<InvokeHandler>| {
+        h.take_queued(|a| a.repeat > 0.0 && super::place::entity_place(world, a.key.sender).is_some())
+    });
+    let mut rows: Vec<Row> = taken.into_iter().filter_map(|a| row(world, a)).collect();
+    rows.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut h = world.resource_mut::<InvokeHandler>();
+    for (_, site, a) in rows {
+        let due = super::start::phase(&site) * a.repeat;
+        tracing::debug!(target: "lockstep", "start invoke {} {due} {site} {}", a.key.method, a.id);
+        h.insert(a, due);
+    }
+}
+
+fn row(world: &World, a: InvokeAction) -> Option<Row> {
+    let net = world.get::<Networkable>(a.key.sender)?;
+    let info = world.resource::<Prefabs>().get(net.prefab_id)?;
+    let place = super::place::entity_place(world, a.key.sender)?;
+    let site = format!("{}/{}/{place}", info.type_name, a.key.method);
+    Some((format!("{site}/{:020}", a.id), site, a))
 }
