@@ -111,9 +111,10 @@ RidableHorse.OnInventoryDirty server-horse-loot#1654 # as RidableHorse.Equipment
 CargoPlane.Initialize cap-airdrop#0 # the bench's ServerInit already ran Initialize, so the call sees its dropPosition (not recorded) instead of zero and skips RandomDropPosition
 CargoPlane.Initialize cap-airdrop#46 # as #0
 LootContainer.GenerateScrap cap-airdrop#2 # a pre item's heldEntity 3637 is no recorded node, so the bench's uid counter hands it out again; vanilla's skipped it (scrap 3638)
-HarborCraneContainerPickup.ProcessCraneMovement cap-cargo-crane#19895 # the carried container's Door (a template child) turns with it in vanilla; ours doesn't pose template children in Unity's frame
-HarborCraneContainerPickup.ProcessCraneMovement cap-cargo-crane#19899 # as #19895
-HarborCraneContainerPickup.ProcessCraneMovement cap-cargo-crane#25853 # as #19895
+HarborCraneContainerPickup.ProcessCraneMovement cap-cargo-crane#21439 # the carried container's Door (a template child) turns with it in vanilla; ours doesn't pose template children in Unity's frame
+HarborCraneContainerPickup.ProcessCraneMovement cap-cargo-crane#21444 # as #21439
+HarborCraneContainerPickup.ProcessCraneMovement cap-cargo-crane#28962 # as #21439
+CargoShipContainer.ShouldInheritNetworkGroup cap-cargo-crane#58728 # capture artifact: the tap attached the frame's later probed calls (other containers' ToggleHurtCollider, cranes' UpdateArm) to it; the override calls nothing (ret matches)
 BaseEntity.ShouldInheritNetworkGroup cap-cargo-crane#43 # as sentry-target#6231 (the map sentry's live-save container UID)
 BaseEntity.ShouldInheritNetworkGroup cap-cargo-crane#48 # as sentry-target#6231: the map Telephone's live save has no container UID
 BaseEntity.ShouldInheritNetworkGroup cap-cargo-crane#52 # as sentry-target#6231: the map boombox's live save has no container UID

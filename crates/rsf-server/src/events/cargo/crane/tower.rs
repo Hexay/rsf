@@ -72,8 +72,19 @@ pub fn update_arm(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(c);
 }
 
+fn update_arm_supports_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
+    use crate::vector::FromProbe;
+    let mut cx = crate::vector::Cx::new(world, v);
+    let e = Entity::from_probe(&mut cx, "this")?;
+    let fwd = PVec3::from_probe(&mut cx, "fwd")?;
+    let mut c = world.get::<Crane>(e).cloned().ok_or("no Crane")?;
+    c.support_rotation = update_arm_supports(world, e, &c, fwd).or(c.support_rotation);
+    world.entity_mut(e).insert(c);
+    Ok(crate::vector::ret_json(world, None))
+}
+
 /// port: HarborCrane.UpdateArmSupports — both supports' world rotation.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = update_arm_supports_vector)]
 fn update_arm_supports(world: &World, e: Entity, c: &Crane, fwd: PVec3) -> Option<Quat> {
     let d = world.resource::<CraneData>();
     let (lower, upper) = (&d.arm[2], &d.arm[3]);
