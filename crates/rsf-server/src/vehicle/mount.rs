@@ -22,6 +22,9 @@ pub use super::mount_sync::{player_sync_cycle, sync};
 pub use super::mount_anchor::anchor_position;
 pub(crate) use super::mount_anchor::{ideal_seat, seat_frame};
 
+#[path = "mount_vector.rs"]
+mod vector;
+
 pub const RPC_WANTS_MOUNT: u32 = 4_014_300_952;
 pub const RPC_WANTS_DISMOUNT: u32 = 1_735_799_362;
 /// `ModelState.Flag.Mounted`.
