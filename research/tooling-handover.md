@@ -80,6 +80,8 @@ Open: wave-attrib bisect on pins ending in a master merge (tool-gaps-next.md); t
 tool-gaps-next.md; `statediff --ab` on a real moved entry; `repro run --probes` live; IsGod `#[port]` + a
 second call to match vanilla's count; bigmap spawngroups truth; firstdiv probes/invoke streams;
 NavTap still load-time only.
+Tool gap (gf34, 2026-11-20): captures with frame records (`clock_ticks.frames`) could run `+rsf.framegrid` by
+default; free-clock frames are packet-driven, so sub-frame phase is unmodelled (research/gatherfarm-handover.md § gf34).
 
 # Replay tooling handover (fix-tool4)
 
