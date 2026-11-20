@@ -1,0 +1,27 @@
+# RidableHorse equipment and loot (vectors: RidableHorse.EquipmentUpdate, SERVER_OpenLoot,
+# CanOpenStorage): a fresh horse (ServerInit's EquipmentUpdate), its equipment and storage
+# panels opened, a saddlebag (+12 storage) and wood armour (+6, Reserved8|Reserved4) equipped
+# with storage filled past the later capacity, the saddlebag taken off (items past 6 dropped),
+# a double saddle (Reserved10), the armour off (the rest dropped); then ridden: another player
+# is refused the panel, the rider is not. Helpers: tools/tap ScenarioHorse.cs.
+# Capture: docs/net/PROBES.md § Vectors with RSF_SCENARIO=$PWD/data/scenarios/horse-loot.txt FRAMES=400.
+1 ai.think false
+200 rsf.spawn hr assets/content/vehicles/horse/ridablehorse.prefab -45 100 0
+200 rsf.spawn pl assets/prefabs/player/player.prefab -46.3 99.8
+200 rsf.spawn p2 assets/prefabs/player/player.prefab -46.3 100.6
+210 rsf.horseloot hr pl animal
+212 rsf.horseloot hr pl storage
+220 rsf.horsegive hr equipment horse.saddlebag
+225 rsf.horsegive hr storage wood 2
+225 rsf.horsegive hr storage stones 9
+230 rsf.horsegive hr equipment horse.armor.wood
+235 rsf.horsegive hr storage metal.fragments 15
+240 rsf.horsetake hr equipment horse.saddlebag pl
+245 rsf.horsegive hr equipment horse.saddle.double
+250 rsf.horseloot hr pl storage
+260 rsf.horsetake hr equipment horse.armor.wood pl
+270 rsf.call hr AttemptMount pl False
+280 rsf.horseloot hr p2 animal
+282 rsf.horseloot hr pl animal
+300 rsf.call pl EnsureDismounted
+310 rsf.horseloot hr p2 storage

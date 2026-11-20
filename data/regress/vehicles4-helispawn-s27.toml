@@ -24,7 +24,7 @@ console = false
 "window.sav" = "07e31eb39d02ba680336eee4a0c82e3ae6dff488b2cc1e31c1050fbfed16e4cf"
 
 [expect]
-max_differ = 61
+max_differ = 60
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 307
@@ -207,6 +207,8 @@ absent = [
     "ConsoleCommand missing destroy spear_wooden.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd extra destroy building_planner.entity @ -: player hurt: # type # health #.# [player #]",
     "rpc playerattack missing destroy building_planner.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -221,7 +223,6 @@ causes = [
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console echo @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing console gametip.showtoast_translated @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
     "ConsoleCommand missing destroy torch.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -250,7 +251,6 @@ causes = [
     "rpc server_acceptinvitation missing destroy torch.entity @ clan_manager: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_clearmapmarkers missing destroy player_temp_ragdoll @ -: -",
-    "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
     "rpc server_requestmarkers missing rpc rpcsyncjoints @ -: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing update @ homing_missile_launcher.entity: -",
 ]

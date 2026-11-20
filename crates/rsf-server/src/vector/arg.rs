@@ -99,6 +99,19 @@ impl FromProbe for Entity {
     }
 }
 
+/// An RPC's unread payload (`RPCMessage.read`): a port reading its body takes this, named
+/// `rpc` as vanilla's parameter; its sender is the `player` param.
+#[derive(Debug, Clone, Default)]
+pub struct RpcRead(pub Vec<u8>);
+
+impl FromProbe for RpcRead {
+    fn from_probe(cx: &mut Cx, name: &str) -> Result<Self, String> {
+        use base64::Engine as _;
+        let b64 = cx.arg(name)?.get("read").and_then(Value::as_str).ok_or_else(|| format!("arg {name}: no read"))?;
+        base64::engine::general_purpose::STANDARD.decode(b64).map(RpcRead).map_err(|e| format!("arg {name}: {e}"))
+    }
+}
+
 impl FromProbe for Option<Entity> {
     fn from_probe(cx: &mut Cx, name: &str) -> Result<Self, String> {
         cx.ent_param(name)

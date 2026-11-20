@@ -24,7 +24,7 @@ pub struct Catcher {
     pub rain_test_position: [f32; 3],
     pub rain_test_size: f32,
     pub lock_inventory: bool,
-    /// `collectionRates`: base, fog, rain, snow ([`collect_rates`]).
+    /// `collectionRates` (an asset): base, fog, rain, snow, from truth's inlined fields.
     pub rates: [f32; 4],
     /// Oil pumps (`crate::oil`): `requireOilSwitchActive`, `savedOilProductionWarmUp`,
     /// `currentOilRigMultiplier`, and `oilProductionWarmUp` as the TimeUntil's target `Time.time`.
@@ -48,7 +48,7 @@ impl Default for Catcher {
             rain_test_position: [0.0, 1.0, 0.0],
             rain_test_size: 1.0,
             lock_inventory: false,
-            rates: [0.25, 2.0, 500.0, 0.5],
+            rates: [0.0; 4],
             require_oil_switch_active: false,
             saved_oil_production_warm_up: -1.0,
             current_oil_rig_multiplier: 0.0,
@@ -62,18 +62,6 @@ pub fn load(c: &mut Catcher, generic_float1: f32, from_disk: bool) {
     if c.require_oil_switch_active && from_disk {
         c.saved_oil_production_warm_up = generic_float1;
     }
-}
-
-/// The WaterCatcherCollectRate assets by name (base, fog, rain, snow), as truth's
-/// `collectionRates` names them: `rsf-assets-scan <Bundles> --behaviour WaterCatcherCollectRate`.
-pub fn collect_rates(asset: &str) -> Option<[f32; 4]> {
-    Some(match asset.strip_prefix("WaterCatcherCollectRate:")? {
-        "Water Catcher Collection Rates" => [0.25, 2.0, 500.0, 0.5],
-        "StaticCrudeProducerRate" => [6.0, 2.0, 1.0, 0.5],
-        "StaticWaterProducerRate" => [10.0, 2.0, 1.0, 0.5],
-        "MaintainablePipeWaterProducerRate" => [20.0, 1.0, 1.0, 0.5],
-        _ => return None,
-    })
 }
 
 /// The runtime types ported here (WaterTreatmentWaterCatcher overrides both and is not).
