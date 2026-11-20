@@ -116,3 +116,81 @@ BaseVehicle.GetDriver server-vehicles-base#4854 # V3
 BaseVehicle.GetDriver server-vehicles-base#4858 # V3
 BaseVehicle.GetDriver server-vehicles-base#4860 # V3
 BaseVehicle.GetPlayerDamageInitiator server-vehicles-base#51922 # V3
+# harness6 turret recapture (research/harness6-handover.md § Known):
+# T1 tap limit: vanilla's work-queue ShouldAdd IsValid callee is unrecorded or recorded without ent (static extension); ours records IsValid(entity)
+# T2 tap limit: vanilla's IsBeingControlled getter leaves no callee record (inlined); ours records it
+# T3 open: vanilla's save writes an empty PlayerNameID.username for an authed NPC; ours omits it
+# T4 open: attached-gun TargetTick ammo off by one shot vs vanilla (fire/reload schedule), not traced
+# T5 open: TargetScan/SetTarget timers (nextShotTime +0.1/+1, lastScanTime) differ, not traced
+# T6 open: the sentry's kill path: ours' post save of the hit scarecrow (bleeding, held item, belt) differs
+# T7 as AutoTurret.IdleTick server-turrets#1: forward/LookRotation chain ulps
+# T8 open: NPCAutoTurret.Ignore true in vanilla, false in ours for this target type
+# T9 open: the map ElevatorLiftStatic's live save has no elevatorLift; ours writes one
+AutoTurret.IsAuthed cap-turret-target#71664 # T3
+AutoTurret.IsAuthed cap-turret-target#85881 # T3
+AutoTurret.RunScheduledTick sentry-target#100253 # T6
+AutoTurret.RunScheduledTick sentry-target#111885 # T6
+AutoTurret.RunScheduledTick sentry-target#122523 # T6
+AutoTurret.RunScheduledTick sentry-target#41517 # T2
+AutoTurret.RunScheduledTick sentry-target#41744 # T7
+AutoTurret.RunScheduledTick sentry-target#42378 # T2
+AutoTurret.RunScheduledTick sentry-target#42602 # T2
+AutoTurret.RunScheduledTick sentry-target#67794 # T2
+AutoTurret.RunScheduledTick sentry-target#68726 # T2
+AutoTurret.RunScheduledTick sentry-target#70235 # T2
+AutoTurret.RunScheduledTick sentry-target#71444 # T2
+AutoTurret.RunScheduledTick sentry-target#71674 # T6
+AutoTurret.RunScheduledTick sentry-target#72252 # T2
+AutoTurret.RunScheduledTick sentry-target#72590 # T7
+AutoTurret.RunScheduledTick sentry-target#72796 # T2
+AutoTurret.RunScheduledTick sentry-target#72998 # T2
+AutoTurret.RunScheduledTick sentry-target#73918 # T6
+AutoTurret.RunScheduledTick sentry-target#74130 # T2
+AutoTurret.RunScheduledTick sentry-target#75056 # T6
+AutoTurret.RunScheduledTick sentry-target#75467 # T6
+AutoTurret.RunScheduledTick sentry-target#87741 # T6
+AutoTurret.TryGetAttachedWeapon sentry-target#10092 # as sentry-target#6231
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#108131 # T5
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#108773 # T5
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#108777 # T3
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#138133 # T5
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#41283 # T1
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#41285 # T1
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#56007 # T3
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#70917 # T5
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#70925 # T5
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#70935 # T5
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#70965 # T5
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#71459 # T5
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#71661 # T3
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#85258 # T5
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#85874 # T5
+AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#85878 # T3
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#129310 # T4
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#137117 # T4
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#235249 # T1
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#250981 # T4
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#267411 # T4
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#41502 # T1
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#41717 # T7
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#42290 # T1
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#42488 # T1
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#55276 # T1
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#56663 # T1
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#56825 # T1
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#57568 # T1
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#71296 # T1
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#71302 # T7
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#72299 # T4
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#72336 # T1
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#72626 # T1
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#73413 # T4
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#74389 # T4
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#75541 # T4
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#84526 # T4
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#88419 # T1
+AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#97019 # T1
+BaseNetworkableEx.IsValid cap-turret-target#41462 # T9
+BaseNetworkableEx.IsValid sentry-target#41465 # T9
+NPCAutoTurret.Ignore sentry-target#58169 # T8
+NPCAutoTurret.Ignore sentry-target#63457 # T8

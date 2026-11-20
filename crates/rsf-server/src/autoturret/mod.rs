@@ -13,6 +13,7 @@ mod schedule;
 pub mod spin;
 mod tick;
 mod vector;
+mod vector_fields;
 pub mod weapon;
 
 use bevy_ecs::prelude::*;
@@ -36,12 +37,15 @@ pub struct Brain {
     last_server_tick: f64,
     /// `gunAimPitchOrTotalRotLS` (Merged rig; `default(Quaternion)` until the first aim).
     gun_ls: Quat,
+    /// `gunAimYawRotLS` (Separate rigs only).
+    gun_yaw_ls: Quat,
     pub target: Option<Entity>,
     next_vis: f64,
     last_seen: f64,
     last_damage: f64,
     last_scan: f64,
     pub next_shot: f64,
+    last_shot: f64,
     peek: usize,
     last_offset: Vec3,
     /// Replays: the next unrecorded `RunScheduledTick` (`replay`).
@@ -73,12 +77,14 @@ impl Brain {
             last_sent: crate::math::unity::FORWARD,
             last_server_tick: 0.0,
             gun_ls: Quat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
+            gun_yaw_ls: Quat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
             target: None,
             next_vis: 0.0,
             last_seen: 0.0,
             last_damage: 0.0,
             last_scan: 0.0,
             next_shot: 0.0,
+            last_shot: 0.0,
             peek: 0,
             last_offset: Vec3::ZERO,
             replay_next_tick: 0.0,
