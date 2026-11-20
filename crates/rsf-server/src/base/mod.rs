@@ -105,6 +105,7 @@ pub fn on_placed(world: &mut World, e: Entity, player: Entity) {
 /// `OnFlagsChanged` of base-life entities.
 pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     door_model::on_flags_changed(world, e, old, new);
+    crate::deployable::electric::target_colliders::on_flags_changed(world, e, old, new);
     heat::sync(world, e);
     crate::entity::cast_noclip::on_flags_changed(world, e);
     crate::vehicle::vine::on_flags_changed(world, e, new);

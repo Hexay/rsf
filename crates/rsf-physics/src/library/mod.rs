@@ -25,6 +25,7 @@ mod reroot;
 mod roots;
 mod scene;
 mod stages;
+mod target_poses;
 mod triggers;
 mod walk;
 mod walk_gibs;
@@ -37,6 +38,7 @@ pub use door_groups::DoorGroups;
 pub use door_poses::{DoorPose, DoorState};
 pub use names::read_stringpool;
 pub use part_bones::{BUSY_ROOT, CLOSED_ROOT, PartBones};
+pub use target_poses::TargetPoses;
 pub use triggers::TriggerDestroyer;
 pub use scene::{import_scene, map_key};
 pub use walk::Skipped;
@@ -132,6 +134,8 @@ pub struct ColliderLibrary {
     doors: HashMap<u32, door_groups::DoorGroups>,
     /// Bone parts, from the `.bone` sidecar (`part_bones`).
     bones: HashMap<u32, part_bones::PartBones>,
+    /// Reactive target poses, from the `.targ` sidecar (`target_poses`).
+    targets: HashMap<u32, target_poses::TargetPoses>,
 }
 
 impl ColliderLibrary {

@@ -159,6 +159,10 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     if (old ^ new) & (OPEN | BUSY) != 0 {
         super::door_reparent::reparent_disabled_explosives(world, e);
     }
+    // after the reparent: vanilla's animator moves the bones from the next frame
+    if super::door_colliders::state_changed(old, new) {
+        crate::children::parenting::refresh_bone_poses(world, e);
+    }
     if (old ^ new) & OPEN != 0 {
         crate::npc::navbuild::doorflags::on_door_toggled(world, e);
     }

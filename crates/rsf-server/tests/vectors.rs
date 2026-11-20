@@ -2,7 +2,8 @@
 //! Vectors): `data/vectors/server/**/<Type.Method>.jsonl`.
 //! `RSF_VECTORS=<substring>` filters by fn; `RSF_VECTORS_SHUFFLE=<seed>` runs twice in two
 //! shuffled orders and fails when any outcome differs (state leaking between vectors).
-//! `RSF_VECTORS_ALL=1` prints every vector's outcome. `RSF_VECTORS_STATUS=<file>` writes the
+//! `RSF_VECTORS_ALL=1` prints every vector's outcome. `RSF_VECTORS_RANDLOG=<dir>` writes ours'
+//! draw log per vector (`<dir>/<run>_<seq>.jsonl`, rand/log.rs shape). `RSF_VECTORS_STATUS=<file>` writes the
 //! per-fn counts there (fixgate → `porttags select --vectors`). Fails listed in
 //! `data/vectors/server/<dir>/known.txt` (or the shared `server/known.txt`) are reported, not failed. No bench (truth, map or colliders
 //! missing) fails the test unless `RSF_VECTORS_ALLOW_NO_TRUTH=1`.
