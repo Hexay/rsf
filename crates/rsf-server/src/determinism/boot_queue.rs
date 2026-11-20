@@ -23,6 +23,11 @@ pub fn open(world: &mut World) {
     world.init_resource::<BootQueue>();
 }
 
+/// Whether a fresh boot holds the invokes queued now.
+pub fn is_open(world: &World) -> bool {
+    world.contains_resource::<BootQueue>()
+}
+
 /// `QueueAdd` while held (a later add of its key replaces it).
 pub fn hold(world: &mut World, a: InvokeAction) {
     let Some(mut q) = world.get_resource_mut::<BootQueue>() else { return };
