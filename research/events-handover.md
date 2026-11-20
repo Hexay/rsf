@@ -433,6 +433,20 @@ Docs:
     Server vectors 99 pass / 15 known (local binary, cwd = worktree root).
   - Next: CH47 OnSpawnedHuman (no-op: no tutorial senses flag), cargo cranes/harbor containers,
     deep sea TODOs (shore data, toasts); turret RC (InitializeControl/StopControl, UpdateIdentifier).
+  - Crane plan (HarborCraneContainerPickup, 496 lines; ours only passes its save through,
+    `entity/save.rs` stamp_times):
+    1. truth: per crane `ServerTowerGrab` local pose, `MaxMoveDistance`/`LockTime`/rotation speed,
+       `ContainerPrefab`; `HarborCraneContainerSpawnPoint`s (pose, MaxStackSize) found by
+       `Vis.Components(pos, 32, mask 1218652417)`; `CargoShipContainerDestination` chains on the ship
+       (CargoDump). Extend tools/truth CargoDump, stage under out/truth-stage/<agent>.
+    2. ports, callees first: ServerInit (stacks, UpdateArm), ReplenishContainers (draw
+       Range(0,count), OBB `Vis.Entities` mask 1218685185 per stack, spawn CargoShipContainer,
+       reverse moves), AssignDestination + IsDestinationValidForCrane (CargoShip.OnArrivedAtHarbor
+       loop, 150 m), CheckMoveQueue/CountdownDelay/ProcessCraneMovement (per-frame invokes,
+       Time.deltaTime: run them in the frame's invoke slot), Save/Load, ClearAllHarborEntitiesOnShip.
+    3. capture: cargo `TriggeredEventSpawnDockingTest` scenario (data/scenarios/cargoship.txt
+       style) docked long enough for one full move; probes on the crane fns; world check on
+       crane flags/grab pose and container parents.
 
 ## World checks
 
