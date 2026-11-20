@@ -26,6 +26,7 @@ mod determinism;
 mod determinism_census_chain;
 mod determinism_start;
 mod entity_groups;
+mod entity_map_spawn_slots;
 mod entity_network;
 mod entity_valid_bounds;
 mod events_bradley_spawner;
