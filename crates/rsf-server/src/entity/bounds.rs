@@ -228,13 +228,20 @@ pub fn antihack_velocity(world: &World, e: Entity) -> f32 {
     }
 }
 
+/// `PlayerEyes.EyeOffset`.
+pub const EYE_OFFSET: PVec3 = rsf_physics::v3(0.0, 1.5, 0.0);
+
+crate::probe::inventory::submit! {
+    crate::watch::Static { path: "PlayerEyes.EyeOffset", read: |_| crate::probe::V::from(EYE_OFFSET), set: None }
+}
+
 /// `PlayerEyes.position` (unmounted): `pos + rotation × (EyeOffset + viewOffset)`, the view
 /// offset lerped to `DuckOffset` by the model's ducking.
 pub fn eyes_position(world: &World, player: Entity) -> PVec3 {
     let duck = world
         .get::<Player>(player)
         .map_or(0.0, |p| p.model_state.ducking);
-    let y = 1.5 + -0.6 * duck;
+    let y = EYE_OFFSET.y + -0.6 * duck;
     let pos = position(world, player).unwrap_or_default();
     pos + rotation_of(world, player).rotate(rsf_physics::v3(0.0, y, 0.0))
 }
@@ -245,7 +252,7 @@ pub fn eyes_position(world: &World, player: Entity) -> PVec3 {
 pub fn world_eye_position(world: &World, player: Entity) -> PVec3 {
     use super::player_consts::model_flags::{CRAWLING, DUCKED};
     let flags = world.get::<Player>(player).map_or(0, |p| p.model_state.flags);
-    let standing = position(world, player).unwrap_or_default() + rsf_physics::v3(0.0, 1.5, 0.0);
+    let standing = position(world, player).unwrap_or_default() + EYE_OFFSET;
     if flags & DUCKED != 0 {
         standing + rsf_physics::v3(0.0, -0.6, 0.0)
     } else if flags & CRAWLING != 0 {

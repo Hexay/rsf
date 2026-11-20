@@ -33,7 +33,7 @@ pub fn ok_condition_amount(c: &Containers, defs: &ItemDefinitions, itemid: i32) 
 }
 
 /// port: ItemCrafter.CollectIngredient — main, then belt, until the amount is met.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("split: a dyn FnMut callback"))]
 pub fn collect_ingredient(
     c: &mut Containers,
     defs: &ItemDefinitions,

@@ -5,8 +5,10 @@
 fn = "MiningQuarry.EngineSwitch"
 save = true
 clock = true
-state = ["canExtractLiquid", "canExtractSolid", "pendingWork", "processRate", "workPerFuel", "workToAdd"]
+ret = true
+state = ["canExtractLiquid", "canExtractSolid", "pendingWork", "processRate", "transform.rotation", "workPerFuel", "workToAdd"]
 graph = ["_inventory.playerOwner", "children", "engineSwitchPrefab.instance", "fuelStoragePrefab.instance", "hopperPrefab.instance"]
 statics = ["BaseGameMode.svActiveGameMode", "GameModeSoftcore.gather_rate"]
+invokes = true
 cap = 200
 

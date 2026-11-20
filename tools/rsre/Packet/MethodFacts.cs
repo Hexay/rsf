@@ -6,7 +6,9 @@ namespace Rsre.Packet;
 /// <summary>What one method (with its folded lambdas) touches: fields, RNG draws, convars.</summary>
 /// <c>Reads</c> are instance fields; static field reads (<c>ldsfld</c>) are <c>Statics</c>, so a vector
 /// probe can record them as statics rather than node state.
-internal sealed record Facts(SortedSet<string> Reads, SortedSet<string> Writes, SortedDictionary<string, int> Rng, SortedSet<string> Convars, SortedSet<string> Statics);
+/// <c>Externals</c>: callees outside Assembly-CSharp as <c>Type.Method</c> (the closure drops them;
+/// <c>FacepunchBehaviour.Invoke</c> marks an invoke effect).
+internal sealed record Facts(SortedSet<string> Reads, SortedSet<string> Writes, SortedDictionary<string, int> Rng, SortedSet<string> Convars, SortedSet<string> Statics, SortedSet<string> Externals);
 
 /// <summary>
 /// Field and convar access from IL. RNG draw sites are calls into the types of <see cref="RngTypes"/>
@@ -37,7 +39,7 @@ internal sealed class MethodFacts
 
     public Facts Of(MethodDefinition m)
     {
-        var f = new Facts(new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal));
+        var f = new Facts(new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal), new(StringComparer.Ordinal));
         foreach (var body in _b.WithFolds(m).Where(x => x.HasBody))
         foreach (var ins in body.Body.Instructions)
         {
@@ -51,6 +53,8 @@ internal sealed class MethodFacts
                     if (RngTypes.Contains(type)) Bump(f.Rng, type + "." + mr.Name);
                     var getter = type + "::" + mr.Name;
                     if (_convars.TryGetValue(getter, out var cv)) f.Convars.Add(cv);
+                    if (LoadedBuild.TryResolve(mr) is not { } d || d.Module.Assembly.Name.Name != Closure.GameAssembly)
+                        f.Externals.Add(type + "." + mr.Name);
                     break;
             }
         }

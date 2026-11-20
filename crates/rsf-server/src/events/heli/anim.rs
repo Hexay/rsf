@@ -71,7 +71,7 @@ pub fn update_last_position(h: &mut PatrolHeli) {
 }
 
 /// port: AIHelicopterAnimation.UpdateAnimation
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::vector::update_animation)]
 pub fn update(p: &AnimParams, h: &mut PatrolHeli, time: f32, dt: f32) {
     update_forward_back_tilting(p, h, dt);
     update_strafe_tilting(p, h, dt);

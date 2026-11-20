@@ -22,7 +22,8 @@ namespace Rsf.Tap
         {
             if (t.IsByRef) t = t.GetElementType();
             return t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(Vector3) || t == typeof(Quaternion)
-                || t == typeof(Vector2) || t == typeof(BaseEntity.RPCMessage) || typeof(BaseNetworkable).IsAssignableFrom(t);
+                || t == typeof(Vector2) || t == typeof(BaseEntity.RPCMessage) || typeof(BaseNetworkable).IsAssignableFrom(t)
+                || typeof(IAIPathNode).IsAssignableFrom(t) || t == typeof(Rust.Ai.AStarNode);
         }
 
         /// Follows `members` from `root`; null when any link is null, missing or throws. A `*` member
@@ -177,6 +178,23 @@ namespace Rsf.Tap
                 case AIPoint p: AiPoint(sb, p, 0f, 0f); return;
                 case AIInformationZone z: AiPoint(sb, z, 0f, 0f); return;
                 case AIMovePointPath path: AiPoint(sb, path, 0f, 0f); return;
+                // path nodes (BasePathNode, RuntimePathNode) by position: both sides resolve that in their path
+                case IAIPathNode pn:
+                    sb.Append("{\"pos\":");
+                    Append(sb, pn.Position);
+                    sb.Append('}');
+                    return;
+                case Rust.Ai.AStarNode an:
+                    sb.Append("{\"g\":");
+                    Bits(sb, an.G);
+                    sb.Append(",\"h\":");
+                    Bits(sb, an.H);
+                    sb.Append(",\"pos\":");
+                    Append(sb, an.Node?.Position);
+                    sb.Append(",\"parent\":");
+                    Append(sb, an.Parent?.Node?.Position);
+                    sb.Append('}');
+                    return;
                 case IConvertible c when o.GetType().IsPrimitive:
                     sb.Append(c.ToInt64(CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)); return;
                 case System.Collections.IDictionary d:

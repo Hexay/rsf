@@ -88,6 +88,8 @@ namespace Rsf.Tap
                 // Unity's own realtimeSinceStartup: wall-clock stamps (AIMemoryBank, AIBrainSenses) read it under det mode too
                 sb.Append(",\"rrt\":");
                 ProbeValue.Append(sb, Time.realtimeSinceStartup);
+                sb.Append(",\"dt\":");
+                ProbeValue.Append(sb, Time.deltaTime);
             }
             if (v.Rng) sb.Append(",\"rng\":").Append(RandTap.Ints(UnityEngine.Random.state));
             sb.Append('}');
@@ -100,6 +102,8 @@ namespace Rsf.Tap
         public static IEnumerable<object> Roots(VectorSpec v, object self, object[] args)
         {
             if (self != null) yield return self;
+            // a component `this` (PatrolHelicopterAI, HelicopterTurret): its host entity rebuilds it
+            if (self is Component c && ProbeLocate.Host(c) is BaseEntity host) yield return host;
             foreach (var a in args)
                 if (a is BaseNetworkable) yield return a;
                 else if (a is BaseEntity.RPCMessage m && m.player != null) yield return m.player;
@@ -121,11 +125,16 @@ namespace Rsf.Tap
             for (var i = 0; i < nodes.Count && nodes.Count < VectorSpec.MaxNodes; i++)
                 foreach (var edge in v.Graph)
                     foreach (var next in Targets(ProbeValue.Walk(nodes[i], edge, 0)))
+                    {
                         if (nodes.Count < VectorSpec.MaxNodes && seen.Add(next)) nodes.Add(next);
+                        // a component reached over an edge needs its host built too
+                        if (next is Component c && ProbeLocate.Host(c) is BaseEntity host && nodes.Count < VectorSpec.MaxNodes && seen.Add(host))
+                            nodes.Add(host);
+                    }
             return nodes;
         }
 
-        /// An edge value: an entity, a net id, or a list of those.
+        /// An edge value: an entity, a component of one, a net id, or a list of those.
         private static IEnumerable<object> Targets(object o)
         {
             switch (o)
@@ -134,6 +143,10 @@ namespace Rsf.Tap
                 case BaseNetworkable n:
                     // Killed but not yet gone (DoServerDestroy's cascade) still answers IORef.Get().
                     yield return n;
+                    yield break;
+                case Transform _: yield break;
+                case Component c:
+                    if (ProbeLocate.Host(c) != null) yield return c;
                     yield break;
                 case ulong id:
                     if (id == 0) yield break;
@@ -165,6 +178,17 @@ namespace Rsf.Tap
             ProbeValue.Append(sb, o as BaseNetworkable);
             sb.Append(",\"type\":");
             ProbeValue.Str(sb, o.GetType().Name);
+            if (o is Component c && ProbeLocate.Host(c) is BaseEntity host)
+            {
+                sb.Append(",\"host\":");
+                ProbeValue.Append(sb, host);
+                var at = ProbeLocate.Path(host, c);
+                if (at != null)
+                {
+                    sb.Append(",\"at\":");
+                    ProbeValue.Str(sb, at);
+                }
+            }
             sb.Append(",\"v\":{");
             var first = true;
             foreach (var (key, members, baseName) in v.State)
