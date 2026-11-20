@@ -30,6 +30,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// port: SwimmingNPC.WaterClamp — the clamped y. `WaterLevel.GetWaterAndTerrainSurface(waves:
 /// false, volumes: false)`; TODO: `WaterSystem.Collision` ignore volumes, SeaTurtle's
 /// `forceSurfaceAmount` convar (0).
+#[crate::probe::hit]
 fn water_clamp(world: &World, p: crate::math::Vec3) -> f32 {
     let surface = world.get_resource::<crate::world::layers::TerrainLayers>().map_or(0.0, |l| l.water_level(p.x, p.z));
     let terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(p.x, p.z));
