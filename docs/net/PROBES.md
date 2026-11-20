@@ -46,7 +46,10 @@ thread-local only while some armed spec has `stack` (off: one relaxed load per f
 ## Call chains
 
 `within = "Type.Method"` records a fn only while a call of that fn is in flight (vanilla: it must
-be probed too; ours: a `#[hit]`/`#[port]` tag on the caller chain). `callees = N` / `callers = N`
+be probed too; ours: a `#[hit]`/`#[port]` tag on the caller chain). `changes = true` (vanilla,
+leaf `ret` probes) writes a call only when its `ret` differs from that entity's last written one; every
+`rsf.mark` forgets them, so a window's slice opens with each entity's value and a missing record means
+"unchanged" (`seq` skips the dropped calls). `callees = N` / `callers = N`
 arm every fn `rsre xref` names to depth N, each as its own probe: `ret`, the root's `cap` (else
 40) and `stack`, a callee `within` the root, and only `frames`/`t` of its `when`; engine types (`UnityEngine.`,
 `System.`, `Unity.`, `Facepunch.`), accessors, operators, ctors and generics are skipped. botfarm and

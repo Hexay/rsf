@@ -283,6 +283,23 @@ ret = true
 auto = true
 cap = 40
 
+# A ground vehicle's GetSpeed at each fixed step it changes (tools/replay vehicle_speeds.rs): the
+# call inside each VehicleFixedUpdate override. The VehicleFixedUpdate probe admits nothing (net id 0)
+# and only scopes GetSpeed's `within`.
+[[probe]]
+fn = "BaseVehicle.VehicleFixedUpdate"
+overrides = true
+args = []
+when = { ent = [0] }
+
+[[probe]]
+fn = "GroundVehicle.GetSpeed"
+overrides = true
+args = []
+ret = true
+within = "BaseVehicle.VehicleFixedUpdate"
+changes = true
+
 # ---- auto: 1058 fns
 
 [[probe]]

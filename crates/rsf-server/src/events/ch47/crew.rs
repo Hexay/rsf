@@ -1,6 +1,6 @@
 //! What the CH47 carries: its gunners (`SpawnScientists`, mounted on the seat nearest a metre ahead
-//! of their eyes), the dismount on landing, `DelayedKill`, the anger invokes (their brain toggles
-//! have no subject: ours runs no NPC AI), the drop door and the locked crate.
+//! of their eyes), the dismount on landing, `DelayedKill`, the anger invokes (the riders' brain
+//! toggles), the drop door and the locked crate.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3 as PVec3, v3};
@@ -26,41 +26,61 @@ pub fn check_spawn_scientists(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn spawn_scientists(world: &mut World, e: Entity) {
     let Some(h) = world.get::<Ch47>(e).cloned() else { return };
-    let p = super::data::params(world, e);
     let fwd = super::flight::forward(&h);
-    let (prefab, ahead) = if h.should_land {
+    let ahead = if h.should_land {
         let scale = super::brain::closest_landing_zone(world, h.landing_target).map_or(1.0, |z| z.dropoff_scale);
-        (p.dismountable, crate::math::mathf::floor_to_int((MOUNT_POINTS - 2) as f32 * scale))
+        crate::math::mathf::floor_to_int((MOUNT_POINTS - 2) as f32 * scale)
     } else {
-        (p.scientist, 4)
+        4
     };
     for at in std::iter::repeat_n(h.pos + fwd * 10.0, ahead.max(0) as usize).chain([h.pos - fwd * 15.0]) {
         if h.should_land {
             spawn_passenger(world, e, at);
         } else {
-            spawn_internal(world, e, at, &prefab);
+            spawn_internal(world, e, at, Passenger::Scientist);
         }
     }
+}
+
+/// Which GameObjectRef SpawnInternal got (`prefab == scientistPrefab` is reference equality).
+#[derive(Clone, Copy, PartialEq)]
+enum Passenger {
+    Scientist,
+    Dismountable,
 }
 
 /// port: CH47HelicopterAIController.SpawnPassenger
 #[crate::probe::hit]
 fn spawn_passenger(world: &mut World, e: Entity, spawn_pos: PVec3) {
-    let path = super::data::params(world, e).dismountable;
-    spawn_internal(world, e, spawn_pos, &path);
+    spawn_internal(world, e, spawn_pos, Passenger::Dismountable);
 }
 
 /// port: CH47HelicopterAIController.SpawnInternal (HumanNPC branch) — spawned, then
 /// `BaseVehicle.AttemptMount`.
 #[crate::probe::hit]
-fn spawn_internal(world: &mut World, e: Entity, at: PVec3, path: &str) {
-    let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(path) else { return };
+fn spawn_internal(world: &mut World, e: Entity, at: PVec3, which: Passenger) {
+    let p = super::data::params(world, e);
+    let path = if which == Passenger::Scientist { p.scientist } else { p.dismountable };
+    let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(&path) else { return };
     let Some(npc) = crate::spawn_group::create_spawned(world, prefab, at.into()) else { return };
     if let Some(seat) = ideal_seat(world, e, at) {
         crate::vehicle::npc_mount::attempt_mount_unchecked(world, npc, seat);
     }
-    // TODO: `scientistPrefab` passengers get Brain.SetEnabled(false) (not ported)
+    if which == Passenger::Scientist {
+        crate::npc::brain::overrides::set_enabled(world, npc, false);
+    }
     on_spawned_human(world, e, npc);
+}
+
+/// `Brain.SetEnabled(flag)` on each mounted ScientistNPC (InitiateAnger / UnHostile).
+fn set_riders_enabled(world: &mut World, e: Entity, flag: bool) {
+    for seat in crate::vehicle::seats_of(world, e) {
+        let Some(rider) = mounted_on(world, seat) else { continue };
+        let prefab = world.get::<crate::entity::Networkable>(rider).map(|n| n.prefab_id);
+        if prefab.and_then(|p| world.resource::<crate::truth::Prefabs>().get(p)).is_some_and(|i| i.is("ScientistNPC")) {
+            crate::npc::brain::overrides::set_enabled(world, rider, flag);
+        }
+    }
 }
 
 /// port: CH47HelicopterAIController.OnSpawnedHuman
@@ -111,11 +131,12 @@ pub fn delayed_kill(world: &mut World, e: Entity) {
     crate::entity::kill::kill(world, e);
 }
 
-/// port: CH47HelicopterAIController.InitiateAnger — `UnHostile` in 120 s.
+/// port: CH47HelicopterAIController.InitiateAnger — `UnHostile` in 120 s, the riders' brains on.
 #[crate::probe::hit]
 pub fn initiate_anger(world: &mut World, e: Entity) {
     cancel(world, e, Timer::UnHostile);
     timer(world, e, Timer::UnHostile, 120.0);
+    set_riders_enabled(world, e, true);
 }
 
 /// port: CH47HelicopterAIController.CancelAnger — never attacked: `SecondsSinceAttacked` is ∞.
@@ -125,9 +146,11 @@ pub fn cancel_anger(world: &mut World, e: Entity) {
     cancel(world, e, Timer::UnHostile);
 }
 
-/// port: CH47HelicopterAIController.UnHostile — the riders' brains off (no AI here).
+/// port: CH47HelicopterAIController.UnHostile — the riders' brains off.
 #[crate::probe::hit]
-pub fn un_hostile(_world: &mut World, _e: Entity) {}
+pub fn un_hostile(world: &mut World, e: Entity) {
+    set_riders_enabled(world, e, false);
+}
 
 /// port: CH47HelicopterAIController.SetDropDoorOpen
 #[crate::probe::hit]

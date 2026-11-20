@@ -92,6 +92,7 @@ namespace Rsf.Tap
             var t = _tap?.Mark(label, Server()?.GetLastUIDGiven() ?? 0);
             BodyTap.Mark();
             HerdTap.Mark();
+            ProbeTap.Mark();
             arg.ReplyWith(t == null ? "rsf.mark: tap closed" : $"rsf.mark {label} t={t}");
             Debug.Log($"[rsf-tap] mark {label} t={t}");
         }

@@ -183,7 +183,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             eyes: aim::Eyes::of(world, e),
             class: class.clone(),
         };
-        let core = Core { owner: id, design: class.design.clone(), think_rate: 0.25, can_be_blinded: class.prefab.can_be_blinded, heal_below_health_fraction: class.prefab.heal_below, heal_chance: class.prefab.heal_chance, ..Default::default() };
+        let core = Core { owner: id, design: class.design.clone(), think_rate: 0.25, can_be_blinded: class.prefab.can_be_blinded, heal_below_health_fraction: class.prefab.heal_below, heal_chance: class.prefab.heal_chance, disabled: overrides::disabled(world, e), ..Default::default() };
         let kind = if class.prefab.ty == "ScarecrowNPC" { Kind::Scarecrow(Brain { core, bodies: Scarecrow::default() }) } else { Kind::Scientist(Brain { core, bodies: Scientist::default() }) };
         let mut brain = NpcBrain { kind, body: Some(Excl::new(body)) };
         with_host(world, e, ai, &mut brain, |kind, h| {
