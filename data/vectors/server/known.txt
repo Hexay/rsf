@@ -161,3 +161,4 @@ CargoPlane.Initialize cap-airdrop#46 # as #0
 LootContainer.GenerateScrap cap-airdrop#2 # a pre item's heldEntity 3637 is no recorded node, so the bench's uid counter hands it out again; vanilla's skipped it (scrap 3638)
 CargoShip.get_HasFinishedDocking cap-cargoship#123 # the bench's ServerInit seats the hull on the water line (y -0.346); vanilla's live ship was recorded at y 0 (the returned bool matches)
 CargoShip.ClearAllHarborEntitiesOnShip cap-cargo-crane#3 # as cap-cargoship#123: the bench's ServerInit re-seats the recorded ship (pos.y, rot ulps); the clear itself is the cargo-crane world check's
+ElectricOven.ServerInit ovens#0 # vanilla records base.ServerInit too (fresh: health = startHealth 500); the bench loads the pre save as restored (health 0) and runs only the ElectricOven part; simpleUID matches

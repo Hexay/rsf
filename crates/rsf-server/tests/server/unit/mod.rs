@@ -39,6 +39,7 @@ mod item_cooking;
 mod item_physics_effects;
 mod item_physics_net_position;
 mod item_removes;
+mod item_take_backpack;
 mod livestock_familiarity;
 mod livestock_genes;
 mod livestock_herd;
