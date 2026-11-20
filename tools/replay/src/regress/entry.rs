@@ -41,9 +41,6 @@ pub struct Replay {
     /// Ours' animal AI runs instead of the `animals` pins (`run::ai_args`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub live_animals: bool,
-    /// Ours' frames on vanilla's recorded frame times (`+rsf.framegrid 1`; REPLAY.md § Frame grid).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub frame_grid: bool,
     /// A checkpoint entry (`checkpoint.rs`): the store's save it opens from (else `window.sav`),
     /// the end save (else `window.end.sav` when pinned) and its marker.
     #[serde(default, skip_serializing_if = "Option::is_none")]

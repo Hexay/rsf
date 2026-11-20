@@ -41,8 +41,9 @@ pub struct DetermConvars {
     pub input: Option<PathBuf>,
     /// Lockstep: a det run whose start-frame uid ours' net ids continue from ([`start`]).
     pub ids: Option<PathBuf>,
-    /// `rsf.framegrid 1`: a replayed window steps on vanilla's recorded frames (`clocks::grid`).
-    pub frame_grid: bool,
+    /// `rsf.framegrid 0|1`: whether a replayed window with frame records steps on vanilla's frames
+    /// (`clocks::grid`); unset = on.
+    pub frame_grid: Option<bool>,
 }
 
 impl DetermConvars {
@@ -60,7 +61,7 @@ impl DetermConvars {
             "rsf.detfill" => self.fill = Some(v.into()),
             "rsf.detinput" => self.input = Some(v.into()),
             "rsf.detids" => self.ids = Some(v.into()),
-            "rsf.framegrid" => self.frame_grid = crate::config::parse_bool(v).ok_or(format!("rsf.framegrid: {v}"))?,
+            "rsf.framegrid" => self.frame_grid = Some(crate::config::parse_bool(v).ok_or(format!("rsf.framegrid: {v}"))?),
             _ => self.canary = Canary::parse(v)?,
         }
         Ok(())
