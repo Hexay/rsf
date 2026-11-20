@@ -138,6 +138,9 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     attack heli's flares are its rocket pod's).
   - Checks: vehicles-flares vectors (`rsf.call fl RefillFlares` twice): all pass but V6 (refill ids)
     and V10 (PlayerHelicopter.Save unported: `miniCopter.fuelStorageID`, fuelFraction, input).
+  - Batch 146 miss (fixed): `instance()`'s `try_query::<HasFlares>()?` returned None while no flare
+    storage existed, skipping the Restored `flareStorageID` (PlayerHelicopterWithFlares.Load): 11
+    server-vehicles-base fails (Minicopter#3637 saved `helicopterFlares {}`).
   - TODO: TryFireFlare / LaunchFlare / HeliPilotFlare (the pilot's FIRE_SECONDARY), FlareFireFailed,
     DoServerDestroy's DropItems, AdminFixUp's refill, PlayerHelicopter.Save (V10).
 - vehicles49 comfort (2026-11-20; `metabolism/environment.rs`, `vehicle/comfort.rs`):

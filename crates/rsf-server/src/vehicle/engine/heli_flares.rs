@@ -153,8 +153,10 @@ fn instance(world: &World, heli: Entity) -> Option<u64> {
     if let Some(f) = world.get::<FlaresInstance>(heli) {
         return Some(f.0);
     }
-    let mut q = world.try_query::<(Entity, &Networkable, &HasFlares)>()?;
-    let child = q.iter(world).find(|(e, _, _)| crate::children::parent_of(world, *e) == Some(heli)).map(|(_, n, _)| n.id.0);
+    // try_query is None until some HasFlares exists: that must still reach the Restored fallback
+    let child = world.try_query::<(Entity, &Networkable, &HasFlares)>().and_then(|mut q| {
+        q.iter(world).find(|(e, _, _)| crate::children::parent_of(world, *e) == Some(heli)).map(|(_, n, _)| n.id.0)
+    });
     child.or_else(|| world.get::<crate::entity::saved::Restored>(heli).and_then(|r| r.0.helicopter_flares.as_deref()).map(|f| f.flare_storage_id.0))
 }
 
