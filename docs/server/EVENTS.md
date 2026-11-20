@@ -44,7 +44,9 @@ and the spawned body's `centerOfMass`).
 
 `events/cargo/`. Data = truth `cargo.json` (tools/truth `CargoDump.cs`): `OceanPatrolFar`, each
 harbor's approach node and path nodes (`maxVelocityOnApproach`), the FerryAvoid triggers, crate
-spawn chains, the hull's water line, layouts and crate prefabs.
+spawn chains, the hull's water line, layouts and crate prefabs. The first ServerInit recomputes the
+approach nodes over the physics scene (`CalculateHarborApproachNodes`; a mismatch with the dump
+warns; checked in `a_saved_cargo_ship_restores`).
 
 - Spawn: `TriggeredEventSpawn` (`RandomPointOffshore`, water surface), the layout draw, the hull on
   the water line, `FindInitialNode` at 2 s (nearest patrol node not crossing a FerryAvoid).

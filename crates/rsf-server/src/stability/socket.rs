@@ -93,7 +93,7 @@ pub fn select_bounds(s: &Socket, p: Pose) -> Obb {
 
 /// port: Vector3.Distance
 #[crate::probe::hit]
-fn distance(a: Vec3, b: Vec3) -> f32 {
+pub(crate) fn distance(a: Vec3, b: Vec3) -> f32 {
     let d = a - b;
     ((d.x as f64 * d.x as f64 + d.y as f64 * d.y as f64 + d.z as f64 * d.z as f64).sqrt()) as f32
 }

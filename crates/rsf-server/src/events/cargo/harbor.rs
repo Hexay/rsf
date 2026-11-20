@@ -103,6 +103,50 @@ pub fn end_harbor_approach(world: &mut World, e: Entity, s: &mut CargoShip) {
     }
 }
 
+/// `CalculateHarborApproachNodes`' LineOfSightRadius mask (Default, Terrain, World, Vehicle Large…).
+const APPROACH_MASK: i32 = 1_084_293_377;
+
+/// port: CargoShip.CalculateHarborApproachNodes — once: per harbor, the OceanPatrolFar node
+/// nearest its first node, 20× farther without a 3 m-radius line of sight 3 m up. Without the
+/// physics scene the dumped node stays.
+#[crate::probe::hit]
+pub fn calculate_harbor_approach_nodes(world: &mut World) {
+    if world.resource::<CargoData>().approaches_calculated {
+        return;
+    }
+    world.resource_mut::<CargoData>().approaches_calculated = true;
+    let Some(physics) = world.get_resource::<crate::physics::Physics>() else { return };
+    let game = physics.game();
+    let d = world.resource::<CargoData>();
+    let up = rsf_physics::v3(0.0, 3.0, 0.0);
+    let mut picks = Vec::with_capacity(d.harbors.len());
+    for h in &d.harbors {
+        let position = h.nodes[0].0;
+        let mut best = (f32::MAX, None);
+        for (j, &v) in d.patrol.iter().enumerate() {
+            let mut cost = crate::stability::socket::distance(v, position);
+            if !game.line_of_sight_radius(v + up, position + up, APPROACH_MASK, 3.0, 0.0, 0.0, None) {
+                cost *= 20.0;
+            }
+            if cost < best.0 {
+                best = (cost, Some(j));
+            }
+        }
+        let Some(j) = best.1 else {
+            tracing::warn!("Cargo couldn't find harbor approach node. Are you sure ocean paths have been generated?");
+            break;
+        };
+        picks.push(j);
+    }
+    let mut d = world.resource_mut::<CargoData>();
+    for (h, j) in d.harbors.iter_mut().zip(picks) {
+        if h.approach_node != j {
+            tracing::warn!("cargo: harbor approach node {j}, dumped {}", h.approach_node);
+        }
+        h.approach_node = j;
+    }
+}
+
 /// port: CargoShip.TriggeredEventSpawnDockingTest — five patrol nodes before the harbor's
 /// approach node, facing its first node.
 #[crate::probe::hit]

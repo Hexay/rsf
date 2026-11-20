@@ -156,6 +156,12 @@ pub fn is_inside_deep_sea(p: rsf_physics::Vec3) -> bool {
     rsf_physics::terrain::deep_sea::contains(p.x, p.y, p.z)
 }
 
+/// port: DeepSeaManager.IsInsideDeepSea(BaseNetworkable) — its world position.
+#[crate::probe::hit]
+pub fn is_entity_inside_deep_sea(world: &World, entity: Entity) -> bool {
+    crate::entity::bounds::position(world, entity).is_some_and(is_inside_deep_sea)
+}
+
 /// Lockstep runs `ServerTick` from its invoke list (the tap's boot phase): ours' own cadence off.
 pub fn hand_tick_to_lockstep(world: &mut World) {
     if let Some(e) = instance(world) {

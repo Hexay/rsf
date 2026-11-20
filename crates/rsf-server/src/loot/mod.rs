@@ -27,7 +27,7 @@ use crate::rand;
 
 const SPAWN_INTO: &str = "LootSpawn.SpawnIntoContainer";
 const DROP_ITEMS: &str = "DropUtil.DropItems";
-use crate::truth::loot::{LootSpawn, LootTables};
+use crate::truth::loot::{LootSpawn, LootTable, LootTables};
 use crate::truth::{ItemDefinitions, Prefabs};
 pub(crate) use fill::{apply_npc_loot, fill_loot};
 pub(crate) use place::{move_or_remove, move_to, move_to_gated, move_to_with};
@@ -114,12 +114,18 @@ pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) 
     if t.found_condition {
         roll_found_conditions(world, c);
     }
-    if t.scrap_amount > 0
-        && let Some(item) = create(world, "scrap", t.scrap_amount)
-    {
-        return place::move_or_rest(world, c, item);
+    generate_scrap(world, &t, c)
+}
+
+/// port: LootContainer.GenerateScrap — `scrapAmount` into the container; the rest is returned
+/// for [`drop_overflow`].
+#[crate::probe::hit(vector = refresh_vector::generate_scrap)]
+fn generate_scrap(world: &mut World, t: &LootTable, c: &mut ItemContainer) -> Option<Item> {
+    if t.scrap_amount <= 0 {
+        return None;
     }
-    None
+    let item = create(world, "scrap", t.scrap_amount)?;
+    place::move_or_rest(world, c, item)
 }
 
 /// GenerateScrap's `item.Drop(transform.position, GetInheritedDropVelocity())` for `e`'s scrap

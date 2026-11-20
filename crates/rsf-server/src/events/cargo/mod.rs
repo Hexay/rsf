@@ -118,6 +118,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !super::is(world, e, "CargoShip") || world.get::<CargoShip>(e).is_some() {
         return;
     }
+    harbor::calculate_harbor_approach_nodes(world);
     let saved = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.cargo_ship.as_deref().cloned());
     let loading = world.contains_resource::<crate::stability::LoadingSave>();
     let layouts = world.resource::<data::CargoData>().layouts;
