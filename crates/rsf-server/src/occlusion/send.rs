@@ -41,7 +41,7 @@ pub(super) fn send_updates(world: &mut World, infos: &[Info], found: &[Pair], lo
 /// port: BaseEntity.DestroyOnClient — every child first (whether the viewer saw it or not),
 /// then the entity, mode 0.
 #[crate::probe::hit]
-fn destroy_on_client(world: &mut World, e: Entity, conn: ConnId) {
+pub(crate) fn destroy_on_client(world: &mut World, e: Entity, conn: ConnId) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;
     };
