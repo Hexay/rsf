@@ -182,6 +182,7 @@ pub fn with_door(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv, &mu
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else { return };
+    let restored = world.get::<Restored>(e).is_some();
     let saved = world.get::<Restored>(e).and_then(|r| r.0.door.as_deref().cloned());
     let s = DoorState {
         busy_until: None,
@@ -200,6 +201,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         doors::update_animation_parameters(env, d, true);
         doors::initialize_npc_interaction(env, d);
     });
+    super::door_colliders::server_init(world, e, restored);
     crate::npc::navbuild::doorflags::register(world, e);
 }
 
@@ -210,6 +212,10 @@ pub fn server_init(world: &mut World, e: Entity) {
 pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     if !with_door(world, e, |env, d| doors::on_flags_changed(env, d, old, new)) {
         return;
+    }
+    // UpdateAnimationParameters animates only when IsOpen() differs from the animator's
+    if (old ^ new) & OPEN != 0 {
+        super::door_colliders::animated(world, e);
     }
     if super::door_colliders::has_groups(world, e) {
         if super::door_colliders::state_changed(old, new) {

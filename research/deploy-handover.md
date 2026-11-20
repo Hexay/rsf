@@ -127,8 +127,18 @@ Pushed f9e81d53 (landed on master, batch 70).
   layer+shape must agree. 367 paired, 0 unpaired, 0 duplicate-name keys (PHYSICS.md § Door poses).
 - Staged bake out/physics-stage/deploy1/26139947/: .bin/.bv4/.trig/.root cmp-identical; .door
   68396 B (installed 296). Main installs doorposes.json → out/truth/26139947/ and the .door.
-- Regress 10 entries installed vs staged: identical 10/10. Gap: Busy holds the target pose.
-- Next: (c) Door.OnObjects + push boxes, then (d). Clone 26139947-deploy1 still kept.
+- Landed batch 104; its install broke 3 entries (batch 105), backups restored (.door = RSFDOR01).
+- Fix (e2): vanilla probe (truth doorsettle.json): a door restored Open keeps the pose
+  PostServerLoad's snap leaves after Door.InitializeNavGate (cache miss/hit per prefab); ported as
+  `door_colliders::{NavGateCache, Leaves, server_init}`, dump states loadedFirst/loadedCached.
+  Closed poses kept: door 1645's posed Closed leaf = vanilla's runtime bits exactly (rest is not).
+- Accepts (main), vanilla-exact leaf, ours' consumer diverges:
+  building-demolish-s1 / inventory-openlootpanel: door 1645 (door.hinged.industrial_a_c) leaf at
+  t≈1800000035.537: ours' `Door.DoSimpleUpgrade` IsVisible(3.0) passes on the exact closed bits
+  (rejects on rest bits, as vanilla), so the extra client_domugshot's cause falls to the scrap-heli
+  NoClip line (identical in both runs). inv5-beartrap-s31: metal_detector_source validate
+  raycasts/line_of_sight near the same leaf (missing cl_updatenearest).
+- Gap: Busy holds the target pose. Next: (c) Door.OnObjects + push boxes, then (d).
 
 ## RoomOcclusionManager (doors queue d: write-up, not ported)
 Server-side interior occlusion. It partitions player bases into rooms bounded by building faces,

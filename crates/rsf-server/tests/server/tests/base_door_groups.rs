@@ -107,6 +107,23 @@ fn a_shot_through_the_doorway_hits_the_shut_leaf_and_passes_the_open_one() {
 }
 
 #[test]
+fn a_door_restored_open_keeps_its_load_pose_until_it_animates() {
+    let (mut b, id) = hung(false);
+    let closed = rotations(&b, id);
+    rpc(&mut b, id, RPC_OPEN_DOOR, Vec::new());
+    advance(&mut b, 1300);
+    let e = entity(&b, id).unwrap();
+    // as a save load: Open restored, no LoadedFirst/Cached pose in the fixture → the rest chain
+    crate::base::door_colliders::server_init(b.h.sim.world_mut(), e, true);
+    assert_eq!(rotations(&b, id), closed, "restored open: the load pose");
+    rpc(&mut b, id, RPC_CLOSE_DOOR, Vec::new());
+    advance(&mut b, 1300);
+    rpc(&mut b, id, RPC_OPEN_DOOR, Vec::new());
+    advance(&mut b, 1300);
+    assert_ne!(rotations(&b, id), closed, "opened live: swung");
+}
+
+#[test]
 fn a_posed_leaf_stays_solid_swung_open_and_swings_back() {
     let (mut b, id) = hung(false);
     let closed = rotations(&b, id);

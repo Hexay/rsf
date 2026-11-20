@@ -192,7 +192,14 @@ swinging trees, oil rig and harbor parts).
   prefab's collider chains closed, open and reversed (`Reserved1`, `canReverseOpen`); `physics:bake
   --door-poses` (`DOOR_POSES`, default `out/truth/<build>/doorposes.json`) writes each part's chain
   per state where it differs from rest into the `.door` sidecar (`library/door_poses.rs`), and
-  rsf-server `base::door_colliders` instantiates a door's parts in its flags' pose. Pairing is an
+  rsf-server `base::door_colliders` instantiates a door's parts in its leaves' pose. That is the
+  flags' end state after a live Open change (`OnFlagsChanged` animates), but a door restored Open
+  keeps what `PostServerLoad`'s snap left after `Door.InitializeNavGate` drove the animator: the
+  dump's `loadedFirst` (`navGateCacheByPrefab` miss, ported as `NavGateCache`) or `loadedCached`
+  (hit), states 3/4. 26139947 moving colliders loaded Open: first 255 closed / 22 open, cached
+  183 closed / 91 open / 3 other. Door 1645 (`door.hinged.industrial_a_c`, f32 bits): vanilla's
+  shut and loaded-Open leaf = ours' posed Closed chain under ours' fold, exactly; the bake's rest
+  chain is not (ULPs off). Pairing is an
   exact key, never nearest: per GameObject level `(name, earlier same-named siblings, all same-named
   siblings)`, then the collider's ordinal among its GameObject's kept colliders; layer and shape must
   agree. Not sibling indices: PreProcess strips client-only siblings (triangle ladder hatch), so

@@ -36,6 +36,7 @@ namespace Rsf.Truth
         }
 
         private static Out _watching;
+        private static Func<Out, bool> _tick = WatchDump.Tick;
         private static DateTime _started;
 
         private static void UpdatePostfix()
@@ -44,7 +45,7 @@ namespace Rsf.Truth
             {
                 try
                 {
-                    if (!WatchDump.Tick(_watching)) return;
+                    if (!_tick(_watching)) return;
                 }
                 catch (Exception ex) { _watching.Errors["watch"] = ex.ToString(); }
                 Finish(_watching);
@@ -144,12 +145,20 @@ namespace Rsf.Truth
             o.Run("bones", BoneDump.Bones);
             o.Run("doornav", DoorNavDump.DoorNav);
             o.Run("doorposes", DoorPoseDump.DoorPoses);
+            o.Run("doorsettle", DoorSettleDump.Start);
             o.Run("modvol", ModVolDump.ModVol);
             o.Run("indnav", IndNavDump.IndNav);
             // Last: it spawns and kills every entity prefab.
             o.Run("children", ChildrenDump.Children);
             o.Run("translations", TranslateDump.Translations);
             o.Run("oracle", OracleRunner.Run);
+            // doorsettle reads over frames: the manifest waits for it as for the watch
+            if (DoorSettleDump.Pending)
+            {
+                _tick = DoorSettleDump.Tick;
+                _watching = o;
+                return;
+            }
             if (Out.Only != null)
             {
                 Finish(o);
