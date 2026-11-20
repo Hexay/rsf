@@ -51,8 +51,8 @@ pub fn set_locked(env: &mut dyn DoorEnv, d: &mut Door, locked: bool) {
     })
 }
 
-/// port: Door.OnFlagsChanged (+ AnimatedBuildingBlock.OnFlagsChanged) — `d.flags` is `next`
-/// already. Colliders, disabled explosives, room occlusion and nav gates are the engine's.
+/// port: Door.OnFlagsChanged
+/// port: AnimatedBuildingBlock.OnFlagsChanged — `d.flags` is `next` already. Colliders, disabled explosives, room occlusion and nav gates are the engine's.
 pub fn on_flags_changed(env: &mut dyn DoorEnv, d: &mut Door, old: i32, next: i32) {
     traced(env, "Door.OnFlagsChanged", d.id, &[("old", Value::from(old)), ("next", Value::from(next))], |env| {
         update_animation_parameters(env, d, false);

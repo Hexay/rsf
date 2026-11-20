@@ -43,13 +43,14 @@ fn running(world: &World, e: Entity) -> Option<Countdown> {
     })
 }
 
-fn table(world: &World, e: Entity) -> Option<LootTable> {
+pub(super) fn table(world: &World, e: Entity) -> Option<LootTable> {
     let prefab = world.get::<Networkable>(e)?.prefab_id;
     world.resource::<LootTables>().0.get(&prefab).cloned()
 }
 
-/// `shouldRefreshContents`
-fn refreshes(t: &LootTable) -> bool {
+/// port: LootContainer.get_shouldRefreshContents
+#[crate::probe::hit(vector = super::refresh_vector::should_refresh_contents)]
+pub(super) fn refreshes(t: &LootTable) -> bool {
     t.min_refresh > 0.0 && t.max_refresh > 0.0
 }
 

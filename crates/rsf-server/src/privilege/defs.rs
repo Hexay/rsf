@@ -168,7 +168,8 @@ impl DecayKind {
         }
     }
 
-    /// port: Decay.GetHealScale / DeployableDecay.GetHealScale
+    /// port: Decay.GetHealScale
+    /// port: DeployableDecay.GetHealScale
     #[crate::probe::hit]
     pub fn heal_scale(&self, cv: &UpkeepConvars) -> f32 {
         match *self {
@@ -179,7 +180,8 @@ impl DecayKind {
         }
     }
 
-    /// port: Decay.GetDecayTickOverride / DeployableDecay.GetDecayTickOverride
+    /// port: Decay.GetDecayTickOverride
+    /// port: DeployableDecay.GetDecayTickOverride
     #[crate::probe::hit]
     pub fn tick_override(&self) -> f32 {
         match *self {

@@ -48,7 +48,8 @@ pub fn card_player_input(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
     Ok(())
 }
 
-/// port: BaseCardGameEntity.RPC_Editor_SpawnTestPlayer / RPC_Editor_MakeRandomMove — editor only.
+/// port: BaseCardGameEntity.RPC_Editor_SpawnTestPlayer — editor only.
+/// port: BaseCardGameEntity.RPC_Editor_MakeRandomMove
 #[crate::probe::hit]
 pub fn editor_only(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
@@ -78,9 +79,11 @@ pub fn arcade_add_score(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: BaseArcadeMachine.BroadcastEntityMessage / DestroyMessageFromHost / GetSnapshotFromClient
+/// port: BaseArcadeMachine.BroadcastEntityMessage
 /// — the driver's message relayed to every player in the machine's network trigger. The trigger
 /// is not modelled: it goes to the driver alone.
+/// port: BaseArcadeMachine.DestroyMessageFromHost
+/// port: BaseArcadeMachine.GetSnapshotFromClient
 #[crate::probe::hit]
 pub fn arcade_relay(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !player_is_mounted(world, rpc.target, rpc.player) {

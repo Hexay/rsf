@@ -101,8 +101,9 @@ pub fn passenger_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, p
     }
 }
 
-/// port: AttackHelicopter.RPC_OpenGunnerView / RPC_CloseGunnerView — a passenger, the engine on
+/// port: AttackHelicopter.RPC_OpenGunnerView — a passenger, the engine on
 /// and outside a safe zone to open (`CanBeLooted` is the caller's).
+/// port: AttackHelicopter.RPC_CloseGunnerView
 pub fn set_gunner_view(env: &mut dyn Env, v: &mut Vehicle, open: bool, passenger: bool, in_safe_zone: bool) {
     if !passenger || (open && (v.flags & crate::flags::ON == 0 || in_safe_zone)) {
         return;

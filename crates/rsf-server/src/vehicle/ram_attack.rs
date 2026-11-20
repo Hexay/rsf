@@ -91,8 +91,9 @@ fn scan_entities(world: &mut World, ram: Entity, driver: Option<Entity>) -> Vec<
     hits
 }
 
-/// port: BatteringRam.FilterEntities + CanHeadReach — not the driver, the ram or its head, and in
+/// port: BatteringRam.FilterEntities — not the driver, the ram or its head, and in
 /// line of sight from behind the damage point to the entity's closest point.
+/// port: BatteringRam.CanHeadReach
 #[crate::probe::hit]
 fn filter_entities(world: &World, found: Vec<Entity>, ram: Entity, head: Option<Entity>, driver: Option<Entity>, origin: Vec3) -> Vec<Entity> {
     let phys = world.resource::<Physics>();

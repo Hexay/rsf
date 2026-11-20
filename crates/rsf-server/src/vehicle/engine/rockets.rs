@@ -107,7 +107,8 @@ pub fn has_flare_ammo(world: &World, pod: Entity, def: &RocketPod) -> bool {
     world.get::<LootInventory>(pod).is_some_and(|c| c.0.items.iter().any(|i| i.itemid == flare))
 }
 
-/// port: AttackHelicopterRockets.IsReloading / CanFireRocket
+/// port: AttackHelicopterRockets.IsReloading
+/// port: AttackHelicopterRockets.CanFireRocket
 #[crate::probe::hit]
 fn can_fire_rocket(world: &World, pod: Entity, def: &RocketPod, now: f32) -> bool {
     let p = world.get::<Pod>(pod).copied().unwrap_or_default();
@@ -206,8 +207,9 @@ pub fn start_reload(world: &mut World, heli: Entity, now: f32) {
     rocket_fired_rpc(world, pod, &def);
 }
 
-/// port: ItemContainer.TryTakeOne + Item.Remove — the first listed stack of `itemid`: over 1, one
+/// port: ItemContainer.TryTakeOne — the first listed stack of `itemid`: over 1, one
 /// split off (`CreateByItemID` takes a uid) and dropped; else the stack goes at DoRemoves.
+/// port: Item.Remove
 #[crate::probe::hit]
 fn try_take_one(world: &mut World, storage: Entity, itemid: i32) -> bool {
     let Some(mut c) = world.get_mut::<LootInventory>(storage) else { return false };

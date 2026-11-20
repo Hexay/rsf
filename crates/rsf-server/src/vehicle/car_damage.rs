@@ -24,8 +24,9 @@ fn children(world: &mut World, e: Entity, t: &str) -> Vec<Entity> {
     v.into_iter().map(|(_, k)| k).filter(|&k| crate::children::parent_of(world, k) == Some(e) && is(world, k, t)).collect()
 }
 
-/// port: ModularCar.DoCollisionDamage / GroundVehicle.DoCollisionDamage — `damage` as Collision,
+/// port: ModularCar.DoCollisionDamage — `damage` as Collision,
 /// the vehicle the initiator, no protection.
+/// port: GroundVehicle.DoCollisionDamage
 #[crate::probe::hit]
 pub fn do_collision_damage(world: &mut World, vehicle: Entity, hit: Entity, damage: f32) {
     bike_rider_damage(world, vehicle, damage);

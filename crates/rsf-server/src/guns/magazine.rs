@@ -118,8 +118,9 @@ pub fn modify_ammo_count(world: &mut World, weapon: Entity, delta: i32) {
     set_ammo_count(world, weapon, n + delta);
 }
 
-/// port: ArrowWeapon.ForceSendMagazine / BaseLauncher.ForceSendMagazine — bows, crossbows and
+/// port: ArrowWeapon.ForceSendMagazine — bows, crossbows and
 /// launchers send their magazine to everyone (the base override is spectators only).
+/// port: BaseLauncher.ForceSendMagazine
 #[crate::probe::hit]
 fn force_send(world: &World, e: Entity) -> bool {
     world

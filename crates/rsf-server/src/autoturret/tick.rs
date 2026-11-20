@@ -1,10 +1,13 @@
 //! `AutoTurret.TargetTick`: the visibility recheck, then a shot with the attached gun when it
-//! bears and is loaded, and the next shot's delay (burst, automatic or not).
+//! bears and is loaded, and the next shot's delay (burst, automatic or not); a sentry fires its
+//! fallback weapon (`clocks::sentry::fire`).
 
 use bevy_ecs::prelude::*;
 
 use super::weapon::{ensure_reloaded, gun};
 use super::{Brain, aim, fire, scan, time};
+use crate::clocks::sentry::fire as sentry_fire;
+use crate::clocks::sentry::geom;
 use crate::clocks::sentry::scan::aim_offset;
 use crate::deployable::ctx;
 use crate::guns::magazine::{Magazine, ammo_def};
@@ -18,14 +21,14 @@ fn bursting(f: &WeaponFields, m: &Magazine, fired: i32) -> bool {
 /// port: AutoTurret.TargetTick — train targets and instruments are not ported.
 #[crate::probe::hit]
 pub fn target_tick(world: &mut World, e: Entity, b: &mut Brain) {
-    let _p = crate::probe::call(world, "AutoTurret.TargetTick", |w| super::probe_sites::target_tick(w, e, b.aim_dir, scan::target_visible(w, e), b.next_vis));
+    let _p = crate::probe::call(world, "AutoTurret.TargetTick", |w| super::probe_sites::target_tick(w, e, b.aim_dir, scan::target_visible(w, e, b), b.next_vis));
     let Some(t) = b.target else { return };
     let now = f64::from(time(world));
     let rt = super::realtime(world);
     if rt >= b.next_vis {
         b.next_vis = rt + f64::from(crate::rand::range(world, "AutoTurret.TargetTick", 0.2, 0.3));
         let seen = scan::object_visible(world, e, b, t);
-        scan::set_target_visible(world, e, seen);
+        scan::set_target_visible(world, e, b, seen);
         if seen {
             scan::on_target_seen(world, b, t, rt);
         }
@@ -33,12 +36,25 @@ pub fn target_tick(world: &mut World, e: Entity, b: &mut Brain) {
     let attached = gun(world, b);
     let burst = attached.as_ref().is_some_and(|(_, f, m)| bursting(f, m, b.weapon.burst_fired));
     ensure_reloaded(world, e, b, true);
-    let visible = scan::target_visible(world, e);
-    if now < b.next_shot || !(visible || burst) || (!burst && aim::angle_to(world, e, b, aim_offset(world, t)).abs() >= 1.0) {
+    let visible = scan::target_visible(world, e, b);
+    // a sentry (`NPCAutoTurret`): its fallback weapon, `GetMaxAngleForEngagement` 15
+    let rig = geom::rig(world, e);
+    let (angle, max) = match rig {
+        Some(r) => (sentry_fire::angle_to_target(world, e, r, b.aim_dir, t), sentry_fire::MAX_ENGAGE_ANGLE),
+        None => (aim::angle_to(world, e, b, aim_offset(world, t)), 1.0),
+    };
+    if now < b.next_shot || !(visible || burst) || (!burst && angle.abs() >= max) {
         return;
     }
     let Some((w, f, m)) = gun(world, b) else {
-        b.next_shot = now + 1.0;
+        b.next_shot = now
+            + match rig {
+                Some(r) => {
+                    sentry_fire::fire_gun(world, e, r, b.aim_dir, t, visible, &mut b.misses);
+                    f64::from(sentry_fire::REFIRE)
+                }
+                None => 1.0,
+            };
         return;
     };
     super::spin::warmup_tick(world, w, true);

@@ -53,8 +53,9 @@ pub fn bytes_mut(world: &mut World, e: Entity) -> Option<&mut Vec<u8>> {
     world.get_mut::<Restored>(e)?.into_inner().0.base_entity.as_mut()?.sync_vars.as_mut()
 }
 
-/// port: BaseEntity.QueueSyncVar + WarmupSyncVars — the send runs 0.0333 s after the first
+/// port: BaseEntity.QueueSyncVar — the send runs 0.0333 s after the first
 /// var queued.
+/// port: BaseEntity.WarmupSyncVars
 #[crate::probe::hit]
 pub fn queue(world: &mut World, e: Entity, id: u8, layout: Layout) {
     let mask = world.get::<Queued>(e).map_or(0, |q| q.mask) | 1 << id;

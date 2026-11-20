@@ -140,8 +140,9 @@ fn is_building_blocked(world: &World, player: Entity, block: Entity) -> bool {
         .is_some_and(|o| crate::privilege::lookup::is_building_blocked_at(world, player, &o))
 }
 
-/// port: BuildingBlock.IsUpgradeBlocked / IsRotationBlocked — `DeployVolume.Check` at the
+/// port: BuildingBlock.IsUpgradeBlocked — `DeployVolume.Check` at the
 /// block's pose against every layer but its own.
+/// port: BuildingBlock.IsRotationBlocked
 #[crate::probe::hit]
 fn is_volume_blocked(
     world: &World,

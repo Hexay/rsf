@@ -227,9 +227,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     if !loading {
         super::door::setup_initial_door_connection(world, e, id);
-        if turret {
-            super::turret::add_nearby_turrets(world, id);
-        }
+    }
+    if turret {
+        super::turret::server_init_interference(world, id);
     }
     super::grid_queue::on_spawned(world, e);
     super::purifier::link_spawned(world, e, id);

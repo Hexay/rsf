@@ -44,7 +44,8 @@ pub fn muzzle(world: &World, h: &PatrolHeli, left: bool) -> PVec3 {
     transform::world_position(&super::anim::rotor_chain(h, &turret(world, left).muzzle))
 }
 
-/// `HasTarget` (Unity's null: a destroyed target is none).
+/// port: HelicopterTurret.HasTarget (Unity's null: a destroyed target is none).
+#[crate::probe::hit]
 fn has_target(world: &World, g: &Gun) -> bool {
     g.target.is_some_and(|t| live(world, t))
 }

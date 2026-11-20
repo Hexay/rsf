@@ -68,8 +68,9 @@ fn load(s: &mut Stability, saved: &ProtoStability) {
     };
 }
 
-/// port: SaveRestore.InitializeEntityLinks + InitializeEntitySupports — after a save loaded,
+/// port: SaveRestore.InitializeEntityLinks — after a save loaded,
 /// every socketed entity relinks and every stability entity builds its supports, in net id order.
+/// port: SaveRestore.InitializeEntitySupports
 #[crate::probe::hit]
 pub fn init_restored(world: &mut World) {
     let mut es: Vec<(u64, Entity)> = world

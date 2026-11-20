@@ -155,6 +155,50 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     diffs + capture GroupChange decoding (scratch gc.sh/ent.sh: per-entity GroupChange series)
     answered it. Missing: a `replay groups <dir> --ent N` (own GroupChange series both sides on
     the pins' clock; the tap's warp makes wall stamps ≠ pins' clock, hurt-fire 0.94 s).
+  - Goal 1, per-reader pose stamps: measured, NOT landed (negative result). Pins carry each
+    pose's physics step (`step` = ours' grid point at/after vanilla's k/16, ≤ `t`); a track
+    applies poses by `step` and sends by `t`. p1 = physics in `vehicle::frame` (late), p2 =
+    physics before messages (`hurt::frame` → physics → messages), master's `STEP_STAMP_LAG` and
+    `GunTicks` case dropped. 16 guards vs master 81bcd7d0, fresh: 14 identical (incl. the
+    targets turret-hostile-s7, clocks3-loot-s30: same action diffs), social2-lootcountdowns
+    probes 281 → 284 (gun 37120's RotateBallista from seq 203: its pinned ticks aim along the
+    stamped pose, vehicles45's case again), phase-terrainslice 51 → 55 (crane 25222's
+    `Entities` snapshot steps lost every third at 53.589/53.964/54.339, position sends 4 ms
+    later = master's lag gone). p1 and p2 score the same. So the Update-reader premise is wrong
+    for the gun, and none of the target diffs exists on master any more (0f46984c's 31547 was
+    exact stamps without the lag). Patch: out/veh47/poses-wip-p2.patch. Don't retry without a
+    target diff present on master.
+  - Tools: ab.sh (fresh A/B, copied run dirs), groups.py `--type EntityPosition` (wire stamps vs
+    tap: unchanged ≤20 ms), `replay probes --fn` on both probe.jsonl, raw `Entities` grep by
+    uid varint. Missing: a report line naming which entity an `update(target)` diff is.
+  - Goal 2, porting (`task port:queue -- vehicles --ready`, callees first). Checkpoint 1
+    (5bee56c7): `vehicle/base_vehicle.rs` holds BaseVehicle's own state ports; each replaced
+    ours' copies (see the commit). Behaviour changes: AnyMounted reads `InUse` (horse
+    UpdateClients, engine env, track_pins); GetDriver walks a car's module seats; hurt triggers'
+    initiator is GetPlayerDamageInitiator (driver, else the oldest of `recentDrivers`, cleared
+    by a 3 s late invoke per dismount); HasEntityInParents follows a player's TriggerParent
+    (shore drift). 20 vehicle entries PASS unchanged; vectors 527/0.
+  - Checkpoint 2: vanilla vectors for the checkpoint-1 tags (`data/vector-probes/server/
+    vehicles-base.toml`, scenario vehicles on the det clone; recipe at § Probe recipe). Server
+    vectors had all skipped as "no truth" on master: the bench's default colliders path was
+    crate-dir relative under `cargo test` (fixed in `vector/mod.rs`). Results: AnyMounted,
+    IsFlipped, IsMoving, IsStationary, OnlyOwnerAccessible, GetLocalVelocityServer,
+    get_IsOnAVehicle, get_Vehicle, VehicleParent pass. 5 fails are save round-trips, not the call
+    (known.txt: TrainCar load re-places the train/track time; RidableHorse.EquipmentUpdate not
+    ported, so storage capacity stays 48). Skips: the probe can't set `childVehicles`,
+    `recentDrivers`, `childMountableHandleDismountPoints` or `timeSinceLastPush` (GetDriver,
+    HasMountPoints, PlayerDismounted, ClearRecentDriver, GetPlayerDamageInitiator,
+    GetDismountPosition, get_RecentlyPushed); GetSocket/GetNumSocketsTaken take truth data, not
+    an entity (no invoker); HasEntityInParents is reached by no scenario.
+  - Oil-rig RHIBs (routed): the decision layer is already ported (`spawn_group/boat_ai/`, used
+    by `spawn_group/boat.rs` for oil-rig groups and by deep-sea). They stand still because
+    MotorRowboat's thrust acts on a buoyant rigid body (S14f, research/physx-stage14-vehicles.md);
+    ours' stuck timer then reverses where vanilla drives on. No further port without the body;
+    npc:world pins hull poses instead (VEHICLES.md § Not ported).
+  - Next in the queue: RidableHorse.EquipmentUpdate (item data in truth items.json
+    `additionalInventorySlots`; clears the 2 horse known fails), BaseVehicle.MountEligable / ClearOwnerEntry (need `creatorEntity`, not
+    tracked), ModularCar.DoDecayDamage, BaseModularVehicle.get_IsEditableNow (lift),
+    BaseMountable.AttemptDismount / DoServerDestroy, TrainCar wheel positions.
 
 - vehicles46 (branch = master + group-invoke pin; pose work on `wip-veh46-poses`, not merged):
   - Group-subscription gap (itemphys-poses-s40, conn 3 joins as 37568 at +4.99 s; vanilla

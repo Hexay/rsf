@@ -94,8 +94,9 @@ impl ColliderLibrary {
     }
 
     /// What prefab `id`'s destroying components remove at this placement.
-    /// port: RandomDestroy.Start, DestroyIfInMonumentNoBuildZone.Start — `no_build(position)` is
+    /// port: RandomDestroy.Start — `no_build(position)` is
     /// `ConstructionErrors.IsBuildBlockedByMonument`.
+    /// port: DestroyIfInMonumentNoBuildZone.Start
     pub fn destroyed(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3, world_seed: u32, no_build: impl Fn(Vec3) -> bool) -> Destroyed {
         let root = Trs { position, rotation: normalize_on_store(rotation), scale };
         let mut out = Destroyed::default();

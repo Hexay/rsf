@@ -206,8 +206,9 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     }
 }
 
-/// port: Elevator.DoServerDestroy / DestroyShared → Cleanup — the lift goes, the floor below is
+/// port: Elevator.DoServerDestroy → Cleanup — the lift goes, the floor below is
 /// the top again, the floors above gib; the shaft's power is refreshed without this one.
+/// port: Elevator.DestroyShared
 #[crate::probe::hit]
 pub fn on_kill(world: &mut World, e: Entity) {
     if !is(world, e) {
@@ -228,9 +229,11 @@ pub fn on_kill(world: &mut World, e: Entity) {
     refresh_power_status(world, e);
 }
 
-/// port: Elevator.Load / ElevatorLift.Load + PostServerLoad — floor and lift ref, owner ref;
+/// port: Elevator.Load — floor and lift ref, owner ref;
 /// Busy (floor) and the lift's direction flags cleared. A lift (`syncPosition`) starts
 /// BaseEntity.ServerInit's position tick.
+/// port: ElevatorLift.Load
+/// port: ElevatorLift.PostServerLoad
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let r = world.get::<crate::persist::load::SavedRecord>(e).map(|r| r.0.clone());
@@ -248,7 +251,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// port: Elevator.Save / ElevatorLift.Save
+/// port: Elevator.Save
+/// port: ElevatorLift.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if is(world, e) {

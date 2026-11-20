@@ -129,8 +129,9 @@ fn upkeep_of(world: &World, e: Entity) -> Option<super::defs::Upkeep> {
     world.get_resource::<DecayDefs>()?.get(prefab)?.upkeep
 }
 
-/// port: BaseCombatEntity.BuildCost / BuildingBlock.BuildCost — a block's current grade
+/// port: BaseCombatEntity.BuildCost — a block's current grade
 /// `CostToBuild()`, else the `repair.itemTarget` blueprint's ingredients and `amountToCreate`.
+/// port: BuildingBlock.BuildCost
 #[crate::probe::hit]
 fn build_cost(world: &World, e: Entity) -> Option<(Amounts, i32)> {
     if let (Some(b), Some(p)) = (world.get::<Block>(e), world.get::<Placed>(e)) {
