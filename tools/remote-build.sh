@@ -70,7 +70,7 @@ t0=$(date +%s.%N)
 list=$(mktemp)
 trap 'rm -f "$list" "$list".*' EXIT
 (cd "$top" && { git ls-files -z; git ls-files -z -o --exclude-standard; }) >"$list"
-dir=$(r "d=rsf-build/src/$wt; [ -w ${top%/*} ] && d=$top; mkdir -p \$d \${d%/*}/rust-builds/26139947 rsf-build/data && echo \$d") ||
+dir=$(r "d=rsf-build/src/$wt; [ -w ${top%/*} ] && d=$top; mkdir -p \$d \${d%/*}/rust-builds/26139947 rsf-build/data && touch \$d && echo \$d") ||
   unavailable "buildbox unreachable"
 host_sh="bash $dir/tools/remote-build-host.sh"
 rs -a --from0 --files-from="$list" --delete-missing-args --stats "$top/" "$host:$dir/" >"$list.up" &&
