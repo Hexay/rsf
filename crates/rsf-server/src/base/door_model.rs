@@ -203,16 +203,16 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::npc::navbuild::doorflags::register(world, e);
 }
 
-/// port: Door.OnFlagsChanged — the port's part, then the colliders: a door with collider groups
-/// rebuilt from them ([`super::door_colliders`]); otherwise all of them present iff neither `Open`
-/// nor `Busy`. TODO: vanilla keeps the leaves, posed by the animator.
+/// port: Door.OnFlagsChanged — the port's part, then the colliders: a door in the `.door` sidecar
+/// rebuilt from it ([`super::door_colliders`]: groups, posed leaves); otherwise (an older bake) all
+/// of them present iff neither `Open` nor `Busy`.
 #[crate::probe::hit]
 pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     if !with_door(world, e, |env, d| doors::on_flags_changed(env, d, old, new)) {
         return;
     }
     if super::door_colliders::has_groups(world, e) {
-        if super::door_colliders::groups_changed(old, new) {
+        if super::door_colliders::state_changed(old, new) {
             colliders::rebuild_colliders(world, e);
         }
     } else {

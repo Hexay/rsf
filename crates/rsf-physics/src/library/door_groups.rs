@@ -1,7 +1,8 @@
 //! Door collider groups (`Door.ClosedColliderRoots` / `BusyColliderRoots`): which of a prefab's
 //! parts sit under a closed root (active only while neither Open nor Busy) and under a busy root
-//! (only while Busy). The `.door` sidecar only adds these indices: the parts stay in `prefabs` as
-//! the prefab has them, old readers ignore it, and without it no prefab has groups.
+//! (only while Busy), and the parts' open-state chains (`door_poses`). The `.door` sidecar only
+//! adds data: the parts stay in `prefabs` as the prefab has them (the closed pose), old readers
+//! ignore it, and without it no prefab has groups. 02 appends the poses; 01 files still load.
 
 use std::collections::{HashMap, HashSet};
 use std::io;
@@ -9,15 +10,26 @@ use std::io;
 use rsf_assets::Value;
 
 use super::ColliderLibrary;
-use super::codec::{Reader, bad, put_str, put_u32};
+use super::codec::{Reader, bad, put_chain, put_str, put_u32, read_chain};
+use super::door_poses::{DoorPose, DoorState};
 
-const MAGIC: &[u8; 8] = b"RSFDOR01";
+const MAGIC: &[u8; 8] = b"RSFDOR02";
+const MAGIC_V1: &[u8; 8] = b"RSFDOR01";
 
 /// Indices into the prefab's parts.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DoorGroups {
     pub closed: Vec<u32>,
     pub busy: Vec<u32>,
+    /// The chains of parts that move, per end state other than closed.
+    pub poses: Vec<DoorPose>,
+}
+
+impl DoorGroups {
+    /// Part `i`'s chain in `state`, when it moves there.
+    pub fn pose(&self, i: u32, state: DoorState) -> Option<&[super::Trs]> {
+        self.poses.iter().find(|p| p.part == i && p.state == state).map(|p| p.chain.as_slice())
+    }
 }
 
 /// The GameObject path ids a `Door` MonoBehaviour names as its closed and busy collider roots;
@@ -35,7 +47,7 @@ pub(super) fn door_roots(v: &Value<'_>) -> Option<(HashSet<i64>, HashSet<i64>)> 
 }
 
 impl ColliderLibrary {
-    /// Prefab `id`'s door collider groups, when it has any.
+    /// Prefab `id`'s door collider groups and poses, when it has any.
     pub fn door_groups(&self, id: u32) -> Option<&DoorGroups> {
         self.doors.get(&id)
     }
@@ -64,6 +76,12 @@ pub(super) fn encode(build: &str, doors: &HashMap<u32, DoorGroups>) -> Vec<u8> {
             put_u32(&mut w, list.len() as u32);
             list.iter().for_each(|&i| put_u32(&mut w, i));
         }
+        put_u32(&mut w, g.poses.len() as u32);
+        for p in &g.poses {
+            put_u32(&mut w, p.part);
+            w.push(p.state as u8);
+            put_chain(&mut w, &p.chain);
+        }
     }
     w
 }
@@ -71,17 +89,25 @@ pub(super) fn encode(build: &str, doors: &HashMap<u32, DoorGroups>) -> Vec<u8> {
 /// The sidecar's build and groups.
 pub(super) fn decode(bytes: &[u8]) -> io::Result<(String, HashMap<u32, DoorGroups>)> {
     let mut r = Reader { bytes, at: 0 };
-    if r.take(8)? != MAGIC {
-        return Err(bad("not a door-group sidecar (bad magic)"));
-    }
+    let v2 = match r.take(8)? {
+        m if m == MAGIC => true,
+        m if m == MAGIC_V1 => false,
+        _ => return Err(bad("not a door-group sidecar (bad magic)")),
+    };
     let build = r.string()?;
     let mut out = HashMap::new();
     for _ in 0..r.u32()? {
         let id = r.u32()?;
-        let mut list = || -> io::Result<Vec<u32>> { (0..r.u32()?).map(|_| r.u32()).collect() };
-        let closed = list()?;
-        let busy = list()?;
-        out.insert(id, DoorGroups { closed, busy });
+        let list = |r: &mut Reader| -> io::Result<Vec<u32>> { (0..r.u32()?).map(|_| r.u32()).collect() };
+        let closed = list(&mut r)?;
+        let busy = list(&mut r)?;
+        let mut poses = Vec::new();
+        for _ in 0..if v2 { r.u32()? } else { 0 } {
+            let part = r.u32()?;
+            let state = DoorState::from_u8(r.take(1)?[0]).ok_or_else(|| bad("unknown door state"))?;
+            poses.push(DoorPose { part, state, chain: read_chain(&mut r)? });
+        }
+        out.insert(id, DoorGroups { closed, busy, poses });
     }
     if r.at != r.bytes.len() {
         return Err(bad("trailing bytes after the door groups"));
@@ -92,13 +118,22 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<(String, HashMap<u32, DoorGroup
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::library::Trs;
+    use crate::math::{Quat, v3};
 
     #[test]
-    fn sidecar_round_trips() -> io::Result<()> {
-        let doors = HashMap::from([(7, DoorGroups { closed: vec![0, 2], busy: vec![3, 4, 5] }), (9, DoorGroups::default())]);
+    fn sidecar_round_trips_and_reads_01() -> io::Result<()> {
+        let trs = Trs { position: v3(0.0, 1.0, 0.0), rotation: Quat::IDENTITY, scale: v3(1.0, 1.0, 1.0) };
+        let pose = DoorPose { part: 1, state: DoorState::Open, chain: vec![trs] };
+        let doors = HashMap::from([(7, DoorGroups { closed: vec![0, 2], busy: vec![3, 4, 5], poses: vec![pose] }), (9, DoorGroups::default())]);
         let (build, back) = decode(&encode("26139947", &doors))?;
         assert_eq!((build.as_str(), back), ("26139947", doors));
         assert!(decode(b"RSFRSC01").is_err());
+        let mut v1 = MAGIC_V1.to_vec();
+        put_str(&mut v1, "26139947");
+        [1, 7, 1, 0, 0].into_iter().for_each(|x| put_u32(&mut v1, x));
+        let (_, old) = decode(&v1)?;
+        assert_eq!(old[&7], DoorGroups { closed: vec![0], busy: Vec::new(), poses: Vec::new() });
         Ok(())
     }
 }
