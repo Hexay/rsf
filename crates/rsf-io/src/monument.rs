@@ -135,7 +135,9 @@ pub fn dummy_wants_power(io: &mut Io, id: u64, input: i32) -> bool {
     traced(io, "DummySwitch.WantsPower", Some(id), || vec![("inputIndex", int(input))], |io| on(io, id))
 }
 
-/// port: DummySwitch.ResetIOState, RFReceiver.ResetIOState, ElectricSwitch.ResetIOState (no base call)
+/// port: DummySwitch.ResetIOState (no base call)
+/// port: RFReceiver.ResetIOState
+/// port: ElectricSwitch.ResetIOState
 pub fn reset_on(io: &mut Io, id: u64, name: &str) {
     traced(io, name, Some(id), Vec::new, |io| io.set_flag(id, ON, false))
 }

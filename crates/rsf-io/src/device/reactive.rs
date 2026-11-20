@@ -52,37 +52,47 @@ pub fn is_knocked_down(io: &Io, id: u64) -> bool {
 }
 
 /// port: ReactiveTarget.CanToggle — `Time.time > lastToggleTime + (reset input ? 0.25 : 1)`.
-fn can_toggle(io: &Io, id: u64) -> bool {
-    let x = r(io, id);
-    let num = if x.input_reset > 0 { 0.25 } else { 1.0 };
-    f64::from(io.clock.time) > f64::from(x.last_toggle_time) + num
+pub fn can_toggle(io: &mut Io, id: u64) -> bool {
+    traced(io, "ReactiveTarget.CanToggle", Some(id), Vec::new, |io| {
+        let x = r(io, id);
+        let num = if x.input_reset > 0 { 0.25 } else { 1.0 };
+        f64::from(io.clock.time) > f64::from(x.last_toggle_time) + num
+    })
 }
 
 /// port: ReactiveTarget.CanLower
-fn can_lower(io: &Io, id: u64) -> bool {
-    let x = r(io, id);
-    x.input_lower > x.input_reset || x.input_reset == 0
+pub fn can_lower(io: &mut Io, id: u64) -> bool {
+    traced(io, "ReactiveTarget.CanLower", Some(id), Vec::new, |io| {
+        let x = r(io, id);
+        x.input_lower > x.input_reset || x.input_reset == 0
+    })
 }
 
 /// port: ReactiveTarget.CanReset
-fn can_reset(io: &Io, id: u64) -> bool {
-    let x = r(io, id);
-    x.input_reset > x.input_lower || x.input_lower == 0
+pub fn can_reset(io: &mut Io, id: u64) -> bool {
+    traced(io, "ReactiveTarget.CanReset", Some(id), Vec::new, |io| {
+        let x = r(io, id);
+        x.input_reset > x.input_lower || x.input_lower == 0
+    })
 }
 
 /// port: ReactiveTarget.SendPowerBurst
-fn send_power_burst(io: &mut Io, id: u64) {
-    let t = io.clock.time;
-    r_mut(io, id).last_toggle_time = t;
-    mark_dirty_force_update_outputs(io, id);
-    let after = r(io, id).activation_power_time * 1.01;
-    io.invoke_in(id, "MarkDirtyForceUpdateOutputs", after);
+pub fn send_power_burst(io: &mut Io, id: u64) {
+    traced(io, "ReactiveTarget.SendPowerBurst", Some(id), Vec::new, |io| {
+        let t = io.clock.time;
+        r_mut(io, id).last_toggle_time = t;
+        mark_dirty_force_update_outputs(io, id);
+        let after = r(io, id).activation_power_time * 1.01;
+        io.invoke_in(id, "MarkDirtyForceUpdateOutputs", after);
+    })
 }
 
 /// port: ReactiveTarget.QueueReset
-fn queue_reset(io: &mut Io, id: u64) {
-    let t = if r(io, id).input_reset > 0 { 0.25 } else { 6.0 };
-    io.invoke_in(id, RESET_TARGET, t);
+pub fn queue_reset(io: &mut Io, id: u64) {
+    traced(io, "ReactiveTarget.QueueReset", Some(id), Vec::new, |io| {
+        let t = if r(io, id).input_reset > 0 { 0.25 } else { 6.0 };
+        io.invoke_in(id, RESET_TARGET, t);
+    })
 }
 
 /// port: ReactiveTarget.ResetTarget (also RPC_Reset)
