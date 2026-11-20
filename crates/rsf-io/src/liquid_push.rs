@@ -74,10 +74,11 @@ pub fn push_liquid_through_outputs(io: &mut Io, id: u64) {
         if l(io, id).water_transfer_start_time - io.clock.time > 0.0 {
             return;
         }
-        let Some((short, mut left)) = get_liquid_item(io, id).map(|i| (i.short.clone(), i.amount)) else {
+        if !has_liquid_item(io, id) {
             io.cancel_invoke(id, PUSH_LIQUID);
             return;
-        };
+        }
+        let Some((short, mut left)) = get_liquid_item(io, id).map(|i| (i.short.clone(), i.amount)) else { return };
         let targets = l(io, id).push_targets.clone();
         let mut moved = 0;
         if !targets.is_empty() {
