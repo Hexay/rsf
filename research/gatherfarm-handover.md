@@ -97,9 +97,17 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
     send gap" read was another agent's run dir: see memory regress-dir-not-yours.)
   - `replay groups --steps` counts entities newly sent until the next step (client's held set),
     so batch spill past the step frame counts.
-  - open: proj2 conn 1 parts at step 1 (vanilla +523/−135 vs ours +125): join-time step shape.
+  - proj2 conn 1 step 1 (fixed, 892d3b08): `group_invokes.rs` pinned the invoke at the
+    GroupChange packet, ~2 ms into the frame (SwitchGroup's high-prio enters go first); ours
+    switched a frame late, after admission, and the far ring waited a tick. Pinned at the first
+    preceding GroupEnter now: step 1 +523/−135 both sides, 61/61 steps pair; left in step 1:
+    g273056996 4 barrels vanilla-only (22294/22455/22459/22463). Differ stays 30.
+    Moved: inv3-pickupeat-s13 23→22, netgroup-anchorflip-s14 −1 cause.
+  - children's GroupChange (a2dc6e44): vanilla's inheriting children SwitchGroup silently; only
+    non-inheriting ones (BasePlayer, e.g. scientistnpc_rhib on a RHIB) UpdateNetworkGroup and
+    send. Probe evidence repro r29 in the commit body. No regress entry moves from it alone.
   - horse storage capacity: master's RidableHorse.EquipmentUpdate (vehicles47) is the source;
-    my save-slots shortcut dropped in merge 00f47279.
+    my save-slots shortcut dropped in merges 00f47279 and 570362b3 (social2-poi-s38 48→47 after).
   - live-spawned NPCs' loadout held entities (`Held.owner`, no SpawnedBy) don't follow
     `npc::follow` either: open.
   - batch 77: combat3-metabolism-s2 +3 = flip's restored balloon velocity residual (pinned-track
