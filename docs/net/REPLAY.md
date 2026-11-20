@@ -787,6 +787,17 @@ frames-siege-r2 user 1's `g+464 g-43` / `e916 FL` one 34 ms frame (its `frames` 
 lists the entities only one side sent within the span, by prefab, each `id+t gGROUP[layer:x,z]
 ^parent` (the group its Entities carried). Code: `joins.rs`.
 
+## Groups (`replay groups`)
+
+`replay groups <run dir> [--top N] [--prefab S]`: the entities only one side ever sends (ours' ids
+through `idmap.json`), by prefab, each with the group it was last sent in. `--steps <vanilla
+conn>,<ours conn>`: that connection's subscription steps paired in order; for each that parts, both
+sides' enter order as `group:sent` (the snapshot burst ≤50 ms after the step) and the entities only
+one side sent per group. A budgeted `Networkable.UpdateSubscriptions` (adds 100) spends each
+group's `networkables.Count`, unsent members (`limitNetworking`) included: a step where ours adds
+more groups on equal sends means vanilla counts a member it never sends (proj2-pitchsetter conn 2
+step 7: 99 sent on both sides, vanilla stops before 272598257). Code: `groups.rs`, `groups_steps.rs`.
+
 ## Order canaries (`+rsf.canary`, `regress run --canary`)
 
 `+rsf.canary archetypes=N,resources=N,entities=N,uidbase=K` shifts what a correct port can't

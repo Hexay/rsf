@@ -87,8 +87,21 @@ pub fn follow(world: &mut World, e: Entity) {
         } else {
             world.entity_mut(c).remove::<LimitNetworking>();
         }
-        if switch_group(world, c, group) && !hidden {
-            send_network_group_change(world, c);
+        if switch_group(world, c, group) {
+            if !hidden {
+                send_network_group_change(world, c);
+            }
+            inherit_group(world, c, group);
+        }
+    }
+}
+
+/// `child.net.SwitchGroup` down a held entity's own children (a weapon's mods), each level's
+/// `OnNetworkGroupChange` passing it on; no `GroupChange`.
+fn inherit_group(world: &mut World, e: Entity, group: u32) {
+    for c in crate::children::children_of(world, e) {
+        if switch_group(world, c, group) {
+            inherit_group(world, c, group);
         }
     }
 }
