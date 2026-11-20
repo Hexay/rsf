@@ -79,6 +79,15 @@ fn portals(world: &mut World) -> Vec<(Entity, Portal)> {
     all.into_iter().map(|(_, e, p)| (e, p)).collect()
 }
 
+/// A window's seeded portal (`populate::pin_live`) as `SpawnEntrancePortals` left it: its saved
+/// `portalMode` and, by its side of the origin, its direction (server-side only).
+pub fn adopt(world: &mut World, e: Entity) {
+    let Some(mode) = world.get::<Restored>(e).and_then(|r| r.0.deep_sea_portal.as_ref().map(|p| p.portal_mode)) else { return };
+    let Some(p) = world.get::<crate::entity::Transform>(e).map(|t| t.position) else { return };
+    let direction = if p.z.abs() >= p.x.abs() { if p.z >= 0.0 { 1 } else { 3 } } else if p.x >= 0.0 { 2 } else { 4 };
+    world.entity_mut(e).insert(Portal { mode, direction });
+}
+
 #[crate::probe::hit]
 /// port: DeepSeaManager.DeactivateAllEntrancePortals
 pub fn deactivate_all_entrance_portals(world: &mut World) {

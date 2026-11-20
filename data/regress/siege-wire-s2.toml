@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 26
+max_differ = 25
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -156,6 +156,7 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy lock.code @ -: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "rpc server_removesavednumber missing destroy building_planner.entity @ mobilephone.weapon: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -177,7 +178,6 @@ causes = [
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc playerattack missing rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
     "rpc rpc_triggerrocketreload missing destroy pistol_revolver.entity @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_removesavednumber missing destroy building_planner.entity @ mobilephone.weapon: player hurt: # type # health #.# [player #]",
     'rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc startfiring extra rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ woodenshield.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
