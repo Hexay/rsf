@@ -935,8 +935,24 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   out/truth-stage/npc55g (mapspawn + entities, merged-master truth-bin). Invoke dues: scratchpad
   invcmp.py (vanilla N lines vs ours `LOG=lockstep=debug` "start invoke"): 111 shared, all equal.
 - Lockstep fresh now matches through 3544 (vending refills/installs, fishing rod/paddle held
-  entities, the tunnel dwellers' LateSpawn at f32). Next: 3545 crate_normal_2 at f32 in the portal
-  dungeon (-327.8,1025.3,-295.4): ours picks prefab 2857304752 there (dungeon cell spawn group draw).
+  entities, the tunnel dwellers' LateSpawn at f32).
+- 3545 fixed (now through 4064, `+rsf.detfill out/npc55/vfresh4`, census det boot on the npc55
+  clone): f32's group order. A pile's/dwelling's groups (`Live::owner`) key their SpawnInitial as
+  tools/tap does: place `/<prefab path>/<group path>@<world pos>`, id = owner's net id, and
+  JunkpileNPCSpawner's method is `NPCSpawner.SpawnInitial`. The census logs those one-shots with
+  id 0, so `census::log_lines` keys them by `place_id(place)` and ours' sender carries the same
+  (`census::CensusId`); `visit_order` then runs each in its own vanilla slot (vanilla's swap-removes
+  had moved divesite_f's sharks ahead of the dungeon).
+- 4065 fixed (now through 4330, f128): `rand::range_int(_as)`/`unpinned_range_int` with min == max
+  return min without a draw, as Unity's RandomRangeInt. Census evidence (out/npc55/vfresh4 f32;
+  call order from the SpawnInitial probe out/npc55/vfresh5 + out/npc55/probes-pilegroups.toml):
+  the Range(2,2) group (module_900x900_1way_ladder DwellingSpawner, min 2 max 1) runs between
+  Spawn slots 39 and 40, and slot 39's s1 is slot 40's s0 with no record between. vanilla 81 f32
+  count draws = 71 calls − the waiting station Spawner − that group + 12 dungeon groups.
+  Guard 16/16 unchanged; randdiff A/B (master d6a76004 vs this) identical on ai7-roam,
+  combat-kill-s3, deaths3-prevlives-s3.
+- Next: f128 extra in ours: 4331 rhib.deepsea @609.8,0.0,-249.8 (entity/mod.rs:122).
+- Truth: npc55g installed in out/truth/26139947 (batch 99); no overlay needed (installed run = same).
 - SubFill calls still short of vanilla (ids unaffected): 0 (1102/1106), 55 (16/17), 60 (21/22), 62 (34/35).
 - Next divergence, post-boot f30: vanilla 3487 fishing_rod.entity, then f32 paddle/fishing_rod
   3491/3500 (ItemModEntity.OnItemCreated). Vanilla's dwellers (NPCSpawner LateSpawn) come at f32,

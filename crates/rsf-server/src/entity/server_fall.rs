@@ -49,12 +49,9 @@ pub fn set_server_fall(world: &mut World, e: Entity, on: bool) {
 /// respawn's delay-0 first run lands in its own frame.
 pub fn update(world: &mut World) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
-    let mut q = world.query::<(Entity, &Player, &super::Networkable)>();
-    let mut due: Vec<(u64, Entity)> = q
-        .iter(world)
-        .filter(|(_, p, _)| p.fall.is_some_and(|f| f.next <= now))
-        .map(|(e, _, n)| (n.id.0, e))
-        .collect();
+    let mut due: Vec<(u64, Entity)> = super::net_cached::with_query::<(Entity, &Player, &super::Networkable), (), _>(world, |q, w| {
+        q.iter(w).filter(|(_, p, _)| p.fall.is_some_and(|f| f.next <= now)).map(|(e, _, n)| (n.id.0, e)).collect()
+    });
     due.sort_unstable();
     for (_, e) in due {
         server_fall(world, e, now);

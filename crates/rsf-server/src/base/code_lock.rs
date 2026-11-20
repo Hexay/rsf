@@ -267,12 +267,9 @@ fn shock(world: &mut World, player: Entity, l: Entity, amount: f32) {
 #[crate::probe::hit]
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let due: Vec<Entity> = world
-        .query::<(Entity, &LockState)>()
-        .iter(world)
-        .filter(|(_, s)| matches!(&s.kind, Kind::Code(c) if c.unblock_at.is_some_and(|t| t <= now)))
-        .map(|(e, _)| e)
-        .collect();
+    let due: Vec<Entity> = crate::entity::net_cached::with_query::<(Entity, &LockState), (), _>(world, |q, w| {
+        q.iter(w).filter(|(_, s)| matches!(&s.kind, Kind::Code(c) if c.unblock_at.is_some_and(|t| t <= now))).map(|(e, _)| e).collect()
+    });
     for l in due {
         flags::set(world, l, RESERVED11, false);
         with_code(world, l, |c| {
