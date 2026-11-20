@@ -127,17 +127,24 @@ fn inherit_group(world: &mut World, e: Entity, group: u32) {
 
 /// What it wears (`inventory.containerWear`): its live inventory (spawned), else its snapshot's.
 pub fn wear(world: &World, e: Entity) -> Vec<Item> {
+    items(world, e, crate::item::moves::WEAR)
+}
+
+/// An NPC's container `k` (`item::moves` index): its live inventory, else its saved record's.
+pub fn items(world: &World, e: Entity, k: usize) -> Vec<Item> {
     if let Some(inv) = world.get::<crate::entity::inventory::PlayerInventory>(e).filter(|_| is(world, e)) {
-        return inv.containers.0[crate::item::moves::WEAR].items.clone();
+        return inv.containers.0[k].items.clone();
     }
-    let Some(c) = world
-        .get::<Restored>(e)
-        .filter(|_| is(world, e))
-        .and_then(|r| r.0.base_player.as_deref()?.inventory.as_deref()?.inv_wear.as_deref())
+    let Some(inv) = world.get::<Restored>(e).filter(|_| is(world, e)).and_then(|r| r.0.base_player.as_deref()?.inventory.as_deref())
     else {
         return Vec::new();
     };
-    load_container(c, world.resource::<ItemDefinitions>(), Accept::Any).items
+    let c = match k {
+        crate::item::moves::MAIN => inv.inv_main.as_deref(),
+        crate::item::moves::BELT => inv.inv_belt.as_deref(),
+        _ => inv.inv_wear.as_deref(),
+    };
+    c.map(|c| load_container(c, world.resource::<ItemDefinitions>(), Accept::Any).items).unwrap_or_default()
 }
 
 pub fn decode(hex: &str) -> Option<ProtoEntity> {

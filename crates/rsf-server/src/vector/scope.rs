@@ -115,12 +115,18 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     if let Some(s) = v.pre.rng {
         world.insert_resource(Shared::at_state(s.map(|w| w as u32)));
     }
+    if let Some(dir) = std::env::var_os("RSF_VECTORS_RANDLOG") {
+        let p = std::path::Path::new(&dir).join(format!("{}.jsonl", v.src.replace('#', "_")));
+        crate::rand::log::install(world, Some(&p), 6);
+    }
     let tracer = super::callees::install(world, cfg.probed)?;
     let ret = {
         let _scope = crate::probe::scope(world);
         let _host = crate::probe::host_scope(v.ent);
         call(world, v)?
     };
+    crate::rand::log::flush(world);
+    world.remove_resource::<crate::rand::log::RandLog>();
     let calls = tracer.calls(world);
     Ok(Observed { calls, ..observe(world, v, ret, cfg.excludes) })
 }
