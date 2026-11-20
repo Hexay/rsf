@@ -1,0 +1,13 @@
+# Stick bones open scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# A C4 stuck (rsf.stick) onto a wood door's leaf swung open: DoStick's SetParent onto the hinge bone
+# at its animated open pose (truth doorposes.json), not bones.json's rest pose; then close and open
+# again. The open leaf lies along +x at z ≈ -0.64; the ray runs -z from in front of it.
+# The C4 fuse (~10 s = 320 frames) outlasts the end at 352.
+32 server.stability false
+32 rsf.spawn d1 assets/prefabs/building/door.hinged/door.hinged.wood.prefab -50 -40
+64 rsf.call d1 SetOpen true
+128 rsf.stick w2 assets/prefabs/tools/c4/explosive.timed.deployed.prefab d1 0.6 1 0.5 0 0 -1
+192 rsf.call d1 SetOpen false
+288 rsf.call d1 SetOpen true
+# ours (+rsf.scenario): save to +rsf.persist and exit
+352 rsf.end

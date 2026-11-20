@@ -7,12 +7,17 @@ use crate::entity::map_spawn::SceneFields;
 use crate::entity::{Networkable, Transform};
 use crate::truth::{Prefabs, StringPool};
 
-/// A networked entity's place: a map entity's scene name, a vehicle's `#<net id>` (it settles
-/// during vanilla's boot), else its prefab path.
+/// A networked entity's place: a world item's `<shortname> (world)` (WorldItem.InitializeItem
+/// renames its GameObject), a map entity's scene name, a vehicle's `#<net id>` (it settles during
+/// vanilla's boot), else its prefab path.
 pub(crate) fn entity_place(world: &World, e: Entity) -> Option<String> {
     let net = world.get::<Networkable>(e)?;
     let t = world.get::<Transform>(e)?;
     let info = world.resource::<Prefabs>().get(net.prefab_id)?;
+    let item = world.get::<crate::entity::world_item::WorldItem>(e);
+    if let Some(def) = item.and_then(|w| world.resource::<crate::truth::ItemDefinitions>().get(w.0.itemid)) {
+        return Some(place_at(&format!("/{} (world)", def.shortname), t));
+    }
     Some(match world.get::<SceneFields>(e).and_then(|s| s.go_path.as_deref()) {
         _ if info.is("BaseVehicle") => format!("#{}", net.id.0),
         Some(go) => place_at(go, t),

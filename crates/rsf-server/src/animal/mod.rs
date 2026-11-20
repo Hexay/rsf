@@ -12,6 +12,7 @@ pub mod corpse;
 pub mod pins;
 pub mod puppet;
 pub mod shadow;
+pub mod swimming;
 
 use bevy_ecs::prelude::*;
 

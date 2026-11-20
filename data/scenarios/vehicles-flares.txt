@@ -1,0 +1,13 @@
+# HelicopterFlares (vectors: data/vector-probes/server/vehicles-flares.toml). World SEED=12345 SIZE=1000.
+# A minicopter's flare storage (one slot): RefillFlares adds two stacks of 5 (the second does not
+# fit: removed), OnItemAddedOrRemoved sets HasFlares; a second refill finds the stack full. pa asks
+# CanBeLooted with the engine off.
+# Capture: docs/net/PROBES.md § Vectors with SYSTEM=vehicles-flares FRAMES=120.
+1 ai.think false
+32 rsf.spawn mc assets/content/vehicles/minicopter/minicopter.entity.prefab -8 -212
+32 rsf.spawnat pa assets/prefabs/player/player.prefab -3.5 2.1 -214 0
+40 rsf.tag fl HelicopterFlares
+50 rsf.call fl RefillFlares
+60 rsf.call mc GetFlares
+70 rsf.call fl CanBeLooted pa
+80 rsf.call fl RefillFlares

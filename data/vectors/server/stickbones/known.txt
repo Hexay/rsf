@@ -1,8 +1,9 @@
 # Stick bones (research/deploy-handover.md § Doors d): S1 the garage door's pre is mid-animation (Busy); the bench's
 # load runs UpdateAnimationParameters(init) → PutAnimatorToSleep, clearing Busy (the animator's progress isn't saved).
-# S2 a slat bone's pose is bones.json's rest pose, vanilla's the animated one (bone and parent match, local pos not).
+# S3 ulps through the bone frame: the bone's pose is the animated chain folded (door_colliders::bone_pose), then
+# SetParent's local_pose (children::parenting); neither fold is traced against Unity's.
 BaseEntity.FindBoneID server-stickbones#10 # S1 (ret matches)
 Door.ReparentDisabledExplosives server-stickbones#9 # S1 (the C4's new bone and pose match)
-Door.ReparentDisabledExplosives server-stickbones#22 # S2
-TimedExplosive.DoStick server-stickbones#3 # S2 (the wood door's hinge bone: rest pose 1.1° off the closed animator's)
-TimedExplosive.DoStick server-stickbones#5 # S3: local rot.z 1 ulp off; SetParent's bone-frame chain (children::parenting local_pose) not traced
+Door.ReparentDisabledExplosives server-stickbones#22 # S3: rot 1-3 ulps on the slat bone
+TimedExplosive.DoStick server-stickbones#3 # S3: pos 1-11 ulps on the hinge's closed animated pose; rot.x ~1e-7 noise
+TimedExplosive.DoStick server-stickbones#5 # S3: local rot.z 1 ulp off
