@@ -7,7 +7,7 @@
 //! invoke that fires without moving the player sends nothing and stays unseen.
 //! itemphys-poses-s40: 37667 and 45529 switch at +4.52 s, ours' first moves +0.41 / +2.89 s.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use capdiff::names::Names;
 use rsf_net::{Direction, Packet};
@@ -56,6 +56,105 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
         v.sort_by(|a, b| a[0].total_cmp(&b[0]));
     }
     out
+}
+
+/// A direct cause this long before a switch makes it the cause's, not the invoke's.
+const DIRECT_WINDOW: f64 = 0.1;
+
+/// rsf.pins `group_switches_by_user`: per userid, the pins'-clock start of each own GroupChange
+/// with no direct cause ([`direct`] RPC, respawn or teleport command) in the [`DIRECT_WINDOW`]
+/// before it: an `UpdateNetworkGroup` invoke's run, whose frame is vanilla's frame timing
+/// (rsf_server::entity::group_pins). Captures with ClockTap `frames` don't pin it (multi.rs).
+pub fn switches_by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<f64>> {
+    let o = g.origin();
+    let mut out: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    for m in &g.members {
+        let s = &m.plan.session;
+        let Some(own) = s.own_id else { continue };
+        let mut held = HashMap::new();
+        s.packets.iter().take_while(|p| p.t <= m.life.finish_loading).for_each(|p| hold(&mut held, p));
+        let after: Vec<_> = s.packets.iter().filter(|p| p.t > m.life.finish_loading && p.t <= m.life.end).collect();
+        let mut cause = f64::NEG_INFINITY;
+        for (i, p) in after.iter().enumerate() {
+            match &p.packet {
+                Some(Packet::RpcMessage(r)) if direct(&names.get(r.name_id)) => cause = p.t,
+                Some(Packet::ConsoleCommandC2S(c)) if ["respawn", "teleport"].iter().any(|k| c.0.trim_start().starts_with(k)) => cause = p.t,
+                Some(Packet::GroupChange(c)) if p.dir == Direction::ServerToClient && c.id == own && p.t - cause > DIRECT_WINDOW => {
+                    let start = switch_start(&after[..=i]);
+                    let lead = if update_follows(&after[i + 1..], start, &entered(&after[..i]), &held) { FRAME } else { 0.0 };
+                    out.entry(s.userid.to_string()).or_default().push(m.unix(start) - o - lead);
+                }
+                _ => {}
+            }
+            hold(&mut held, p);
+        }
+    }
+    for v in out.values_mut() {
+        v.sort_by(f64::total_cmp);
+    }
+    out
+}
+
+/// Ours' frame (the lockstep grid).
+const FRAME: f64 = 1.0 / 240.0;
+
+/// The switch's drain this soon means "the next vanilla frame": above one frame (3–8 ms seen),
+/// far below the 0.125 s update interval. A frame-gap stand-in, since pinned captures have no
+/// ClockTap frames (multi.rs drops the pin when they do).
+const UPDATE_FOLLOWS: f64 = 0.02;
+
+/// Whether vanilla's player update came the frame after the switch. Vanilla's order matches ours
+/// (ServerMgr.Update → BasePlayer.ServerCycle, then InvokeHandlerBase.LateUpdate), so the invoke
+/// ran in the frame before; the send stamp maps it into ours' update frame, after that update,
+/// draining one update late (netvis-reconnect user 2 21.465 → 21.469; spawns-unsaved-s4 user 2
+/// 14.447 → 14.455). Pinned a frame early then. The drain is the first snapshot of an entity the
+/// conn didn't hold, in a group the switch entered (SendEntityUpdates, only at the update). A
+/// player and its children don't count: they come from `ServerUpdateOcclusionParallel`'s found
+/// pairs, every frame. siege-wire-s3: user 1's 3 at +15 ms (another group) and 16 switches'
+/// occlusion player + children at +1–5 ms (drains +42–111 ms) counted as drains cost 31 → 42.
+fn update_follows(rest: &[&capdiff::session::Pkt], start: f64, entered: &[u32], held: &HashMap<u64, u32>) -> bool {
+    let mut players = Vec::new();
+    rest.iter().filter(|p| p.dir == Direction::ServerToClient).take_while(|p| p.t - start < UPDATE_FOLLOWS).any(|p| {
+        let Some(Packet::Entities(e)) = &p.packet else { return false };
+        let Some(n) = &e.entity.base_networkable else { return false };
+        if e.entity.base_player.is_some() {
+            players.push(n.uid.0);
+            return false;
+        }
+        let child = e.entity.parent.as_deref().is_some_and(|q| players.contains(&q.uid.0));
+        !child && entered.contains(&n.group) && !held.contains_key(&n.uid.0)
+    })
+}
+
+/// The conn's client-side entities (uid → group): snapshots add, destroys and group leaves drop.
+fn hold(held: &mut HashMap<u64, u32>, p: &capdiff::session::Pkt) {
+    if p.dir != Direction::ServerToClient {
+        return;
+    }
+    match &p.packet {
+        Some(Packet::Entities(e)) => {
+            if let Some(n) = &e.entity.base_networkable {
+                held.insert(n.uid.0, n.group);
+            }
+        }
+        Some(Packet::EntityDestroy(d)) => {
+            held.remove(&d.id);
+        }
+        Some(Packet::GroupLeave(g)) => held.retain(|_, grp| *grp != g.0),
+        _ => {}
+    }
+}
+
+/// The groups the switch's high-priority enters (just before its GroupChange) subscribed.
+fn entered(before: &[&capdiff::session::Pkt]) -> Vec<u32> {
+    before
+        .iter()
+        .rev()
+        .map_while(|p| match &p.packet {
+            Some(Packet::GroupEnter(g)) if p.dir == Direction::ServerToClient => Some(g.0),
+            _ => None,
+        })
+        .collect()
 }
 
 /// The switch's first send: `OnSubscriptionChange`'s high-priority GroupEnters go out before the

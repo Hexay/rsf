@@ -227,8 +227,11 @@ swinging trees, oil rig and harbor parts).
   non-trigger colliders (door_poses' key) and, on a Door, whether it sits under a closed/busy
   collider root; `physics:bake --bones` (`BONES`) pairs them by key into the `.bone` sidecar
   (`library/part_bones.rs`, RSFBON01). rsf-server `children::bone_id` matches a hit collider to a
-  bone part placed as `entity::colliders` placed it (equal AABB). Install: `bones.json` →
-  `out/truth/<build>/`, then rebake (only `.bone` is new).
+  bone part placed as `entity::colliders` placed it (equal AABB). A door's bone with a posed part
+  (`.door` chain for its state, closed too: the animator's closed pose isn't the rest pose) sits
+  at that chain (`door_colliders::bone_pose`; `children::parenting::refresh_bone_poses` on a state
+  change), others at bones.json's rest pose. Install: `bones.json` → `out/truth/<build>/`, then
+  rebake (only `.bone` is new).
 - **Reactive target poses.** `ReactiveTarget.OnFlagsChanged` turns `movableColliderRoot` to
   `movableColliderKnockedDownAngle` while On is unset. truth `targetposes.json`
   (`TargetPoseDump.cs`) records each target's colliders upright and knocked (door_poses' key);

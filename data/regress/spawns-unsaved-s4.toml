@@ -22,7 +22,7 @@ console = false
 "window.sav" = "23f6eef362a2b6dbcba1e748feef8edf4affca51527f5421fe710632378ffd59"
 
 [expect]
-max_differ = 7
+max_differ = 6
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 3964
@@ -132,13 +132,13 @@ absent = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace extra destroy chicken @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem extra destroy butcherknife.entity @ -: -",
+    "ConsoleCommand missing spawn american_beech_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: SERVER_ReloadStart: attribute guard",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing spawn american_beech_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 accepted = [
     "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: differ 83>82",

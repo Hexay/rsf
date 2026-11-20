@@ -66,13 +66,19 @@ pub fn group_update_ran(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn update_network_groups(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut due: Vec<(Entity, u64)> = super::net_cached::with_query::<(Entity, &PendingGroupUpdate, &Networkable), (), _>(world, |q, w| {
-        q.iter(w).filter(|(_, p, _)| p.at <= now).map(|(e, _, n)| (e, n.id.0)).collect()
+    let reach = now + super::group_pins::GUARD;
+    let mut due: Vec<(Entity, u64, f32)> = super::net_cached::with_query::<(Entity, &PendingGroupUpdate, &Networkable), (), _>(world, |q, w| {
+        q.iter(w).filter(|(_, p, _)| p.at <= reach).map(|(e, p, n)| (e, n.id.0, p.at)).collect()
     });
-    due.sort_by_key(|&(_, id)| id);
-    for (e, _) in due {
+    due.sort_by_key(|&(_, id, _)| id);
+    for (e, _, at) in due {
+        let player = world.get::<Player>(e).is_some();
+        let ready = if player { super::group_pins::invoke_due(world, e, at) } else { at <= now };
+        if !ready {
+            continue;
+        }
         world.entity_mut(e).remove::<PendingGroupUpdate>();
-        if world.get::<Player>(e).is_some() {
+        if player {
             update_network_group(world, e);
         } else {
             super::regroup::update_world_entity_group(world, e);

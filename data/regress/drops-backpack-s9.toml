@@ -21,7 +21,7 @@ console = false
 "window.sav" = "73dbd886b890a96c9d13b07bf5c1778eb1042657220c179e2d781ce1dd7040a4"
 
 [expect]
-max_differ = 18
+max_differ = 15
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1979
@@ -61,7 +61,6 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'rpc moveitem extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem missing destroy chicken @ -: -",
-    "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -83,22 +82,24 @@ absent = [
     'rpc doplace extra destroy pitchfork.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     'rpc moveitem extra destroy chicken @ -: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     "rpc moveitem extra destroy wolf2 @ -: -",
-]
-causes = [
-    "ConsoleCommand extra destroy player_corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra destroy wolf2 @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "rpc doplace extra spawn creosote_bush_c @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc doplace missing spawn creosote_bush_c @ building_planner.entity: -",
+]
+causes = [
+    "ConsoleCommand extra destroy building_planner.entity @ -: -",
+    "ConsoleCommand extra destroy player_corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy wolf2 @ -: -",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc doplace extra spawn creosote_bush_c @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
-    "rpc doplace missing spawn creosote_bush_c @ building_planner.entity: -",
     'rpc doplace missing spawn cupboard.tool.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Button"))',
     'rpc doplace missing spawn cupboard.tool.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Player rsfbot#"))',
+    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     "rpc moveitem missing destroy cupboard.tool.deployed @ -: -",
     "rpc moveitem missing destroy cupboard.tool.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'rpc moveitem missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
@@ -109,4 +110,5 @@ accepted = [
     "fix-clocks save-gap preroll + vanilla boot clock: updateditemcontainer/setjustattacked(other) sends and pinned spawns move one action with the 1 Hz tick phase vs the window (bisected; state much better) — let through: differ 62>60",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 1051>1043",
     "static quarry children now in their vanilla groups (vanilla sends them, master did not); their members shift conn …4267's subscription budget one pass, so #65's foundation spawn lands late — let through: differ 42>41",
+    "gf33 frame-early pins: differ 18 -> 15 (master); the building_planner destroy re-pairs between neighbour actions (#31/#33 -> #32, #41/#46 -> #42), 5 causes gone — let through: cause back: ConsoleCommand extra destroy building_planner.entity @ -: -",
 ]

@@ -37,7 +37,9 @@ fn nav_gate_miss(world: &mut World, e: Entity, prefab: u32) -> bool {
 #[crate::probe::hit(vector = skip("Animator pose bookkeeping: collider state, not entity state"))]
 pub fn server_init(world: &mut World, e: Entity, restored: bool) {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return };
-    let leaves = (restored && flags::get(world, e) & OPEN != 0)
+    // a live window's save: its doors were animated live, no PostServerLoad snap
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    let leaves = (restored && !live && flags::get(world, e) & OPEN != 0)
         .then(|| if nav_gate_miss(world, e, prefab) { DoorState::LoadedFirst } else { DoorState::LoadedCached });
     set_leaves(world, e, leaves);
     if world.get::<crate::entity::colliders::EntityColliders>(e).is_some() && has_groups(world, e) {
@@ -81,6 +83,16 @@ fn pose_state(g: &DoorGroups, flags: i32, leaves: Option<DoorState>) -> DoorStat
 #[crate::probe::hit(vector = skip("GameObject.SetActive: collider state, not entity state"))]
 pub fn parts(world: &World, e: Entity, lib: &ColliderLibrary) -> Option<Vec<Part>> {
     Some(indexed_parts(world, e, lib)?.into_iter().map(|(_, p)| p).collect())
+}
+
+/// `bone`'s pose in the root's space as the animator leaves it: the posed chain of a part on it
+/// (`.bone`'s bone = the collider's own GameObject); `None` while no part on it is posed (rest pose).
+pub fn bone_pose(world: &World, e: Entity, lib: &ColliderLibrary, bone: u32) -> Option<(rsf_physics::Vec3, rsf_physics::Quat)> {
+    let id = world.get::<Networkable>(e)?.prefab_id;
+    let g = lib.door_groups(id)?;
+    let state = pose_state(g, flags::get(world, e), world.get::<Model>(e).and_then(|s| s.leaves));
+    let chain = lib.bones(id)?.parts.iter().filter(|(_, b)| *b == bone).find_map(|&(i, _)| g.pose(i, state))?;
+    Some(rsf_physics::library::Trs::chain_pose(chain))
 }
 
 /// [`parts`] with each part's index into the prefab's.

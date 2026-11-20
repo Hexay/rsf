@@ -64,6 +64,34 @@ pub(super) fn tick_start_delay(world: &World, e: Entity, prefab: f32) -> f32 {
     world.get::<SpawnOverride>(e).and_then(|o| o.movement_tick_start_delay).unwrap_or(prefab)
 }
 
+/// `Brain.Senses.ignoreTutorialPlayers = true` before the brain starts (CH47's OnSpawnedHuman);
+/// `AIBrainSenses.Init` leaves the flag as set.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct IgnoreTutorialPlayers;
+
+pub fn set_ignore_tutorial_players(world: &mut World, npc: Entity) {
+    world.entity_mut(npc).insert(IgnoreTutorialPlayers);
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "Brain.Senses.ignoreTutorialPlayers",
+        read: |w, e| w.get::<super::super::Npc>(e).map(|_| crate::probe::V::from(w.get::<IgnoreTutorialPlayers>(e).is_some())),
+        set: Some(|w, e, v| {
+            match v.as_bool().ok_or_else(|| format!("not a bool: {v}"))? {
+                true => set_ignore_tutorial_players(w, e),
+                false => _ = w.entity_mut(e).remove::<IgnoreTutorialPlayers>(),
+            }
+            Ok(())
+        }),
+    }
+}
+
+/// The prefab's senses with this NPC's spawn-time settings.
+pub(super) fn senses(world: &World, e: Entity, prefab: rsf_npc::senses::Params) -> rsf_npc::senses::Params {
+    rsf_npc::senses::Params { ignore_tutorial_players: prefab.ignore_tutorial_players || world.get::<IgnoreTutorialPlayers>(e).is_some(), ..prefab }
+}
+
 pub fn pose(pos: V3, q: [f32; 4], z: &Zone) -> Zone {
     let p = |l: V3| add(pos, rotate(q, l));
     let mut out = z.clone();

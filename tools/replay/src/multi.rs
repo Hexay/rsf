@@ -156,6 +156,10 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
             ct.set(k, pins.as_object_mut().and_then(|p| p.remove(k)).unwrap_or_else(|| serde_json::json!({})));
         }
         pins["uid_base"] = serde_json::json!(uid_base);
+        if all_clocks.iter().any(|r| r.clock == "frames" && r.tt.is_some()) {
+            // TODO: derive the invoke's fire frame from the recorded frames (first Time.time ≥ due).
+            pins.as_object_mut().map(|p| p.remove("group_switches_by_user"));
+        }
         kept = kept.max(multi_pins::alive_at_start(&pins));
         unseen = multi_pins::unseen(&pins, &saved);
         write(&pins_path, &multi_pins::to_string(&pins, &ct)?)?;
