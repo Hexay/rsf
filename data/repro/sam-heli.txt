@@ -1,0 +1,10 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`: a static SAM (no power or ammo needed)
+# and a minicopter dropped ~55 m above it, 15 m off: the falling (awake) heli is an IsValidSAMTarget
+# (PlayerHelicopter: !IsSleeping && !isKinematic), so TargetScan locks it and fires.
+only 0 teleport 680.0 -690.0
+only 1 teleport 682.0 -690.0
+wait 2000
+only 0 console entity.spawn sam_static 690.0,4.3,-670.0 0,0,0
+wait 2000
+only 0 console entity.spawn minicopter.entity 700.0,60.0,-660.0 0,0,0
+wait 8000
