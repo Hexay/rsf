@@ -222,6 +222,10 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
 /// subscribers that may no longer see it; OnNetworkLimitEnd queues it for all of them.
 #[crate::probe::hit]
 pub(crate) fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
+    if on {
+        // holstered while its NPC hid: limited on its own now, so it stays so when the NPC shows
+        world.entity_mut(e).remove::<crate::npc::HiddenWithParent>();
+    }
     if world.get::<LimitNetworking>(e).is_some() == on {
         return;
     }
