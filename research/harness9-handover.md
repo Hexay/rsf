@@ -36,7 +36,14 @@ xorshift steps per rand-log row; `<pre state>` arg = positions from it).
 
 ## Results
 
-(gate/regress: see below once run)
+- Gate at 6050763b (`REMOTE_SLOTS=0`, out/harness9/g-*.log): vectors `762 pass, 176 known, 494 skip,
+  0 fail` plain and shuffled 7; `--test server` 597 pass; clippy 13 clean; porttags 0 missing.
+- After merging origin/master f9a217a1 (9d841c2e): vectors `770 pass, 181 known, 492 skip, 0 fail`
+  plain and shuffled; `--test server` 600 pass; clippy, porttags clean.
+- Filtered regress at 6050763b (worktree replay, -j 2; out/harness9/regress.log): turret-flap-s12,
+  turret-hostile-s7, deaths-npchits-s14, deaths2-npchits-s9, combat-kill-s3, deaths4-corpseorder-s8,
+  sja3-npcshots-s25, events27-halloween, physics-corpse-settle, inv3-corpseuids-s8: 10 PASS.
+- No vanilla boots, clones or tap-bin made.
 
 ## Next
 
