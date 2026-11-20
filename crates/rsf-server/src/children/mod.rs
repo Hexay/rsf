@@ -68,14 +68,16 @@ pub fn has_entity_in_parents(world: &World, ent: Entity, to_find: Entity) -> boo
 pub fn parented_children(world: &mut World, parent: Entity) -> Vec<Entity> {
     type Linked = Or<(With<crate::base::slots::Child>, With<crate::weapons::world_object::Parented>)>;
     let uid = world.get::<Networkable>(parent).map(|n| n.id.0);
-    let linked = uid.and_then(|u| restored_links(world).get(&u).cloned());
-    let mut v: Vec<(u64, Entity)> =
-        crate::entity::net_cached::with_query::<(Entity, &Networkable), Linked, _>(world, |q, w| q.iter(w).map(|(e, n)| (n.id.0, e)).collect());
-    v.extend(linked.unwrap_or_default());
+    let links = uid.map(|_| restored_links(world));
+    let linked = uid.and_then(|u| links.as_ref()?.get(&u)).map_or(&[][..], |v| v.as_slice());
+    let mut v: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, ParentParts), Linked, _>(world, |q, w| {
+        let index = w.get_resource::<NetIndex>();
+        q.iter(w).filter(|(_, _, p)| parent_from(index, *p) == Some(parent)).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
+    let index = world.get_resource::<NetIndex>();
+    v.extend(linked.iter().filter(|&&(_, e)| world.get_entity(e).is_ok_and(|r| parent_from(index, (r.get(), r.get(), r.get())) == Some(parent))));
     v.sort_unstable();
     v.dedup();
-    let index = world.get_resource::<NetIndex>();
-    v.retain(|&(_, e)| world.get_entity(e).is_ok_and(|r| parent_from(index, (r.get(), r.get(), r.get())) == Some(parent)));
     v.into_iter().map(|(_, e)| e).collect()
 }
 

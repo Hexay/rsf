@@ -88,7 +88,7 @@ pub fn frame(world: &mut World) {
             // `SetActive` toggles in FixedUpdate, before the step's overlap: it applies at once
             // (an off trigger empties). Enters land in the step itself (deaths4-sleeperwound-s23:
             // vanilla's ram repel enters at fixed step 734.0, a step lag put ours at 734.0625).
-            let now_inside = occupants(world, host, t);
+            let now_inside = if *on { occupants(world, host, t) } else { Vec::new() };
             let was: Vec<Entity> = st.entered.iter().map(|(p, _)| p).collect();
             let gate = pinned_now.filter(|_| speed_gated(world, host, t));
             let may_enter = |p: Entity| match (gate, world.get::<crate::entity::player::Player>(p)) {

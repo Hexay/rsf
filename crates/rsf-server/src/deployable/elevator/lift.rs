@@ -209,7 +209,7 @@ pub fn rpc_raise_lower_floor(world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
 /// LeanTween.update for the lifts' tweens (`LTDescr.updateInternal`, MOVE_Y).
 pub fn frame(world: &mut World) {
     let dt = world.resource::<crate::sim::SimTime>().delta;
-    let lifts: Vec<(Entity, Tween)> = world.query::<(Entity, &Tween)>().iter(world).map(|(e, t)| (e, *t)).collect();
+    let lifts: Vec<(Entity, Tween)> = crate::entity::net_cached::with_query::<(Entity, &Tween), (), _>(world, |q, w| q.iter(w).map(|(e, t)| (e, *t)).collect());
     for (l, mut t) in lifts {
         if t.delay > 0.0 {
             t.delay -= dt;

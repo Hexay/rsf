@@ -5,8 +5,6 @@ pub mod swap;
 use bevy_ecs::prelude::*;
 
 use super::prefab;
-use crate::entity::Networkable;
-use crate::entity::net_cached::{net_cached, with_query};
 
 /// port: BaseEntity.RPC_Server.FromMounted — the target is a mountable the player sits on (its
 /// own rider: a vehicle with child seats has none, the Ballista's is its driver), or the target's
@@ -24,36 +22,28 @@ pub fn from_mounted(world: &mut World, target: Entity, player: Entity) -> bool {
 
 /// The vehicle's mount points (its seats), in net id order.
 pub fn seats_of(world: &mut World, vehicle: Entity) -> Vec<Entity> {
-    let mountables = net_cached(world, (), |world| {
-        let mut v: Vec<(u64, Entity)> = world
-            .query::<(Entity, &Networkable)>()
-            .iter(world)
-            .filter(|&(e, _)| prefab(world, e).is_some_and(|i| i.is("BaseMountable")))
-            .map(|(e, n)| (n.id.0, e))
-            .collect();
-        v.sort_unstable();
-        Mountables(v)
-    });
-    with_query::<crate::children::ParentParts, (), _>(world, |q, world| {
-        let (q, index) = (q.query(world), world.get_resource::<crate::entity::NetIndex>());
-        let parent = |e: Entity| q.get(e).ok().and_then(|p| crate::children::parent_from(index, p)).filter(|&p| p != e);
-        mountables.0.iter().filter(|&&(_, e)| parent(e) == Some(vehicle)).map(|&(_, e)| e).collect()
-    })
+    let mut seats = crate::children::parented_children(world, vehicle);
+    seats.retain(|&e| e != vehicle && prefab(world, e).is_some_and(|i| i.is("BaseMountable")));
+    seats
 }
-
-/// Every `BaseMountable` networkable, as (net id, entity) in order.
-struct Mountables(Vec<(u64, Entity)>);
 
 /// Whether `seat` is one of its vehicle's driver mount points (`MountPointInfo.isDriver`).
 pub fn is_driver_seat(world: &World, vehicle: Entity, seat: Entity) -> bool {
     let (Some(v), Some(s)) = (prefab(world, vehicle), prefab(world, seat)) else {
         return false;
     };
-    let path = s.path.to_lowercase();
     v.fields
         .vehicle
         .as_ref()
-        .is_some_and(|f| f.mount_points.iter().any(|m| m.is_driver && m.prefab == path))
+        .is_some_and(|f| f.mount_points.iter().any(|m| m.is_driver && is_lowercase_of(&m.prefab, &s.path)))
+}
+
+/// `lower == path.to_lowercase()`, without allocating for an ASCII path.
+fn is_lowercase_of(lower: &str, path: &str) -> bool {
+    if !path.is_ascii() {
+        return lower == path.to_lowercase();
+    }
+    lower.len() == path.len() && lower.bytes().zip(path.bytes()).all(|(l, p)| l == p.to_ascii_lowercase())
 }
 
 /// port: BaseVehicle.HasDriver — a player mounted on a driver seat.
