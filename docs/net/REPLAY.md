@@ -426,6 +426,8 @@ whole free steps onto the packet's frame instead was tried (gatherfarm29): it re
 from the first second in inv5-beartrap-s31 (66→132 differ) and deaths-woundroll-s15's ballista
 dts (27→345 probes≠). Hitch frames are left alone: ours' timers landing just after one's start
 would move a whole hitch late (frames-siege-r2's respawn update: 37 ms).
+Each frame's `realtimeSinceStartup` and the subscription passes' reads are recorded too, not
+pinned yet (TAP.md § clocks, `frames` `rt`/`drts` and `subs`).
 Regress: `frame_grid = true` under `[replay]`, or `RSF_REGRESS_FRAME_GRID=1` for a trial on all.
 Status (fix-ai10, research/ai-handover.md § fix-ai10): trial on all moves 54 entries (10 better,
 23 worse, 21 mixed; differ 7719 → 7812, state 35548 → 35777).
