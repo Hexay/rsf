@@ -23,7 +23,7 @@ console = false
 "window.sav" = "c945c2c472c4a67f11392ae0d724f16769d0c03a65da35ed919c4bf3cce0a316"
 
 [expect]
-max_differ = 30
+max_differ = 28
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -78,9 +78,10 @@ absent = [
     "ConsoleCommand missing destroy chicken @ -: AntiHack EyeHack: Distance (firecrackers.entity on attack with #.#m > #m)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy fuel_storage_scrapheli @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy chicken @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc reload extra destroy chicken @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
 ]
 causes = [
-    "ConsoleCommand extra destroy chicken @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn mace.entity @ -: -",
     "ConsoleCommand extra spawn overgrazedarea @ -: -",
@@ -96,7 +97,6 @@ causes = [
     "rpc moveitem extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc moveitem extra spawn overgrazedarea @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra rpc forceresetrotation @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc reload extra destroy chicken @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc reload extra spawn pistol_revolver.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc requestanimalstats missing rpc updateditemcontainer @ lamb: -",
     "rpc rpc_openfuel missing update @ scraptransporthelicopter: fuelStoragePrefab loot RPC: no such child",

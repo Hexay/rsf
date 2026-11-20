@@ -21,7 +21,7 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 62
+max_differ = 61
 max_unmapped = 20
 max_kicked = 0
 max_unequal_probes = 0
@@ -319,10 +319,10 @@ absent = [
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_startclimb missing rpc client_setjustattacked @ player: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_assist extra update @ player: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra destroy crocodile @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
-    "ConsoleCommand extra destroy crocodile @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra note.inv @ -: -",
     "ConsoleCommand extra rpc cl_stopmontage @ -: ResearchTable.DoResearch: no item in slot #",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",

@@ -100,7 +100,7 @@ BaseVehicleModule.get_Vehicle server-vehicles-base#721 # V1
 BaseVehicleModule.get_Vehicle server-vehicles-base#723 # V1
 BaseVehicleModule.get_Vehicle server-vehicles-base#725 # V1
 BaseVehicleModule.get_Vehicle server-vehicles-base#99 # V1
-# Vehicles V3 (bench): a rider's save rot.x/z is its seat-local rotation (vanilla parents riders); ours keeps riders unparented and saves the yaw only
+# Vehicles V3 (divergence): a bike rider's saved rotation is its seat's world rotation; the bike seat hangs off an animated bone ours does not pose (ours: bike × local)
 BaseVehicle.GetDriver server-vehicles-base#4828 # V3
 BaseVehicle.GetDriver server-vehicles-base#4830 # V3
 BaseVehicle.GetDriver server-vehicles-base#4833 # V3
@@ -118,3 +118,6 @@ BaseVehicle.GetDriver server-vehicles-base#4860 # V3
 BaseVehicle.GetPlayerDamageInitiator server-vehicles-base#51922 # V3
 # M2: the tap records a killed node's post id as null, so check::compare never pairs it (reads it as kept)
 MetalDetectorSource.SpawnSources metal-detector#3 # M2
+# Vehicles V4 (divergence): a Parent seat's rider's disk save lacks ParentInfo (vanilla: the seat, local pose 0); ours' loader does not re-parent players (HandleMountedOnLoad unported)
+BaseMountable.EyePositionForPlayer server-vehicles-eyes#0 # V4
+BaseMountable.EyePositionForPlayer server-vehicles-eyes#3 # V4

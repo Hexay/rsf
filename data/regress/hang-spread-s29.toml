@@ -23,11 +23,11 @@ console = false
 "window.sav" = "597380331101247fea0177c40aaef59733f76ca22432c71404af674e096aacff"
 
 [expect]
-max_differ = 100
+max_differ = 98
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1878
-max_state_diffs = 140
+max_state_diffs = 134
 absent = [
     "rpc rpc_wantsdismount missing effect explosion_underwater_surface_medium @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -69,11 +69,12 @@ absent = [
     "rpc doplace missing effect frame_place @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
+    "ConsoleCommand extra effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
 ]
 causes = [
     "ConsoleCommand extra destroy fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -92,7 +93,6 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn survey_crater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: -",
     'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',

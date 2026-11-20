@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using HarmonyLib;
@@ -57,8 +58,9 @@ namespace Rsf.Tap
 
     internal static class ProbeState
     {
-        /// Appends `,"<label>":{…}` for the graph reached from `roots`; returns its nodes.
-        public static List<object> Snapshot(StringBuilder sb, VectorSpec v, IEnumerable<object> roots, string label, bool entry)
+        /// Appends `,"<label>":{…}` for the graph reached from `roots`; returns its nodes. Entry fills
+        /// `ids` with each live node's net id, exit writes those for nodes the call killed (Kill drops `net`).
+        public static List<object> Snapshot(StringBuilder sb, VectorSpec v, IEnumerable<object> roots, string label, bool entry, Dictionary<object, ulong> ids)
         {
             sb.Append(",\"").Append(label).Append("\":{\"nodes\":[");
             var inv = v.Invokes ? InvokeIndex() : null;
@@ -66,7 +68,7 @@ namespace Rsf.Tap
             for (var i = 0; i < nodes.Count; i++)
             {
                 if (i > 0) sb.Append(',');
-                Node(sb, v, nodes[i], inv);
+                Node(sb, v, nodes[i], inv, ids, entry);
             }
             sb.Append("],\"s\":{");
             for (var i = 0; i < v.Statics.Length; i++)
@@ -176,16 +178,23 @@ namespace Rsf.Tap
             }
         }
 
-        private static void Node(StringBuilder sb, VectorSpec v, object o, Dictionary<Behaviour, List<string>> inv)
+        private static void Id(StringBuilder sb, BaseNetworkable n, Dictionary<object, ulong> ids, bool entry)
+        {
+            if (n != null && n.net != null && entry) ids[n] = n.net.ID.Value;
+            if (n != null && n.net == null && !entry && ids.TryGetValue(n, out var id)) sb.Append(id.ToString(CultureInfo.InvariantCulture));
+            else ProbeValue.Append(sb, n);
+        }
+
+        private static void Node(StringBuilder sb, VectorSpec v, object o, Dictionary<Behaviour, List<string>> inv, Dictionary<object, ulong> ids, bool entry)
         {
             sb.Append("{\"id\":");
-            ProbeValue.Append(sb, o as BaseNetworkable);
+            Id(sb, o as BaseNetworkable, ids, entry);
             sb.Append(",\"type\":");
             ProbeValue.Str(sb, o.GetType().Name);
             if (o is Component c && ProbeLocate.Host(c) is BaseEntity host)
             {
                 sb.Append(",\"host\":");
-                ProbeValue.Append(sb, host);
+                Id(sb, host, ids, entry);
                 var at = ProbeLocate.Path(host, c);
                 if (at != null)
                 {

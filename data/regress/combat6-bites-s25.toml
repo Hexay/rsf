@@ -23,7 +23,7 @@ console = false
 "window.sav" = "83fa9e0d3741b656d947e367bb0162d06d98f6872d1dcee4c0b9fa7485e3d21a"
 
 [expect]
-max_differ = 32
+max_differ = 30
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 654
@@ -122,9 +122,10 @@ absent = [
     "rpc server_requestdata missing update @ wheelswitch: -",
     "rpc sv_requestfile missing update @ wheelswitch: -",
     "rpc rpc_createkey missing console note.craft_add @ lock.key: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra destroy stag @ -: -",
+    "rpc rpc_pickupstart extra destroy stag @ modular_car_sleepingbag_campervan: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy stag @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -146,7 +147,6 @@ causes = [
     "rpc rpc_assist missing update @ player: -",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: bite # → #: target not spawned",
-    "rpc rpc_pickupstart extra destroy stag @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc server_reloadstart missing rpc rpc_triggeralarm @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: -",

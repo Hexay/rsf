@@ -21,8 +21,9 @@ pub fn seed(world: &mut World) {
     let players: Vec<(Entity, u64)> = world.query::<(Entity, &Player)>().iter(world).filter(|(_, p)| p.owner.is_some()).map(|(e, p)| (e, p.userid)).collect();
     for (e, userid) in players {
         let mut pins = world.resource_mut::<SpawnPins>();
-        let Some(&[_, t]) = pins.group_invokes.get(&userid).filter(|p| p[0] <= clock) else { continue };
-        pins.group_invokes.remove(&userid);
+        let Some(sessions) = pins.group_invokes.get_mut(&userid) else { continue };
+        let Some(&[_, t]) = sessions.first().filter(|p| p[0] <= clock) else { continue };
+        sessions.remove(0);
         let at = (t + offset) as f32;
         let mut ent = world.entity_mut(e);
         match ent.get_mut::<PendingGroupUpdate>() {

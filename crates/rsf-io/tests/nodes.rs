@@ -1,3 +1,4 @@
+#![allow(clippy::unwrap_used)]
 use rsf_io::kind::Kind;
 use rsf_io::nodes::Nodes;
 use rsf_io::prefab::door_node;

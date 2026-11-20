@@ -72,9 +72,12 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         health: p.health,
         ..Default::default()
     }));
-    // BaseEntity.Save forDisk: `transform.localRotation`, the body's yaw (not the view angles).
+    // BaseEntity.Save forDisk: `transform.localRotation`, the body's yaw (not the view angles);
+    // a rider's from its seat (`vehicle::mount::rider_pose`; the pose stays world: our loader
+    // does not re-parent players)
     if let Some(b) = msg.base_entity.as_mut() {
-        b.rot = crate::math::Vec3::new(0.0, p.transform_yaw, 0.0).proto();
+        let rider = crate::vehicle::mount::rider_pose::local_rotation(world, e);
+        b.rot = rider.unwrap_or_else(|| crate::math::Vec3::new(0.0, p.transform_yaw, 0.0)).proto();
     }
     let Some(bp) = msg.base_player.as_mut() else {
         return;

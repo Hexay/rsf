@@ -24,7 +24,7 @@ console = false
 "window.sav" = "8ebb1225bb3cedffb715d8f13a4a5b47ff4d06313f1333a775f2d6c03aabc913"
 
 [expect]
-max_differ = 47
+max_differ = 39
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 273
@@ -60,12 +60,16 @@ absent = [
     "rpc stopfiring missing update @ waterpistol.entity: -",
     "rpc server_requesttrees extra spawn scientistnpc_junkpile_pistol @ tree_manager: -",
     "rpc sv_requestfile extra spawn generic_world @ doorcontroller.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-]
-causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy chicken @ -: -",
-    "ConsoleCommand extra destroy squirrel @ -: -",
     "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem extra destroy sheep @ -: -",
+    'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc serverrpc_underwearchange extra destroy sheep @ player: -",
+]
+causes = [
+    "ConsoleCommand extra destroy squirrel @ -: -",
     "ConsoleCommand extra position generic_world @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -81,14 +85,11 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: player hurt: # type # health # [player #]",
     "rpc dragrpc extra rpc client_receiveteaminfo @ community: -",
     "rpc itemcmd missing rpc cl_addpredatorhuntingplayer @ -: -",
     "rpc milkcow missing update @ cow: -",
-    "rpc moveitem extra destroy sheep @ -: -",
     "rpc moveitem missing destroy @ -: -",
-    'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc onprojectileupdate extra rpc client_receiveteaminfo @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy building_planner.entity @ player: player hurt: # type # health # [player #]",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
@@ -98,7 +99,6 @@ causes = [
     "rpc rpc_pickupstart missing update @ cow: -",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ computerstation.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_updaterole extra rpc updateditemcontainer @ clan_manager: -",
-    "rpc serverrpc_underwearchange extra destroy sheep @ player: -",
     "rpc startsetupnotification missing rpc client_receiveteaminfo @ smartalarm: -",
     "rpc stopfiring extra rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc sv_requestfile missing update @ cow: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",

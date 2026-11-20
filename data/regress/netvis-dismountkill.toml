@@ -21,11 +21,11 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 41
+max_differ = 40
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 383
+max_state_diffs = 382
 absent = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.toptier @ -: -",
@@ -214,6 +214,7 @@ absent = [
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
+    "rpc moveitem extra destroy rabbit @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -237,7 +238,6 @@ causes = [
     "rpc itemcmd extra console chat.add @ -: -",
     "rpc moveitem extra console chat.add @ -: -",
     "rpc moveitem extra console chat.add @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
-    "rpc moveitem extra destroy rabbit @ -: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc rpc_lead extra update @ calfmale: -",

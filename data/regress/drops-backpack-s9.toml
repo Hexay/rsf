@@ -21,7 +21,7 @@ console = false
 "window.sav" = "73dbd886b890a96c9d13b07bf5c1778eb1042657220c179e2d781ce1dd7040a4"
 
 [expect]
-max_differ = 23
+max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1979
@@ -77,18 +77,21 @@ absent = [
     'rpc moveitem missing spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     "rpc moveitem missing spawn generic_world @ -: -",
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
-]
-causes = [
     "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra destroy wolf2 @ -: -",
     "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace extra destroy pitchfork.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
+    'rpc moveitem extra destroy chicken @ -: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
+    "rpc moveitem extra destroy wolf2 @ -: -",
+]
+causes = [
+    "ConsoleCommand extra destroy player_corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy wolf2 @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    'rpc doplace extra destroy pitchfork.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     "rpc doplace extra spawn creosote_bush_c @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
@@ -96,8 +99,6 @@ causes = [
     "rpc doplace missing spawn creosote_bush_c @ building_planner.entity: -",
     'rpc doplace missing spawn cupboard.tool.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Button"))',
     'rpc doplace missing spawn cupboard.tool.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Player rsfbot#"))',
-    'rpc moveitem extra destroy chicken @ -: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
-    "rpc moveitem extra destroy wolf2 @ -: -",
     "rpc moveitem missing destroy cupboard.tool.deployed @ -: -",
     "rpc moveitem missing destroy cupboard.tool.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'rpc moveitem missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',

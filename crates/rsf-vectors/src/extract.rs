@@ -102,12 +102,18 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
     Ok(sum)
 }
 
-/// `post` minus what equals `pre`.
+/// `post` minus what equals `pre`. Exit re-walks entry's nodes first, in order, so a killed node from
+/// an older tap (`"id": null`) takes the id of the pre node at its position.
 fn diff(pre: &Snap, post: Snap) -> Snap {
     let nodes = post
         .nodes
         .into_iter()
-        .filter_map(|n| {
+        .enumerate()
+        .filter_map(|(i, mut n)| {
+            if let Some(p) = pre.nodes.get(i).filter(|p| p.ty == n.ty && n.id.is_none()) {
+                n.id = p.id;
+                n.host = n.host.or(p.host);
+            }
             let old = match n.part() {
                 Some((host, at)) => pre.part(host, at),
                 None => n.id.and_then(|id| pre.node(id)),

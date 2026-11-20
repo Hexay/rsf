@@ -217,12 +217,13 @@ absent = [
     "rpc rpc_openloot missing destroy homing_missile_launcher.entity @ gearbox: -",
     "rpc server_createrole missing destroy spear_wooden.entity @ clan_manager: -",
     'rpc server_updatemarker extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "ConsoleCommand extra destroy bear @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy bear @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_remotecancelledgesture @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing destroy bear @ -: -",
     "ConsoleCommand missing effect metal1 @ -: -",
     "ConsoleCommand missing effect metal1 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scarecrow bone #)",
     "ConsoleCommand missing effect metal1 @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",

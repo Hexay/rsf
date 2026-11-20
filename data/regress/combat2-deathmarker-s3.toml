@@ -22,7 +22,7 @@ console = false
 "window.sav" = "816feb916ad937382467553ba74205250aaa2e9acbe9bd937a8df683907c5b64"
 
 [expect]
-max_differ = 53
+max_differ = 50
 max_unmapped = 3
 max_kicked = 3
 max_unequal_probes = 0
@@ -149,9 +149,11 @@ absent = [
     "rpc updatesteaminventory extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy lock.key @ -: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
+    "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requestdata extra destroy stag @ sign.hanging: -",
+    "rpc server_requesttrees extra destroy chicken @ tree_manager: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -188,8 +190,6 @@ causes = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: MoveItem: no item #",
     "rpc server_clearmapmarkers missing spawn metalshield.entity @ -: bite # → #: target not spawned",
     "rpc server_notifywoundedopen extra rpc client_recievelocalrelationships @ door.hinged.industrial_a_c: player hurt: #.# type # health #.# [player #]",
-    "rpc server_requestdata extra destroy stag @ sign.hanging: -",
-    "rpc server_requesttrees extra destroy chicken @ tree_manager: -",
     "rpc server_requesttrees missing position generic_world @ tree_manager: -",
     "rpc server_updateplayernote missing rpc signalfromserverex @ relationship_manager: MoveItem: no item #",
     "rpc svswitch extra rpc updateditemcontainer @ refinery_small_deployed: RPC_WantsMount: not mounted in the recording [user #]",

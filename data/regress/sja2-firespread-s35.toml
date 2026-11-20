@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f05345c1fcb281df48477792e575daccd38da0f616077f9eee736aed9388f879"
 
 [expect]
-max_differ = 141
+max_differ = 140
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4
-max_state_diffs = 249
+max_state_diffs = 248
 absent = [
     "ConsoleCommand extra destroy player_corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
@@ -183,10 +183,13 @@ absent = [
     "ConsoleCommand missing effect lock.code.updated @ -: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
     "rpc unlockwithcode missing update @ lock.code.a.pilot: -",
+    "ConsoleCommand extra destroy bear @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd extra destroy bear @ -: -",
+    "rpc sv_requestfile missing destroy butcherknife.entity @ survey_crater_oil: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra destroy bear @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",
     "ConsoleCommand extra destroy woodenshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -240,7 +243,7 @@ causes = [
     'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc dothrow missing effect fire @ flare.weapon: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
     "rpc initiatecall extra rpc client_setjustattacked @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
-    "rpc itemcmd extra destroy bear @ -: -",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd missing destroy crate_normal_2 @ -: -",
@@ -281,7 +284,6 @@ causes = [
     "rpc sv_requestfile extra console echo @ wall.frame.shopfront.metal: player hurt: # type # health #.# [player #]",
     'rpc sv_requestfile extra rpc client_setjustattacked @ mobilephone.weapon: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc sv_requestfile extra rpc signalfromserverex @ flare.weapon: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
-    "rpc sv_requestfile missing destroy butcherknife.entity @ survey_crater_oil: -",
     "rpc sv_requestfile missing destroy woodenshield.entity @ building_planner.entity: -",
     "rpc sv_requestfile missing effect fire @ honeybandage.entity: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",

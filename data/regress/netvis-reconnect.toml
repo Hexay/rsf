@@ -21,7 +21,7 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 70
+max_differ = 68
 max_unmapped = 1
 max_kicked = 2
 max_unequal_probes = 1675
@@ -147,9 +147,10 @@ absent = [
     "ConsoleCommand missing spawn mushroom-cluster-5 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
+    "rpc moveitem extra destroy stag @ -: MoveItem: no item #",
 ]
 causes = [
-    "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra effect generic1 @ -: -",
@@ -188,7 +189,6 @@ causes = [
     "rpc itemcmd extra effect generic1 @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc milkcow missing update @ calf: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc moveitem extra destroy stag @ -: MoveItem: no item #",
     "rpc onprojectileupdate extra spawn vending_mapmarker @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy player @ player: -",
     "rpc playerattack extra effect generic1 @ player: -",
