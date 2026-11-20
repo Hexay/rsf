@@ -21,11 +21,11 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 51
+max_differ = 34
 max_unmapped = 3
 max_kicked = 3
 max_unequal_probes = 0
-max_state_diffs = 427
+max_state_diffs = 425
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",
@@ -181,7 +181,6 @@ absent = [
     "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc trycreateteam missing rpc client_horseupdate @ relationship_manager: -",
     "rpc updatespectatepositionfromdebugcamera missing rpc client_horseupdate @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: InputValidation([Vector#])",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd missing rpc cl_playadditivemontage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -206,19 +205,30 @@ absent = [
     "ConsoleCommand missing destroy firecrackers.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn halloween-stone-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_clearpointsofinterest missing destroy firecrackers.entity @ -: -",
+    "ConsoleCommand extra destroy building_planner.entity @ -: -",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: RelationshipManager.SERVER_UpdatePlayerNote: CallsPerSecond(#)",
+    "ConsoleCommand extra spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing position generic_world @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing spawn creosote_bush_d @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing spawn player @ -: player hurt: # type # health # [player #]",
+    "rpc itemcmd missing rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_hack missing destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    'rpc rpc_lootplayer extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc rpc_reqequiphood missing destroy building_planner.entity @ player: -",
+    "rpc server_cancelinvitation extra destroy pistol_revolver.entity @ clan_manager: -",
+    "rpc server_getclan extra destroy chicken @ clan_manager: -",
+    "rpc server_getclan missing rpc updateditemcontainer @ clan_manager: -",
+    "rpc serverrpc_underwearchange missing spawn chair.deployed @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
-    "ConsoleCommand extra destroy building_planner.entity @ -: -",
-    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: RelationshipManager.SERVER_UpdatePlayerNote: CallsPerSecond(#)",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand extra spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing position generic_world @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
@@ -227,29 +237,19 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: BasePlayer.RequestServerEmoji: CallsPerSecond(#)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn creosote_bush_d @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn player @ -: player hurt: # type # health # [player #]",
     "World extra spawn spear_wooden.entity @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     'World missing destroy chicken.corpse @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
-    "rpc itemcmd missing rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc performancereport missing rpc updateditemcontainer @ -: -",
-    "rpc rpc_hack missing destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_lead missing update @ lamb: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
-    'rpc rpc_lootplayer extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
-    "rpc rpc_reqequiphood missing destroy building_planner.entity @ player: -",
     "rpc rpc_wantsmount extra update @ ridablehorse: BasePlayer.UpdateSpectatePositionFromDebugCamera: InputValidation([Vector#])",
-    "rpc server_cancelinvitation extra destroy pistol_revolver.entity @ clan_manager: -",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
-    "rpc server_getclan extra destroy chicken @ clan_manager: -",
-    "rpc server_getclan missing rpc updateditemcontainer @ clan_manager: -",
     "rpc server_getlogs extra rpc client_receiveclanlogs @ clan_manager: -",
     "rpc server_getscoreevents missing rpc client_receiveclanscoreevents @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc serverrpc_underwearchange missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc serverrpc_underwearchange missing spawn chair.deployed @ -: -",
     "rpc switchammoto missing destroy chicken.corpse @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc updatespectatepositionfromdebugcamera missing rpc updateditemcontainer @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: CallsPerSecond(#)",
 ]
@@ -271,4 +271,5 @@ accepted = [
     "prefab-inactive hurt triggers (siege tower front/rear, horse front) off: probed repro-gf7 r1, extra player hurts gone; differ better, one draw-shifted cause back each — let through: cause back: rpc server_clearpointsofinterest missing destroy firecrackers.entity @ -: -",
     "the horse's prefab-inactive front hurt trigger stays off as in vanilla; differ 69→63, extra player hurts 22→13, one earlier cause (firecrackers destroy) back [fix-gatherfarm7] — let through: cause back: rpc server_clearpointsofinterest missing destroy firecrackers.entity @ -: -",
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: cause back: ConsoleCommand extra spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "subscription-pass pin / per-session group invokes: player visibility edges at re-phased pass boundaries (rows in commit trailers) — let through: cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
