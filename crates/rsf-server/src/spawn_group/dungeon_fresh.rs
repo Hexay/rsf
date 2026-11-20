@@ -1,0 +1,175 @@
+//! A fresh world's portal dungeon: a HalloweenDungeon population spawn makes its
+//! ProceduralDynamicDungeon in a free dungeon network group, which draws its seed, generates the
+//! grid (cells, their groups awake, colliders), spawns the exit portal, then its cells' nested
+//! entities (OnParentSpawning). InitSpawnGroups runs at +1 s through `SpawnGroups::dungeons`
+//! (`boot_invokes`). Data: truth spawngroups.json's dungeon prefab and cell prefab records.
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::*;
+use serde_json::Value;
+
+use super::data::{quat, vec};
+use super::dungeon_cells::{DungeonCells, cell_path};
+use super::{SpawnGroups, dungeon_grid, npc};
+use crate::math::Vec3;
+use crate::spawn::quat::Quat;
+use crate::truth::{Prefabs, StringPool};
+
+/// `ProceduralDynamicDungeon.NetworkGroupFloorHeight`.
+const FLOOR_HEIGHT: f32 = 25.0;
+
+#[derive(Debug, Clone)]
+struct DungeonPrefab {
+    exit_portal: u32,
+    resolution: i32,
+    spacing: f32,
+}
+
+#[derive(Debug, Clone, Default)]
+struct CellPrefab {
+    /// Nested entities, prefab-local poses, in `GetComponentsInChildren` order.
+    entities: Vec<(u32, Vec3, Quat)>,
+    exit_point: Option<(Vec3, Quat)>,
+}
+
+#[derive(Resource, Debug, Default)]
+pub struct FreshDungeons {
+    dungeons: HashMap<u32, DungeonPrefab>,
+    cells: HashMap<u32, CellPrefab>,
+}
+
+/// spawngroups.json's dungeon prefabs (`dungeons[].prefab`) and cell prefabs (`prefabs[]` of type
+/// ProceduralDungeonCell); none in an older dump.
+pub fn load(world: &mut World, json: &Value) {
+    let pool = world.resource::<StringPool>();
+    let arr = |v: &'_ Value, k: &str| v.get(k).and_then(Value::as_array).cloned().unwrap_or_default();
+    let mut f = FreshDungeons::default();
+    for d in arr(json, "dungeons") {
+        let (Some(p), Some(x)) = (d.get("prefab").and_then(Value::as_str), d.get("exitPortalPrefab").and_then(Value::as_str)) else { continue };
+        let num = |k: &str| d.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+        f.dungeons.insert(pool.get(p), DungeonPrefab { exit_portal: pool.get(x), resolution: num("gridResolution") as i32, spacing: num("gridSpacing") as f32 });
+    }
+    for c in arr(json, "prefabs").iter().filter(|p| p.get("$type").and_then(Value::as_str) == Some("ProceduralDungeonCell")) {
+        let Some(path) = c.get("path").and_then(Value::as_str) else { continue };
+        let entities = arr(c, "entities").iter().filter_map(|e| Some((pool.get(e.get("prefab")?.as_str()?), vec(e, "$position"), quat(e, "$rotation")))).collect();
+        let exit_point = c.get("exitPoint").filter(|x| !x.is_null()).map(|x| (vec(x, "$position"), quat(x, "$rotation")));
+        f.cells.insert(pool.get(path), CellPrefab { entities, exit_point });
+    }
+    if !f.dungeons.is_empty() {
+        world.insert_resource(f);
+    }
+}
+
+fn add(a: Vec3, b: Vec3) -> Vec3 {
+    Vec3::new(a.x + b.x, a.y + b.y, a.z + b.z)
+}
+
+fn stored(q: Quat) -> crate::entity::bounds::StoredRotation {
+    crate::entity::bounds::StoredRotation::new(rsf_physics::quat(q.x, q.y, q.z, q.w))
+}
+
+fn is(world: &World, e: Entity, t: &str) -> bool {
+    world.get::<crate::entity::Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|p| p.is(t))
+}
+
+fn fresh(world: &World, e: Entity) -> bool {
+    world.get_resource::<FreshDungeons>().is_some()
+        && world.get::<crate::persist::load::SavedRecord>(e).is_none()
+        && !world.contains_resource::<crate::stability::LoadingSave>()
+}
+
+/// port: HalloweenDungeon.ServerInit (not loading a save): `timeAlive = Random.Range(0, 60)`, then
+/// SpawnSubEntities. TODO: Update's lifetime/radiation, DropToGround, `Invoke(CheckBlocked, 0.25)`.
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, e: Entity) {
+    if !is(world, e, "HalloweenDungeon") || !fresh(world, e) {
+        return;
+    }
+    crate::rand::unpinned_range(world, "HalloweenDungeon.ServerInit", 0.0, 60.0);
+    spawn_sub_entities(world);
+}
+
+/// port: HalloweenDungeon.SpawnSubEntities — the dungeon at `TryFindFreeNetworkGroup`'s point,
+/// identity rotation; its Spawn's OnParentSpawning spawns the cells' nested entities.
+/// TODO: `mapOffset`, the portal links (`targetPortal`, LinkPortal).
+#[crate::probe::hit]
+fn spawn_sub_entities(world: &mut World) {
+    let Some(prefab) = world.resource::<FreshDungeons>().dungeons.keys().copied().find(|&p| world.resource::<StringPool>().name(p).ends_with("/minedungeon.prefab")) else { return };
+    let Some(at) = try_find_free_network_group(world) else { return };
+    let Some(d) = crate::entity::spawn::create_entity(world, prefab, at, Vec3::ZERO) else { return };
+    let cells = world.get::<DungeonCells>(d).map(|c| c.0.clone()).unwrap_or_default();
+    for (cell, pos) in cells {
+        let ents = world.resource::<FreshDungeons>().cells.get(&cell).map(|c| c.entities.clone()).unwrap_or_default();
+        for (p, local, rot) in ents {
+            let r = stored(rot);
+            let one = Vec3::new(1.0, 1.0, 1.0);
+            if let Some(n) = crate::entity::spawn::create_entity_scaled(world, p, add(pos, local), r.euler, one, r) {
+                crate::children::parenting::set_parent(world, n, Some(d), 0, true, false);
+            }
+        }
+    }
+}
+
+/// port: ProceduralDynamicDungeon.TryFindFreeNetworkGroup — the first dungeon-layer cell (layers
+/// 10–14, z-major) over the terrain not holding a dungeon: its centre, 25 m above its floor.
+#[crate::probe::hit]
+fn try_find_free_network_group(world: &mut World) -> Option<Vec3> {
+    let half = world.resource::<crate::world::WorldInfo>().size as f32 * 0.5;
+    let used: Vec<u32> = world.query::<(Entity, &crate::entity::Networkable)>().iter(world).filter(|(e, _)| is(world, *e, "ProceduralDynamicDungeon")).filter_map(|(_, n)| n.group).collect();
+    let grid = world.resource::<crate::entity::visibility::VisibilityGrid>();
+    (10..15).find_map(|layer| grid.dungeon_cells(layer, -half, half).into_iter().find(|(id, _)| !used.contains(id)).map(|(_, c)| Vec3::new(c.x, c.y + FLOOR_HEIGHT, c.z)))
+}
+
+/// port: ProceduralDynamicDungeon.ServerInit (not loading): `baseseed = seed = Random.Range(0,
+/// 12345567)`, DoGeneration, the exit portal at the entrance cell's `exitPointHack`.
+/// TODO: CreateAIZ, the monument navmesh build.
+#[crate::probe::hit]
+pub fn dungeon_server_init(world: &mut World, e: Entity) {
+    if !is(world, e, "ProceduralDynamicDungeon") || !fresh(world, e) {
+        return;
+    }
+    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
+    let Some(def) = world.resource::<FreshDungeons>().dungeons.get(&prefab).cloned() else { return };
+    let seed = crate::rand::unpinned_range_int(world, "ProceduralDynamicDungeon.ServerInit", 0, 12_345_567) as u32;
+    let Some(pos) = world.get::<crate::entity::Transform>(e).map(|t| t.position) else { return };
+    let entrance = do_generation(world, e, pos, &def, seed);
+    let exit = entrance.and_then(|(cell, at)| Some((world.resource::<FreshDungeons>().cells.get(&cell)?.exit_point?, at)));
+    if let Some(((local, rot), at)) = exit {
+        let r = stored(rot);
+        crate::entity::spawn::create_entity_scaled(world, def.exit_portal, add(at, local), r.euler, Vec3::new(1.0, 1.0, 1.0), r);
+    }
+}
+
+/// port: ProceduralDynamicDungeon.DoGeneration → GenerateGrid: the cells (each cell's groups awake
+/// in `spawnedCells` order), their colliders, the dungeon record InitSpawnGroups walks. The
+/// entrance cell's prefab and position.
+#[crate::probe::hit]
+fn do_generation(world: &mut World, e: Entity, pos: Vec3, def: &DungeonPrefab, seed: u32) -> Option<(u32, Vec3)> {
+    let h = def.resolution as f32 * def.spacing * 0.5;
+    let origin = Vec3::new(pos.x - h, pos.y, pos.z - h);
+    let grid = dungeon_grid::generate(seed, def.resolution);
+    let at = |(l, m, _): &dungeon_grid::Cell| Vec3::new(origin.x + *l as f32 * def.spacing, origin.y, origin.z + *m as f32 * def.spacing);
+    let positions: Vec<Vec3> = grid.iter().map(at).collect();
+    let mut cells = Vec::new();
+    let mut record = Vec::new();
+    let mut entrance = None;
+    for (c, &p) in grid.iter().zip(&positions) {
+        let prefab = world.resource::<StringPool>().get(&cell_path(&positions, p, c.2));
+        let groups = world.resource::<SpawnGroups>().dwellings.get(&prefab).map(|d| d.groups.clone()).unwrap_or_default();
+        // InitSpawnGroups spawns them: no forced SpawnInitial, not SpawnHandler's
+        let groups: Vec<_> = groups.into_iter().map(|g| super::data::Group { force_initial: false, registered: false, ..g }).collect();
+        let live = npc::awake(world, &groups, p, Quat::IDENTITY);
+        record.push((p, live));
+        cells.push((prefab, p));
+        if c.2 && entrance.is_none() {
+            entrance = Some((prefab, p));
+        }
+    }
+    world.entity_mut(e).insert(DungeonCells(cells));
+    crate::entity::colliders::rebuild_colliders(world, e);
+    let mut s = world.resource_mut::<SpawnGroups>();
+    s.dungeons.retain(|d| [d.position.x, d.position.y, d.position.z].map(f32::to_bits) != [pos.x, pos.y, pos.z].map(f32::to_bits));
+    s.dungeons.push(super::data::Dungeon { position: pos, entrance: entrance.map(|x| x.1), cells: record });
+    entrance
+}

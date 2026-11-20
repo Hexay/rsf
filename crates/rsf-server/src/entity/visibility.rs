@@ -163,6 +163,18 @@ impl VisibilityGrid {
         self.coord_to_id(l.position_to_grid(pos.x), l.position_to_grid(pos.z), li)
     }
 
+    /// port: NetworkVisibilityGrid.AddGroups(layer, area) over the xz square `[min, max]` of a
+    /// dungeon layer: each cell's id and its bounds' centre (xz) and floor (y), z-major.
+    #[crate::probe::hit]
+    pub fn dungeon_cells(&self, layer: usize, min: f32, max: f32) -> Vec<(u32, Vec3)> {
+        let Some(l) = self.layer(layer).filter(|_| layer >= DUNGEON_LAYER) else { return Vec::new() };
+        let lo = (((min + l.half_grid) / l.cell_size).ceil() as i32).max(0);
+        let hi = crate::math::mathf::floor_to_int((max + l.half_grid) / l.cell_size).min(l.cell_count) - 1;
+        let floor = self.dungeons_threshold + (layer - DUNGEON_LAYER) as f32 * self.dungeons_interval;
+        let centre = |i: i32| l.grid_to_position(i) + l.half_cell;
+        (lo..=hi).flat_map(|z| (lo..=hi).map(move |x| (x, z))).map(|(x, z)| (self.coord_to_id(x, z, layer), Vec3::new(centre(x), floor, centre(z)))).collect()
+    }
+
     fn coord_to_id(&self, x: i32, y: i32, layer: usize) -> u32 {
         let code = ((layer as u32 & 0xF) << 28) | ((x as u32 & 0x3FFF) << 14) | (y as u32 & 0x3FFF);
         self.start_id.wrapping_add(code)

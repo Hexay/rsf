@@ -59,4 +59,8 @@ impl SpawnRng for WorldRng<'_, '_> {
         self.site = site;
         crate::rand::end_call(&mut self.world.borrow_mut(), site);
     }
+
+    fn label(&mut self, name: &str) {
+        crate::rand::set_label(&mut self.world.borrow_mut(), SUB_FILL, name);
+    }
 }

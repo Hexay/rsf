@@ -1,7 +1,7 @@
 //! The cargo ship's data: truth cargo.json (tools/truth CargoDump): the prefab's pose chains
 //! (crate spawns, water line), `TerrainMeta.Path.OceanPatrolFar`, the registered harbors with
-//! their approach node (CalculateHarborApproachNodes' LineOfSightRadius picks, taken as dumped)
-//! and the FerryAvoid trigger spheres. World-dependent: dumped on the world it runs.
+//! their dumped approach node (`harbor::calculate_harbor_approach_nodes` recomputes it when the
+//! physics scene is loaded) and the FerryAvoid trigger spheres. World-dependent: dumped on the world it runs.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3 as PVec3, v3};
@@ -28,6 +28,8 @@ pub struct Avoid {
 pub struct CargoData {
     pub patrol: Vec<PVec3>,
     pub harbors: Vec<Harbor>,
+    /// `hasCalculatedApproaches`
+    pub approaches_calculated: bool,
     pub avoid: Vec<Avoid>,
     /// `crateSpawns`' pose chains, list order.
     pub crate_spawns: Vec<Vec<Local>>,
@@ -52,6 +54,7 @@ impl CargoData {
         Self {
             patrol: arr("oceanPatrolFar").iter().filter_map(vec).collect(),
             harbors: arr("harbors").iter().filter_map(harbor).collect(),
+            approaches_calculated: false,
             avoid: arr("ferryAvoid").iter().filter_map(avoid).collect(),
             crate_spawns: arr("crateSpawns").iter().map(chain_of).collect(),
             water_line,

@@ -73,6 +73,9 @@ job)
   kill "$watch"
   wait
   grep -o '"executable":"[^"]*"' "$J/$id.json" 2>/dev/null | sed "s#\"executable\":\"$PWD/target/##; s#\"\$##" >"$J/$id.exe"
+  # "<exe> <package dir>" (relative): remote-build.sh runs `cargo test` executables locally from there
+  sed -n "s#.*\"manifest_path\":\"$PWD/\?\([^\"]*\)Cargo.toml\".*\"executable\":\"$PWD/target/\([^\"]*\)\".*#\2 ./\1#p" \
+    "$J/$id.json" >"$J/$id.man" 2>/dev/null
   # libsteam_api.so stays in steamworks-sys's OUT_DIR; executables load it from beside themselves
   for p in $(sed 's#/.*##' "$J/$id.exe" | sort -u); do
     ls -t target/"$p"/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1 | sed 's#^target/##'

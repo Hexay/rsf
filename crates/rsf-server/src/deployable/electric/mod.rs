@@ -21,7 +21,7 @@ pub mod kinetic;
 mod lights;
 pub mod orientable_aim;
 mod rf;
-mod search_light_aim;
+pub mod search_light_aim;
 mod turret;
 
 pub use cctv::{loaded_zoom, update_rc_access};

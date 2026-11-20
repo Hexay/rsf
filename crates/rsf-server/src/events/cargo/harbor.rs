@@ -1,7 +1,6 @@
 //! The harbor visit: approach (the harbor's `BasePath` nodes at their `maxVelocityOnApproach`),
 //! docking (flags, the leave timers, a loot refresh), leaving, the approach's end; the horn.
-//! Not ported: the harbor cranes and containers (`HarborCraneContainerPickup`,
-//! `CargoShipContainerDestination`, `ClearAllHarborEntitiesOnShip`) and `HarborProximityManager`.
+//! The cranes: `crane`. Not ported: `HarborProximityManager`.
 
 use bevy_ecs::prelude::*;
 use rsf_plugins::Hook;
@@ -41,6 +40,51 @@ pub fn start_harbor_approach(world: &mut World, e: Entity, s: &mut CargoShip) {
     s.approaching = true;
     s.dock_count += 1;
     s.look_ahead = false;
+    clear_all_harbor_entities_on_ship(world, e);
+    let nodes = &world.resource::<CargoData>().harbors[s.harbor_index as usize].nodes;
+    let middle = nodes[nodes.len() / 2].0;
+    super::crane::replenish_near(world, middle);
+}
+
+/// port: CargoShip.ClearAllHarborEntitiesOnShip — the containers parented to it killed.
+#[crate::probe::hit]
+fn clear_all_harbor_entities_on_ship(world: &mut World, e: Entity) {
+    let kids: Vec<Entity> = world
+        .iter_entities()
+        .map(|c| c.id())
+        .filter(|&c| world.get::<super::crane::Container>(c).is_some() && crate::children::parent_of(world, c) == Some(e))
+        .collect();
+    for c in kids {
+        crate::entity::kill::kill(world, c);
+    }
+}
+
+/// OnArrivedAtHarbor's crane loop: each crane whose bounds come within 150 m gets the ship's destinations in its
+/// reach, the first after `delay`, each next one `dock_time × [0.1, 0.15)` later.
+fn assign_cranes(world: &mut World, e: Entity, s: &CargoShip, mut delay: f32, dock_time: f32) {
+    let frame = [crate::math::unity::transform::local(s.pos, s.rot)];
+    let dests: Vec<(rsf_physics::Vec3, rsf_physics::Quat)> = world
+        .resource::<super::crane::data::CraneData>()
+        .destinations
+        .iter()
+        .filter(|(layout, _)| *layout < 0 || *layout == s.layout as i32)
+        .map(|(_, chain)| {
+            let c: Vec<_> = frame.iter().chain(chain).copied().collect();
+            (crate::math::unity::transform::world_position(&c), crate::math::unity::transform::world_rotation(&c))
+        })
+        .collect();
+    for crane in super::crane::all(world) {
+        let p = crate::entity::bounds::closest_point(world, crane, s.pos);
+        if crate::math::unity::sqr_magnitude(p - s.pos) > 22500.0 {
+            continue;
+        }
+        let mine: Vec<_> = dests.iter().copied().filter(|(d, _)| super::crane::is_destination_valid(world, crane, *d)).collect();
+        if !mine.is_empty() {
+            super::crane::assign_destination(world, crane, &mine, e, delay);
+            let r = crate::rand::range(world, "CargoShip.OnArrivedAtHarbor", 0.1, 0.15);
+            delay = (f64::from(delay) + f64::from(dock_time) * f64::from(r)) as f32;
+        }
+    }
 }
 
 /// port: CargoShip.AdvanceHarborApproach
@@ -56,14 +100,15 @@ pub fn advance_harbor_approach(world: &mut World, e: Entity, s: &mut CargoShip) 
     }
 }
 
-/// port: CargoShip.OnArrivedAtHarbor — docked; the crane delay draw (cranes not ported), the
+/// port: CargoShip.OnArrivedAtHarbor — docked; the cranes' destinations (`assign_cranes`), the
 /// leave timers, a loot round, the harbor flag.
 #[crate::probe::hit]
 fn on_arrived_at_harbor(world: &mut World, e: Entity, s: &mut CargoShip) {
     let c = *world.resource::<Convars>();
     flags::set(world, e, RESERVED1, true);
     let k = |f: f32| (f64::from(c.dock_time) * f64::from(f)) as f32;
-    let _ = crate::rand::range(world, "CargoShip.OnArrivedAtHarbor", k(0.05), k(0.1));
+    let delay = crate::rand::range(world, "CargoShip.OnArrivedAtHarbor", k(0.05), k(0.1));
+    assign_cranes(world, e, s, delay, c.dock_time);
     timer(world, e, Timer::PreHarborLeaveHorn, c.dock_time - 60.0);
     if c.refresh_loot_on_dock {
         loot::respawn_loot(world, e, s);
@@ -100,6 +145,50 @@ pub fn end_harbor_approach(world: &mut World, e: Entity, s: &mut CargoShip) {
     if finished_docking(world, s) {
         let at = loot::event_time_remaining(world, s).max(loot::time_remaining_from_crates(world, e));
         timer(world, e, Timer::StartEgress, at);
+    }
+}
+
+/// `CalculateHarborApproachNodes`' LineOfSightRadius mask (Default, Terrain, World, Vehicle Large…).
+const APPROACH_MASK: i32 = 1_084_293_377;
+
+/// port: CargoShip.CalculateHarborApproachNodes — once: per harbor, the OceanPatrolFar node
+/// nearest its first node, 20× farther without a 3 m-radius line of sight 3 m up. Without the
+/// physics scene the dumped node stays.
+#[crate::probe::hit]
+pub fn calculate_harbor_approach_nodes(world: &mut World) {
+    if world.resource::<CargoData>().approaches_calculated {
+        return;
+    }
+    world.resource_mut::<CargoData>().approaches_calculated = true;
+    let Some(physics) = world.get_resource::<crate::physics::Physics>() else { return };
+    let game = physics.game();
+    let d = world.resource::<CargoData>();
+    let up = rsf_physics::v3(0.0, 3.0, 0.0);
+    let mut picks = Vec::with_capacity(d.harbors.len());
+    for h in &d.harbors {
+        let position = h.nodes[0].0;
+        let mut best = (f32::MAX, None);
+        for (j, &v) in d.patrol.iter().enumerate() {
+            let mut cost = crate::stability::socket::distance(v, position);
+            if !game.line_of_sight_radius(v + up, position + up, APPROACH_MASK, 3.0, 0.0, 0.0, None) {
+                cost *= 20.0;
+            }
+            if cost < best.0 {
+                best = (cost, Some(j));
+            }
+        }
+        let Some(j) = best.1 else {
+            tracing::warn!("Cargo couldn't find harbor approach node. Are you sure ocean paths have been generated?");
+            break;
+        };
+        picks.push(j);
+    }
+    let mut d = world.resource_mut::<CargoData>();
+    for (h, j) in d.harbors.iter_mut().zip(picks) {
+        if h.approach_node != j {
+            tracing::warn!("cargo: harbor approach node {j}, dumped {}", h.approach_node);
+        }
+        h.approach_node = j;
     }
 }
 
