@@ -1129,3 +1129,17 @@ Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33
   vanilla sent 3 ms before its enters: ours' update phase, not the switch, is a frame off) and
   turret-flap 96 (no lead involved; the turret cadence lead). Debug trick: env-gated file writes
   in `switches_by_user` (stderr is swallowed under `regress run`); scratch gf30/near.py.
+
+# fix-gatherfarm34 (2026-11-20): save gap's end part after the mark (40f8c39f)
+
+- Cause of the +0.080 s command lag (turret-flap-s12) and `clocks::vanilla` Shift: preroll held
+  both save gaps at the start; the end part (save-end mark → save frame, ~75 ms) belongs after
+  the mark. Ticks (`tt` on SimTime) and the end save were already on vanilla's clock.
+  `EndSave::end_gap`; Shift now logs ~0.
+- Tried and dropped: due() on `vanilla::time` (ticks moved off the end save; needTick one tick
+  off, 9/10 clock entries' state worse); turret-only (turret-hostile 40 → 61 too).
+- 10 entries: turret-flap 96 → 86, decay-vehicles 14 → 10, 5 equal; worse turret-hostile 40 → 62
+  (sentry fight from conn …6330 #66 35.8 s: decal side, then an extra death/respawn; AntiHack
+  too_far 36 → 95), clocks2-warp 92 → 94, horsedecay state 114 → 117. Main gates as measurement;
+  triage the moved list in clusters (frame-phase ports lost their 75 ms offset).
+- Scratch gf30/ttwall.py (vanilla wall vs Time.time around a stamp, last tick per clock).
