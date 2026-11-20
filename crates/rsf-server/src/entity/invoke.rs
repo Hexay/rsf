@@ -116,7 +116,29 @@ impl Invoke {
 }
 
 #[derive(Component, Debug, Clone, Default)]
-pub struct Invokes(pub Vec<(f32, Invoke)>);
+pub struct Invokes(pub Vec<(f32, Invoke)>, Next);
+
+/// Per [`Invoke::late`] class, a lower bound on the earliest due time (`take_due` skips the
+/// entity while it is later than now); NaN times never fire, so `refresh` drops them.
+#[derive(Debug, Clone, Copy)]
+struct Next([f32; 2]);
+
+impl Default for Next {
+    fn default() -> Self {
+        Self([f32::NEG_INFINITY; 2])
+    }
+}
+
+impl Invokes {
+    fn refresh(&mut self) {
+        let mut next = [f32::INFINITY; 2];
+        for &(at, kind) in &self.0 {
+            let n = &mut next[kind.late() as usize];
+            *n = n.min(at);
+        }
+        self.1 = Next(next);
+    }
+}
 
 /// `Invoke(action, delay)`. The callers that `CancelInvoke` first (`DelayedBonusSpawn`,
 /// `StartBonusGame`) replace a pending call.
@@ -128,6 +150,7 @@ pub fn schedule(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
     }
     inv.0.retain(|(_, k)| *k != kind);
     inv.0.push((at, kind));
+    inv.refresh();
     world.entity_mut(e).insert(inv);
 }
 
@@ -148,20 +171,25 @@ pub fn due_at(world: &World, e: Entity, kind: Invoke) -> Option<f32> {
 pub fn take_due(world: &mut World, late: bool) -> Vec<(u64, f32, Entity, Invoke)> {
     let now = world.resource::<SimTime>().seconds();
     let mut due = Vec::new();
-    with_query::<(Entity, &super::Networkable, &mut Invokes), (), _>(world, |q, world| {
-        for (e, net, mut inv) in q.iter_mut(world) {
-            if inv.0.iter().all(|&(at, kind)| at > now || kind.late() != late) {
-                continue;
-            }
-            inv.0.retain(|&(at, kind)| {
-                let fire = at <= now && kind.late() == late;
-                if fire {
-                    due.push((net.id.0, at, e, kind));
-                }
-                !fire
-            });
-        }
+    let maybe: Vec<(Entity, u64)> = with_query::<(Entity, &super::Networkable, &Invokes), (), _>(world, |q, world| {
+        q.iter(world).filter(|(_, _, inv)| inv.1.0[late as usize] <= now).map(|(e, net, _)| (e, net.id.0)).collect()
     });
+    for (e, id) in maybe {
+        let Some(mut inv) = world.get_mut::<Invokes>(e) else { continue };
+        if inv.0.iter().all(|&(at, kind)| at > now || kind.late() != late) {
+            inv.bypass_change_detection().refresh();
+            continue;
+        }
+        inv.0.retain(|&(at, kind)| {
+            let fire = at <= now && kind.late() == late;
+            if fire {
+                due.push((id, at, e, kind));
+            }
+            !fire
+        });
+        inv.refresh();
+    }
+    // Entities are unique per net id, so the query's order does not reach the result.
     due.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
     due
 }
