@@ -41,6 +41,8 @@ pub struct VehicleFields {
     pub can_wield_items: bool,
     /// `ModularCarSeat.providesComfort`.
     pub provides_comfort: f32,
+    /// `PlayerHelicopter.fuelGaugeMax` (0: not a PlayerHelicopter).
+    pub fuel_gauge_max: f32,
     /// `BaseMountable.mountTimeStatType` as its `currentTimeCategory` bit (Flying 8, Boating 16,
     /// Driving 64; None 0).
     pub mount_time_category: i32,
@@ -190,6 +192,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         can_drink_while_mounted: v.get("canDrinkWhileMounted").and_then(Value::as_bool).unwrap_or(true),
         can_wield_items: v.get("canWieldItems").and_then(Value::as_bool).unwrap_or(true),
         provides_comfort: v.get("providesComfort").and_then(Value::as_f64).unwrap_or(0.0) as f32,
+        fuel_gauge_max: v.get("fuelGaugeMax").and_then(Value::as_f64).unwrap_or(0.0) as f32,
         mount_parent: match v.get("mountSyncType").and_then(Value::as_str) {
             Some("Parent") => Some(false),
             Some("ParentAIOnly") => Some(true),
