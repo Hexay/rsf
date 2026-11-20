@@ -1,5 +1,18 @@
 # Electricity handover (fix-io31)
 
+## io13 (branch fix-io14b, worktree rf-io6), 2026-11-20
+
+- Fresh-world IO: scene instances whose slot arrays differ in length from the prefab's
+  (generators 8 outputs vs 6, timerswitch 11/8, alarmsystem 2/1) now take truth mapspawn `ioSlots`
+  (`tools/truth/src/MapSpawnDump.cs` → `entity::map_spawn::scene_io_fields`). A fresh cached-map
+  boot gives 166/166 scene wires (157 before) and 0 post-spawn flag diffs. This needs the staged
+  `out/truth-stage/io13/mapspawn/mapspawn.json` installed. Recycler Reserved11, DoorManipulator
+  flags and the mic chain were already equal (npc53, scene_target_door, `data/fresh/mic-chains.toml`).
+- Player IO parts: all six have rsf-io `Device` nodes. Their trivial overrides (ConsumptionAmount,
+  IsRootEntity) live in the `Kind`/`Device` dispatch tables. Open: SamSite targeting (ServerInit,
+  FixedUpdate/TargetScan/Set/ClearTarget, Save), not IO; ReactiveTarget.OnFlagsChanged colliders,
+  which need a bake of movableColliderRoot children (like `.door`).
+
 ## io13 (branch fix-io13 → fix-io13b, worktree rf-io6), 2026-11-19
 
 fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
