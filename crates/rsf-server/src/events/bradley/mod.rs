@@ -96,8 +96,8 @@ impl Bradley {
             path: Vec::new(),
             index: -1,
             looping: d.b("pathLooping", true),
-            destination: pos,
-            final_destination: pos,
+            destination: PVec3::ZERO,
+            final_destination: PVec3::ZERO,
             throttle: d.f("throttle", 0.0),
             turning: d.f("turning", 0.0),
             left: d.f("leftThrottle", 0.0),
@@ -132,8 +132,8 @@ pub fn install(world: &mut World) {
     spawner::install(world);
 }
 
-/// port: BradleyAPC.ServerInit — `Initialize` (OnBradleyApcInitialize, then destination = final destination = position), the
-/// target list (0 s / 2 s), visibilities (0 s / 0.5 s) and building check (1 s / 5 s) invokes.
+/// port: BradleyAPC.ServerInit — `Initialize`, the target list (0 s / 2 s), visibilities
+/// (0 s / 0.5 s) and building check (1 s / 5 s) invokes.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !super::is(world, e, "BradleyAPC") || world.get::<Bradley>(e).is_some() {
@@ -142,16 +142,23 @@ pub fn server_init(world: &mut World, e: Entity) {
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
     let rot = crate::entity::bounds::rotation_of(world, e);
     let mut b = Bradley::new(world, pos, rot);
-    // Initialize's OnBradleyApcInitialize: non-null skips it, so the destinations stay zero.
-    if crate::plugins::event_hooks::one(world, rsf_plugins::Hook::OnBradleyApcInitialize, e) {
-        b.destination = PVec3::ZERO;
-        b.final_destination = PVec3::ZERO;
-    }
+    initialize(world, e, &mut b);
     let crew = scientists::Crew::new(world);
     world.entity_mut(e).insert((b, crew));
     repeat(world, e, Timer::UpdateTargetList, 0.0, 2.0);
     repeat(world, e, Timer::UpdateTargetVisibilities, 0.0, 0.5);
     repeat(world, e, Timer::BuildingCheck, 1.0, 5.0);
+}
+
+/// port: BradleyAPC.Initialize — destination = final destination = position; a non-null
+/// OnBradleyApcInitialize skips it. `centerOfMass`: no Rigidbody (`pins`).
+#[crate::probe::hit(vector = vector::initialize)]
+fn initialize(world: &mut World, e: Entity, b: &mut Bradley) {
+    if crate::plugins::event_hooks::one(world, rsf_plugins::Hook::OnBradleyApcInitialize, e) {
+        return;
+    }
+    b.destination = b.pos;
+    b.final_destination = b.pos;
 }
 
 /// port: BradleyAPC.InstallPatrolPath

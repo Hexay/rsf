@@ -20,6 +20,26 @@ namespace Rsf.Tap
         public static string Extra(CargoShip s) =>
             $"{ScenarioHeli.Tokens(s, "", Fields)} children={s.children.Count}";
 
+        private static readonly string[] CraneFields =
+        {
+            "currentPickupState", "moveDelay", "lockOnTime", "maxTargetHeight", "startForward",
+        };
+
+        /// <summary>A pickup crane's state: its fields, ServerTowerGrab's local position, the queue and the move's target.</summary>
+        public static string Crane(HarborCraneContainerPickup c)
+        {
+            var t = typeof(HarborCraneContainerPickup);
+            var moves = (System.Collections.IList)HarmonyLib.AccessTools.Field(t, "movesToMake").GetValue(c);
+            var inProcess = HarmonyLib.AccessTools.Field(t, "moveInProcess").GetValue(c) != null;
+            var parent = HarmonyLib.AccessTools.Field(t, "toParent").GetValue(c);
+            var uid = parent == null ? 0 : HarmonyLib.Traverse.Create(parent).Property("uid").GetValue<NetworkableId>().Value;
+            return $"{ScenarioHeli.Tokens(c, "", CraneFields)} towerGrab={ScenarioHeli.Fmt(c.ServerTowerGrab.localPosition)} " +
+                   $"moves={moves.Count} inProcess={inProcess} toParent={uid}";
+        }
+
+        /// <summary>A CargoShipContainer's parent net id (0 = none).</summary>
+        public static string Container(CargoShipContainer c) => $"parent={c.GetParentEntity()?.net?.ID.Value ?? 0}";
+
         public static bool IsShipChild(BaseEntity e) =>
             (e is LootContainer || e is NPCPlayer) && e.GetParentEntity() is CargoShip;
 
