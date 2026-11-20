@@ -91,9 +91,9 @@ fn portal_rotation(direction: i32) -> PQuat {
 #[crate::probe::hit]
 /// port: DeepSeaManager.OpenDeepSeaAsync after the nav meshes — ActivateEntrancePortal,
 /// SpawnExitPortal, SpawnBillboards, SpawnGhostShipHackableCrate, CreateRadVolumes, Open, not
-/// Busy, ResetWipeSteps. TODO: NetworkTreesScale, DoOpenNotification (no player sees either
-/// here), PlanterBoxStatic.OnDeepSeaSpawned (static planters' deep-sea mode), the edge
-/// radiation volumes (no TriggerRadiation for them).
+/// Busy, ResetWipeSteps, PlanterBoxStatic.OnDeepSeaSpawned. TODO: NetworkTreesScale,
+/// DoOpenNotification (no player sees either here), the edge radiation volumes (no
+/// TriggerRadiation for them).
 pub fn finish_open(world: &mut World, e: Entity) {
     let entrance = crate::deep_sea::entrance_direction(world, e);
     let exit = world.get::<OpenInfo>(e).map_or(0, |o| o.exit);
@@ -109,6 +109,7 @@ pub fn finish_open(world: &mut World, e: Entity) {
     ctx::set(world, e, OPEN, true);
     ctx::set_local(world, e, BUSY, false);
     world.entity_mut(e).insert(OpenState::default());
+    crate::farming::static_planter::on_deep_sea_spawned(world);
 }
 
 fn spawn_billboard(world: &mut World, path: &str, at: PVec3, rot: PQuat) {

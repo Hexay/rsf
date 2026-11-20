@@ -1,0 +1,2 @@
+PlanterBoxStatic.get_DeepSeaMode cap-deepsea-cycle#0 # a floating city's template-child planter: its save holds the local position and no parent link, and the city isn't in the vector, so the bench can't place it in the world (live: bounds::world_frame through the city)
+PlanterBoxStatic.get_DeepSeaMode cap-deepsea-cycle#1 # as #0
