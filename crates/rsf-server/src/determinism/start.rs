@@ -102,20 +102,25 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     }
     tracing::info!("lockstep: start frame {frame}, seed {seed}, {} census draws to fill from", draws.len());
     world.insert_resource(StartFrame { frame, dt });
-    let fresh = boots_fresh(world);
-    if fresh {
-        crate::populate::initial_fill(world);
-        super::important::create_important_entities(world);
-    }
-    // the piles' Awake draws are load-time: before the shared stream, and before tick::install
-    crate::spawn_group::junk::install(world);
-    world.insert_resource(Shared::new(seed, frame, draws));
     // vanilla's in-frame run order of the invokes ours has (det-invokes.txt beside the census)
-    if let Some(o) = c.fill.as_deref().and_then(census::invoke_order) {
-        world.insert_resource(o);
+    let order = c.fill.as_deref().and_then(census::invoke_order);
+    if boots_fresh(world) {
+        // the whole boot draws before the start frame's reseed, as on a free clock
+        if let Some(o) = order {
+            world.insert_resource(o);
+        }
+        boot_world(world, true);
+        world.insert_resource(Shared::new(seed, frame, draws));
+    } else {
+        // the piles' Awake draws are load-time: before the shared stream, and before tick::install
+        crate::spawn_group::junk::install(world);
+        world.insert_resource(Shared::new(seed, frame, draws));
+        if let Some(o) = order {
+            world.insert_resource(o);
+        }
+        install_start_invokes(world);
+        crate::spawn_group::tick::install(world);
     }
-    install_start_invokes(world);
-    crate::spawn_group::tick::install(world);
     if let Some(uid) = load_or_off("rsf.detids", c.ids.as_deref(), start_uid) {
         continue_ids_after(world, uid);
     }
@@ -135,9 +140,14 @@ pub fn install_free(world: &mut World) {
     if pins.is_some_and(|p| p.pins_world() || p.live_save) {
         return;
     }
-    let fresh = fresh_world(world);
+    boot_world(world, fresh_world(world));
+}
+
+/// ServerMgr's boot after the load: on a fresh world SpawnMapEntities and InitialSpawn's
+/// populations first; the junk piles, boot invokes and spawn-group tick; then the groups'
+/// InitialSpawn and CreateImportantEntities on a fresh world.
+fn boot_world(world: &mut World, fresh: bool) {
     if fresh {
-        // ServerMgr: SpawnMapEntities right after the (absent) load, then InitialSpawn (populations, groups)
         crate::entity::map_spawn::spawn_fresh(world);
         crate::populate::initial_fill(world);
     }

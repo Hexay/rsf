@@ -920,6 +920,14 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
     initial walk runs), as vanilla's default navmesh isn't built yet.
   - `determinism/important.rs`: CreateImportantEntities in vanilla's order; the deep-sea manager's
     ServerInit spawns the portals (an explicit portal spawn duplicated them).
+- Post-boot needs lockstep on vanilla's 1/32 grid (`+rsf.lockstep 0.03125`; free-clock ids after 3474
+  match by count only). Lockstep's fresh install now runs install_free's `start::boot_world`, then the
+  start-frame reseed: boot matches through 3486 under lockstep too. `with_span` and `nested()`'s
+  open-next are gated on `boots_fresh` (they leaked into windows: batch 89, 7 entries worse).
+- Vending timing (next): vanilla's boot spans ~56k frames with Time.time running, so invokes
+  registered >1 s before the start frame fire at f1 (6 scrap Refills), the last frames' at f30
+  (Refill) / f32 (InstallFromVendingOrders). Ours' start invokes use a canonical phase. Needs each
+  boot registration's frame offset: tap InvokeRegLog skips pre-start adds (`StartFrame < 0`).
 - SubFill calls still short of vanilla (ids unaffected): 0 (1102/1106), 55 (16/17), 60 (21/22), 62 (34/35).
 - Next divergence, post-boot f30: vanilla 3487 fishing_rod.entity, then f32 paddle/fishing_rod
   3491/3500 (ItemModEntity.OnItemCreated). Vanilla's dwellers (NPCSpawner LateSpawn) come at f32,
