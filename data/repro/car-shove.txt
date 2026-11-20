@@ -1,0 +1,10 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`: deaths2-carrepel-s31's car spawn (bigmap,
+# 59.163 in the window) next to a parked attack heli, two players at its front. Vanilla's front/rear
+# trigger hurt both 0.57 s later with the car's poses barely moving (cm); probes:
+# data/probes-carshove.toml (GetSpeed, linearVelocity per fixed step, Hurt amounts).
+only 0 console entity.spawn attackhelicopter.entity 698.85,4.11,-679.69 0,24.4,0
+only 0 teleport 698.58 -679.61
+only 1 teleport 699.0 -679.0
+wait 4000
+only 0 console entity.spawn car_4mod_01 695.91,4.06,-680.98 0.889,0,0.457
+wait 4000

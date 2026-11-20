@@ -12,6 +12,7 @@ BasePlayer::UserIDString # userID's cached string; userid is in the save
 state: NPCShopKeeper::invisibleVendingMachineRef* # in the save (shopKeeper.vendingRef)
 state: InvisibleVendingMachine::cachedShopKeeper* # in the save (npcVendingMachine.attachedNpc)
 state: VendingMachine::customerPanel # prefab constant ("vendingmachine.customer")
+state: HelicopterFlares::mustBeMountedToUse # prefab constant (false)
 state: VendingMachine::maxCurrencyVolume # prefab constant
 state: BasePlayer::viewAngles # an NPC's eyes are its transform.rotation (body_facing); a player's come from ticks
 NpcFireManager::fireGrid # spatial index of burning entities, rebuilt on flag change
