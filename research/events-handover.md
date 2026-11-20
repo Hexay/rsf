@@ -488,8 +488,15 @@ Docs:
     Likely: vanilla spawns the child at parent·template world pose, then SetParent(worldPositionStays)
     re-derives the local (1 ulp). An exact model needs the container's spawn-time rotation;
     parked. Once the container is on the ship, fold the full chain leaf-up (ship, container, door).
-  - Next: the Door/template-child pose question above, the dump-249 tower ulps;
-    CH47 OnSpawnedHuman, deep sea TODOs, turret RC.
+  - CH47 OnSpawnedHuman ported (ch47/crew.rs): marker `overrides::IgnoreTutorialPlayers`, read
+    into `Senses.p` when the brain attaches (prefab value is always false). Field
+    `Brain.Senses.ignoreTutorialPlayers` sits beside it. probes-gen gained `HELD`
+    (probes_vectors.rs): a write to a non-entity type an entity reaches by a property path
+    (AIBrainSenses → `Brain.Senses`) goes to `state` under that path. ch47-reinforce was
+    recaptured: OnSpawnedHuman 2 pass (post false → true). SpawnPassenger's 8 still skip
+    (pre `allowedGestures` not settable, as before). TODO in SpawnInternal: `scientistPrefab`'s
+    `Brain.SetEnabled(false)` (BaseAIBrain.SetEnabled is not ported).
+  - Next: the dump-249 tower ulps, deep sea TODOs, turret RC, the parked Door.
 
 ## World checks
 
