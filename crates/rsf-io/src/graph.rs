@@ -154,6 +154,13 @@ pub struct World {
     pub treatment_flow_rate: f32,
     pub treatment_receivers: i32,
     pub evaporation_per_minute: f32,
+    /// `WaterTreatmentFlowRateBroadcast.broadcasters` (their tanks' ids) and `forcedFlowRate`.
+    pub treatment_tanks: Vec<u64>,
+    pub treatment_forced_flow_rate: f32,
+    /// `WaterTreatmentWaterTank.maximumPressure`, `maxFlowRatePerMinute`, `pressureDecayPerMinute`.
+    pub tank_maximum_pressure: f32,
+    pub tank_max_flow_rate_per_minute: f32,
+    pub tank_pressure_decay_per_minute: f32,
 }
 
 /// The convars' vanilla defaults.
@@ -173,6 +180,11 @@ impl Default for World {
             treatment_flow_rate: 0.0,
             treatment_receivers: 0,
             evaporation_per_minute: 200.0,
+            treatment_tanks: Vec::new(),
+            treatment_forced_flow_rate: -1.0,
+            tank_maximum_pressure: 360.0,
+            tank_max_flow_rate_per_minute: 1020.0,
+            tank_pressure_decay_per_minute: 1.0,
         }
     }
 }

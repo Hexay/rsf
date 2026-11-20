@@ -1,13 +1,43 @@
 //! WaterTreatmentWaterCatcher (Water Treatment Plant pipe producers) and the static
-//! WaterTreatmentFlowRateBroadcast it reads: it produces at the broadcast flow rate, else
-//! evaporates. Not ported: the plant's WaterTreatmentWaterTank (the rate's source) and the
-//! broadcast's Refresh/`force_flow_rate`, so the rate stays 0 (no world we run has a tank).
+//! WaterTreatmentFlowRateBroadcast it reads: it produces at the broadcast flow rate (the sum of the
+//! tanks' flow rates, `crate::tank`), else evaporates. `force_flow_rate` is the host's.
 
 use crate::catcher::{add_resource, c, has_resource, is_full, schedule_collect};
 use crate::env::Env;
 use crate::graph::{Io, RESERVED3, RESERVED9, Send};
 use crate::liquid::{l, lm, remove_item};
 use crate::trace::traced;
+
+/// port: WaterTreatmentFlowRateBroadcast.SetWaterTank
+pub fn set_water_tank(io: &mut Io, tank: u64) {
+    if !io.world.treatment_tanks.contains(&tank) {
+        io.world.treatment_tanks.push(tank);
+    }
+    refresh(io);
+}
+
+/// port: WaterTreatmentFlowRateBroadcast.CleanUp — ListHashSet.Remove: the last takes its place.
+pub fn clean_up(io: &mut Io, tank: u64) {
+    if let Some(i) = io.world.treatment_tanks.iter().position(|&x| x == tank) {
+        io.world.treatment_tanks.swap_remove(i);
+    }
+}
+
+/// port: WaterTreatmentFlowRateBroadcast.Refresh — the forced rate, else the tanks' flow rates
+/// summed in broadcaster order, capped at `maxFlowRatePerMinute`.
+pub fn refresh(io: &mut Io) {
+    let (forced, cap) = (io.world.treatment_forced_flow_rate, io.world.tank_max_flow_rate_per_minute);
+    if forced >= 0.0 {
+        io.world.treatment_flow_rate = forced;
+        return;
+    }
+    let tanks = io.world.treatment_tanks.iter().filter_map(|id| match io.nodes.get(id).map(|n| &n.kind) {
+        Some(crate::kind::Kind::Tank(x)) => Some(x.flow_rate_per_minute),
+        _ => None,
+    });
+    let rate = tanks.fold(0.0f32, |a, x| a + x);
+    io.world.treatment_flow_rate = rate.min(cap);
+}
 
 /// port: WaterTreatmentWaterCatcher.ServerInit — after WaterCatcher's.
 pub fn server_init(io: &mut Io) {
