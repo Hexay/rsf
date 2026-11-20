@@ -87,6 +87,8 @@
 "clock_ticks.vending" = ["NPCVendingMachine.HourCheck"]
 "clock_ticks.horse_decay" = ["RidableHorse.HorseDecay"]
 "clock_ticks.relations" = ["BasePlayer.RelationshipUpdateQueue.RunJob", "RelationshipManager.UpdateAcquaintancesFor"]
+# probe-recorded runs, only for captures without ClockTap `relations` (tools/replay probe_relations.rs)
+"clock_ticks.relation_probes" = ["BasePlayer.RelationshipUpdateQueue.RunJob"]
 "clock_ticks.inventory" = ["BasePlayer.InventoryUpdate"]
 "clock_ticks.loot" = ["LootContainer.StartLootRefreshCountdown", "LootContainer.SpawnLoot"]
 "clock_ticks.save_loot" = ["LootContainer.Save"]
