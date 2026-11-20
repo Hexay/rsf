@@ -63,7 +63,7 @@
   "Bike.StabiliseSnowmobileStyle", "Bike.DoBunnyHop", "PlayerHelicopter.ApplyForceAtWheels",
   "PlayerHelicopter.ApplyForceWithoutWheels", "PlayerHelicopter.ApplyWheelForce", "BaseBoat.ApplyCorrectionForces",
   "PlayerBoat.RudderTorque", "PlayerBoat.HandleBeachedPushing", "Buoyancy.BuoyancyFixedUpdate", "BaseVehicle.DoPushAction",
-  "TriggerVehiclePush.FixedUpdate"]
+  "TriggerVehiclePush.FixedUpdate", "GroundVehicle.GetSpeed"]
 "vehicle_collisions" = ["GroundVehicle.ProcessCollision", "BaseHelicopter.ProcessCollision", "BaseSubmarine.ProcessCollision",
   "RidableHorse.ProcessCollision", "RidableHorse.OnLanded", "CompleteTrain.ApplyCollisions",
   "ScrapTransportHelicopterWheelEffects.DoImpactEffect"]

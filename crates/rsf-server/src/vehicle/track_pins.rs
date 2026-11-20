@@ -27,6 +27,29 @@ pub fn due_updates(world: &mut World) -> Vec<(Entity, usize)> {
     })
 }
 
+/// A Ballista's riderless gun `RotateBallista` runs: vanilla's (`ballista::tick_pins`).
+#[derive(Component, Debug, Clone, Default)]
+pub struct GunTicks(pub VecDeque<(f64, u32)>);
+
+/// Vanilla's `GroundVehicle.GetSpeed` at each fixed step it changed, `(pins'-clock time, speed)`
+/// (tools/replay `vehicle_speeds.rs`). Pinned because only PhysX contact jitter sets it: a car wedged against a
+/// body reads 1-5 m/s while its poses move 0.05-0.35 m/s (data/repro/car-shove.txt r1), so no
+/// recorded pose seeds it, yet it toggles the front/rear hurt triggers and scales their damage
+/// (deaths2-carrepel-s31 at 59.737).
+#[derive(Component, Debug, Clone, Default)]
+pub struct SpeedPins(pub(super) VecDeque<(f64, f32)>);
+
+/// Half a fixed step (16 Hz): a record this far past `now` is the same step's.
+const HALF_STEP: f64 = 0.03125;
+
+/// The pinned `GetSpeed` at pins-clock `now`: the latest record by then, held (vanilla records
+/// changes only). None before the first: `hurt::speed` falls back to the track's velocity.
+pub fn pinned_speed(world: &World, e: Entity) -> Option<f32> {
+    let now = crate::populate::pinned::clock(world)?;
+    let pins = world.get::<SpeedPins>(e)?;
+    pins.0.iter().rev().find(|(t, _)| *t <= now + HALF_STEP).map(|&(_, v)| v)
+}
+
 /// A replayed vehicle's `Reserved7` as vanilla's snapshots showed it, `(time, on)`, and the
 /// rigidbody's pinned sleep (the last one applied), and its unobserved rest (`claim_stationary`).
 #[derive(Component, Debug, Clone, Default)]

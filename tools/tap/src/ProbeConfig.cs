@@ -33,6 +33,8 @@ namespace Rsf.Tap
         public int Stack;
         /// Records only while a call of this probed fn is in flight (`within`).
         public string Within;
+        /// Writes a call only when its `ret` differs from that entity's last written one (`changes`).
+        public bool Changes;
         public bool IsVector => State.Length > 0 || Statics.Length > 0 || Clock || Rng || Save;
     }
 
@@ -74,6 +76,7 @@ namespace Rsf.Tap
                     case "stack": cur.Stack = Count(v, "stack"); break;
                     case "when": cur.When = When(v); break;
                     case "within": cur.Within = Str(v); break;
+                    case "changes": cur.Changes = Bool(v, "changes"); break;
                     case "callees":
                     case "callers": throw new FormatException($"probes: {cur.Fn}: {t}: expand first (botfarm probes-expand)");
                     case "state": cur.State = Array(v); break;
