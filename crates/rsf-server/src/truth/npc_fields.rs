@@ -15,6 +15,7 @@ pub struct NpcFields {
     pub human: Option<HumanFields>,
     /// `ScarecrowNPC.RoamAroundHomePoint` (Scarecrow_Dungeon).
     pub roam_around_home_point: bool,
+    pub talking: Option<super::talking_fields::TalkingFields>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -99,5 +100,6 @@ pub fn parse(v: &Value, chain: &[String]) -> NpcFields {
             damage_scale: num(v, "damageScale", 1.0),
         }),
         roam_around_home_point: v.get("RoamAroundHomePoint").and_then(Value::as_bool).unwrap_or(false),
+        talking: super::talking_fields::parse(v, chain),
     }
 }

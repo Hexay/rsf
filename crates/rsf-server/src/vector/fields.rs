@@ -84,7 +84,9 @@ pub fn set_static(world: &mut World, path: &str, val: &Value, undo: &mut Vec<(St
         };
     }
     let vars = world.get_resource::<crate::conn::convars::ConsoleVars>().ok_or("no convars")?;
-    let name = vars.name_of_source(path).ok_or("not settable")?.to_owned();
+    // a property convar's backing field (`ConVar.Time._missiontimerscale`) has the property as source
+    let property = path.rsplit_once("._").map(|(ty, f)| format!("{ty}.{f}"));
+    let name = vars.name_of_source(path).or_else(|| vars.name_of_source(property.as_deref()?)).ok_or("not settable")?.to_owned();
     let text = match val {
         Value::Bool(b) => b.to_string(),
         Value::Number(n) => n.to_string(),

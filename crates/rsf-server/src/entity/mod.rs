@@ -12,6 +12,7 @@ pub mod attack;
 pub mod body_facing;
 pub mod bot_colliders;
 pub mod bounds;
+pub mod broadcast;
 pub mod cast_noclip;
 pub mod child_colliders;
 pub mod close_connections;

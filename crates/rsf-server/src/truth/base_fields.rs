@@ -52,6 +52,8 @@ pub struct BaseFields {
     pub storage_monitorable: bool,
     pub only_one_user: bool,
     pub needs_building_privilege_to_use: bool,
+    /// A `StorageContainer`'s `lootPanelName` and `requireAuthIfNotLocked`.
+    pub storage_loot_panel: Option<(String, bool)>,
     /// `StorageContainer.allowedItems` + `allowedItem` + `allowedItem2` (shortnames, nulls
     /// dropped): `CreateInventory`'s `SetOnlyAllowedItems`.
     pub storage_allowed_items: Vec<String>,
@@ -209,6 +211,8 @@ impl BaseFields {
             storage_monitorable: is("StorageContainer") && b(v, "isMonitorable", false),
             only_one_user: b(v, "onlyOneUser", false),
             needs_building_privilege_to_use: b(v, "needsBuildingPrivilegeToUse", false),
+            storage_loot_panel: is("StorageContainer")
+                .then(|| (s(v, "lootPanelName").unwrap_or_else(|| "generic".into()), b(v, "requireAuthIfNotLocked", false))),
             storage_allowed_items: if is("StorageContainer") {
                 let list = v.get("allowedItems").and_then(Value::as_array).into_iter().flatten();
                 let list = list.filter_map(Value::as_str).filter(|r| !r.is_empty()).map(|r| ref_name(r).to_owned());

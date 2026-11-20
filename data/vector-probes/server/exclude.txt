@@ -8,6 +8,8 @@ BaseNetworkable::networkRange # network visibility
 BaseEntity::_serverSyncVarQueue # network sync bookkeeping
 BaseEntity::syncPosition # network sync
 BasePlayer::ActivePlayerInd # index into activePlayerList
+BasePlayer::UserIDString # userID's cached string; userid is in the save
+state: NPCShopKeeper::invisibleVendingMachineRef* # in the save (shopKeeper.vendingRef)
 NpcFireManager::fireGrid # spatial index of burning entities, rebuilt on flag change
 EntityRef*::* # a ref's cache; its holder records `<field>.uid`
 ConVar.Server::netcachesize # network cache sizing (SendNetworkUpdate)
