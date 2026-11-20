@@ -26,7 +26,7 @@ pub struct Placed {
 }
 
 fn prefab(world: &World, e: Entity) -> Option<u32> {
-    world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id)
+    crate::entity::spawn::template_id(world, e)
 }
 
 /// `Mathf.Approximately`.

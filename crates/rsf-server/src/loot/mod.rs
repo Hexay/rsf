@@ -111,10 +111,12 @@ pub fn server_init(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) -> Option<Item> {
     let t = world.resource::<LootTables>().0.get(&prefab).cloned()?;
-    fill_loot(world, &t, c, "LootContainer.PopulateLoot");
-    if t.found_condition {
-        roll_found_conditions(world, c);
-    }
+    rand::with_span(world, "LootContainer.PopulateLoot", |world| {
+        fill_loot(world, &t, c, "LootContainer.PopulateLoot");
+        if t.found_condition {
+            roll_found_conditions(world, c);
+        }
+    });
     if t.scrap_amount > 0
         && let Some(item) = create(world, "scrap", t.scrap_amount)
     {

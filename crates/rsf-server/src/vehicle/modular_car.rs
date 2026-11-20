@@ -63,7 +63,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(ModularInventory { modules, chassis });
     let Some(s) = m.spawn.filter(|s| s.configurations > 0) else { return };
     let roll = crate::rand::range_int(world, SPAWN_ROLLS, 0, s.configurations);
-    let car = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id);
+    let car = crate::entity::spawn::template_id(world, e);
     let preset = world.get_resource::<ModuleData>().zip(car).and_then(|(d, c)| d.presets.get(&c)?.get(roll as usize).cloned());
     if s.admin_tier > 0 {
         schedule(world, e, Invoke::AdminBonus, 0.0);

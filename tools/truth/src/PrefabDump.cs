@@ -63,7 +63,7 @@ namespace Rsf.Truth
                     continue;
                 }
                 // a path whose loaded object is another prefab's (2module_car_spawned spawns as car_chassis_2module)
-                if (ent.prefabID != e.Value || go.name != System.IO.Path.GetFileNameWithoutExtension(e.Key))
+                if (ent.prefabID != e.Value)
                 {
                     d["loadedPrefabID"] = ent.prefabID;
                     d["loadedName"] = go.name;

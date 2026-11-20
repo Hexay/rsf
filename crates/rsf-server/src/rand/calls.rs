@@ -27,21 +27,30 @@ pub fn with_nested<R>(world: &mut World, outer: &'static str, f: impl FnOnce(&mu
     r
 }
 
+/// The active [`with_nested`] site.
+pub(super) fn nested_outer(world: &World) -> Option<&'static str> {
+    world.get_resource::<Nested>().map(|n| n.0)
+}
+
 /// Whether a [`with_nested`] site's recorded call is open (its draws are pinned).
 pub fn nested_open(world: &World) -> bool {
     let (Some(n), Some(d)) = (world.get_resource::<Nested>(), world.get_resource::<Draws>()) else { return false };
     d.sites.get(n.0).and_then(|s| s.live.as_ref()).is_some_and(|(g, end, _)| g.s != *end)
 }
 
-/// The [`Nested`] site's pinned draw while its call is open, for a `site` the recording lacks
-/// (a recorded nested call replays itself; the outer call then resumes at the cursor).
+/// The [`Nested`] site's pinned draw, for a `site` the recording lacks (a recorded nested call
+/// replays itself; the outer call then resumes at the cursor): from its open call, or its next
+/// one when none is open (a spawn group's first draw opens its SpawnInitial call); none once the
+/// open call is drawn to its end.
 fn nested<R>(world: &mut World, site: &str, at: &Location, pin: impl FnOnce(&mut UnityRandom) -> R) -> Option<R> {
     let outer = world.get_resource::<Nested>()?.0;
     let d = world.get_resource::<Draws>()?;
     if d.sites.contains_key(site) && site != outer {
         return None;
     }
-    d.sites.get(outer)?.live.as_ref().filter(|(g, end, _)| g.s != *end)?;
+    if d.sites.get(outer)?.live.as_ref().is_some_and(|(g, end, _)| g.s == *end) {
+        return None;
+    }
     let (r, call, s0, s1) = world.resource_mut::<Draws>().draw(outer, pin)?;
     log::record(world, outer, Gen::Pin(call), s0, s1, at);
     Some(r)

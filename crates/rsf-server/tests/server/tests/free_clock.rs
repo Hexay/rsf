@@ -23,6 +23,7 @@ fn with_individual(h: &mut Harness, loaded: bool) {
         respawn: (60.0, 120.0),
         spawned: None,
         next_spawn_time: -1.0,
+        handler_index: None,
     };
     w.insert_resource(crate::spawn_group::SpawnGroups { individuals: vec![one], ..Default::default() });
     w.resource_mut::<crate::persist::Persist>().loaded = loaded;
