@@ -85,8 +85,7 @@ pub fn on_entity_message(world: &mut World, spawner: Entity, from: Entity, msg: 
     }
 }
 
-/// port: VehicleSpawner.SpawnVehicle — TODO `AddStartingFlares` (PlayerHelicopterWithFlares:
-/// the Air Wolf's attack heli; no such vendor on ours' maps yet).
+/// port: VehicleSpawner.SpawnVehicle
 #[crate::probe::port(this = spawner)]
 fn spawn_vehicle(world: &mut World, spawner: Entity, d: &SpawnerDef, prefab: u32, owner: Option<Entity>) -> Option<Entity> {
     area::cleanup_area(world, spawner, d, d.cleanup_radius);
@@ -100,6 +99,7 @@ fn spawn_vehicle(world: &mut World, spawner: Entity, d: &SpawnerDef, prefab: u32
     if units > 0 {
         super::engine::add_fuel(world, v, units);
     }
+    super::engine::heli_flares::add_starting_flares(world, v);
     Some(v)
 }
 
