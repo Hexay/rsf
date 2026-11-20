@@ -61,8 +61,7 @@ pub fn server_init(io: &mut rsf_io::graph::Io, id: u64, start: Slot) {
     if start.is_some() {
         rsf_io::liquid::set_item(io, id, start);
     }
-    let x = rsf_io::liquid::l(io, id);
-    if x.autofill_outputs && x.item.is_some() {
+    if rsf_io::liquid::l(io, id).autofill_outputs && rsf_io::liquid::has_liquid_item(io, id) {
         rsf_io::liquid_push::update_push_liquid_targets(io, id);
     }
 }
@@ -154,6 +153,17 @@ pub fn refresh_water_level(world: &mut World, e: Entity, queue: bool) {
     b[0] = level;
     if queue {
         crate::entity::sync_vars::queue(world, e, 0, water_layout);
+    }
+}
+
+/// The graph's liquid set to slot 0 as it stands, no callbacks (a vector's pre state).
+pub fn mirror(world: &mut World, e: Entity) {
+    let Some(id) = super::node_id(world, e) else { return };
+    let slot = slot0(world, e);
+    if let Some(n) = world.resource_mut::<IoState>().io.nodes.get_mut(&id)
+        && let Kind::Liquid(x) = &mut n.kind
+    {
+        x.item = slot.map(|(short, amount)| rsf_io::liquid::Item { short, amount, removing: false });
     }
 }
 

@@ -16,3 +16,10 @@ fn = "LiquidContainer.GetLiquidCount"
 like = "LiquidContainer.HasLiquidItem"
 ret = true
 cap = 40
+
+# The killed containers' inventory free (WaterCatcher/LiquidContainer call it from their own).
+# Its own state only: base's Shutdown (flags, wires) is IOEntity.DoServerDestroy's.
+[[probe]]
+fn = "ContainerIOEntity.DoServerDestroy"
+state = ["prefabID", "IsDestroyed", "inventory.itemList.*.info.itemType", "inventory.itemList.*.amount", "inventory.itemList.*.info.shortname", "inventory.maxStackSize", "transform.position", "transform.rotation"]
+cap = 20
