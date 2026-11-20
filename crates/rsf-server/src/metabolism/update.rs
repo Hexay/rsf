@@ -82,8 +82,9 @@ pub(super) fn health(world: &World, e: Entity) -> f32 {
     world.get::<Player>(e).map_or(0.0, |p| p.health)
 }
 
-/// port: BasePlayer.Heal + BaseCombatEntity.Heal — a crawler books what it healed; the health
+/// port: BasePlayer.Heal — a crawler books what it healed; the health
 /// setter, then `SendNetworkUpdate`.
+/// port: BaseCombatEntity.Heal
 #[crate::probe::port(this = e)]
 pub fn heal(world: &mut World, e: Entity, amount: f32) {
     let before = health(world, e);
@@ -223,9 +224,10 @@ pub(super) fn value(world: &World, e: Entity, f: impl Fn(&Metabolism) -> f32) ->
     world.get::<Metabolism>(e).map_or(0.0, f)
 }
 
-/// port: PlayerMetabolism.DoMetabolismDamage + BaseMetabolism.DoMetabolismDamage — hunger,
+/// port: PlayerMetabolism.DoMetabolismDamage — hunger,
 /// thirst, cold, heat, bleeding, poison and radiation while connected (a god skips bleeding and
 /// poison; the rest it is immortal to); drowning always.
+/// port: BaseMetabolism.DoMetabolismDamage
 #[crate::probe::hit]
 fn do_metabolism_damage(world: &mut World, e: Entity, delta: f32) {
     let connected = world.get::<Player>(e).is_some_and(|p| p.owner.is_some());

@@ -4,7 +4,8 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3 as PVec3, v3};
 
-use crate::base::flags::{self, BROKEN, ON, RESERVED6, RESERVED7, RESERVED12, RESERVED16};
+use super::base_vehicle::{is_flipped, is_stationary as stationary};
+use crate::base::flags::{self, BROKEN, ON, RESERVED6, RESERVED12, RESERVED16};
 use crate::entity::bounds::world_frame;
 use crate::entity::player::{Player, life};
 use crate::entity::standing::{is_on_ground, is_standing_on_entity, is_swimming, on_ladder};
@@ -24,16 +25,6 @@ fn is(world: &World, e: Entity, class: &str) -> bool {
 
 fn pos(world: &World, e: Entity) -> PVec3 {
     world_frame(world, e).0
-}
-
-/// `BaseVehicle.IsFlipped`.
-fn is_flipped(world: &World, e: Entity) -> bool {
-    world_frame(world, e).1.rotate(v3(0.0, 1.0, 0.0)).y <= 0.175
-}
-
-/// `BaseVehicle.IsStationary`.
-fn stationary(world: &World, e: Entity) -> bool {
-    flags::has(world, e, RESERVED7)
 }
 
 fn water_factor(world: &World, p: Entity) -> f32 {
@@ -92,9 +83,10 @@ fn ground_vehicle(world: &World, pusher: Entity, target: Entity) -> bool {
         && !is_standing_on_entity(world, pusher, target, DETAILED)
 }
 
-/// port: BaseModularVehicle.CanPushNow + ModularCar.CanPushNow — TODO `IsEditableNow` (a car
+/// port: BaseModularVehicle.CanPushNow — TODO `IsEditableNow` (a car
 /// lift's `inEditableLocation`): never. Car code locks are not modelled (`keycode`), so
 /// `CarLock.HasLockPermission` is the pusher being alive.
+/// port: ModularCar.CanPushNow
 #[crate::probe::hit]
 fn modular_vehicle(world: &World, pusher: Entity, target: Entity) -> bool {
     if !ground_vehicle(world, pusher, target) || flags::has(world, target, RESERVED6) {

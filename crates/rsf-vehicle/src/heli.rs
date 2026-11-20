@@ -86,7 +86,9 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputStat
     })
 }
 
-/// port: BaseHelicopter.PilotInput + PlayerHelicopter.PilotInput + PlayerHelicopterWithFlares.PilotInput
+/// port: BaseHelicopter.PilotInput
+/// port: PlayerHelicopter.PilotInput
+/// port: PlayerHelicopterWithFlares.PilotInput
 fn pilot_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: u64) {
     let h = &mut v.heli;
     h.reset_input();
@@ -163,10 +165,11 @@ pub fn set_default_input_state(env: &mut dyn Env, v: &mut Vehicle) {
     })
 }
 
-/// port: PlayerHelicopter.VehicleFixedUpdate + BaseHelicopter.VehicleFixedUpdate — the stale
+/// port: PlayerHelicopter.VehicleFixedUpdate — the stale
 /// input reset, `MovementUpdate`'s grounded checks (engine on) or the handbrake's (no driver),
 /// `Reserved6` = night, `CheckEngineState`, then `TickFuel(fuelPerSec)`; forces and wheels are
 /// physics. First `TryWakeWheels` / `SleepWheels` on the last step's `Reserved7`.
+/// port: BaseHelicopter.VehicleFixedUpdate
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     traced(env, "PlayerHelicopter.VehicleFixedUpdate", Some(v.id), &[], |env| {
         v.heli.wheels_off_last_step = v.heli.wheels_asleep;

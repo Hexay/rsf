@@ -83,9 +83,10 @@ pub fn update_network_groups(world: &mut World) {
     }
 }
 
-/// port: BasePlayer.UpdateSubscriptions + Networkable.UpdateSubscriptions — one player, at its
+/// port: BasePlayer.UpdateSubscriptions — one player, at its
 /// update (`admission`): unlimited while receiving the snapshot, else batch-limited once per
 /// `entitybatchtime`.
+/// port: Networkable.UpdateSubscriptions
 #[crate::probe::hit]
 pub fn update_subscriptions_of(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();

@@ -235,8 +235,9 @@ pub fn open_tick(world: &mut World, e: Entity) {
 }
 
 #[crate::probe::hit]
-/// port: DeepSeaManager.ProcessWipeSteps / OnWipeStepReached — each reached step's toast to the
+/// port: DeepSeaManager.ProcessWipeSteps — each reached step's toast to the
 /// players inside (TODO: toasts) and the floating cities' alarm effect.
+/// port: DeepSeaManager.OnWipeStepReached
 fn process_wipe_steps(world: &mut World, e: Entity, t: f32) {
     let steps = defs(world).steps;
     let Some(mut next) = world.get::<OpenState>(e).map(|s| s.next_step) else { return };

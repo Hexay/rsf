@@ -149,8 +149,9 @@ pub fn kick_player(world: &mut World, conn: ConnId, reason: &str) {
     }
 }
 
-/// port: ServerMgr.OnDisconnected (+ Network.Server.RemoveConnection) — leave auth (ending the
+/// port: ServerMgr.OnDisconnected — leave auth (ending the
 /// Steam session if it was ok), the player's `OnDisconnected`, forget the connection.
+/// port: Network.Server.RemoveConnection
 #[crate::probe::hit]
 pub fn on_disconnected(world: &mut World, conn: ConnId, reason: &str) {
     let Some(&e) = world.resource::<Connections>().0.get(&conn) else {

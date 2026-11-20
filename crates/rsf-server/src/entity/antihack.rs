@@ -122,11 +122,13 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
     }
 }
 
-/// port: BasePlayer.ServerFinalizePlayers + AntiHack.ValidateAgainstTerrain + EnforceViolations,
+/// port: BasePlayer.ServerFinalizePlayers,
 /// every frame (Inbound) in net id order: the finalize for alive, awake, loaded players; the
 /// terrain check (skipping `ShouldIgnore` players) and enforcement for every connected one —
 /// that `ShouldIgnore` is what first stamps an admin's `LastAdminCheatTime`, during the join.
 /// A replay may pin which frames the terrain check runs on (`clocks::terrain_check_due`).
+/// port: AntiHack.ValidateAgainstTerrain
+/// port: AntiHack.EnforceViolations
 #[crate::probe::hit]
 pub fn antihack_frame(world: &mut World) {
     let time = *world.resource::<SimTime>();

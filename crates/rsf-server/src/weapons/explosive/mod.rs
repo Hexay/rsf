@@ -102,8 +102,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     set_fuse(world, e, fuse);
 }
 
-/// port: TimedExplosive.GetRandomTimerTime / DudTimedExplosive.GetRandomTimerTime — a dud's
+/// port: TimedExplosive.GetRandomTimerTime — a dud's
 /// fuse is a third (15 %) or three times (15 % of the rest) as long.
+/// port: DudTimedExplosive.GetRandomTimerTime
 #[crate::probe::hit]
 fn random_timer_time(world: &mut World, f: &ExplosiveFields) -> f32 {
     // The dud override wraps the base call, so its call spans both draws.
@@ -127,8 +128,9 @@ fn random_timer_time(world: &mut World, f: &ExplosiveFields) -> f32 {
     t * scale
 }
 
-/// port: TimedExplosive.SetFuse + DudTimedExplosive.SetFuse — `Invoke(Explode, fuse)`, Reserved2;
+/// port: TimedExplosive.SetFuse — `Invoke(Explode, fuse)`, Reserved2;
 /// a dud also lights its wick (On) and forgets its kill timer.
+/// port: DudTimedExplosive.SetFuse
 #[crate::probe::hit]
 pub fn set_fuse(world: &mut World, e: Entity, fuse: f32) {
     let now = world.resource::<SimTime>().seconds();

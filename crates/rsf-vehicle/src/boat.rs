@@ -114,8 +114,19 @@ fn tug_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     })
 }
 
+/// The owner's `EngineOn` (virtual).
 fn engine_on(v: &Vehicle) -> bool {
+    if v.kind == Kind::Rhib { rhib_engine_on(v) } else { motor_rowboat_engine_on(v) }
+}
+
+/// port: MotorRowboat.EngineOn
+fn motor_rowboat_engine_on(v: &Vehicle) -> bool {
     v.flags & ON != 0
+}
+
+/// port: RHIB.EngineOn — MotorRowboat's.
+fn rhib_engine_on(v: &Vehicle) -> bool {
+    motor_rowboat_engine_on(v)
 }
 
 /// port: MotorRowboat.EngineOnEligible (BaseBoat's: on, not flipped, alive; then fuel and a driver
@@ -132,7 +143,7 @@ pub fn engine_on_eligible(env: &mut dyn Env, v: &mut Vehicle) -> bool {
 
 /// `BaseVehicle.IsFlipped` (the body's pose).
 fn is_flipped(env: &mut dyn Env, id: u64) -> bool {
-    traced(env, "BaseVehicle.IsFlipped", Some(id), &[], |env| env.up_y(id) <= 0.175)
+    traced(env, "BaseVehicle.IsFlipped", Some(id), &[], |env| crate::base::is_flipped(env.up_y(id)))
 }
 
 /// port: MotorRowboat.SetFlags — one scope (one `EntityFlags` message); `Set` writes at once, so

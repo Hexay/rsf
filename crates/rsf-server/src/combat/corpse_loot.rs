@@ -40,7 +40,8 @@ pub fn is_corpse(world: &World, e: Entity) -> bool {
     world.get::<PlayerCorpse>(e).is_some()
 }
 
-/// port: NPCPlayerCorpse.CanLoot / LootableCorpse.CanLoot (no mounts here).
+/// port: NPCPlayerCorpse.CanLoot (no mounts here).
+/// port: LootableCorpse.CanLoot
 #[crate::probe::hit]
 fn can_loot(world: &World, corpse: Entity) -> bool {
     let now = world.resource::<SimTime>().seconds();

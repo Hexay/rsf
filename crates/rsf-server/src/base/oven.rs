@@ -113,9 +113,11 @@ pub fn sv_switch_unrouted(world: &mut World, player: Entity, e: Entity, on: bool
     }
 }
 
-/// port: BaseOven.ServerInit + OnInventoryFirstCreated + PostServerLoad — capacity
+/// port: BaseOven.ServerInit — capacity
 /// `fuel + input + output`; a new oven gets its `startupContents`; a restored one runs its auto
 /// state, and cooks if it was on.
+/// port: BaseOven.OnInventoryFirstCreated
+/// port: BaseOven.PostServerLoad
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity, restored: bool) {
     let Some(f) = fields(world, e) else {

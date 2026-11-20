@@ -70,9 +70,10 @@ pub fn attach_to_building(world: &mut World, e: Entity, id: u32) {
     crate::privilege::cupboard::building_dirty(world, id);
 }
 
-/// port: BuildingBlock.AttachToBuilding(DecayEntity) / DecayEntity.AttachToBuilding(DecayEntity)
+/// port: BuildingBlock.AttachToBuilding(DecayEntity)
 /// — a block joins another block's building or starts a new one; any other decay entity joins
 /// the target's building, else the nearest block's.
+/// port: DecayEntity.AttachToBuilding(DecayEntity)
 #[crate::probe::hit]
 pub fn attach_to(world: &mut World, e: Entity, other: Option<Entity>) {
     let other_id = other
@@ -207,9 +208,10 @@ fn broadcast(world: &mut World, start: Entity) -> Vec<Entity> {
     seen
 }
 
-/// port: ServerBuildingManager.CheckSplit + Split — after a member left: when the blocks no
+/// port: ServerBuildingManager.CheckSplit — after a member left: when the blocks no
 /// longer all connect, each connected group gets a new id; other decay entities join the
 /// nearest block's building (or none).
+/// port: ServerBuildingManager.Split
 #[crate::probe::hit]
 pub fn check_split(world: &mut World, id: u32) {
     let blocks = |w: &World| -> Vec<Entity> {

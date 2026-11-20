@@ -42,8 +42,9 @@ fn create(world: &mut World, shortname: &str, amount: i32) -> Option<crate::item
     crate::item_create::create(world, id, amount)
 }
 
-/// port: GrowableEntity.GiveFruit / TakeClones / RemoveDying's item: to the player, else
+/// port: GrowableEntity.GiveFruit / RemoveDying's item: to the player, else
 /// `Item.Drop(pos + up × 0.5, up)`.
+/// port: GrowableEntity.TakeClones
 #[crate::probe::hit]
 fn give(world: &mut World, from: u64, player: Option<u64>, short: &str, amount: i32, genes: Option<i32>, condition: Option<f32>) {
     let Some(mut item) = create(world, short, amount) else { return };

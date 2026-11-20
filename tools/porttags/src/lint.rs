@@ -1,7 +1,8 @@
 //! `porttags lint [--fix]`: every non-const `/// port:` fn of rsf-server carries `#[hit]` (or
 //! `#[port]`, which sets the same bit), else its coverage never records and the selective gate
 //! can't see changes to it. `--fix` adds the attribute above the signature. Then new port fns
-//! vanilla calls need vectors (`vectors::check_new`).
+//! vanilla calls need vectors (`vectors::check_new`), port lines name one method (`tagline.rs`),
+//! and rsf-server's lib holds no `cfg(test)`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -65,9 +66,32 @@ pub fn lint(fix: bool, base: &str) -> Result<u8, String> {
     if fix {
         return Ok(0);
     }
+    let multi = crate::tagline::check()?;
+    if multi > 0 {
+        println!("porttags lint: {multi} port lines name several methods");
+    }
+    let cfg_test = cfg_test(&files)?;
     let unvectored = crate::vectors::check_new(base, &tags)?.unwrap_or(0);
     if unvectored > 0 {
         println!("porttags lint: {unvectored} new port fns vanilla calls lack vectors");
     }
-    Ok(u8::from(missing > 0 || unvectored > 0))
+    Ok(u8::from(missing > 0 || unvectored > 0 || multi > 0 || cfg_test > 0))
+}
+
+/// `cfg(test)` / `cfg_attr(test, …)` attributes in rsf-server's lib: each one brings back a whole-lib
+/// test compile (the lib has `test = false`).
+fn cfg_test(files: &[PathBuf]) -> Result<usize, String> {
+    let mut n = 0;
+    for f in files {
+        let src = std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
+        for (i, l) in src.lines().enumerate() {
+            let t = l.trim_start();
+            let attr = t.starts_with("#[cfg") || t.starts_with("#![cfg");
+            if attr && t.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).any(|w| w == "test") {
+                println!("{}:{} cfg(test) in rsf-server's lib: move the test to crates/rsf-server/tests/server/ (docs/server/SERVER.md § Tests)", f.display(), i + 1);
+                n += 1;
+            }
+        }
+    }
+    Ok(n)
 }

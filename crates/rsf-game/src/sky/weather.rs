@@ -136,8 +136,11 @@ pub fn schedule<'p>(
     Some((end(slot)?, end(slot + 1)?, blend))
 }
 
-/// port: Climate.Update + WeatherPreset.Override/Max(ClampsMin)/Apply. `ticks` = the sky clock,
+/// port: Climate.Update. `ticks` = the sky clock,
 /// `seed` = World.Seed, `fog_floor` = `climate::fog_floor`.
+/// port: WeatherPreset.Override
+/// port: WeatherPreset.Max (ClampsMin)
+/// port: WeatherPreset.Apply
 pub fn current(
     sky: &TodSky,
     presets: &[WeatherPreset],

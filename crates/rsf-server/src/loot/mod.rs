@@ -205,9 +205,10 @@ fn create(world: &mut World, shortname: &str, amount: i32) -> Option<Item> {
     Some(item)
 }
 
-/// port: StorageContainer.GetDropPosition / GetDropVelocity — the prefab's `dropPosition` in
+/// port: StorageContainer.GetDropPosition — the prefab's `dropPosition` in
 /// world space, and the same vector rotated as the velocity (vanilla reuses `dropPosition`; a
 /// static container inherits no velocity).
+/// port: StorageContainer.GetDropVelocity
 #[crate::probe::hit]
 pub fn drop_point(world: &World, e: Entity) -> (rsf_physics::Vec3, rsf_physics::Vec3) {
     let local = world

@@ -111,7 +111,8 @@ pub fn triggered_event_spawn(world: &mut World, e: Entity) {
     }
 }
 
-/// port: CargoShip.Spawn (the layout draw) + CargoShip.ServerInit — FindInitialNode in 2 s, the
+/// port: CargoShip.Spawn (the layout draw)
+/// port: CargoShip.ServerInit — FindInitialNode in 2 s, the
 /// hull set on the water line, the crate slots, StartEgress when docking is done, the loot rounds.
 /// SpawnSubEntities and CreateMapMarker are children.json's; BuildingCheck is not ported. A saved
 /// ship (`Restored` with `cargoShip`) is `Load`ed after.

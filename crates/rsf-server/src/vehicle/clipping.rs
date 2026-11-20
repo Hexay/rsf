@@ -21,8 +21,9 @@ fn clip(world: &World, e: Entity) -> Option<SeatClip> {
     prefab(world, e).and_then(|i| i.fields.vehicle.as_ref()).map(|v| v.clip)
 }
 
-/// port: BaseMountable.GetClipCheckMask / BaseVehicle.GetClipCheckMask (never flipped here,
+/// port: BaseMountable.GetClipCheckMask (never flipped here,
 /// `physics.treecollision` on) / RidableHorse.GetClipCheckMask
+/// port: BaseVehicle.GetClipCheckMask
 #[crate::probe::hit]
 fn clip_check_mask(world: &World, this: Entity, c: &SeatClip) -> i32 {
     let Some(info) = prefab(world, this) else { return MOUNTABLE_MASK };

@@ -49,7 +49,7 @@ pub fn can_see(world: &World, e: Entity, target: Entity) -> bool {
     if !crate::deployable::ctx::is(world, target, "BaseVehicle") {
         return false;
     }
-    let Some(v) = world.get::<crate::vehicle::track::Track>(target).and_then(|t| t.velocity()) else { return false };
+    let v = crate::vehicle::base_vehicle::local_velocity_server(world, target);
     if unity::magnitude(v) <= 5.0 {
         return false;
     }
