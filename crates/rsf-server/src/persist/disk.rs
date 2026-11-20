@@ -132,9 +132,9 @@ pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
 }
 
 /// port: BasePlayer.Save (forDisk) of a restored player-type NPC (shopkeepers, mission
-/// providers): the server runs none of its disk-only state (main inventory, metabolism, life
-/// stories, crafter), so the loaded `basePlayer` goes back under the live flags, held item and
-/// model state, its timers counted down (`LoadedTimers`).
+/// providers): the server runs none of its disk-only state (life stories, crafter; inventory and
+/// bleeding: `npc::disk_state`), so the loaded `basePlayer` goes back under the live flags, held
+/// item, model state and health, its timers counted down (`LoadedTimers`).
 #[crate::probe::hit]
 fn npc_player(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(saved) = world.get::<DiskOnly>(e).and_then(|d| d.0.base_player.as_deref()) else {
@@ -145,6 +145,10 @@ fn npc_player(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         bp.player_flags = live.player_flags;
         bp.held_entity = live.held_entity;
         bp.model_state = live.model_state;
+    }
+    // PlayerMetabolism.Save: `health = owner.Health()`
+    if let (Some(m), Some(c)) = (bp.metabolism.as_mut(), world.get::<crate::combat::hurt::Combat>(e)) {
+        m.health = c.health;
     }
     if let Some(t) = world.get::<super::player_disk::LoadedTimers>(e) {
         let id = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);

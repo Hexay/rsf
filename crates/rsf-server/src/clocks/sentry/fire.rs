@@ -57,7 +57,7 @@ pub fn target_tick(world: &mut World, e: Entity, rig: &Rig, st: &Turret, s: &mut
 
 /// port: NPCAutoTurret.FireGun — `AutoTurret.FireGun` from `muzzleRight`, then a blocked
 /// sleeping target still takes 5 (`forceDamageBlockedSleepers`).
-#[crate::probe::hit]
+#[crate::probe::hit(vector = crate::autoturret::vector::fire_gun)]
 pub fn fire_gun(world: &mut World, e: Entity, rig: &Rig, aim: Vec3, t: Entity, visible: bool, misses: &mut u32) {
     let before = state::health(world, t);
     let pk = ctx::flags(world, e) & rsf_io::graph::RESERVED1 != 0;
