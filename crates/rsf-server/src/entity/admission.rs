@@ -106,6 +106,19 @@ pub fn make_due(world: &mut World, e: Entity) {
     world.entity_mut(e).remove::<UpdateTick>();
 }
 
+/// The subscription gate's tie (`since` = now − last pass − `entitybatchtime` within half an
+/// update of 0) broken as vanilla's realtime broke it: whether a pinned pass ran at this update
+/// (tools/replay `sub_passes.rs`). `None` off a tie or unpinned: the plain gate.
+pub fn pinned_tie(world: &World, e: Entity, since: f32) -> Option<bool> {
+    let half = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
+    if f64::from(since).abs() >= half {
+        return None;
+    }
+    let passes = world.get_resource::<crate::gather::pins::SpawnPins>()?.subscription_passes.get(&world.get::<Player>(e)?.userid)?;
+    let clock = crate::populate::pinned::clock(world)?;
+    Some(passes.iter().any(|&t| (t - SEND_LAG - clock).abs() < half))
+}
+
 /// `e`'s pinned `[from, phase]` segments.
 fn phases(world: &World, e: Entity) -> Option<&[[f64; 2]]> {
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;

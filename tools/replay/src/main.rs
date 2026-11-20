@@ -81,6 +81,7 @@ mod probe_bites;
 mod probe_carry;
 mod probe_conveyor;
 mod regroups;
+mod sub_passes;
 mod probe_fire;
 mod probe_grid;
 mod probe_hurt;

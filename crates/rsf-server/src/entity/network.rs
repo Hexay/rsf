@@ -102,7 +102,10 @@ pub fn update_subscriptions_of(world: &mut World, e: Entity) {
     }
     let (mut remove_limit, mut add_limit) = if p.has(flags::RECEIVING_SNAPSHOT) {
         (usize::MAX, usize::MAX)
-    } else if now > sub.last_subscription_tick + ENTITY_BATCH_TIME {
+    } else if {
+        let since = now - sub.last_subscription_tick - ENTITY_BATCH_TIME;
+        super::admission::pinned_tie(world, e, since).unwrap_or(now > sub.last_subscription_tick + ENTITY_BATCH_TIME)
+    } {
         // Gotcha: vanilla passes its two limit lists swapped into `Networkable.UpdateSubscriptions`.
         (ENTITY_BATCH_SIZE * 2, ENTITY_BATCH_SIZE)
     } else {
