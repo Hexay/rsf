@@ -198,7 +198,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// port: WeaponRack.Save, Mannequin.Save, HitchTrough.Save
+/// port: WeaponRack.Save
+/// port: Mannequin.Save
+/// port: HitchTrough.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
     if let Some(rack) = rack_env::saved_rack(world, e) {

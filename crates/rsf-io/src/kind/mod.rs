@@ -74,6 +74,8 @@ pub enum Kind {
     StorageAdaptor { cached_passthrough_power: i32 },
     /// IndustrialConveyor (`conveyor`; transfers and filters are the host's).
     Conveyor(crate::conveyor::Conveyor),
+    /// Hopper (`hopper`; the item scan and its storage are the host's).
+    Hopper,
     /// FogMachine / SnowMachine (`fog`).
     Fog(crate::fog::Fog),
     /// NeonSign (`neon`).
@@ -130,6 +132,7 @@ impl Kind {
                 _ => 1,
             },
             Kind::Sprinkler(_) => 2,
+            Kind::Hopper => crate::hopper::CONSUMPTION,
             Kind::Cctv => 3,
             Kind::Biofuel(x) => x.power_consumption,
             Kind::Igniter(x) => x.consumption,

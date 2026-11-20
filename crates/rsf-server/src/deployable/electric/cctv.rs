@@ -127,8 +127,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     super::cctv_tick::server_init(world, e);
 }
 
-/// port: CCTV_RC.Save, PoweredRemoteControlEntity.Save — the identifier on disk or for a static
-/// camera; aim and zoom always; `password` "" (the pooled message's reset value).
+/// port: CCTV_RC.Save — the identifier on disk or for a static camera; aim and zoom always;
+/// `password` "" (the pooled message's reset value).
+/// port: PoweredRemoteControlEntity.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(c) = world.get::<Camera>(e) else { return };
