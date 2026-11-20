@@ -425,8 +425,31 @@ Docs:
     container UID 0 in vanilla's live save is unexplained.
   - Filtered regress 10/10 PASS (turret ×2, heli ×3, deepsea, halloween, woundsave, netvis,
     staletick).
-  - Next: the events queue (cargo cranes/harbor approach, CH47 SetLandingTarget/OnSpawnedHuman
-    (brain flag only), deep sea TODOs); turret RC (InitializeControl/StopControl, UpdateIdentifier).
+  - Second push: LootContainer.GenerateScrap (9/10 vectors; 1 known: bench uid reuse),
+    SupplyDrop.RemoveParachute (4/4), BradleyAPC.Initialize (1/1; destinations now zero until it
+    runs), CargoShip.CalculateHarborApproachNodes (computed over the physics scene, asserted equal
+    to the dump in `a_saved_cargo_ship_restores`), DeepSeaManager.IsInsideDeepSea(entity), and
+    KillAllEntitiesAsync's real-player branch (1000 Radiation, `CLIENT_ClearDeepSeaShoreData`).
+    Server vectors 99 pass / 15 known (local binary, cwd = worktree root).
+  - Third push: **harbor cranes** (`events/cargo/crane/`: HarborCraneContainerPickup state machine,
+    CargoShipContainer; StartHarborApproach replenish + ClearAllHarborEntitiesOnShip,
+    OnArrivedAtHarbor's AssignDestination loop). Data = truth `cranes.json` (tools/truth
+    `CraneDump.cs`, staged at out/truth-stage/events1/cranes.json); a crane it doesn't list stays
+    inert (old behaviour). Capture out/ev1/cap-cargo-crane (data/scenarios/cargo-crane.txt, 21000
+    frames), case `cargo_crane_matches_vanilla`: 12943/12944. The one left: a carried container's
+    pos.x 2 ulps at dump 249 (`ServerTowerGrab.position` through the crane's hierarchy while it
+    turns). Gotcha fixed: line 372's `transform.position =` on a just-parented container keeps
+    its local rotation (`parenting::set_world_position`); re-deriving it from the world rotation
+    cost 502 ulp diffs. Event checks drop types older captures predate (`NEWER_TYPES`); dump
+    tokens `toParent`/`parent` compare as labels. cargo (events8/cargo1) stays 19128/19128 with
+    cranes.json installed.
+  - Crane vectors (data/vectors/server/cargo-crane, 49): SetTargeted/ToggleHurtCollider pass; the
+    rest skip on unsettable prefab fields (LockTime, MaxMoveDistance, MaxContainerStackSize: watch
+    Fields onto CraneData next) or no invoker (AssignDestination, Start/OnArrivedAtHarbor).
+  - Next: crane watch Fields (vectors), the dump-249 tower ulps; CH47 OnSpawnedHuman, deep sea
+    TODOs, turret RC.
+  - Local vectors after the porttags1 merge: BaseCombatEntity.DoRepair server-repair#15/#17 fail
+    (buildingBlock.model vanilla missing / ours 15) — master dropped them from known.txt; not mine.
 
 ## World checks
 
@@ -435,6 +458,7 @@ Docs:
 | bradley / guns / road | 2065/2065, 429/429, 880/880 |
 | bradley crew | 260/676 on master a25a56a2 (first diff dump 25: the bot's health 14.06 vanilla / 18.86 ours, crew fire = NPC brain; its fireballs from dump 34 follow) |
 | airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 (fix-events36) |
+| cargo cranes (out/ev1/cap-cargo-crane) | 12943/12944 over 328 dumps (fix-events1) |
 | heli main / guns / strafe3 / flee | 2072/2073 physx (fix-events36; 2072/2072 at fix-events34), 166/166, 672/672, 482/482; fireball dumps 0 |
 | heli-f3 (out/ev23/heli-f3) | 3238/3238 over 358 dumps (3 past the census end); fireball dumps 0 |
 | f15 (out/ev26/f15a) | 438/438 |
@@ -454,7 +478,7 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
 
 ## Install at merge
 
-- fix-events1: no truth/physics install. Rebuild shared tap bins (ProbeArm binds nested types).
+- fix-events1: none (cranes.json installed at batch 80).
 
 - fix-events43: none of its own (fix-events42's and fix-events41's below still apply).
 

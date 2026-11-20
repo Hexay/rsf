@@ -1,0 +1,15 @@
+# Purified-water storage wired back into its own purifier (RSF_SCENARIO, tools/tap/src/Scenario.cs):
+# `<frame> <command>`. Small map (out/m2-26139947). FRAMES=600; probes: data/vector-probes/io-crude.toml.
+# SetConnectedTo(purifier) makes the storage's UpdatePushLiquidTargets skip the purifier (ConsiderConnectedTo);
+# pb (a plain barrel, also wired from ps2) stays a push target.
+1 env.time 12
+1 ai.think false
+32 rsf.spawn pw assets/prefabs/deployable/playerioents/poweredwaterpurifier/poweredwaterpurifier.deployed.prefab -30 70
+32 rsf.spawn pw2 assets/prefabs/deployable/playerioents/poweredwaterpurifier/poweredwaterpurifier.deployed.prefab -26 70
+32 rsf.spawn pb assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab -22 70
+36 rsf.tag ps LiquidContainer -30 4.5 70
+36 rsf.tag ps2 LiquidContainer -26 4.5 70
+40 rsf.wire ps 0 pw 0
+40 rsf.wire ps2 0 pb 0
+60 rsf.give ps water 100
+60 rsf.give ps2 water 100

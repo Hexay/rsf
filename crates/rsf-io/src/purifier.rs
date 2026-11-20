@@ -53,6 +53,9 @@ fn pm(io: &mut Io, id: u64) -> &mut Purifier {
 /// `purifiedWaterStorage` = `storage`, `SetConnectedTo(this)`.
 pub fn link_storage(io: &mut Io, id: u64, storage: u64) {
     pm(io, id).storage = Some(storage);
+    if io.nodes.contains_key(&storage) && liquid::is_liquid(io, storage) {
+        liquid::set_connected_to(io, storage, id);
+    }
 }
 
 /// The storage child while it is in the graph.

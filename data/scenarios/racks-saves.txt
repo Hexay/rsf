@@ -1,0 +1,12 @@
+# HitchTrough.SpawnWaterStorage(load: true) (rsf-server deployable/racks/trough.rs): tr0 keeps its
+# water storage, tr1's is killed before the save. Small map (out/m2-26139947), FRAMES=200 → det-end.sav;
+# a second vanilla boot of that save (no scenario) respawns tr1's storage in PostServerLoad. Check:
+# `replay statediff <run1 det-end.sav> --roundtrip`, then `replay statediff <run2 det-end.sav>
+# <ours.roundtrip.sav>`: tr1's respawned storage equal leaf for leaf but its net id (research/deploy-handover.md).
+# rsf.spawn's prefab is quoted: the path holds spaces.
+1 env.time 12
+1 ai.think false
+32 rsf.spawn tr0 "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -50 60
+32 rsf.spawn tr1 "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -44 60
+33 rsf.tag ws1 LiquidContainer
+40 rsf.call ws1 Kill

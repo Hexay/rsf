@@ -16,6 +16,7 @@ use crate::server::ServerOpts;
 /// BaseEntity `Reserved1` / `Reserved2`: a block's rotate and a decay entity's demolish window.
 const RESERVED1: i32 = 0x80;
 const RESERVED2: i32 = 0x100;
+const OPEN: i32 = 0x8;
 
 /// Writes our save of `vanilla` to `<out>/ours.roundtrip.sav` and vanilla's loaded form to
 /// `<out>/vanilla.loaded.sav`; returns (vanilla loaded, ours).
@@ -43,7 +44,7 @@ pub fn save(vanilla: &Path, map: Option<&str>, server: Option<&str>, out: &Path)
 /// What vanilla's `Load(fromDisk)` resets: `BuildingBlock.Load` (Reserved1), `DecayEntity.Load`
 /// when `IsDemolishSupported` (Reserved2), `BasePlayer.Load` (asleep, not Connected) and
 /// `ItemCrafter.Load` (an overdue task restarts unstarted: `remainingTime` 0); `DeepSeaManager`'s
-/// countdown re-roll; `CCTV_RC.Load`'s zoom clamp.
+/// countdown re-roll; `CCTV_RC.Load`'s zoom clamp; ContainerIOEntity's Open off.
 fn loaded(world: &bevy_ecs::world::World, vanilla: &Path) -> Result<Vec<u8>, String> {
     let sav = rsf_server::world::sav::load(vanilla).map_err(|e| e.to_string())?;
     let (prefabs, defs) = (world.resource::<Prefabs>(), world.get_resource::<BuildingDefs>());
@@ -68,6 +69,10 @@ fn vanilla_load(e: &mut Entity, info: &rsf_server::truth::PrefabInfo, can_be_dem
         }
         if block || (info.is("DecayEntity") && can_be_demolished) {
             b.flags &= !RESERVED2;
+        }
+        // ContainerIOEntity.PostServerLoad (measured: data/scenarios/io-saves-reload.txt)
+        if info.is("ContainerIOEntity") {
+            b.flags &= !OPEN;
         }
         // DeepSeaManager.PostServerLoad → StartServerTick: never opened, the countdown re-rolls
         // (the default cooldown range is one value).

@@ -8,6 +8,7 @@ use crate::graph::World;
 use rsf_vectors::format::f32_of;
 
 pub const OIL: &str = "OilSwitchBroadcast.activeSwitches";
+pub const OIL_RECEIVERS: &str = "OilSwitchBroadcast.receivers";
 pub const RF_BROADCASTERS: &str = "RFManager._broadcasters";
 pub const RF_LISTENERS: &str = "RFManager._listeners";
 pub const RF_BROADCASTING: &str = "RFManager._isFrequencyBroadcasting";
@@ -50,6 +51,7 @@ fn powerline_energy(s: &Map<String, Value>) -> i32 {
 pub fn read(s: &Map<String, Value>) -> World {
     World {
         oil_active: s.get(OIL).map(ids).unwrap_or_default(),
+        oil_receivers: s.get(OIL_RECEIVERS).map(ids).unwrap_or_default(),
         rf_broadcasters: sets(s.get(RF_BROADCASTERS)),
         rf_listeners: sets(s.get(RF_LISTENERS)),
         rf_broadcasting: s
@@ -69,6 +71,7 @@ pub fn read(s: &Map<String, Value>) -> World {
 
 pub fn write(w: &World, out: &mut Map<String, Value>) {
     out.insert(OIL.into(), Value::Array(w.oil_active.iter().map(|&x| Value::from(x)).collect()));
+    out.insert(OIL_RECEIVERS.into(), Value::Array(w.oil_receivers.iter().map(|&x| Value::from(x)).collect()));
     out.insert(RF_BROADCASTERS.into(), sets_val(&w.rf_broadcasters));
     out.insert(RF_LISTENERS.into(), sets_val(&w.rf_listeners));
     out.insert(RF_BROADCASTING.into(), Value::Object(w.rf_broadcasting.iter().map(|(k, v)| (k.to_string(), Value::from(*v))).collect()));

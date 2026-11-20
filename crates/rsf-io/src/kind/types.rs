@@ -58,7 +58,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "PowergridIOAccessPoint" => Kind::PowergridAccess { current_powergrid_stage: 0 },
         "RFBroadcaster" => Kind::RfBroadcaster { frequency: 0 },
         "RFReceiver" => Kind::RfReceiver { frequency: 0 },
-        "OilSwitchBroadcast" => Kind::OilSwitch,
+        "OilSwitchBroadcast" => Kind::OilSwitch { multiplier: 1.0 },
         "MicrophoneStandIOEntity" => Kind::Microphone { power_cost: 5, is_static: false },
         "AutoTurret" => Kind::AutoTurret(Turret::default()),
         "SolarPanel" => Kind::Solar(Default::default()),

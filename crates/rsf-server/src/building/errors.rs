@@ -122,11 +122,16 @@ impl ErrorSlot {
 /// phrase.token, phrase.english, overlay, arguments)`.
 #[crate::probe::hit]
 pub fn show_toast(world: &mut World, player: Entity, phrase: (&str, &str), args: &[String]) {
+    show_toast_overlay(world, player, phrase, false, args);
+}
+
+/// [`show_toast`] with vanilla's `overlay` argument.
+pub fn show_toast_overlay(world: &mut World, player: Entity, phrase: (&str, &str), overlay: bool, args: &[String]) {
     let mut a = vec![
         STYLE_ERROR.to_string(),
         phrase.0.to_owned(),
         phrase.1.to_owned(),
-        "False".to_owned(),
+        if overlay { "True" } else { "False" }.to_owned(),
     ];
     a.extend(args.iter().cloned());
     crate::entity::rpc::command(world, player, "gametip.showtoast_translated", &a);

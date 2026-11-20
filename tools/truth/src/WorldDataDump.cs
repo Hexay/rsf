@@ -144,6 +144,17 @@ namespace Rsf.Truth
                 w["scale"] = pr.Weight != null && pr.Weight.IsActiveInEra() ? (object)pr.Weight.Scale : null;
                 return (object)w;
             }).ToList();
+            // this world's GetBaseMapValues row sums (SpawnHandler's populationRes): diffs ours' filter
+            if (Environment.GetEnvironmentVariable("RSF_TRUTH_BASEMAPS") != null)
+            {
+                var res = Mathf.NextPowerOfTwo((int)(World.Size * 0.25f));
+                var v = p.GetBaseMapValues(res);
+                if (v != null && v.Length == res * res)
+                {
+                    o["baseMapRows"] = Enumerable.Range(0, res).Select(z => (object)Enumerable.Range(0, res).Sum(x => (int)v[z * res + x])).ToList();
+                    o["baseMapCols"] = Enumerable.Range(0, res).Select(x => (object)Enumerable.Range(0, res).Sum(z => (int)v[z * res + x])).ToList();
+                }
+            }
             return o;
         }
     }

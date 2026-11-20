@@ -87,7 +87,7 @@ fn flags_hooked(io: &mut Io, id: u64, amount: i32, slot: i32) {
 pub fn get_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) -> bool {
     match kind(io, id) {
         Kind::Generator(_) => switches::generator_get_has_power(io, id, amount, slot),
-        Kind::OilSwitch => monument::oil_get_has_power(io, id, amount, slot),
+        Kind::OilSwitch { .. } => monument::oil_get_has_power(io, id, amount, slot),
         Kind::PowergridAccess { .. } => monument::access_get_has_power(io, id, amount, slot),
         _ => base::get_has_power(io, id, amount, slot),
     }
@@ -228,7 +228,7 @@ pub fn reset_io_state(io: &mut Io, id: u64) {
         Kind::RfReceiver { .. } => monument::reset_on(io, id, "RFReceiver.ResetIOState"),
         Kind::FlowRestrictor { gear: Some(_), .. } => crate::gearbox::reset_io_state(io, id),
         Kind::FlowRestrictor { .. } => monument::restrictor_reset_io_state(io, id),
-        Kind::OilSwitch => monument::oil_reset_io_state(io, id),
+        Kind::OilSwitch { .. } => monument::oil_reset_io_state(io, id),
         Kind::ProgressDoor(_) => crate::kinetic::progress_reset_io_state(io, id),
         Kind::WheelSwitch(_) => crate::kinetic::cancel_player_rotation(io, id),
         _ => device::reset_io_state(io, id),

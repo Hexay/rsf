@@ -5,6 +5,7 @@ mod env;
 mod mannequin_env;
 mod rack_env;
 pub mod scenario;
+pub mod trough;
 
 use bevy_ecs::prelude::*;
 use rsf_deploy::racks::{self, ClothingSave, Hitch};

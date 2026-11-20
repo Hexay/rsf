@@ -120,7 +120,6 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
 
 /// port: IOEntity.ServerInit (and ElectricBattery's `DischargeQueue.Add`) — a node for a class
 /// rsf-io ports; `Spawn`'s `Init` unless a save is loading (then [`post_server_load`]).
-/// port: Sprinkler.Load
 /// port: SeismicSensor.Load
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
@@ -150,18 +149,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         super::turret::load(world, e, t);
     }
     super::fuse::server_init(world, e, &mut node.kind);
-    // WheelSwitch.Load (SlidingProgressDoor.Load reads nothing back)
-    if let Kind::WheelSwitch(w) = &mut node.kind
-        && let Some(r) = world.get::<SavedRecord>(e).and_then(|r| r.0.sphere_entity.as_ref().map(|s| s.radius))
-    {
-        w.rotate_progress = r;
-    }
-    // Sprinkler.Load(fromDisk)
-    if let Kind::Sprinkler(s) = &mut node.kind
-        && let Some(t) = world.get::<SavedRecord>(e).and_then(|r| r.0.sprinkler.as_ref().map(|s| s.current_fuel_type))
-    {
-        s.fuel_type = world.resource::<crate::truth::ItemDefinitions>().get(t).map(|d| d.shortname.clone());
-    }
+    super::disk_fields::load_kind(world, e, &mut node.kind);
     let sliding = matches!(&node.kind, Kind::ProgressDoor(d) if d.sliding.is_some());
     let mut proto = template(&fields);
     if let Some(s) = &saved {
@@ -276,6 +264,9 @@ pub fn post_server_load(world: &mut World) {
         }
         rsf_io::spooky::post_server_load(io);
     });
+    if !crate::persist::live_snapshot(world) {
+        with_io(world, rsf_io::oil::post_server_load_all);
+    }
     super::fog::post_server_load(world);
     super::biofuel::post_server_load(world);
     super::purifier::link_restored(world);

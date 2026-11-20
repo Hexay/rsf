@@ -52,7 +52,7 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
     })
 }
 
-/// port: StrobeLight.SetStrobe — the bool overload, also the RPC's body.
+/// port: StrobeLight.SetStrobe(Boolean) — also the RPC's body.
 pub fn set_strobe(io: &mut Io, id: u64, on: bool) {
     server_enable_strobing(io, id, on);
     if on {

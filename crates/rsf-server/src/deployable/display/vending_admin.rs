@@ -1,15 +1,16 @@
 //! `VendingMachine` owner RPCs (`CanPlayerAdmin`: standing behind it): sell orders, broadcast
-//! (the map marker), skin mode, the shop name, the stats panels (TODO: the purchase history is
-//! kept and saved, but the panels still answer empty).
+//! (the map marker), skin mode, the shop name, the stats panels (`rsf_deploy::vending::history`).
 
 use crate::base::flags::{RESERVED4, RESERVED9};
 use bevy_ecs::prelude::*;
 use rsf_deploy::vending as vend;
+use rsf_deploy::vending::history as hist;
 use rsf_proto::Message;
 use rsf_proto::generated::protobuf::{VendingMachineLongTermStats, VendingMachinePurchaseHistoryMessage};
 
 use super::vending::{Vending, can_player_admin, clear_pending_order, send_sell_orders};
 use super::vending_env::with_machine;
+use super::vending_save::{get_entries_proto, get_entries_proto_small};
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
 
@@ -24,21 +25,50 @@ pub fn request_purchase_data(world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
     }
     let mut r = rpc.read();
     let category = r.i32().or_kick(rpc)?;
-    let _minutes = r.i32().or_kick(rpc)?;
-    let proto = VendingMachinePurchaseHistoryMessage::default().to_bytes().unwrap_or_default();
+    let minutes = r.i32().or_kick(rpc)?;
+    let proto = get_proto(world, rpc.target, category, minutes).ok_or_else(|| rpc.err())?;
     let mut args = Args::new().i32(category);
-    args.0.extend(proto);
+    args.0.extend(proto.to_bytes().unwrap_or_default());
     ctx::rpc_player(world, rpc.target, rpc.player, "CL_ReceivePurchaseData", args);
     Ok(())
 }
 
-/// port: VendingMachine.SV_RequestLongTermData — `CL_ReceiveLongTermData(stats)`.
+/// `purchaseHistory`, `uniqueCustomers` and `Epoch.Current`.
+fn history(world: &World, vm: Entity) -> (vend::History, i32) {
+    let h = world.get::<Vending>(vm).and_then(|v| v.m.history.clone()).unwrap_or_default();
+    (h, crate::persist::epoch_now(world) as i32)
+}
+
+/// port: VendingMachine.GetProto — `minutes` 0 means 999999; `None` where a sum overflows.
+#[crate::probe::hit]
+fn get_proto(world: &World, vm: Entity, category: i32, minutes: i32) -> Option<VendingMachinePurchaseHistoryMessage> {
+    let ((h, _), now) = history(world, vm);
+    let seconds = if minutes == 0 { 999_999 } else { minutes }.wrapping_mul(60);
+    let mut msg = VendingMachinePurchaseHistoryMessage::default();
+    match category {
+        hist::HISTORY => msg.transactions = get_entries_proto(&hist::get_recent_purchases(&h, now, seconds)),
+        hist::BEST_SOLD => msg.small_transactions = get_entries_proto_small(&hist::get_best_sold_items(&h, now, seconds)?),
+        hist::MOST_REVENUE => msg.small_transactions = get_entries_proto_small(&hist::get_most_revenue_generating_items(&h, now, seconds)?),
+        _ => {}
+    }
+    Some(msg)
+}
+
+/// port: VendingMachine.SV_RequestLongTermData — `CL_ReceiveLongTermData(stats)` over the last day.
 #[crate::probe::hit]
 pub fn request_long_term_data(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if can_player_admin(world, rpc.target, rpc.player) {
-        let proto = VendingMachineLongTermStats::default().to_bytes().unwrap_or_default();
-        ctx::rpc_player(world, rpc.target, rpc.player, "CL_ReceiveLongTermData", Args(proto));
+    if !can_player_admin(world, rpc.target, rpc.player) {
+        return Ok(());
     }
+    let ((h, customers), now) = history(world, rpc.target);
+    let stats = VendingMachineLongTermStats {
+        number_of_purchases: h.len() as i32,
+        best_sales_hour: hist::get_peak_sale_hour_timestamp(&h, now, 86_400).ok_or_else(|| rpc.err())?,
+        unique_customers: customers.len() as i32,
+        repeat_customers: hist::get_repeat_customers(&customers),
+        best_customer: hist::get_best_customer(&customers),
+    };
+    ctx::rpc_player(world, rpc.target, rpc.player, "CL_ReceiveLongTermData", Args(stats.to_bytes().unwrap_or_default()));
     Ok(())
 }
 

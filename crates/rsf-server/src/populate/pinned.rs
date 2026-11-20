@@ -95,6 +95,8 @@ fn arm_saved_despawns(world: &mut World) {
             Invoke::IdleDestroy
         } else if crate::combat::drop_container::is_drop(world, e) {
             Invoke::DropRemoveMe
+        } else if crate::combat::corpse_loot::is_corpse(world, e) || world.get::<crate::animal::corpse::AnimalCorpse>(e).is_some() {
+            Invoke::RemoveCorpse
         } else {
             Invoke::Kill
         };

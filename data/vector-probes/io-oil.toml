@@ -1,0 +1,35 @@
+# Vector probes for oil pumps (WaterCatcher.requireOilSwitchActive) and OilSwitchBroadcast's receivers —
+# docs/net/PROBES.md § Vectors. Scenario data/scenarios/io-oil.txt:
+#   SYSTEM=io-oil FRAMES=800 VEC_OUT=data/vectors/io-oil tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "WaterCatcher.OnOilSwitchToggled"
+args = ["newValue"]
+state = ["@IOEntity", "flags", "IsDestroyed", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "outputs.*.handlePosition", "inputs.*.handlePosition", "inventory.itemList.*.info.itemType", "inventory.itemList.*.amount", "inventory.itemList.*.info.shortname", "inventory.maxStackSize", "pushTargets.Count", "transform.position", "transform.rotation", "collectionRates.baseRate", "collectionRates.fogRate", "collectionRates.rainRate", "collectionRates.snowRate", "itemToCreate.shortname"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+# `like` copies roots too (overriding a probe's own): GetHasPower's receivers and switches join here
+roots = ["OilSwitchBroadcast.receivers", "OilSwitchBroadcast.activeSwitches"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime", "WaterCatcher.ForceEnableConditionalSpawning", "WaterCatcher.OilProductionStartDelay", "OilSwitchBroadcast.activeSwitches", "OilSwitchBroadcast.receivers", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned", "ConVar.Server.waterContainersLeaveWaterBehind"]
+clock = true
+rng = true
+invokes = true
+cap = 40
+
+[[probe]]
+fn = "WaterCatcher.UpdateOilWarmUpFlag"
+like = "WaterCatcher.OnOilSwitchToggled"
+args = []
+cap = 40
+
+[[probe]]
+fn = "WaterCatcher.CollectWater"
+like = "WaterCatcher.OnOilSwitchToggled"
+args = []
+cap = 40
+
+# The switches' power edge (Broadcast's caller), with the receivers on the graph.
+[[probe]]
+fn = "OilSwitchBroadcast.GetHasPower"
+like = "WaterCatcher.OnOilSwitchToggled"
+args = ["inputAmount", "inputSlot"]
+cap = 40
