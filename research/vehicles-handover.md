@@ -141,7 +141,7 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     50cal seat 24221 for 2 s (vanilla +22.37: all 3 IsVisibleSpecificLayers rays, B's eye to
     C's centre/position/eye, false on mask 1218519041); ours sees it, caps early and loses
     the last sightings' mugshots (anchor pose: 1 of 2 seen, 1 missing; seat origin: 2 of 2,
-    2 missing). Open: the collider that blocks those rays in vanilla (PT boat / turret parts).
+    2 missing). The blocking collider: § Physics gaps.
     Trace: scratch `contacts-trace.toml` (SetRelationship, UpdateAcquaintancesFor,
     IsPlayerVisibleToUs, SetRelationship.WantsMugshot) via `RSF_REGRESS_SERVER=+rsf.trace`.
 
@@ -875,6 +875,18 @@ or through `task rsre -- xref`, never whole.
   (`item_physics::gib`). veh27 r1: ours' gibs now have gibName/flags 4 as vanilla's (scores once
   fix-tool2-pin's burst pairing is in). event_world heli/bradley not re-run.
 - vehicles4's 2 lines (f658–659): physics; a ` gr=` IsGrounded column + pin would close them.
+
+## Physics gaps
+
+- Vanilla blocks line of sight to a PT boat 50cal rider that ours lets through (likely a bake
+  miss: PT boat / turret part colliders). Measured in phase-terrainslice-s1
+  (out/botfarm/hunt-9/s1, map 2000/2026): at vanilla +22.37 s, all three
+  `IsVisibleSpecificLayers` rays (mask 1218519041) from 23131's eye (702.662, 5.669, -678.32)
+  to the rider 24086 on InternalMountedDouble50CalTurretSeat 24221 are false: centre
+  (701.166, 5.307, -683.328), position (701.233, 4.41, -683.292), eye (700.972, 5.67, -683.789).
+  Ours' `IsPlayerVisibleToUs` returns true for the same pair (trace recipe: § Open, vehicles47 rider pose). Check: which
+  collider the probe's `ClosestPoint`/`IsVisibleSpecificLayers` hits there in a vanilla
+  `rsf.call` raycast, then whether colliders5.bin / the child-collider bake holds it.
 
 ## Probe recipe (short det capture, own clone)
 
