@@ -249,17 +249,21 @@ fn load_or_off<T>(name: &str, path: Option<&Path>, load: impl FnOnce(&Path) -> R
 
 /// TABLE's invokes for every networked entity: (canonical sort key, phase key, action).
 fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
-    let mut q = world.query::<(Entity, &Networkable, &Transform, Option<&crate::entity::map_spawn::SceneFields>)>();
+    let fresh = boots_fresh(world);
+    let mut q = world.query::<(Entity, &Networkable, &Transform, Option<&crate::entity::map_spawn::SceneFields>, Has<crate::persist::save_list::Unsaved>)>();
     let world: &World = world;
     let prefabs = world.resource::<Prefabs>();
     let pool = world.resource::<crate::truth::StringPool>();
     let mut out = Vec::new();
-    for (e, net, t, scene) in q.iter(world) {
+    for (e, net, t, scene, unsaved) in q.iter(world) {
         let Some(info) = prefabs.get(net.prefab_id) else { continue };
         let tick = info.position_tick.filter(|&(rate, fixed)| rate >= 0.0 && !fixed).map(|(rate, _)| position_tick(rate));
         // NPCVendingMachine.ServerInit: InvokeRandomized(Refill, 1, RefillTime, 0.1), per prefab
         let refill = crate::deployable::display::refill_time(world, net.prefab_id).map(|t| ("NPCVendingMachine.Refill", 1.0, t, 0.1));
-        for (method, initial, repeat, random) in TABLE.iter().filter(|r| info.is(r.0)).map(|r| (r.1, r.2, r.3, r.4)).chain(tick).chain(refill) {
+        // ElectricGenerator.ServerInit queues ForcePuzzleReset only when !enableSaving; PostServerLoad (a load) always
+        let skip = |m: &str| fresh && !unsaved && m == "ElectricGenerator.ForcePuzzleReset";
+        let rows = TABLE.iter().filter(|r| info.is(r.0) && !skip(r.1)).map(|r| (r.1, r.2, r.3, r.4));
+        for (method, initial, repeat, random) in rows.chain(tick).chain(refill) {
             let place = match scene.and_then(|s| s.go_path.as_deref()) {
                 _ if info.is("BaseVehicle") => format!("#{}", net.id.0),
                 Some(go) => place_at(go, t),
