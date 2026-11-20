@@ -853,9 +853,23 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   row for row (truth `RSF_TRUTH_BASEMAPS=1` → spawns.json `baseMapRows`/`baseMapCols`; ours
   `LOG=basemap=debug`). Ours takes the 3rd sample at node 115,97 (-48.3,-117.3); the first two hit
   placement layer 16 at y≈16.0. Vanilla's bike is at node 141,94, so vanilla rejected that
-  sample too. Suspect: the layer-16 collider (road?) or the RadiusCheck (layers 17/21, 5 m)
-  against entities this fill spawned (ours checks the fill-start Physics clone). Next: name the
-  layer-16 hit, then a botfarm repro probe of a spawn at -48.3,-117.3.
+  sample too.
+- Not physics: the vanilla oracle (`tools/physics-oracle.sh`, out/npc55/l16 and l16b) agrees
+  bit-exact with ours on 428 placement rays over the spot and on the RadiusCheck/placement
+  sphere casts. The layer-16 hit is lighthouse's `Road 0/Road Mesh`, the same on both sides, and
+  vanilla has no entity within 10 m.
+- Cause: call misalignment. `Draws::draw` moves on to the next recorded call when ours exhausts
+  one, which hides it. Ours' per-call site pattern (8 RandChild values, then rng.rs:51 = a
+  population start) shows spills: ours' call 56 population (jungle-plant-berry-blue) runs into
+  call 57, and call 60's (berry-yellow) runs into 61 and 62. Each spill comes after that
+  population's last spawn, so ids and positions still match until the next population. From
+  then on every later population (collectable-hqm, then PedalBikes_World …) sits 2 calls late,
+  and the "matching" draw counts for 62–71 were spilled tails, not the same populations.
+  Two causes to check: ours keeps drawing after vanilla's loop ends (`sumToSpawn`/budget in
+  `spawn/population.rs` sub_fill vs DensitySpawnPopulation.SubFill), and vanilla calls 57/61/62
+  may be populations ours never opens. Next: per vanilla call, name its population (vanilla
+  det-spawns between call timestamps, or a SubFill-entry name hook in tools/tap), then make each
+  ours population end exactly at its call end (`rand::end_call` per population, no spill).
 - Portal dungeon (`spawn_group/dungeon_fresh.rs`, HalloweenDungeon in SIMULATED): ServerInit's
   timeAlive draw → TryFindFreeNetworkGroup (`VisibilityGrid::dungeon_cells`) → minedungeon at
   (-292,1025,-292) as vanilla → seed draw → generate (cells, cell groups awake, colliders, the
