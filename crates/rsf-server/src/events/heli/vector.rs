@@ -1,7 +1,7 @@
 //! The vector harness's view of a patrol heli (crate::vector, docs/net/PROBES.md § Vectors,
 //! component nodes): vanilla's components live on ours' `PatrolHeli`, so a component node at
-//! `myAI` (PatrolHelicopterAI), `myAI.leftGun`/`rightGun` (HelicopterTurret) or `myAI.anim`
-//! (AIHelicopterAnimation) maps onto its fields; `&mut PatrolHeli`/`&mut Gun` params decode from
+//! `myAI` (PatrolHelicopterAI), `myAI.leftGun`/`rightGun` (HelicopterTurret) or
+//! `~AIHelicopterAnimation` (the host GameObject's) maps onto its fields; `&mut PatrolHeli`/`&mut Gun` params decode from
 //! the host and are put back as `with_heli` does.
 
 use bevy_ecs::prelude::World;
@@ -73,6 +73,7 @@ pub fn update_animation(world: &mut World, v: &Vector) -> Result<Option<Json>, S
 }
 
 crate::part_fields!(PatrolHeli {
+    "myAI.transform.rotation" => |h| h.rot;
     "myAI._currentState" => |h| h.state;
     "myAI.destination" => |h| h.destination;
     "myAI.interestZoneOrigin" => |h| h.interest_zone_origin;
@@ -108,10 +109,10 @@ crate::part_fields!(PatrolHeli {
     "myAI.rightGun.lastFireTime" => |h| h.guns[1].last_fire;
     "myAI.rightGun.lastSeenTargetTime" => |h| h.guns[1].last_seen;
     "myAI.rightGun.targetVisible" => |h| h.guns[1].visible;
-    "myAI.anim.lastPosition" => |h| h.anim.last_position;
-    "myAI.anim.lastForwardBackScalar" => |h| h.anim.forward_back;
-    "myAI.anim.lastStrafeScalar" => |h| h.anim.strafe;
-    "myAI.anim.smoothedTime" => |h| h.anim.smoothed_time;
+    "~AIHelicopterAnimation.lastPosition" => |h| h.anim.last_position;
+    "~AIHelicopterAnimation.lastForwardBackScalar" => |h| h.anim.forward_back;
+    "~AIHelicopterAnimation.lastStrafeScalar" => |h| h.anim.strafe;
+    "~AIHelicopterAnimation.smoothedTime" => |h| h.anim.smoothed_time;
     "rotorPivot.transform.localRotation" => |h| h.anim.rotor_pivot;
 });
 
@@ -133,8 +134,14 @@ crate::part_consts!(PatrolHeli {
     "myAI.rightGun.maxTargetRange" => |w| w.resource::<HeliData>().params.guns[1].max_target_range;
     "myAI.rightGun.loseTargetAfter" => |w| w.resource::<HeliData>().params.guns[1].lose_target_after;
     "bulletDamage" => |w| w.resource::<HeliData>().params.bullet_damage;
-    "myAI.anim.degreeMax" => |w| w.resource::<HeliData>().params.anim.degree_max;
-    "myAI.anim.impactSwayAmount" => |w| w.resource::<HeliData>().params.anim.impact_sway_amount;
-    "myAI.anim.swayAmount" => |w| w.resource::<HeliData>().params.anim.sway_amount;
-    "myAI.anim.swaySmoothingFactor" => |w| w.resource::<HeliData>().params.anim.sway_smoothing_factor;
+    "myAI.maxSpeed" => |w| w.resource::<HeliData>().params.max_speed;
+    "myAI.courseAdjustLerpTime" => |w| w.resource::<HeliData>().params.course_adjust_lerp_time;
+    "myAI.windForce" => |w| w.resource::<HeliData>().params.wind_force;
+    "myAI.terrainPushForce" => |w| w.resource::<HeliData>().params.terrain_push_force;
+    "myAI.obstaclePushForce" => |w| w.resource::<HeliData>().params.obstacle_push_force;
+    "myAI.windVec" => |w| w.resource::<HeliData>().params.wind_vec;
+    "~AIHelicopterAnimation.degreeMax" => |w| w.resource::<HeliData>().params.anim.degree_max;
+    "~AIHelicopterAnimation.impactSwayAmount" => |w| w.resource::<HeliData>().params.anim.impact_sway_amount;
+    "~AIHelicopterAnimation.swayAmount" => |w| w.resource::<HeliData>().params.anim.sway_amount;
+    "~AIHelicopterAnimation.swaySmoothingFactor" => |w| w.resource::<HeliData>().params.anim.sway_smoothing_factor;
 });

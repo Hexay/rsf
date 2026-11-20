@@ -15,7 +15,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-pub use arg::{Cx, Dec, DecArg, DecSkip, FromProbe, FromValue, ret_json};
+pub use arg::{Cx, Dec, DecArg, DecSkip, FromProbe, FromValue, path_nodes, ret_json};
 pub use part::{Leaf, PutArg, PutSkip, ToWorld, host};
 pub use bevy_ecs::world::World;
 pub use rsf_vectors::Vector;
@@ -42,18 +42,21 @@ pub struct Bench {
 }
 
 impl Bench {
-    /// `None` when `out/` lacks the map or truth (the vectors then skip).
-    pub fn boot(root: &Path) -> Option<Self> {
+    /// Err when `out/` lacks the map or truth, or the world fails to load: every vector then
+    /// skips with that reason.
+    pub fn boot(root: &Path) -> Result<Self, String> {
         let out = root.join("out");
         let map = out.join("m2-26139947/proceduralmap.1000.12345.289.map");
         let truth = out.join("truth/26139947");
         if !map.exists() || !truth.join("entities.json").exists() {
-            return None;
+            return Err(format!("no truth: {} or {}/entities.json missing", map.display(), truth.display()));
         }
         let mut cfg = ServerConfig::new(map);
         cfg.truth = truth;
         cfg.cfg_dir = None;
-        let (map, mut content, combat) = crate::runtime::load_world(&cfg).ok()?;
+        // cargo test's cwd is the crate dir: the relative DEFAULT_COLLIDERS misses
+        cfg.colliders = Some(root.join(crate::config::DEFAULT_COLLIDERS));
+        let (map, mut content, combat) = crate::runtime::load_world(&cfg).map_err(|e| format!("bench world: {e}"))?;
         content.physics = None;
         content.spawns = None;
         let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
@@ -61,13 +64,13 @@ impl Bench {
         // pre saves are live snapshots, not files vanilla loaded (memory: window save = live snapshot)
         sim.world_mut().resource_mut::<crate::gather::pins::SpawnPins>().live_save = true;
         sim.world_mut().insert_resource(crate::persist::sleeper::LoadAwake);
-        Some(Self { sim })
+        Ok(Self { sim })
     }
 }
 
 /// [`Port`] over the bench; direct probed callees are traced (`callees`).
 pub struct ServerPort {
-    bench: Option<RefCell<Bench>>,
+    bench: Result<RefCell<Bench>, String>,
     invokers: HashMap<&'static str, &'static Invoker>,
     hits: HashSet<&'static str>,
     schema: Option<Schema>,
@@ -83,6 +86,11 @@ impl ServerPort {
         Self { bench: Bench::boot(root).map(RefCell::new), invokers, hits, schema, excludes }
     }
 
+    /// Why the bench didn't boot (every vector skips with it).
+    pub fn bench_error(&self) -> Option<&str> {
+        self.bench.as_ref().err().map(String::as_str)
+    }
+
     pub fn root() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
     }
@@ -93,7 +101,10 @@ impl Port for ServerPort {
         let Some(inv) = self.invokers.get(v.f.as_str()) else {
             return self.hits.contains(v.f.as_str()).then(|| Err("no invoker (signature)".into()));
         };
-        let Some(bench) = &self.bench else { return Some(Err("no truth".into())) };
+        let bench = match &self.bench {
+            Ok(b) => b,
+            Err(why) => return Some(Err(why.clone())),
+        };
         let mut bench = bench.borrow_mut();
         let cfg = scope::Cfg { excludes: &self.excludes, probed };
         Some(scope::run(bench.sim.world_mut(), v, inv.call, cfg))

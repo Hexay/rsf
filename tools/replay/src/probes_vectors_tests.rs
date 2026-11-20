@@ -19,7 +19,17 @@ fn method(name: &str, rng: bool) -> Method {
     if rng {
         r.insert("UnityEngine.Random.Range".into(), 1);
     }
-    Method { key: format!("{name}()"), name: name.into(), status: "ported".into(), rng: r, convars: vec!["decay.upkeep".into()], writes: Vec::new() }
+    Method { key: format!("{name}()"), name: name.into(), status: "ported".into(), rng: r, convars: vec!["decay.upkeep".into()], writes: Vec::new(), externals: Vec::new() }
+}
+
+#[test]
+fn facepunch_invoke_callee_sets_invokes() {
+    let mut m = method("GrowableEntity.SetGrowing", false);
+    m.externals = vec!["UnityEngine.Mathf.Max".into()];
+    let mut p = Packet { build: "1".into(), methods: vec![m], convars: Vec::new(), fields: Vec::new() };
+    assert!(!keys(&p, &Excludes::parse(""), "GrowableEntity").invokes);
+    p.methods[0].externals.push("FacepunchBehaviour.CancelInvoke".into());
+    assert!(keys(&p, &Excludes::parse(""), "GrowableEntity").invokes);
 }
 
 #[test]
@@ -83,6 +93,7 @@ fn probe_toml_parses() -> Result<(), toml::de::Error> {
     let p = &t["probe"][0];
     assert_eq!(p["fn"].as_str(), Some("A.B"));
     assert_eq!(p["save"].as_bool(), Some(true));
+    assert_eq!(p["ret"].as_bool(), Some(true));
     assert_eq!(p["state"][0].as_str(), Some("a"));
     assert!(p.get("graph").is_none());
     Ok(())

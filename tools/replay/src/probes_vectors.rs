@@ -39,6 +39,9 @@ struct Method {
     convars: Vec<String>,
     #[serde(default)]
     writes: Vec<String>,
+    /// Callees outside Assembly-CSharp (`FacepunchBehaviour.Invoke`), as `Type.Method`.
+    #[serde(default)]
+    externals: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -190,9 +193,10 @@ fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
         }
     }
     k.rng = p.methods.iter().any(|m| !m.rng.is_empty());
+    let invoke = |n: &str| n.starts_with("Invoke") || n == "CancelInvoke" || n == "IsInvoking";
     k.invokes = p.methods.iter().any(|m| {
-        let n = m.name.rsplit('.').next().unwrap_or("");
-        n.starts_with("Invoke") || n == "CancelInvoke" || n == "IsInvoking"
+        invoke(m.name.rsplit('.').next().unwrap_or(""))
+            || m.externals.iter().filter_map(|e| e.strip_prefix("FacepunchBehaviour.")).any(invoke)
     });
     k
 }
@@ -203,7 +207,7 @@ fn list(items: &BTreeSet<String>) -> String {
 }
 
 fn probe(fn_name: &str, k: &Keys, cap: u32) -> String {
-    let mut s = format!("[[probe]]\nfn = \"{fn_name}\"\nsave = true\nclock = true\n");
+    let mut s = format!("[[probe]]\nfn = \"{fn_name}\"\nsave = true\nclock = true\nret = true\n");
     // the save keeps Euler angles only; the harness holds the real quaternion (vector/scope.rs)
     let mut state = k.state.clone();
     state.insert("transform.rotation".to_owned());

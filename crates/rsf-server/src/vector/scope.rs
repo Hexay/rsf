@@ -94,8 +94,10 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         };
         let e = e.ok_or_else(|| format!("node {} not built", n.ty))?;
         for (k, val) in &n.v {
-            if !val.is_null() && !SPAWN_KEYS.contains(&k.as_str()) && !cfg.excludes.field_excluded(k) {
-                let path = at.map_or_else(|| k.clone(), |at| format!("{at}.{k}"));
+            let path = at.map_or_else(|| k.clone(), |at| format!("{at}.{k}"));
+            // a part's pose is its host's unless ours models it (`myAI.transform.rotation`)
+            let spawned = SPAWN_KEYS.contains(&k.as_str()) && (at.is_none() || !fields::has(world, e, &path));
+            if !val.is_null() && !spawned && !cfg.excludes.field_excluded(k) {
                 fields::set(world, e, &path, val).map_err(|why| format!("pre {}.{k}: {why}", n.ty))?;
             }
         }

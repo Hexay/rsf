@@ -140,7 +140,41 @@ macro_rules! ints {
     )*};
 }
 
-ints!(i8, i16, i32, i64, u8, u16, u32, u64, usize);
+ints!(i8, i16, i32, i64, u8, u16, u32, u64);
+
+/// The positions of the vector's path nodes (`{pos}` args, AStarNode `{g,h,pos,parent}` args and
+/// by-value `this` fields), first seen first. A path-node param is an index into these, and a
+/// static fn's path is rebuilt from them (docs/net/PROBES.md § Vectors, path nodes).
+pub fn path_nodes(v: &rsf_vectors::Vector) -> Vec<rsf_physics::Vec3> {
+    let this = v.this().filter(|n| n.id.is_none()).into_iter().flat_map(|n| n.v.values());
+    let mut out = Vec::new();
+    for p in v.args.values().chain(this).filter_map(Value::as_object).flat_map(|o| [o.get("pos"), o.get("parent")]) {
+        if let Some(p) = p.and_then(rsf_physics::Vec3::from_value)
+            && !out.contains(&p)
+        {
+            out.push(p);
+        }
+    }
+    out
+}
+
+/// A count or index; a path-node arg (`{pos}`) is its index in [`path_nodes`].
+impl FromProbe for usize {
+    fn from_probe(cx: &mut Cx, name: &str) -> Result<Self, String> {
+        let a = cx.arg(name)?;
+        let Some(pos) = a.get("pos") else {
+            return a.as_u64().and_then(|u| usize::try_from(u).ok()).ok_or_else(|| format!("arg {name}: can't decode {a}"));
+        };
+        let p = rsf_physics::Vec3::from_value(pos).ok_or_else(|| format!("arg {name}: no node position {pos}"))?;
+        path_nodes(cx.v).iter().position(|&n| n == p).ok_or_else(|| format!("arg {name}: {pos} not a path node"))
+    }
+}
+
+impl FromProbe for Option<usize> {
+    fn from_probe(cx: &mut Cx, name: &str) -> Result<Self, String> {
+        if cx.arg(name)?.is_null() { Ok(None) } else { usize::from_probe(cx, name).map(Some) }
+    }
+}
 
 fn floats<const N: usize>(v: &Value) -> Option<[f32; N]> {
     let a = v.as_array().filter(|a| a.len() == N)?;

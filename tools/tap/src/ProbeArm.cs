@@ -98,12 +98,24 @@ namespace Rsf.Tap
                 _out = new StreamWriter(new FileStream(Path.Combine(_dir, "probe.jsonl"), mode, FileAccess.Write, FileShare.Read), new UTF8Encoding(false), 1 << 16);
         }
 
+        /// `BradleyAPC.TargetInfo` names the nested `BradleyAPC+TargetInfo`: right-most dots first.
+        private static Type TypeOf(string name)
+        {
+            var type = AccessTools.TypeByName(name);
+            for (var i = name.LastIndexOf('.'); type == null && i > 0; i = name.LastIndexOf('.', i - 1))
+            {
+                name = name.Substring(0, i) + "+" + name.Substring(i + 1);
+                type = AccessTools.TypeByName(name);
+            }
+            return type;
+        }
+
         private static int PatchAll(List<ProbeSpec> specs)
         {
             foreach (var spec in specs)
             {
                 var dot = spec.Fn.LastIndexOf('.');
-                var type = AccessTools.TypeByName(spec.Fn.Substring(0, dot));
+                var type = TypeOf(spec.Fn.Substring(0, dot));
                 var name = spec.Fn.Substring(dot + 1);
                 var declared = type == null ? new List<MethodInfo>()
                     : AccessTools.GetDeclaredMethods(type).Where(m => m.Name == name && !m.IsGenericMethodDefinition).ToList();

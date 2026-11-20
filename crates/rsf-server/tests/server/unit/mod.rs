@@ -99,6 +99,7 @@ mod truth_recoil;
 mod truth_tree_fields;
 mod truth_usernames;
 mod users;
+mod vector_path_nodes;
 mod vector_statics;
 mod vehicle_balloon_equip_panels;
 mod vehicle_conditionals;

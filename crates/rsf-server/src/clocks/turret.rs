@@ -33,7 +33,7 @@ fn forward(world: &World, e: Entity, tick: &Tick) -> Vec3 {
 /// port: AutoTurret.IdleTick — the retarget's two draws come from the recorded state. Gotcha:
 /// the rotation and `Mathf.Pow` here are libm-dependent (an ulp or so off Windows), so the
 /// recorded state before the tick and the recorded retarget are taken over ours when present.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("replay stand-in: autoturret::aim::idle_tick owns the vectors"))]
 pub fn idle_tick(world: &World, e: Entity, st: &mut Turret, tick: &Tick, dt: f32) {
     if let Some(aim) = tick.aim0 {
         st.aim = vec3(aim);
