@@ -102,9 +102,11 @@ impl Trigger {
 }
 
 #[crate::probe::hit]
-/// port: DeepSeaManager.TriggerSpawnGroups with DeepSeaIsland/GhostShip.TriggerSpawnGroups and
-/// DeepSeaIsland.TriggerDwellingSpawnGroups nested (they resume in the same frame): runs to the
-/// next wait.
+/// port: DeepSeaManager.TriggerSpawnGroups with the island and ship ones
+/// nested (they resume in the same frame): runs to the next wait.
+/// port: DeepSeaIsland.TriggerSpawnGroups
+/// port: GhostShip.TriggerSpawnGroups
+/// port: DeepSeaIsland.TriggerDwellingSpawnGroups
 pub fn step(world: &mut World, t: &mut Trigger) -> Wait {
     if let Some(&e) = t.spawners.get(t.s) {
         let groups = world.get::<Spawner>(e).map(|s| s.0.clone()).unwrap_or_default();

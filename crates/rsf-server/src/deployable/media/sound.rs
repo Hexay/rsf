@@ -173,8 +173,9 @@ pub fn set_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: InstrumentTool.Server_PlayNote / StaticInstrument.Server_PlayNote — `Client_PlayNote` to
+/// port: InstrumentTool.Server_PlayNote — `Client_PlayNote` to
 /// the group (the played-notes stats are not kept).
+/// port: StaticInstrument.Server_PlayNote
 #[crate::probe::hit]
 pub fn play_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
@@ -185,7 +186,8 @@ pub fn play_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: InstrumentTool.Server_StopNote / StaticInstrument.Server_StopNote
+/// port: InstrumentTool.Server_StopNote
+/// port: StaticInstrument.Server_StopNote
 #[crate::probe::hit]
 pub fn stop_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
@@ -197,7 +199,8 @@ pub fn stop_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: BoomBox.Save / MicrophoneStand.Save (the parts ours keeps).
+/// port: BoomBox.Save (the parts ours keeps).
+/// port: MicrophoneStand.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
     if let Some(b) = world.get::<BoomBox>(e) {

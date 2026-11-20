@@ -46,7 +46,8 @@ fn since(now: f32, v: f32) -> f32 {
 }
 
 impl Familiarity {
-    /// port: LivestockAnimal.InitFamiliarity + LoadFamiliarity (the acquaintances).
+    /// port: LivestockAnimal.InitFamiliarity (the acquaintances).
+    /// port: LivestockAnimal.LoadFamiliarity
     #[crate::probe::hit]
     pub fn loaded(saved: &[LivestockAcquaintance]) -> Self {
         let slots = (!saved.is_empty()).then(|| {

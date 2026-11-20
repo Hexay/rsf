@@ -70,8 +70,9 @@ fn with_code(world: &mut World, l: Entity, f: impl FnOnce(&mut Code)) {
     }
 }
 
-/// port: CodeLock.OnTryToOpen / OnTryToClose — unlocked, or a listed player (unlock effect);
+/// port: CodeLock.OnTryToOpen — unlocked, or a listed player (unlock effect);
 /// else the denied effect.
+/// port: CodeLock.OnTryToClose
 #[crate::probe::hit]
 pub fn on_try(world: &mut World, l: Entity, player: Entity) -> bool {
     if !flags::has(world, l, LOCKED) {

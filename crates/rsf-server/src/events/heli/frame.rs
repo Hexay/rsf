@@ -8,8 +8,9 @@ use super::{Convars, PatrolHeli, anim, data, death, flight, guns, realtime, stat
 use crate::entity::Networkable;
 use crate::entity::net_cached::with_query;
 
-/// port: PatrolHelicopterAI.Update + PatrolHelicopter.Update — every heli but one spawned this
+/// port: PatrolHelicopterAI.Update — every heli but one spawned this
 /// frame, in net id order.
+/// port: PatrolHelicopter.Update
 #[crate::probe::hit]
 pub fn update(world: &mut World) {
     let frame = world.resource::<crate::sim::SimTime>().frame;

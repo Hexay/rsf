@@ -127,9 +127,10 @@ pub fn is_dead(world: &World, e: Entity) -> bool {
     }
 }
 
-/// port: BaseCombatEntity.MarkHostileFor / BasePlayer.MarkHostileFor — a player's hostility
+/// port: BaseCombatEntity.MarkHostileFor — a player's hostility
 /// window, extended to `duration` and told to it (`SetHostileLength`); no safe zones or
 /// hostile pauses exist here.
+/// port: BasePlayer.MarkHostileFor
 #[crate::probe::hit]
 pub fn mark_hostile_for(world: &mut World, e: Entity, duration: f32) {
     if crate::plugins::interact_hooks::mark_hostile(world, e, duration) {
@@ -146,7 +147,8 @@ pub fn mark_hostile_for(world: &mut World, e: Entity, duration: f32) {
     send_hostile_length(world, e, conn, duration);
 }
 
-/// port: BaseCombatEntity.IsHostile / BasePlayer.IsHostile
+/// port: BaseCombatEntity.IsHostile
+/// port: BasePlayer.IsHostile
 #[crate::probe::hit]
 pub fn is_hostile(world: &World, e: Entity) -> bool {
     un_hostile(world, e) > world.resource::<SimTime>().seconds()

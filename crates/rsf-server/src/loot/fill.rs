@@ -38,8 +38,9 @@ fn spawn_slots(world: &mut World, slots: &[LootSlot], c: &mut ItemContainer, sit
     }
 }
 
-/// port: ScarecrowNPC/HumanNPC.ApplyLoot (`site`, their census key) — `LootSpawnSlots`, then a
+/// port: ScarecrowNPC.ApplyLoot (`site`, their census key) — `LootSpawnSlots`, then a
 /// soul-released scarecrow's `bonusLootSlots`. TODO: HumanNPC's `onlyWithLoadoutNamed` filter.
+/// port: HumanNPC.ApplyLoot
 #[crate::probe::hit]
 pub(crate) fn apply_npc_loot(world: &mut World, prefab: u32, c: &mut ItemContainer, site: &str, bonus: bool) {
     let Some(t) = world.resource::<LootTables>().0.get(&prefab).cloned() else {

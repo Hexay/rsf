@@ -16,8 +16,9 @@ const SITE: &str = "FlameExplosive.FlameExplode";
 /// `WaterSystem.OceanLevel` at rest (no waves or water volumes).
 const OCEAN_LEVEL: f32 = 0.0;
 
-/// port: FlameExplosive.Explode / ProjectileImpact — the surface normal: the impact's, else up
+/// port: FlameExplosive.Explode — the surface normal: the impact's, else up
 /// (`forceUpForExplosion`) or backwards.
+/// port: FlameExplosive.ProjectileImpact
 #[crate::probe::hit]
 pub fn surface_normal(world: &World, e: Entity, f: &FlameFields) -> PVec3 {
     if let Some(n) = world.get::<super::Explosive>(e).and_then(|x| x.hit_normal) {

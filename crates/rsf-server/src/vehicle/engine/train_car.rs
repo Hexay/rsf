@@ -40,13 +40,14 @@ pub fn server_init(world: &mut World, e: Entity) {
     spawn(world, e);
 }
 
-/// port: TrainCar.Spawn + SetTheRestFromFrontWheelData (instant move) — onto the track nearest
+/// port: TrainCar.Spawn (instant move) — onto the track nearest
 /// the front bogie (15 m): the front wheel at its spline point, the rear `distFrontToBackWheel`
 /// back along the track (ServerInit's, from the spawn pose); a rear at the end of the line walks
 /// the front back up from it. The car sits between them; the bogie yaws are the wheel tangents'
 /// signed angles; a fresh car without room is killed (`space_is_clear`), as is any car with no
 /// track within 15 m. TODO: track user
 /// registration.
+/// port: TrainCar.SetTheRestFromFrontWheelData
 #[crate::probe::hit]
 fn spawn(world: &mut World, e: Entity) {
     let Some(tracks) = world.get_resource::<TrainTracks>() else { return };

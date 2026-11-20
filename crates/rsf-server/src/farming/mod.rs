@@ -128,8 +128,9 @@ pub fn entity_of(world: &World, id: u64) -> Option<Entity> {
     world.resource::<NetIndex>().0.get(&NetId(id)).copied()
 }
 
-/// port: GrowableEntity.ServerInit / PlanterBox.ServerInit — a growable or planter joins the
+/// port: GrowableEntity.ServerInit — a growable or planter joins the
 /// farm (a restored one with its saved state, `save::load_*`).
+/// port: PlanterBox.ServerInit
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let (Some(n), Some(fm)) = (world.get::<Networkable>(e), world.get_resource::<Farming>()) else { return };

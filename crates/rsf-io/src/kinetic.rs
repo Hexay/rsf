@@ -108,7 +108,8 @@ pub fn progress_io_input(io: &mut Io, id: u64, ty: i32, amount: f32, slot: i32) 
     })
 }
 
-/// port: SlidingProgressDoor.AddEnergy / ProgressDoor.AddEnergy
+/// port: SlidingProgressDoor.AddEnergy
+/// port: ProgressDoor.AddEnergy
 pub fn add_energy(io: &mut Io, id: u64, amount: f32) {
     let now = io.clock.time;
     let d = door(io, id);
