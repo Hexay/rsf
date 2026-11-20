@@ -1,0 +1,16 @@
+# Harbor cranes (docs/server/EVENTS.md § Cargo ship): as cargoship.txt, docked 400 s so the
+# pickup cranes finish moves. StartHarborApproach replenishes the cranes near the harbor path
+# (2-3 containers each), OnArrivedAtHarbor gives them the ship's destinations after a 20-40 s
+# delay, each move rotates, lifts, carries, drops and parents a container onto the ship; leaving
+# kills what is still queued and resets the cranes. `rsf.dumpev` dumps cranes and containers.
+# Capture: SYSTEM=cargo-crane FRAMES=21000 RSF_DET_RANDLOG=1 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+1 weather.ocean_scale 0
+1 cargoship.dock_time 400
+1 cargoship.loot_round_spacing_minutes 20
+1 cargoship.event_duration_minutes 30
+1 cargoship.egress_duration_minutes 1
+32 eventschedule.triggerevent event_cargoship
+33 rsf.tag c1 CargoShip
+40 rsf.call c1 TriggeredEventSpawnDockingTest 0
+33-20992/64 rsf.dumpev

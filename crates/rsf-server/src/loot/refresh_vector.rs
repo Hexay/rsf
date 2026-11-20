@@ -1,6 +1,6 @@
-//! The vector harness's view of a loot container's refresh interval: the prefab's
-//! `minSecondsBetweenRefresh`/`maxSecondsBetweenRefresh` (read-only), and the invoker of
-//! `get_shouldRefreshContents`.
+//! The vector harness's view of a loot container: the prefab's `minSecondsBetweenRefresh` /
+//! `maxSecondsBetweenRefresh` (read-only), and the invokers of `get_shouldRefreshContents` and
+//! `GenerateScrap`.
 
 use bevy_ecs::prelude::{Entity, World};
 
@@ -15,6 +15,17 @@ pub fn should_refresh_contents(world: &mut World, v: &Vector) -> Result<Option<J
     Ok(crate::vector::ret_json(world, Some(V::Bool(r))))
 }
 
+/// `generate_scrap` into `this`'s inventory; what finds no room drops at the container.
+pub fn generate_scrap(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let e = Entity::from_probe(&mut Cx::new(world, v), "this")?;
+    let t = super::refresh::table(world, e).ok_or("no loot table")?;
+    let super::LootInventory(mut c) = world.entity_mut(e).take::<super::LootInventory>().ok_or("no inventory")?;
+    let rest = super::generate_scrap(world, &t, &mut c);
+    world.entity_mut(e).insert(super::LootInventory(c));
+    super::drop_overflow(world, e, rest);
+    Ok(crate::vector::ret_json(world, None))
+}
+
 fn constant(w: &World, e: Entity, f: fn(&LootTable) -> f32) -> Option<V> {
     super::refresh::table(w, e).map(|t| V::F32(f(&t)))
 }
@@ -25,4 +36,8 @@ inventory::submit! {
 
 inventory::submit! {
     crate::watch::Field { path: "maxSecondsBetweenRefresh", read: |w, e| constant(w, e, |t| t.max_refresh), set: None }
+}
+
+inventory::submit! {
+    crate::watch::Field { path: "scrapAmount", read: |w, e| super::refresh::table(w, e).map(|t| V::Int(i64::from(t.scrap_amount))), set: None }
 }

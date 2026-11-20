@@ -160,11 +160,16 @@ impl Rack {
         }
     }
 
+    /// port: WeaponRack.ClearGridCellContentsRefs — every cell empty (allocated in `Rack::new`).
+    pub fn clear_grid_cell_contents_refs(&mut self) {
+        self.cells.iter_mut().for_each(|c| *c = None);
+    }
+
     /// port: WeaponRack.Load — a slot past `Capacity` is skipped
     /// (vanilla throws there).
     /// port: WeaponRackSlot.InitFromProto
     pub fn load(&mut self, env: &mut dyn RackEnv, items: &[SavedSlot]) {
-        self.cells.iter_mut().for_each(|c| *c = None);
+        self.clear_grid_cell_contents_refs();
         let mut used = Vec::new();
         for it in items {
             let Some(s) = usize::try_from(it.inventory_slot).ok().and_then(|i| self.slots.get_mut(i)) else { continue };

@@ -9,6 +9,7 @@ mod vending_admin;
 pub mod vending_defs;
 mod vending_drone;
 pub mod vending_env;
+pub mod vending_guard;
 pub(crate) mod vending_items;
 mod vending_load;
 pub mod vending_marker;

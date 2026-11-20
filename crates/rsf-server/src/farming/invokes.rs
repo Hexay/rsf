@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 
 use super::{FarmConvars, Growable, net_id, pins, with_farm};
 use crate::deployable::{Timer as DeployTimer, farm::Timer};
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::{Invoke, cancel, due_at, schedule};
 use crate::entity::invoke_handler::{self, InvokeHandler};
 
 const RUN_UPDATE: &str = "GrowableEntity.RunUpdate";
@@ -24,10 +24,25 @@ fn invoke_randomized(world: &mut World, e: Entity, method: &'static str, t: Time
     }
 }
 
-/// `GrowableEntity.ServerInit`'s `InvokeRandomized(RunUpdate, planttick, planttick, planttick × 0.1)`.
-pub fn start_run_update(world: &mut World, e: Entity) {
-    let tick = planttick(world);
-    invoke_randomized(world, e, RUN_UPDATE, Timer::RunUpdate, tick, tick, tick * 0.1);
+/// port: GrowableEntity.SetGrowing — `InvokeRandomized(RunUpdate, planttick, planttick,
+/// planttick × 0.1)` unless already invoking; `false` cancels it.
+#[crate::probe::hit]
+pub fn set_growing(world: &mut World, e: Entity, state: bool) {
+    let kind = Invoke::Deployable(DeployTimer::Farm(Timer::RunUpdate));
+    let lockstep = world.contains_resource::<InvokeHandler>();
+    if !state {
+        if lockstep {
+            invoke_handler::cancel_invoke(world, e, RUN_UPDATE);
+        } else {
+            cancel(world, e, kind);
+        }
+        return;
+    }
+    let invoking = if lockstep { invoke_handler::is_invoking(world, e, RUN_UPDATE) } else { due_at(world, e, kind).is_some() };
+    if !invoking {
+        let tick = planttick(world);
+        invoke_randomized(world, e, RUN_UPDATE, Timer::RunUpdate, tick, tick, tick * 0.1);
+    }
 }
 
 /// `PlanterBox.ServerInit`'s `InvokeRandomized(CalculateRainFactor, 20, 30, 15)`.

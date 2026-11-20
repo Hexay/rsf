@@ -76,7 +76,13 @@ pub fn check_night_light(world: &mut World, e: Entity) {
 /// port: SupplyDrop.OnCollisionEnter (a `LAND_MASK` layer) → RemoveParachute + MakeLootable.
 #[crate::probe::hit]
 fn on_collision_enter(world: &mut World, e: Entity) {
-    flags::set(world, e, SHOW_PARACHUTE, false);
+    remove_parachute(world, e);
     make_lootable(world, e);
     crate::plugins::world_hooks::single(world, rsf_plugins::Hook::OnSupplyDropLanded, e);
+}
+
+/// port: SupplyDrop.RemoveParachute
+#[crate::probe::hit]
+fn remove_parachute(world: &mut World, e: Entity) {
+    flags::set(world, e, SHOW_PARACHUTE, false);
 }

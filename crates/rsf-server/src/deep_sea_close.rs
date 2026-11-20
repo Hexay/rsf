@@ -52,8 +52,7 @@ fn is_player(world: &World, x: Entity) -> bool {
 /// floating cities and RHIBs, the `DeepSeaGroup`'s members, the global and limbo groups' inside
 /// `DeepSeaBounds` (supply planes and drops), then the deep sea layer's cells (`ForEachGroup(5)`),
 /// each group's members in join order; unparented, not the manager or the portals. Then
-/// KillAllEntitiesAsync's players: an NPC is killed at once (TODO: a real player's 1000
-/// radiation and `CLIENT_ClearDeepSeaShoreData`).
+/// KillAllEntitiesAsync's players ([`clear_player`]).
 fn kill_list(world: &mut World) -> VecDeque<Entity> {
     use crate::entity::visibility::{DEEP_SEA_GROUP, GLOBAL_GROUP, LIMBO_GROUP, VisibilityGrid};
     let mut lists = world.get_resource::<Content>().map(|c| [&c.0[1], &c.0[2], &c.0[0]].into_iter().flatten().copied().collect::<Vec<_>>()).unwrap_or_default();
@@ -63,7 +62,7 @@ fn kill_list(world: &mut World) -> VecDeque<Entity> {
     let cells = world.get_resource::<VisibilityGrid>().map(|v| v.deep_sea_cells(groups.ids())).unwrap_or_default();
     let ents = |g: &[u32]| g.iter().flat_map(|&g| groups.members(g)).filter_map(|id| index.get(id).copied()).collect::<Vec<Entity>>();
     let (sea, globals, grid) = (ents(&[DEEP_SEA_GROUP]), ents(&[GLOBAL_GROUP, LIMBO_GROUP]), ents(&cells));
-    let inside = |w: &World, x: Entity| crate::entity::bounds::position(w, x).is_some_and(crate::deep_sea::is_inside_deep_sea);
+    let inside = crate::deep_sea::is_entity_inside_deep_sea;
     let mut all: Vec<Entity> = lists;
     let tagged = sea.into_iter().map(|x| (x, false)).chain(globals.into_iter().map(|x| (x, true))).chain(grid.into_iter().map(|x| (x, false)));
     for (x, check_inside) in tagged {
@@ -74,12 +73,29 @@ fn kill_list(world: &mut World) -> VecDeque<Entity> {
         }
     }
     let (players, others): (Vec<Entity>, Vec<Entity>) = all.into_iter().partition(|&x| is_player(world, x));
+    let manager = crate::deep_sea::instance(world);
     for p in players {
-        if world.get_entity(p).is_ok() && ctx::is(world, p, "NPCPlayer") {
-            crate::entity::kill::kill(world, p);
-        }
+        clear_player(world, manager, p);
     }
     others.into()
+}
+
+/// KillAllEntitiesAsync's player branch: a living NPC is killed; a real player is hurt for 1000
+/// Radiation and, still alive, told to clear its shore data.
+fn clear_player(world: &mut World, manager: Option<Entity>, p: Entity) {
+    if world.get_entity(p).is_err() || crate::combat::state::is_dead(world, p) {
+        return;
+    }
+    if ctx::is(world, p, "NPCPlayer") {
+        return crate::entity::kill::kill(world, p);
+    }
+    crate::combat::hurt_call::hurt_amount(world, p, 1000.0, crate::combat::damage::RADIATION, None, true);
+    if let Some(m) = manager
+        && world.get_entity(p).is_ok()
+        && !crate::combat::state::is_dead(world, p)
+    {
+        ctx::rpc_player(world, m, p, "CLIENT_ClearDeepSeaShoreData", ctx::Args::new());
+    }
 }
 
 /// Runs the coroutine to its next frame, or to its end.

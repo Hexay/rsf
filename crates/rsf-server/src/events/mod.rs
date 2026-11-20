@@ -109,6 +109,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     supply_drop::server_init(world, e);
     heli::server_init(world, e);
     cargo::server_init(world, e);
+    cargo::crane::server_init(world, e);
+    cargo::crane::container::server_init(world, e);
     ch47::server_init(world, e);
     bradley::server_init(world, e);
     f15::server_init(world, e);

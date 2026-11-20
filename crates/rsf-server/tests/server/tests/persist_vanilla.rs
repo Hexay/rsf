@@ -111,6 +111,11 @@ fn a_saved_cargo_ship_restores() {
         let mut s = first.world_mut().get_mut::<crate::events::cargo::CargoShip>(ship).unwrap();
         (s.dock_count, s.lifetime, s.loot_rounds_passed) = (1, 600.0, 2);
     }
+    let approach = |d: &crate::events::cargo::data::CargoData| d.harbors.iter().map(|h| h.approach_node).collect::<Vec<_>>();
+    let dumped = crate::events::cargo::data::CargoData::load(&Path::new(OUT).join("truth/26139947/cargo.json")).unwrap();
+    let data = first.world().resource::<crate::events::cargo::data::CargoData>();
+    assert!(data.approaches_calculated && !data.harbors.is_empty());
+    assert_eq!(approach(data), approach(&dumped), "CargoShip.CalculateHarborApproachNodes");
     let plane_path = "assets/prefabs/npc/cargo plane/cargo_plane.prefab";
     let plane = crate::events::spawn(first.world_mut(), plane_path, crate::math::Vec3::new(0.0, 0.0, 0.0)).expect("cargo plane");
     {

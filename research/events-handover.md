@@ -425,8 +425,29 @@ Docs:
     container UID 0 in vanilla's live save is unexplained.
   - Filtered regress 10/10 PASS (turret ×2, heli ×3, deepsea, halloween, woundsave, netvis,
     staletick).
-  - Next: the events queue (cargo cranes/harbor approach, CH47 SetLandingTarget/OnSpawnedHuman
-    (brain flag only), deep sea TODOs); turret RC (InitializeControl/StopControl, UpdateIdentifier).
+  - Second push: LootContainer.GenerateScrap (9/10 vectors; 1 known: bench uid reuse),
+    SupplyDrop.RemoveParachute (4/4), BradleyAPC.Initialize (1/1; destinations now zero until it
+    runs), CargoShip.CalculateHarborApproachNodes (computed over the physics scene, asserted equal
+    to the dump in `a_saved_cargo_ship_restores`), DeepSeaManager.IsInsideDeepSea(entity), and
+    KillAllEntitiesAsync's real-player branch (1000 Radiation, `CLIENT_ClearDeepSeaShoreData`).
+    Server vectors 99 pass / 15 known (local binary, cwd = worktree root).
+  - Third push: **harbor cranes** (`events/cargo/crane/`: HarborCraneContainerPickup state machine,
+    CargoShipContainer; StartHarborApproach replenish + ClearAllHarborEntitiesOnShip,
+    OnArrivedAtHarbor's AssignDestination loop). Data = truth `cranes.json` (tools/truth
+    `CraneDump.cs`, staged at out/truth-stage/events1/cranes.json); a crane it doesn't list stays
+    inert (old behaviour). Capture out/ev1/cap-cargo-crane (data/scenarios/cargo-crane.txt, 21000
+    frames) with `RSF_WORLD_TRUTH=out/ev1/truth RSF_CARGO_WORLD=…/server.log
+    cargoship_matches_vanilla`: 12442/12944, every crane line exact; the 502 left are parented
+    containers' rotation ulps (tiny x/z components, some w) — Unity's world rotation through the
+    ship vs our `world_rotation` chain. Event checks drop types older captures predate
+    (`NEWER_TYPES`); dump tokens `toParent`/`parent` compare as labels.
+  - Crane vectors (data/vectors/server/cargo-crane, 49): SetTargeted/ToggleHurtCollider pass; the
+    rest skip on unsettable prefab fields (LockTime, MaxMoveDistance, MaxContainerStackSize: watch
+    Fields onto CraneData next) or no invoker (AssignDestination, Start/OnArrivedAtHarbor).
+  - Next: container rotation ulps, crane watch Fields, a `cargo_crane_matches_vanilla` case once
+    cranes.json is installed; CH47 OnSpawnedHuman, deep sea TODOs, turret RC.
+  - Local vectors after the porttags1 merge: BaseCombatEntity.DoRepair server-repair#15/#17 fail
+    (buildingBlock.model vanilla missing / ours 15) — master dropped them from known.txt; not mine.
 
 ## World checks
 
@@ -454,7 +475,9 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
 
 ## Install at merge
 
-- fix-events1: no truth/physics install. Rebuild shared tap bins (ProbeArm binds nested types).
+- fix-events1: install out/truth-stage/events1/cranes.json into out/truth/26139947 (or rerun
+  `task truth`: CraneDump is registered). Rebuild shared tap bins (ProbeArm binds nested types;
+  ScenarioCargo Crane/Container tokens).
 
 - fix-events43: none of its own (fix-events42's and fix-events41's below still apply).
 

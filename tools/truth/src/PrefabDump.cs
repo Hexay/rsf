@@ -62,6 +62,12 @@ namespace Rsf.Truth
                     list.Add(d);
                     continue;
                 }
+                // a path whose loaded object is another prefab's (2module_car_spawned spawns as car_chassis_2module)
+                if (ent.prefabID != e.Value || go.name != System.IO.Path.GetFileNameWithoutExtension(e.Key))
+                {
+                    d["loadedPrefabID"] = ent.prefabID;
+                    d["loadedName"] = go.name;
+                }
                 d["type"] = ent.GetType().Name;
                 d["typeChain"] = Chain(ent.GetType());
                 // BaseEntity's own fields stop the walk (Ser.Stops); the prefab's baked flags matter

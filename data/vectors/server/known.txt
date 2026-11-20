@@ -2,6 +2,8 @@
 # them as KNOWN; they still count as fails for `porttags select --vectors`). research/harness-handover.md.
 AutoTurret.IdleTick server-turrets#1 # targetAimDir 2 ulps off with the recorded transform.rotation held (w < 0); forward/LookRotation/AngleAxis chain (math/unity/native.rs) not traced
 BaseCombatEntity.DoRepair server-repair#2 # scenario: `rsf.call fd SetGrade Stone` skips UpdateSkin, so vanilla's live model stays the twig 0; loading the save (ours, and vanilla's Load(fromDisk)) recomputes 15
+BaseCombatEntity.DoRepair server-repair#15 # as #2
+BaseCombatEntity.DoRepair server-repair#17 # as #2
 BaseCombatEntity.DoRepair server-repair#19 # as #2
 BaseNetworkableEx.IsValid sentry-target#6231 # the map's sentry 1036 (not IsValid): vanilla's live save has no container UID (open: ContainerIOEntity gives one), and rcEntity.password is the pooled RCEntity's residue
 BaseNetworkableEx.IsValid sentry-target#6232 # as #6231
@@ -15,5 +17,7 @@ BaseVehicle.IsMoving server-vehicles-base#252587 # as #252586
 BaseVehicle.OnlyOwnerAccessible server-vehicles-base#777 # save round-trip, not the call: RidableHorse.EquipmentUpdate (storage capacity = equipment's additionalInventorySlots) not ported, ours keeps 48
 BaseVehicle.OnlyOwnerAccessible server-vehicles-base#780 # as #777
 CargoPlane.Initialize cap-airdrop#0 # the bench's ServerInit already ran Initialize, so the call sees its dropPosition (not recorded) instead of zero and skips RandomDropPosition
-CargoPlane.Initialize cap-airdrop#1 # as #0
+CargoPlane.Initialize cap-airdrop#46 # as #0
+LootContainer.GenerateScrap cap-airdrop#2 # a pre item's heldEntity 3637 is no recorded node, so the bench's uid counter hands it out again; vanilla's skipped it (scrap 3638)
 CargoShip.get_HasFinishedDocking cap-cargoship#123 # the bench's ServerInit seats the hull on the water line (y -0.346); vanilla's live ship was recorded at y 0 (the returned bool matches)
+CargoShip.ClearAllHarborEntitiesOnShip cap-cargo-crane#3 # as cap-cargoship#123: the bench's ServerInit re-seats the recorded ship (pos.y, rot ulps); the clear itself is the cargo-crane world check's
