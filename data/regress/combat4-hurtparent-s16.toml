@@ -127,7 +127,6 @@ absent = [
     "rpc onprojectilericochet missing spawn 2module_camper @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reqtakeall missing update @ weaponrack_wide.deployed: -",
     "rpc serverhangup missing spawn lock.code.a.pilot @ telephone.deployed: -",
-    "rpc sv_drink extra spawn mortarpattern @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
@@ -141,6 +140,7 @@ absent = [
     "ConsoleCommand extra destroy chicken @ -: -",
     "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd extra destroy chicken @ -: -",
+    "rpc sv_drink extra destroy door.double.hinged.bardoors @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -163,11 +163,12 @@ causes = [
     "rpc rpc_reqforceswapseat missing rpc client_setjustattacked @ player: -",
     "rpc server_requestdata extra rpc client_receiveadditionaldata @ timer: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
-    "rpc sv_drink extra destroy door.double.hinged.bardoors @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+    "rpc sv_drink extra spawn mortarpattern @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "rpc sv_requestfile extra update @ cow: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 accepted = [
     "window uid sequence now vanilla (s16: first drop 34364 as vanilla, master 34628): id-order-dependent moves; s16 draws identical (randdiff), SteeringWheel deploy now fails IsVisible; s30 a calf destroy missing — let through: differ 99>87",
     "PickupEat/CanInteract changes expose a chicken destroy cause; differ 99->79 — let through: cause back: ConsoleCommand extra destroy chicken @ -: -",
     "ids equal vanilla's: corpses pair by id, exposing the same-tick death order of two players on the helicopter (hurt trigger) that content pairing hid — let through: state≠ 344>264",
+    "gf33 frame-early pins: same sv_drink action, ours' extras now a strict subset of master's (bardoors destroy/spawn pair gone), so the absent cause string matches the shorter list; differ 23 = master — let through: cause back: rpc sv_drink extra spawn mortarpattern @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
 ]
