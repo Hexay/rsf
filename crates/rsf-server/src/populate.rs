@@ -45,6 +45,8 @@ const SIMULATED: &[&str] = &[
     "LootContainer",
     "JunkPile",
     "MetalDetectorSource",
+    "BaseVehicle",
+    "HalloweenDungeon",
 ];
 
 /// Entity types a population spawns only on ours' own ticks: a recorded world (`rsf.pins`) has its

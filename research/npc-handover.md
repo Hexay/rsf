@@ -843,6 +843,30 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   (clocks-s5 385 state≠ as before).
 - Not on the id stream: DiveSiteBuoy.ServerInit's UpdateMovement (buoy y to the wave surface;
   ours keeps the prefab's -513 m local offset).
+- Vehicles: BaseVehicle in populate SIMULATED (1025–2585). ModularCar.SpawnPreassignedModules
+  ported (`vehicle/modular_preset.rs`: preset roll, per-socket item + health, module entity at the
+  socket, then the DecayTick draw); presets from truth vehiclemodules.json `presets` (staged:
+  out/truth-stage/npc55/vehiclemodules.json, `RSF_VEHICLEMODULES_JSON`). 1025–2603.
+- 2599+ is a position divergence, not the presets: from 2556 (pedalbike) every vehicle sits
+  elsewhere. Draw counts per SubFill call (scratchpad steps.py: s0→s1 xorshift steps vs ours'
+  pinned draws) match vanilla for calls 62–71, and PedalBikes_World's base map matches vanilla
+  row for row (truth `RSF_TRUTH_BASEMAPS=1` → spawns.json `baseMapRows`/`baseMapCols`; ours
+  `LOG=basemap=debug`). Ours takes the 3rd sample at node 115,97 (-48.3,-117.3); the first two hit
+  placement layer 16 at y≈16.0. Vanilla's bike is at node 141,94, so vanilla rejected that
+  sample too. Suspect: the layer-16 collider (road?) or the RadiusCheck (layers 17/21, 5 m)
+  against entities this fill spawned (ours checks the fill-start Physics clone). Next: name the
+  layer-16 hit, then a botfarm repro probe of a spawn at -48.3,-117.3.
+- Portal dungeon (`spawn_group/dungeon_fresh.rs`, HalloweenDungeon in SIMULATED): ServerInit's
+  timeAlive draw → TryFindFreeNetworkGroup (`VisibilityGrid::dungeon_cells`) → minedungeon at
+  (-292,1025,-292) as vanilla → seed draw → generate (cells, cell groups awake, colliders, the
+  `SpawnGroups::dungeons` record so InitSpawnGroups runs at +1 s) → exit portal at the entrance
+  cell's exitPointHack (matches vanilla's -292,1025,-328) → cells' nested entities
+  (hobobarrel_static_alwayson). `children::spawn_for` skips both types. The barrels sit in other
+  cells than vanilla's because the seed comes from the misaligned stream above. Truth:
+  SpawnGroupDump cell `entities`/`exitPoint`, dungeon `prefab`/`exitPortalPrefab`/`cellPrefabs`
+  (staged out/truth-stage/npc55b/spawngroups.1000.12345.json). TODO: mapOffset, portal links,
+  Update lifetime, CheckBlocked.
+- HAB.Population (HotAirBalloon) is still skipped (not in SIMULATED); vanilla runs it.
 
 ## fix-npc54 (not gated; ungated push; base fix-npc53, origin/master 881f30de merged)
 

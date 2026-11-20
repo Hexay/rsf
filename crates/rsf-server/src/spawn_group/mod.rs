@@ -13,6 +13,7 @@ pub mod boat_ai;
 mod chatter;
 mod data;
 pub mod dungeon_cells;
+pub mod dungeon_fresh;
 pub mod dungeon_grid;
 mod invokes;
 pub mod junk;
@@ -121,6 +122,7 @@ pub fn load(world: &mut World) {
     let live = d.groups.into_iter().map(Live::new).collect();
     world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, dungeons: d.dungeons, individuals, boats: d.boats });
     world.insert_resource(Tickers(d.tickers));
+    dungeon_fresh::load(world, &json);
 }
 
 /// The start list's scene invokes (`determinism::start`): `(type, method, place, action)`.
