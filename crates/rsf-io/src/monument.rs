@@ -1,6 +1,6 @@
 //! Monument puzzle IO: CardReader, PressButton, DummySwitch, ItemBasedFlowRestrictor (fuse box),
-//! OilSwitchBroadcast, PowergridIOAccessPoint, MicrophoneStandIOEntity. Effects, item drops and
-//! the oil receivers' broadcast are the host's.
+//! OilSwitchBroadcast (receivers: `crate::oil`), PowergridIOAccessPoint, MicrophoneStandIOEntity.
+//! Effects and item drops are the host's.
 
 use crate::base::{self, mark_dirty, mark_dirty_force_update_outputs};
 use crate::graph::{Io, ON, RESERVED1, RESERVED3, RESERVED8, Send};
@@ -203,7 +203,7 @@ pub fn restrictor_on_item_added_or_removed(io: &mut Io, id: u64, has: bool) {
     })
 }
 
-/// port: OilSwitchBroadcast.GetHasPower — the receivers' broadcast and clan score are the host's.
+/// port: OilSwitchBroadcast.GetHasPower — clan score and analytics are not ported.
 pub fn oil_get_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) -> bool {
     traced(io, "OilSwitchBroadcast.GetHasPower", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
         let has = base::get_has_power(io, id, amount, slot);
@@ -213,6 +213,9 @@ pub fn oil_get_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) -> bool {
             swap_remove(&mut io.world.oil_active, id);
         } else if has && !active {
             io.world.oil_active.push(id);
+        }
+        if changed {
+            crate::oil::broadcast(io);
         }
         if changed && has {
             let len = 1200.0 + io.world.oil_production_start_delay;
