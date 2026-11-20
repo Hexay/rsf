@@ -124,7 +124,7 @@ namespace Rsf.Tap
                 var targets = methods.Select(m => (spec.Fn, m)).ToList();
                 // an abstract base (FSMSlowTransitionBase.EvaluateAtInterval) still names its overrides
                 if (spec.Overrides && type != null) targets.AddRange(ProbeTargets.Overrides(type, declared));
-                var budget = new Budget { Cap = spec.Cap };
+                var budget = new Budget { Cap = spec.Cap, Last = spec.Changes ? new Dictionary<ulong, string>() : null };
                 var vector = VectorSpec.Bind(spec);
                 foreach (var (fn, m) in targets)
                 {

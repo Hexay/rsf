@@ -8,7 +8,7 @@ it predates most ports).
 
 ## Install at merge
 
-fix-vehicles50 (flares): none. fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
+fix-vehicles51 (GetSpeed pin): none (the tap mod rebuilds at each tap-run boot). fix-vehicles50 (flares): none. fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
 
 fix-vehicles47 (vendor): `out/truth-stage/vehicles47/conversations.json` and
 `out/truth-stage/vehicles47/vehiclespawners.json` → `out/truth/26139947/` (ConversationDump,
@@ -130,6 +130,16 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles51 GetSpeed pin (2026-11-20; `vehicle/track_pins.rs` SpeedPins, tools/replay `vehicle_speeds.rs`):
+  - Default probe (data/probes.toml): `GroundVehicle.GetSpeed` `within` `BaseVehicle.VehicleFixedUpdate`
+    with the new tap key `changes = true` (writes a ret only when it differs from that entity's last;
+    cleared at every rsf.mark). The replay holds the last value per uid → `vehicle_tracks[].speeds`;
+    `hurt::speed` reads it, else the track velocity.
+  - Size: every step was 49 KB/s (21% of probe.jsonl, 27 vehicles); change-only is 8 KB/s (r3: 161 KB
+    of 4.1 MB over 20 s).
+  - Checked: repro car-shove r4 reads vanilla's jitter (31812: pinned -0.11..0.07 vs track
+    0.003..0.009). A/B with no speeds is state-equal in r3/r4: neither window shoves a player.
+    deaths2-carrepel-s31's capture predates the probe, so the pin only helps new captures.
 - vehicles50 flares (2026-11-20; `vehicle/engine/heli_flares.rs`, `loot/add_item.rs`):
   - Ported: HelicopterFlares (RefillFlares, OnItemAddedOrRemoved as a per-frame uid poll, Load,
     FindFlareAmmo, CanBeLooted, `HasFlares` network-only sync var 0), PlayerHelicopterWithFlares

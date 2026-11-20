@@ -9,6 +9,7 @@ use bevy_ecs::prelude::*;
 use rsf_ai::math::V3;
 
 use super::data::Zone;
+use super::dump::core_mut;
 use super::{Kind, Live, TICK_MOVEMENT};
 use crate::entity::Transform;
 use crate::entity::invoke_handler::{cancel_invoke, invoke_randomized};
@@ -62,13 +63,6 @@ pub fn zone_sleeping_at(world: &World, p: V3) -> bool {
     world.get_resource::<ZoneSleep>().is_some_and(|s| s.0.iter().any(|w| w.zone == zone && w.sleeping))
 }
 
-fn core(kind: &mut Kind) -> &mut rsf_npc::brain::Core {
-    match kind {
-        Kind::Scientist(b) => &mut b.core,
-        Kind::Scarecrow(b) => &mut b.core,
-    }
-}
-
 /// port: AIInformationZone.RegisterSleepableEntity — from `InitializeAI`, the zone holding the
 /// brain (`GetForPoint`, no fallback); a sleeping zone sleeps it at once.
 #[crate::probe::hit]
@@ -93,7 +87,7 @@ pub(super) fn register(kind: &mut Kind, h: &mut Live) {
 /// port: BaseAIBrain.SleepAI (IAISleepable)
 #[crate::probe::hit]
 fn sleep_ai(kind: &mut Kind, h: &mut Live, stop_movement: bool) {
-    let c = core(kind);
+    let c = core_mut(kind);
     if c.sleeping {
         return;
     }
@@ -110,7 +104,7 @@ fn sleep_ai(kind: &mut Kind, h: &mut Live, stop_movement: bool) {
 /// port: BaseAIBrain.WakeAI (IAISleepable)
 #[crate::probe::hit]
 fn wake_ai(kind: &mut Kind, h: &mut Live) {
-    let c = core(kind);
+    let c = core_mut(kind);
     if !c.sleeping {
         return;
     }

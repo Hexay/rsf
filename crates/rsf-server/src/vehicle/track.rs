@@ -50,13 +50,12 @@ pub struct TrackPin {
     /// Its last pose lands within `REST_QUIET` of the end save (tools/replay `vehicle_tracks`).
     #[serde(default)]
     pub moving_at_save: bool,
+    /// Its `GetSpeed` per fixed step (`track_pins::SpeedPins`).
+    #[serde(default)]
+    pub speeds: VecDeque<(f64, f32)>,
 }
 
-/// A Ballista's riderless gun `RotateBallista` runs: vanilla's (`ballista::tick_pins`).
-#[derive(Component, Debug, Clone, Default)]
-pub struct GunTicks(pub VecDeque<(f64, u32)>);
-
-pub use super::track_pins::{UpdatePins, due_updates};
+pub use super::track_pins::{GunTicks, UpdatePins, due_updates};
 
 fn claim(world: &mut World, e: Entity, k: TrackPin) {
     // A fresh body's first pose moves it from its spawn: that fall is its first velocity.
@@ -69,6 +68,9 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     }
     if !k.gun_ticks.is_empty() {
         ent.insert(GunTicks(k.gun_ticks));
+    }
+    if !k.speeds.is_empty() {
+        ent.insert(super::track_pins::SpeedPins(k.speeds));
     }
     if !k.impacts.is_empty() {
         ent.insert(crate::item_physics::effects::PinnedImpacts(k.impacts));
