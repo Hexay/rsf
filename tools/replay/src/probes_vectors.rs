@@ -134,6 +134,10 @@ fn part_types(fields: &[&Field], this_ty: &str) -> (BTreeSet<String>, BTreeSet<S
     (types, edges)
 }
 
+/// Non-entity types an entity node reaches by a property path (`HumanNPC.Brain.Senses`); their
+/// written fields go to `state` under it (a node without the path records null).
+const HELD: &[(&str, &str)] = &[("AIBrainSenses", "Brain.Senses")];
+
 /// Entity-holding fields go to `state` even when a Save reads them (a Save may read one only for
 /// the network message, e.g. AutoTurret.target), unless the exclude file says the save rebuilds it.
 /// Fields of [`part_types`] count as entity fields; so do the closure's write-only fields of
@@ -148,8 +152,13 @@ fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
         fields.iter().filter(|f| f.entity).map(|f| owner(&f.key)).chain(fields.iter().filter(|f| f.edge && f.item.is_none()).map(|f| f.ty.as_str())).collect();
     for w in p.methods.iter().flat_map(|m| m.writes.iter()).filter(|w| !read.contains(w.as_str()) && !Excludes::any(&ex.all, w)) {
         let (ty, name) = w.split_once("::").unwrap_or(("", w));
-        if (parts.contains(&type_name(ty)) || entity_types.contains(ty)) && !Excludes::any(&ex.state, w) {
+        if Excludes::any(&ex.state, w) {
+            continue;
+        }
+        if parts.contains(&type_name(ty)) || entity_types.contains(ty) {
             k.state.insert(name.to_owned());
+        } else if let Some((_, path)) = HELD.iter().find(|h| h.0 == ty) {
+            k.state.insert(format!("{path}.{name}"));
         }
     }
     for f in &fields {
