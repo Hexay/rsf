@@ -84,3 +84,37 @@ fn animals_pin_start_track_leaves_montages_and_bites() {
     let bites: Vec<(f64, u64, u64, f32)> = a.bites.iter().map(|b| (b.t, b.attacker, b.target, b.damage)).collect();
     assert_eq!(bites, vec![(3.0, 10, 0, 35.0), (4.0, 10, 11, 35.0)]);
 }
+
+fn effect(t: f64, name_id: u32) -> Pkt {
+    let fx = rsf_proto::generated::global::EffectData { pooledstringid: name_id, ..Default::default() };
+    pkt(t, Packet::Effect(Box::new(rsf_net::Effect(fx))))
+}
+
+#[test]
+fn a_god_players_hit_in_an_explosions_frame_is_no_bite() {
+    let packets = vec![
+        ent(1.0, 10, BEAR, 0.0),
+        rpc(7.0, 10, 100, Vec::new()),
+        rpc(7.5, OWN, 103, Vec::new()),
+        rpc(12.0, 10, 100, Vec::new()),
+        effect(12.48, 104),
+        rpc(12.5, OWN, 103, Vec::new()),
+    ];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(OWN), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let names = Names::from_pairs([
+        (BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned()),
+        (100, "cl_playmontagedelayed".to_owned()),
+        (103, "takedamagehit".to_owned()),
+        (104, "assets/content/effects/explosions/explosion landmine.prefab".to_owned()),
+    ]);
+    let a = animals(&plan, &life, &names);
+    let bites: Vec<(f64, u64)> = a.bites.iter().map(|b| (b.t, b.attacker)).collect();
+    assert_eq!(bites, vec![(2.5, 10)]);
+}
+
