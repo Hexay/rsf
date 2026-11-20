@@ -40,3 +40,23 @@ pub fn load(world: &mut World) {
         Err(e) => tracing::warn!("{}: {e}", path.display()),
     }
 }
+
+/// An item's `ItemModAnimalEquipment` (items.json); its protections are not modelled.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct AnimalEquipment {
+    /// `WearableFlag` (0: none).
+    pub wearable_flag: i32,
+    pub hide_hair: bool,
+    pub additional_inventory_slots: i32,
+    pub speed_modifier: f32,
+}
+
+pub fn parse_equipment(components: &[serde_json::Map<String, Value>]) -> Option<AnimalEquipment> {
+    let c = components.iter().find(|c| c.get("$type").and_then(Value::as_str) == Some("ItemModAnimalEquipment"))?;
+    Some(AnimalEquipment {
+        wearable_flag: c.get("WearableFlag").and_then(Value::as_str).and_then(crate::base::flags::named).unwrap_or(0),
+        hide_hair: c.get("hideHair").and_then(Value::as_bool).unwrap_or(false),
+        additional_inventory_slots: c.get("additionalInventorySlots").and_then(Value::as_i64).unwrap_or(0) as i32,
+        speed_modifier: c.get("speedModifier").and_then(Value::as_f64).unwrap_or(0.0) as f32,
+    })
+}
