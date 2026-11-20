@@ -188,10 +188,16 @@ impl Run {
 
     fn dump(&self) -> State {
         let w = self.h.sim.world();
-        let io = &w.resource::<IoState>().io;
         let mut out = State::new();
+        let io = w.get_resource::<IoState>().map(|s| &s.io);
         for (tag, &e) in &self.tags {
             let Some(id) = w.get::<Networkable>(e).map(|n| n.id.0) else { continue };
+            // NPC sentries are IOEntities without inputs: no rsf-io node, energy 0
+            if crate::deployable::ctx::is(w, e, "NPCAutoTurret") {
+                out.insert(tag.clone(), ("NPCAutoTurret".into(), 0, crate::deployable::ctx::flags(w, e), 0f32.to_bits()));
+                continue;
+            }
+            let Some(io) = io else { continue };
             // a door's node is only a target (no IOEntity: vanilla's dump skips it)
             let Some(n) = io.nodes.get(&id).filter(|n| n.ty != "Door") else { continue };
             let charge = match &n.kind {

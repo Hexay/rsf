@@ -36,7 +36,9 @@ impl Default for Attached {
     }
 }
 
-/// The attached gun, alive, with its fields and magazine.
+/// port: AutoTurret.TryGetAttachedWeapon — the attached gun (a `BaseProjectile`), alive, with
+/// its fields and magazine.
+#[crate::probe::hit(vector = super::vector::try_get_attached_weapon)]
 pub fn gun(world: &World, b: &Brain) -> Option<(Entity, WeaponFields, Magazine)> {
     let w = b.weapon.weapon.filter(|&w| world.get_entity(w).is_ok())?;
     Some((w, weapon_fields(world, w)?, *world.get::<Magazine>(w)?))

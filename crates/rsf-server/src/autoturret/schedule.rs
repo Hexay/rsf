@@ -166,13 +166,39 @@ fn run_scheduled_tick(world: &mut World, e: Entity) {
         }
         if !scan::is_online(w, e) {
             b.aim_dir = rsf_physics::Vec3::UP;
-        } else if scan::has_target(w, b) {
-            super::tick::target_tick(w, e, b);
-        } else {
-            aim::idle_tick(w, e, b, now - b.last_tick_time);
+        } else if !super::is_being_controlled(b) {
+            if scan::has_target(w, b) {
+                super::tick::target_tick(w, e, b);
+            } else {
+                aim::idle_tick(w, e, b, now - b.last_tick_time);
+            }
         }
         b.last_tick_time = now;
     });
+}
+
+/// port: AutoTurret.UpdateAutoTurretScanQueue.RunJob (`ShouldAdd`: `IsValid`)
+#[crate::probe::hit]
+fn scan_job(world: &mut World, entity: Entity) {
+    if crate::entity::is_valid(world, Some(entity)) {
+        with_brain(world, entity, |w, b| scan::target_scan(w, entity, b));
+    }
+}
+
+/// port: AutoTurret.UpdateAutoTurretAmmoQueue.RunJob (`ShouldAdd`: `IsValid`)
+#[crate::probe::hit]
+fn ammo_job(world: &mut World, entity: Entity) {
+    if crate::entity::is_valid(world, Some(entity)) {
+        weapon::update_total_ammo(world, entity);
+    }
+}
+
+/// port: AutoTurret.UpdateAutoTurretTick.RunJob (`ShouldAdd`: `IsValid`)
+#[crate::probe::hit]
+fn tick_job(world: &mut World, entity: Entity) {
+    if crate::entity::is_valid(world, Some(entity)) {
+        run_scheduled_tick(world, entity);
+    }
 }
 
 /// `ServerMgr.Update`'s turret queues: every scan, the ammo jobs, the scheduled ticks; then,
@@ -188,13 +214,13 @@ pub fn update(world: &mut World) {
         }
     }
     for e in scans {
-        with_brain(world, e, |w, b| scan::target_scan(w, e, b));
+        scan_job(world, e);
     }
     for e in ammo {
-        weapon::update_total_ammo(world, e);
+        ammo_job(world, e);
     }
     for e in ticks {
-        run_scheduled_tick(world, e);
+        tick_job(world, e);
     }
     if !world.contains_resource::<InvokeHandler>() {
         run_own_invokes(world);

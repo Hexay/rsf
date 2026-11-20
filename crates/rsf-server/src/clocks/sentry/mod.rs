@@ -1,10 +1,11 @@
 //! `NPCAutoTurret` targeting (bandit camp, outpost and barge sentries): `TargetScan` every frame,
 //! `UpdateFacingToTarget`, and `TargetTick` on the turret's 0.2 s `RunScheduledTick` grid,
 //! phased from vanilla's recorded idle ticks (the tap records no target ticks). Runs with the
-//! idle sweep (`clocks::turret`) on replays only. See docs/server/TURRETS.md.
+//! idle sweep (`clocks::turret`) on replays only; live sentries are `autoturret`'s brains, which
+//! share `fire` and `geom`. See docs/server/TURRETS.md.
 
-mod fire;
-mod geom;
+pub(crate) mod fire;
+pub(crate) mod geom;
 pub mod scan;
 
 use std::collections::HashMap;

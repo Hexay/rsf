@@ -45,6 +45,15 @@ pub fn run_effect(world: &mut World, id: u64, field: &str) {
     }
 }
 
+/// port: AutoTurret.ServerInit_Interference — no `AddNearbyTurrets` while a save loads
+/// (`PostServerLoad_Interference` runs it then).
+#[crate::probe::hit(vector = super::turret_vector::server_init_interference)]
+pub fn server_init_interference(world: &mut World, id: u64) {
+    if !world.contains_resource::<crate::stability::LoadingSave>() {
+        add_nearby_turrets(world, id);
+    }
+}
+
 /// port: AutoTurret.AddNearbyTurrets — the turret nodes within the interference radius, by
 /// position (spawned deployables have no colliders for `Vis.Entities`), in net id order.
 #[crate::probe::hit]
@@ -64,8 +73,10 @@ pub fn add_nearby_turrets(world: &mut World, id: u64) {
     with_io(world, |io| rsf_io::turret::add_nearby_turrets(io, id, &found));
 }
 
-pub fn is_authed(world: &World, e: Entity, user: u64) -> bool {
-    world.get::<TurretAuth>(e).is_some_and(|a| a.0.contains(&user))
+/// port: AutoTurret.IsAuthed(UInt64)
+#[crate::probe::hit]
+pub fn is_authed(world: &World, e: Entity, id: u64) -> bool {
+    world.get::<TurretAuth>(e).is_some_and(|a| a.0.contains(&id))
 }
 
 /// port: AutoTurret.Load (+ Load_Interference) — the authorized list, `PowerOrder` (raising
@@ -92,6 +103,10 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
     if let Some(b) = crate::autoturret::brain(world, e) {
         msg.autoturret.get_or_insert_with(fresh).aim_dir = Vector3 { x: b.aim_dir.x, y: b.aim_dir.y, z: b.aim_dir.z };
     }
+    // rcEntity on disk: a loaded record's passes through; no RC identifier is ported (`rcIdentifier` "")
+    if info.for_disk && msg.rc_entity.is_none() && crate::deployable::ctx::is(world, e, "AutoTurret") {
+        msg.rc_entity = Some(Box::new(RCEntity { identifier: Some(String::new()), password: Some(String::new()), ..Default::default() }));
+    }
     let Some(a) = world.get::<TurretAuth>(e) else { return };
     let t = msg.autoturret.get_or_insert_with(fresh);
     let uid = crate::base::viewer_userid(world, info.for_connection);
@@ -106,9 +121,5 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
     {
         t.power_order = k.power_order;
         t.interference_list = k.interfering.iter().map(|&n| rsf_proto::generated::global::NetworkableId(n)).collect();
-    }
-    // rcEntity on disk: a loaded record's passes through; no RC identifier is ported (`rcIdentifier` "")
-    if info.for_disk && msg.rc_entity.is_none() {
-        msg.rc_entity = Some(Box::new(RCEntity { identifier: Some(String::new()), password: Some(String::new()), ..Default::default() }));
     }
 }

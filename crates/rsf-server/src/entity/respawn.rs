@@ -232,6 +232,7 @@ pub fn start_sleeping(world: &mut World, e: Entity) {
         return;
     };
     p.set(flags::SLEEPING, true);
+    super::sleep_time::on_start_sleeping(world, e);
     super::server_fall::set_server_fall(world, e, true);
     if let Some(mut inv) = world.get_mut::<super::inventory::PlayerInventory>(e) {
         inv.next_update = None;

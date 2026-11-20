@@ -80,6 +80,10 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     }
     build_nodes(world, v)?;
     for n in &v.pre.nodes {
+        // a non-entity `this` (a work queue) with nothing recorded: nothing to build
+        if n.id.is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
+            continue;
+        }
         let e = n.id.and_then(|id| entity(world, id)).ok_or_else(|| format!("node {} not built", n.ty))?;
         for (k, val) in &n.v {
             if !val.is_null() && !SPAWN_KEYS.contains(&k.as_str()) && !cfg.excludes.field_excluded(k) {

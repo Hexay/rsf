@@ -5,3 +5,12 @@ BaseCombatEntity.DoRepair server-repair#2 # scenario: `rsf.call fd SetGrade Ston
 BaseCombatEntity.DoRepair server-repair#15 # as #2
 BaseCombatEntity.DoRepair server-repair#17 # as #2
 BaseCombatEntity.DoRepair server-repair#19 # as #2
+BaseNetworkableEx.IsValid sentry-target#6231 # the map's sentry 1036 (not IsValid): vanilla's live save has no container UID (open: ContainerIOEntity gives one), and rcEntity.password is the pooled RCEntity's residue
+BaseNetworkableEx.IsValid sentry-target#6232 # as #6231
+BaseNetworkableEx.IsValid sentry-target#6233 # as #6231
+BaseNetworkableEx.IsValid cap-turret-target#6231 # as sentry-target#6231
+BaseNetworkableEx.IsValid cap-turret-target#6232 # as sentry-target#6231
+BaseNetworkableEx.IsValid cap-turret-target#6233 # as sentry-target#6231
+CargoPlane.Initialize cap-airdrop#0 # the bench's ServerInit already ran Initialize, so the call sees its dropPosition (not recorded) instead of zero and skips RandomDropPosition
+CargoPlane.Initialize cap-airdrop#1 # as #0
+CargoShip.get_HasFinishedDocking cap-cargoship#123 # the bench's ServerInit seats the hull on the water line (y -0.346); vanilla's live ship was recorded at y 0 (the returned bool matches)

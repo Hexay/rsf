@@ -32,6 +32,7 @@ pub mod neon;
 mod plugin_hooks;
 pub mod tesla;
 pub mod turret;
+mod turret_vector;
 mod wheel;
 pub mod wire;
 mod wire_check;

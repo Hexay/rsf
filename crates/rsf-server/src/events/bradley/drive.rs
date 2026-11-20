@@ -60,7 +60,7 @@ fn step(world: &mut World, e: Entity, b: &mut Bradley, pinned: bool) {
 #[crate::probe::hit]
 fn set_target(world: &World, b: &mut Bradley) {
     let now = time(world);
-    b.main_gun_target = b.targets.first().filter(|t| world.get_entity(t.entity).is_ok() && super::targets::is_visible(t, now)).map(|t| t.entity);
+    b.main_gun_target = b.targets.first().filter(|t| super::targets::is_valid(world, t) && super::targets::is_visible(t, now)).map(|t| t.entity);
 }
 
 /// port: BradleyAPC.DoSimpleAI
