@@ -59,9 +59,17 @@ fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
   rate stays 0). Also: `liquid::remove_item` zeroes the amount (Item.Remove); `graph::World`
   defaults are vanilla's convars (OilProductionStartDelay was 0 on our server, so the rig timers ran
   1200 s instead of 2100 and oil pumps skipped the warm-up).
-  Gotcha: a catcher restored from a live snapshot (replay window) skips ServerInit's
-  AddResource(1): creating that item took a uid and shifted every later id (herd2-puppetpose
-  probes≠ 1, state≠ 272). A real save load still runs it, as vanilla does.
+  Gotcha: every restored catcher skips ServerInit's AddResource(1). SaveRestore runs Spawn then
+  Load, so the saved inventory and flags win (statediff `a_loaded_window_saved_at_once_is_identical`
+  on siege-wire-s1); creating the item on a live snapshot also shifted ids (herd2-puppetpose).
+  TODO: a disk load's AddResource still takes a uid in vanilla (ReturnUID is a no-op); not burnt.
+  Push checks include `cargo test -p replay --bin replay statediff`.
+- Queue3 (c1d0e6c5..): GetLiquidItem/HasLiquidItem/GetLiquidCount accessors; IOEntity.Spawn,
+  get_CrudeItem, ContainerIOEntity.DoServerDestroy tagged. Next: ElevatorStatic Save/Load/
+  PostServerLoad (ours: `elevator::is` excludes statics, so a loaded save's shafts get no
+  Elevator/StaticFloors and never move; Save omits floor/spawnedLift/floorList/floorDisplay on
+  the wire too). Plan: live snapshot → shaft from the saved top's floorList; disk load →
+  Invoke(UpdateFloorPositions, 1 s) via a shared `statics::update_floor_positions(top)`.
   Open: a fresh io-kinetic capture fails Sprinkler.DoSplash #2872 (vanilla moved
   DynamicObjectsTrigger.transform.position; not modelled); the checked-in DoSplash is unchanged.
 - Pending (rustframework-3): a fresh electricity capture fails 12 checked-in checks (callee RNG
