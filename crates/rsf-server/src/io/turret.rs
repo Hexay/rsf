@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
-use rsf_proto::generated::protobuf::{AutoTurret as ProtoTurret, Entity as ProtoEntity, PlayerNameID, RCEntity};
+use rsf_proto::generated::protobuf::{AutoTurret as ProtoTurret, Entity as ProtoEntity, RCEntity};
 use rsf_proto::generated::unityengine::Vector3;
 
 use super::{IoState, with_io};
@@ -111,7 +111,7 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
     let t = msg.autoturret.get_or_insert_with(fresh);
     let uid = crate::base::viewer_userid(world, info.for_connection);
     t.users = if info.for_disk || a.0.contains(&uid) {
-        a.0.iter().map(|&userid| PlayerNameID { username: None, userid }).collect()
+        crate::privilege::save::pooled_name_ids(world, a.0.iter().copied())
     } else {
         Vec::new()
     };
