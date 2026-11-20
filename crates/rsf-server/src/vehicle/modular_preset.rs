@@ -9,7 +9,7 @@ use super::conditionals::data::ModuleData;
 use super::modular_car::{PresetModules, before_module, set_up_module};
 use crate::building::geom::rot;
 use crate::entity::saved::Restored;
-use crate::entity::{Networkable, NetworkDirty, Transform};
+use crate::entity::{NetworkDirty, Transform};
 
 /// Whether `root` spawns a rolled preset: its template modules are then skipped.
 pub fn has_preset(world: &World, root: Entity) -> bool {
@@ -22,7 +22,7 @@ pub fn has_preset(world: &World, root: Entity) -> bool {
 #[crate::probe::hit]
 pub fn spawn_modules(world: &mut World, car: Entity) {
     let Some(PresetModules(list)) = world.entity_mut(car).take::<PresetModules>() else { return };
-    let Some(prefab) = world.get::<Networkable>(car).map(|n| n.prefab_id) else { return };
+    let Some(prefab) = crate::entity::spawn::template_id(world, car) else { return };
     let Some(pos) = world.get::<Transform>(car).map(|t| PVec3::from(t.position)) else { return };
     let car_rot = crate::entity::bounds::rotation_of(world, car);
     let (sockets, sizes): (Vec<PVec3>, Vec<usize>) = {

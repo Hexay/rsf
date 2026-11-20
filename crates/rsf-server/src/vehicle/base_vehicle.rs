@@ -7,6 +7,9 @@ use bevy_ecs::prelude::*;
 use crate::base::flags::{self, IN_USE, LOCKED, RESERVED7};
 use crate::entity::invoke::{self, Invoke};
 
+#[path = "owner.rs"]
+pub mod owner;
+
 /// port: BaseVehicle.AnyMounted — `InUse` (`mount::update_mount_flags`).
 #[crate::probe::hit]
 pub fn any_mounted(world: &World, v: Entity) -> bool {
@@ -57,11 +60,13 @@ fn child_vehicles(world: &mut World, v: Entity) -> Vec<Entity> {
     crate::vehicle::engine::car::children(world, v, "BaseVehicleModule")
 }
 
-/// port: BaseVehicle.HasMountPoints — its prefab's `mountPoints`, else any child vehicle's.
+/// port: BaseVehicle.HasMountPoints — its prefab's `mountPoints`, else a child vehicle's
+/// (`allMountPoints` not empty; no call to theirs).
 #[crate::probe::hit]
 pub fn has_mount_points(world: &mut World, v: Entity) -> bool {
     let own = super::prefab(world, v).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|f| !f.mount_points.is_empty());
-    own || child_vehicles(world, v).into_iter().any(|c| has_mount_points(world, c))
+    let has_points = |w: &World, e: Entity| super::prefab(w, e).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|f| !f.mount_points.is_empty());
+    own || child_vehicles(world, v).into_iter().any(|c| has_points(world, c))
 }
 
 /// port: BaseVehicleModule.get_Vehicle — set by `ModuleAdded` on a car's socket: the modular

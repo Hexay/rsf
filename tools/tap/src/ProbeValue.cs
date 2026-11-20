@@ -35,7 +35,8 @@ namespace Rsf.Tap
             {
                 if (members[i] == "*")
                 {
-                    if (!(o is System.Collections.IEnumerable items) || o is string) return null;
+                    // a boxed Nullable<T> (`moveInProcess`) is its value: one item
+                    if (!(o is System.Collections.IEnumerable items) || o is string) return o is ValueType ? new List<object> { Walk(o, members, i + 1) } : null;
                     var list = new List<object>();
                     foreach (var item in items)
                     {

@@ -160,13 +160,9 @@ fn mounted_under(world: &World, player: Entity, vehicle: Entity) -> bool {
     false
 }
 
-/// port: BaseVehicle.GetDriver
-#[crate::probe::hit]
+/// `BaseVehicle.GetDriver` (`base_vehicle::get_driver`).
 pub(super) fn driver_of(world: &mut World, vehicle: Entity) -> Option<Entity> {
-    super::seats_of(world, vehicle)
-        .into_iter()
-        .filter(|&s| super::is_driver_seat(world, vehicle, s))
-        .find_map(|s| super::mount::mounted_on(world, s))
+    super::base_vehicle::get_driver(world, vehicle)
 }
 
 /// The vehicle's fuel storage child (`EntityFuelSystem.GetFuelContainer`).

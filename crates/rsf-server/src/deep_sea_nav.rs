@@ -85,8 +85,12 @@ fn island_at(world: &World, pos: rsf_physics::Vec3) -> Option<Entity> {
 
 #[crate::probe::hit]
 /// port: NPCSpawner.WaitingForNavMesh — an island's `monumentNavMesh.IsBuilding` (building until
-/// the generator reaches it), else the independent navmesh at the spawner; the default is built.
+/// the generator reaches it), else the independent navmesh at the spawner; the default is built
+/// except during a fresh world's InitialSpawn ([`DefaultNavBuilding`]).
 pub fn waiting_for_nav_mesh(world: &World, pos: crate::math::Vec3) -> bool {
+    if world.contains_resource::<DefaultNavBuilding>() {
+        return true;
+    }
     match island_at(world, rsf_physics::v3(pos.x, pos.y, pos.z)).map(|i| world.get::<IslandNav>(i)) {
         Some(None) => true,
         Some(Some(IslandNav(None))) => false,
@@ -94,6 +98,12 @@ pub fn waiting_for_nav_mesh(world: &World, pos: crate::math::Vec3) -> bool {
         None => runtime::building_at(world, [pos.x, pos.y, pos.z]).unwrap_or(false),
     }
 }
+
+/// Present while a fresh world's InitialSpawn walks its groups: `RustNavigation`'s default
+/// navmesh is not built yet, so every NPCSpawner waits (vanilla fresh boot: all spawn at f32 from
+/// LateSpawn, none in the walk).
+#[derive(Resource)]
+pub struct DefaultNavBuilding;
 
 /// `Invoke(LateSpawn, delay)` on group `i`'s sender.
 pub fn invoke_late_spawn(world: &mut World, i: usize, delay: f32) {
