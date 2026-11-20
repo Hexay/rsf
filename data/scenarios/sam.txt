@@ -1,0 +1,28 @@
+# SamSite targeting (crates/rsf-server/src/deployable/sam/): mlrs.txt's MLRS firing its rockets past
+# two SAMs on the flat field. sa: powered (a test generator), 12 SAM rockets — TargetScan picks the
+# MLRS rockets (missile radius 225, root to root), FixedUpdate leads them, WeaponTick fires volleys
+# of 6. sb: the same, unpowered until frame 700 (the no-power paths). sc: powered, no ammo.
+# Capture: SYSTEM=sam FRAMES=960 tools/locked.sh vanilla sh tools/vectors-run.sh (PROBES.md § Vectors).
+1 ai.think false
+32 rsf.spawn ml assets/content/vehicles/mlrs/mlrs.entity.prefab -45 100 0
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -47 100
+32 rsf.spawn ga assets/prefabs/deployable/playerioents/generators/generator.small.prefab -22 92
+32 rsf.spawn sa assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab -20 90
+32 rsf.spawn gb assets/prefabs/deployable/playerioents/generators/generator.small.prefab -72 112
+32 rsf.spawn sb assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab -70 110 180
+32 rsf.spawn gc assets/prefabs/deployable/playerioents/generators/generator.small.prefab -42 132
+32 rsf.spawn sc assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab -40 130 90
+40 rsf.call ml AdminFixUp
+40 rsf.give sa ammo.rocket.sam 12
+40 rsf.give sb ammo.rocket.sam 12
+44 rsf.wire ga 0 sa 0
+44 rsf.wire gc 0 sc 0
+64 rsf.call ml AttemptMount pl1 False
+70-199/1 rsf.input pl1 FORWARD
+200-259/1 rsf.input pl1 RIGHT
+260-299/1 rsf.input pl1 LEFT|BACKWARD
+300-599/1 rsf.input pl1 -
+600 rsf.call ml Fire pl1
+601-950/1 rsf.input pl1 -
+700 rsf.wire gb 0 sb 0
+950 rsf.dumpio

@@ -160,6 +160,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     cctv::save(world, e, info, msg);
     computer::save(world, e, info, msg);
     rf::pager_save(world, e, msg);
+    super::sam::save(world, e, msg);
 }
 
 /// `player.CanBuild()`.

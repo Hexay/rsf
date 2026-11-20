@@ -16,6 +16,7 @@ pub mod mailbox;
 pub mod media;
 pub mod quarry;
 pub mod racks;
+pub mod sam;
 pub mod signs;
 pub mod traps;
 
@@ -98,6 +99,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     quarry::survey::crater_server_init(world, e);
     excavator::server_init(world, e);
     boat_station::server_init(world, e);
+    sam::server_init(world, e);
 }
 
 /// `rsf.call` of a trap or mailbox method (`+rsf.scenario`; `first`: the first argument's tagged

@@ -161,7 +161,8 @@ fn sam_site_outputs_and_mode() {
     assert!(io.n(1).has(RESERVED8));
     let outs = |io: &mut Io| (0..4).map(|s| rsf_io::virt::get_passthrough_amount(io, 1, s)).collect::<Vec<_>>();
     assert_eq!(outs(&mut io), vec![0, 0, 1, 5]);
-    sam::set_state(&mut io, 1, true, Some(4));
+    sam::set_has_target(&mut io, 1, true);
+    sam::set_ammo(&mut io, 1, Some(4));
     assert_eq!(outs(&mut io), vec![1, 1, 0, 5]);
     rsf_io::virt::update_from_input(&mut io, 1, 1, 1);
     assert!(io.n(1).has(RESERVED9));
