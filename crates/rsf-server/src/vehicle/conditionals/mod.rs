@@ -47,9 +47,22 @@ fn attached(world: &World, car: Entity, data: &ModuleData, sockets: &[Socket]) -
     for e in crate::entity::child_colliders::body_children(world, car) {
         let (Some(p), Some(tf)) = (prefab(world, e), world.get::<crate::entity::Transform>(e)) else { continue };
         let (Some(def), Some(first)) = (data.modules.get(&p), deduce_socket(sockets, tf.position.into())) else { continue };
-        out.push(Placed { e, prefab: p, first, taken: def.sockets });
+        out.push(Placed { e, prefab: p, first, taken: sockets_taken(def) });
     }
     out
+}
+
+/// port: BaseVehicleModule.GetNumSocketsTaken — its item's `ItemModVehicleModule.socketsTaken`
+/// (truth's module data; 1 without one).
+#[crate::probe::hit]
+fn sockets_taken(def: &ModuleDef) -> usize {
+    def.sockets
+}
+
+/// port: BaseModularVehicle.GetSocket — `null` out of range.
+#[crate::probe::hit]
+fn get_socket(sockets: &[Socket], index: usize) -> Option<&Socket> {
+    sockets.get(index)
 }
 
 /// port: BaseModularVehicle.TryGetModuleAt.
@@ -120,7 +133,7 @@ fn conditional_active(data: &ModuleData, c: &Conditional, me: Placed, mods: &[Pl
         };
     }
     if on {
-        on = c.sockets.iter().enumerate().all(|(j, s)| sockets.get(me.first + j).is_some_and(|k| socket_active(k, s)));
+        on = c.sockets.iter().enumerate().all(|(j, s)| get_socket(sockets, me.first + j).is_some_and(|k| socket_active(k, s)));
     }
     on
 }
@@ -160,7 +173,7 @@ pub fn refresh_car(world: &mut World, car: Entity) {
 /// A module's health changed: its car's modules refresh.
 pub fn on_health_changed(world: &mut World, module: Entity) {
     if world.get::<ModuleConditionals>(module).is_some()
-        && let Some(car) = crate::entity::bounds::parent_entity(world, module)
+        && let Some(car) = crate::vehicle::base_vehicle::module_vehicle(world, module)
     {
         refresh_car(world, car);
     }

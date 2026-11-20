@@ -68,11 +68,6 @@ fn network_time(world: &World) -> f32 {
     world.resource::<SimTime>().seconds()
 }
 
-/// `BaseVehicle.AnyMounted`: a rider on any of its seats.
-fn any_mounted(world: &mut World, vehicle: Entity) -> bool {
-    super::seats_of(world, vehicle).into_iter().any(|s| super::mount::mounted_on(world, s).is_some())
-}
-
 pub const HELI_UPDATE: &str = "PlayerHelicopter.UpdateNetwork";
 
 /// port: PlayerHelicopter.ServerInit — `InvokeRandomized(UpdateNetwork, 0, 0.2, 0.05)` and
@@ -165,7 +160,7 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
     }
     let sends = match kind {
         Kind::BatteringRam => true,
-        Kind::Horse => force || any_mounted(world, e),
+        Kind::Horse => force || super::base_vehicle::any_mounted(world, e),
         _ => super::engine::car::has_driver(world, e),
     };
     if !sends {

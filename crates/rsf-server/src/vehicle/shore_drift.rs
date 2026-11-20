@@ -66,16 +66,6 @@ fn reset_timer(world: &mut World, e: Entity, now: f32) {
     world.entity_mut(e).insert(ShoreDrift { zero: now });
 }
 
-fn has_entity_in_parents(world: &World, mut e: Entity, ancestor: Entity) -> bool {
-    loop {
-        if e == ancestor {
-            return true;
-        }
-        let Some(p) = super::parent_of(world, e) else { return false };
-        e = p;
-    }
-}
-
 /// port: BaseEntity.WaterFactor — `WaterLevel.Factor(WorldSpaceBounds().ToBounds())` over the
 /// ocean at rest (no waves, no water volumes).
 #[crate::probe::hit]
@@ -165,7 +155,7 @@ fn drift(world: &mut World, e: Entity, pos: PVec3, now: f32) -> Option<&'static 
     hits.sort_by(|a, b| a.distance.total_cmp(&b.distance));
     for h in hits {
         let owner = (h.owner != 0).then(|| world.resource::<NetIndex>().0.get(&NetId(h.owner)).copied()).flatten();
-        if owner.is_some_and(|o| has_entity_in_parents(world, o, e)) {
+        if owner.is_some_and(|o| crate::children::has_entity_in_parents(world, o, e)) {
             continue;
         }
         if h.distance <= near {
