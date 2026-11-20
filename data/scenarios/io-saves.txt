@@ -1,6 +1,6 @@
 # Disk-save records of IO classes whose setters ours does not port (RSF_SCENARIO, tools/tap/src/Scenario.cs):
 # `<frame> <command>`. Small map (out/m2-26139947). FRAMES=200; read det-end.sav (`replay statediff --roundtrip`).
-# cb0/sp0/os0/sl0: as spawned; cb1/sp1/os1/sl1: the fields their RPC / Load would set.
+# cb0/sp0/os0/sl0/sa0: as spawned; cb1/sp1/os1/sl1/sa1: the fields their RPC / Load would set.
 # og (FuelGenerator, a ContainerIOEntity) and eg (ElectricGenerator, not one) saved Open; boot the
 # save (io-saves-reload.txt) to see ContainerIOEntity.PostServerLoad clear og's only.
 1 env.time 12
@@ -15,6 +15,11 @@
 32 rsf.spawn sl1 "assets/prefabs/deployable/search light/searchlight.deployed.prefab" -36 60
 32 rsf.spawn og "assets/prefabs/deployable/playerioents/generators/fuel generator/small_fuel_generator.deployed.prefab" -34 60
 32 rsf.spawn eg assets/prefabs/deployable/playerioents/generators/generator.small.prefab -32 60
+32 rsf.spawn sa0 assets/prefabs/deployable/playerioents/app/smartalarm/smartalarm.prefab -30 60
+32 rsf.spawn sa1 assets/prefabs/deployable/playerioents/app/smartalarm/smartalarm.prefab -28 60
+40 rsf.set sa1 _notificationTitle Raid
+40 rsf.set sa1 _notificationBody Wake.up
+41 rsf.call sa1 InvalidateNetworkCache
 40 rsf.call og SetFlagLocal Open true
 40 rsf.call eg SetFlagLocal Open true
 41 rsf.call og InvalidateNetworkCache

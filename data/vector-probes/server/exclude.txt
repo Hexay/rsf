@@ -10,6 +10,10 @@ BaseEntity::syncPosition # network sync
 BasePlayer::ActivePlayerInd # index into activePlayerList
 BasePlayer::UserIDString # userID's cached string; userid is in the save
 state: NPCShopKeeper::invisibleVendingMachineRef* # in the save (shopKeeper.vendingRef)
+state: InvisibleVendingMachine::cachedShopKeeper* # in the save (npcVendingMachine.attachedNpc)
+state: VendingMachine::customerPanel # prefab constant ("vendingmachine.customer")
+state: VendingMachine::maxCurrencyVolume # prefab constant
+state: BasePlayer::viewAngles # an NPC's eyes are its transform.rotation (body_facing); a player's come from ticks
 NpcFireManager::fireGrid # spatial index of burning entities, rebuilt on flag change
 EntityRef*::* # a ref's cache; its holder records `<field>.uid`
 ConVar.Server::netcachesize # network cache sizing (SendNetworkUpdate)
@@ -32,3 +36,7 @@ Vis::colCount # the Vis query scratch buffer's fill count, reset by every query
 MountedWeaponSeat::_nextSearchTime # the seat's mounted-weapon lookup cache
 MountedWeaponSeat::_searchCount # the seat's mounted-weapon lookup cache
 MountedWeaponSeat::_mountedWeaponGameObject # the seat's mounted-weapon lookup cache
+GlobalNetworkHandler::server # the net_global singleton's ref (ours: entity::global's resource), no vector node
+ResourceDepositManager::_manager # the deposit manager singleton's ref (ours: quarry::deposit's resource), no vector node
+state: TimedExplosive::rb* # SetMotionEnabled(false)'s copy of the prefab Rigidbody's constants (no truth reader; ours' flight has no mass/drag)
+state: TimedExplosive::predictedBody # the Rigidbody SetMotionEnabled(true) re-adds (ours: Body)

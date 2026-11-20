@@ -138,10 +138,11 @@ pub fn mark_hostile_for(world: &mut World, e: Entity, duration: f32) {
     }
     let now = world.resource::<SimTime>().seconds();
     let until = un_hostile(world, e);
-    let Some((userid, conn)) = world.get::<Player>(e).map(|p| (p.userid, p.owner)) else {
+    let Some(userid) = state_userid(world, e) else {
         state(world, e).un_hostile = until.max(now + duration);
         return;
     };
+    let conn = world.get::<Player>(e).and_then(|p| p.owner);
     let duration = duration.max(until - now).max(0.0);
     world.get_resource_or_insert_with(UnHostile::default).0.insert(userid, now + duration);
     send_hostile_length(world, e, conn, duration);
@@ -161,11 +162,23 @@ pub struct UnHostile(std::collections::HashMap<u64, f32>);
 
 /// `unHostileTime` / `State.unHostileTimestamp`: ours, or a replay's pinned pre-recording one.
 fn un_hostile(world: &World, e: Entity) -> f32 {
-    let Some(userid) = world.get::<Player>(e).map(|p| p.userid) else {
+    let Some(userid) = state_userid(world, e) else {
         return world.get::<CombatState>(e).map_or(0.0, |s| s.un_hostile);
     };
     let own = world.get_resource::<UnHostile>().and_then(|u| u.0.get(&userid).copied()).unwrap_or(0.0);
     super::pins::hostile_before(world, userid).map_or(own, |p| own.max(p))
+}
+
+/// The `PlayerState` key of a `BasePlayer`: a player's userid, or a restored NPC's saved one.
+fn state_userid(world: &World, e: Entity) -> Option<u64> {
+    if let Some(p) = world.get::<Player>(e) {
+        return Some(p.userid);
+    }
+    world
+        .get::<crate::entity::saved::Restored>(e)
+        .filter(|_| crate::npc::is(world, e))
+        .and_then(|r| r.0.base_player.as_deref())
+        .map(|bp| bp.userid)
 }
 
 fn send_hostile_length(world: &mut World, e: Entity, conn: Option<ConnId>, duration: f32) {

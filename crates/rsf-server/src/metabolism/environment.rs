@@ -121,10 +121,16 @@ pub fn calculate_comfort(t: &ComfortTrigger, center: PVec3, at: PVec3, others: f
     (t.base_comfort + 0.25 * others) * falloff
 }
 
-/// port: BasePlayer.currentComfort — the best trigger the player overlaps (never mounted, no
-/// `Comfort` modifiers).
+/// port: BasePlayer.currentComfort — the seat's comfort or the best trigger the player overlaps,
+/// plus the `Comfort` modifier.
 #[crate::probe::hit]
 pub fn current_comfort(world: &mut World, e: Entity) -> f32 {
+    let seated = world.get::<crate::vehicle::Mounted>(e).map_or(0.0, |m| crate::vehicle::comfort::get_comfort(world, m.seat));
+    let modifier = world.get::<crate::modifiers::PlayerModifiers>(e).map_or(0.0, |m| m.get_value(crate::modifiers::Type::COMFORT, 0.0));
+    trigger_comfort(world, e).max(seated) + modifier
+}
+
+fn trigger_comfort(world: &mut World, e: Entity) -> f32 {
     let at = PVec3::from(world.get::<Transform>(e).map_or(Default::default(), |t| t.position))
         + rsf_physics::v3(0.0, 0.9, 0.0);
     let triggers: Vec<(ComfortTrigger, PVec3)> = with_query::<(&ComfortTrigger, &Transform), (), _>(world, |q, w| {
