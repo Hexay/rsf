@@ -121,7 +121,6 @@ impl StringPool {
         self.by_name.iter().filter(move |(n, _)| f(n)).map(|(_, &id)| id)
     }
 
-    #[cfg(test)]
     pub fn insert(&mut self, name: &str, id: u32) {
         self.by_name.insert(name.to_ascii_lowercase(), id);
         self.by_id.insert(id, name.to_ascii_lowercase());

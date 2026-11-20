@@ -9,7 +9,7 @@ mod callees;
 mod fields;
 mod part;
 mod scope;
-mod statics;
+pub mod statics;
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};

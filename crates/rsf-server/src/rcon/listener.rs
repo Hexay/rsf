@@ -39,7 +39,7 @@ pub struct Listener {
 /// Fleck's `ConnectionLimiter`: total and per-IP open sockets, and at most 5 accepts per IP in a
 /// 5 s window.
 #[derive(Default)]
-struct Limiter {
+pub struct Limiter {
     total: i32,
     per_ip: HashMap<IpAddr, (i32, u32, Instant)>,
 }
@@ -47,7 +47,7 @@ struct Limiter {
 impl Limiter {
     /// port: Fleck.ConnectionLimiter.TryAdd
     #[crate::probe::hit]
-    fn try_add(&mut self, ip: IpAddr, max: i32, max_per_ip: i32, now: Instant) -> bool {
+    pub fn try_add(&mut self, ip: IpAddr, max: i32, max_per_ip: i32, now: Instant) -> bool {
         if max != -1 && self.total >= max {
             return false;
         }
@@ -67,7 +67,7 @@ impl Limiter {
 
     /// port: Fleck.ConnectionLimiter.Remove
     #[crate::probe::hit]
-    fn remove(&mut self, ip: IpAddr) {
+    pub fn remove(&mut self, ip: IpAddr) {
         if let Some((active, attempts, _)) = self.per_ip.get_mut(&ip) {
             if *active > 0 {
                 *active -= 1;
@@ -226,23 +226,4 @@ async fn read_head(stream: &mut TcpStream) -> Option<(String, String, Vec<u8>)> 
         .find(|(k, _)| k.trim().eq_ignore_ascii_case("sec-websocket-key"))
         .map(|(_, v)| v.trim().to_owned())?;
     Some((path.to_owned(), key, buf[end..].to_vec()))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn limiter_caps_per_ip_and_bursts() {
-        let mut l = Limiter::default();
-        let (a, b): (IpAddr, IpAddr) = ("1.1.1.1".parse().unwrap(), "2.2.2.2".parse().unwrap());
-        let t = Instant::now();
-        assert!((0..2).all(|_| l.try_add(a, 500, 2, t)));
-        assert!(!l.try_add(a, 500, 2, t), "per-IP cap");
-        l.remove(a);
-        assert!(l.try_add(a, 500, 2, t));
-        assert!(!l.try_add(a, 500, 9, t), "fifth attempt inside the 5 s window");
-        assert!(l.try_add(a, 500, 9, t + Duration::from_secs(6)));
-        assert!(!l.try_add(b, 3, -1, t), "total cap");
-    }
 }

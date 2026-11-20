@@ -13,7 +13,7 @@ pub(crate) mod flight;
 mod frame;
 mod guns;
 mod hits;
-mod parent;
+pub mod parent;
 pub(crate) mod places;
 mod save;
 mod states;
@@ -129,7 +129,7 @@ pub struct PatrolHeli {
 }
 
 impl PatrolHeli {
-    fn new(pos: PVec3, now: f32, time: f32, max_rotation_speed: f32) -> Self {
+    pub fn new(pos: PVec3, now: f32, time: f32, max_rotation_speed: f32) -> Self {
         Self {
             pos,
             rot: Quat::IDENTITY,

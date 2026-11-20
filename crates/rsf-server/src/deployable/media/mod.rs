@@ -4,7 +4,7 @@
 
 pub mod phone;
 mod phone_book;
-mod phone_rpc;
+pub mod phone_rpc;
 pub mod sound;
 
 use bevy_ecs::prelude::*;

@@ -9,7 +9,7 @@ use crate::watch::Static;
 
 /// The exclude file's globs, `state:` prefixes dropped (for the harness both mean "not compared").
 #[derive(Debug, Default)]
-pub struct Excludes(Vec<String>);
+pub struct Excludes(pub Vec<String>);
 
 impl Excludes {
     pub fn load(root: &Path) -> Self {
@@ -43,7 +43,7 @@ impl Excludes {
 }
 
 /// `*` matches any run of characters.
-fn glob(pat: &str, s: &str) -> bool {
+pub fn glob(pat: &str, s: &str) -> bool {
     match pat.split_once('*') {
         None => pat == s,
         Some((head, tail)) => {
@@ -68,21 +68,5 @@ inventory::submit! {
         path: "StringPool.closest",
         read: |w| V::Int(w.resource::<crate::truth::StringPool>().get("closest").into()),
         set: None,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn statics_match_type_globs() {
-        let ex = Excludes(vec!["Facepunch.Rust.Profiling.EntityProfiler::*".into(), "ConVar.Server::netcachesize".into()]);
-        assert!(ex.static_excluded("Facepunch.Rust.Profiling.EntityProfiler.killed"));
-        assert!(ex.static_excluded("ConVar.Server.netcachesize"));
-        assert!(!ex.static_excluded("ConVar.Server.savecachesize"));
-        let ex = Excludes(vec!["EntityRef*::*".into(), "A.Profiler::*".into(), "BaseCombatEntity::startHealth".into()]);
-        assert!(ex.field_excluded("startHealth") && !ex.field_excluded("pendingWork"));
-        assert!(glob("a*c*", "abcd") && !glob("a*c", "abcd"));
     }
 }

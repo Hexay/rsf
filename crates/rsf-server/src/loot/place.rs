@@ -11,7 +11,7 @@ use crate::truth::ItemDefinitions;
 /// item with room (again for the rest, as vanilla recurses; ownership migrates), else the first
 /// free slot; the rest comes back when neither. `move_to_with`: for a container borrowed from
 /// the world.
-pub(crate) fn move_to(world: &World, c: &mut ItemContainer, item: Item) -> Option<Item> {
+pub fn move_to(world: &World, c: &mut ItemContainer, item: Item) -> Option<Item> {
     move_to_with(world.resource::<ItemDefinitions>(), c, item)
 }
 
@@ -20,14 +20,14 @@ pub(crate) fn move_to_with(defs: &ItemDefinitions, c: &mut ItemContainer, item: 
 }
 
 /// [`move_to`] into `owner`'s loot container `c` (in the world or taken out of it).
-pub(crate) fn move_to_gated(world: &mut World, owner: Entity, c: &mut ItemContainer, item: Item) -> Option<Item> {
+pub fn move_to_gated(world: &mut World, owner: Entity, c: &mut ItemContainer, item: Item) -> Option<Item> {
     let mut gate = settle(world, Some(owner), c, &item);
     rest(place(world.resource::<ItemDefinitions>(), c, item, &mut gate))
 }
 
 /// `MoveToContainer` (gated when `owner` is known) or else `Item.Remove` (its held entity
 /// killed); a fully stacked item is removed too. `false`: `MoveToContainer` failed.
-pub(crate) fn move_or_remove(world: &mut World, owner: Option<Entity>, c: &mut ItemContainer, item: Item) -> bool {
+pub fn move_or_remove(world: &mut World, owner: Option<Entity>, c: &mut ItemContainer, item: Item) -> bool {
     let mut gate = settle(world, owner, c, &item);
     let (gone, moved) = match place(world.resource::<ItemDefinitions>(), c, item, &mut gate) {
         Placed::Inserted => return true,
