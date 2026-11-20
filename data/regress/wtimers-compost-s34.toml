@@ -23,7 +23,7 @@ console = false
 "window.sav" = "dc04dabc43bf6ee61bd2d9369078e0ae9dcada86601de0e76732f16e48d0bc81"
 
 [expect]
-max_differ = 13
+max_differ = 12
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1400
@@ -51,12 +51,12 @@ absent = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy wolf2 @ -: -",
     "rpc moveitem missing destroy butcherknife.entity @ -: -",
+    "ConsoleCommand extra spawn creosote_bush_dry_b @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc updatehackprogress @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn creosote_bush_dry_b @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

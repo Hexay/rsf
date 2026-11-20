@@ -161,6 +161,7 @@ pub fn build(
         ("window_closes", json!(saved::window_closes(plan, span, saved))),
         ("item_tracks", json!(crate::item_tracks::item_tracks(plan, span, names, saved))),
         ("group_invokes_by_user", json!(crate::group_invokes::by_user(g, names))),
+        ("group_switches_by_user", json!(crate::group_invokes::switches_by_user(g, names))),
     ];
     for (k, v) in rest {
         out[k] = v;

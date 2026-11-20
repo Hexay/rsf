@@ -8,6 +8,7 @@
 //!                    [--door-poses <truth doorposes.json>]  (open-state door chains, .door sidecar)
 //!                    [--bones <truth bones.json>]  (FindBoneID's bone parts, .bone sidecar)
 //!                    [--target-poses <truth targetposes.json>]  (knocked-down target chains, .targ sidecar)
+//!                    [--door-sweeps <truth doorsweeps.json>]  (door swing samples, .dswp sidecar)
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
 //!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N] [--siege]
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin> [--dump <tsv>]
@@ -29,6 +30,7 @@ mod list;
 mod oracle;
 mod probe;
 mod pruner_check;
+mod report;
 mod sweep_check;
 mod terrain_check;
 
@@ -194,77 +196,21 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         println!("bundle        {}", b.display());
     }
     let started = Instant::now();
+    let text = |f: &str| flag(argv, f).map(|p| std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))).transpose();
     let input = BakeInput {
         build,
         bundles,
         paths,
         ids,
         gib_sources,
-        door_poses: flag(argv, "--door-poses").map(|p| std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))).transpose()?,
-        bones: flag(argv, "--bones").map(|p| std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))).transpose()?,
-        target_poses: flag(argv, "--target-poses").map(|p| std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))).transpose()?,
+        door_poses: text("--door-poses")?,
+        bones: text("--bones")?,
+        target_poses: text("--target-poses")?,
+        door_sweeps: text("--door-sweeps")?,
     };
     let (library, r) = bake(&input).map_err(|e| e.to_string())?;
     println!("baked in      {:.1} s", started.elapsed().as_secs_f64());
-    println!(
-        "prefab ids    {} wanted, {} without a path, {} not found in bundles",
-        r.wanted, r.unnamed, r.not_found
-    );
-    println!(
-        "prefabs       {} with colliders, {} without",
-        r.with_colliders, r.without_colliders
-    );
-    println!(
-        "parts         box {} sphere {} capsule {} mesh {}",
-        r.parts[0], r.parts[1], r.parts[2], r.parts[3]
-    );
-    println!(
-        "meshes        {} ({} triangles), {} undecodable",
-        r.meshes, r.triangles, r.broken_meshes
-    );
-    println!("staged        {} prefabs with destruction-stage colliders", r.staged);
-    println!("ignores       {} terrain-ignore volumes (TerrainCollisionTrigger)", r.terrain_ignores);
-    println!("prevent       {} Prevent_Building colliders (triggers too), {} naming a monument", r.prevent_building, r.prevent_named);
-    println!(
-        "skipped       {} inactive objects, {} disabled, {} triggers, {} null meshes, {} realmed server colliders",
-        r.skipped.inactive_objects,
-        r.skipped.disabled,
-        r.skipped.triggers,
-        r.skipped.null_meshes,
-        r.skipped.realmed
-    );
-    let layers: Vec<String> = r
-        .layers
-        .iter()
-        .enumerate()
-        .filter(|(_, n)| **n > 0)
-        .map(|(l, n)| format!("{l}:{n}"))
-        .collect();
-    println!("layers        {}", layers.join(" "));
-    println!("materials     {} distinct, {} references unresolved (default kept)", r.materials, r.unresolved_materials);
-    println!("rerooted      {} parts under map-nested entities", r.rerooted);
-    println!("doors         {} prefabs with door collider groups (.door sidecar)", r.doors);
-    let (paired, unpaired) = r.door_pairs.iter().fold((0, 0), |(a, b), (_, p, u)| (a + p, b + u));
-    println!(
-        "door poses    {} of {} door prefabs move; parts {paired} paired by key, {unpaired} unpaired (--door-poses)",
-        r.door_poses,
-        r.door_pairs.len()
-    );
-    for (id, p, u) in &r.door_pairs {
-        println!("  door        {p:3} paired {u:3} unpaired  {}", input.paths.get(id).map_or("?", String::as_str));
-    }
-    let (paired, unpaired) = r.bone_pairs.iter().fold((0, 0), |(a, b), (_, p, u)| (a + p, b + u));
-    println!("bones         {} prefabs with bone parts; colliders {paired} paired by key, {unpaired} unpaired (--bones, .bone sidecar)", r.bones);
-    for (id, _, u) in r.bone_pairs.iter().filter(|b| b.2 > 0) {
-        println!("  bones       {u:3} unpaired  {}", input.paths.get(id).map_or("?", String::as_str));
-    }
-    let (paired, unpaired) = r.target_pairs.iter().fold((0, 0), |(a, b), (_, p, u)| (a + p, b + u));
-    println!("targets       {} prefabs with target poses; parts {paired} paired by key, {unpaired} unpaired (--target-poses, .targ sidecar)", r.targets);
-    println!("triggers      {} trigger colliders (.trig sidecar)", r.triggers);
-    println!("destroyers    {} RandomDestroy/DestroyIfInMonumentNoBuildZone holding colliders", r.destroyers);
-    for (id, g) in &r.gibs {
-        println!("gib source    {id}: {g:?}");
-    }
+    report::print(&r, &input.paths);
     let mut library = library;
     let seed = |library: &mut rsf_physics::library::ColliderLibrary, path: &str, key: u64| match map_seed(path) {
         Some(s) => {

@@ -1084,3 +1084,48 @@ chain.py, *.sh); copies out/gf32/{farport,h1port,h1port2,h1port6,gp}.
   GroupLeave sources are the static gate, RoomOcclusionDelivery (server.occlusion 0) and
   spectate's InvalidateSubscriptions; a 2nd pass < 1 s needs IsReceivingSnapshot. Repros
   (bigmap; hunt-1 save with 1 and 6 bots, same action) never split. Don't pin it.
+
+# fix-gatherfarm33 (2026-11-20): UpdateNetworkGroup invoke fire frame pinned
+
+Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33.sh); out/gf33/.
+- Cause (vehicles-ramupdate user 5): teleport 14.024, vanilla's invoke ran +5.019 s (19.043, past
+  the 19.031 player update: limited pass 19.157, chain 20.282 …); ours +5.000 (19.025, before
+  the 19.029 update: chain 20.029 …, one update early). pinned_tie never applies (2 updates off).
+  deaths-npchits-s14 user 1: same shape (vanilla's switch 45.792, 18 ms after its 45.774 pass).
+- `group_switches_by_user` (tools/replay group_invokes.rs) + `entity::group_pins::invoke_due`
+  (±50 ms guard, pin used once, debug line "group switch pin"). Dropped for captures with ClockTap
+  `frames` (npchits, firespread, beartrap, deaths2/3, mount-*: 0 pins) — derivation from frames is
+  the follow-up.
+- A/B vs 7ce32347, 25 entries: gunpairing 139→136, ramupdate 109→107, helispawn 56→55, 22 equal.
+  gunpairing's "cause back" (extra client_setjustattacked(other) at conn …9301 #51): ours' sends
+  of that RPC to the conn are identical base vs mine (11, 40–58 s; vanilla 2): #50 now matches
+  vanilla's group enters and the report pairs the old extra into #51. Accepted with that.
+- Frame derivation tried and reverted (008f6837 / 301c81a2): `clocks::frames::invoke_fire` mapped
+  ours' due through `vanilla_now` onto the recorded frames' Time.time; deaths-npchits-s14 32→53
+  differ, user 0 matched passes 60→17, switches ~2.5 s late (25.775 vs vanilla 23.275). Time.time
+  lags wall in these windows (carrepel: realtime − Time.time 41.96 s at the end save), so it
+  needs the pins-clock↔Time.time warp first — its own item. Frame captures stay unpinned.
+- Lead: rejected pins (no ours invoke within 50 ms): gunpairing 11/42, ramupdate 4/28,
+  combat-kill-s3 6/18 — why ours' invoke is that far off there is its own cause.
+- Batch 138 (9f2859e8) failed 7 entries outside the 25. netvis-reconnect user 2: vanilla drains
+  the switch 4 ms after it (21.465 → 21.469, the next frame's update); the pin put ours' switch in
+  the update's frame after the update, so 517 snapshots went one update late and mushroom-cluster
+  26438/26442/26444 (dirtied 2 ms after) went twice (update queue 64.716, snapshot queue 64.843;
+  vanilla once). spawns-unsaved-s4 user 2 the same (14.447 → 14.455). Vanilla's frame order is
+  ours (ServerMgr.Update → ServerCycle, then InvokeHandlerBase.LateUpdate), so group_invokes.rs
+  pins a frame early when the first Entities follow within 0.02 s (`update_follows`; frames
+  captures stay unpinned). turret-flap-s12 #138: pinned switch = vanilla's (68.498), ours'
+  client_firegun ~70 ms early (68.498/68.696 vs 68.566/68.773) — turret fire cadence is a lead.
+  Scratch gf30/passgap.py, gapcmp.py (switch→pass phase vs vanilla), contentdiff.py.
+- Lead: vehicles-gunpairing user 3's third switch (vanilla/pinned 93.383) runs unpinned at 91.475
+  with the frame-early pins (its schedule moved 88.38 → 86.48); 136 → 138 vs the old pin, master 139.
+- Batch 143 failed siege-wire-s3 31→42, vehicles2-ramleave 18→21, inv3 20→21: "any Entities
+  within 0.02 s" mostly caught `ServerUpdateOcclusionParallel` found pairs (another player + its
+  children, every frame, +1–5 ms) — 16 siege-wire switches led while vanilla's drain came
+  +42–111 ms later. `update_follows` now wants a snapshot of an entity the conn didn't hold
+  (`hold`: snapshots, destroys, group leaves) in a group the switch's enters subscribed, players
+  and their children skipped. siege-wire 31, ramleave 18. Accepted: inv3 21 (user 1's 91.44 lead
+  is right by the drain, but puts ours' switch 1.3 ms before NPC 28869's SignalFromServerEx that
+  vanilla sent 3 ms before its enters: ours' update phase, not the switch, is a frame off) and
+  turret-flap 96 (no lead involved; the turret cadence lead). Debug trick: env-gated file writes
+  in `switches_by_user` (stderr is swallowed under `regress run`); scratch gf30/near.py.

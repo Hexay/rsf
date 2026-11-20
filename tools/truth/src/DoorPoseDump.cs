@@ -106,7 +106,7 @@ namespace Rsf.Truth
         }
 
         /// <summary>The flags set locally, then the animator snapped to their end state.</summary>
-        private static void Snap(Door d, MethodInfo snap, bool open, bool reverse)
+        internal static void Snap(Door d, MethodInfo snap, bool open, bool reverse)
         {
             d.SetFlagLocal(BaseEntity.Flags.Reserved1, reverse);
             d.SetFlagLocal(BaseEntity.Flags.Open, open);
