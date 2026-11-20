@@ -22,6 +22,9 @@
 "update_phases_by_user" = ["BasePlayer.GatherPlayersToUpdate"]
 "subscription_passes_by_user" = ["BasePlayer.UpdateSubscriptions"]
 "group_invokes_by_user" = ["BasePlayer.UpdateNetworkGroup"]
+# The invoke's fire frame is vanilla's frame timing; not pinned when the capture has ClockTap
+# `frames` (TODO: derive it there, first frame with Time.time ≥ due).
+"group_switches_by_user" = ["BaseEntity.TryScheduleUpdateNetworkGroup"]
 "contacts_phase" = ["RelationshipManager.SendRelationships"]
 "hack_ticks" = ["HackableLockedCrate.HackProgress"]
 # stream / ids / inventory (gather/stream_pins.rs, entity/id_pins.rs, gather/inventory_pins.rs)

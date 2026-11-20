@@ -58,6 +58,38 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
     out
 }
 
+/// A direct cause this long before a switch makes it the cause's, not the invoke's.
+const DIRECT_WINDOW: f64 = 0.1;
+
+/// rsf.pins `group_switches_by_user`: per userid, the pins'-clock start of each own GroupChange
+/// with no direct cause ([`direct`] RPC, respawn or teleport command) in the [`DIRECT_WINDOW`]
+/// before it: an `UpdateNetworkGroup` invoke's run, whose frame is vanilla's frame timing
+/// (rsf_server::entity::group_pins). Captures with ClockTap `frames` don't pin it (multi.rs).
+pub fn switches_by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<f64>> {
+    let o = g.origin();
+    let mut out: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    for m in &g.members {
+        let s = &m.plan.session;
+        let Some(own) = s.own_id else { continue };
+        let after: Vec<_> = s.packets.iter().filter(|p| p.t > m.life.finish_loading && p.t <= m.life.end).collect();
+        let mut cause = f64::NEG_INFINITY;
+        for (i, p) in after.iter().enumerate() {
+            match &p.packet {
+                Some(Packet::RpcMessage(r)) if direct(&names.get(r.name_id)) => cause = p.t,
+                Some(Packet::ConsoleCommandC2S(c)) if ["respawn", "teleport"].iter().any(|k| c.0.trim_start().starts_with(k)) => cause = p.t,
+                Some(Packet::GroupChange(c)) if p.dir == Direction::ServerToClient && c.id == own && p.t - cause > DIRECT_WINDOW => {
+                    out.entry(s.userid.to_string()).or_default().push(m.unix(switch_start(&after[..=i])) - o);
+                }
+                _ => {}
+            }
+        }
+    }
+    for v in out.values_mut() {
+        v.sort_by(f64::total_cmp);
+    }
+    out
+}
+
 /// The switch's first send: `OnSubscriptionChange`'s high-priority GroupEnters go out before the
 /// GroupChange (`SwitchGroup`). proj2-pitchsetter user 1: enters +0.8268 s, GroupChange +0.8286 s,
 /// so pinning the GroupChange ran ours' switch a frame late, after that frame's subscription update.
