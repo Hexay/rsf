@@ -1,4 +1,4 @@
-//! The vector harness's view of a turret's rsf-io node: `nearbyTurrets` (sorted, as rsf-io's
+//! The vector harness's view of a turret's (and a SAM's) rsf-io node: `nearbyTurrets` (sorted, as rsf-io's
 //! vectors normalize the HashSet), `ensureOutputsUpdated`, `lastPassthroughEnergy` by vanilla
 //! name, and the invoker of `ServerInit_Interference`.
 
@@ -38,9 +38,9 @@ inventory::submit! {
     crate::watch::Field { path: "nearbyTurrets", read: nearby, set: Some(set_nearby) }
 }
 
-/// A turret's node field; a sentry has no node, so its field keeps the `IOEntity` default.
+/// A turret's or SAM's node field; a sentry has no node, so its field keeps the `IOEntity` default.
 fn node_field<T>(w: &World, e: Entity, get: fn(&rsf_io::node::Node) -> T, default: T) -> Option<T> {
-    if !crate::deployable::ctx::is(w, e, "AutoTurret") {
+    if !crate::deployable::ctx::is(w, e, "AutoTurret") && !crate::deployable::ctx::is(w, e, "SamSite") {
         return None;
     }
     let Some(id) = super::node_id(w, e) else { return Some(default) };

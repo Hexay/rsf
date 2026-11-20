@@ -35,6 +35,13 @@ namespace Rsf.Truth
                     b["name"] = names[i];
                     b["hash"] = StringPool.Get(names[i]);
                     b["parentBone"] = NearestBone(transforms[i], transforms);
+                    var tp = transforms[i].parent;
+                    b["parent"] = tp != null ? tp.name : null;
+                    var lp = Out.Obj();
+                    lp["position"] = ser.Value(transforms[i].localPosition);
+                    lp["rotation"] = ser.Value(transforms[i].localRotation);
+                    lp["scale"] = ser.Value(transforms[i].localScale);
+                    b["local"] = lp;
                     // FindBoneID(collider.transform) names this bone for these (the bake's part keys)
                     var cs = new List<object>();
                     foreach (var c in transforms[i].GetComponents<Collider>())

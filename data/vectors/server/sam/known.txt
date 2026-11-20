@@ -1,0 +1,26 @@
+# sam vectors: explained fails (research/io-handover.md § io13 fix-io16b). V = target velocity:
+# GetWorldVelocity is an ISamSiteTarget interface call outside the rsre closure, so the rocket's
+# ServerProjectile.CurrentVelocity is not recorded. E = lastPassthroughEnergy: TouchInternal reads
+# currentEnergy, neither saved nor in the probe state (closure frontier). D = currentTarget was a
+# destroyed rocket: the probe writes null, so ours sees no change and skips MarkIODirty.
+SamSite.FixedUpdate sam#976 # V
+SamSite.FixedUpdate sam#981 # V
+SamSite.SetTarget sam#975 # E
+SamSite.SetTarget sam#991 # E
+SamSite.SetTarget sam#1149 # E
+SamSite.SetTarget sam#1331 # E
+SamSite.SetTarget sam#1518 # E
+SamSite.SetTarget sam#1329 # D
+SamSite.SetTarget sam#1337 # D
+SamSite.SetTarget sam#1343 # D
+SamSite.TargetScan sam#971 # E
+SamSite.TargetScan sam#987 # E
+SamSite.TargetScan sam#1141 # E
+SamSite.TargetScan sam#1145 # E
+SamSite.TargetScan sam#1327 # E
+SamSite.TargetScan sam#1335 # E
+SamSite.TargetScan sam#1341 # E
+SamSite.TargetScan sam#1516 # E
+SamSite.TargetScan sam#1511 # D
+SamSite.TargetScan sam#1524 # D
+SamSite.WeaponTick sam#1079 # E
