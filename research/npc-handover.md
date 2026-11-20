@@ -960,8 +960,36 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   - f320's 29 NPCSpawner.LateSpawn ran in ours' queue order: they log id 0 like SpawnInitial, so
     they're place-keyed too (`census::PLACE_KEYED`), and `deep_sea_nav::invoke_late_spawn`'s sender
     carries `spawn_group::census_id`.
-- Next: kills, vanilla 4 / ours 1 — MetalDetectorSource.KillIfNoSources at f28/f35/f36 (2665, 2659,
-  2667); ours lacks MetalDetectorSource's SpawnSources/Timeout invokes (35 each in vanilla's list).
+- Kills 4/4 (2665, 2659, 2667 by KillIfNoSources at vanilla f28/f35/f36): a fresh boot has no
+  InvokeHandler during the fill, so every invoke queued there went nowhere. `determinism::boot_queue`
+  holds them from `boot_world` until `start_invokes`, which carries every one TABLE lacks, keyed
+  by `determinism::place::entity_place` (scene name / `#id` / prefab path, as boot_invokes). The
+  70 MetalDetectorSource dues already equalled vanilla's (det-invokereg, out/npc55/vfresh7 with
+  the MetalDetectorSource sites): SubFill's nested pin supplies the draws. Now in the start list
+  as vanilla's (mds5 vs vfresh6 det-invokes frame 0): JunkPile.TimeOut/KillIfOnSleepingBag ×33
+  (actions unported: no-ops), NPCPlayer.EquipTest/ServerThink_Internal ×5 (the map NPCs and a
+  scarecrow; before, they never thought under lockstep).
+- Repeats queued after `install_start_invokes` (`initial_spawn`, `create_important_entities`)
+  now join the list at phase × repeat (`boot_queue::phase_queued_repeats`); one-shots stay
+  queued (the start frame's ApplyAdds at 0 gives `initial`, LateSpawn's as matched). TrainCar
+  UpdateClients/DecayTick ×2 now in the list with vanilla's dues (mds7). TABLE's
+  BasePlayer.OfflineMetabolism skipped on a fresh boot (StartSleeping's; vanilla's fresh list
+  has none, DelayedSleepEnd ×4 kept).
+- Start-list gaps left (mds7 vs vfresh6 frame 0, `startcmp.py` in the session scratchpad):
+  ItemPickups' place is vanilla's item GameObject name (`/keycard_blue`, `/basicblueprintfragment
+  (world)`), ours the prefab path, so their NetworkPositionTick phase differs (6 keycards); the
+  animals' and scarecrow 2648's start y differ (place bits; scarecrow ours 0x41756162, vanilla
+  0x4171dc43); unported "only vanilla" rows (LootContainer.SpawnLoot ×156,
+  IOEntity.MarkDirtyForceUpdateOutputs ×21, SendPackedSyncVarQueue ×18, MonumentBlocker.DecayTick
+  ×17, …); ours-only PuzzleReset.ResetTick ×24, SpawnGroup/NPCSpawner.SpawnInitial ×15 (keyed by
+  id 0 in vanilla's census: check they are vanilla's list under another name).
+- MetalDetectorSource vectors: data/vector-probes/metal-detector.toml (hand-written; probes-gen
+  misses the auto-property fields `<SpawnRadius>k__BackingField`/`<SpawnLocations>k__BackingField`,
+  which its packet reads only through the getters), scenario data/scenarios/metal-detector.txt,
+  data/vectors/server/metal-detector/ (ServerInit ×2, SpawnSources ×3: 3 spots, killed, re-run).
+  All 5 pass (harness4's bench colliders: spots bit-exact; harness5: the kill pairs), none known. fix-harness5's probes-gen now covers the backing
+  fields; its generated server/metal-detector.toml lacks SpawnSources `invokes = true` (the kept
+  Timeout), so the hand file stays until that's merged into it.
 - Truth: npc55g installed in out/truth/26139947 (batch 99); no overlay needed (installed run = same).
 - SubFill calls still short of vanilla (ids unaffected): 0 (1102/1106), 55 (16/17), 60 (21/22), 62 (34/35).
 - Next divergence, post-boot f30: vanilla 3487 fishing_rod.entity, then f32 paddle/fishing_rod

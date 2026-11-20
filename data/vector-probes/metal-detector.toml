@@ -1,0 +1,33 @@
+# MetalDetectorSource (data/scenarios/metal-detector.txt): ServerInit's radius and invokes,
+# SpawnSources' spots and KillIfNoSources' kill, Timeout. Hand-written: `replay probes-gen --vectors`
+# misses the spots and radius, auto-property fields its packet reads only through their getters.
+
+[[probe]]
+fn = "MetalDetectorSource.ServerInit"
+save = true
+clock = true
+ret = true
+state = ["SpawnRadiusMin", "SpawnRadiusMax", "<SpawnRadius>k__BackingField", "<SpawnLocations>k__BackingField", "transform.rotation"]
+statics = ["MetalDetectorSource.TimeoutDuration"]
+rng = true
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "MetalDetectorSource.SpawnSources"
+save = true
+clock = true
+ret = true
+state = ["MaxSources", "MinSources", "SpawnRadiusBuffer", "<SpawnRadius>k__BackingField", "<SpawnLocations>k__BackingField", "transform.rotation"]
+statics = ["MetalDetectorSource.AttemptsPerSubSourceSpawn", "MetalDetectorSource.MinDistanceBetweenSubSources"]
+rng = true
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "MetalDetectorSource.Timeout"
+save = true
+clock = true
+ret = true
+state = ["transform.rotation"]
+cap = 200

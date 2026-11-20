@@ -42,7 +42,7 @@ tools/locked.sh vanilla tools/determinism-run.sh` (2880 frames: 160 s wall).
 - Population-spawned junk piles / dive sites: `spawn_group::junk::spawned` (StartTimeout,
   CheckEmpty, coroutine groups, KillIfOnSleepingBag draw, JunkPileWater check). DiveSite counts as
   a dwelling. JunkpileNPCSpawner's `UseSpawnChance` (`ai.npc_junkpilespawn_chance` 0.07).
-- `metal_detector_source.rs`: ServerInit, SpawnSources/TrySpawnSource/Validate, KillIfNoSources.
+- `metal_detector_source/`: ServerInit, SpawnSources/TrySpawnSource/Validate, KillIfNoSources.
 - Kill records in det-spawns carry `site` (the Rust caller of `kill`).
 
 ## Next
