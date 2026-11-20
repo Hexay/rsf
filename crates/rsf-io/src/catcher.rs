@@ -1,6 +1,6 @@
 //! WaterCatcher (water catchers, oil pumps, monument collectors): a LiquidContainer node whose
 //! collect clock runs on `WaterCatcher.CollectWorkQueue`. Climate and the outside test are the
-//! host's [`Env`]; oil pumps' receiver registration and warm-up are not ported.
+//! host's [`Env`]; oil pumps' rig multiplier and warm-up: [`crate::oil`].
 
 use crate::env::{Climate, Env};
 use crate::graph::{Io, IoType, RESERVED3, RESERVED4, RESERVED9, Send};
@@ -24,13 +24,14 @@ pub struct Catcher {
     pub rain_test_position: [f32; 3],
     pub rain_test_size: f32,
     pub lock_inventory: bool,
-    /// `collectionRates`: base, fog, rain, snow ("Water Catcher Collection Rates", the asset
-    /// every ported catcher names: rsf-assets-scan --behaviour WaterCatcherCollectRate).
+    /// `collectionRates` (an asset): base, fog, rain, snow, from truth's inlined fields.
     pub rates: [f32; 4],
-    /// Oil pumps: `requireOilSwitchActive`, `savedOilProductionWarmUp` (the warm-up itself and
-    /// `currentOilRigMultiplier` are not ported: the multiplier stays 0).
+    /// Oil pumps (`crate::oil`): `requireOilSwitchActive`, `savedOilProductionWarmUp`,
+    /// `currentOilRigMultiplier`, and `oilProductionWarmUp` as the TimeUntil's target `Time.time`.
     pub require_oil_switch_active: bool,
     pub saved_oil_production_warm_up: f32,
+    pub current_oil_rig_multiplier: f32,
+    pub oil_production_warm_up: f32,
 }
 
 impl Default for Catcher {
@@ -47,17 +48,13 @@ impl Default for Catcher {
             rain_test_position: [0.0, 1.0, 0.0],
             rain_test_size: 1.0,
             lock_inventory: false,
-            rates: [0.25, 2.0, 500.0, 0.5],
+            rates: [0.0; 4],
             require_oil_switch_active: false,
             saved_oil_production_warm_up: -1.0,
+            current_oil_rig_multiplier: 0.0,
+            oil_production_warm_up: 0.0,
         }
     }
-}
-
-/// port: WaterCatcher.Save — an oil pump's `ioEntity.genericFloat1`: the saved warm-up on disk,
-/// else 0 (not warming up without the multiplier).
-pub fn save_generic_float1(c: &Catcher, for_disk: bool) -> Option<f32> {
-    c.require_oil_switch_active.then_some(if for_disk { c.saved_oil_production_warm_up } else { 0.0 })
 }
 
 /// port: WaterCatcher.Load
@@ -72,11 +69,11 @@ pub fn is_catcher(ty: &str) -> bool {
     ty == "WaterCatcher"
 }
 
-fn c(io: &Io, id: u64) -> &Catcher {
+pub(crate) fn c(io: &Io, id: u64) -> &Catcher {
     l(io, id).catcher.as_ref().unwrap_or_else(|| panic!("{id} is not a WaterCatcher"))
 }
 
-fn cm(io: &mut Io, id: u64) -> &mut Catcher {
+pub(crate) fn cm(io: &mut Io, id: u64) -> &mut Catcher {
     lm(io, id).catcher.as_mut().unwrap_or_else(|| panic!("{id} is not a WaterCatcher"))
 }
 
@@ -104,6 +101,9 @@ pub fn server_init(io: &mut Io, env: &mut dyn Env, id: u64) {
     io.work.get(Which::Catcher).add(id);
     let on = c(io, id).required_powergrid_stage > 0;
     io.flags_scope(id, Some(Send::Flags), |io| io.m(id).set(RESERVED4, on));
+    if c(io, id).require_oil_switch_active {
+        crate::oil::register_receiver(io, id);
+    }
 }
 
 /// port: WaterCatcher.WaterCatcherWorkQueue.RunJob — collects once `nextCollect` is due.
@@ -152,12 +152,19 @@ pub fn collect_water(io: &mut Io, env: &mut dyn Env, id: u64) {
     })
 }
 
-/// port: WaterCatcher.AddResource — into the first container downhill with room, else our own.
-/// Crude limits (LiquidContainerCrude) and the oil multiplier are not ported.
+/// port: WaterCatcher.AddResource — into the first container downhill with room, else our own;
+/// an oil pump waits out its warm-up and scales by the rig multiplier.
 pub fn add_resource(io: &mut Io, id: u64, amount: i32) {
     traced(io, "WaterCatcher.AddResource", Some(id), || vec![("iAmount", int(amount))], |io| {
         if produce_blocked(io, id) {
             return;
+        }
+        let mut amount = amount;
+        if c(io, id).require_oil_switch_active {
+            if c(io, id).oil_production_warm_up - io.clock.time > 0.0 {
+                return;
+            }
+            amount = (amount as f32 * c(io, id).current_oil_rig_multiplier).round_ties_even() as i32;
         }
         let Some(short) = c(io, id).item_to_create.clone() else { return };
         if !io.n(id).outputs.is_empty() {
@@ -167,13 +174,35 @@ pub fn add_resource(io: &mut Io, id: u64, amount: i32) {
             let depth = io.conv.backtracking * 2;
             if let Some(t) = to.and_then(|t| check_push_liquid(io, id, t, &short, depth, &mut checked))
                 && l(io, t).item.as_ref().is_none_or(|i| i.short == short)
-                && amount > 0
             {
-                liquid::add_item(io, t, &short, amount);
+                let mut num = amount;
+                // crude: LimitStack.None, capped to the target's room
+                let have = l(io, t).item.as_ref().map_or(0, |i| i.amount);
+                if short == crate::crude::CRUDE && have + num > l(io, t).max_stack {
+                    num = l(io, t).max_stack - have;
+                }
+                if num > 0 {
+                    liquid::add_item(io, t, &short, num);
+                    if c(io, id).lock_inventory {
+                        io.host_invokes.push((id, crate::crude::LOCK_ITEM));
+                    }
+                    return;
+                }
+            }
+        }
+        if short == crate::crude::CRUDE {
+            let x = l(io, id);
+            if let Some(have) = x.item.as_ref().filter(|i| i.short == short).map(|i| i.amount) {
+                amount = amount.min(crate::crude::MAX_STACK_SIZE_CRUDE - have).min(x.max_stack - have);
+            }
+            if amount <= 0 {
                 return;
             }
         }
         liquid::add_item(io, id, &short, amount);
+        if c(io, id).lock_inventory {
+            io.host_invokes.push((id, crate::crude::LOCK_ITEM));
+        }
         liquid::update_on_flag(io, id);
     })
 }
@@ -206,10 +235,10 @@ fn check_push_liquid(io: &mut Io, me: u64, connected: u64, short: &str, depth: i
     (is_liquid(io, connected) && room(io)).then_some(connected)
 }
 
-/// port: WaterCatcher.ToggleProducing(bool) — `Reserved3`; an oil pump never produces (its rig
-/// multiplier stays 0 here).
+/// port: WaterCatcher.ToggleProducing(Boolean) — `Reserved3`; an oil pump only with a rig multiplier.
 pub fn toggle_producing(io: &mut Io, id: u64, state: bool) {
-    let state = io.world.force_enable_conditional_spawning || (state && !c(io, id).require_oil_switch_active);
+    let p = c(io, id);
+    let state = io.world.force_enable_conditional_spawning || (state && !(p.require_oil_switch_active && p.current_oil_rig_multiplier <= 0.0));
     io.flags_scope(id, Some(Send::Flags), |io| io.m(id).set(RESERVED3, state));
 }
 
@@ -228,7 +257,10 @@ pub fn connects_to_powergrid(io: &Io, id: u64) -> bool {
     l(io, id).catcher.as_ref().is_some_and(|c| c.required_powergrid_stage > 0)
 }
 
-/// port: WaterCatcher.DoServerDestroy — out of the queue (then IOEntity's Shutdown).
+/// port: WaterCatcher.DoServerDestroy — out of the queue and the oil receivers (then IOEntity's Shutdown).
 pub fn do_server_destroy(io: &mut Io, id: u64) {
     io.work.get(Which::Catcher).remove(id);
+    if c(io, id).require_oil_switch_active {
+        crate::oil::deregister_receiver(io, id);
+    }
 }

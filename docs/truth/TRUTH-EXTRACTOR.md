@@ -53,7 +53,7 @@ game code.
 | `decay.json` | `Decay` subclasses and the `Upkeep` PrefabAttribute for each entity prefab. Decay times and upkeep brackets are convars (`decay.*`, `ConVar.Decay`). | 383 |
 | `stringpool.json` | The live `StringPool.toString` table (private; `StringPool.cs:7`). `byId` is a list of `[id, string]` pairs sorted by id; `byName` maps string → id. Also includes `GameManifest.CRC`. | 42107 |
 | `prefabs.json` | `GameManifest.Current`: `prefabProperties` (name/guid/hash/pool), `guidPaths`, `entities`, `effectCategories`. | 17318 |
-| `entities.json` | One entry per manifest entity: path, prefabID, root `BaseEntity` type, type chain, and the fields declared below `BaseEntity` (depth 3, lists capped at 64). | 2408 |
+| `entities.json` | One entry per manifest entity: path, prefabID, root `BaseEntity` type, type chain, and the fields declared below `BaseEntity` (depth 3, lists capped at 64). Asset refs are `Type:name`, except `RecoilProperties` and `WaterCatcherCollectRate`, which are inlined (`$type`, `$name` plus their fields). | 2408 |
 | `convars.json` | `ConsoleSystem.Index.All` (`Facepunch.Console/ConsoleSystem.cs:752`, filled from `ConsoleGen.All` in `Bootstrap.Init_Tier0`). Each entry has flags, help, `defaultValue` (static initializer captured in `Index.Initialize`), `defaultOverride` (the attribute `Default` that `Index.Reset` applies), `current` (this run, so it includes the command line) and `type`/`source`. `type` and `source` are joined by reflection to the `[ServerVar]` member, keyed by factory name, or by the lowercased class name when a class has no `[Factory]`. | 2424 |
 | `damagetypes.json` | `Rust.DamageType` enum. | 29 |
 | `protection.json` | Every loaded `ProtectionProperties`, with `amounts` keyed by DamageType. | 145 |

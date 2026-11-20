@@ -79,6 +79,15 @@ pub fn node_of_prefab(id: u64, ty: &str, fields: &Map<String, Value>) -> Option<
     if let Some(item) = fields.get("sourceItem").filter(|v| v.is_string()) {
         m.insert("sourceItem.itemid".into(), item.clone());
     }
+    // an asset truth inlines (`$type`; e.g. collectionRates): its fields as the vectors' `field.key` paths
+    for (k, o) in fields.iter().filter_map(|(k, v)| Some((k, v.as_object().filter(|o| o.contains_key("$type"))?))) {
+        for (sub, v) in o.iter().filter(|(s, _)| !s.starts_with('$')) {
+            m.insert(format!("{k}.{sub}"), probe_value(v));
+        }
+    }
+    if let Some(item) = fields.get("itemToCreate").and_then(Value::as_str).and_then(|s| s.strip_prefix("item:")) {
+        m.insert("itemToCreate.shortname".into(), Value::from(item));
+    }
     let slots = |key: &str| fields.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
     let col = |s: &[Value], f: &dyn Fn(&Value) -> Value| Value::Array(s.iter().map(f).collect());
     let (ins, outs) = (slots("inputs"), slots("outputs"));
