@@ -20,11 +20,13 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   (inputs reset/lower, RPCs, hits via `io::device::reactive_on_attacked`; no turret collider
   path or colliders), ElectricFurnaceIO (parent oven's On mirrored for DesiredPower; Start/StopCooking),
   SamSite (power and outputs; ammo mirrored, no SAM targeting so never a target),
-  DeployableBoomBox, Telephone (call state mirrored), ModularCarGarage (On), CableTunnel,
-  CommandBlock (console run not ported). Host side: `io/device.rs` (`poll`, `host_invoke`),
-  RPCs `deployable/electric/devices.rs`. Checked against vanilla (io12, probes-io.toml):
-  `io-fuelgen-s10`, `io-devices-s10` (regress entries; scripts `data/repro/io-fuelgen.txt`,
-  `io-devices.txt`).
+  DeployableBoomBox (`ServerTogglePlay`'s On and outputs in the graph, also for the RPC; the
+  `DeductCondition` clock is the host's), Telephone (call state mirrored), ModularCarGarage (On),
+  CableTunnel, CommandBlock (console run not ported). Host side: `io/device.rs` (`poll`,
+  `host_invoke`), RPCs `deployable/electric/devices.rs`. Checked against vanilla (io12,
+  probes-io.toml): `io-fuelgen-s10`, `io-devices-s10` (regress entries; scripts
+  `data/repro/io-fuelgen.txt`, `io-devices.txt`). Vectors: `data/vectors/io-devices2` (scenario
+  `io-devices2.txt`, probes `data/vector-probes/io-devices2.toml`; `vector::device_calls`).
 - PaddlingPool (`rsf_io::pool`; a `Kind::Liquid` with `pool`): ConsumptionAmount 0, FilledUp
   (Reserved4) + update after LiquidContainer's `OnItemAddedOrRemoved`, `WaterPool.fillAmount` in
   `Save`. Not ported: the splash grid (its only fill path besides a player's liquid item),

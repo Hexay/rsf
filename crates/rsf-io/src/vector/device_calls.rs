@@ -1,0 +1,62 @@
+//! Vanilla `Type.Method` → the `crate::device` port (the rest: `calls`).
+
+use serde_json::Value;
+
+use super::calls::{Args, Call, boolean, int, real, table, this};
+use crate::device::{cable, fuel, media, reactive, sam, sensors};
+use crate::graph::Io;
+use crate::trace::ToVal;
+
+table! {
+    "FuelGenerator.UpdateFromInput" => |io, t, a| fuel::update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "FuelGenerator.GetPassthroughAmount" => |io, t, a| fuel::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "FuelGenerator.CalculateCurrentEnergy" => |io, t, a| fuel::calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "FuelGenerator.Init" => |io, t, a| fuel::init(io, t?);
+    "FuelGenerator.UseFuel" => |io, t, a| fuel::use_fuel(io, t?, real(a, "seconds")?);
+    "FuelGenerator.TurnOn" => |io, t, a| fuel::turn_on(io, t?);
+    "FuelGenerator.TurnOff" => |io, t, a| fuel::turn_off(io, t?);
+    "FuelGenerator.FuelConsumption" => |io, t, a| fuel::fuel_consumption(io, t?);
+    "FuelGenerator.SetGeneratorState" => |io, t, a| fuel::set_generator_state(io, t?, boolean(a, "wantsOn")?);
+    "SmartAlarm.IOStateChanged" => |io, t, a| sensors::alarm_io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "SeismicSensor.UpdateHasPower" => |io, t, a| sensors::seismic_update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "SeismicSensor.GetPassthroughAmount" => |io, t, a| sensors::seismic_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "SeismicSensor.ResetIOState" => |io, t, a| sensors::seismic_reset_io_state(io, t?);
+    "SeismicSensor.SetVibrationLevel" => |io, t, a| sensors::set_vibration_level(io, t?, int(a, "value")?);
+    "SeismicSensor.SetOff" => |io, t, a| sensors::set_off(io, t?);
+    "SeismicSensor.SetRange" => |io, t, a| sensors::set_range(io, t?, int(a, "value")?);
+    "ReactiveTarget.UpdateFromInput" => |io, t, a| reactive::update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ReactiveTarget.GetPassthroughAmount" => |io, t, a| reactive::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ReactiveTarget.LowerTarget" => |io, t, a| reactive::lower_target(io, t?);
+    "ReactiveTarget.ResetTarget" => |io, t, a| reactive::reset_target(io, t?);
+    "ReactiveTarget.QueueReset" => |io, t, a| reactive::queue_reset(io, t?);
+    "ReactiveTarget.SendPowerBurst" => |io, t, a| reactive::send_power_burst(io, t?);
+    "ReactiveTarget.CanToggle" => |io, t, a| reactive::can_toggle(io, t?);
+    "ReactiveTarget.CanLower" => |io, t, a| reactive::can_lower(io, t?);
+    "ReactiveTarget.CanReset" => |io, t, a| reactive::can_reset(io, t?);
+    "ElectricFurnaceIO.DesiredPower" => |io, t, a| cable::furnace_desired_power(io, t?, int(a, "inputIndex")?);
+    "ElectricFurnaceIO.UpdateHasPower" => |io, t, a| cable::furnace_update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "SamSite.UpdateFromInput" => |io, t, a| sam::update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "SamSite.UpdateHasPower" => |io, t, a| sam::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "SamSite.GetPassthroughAmount" => |io, t, a| sam::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "SamSite.MarkIODirty" => |io, t, a| sam::mark_io_dirty(io, t?);
+    "SamSite.HasAmmo" => |io, t, a| sam::has_ammo(io, t?);
+    "CableTunnel.IOStateChanged" => |io, t, a| cable::tunnel_io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "CableTunnel.UpdateOutputs" => |io, t, a| cable::tunnel_update_outputs(io, t?);
+    "CommandBlock.IOStateChanged" => |io, t, a| cable::command_io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "DeployableBoomBox.UpdateHasPower" => |io, t, a| media::box_update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "DeployableBoomBox.DesiredPower" => |io, t, a| media::box_desired_power(io, t?, int(a, "inputIndex")?);
+    "DeployableBoomBox.GetPassthroughAmount" => |io, t, a| media::box_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "DeployableBoomBox.CalculateCurrentEnergy" => |io, t, a| media::box_calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "Telephone.GetPassthroughAmount" => |io, t, a| media::phone_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+}
+
+/// `ElectricFurnaceIO.GetParentEntity().IsOn()`: the parent oven is a node of the walk (graph
+/// `parentEntity.uid`), else none.
+pub fn link_parents(io: &mut Io, pre: &[rsf_vectors::Node]) {
+    for n in pre.iter().filter(|n| n.ty == "ElectricFurnaceIO") {
+        let Some(id) = n.id else { continue };
+        let parent = n.v.get("parentEntity.uid").and_then(Value::as_u64).filter(|&p| p != 0);
+        let on = parent.and_then(|p| io.nodes.get(&p)).map(|p| p.has(crate::graph::ON));
+        cable::set_furnace_parent(io, id, on);
+    }
+}

@@ -25,12 +25,17 @@ pub fn update_used_outputs(io: &mut Io, id: u64) {
     })
 }
 
-/// port: IOEntity.MarkDirty → TouchIOState
+/// port: IOEntity.MarkDirty
 pub fn mark_dirty(io: &mut Io, id: u64) {
     traced(io, "IOEntity.MarkDirty", Some(id), Vec::new, |io| {
         update_used_outputs(io, id);
-        touch_internal(io, id);
+        touch_io_state(io, id);
     })
+}
+
+/// port: IOEntity.TouchIOState (server side; no class overrides it)
+pub fn touch_io_state(io: &mut Io, id: u64) {
+    touch_internal(io, id);
 }
 
 /// port: IOEntity.MarkDirtyForceUpdateOutputs
@@ -252,7 +257,7 @@ pub fn process_queue(io: &mut Io) {
         for q in crate::graph::QUEUE_ORDER {
             let _budget = get_frame_budget_for_queue(io, q);
             while let Some(&front) = io.queues[q as usize].front() {
-                if io.nodes.get(&front).is_some_and(|n| n.last_update_blocked_frame == io.clock.frame) {
+                if io.nodes.get(&front).is_some_and(|n| n.has_blocked_updated_outputs_this_frame(io.clock.frame)) {
                     break;
                 }
                 io.queues[q as usize].pop_front();

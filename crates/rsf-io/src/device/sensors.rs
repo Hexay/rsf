@@ -29,6 +29,9 @@ impl Default for Seismic {
 pub fn alarm_io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
     traced(io, "SmartAlarm.IOStateChanged", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
         let value = amount > 0;
+        if let Kind::Device(Device::SmartAlarm { value: v }) = &mut io.m(id).kind {
+            *v = value;
+        }
         if value != io.n(id).has(ON) {
             io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(ON, value));
         }

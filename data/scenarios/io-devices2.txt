@@ -1,0 +1,172 @@
+# io11's device classes (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame> <command>`.
+# Small map (out/m2-26139947), io-devices' area. FRAMES=2400.
+# fg: FuelGenerator — SetGeneratorState with 4 fuel (TurnOn, 3 s FuelConsumption ticks, dry off),
+#   refuelled, Force Start / Force Stop inputs, RPC-style on/off.
+# sa: SmartAlarm; ss: SeismicSensor (SetRange, vibration while powered and not, SetOff).
+# rt: ReactiveTarget — bullseye hits to knockdown (LowerTarget, auto reset), Reset/Lower inputs.
+# ef/efio: electric furnace and its IO child (DesiredPower follows the oven's On).
+# sam: SamSite powered with and without ammo, Invert Mode input. ct: CableTunnel (2 tunnels).
+# cb: CommandBlock (empty command). bb: BoomBox (power, Toggle Play input). tp: Telephone.
+# bat1/ef2, bat2/bb2: batteries ask the furnace and the box for DesiredPower.
+1 env.time 12
+1 ai.think false
+32 rsf.spawn fg "assets/prefabs/deployable/playerioents/generators/fuel generator/small_fuel_generator.deployed.prefab" -50 20
+32 rsf.spawn fl assets/prefabs/deployable/playerioents/lights/simplelight.prefab -50 24
+32 rsf.spawn fs assets/prefabs/deployable/playerioents/generators/generator.small.prefab -46 14
+32 rsf.spawn fon assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 16
+32 rsf.spawn foff assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -44 16
+32 rsf.spawn ag assets/prefabs/deployable/playerioents/generators/generator.small.prefab -40 14
+32 rsf.spawn as1 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -40 16
+32 rsf.spawn sa assets/prefabs/deployable/playerioents/app/smartalarm/smartalarm.prefab -40 18
+32 rsf.spawn ss1 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -38 16
+32 rsf.spawn ss assets/prefabs/deployable/playerioents/seismicsensor/electric.seismicsensor.deployed.prefab -38 18
+32 rsf.spawn sl assets/prefabs/deployable/playerioents/lights/simplelight.prefab -38 20
+32 rsf.spawn rg assets/prefabs/deployable/playerioents/generators/generator.small.prefab -32 14
+32 rsf.spawn rp assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -34 16
+32 rsf.spawn rr assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -32 16
+32 rsf.spawn rlw assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -30 16
+32 rsf.spawn rt "assets/prefabs/deployable/reactive target/reactivetarget_deployed.prefab" -32 20
+32 rsf.spawn rl assets/prefabs/deployable/playerioents/lights/simplelight.prefab -30 22
+32 rsf.spawn pl assets/prefabs/player/player.prefab -32 26
+32 rsf.spawn eg assets/prefabs/deployable/playerioents/generators/generator.small.prefab -24 14
+32 rsf.spawn es assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -24 16
+32 rsf.spawn ef assets/prefabs/deployable/playerioents/electricfurnace/electricfurnace.deployed.prefab -24 20
+32 rsf.spawn mg assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 34
+32 rsf.spawn ms assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -50 36
+32 rsf.spawn mi assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 36
+32 rsf.spawn sam assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab -50 40
+32 rsf.spawn sml assets/prefabs/deployable/playerioents/lights/simplelight.prefab -46 40
+32 rsf.spawn snl assets/prefabs/deployable/playerioents/lights/simplelight.prefab -46 42
+32 rsf.spawn tg assets/prefabs/deployable/playerioents/generators/generator.small.prefab -40 34
+32 rsf.spawn t1 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -40 36
+32 rsf.spawn t2 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -38 36
+32 rsf.spawn ct assets/prefabs/deployable/playerioents/tunnel/cabletunnel.prefab -40 38
+32 rsf.spawn tl1 assets/prefabs/deployable/playerioents/lights/simplelight.prefab -40 42
+32 rsf.spawn tl2 assets/prefabs/deployable/playerioents/lights/simplelight.prefab -38 42
+32 rsf.spawn cs assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -36 36
+32 rsf.spawn cb assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab -36 38
+32 rsf.spawn cl assets/prefabs/deployable/playerioents/lights/simplelight.prefab -36 42
+32 rsf.spawn bg assets/prefabs/deployable/playerioents/generators/generator.small.prefab -30 34
+32 rsf.spawn bs assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -30 36
+32 rsf.spawn bt assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -28 36
+32 rsf.spawn bb assets/prefabs/voiceaudio/boombox/boombox.deployed.prefab -30 38
+32 rsf.spawn bl assets/prefabs/deployable/playerioents/lights/simplelight.prefab -30 42
+32 rsf.spawn ps assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -26 36
+32 rsf.spawn tp assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab -26 38
+32 rsf.spawn pll assets/prefabs/deployable/playerioents/lights/simplelight.prefab -26 42
+32 rsf.spawn bat1 assets/prefabs/deployable/playerioents/batteries/medium/medium.rechargable.battery.deployed.prefab -20 34
+32 rsf.spawn ef2 assets/prefabs/deployable/playerioents/electricfurnace/electricfurnace.deployed.prefab -20 40
+32 rsf.spawn bat2 assets/prefabs/deployable/playerioents/batteries/medium/medium.rechargable.battery.deployed.prefab -14 34
+32 rsf.spawn bb2 assets/prefabs/voiceaudio/boombox/boombox.deployed.prefab -14 38
+34 rsf.tag efio ElectricFurnaceIO -24 21 20
+34 rsf.tag efio2 ElectricFurnaceIO -20 21 40
+40 rsf.wire bat1 0 efio2 0
+40 rsf.wire bat2 0 bb2 0
+140 rsf.call ef2 StartCooking
+300 rsf.call ef2 StopCooking
+160 rsf.call bb2 SetFlag On true
+400 rsf.call bb2 SetFlag On false
+36 rsf.give fg lowgradefuel 4
+40 rsf.wire fg 0 fl 0
+40 rsf.wire fs 0 fon 0
+40 rsf.wire fs 1 foff 0
+40 rsf.wire fon 0 fg 0
+40 rsf.wire foff 0 fg 1
+40 rsf.wire ag 0 as1 0
+40 rsf.wire ag 1 ss1 0
+40 rsf.wire as1 0 sa 0
+40 rsf.wire ss1 0 ss 0
+40 rsf.wire ss 0 sl 0
+40 rsf.wire rg 0 rp 0
+40 rsf.wire rg 1 rr 0
+40 rsf.wire rg 2 rlw 0
+40 rsf.wire rp 0 rt 0
+40 rsf.wire rr 0 rt 1
+40 rsf.wire rlw 0 rt 2
+40 rsf.wire rt 0 rl 0
+40 rsf.wire eg 0 es 0
+40 rsf.wire es 0 efio 0
+40 rsf.wire mg 0 ms 0
+40 rsf.wire mg 1 mi 0
+40 rsf.wire ms 0 sam 0
+40 rsf.wire mi 0 sam 1
+40 rsf.wire sam 1 sml 0
+40 rsf.wire sam 2 snl 0
+40 rsf.wire tg 0 t1 0
+40 rsf.wire tg 1 t2 0
+40 rsf.wire tg 2 cs 0
+40 rsf.wire t1 0 ct 0
+40 rsf.wire t2 0 ct 2
+40 rsf.wire ct 0 tl1 0
+40 rsf.wire ct 2 tl2 0
+40 rsf.wire cs 0 cb 0
+40 rsf.wire cb 0 cl 0
+40 rsf.wire bg 0 bs 0
+40 rsf.wire bg 1 bt 0
+40 rsf.wire bg 2 ps 0
+40 rsf.wire bs 0 bb 0
+40 rsf.wire bt 0 bb 1
+40 rsf.wire bb 0 bl 0
+40 rsf.wire ps 0 tp 0
+40 rsf.wire tp 0 pll 0
+96 rsf.call fg SetGeneratorState true
+400 rsf.give fg lowgradefuel 10
+420 rsf.call fon SetSwitch true
+450 rsf.call fon SetSwitch false
+600 rsf.call foff SetSwitch true
+640 rsf.call foff SetSwitch false
+700 rsf.call fg SetGeneratorState true
+706 rsf.call fg SetGeneratorState true
+760 rsf.call fg SetGeneratorState false
+100 rsf.call as1 SetSwitch true
+200 rsf.call as1 SetSwitch false
+260 rsf.call as1 SetSwitch true
+100 rsf.call ss SetRange 10
+104 rsf.call ss SetVibrationLevel 1
+140 rsf.call ss1 SetSwitch true
+150 rsf.call ss SetVibrationLevel 2
+160 rsf.call ss SetRange 50
+170 rsf.call ss SetRange 0
+250 rsf.call ss SetOff
+300 rsf.call ss SetVibrationLevel 3
+320 rsf.call ss1 SetSwitch false
+340 rsf.call ss SetOff
+100 rsf.call rp SetSwitch true
+130 rsf.hit rt pl 30 Bullet target_collider_bullseye
+140 rsf.hit rt pl 40 Bullet target_collider_bullseye
+150 rsf.hit rt pl 40 Bullet target_collider_bullseye
+160 rsf.hit rt pl 40 Bullet target_collider_bullseye
+400 rsf.hit rt pl 60 Bullet target_collider
+410 rsf.call rr SetSwitch true
+420 rsf.call rr SetSwitch false
+500 rsf.call rlw SetSwitch true
+510 rsf.call rlw SetSwitch false
+520 rsf.call rr SetSwitch true
+524 rsf.call rr SetSwitch false
+600 rsf.call rp SetSwitch false
+610 rsf.call rr SetSwitch true
+620 rsf.call rr SetSwitch false
+100 rsf.call es SetSwitch true
+140 rsf.call ef StartCooking
+240 rsf.call es SetSwitch false
+280 rsf.call es SetSwitch true
+340 rsf.call ef StopCooking
+400 rsf.call es SetSwitch false
+100 rsf.call ms SetSwitch true
+200 rsf.give sam ammo.rocket.sam 3
+300 rsf.call mi SetSwitch true
+340 rsf.call mi SetSwitch false
+400 rsf.call ms SetSwitch false
+440 rsf.call ms SetSwitch true
+100 rsf.call t1 SetSwitch true
+140 rsf.call t2 SetSwitch true
+200 rsf.call t1 SetSwitch false
+100 rsf.call cs SetSwitch true
+160 rsf.call cs SetSwitch false
+200 rsf.call cs SetSwitch true
+100 rsf.call bs SetSwitch true
+160 rsf.call bt SetSwitch true
+200 rsf.call bt SetSwitch false
+260 rsf.call bs SetSwitch false
+100 rsf.call ps SetSwitch true
+200 rsf.call ps SetSwitch false

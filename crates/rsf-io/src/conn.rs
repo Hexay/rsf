@@ -17,7 +17,7 @@ pub fn init(io: &mut Io, id: u64) {
                 continue;
             }
             let s = &mut io.m(e).inputs[to as usize];
-            s.connected = Some(id);
+            s.set(id);
             s.connected_to_slot = i as i32;
         }
         update_used_outputs(io, id);
@@ -46,10 +46,10 @@ fn apply_infinite_power(io: &mut Io, id: u64) {
 pub fn connect_to(io: &mut Io, id: u64, to: u64, out: i32, inp: i32) {
     traced(io, "IOEntity.ConnectTo", Some(id), || vec![("outputIndex", int(out)), ("inputIndex", int(inp)), ("entity", serde_json::Value::from(to))], |io| {
         let s = &mut io.m(to).inputs[inp as usize];
-        s.connected = Some(id);
+        s.set(id);
         s.connected_to_slot = out;
         let s = &mut io.m(id).outputs[out as usize];
-        s.connected = Some(to);
+        s.set(to);
         s.connected_to_slot = inp;
         mark_dirty_force_update_outputs(io, id);
         io.send(id, Send::Update);
