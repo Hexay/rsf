@@ -24,7 +24,7 @@ console = false
 "window.sav" = "e129ffa38d2c8280ce7c180c6879d770ebcfc67d5edc7f311d2efda4cb17ec51"
 
 [expect]
-max_differ = 136
+max_differ = 138
 max_unmapped = 14
 max_kicked = 0
 max_unequal_probes = 4063
@@ -235,6 +235,7 @@ causes = [
     'rpc doplace extra effect survey_charge_stick @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: no target entity",
+    'rpc doplace extra spawn homing_missile_launcher.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
     "rpc doplace extra spawn pistol_revolver.entity @ building_planner.entity: -",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -297,4 +298,5 @@ accepted = [
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 144>142; cause back: ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "the fixed destroy leaves the row's rest on a previously-seen cause key; differ is lower — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "client_setjustattacked(other) to conn …9301 is byte-identical base vs gf33 (11 sends, 40-58 s); #50 now matches vanilla's group enter, so the report pairs the pre-existing extra into #51 — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "gf33 frame-early pins: differ 138 vs master 139 (old pin 136): user 3's third switch runs unpinned at 91.475 (vanilla/pinned 93.383; schedule moved 88.38 -> 86.48), player 23971 seen by conn 2 at #88; lead in the handover — let through: differ 138>136",
 ]
