@@ -23,11 +23,11 @@ console = false
 "window.sav" = "18ca3907cd838e81c53cc5d2e478eceef338aebfd6f42ee27acec671fd5b4b0b"
 
 [expect]
-max_differ = 33
+max_differ = 34
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 79
+max_state_diffs = 77
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -191,6 +191,7 @@ absent = [
     "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
 ]
 causes = [
+    "ConsoleCommand extra destroy stag @ -: bite # → #: target not spawned",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: eat → #: no corpse there",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy sam_site_turret_deployed @ -: -",
@@ -225,4 +226,5 @@ causes = [
 accepted = [
     "contact RPCs answered: SendRelationships invoke sends land one action later (invoke phase), net +3 differ — let through: differ 62>59",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 2>0",
+    "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 34>33",
 ]
