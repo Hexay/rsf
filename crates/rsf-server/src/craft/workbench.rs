@@ -100,8 +100,9 @@ fn benches(world: &mut World) -> Vec<(Entity, Obb)> {
         .collect()
 }
 
-/// port: TriggerWorkbench.OnEntityEnter / OnEntityLeave — each Network run, the benches whose
+/// port: TriggerWorkbench.OnEntityEnter — each Network run, the benches whose
 /// trigger box overlaps a player's server colliders; a change runs `ForceUpdateWorkbenchFlags`.
+/// port: TriggerWorkbench.OnEntityLeave
 #[crate::probe::hit]
 pub fn update_triggers(world: &mut World) {
     let benches = benches(world);

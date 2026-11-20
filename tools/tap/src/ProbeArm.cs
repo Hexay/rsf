@@ -98,13 +98,13 @@ namespace Rsf.Tap
                 _out = new StreamWriter(new FileStream(Path.Combine(_dir, "probe.jsonl"), mode, FileAccess.Write, FileShare.Read), new UTF8Encoding(false), 1 << 16);
         }
 
-        /// `BradleyAPC.TargetInfo` names the nested `BradleyAPC+TargetInfo`: right-most dots first.
+        /// `Outer.Inner` names a nested type too (`AutoTurret.UpdateAutoTurretScanQueue`: reflection's `Outer+Inner`).
         private static Type TypeOf(string name)
         {
             var type = AccessTools.TypeByName(name);
-            for (var i = name.LastIndexOf('.'); type == null && i > 0; i = name.LastIndexOf('.', i - 1))
+            for (var dot = name.LastIndexOf('.'); type == null && dot > 0; dot = name.LastIndexOf('.', dot - 1))
             {
-                name = name.Substring(0, i) + "+" + name.Substring(i + 1);
+                name = name.Substring(0, dot) + "+" + name.Substring(dot + 1);
                 type = AccessTools.TypeByName(name);
             }
             return type;

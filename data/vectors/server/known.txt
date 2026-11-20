@@ -51,6 +51,41 @@ PatrolHelicopterAI.UpdateSpotlight patrolheli-guns#15 # H1
 PatrolHelicopterAI.UpdateSpotlight patrolheli-guns#315 # H1
 PatrolHelicopterAI.UpdateSpotlight patrolheli-guns#33 # H1
 PatrolHelicopterAI.UpdateSpotlight patrolheli-guns#928 # H1
+# H1 on events1's ports (not ported before the merge)
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#18 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#20 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#36 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#38 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#54 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#56 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#72 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#74 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#90 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#92 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#108 # H1; also baseEntity.rot.y 1 ulp
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#110 # H1; also baseEntity.rot.y 1 ulp
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#126 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#128 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#144 # H1; also baseEntity.rot.y 1 ulp
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#146 # H1; also baseEntity.rot.y 1 ulp
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#162 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#164 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#180 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#182 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#198 # H1; also baseEntity.rot.y 1 ulp
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#200 # H1; also baseEntity.rot.y 1 ulp
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#216 # H1
+AIHelicopterAnimation.GetCurrentMoveDirection patrolheli-guns#218 # H1
+AIHelicopterAnimation.UpdateLastPosition patrolheli-guns#22 # H1
+AIHelicopterAnimation.UpdateLastPosition patrolheli-guns#40 # H1
+HelicopterTurret.HasTarget patrolheli-guns#25 # H1
+HelicopterTurret.HasTarget patrolheli-guns#26 # H1
+HelicopterTurret.HasTarget patrolheli-guns#914 # H1
+HelicopterTurret.HasTarget patrolheli-guns#919 # H1
+HelicopterTurret.HasTarget patrolheli-guns#1873 # H1
+HelicopterTurret.HasTarget patrolheli-guns#1874 # H1
+PatrolHelicopterAI.ClearAimTarget patrolheli-guns#26937 # H1
+PatrolHelicopterAI.ClearAimTarget patrolheli-guns#28526 # H1
 # H1 first; behind it TurretThink's visibility/fire traces need the bench's colliders (H4)
 HelicopterTurret.TurretThink patrolheli-guns#1637 # H1, then H4
 HelicopterTurret.TurretThink patrolheli-guns#1710 # H1, then H4
@@ -91,7 +126,7 @@ PatrolHelicopterAI.TerrainPushback patrolheli-guns#13 # H4
 PatrolHelicopterAI.TerrainPushback patrolheli-guns#31 # H4
 PatrolHelicopterAI.TerrainPushback patrolheli-guns#7207 # H4
 PatrolHelicopterAI.TerrainPushback patrolheli-guns#7225 # H4
-# H5 (port split): ours' UpdateAnimation tag also runs UpdateLastPosition (lastPosition moves); events1 splits it
+# H5 (port split): ours' UpdateAnimation fn still ends in update_last_position (lastPosition moves); vanilla's caller runs it
 AIHelicopterAnimation.UpdateAnimation patrolheli-guns#10216 # H5
 AIHelicopterAnimation.UpdateAnimation patrolheli-guns#10810 # H5
 AIHelicopterAnimation.UpdateAnimation patrolheli-guns#16 # H5
@@ -100,3 +135,17 @@ AIHelicopterAnimation.UpdateAnimation patrolheli-guns#20764 # H5
 AIHelicopterAnimation.UpdateAnimation patrolheli-guns#21250 # H5
 AIHelicopterAnimation.UpdateAnimation patrolheli-guns#21268 # H5
 AIHelicopterAnimation.UpdateAnimation patrolheli-guns#34 # H5
+BaseNetworkableEx.IsValid sentry-target#6231 # the map's sentry 1036 (not IsValid): vanilla's live save has no container UID (open: ContainerIOEntity gives one), and rcEntity.password is the pooled RCEntity's residue
+BaseNetworkableEx.IsValid sentry-target#6232 # as #6231
+BaseNetworkableEx.IsValid sentry-target#6233 # as #6231
+BaseNetworkableEx.IsValid cap-turret-target#6231 # as sentry-target#6231
+BaseNetworkableEx.IsValid cap-turret-target#6232 # as sentry-target#6231
+BaseNetworkableEx.IsValid cap-turret-target#6233 # as sentry-target#6231
+BaseVehicle.AnyMounted server-vehicles-base#252532 # save round-trip, not the call: our TrainCar load re-places the train on its track (pos, rot.z) unlike vanilla's
+BaseVehicle.IsMoving server-vehicles-base#252586 # save round-trip, not the call: our TrainCar load re-derives baseTrain.time (track distance) 1/32 off
+BaseVehicle.IsMoving server-vehicles-base#252587 # as #252586
+BaseVehicle.OnlyOwnerAccessible server-vehicles-base#777 # save round-trip, not the call: RidableHorse.EquipmentUpdate (storage capacity = equipment's additionalInventorySlots) not ported, ours keeps 48
+BaseVehicle.OnlyOwnerAccessible server-vehicles-base#780 # as #777
+CargoPlane.Initialize cap-airdrop#0 # the bench's ServerInit already ran Initialize, so the call sees its dropPosition (not recorded) instead of zero and skips RandomDropPosition
+CargoPlane.Initialize cap-airdrop#1 # as #0
+CargoShip.get_HasFinishedDocking cap-cargoship#123 # the bench's ServerInit seats the hull on the water line (y -0.346); vanilla's live ship was recorded at y 0 (the returned bool matches)

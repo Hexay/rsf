@@ -107,8 +107,9 @@ fn attacker_pos(world: &World, info: &HitInfo) -> Option<PVec3> {
     info.initiator.filter(|&p| world.get::<Player>(p).is_some()).map(|p| crate::entity::bounds::position(world, p).unwrap_or_default())
 }
 
-/// port: PatrolHelicopterAI.OtherDamaged / WeakspotDamaged — the danger zones; a new no-go zone
+/// port: PatrolHelicopterAI.OtherDamaged — the danger zones; a new no-go zone
 /// makes the heli flee (`NoGoZoneAdded`).
+/// port: PatrolHelicopterAI.WeakspotDamaged
 #[crate::probe::hit]
 fn zone_hit(world: &mut World, e: Entity, h: &mut PatrolHeli, at: PVec3, damage: f32, weak: Option<zones::Weak>) {
     if zones::update_danger_zones(world, h, at, damage, weak) {

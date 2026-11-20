@@ -36,20 +36,48 @@ fn tilt(p: &AnimParams, dir: PVec3, axis: PVec3, last: f32, dt: f32) -> f32 {
     lerp_exact(last, num3 - num4, dt * 2.0)
 }
 
-/// port: AIHelicopterAnimation.UpdateAnimation + UpdateLastPosition
-#[crate::probe::hit(vector = super::vector::update_animation)]
-pub fn update(p: &AnimParams, h: &mut PatrolHeli, time: f32, dt: f32) {
-    let a = &mut h.anim;
-    let dir = unity::normalized_v(h.pos - a.last_position);
-    a.forward_back = tilt(p, dir, unity::rotate(h.rot, unity::FORWARD), a.forward_back, dt);
-    a.strafe = tilt(p, dir, unity::rotate(h.rot, v3(1.0, 0.0, 0.0)), a.strafe, dt);
+/// port: AIHelicopterAnimation.GetCurrentMoveDirection
+#[crate::probe::hit]
+fn move_direction(h: &PatrolHeli) -> PVec3 {
+    unity::normalized_v(h.pos - h.anim.last_position)
+}
+
+/// port: AIHelicopterAnimation.UpdateForwardBackTilting
+#[crate::probe::hit]
+fn update_forward_back_tilting(p: &AnimParams, h: &mut PatrolHeli, dt: f32) {
+    h.anim.forward_back = tilt(p, move_direction(h), unity::rotate(h.rot, unity::FORWARD), h.anim.forward_back, dt);
+}
+
+/// port: AIHelicopterAnimation.UpdateStrafeTilting
+#[crate::probe::hit]
+fn update_strafe_tilting(p: &AnimParams, h: &mut PatrolHeli, dt: f32) {
+    h.anim.strafe = tilt(p, move_direction(h), unity::rotate(h.rot, v3(1.0, 0.0, 0.0)), h.anim.strafe, dt);
+}
+
+/// port: AIHelicopterAnimation.ModifyHelicopterAngles
+#[crate::probe::hit]
+fn modify_helicopter_angles(p: &AnimParams, a: &mut Anim) {
     let (s, c) = (f64::from(a.smoothed_time).sin() as f32, f64::from(a.smoothed_time).cos() as f32);
     let sway = f64::from(p.sway_amount);
     let x = (f64::from(a.forward_back * p.impact_sway_amount) + f64::from(s) * sway) as f32;
     let z = (f64::from(0.0 - a.strafe * p.impact_sway_amount) - f64::from(c) * sway / 2.0) as f32;
     a.rotor_pivot = unity::transform::store(unity::euler(v3(x, 0.0, z)));
-    a.smoothed_time = lerp_exact(a.smoothed_time, time, p.sway_smoothing_factor * dt);
-    a.last_position = h.pos;
+}
+
+/// port: AIHelicopterAnimation.UpdateLastPosition
+#[crate::probe::hit]
+fn update_last_position(h: &mut PatrolHeli) {
+    h.anim.last_position = h.pos;
+}
+
+/// port: AIHelicopterAnimation.UpdateAnimation — then `UpdateLastPosition`.
+#[crate::probe::hit(vector = super::vector::update_animation)]
+pub fn update(p: &AnimParams, h: &mut PatrolHeli, time: f32, dt: f32) {
+    update_forward_back_tilting(p, h, dt);
+    update_strafe_tilting(p, h, dt);
+    modify_helicopter_angles(p, &mut h.anim);
+    h.anim.smoothed_time = lerp_exact(h.anim.smoothed_time, time, p.sway_smoothing_factor * dt);
+    update_last_position(h);
 }
 
 /// A transform's pose chain under the heli (`links` from the rotor pivot down), the pivot as

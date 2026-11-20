@@ -5,8 +5,9 @@ use rsf_physics::v3;
 use super::{View, signed_angle};
 use crate::building::skin::defs::Shape;
 
-/// port: ModelConditionTest_RoofTop / RoofBottom — false only when both of this edge's
+/// port: ModelConditionTest_RoofTop.DoTest — false only when both of this edge's
 /// neighbour sockets meet the opposite edge's (`a`↔`c`, `b`↔`d`).
+/// port: ModelConditionTest_RoofBottom.DoTest
 #[crate::probe::hit]
 pub(super) fn roof_edge(v: &View, a: &str, b: &str, c: &str, d: &str) -> bool {
     let meets = |mine: &str, theirs: &str| -> Option<bool> {
@@ -21,7 +22,8 @@ pub(super) fn roof_edge(v: &View, a: &str, b: &str, c: &str, d: &str) -> bool {
     !(first && second)
 }
 
-/// port: ModelConditionTest_RoofLeft/Right.DoTest
+/// port: ModelConditionTest_RoofLeft.DoTest
+/// port: ModelConditionTest_RoofRight.DoTest
 #[crate::probe::hit]
 pub(super) fn roof_side(v: &View, angle_type: i32, shape: Shape, left: bool) -> bool {
     let (mine, theirs) = if left { ("4", "3") } else { ("3", "4") };

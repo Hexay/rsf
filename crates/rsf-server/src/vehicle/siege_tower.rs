@@ -39,8 +39,9 @@ pub fn tower_of(world: &World, door: Entity) -> Option<Entity> {
     crate::children::parent_of(world, door).filter(|&t| is(world, t, "SiegeTower"))
 }
 
-/// port: SiegeTower.ProtectedHurt / SiegeTowerDoor.ProtectedHurt — `HitEntity` = it, then
+/// port: SiegeTower.ProtectedHurt — `HitEntity` = it, then
 /// `BaseCombatEntity.Hurt`. Whether it died.
+/// port: SiegeTowerDoor.ProtectedHurt
 #[crate::probe::hit]
 pub fn protected_hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> bool {
     info.hit_entity = Some(e);

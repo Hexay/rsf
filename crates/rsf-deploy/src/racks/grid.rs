@@ -160,8 +160,9 @@ impl Rack {
         }
     }
 
-    /// port: WeaponRack.Load + WeaponRackSlot.InitFromProto — a slot past `Capacity` is skipped
+    /// port: WeaponRack.Load — a slot past `Capacity` is skipped
     /// (vanilla throws there).
+    /// port: WeaponRackSlot.InitFromProto
     pub fn load(&mut self, env: &mut dyn RackEnv, items: &[SavedSlot]) {
         self.cells.iter_mut().for_each(|c| *c = None);
         let mut used = Vec::new();
@@ -194,8 +195,9 @@ impl Rack {
         }
     }
 
-    /// port: WeaponRack.Save + WeaponRackSlot.SaveToProto — every used slot with the item now at
+    /// port: WeaponRack.Save — every used slot with the item now at
     /// its inventory position (`item_at`: itemid, skin).
+    /// port: WeaponRackSlot.SaveToProto
     pub fn save(&self, item_at: impl Fn(i32) -> Option<(i32, u64)>) -> Vec<SavedSlot> {
         self.slots
             .iter()

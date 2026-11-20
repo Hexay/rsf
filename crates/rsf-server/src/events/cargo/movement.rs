@@ -80,7 +80,7 @@ pub fn fixed_update(world: &mut World) {
 /// port: CargoShip.UpdateMovement — true when the egress left the world (`Kill`).
 #[crate::probe::hit]
 fn update_movement(world: &mut World, e: Entity, s: &mut CargoShip) -> bool {
-    if world.resource::<CargoData>().patrol.is_empty() || s.target_node == -1 {
+    if !is_ocean_patrol_path_available(world) || !is_valid_target_node(s) {
         return false;
     }
     let (desired, rot_node, kill) = desired_nodes(world, s);
@@ -94,6 +94,18 @@ fn update_movement(world: &mut World, e: Entity, s: &mut CargoShip) -> bool {
 }
 
 /// `transform.forward` / `right`: the managed `rotation * axis`.
+/// port: CargoShip.IsOceanPatrolPathAvailable (no `OceanPatrolFar` = empty)
+#[crate::probe::hit]
+fn is_ocean_patrol_path_available(world: &World) -> bool {
+    !world.resource::<CargoData>().patrol.is_empty()
+}
+
+/// port: CargoShip.IsValidTargetNode
+#[crate::probe::hit]
+fn is_valid_target_node(s: &CargoShip) -> bool {
+    s.target_node != -1
+}
+
 fn forward(s: &CargoShip) -> PVec3 {
     rotate(s.rot, FORWARD)
 }

@@ -181,9 +181,10 @@ pub fn get_mut(world: &mut World, e: Entity) -> Mut<'_, Metabolism> {
         .unwrap_or_else(|| unreachable!("inserted if new"))
 }
 
-/// port: PlayerMetabolism.Reset + MarkNeedsFullSnapshot (ServerInit, RespawnAt) — each
+/// port: PlayerMetabolism.Reset (ServerInit, RespawnAt) — each
 /// attribute's `Random.Range(startMin, startMax)`, unpinned (a replay pins the rolls that differ:
 /// `combat::pins`).
+/// port: PlayerMetabolism.MarkNeedsFullSnapshot
 #[crate::probe::hit]
 pub fn reset(world: &mut World, e: Entity) {
     let ranges = get_mut(world, e).all_mut().map(|a| (a.start_min, a.start_max));

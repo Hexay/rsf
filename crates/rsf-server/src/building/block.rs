@@ -146,8 +146,9 @@ pub fn arm_window_closes(world: &mut World) {
     }
 }
 
-/// port: DecayEntity.StopBeingDemolishable / BuildingBlock.StopBeingRotatable — the invokes,
+/// port: DecayEntity.StopBeingDemolishable — the invokes,
 /// every frame (Inbound).
+/// port: BuildingBlock.StopBeingRotatable
 #[crate::probe::hit]
 pub fn placed_timers(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();

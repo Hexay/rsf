@@ -15,8 +15,9 @@ pub fn contains(x: f32, y: f32, z: f32) -> bool {
     (x + 5900.0).abs() <= 2000.0 && y.abs() <= 2000.0 && z.abs() <= 2000.0
 }
 
-/// port: DeepSeaManager.NormalizeX / NormalizeZ, when `(x, 0, z)` is inside the deep sea.
+/// port: DeepSeaManager.NormalizeX, when `(x, 0, z)` is inside the deep sea.
 /// Gotcha: callers have no y; every deep-sea height query is within ±2000 of it.
+/// port: DeepSeaManager.NormalizeZ
 pub fn normalize(x: f32, z: f32) -> Option<(f32, f32)> {
     let n = |p: f32, m: f32| ((f64::from(p) - f64::from(m)) / f64::from(SIZE)) as f32;
     contains(x, 0.0, z).then(|| (n(x, MIN[0]), n(z, MIN[2])))

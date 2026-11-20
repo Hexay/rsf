@@ -84,6 +84,10 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     }
     build_nodes(world, v)?;
     for n in &v.pre.nodes {
+        // a non-entity `this` (a work queue) with nothing recorded: nothing to build
+        if n.id.is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
+            continue;
+        }
         // a located component's fields are its host's under the member path; a plain-class `this`
         // (no host) is by value: the invoker decodes it
         let (e, at) = match (n.id, n.part()) {

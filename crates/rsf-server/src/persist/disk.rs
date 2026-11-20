@@ -87,6 +87,9 @@ pub fn begin(world: &World, e: Entity, msg: &mut ProtoEntity) {
 }
 
 /// After the parts: the disk branches of the existing types' `Save`.
+/// port: ContainerIOEntity.Save — forDisk `storageBox` from the `LootInventory`.
+/// port: ItemBasedFlowRestrictor.Save
+#[crate::probe::hit]
 pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     owner_info(world, e, msg);
     spawnable(world, e, msg);
@@ -171,8 +174,8 @@ fn spawnable(world: &World, e: Entity, msg: &mut ProtoEntity) {
     }
 }
 
-/// port: ResourceEntity.Save (forDisk: `health`) / StagedResourceEntity.Save (health and stage,
-/// both forms: the network form keeps them).
+/// port: ResourceEntity.Save (forDisk: `health`)
+/// port: StagedResourceEntity.Save (health and stage, both forms: the network form keeps them)
 #[crate::probe::hit]
 fn resource(world: &World, e: Entity, msg: &mut ProtoEntity) {
     let Some(r) = world.get::<Resource>(e) else {
@@ -228,9 +231,11 @@ fn magazine(m: &Magazine) -> ProtoMagazine {
     }
 }
 
-/// port: LootableCorpse.Save + PlayerCorpse.Save + BaseCorpse.Save (forDisk) — every container as
+/// port: LootableCorpse.Save (forDisk) — every container as
 /// `privateData`, no `storageBox`; `corpse.parentID` only while the parent exists; a loaded
 /// corpse's `streamerName` as it loaded (an NPC's is null).
+/// port: PlayerCorpse.Save
+/// port: BaseCorpse.Save
 #[crate::probe::hit]
 fn corpse(world: &World, e: Entity, c: &PlayerCorpse, msg: &mut ProtoEntity) {
     msg.storage_box = None;

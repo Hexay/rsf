@@ -46,7 +46,7 @@ pub fn aim_offset(world: &World, t: Entity) -> Vec3 {
 
 /// port: NPCAutoTurret.IsEntityHostile — `asleep_for` is the sleeper's `secondsSleeping`.
 #[crate::probe::hit]
-fn is_entity_hostile(world: &World, e: Entity, asleep_for: Option<f32>) -> bool {
+pub(crate) fn is_entity_hostile(world: &World, e: Entity, asleep_for: Option<f32>) -> bool {
     if crate::npc::is_scarecrow(world, e) {
         return true;
     }
@@ -58,7 +58,7 @@ fn is_entity_hostile(world: &World, e: Entity, asleep_for: Option<f32>) -> bool 
 
 /// port: NPCAutoTurret.Ignore
 #[crate::probe::hit]
-fn ignore(world: &World, e: Entity) -> bool {
+pub(crate) fn ignore(world: &World, e: Entity) -> bool {
     crate::npc::is(world, e) && (ctx::is(world, e, "ScientistNPC") || ctx::is(world, e, "BanditGuard"))
 }
 

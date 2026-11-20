@@ -26,8 +26,9 @@ pub fn link_spawned(world: &mut World, child: Entity, child_id: u64) {
     }
 }
 
-/// port: WaterPurifier.SpawnStorageEnt(true) / PoweredWaterPurifier.SpawnStorageEnt(true) —
+/// port: WaterPurifier.SpawnStorageEnt(true) —
 /// restored purifiers: a liquid child of the purifier (powered) or of its parent (campfire).
+/// port: PoweredWaterPurifier.SpawnStorageEnt (true)
 #[crate::probe::hit]
 pub fn link_restored(world: &mut World) {
     let ents: Vec<(u64, Entity)> = world.resource::<IoState>().ents.iter().map(|(&id, &e)| (id, e)).collect();

@@ -21,7 +21,7 @@ pub mod scientists;
 pub mod spawner;
 mod targets;
 mod turret;
-mod vector;
+pub mod vector;
 mod zone;
 
 use std::sync::Arc;

@@ -52,7 +52,8 @@ fn reset_timeout(world: &mut World, e: Entity) {
 }
 
 #[crate::probe::hit]
-/// port: MetalDetectorSource.SpawnSources + KillIfNoSources
+/// port: MetalDetectorSource.SpawnSources
+/// port: MetalDetectorSource.KillIfNoSources
 pub fn spawn_sources(world: &mut World, e: Entity) {
     let Some(mut s) = world.get::<MetalDetectorSource>(e).cloned() else { return };
     let Some(origin) = world.get::<Transform>(e).map(|t| t.position) else { return };

@@ -73,6 +73,12 @@ pub fn send_aim_dir(world: &mut World, e: Entity, aim: Vec3, last_sent: &mut Vec
     if !watched || (!targeting && unity::angle_v(*last_sent, aim) <= 1.0) {
         return;
     }
+    send_aim_dir_immediate(world, e, aim, last_sent);
+}
+
+/// port: AutoTurret.SendAimDirImmediate
+#[crate::probe::hit]
+pub fn send_aim_dir_immediate(world: &mut World, e: Entity, aim: Vec3, last_sent: &mut Vec3) {
     *last_sent = aim;
     ctx::rpc_group(world, e, "CLIENT_ReceiveAimDir", Args::new().vec3([aim.x, aim.y, aim.z]));
 }

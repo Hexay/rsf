@@ -56,6 +56,7 @@ pub mod swap_hotbar;
 pub mod rpc_server;
 pub mod sash;
 pub mod secondary;
+pub mod sleep_time;
 pub mod save;
 mod save_player;
 pub mod saved;
@@ -224,6 +225,12 @@ pub struct Networkable {
     pub group: Option<u32>,
     /// `creationFrame` (`SimTime::frame` at spawn).
     pub creation_frame: u64,
+}
+
+/// port: BaseNetworkableEx.IsValid — alive (not null) with a `net` (killed entities lose it).
+#[crate::probe::hit]
+pub fn is_valid(world: &World, ent: Option<Entity>) -> bool {
+    ent.is_some_and(|e| world.get::<Networkable>(e).is_some())
 }
 
 fn networkable_added(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {

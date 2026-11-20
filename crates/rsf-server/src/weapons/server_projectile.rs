@@ -114,8 +114,9 @@ pub fn start_lateral_curve(world: &mut World, e: Entity, acceleration: PVec3, du
     true
 }
 
-/// port: ServerProjectile.GetVelocityStep / MortarServerProjectile.GetVelocityStep — gravity
+/// port: ServerProjectile.GetVelocityStep — gravity
 /// (`timeScale` 1), plus the lateral curve's acceleration while its time lasts.
+/// port: MortarServerProjectile.GetVelocityStep
 #[crate::probe::hit]
 fn velocity_step(world: &World, e: Entity, b: &mut Body, sp: &ServerProjectileDef) -> PVec3 {
     let gravity = GRAVITY * sp.gravity_modifier * FIXED_DT;
@@ -135,8 +136,9 @@ fn velocity_step(world: &World, e: Entity, b: &mut Body, sp: &ServerProjectileDe
     probe::ret(probe, step)
 }
 
-/// port: ServerProjectile.DoMovement + DoHitDetection (no swim, no AI filter): the velocity step,
+/// port: ServerProjectile.DoMovement (no swim, no AI filter): the velocity step,
 /// the cast along the new velocity, the move along the old facing, then the new facing.
+/// port: ServerProjectile.DoHitDetection
 #[crate::probe::hit]
 pub(super) fn projectile_step(world: &mut World, e: Entity, mut b: Body, sp: ServerProjectileDef, pos: PVec3) {
     let probe = probe::call(world, "ServerProjectile.DoMovement", |w| Site {

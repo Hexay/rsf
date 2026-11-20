@@ -69,10 +69,11 @@ pub fn network_template(world: &World, prefab: u32, info: &PrefabInfo, scale: Ve
     e
 }
 
-/// port: GameManager.CreateEntity + BaseNetworkable.Spawn — `rotation` is Euler degrees; ends
+/// port: GameManager.CreateEntity — `rotation` is Euler degrees; ends
 /// with `SendNetworkUpdateImmediate` (BaseNetworkable.cs:562), before the group's queued update,
 /// so an entity killed in the same frame still reached its viewers. `None` for a prefab the
 /// truth dump does not know.
+/// port: BaseNetworkable.Spawn
 #[crate::probe::hit]
 pub fn spawn_prefab(
     world: &mut World,

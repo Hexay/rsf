@@ -95,8 +95,9 @@ fn bag_count(world: &World, userid: u64) -> i32 {
         .count() as i32
 }
 
-/// port: SleepingBag.CanBuildBed + Planner.HandleCanBuild — a bag's placement toasts the new
+/// port: SleepingBag.CanBuildBed — a bag's placement toasts the new
 /// count (Blue_Long) or refuses at the limit (Red_Normal); `true` to go on.
+/// port: Planner.HandleCanBuild
 #[crate::probe::hit]
 pub fn can_build_bed(world: &mut World, player: Entity, prefab: u32) -> bool {
     let bag = world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("SleepingBag"));

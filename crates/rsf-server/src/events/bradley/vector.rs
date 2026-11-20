@@ -1,15 +1,42 @@
-//! The vector harness's view of the Bradley (crate::vector): `BradleyAPC.TargetInfo` is a pooled
-//! plain class with no host to locate it from, so its vectors carry it by value (the `this` node's
-//! fields) and [`Target`] decodes from them (docs/net/PROBES.md § Vectors, component nodes). Path
-//! nodes are recorded by position ([`path_nodes`]).
+//! The vector harness's view of a Bradley (crate::vector): `currentPath` by vanilla name, the
+//! invokers of ports that take the `Bradley`, and its plain classes. `BradleyAPC.TargetInfo` is a
+//! pooled plain class with no host to locate it from, so its vectors carry it by value (the `this`
+//! node's fields) and [`Target`] decodes from them (docs/net/PROBES.md § Vectors, component nodes).
+//! Path nodes are recorded by position ([`path_nodes`]).
 
-use bevy_ecs::prelude::World;
+use bevy_ecs::prelude::{Entity, World};
+use rsf_physics::Vec3;
 
-use rsf_physics::Vec3 as PVec3;
-
-use super::Target;
 use super::path::{AStarNode, Node, RuntimePath};
+use super::{Bradley, Target};
+use crate::probe::{V, inventory};
 use crate::vector::{Cx, FromProbe, FromValue, Json, Vector, path_nodes};
+
+/// `movement::has_path` on `this`'s `Bradley`.
+pub fn has_path(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let e = Entity::from_probe(&mut Cx::new(world, v), "this")?;
+    let r = super::movement::has_path(world.get::<Bradley>(e).ok_or("no Bradley")?);
+    Ok(crate::vector::ret_json(world, Some(V::Bool(r))))
+}
+
+fn path_json(b: &Bradley) -> V {
+    V::Json(Json::Array(b.path.iter().map(|p| V::Floats(vec![p.x, p.y, p.z]).json()).collect()))
+}
+
+fn set_path(w: &mut World, e: Entity, v: &Json) -> Result<(), String> {
+    let pts = v.as_array().ok_or("not a list")?;
+    let path = pts.iter().map(|p| Vec3::from_value(p).ok_or_else(|| format!("can't decode {p}"))).collect::<Result<_, _>>()?;
+    w.get_mut::<Bradley>(e).ok_or("no Bradley")?.path = path;
+    Ok(())
+}
+
+inventory::submit! {
+    crate::watch::Field { path: "currentPath", read: |w, e| w.get::<Bradley>(e).map(path_json), set: Some(set_path) }
+}
+
+inventory::submit! {
+    crate::watch::Static { path: "BradleyAPC.sightUpdateRate", read: |_| V::F32(super::targets::SIGHT_UPDATE_RATE), set: None }
+}
 
 /// Fields the probe did not record are ones the fn's closure never reads (its packet): they get
 /// placeholders.
@@ -22,12 +49,12 @@ impl FromProbe for Target {
         let entity = match n.v.get("entity").and_then(|x| x.as_u64()) {
             Some(id) => cx.world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied().ok_or_else(|| format!("net id {id} not built"))?,
             None if n.v.contains_key("entity") => return Err("this.entity: null".into()),
-            None => bevy_ecs::entity::Entity::PLACEHOLDER,
+            None => Entity::PLACEHOLDER,
         };
         Ok(Target {
             entity,
             last_seen_time: get(n, "lastSeenTime", 0.0)?,
-            last_seen_position: get(n, "lastSeenPosition", rsf_physics::Vec3::ZERO)?,
+            last_seen_position: get(n, "lastSeenPosition", Vec3::ZERO)?,
             damage: get(n, "damageReceivedFrom", 0.0)?,
         })
     }
@@ -57,16 +84,12 @@ impl FromProbe for AStarNode {
             }
         };
         let f = |x: Option<&Json>, k: &str| x.and_then(f32::from_value).ok_or_else(|| format!("arg {name}.{k}: {x:?}"));
-        let node = match pos.map(|p| PVec3::from_value(p).ok_or_else(|| format!("arg {name}.pos: {p}"))).transpose()? {
+        let node = match pos.map(|p| Vec3::from_value(p).ok_or_else(|| format!("arg {name}.pos: {p}"))).transpose()? {
             Some(p) => path_nodes(cx.v).iter().position(|&n| n == p).ok_or_else(|| format!("arg {name}.pos: not a path node"))?,
             None => 0,
         };
         Ok(AStarNode { g: f(g, "g")?, h: f(h, "h")?, parent: None, node })
     }
-}
-
-crate::probe::inventory::submit! {
-    crate::watch::Static { path: "BradleyAPC.sightUpdateRate", read: |_| crate::probe::V::F32(super::targets::SIGHT_UPDATE_RATE), set: None }
 }
 
 /// `TargetInfo.IsVisible`'s invoker: `now` is `Time.time`.

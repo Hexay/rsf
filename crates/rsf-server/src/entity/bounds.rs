@@ -216,8 +216,9 @@ pub fn antihack_padding(world: &World, e: Entity) -> f32 {
     }
 }
 
-/// port: BaseEntity.AntiHackVelocity / BasePlayer.AntiHackVelocity (`GetMaxSpeed`: running,
+/// port: BaseEntity.AntiHackVelocity (`GetMaxSpeed`: running,
 /// no clothing or modifiers; 0 asleep). Static entities: 0.
+/// port: BasePlayer.AntiHackVelocity
 #[crate::probe::hit]
 pub fn antihack_velocity(world: &World, e: Entity) -> f32 {
     match world.get::<Player>(e) {

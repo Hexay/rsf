@@ -43,8 +43,9 @@ pub fn gear_cancel_rotate(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
     Ok(())
 }
 
-/// port: WheelSwitch.RotateProgress / ItemRestrictedWheelSwitch.RotateProgress — the rotator must
+/// port: WheelSwitch.RotateProgress — the rotator must
 /// be alive, awake and within 2 m (2D), else the rotation is cancelled; then rsf-io's tick.
+/// port: ItemRestrictedWheelSwitch.RotateProgress
 #[crate::probe::hit]
 pub fn rotate_progress(world: &mut World, wheel: Entity, id: u64) {
     let (rotator, gear) = match &world.resource::<crate::io::IoState>().io.n(id).kind {

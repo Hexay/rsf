@@ -215,8 +215,9 @@ fn update_item_condition(world: &mut World, weapon: Entity, melee: &MeleeFields,
 pub const IGNITE: u32 = 3_010_584_743;
 pub const EXTINGUISH: u32 = 2_235_491_565;
 
-/// port: ToggleableLightWeapon.Ignite / Extinguish (guard `IsActiveItem`) — `CanInteract`,
+/// port: ToggleableLightWeapon.Ignite (guard `IsActiveItem`) — `CanInteract`,
 /// then `SetIsOn`.
+/// port: ToggleableLightWeapon.Extinguish
 #[crate::probe::hit]
 pub fn toggle_light(world: &mut World, player: Entity, weapon: Entity, on: bool) {
     if !is_active_item(world, player, weapon) {

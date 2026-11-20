@@ -97,8 +97,38 @@ pub struct AStarNode {
 
 impl AStarNode {
     fn f(&self) -> f32 {
-        self.g + self.h
+        get_f(self)
     }
+}
+
+/// port: Rust.Ai.AStarNode.get_F
+#[crate::probe::hit]
+fn get_f(n: &AStarNode) -> f32 {
+    n.g + n.h
+}
+
+/// port: Rust.Ai.AStarNode.Update
+#[crate::probe::hit]
+fn update(n: &mut AStarNode, g: f32, h: f32, parent: Option<usize>, node: usize) {
+    *n = AStarNode { g, h, parent, node };
+}
+
+/// port: Rust.Ai.AStarPath.Heuristic
+#[crate::probe::hit]
+fn heuristic(path: &RuntimePath, from: usize, to: usize) -> f32 {
+    distance(path.nodes[from].pos, path.nodes[to].pos)
+}
+
+/// port: Rust.Ai.AStarNodeList.GetAStarNodeOf — the open list's first node over `n`.
+#[crate::probe::hit]
+fn get_astar_node_of(open: &[usize], arena: &[AStarNode], n: usize) -> Option<usize> {
+    open.iter().copied().find(|&o| arena[o].node == n)
+}
+
+/// port: Rust.Ai.AStarNodeList.AStarNodeSort — by F, Mono's unstable sort.
+#[crate::probe::hit]
+fn astar_node_sort(open: &mut [usize], arena: &[AStarNode]) {
+    dotnet_sort::sort_by(open, |&a, &b| arena[a].f().partial_cmp(&arena[b].f()).unwrap_or(std::cmp::Ordering::Equal));
 }
 
 /// port: AStarPath.FindPath — the path start→goal (start first) and its cost (Σ F of the nodes
@@ -109,13 +139,11 @@ pub fn find_path(path: &RuntimePath, start: usize, goal: usize) -> Option<(Vec<u
     if start == goal {
         return None;
     }
-    let h = |a: usize, b: usize| distance(path.nodes[a].pos, path.nodes[b].pos);
+    let h = |a: usize, b: usize| heuristic(path, a, b);
     let mut arena = vec![AStarNode { g: 0.0, h: h(start, goal), parent: None, node: start }];
     let mut open: Vec<usize> = vec![0];
     let mut closed: Vec<usize> = Vec::new();
-    let sort = |open: &mut Vec<usize>, arena: &Vec<AStarNode>| {
-        dotnet_sort::sort_by(open, |&a, &b| arena[a].f().partial_cmp(&arena[b].f()).unwrap_or(std::cmp::Ordering::Equal))
-    };
+    let sort = |open: &mut Vec<usize>, arena: &Vec<AStarNode>| astar_node_sort(open, arena);
     while !open.is_empty() {
         let cur = open.remove(0);
         let cur_node = arena[cur].node;
@@ -138,15 +166,15 @@ pub fn find_path(path: &RuntimePath, start: usize, goal: usize) -> Option<(Vec<u
                 continue;
             }
             let g = arena[cur].g + h(cur_node, next);
-            match open.iter().copied().find(|&o| arena[o].node == next) {
+            match get_astar_node_of(&open, &arena, next) {
                 None => {
                     arena.push(AStarNode { g, h: h(next, goal), parent: Some(cur), node: next });
                     open.push(arena.len() - 1);
                     sort(&mut open, &arena);
                 }
                 Some(o) if g < arena[o].g => {
-                    arena[o].g = g;
-                    arena[o].parent = Some(cur);
+                    let h = arena[o].h;
+                    update(&mut arena[o], g, h, Some(cur), next);
                     sort(&mut open, &arena);
                 }
                 Some(_) => {}

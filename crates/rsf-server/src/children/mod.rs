@@ -47,6 +47,22 @@ pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
     parent_from(world.get_resource::<NetIndex>(), (world.get(e), world.get(e), world.get(e)))
 }
 
+/// port: BaseEntityEx.HasEntityInParents — `ent` itself or an ancestor (a player's: its
+/// `TriggerParent` parent).
+#[crate::probe::hit]
+pub fn has_entity_in_parents(world: &World, ent: Entity, to_find: Entity) -> bool {
+    let mut at = Some(ent);
+    // gotcha: bounded, so a parent cycle can't hang the frame
+    for _ in 0..64 {
+        let Some(e) = at else { return false };
+        if e == to_find {
+            return true;
+        }
+        at = crate::parent::of(world, e).map(|p| p.entity).or_else(|| parent_of(world, e).filter(|&p| p != e));
+    }
+    false
+}
+
 /// The entities whose [`parent_of`] is `parent`, in net id order: the few `Child`/`Parented`
 /// entities scanned, plus restored records linked to `parent`'s uid from [`restored_links`].
 pub fn parented_children(world: &mut World, parent: Entity) -> Vec<Entity> {

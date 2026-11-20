@@ -17,9 +17,10 @@ fn entity_of(world: &World, id: u64) -> Option<Entity> {
     (id != 0).then(|| world.resource::<NetIndex>().0.get(&NetId(id)).copied()).flatten()
 }
 
-/// port: ItemManager.CreateByName + Item.MoveToContainer(`weapon.contents`) for an NPC's mod —
+/// port: ItemManager.CreateByName for an NPC's mod —
 /// `ItemModEntity.ParentToParent` puts its entity on the gun, networked; `Item.Remove` when the
 /// contents refuse it. No slot checks: the mods NPCs roll always fit an empty gun.
+/// port: Item.MoveToContainer (`weapon.contents`)
 #[crate::probe::hit]
 pub fn add_mod(world: &mut World, weapon: &mut Item, shortname: &str) -> bool {
     let Some(itemid) = world.resource::<ItemDefinitions>().by_name(shortname).map(|d| d.itemid) else { return false };

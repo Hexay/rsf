@@ -183,9 +183,11 @@ pub fn drop_items(world: &mut World, e: Entity) {
     super::drop_container::drop_as(world, super::drop_container::ITEM_DROP_BACKPACK, c.containers.into(), at, owner);
 }
 
-/// port: PlayerCorpse.Save + LootableCorpse.Save + BaseCorpse.Save (network): `corpse.parentID`,
+/// port: PlayerCorpse.Save (network): `corpse.parentID`,
 /// `lootableCorpse {playerName, playerID, streamerName, underwearSkin}`, and the wear container
 /// as `storageBox.contents` (the clothes the client puts on it).
+/// port: LootableCorpse.Save
+/// port: BaseCorpse.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let Some(c) = world.get::<PlayerCorpse>(e) {

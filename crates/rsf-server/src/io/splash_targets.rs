@@ -18,9 +18,12 @@ pub fn class_of(world: &World, e: Entity) -> Option<&'static str> {
     CLASSES.into_iter().find(|c| ctx::is(world, e, c))
 }
 
-/// port: BaseOven.OnDeployed / PostServerLoad, Candle.OnDeployed / PostServerLoad,
+/// port: BaseOven.OnDeployed,
 /// DeployableSiegeExplosive.OnDeployed / PostServerLoad, SprayCanSpray.OnDeployed /
 /// PostServerLoad — `Sprinkler.SplashableGrid.RegisterEntity(this)`.
+/// port: BaseOven.PostServerLoad
+/// port: Candle.OnDeployed
+/// port: Candle.PostServerLoad
 #[crate::probe::hit]
 pub fn register(world: &mut World, e: Entity) {
     if class_of(world, e).is_some() {
