@@ -7,6 +7,7 @@ pub mod container;
 pub mod data;
 pub mod dump;
 mod movement;
+mod vector;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3 as PVec3, v3};

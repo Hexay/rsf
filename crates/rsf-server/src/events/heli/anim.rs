@@ -66,18 +66,17 @@ fn modify_helicopter_angles(p: &AnimParams, a: &mut Anim) {
 
 /// port: AIHelicopterAnimation.UpdateLastPosition
 #[crate::probe::hit]
-fn update_last_position(h: &mut PatrolHeli) {
+pub fn update_last_position(h: &mut PatrolHeli) {
     h.anim.last_position = h.pos;
 }
 
-/// port: AIHelicopterAnimation.UpdateAnimation — then `UpdateLastPosition`.
+/// port: AIHelicopterAnimation.UpdateAnimation
 #[crate::probe::hit]
 pub fn update(p: &AnimParams, h: &mut PatrolHeli, time: f32, dt: f32) {
     update_forward_back_tilting(p, h, dt);
     update_strafe_tilting(p, h, dt);
     modify_helicopter_angles(p, &mut h.anim);
     h.anim.smoothed_time = lerp_exact(h.anim.smoothed_time, time, p.sway_smoothing_factor * dt);
-    update_last_position(h);
 }
 
 /// A transform's pose chain under the heli (`links` from the rotor pivot down), the pivot as
