@@ -176,10 +176,6 @@ fn hold_rotation(world: &mut World, n: &rsf_vectors::format::Node) {
         return;
     };
     let Some(e) = entity(world, id) else { return };
-    // a restored child's Transform is local; the recorded rotation is its world one
-    if crate::watch::entity::restored_parent(world, e).is_some() {
-        return;
-    }
     if let Some(euler) = world.get::<crate::entity::Transform>(e).map(|t| t.rotation) {
         world.entity_mut(e).insert(crate::entity::bounds::StoredRotation { q, euler });
     }
