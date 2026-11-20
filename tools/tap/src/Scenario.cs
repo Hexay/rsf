@@ -63,7 +63,7 @@ namespace Rsf.Tap
             if (_steps == null || _next >= _steps.Count) return;
             if (_start < 0)
             {
-                if (!Rust.Application.isServerStarted || Rust.Application.isLoading) return;
+                if (!Rust.Application.isServerStarted || Rust.Application.isLoading || DetMode.Waiting) return;
                 _start = DetClock.StartFrame >= 0 ? DetClock.StartFrame : Time.frameCount;
             }
             var f = Time.frameCount - _start;

@@ -31,6 +31,12 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   (Reserved4) + update after LiquidContainer's `OnItemAddedOrRemoved`, `WaterPool.fillAmount` in
   `Save`. Not ported: the splash grid (its only fill path besides a player's liquid item),
   `OnInventoryDirty`'s update.
+- LiquidContainerCrude (`rsf_io::crude`; a `Kind::Liquid` with `crude`): the car's 2-module fuel
+  tank. Its CanAcceptItem replaces LiquidContainer's (ValidItems; crude oil sets maxStackSize 2000
+  and refuses more than 2000 or a car in an editable location, never in ours); crude arriving
+  locks the item (host `io::liquid::crude_request`). Vectors `data/vectors/io-crude`. Not ported:
+  player moves into any liquid container skip CanAcceptItem (no host gate), and
+  `AllowWireConnections`' vehicle-module exception (`io/wire_check.rs`).
 - Life: `ServerInit` creates the node (+ `Load(fromDisk)`: outputs, generic fields) and runs
   `Init` unless a save loads (then `PostServerLoad` in net id order); a kill runs `Shutdown`.
   After a load `rsf_io::tick::settle` rebuilds the unsaved energies with saved flags kept.
@@ -355,6 +361,12 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   (`conveyor_frames`: vanilla's next-run `multiFrame*` fields, probe watch); unpinned, runs
   complete (`conveyor_frames.rs`). Adaptors on ovens: no
   container (not ported). Repro `data/repro/io-conveyor.txt` (`pipe` step = the pipe tool).
+  Hopper (rsf-io `hopper`, host `hopper.rs`): Power In (0) ≥ 8 sets Reserved8, which repeats
+  QueueScan every 0.5 s (→ `IndustrialEntity.Queue`); its industrial storage is the parent box's
+  whole inventory; `SetParent` sets the mount flags from the box's `HopperMountType` (Barrel
+  Reserved3, else Reserved4). Not ported: the item intake (ScanForItemsTick, MovingItems, IntakeItem
+  need the ItemTrigger / RaycastOriginPoint / MoveTarget geometry from the client bundles).
+  Vectors `data/vectors/io-hopper`.
   Placement parents a setSocketParent deployable to a `SupportsChildDeployables` target
   (`farming::parent::supports_child_deployables`; building blocks still not). Not ported:
   ElevatorStatic (bigmap has it only on deep-sea floating cities).
@@ -417,13 +429,25 @@ and a restored record, and keeps a `SignState` only after an edit (no archetype 
   sends no update; ours does not model stale save caches); IOEntity `ioEntity` slot names,
   StorageContainer `maxStackSize`, container uids, spawn height ulps (other layers). A
   subclass's own sync vars (OrnateFrame, ShutterFrame) follow EaselId: Save rewrites only its 8 bytes.
+- Sync vars (`signs/sync.rs`, server `deployable/signs/sync.rs`): EaselId (0), OrnateFrame
+  FrameText (1) / TextColour (2), ShutterFrame IsShutterOpen (1) — setters, `__GetWeaverID`,
+  Write/On/ReadAutoSave/AutoSave/AutoLoadSyncVars. The `Restored` `syncVars` bytes are both the
+  vars and `_autosaveBuffer` (grown only when short, so a shorter text keeps the old tail; ours
+  rewrites them at the setter, vanilla at the next save — differs only if two edits fall between
+  saves; a load drops the tail as vanilla's fresh buffer does). OrnateFrame.ServerInit queues
+  TextColour black; `RPC_ConfigureFrame` / `RPC_ToggleShutter` queue the packed send
+  (`entity::sync_vars`). ShutterFrame/FlagTogglePhotoFrame `spawnedIo` = the children.json IO
+  child, saved as `simpleUID` (`frame_io.rs`).
 - Uploads (Signage, PhotoFrame) take FileStorage's id, `rsf_deploy::file_storage::crc` (Ionic
   CRC32 of the bytes + type byte; equal to vanilla's saved ids, repro `io-neon-frames`).
 - Deferred: FileStorage's store (sv.files.db, `SendRequestedFile` answers, the Load pass that
   clears ids whose file is gone and unlocks), WantedPoster's JPG id, editHistory networked for restored Signage, rentable shop
   parents, FishMount.Save (`simpleInt` needs ItemModFishable), SkullTrophy.Save (network names of
   its item), HeadEntity/PaintedItemStorageEntity/Cassette, BoomBox.CurrentRadioIp, easels,
-  neon animation (power-driven frame loop), `AdminsCanAlwaysUpdateSigns` as a convar.
+  neon animation (power-driven frame loop), `AdminsCanAlwaysUpdateSigns` as a convar,
+  `EntityFlag_ToggleNotify` (the IO child's flag → ShutterFrame.OnFlagToggled /
+  FlagTogglePhotoFrame flags: ported in rsf-deploy, not wired), DoServerDestroy/RemoveFromEasel
+  (needs the easel's `paintable`), PartyBalloon's sync vars.
 
 ## Vending (`crates/rsf-deploy` `vending`)
 

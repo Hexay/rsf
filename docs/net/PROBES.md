@@ -232,7 +232,9 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `rsf.call <tag> <Method> [args]`, `rsf.set`; lines `<frame> <command>`, `RSF_SCENARIO`), then
   `replay vectors <probe.jsonl> --out data/vectors --cap N --per-shape K` (crates/rsf-vectors)
   pairs calls with their direct probed callees, stores post as a diff against pre and keeps ≤ K
-  vectors per outcome shape (this type, written fields, ret, callees), ≤ N per fn.
+  vectors per outcome shape (this type, written fields, ret, callees), ≤ N per fn. The det boot
+  loads `<save>.navmesh` when its `.key` matches (the first boot writes it); boot and frame costs:
+  research/determinism-spike.md § Cost.
 - Check: a crate implements `rsf_vectors::check::Port` (build state from `pre`, run the port, report
   nodes/statics/invokes/rng/ret and its traced direct calls); `check::run_dir` compares bit for bit:
   every field vanilla wrote, nothing it kept, same statics, invokes, RNG state, return and callee
@@ -240,6 +242,15 @@ offline in milliseconds (no vanilla, no replay, no gate).
   A port skips what it can't model (class not ported — reached only when dispatched to —, physics,
   graph at the cap) and says why in the table. `Port::normalize_static` maps a vanilla static to
   what the port models (rsf-io: the powergrid inputs → `powerline_energy`).
+- rsf-server (research/port-harness-design.md): `crates/rsf-server/tests/vectors.rs` over
+  `data/vectors/server/<system>/`; filter `RSF_VECTORS=<T.M>`, `RSF_VECTORS_SHUFFLE=<seed>` (order
+  leak check). Pre nodes load from their `save` like a live server's save (`SpawnPins::live_save`,
+  awake players), invokers come from `#[hit]`/`#[port]`; post is compared as save-proto leaves.
+  Needs out/truth/26139947 and the m2 map, else every vector skips. `known.txt` (`<fn> <src> #
+  why`) lists explained fails: reported KNOWN, test green, still fails for `porttags select
+  --vectors` (REPLAY.md § Selective gate); the test says when one passes again. Excludes:
+  `data/vector-probes/server/exclude.txt` (bare glob = never compared; `state: <glob>` = graph only;
+  a `Class::*` glob matches statics only, never node fields).
 
 ## World check (T4)
 

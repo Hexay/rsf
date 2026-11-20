@@ -162,7 +162,10 @@ fn list(items: &BTreeSet<String>) -> String {
 
 fn probe(fn_name: &str, k: &Keys, cap: u32) -> String {
     let mut s = format!("[[probe]]\nfn = \"{fn_name}\"\nsave = true\nclock = true\n");
-    for (name, items) in [("state", &k.state), ("graph", &k.graph), ("statics", &k.statics)] {
+    // the save keeps Euler angles only; the harness holds the real quaternion (vector/scope.rs)
+    let mut state = k.state.clone();
+    state.insert("transform.rotation".to_owned());
+    for (name, items) in [("state", &state), ("graph", &k.graph), ("statics", &k.statics)] {
         if !items.is_empty() {
             _ = writeln!(s, "{name} = {}", list(items));
         }

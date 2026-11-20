@@ -47,17 +47,38 @@ pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
     parent_from(world.get_resource::<NetIndex>(), (world.get(e), world.get(e), world.get(e)))
 }
 
-/// The entities whose [`parent_of`] is `parent`, in net id order. Only entities carrying a
-/// [`ParentParts`] component can have a parent, so the scan skips the rest.
+/// The entities whose [`parent_of`] is `parent`, in net id order: the few `Child`/`Parented`
+/// entities scanned, plus restored records linked to `parent`'s uid from [`restored_links`].
 pub fn parented_children(world: &mut World, parent: Entity) -> Vec<Entity> {
-    type Linked = Or<(With<crate::base::slots::Child>, With<crate::weapons::world_object::Parented>, With<Restored>)>;
-    let mut v: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, ParentParts), Linked, _>(world, |q, w| {
-        let w: &World = w;
-        let index = w.get_resource::<NetIndex>();
-        q.iter(w).filter(|(_, _, p)| parent_from(index, *p) == Some(parent)).map(|(e, n, _)| (n.id.0, e)).collect()
-    });
+    type Linked = Or<(With<crate::base::slots::Child>, With<crate::weapons::world_object::Parented>)>;
+    let uid = world.get::<Networkable>(parent).map(|n| n.id.0);
+    let linked = uid.and_then(|u| restored_links(world).get(&u).cloned());
+    let mut v: Vec<(u64, Entity)> =
+        crate::entity::net_cached::with_query::<(Entity, &Networkable), Linked, _>(world, |q, w| q.iter(w).map(|(e, n)| (n.id.0, e)).collect());
+    v.extend(linked.unwrap_or_default());
     v.sort_unstable();
+    v.dedup();
+    let index = world.get_resource::<NetIndex>();
+    v.retain(|&(_, e)| world.get_entity(e).is_ok_and(|r| parent_from(index, (r.get(), r.get(), r.get())) == Some(parent)));
     v.into_iter().map(|(_, e)| e).collect()
+}
+
+#[derive(PartialEq)]
+struct RestoredLinksKey;
+
+/// Restored records by their record's parent uid, as (net id, entity). Rebuilt per networkable
+/// generation: a record gains a parent only at spawn (later writes only clear it, which
+/// [`parented_children`]'s recheck drops).
+fn restored_links(world: &mut World) -> std::sync::Arc<rustc_hash::FxHashMap<u64, Vec<(u64, Entity)>>> {
+    crate::entity::net_cached::net_cached(world, RestoredLinksKey, |w| {
+        let mut m: rustc_hash::FxHashMap<u64, Vec<(u64, Entity)>> = Default::default();
+        for (e, n, r) in w.query::<(Entity, &Networkable, &Restored)>().iter(w) {
+            if let Some(p) = r.0.parent.as_deref().filter(|p| p.uid.0 != 0) {
+                m.entry(p.uid.0).or_default().push((n.id.0, e));
+            }
+        }
+        m
+    })
 }
 
 /// What [`parent_of`] reads, as query data (see `base::flags::Parts`).

@@ -27,23 +27,25 @@ pub struct Delayed {
 /// places reserved, and the ones without `at` spawned, each one's own ids taken after its uid as
 /// vanilla's were (REPLAY.md § How it works (uid sequence)).
 pub fn init(world: &mut World) {
-    let pins = world.resource::<SpawnPins>().clone();
-    for uid in &pins.gone {
+    // Not the whole SpawnPins: its clock pins run to hundreds of MB.
+    let pins = world.resource::<SpawnPins>();
+    let (gone, pinned, uid_base, hold_clock) = (pins.gone.clone(), pins.world.clone(), pins.uid_base, pins.hold_clock);
+    for uid in &gone {
         if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(*uid)).copied() {
             kill::kill(world, e);
         }
     }
     let (mut later, now): (Vec<WorldPin>, Vec<WorldPin>) =
-        pins.world.iter().cloned().partition(|p| p.at.is_some());
-    if let Some(max) = now.iter().map(|p| p.uid).max().max(pins.uid_base) {
+        pinned.iter().cloned().partition(|p| p.at.is_some());
+    if let Some(max) = now.iter().map(|p| p.uid).max().max(uid_base) {
         world.resource_mut::<NetIds>().register(NetId(max));
     }
     if let Some(s) = world.remove_resource::<Spawner>() {
         let placed = |w: &World, p: &WorldPin| placeable(w, &s, p).is_some() || super::pin_live::is_root(w, p);
-        crate::entity::id_pins::reserve(world, &pins.world, placed, &s.skipped_prefabs);
+        crate::entity::id_pins::reserve(world, &pinned, placed, &s.skipped_prefabs);
         world.insert_resource(s);
     }
-    let mut sinks: Vec<WorldPin> = pins.world.iter().filter(|p| p.sink.is_some()).cloned().collect();
+    let mut sinks: Vec<WorldPin> = pinned.iter().filter(|p| p.sink.is_some()).cloned().collect();
     sinks.sort_by(|a, b| b.sink.unwrap_or(0.0).total_cmp(&a.sink.unwrap_or(0.0)));
     let placed = spawn(world, &now, false);
     crate::gather::standing::place(world);
@@ -52,10 +54,10 @@ pub fn init(world: &mut World) {
         "pins: {placed}/{} recorded entities placed, {} later, {} saved ones removed",
         now.len(),
         later.len(),
-        pins.gone.len()
+        gone.len()
     );
     later.sort_by(|a, b| b.at.unwrap_or(0.0).total_cmp(&a.at.unwrap_or(0.0)));
-    world.insert_resource(Delayed { start: None, held: pins.hold_clock, queue: later, sinks });
+    world.insert_resource(Delayed { start: None, held: hold_clock, queue: later, sinks });
 }
 
 /// A replay starts the pins' clock now (pins with `hold_clock`); a no-op when unpinned.

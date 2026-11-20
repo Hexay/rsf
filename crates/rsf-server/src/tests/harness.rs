@@ -25,6 +25,24 @@ pub const NET: Duration = Duration::from_millis(100);
 pub const A_ID: u64 = 1026;
 /// The second player: after A, its three containers, then rock and torch (item, held entity).
 pub const B_ID: u64 = A_ID + 8;
+/// Userid base of real (non-bot) clients: an id under 10 000 000 is a bot (`IsBot`), which every
+/// server `Command` makes IsAdmin/IsDeveloper (`BotCommand`). Fixtures join bot ids (7, 8, …);
+/// a test whose outcome depends on not being admin calls [`steam_clients`] first.
+pub const STEAM: u64 = 76_561_198_000_000_000;
+
+thread_local! {
+    static CLIENT_BASE: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// [`Harness::join`] on this test's thread adds [`STEAM`] to every userid.
+pub fn steam_clients() {
+    CLIENT_BASE.with(|b| b.set(STEAM));
+}
+
+/// The userid [`Harness::join`] gives `userid` on this thread.
+pub fn client(userid: u64) -> u64 {
+    CLIENT_BASE.with(std::cell::Cell::get) + userid
+}
 
 pub struct Harness {
     pub sim: Sim,
@@ -127,7 +145,7 @@ impl Harness {
     /// Connect → GiveUserInformation → Ready → the next Network run: everything sent.
     pub fn join(&mut self, conn: u64, userid: u64) -> Vec<NetCommand> {
         let mut out = self.connect(conn);
-        out.extend(self.send(conn, user_info(userid).encode().unwrap()));
+        out.extend(self.send(conn, user_info(client(userid)).encode().unwrap()));
         out.extend(self.send(conn, ready()));
         out.extend(self.advance(NET));
         out

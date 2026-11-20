@@ -16,8 +16,14 @@ fn connect(p: &mut ProtoSlot, s: &rsf_io::graph::Slot) {
     p.in_use = s.connected.is_some();
 }
 
-/// port: IOEntity.Save, ElectricBattery.Save, TimerSwitch.Save, ElectricalBranch.Save,
-/// PressButton.Save, RFBroadcaster.Save, RFReceiver.Save, DoorManipulator.Save
+/// port: IOEntity.Save
+/// port: ElectricBattery.Save
+/// port: TimerSwitch.Save
+/// port: ElectricalBranch.Save
+/// port: PressButton.Save
+/// port: RFBroadcaster.Save
+/// port: RFReceiver.Save
+/// port: DoorManipulator.Save
 /// port: PowerCounter.Save
 /// port: ElectricWaterWheel.Save
 /// port: ElectricWindmill.Save

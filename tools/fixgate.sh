@@ -41,12 +41,14 @@ if [ "${1:-}" = --cargo ]; then
   # CARGO_BUILD_BUILD_DIR moves it out, so test binaries linking libsteam_api.so exit 127.
   steam=$(ls -td "$bdir"/sim/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1)
   [ -n "$steam" ] && export LD_LIBRARY_PATH="$(dirname "$steam")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  # tests/vectors.rs writes per-fn outcomes for `porttags select --vectors` (test cwd = the crate)
+  export RSF_VECTORS_STATUS="$PWD/$log/vectors.json"
   # shellcheck disable=SC2086
   run test rcargo test -q -j 4 --profile sim $pk
   # shellcheck disable=SC2086
   [ "$clippy" = 1 ] && run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
-  # the physx feature is off by default and broke unnoticed once: lint it too
-  [ "$clippy" = 1 ] && run clippy-physx rcargo clippy -q -j 4 --profile sim -p rsf-server --features physx --all-targets -- -D warnings
+  # the opt-in features (physx broke unnoticed once; steam): lint them too
+  [ "$clippy" = 1 ] && run clippy-features rcargo clippy -q -j 4 --profile sim -p rsf-server --features physx,steam --all-targets -- -D warnings
   exit 0
 fi
 
@@ -79,8 +81,11 @@ if [ -n "$regress" ]; then
   t=$(date +%s)
   bin=${CARGO_TARGET_DIR:-target}/sim/replay
   if [ $# = 0 ] && [ -z "${FULL:-}" ]; then
-    sel=$("${CARGO_TARGET_DIR:-target}/sim/porttags" select -v 2>"$log/select.txt") || { echo "select FAIL"; tail -n 3 "$log/select.txt"; exit 1; }
+    vec=() && [ -f "$log/vectors.json" ] && vec=(--vectors "$log/vectors.json")
+    sel=$("${CARGO_TARGET_DIR:-target}/sim/porttags" select -v "${vec[@]}" 2>"$log/select.txt") || { echo "select FAIL"; tail -n 3 "$log/select.txt"; exit 1; }
     tail -n 1 "$log/select.txt"
+    # every changed fn passes its vectors (REPLAY.md § Selective gate): no regress
+    [ "$sel" = VECTORS ] && { echo "regress skipped: vectors cover the diff"; echo "gate ok in $(($(date +%s) - t0))s"; exit 0; }
     # shellcheck disable=SC2086
     [ "$sel" = ALL ] || { set -- $sel; stamp=; }
   fi

@@ -207,6 +207,7 @@ fn a_lethal_hit_downs_the_next_kills_and_the_corpse_holds_the_items_until_respaw
 /// non-admin's second suicide within 60 s is refused.
 #[test]
 fn kill_dies_at_once_and_a_second_suicide_waits_a_minute() {
+    super::harness::steam_clients();
     let mut f = Fight::new();
     let b = f.b();
     let kill = || rsf_net::ConsoleCommandC2S("kill".into()).encode().unwrap();

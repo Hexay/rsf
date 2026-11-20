@@ -1,7 +1,9 @@
 //! `plugin-load soak` (`task plugins:soak`): rsf-server with every plugin of `--plugins` that
-//! loaded clean in `--load`, bots playing on it for `--seconds`, then the plugin errors grouped
-//! by cause in `<out>/soak.md` + `soak.json`. See docs/server/PLUGINS-SOAK.md.
+//! loaded clean in `--load`, bots playing on it for `--seconds` (or one scripted pass with
+//! `--once`), then the plugin errors grouped by cause in `<out>/soak.md` + `soak.json`.
+//! See docs/server/PLUGINS-SOAK.md.
 
+mod bots;
 mod report;
 mod sim_clock;
 
@@ -15,17 +17,10 @@ use serde::Deserialize;
 
 const MAP: &str = "out/m2-26139947-2000/proceduralmap.2000.2026.289.map";
 const SAVE: &str = "out/m2-26139947-2000/proceduralmap.2000.2026.289.sav";
-const RALLIES: &str = "out/botfarm/rallies-proceduralmap.2000.2026.289.json";
-const SURFACE: &str = "data/surface/26139947/surface.json";
-const COVERAGE: &str = "out/botfarm/coverage.json";
-/// `LoopbackAuth::BASE_ID`: bot `i`'s SteamID is this + i.
-const BOT_ID: u64 = 76_561_190_000_000_000;
-const AUTO_BOTS: u64 = 3;
-const SCRIPT_BOTS: u64 = 2;
-/// The scripted bots' `--id-base`.
-const SCRIPT_IDS: u64 = 10;
 const BOOT_TIMEOUT: Duration = Duration::from_secs(300);
 const STOP_TIMEOUT: Duration = Duration::from_secs(120);
+/// rsf-server's line once the first frame has called OnServerInitialized (`plugins::frame`).
+const INITIALIZED: &str = "plugins: OnServerInitialized called";
 
 struct Opts {
     host: PathBuf,
@@ -38,6 +33,8 @@ struct Opts {
     seconds: u64,
     /// With it, `seconds` is only the wall cap (`sim_clock`).
     sim_seconds: Option<u64>,
+    /// One scripted pass, bots from OnServerInitialized on (no fixed settle); `seconds` is the cap.
+    once: bool,
     port: u16,
 }
 
@@ -56,6 +53,7 @@ impl Opts {
             script: opt("--script").unwrap_or("data/plugins/soak.txt".into()).into(),
             seconds: num("--seconds", 240)?,
             sim_seconds: opt("--sim-seconds").map(|v| v.parse().map_err(|_| "--sim-seconds: not a number")).transpose()?,
+            once: args.iter().any(|a| a == "--once"),
             port: num("--port", 29520)? as u16,
         })
     }
@@ -78,30 +76,32 @@ pub fn main(args: &[String]) -> Result<(), String> {
     let root = o.out.join("root");
     std::fs::create_dir_all(root.join("plugins")).map_err(|e| e.to_string())?;
     let names = stage(&o, &root.join("plugins"))?;
-    eprintln!("soak: {} plugins, {} s of bots (sim cap {:?} s)", names.len(), o.seconds, o.sim_seconds);
+    let mode = if o.once { "one scripted pass".to_owned() } else { format!("{} s of bots", o.seconds) };
+    eprintln!("soak: {} plugins, {mode} (sim cap {:?} s)", names.len(), o.sim_seconds);
     let log = o.out.join("server.log");
     let (mut server, mut console) = start_server(&o, &root, &log)?;
-    let booted = wait_boot(&root, &log, names.len(), &mut server);
+    let booted = wait_boot(&root, &log, names.len(), &mut server, o.once);
+    let played = Instant::now();
     let bots = match booted {
         Ok(()) => {
-            for id in bot_ids() {
+            for id in bots::ids() {
                 let _ = writeln!(console, "oxide.grant user {id} *");
             }
-            play(&o)
+            bots::play(&o)
         }
         Err(e) => vec![format!("boot: {e}")],
     };
+    let bot_seconds = played.elapsed().as_secs();
     let stopped = stop(&mut server);
     drop(console);
     let r = report::Report::collect(&root, &log);
     let header = format!(
-        "# Plugin soak (`task plugins:soak`)\n\n{} plugins ({}), {} s of bots: {}. Server stop: {stopped}.",
+        "# Plugin soak (`task plugins:soak`)\n\n{} plugins ({}), {mode} ({bot_seconds} s): {}. Server stop: {stopped}.",
         names.len(),
         names.join(", "),
-        o.seconds,
         bots.join("; ")
     );
-    let json = serde_json::json!({"plugins": names, "seconds": o.seconds, "sim_seconds": o.sim_seconds, "bots": bots, "stop": stopped, "report": r});
+    let json = serde_json::json!({"plugins": names, "seconds": o.seconds, "once": o.once, "bot_seconds": bot_seconds, "sim_seconds": o.sim_seconds, "bots": bots, "stop": stopped, "report": r});
     std::fs::write(o.out.join("soak.json"), serde_json::to_string_pretty(&json).unwrap_or_default()).map_err(|e| e.to_string())?;
     std::fs::write(o.out.join("soak.md"), report::markdown(&r, &header)).map_err(|e| e.to_string())?;
     let totals: Vec<String> = r.totals.iter().map(|(k, n)| format!("{k} {n}")).collect();
@@ -112,10 +112,6 @@ pub fn main(args: &[String]) -> Result<(), String> {
     }
     eprintln!("wrote {}/soak.md and soak.json", o.out.display());
     Ok(())
-}
-
-fn bot_ids() -> impl Iterator<Item = u64> {
-    (0..AUTO_BOTS).chain(SCRIPT_IDS..SCRIPT_IDS + SCRIPT_BOTS).map(|i| BOT_ID + i)
 }
 
 /// Copies the clean-loading plugins (and what they require) into `dir`; their names.
@@ -149,7 +145,7 @@ fn start_server(o: &Opts, root: &Path, log: &Path) -> Result<(Child, ChildStdin)
     if let Some(t) = std::env::var_os("RSF_PLUGIN_TRUTH") {
         args.extend(["+rsf.truth".into(), t.to_string_lossy().into_owned()]);
     }
-    for id in bot_ids() {
+    for id in bots::ids() {
         args.extend(["+moderatorid".into(), id.to_string()]);
     }
     // e.g. "+rsf.lockstep 0.03125": scene spawn groups (NPCs) only run under lockstep
@@ -167,8 +163,9 @@ fn start_server(o: &Opts, root: &Path, log: &Path) -> Result<(Child, ChildStdin)
     Ok((child, stdin))
 }
 
-/// Listening, then every staged plugin loaded (or the boot's load wait over), then a settle.
-fn wait_boot(root: &Path, log: &Path, plugins: usize, server: &mut Child) -> Result<(), String> {
+/// Listening, then every staged plugin loaded (or the boot's load wait over), then a 10 s settle;
+/// `once`: then OnServerInitialized instead of the settle.
+fn wait_boot(root: &Path, log: &Path, plugins: usize, server: &mut Child, once: bool) -> Result<(), String> {
     let deadline = Instant::now() + BOOT_TIMEOUT;
     let mut listening = None;
     while Instant::now() < deadline {
@@ -182,13 +179,19 @@ fn wait_boot(root: &Path, log: &Path, plugins: usize, server: &mut Child) -> Res
         if listening.is_none() && text.contains("listening on") {
             listening = Some(Instant::now());
         }
-        if let Some(t) = listening
-            && (loaded(root) >= plugins || t.elapsed() > Duration::from_secs(150))
-        {
+        let Some(t) = listening else {
+            std::thread::sleep(Duration::from_millis(500));
+            continue;
+        };
+        let waited_out = t.elapsed() > Duration::from_secs(150);
+        if once && ((text.contains(INITIALIZED) && loaded(root) >= plugins) || waited_out) {
+            return Ok(());
+        }
+        if !once && (loaded(root) >= plugins || waited_out) {
             std::thread::sleep(Duration::from_secs(10));
             return Ok(());
         }
-        std::thread::sleep(Duration::from_millis(500));
+        std::thread::sleep(Duration::from_millis(if once { 100 } else { 500 }));
     }
     Err("boot timeout".into())
 }
@@ -203,86 +206,13 @@ fn loaded(root: &Path) -> usize {
         .sum()
 }
 
-/// The auto bots for the whole run, beside scripted passes back to back; one summary per process.
-fn play(o: &Opts) -> Vec<String> {
-    let start = Instant::now();
-    let total = Duration::from_secs(o.seconds);
-    let auto = bot(o, "auto", &["--bots", &AUTO_BOTS.to_string(), "--scenario", "auto"], o.seconds).map(|c| (c, "auto".to_owned()));
-    let mut out = Vec::new();
-    let mut pass = 0;
-    while start.elapsed() + Duration::from_secs(20) < total && !sim_clock::reached(o.sim_seconds) {
-        pass += 1;
-        let left = (total - start.elapsed()).as_secs();
-        let name = format!("script-{pass}");
-        let script = o.script.to_string_lossy().into_owned();
-        let args = ["--bots", &SCRIPT_BOTS.to_string(), "--id-base", &SCRIPT_IDS.to_string(), "--script", &script];
-        match bot(o, &name, &args, left) {
-            Ok(c) => out.push(finish(o, c, &name, left)),
-            Err(e) => {
-                out.push(format!("{name}: {e}"));
-                break;
-            }
-        }
-    }
-    match auto {
-        Ok((c, name)) => out.insert(0, finish(o, c, &name, o.seconds)),
-        Err(e) => out.insert(0, format!("auto: {e}")),
-    }
-    out
-}
-
-fn bot(o: &Opts, name: &str, extra: &[&str], seconds: u64) -> Result<Child, String> {
-    let dir = o.out.join(format!("bots-{name}"));
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let log = File::create(o.out.join(format!("bots-{name}.log"))).map_err(|e| e.to_string())?;
-    let mut cmd = Command::new(&o.client);
-    cmd.args(["bot", "--server", &format!("127.0.0.1:{}", o.port), "--auth", "dev", "--seed", "1"])
-        .args(["--duration", &seconds.to_string(), "--surface", SURFACE, "--map", MAP, "--rallies", RALLIES])
-        .arg("--out")
-        .arg(&dir)
-        .args(extra);
-    if Path::new(COVERAGE).is_file() {
-        cmd.args(["--coverage", COVERAGE]);
-    }
-    cmd.stdout(log.try_clone().map_err(|e| e.to_string())?).stderr(log);
-    cmd.spawn().map_err(|e| format!("{}: {e}", o.client.display()))
-}
-
-/// Waits for a bot process (killed past its duration + 2 min); its outcome histogram line.
-fn finish(o: &Opts, mut c: Child, name: &str, seconds: u64) -> String {
-    let deadline = Instant::now() + Duration::from_secs(seconds + 120);
-    let status = loop {
-        match c.try_wait() {
-            Ok(Some(s)) => break s.to_string(),
-            Ok(None) if sim_clock::reached(o.sim_seconds) => {
-                let _ = c.kill();
-                let _ = c.wait();
-                break "stopped at --sim-seconds".into();
-            }
-            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(500)),
-            _ => {
-                let _ = c.kill();
-                let _ = c.wait();
-                break "killed (hung)".into();
-            }
-        }
-    };
-    let log = std::fs::read_to_string(o.out.join(format!("bots-{name}.log"))).unwrap_or_default();
-    let outcome = log.lines().rev().find_map(|l| l.trim().strip_prefix("by outcome: ")).unwrap_or("no summary");
-    format!("{name} {status} ({outcome})")
-}
-
 /// Ctrl+C (the server's shutdown: OnServerShutdown, the report, every plugin's Unload).
 fn stop(server: &mut Child) -> String {
-    #[cfg(unix)]
-    // SAFETY: plain kill(2) on our own child's pid.
-    unsafe {
-        libc::kill(server.id() as i32, libc::SIGINT)
-    };
-    let deadline = Instant::now() + STOP_TIMEOUT;
-    while Instant::now() < deadline {
+    let start = Instant::now();
+    bots::interrupt(server);
+    while start.elapsed() < STOP_TIMEOUT {
         if let Ok(Some(s)) = server.try_wait() {
-            return format!("exited ({s})");
+            return format!("exited ({s}) in {:.1} s", start.elapsed().as_secs_f32());
         }
         std::thread::sleep(Duration::from_millis(250));
     }

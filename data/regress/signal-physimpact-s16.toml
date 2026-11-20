@@ -24,11 +24,11 @@ console = false
 "window.sav" = "bf3b577e576a2a292f699199567f6315259e1cc3ebd9b5b7ed2a21d43abfe5bf"
 
 [expect]
-max_differ = 36
+max_differ = 32
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 43
+max_state_diffs = 42
 absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -53,9 +53,12 @@ absent = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc broadcastsignalfromclient missing update @ watergun.entity: -",
     "rpc stopfiring missing update @ watergun.entity: -",
+    "ConsoleCommand extra destroy lock.code @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "rpc server_cancelinvite missing rpc updateditemcontainer @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
@@ -68,17 +71,14 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc broadcastsignalfromclient extra spawn mannequin_deployed @ hatchet.entity: -",
     "rpc consume extra rpc updateditemcontainer @ food_pie_generic.entity: player hurt: #.# type # health #.# [player #]",
     "rpc dodemolish extra destroy butcherknife.entity @ gearbox: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ modular_car_fuel_storage: player hurt: # type # health # [player #]",
     "rpc doimmediatedemolish missing rpc client_receiveteaminfo @ woodbox_deployed: -",
     "rpc onfeedbackreport missing rpc client_setjustattacked @ -: -",
-    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc rpc_wantspush missing update @ pedalbike: -",
     "rpc server_addping extra rpc updateditemcontainer @ -: -",
-    "rpc server_cancelinvite missing rpc updateditemcontainer @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: fuelStoragePrefab loot RPC: vehicle refused",
     "rpc serversetfireworkdesign missing update @ mortarpattern: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc setshellfuselength missing update @ mortarpattern: -",

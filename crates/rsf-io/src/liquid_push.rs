@@ -45,7 +45,7 @@ fn check_push_liquid(io: &mut Io, me: u64, connected: u64, short: &str, amount: 
         return;
     }
     // `connected is ContainerIOEntity`: the ported ones are the liquid containers
-    if is_liquid(io, connected) && !l(io, me).push_targets.contains(&connected) && accepts(io, connected, short) {
+    if is_liquid(io, connected) && !l(io, me).push_targets.contains(&connected) && accepts(io, connected, short, amount) {
         lm(io, me).push_targets.push(connected);
         return;
     }
@@ -98,11 +98,10 @@ pub fn push_liquid_through_outputs(io: &mut Io, id: u64) {
                     }
                     continue;
                 }
-                let tl = l(io, t);
-                let same = tl.item.as_ref().map(|i| i.short == short);
-                if !accepts(io, t, &short) || same == Some(false) {
+                if !accepts(io, t, &short, left) || l(io, t).item.as_ref().is_some_and(|i| i.short != short) {
                     continue;
                 }
+                let tl = l(io, t);
                 let have = tl.item.as_ref().map_or(0, |i| i.amount);
                 let n = crate::base::clamp(num2, 0, (tl.max_stack - have).max(0));
                 add_item(io, t, &short, n);

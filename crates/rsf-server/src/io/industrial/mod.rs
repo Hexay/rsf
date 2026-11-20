@@ -12,6 +12,7 @@ pub mod conveyor_move;
 pub mod conveyor_rpc;
 pub mod crafter;
 pub mod crafter_rpc;
+pub mod hopper;
 pub mod storage;
 
 use std::collections::VecDeque;
@@ -44,6 +45,7 @@ pub fn run_queue(world: &mut World) {
         match kind {
             Kind::Crafter => crafter::run_job(world, e, id),
             Kind::Conveyor(_) => conveyor::run_conveyor(world, e, id),
+            Kind::Hopper => hopper::run_job(world, id),
             _ => {}
         }
     }

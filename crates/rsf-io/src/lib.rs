@@ -31,6 +31,8 @@ pub mod gearbox;
 pub mod graph;
 pub mod node;
 pub mod elevator;
+pub mod crude;
+pub mod hopper;
 pub mod igniter;
 pub mod invoke;
 pub mod kind;

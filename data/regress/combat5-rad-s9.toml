@@ -23,11 +23,11 @@ console = false
 "window.sav" = "13d2b55ae4ef3b3444b0f6b1b62aea45906a9d83c79b0adef5d8341e8a1ee41f"
 
 [expect]
-max_differ = 20
+max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 255
-max_state_diffs = 102
+max_state_diffs = 91
 absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -45,6 +45,8 @@ absent = [
     "ConsoleCommand missing destroy spear_wooden.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn berry-green-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
+    "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
+    "rpc rpc_unlock missing update @ lock.key: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -64,8 +66,6 @@ causes = [
     "rpc moveitem extra destroy squirrel @ -: -",
     "rpc moveitem missing destroy mortar_shell_basic @ -: -",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
-    "rpc rpc_unlock missing update @ lock.key: -",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
 ]
 accepted = [

@@ -173,6 +173,7 @@ pub fn install_world_data(sim: &mut Sim, combat: crate::combat::data::CombatData
     crate::world::monuments::load(sim.world_mut());
     crate::metabolism::radiation::load(sim.world_mut());
     crate::spawn_group::load(sim.world_mut());
+    crate::spawn_group::end_boot();
 }
 
 /// Everything `Sim::new` reads from disk for `cfg`: the map, the content (truth dump, the save
@@ -203,11 +204,17 @@ pub fn load_world(
         );
         let save = crate::persist::startup_save(cfg)?;
         let parsed = joined(started.parsed.join())?;
-        let mut physics = crate::physics::load(&parsed, cfg.colliders.as_deref())?;
+        let (physics, building) = thread::scope(|b| {
+            let building = b.spawn(|| crate::building::load::load_quiet(cfg, &truth));
+            let physics = crate::physics::load(&parsed, cfg.colliders.as_deref());
+            (physics, joined(building.join()))
+        });
+        let mut physics = physics?;
         let tree = cfg.colliders.as_deref().and_then(|c| crate::physics::tree_path(c, &cfg.map));
         crate::physics::attach_tree(&mut physics, tree.as_deref());
         let layers = crate::world::layers::TerrainLayers::from_map(&parsed).ok();
-        let (building, blocks) = crate::building::load::from_config(cfg, &truth)?;
+        let (building, blocks) = building?;
+        crate::building::load::log_loaded(cfg, &building);
         let combat = crate::combat::data::from_config(cfg, &truth.pool)?;
         let content = Content {
             building,
