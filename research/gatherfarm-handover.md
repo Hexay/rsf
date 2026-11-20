@@ -1171,4 +1171,7 @@ Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33
   extra/missing at 30.04/32.75/33.79, periodic vehicle send re-pairs). Probes worse on Ballista:
   weaponmod 82→384, build2 296→545 (ClampYaw/RotateBallista pairing; tick pins run on the pins'
   clock between the rider's inputs, and the grid batches a frame's inputs). Run dirs out/gf35/.
+- Next (gf36, after gf35 lands): the grid's batching is vanilla's (a frame's packets, then the
+  tick); move the ballista tick pins (`vehicle/ballista/tick_pins.rs`) onto frame steps on
+  frame-record captures.
 
