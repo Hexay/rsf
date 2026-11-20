@@ -101,7 +101,9 @@ fn set_flag_scope(env: &mut dyn MailboxEnv, m: &mut Mailbox, flag: i32, on: bool
     }
 }
 
-/// port: Mailbox.PlayerIsOwner / DropBox.PlayerIsOwner / ApartmentMailbox.PlayerIsOwner
+/// port: Mailbox.PlayerIsOwner
+/// port: DropBox.PlayerIsOwner
+/// port: ApartmentMailbox.PlayerIsOwner
 pub fn player_is_owner(env: &mut dyn MailboxEnv, m: &Mailbox, player: (u64, u64)) -> bool {
     let f = format!("{}.PlayerIsOwner", m.kind.class());
     traced(env, &f, m.id, &[], |env| match env.answer(&f).and_then(|v| v.as_bool()) {

@@ -130,8 +130,9 @@ fn try_light_fuse(world: &mut World, e: Entity, f: &FireworkFields) {
     invoke(world, e, Step::Begin, f.fuse_length);
 }
 
-/// port: BaseFirework.Begin / RepeatingFirework.Begin — burning (On); a repeating one fires at
+/// port: BaseFirework.Begin — burning (On); a repeating one fires at
 /// once and every `timeBetweenRepeats` instead of going out after `activityLength`.
+/// port: RepeatingFirework.Begin
 #[crate::probe::hit]
 fn begin(world: &mut World, e: Entity, f: &FireworkFields) {
     flags::set_local(world, e, ON_FIRE, false);

@@ -65,8 +65,9 @@ fn register_container(ids: &mut NetIds, c: &ProtoContainer) {
     }
 }
 
-/// port: Item.Load / ItemContainer.Load — `Net.sv.RegisterUID` of every item and container in
+/// port: Item.Load — `Net.sv.RegisterUID` of every item and container in
 /// the record, so new uids follow them too.
+/// port: ItemContainer.Load
 #[crate::probe::hit]
 pub fn register_uids(ids: &mut NetIds, e: &ProtoEntity) {
     for c in containers(e) {

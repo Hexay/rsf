@@ -5,6 +5,7 @@
 pub mod ballista;
 pub mod balloon_equip;
 pub mod balloon_ground;
+pub mod base_vehicle;
 pub mod boat_load;
 pub mod car_damage;
 pub mod catapult;
@@ -63,8 +64,7 @@ use crate::rand::UnityRandom;
 use crate::sim::SimTime;
 use crate::truth::{PrefabInfo, Prefabs};
 
-pub use mount::Mounted;
-pub use seats::{driver, from_mounted, has_driver, is_driver_seat, seats_of, swap};
+pub use self::{base_vehicle::get_driver as driver, mount::Mounted, seats::{from_mounted, has_driver, is_driver_seat, seats_of, swap}};
 
 /// Which `UpdateClients` a vehicle sends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

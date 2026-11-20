@@ -170,8 +170,9 @@ impl ItemContainer {
         callback && self.allowed_contents & def.item_type == def.item_type
     }
 
-    /// port: ItemContainer.Insert + FindPosition — keeps a free requested slot, else the first
+    /// port: ItemContainer.Insert — keeps a free requested slot, else the first
     /// free one.
+    /// port: ItemContainer.FindPosition
     #[crate::probe::hit]
     pub fn insert(&mut self, mut item: Item) -> Result<(), Item> {
         if self.is_full() || self.find(item.uid).is_some() {

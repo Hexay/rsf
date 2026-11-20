@@ -136,8 +136,9 @@ pub fn on_health_changed(world: &mut World, e: Entity, old: f32, new: f32) {
     update_equipment_health_toggles(world, e, healed);
 }
 
-/// port: HotAirBalloon.UpdateEquipmentHealthToggles + HotAirBalloonEquipment.UpdateArmorPanels —
+/// port: HotAirBalloon.UpdateEquipmentHealthToggles —
 /// a changed mask goes out as the equipment's packed sync var.
+/// port: HotAirBalloonEquipment.UpdateArmorPanels
 #[crate::probe::hit]
 fn update_equipment_health_toggles(world: &mut World, hab: Entity, healed: f32) {
     let fraction = crate::combat::state::health(world, hab) / crate::clocks::decay::max_health(world, hab);

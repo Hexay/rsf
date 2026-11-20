@@ -30,8 +30,9 @@ pub fn code_lock(world: &World, l: Entity, info: SaveInfo, msg: &mut ProtoEntity
     }));
 }
 
-/// port: CodeLock.Load + KeyLock.Load (and BaseEntity.Load's `ownerInfo`, skin) — a restored
+/// port: CodeLock.Load (and BaseEntity.Load's `ownerInfo`, skin) — a restored
 /// lock's state from its record: the codes and lists (`pv`), or the key code.
+/// port: KeyLock.Load
 #[crate::probe::hit]
 pub fn load(rec: &ProtoEntity, key: bool) -> LockState {
     let kind = if key {

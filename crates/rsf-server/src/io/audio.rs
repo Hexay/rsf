@@ -26,7 +26,8 @@ fn listener(world: &World, e: Entity) -> Option<bool> {
     }
 }
 
-/// port: AudioVisualisationEntity.Load / ConnectedSpeaker.Load
+/// port: AudioVisualisationEntity.Load
+/// port: ConnectedSpeaker.Load
 #[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, id: u64) {
     let Some(visualiser) = listener(world, e) else { return };
@@ -41,7 +42,8 @@ pub fn load(world: &mut World, e: Entity, id: u64) {
     }
 }
 
-/// port: AudioVisualisationEntity.Save / ConnectedSpeaker.Save
+/// port: AudioVisualisationEntity.Save
+/// port: ConnectedSpeaker.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, id: u64, msg: &mut ProtoEntity) {
     let Some(visualiser) = listener(world, e) else { return };

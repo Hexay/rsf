@@ -168,8 +168,9 @@ pub fn reload_progress(world: &mut World, e: Entity) {
     stop_reload(world, e);
 }
 
-/// port: BallistaGun.StopReload + Cannon.StopReload — the invoke and reloader cleared, `Reserved4`
+/// port: BallistaGun.StopReload — the invoke and reloader cleared, `Reserved4`
 /// off; a Cannon's (and Mortar's) unfinished progress back to 0, sent at once.
+/// port: Cannon.StopReload
 #[crate::probe::hit]
 pub fn stop_reload(world: &mut World, e: Entity) {
     if kind(world, e) == Some(GunKind::Ballista) {
@@ -201,8 +202,9 @@ fn set_progress(world: &mut World, e: Entity, v: f32) {
     }
 }
 
-/// port: BallistaGun.LoadAmmo + Mortar.LoadAmmo (it needs sight of the fire point, and fires
+/// port: BallistaGun.LoadAmmo (it needs sight of the fire point, and fires
 /// the round it loaded; not loaded, its progress goes back to 0).
+/// port: Mortar.LoadAmmo
 #[crate::probe::hit]
 fn load_ammo(world: &mut World, e: Entity, player: Entity) {
     if kind(world, e) != Some(GunKind::Mortar) {

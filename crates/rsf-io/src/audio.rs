@@ -34,8 +34,9 @@ pub fn is_listener(ty: &str) -> bool {
     is_visualiser(ty) || ty == "ConnectedSpeaker"
 }
 
-/// port: AudioVisualisationEntity.OnFlagsChanged / ConnectedSpeaker.OnFlagsChanged — on a
+/// port: AudioVisualisationEntity.OnFlagsChanged — on a
 /// Reserved8 change.
+/// port: ConnectedSpeaker.OnFlagsChanged
 pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
     let on = io.n(id).has(RESERVED8);
     if on == (old & RESERVED8 != 0) {

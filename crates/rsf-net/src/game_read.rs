@@ -40,8 +40,9 @@ impl<'a> NetReader<'a> {
         Ok(crate::sanitize(&String::from_utf8_lossy(body), max, multiline))
     }
 
-    /// port: Network.NetRead.BytesWithSize(maxSize) / BytesSegmentWithSize — `None` (body
+    /// port: Network.NetRead.BytesWithSize(maxSize) — `None` (body
     /// unread) for a length of 0, over `max` or over the rest.
+    /// port: Network.NetRead.BytesSegmentWithSize
     pub fn game_bytes(&mut self, max: u32) -> NetResult<Option<&'a [u8]>> {
         let len = self.u32()?;
         if len == 0 || len > max || len as usize > self.remaining() {

@@ -7,6 +7,7 @@
 //! porttags select [--base REV] [--head REV] [-v] [--vectors STATUS]
 //!                                                regress entries the diff merge-base(REV, head)..head can move
 //! porttags pins [--base REV]                     pinned vanilla methods: no unjustified additions since merge-base
+//! porttags fix-multi                             one method per `/// port:` line (tagline.rs)
 //! ```
 //! `select` prints `ALL` or the entry names; without `--head` it diffs the working tree (untracked
 //! files included). `--base` defaults to origin/master.
@@ -22,6 +23,9 @@ mod pin_tests;
 mod pin_sections;
 mod pins;
 mod select;
+mod tagline;
+#[cfg(test)]
+mod tagline_tests;
 mod vectors;
 #[cfg(test)]
 mod tests;
@@ -37,7 +41,8 @@ fn main() -> ExitCode {
         Some("lint") => lint::lint(has("--fix"), base),
         Some("select") => select::select(base, val("--head"), has("-v"), val("--vectors")),
         Some("pins") => pins::pins(base),
-        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] | pins [--base REV]".into()),
+        Some("fix-multi") => tagline::fix_multi(),
+        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] | pins [--base REV] | fix-multi".into()),
     };
     match res {
         Ok(c) => ExitCode::from(c),

@@ -114,7 +114,8 @@ pub fn entity_privilege(world: &World, e: Entity) -> Option<Entity> {
     privilege_at(world, &obb, None)
 }
 
-/// port: DecayEntity.DecayTick / BuildingPrivlidge.DecayTick
+/// port: DecayEntity.DecayTick
+/// port: BuildingPrivlidge.DecayTick
 #[crate::probe::hit]
 pub fn decay_tick(world: &mut World, e: Entity, force: bool) {
     if world.get::<Privilege>(e).is_some() && !privilege_decay_tick(world, e) {

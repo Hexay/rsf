@@ -95,8 +95,9 @@ pub fn weapon_is(world: &World, info: &HitInfo, type_name: &str) -> bool {
         .is_some_and(|p| p.is(type_name))
 }
 
-/// port: BaseVehicleModule.MaxHealth / ModularCar.MaxHealth — the associated item's `condition.max`
+/// port: BaseVehicleModule.MaxHealth — the associated item's `condition.max`
 /// (a module's item, a car's chassis); None for other entities.
+/// port: ModularCar.MaxHealth
 #[crate::probe::hit]
 pub(crate) fn vehicle_module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
     let defs = world.get_resource::<crate::truth::ItemDefinitions>()?;
@@ -107,9 +108,10 @@ pub(crate) fn vehicle_module_max_health(world: &World, prefab_id: u32) -> Option
     }
 }
 
-/// port: BaseCombatEntity.Load + PostServerLoad — the saved health (clamped to `MaxHealth`: the
+/// port: BaseCombatEntity.Load — the saved health (clamped to `MaxHealth`: the
 /// saved `maxHealthOverride`, a vehicle module's item condition, else `startHealth`), or
 /// `StartHealth` for a new entity.
+/// port: BaseCombatEntity.PostServerLoad
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some((prefab_id, start)) = world

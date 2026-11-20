@@ -165,8 +165,9 @@ fn say_as(world: &mut World, player: Entity, ch: Channel, message: &str) -> bool
     true
 }
 
-/// port: RelationshipManager.FindPlayersTeam + PlayerTeam.GetOnlineMemberConnections — `None`
+/// port: RelationshipManager.FindPlayersTeam — `None`
 /// without a team; members in team order that are active and connected.
+/// port: PlayerTeam.GetOnlineMemberConnections
 #[crate::probe::hit]
 fn team_connections(world: &World, userid: u64) -> Option<Vec<ConnId>> {
     let team = crate::teams::find(world, world.get_resource::<crate::teams::Teams>()?.players_team(userid)?)?;

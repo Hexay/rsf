@@ -188,8 +188,9 @@ pub fn initial_fill(world: &mut World) {
     }
 }
 
-/// port: ResourceEntity/BushEntity.InitShared for restored ones — the decor scale. A disk save
+/// port: ResourceEntity.InitShared for restored ones — the decor scale. A disk save
 /// keeps no scale, so without it a restored tree has the prefab's 1 (spawn populations or not).
+/// port: BushEntity.InitShared
 #[crate::probe::hit]
 pub fn apply_restored_scale(world: &mut World, layers: &TerrainLayers) {
     let (Some(seed), Some(phys)) = (world.get_resource::<WorldInfo>().map(|w| w.seed), world.get_resource::<Physics>().cloned()) else { return };
@@ -207,8 +208,9 @@ pub fn apply_restored_scale(world: &mut World, layers: &TerrainLayers) {
     }
 }
 
-/// port: ResourceEntity/BushEntity.InitShared for one spawned after load (`entity.spawn`, …);
+/// port: ResourceEntity.InitShared for one spawned after load (`entity.spawn`, …);
 /// a population's spawn and restored ones bring theirs.
+/// port: BushEntity.InitShared
 #[crate::probe::hit]
 pub fn apply_spawned_scale(world: &mut World, e: Entity) {
     if world.contains_resource::<crate::stability::LoadingSave>() || world.get::<EntityScale>(e).is_some() {

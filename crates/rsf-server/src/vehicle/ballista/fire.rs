@@ -54,7 +54,8 @@ fn source(world: &World, player: Entity) -> u64 {
     world.get::<Player>(player).filter(|p| p.owner.is_some()).map_or(0, |p| p.userid)
 }
 
-/// port: Cannon.Fire / Mortar.Fire — a Ballista has none.
+/// port: Cannon.Fire — a Ballista has none.
+/// port: Mortar.Fire
 #[crate::probe::hit]
 pub fn fire(world: &mut World, e: Entity, player: Entity) {
     match kind(world, e) {

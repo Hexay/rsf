@@ -23,7 +23,8 @@ pub struct Reloader {
     next: f32,
 }
 
-/// port: Catapult.SERVER_ReloadStart + CanReload (waterlogging not modelled).
+/// port: Catapult.SERVER_ReloadStart (waterlogging not modelled).
+/// port: Catapult.CanReload
 #[crate::probe::hit]
 pub fn reload_start(world: &mut World, player: Entity, target: Entity) {
     let can = !flags::has(world, target, RESERVED4) && !flags::has(world, target, RESERVED12) && reload_progress(world, target) != 1.0;

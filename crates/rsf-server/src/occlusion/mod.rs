@@ -69,7 +69,8 @@ impl Occlusion {
         self.los_order.clear();
     }
 
-    /// port: ServerOcclusion.GetCachedVisibility / CacheVisibility (unordered key, first wins)
+    /// port: ServerOcclusion.GetCachedVisibility (unordered key, first wins)
+    /// port: ServerOcclusion.CacheVisibility
     #[crate::probe::hit]
     fn cached_los(&mut self, a: Cell, b: Cell, compute: impl FnOnce(&Grid) -> bool) -> bool {
         let (ia, ib) = (self.grid.index(a), self.grid.index(b));

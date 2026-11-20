@@ -51,7 +51,9 @@ impl Bench {
         let mut cfg = ServerConfig::new(map);
         cfg.truth = truth;
         cfg.cfg_dir = None;
-        let (map, mut content, combat) = crate::runtime::load_world(&cfg).ok()?;
+        // cargo test runs in the crate dir; the default colliders path is root-relative
+        cfg.colliders = Some(root.join(crate::config::DEFAULT_COLLIDERS));
+        let (map, mut content, combat) = crate::runtime::load_world(&cfg).map_err(|e| eprintln!("vector bench: {e}")).ok()?;
         content.physics = None;
         content.spawns = None;
         let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);

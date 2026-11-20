@@ -5,6 +5,11 @@ use crate::env::{Env, traced};
 
 pub const RESERVED7: i32 = 0x8000;
 
+/// port: BaseVehicle.IsFlipped — `up_y` = `Dot(Vector3.up, transform.up)` (exactly `up.y`).
+pub fn is_flipped(up_y: f32) -> bool {
+    up_y <= 0.175
+}
+
 /// port: BaseVehicle.VehicleFixedUpdate — the `Reserved7` scope (`DetermineIfStationary`: the body
 /// asleep and nobody mounted; the engine's answer, `None` keeps the flag). The seat clipping check
 /// and `OnServerWake` are physics. `traced`: the family's probes record `DetermineIfStationary`.
