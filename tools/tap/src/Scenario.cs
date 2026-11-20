@@ -92,6 +92,7 @@ namespace Rsf.Tap
             add(Cmd("give", "<tag> <shortname> <amount> [slot|customer]", Give));
             add(Cmd("auth", "<turret> <player tag>", Auth));
             add(Cmd("hit", "<tag> <attacker> <amount> <DamageType> [bone]", ScenarioHit.Hit));
+            add(Cmd("stick", "<tag> <prefab> <target> <ox> <oy> <oz> <dx> <dy> <dz>", ScenarioStick.Stick));
             ScenarioInput.Register(add, Cmd);
             ScenarioBoat.Register(add, Cmd);
             ScenarioHorse.Register(add, Cmd);

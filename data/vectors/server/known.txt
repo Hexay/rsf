@@ -119,3 +119,9 @@ BaseVehicle.GetPlayerDamageInitiator server-vehicles-base#51922 # V3
 # Vehicles V4 (divergence): a Parent seat's rider's disk save lacks ParentInfo (vanilla: the seat, local pose 0); ours' loader does not re-parent players (HandleMountedOnLoad unported)
 BaseMountable.EyePositionForPlayer server-vehicles-eyes#0 # V4
 BaseMountable.EyePositionForPlayer server-vehicles-eyes#3 # V4
+# Stick bones (research/deploy-handover.md § Doors d): S1 the garage door's pre is mid-animation (Busy); the bench's
+# load runs UpdateAnimationParameters(init) → PutAnimatorToSleep, clearing Busy (the animator's progress isn't saved).
+# S2 a slat bone's pose is bones.json's rest pose, vanilla's the animated one (bone and parent match, local pos not).
+BaseEntity.FindBoneID server-stickbones#10 # S1 (ret matches)
+Door.ReparentDisabledExplosives server-stickbones#9 # S1 (the C4's new bone and pose match)
+Door.ReparentDisabledExplosives server-stickbones#22 # S2

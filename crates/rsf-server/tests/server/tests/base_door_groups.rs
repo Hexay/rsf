@@ -171,7 +171,8 @@ fn a_hit_collider_names_its_bone() {
         let w = b.h.sim.world();
         let e = entity(b, id).unwrap();
         let h = w.get::<EntityColliders>(e).unwrap().0[0];
-        crate::children::bone_id::find_bone_id(w, e, Some(rsf_physics::ColliderRef::Dynamic(h)))
+        let c = crate::children::bone_id::HitCollider::of(w, rsf_physics::ColliderRef::Dynamic(h));
+        crate::children::bone_id::find_bone_id(w, e, c)
     };
     assert_eq!(bone(&b), LEAF_BONE, "closed: the leaf");
     rpc(&mut b, id, RPC_OPEN_DOOR, Vec::new());

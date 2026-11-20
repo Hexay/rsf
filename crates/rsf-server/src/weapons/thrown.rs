@@ -190,7 +190,8 @@ pub fn do_drop(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Res
         if let Some(mut x) = world.get_mut::<Explosive>(e) {
             x.only_damage_parent = true;
         }
-        stick::do_stick(world, e, point, normal, target, Some(collider));
+        let c = crate::children::bone_id::HitCollider::of(world, collider);
+        stick::do_stick(world, e, point, normal, target, c);
     }
     spawn_thrown(world, e, player, id);
     start_attack_cooldown(world, w, Some(player), f.repeat_delay);
