@@ -72,7 +72,7 @@ pub fn run(world: &mut World) {
 
 /// port: BaseEntity.NetworkPositionTick — whether `TransformChanged` runs.
 #[crate::probe::hit]
-fn tick(t: &mut PositionTick) -> bool {
+pub fn tick(t: &mut PositionTick) -> bool {
     if t.changed {
         t.stopped = 0;
     } else if t.stopped >= TICKS_AFTER_STOP {
@@ -97,20 +97,4 @@ fn transform_changed(world: &mut World, e: Entity, fixed_time: bool) {
     try_schedule_group_update(&mut world.entity_mut(e), now);
     let stamp = if fixed_time { world.get_resource::<PhysicsClock>().map_or(now, |c| c.0) } else { now };
     send_position_at(world, e, stamp);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn six_ticks_follow_the_last_change() {
-        let mut t = PositionTick { next: 0.0, stopped: 0, changed: true, rate: RATE, fixed_time: true };
-        assert!(tick(&mut t));
-        let sent = (0..10).filter(|_| tick(&mut t)).count();
-        assert_eq!(sent, 6);
-        t.changed = true;
-        assert!(tick(&mut t));
-        assert_eq!(t.stopped, 0);
-    }
 }

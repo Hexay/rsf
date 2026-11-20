@@ -30,7 +30,7 @@ pub mod splash_targets;
 mod storage_monitor;
 pub mod fog;
 pub mod neon;
-mod plugin_hooks;
+pub mod plugin_hooks;
 pub mod tesla;
 pub mod turret;
 mod wheel;

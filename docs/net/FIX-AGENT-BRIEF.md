@@ -80,7 +80,9 @@ Before any temporary trace or print rebuild; question→tool table: REPLAY.md §
 
 ## Gate before pushing
 
-- Iterating: build + relevant tests, no clippy.
+- Iterating: build + relevant tests, no clippy. rsf-server tests:
+  `cargo test --profile sim --no-default-features -p rsf-server [--test server <name>]`; new tests go in
+  `crates/rsf-server/tests/server/` and make what they need `pub`, never `#[cfg(test)]` in `src/` (SERVER.md § Tests).
 - Filtered regress: binary directly, `nice -n 10 <bin> regress run -j 2 <entries>` (or `--quick <area>`), ≤10 entries,
   never a full run, never via `tools/locked.sh gate`.
 - Before pushing, once: `git merge origin/master`; under the build lock

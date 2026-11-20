@@ -229,7 +229,7 @@ fn ported_name(logged: &str) -> &str {
 /// InvokeLog lines with their owner's net id. A component's invoke (`BaseAIBrain.TickMovement`)
 /// logs id 0: it takes the id of the entity whose invoke logged the same `where` (prefab and
 /// position, bit for bit) last at or before its frame, else first after it.
-pub(super) fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
+pub fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
     let lines: Vec<Vec<&str>> = text.lines().map(|l| l.split(' ').collect::<Vec<_>>()).filter(|p| p.len() >= 9 && p[1] == "InvokeHandler").collect();
     let place = |p: &[&str]| p[9..].join(" ");
     let mut seen: HashMap<String, Vec<(i64, u64)>> = HashMap::new();

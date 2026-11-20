@@ -21,7 +21,7 @@ pub struct SyncVars {
 
 /// Each var's byte range (`SyncVarNetWrite`: bool 1, EntityRef 8, string u32 length + UTF-8,
 /// int 4); `None` when the bytes run short.
-fn ranges(b: &[u8]) -> Option<[Range<usize>; 7]> {
+pub fn ranges(b: &[u8]) -> Option<[Range<usize>; 7]> {
     let name = u32::from_le_bytes(b.get(9..13)?.try_into().ok()?) as usize;
     let lens = [1, 8, 4 + name, 8, 8, 4, 4];
     let mut out: [Range<usize>; 7] = Default::default();
@@ -69,22 +69,4 @@ pub fn write_leading(world: &mut World, e: Entity, uid: u64) -> bool {
     }
     b[range].copy_from_slice(&uid.to_le_bytes());
     true
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn hex(s: &str) -> Vec<u8> {
-        (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
-    }
-
-    #[test]
-    fn a_calfs_sync_vars_give_its_genes() {
-        // hunt-10 s7 calfmale 33309's syncVars ("Sherman").
-        let b = hex("01000000000000000007000000536865726d616e0000000000000000000000000000000059d61a0400000000");
-        let v = sync_vars(&b).unwrap();
-        assert_eq!(v, SyncVars { is_male: true, leading: 0, home_tc: 0, genes: 0x041A_D659 });
-        assert_eq!(ranges(&b).unwrap()[LEADING_PLAYER as usize], 20..28);
-    }
 }
