@@ -217,7 +217,7 @@ fn start_invokes(world: &mut World) -> InvokeHandler {
     let mut list = boot_invokes(world);
     let held = super::boot_queue::take(world, &list);
     list.extend(held);
-    list.extend(crate::loot::refresh_clock::take_start_rows(world));
+    list.extend(crate::entity::invoke_lockstep::take_start_rows(world));
     for (type_name, method, place, a) in crate::spawn_group::boot_invokes(world) {
         let site = format!("{type_name}/{method}/{place}");
         list.push((format!("{site}/{:020}", a.id), site, a));
