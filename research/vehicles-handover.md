@@ -136,9 +136,14 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     Open: the AttackHeliGunnerSeat/BasicCar overrides; HandleMountedOnLoad on a disk load
     (known.txt V4: a Parent rider's disk save lacks ParentInfo; the loader would need to rebuild
     seat-local players). Live snapshots restore the rider from basePlayer.mounted.
-  - phase-terrainslice-s1: 3 extra client_domugshot gone, 1 missing (#77, 37.9 s, nobody
-    mounted in vanilla then; vanilla sees all pairs every second, 30 each). Ours writes no
-    relationship trace: instrument contacts_seen before chasing it.
+  - phase-terrainslice-s1 (accepted): acquaintance weight caps at 60 (+2 per sighting), so 30
+    sightings per pair, each a mugshot chance. Vanilla's B (23131) can't see C (24086) on the
+    50cal seat 24221 for 2 s (vanilla +22.37: all 3 IsVisibleSpecificLayers rays, B's eye to
+    C's centre/position/eye, false on mask 1218519041); ours sees it, caps early and loses
+    the last sightings' mugshots (anchor pose: 1 of 2 seen, 1 missing; seat origin: 2 of 2,
+    2 missing). Open: the collider that blocks those rays in vanilla (PT boat / turret parts).
+    Trace: scratch `contacts-trace.toml` (SetRelationship, UpdateAcquaintancesFor,
+    IsPlayerVisibleToUs, SetRelationship.WantsMugshot) via `RSF_REGRESS_SERVER=+rsf.trace`.
 
 - vehicles47 (branch fix-vehicles47 = fix-vehicles46 + master + per-frame group invoke):
   - Goal 0 cause: the group-invoke pin's wave losses (out/merge-wave/20261119-182153). Ours ran
