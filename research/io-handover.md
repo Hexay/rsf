@@ -74,12 +74,15 @@ fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
   traced getters appear in a server port's calls. ContainerIOEntity.DoServerDestroy:
   `data/vectors/server/io-liquid` (its invoker opens the record to span base's Shutdown). The calls
   diff found 4 `item.is_some()` sites that vanilla does as HasLiquidItem() (traced): fixed.
-- Next: ElevatorStatic Save/Load/
-  PostServerLoad (ours: `elevator::is` excludes statics, so a loaded save's shafts get no
-  Elevator/StaticFloors and never move; Save omits floor/spawnedLift/floorList/floorDisplay on
-  the wire too). Plan: live snapshot → shaft from the saved top's floorList; disk load →
-  Invoke(UpdateFloorPositions, 1 s) via a shared `statics::update_floor_positions(top)`.
-  Open: a fresh io-kinetic capture fails Sprinkler.DoSplash #2872 (vanilla moved
+- ElevatorStatic load path (`deployable/elevator/static_load.rs`): Load (Elevator's floor/lift
+  too; from disk Reserved3 off, floorDisplay), Save (floor, spawnedLift, the top's floorList,
+  floorDisplay), PostServerLoad: a disk load runs `statics::update_floor_positions` 1 s later
+  (fresh maps share it via `map_post`); a live snapshot takes the shaft from the saved floorList.
+  Static-ness is the class now (`static_load::is`), not a known shaft. Vectors
+  `data/vectors/server/elevator-static` (every det boot loads the m2 save's 3 shafts; fields in
+  `elevator/fields.rs`); the top's UpdateFloorPositions is known.txt (its floors come from a
+  trace, outside the probe graph). statediff's vanilla model: Reserved3 off, empty floorList.
+- Open: a fresh io-kinetic capture fails Sprinkler.DoSplash #2872 (vanilla moved
   DynamicObjectsTrigger.transform.position; not modelled); the checked-in DoSplash is unchanged.
 - Pending (rustframework-3): a fresh electricity capture fails 12 checked-in checks (callee RNG
   field since 779e3dcb; det-mode GetFrameBudgetForQueue unlimited). On the next recapture of an

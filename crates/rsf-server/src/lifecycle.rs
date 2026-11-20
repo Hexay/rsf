@@ -67,6 +67,7 @@ pub fn init_restored(world: &mut World) {
     crate::vehicle::siege_explosive::post_server_load(world);
     crate::events::excavator_signal::post_server_load(world);
     crate::spawn_group::dungeon_cells::post_server_load(world);
+    crate::deployable::elevator::static_load::post_server_load(world);
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::stability::init_restored(world);
 }
