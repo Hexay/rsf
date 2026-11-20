@@ -228,3 +228,15 @@ project: the partition solver, a group allocator and a subscription path beside 
   are state-excluded (exclude.txt: prefab Rigidbody constants). #3 S2 (hinge rest pose 1.1° off),
   #5 S3 (1 ulp local rot.z). DoStick stores its LookRotation (StoredRotation) before SetParent.
 - Install: bones.json → out/truth/26139947/, colliders5.bone beside colliders5.bin.
+
+## ReactiveTarget knocked-down colliders (fix-deploy4)
+- truth `TargetPoseDump.cs` → targetposes.json (staged out/truth-stage/deploy1/targets/): both
+  target prefabs, colliders upright/knocked. `physics:bake --target-poses` → `.targ` (RSFTRG01):
+  2 prefabs, 9 parts paired, 0 unpaired. Server: `deployable::electric::target_colliders`
+  (placement in `entity::colliders`, re-place on an On toggle from `base::on_flags_changed`).
+- Staged bake out/physics-stage/deploy4/26139947: bin/trig/root/door/dorl/bone byte-identical to
+  installed; only `.targ` new. Bake it with `--door-poses out/truth-stage/deploy1/doorposes.json`:
+  the installed `.dorl` came from that file, out/truth's doorposes.json has no loaded states.
+- Test: base_door_groups `a_target_posed_part_follows_its_on_flag`. Vector-Skip trailers (collider
+  Transform state, Door precedent). Regress 8 installed vs staged: identical, 8/8.
+- Gap: `movablePlayerForceTrigger` SetActive not modelled (TODO in target_colliders.rs).
