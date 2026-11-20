@@ -39,7 +39,7 @@ all there is; `(no stack)`: none logged).
 - `RSF_PLUGIN_TRUTH=<dir>` points the load check and the soak's server (`+rsf.truth`) at another
   truth dir, e.g. one holding a staged dump beside symlinks to the shared files.
 
-## Runtime soak (`task plugins:soak`, background, ~8 min)
+## Runtime soak (`task plugins:soak`, background, ~5 min; `-- --once` ~2 min)
 
 `plugin-load soak` (`plugin-load/soak/`) stages every plugin a load check marked `ok` (`LOAD=`
 its load.json) plus their `// Requires:`, boots the sim `rsf-server` on the bigmap world
@@ -51,15 +51,23 @@ also `+moderatorid`) and plays:
   craft, loot, lock, deploy/pickup, melee, mount, revive, shoot, a minicopter, death and
   respawn), pass after pass until the run ends.
 
-The server stops on SIGINT (plugins unload; the host's stand-in hit report goes to
-`<root>/logs/rsf-report.json`). Output in `--out` (default `out/plugins-soak`): `soak.md` +
+`--once` (the iteration soak; keep the default for acceptance runs): bots start as soon as the
+server logs "plugins: OnServerInitialized called" (no fixed 10 s settle), the scripted bots run one
+pass and the auto bots are then interrupted (SIGINT: they print their summary); `--seconds` stays
+the cap. 78 plugins, 2026-11-19: 115–164 s vs 273 s; the pass itself varies 45–133 s with the bots'
+luck. It found the same 4 error groups as a default run (all at boot or Unload) and 79–89 of the
+default's 89 hooks; the ones missed come from the auto bots' random actions (OnOvenToggle,
+OnHotAirBalloonToggle, CanPickupEntity…).
+
+The server stops on SIGINT in ~1–13 s (plugins unload; the host's stand-in hit report goes to
+`<root>/logs/rsf-report.json`; soak.md's header gives the stop time). Output in `--out` (default `out/plugins-soak`): `soak.md` +
 `soak.json`, every failure grouped by (kind, plugin, hook/timer/command, error, first non-framework
 frame): `hook`, `timer`, `command`, `error` (Oxide log), `unity` (`[plugins]` lines outside Oxide's
 log format: Debug.Log warnings, coroutine exceptions), `host` (rsf-plugins WARN/ERROR), `panic`;
 `slow` (Oxide's "took N ms" warnings) is listed but not counted as an error. Server and bot logs
 stay in `--out`.
 
-Options: `--server`, `--client` (default `target/sim/…`), `--script`, `--seconds`, `--port`
+Options: `--once`, `--server`, `--client` (default `target/sim/…`), `--script`, `--seconds`, `--port`
 (29520). A host that refuses the server's ABI fails the run at boot ("running without plugins").
 `--sim-seconds N` (counting host only, `$RSF_HOOK_COUNTS`): the bots stop once the snapshot's OnTick
 reaches N s of sim time; `--seconds` is then the wall cap (`soak/sim_clock.rs`). Lockstep runs at

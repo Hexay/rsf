@@ -14,7 +14,11 @@ and next steps: `research/plugins-handover.md`.
   - Oxide.MySql sits in the host dir with MySqlConnector unmerged (upstream ILRepacks it), so it loads
     as a core extension and plugins can compile `using MySqlConnector;` (XPerience). Oxide.SQLite
     is not built: no top-50 plugin uses it.
-  - `task standin` generates the stand-in Assembly-CSharp.
+  - `task standin` generates the stand-in Assembly-CSharp. Its decompile of vanilla bodies (~35 s)
+    is cached in `out/standin-cache/` (`--cache`, `StandinGen/BodyCache.cs`: keyed by every
+    `Managed` dll, the type list and the generator's binaries; newest 3 kept), so a rebuild with
+    the same game build skips it: host rebuild 81 → 38 s. The compile is deterministic (same
+    inputs, byte-identical stand-in).
   - `dotnet/RsfHost` is compiled.
 - `+rsf.plugins <dir>` is Oxide's root: `plugins/`, `config/`, `data/`, `lang/`, `logs/`.
   `+rsf.pluginhost <dir>` (default `out/plugins/26139947`) points at the built host.
