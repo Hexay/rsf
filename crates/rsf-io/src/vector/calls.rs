@@ -247,6 +247,8 @@ table! {
     "LiquidContainer.UpdatePushLiquidTargets" => |io, t, a| liquid_push::update_push_liquid_targets(io, t?);
     "LiquidContainer.PushLiquidThroughOutputs" => |io, t, a| liquid_push::push_liquid_through_outputs(io, t?);
     "WaterCatcher.AddResource" => |io, t, a| catcher::add_resource(io, t?, int(a, "iAmount")?);
+    "WaterCatcher.OnOilSwitchToggled" => |io, t, a| crate::oil::on_oil_switch_toggled(io, t?, real(a, "newValue")?);
+    "WaterCatcher.UpdateOilWarmUpFlag" => |io, t, a| crate::oil::update_oil_warm_up_flag(io, t?);
     "WaterPump.GetPassthroughAmount" => |io, t, a| pump::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "WaterPump.UpdateOutputs" => |io, t, a| pump::update_outputs(io, t?);
     "WaterPump.OnFlagsChanged" => |io, t, a| pump::on_flags_changed(io, t?, int(a, "old")?);
