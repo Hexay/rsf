@@ -38,6 +38,8 @@ pub struct DoorState {
     /// The boxes are on, and which hold something.
     pub push_on: bool,
     pub push_held: [bool; 4],
+    /// The leaves' load pose (`door_colliders::server_init`), until a flag change animates them.
+    pub leaves: Option<rsf_physics::library::DoorState>,
 }
 
 pub fn fields(world: &World, e: Entity) -> Option<DoorFields> {
@@ -121,6 +123,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         push_disable_at: None,
         push_on: false,
         push_held: [false; 4],
+        leaves: None,
     };
     world.entity_mut(e).insert(s);
     with_door(world, e, |env, d| {
