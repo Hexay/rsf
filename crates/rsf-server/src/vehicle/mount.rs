@@ -24,6 +24,9 @@ pub(crate) use super::mount_anchor::{ideal_seat, seat_frame};
 
 #[path = "mount_vector.rs"]
 mod vector;
+pub use vector::restore_rider;
+#[path = "rider_pose.rs"]
+pub mod rider_pose;
 
 pub const RPC_WANTS_MOUNT: u32 = 4_014_300_952;
 pub const RPC_WANTS_DISMOUNT: u32 = 1_735_799_362;
@@ -219,7 +222,9 @@ pub(crate) fn mount_player_unrouted(world: &mut World, player: Entity, seat: Ent
     world.entity_mut(player).insert(m);
     crate::entity::colliders::refresh_player_collider(world, player);
     world.entity_mut(seat).insert(Rider(player));
-    move_position(world, player, anchor);
+    rider_pose::send_parented(world, player);
+    move_position(world, player, rider_pose::seated_position(world, player, anchor));
+    rider_pose::face_anchor(world, player, seat);
     send_network_update_immediate(world, player);
     update_mount_flags(world, seat);
     super::ballista::on_mounted(world, seat);
@@ -243,6 +248,12 @@ pub fn ensure_dismounted(world: &mut World, player: Entity) {
 /// its `NetworkPositionTick` sends on a change and six calls after (`entity::position_tick`).
 #[crate::probe::hit]
 pub(super) fn move_position(world: &mut World, player: Entity, to: Vec3) {
+    place(world, player, to, true);
+}
+
+/// [`move_position`]; `sent` false: no position update (a `Parent` seat's rider: its local pose
+/// stays the seat origin).
+pub(super) fn place(world: &mut World, player: Entity, to: Vec3, sent: bool) {
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut ah) = world.get_mut::<AntiHack>(player) {
         ah.state.teleport(to.into());
@@ -250,7 +261,9 @@ pub(super) fn move_position(world: &mut World, player: Entity, to: Vec3) {
     let Some(mut tf) = world.get_mut::<Transform>(player) else { return };
     let changed = tf.position != to;
     tf.position = to;
-    if crate::entity::position_tick::runs(world, player, changed) {
+    if !sent {
+        try_schedule_group_update(&mut world.entity_mut(player), now);
+    } else if crate::entity::position_tick::runs(world, player, changed) {
         let mut ent = world.entity_mut(player);
         ent.insert(PositionDirty);
         try_schedule_group_update(&mut ent, now);

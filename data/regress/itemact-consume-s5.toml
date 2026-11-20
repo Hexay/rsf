@@ -23,7 +23,7 @@ console = false
 "window.sav" = "2beb92321071e7130c1252e48d0c39f49c58e2bb0c5d13751872dfe7a6ae0cf3"
 
 [expect]
-max_differ = 37
+max_differ = 36
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 599
@@ -95,6 +95,7 @@ absent = [
     "rpc rpc_wantspush missing rpc signalfromserverex @ catapult.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing effect lock.code.updated @ beachtowel.deployed: -",
     "ConsoleCommand extra destroy lr300.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_openfuel missing rpc rpc_openlootpanel @ attackhelicopter.entity: fuelStoragePrefab loot RPC: attribute guard",
 ]
 causes = [
     "ConsoleCommand extra destroy lasersight.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -122,7 +123,6 @@ causes = [
     "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
     "rpc requestanimalstats extra update @ calf: -",
     "rpc rpc_lead extra update @ calf: -",
-    "rpc rpc_openfuel missing rpc rpc_openlootpanel @ attackhelicopter.entity: fuelStoragePrefab loot RPC: attribute guard",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: DoDemolish rejected: CanDemolish",
     "rpc rpc_openloot missing spawn item_drop @ powergrid_fusebox_small: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",

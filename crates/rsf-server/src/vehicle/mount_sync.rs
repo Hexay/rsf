@@ -2,7 +2,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::mount::{Mounted, Rider, move_position};
+use super::mount::{Mounted, Rider, parent_seat, place};
 use crate::entity::Transform;
 use crate::math::Vec3;
 
@@ -40,11 +40,13 @@ pub fn player_sync_cycle(world: &mut World) {
 
 /// port: BaseMountable.MountedPlayerSync (`RepositionPerFrame`) — `MovePosition` every frame, so
 /// an unchanged anchor still runs the position tick's tail; `sync`'s late pass only on a change.
+/// A `Parent` seat's rider follows its seat unsent (vanilla's child transform).
 #[crate::probe::hit]
 fn reposition(world: &mut World, player: Entity, m: &Mounted, every_frame: bool) {
     let anchor = super::ballista::pose::anchor_position(world, m.seat).map_or_else(|| m.anchor(world), Vec3::from);
-    let per_frame = every_frame && super::mount::parent_seat(world, player).is_none();
-    if per_frame || world.get::<Transform>(player).is_some_and(|t| t.position != anchor) {
-        move_position(world, player, anchor);
+    let at = super::mount::rider_pose::seated_position(world, player, anchor);
+    let sent = parent_seat(world, player).is_none();
+    if (every_frame && sent) || world.get::<Transform>(player).is_some_and(|t| t.position != at) {
+        place(world, player, at, sent);
     }
 }

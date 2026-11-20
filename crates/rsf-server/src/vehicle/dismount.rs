@@ -200,6 +200,7 @@ pub(super) fn leave_in_place(world: &mut World, player: Entity, m: Mounted, seat
 #[crate::probe::hit]
 pub fn dismount_dying_npc(world: &mut World, npc: Entity) {
     if let Some(m) = world.get::<Mounted>(npc).copied() {
+        super::mount::rider_pose::send_unparented(world, npc);
         let seat_ok = world.get::<Rider>(m.seat).is_some_and(|r| r.0 == npc);
         leave_in_place(world, npc, m, seat_ok);
     }
@@ -212,6 +213,7 @@ pub fn dismount_player_lite(world: &mut World, player: Entity, seat: Entity) {
     if crate::plugins::action_hooks::can_dismount(world, player, seat) {
         return;
     }
+    super::mount::rider_pose::send_unparented(world, player);
     leave_seat(world, player, seat);
     pause_dismount_object(world, player);
     world.entity_mut(player).insert(NetworkDirty);
@@ -228,6 +230,7 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     if crate::plugins::action_hooks::can_dismount(world, player, seat) {
         return;
     }
+    super::mount::rider_pose::send_unparented(world, player);
     let Some(res) = dismount_point(world, player, seat, pinned) else {
         invalid_dismount(world, player, seat);
         return crate::plugins::action_hooks::dismounted(world, seat, player);
@@ -236,6 +239,8 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     leave_seat(world, player, seat);
     world.entity_mut(player).insert(NetworkDirty);
     if let Some(mut p) = world.get_mut::<Player>(player) {
+        // transform.rotation = LookRotation(forward, up)
+        p.transform_yaw = 0.0;
         p.view_angles = Vec3::ZERO;
     }
     move_position(world, player, res);

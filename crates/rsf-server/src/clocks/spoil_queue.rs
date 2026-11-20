@@ -37,6 +37,15 @@ pub struct SpoilQueue {
     current: usize,
     ix: Index,
     pinned: Option<FxHashSet<u64>>,
+    scratch: Scratch,
+}
+
+/// The frame's food holders, reused across frames: their uids back to back, and per holder its
+/// entity, kind and end in `uids`.
+#[derive(Debug, Default)]
+struct Scratch {
+    uids: Vec<u64>,
+    holders: Vec<(Entity, Holder, usize)>,
 }
 
 /// Vanilla's recorded jobs: the uids they name (`ClockPins::spoil` keys) and the aliases they run on.
@@ -133,21 +142,38 @@ pub fn run(world: &mut World, budget: usize, recorded: Option<Recorded>) {
         pinned.extend(r.alias.values());
     }
     let pinned = q.pinned.take().unwrap_or_default();
-    let mut hs: Vec<(Entity, Holder, Vec<u64>)> = Vec::new();
+    let mut s = std::mem::take(&mut q.scratch);
+    s.uids.clear();
+    s.holders.clear();
     each_holder(world, &mut q.ix, &mut |e, h, uids| {
-        if !uids.is_empty() {
-            hs.push((e, h, uids.to_vec()));
-        }
+        s.uids.extend_from_slice(uids);
+        s.holders.push((e, h, s.uids.len()));
     });
     let own = food_world_items(world);
-    let all: Vec<(Entity, u64)> = hs.iter().flat_map(|(e, _, uids)| uids.iter().map(|&u| (*e, u))).chain(own.iter().copied()).collect();
-    let due: Vec<(Entity, u64)> = window(&mut q.current, all.len(), budget).into_iter().map(|i| all[i]).filter(|(_, u)| !pinned.contains(u)).collect();
+    // The round robin runs over the holders' food, then the world items' own.
+    let held = s.uids.len();
+    let at = |i: usize| match i.checked_sub(held) {
+        Some(o) => own[o],
+        None => (s.holders[s.holders.partition_point(|h| h.2 <= i)].0, s.uids[i]),
+    };
+    let due: Vec<(Entity, u64)> = window(&mut q.current, held + own.len(), budget).into_iter().map(at).filter(|(_, u)| !pinned.contains(u)).collect();
     q.pinned = recorded.is_some().then_some(pinned);
     let own: Vec<(Entity, u64)> = own.into_iter().filter(|o| due.contains(o)).collect();
-    for (e, _, uids) in &mut hs {
-        uids.retain(|u| due.contains(&(*e, *u)));
+    let mut hs: Vec<(Entity, Holder, Vec<u64>)> = Vec::new();
+    let mut start = 0;
+    for &(e, h, end) in &s.holders {
+        let range = start..end;
+        start = end;
+        let owns = own.iter().any(|&(o, _)| o == e);
+        if !owns && !due.iter().any(|&(d, _)| d == e) {
+            continue;
+        }
+        let uids: Vec<u64> = s.uids[range].iter().copied().filter(|&u| due.contains(&(e, u))).collect();
+        if !uids.is_empty() || owns {
+            hs.push((e, h, uids));
+        }
     }
-    hs.retain(|(e, _, uids)| !uids.is_empty() || own.iter().any(|&(o, _)| o == *e));
+    q.scratch = s;
     for (e, h, uids) in &hs {
         let (e, uids, q) = (*e, &uids[..], &mut q);
         let spoiled = match h {
