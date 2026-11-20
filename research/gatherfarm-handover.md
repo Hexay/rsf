@@ -978,3 +978,13 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
 - fix-gatherfarm6: Open 1 not resumed (no per-entry evidence gathered). Lockstep-only change:
   replays don't install `Shared`/`InvokeHandler`, so their farm draws are unchanged.
 - fixgate's PKGS does not test rsf-deploy; run `cargo test -p rsf-deploy` too.
+
+# fix-gatherfarm31 (2026-11-20): a player's NetworkPositionTick tail
+
+- BasePlayer.MovePosition runs BaseEntity.NetworkPositionTick: a send + group-invoke reschedule
+  on a change and six calls after (`entity/position_tick.rs`). MountedPlayerSync calls it every
+  frame for non-parented riders (`vehicle/mount_sync.rs`), so a stopped mount keeps sending.
+  deaths-npchits-s14 player 22664 on mortar 34116: vanilla's invoke run 18.26 reschedules from
+  the tail (next run 23.28); ours had no send after 18.238 and ran 25.78. 52→34 differ.
+- A/B vs a7a62833 (20 mount/vehicle/antihack/group entries): only deaths-npchits-s14 moves.
+- No vectors yet for NetworkPositionTick / MovePosition / MountedPlayerSync.

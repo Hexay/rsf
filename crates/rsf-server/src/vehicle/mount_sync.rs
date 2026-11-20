@@ -22,7 +22,7 @@ pub fn sync(world: &mut World) {
             super::dismount::leave_in_place(world, player, m, seat_ok);
             continue;
         }
-        reposition(world, player, &m);
+        reposition(world, player, &m, false);
     }
 }
 
@@ -33,16 +33,18 @@ pub fn player_sync_cycle(world: &mut World) {
     for (player, m) in riders {
         let seat_ok = world.get::<Rider>(m.seat).is_some_and(|r| r.0 == player);
         if seat_ok && !crate::combat::state::is_dead(world, player) {
-            reposition(world, player, &m);
+            reposition(world, player, &m, true);
         }
     }
 }
 
-/// port: BaseMountable.MountedPlayerSync (`RepositionPerFrame`)
+/// port: BaseMountable.MountedPlayerSync (`RepositionPerFrame`) — `MovePosition` every frame, so
+/// an unchanged anchor still runs the position tick's tail; `sync`'s late pass only on a change.
 #[crate::probe::hit]
-fn reposition(world: &mut World, player: Entity, m: &Mounted) {
+fn reposition(world: &mut World, player: Entity, m: &Mounted, every_frame: bool) {
     let anchor = super::ballista::pose::anchor_position(world, m.seat).map_or_else(|| m.anchor(world), Vec3::from);
-    if world.get::<Transform>(player).is_some_and(|t| t.position != anchor) {
+    let per_frame = every_frame && super::mount::parent_seat(world, player).is_none();
+    if per_frame || world.get::<Transform>(player).is_some_and(|t| t.position != anchor) {
         move_position(world, player, anchor);
     }
 }
