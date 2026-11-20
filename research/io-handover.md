@@ -2,6 +2,15 @@
 
 ## io13 (branch fix-io32, worktree rf-io6), 2026-11-20
 
+- WaterTreatmentWaterTank ported (`rsf_io::tank`, host `io/tank.rs`; DEPLOYABLES.md). The
+  broadcast's SetWaterTank, CleanUp and Refresh are in `rsf_io::treatment`, so the catchers now
+  produce at the tanks' rate. Vectors: `data/scenarios/io-tank.txt` (a gearbox into a tank, plus
+  a catcher), 23 in `data/vectors/io-tank`, all pass. No world we run has a plant (it is not on
+  the 26139947 bigmap). Not ported: the console commands and the ServerVars.
+- `rsf_io::tick::server_init` / `do_server_destroy` now dispatch the classes that need nothing
+  from the host (solar, wheel, sliding door, tank). This keeps spawn.rs under 300 lines.
+- SAM (fix-io16b) landed in batch 157. bones2 is installed, so vectors no longer need
+  out/io13/truth-sam.
 - Next after the tank: RespawnableLootFridge. Build it on fix-npc56's LootContainer refresh family
   (the invoke clock move in `loot/refresh.rs`), once that lands. Scoping:
   - Prefab: `fridge_respawnableloot.static` (2291424085), chain RLF → Fridge → ContainerIOEntity.

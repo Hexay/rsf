@@ -10,7 +10,7 @@ use super::IoState;
 use crate::entity::sync_vars;
 
 fn layout(b: &[u8]) -> Option<Vec<Range<usize>>> {
-    (b.len() >= 4).then(|| vec![0..4])
+    (b.len() >= 4).then(|| std::iter::once(0..4).collect())
 }
 
 /// port: WaterTreatmentWaterTank.AutoLoadSyncVars — the saved Pressure (ServerInit zeroes it, a
