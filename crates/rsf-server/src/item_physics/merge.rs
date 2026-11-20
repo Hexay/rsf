@@ -55,7 +55,7 @@ pub fn on_dropped_on(world: &mut World, into: Entity, from: Entity) -> bool {
     let despawn = despawn_duration(world, &a);
     world.entity_mut(into).insert(WorldItem(a));
     // Item.MarkDirty → WorldItem.OnItemDirty → DoItemNetworking.
-    schedule(world, into, Invoke::SendItemUpdate, 0.1);
+    crate::entity::invoke_lockstep::send_item_update(world, into);
     schedule(world, into, Invoke::IdleDestroy, despawn);
     crate::combat::effects::run_on(world, STACK_FX, into, 0, PVec3::ZERO, PVec3::ZERO, 0, 0);
     let uid = world.get::<crate::entity::Networkable>(into).map_or(0, |n| n.id.0);

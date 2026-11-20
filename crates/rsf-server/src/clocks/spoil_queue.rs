@@ -16,7 +16,6 @@ use super::spoil_swap::swap;
 use crate::base::mailbox::MailboxInput;
 use crate::combat::corpse::PlayerCorpse;
 use crate::entity::inventory::PlayerInventory;
-use crate::entity::invoke::{Invoke, schedule};
 use crate::entity::world_item::WorldItem;
 use crate::item::{Item, ItemContainer};
 use crate::loot::{CustomerInventory, LootInventory};
@@ -123,7 +122,7 @@ fn run_world(world: &mut World, e: Entity, uids: &[u64], own: bool, q: &mut Spoi
         walk(c, uids, cold, &mut |i, cold| changed |= job(i, cold, q, now, &mut spoiled));
     }
     if changed {
-        schedule(world, e, Invoke::SendItemUpdate, 0.1);
+        crate::entity::invoke_lockstep::send_item_update(world, e);
     }
     spoiled
 }
