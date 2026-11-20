@@ -12,6 +12,18 @@ use serde_json::Value;
 use crate::probe::{V, inventory};
 use crate::watch::{Field, Static};
 
+inventory::submit! {
+    Field {
+        path: "creationFrame",
+        read: |w, e| w.get::<crate::entity::Networkable>(e).map(|n| V::Int(n.creation_frame as i64)),
+        set: Some(|w, e, v| {
+            let f = v.as_u64().ok_or_else(|| format!("not a frame: {v}"))?;
+            w.get_mut::<crate::entity::Networkable>(e).ok_or("no Networkable")?.creation_frame = f;
+            Ok(())
+        }),
+    }
+}
+
 /// Node keys the build itself answers (spawn from prefab and pose).
 pub const SPAWN_KEYS: &[&str] = &["prefabID", "transform.position", "transform.rotation", "IsDestroyed", "children"];
 

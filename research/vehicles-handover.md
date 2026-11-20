@@ -229,9 +229,18 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     probe); the TrainCar entries renumbered. Vector Fields for the mountable clip constants and
     `childVehicles` (`vehicle/clip_vector.rs`) turned the HasMountPoints / MountEligable skips
     into runs.
-  - Next: ModularCar.DoDecayDamage, BaseModularVehicle.get_IsEditableNow (lift),
-    BaseMountable.AttemptDismount / DoServerDestroy, TrainCar wheel positions; the remaining
-    vehicles-base skips (`_mounted`, `recentDrivers`, `timeSinceLastPush` not settable).
+  - Vector Fields `_mounted` (`vehicle/mount_vector.rs`: seats the rider without MountPlayer),
+    `recentDrivers`, `timeSinceLastPush` (absent = 0, as vanilla's TimeSince), `creationFrame`
+    (`vector/fields.rs`), and the shared `vector::net_entity`. GetDriver, ClearRecentDriver and
+    RecentlyPushed now run; known.txt V3 = a rider's seat-local save rotation (ours keeps riders
+    unparented). PlayerDismounted still skips on `mountSyncType`. RPC_WantsPush now refuses an
+    owner-locked vehicle to anyone but its creator.
+  - Next (main, 2026-11-20): the vehicle-vendor path end to end. NPCTalking conversation RPCs
+    (generic conversation state + action dispatch, reusable by other vendors), VehicleVendor,
+    VehicleSpawner, scrap payment; ConversationData via a tools/truth dump staged under
+    out/truth-stage/vehicles47/; vectors from a tap scenario that drives the conversation RPCs.
+    Later: ModularCar.DoDecayDamage, BaseModularVehicle.get_IsEditableNow (lift),
+    BaseMountable.AttemptDismount / DoServerDestroy, TrainCar wheel positions.
 
 - vehicles46 (branch = master + group-invoke pin; pose work on `wip-veh46-poses`, not merged):
   - Group-subscription gap (itemphys-poses-s40, conn 3 joins as 37568 at +4.99 s; vanilla

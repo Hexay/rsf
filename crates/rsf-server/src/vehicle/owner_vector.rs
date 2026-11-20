@@ -21,11 +21,7 @@ fn set<T: FromValue>(w: &mut World, e: Entity, v: &Json, f: impl FnOnce(&mut Own
 }
 
 fn set_creator(w: &mut World, e: Entity, v: &Json) -> Result<(), String> {
-    let creator = match v.as_u64() {
-        Some(id) => Some(w.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied().ok_or_else(|| format!("net id {id} not built"))?),
-        None if v.is_null() => None,
-        None => return Err(format!("can't decode {v}")),
-    };
+    let creator = crate::vector::net_entity(w, v)?;
     let mut o = entry(w, e).ok_or("not a BaseVehicle")?;
     o.creator = creator;
     w.entity_mut(e).insert(o);
