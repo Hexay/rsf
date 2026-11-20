@@ -1,8 +1,8 @@
 //! Damage to NPCs: `BasePlayer.OnAttacked` / `Hurt` / `ScaleDamage` as an NPC takes them (its
 //! worn items' area protection, else its prefab's `baseProtection`; the weapon's damage
 //! properties), the type's own `Hurt` scaling (`ScarecrowNPC`, `HumanNPC`), the flinches, and
-//! death (`corpse`). An NPC has no metabolism, wounding or connection: no bleeding, no
-//! `TakeDamageHit`, it dies outright.
+//! death (`corpse`). An NPC has no wounding or connection: no `TakeDamageHit`, it dies
+//! outright; its bleeding goes on its saved metabolism (`disk_state`).
 
 use bevy_ecs::prelude::*;
 
@@ -54,6 +54,9 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
         do_hit_notify(world, e, info);
     }
     hurt(world, e, info);
+    if world.get_entity(e).is_ok() {
+        super::disk_state::add_bleeding(world, e, info);
+    }
     // A killed NPC is destroyed by then: `SignalBroadcast` has no `net`.
     if info.damage_types.total() <= 0.0 || world.get_entity(e).is_err() || dead(world, e) {
         return;
