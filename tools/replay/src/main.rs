@@ -80,6 +80,7 @@ mod plan;
 mod probe_bites;
 mod probe_carry;
 mod probe_conveyor;
+mod regroups;
 mod probe_fire;
 mod probe_grid;
 mod probe_hurt;

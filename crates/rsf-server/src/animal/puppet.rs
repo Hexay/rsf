@@ -25,6 +25,7 @@ use crate::sim::SimTime;
 enum Event {
     Step(Step),
     Leave,
+    Regroup(u32),
     Rpc(RpcPin),
     /// An NPC's later snapshot (`npc::apply_snapshot`).
     Snap(String),
@@ -137,7 +138,7 @@ pub fn init(world: &mut World) {
     for p in npcs {
         let mut extra: Vec<(f64, Event)> = p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot))).collect();
         extra.extend(throws.iter().filter(|t| t.thrower == p.uid).map(|t| (t.t, Event::Throw(Box::new(t.clone())))));
-        let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, rpcs: p.rpcs };
+        let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, regroups: p.regroups, rpcs: p.rpcs };
         list.push(puppet(a, extra));
     }
     for t in throws {
@@ -156,6 +157,7 @@ pub fn init(world: &mut World) {
 fn puppet(p: AnimalPin, mut events: Vec<(f64, Event)>) -> Puppet {
     events.extend(p.track.into_iter().map(|s| (s.t, Event::Step(s))));
     events.extend(p.leaves.into_iter().map(|t| (t, Event::Leave)));
+    events.extend(p.regroups.into_iter().map(|r| (r.t, Event::Regroup(r.group))));
     events.extend(p.rpcs.into_iter().map(|r| (r.t, Event::Rpc(r))));
     events.sort_by(|a, b| a.0.total_cmp(&b.0));
     Puppet { uid: p.uid, events: events.into() }
@@ -202,6 +204,7 @@ pub fn frame(world: &mut World) {
         match ev {
             Event::Step(s) => pose(world, e, &s, true),
             Event::Leave => hide(world, e),
+            Event::Regroup(g) => regroup(world, e, g),
             Event::Rpc(r) => rpc_to_group(world, e, r.name, hex(&r.args)),
             Event::Snap(s) => crate::npc::apply_snapshot(world, e, &s),
             Event::Throw(t) => crate::npc::throws::throw(world, e, &t),
@@ -254,6 +257,16 @@ fn pose(world: &mut World, e: Entity, s: &Step, send: bool) {
     } else {
         send_network_update_position(world, e);
     }
+}
+
+/// Vanilla's group switch where it sent no snapshot: viewers of `group` get the `GroupChange`,
+/// the others losing it its `EntityDestroy`.
+fn regroup(world: &mut World, e: Entity, group: u32) {
+    world.entity_mut(e).remove::<LimitNetworking>();
+    if switch_group(world, e, group) {
+        send_network_group_change(world, e);
+    }
+    crate::npc::follow(world, e);
 }
 
 /// Out of every viewer's sight: the viewers losing it get its `EntityDestroy`.

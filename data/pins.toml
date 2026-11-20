@@ -48,12 +48,12 @@
 # (live brains behind +rsf.ai / +rsf.npc.live port some of these; replays puppet by default)
 "animals.pins" = ["BaseAIBrain.*", "AnimalBrain.*", "AIBrainSenses.*", "BaseNavigator.*", "BaseAnimalNPC.*Navigat*",
   "FSMComponent.*", "Rust.Ai.Gen2.*FSM*.*", "Rust.Ai.Gen2.State_*.*", "RustNavMeshAgent.*", "SenseComponent.*",
-  "RootMotionPlayer.*"]
+  "RootMotionPlayer.*", "BaseNetworkable.UpdateNetworkGroup"]
 "animals.bites" = ["State_AnimalBite.OnStateEnter", "State_AnimalBite.ScheduleDamage", "BaseNpc.Attack"]
 "animals.eggs" = ["Chicken.QueueEggDropCheck", "Chicken.CheckEggDrop"]
 "npcs" = ["ScientistBrain.*", "ScarecrowBrain.*", "NPCPlayer.ServerThink", "NPCPlayer.TickAi", "NPCPlayer.TickMovement",
   "NPCPlayer.MovementUpdate", "HumanNPC.TryThink", "HumanNPC.ServerThink", "ScarecrowNPC.TryThink", "ScarecrowNPC.ServerThink",
-  "NPCPlayer.EquipLoadout"]
+  "NPCPlayer.EquipLoadout", "BaseNetworkable.UpdateNetworkGroup"]
 "npc_throws" = ["NPCPlayer.TryUseThrownWeapon", "NPCPlayer.DoThrow"]
 "npc_hits" = ["BaseMelee.ServerUse_Strike", "BaseProjectile.ServerUse"]
 "npc_shots" = ["HumanNPC.AttackTick", "HumanNPC.GetAimDirection", "AimConeUtil.GetModifiedAimConeDirection"]
