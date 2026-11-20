@@ -61,8 +61,7 @@ pub fn server_init(io: &mut rsf_io::graph::Io, id: u64, start: Slot) {
     if start.is_some() {
         rsf_io::liquid::set_item(io, id, start);
     }
-    let x = rsf_io::liquid::l(io, id);
-    if x.autofill_outputs && x.item.is_some() {
+    if rsf_io::liquid::l(io, id).autofill_outputs && rsf_io::liquid::has_liquid_item(io, id) {
         rsf_io::liquid_push::update_push_liquid_targets(io, id);
     }
 }
