@@ -108,8 +108,15 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
     send. Probe evidence repro r29 in the commit body. No regress entry moves from it alone.
   - horse storage capacity: master's RidableHorse.EquipmentUpdate (vehicles47) is the source;
     my save-slots shortcut dropped in merges 00f47279 and 570362b3 (social2-poi-s38 48→47 after).
-  - live-spawned NPCs' loadout held entities (`Held.owner`, no SpawnedBy) don't follow
-    `npc::follow` either: open.
+  - live-spawned NPCs' loadout held entities and weapon mods (`Held.owner`) follow now
+    (120c9290, `npc::kids`); hide/show marks children limited only by the hide (`HiddenWithParent`).
+  - proj2 step 1's 4 barrels (e1cc7f1a): unsaved children of saved water pile 4949; pinned as
+    `hosted`, placed after boot pins. proj2 differ stays 30.
+  - batch 90 ids2-dropzero 24>22 (5c035cb5): mission states stamped at the queue's start, as
+    vanilla's jobs run then; 50e7baab's longer join had moved the stamp past the 3 s cooldown.
+  - buildbox overflow broken (relative rustc-wrap path, 3e3bb8bb; routed to rustframework-4):
+    build with REMOTE_SLOTS=0 until fixed.
+  - next: rank proj2's and hackcrate's remaining causes (`replay regress mine` + firstdiv).
   - batch 77: combat3-metabolism-s2 +3 = flip's restored balloon velocity residual (pinned-track
     jitter); `balloon_ground.rs` save_velocity zeroes under PhysX sleep (½|v|² < 0.01); vanilla
     end save has no velocity, pose within 0.7 mm. social2-poi-s38 +1 = horse 11755 now mapped
