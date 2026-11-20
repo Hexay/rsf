@@ -20,10 +20,17 @@ internal static partial class PortTags
     [GeneratedRegex(@"^\s*///\s*port:\s*(?<tag>[A-Za-z_][A-Za-z0-9_.+]*[A-Za-z0-9_])(?:\((?<hint>[^)]*)\))?")]
     private static partial Regex TagLine();
 
+    // A second method after the tag (`A / B`, `A, B`, `A + B`, `A and B`); mirrors tools/porttags/src/tagline.rs.
+    [GeneratedRegex(@"^\s*(?:,|/|\+|&|(?<=\s)and\s)\s*[A-Z][A-Za-z0-9_.+]*[A-Za-z0-9_](?:\([^)]*\))?(?![A-Za-z0-9_'`’])")]
+    private static partial Regex MultiMethod();
+
+    /// <summary>The tag of a <c>/// port:</c> line; throws on a line naming several methods (only the first would count).</summary>
     public static PortTag? Parse(string line, string file, int lineNo)
     {
         var m = TagLine().Match(line);
         if (!m.Success) return null;
+        if (MultiMethod().IsMatch(line[m.Length..]))
+            throw new FormatException($"{file}:{lineNo}: a `/// port:` line names several methods; one line per method (`porttags fix-multi`)");
         var hint = m.Groups["hint"].Success ? MemberQuery.SplitParams(m.Groups["hint"].Value) : null;
         return new PortTag(file, lineNo, m.Groups["tag"].Value, hint);
     }

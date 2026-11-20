@@ -50,6 +50,21 @@ public class LedgerTests
     public void Non_tag_lines_are_ignored() => Assert.Null(PortTags.Parse("// port: Foo.Bar", "x.rs", 1));
 
     [Theory]
+    [InlineData("/// port: BearTrap.Arm / Landmine.Arm")]
+    [InlineData("/// port: Mathf.Min / Max (float)")]
+    [InlineData("/// port: A.B(Item,int) + SetSlot")]
+    [InlineData("/// port: A.B, C.D")]
+    [InlineData("/// port: A.B and C.D")]
+    public void Several_methods_on_one_line_throw(string line) => Assert.Throws<FormatException>(() => PortTags.Parse(line, "x.rs", 1));
+
+    [Theory]
+    [InlineData("/// port: A.Die + OnDied's `Kill(Gib)`")]
+    [InlineData("/// port: A.B, then Lerp(src, dst)")]
+    [InlineData("/// port: A.B — see C.D / E.F")]
+    [InlineData("/// port: A.Band")]
+    public void Prose_after_one_method_parses(string line) => Assert.NotNull(PortTags.Parse(line, "x.rs", 1));
+
+    [Theory]
     [InlineData("/// port: BasePlayer.PlayerInit", "method", "BasePlayer::PlayerInit(Network.Connection)")]
     [InlineData("/// port: Network.Visibility.Group.Join", "method", "Network.Visibility.Group::Join(Network.Networkable)")]
     [InlineData("/// port: Visibility.Group.Join", "method", "Network.Visibility.Group::Join(Network.Networkable)")]
