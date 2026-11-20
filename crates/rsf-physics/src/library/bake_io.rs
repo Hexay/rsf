@@ -16,6 +16,8 @@ pub struct BakeInput {
     pub gib_sources: HashSet<u32>,
     /// The truth dump's `doorposes.json` text (`door_poses`); `None` bakes no poses.
     pub door_poses: Option<String>,
+    /// The truth dump's `bones.json` text (`part_bones`); `None` bakes no bone parts.
+    pub bones: Option<String>,
 }
 
 #[derive(Default, Debug, Clone)]
@@ -39,6 +41,9 @@ pub struct BakeReport {
     pub door_pairs: Vec<(u32, usize, usize)>,
     /// Prefabs with moving door parts.
     pub door_poses: usize,
+    /// Prefabs with bone parts, and per dumped prefab with bone colliders (id, paired, unpaired).
+    pub bones: usize,
+    pub bone_pairs: Vec<(u32, usize, usize)>,
     /// Prevent_Building colliders (triggers too), and those naming their monument.
     pub prevent_building: usize,
     pub prevent_named: usize,

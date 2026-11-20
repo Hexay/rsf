@@ -1,0 +1,11 @@
+# botfarm repro script (docs/net/REPRO.md): teleports of 60, 130 and 250 m, each followed by 5 s
+# of standing, so a far ring's leaves and enters run through the limited passes (gatherfarm32,
+# vehicles-gunpairing user 0's split pass). Up with `--probes data/probes-subsplit.toml`.
+teleport -578 529
+wait 5000
+teleport -518 529
+wait 5000
+teleport -388 529
+wait 5000
+teleport -388 279
+wait 6000

@@ -56,7 +56,8 @@ impl Bench {
     pub fn boot(root: &Path) -> Result<Self, String> {
         let out = root.join("out");
         let map = out.join("m2-26139947/proceduralmap.1000.12345.289.map");
-        let truth = out.join("truth/26139947");
+        // RSF_VECTORS_TRUTH: an overlay with staged dumps (out/truth-stage/<you>/), before they're installed
+        let truth = std::env::var_os("RSF_VECTORS_TRUTH").map_or_else(|| out.join("truth/26139947"), Into::into);
         if !map.exists() || !truth.join("entities.json").exists() {
             return Err(format!("no truth: {} or {}/entities.json missing", map.display(), truth.display()));
         }
@@ -64,7 +65,10 @@ impl Bench {
         cfg.truth = truth;
         cfg.cfg_dir = None;
         // cargo test runs in the crate dir; the default data paths are root-relative
-        cfg.colliders = Some(root.join(crate::config::DEFAULT_COLLIDERS));
+        // a staged bake (its sidecars) before it is installed: RSF_VECTORS_COLLIDERS, else the gate's RSF_REGRESS_COLLIDERS
+        let staged = std::env::var_os("RSF_VECTORS_COLLIDERS").or_else(|| std::env::var_os("RSF_REGRESS_COLLIDERS"));
+        let colliders = staged.map_or_else(|| root.join(crate::config::DEFAULT_COLLIDERS), |p| root.join(p));
+        cfg.colliders = Some(colliders);
         cfg.building = Some(root.join(crate::config::DEFAULT_BUILDING));
         cfg.combat = Some(root.join(crate::config::DEFAULT_COMBAT));
         cfg.climate = root.join(crate::config::DEFAULT_CLIMATE);

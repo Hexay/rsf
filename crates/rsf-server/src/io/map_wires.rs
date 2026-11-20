@@ -13,8 +13,12 @@ pub fn wire_map(world: &mut World, wires: &[(u64, usize, u64, i32)]) -> usize {
     let linked: Vec<(u64, usize, u64)> = with_io(world, |io| {
         let mut linked = Vec::new();
         for &(from, slot, to, to_slot) in wires {
-            let (Some(f), Some(t)) = (io.nodes.get(&from), io.nodes.get(&to)) else { continue };
+            let (Some(f), Some(t)) = (io.nodes.get(&from), io.nodes.get(&to)) else {
+                tracing::debug!("map wire {from}:{slot} → {to}:{to_slot} unlinked: no node (from {}, to {})", io.nodes.contains_key(&from), io.nodes.contains_key(&to));
+                continue;
+            };
             if slot >= f.outputs.len() || to_slot < 0 || to_slot as usize >= t.inputs.len() {
+                tracing::debug!("map wire {from}:{slot} → {to}:{to_slot} unlinked: slots (outputs {}, inputs {})", f.outputs.len(), t.inputs.len());
                 continue;
             }
             let o = &mut io.m(from).outputs[slot];
