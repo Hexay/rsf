@@ -74,6 +74,17 @@ if [ -n "$SAVE" ]; then
   base=proceduralmap.$size.$seed.289
   mkdir -p "$idir" && cp "$SAVE" "$idir/$base.sav" && cp "$(dirname "$SAVE")/$base.map" "$idir/$base.map" ||
     die "copy $SAVE (and its .map) failed"
+  # Det boots: vanilla loads <save>.navmesh (the start frame's navmesh of an earlier det boot of
+  # this build, .sav and .map) instead of building it; the first boot saves it (DetNav.SaveCache).
+  if [ -n "$RSF_DETERMINISM" ] && [ "$RSF_DET_PASSIVE" != 1 ] && [ "${NAVCACHE:-1}" = 1 ]; then
+    navcache=$SAVE.navmesh
+    navkey="$build $(cat "$idir/$base.sav" "$idir/$base.map" | sha256sum | cut -c1-32)"
+    if [ "$(cat "$navcache.key" 2>/dev/null)" = "$navkey" ] && cp "$navcache" "$idir/$base.navmesh"; then
+      echo "navmesh cache: $navcache"
+    else
+      export RSF_DET_NAVCACHE=save
+    fi
+  fi
 elif [ -n "$MAP" ]; then
   # A fresh world from a cached .map (World.Cached, as ours always boots), no save.
   mkdir -p "$idir" && cp "$MAP" "$idir/proceduralmap.$size.$seed.289.map" || die "copy $MAP failed"
@@ -113,6 +124,10 @@ while [ ! -f "$tapdir/done.json" ] && vanilla_running && [ "$(date +%s)" -lt "$d
 done
 cleanup
 trap - EXIT INT TERM
+if [ "$RSF_DET_NAVCACHE" = save ] && [ -f "$dest/boot.navmesh" ]; then
+  mv "$dest/boot.navmesh" "$navcache.$$" && mv "$navcache.$$" "$navcache" && echo "$navkey" >"$navcache.key" &&
+    echo "navmesh cache saved: $navcache"
+fi
 
 echo "--- [rsf-tap] / [RustRelay] log lines"
 grep -a '\[rsf-tap\]\|\[RustRelay\]' "$dest/server.log" | head -n 12
