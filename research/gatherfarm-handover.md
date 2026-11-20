@@ -140,6 +140,19 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
     frame after our pass, so the 7.52 regroup sent a bare EntityDestroy. Now a pass entering a
     group first unhides puppets whose next step joins it within 10 ms (car2 1→0, mount 22→21,
     deaths2 12→11).
+  - drift, deaths-npchits-s14 user 0 (player 22664): ours' passes ~2.5 s behind from 23 s.
+    Cause: its 5 s TryScheduleUpdateNetworkGroup chain. Rebuilding the chain from each side's
+    own EntityPosition sends (schedule = first send after a run) reproduces both: vanilla runs
+    18.26 → 23.27 (seen 23.283), ours 18.26 → 25.78 (seen 25.779). Vanilla's last send before a
+    pause is 18.285, after the 18.26 run, so it reschedules; ours' is 18.238, before it, so ours
+    waits for the next move at 20.78. Vanilla sends nearly every frame while a tick is consumed
+    (TickInterpolator; ServerFinalizePlayers broadcasts on PositionChange.Valid, same bytes but
+    a fresh stamp, through the non-moving tick at 18.273); ours sends once per moving tick (this
+    player 307 vs 825 sends). Fix belongs in the player tick/position send cadence
+    (entity/tick.rs, network.rs send_network_positions): it moves every entry.
+  - open: pins lack vanilla frame indices; tolerances stand in (unhide_entering's 10 ms LEAD).
+    Only inbound tap packets carry `frame`; mapping send times onto rand.jsonl frames
+    (`frame_origin`/`frame_lag`) is one shared fix with the STEP_STAMP_LAG / pose-stamp finding.
   - `replay groups <run dir> --passes`: per viewer, ours' passes vs vanilla's (tap conn) on the
     pins' clock with each unmatched pass's gap; replaces scratch passmatch.py. deaths-npchits-s14
     user 0 shows ours ~2.5 s behind from 23 s, user 1 ±0.125 ties: the drift work's input.
