@@ -406,6 +406,27 @@ Docs:
   - ds39 kill total ours 1899 (vanilla 1972) at fix-events42 itself (out/ev43/kbis.sh); the 1908
     in out/ev42/ours-g2 was an earlier events42 build, not a merge effect.
   - Next: the ghost-ship door bits (fix-events42 § Not done), vending marker frame.
+- fix-events1 (events1 agent; worktree rf-ev36m, clone rust-builds/26139947-events1 port 29780,
+  tap bin out/tap-bin/events1, scratch out/ev1/):
+  - **Live NPC sentries** on the autoturret brain (TURRETS.md § Live sentries); replays keep
+    clocks::sentry. New scenario data/scenarios/sentry-target.txt: 32/32 over 7 dumps, io 2/2.
+    Player turret checks unchanged: turrets 6/6, turret-gun 2/2, turret-target 67/67,
+    turret-weapons 48/48. `entity::sleep_time` = BasePlayer.secondsSleeping.
+  - **CargoShip.Load** (`cargo/save.rs`; a restored ship used to re-roll its layout and lose
+    dockCount/lifetime/loot rounds) and **CargoPlane.Save/Load** (no cargoPlane on disk before;
+    Initialize re-rolls the path, keeps drop/progress). Test `a_saved_cargo_ship_restores` covers both.
+  - Tags + vectors for the turret/event accessors (commit message lists them; 18 accepted
+    Vector-Skips: MonoBehaviour/plain-class `this`, A* nodes). Tap binds nested probe types.
+  - Vector setter gaps left (skips, not fails): ServerInit_Interference (`Vis.colCount` static:
+    add to exclude.txt and recapture), Scan RunJob (`authDirty`), Tick RunJob/RunScheduledTick
+    (`AttachedWeapon`, `aimCone`), ObjectVisible (`sightRange`), IsEntityHostile
+    (`unHostileTime`), SpawnPassenger (`allowedGestures`), SetTarget/TargetScan/TargetTick/FireGun
+    (Brain taken out: hand invokers needed). known.txt: 9 with reasons; the map sentry 1036's
+    container UID 0 in vanilla's live save is unexplained.
+  - Filtered regress 10/10 PASS (turret ×2, heli ×3, deepsea, halloween, woundsave, netvis,
+    staletick).
+  - Next: the events queue (cargo cranes/harbor approach, CH47 SetLandingTarget/OnSpawnedHuman
+    (brain flag only), deep sea TODOs); turret RC (InitializeControl/StopControl, UpdateIdentifier).
 
 ## World checks
 
@@ -432,6 +453,8 @@ fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` bi
 ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented before).
 
 ## Install at merge
+
+- fix-events1: no truth/physics install. Rebuild shared tap bins (ProbeArm binds nested types).
 
 - fix-events43: none of its own (fix-events42's and fix-events41's below still apply).
 
