@@ -87,6 +87,38 @@ crate::probe::inventory::submit! {
     }
 }
 
+/// `BaseAIBrain.disabled`, kept on the NPC so a brain that attaches later starts with it.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct BrainDisabled;
+
+/// port: BaseAIBrain.SetEnabled
+#[crate::probe::hit]
+pub fn set_enabled(world: &mut World, npc: Entity, flag: bool) {
+    if flag {
+        world.entity_mut(npc).remove::<BrainDisabled>();
+    } else {
+        world.entity_mut(npc).insert(BrainDisabled);
+    }
+    if let Some(mut b) = world.get_mut::<super::NpcBrain>(npc) {
+        super::dump::core_mut(&mut b.kind).disabled = !flag;
+    }
+}
+
+pub(super) fn disabled(world: &World, e: Entity) -> bool {
+    world.get::<BrainDisabled>(e).is_some()
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "<Brain>k__BackingField.disabled",
+        read: |w, e| w.get::<super::super::Npc>(e).map(|_| crate::probe::V::from(disabled(w, e))),
+        set: Some(|w, e, v| {
+            set_enabled(w, e, !v.as_bool().ok_or_else(|| format!("not a bool: {v}"))?);
+            Ok(())
+        }),
+    }
+}
+
 /// The prefab's senses with this NPC's spawn-time settings.
 pub(super) fn senses(world: &World, e: Entity, prefab: rsf_npc::senses::Params) -> rsf_npc::senses::Params {
     rsf_npc::senses::Params { ignore_tutorial_players: prefab.ignore_tutorial_players || world.get::<IgnoreTutorialPlayers>(e).is_some(), ..prefab }
