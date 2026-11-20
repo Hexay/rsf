@@ -34,10 +34,20 @@ pub fn spawn_scientists(world: &mut World, e: Entity) {
     } else {
         (p.scientist, 4)
     };
-    for _ in 0..ahead {
-        spawn_internal(world, e, h.pos + fwd * 10.0, &prefab);
+    for at in std::iter::repeat_n(h.pos + fwd * 10.0, ahead.max(0) as usize).chain([h.pos - fwd * 15.0]) {
+        if h.should_land {
+            spawn_passenger(world, e, at);
+        } else {
+            spawn_internal(world, e, at, &prefab);
+        }
     }
-    spawn_internal(world, e, h.pos - fwd * 15.0, &prefab);
+}
+
+/// port: CH47HelicopterAIController.SpawnPassenger
+#[crate::probe::hit]
+fn spawn_passenger(world: &mut World, e: Entity, spawn_pos: PVec3) {
+    let path = super::data::params(world, e).dismountable;
+    spawn_internal(world, e, spawn_pos, &path);
 }
 
 /// port: CH47HelicopterAIController.SpawnInternal (HumanNPC branch) — spawned, then

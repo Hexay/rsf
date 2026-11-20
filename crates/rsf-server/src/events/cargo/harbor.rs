@@ -10,7 +10,8 @@ use super::data::CargoData;
 use super::{CargoShip, Convars, Timer, cancel, loot, movement, timer, with_ship};
 use crate::base::flags::{self, RESERVED1, RESERVED2, RESERVED3, RESERVED4};
 
-/// `HasFinishedDocking`
+/// port: CargoShip.get_HasFinishedDocking
+#[crate::probe::hit(vector = super::vector::has_finished_docking)]
 pub fn finished_docking(world: &World, s: &CargoShip) -> bool {
     !world.resource::<Convars>().should_dock || s.dock_count == world.resource::<CargoData>().harbors.len() as i32
 }

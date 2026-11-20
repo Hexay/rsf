@@ -5,6 +5,8 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3 as PVec3, v3};
+use rsf_proto::generated::protobuf::{CargoPlane as ProtoPlane, Entity as ProtoEntity};
+use rsf_proto::generated::unityengine::Vector3;
 
 use crate::entity::bounds::StoredRotation;
 use crate::entity::net_cached::with_query;
@@ -38,20 +40,61 @@ pub fn init_drop_position(world: &mut World, e: Entity, p: PVec3) {
 }
 
 /// port: CargoPlane.ServerInit → Initialize — a random drop position unless one was set, then
-/// the path. Starts the `syncPosition` tick.
+/// the path. Starts the `syncPosition` tick. A disk record is `Load`ed first.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !super::is(world, e, "CargoPlane") || world.get::<CargoPlane>(e).is_some() {
         return;
     }
-    let drop = match world.entity_mut(e).take::<InitDrop>() {
-        Some(InitDrop(p)) if p != PVec3::ZERO => p,
-        _ => random_drop_position(world, e),
-    };
-    update_drop_position(world, e, drop);
+    if let Some(m) = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.cargo_plane.as_deref().cloned()) {
+        load(world, e, &m);
+    }
+    initialize(world, e);
     // the prefab's `globalBroadcast`
     crate::entity::groups::set_global_broadcast(world, e);
     net_position::start_with(world, e, net_position::RATE, false);
+}
+
+/// port: CargoPlane.Load (fromDisk) — `UpdateDropPosition` keeps the loaded progress.
+#[crate::probe::hit]
+fn load(world: &mut World, e: Entity, m: &ProtoPlane) {
+    let p = |v: &Vector3| v3(v.x, v.y, v.z);
+    world.entity_mut(e).insert(CargoPlane {
+        start_pos: p(&m.start_pos),
+        end_pos: p(&m.end_pos),
+        seconds_to_take: m.seconds_to_take,
+        seconds_taken: m.seconds_taken,
+        dropped: m.dropped,
+        drop_position: p(&m.drop_position),
+    });
+}
+
+/// port: CargoPlane.Save — disk only.
+#[crate::probe::hit]
+pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut ProtoEntity) {
+    // a loaded record's disk-only message never reaches the network form
+    if !info.for_disk {
+        msg.cargo_plane = None;
+    }
+    let Some(c) = world.get::<CargoPlane>(e).filter(|_| info.for_disk) else { return };
+    let p = |v: PVec3| Vector3 { x: v.x, y: v.y, z: v.z };
+    msg.cargo_plane = Some(Box::new(ProtoPlane {
+        start_pos: p(c.start_pos),
+        end_pos: p(c.end_pos),
+        seconds_to_take: c.seconds_to_take,
+        seconds_taken: c.seconds_taken,
+        dropped: c.dropped,
+        drop_position: p(c.drop_position),
+    }));
+}
+
+/// port: CargoPlane.Initialize — `dropPosition` is `InitDrop`'s, else a loaded one's.
+#[crate::probe::hit]
+fn initialize(world: &mut World, e: Entity) {
+    let loaded = world.get::<CargoPlane>(e).map(|c| c.drop_position);
+    let drop_position = world.entity_mut(e).take::<InitDrop>().map(|d| d.0).or(loaded).unwrap_or(PVec3::ZERO);
+    let drop = if drop_position == PVec3::ZERO { random_drop_position(world, e) } else { drop_position };
+    update_drop_position(world, e, drop);
 }
 
 fn filter(world: &World, e: Entity) -> crate::spawn::filter::SpawnFilter {
@@ -103,9 +146,10 @@ fn update_drop_position(world: &mut World, e: Entity, drop: PVec3) {
         tf.position = start.into();
         tf.rotation = stored.euler;
     }
+    let (seconds_taken, dropped) = world.get::<CargoPlane>(e).map_or((0.0, false), |c| (c.seconds_taken, c.dropped));
     world.entity_mut(e).insert((
         stored,
-        CargoPlane { start_pos: start, end_pos: end, seconds_to_take: seconds, seconds_taken: 0.0, dropped: false, drop_position: drop },
+        CargoPlane { start_pos: start, end_pos: end, seconds_to_take: seconds, seconds_taken, dropped, drop_position: drop },
     ));
     crate::plugins::event_hooks::airdrop(world, e, [drop.x, drop.y, drop.z]);
 }

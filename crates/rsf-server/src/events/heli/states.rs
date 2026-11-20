@@ -19,14 +19,20 @@ pub fn exit_current_state(world: &mut World, h: &mut PatrolHeli) {
     if h.is_retiring || h.is_dead {
         return;
     }
+    on_current_state_exit(world, h);
+    h.state = State::Idle;
+}
+
+/// port: PatrolHelicopterAI.OnCurrentStateExit — Idle, Move and Patrol leave nothing.
+#[crate::probe::hit]
+fn on_current_state_exit(world: &mut World, h: &mut PatrolHeli) {
     match h.state {
         State::Orbit => orbit_leave(h),
         State::Strafe => strafe::strafe_leave(world, h),
         State::OrbitStrafe => strafe::orbit_strafe_leave(world, h),
         State::Flee => super::flee::flee_leave(world, h),
-        _ => {}
+        State::Idle | State::Move | State::Patrol | State::Death => {}
     }
-    h.state = State::Idle;
 }
 
 /// port: PatrolHelicopterAI.SetInitialDestination — spawn offshore on the water, then move to
@@ -69,16 +75,20 @@ pub fn think(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     h.last_think_time = time;
     match h.state {
         State::Move | State::Flee => update_move(world, h),
-        State::Orbit => orbit_update(world, h, passed, 1.0, true),
+        State::Orbit => orbit_think(world, h, passed),
         State::Patrol => patrol_think(world, h),
         State::Strafe => strafe::strafe_think(world, e, h),
         State::OrbitStrafe => strafe::orbit_strafe_think(world, e, h, passed),
         State::Death => h.natural_death = super::death::death_think(world, h),
-        State::Idle => {
-            exit_current_state(world, h);
-            patrol_enter(world, h);
-        }
+        State::Idle => idle_think(world, h),
     }
+}
+
+/// port: PatrolHelicopterAI.State_Idle_Think
+#[crate::probe::hit]
+fn idle_think(world: &mut World, h: &mut PatrolHeli) {
+    exit_current_state(world, h);
+    patrol_enter(world, h);
 }
 
 /// port: PatrolHelicopterAI.State_Move_Enter → TryMove
@@ -131,6 +141,12 @@ fn patrol_think(world: &mut World, h: &mut PatrolHeli) {
     }
 }
 
+/// port: PatrolHelicopterAI.State_Orbit_Think — `OrbitUpdate`'s defaults.
+#[crate::probe::hit]
+fn orbit_think(world: &mut World, h: &mut PatrolHeli, time_passed: f32) {
+    orbit_update(world, h, time_passed, 1.0, true);
+}
+
 /// port: PatrolHelicopterAI.State_Orbit_Enter
 #[crate::probe::hit]
 fn orbit_enter(world: &mut World, h: &mut PatrolHeli, distance: f32) {
@@ -147,6 +163,8 @@ fn orbit_leave(h: &mut PatrolHeli) {
     clear_aim_target(h);
 }
 
+/// port: PatrolHelicopterAI.ClearAimTarget
+#[crate::probe::hit]
 pub(super) fn clear_aim_target(h: &mut PatrolHeli) {
     h.has_aim_target = false;
     h.aim_target = PVec3::ZERO;

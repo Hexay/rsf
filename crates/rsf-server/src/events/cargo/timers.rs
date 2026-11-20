@@ -77,6 +77,14 @@ fn invoke(world: &mut World, e: Entity, t: Timer, initial: f32, repeat: f32) {
     schedule(world, e, Invoke::Event(crate::events::Timer::Cargo(t)), initial);
 }
 
+/// `IsInvoking(t)`.
+pub fn is_invoking(world: &World, e: Entity, t: Timer) -> bool {
+    if world.contains_resource::<InvokeHandler>() {
+        return invoke_handler::is_invoking(world, e, t.method());
+    }
+    crate::entity::invoke::due_at(world, e, Invoke::Event(crate::events::Timer::Cargo(t))).is_some()
+}
+
 /// `CancelInvoke(t)`: queued for removal on lockstep's handler.
 pub fn cancel(world: &mut World, e: Entity, t: Timer) {
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {

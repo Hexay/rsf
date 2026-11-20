@@ -125,10 +125,16 @@ fn remove_target(h: &mut PatrolHeli, i: usize) {
     h.targets.remove(i);
 }
 
+/// port: PatrolHelicopterAI.IsAlreadyInTargets (`_targetSet` mirrors the target list)
+#[crate::probe::hit]
+fn is_already_in_targets(h: &PatrolHeli, ply: Entity) -> bool {
+    h.targets.iter().any(|t| t.ply == ply)
+}
+
 /// port: PatrolHelicopterAI.TryAddTarget
 #[crate::probe::hit]
 pub fn try_add(world: &World, h: &mut PatrolHeli, ply: Entity) -> bool {
-    if h.targets.iter().any(|t| t.ply == ply) {
+    if is_already_in_targets(h, ply) {
         return false;
     }
     h.targets.push(TargetInfo { ply, last_seen: f32::INFINITY, visible_for: 0.0, next_los: realtime(world) + 1.5 });
@@ -204,7 +210,7 @@ pub fn update_target_list(world: &mut World, e: Entity, h: &mut PatrolHeli) {
 fn add_new_targets(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     for ply in crate::entity::player_grid::players_in_grid(world, h.pos, 150.0) {
         let safe = crate::world::safe_zone_trigger::in_safe_zone(world, ply);
-        if safe || excluded(world, h, ply) || h.targets.iter().any(|t| t.ply == ply) || threat_level(world, ply) <= 0.5 || !player_visible(world, e, h, ply) {
+        if safe || excluded(world, h, ply) || is_already_in_targets(h, ply) || threat_level(world, ply) <= 0.5 || !player_visible(world, e, h, ply) {
             continue;
         }
         try_add(world, h, ply);

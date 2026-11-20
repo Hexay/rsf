@@ -11,6 +11,7 @@ mod loot;
 mod movement;
 mod save;
 mod timers;
+mod vector;
 
 pub use convars::Convars;
 pub use movement::fixed_update;
@@ -110,14 +111,20 @@ pub fn triggered_event_spawn(world: &mut World, e: Entity) {
 
 /// port: CargoShip.Spawn (the layout draw) + CargoShip.ServerInit — FindInitialNode in 2 s, the
 /// hull set on the water line, the crate slots, StartEgress when docking is done, the loot rounds.
-/// SpawnSubEntities and CreateMapMarker are children.json's; BuildingCheck is not ported.
+/// SpawnSubEntities and CreateMapMarker are children.json's; BuildingCheck is not ported. A saved
+/// ship (`Restored` with `cargoShip`) is `Load`ed after.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !super::is(world, e, "CargoShip") || world.get::<CargoShip>(e).is_some() {
         return;
     }
+    let saved = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.cargo_ship.as_deref().cloned());
+    let loading = world.contains_resource::<crate::stability::LoadingSave>();
     let layouts = world.resource::<data::CargoData>().layouts;
-    let layout = crate::rand::range_int(world, "CargoShip.Spawn", 0, layouts) as u32;
+    let layout = match &saved {
+        Some(m) if loading => m.layout,
+        _ => crate::rand::range_int(world, "CargoShip.Spawn", 0, layouts) as u32,
+    };
     let groups = world.resource::<data::CargoData>().layout_groups(layout, world.resource::<crate::truth::StringPool>());
     crate::spawn_group::anchored::awake(world, e, groups);
     timer(world, e, Timer::FindInitialNode, 2.0);
@@ -132,13 +139,18 @@ pub fn server_init(world: &mut World, e: Entity) {
     let pos = v3(pos.x, surface - line.y, pos.z);
     let s = CargoShip::new(pos, root.rotation, layout, slots);
     movement::write_pose(world, e, &s);
-    if harbor::finished_docking(world, &s) {
+    if !loading && harbor::finished_docking(world, &s) {
         let at = loot::event_time_remaining(world, &s).max(120.0);
         timer(world, e, Timer::StartEgress, at);
     }
     world.entity_mut(e).insert(s);
-    let spacing = world.resource::<Convars>().loot_round_spacing_minutes;
-    repeating(world, e, Timer::RespawnLoot, 10.0, (60.0 * f64::from(spacing)) as f32);
+    if !loading {
+        let spacing = world.resource::<Convars>().loot_round_spacing_minutes;
+        repeating(world, e, Timer::RespawnLoot, 10.0, (60.0 * f64::from(spacing)) as f32);
+    }
+    if let Some(m) = &saved {
+        save::load(world, e, m);
+    }
     let tick = world.resource::<crate::truth::Prefabs>().get(world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.prefab_id)).and_then(|p| p.position_tick);
     if let Some((rate, fixed)) = tick {
         crate::item_physics::net_position::start_with(world, e, rate, fixed);

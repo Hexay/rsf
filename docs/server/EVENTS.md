@@ -302,9 +302,9 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 
 | System | Ours | Check |
 |---|---|---|
-| `event_airdrop` (CargoPlane, SupplyDrop, SupplySignal) | ported | world check 67/67 |
+| `event_airdrop` (CargoPlane, SupplyDrop, SupplySignal) | ported; plane Save/Load (disk) | world check 67/67 |
 | `event_helicopter` (PatrolHelicopter) | ported | HELI.md world checks |
-| `event_cargoship` + scientists | ported; cranes, harbor containers, radiation volume not | 19128/19128 |
+| `event_cargoship` + scientists | ported (Load: `save.rs`); cranes, harbor containers, radiation volume not | 19128/19128 |
 | `event_cargoheli` (CH47) | ported | 6081/6081 |
 | `event_roadbradley` | ported; `WipeTimer` gate never passes (as vanilla here) | BRADLEY.md |
 | `event_f15e` | ported; `WipeTimer` gate never passes (as vanilla here) | 438/438 |
