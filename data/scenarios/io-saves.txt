@@ -1,6 +1,8 @@
 # Disk-save records of IO classes whose setters ours does not port (RSF_SCENARIO, tools/tap/src/Scenario.cs):
 # `<frame> <command>`. Small map (out/m2-26139947). FRAMES=200; read det-end.sav (`replay statediff --roundtrip`).
 # cb0/sp0/os0/sl0: as spawned; cb1/sp1/os1/sl1: the fields their RPC / Load would set.
+# og (FuelGenerator, a ContainerIOEntity) and eg (ElectricGenerator, not one) saved Open; boot the
+# save (io-saves-reload.txt) to see ContainerIOEntity.PostServerLoad clear og's only.
 1 env.time 12
 1 ai.think false
 32 rsf.spawn cb0 assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab -50 60
@@ -11,6 +13,12 @@
 32 rsf.spawn os1 assets/prefabs/io/electric/other/oilswitchbroadcaster.static.prefab -40 60
 32 rsf.spawn sl0 "assets/prefabs/deployable/search light/searchlight.deployed.prefab" -38 60
 32 rsf.spawn sl1 "assets/prefabs/deployable/search light/searchlight.deployed.prefab" -36 60
+32 rsf.spawn og "assets/prefabs/deployable/playerioents/generators/fuel generator/small_fuel_generator.deployed.prefab" -34 60
+32 rsf.spawn eg assets/prefabs/deployable/playerioents/generators/generator.small.prefab -32 60
+40 rsf.call og SetFlagLocal Open true
+40 rsf.call eg SetFlagLocal Open true
+41 rsf.call og InvalidateNetworkCache
+41 rsf.call eg InvalidateNetworkCache
 40 rsf.set sl1 aimDir 0.25,-0.5,0.8
 40 rsf.set cb1 currentCommand say.hi
 40 rsf.set cb1 lastPlayerID 76561198000000001
