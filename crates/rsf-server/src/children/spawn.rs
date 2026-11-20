@@ -36,6 +36,7 @@ pub fn spawn_for(world: &mut World, root: Entity) {
     spawn_filtered(world, root, |d| !d.skip);
     crate::deployable::quarry::children_spawned(world, root);
     crate::deployable::electric::computer::link_io(world, root);
+    crate::base::oven_model::electric_server_init(world, root);
     crate::deployable::signs::frame_io::link_io(world, root);
 }
 

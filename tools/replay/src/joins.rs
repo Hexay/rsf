@@ -65,6 +65,7 @@ pub fn main(args: &[String]) -> ExitCode {
 
 fn run(args: &[String]) -> Result<(), String> {
     let (pos, flags) = parse_flags(args, &["ids"])?;
+    let pos = crate::regress::rundir::resolve_all(pos)?;
     let [dir] = pos.as_slice() else {
         return Err("usage: replay joins <run dir> [--tap F] [--span S] [--names F] [--ids]".into());
     };

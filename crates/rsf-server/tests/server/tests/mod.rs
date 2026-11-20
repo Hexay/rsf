@@ -110,6 +110,7 @@ mod plugins;
 mod privilege;
 mod privilege_fixture;
 mod quarry;
+mod base_oven_electric;
 mod quarry_vanilla;
 mod survey_vanilla;
 mod query;

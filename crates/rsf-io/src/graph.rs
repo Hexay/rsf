@@ -20,6 +20,7 @@ pub const RESERVED7: i32 = 0x8000;
 /// `IOEntity.Flag_HasPower`.
 pub const RESERVED8: i32 = 0x10000;
 pub const RESERVED9: i32 = 0x20000;
+pub const RESERVED10: i32 = 0x40000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IoType {
@@ -130,6 +131,8 @@ pub enum Send {
 pub struct World {
     /// `OilSwitchBroadcast.activeSwitches` (a List: insertion order).
     pub oil_active: Vec<u64>,
+    /// `OilSwitchBroadcast.receivers` (a ListHashSet: insertion order, swap-removed).
+    pub oil_receivers: Vec<u64>,
     /// `RFManager._broadcasters` by frequency.
     pub rf_broadcasters: BTreeMap<i32, BTreeSet<u64>>,
     /// `RFManager._listeners` by frequency (only their presence is modelled: see rf.rs).

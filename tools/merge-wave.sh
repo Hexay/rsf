@@ -23,8 +23,8 @@ git config merge.regress.driver >/dev/null || {
   exit 2
 }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "merge-wave: tree not clean" >&2; exit 2; }
-# merges jump the build/gate queues (tools/locked.sh)
-export LOCK_PRIO=1
+# merges jump the build/gate queues and stay local: the warm local target beats a remote slot (tools/locked.sh)
+export LOCK_PRIO=1 REMOTE_SLOTS=0
 mkdir -p out/regress && : >"out/regress/.merge-pending.$$" && : >"out/regress/.merge-building.$$" &&
   trap 'rm -f "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$"' EXIT
 

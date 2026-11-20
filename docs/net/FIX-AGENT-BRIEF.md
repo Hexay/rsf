@@ -18,6 +18,8 @@ Before any temporary trace or print rebuild; question→tool table: REPLAY.md §
   `replay watch <file|dir> [--ent --field --static --frames --t]`. Never write a scratch decoder.
 - First parting of two runs: `replay firstdiv` (vanilla vs ours, or two ours' run dirs). Spawn/parent/place/kill
   differences: `replay spawndiff` (REPLAY.md § First divergence, § Spawn stream).
+- Your own run of an entry: `replay regress mine <entry>` (or `out/regress/<entry>/mine`); out/regress is shared by every
+  worktree, so never pick a run dir with `ls -t`.
 - Rows moved between two regress runs: `replay statediff --ab <runA> <runB>`. Many entries moved by 1–3:
   `replay randdiff` the draw logs (§ Draw log).
 - Entity/static divergence: `RSF_WATCH='ids=…;prefab=…;statics=…;fields=…'` on repro up/run and the replay, then
@@ -42,7 +44,8 @@ Before any temporary trace or print rebuild; question→tool table: REPLAY.md §
 3. Fix ours (`/// port: Type.Method`, `#[port]` where cheap). Repro until the cause is gone; check its other windows.
 4. Fast loop: `botfarm repro run --segment 10` windows; `replay regress checkpoint <entry> --at-firstdiv` → `<entry>@k`;
    `tools/retry.sh <entry>@k` (build + run + verdict + firstdiv + statediff vs last try); `replay regress compare <entry>@k`
-   (REPLAY.md § Checkpoints). Checkpoint-pinned windows only.
+   (REPLAY.md § Checkpoints). Checkpoint-pinned windows only. Your run: `out/regress/<entry>/mine` (or the verdict line's
+   last field), never the newest `last-*` by mtime — `out/` is shared with every other agent (REPLAY.md § Regression set).
 5. Port work: `task port:queue -- <system|Type.Method>` in order (callees first; `--ready` = callees ported). Never
    approximate an unported callee: port it, or tag equivalent code `/// port:` (e.g. BaseNetworkableEx.IsValid).
 6. Prefer porting into the engine-free vector-checked crates (rsf-io/deploy/farm/vehicle/npc): ~2× faster; replay for wiring.

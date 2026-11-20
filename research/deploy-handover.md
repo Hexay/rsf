@@ -80,6 +80,50 @@ Pushed f9e81d53 (landed on master, batch 70).
   SendUpdatedInventory, GetInheritedDropVelocity: shared core, left.
 - Regress pass: vehicles2-horseupdate 51, vehicles3-horsedecay 0, clocks-s5 41,
   netids-containers-s30 45, clocks2-vending-r1 0, siege-wire-s1 47. rsf-deploy vectors 951/0.
+- Proved on vanilla (main's ask): `data/scenarios/racks-saves.txt` (tr1's storage killed) →
+  det-end.sav; a second vanilla boot of it (SAVE=, map beside it) respawns it in PostServerLoad;
+  ours' `statediff --roundtrip` of the first save vs that second save: the respawned
+  `hitchtrough.waterstorage` (vanilla 4781, ours 4787) has equal leaves but the net id (parent
+  tr1, pose, IO input, container); tr0's kept storage pairs equal. The rest of that diff is boot
+  respawns (crates, boats) with other ids. Out: out/deploy1/trough/.
+
+## Corpses (traps queue)
+- BaseCorpse.ResetRemovalTime(Single)/() and RemoveCorpse: removal was a plain `Invoke::Kill`; now
+  `Invoke::RemoveCorpse`, which a looted (Open) PlayerCorpse answers by re-arming
+  (LootableCorpse.CanRemove), and `ResetRemovalTime()` takes the NPC corpse's npccorpsedespawn
+  (corpse_loot's end-of-loot reset used corpsedespawn for NPCs). BearTrap's radial reset and
+  replay's pinned corpse despawns use it too.
+- Traps queue else: ConstructionSkin.DetermineConditionalModelState / SetConditionalModel are
+  building's (not traps').
+
+## Ovens (checkpoint 6)
+- ElectricOven.ServerInit (`oven_model::electric_server_init`, from `children::spawn_for`): links
+  the template IO child + SendChangedToRoot(force). Bug fixed: spawnedIo was linked lazily on the
+  first cook-model call, so a fresh furnace's snapshots/saves sent simpleUID 0.
+- ElectricOven.Load (saved simpleUID at restored ServerInit), ElectricOven.Save /
+  BaseOven.SaveVisualFood split out of BaseOven.Save (base/oven.rs).
+- Tests: tests/server/tests/base_oven_electric.rs (fixture data/electric_furnace_fixture.json,
+  filtered from truth entities/components).
+- No port fn (implicit): BaseOven.DoServerDestroy (despawn drops `Oven.queued` and splash
+  `Registered`); BaseOven.OnParentChanging (ours' splash grid reads live positions, so the
+  static/mobile re-register is moot; a static entity's stale registration position isn't modelled).
+
+## RoomOcclusionManager (doors queue d: write-up, not ported)
+Server-side interior occlusion. It partitions player bases into rooms bounded by building faces,
+with doors and windows as portals (RoomSolver, RoomSpatialIndex, RoomExteriorIndex,
+RoomEntityBridge). RoomNetworkGroups gives each room a network group, and RoomOcclusionDelivery
+subscribes players to the rooms visible through open portals, so entities inside closed rooms
+aren't networked to outside players. It does affect network visibility, but only when
+`room.occlusion` is 2 (enforce). 1 is shadow mode (computes and logs, hides nothing); 0 is off and
+is the 26139947 default (truth convars.json), as on any server that doesn't set it.
+Door.OnFlagsChanged → OnPortalStateChanged always bumps the static `PortalStateVersion` (no other
+effect when off). OnPortalOpened repartitions and flushes nearby players only when the partition
+is active and `room.occlusion_door_immediate` is on (default true). Size: 13 classes, ~3.2k
+decompiled lines (RoomOcclusionDelivery 652, RoomNetworkGroups 616, RoomOcclusionManager 554,
+RoomEntityBridge 411, RoomExteriorIndex 302), plus hooks in BaseEntity and BasePlayer and the
+`room.*` convars. Porting it only matters for servers that set room.occlusion 2. A separate
+project: the partition solver, a group allocator and a subscription path beside the
+`occlusion/` grid.
 
 ## Deferred (signs)
 - `EntityFlag_ToggleNotify` wiring (IO child flag → OnFlagToggled; FlagTogglePhotoFrame flags):

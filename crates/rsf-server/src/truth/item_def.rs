@@ -77,6 +77,7 @@ pub struct ItemDefinition {
     pub keycard_level: i32,
     pub hab_equipment: Option<crate::truth::hab_equipment::HabEquipment>,
     pub catapult_boulder: Option<Box<crate::truth::catapult::CatapultBoulder>>,
+    pub animal_equipment: Option<crate::truth::horse::AnimalEquipment>,
     /// `ItemModCompostable.BaitValue > 0`: in `FishLookup.BaitItems`.
     pub bait: bool,
     /// `AlignWorldModelOnDrop`: its `WorldModelDropOffset` (Euler degrees).

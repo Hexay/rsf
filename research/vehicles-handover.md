@@ -195,8 +195,23 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     MotorRowboat's thrust acts on a buoyant rigid body (S14f, research/physx-stage14-vehicles.md);
     ours' stuck timer then reverses where vanilla drives on. No further port without the body;
     npc:world pins hull poses instead (VEHICLES.md § Not ported).
-  - Next in the queue: RidableHorse.EquipmentUpdate (item data in truth items.json
-    `additionalInventorySlots`; clears the 2 horse known fails), BaseVehicle.MountEligable / ClearOwnerEntry (need `creatorEntity`, not
+  - RidableHorse.EquipmentUpdate (`vehicle/horse_inventory.rs`, ServerInit's last step):
+    storage capacity from `ItemModAnimalEquipment` (`truth::horse::AnimalEquipment`), wearable
+    flags; a loaded horse's storage loads at 0 as LoadContainer does. Protections, speed mod
+    and the OnInventoryDirty caller not ported. Vectors: #777/#780 pass; AnyMounted #2/#5 are
+    snapshots taken inside ServerInit (storage still 48), known.txt. 20 horse-world entries PASS
+    (vehicles2-horseupdate better).
+  - RidableHorse.SERVER_OpenLoot (`vehicle/horse_loot.rs`): CanOpenStorage, the equipment or
+    storage container in UpdateLoot, MoveItem out (`loot::component_take`, shared with corpses)
+    → OnInventoryDirty → EquipmentUpdate. Not ported: moving items into the horse. RPC ports
+    reading a body take `vector::RpcRead` (named `rpc`) so the harness can invoke them.
+    Vectors: `data/scenarios/horse-loot.txt` (tap `rsf.horsegive/horsetake/horseloot`), probes
+    `server/horse-loot.toml`: OpenLoot 2/2, CanOpenStorage 3/4, EquipmentUpdate 4/6,
+    OnInventoryDirty 4/6, PlayerIsMounted 1/2; the fails are bench artifacts in known.txt (the
+    bench's load runs ServerInit's EquipmentUpdate; a save's `mounted` isn't restored).
+    social2-poi-s38 #30 needs gatherfarm30's flip (horse 11755 mapped) to check on the wire.
+  - Open: vehicles-base.toml predates harness3 (no `ret`/`invokes`): regenerate and recapture
+    with `data/scenarios/vehicles.txt`. Next: BaseVehicle.MountEligable / ClearOwnerEntry (need `creatorEntity`, not
     tracked), ModularCar.DoDecayDamage, BaseModularVehicle.get_IsEditableNow (lift),
     BaseMountable.AttemptDismount / DoServerDestroy, TrainCar wheel positions.
 

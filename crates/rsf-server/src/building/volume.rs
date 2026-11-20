@@ -239,7 +239,7 @@ fn reverse(cx: &Cx, c: &Construction, v: &DeployVolume, pos: Vec3, q: Quat, mask
     false
 }
 
-/// port: DeployVolume.Check(position, rotation, volumes, mask) — any volume blocked.
+/// port: DeployVolume.Check(Vector3,Quaternion,DeployVolume[],Int32) — any volume blocked.
 #[crate::probe::hit]
 pub fn check(
     cx: &Cx,

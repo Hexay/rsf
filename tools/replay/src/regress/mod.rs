@@ -8,6 +8,7 @@
 //! replay regress prune [--keep N]
 //! replay regress checkpoint <entry> (--before <secs | #action> [--user U] | --at-firstdiv) [--span S]
 //! replay regress compare <entry@k>
+//! replay regress mine <entry>      # this checkout's newest run dir of it (`rundir.rs`)
 //! ```
 //! `--canary`: order-dependence check (`canary.rs`), not part of a normal run. Every `run` ends
 //! with a prune (`--keep N`, default 3, or `RSF_REGRESS_KEEP`). `--timeout S` (default 600) kills
@@ -24,13 +25,14 @@ mod outcome;
 mod pin;
 mod prune;
 mod run;
+pub mod rundir;
 mod span;
 
 use std::process::ExitCode;
 
 /// Entries, one `<name>.toml` each.
 const ENTRIES: &str = "data/regress";
-/// Pinned captures, `<name>/`, and each run's replay output, `<name>/last/`.
+/// Pinned captures, `<name>/`, and each run's replay output (`rundir.rs`).
 const STORE: &str = "out/regress";
 const DEFAULT_JOBS: usize = 4;
 
@@ -40,11 +42,12 @@ pub fn main(args: Vec<String>) -> ExitCode {
         Some("run") => run::run_all(&args[1..]),
         Some("checkpoint") => checkpoint::checkpoint(&args[1..]).map(|()| 0),
         Some("compare") => checkpoint::compare(&args[1..]).map(|()| 0),
+        Some("mine") => rundir::print_own(&args[1..]).map(|()| 0),
         Some("prune") => parse_flags(&args[1..], &[]).and_then(|(_, f)| keep_flag(&f)).map(|keep| {
             println!("regress: pruned {} old outputs", prune::prune_store(keep));
             0
         }),
-        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update | --accept REASON] [--fresh | --cached-only] [-j N] [--keep N] | prune [--keep N] | checkpoint <entry> (--before <secs | #N> | --at-firstdiv) [--span S] | compare <entry@k>".into()),
+        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update | --accept REASON] [--fresh | --cached-only] [-j N] [--keep N] | prune [--keep N] | checkpoint <entry> (--before <secs | #N> | --at-firstdiv) [--span S] | compare <entry@k> | mine <entry>".into()),
     };
     match res {
         Ok(code) => ExitCode::from(code),

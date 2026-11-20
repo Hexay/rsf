@@ -82,7 +82,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         // SeismicSensor.Save
         Kind::Device(rsf_io::device::Device::Seismic(s)) => io.generic_int1 = s.range,
         Kind::Liquid(x) => {
-            if let Some(v) = x.catcher.as_ref().and_then(|c| rsf_io::catcher::save_generic_float1(c, info.for_disk)) {
+            let graph = &world.resource::<IoState>().io;
+            if let Some(v) = x.catcher.as_ref().and_then(|_| rsf_io::oil::save_generic_float1(graph, id, info.for_disk)) {
                 io.generic_float1 = v;
             }
         }
@@ -116,7 +117,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         msg.digital_clock = Some(Box::new(crate::deployable::electric::clock::save(world, e)));
     }
     if info.for_disk {
-        super::disk_fields::save(world, e, msg);
+        super::disk_fields::save(world, e, &n.kind, msg);
     }
     super::industrial::save(world, e, &n.kind, info.for_disk, msg);
     super::audio::save(world, e, id, msg);

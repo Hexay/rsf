@@ -155,6 +155,7 @@ pub(crate) fn send_update(world: &mut World, player: Entity) {
         msg.containers
             .extend(crate::persist::sleeper_loot::containers(world, s));
         msg.containers.extend(crate::combat::corpse_loot::containers(world, s));
+        msg.containers.extend(crate::vehicle::horse_inventory::loot::containers(world, player, s));
     }
     if let Some(mut l) = world.get_mut::<Looting>(player) {
         l.send_at = None;
@@ -200,7 +201,8 @@ pub fn clear(world: &mut World, player: Entity) {
     if crate::combat::corpse_loot::is_corpse(world, source) {
         return crate::combat::corpse_loot::stopped_looting(world, source);
     }
-    if crate::combat::drop_loot::stopped_looting(world, source) {
+    // a horse keeps BaseEntity's empty PlayerStoppedLooting
+    if crate::combat::drop_loot::stopped_looting(world, source) || crate::vehicle::horse_inventory::loot::is_horse(world, source) {
         return;
     }
     if super::container_io::keeps_open(world, source) || crate::deployable::mailbox::player_stopped_looting(world, source, player) {
@@ -267,7 +269,8 @@ pub fn loot_tick(world: &mut World) {
             let gone = destroyed
                 || (world.get::<LootInventory>(src).is_none()
                     && !crate::persist::sleeper_loot::can_be_looted(world, src, p)
-                    && !crate::combat::corpse_loot::is_corpse(world, src));
+                    && !crate::combat::corpse_loot::is_corpse(world, src)
+                    && !crate::vehicle::horse_inventory::loot::is_horse(world, src));
             if gone || distance(world, src, eyes_position(world, p)) > 3.0 {
                 clear(world, p);
             }

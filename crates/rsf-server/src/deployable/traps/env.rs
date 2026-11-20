@@ -8,7 +8,6 @@ use rsf_physics::Vec3 as PVec3;
 use super::Timer;
 use crate::combat::hit::HitInfo;
 use crate::deployable::ctx;
-use crate::entity::invoke::{Invoke, schedule};
 use crate::farming::entity_of;
 use crate::weapons::radius_damage::{RadiusDamage, radius_damage};
 
@@ -82,7 +81,7 @@ impl TrapEnv for WorldEnv<'_> {
             let corpse = self.0.get::<crate::combat::corpse::PlayerCorpse>(c).is_some()
                 || self.0.get::<crate::animal::corpse::AnimalCorpse>(c).is_some();
             if corpse {
-                schedule(self.0, c, Invoke::Kill, duration);
+                crate::combat::corpse::reset_removal_time_for(self.0, c, duration);
             }
         }
     }

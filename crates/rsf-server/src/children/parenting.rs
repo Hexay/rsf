@@ -10,7 +10,7 @@ use crate::base::slots::Child;
 use crate::entity::bounds::{StoredRotation, transform_rotation};
 use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_immediate};
-use crate::entity::saved::Restored;
+use crate::entity::saved::{LimitNetworking, Restored};
 use crate::entity::{Networkable, NetworkDirty, Transform};
 use crate::math::unity::euler_angles;
 use crate::math::unity::transform::{Local, inverse_transform_point, local, local_for_world, world_position, world_rotation};
@@ -22,9 +22,9 @@ use crate::weapons::world_object::Parented;
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BonePose(pub Pose);
 
-/// port: BaseEntity.SetParent(entity, boneID, worldPositionStays, sendImmediate) — a bone is the
-/// parent's own transform (bone poses are not known here); `OnParentChanging`: Hopper's only, and
-/// children's own updates are not resent.
+/// port: BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean) — the bone's pose from truth
+/// bones.json. TODO: `OnParentChanging` here is Hopper's only (base rigidbody velocity and the other
+/// overrides: their own call sites or unported).
 #[crate::probe::hit]
 pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u32, world_stays: bool, send_immediate: bool) {
     if parent.is_some_and(|p| p == e || has_ancestor(world, p, e)) {
@@ -32,6 +32,12 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
     }
     let Some((pos, rot)) = pose(world, e) else { return };
     let old = world.get::<Parented>(e).copied();
+    let old_parent = old.map(|o| o.parent).filter(|&o| Some(o) != parent);
+    if world.get::<LimitNetworking>(e).is_some()
+        && let Some(conn) = old_parent.and_then(|o| crate::deployable::ctx::conn(world, o))
+    {
+        crate::occlusion::send::destroy_on_client(world, e, conn);
+    }
     crate::io::industrial::hopper::on_parent_changing(world, e, parent);
     // Without worldPositionStays the local pose is kept: the old local one, or the world pose of a root.
     let (lp, lr) = match old {
@@ -69,10 +75,29 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
     if switch_group(world, e, group) {
         send_network_group_change(world, e);
     }
-    if send_immediate {
+    send_update(world, e, send_immediate);
+    send_children_network_update(world, e, group, send_immediate);
+}
+
+fn send_update(world: &mut World, e: Entity, immediate: bool) {
+    if immediate {
         send_network_update_immediate(world, e);
     } else {
         world.entity_mut(e).insert(NetworkDirty);
+    }
+}
+
+/// port: BaseEntity.SendChildrenNetworkUpdate — each child's UpdateNetworkGroup (a parented one
+/// follows `e`'s `group`), then its update.
+/// port: BaseEntity.SendChildrenNetworkUpdateImmediate
+#[crate::probe::hit]
+fn send_children_network_update(world: &mut World, e: Entity, group: u32, immediate: bool) {
+    for child in super::children_of(world, e) {
+        // limited (Limbo) entities keep their group, as regroup::update_world_entity_group
+        if world.get::<LimitNetworking>(child).is_none() && switch_group(world, child, group) {
+            send_network_group_change(world, child);
+        }
+        send_update(world, child, immediate);
     }
 }
 

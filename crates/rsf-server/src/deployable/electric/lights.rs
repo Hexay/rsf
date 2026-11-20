@@ -18,7 +18,7 @@ pub fn spooky_set_wants_on(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
     Ok(())
 }
 
-/// port: StrobeLight.SetStrobe — through the graph (`rsf_io::strobe`).
+/// port: StrobeLight.SetStrobe(RPCMessage) — through the graph (`rsf_io::strobe`).
 #[crate::probe::hit]
 pub fn strobe_set(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let on = rpc.read().bool().or_kick(rpc)?;

@@ -9,6 +9,7 @@
 set -uo pipefail
 top=$(cd "$(dirname "$0")/.." && pwd)
 cd "$top" || exit 2
+. tools/rundir-lib.sh
 wave= merged= entries= bisect=1
 while [ $# -gt 0 ]; do
   case $1 in
@@ -102,15 +103,15 @@ binary() {
 
 # Outcome per label|entry: "VERDICT numbers" (numbers = the line between the name and " —" / " [").
 declare -A out
-verdicts() { grep -E '^(PASS|FAIL|ERROR|MISSING) ' | sed -E 's/ \[[0-9.]+s( cached)?\]$//'; }
+verdicts() { grep -E '^(PASS|FAIL|ERROR|MISSING) ' | sed -E 's/ \[[0-9.]+s( cached)?\]( [^ ]+)?$//'; }
 parse() { # label < verdict lines
   local v e rest
   while read -r v e rest; do out["$1|$e"]="$v $(echo "$rest" | sed -E 's/ — .*$//; s/ \(see .*$//')"; done
 }
-# regress <bin> <args…> → its verdict lines; moves each entry's run dir (`last-<pid>`, the replay's
+# regress <bin> <args…> → its verdict lines; moves each entry's run dir (run_dir by the replay's
 # pid: `exec nice` keeps it) to $work/runs/$keep/<entry> when $keep is set, out of regress' prune.
 regress() {
-  local bin=$1 pid e; shift
+  local bin=$1 pid e d; shift
   (cd "$judge" && exec nice -n 10 "$top/$bin" regress run "$@") >"$work/regress.$$.tmp" 2>&1 &
   pid=$!
   wait "$pid"
@@ -118,9 +119,9 @@ regress() {
   rm -f "$work/regress.$$.tmp"
   [ -n "$keep" ] || return 0
   for e in "${E[@]}"; do
-    [ -d "out/regress/$e/last-$pid" ] || continue
+    d=$(run_dir "$e" "$pid" "$judge") || continue
     mkdir -p "$work/runs/$keep" && rm -rf "${work:?}/runs/$keep/$e" &&
-      mv "out/regress/$e/last-$pid" "$work/runs/$keep/$e" && mv "out/regress/$e/last-$pid.log" "$work/runs/$keep/$e.log" 2>/dev/null
+      mv "$d" "$work/runs/$keep/$e" && mv "$d.log" "$work/runs/$keep/$e.log" 2>/dev/null
   done
 }
 # run <label> <bin> <entries…>: ≤2 at a time; an entry that timed out is re-run once alone. Run dirs

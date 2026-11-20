@@ -155,11 +155,30 @@ const BODY: crate::item_physics::Shape = crate::item_physics::Shape { radius: 0.
 /// `PlayerCorpse.PositionTickRate`.
 const POSITION_TICK_RATE: f32 = 0.05;
 
-/// port: BaseCorpse.ResetRemovalTime — `RemoveCorpse` (Kill; nobody can be looting it yet)
-/// after `server.corpsedespawn`.
+/// port: BaseCorpse.ResetRemovalTime() — after `GetRemovalTime()`: `server.corpsedespawn`,
+/// an NPC's `server.npccorpsedespawn`.
 #[crate::probe::hit]
 pub fn reset_removal_time(world: &mut World, e: Entity) {
-    schedule(world, e, Invoke::Kill, convars::CORPSE_DESPAWN);
+    let npc = crate::npc::corpse::is_npc_corpse(world, e);
+    reset_removal_time_for(world, e, if npc { crate::npc::corpse::NPC_CORPSE_DESPAWN } else { convars::CORPSE_DESPAWN });
+}
+
+/// port: BaseCorpse.ResetRemovalTime(Single) — `RemoveCorpse` in `dur` (a pending one cancelled).
+#[crate::probe::hit]
+pub fn reset_removal_time_for(world: &mut World, e: Entity, dur: f32) {
+    schedule(world, e, Invoke::RemoveCorpse, dur);
+}
+
+/// port: BaseCorpse.RemoveCorpse — `CanRemove` (LootableCorpse: not open) kills, else the timer
+/// starts again.
+#[crate::probe::hit]
+pub fn remove_corpse(world: &mut World, e: Entity) {
+    let open = world.get::<PlayerCorpse>(e).is_some() && crate::base::flags::get(world, e) & crate::base::flags::OPEN != 0;
+    if open {
+        reset_removal_time(world, e);
+    } else {
+        crate::entity::kill::kill(world, e);
+    }
 }
 
 /// port: LootableCorpse.DoServerDestroy → DropItems (`Kill`, after `RemoveCorpse`) — what the
