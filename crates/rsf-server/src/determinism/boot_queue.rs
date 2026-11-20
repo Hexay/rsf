@@ -69,7 +69,8 @@ fn log_queued_one_shots(world: &World) {
         return;
     }
     for a in world.resource::<InvokeHandler>().queued().iter().filter(|a| a.repeat < 0.0) {
-        if let Some((_, site, a)) = row(world, *a) {
+        let site = row(world, *a).map(|r| r.1).or_else(|| crate::spawn_group::sender_site(world, a.key.sender, a.key.method));
+        if let Some(site) = site {
             tracing::debug!(target: "lockstep", "start invoke {} {} {site} {}", a.key.method, a.initial, a.id);
         }
     }

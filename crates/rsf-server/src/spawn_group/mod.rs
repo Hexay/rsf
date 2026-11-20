@@ -224,6 +224,14 @@ pub(super) fn entity_at(world: &mut World, at: crate::math::Vec3) -> Option<(Ent
 
 /// tools/tap InvokeOrder.Where for a group inside an entity's prefab: the root GameObject is
 /// named by the prefab path, the group's own position in world space; the key's id is the owner's.
+/// A group sender's start-list site (`type/method/place`), as [`boot_invokes`] places it.
+pub fn sender_site(world: &World, sender: Entity, method: &str) -> Option<String> {
+    let GroupSender(i) = *world.get::<GroupSender>(sender)?;
+    let live = world.get_resource::<SpawnGroups>()?.live.get(i)?;
+    let place = owned_place(world, &live.def, live.owner).map_or_else(|| live.def.place.clone(), |p| p.0);
+    Some(format!("{}/{method}/{place}", live.def.type_name))
+}
+
 fn owned_place(world: &World, g: &Group, owner: Option<Entity>) -> Option<(String, u64)> {
     let net = world.get::<crate::entity::Networkable>(owner?)?;
     let hierarchy = g.place.split('@').next().unwrap_or("");
