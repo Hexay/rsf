@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 170
+max_differ = 165
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -267,6 +267,11 @@ absent = [
     "rpc rpc_opentorpedostorage missing update @ submarineduo.entity: torpedoStoragePrefab loot RPC: vehicle refused",
     "rpc rpc_pickupstart missing destroy @ mannequin_deployed: -",
     "ConsoleCommand extra effect catapult_debris_effect @ -: StaticInstrument.Server_PlayNote: FromMounted",
+    "rpc moveitem missing effect lock.code.lock @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
+    "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
+    "rpc trylock missing effect lock.code.lock @ lock.code.a.pilot: -",
+    "rpc tryunlock missing effect lock.code.unlock @ lock.code.a.pilot: -",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
@@ -361,14 +366,11 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing destroy @ -: RPC #: IsActiveItem failed",
     "rpc moveitem missing destroy bandage.entity @ -: MoveItem: no container #",
-    "rpc moveitem missing effect lock.code.lock @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc client_domugshot @ -: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
     "rpc paste missing effect fleshbloodimpact @ copy_paste: -",
     "rpc reload missing rpc client_domugshot @ bow_hunting.entity: AntiHack ReloadHack: Request skipped (bow_hunting.entity)",
-    "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
     "rpc rpc_changefilters missing rpc client_domugshot @ industrialconveyor.deployed: -",
-    "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
     "rpc rpc_lootplayer extra update @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_openloot extra rpc updateditemcontainer @ snowmachine: -",
     "rpc rpc_pickupstart missing destroy weaponrack_single1.deployed @ modularcarpassengerseatsidewayleft: -",
@@ -420,8 +422,6 @@ causes = [
     "rpc sv_requestraise missing rpc setinheritedvelocity @ siegetower.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
-    "rpc trylock missing effect lock.code.lock @ lock.code.a.pilot: -",
-    "rpc tryunlock missing effect lock.code.unlock @ lock.code.a.pilot: -",
     "rpc updatespectatepositionfromdebugcamera extra rpc client_domugshot @ -: AntiHack ReloadHack: Request skipped (bow_hunting.entity)",
     "rpc useother missing destroy @ bandage.entity: RPC #: IsActiveItem failed",
 ]

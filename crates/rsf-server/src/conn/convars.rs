@@ -23,6 +23,8 @@ struct ConVar {
     kind: Kind,
     /// `ServerAdmin` without `RconOnly`: what a connection with an auth level may run.
     admin: bool,
+    /// The C# field, `Class.field` (`ConVar.Server.x` for the ConVar classes).
+    source: String,
 }
 
 /// `ConsoleSystem.Index` variables by lowercase full name.
@@ -41,6 +43,8 @@ impl ConsoleVars {
             ty: String,
             flags: Vec<String>,
             variable: bool,
+            #[serde(default)]
+            source: Option<String>,
         }
         let raw: Vec<Raw> = serde_json::from_str(json).map_err(|e| format!("convars.json: {e}"))?;
         let has = |r: &Raw, f: &str| r.flags.iter().any(|x| x == f);
@@ -55,7 +59,8 @@ impl ConsoleVars {
                         _ => Kind::Text,
                     };
                     let admin = has(&r, "ServerAdmin") && !has(&r, "RconOnly");
-                    let v = ConVar { value: r.current.clone().unwrap_or_default(), kind, admin };
+                    let source = r.source.clone().unwrap_or_default();
+                    let v = ConVar { value: r.current.clone().unwrap_or_default(), kind, admin, source };
                     (r.full_name.to_lowercase(), v)
                 })
                 .collect(),
@@ -64,6 +69,11 @@ impl ConsoleVars {
 
     pub fn get(&self, name: &str) -> Option<&str> {
         self.0.get(name).map(|v| v.value.as_str())
+    }
+
+    /// The full name of the variable backed by C# field `source` (`BoomBox.BacktrackLength`).
+    pub fn name_of_source(&self, source: &str) -> Option<&str> {
+        self.0.iter().find(|(_, v)| v.source == source).map(|(k, _)| k.as_str())
     }
 
     /// The server's own `Command.Set` (no reply, no permission check); unknown names are ignored.

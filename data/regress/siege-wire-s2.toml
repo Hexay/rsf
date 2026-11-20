@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 30
+max_differ = 26
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -152,19 +152,21 @@ absent = [
     "ConsoleCommand missing destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy player @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra destroy lock.code @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing destroy lock.code @ -: -",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand extra destroy chicken @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand extra destroy stag @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy fuel_storage @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc dodemolish missing destroy pistol_revolver.entity @ spinner.wheel.deployed: DoDemolish rejected: CanDemolish",
@@ -173,9 +175,7 @@ causes = [
     "rpc itemcmd extra destroy mobileinventory.entity @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc moveitem extra destroy building_planner.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
-    "rpc moveitem missing destroy lock.code @ -: -",
     "rpc playerattack missing rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
-    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc rpc_triggerrocketreload missing destroy pistol_revolver.entity @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_removesavednumber missing destroy building_planner.entity @ mobilephone.weapon: player hurt: # type # health #.# [player #]",
     'rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',

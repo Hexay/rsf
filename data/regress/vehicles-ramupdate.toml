@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 115
+max_differ = 114
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 264
@@ -330,13 +330,14 @@ absent = [
     "rpc rpc_arm extra destroy building_planner.entity @ beartrap: player hurt: # type # health # [player #]",
     "rpc setshellfuselength missing rpc client_batteringramupdate @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc sv_requestfile missing rpc client_batteringramupdate @ ziplinelaunchpoint: Signage.UpdateSign: frame out of range",
+    "ConsoleCommand extra destroy lock.code @ -: player hurt: # type # health #.# [player #]",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: PlayerAttack: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy bear @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy electrical.branch.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy lock.code @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy mp5.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -413,7 +414,7 @@ causes = [
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_setendpoint missing rpc client_remotecancelledgesture @ tincan.alarm.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
-    "rpc rpc_takelock missing destroy lock.code @ lock.code: PlayerAttack: IsActiveItem failed",
+    "rpc rpc_takelock missing rpc signalfromserverex @ lock.code: PlayerAttack: IsActiveItem failed",
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ piano.deployed: -",
     "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ cannon.deployed: RPC_WantsMount: not mounted in the recording [user #]",
