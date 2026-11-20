@@ -18,6 +18,23 @@ use crate::sim::SimTime;
 #[derive(Resource, Debug, Default)]
 pub struct NameIdPool(pub AtomicUsize);
 
+/// `Pool.Get<PlayerNameID>()` per user (`userid` set, `username` as the pool leaves it); the
+/// pool then holds at least this many (the message goes back to it).
+pub fn pooled_name_ids(world: &World, users: impl IntoIterator<Item = u64>) -> Vec<PlayerNameID> {
+    let pool = world.get_resource::<NameIdPool>();
+    let pooled = pool.map_or(0, |n| n.0.load(Ordering::Relaxed));
+    let ids: Vec<PlayerNameID> = users.into_iter().enumerate().map(|(i, userid)| PlayerNameID { username: (i < pooled).then(String::new), userid }).collect();
+    if let Some(n) = pool {
+        n.0.fetch_max(ids.len(), Ordering::Relaxed);
+    }
+    ids
+}
+
+/// A loaded save's lists were pooled when vanilla wrote it: the pool holds at least that many.
+pub fn prime_name_id_pool(world: &mut World, n: usize) {
+    world.get_resource_or_init::<NameIdPool>().0.fetch_max(n, Ordering::Relaxed);
+}
+
 fn viewer_userid(world: &World, info: SaveInfo) -> u64 {
     world
         .resource::<SubscriberIndex>()
@@ -54,20 +71,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         ..Default::default()
     };
     if authed {
-        let pool = world.get_resource::<NameIdPool>();
-        let pooled = pool.map_or(0, |n| n.0.load(Ordering::Relaxed));
-        bp.users = p
-            .authorized
-            .iter()
-            .enumerate()
-            .map(|(i, userid)| PlayerNameID {
-                username: (i < pooled).then(String::new),
-                userid,
-            })
-            .collect();
-        if let Some(n) = pool {
-            n.0.fetch_max(bp.users.len(), Ordering::Relaxed);
-        }
+        bp.users = pooled_name_ids(world, p.authorized.iter());
     }
     msg.building_privilege = Some(Box::new(bp));
 }
