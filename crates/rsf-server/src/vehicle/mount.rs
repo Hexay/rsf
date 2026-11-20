@@ -259,11 +259,10 @@ pub(super) fn place(world: &mut World, player: Entity, to: Vec3, sent: bool) {
         ah.state.teleport(to.into());
     }
     let Some(mut tf) = world.get_mut::<Transform>(player) else { return };
-    let changed = tf.position != to;
     tf.position = to;
     if !sent {
         try_schedule_group_update(&mut world.entity_mut(player), now);
-    } else if crate::entity::position_tick::runs(world, player, changed) {
+    } else if crate::entity::position_tick::tick(world, player) {
         let mut ent = world.entity_mut(player);
         ent.insert(PositionDirty);
         try_schedule_group_update(&mut ent, now);

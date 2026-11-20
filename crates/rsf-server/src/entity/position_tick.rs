@@ -28,6 +28,22 @@ pub fn step(stopped: &mut u8, changed: bool) -> bool {
     true
 }
 
+/// The position at the player's last `NetworkPositionTick`.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct TickedAt(pub crate::math::Vec3);
+
+/// [`runs`] with `transform.hasChanged` = moved since the last tick, so a respawn's or teleport's
+/// write before this `MovePosition` counts (combat-kill-s3 player 22661's respawn send at 78.88).
+/// Gotcha: a write back to the same spot is no change here (Unity's flag would be set).
+pub fn tick(world: &mut World, e: Entity) -> bool {
+    let at = world.get::<super::Transform>(e).map(|t| t.position);
+    let last = world.get::<TickedAt>(e).map(|t| t.0);
+    if let Some(at) = at {
+        world.entity_mut(e).insert(TickedAt(at));
+    }
+    runs(world, e, at.is_some() && at != last)
+}
+
 /// port: BaseEntity.NetworkPositionTick — whether this call runs `TransformChanged`.
 #[crate::probe::hit(vector = super::position_tick_vector::network_position_tick)]
 pub fn runs(world: &mut World, e: Entity, changed: bool) -> bool {

@@ -156,15 +156,13 @@ fn move_position(world: &mut World, e: Entity, to: PVec3, now: f32) {
     if let Some(mut ah) = world.get_mut::<super::antihack::AntiHack>(e) {
         ah.state.teleport(to);
     }
-    let mut changed = true;
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
-        changed = tf.position != to.into();
         tf.position = to.into();
     }
     super::tick_history::record(world, e);
     super::colliders::move_colliders(world, e);
     super::player_grid::move_player(world, e);
-    if super::position_tick::runs(world, e, changed) {
+    if super::position_tick::tick(world, e) {
         super::network::send_network_update_position(world, e);
         super::network::try_schedule_group_update(&mut world.entity_mut(e), now);
     }
