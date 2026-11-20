@@ -171,13 +171,14 @@ pub fn server_init(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(IoProto(proto, owners));
     world.get_resource_or_init::<IoState>().ents.insert(id, e);
     let loading = world.get_resource::<crate::stability::LoadingSave>().is_some();
+    let live_restore = restored && crate::persist::live_snapshot(world);
     super::queues::with_env(world, |io, env| {
         io.nodes.insert(id, node);
         if liquid {
             super::liquid::server_init(io, id, start);
         }
         if catcher {
-            rsf_io::catcher::server_init(io, env, id);
+            rsf_io::catcher::server_init(io, env, id, live_restore);
         }
         if biofuel {
             rsf_io::biofuel_items::server_init(io, id);

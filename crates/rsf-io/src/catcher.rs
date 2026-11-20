@@ -99,9 +99,12 @@ fn produce_blocked(io: &Io, id: u64) -> bool {
 }
 
 /// port: WaterCatcher.ServerInit — `AddResource(1)`, the first collect a minute (+ up to 10 %)
-/// away, queued, `Reserved4` = needs the powergrid.
-pub fn server_init(io: &mut Io, env: &mut dyn Env, id: u64) {
-    add_resource(io, id, 1);
+/// away, queued, `Reserved4` = needs the powergrid. `live_restore`: restored from a live
+/// snapshot (a replay window), whose AddResource already ran at the live server's boot.
+pub fn server_init(io: &mut Io, env: &mut dyn Env, id: u64, live_restore: bool) {
+    if !live_restore {
+        add_resource(io, id, 1);
+    }
     schedule_collect(io, env, id, "WaterCatcher.ServerInit");
     io.work.get(Which::Catcher).add(id);
     let on = c(io, id).required_powergrid_stage > 0;

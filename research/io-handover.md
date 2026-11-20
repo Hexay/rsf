@@ -59,6 +59,9 @@ fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
   rate stays 0). Also: `liquid::remove_item` zeroes the amount (Item.Remove); `graph::World`
   defaults are vanilla's convars (OilProductionStartDelay was 0 on our server, so the rig timers ran
   1200 s instead of 2100 and oil pumps skipped the warm-up).
+  Gotcha: a catcher restored from a live snapshot (replay window) skips ServerInit's
+  AddResource(1): creating that item took a uid and shifted every later id (herd2-puppetpose
+  probes≠ 1, state≠ 272). A real save load still runs it, as vanilla does.
   Open: a fresh io-kinetic capture fails Sprinkler.DoSplash #2872 (vanilla moved
   DynamicObjectsTrigger.transform.position; not modelled); the checked-in DoSplash is unchanged.
 - Pending (rustframework-3): a fresh electricity capture fails 12 checked-in checks (callee RNG
