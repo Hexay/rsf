@@ -116,7 +116,9 @@ fn run(world: &mut World, cmd: &str) -> String {
             tracing::info!("scenario end: saved {saved}");
             std::process::exit(i32::from(!saved));
         }
-        _ => crate::vehicle::engine::scenario::run(world, &args, find).or_else(|| crate::console::run_server(world, cmd)).unwrap_or_default(),
+        _ => crate::vehicle::engine::scenario::run(world, &args, find)
+            .or_else(|| crate::npc::talking::scenario::talk(world, &args, find))
+            .or_else(|| crate::console::run_server(world, cmd)).unwrap_or_default(),
     }
 }
 

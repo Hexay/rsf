@@ -118,6 +118,8 @@ impl Sim {
         world.insert_resource(content.truth.missions);
         world.insert_resource(content.truth.usernames);
         world.insert_resource(content.truth.terrain);
+        world.insert_resource(content.truth.conversations);
+        world.insert_resource(content.truth.vehicle_spawners);
         crate::npc::navbuild::install_requests(&mut world);
         let after_map = crate::entity::map_entities::spawn(&mut world, content.pins.live_save);
         if content.pins.live_save {

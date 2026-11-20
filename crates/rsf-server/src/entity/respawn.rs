@@ -242,4 +242,5 @@ pub fn start_sleeping(world: &mut World, e: Entity) {
     crate::vehicle::hurt::remove_from_triggers(world, e);
     // botColliderWorkQueue.Remove → OnRemoved (called for any player) → forced refresh: lying down.
     super::colliders::refresh_player_collider(world, e);
+    crate::npc::talking::end_active_conversation(world, e);
 }

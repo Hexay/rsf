@@ -16,6 +16,7 @@ pub mod scenario;
 pub mod sci2;
 pub mod shots;
 pub mod spawn;
+pub mod talking;
 pub mod throws;
 pub mod weapon;
 

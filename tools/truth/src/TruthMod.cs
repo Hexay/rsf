@@ -112,6 +112,8 @@ namespace Rsf.Truth
             o.Run("shore", ShoreDump.Shore);
             o.Run("safezones", SafeZoneDump.SafeZones);
             o.Run("missions", MissionDump.Missions);
+            o.Run("conversations", ConversationDump.Conversations);
+            o.Run("vehiclespawners", VehicleSpawnerDump.Spawners);
             o.Run("unitymath", MathOracle.Dump);
             o.Run("unitymath_icalls", MathIcalls.Dump);
             o.Run("radiation", RadiationDump.Radiation);

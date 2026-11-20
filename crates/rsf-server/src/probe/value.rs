@@ -33,6 +33,14 @@ impl V {
         world.get::<Networkable>(e).map_or(V::Null, |n| V::Id(n.id.0))
     }
 
+    /// An `Ent` as its net id now, not at the step's end.
+    pub fn resolved(self, world: &World) -> Self {
+        match self {
+            V::Ent(e) => V::ent(world, e),
+            v => v,
+        }
+    }
+
     pub fn json(&self) -> Value {
         match self {
             V::Null => Value::Null,
