@@ -33,15 +33,10 @@ pub struct Portal {
 #[crate::probe::hit]
 /// port: DeepSeaManager.GetEntrancePortalBounds(depth 300) — the center's distance from the
 /// origin and the width.
-fn entrance_bounds(size: f32) -> (f32, f32) {
+pub fn entrance_bounds(size: f32) -> (f32, f32) {
     // ValidBounds' extents and half TerrainMeta.MarginSize: 1.5 world sizes (entity::valid_bounds)
     let half = 1.5 * size;
     ((size / 2.0 + ISLAND_DISTANCE).min(half - BOUNDARY - DEPTH / 2.0 - 60.0), half * 2.0)
-}
-
-#[test]
-fn entrance_portals_sit_where_vanillas_do_on_a_1000_world() {
-    assert_eq!(entrance_bounds(1000.0), (1215.0, 3000.0));
 }
 
 /// `CardinalDirection` (1 North … 4 West) → its center on an axis at `d` and

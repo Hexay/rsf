@@ -45,7 +45,7 @@ pub(crate) fn seat_frame(world: &World, seat: Entity) -> (rsf_physics::Vec3, rsf
 /// port: BaseMountable.GetMountedPosition — the mount anchor (a gun's node chain, else
 /// components.json), else the seat.
 #[crate::probe::hit]
-pub(crate) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
+pub fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
     if let Some(a) = super::ballista::pose::anchor_position(world, seat) {
         return a;
     }

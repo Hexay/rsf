@@ -161,7 +161,3 @@ pub fn parse(c: &Value) -> Option<BallistaNodes> {
         nodes,
     })
 }
-
-#[cfg(test)]
-#[path = "ballista_nodes_tests.rs"]
-mod tests;

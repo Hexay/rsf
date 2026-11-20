@@ -102,7 +102,7 @@ fn swap_world(world: &mut World, e: Entity, uid: u64, spoil: i32) {
 /// port: ItemModFoodSpoiling.FoodSpoilingWorkQueue.DeductTimeFromFoodItem — the swap of food
 /// `uid` (an `itemid`) held by `e` once it reached 0.
 #[crate::probe::hit]
-pub(super) fn swap(world: &mut World, e: Entity, h: Holder, uid: u64, itemid: i32) {
+pub fn swap(world: &mut World, e: Entity, h: Holder, uid: u64, itemid: i32) {
     let defs = world.resource::<ItemDefinitions>();
     let Some(spoil) = defs.get(itemid).and_then(|d| defs.by_name(d.spoil_item.as_deref()?)).map(|d| d.itemid) else {
         return;
@@ -147,34 +147,4 @@ pub fn inventory_hours_command(world: &mut World, arg: &Arg) -> String {
         }
     }
     String::new()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::item::container::Accept;
-    use crate::truth::ItemDefinition;
-
-    #[test]
-    fn spoiled_food_becomes_its_spoil_item_with_the_same_amount() {
-        let mut world = World::new();
-        let def = |itemid, name: &str, spoil: Option<&str>| ItemDefinition {
-            itemid,
-            shortname: name.into(),
-            stackable: 10,
-            spoil_hours: spoil.map(|_| 1.0),
-            spoil_item: spoil.map(Into::into),
-            ..Default::default()
-        };
-        let apple = def(1, "apple", Some("apple.spoiled"));
-        let mut c = ItemContainer::server_initialize(100, 6, 0, 0, Accept::Any);
-        c.insert(Item::new(5, &apple, 3, 0)).unwrap();
-        world.insert_resource(ItemDefinitions::new([apple, def(2, "apple.spoiled", None)]));
-        world.insert_resource(crate::entity::NetIds::default());
-        world.insert_resource(crate::entity::NetIndex::default());
-        let e = world.spawn(LootInventory(c)).id();
-        swap(&mut world, e, Holder::Loot, 5, 1);
-        let c = &world.get::<LootInventory>(e).unwrap().0;
-        assert_eq!(c.items.iter().map(|i| (i.itemid, i.amount, i.position)).collect::<Vec<_>>(), vec![(2, 3, 0)]);
-    }
 }

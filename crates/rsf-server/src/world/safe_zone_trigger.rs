@@ -28,12 +28,12 @@ pub struct Contacts {
 
 impl Contacts {
     /// Nothing to advance (checked through `&self`: no change detection).
-    fn settled(&self, now: &[usize]) -> bool {
+    pub fn settled(&self, now: &[usize]) -> bool {
         self.inside == self.seen && self.seen == now
     }
 
     /// This step's overlap `now`: the previous one becomes `inside`. True when `inside` changed.
-    fn advance(&mut self, now: Vec<usize>) -> bool {
+    pub fn advance(&mut self, now: Vec<usize>) -> bool {
         let before = std::mem::replace(&mut self.inside, std::mem::replace(&mut self.seen, now));
         before != self.inside
     }
@@ -120,23 +120,4 @@ pub fn entity_in_safe_zone(world: &World, e: Entity) -> bool {
         return crate::entity::bounds::world_bounds(world, e).is_some_and(|b| super::safe_zones::is_bounds_inside(world, &b));
     }
     in_safe_zone(world, e)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Contacts;
-
-    #[test]
-    fn membership_lands_a_step_late() {
-        let mut c = Contacts::default();
-        assert!(c.settled(&[]));
-        assert!(!c.advance(vec![0]));
-        assert!(c.inside.is_empty());
-        assert!(c.advance(vec![0]));
-        assert_eq!(c.inside, [0]);
-        assert!(c.settled(&[0]));
-        assert!(!c.advance(vec![]));
-        assert!(c.advance(vec![]));
-        assert!(c.inside.is_empty());
-    }
 }

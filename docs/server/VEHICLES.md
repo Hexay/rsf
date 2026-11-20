@@ -72,7 +72,7 @@ named in its tag.
   -0's sign (`Out.SignedZero`): node rotations compose bit-exact only with it — a truth older
   than 2026-11-03 lacks eye nodes and signs, re-run `task truth`.
 - Math: `math::unity` (managed + native UnityPlayer ops, bit-exact vs `unity_math_cal.json`).
-- Tests: `src/tests/ballista*.rs`. Probes: the family's fns in `data/probes.toml`; live
+- Tests: `tests/server/tests/ballista*.rs`. Probes: the family's fns in `data/probes.toml`; live
   checks: `task repro:run -- data/repro/siege.txt` (docs/net/REPRO.md).
 
 Parity:

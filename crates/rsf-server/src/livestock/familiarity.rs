@@ -48,7 +48,7 @@ fn since(now: f32, v: f32) -> f32 {
 impl Familiarity {
     /// port: LivestockAnimal.InitFamiliarity + LoadFamiliarity (the acquaintances).
     #[crate::probe::hit]
-    fn loaded(saved: &[LivestockAcquaintance]) -> Self {
+    pub fn loaded(saved: &[LivestockAcquaintance]) -> Self {
         let slots = (!saved.is_empty()).then(|| {
             let mut s = [Acquaintance::default(); MAX_ACQUAINTANCES];
             for (slot, a) in s.iter_mut().zip(saved) {
@@ -61,13 +61,13 @@ impl Familiarity {
 
     /// port: LivestockAnimal.AnyAcquaintanceAt
     #[crate::probe::hit]
-    fn any_at(&self, seconds: f32) -> bool {
+    pub fn any_at(&self, seconds: f32) -> bool {
         self.slots.iter().flatten().any(|a| a.user != 0 && a.seconds >= seconds)
     }
 
     /// port: LivestockAnimal.CreditFamiliarity
     #[crate::probe::hit]
-    fn credit(&mut self, now: f32, user: u64, seconds: f32) {
+    pub fn credit(&mut self, now: f32, user: u64, seconds: f32) {
         if user == 0 || mathf::approximately(seconds, 0.0) {
             return;
         }
@@ -114,7 +114,7 @@ impl Familiarity {
     /// port: LivestockAnimal.TickFamiliarity — `elapsed` is `lastFamiliarityTick`, reset with
     /// `lastNeedsTick` in the same job: the needs tick's dt. Whether any acquaintance decayed.
     #[crate::probe::hit]
-    fn tick(&mut self, now: f32, elapsed: f32) -> bool {
+    pub fn tick(&mut self, now: f32, elapsed: f32) -> bool {
         let Some(slots) = self.slots.as_mut().filter(|_| elapsed > 0.0) else { return false };
         let forget = elapsed / FORGET_SCALE;
         let mut decayed = false;
@@ -140,7 +140,7 @@ impl Familiarity {
 
     /// port: LivestockAnimal.SaveFamiliarity (the acquaintances).
     #[crate::probe::hit]
-    fn saved(&self) -> Vec<LivestockAcquaintance> {
+    pub fn saved(&self) -> Vec<LivestockAcquaintance> {
         let live = self.slots.iter().flatten().filter(|a| a.user != 0);
         live.map(|a| LivestockAcquaintance { user_id: a.user, seconds: a.seconds }).collect()
     }
@@ -212,7 +212,3 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
         (None, true) => {}
     }
 }
-
-#[cfg(test)]
-#[path = "familiarity_tests.rs"]
-mod tests;

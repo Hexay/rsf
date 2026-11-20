@@ -184,7 +184,7 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     calls unused instead of handing them to the next one. Ported code draws through
     `rsf_server::rand` (`rand::range(world, "Type.Method", a, b)`, `take`/`put` for functions
     that take a generator): a pinned site re-runs Unity's xorshift128 from `s0` — bit-exact,
-    checked against vanilla's calibration block (`rand/unity_tests.rs`) — and opens the next
+    checked against vanilla's calibration block (`tests/server/unit/rand_unity.rs`) — and opens the next
     call once the generator reaches `s1`; vanilla's one global stream is followed by jumping a
     call to the last pinned draw's state when that lies ahead on its path (nested sites). Unpinned
     sites, and every pre-rand capture, draw from the site's own `SimRng` stream, seeded from the

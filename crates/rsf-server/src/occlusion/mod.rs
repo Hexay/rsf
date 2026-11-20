@@ -63,7 +63,6 @@ impl Occlusion {
         Some(self.unoccluded.get(&id).map_or(&[], Vec::as_slice))
     }
 
-    #[cfg(test)]
     pub fn set_grid(&mut self, grid: Grid) {
         self.grid = grid;
         self.los.clear();

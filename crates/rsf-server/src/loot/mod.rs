@@ -30,7 +30,8 @@ const DROP_ITEMS: &str = "DropUtil.DropItems";
 use crate::truth::loot::{LootSpawn, LootTable, LootTables};
 use crate::truth::{ItemDefinitions, Prefabs};
 pub(crate) use fill::{apply_npc_loot, fill_loot};
-pub(crate) use place::{move_or_remove, move_to, move_to_gated, move_to_with};
+pub use place::{move_or_remove, move_to, move_to_gated};
+pub(crate) use place::move_to_with;
 
 /// `StorageContainer.inventory`.
 #[derive(Component, Debug, Clone)]
