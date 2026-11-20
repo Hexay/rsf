@@ -975,8 +975,14 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   UpdateClients/DecayTick ×2 now in the list with vanilla's dues (mds7). TABLE's
   BasePlayer.OfflineMetabolism skipped on a fresh boot (StartSleeping's; vanilla's fresh list
   has none, DelayedSleepEnd ×4 kept).
-- fix-npc55c gate: fresh mds13 3683/3683 takes, kills 4/4, no divergence; guard
-  (`tmp-npc55/guard.sh <replay> <tag>`, 16 entries) 16/16, differ counts equal master bac977db's.
+- fix-npc55c gate: fresh mds14 3683/3683 takes, kills 4/4, no divergence; guard
+  (`tmp-npc55/guard.sh <replay> <tag>`, 16 entries) 16/16, differ counts equal master's; server
+  vectors 0 fail. SwimmingNPC vectors: data/vectors/server/swimming-npc (ServerInit 8, WaterClamp
+  24; capture line in data/scenarios/swimming-npc.txt).
+- Next (main): the navmesh snap. Fresh loop + `+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh
+  out/nav/proceduralmap.1000.12345.289.navmesh +rsf.rustnative <install>/RustDedicated_Data/Plugins/libRustNative.so`
+  (regress `ai_args`); vanilla's det boot built its own navmesh (not bit-identical across boots),
+  so check the snap against vfresh6's rows before trusting the file.
 - Start list (fix-npc55c; mds12 vs vfresh6 frame 0, scratchpad `startcmp.py` keys by (method,
   place), `startrows.py <log> <det-invokes> <method>` lists one method's unmatched rows):
   - Fixed: ItemPickups' place is `/<shortname> (world)` (WorldItem.InitializeItem renames the
