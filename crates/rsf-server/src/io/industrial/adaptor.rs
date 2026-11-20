@@ -64,6 +64,7 @@ pub fn updated_storage_settings(world: &mut World, rpc: &Rpc) -> Result<(), RpcE
 }
 
 /// port: IndustrialStorageAdaptor.SaveSorting (every save) while sorting is enabled.
+/// port: IndustrialStorageAdaptor.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let Some(s) = world.get::<Adaptor>(e).and_then(|a| a.settings.clone()).filter(|s| s.enabled) {
