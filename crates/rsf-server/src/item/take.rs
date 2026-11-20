@@ -106,7 +106,7 @@ enum Taken {
 /// port: ItemContainer.Take(List,int,int,bool,bool) — exact matches first, then (with
 /// `redirect`) items that redirect to the item; a stack larger than what is still needed is split
 /// (`SplitItem` through `split`). Returns the amount taken into `collect`.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("split: a dyn FnMut callback"))]
 pub fn take(
     c: &mut Containers,
     k: usize,
@@ -174,7 +174,7 @@ pub fn take(
 }
 
 /// port: PlayerInventory.Take(List,Int32,Int32) — main, then belt, then wear.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("split: a dyn FnMut callback"))]
 pub fn player_take(
     c: &mut Containers,
     defs: &ItemDefinitions,

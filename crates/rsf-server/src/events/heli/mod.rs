@@ -19,6 +19,7 @@ mod save;
 mod states;
 mod strafe;
 pub(crate) mod targets;
+mod vector;
 pub mod water;
 pub(crate) mod wreck;
 mod zones;
@@ -228,10 +229,19 @@ pub fn server_init(world: &mut World, e: Entity) {
     let max_rot = world.resource::<data::HeliData>().params.max_rotation_speed;
     let mut h = PatrolHeli::new(pos, realtime(world), crate::determinism::start::time(world), max_rot);
     h.weakspots = hits::weakspots(world, e);
+    // vanilla never saves a heli: one restored from a save (the vector bench's live snapshots)
+    // keeps its pose instead of flying in from the map edge
+    let restored = world.contains_resource::<crate::stability::LoadingSave>();
+    if restored {
+        h.rot = crate::entity::bounds::rotation_of(world, e);
+    }
     world.entity_mut(e).insert(h);
     let repeat = 1.0 / world.resource::<data::HeliData>().params.wind_frequency;
     crate::entity::invoke_handler::invoke_randomized(world, e, UPDATE_WIND, 0.0, repeat, 0.0);
     with_heli(world, e, |world, h| {
+        if restored {
+            return;
+        }
         states::set_initial_destination(world, h, PVec3::ZERO, 1.25);
         h.target_throttle_speed = 1.0;
         states::exit_current_state(world, h);

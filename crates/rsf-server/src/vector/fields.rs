@@ -32,6 +32,10 @@ fn static_(path: &str) -> Option<&'static Static> {
     MAP.get_or_init(|| inventory::iter::<Static>().map(|s| (s.path, s)).collect()).get(path).copied()
 }
 
+pub fn has(world: &World, e: Entity, path: &str) -> bool {
+    field(world, e, path).is_some()
+}
+
 pub fn read(world: &World, e: Entity, path: &str) -> Option<Value> {
     field(world, e, path).map(|f| (f.read)(world, e).unwrap_or(V::Null).json())
 }

@@ -37,6 +37,11 @@ struct Method {
     status: String,
     rng: std::collections::BTreeMap<String, u32>,
     convars: Vec<String>,
+    #[serde(default)]
+    writes: Vec<String>,
+    /// Callees outside Assembly-CSharp (`FacepunchBehaviour.Invoke`), as `Type.Method`.
+    #[serde(default)]
+    externals: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -103,11 +108,50 @@ impl Excludes {
     }
 }
 
+/// A packet type name in one spelling: `BradleyAPC/TargetInfo`, `BradleyAPC+TargetInfo` → `BradleyAPC.TargetInfo`.
+fn type_name(t: &str) -> String {
+    t.replace(['/', '+'], ".")
+}
+
+/// Non-entity types whose instances are vector nodes (docs/net/PROBES.md § Vectors, component
+/// nodes): a non-entity `this` (a component such as HelicopterTurret, or a plain class recorded by
+/// value) and the types its fields hold whose fields the closure reads (`HelicopterTurret._heliAI`);
+/// those holding fields are graph edges.
+fn part_types(fields: &[&Field], this_ty: &str) -> (BTreeSet<String>, BTreeSet<String>) {
+    let (mut types, mut edges) = (BTreeSet::new(), BTreeSet::new());
+    let own = |f: &&Field| !f.is_static && type_name(owner(&f.key)) == this_ty;
+    if fields.iter().copied().filter(own).any(|f| f.entity) {
+        return (types, edges);
+    }
+    types.insert(this_ty.to_owned());
+    for f in fields.iter().copied().filter(own).filter(|f| !f.simple) {
+        let held = type_name(f.item.as_deref().unwrap_or(&f.ty));
+        if fields.iter().any(|g| !g.entity && type_name(owner(&g.key)) == held) {
+            types.insert(held);
+            edges.insert(f.name.clone());
+        }
+    }
+    (types, edges)
+}
+
 /// Entity-holding fields go to `state` even when a Save reads them (a Save may read one only for
 /// the network message, e.g. AutoTurret.target), unless the exclude file says the save rebuilds it.
-fn keys(p: &Packet, ex: &Excludes) -> Keys {
+/// Fields of [`part_types`] count as entity fields; so do the closure's write-only fields of
+/// those and of entities, which the post snapshot must show.
+fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
     let fields: Vec<&Field> = p.fields.iter().filter(|f| !Excludes::any(&ex.all, &f.key)).collect();
-    let mut k = Keys::default();
+    let (parts, edges) = part_types(&fields, this_ty);
+    let mut k = Keys { graph: edges, ..Keys::default() };
+    let read: BTreeSet<&str> = fields.iter().map(|f| f.key.as_str()).collect();
+    // entity types: owners of entity fields, and what entity edges hold (`helicopterBase`)
+    let entity_types: BTreeSet<&str> =
+        fields.iter().filter(|f| f.entity).map(|f| owner(&f.key)).chain(fields.iter().filter(|f| f.edge && f.item.is_none()).map(|f| f.ty.as_str())).collect();
+    for w in p.methods.iter().flat_map(|m| m.writes.iter()).filter(|w| !read.contains(w.as_str()) && !Excludes::any(&ex.all, w)) {
+        let (ty, name) = w.split_once("::").unwrap_or(("", w));
+        if (parts.contains(&type_name(ty)) || entity_types.contains(ty)) && !Excludes::any(&ex.state, w) {
+            k.state.insert(name.to_owned());
+        }
+    }
     for f in &fields {
         if f.is_static {
             if f.simple && f.item.is_none() {
@@ -115,19 +159,20 @@ fn keys(p: &Packet, ex: &Excludes) -> Keys {
             }
             continue;
         }
+        let node = f.entity || parts.contains(&type_name(owner(&f.key)));
         // An EntityRef encodes through its `uid`; a list of them through `*.uid`.
         let leaf = match f.item.as_deref() {
             Some(i) if i.starts_with("EntityRef") => format!("{}.*.uid", f.name),
             Some(_) => f.name.clone(),
             None => format!("{}{}", f.name, ref_suffix(&f.ty)),
         };
-        if f.entity && f.simple && (!f.saved || f.edge) && !Excludes::any(&ex.state, &f.key) {
+        if node && f.simple && (!f.saved || f.edge) && !Excludes::any(&ex.state, &f.key) {
             k.state.insert(leaf.clone());
         }
         if !f.edge {
             continue;
         }
-        if f.entity {
+        if node {
             k.graph.insert(leaf);
             continue;
         }
@@ -148,9 +193,10 @@ fn keys(p: &Packet, ex: &Excludes) -> Keys {
         }
     }
     k.rng = p.methods.iter().any(|m| !m.rng.is_empty());
+    let invoke = |n: &str| n.starts_with("Invoke") || n == "CancelInvoke" || n == "IsInvoking";
     k.invokes = p.methods.iter().any(|m| {
-        let n = m.name.rsplit('.').next().unwrap_or("");
-        n.starts_with("Invoke") || n == "CancelInvoke" || n == "IsInvoking"
+        invoke(m.name.rsplit('.').next().unwrap_or(""))
+            || m.externals.iter().filter_map(|e| e.strip_prefix("FacepunchBehaviour.")).any(invoke)
     });
     k
 }
@@ -161,7 +207,7 @@ fn list(items: &BTreeSet<String>) -> String {
 }
 
 fn probe(fn_name: &str, k: &Keys, cap: u32) -> String {
-    let mut s = format!("[[probe]]\nfn = \"{fn_name}\"\nsave = true\nclock = true\n");
+    let mut s = format!("[[probe]]\nfn = \"{fn_name}\"\nsave = true\nclock = true\nret = true\n");
     // the save keeps Euler angles only; the harness holds the real quaternion (vector/scope.rs)
     let mut state = k.state.clone();
     state.insert("transform.rotation".to_owned());
@@ -204,7 +250,8 @@ pub fn main(system: &str, args: &[(String, String)]) -> Result<(), String> {
     let mut build = String::new();
     for f in &fns {
         let p = load(&format!("{dir}/{f}.json"))?;
-        let k = keys(&p, &excl);
+        let this_ty = f.rsplit_once('.').map_or("", |(t, _)| t);
+        let k = keys(&p, &excl, &type_name(this_ty));
         println!("{f}: state {} graph {} statics {} rng {} invokes {}", k.state.len(), k.graph.len(), k.statics.len(), k.rng, k.invokes);
         body.push_str(&probe(f, &k, cap));
         build = p.build;
