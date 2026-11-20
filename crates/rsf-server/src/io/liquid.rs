@@ -157,6 +157,17 @@ pub fn refresh_water_level(world: &mut World, e: Entity, queue: bool) {
     }
 }
 
+/// The graph's liquid set to slot 0 as it stands, no callbacks (a vector's pre state).
+pub fn mirror(world: &mut World, e: Entity) {
+    let Some(id) = super::node_id(world, e) else { return };
+    let slot = slot0(world, e);
+    if let Some(n) = world.resource_mut::<IoState>().io.nodes.get_mut(&id)
+        && let Kind::Liquid(x) = &mut n.kind
+    {
+        x.item = slot.map(|(short, amount)| rsf_io::liquid::Item { short, amount, removing: false });
+    }
+}
+
 /// Per frame, before the IO queues: a container whose slot 0 changed outside the graph tells it.
 pub fn poll(world: &mut World) {
     let nodes: Vec<(u64, Entity, Slot)> = {

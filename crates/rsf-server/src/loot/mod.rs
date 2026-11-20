@@ -6,7 +6,9 @@ pub mod container_io;
 pub mod deposit;
 pub mod drone;
 pub mod fill;
+mod destroy;
 pub mod hackable;
+mod inventory_fields;
 pub mod nested;
 pub mod panel;
 pub mod pickup;
@@ -28,6 +30,7 @@ use crate::item::{Item, ItemContainer};
 use crate::rand;
 pub(crate) use scrap::drop_overflow;
 use scrap::generate_scrap;
+pub use destroy::on_destroy;
 
 const SPAWN_INTO: &str = "LootSpawn.SpawnIntoContainer";
 const DROP_ITEMS: &str = "DropUtil.DropItems";
@@ -221,17 +224,6 @@ fn world_euler(world: &World, e: Entity) -> crate::math::Vec3 {
         return world.get::<crate::entity::Transform>(e).map(|t| t.rotation).unwrap_or_default();
     }
     crate::math::unity::euler_angles(crate::entity::bounds::world_frame(world, e).1).into()
-}
-
-/// port: StorageContainer.DoServerDestroy — `Pool.Free(inventory)`: each item still in it
-/// removed (`Item.Remove`: its held entity killed).
-#[crate::probe::hit]
-pub fn on_destroy(world: &mut World, e: Entity) {
-    unsaved_held::kill(world, e);
-    let Some(LootInventory(c)) = world.entity_mut(e).take::<LootInventory>() else { return };
-    for item in &c.items {
-        crate::building::pay::remove_item(world, item);
-    }
 }
 
 /// port: StorageContainer.OnDied → DropItems (see [`drop_items`]).
