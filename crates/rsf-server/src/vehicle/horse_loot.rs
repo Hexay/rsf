@@ -14,12 +14,13 @@ use crate::item::save::save_container;
 use crate::loot::component_take::{settle_in, take_out};
 use crate::loot::panel::{clear, open_panel, send_update, start_looting};
 use crate::loot::pickup::can_interact;
+use crate::vector::RpcRead;
 
 /// `StringPool.Get("SERVER_OpenLoot")` (RidableHorse.OnRpcMessage).
 pub const SERVER_OPEN_LOOT: u32 = 3_442_949_235;
 /// `lootPanelName`, `storagePanelName` (the one `RidableHorse` prefab's).
-const LOOT_PANEL: &str = "animal";
-const STORAGE_PANEL: &str = "animal-storage";
+pub(super) const LOOT_PANEL: &str = "animal";
+pub(super) const STORAGE_PANEL: &str = "animal-storage";
 
 /// The horse container `AddContainer` put in a looter's panel: storage, else equipment.
 #[derive(Component, Debug, Clone, Copy)]
@@ -49,14 +50,14 @@ fn can_open_storage(world: &World, horse: Entity, player: Entity) -> bool {
 /// `CanOpenStorage` (`needsBuildingPrivilegeToUse` is off), `StartLootingEntity`, the chosen
 /// container, `SendImmediate`, `RPC_OpenLootPanel`, `SendNetworkUpdate`. `false`: no horse.
 #[crate::probe::hit]
-pub fn server_open_loot(world: &mut World, player: Entity, horse: Entity, args: &[u8]) -> NetResult<bool> {
+pub fn server_open_loot(world: &mut World, player: Entity, horse: Entity, rpc: RpcRead) -> NetResult<bool> {
     if !is_horse(world, horse) {
         return Ok(false);
     }
     if !crate::rpc_surface::guards::test(world, player, horse, SERVER_OPEN_LOOT, crate::rpc_surface::Guard::IsVisible(3.0)) {
         return Ok(true);
     }
-    let storage = NetReader::new(args).string()? == "storage";
+    let storage = NetReader::new(&rpc.0).string()? == "storage";
     if !can_interact(world, player) || !can_open_storage(world, horse, player) || crate::plugins::hooks::can_loot_entity(world, player, horse) {
         return Ok(true);
     }

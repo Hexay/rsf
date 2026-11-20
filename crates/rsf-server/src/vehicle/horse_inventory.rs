@@ -14,6 +14,8 @@ use crate::truth::ItemDefinitions;
 
 #[path = "horse_loot.rs"]
 pub mod loot;
+#[path = "horse_vector.rs"]
+mod vector;
 
 /// `RidableHorse.CreateStorageInventory`'s fixed slot count.
 const STORAGE_SLOTS: i32 = 48;

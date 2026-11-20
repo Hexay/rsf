@@ -53,7 +53,10 @@ namespace Rsf.Tap
             BitConverter.GetBytes((uint)text.Length).CopyTo(buf, 0);
             text.CopyTo(buf, 4);
             var read = Facepunch.Pool.Get<Network.NetRead>();
-            read.Init(buf);
+            // NetRead.Init and the Span overloads can't be named against the tap's mscorlib refs
+            var stream = Facepunch.Pool.Get<BufferStream>();
+            AccessTools.Method(typeof(BufferStream), "Initialize", new[] { typeof(byte[]), typeof(int) }).Invoke(stream, new object[] { buf, -1 });
+            AccessTools.Field(typeof(Network.NetRead), "stream").SetValue(read, stream);
             var msg = new BaseEntity.RPCMessage { connection = p.net?.connection, player = p, read = read };
             AccessTools.Method(typeof(RidableHorse), "SERVER_OpenLoot").Invoke(r, new object[] { msg });
             arg.ReplyWith($"rsf.horseloot {arg.GetString(2)} -> {p.inventory.loot.entitySource == r}");
