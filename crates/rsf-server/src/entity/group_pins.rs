@@ -15,10 +15,14 @@ use crate::sim::SimTime;
 /// A pinned switch this close (s) to ours' due time is that invoke's run.
 pub const GUARD: f32 = 0.05;
 
-/// Whether `e`'s invoke due at `at` (sim s) runs now: at the pinned switch within [`GUARD`] of
-/// `at` (the pin is used up), else at `at`.
+/// Whether `e`'s invoke due at `at` (sim s) runs now: on vanilla's recorded frames when the
+/// capture has them (`clocks::frames::invoke_fire`), else at the pinned switch within [`GUARD`]
+/// of `at` (the pin is used up), else at `at`.
 pub fn invoke_due(world: &mut World, e: Entity, at: f32) -> bool {
     let now = world.resource::<SimTime>().seconds();
+    if let Some(t) = crate::clocks::frames::invoke_fire(world, at, super::network::GROUP_UPDATE_DELAY) {
+        return now >= t;
+    }
     let Some((userid, k, t)) = pinned_switch(world, e, at) else { return now >= at };
     if now < t {
         return false;
