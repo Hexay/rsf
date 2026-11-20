@@ -22,8 +22,8 @@ const BILLBOARDS: usize = 5;
 
 /// One `WipeStep`: its `timeLeft` and floating-city alarm effect.
 #[derive(Debug, Clone)]
-struct WipeStep {
-    time_left: f32,
+pub(crate) struct WipeStep {
+    pub(crate) time_left: f32,
     alarm: Option<String>,
 }
 
@@ -32,7 +32,7 @@ struct WipeStep {
 pub struct LifeDefs {
     billboard: String,
     main_billboard: String,
-    steps: Vec<WipeStep>,
+    pub(crate) steps: Vec<WipeStep>,
     curve: Vec<[f32; 4]>,
     /// Ghost ship prefab → its crate prefab and `crateSpawnPoints` (ship space).
     crates: HashMap<u32, (String, Vec<(PVec3, PQuat)>)>,
@@ -42,7 +42,7 @@ pub struct LifeDefs {
 /// active (`None`: inactive).
 #[derive(Component, Debug, Default, Clone)]
 pub struct OpenState {
-    next_step: usize,
+    pub(crate) next_step: usize,
     pub wipe_radiation: Option<f32>,
 }
 
@@ -109,10 +109,7 @@ pub fn finish_open(world: &mut World, e: Entity) {
     ctx::set(world, e, OPEN, true);
     ctx::set_local(world, e, BUSY, false);
     world.entity_mut(e).insert(OpenState::default());
-    if let Some((at, _)) = active {
-        world.entity_mut(e).insert(crate::deep_sea_portals::PortalEntrance(at));
-    }
-    do_open_notification(world, e);
+    do_open_notification(world);
     crate::farming::static_planter::on_deep_sea_spawned(world);
 }
 
@@ -121,8 +118,8 @@ const DEEP_SEA_OPEN: i32 = 5;
 
 #[crate::probe::hit]
 /// port: DeepSeaManager.DoOpenNotification — at `PortalEntranceTransform.position`.
-fn do_open_notification(world: &mut World, e: Entity) {
-    let Some(at) = world.get::<crate::deep_sea_portals::PortalEntrance>(e).map(|p| p.0) else { return };
+fn do_open_notification(world: &mut World) {
+    let Some(at) = world.get_resource::<crate::deep_sea_portals::PortalEntrance>().map(|p| p.0) else { return };
     crate::events::schedule::send_world_notification(world, DEEP_SEA_OPEN, at);
 }
 
@@ -295,4 +292,5 @@ fn process_wipe_steps(world: &mut World, e: Entity, t: f32) {
 /// Mid-frame: the closing coroutine's due resume.
 pub fn mid_frame(world: &mut World, e: Entity) {
     crate::deep_sea_close::mid_frame(world, e);
+    crate::deep_sea_load::mid_frame(world, e);
 }
