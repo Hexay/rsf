@@ -1,7 +1,9 @@
-//! `replay groups <run dir> --passes`: each viewer's subscription passes, ours vs vanilla. A pass
-//! is a frame of `GroupEnter`/`GroupLeave` sends (`sub_passes.rs`), both sides on the pins' clock
-//! (report.json `window.origin` / `ours_origin`); ours' are matched to vanilla's within `TOL`.
-//! Vanilla's `subs` gate reads (ClockTap, empty passes too) are counted when the capture has them.
+//! `replay groups <run dir> --passes`: each user's subscription passes, ours vs vanilla, its
+//! sessions together. A pass is a frame of `GroupEnter`/`GroupLeave` sends (`sub_passes.rs`) on
+//! the pins' clock: vanilla's the run's pins.json `subscription_passes_by_user` (else the tap's
+//! from report.json `window.origin`, which can sit off the pins' origin: estvel-tickdt 1.68 s),
+//! ours' from `ours_origin`; matched within `TOL`. Vanilla's `subs` gate reads are counted when
+//! the capture has them.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -12,41 +14,34 @@ use serde_json::Value;
 const FRAME: f64 = 0.004;
 const TOL: f64 = 0.02;
 
-struct Viewer {
-    user: u64,
-    conn: u64,
-    ours: u64,
-}
-
 pub fn print(dir: &Path, tap: &Path, top: usize) -> Result<(), String> {
     let report: Value = read_json(&dir.join("report.json"))?;
     let w = &report["window"];
     let (origin, ours_origin, end) = (num(&w["origin"])?, num(&w["ours_origin"])?, num(&w["end"])?);
-    let viewers: Vec<Viewer> = report["connections"]
-        .as_array()
-        .ok_or("report.json: no connections")?
-        .iter()
-        .filter_map(|c| Some(Viewer { user: c["userid"].as_u64()?, conn: c["conn"].as_u64()?, ours: c["ours_conn"].as_u64()? }))
-        .collect();
-    let van = passes(tap, origin, Some(end))?;
+    let mut conns: BTreeMap<u64, Vec<(u64, u64)>> = BTreeMap::new();
+    for c in report["connections"].as_array().ok_or("report.json: no connections")? {
+        if let (Some(u), Some(v), Some(o)) = (c["userid"].as_u64(), c["conn"].as_u64(), c["ours_conn"].as_u64()) {
+            conns.entry(u).or_default().push((v, o));
+        }
+    }
+    let pinned = read_json(&dir.join("pins.json")).ok().and_then(|p| p.get("subscription_passes_by_user").cloned());
+    let tap_passes = passes(tap, origin, Some(end))?;
     let ours = passes(&dir.join("ours.jsonl"), ours_origin, None)?;
     let clock = crate::clock_ticks::load(&tap.display().to_string())?;
     let subs = crate::clock_ticks::realtime::subscription_passes(&clock, origin);
-    println!("passes: {} vs {} (pins' clock, match ±{TOL} s)", tap.display(), dir.display());
-    for v in viewers {
-        let (a, b) = (van.get(&v.conn).map_or(&[][..], Vec::as_slice), ours.get(&v.ours).map_or(&[][..], Vec::as_slice));
-        let gates = subs.get(&v.user).map_or(String::new(), |s| format!(", {} timed gates", s.len()));
-        let ours_only = unmatched(b, a);
-        let van_only = unmatched(a, b);
-        println!(
-            "user {} (vanilla conn {}, ours {}): vanilla {}{gates}, ours {}, matched {}",
-            v.user,
-            v.conn,
-            v.ours,
-            a.len(),
-            b.len(),
-            b.len() - ours_only.len()
-        );
+    let source = if pinned.is_some() { "pins.json" } else { "tap" };
+    println!("passes: vanilla {source} vs {} (pins' clock, match ±{TOL} s)", dir.display());
+    for (user, cs) in conns {
+        let a: Vec<f64> = match pinned.as_ref().and_then(|p| p.get(user.to_string())) {
+            Some(v) => serde_json::from_value(v.clone()).map_err(|e| format!("pins.json passes: {e}"))?,
+            None => merged(cs.iter().filter_map(|(v, _)| tap_passes.get(v))),
+        };
+        let b = merged(cs.iter().filter_map(|(_, o)| ours.get(o)));
+        let gates = subs.get(&user).map_or(String::new(), |s| format!(", {} timed gates", s.len()));
+        let ours_only = unmatched(&b, &a);
+        let van_only = unmatched(&a, &b);
+        let ids: Vec<String> = cs.iter().map(|(_, o)| o.to_string()).collect();
+        println!("user {user} (ours conns {}): vanilla {}{gates}, ours {}, matched {}", ids.join(","), a.len(), b.len(), b.len() - ours_only.len());
         for (side, rows) in [("ours-only", ours_only), ("vanilla-only", van_only)] {
             if rows.is_empty() {
                 continue;
@@ -75,6 +70,13 @@ fn passes(path: &Path, origin: f64, end: Option<f64>) -> Result<BTreeMap<u64, Ve
         }
     }
     Ok(out)
+}
+
+/// Several sessions' passes as one sorted list.
+fn merged<'a>(lists: impl Iterator<Item = &'a Vec<f64>>) -> Vec<f64> {
+    let mut v: Vec<f64> = lists.flatten().copied().collect();
+    v.sort_by(f64::total_cmp);
+    v
 }
 
 /// `a`'s passes with no `b` pass within `TOL`, each with the signed gap to `b`'s nearest.

@@ -802,10 +802,11 @@ sides' enter order as `group:sent` (the snapshot burst ≤50 ms after the step) 
 one side sent per group. A budgeted `Networkable.UpdateSubscriptions` (adds 100) spends each
 group's `networkables.Count`, unsent members (`limitNetworking`) included: a step where ours adds
 more groups on equal sends means vanilla counts a member it never sends (proj2-pitchsetter conn 2
-step 7: 99 sent on both sides, vanilla stops before 272598257). `--passes`: per viewer, the
-subscription passes (frames of `GroupEnter`/`GroupLeave`) ours vs vanilla on the pins' clock,
-matched ±0.02 s, with each unmatched pass's gap to the other side's nearest (+0.125 = one update
-late), then vanilla's `subs` gate reads when the capture has them. Code: `groups.rs`,
+step 7: 99 sent on both sides, vanilla stops before 272598257). `--passes`: per user (sessions
+merged), the subscription passes (frames of `GroupEnter`/`GroupLeave`) ours vs vanilla's pinned
+ones (the run's pins.json; the tap's when it has none) on the pins' clock, matched ±0.02 s, with
+each unmatched pass's gap to the other side's nearest (+0.125 = one update late), then vanilla's
+`subs` gate reads when the capture has them. Code: `groups.rs`,
 `groups_steps.rs`, `groups_passes.rs`.
 
 ## Order canaries (`+rsf.canary`, `regress run --canary`)
