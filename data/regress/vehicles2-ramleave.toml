@@ -21,11 +21,11 @@ console = false
 "window.sav" = "29739df67750d022344f632ede2c7ba2c0b51b79bb20db14830e05c256251083"
 
 [expect]
-max_differ = 22
+max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2641
-max_state_diffs = 347
+max_state_diffs = 346
 absent = [
     "ConsoleCommand extra destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -94,14 +94,16 @@ absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc server_removeping extra destroy sickle.entity @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
-]
-causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace extra spawn foundation @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+]
+causes = [
+    "ConsoleCommand extra spawn stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy corn.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -111,7 +113,6 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
-    'rpc doplace extra spawn foundation @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "rpc moveitem missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     'rpc onfeedbackreport missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',

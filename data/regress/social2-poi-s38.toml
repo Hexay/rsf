@@ -21,11 +21,11 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 48
+max_differ = 43
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 278
+max_state_diffs = 275
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
@@ -187,13 +187,14 @@ absent = [
     'rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
+    "ConsoleCommand extra destroy building_planner.entity @ -: -",
+    "ConsoleCommand missing destroy building_planner.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy junkpile_a @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing destroy junkpile_b @ -: -",
     "ConsoleCommand missing destroy junkpile_b @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -203,7 +204,6 @@ causes = [
     "ConsoleCommand missing destroy junkpile_h @ -: -",
     "ConsoleCommand missing destroy junkpile_i @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy junkpile_j @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: -",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing effect attack @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',

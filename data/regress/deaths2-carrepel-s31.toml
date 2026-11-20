@@ -23,7 +23,7 @@ console = false
 "window.sav" = "e277bed81438e7f36e2e1a5e6bedaba5748674ae28b664ada20c1a7cbe836a80"
 
 [expect]
-max_differ = 88
+max_differ = 85
 max_unmapped = 24
 max_kicked = 0
 max_unequal_probes = 0
@@ -85,6 +85,9 @@ absent = [
     "rpc itemcmd missing position generic_world @ -: -",
     "ConsoleCommand missing destroy rockets_attackheli @ -: rocketStoragePrefab loot RPC: vehicle refused",
     "rpc moveitem missing destroy rockets_attackheli @ -: rocketStoragePrefab loot RPC: vehicle refused",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra destroy chicken @ -: -",
+    "rpc server_getleaderboard extra destroy chicken @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -107,7 +110,6 @@ causes = [
     "ConsoleCommand missing destroy rockets_attackheli @ -: rocketStoragePrefab loot RPC: attribute guard",
     "ConsoleCommand missing destroy syringe_medical.entity @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing effect drink_generic @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
@@ -136,7 +138,6 @@ causes = [
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd missing destroy legacybow.entity @ -: eat → #: no corpse there",
     "rpc itemcmd missing destroy mobilephone.weapon @ -: -",
-    "rpc moveitem extra destroy chicken @ -: -",
     "rpc moveitem missing destroy mobilephone.weapon @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: player hurt: # type # health #.# [player #]",
     "rpc moveitem missing destroy rockets_attackheli @ -: rocketStoragePrefab loot RPC: attribute guard",
@@ -158,7 +159,6 @@ causes = [
     "rpc server_cancelinvitation missing console chat.add @ clan_manager: -",
     "rpc server_getclan missing console chat.add @ clan_manager: -",
     "rpc server_getclan missing rpc setclientstate @ clan_manager: -",
-    "rpc server_getleaderboard extra destroy chicken @ clan_manager: -",
     "rpc server_swaproles missing destroy compound_bow.entity @ clan_manager: -",
     "rpc server_switchmode missing rpc signalfromserverex @ wallpaper.tool.entity: -",
     "rpc startopendesigner missing destroy mobilephone.weapon @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",

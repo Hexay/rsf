@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f2caf700fbb1978f56c964972cf5f3451c9d4162d246b8f5d7c7823188c26552"
 
 [expect]
-max_differ = 27
+max_differ = 24
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 27
@@ -105,11 +105,12 @@ absent = [
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc doplace extra destroy chainsaw.entity @ building_planner.entity: -",
     "rpc sv_requestfile missing destroy building_planner.entity @ chainsaw.entity: -",
+    "ConsoleCommand extra destroy panther @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy stag @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount extra destroy stag @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy panther @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy sheep @ -: -",
-    "ConsoleCommand extra destroy stag @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_resetline @ -: -",
@@ -124,7 +125,6 @@ causes = [
     "rpc playerattack extra update @ player: player hurt: # type # health # [player #]",
     "rpc rpc_cancelpendingwire missing update @ pipetool.entity: -",
     "rpc rpc_pickupstart missing rpc client_resetline @ woodbox_deployed: -",
-    "rpc rpc_wantsmount extra destroy stag @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_release missing rpc rpc_playnpcattackimpactsound @ ptboat: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_reloadstart extra destroy mobileinventory.entity @ ballistagun.static.entity: -",
