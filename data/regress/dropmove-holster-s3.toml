@@ -25,7 +25,7 @@ max_differ = 68
 max_unmapped = 4
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 187
+max_state_diffs = 185
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_armored.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -111,8 +111,10 @@ absent = [
     "rpc dragrpc extra destroy stag @ community: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra destroy stag @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_openloot extra destroy chicken @ loot_barrel_2: player hurt: #.# type # health #.# [player #]",
+    "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
 ]
 causes = [
+    "ConsoleCommand extra rpc client_currentclanchanged @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc signalfromserverex @ -: eat → #: no corpse there",
@@ -164,7 +166,6 @@ causes = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
     "rpc server_cancelinvite missing effect generic1 @ clan_manager: -",
     "rpc server_changerelationship extra rpc signalfromserverex @ relationship_manager: player hurt: # type # health # [player #]",
-    "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc server_getscoreevents extra destroy mobileinventory.entity @ clan_manager: player hurt: # type # health # [player #]",
     "rpc server_updatemarker missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
     "rpc serverfractionalreloadinsert missing effect genericdig @ pistol_revolver.entity: RPC #: IsActiveItem failed",

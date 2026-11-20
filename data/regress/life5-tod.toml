@@ -23,11 +23,11 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 47
+max_differ = 46
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 294
+max_state_diffs = 292
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
@@ -154,6 +154,7 @@ absent = [
     "rpc server_switchmode missing destroy @ wallpaper.tool.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ wallpaper.tool.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: player hurt: # type # health #.# [player #]",
+    "rpc broadcastsignalfromclient missing update @ compound_bow.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: player hurt: #.# type # health #.# [player #]",
@@ -181,7 +182,6 @@ causes = [
     "rpc bowreload extra destroy woodenshield.entity @ compound_bow.entity: -",
     "rpc broadcastsignalfromclient missing destroy chainsaw.entity @ detonator.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: player hurt: # type # health #.# [player #]",
-    "rpc broadcastsignalfromclient missing update @ compound_bow.entity: -",
     "rpc itemcmd extra rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing destroy grenade.beancan.entity @ -: player hurt: #.# type # health #.# [player #]",

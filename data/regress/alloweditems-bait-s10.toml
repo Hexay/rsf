@@ -24,7 +24,7 @@ console = false
 "window.sav" = "62d470d5944d650569b1580cb598c57003684f9f1df82a7c7dba94d402206b50"
 
 [expect]
-max_differ = 44
+max_differ = 45
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -108,6 +108,8 @@ causes = [
     "ConsoleCommand missing spawn dartboard.mountable @ -: -",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc clentitythrow extra update @ jackhammer.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
+    "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: -",
+    "rpc dodrink extra rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc doimmediatedemolish missing rpc clientongamestarted @ io.table.deployed: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc itemcmd extra position generic_world @ -: -",
@@ -137,4 +139,5 @@ accepted = [
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 165>164",
     "vanilla kick RPC_WantsMount, probe seq 751742 user …002 [fix-vehicles34b-pin] — let through: kicked 1>0",
     "subscription-budget reshuffle from vanilla-grounded NPC group membership (see commit) — let through: differ 46>45",
+    "differ 45>44: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …9929 #50 17.321s rpc startfiring | missing: -  extra: rpc updateditemcontainer(own) [fix-gatherfarm34-pin] — let through: differ 45>44",
 ]

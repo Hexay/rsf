@@ -23,7 +23,7 @@ console = false
 "window.sav" = "4408cb2b01a60dc58689b570934fa8df463dad340eb4cb937647b2eb67150765"
 
 [expect]
-max_differ = 37
+max_differ = 36
 max_unmapped = 7
 max_kicked = 3
 max_unequal_probes = 0
@@ -142,6 +142,7 @@ absent = [
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "id239 extra rpc updateditemcontainer @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: -",
@@ -162,7 +163,6 @@ causes = [
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "id239 extra rpc updateditemcontainer @ -: -",
     "rpc clentitythrow extra destroy player @ rock.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc dragrpc missing rpc clientondialfailed @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

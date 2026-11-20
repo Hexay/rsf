@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f2caf700fbb1978f56c964972cf5f3451c9d4162d246b8f5d7c7823188c26552"
 
 [expect]
-max_differ = 24
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 27
-max_state_diffs = 76
+max_state_diffs = 74
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -108,11 +108,12 @@ absent = [
     "ConsoleCommand extra destroy panther @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy stag @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount extra destroy stag @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack extra update @ player: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy sheep @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
@@ -122,7 +123,6 @@ causes = [
     "rpc milkcow extra rpc signalfromserverex @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
-    "rpc playerattack extra update @ player: player hurt: # type # health # [player #]",
     "rpc rpc_cancelpendingwire missing update @ pipetool.entity: -",
     "rpc rpc_pickupstart missing rpc client_resetline @ woodbox_deployed: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
@@ -131,4 +131,5 @@ causes = [
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: -",
     "rpc sv_requestfile missing update @ jackhammer.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc throwegg missing spawn homing_missile_launcher.entity @ pumpkin_basket.entity: -",
 ]

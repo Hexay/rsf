@@ -23,11 +23,11 @@ console = false
 "window.sav" = "dc04dabc43bf6ee61bd2d9369078e0ae9dcada86601de0e76732f16e48d0bc81"
 
 [expect]
-max_differ = 12
+max_differ = 10
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1400
-max_state_diffs = 166
+max_unequal_probes = 1417
+max_state_diffs = 168
 absent = [
     'rpc doplace extra rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -52,13 +52,13 @@ absent = [
     "ConsoleCommand extra destroy wolf2 @ -: -",
     "rpc moveitem missing destroy butcherknife.entity @ -: -",
     "ConsoleCommand extra spawn creosote_bush_dry_b @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
-    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc updatehackprogress @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -66,4 +66,7 @@ causes = [
     "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc startreload extra update @ m249.entity: -",
 ]
-accepted = ["frame batching: launch timing at frame start moves DoMovement probe values — let through: probes≠ 1400>1353"]
+accepted = [
+    "frame batching: launch timing at frame start moves DoMovement probe values — let through: probes≠ 1400>1353",
+    "probes≠ 1417>1400; state≠ 168>166: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …6015 #38 20.047s rpc doplace | missing: -  extra: rpc client_receiveteaminfo(own) [fix-gatherfarm34-pin] — let through: probes≠ 1417>1400; state≠ 168>166",
+]

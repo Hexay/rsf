@@ -23,11 +23,11 @@ console = false
 "window.sav" = "de4b6aa3b9dc6f4814ea052dc8ccf8d5cdaaf9923d89cfeff68a0cdf43fd770e"
 
 [expect]
-max_differ = 88
+max_differ = 87
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 105
-max_state_diffs = 87
+max_state_diffs = 86
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
@@ -64,6 +64,7 @@ absent = [
     "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_getclan extra destroy stag @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_settime extra destroy stag @ timer: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount extra update @ ridablehorse: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -102,7 +103,6 @@ causes = [
     "rpc rpc_reqforcemountnearest missing rpc destroyentity @ player: BasePlayer.RPC_ReqForceMountNearest: MaxDistance { max: #.#, check_parent: false }",
     "rpc rpc_reqforceswapseat extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
-    "rpc rpc_wantsmount extra update @ ridablehorse: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount missing rpc client_receiveaimdir @ mortar.entity: RPC_WantsMount: seat taken",
     "rpc rpc_wantsmount missing rpc client_receiveplayers @ modularcarpassengerseatright: RPC_WantsMount: not mounted in the recording [user #]",
