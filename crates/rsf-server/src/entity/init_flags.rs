@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 
-use crate::base::flags::{ON, RESERVED1, RESERVED2, RESERVED3, RESERVED8, RESERVED11, set_local};
+use crate::base::flags::{ON, RESERVED1, RESERVED2, RESERVED3, RESERVED8, set_local};
 use crate::deployable::ctx;
 
 fn field_i64(world: &World, e: Entity, name: &str) -> Option<i64> {
@@ -55,8 +55,8 @@ pub fn scene_access_level(world: &mut World, e: Entity, dumped: i32) {
     }
 }
 
-/// port: NPCShopKeeper.PostInitShared on a fresh spawn — `GetMachineAtPosition(1 m)` then
-/// `SetAttachedNPC`: the machine's Reserved11. After every map entity spawned (ours spawns in
+/// port: NPCShopKeeper.PostInitShared on a fresh spawn — `GetMachineAtPosition(1 m)`, the ref,
+/// then `SetAttachedNPC`: the machine's Reserved11. After every map entity spawned (ours spawns in
 /// key order, the machine may come later).
 #[crate::probe::hit]
 pub fn attach_shopkeepers(world: &mut World, placed: &[Entity]) {
@@ -67,7 +67,8 @@ pub fn attach_shopkeepers(world: &mut World, placed: &[Entity]) {
         let Some(p) = at(world, k) else { continue };
         let m = machines.iter().copied().find(|&m| at(world, m).is_some_and(|q| (q - p).length() < 1.0));
         if let Some(m) = m {
-            set_local(world, m, RESERVED11, true);
+            world.entity_mut(k).insert(crate::npc::shopkeeper::VendingRef(m));
+            crate::deployable::display::vending_invisible::set_attached_npc(world, m, k);
         }
     }
 }

@@ -32,6 +32,20 @@ inventory::submit! {
     }
 }
 
+inventory::submit! {
+    super::Field {
+        path: "<OwnerID>k__BackingField",
+        read: |w, e| w.get::<Networkable>(e).map(|_| V::Id(crate::deployable::signs::access::owner(w, e))),
+        set: Some(|w, e, v| {
+            let id = int(v)?;
+            if crate::deployable::signs::access::owner(w, e) != id {
+                crate::deployable::signs::access::set_owner(w, e, id);
+            }
+            Ok(())
+        }),
+    }
+}
+
 fn parent_bone(w: &World, e: Entity) -> Option<V> {
     w.get::<Networkable>(e)?;
     Some(V::from(w.get::<Parented>(e).map_or(0, |p| u64::from(p.bone))))

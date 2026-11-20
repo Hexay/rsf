@@ -55,6 +55,19 @@ pub struct ExplosiveFields {
     /// `DudTimedExplosive`: `dudChance`, `fizzleEffect`, `itemToGive` (shortname).
     pub dud: Option<DudFields>,
     pub flame: Option<FlameFields>,
+    pub consts: ExplosiveConsts,
+}
+
+/// `TimedExplosive` prefab fields ours only reads back for vectors (watch::explosive).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ExplosiveConsts {
+    pub ignore_ai: bool,
+    pub blind_ai: bool,
+    pub ai_blind_duration: f32,
+    pub ai_blind_range: f32,
+    pub matches_velocity: bool,
+    pub matches_inverse_velocity: bool,
+    pub underwater_explosion_depth: f32,
 }
 
 /// `FlameExplosive` fields.
@@ -219,6 +232,15 @@ impl WeaponPrefab {
                 velocity_curve: curve(v, "velocityCurve"),
                 spread_curve: curve(v, "spreadCurve"),
             }),
+            consts: ExplosiveConsts {
+                ignore_ai: b(v, "IgnoreAI", false),
+                blind_ai: b(v, "BlindAI", false),
+                ai_blind_duration: f(v, "aiBlindDuration", 2.5),
+                ai_blind_range: f(v, "aiBlindRange", 4.0),
+                matches_velocity: b(v, "explosionMatchesVelocity", false),
+                matches_inverse_velocity: b(v, "explosionMatchesInverseVelocity", false),
+                underwater_explosion_depth: f(v, "underwaterExplosionDepth", 1.0),
+            },
         });
         Self {
             thrown,
