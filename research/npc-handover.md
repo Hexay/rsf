@@ -979,10 +979,17 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   (`tmp-npc55/guard.sh <replay> <tag>`, 16 entries) 16/16, differ counts equal master's; server
   vectors 0 fail. SwimmingNPC vectors: data/vectors/server/swimming-npc (ServerInit 8, WaterClamp
   24; capture line in data/scenarios/swimming-npc.txt).
-- Next (main): the navmesh snap. Fresh loop + `+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh
-  out/nav/proceduralmap.1000.12345.289.navmesh +rsf.rustnative <install>/RustDedicated_Data/Plugins/libRustNative.so`
-  (regress `ai_args`); vanilla's det boot built its own navmesh (not bit-identical across boots),
-  so check the snap against vfresh6's rows before trusting the file.
+- fix-npc55d, navmesh snap: `animal::brain::boot_pose::snap_fresh` (after `initial_fill`, before
+  `install_start_invokes` takes the rows) moves live Gen2 animals onto their bound agent pose.
+  AI loop: append `+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh out/npc55/vnav1/boot.navmesh
+  +rsf.rustnative /srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so
+  +rsf.ai.live 1` (and `+rsf.npc.live 1` for NPC brains). vnav1/boot.navmesh = vanilla's det-boot
+  navmesh (`OUT=out/npc55/vnav1 FRAMES=4 RSF_DET_NAVCACHE=save tools/locked.sh vanilla
+  tmp-npc55/vanilla-det-fresh.sh`): all 7 animal rows bit-exact (mds19, both 312); out/nav's map
+  navmesh (another boot) only 2 of 7. Boot stays 3683/3683 with AI on.
+- Next: scarecrow 2648. With `+rsf.npc.live 1` ours' OnEnable snaps it to y 15.171 (0x4172bc7c),
+  vanilla 15.116 (0x4171dc43), already in vanilla's spawn record: vanilla's OnEnable sampled the
+  navmesh as it stood at SpawnGroup time, vnav1 is the start frame's (after the boot rebuilds).
 - Start list (fix-npc55c; mds12 vs vfresh6 frame 0, scratchpad `startcmp.py` keys by (method,
   place), `startrows.py <log> <det-invokes> <method>` lists one method's unmatched rows):
   - Fixed: ItemPickups' place is `/<shortname> (world)` (WorldItem.InitializeItem renames the

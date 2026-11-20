@@ -18,6 +18,10 @@ use serde::Deserialize;
 
 use crate::probes_gen::{canonical, excludes, glob};
 
+#[path = "probes_vectors_parts.rs"]
+mod parts;
+use parts::{held, part_types};
+
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct Packet {
@@ -27,6 +31,9 @@ struct Packet {
     convars: Vec<Convar>,
     #[serde(default)]
     fields: Vec<Field>,
+    /// Write-only fields (rsre `Written`): an entity-holding one is a graph edge too.
+    #[serde(default)]
+    written: Vec<Field>,
 }
 
 #[derive(Deserialize)]
@@ -74,6 +81,8 @@ struct Keys {
     state: BTreeSet<String>,
     graph: BTreeSet<String>,
     statics: BTreeSet<String>,
+    /// Static entity holders read (`MLRSRocket.serverList`): their entities join the walk.
+    roots: BTreeSet<String>,
     rng: bool,
     invokes: bool,
 }
@@ -113,31 +122,6 @@ fn type_name(t: &str) -> String {
     t.replace(['/', '+'], ".")
 }
 
-/// Non-entity types whose instances are vector nodes (docs/net/PROBES.md § Vectors, component
-/// nodes): a non-entity `this` (a component such as HelicopterTurret, or a plain class recorded by
-/// value) and the types its fields hold whose fields the closure reads (`HelicopterTurret._heliAI`);
-/// those holding fields are graph edges.
-fn part_types(fields: &[&Field], this_ty: &str) -> (BTreeSet<String>, BTreeSet<String>) {
-    let (mut types, mut edges) = (BTreeSet::new(), BTreeSet::new());
-    let own = |f: &&Field| !f.is_static && type_name(owner(&f.key)) == this_ty;
-    if fields.iter().copied().filter(own).any(|f| f.entity) {
-        return (types, edges);
-    }
-    types.insert(this_ty.to_owned());
-    for f in fields.iter().copied().filter(own).filter(|f| !f.simple) {
-        let held = type_name(f.item.as_deref().unwrap_or(&f.ty));
-        if fields.iter().any(|g| !g.entity && type_name(owner(&g.key)) == held) {
-            types.insert(held);
-            edges.insert(f.name.clone());
-        }
-    }
-    (types, edges)
-}
-
-/// Non-entity types an entity node reaches by a property path (`HumanNPC.Brain.Senses`); their
-/// written fields go to `state` under it (a node without the path records null).
-const HELD: &[(&str, &str)] = &[("AIBrainSenses", "Brain.Senses")];
-
 /// Entity-holding fields go to `state` even when a Save reads them (a Save may read one only for
 /// the network message, e.g. AutoTurret.target), unless the exclude file says the save rebuilds it.
 /// Fields of [`part_types`] count as entity fields; so do the closure's write-only fields of
@@ -147,6 +131,7 @@ fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
     let (parts, edges) = part_types(&fields, this_ty);
     let mut k = Keys { graph: edges, ..Keys::default() };
     let read: BTreeSet<&str> = fields.iter().map(|f| f.key.as_str()).collect();
+    let held = held(&fields, ex);
     // entity types: owners of entity fields, and what entity edges hold (`helicopterBase`)
     let entity_types: BTreeSet<&str> =
         fields.iter().filter(|f| f.entity).map(|f| owner(&f.key)).chain(fields.iter().filter(|f| f.edge && f.item.is_none()).map(|f| f.ty.as_str())).collect();
@@ -157,13 +142,23 @@ fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
         }
         if parts.contains(&type_name(ty)) || entity_types.contains(ty) {
             k.state.insert(name.to_owned());
-        } else if let Some((_, path)) = HELD.iter().find(|h| h.0 == ty) {
+            if let Some(f) = p.written.iter().find(|f| f.key == *w && f.edge && f.item.is_none()) {
+                k.graph.insert(format!("{name}{}", ref_suffix(&f.ty)));
+            }
+        } else if let Some((_, path)) = held.iter().find(|h| h.0 == ty) {
             k.state.insert(format!("{path}.{name}"));
+        }
+    }
+    for g in fields.iter().filter(|g| !g.is_static && g.simple && !g.edge && !Excludes::any(&ex.state, &g.key)) {
+        if let Some((_, path)) = held.iter().find(|h| h.0 == owner(&g.key)) {
+            k.state.insert(format!("{path}.{}", g.name));
         }
     }
     for f in &fields {
         if f.is_static {
-            if f.simple && f.item.is_none() {
+            if f.edge && f.item.is_some() {
+                k.roots.insert(dotted(&f.key));
+            } else if f.simple && f.item.is_none() {
                 k.statics.insert(dotted(&f.key));
             }
             continue;
@@ -224,7 +219,7 @@ fn probe(fn_name: &str, k: &Keys, cap: u32) -> String {
     // the save keeps Euler angles only; the harness holds the real quaternion (vector/scope.rs)
     let mut state = k.state.clone();
     state.insert("transform.rotation".to_owned());
-    for (name, items) in [("state", &state), ("graph", &k.graph), ("statics", &k.statics)] {
+    for (name, items) in [("state", &state), ("graph", &k.graph), ("statics", &k.statics), ("roots", &k.roots)] {
         if !items.is_empty() {
             _ = writeln!(s, "{name} = {}", list(items));
         }

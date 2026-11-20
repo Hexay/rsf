@@ -23,7 +23,7 @@ namespace Rsf.Tap
             if (t.IsByRef) t = t.GetElementType();
             return t.IsPrimitive || t.IsEnum || t == typeof(string) || t == typeof(Vector3) || t == typeof(Quaternion)
                 || t == typeof(Vector2) || t == typeof(BaseEntity.RPCMessage) || typeof(BaseNetworkable).IsAssignableFrom(t)
-                || typeof(IAIPathNode).IsAssignableFrom(t) || t == typeof(Rust.Ai.AStarNode);
+                || typeof(IAIPathNode).IsAssignableFrom(t) || t == typeof(Rust.Ai.AStarNode) || t == typeof(SamSite.ISamSiteTarget);
         }
 
         /// A parameter type `args` records: IsSimple, plus hit colliders and bone transforms (not fields).

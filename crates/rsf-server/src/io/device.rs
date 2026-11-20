@@ -23,7 +23,7 @@ fn in_call(world: &World, e: Entity) -> bool {
 
 /// port: SamSite.LoadAmmo — the first `ammoType` stack with ammo in the inventory.
 #[crate::probe::hit]
-fn sam_ammo(world: &World, e: Entity) -> Option<i32> {
+pub fn sam_ammo(world: &World, e: Entity) -> Option<i32> {
     let name = ctx::prefab(world, e)?.io.as_ref()?.get("ammoType")?.as_str()?.strip_prefix("item:")?.to_owned();
     let itemid = world.resource::<crate::truth::ItemDefinitions>().by_name(&name)?.itemid;
     let inv = world.get::<LootInventory>(e)?;
@@ -55,8 +55,7 @@ pub fn poll(world: &mut World) {
         match m {
             Mirror::Fuel(a) => fuel::set_fuel(io, id, a),
             Mirror::Parent(on) => cable::set_furnace_parent(io, id, on),
-            // no SAM targeting is ported: never a target
-            Mirror::Ammo(a) => sam::set_state(io, id, false, a),
+            Mirror::Ammo(a) => sam::set_ammo(io, id, a),
             Mirror::Call(on) => media::set_in_call(io, id, on),
         }
     }

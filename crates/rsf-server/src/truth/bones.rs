@@ -60,18 +60,61 @@ pub fn parse(v: &Value) -> Bones {
     Bones(out)
 }
 
+/// One model transform as dumped (no redirect): its rest pose in root space, its local pose and
+/// transform parent (bones.json dumps before them have neither).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Node {
+    pub root: Pose,
+    pub local: Option<Pose>,
+    pub scale: Vec3,
+    pub parent: Option<String>,
+}
+
+/// A model's [`Node`]s by transform name (a name's first).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Tree(pub HashMap<String, Node>);
+
+/// Prefab id → its [`Tree`].
+#[derive(Resource, Debug, Default)]
+pub struct BoneTree(pub HashMap<u32, Tree>);
+
+pub fn parse_tree(v: &Value) -> BoneTree {
+    let mut out = HashMap::new();
+    for rec in v.as_array().into_iter().flatten() {
+        let Some(id) = rec.get("prefabID").and_then(Value::as_u64) else { continue };
+        let mut t = HashMap::new();
+        for b in rec.get("bones").and_then(Value::as_array).into_iter().flatten() {
+            let (Some(name), Some(root)) = (b.get("name").and_then(Value::as_str), pose(b)) else { continue };
+            let local = b.get("local").and_then(pose);
+            let f = |k: &str| b.get("local")?.get("scale")?.get(k)?.as_f64().map(|x| x as f32);
+            let scale = f("x").zip(f("y")).zip(f("z")).map_or(Vec3::ONE, |((x, y), z)| v3(x, y, z));
+            let parent = b.get("parent").and_then(Value::as_str).map(str::to_owned);
+            t.entry(name.to_owned()).or_insert(Node { root, local, scale, parent });
+        }
+        out.insert(id as u32, Tree(t));
+    }
+    BoneTree(out)
+}
+
+/// [`get`]'s [`BoneTree`].
+pub fn tree(world: &mut World) -> &BoneTree {
+    get(world);
+    world.get_resource_or_init::<BoneTree>().into_inner()
+}
+
 /// `<rsf.truth>/bones.json`, read once on first use (absent: no bones, a bone is the root).
 pub fn get(world: &mut World) -> &Bones {
     if world.get_resource::<Bones>().is_none() {
         let path = world.resource::<crate::config::ServerConfig>().truth.join("bones.json");
-        let bones = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
-            Ok(v) => parse(&v),
+        let (bones, tree) = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
+            Ok(v) => (parse(&v), parse_tree(&v)),
             Err(e) => {
                 tracing::warn!("bones: {}: {e} — SetParent onto a bone uses the parent's root", path.display());
-                Bones::default()
+                (Bones::default(), BoneTree::default())
             }
         };
         world.insert_resource(bones);
+        world.insert_resource(tree);
     }
     world.resource::<Bones>()
 }
