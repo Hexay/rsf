@@ -259,8 +259,6 @@ absent = [
     "rpc server_finishediting extra effect fleshbloodimpact @ spraylinedecal: player hurt: # type # health #.# [player #]",
     "rpc serversetfireworkdesign extra effect fleshbloodimpact @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc sv_requestraise missing rpc setinheritedvelocity @ siegetower.entity: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand extra rpc client_domugshot @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc setstrobe missing update @ strobelight: -",
     "rpc setstrobespeed missing update @ strobelight: -",
     "rpc setwantson missing update @ spookyspeaker: bite # → #: target not spawned",
@@ -272,6 +270,8 @@ absent = [
     "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
     "rpc trylock missing effect lock.code.lock @ lock.code.a.pilot: -",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code.a.pilot: -",
+    "ConsoleCommand extra rpc client_domugshot @ -: Door.DoSimpleUpgrade: IsVisible(#.#)",
+    "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: Door.DoSimpleUpgrade: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
@@ -280,8 +280,8 @@ causes = [
     "ConsoleCommand extra position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
+    "ConsoleCommand extra rpc client_domugshot @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand extra rpc client_domugshot @ -: Door.DoSimpleUpgrade: IsVisible(#.#)",
     "ConsoleCommand extra rpc client_domugshot @ -: Workbench.RPC_OpenRecycleBin: no recycle bin upgrade",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -403,7 +403,7 @@ causes = [
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: Door.DoSimpleUpgrade: IsVisible(#.#)",
+    "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_stopnote extra rpc client_domugshot @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc setshellfuselength missing update @ mortarpattern: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc setwantson missing rpc updateditemcontainer @ spookyspeaker: -",
@@ -432,4 +432,5 @@ accepted = [
     "fix-ai5: rsf.ai.live now also drives the 20 animals spawned inside the window (puppet::release), which wander unlike vanilla's (no gen2_state in this capture) — let through: differ 192>188 — let through: differ 192>188",
     "prefab-inactive hurt triggers (siege tower front/rear, horse front) off: probed repro-gf7 r1, extra player hurts gone; differ better, one draw-shifted cause back each — let through: cause back: ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]; cause back: ConsoleCommand extra destroy weaponrack_single1.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]; cause back: ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]; cause back: rpc rpc_openloot extra rpc updateditemcontainer @ snowmachine: -; cause back: rpc sv_requestraise missing rpc setinheritedvelocity @ siegetower.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]; cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: MoveItem: no container #; cause back: rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: bite # → #: target not spawned; cause back: rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ spookyspeaker: -; cause back: rpc sv_requestfile missing effect decal_bullet_flesh_exit_01 @ wallpaper.tool.entity: -",
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 170>168; cause back: rpc dodemolish missing rpc client_recievelocalrelationships @ boatbuildingstation.deployed: DoDemolish rejected: CanDemolish",
+    "door 1645 (door.hinged.industrial_a_c) shut leaf now vanilla-exact (posed Closed chain = vanilla runtime f32 bits 443238ea 40c2b4c2 c4228b33 / bdf53db8 bbff1e4a 3f7e2668 ba762f78; truth doorsettle); ours' Door.DoSimpleUpgrade IsVisible(3.0) passes on those bits at t~35.537, so the extra client_domugshot's cause falls to the scrap-heli NoClip line — let through: cause back: ConsoleCommand extra rpc client_domugshot @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]; cause back: rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]

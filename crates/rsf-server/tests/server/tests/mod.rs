@@ -48,6 +48,7 @@ mod damage_fixture;
 mod damage_structure;
 mod drop_loot;
 mod death_marker;
+mod elevator_static;
 mod decay;
 mod director;
 mod disconnect;
