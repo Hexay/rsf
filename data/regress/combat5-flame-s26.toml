@@ -23,7 +23,7 @@ console = false
 "window.sav" = "198c1c2ad8880a4ac0c7d622e612def9b841484295caeeddb9f8552b5c9bffb9"
 
 [expect]
-max_differ = 41
+max_differ = 42
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -152,6 +152,7 @@ causes = [
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
     "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantspush extra destroy chicken @ 2module_fuel_tank: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_j.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addsavednumber extra destroy batteringram.head @ mobilephone.weapon: -",
     "rpc server_cancelreload missing update @ catapult.entity: siege RPC: attribute guard",
@@ -165,4 +166,5 @@ accepted = [
     "found-condition roll, pins unchanged, later unpinned draws shift [fix-turret2] — let through: state≠ 362>359",
     "vanilla kick RPC_WantsMount, probe seq 1886623 user …000 [fix-vehicles34b-pin] — let through: kicked 1>0",
     "kicked 1->2 is vanilla's own in-window kick (hunt-7/s26 vanilla.log: rsfbot0 kicked: RPC Error in Server_RemoveSavedNumber); ours kicks with the same reason [fix-plugins43-pin] — let through: kicked 2>1",
+    "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 42>41",
 ]

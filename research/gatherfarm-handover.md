@@ -121,8 +121,18 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
     A and C were one replay-side cause: vanilla's snapshotless `GroupChange`s (to no viewer too)
     were not pinned and a switch's `EntityDestroy` was pinned as a leave (Limbo hide → D0 to all).
     Fix: `regroups` ([{t, group}], tools/replay `regroups.rs`) on animals and NPCs, replayed by
-    `animal::puppet` `regroup`. Timed (own frame deadline); untimed tried: ai12-hunt +1,
-    social2 +1. proj2 30→25, hackcrate 46→43.
+    `animal::puppet` `regroup`, untimed (ac8db059: a regroup deadline split frames, ballista-r10
+    probes 972→1106). Batch 101 failed 22 on the timed version: every changed row is an animal/NPC
+    destroy (randdiff mutate-r4 identical); 11 rows fixed, 10 exposed where ours' viewer
+    subscription is out of phase at the switch (accepted with rows, scratch gf30/switchviewers.py
+    `<tap> <run dir>` lists them).
+  - subscription pass tie (a2a5b174): BasePlayer.UpdateSubscriptions gates on realtime mid-frame;
+    8-vs-9-update tie pinned from vanilla's GroupEnter/Leave frames (`subscription_passes_by_user`).
+    TODO: prefer ClockTap `subs` (fix-clocktap2 captures, every pass incl. empty ones).
+  - next: the exposed viewers' pass phase is off ~1.1 s, not a tie (mutate-r4 conn 2 leaves cell
+    …869 at 69.52 vs 68.39; deepsea conn 1 subscribes ~4 s late; combat4/netgroup conns lead
+    ~0.2 s). Check the per-player timer start, join time, first pass after spawn; a fresh capture
+    with `subs` (merge master, `grep -c drts rand.jsonl` > 0) shows vanilla's passes directly.
   - deaths2-npchits-s9 cause back (#99 missing destroy junkpile scientist 29057 + kit): vanilla
     viewer …7590 GroupLeaves cell 272532748 at 94.30, before the switch at 94.46; ours' conn 2
     leaves at 95.30 (1.0 s late), so the replayed switch finds it subscribed. The old leave pin
@@ -135,7 +145,7 @@ gatherfarm30 (fix-gatherfarm30 = fix-gatherfarm29 + master 9fd77b04). No vanilla
     spawn; #115 99.1 s missing ballistagun.static destroy; #67/#108 missing hammerhead bolt
     effect. proj2: DoPlace rejected rows (report "rpc doplace … extra destroy stag", "missing spawn
     homing_missile_launcher").
-  - next: deaths2 conn 2 GroupLeave lag; proj2/hackcrate re-rank after regroups.
+  - deaths2 conn 2 lag: fixed by the pass tie pin (deaths2 18→12).
   - batch 77: combat3-metabolism-s2 +3 = flip's restored balloon velocity residual (pinned-track
     jitter); `balloon_ground.rs` save_velocity zeroes under PhysX sleep (½|v|² < 0.01); vanilla
     end save has no velocity, pose within 0.7 mm. social2-poi-s38 +1 = horse 11755 now mapped

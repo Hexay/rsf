@@ -21,11 +21,11 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 47
+max_differ = 48
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 282
+max_state_diffs = 278
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
@@ -218,6 +218,7 @@ causes = [
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc clentitythrow missing destroy junkpile_a @ spear_wooden.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: -",
+    'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc doplace missing destroy crate_normal_2 @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc doplace missing destroy junkpile_water_b @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc itemcmd extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
@@ -246,4 +247,5 @@ accepted = [
     "conn 1 #42 missing spawn player is the replay's 12 m label rule: vanilla's tap sends the teleported player's EntityPosition before the frame's Entities (30.9959 < 30.9963), ours at frame end; hidden while ours killed u0 at the teleport (30.997 vs vanilla 31.070, now 31.046) [fix-vehicles39s-pin] — let through: cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: state≠ 294>291",
     "subscription-budget reshuffle from vanilla-grounded NPC group membership (see commit) — let through: differ 48>47",
+    "the bear's destroy (both sides) one frame later as the untimed regroup rides the next frame, across action #38's start — let through: differ 48>47",
 ]
