@@ -48,6 +48,8 @@ pub(super) struct RawPart {
     /// `ColliderLibrary::reroot_level`: the chain length down to the first `BaseEntity`
     /// GameObject below the root, 0 for none.
     pub entity: u8,
+    /// Under a `Door`'s closed collider root (1) or busy one (2); 0 elsewhere.
+    pub door: u8,
 }
 
 #[derive(Clone, Debug, PartialEq)]

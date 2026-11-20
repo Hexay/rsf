@@ -85,6 +85,7 @@ impl Sources<'_> {
                 material,
                 destroyers: Vec::new(),
                 entity: 0,
+                door: 0,
             });
             out.1.push(name);
         }
