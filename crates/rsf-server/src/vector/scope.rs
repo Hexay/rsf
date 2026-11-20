@@ -34,6 +34,8 @@ struct Before {
     skew: Option<f32>,
     start: Option<StartFrame>,
     shared: bool,
+    /// Per-site streams (`rand::SimStreams`): an unpinned draw must not see an earlier vector's.
+    streams: Option<crate::rand::SimStreams>,
     /// Convars the vector set, with their bench values.
     undo: Vec<(String, String)>,
 }
@@ -53,6 +55,7 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         skew: world.get_resource::<RealTimeSkew>().map(|s| s.0),
         start: world.get_resource::<StartFrame>().copied(),
         shared: world.contains_resource::<Shared>(),
+        streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
         undo: Vec::new(),
     };
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| build_call_observe(world, v, call, &cfg, &mut before)));
@@ -85,7 +88,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     build_nodes(world, v)?;
     for n in &v.pre.nodes {
         // a non-entity `this` (a work queue) with nothing recorded: nothing to build
-        if n.id.is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
+        if n.id.is_none() && n.part().is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
             continue;
         }
         // a located component's fields are its host's under the member path; a plain-class `this`
@@ -99,8 +102,8 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         let e = e.ok_or_else(|| format!("node {} not built", n.ty))?;
         for (k, val) in &n.v {
             let path = at.map_or_else(|| k.clone(), |at| format!("{at}.{k}"));
-            // a part's pose is its host's unless ours models it (`myAI.transform.rotation`)
-            let spawned = SPAWN_KEYS.contains(&k.as_str()) && (at.is_none() || !fields::has(world, e, &path));
+            // the build answers a pose key unless ours models it with a setter (the heli's rotation)
+            let spawned = SPAWN_KEYS.contains(&k.as_str()) && !fields::settable(world, e, &path);
             if !val.is_null() && !spawned && !cfg.excludes.field_excluded(k) {
                 fields::set(world, e, &path, val).map_err(|why| format!("pre {}.{k}: {why}", n.ty))?;
             }
@@ -115,6 +118,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     let tracer = super::callees::install(world, cfg.probed)?;
     let ret = {
         let _scope = crate::probe::scope(world);
+        let _host = crate::probe::host_scope(v.ent);
         call(world, v)?
     };
     let calls = tracer.calls(world);
@@ -143,6 +147,7 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
     for n in v.pre.nodes.iter().filter(|n| n.save.is_some()) {
         hold_rotation(world, n);
     }
+    records.iter().for_each(|r| hold_no_group(world, r));
     for n in v.pre.nodes.iter().filter(|n| n.save.is_none()) {
         let Some(id) = n.id else { continue };
         if entity(world, id).is_some() {
@@ -170,6 +175,15 @@ fn hold_rotation(world: &mut World, n: &rsf_vectors::format::Node) {
     if let Some(euler) = world.get::<crate::entity::Transform>(e).map(|t| t.rotation) {
         world.entity_mut(e).insert(crate::entity::bounds::StoredRotation { q, euler });
     }
+}
+
+/// A save without a group was taken mid-spawn (inside ServerInit, before UpdateNetworkGroup); the
+/// restore's ServerInit joined one, so the node leaves it again.
+fn hold_no_group(world: &mut World, r: &ProtoEntity) {
+    let Some(id) = r.base_networkable.as_ref().filter(|b| b.group == 0).map(|b| b.uid.0) else { return };
+    let Some(e) = entity(world, id) else { return };
+    let Some(g) = world.get_mut::<Networkable>(e).and_then(|mut n| n.group.take()) else { return };
+    world.resource_mut::<crate::entity::groups::Groups>().leave(g, NetId(id));
 }
 
 fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes) -> Observed {
@@ -224,6 +238,10 @@ fn restore(world: &mut World, before: Before) {
     if !before.shared {
         world.remove_resource::<Shared>();
     }
+    match before.streams {
+        Some(s) => world.insert_resource(s),
+        None => _ = world.remove_resource::<crate::rand::SimStreams>(),
+    }
     world.remove_resource::<crate::probe::trace::Trace>();
     match before.skew {
         Some(s) => world.insert_resource(RealTimeSkew(s)),
@@ -238,6 +256,9 @@ fn restore(world: &mut World, before: Before) {
     let handler = world.get_resource::<FallbackErrorHandler>().copied();
     world.insert_resource(FallbackErrorHandler(bevy_ecs::error::ignore));
     for e in new {
+        if world.get_entity(e).is_ok() {
+            crate::entity::colliders::remove_colliders(world, e);
+        }
         if let Some(n) = world.get::<Networkable>(e).cloned() {
             world.resource_mut::<NetIndex>().0.remove(&n.id);
             if let Some(g) = n.group {

@@ -44,8 +44,9 @@ fn static_(path: &str) -> Option<&'static Static> {
     MAP.get_or_init(|| inventory::iter::<Static>().map(|s| (s.path, s)).collect()).get(path).copied()
 }
 
-pub fn has(world: &World, e: Entity, path: &str) -> bool {
-    field(world, e, path).is_some()
+/// Whether ours models `path` on `e` with a setter.
+pub fn settable(world: &World, e: Entity, path: &str) -> bool {
+    field(world, e, path).is_some_and(|f| f.set.is_some() && (f.read)(world, e).is_some())
 }
 
 pub fn read(world: &World, e: Entity, path: &str) -> Option<Value> {

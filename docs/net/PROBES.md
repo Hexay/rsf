@@ -256,6 +256,11 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `data/vectors/server/<system>/`; filter `RSF_VECTORS=<T.M>`, `RSF_VECTORS_SHUFFLE=<seed>` (order
   leak check). Pre nodes load from their `save` like a live server's save (`SpawnPins::live_save`,
   awake players), invokers come from `#[hit]`/`#[port]`; post is compared as save-proto leaves.
+  A component `this` records its host's net id: the part type implements `probe::ProbeHost`, its
+  lender sets `probe::host_scope` (`with_heli`, the bench); an instance method without a part param
+  takes `#[hit(host = true)]`. The bench keeps the static colliders (each vector's entities drop
+  theirs); a saved node without a group (taken mid-ServerInit) leaves the one its restore joined; a
+  pose key (`transform.rotation`) is set when ours models it with a setter, else the build answers it.
   Needs out/truth/26139947 and the m2 map, else every vector skips. `known.txt` (`<fn> <src> #
   why`) lists explained fails: reported KNOWN, test green, still fails for `porttags select
   --vectors` (REPLAY.md § Selective gate); the test says when one passes again. Excludes:

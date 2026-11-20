@@ -72,7 +72,7 @@ pub fn over_monument(world: &World, m: PVec3, extra: f32) -> PVec3 {
 }
 
 /// port: PatrolHelicopterAI.GetRandomMapPosition
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 fn random_map_position(world: &mut World) -> PVec3 {
     let x = world_size(world);
     let [rx, _, rz] = crate::rand::vector3_range(world, MAP_POSITION, -0.7, 0.7);
@@ -142,7 +142,7 @@ pub fn random_patrol_destination(world: &mut World, h: &mut PatrolHeli) -> PVec3
 
 /// port: PatrolHelicopterAI.GetAppropriatePosition — a 5 m sphere down from 100 m above onto
 /// terrain/world/construction/water, then a random height.
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 pub fn appropriate_position(world: &mut World, mut origin: PVec3, min_height: f32, max_height: f32) -> PVec3 {
     let mask = bit(layer::TERRAIN) | bit(layer::WORLD) | bit(layer::CONSTRUCTION) | bit(layer::WATER);
     let hit = world.get_resource::<crate::physics::Physics>().and_then(|ph| {
@@ -157,7 +157,7 @@ pub fn appropriate_position(world: &mut World, mut origin: PVec3, min_height: f3
 }
 
 /// port: PatrolHelicopterAI.GetRandomOffset — a flat random direction, `min..max` out.
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 pub fn random_offset(world: &mut World, origin: PVec3, min_range: f32, max_range: f32, min_h: f32, max_h: f32) -> PVec3 {
     let [x, _, z] = crate::rand::on_unit_sphere(world, OFFSET);
     let dir = unity::normalized_v(v3(x, 0.0, z));

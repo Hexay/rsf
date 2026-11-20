@@ -40,9 +40,12 @@ fn dt(world: &World) -> f32 {
     world.resource::<crate::sim::SimTime>().delta
 }
 
-/// The heli's pose into its transform (rotation as Unity stores it), marked for the position tick.
+/// The heli's pose into its transform, marked for the position tick. `h.rot` is already the stored
+/// quaternion (`set_rotation`); storing again is not idempotent (ulps in `rot`). An unchanged
+/// rotation keeps its Euler angles (a restored save's are vanilla's `eulerAngles`).
 pub fn write_pose(world: &mut World, e: Entity, h: &PatrolHeli) {
-    let stored = StoredRotation::new(h.rot);
+    let held = world.get::<Transform>(e).map(|t| t.rotation).filter(|_| crate::entity::bounds::rotation_of(world, e) == h.rot);
+    let stored = StoredRotation { q: h.rot, euler: held.unwrap_or_else(|| unity::euler_angles(h.rot).into()) };
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = h.pos.into();
         tf.rotation = stored.euler;
@@ -56,7 +59,7 @@ pub fn write_pose(world: &mut World, e: Entity, h: &PatrolHeli) {
 pub use super::parent::{set_position, set_rotation};
 
 /// port: PatrolHelicopterAI.GetThrottleForDistance
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 pub fn throttle_for_distance(dist_to_target: f32) -> f32 {
     let d = dist_to_target;
     if d >= 75.0 {
