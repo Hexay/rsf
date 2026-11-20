@@ -31,10 +31,10 @@ console = false
 "window.sav" = "25bb45529a7eb49fdbe597abfa9ff4290df7f671e688d6dcd1217a75a9496947"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 81
-absent = []
-causes = ["rpc playerattack extra rpc signalfromserverex @ landmine: -"]
+absent = ["rpc playerattack extra rpc signalfromserverex @ landmine: -"]
+causes = []

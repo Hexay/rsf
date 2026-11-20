@@ -51,7 +51,8 @@ pub fn random_point_offshore(world: &mut World) -> PVec3 {
     }
 }
 
-/// port: TransformUtil.GetGroundInfo(Vector3, out RaycastHit, float, LayerMask) — the hit point.
+/// port: TransformUtil.GetGroundInfo(Vector3,RaycastHit&,Single,LayerMask,Transform) — the hit
+/// point; no `ignoreTransform`.
 #[crate::probe::hit]
 pub fn ground_hit(world: &World, mut start: PVec3, range: f32, mask: i32) -> Option<PVec3> {
     start.y += 0.25;

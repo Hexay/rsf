@@ -32,7 +32,7 @@ pub fn ours_block(w: &World, tags: &BTreeMap<String, Entity>) -> Block {
             v.extend([bits(eyes.x), bits(eyes.y), bits(eyes.z)]);
         }
         out.insert(key("ent"), v);
-        if let Some(b) = crate::autoturret::brain(w, e).filter(|b| b.player) {
+        if let Some(b) = crate::autoturret::brain(w, e) {
             let target = b.target.and_then(|t| w.get::<Networkable>(t)).map_or(0, |n| n.id.0);
             let mag = crate::autoturret::weapon::gun(w, b).map_or(-1, |g| g.2.contents);
             let total = crate::autoturret::weapon::total_ammo(w, e);

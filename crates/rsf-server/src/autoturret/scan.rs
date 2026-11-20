@@ -1,16 +1,19 @@
-//! A player turret's targeting: `TargetScan` (its scan-list job), `SetTarget`, `OnAttacked`;
-//! `ObjectVisible`, `AimOffset` and the trigger contents are shared with the sentries
-//! (`clocks::sentry::scan`). `targetVisible` and `authDirty` live on the rsf-io node.
+//! A turret's targeting: `TargetScan` (its scan-list job), `SetTarget`, `OnAttacked`, with
+//! `NPCAutoTurret`'s overrides for the live sentries (`!Brain::player`; on replays they are
+//! `clocks::sentry`'s). `ObjectVisible`, `AimOffset` and the trigger contents are shared with
+//! `clocks::sentry::scan`. A player turret's `targetVisible` and `authDirty` live on its rsf-io
+//! node; a sentry has none, so they live on the brain.
 
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
 
 use super::{Brain, aim, realtime};
+use crate::clocks::sentry::geom;
 use crate::clocks::sentry::scan::{SCAN_TIMER, alive, base_player, object_visible_from, should_target, trigger_contents};
 use crate::combat::hit::HitInfo;
 use crate::deployable::ctx;
 use crate::entity::bounds::position;
-use crate::entity::player::Player;
+use crate::entity::player::{Player, flags};
 use crate::io::{IoState, node_id, with_io};
 use crate::math::unity;
 
@@ -25,20 +28,41 @@ fn node<R>(world: &World, e: Entity, f: impl FnOnce(&rsf_io::kind::Turret) -> R)
     }
 }
 
-/// A plain field write on the node (no IO update follows).
-fn node_mut(world: &mut World, e: Entity, f: impl FnOnce(&mut rsf_io::kind::Turret)) {
-    let Some(id) = node_id(world, e) else { return };
-    if let Some(Kind::AutoTurret(t)) = world.resource_mut::<IoState>().io.nodes.get_mut(&id).map(|n| &mut n.kind) {
-        f(t);
+/// A plain field write on the node (no IO update follows); `false`: no turret node.
+fn node_mut(world: &mut World, e: Entity, f: impl FnOnce(&mut rsf_io::kind::Turret)) -> bool {
+    let Some(id) = node_id(world, e) else { return false };
+    match world.resource_mut::<IoState>().io.nodes.get_mut(&id).map(|n| &mut n.kind) {
+        Some(Kind::AutoTurret(t)) => {
+            f(t);
+            true
+        }
+        _ => false,
     }
 }
 
-pub fn target_visible(world: &World, e: Entity) -> bool {
-    node(world, e, |t| t.target_visible).unwrap_or(false)
+pub fn target_visible(world: &World, e: Entity, b: &Brain) -> bool {
+    node(world, e, |t| t.target_visible).unwrap_or(b.target_visible)
 }
 
-pub fn set_target_visible(world: &mut World, e: Entity, v: bool) {
-    node_mut(world, e, |t| t.target_visible = v);
+pub fn set_target_visible(world: &mut World, e: Entity, b: &mut Brain, v: bool) {
+    if !node_mut(world, e, |t| t.target_visible = v) {
+        b.target_visible = v;
+    }
+}
+
+fn auth_dirty(world: &World, e: Entity, b: &Brain) -> bool {
+    node(world, e, |t| t.auth_dirty).unwrap_or(b.auth_dirty)
+}
+
+fn set_auth_dirty(world: &mut World, e: Entity, b: &mut Brain, v: bool) {
+    if !node_mut(world, e, |t| t.auth_dirty = v) {
+        b.auth_dirty = v;
+    }
+}
+
+/// `sightRange`: the sentry prefab's, else the player turret's.
+pub fn sight_range(world: &World, e: Entity) -> f32 {
+    geom::rig(world, e).map_or(SIGHT_RANGE, |r| r.sight_range)
 }
 
 /// port: AutoTurret.IsOnline (`IsOn`)
@@ -47,8 +71,10 @@ pub fn is_online(world: &World, e: Entity) -> bool {
     ctx::flags(world, e) & rsf_io::graph::ON != 0
 }
 
-fn has_interference(world: &World, e: Entity) -> bool {
-    ctx::flags(world, e) & rsf_io::graph::ON_FIRE != 0
+/// port: AutoTurret.HasInterference (`ShouldApplyInterference`: false on `NPCAutoTurret`)
+#[crate::probe::hit]
+pub fn has_interference(world: &World, e: Entity) -> bool {
+    !ctx::is(world, e, "NPCAutoTurret") && ctx::flags(world, e) & rsf_io::graph::ON_FIRE != 0
 }
 
 fn peacekeeper(world: &World, e: Entity) -> bool {
@@ -73,7 +99,7 @@ fn sync(world: &World, e: Entity, b: &mut Brain) {
 /// port: AutoTurret.SetTarget
 #[crate::probe::hit]
 pub fn set_target(world: &mut World, e: Entity, b: &mut Brain, new: Option<Entity>) {
-    let _p = crate::probe::call(world, "AutoTurret.SetTarget", |w| super::probe_sites::set_target(w, e, Some(b.aim_dir), b.target, new, target_visible(w, e)));
+    let _p = crate::probe::call(world, "AutoTurret.SetTarget", |w| super::probe_sites::set_target(w, e, Some(b.aim_dir), b.target, new, target_visible(w, e, b)));
     if crate::plugins::action_hooks::turret_target(world, e, new) {
         return;
     }
@@ -81,8 +107,20 @@ pub fn set_target(world: &mut World, e: Entity, b: &mut Brain, new: Option<Entit
     if changed {
         b.next_shot += 0.1;
     }
-    if let Some(id) = node_id(world, e) {
-        with_io(world, |io| rsf_io::turret::set_target(io, id, new.is_some(), changed));
+    match node_id(world, e).filter(|_| node(world, e, |_| ()).is_some()) {
+        Some(id) => with_io(world, |io| rsf_io::turret::set_target(io, id, new.is_some(), changed)),
+        // a sentry: no IO node, the same steps on the brain
+        None => {
+            if changed {
+                let path = if new.is_none() { crate::clocks::sentry::scan::TARGET_LOST } else { crate::clocks::sentry::scan::TARGET_ACQUIRED };
+                let at = position(world, e).unwrap_or_default();
+                crate::combat::effects::run_at(world, path, at, rsf_physics::Vec3::UP, 0);
+                b.auth_dirty = true;
+            }
+            if new.is_none() {
+                b.target_visible = false;
+            }
+        }
     }
     b.target = new;
     match new {
@@ -104,16 +142,20 @@ pub fn object_visible(world: &mut World, e: Entity, b: &mut Brain, obj: Entity) 
     if let Some(answer) = crate::plugins::interact_hooks::answer(world, rsf_plugins::Hook::CanBeTargeted, obj, e) {
         return answer;
     }
-    let seen = object_visible_from(world, e, aim::eye(world, e), SIGHT_RANGE, obj);
+    let seen = object_visible_from(world, e, aim::eye_of(world, e, b), sight_range(world, e), obj);
     if let Some(i) = seen {
         b.peek = i;
     }
     seen.is_some()
 }
 
-/// port: AutoTurret.IsEntityHostile — no pets.
+/// port: AutoTurret.IsEntityHostile — no pets. A sentry: `NPCAutoTurret.IsEntityHostile`.
 #[crate::probe::hit]
-fn is_entity_hostile(world: &World, t: Entity) -> bool {
+fn is_entity_hostile(world: &World, b: &Brain, t: Entity) -> bool {
+    if !b.player {
+        let asleep = world.get::<Player>(t).filter(|p| p.has(flags::SLEEPING)).map(|_| crate::entity::sleep_time::seconds_sleeping(world, t));
+        return crate::clocks::sentry::scan::is_entity_hostile(world, t, asleep);
+    }
     crate::npc::is_scarecrow(world, t) || crate::combat::state::is_hostile(world, t)
 }
 
@@ -124,33 +166,35 @@ fn authed(world: &World, e: Entity, t: Entity) -> bool {
     user.is_some_and(|u| crate::io::turret::is_authed(world, e, u))
 }
 
-/// port: AutoTurret.InFiringArc
+/// port: AutoTurret.InFiringArc (`NPCAutoTurret`: always)
 #[crate::probe::hit]
 fn in_firing_arc(world: &World, e: Entity, b: &Brain, t: Entity) -> bool {
-    aim::angle_to(world, e, b, crate::clocks::sentry::scan::aim_offset(world, t)).abs() <= 90.0
+    !b.player || aim::angle_to(world, e, b, crate::clocks::sentry::scan::aim_offset(world, t)).abs() <= 90.0
 }
 
-/// port: AutoTurret.TargetScan — `Sentry.targetall` off; no remote control.
+/// The target is dead, unseen and undamaged 3 s, out of range or (peacekeeper) not hostile.
+fn lost(world: &World, e: Entity, b: &Brain, t: Entity, now: f64) -> bool {
+    !alive(world, t)
+        || (now - b.last_seen > 3.0 && now - b.last_damage > 3.0)
+        || unity::magnitude(position(world, e).unwrap_or_default() - position(world, t).unwrap_or_default()) > sight_range(world, e)
+        || (peacekeeper(world, e) && !is_entity_hostile(world, b, t))
+}
+
+/// port: AutoTurret.TargetScan — `Sentry.targetall` off. `OnEntityEnterTrigger`'s `authDirty`
+/// runs here, over the trigger's contents this frame.
 #[crate::probe::hit]
 pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
-    if !b.player {
-        return;
-    }
     sync(world, e, b);
     let now = realtime(world);
-    if let Some(t) = b.target {
-        let lost = !alive(world, t)
-            || (now - b.last_seen > 3.0 && now - b.last_damage > 3.0)
-            || unity::magnitude(position(world, e).unwrap_or_default() - position(world, t).unwrap_or_default()) > SIGHT_RANGE
-            || (peacekeeper(world, e) && !is_entity_hostile(world, t));
-        if lost {
-            set_target(world, e, b, None);
-        }
+    if let Some(t) = b.target
+        && lost(world, e, b, t, now)
+    {
+        set_target(world, e, b, None);
     }
-    let overlap: Vec<Entity> = trigger_contents(world, e, SIGHT_RANGE).into_iter().filter(|&t| world.get::<Player>(t).is_some() || world.get::<crate::combat::hurt::Combat>(t).is_some()).collect();
+    let overlap = trigger_contents(world, e, sight_range(world, e));
     let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &b.inside, &mut b.refused, overlap);
     if inside.iter().any(|&t| !b.inside.contains(&t) && base_player(world, t) && !authed(world, e, t)) {
-        node_mut(world, e, |t| t.auth_dirty = true);
+        set_auth_dirty(world, e, b, true);
     }
     b.inside = inside;
     if has_interference(world, e) {
@@ -159,21 +203,21 @@ pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
         }
         return;
     }
-    if has_target(world, b) || !is_online(world, e) || b.aim_dir == rsf_physics::Vec3::UP {
+    if has_target(world, b) || !is_online(world, e) || super::is_being_controlled(b) || b.aim_dir == rsf_physics::Vec3::UP {
         return;
     }
     let due = !b.inside.is_empty() && now - b.last_scan >= f64::from(SCAN_TIMER);
-    if !node(world, e, |t| t.auth_dirty).unwrap_or(false) && !due {
+    if !auth_dirty(world, e, b) && !due {
         return;
     }
-    node_mut(world, e, |t| t.auth_dirty = false);
+    set_auth_dirty(world, e, b, false);
     b.last_scan = now;
     let pk = peacekeeper(world, e);
     for t in b.inside.clone() {
-        if authed(world, e, t) {
+        if base_player(world, t) && (authed(world, e, t) || (!b.player && crate::clocks::sentry::scan::ignore(world, t))) {
             continue;
         }
-        if (!pk || is_entity_hostile(world, t)) && alive(world, t) && should_target(world, t) && in_firing_arc(world, e, b, t) && object_visible(world, e, b, t) {
+        if (!pk || is_entity_hostile(world, b, t)) && alive(world, t) && should_target(world, t) && in_firing_arc(world, e, b, t) && object_visible(world, e, b, t) {
             set_target(world, e, b, Some(t));
             break;
         }
@@ -186,13 +230,10 @@ pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
 /// port: AutoTurret.OnAttacked's retarget: not by a turret, SAM site, gun trap or authed player.
 #[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, b: &mut Brain, info: &HitInfo) {
-    if !b.player {
-        return;
-    }
     sync(world, e, b);
     let by = info.initiator.filter(|&i| world.get_entity(i).is_ok());
     let excluded = by.is_some_and(|i| ["AutoTurret", "SamSite", "GunTrap"].iter().any(|c| ctx::is(world, i, c)));
-    let open = (is_online(world, e) && !has_target(world, b)) || !target_visible(world, e);
+    let open = (is_online(world, e) && !has_target(world, b)) || !target_visible(world, e, b);
     if !open || excluded || by.is_some_and(|i| authed(world, e, i)) {
         return;
     }

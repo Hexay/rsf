@@ -18,6 +18,8 @@ pub fn right(b: &Bradley) -> PVec3 {
     rotate(b.rot, v3(1.0, 0.0, 0.0))
 }
 
+/// port: BradleyAPC.HasPath (a null `currentPath` is empty here)
+#[crate::probe::hit(vector = super::vector::has_path)]
 pub fn has_path(b: &Bradley) -> bool {
     !b.path.is_empty()
 }
@@ -187,7 +189,7 @@ fn is_at_final_destination(b: &Bradley) -> bool {
 pub fn update_movement_hunt(world: &mut World, b: &mut Bradley) {
     let Some(patrol) = b.patrol.clone() else { return };
     let Some(t) = b.targets.first().copied() else { return };
-    if world.get_entity(t.entity).is_err() {
+    if !super::targets::is_valid(world, &t) {
         return;
     }
     let now = time(world);

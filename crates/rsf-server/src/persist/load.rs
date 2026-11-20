@@ -21,11 +21,15 @@ use crate::truth::Prefabs;
 pub struct SavedRecord(pub Box<ProtoEntity>);
 
 /// Every entity `entity::saved` creates from a record: its disk-only fields and the record.
-pub fn on_spawned(world: &mut World, e: Entity, disk: &ProtoEntity) {
+pub fn on_spawned(world: &mut World, e: Entity, disk: &ProtoEntity, info: &crate::truth::PrefabInfo) {
     world
         .entity_mut(e)
         .insert((DiskOnly::of(disk), SavedRecord(Box::new(disk.clone()))));
     crate::livestock::load(world, e, disk);
+    crate::io::disk_fields::load(world, e, disk);
+    if info.is("OrientableLight") {
+        crate::deployable::electric::orientable_aim::load(world, e, disk);
+    }
 }
 
 /// The item containers a record carries (storage, a player's inventory, a corpse's).

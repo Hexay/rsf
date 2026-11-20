@@ -11,6 +11,7 @@ pub mod panel;
 pub mod pickup;
 mod place;
 pub mod refresh;
+mod refresh_vector;
 pub mod swap;
 pub mod unsaved_held;
 

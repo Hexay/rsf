@@ -30,6 +30,9 @@ fn connect(p: &mut ProtoSlot, s: &rsf_io::graph::Slot) {
 /// port: HBHFSensor.Save
 /// port: Sprinkler.Save
 /// port: ElectricGenerator.Save — `electricGenerator` on disk (puzzleReset: `persist::disk`)
+/// port: SeismicSensor.Save
+/// port: SlidingProgressDoor.Save
+/// port: WheelSwitch.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
@@ -111,6 +114,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     }
     if let Kind::Clock { .. } = &n.kind {
         msg.digital_clock = Some(Box::new(crate::deployable::electric::clock::save(world, e)));
+    }
+    if info.for_disk {
+        super::disk_fields::save(world, e, msg);
     }
     super::industrial::save(world, e, &n.kind, info.for_disk, msg);
     super::audio::save(world, e, id, msg);

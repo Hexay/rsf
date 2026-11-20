@@ -245,6 +245,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     }
     let Some(mut p) = world.get_mut::<Player>(e) else { return };
     p.set(flags::SLEEPING, false);
+    super::sleep_time::on_end_sleeping(world, e);
     super::server_fall::set_server_fall(world, e, false);
     world.entity_mut(e).insert(NetworkDirty);
     let repeat = end_sleeping_invokes(world, e);
