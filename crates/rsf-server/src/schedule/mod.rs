@@ -79,6 +79,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::metabolism::tod::update,
                 // FixedUpdate's trigger callbacks precede Update's messages (phase-terrainslice-s1)
                 crate::vehicle::hurt::frame,
+                crate::base::door_push::frame,
                 dispatch::on_network_message,
                 life_story::update.run_if(resource_exists::<StartFrame>),
                 // lockstep only: replays' player RefreshColliderSize draws share its stream
