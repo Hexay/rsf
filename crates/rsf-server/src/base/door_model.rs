@@ -103,7 +103,7 @@ impl DoorEnv for WorldEnv<'_> {
         let unchanged = d.has(flag) == on;
         // a new clip (Busy on while busy too) restarts the clock
         if flag == BUSY && (on || !unchanged) {
-            let len = if d.has(OPEN) { d.def.open_anim_length } else { d.def.close_anim_length };
+            let len = fields(w, e).map_or(0.0, |f| if d.has(OPEN) { f.open_clip } else { f.close_clip });
             let until = on.then(|| w.resource::<SimTime>().seconds() + len);
             if let Some(mut s) = w.get_mut::<DoorState>(e) {
                 s.busy_until = until;
@@ -240,8 +240,8 @@ fn all_or_nothing(world: &mut World, e: Entity) {
 }
 
 /// port: AnimatedBuildingBlock.OnAnimatorFinished → PutAnimatorToSleep — every frame: a finished
-/// animation clears `Busy` (SendNetworkUpdate). [inferred] the clip ends `open`/`closeAnimLength`
-/// after it starts (the server's animator events are the engine's).
+/// animation clears `Busy` (SendNetworkUpdate). `SendMessageToEntityOnAnimationFinish` fires once
+/// the state's normalizedTime reaches 1: its length is the measured clip (`truth::door_clips`).
 #[crate::probe::hit]
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
