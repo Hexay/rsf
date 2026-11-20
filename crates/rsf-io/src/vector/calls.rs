@@ -239,6 +239,8 @@ table! {
     "ItemBasedFlowRestrictor.TickDestroyPassthroughItem" => |io, t, a| gearbox::tick_destroy_passthrough_item(io, t?);
     "LiquidContainer.OnItemAddedOrRemoved" => |io, t, a| liquid::on_item_added_or_removed(io, t?, boolean(a, "added")?);
     "LiquidContainer.GetCurrentEnergy" => |io, t, a| liquid::get_current_energy(io, t?);
+    "LiquidContainer.HasLiquidItem" => |io, t, a| liquid::has_liquid_item(io, t?);
+    "LiquidContainer.GetLiquidCount" => |io, t, a| liquid::get_liquid_count(io, t?);
     "LiquidContainer.CalculateCurrentEnergy" => |io, t, a| liquid::calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "LiquidContainer.UpdateOutputs" => |io, t, a| liquid::update_outputs(io, t?);
     "LiquidContainer.OnCircuitChanged" => |io, t, a| liquid::on_circuit_changed(io, t?, boolean(a, "forceUpdate")?);
