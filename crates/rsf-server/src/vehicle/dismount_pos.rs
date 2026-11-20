@@ -212,9 +212,10 @@ pub fn has_valid_dismount_position(world: &mut World, seat: Entity) -> bool {
     all.into_iter().any(|p| valid_dismount_position(world, m, p))
 }
 
-/// port: BaseMountable.GetDismountPosition / BaseVehicle.GetDismountPosition — the first valid
+/// port: BaseMountable.GetDismountPosition — the first valid
 /// point, nearest the player's `TriggerPoint` first on a vehicle with `dismountStyle` Closest;
 /// PooltableMountable falls back to its mount anchor. `None`: no valid point.
+/// port: BaseVehicle.GetDismountPosition
 #[crate::probe::hit]
 pub fn get_dismount_position(world: &mut World, seat: Entity, player: Entity) -> Option<PVec3> {
     let m = points_owner(world, seat);

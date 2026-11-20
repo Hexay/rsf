@@ -20,8 +20,9 @@ pub struct SteamAuth {
 }
 
 impl SteamAuth {
-    /// port: SteamPlatform.StartSteamServer + SteamServer.Init — `version` is the network protocol.
+    /// port: SteamPlatform.StartSteamServer — `version` is the network protocol.
     /// Gotcha: sets the process environment, so call it before any other thread starts.
+    /// port: SteamServer.Init
     #[crate::probe::hit]
     pub fn init(bind: SocketAddr, version: &str) -> Result<Self, String> {
         ensure_steam_api_dll()?;

@@ -33,7 +33,8 @@ fn set(io: &mut Io, id: u64, flag: i32, on: bool) {
     io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(flag, on));
 }
 
-/// port: BaseDetector.OnObjects / OnEmpty with PressurePad's overrides (`ShouldTrigger` is true):
+/// port: BaseDetector.OnObjects with PressurePad's overrides (`ShouldTrigger` is true):
+/// port: BaseDetector.OnEmpty
 /// port: PressurePad.OnDetectorTriggered — port: PressurePad.OnDetectorReleased.
 pub fn on_contents(io: &mut Io, id: u64, has: bool) {
     let f = if has { "BaseDetector.OnObjects" } else { "BaseDetector.OnEmpty" };

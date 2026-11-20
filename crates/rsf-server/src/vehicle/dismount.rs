@@ -14,8 +14,9 @@ use crate::math::Vec3;
 use crate::net::Outbox;
 use crate::truth::StringPool;
 
-/// port: BaseMountable.RPC_WantsDismount + AttemptDismount — `HasValidDismountPosition` (ours; a
+/// port: BaseMountable.RPC_WantsDismount — `HasValidDismountPosition` (ours; a
 /// replay takes the recording's verdict and logs where ours differs).
+/// port: BaseMountable.AttemptDismount
 #[crate::probe::hit]
 pub(super) fn rpc_wants_dismount(world: &mut World, player: Entity, seat: Entity) {
     if world.get::<Mounted>(player).is_none_or(|m| m.seat != seat) {

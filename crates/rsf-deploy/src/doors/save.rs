@@ -17,15 +17,17 @@ pub struct ApartmentSave {
     pub apartment_id: u64,
 }
 
-/// port: Door.Save + ApartmentDoor.Save — `canHandOpen`/`isSecurityDoor` are the prefab's (only
+/// port: Door.Save — `canHandOpen`/`isSecurityDoor` are the prefab's (only
 /// `Load` changes them, from the same values).
+/// port: ApartmentDoor.Save
 pub fn save(d: &Door) -> (DoorSave, Option<ApartmentSave>) {
     let door = DoorSave { can_npc_open: d.can_npc_open, can_hand_open: d.def.can_hand_open, is_security_door: d.def.is_security_door };
     (door, d.apartment.clone())
 }
 
-/// port: Door.Load + ApartmentDoor.Load (the record's messages; `Load` also clears the apartment's
+/// port: Door.Load (the record's messages; `Load` also clears the apartment's
 /// break-in flag, which the server never sets).
+/// port: ApartmentDoor.Load
 pub fn load(d: &mut Door, door: Option<DoorSave>, apartment: Option<ApartmentSave>) {
     if let Some(s) = door {
         d.can_npc_open = s.can_npc_open;

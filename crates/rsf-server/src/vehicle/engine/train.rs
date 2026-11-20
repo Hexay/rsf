@@ -52,8 +52,9 @@ pub fn refresh(world: &World, e: Entity, v: &mut Vehicle) -> [i32; 3] {
     v.train.syncs
 }
 
-/// port: TrainEngine.FuelAmountSync / NumConnectedCarsSync (queued) and LinedUpToUnloadSync (sent at
+/// port: TrainEngine.FuelAmountSync (queued) and LinedUpToUnloadSync (sent at
 /// once) setters, for the vars a model call changed.
+/// port: TrainEngine.NumConnectedCarsSync
 #[crate::probe::hit]
 pub fn store_syncs(world: &mut World, e: Entity, old: [i32; 3], new: [i32; 3]) {
     if old == new {

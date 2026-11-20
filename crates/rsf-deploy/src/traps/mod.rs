@@ -122,7 +122,8 @@ pub trait TrapEnv: Env {
     }
 }
 
-/// port: BearTrap.Armed / Landmine.Armed
+/// port: BearTrap.Armed
+/// port: Landmine.Armed
 pub fn armed(env: &mut dyn TrapEnv, t: &Trap) -> bool {
     let f = format!("{}.Armed", t.kind.class());
     traced(env, &f, t.id, &[], |_| t.has(flags::ON))
@@ -133,8 +134,9 @@ pub fn triggered(env: &mut dyn TrapEnv, t: &Trap) -> bool {
     traced(env, "Landmine.Triggered", t.id, &[], |_| t.has(flags::OPEN))
 }
 
-/// port: BearTrap.ServerInit / Landmine.ServerInit — after the server's `DecayEntity.ServerInit`
+/// port: BearTrap.ServerInit — after the server's `DecayEntity.ServerInit`
 /// (the landmine's flags scope runs before it in vanilla; nothing it reads differs).
+/// port: Landmine.ServerInit
 pub fn server_init(env: &mut dyn TrapEnv, t: &mut Trap) {
     let f = format!("{}.ServerInit", t.kind.class());
     traced(env, &f, t.id, &[], |env| match t.kind {
@@ -146,7 +148,8 @@ pub fn server_init(env: &mut dyn TrapEnv, t: &mut Trap) {
     })
 }
 
-/// port: BearTrap.Arm / Landmine.Arm
+/// port: BearTrap.Arm
+/// port: Landmine.Arm
 pub fn arm(env: &mut dyn TrapEnv, t: &mut Trap) {
     match t.kind {
         Kind::BearTrap => traced(env, "BearTrap.Arm", t.id, &[], |env| {
@@ -160,8 +163,9 @@ pub fn arm(env: &mut dyn TrapEnv, t: &mut Trap) {
     }
 }
 
-/// port: BearTrap.ObjectEntered / Landmine.ObjectEntered — `ent`: the entered entity; `player`:
+/// port: BearTrap.ObjectEntered — `ent`: the entered entity; `player`:
 /// its userID when it is a `BasePlayer`.
+/// port: Landmine.ObjectEntered
 pub fn object_entered(env: &mut dyn TrapEnv, t: &mut Trap, ent: u64, player: Option<u64>) {
     let player = player.map(|u| (ent, u));
     let f = format!("{}.ObjectEntered", t.kind.class());

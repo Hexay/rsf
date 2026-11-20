@@ -86,7 +86,8 @@ fn should_display(world: &World, player: Entity, e: Entity, p: &PrefabInfo, f: &
     base
 }
 
-/// port: BaseMountable.AnyMounted (`IsBusy`) / BaseVehicle.AnyMounted (`InUse`).
+/// port: BaseMountable.AnyMounted (`IsBusy`)
+/// port: BaseVehicle.AnyMounted (`InUse`)
 #[crate::probe::hit]
 fn any_mounted(world: &World, e: Entity, p: &PrefabInfo) -> bool {
     let flag = if p.is("BaseVehicle") { flags::IN_USE } else { flags::BUSY };

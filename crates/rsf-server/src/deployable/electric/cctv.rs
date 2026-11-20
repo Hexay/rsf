@@ -95,8 +95,10 @@ pub fn update_rc_access(world: &mut World, e: Entity, online: bool) {
     }
 }
 
-/// port: CCTV_RC.ServerInit (a static camera's `UpdateRCAccess(true)` → `InstallControllable`), PoweredRemoteControlEntity.Spawn (a static camera's `#ID` becomes
-/// its net id), CCTV_RC.Load / PoweredRemoteControlEntity.Load from disk.
+/// port: CCTV_RC.ServerInit (a static camera's `UpdateRCAccess(true)` → `InstallControllable`)
+/// port: PoweredRemoteControlEntity.Spawn (a static camera's `#ID` becomes its net id)
+/// port: CCTV_RC.Load (from disk)
+/// port: PoweredRemoteControlEntity.Load (from disk)
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "CCTV_RC") {

@@ -67,8 +67,9 @@ fn trigger(world: &World, e: Entity, sensor: Sensor) -> Option<(Volume, i32)> {
     }
 }
 
-/// port: TriggerBase.OnEntityEnter / OnEntityLeave (PlayerDetectionTrigger) — first one in:
+/// port: TriggerBase.OnEntityEnter (PlayerDetectionTrigger) — first one in:
 /// the detector's `OnObjects`; last one out: `OnEmpty`.
+/// port: TriggerBase.OnEntityLeave
 #[crate::probe::hit]
 pub fn update_triggers(world: &mut World) {
     let list = sensors(world);

@@ -105,8 +105,9 @@ pub fn run_on(
     send(world, path, fx, Some(entity));
 }
 
-/// port: EffectDictionary.GetParticle / GetDecal (LookupEffect) — the material's folder, else
+/// port: EffectDictionary.GetParticle (LookupEffect) — the material's folder, else
 /// `generic`; a random member of it.
+/// port: EffectDictionary.GetDecal
 #[crate::probe::hit]
 fn lookup(world: &mut World, category: &str, damage_type: usize, material: &str) -> String {
     let effect = match damage_type {

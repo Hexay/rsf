@@ -56,8 +56,9 @@ fn fire_rockets(world: &mut World, player: Entity, e: Entity) {
     }
 }
 
-/// port: MLRS.RPC_Open_Rockets / RPC_Open_Dashboard — the storage's `PlayerOpenLoot`
+/// port: MLRS.RPC_Open_Rockets — the storage's `PlayerOpenLoot`
 /// (`BaseVehicle.CanBeLooted`: a dead vehicle is already gone here).
+/// port: MLRS.RPC_Open_Dashboard
 #[crate::probe::hit]
 fn open(world: &mut World, player: Entity, e: Entity, field: &str) {
     let Some(info) = crate::vehicle::prefab(world, e).cloned() else { return };

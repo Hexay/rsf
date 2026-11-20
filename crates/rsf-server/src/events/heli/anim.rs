@@ -36,7 +36,8 @@ fn tilt(p: &AnimParams, dir: PVec3, axis: PVec3, last: f32, dt: f32) -> f32 {
     lerp_exact(last, num3 - num4, dt * 2.0)
 }
 
-/// port: AIHelicopterAnimation.UpdateAnimation + UpdateLastPosition
+/// port: AIHelicopterAnimation.UpdateAnimation
+/// port: AIHelicopterAnimation.UpdateLastPosition
 #[crate::probe::hit]
 pub fn update(p: &AnimParams, h: &mut PatrolHeli, time: f32, dt: f32) {
     let a = &mut h.anim;

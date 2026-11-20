@@ -11,7 +11,8 @@ use crate::physics::Physics;
 /// `BaseEntity.IsOutside`'s linecast mask.
 const OUTSIDE_MASK: i32 = 161_546_513;
 
-/// port: BuildingBlock.IsOutside / BaseEntity.IsOutside
+/// port: BuildingBlock.IsOutside
+/// port: BaseEntity.IsOutside
 #[crate::probe::hit]
 pub fn is_outside(world: &World, e: Entity) -> bool {
     let Some(phys) = world.get_resource::<Physics>() else {

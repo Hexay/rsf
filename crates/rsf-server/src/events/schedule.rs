@@ -82,8 +82,9 @@ fn run_schedule(world: &mut World, i: usize) {
     }
 }
 
-/// port: EventSchedule.CountHours / EventScheduleDynamicTickrate.CountHours — the game hours
+/// port: EventSchedule.CountHours — the game hours
 /// since the last count (`(float)TotalSeconds / 60 / 60`, × `tickRate`).
+/// port: EventScheduleDynamicTickrate.CountHours
 #[crate::probe::hit]
 fn count_hours(world: &mut World, i: usize) {
     let Some(binary) = world.get_resource::<crate::metabolism::tod::TodClock>().map(|c| c.binary()) else { return };

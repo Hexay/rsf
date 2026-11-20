@@ -174,8 +174,9 @@ pub fn with_door(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv, &mu
     true
 }
 
-/// port: Door.ServerInit / Door.PostServerLoad (+ AnimatedBuildingBlock's) — a restored door's
+/// port: Door.ServerInit (+ AnimatedBuildingBlock's) — a restored door's
 /// `Load` first; the animator snapped to its state, `InitializeNpcInteraction`.
+/// port: Door.PostServerLoad
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else { return };
@@ -249,7 +250,8 @@ pub fn closer_send_close(world: &mut World, c: Entity) {
     }
 }
 
-/// port: Door.Save + ApartmentDoor.Save
+/// port: Door.Save
+/// port: ApartmentDoor.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     let Some(d) = model(world, e) else { return };

@@ -40,8 +40,9 @@ fn name(v: &Vehicle, m: &'static str) -> &'static str {
     }
 }
 
-/// port: Bike.PlayerServerInput / Snowmobile.PlayerServerInput — `DoBunnyHop` (physics) is not
+/// port: Bike.PlayerServerInput — `DoBunnyHop` (physics) is not
 /// ported.
+/// port: Snowmobile.PlayerServerInput
 pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: u64) {
     traced(env, name(v, "PlayerServerInput"), Some(v.id), &[], |env| {
         if !is_driver(env, v.id, player) {
@@ -85,12 +86,14 @@ fn set_flag(env: &mut dyn Env, v: &mut Vehicle, flag: i32, on: bool) {
     }
 }
 
-/// port: Bike.MeetsEngineRequirements / Snowmobile.MeetsEngineRequirements
+/// port: Bike.MeetsEngineRequirements
+/// port: Snowmobile.MeetsEngineRequirements
 pub fn meets_engine_requirements(env: &mut dyn Env, v: &Vehicle) -> bool {
     traced(env, name(v, "MeetsEngineRequirements"), Some(v.id), &[], |env| has_driver(env, v.id))
 }
 
-/// port: Bike.OnEngineStartFailed / Snowmobile.OnEngineStartFailed
+/// port: Bike.OnEngineStartFailed
+/// port: Snowmobile.OnEngineStartFailed
 pub fn on_engine_start_failed(env: &mut dyn Env, v: &Vehicle) {
     traced(env, name(v, "OnEngineStartFailed"), Some(v.id), &[], |env| env.client_rpc(v.id, "EngineStartFailed", None))
 }
@@ -100,9 +103,10 @@ pub fn throttle_input(v: &Vehicle) -> f32 {
     if engine::state(v) == EngineState::On { v.ride.throttle } else { 0.0 }
 }
 
-/// port: Bike.VehicleFixedUpdate / Snowmobile.VehicleFixedUpdate — BaseVehicle's `Reserved7`, a
+/// port: Bike.VehicleFixedUpdate — BaseVehicle's `Reserved7`, a
 /// snowmobile's terrain drag, the terrain check, the fuel burn while `On`, a pedal bike's sprint,
 /// `CheckEngineState`, the sprint's regen and `IsSprinting`; physics is the engine's.
+/// port: Snowmobile.VehicleFixedUpdate
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     crate::base::stationary_scope(env, v, false);
     crate::terrain::snowmobile_drag(env, v);

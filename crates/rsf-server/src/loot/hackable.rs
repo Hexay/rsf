@@ -92,8 +92,9 @@ pub fn is_lootable(world: &World, e: Entity) -> Option<bool> {
     world.get::<HackCrate>(e).map(|h| h.lootable)
 }
 
-/// port: HackableLockedCrate.ServerInit / PostServerLoad → Init (after `Load`'s fromDisk
+/// port: HackableLockedCrate.ServerInit → Init (after `Load`'s fromDisk
 /// `hackSeconds` / `originalHackerPlayerId`). The map marker is a children.json child.
+/// port: HackableLockedCrate.PostServerLoad
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "HackableLockedCrate") {

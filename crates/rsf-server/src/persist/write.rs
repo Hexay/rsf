@@ -57,8 +57,9 @@ pub fn records(world: &World) -> Vec<rsf_proto::generated::protobuf::Entity> {
         .collect()
 }
 
-/// port: SaveRestore.WriteHeader + WriteEntities — `[u32 len][ProtoBuf.Entity]` per record; a
+/// port: SaveRestore.WriteHeader — `[u32 len][ProtoBuf.Entity]` per record; a
 /// record that fails to encode is skipped (vanilla: "Skipping saving entity"). The count written.
+/// port: SaveRestore.WriteEntities
 #[crate::probe::hit]
 pub fn to_bytes(world: &World) -> (Vec<u8>, usize) {
     let mut out = world.get_resource::<Persist>().map_or_else(Vec::new, header);
