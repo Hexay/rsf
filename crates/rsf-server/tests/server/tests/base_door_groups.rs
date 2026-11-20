@@ -213,7 +213,8 @@ fn a_leaf_bone_follows_the_open_pose() {
 fn a_swinging_leaf_is_part_way_while_busy() {
     let mut b = builder_with(|lib| {
         lib.set_door_groups(DOOR, DoorGroups { poses: vec![swung()], ..Default::default() });
-        let rest = lib.prefab(DOOR).unwrap()[0].chain.clone();
+        // the fixture leaf's baked chain is empty (identity): the sweep's start, one level like swung()'s
+        let rest = vec![Trs { position: v3(0.0, 0.0, 0.0), rotation: rsf_physics::Quat::IDENTITY, scale: v3(1.0, 1.0, 1.0) }];
         lib.set_door_sweeps(DOOR, DoorSweeps { dt: 1.0, sweeps: vec![DoorSweep { to: DoorState::Open, part: 0, chains: vec![rest, swung().chain] }] });
     });
     b.give_main("wood", 85);

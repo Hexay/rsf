@@ -184,7 +184,7 @@ mod tests {
         let ds = &sweeps[&7];
         assert_eq!(ds.sweeps.len(), 1, "close has one sample: no movement, not kept");
         assert_eq!(ds.sample(0, DoorState::Open, 0.0).map(|c| c[0]), Some(rest));
-        let mid = ds.sample(0, DoorState::Open, 0.25).unwrap()[0];
+        let mid = ds.sample(0, DoorState::Open, 0.25).and_then(|c| c.first().copied()).ok_or_else(|| io::Error::other("no mid sample"))?;
         assert_eq!(mid.position, v3(0.5, 0.0, 0.0));
         let half = (std::f32::consts::PI / 8.0).sin_cos();
         assert!((mid.rotation.y - half.0).abs() < 1e-3 && (mid.rotation.w - half.1).abs() < 1e-3, "45° about y: {:?}", mid.rotation);

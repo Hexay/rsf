@@ -255,3 +255,22 @@ project: the partition solver, a group allocator and a subscription path beside 
   stickbones-load #0 and stickbones-open #6 are S3 (ulps); full run 720 pass, 235 known, 0 fail.
 - Test: base_door_groups `a_leaf_bone_follows_the_open_pose`. Regress 10 door entries 10/10.
 - Gap: while Busy a bone holds the target state's pose (vanilla sweeps it, the colliders' TODO).
+- Landed batch 147 (master 8945f84c).
+
+## Doors g: Busy sweep (fix-deploy6)
+- Scope finding: live, a flag change only sets the animator's Open bool; Unity's frames step it
+  (init alone snaps with Update(0)+Update(20)). So "pose t s into the swing" is the dump's
+  `Animator.Update(dt)` from the start snap; AnimationClip.SampleAnimation would skip the state
+  machine (transitions, the wood door's 0.2 s delay and 95° overshoot/settle).
+- truth `DoorSweepDump.cs` → out/truth-stage/deploy1/sweeps/doorsweeps.json (66 MB, 80 doors, dt
+  1/30, samples ≈ doorclips length + 1). Bake `--door-sweeps` → `.dswp` (RSFDSW01, 5.4 MB): 80
+  prefabs, 285 colliders paired, 1 unpaired (bankheist door.vault.static). Staged bake
+  out/physics-stage/deploy6/26139947: every other sidecar byte-identical; only `.dswp` new.
+- Server: `door_colliders::swing` (t = clip − (busy_until − now)), parts and bones blend the
+  samples; `door_model::tick` re-places a sweeping door's colliders and bone children every frame.
+  Without `.dswp` nothing changes.
+- Split for the 300-line rule: library/instantiate.rs (from mod.rs), bin/rsf-physics/report.rs.
+- Test `a_swinging_leaf_is_part_way_while_busy`; door regress 10 installed vs staged identical
+  (staged ~3 s slower per entry: per-frame rebuilds while Busy). No vector can check mid-swing (S1).
+- Gaps: blend approximates the curves; closing from reversed open holds the target; arctic
+  garage (15 s clip) cut at 5 s; Unity's frame phase (animator after Update) not modelled.
