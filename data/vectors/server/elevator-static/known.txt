@@ -1,0 +1,1 @@
+ElevatorStatic.UpdateFloorPositions elevator-static#11 # the top's floors are found by a physics trace, not by a field the probe walks, so the bench has none of them (pre is the top alone); vanilla numbers 1451, 1145
