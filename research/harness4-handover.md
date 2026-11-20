@@ -27,6 +27,17 @@ fixed by events1 on master; master's known.txt had re-split the rest into H2/H3/
   (out/harness4/g1-regress.log).
 - UpdateAnimation/UpdateLastPosition: the 8 UpdateAnimation vectors pass now (the split landed with events1).
 
+## Merge with master (d6a76004)
+
+- One rotation hold: master's `spawn_records(…, before_init)` holds every saved node's recorded
+  quaternion before ServerInit (covers the heli's H7). Harness4's own H7 holds were removed as
+  redundant (vectors unchanged without them): `write_pose` keeping the transform's Euler angles, and
+  the bench building a part node holding only `transform.rotation`. Kept: `write_pose`'s single store.
+- Restore also calls `farming::on_kill` per vector entity: `Farming` is keyed by net id, so a
+  GrowableEntity vector's 4006 leaked into master's new cap-cargo-crane#3884 (shuffle-only fail).
+- After: `591 pass, 109 known, 242 skip, 0 fail`, plain and `RSF_VECTORS_SHUFFLE=7|3|11`
+  (out/harness4/m5-*.log). Known = base 207 − harness4 73 − master 47 + 22 removed on both (H7).
+
 ## Bench leak fixed
 
 `RSF_VECTORS_SHUFFLE=7` flagged CargoPlane.Initialize cap-airdrop#0: per-site rand streams (`rand::SimStreams`)

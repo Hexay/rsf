@@ -62,10 +62,14 @@ fix-io13b (from b458540f, the coordinator's trailer-free copy of fix-io13):
   Gotcha: every restored catcher skips ServerInit's AddResource(1). SaveRestore runs Spawn then
   Load, so the saved inventory and flags win (statediff `a_loaded_window_saved_at_once_is_identical`
   on siege-wire-s1); creating the item on a live snapshot also shifted ids (herd2-puppetpose).
-  TODO: a disk load's AddResource still takes a uid in vanilla (ReturnUID is a no-op); not burnt.
-  Push checks include `cargo test -p replay --bin replay statediff`.
-- Queue3 (c1d0e6c5..): GetLiquidItem/HasLiquidItem/GetLiquidCount accessors; IOEntity.Spawn,
-  get_CrudeItem, ContainerIOEntity.DoServerDestroy tagged. Next: ElevatorStatic Save/Load/
+  A disk load still takes that item's uid in vanilla (ReturnUID is a no-op): rsf-server
+  `persist::spawn_takes` replays the Spawn loop's lastUID (takes, then each record's item
+  RegisterUID) after the map entities. Push checks include `cargo test -p replay --bin replay statediff`.
+- Queue3 (c1d0e6c5..): GetLiquidItem/HasLiquidItem/GetLiquidCount accessors (the latter two
+  traced, vectors io-liquid); IOEntity.Spawn, get_CrudeItem tagged (Vector-Skip: can't encode).
+  ContainerIOEntity.DoServerDestroy is untagged: the server vector harness can't read/set a
+  LootInventory yet. Valid Vector-Skip reasons: unreachable by any scenario, or state the probe
+  can't encode. Next: ElevatorStatic Save/Load/
   PostServerLoad (ours: `elevator::is` excludes statics, so a loaded save's shafts get no
   Elevator/StaticFloors and never move; Save omits floor/spawnedLift/floorList/floorDisplay on
   the wire too). Plan: live snapshot → shaft from the saved top's floorList; disk load →

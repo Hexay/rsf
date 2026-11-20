@@ -34,20 +34,22 @@ struct Rec {
 /// [`MapEntityBase`] on. Their ServerInit runs with the records' (`lifecycle::init_restored`).
 /// `boot_only` (a running server's save, `SpawnPins::live_save`): vanilla made them at its own
 /// boot, so they take ids aside (`NetIds::aside`) and window-made ids stay vanilla's.
+/// Returns vanilla's lastUID after them (0 without a save).
 #[crate::probe::hit]
-pub fn spawn(world: &mut World, boot_only: bool) {
-    let Some(MapEntityBase(base)) = world.get_resource::<MapEntityBase>().copied() else { return };
+pub fn spawn(world: &mut World, boot_only: bool) -> u64 {
+    let Some(MapEntityBase(base)) = world.get_resource::<MapEntityBase>().copied() else { return 0 };
     let path = world.resource::<crate::config::ServerConfig>().truth.join("mapentities.json");
     let dump: Dump = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
         Ok(r) => r,
         Err(e) => {
             tracing::warn!("map entities off: {}: {e}", path.display());
-            return;
+            return base;
         }
     };
     let w = world.resource::<crate::world::WorldInfo>();
     if (dump.seed, dump.size) != (w.seed, w.size) {
-        return tracing::warn!("map entities off: data is for world {}/{}, this is {}/{}", dump.seed, dump.size, w.seed, w.size);
+        tracing::warn!("map entities off: data is for world {}/{}, this is {}/{}", dump.seed, dump.size, w.seed, w.size);
+        return base;
     }
     let recs = dump.entities;
     let place = |world: &mut World| {
@@ -70,4 +72,5 @@ pub fn spawn(world: &mut World, boot_only: bool) {
     };
     let placed = if boot_only { super::NetIds::aside(world, place) } else { place(world) };
     tracing::info!("map entities: {placed}/{} from {}", recs.len(), base + 1);
+    if boot_only { base } else { base + recs.len() as u64 }
 }

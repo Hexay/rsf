@@ -88,7 +88,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     build_nodes(world, v)?;
     for n in &v.pre.nodes {
         // a non-entity `this` (a work queue) with nothing recorded: nothing to build
-        if n.id.is_none() && n.part().is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
+        if n.id.is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
             continue;
         }
         // a located component's fields are its host's under the member path; a plain-class `this`
@@ -143,10 +143,12 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
         }
     }
     let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
-    crate::persist::load::spawn_records(world, &records)?;
-    for n in v.pre.nodes.iter().filter(|n| n.save.is_some()) {
-        hold_rotation(world, n);
-    }
+    // held before ServerInit, which may cache the rotation (a crane's, a ship's, the heli's)
+    crate::persist::load::spawn_records(world, &records, &mut |world| {
+        for n in v.pre.nodes.iter().filter(|n| n.save.is_some()) {
+            hold_rotation(world, n);
+        }
+    })?;
     records.iter().for_each(|r| hold_no_group(world, r));
     for n in v.pre.nodes.iter().filter(|n| n.save.is_none()) {
         let Some(id) = n.id else { continue };
@@ -258,6 +260,8 @@ fn restore(world: &mut World, before: Before) {
     for e in new {
         if world.get_entity(e).is_ok() {
             crate::entity::colliders::remove_colliders(world, e);
+            // `Farming` is keyed by net id: a later vector reusing the id would see this growable
+            crate::farming::on_kill(world, e);
         }
         if let Some(n) = world.get::<Networkable>(e).cloned() {
             world.resource_mut::<NetIndex>().0.remove(&n.id);

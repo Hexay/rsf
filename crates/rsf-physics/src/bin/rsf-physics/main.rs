@@ -5,6 +5,7 @@
 //!                    [--entity-suffixes <path suffix,…>] [--no-map-prefabs]
 //!                    [--entities <truth entities.json> [--skip-prefixes <path prefix,…>]]
 //!                    [--scene [<other.map>=]<scene dump>]…  (world-generation meshes per map)
+//!                    [--door-poses <truth doorposes.json>]  (open-state door chains, .door sidecar)
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
 //!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N] [--siege]
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin> [--dump <tsv>]
@@ -197,6 +198,7 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         paths,
         ids,
         gib_sources,
+        door_poses: flag(argv, "--door-poses").map(|p| std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))).transpose()?,
     };
     let (library, r) = bake(&input).map_err(|e| e.to_string())?;
     println!("baked in      {:.1} s", started.elapsed().as_secs_f64());
@@ -238,6 +240,15 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
     println!("materials     {} distinct, {} references unresolved (default kept)", r.materials, r.unresolved_materials);
     println!("rerooted      {} parts under map-nested entities", r.rerooted);
     println!("doors         {} prefabs with door collider groups (.door sidecar)", r.doors);
+    let (paired, unpaired) = r.door_pairs.iter().fold((0, 0), |(a, b), (_, p, u)| (a + p, b + u));
+    println!(
+        "door poses    {} of {} door prefabs move; parts {paired} paired by key, {unpaired} unpaired (--door-poses)",
+        r.door_poses,
+        r.door_pairs.len()
+    );
+    for (id, p, u) in &r.door_pairs {
+        println!("  door        {p:3} paired {u:3} unpaired  {}", input.paths.get(id).map_or("?", String::as_str));
+    }
     println!("triggers      {} trigger colliders (.trig sidecar)", r.triggers);
     println!("destroyers    {} RandomDestroy/DestroyIfInMonumentNoBuildZone holding colliders", r.destroyers);
     for (id, g) in &r.gibs {

@@ -119,7 +119,12 @@ impl Sim {
         world.insert_resource(content.truth.usernames);
         world.insert_resource(content.truth.terrain);
         crate::npc::navbuild::install_requests(&mut world);
-        crate::entity::map_entities::spawn(&mut world, content.pins.live_save);
+        let after_map = crate::entity::map_entities::spawn(&mut world, content.pins.live_save);
+        if content.pins.live_save {
+            world.remove_resource::<crate::persist::spawn_takes::SpawnTakes>();
+        } else {
+            crate::persist::spawn_takes::apply(&mut world, after_map);
+        }
         let mut pins = content.pins;
         let tags = std::mem::take(&mut pins.clocks.draw_tags);
         let draws = crate::rand::Draws::tagged(std::mem::take(&mut pins.draws), &tags);

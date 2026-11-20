@@ -41,11 +41,9 @@ fn dt(world: &World) -> f32 {
 }
 
 /// The heli's pose into its transform, marked for the position tick. `h.rot` is already the stored
-/// quaternion (`set_rotation`); storing again is not idempotent (ulps in `rot`). An unchanged
-/// rotation keeps its Euler angles (a restored save's are vanilla's `eulerAngles`).
+/// quaternion (`set_rotation`); storing again is not idempotent (ulps in `rot`).
 pub fn write_pose(world: &mut World, e: Entity, h: &PatrolHeli) {
-    let held = world.get::<Transform>(e).map(|t| t.rotation).filter(|_| crate::entity::bounds::rotation_of(world, e) == h.rot);
-    let stored = StoredRotation { q: h.rot, euler: held.unwrap_or_else(|| unity::euler_angles(h.rot).into()) };
+    let stored = StoredRotation { q: h.rot, euler: unity::euler_angles(h.rot).into() };
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = h.pos.into();
         tf.rotation = stored.euler;

@@ -57,6 +57,7 @@ fn awake_attached(world: &mut World, prefab: u32, e: Entity, tf: Transform) -> V
     let live = npc::dwelling_awake(world, prefab, tf.position, Quat::euler(tf.rotation));
     for &g in &live {
         let l = &mut world.resource_mut::<SpawnGroups>().live[g];
+        l.owner = Some(e);
         if l.def.attach_to_parent {
             l.attach = Some(e);
         }

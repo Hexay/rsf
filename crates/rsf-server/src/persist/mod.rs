@@ -13,6 +13,7 @@ pub mod rehydrate;
 pub mod save_list;
 pub mod sleeper;
 pub mod sleeper_loot;
+pub mod spawn_takes;
 pub mod write;
 
 use std::path::PathBuf;
