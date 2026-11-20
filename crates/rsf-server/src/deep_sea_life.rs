@@ -91,9 +91,7 @@ fn portal_rotation(direction: i32) -> PQuat {
 #[crate::probe::hit]
 /// port: DeepSeaManager.OpenDeepSeaAsync after the nav meshes — ActivateEntrancePortal,
 /// SpawnExitPortal, SpawnBillboards, SpawnGhostShipHackableCrate, CreateRadVolumes, Open, not
-/// Busy, ResetWipeSteps, PlanterBoxStatic.OnDeepSeaSpawned. TODO: NetworkTreesScale,
-/// DoOpenNotification (no player sees either here), the edge radiation volumes (no
-/// TriggerRadiation for them).
+/// Busy, ResetWipeSteps, DoOpenNotification, PlanterBoxStatic.OnDeepSeaSpawned.
 pub fn finish_open(world: &mut World, e: Entity) {
     let entrance = crate::deep_sea::entrance_direction(world, e);
     let exit = world.get::<OpenInfo>(e).map_or(0, |o| o.exit);
@@ -105,11 +103,46 @@ pub fn finish_open(world: &mut World, e: Entity) {
         spawn_deep_sea_billboards(world, at.into(), width / 2.0, exit);
     }
     spawn_main_island_billboard(world, exit_at.into(), exit);
+    network_trees_scale(world);
     spawn_ghost_ship_hackable_crate(world);
+    crate::deep_sea_rad::create_rad_volumes(world, e);
     ctx::set(world, e, OPEN, true);
     ctx::set_local(world, e, BUSY, false);
     world.entity_mut(e).insert(OpenState::default());
+    if let Some((at, _)) = active {
+        world.entity_mut(e).insert(crate::deep_sea_portals::PortalEntrance(at));
+    }
+    do_open_notification(world, e);
     crate::farming::static_planter::on_deep_sea_spawned(world);
+}
+
+/// `WorldNotificationConfig.NotificationType.DeepSeaOpen`
+const DEEP_SEA_OPEN: i32 = 5;
+
+#[crate::probe::hit]
+/// port: DeepSeaManager.DoOpenNotification — at `PortalEntranceTransform.position`.
+fn do_open_notification(world: &mut World, e: Entity) {
+    let Some(at) = world.get::<crate::deep_sea_portals::PortalEntrance>(e).map(|p| p.0) else { return };
+    crate::events::schedule::send_world_notification(world, DEEP_SEA_OPEN, at);
+}
+
+#[crate::probe::hit]
+/// port: DeepSeaManager.NetworkTreesScale — every TreeEntity in a deep-sea layer (5) cell
+/// networks its scale from now on.
+fn network_trees_scale(world: &mut World) {
+    let cells = {
+        let groups = world.resource::<crate::entity::groups::Groups>();
+        world.get_resource::<crate::entity::visibility::VisibilityGrid>().map(|v| v.deep_sea_cells(groups.ids())).unwrap_or_default()
+    };
+    let groups = world.resource::<crate::entity::groups::Groups>();
+    let index = &world.resource::<crate::entity::NetIndex>().0;
+    let mut trees: Vec<Entity> = cells.iter().flat_map(|&g| groups.members(g)).filter_map(|id| index.get(id).copied()).collect();
+    trees.retain(|&t| ctx::is(world, t, "TreeEntity"));
+    trees.dedup();
+    for t in trees {
+        world.entity_mut(t).insert(crate::entity::bounds::NetworkEntityScale);
+        ctx::update(world, t);
+    }
 }
 
 fn spawn_billboard(world: &mut World, path: &str, at: PVec3, rot: PQuat) {
@@ -233,6 +266,8 @@ pub fn open_tick(world: &mut World, e: Entity) {
     } else if t > WIPE_RADIATION_PHASE {
         s.wipe_radiation = None;
     }
+    let w = s.wipe_radiation;
+    crate::deep_sea_rad::set_wipe(world, e, w);
 }
 
 #[crate::probe::hit]

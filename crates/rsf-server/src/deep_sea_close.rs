@@ -37,7 +37,7 @@ pub fn close(world: &mut World, e: Entity, force: bool) {
     crate::deep_sea_life::kill_all_billboards(world);
     crate::deep_sea_portals::deactivate_all_entrance_portals(world);
     crate::deep_sea_portals::kill_exit_portal(world);
-    // DestroyRadVolumes
+    crate::deep_sea_rad::destroy_rad_volumes(world, e);
     world.entity_mut(e).remove::<crate::deep_sea_life::OpenState>();
     let queue = kill_list(world);
     resume(world, e, Closing { pass: 0, queue, after: 0 });
