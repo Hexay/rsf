@@ -310,3 +310,5 @@ project: the partition solver, a group allocator and a subscription path beside 
 - Pins now carry `victim` (probe HitInfo.Init target; a saved player keeps its id) and `pos`
   (vhitPosition) on player bites (tools/replay probe_bites.rs); fallback nearest `pos`.
   netvis-reconnect differ 68 → 42 (17 causes gone; the fix-deploy8 accept is moot there).
+- Batch 171 failed on tests/server animals.rs (BitePin literal lacked `victim`): clippy
+  `--all-targets` passed before master added that test; prepush now also builds `--test server`.
