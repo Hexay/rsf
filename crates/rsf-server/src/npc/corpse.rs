@@ -1,6 +1,6 @@
 //! An NPC's death: `BasePlayer.OnDied` → `NPCPlayer.CreateCorpse` (its type's corpse prefab
 //! where it stood, `Reserved2` and its sash as `Reserved5`, its inventory taken, all but the
-//! clothes cleared, `ApplyLoot`), `inventory.Strip`, the dead snapshot, then `KillMessage` on the
+//! clothes cleared — main and belt held entities die there —, `ApplyLoot`), `inventory.Strip`, the dead snapshot, then `KillMessage` on the
 //! next frame (its children die with it), lootable 2 s later (`combat::corpse_loot`); a
 //! soul-released scarecrow's `bonusLootSlots` on top.
 
@@ -12,7 +12,8 @@ use crate::combat::corpse::PlayerCorpse;
 use crate::entity::invoke::{Invoke, schedule};
 use crate::entity::network::send_network_update_immediate;
 use crate::entity::saved::Restored;
-use crate::entity::{NetIds, Networkable, Transform};
+use crate::entity::{NetId, NetIds, NetIndex, Networkable, Transform};
+use crate::item::moves::{BELT, MAIN, WEAR};
 use crate::item::ItemContainer;
 use crate::item::container::Accept;
 use crate::truth::Prefabs;
@@ -73,22 +74,21 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
         let uid = world.resource_mut::<NetIds>().take().0;
         ItemContainer::server_initialize(uid, 8, 0, 2, Accept::Any)
     };
-    let mut main = ItemContainer::server_initialize(world.resource_mut::<NetIds>().take().0, MAIN_SLOTS, 0, 0, Accept::Any);
+    let main = ItemContainer::server_initialize(world.resource_mut::<NetIds>().take().0, MAIN_SLOTS, 0, 0, Accept::Any);
     let belt = ItemContainer::server_initialize(world.resource_mut::<NetIds>().take().0, BELT_SLOTS, 0, 0, Accept::Any);
     for item in wear(world, e) {
         crate::loot::move_to(world, &mut wear_c, item);
     }
     let site = if is_type(world, prefab, "ScarecrowNPC") { "ScarecrowNPC.ApplyLoot" } else { "HumanNPC.ApplyLoot" };
     let soul = world.get::<super::damage::SoulReleased>(e).is_some();
-    let hooked = crate::plugins::combat_hooks::corpse_hooked();
-    if !hooked {
-        crate::loot::apply_npc_loot(world, prefab, &mut main, site, soul);
-    }
+    kill_held(world, e, &[MAIN, WEAR, BELT], true);
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let c = crate::entity::spawn::create_prefab(world, corpse_prefab, tf.position, tf.rotation, one)?;
     let sash = bp.player_flags & DISPLAY_SASH != 0;
     world.entity_mut(c).insert(PlayerCorpse { containers: [main, wear_c, belt], player_name: name, streamer_name: String::new(), player_steam_id: bp.userid, parent: id });
     crate::lifecycle::server_init(world, c);
+    // TODO: settle the corpse on the launch (item_physics); only its draws are taken.
+    let _launch = crate::item_physics::velocity::corpse_launch(world);
     crate::combat::corpse::init_dispenser(world, c, None);
     if let Some(mut r) = world.get_mut::<Restored>(c) {
         let b = r.0.base_entity.get_or_insert_with(Default::default);
@@ -96,10 +96,29 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
     }
     crate::combat::corpse::reset_removal_time(world, c);
     crate::combat::corpse_loot::set_lootable_in(world, c, LOOTABLE_IN);
-    if hooked && !crate::plugins::combat_hooks::corpse_populate(world, e, c) {
+    kill_held(world, e, &[MAIN, BELT], false);
+    if !crate::plugins::combat_hooks::corpse_hooked() {
+        apply_loot(world, c, prefab, site, soul);
+    } else if !crate::plugins::combat_hooks::corpse_populate(world, e, c) {
         populate(world, c, prefab, site, soul);
     }
     Some(c)
+}
+
+/// port: ItemModEntity.OnParentChanged (`player_only`: `TakeFrom` hands the item to the corpse,
+/// no owner player) — `heldEntity.Kill()`
+/// port: ItemModEntity.OnRemove (the corpse's main and belt `Clear`) — `heldEntity.Kill()`
+/// In container then list order; ours never moves the items, the NPC's record keeps them.
+#[crate::probe::hit]
+fn kill_held(world: &mut World, e: Entity, ks: &[usize], player_only: bool) {
+    let defs = world.resource::<crate::truth::ItemDefinitions>();
+    let only = |i: &crate::item::Item| defs.get(i.itemid).is_some_and(|d| d.player_only_entity) == player_only;
+    let ids: Vec<u64> = ks.iter().flat_map(|&k| super::items(world, e, k)).filter(|i| i.held_entity != 0 && only(i)).map(|i| i.held_entity).collect();
+    for id in ids {
+        if let Some(&h) = world.resource::<NetIndex>().0.get(&NetId(id)) {
+            crate::entity::kill::kill(world, h);
+        }
+    }
 }
 
 /// With OnCorpsePopulate subscribed: the clear (all but the clothes) and `ApplyLoot` after the hook,
@@ -111,6 +130,13 @@ fn populate(world: &mut World, c: Entity, prefab: u32, site: &str, soul: bool) {
             crate::building::pay::remove_item(world, &item);
         }
     }
+    world.entity_mut(c).insert(corpse);
+    apply_loot(world, c, prefab, site, soul);
+}
+
+/// `ApplyLoot` into the spawned corpse's main, after its `ServerInit` draws.
+fn apply_loot(world: &mut World, c: Entity, prefab: u32, site: &str, soul: bool) {
+    let Some(mut corpse) = world.entity_mut(c).take::<PlayerCorpse>() else { return };
     crate::loot::apply_npc_loot(world, prefab, &mut corpse.containers[0], site, soul);
     world.entity_mut(c).insert(corpse);
 }
