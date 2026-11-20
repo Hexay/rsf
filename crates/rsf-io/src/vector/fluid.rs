@@ -46,6 +46,7 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) {
             x.current_drain_amount = i(v, "currentDrainAmount").unwrap_or(0);
             x.connected_list = ids(v, "connectedList");
             x.push_targets = ids(v, "pushTargets");
+            x.consider_connected_to = v.get("considerConnectedTo").and_then(Value::as_u64);
             x.water_transfer_start_time = f(v, "waterTransferStartTime").unwrap_or(0.0);
             x.last_output_drain_update = f(v, "lastOutputDrainUpdate").unwrap_or(0.0);
             if let Some(p) = x.pump.as_mut() {
