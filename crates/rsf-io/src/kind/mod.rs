@@ -34,7 +34,8 @@ pub enum Kind {
     PowergridAccess { current_powergrid_stage: i32 },
     RfBroadcaster { frequency: i32 },
     RfReceiver { frequency: i32 },
-    OilSwitch,
+    /// OilSwitchBroadcast: `OilOutputMultiplier` (prefab; a loaded record's on restore).
+    OilSwitch { multiplier: f32 },
     Microphone { power_cost: i32, is_static: bool },
     AutoTurret(Turret),
     Solar(crate::solar::Solar),
@@ -113,7 +114,7 @@ impl Kind {
             | Kind::FlowRestrictor { .. }
             | Kind::RfBroadcaster { .. }
             | Kind::RfReceiver { .. }
-            | Kind::OilSwitch
+            | Kind::OilSwitch { .. }
             | Kind::Hbhf(_)
             | Kind::Laser
             | Kind::Clock { .. }

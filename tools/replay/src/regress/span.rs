@@ -3,7 +3,7 @@
 //! tap time; one differs "only here" when the other side has it equal, differently or not at all.
 
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde_json::Value;
 
@@ -106,16 +106,6 @@ pub fn render(d: &SpanDiff) -> String {
         s.push_str(&format!("\n  part-only {}", e.chars().take(220).collect::<String>()));
     }
     s
-}
-
-/// The newest run dir under `store` with a report.json: `last-<pid>*` or tools/retry.sh's `retry`.
-pub fn newest_run(store: &Path) -> Option<PathBuf> {
-    let rd = std::fs::read_dir(store).ok()?;
-    let run = |n: &str| n.starts_with("last-") || n == "retry";
-    rd.filter_map(Result::ok)
-        .filter(|d| run(&d.file_name().to_string_lossy()) && d.path().join("report.json").is_file())
-        .max_by_key(|d| d.path().join("report.json").metadata().and_then(|m| m.modified()).ok())
-        .map(|d| d.path())
 }
 
 pub fn load(p: &Path) -> Result<Value, String> {

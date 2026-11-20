@@ -46,6 +46,7 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) {
             x.current_drain_amount = i(v, "currentDrainAmount").unwrap_or(0);
             x.connected_list = ids(v, "connectedList");
             x.push_targets = ids(v, "pushTargets");
+            x.consider_connected_to = v.get("considerConnectedTo").and_then(Value::as_u64);
             x.water_transfer_start_time = f(v, "waterTransferStartTime").unwrap_or(0.0);
             x.last_output_drain_update = f(v, "lastOutputDrainUpdate").unwrap_or(0.0);
             if let Some(p) = x.pump.as_mut() {
@@ -79,6 +80,11 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) {
                 c.lock_inventory = b(v, "lockInventory").unwrap_or(false);
                 c.require_oil_switch_active = b(v, "requireOilSwitchActive").unwrap_or(false);
                 c.saved_oil_production_warm_up = f(v, "savedOilProductionWarmUp").unwrap_or(-1.0);
+                for (k, key) in ["baseRate", "fogRate", "rainRate", "snowRate"].iter().enumerate() {
+                    c.rates[k] = f(v, &format!("collectionRates.{key}")).unwrap_or(0.0);
+                }
+                c.current_oil_rig_multiplier = f(v, "currentOilRigMultiplier").unwrap_or(0.0);
+                c.oil_production_warm_up = f(v, "oilProductionWarmUp").unwrap_or(0.0);
             }
         }
         Kind::Sprinkler(s) => {
@@ -112,6 +118,9 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
             put(m, "lastOutputDrainUpdate", f32_val(x.last_output_drain_update));
             if let Some(c) = &x.catcher {
                 put(m, "nextCollect", f32_val(c.next_collect));
+                put(m, "currentOilRigMultiplier", f32_val(c.current_oil_rig_multiplier));
+                put(m, "oilProductionWarmUp", f32_val(c.oil_production_warm_up));
+                put(m, "savedOilProductionWarmUp", f32_val(c.saved_oil_production_warm_up));
             }
             if x.crude.is_some() {
                 put(m, "inventory.maxStackSize", x.max_stack);

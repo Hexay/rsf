@@ -1,4 +1,4 @@
-//! CargoShip's `Invoke`/`InvokeRepeating`s: on the lockstep `InvokeHandler` when there is one
+//! CargoShip's and the harbor cranes' `Invoke`/`InvokeRepeating`s: on the lockstep `InvokeHandler` when there is one
 //! (vanilla's LateUpdate order: a 0 s invoke queued by a running one waits a frame), else on
 //! `entity::invoke` with the repeats rescheduled before each run.
 
@@ -17,9 +17,11 @@ pub enum Timer {
     UpdateRadiation,
     LeaveHarbor,
     PreHarborLeaveHorn,
+    CraneCountdownDelay,
+    CraneProcessMovement,
 }
 
-const ALL: [Timer; 8] = [
+const ALL: [Timer; 10] = [
     Timer::FindInitialNode,
     Timer::StartEgress,
     Timer::DelayedDestroy,
@@ -28,6 +30,8 @@ const ALL: [Timer; 8] = [
     Timer::UpdateRadiation,
     Timer::LeaveHarbor,
     Timer::PreHarborLeaveHorn,
+    Timer::CraneCountdownDelay,
+    Timer::CraneProcessMovement,
 ];
 
 impl Timer {
@@ -42,6 +46,8 @@ impl Timer {
             Self::UpdateRadiation => "CargoShip.UpdateRadiation",
             Self::LeaveHarbor => "CargoShip.LeaveHarbor",
             Self::PreHarborLeaveHorn => "CargoShip.PreHarborLeaveHorn",
+            Self::CraneCountdownDelay => "HarborCraneContainerPickup.CountdownDelay",
+            Self::CraneProcessMovement => "HarborCraneContainerPickup.ProcessCraneMovement",
         }
     }
 

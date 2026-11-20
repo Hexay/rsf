@@ -41,7 +41,7 @@ fn check_push_liquid(io: &mut Io, me: u64, connected: u64, short: &str, amount: 
     }
     let backtracking = io.conv.backtracking;
     let src = fluid::find_gravity_source(io, connected, backtracking * 2, true);
-    if src.is_some_and(|(g, p)| !fluid::allow_liquid_passthrough(io, connected, g, p)) || connected == me {
+    if src.is_some_and(|(g, p)| !fluid::allow_liquid_passthrough(io, connected, g, p)) || connected == me || crate::liquid::consider_connected_to(io, me, connected) {
         return;
     }
     // `connected is ContainerIOEntity`: the ported ones are the liquid containers
@@ -79,6 +79,7 @@ pub fn push_liquid_through_outputs(io: &mut Io, id: u64) {
             return;
         };
         let targets = l(io, id).push_targets.clone();
+        let mut moved = 0;
         if !targets.is_empty() {
             let mut num2 = crate::base::clamp(l(io, id).autofill_tick_amount, 0, left) / targets.len() as i32;
             if num2 == 0 && left > 0 {
@@ -105,6 +106,7 @@ pub fn push_liquid_through_outputs(io: &mut Io, id: u64) {
                 let have = tl.item.as_ref().map_or(0, |i| i.amount);
                 let n = crate::base::clamp(num2, 0, (tl.max_stack - have).max(0));
                 add_item(io, t, &short, n);
+                moved += n;
                 left -= n;
                 let x = lm(io, id);
                 x.dirty = true;
@@ -115,6 +117,9 @@ pub fn push_liquid_through_outputs(io: &mut Io, id: u64) {
                     break;
                 }
             }
+        }
+        if moved > 0 {
+            crate::oil::on_water_moved(io, id, moved);
         }
         if left <= 0 || l(io, id).push_targets.is_empty() {
             if left <= 0 {

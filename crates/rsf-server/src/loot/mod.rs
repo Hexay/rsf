@@ -12,6 +12,7 @@ pub mod pickup;
 mod place;
 pub mod refresh;
 mod refresh_vector;
+mod scrap;
 pub mod swap;
 pub mod unsaved_held;
 
@@ -24,6 +25,8 @@ use crate::item::container::Accept;
 use crate::item::container_flags::NO_ITEM_INPUT;
 use crate::item::{Item, ItemContainer};
 use crate::rand;
+pub(crate) use scrap::drop_overflow;
+use scrap::generate_scrap;
 
 const SPAWN_INTO: &str = "LootSpawn.SpawnIntoContainer";
 const DROP_ITEMS: &str = "DropUtil.DropItems";
@@ -117,20 +120,7 @@ pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) 
             roll_found_conditions(world, c);
         }
     });
-    if t.scrap_amount > 0
-        && let Some(item) = create(world, "scrap", t.scrap_amount)
-    {
-        return place::move_or_rest(world, c, item);
-    }
-    None
-}
-
-/// GenerateScrap's `item.Drop(transform.position, GetInheritedDropVelocity())` for `e`'s scrap
-/// that did not fit. TODO: the inherited velocity of a moving parent (static containers: zero).
-pub(crate) fn drop_overflow(world: &mut World, e: Entity, rest: Option<Item>) {
-    let Some(item) = rest else { return };
-    let (pos, _) = crate::entity::bounds::world_frame(world, e);
-    world_item::drop(world, item, pos.into());
+    generate_scrap(world, &t, c)
 }
 
 /// PopulateLoot's ROADSIDE / TOWN part: each item with a condition (`itemList` order) at a

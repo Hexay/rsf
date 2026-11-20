@@ -47,7 +47,7 @@ namespace Rsf.Truth
 
         public static void Entities(Out o)
         {
-            var ser = new Ser(maxDepth: 3, maxList: 64, typeof(RecoilProperties));
+            var ser = new Ser(maxDepth: 3, maxList: 64, typeof(RecoilProperties), typeof(WaterCatcherCollectRate));
             var list = new List<object>();
             foreach (var e in Game.Entities())
             {

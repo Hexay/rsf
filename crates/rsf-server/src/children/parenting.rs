@@ -107,16 +107,40 @@ fn local_pose(frame: &[Local; 2], pos: PVec3, rot: Quat) -> (PVec3, Quat) {
 /// local pose, so the world pose read back goes through the parent's frame. Returns that pose;
 /// `None` when `e` is not `Parented`.
 pub fn set_world_pose(world: &mut World, e: Entity, pos: PVec3, rot: Quat) -> Option<(PVec3, Quat)> {
-    let par = *world.get::<Parented>(e)?;
-    let (ppos, prot) = pose(world, par.parent)?;
-    let at = world.get::<BonePose>(e).map_or(Pose { pos: PVec3::ZERO, rot: Quat::IDENTITY }, |b| b.0);
-    let frame = [local(ppos, prot), local(at.pos, at.rot)];
+    let (par, frame) = parent_frame(world, e)?;
     let (local_pos, local_rot) = local_pose(&frame, pos, rot);
     let chain = [frame[0], frame[1], local(local_pos, local_rot)];
     let out = (world_position(&chain), world_rotation(&chain));
     set_pose(world, e, out.0, out.1);
     world.entity_mut(e).insert(Parented { local_pos, local_rot, ..par });
     Some(out)
+}
+
+/// A `Parented` child's `transform.position` assigned in world space: the local rotation stays.
+/// Returns the world position read back; `None` when `e` is not `Parented`.
+pub fn set_world_position(world: &mut World, e: Entity, pos: PVec3) -> Option<PVec3> {
+    let (par, frame) = parent_frame(world, e)?;
+    let local_pos = inverse_transform_point(&frame, pos);
+    let chain = [frame[0], frame[1], local(local_pos, par.local_rot)];
+    let out = world_position(&chain);
+    set_pose(world, e, out, world_rotation(&chain));
+    world.entity_mut(e).insert(Parented { local_pos, ..par });
+    Some(out)
+}
+
+/// A `Parented` child's `transform.position` / `rotation` read now, through its parent's current
+/// pose (`Transform` holds the world pose as of the last write).
+pub fn world_pose(world: &World, e: Entity) -> Option<(PVec3, Quat)> {
+    let (par, frame) = parent_frame(world, e)?;
+    let chain = [frame[0], frame[1], local(par.local_pos, par.local_rot)];
+    Some((world_position(&chain), world_rotation(&chain)))
+}
+
+fn parent_frame(world: &World, e: Entity) -> Option<(Parented, [Local; 2])> {
+    let par = *world.get::<Parented>(e)?;
+    let (ppos, prot) = pose(world, par.parent)?;
+    let at = world.get::<BonePose>(e).map_or(Pose { pos: PVec3::ZERO, rot: Quat::IDENTITY }, |b| b.0);
+    Some((par, [local(ppos, prot), local(at.pos, at.rot)]))
 }
 
 /// `transform.position` / `rotation`: the rotation Unity holds (`StoredRotation`), not the Euler
@@ -126,7 +150,7 @@ fn pose(world: &World, e: Entity) -> Option<(PVec3, Quat)> {
     Some((tf.position.into(), transform_rotation(world, e)))
 }
 
-fn set_pose(world: &mut World, e: Entity, pos: PVec3, rot: Quat) {
+pub(crate) fn set_pose(world: &mut World, e: Entity, pos: PVec3, rot: Quat) {
     let euler: crate::math::Vec3 = euler_angles(rot).into();
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = pos.into();

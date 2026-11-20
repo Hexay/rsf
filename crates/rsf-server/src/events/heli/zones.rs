@@ -56,8 +56,8 @@ pub type Weak = (f32, f32, f32);
 
 /// port: PatrolHelicopterAI.IsInNoGoZone
 #[crate::probe::hit]
-pub fn in_no_go(h: &PatrolHeli, p: PVec3) -> bool {
-    h.zones.no_go.iter().any(|z| z.inside(p))
+pub fn in_no_go(h: &PatrolHeli, position: PVec3) -> bool {
+    h.zones.no_go.iter().any(|z| z.inside(position))
 }
 
 /// port: PatrolHelicopterAI.IsInDangerZone — the last zone containing `p`.
