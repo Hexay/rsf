@@ -40,7 +40,7 @@ enum Sensor {
 fn sensors(world: &World) -> Vec<(u64, Entity, Sensor)> {
     let Some(s) = world.get_resource::<IoState>() else { return Vec::new() };
     s.io.nodes
-        .values()
+        .of(|k| matches!(k, Kind::Hbhf(_) | Kind::PressurePad(_) | Kind::Laser))
         .filter_map(|n| {
             let kind = match n.kind {
                 Kind::Hbhf(_) => Sensor::Hbhf,
