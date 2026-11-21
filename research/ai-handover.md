@@ -26,24 +26,28 @@ coverage hook until fix-exact-small's `rsf_vectors::cover::hit` lands).
   flag per `--crate-name`, separate worktree so the build dir is its own) over the 10 ai entries found
   75 tagged unverified ai fns that run (`out/exactai/ran.txt`); 80eb84fb2 puts `rsf_vectors::cover::hit`
   on them plus the 8 routed guards (81 tags). Not reached: 290, incl. every rsf-npc port.
-- Nondeterminism (pre-existing, 836411172): ai10-critters and ai9-bears `ours.jsonl`/`aitrace.jsonl`
-  order entities differently within a frame between two runs of one binary (critters: line 9417 /
-  aitrace 49). A byte A/B on these entries needs a same-binary control run.
+- Nondeterminism: fixed by fix-detai (shadow move order); byte A/Bs need no control run now.
 
-### Next: critter/swimming leaves
+### fix-wire-ai (2026-11-21): leaves, navready, Unity math
 
-brain/critter.rs runs `Trans_NoPlayerConnectionsInRange` inline (`close_connections` precomputed
-before the tick, `checked_at: Option`), not `animal::critter_fsm::NoPlayerConnections`
-(TimeSince, Init sets 999). Swapping changes the timer representation; prove it with a
-same-binary control run (see Nondeterminism) before the byte A/B.
+ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8). Regress 186/186 each push.
+- 3598a1684 (pure): critter leaves through `animal::critter_fsm` (NoPlayerConnections TimeSince
+  timer + `init_no_players`, LoudNoiseNearby, Deactivate, SetDeactivated, IsInterested); byte A/B
+  identical except coverage. Swimming leaves share the type but stay unwired: no swimming NPC host.
+- 8c903aaf1 (pure): IsNavmeshReady through `fsm::navready` (brain/nav_ready.rs). sci2/host.rs:155
+  still inline. `BaseStateEnv` over the animal host: not done, only livestock states call it.
+- 2966947ea + 45683ea2a (pure, all 186 entries byte-identical): 15 MathOracle ops (rsf-unity cal
+  rows, 48/48 bit-exact) and ~20 TODO(exact) sites delegating. Unity members aren't in the rsre
+  ledger: new rsf-unity fns name them in prose, not `port:` (lint fails NEW lines).
+- fa026145d (behaviour, quoted in its message): SampleReachTarget DistanceXZ, steering
+  NormalizeXZ/magnitude, DeadlyAttack wide locals, Vector3Ex.MagnitudeXZ. Byte-identical on the 17
+  ai entries: none reaches a flipped compare (moves.rs unwired, no player bite, no livestock host).
 
-### TODO(exact) triage (64 in rsf-ai/-nav/-npc + animal brain)
+### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 
-- Needs a new rsf-unity port with cal rows (other lane's crate), ~32: math.rs Distance/SmoothDamp/
-  RoundToInt, rsf-npc math Cos/Sin + Vector3.MoveTowards, shark_motion Plane + MoveTowards, Vector3
-  operators (water, footprint, husbandry, herd), Vector2.normalized (geo, swimming_fsm), NavVector3
-  (moves, sample, reachable), Matrix4x4 (independant, sight, shooting, shoot_update), Burst AngleAxis
-  (batch), AnimationCurve (root_motion), Mono widening (circle, predator, attack, save.rs).
+- Unity math, blocked (native, no managed body to port): Matrix4x4 TRS/`.rotation` (sight 70,
+  shooting 209, shoot_update 80), Quaternion.Inverse (shooting 199), AnimationCurve (root_motion);
+  Burst `quaternion.AxisAngle` (batch 346) needs a Burst oracle, not MathOracle.
 - .NET string formatting, log text only (13): moves 139/162, overgrazing, managed F2, claw_marks,
   flight, save_stats ×2, status 90, shoot_update 16, npc_player, nav_move, names.
 - .NET collection order (4): noise, specials ×2, nav builder bag.
