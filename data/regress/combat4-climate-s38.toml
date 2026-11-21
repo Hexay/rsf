@@ -26,7 +26,7 @@ console = false
 max_differ = 55
 max_unmapped = 3
 max_kicked = 0
-max_unequal_probes = 254
+max_unequal_probes = 8
 max_state_diffs = 230
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",

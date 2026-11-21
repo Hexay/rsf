@@ -27,7 +27,7 @@ frame_grid = true
 max_differ = 62
 max_unmapped = 4
 max_kicked = 4
-max_unequal_probes = 15
+max_unequal_probes = 2
 max_state_diffs = 331
 absent = [
     "rpc requestrespawninformation extra spawn mortarpattern @ -: -",

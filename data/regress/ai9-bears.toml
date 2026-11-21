@@ -9,6 +9,7 @@ map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
 live_animals = true
+frame_grid = true
 
 [files]
 "probe.jsonl" = "e6da7204edd09d88c58d84a973c9b0382a703630989a5d676f4c7de2729796d3"
@@ -22,7 +23,7 @@ live_animals = true
 "window.sav" = "90627895ef2b1e874c35c6b2aebd30a25ddcabbe5d87dafbd6581b77dacd107b"
 
 [expect]
-max_differ = 27
+max_differ = 25
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
