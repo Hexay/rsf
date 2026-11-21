@@ -91,7 +91,7 @@ namespace Rsf.Tap
             add(Cmd("deepsearefs", "", ScenarioDeepSea.Refs));
             add(Cmd("give", "<tag> <shortname> <amount> [slot|customer]", Give));
             add(Cmd("auth", "<turret> <player tag>", Auth));
-            add(Cmd("hit", "<tag> <attacker> <amount> <DamageType> [bone]", ScenarioHit.Hit));
+            add(Cmd("hit", "<tag> <attacker> <amount> <DamageType> [bone] [gather]", ScenarioHit.Hit));
             add(Cmd("stick", "<tag> <prefab> <target> <ox> <oy> <oz> <dx> <dy> <dz>", ScenarioStick.Stick));
             ScenarioInput.Register(add, Cmd);
             ScenarioBoat.Register(add, Cmd);
@@ -259,8 +259,7 @@ namespace Rsf.Tap
             if (t == typeof(Item)) return FindItem(s);
             // UpdateActiveItem's argument: the item's uid
             if (t == typeof(ItemId)) return FindItem(s)?.uid ?? default(ItemId);
-            // an RPC body that reads no payload, sent by the tagged player
-            if (t == typeof(BaseEntity.RPCMessage)) return new BaseEntity.RPCMessage { player = Find(s) as BasePlayer };
+            if (t == typeof(BaseEntity.RPCMessage)) return ScenarioRpcBody.Message(s);
             if (t == typeof(Vector3))
             {
                 var c = s.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();

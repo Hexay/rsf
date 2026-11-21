@@ -61,7 +61,7 @@ fn base_do_repair(world: &mut World, player: Entity, e: Entity, r: &Repair, k: K
     }
     let since = seconds_since_attacked(world, e);
     if since <= cooldown {
-        return failed(world, player, e, r, RECENTLY_DAMAGED, &[format!("{:.0}", cooldown - since)]);
+        return failed(world, player, e, r, RECENTLY_DAMAGED, &[rsf_vectors::cs_format::fixed_single(cooldown - since, 0)]);
     }
     let max = crate::privilege::decay::max_health(world, e);
     let missing = max - crate::combat::state::health(world, e);

@@ -51,7 +51,8 @@ pub fn status(world: &mut World, arg: &Arg) -> String {
         let owner = c.owner_id.to_string();
         let name = quote_safe(&display_name(world, e));
         let addr = c.addr.to_string();
-        let secs = format!("{}s", (now - c.connected_at.as_secs_f32()).max(0.0) as i64);
+        // Connection.GetSecondsConnected: a double difference cast to float, then its ToString
+        let secs = format!("{}s", rsf_vectors::cs_format::single((f64::from(now) - c.connected_at.as_secs_f64()) as f32));
         let hit = filter.is_empty()
             || name.to_lowercase().contains(&filter.to_lowercase())
             || id.contains(&filter)

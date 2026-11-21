@@ -64,6 +64,29 @@ inventory::submit! {
 }
 
 inventory::submit! {
+    // ours has no eras: `Era.None` (LootContainer.FillLoot's filter)
+    Static { path: "ConVar.Server.<Era>k__BackingField", read: |_| V::Int(0), set: None }
+}
+
+inventory::submit! {
+    // `Network.Server.TakeUID`'s counter: a vector that makes items or entities takes vanilla's next
+    Static {
+        path: "Network.Net.sv.lastValueGiven",
+        read: |w| V::Int(w.resource::<crate::entity::NetIds>().last() as i64),
+        set: Some(|w, v| {
+            let last = v.as_u64().ok_or("not a uid")?;
+            let mut ids = w.resource_mut::<crate::entity::NetIds>();
+            if last > ids.last() {
+                ids.take_next_as(last + 1);
+            } else {
+                ids.rewind(last);
+            }
+            Ok(())
+        }),
+    }
+}
+
+inventory::submit! {
     Static { path: "World._size", read: |w| V::Int(w.resource::<crate::world::WorldInfo>().height.size() as i64), set: None }
 }
 

@@ -10,7 +10,7 @@ use super::ore::OreState;
 use super::ore_spot::HotspotOwner;
 use super::pins::SpawnPins;
 use super::tree::TreeState;
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use crate::entity::{NetId, NetIds, NetIndex, spawn};
 use crate::math::Vec3;
 use crate::sim::SimTime;
@@ -98,7 +98,7 @@ pub fn start_clock(world: &mut World) {
             t.last_hit_time = n.last_hit.map_or(0.0, at);
             t.next_bird_time = n.next_birds.map_or(0.0, at);
             if let Some(stop) = n.stop_at {
-                schedule(world, e, Invoke::StopBonusGame, stop as f32);
+                crate::entity::invoke_lockstep::invoke(world, e, Invoke::StopBonusGame, stop as f32);
             }
         }
     }

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 40
+max_differ = 39
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 382
+max_state_diffs = 380
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra spawn calfmale @ bandage.entity: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
@@ -217,6 +217,7 @@ absent = [
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
     "rpc moveitem extra destroy rabbit @ -: -",
+    "ConsoleCommand missing spawn codelockedhackablecrate_oilrig @ -: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -232,7 +233,6 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
-    "ConsoleCommand missing spawn codelockedhackablecrate_oilrig @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing spawn hatchet.entity @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

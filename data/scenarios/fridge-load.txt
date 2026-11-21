@@ -1,0 +1,9 @@
+# Boots fridge.txt's det-end.sav (SAVE=…, beside the m2 .map): RespawnableLootFridge.Load(fromDisk)
+# with a running countdown's `lootContainer`, PostServerLoad's NoItemInput, then the disk Save.
+# Copy out/io13/vec-fridge/det-end.sav beside proceduralmap.1000.12345.289.map. FRAMES=64.
+1 env.time 12
+1 ai.think false
+1 rsf.tag f RespawnableLootFridge -30 -60
+1 rsf.tag f2 RespawnableLootFridge -40 -60
+2 rsf.call f GetLootCountdownTimeRemaining
+2 rsf.call f2 GetLootCountdownTimeRemaining

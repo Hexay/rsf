@@ -1,0 +1,1 @@
+RespawnableLootFridge.PostServerLoad vec-fridge-load#8 # ContainerIOEntity.PostServerLoad's Open-off skips on the bench's live save (io/disk_fields.rs); a real load clears it

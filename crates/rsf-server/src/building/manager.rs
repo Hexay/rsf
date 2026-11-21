@@ -17,6 +17,8 @@ pub struct BuildingManager {
     pub max_id: u32,
     /// `buildingDictionary`: each building's `decayEntities` in insertion order (`ListHashSet`).
     pub buildings: BTreeMap<u32, Vec<Entity>>,
+    /// `RoomOcclusionManager.PortalStateVersion`; kept here because a new resource reorders queries.
+    pub portal_state_version: i32,
 }
 
 impl BuildingManager {
