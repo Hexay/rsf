@@ -149,11 +149,16 @@ impl CircleDynamic {
 
     /// port: Rust.Ai.Gen2.State_CircleDynamic.OnStateUpdate
     pub fn update(&mut self, e: &mut impl StateEnv) -> Status {
+        self.update_with(e, |s, e, _, d, n| s.set_speed(e, d, n))
+    }
+
+    /// `OnStateUpdate` with a subclass's `SetSpeed(target, dist, normalizedDist)` override.
+    pub fn update_with<E: StateEnv>(&mut self, e: &mut E, set_speed: impl FnOnce(&Self, &mut E, u64, f32, f32)) -> Status {
         let Some(t) = e.find_target() else { return Status::FAILURE };
         let p = e.position(t);
         let d = math::distance(e.owner_position(), p);
         let [lo, hi] = self.distance_speed_range;
-        self.set_speed(e, d, inverse_lerp(lo, hi, d));
+        set_speed(self, e, t, d, inverse_lerp(lo, hi, d));
         let dev = math::remap_clamped(d, lo, hi, self.random_angle, 0.0);
         if !e.agent_set_destination(p, true, None, Some(dev)) {
             return Status::FAILURE;
