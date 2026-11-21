@@ -15,12 +15,15 @@
 //! porttags shared [--rev REV]                    fns whose coverage hit is no proof: ≥2 port tags, or a
 //!                                                kind/class match after the hit; file:line, tags, the
 //!                                                recorded and suspect tags (shared.rs). Default: working tree
+//! porttags dupes [--rev REV]                     methods tagged at ≥2 sites (overload hints dropped):
+//!                                                each site's file:line and whether its fn is called (dupes.rs)
 //! ```
 //! `select` prints `ALL` or the entry names; without `--head` it diffs the working tree (untracked
 //! files included). `--base` defaults to origin/master.
 
 mod deps;
 mod diff;
+mod dupes;
 mod fns;
 mod graph;
 mod io;
@@ -56,6 +59,7 @@ fn main() -> ExitCode {
         Some("pins") => pins::pins(base),
         Some("fix-multi") => tagline::fix_multi(),
         Some("shared") => shared::shared(val("--rev")),
+        Some("dupes") => dupes::dupes(val("--rev")),
         Some("progress") => progress::progress(&progress::Opts {
             rev: val("--rev").unwrap_or("origin/master"),
             since: val("--since").unwrap_or("14 days ago"),
@@ -64,7 +68,7 @@ fn main() -> ExitCode {
             top: val("--top").and_then(|s| s.parse().ok()).unwrap_or(12),
             systems: has("--systems"),
         }),
-        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] | pins [--base REV] | fix-multi | shared [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems]".into()),
+        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems]".into()),
     };
     match res {
         Ok(c) => ExitCode::from(c),

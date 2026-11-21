@@ -53,6 +53,16 @@ fn several_tags_without_a_hit_are_listed_unrecorded() {
 }
 
 #[test]
+fn dupe_sites_are_one_per_method_and_fn() {
+    let src = "/// port: A.B(Int32)\n/// port: A.B(Single)\nfn b() {}\n/// port: A.B\nfn b2() { b() }\n/// port: A.C\nconst X: u8 = 1;\n";
+    let ff = crate::fns::parse(src).unwrap();
+    let sites: Vec<(String, usize, Option<String>)> =
+        crate::dupes::tag_sites(src, &ff).into_iter().map(|(t, l, k)| (t, l, k.map(|k| ff.fns[k].ident.clone()))).collect();
+    let want = [("A.B", 1, Some("b")), ("A.B", 4, Some("b2")), ("A.C", 6, None)].map(|(t, l, f)| (t.to_owned(), l, f.map(str::to_owned)));
+    assert_eq!(sites, want);
+}
+
+#[test]
 fn cat_file_batch_output_parses() {
     let out = b"abc blob 3\nfoo\nx:y missing\ndef blob 0\n\n";
     assert_eq!(parse_batch(out, 3), Ok(vec![Some("foo".into()), None, Some(String::new())]));
