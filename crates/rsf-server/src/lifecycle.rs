@@ -30,6 +30,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::vehicle::server_init(world, e);
     crate::deployable::server_init(world, e);
     crate::io::spawn::server_init(world, e);
+    crate::loot::fridge::server_init(world, e);
     crate::entity::init_flags::server_init(world, e);
     crate::io::industrial::server_init(world, e);
     crate::io::grid_queue::server_init(world, e);
@@ -64,6 +65,7 @@ pub fn init_restored(world: &mut World) {
     }
     crate::persist::load::post_load(world);
     crate::io::spawn::post_server_load(world);
+    crate::loot::fridge_disk::post_server_load_all(world);
     crate::vehicle::balloon_equip::post_server_load(world);
     crate::io::splash_targets::post_server_load(world);
     crate::vehicle::siege_explosive::post_server_load(world);

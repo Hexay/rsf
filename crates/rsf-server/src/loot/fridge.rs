@@ -1,0 +1,226 @@
+//! RespawnableLootFridge (the supermarket freezers): a `Fridge` whose `ContainerIOEntity` inventory
+//! refills itself. Every refresh is a reduced spawn (only once opened since the last full one),
+//! every `refreshesForFullRefresh`-th a full one. The countdown is a refresh `Countdown` with
+//! action [`ELAPSED`] (`refresh_clock`); save/load: `fridge_disk`; power side: rsf-io `fridge`.
+
+use bevy_ecs::prelude::*;
+
+use super::LootInventory;
+use super::refresh::{Countdown, running};
+use crate::base::flags::{OPEN, RESERVED8, RESERVED10};
+use crate::deployable::ctx;
+use crate::entity::invoke::{self, Invoke};
+use crate::entity::invoke_handler::{self, InvokeHandler};
+use crate::item::container_flags::NO_ITEM_INPUT;
+
+pub const ELAPSED: &str = "RespawnableLootFridge.OnLootRefreshElapsed";
+
+/// `refreshesUntilFullSpawn`, `openedSinceFullSpawn`, `FirstLooterId`.
+#[derive(Component, Debug, Clone, Copy, Default)]
+pub struct Fridge {
+    pub refreshes_until_full: i32,
+    pub opened_since_full: bool,
+    pub first_looter: u64,
+}
+
+/// The prefab's serialized settings.
+pub(super) struct Settings {
+    pub min: f32,
+    pub max: f32,
+    pub refreshes_for_full: i32,
+    pub initial: bool,
+    pub block_input: bool,
+    pub requires_power: bool,
+}
+
+impl Settings {
+    /// `shouldRefreshContents`.
+    pub fn refreshes(&self) -> bool {
+        self.min > 0.0 && self.max > 0.0
+    }
+
+    /// `FullRefreshInterval`.
+    pub fn interval(&self) -> i32 {
+        self.refreshes_for_full.max(1)
+    }
+}
+
+pub(super) fn settings(world: &World, e: Entity) -> Option<Settings> {
+    let f = ctx::prefab(world, e).filter(|p| p.is(rsf_io::fridge::TYPE))?.io.clone()?;
+    let n = |k: &str| f.get(k).and_then(serde_json::Value::as_f64).unwrap_or(0.0);
+    let b = |k: &str| f.get(k).and_then(serde_json::Value::as_bool).unwrap_or(false);
+    Some(Settings {
+        min: n("minSecondsBetweenRefresh") as f32,
+        max: n("maxSecondsBetweenRefresh") as f32,
+        refreshes_for_full: n("refreshesForFullRefresh") as i32,
+        initial: b("initialLootSpawn"),
+        block_input: b("blockPlayerItemInput"),
+        requires_power: b("requiresPowerToOpen"),
+    })
+}
+
+pub(super) fn state(world: &World, e: Entity) -> Fridge {
+    world.get::<Fridge>(e).copied().unwrap_or_default()
+}
+
+pub(super) fn update(world: &mut World, e: Entity, f: impl FnOnce(&mut Fridge)) {
+    let mut s = state(world, e);
+    f(&mut s);
+    world.entity_mut(e).insert(s);
+}
+
+/// `inventory.SetFlag(NoItemInput, true)`.
+pub(super) fn block_item_input(world: &mut World, e: Entity) {
+    if let Some(mut c) = world.get_mut::<LootInventory>(e) {
+        c.0.flags |= NO_ITEM_INPUT;
+        c.0.dirty = true;
+    }
+}
+
+/// port: RespawnableLootFridge.ServerInit — after Fridge's and ContainerIOEntity's
+/// (`loot::container_io`, `io::spawn`) and a restored one's Load (`fridge_disk::load`). Gotcha:
+/// it resets `refreshesUntilFullSpawn` after Load, as vanilla does.
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, e: Entity) {
+    let Some(s) = settings(world, e) else { return };
+    let restoring = world.contains_resource::<crate::stability::LoadingSave>();
+    ctx::set_local(world, e, RESERVED10, s.requires_power);
+    crate::io::mirror_flags(world, e, ctx::flags(world, e));
+    update(world, e, |f| f.refreshes_until_full = s.interval());
+    if s.initial && !restoring {
+        refresh_loot(world, e, true);
+    }
+    if s.block_input && !restoring {
+        block_item_input(world, e);
+    }
+}
+
+/// port: RespawnableLootFridge.OnLootRefreshElapsed — its countdown's record already ended.
+#[crate::probe::hit]
+pub fn on_loot_refresh_elapsed(world: &mut World, e: Entity) {
+    let full = state(world, e).refreshes_until_full <= 1;
+    refresh_loot(world, e, full);
+}
+
+/// port: RespawnableLootFridge.RefreshLoot — a reduced spawn of a fridge unopened since its full
+/// one (or with no reduced slots) only advances the cycle.
+#[crate::probe::hit]
+pub fn refresh_loot(world: &mut World, e: Entity, full_spawn: bool) {
+    let Some(t) = super::refresh::table(world, e) else { return };
+    if world.get::<LootInventory>(e).is_none() {
+        return;
+    }
+    if !full_spawn && (!state(world, e).opened_since_full || t.reduced_slots.is_empty()) {
+        return advance_refresh_cycle(world, e, false);
+    }
+    let Some(LootInventory(mut c)) = world.entity_mut(e).take::<LootInventory>() else { return };
+    for item in std::mem::take(&mut c.items) {
+        crate::building::pay::remove_item(world, &item);
+    }
+    c.dirty = true;
+    let slots = if full_spawn { t.slots.clone() } else { t.reduced_slots.clone() };
+    let table = crate::truth::loot::LootTable { slots, ..Default::default() };
+    super::fill::fill_loot(world, &table, &mut c, "RespawnableLootFridge.PopulateLoot");
+    crate::clocks::refrigerate_food(world, e, &mut c);
+    world.entity_mut(e).insert(LootInventory(c));
+    let open = ctx::flags(world, e) & OPEN != 0;
+    update(world, e, |f| {
+        f.first_looter = 0;
+        if full_spawn {
+            f.opened_since_full = open;
+        }
+    });
+    advance_refresh_cycle(world, e, full_spawn);
+}
+
+/// port: RespawnableLootFridge.AdvanceRefreshCycle
+#[crate::probe::hit]
+pub fn advance_refresh_cycle(world: &mut World, e: Entity, full_spawn: bool) {
+    let Some(s) = settings(world, e) else { return };
+    update(world, e, |f| f.refreshes_until_full = if full_spawn { s.interval() } else { (f.refreshes_until_full - 1).max(1) });
+    cancel_countdown(world, e);
+    if s.refreshes() {
+        start_countdown(world, e, None);
+    }
+}
+
+/// port: RespawnableLootFridge.StartLootRefreshCountdown — `length` or `Random.Range(min, max)`.
+#[crate::probe::hit]
+pub fn start_countdown(world: &mut World, e: Entity, length: Option<f32>) {
+    let Some(s) = settings(world, e) else { return };
+    cancel_countdown(world, e);
+    let started = world.resource::<crate::sim::SimTime>().seconds();
+    let length = length.unwrap_or_else(|| crate::rand::range(world, "RespawnableLootFridge.StartLootRefreshCountdown", s.min, s.max));
+    super::refresh_clock::invoke_countdown(world, e, Countdown { started, length, action: ELAPSED }, length);
+}
+
+/// port: RespawnableLootFridge.CancelLootRefreshCountdown
+#[crate::probe::hit]
+pub fn cancel_countdown(world: &mut World, e: Entity) {
+    if running(world, e).is_some() {
+        invoke::cancel(world, e, Invoke::SpawnLoot(Countdown::default()));
+    }
+    if world.contains_resource::<InvokeHandler>() {
+        invoke_handler::cancel_invoke(world, e, ELAPSED);
+    }
+}
+
+/// port: RespawnableLootFridge.DoServerDestroy — the countdown cancelled (then ContainerIOEntity's).
+#[crate::probe::hit]
+pub fn do_server_destroy(world: &mut World, e: Entity) {
+    if settings(world, e).is_some() {
+        cancel_countdown(world, e);
+    }
+}
+
+/// port: RespawnableLootFridge.CanBeLooted — not while it needs power and has none (then
+/// ContainerIOEntity's, which passes).
+#[crate::probe::hit]
+pub fn can_be_looted(world: &World, e: Entity) -> bool {
+    let f = ctx::flags(world, e);
+    !(f & RESERVED10 != 0 && f & RESERVED8 == 0)
+}
+
+/// `ItemOwnershipPhrases.LootedPhrase`.
+const LOOTED: &str = "ownership.looted";
+
+/// port: RespawnableLootFridge.OnStartBeingLooted — opened since the full spawn; the first looter
+/// takes the items' ownership. Ours has no invisible players.
+#[crate::probe::hit]
+pub fn on_start_being_looted(world: &mut World, e: Entity, player: Entity) {
+    if settings(world, e).is_none() {
+        return;
+    }
+    let first = state(world, e).first_looter == 0;
+    let userid = ctx::userid(world, player);
+    update(world, e, |f| {
+        f.opened_since_full = true;
+        if first {
+            f.first_looter = userid;
+        }
+    });
+    if !first {
+        return;
+    }
+    let Some(mut items) = world.get_mut::<LootInventory>(e).map(|mut l| std::mem::take(&mut l.0.items)) else { return };
+    for item in &mut items {
+        crate::item_create::set_ownership_by(world, item, player, LOOTED);
+    }
+    if let Some(mut l) = world.get_mut::<LootInventory>(e) {
+        l.0.items = items;
+    }
+}
+
+/// port: RespawnableLootFridge.CloseAllLooters — every player looting it `EndLooting`.
+#[crate::probe::hit]
+pub fn close_all_looters(world: &mut World, e: Entity) {
+    let looters: Vec<Entity> = world
+        .query::<(Entity, &super::panel::Looting)>()
+        .iter(world)
+        .filter(|(_, l)| l.source == Some(e))
+        .map(|(p, _)| p)
+        .collect();
+    for p in looters {
+        super::panel::clear(world, p);
+    }
+}

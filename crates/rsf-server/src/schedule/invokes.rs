@@ -34,6 +34,7 @@ fn run(world: &mut World, late: bool) {
             Invoke::ClearEquipping => crate::base::locker::clear_equipping(world, e),
             Invoke::GroundWatch => crate::building::ground_watch::on_physics_neighbour_changed(world, e),
             Invoke::Deployable(t) => crate::deployable::run_timer(world, e, t),
+            Invoke::SpawnLoot(c) if c.action == crate::loot::fridge::ELAPSED => crate::loot::fridge::on_loot_refresh_elapsed(world, e),
             Invoke::SpawnLoot(_) => crate::loot::refresh::countdown_ran_out(world, e),
             Invoke::AttachWeapons => crate::vehicle::mounted_weapon::attach_weapons(world, e),
             Invoke::AdminBonus => crate::vehicle::modular_car::admin_bonus(world, e),
