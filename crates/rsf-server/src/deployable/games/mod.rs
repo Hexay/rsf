@@ -49,6 +49,18 @@ pub enum Timer {
     CloseEgg,
 }
 
+impl Timer {
+    pub const ALL: [Self; 1] = [Self::CloseEgg];
+
+    /// `SpinTick` is `Update`, not an invoke.
+    pub fn method(self) -> Option<&'static str> {
+        match self {
+            Self::CloseEgg => Some("RustigeEgg.CloseEgg"),
+            Self::SpinTick => None,
+        }
+    }
+}
+
 fn timer(t: Timer) -> super::Timer {
     super::Timer::Games(t)
 }

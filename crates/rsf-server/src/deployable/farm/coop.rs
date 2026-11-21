@@ -43,7 +43,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         .map_or(0, |c| c.chickens.len());
     world.entity_mut(e).insert((Coop { animals }, SunValue(0.0)));
     let first = crate::rand::unpinned_range(world, "ChickenCoop.ServerInit", 0.0, SUN_CHECK_RATE);
-    ctx::invoke(world, e, timer(Timer::CoopSunCheck), first);
+    ctx::invoke_repeating(world, e, timer(Timer::CoopSunCheck), first, SUN_CHECK_RATE);
 }
 
 /// `ChickenCoop.currentSunValue`.
@@ -58,7 +58,7 @@ const SUN_SAMPLER: ([f32; 3], [f32; 4]) = ([0.0, 1.65, 0.0], [-0.707_107_07, 0.0
 
 /// `ScheduleWorkQueue` every `SunCheckRate` (the coop queue runs the job this frame).
 pub fn schedule_work_queue(world: &mut World, e: Entity) {
-    ctx::invoke(world, e, timer(Timer::CoopSunCheck), SUN_CHECK_RATE);
+    ctx::rearm(world, e, timer(Timer::CoopSunCheck), SUN_CHECK_RATE);
     if world.get::<Coop>(e).is_some_and(|c| c.animals != 0) {
         update_sun_value(world, e);
     }

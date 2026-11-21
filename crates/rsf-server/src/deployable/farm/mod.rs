@@ -62,6 +62,22 @@ pub enum Timer {
     CreateStaticPlants,
 }
 
+impl Timer {
+    pub const ALL: [Self; 5] = [Self::ClearPetted, Self::HappinessTick, Self::CoopSunCheck, Self::ExperimentComplete, Self::ResearchFinished];
+
+    /// The growables' timers stay on ours' clock (crate::farming).
+    pub fn method(self) -> Option<&'static str> {
+        Some(match self {
+            Self::ClearPetted => "FarmableAnimal.ClearPettedFlag",
+            Self::HappinessTick => "FarmableAnimal.QueueHappinessTick",
+            Self::CoopSunCheck => "ChickenCoop.ScheduleWorkQueue",
+            Self::ExperimentComplete => "Workbench.ExperimentComplete",
+            Self::ResearchFinished => "ResearchTable.ResearchAttemptFinished",
+            Self::RunUpdate | Self::RainFactor | Self::CreateStaticPlants => return None,
+        })
+    }
+}
+
 fn timer(t: Timer) -> super::Timer {
     super::Timer::Farm(t)
 }

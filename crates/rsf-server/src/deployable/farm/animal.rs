@@ -106,7 +106,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         next_health: 0.0,
         woken_up: 0.0,
     });
-    ctx::invoke(world, e, timer(Timer::HappinessTick), 10.0);
+    ctx::invoke_repeating(world, e, timer(Timer::HappinessTick), 10.0, 1.0);
 }
 
 /// The restored animals with recorded snapshots (`super::pins`), with hunger's decay per second.
@@ -125,12 +125,12 @@ pub(super) fn rephase(world: &mut World, e: Entity, origin: f32, health: Option<
     if let Some(t) = health.filter(|&t| t >= next) {
         h.next_health = t - 0.5;
     }
-    ctx::invoke(world, e, timer(Timer::HappinessTick), next - now);
+    ctx::invoke_repeating(world, e, timer(Timer::HappinessTick), next - now, 1.0);
 }
 
 /// `QueueHappinessTick` (the needs queue runs the job this frame), then the next repeat.
 pub fn queue_happiness_tick(world: &mut World, e: Entity) {
-    ctx::invoke(world, e, timer(Timer::HappinessTick), 1.0);
+    ctx::rearm(world, e, timer(Timer::HappinessTick), 1.0);
     tick_happiness(world, e);
 }
 

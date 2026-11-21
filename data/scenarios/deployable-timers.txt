@@ -63,4 +63,9 @@
 900 rsf.call tb AnswerPhone pb
 960 rsf.call ta ServerHangUp pa
 980 rsf.call tb ClearCurrentUser pb
+# Games: an egg opened by pl (CloseEgg in 60 s), closed (CancelInvoke), opened again.
+32 rsf.spawn egg assets/prefabs/misc/easter/faberge_egg_a/rustigeegg_a.deployed.prefab -42 -32
+100 rsf.call egg RPC_Open pl|b:1
+160 rsf.call egg RPC_Open pl|b:0
+200 rsf.call egg RPC_Open pl|b:1
 1040 rsf.end
