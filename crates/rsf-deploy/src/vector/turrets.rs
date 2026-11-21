@@ -204,10 +204,7 @@ fn call(env: &mut TurretOracle, v: &Vector, id: u64) -> Result<(Option<Value>, M
                     flame::set_triggered(env, &mut t, bool_arg(v, "triggered")?);
                     None
                 }
-                "FlameTurret.UseFuel" => {
-                    flame::use_fuel(env, &mut t, f32_arg(v, "seconds")?);
-                    None
-                }
+                "FlameTurret.UseFuel" => flame::use_fuel(env, &mut t, f32_arg(v, "seconds")?).ret(),
                 "FlameTurret.DoFlame" => {
                     flame::do_flame(env, &mut t, f32_arg(v, "delta")?);
                     None
