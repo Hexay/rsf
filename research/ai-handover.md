@@ -49,7 +49,7 @@ as ports only where they name a vanilla method (Flee, MoveInternal steering, Wol
    steering (`RotateTowardsFlat`); Wolf2/critter FSMs (AI.md § Next).
 5. ai9-bears: ours' 27807 keeps attacking (vanilla Flee 15.6 → Dead 19.9): the bot's hits miss ours' bear.
 
-Parked (hunt-era, frame grid): `+rsf.framegrid 1` is opt-in for 7 entries (REPLAY.md § Frame grid). Away-moves
+Parked (hunt-era, frame grid): `+rsf.framegrid 1` is opt-in for 7 entries (docs/net/replay/SESSIONS.md § Frame grid). Away-moves
 left on the grid: mount-dpvshallow, deaths4-sleeperwound-s23, deaths4-corpseorder-s8, rotport-canrotate-s36,
 life6-lifeclock, proj2-pitchsetter, inv5-weaponmod, hurt-fire, build2-portal. Lead: the world clock (timers,
 fixed steps, ClockTap ticks) and the packets' clock differ by ours' late opening (tens of ms). mortar-r12,

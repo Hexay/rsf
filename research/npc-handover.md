@@ -2,7 +2,7 @@
 
 Worktree /srv/agents/work/rf-npc3 (out/ symlinked; tmp-npc*/ scripts live there). Goal: identical to
 vanilla 26139947, world state included; real ports only. Facts: docs/server/AI.md § Gen1 NPC brains,
-docs/server/NPCS.md, docs/net/REPLAY.md § Spawn stream. Finished passes (fix-npc1 … fix-npc69,
+docs/server/NPCS.md, docs/net/replay/STREAMS.md § Spawn stream. Finished passes (fix-npc1 … fix-npc69,
 fix-spawn10): `git log -p -- research/npc-handover.md research/npc-handover-1.md research/spawn-handover.md`.
 
 ## Start here

@@ -7,7 +7,7 @@ Every agent reads this first; the task names the area and causes.
 - `git -C /srv/agents/work/rustframework worktree add /srv/agents/work/rf-<area> -b fix-<area> origin/master`,
   then `ln -s /srv/agents/work/rustframework/out /srv/agents/work/rf-<area>/out`. Build there.
 - Push `fix-<area>`; never merge into master; stage only your files. Long-lived worktree: `git merge origin/master` early.
-- Read docs/net/REPLAY.md § Which tool and § Regression set, and your area doc (docs/server/SERVER.md § Subsystem index).
+- Read docs/net/REPLAY.md (the core; reference under docs/net/replay/ on demand) and your area doc (docs/server/SERVER.md § Subsystem index).
   Everything else on demand.
 
 ## Loop
