@@ -57,7 +57,8 @@ pub struct StationaryPins(pub(super) VecDeque<(f64, bool)>, bool, Option<f64>);
 
 /// Vanilla's `rigidBody.IsSleeping()` at ours' now from the tap's `veh_sleep` rows
 /// (tools/tap VehicleSleepTap.cs: each VehicleFixedUpdate flip, mounted or not, and every vehicle
-/// at a mark): the latest by now; before it, a mark row's value or a flip's opposite. A window
+/// at a mark): at a SAM scan, the scan's own read (`state:"scan"`); else the latest flip by now;
+/// before it, a mark or scan row's value or a flip's opposite. A window
 /// with rows but none for `e`: spawned in it and never asleep (`prevSleeping` starts false).
 /// None: no rows at all (an older tap).
 pub fn tapped_sleeping(world: &World, e: Entity) -> Option<bool> {
@@ -68,12 +69,21 @@ pub fn tapped_sleeping(world: &World, e: Entity) -> Option<bool> {
     let id = world.get::<crate::entity::Networkable>(e)?.id.0;
     let Some(q) = rows.get(&id.to_string()) else { return Some(false) };
     let now = crate::determinism::start::time(world);
-    if let Some(last) = q.iter().rev().find(|t| t.tt.is_some_and(|b| f32::from_bits(b) <= now)) {
+    let off = |t: &crate::clocks::pins::Tick| t.tt.map(|b| (f32::from_bits(b) - now).abs());
+    let scan = q.iter().filter(|t| t.state.as_deref() == Some("scan")).filter_map(|t| Some((off(t)?, t.on))).filter(|(d, _)| *d <= SCAN_MATCH);
+    if let Some((_, on)) = scan.min_by(|a, b| a.0.total_cmp(&b.0)) {
+        return on;
+    }
+    if let Some(last) = q.iter().rev().find(|t| t.state.as_deref() != Some("scan") && t.tt.is_some_and(|b| f32::from_bits(b) <= now)) {
         return last.on;
     }
     let first = q.front()?;
-    first.on.map(|on| if first.state.as_deref() == Some("mark") { on } else { !on })
+    first.on.map(|on| if first.state.is_some() { on } else { !on })
 }
+
+/// A scan row this close to ours' scan is that scan's read: ours' frame grid lands within a
+/// frame of vanilla's on the same due.
+const SCAN_MATCH: f32 = 0.02;
 
 /// A replayed body's `rigidBody.IsSleeping()` from `Reserved7` (= sleep && !AnyMounted; the
 /// pinned flips, else the single pin's flag): set is asleep, clear is awake while riderless. None:
