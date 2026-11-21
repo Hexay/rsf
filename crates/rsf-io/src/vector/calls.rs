@@ -227,12 +227,6 @@ table! {
     "ProgressDoor.IOInput" => |io, t, a| kinetic::progress_io_input(io, t?, int(a, "inputType")?, real(a, "inputAmount")?, int(a, "slot")?);
     "WheelSwitch.IOInput" => |io, t, a| kinetic::wheel_io_input(io, t?, int(a, "inputType")?, real(a, "inputAmount")?, int(a, "slot")?);
     "ProgressDoor.ResetIOState" => |io, t, a| kinetic::progress_reset_io_state(io, t?);
-    "WaterTreatmentWaterTank.IOInput" => |io, t, a| crate::tank::io_input(io, t?, int(a, "inputType")?, real(a, "inputAmount")?, int(a, "slot")?);
-    "WaterTreatmentWaterTank.TickWaterPressure" => |io, t, a| crate::tank::tick_water_pressure(io, t?);
-    "WaterTreatmentFlowRateBroadcast.Refresh" => |io, t, a| crate::treatment::refresh(io);
-    "WaterTreatmentWaterTank.ResetIOState" => |io, t, a| crate::tank::reset_io_state(io, t?);
-    "WaterTreatmentWaterTank.get_PressureAsPercentage" => |io, t, a| crate::tank::pressure_as_percentage(io, t?);
-    "WaterTreatmentWaterTank.GetPassthroughAmount" => |io, t, a| crate::tank::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "SlidingProgressDoor.ServerUpdate" => |io, t, a| kinetic::server_update(io, t?);
     "SlidingProgressDoor.UpdateProgress" => |io, t, a| kinetic::update_progress(io, t?);
     "WheelSwitch.SetRotateProgress" => |io, t, a| kinetic::set_rotate_progress(io, t?, real(a, "newValue")?);

@@ -49,7 +49,15 @@
   rooted as the static `broadcasters.*.Tank` (tank net ids, read into `World::treatment_tanks`).
   Extract with `PER_SHAPE=8`: the default 2 drops the forced call (same shape as a rate change).
   Vanilla's `force_flow_rate` sets forcedFlowRate then calls Refresh (seq 4 in the capture).
-  Ours has no such command yet (nor `watertreatmentwatertank.force_pressure`): next port.
+- fix-io36 (stacked on fix-io35-pin): the plant's console commands (host `io/treatment_cmd.rs`, in
+  `admin::COMMANDS`; bodies in rsf-io `treatment`/`tank`): force_flow_rate (calls Refresh, as
+  vanilla), get_num_listeners/broadcasters, force_pressure, debug_wtp_pressure (tanks in id
+  order; vanilla's FindObjectsByType has none). The tank/catcher field ServerVars now reach the
+  graph live (`treatment_cmd::set_convar` from `convars::apply`). Tap: a `ConsoleSystem.Arg`
+  param records as its FullString and the Reply as `ret`. Replies format floats as Mono
+  `Single.ToString()` (`rsf_io::cs_format::single`, 7 significant digits, not shortest
+  round-trip). 18 vectors in `data/vectors/io-broadcast`, all pass. The bench now reads the
+  broadcaster list from the static when recorded (older captures: tank nodes in id order).
 - SAM (fix-io16b) landed in batch 157. bones2 is installed, so vectors no longer need
   out/io13/truth-sam.
 - Queued (from npc55's fresh-world triage): port IOEntity.MarkDirtyForceUpdateOutputs. It

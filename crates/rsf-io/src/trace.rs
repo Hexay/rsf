@@ -15,6 +15,12 @@ impl ToVal for () {
     }
 }
 
+impl ToVal for String {
+    fn to_val(&self) -> Option<Value> {
+        Some(Value::String(self.clone()))
+    }
+}
+
 impl ToVal for i32 {
     fn to_val(&self) -> Option<Value> {
         Some(Value::from(*self))
@@ -109,6 +115,7 @@ const COMPUTED: &[&str] = &[
     "Climate.GetFog",
     "Climate.GetRain",
     "Climate.GetSnow",
+    "RespawnableLootFridge.CloseAllLooters",
 ];
 
 /// Every fn name `traced` can report, except liquid splash targets' `<class>.WantsSplash` / `DoSplash`.
@@ -165,7 +172,7 @@ pub fn vec3(v: [f32; 3]) -> Value {
 mod tests {
     #[test]
     fn computed_sites_listed() {
-        assert_eq!(super::generated::COMPUTED_SITES, 15, "a traced site computes its name: list its names in trace::COMPUTED, then bump this");
+        assert_eq!(super::generated::COMPUTED_SITES, 16, "a traced site computes its name: list its names in trace::COMPUTED, then bump this");
         assert!(super::names().any(|n| n == "TeslaCoil.UpdateFromInput"));
     }
 }

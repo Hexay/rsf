@@ -5,6 +5,7 @@
 
 use crate::graph::{Io, ON, Send};
 use crate::kind::Kind;
+use crate::cs_format::single;
 use crate::trace::{float, int, traced};
 
 /// `InvokeRepeating(TickWaterPressure, 5, 5)` from ServerInit.
@@ -53,6 +54,44 @@ pub fn pressure_as_percentage(io: &mut Io, id: u64) -> f32 {
 /// `set_Pressure` from outside the class (the vector bench's invoker).
 pub fn set_pressure(io: &mut Io, id: u64, v: f32) {
     t(io, id).set_pressure(v);
+}
+
+/// `force_pressure`'s body (its port tag: host `io::treatment_cmd`): every tank's Pressure and
+/// rise stamp, the reply.
+pub fn force_pressure(io: &mut Io, arg: &str, v: i32) -> String {
+    traced(io, "WaterTreatmentWaterTank.force_pressure", None, || vec![("arg", arg.into())], |io| {
+        let (ids, now) = (io.nodes.ids_of(|k| matches!(k, Kind::Tank(_))), io.clock.time);
+        for &id in &ids {
+            let x = t(io, id);
+            x.set_pressure(v as f32);
+            x.last_increase = now;
+        }
+        format!("Forced pressure to ({v}) for ({}) water tanks.", ids.len())
+    })
+}
+
+/// `debug_wtp_pressure`'s reply (its port tag: host `io::treatment_cmd`); tanks in id order, vanilla's
+/// `FindObjectsSortMode.None` has none.
+pub fn debug_pressure(io: &mut Io) -> String {
+    traced(io, "WaterTreatmentWaterTank.debug_wtp_pressure", None, || vec![("arg", "".into())], debug_text)
+}
+
+fn debug_text(io: &mut Io) -> String {
+    let mut text = String::from("WaterTreatmentPlant WaterTank Pressures:\n");
+    for id in io.nodes.ids_of(|k| matches!(k, Kind::Tank(_))) {
+        let on = if io.n(id).has(ON) { "True" } else { "False" };
+        let x = t(io, id);
+        let (p, f) = (single(x.pressure), single(x.flow_rate_per_minute));
+        text += &format!("Water Tank id:{id} Current Pressure: {p}, Is On: {on}, Flow Rate per Minute: {f}\n");
+    }
+    let w = &io.world;
+    text += &format!(
+        "ConVar settings: maxPressure: {}, maxFlowRatePerMinute: {}, pressureDecayPerMinute: {}\n",
+        single(w.tank_maximum_pressure),
+        single(w.tank_max_flow_rate_per_minute),
+        single(w.tank_pressure_decay_per_minute)
+    );
+    text
 }
 
 /// WaterTreatmentWaterTank.ServerInit after IOEntity's and its `Pressure = 0` (its port tag and

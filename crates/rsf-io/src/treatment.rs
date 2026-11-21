@@ -26,17 +26,48 @@ pub fn clean_up(io: &mut Io, tank: u64) {
 /// port: WaterTreatmentFlowRateBroadcast.Refresh — the forced rate, else the tanks' flow rates
 /// summed in broadcaster order, capped at `maxFlowRatePerMinute`.
 pub fn refresh(io: &mut Io) {
-    let (forced, cap) = (io.world.treatment_forced_flow_rate, io.world.tank_max_flow_rate_per_minute);
-    if forced >= 0.0 {
-        io.world.treatment_flow_rate = forced;
-        return;
-    }
-    let tanks = io.world.treatment_tanks.iter().filter_map(|id| match io.nodes.get(id).map(|n| &n.kind) {
-        Some(crate::kind::Kind::Tank(x)) => Some(x.flow_rate_per_minute),
-        _ => None,
-    });
-    let rate = tanks.fold(0.0f32, |a, x| a + x);
-    io.world.treatment_flow_rate = rate.min(cap);
+    traced(io, "WaterTreatmentFlowRateBroadcast.Refresh", None, Vec::new, |io| {
+        let (forced, cap) = (io.world.treatment_forced_flow_rate, io.world.tank_max_flow_rate_per_minute);
+        if forced >= 0.0 {
+            io.world.treatment_flow_rate = forced;
+            return;
+        }
+        let tanks = io.world.treatment_tanks.iter().filter_map(|id| match io.nodes.get(id).map(|n| &n.kind) {
+            Some(crate::kind::Kind::Tank(x)) => Some(x.flow_rate_per_minute),
+            _ => None,
+        });
+        let rate = tanks.fold(0.0f32, |a, x| a + x);
+        io.world.treatment_flow_rate = rate.min(cap);
+    })
+}
+
+/// `force_flow_rate`'s body (its port tag: host `io::treatment_cmd`): the override (< 0 = none),
+/// Refresh, the reply.
+pub fn force_flow_rate(io: &mut Io, arg: &str, rate: f32) -> String {
+    traced(io, "WaterTreatmentFlowRateBroadcast.force_flow_rate", None, || vec![("arg", arg.into())], |io| {
+        io.world.treatment_forced_flow_rate = rate;
+        refresh(io);
+        let now = crate::cs_format::single(io.world.treatment_flow_rate);
+        if rate < 0.0 {
+            format!("Forced water treatment switch broadcast override cleared. Current state: {now}")
+        } else {
+            format!("Forced water treatment switch broadcast to: {now} (override active)")
+        }
+    })
+}
+
+/// `get_num_listeners`'s reply (its port tag: host `io::treatment_cmd`).
+pub fn get_num_listeners(io: &mut Io) -> String {
+    traced(io, "WaterTreatmentFlowRateBroadcast.get_num_listeners", None, || vec![("arg", "".into())], |io| {
+        format!("Number of listeners: {}", io.world.treatment_receivers)
+    })
+}
+
+/// `get_num_broadcasters`'s reply (its port tag: host `io::treatment_cmd`).
+pub fn get_num_broadcasters(io: &mut Io) -> String {
+    traced(io, "WaterTreatmentFlowRateBroadcast.get_num_broadcasters", None, || vec![("arg", "".into())], |io| {
+        format!("Number of broadcasters: {}", io.world.treatment_tanks.len())
+    })
 }
 
 /// port: WaterTreatmentWaterCatcher.ServerInit — after WaterCatcher's.

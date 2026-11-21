@@ -1,7 +1,7 @@
 # WaterTreatmentFlowRateBroadcast.Refresh over two tanks (rsf-io `treatment`; probes
 # data/vector-probes/io-broadcast.toml): tank.txt's run (tk, tk2 raised by IOInput, the 5 s
 # TickWaterPressure refreshes, force_pressure, both killed: CleanUp), plus force_flow_rate on and
-# off. Small map (out/m2-26139947); FRAMES=1200.
+# off and the plant's other console commands. Small map (out/m2-26139947); FRAMES=1200.
 1 env.time 12
 1 ai.think false
 32 rsf.spawn tk "assets/scenes/prefabs/water treatment plant/maintainables/wtp_watertankspinner.prefab" -30 -60
@@ -10,7 +10,12 @@
 110 rsf.call tk IOInput tk Electric 300 0
 120 rsf.call tk2 IOInput tk2 Electric 20 0
 600 watertreatmentflowratebroadcast.force_flow_rate 500
+610 watertreatmentflowratebroadcast.get_num_listeners
+610 watertreatmentflowratebroadcast.get_num_broadcasters
 650 watertreatmentflowratebroadcast.force_flow_rate
 700 watertreatmentwatertank.force_pressure 7
+710 watertreatmentwatertank.debug_wtp_pressure
+900 watertreatmentwatertank.force_pressure
+910 watertreatmentwatertank.debug_wtp_pressure
 1000 rsf.call tk2 Kill
 1100 rsf.call tk Kill

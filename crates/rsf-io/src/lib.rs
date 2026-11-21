@@ -18,6 +18,7 @@ pub mod climate;
 pub mod clock;
 pub mod conn;
 pub mod cover;
+pub mod cs_format;
 pub mod detector;
 pub mod device;
 pub mod dividers;

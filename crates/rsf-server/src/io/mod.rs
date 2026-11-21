@@ -32,6 +32,7 @@ mod storage_monitor;
 pub mod force_update;
 pub mod tank;
 mod tank_vector;
+pub mod treatment_cmd;
 pub mod fog;
 pub mod neon;
 pub mod plugin_hooks;
