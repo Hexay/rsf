@@ -279,7 +279,7 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
         for (method, initial, repeat, random) in rows.chain(tick).chain(refill).chain(signal) {
             let site = format!("{}/{method}/{place}", info.type_name);
             let key = format!("{site}/{:020}", net.id.0);
-            let a = InvokeAction { key: Key { sender: e, method }, id: net.id.0, initial, repeat, random };
+            let a = InvokeAction { key: Key::named(e, method), id: net.id.0, initial, repeat, random };
             out.push((key, site, a));
         }
     }

@@ -1,0 +1,11 @@
+# A held minigun's SpinUpWeapon.UpdateConditionLoss (RSF_SCENARIO, tools/tap/src/Scenario.cs):
+# OnHeldChanged's InvokeRepeating(UpdateConditionLoss, 0, 1) when pl takes it out (f48), its
+# CancelInvoke when pl switches to the rock (f200), and a second InvokeRepeating at f260.
+# Compare det-invokereg.txt rows with ours' `invoke add SpinUpWeapon.UpdateConditionLoss`.
+32 rsf.spawn pl assets/prefabs/player/player.prefab -47 -36
+36 rsf.call pl EndSleeping
+40 rsf.give pl minigun 1
+40 rsf.give pl rock 1
+48 rsf.call pl UpdateActiveItem pl/belt/0
+200 rsf.call pl UpdateActiveItem pl/belt/1
+260 rsf.call pl UpdateActiveItem pl/belt/0

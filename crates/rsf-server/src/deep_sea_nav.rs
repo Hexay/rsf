@@ -113,7 +113,7 @@ pub fn invoke_late_spawn(world: &mut World, i: usize, delay: f32) {
         world.entity_mut(sender).insert(c);
     }
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
-        h.queue_add(InvokeAction { key: Key { sender, method: LATE_SPAWN }, id: 0, initial: delay, repeat: -1.0, random: 0.0 });
+        h.queue_add(InvokeAction { key: Key::named(sender, LATE_SPAWN), id: 0, initial: delay, repeat: -1.0, random: 0.0 });
     }
 }
 
