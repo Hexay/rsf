@@ -444,7 +444,10 @@ and a restored record, and keeps a `SignState` only after an edit (no archetype 
   saves; a load drops the tail as vanilla's fresh buffer does). OrnateFrame.ServerInit queues
   TextColour black; `RPC_ConfigureFrame` / `RPC_ToggleShutter` queue the packed send
   (`entity::sync_vars`). ShutterFrame/FlagTogglePhotoFrame `spawnedIo` = the children.json IO
-  child, saved as `simpleUID` (`frame_io.rs`).
+  child, saved as `simpleUID` (`frame_io.rs`). The child's `EntityFlag_ToggleNotify` (On, the
+  parent notified; `rsf_deploy::signs::io_flag`, vectors over every toggle the scenario spawns) runs after each of its network updates (`queue_network_updates`, immediate
+  sends) and at a fresh spawn; a restored child's first run waits for its first post-load update.
+  It drives ShutterFrame.OnFlagToggled and FlagTogglePhotoFrame.OnFlagToggled (`flagsToToggle`).
 - Uploads (Signage, PhotoFrame) take FileStorage's id, `rsf_deploy::file_storage::crc` (Ionic
   CRC32 of the bytes + type byte; equal to vanilla's saved ids, repro `io-neon-frames`).
 - Deferred: FileStorage's store (sv.files.db, `SendRequestedFile` answers, the Load pass that
@@ -452,8 +455,7 @@ and a restored record, and keeps a `SignState` only after an edit (no archetype 
   parents, FishMount.Save (`simpleInt` needs ItemModFishable), SkullTrophy.Save (network names of
   its item), HeadEntity/PaintedItemStorageEntity/Cassette, BoomBox.CurrentRadioIp, easels,
   neon animation (power-driven frame loop), `AdminsCanAlwaysUpdateSigns` as a convar,
-  `EntityFlag_ToggleNotify` (the IO child's flag → ShutterFrame.OnFlagToggled /
-  FlagTogglePhotoFrame flags: ported in rsf-deploy, not wired), DoServerDestroy/RemoveFromEasel
+  DoServerDestroy/RemoveFromEasel
   (needs the easel's `paintable`), PartyBalloon's sync vars.
 
 ## Vending (`crates/rsf-deploy` `vending`)

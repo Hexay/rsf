@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "8dc72c8417edc6194987bd5634424a27e8e56190bd20dff3bde5b2de84514b75"
 
 [expect]
-max_differ = 111
+max_differ = 108
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 267
+max_state_diffs = 265
 absent = [
     "ConsoleCommand missing destroy 50cal.single.entity @ -: -",
     "rpc broadcastsignalfromclient missing destroy 50cal.single.entity @ chippyarcademachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -42,10 +42,11 @@ absent = [
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy bear @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra spawn mortarpattern @ -: -",
+    "ConsoleCommand missing spawn mortarpattern @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy waterstorage @ -: -",
-    "ConsoleCommand extra spawn mortarpattern @ -: -",
     "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy attackhelicopter.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy cassetterecorder.deployed @ -: -",
@@ -75,7 +76,6 @@ causes = [
     "ConsoleCommand missing spawn attackhelicopter.entity @ -: -",
     "ConsoleCommand missing spawn attackhelicopter.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn circle_balloon.deployed @ -: -",
-    "ConsoleCommand missing spawn mortarpattern @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn searchlight.deployed @ -: -",
     "ConsoleCommand missing spawn smartalarm @ -: -",

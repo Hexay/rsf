@@ -75,6 +75,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
 
 pub fn server_init(world: &mut World, e: Entity) {
     sync::server_init(world, e);
+    frame_io::server_init(world, e);
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
