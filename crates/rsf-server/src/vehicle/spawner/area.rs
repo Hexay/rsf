@@ -7,6 +7,7 @@ use rsf_physics::{Vec3, v3};
 use super::{is_spawn_user, spawn_point};
 use crate::deployable::ctx::{self, Args};
 use crate::entity::broadcast::vis_entities_collide;
+use crate::math::rot::direction_2d;
 use crate::truth::vehicle_spawners::{LocalBox, SpawnerDef, SpawnerType};
 
 /// `GetOccupyLayer`'s base 32768 (CleanupArea's mask), `ServerGib`'s -2147483647, players' 131072.
@@ -49,13 +50,6 @@ pub(super) fn nudge_players_in_radius(world: &mut World, spawner: Entity, d: &Sp
         crate::vehicle::mount::move_position(world, p, to.into());
         ctx::rpc_player(world, p, p, "ForcePositionTo", Args::new().vec3([to.x, to.y, to.z]));
     }
-}
-
-/// `Vector3Ex.Direction2D(a, b)`: (a - b) flattened, normalized (zero stays zero).
-fn direction_2d(a: Vec3, b: Vec3) -> Vec3 {
-    let d = v3(a.x - b.x, 0.0, a.z - b.z);
-    let len = d.length();
-    if len > 1e-5 { d * (1.0 / len) } else { Vec3::ZERO }
 }
 
 /// `additionalNudgeTrigger.entityContents.Contains(player)` — TODO trigger membership (the

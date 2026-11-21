@@ -3,7 +3,7 @@
 
 use rsf_physics::{Quat, Vec3, v3};
 
-use super::unity::{cross_v, eq_v};
+use super::unity::{cross_v, eq_v, normalized_v};
 
 pub fn normalize(v: Vec3) -> Vec3 {
     v.normalize_or_zero()
@@ -43,7 +43,7 @@ pub fn euler_angles(q: Quat) -> Vec3 {
     super::unity::euler_angles(q)
 }
 
-/// `Vector3Ex.Direction2D(from, to)`: the XZ direction, normalised.
-pub fn direction_2d(from: Vec3, to: Vec3) -> Vec3 {
-    normalize(v3(to.x - from.x, 0.0, to.z - from.z))
+/// port: Vector3Ex.Direction2D — `(aimAt − aimFrom)` flattened, `.normalized` (managed).
+pub fn direction_2d(aim_at: Vec3, aim_from: Vec3) -> Vec3 {
+    normalized_v(v3(aim_at.x - aim_from.x, 0.0, aim_at.z - aim_from.z))
 }
