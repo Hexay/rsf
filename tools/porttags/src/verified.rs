@@ -1,6 +1,7 @@
 //! `porttags progress`'s proof split (docs/net/replay/REGRESS.md § Port progress): a covered
 //! called method is verified when `data/vectors/**/<T.M>.jsonl` exists at the rev, or (current
-//! tree only) its tag is in an `out/regress/*/coverage.json` hit list. Plus the `TODO(exact)`
+//! tree only) its tag is in an `out/regress/*/coverage.json` hit list and no shared fn records
+//! it (shared.rs: an entry hit there is no proof the method ran). Plus the `TODO(exact)`
 //! count and the per-system table.
 
 use std::collections::{BTreeMap, BTreeSet};
