@@ -1,11 +1,21 @@
 # Electricity handover (fix-io31)
 
+## io16 (branch fix-io42, worktree rf-io6), 2026-11-21
+
+Line stopped here (user). Open: live strobe check on ours (`data/scenarios/io-strobe.txt`, vanilla
+out/io15/strobe, scratchpad `io41/ours.sh` with `+rsf.trace` on `StrobeLight.SelfDamage`; expect two
+immediate SelfDamages at a generator-fed enable, one switch-fed).
+- Float text: `rsf_antihack::Enforcement` (`reason`, `message`) and `InsideTerrain::log_line` print
+  G7; console lines in `entity/antihack_log.rs` (Enforcing warn at debuglevel >= 1, terrain info).
+  Vanilla text: out/botfarm/hunt-10/s28/vanilla.log. A fractional kick isn't measured live (repro
+  bots are owners: AntiHack ignores them).
+- RCON `Command::parse` = Newtonsoft 13 (decompile out/io42/newtonsoft/): number token text kept,
+  null Identifier rejects. Left: hex/octal number tokens, a bad `Ip`/`ConnectionId` field.
+- BasePlayer.ToString + `_name` cache (`Player::to_string_cache`): vectors server/player-tostring 2/2.
+
 ## io15 (branch fix-io41, worktree rf-io6), 2026-11-21
 
-Live queue: 1. AntiHack/RCON float text (AntiHack.Log reaches the console only at
-`antihack.debuglevel` > 1; ours logs to `rsf_server::validate`, whose wording is a cause key: change
-only the number text, check triage keys). 2. Live strobe check on ours (`data/scenarios/io-strobe.txt`,
-vanilla out/io15/strobe; runner below works with `+rsf.trace` on `StrobeLight.SelfDamage`).
+Done: queue items 1 (AntiHack/RCON float text, io16); 2 (strobe) open, see io16.
 - ReactiveTarget turret path done: `deployable/electric/target_hit.rs` (IsHitOnCollider: bone part
   via `.bone`, posed via `target_colliders::parts`, `Geom::closest_point` ≤ 1 cm), io/device.rs
   (early return when lowered, collider path for HitBone 0 + AutoTurret + bullet/arrow, damage /

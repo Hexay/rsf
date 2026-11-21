@@ -33,7 +33,11 @@ pub(super) fn tank_changes(world: &mut World, e: Entity, tank: Option<Entity>, v
     if changed {
         rsf_vehicle::fuel::on_fuel_added_removed(&mut v.fuel);
     }
-    world.entity_mut(e).insert(TankUids(uids));
+    if let Some(mut old) = world.get_mut::<TankUids>(e) {
+        old.0 = uids;
+    } else {
+        world.entity_mut(e).insert(TankUids(uids));
+    }
     changed
 }
 

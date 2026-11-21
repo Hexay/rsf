@@ -28,7 +28,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
         crate::npc::poses::NPT => super::position_net::network_position_tick(world, e),
         // isCallingUpdateNetworkGroup clears as the one-shot leaves the list; TODO net.UpdateGroups (ours regroups per frame)
-        super::position_net::UPDATE_NETWORK_GROUP => {}
+        super::position_net::UPDATE_NETWORK_GROUP | super::global::SEND_GLOBAL_NETWORK_UPDATE => {}
         "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
         crate::deployable::electric::candle::BURN => crate::deployable::electric::candle::burn(world, e),
         crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
@@ -41,6 +41,14 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::npc::navbuild::settle::CHECK => crate::npc::navbuild::settle::check_navmesh_settled(world, e),
         crate::vehicle::shore_drift::CHECK =>crate::vehicle::shore_drift::check_drift_to_shore(world, e),
         crate::vehicle::balloon_ground::UPDATE => crate::vehicle::balloon_ground::update_is_grounded(world, e),
+        crate::vehicle::modular_car::ADMIN_BONUS => crate::vehicle::modular_car::admin_bonus(world, e),
+        crate::vehicle::base_vehicle::CLEAR_RECENT_DRIVER => crate::vehicle::base_vehicle::clear_recent_driver(world, e),
+        crate::vehicle::boat_load::CHECK_INVALID => crate::vehicle::boat_load::check_invalid_boat(world, e),
+        crate::vehicle::boat_load::ACTUAL_DEATH => crate::vehicle::boat_load::actual_death(world, e),
+        crate::vehicle::boat_load::DISMOUNT_ALL => crate::vehicle::boat_load::dismount_all_players(world, e),
+        crate::vehicle::siege_explosive::ACTUALLY_EXPLODE => crate::vehicle::siege_explosive::actually_explode(world, e),
+        crate::vehicle::mounted_weapon::ATTACH => crate::vehicle::mounted_weapon::attach_weapons(world, e),
+        crate::vehicle::mounted_weapon::UPDATE_CLIENT => crate::vehicle::mounted_weapon::update_client(world, e, true),
         "MetalDetectorSource.SpawnSources" => crate::metal_detector_source::spawn_sources(world, e),
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
         m if super::invoke_lockstep::is_kill(m) => super::kill::kill(world, e),

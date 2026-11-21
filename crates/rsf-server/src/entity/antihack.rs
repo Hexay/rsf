@@ -205,7 +205,7 @@ pub fn antihack_frame(world: &mut World) {
         let terrain = (slice_due && !ah.state.should_ignore(&cfg, &who, now))
             .then(|| super::antihack_hook::with_env(world, &env, e, |env| ah.state.terrain_check(&cfg, &game, env, pos, now)))
             .flatten();
-        let kick_reason = ah.state.enforce(&cfg);
+        let enforcement = ah.state.enforce(&cfg);
         world.entity_mut(e).insert(ah);
         if finalizing && tick_dt > 0.0 {
             super::estimated::update(world, e, claimed.0, claimed.1, super::estimated::tick_dt(world, e, claimed, tick_dt));
@@ -220,7 +220,7 @@ pub fn antihack_frame(world: &mut World) {
             }
             for v in &out.violations {
                 let what = v.collider.and_then(|c| phys.world.describe(c));
-                let prefab = what.map_or("", |(_, owner)| owner_prefab(world, owner));
+                let prefab = what.map_or("", |(_, owner)| super::antihack_log::owner_prefab(world, owner));
                 tracing::debug!(
                     target: "rsf_server::validate",
                     "AntiHack {:?} {} (level {}), collider (layer, owner) {what:?} {prefab}, path {:?} -> {:?}, dt {tick_dt} cast {cast_before} [player {id}]",
@@ -235,26 +235,17 @@ pub fn antihack_frame(world: &mut World) {
                 force(world, e, f.rpc, f.pos);
             }
         }
-        if terrain.is_some_and(|t| t.kill) {
-            tracing::debug!(target: "rsf_server::validate", "AntiHack: inside terrain (terrain_kill) at {pos:?} [player {id}]");
-            crate::combat::commands::suicide(world, e);
+        if let Some(t) = terrain {
+            super::antihack_log::inside_terrain(&t.inside);
+            if t.kill {
+                tracing::debug!(target: "rsf_server::validate", "AntiHack: inside terrain (terrain_kill) at {pos:?} [player {id}]");
+                crate::combat::commands::suicide(world, e);
+            }
         }
-        if let Some(r) = kick_reason {
-            kick(world, e, &r);
+        if let Some(k) = enforcement {
+            super::antihack_log::enforcing(world, e, &k);
+            kick(world, e, &k.reason());
         }
-    }
-}
-
-/// The prefab path of a dynamic collider's owning entity, for the rejection log.
-fn owner_prefab(world: &World, owner: rsf_physics::Owner) -> &str {
-    let prefab = world
-        .get_resource::<super::NetIndex>()
-        .and_then(|ix| ix.0.get(&super::NetId(owner)))
-        .and_then(|&e| world.get::<Networkable>(e))
-        .map(|n| n.prefab_id);
-    match (prefab, world.get_resource::<crate::truth::StringPool>()) {
-        (Some(id), Some(pool)) => pool.name(id),
-        _ => "",
     }
 }
 

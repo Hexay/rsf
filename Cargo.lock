@@ -4907,6 +4907,7 @@ dependencies = [
  "rsf-physics",
  "rsf-proto",
  "rsf-raknet",
+ "rsf-vectors",
  "serde",
  "serde_json",
  "tokio",

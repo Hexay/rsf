@@ -53,7 +53,7 @@ struct Kind {
 
 fn base_do_repair(world: &mut World, player: Entity, e: Entity, r: &Repair, k: Kind) {
     let Kind { cooldown, cost_fraction, decay_entity, balloon } = k;
-    if !r.enabled {
+    if !r.enabled || world.get::<super::repair_enabled::RepairDisabled>(e).is_some() {
         return;
     }
     if crate::plugins::action_hooks::structure_repair(world, e, player) {

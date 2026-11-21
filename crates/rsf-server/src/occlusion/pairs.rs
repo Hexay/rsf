@@ -139,7 +139,7 @@ fn gather_pairs(world: &mut World, infos: &[Info], observers: &[usize], now: f32
         if o.spectating {
             continue;
         }
-        let subscribed = world.get::<Subscriber>(o.e).map(|s| s.subscribed.clone()).unwrap_or_default();
+        let subscribed = world.get::<Subscriber>(o.e).map_or(&[][..], |s| &s.subscribed[..]);
         let group: Vec<usize> = (0..infos.len())
             .filter(|&i| i != to && infos[i].group.is_some_and(|g| subscribed.contains(&g)))
             .collect();

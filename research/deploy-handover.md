@@ -1,8 +1,25 @@
-# deploy handover (deploy2, from deploy1)
+# deploy handover (deploy3, from deploy2)
 
-Worktree /srv/agents/work/rf-deploy1 (branch fix-deploy16); clone 26139947-deploy1, port 29840
-(not booted by deploy2). Earlier checkpoints (signs … fix-deploy9): research/deploy-handover-1.md.
-Scratch logs: out/deploy2/ (retry-los1, regress1-4).
+Worktree /srv/agents/work/rf-deploy1 (branch fix-deploy17); clone 26139947-deploy1, port 29840
+(det runs only, none left running). Earlier checkpoints (signs … fix-deploy9): research/deploy-handover-1.md.
+Scratch logs: out/deploy2/ (retry-los1, regress1-4), out/deploy1/ (build-media, prepush17, test17).
+
+## Live queue (deploy3 stopped on a user plan change, 2026-11-21)
+1. Games/farm/traps/elevator timers onto the handler (§ Deployable timers below has the
+   method list). Unbuilt start: pushed `wip-deploy18-games` (c63f4dfc, on fix-deploy17):
+   games Timer::ALL/method (CloseEgg), farm ALL/method + HappinessTick/CoopSunCheck as
+   invoke_repeating + rearm, egg lines in deployable-timers.txt. Not done: a farm scenario
+   (coop + `rsf.plant` simplechicken.entity, ServerPetChicken, workbench1 RPC_BeginExperiment,
+   research table DoResearch with an item in slot 0; ours' rsf.give into a research table is
+   untested), traps, elevator. Open question: `invoke_lockstep::repeat` returns -1 for every
+   `Invoke::Deployable`, so a repeating deployable timer pending on ours' clock when the handler
+   starts (a loaded save) becomes a one-shot start row and its run's `rearm` is a no-op. Check
+   the 'N' start rows on a save that holds a coop or a playing boombox before relying on it.
+2. Harness: open-not-busy door bench gap (§ Harness below).
+3. Not deployables (keep): "DoPlace: not the active item" (giveid into a full inventory),
+   player 23918's bleeding death in social-relationships-s2 (§ fix-deploy16 #1).
+- A/B tools: out/deploy1/tim-tools/ (dv.sh, do.sh, do-args.sh = do.sh + extra server args,
+  timcmp.py, phone-probes.toml). Capture with `RSF_DET_RANDLOG=1` (§ fix-deploy17 gotchas).
 
 ## fix-deploy16 #1: doplace LOS divergence (NEXT 1) = boot-pinned junkpile 25081
 - social-relationships-s2 conn 1 #34: ours LOS false. New debug `rsf_server::building::los`
@@ -24,12 +41,17 @@ Scratch logs: out/deploy2/ (retry-los1, regress1-4).
   conn 1: ours' inventory.giveid 1459828804 at #76 gives nothing, likely a full inventory;
   social conn 3: player 23918 bleeds to death in ours, vanilla's bleeding stops after 3 hurts).
 
-## Media timers onto the handler (in progress: pushed branch `wip-deploy17-media`, commit "WIP media timers (not built)"; fix-deploy16 merged in)
-- media/mod.rs Timer::ALL + method(); deployable/mod.rs routes Media; phone.rs PhoneWatch
-  invoke_repeating(0, 0.1) + rearm; sound.rs BoomBox invoke_repeating(1, 1) + rearm, Megaphone
-  invoke_repeating(0, freq) + rearm. Not built. A/B not done: needs a scenario (rsf.give a held
-  boombox/megaphone; phones need power and a number, or a Busy-flag route) in
-  data/scenarios/deployable-timers.txt, then dv.sh/do.sh/timcmp.py.
+## fix-deploy17 (deploy3): media timers on the handler — done
+- PhoneController.WatchForDisconnects/TimeOutDialing/TimeOutCall, BoomBox.DeductCondition,
+  Megaphone.UpdateItemCondition. deployable-timers.txt grew a media section (held boombox,
+  megaphone, two powered telephones: ring-out, answer, hang-up, leave). Det A/B
+  (out/deploy1/tim/vmedia2 vs media2-t): 15/15 media rows, 11/11 older-family rows, raw too.
+- Gotchas: a det capture that spawns needs `RSF_DET_RANDLOG=1` (census) or ours' spawn groups
+  and draws (phone numbers) part at f32. tb's number 25466718 is the census draw; a scenario
+  edit before f32 changes it (read it from probe `TelephoneManager.GetUnusedTelephoneNumber`).
+- `rsf.end` flushes the probe/trace writers (fix-io41's `probe::trace::finish`; deploy17's
+  duplicate helper dropped at the merge). Ours' `+rsf.trace` without a capture dir writes
+  trace.jsonl in the worktree root: delete it.
 
 ## TOP (resolved): B198 (fix-deploy12) not landed, probes≠ +2/+2/+1
 - Run dirs: rustframework/out/b198-diag/<entry> and <entry>-base. fix-deploy12 newly arms

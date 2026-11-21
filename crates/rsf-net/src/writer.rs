@@ -71,13 +71,12 @@ impl NetWriter {
     }
 
     fn finish_with(
-        mut self,
+        self,
         f: impl FnOnce(&mut Writer) -> Result<(), EncodeError>,
     ) -> NetResult<Vec<u8>> {
-        let mut w = Writer::new();
+        let mut w = Writer::appending(self.buf);
         f(&mut w)?;
-        self.buf.extend_from_slice(w.as_bytes());
-        Ok(self.buf)
+        Ok(w.into_bytes())
     }
 }
 

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use crate::lint::rs_files;
 
 /// Trees whose `/// port:` lines are checked and fixed.
-const ROOTS: &[&str] = &["crates", "tools"];
+pub const ROOTS: &[&str] = &["crates", "tools"];
 
 /// A tag as rsre's `TagLine` reads it (`[A-Za-z_][A-Za-z0-9_.+]*`, ending alphanumeric) plus a
 /// touching `(hint)`; returns it and the rest.
