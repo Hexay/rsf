@@ -56,6 +56,8 @@ struct Full {
     live_save: bool,
     #[serde(default)]
     uid_base: Option<u64>,
+    #[serde(default)]
+    boot: bool,
     #[serde(flatten)]
     combat: crate::combat::pins::CombatPins,
     #[serde(default)]
@@ -140,6 +142,8 @@ pub struct SpawnPins {
     pub live_save: bool,
     /// Vanilla's last net id given when the window opened (the start mark's `uid`).
     pub uid_base: Option<u64>,
+    /// `replay bootpins`: the draws start at vanilla's process start, so a loaded save's come first.
+    pub boot: bool,
     pub combat: crate::combat::pins::CombatPins,
     /// Vanilla's mission valid states `[provider, mission, canAccept]` (`notify::missions`).
     pub missions: Vec<[u64; 3]>,
@@ -230,6 +234,7 @@ impl SpawnPins {
             hold_clock: f.hold_clock,
             live_save: f.live_save,
             uid_base: f.uid_base,
+            boot: f.boot,
             combat: f.combat,
             missions: f.missions,
             vehicles: f.vehicles,
