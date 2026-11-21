@@ -1,0 +1,2 @@
+{"fn":"ServerMgr.OnReplicatedVarChanged","ent":null,"args":{"fullName":"env.nightlight_distance","value":"7"},"pre":{"nodes":[],"s":{},"clk":["0x3f200000","0x45610a00",50383],"rrt":"0x41d84602","dt":"0x3d000000"},"post":{"nodes":[],"s":{}},"calls":[],"src":"repvar#0"}
+{"fn":"ServerMgr.OnReplicatedVarChanged","ent":null,"args":{"fullName":"env.nightlight_distance","value":"7.5"},"pre":{"nodes":[],"s":{},"clk":["0x3fa00000","0x45611400",50403],"rrt":"0x41ddec5d","dt":"0x3d000000"},"post":{"nodes":[],"s":{}},"calls":[],"src":"repvar#1"}

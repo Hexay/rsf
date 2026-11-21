@@ -27,8 +27,17 @@ out/io15/<name>-vec, capture runner scratchpad `io15/cap.sh <system> <probes> <n
   run `InvokeRandomized(SelfDamage, 0, …)`, so two immediate SelfDamages (a switch-fed strobe gets
   one). Vectors `data/vectors/io-strobe` 15/15 (SetStrobe/ServerEnableStrobing now traced; invoke
   name is vanilla's bare `SelfDamage`, census key unchanged via `tick::method`). Not live-checked on ours.
-- Next: remaining open items below (Telephone same-state MarkDirty, ReactiveTarget turret path,
-  fridge bench destroyed-pre id map, AntiHack/RCON float text).
+- ServerMgr.OnReplicatedVarChanged vectors `server/replicated-var` 2/2: vanilla fires once per
+  shown-text change (7, 7 again: none, 7.50 → "7.5", redmoon true/1/false: True, False), as ours.
+- Telephone: SetPhoneState is its own port (vanilla's doesn't call SetPhoneStateWithPlayer), with
+  `rsf_io::device::media::phone_state_set`'s MarkDirtyForceUpdateOutputs on every set; the poll
+  mirror only syncs `in_call`. Scenario `io-phone.txt` (CallPhone 1 → WrongNumber → Idle on Idle):
+  vanilla's post queues the phone. Vectors `server/io-phone` (SetPhoneState) and `io-phone`
+  (passthrough 2/2).
+- Fridge bench "destroyed-pre id map": the trace resolves callee `Entity` args to net ids at flush,
+  and the shim killed first; `fridge_vector::do_server_destroy` now flushes before the kill
+  (#78 off known.txt). Any shim that kills inside the traced call needs the same.
+- Next: ReactiveTarget turret path, AntiHack/RCON float text.
 
 ## io13 (branch fix-io39, worktree rf-io6), 2026-11-21
 
@@ -463,8 +472,6 @@ Open:
   ElevatorStatic and ConnectedSpeaker belong to NPC53.
 - SAM targeting isn't ported, so `has_target` is always false. Ammo is the first ammoType stack,
   where vanilla's `ammoItem` is sticky.
-- Telephone in_call is polled. A state change runs MarkDirtyForceUpdateOutputs, but vanilla also
-  runs it on same-state sets and skips it in SetPhoneStateWithPlayer.
 - ReactiveTarget is missing the turret collider path, turretDamageScale, and the moving colliders.
   The bullseye/knockdown effects use the bullseye bone. The ammo/parent/fuel mirrors run once per
   frame, where vanilla reads them live.

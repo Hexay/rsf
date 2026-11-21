@@ -1,3 +1,2 @@
 RespawnableLootFridge.CancelLootRefreshCountdown vec-fridge#79 # recorded inside f3's Kill: vanilla's post holds it destroyed, a lone call keeps it
 RespawnableLootFridge.CloseAllLooters vec-fridge#81 # as #79: IOEntity.DoServerDestroy's unplug inside the Kill
-RespawnableLootFridge.DoServerDestroy vec-fridge#78 # the pre node is already destroyed (no save, spawn keys only): ours' callee ent reads None for vanilla's 3626 (open: the bench's id map of a destroyed pre node)
