@@ -75,6 +75,12 @@ pub fn reset_update_tick(v: &mut Vehicle) {
     v.train.ct.ran_update_tick = false;
 }
 
+/// port: TrainCar.PostVehicleFixedUpdate() — `base` is `BaseVehicle.PostVehicleFixedUpdate`.
+pub fn post_vehicle_fixed_update(v: &mut Vehicle, base: impl FnOnce(&mut Vehicle)) {
+    base(v);
+    reset_update_tick(v);
+}
+
 /// port: CompleteTrain.ParamsTick — one car: its forces, its whole mass.
 fn params_tick(env: &mut dyn Env, v: &mut Vehicle) {
     let forces = get_forces(env, v);
