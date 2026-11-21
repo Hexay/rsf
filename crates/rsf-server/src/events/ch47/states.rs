@@ -112,11 +112,11 @@ pub(super) fn think(world: &mut World, e: Entity, h: &mut Ch47, s: State, delta:
         }
         State::DropCrate => {
             tick(h, s, delta);
-            if active_airfield_call(world) {
-                if let Some(z) = select_airfield_zone(world, e) {
-                    h.brain.mip = z;
-                    h.move_target = z;
-                }
+            if active_airfield_call(world)
+                && let Some(z) = select_airfield_zone(world, e)
+            {
+                h.brain.mip = z;
+                h.move_target = z;
             }
             if can_drop(world, e, h) && distance_2d(h.brain.mip, h.pos) < 5.0 && magnitude(h.vel) < 5.0 {
                 super::crew::drop_crate(world, e, h);

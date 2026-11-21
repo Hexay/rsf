@@ -157,12 +157,12 @@ pub fn drop_crate_weight(world: &World, e: Entity, h: &Ch47) -> f32 {
     if active_airfield_call(world) {
         return 10000.0;
     }
-    if in_state(h, State::Orbit) && time_in(h, State::Orbit) > 60.0 {
-        if let Some(z) = closest_drop_zone(world, h.brain.mip) {
-            if distance_2d(z, h.brain.mip) < 200.0 {
-                return (1000.0 * wide(inverse_lerp_exact(300.0, 600.0, h.brain.age))) as f32;
-            }
-        }
+    if in_state(h, State::Orbit)
+        && time_in(h, State::Orbit) > 60.0
+        && let Some(z) = closest_drop_zone(world, h.brain.mip)
+        && distance_2d(z, h.brain.mip) < 200.0
+    {
+        return (1000.0 * wide(inverse_lerp_exact(300.0, 600.0, h.brain.age))) as f32;
     }
     0.0
 }
