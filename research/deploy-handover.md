@@ -24,7 +24,7 @@ Scratch logs: out/deploy2/ (retry-los1, regress1-4).
   conn 1: ours' inventory.giveid 1459828804 at #76 gives nothing, likely a full inventory;
   social conn 3: player 23918 bleeds to death in ours, vanilla's bleeding stops after 3 hurts).
 
-## Media timers onto the handler (in progress, uncommitted, `git stash` in rf-deploy1)
+## Media timers onto the handler (in progress: pushed branch `wip-deploy17-media`, commit "WIP media timers (not built)"; fix-deploy16 merged in)
 - media/mod.rs Timer::ALL + method(); deployable/mod.rs routes Media; phone.rs PhoneWatch
   invoke_repeating(0, 0.1) + rearm; sound.rs BoomBox invoke_repeating(1, 1) + rearm, Megaphone
   invoke_repeating(0, freq) + rearm. Not built. A/B not done: needs a scenario (rsf.give a held
