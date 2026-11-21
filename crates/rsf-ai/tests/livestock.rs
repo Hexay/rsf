@@ -69,13 +69,12 @@ fn day_budget_decays_and_skips_night() {
     let mut e = Env::default();
     let mut a = Livestock { activity_weights: Some(vec![1.0; 4]), ..Default::default() };
     a.tick_day_budget(&e, DayActivity::Grazing, 30.0);
-    let w = a.activity_weights.clone().unwrap();
     let d = (-0.1f64).exp() as f32;
-    assert_eq!(w[0], d);
-    assert_eq!(w[1], d + 30.0);
+    let w = vec![d, d + 30.0, d, d];
+    assert_eq!(a.activity_weights.as_ref(), Some(&w));
     e.night = true;
     a.tick_day_budget(&e, DayActivity::Grazing, 30.0);
-    assert_eq!(a.activity_weights.unwrap(), w);
+    assert_eq!(a.activity_weights.as_ref(), Some(&w));
 }
 
 #[test]
