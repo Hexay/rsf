@@ -152,6 +152,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     mounted_weapon::server_init(world, e);
     modular_car::server_init(world, e);
     engine::server_init(world, e);
+    parachute::server_init(world, e);
     engine::turret::server_init(world, e);
     engine::rockets::server_init(world, e);
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
@@ -276,8 +277,7 @@ pub fn player_server_input(world: &mut World, player: Entity) {
     crate::deployable::electric::computer::player_server_input(world, player, seat);
 }
 
-/// port: BasePlayer.ScaleDamage's `GetMounted().ScaleDamageForPlayer(this, info)` — only the siege
-/// guns' override is ported (`ballista::damage`); the vehicles' own (`IsSafe`, …) are not.
+/// port: BasePlayer.ScaleDamage's `GetMounted().ScaleDamageForPlayer(this, info)` — the siege guns' only.
 #[crate::probe::hit]
 pub fn scale_damage_for_player(world: &World, player: Entity, info: &mut crate::combat::hit::HitInfo) {
     let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
