@@ -68,9 +68,9 @@ Playbook: docs/server/EXACT-PASS.md. Measure with `task port:progress -- --syste
   captures fail (600/0 vs 900/500).
 
 Blockers (left open):
-- `_targetSet` / `_targetList` have no setter (a TargetInfo list leaf). Because of that, Update,
-  UpdateTargetList, AddNewTargetsToList and IsAlreadyInTargets skip. DoMachineGuns (28) and State_Patrol_Think (6)
-  fresh records fail on bench targets, not on logic.
+- `_targetSet` has a setter (fix-capture, `heli/vector.rs`: new players get a zeroed TargetInfo):
+  IsAlreadyInTargets passes 4/0/0. `_targetList` (TargetInfo leaves) still has none, so UpdateTargetList and
+  AddNewTargetsToList have no stored vectors; stored DoMachineGuns (10) and State_Patrol_Think (12) pass.
 - AIThink still skips on one unsettable field after another. `timeBetweenRockets` is next; it is a
   part_const.
 - PatrolHelicopter.ServerInit skips on `ResetLifeStateOnSpawn`. Awake and InitializeAI skip with "no this":
@@ -79,8 +79,13 @@ Blockers (left open):
 - Static `TerrainMeta.Size` is not settable, so FindValidDestination and the Random*Destination fns skip.
 - MoveToDestination `_lastPos.y` and TerrainPushback `pushVec` are off by ulps. GetAppropriatePosition is
   off by 1 ulp. The cause is the SphereCast hit distance (see the ballista-aim memory).
-- CH47 brain (`ch47/weights.rs`, 15 tags): no regress entry reaches it, because events27-halloween only
-  spawns the CH47. It needs a ch47 vector scenario.
+- CH47 brain (`ch47/weights.rs`, 15 tags; fix-capture: scenario `ch47-brain.txt`, probes `server/ch47-brain.toml`,
+  raw capture out/capture/ch47-vec). Verified: IdleState.GetWeight, LandState.CanInterrupt,
+  DropCrate.ActiveAirfieldCall (no Ch47 part; terminal statics `ch47/vector.rs`). The 12 taking `&Ch47` need a Ch47
+  decoder AND probes that record the brain: a state's `this` is a bare plain-class node and the CH47 entity is no
+  node (no TimeInState, mainInterestPoint, Age, numCrates of the host), so probes-gen's keys can't build it.
+  PatrolState.ActiveAirfieldCall is a secondary tag (only the first is recorded). EgressState.CanInterrupt and
+  DropCrate.CanInterrupt/IsRespondingToAirfieldCall weren't reached in 600 frames.
 - Bradley has no ProbeHost and only hand invokers. Its vectors are a separate job.
 - TODO(exact) left: 37. Resolved: harbor Vector3.Lerp and heli InitializeAI (now wired, realtime).
 
