@@ -1,4 +1,4 @@
-//! Per-entry outcome cache, `out/regress/<name>/cache/<key>.json` (docs/net/REPLAY.md § Outcome cache).
+//! Per-entry outcome cache, `out/regress/<name>/cache/<key>.json` (docs/net/replay/REGRESS.md § Outcome cache).
 //!
 //! A `--fast` window replay is deterministic in its inputs, so the key hashes all of them: this
 //! binary's bytes, the entry's `[replay]` section and pinned file checksums, the bakes it reads

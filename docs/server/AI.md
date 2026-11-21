@@ -209,7 +209,7 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
   This is a pin, not a port: the stop follows `Stopwatch` wall time (probe overhead included),
   which no seed reproduces. Live, all run every frame (a server under budget); replays skip what
   tap FsmQueueTap recorded (`fsm_skip`). Locomotion and montages run every frame either way.
-  Brains read vanilla's `Time.time` (`clocks::vanilla::time`, REPLAY.md § Watch) and make one
+  Brains read vanilla's `Time.time` (`clocks::vanilla::time`, docs/net/replay/STATEDIFF.md § Watch) and make one
   pass per vanilla instant.
 - Random: every draw goes through `rand` sites (`Type.Method`, own stream, pins, draw log); the
   host borrows the draw resources (`rand::lend`).
@@ -217,7 +217,7 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
   (`tools/map-sav.sh`).
 
 Pin drop: regress entries with `live_animals = true` run `+rsf.ai.live 1`; only captures with
-`gen2_state` records may carry it (REPLAY.md § Regression set). Old captures (a trial passed 36 of
+`gen2_state` records may carry it (docs/net/replay/REGRESS.md § Regression set). Old captures (a trial passed 36 of
 156) mostly gain `destroy/spawn <animal>(other)` diffs: ours roams elsewhere than vanilla's animal.
 
 ### Scientist2 (`npc/sci2/`, `+rsf.npc.live 1`)

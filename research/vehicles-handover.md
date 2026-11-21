@@ -21,7 +21,7 @@ Per-pass history (fix-vehicles17 … fix-vehicles62): `git log -p -- research/ve
   train-signal,sam,sam-targets,sam-heal,horse-loot}`; probes `data/vector-probes/server/`; scenarios `data/scenarios/`.
 - Det A/B template: scenario `data/scenarios/vehicle-timers.txt`, vanilla `out/veh61/vvt5` (tap-bin master 48396cc2),
   ours `out/veh61/vt62f` (`+rsf.save`); compare method/sender/due/order. Same shape as npc55's removal-timers A/B.
-- `replay actions` (REPLAY.md § Actions), `replay spawndiff`, `replay randdiff`; `RSF_REPLAY_UNPIN_UPDATES=1` drops
+- `replay actions` (docs/net/replay/STREAMS.md § Actions), `replay spawndiff`, `replay randdiff`; `RSF_REPLAY_UNPIN_UPDATES=1` drops
   `vehicle_tracks.updates` to test ours' own UpdateClients clock.
 - Taps: `tools/tap/src/VehicleSleepTap.cs` (sleep flips + `state:"scan"` rows), `SamClockTap.cs`, `FixedGridTap.cs`.
   SAM probes: `data/probes-sam.toml`, `out/veh61/probes-rocket.toml`.

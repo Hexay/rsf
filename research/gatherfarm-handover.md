@@ -2,7 +2,7 @@
 
 Worktree /srv/agents/work/rf-gatherfarm2 (out/ symlinked; branch fresh from origin/master). Goal: gather, farm, metabolism,
 join/subscription and frame-clock parity with vanilla 26139947 in window replays; real ports only.
-Facts live in docs/net/REPLAY.md § Frame grid, § Joins, § Groups; docs/server/METABOLISM.md; docs/server/FARMING.md.
+Facts live in docs/net/replay/SESSIONS.md § Frame grid, docs/net/replay/STREAMS.md § Joins, § Groups; docs/server/METABOLISM.md; docs/server/FARMING.md.
 Passes 1–41 in full: `git log -p -- research/gatherfarm-handover.md`.
 
 ## Start here
@@ -17,7 +17,7 @@ Passes 1–41 in full: `git log -p -- research/gatherfarm-handover.md`.
 
 - `replay joins <run dir> [--ids]`: per-join update frames, entity counts, groups (`id+t gGROUP[layer:x,z] ^parent`).
 - `replay groups <run dir> [--steps V,O | --passes]`: one-sided sends by prefab; budgeted step pairing; ours'
-  subscription passes vs vanilla's per viewer (REPLAY.md § Groups).
+  subscription passes vs vanilla's per viewer (docs/net/replay/STREAMS.md § Groups).
 - `replay probes <window> --ent/--t/--fn`, `statediff --ab`, `firstdiv` A/B, `replay randdiff` (REPLAY.md § Which tool).
 - Grid trials: entry flag `frame_grid = true` under `[replay]`; `RSF_REGRESS_FRAME_GRID=1` = grid on all entries;
   `+rsf.framegrid 1` on one run. Compare against a same-code base run, never an older trial file.
@@ -56,7 +56,7 @@ Passes 1–41 in full: `git log -p -- research/gatherfarm-handover.md`.
 
 ## Parked (hunt-era, one line each)
 
-- Grid default flip: REPLAY.md § Frame grid lists the remaining grid fails; rotport-canrotate-s36 and
+- Grid default flip: docs/net/replay/SESSIONS.md § Frame grid lists the remaining grid fails; rotport-canrotate-s36 and
   inv4-partialname replies straddle an action boundary (send time vs boundary).
 - Sleep-frame class: corpse-gather 22912 currentLife −3.9 ms in both placements; needs a vanilla watch.
 - proj2-pitchsetter 8 Hz drift (subscription pass phase); exposed viewers' pass phase off ~1.1 s

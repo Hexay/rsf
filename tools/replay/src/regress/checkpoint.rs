@@ -1,7 +1,7 @@
 //! `regress checkpoint <entry> --before <secs | #action> | --at-firstdiv [--span S]`: a short
 //! derived entry `<entry>@<k>` that opens at vanilla's checkpoint save `seg-<k>.sav` (botfarm /
 //! repro `--segment K`) and runs to the window's end (or the first boundary `S` s on), so a fix
-//! loop replays only the part after the divergence (docs/net/REPLAY.md § Checkpoints).
+//! loop replays only the part after the divergence (docs/net/replay/CHECKPOINTS.md § Checkpoints).
 //! `regress compare <entry@k>`: its newest run against the parent's over the same span.
 
 use std::collections::BTreeMap;

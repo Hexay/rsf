@@ -1,0 +1,66 @@
+# replay — merging and attribution
+Merge agents only; fix agents don't need this.
+Reference for docs/net/REPLAY.md (read its § Which tool first).
+
+## Merging (`tools/merge-regress.py`, `tools/merge-wave.sh`)
+
+`.gitattributes` sends `data/regress/*.toml` through a merge driver, so these files never stop a
+merge. One-time per clone (worktrees share it):
+`git config merge.regress.driver 'python3 -I tools/merge-regress.py %O %A %B'`. It keeps ours'
+values, adds keys only theirs has, takes the lower of each `max_*` (unless a side raised it above
+the merge base with a new `accepted` reason: that raise stays) and the union of `accepted` and
+`absent`. The result may be tighter than the merged code meets; the wave script re-measures:
+
+```
+tools/merge-wave.sh [--push master] [--test] [-j 2] <branch>…   # from the receiving checkout
+```
+It merges each branch (origin/<branch> if pushed; a code conflict skips that branch), builds once
+(build lock), `regress run --update` once (gate lock), then for failing entries applies the
+branches' commit trailers `Regress-Accept: <entry>: <reason>` as `--accept "<reason> [<branch>]"`.
+All pass: it commits the ratchet (and pushes with `--push`). Else `out/merge-wave/<stamp>/attribution.md`
+lists, per failing entry, each branch's committed ceilings and the failing entries replayed with
+each branch worktree's own `target/sim/replay` (and the base's `out/bin/<base>/replay`), so the
+branch whose numbers moved is named without a rebuild.
+
+## Bisect (`tools/regress-bisect.sh`)
+
+```
+tools/regress-bisect.sh <entry> <good-sha> <bad-sha>
+```
+Walks the first-parent chain good..bad, groups commits that leave the binary's inputs (`crates`,
+`tools/replay`, `tools/capdiff`, `Cargo.*`) alone into one step, and bisects the steps with the
+archived binaries `out/bin/<sha>/replay` (merge-verify and `merge-wave --push` archive each pushed
+master binary; `botfarm archive` keeps the newest 15). Only when no archived binary is left in the
+range does it build the middle step (build lock, worktree `../rf-bisect`) and archive it. One
+replay at a time, so no gate lock. Every binary is judged by this checkout's `data/regress/<entry>.toml` (outcomes cached per binary); an
+ERROR (an old binary on a newer bake or toml) skips that step. Output: `FIRST BAD <sha> <subject>`
+and the entry's `report.txt` diff, last good vs first bad (`DIFF_LINES`, 80).
+
+## Wave attribution (`tools/wave-attrib.sh`)
+
+```
+tools/wave-attrib.sh out/merge-wave/<stamp> [--merged SHA] [--entries "a b"] [--no-bisect]
+```
+For a failed merge wave: the merged sha is build.txt's `gate <sha>` (else `--merged`), the base
+and pin shas come from its first-parent merges named by the wave's `merge-*.txt`, the entries are
+regress.txt's FAIL/ERROR/MISSING less trailer-accepted ones. It builds base, merged and base + each
+pin (fixed-date merges in worktree `../rf-attrib`, `git reset -q --hard` before every checkout;
+build lock, `nice -n 10`, `-j 4`, one at a time) and caches binaries by their inputs' tree ids
+(BIN_PATHS above) in `out/attrib/bin/<key>/replay` (`out/bin/<sha>` is used when there). Runs
+serialize on `out/attrib/.wave-attrib.lock` (both worktrees are shared), and a build whose worktree
+is no longer clean at its sha afterwards is not cached (batch 38's merged binary was built from a
+concurrent run's tree, so merged and npc49 read as flakes). Every
+binary runs the entries with `regress run -j 2` (no gate lock, no `--update`) in worktree
+`../rf-attrib-judge` at the merged tree, so all are judged by the failing tree's tomls; an entry
+that timed out is re-run once alone. A pin moves an entry when its numbers differ from base's.
+A pin that alone moves some entries is bisected over its first-parent commits (base..pin, steps
+grouped like regress-bisect, each built as base + the step's first commit, or, when that merge
+conflicts (a pin whose later commit merged master), as base + the pin's tip with its own later
+non-merge commits reverted (`revert_onto_base`; gf24's batch 27: 22 of 25 steps testable, 2
+by merge alone); bad = any of those
+entries FAILs; numbers off base's are no test: earlier commits move entries the other way). Output: `<wave>/attribution-auto.md` (table of the fields that
+differ from base, verdict per entry, bisect steps), runs and logs in `out/attrib/<stamp>/`; each
+entry's replay run dir (report, watch, draw logs) for base, merged and every pin in
+`out/attrib/<stamp>/runs/<label>/<entry>/` (~50 MB each, `RUNS=0` keeps none; bisect steps' aren't
+kept; a label whose binary another label already ran has a cached outcome and no run dir), ready for `replay firstdiv`/`statediff --ab` between labels.
+Background it: a 3-pin wave with a bisect is ~1 h when nothing is cached.

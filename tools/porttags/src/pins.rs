@@ -1,4 +1,4 @@
-//! `porttags pins [--base REV]`: the pins ratchet (docs/net/REPLAY.md § Pins ratchet). Every
+//! `porttags pins [--base REV]`: the pins ratchet (docs/net/replay/REGRESS.md § Pins ratchet). Every
 //! `rsf.pins` section the server reads (`pin_sections.rs`) has an entry in data/pins.toml naming
 //! the vanilla methods it stands in for; the pinned methods are their union. A method that is
 //! pinned at the working tree but not at merge-base(REV, HEAD) needs a `Pin-Add: <Type.Method>:

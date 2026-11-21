@@ -54,6 +54,8 @@ Vanilla behaviour worth knowing (all reproduced):
 
 ## API for rsf-server (integration after W2)
 
+rsf-server depends on this crate with `default-features = false`.
+
 ```rust
 use rsf_antihack::{AntiHackState, Config, MoveContext, OceanOnly, Receipt, TickInput, terrain_due};
 use rsf_physics::game::GamePhysics;

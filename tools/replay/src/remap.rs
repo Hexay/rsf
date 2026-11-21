@@ -1,6 +1,6 @@
 //! Vanilla ids → ours. World entities restored from the .sav keep their uid; the own player,
 //! its containers, items and held entities map by role; other players by userid; other runtime entities (ore hotspots,
-//! dropped items — also by their item —, collectibles) by prefab and nearest position. See docs/net/REPLAY.md.
+//! dropped items — also by their item —, collectibles) by prefab and nearest position. See docs/net/replay/HOW-IT-WORKS.md § How it works (Id remapping).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 

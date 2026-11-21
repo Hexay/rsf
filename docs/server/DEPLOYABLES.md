@@ -351,7 +351,7 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   (deployed button pulse, low vs high priority queues).
 - Invoke jitter: under lockstep (`rand::shared`) each repeat draws `DoTick`'s key from the shared
   stream (census-filled: vanilla's number); in a replay whose rand.jsonl has `DoTick/<Type.Method>`
-  records for that entity, the pinned draw (`rand::jitter`, tools/tap `JitterTap.cs`; REPLAY.md §
+  records for that entity, the pinned draw (`rand::jitter`, tools/tap `JitterTap.cs`; docs/net/replay/STREAMS.md §
   Draw log); otherwise from the graph's own stream.
 - Industrial (`io/industrial/`, IO side rsf-io `crafter`/`adaptor`): `IndustrialEntity.Queue` runs
   after the life story queue, whole. IndustrialCrafter (`crafter.rs`, RPCs `crafter_rpc.rs`):
@@ -387,7 +387,7 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
 ## Dispatch (`mod.rs`, `ctx.rs`; `rpc_surface/`)
 
 `rpc_router` tries `deployable::on_rpc` after the gameplay, base, privilege and vehicle routers.
-The call resolves through `rpc_surface` (docs/server/SERVER.md § Client→server RPCs) to the
+The call resolves through `rpc_surface` (docs/server/SERVER-NET.md § Client→server RPCs) to the
 declaring class and its conditionals; a failed guard drops the call and logs
 `Class.Method: <guard>` under `rsf_server::validate`. Then the family's `Class.Method` handler
 runs; a short read is the "RPC Error in <Method>" kick. A declaration with no handler falls

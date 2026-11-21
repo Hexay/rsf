@@ -2,7 +2,7 @@
 //! runtime world, effects, animals, fireballs, bodies and the `Random` draws — is read once off the
 //! whole capture (`Group::merged`) on the pins' clock; what one player's actions rolled (gives,
 //! consumes, its InventoryUpdate runs, the bites it took) per member, moved onto that clock and
-//! merged in vanilla's order. See docs/net/REPLAY.md § Several sessions.
+//! merged in vanilla's order. See docs/net/replay/SESSIONS.md § Several sessions.
 
 use std::collections::{BTreeMap, HashSet};
 

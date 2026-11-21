@@ -1,6 +1,6 @@
 //! Several sessions in one lockstep sim (`--session all|<list>`, `--from-mark`/`--to-mark`):
 //! one server, one capture, each connection diffed against vanilla's replies to it, one report
-//! with per-connection results, totals and grouped causes. See docs/net/REPLAY.md § Several sessions.
+//! with per-connection results, totals and grouped causes. See docs/net/replay/SESSIONS.md § Several sessions.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;

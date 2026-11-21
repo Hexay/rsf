@@ -25,7 +25,7 @@ pub struct Delayed {
 
 /// Startup: the saved entities the recording had destroyed are killed, the uids of the pins this
 /// places reserved, and the ones without `at` spawned, each one's own ids taken after its uid as
-/// vanilla's were (REPLAY.md § How it works (uid sequence)).
+/// vanilla's were (docs/net/replay/HOW-IT-WORKS.md § How it works (uid sequence)).
 pub fn init(world: &mut World) {
     // Not the whole SpawnPins: its clock pins run to hundreds of MB.
     let pins = world.resource::<SpawnPins>();

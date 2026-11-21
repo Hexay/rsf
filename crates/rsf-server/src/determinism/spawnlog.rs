@@ -3,7 +3,7 @@
 //! its caller), `{"ev":"spawn","frame","id","prefab","parent","pos"}` per `Networkable` added,
 //! `{"ev":"kill","frame","id","prefab","site"}` per one removed (site = `entity::kill`'s caller),
 //! `{"ev":"parent","frame","id","parent"}` per `SetParent` of a spawned one. `frame` is the sim frame (boot = 0);
-//! `replay spawndiff` aligns it with vanilla's (docs/net/REPLAY.md § Spawn stream).
+//! `replay spawndiff` aligns it with vanilla's (docs/net/replay/STREAMS.md § Spawn stream).
 //!
 //! `take` has no world, so events queue in a static and [`flush`] writes them each step.
 

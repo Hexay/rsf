@@ -88,7 +88,7 @@ Parity:
 Known divergences:
 
 - `ServerTick` dt is wall clock (`RealTimeSinceEx`); replays pin vanilla's ticks and dts
-  (docs/net/REPLAY.md § Pins `ballista_ticks`; a moving Ballista's riderless gun: its
+  (docs/net/replay/HOW-IT-WORKS.md § How it works (Pins) `ballista_ticks`; a moving Ballista's riderless gun: its
   `vehicle_tracks` entry's `gun_ticks`), so `RotateBallista` runs and dt match vanilla's. A pinned
   gun's unturning ticks (`CanRotate` false) are not run: their probes are vanilla-only.
 - `MoveMountAnchor`'s SphereCast lift goes ×50 into aimDir, so a 1-ulp hit drifts the pose
@@ -362,7 +362,7 @@ a torpedo in the torpedo storage; lights off 300 s unused). `curSubDepthY` (wate
 engine's: the flat ocean (level 0) over the body, pinned in the world check. `SubmarineUpdate`
 sends the live rudder, packed throttle/`GetUpDownInput` (auto-surface 0.15 past
 `timeUntilAutoSurface`), fuel and oxygen. Torpedo fire (the driver's primary fire, in the water
-and past `reloadTime`: the driver's `InSafeZone` (SERVER.md § Safe zones) only resets the reload; else
+and past `reloadTime`: the driver's `InSafeZone` (SERVER-WORLD.md § Safe zones) only resets the reload; else
 `TryFireProjectile` at `GetSpeed() + 2`, `MarkHostileFor`, `TorpedoFired`; a fresh press that
 launched nothing tells the driver `TorpedoFireFailed`, at most every 0.5 s) and `LightToggle`
 (the driver's `Reserved5`). The launch (`engine/torpedo.rs`): the storage's last loaded

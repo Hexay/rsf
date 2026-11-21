@@ -1,4 +1,4 @@
-# Replay pin sections (`rsf.pins`, docs/net/REPLAY.md § Pins) → the vanilla methods each stands in for.
+# Replay pin sections (`rsf.pins`, docs/net/replay/HOW-IT-WORKS.md § How it works (Pins)) → the vanilla methods each stands in for.
 # Every section the server reads has exactly one entry (`porttags pins` checks; § Pins ratchet):
 #   [pins] "<section>" = ["Type.Method", …]  (no namespace; nested Outer.Inner.Method; globs as data/systems.toml)
 #   [none] "<section>" = "<why it replaces no vanilla method>"

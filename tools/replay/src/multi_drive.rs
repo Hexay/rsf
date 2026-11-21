@@ -2,7 +2,7 @@
 //! connection; its life packets run on one clock shared by all, so their relative timing is
 //! vanilla's: the lead's FinishLoading (or, for a marker window, the moment every player already
 //! in game has rejoined) is the pins' clock origin. Later joiners connect so that their Ready
-//! lands at vanilla's offset from the lead's. See docs/net/REPLAY.md § Several sessions.
+//! lands at vanilla's offset from the lead's. See docs/net/replay/SESSIONS.md § Several sessions.
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Duration;

@@ -2,7 +2,7 @@
 //! boxes on the moving leaves, posed from truth `doorboxes.json` at the clip's normalizedTime, take
 //! their contents at each physics step like the hurt triggers (`vehicle::hurt`); a box's first
 //! entry runs `Door.OnObjects`. State lives in [`DoorState`] (a new component or invoke would move
-//! every opened door to a new archetype, docs/net/REPLAY.md § Order canaries); a box only knows
+//! every opened door to a new archetype, docs/net/replay/STREAMS.md § Order canaries); a box only knows
 //! whether it holds something, by owner entity, not per collider GameObject.
 
 use bevy_ecs::prelude::*;

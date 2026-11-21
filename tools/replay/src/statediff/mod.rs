@@ -1,5 +1,5 @@
 //! End-of-window world-state diff: vanilla's save against ours, entity by entity, field by field
-//! (docs/net/REPLAY.md § World-state diff).
+//! (docs/net/replay/STATEDIFF.md § World-state diff).
 //!
 //! ```text
 //! replay statediff <vanilla.sav> <ours.sav> [--idmap F] [--start <window.sav>] [--allow F] [--json F]

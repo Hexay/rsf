@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Merge a wave of fix branches, verify once, ratchet (docs/net/REPLAY.md § Merging).
+# Merge a wave of fix branches, verify once, ratchet (docs/net/replay/MERGING.md § Merging).
 # usage: tools/merge-wave.sh [--push REMOTE-BRANCH] [--test] [-j N] <branch>…
 # Run from the checkout that receives the merges (clean tree). Output: out/merge-wave/<stamp>/.
 set -uo pipefail

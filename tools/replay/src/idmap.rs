@@ -1,5 +1,5 @@
 //! `<out>/idmap.json` for the end-of-window world-state diff: vanilla id → ours for every entity
-//! (`net`) and item/container (`uid`) the replay paired. See docs/net/REPLAY.md § World-state diff.
+//! (`net`) and item/container (`uid`) the replay paired. See docs/net/replay/STATEDIFF.md § World-state diff.
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;

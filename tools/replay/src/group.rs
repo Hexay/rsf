@@ -1,6 +1,6 @@
 //! Several client sessions of one capture replayed together (`--session all|<list>`, a marker
 //! window): which connections take part, each one's cut of the window, and the one stream every
-//! shared pin is read from. See docs/net/REPLAY.md § Several sessions.
+//! shared pin is read from. See docs/net/replay/SESSIONS.md § Several sessions.
 
 use std::collections::HashSet;
 

@@ -1,4 +1,4 @@
-//! `replay watch`: one line per watch.jsonl record (REPLAY.md § Watch), its `save` decoded
+//! `replay watch`: one line per watch.jsonl record (docs/net/replay/STATEDIFF.md § Watch), its `save` decoded
 //! through the schema. Default: the `v` fields and statics only; `--field` also matches save
 //! leaves (`baseEntity.pos`), `--all` prints every leaf.
 
