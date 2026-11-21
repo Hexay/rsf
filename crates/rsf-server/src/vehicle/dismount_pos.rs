@@ -128,7 +128,10 @@ fn failure(world: &mut World, m: Entity, dis: PVec3) -> Option<&'static str> {
     let (ignore, skip_vehicles) = if biofuel {
         (super::parent_of(world, m).and_then(|p| world.get::<Networkable>(p)).map_or(0, |n| owner(n.id)), false)
     } else {
-        (me, !is(world, m, "PlayerBoat"))
+        // TODO(exact): a PlayerBoat's `IgnoreChildEntitiesForDismountClipChecks` (true): rsf-antihack's
+        // dismount test has no child-entity ignore yet.
+        let _ignore_children = super::mountable_port::dismount_ignores_children(world, m);
+        (me, super::mountable_port::dismount_skips_vehicles(world, m))
     };
     let start = dismount_check_start(world, m);
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();

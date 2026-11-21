@@ -204,6 +204,7 @@ pub fn short_prefab_name(world: &World, e: Entity) -> String {
 
 /// port: BaseNetworkable.KillMessage — `Kill()`.
 #[crate::probe::hit]
+#[track_caller]
 pub fn kill_message(world: &mut World, e: Entity) {
     super::kill::kill(world, e);
 }

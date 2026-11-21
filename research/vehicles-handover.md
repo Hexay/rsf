@@ -177,6 +177,49 @@ site, `reach0.tsv` = name-graph wiring guess; scripts in the session scratchpad:
     ports, so capturing vectors for them also needs an oracle `XEnv` per family.
   - Horse legs: unchanged (§ Horse legs).
 
+### Wiring pass (fix-wire-veh, worktree /srv/agents/work/rf-wire-veh, logs out/wireveh/)
+
+- Baseline master a5e264d3b: vehicles 391 called, 292 covered, 94 verified. Pushed a7ae50e7a (fixgate ALL
+  186/186): 106 verified (`porttags progress --systems --coverage last-rf-wire-veh-1224590`).
+- Wired, byte-identical (ab-bytes vs master on car2-damage, vehicles2-horseupdate, netvis-dismountkill,
+  vehicles5-carshove, ai5-roam: only coverage.json differs, plus kill-site line numbers in det-spawns):
+  - `kill.rs` destroy: `mountable_port::do_server_destroy` for BaseMountable kinds only. Master called
+    `dismount_all_players` for every kill, which gave false DismountAllPlayers/KillAllRemainingScientists hits.
+  - `dismount_pos::failure`: `mountable_port::dismount_skips_vehicles` / `dismount_ignores_children`
+    (PlayerBoat overrides split out). The child ignore has no rsf-antihack support: `TODO(exact)` there.
+  - `schedule/invokes.rs`: `Invoke::KillMessage` and `Kill(KILL_MESSAGE)` run `networkable_port::kill_message`
+    (`#[track_caller]` keeps the spawnlog kill site).
+  - Pure rsf-vehicle ports with `cover::hit`: `modular::central_locking_is_on` (lock.rs player_can_use),
+    `car_save::code_lock_save` (saved.rs network_form), `horse_parts::seat_capacity` (engine/horse.rs
+    max_mounted), `world::material_at` + `terrain_material` (engine/ground.rs ground_material).
+- Gate note: the first fixgate run failed corpse2-ownerpair (exit 101), corpse-gather and combat7 because their
+  replays were cut short under load (ours.jsonl stops early). det-twice -j 6 showed 0 differ (out/wireveh/det1),
+  and the re-gate passed.
+- Still blocked:
+  - `DirectlyMountable`: `mount::wants_mount` folds WantsMount → vehicle WantsMount → BaseVehicle.AttemptMount
+    into one `vehicle_of` match. Wiring it means restructuring that dispatch as its own behaviour push.
+    `dpv::refuses_mount` takes the clicked target.
+  - `DisableTransferProtection` (mountable_port, rsf-vehicle mount_points): only PostServerLoad's
+    `Invoke(DisableTransferProtectionIfEmpty)` reaches it, and a live snapshot skips PostServerLoad. Needs a disk-load
+    scenario.
+  - `get_Weight`: its census callers are UpdateMoveSpeedFromClothing (needs the ItemModWearable.weight truth lacks)
+    and IsPlayerTooHeavy (not in the census).
+  - SetMaxHealth/OverrideMaxHealth: max health lives in 4 stores (Restored override, balloon `HabEquip`,
+    module item condition, horse breed via `truth::horse::record_max_health`), read by `clocks::decay::max_health`
+    and `combat::hurt::server_init`. Wiring means one `MaxHealthState` written by RidableHorse.Load→ApplyBreed
+    (the only reached caller) and the balloon armor's Added (no entry reaches it). Watch the load path:
+    vanilla's `SendNetworkUpdate` is a no-op while loading. Plan it as a behaviour push.
+  - The 148 XEnv ports: every trait sits on `EntityEnv` (41 methods, no defaults). It includes rigidbody leaves
+    (`add_force`, `move_rotation`, `body_mass`, `body_rotation`, `body_is_sleeping`) that ours has no body
+    for (PhysX S14). Next step: split those into a `BodyEnv` sub-trait in rsf-vehicle, then
+    `impl EntityEnv for engine::env::WorldEnv`. Best ratio after that is HorseEnv (67 methods, ~11 reached
+    counterparts: horse_inventory.rs, engine/horse.rs ServerInit, hurt.rs breed max), then ModularEnv /
+    ModularItemEnv (~15: modular_load.rs GiveUIDs, modular_preset.rs, car_damage.rs, conditionals).
+    The full port → inline counterpart table came from a subagent sweep; regenerate it from reach0.tsv
+    when needed.
+  - rsf-vehicle `mountable::mountable_do_server_destroy` duplicates the rsf-server port wired above. Retire
+    it when MountEnv lands.
+
 ## Horse legs
 
 - `crates/rsf-vehicle/src/legs/`: RidableHorse's `serverLegsAnimator` (FIMSpace LegsAnimator + FimpIK_Limb), unwired.
