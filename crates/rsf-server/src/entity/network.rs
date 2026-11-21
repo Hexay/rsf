@@ -159,6 +159,7 @@ pub(crate) fn update_batch(p: &Player) -> usize {
 pub fn send_network_update_immediate(world: &mut World, e: Entity) {
     super::net_cache::invalidate(world, e);
     crate::plugins::hooks::entity_spawned(world, e);
+    super::global::spawn_finished(world, e);
     let Some(g) = world.get::<Networkable>(e).and_then(|n| n.group) else { return };
     let viewers: Vec<Entity> = {
         let index = &world.resource::<SubscriberIndex>().0;

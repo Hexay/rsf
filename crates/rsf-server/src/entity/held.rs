@@ -92,6 +92,7 @@ pub fn spawn_as(world: &mut World, prefab: u32, item_uid: u64, id: NetId) {
     crate::guns::magazine::server_init(world, e);
     crate::weapons::flamethrower::server_init(world, e, None);
     crate::weapons::chainsaw::server_init(world, e, None);
+    super::network::send_network_update_immediate(world, e);
 }
 
 /// `ourEntity as HeldEntity` — an item entity that is no HeldEntity (a weapon mod) never parents

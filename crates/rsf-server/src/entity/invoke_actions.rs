@@ -28,7 +28,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
         crate::npc::poses::NPT => super::position_net::network_position_tick(world, e),
         // isCallingUpdateNetworkGroup clears as the one-shot leaves the list; TODO net.UpdateGroups (ours regroups per frame)
-        super::position_net::UPDATE_NETWORK_GROUP => {}
+        super::position_net::UPDATE_NETWORK_GROUP | super::global::SEND_GLOBAL_NETWORK_UPDATE => {}
         "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
         crate::deployable::electric::candle::BURN => crate::deployable::electric::candle::burn(world, e),
         crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
