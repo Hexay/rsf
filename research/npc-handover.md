@@ -1067,8 +1067,18 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   all 6 rows equal in method, sender, due, add order (RemoveMe 9601/31; RemoveCorpse 302/602;
   KillMessage 2 ×2). Regress doesn't install the handler, so the guard (16/16 = master) only
   covers the off-handler path. `vehicle/engine/train_car.rs` KillMessage sites: vehicles47's.
-- Open (mine): rt1's first divergence: a scenario-spawned scientist's loadout held entities
-  (vanilla f32 lr300.entity 3498 on 3493) are missing in ours; corpse ids sit 6 below vanilla's.
+- Resolved: rt1's scientist loadout (mp5 where vanilla had lr300 3498) was the A/B, not ours:
+  bootpins4 came from a scenario-less boot, and EquipLoadout pins are keyed by call index. Pin a
+  scenario A/B from its own vanilla run (`replay bootpins out/npc55/<vrun> …`); rt3 then matches
+  ids through f319 (lr300 3498, corpses 4358/4362).
+- fix-npc63 (stacked on npc62): `rsf.hit … [gather]` sets CanGather (tap + ours; TreeEntity's
+  bonus game needs it). StopBonusGame, RespawnBonus onto the handler, one commit each. A/B
+  `data/scenarios/gather-timers.txt` (vanilla `out/npc55/vgt2`, ours `out/npc55/gt2`, pins
+  `bootpins-gt2.json`): f256 RespawnBonus 3493 due 8.25, StopBonusGame 3494 due 68, same order.
+  Seen in vgt2, not ported: the TreeMarker's `BaseNetworkable.SendGlobalNetworkUpdate` one-shot.
+- Next (mine, main's split): autoturret/, weapons/, liquid/, base/building/entity/item_physics/,
+  farming ProcessResources. Relayed by main: vehicle/ → vehicles47, events/ + spawn_group/ →
+  events1, deployable Deployable(...) → deploy1.
 - Queued (from io13): `determinism::place` child-hierarchy keys. The microphone stand's IO child is
   keyed `/microphonestand.deployed.static (1)/…` in vanilla; ours doesn't prefix the parent scene GO.
   Measure what else moves before changing the key scheme.
