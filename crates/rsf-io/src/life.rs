@@ -149,6 +149,68 @@ pub fn cctv_do_server_destroy(io: &mut Io, env: &mut dyn Env, id: u64, skip_move
     })
 }
 
+/// port: ItemBasedFlowRestrictor.ServerInit — before the base's: a missing inventory is made
+/// (`CreateInventory(true)`, `OnInventoryFirstCreated`: host), the decay and destroy invokes,
+/// `RefreshCurrentPassthroughItemId` (host).
+pub fn restrictor_server_init(io: &mut Io, env: &mut dyn Env, id: u64, has_inventory: bool) {
+    traced(io, "ItemBasedFlowRestrictor.ServerInit", Some(id), Vec::new, |io| {
+        if !has_inventory {
+            env.create_default_inventory(id);
+        }
+        crate::tick::restrictor_server_init(io, id);
+        env.refresh_current_passthrough_item_id(id);
+    })
+}
+
+/// port: IndustrialCrafter.ServerInit — after the base's.
+pub fn crafter_server_init(io: &mut Io, env: &mut dyn Env, id: u64) {
+    traced(io, "IndustrialCrafter.ServerInit", Some(id), Vec::new, |_| crate::entities::crafter_create_inventory(env, id, true))
+}
+
+/// port: WaterPurifier.ServerInit — a fresh purifier spawns its storage (a save brings its own).
+pub fn purifier_server_init(io: &mut Io, env: &mut dyn Env, id: u64, loading_save: bool) {
+    traced(io, "WaterPurifier.ServerInit", Some(id), Vec::new, |io| {
+        if !loading_save {
+            crate::entities::purifier_spawn_storage_ent(io, env, id, false);
+        }
+    })
+}
+
+/// port: Hopper.ServerInit — `queueScanAction` is the invoke key ([`crate::hopper::QUEUE_SCAN`]).
+pub fn hopper_server_init(io: &mut Io, id: u64, debug_mode: bool) {
+    traced(io, "Hopper.ServerInit", Some(id), Vec::new, |io| {
+        if debug_mode {
+            // TODO(exact): DebugMode also forces the scan inside OnFlagsChanged (not modelled there).
+            let f = io.n(id).flags;
+            crate::hopper::on_flags_changed(io, id, f);
+        }
+    })
+}
+
+/// `PhoneController.WatchForDisconnects`, a repeating invoke on the Telephone (host's method).
+pub const WATCH_FOR_DISCONNECTS: &str = "PhoneController.WatchForDisconnects";
+
+/// port: Telephone.OnFlagsChanged — after the base's: a powered-phone call drops when Busy
+/// without power; Busy starts or stops the disconnect watch; then the controller's own (host).
+pub fn telephone_on_flags_changed(io: &mut Io, env: &mut dyn Env, id: u64, old: i32, require_power: bool) {
+    traced(io, "Telephone.OnFlagsChanged", Some(id), Vec::new, |io| {
+        let next = io.n(id).flags;
+        if require_power && next & BUSY != 0 && next & crate::graph::RESERVED8 == 0 {
+            env.phone_hang_up(id);
+        }
+        if (old & BUSY != 0) != (next & BUSY != 0) {
+            if next & BUSY != 0 {
+                if !io.is_invoking(id, WATCH_FOR_DISCONNECTS) {
+                    io.invoke_repeating(id, WATCH_FOR_DISCONNECTS, 0.0, 0.1);
+                }
+            } else {
+                io.cancel_invoke(id, WATCH_FOR_DISCONNECTS);
+            }
+        }
+        env.phone_controller_on_flags_changed(id, old, next);
+    })
+}
+
 /// The `PhoneController` life call a Telephone forwards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PhoneLife {

@@ -129,6 +129,15 @@ pub fn fuse_condition_loss(max: f32, scale: f32, dt: f32, c: &GridConvars) -> Op
     Some(max / c.fuse_lifespan * scale * dt)
 }
 
+/// port: PowergridStageConfig.get_instance — loaded once from
+/// `assets/content/config/powergridstageconfig.asset` (the stages' `requiredFuses`).
+pub fn stage_config_instance<'a>(cache: &'a mut Option<Vec<i32>>, env: &mut dyn crate::env::Env) -> Option<&'a [i32]> {
+    if cache.is_none() {
+        *cache = env.powergrid_stage_config();
+    }
+    cache.as_deref()
+}
+
 /// PowergridManager's `spawnedPowergridAccessPoints` (a ListHashSet) and `noOfAccessPoints`.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct AccessPoints {

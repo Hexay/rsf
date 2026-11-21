@@ -53,6 +53,7 @@ pub mod liquid;
 pub mod liquid_drain;
 pub mod liquid_env;
 pub mod liquid_push;
+pub mod loads;
 pub mod logic;
 pub mod monument;
 pub mod pad;

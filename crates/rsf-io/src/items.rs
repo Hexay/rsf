@@ -39,6 +39,11 @@ pub fn blueprint_target_item(blueprint_itemid: i32) -> i32 {
     blueprint_itemid
 }
 
+/// port: ItemBlueprint.get_NeedsSteamDLC — the target item names a `steamDlc`.
+pub fn blueprint_needs_steam_dlc(target_item_steam_dlc: Option<&str>) -> bool {
+    target_item_steam_dlc.is_some()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

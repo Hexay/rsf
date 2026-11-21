@@ -97,6 +97,57 @@ pub trait Host {
         0
     }
 
+    /// Output `slot`'s `linePoints` through `transform.localToWorldMatrix` (`MultiplyPoint3x4`).
+    fn output_line_points_world(&mut self, _id: u64, _slot: usize) -> Vec<[f32; 3]> {
+        Vec::new()
+    }
+
+    /// One RefreshIndustrialPreventBuilding segment `from` → `to`: the prefab at
+    /// `Lerp(to, from, 0.5)` facing `to - from`, parented, its capsule `height = distance + radius`
+    /// (kept in `spawnedColliders`), its ColliderInfo_Pipe pointing at `slot`.
+    fn spawn_prevent_building(&mut self, _id: u64, _slot: usize, _from: [f32; 3], _to: [f32; 3]) {}
+
+    /// `inventory.onDirty += <method>`.
+    fn add_on_dirty(&mut self, _id: u64, _method: &'static str) {}
+
+    /// `IndustrialStorageAdaptor.RequestSort()`.
+    fn adaptor_request_sort(&mut self, _adaptor: u64) {}
+
+    /// `BaseNetworkable.InvalidateNetworkCache()`.
+    fn invalidate_network_cache(&mut self, _id: u64) {}
+
+    /// `LiquidContainer.RefreshWaterLevel()`.
+    fn refresh_water_level(&mut self, _id: u64) {}
+
+    /// `inventory.Load(info.msg.storageBox.contents)`, `capacity = numSlots`.
+    fn inventory_load(&mut self, _id: u64) {}
+
+    /// The class's own `CreateInventory(giveUID: true)` + `OnInventoryFirstCreated(inventory)`.
+    fn create_default_inventory(&mut self, _id: u64) {}
+
+    /// `ItemBasedFlowRestrictor.RefreshCurrentPassthroughItemId()`.
+    fn refresh_current_passthrough_item_id(&mut self, _id: u64) {}
+
+    /// `cachedPuzzleReset.Load(info)`.
+    fn puzzle_reset_load(&mut self, _id: u64) {}
+
+    /// `FileSystem.Load<PowergridStageConfig>(…)`: each stage's `requiredFuses`.
+    fn powergrid_stage_config(&mut self) -> Option<Vec<i32>> {
+        None
+    }
+
+    /// `PowergridManager.Server_AddPowergridEntity(this)`.
+    fn powergrid_add_entity(&mut self, _id: u64) {}
+
+    /// Telephone.Load's `Controller` fields from `info.msg.telephone` (the using player only off disk).
+    fn phone_load(&mut self, _id: u64, _from_disk: bool) {}
+
+    /// `Controller.ServerHangUp()`.
+    fn phone_hang_up(&mut self, _id: u64) {}
+
+    /// `Controller.OnFlagsChanged(old, next)`.
+    fn phone_controller_on_flags_changed(&mut self, _id: u64, _old: i32, _next: i32) {}
+
     /// A DeployableBoomBox's `BoxController` (the host's BoomBox) call.
     fn boombox_controller(&mut self, _id: u64, _call: BoomBoxCall) {}
 
@@ -111,6 +162,8 @@ pub trait Host {
 pub enum BoomBoxCall {
     /// `BoxController.Save(info)`.
     Save,
+    /// `BoxController.Load(info)`.
+    Load,
 }
 
 /// An `ItemContainer` as a port creates it (fields left at the container's defaults otherwise).

@@ -284,9 +284,10 @@ pub fn fixed_update(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &mut Garag
         Some(c) if env.car_is_kinematic(c) => release_occupant(env, id, g),
         _ => {}
     }
-    if let Some(c) = occupant(env, id, g) {
-        if io.n(id).has(RESERVED6) && env.car_has_any_modules(c) {
-            stop_chassis_destroy(io, id);
-        }
+    if let Some(c) = occupant(env, id, g)
+        && io.n(id).has(RESERVED6)
+        && env.car_has_any_modules(c)
+    {
+        stop_chassis_destroy(io, id);
     }
 }

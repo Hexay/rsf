@@ -78,7 +78,7 @@ pub fn parse_server_url_list(s: &mut Stations, server_url_list: &str) {
     s.valid.clear();
     if !server_url_list.is_empty() {
         let a: Vec<&str> = server_url_list.split(',').collect();
-        if a.len() % 2 != 0 {
+        if !a.len().is_multiple_of(2) {
             return;
         }
         for p in a.chunks(2) {
@@ -88,6 +88,64 @@ pub fn parse_server_url_list(s: &mut Stations, server_url_list: &str) {
         }
     }
     s.last_parsed = Some(server_url_list.to_owned());
+}
+
+/// `StringExtensions.Truncate(str, max)` (no appendage): the first `max` UTF-16 units.
+fn truncate(s: &str, max: usize) -> String {
+    // TODO(exact): Substring can split a surrogate pair; this stops before a char that would cross.
+    let mut n = 0;
+    s.chars().take_while(|c| {
+        n += c.len_utf16();
+        n <= max
+    }).collect()
+}
+
+/// The values TryGetServerPairingData reads.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Pairing<'a> {
+    pub public_ip: Option<&'a str>,
+    pub server_id: &'a str,
+    pub hostname: &'a str,
+    pub description: &'a str,
+    pub header_image: &'a str,
+    pub logo_image: &'a str,
+    pub url: &'a str,
+    pub app_port: i32,
+    /// `NexusServer.Started`, `NexusId`, `ZoneKey`, `Nexus.endpoint`.
+    pub nexus: Option<(Option<i32>, Option<&'a str>, &'a str)>,
+}
+
+/// port: CompanionServer.Util.TryGetServerPairingData — `None` without a public IP or server id.
+pub fn server_pairing_data(p: &Pairing) -> Option<Vec<(&'static str, String)>> {
+    let ip = p.public_ip.unwrap_or("");
+    if ip.trim().is_empty() || p.server_id.trim().is_empty() {
+        return None;
+    }
+    let mut d = vec![
+        ("id", p.server_id.to_owned()),
+        ("name", truncate(p.hostname, 128)),
+        ("desc", truncate(p.description, 512)),
+        ("img", truncate(p.header_image, 128)),
+        ("logo", truncate(p.logo_image, 128)),
+        ("url", truncate(p.url, 128)),
+        ("ip", ip.to_owned()),
+        ("port", p.app_port.to_string()),
+    ];
+    if let Some((Some(id), Some(zone), endpoint)) = p.nexus {
+        d.extend([("nexus", endpoint.to_owned()), ("nexusId", id.to_string()), ("nexusZone", zone.to_owned())]);
+    }
+    Some(d)
+}
+
+/// port: PlayerEyes.get_center — a mount's eye centre when it gives one, else the eye height
+/// between standing (0.9) and ducked (0.55) along the player's up.
+pub fn eyes_center(mounted_center: Option<[f32; 3]>, position: [f32; 3], up: [f32; 3], ducking: f32) -> [f32; 3] {
+    // Unity's Vector3 != is approximate: squared length of the difference ≥ 1e-10
+    if let Some(v) = mounted_center.filter(|v| v[0] * v[0] + v[1] * v[1] + v[2] * v[2] >= 9.999_999_4e-11) {
+        return v;
+    }
+    let h = crate::wheel::lerp(0.9, 0.55, ducking);
+    [position[0] + up[0] * h, position[1] + up[1] * h, position[2] + up[2] * h]
 }
 
 #[cfg(test)]

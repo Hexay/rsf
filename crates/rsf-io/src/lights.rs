@@ -126,3 +126,8 @@ pub fn chandelier_update_length(body_y: Option<f32>, length: f32, dt: f32) -> Op
     let t = 2f32.powf(-15.0 * dt);
     body_y.map(|from| crate::wheel::lerp(-length, from, t))
 }
+
+/// port: Chandelier.ServerInit — after the base's: `UpdateChandelierLength(1000)` (snaps).
+pub fn chandelier_server_init(body_y: Option<f32>, length: f32) -> Option<f32> {
+    chandelier_update_length(body_y, length, 1000.0)
+}
