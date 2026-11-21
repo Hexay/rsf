@@ -1,36 +1,33 @@
 note = ""
-source = "out/botfarm/veh59/r6"
+source = "out/botfarm/veh59/r9"
 
 [replay]
-from_mark = "start-6"
-to_mark = "end-6"
+from_mark = "start-1"
+to_mark = "end-1"
 map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
 
 [files]
-"probe.jsonl" = "e58e532a80c1bd16a65133603ee73b15fb62608008700fa5148fc6df74be938d"
+"probe.jsonl" = "c14aba477faec62fbcd4e3a144e018f49618d7ef6d5a46b17dbe593690121991"
 "proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
-"rand.jsonl" = "b5d8d9a0f996c798a719981f17d75e3f6fa3501ddb1ded3c152be61feae0cbc1"
-"tap.jsonl" = "d74cf5075027d6cb2d3ad70c7a1740b96ad03ac3e55ac2a63e602e727070b901"
-"vanilla.log" = "10f6a2ef56057516c3c8899cd2c9c9327e53d27cb3c3b3915a544ec13d6bc2dc"
+"rand.jsonl" = "f95ba7afefd4ef3ca2c74380dd5259c495ed9cd603a2a28456ff5b7f2f5f7953"
+"tap.jsonl" = "3637905ea3c72ef7ea78f96b9274863779c723a3410a805e3fcb6f62d70ad447"
+"vanilla.log" = "8e54b43866ebb1cc9d44e22124437b56b74f682f4a4dd2b242ec3b34f966fad9"
 "window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
-"window.clans.db-wal" = "6c34238f369304e2c0ab6643e17081ff797ef0b195a8abd164b21b1bb90ae862"
-"window.end.sav" = "8c1fa6fe643a7ba40b45077c37946b1fd3885a7f7d932b9a1cb27e463389e256"
-"window.navmesh" = "bf0d465726a335b7d2ded88992dd5cb256717442772b0598f5826ac0e483e5c5"
-"window.sav" = "d4715c00f296617b28e460549a35b24dcee23c843787011567456dff46203e2f"
+"window.clans.db-wal" = "279d6f3d0f497d7fd9cbbbdf06d3794bf01dd4eb76c2529e78dbb82516366ea2"
+"window.end.sav" = "ed80b1eeab2520be86d118cfdac6856486cf0ff3c2fac66075108eb79d8aeb02"
+"window.navmesh" = "34aa291d5daaa0be92e92505cd332eb10c7d7f127cbedc54c94d4e489286e622"
+"window.sav" = "26d22efa2e214f569f8fe57048db69018978d80dccd52766c43e93b01e9de02d"
 
 [expect]
-max_differ = 6
+max_differ = 2
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 90
+max_state_diffs = 42
 absent = []
 causes = [
-    "ConsoleCommand extra effect birdemission @ -: -",
-    "ConsoleCommand extra effect tube_launch @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing effect tube_launch @ -: -",
-    "rpc rpc_wantsdismount missing destroy rocket_sam @ miniheliseat: -",
-    "rpc rpc_wantsmount missing destroy rocket_sam @ minicopter.entity: -",
+    "rpc rpc_wantsdismount extra destroy rocket_sam @ minihelipassenger: -",
+    "rpc rpc_wantsmount extra destroy rocket_sam @ minicopter.entity: -",
 ]

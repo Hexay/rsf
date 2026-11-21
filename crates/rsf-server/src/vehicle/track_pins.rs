@@ -55,6 +55,26 @@ pub fn pinned_speed(world: &World, e: Entity) -> Option<f32> {
 #[derive(Component, Debug, Clone, Default)]
 pub struct StationaryPins(pub(super) VecDeque<(f64, bool)>, bool, Option<f64>);
 
+/// Vanilla's `rigidBody.IsSleeping()` at ours' now from the tap's `veh_sleep` rows
+/// (tools/tap VehicleSleepTap.cs: each VehicleFixedUpdate flip, mounted or not, and every vehicle
+/// at a mark): the latest by now; before it, a mark row's value or a flip's opposite. A window
+/// with rows but none for `e`: spawned in it and never asleep (`prevSleeping` starts false).
+/// None: no rows at all (an older tap).
+pub fn tapped_sleeping(world: &World, e: Entity) -> Option<bool> {
+    let rows = &world.get_resource::<crate::gather::pins::SpawnPins>()?.clocks.veh_sleep;
+    if rows.is_empty() {
+        return None;
+    }
+    let id = world.get::<crate::entity::Networkable>(e)?.id.0;
+    let Some(q) = rows.get(&id.to_string()) else { return Some(false) };
+    let now = crate::determinism::start::time(world);
+    if let Some(last) = q.iter().rev().find(|t| t.tt.is_some_and(|b| f32::from_bits(b) <= now)) {
+        return last.on;
+    }
+    let first = q.front()?;
+    first.on.map(|on| if first.state.as_deref() == Some("mark") { on } else { !on })
+}
+
 /// A replayed body's `rigidBody.IsSleeping()` from `Reserved7` (= sleep && !AnyMounted; the
 /// pinned flips, else the single pin's flag): set is asleep, clear is awake while riderless. None:
 /// unpinned, or clear under a rider (the rider hides it: `engine::pinned_wake`'s model decides).

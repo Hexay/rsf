@@ -101,6 +101,9 @@ pub struct ClockPins {
     pub sam: HashMap<String, VecDeque<Tick>>,
     #[serde(skip)]
     pub sam_seeded: bool,
+    /// A vehicle's `rigidBody.IsSleeping()` per net id (`on`), mounted or not (`vehicle::track_pins::tapped_sleeping`).
+    #[serde(default)]
+    pub veh_sleep: HashMap<String, VecDeque<Tick>>,
     /// A ground vehicle's `DoCollisionDamage` per net id: `other` = hitEntity, `dt` = damage
     /// bits (`vehicle::car_damage`).
     #[serde(default)]

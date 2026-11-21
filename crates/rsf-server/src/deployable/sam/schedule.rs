@@ -119,7 +119,11 @@ pub fn update(world: &mut World) {
         let mut due: Vec<Entity> = list.iter().filter(|&(_, &t)| t <= now).map(|(&e, _)| e).collect();
         due.sort_unstable();
         for e in due {
-            let jitter = crate::rand::unpinned_range(world, method, -random, random);
+            // vanilla's DoTick draw on a window replay (tools/tap JitterTap), else ours
+            let id = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0);
+            let jitter = id
+                .and_then(|id| crate::rand::jitter::pinned(world, method, id, random))
+                .unwrap_or_else(|| crate::rand::unpinned_range(world, method, -random, random));
             let next = now + f64::from(repeat + jitter);
             let mut d = world.resource_mut::<Dues>();
             let list = if method == TARGET_SCAN { &mut d.scan } else { &mut d.weapon };

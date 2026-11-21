@@ -190,6 +190,33 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
   - Open: raisedBounds/collapsedBounds swap; tap scenario `SetFlag` is gone in 26139947 (`SetFlagLocal`).
   - Open (next; npc62 landed in batch 190): `vehicle/engine/train_car.rs:61` and `:90` direct
     schedules → the shared KillMessage route (`BaseNetworkable.KillMessage`; don't spell the name).
+- vehicles60 (2026-11-21; branch fix-vehicles60):
+  - train_car KillMessage (40cf2808): both sites route `invoke_lockstep::invoke(.., Invoke::KillMessage, 0.0)`
+    (vanilla name `BaseNetworkable.KillMessage`, npc62). Det `data/scenarios/train-kill.txt`: dues equal.
+    Boot-fill tunnel workcarts spawn at boot in ours vs ~64 s in vanilla: handed to events1, not ours.
+  - `veh_sleep` clock (`tools/tap/src/VehicleSleepTap.cs`; pins.toml `clock_ticks.veh_sleep`): each
+    `prevSleeping` flip in BaseVehicle.VehicleFixedUpdate, mounted or not, stamped at its physics step
+    (`tt` = Time.time − fixedDeltaTime), plus every vehicle at rsf.mark (`state:"mark"`).
+    `track_pins::tapped_sleeping` reads it; `sam/targets.rs` body_awake takes it before Reserved7/Engine/pinned_wake.
+  - SamSite.TargetScan jitter pinned (`sam/schedule.rs`: `rand::jitter::pinned`, ours' draw as fallback).
+    r7 before: first scan 5.151/5.150, then drift +0.28..+0.87 s; WeaponTick 63/67, TargetScan 12/12.
+    The first-due seed (`seed_restored`) stays: without it r8 is 0.43 seeded vs a +1 s fallback.
+  - Regress vehicles-samdip re-pinned on r9 (2/25; was 6/26). The leftover is one SAM (24060) at scan
+    wall 17.32 / tt 35.5132: vanilla's IsValidSAMTarget is false, but ours fires from 18.17.
+  - OPEN, stamp phase: heli 24062 flips every 0.0625 s around that scan. With the −fixedDeltaTime stamp
+    the latest row is awake (vanilla says asleep); with the raw stamp it reads asleep. r8 (raw stamp)
+    had the opposite case at tt 151.7298 (row +0.0202 after the scan), which is why the stamp was shifted.
+    One-step flip jitter makes either stamp wrong somewhere. Fix: tap IsSleeping at the scan itself
+    (SamSite.TargetScan/IsValidSAMTarget prefix) or at the step, instead of inferring the phase.
+  - NEXT, the timer families: move the vehicle/ timers still on ours' clock onto `invoke_lockstep` under
+    vanilla method names: AdminBonus, AttachWeapons, BoatActualDeath, CheckInvalidBoat,
+    ClearRecentDriver, HeliTurretRefresh, SiegeExplode, TrainSignalRefresh. Template: npc55's
+    removal-timers det A/B (`data/scenarios/removal-timers.txt`, out/npc55/vrt1 vs rt1; compare
+    method/sender/due/order). invoke.rs is a hot file: merge master before each family.
+  - Heads-up: npc55 moves scenario::frame after the autoturret/sam update. If samdip or a det A/B
+    shifts by one frame-phase after that lands, that's the cause: re-measure, don't fit.
+  - Other opens: HotAirBalloon raisedBounds/collapsedBounds swap; Drone controlled/isGrounded;
+    Parachute collision death; vehicle sleep falls back to Unknown (not a target) when there are no rows.
 - vehicles59 pinned wake + SAM clock pin (2026-11-21):
   - Pinned helis (no Engine) keep a `BodySleep` in `Track.4`; `engine/pinned_wake.rs` runs the
     Engine path's `rsf_vehicle::heli::wake_step` from the On flag, the rider's DUCK, `heli_grounded`,
