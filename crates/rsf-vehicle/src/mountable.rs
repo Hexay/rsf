@@ -1,7 +1,6 @@
 //! `BaseMountable`, `BaseVehicle` and `GroundVehicle` methods every family inherits. Seats, bodies
 //! and effects are the engine's ([`MountEnv`]).
 
-use std::collections::HashMap;
 
 use crate::entity::{EntityEnv, damage};
 use crate::math::{V3, add, inverse_lerp, lerp};
@@ -179,14 +178,15 @@ pub struct GroundCollision {
     pub min_force: f32,
     pub max_force: f32,
     pub multiplier: f32,
-    pub damage_since_last_tick: HashMap<u64, f32>,
+    /// `Dictionary` in insertion order (it is only ever cleared, so that is its enumeration order).
+    pub damage_since_last_tick: Vec<(u64, f32)>,
     /// `timeSinceDragModSet`'s origin.
     pub drag_mod_set: f32,
 }
 
 impl Default for GroundCollision {
     fn default() -> Self {
-        Self { min_force: 20000.0, max_force: 2_500_000.0, multiplier: 1.0, damage_since_last_tick: HashMap::new(), drag_mod_set: 0.0 }
+        Self { min_force: 20000.0, max_force: 2_500_000.0, multiplier: 1.0, damage_since_last_tick: Vec::new(), drag_mod_set: 0.0 }
     }
 }
 
@@ -210,9 +210,10 @@ pub fn queue_collision_damage(g: &mut GroundCollision, hit: u64, force_magnitude
     let num = inverse_lerp(g.min_force, g.max_force, force_magnitude);
     if num > 0.0 {
         let num2 = (lerp(1.0, 200.0, num) as f64 * g.multiplier as f64) as f32;
-        let e = g.damage_since_last_tick.entry(hit).or_insert(num2);
-        if *e < num2 {
-            *e = num2;
+        match g.damage_since_last_tick.iter_mut().find(|(e, _)| *e == hit) {
+            Some((_, d)) if *d < num2 => *d = num2,
+            Some(_) => {}
+            None => g.damage_since_last_tick.push((hit, num2)),
         }
     }
     num
@@ -229,7 +230,7 @@ mod tests {
         assert!(g.damage_since_last_tick.is_empty());
         queue_collision_damage(&mut g, 7, 2_500_000.0);
         queue_collision_damage(&mut g, 7, 100_000.0);
-        assert_eq!(g.damage_since_last_tick[&7], 200.0);
+        assert_eq!(g.damage_since_last_tick, vec![(7, 200.0)]);
     }
 
     #[test]

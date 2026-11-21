@@ -56,12 +56,14 @@ pub struct Dirty {
 /// The tanks whose Pressure the last graph call queued, their marks cleared (`touched`: see flush.rs).
 pub fn take_dirty(s: &mut IoState, touched: &[u64]) -> Vec<Dirty> {
     let mut out = Vec::new();
-    for id in touched {
-        let Some(Kind::Tank(x)) = s.io.nodes.get_mut(id).map(|n| &mut n.kind) else { continue };
+    // get_mut re-marks a node touched, so only borrow the synced ones (else touched never drains)
+    let ids: Vec<u64> = touched.iter().copied().filter(|id| matches!(s.io.nodes.get(id).map(|n| &n.kind), Some(Kind::Tank(x)) if x.synced)).collect();
+    for id in ids {
+        let Some(Kind::Tank(x)) = s.io.nodes.get_mut(&id).map(|n| &mut n.kind) else { continue };
         if !std::mem::take(&mut x.synced) {
             continue;
         }
-        if let Some(&e) = s.ents.get(id) {
+        if let Some(&e) = s.ents.get(&id) {
             out.push(Dirty { e, pressure: x.pressure });
         }
     }

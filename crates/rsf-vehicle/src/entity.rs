@@ -61,6 +61,36 @@ pub trait EntityEnv: Env {
     fn flags_of(&mut self, ent: u64) -> i32;
     /// `entity as ty != null`
     fn is_a(&mut self, ent: u64, ty: &'static str) -> bool;
+    /// `StartSetFlags(SendNetworkUpdate)` scope setting one flag.
+    fn set_flag_scoped(&mut self, ent: u64, flag: i32, on: bool);
+    /// `BaseEntity.Save(info)` (the virtual's base call).
+    fn base_entity_save(&mut self, ent: u64, for_disk: bool);
+    /// `UpdateNetworkGroup()`
+    fn update_network_group(&mut self, ent: u64);
+    /// `maxHealthOverride`
+    fn max_health_override(&mut self, ent: u64) -> f32;
+    /// `BaseCombatEntity.MaxHealth()` (the base, not the virtual).
+    fn base_max_health(&mut self, ent: u64) -> f32;
+    /// `StartMaxHealth()`
+    fn start_max_health(&mut self, ent: u64) -> f32;
+    /// `Quaternion.LookRotation(forward, up)` (native).
+    fn look_rotation(&mut self, forward: V3, up: V3) -> Quat;
+    /// `Quaternion.Slerp(a, b, t)` (native).
+    fn slerp(&mut self, a: Quat, b: Quat, t: f32) -> Quat;
+    /// `transform.forward`
+    fn forward(&mut self, ent: u64) -> V3;
+    /// `rigidBody.mass`
+    fn body_mass(&mut self, ent: u64) -> f32;
+    /// `rigidBody.linearVelocity` (`None`: no rigid body).
+    fn body_velocity(&mut self, ent: u64) -> Option<V3>;
+    /// `rigidBody.rotation`
+    fn body_rotation(&mut self, ent: u64) -> Quat;
+    /// `rigidBody.AddForce(force, ForceMode.Force)`
+    fn add_force(&mut self, ent: u64, force: V3);
+    /// `rigidBody.MoveRotation(rot)`
+    fn move_rotation(&mut self, ent: u64, rot: Quat);
+    /// `rigidBody.IsSleeping()`
+    fn body_is_sleeping(&mut self, ent: u64) -> bool;
 }
 
 /// port: BaseEntity.IsOutside()
@@ -98,6 +128,14 @@ pub fn override_max_health(env: &mut dyn EntityEnv, ent: u64, value: f32, send_n
         env.set_health(ent, m);
     }
     if send_network_update {
+        env.send_network_update(ent);
+    }
+}
+
+/// port: BaseCombatEntity.SetHealth(Single)
+pub fn set_health(env: &mut dyn EntityEnv, ent: u64, hp: f32) {
+    if env.health(ent) != hp {
+        env.set_health(ent, hp);
         env.send_network_update(ent);
     }
 }

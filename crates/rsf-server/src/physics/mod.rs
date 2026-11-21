@@ -13,6 +13,8 @@ use rsf_physics::{PhysicsWorld, Terrain};
 use crate::Error;
 use crate::math::Vec3;
 
+pub mod game_port;
+
 #[derive(Resource, Clone)]
 pub struct Physics {
     pub world: Arc<PhysicsWorld>,

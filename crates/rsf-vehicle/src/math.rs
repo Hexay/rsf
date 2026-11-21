@@ -77,6 +77,55 @@ pub fn normalized(v: V3) -> V3 {
     if mag > 1e-5 { [v[0] / mag, v[1] / mag, v[2] / mag] } else { [0.0; 3] }
 }
 
+/// `Vector3.magnitude`
+pub fn magnitude(v: V3) -> f32 {
+    distance(v, [0.0; 3])
+}
+
+/// `v * s` (each component stored as float).
+pub fn scale(v: V3, s: f32) -> V3 {
+    [v[0] * s, v[1] * s, v[2] * s]
+}
+
+/// `Vector3.ProjectOnPlane(vector, planeNormal)`; `Mathf.Epsilon` is the min denormal.
+// TODO(exact): no UnityEngine.CoreModule decomp in out/; formula is Unity 2022's managed one from memory.
+pub fn project_on_plane(v: V3, n: V3) -> V3 {
+    let num = dot(n, n);
+    if num < f32::from_bits(1) {
+        return v;
+    }
+    let num2 = dot(v, n);
+    let c = |a: f32, b: f32| (a as f64 - b as f64 * num2 as f64 / num as f64) as f32;
+    [c(v[0], n[0]), c(v[1], n[1]), c(v[2], n[2])]
+}
+
+/// `Vector3 ==`: squared distance below 1e-10.
+pub fn v3_eq(a: V3, b: V3) -> bool {
+    let (x, y, z) = ((a[0] - b[0]) as f64, (a[1] - b[1]) as f64, (a[2] - b[2]) as f64);
+    ((x * x + y * y + z * z) as f32) < 9.999_999_4e-11
+}
+
+/// `Quaternion * Quaternion` (managed; each component one double expression).
+// TODO(exact): no UnityEngine.CoreModule decomp in out/; operator* and Angle are from memory.
+pub fn quat_mul(l: Quat, r: Quat) -> Quat {
+    let w = |x: f32| x as f64;
+    let [lx, ly, lz, lw] = l.map(w);
+    let [rx, ry, rz, rw] = r.map(w);
+    [
+        (lw * rx + lx * rw + ly * rz - lz * ry) as f32,
+        (lw * ry + ly * rw + lz * rx - lx * rz) as f32,
+        (lw * rz + lz * rw + lx * ry - ly * rx) as f32,
+        (lw * rw - lx * rx - ly * ry - lz * rz) as f32,
+    ]
+}
+
+/// `Quaternion.Angle(a, b)`: 0 when `Dot > 0.999999`, else `Acos(Min(|Dot|, 1)) × 2 × Rad2Deg`.
+pub fn quat_angle(a: Quat, b: Quat) -> f32 {
+    let d = (0..4).fold(0.0f64, |s, i| s + a[i] as f64 * b[i] as f64) as f32;
+    let num = d.abs().min(1.0);
+    if num > 0.999_999 { 0.0 } else { ((num as f64).acos() as f32 as f64 * 2.0 * 57.29578f32 as f64) as f32 }
+}
+
 /// `Quaternion * Vector3` (UnityEngine's managed operator: each local stored as float).
 pub fn rotate(q: Quat, p: V3) -> V3 {
     let w = |x: f32| x as f64;

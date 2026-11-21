@@ -74,6 +74,9 @@ impl LivestockEnv for Env {
     fn player_dead_sleeping_or_destroyed(&mut self, _id: u64) -> bool {
         false
     }
+    fn own_id(&self) -> u64 {
+        7
+    }
 }
 
 impl NameEnv for Env {
@@ -98,9 +101,6 @@ impl NameEnv for Env {
 }
 
 impl LifeEnv for Env {
-    fn own_id(&self) -> u64 {
-        7
-    }
     fn max_health(&mut self) -> f32 {
         100.0
     }

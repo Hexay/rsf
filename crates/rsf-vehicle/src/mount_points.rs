@@ -3,7 +3,7 @@
 //! forwarders. Seat entities and transforms are the engine's ([`SeatEnv`]).
 
 use crate::entity::enable_saving;
-use crate::math::{Quat, V3};
+use crate::math::V3;
 use crate::mountable::{MountEnv, MountPoint};
 
 /// One `MountPointInfo` (prefab fields; `mountable` is live).
@@ -48,8 +48,6 @@ pub trait SeatEnv: MountEnv {
     fn bone_position(&mut self, ent: u64, bone: &str) -> V3;
     /// `transform.TransformDirection(v)`
     fn transform_direction(&mut self, ent: u64, v: V3) -> V3;
-    /// `Quaternion.LookRotation(forward, up)`
-    fn look_rotation(&mut self, forward: V3, up: V3) -> Quat;
     /// An entity's `enableSaving`.
     fn saving_enabled(&mut self, ent: u64) -> bool;
     /// `entity.Kill()`
