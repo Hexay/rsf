@@ -80,10 +80,12 @@ pub fn phone_get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
 /// runs `PhoneController.SetPhoneState`'s `MarkDirtyForceUpdateOutputs` (gotcha: vanilla also runs
 /// it on same-state sets, and not from `SetPhoneStateWithPlayer`).
 pub fn set_in_call(io: &mut Io, id: u64, on: bool) {
-    if let Kind::Device(Device::Telephone { in_call }) = &mut io.m(id).kind
-        && *in_call != on
-    {
-        *in_call = on;
-        base::mark_dirty_force_update_outputs(io, id);
+    // read first: a mutable borrow touches the node (Nodes::take_touched), and the host polls per frame
+    if !matches!(io.n(id).kind, Kind::Device(Device::Telephone { in_call }) if in_call != on) {
+        return;
     }
+    if let Kind::Device(Device::Telephone { in_call }) = &mut io.m(id).kind {
+        *in_call = on;
+    }
+    base::mark_dirty_force_update_outputs(io, id);
 }

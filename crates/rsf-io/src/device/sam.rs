@@ -62,6 +62,10 @@ pub fn mark_io_dirty(io: &mut Io, id: u64) {
 
 /// The host's ammo state; a change while powered runs `MarkIODirty` (the inventory callback's).
 pub fn set_ammo(io: &mut Io, id: u64, ammo: Option<i32>) {
+    // read first: see media::set_in_call
+    if sam(io, id).ammo == ammo {
+        return;
+    }
     let x = sam_mut(io, id);
     let changed = x.ammo != ammo;
     x.ammo = ammo;
