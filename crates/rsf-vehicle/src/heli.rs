@@ -38,6 +38,24 @@ pub struct Heli {
     pub wheels_off_last_step: bool,
     /// An `AttackHelicopter`'s fields.
     pub attack: Option<crate::attack_heli::Attack>,
+    /// `BaseHelicopter.liftDotMax` (truth).
+    pub lift_dot_max: f32,
+    /// `rigidBody`'s sleep (`IsValidSAMTarget`).
+    pub body: crate::body_sleep::BodySleep,
+}
+
+/// `HotAirBalloon.serviceCeiling`'s default (`GetServiceCeiling`).
+const SERVICE_CEILING: f32 = 175.0;
+
+/// `BaseHelicopter.MovementUpdate`'s `AddForce(up × mass × g × num2 × hoverForceScale)` as a wake:
+/// non-zero iff upright past `liftDotMax` and under `avgTerrainHeight + serviceCeiling`
+/// (`avgTerrainHeight` ≥ 0: below the ceiling itself is enough). Otherwise only the throttle
+/// lerps' forces or input torques could wake it: not sized here.
+fn movement_forces(env: &mut dyn Env, v: &mut Vehicle) {
+    match env.lift_pose(v.id) {
+        Some((up, y)) if up > v.heli.lift_dot_max && y < SERVICE_CEILING => v.heli.body.add_force(),
+        _ => v.heli.body.maybe_woken(),
+    }
 }
 
 /// `IsGrounded()`: `cacheGrounded` while stationary, else the engine's answer, kept there.
@@ -179,13 +197,19 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
             set_default_input_state(env, v);
         }
         if v.flags & crate::flags::ON != 0 {
-            is_grounded(env, v);
-            if v.heli.ground_control {
-                is_grounded(env, v);
+            let grounded = is_grounded(env, v);
+            if grounded {
+                // ApplyForceAtWheels: WheelCollider torques
+                v.heli.body.maybe_woken();
+            }
+            if !v.heli.ground_control || !is_grounded(env, v) {
+                movement_forces(env, v);
             }
         } else if !has_driver(env, v.id) && env.time() - v.heli.last_push > 2.0 {
-            // ApplyHandbrake
-            is_grounded(env, v);
+            // ApplyHandbrake: its `Sleep()` follows recent |v|²
+            if is_grounded(env, v) {
+                v.heli.body.maybe_slept();
+            }
         }
         if leaf(env, "TOD_Sky.get_IsNight", None, |e, _| e.is_night()) {
             env.set_flags(v, RESERVED6, 0);
@@ -195,5 +219,7 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         engine::check_engine_state(env, v);
         let rate = v.heli.fuel_per_sec;
         engine::tick_fuel(env, v, rate);
+        let dt = env.fixed_dt();
+        v.heli.body.simulate(dt);
     })
 }

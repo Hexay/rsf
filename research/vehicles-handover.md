@@ -160,9 +160,15 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     - Below 0.2 s, the accumulated ½(v² + ω·I·ω/m) is tested against (1 + counted pairs) ×
       sleepThreshold. Sleep comes at counter 0, or from `Sleep()` in ApplyHandbrake once recent
       |v|² < 0.05.
-  - Exact without velocity: awake while the engine's MovementUpdate applies force, and push WakeUp.
-    Every sleep entry in the capture needs velocity or contacts: spawn settle, after the mount
-    wake, after the rocket hits.
+  - Ported, the wake half only: `rsf_vehicle::body_sleep` (Awake/Asleep/Unknown; Unknown → not a
+    target). Wakes come from the hover AddForce (engine On, not ground-controlled on the ground,
+    up > liftDotMax, y < serviceCeiling 175), from a push (DoPushAction's force), and from the
+    0.2 s post-wake floor.
+    - Wheel torques mark it maybe-woken, ApplyHandbrake marks it maybe-slept.
+    - `sam/targets.rs` body_awake: pins first. Pinned replay bodies have no Engine, so they use
+      pins only.
+    - Sleep entry waits for S14e. Ours is not checked against the capture: the world-check
+      harness's terrain is synthetic, so it has no dip.
   - Full vehicle sim size: research/physx-stage14-vehicles.md § 4 (S14a–g).
 - vehicles54 SAM gap (a) (2026-11-20; `deployable/sam/targets.rs` body_awake, `track_pins::body_sleeping`):
   PlayerHelicopter.IsValidSAMTarget ported. Kinematic = Protected flag; sleep = the body's
