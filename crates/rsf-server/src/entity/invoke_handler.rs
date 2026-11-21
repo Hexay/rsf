@@ -79,6 +79,8 @@ pub struct InvokeHandler {
     pub(super) del: ListSet,
     pub(super) null_index: usize,
     last_seq: u32,
+    /// Non-player senders' `NetworkPositionTick` state (`super::position_net`); lookups only.
+    pub(super) npt: HashMap<Entity, super::position_net::Tick>,
 }
 
 impl InvokeHandler {
