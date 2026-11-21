@@ -19,8 +19,7 @@ use crate::truth::ItemDefinitions;
 pub struct StashToggled(pub f32);
 
 /// port: StashContainer.RPC_HideStash → SetHidden(true) — at most one toggle per 3 s;
-/// `RemoveFromNetworkRange` in 3 s, `Reserved5` (SendNetworkUpdate). The 3-day `Decay` kill is
-/// not scheduled.
+/// `RemoveFromNetworkRange` in 3 s, the 3-day `Decay` kill, `Reserved5` (SendNetworkUpdate).
 #[crate::probe::hit]
 pub fn hide_stash(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
@@ -32,6 +31,8 @@ pub fn hide_stash(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !recent && !ctx::has(world, e, RESERVED5) {
         ctx::invoke(world, e, timer(Timer::RemoveFromNetworkRange), 3.0);
         world.entity_mut(e).insert(StashToggled(now));
+        let decay = crate::entity::invoke::Invoke::Kill(crate::entity::invoke_lockstep::kill::STASH_DECAY);
+        crate::entity::invoke_lockstep::invoke(world, e, decay, 259_200.0);
         ctx::set(world, e, RESERVED5, true);
     }
     crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnStashHidden, e, rpc.player);

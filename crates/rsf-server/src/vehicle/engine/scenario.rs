@@ -195,7 +195,7 @@ fn ideal_seat(world: &mut World, v: Entity, player: Entity) -> Option<Entity> {
 }
 
 /// `BaseVehicle.AttemptMount(player, false)` (the ideal free seat; a snowmobile's driver seat
-/// first), `LightToggle(player)`, `BasePlayer.EnsureDismounted` and
+/// first), `BaseMountable.MountPlayer(player)`, `LightToggle(player)`, `BasePlayer.EnsureDismounted` and
 /// `MotorRowboat.EngineToggle(True|False)`, `AttackHelicopter.RPC_Open|CloseGunnerView(player)`,
 /// `BatteringRam.SERVER_WantsAttack(player)`.
 pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, args: &[String]) -> bool {
@@ -216,6 +216,11 @@ pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, 
                 let anchor = crate::vehicle::mount::anchor_position(world, s).into();
                 crate::vehicle::mount::mount_player(world, p, s, anchor);
             }
+            true
+        }
+        ("MountPlayer", Some(p)) => {
+            let anchor = crate::vehicle::mount::anchor_position(world, e).into();
+            crate::vehicle::mount::mount_player(world, p, e, anchor);
             true
         }
         ("RPC_OpenGunnerView" | "RPC_CloseGunnerView", Some(p)) => {
