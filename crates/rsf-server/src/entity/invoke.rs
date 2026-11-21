@@ -8,8 +8,9 @@ use crate::sim::SimTime;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Invoke {
-    /// `TreeEntity.DelayedKill`
-    Kill,
+    /// A delayed `Kill` under its vanilla method (`TreeEntity.DelayedKill`, `SurveyCrater.RemoveMe`,
+    /// …; `""` = unknown, never on lockstep's handler: `invoke_lockstep::method`).
+    Kill(&'static str),
     /// A dead unconnected player's `Invoke(KillMessage, 0)`: LateUpdate's slot, after the
     /// frame's other work (the heli strafe check's bot stays in that frame's dump).
     KillMessage,
@@ -96,7 +97,7 @@ pub enum Invoke {
 
 impl Invoke {
     /// Callers that guard with `IsInvoking` / a pending flag keep the first call.
-    fn keeps_first(self) -> bool {
+    pub fn keeps_first(self) -> bool {
         matches!(self, Self::UpdateNetworkStage | Self::SendItemUpdate)
     }
 

@@ -7,7 +7,7 @@
 use bevy_ecs::prelude::*;
 
 use crate::clocks::pins::{Tick, vec3};
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use crate::entity::net_cached::with_query;
 use crate::entity::saved::LimitNetworking;
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
@@ -28,7 +28,7 @@ const LIFETIME: f32 = 60.0 * 30.0;
 pub fn mark_overgrazed(world: &mut World, position: Vec3) -> Option<Entity> {
     let prefab = world.resource::<Prefabs>().id_of(PREFAB)?;
     let e = crate::entity::spawn::create_limited(world, prefab, position)?;
-    schedule(world, e, Invoke::Kill, LIFETIME);
+    crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::DEPLETED_AREA), LIFETIME);
     Some(e)
 }
 

@@ -9,7 +9,7 @@ use rsf_proto::generated::protobuf::{
 
 use super::groups::switch_group;
 use super::rpc::rpc_to_group;
-use super::invoke::{Invoke, schedule};
+use super::invoke::Invoke;
 use crate::truth::StringPool;
 use super::{NetIds, NetIndex, Networkable, Transform};
 use crate::item::Item;
@@ -53,7 +53,7 @@ pub fn start_despawn(world: &mut World, e: Entity) {
         return;
     };
     let after = crate::populate::pinned::despawn_after(world, e, d);
-    schedule(world, e, Invoke::IdleDestroy, after);
+    super::invoke_lockstep::invoke(world, e, Invoke::IdleDestroy, after);
 }
 
 /// port: DroppedItem.IdleDestroy — `DestroyItem` (its held entity goes: ItemModEntity.OnRemove),

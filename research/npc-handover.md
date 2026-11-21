@@ -1045,6 +1045,16 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   data/vectors/server/monument-blocker 2/2. lc7: 18/18, start list 550, due≠ 0. Guard 16/16
   identical to master. Every blocker prefab has CanDecay true (entities.json), so the DecayTick
   TABLE row needs no per-prefab check.
+- fix-npc60, entity::invoke families onto the handler, one commit each (`invoke_lockstep::{invoke,
+  cancel, pending}`; `method()` maps a kind to its vanilla method): UpdatedVisibleHolsteredItems,
+  UpdateNetworkStage (keeps_first kept: vanilla's OnHealthChanged has no IsInvoking guard),
+  IdleDestroy, Kill (now `Kill(&'static str)`, names in `invoke_lockstep::kill`; pins' unknown
+  `Kill("")` stays on ours' clock). No fresh-boot rows move (start list 550): ours skips a
+  player's first holdables snapshot, so vanilla's 3 boot UpdatedVisibleHolsteredItems rows stay
+  only-vanilla. Guard 16/16 identical to master for each step.
+- Queued (from io13): `determinism::place` child-hierarchy keys. The microphone stand's IO child is
+  keyed `/microphonestand.deployed.static (1)/…` in vanilla; ours doesn't prefix the parent scene GO.
+  Measure what else moves before changing the key scheme.
 - Vanilla boot navmesh by default (asked by main): not recommended. vnav1 moves only the fresh
   loop's 7 Gen2 animal start rows (304 → 312) and the scarecrow's snap source; it is one boot's
   artifact (seed/build/boot-time tiles), and replays keep out/nav. Which regress entries it would
