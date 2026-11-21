@@ -431,8 +431,9 @@ would move a whole hitch late (frames-siege-r2's respawn update: 37 ms).
 Each frame's `realtimeSinceStartup` and the subscription passes' reads are recorded too, not
 pinned yet (TAP.md § clocks, `frames` `rt`/`drts` and `subs`).
 Regress: `frame_grid = true` under `[replay]`, or `RSF_REGRESS_FRAME_GRID=1` for a trial on all.
-Status (gf37, 185 entries, 83 with frame records): on 40 better or equal, so opted in; 43 worse
-(42 fail their ceilings, all pass free), by cause in research/gatherfarm-handover.md § fix-gatherfarm37.
+Status (gf39, 185 entries, 83 with frame records): 51 better or equal, so opted in; 32 grid
+fails (all pass free), by cause in research/gatherfarm-handover.md § fix-gatherfarm37, § fix-gatherfarm39.
+A bot's leave lands on the frame that read its DisconnectReason (`group::Member::leave_frame`).
 Default once the worse causes are fixed.
 
 ## Regression set (`task regress`, `regress/`)

@@ -1202,3 +1202,27 @@ Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33
     one action over (deaths, chat.add/note.inv, clan rpcs); each needs send time vs boundary.
   - ai roam/events27/loot-countdown/clocks4/siege etc.: state +1..+12, statediff per entry.
 
+# fix-gatherfarm38 (2026-11-21): hurt pins on the physics step's fixed time (batch 194)
+
+- A catch-up frame (dt 51 ms) runs a FixedUpdate due up to a frame earlier. Vanilla stamps the
+  trigger enters at that step, and `PhysicsStep::at` / `hurt::step_clock` now match them there.
+  The helikill grid residue was 69 → 44 differ (= free). Details are in f481de17.
+
+# fix-gatherfarm39 (2026-11-21): a bot's leave on its DisconnectReason's frame
+
+- Repro: `data/repro/leave-credit.txt` + `data/probes-leave.toml`. The run is
+  out/botfarm/repro-gf39/r1 (BOTFARM_REPRO_RUN=repro-gf39, install 26139947-gf2, port 29900; down).
+  ServerMgr.Update runs Net.sv.Cycle and then BasePlayer.ServerCycle. So the frame that reads the
+  DisconnectReason drops the leaver before LifeStoryUpdate, and it is credited up to the frame before.
+- The tap's inbound `tt`, or a frame derived from ClockTap records, gives that frame. The leave now
+  goes to `grid::at_time(tt)`. The old floor(stamp + LATENCY) snap is kept only for leaves without
+  a client DisconnectReason.
+- Grid trial on all (out/gf35/grid39.txt) vs the same code without the port (grid39base.txt):
+  22 better (state −52), 0 worse. The 11 entries that went FAIL → PASS are opted in (bbc72912).
+- Gotchas:
+  - out/gf35/grid38.txt is not a same-code baseline: its probe deltas (hundreds) come from code drift.
+  - The `regress run` child's stderr is dropped, so debug output must go to a file.
+- Left on corpse-gather/helikill (grid): 22912 secondsAlive and secondsSleeping −3.906 ms, a frame
+  missing while asleep (join/wake, not the leave); 22694 alive −3.904 ms, same class. Next: compare
+  ours' first credited frame after the respawn/wake with vanilla's.
+
