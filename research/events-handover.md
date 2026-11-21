@@ -47,6 +47,43 @@ docs/server/NPCS.md § Fresh boot (boot pins). Finished passes: `git log -p -- r
   No `Env` methods (rsf-server only). Queue position: events/spawn owned methods left are the
   inline / not-ported lists above (`task port:queue -- events|spawn`).
 
+## Exact pass (fix-exact-ev)
+
+Playbook: docs/server/EXACT-PASS.md. Measure with `task port:progress -- --systems`.
+- `events::server_init` dispatches per class, and per-entity loops are untagged. A `#[hit]` on a dispatcher or
+  loop marks the tag on every entry; that was the false-hit source.
+- Saves follow one pattern: an untagged `save` wrapper plus a tagged `save_<kind>`.
+- Split into one fn per vanilla method (byte A/B):
+  - HackableLockedCrate (`loot/hackable.rs`): Load, Init, IsBeingHacked, IsFullyHacked.
+  - NPCSpawner.SpawnInitial (`spawn_group/spawn.rs`).
+  - Spawn clocks: `group_port::awake_clock` and `spawn_delta_variance`.
+  - SpawnRepeating refreshes delta/variance.
+- CargoShip.Spawn/ServerInit and JunkpileNPCSpawner.Spawn stay merged. No regress entry reaches them,
+  so a split would need vectors (a TODO(exact) on cargo `server_init`).
+- Heli vectors: probes `data/vector-probes/server/heli.toml` cover 59 fns.
+  - Selection keeps the old files plus ≤12 passing fresh records per fn. The raw captures are in
+    out/exactev/vt; re-select with the scratch `select.py` approach.
+  - Extend `part_fields!` in `heli/vector.rs` for each "not settable" skip.
+- The bench restores weakspot health from `weakspothealths` (vanilla's live state). Without it the flee
+  captures fail (600/0 vs 900/500).
+
+Blockers (left open):
+- `_targetSet` / `_targetList` have no setter (a TargetInfo list leaf). Because of that, Update,
+  UpdateTargetList, AddNewTargetsToList and IsAlreadyInTargets skip. DoMachineGuns (28) and State_Patrol_Think (6)
+  fresh records fail on bench targets, not on logic.
+- AIThink still skips on one unsettable field after another. `timeBetweenRockets` is next; it is a
+  part_const.
+- PatrolHelicopter.ServerInit skips on `ResetLifeStateOnSpawn`. Awake and InitializeAI skip with "no this":
+  the harness has no pre-spawn host.
+- probes-gen records no args for State_Move_Enter, TryMove, OrbitInit, OrbitUpdate or State_Orbit_Enter.
+- Static `TerrainMeta.Size` is not settable, so FindValidDestination and the Random*Destination fns skip.
+- MoveToDestination `_lastPos.y` and TerrainPushback `pushVec` are off by ulps. GetAppropriatePosition is
+  off by 1 ulp. The cause is the SphereCast hit distance (see the ballista-aim memory).
+- CH47 brain (`ch47/weights.rs`, 15 tags): no regress entry reaches it, because events27-halloween only
+  spawns the CH47. It needs a ch47 vector scenario.
+- Bradley has no ProbeHost and only hand invokers. Its vectors are a separate job.
+- TODO(exact) left: 37. Resolved: harbor Vector3.Lerp and heli InitializeAI (now wired, realtime).
+
 ## Tools
 
 - Det A/B for an invoke family (vanilla 'A' rows of det-invokereg vs ours' "invoke add … due"):

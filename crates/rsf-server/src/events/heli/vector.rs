@@ -107,6 +107,33 @@ crate::part_fields!(PatrolHeli {
     "myAI.lastDamageTime" => |h| h.last_damage_time;
     "myAI.forceTerrainPushback" => |h| h.force_terrain_pushback;
     "myAI.destination_min_dist" => |h| h.destination_min_dist;
+    "myAI._lastThinkTime" => |h| h.last_think_time;
+    "myAI.restrictedPatrolSize" => |h| h.restricted_patrol_size;
+    "myAI.deathTimeout" => |h| h.death_timeout;
+    "myAI.didImpact" => |h| h.did_impact;
+    "myAI.reachedSpinoutLocation" => |h| h.reached_spinout_location;
+    "myAI.currentOrbitDistance" => |h| h.current_orbit_distance;
+    "myAI.currentOrbitTime" => |h| h.current_orbit_time;
+    "myAI.hasEnteredOrbit" => |h| h.has_entered_orbit;
+    "myAI.orbitStartTime" => |h| h.orbit_start_time;
+    "myAI.maxOrbitDuration" => |h| h.max_orbit_duration;
+    "myAI.breakingOrbit" => |h| h.breaking_orbit;
+    "myAI.orbitPointsReached" => |h| h.orbit_points_reached;
+    "myAI.didGetToDesination" => |h| h.did_get_to_destination;
+    "myAI.arrivalTime" => |h| h.arrival_time;
+    "myAI.leftTubeFiredLast" => |h| h.left_tube_fired_last;
+    "myAI.lastRocketTime" => |h| h.last_rocket_time;
+    "myAI.numRocketsLeft" => |h| h.num_rockets_left;
+    "myAI.strafe_target_position" => |h| h.strafe_target_position;
+    "myAI.puttingDistance" => |h| h.putting_distance;
+    "myAI.passNapalm" => |h| h.pass_napalm;
+    "myAI.useNapalm" => |h| h.use_napalm;
+    "myAI.lastNapalmTime" => |h| h.last_napalm_time;
+    "myAI.lastStrafeTime" => |h| h.last_strafe_time;
+    "myAI.strafe_target" => |h| h.strafe_target;
+    "myAI.cached_strafe_pos" => |h| h.cached_strafe_pos;
+    "myAI.get_out_of_strafe_distance" => |h| h.get_out_of_strafe_distance;
+    "lastNetworkUpdate" => |h| h.last_network_update;
     "spotlightTarget" => |h| h.spotlight_target;
     "myAI.leftGun._target" => |h| h.guns[0].target;
     "myAI.leftGun.lastBurstTime" => |h| h.guns[0].last_burst;
@@ -129,6 +156,7 @@ crate::probe::inventory::submit! {
     crate::watch::Field { path: "myAI.helicopterBase", read: |w, e| w.get::<PatrolHeli>(e).map(|_| V::ent(w, e)), set: None }
 }
 crate::part_consts!(PatrolHeli {
+    "myAI.shouldDebug" => |w| false;
     "myAI.leftGun.left" => |w| true;
     "myAI.rightGun.left" => |w| false;
     "myAI.leftGun.fireRate" => |w| w.resource::<HeliData>().params.guns[0].fire_rate;
