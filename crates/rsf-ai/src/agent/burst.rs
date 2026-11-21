@@ -68,6 +68,7 @@ pub struct Speed {
 
 /// port: Rust.Ai.Gen2.RustNavMeshAgent.GetBrakingDistance
 pub fn braking_distance(speed: f32, dec: f32) -> f32 {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.GetBrakingDistance");
     let n = speed / dec.max(0.001);
     0.5 * dec * n * n
 }

@@ -22,6 +22,7 @@ pub struct Frame {
 impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.Tick
     pub fn tick(&mut self, nav: &NavMesh, fr: Frame) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.Tick");
         self.tick_inner(nav, fr);
         if !self.rebind_pending {
             self.prev = self.next;
@@ -121,6 +122,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.EnsureAnchorValidAfterTileRebuild
     fn ensure_anchor_valid_after_rebuild(&mut self, nav: &NavMesh) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.EnsureAnchorValidAfterTileRebuild");
         if self.anchor_data != nav.data_version && !self.paused {
             self.anchor_data = nav.data_version;
             if self.current_poly() != 0 {
@@ -131,6 +133,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.RefreshCorners
     fn refresh_corners(&mut self, nav: &NavMesh, time: f32) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.RefreshCorners");
         self.dirty = false;
         self.last_pull = self.next;
         self.last_pull_time = time;
@@ -160,6 +163,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.RemainingDistanceAlongCorners
     pub(super) fn remaining_along_corners(&self) -> f32 {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.RemainingDistanceAlongCorners");
         match self.corners.first() {
             None => 0.0,
             Some(&c) => (f64::from(math::distance(self.next, c)) + f64::from(self.tail)) as f32,
@@ -168,6 +172,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.GetPathFollowingSpeed
     pub(super) fn following_speed(&self, remaining: f32, stopping: f32) -> Speed {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.GetPathFollowingSpeed");
         Speed {
             current: self.speed,
             desired: self.desired,
@@ -187,6 +192,7 @@ impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.CalculatePathFollowing
     /// The queued job for this agent, run and applied at once (each agent's corridor is its own).
     fn follow(&mut self, nav: &NavMesh, waypoint: V3, remaining: f32, stopping: f32, steering: bool, dt: f32) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.CalculatePathFollowing");
         let sp = self.following_speed(remaining, stopping);
         let clamp = self.last_is_end && self.corners.len() == 1;
         let destination = self.path.destination();

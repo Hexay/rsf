@@ -167,6 +167,7 @@ impl Status {
 
     /// port: Rust.Ai.Gen2.SenseComponent.VisibilityStatus.UpdateVisibility
     pub fn update(&mut self, u: &Update, visible: bool, dt: f32, gain: f32, lkp_override: Option<V3>, min_clarity: Option<f32>) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.VisibilityStatus.UpdateVisibility");
         let was_aware = self.is_aware();
         let prev_lkp = self.last_known;
         if let Some(m) = min_clarity {

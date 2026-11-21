@@ -8,6 +8,72 @@ Work comes from `task port:queue` (callees first, `--ready`); ai is first with v
 `task port:queue -- ai --ready`. Hunt only for a merge-blocking regression. Branch from origin/master, keep
 branches big, land in batched merge waves. Measure with `porttags progress --merges`.
 
+## Exact pass
+
+fix-exact-ai (2026-11-21, worktree /srv/agents/work/rf-exact-ai; playbook docs/server/EXACT-PASS.md).
+Baseline ai 715 called / 401 covered / 18 verified (`out/exactai/baseline.txt`; rsf-ai/-nav/-npc have no
+coverage hook until fix-exact-small's `rsf_vectors::cover::hit` lands).
+
+- Rotation (done, eac09a44c): rsf-unity is right. ai `store_rotation` failed 26/250 MathOracle
+  `transform` root.rotation writes, `look_rotation_native` 30/305 up=Y rows (24 forward ∥ up, 6 zero
+  signs); both now delegate to rsf-unity (tests/rotation_cal.rs); lives.rs unchanged (22,924 ticks).
+- Guards: animal/brain/guard_env.rs (`GuardEnv` over the brain host). 6c4182985 (pure): HasTarget,
+  IsAfraid, TargetInSafeZone, IsHealthBelow, HasStraightPath, CanReach; byte A/B vs 836411172 on
+  ai8-hunt/ai9-bears/ai12-hunt/ai10-critters identical except files that also differ between two runs
+  of the same binary (below) and randlog `at` line labels. 99332a707 (vanilla): IsTargetInWater
+  (visibility status), IsInWater (canSwim → IsSwimming).
+- Coverage: an LLVM `-C instrument-coverage` build (rsf-ai/-nav/-npc/-server/replay; wrapper adds the
+  flag per `--crate-name`, separate worktree so the build dir is its own) over the 10 ai entries found
+  75 tagged unverified ai fns that run (`out/exactai/ran.txt`); 80eb84fb2 puts `rsf_vectors::cover::hit`
+  on them plus the 8 routed guards (81 tags). Not reached: 290, incl. every rsf-npc port.
+- Nondeterminism (pre-existing, 836411172): ai10-critters and ai9-bears `ours.jsonl`/`aitrace.jsonl`
+  order entities differently within a frame between two runs of one binary (critters: line 9417 /
+  aitrace 49). A byte A/B on these entries needs a same-binary control run.
+
+### Next: critter/swimming leaves
+
+brain/critter.rs runs `Trans_NoPlayerConnectionsInRange` inline (`close_connections` precomputed
+before the tick, `checked_at: Option`), not `animal::critter_fsm::NoPlayerConnections`
+(TimeSince, Init sets 999). Swapping changes the timer representation; prove it with a
+same-binary control run (see Nondeterminism) before the byte A/B.
+
+### TODO(exact) triage (64 in rsf-ai/-nav/-npc + animal brain)
+
+- Needs a new rsf-unity port with cal rows (other lane's crate), ~32: math.rs Distance/SmoothDamp/
+  RoundToInt, rsf-npc math Cos/Sin + Vector3.MoveTowards, shark_motion Plane + MoveTowards, Vector3
+  operators (water, footprint, husbandry, herd), Vector2.normalized (geo, swimming_fsm), NavVector3
+  (moves, sample, reachable), Matrix4x4 (independant, sight, shooting, shoot_update), Burst AngleAxis
+  (batch), AnimationCurve (root_motion), Mono widening (circle, predator, attack, save.rs).
+- .NET string formatting, log text only (13): moves 139/162, overgrazing, managed F2, claw_marks,
+  flight, save_stats ×2, status 90, shoot_update 16, npc_player, nav_move, names.
+- .NET collection order (4): noise, specials ×2, nav builder bag.
+- Host-side unported, blocked on wiring (12): mount, social TrustOf, life ReplaceWith, bark, gates
+  empty bake, move_host links, npc_rules SetAimDirection, guard_env ×2, prefab `_Name`s ×2, syncvars.
+- Vanilla throws, kept as notes (3): shark_states 87, react 59, growl 74.
+
+### Deferred: faithful RustNavMeshAgent movement
+
+agent/moves.rs (`Moving`: Move/MoveInternal/TrySyncWorldPosWithNavPos) and batch.rs
+(`TransformBatch`) stay unwired: wiring means a 42-method `AgentEnv` over the server agent plus
+the batch flush, replacing `Agent::follow`, which is already bit-exact on tests/lives.rs (22,924
+ticks) and regress. No parity gain expected; worth it only with swimmers/door openers (both
+`unported` in agent/tick.rs).
+
+### Blocker: livestock FSM host (ready to dispatch)
+
+livestock_fsm/ (LivestockAnimalFSM graph, states, trans) is unwired: rsf-server runs no livestock FSM.
+livestock-herd, herd2-savepose and misc15-familiarity replay the herd's decisions from HerdTap pins
+(livestock/herd.rs). The task:
+- A livestock brain host in rsf-server implementing `livestock_fsm::env::BaseStateEnv` (MoveToTarget,
+  Flee, PlayAnimation(RM), Hurt stagger, PlayServerAdditive) and `LivestockEnv` over livestock/*
+  (herd, husbandry, trust, familiarity, overgrazed, sync), plus rsf-ai's `LifeEnv`/`HerdEnv`/`TrustEnv`.
+- It replaces pins `clock_ticks.herd_state` (FSMComponent.SetState), `clock_ticks.herd_flag`
+  (LivestockAnimal.SetGrazing/Drinking/Sleeping/Mating/Resting/Frisky/LyingIn) and likely
+  `herd_familiar` (OnPlayerSensed/AddFamiliarity) and `overgraze` (OvergrazedArea.MarkOvergrazed);
+  `herd_pose` (save cache) and `needs`/`dung` stay until their own ports are wired.
+- Risk: 3 entries move; needs the livestock FSM's Random draws as per-site streams (rng-census memory)
+  and the herd's navmesh agent (unbatched MoveInternal, agent/moves.rs).
+
 ## Start here
 
 Breadth pass fix-port-ai (2026-11-21, worktree /srv/agents/work/rf-port-ai): the `ai --ready` queue's Gen2/nav rows

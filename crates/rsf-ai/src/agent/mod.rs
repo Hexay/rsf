@@ -65,6 +65,7 @@ pub struct NavPath {
 impl NavPath {
     /// port: Rust.Ai.Gen2.RustNavMeshPath.GetDestinationNS
     pub fn destination(&self) -> V3 {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshPath.GetDestinationNS");
         self.corners.last().copied().unwrap_or_default()
     }
 
@@ -227,6 +228,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.ResetPath
     pub fn reset_path(&mut self) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.ResetPath");
         self.path = NavPath::default();
         self.following = false;
         self.corners.clear();
@@ -279,6 +281,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.Warp
     pub fn warp(&mut self, nav: &NavMesh, pos: V3) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.Warp");
         let Some((h, poly)) = self.sample_poly(nav, pos, 1.0, false) else { return false };
         self.next = h;
         self.anchor(poly, h);
@@ -289,12 +292,14 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetGait
     pub fn set_gait(&mut self, gait: Gait) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetGait");
         let g = (gait - self.gait_penalty).clamp(self.p.minimum_gait, 5);
         self.desired = self.p.speeds[g as usize];
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetSpeedRatio
     pub fn set_speed_ratio(&mut self, ratio: f32, min: Gait, max: Gait) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetSpeedRatio");
         let g = math::lerp(min as f32, max as f32, ratio).floor() as i32;
         self.set_gait(g.clamp(min, max));
     }
@@ -306,6 +311,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.RestingDistance
     fn resting(&self, stopping: f32) -> f32 {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.RestingDistance");
         if self.steers() { self.p.max_turn_radius.max(stopping) } else { stopping }
     }
 

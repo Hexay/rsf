@@ -23,6 +23,7 @@ pub unsafe fn find_path(
     max_iterations: i32,
     allow_npc_doors: i32,
 ) -> Result<PathOut, &'static str> {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.Nav.RecastWrapper.FindPath");
     if path.len() < MAX_PATH {
         return Err("path");
     }
@@ -41,6 +42,7 @@ pub unsafe fn find_path(
 /// # Safety
 /// `nav` and `corridor` are live handles of the library `f` came from.
 pub unsafe fn corridor_find_corners(f: CorridorFindCorners, nav: Ptr, corridor: Ptr, corner_verts: &mut [V3], max_corners: i32) -> (i32, bool) {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.Nav.RecastWrapper.CorridorFindCorners");
     let max = max_corners.min((corner_verts.len().min(MAX_PATH)) as i32);
     if max <= 0 {
         return (0, false);

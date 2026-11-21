@@ -37,6 +37,7 @@ pub struct Team {
 impl Team {
     /// port: Rust.Ai.Gen2.NPCTeam.StanceToward
     pub fn stance_toward(&self, other: Option<&str>) -> Stance {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.NPCTeam.StanceToward");
         match other {
             None => Stance::Ignore,
             Some(o) if o == self.name => Stance::Ignore,
@@ -68,6 +69,7 @@ pub struct Facts {
 impl Facts {
     /// port: Rust.Ai.Gen2.BaseEntityTargettingExtensions.IsNonNpcPlayer
     pub fn non_npc_player(&self) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.BaseEntityTargettingExtensions.IsNonNpcPlayer");
         self.player && !self.npc
     }
 
@@ -129,18 +131,21 @@ impl Default for Senses {
 impl Senses {
     /// port: Rust.Ai.Gen2.SenseComponent.HurtUsRecently
     pub fn hurt_us_recently(&self, id: u64, now: f64) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.HurtUsRecently");
         self.recent_attackers.iter().find(|a| a.0 == id).is_some_and(|a| now - a.1 < f64::from(self.forget_after))
     }
 
     /// port: Rust.Ai.Gen2.SenseComponent.InSameTeam
     /// `other.team` = its `SenseComponent`'s team (None: no component); teams compare by name.
     pub fn in_same_team(&self, other: &Facts) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.InSameTeam");
         self.team.as_ref().is_some_and(|t| other.team.as_deref() == Some(t.name.as_str()))
     }
 
     /// port: Rust.Ai.Gen2.SenseComponent.ForgetOldAttackers
     /// `valid(id)` = the attacker `IsValid`.
     pub fn forget_old_attackers(&mut self, valid: impl Fn(u64) -> bool, now: f64) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.ForgetOldAttackers");
         let forget = f64::from(self.forget_after);
         self.recent_attackers.retain(|&(id, t)| valid(id) && now - t < forget);
     }
@@ -169,6 +174,7 @@ impl Senses {
 
     /// port: Rust.Ai.Gen2.SenseComponent.StanceToward
     pub fn stance_toward(&self, e: &Facts, now: f64) -> Stance {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.StanceToward");
         let Some(team) = &self.team else { return Stance::Ignore };
         let s = if e.non_npc_player() { team.players } else { team.stance_toward(e.team.as_deref()) };
         if s == Stance::Ignore && self.hurt_us_recently(e.id, now) { team.attackers } else { s }
@@ -177,6 +183,7 @@ impl Senses {
     /// port: Rust.Ai.Gen2.SenseComponent.CanTarget
     /// `e` None = not valid (null, or no `net`).
     pub fn can_target(&self, e: Option<&Facts>, now: f64) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.CanTarget");
         let Some(e) = e else { return false };
         if e.transfer_protected || e.destroyed || !(e.non_npc_player() || e.npc) || (e.player && e.npc) || e.dead {
             return false;
@@ -206,6 +213,7 @@ impl Senses {
 
     /// port: Rust.Ai.Gen2.SenseComponent.get_ShouldRefreshFast
     pub fn should_refresh_fast(&self, has_player_in_vicinity: bool, target_is_non_npc_player: bool) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.get_ShouldRefreshFast");
         has_player_in_vicinity || (self.target.is_some() && target_is_non_npc_player)
     }
 
@@ -221,6 +229,7 @@ impl Senses {
 
     /// port: Rust.Ai.Gen2.SenseComponent.TrySetTarget
     pub fn try_set_target(&mut self, new: Option<&Facts>, bypass_cooldown: bool, now: f64) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.TrySetTarget");
         if self.locks.is_locked() {
             return false;
         }
@@ -243,6 +252,7 @@ impl Senses {
     /// `target` = the current target's facts; `memory` in the dictionary's order; `distance` =
     /// `baseEntity.Distance(p)` (to the closest point of our bounds).
     pub fn tick_targeting(&mut self, target: Option<&Facts>, memory: &[Seen], distance: impl Fn(V3) -> f32, now: f64) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.TickTargeting");
         if self.target.is_some() && !self.can_target(target, now) {
             self.clear_target();
         }

@@ -21,12 +21,14 @@ pub fn dist_to_line(start: V3, dir: V3, p: V3) -> f32 {
 
 /// port: Rust.Ai.Gen2.SenseComponent.DistToLineXZ
 pub fn dist_to_line_xz(start: V3, dir: V3, p: V3) -> f32 {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.DistToLineXZ");
     let f = |v: V3| [v[0], 0.0, v[2]];
     dist_to_line(f(start), f(dir), f(p))
 }
 
 /// port: Rust.Ai.Gen2.SenseComponent.DistToLineYZ
 pub fn dist_to_line_yz(start: V3, dir: V3, p: V3) -> f32 {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.DistToLineYZ");
     let f = |v: V3| [0.0, v[1], v[2]];
     dist_to_line(f(start), f(dir), f(p))
 }
@@ -52,6 +54,7 @@ pub fn eye_offset(scientist: bool, ducked: bool, position: V3, center: V3) -> V3
 
 /// port: Rust.Ai.Gen2.SenseComponent.Clamp
 pub fn clamp(original: Quat, target: Quat, max_angle: f32) -> Quat {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.Clamp");
     let a = quat_angle(original, target);
     if a > max_angle {
         // TODO(exact): t = maxAngle / num in f32 (Mono may widen); Unity's Slerp clamps t to [0, 1].
@@ -73,6 +76,7 @@ pub fn eye_transform(eye: V3, me_pos: V3, me_rot: Quat, lkp: Option<V3>, overrid
 /// port: Rust.Ai.Gen2.SenseComponent.GetModifiedSenses
 /// (touch distance, half angle, short range, long rectangle).
 pub fn modified(p: &Params, me_extents_z: f32, e: Option<&Body>) -> (f32, f32, f32, V3) {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.GetModifiedSenses");
     let base = (p.touch_distance, p.cone_half_angle, p.cone_range, p.long_rect);
     let Some(pl) = e.and_then(|b| b.player.as_ref()) else { return base };
     match pl.vehicle {
@@ -97,6 +101,7 @@ pub fn los_point_own(e: &Body, ignore_crouch: bool) -> V3 {
 
 /// port: Rust.Ai.Gen2.SenseComponent.GetEntityLineOfSightTestPoint(BaseEntity,Vector3,Boolean)
 pub fn los_point(e: &Body, at: V3, ignore_crouch: bool) -> V3 {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.GetEntityLineOfSightTestPoint");
     match &e.player {
         Some(_) if ignore_crouch => [at[0], (w(at[1]) + w(super::EYE_OFFSET_Y)) as f32, at[2]],
         Some(p) => math::add(at, math::sub(p.eyes, e.position)),
@@ -130,6 +135,7 @@ pub struct Range {
 /// port: Rust.Ai.Gen2.SenseComponent.IsInAnyRange
 /// (smoke is the caller's: a `sighted` hit broken by smoke is out of range, clarity 0.)
 pub fn in_any_range(p: &Params, eye: V3, eye_rot: Quat, me_extents_z: f32, e: &Body, day: bool, combat: bool) -> Range {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.IsInAnyRange");
     let fwd = math::rotate(eye_rot, [0.0, 0.0, 1.0]);
     let to = math::sub(los_point(e, e.position, false), eye);
     let mag = math::magnitude(to);

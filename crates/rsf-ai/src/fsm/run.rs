@@ -5,6 +5,7 @@ use super::{Fsm, Host, MAX_STATE_CHANGES, SLOW_REFRESH, StateId, Status, TransId
 impl<H: Host> Fsm<H> {
     /// port: Rust.Ai.Gen2.FSMComponent.Tick
     pub fn tick(&mut self, host: &mut H) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMComponent.Tick");
         let now = host.now();
         if now < self.next_refresh {
             return;
@@ -35,6 +36,7 @@ impl<H: Host> Fsm<H> {
 
     /// port: Rust.Ai.Gen2.FSMComponent.EvaluateEndTransitions
     fn end_transitions(&mut self, host: &mut H, status: Status) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMComponent.EvaluateEndTransitions");
         if status == Status::NONE {
             return;
         }
@@ -58,11 +60,13 @@ impl<H: Host> Fsm<H> {
 
     /// port: Rust.Ai.Gen2.FSMComponent.IsInheritedSelfTransition
     fn inherited_self(&self, declaring: StateId, dst: StateId) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMComponent.IsInheritedSelfTransition");
         self.current == Some(dst) && declaring != dst
     }
 
     /// port: Rust.Ai.Gen2.FSMComponent.TakeTransition
     fn take_transition(&mut self, host: &mut H, t: Option<TransId>, dst: StateId, payload: H::Payload) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMComponent.TakeTransition");
         let to = host.redirect(dst);
         if to != dst {
             return self.set_state(host, to, payload, None);

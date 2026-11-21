@@ -63,6 +63,7 @@ impl NavMesh {
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.CorridorFindCorners
     /// (corners, end reached), at most 256 (`CornerBuffer`).
     pub fn corridor_find_corners(&self, c: &mut Corridor, max: usize) -> (Vec<[f32; 3]>, bool) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.Nav.RustNavmesh.CorridorFindCorners");
         let max = max.min(256);
         let mut buf = vec![V3::default(); max];
         // SAFETY: handles live, of the library find_corners came from.
@@ -74,6 +75,7 @@ impl NavMesh {
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.CorridorIsValid
     /// (valid, the poly-flag stamp now).
     pub fn corridor_is_valid(&self, c: &mut Corridor, max_look_ahead: i32, npc_doors: bool, stamp: u32) -> (bool, u32) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.Nav.RustNavmesh.CorridorIsValid");
         let mut now = 0u32;
         // SAFETY: as corridor_move.
         let r = unsafe { (c.api.is_valid)(self.handle, c.ptr, max_look_ahead, npc_doors.into(), stamp, &mut now) };

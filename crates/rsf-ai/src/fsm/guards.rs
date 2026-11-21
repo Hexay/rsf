@@ -54,16 +54,19 @@ pub trait GuardEnv {
 
 /// port: Rust.Ai.Gen2.Trans_HasTarget.EvaluateInternal
 pub fn has_target(e: &mut impl GuardEnv) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_HasTarget.EvaluateInternal");
     e.find_target().is_some()
 }
 
 /// port: Rust.Ai.Gen2.Trans_IsAfraidOfTarget.EvaluateInternal
 pub fn is_afraid_of_target(e: &mut impl GuardEnv) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_IsAfraidOfTarget.EvaluateInternal");
     e.find_target().is_some_and(|t| e.stance_toward(t) == Stance::Fear)
 }
 
 /// port: Rust.Ai.Gen2.Trans_TargetIsInSafeZone.EvaluateInternal
 pub fn target_is_in_safe_zone(e: &mut impl GuardEnv) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_TargetIsInSafeZone.EvaluateInternal");
     e.find_target().is_some_and(|t| e.in_safe_zone(t))
 }
 
@@ -146,6 +149,7 @@ pub fn is_protected(e: &impl GuardEnv, target: u64) -> bool {
 
 /// port: Rust.Ai.Gen2.Trans_IsTargetInWater.EvaluateInternal
 pub fn is_target_in_water(e: &mut impl GuardEnv) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_IsTargetInWater.EvaluateInternal");
     let Some(t) = e.find_target() else { return false };
     if !e.non_npc_player(t) || e.visibility_status(t).is_none() {
         return false;
@@ -166,6 +170,7 @@ pub fn is_swimming(e: &impl GuardEnv) -> bool {
 /// port: Rust.Ai.Gen2.Trans_IsInWater_Slow.EvaluateAtInterval
 /// `min_depth` 0 = `ai.minDepthToBeConsideredInWater` (0.3, hardcoded in this build).
 pub fn is_in_water(e: &impl GuardEnv, min_depth: f32) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_IsInWater_Slow.EvaluateAtInterval");
     if e.agent_can_swim() && min_depth <= 0.0 {
         return e.agent_is_swimming();
     }
@@ -175,6 +180,7 @@ pub fn is_in_water(e: &impl GuardEnv, min_depth: f32) -> bool {
 /// port: Rust.Ai.Gen2.Trans_IsHealthBelowPercentage.EvaluateInternal
 /// `percentage` defaults to 0.25.
 pub fn is_health_below_percentage(e: &impl GuardEnv, percentage: f32) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_IsHealthBelowPercentage.EvaluateInternal");
     e.owner_health_fraction().is_some_and(|h| h < percentage)
 }
 
@@ -191,6 +197,7 @@ pub fn initial_allies_not_fighting(e: &mut impl GuardEnv, min_ally_health_fracti
 
 /// port: Rust.Ai.Gen2.Trans_HasStraightPathToTarget.EvaluateInternal
 pub fn has_straight_path_to_target(e: &mut impl GuardEnv, project_target: bool) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_HasStraightPathToTarget.EvaluateInternal");
     let Some(p) = e.find_target_position() else { return false };
     if project_target {
         return e.agent_has_straight_path_to(p);
@@ -214,5 +221,6 @@ pub fn croc_has_straight_path_to_target(e: &mut impl GuardEnv) -> bool {
 
 /// port: Rust.Ai.Gen2.Trans_CanReachTarget_Slow.EvaluateAtInterval
 pub fn can_reach_target(e: &mut impl GuardEnv) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_CanReachTarget_Slow.EvaluateAtInterval");
     e.find_target_position().is_some_and(|p| e.agent_can_reach(p))
 }

@@ -25,6 +25,7 @@ impl<T: AnimalEnv> EqsEnv for T {
 /// port: Eqs.SampleNavigablePositions
 /// (points, whether they came from the navmesh); the fallback donut is unvalidated.
 pub fn sample_navigable(env: &mut impl EqsEnv, center: V3, outer: f32, inner: f32, n: i32) -> (Vec<V3>, bool) {
+    rsf_vectors::cover::hit("Eqs.SampleNavigablePositions");
     let angle = env.draw_range("RustNavMeshAgent.SampleConnectedPositions", 0.0, std::f32::consts::TAU);
     if let Some(p) = env.donut_points(center, outer, inner, angle, n) {
         return (p, true);
