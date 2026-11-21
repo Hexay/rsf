@@ -9,7 +9,8 @@ use bevy_ecs::prelude::*;
 
 use crate::base::flags::{RESERVED1, RESERVED2};
 use crate::deployable::ctx;
-use crate::entity::invoke::{self, Invoke};
+use crate::entity::invoke::Invoke;
+use crate::entity::invoke_lockstep;
 
 pub use awards::save;
 pub use eggs::{rpc_pick_up, rpc_start_pick_up};
@@ -101,7 +102,7 @@ fn init_hunt(world: &mut World, e: Entity) {
     }
     world.insert_resource(ServerEvent(Some(e)));
     eggs::spawn_eggs(world, e);
-    invoke::schedule(world, e, Invoke::Event(super::Timer::Hunt(Timer::StartEvent)), warmup);
+    invoke_lockstep::invoke(world, e, Invoke::Event(super::Timer::Hunt(Timer::StartEvent)), warmup);
 }
 
 /// port: EggHuntEvent.IsEventActive
@@ -123,7 +124,7 @@ pub fn update(world: &mut World) {
         let Some(mut h) = world.get_mut::<Hunt>(e).filter(|h| h.born != frame) else { continue };
         h.time_alive += dt;
         let (t, warn) = (h.time_alive - h.warmup, h.warn);
-        let cooling = invoke::due_at(world, e, Invoke::Event(super::Timer::Hunt(Timer::Cooldown))).is_some();
+        let cooling = invoke_lockstep::pending(world, e, Invoke::Event(super::Timer::Hunt(Timer::Cooldown)));
         let mut changed = false;
         if t > DURATION - warn {
             changed |= ctx::set_local(world, e, RESERVED1, true);
@@ -132,7 +133,7 @@ pub fn update(world: &mut World) {
             changed |= ctx::set_local(world, e, RESERVED2, true);
             awards::cleanup_eggs(world, e);
             awards::print_winners_and_award(world, e);
-            invoke::schedule(world, e, Invoke::Event(super::Timer::Hunt(Timer::Cooldown)), COOLDOWN);
+            invoke_lockstep::invoke(world, e, Invoke::Event(super::Timer::Hunt(Timer::Cooldown)), COOLDOWN);
         }
         if changed {
             ctx::update(world, e);
@@ -151,15 +152,26 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
 /// port: EggHuntEvent.Cooldown
 #[crate::probe::hit]
 fn cooldown(world: &mut World, e: Entity) {
-    invoke::cancel(world, e, Invoke::Event(super::Timer::Hunt(Timer::Cooldown)));
+    invoke_lockstep::cancel(world, e, Invoke::Event(super::Timer::Hunt(Timer::Cooldown)));
     crate::entity::kill::kill(world, e);
+}
+
+/// `rsf.call` on a hunt: `IncrementScore <player>`.
+pub fn scenario_call(world: &mut World, e: Entity, method: &str, player: Option<Entity>) -> bool {
+    match (method, player) {
+        ("IncrementScore", Some(p)) if world.get::<Hunt>(e).is_some() => {
+            awards::increment_score(world, e, p);
+            true
+        }
+        _ => false,
+    }
 }
 
 /// port: EggHuntEvent.QueueUpdate — `Invoke(DoNetworkUpdate, 2)` unless pending.
 #[crate::probe::hit]
 fn queue_update(world: &mut World, e: Entity) {
     let kind = Invoke::Event(super::Timer::Hunt(Timer::DoNetworkUpdate));
-    if invoke::due_at(world, e, kind).is_none() {
-        invoke::schedule(world, e, kind, 2.0);
+    if !invoke_lockstep::pending(world, e, kind) {
+        invoke_lockstep::invoke(world, e, kind, 2.0);
     }
 }
