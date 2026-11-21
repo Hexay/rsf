@@ -10,6 +10,20 @@ pub trait CraneEnv: Env {
     fn on_magnet_changed(&mut self, magnet: u64, enabled: bool);
     /// `animator.SetFloat(name, value)`
     fn animator_set_float(&mut self, ent: u64, name: &'static str, value: f32);
+    /// `MagnetCrane.IsColliding()`
+    fn crane_colliding(&mut self, ent: u64) -> bool;
+    /// `base.ServerInit()`
+    fn crane_base_server_init(&mut self, ent: u64);
+    /// `InvokeRepeating(method, delay, repeat)`
+    fn crane_invoke_repeating(&mut self, ent: u64, method: &'static str, delay: f32, repeat: f32);
+    /// `ServerInit`'s engine setup: the animator's culling/update modes, `myRigidbody.centerOfMass`,
+    /// `new CarPhysics`, `new VehicleTerrainHandler`.
+    fn init_crane_body(&mut self, ent: u64);
+    /// `transform.position`, `Time.realtimeSinceStartup`
+    fn crane_position(&mut self, ent: u64) -> crate::math::V3;
+    fn crane_realtime(&self) -> f32;
+    /// `OnTriggers[i].SetActive(active)` for each.
+    fn set_on_triggers_active(&mut self, ent: u64, active: bool);
 }
 
 /// `MagnetCrane`'s input and arm state fields.
@@ -20,12 +34,56 @@ pub struct Crane {
     pub extension_arm_state: f32,
     pub raise_arm_state: f32,
     pub yaw_state: f32,
+    /// `lastExtensionArmState`, `lastRaiseArmState`, `lastYawState`.
+    pub last_states: [f32; 3],
+    pub extension_input: f32,
+    pub yaw_input: f32,
+    pub raise_arm_input: f32,
+    pub spawn_origin: crate::math::V3,
+    pub last_driven_time: f32,
 }
 
 impl Default for Crane {
     fn default() -> Self {
-        Self { brake_input: 0.0, handbrake_on: true, extension_arm_state: 0.0, raise_arm_state: 0.0, yaw_state: 0.0 }
+        Self {
+            brake_input: 0.0,
+            handbrake_on: true,
+            extension_arm_state: 0.0,
+            raise_arm_state: 0.0,
+            yaw_state: 0.0,
+            last_states: [0.0; 3],
+            extension_input: 0.0,
+            yaw_input: 0.0,
+            raise_arm_input: 0.0,
+            spawn_origin: [0.0; 3],
+            last_driven_time: 0.0,
+        }
     }
+}
+
+/// port: MagnetCrane.LateUpdate() — a driven crane in collision steps back to the last states
+/// and reverses its inputs.
+pub fn late_update(env: &mut dyn CraneEnv, ent: u64, c: &mut Crane) {
+    if env.has_driver(ent) && env.crane_colliding(ent) {
+        [c.extension_arm_state, c.raise_arm_state, c.yaw_state] = c.last_states;
+        c.extension_input = -c.extension_input;
+        c.yaw_input = -c.yaw_input;
+        c.raise_arm_input = -c.raise_arm_input;
+        update_animator(env, ent, c);
+    } else {
+        c.last_states = [c.extension_arm_state, c.raise_arm_state, c.yaw_state];
+    }
+}
+
+/// port: MagnetCrane.ServerInit()
+pub fn server_init(env: &mut dyn CraneEnv, v: &mut Vehicle, c: &mut Crane, magnet: &mut Magnet) {
+    env.crane_base_server_init(v.id);
+    env.crane_invoke_repeating(v.id, "MagnetCrane.UpdateParams", 0.0, 0.1);
+    env.init_crane_body(v.id);
+    set_magnet_enabled(env, magnet, Some(v), false, None);
+    c.spawn_origin = env.crane_position(v.id);
+    c.last_driven_time = env.crane_realtime();
+    env.set_on_triggers_active(v.id, false);
 }
 
 /// port: MagnetCrane.GetBrakeInput()

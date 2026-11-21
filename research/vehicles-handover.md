@@ -1,12 +1,28 @@
 # Vehicles port handover (system 8 of research/porting-plan.md)
 
-Worktree /srv/agents/work/rf-veh16 (out/ symlinked; last branch fix-vehicles62, landed). Goal: identical to vanilla
+Worktree /srv/agents/work/rf-port-vehicles (branch fix-port-vehicles, breadth pass). Goal: identical to vanilla
 26139947, world state included; real ports only. Facts: docs/server/VEHICLES.md (§ Horses, § Engines and fuel,
 § Player boats, § Shore drift, § MLRS, § Trains, § Siege engines, § Vehicle vendor, § World check, § Not ported).
 Per-pass history (fix-vehicles17 … fix-vehicles62): `git log -p -- research/vehicles-handover.md`.
 
 ## Start here
 
+- Breadth pass (FIX-AGENT-BRIEF § Breadth pass) done on fix-port-vehicles: vehicles queue 281 → 100 unported;
+  ~184 methods ported unwired into crates/rsf-vehicle. Owner `vehicles` left: 2 (below). The rest is owner `-`
+  (Env leaves, not ports), electricity, ai.
+- Breadth layout: one module per family, each with an `XEnv` sub-trait of `env::Env` for the engine's answers
+  (`entity::EntityEnv` ← `mountable::MountEnv` ← `ground::GroundEnv` / `mount_points::SeatEnv`;
+  `inventory::InventoryEnv` ← `modular::ModularEnv` ← `module_storage::StorageEnv` ←
+  `modular_inventory::ModularItemEnv` ← `car_save::CarEnv` (+GroundEnv); `horse_parts::HorseEnv`;
+  `train_car::TrainCarEnv` ← `train_set::TrainSetEnv`; `marine`, `crane`, `games`, `stats`, `mlrs`, `world`).
+  ~190 leaf methods; none implemented by rsf-server yet.
+- Exact pass (wiring): implement the sub-traits in rsf-server and switch its inline code over to these ports;
+  each has a port in rsf-server already for e.g. ModularCarCodeLock.CheckEnableCentralLocking, horse inventory,
+  TrainTrackSpline walk. Dual implementations to retire: `BaseEntity.IsOutside()` (rsf-server
+  privilege/outside.rs:15 tags it without the `()` hint, so it never resolved).
+- `TODO(exact)` (5): TimeSince.PassedSince not in the decompile (`marine::boat_save`); null CreateEntity / null
+  GetContainer throw in vanilla (`module_storage::create_storage_entity`); culture ToLower
+  (`stats::lookup_name_lower`); HashSet<ITrainTrackUser> order (`train_car::register_track_user`).
 - Work comes from `task port:queue -- vehicles --ready` (callees first); ai, vehicles and electricity go first.
 - Divergence hunting only for a regress entry that blocks the merge wave. Each fix branch starts from origin/master
   (never the previous fix branch); bigger branches, landed in batched merge waves. Progress: `porttags progress --merges`.
@@ -35,6 +51,10 @@ Per-pass history (fix-vehicles17 … fix-vehicles62): `git log -p -- research/ve
 
 ## Live queue
 
+0. Breadth leftovers (owner `vehicles`): `BaseEntity.IsVisibleAndCanSee(Vector3,Single)` waits on electricity's
+   `BaseEntity.CanSee`; `TrainTrackSpline.MoveAlongSpline(Single,Vector3,Single,TrackRequest,SplineAction)` is
+   ported in rsf-server (vehicle/engine/train_track.rs:141 `move_along`) under a tag hint that doesn't resolve
+   (`(prevSplineDist, …)`): fix the tag in the exact pass (touching it there needs vectors per porttags lint).
 1. `task port:queue -- vehicles --ready`. Known unported callees from earlier passes (check the queue's order):
    - Flares: TryFireFlare / LaunchFlare / HeliPilotFlare (pilot FIRE_SECONDARY), FlareFireFailed, DoServerDestroy's
      DropItems, AdminFixUp's refill (`vehicle/engine/heli_flares.rs`).

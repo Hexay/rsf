@@ -3,7 +3,7 @@
 //! `CompleteTrain` object are the engine's ([`TrainCarEnv`]).
 
 use crate::entity::EntityEnv;
-use crate::math::{Quat, V3, add, rotate};
+use crate::math::{Quat, V3, add, distance, rotate};
 
 /// One end of a car: `TrainCoupling` (`front`: `isFrontCoupling`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,8 +20,6 @@ impl Coupling {
 }
 
 pub trait TrainCarEnv: EntityEnv {
-    /// `transform.rotation`
-    fn rotation(&mut self, ent: u64) -> Quat;
     /// `BaseVehicle.IsMoving()`
     fn train_is_moving(&mut self, ent: u64) -> bool;
     /// `GetNetworkTime()`
@@ -30,6 +28,10 @@ pub trait TrainCarEnv: EntityEnv {
     fn client_rpc_train_update(&mut self, ent: u64, time: f32, front_yaw: f32, rear_yaw: f32);
     /// `FrontTrackSection.isStation` (`None`: no front section).
     fn front_section_is_station(&mut self, ent: u64) -> Option<bool>;
+    /// `FrontTrackSection.aboveGroundSpawn` (`None`: no front section).
+    fn front_section_above_ground_spawn(&mut self, ent: u64) -> Option<bool>;
+    /// A spline's `trackUsers`.
+    fn track_users(&mut self, spline: u64) -> &mut std::collections::BTreeSet<u64>;
     /// `completeTrain.ContainsOnly(car)`, `Dispose()`, `RemoveTrainCar(car)`.
     fn complete_train_contains_only(&mut self, train: u64, car: u64) -> bool;
     fn complete_train_dispose(&mut self, train: u64);
@@ -82,6 +84,66 @@ pub fn any_players_nearby(env: &mut dyn TrainCarEnv, ent: u64, max_dist: f32) ->
 /// port: TrainCar.get_IsAtAStation()
 pub fn is_at_a_station(env: &mut dyn TrainCarEnv, ent: u64) -> bool {
     env.front_section_is_station(ent).unwrap_or(false)
+}
+
+/// port: TrainCar.get_IsOnAboveGroundSpawnRail()
+pub fn is_on_above_ground_spawn_rail(env: &mut dyn TrainCarEnv, ent: u64) -> bool {
+    env.front_section_above_ground_spawn(ent).unwrap_or(false)
+}
+
+/// port: TrainCar.set_FrontTrackSection(TrainTrackSpline) — `front`: `_frontTrackSection`.
+pub fn set_front_track_section(env: &mut dyn TrainCarEnv, car: u64, front: &mut Option<u64>, value: Option<u64>) {
+    if *front == value {
+        return;
+    }
+    if let Some(old) = *front {
+        deregister_track_user(env.track_users(old), Some(car));
+    }
+    *front = value;
+    if let Some(new) = value {
+        register_track_user(env.track_users(new), car);
+    }
+}
+
+/// `TrainCar`'s decay fields: `spawnOrigin`, `decayTimeMultiplier`; `decayminutes` the convar.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Decay {
+    pub spawn_origin: V3,
+    pub decay_time_multiplier: f32,
+    pub decayminutes: f32,
+}
+
+impl Default for Decay {
+    fn default() -> Self {
+        Self { spawn_origin: [0.0; 3], decay_time_multiplier: 1.0, decayminutes: 30.0 }
+    }
+}
+
+/// port: TrainCar.GetDecayMinutes(Boolean) — infinite near players, at its station or on an
+/// above-ground spawn rail.
+pub fn get_decay_minutes(env: &mut dyn TrainCarEnv, ent: u64, d: &Decay, has_passengers: bool) -> f32 {
+    let flag = is_at_a_station(env, ent) && distance(d.spawn_origin, env.position(ent)) < 50.0;
+    if has_passengers || any_players_nearby(env, ent, 30.0) || flag || is_on_above_ground_spawn_rail(env, ent) {
+        return f32::INFINITY;
+    }
+    d.decayminutes * d.decay_time_multiplier
+}
+
+/// port: CompleteTrain.GetTrackSpeedFor(TrainCar) — `cars`: `trainCars`; the not-found error log
+/// is not ported.
+pub fn track_speed_for(disposed: bool, cars: &[u64], car: u64, car_coupled_backwards: bool, track_speed: f32) -> f32 {
+    if disposed || !cars.contains(&car) {
+        return 0.0;
+    }
+    if car_coupled_backwards { -track_speed } else { track_speed }
+}
+
+/// port: TrainCar.GetTrackSpeed() — `train`: `completeTrain`'s `(disposed, trainCars, trackSpeed)`.
+pub fn get_track_speed(car: u64, train: Option<(bool, &[u64], f32)>, coupled_backwards: bool) -> f32 {
+    match train {
+        None => 0.0,
+        Some((disposed, cars, speed)) => track_speed_for(disposed, cars, car, is_coupled_backwards(true, coupled_backwards), speed),
+    }
 }
 
 /// port: TrainCar.RemoveFromCompleteTrain() — `complete_train`: the car's `completeTrain`.

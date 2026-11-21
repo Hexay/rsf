@@ -2,7 +2,7 @@
 //! `ProtectionProperties`, `TimedExplosive`); scene state stays the engine's ([`EntityEnv`]).
 
 use crate::env::Env;
-use crate::math::V3;
+use crate::math::{Quat, V3};
 
 /// `Rust.DamageType` indices the ports use.
 pub mod damage {
@@ -47,6 +47,20 @@ pub trait EntityEnv: Env {
     fn has_close_connections(&mut self, pos: V3, max_dist: f32) -> bool;
     /// `transform.position`
     fn position(&mut self, ent: u64) -> V3;
+    /// `transform.rotation`
+    fn rotation(&mut self, ent: u64) -> Quat;
+    /// `GameManager.server.CreateEntity(path, position, rotation)` (`None`: null).
+    fn create_entity(&mut self, path: &str, pos: V3, rot: Quat) -> Option<u64>;
+    /// `entity.Spawn()`
+    fn spawn(&mut self, ent: u64);
+    /// `IsTransferProtected()`
+    fn is_transfer_protected(&mut self, ent: u64) -> bool;
+    /// `Rust.Application.isLoadingSave`
+    fn is_loading_save(&self) -> bool;
+    /// Another entity's `flags`.
+    fn flags_of(&mut self, ent: u64) -> i32;
+    /// `entity as ty != null`
+    fn is_a(&mut self, ent: u64, ty: &'static str) -> bool;
 }
 
 /// port: BaseEntity.IsOutside()

@@ -75,6 +75,13 @@ pub fn storage_add(dict: &mut HashMap<String, i32>, name: &str, val: i32) {
     *v = v.wrapping_add(val);
 }
 
+/// port: ServerStatistics.Add(String,Int32) — `storage`: the player's `Storage` (`None`: null).
+pub fn server_statistics_add(storage: Option<&mut HashMap<String, i32>>, name: &str, val: i32) {
+    if let Some(s) = storage {
+        storage_add(s, name, val);
+    }
+}
+
 /// port: AssetNameCache.LookupNameLower(Object) — `obj`: the object's instance id and `name`
 /// (`None`: null).
 pub fn lookup_name_lower(lower: &mut HashMap<i64, String>, obj: Option<(i64, &str)>) -> String {

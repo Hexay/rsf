@@ -1,7 +1,7 @@
 //! SimpleLight and its subclasses (PanelLight, OrientableLight), CeilingLight: On follows HasPower.
 
 use crate::base;
-use crate::graph::{Io, ON, RESERVED3, RESERVED8, Send};
+use crate::graph::{Io, ON, RESERVED3, RESERVED8, RESERVED18, Send};
 use crate::trace::{int, traced};
 
 /// The declaring class: ComputerStationIO's IOStateChanged / ResetIOState are SimpleLight's.
@@ -94,4 +94,40 @@ pub fn search_light_on_flags_changed(io: &mut Io, id: u64, old: i32) {
             io.host_invokes.push((id, SEARCH_LIGHT_HURT));
         }
     })
+}
+
+/// port: OrientableLight.ServerInit — Reserved18 (`IsFacingDown`) when the light points within
+/// ~26° of straight up or down; returns `SetPivot`'s pivot rotation for the host.
+pub fn orientable_server_init(io: &mut Io, id: u64, forward: [f32; 3], pivot_auto_adjust: bool) -> Option<Pivot> {
+    traced(io, "OrientableLight.ServerInit", Some(id), Vec::new, |io| {
+        let b = forward[1].abs() > 0.9;
+        io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED18, b));
+    });
+    set_pivot(pivot_auto_adjust, io.n(id).has(RESERVED18))
+}
+
+/// `pivotOrigin.localRotation` as OrientableLight.SetPivot leaves it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pivot {
+    /// `Quaternion.Euler(90, 0, 180)`
+    FacingDown,
+    /// `Quaternion.identity`
+    Identity,
+}
+
+/// port: OrientableLight.SetPivot — `None`: left as it is.
+pub fn set_pivot(pivot_auto_adjust: bool, facing_down: bool) -> Option<Pivot> {
+    pivot_auto_adjust.then_some(if facing_down { Pivot::FacingDown } else { Pivot::Identity })
+}
+
+/// port: Chandelier.UpdateChandelierLength — the server branch: `ChandelierBodyRoot`'s new local
+/// y (`body_y` now; `None`: no body root), eased toward `-length` by `Mathx.Lerp(…, 15, dt)`.
+pub fn chandelier_update_length(body_y: Option<f32>, length: f32, dt: f32) -> Option<f32> {
+    let t = 2f32.powf(-15.0 * dt);
+    body_y.map(|from| crate::wheel::lerp(-length, from, t))
+}
+
+/// port: Chandelier.ServerInit — after the base's: `UpdateChandelierLength(1000)` (snaps).
+pub fn chandelier_server_init(body_y: Option<f32>, length: f32) -> Option<f32> {
+    chandelier_update_length(body_y, length, 1000.0)
 }
