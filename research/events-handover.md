@@ -669,6 +669,13 @@ Docs:
     #12 (as #11: floors found by a physics trace), TrainSignal.ServerInit #0–2 (transform.hasChanged,
     npc55's). TrainSignal.ServerInit got its vector entry (`couldSaveOriginally` first, as DeepSeaIsland).
   - No recapture: the pre nodes build now and the only diff is hasChanged, which a recapture keeps.
+- fix-events9 (stacked on fix-events8): hunt timers on invoke_lockstep.
+  - EggHuntEvent.StartEvent / DoNetworkUpdate / Cooldown in `events/lockstep.rs`; hunt/mod.rs schedules,
+    cancels and tests (`IsInvoking`) through `invoke_lockstep`. Scenario call `IncrementScore <player>`.
+  - Det A/B, scenario hunt-timers (vanilla out/ev8/vhunt1, pins out/ev8/pins-vhunt1.json, ours
+    out/ev8/hunt1, `ours-hunt.sh` method = fix-events7's): 4/4 adds match method and due (16, 20.75,
+    23.875, 206.03125); ids 3576 vs 3574 (boot gap, npc55). The award's "could not find player" warning
+    is vanilla's too.
 - fix-events7 (heli timers on invoke_lockstep, stacked on fix-events6):
   - PatrolHelicopterAI.DestroyMe (Retire 240 s, Awake at lifetime 0 1 s) and
     PatrolHelicopter.ClearFlares (DoFlare, flareDuration) on the handler (`events/lockstep.rs`).
