@@ -56,7 +56,9 @@ impl<H: Host> Fsm<H> {
         }
     }
 
-    /// `FSMTransitionBase.Evaluate`.
+    /// port: Rust.Ai.Gen2.FSMTransitionBase.Evaluate
+    /// port: Rust.Ai.Gen2.FSMSlowTransitionBase.EvaluateInternal
+    /// (`Init(owner)` only sets `Owner`: ours has none to set.)
     pub fn evaluate(&mut self, host: &mut H, t: TransId, payload: &mut H::Payload) -> bool {
         let now = host.now();
         host.eval_begin(self.trans[t.0 as usize].kind.class::<H>());
@@ -95,7 +97,8 @@ impl<H: Host> Fsm<H> {
         inner != self.trans[t.0 as usize].inverted
     }
 
-    /// `OnStateEnter` of a guard (composites forward in add order).
+    /// port: Rust.Ai.Gen2.FSMTransitionBase.OnStateEnter
+    /// Composites forward in add order.
     pub fn trans_enter(&mut self, host: &mut H, t: TransId) {
         if let Some(v) = self.parts(t) {
             return v.iter().for_each(|&p| self.trans_enter(host, p));
@@ -118,7 +121,7 @@ impl<H: Host> Fsm<H> {
         }
     }
 
-    /// `OnStateExit` of a guard.
+    /// port: Rust.Ai.Gen2.FSMTransitionBase.OnStateExit
     pub fn trans_exit(&mut self, host: &mut H, t: TransId) {
         if let Some(v) = self.parts(t) {
             return v.iter().for_each(|&p| self.trans_exit(host, p));
@@ -131,7 +134,7 @@ impl<H: Host> Fsm<H> {
         }
     }
 
-    /// `OnTransitionTaken`.
+    /// port: Rust.Ai.Gen2.FSMTransitionBase.OnTransitionTaken
     pub fn trans_taken(&mut self, host: &mut H, t: TransId) {
         if let Some(v) = self.parts(t) {
             return v.iter().for_each(|&p| self.trans_taken(host, p));
@@ -146,7 +149,7 @@ impl<H: Host> Fsm<H> {
         }
     }
 
-    /// `OnTransitionConfirmed`.
+    /// port: Rust.Ai.Gen2.FSMTransitionBase.OnTransitionConfirmed
     pub fn trans_confirmed(&mut self, host: &mut H, t: TransId) {
         if let Some(v) = self.parts(t) {
             return v.iter().for_each(|&p| self.trans_confirmed(host, p));
@@ -172,6 +175,12 @@ impl<H: Host> Fsm<H> {
             _ => {}
         }
     }
+}
+
+/// port: Rust.Ai.Gen2.FSMTransitionBase.GetName
+/// `class` = the type name (`GetGenericTypeName`, `Trans_` stripped).
+pub fn trans_name(inverted: bool, class: &str) -> String {
+    format!("{}{}", if inverted { "!" } else { "" }, class.replace("Trans_", ""))
 }
 
 /// port: Rust.Ai.Gen2.Trans_Dead.OnTransitionTaken

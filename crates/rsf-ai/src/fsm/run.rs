@@ -56,7 +56,7 @@ impl<H: Host> Fsm<H> {
         }
     }
 
-    /// `IsInheritedSelfTransition`.
+    /// port: Rust.Ai.Gen2.FSMComponent.IsInheritedSelfTransition
     fn inherited_self(&self, declaring: StateId, dst: StateId) -> bool {
         self.current == Some(dst) && declaring != dst
     }

@@ -3,6 +3,9 @@
 //! Not ported: `Observer` / `Agent` (cached `GetComponent` lookups: the host's).
 
 pub mod allies;
+pub mod claw_marks;
 pub mod detect;
+pub mod growl;
 pub mod lock;
 pub mod query;
+pub mod zone;

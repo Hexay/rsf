@@ -3,6 +3,8 @@
 
 pub mod graph;
 pub mod patrol;
+mod shoot_update;
+pub mod shooting;
 
 use crate::math::V3;
 
