@@ -135,6 +135,7 @@ impl SimpleShark {
     }
 
     /// port: SimpleShark.UpdateDirection
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
     pub(super) fn update_direction(&mut self, env: &mut impl SharkEnv, delta: f32) {
         let dest = self.water_clamp(env, self.destination);
         let pos = env.position();

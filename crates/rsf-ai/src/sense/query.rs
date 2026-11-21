@@ -51,6 +51,7 @@ impl Sight {
     }
 
     /// port: Rust.Ai.Gen2.SenseComponent.FindLKP
+    #[allow(clippy::too_many_arguments)]
     pub fn find_lkp(&self, senses: &Senses, w: &impl SightWorld, id: u64, height_offset: bool, predict: bool, ignore_crouch: bool, now: f64) -> Option<V3> {
         let st = self.visibility_status(senses, w, id, now)?;
         let body = w.body(id)?;

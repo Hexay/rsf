@@ -170,6 +170,7 @@ impl Fleece {
     }
 
     /// port: Rust.Ai.Gen2.Sheep.TryPickShearQuadrant
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
     fn try_pick_shear_quadrant(&self, env: &mut impl ShearEnv, point: V3) -> Option<i32> {
         if !env.has_fleece() {
             return None;

@@ -159,6 +159,7 @@ impl Livestock {
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.TryDefendSensedPlayer
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
     fn try_defend_sensed_player(&mut self, env: &mut impl DefenceEnv, cv: &Convars, p: &SensedPlayer) {
         if !self.is_male || !self.is_adult() || env.own_is_dead() {
             return;
@@ -216,6 +217,7 @@ impl Livestock {
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.TrackTrustedNearby
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
     fn track_trusted_nearby(&mut self, env: &mut impl DefenceEnv, cv: &Convars, p: &SensedPlayer, distance_sqr: f32) {
         if self.trust_of(env, cv, Some(p.player)) < cv.trust_to_follow {
             return;
