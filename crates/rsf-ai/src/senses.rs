@@ -65,8 +65,19 @@ pub struct Facts {
 }
 
 impl Facts {
+    /// port: Rust.Ai.Gen2.BaseEntityTargettingExtensions.IsNonNpcPlayer
     pub fn non_npc_player(&self) -> bool {
         self.player && !self.npc
+    }
+
+    /// port: Rust.Ai.Gen2.BaseEntityTargettingExtensions.IsNpcPlayer
+    pub fn npc_player(&self) -> bool {
+        self.player && self.npc
+    }
+
+    /// port: Rust.Ai.Gen2.BaseEntityTargettingExtensions.ToNonNpcPlayer
+    pub fn to_non_npc_player(&self) -> Option<u64> {
+        self.non_npc_player().then_some(self.id)
     }
 }
 

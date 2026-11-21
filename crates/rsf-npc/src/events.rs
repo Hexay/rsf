@@ -5,7 +5,7 @@ use crate::event::{Event, EventKind, Status};
 use crate::host::Host;
 use crate::memory::Memory;
 
-/// A passing event's `TriggerStateChange`: (`TriggerStateContainerID`, its `ID`).
+/// A passing event's [`Event::trigger_state_change`]: (`TriggerStateContainerID`, its `ID`).
 pub type Trigger = (i32, i32);
 
 fn is_and(e: Option<&Event>) -> bool {
@@ -44,7 +44,7 @@ pub fn tick(
                     if !next_and {
                         in_block = false;
                         if e.has_valid_trigger() {
-                            return Some((e.trigger, e.id));
+                            return Some(e.trigger_state_change(e.id));
                         }
                     }
                 } else {
@@ -52,7 +52,7 @@ pub fn tick(
                     i = next_block(events, i).wrapping_sub(1);
                 }
             } else if e.result && e.has_valid_trigger() {
-                return Some((e.trigger, e.id));
+                return Some(e.trigger_state_change(e.id));
             }
         }
         i = i.wrapping_add(1);

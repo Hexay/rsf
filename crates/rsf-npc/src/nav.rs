@@ -84,10 +84,25 @@ pub trait Nav {
     fn point_wait_time(&mut self, point: u64) -> f32;
 
     /// `HumanNPC` actions.
-    fn set_ducked(&mut self, on: bool);
+    fn set_ducked(&mut self, on: bool) {
+        crate::human::set_ducked(self, on)
+    }
+    /// `modelState.ducked = flag` / `BaseEntity.SendNetworkUpdate` (for [`crate::human::set_ducked`]).
+    fn set_model_state_ducked(&mut self, _flag: bool) {
+        unimplemented!("modelState.ducked: not wired")
+    }
+    fn send_network_update(&mut self) {
+        unimplemented!("SendNetworkUpdate: not wired")
+    }
     fn start_gesture(&mut self, id: u32);
     fn cancel_gesture(&mut self);
-    fn ammo_fraction_remaining(&mut self) -> f32;
+    fn ammo_fraction_remaining(&mut self) -> f32 {
+        crate::human::ammo_fraction_remaining(self)
+    }
+    /// `GetAttackEntity()?.AmmoFraction()` (None: no attack entity).
+    fn attack_entity_ammo_fraction(&mut self) -> Option<f32> {
+        unimplemented!("AttackEntity.AmmoFraction: not wired")
+    }
     fn attempt_reload(&mut self);
     /// `FindHealingItem` → `UseHealingItem` when the cover check passes; false: none held.
     fn has_healing_item(&mut self) -> bool;

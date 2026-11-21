@@ -79,14 +79,15 @@ impl<B: Bodies> Brain<B> {
     /// `AIDesign.Load` resets every container's events (each Timer draws), then the default
     /// container's state is entered (its events reset again).
     pub fn load_design(&mut self, design: Design, h: &mut dyn Npc) {
-        self.core.design = design;
+        let available = std::mem::take(&mut self.core.design.available_states);
+        self.core.design = Design { available_states: available, ..design };
         let time = h.time();
         self.core.design.reset_all(time, &mut |a, b| h.range("TimerAIEvent.Reset", a, b));
-        let d = self.core.design.default_container;
-        if let Some(ci) = self.core.design.container(d)
+        if let Some(ci) = self.core.design.default_state_container()
             && let Some(s) = self.core.design.containers[ci].state
         {
-            self.switch_to_state(s, d, h);
+            let id = self.core.design.containers[ci].id;
+            self.switch_to_state(s, id, h);
         }
     }
 

@@ -33,6 +33,7 @@ impl Blackboard {
         }
     }
 
+    /// port: Rust.Ai.Gen2.BlackboardComponent.Remove
     pub fn remove(&mut self, k: &str) {
         self.facts.retain(|f| f.0 != k);
     }
