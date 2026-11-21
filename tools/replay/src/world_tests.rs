@@ -180,29 +180,6 @@ fn a_recorded_spawn_time_replaces_the_first_seen_guess() {
     let spawn = |t: f64, uid: u64| Spawn { t: 1000.0 + t, uid, load: false };
     super::apply_spawn_times(&mut w, &[spawn(9.5, 301), spawn(2.0, 302)], &plan, &life);
     let got: Vec<(u64, Option<f64>)> = w.world.iter().map(|p| (p.uid, p.at)).collect();
-    // 301 (first seen late, bracketed) spawned at 4.5 s; 302, guessed fresh, existed at boot.
+    // 301 (first seen late, no guess) spawned at 4.5 s; 302, guessed fresh, existed at boot.
     assert_eq!(got, vec![(300, Some(5.0)), (301, Some(4.5)), (302, None)]);
-}
-
-#[test]
-fn a_uid_between_two_spawned_in_the_life_is_timed_by_them() {
-    let packets = vec![
-        ent(1.0, 100, |_| {}),
-        pkt(6.0, Packet::GroupEnter(Box::new(GroupEnter(9)))),
-        ent(10.0, 300, |_| {}),
-        ent(12.0, 500, |_| {}),
-        pkt(14.0, Packet::GroupEnter(Box::new(GroupEnter(9)))),
-        ent(14.5, 400, |_| {}),
-        ent(14.5, 600, |_| {}),
-    ];
-    let plan = Plan {
-        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(900), packets, notes: Vec::new() },
-        ready: 0.0,
-        join: Vec::new(),
-        lives: Vec::new(),
-    };
-    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
-    let w = runtime_world(&plan, &life, &HashSet::new(), &Names::default());
-    let got: Vec<(u64, Option<f64>)> = w.world.iter().map(|p| (p.uid, p.at)).collect();
-    assert_eq!(got, vec![(100, None), (300, Some(5.0)), (400, Some(5.0)), (500, Some(7.0)), (600, None)]);
 }
