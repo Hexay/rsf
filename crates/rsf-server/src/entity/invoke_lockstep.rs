@@ -35,6 +35,9 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::Event(t) => crate::events::lockstep::method(t),
         Invoke::StopBonusGame => Some(STOP_BONUS_GAME),
         Invoke::RespawnBonus => Some(RESPAWN_BONUS),
+        Invoke::Deployable(t) => t.method(),
+        Invoke::SetFullySpun => Some(crate::autoturret::spin::SET_FULLY_SPUN),
+        Invoke::StopMainTrigger => Some(crate::autoturret::spin::STOP_MAIN_TRIGGER),
         _ => None,
     }
 }
@@ -56,7 +59,8 @@ pub mod kill {
     pub const TREE: &str = "TreeEntity.DelayedKill";
     pub const WATER_BALL: &str = "WaterBall.Extinguish";
     pub const HACKABLE_CRATE: &str = "HackableLockedCrate.DelayedDestroy";
-    pub(super) const ALL: [&str; 7] = [KILL_MESSAGE, DEPLETED_AREA, DEBRIS, SURVEY_CRATER, TREE, WATER_BALL, HACKABLE_CRATE];
+    pub const STASH_DECAY: &str = "StashContainer.Decay";
+    pub(super) const ALL: [&str; 8] = [KILL_MESSAGE, DEPLETED_AREA, DEBRIS, SURVEY_CRATER, TREE, WATER_BALL, HACKABLE_CRATE, STASH_DECAY];
 }
 
 /// A delayed `Kill`'s handler method.
@@ -77,6 +81,22 @@ pub fn invoke(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
         Some(m) if kind.keeps_first() && invoke_handler::is_invoking(world, e, m) => {}
         Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, repeat(kind), 0.0),
         None => invoke::schedule(world, e, kind, delay),
+    }
+}
+
+/// `InvokeRepeating(kind, delay, repeat)`: one repeating action on lockstep's handler (or the
+/// fill it starts on); on ours' clock a one-shot the kind's run re-arms ([`rearm`]).
+pub fn invoke_repeating(world: &mut World, e: Entity, kind: Invoke, delay: f32, repeat: f32) {
+    match method(kind).filter(|_| on_handler(world)) {
+        Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, repeat, 0.0),
+        None => invoke::schedule(world, e, kind, delay),
+    }
+}
+
+/// An [`invoke_repeating`] kind's next run, from its run: ours' clock only (the handler repeats).
+pub fn rearm(world: &mut World, e: Entity, kind: Invoke, repeat: f32) {
+    if method(kind).filter(|_| world.contains_resource::<InvokeHandler>()).is_none() {
+        invoke::schedule(world, e, kind, repeat);
     }
 }
 

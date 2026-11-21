@@ -19,7 +19,7 @@ namespace Rsf.Tap
             add(cmd("talk", "<npc> <player> begin|end|ground|respond [node] [response]", Talk));
         }
 
-        private static Network.NetRead Read(byte[] buf)
+        internal static Network.NetRead Read(byte[] buf)
         {
             var read = Facepunch.Pool.Get<Network.NetRead>();
             // NetRead.Init and the Span overloads can't be named against the tap's mscorlib refs

@@ -1,0 +1,14 @@
+# Vector probes for RespawnableLootFridge's power side (rsf-io `fridge`) — docs/net/PROBES.md § Vectors.
+# Scenario data/scenarios/fridge.txt (the server bench's, data/vector-probes/server/fridge.toml):
+#   SYSTEM=fridge PROBES=data/vector-probes/io-fridge.toml FRAMES=800 VEC_OUT=data/vectors/io-fridge \
+#   tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "RespawnableLootFridge.IOStateChanged"
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "outputs.*.handlePosition", "inputs.*.handlePosition", "transform.position", "transform.rotation"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned"]
+clock = true
+rng = true
+invokes = true
+cap = 40

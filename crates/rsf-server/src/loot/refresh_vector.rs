@@ -26,7 +26,11 @@ pub fn generate_scrap(world: &mut World, v: &Vector) -> Result<Option<Json>, Str
     Ok(crate::vector::ret_json(world, None))
 }
 
+/// A fridge's are its own (`fridge_vector`).
 fn constant(w: &World, e: Entity, f: fn(&LootTable) -> f32) -> Option<V> {
+    if super::fridge::settings(w, e).is_some() {
+        return None;
+    }
     super::refresh::table(w, e).map(|t| V::F32(f(&t)))
 }
 

@@ -42,8 +42,17 @@ pub fn handler(key: &str) -> Option<Handler> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Timer {
-    /// `Mannequin.ClearEquipping`
     ClearEquipping,
+}
+
+impl Timer {
+    pub const ALL: [Self; 1] = [Self::ClearEquipping];
+
+    pub fn method(self) -> &'static str {
+        match self {
+            Self::ClearEquipping => "Mannequin.ClearEquipping",
+        }
+    }
 }
 
 fn timer(t: Timer) -> super::Timer {
