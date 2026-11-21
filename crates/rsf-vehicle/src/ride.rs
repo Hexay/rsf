@@ -98,7 +98,7 @@ pub fn on_engine_start_failed(env: &mut dyn Env, v: &Vehicle) {
     traced(env, name(v, "OnEngineStartFailed"), Some(v.id), &[], |env| env.client_rpc(v.id, "EngineStartFailed", None))
 }
 
-/// `ThrottleInput`: 0 unless the engine is on.
+/// port: Bike.get_ThrottleInput — 0 unless the engine is on (Snowmobile's is the same).
 pub fn throttle_input(v: &Vehicle) -> f32 {
     if engine::state(v) == EngineState::On { v.ride.throttle } else { 0.0 }
 }

@@ -36,6 +36,12 @@ pub fn aperture_of(raw: &Bounds) -> Bounds {
     b
 }
 
+/// port: Door.IsNavGateMovingCollider
+/// `moving` is the door's `navGateMovingColliders` (`None` while unset); `C` is the host's collider handle.
+pub fn is_nav_gate_moving_collider<C: PartialEq>(moving: Option<&[C]>, col: &C) -> bool {
+    moving.is_some_and(|m| m.contains(col))
+}
+
 /// port: Door.TryGetNavDoorwayBakeVolume
 pub fn doorway_bake(g: &Gate, agent_radius: f32) -> Bounds {
     let (mut min, mut max) = (g.aperture.min(), g.aperture.max());

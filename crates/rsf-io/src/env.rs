@@ -1,6 +1,8 @@
 //! What the work-queue jobs ask of the engine: the sun, line of sight, the shared random stream.
 //! The server answers from its world; the vector harness from the recorded statics and callees.
 
+pub use crate::host::Host;
+
 /// `TOD_Sky.Instance` as the solar panels read it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Sun {
@@ -21,7 +23,8 @@ pub trait HostHooks: std::fmt::Debug + Send + Sync {
     }
 }
 
-pub trait Env {
+/// The engine's answers; the vanilla callees outside the graph are [`Host`]'s.
+pub trait Env: Host {
     /// `Random.Range(min, max)` drawn in vanilla's `site` for `id`; `None`: the graph's own stream.
     fn range(&mut self, _site: &'static str, _id: u64, _min: f32, _max: f32) -> Option<f32> {
         None
@@ -104,6 +107,8 @@ pub struct Splashable {
 
 /// No engine: night, nothing visible, calm sea (unit tests, a server without a world).
 pub struct NoEnv;
+
+impl Host for NoEnv {}
 
 impl Env for NoEnv {
     fn sun(&mut self) -> Option<Sun> {

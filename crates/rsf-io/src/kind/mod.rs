@@ -152,6 +152,7 @@ impl Kind {
     }
 
     /// `IsRootEntity()`.
+    /// port: MicrophoneStandIOEntity.IsRootEntity — IsStatic, else IOEntity's false.
     pub fn is_root(&self) -> bool {
         if let Kind::Unported(_) = self {
             self.unported();

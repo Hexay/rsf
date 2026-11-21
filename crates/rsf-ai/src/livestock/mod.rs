@@ -12,6 +12,7 @@ use crate::timer::{PersistentTimer, TimeSince, TimeUntil};
 
 /// `BaseEntity.Flags` the class reads.
 pub mod flags {
+    pub const LEADING: u32 = 0x8000; // Reserved7
     pub const GRAZING: u32 = 0x10000; // Reserved8
     pub const CALVING: u32 = 0x40000; // Reserved10
     pub const SLEEPING: u32 = 0x80000; // Reserved11
@@ -63,6 +64,8 @@ pub struct Convars {
     pub max_trust: f32,
     /// `SenseComponent.maxRefreshIntervalSeconds`.
     pub sense_max_refresh_interval: f32,
+    pub trust_to_follow: f32,
+    pub curious_break_distance: f32,
 }
 
 impl Default for Convars {
@@ -75,6 +78,8 @@ impl Default for Convars {
             motherly_duration: 300.0,
             max_trust: 900.0,
             sense_max_refresh_interval: 1.0,
+            trust_to_follow: 5.0,
+            curious_break_distance: 20.0,
         }
     }
 }
@@ -146,6 +151,11 @@ pub trait LivestockEnv {
     fn is_destroyed(&mut self, id: u64) -> bool;
     /// `BaseCombatEntity.IsDead`.
     fn is_dead(&mut self, id: u64) -> bool;
+    /// The animal's own `IsDead()`.
+    fn own_is_dead(&mut self) -> bool;
+    fn own_position(&mut self) -> V3;
+    /// `player.IsDead() || player.IsSleeping() || player.IsDestroyed`.
+    fn player_dead_sleeping_or_destroyed(&mut self, id: u64) -> bool;
     /// `LivestockAnimal.GeneScale` of the animal's genome.
     // TODO(exact): GeneScale/GeneScaleOf/LivestockGeneRange.TraitFor unported (the genome).
     fn gene_scale(&mut self, gene: Gene) -> f32;
@@ -160,6 +170,7 @@ pub struct Livestock {
     pub decay_started: bool,
     pub breeding_paused: bool,
     pub startled: bool,
+    pub is_curious: bool,
     pub calf_ever_threatened: bool,
     /// `needs[i].NeedValue`.
     pub needs: Vec<f32>,
