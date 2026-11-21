@@ -68,7 +68,19 @@ pub fn file_tags(src: &str) -> BTreeSet<String> {
 
 /// Census name → calls, over every `out/census/<build>.json`.
 fn census() -> Result<BTreeMap<String, u64>, String> {
-    let mut out = BTreeMap::new();
+    Ok(census_methods()?.into_iter().map(|(n, m)| (n, m.calls)).collect())
+}
+
+#[derive(Debug, Default)]
+pub struct Called {
+    pub calls: u64,
+    /// The census' systems (data/systems.toml); empty when none claims it.
+    pub systems: BTreeSet<String>,
+}
+
+/// Census name → calls and systems, over every `out/census/<build>.json`.
+pub fn census_methods() -> Result<BTreeMap<String, Called>, String> {
+    let mut out = BTreeMap::<String, Called>::new();
     let Ok(rd) = std::fs::read_dir(CENSUS) else { return Ok(out) };
     for p in rd.filter_map(Result::ok).map(|e| e.path()) {
         let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
@@ -79,7 +91,9 @@ fn census() -> Result<BTreeMap<String, u64>, String> {
             .map_err(|e| format!("{}: {e}", p.display()))?;
         for m in v["Methods"].as_array().into_iter().flatten() {
             if let Some(n) = m["Name"].as_str() {
-                *out.entry(n.to_owned()).or_default() += m["Total"].as_u64().unwrap_or(0);
+                let c = out.entry(n.to_owned()).or_default();
+                c.calls += m["Total"].as_u64().unwrap_or(0);
+                c.systems.extend(m["Systems"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned));
             }
         }
     }

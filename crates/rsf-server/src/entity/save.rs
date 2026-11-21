@@ -212,7 +212,7 @@ pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, or
         return;
     };
     super::net_cache::plugin_saved(world, target, viewer, conn, &mut entity);
-    if super::net_cache::can_use(world, target, viewer, conn) {
+    if world.get::<super::net_cache::NetCache>(target).is_none() && super::net_cache::can_use(world, target, viewer, conn) {
         world.entity_mut(target).insert(super::net_cache::NetCache);
     }
     let Some(mut sub) = world.get_mut::<Subscriber>(viewer) else {

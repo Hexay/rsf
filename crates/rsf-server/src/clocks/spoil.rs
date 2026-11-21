@@ -4,13 +4,13 @@
 
 use std::collections::HashMap;
 
-use bevy_ecs::change_detection::Tick;
 use bevy_ecs::component::Mutable;
 use bevy_ecs::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::base::mailbox::MailboxInput;
 use super::refrigeration::{Cold, deduct, refresh};
+use super::spoil_scan::Kind;
 use crate::combat::corpse::PlayerCorpse;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::net_cached::with_query;
@@ -62,16 +62,6 @@ fn food_uids(defs: Option<&ItemDefinitions>, c: &ItemContainer, out: &mut Vec<u6
 #[derive(Debug, Clone, Default)]
 pub struct Index([Kind; 7]);
 
-/// `scanned`: the world's change tick at the last scan; a component changed before it is as
-/// read then (one changed in that very tick is read again). By holder entity index: whether it
-/// holds food (dense, so the walk past the rest stays cheap) and the entity with its uids.
-#[derive(Debug, Clone, Default)]
-struct Kind {
-    scanned: Option<Tick>,
-    food: Vec<bool>,
-    slots: Vec<(Option<Entity>, Vec<u64>)>,
-}
-
 #[derive(Debug, Clone, Copy)]
 pub enum Holder {
     Loot,
@@ -93,33 +83,8 @@ type Each<'a> = &'a mut dyn FnMut(&ItemContainer);
 pub(super) type Visit<'a> = &'a mut dyn FnMut(Entity, Holder, &[u64]);
 
 fn scan<C: Component>(world: &mut World, ix: &mut Index, h: Holder, cs: fn(&C, Each), each: Visit) {
-    let now = world.read_change_tick();
-    with_query::<(Entity, Ref<C>), (), _>(world, |q, w| {
-        let defs = w.get_resource::<ItemDefinitions>();
-        let k = &mut ix.0[h as usize];
-        let scanned = k.scanned.replace(now);
-        for (e, c) in q.iter(w) {
-            let i = e.index_u32() as usize;
-            let read = scanned.is_some_and(|s| s.is_newer_than(c.last_changed(), now));
-            if read && !k.food.get(i).copied().unwrap_or(false) {
-                continue;
-            }
-            if k.slots.len() <= i {
-                k.slots.resize_with(i + 1, Default::default);
-                k.food.resize(i + 1, false);
-            }
-            let slot = &mut k.slots[i];
-            if !read || slot.0 != Some(e) {
-                slot.1.clear();
-                cs(&c, &mut |c| food_uids(defs, c, &mut slot.1));
-                slot.0 = Some(e);
-                k.food[i] = !slot.1.is_empty();
-            }
-            if k.food[i] {
-                each(e, h, &slot.1);
-            }
-        }
-    });
+    let fill = |w: &World, c: &C, out: &mut Vec<u64>| cs(c, &mut |c| food_uids(w.get_resource::<ItemDefinitions>(), c, out));
+    super::spoil_scan::scan(world, &mut ix.0[h as usize], &fill, &mut |e, uids| each(e, h, uids));
 }
 
 /// Every holder of every kind with food, with the food uids in its containers.

@@ -53,3 +53,30 @@ pub fn start_sending_snapshot(world: &mut World, player: Entity, global_networki
         send_snapshot(world, player, g);
     }
 }
+
+pub const SEND_GLOBAL_NETWORK_UPDATE: &str = "BaseNetworkable.SendGlobalNetworkUpdate";
+
+/// A `Networkable` was added under lockstep: its Spawn's tail is pending ([`spawn_finished`]).
+pub(super) fn note_spawning(world: &mut bevy_ecs::world::DeferredWorld, e: Entity) {
+    if let Some(mut h) = world.get_resource_mut::<super::invoke_handler::InvokeHandler>() {
+        h.spawning.push(e);
+    }
+}
+
+/// A pending spawn was killed before its tail.
+pub(super) fn drop_spawning(world: &mut bevy_ecs::world::DeferredWorld, e: Entity) {
+    if let Some(mut h) = world.get_resource_mut::<super::invoke_handler::InvokeHandler>() {
+        h.spawning.retain(|&s| s != e);
+    }
+}
+
+/// port: BaseNetworkable.Spawn's `Invoke(SendGlobalNetworkUpdate, 0)` — at ours' end of Spawn
+/// (its `SendNetworkUpdateImmediate`), once per spawn; lockstep's handler only. The action is
+/// cadence only (TODO `TrySendNetworkUpdate`'s global entity data).
+#[crate::probe::hit(vector = skip("lockstep handler state"))]
+pub(super) fn spawn_finished(world: &mut World, e: Entity) {
+    let Some(mut h) = world.get_resource_mut::<super::invoke_handler::InvokeHandler>() else { return };
+    let Some(i) = h.spawning.iter().position(|&s| s == e) else { return };
+    h.spawning.swap_remove(i);
+    super::invoke_handler::invoke_randomized(world, e, SEND_GLOBAL_NETWORK_UPDATE, 0.0, -1.0, 0.0);
+}

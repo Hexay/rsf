@@ -27,12 +27,9 @@ pub struct SpawnedBy(pub Entity);
 
 /// The children `kill` takes down before `e`, in net id order.
 pub fn children_of(world: &mut World, e: Entity) -> Vec<Entity> {
-    let mut v: Vec<(NetId, Entity)> = world
-        .query::<(Entity, &Networkable, &SpawnedBy)>()
-        .iter(world)
-        .filter(|(_, _, s)| s.0 == e)
-        .map(|(c, n, _)| (n.id, c))
-        .collect();
+    let mut v: Vec<(NetId, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &SpawnedBy), (), _>(world, |q, w| {
+        q.iter(w).filter(|(_, _, s)| s.0 == e).map(|(c, n, _)| (n.id, c)).collect()
+    });
     v.sort_unstable_by_key(|(id, _)| *id);
     v.into_iter().map(|(_, c)| c).collect()
 }
@@ -75,8 +72,12 @@ pub fn parented_children(world: &mut World, parent: Entity) -> Vec<Entity> {
         let index = w.get_resource::<NetIndex>();
         q.iter(w).filter(|(_, _, p)| parent_from(index, *p) == Some(parent)).map(|(e, n, _)| (n.id.0, e)).collect()
     });
-    let index = world.get_resource::<NetIndex>();
-    v.extend(linked.iter().filter(|&&(_, e)| world.get_entity(e).is_ok_and(|r| parent_from(index, (r.get(), r.get(), r.get())) == Some(parent))));
+    if !linked.is_empty() {
+        crate::entity::net_cached::with_query::<ParentParts, (), _>(world, |q, w| {
+            let index = w.get_resource::<NetIndex>();
+            v.extend(linked.iter().filter(|&&(_, e)| q.get(w, e).is_ok_and(|p| parent_from(index, p) == Some(parent))));
+        });
+    }
     v.sort_unstable();
     v.dedup();
     v.into_iter().map(|(_, e)| e).collect()

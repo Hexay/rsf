@@ -222,15 +222,32 @@ impl AntiHackState {
         }
     }
 
-    /// port: AntiHack.EnforceViolations (AntiHack.cs:1710): the kick reason, run every server
+    /// port: AntiHack.EnforceViolations (AntiHack.cs:1710): the kick, run every server
     /// frame for every player (BasePlayer.ServerEnforceViolations :10983).
-    pub fn enforce(&self, cfg: &Config) -> Option<String> {
+    pub fn enforce(&self, cfg: &Config) -> Option<Enforcement> {
         let p = &self.player;
-        (cfg.enforcementlevel > 0 && p.violation_level > cfg.maxviolation).then(|| {
-            format!(
-                "{:?} Violation Level {}",
-                p.last_violation_type, p.violation_level
-            )
+        (cfg.enforcementlevel > 0 && p.violation_level > cfg.maxviolation).then_some(Enforcement {
+            kind: p.last_violation_type,
+            level: p.violation_level,
         })
+    }
+}
+
+/// An `EnforceViolations` kick: the last violation's type and the level over the limit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Enforcement {
+    pub kind: AntiHackType,
+    pub level: f32,
+}
+
+impl Enforcement {
+    /// The kick reason (the level is Mono's G7 `$"{float}"`).
+    pub fn reason(&self) -> String {
+        format!("{:?} Violation Level {}", self.kind, rsf_vectors::cs_format::single(self.level))
+    }
+
+    /// The `antihack.debuglevel >= 1` LogToConsole message.
+    pub fn message(&self) -> String {
+        format!("Enforcing (violation of {})", rsf_vectors::cs_format::single(self.level))
     }
 }

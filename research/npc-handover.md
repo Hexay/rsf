@@ -22,8 +22,7 @@ Brain state, oracle, harness gotchas: docs/server/AI.md § Gen1 NPC brains, docs
 
 ## Live queue
 
-fix-npc68 916ecdab is queued as batch 220 (coordinator re-pinned it). Its gate run must show
-vec-vendor#65 KNOWN (V5) and 0 vector fails.
+fix-npc68 landed (batch 220). fix-npc69 did item 8 only (see § fix-npc69); items 1–7 are open, in order.
 
 1. f32 3775 divergence (sg6.diff): vanilla's LootContainer.GenerateScrap scrap item, then ItemModEntity
    entities (salvaged_sword.entity 3800, binocular.entity 3821) are missing, and ours has pickaxe
@@ -50,13 +49,24 @@ vec-vendor#65 KNOWN (V5) and 0 vector fails.
 6. Timer families onto lockstep's InvokeHandler: weapons/, liquid/, base/building/entity/item_physics,
    farming ProcessResources (one family per commit, a det A/B each).
 7. Mic-stand place key (`determinism::place` child-hierarchy keys; handover-1 § fix-npc55 "Queued").
-8. TreeMarker one-shot, broader than the TreeMarker: `BaseNetworkable.Spawn` ends with
-   `Invoke(SendGlobalNetworkUpdate, 0)` (BaseNetworkable.cs:563) for EVERY spawn. In vgt2's
-   det-invokereg, 1941 'a' rows: 1725 at boot (@57483, added, applied and run during load, so no start-list
-   carry), 157 at f32, 50 at f33 … Ours queues none. Port: queue the one-shot in `entity::spawn::finish_entity`
-   under lockstep only (boot spawns run before the det start). The action
-   (`GlobalNetworkHandler.server.TrySendNetworkUpdate`) can start as cadence only. It moves the
-   handler's list order (swap-removes → census visit order): measure with a det A/B.
+8. Done in fix-npc69 (SendGlobalNetworkUpdate). Left: its action is still cadence only
+   (`GlobalNetworkHandler.TrySendNetworkUpdate`'s global entity data).
+
+## fix-npc69 (base fix-npc68; origin/master merged)
+
+- 22ebd4f4: `entity/global.rs` `spawn_finished`: Spawn's `Invoke(SendGlobalNetworkUpdate, 0)`,
+  queued at ours' end of Spawn (`send_network_update_immediate`) for senders noted in
+  `InvokeHandler::spawning` (pushed by `networkable_added` while the handler exists, dropped on
+  removal). Boot spawns predate the handler (vanilla runs them during load). `held::spawn_as` now
+  ends with SNUI (it had none: held entities and weapon mods got no add).
+- A/B out/npc68/sg8 vs sg6 (vanilla vsup2, both runs reach t=19 in 20 s wall): ours 0 → 435 adds
+  vs vanilla 438. Every post-start spawn of ours gets exactly one. Per-prefab gaps (molotov, f1,
+  loot barrels) are the spawn-set divergence of item 1. spawndiff unchanged. Filtered regress 10/10
+  PASS (no handler in regress, so only the held SNUI is visible there).
+- tmp-npc69/addtype.py `<vanilla dir> <ours dir> [method] [tmax]`: handler adds of one method per
+  prefab and per t, post-start rows only. tmp-npc69/statepre.py: draw-state agreement, too coarse
+  to show visit order (vanilla det-rand has no sender, vsup2 has no det-invokes.txt). A visit-order
+  measure needs a capture with det-invokes.txt.
 
 ## fix-npc68 (base fix-npc67; origin/master merged)
 

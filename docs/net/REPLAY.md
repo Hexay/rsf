@@ -412,6 +412,8 @@ with `save_rt`; the rest keep the free clock), the sim steps only on vanilla's f
 (`open + Time.time − frame_origin + frame_lag`, the packets' clock) at vanilla's `deltaTime`:
 - packets arrive on their frame (± `REACH` 0.5 ms; stamped and derived frames line up);
   ours' timers, fixed-rate schedules and weapon events run in the first frame after they fall due;
+- pinned terrain checks (`clocks::terrain_check_due`) run on their ClockTap record's frame (`tt`,
+  `terrain_frames`): a wall stamp at a frame's start fell on either side of its step (gf41);
 - pinned animal events (`puppet::frame`) run in the frame their stamp falls in
   (`grid::due_in_frame`), as do member disconnects (their stamp is vanilla's last send, inside
   the frame that dropped them: `multi_drive` snaps them back to it);
@@ -587,6 +589,21 @@ one other. It prints `same|DIFF` per `.jsonl`/`.sav`/`.json` output and `statedi
 that diff by hand. Master binaries: `out/bin/<sha>/replay`. A DIFF counts only if the base
 binary run against itself (`ab-bytes.sh <base> <base> <entry>`) is identical: ai9-bears
 (2026-11-20) differs run to run in ours/aitrace/randlog with equal state, so it is no byte-compare entry.
+The script takes the gate once for the whole compare, at merge priority (`LOCK_PRIO=1`) for up to
+`AB_PRIO_MAX` (12) entries: a compare holds it a few minutes and gates a merge. Per-run holds yielded
+to every merge: on 2026-11-21 five perf branches waited ~8 h each for ~15 s of runs per hold
+(`out/.locks.log`). Merge `origin/master` before the first compare and compare against
+`out/bin/<merged base>/replay`; a merge after a clean compare means compiling and comparing again.
+
+### Port progress (`porttags progress`, `task port:progress`)
+
+The porting metric: how many of the methods vanilla calls (`out/census/<build>.json`) carry a
+`/// port:` tag on master, per `--step` hours (default 24) since `--since` (default 14 days), also
+weighted by call count, with the newly tagged count per step. `--merges` adds each first-parent
+merge's new tags and how many of them vanilla calls, then the share of merges that tagged none.
+It ends with untagged called methods per census system. Regress fixes, pins and timing work don't
+move it; a tag sweep over existing code does (`porttags1`, 2026-11-20), so read jumps against
+`+lines`. Methods new since the census build don't count until `rsre census` reruns.
 
 ### Pins ratchet (`porttags pins`, `data/pins.toml`)
 

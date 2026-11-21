@@ -12,7 +12,7 @@ use rustc_hash::FxHashMap;
 
 use super::Networkable;
 use super::cast_noclip::Casting;
-use super::net_cached::net_cached;
+use super::net_cached::{net_cached, with_query};
 use crate::physics::Physics;
 
 pub struct ServerEnv {
@@ -34,12 +34,9 @@ struct Excluding {
 fn excluding(world: &mut World, library: &Arc<ColliderLibrary>) -> Arc<Excluding> {
     net_cached(world, Arc::as_ptr(library) as usize, |world| Excluding {
         _library: library.clone(),
-        owners: world
-            .query::<&Networkable>()
-            .iter(world)
-            .filter(|n| library.has_excludes(n.prefab_id))
-            .map(|n| (super::colliders::owner(n.id), n.prefab_id))
-            .collect(),
+        owners: with_query::<&Networkable, (), _>(world, |q, w| {
+            q.iter(w).filter(|n| library.has_excludes(n.prefab_id)).map(|n| (super::colliders::owner(n.id), n.prefab_id)).collect()
+        }),
     })
 }
 
@@ -51,6 +48,24 @@ impl ServerEnv {
         let excluding = excluding(world, &library);
         let casting = super::cast_noclip::casting_owners(world);
         Self { library, world: physics, excluding, casting }
+    }
+}
+
+/// One AntiHack frame's `ServerEnv::snapshot`, taken at its first use: most frames finalize no tick.
+/// Gotcha: the frame must not change anything the snapshot reads (networkables, flags, timers)
+/// before its first `with_env`; until then `antihack_frame` only replaces `AntiHack`s and queues kicks.
+pub struct LazyEnv(Option<ServerEnv>);
+
+impl LazyEnv {
+    pub fn new(world: &mut World) -> Self {
+        super::cast_noclip::register(world);
+        Self(None)
+    }
+
+    /// `antihack_hook::with_env` over the snapshot.
+    pub fn with_env<R>(&mut self, world: &mut World, player: Entity, f: impl FnOnce(&dyn rsf_antihack::env::Env) -> R) -> R {
+        let env = self.0.get_or_insert_with(|| ServerEnv::snapshot(world));
+        super::antihack_hook::with_env(world, env, player, f)
     }
 }
 

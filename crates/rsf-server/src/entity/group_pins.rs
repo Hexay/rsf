@@ -64,7 +64,8 @@ pub fn seed(world: &mut World) {
         return;
     }
     let offset = f64::from(world.resource::<SimTime>().seconds()) - clock;
-    let players: Vec<(Entity, u64)> = world.query::<(Entity, &Player)>().iter(world).filter(|(_, p)| p.owner.is_some()).map(|(e, p)| (e, p.userid)).collect();
+    let players: Vec<(Entity, u64)> =
+        super::net_cached::with_query::<(Entity, &Player), (), _>(world, |q, w| q.iter(w).filter(|(_, p)| p.owner.is_some()).map(|(e, p)| (e, p.userid)).collect());
     for (e, userid) in players {
         let mut pins = world.resource_mut::<SpawnPins>();
         let Some(sessions) = pins.group_invokes.get_mut(&userid) else { continue };

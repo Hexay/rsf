@@ -7,6 +7,7 @@ pub mod antihack;
 pub mod antihack_env;
 mod antihack_hook;
 mod antihack_life;
+mod antihack_log;
 pub mod associated;
 pub mod attack;
 pub mod body_facing;
@@ -246,6 +247,7 @@ fn networkable_added(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::l
         crate::determinism::spawnlog::spawned(ctx.entity, n);
     }
     crate::plugins::hooks::note_spawned(&mut world, ctx.entity);
+    global::note_spawning(&mut world, ctx.entity);
     crate::npc::navbuild::hooks::on_spawn(&mut world, ctx.entity);
     regroup::insert_prefab_global_broadcast(&mut world, ctx.entity);
     crate::persist::save_list::on_add(world, ctx);
@@ -256,6 +258,7 @@ fn networkable_removed(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs:
         crate::determinism::spawnlog::killed(n);
     }
     crate::npc::navbuild::hooks::on_kill(&mut world, ctx.entity);
+    global::drop_spawning(&mut world, ctx.entity);
     crate::persist::save_list::on_remove(world, ctx);
 }
 

@@ -125,13 +125,29 @@ pub fn casting_owners(world: &mut World) -> Casting {
                 .map(|(n, ..)| super::colliders::owner(n.id)),
         );
     });
-    // `isAnimating`: a door's leaf is moving while `Busy`.
-    with_query::<(Option<&AnimationStateChange>, flags::Parts), (), _>(world, |q, world| {
+    // `isAnimating`: a door's leaf is moving while `Busy`. `&Networkable` only narrows the archetypes
+    // a rebuild walks (lookups by entity, so its order is moot): every candidate has one.
+    with_query::<(&Networkable, Option<&AnimationStateChange>, flags::Parts), (), _>(world, |q, world| {
         let q = q.query(world);
-        let animating = |e: Entity| q.get(e).is_ok_and(|(a, p)| a.is_some_and(|a| now - a.0 <= 10.0) || flags::of(p) & BUSY != 0);
+        let animating = |e: Entity| q.get(e).is_ok_and(|(_, a, p)| a.is_some_and(|a| now - a.0 <= 10.0) || flags::of(p) & BUSY != 0);
         current.extend(candidates.animated.iter().filter(|&&(e, _)| animating(e)).map(|&(_, o)| o));
     });
     Casting { candidates, current }
+}
+
+/// What `casting_owners` leaves in the world, in its order (the `Rules` resource, its queries'
+/// component ids), without its scans: a frame that skips them ends as one that ran them.
+pub fn register(world: &mut World) {
+    ensure_rules(world);
+    world.register_component::<Networkable>();
+    if crate::populate::pinned::clock(world).is_some() {
+        world.register_component::<crate::vehicle::track::Track>();
+    }
+    world.register_component::<TimePlaced>();
+    world.register_component::<AnimationStateChange>();
+    world.register_component::<crate::building::Placed>();
+    world.register_component::<flags::BaseFlags>();
+    world.register_component::<crate::entity::saved::Restored>();
 }
 
 /// `casting_owners`' answer: the `Always` owners, shared until a networkable comes or goes, and
