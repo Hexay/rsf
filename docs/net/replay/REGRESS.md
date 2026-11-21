@@ -142,7 +142,9 @@ The porting metric: how many of the methods vanilla calls (`out/census/<build>.j
 weighted by call count, with the newly tagged count per step. `--merges` adds each first-parent
 merge's new tags and how many of them vanilla calls, then the share of merges that tagged none.
 Covered = tagged; verified = covered with a `data/vectors/**/<T.M>.jsonl` at that rev, plus (last
-row only, `*`: current, not per-rev) a hit in any `out/regress/*/coverage.json`; both also
+row only, `*`) a hit in one regress run's coverage: `--coverage FILE|DIR|last-<wt>-<pid>`, by default
+the newest `out/merge-wave/<stamp>/coverage.json` whose `head` is `--rev` (else every
+`out/regress/*/coverage.json`, which concurrent runs rewrite, with a warning; the run used is printed); both also
 call-weighted. `TODO(exact)` = such lines under `crates`/`tools` at the rev (Breadth pass,
 FIX-AGENT-BRIEF.md). It ends with called/covered/verified/unported per census system (`--top N`);
 `--systems` prints only that table, every system, at `--rev`. Regress fixes, pins and timing work don't

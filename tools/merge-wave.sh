@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Merge a wave of fix branches, verify once, ratchet (docs/net/replay/MERGING.md § Merging).
 # usage: tools/merge-wave.sh [--push REMOTE-BRANCH] [--test] [-j N] <branch>…
-# Run from the checkout that receives the merges (clean tree). Output: out/merge-wave/<stamp>/.
+# Run from the checkout that receives the merges (clean tree). Output: out/merge-wave/<stamp>/
+# (coverage.json = union of the wave's regress hits; head = the PASS commit: porttags progress).
 set -uo pipefail
 
 push= test= jobs=2 branches=()
@@ -94,9 +95,20 @@ if [ ${#fails[@]} -gt 0 ] && [ -s "$accepts" ]; then
   fi
 fi
 
+# the wave's coverage union + head: porttags progress verifies by it, as run dirs get pruned (tools/porttags/src/coverage.rs)
+mapfile -t covs < <(awk '$NF ~ /^out\/regress\// { print $NF "/coverage.json" }' "$log"/regress*.txt "$log/accept.txt" 2>/dev/null |
+  while read -r f; do [ -f "$f" ] && echo "$f"; done)
+if [ ${#covs[@]} -gt 0 ] && jq -s '{entries: length, hits: (map(.hits // []) | add | unique)}' "${covs[@]}" >"$log/coverage.json"; then
+  stamp "coverage of ${#covs[@]} runs -> $log/coverage.json"
+else
+  rm -f "$log/coverage.json"
+  stamp "no coverage.json written (${#covs[@]} runs)"
+fi
+
 if [ ${#fails[@]} -eq 0 ]; then
   git add data/regress
   git diff --cached --quiet || git commit -q -m "regress: ratchet after merge wave (${merged[*]})"
+  git rev-parse HEAD >"$log/head"
   stamp "PASS; HEAD $(git rev-parse --short HEAD)"
   if [ -n "$push" ]; then
     git push -q origin "HEAD:$push" && stamp "pushed to origin/$push"

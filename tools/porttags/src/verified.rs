@@ -1,6 +1,6 @@
 //! `porttags progress`'s proof split (docs/net/replay/REGRESS.md § Port progress): a covered
 //! called method is verified when `data/vectors/**/<T.M>.jsonl` exists at the rev, or (current
-//! tree only) its tag is in an `out/regress/*/coverage.json` hit list and no shared fn records
+//! tree only) its tag is in the chosen run's coverage hits (coverage.rs) and no shared fn records
 //! it (shared.rs: an entry hit there is no proof the method ran). Plus the `TODO(exact)`
 //! count and the per-system table.
 
@@ -13,7 +13,6 @@ use crate::vectors::Called;
 use crate::{diff, tagline};
 
 const VECTORS: &str = "data/vectors";
-const REGRESS: &str = "out/regress";
 /// Split so this file's own source doesn't count.
 pub const TODO_EXACT: &str = concat!("TODO", "(exact)");
 
@@ -24,17 +23,6 @@ pub fn vectors_at(rev: &str) -> Result<BTreeSet<String>, String> {
 
 pub fn vector_stems(ls: &str) -> BTreeSet<String> {
     ls.lines().filter_map(|p| p.rsplit('/').next()?.strip_suffix(".jsonl")).map(str::to_owned).collect()
-}
-
-/// The union of every `out/regress/*/coverage.json` `hits` list.
-pub fn regress_hits() -> Result<BTreeSet<String>, String> {
-    let mut out = BTreeSet::new();
-    let Ok(rd) = std::fs::read_dir(REGRESS) else { return Ok(out) };
-    for p in rd.filter_map(Result::ok).map(|e| e.path().join("coverage.json")) {
-        let Ok(text) = std::fs::read_to_string(&p) else { continue };
-        out.extend(parse_hits(&text).map_err(|e| format!("{}: {e}", p.display()))?);
-    }
-    Ok(out)
 }
 
 pub fn parse_hits(text: &str) -> Result<Vec<String>, String> {

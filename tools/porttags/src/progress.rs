@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::vectors::Called;
-use crate::{diff, shared, tagline, vectors, verified};
+use crate::{coverage, diff, shared, tagline, vectors, verified};
 
 pub struct Opts<'a> {
     pub rev: &'a str,
@@ -16,6 +16,8 @@ pub struct Opts<'a> {
     pub top: usize,
     /// Only the per-system table, at `rev`.
     pub systems: bool,
+    /// `--coverage`; `None` = the rev's merge wave (coverage.rs).
+    pub coverage: Option<&'a str>,
 }
 
 struct Commit {
@@ -33,7 +35,7 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
     println!("census: {} called methods, {} calls", census.len(), total);
     if o.systems {
         let tags = tags_at(o.rev)?;
-        let (covered, ver) = proof(&tags, &census, o.rev, true)?;
+        let (covered, ver) = proof(&tags, &census, o.rev, Some(o.coverage))?;
         println!("{}: covered {}, verified {} ({:.1}%)", o.rev, covered.len(), ver.len(), pct(ver.len(), census.len()));
         verified::print_systems(&verified::systems(&census, &covered, &ver), usize::MAX);
         return Ok(0);
@@ -55,7 +57,7 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
         let tip = &bucket[bucket.len() - 1];
         let last = i + 1 == buckets.len();
         let tags = tags_at(&tip.sha)?;
-        let (now, ver) = proof(&tags, &census, &tip.sha, last)?;
+        let (now, ver) = proof(&tags, &census, &tip.sha, last.then_some(o.coverage))?;
         println!(
             "{:<11}  {:>6}  {:>6} {:>8.1}%  {:>7.2}%  {:>6} {:>6.1}%{}  {:>7.2}%  {:>11}  {:>7}  {}",
             utc((tip.time / step + 1) * step),
@@ -76,7 +78,7 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
             (last_covered, last_ver) = (now, ver);
         }
     }
-    println!("* verified: vectors at the rev; the last row also counts out/regress/*/coverage.json hits, except shared fns' tags");
+    println!("* verified: vectors at the rev; the last row also counts the coverage run named above, except shared fns' tags");
     if o.merges {
         merge_yield(&commits, &census)?;
     }
@@ -84,20 +86,22 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
     Ok(0)
 }
 
-/// Covered called methods at `rev` and the verified ones; `current` adds the regress hits except
-/// those of shared fns' tags (shared.rs) and prints what they would have added.
+/// Covered called methods at `rev` and the verified ones; `Some(coverage)` adds that run's hits
+/// (coverage.rs) except those of shared fns' tags (shared.rs) and prints what they would have added.
 fn proof<'a>(
     tags: &BTreeSet<String>,
     census: &'a BTreeMap<String, Called>,
     rev: &str,
-    current: bool,
+    coverage: Option<Option<&str>>,
 ) -> Result<(BTreeSet<&'a String>, BTreeSet<&'a String>), String> {
     let vectors = verified::vectors_at(rev)?;
     let covered = called(tags, census);
-    if !current {
+    let Some(arg) = coverage else {
         return Ok((covered.clone(), verified::verified(&covered, &vectors)));
-    }
-    let hits = verified::regress_hits()?;
+    };
+    let cov = coverage::load(arg, rev)?;
+    println!("coverage: {}", cov.from);
+    let hits = cov.hits;
     let suspect = shared::suspect_tags(Some(rev))?;
     let honest: BTreeSet<String> = vectors.iter().chain(hits.difference(&suspect)).cloned().collect();
     let ver = verified::verified(&covered, &honest);

@@ -9,9 +9,14 @@
 //! porttags pins [--base REV]                     pinned vanilla methods: no unjustified additions since merge-base
 //! porttags fix-multi                             one method per `/// port:` line (tagline.rs)
 //! porttags progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems]
-//!                                                census covered/verified over time, per-merge yield;
+//!                   [--coverage FILE|DIR|RUN]    census covered/verified over time, per-merge yield;
 //!                                                --systems: per-system table at REV (progress.rs);
-//!                                                coverage hits of `shared` tags don't verify
+//!                                                coverage hits of `shared` tags don't verify;
+//!                                                --coverage: the regress run whose hits verify (a
+//!                                                coverage.json, every one under DIR, or RUN =
+//!                                                last-<wt>-<pid> across out/regress/*/); default
+//!                                                REV's newest merge wave, else every
+//!                                                out/regress/*/coverage.json + a warning (coverage.rs)
 //! porttags shared [--rev REV]                    fns whose coverage hit is no proof: ≥2 port tags, or a
 //!                                                kind/class match after the hit; file:line, tags, the
 //!                                                recorded and suspect tags (shared.rs). Default: working tree
@@ -21,6 +26,7 @@
 //! `select` prints `ALL` or the entry names; without `--head` it diffs the working tree (untracked
 //! files included). `--base` defaults to origin/master.
 
+mod coverage;
 mod deps;
 mod diff;
 mod dupes;
@@ -67,8 +73,9 @@ fn main() -> ExitCode {
             merges: has("--merges"),
             top: val("--top").and_then(|s| s.parse().ok()).unwrap_or(12),
             systems: has("--systems"),
+            coverage: val("--coverage"),
         }),
-        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems]".into()),
+        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems] [--coverage FILE|DIR|RUN]".into()),
     };
     match res {
         Ok(c) => ExitCode::from(c),

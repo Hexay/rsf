@@ -1,8 +1,8 @@
 # Exact pass: wiring and proving a breadth system
 
 A breadth pass leaves ports `covered` (a `/// port:` tag, often unwired). The exact pass turns them
-`verified` (`porttags progress`: a `data/vectors/**/<T.M>.jsonl`, or a hit in some
-`out/regress/*/coverage.json`) without regressing. First run: electricity, fix-exact-io (2026-11-21),
+`verified` (`porttags progress`: a `data/vectors/**/<T.M>.jsonl`, or a hit in the merge wave's
+coverage) without regressing. First run: electricity, fix-exact-io (2026-11-21),
 207 → 272 verified; its handover is research/io-handover.md. Round 3 (2026-11-21) ran it on ai (18 → 90),
 vehicles, events/spawn and the small systems; each system's open blockers are in its handover's § Exact pass.
 
@@ -90,8 +90,9 @@ vehicles, events/spawn and the small systems; each system's open blockers are in
   else leave it where master had it.
 - ai5-roam, ai9-bears and ai10-critters differ master-vs-master in aitrace/ours (in-frame entity
   order; end state equal): useless for byte A/B until fixed.
-- `porttags progress` verified reads every out/regress/*/coverage.json, which concurrent runs rewrite:
-  numbers jitter by a few. Quote your own gate's coverage.
+- `porttags progress` verified reads the rev's merge-wave coverage (stable); off master, or before a
+  wave ran on it, it warns and falls back to every out/regress/*/coverage.json, which jitters. Quote
+  your own gate's: `--coverage last-<worktree>-<pid>`.
 
 ## Open, across systems
 
