@@ -1,0 +1,172 @@
+# Vector probes for turrets (docs/net/PROBES.md § Vectors; docs/server/TURRETS.md): GunTrap and
+# FlameTurret (rsf_deploy::turrets), plus AutoTurret's UpdateIdentifier / OnEntityEnterTrigger /
+# PostServerLoad / action getters. The trigger contents, the cached privilege and each player's
+# sleep/alive/eyes are state (graph over `trigger.entityContents`); the sight trace is the engine's
+# (the oracle answers it from the recorded CheckTrigger). Run: SYSTEM=deploy-turrets FRAMES=auto tools/vectors-run.sh.
+
+[[probe]]
+fn = "GunTrap.ServerThink"
+state = ["flags", "prefabID", "IsDestroyed", "triggeredTime", "triggerCooldown", "_cacheTimeout", "_cachedPriv",
+  "numPellets", "aimCone", "ammoType.itemid", "gun_fire_effect.resourcePath", "muzzlePos.position", "muzzlePos.forward",
+  "eyeTransform.position", "transform.position", "trigger.entityContents", "inventory.itemList.*.uid",
+  "inventory.itemList.*.info.itemid", "inventory.itemList.*.amount", "inventory.itemList.*.position",
+  "IsSleeping()", "IsAlive()", "eyes.position", "UserIDString",
+  "turnDir", "aimDir", "lastMovementUpdate", "nextFireballTime", "lastServerThink", "triggerCheckRate",
+  "nextTriggerCheckTime", "pendingFuel", "arc", "triggeredDuration", "flameRange", "flameRadius", "fuelPerSec",
+  "damagePerSec.*.type", "damagePerSec.*.amount", "triggeredEffect.resourcePath", "fireballPrefab.resourcePath",
+  "authorizedPlayers", "authDirty", "rcIdentifier", "PowerOrder", "totalAmmoDirty"]
+graph = ["trigger.entityContents", "_cachedPriv"]
+clock = true
+rng = true
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "GunTrap.GunTrapScanWorkQueue.RunJob"
+like = "GunTrap.ServerThink"
+cap = 100
+
+[[probe]]
+fn = "GunTrap.ServerInit"
+like = "GunTrap.ServerThink"
+cap = 20
+
+[[probe]]
+fn = "GunTrap.DoServerDestroy"
+like = "GunTrap.ServerThink"
+cap = 20
+
+[[probe]]
+fn = "GunTrap.CanFire"
+like = "GunTrap.ServerThink"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "GunTrap.UseAmmo"
+like = "GunTrap.ServerThink"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "GunTrap.CheckTrigger"
+like = "GunTrap.ServerThink"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "GunTrap.SetTriggered"
+like = "GunTrap.ServerThink"
+args = ["triggered"]
+cap = 200
+
+[[probe]]
+fn = "GunTrap.FireWeapon"
+like = "GunTrap.ServerThink"
+cap = 100
+
+[[probe]]
+fn = "FlameTurret.ServerThink"
+like = "GunTrap.ServerThink"
+cap = 200
+
+[[probe]]
+fn = "FlameTurret.UpdateFlameTurretWorkQueue.RunJob"
+like = "GunTrap.ServerThink"
+cap = 100
+
+[[probe]]
+fn = "FlameTurret.ServerInit"
+like = "GunTrap.ServerThink"
+cap = 20
+
+[[probe]]
+fn = "FlameTurret.MovementUpdate"
+like = "GunTrap.ServerThink"
+cap = 200
+
+[[probe]]
+fn = "FlameTurret.GetSpinSpeed"
+like = "GunTrap.ServerThink"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "FlameTurret.GetFuelAmount"
+like = "GunTrap.ServerThink"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "FlameTurret.HasFuel"
+like = "GunTrap.ServerThink"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "FlameTurret.CheckTrigger"
+like = "GunTrap.ServerThink"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "FlameTurret.SetTriggered"
+like = "GunTrap.ServerThink"
+args = ["triggered"]
+cap = 200
+
+[[probe]]
+fn = "FlameTurret.UseFuel"
+like = "GunTrap.ServerThink"
+args = ["seconds"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "FlameTurret.DoFlame"
+like = "GunTrap.ServerThink"
+args = ["delta"]
+cap = 200
+
+[[probe]]
+fn = "AutoTurret.UpdateIdentifier"
+like = "GunTrap.ServerThink"
+args = ["newID", "clientSend"]
+cap = 20
+
+[[probe]]
+fn = "AutoTurret.OnEntityEnterTrigger"
+like = "GunTrap.ServerThink"
+args = ["entity"]
+cap = 50
+
+[[probe]]
+fn = "AutoTurret.PostServerLoad"
+like = "GunTrap.ServerThink"
+cap = 20
+
+[[probe]]
+fn = "AutoTurret.get_actionServerThink"
+args = []
+ret = true
+cap = 20
+
+[[probe]]
+fn = "AutoTurret.get_actionServerDo"
+args = []
+ret = true
+cap = 20
+
+[[probe]]
+fn = "AutoTurret.get_actionSendAimDir"
+args = []
+ret = true
+cap = 20
+
+# callees: what the ports hand the engine (recorded as the direct callees of the fns above)
+
+[[probe]]
+fn = "RemoteControlEntity.IDInUse"
+args = ["id"]
+ret = true
+cap = 50

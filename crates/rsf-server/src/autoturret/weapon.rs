@@ -168,6 +168,18 @@ pub fn reload(world: &mut World, e: Entity, b: &mut Brain) {
     world.entity_mut(w).insert(crate::entity::NetworkDirty);
 }
 
+/// `Reload()` on `e`'s brain (PostServerLoad's).
+pub fn reload_loaded(world: &mut World, e: Entity) {
+    with_brain(world, e, |w, b| reload(w, e, b));
+}
+
+/// `totalAmmoDirty = v` (PostServerLoad's).
+pub fn set_total_ammo_dirty(world: &mut World, e: Entity, v: bool) {
+    if let Some(mut b) = world.get_mut::<Brain>(e) {
+        b.weapon.total_ammo_dirty = v;
+    }
+}
+
 /// `Reload`'s refill: the first ammo found sets the type, then its stacks fill the magazine.
 fn refill(world: &mut World, e: Entity, b: &mut Brain, w: Entity, f: &WeaponFields) {
     let Some(&m) = world.get::<Magazine>(w) else { return };

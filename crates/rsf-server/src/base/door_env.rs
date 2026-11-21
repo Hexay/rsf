@@ -2,6 +2,7 @@
 //! and the animation clock, invokes, the closer and lock lookups, the push boxes.
 
 use bevy_ecs::prelude::*;
+use rsf_deploy::doors::lifecycle::AnimatorEnv;
 use rsf_deploy::doors::{Closer, Door, DoorEnv};
 use rsf_deploy::env::Env;
 
@@ -143,6 +144,41 @@ impl DoorEnv for WorldEnv<'_> {
         let a = args.iter().fold(Args::new(), |a, &b| a.bool(b));
         ctx::rpc_group(self.0, e, name, a);
     }
+}
+
+/// Ours' animator is the door's clip clock (`DoorState::busy_until`, `door_model::tick`).
+impl AnimatorEnv for WorldEnv<'_> {
+    /// Every door prefab has its model and animator.
+    fn has_animator(&mut self, _door: u64) -> bool {
+        true
+    }
+
+    fn log_warning(&mut self, msg: &str) {
+        tracing::warn!("{msg}");
+    }
+
+    fn recursive_name(&mut self, door: u64) -> String {
+        format!("door {door}")
+    }
+
+    fn set_animator_enabled(&mut self, door: u64, on: bool) {
+        if !on && let Some(mut s) = entity_of(self.0, door).and_then(|e| self.0.get_mut::<DoorState>(e)) {
+            s.busy_until = None;
+        }
+    }
+
+    fn flags_changed(&mut self, door: u64, old: i32, new: i32) {
+        let Some(e) = entity_of(self.0, door) else { return };
+        if old & !new != 0 {
+            super::flags::set(self.0, e, old & !new, false);
+        }
+        if new & !old != 0 {
+            super::flags::set(self.0, e, new & !old, true);
+        }
+    }
+
+    /// Door has no override (Lift's is no door).
+    fn on_animator_disabled(&mut self, _door: u64) {}
 }
 
 pub(super) fn closer_of(world: &mut World, c: Entity) -> Closer {

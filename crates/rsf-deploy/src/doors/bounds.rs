@@ -51,17 +51,20 @@ impl Bounds {
     }
 }
 
-// TODO(exact): Mono's float evaluation width for Matrix4x4's managed sums (f32 here).
+// Matrix4x4's managed sums evaluate in double under Mono, as rsf_nav::build::tile::mul_point.
+fn d(x: f32) -> f64 {
+    f64::from(x)
+}
 
 /// `Matrix4x4.MultiplyPoint3x4`
 pub fn multiply_point3x4(m: &Mat4, p: V3) -> V3 {
-    let r = |i: usize| m[i][0] * p[0] + m[i][1] * p[1] + m[i][2] * p[2] + m[i][3];
+    let r = |i: usize| (d(m[i][0]) * d(p[0]) + d(m[i][1]) * d(p[1]) + d(m[i][2]) * d(p[2]) + d(m[i][3])) as f32;
     [r(0), r(1), r(2)]
 }
 
 /// `Matrix4x4.MultiplyVector`
 pub fn multiply_vector(m: &Mat4, v: V3) -> V3 {
-    let r = |i: usize| m[i][0] * v[0] + m[i][1] * v[1] + m[i][2] * v[2];
+    let r = |i: usize| (d(m[i][0]) * d(v[0]) + d(m[i][1]) * d(v[1]) + d(m[i][2]) * d(v[2])) as f32;
     [r(0), r(1), r(2)]
 }
 
@@ -70,7 +73,7 @@ pub fn mul(a: &Mat4, b: &Mat4) -> Mat4 {
     let mut r = [[0.0; 4]; 4];
     for (i, row) in r.iter_mut().enumerate() {
         for (j, x) in row.iter_mut().enumerate() {
-            *x = a[i][0] * b[0][j] + a[i][1] * b[1][j] + a[i][2] * b[2][j] + a[i][3] * b[3][j];
+            *x = (d(a[i][0]) * d(b[0][j]) + d(a[i][1]) * d(b[1][j]) + d(a[i][2]) * d(b[2][j]) + d(a[i][3]) * d(b[3][j])) as f32;
         }
     }
     r
@@ -79,6 +82,7 @@ pub fn mul(a: &Mat4, b: &Mat4) -> Mat4 {
 /// port: BoundsEx.Transform — the center through the matrix, extents as the abs sum of the
 /// transformed axes.
 pub fn transform(b: &Bounds, m: &Mat4) -> Bounds {
+    crate::env::mark("BoundsEx.Transform");
     let center = multiply_point3x4(m, b.center);
     let e = b.extents;
     let v1 = multiply_vector(m, [e[0], 0.0, 0.0]);

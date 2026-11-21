@@ -43,8 +43,10 @@ History (io11 … io16, fix-io11 … fix-io42, all landed): `git log -p -- resea
 
 ## Live queue
 
-0. Exact-pass blockers (EXACT-PASS.md § Electricity blockers): a disk-load scenario + server vectors
-   for the 5 unreached Saves and PressButton/TimerSwitch PostServerLoad; then the garage, then Host methods.
+0. Exact-pass blockers (EXACT-PASS.md § Electricity blockers): the garage, then Host methods. The 5 unreached
+   Saves (now one tagged fn each in `io/save_class.rs`, adaptor.rs) and PressButton/TimerSwitch PostServerLoad
+   have vectors (fix-capture: io-persist scenarios; capture recipe in data/vector-probes/server/io-persist.toml).
+   An adaptor with sorting on (SaveSorting's write) is not captured: the scenario can't send a SortSettings RPC.
 1. Live strobe check on ours: scenario `data/scenarios/io-strobe.txt`, vanilla out/io15/strobe. Ours' det run with
    `+rsf.trace` on `StrobeLight.SelfDamage`: expect two immediate SelfDamages at a generator-fed enable, one
    switch-fed (vectors `data/vectors/io-strobe` already pass).

@@ -68,7 +68,7 @@ impl Mounted {
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Rider(pub Entity);
 
-fn is_mountable(world: &World, e: Entity) -> bool {
+pub(crate) fn is_mountable(world: &World, e: Entity) -> bool {
     super::prefab(world, e).is_some_and(|i| i.is("BaseMountable"))
 }
 

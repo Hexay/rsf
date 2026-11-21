@@ -14,11 +14,8 @@ pub struct GateEntry {
     pub grid_position: [f32; 3],
 }
 
-pub trait DoorLifeEnv: Env {
-    /// `vehiclePhysBoxes`' live entries (none: the array is null).
-    fn vehicle_phys_boxes(&mut self, door: u64) -> Option<Vec<u64>>;
-    /// `triggerNotify.enabled = on; gameObject.SetActive(on)`.
-    fn set_push_box(&mut self, push_box: u64, on: bool);
+/// What `PutAnimatorToSleep` asks the engine.
+pub trait AnimatorEnv: Env {
     /// The model and its animator exist.
     fn has_animator(&mut self, door: u64) -> bool;
     /// `Debug.LogWarning(msg)`
@@ -26,12 +23,14 @@ pub trait DoorLifeEnv: Env {
     /// `transform.GetRecursiveName()`
     fn recursive_name(&mut self, door: u64) -> String;
     fn set_animator_enabled(&mut self, door: u64, on: bool);
-    /// `animator.SetBool(Animator.StringToHash(name), v)`
-    fn animator_set_bool(&mut self, door: u64, name: &'static str, v: bool);
     /// `OnFlagsChanged(old, flags)` + `SendNetworkUpdate` (a `SendNetworkUpdate` scope's end).
     fn flags_changed(&mut self, door: u64, old: i32, flags: i32);
     /// `OnAnimatorDisabled()` (the subclass's override).
     fn on_animator_disabled(&mut self, door: u64);
+}
+
+/// `RustNavDoorGates`' registry as `Unregister` / `Apply` use it.
+pub trait GatesEnv: Env {
     /// `RustNavDoorGates.allDoors.Remove(door, out entry)`.
     fn gates_remove(&mut self, door: u64) -> Option<GateEntry>;
     /// `RustNavDoorGates.doorGrid.Remove(pos, door)`.
@@ -42,6 +41,15 @@ pub trait DoorLifeEnv: Env {
     fn is_loading_save(&mut self) -> bool;
     /// `RustNavDoorGates.ApplyDoors([door], topologyChanged)`.
     fn apply_doors(&mut self, doors: &[u64], topology_changed: bool);
+}
+
+pub trait DoorLifeEnv: AnimatorEnv + GatesEnv {
+    /// `vehiclePhysBoxes`' live entries (none: the array is null).
+    fn vehicle_phys_boxes(&mut self, door: u64) -> Option<Vec<u64>>;
+    /// `triggerNotify.enabled = on; gameObject.SetActive(on)`.
+    fn set_push_box(&mut self, push_box: u64, on: bool);
+    /// `animator.SetBool(Animator.StringToHash(name), v)`
+    fn animator_set_bool(&mut self, door: u64, name: &'static str, v: bool);
     /// `DecayEntity.DoServerDestroy` (the base chain).
     fn base_do_server_destroy(&mut self, door: u64);
     /// NPCDoorTriggerBox.Setup's engine part: parented under the door (local), layer 18, a trigger
@@ -63,7 +71,7 @@ pub fn toggle_vehicle_push_boxes(env: &mut dyn DoorLifeEnv, door: u64, on: bool)
 
 /// port: AnimatedBuildingBlock.PutAnimatorToSleep — the animator off, `Busy` cleared; `flags`
 /// is the door's.
-pub fn put_animator_to_sleep(env: &mut dyn DoorLifeEnv, door: u64, flags: &mut i32) {
+pub fn put_animator_to_sleep(env: &mut dyn AnimatorEnv, door: u64, flags: &mut i32) {
     traced(env, "AnimatedBuildingBlock.PutAnimatorToSleep", door, &[], |env| {
         if !env.has_animator(door) {
             let name = env.recursive_name(door);
@@ -88,7 +96,8 @@ pub fn apply_sub_animation_parameters(env: &mut dyn DoorLifeEnv, door: u64, can_
 }
 
 /// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.Unregister
-pub fn gates_unregister(env: &mut dyn DoorLifeEnv, door: u64) {
+pub fn gates_unregister(env: &mut dyn GatesEnv, door: u64) {
+    crate::env::mark("Rust.Ai.Gen2.Nav.RustNavDoorGates.Unregister");
     if let Some(e) = env.gates_remove(door) {
         env.gate_grid_remove(e.grid_position, door);
         env.remove_from_neighbour_lists(door, &e);
@@ -96,7 +105,7 @@ pub fn gates_unregister(env: &mut dyn DoorLifeEnv, door: u64) {
 }
 
 /// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.Apply(Door,Boolean)
-pub fn gates_apply(env: &mut dyn DoorLifeEnv, door: u64, topology_changed: bool) {
+pub fn gates_apply(env: &mut dyn GatesEnv, door: u64, topology_changed: bool) {
     if env.is_loading_save() {
         return;
     }

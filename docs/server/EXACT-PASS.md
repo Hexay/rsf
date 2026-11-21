@@ -82,6 +82,8 @@ vehicles, events/spawn and the small systems; each system's open blockers are in
 - A probe's `like` overwrites its State/Graph/Statics/Roots: put shared statics on the source probe.
 - The det tap sets frame budgets to 1e9; record them as statics or budget-derived rets fail.
 - Don't `git stash -u` in an rf-* worktree (eats the out symlink); plain stash is fine.
+- A Save vector checks the bench's whole disk save of `this` after the call against vanilla's (its
+  `msg` decodes from pre's save, output discarded); a Load's `disk` still skips (it is vanilla's post state).
 - A vector run with skips proves nothing for the skipped tags (ovens-load: a field ours can't set skipped
   all 6). Claim a tag only with pass > 0 and 0 skipped.
 - Unpinned draws use one stream per site, seeded from the site string (rand/streams.rs). Moving a draw
@@ -98,8 +100,9 @@ vehicles, events/spawn and the small systems; each system's open blockers are in
 
 - Behaviour pushes that replace inline server code with the ports: turrets (autoturret/), doors,
   racks, vehicle mountable/health `*_port.rs`, the 148 rsf-vehicle XEnv ports, swimming-NPC leaves (no host yet).
-- Disk-load and spawn scenarios for code no entry reaches: electricity Saves, Door.PostServerLoad,
-  boats/trains, CH47, Bradley (no vector harness yet). Pattern: data/scenarios/ovens-load.txt.
+- Disk-load and spawn scenarios for code no entry reaches: Door.PostServerLoad, CH47, Bradley (no
+  vector harness yet); boats/trains partly (vehicles-handover.md § Exact pass). Pattern:
+  data/scenarios/ovens-load.txt (load), io-persist.txt (a Save: `vector::save_this` when the fn takes a class part).
 - Livestock FSM host (replaces HerdTap pins in 3 entries): spec in research/ai-handover.md § Exact pass.
 - Tooling: pin `progress` to one run's coverage; the rsre ledger resolves a bare type name type-wide
   (prose "ServerMgr's" counts all 57 methods) and leaves ~480 tags unresolved; dedupe via `porttags dupes`.
@@ -109,9 +112,9 @@ vehicles, events/spawn and the small systems; each system's open blockers are in
 
 ## Electricity blockers (open)
 
-- Unreached Save overrides (no entry, no vector): ElectricBattery, ElectricWaterWheel,
-  ElectricWindmill, Sprinkler, IndustrialStorageAdaptor. They need an io-saves disk scenario + server vectors.
-- PressButton / TimerSwitch PostServerLoad: wired, disk load only; need a restart scenario's vectors.
+- Closed (fix-capture): the ElectricBattery / ElectricWaterWheel / ElectricWindmill / Sprinkler /
+  IndustrialStorageAdaptor Saves (own fns, `data/vectors/server/io-persist{,-load}`) and PressButton /
+  TimerSwitch PostServerLoad (`data/vectors/io-persist-load`): scenarios `io-persist.txt` + `io-persist-load.txt`.
 - ModularCarGarage: no server garage (lift, occupant trigger, module editing); GarageEnv unimplemented.
 - ElectricGenerator ServerInit/PostServerLoad: ForcePuzzleReset is scheduled by the determinism
   start TABLE; wiring the port would schedule it twice.

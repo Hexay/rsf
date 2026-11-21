@@ -33,10 +33,10 @@ pub struct Held {
     pub limit_networking: bool,
     /// `canBeUsedWithShield`
     pub can_be_used_with_shield: bool,
-    /// `handBone`
-    pub hand_bone: String,
-    /// `holsterInfo.holsterBone`
-    pub holster_bone: String,
+    /// `GetBone(handBone)` (`StringPool.Get`, pooled at load)
+    pub hand_bone: u32,
+    /// `GetBone(holsterInfo.holsterBone)`
+    pub holster_bone: u32,
 }
 
 /// `player.inventory.GetAnyBackpack()` as UpdateShieldState reads it.
@@ -53,8 +53,6 @@ pub struct Backpack {
 pub trait HeldEnv: Env {
     /// `HeldEntity.GetOwnerPlayer()` (net id; a dead or non-player parent: none).
     fn owner_player(&mut self, held: u64) -> Option<u64>;
-    /// `GetBone(name)`: the bone id on the entity's model.
-    fn get_bone(&mut self, held: u64, name: &str) -> u32;
     /// `SetParent(parent, bone)`.
     fn set_parent(&mut self, held: u64, parent: Option<u64>, bone: u32);
     /// `OnFlagsChanged(old, h.flags)` + `SendNetworkUpdate` (a `SendNetworkUpdate` scope's end).
@@ -79,7 +77,7 @@ fn set(h: &mut Held, flag: i32, on: bool) {
 }
 
 /// The shared body of the Hand / Holster switches.
-fn show_on_bone(env: &mut dyn HeldEnv, h: &mut Held, state: VisState, bone: &str) -> bool {
+fn show_on_bone(env: &mut dyn HeldEnv, h: &mut Held, state: VisState, bone: u32) -> bool {
     if h.vis == state {
         return false;
     }
@@ -89,25 +87,20 @@ fn show_on_bone(env: &mut dyn HeldEnv, h: &mut Held, state: VisState, bone: &str
     set(h, flags::DISABLED, false);
     end_scope(env, h, old);
     let owner = env.owner_player(h.id);
-    let bone = env.get_bone(h.id, bone);
     env.set_parent(h.id, owner, bone);
     true
 }
 
 /// port: HeldEntity.UpdateVisibility_Hand
 pub fn update_visibility_hand(env: &mut dyn HeldEnv, h: &mut Held) -> bool {
-    traced(env, "HeldEntity.UpdateVisibility_Hand", h.id, &[], |env| {
-        let bone = h.hand_bone.clone();
-        show_on_bone(env, h, VisState::Hand, &bone)
-    })
+    let bone = h.hand_bone;
+    traced(env, "HeldEntity.UpdateVisibility_Hand", h.id, &[], |env| show_on_bone(env, h, VisState::Hand, bone))
 }
 
 /// port: HeldEntity.UpdateVisiblity_Holster
 pub fn update_visibility_holster(env: &mut dyn HeldEnv, h: &mut Held) -> bool {
-    traced(env, "HeldEntity.UpdateVisiblity_Holster", h.id, &[], |env| {
-        let bone = h.holster_bone.clone();
-        show_on_bone(env, h, VisState::Holster, &bone)
-    })
+    let bone = h.holster_bone;
+    traced(env, "HeldEntity.UpdateVisiblity_Holster", h.id, &[], |env| show_on_bone(env, h, VisState::Holster, bone))
 }
 
 /// port: HeldEntity.UpdateShieldState — the backpack's shield in hand (Reserved13 on `h`, Reserved4
@@ -172,9 +165,6 @@ mod tests {
         fn owner_player(&mut self, _: u64) -> Option<u64> {
             self.owner
         }
-        fn get_bone(&mut self, _: u64, name: &str) -> u32 {
-            name.len() as u32
-        }
         fn set_parent(&mut self, h: u64, p: Option<u64>, b: u32) {
             self.parents.push((h, p, b));
         }
@@ -196,7 +186,7 @@ mod tests {
     }
 
     fn held(id: u64) -> Held {
-        Held { id, hand_bone: "r_prop".into(), holster_bone: "spine3".into(), flags: flags::DISABLED, ..Held::default() }
+        Held { id, hand_bone: 6, holster_bone: 7, flags: flags::DISABLED, ..Held::default() }
     }
 
     #[test]

@@ -37,7 +37,9 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
         return;
     };
     crate::vehicle::loot::drop_storage_unit(world, e);
-    crate::vehicle::dismount::dismount_all_players(world, e);
+    if crate::vehicle::mount::is_mountable(world, e) {
+        crate::vehicle::mountable_port::do_server_destroy(world, e);
+    }
     crate::io::tank::on_kill(world, e);
     crate::loot::fridge::do_server_destroy(world, e);
     crate::io::spawn::on_kill(world, e);

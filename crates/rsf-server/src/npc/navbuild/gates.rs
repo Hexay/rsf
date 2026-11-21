@@ -8,7 +8,7 @@ use std::path::Path;
 use bevy_ecs::prelude::*;
 use rsf_nav::build::doors::{Gate, aperture_of, bake_volumes};
 use rsf_nav::build::params::{Bounds, BuildVolume};
-use rsf_nav::build::tile::{Mat4, mul_point};
+use rsf_nav::build::tile::Mat4;
 use serde_json::Value;
 
 use super::statics::Aabb;
@@ -88,11 +88,12 @@ fn close(a: [f32; 3], b: [f32; 3]) -> bool {
     (0..3).all(|i| (a[i] - b[i]).abs() <= TOL)
 }
 
-/// `BoundsEx.Transform`.
+/// `rsf_deploy::doors::bounds::transform` on rsf-nav's column-major matrix.
 fn transform(b: &Bounds, m: &Mat4) -> Bounds {
-    let c = mul_point(m, b.center);
-    let e: [f32; 3] = std::array::from_fn(|r| (0..3).map(|k| (m[k][r] * b.extents[k]).abs()).sum());
-    Bounds { center: [c.x, c.y, c.z], extents: e }
+    use rsf_deploy::doors::bounds;
+    let rows: bounds::Mat4 = std::array::from_fn(|r| std::array::from_fn(|c| m[c][r]));
+    let t = bounds::transform(&bounds::Bounds { center: b.center, extents: b.extents }, &rows);
+    Bounds { center: t.center, extents: t.extents }
 }
 
 pub(super) fn expand(b: &mut Bounds, amount: f32) {

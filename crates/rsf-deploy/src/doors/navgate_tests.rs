@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use super::bounds::{Bounds, Mat4};
 use super::colliders::{Collider, Shape};
 use super::lifecycle::{
-    DoorLifeEnv, GateEntry, Occlusion, OcclusionEnv, do_server_destroy, get_closest_nav_mesh_link, on_portal_opened,
+    AnimatorEnv, DoorLifeEnv, GateEntry, GatesEnv, Occlusion, OcclusionEnv, do_server_destroy, get_closest_nav_mesh_link, on_portal_opened,
     put_animator_to_sleep,
 };
 use super::navgate::{CacheEntry, GateDef, NavGate, NavGateEnv, RESERVED1, is_nav_gate};
@@ -153,11 +153,7 @@ impl Env for Life {
     }
 }
 
-impl DoorLifeEnv for Life {
-    fn vehicle_phys_boxes(&mut self, _: u64) -> Option<Vec<u64>> {
-        None
-    }
-    fn set_push_box(&mut self, _: u64, _: bool) {}
+impl AnimatorEnv for Life {
     fn has_animator(&mut self, _: u64) -> bool {
         self.animator
     }
@@ -170,13 +166,15 @@ impl DoorLifeEnv for Life {
     fn set_animator_enabled(&mut self, _: u64, on: bool) {
         self.calls.push(format!("enabled {on}"));
     }
-    fn animator_set_bool(&mut self, _: u64, _: &'static str, _: bool) {}
     fn flags_changed(&mut self, _: u64, old: i32, new: i32) {
         self.calls.push(format!("flags {old}->{new}"));
     }
     fn on_animator_disabled(&mut self, _: u64) {
         self.calls.push("disabled".into());
     }
+}
+
+impl GatesEnv for Life {
     fn gates_remove(&mut self, _: u64) -> Option<GateEntry> {
         Some(GateEntry::default())
     }
@@ -190,6 +188,14 @@ impl DoorLifeEnv for Life {
         false
     }
     fn apply_doors(&mut self, _: &[u64], _: bool) {}
+}
+
+impl DoorLifeEnv for Life {
+    fn vehicle_phys_boxes(&mut self, _: u64) -> Option<Vec<u64>> {
+        None
+    }
+    fn set_push_box(&mut self, _: u64, _: bool) {}
+    fn animator_set_bool(&mut self, _: u64, _: &'static str, _: bool) {}
     fn base_do_server_destroy(&mut self, _: u64) {
         self.calls.push("base".into());
     }

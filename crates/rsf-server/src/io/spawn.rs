@@ -205,6 +205,14 @@ fn io_entity_spawn(io: &mut rsf_io::graph::Io, id: u64, loading: bool) {
     }
 }
 
+/// One node's IO base chain of PostServerLoad: `Init`, the door connection.
+fn base_post_server_load(world: &mut World, id: u64) {
+    super::force_update::init(world, id);
+    if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
+        super::door::setup_initial_door_connection(world, e, id);
+    }
+}
+
 /// port: IOEntity.PostServerLoad → Init, for every loaded node in net id order.
 #[crate::probe::hit]
 pub fn post_server_load(world: &mut World) {
@@ -226,13 +234,17 @@ pub fn post_server_load(world: &mut World) {
         }
         ids
     });
+    let live = crate::persist::live_snapshot(world);
     for id in ids {
-        super::force_update::init(world, id);
-        if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
-            super::door::setup_initial_door_connection(world, e, id);
-        }
-        if matches!(world.resource::<IoState>().io.nodes.get(&id).map(|n| &n.kind), Some(Kind::AutoTurret(_))) {
-            super::turret::add_nearby_turrets(world, id);
+        let turret = matches!(world.resource::<IoState>().io.nodes.get(&id).map(|n| &n.kind), Some(Kind::AutoTurret(_)));
+        match (turret, live) {
+            (true, false) => super::turret::post_server_load(world, id, base_post_server_load),
+            // a live snapshot ran no PostServerLoad: only the unsaved neighbour list is rebuilt
+            (true, true) => {
+                base_post_server_load(world, id);
+                super::turret::add_nearby_turrets(world, id);
+            }
+            (false, _) => base_post_server_load(world, id),
         }
     }
     with_io(world, |io| {

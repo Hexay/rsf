@@ -1,0 +1,1 @@
+TrainCar.SpaceIsClear trains#3086 # w3 spawned on w2: the overlapped car is no vector node (graph only parentEntity), so the bench has nothing in the bounds

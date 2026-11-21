@@ -154,6 +154,7 @@ pub struct CodeLock {
 
 /// port: ModularCarCodeLock.get_CentralLockingIsOn() — `owner_flags`: `None` without an owner.
 pub fn central_locking_is_on(owner_flags: Option<i32>) -> bool {
+    rsf_vectors::cover::hit("ModularCarCodeLock.get_CentralLockingIsOn");
     owner_flags.is_some_and(|f| f & RESERVED2 != 0)
 }
 

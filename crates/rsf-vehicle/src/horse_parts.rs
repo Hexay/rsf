@@ -53,6 +53,7 @@ pub trait HorseEnv: InventoryEnv {
 
 /// port: RidableHorse.GetSeatCapacity()
 pub fn seat_capacity(flags: i32) -> i32 {
+    rsf_vectors::cover::hit("RidableHorse.GetSeatCapacity");
     if flags & RESERVED10 != 0 {
         2
     } else if flags & RESERVED9 != 0 {

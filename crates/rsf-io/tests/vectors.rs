@@ -4,7 +4,7 @@
 //! capture probed): data/vectors (electricity), data/vectors/io-queues, io-logic, io-devices and
 //! io-kinetic, io-climate (Climate getters: `vector::climate`, needs truth weather.json),
 //! io-biofuel (item definitions from truth items.json), io-powergrid (`vector::powergrid`),
-//! io-devices2 (`crate::device` classes), io-hopper, io-crude, io-purifier (ConsiderConnectedTo), io-oil (oil pump warm-up), io-treatment (WaterTreatmentWaterCatcher), io-liquid (slot-0 getters), io-tank (WaterTreatmentWaterTank), io-fridge (RespawnableLootFridge, server/fridge's capture), io-broadcast (WaterTreatmentFlowRateBroadcast.Refresh), io-strobe (StrobeLight enable), io-reconnect (a generator wired after another's kill), io-phone (Telephone same-state SetPhoneState).
+//! io-devices2 (`crate::device` classes), io-hopper, io-crude, io-purifier (ConsiderConnectedTo), io-oil (oil pump warm-up), io-treatment (WaterTreatmentWaterCatcher), io-liquid (slot-0 getters), io-tank (WaterTreatmentWaterTank), io-fridge (RespawnableLootFridge, server/fridge's capture), io-broadcast (WaterTreatmentFlowRateBroadcast.Refresh), io-strobe (StrobeLight enable), io-reconnect (a generator wired after another's kill), io-phone (Telephone same-state SetPhoneState), io-persist-load (PressButton/TimerSwitch PostServerLoad, a disk load).
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -29,7 +29,7 @@ fn vectors() {
     let dirs = match std::env::var_os("RSF_IO_VECTORS") {
         // one directory only (a scratch copy of a few .jsonl files while iterating)
         Some(d) => vec![d.into()],
-        None => vec![root.clone(), root.join("io-queues"), root.join("io-logic"), root.join("io-devices"), root.join("io-kinetic"), root.join("io-climate"), root.join("io-biofuel"), root.join("io-powergrid"), root.join("io-gearbox"), root.join("io-devices2"), root.join("io-hopper"), root.join("io-crude"), root.join("io-purifier"), root.join("io-oil"), root.join("io-treatment"), root.join("io-liquid"), root.join("io-tank"), root.join("io-fridge"), root.join("io-broadcast"), root.join("io-strobe"), root.join("io-reconnect"), root.join("io-phone")],
+        None => vec![root.clone(), root.join("io-queues"), root.join("io-logic"), root.join("io-devices"), root.join("io-kinetic"), root.join("io-climate"), root.join("io-biofuel"), root.join("io-powergrid"), root.join("io-gearbox"), root.join("io-devices2"), root.join("io-hopper"), root.join("io-crude"), root.join("io-purifier"), root.join("io-oil"), root.join("io-treatment"), root.join("io-liquid"), root.join("io-tank"), root.join("io-fridge"), root.join("io-broadcast"), root.join("io-strobe"), root.join("io-reconnect"), root.join("io-phone"), root.join("io-persist-load")],
     };
     for dir in dirs {
         if !dir.is_dir() {

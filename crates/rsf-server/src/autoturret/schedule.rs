@@ -5,18 +5,18 @@
 use std::collections::{HashMap, VecDeque};
 
 use bevy_ecs::prelude::*;
+use rsf_deploy::turrets::auto::{action_send_aim_dir, action_server_do, action_server_think};
 
 use super::{Brain, aim, realtime, replaying, scan, time, weapon, with_brain};
 use crate::deployable::ctx;
 use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
 
-pub const SERVER_THINK: &str = "AutoTurret.ServerThink";
-pub const SERVER_DO: &str = "AutoTurret.ServerDo";
-pub const SEND_AIM_DIR: &str = "AutoTurret.SendAimDir";
+pub use rsf_deploy::turrets::auto::{SEND_AIM_DIR, SERVER_DO, SERVER_THINK};
 pub const UPDATE_ATTACHED_WEAPON: &str = "AutoTurret.UpdateAttachedWeapon";
 
-/// (method, repeat, random) of `ServerInit`'s invokes, in its order.
-const INVOKES: [(&str, f32, f32); 3] = [(SERVER_THINK, 0.2, 0.0), (SERVER_DO, 0.03, 0.05), (SEND_AIM_DIR, 0.2, 0.05)];
+/// (repeat, random) of `ServerInit`'s invokes, in its order: [`METHODS`].
+const TIMING: [(f32, f32); 3] = [(0.2, 0.0), (0.03, 0.05), (0.2, 0.05)];
+const METHODS: [&str; 3] = [SERVER_THINK, SERVER_DO, SEND_AIM_DIR];
 
 /// `updateAutoTurretScanQueue` (persistent), `updateAutoTurretAmmoQueue`, `updateTurretTick`;
 /// without lockstep, each turret's own invoke dues.
@@ -72,7 +72,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     let lockstep = world.contains_resource::<InvokeHandler>();
     let mut dues = [0.0; 3];
-    for (i, (method, repeat, random)) in INVOKES.into_iter().enumerate() {
+    let actions = [action_server_think(), action_server_do(), action_send_aim_dir()];
+    for (i, (method, (repeat, random))) in actions.into_iter().zip(TIMING).enumerate() {
         let initial = crate::rand::range(world, "AutoTurret.ServerInit", 0.0, 1.0);
         if lockstep {
             invoke_randomized(world, e, method, initial, repeat, random);
@@ -239,7 +240,7 @@ fn run_own_invokes(world: &mut World) {
         weapon::update_attached_weapon(world, e);
     }
     for (e, mut dues) in own {
-        for (i, (method, repeat, random)) in INVOKES.into_iter().enumerate() {
+        for (i, (method, (repeat, random))) in METHODS.into_iter().zip(TIMING).enumerate() {
             if dues[i] > now || world.get::<Brain>(e).is_none() {
                 continue;
             }
