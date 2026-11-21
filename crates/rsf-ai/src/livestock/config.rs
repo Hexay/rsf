@@ -74,6 +74,7 @@ pub struct Convars {
     pub trust_to_lead: f32,
     pub curious_break_distance: f32,
     pub curious_chance: f32,
+    pub frisky_threshold: f32,
     pub breed_pause_condition: f32,
     pub breed_resume_condition: f32,
     pub condition_full_contentment: f32,
@@ -121,6 +122,7 @@ impl Default for Convars {
             trust_to_lead: 300.0,
             curious_break_distance: 20.0,
             curious_chance: 0.2,
+            frisky_threshold: 0.85,
             breed_pause_condition: 0.6,
             breed_resume_condition: 0.7,
             condition_full_contentment: 0.5,
@@ -185,6 +187,18 @@ pub struct Params {
     pub comfortable_packing: f32,
     pub crowded_packing: f32,
     pub severe_packing: f32,
+    pub social_search_radius: f32,
+    pub packing_radius: f32,
+    pub packing_height: f32,
+    pub adult_equivalent: f32,
+    pub personal_space_change_rate: f32,
+    pub distress_radius: f32,
+    pub regroup_search_radius: f32,
+    pub calf_threat_distance: f32,
+    pub mother_shelter_distance: f32,
+    pub fullness_decay_rate: f32,
+    pub hydration_decay_rate: f32,
+    pub trough_fullness_ceiling: f32,
 }
 
 impl Default for Params {
@@ -215,6 +229,18 @@ impl Default for Params {
             comfortable_packing: 2.0,
             crowded_packing: 5.0,
             severe_packing: 9.0,
+            social_search_radius: 20.0,
+            packing_radius: 2.5,
+            packing_height: 2.0,
+            adult_equivalent: 1.0,
+            personal_space_change_rate: 0.01,
+            distress_radius: 40.0,
+            regroup_search_radius: 40.0,
+            calf_threat_distance: 6.0,
+            mother_shelter_distance: 12.0,
+            fullness_decay_rate: 0.001,
+            hydration_decay_rate: 1e-5,
+            trough_fullness_ceiling: 0.8,
         }
     }
 }

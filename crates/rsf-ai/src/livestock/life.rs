@@ -34,7 +34,6 @@ pub struct Life {
 
 /// What the life cycle does to the entity and the world.
 pub trait LifeEnv: LivestockEnv + NameEnv + Draws + SyncQueue {
-    fn own_id(&self) -> u64;
     /// `BaseCombatEntity.MaxHealth()` / `Health()` / `SetHealth`.
     fn max_health(&mut self) -> f32;
     fn health(&mut self) -> f32;
