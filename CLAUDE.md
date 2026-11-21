@@ -10,6 +10,7 @@ Direction: `research/00-SYNTHESIS.md`; tooling plan: `research/11-parity-tooling
 - `crates/rsf-proto` — codecs; `src/generated/` is protogen output, never edit — docs/proto/PROTO-PIPELINE.md.
 - `crates/rsf-net`, `crates/rsf-raknet` — messages (`capcheck`), sans-IO RakNet — docs/net/TAP.md, docs/net/RAKNET.md.
 - `crates/rsf-physics`, `crates/rsf-antihack` — docs/physics/PHYSICS.md, docs/antihack/ANTIHACK.md.
+- `crates/rsf-unity` — bit-exact Mathf/Quaternion/Vector3/Transform (re-exported as rsf-server `math::*`); call it, never hand-write Unity math.
 - `crates/rsf-client` — headless client; joins only 127.0.0.1 (library-enforced) — docs/client/HEADLESS-CLIENT.md.
 - `crates/rsf-map`, `crates/rsf-assets` — no out-of-repo path deps; read the player's install, never ship assets (docs/design/CLIENT.md).
 - `crates/rsf-plugins` + `dotnet/` — Oxide host, built from source, never vendored — docs/server/PLUGINS.md.

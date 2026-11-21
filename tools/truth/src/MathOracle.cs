@@ -9,7 +9,7 @@ namespace Rsf.Truth
     /// <summary>
     /// unitymath.json: Unity's Quaternion/Vector3/Mathf/Transform ops (native and managed) evaluated
     /// on <see cref="MathInputs"/>. Each op's rows are <c>[inputs…, outputs…]</c> as f32 bit
-    /// patterns (bools as 0f/1f); checked in as crates/rsf-server/src/math/unity_math_cal.json.
+    /// patterns (bools as 0f/1f); checked in as crates/rsf-unity/src/unity_math_cal.json.
     /// </summary>
     internal static class MathOracle
     {

@@ -1,6 +1,6 @@
-use rsf_server::math::rot::*;
 use rsf_physics::math::unity::euler;
 use rsf_physics::{Vec3, v3};
+use rsf_unity::rot::*;
 
 #[test]
 fn euler_angles_invert_quaternion_euler() {

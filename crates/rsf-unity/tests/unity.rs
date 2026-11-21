@@ -1,12 +1,13 @@
-//! Every `math::unity` / `math::mathf` port against build 26139947's own outputs: the truth dump's
+//! Every `unity` / `mathf` port against build 26139947's own outputs: the truth dump's
 //! `MathOracle` (`unity_math_cal.json`: per op, rows of `[inputs…, outputs…]` as f32 bits).
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::collections::BTreeMap;
 
 use rsf_physics::{Quat, Vec3, quat, v3};
 
-use rsf_server::math::mathf;
-use rsf_server::math::unity::{self, transform};
+use rsf_unity::mathf;
+use rsf_unity::unity::{self, transform};
 
 #[derive(serde::Deserialize)]
 struct Cal {
@@ -14,7 +15,7 @@ struct Cal {
 }
 
 fn cal() -> Cal {
-    serde_json::from_str(include_str!("../../../src/math/unity_math_cal.json")).unwrap()
+    serde_json::from_str(include_str!("../src/unity_math_cal.json")).unwrap()
 }
 
 fn q(a: &[f32]) -> Quat {

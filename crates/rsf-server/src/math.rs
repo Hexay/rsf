@@ -1,10 +1,9 @@
 //! A `Copy` vector for sim state; the generated proto `Vector3` is not `Copy`. Rotations: `rot`.
 
 pub mod curve;
-pub mod dotnet_sort;
-pub mod mathf;
-pub mod rot;
-pub mod unity;
+
+pub use rsf_unity::mathf::float_to_half;
+pub use rsf_unity::{dotnet_sort, mathf, rot, unity};
 
 use rsf_proto::generated::unityengine::Vector3;
 
@@ -52,36 +51,4 @@ impl Vec3 {
             yaw.cos() * pitch.cos(),
         )
     }
-}
-
-/// IEEE 754 binary16, ties away from zero as Unity's `Mathf.FloatToHalf` (not ties-to-even:
-/// tree 2216 of out/tap/m2-vanilla, tests::vanilla_world).
-pub fn float_to_half(f: f32) -> u16 {
-    let bits = f.to_bits();
-    let sign = ((bits >> 16) & 0x8000) as u16;
-    let exp = ((bits >> 23) & 0xff) as i32;
-    let mant = bits & 0x7f_ffff;
-    if exp == 0xff {
-        return sign | 0x7c00 | if mant != 0 { 0x200 } else { 0 };
-    }
-    let e = exp - 127 + 15;
-    if e >= 0x1f {
-        return sign | 0x7c00;
-    }
-    if e <= 0 {
-        if e < -10 {
-            return sign;
-        }
-        let m = mant | 0x80_0000;
-        let shift = (14 - e) as u32;
-        let half = m >> shift;
-        let rem = m & ((1 << shift) - 1);
-        let mid = 1 << (shift - 1);
-        let round = u32::from(rem >= mid);
-        return sign | (half + round) as u16;
-    }
-    let half = ((e as u32) << 10) | (mant >> 13);
-    let rem = mant & 0x1fff;
-    let round = u32::from(rem >= 0x1000);
-    sign | (half + round) as u16
 }

@@ -5122,6 +5122,7 @@ dependencies = [
  "rsf-port",
  "rsf-proto",
  "rsf-raknet",
+ "rsf-unity",
  "rsf-vectors",
  "rsf-vehicle",
  "rusqlite",
@@ -5136,6 +5137,15 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "unicode-normalization",
+]
+
+[[package]]
+name = "rsf-unity"
+version = "0.1.0"
+dependencies = [
+ "rsf-physics",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

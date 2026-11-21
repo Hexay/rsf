@@ -133,7 +133,7 @@ on others; new `SetHeld(true)`: Reserved4, visible, queued for the group; `baseP
 Holstered weapons (`entity/holster.rs`): `UpdatedVisibleHolsteredItems` runs at the end of
 `UpdateActiveItem` and 0.1 s after a holdable item enters or leaves main/belt/wear (debounced
 invoke; detected per frame by `watch_holdables`): held entities sorted by `hostileScore` with
-Mono's unstable `List.Sort` (`math/dotnet_sort.rs`), the first undeployed one per
+Mono's unstable `List.Sort` (`rsf_unity::dotnet_sort`), the first undeployed one per
 `holsterInfo.slot` shown on its `holsterBone` (not limited, so other players get it), the rest
 hidden; `currentVisState` Invis/Hand/Holster as HeldEntity's. Killing a limited held entity first
 leaves for Limbo (`DoServerDestroy`'s `SetParent(null)`): its owner gets two EntityDestroys, other
