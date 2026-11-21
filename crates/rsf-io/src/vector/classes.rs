@@ -105,7 +105,7 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
         k @ (Kind::Solar(_) | Kind::Wheel(_) | Kind::FlipFlop(_) | Kind::Counter(_) | Kind::Rand(_) | Kind::Windmill(_) | Kind::Hbhf(_) | Kind::CeilingLight { .. }) => {
             super::queued::read(k, v);
         }
-        k @ (Kind::ProgressDoor(_) | Kind::WheelSwitch(_)) => super::kinetic::read(k, v),
+        k @ (Kind::ProgressDoor(_) | Kind::WheelSwitch(_) | Kind::Tank(_)) => super::kinetic::read(k, v),
         k @ (Kind::Liquid(_) | Kind::Sprinkler(_)) => super::fluid::read(k, v),
         Kind::Biofuel(x) => super::biofuel::read(x, v)?,
         Kind::Igniter(x) => {
@@ -233,7 +233,7 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
         k @ (Kind::Solar(_) | Kind::Wheel(_) | Kind::FlipFlop(_) | Kind::Counter(_) | Kind::Rand(_) | Kind::Windmill(_) | Kind::Hbhf(_) | Kind::CeilingLight { .. }) => {
             super::queued::write(k, m);
         }
-        k @ (Kind::ProgressDoor(_) | Kind::WheelSwitch(_)) => super::kinetic::write(k, m),
+        k @ (Kind::ProgressDoor(_) | Kind::WheelSwitch(_) | Kind::Tank(_)) => super::kinetic::write(k, m),
         k @ (Kind::Liquid(_) | Kind::Sprinkler(_)) => super::fluid::write(k, m),
         Kind::Biofuel(x) => super::biofuel::write(x, m),
         Kind::FlowRestrictor { gear: Some(g), .. } => super::kinetic::gear_write(g, m),

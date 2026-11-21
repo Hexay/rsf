@@ -53,6 +53,8 @@ pub enum Kind {
     /// LiquidContainer and its WaterCatcher / WaterPump subclasses (`liquid`).
     Liquid(Box<crate::liquid::Liquid>),
     Sprinkler(Box<crate::sprinkler::Sprinkler>),
+    /// WaterTreatmentWaterTank (`tank`).
+    Tank(Box<crate::tank::Tank>),
     /// A class whose logic isn't ported: present as a graph node; any virtual call into it panics
     /// with [`UNPORTED`] (the vector harness skips those vectors).
     /// CCTV_RC (PoweredRemoteControlEntity): power is the host's RC registry ([`UPDATE_RC_ACCESS`]).
@@ -124,6 +126,7 @@ impl Kind {
             | Kind::Conveyor(_)
             | Kind::ProgressDoor(_)
             | Kind::WheelSwitch(_)
+            | Kind::Tank(_)
             | Kind::Wheel(_) => 1,
             // PaddlingPool.ConsumptionAmount
             Kind::Liquid(x) if x.pool => 0,

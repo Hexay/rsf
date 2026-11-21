@@ -87,6 +87,7 @@ pub fn io_input(io: &mut Io, id: u64, ty: i32, amount: f32, slot: i32) -> f32 {
     match &io.n(id).kind {
         Kind::ProgressDoor(_) => progress_io_input(io, id, ty, amount, slot),
         Kind::WheelSwitch(_) => wheel_io_input(io, id, ty, amount, slot),
+        Kind::Tank(_) => crate::tank::io_input(io, id, ty, amount, slot),
         k => {
             k.unported();
             traced(io, "IOEntity.IOInput", Some(id), || vec![("inputType", int(ty)), ("inputAmount", float(amount)), ("slot", int(slot))], |io| {

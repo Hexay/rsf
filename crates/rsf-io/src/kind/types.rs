@@ -87,6 +87,8 @@ pub fn of_type(ty: &str) -> Option<Kind> {
             Kind::Liquid(Box::new(crate::liquid::Liquid { purifier: Some(purifier), ..Default::default() }))
         }
         "Sprinkler" => Kind::Sprinkler(Default::default()),
+        // every tank prefab has its broadcaster
+        "WaterTreatmentWaterTank" => Kind::Tank(Box::new(crate::tank::Tank { broadcaster: true, ..Default::default() })),
         "CCTV_RC" => Kind::Cctv,
         "BiofuelGenerator" => Kind::Biofuel(Default::default()),
         "Igniter" => Kind::Igniter(Default::default()),

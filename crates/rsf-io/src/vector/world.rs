@@ -11,6 +11,7 @@ pub const OIL: &str = "OilSwitchBroadcast.activeSwitches";
 pub const OIL_RECEIVERS: &str = "OilSwitchBroadcast.receivers";
 pub const FLOW_RATE: &str = "WaterTreatmentFlowRateBroadcast.WaterTreatmentBroadcastFlowRate";
 pub const RECEIVERS: &str = "WaterTreatmentFlowRateBroadcast.receivers";
+pub const FORCED_FLOW_RATE: &str = "WaterTreatmentFlowRateBroadcast.forcedFlowRate";
 pub const RF_BROADCASTERS: &str = "RFManager._broadcasters";
 pub const RF_LISTENERS: &str = "RFManager._listeners";
 pub const RF_BROADCASTING: &str = "RFManager._isFrequencyBroadcasting";
@@ -71,6 +72,11 @@ pub fn read(s: &Map<String, Value>) -> World {
         treatment_flow_rate: s.get(FLOW_RATE).and_then(f32_of).unwrap_or(0.0),
         treatment_receivers: s.get(RECEIVERS).and_then(Value::as_i64).unwrap_or(0) as i32,
         evaporation_per_minute: s.get("WaterTreatmentWaterCatcher.evaporationPerMinute").and_then(f32_of).unwrap_or(200.0),
+        treatment_tanks: Vec::new(),
+        treatment_forced_flow_rate: s.get(FORCED_FLOW_RATE).and_then(f32_of).unwrap_or(-1.0),
+        tank_maximum_pressure: s.get("WaterTreatmentWaterTank.maximumPressure").and_then(f32_of).unwrap_or(360.0),
+        tank_max_flow_rate_per_minute: s.get("WaterTreatmentWaterTank.maxFlowRatePerMinute").and_then(f32_of).unwrap_or(1020.0),
+        tank_pressure_decay_per_minute: s.get("WaterTreatmentWaterTank.pressureDecayPerMinute").and_then(f32_of).unwrap_or(1.0),
     }
 }
 

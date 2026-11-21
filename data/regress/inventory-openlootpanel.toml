@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 136
+max_differ = 129
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -304,8 +304,18 @@ absent = [
     "rpc sv_requestfile extra rpc client_domugshot @ anchor.deployed: -",
     "rpc sv_requestfile missing rpc client_domugshot @ industrialconveyor.deployed: -",
     "rpc updatespectatepositionfromdebugcamera extra rpc client_domugshot @ -: AntiHack ReloadHack: Request skipped (bow_hunting.entity)",
+    "ConsoleCommand extra spawn catapult.ammo_storage @ -: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
+    "ConsoleCommand missing spawn catapult.ammo_storage @ -: StaticInstrument.Server_PlayNote: FromMounted",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
+    "rpc broadcastsignalfromclient missing spawn pistol_revolver.entity @ flare.weapon: -",
+    "rpc server_createrole missing rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_playnote missing destroy pistol_revolver.entity @ drumkit.deployed: StaticInstrument.Server_PlayNote: FromMounted",
+    "rpc sv_requestfile missing destroy @ flare.weapon: -",
 ]
 causes = [
+    "ConsoleCommand extra destroy siegetower.drawbridge_01 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
     "ConsoleCommand extra destroy weaponrack_single1.deployed @ -: -",
     "ConsoleCommand extra destroy weaponrack_single1.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -321,11 +331,8 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
-    "ConsoleCommand extra spawn catapult.ammo_storage @ -: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
-    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand extra spawn spear_wooden.entity @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack ReloadHack: Request skipped (compound_bow.entity)",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -347,8 +354,6 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc updateitem @ -: -",
-    "ConsoleCommand missing spawn catapult.ammo_storage @ -: StaticInstrument.Server_PlayNote: FromMounted",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc assigntofriend extra rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
     "rpc broadcastsignalfromclient extra rpc client_receiveteaminfo @ pooltable.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
@@ -357,7 +362,6 @@ causes = [
     "rpc broadcastsignalfromclient missing effect decal_bullet_flesh_exit_01 @ waterbucket.entity: MoveItem: no container #",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ flamethrower.entity: DoDemolish rejected: CanDemolish",
-    "rpc broadcastsignalfromclient missing spawn pistol_revolver.entity @ flare.weapon: -",
     "rpc dodemolish extra rpc updateditemcontainer @ spookyspeaker: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing destroy @ waterwellstatic: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra destroy spray.decal @ spray.decal: -",
@@ -399,10 +403,8 @@ causes = [
     "rpc sendfilling missing destroy submarineduo.entity @ waterbucket.entity: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: RPC_SetRocketAmmoType: attribute guard",
     "rpc server_createclan missing destroy @ clan_manager: MoveItem: no container #",
-    "rpc server_createrole missing rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_getclan extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_getleaderboard missing rpc client_clearteam @ clan_manager: Signage.UnLockSign: CanUnlockSign",
-    "rpc server_playnote missing destroy pistol_revolver.entity @ drumkit.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
     "rpc server_requesttrees missing destroy @ tree_manager: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
@@ -415,7 +417,6 @@ causes = [
     "rpc startdurationplace missing effect decal_bullet_flesh_exit_01 @ wallpaper.tool.entity: -",
     "rpc sv_openstorage extra rpc updateditemcontainer @ drone.deployed: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
     "rpc sv_requestfile extra rpc updateditemcontainer @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc sv_requestfile missing destroy @ flare.weapon: -",
     "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: bite # → #: target not spawned",
     "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ spookyspeaker: -",
     "rpc sv_requestfile missing effect decal_bullet_flesh_exit_01 @ wallpaper.tool.entity: -",
