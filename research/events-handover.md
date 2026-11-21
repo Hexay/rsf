@@ -37,13 +37,13 @@ docs/server/NPCS.md § Fresh boot (boot pins). Finished passes: `git log -p -- r
   navigator path, virtual zones), EnvironmentManager.Check (no EnvironmentVolumes in ours), DensitySpawnPopulation.AnyBlockingNpcInRadius
   (BaseNPC2 brains query), ConvarControlled{SpawnPointPopulation.GetSpawnPosOverride/Initialize,
   SpawnPopulationRail.GetSpawnPosOverride/SubFill} (BaseSpawnPoint registry, TrainTrackSpline sidings),
-  RustNavmesh.SamplePosition (rsf-nav, airt's line), TerrainRenderer.get_HasTerrain (renderer
-  backend unknown server-side), PuzzleReset.TryDDrawAIZone (debug draw), PoolableEx; core owner-`-`
+  RustNavmesh.SamplePosition (rsf-nav, airt's line), PuzzleReset.TryDDrawAIZone (debug draw),
+  PoolableEx.AwakeFromInstantiate (no GameObject pooling); core owner-`-`
   callees (BaseMountable.GetMounted, GameObjectEx, GameManifest, PrefabAttribute, RoomOcclusion*,
   Spawnable.*, BaseEntity.Load/FindBone; for XMasRefill/SantaSleigh/HalloweenDungeon also
   MonumentInfo.IsPowerPlant, Powergrid*, TerrainIgnoreGrid/TerrainCollision, OnParentSpawningEx):
   fix-port-world's.
-- `TODO(exact)` added: 34 (`git log -p --grep=breadth -- crates | grep "^+.*TODO(exact)"`).
+- `TODO(exact)` added: 36 (`git diff <merge-base> -- crates | grep -c "^+.*TODO(exact)"`).
   No `Env` methods (rsf-server only). Queue position: events/spawn owned methods left are the
   inline / not-ported lists above (`task port:queue -- events|spawn`).
 

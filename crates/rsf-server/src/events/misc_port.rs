@@ -75,6 +75,26 @@ pub fn get_ground_info(world: &World, mut start_pos: PVec3, mut range: f32, mask
     (false, start_pos, v3(0.0, 1.0, 0.0))
 }
 
+/// `TerrainRendererBackend`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TerrainRendererBackend {
+    Unity,
+    GeoClipmapping,
+    Other,
+}
+
+/// port: TerrainRenderer.get_HasTerrain — `terrain` / `geo_clip_terrain`: those objects are set.
+#[crate::probe::hit]
+pub fn terrain_renderer_has_terrain(backend: TerrainRendererBackend, terrain: bool, geo_clip_terrain: bool) -> bool {
+    if backend != TerrainRendererBackend::Unity || !terrain {
+        if backend == TerrainRendererBackend::GeoClipmapping {
+            return geo_clip_terrain;
+        }
+        return false;
+    }
+    true
+}
+
 /// port: HitInfo.get_InitiatorPlayer — `Initiator.ToPlayer()`.
 #[crate::probe::hit]
 pub fn initiator_player(world: &World, info: &HitInfo) -> Option<Entity> {

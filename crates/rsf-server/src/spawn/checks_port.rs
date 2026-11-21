@@ -33,14 +33,20 @@ pub fn check_bounds(world: &World, prefab: Option<u32>, pos: PVec3, rot: Quat, s
     check_bounds_mask(world, prefab, pos, rot, s, mask)
 }
 
-/// port: SpawnHandler.Spawn(Prefab`1,Vector3,Quaternion) — bounds-checked at scale one, then
+/// port: SpawnHandler.Spawn(Prefab,Vector3,Quaternion) — bounds-checked at scale one, then
 /// `Prefab.SpawnEntity` + `Spawn`.
 #[crate::probe::hit]
 pub fn spawn(world: &mut World, prefab: u32, pos: PVec3, rot: Quat) -> Option<Entity> {
     if !check_bounds(world, Some(prefab), pos, rot, v3(1.0, 1.0, 1.0)) {
         return None;
     }
-    // TODO(exact): Prefab.SpawnEntity(pos, rot, active: true) then BaseEntity.Spawn; ours spawns in one call
+    prefab_spawn_entity(world, prefab, pos, rot, true)
+}
+
+/// port: Prefab.SpawnEntity — `Manager.CreateEntity(Name, pos, rot, active)`.
+#[crate::probe::hit]
+pub fn prefab_spawn_entity(world: &mut World, prefab: u32, pos: PVec3, rot: Quat, _active: bool) -> Option<Entity> {
+    // TODO(exact): CreateEntity without Spawn (ours spawns in one call); `active` false not modelled
     crate::entity::spawn::create_entity_rotated(world, prefab, crate::math::Vec3::new(pos.x, pos.y, pos.z), rot)
 }
 
