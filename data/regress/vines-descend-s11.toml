@@ -24,7 +24,7 @@ console = false
 "window.sav" = "135d4e38e91a3d10eac489c881c9b71bbaafcb032428086c2c6fcc7e5a59f253"
 
 [expect]
-max_differ = 26
+max_differ = 25
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -125,6 +125,7 @@ absent = [
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc moveitem extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: -",
@@ -149,7 +150,6 @@ causes = [
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: -",
-    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
     "rpc server_requesttrees missing destroy fuel_storage @ tree_manager: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: RPC # rejected: MaxDistance(#)",
 ]
