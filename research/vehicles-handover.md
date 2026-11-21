@@ -203,15 +203,39 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     order; senders map 1:1 at +78 (ours' scenario ids are 78 lower; boot ids already 3 lower: ours'
     detfill boots fresh, vanilla loads the save, so the boot boat's PostServerLoad CheckInvalidBoat
     has no ours row). Regress 10 vehicle entries: 10 pass (samdip2 1/25).
-  - samdip residual explained, no subscription difference: vanilla's bot does get the rocket
-    destroys/explosion/setjustattacked after rpc_wantsdismount (tap 504.569, +1.500 s after the RPC
-    at 503.069); ours' at +1.498 s. The action's response window is `align::WINDOW` 1.5 s and it is
-    the last action, so ours' lands inside and vanilla's 2 ms past. Fire +1.462 vs +1.490, flight
-    38 ms vs 8 ms (same fixed step). Found with report.json per-action keys + tap.jsonl/ours.jsonl
-    filtered to the bot conn (keys carry no times: a `replay` subcommand listing both sides' messages
-    per action with times would have saved the hand filter). Not fitted.
-  - Balloon bounds swap needs truth: components.json has the prefab `bounds` only, no
-    collapsedBounds/raisedBounds (tools/truth change + stage + install).
+  - Coordinator rework (same branch): the four invalid Vector-Skip trailers (9f997764, 1d323d42)
+    stay in history (no amend); the vectors now exist: `data/vector-probes/server/vehicle-timers.toml`,
+    capture `out/veh61/vvt5` (tap-bin master 48396cc2). OnDied/EnterCorpseState/GetZeroInWorldAngles/
+    TurretAngleToWorldAngle pass (OnDied vvt5#4 known V4); DismountAllPlayers see Open below.
+    Needed: `_flipPitch` and `repair.enabled` fields, the bench skipping PostServerLoad
+    (`LoadAwake`: a dying boat was made Broken before OnDied), the scenario's rowboat moved off a
+    World rock (ours' SeatClippedWorld dismounted at f66, vanilla's boat slid off and kept the rider).
+  - `+rsf.save` A/B (ours `out/veh61/vt62f` vs vvt5): every family row equal on due and order;
+    senders +2 everywhere. `replay spawndiff`: the 2 start at boot, f-1 id 3549 burlap.gloves
+    (PlayerInventoryProperties.GiveToPlayer) that ours takes at 3706 — boot fill, not vehicles.
+  - samdip: `body_pins::next_fixed_step` used the packets' clock (`frames::vanilla_now`, ~21.9 ms
+    off Time.time in samdip2) for the fixed grid; now SimTime. samdip2 1/25 → 0/25, 0 causes;
+    vehicles-samdip removed (samdip2 replaces it). `replay actions` (REPLAY.md § Actions) on
+    `out/veh61/reg62h-samdip2`: hits land within ±4 ms (one ~3.9 ms server frame) of vanilla's
+    except 4 that land one fixed step (56-62 ms) late. Those follow ours' launches being 15-30 ms
+    late (`tube_launch`), the lag growing over a volley (+3.5, +7.3, +8.8, +10.5 ms); a launch that
+    misses vanilla's step hits a step later. Not the WeaponTick reschedule: porting DoTick's
+    `reschedule` into `sam::schedule::update` changed nothing (byte-identical `replay actions`), reverted.
+    Next: trace WeaponTick's dues and `lockOnTime` per volley on both sides.
+  - Balloon bounds: truth already has `collapsedBounds`/`raisedBounds` in entities.json (the old
+    line here was wrong).
+  - Open, DismountAllPlayers vectors (vvt5 #6, #7): #6 is the PT boat mid-Kill (the probe writes
+    no save or prefabID for a dying entity). #7 (the rowboat) skips on `parentBone` of the world
+    RHIB scientists' guns: an NPC's restored held entity keeps its parent only in `Restored`, which
+    the `parentBone` field (watch/entity.rs) does not read. With that read added locally #7 runs and
+    fails on the rider: modelState.flags vanilla 4 ours 516 and the dismount point, vanilla
+    (-120.395, 0.264, -250.122) vs ours (-120.055, 0.400, -248.975); next is `dismount_pos` on a
+    Broken boat. The flags are `save_player::update_model_state` not porting UpdateModelState's
+    `ms.mounted = isMounted`. That port fixes #7's flags but fails 25 other vectors
+    (gf31-position-tick ×14, SamSite.WeaponTick ×11: vanilla 516, ours 4) whose riders the bench
+    does not seat (V4: HandleMountedOnLoad), so it waits for V4. The `Restored` read also turns
+    cap-cargo-crane#8503/#8516 (HarborCraneContainerPickup.CheckMoveQueue) from skip to an
+    unexplained fail. Neither change is committed.
 - vehicles61 (2026-11-21; branch fix-vehicles61, on fix-vehicles60):
   - SAM scan sleep (23385fa0): VehicleSleepTap also writes `state:"scan"` rows from a
     PlayerHelicopter.IsValidSAMTarget prefix (tt = Time.time); `track_pins::tapped_sleeping` takes the
