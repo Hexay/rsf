@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Pre-push check for a fix branch, run once from the worktree root after `git merge origin/master`:
+# commit trailers, then ONE build-lock job (clippy --all-targets + no-default-features test check on the
+# touched packages and their in-workspace dependents, porttags build), then `porttags lint` and `pins`.
+# usage: tools/prepush.sh [--all|--dry]    --all = the full fixgate package set; --dry = print the set, stop
+#        tools/prepush.sh --trailers BASE TIP   trailer check only (merge-batch preflight uses this)
+set -uo pipefail
+root=$(git rev-parse --show-toplevel) || exit 2
+
+# Each line of a commit body that names a trailer key must parse the way merge-wave.sh / porttags read it.
+check_trailers() {
+  local range=$1 bad=0 n
+  n=$(git -C "$root" log --format=%B "$range" | grep -cE '^(Claude-Session|Co-Authored-By):')
+  [ "$n" = 0 ] || { echo "trailers FAIL: $n Claude-Session/Co-Authored-By line(s)"; bad=1; }
+  while IFS= read -r l; do
+    case $l in
+      Regress-Accept:*) [[ $l =~ ^Regress-Accept:\ [^:[:space:]]+:\ .+ ]] ;;
+      Vector-Skip:*|Pin-Add:*) [[ $l =~ ^[A-Za-z-]+:\ [A-Za-z0-9_\`\<\>,.+]+\.[A-Za-z0-9_\`\<\>+]+:\ .+ ]] ;;
+      *) true ;;
+    esac || { echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'): ${l:0:120}"; bad=1; }
+  done < <(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Vector-Skip|Pin-Add):')
+  [ $bad = 0 ] && echo "trailers ok"
+  return $bad
+}
+
+if [ "${1:-}" = --trailers ]; then check_trailers "$2..$3"; exit; fi
+
+all=0; dry=0; [ "${1:-}" = --all ] && all=1; [ "${1:-}" = --dry ] && dry=1
+cd "$root" || exit 2
+git fetch -q origin master
+git merge-base --is-ancestor origin/master HEAD || echo "warning: origin/master is not merged into HEAD"
+check_trailers origin/master..HEAD || exit 1
+
+# The fixgate set (tools/fixgate.sh) plus rsf-vectors: what main's gate builds.
+gate="rsf-server replay rsf-physics porttags rsf-ai rsf-npc rsf-nav rsf-vehicle rsf-plugins rsf-deploy rsf-farm rsf-io rsf-vectors"
+meta=$(cargo metadata --no-deps --format-version 1) || exit 2
+dirs=$(jq -r --arg r "$root/" '.packages[] | (.manifest_path|sub("/Cargo.toml$";"")|ltrimstr($r)) + " " + .name' <<<"$meta")
+deps=$(jq -r '.packages[] | .name + " " + ([.dependencies[]|select(.path!=null)|.name]|join(" "))' <<<"$meta")
+if [ $all = 1 ]; then
+  pk=$gate
+else
+  touched=$(git diff --name-only origin/master...HEAD | while read -r f; do
+    while read -r d n; do [[ $f == "$d"/* ]] && echo "$n"; done <<<"$dirs"; done | sort -u)
+  # Close over reverse dependencies inside the gate set: a changed API breaks its dependents.
+  pk=$touched
+  while :; do
+    more=$(while read -r n rest; do
+      [[ " $gate " == *" $n "* && " $pk " != *" $n "* ]] || continue
+      for d in $rest; do [[ " $pk " == *" $d "* ]] && { echo "$n"; break; }; done
+    done <<<"$deps")
+    [ -z "$more" ] && break
+    pk=$(printf '%s\n' $pk $more | sort -u)
+  done
+  pk=$(for n in $pk; do [[ " $gate " == *" $n "* ]] && echo "$n"; done)
+fi
+log=out/prepush-$(basename "$root"); mkdir -p "$log"
+flags=$(for n in $pk; do printf -- '-p %s ' "$n"; done)
+echo "packages: ${pk:-none}" | tr '\n' ' '; echo
+[ $dry = 1 ] && exit 0
+if [ -n "$pk" ]; then
+  # One lock acquisition for the whole compile (brief § Locks); a bash -c job stays on a local slot.
+  tools/locked.sh build nice -n 10 bash -c "
+    cargo clippy -q -j 4 --profile sim $flags --all-targets -- -D warnings > $log/clippy.txt 2>&1 || exit 11
+    cargo check -q -j 4 --profile sim --no-default-features $flags --tests > $log/check-tests.txt 2>&1 || exit 12
+    cargo build -q -j 4 --profile sim -p porttags > $log/porttags-build.txt 2>&1 || exit 13"
+  rc=$?
+  case $rc in
+    0) echo "clippy + test check ok" ;;
+    11) grep -E '^(error|warning)' -A 3 "$log/clippy.txt" | head -n 20; echo "clippy FAIL ($log/clippy.txt)"; exit 1 ;;
+    12) grep -E '^error' -A 3 "$log/check-tests.txt" | head -n 20; echo "test check FAIL ($log/check-tests.txt)"; exit 1 ;;
+    *) tail -n 5 "$log/porttags-build.txt" 2>/dev/null; echo "build FAIL rc=$rc"; exit 1 ;;
+  esac
+else
+  tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p porttags > "$log/porttags-build.txt" 2>&1 \
+    || { tail -n 5 "$log/porttags-build.txt"; echo "porttags build FAIL"; exit 1; }
+fi
+pt=${CARGO_TARGET_DIR:-target}/sim/porttags
+"$pt" lint > "$log/lint.txt" 2>&1 || { tail -n 8 "$log/lint.txt"; echo "porttags lint FAIL"; exit 1; }
+"$pt" pins > "$log/pins.txt" 2>&1 || { tail -n 8 "$log/pins.txt"; echo "porttags pins FAIL"; exit 1; }
+echo "porttags lint + pins ok"
+echo "prepush PASS"
