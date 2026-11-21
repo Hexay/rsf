@@ -4,8 +4,10 @@
 //! Random, entity facts, senses and attack queries through [`host::Host`]. Checked against
 //! trace-oracle vectors (docs/server/AI.md § Gen1 NPC brains).
 
+pub mod ai_point;
 pub mod agent_host;
 pub mod base_states;
+pub mod brain_grid;
 pub mod brain;
 pub mod design;
 pub mod draws;
@@ -27,6 +29,7 @@ pub mod sense_memory;
 pub mod sense_query;
 pub mod senses;
 mod scientist_move;
+pub mod think;
 pub mod thrown;
 pub mod vector;
 pub mod weapons;
