@@ -53,11 +53,13 @@ fn do_check(cx: &Cx, s: &Socket, mods: &[SocketModDef], i: usize, place: &mut Pl
             is_in_terrain(cx, at(m, place)) == *wants_in_terrain
                 || fail(cx, m, errors::NOT_IN_TERRAIN)
         }
-        ModKind::Grouping => mods
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| c.grouping == Some(i))
-            .any(|(j, _)| do_check(cx, s, mods, j, place)),
+        // CheckSocketMods takes the grouping's own (usually empty) message, not the child's.
+        ModKind::Grouping => {
+            let mut kids = mods.iter().enumerate().filter(|(_, c)| c.grouping == Some(i)).peekable();
+            kids.peek().is_none()
+                || kids.any(|(j, _)| do_check(cx, s, mods, j, place))
+                || fail(cx, m, ("", ""))
+        }
         ModKind::AngleCheck {
             world_normal,
             within_degrees,
