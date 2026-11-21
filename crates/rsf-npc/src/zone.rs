@@ -41,29 +41,7 @@ pub trait ZoneHost: Draws {
     fn is_player(&mut self, id: u64) -> bool;
     fn is_human_npc(&mut self, id: u64) -> bool;
     /// `HumanNPC.CanSeeTarget(target, fromOffset)`.
-    fn can_see_target(&mut self, npc: u64, target: u64, from_offset: V3) -> bool {
-        crate::human::can_see_target(self, npc, target, from_offset)
-    }
-    /// `HumanNPC.AdditionalLosBlockingLayer`.
-    fn additional_los_blocking_layer(&mut self, _npc: u64) -> i32 {
-        unimplemented!("AdditionalLosBlockingLayer: not wired")
-    }
-    /// `BasePlayer.IsPlayerVisibleToUs(player, fromOffset, mask)` asked by `npc`.
-    fn is_player_visible_to_us(&mut self, _npc: u64, _player: u64, _from_offset: V3, _mask: i32) -> bool {
-        unimplemented!("IsPlayerVisibleToUs: not wired")
-    }
-    /// `Physics.Raycast(origin, dir, out hit, maxDistance, mask)`: `hit.point`.
-    fn raycast(&mut self, _origin: V3, _dir: V3, _max_distance: f32, _mask: i32) -> Option<V3> {
-        unimplemented!("Physics.Raycast: not wired")
-    }
-    /// `transform.position = pos` of an AIPoint.
-    fn set_point_position(&mut self, _point: u64, _pos: V3) {
-        unimplemented!("AIPoint position: not wired")
-    }
-    /// `transform.localPosition = (local.x, y, local.z)` of an AIPoint; its new world position.
-    fn set_point_local_y(&mut self, _point: u64, _y: f32) -> V3 {
-        unimplemented!("AIPoint localPosition: not wired")
-    }
+    fn can_see_target(&mut self, npc: u64, target: u64, from_offset: V3) -> bool;
     /// `Physics.Linecast(a, b, mask, QueryTriggerInteraction.Ignore)`.
     fn linecast(&mut self, a: V3, b: V3, mask: i32) -> bool;
     /// `WaterSystem.OceanLevel`.
