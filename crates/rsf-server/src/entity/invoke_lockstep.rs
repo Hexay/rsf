@@ -32,6 +32,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::KillMessage => Some(kill::KILL_MESSAGE),
         Invoke::RemoveCorpse => Some(REMOVE_CORPSE),
         Invoke::DropRemoveMe => Some(DROP_REMOVE_ME),
+        Invoke::Event(t) => crate::events::lockstep::method(t),
         Invoke::StopBonusGame => Some(STOP_BONUS_GAME),
         Invoke::RespawnBonus => Some(RESPAWN_BONUS),
         Invoke::Deployable(t) => t.method(),
@@ -46,6 +47,14 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::AttachWeapons => Some(crate::vehicle::mounted_weapon::ATTACH),
         Invoke::MountedWeaponUpdateClient => Some(crate::vehicle::mounted_weapon::UPDATE_CLIENT),
         _ => None,
+    }
+}
+
+/// `InvokeRepeating`'s period for a repeating handled kind, else -1 (ours' clock re-arms those).
+fn repeat(kind: Invoke) -> f32 {
+    match kind {
+        Invoke::Event(t) => crate::events::lockstep::repeat(t),
+        _ => -1.0,
     }
 }
 
@@ -78,7 +87,7 @@ pub fn on_handler(world: &World) -> bool {
 pub fn invoke(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
     match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {
         Some(m) if kind.keeps_first() && invoke_handler::is_invoking(world, e, m) => {}
-        Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, -1.0, 0.0),
+        Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, repeat(kind), 0.0),
         None => invoke::schedule(world, e, kind, delay),
     }
 }
@@ -156,7 +165,7 @@ pub fn take_start_rows(world: &mut World) -> Vec<Row> {
         } else {
             invoke::cancel(world, e, kind);
         }
-        let a = InvokeAction { key: Key { sender: e, method }, id, initial: at - now, repeat: -1.0, random: 0.0 };
+        let a = InvokeAction { key: Key { sender: e, method }, id, initial: at - now, repeat: repeat(kind), random: 0.0 };
         rows.extend(boot_queue::row(world, a));
     }
     rows

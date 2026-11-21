@@ -595,6 +595,43 @@ Docs:
     - boats' RegisterRHIBs/LoadMode (BoatAI AILoadMode, needs a capture)
     - the entrance portal's DoServerDestroy clear
     - fog, foodTollPaid and Physics.SetBounds: no state in ours
+- fix-events4 (base fix-events3 90bfb7b1):
+  - Map markers (`deep_sea_markers.rs`): DeepSeaIsland.ServerInit (new) and the city's spawn
+    their MapMarker; an island's `_islandType` sync var from its Variant (PackedSyncVar ~33 ms,
+    vanilla ~28). children.json marker defs under the roots are skipped (they doubled them).
+    Vanilla tap ckpt-hunt-r2: 7 markers, group 0, as ours.
+  - BoatAI LoadMode (`spawn_group/boat_ai/load.rs`): GroupId/BoatID/LoadModeSync sync vars
+    (16 bytes) set as vanilla's weaver setters; BoatAI.PostServerLoad after DeepSeaManager's:
+    LoadAi sets up again, KillAi / KillBoat kill. Probe Fields: `load_fields.rs`.
+  - RHIB.AdminKillNoLoot(killMountedNPCs) (`vehicle/loot.rs`): KillBoat (false) and the oil rig
+    OnPuzzleReset (true; was a plain Kill that dropped the storage's loot). Vectors: deepsea-load
+    (false), new scenario oilrig-boat-reset (true, the rig's second reset).
+  - `replay sav near` prints `sync=<hex>`.
+  - Open:
+    - the islands' type order is shifted by one placement (content order, pre-existing).
+    - ServerInit vectors skip on the room-occlusion / powergrid statics: vanilla never calls
+      RoomOcclusionManager.Initialize; PortalStateVersion counts Door Open flips (Door.cs:1635).
+      Porting it needs a new resource (query order).
+    - life-seconds-s2 #106: own-team `client_receiveteaminfo` missing after
+      doimmediatedemolish (teams owner).
+    - Next: events/ and spawn_group/ `Event(...)` timers onto invoke_lockstep (det A/B per family).
+- fix-events5 (base fix-events4 3b4211e6; supply family on invoke_lockstep):
+  - `events/lockstep.rs`: Timer → vanilla method/repeat. On the handler: SupplyDrop.MakeLootable,
+    SupplyDrop.CheckNightLight (repeating), SupplySignal.FinishUp, SmokeGrenade.FinishUp, and the new
+    SmokeGrenade.CheckForWater (InvokeRepeating 1,1; wet = water_factor >= 0.5). Repeats self-re-arm only
+    off-handler.
+  - Det A/B, scenario supply-timers (vanilla out/ev1/cap-supply-timers): all 9 invoke adds match on
+    method and due, in order. Vectors `server/supply-timers`: 9 pass, 2 skip (ServerInit on the
+    PowergridManager static).
+  - Fix: Explosive.ServerInit kept no flags for a loaded explosive (a lit grenade lost On/Open); EntityFlags
+    now seeded from base flags. Prefab constants are held Fields (`explosive/vector_fields.rs`).
+  - Open:
+    - Net-id gap with own pins (vanilla out/ev1/vsup2, ours out/ev1/sup4, pins out/ev1/pins-vsup2.json):
+      2 at boot, 47 at f32. At f32 vanilla has 11 tunnel dwellers and 7 scarecrow_dungeon, ours 8 and 5. Tunnel
+      station group 85, DwellingSpawner 57 and minetunnels 96-104 log "wanted" and then never sample. The navmesh
+      is ruled out (out/ev1/sup5). Routed to npc55.
+    - vehicles47: ours places the tunnel workcarts at boot, vanilla at about 64 s (rf-veh16 train-kill f16).
+    - Next: the power-grid / room-occlusion statics, then heli, hunt, PuzzleRespawn/excavator timers.
 
 ## World checks
 

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 129
+max_differ = 128
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -302,6 +302,7 @@ absent = [
     "rpc server_playnote missing destroy pistol_revolver.entity @ drumkit.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc sv_requestfile missing destroy @ flare.weapon: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy siegetower.drawbridge_01 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -394,7 +395,6 @@ causes = [
     "rpc server_createclan missing destroy @ clan_manager: MoveItem: no container #",
     "rpc server_getclan extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_getleaderboard missing rpc client_clearteam @ clan_manager: Signage.UnLockSign: CanUnlockSign",
-    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
     "rpc server_requesttrees missing destroy @ tree_manager: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",

@@ -1,5 +1,56 @@
 # Electricity handover (fix-io31)
 
+## NEXT for the io line: generator reconnect leaves the consumer unpowered (2026-11-21, open)
+
+- Repro (ours, host harness): in `tests/server/tests/io_command_block.rs` (fix-io38), replace the
+  disconnect/reconnect step with: `entity::kill::kill(generator)`, advance 0.5 s, spawn a new GEN +
+  `lifecycle::server_init`, `rsf_io::conn::connect_to(io, new_g, block, 0, 0)`, advance 0.5 s. The
+  block's input shows `connected: Some(new_g)` but `Device(CommandBlock { current_power: 0 })`, so
+  the edge never runs. The same flow with a fresh generator *before* any kill works (io_wire.rs), and
+  `conn::disconnect` + `connect_to` on the live generator works.
+- Suspects: the killed generator's teardown leaves the consumer's input/queue state stale (a
+  pending 0 from the kill landing after the new power, or `connect_to` not marking the new source
+  dirty when the consumer already saw a kill); compare `io::spawn::on_kill` → rsf-io shutdown with
+  vanilla `IOEntity.DoServerDestroy`/`ClearConnections` and the wire tool's `MarkDirtyForceUpdateOutputs`.
+- Vanilla plan: a scenario (e.g. data/scenarios/io-reconnect.txt): spawn `g`, a light `l` (or a
+  command block), `rsf.wire g 0 l 0`; at f100 `rsf.call g Kill`; f140 spawn `g2`, `rsf.wire g2 0 l 0`;
+  `rsf.dumpio` at f120 and f200, and probe `IOEntity.UpdateFromInput`/`UpdateHasPower`/
+  `IOStateChanged` (io-devices2.toml shape) for vectors. If vanilla lights `l`, port the difference
+  (rsf.wire's path vs our `connect_to`: check which calls MarkDirtyForceUpdateOutputs).
+
+## io13 (branch fix-io39, worktree rf-io6), 2026-11-21
+
+- Mono number parsing ported: `rsf_vectors::cs_parse` (mscorlib `Number.ParseNumber`, the lossy
+  18-digit `NumberToDouble`, `NumberBufferToDecimal`, `DecCalc.VarR8FromDec`), invariant culture.
+  `Args::float` (GetFloat = `float.TryParse`), new `Args::vector3` (GetVector3), `to_float` /
+  `to_int` / `to_vector3` (Facepunch ToFloat/ToInt/ToVector3 = `decimal.TryParse`) and convar
+  sets use it. Evidence: 78 vanilla rows (`data/scenarios/cs-parse.txt` with the tap's
+  `rsf.parse`, `ScenarioParse.cs`) in `cs_parse/vanilla.txt`, all bit-exact; gatherfarm30's
+  teleportpos garbage case (`ÿþÀ` / U+FFFD) is a test (origin).
+- Gotchas the rows pin: ToFloat has no exponent ("1e3" fails → default), keeps "-0.0" as -0 but
+  "-0" as +0, takes a trailing sign ("5-" = -5); GetFloat takes exponents, Infinity/NaN, refuses
+  trailing signs, overflow fails (default), "-0.0" is +0.
+- Not done: `Args::int`/`uint64` still use Rust `parse` (vanilla `int.TryParse`, Integer style:
+  surrounding white space, leading sign).
+
+## io13 (branch fix-io38, worktree rf-io6), 2026-11-21
+
+- CommandBlock ported (host `io/command_block.rs`): Load/Save, RPC_SetCommand,
+  SERVER_RequestOpenPanel, and the rising-edge run (rsf-io `cable::command_io_state_changed`
+  asks; `console::run_printed` with `Source::CommandBlock`: admin, RconOnly refused, prints the
+  reply or `Command '<line>' not found`, as vanilla). `use_player` runs as the last player's
+  connection. Vectors: `data/scenarios/command-block{,-load}.txt` → `data/vectors/server/command-block{,-load}`
+  (probes `data/vector-probes/server/command-block.toml`); Load/Save skip on signature (Vector-Skip).
+  Host test `tests/io_command_block.rs`. Tap: `rsf.rpcstr <tag> <player> <Method> <text>`
+  (`ScenarioRpc.cs`) calls a string-payload RPC.
+- Fix: `BasePlayer.ShowToast` is `SendConsoleCommand` (no bot `BotCommand`): toasts no longer set
+  a bot's IsDeveloper/IsAdmin (`entity::rpc::send_console_command`).
+- IndustrialConveyor SetSwitch/IOStateChanged/GetPassthroughAmount vectors (`data/vectors/io-conveyor`,
+  `data/scenarios/io-conveyor.txt`): set_switch's Reserved9/10 clear confirmed. The conveyor invoke
+  names are now vanilla's bare `ScheduleMove`/`Unbusy` (census key unchanged via `tick::method`).
+- Open: in the host harness a generator spawned and `connect_to`'d after another's kill left the
+  consumer at 0 (disconnect/reconnect works). Not chased; the real wire path is the RPC.
+
 ## io13 (branch fix-io34, worktree rf-io6), 2026-11-21
 
 - RespawnableLootFridge ported. Server side in `loot/fridge.rs`: the cycle, the countdown as a

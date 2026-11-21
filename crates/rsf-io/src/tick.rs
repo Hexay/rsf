@@ -85,7 +85,7 @@ pub fn method(name: &str) -> &'static str {
         crate::tesla::DISCHARGE => crate::tesla::DISCHARGE,
         crate::purifier::CHECK_COOL_DOWN => crate::purifier::CHECK_COOL_DOWN_METHOD,
         crate::crafter::CHECK_CRAFT => crate::crafter::CHECK_CRAFT,
-        crate::conveyor::SCHEDULE_MOVE => crate::conveyor::SCHEDULE_MOVE,
+        crate::conveyor::SCHEDULE_MOVE => "IndustrialConveyor.ScheduleMove",
         crate::hopper::QUEUE_SCAN => crate::hopper::QUEUE_SCAN_METHOD,
         crate::oil::UPDATE_OIL_WARM_UP_FLAG => "WaterCatcher.UpdateOilWarmUpFlag",
         crate::oil::CLEAR_WATER_MOVED_FLAG => "WaterCatcher.ClearWaterMovedFlag",

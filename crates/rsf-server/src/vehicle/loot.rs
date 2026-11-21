@@ -182,6 +182,37 @@ pub fn drop_storage_unit(world: &mut World, vehicle: Entity) {
     }
 }
 
+/// port: RHIB.AdminKillNoLoot — the storage's `dropsLoot` off: ours' drop of an undroppable
+/// container only discards its inventory, so that goes first; `killMountedNPCs` AdminKills each
+/// seat's HumanNPC (mount point order = seat net id order); then `AdminKill` (`Kill(Gib)`).
+#[crate::probe::port(this = boat, vector = admin_kill_no_loot_vector)]
+pub fn admin_kill_no_loot(world: &mut World, boat: Entity, kill_mounted_npcs: bool) {
+    use rsf_net::DestroyMode;
+    let info = world.get::<Networkable>(boat).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).cloned();
+    if let Some(s) = info.and_then(|i| child_storage(world, &i, boat, "storageUnitPrefab")) {
+        world.entity_mut(s).remove::<crate::loot::LootInventory>();
+    }
+    if kill_mounted_npcs {
+        for seat in super::seats::seats_of(world, boat) {
+            let npc = super::mount::mounted_on(world, seat).filter(|&p| crate::deployable::ctx::is(world, p, "HumanNPC"));
+            if let Some(p) = npc {
+                crate::entity::kill::kill_mode(world, p, DestroyMode::GIB);
+            }
+        }
+    }
+    crate::entity::kill::kill_mode(world, boat, DestroyMode::GIB);
+}
+
+fn admin_kill_no_loot_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
+    use crate::vector::{Cx, FromProbe};
+    let (boat, kill) = {
+        let mut cx = Cx::new(world, v);
+        (Entity::from_probe(&mut cx, "this")?, bool::from_probe(&mut cx, "killMountedNPCs")?)
+    };
+    admin_kill_no_loot(world, boat, kill);
+    Ok(None)
+}
+
 /// The vehicle's child spawned from `field`'s prefab (`fuelStorageInstance` and the like).
 pub(super) fn child_storage(world: &mut World, info: &PrefabInfo, vehicle: Entity, field: &str) -> Option<Entity> {
     child_storage_of(world, storage_prefab(info, field)?, vehicle)

@@ -119,6 +119,26 @@ pub fn parent_from(index: Option<&NetIndex>, (child, parented, restored): bevy_e
 /// Held entities (`entity::held`), Limbo entities and world items stuck to something
 /// (`DroppedItem.OnParentRemoved` drops them) are left to their own paths.
 pub fn link_restored(world: &mut World) {
+    for (e, p) in unlinked_restored(world) {
+        world.entity_mut(e).insert(SpawnedBy(p));
+    }
+}
+
+/// [`link_restored`] for `root`'s saved subtree only, ahead of the boot's pass: a PostServerLoad
+/// that kills `root` (BoatAI's KillBoat) takes its saved children with it.
+pub fn link_restored_under(world: &mut World, root: Entity) {
+    let links = unlinked_restored(world);
+    let mut under = vec![root];
+    while let Some(p) = under.pop() {
+        for &(e, _) in links.iter().filter(|l| l.1 == p) {
+            world.entity_mut(e).insert(SpawnedBy(p));
+            under.push(e);
+        }
+    }
+}
+
+/// Saved children not yet linked, with their loaded parent.
+fn unlinked_restored(world: &mut World) -> Vec<(Entity, Entity)> {
     let links: Vec<(Entity, u64)> = world
         .query_filtered::<(Entity, &Restored), (Without<LimitNetworking>, Without<WorldItem>, Without<SpawnedBy>)>()
         .iter(world)
@@ -126,9 +146,6 @@ pub fn link_restored(world: &mut World) {
         .filter_map(|(e, r)| Some((e, r.0.parent.as_deref()?.uid.0)))
         .filter(|&(_, p)| p != 0)
         .collect();
-    for (e, parent) in links {
-        if let Some(&p) = world.resource::<NetIndex>().0.get(&NetId(parent)) {
-            world.entity_mut(e).insert(SpawnedBy(p));
-        }
-    }
+    let index = &world.resource::<NetIndex>().0;
+    links.into_iter().filter_map(|(e, parent)| Some((e, *index.get(&NetId(parent))?))).collect()
 }

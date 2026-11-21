@@ -23,7 +23,7 @@ console = false
 "window.sav" = "e9393a14add8b683e013598d21c72eb8e06c49a514be9341df9bb7bac81f9a49"
 
 [expect]
-max_differ = 17
+max_differ = 16
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 345
@@ -85,6 +85,7 @@ absent = [
     "rpc rpc_openloot missing destroy @ ptboat_turret_front: -",
     "rpc rpc_openloot missing rpc updateditemcontainer @ small_fuel_generator.deployed: DoDemolish rejected: CanDemolish",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
+    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
 ]
 causes = [
     "ConsoleCommand missing destroy smallcandleset @ -: -",
@@ -103,7 +104,6 @@ causes = [
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
-    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
 ]
 accepted = [
     "ballsweep gun aim now exact: residual aimDir ulps spread over more probe fields while actions improve (differ 63->41, 29 causes gone) — let through: probes≠ 1893>1755",

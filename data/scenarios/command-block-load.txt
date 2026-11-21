@@ -1,0 +1,5 @@
+# Boots command-block.txt's det-end.sav (SAVE=…, beside the m2 .map): CommandBlock.Load(fromDisk)
+# of cb (command cleared, last player pa) and cb2 (the RconOnly command), then the disk Save.
+# Copy out/io13/vec-cb/det-end.sav beside proceduralmap.1000.12345.289.map. FRAMES=64.
+1 env.time 12
+1 ai.think false
