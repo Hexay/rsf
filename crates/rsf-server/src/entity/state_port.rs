@@ -136,6 +136,15 @@ pub fn has_parent_boat(world: &World, e: Entity) -> Option<Entity> {
     None
 }
 
+/// port: BaseEntity.IsVisibleAndCanSee(Vector3,Single) — `guards::is_visible_and_can_see` with a range.
+#[crate::probe::hit]
+pub fn is_visible_and_can_see_within(world: &World, e: Entity, position: PVec3, max_distance: f32) -> bool {
+    use super::guards::{can_see, visible_from};
+    [super::bounds::center_point(world, e), super::bounds::closest_point(world, e, position)]
+        .into_iter()
+        .any(|t| visible_from(world, e, position, t, max_distance) && can_see(world, e, t, position))
+}
+
 /// port: BaseEntity.PostMapEntitySpawn — empty on BaseEntity.
 #[crate::probe::hit]
 pub fn post_map_entity_spawn(_world: &mut World, _e: Entity) {}
