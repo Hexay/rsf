@@ -1,0 +1,19 @@
+# SAM vs a grounded minicopter (PlayerHelicopter.IsValidSAMTarget: !IsSleeping && !isKinematic). A static
+# SAM (sam_static: no power or ammo) at (-85, 10) in a dip; both helis ~6 m above its base on flat ground
+# 30 m off, in sight: TargetScan skips a target whose CenterPoint is below the SAM's eye, so a heli level
+# with the SAM is never checked. ha: parked, never mounted. hb: fuelled, pl1 mounted at 64, idle (no
+# keys) until 600, then FORWARD (TryStartEngine, then MovementUpdate's AddForce: an awake target).
+# Capture: research/vehicles-handover.md § Probe recipe with PROBES=data/probes-sam-heli.toml, FRAMES=930.
+1 ai.think false
+32 rsf.spawn sm assets/prefabs/npc/sam_site_turret/sam_static.prefab -85 10
+32 rsf.spawn ha assets/content/vehicles/minicopter/minicopter.entity.prefab -73.5 -17.7 0
+32 rsf.spawn hb assets/content/vehicles/minicopter/minicopter.entity.prefab -63.8 -11.2 0
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -67 -11.2
+40 rsf.fuel hb 100
+64 rsf.call hb AttemptMount pl1 False
+70-599/1 rsf.input pl1 -
+100 rsf.dumpveh
+590 rsf.dumpveh
+600-900/1 rsf.input pl1 FORWARD
+700 rsf.dumpveh
+900 rsf.dumpveh
