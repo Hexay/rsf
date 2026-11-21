@@ -115,6 +115,7 @@ fn run(world: &mut World, cmd: &str) -> String {
         "rsf.end" => {
             let saved = crate::persist::save_now(world);
             tracing::info!("scenario end: saved {saved}");
+            crate::probe::trace::finish(world);
             std::process::exit(i32::from(!saved));
         }
         _ => crate::vehicle::engine::scenario::run(world, &args, find)
@@ -188,7 +189,8 @@ fn set(world: &mut World, tag: &str, field: &str, value: &str) -> String {
                 .or_else(|| crate::io::biofuel::scenario_set(world, e, field, value))
                 .or_else(|| crate::spawn_group::puzzle_scenario::set(world, e, field, value))
                 .or_else(|| crate::events::excavator_signal::scenario_set(world, e, field, value))
-                .or_else(|| crate::deployable::excavator::scenario::set(world, e, field, value));
+                .or_else(|| crate::deployable::excavator::scenario::set(world, e, field, value))
+                .or_else(|| crate::autoturret::scenario::set(world, e, field, value));
             match set.or_else(|| crate::deployable::display::vending_scenario::set(world, e, field, value, other)) {
                 Some(true) => {}
                 Some(false) => return bad(),
@@ -286,6 +288,7 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
                 || crate::events::ch47::scenario_call(world, e, method, args)
                 || crate::events::bradley::scenario_call(world, e, method, args)
                 || crate::events::f15::scenario_call(world, e, method)
+                || crate::autoturret::scenario::call(world, e, method, args).unwrap_or(false)
                 || crate::vehicle::engine::scenario::call(world, e, method, player, args)
                 || args.first().and_then(|a| rpc_arg::parse(world, a)).is_some_and(|(p, body)| crate::deployable::scenario_rpc(world, e, method, p, &body))
         }

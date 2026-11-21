@@ -256,6 +256,12 @@ swinging trees, oil rig and harbor parts).
   the map (layer 16, y = heightmap texel (0,0)) after the library statics (`world/margin.rs`);
   the built-in Plane mesh isn't in the bundles, so it is a table read from the install's
   `unity default resources`. Single-sided: rays from below pass, as in Unity.
+- **Built-in meshes.** MeshColliders on Unity's primitives (Cube, Cylinder, …) reference
+  `Library/unity default resources`, outside the bundles; the bake reads that file from the
+  install (`rsf_assets::builtin`, typed Mesh without type trees) and keys each by path id
+  (`walk::Sources::locate_mesh`). Before fix-io41 they were skipped as null meshes, e.g. the
+  reactive target's board (convex Cylinder). 26139947: 24 prefabs gain parts (monuments, mine
+  tunnel exits, oases, `reactivetarget_deployed`). `--no-builtin-meshes` bakes without them.
 - **Unity starting-inside rule.** A ray starting inside a collider, or a sweep starting in overlap,
   does not hit it. The terrain overlaps only where a volume meets its surface (no thickness).
 - **Narrowphase.** Mesh raycasts are the PhysX 4.1 BV4 port (bit-exact; ties on the lower
