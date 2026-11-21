@@ -4,6 +4,7 @@
 //! Status and data: docs/server/PRIVILEGE.md.
 
 pub mod auth_list;
+pub mod cache_port;
 pub mod convars;
 pub mod cupboard;
 pub mod cycle;

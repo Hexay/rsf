@@ -31,6 +31,7 @@ pub mod modular_car;
 pub mod modular_load;
 pub mod modular_preset;
 pub mod mount;
+pub mod mountable_port;
 mod mount_anchor;
 mod mount_sync;
 pub mod mounted_weapon;
