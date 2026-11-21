@@ -125,6 +125,19 @@ Per-pass history (fix-vehicles17 … fix-vehicles62): `git log -p -- research/ve
 - Catapult fireball rest positions ~0.5 m off (impact point a step from vanilla's).
 - Boot-fill tunnel workcarts spawn at boot in ours vs ~64 s in vanilla: events line, not vehicles.
 
+## Horse legs
+
+- `crates/rsf-vehicle/src/legs/`: RidableHorse's `serverLegsAnimator` (FIMSpace LegsAnimator + FimpIK_Limb), unwired.
+  Config from data/legs/ridablehorse.json (truth `legs.json`). `task port:queue -- FIMSpace.FProceduralAnimation.LegsAnimator.{Start,OnEnable,Update,LateUpdate}`
+  is empty (census misses the virtual FimpIK_Limb Update/Init/PreCalibrate; ported by hand).
+- Horse path: 2 legs, StraightDown Linecast from hips height, Detach on miss, `UseGluing` off (Gluing_Update returns at
+  its blend check), `DisableCustomModules` on (LAM_RotationStability never runs), Mecanim null, spine_3 hub `Detailed`.
+- `TODO(exact)` (`grep -rn 'TODO(exact)' crates/rsf-vehicle/src/legs`): every `LegsEnv::u_*` Unity built-in, the
+  root-space matrix (vanilla caches `worldToLocalMatrix`), lossy scale, `SetPositionAndRotation`, unreached gluing/module/
+  non-horse raycast branches.
+- `LegsEnv` (new): `delta_time`, `time`, `unscaled_time`, `linecast`, `sphere_cast`, `body_velocity`, `u_*` leaves.
+- Exact pass: wire into the horse tick (RidableHorse toggles `.enabled`, sets `HipsHeightStepSpeed`), capture vectors.
+
 ## Gotchas
 
 - Never edit the worktree while a gate builds, tests or runs clippy: its stages compile the live tree (a mid-gate edit

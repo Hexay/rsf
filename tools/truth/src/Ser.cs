@@ -28,6 +28,9 @@ namespace Rsf.Truth
         private readonly Type[] _inline;
         private readonly HashSet<object> _path = new HashSet<object>(RefEq.Instance);
 
+        /// <summary>Replaces <see cref="Ref"/> for the objects it answers non-null (e.g. a Transform as a path).</summary>
+        public Func<Object, object> RefHook { get; set; }
+
         public Ser(int maxDepth = 6, int maxList = 512, params Type[] inline)
         {
             _maxDepth = maxDepth;
@@ -95,6 +98,7 @@ namespace Rsf.Truth
                 case AnimationCurve curve: return Curve(curve);
                 case Object uo:
                     if (!Alive(uo)) return null;
+                    if (RefHook?.Invoke(uo) is object hooked) return hooked;
                     if (!Inlined(uo.GetType())) return Ref(uo);
                     break;
             }
