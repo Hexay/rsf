@@ -7,7 +7,7 @@
 # buildbox unreachable, benchmarking or full, nothing built; run standalone, that falls back to
 # `tools/locked.sh build cargo …` with REMOTE_SLOTS=0. -j becomes RBUILD_JOBS (default 4).
 # `cargo test` without --no-run builds there with --no-run and runs the copied test executables here
-# (package dir as cwd, args after `--`, stop at the first failure unless --no-fail-fast, exit 101),
+# (package dir as cwd, the TESTNAME filter then args after `--`, stop at the first failure unless --no-fail-fast, exit 101),
 # so tests read the local out/ (buildbox's out/ subset RBUILD_DATA is only for physx builds). No
 # doctests. RBUILD_COPY=0 skips the copy-back of other commands.
 # Remote checkout: the local path itself when buildbox's /srv/agents/work is writable (baked paths
@@ -39,7 +39,9 @@ wt=$(basename "$top")
 sub=$1
 shift
 case $sub in build | test | check | clippy | doc) ;; *) unavailable "cargo $sub stays local" ;; esac
-args=() targs=() copy=1 no_run= nff= run_here=
+args=() targs=() copy=1 no_run= nff= run_here= filter=()
+# cargo flags taking a separate value: that value is no TESTNAME
+valued=" -p --package --exclude --test --bench --bin --example -F --features --target --target-dir --profile --manifest-path --message-format --color --config -Z "
 while [ $# -gt 0 ]; do
   case $1 in
     -j | --jobs) shift 2; continue ;;
@@ -48,6 +50,8 @@ while [ $# -gt 0 ]; do
     --no-fail-fast) nff=1 ;;
     --) targs=("${@:2}"); break ;;
   esac
+  case $valued in *" $1 "*) args+=("$1" "${2:-}"); shift 2; continue ;; esac
+  [ "$sub" = test ] && [[ $1 != -* ]] && [ ${#filter[@]} = 0 ] && filter=("$1")
   args+=("$1")
   shift
 done
@@ -56,6 +60,8 @@ case $sub/$no_run in check/* | clippy/* | doc/*) copy=0 ;; esac
 if [ "$sub/$no_run" = test/ ]; then
   run_here=1 copy=1
   args+=(--no-run)
+  # the executables run here never see cargo's argv: hand them the TESTNAME too
+  targs=("${filter[@]}" "${targs[@]}")
 elif [ ${#targs[@]} -gt 0 ]; then
   args+=(-- "${targs[@]}")
 fi
