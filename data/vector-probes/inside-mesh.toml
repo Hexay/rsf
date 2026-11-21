@@ -1,0 +1,18 @@
+# AntiHack.IsInsideMesh / TestIsBuildingInsideSomething (data/scenarios/inside-mesh.txt): static
+# fns of the static world and the monuments, no nodes.
+
+[[probe]]
+fn = "AntiHack.TestIsBuildingInsideSomething"
+args = ["deployPos"]
+watch = ["target.ray.origin"]
+statics = ["ConVar.AntiHack.build_inside_check"]
+ret = true
+cap = 200
+# Run: SYSTEM=inside-mesh FRAMES=64 VEC_OUT=data/vectors/server/inside-mesh tools/vectors-run.sh.
+
+[[probe]]
+fn = "AntiHack.IsInsideMesh"
+args = ["pos"]
+statics = ["ConVar.AntiHack.mesh_inside_check_distance", "ConVar.AntiHack.use_legacy_mesh_inside_check"]
+ret = true
+cap = 200
