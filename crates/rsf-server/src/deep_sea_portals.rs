@@ -30,8 +30,26 @@ pub struct Portal {
     pub direction: i32,
 }
 
-/// The manager's `PortalEntranceTransform.position`: the last activated entrance portal.
-#[derive(Component, Debug, Clone, Copy)]
+fn saved_mode(world: &World, e: Entity) -> Option<i32> {
+    world.get::<Restored>(e).and_then(|r| r.0.deep_sea_portal.as_ref().map(|p| p.portal_mode))
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "PortalDirection",
+        read: |w, e| ctx::is(w, e, "DeepSeaPortal").then(|| crate::probe::V::Int(w.get::<Portal>(e).map_or(0, |p| p.direction).into())),
+        set: Some(|w, e, v| {
+            let direction = v.as_i64().and_then(|x| i32::try_from(x).ok()).ok_or_else(|| format!("not an int: {v}"))?;
+            let mode = saved_mode(w, e).ok_or("no saved portal")?;
+            w.entity_mut(e).insert(Portal { mode, direction });
+            Ok(())
+        }),
+    }
+}
+
+/// `DeepSeaManager.PortalEntranceTransform.position`: set by an open entrance portal's
+/// `InitBounds` (its ServerInit, `ActivateEntrancePortal`). TODO: its DoServerDestroy's clear.
+#[derive(Resource, Debug, Clone, Copy)]
 pub struct PortalEntrance(pub Vec3);
 
 #[crate::probe::hit]
@@ -86,10 +104,13 @@ fn portals(world: &mut World) -> Vec<(Entity, Portal)> {
 /// A window's seeded portal (`populate::pin_live`) as `SpawnEntrancePortals` left it: its saved
 /// `portalMode` and, by its side of the origin, its direction (server-side only).
 pub fn adopt(world: &mut World, e: Entity) {
-    let Some(mode) = world.get::<Restored>(e).and_then(|r| r.0.deep_sea_portal.as_ref().map(|p| p.portal_mode)) else { return };
+    let Some(mode) = saved_mode(world, e) else { return };
     let Some(p) = world.get::<crate::entity::Transform>(e).map(|t| t.position) else { return };
     let direction = if p.z.abs() >= p.x.abs() { if p.z >= 0.0 { 1 } else { 3 } } else if p.x >= 0.0 { 2 } else { 4 };
     world.entity_mut(e).insert(Portal { mode, direction });
+    if mode == ENTRANCE && ctx::has(world, e, OPEN) {
+        world.insert_resource(PortalEntrance(p));
+    }
 }
 
 #[crate::probe::hit]
@@ -110,6 +131,7 @@ pub fn activate_entrance_portal(world: &mut World, direction: i32) -> Option<(Ve
     let (e, _) = portals(world).into_iter().find(|(_, p)| p.mode == ENTRANCE && p.direction == direction)?;
     ctx::set(world, e, OPEN, true);
     let pos = world.get::<crate::entity::Transform>(e)?.position;
+    world.insert_resource(PortalEntrance(pos));
     // the prefab's unit bounds scaled by the portal's width
     let width = world.get::<Restored>(e).and_then(|r| r.0.deep_sea_portal.as_ref().map(|p| p.trigger_size.x))?;
     Some((pos, width))

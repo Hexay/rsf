@@ -39,6 +39,12 @@ pub fn begin_frame(world: &mut World) {
     s.next = Some(next);
 }
 
+/// `Time.fixedTime`: the step running now, else the last step this clock reached (0 before one).
+pub fn fixed_time(world: &World) -> f32 {
+    let Some(s) = world.get_resource::<FixedSteps>() else { return 0.0 };
+    s.now.or_else(|| s.next.map(|n| (n - FIXED_DT) as f32)).unwrap_or(0.0)
+}
+
 /// Runs `step` once per fixed step due this frame, `Time.time` reading that step's time.
 pub fn each_step(world: &mut World, mut step: impl FnMut(&mut World, f32)) {
     let due = world.get_resource::<FixedSteps>().map(|s| s.due.clone()).unwrap_or_default();

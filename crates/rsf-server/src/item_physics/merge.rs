@@ -6,7 +6,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use crate::entity::world_item::{WorldItem, despawn_duration, idle_destroy};
 use crate::entity::{NetId, NetIndex, Transform};
 use crate::gather::stream_pins::MergePin;
@@ -56,7 +56,7 @@ pub fn on_dropped_on(world: &mut World, into: Entity, from: Entity) -> bool {
     world.entity_mut(into).insert(WorldItem(a));
     // Item.MarkDirty → WorldItem.OnItemDirty → DoItemNetworking.
     crate::entity::invoke_lockstep::send_item_update(world, into);
-    schedule(world, into, Invoke::IdleDestroy, despawn);
+    crate::entity::invoke_lockstep::invoke(world, into, Invoke::IdleDestroy, despawn);
     crate::combat::effects::run_on(world, STACK_FX, into, 0, PVec3::ZERO, PVec3::ZERO, 0, 0);
     let uid = world.get::<crate::entity::Networkable>(into).map_or(0, |n| n.id.0);
     tracing::debug!("item_physics: merged into {uid} (amount {sum}, redrop {new_model})");

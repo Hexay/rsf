@@ -25,6 +25,8 @@ mod tank;
 pub mod torpedo;
 pub mod train;
 pub mod train_car;
+pub mod train_signal;
+mod train_signal_fields;
 pub mod train_track;
 pub mod turret;
 mod turret_aim;
@@ -100,7 +102,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !kind.has_controller() {
         let tug = info.is("Tugboat");
         let boat = rsf_vehicle::boat::Boat { fuel_per_sec: f.max_fuel_per_sec, last_had_driver: vanilla_time_zero(world), tug, ..Default::default() };
-        world.entity_mut(e).insert(Engine(Vehicle { id: net.id.0, kind, boat, ..Default::default() }));
+        let balloon = boat::balloon_loaded(world, e);
+        world.entity_mut(e).insert(Engine(Vehicle { id: net.id.0, kind, boat, balloon, ..Default::default() }));
         return;
     }
     if kind == Kind::ModularCar {
@@ -130,6 +133,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         },
         heli: rsf_vehicle::heli::Heli {
             fuel_per_sec: f.max_fuel_per_sec,
+            lift_dot_max: f.lift_dot_max,
             flares: !attack,
             last_engine_on_time: crate::sim::real_time(world, now),
             last_push: now,

@@ -1,6 +1,6 @@
 //! `MotorRowboat` (rowboat, RHIB) and `HotAirBalloon`: the driver's input, the per-fixed-step
-//! flags and the fuel burn. Buoyancy, drag, thrust and the balloon's lift and inflation are the
-//! engine's; `Reserved7` (stationary) and `Reserved9` (submerged) come from it (`Env`).
+//! flags and the fuel burn (a balloon's inflation: `balloon::inflate`). Buoyancy, drag, thrust and
+//! the balloon's lift are the engine's; `Reserved7` (stationary) and `Reserved9` (submerged) come from it (`Env`).
 
 use crate::env::{Env, is_driver, traced};
 use crate::flags::{ON, RESERVED6};
@@ -273,14 +273,21 @@ pub fn balloon_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         if !fuel::has_fuel(env, &mut v.fuel, false) || traced(env, "WaterLevel.Test", None, &[], |env| env.water_test(v.id)) {
             want.push((ON, false));
         }
-        if engine_on(v) {
+        // FlagsUpdateScope.Set writes owner.flags at once: the On cleared above already stops this burn
+        let on = engine_on(v) && want.is_empty();
+        if on {
             let dt = env.fixed_dt();
             fuel::try_use_fuel(env, &mut v.fuel, dt, v.boat.fuel_per_sec);
         }
         want.push((RESERVED6, fuel::has_fuel(env, &mut v.fuel, false)));
-        if let Some((grounded, modify)) = env.balloon_state(v.id) {
+        let state = env.balloon_state(v.id);
+        if let Some((grounded, modify)) = state {
             want.extend([(RESERVED7, grounded), (RESERVED8, modify)]);
         }
+        let inflated = crate::balloon::inflate(env, v, on, state.map(|s| s.0), &mut want);
         apply(env, v, &want);
+        if inflated {
+            env.send_network_update(v.id);
+        }
     })
 }

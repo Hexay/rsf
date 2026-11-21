@@ -100,6 +100,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     if info.for_disk {
         crate::persist::disk::finish(world, e, info, &mut msg);
     }
+    crate::vehicle::engine::boat::save_balloon(world, e, info.time, &mut msg);
     Some(msg)
 }
 

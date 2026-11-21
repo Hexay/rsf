@@ -33,6 +33,8 @@ pub struct EngineFields {
     pub slowed_max_vel: f32,
     /// `Snowmobile.badTerrainDrag`
     pub bad_terrain_drag: f32,
+    /// `BaseHelicopter.liftDotMax`
+    pub lift_dot_max: f32,
 }
 
 fn f(v: &Value, k: &str, d: f32) -> f32 {
@@ -59,6 +61,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
             waterlogged_point: v.get("waterSample").is_some_and(|p| !p.is_null()),
             max_fuel_per_sec: f(v, "fuelPerSec", 0.25),
             fuel_powered: true,
+            lift_dot_max: f(v, "liftDotMax", 0.75),
             ..Default::default()
         });
     }

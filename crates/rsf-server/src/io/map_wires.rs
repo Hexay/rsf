@@ -104,6 +104,7 @@ pub fn post_map_entity_spawn(world: &mut World, e: Entity) {
         return;
     }
     with_io(world, |io| rsf_io::conn::init(io, id));
+    super::force_update::carry(world, id);
     super::door::setup_initial_door_connection(world, e, id);
     if matches!(world.resource::<IoState>().io.nodes.get(&id).map(|n| &n.kind), Some(Kind::AutoTurret(_))) {
         super::turret::add_nearby_turrets(world, id);
