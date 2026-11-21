@@ -21,6 +21,17 @@ pub fn grid_group(world: &World, e: Entity) -> u32 {
     world.resource::<VisibilityGrid>().group_id(pos, terrain, range)
 }
 
+/// The prefab's serialized `globalBroadcast` (on `Networkable` insert); `spawn::create_prefab_with`'s first
+/// group is then the prefab's global group.
+pub fn insert_prefab_global_broadcast(world: &mut bevy_ecs::world::DeferredWorld, e: Entity) {
+    let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else {
+        return;
+    };
+    if world.get_resource::<Prefabs>().and_then(|p| p.get(prefab)).is_some_and(|i| i.global_broadcast.is_some()) {
+        world.commands().entity(e).insert(super::groups::GlobalBroadcast);
+    }
+}
+
 /// port: BaseNetworkable.UpdateNetworkGroup — a root, unlimited entity in a grid cell moves to
 /// its position's cell (`GroupChange` to the new cell, `EntityDestroy` to viewers that lose it).
 /// Parented, limited (Limbo) and special-group entities keep theirs.
