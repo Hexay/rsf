@@ -61,6 +61,14 @@ fix-port-airt-live livestock/animals, fix-port-airt-sense senses/FSM, fix-port-a
   `sample.rs`, `moves.rs` (`Moving`: Move/MoveInternal through the batch), `batch.rs`
   (`TransformBatch`, TickEnabledComponents). The wired `Agent::tick`/`follow` still run the merged
   form; the faithful unbatched/batched path is unwired. No agent unit tests (needs libRustNative).
+- live: sync vars (Livestock/Sheep/Critter/Frog/Corpse), BaseNPC2, Chicken, LivestockCensus, defence/
+  save/shearing, SimpleShark. Fixed Critter/Swimming `Deactivated` = Reserved12 (0x200000), not InUse.
+  Env-routed: familiarity, timers, lead stash, `ValidTarget`, `GetPointOnCircle` (lives in rsf-npc).
+- sense: SenseComponent (all but Observer/Agent), VisibilityStatus, FSM core, Shooting, NpcZone, claw
+  marks, `fsm/guards.rs` (world-reading Trans_*), `fsm/states/`. Unwired: rsf-server `eval` should call
+  `fsm::guards`; animal/ duplicates of them to fold in. Left: Livestock/Critter/Frog/Animal FSM graph
+  builders, Tiger/Croc/Jellyfish/SeaTurtle `InitShared`, states needing State_MoveToTarget (Observe,
+  ApproachFood, FleeToHide, EatFood, GoBackToWater, TryAmbushUnderwater), `GetComponent` accessors.
 - Not in the brief, still open: RustNavDoorGates 7, BackgroundTileBuilder 7, IndependantNavmesh 5,
   RustNavmeshModifierVolume 3, RustNavMeshHelpers 2.
 
