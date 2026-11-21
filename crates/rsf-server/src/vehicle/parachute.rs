@@ -22,10 +22,6 @@ pub struct Parachute {
     pub lerped_input: [f32; 2],
 }
 
-/// `BasePlayer.PlayHeavyLandingAnimation` (its gesture waits on `Parachute.LandingAnimations`, off).
-#[derive(Component, Debug, Clone, Copy, Default)]
-pub struct HeavyLanding(pub bool);
-
 macro_rules! fields {
     ($($path:literal => $f:ident;)*) => {$(
         inventory::submit! {
@@ -78,10 +74,10 @@ prefab_consts!("ConditionLossPerUse", "DeployAnimationLength", "HurtAmount", "Hu
 inventory::submit! {
     crate::watch::Field {
         path: "<PlayHeavyLandingAnimation>k__BackingField",
-        read: |w, e| w.get::<Player>(e).map(|_| V::Bool(w.get::<HeavyLanding>(e).is_some_and(|h| h.0))),
+        read: |w, e| w.get::<Player>(e).map(|p| V::Bool(p.heavy_landing)),
         set: Some(|w, e, v| {
             let b = <bool as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-            w.entity_mut(e).insert(HeavyLanding(b));
+            w.get_mut::<Player>(e).ok_or("no Player")?.heavy_landing = b;
             Ok(())
         }),
     }
@@ -89,6 +85,13 @@ inventory::submit! {
 
 pub fn is(world: &World, e: Entity) -> bool {
     ctx::is(world, e, "Parachute")
+}
+
+/// The state's home, inserted with the entity (a later insert would move its archetype mid-replay).
+pub fn server_init(world: &mut World, e: Entity) {
+    if is(world, e) {
+        world.entity_mut(e).insert_if_new(Parachute::default());
+    }
 }
 
 fn prefab_f32(world: &World, e: Entity, name: &str) -> Option<f32> {
@@ -134,7 +137,9 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
     if !is(world, v) {
         return;
     }
-    world.entity_mut(player).insert(HeavyLanding(true));
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        p.heavy_landing = true;
+    }
     let pos = crate::entity::bounds::position(world, v).unwrap_or_default();
     edit(world, v, |p| {
         p.distance_travelled += crate::stability::socket::distance(p.last_position, pos);

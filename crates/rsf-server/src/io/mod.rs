@@ -25,6 +25,7 @@ pub mod powergrid;
 pub mod purifier;
 pub mod queues;
 pub mod save;
+pub mod command_block;
 pub mod spawn;
 mod splash;
 pub mod splash_targets;

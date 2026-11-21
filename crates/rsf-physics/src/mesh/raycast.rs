@@ -7,7 +7,7 @@
 //! breaking distance ties on the lower triangle ordinal, which is what ascending iteration did.
 
 use super::TriMesh;
-use super::triangle::{impact, intersect_ray_triangle_enlarged};
+use super::triangle::{impact, intersect_ray_triangle_both, intersect_ray_triangle_enlarged};
 use crate::math::physx::{mat33_from_quat, quat_normalized, rotate, rotate_inv};
 use crate::math::{Quat, Vec3, quat, v3};
 
@@ -34,6 +34,22 @@ pub fn raycast_physx(
     origin: Vec3,
     direction: Vec3,
     max_distance: f32,
+) -> Option<MeshHit> {
+    raycast_physx_sided(mesh, position, rotation, scale, origin, direction, max_distance, false)
+}
+
+/// [`raycast_physx`]; `backfaces` (`Physics.queriesHitBackfaces`: `eMESH_BOTH_SIDES`) also hits
+/// back faces, reporting the face's own normal (pointing along the ray).
+#[allow(clippy::too_many_arguments)]
+pub fn raycast_physx_sided(
+    mesh: &TriMesh,
+    position: Vec3,
+    rotation: Quat,
+    scale: Vec3,
+    origin: Vec3,
+    direction: Vec3,
+    max_distance: f32,
+    backfaces: bool,
 ) -> Option<MeshHit> {
     let q = quat_normalized(rotation);
     let p = position;
@@ -92,8 +108,11 @@ pub fn raycast_physx(
         0.0,
         |ordinal, _| {
             let abc = mesh.triangle(ordinal);
-            let (t, u, v) =
-                intersect_ray_triangle_enlarged(local_origin, local_direction, abc, enlarge)?;
+            let (t, u, v) = if backfaces {
+                intersect_ray_triangle_both(local_origin, local_direction, abc, enlarge)?
+            } else {
+                intersect_ray_triangle_enlarged(local_origin, local_direction, abc, enlarge)?
+            };
             // BV4's leaf test `t < best`, seeded with the reach; ties go to the lower ordinal.
             let better = best.is_none_or(|(prev, _, prev_ordinal)| {
                 t < prev || (t == prev && ordinal < prev_ordinal)

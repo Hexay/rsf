@@ -1,0 +1,42 @@
+# CommandBlock for the server bench (data/vector-probes/server/command-block.toml): the panel
+# (disabled toast, then enabled), RPC_SetCommand by an admin and refused for a non-admin, runs on
+# a rising edge only while commandblock.commands_enabled (cb: an admin convar, cb2: an RconOnly one,
+# refused from a block), use_player with a connectionless player (falls back to the block).
+# The end save feeds command-block-load.txt (Load). Small map (out/m2-26139947); FRAMES=400.
+1 env.time 12
+1 ai.think false
+32 rsf.spawn cb assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab -30 -70
+32 rsf.spawn cb2 assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab -34 -70
+32 rsf.spawn pa assets/prefabs/player/player.prefab -30 -68.5
+32 rsf.spawn pn assets/prefabs/player/player.prefab -34 -68.5
+32 rsf.spawn g assets/prefabs/deployable/playerioents/generators/generator.small.prefab -32 -74
+32 rsf.spawn s1 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -30 -72
+32 rsf.spawn s2 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -34 -72
+34 rsf.set pa playerFlags IsAdmin
+40 rsf.wire g 0 s1 0
+40 rsf.wire g 1 s2 0
+40 rsf.wire s1 0 cb 0
+40 rsf.wire s2 0 cb2 0
+50 rsf.call cb SERVER_RequestOpenPanel pa
+52 rsf.call cb SERVER_RequestOpenPanel pn
+60 rsf.rpcstr cb pa RPC_SetCommand "ai.debugmovespacing 3"
+62 rsf.rpcstr cb2 pa RPC_SetCommand "profile.command_lagspike_threshold 0.5"
+64 rsf.rpcstr cb pn RPC_SetCommand "ai.debugmovespacing 9"
+70 rsf.call s1 SetSwitch true
+80 rsf.call s1 SetSwitch false
+82 ai.debugmovespacing
+90 commandblock.commands_enabled true
+92 rsf.call cb SERVER_RequestOpenPanel pa
+100 rsf.call s1 SetSwitch true
+110 ai.debugmovespacing
+120 rsf.call s2 SetSwitch true
+130 profile.command_lagspike_threshold
+140 rsf.call s1 SetSwitch false
+150 commandblock.use_player true
+152 rsf.rpcstr cb pa RPC_SetCommand "ai.debugmovespacing 4"
+160 rsf.call s1 SetSwitch true
+170 ai.debugmovespacing
+180 rsf.rpcstr cb pa RPC_SetCommand ""
+190 rsf.call s1 SetSwitch false
+200 rsf.call s1 SetSwitch true
+210 ai.debugmovespacing

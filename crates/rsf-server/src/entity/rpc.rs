@@ -145,6 +145,17 @@ pub fn raw_command(
         super::sash::set_player_flag(world, player, IS_DEVELOPER, true);
         super::sash::set_player_flag(world, player, IS_ADMIN, true);
     }
+    send_line(world, player, line);
+}
+
+/// port: BasePlayer.SendConsoleCommand — [`command`] without the bot's `BotCommand` run.
+#[crate::probe::hit]
+pub fn send_console_command(world: &mut bevy_ecs::world::World, player: bevy_ecs::entity::Entity, cmd: &str, args: &[String]) {
+    send_line(world, player, &build_command(cmd, args));
+}
+
+/// ConsoleNetwork.SendClientCommand to the player's connection, if any.
+fn send_line(world: &mut bevy_ecs::world::World, player: bevy_ecs::entity::Entity, line: &str) {
     let Some(conn) = world
         .get::<super::player::Player>(player)
         .and_then(|p| p.owner)

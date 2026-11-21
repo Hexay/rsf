@@ -1,0 +1,37 @@
+# CommandBlock's server half: data/scenarios/command-block.txt (FRAMES=400) into
+# data/vectors/server/command-block, then command-block-load.txt (FRAMES=64, SAVE= the first run's
+# det-end.sav, as fridge.toml) into command-block-load. IOStateChanged is rsf-io's
+# (data/vector-probes/io-devices2.toml). PROBES.md § Vectors.
+
+[[probe]]
+fn = "CommandBlock.RPC_SetCommand"
+save = true
+clock = true
+ret = true
+state = ["currentCommand", "lastPlayerID", "transform.rotation"]
+cap = 40
+
+[[probe]]
+fn = "CommandBlock.SERVER_RequestOpenPanel"
+save = true
+clock = true
+ret = true
+state = ["currentCommand", "lastPlayerID", "transform.rotation"]
+statics = ["CommandBlock.commands_enabled"]
+cap = 40
+
+[[probe]]
+fn = "CommandBlock.Save"
+save = true
+clock = true
+ret = true
+state = ["currentCommand", "lastPlayerID", "transform.rotation"]
+cap = 40
+
+[[probe]]
+fn = "CommandBlock.Load"
+save = true
+clock = true
+ret = true
+state = ["currentCommand", "lastPlayerID", "transform.rotation"]
+cap = 40

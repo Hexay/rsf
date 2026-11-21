@@ -10,6 +10,9 @@ use crate::{crude, hopper, tank, treatment};
 use crate::trace::ToVal;
 
 table! {
+    "IndustrialConveyor.SetSwitch" => |io, t, a| crate::conveyor::set_switch(io, t?, boolean(a, "wantsOn")?);
+    "IndustrialConveyor.IOStateChanged" => |io, t, a| crate::conveyor::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "IndustrialConveyor.GetPassthroughAmount" => |io, t, a| crate::conveyor::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "FuelGenerator.UpdateFromInput" => |io, t, a| fuel::update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "FuelGenerator.GetPassthroughAmount" => |io, t, a| fuel::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "FuelGenerator.CalculateCurrentEnergy" => |io, t, a| fuel::calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);

@@ -1,0 +1,33 @@
+note = ""
+source = "out/botfarm/veh59/r9"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "c14aba477faec62fbcd4e3a144e018f49618d7ef6d5a46b17dbe593690121991"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f95ba7afefd4ef3ca2c74380dd5259c495ed9cd603a2a28456ff5b7f2f5f7953"
+"tap.jsonl" = "3637905ea3c72ef7ea78f96b9274863779c723a3410a805e3fcb6f62d70ad447"
+"vanilla.log" = "8e54b43866ebb1cc9d44e22124437b56b74f682f4a4dd2b242ec3b34f966fad9"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "279d6f3d0f497d7fd9cbbbdf06d3794bf01dd4eb76c2529e78dbb82516366ea2"
+"window.end.sav" = "ed80b1eeab2520be86d118cfdac6856486cf0ff3c2fac66075108eb79d8aeb02"
+"window.navmesh" = "34aa291d5daaa0be92e92505cd332eb10c7d7f127cbedc54c94d4e489286e622"
+"window.sav" = "26d22efa2e214f569f8fe57048db69018978d80dccd52766c43e93b01e9de02d"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 42
+absent = []
+causes = [
+    "rpc rpc_wantsdismount extra destroy rocket_sam @ minihelipassenger: -",
+    "rpc rpc_wantsmount extra destroy rocket_sam @ minicopter.entity: -",
+]

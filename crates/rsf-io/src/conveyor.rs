@@ -7,9 +7,9 @@ use crate::graph::{BUSY, Io, ON, RESERVED8, RESERVED9, Send};
 use crate::kind::Kind;
 use crate::trace::{flag, int, traced};
 
-/// Host request: `IndustrialEntity.Queue.Add(this)`.
-pub const SCHEDULE_MOVE: &str = "IndustrialConveyor.ScheduleMove";
-pub const UNBUSY: &str = "IndustrialConveyor.Unbusy";
+/// Invoke (vanilla's bare method name, as recorded) and host request: `IndustrialEntity.Queue.Add(this)`.
+pub const SCHEDULE_MOVE: &str = "ScheduleMove";
+pub const UNBUSY: &str = "Unbusy";
 /// Host request after SetSwitch(true): `activeBuffers.Clear()`.
 pub const SWITCHED_ON: &str = "IndustrialConveyor.SetSwitch(on)";
 /// Host request after SetSwitch(false): also `lastFilterState = null`.
