@@ -201,6 +201,9 @@ pub fn server_init(world: &mut World, e: Entity) {
             rsf_io::virt::init(io, id);
         }
     });
+    if !loading {
+        super::force_update::carry(world, id);
+    }
     super::tank::server_init(world, e);
     if liquid {
         super::liquid::refresh_water_level(world, e, false);
@@ -238,7 +241,7 @@ pub fn post_server_load(world: &mut World) {
         ids
     });
     for id in ids {
-        with_io(world, |io| rsf_io::virt::init(io, id));
+        super::force_update::init(world, id);
         if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
             super::door::setup_initial_door_connection(world, e, id);
         }

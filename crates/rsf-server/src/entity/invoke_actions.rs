@@ -45,6 +45,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         super::invoke_lockstep::UPDATED_VISIBLE_HOLSTERED => super::holster::updated_visible_holstered_items(world, e),
         super::invoke_lockstep::SEND_SYNC_VARS => super::sync_vars::send_queue(world, e),
         super::invoke_lockstep::SEND_ITEM_UPDATE => super::world_item::send_item_update(world, e),
+        crate::io::force_update::METHOD => crate::io::force_update::run(world, e),
         crate::loot::refresh_clock::SPAWN_LOOT => crate::loot::refresh_clock::lockstep_spawn_loot(world, e),
         "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
