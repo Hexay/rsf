@@ -142,9 +142,28 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     (HasOccupant ×2, RefreshLightState ×1): the next signal and the track users hang off
     TrainTrackSpline. It is a MonoBehaviour with no net id, and its only static list
     (SidingSplines) holds splines, not entities, so no static-list root can reach it.
-- Heli body sleep (Q2, next branch): ours has no rigidbody for vehicles. Reserved7/IsSleeping exists
-  only as replay pins (`track_pins`), and PhysX sleep_threshold/wake_counter are item bodies only
-  (`item_physics/physx`).
+- vehicles57 heli body sleep (2026-11-21; stopped before porting, as it needs velocity).
+  - Det capture `data/scenarios/sam-heli.txt` (out/veh57/samheli2). The static SAM sits in a dip.
+    TargetScan skips a CenterPoint below the SAM eye, and ours' scan.rs:114 has that too, so a level
+    heli is never checked.
+  - Vanilla, ha (parked): awake and shot at 2.0–5.9 s, asleep at 6.44, then IsValidSAMTarget false.
+  - Vanilla, hb (mounted at 2.0 s, no keys):
+    - Asleep at 1.5625, 0.56 s after spawn.
+    - Woken by the mount (OnServerWake 2.125). No script calls WakeUp on mount, so this is
+      PhysX-side contact.
+    - Asleep again at 2.625 and false while idle.
+    - FORWARD at 18.75 wakes nothing until the engine is On (23.875, MovementUpdate's AddForce).
+      Then true, and the SAM fires.
+  - PhysX 4.1.2 (out/physx/src; DyBodyCoreIntegrator.h updateWakeCounter, NpRigidDynamic.cpp):
+    - WakeUp and autowake AddForce/AddTorque (non-zero only) set the wake counter to 0.4 s.
+    - At ≥ 0.2 s it only decays by dt.
+    - Below 0.2 s, the accumulated ½(v² + ω·I·ω/m) is tested against (1 + counted pairs) ×
+      sleepThreshold. Sleep comes at counter 0, or from `Sleep()` in ApplyHandbrake once recent
+      |v|² < 0.05.
+  - Exact without velocity: awake while the engine's MovementUpdate applies force, and push WakeUp.
+    Every sleep entry in the capture needs velocity or contacts: spawn settle, after the mount
+    wake, after the rocket hits.
+  - Full vehicle sim size: research/physx-stage14-vehicles.md § 4 (S14a–g).
 - vehicles54 SAM gap (a) (2026-11-20; `deployable/sam/targets.rs` body_awake, `track_pins::body_sleeping`):
   PlayerHelicopter.IsValidSAMTarget ported. Kinematic = Protected flag; sleep = the body's
   StationaryPins, else Reserved7 while riderless; unpinned or ridden → None (not a target, never
