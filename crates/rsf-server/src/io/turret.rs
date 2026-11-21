@@ -161,7 +161,7 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
         && let Some(id) = super::node_id(world, e)
         && let Some(Kind::AutoTurret(k)) = world.get_resource::<IoState>().and_then(|s| s.io.nodes.get(&id)).map(|n| &n.kind)
     {
-        let valid = |n: u64| world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(n)).is_some_and(|&x| crate::entity::is_valid(world, Some(x)));
+        let valid = |n: u64| crate::entity::is_valid(world, entity(world, n));
         let s = rsf_deploy::turrets::auto::save_interference(k.power_order, &k.interfering, valid);
         t.power_order = s.power_order;
         t.interference_list = s.interference_list.into_iter().map(rsf_proto::generated::global::NetworkableId).collect();
