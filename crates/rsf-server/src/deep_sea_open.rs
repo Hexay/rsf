@@ -68,7 +68,7 @@ pub struct Opening {
     resume: Resume,
 }
 
-fn data(world: &mut World) -> DeepSeaData {
+pub(crate) fn data(world: &mut World) -> DeepSeaData {
     if let Some(d) = world.get_resource::<DeepSeaData>() {
         return d.clone();
     }
@@ -169,7 +169,7 @@ fn advance(world: &mut World, op: &mut Opening) -> Option<Resume> {
 /// port: DeepSeaManager.GenerateIslandNavMeshes — `AI.move`, RustNav (not `useUnityNavmesh`):
 /// each island's `UpdateNavMeshAndWait` registers its IndependantNavmesh at once and the yielded
 /// finished coroutine resumes a frame later; `true` while one is left.
-fn generate_island_nav_meshes(world: &mut World, done: &mut usize) -> bool {
+pub(crate) fn generate_island_nav_meshes(world: &mut World, done: &mut usize) -> bool {
     let islands = world.resource::<Content>().0[ISLANDS].clone();
     if let Some(&island) = islands.get(*done) {
         if world.get_entity(island).is_ok() {
@@ -251,7 +251,7 @@ fn place(world: &mut World, stage: usize, p: (f32, f32), queue: &mut VecDeque<u3
         GHOST_SHIPS => {}
         _ => crate::deep_sea_terrain::queue_apply(world, root, 1.0),
     }
-    world.resource_mut::<Content>().0[stage].push(root);
+    crate::deep_sea_load::try_add(world, stage, root);
 }
 
 #[crate::probe::hit]
