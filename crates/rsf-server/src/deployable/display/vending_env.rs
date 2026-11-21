@@ -69,21 +69,21 @@ impl VendingEnv for WorldEnv<'_> {
 
     fn invoke(&mut self, ent: u64, method: &'static str, delay: f32) {
         let Some(e) = self.entity(ent) else { return };
-        if let Some(t) = vending_timer(method) {
+        if let Some(t) = vending_timer(self.0, e, method) {
             ctx::invoke(self.0, e, timer(t), delay);
         }
     }
 
     fn cancel_invoke(&mut self, ent: u64, method: &'static str) {
         let Some(e) = self.entity(ent) else { return };
-        if let Some(t) = vending_timer(method) {
+        if let Some(t) = vending_timer(self.0, e, method) {
             ctx::cancel(self.0, e, timer(t));
         }
     }
 
     fn is_invoking(&mut self, ent: u64, method: &'static str) -> bool {
         let Some(e) = self.entity(ent) else { return false };
-        match vending_timer(method) {
+        match vending_timer(self.0, e, method) {
             Some(t) => ctx::is_invoking(self.0, e, timer(t)),
             None => crate::entity::invoke_handler::is_invoking(self.0, e, handler_method(method)),
         }
@@ -257,10 +257,10 @@ fn handler_method(method: &'static str) -> &'static str {
 }
 
 /// The vending invokes ours schedules as display timers.
-fn vending_timer(method: &str) -> Option<Timer> {
+fn vending_timer(world: &World, e: Entity, method: &str) -> Option<Timer> {
     Some(match method {
         "FullUpdate" => Timer::FullUpdate,
-        "CompletePendingOrder" => Timer::CompletePendingOrder,
+        "CompletePendingOrder" => super::order_timer(world, e),
         "InstallFromVendingOrders" => Timer::InstallFromVendingOrders,
         _ => return None,
     })

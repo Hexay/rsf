@@ -65,6 +65,31 @@ pub enum Timer {
     ExcavatorProduce,
 }
 
+impl Timer {
+    /// The vanilla method lockstep's handler runs it under (`entity::invoke_lockstep`); `None`
+    /// stays on ours' clock.
+    pub fn method(self) -> Option<&'static str> {
+        match self {
+            Self::Signs(t) => Some(t.method()),
+            Self::Racks(t) => Some(t.method()),
+            Self::Electric(t) => t.method(),
+            Self::Display(t) => t.method(),
+            _ => None,
+        }
+    }
+}
+
+/// Lockstep's handler running `method` on `e`; false when no [`Timer`] runs under it.
+pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
+    let handled = signs::Timer::ALL.map(Timer::Signs).into_iter()
+        .chain(racks::Timer::ALL.map(Timer::Racks))
+        .chain(electric::Timer::ALL.map(Timer::Electric))
+        .chain(display::Timer::ALL.map(Timer::Display));
+    let Some(t) = handled.into_iter().find(|t| t.method() == Some(method)) else { return false };
+    run_timer(world, e, t);
+    true
+}
+
 /// Runs a due [`Timer`].
 pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
     match timer {
@@ -109,6 +134,14 @@ pub fn scenario_call(world: &mut World, e: Entity, method: &str, args: &[String]
         .or_else(|| mailbox::scenario::call(world, e, method, args, first))
         .or_else(|| quarry::scenario::call(world, e, method, args))
         .or_else(|| electric::cctv_scenario::call(world, e, method, args, first))
+}
+
+/// `rsf.call <tag> <RPC method> <player>[|body]` (the last resort, `scenario::rpc_arg`): a
+/// family's RPC handler without its `RPC_Server` conditions, as vanilla's reflection call runs it.
+pub fn scenario_rpc(world: &mut World, e: Entity, method: &str, player: Entity, args: &[u8]) -> bool {
+    let Some(decl) = crate::rpc_surface::dispatch::decl_for(world, e, ctx::pooled(world, method)) else { return false };
+    let Some(run) = handler(decl.key) else { return false };
+    run(world, &Rpc { player, target: e, key: decl.key, args }).is_ok()
 }
 
 /// `rsf.give <tag> <item> <n> [to]` into a mailbox (`to` = `input`: its InputContainer), a shop
