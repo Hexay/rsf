@@ -27,12 +27,9 @@ pub struct SpawnedBy(pub Entity);
 
 /// The children `kill` takes down before `e`, in net id order.
 pub fn children_of(world: &mut World, e: Entity) -> Vec<Entity> {
-    let mut v: Vec<(NetId, Entity)> = world
-        .query::<(Entity, &Networkable, &SpawnedBy)>()
-        .iter(world)
-        .filter(|(_, _, s)| s.0 == e)
-        .map(|(c, n, _)| (n.id, c))
-        .collect();
+    let mut v: Vec<(NetId, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &SpawnedBy), (), _>(world, |q, w| {
+        q.iter(w).filter(|(_, _, s)| s.0 == e).map(|(c, n, _)| (n.id, c)).collect()
+    });
     v.sort_unstable_by_key(|(id, _)| *id);
     v.into_iter().map(|(_, c)| c).collect()
 }

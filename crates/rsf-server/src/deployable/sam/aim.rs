@@ -31,7 +31,8 @@ fn convert_vector(v: Vec3) -> Vec3 {
 
 /// Every SAM's FixedUpdate, in net id order.
 pub fn fixed_update(world: &mut World) {
-    let mut sams: Vec<(u64, Entity)> = world.query_filtered::<(Entity, &crate::entity::Networkable), With<Sam>>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
+    let mut sams: Vec<(u64, Entity)> =
+        crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable), With<Sam>, _>(world, |q, w| q.iter(w).map(|(e, n)| (n.id.0, e)).collect());
     sams.sort_unstable();
     for (_, e) in sams {
         fixed_update_one(world, e);
