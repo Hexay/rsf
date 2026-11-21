@@ -14,6 +14,7 @@ pub const UPDATED_VISIBLE_HOLSTERED: &str = "PlayerInventory.UpdatedVisibleHolst
 pub const UPDATE_NETWORK_STAGE: &str = "StagedResourceEntity.UpdateNetworkStage";
 pub const IDLE_DESTROY: &str = "DroppedItem.IdleDestroy";
 pub const REMOVE_CORPSE: &str = "BaseCorpse.RemoveCorpse";
+pub const DROP_REMOVE_ME: &str = "DroppedItemContainer.RemoveMe";
 
 /// The handler's method for `kind`, when it runs there.
 fn method(kind: Invoke) -> Option<&'static str> {
@@ -28,6 +29,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::Kill(m) if !m.is_empty() => Some(m),
         Invoke::KillMessage => Some(kill::KILL_MESSAGE),
         Invoke::RemoveCorpse => Some(REMOVE_CORPSE),
+        Invoke::DropRemoveMe => Some(DROP_REMOVE_ME),
         _ => None,
     }
 }
