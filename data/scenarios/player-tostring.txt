@@ -1,0 +1,10 @@
+# BasePlayer.ToString (`displayName[userID]`, cached in `_name` by the first call): a spawned
+# player named, printed, renamed, printed again.
+# Small map; probes data/vector-probes/server/player-tostring.toml; FRAMES=auto.
+1 env.time 12
+1 ai.think false
+32 rsf.spawn pl assets/prefabs/player/player.prefab -44 -36
+34 rsf.call pl set_displayName rsfbot
+40 rsf.call pl ToString
+50 rsf.call pl set_displayName renamed
+52 rsf.call pl ToString
