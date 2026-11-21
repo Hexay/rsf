@@ -76,6 +76,7 @@ impl Bench {
         content.spawns = None;
         let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
         sim.world_mut().insert_resource(combat);
+        crate::world::monuments::load(sim.world_mut());
         // pre saves are live snapshots, not files vanilla loaded (memory: window save = live snapshot)
         sim.world_mut().resource_mut::<crate::gather::pins::SpawnPins>().live_save = true;
         sim.world_mut().insert_resource(crate::persist::sleeper::LoadAwake);

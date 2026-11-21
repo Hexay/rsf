@@ -85,6 +85,12 @@ pub(crate) fn run(argv: &[String]) -> Result<(), String> {
     let (world, _) = PhysicsWorld::from_map(&map, &library)?;
     let to = from + dir * (len / dir.length());
     println!("terrain height at start {:.3}, at end {:.3}", world.terrain_height(from.x, from.z), world.terrain_height(to.x, to.z));
+    if argv.iter().any(|a| a == "--inside") {
+        // AntiHack.IsInsideMesh's legacy ray: World layer, back faces, 50 m up
+        let up = v3(0.0, 1.0, 0.0);
+        let hit = world.raycast_backfaces(from, up, 50.0, &QueryFilter::mask(65_536));
+        println!("inside mesh {} (hit {:?})", hit.is_some_and(|h| up.dot(h.normal) > 0.0), hit.map(|h| (h.distance, h.normal)));
+    }
     let ignored = |p| world.terrain_ignored(p, 0.01);
     println!("terrain ignored at start {}, at end {} ({} volumes)", ignored(from), ignored(to), world.terrain_ignore_count());
     let mut hits = Vec::new();
