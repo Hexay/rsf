@@ -4,15 +4,8 @@ This is the state of the scheduled-events port (research/porting-plan.md system 
 
 ## Start here (next agent)
 
-1. **Vector bench: saved boot entities rejected** ("net id N is a bench entity"). Baseline: 11 skips
-   in the full vectors run at fix-events6 (3 TrainSignal.ServerInit, the rest cargo-crane
-   BaseEntity.ShouldInheritNetworkGroup and ElevatorStatic). Cause: probes rooted on
-   `BaseEntity.saveList` record the map's boot entities, which the bench (Sim::new on map
-   1000/12345) already places. Plan: in `vector/scope.rs build_nodes`, match a pre node to the bench
-   entity by net id + prefab and reuse it (overwrite its state from the record), rejecting only a
-   prefab mismatch. Don't drop the saveList root (it hides real pre state). Count the skips before and
-   after, then recapture train-signal (`data/vector-probes/server/train-signal.toml`).
-2. Then the timer families: hunt (StartEvent, Cooldown, DoNetworkUpdate), PuzzleRespawn,
+1. Bench-entity skips: done in fix-events8 (below).
+2. The timer families: hunt (StartEvent, Cooldown, DoNetworkUpdate), PuzzleRespawn,
    excavator leftovers (ChargeThink, StopTransmitting); then turret RC, the dump-249 tower ulps, and
    the ch47-reinforce recapture. One family per branch, det A/B each (method: § fix-events5/7).
 
@@ -664,7 +657,18 @@ Docs:
     - Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled static unregistered (BroadcastEntityMessage
       skip): npc55.
     - DeepSeaIsland.ServerInit #58 reads couldSaveOriginally false in some full-run orders (known).
-    - TrainSignal: see § Start here.
+    - TrainSignal: done in fix-events8.
+- fix-events8 (stacked on fix-events7): vector bench id collisions.
+  - The 11 "net id N is a bench entity" skips were not the same entities: every colliding id held
+    another prefab (the bench boots map 1000/12345 procedurally, the capture loads the m2 save), so
+    the net id + prefab match the plan proposed never fires. `vector/park.rs` parks whatever bench
+    entity holds a pre node's id (NetIndex, group, prefab colliders out, `Disabled`) and puts it
+    back after the vector's entities are gone. RSF_VECTORS_SHUFFLE=7 clean.
+  - Full run (out/ev8/park3.log): 997 pass / 228 known / 533 skip → 1004 / 232 / 522, 0 fail.
+    ShouldInheritNetworkGroup +6 pass, ElevatorStatic.PostServerLoad +1. Known: UpdateFloorPositions
+    #12 (as #11: floors found by a physics trace), TrainSignal.ServerInit #0–2 (transform.hasChanged,
+    npc55's). TrainSignal.ServerInit got its vector entry (`couldSaveOriginally` first, as DeepSeaIsland).
+  - No recapture: the pre nodes build now and the only diff is hasChanged, which a recapture keeps.
 - fix-events7 (heli timers on invoke_lockstep, stacked on fix-events6):
   - PatrolHelicopterAI.DestroyMe (Retire 240 s, Awake at lifetime 0 1 s) and
     PatrolHelicopter.ClearFlares (DoFlare, flareDuration) on the handler (`events/lockstep.rs`).
