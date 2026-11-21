@@ -133,14 +133,15 @@ fn cast(world: &World, vector: PVec3, num5: f32) -> Option<Cast> {
     phys.world.raycast(vector, down, num5 + RADIUS + HALF_DUCKED, &filter).map(|h| Cast::Ray(h.distance))
 }
 
-/// `AntiHack.TestInsideTerrain`.
+/// `AntiHack.TestInsideTerrain`, printing its console line on a hit.
 fn inside_terrain(world: &mut World, p: PVec3) -> bool {
     let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned() else {
         return false;
     };
     let cfg = world.get_resource_or_init::<super::antihack::AntiHackConfig>().0.clone();
     let env = super::antihack_env::ServerEnv::snapshot(world);
-    rsf_antihack::terrain::test_inside_terrain(&cfg, &phys.world, &env, p)
+    let inside = rsf_antihack::terrain::test_inside_terrain(&cfg, &phys.world, &env, p);
+    inside.inspect(super::antihack_log::inside_terrain).is_some()
 }
 
 /// `SetServerFall(false)` from inside the invoke: the flag change goes out as a network update.

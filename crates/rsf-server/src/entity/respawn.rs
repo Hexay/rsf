@@ -85,6 +85,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
     let player = Player {
         userid: who.userid,
         name: who.name.clone(),
+        to_string_cache: None,
         flags: 0,
         lifestate: life::DEAD,
         health: 0.0,
