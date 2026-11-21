@@ -198,6 +198,17 @@ impl Probes {
     }
 }
 
+/// Writes the probe and trace records out before a `process::exit` (it runs no destructors).
+pub fn flush_all(world: &World) {
+    trace::flush(world);
+    if let Some(p) = world.get_resource::<Probes>() {
+        p.flush();
+    }
+    if let Some(t) = world.get_resource::<trace::Trace>() {
+        t.0.flush();
+    }
+}
+
 /// Where ours writes `probe.jsonl`.
 pub fn out_path(cfg: &ServerConfig) -> PathBuf {
     let dir = cfg.capture.as_deref().and_then(Path::parent).unwrap_or(Path::new(""));

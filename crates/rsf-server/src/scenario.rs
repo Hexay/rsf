@@ -115,6 +115,7 @@ fn run(world: &mut World, cmd: &str) -> String {
         "rsf.end" => {
             let saved = crate::persist::save_now(world);
             tracing::info!("scenario end: saved {saved}");
+            crate::probe::flush_all(world);
             std::process::exit(i32::from(!saved));
         }
         _ => crate::vehicle::engine::scenario::run(world, &args, find)
