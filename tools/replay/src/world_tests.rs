@@ -164,3 +164,22 @@ fn a_junkpile_sink_pins_its_time_and_the_group_cleared_in_that_frame() {
     let pile = w.world.iter().find(|p| p.uid == 300).map(|p| (p.sink, p.sink_group.clone()));
     assert_eq!(pile, Some((Some(4.0), vec![301])));
 }
+
+#[test]
+fn a_recorded_spawn_time_replaces_the_first_seen_guess() {
+    use capdiff::session::Spawn;
+    let packets = vec![ent(1.0, 100, |_| {}), ent(10.0, 300, |_| {}), ent(10.0, 302, |_| {}), ent(15.0, 301, |_| {})];
+    let plan = Plan {
+        session: Session { conn: 1, start: 1000.0, userid: 1, own_id: None, packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let mut w = runtime_world(&plan, &life, &[100].into(), &Names::default());
+    let spawn = |t: f64, uid: u64| Spawn { t: 1000.0 + t, uid, load: false };
+    super::apply_spawn_times(&mut w, &[spawn(9.5, 301), spawn(2.0, 302)], &plan, &life);
+    let got: Vec<(u64, Option<f64>)> = w.world.iter().map(|p| (p.uid, p.at)).collect();
+    // 301 (first seen late, no guess) spawned at 4.5 s; 302, guessed fresh, existed at boot.
+    assert_eq!(got, vec![(300, Some(5.0)), (301, Some(4.5)), (302, None)]);
+}

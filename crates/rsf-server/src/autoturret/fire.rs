@@ -37,7 +37,20 @@ fn start_cooldown(world: &mut World, w: Entity, cooldown: f32) {
 #[derive(Component, Debug, Clone, Default)]
 pub struct DelayedHits(Vec<(f32, i32, Entity, HitInfo)>);
 
+/// `ServerUse`'s closure on lockstep's handler: one key per hit (`invoke_handler::invoke_closure`).
+pub const PROCESS_HIT: &str = "BaseProjectile.ProcessHit";
+
+/// The handler's pending closures on the gun: (seq, ammo itemid, victim, hit).
+#[derive(Component, Debug, Clone, Default)]
+pub struct ClosureHits(Vec<(u32, i32, Entity, HitInfo)>);
+
 fn delay_hit(world: &mut World, w: Entity, flight: f32, ammo: i32, x: Entity, info: HitInfo) {
+    if let Some(seq) = crate::entity::invoke_handler::invoke_closure(world, w, PROCESS_HIT, flight) {
+        let mut q = world.get::<ClosureHits>(w).cloned().unwrap_or_default();
+        q.0.push((seq, ammo, x, info));
+        world.entity_mut(w).insert(q);
+        return;
+    }
     let due = world.resource::<crate::sim::SimTime>().seconds() + flight;
     let mut q = world.get::<DelayedHits>(w).cloned().unwrap_or_default();
     q.0.push((due, ammo, x, info));
@@ -65,9 +78,23 @@ pub fn run_delayed_hits(world: &mut World, w: Entity) {
     q.0.retain(|h| h.0 > now);
     schedule_next(world, w, q);
     for (_, ammo, x, info) in due {
-        if let (Some(a), true) = (ammo_def(world, ammo), world.get_entity(x).is_ok()) {
-            crate::npc::shots::process_hit(world, x, &a, info, true);
-        }
+        land_hit(world, ammo, x, info);
+    }
+}
+
+/// port: BaseProjectile.ServerUse's delayed `ProcessHit`, the handler's closure `seq` on gun `w`.
+#[crate::probe::hit]
+pub fn run_closure_hit(world: &mut World, w: Entity, seq: u32) {
+    let Some(mut q) = world.get::<ClosureHits>(w).cloned() else { return };
+    let Some(i) = q.0.iter().position(|h| h.0 == seq) else { return };
+    let (_, ammo, x, info) = q.0.remove(i);
+    world.entity_mut(w).insert(q);
+    land_hit(world, ammo, x, info);
+}
+
+fn land_hit(world: &mut World, ammo: i32, x: Entity, info: HitInfo) {
+    if let (Some(a), true) = (ammo_def(world, ammo), world.get_entity(x).is_ok()) {
+        crate::npc::shots::process_hit(world, x, &a, info, true);
     }
 }
 

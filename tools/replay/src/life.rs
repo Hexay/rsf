@@ -27,6 +27,7 @@ pub struct LifeCx<'a> {
     pub injects: &'a [inject::Inject],
     pub rand: &'a [draws::Rec],
     pub aim: &'a [crate::aim_ticks::Rec],
+    pub spawns: &'a [capdiff::session::Spawn],
     pub fast: bool,
     /// `--console` (`replies.rs`).
     pub replies: bool,
@@ -34,7 +35,8 @@ pub struct LifeCx<'a> {
 
 fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
     let LifeCx { plan, names, .. } = *cx;
-    let world = world::runtime_world(plan, life, cx.saved, names);
+    let mut world = world::runtime_world(plan, life, cx.saved, names);
+    world::apply_spawn_times(&mut world, cx.spawns, plan, life);
     let impacts = impacts::impacts(plan, life, names);
     let merges = merges::merges(plan, life, names, &impacts.iter().map(|i| i.uid).collect());
     let npcs = npcs::npcs(plan, life, cx.saved, names);

@@ -14,6 +14,7 @@ pub struct Inputs {
     pub aim: Vec<aim_ticks::Rec>,
     pub recs: Vec<Record>,
     pub marks: Vec<Mark>,
+    pub spawns: Vec<session::Spawn>,
 }
 
 /// Errors are reported in the order above, as a sequential load would.
@@ -22,11 +23,11 @@ pub fn load(capture: &str, names: &str) -> Result<Inputs, String> {
         let clocks = s.spawn(|| clock_ticks::load(capture));
         let rand = s.spawn(|| draws::load(capture));
         let aim = s.spawn(|| aim_ticks::load(capture));
-        let session = s.spawn(|| session::load_with_marks(capture));
+        let session = s.spawn(|| session::load_all(capture));
         (Names::load(names), joined(clocks), joined(rand), joined(aim), joined(session))
     });
-    let (names, clocks, rand, aim, (recs, marks)) = (names?, clocks?, rand?, aim?, session?);
-    Ok(Inputs { names, clocks, rand, aim, recs, marks })
+    let (names, clocks, rand, aim, (recs, marks, spawns)) = (names?, clocks?, rand?, aim?, session?);
+    Ok(Inputs { names, clocks, rand, aim, recs, marks, spawns })
 }
 
 fn joined<T>(h: std::thread::ScopedJoinHandle<'_, T>) -> T {
