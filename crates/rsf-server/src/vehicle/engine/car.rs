@@ -33,11 +33,11 @@ pub fn children(world: &mut World, parent: Entity, t: &str) -> Vec<Entity> {
     crate::children::parented_children(world, parent).into_iter().filter(|&e| is(world, e, t)).collect()
 }
 
-/// `AttachedModuleEntities` (net id order: the sockets' spawn order) with each engine's live
-/// `healthFraction` and its storage's loadout.
-pub fn modules(world: &mut World, car: Entity) -> Vec<Module> {
+/// `AttachedModuleEntities` (net id order: the sockets' spawn order) among the car's `kids`
+/// (`children::parented_children`) with each engine's live `healthFraction` and its storage's loadout.
+pub fn modules_among(world: &mut World, kids: &[Entity]) -> Vec<Module> {
     let mut out = Vec::new();
-    for m in children(world, car, "BaseVehicleModule") {
+    for m in kids.iter().copied().filter(|&e| is(world, e, "BaseVehicleModule")).collect::<Vec<_>>() {
         let id = world.get::<Networkable>(m).map_or(0, |n| n.id.0);
         let engine = module_state(world, m);
         let parts = children(world, m, "EngineStorage").first().and_then(|&s| world.get::<Loadout>(s)).map(|l| l.0);

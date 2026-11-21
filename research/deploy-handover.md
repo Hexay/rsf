@@ -11,7 +11,7 @@ keep branches big, land in batched merge waves. Measure with `porttags progress 
 ## Start here
 
 Deploy3 stopped on the 2026-11-21 plan change. Queue item 1 has an unbuilt start on pushed `wip-deploy18-games`
-(c63f4dfc, on fix-deploy17): cherry-pick it onto a fresh origin/master branch once fix-deploy17 has landed.
+(c63f4dfc, on fix-deploy17): fix-deploy17 has landed, so cherry-pick c63f4dfc onto a fresh origin/master branch.
 
 ## Tools
 

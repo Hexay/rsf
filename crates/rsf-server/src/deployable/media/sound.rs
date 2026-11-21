@@ -81,7 +81,7 @@ pub fn condition_clock(world: &mut World, e: Entity, play: bool) {
     let t = timer(Timer::BoomBoxCondition);
     let invoking = ctx::is_invoking(world, e, t);
     if play && !invoking && BOOMBOX_CONDITION_LOSS > 0.0 {
-        ctx::invoke(world, e, t, 1.0);
+        ctx::invoke_repeating(world, e, t, 1.0, 1.0);
     } else if invoking {
         ctx::cancel(world, e, t);
     }
@@ -92,7 +92,7 @@ pub fn condition_clock(world: &mut World, e: Entity, play: bool) {
 /// ported; a car radio has no callback.
 #[crate::probe::hit]
 pub fn deduct_condition(world: &mut World, e: Entity) {
-    ctx::invoke(world, e, timer(Timer::BoomBoxCondition), 1.0);
+    ctx::rearm(world, e, timer(Timer::BoomBoxCondition), 1.0);
     if !ctx::is(world, e, "HeldBoomBox") {
         return;
     }
@@ -144,7 +144,7 @@ pub fn toggle_broadcasting(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
     let t = timer(Timer::MegaphoneCondition);
     if on {
         if !ctx::is_invoking(world, rpc.target, t) {
-            ctx::invoke(world, rpc.target, t, 0.0);
+            ctx::invoke_repeating(world, rpc.target, t, 0.0, MEGAPHONE_FREQUENCY);
         }
     } else {
         ctx::cancel(world, rpc.target, t);
@@ -156,7 +156,7 @@ pub fn toggle_broadcasting(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
 #[crate::probe::hit]
 pub fn megaphone_condition(world: &mut World, e: Entity) {
     lose_item_condition(world, e, MEGAPHONE_DAMAGE);
-    ctx::invoke(world, e, timer(Timer::MegaphoneCondition), MEGAPHONE_FREQUENCY);
+    ctx::rearm(world, e, timer(Timer::MegaphoneCondition), MEGAPHONE_FREQUENCY);
 }
 
 /// port: MicrophoneStand.SetMode — only its mounted player.

@@ -12,6 +12,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "657f7d62f20806b703a294e6f3c5d338bc087371313ba84f18cde6173a831eff"
@@ -28,7 +29,7 @@ max_differ = 22
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 69
+max_state_diffs = 68
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ProjectileHack: Missing ID (#)",

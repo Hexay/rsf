@@ -4,9 +4,14 @@
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs.
 set -u
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
-a=$(realpath "$1") b=$(realpath "$2"); shift 2
+a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
+# one gate hold for the whole compare, at merge priority up to AB_PRIO_MAX entries: see REPLAY.md § Perf-only changes
+if [ -z "${AB_HELD:-}" ]; then
+  [ $# -le "${AB_PRIO_MAX:-12}" ] && export LOCK_PRIO=1
+  AB_HELD=1 exec tools/locked.sh gate nice -n 10 "$self" "$a" "$b" "$@"
+fi
 log=$(mktemp -d)
 trap 'rm -rf "$log"' EXIT
 bad=0
@@ -14,7 +19,7 @@ at_file() { sed -E 's/("at":"[^":]*):[0-9]+"/\1"/g' "$1"; }
 for e in "$@"; do
   dirs=()
   for bin in "$a" "$b"; do
-    tools/locked.sh gate nice -n 10 "$bin" regress run --fresh -j 1 --keep 200 "$e" >"$log/run" 2>&1
+    "$bin" regress run --fresh -j 1 --keep 200 "$e" >"$log/run" 2>&1
     d=$(grep -o 'out/regress/[^ ]*last-[^ ]*' "$log/run" | tail -n 1)
     [ -n "$d" ] || { echo "== $e: no run dir from $bin"; tail -n 3 "$log/run"; bad=1; continue 2; }
     dirs+=("$d")

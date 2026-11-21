@@ -1,6 +1,6 @@
 # gatherfarm handover (2026-11-21, after fix-gatherfarm41)
 
-Worktree /srv/agents/work/rf-gatherfarm2 (on fix-gatherfarm41; out/ symlinked). Goal: gather, farm, metabolism,
+Worktree /srv/agents/work/rf-gatherfarm2 (out/ symlinked; branch fresh from origin/master). Goal: gather, farm, metabolism,
 join/subscription and frame-clock parity with vanilla 26139947 in window replays; real ports only.
 Facts live in docs/net/REPLAY.md § Frame grid, § Joins, § Groups; docs/server/METABOLISM.md; docs/server/FARMING.md.
 Passes 1–41 in full: `git log -p -- research/gatherfarm-handover.md`.
@@ -11,7 +11,7 @@ Passes 1–41 in full: `git log -p -- research/gatherfarm-handover.md`.
   Divergence hunting only for a regress entry that blocks the merge wave.
 - Each fix branch starts from origin/master, never from the previous fix branch; bigger branches; they land in
   batched merge waves. Measure progress with `porttags progress --merges`.
-- First: get fix-gatherfarm41-pin into the next wave (Live queue 1). Then the life story port (item 2).
+- First: the life story port (Live queue 2); fix-gatherfarm41 has landed.
 
 ## Tools
 
@@ -21,7 +21,7 @@ Passes 1–41 in full: `git log -p -- research/gatherfarm-handover.md`.
 - `replay probes <window> --ent/--t/--fn`, `statediff --ab`, `firstdiv` A/B, `replay randdiff` (REPLAY.md § Which tool).
 - Grid trials: entry flag `frame_grid = true` under `[replay]`; `RSF_REGRESS_FRAME_GRID=1` = grid on all entries;
   `+rsf.framegrid 1` on one run. Compare against a same-code base run, never an older trial file.
-- Watch fields `lifeStory.secondsAlive|secondsSleeping|secondsWilderness` (watch/player.rs, on fix-gatherfarm41 until it lands) for life-credit frames.
+- Watch fields `lifeStory.secondsAlive|secondsSleeping|secondsWilderness` (watch/player.rs) for life-credit frames.
 - `botfarm --save F.sav` boots vanilla from a window.sav (.map beside, bigmap name).
 - Repro for leave credit: `data/repro/leave-credit.txt` + `data/probes-leave.toml` (run out/botfarm/repro-gf39/r1).
 - Scratch scripts (tmpfs, may vanish; copy what you need to out/):
@@ -35,13 +35,8 @@ Passes 1–41 in full: `git log -p -- research/gatherfarm-handover.md`.
 
 ## Live queue
 
-1. **Land fix-gatherfarm41-pin** (= fix-gatherfarm41 tip 01ec6899, origin/master merged at 1324b5c9; not on master).
-   Port c390b5a0: pinned terrain checks run on their ClockTap frame's step on the stepping grid
-   (`terrain_gate::frames`, `grid::steps_frame_of`); deaths4-corpseorder-s8 opted into the grid (34→22 differ,
-   state 159→68). Pending accept 08e2033c: msgs-holster-s36 state 241→243 — player 38493's terrain kill now on
-   vanilla's recorded check frame (tt 51.39028), exposing item 2's one-frame life credit lag (previousLife
-   163.58467 vs vanilla 163.58858). Same-code all-185 trial: 1 better, 1 worse (that one). If the wave moves
-   other entries, A/B them against a base binary before accepting.
+1. Landed: fix-gatherfarm41 (terrain checks on their ClockTap frame's step, `grid::steps_frame_of`;
+   corpseorder on the grid; msgs-holster-s36 accepted at 243 = item 2's one-frame life credit lag).
 2. **Port the ServerUpdateParallel order for LifeStoryUpdate** (vanilla: Net.sv.Cycle, then LifeStoryUpdate(dt_k),
    FinalizeTick, ValidateAgainstTerrain; ours credits dt_k at the start of step k+1). WIP on branch
    wip-gatherfarm41-lifestory (3f55d3b5, not for merge): `life_story::update` after dispatch on its own cursor
