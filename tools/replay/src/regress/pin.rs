@@ -72,6 +72,7 @@ pub fn pin(args: &[String]) -> Result<(), String> {
             moderators: userids(&source_report),
             console: source_report.get("console").is_some(),
             live_animals: flag(&flags, "live").is_some(),
+            frame_grid: false,
             save: None,
             save_end: None,
             save_mark: None,

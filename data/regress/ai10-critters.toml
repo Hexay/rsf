@@ -8,6 +8,7 @@ map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
 live_animals = true
+frame_grid = true
 
 [files]
 "probe.jsonl" = "a9a6f6ca43cb22caae3b4acea89fcfa83d24c39c31aebfc6d16520f7a84dd1b1"

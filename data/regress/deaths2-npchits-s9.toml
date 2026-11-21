@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "6cac85500e5d2f62e20c2e1278f68c6e9e25c45f1aae325ad90393c9971fc417"

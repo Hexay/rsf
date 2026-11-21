@@ -401,7 +401,7 @@ join to mid-session, 0/7; one opening with the player in game (default save, so 
 new player: the flag above), the rejoin, wake and clock hold run, 5/13 differ on its missing
 inventory. No capture yet has two players in game at once; the botfarm's are the first.
 
-## Frame grid (`clocks/grid.rs`; default, `+rsf.framegrid 0` = free clock)
+## Frame grid (`+rsf.framegrid 1`, `clocks/grid.rs`; opt-in)
 
 Ours' free clock steps 240 fps from the *previous* step plus every packet, pin and timer
 deadline, so adding or dropping one step re-phases every later frame (fix-ai9: dropping pin
@@ -417,11 +417,10 @@ with `save_rt`; the rest keep the free clock), the sim steps only on vanilla's f
 - a joining member's handshake replies (ours' client, not vanilla's) step on arrival, else each
   round trip waits a frame (0.125 s at the save hitch); a split frame takes `now − prev` as dt;
 - the end save keeps its exact step, on vanilla's save frame + `frame_lag` (§ Clocks, end gap).
-Why default: the free clock's frames are packet-driven, so frame-count rules land on ours' 4.17 ms
-frames, not vanilla's (deaths-npchits-s14: `NetworkPositionTick`'s six-send tail after a mortar
-stops, 22 ms vs vanilla's 37 ms, decides a group invoke's reschedule; grid 51 → 32 differ).
-`frame_origin` is no frame instant (the opening's send, 1–4 ms before vanilla's next frame), so
-the free clock has nothing to anchor to. With `+rsf.framegrid 0` the recorded frames still hold the hurt triggers' 1 Hz ticks
+Why it is the goal: the free clock's frames are packet-driven, so frame-count rules land on ours'
+4.17 ms frames, not vanilla's (deaths-npchits-s14: `NetworkPositionTick`'s six-send tail after a
+mortar stops, 22 ms vs vanilla's 37 ms, decides a group invoke's reschedule; grid 51 → 32 differ).
+Without the opt-in the recorded frames still hold the hurt triggers' 1 Hz ticks
 (`vehicle::hurt::ticks`) off a free step strictly between two vanilla frames at most one free
 step apart (`grid::between_frames`): vanilla ran that invoke in the later frame, after its
 packets (deaths4-sleeperwound-s23: the kick at 388.3116 before the hurt due 388.3115). Moving
@@ -431,8 +430,10 @@ dts (27→345 probes≠). Hitch frames are left alone: ours' timers landing just
 would move a whole hitch late (frames-siege-r2's respawn update: 37 ms).
 Each frame's `realtimeSinceStartup` and the subscription passes' reads are recorded too, not
 pinned yet (TAP.md § clocks, `frames` `rt`/`drts` and `subs`).
-Regress: `RSF_REGRESS_FREE_CLOCK=1` runs every entry on the free clock (A/B). History: the
-fix-ai10 trial (54 moved, 23 worse) predates the end gap (Shift ~70 ms then); default since gf35.
+Regress: `frame_grid = true` under `[replay]`, or `RSF_REGRESS_FRAME_GRID=1` for a trial on all.
+Status (gf37, 185 entries, 83 with frame records): on 40 better or equal, so opted in; 43 worse
+(42 fail their ceilings, all pass free), by cause in research/gatherfarm-handover.md § fix-gatherfarm37.
+Default once the worse causes are fixed.
 
 ## Regression set (`task regress`, `regress/`)
 
@@ -1014,7 +1015,7 @@ replay statediff --watch <vanilla watch.jsonl | dir> <ours watch.jsonl | dir> [-
     [--around N | --series all|diff [--max 200]] [--ent <vanilla id>] [--field <path> | --static <path>]
 ```
 - Pairing: `--by t` (default) puts each vanilla frame against ours' last frame at or before its
-  `tt`, at most `--tol` s earlier (exact on the frame grid). Ours' `tt` is vanilla's
+  `tt`, at most `--tol` s earlier (exact under `+rsf.framegrid 1`). Ours' `tt` is vanilla's
   `Time.time` (`clocks::vanilla::time`), not `SimTime`: from the opening ours' clock runs
   `open − origin + lag` ahead, ~0 since the end gap runs after the mark (§ Clocks; ~70 ms before
   on ai11/ai12, and still in captures without `frame_origin`). Ports comparing restored vanilla

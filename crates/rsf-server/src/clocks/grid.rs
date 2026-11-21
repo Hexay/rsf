@@ -1,5 +1,5 @@
 //! Ours' frames on vanilla's recorded frame times (`rsf.pins` `clock_ticks.frames`, SaveClockTap),
-//! by default (`+rsf.framegrid 0` = the free clock): once a window opens, the sim steps once per vanilla frame at its `deltaTime` and nowhere
+//! opt-in (`+rsf.framegrid 1`): once a window opens, the sim steps once per vanilla frame at its `deltaTime` and nowhere
 //! between, so a step added or dropped elsewhere moves no later frame. Packets, pinned events and
 //! ours' own timers due between two frames run in the later one. Captures without frame records
 //! (or past the last one) keep the free 240 fps clock. See docs/net/REPLAY.md § Frame grid.
@@ -41,7 +41,7 @@ pub struct FrameGrid {
     dt: Vec<f32>,
     /// The packets' one-way delay: a frame's own events precede its step by this much.
     lag: Duration,
-    /// The sim steps on these frames only (default). `+rsf.framegrid 0`: they only hold the hurt
+    /// `+rsf.framegrid 1`: the sim steps on these frames only. Off, they only hold the hurt
     /// triggers' ticks off ours' between-frame steps ([`between_frames`]).
     step: bool,
 }
@@ -49,7 +49,7 @@ pub struct FrameGrid {
 /// At the window's opening (`populate::pinned::start_clock`): the grid, when the capture
 /// recorded its frames and the pins carry vanilla's clock origin.
 pub fn start(world: &mut World) {
-    let step = world.resource::<crate::config::ServerConfig>().determ.frame_grid.unwrap_or(true);
+    let step = world.resource::<crate::config::ServerConfig>().determ.frame_grid;
     let Some(c) = world.get_resource::<SpawnPins>().map(|p| &p.clocks) else { return };
     let Some(origin) = c.frame_origin.filter(|_| !c.frames.is_empty()) else { return };
     let lag = c.frame_lag;
@@ -68,7 +68,7 @@ pub fn start(world: &mut World) {
     world.insert_resource(FrameGrid { at, dt, lag: Duration::from_secs_f64(lag), step });
 }
 
-/// The stepping grid (unless `+rsf.framegrid 0`).
+/// The stepping grid (`+rsf.framegrid 1`).
 fn stepping(world: &World) -> Option<&FrameGrid> {
     world.get_resource::<FrameGrid>().filter(|g| g.step)
 }
