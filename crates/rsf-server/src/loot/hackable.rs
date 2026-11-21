@@ -170,10 +170,15 @@ fn pinned(world: &World, e: Entity, next: f32) -> f32 {
         .unwrap_or(next)
 }
 
-/// port: HackableLockedCrate.RefreshDecay — `Invoke(DelayedDestroy, decaySeconds)` anew.
+/// port: HackableLockedCrate.RefreshDecay — `Invoke(DelayedDestroy, decaySeconds)` anew when
+/// `shouldDecay`.
 #[crate::probe::hit]
 fn refresh_decay(world: &mut World, e: Entity) {
-    crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::HACKABLE_CRATE), DECAY_SECONDS);
+    let kind = Invoke::Kill(crate::entity::invoke_lockstep::kill::HACKABLE_CRATE);
+    crate::entity::invoke_lockstep::cancel(world, e, kind);
+    if !ctx::prefab(world, e).is_some_and(|p| p.fields.base.hackable_no_decay) {
+        crate::entity::invoke_lockstep::invoke(world, e, kind, DECAY_SECONDS);
+    }
 }
 
 /// The due `HackProgress` runs (every frame: Inbound), in net id order.
