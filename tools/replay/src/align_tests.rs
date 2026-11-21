@@ -17,6 +17,8 @@ fn act(t: f64, missing: &[&str], extra: &[&str]) -> super::Action {
         ours_t: t,
         vanilla: Vec::new(),
         ours: Vec::new(),
+        vanilla_sent: Vec::new(),
+        ours_sent: Vec::new(),
         missing: v(missing),
         extra: v(extra),
         allowed: Vec::new(),
