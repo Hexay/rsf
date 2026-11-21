@@ -27,6 +27,12 @@ pub trait HumanSight: ZoneHost {
     fn is_player_visible_to_us(&mut self, npc: u64, player: u64, from_offset: V3, mask: i32) -> bool;
 }
 
+/// port: HumanNPC.ServerInit — after `NPCPlayer.ServerInit` (the host's); `Brain =
+/// GetComponent<ScientistBrain>()` is the host's lookup, then the NPC joins the human think queue.
+pub fn server_init(think: &mut crate::think::ThinkManager, npc: u64) {
+    think.add(npc);
+}
+
 /// port: HumanNPC.SetDucked
 pub fn set_ducked<H: HumanBody + ?Sized>(h: &mut H, flag: bool) {
     h.set_model_state_ducked(flag);

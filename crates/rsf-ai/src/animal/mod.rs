@@ -10,6 +10,7 @@ pub mod dead;
 pub mod env;
 pub mod eqs;
 pub mod states;
+pub mod water;
 
 /// A state's behaviour (`State_*`); containers and `WaitForNavmesh`/`Cooldown` are `Nothing`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

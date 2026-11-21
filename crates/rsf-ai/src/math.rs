@@ -115,27 +115,4 @@ pub fn remap_clamped(v: f32, a: f32, b: f32, c: f32, d: f32) -> f32 {
     (w(c) + (w(d) - w(c)) * w(t)) as f32
 }
 
-/// `Mathf.MoveTowards`.
-pub fn move_towards(current: f32, target: f32, max_delta: f32) -> f32 {
-    if ((w(target) - w(current)) as f32).abs() <= max_delta {
-        return target;
-    }
-    let sign = if target - current >= 0.0 { 1.0 } else { -1.0 };
-    (w(current) + w(sign) * w(max_delta)) as f32
-}
-
-/// `Mathf.Approximately` (`Mathf.Epsilon` is the smallest denormal).
-pub fn approximately(a: f32, b: f32) -> bool {
-    let tolerance = (1e-6 * w(a.abs().max(b.abs()))) as f32;
-    ((w(b) - w(a)) as f32).abs() < tolerance.max(f32::from_bits(1) * 8.0)
-}
-
-/// `Mathf.RoundToInt` (`Math.Round`: half to even).
-pub fn round_to_int(x: f32) -> i32 {
-    f64::from(x).round_ties_even() as i32
-}
-
-/// `Mathf.FloorToInt`.
-pub fn floor_to_int(x: f32) -> i32 {
-    f64::from(x).floor() as i32
-}
+pub use crate::math_mathf::{approximately, floor_to_int, move_towards, round_to_int};

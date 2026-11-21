@@ -3,15 +3,21 @@
 //! through [`LivestockEnv`].
 
 mod config;
+pub mod footprint;
 pub mod genome;
+pub mod herd;
+mod herd_tick;
 mod husbandry;
 pub mod life;
 pub mod lineage;
 pub mod names;
+pub mod overgrazing;
+pub mod produce;
 mod pose;
 mod social;
 pub mod specials;
 pub mod sync;
+pub mod trust;
 
 pub use config::*;
 pub use life::{Life, LifeEnv};
@@ -66,6 +72,8 @@ pub trait LivestockEnv {
     fn own_position(&mut self) -> V3;
     /// `player.IsDead() || player.IsSleeping() || player.IsDestroyed`.
     fn player_dead_sleeping_or_destroyed(&mut self, id: u64) -> bool;
+    /// The animal's own net id.
+    fn own_id(&self) -> u64;
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -107,6 +115,7 @@ pub struct Livestock {
     pub leading_player: Option<u64>,
     pub lineage: Lineage,
     pub life: Life,
+    pub herd: herd::Herd,
 }
 
 impl Livestock {

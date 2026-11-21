@@ -229,6 +229,7 @@ impl Livestock {
         const SITE: &str = "LivestockAnimal.SpawnDung";
         let vel = [env.draw_range(SITE, -0.5, 0.5), env.draw_range(SITE, -3.0, -1.0), env.draw_range(SITE, -0.5, 0.5)];
         let s = env.draw_inside_unit_sphere(SITE);
+        // TODO(exact): Env → rsf_server::math::unity (no Vector3 operator+/* port; per-component f32 assumed)
         let at = std::array::from_fn(|i| pos[i] + s[i] * 0.1);
         let rot = env.draw_rotation_uniform(SITE);
         env.drop_dung(at, vel, rot);
