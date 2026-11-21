@@ -1,0 +1,21 @@
+# Supply timers on the InvokeHandler (research/events-handover.md § fix-events5): the airdrop event
+# fired by hand and a supply signal (SupplySignal.FinishUp 210 s), a smoke grenade lit
+# (SmokeGrenade.FinishUp, smokeDuration; ServerInit's CheckForWater repeating 1 s); the crates' ServerInit (SupplyDrop.MakeLootable 300 s,
+# CheckNightLight repeating 30 s) after their planes' drops (~frame 1350).
+# Compare vanilla det-invokereg.txt 'a' rows with ours' `rsf_server::invoke=trace` "invoke add".
+# Capture: OUT=<dir> FRAMES=2000 RSF_DET_INVOKEREG=1 RSF_SCENARIO=$(realpath data/scenarios/supply-timers.txt)
+# tools/locked.sh vanilla sh tools/determinism-run.sh
+1 ai.think false
+32 eventschedule.triggerevent airdrop
+40 rsf.spawn sig "assets/prefabs/tools/supply signal/grenade.supplysignal.deployed.prefab" 15 100 0 0.3
+40 rsf.call sig SetFuse 10000
+40 rsf.call sig Explode
+48 rsf.spawn smk "assets/prefabs/tools/smoke grenade/grenade.smoke.deployed.prefab" -15 100 0 0.3
+48 rsf.call smk SetFuse 10000
+48 rsf.call smk Explode
+# two in the sea off the map corner: one's CheckForWater kills it after 1 s, the other's Explode
+56 rsf.spawn wet1 "assets/prefabs/tools/smoke grenade/grenade.smoke.deployed.prefab" 480 -0.05 480
+56 rsf.call wet1 SetFuse 10000
+56 rsf.spawn wet2 "assets/prefabs/tools/smoke grenade/grenade.smoke.deployed.prefab" 470 -0.05 480
+56 rsf.call wet2 Explode
+1990 rsf.end

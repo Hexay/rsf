@@ -1,8 +1,8 @@
 //! An oil rig's `ScientistBoatOilrigManager` (a puzzle reset object): each reset spawns three
 //! RHIBs around the rig (`BoatGroupSpawner` → `BoatAI.SpawnBoatGroup`), each boat's `BoatAI`
 //! sets up 1 s later and fills the boat with scientists 1 s after that (`SpawnAllScientists`).
-//! The AI driver is [`super::boat_ai`]. TODO: DeepSeaManager.RegisterRHIBs, LoadMode, the
-//! end-of-frame brain disable.
+//! The AI driver is [`super::boat_ai`] (its sync vars and LoadMode: `boat_ai::load`). TODO:
+//! DeepSeaManager.RegisterRHIBs, the end-of-frame brain disable.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::v3;
@@ -67,7 +67,7 @@ pub struct EndOfFrame(Vec<Entity>);
 pub fn on_puzzle_reset(world: &mut World, m: &mut Manager) {
     for b in m.boats.drain(..) {
         if world.get_entity(b).is_ok() {
-            crate::entity::kill::kill(world, b);
+            crate::vehicle::loot::admin_kill_no_loot(world, b, true);
         }
     }
     m.boats = spawn_boat_group(world, m.spawner);
@@ -92,6 +92,10 @@ fn spawn_boat_group(world: &mut World, i: usize) -> Vec<Entity> {
             boat_ai::target::set_move_command(w, b, br, boat_ai::target::Target::Point { pos: home, radius: 80.0 });
             br.protection = (home, s.protection);
         });
+        // ScientistBoatOilrigManager's `loadMode`
+        if let Some(ai) = world.get::<boat_ai::Brain>(b).map(|br| br.ai) {
+            boat_ai::load::set_load_mode(world, ai, boat_ai::load::LoadMode::KillBoat);
+        }
     }
     boats
 }
@@ -130,6 +134,9 @@ pub(crate) fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics
         let p = Vec3::new(at.0 + o.x, o.y, at.1 + o.z);
         let prefab = if spawns_pt && i == 0 { pt } else { rhib };
         let Some(e) = spawn::create(world, prefab, p, q, false) else { continue };
+        if let Some(ai) = ai_of(world, e) {
+            boat_ai::load::reset(world, ai);
+        }
         setup_ai(world, e);
         boat_ai::with_brain(world, e, |w, b| boat_ai::coordination::add_to_group(w, e, b, group));
         crate::loot::fill::fill_loot_later(world, e);
@@ -138,16 +145,18 @@ pub(crate) fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics
     out
 }
 
+/// The boat's `BoatAI` child.
+fn ai_of(world: &mut World, boat: Entity) -> Option<Entity> {
+    let kids = crate::children::children_of(world, boat);
+    kids.into_iter().find(|&c| world.get::<crate::entity::Networkable>(c).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|i| i.is("BoatAI")))
+}
+
 #[crate::probe::hit]
 /// port: BoatAI.ServerInit → SetupAI — `Invoke(SetupInternal, 1)`.
-fn setup_ai(world: &mut World, boat: Entity) {
-    let children = crate::children::children_of(world, boat);
-    let found = children.into_iter().find_map(|c| {
-        let n = world.get::<crate::entity::Networkable>(c)?;
-        let info = world.resource::<Prefabs>().get(n.prefab_id).filter(|i| i.is("BoatAI"))?;
-        Some((c, info.fields.npc.boat_scientist.clone(), info.fields.npc.boat_ai?))
-    });
-    let Some((ai, scientist, fields)) = found else { return };
+pub(crate) fn setup_ai(world: &mut World, boat: Entity) {
+    let Some(ai) = ai_of(world, boat) else { return };
+    let info = world.get::<crate::entity::Networkable>(ai).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id));
+    let Some((scientist, fields)) = info.and_then(|i| Some((i.fields.npc.boat_scientist.clone(), i.fields.npc.boat_ai?))) else { return };
     let scientist = scientist.and_then(|p| world.resource::<Prefabs>().id_of(&p));
     world.entity_mut(ai).insert(BoatAi { boat, scientist });
     world.entity_mut(boat).insert(boat_ai::Brain::new(ai, fields));
@@ -178,6 +187,7 @@ pub fn setup_internal(world: &mut World, ai: Entity) {
     invoke_randomized(world, boat, "BaseVehicle.AIDriverUpdateLoop", 0.0, 0.0, 0.05);
     let resume = now + 1.0;
     world.get_resource_or_insert_with(Waiting::default).0.push((resume, ai));
+    boat_ai::load::set_boat(world, ai, boat);
     invoke_randomized(world, ai, "BoatAI.NightCheck", 0.0, 30.0, 0.05);
     invoke_randomized(world, ai, "BoatAI.TargetCheck", 0.0, 5.0, 0.1);
     boat_ai::with_brain(world, boat, |w, b| boat_ai::states::switch(w, boat, b, boat_ai::states::State::Idle));

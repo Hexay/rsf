@@ -84,15 +84,24 @@ pub fn server_init(world: &mut World, e: Entity) {
     if ctx::is(world, e, "DeepSeaFloatingCity") {
         floating_city_server_init(world, e);
     } else if ctx::is(world, e, "DeepSeaIsland") {
-        try_add(world, ISLANDS, e);
+        island_server_init(world, e);
     }
 }
 
 #[crate::probe::hit(vector = city_server_init_vector)]
-/// port: DeepSeaFloatingCity.ServerInit — `ServerFloatingCities.Add`. TODO: map marker, baked
+/// port: DeepSeaFloatingCity.ServerInit — `ServerFloatingCities.Add`, its map marker. TODO: baked
 /// shore vectors.
 fn floating_city_server_init(world: &mut World, e: Entity) {
     try_add(world, FLOATING_CITIES, e);
+    crate::deep_sea_markers::spawn_map_marker(world, e);
+}
+
+#[crate::probe::hit]
+/// port: DeepSeaIsland.ServerInit — `ServerIslands.Add`, its map marker (spawn groups:
+/// `deep_sea_spawners::server_init`). TODO: baked shore vectors.
+fn island_server_init(world: &mut World, e: Entity) {
+    try_add(world, ISLANDS, e);
+    crate::deep_sea_markers::spawn_map_marker(world, e);
 }
 
 /// `DeepSeaFloatingCity.ServerInit` over the bench's mid-ServerInit save: the base chain's
