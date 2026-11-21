@@ -29,7 +29,7 @@ pub struct Mate {
 
 impl Mate {
     /// port: Rust.Ai.Gen2.LivestockAnimal.get_IsDependent (of another animal).
-    fn is_dependent(&self) -> bool {
+    pub fn is_dependent(&self) -> bool {
         !self.is_male || self.age != AgeStage::Adult
     }
 }

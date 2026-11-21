@@ -1,15 +1,23 @@
 //! Animal FSMs (`Rust.Ai.Gen2`): the state and transition kinds the graphs use. Behaviour of the
 //! states and the world-reading guards is the host's (senses, navmesh, montages).
 
+pub mod base_npc2;
 pub mod basic;
 pub mod bodies;
 pub mod chase;
+pub mod chicken;
 pub mod critter;
 pub mod critter_states;
+pub mod critter_sync;
 pub mod dead;
 pub mod env;
 pub mod eqs;
+pub mod shark;
+mod shark_env;
+pub mod shark_motion;
+mod shark_states;
 pub mod states;
+pub mod syncvars;
 pub mod water;
 
 /// A state's behaviour (`State_*`); containers and `WaitForNavmesh`/`Cooldown` are `Nothing`.
