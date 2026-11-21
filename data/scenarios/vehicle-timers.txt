@@ -1,0 +1,23 @@
+# Vehicle timer families on the InvokeHandler (research/vehicles-handover.md § vehicles61): a
+# spawned 2-module car's HandleAdminBonus (0) and, after a mount/dismount, ClearRecentDriver (3);
+# the attack heli turret's RefreshGunState; a PT boat's MountedWeapon attach (0.5); a hit siege
+# explosive's ActuallyExplode (3-10); a killed rowboat's ActualDeath (boat_corpse_seconds) and,
+# 10 s on, DismountAllPlayers of its rider. Vector probes: data/vector-probes/server/vehicle-timers.toml.
+# Fresh 1000/12345 world; compare det-invokereg.txt rows with ours' `invoke add` trace.
+1 ai.think false
+1 weather.ocean_scale 0
+32 rsf.spawn c1 assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab -50 -40
+32 rsf.spawn pc assets/prefabs/player/player.prefab -51.5 -39
+32 rsf.spawn ah assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab -8 -40 180
+# open water: at -112 -228 the seat clipped a World rock and ours dismounted at f66; vanilla's boat had moved 2.3 m, turned 114° by f96 and kept its rider
+32 rsf.spawn bt assets/content/vehicles/boats/rowboat/rowboat.prefab -120 -250 0 2.24
+32 rsf.spawn pb assets/prefabs/player/player.prefab -120 -251.5 0 2.24
+32 rsf.spawn pt assets/content/vehicles/boats/ptboat/ptboat.prefab -132 -236 0 2.7
+32 rsf.spawn sx assets/prefabs/weapons/deployablesiegeexplosives/explosivesiegedeployable.prefab -3 -25.5
+64 rsf.call c1 AttemptMount pc False
+64 rsf.call bt AttemptMount pb False
+80 rsf.call pc EnsureDismounted
+96 rsf.hit sx none 10 Bullet
+96 rsf.hit bt none 100000 Bullet
+# the PT boat's AI-mounted guns would join DismountAllPlayers' graph (BaseMountable.Mounted)
+320 rsf.call pt Kill

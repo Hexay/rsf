@@ -65,6 +65,7 @@ own world, truth, names, colliders and `--server "+rsf.building …"`, as `task 
 | Line up ours' watch frames with vanilla's on vanilla's clock? | `statediff --watch --by vt` (ours' `vt` stamps; § Watch) |
 | Re-arm vanilla probes without a restart? | `repro run --probes F` / RCON `rsf.probes F` (PROBES.md § Re-arming a running vanilla) |
 | Does a connection get its server messages in another order or at another time (join rephase, an RPC to the wrong conn)? | `replay firstdiv` `wire` stream (§ First divergence) |
+| Which messages did each side send after action N, when, and did one land just past its window? | `replay actions <report.json \| replay out> [--action N\|A-B] [--all] [--conn C]` (§ Actions) |
 | Which entities does a `.sav` hold near a point (prefab, net id, pos, children)? | `replay sav near <file.sav> x z r [--prefab S]` (`sav.rs`) |
 | A failed wave's entry: what did each pin's run do? | `tools/wave-attrib.sh` keeps `out/attrib/<stamp>/runs/<label>/<entry>/` (§ Wave attribution) |
 | Is a result iteration-order dependent? | `regress run --canary` (§ Order canaries) |
@@ -795,6 +796,14 @@ Not merged in: probes, invoke registrations. A regress run writes `randlog.jsonl
 `watch.jsonl` under `RSF_WATCH`, so `firstdiv out/regress/<entry> out/regress/<entry>/last-<pid>`
 names the first draw (and watched value) that parts from vanilla. Code: `firstdiv.rs`,
 `spawndiff/first.rs`, `statediff/watch/mod.rs` (`firsts`).
+
+## Actions (`replay actions`)
+
+Each report action carries `vanilla_sent` / `ours_sent`: its response keys in send order, as
+`[seconds after the action, key]`, through `align::WINDOW` (1.5 s) past the action's window.
+`replay actions` prints them merged by time; a send past the window (it counts for no action)
+is marked `>`. Default: differing actions only; `--action` picks one or a range, `--all` every
+one. Reports written before 2026-11-21 have no lists: re-run the replay.
 
 ## Joins (`replay joins`)
 

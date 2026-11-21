@@ -21,10 +21,10 @@ console = false
 "window.sav" = "bc36cc1d5e718b566100b17b5389f56cc4eaa2da160bec7e0b4878bc642a395f"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 33
-absent = []
-causes = ["rpc rpc_wantsdismount extra destroy rocket_sam @ minihelipassenger: -"]
+absent = ["rpc rpc_wantsdismount extra destroy rocket_sam @ minihelipassenger: -"]
+causes = []
