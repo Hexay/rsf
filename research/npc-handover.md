@@ -22,23 +22,41 @@ Brain state, oracle, harness gotchas: docs/server/AI.md § Gen1 NPC brains, docs
 
 ## Live queue
 
-1. (from the coordinator) f32 3775 divergence: vanilla's LootContainer.GenerateScrap scrap item, then
-   ItemModEntity entities (salvaged_sword.entity 3800, binocular.entity 3821) missing; ours has pickaxe
-   entities instead (sg6.diff). Takes 1359/2350, kills 51/55.
-2. hasChanged rest: shopkeepers' boot `BasePlayer.MovePosition` (vanilla adds their UpdateNetworkGroup
-   at boot, due 5; ours at the first tick, 5.094: find the boot caller); BaseVehicle /
-   DroppedItem / TimedExplosive `TransformChanged` overrides; WaterVolume.UpdateCachedTransform :212,
-   MagnetSnap.FixedUpdate :18; `ValidBounds` / `OnInvalidPosition`; the vector Field
-   `transform.hasChanged` still reads false (position_tick_vector.rs) and non-player
-   `NetworkPositionTick` vectors still Err "other types not ported". Moving senders' re-adds
-   (ScientistNPC2 41/290, RHIB 3/36, cargo plane 0/26) follow their movement ports.
-3. (from the coordinator) register `Speargun.canBeUsedWithShield` so vehicles-vendor
-   BroadcastEntityMessage runs for real. On master it is registered (truth/base_fields.rs); #65 now
-   reaches V5 (bench broadcast reaches no spawner) — fix V5 to make it pass.
-4. Timer families onto lockstep's InvokeHandler: weapons/, liquid/, base/building/entity/item_physics,
-   farming ProcessResources (one family per commit, det A/B each).
-5. Mic-stand place key (`determinism::place` child-hierarchy keys; handover-1 § fix-npc55 "Queued").
-6. TreeMarker `BaseNetworkable.SendGlobalNetworkUpdate` one-shot (seen in vgt2).
+fix-npc68 916ecdab is queued as batch 220 (coordinator re-pinned it). Its gate run must show
+vec-vendor#65 KNOWN (V5) and 0 vector fails.
+
+1. f32 3775 divergence (sg6.diff): vanilla's LootContainer.GenerateScrap scrap item, then ItemModEntity
+   entities (salvaged_sword.entity 3800, binocular.entity 3821) are missing, and ours has pickaxe
+   entities instead. Takes 1359/2350, kills 51/55. Start with `replay spawndiff` + `bootids.py … 3760 3830 32`.
+2. UpdateNetworkGroup movement gap (`ungtype.py out/npc55/vsup2 out/npc68/sg6 out/npc68/sg6/server.log`):
+   ScientistNPC2 41/290, ScientistNPC 12/165, RHIB 3/36, cargo plane 0/26, SupplyDrop 0/9, idle
+   vehicles' re-adds (vanilla's rigid bodies jitter every 5 s: Bike 1/6, cars 1/3). Vanilla re-adds
+   while a sender moves. Ours' senders don't move there: RHIB BoatAI, crews parented to boats (Unity
+   sets a child's hasChanged when its parent moves; ours compares the child's own pose), cargo plane
+   on the handler, rigid-body settle. Fix the movement, and the adds follow.
+3. Regress doesn't install the InvokeHandler, a coverage hole: every handler port (NPT body, timer
+   families, removal timers) is measured only by det A/Bs. Worth fixing: a handler in window replays,
+   or a selective-gate det A/B set.
+4. Bench V5 (vehicles-vendor known.txt): in the vector bench the buyboat broadcast reaches no spawner
+   (`entity::broadcast::vis_entities_collide` over the bench's physics finds no VehicleSpawner), so
+   #63 and #65 stay known. Vanilla's spawn makes 3 draws: MotorRowboat.ServerInit, DecayEntity.ServerInit ×2.
+5. hasChanged readers: shopkeepers' boot `BasePlayer.MovePosition` (vanilla adds their
+   UpdateNetworkGroup at boot, due 5; ours at the first tick, due 5.094: find the boot caller);
+   the BaseVehicle / DroppedItem / TimedExplosive `TransformChanged` overrides; WaterVolume.UpdateCachedTransform
+   :212; MagnetSnap.FixedUpdate :18; `ValidBounds` / `OnInvalidPosition`. The vector Field
+   `transform.hasChanged` still reads false (position_tick_vector.rs), and non-player NPT vectors still
+   Err "other types not ported". position_net's fns are `vector = skip`: route non-players there once
+   its state is settable.
+6. Timer families onto lockstep's InvokeHandler: weapons/, liquid/, base/building/entity/item_physics,
+   farming ProcessResources (one family per commit, a det A/B each).
+7. Mic-stand place key (`determinism::place` child-hierarchy keys; handover-1 § fix-npc55 "Queued").
+8. TreeMarker one-shot, broader than the TreeMarker: `BaseNetworkable.Spawn` ends with
+   `Invoke(SendGlobalNetworkUpdate, 0)` (BaseNetworkable.cs:563) for EVERY spawn. In vgt2's
+   det-invokereg, 1941 'a' rows: 1725 at boot (@57483, added, applied and run during load, so no start-list
+   carry), 157 at f32, 50 at f33 … Ours queues none. Port: queue the one-shot in `entity::spawn::finish_entity`
+   under lockstep only (boot spawns run before the det start). The action
+   (`GlobalNetworkHandler.server.TrySendNetworkUpdate`) can start as cadence only. It moves the
+   handler's list order (swap-removes → census visit order): measure with a det A/B.
 
 ## fix-npc68 (base fix-npc67; origin/master merged)
 
