@@ -3,7 +3,9 @@
 //! (each species' `InitShared`), run by [`Fsm::tick`]. States' behaviour and engine-reading
 //! transitions belong to the [`Host`]; the generic guards live in [`trans`].
 
+pub mod guards;
 pub mod mount;
+pub mod navready;
 mod run;
 pub mod trans;
 
