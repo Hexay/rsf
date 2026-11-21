@@ -53,6 +53,7 @@ pub mod math;
 pub mod melee;
 pub mod metabolism;
 pub mod metal_detector_source;
+pub mod monument_blocker;
 pub mod modifiers;
 pub mod net;
 pub mod notify;
