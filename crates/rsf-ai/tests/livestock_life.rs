@@ -1,7 +1,8 @@
 //! LivestockAnimal life cycle, genome, names and specials: cases from the decompile.
 
 use rsf_ai::livestock::genome::{self, Allele};
-use rsf_ai::livestock::names::{self, NameEnv, NameFile, Names};
+use rsf_ai::livestock::lineage as names;
+use rsf_ai::livestock::names::{NameEnv, NameFile, Names};
 use rsf_ai::livestock::specials::{Special, SpecialTable, Specials};
 use rsf_ai::livestock::sync::SyncQueue;
 use rsf_ai::livestock::{Convars, Gene, LifeEnv, Livestock, LivestockEnv, Population, SexForm, life::Statics};

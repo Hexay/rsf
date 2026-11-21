@@ -4,7 +4,9 @@
 
 mod config;
 pub mod genome;
+mod husbandry;
 pub mod life;
+pub mod lineage;
 pub mod names;
 mod pose;
 mod social;
@@ -13,7 +15,7 @@ pub mod sync;
 
 pub use config::*;
 pub use life::{Life, LifeEnv};
-pub use names::Lineage;
+pub use lineage::Lineage;
 
 use std::collections::HashMap;
 

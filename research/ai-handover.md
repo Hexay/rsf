@@ -27,6 +27,20 @@ are ported, none wired into rsf-server. Where they landed:
   EntityTree brain grid (fix-port-npc), PreventBuildingMonumentTag, MeshCache, ArgEx, BaseCorpse.IsSleeping
   (other systems), and owner `-` rows.
 
+Creatures breadth pass fix-port-creatures (worktree /srv/agents/work/rf-port-creatures; census owner `-`, so
+queue by entry point: `task port:queue -- Rust.Ai.Gen2.LivestockAnimal.ServerInit`, `…FSMComponent.Tick`,
+`…SenseComponent.Tick`, `…RustNavMeshAgent.Tick`, `…LivestockAnimal.TickNeeds`):
+- rsf-ai `livestock/`: `config.rs` (flags/enums/convars/params moved out of mod.rs), `genome.rs`
+  (LivestockGenome, GeneScale(Of), TraitFor), `names.rs` (LivestockNames packs, LocaleWeights), `lineage.rs`
+  (naming, dynasties), `specials.rs` (SpecialTable, specials), `sync.rs` (sync-var setters, weaver ids),
+  `life.rs` (ServerInit, aging, frailty, home, sleep), `husbandry.rs` (condition, day budget, dung, water,
+  herd load). Tests `tests/livestock_life.rs`. `rng::Draws` (site-named Random draws) is the new shared trait.
+- New traits: `LifeEnv` (health/die/timers/dung item/frailty agent), `NameEnv` (name files, languages,
+  frame count), `SyncQueue`. `LivestockEnv::gene_scale` removed (the genome is ported).
+- Left in ServerInit's queue: Cow/Sheep ServerInit + milk/shear sync, LivestockAnimal.OnFlagsChanged
+  (lead stash on mount), LivestockCensus.TallyAt.
+- Skipped: FIMSpace.* (LegsAnimator/FTools IK, ~320 methods, procedural leg animation).
+
 The open items below were found by live-animal replays (`replay aicmp`); treat them as ports only where they
 name a vanilla method (Flee, MoveInternal steering, Wolf2/critter FSMs).
 
