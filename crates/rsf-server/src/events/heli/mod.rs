@@ -232,6 +232,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     let max_rot = world.resource::<data::HeliData>().params.max_rotation_speed;
     let spawn_time = if awake { realtime(world) } else { 0.0 };
     let mut h = PatrolHeli::new(pos, spawn_time, crate::determinism::start::time(world), max_rot);
+    if awake {
+        init_port::initialize_ai(world, &mut h);
+    }
     h.weakspots = hits::weakspots(world, e);
     // vanilla never saves a heli: one restored from a save (the vector bench's live snapshots)
     // keeps its pose instead of flying in from the map edge
@@ -246,6 +249,10 @@ pub fn server_init(world: &mut World, e: Entity) {
             let t = rsf_physics::v3(m.tilt_rot.x, m.tilt_rot.y, m.tilt_rot.z);
             h.anim.rotor_pivot = crate::math::unity::transform::store(crate::math::unity::euler(t));
             h.anim.restored_tilt = Some((h.anim.rotor_pivot, t));
+            // and its weakspots' health (Save writes it; the server's Load reads none)
+            for (w, &health) in h.weakspots.iter_mut().zip(&m.weakspothealths) {
+                w.health = health;
+            }
         }
     }
     world.entity_mut(e).insert(h);

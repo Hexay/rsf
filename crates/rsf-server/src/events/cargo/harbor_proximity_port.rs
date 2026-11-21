@@ -34,7 +34,7 @@ pub struct HarborProximityManager {
 }
 
 fn vector3_lerp(a: PVec3, b: PVec3, t: f32) -> PVec3 {
-    // TODO(exact): Vector3.Lerp is not in rsf-unity; per-component Mathf.Lerp (clamped t) here
+    // Vector3.Lerp is per-component Mathf.Lerp with one Clamp01 (UnityEngine Vector3.cs, unity-26139947 decompile)
     v3(lerp(a.x, b.x, t), lerp(a.y, b.y, t), lerp(a.z, b.z, t))
 }
 
