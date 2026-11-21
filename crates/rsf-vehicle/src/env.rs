@@ -96,6 +96,10 @@ pub trait Env {
     fn up_y(&mut self, _ent: u64) -> f32 {
         unimplemented!("transform.up")
     }
+    /// `(Dot(transform.up, up), transform.position.y)` when ours holds the pose; `None` unknown.
+    fn lift_pose(&mut self, _ent: u64) -> Option<(f32, f32)> {
+        None
+    }
     /// `DetermineIfStationary` (a boat's: the body's velocity, else the body asleep; no riders);
     /// `None`: the `Reserved7` flag stays as it is.
     fn stationary(&mut self, _ent: u64) -> Option<bool> {
