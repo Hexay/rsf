@@ -190,6 +190,28 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
   - Open: raisedBounds/collapsedBounds swap; tap scenario `SetFlag` is gone in 26139947 (`SetFlagLocal`).
   - Open (next; npc62 landed in batch 190): `vehicle/engine/train_car.rs:61` and `:90` direct
     schedules → the shared KillMessage route (`BaseNetworkable.KillMessage`; don't spell the name).
+- vehicles62 (2026-11-21; branch fix-vehicles62, on fix-vehicles61 c4c7f47a):
+  - Timer families, one commit each, on `invoke_lockstep` under vanilla names: HandleAdminBonus
+    (after the modules, tiers 1..3), ClearRecentDriver, CheckInvalidBoat/ActualDeath, SiegeExplode,
+    MountedWeapon b__124_0. New ports: MotorRowboat.OnDied/EnterCorpseState (`boat_load::on_died`
+    from `melee::on_died`: Broken, BaseVehicle.DismountAllPlayers after 10 s, ActualDeath 300 s;
+    BoatDecay skips Broken) and MountedWeapon b__124_1 (`update_client`: SyncVar 0 Snapshot, time on
+    ours' sim clock, angles = GetZeroInWorldAngles).
+  - Det A/B: scenario `data/scenarios/vehicle-timers.txt`, vanilla recaptured post-npc65
+    `out/veh61/vvt2` (clone 26139947-veh61, port 29480), ours `out/veh61/vt62a`; scripts scratchpad
+    `veh62/ours-det.sh` + `invcmp.py` (method/sender/due/order). Every family row equal on due and
+    order; senders map 1:1 at +78 (ours' scenario ids are 78 lower; boot ids already 3 lower: ours'
+    detfill boots fresh, vanilla loads the save, so the boot boat's PostServerLoad CheckInvalidBoat
+    has no ours row). Regress 10 vehicle entries: 10 pass (samdip2 1/25).
+  - samdip residual explained, no subscription difference: vanilla's bot does get the rocket
+    destroys/explosion/setjustattacked after rpc_wantsdismount (tap 504.569, +1.500 s after the RPC
+    at 503.069); ours' at +1.498 s. The action's response window is `align::WINDOW` 1.5 s and it is
+    the last action, so ours' lands inside and vanilla's 2 ms past. Fire +1.462 vs +1.490, flight
+    38 ms vs 8 ms (same fixed step). Found with report.json per-action keys + tap.jsonl/ours.jsonl
+    filtered to the bot conn (keys carry no times: a `replay` subcommand listing both sides' messages
+    per action with times would have saved the hand filter). Not fitted.
+  - Balloon bounds swap needs truth: components.json has the prefab `bounds` only, no
+    collapsedBounds/raisedBounds (tools/truth change + stage + install).
 - vehicles61 (2026-11-21; branch fix-vehicles61, on fix-vehicles60):
   - SAM scan sleep (23385fa0): VehicleSleepTap also writes `state:"scan"` rows from a
     PlayerHelicopter.IsValidSAMTarget prefix (tt = Time.time); `track_pins::tapped_sleeping` takes the
