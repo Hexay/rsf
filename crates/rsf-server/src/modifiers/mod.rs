@@ -86,7 +86,7 @@ impl PlayerModifiers {
         self.source_counts.get(&source).copied().unwrap_or(0)
     }
 
-    /// port: BaseModifiers.Add(List<ModifierDefintion>) — `PlayerModifiers.IsCompatible` skips
+    /// port: BaseModifiers.Add(List<ModifierDefintion>,float,float) — `PlayerModifiers.IsCompatible` skips
     /// the horse-only types.
     #[crate::probe::hit]
     pub fn add_defs(&mut self, defs: &[ModifierDef], effect_scale: f32, duration_scale: f32, god: bool) {

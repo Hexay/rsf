@@ -19,7 +19,7 @@ pub fn world_checksum(prefabs: &[PrefabData]) -> String {
     c.md5()
 }
 
-/// port: Checksum (Facepunch.System)
+/// Vanilla's Checksum (Facepunch.System).
 #[derive(Debug, Default)]
 pub struct Checksum(Vec<u8>);
 

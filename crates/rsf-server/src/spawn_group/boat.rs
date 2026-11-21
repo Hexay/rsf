@@ -74,7 +74,7 @@ pub fn on_puzzle_reset(world: &mut World, m: &mut Manager) {
 }
 
 #[crate::probe::hit]
-/// port: BoatGroupSpawner.SpawnBoatGroup — `forward` is a Vector2 widened to (x, y, 0) with y
+/// port: BoatGroupSpawner.SpawnBoatGroup(HashSet<RHIB>,BoatAI.AILoadMode,bool,ScientistBoatOilrigManager) — `forward` is a Vector2 widened to (x, y, 0) with y
 /// then zeroed, so the group faces ±X. Each boat's AI then heads for the spawner (`MoveTo`,
 /// stop radius 80) and guards it (`SetProtectionArea`).
 fn spawn_boat_group(world: &mut World, i: usize) -> Vec<Entity> {

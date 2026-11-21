@@ -5,7 +5,7 @@ use rsf_physics::{ColliderRef, Vec3};
 
 use crate::path::TickPath;
 
-/// port: AntiHackType (AntiHackType.cs) — the discriminants are vanilla's.
+/// Vanilla's `AntiHackType` (AntiHackType.cs) — the discriminants are vanilla's.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[repr(i32)]
 pub enum AntiHackType {
@@ -60,7 +60,7 @@ impl AntiHackType {
     }
 }
 
-/// port: BasePlayer.PositionChange.
+/// Vanilla's `BasePlayer.PositionChange`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum PositionChange {
     #[default]
@@ -181,7 +181,7 @@ impl AntiHackState {
         now - self.fly.last_in_air_time < 1.0
     }
 
-    /// port: BasePlayer.TriggeredAntiHack (BasePlayer.cs:4338) with its defaults.
+    /// port: BasePlayer.TriggeredAntiHack(ReadOnly,float,float) (BasePlayer.cs:4338) with its defaults.
     pub fn triggered(&self, now: f32) -> bool {
         now - self.player.last_violation_time < 1.0
     }

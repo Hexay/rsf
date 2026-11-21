@@ -72,7 +72,7 @@ pub fn take_deployed_ownership(world: &mut World, e: Entity, planner: Entity) {
     }
 }
 
-/// port: AttackEntity.LoseCondition → Item.LoseCondition on the owner item; `true` when the
+/// port: Item.LoseCondition — an AttackEntity's owner item; `true` when the
 /// weapon is now unusable (no item, or broken). A changed condition ceiling dirties the container.
 #[crate::probe::hit]
 pub fn owner_item_lose_condition(world: &mut World, held: Entity, amount: f32) -> bool {

@@ -86,7 +86,7 @@ pub fn has(world: &World, e: Entity, flag: i32) -> bool {
     get(world, e) & flag != 0
 }
 
-/// port: BaseEntity.SetFlag(flag, b, recursive, networkupdate: false) — `true` when it changed;
+/// port: BaseEntity.SetFlagLocal(Flags,bool,bool) — a flag change with no network update; `true` when it changed;
 /// a change runs `OnFlagsChanged` (`super::on_flags_changed`).
 #[crate::probe::hit]
 pub fn set_local(world: &mut World, e: Entity, flag: i32, on: bool) -> bool {

@@ -94,7 +94,7 @@ pub fn toggle_hurt_trigger(world: &mut World, l: Entity, on: bool) {
 /// port: TriggerBase.OnEntityEnter for the lifts'
 /// CrushTriggers: contents each physics step, `InvokeRepeating(OnTick, 0, 1 / DamageTickRate)`
 /// while any.
-/// port: TriggerBase.Leave
+/// port: TriggerBase.OnEntityLeave
 /// port: TriggerHurt.OnObjects
 /// port: TriggerHurt.OnEmpty
 /// port: TriggerHurt.OnTick

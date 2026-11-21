@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 
 use super::prefab;
 
-/// port: BaseEntity.RPC_Server.FromMounted — the target is a mountable the player sits on (its
+/// port: BaseEntity.RPC_Server.FromMounted.Test — the target is a mountable the player sits on (its
 /// own rider: a vehicle with child seats has none, the Ballista's is its driver), or the target's
 /// parent is.
 #[crate::probe::hit]

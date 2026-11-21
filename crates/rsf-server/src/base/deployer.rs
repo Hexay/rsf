@@ -152,7 +152,7 @@ fn deploy_slot(
     use_item_amount(world, player, held, uid, item.amount);
 }
 
-/// port: HeldEntity.UseItemAmount(1) — the last unit: `Client_OnPreDestroyViaItemSpent` to the
+/// port: HeldEntity.UseItemAmount(int,bool) (1) — the last unit: `Client_OnPreDestroyViaItemSpent` to the
 /// held entity's group before the item goes (`DestroyThis`).
 #[crate::probe::hit]
 fn use_item_amount(world: &mut World, player: Entity, held: Entity, uid: u64, amount: i32) {

@@ -19,7 +19,7 @@ pub fn format_seconds_long(s: i64) -> String {
     }
 }
 
-/// port: TextTable (string cells, padded) — `ToString`: each cell padded to its column's widest
+/// Vanilla's TextTable (string cells, padded) — `ToString`: each cell padded to its column's widest
 /// value plus one space, one line per row; a short row ends early.
 #[derive(Debug, Default)]
 pub struct TextTable {

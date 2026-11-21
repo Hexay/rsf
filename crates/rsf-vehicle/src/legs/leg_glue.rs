@@ -30,7 +30,7 @@ pub struct LegTransition {
 }
 
 impl LegTransition {
-    /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.LegTransitionAnimation.get_LastAnimationGlueMode()
+    /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.GlueAttachementHandler.LegTransitionAnimation.get_LastAnimationGlueMode()
     pub fn last_animation_glue_mode(&self) -> GlueMode {
         if self.from_last_attachement { GlueMode::Idle } else { GlueMode::Moving }
     }
@@ -50,7 +50,7 @@ pub struct GlueHandler {
 impl LegsAnimator {
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.Gluing_Init()
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.GlueAttachementHandler..ctor(Leg)
-    /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.LegTransitionAnimation..ctor(GlueAttachementHandler)
+    /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.GlueAttachementHandler.LegTransitionAnimation..ctor(GlueAttachementHandler)
     pub fn leg_gluing_init(&mut self, i: usize) {
         self.legs[i].glue = GlueHandler { las_glue_mode_on_attaching: self.glue_mode_executed, ..GlueHandler::default() };
         self.leg_transition_reset(i);
@@ -95,7 +95,7 @@ impl LegsAnimator {
         self.leg_transition_reset(i);
     }
 
-    /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.LegTransitionAnimation.Reset()
+    /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.GlueAttachementHandler.LegTransitionAnimation.Reset()
     fn leg_transition_reset(&mut self, i: usize) {
         let base_rot = self.sk.rotation(self.base());
         let a = &mut self.legs[i].glue.anim;
@@ -110,7 +110,7 @@ impl LegsAnimator {
         self.leg_transition_reinitialize(i);
     }
 
-    /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.LegTransitionAnimation.ReInitialize()
+    /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.GlueAttachementHandler.LegTransitionAnimation.ReInitialize()
     fn leg_transition_reinitialize(&mut self, i: usize) {
         let (p, r) = (self.legs[i].source_ik_pos, self.legs[i].source_ik_rot);
         let local = self.to_root_local(p);

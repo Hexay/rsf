@@ -32,7 +32,7 @@ pub fn remove(world: &mut World, e: Entity) {
     }
 }
 
-/// port: PersistentObjectWorkQueue.RunList(botColliderFrameBudgetMs) → ServerUpdateBots — every bot
+/// port: PersistentObjectWorkQueue.RunList(double) — `botColliderFrameBudgetMs` → ServerUpdateBots — every bot
 /// from the cursor round; the 0.05 ms budget is taken as never hit (vanilla's draws fit one pass).
 #[crate::probe::hit]
 pub fn run(world: &mut World) {

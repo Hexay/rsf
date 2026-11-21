@@ -33,8 +33,9 @@ pub fn first_failed(
     Ok(None)
 }
 
-/// port: BaseEntity.RPC_Server.InputValidation.Test — `None` when a read runs past the end; a
+/// port: BaseEntity.RPC_Server.InputValidation.Test(float) — `None` when a read runs past the end; a
 /// non-finite float fails before the later values are read.
+/// port: BaseEntity.RPC_Server.InputValidation.Test(Vector3)
 #[crate::probe::hit]
 fn input_valid(values: &[Validated], args: &[u8]) -> Option<bool> {
     let mut r = NetReader::new(args);

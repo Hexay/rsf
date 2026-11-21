@@ -162,7 +162,7 @@ fn car_update_clients(world: &mut World, e: Entity) {
     update_clients_forced(world, e, false);
 }
 
-/// port: RidableHorse.UpdateClients
+/// port: RidableHorse.UpdateClients()
 #[crate::probe::hit]
 fn horse_update_clients(world: &mut World, e: Entity) {
     update_clients_forced(world, e, false);
@@ -257,7 +257,7 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
     rpc_to_group(world, e, id, args.0);
 }
 
-/// port: Compression.PackVector3ToInt(Vector3.zero, -1, 1) — 10 bits per axis, x high.
+/// port: Compression.PackVector3ToInt(Vector3,float,float) (Vector3.zero, -1, 1) — 10 bits per axis, x high.
 /// port: DiverPropulsionVehicle.SendClientUpdate — its `CL_UpdateCosmetics` payload (a DPV only;
 /// unproven: no regress entry or vector reaches it).
 #[crate::probe::hit]

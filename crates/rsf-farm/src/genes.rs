@@ -27,7 +27,7 @@ impl Gene {
     }
 }
 
-/// port: GrowableGene.IsPositive
+/// port: GrowableGene.IsPositive(GeneType)
 pub fn is_positive(ty: i32) -> bool {
     matches!(ty, GROWTH_SPEED | HARDINESS | YIELD)
 }

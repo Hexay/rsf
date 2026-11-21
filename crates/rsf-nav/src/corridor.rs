@@ -72,7 +72,7 @@ impl NavMesh {
         (buf.into_iter().map(Into::into).collect(), end)
     }
 
-    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.CorridorIsValid
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.CorridorIsValid(IntPtr,int,bool,uint,out uint)
     /// (valid, the poly-flag stamp now).
     pub fn corridor_is_valid(&self, c: &mut Corridor, max_look_ahead: i32, npc_doors: bool, stamp: u32) -> (bool, u32) {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.Nav.RustNavmesh.CorridorIsValid");

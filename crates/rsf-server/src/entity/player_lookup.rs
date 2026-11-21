@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 use super::player::Player;
 use super::player_flags::{is_admin, is_developer};
 
-/// port: BasePlayer.FindSleeping — `sleepingPlayerLookup[userID]`.
+/// port: BasePlayer.FindSleeping(ulong) — `sleepingPlayerLookup[userID]`.
 #[crate::probe::hit]
 pub fn find_sleeping(world: &mut World, user_id: u64) -> Option<Entity> {
     crate::admin::sleeping_players(world).into_iter().find(|&e| world.get::<Player>(e).is_some_and(|p| p.userid == user_id))

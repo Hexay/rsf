@@ -80,7 +80,8 @@ pub fn calculate_current_energy(io: &mut Io, id: u64, amount: i32, slot: i32) ->
     traced(io, "Sprinkler.CalculateCurrentEnergy", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |_| amount)
 }
 
-/// port: Sprinkler.RefreshSprinklerState — `None`: the public overload (`currentEnergy`).
+/// port: Sprinkler.RefreshSprinklerState(int)
+/// port: Sprinkler.RefreshSprinklerState() — `None`: the public overload (`currentEnergy`).
 pub fn refresh_sprinkler_state(io: &mut Io, id: u64, flow: Option<i32>) {
     let args = || flow.map(|f| vec![("availableFlow", int(f))]).unwrap_or_default();
     traced(io, "Sprinkler.RefreshSprinklerState", Some(id), args, |io| {

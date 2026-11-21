@@ -131,7 +131,7 @@ impl PhysicsWorld {
         self.ocean = ocean;
     }
 
-    /// port: WaterSystem.Trace — the calm sea's hit point (`water::Ocean::trace`); `None` without
+    /// port: WaterSystem.Trace(Ray,Vector3,float) — the calm sea's hit point (`water::Ocean::trace`); `None` without
     /// a terrain or the map's topology.
     pub fn water_trace(&self, origin: Vec3, direction: Vec3, max_distance: f32) -> Option<Vec3> {
         self.ocean.as_ref()?.trace(self.terrain.as_ref()?, origin, direction, max_distance)
@@ -146,7 +146,7 @@ impl PhysicsWorld {
         self.ignores.len()
     }
 
-    /// port: TerrainCollision.GetIgnore(pos, radius) — inside a terrain-ignore volume, where the
+    /// port: TerrainCollision.GetIgnore(Vector3,float) — at `pos`, `radius`: inside a terrain-ignore volume, where the
     /// terrain collider does not collide.
     pub fn terrain_ignored(&self, pos: Vec3, radius: f32) -> bool {
         self.ignores.touches(pos, radius)

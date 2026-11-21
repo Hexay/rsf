@@ -242,7 +242,7 @@ pub fn on_died(world: &mut World, e: Entity, _initiator: Option<Entity>) {
     drop_items(world, e);
 }
 
-/// port: StorageContainer.DropItems — a `LootContainer` (`ShouldDropItemsIndividually`) or a
+/// port: StorageContainer.DropItems(IItemContainerEntity,BaseEntity) — a `LootContainer` (`ShouldDropItemsIndividually`) or a
 /// single item (not `dropFloats`) goes through DropUtil.DropItems (`server.dropitems`,
 /// OnContainerDropItems): each item
 /// at the drop position (+1 m, ±0.25 m), falling from rest (the throw's draws are not made); else

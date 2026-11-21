@@ -207,7 +207,7 @@ fn has_close_connections(world: &World, at: Vec3, dist: f32) -> bool {
     c.0.values().any(|&e| world.get::<crate::entity::player::Player>(e).is_some() && unity::magnitude(pose(world, e).0 - at) <= dist)
 }
 
-/// port: BoatAI.KillAllRemainingScientists(skipLoot: false), the boat's `OnDismountAll` — each
+/// port: BoatAI.KillAllRemainingScientists(bool) (skipLoot: false),the boat's `OnDismountAll` — each
 /// living NPC on its seats dies with a corpse. Gotcha: `RemoveAI` leaves the handler subscribed.
 /// TODO: `BoatDied` (the boat's `Died`) calls it too.
 #[crate::probe::hit]

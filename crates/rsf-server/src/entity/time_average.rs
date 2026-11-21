@@ -1,7 +1,7 @@
 //! `Network.TimeAverageValueData`: a per-second rate that blends the previous second in. Used by
 //! the RPC rate limits (`rpcHistory`) and `BasePlayer.ticksPerSecond`.
 
-/// port: Network.TimeAverageValueData
+/// Vanilla's Network.TimeAverageValueData.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct TimeAverage {
     refresh: f64,

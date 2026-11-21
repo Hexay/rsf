@@ -45,7 +45,7 @@ pub fn move_dirty(world: &mut World) {
     }
 }
 
-/// port: BaseEntity.Query.Server.GetPlayersInSphere(pos, r, DistanceCheckType.None) — the grid
+/// port: BaseEntity.Query.EntityTree.GetPlayersInSphere(Vector3,float,List,DistanceCheckType,bool) (`Query.Server`'s; pos, r, DistanceCheckType.None) — the grid
 /// cells the square covers, x-major; NPCs excluded.
 #[crate::probe::hit]
 pub fn players_in_grid(world: &mut World, pos: PVec3, radius: f32) -> Vec<Entity> {

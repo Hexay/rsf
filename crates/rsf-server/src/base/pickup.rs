@@ -95,8 +95,10 @@ fn any_mounted(world: &World, e: Entity, p: &PrefabInfo) -> bool {
     flags::has(world, e, flags::BUSY)
 }
 
-/// port: CanCompletePickup of StorageContainer, BoxStorage, BaseOven, BearTrap — the error
-/// token, if any.
+/// port: StorageContainer.CanCompletePickup — the error token, if any.
+/// port: BoxStorage.CanCompletePickup
+/// port: BaseOven.CanCompletePickup
+/// port: BearTrap.CanCompletePickup
 #[crate::probe::hit]
 fn cannot_complete(world: &mut World, e: Entity, p: &PrefabInfo, f: &PickupFields) -> Option<&'static str> {
     if p.is("BearTrap") && flags::has(world, e, flags::ON) {

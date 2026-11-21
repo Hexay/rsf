@@ -4,7 +4,7 @@ use bevy_ecs::prelude::*;
 
 use super::mount::{anchor_position, mount_player, mounted_on};
 
-/// port: BaseMountable.AttemptMount(player, doMountChecks: false) — onto a free seat's anchor.
+/// port: BaseMountable.AttemptMount(BasePlayer,bool) — `doMountChecks` false: onto a free seat's anchor.
 #[crate::probe::hit]
 pub fn attempt_mount_unchecked(world: &mut World, player: Entity, seat: Entity) {
     if mounted_on(world, seat).is_some() {

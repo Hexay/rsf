@@ -9,7 +9,7 @@ rsre snapshot <server-or-archive-dir> [--build <id>] [--no-source] [--ilspycmd <
 rsre diff <old-build> <new-build> [--type <prefix>] [--generated] [--list]
 rsre show <build> <key-substring> [--il]
 rsre xref <build> <query> [arg] [--json]
-rsre ledger <build> [--since <old-build>] [--repo <path>] [--types]
+rsre ledger <build> [--since <old-build>] [--repo <path>] [--types] [--report <path>]
 rsre surface <build> [--check] [--repo <path>]
 rsre packet <build> <system|Type.Method|all> [--systems data/systems.toml] [--repo <path>]
 rsre census <build> <census.json> [--systems data/systems.toml] [--repo <path>]
@@ -126,9 +126,22 @@ unresolved, so it can gate CI.
 
 - The tag is the first dotted token; `(P1,P2)` touching it is an overload hint (same matching as
   xref). Anything after a space is prose. `A.B.C` is method `C` of type `A.B` (full dotted name or a
-  trailing part); a property name matches its accessors; a tag that names a type ports all of its
-  methods.
-- Errors: no such method/type, more than one type, or several overloads and no hint.
+  trailing part); a property name matches its accessors.
+- Spellings of one method all resolve: a generic type without its arity (`TimeCachedValue.Get`),
+  `T..ctor` / `T..cctor`, an explicit interface method in full (`Item.Facepunch.Pool.IPooled.EnterPool`)
+  or by member (`BaseAIBrain.SleepAI`), a local function as `Outer.Local`
+  (`BasePlayer.ConnectedPlayersUpdate.UpdateMetabolism`; generated, so it adds no coverage). Hints:
+  spaces after commas, C# keywords or CLR names (`int`/`Int32`), arity backticks (`List`1`),
+  `Type name` pairs, `params T[]`, `T?`, and a by-ref parameter without `ref`/`out`.
+- `crates/**/tests/` is skipped (macro fixtures such as `A.Ported`).
+- Unresolvable by design: types outside `assemblies.json` (UnityEngine, Rust.Clans*, mscorlib, TOD_*,
+  Steamworks, Fleck). Adding an assembly there takes a re-snapshot of the build.
+- A tag naming only a type resolves to nothing (an error): `/// port: ServerMgr's …` used to port
+  all 57 ServerMgr methods. Tag each method, or word a type-level note so it isn't a `/// port:` line.
+- Errors: no such method/type, a type without a method, more than one type, or several overloads and no hint.
+- `--report <path>`: write the json there instead of `out/ledger/<build>.json` (regress's cache key
+  hashes `out/ledger`). `task port:ledger -- --report <path>` = at PROTO_BUILD; `porttags lint` runs it,
+  lists every unresolved tag and fails on those on lines new since the merge base.
 - Coverage counts non-generated methods (generated ones are folded into their owners' hashes).
 - `--since <old>`: ported methods whose hash changed (re-check these ports), and tags that resolve in
   the old build but not this one (removed).

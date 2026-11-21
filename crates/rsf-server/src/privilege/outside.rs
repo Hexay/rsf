@@ -12,7 +12,7 @@ use crate::physics::Physics;
 const OUTSIDE_MASK: i32 = 161_546_513;
 
 /// port: BuildingBlock.IsOutside
-/// port: BaseEntity.IsOutside
+/// port: BaseEntity.IsOutside()
 #[crate::probe::hit]
 pub fn is_outside(world: &World, e: Entity) -> bool {
     let Some(phys) = world.get_resource::<Physics>() else {

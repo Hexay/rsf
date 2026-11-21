@@ -14,14 +14,13 @@ internal static class Ledger
 {
     private static readonly System.Text.Json.JsonSerializerOptions Json = new() { WriteIndented = true };
 
-    /// <summary>Prints the report, writes it to <c>&lt;repo&gt;/out/ledger/&lt;build&gt;.json</c>; non-zero on any unresolved tag.</summary>
-    public static int Run(BuildIndex build, BuildIndex? since, string repo, bool listTypes)
+    /// <summary>Prints the report, writes it to <paramref name="reportPath"/> (default <c>&lt;repo&gt;/out/ledger/&lt;build&gt;.json</c>); non-zero on any unresolved tag.</summary>
+    public static int Run(BuildIndex build, BuildIndex? since, string repo, bool listTypes, string? reportPath = null)
     {
         var report = Compute(build, PortTags.Scan(repo), since);
         Print(report, listTypes);
-        var dir = Path.Combine(repo, "out", "ledger");
-        Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, build.Build + ".json");
+        var path = reportPath ?? Path.Combine(repo, "out", "ledger", build.Build + ".json");
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(report, Json));
         Console.WriteLine($"\n-> {path}");
         return report.Unresolved > 0 ? 1 : 0;
@@ -34,7 +33,7 @@ internal static class Ledger
 
         var ported = new Dictionary<string, (MethodEntry Entry, List<string> Tags)>();
         foreach (var r in resolutions.Where(r => r.Ok))
-        foreach (var m in r.Methods)
+        foreach (var m in r.Methods.Where(m => !m.Generated))
         {
             var id = Id(m);
             if (!ported.TryGetValue(id, out var p)) ported[id] = p = (m, new List<string>());
@@ -72,9 +71,7 @@ internal static class Ledger
 
     public static void Print(LedgerReport r, bool listTypes)
     {
-        var methodTags = r.Tags.Count(t => t.Kind == "method");
-        Console.WriteLine($"ledger {r.Build}{(r.Since is null ? "" : " since " + r.Since)}: {r.TagsFound} tags, {r.Resolved} resolved " +
-                          $"({methodTags} method, {r.Resolved - methodTags} type), {r.Unresolved} unresolved");
+        Console.WriteLine($"ledger {r.Build}{(r.Since is null ? "" : " since " + r.Since)}: {r.TagsFound} tags, {r.Resolved} resolved, {r.Unresolved} unresolved");
         var touched = r.Types.Sum(t => t.Total);
         Console.WriteLine($"ported: {r.PortedMethods} distinct methods of {r.TotalMethods} non-generated ({Pct(r.PortedMethods, r.TotalMethods)}); " +
                           $"{r.PortedMethods}/{touched} ({Pct(r.PortedMethods, touched)}) of the {r.Types.Count} types touched");

@@ -79,7 +79,7 @@ fn alpha_row(al: &Layer<'_, u8>, ax: &Axis, row: (usize, usize, f32), x: f32) ->
 pub const DEEP_SEA_MIN: [f32; 2] = [-7900.0, -2000.0];
 pub const DEEP_SEA_SIZE: f32 = 4000.0;
 
-/// port: DeepSeaManager.IsInsideDeepSea at y 0 (`Bounds.Contains`).
+/// port: DeepSeaManager.IsInsideDeepSea(Vector3) at y 0 (`Bounds.Contains`).
 pub fn inside_deep_sea(x: f32, z: f32) -> bool {
     (x + 5900.0).abs() <= 2000.0 && z.abs() <= 2000.0
 }

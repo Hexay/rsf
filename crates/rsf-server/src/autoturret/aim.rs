@@ -45,7 +45,7 @@ pub fn center_muzzle(world: &World, e: Entity, b: &Brain) -> (Vec3, Vec3) {
     (eye(world, e), unity::rotate(q, unity::FORWARD))
 }
 
-/// port: AutoTurret.AngleToTarget(Vector3) — always 2D.
+/// port: AutoTurret.AngleToTarget(Vector3,bool) — always 2D.
 #[crate::probe::hit]
 pub fn angle_to(world: &World, e: Entity, b: &Brain, at: Vec3) -> f32 {
     let (from, fwd) = center_muzzle(world, e, b);

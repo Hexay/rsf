@@ -208,7 +208,7 @@ fn wants_mugshot(world: &World, player: Entity, other: Entity) -> bool {
     alive && flat < 100.0 && facing
 }
 
-/// port: BasePlayer.IsPlayerVisibleToUs(other, Vector3.zero, mask) — from our eyes to any of
+/// port: BasePlayer.IsPlayerVisibleToUs(BasePlayer,Vector3,int) — `(other, Vector3.zero, mask)`: from our eyes to any of
 /// the other's centre, feet or eyes, and back from any of them to our eyes.
 #[crate::probe::hit]
 fn player_visible_to_us(world: &World, player: Entity, other: Entity) -> bool {

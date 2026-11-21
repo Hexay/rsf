@@ -169,7 +169,7 @@ fn held_entity(world: &World, id: u64) -> Option<Entity> {
 
 pub use super::inventory_tick::{inventory_update, start_inventory_updates};
 
-/// port: PlayerInventory.ServerUpdate(0f): containers take the temperature, nothing cooks.
+/// port: PlayerInventory.ServerUpdate(float) — a delta of 0: containers take the temperature, nothing cooks.
 #[crate::probe::hit]
 pub fn server_update(world: &mut World, player: Entity) {
     let temperature = crate::metabolism::environment::current_temperature(world, player);

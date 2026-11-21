@@ -37,8 +37,8 @@ fn dist_to_gravity(x: f32, y: f32, theta: f32, v: f32) -> f32 {
     if r.is_nan() || r < 0.01 { -GRAVITY_Y } else { r }
 }
 
-/// port: Ballistics.GetAimToTarget(origin, target, speed, maxAngle, idealGravity, minRange) —
-/// (aim direction, `requiredGravity`).
+/// port: Ballistics.GetAimToTarget(Vector3,Vector3,float,float,float,float,out float) — (origin,
+/// target, speed, maxAngle, idealGravity, minRange) → (aim direction, `requiredGravity`).
 #[crate::probe::hit]
 pub fn aim_to_target(origin: Vec3, target: Vec3, speed: f32, max_angle: f32, ideal_gravity: f32, min_range: f32) -> (Vec3, f32) {
     let mut gravity = ideal_gravity;
@@ -125,7 +125,7 @@ pub fn hit_pos_to_rotation(world: &World, e: Entity, m: &Mlrs, hit: Vec3) -> (f3
     ((wide(eul.y)) as f32, (wide(eul.x) - 360.0) as f32, g)
 }
 
-/// port: Ballistics.TryGetPhysicsProjectileHitPos(origin, dir, speed, gravity, 2, 0.66, 128) — the
+/// port: Ballistics.TryGetPhysicsProjectileHitPos(Vector3,Vector3,float,float,out Vector3,float,float,float,BaseNetworkable) — (origin, dir, speed, gravity, 2, 0.66, 128): the
 /// position where the stepped arc first meets a collider (ours' physics).
 #[crate::probe::hit]
 pub fn physics_hit_pos(world: &World, owner: u64, origin: Vec3, dir: Vec3, speed: f32, gravity: f32) -> Vec3 {

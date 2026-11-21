@@ -90,11 +90,12 @@ pub fn add_life_stat(world: &mut World, e: Entity, key: &str, value: i32) {
     }
 }
 
-/// port: BasePlayer.LifeStoryUpdate (static, ServerUpdateParallel: every frame, `Time.deltaTime`,
+/// port: BasePlayer.LifeStoryUpdate(ReadOnly,float) (static, ServerUpdateParallel: every frame, `Time.deltaTime`,
 /// over `activePlayerList`, before the frame's messages and the ticks' finalize). The speed is
 /// last frame's `estimatedSpeed`, 0 off the ground. A due category update queues (`run_queue`).
 /// A replayed window runs each of vanilla's frames since the last step (`clocks::frames`), each
 /// with its `RunQueue` (those frames ended before this step's messages).
+/// port: BasePlayer.LifeStoryUpdate(float,float) — each player's, as `tick`.
 #[crate::probe::hit]
 pub fn update(world: &mut World) {
     let recorded = crate::clocks::frames::take_due(world);

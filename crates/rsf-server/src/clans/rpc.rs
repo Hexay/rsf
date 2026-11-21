@@ -77,8 +77,9 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     Ok(true)
 }
 
-/// port: ClanManager.BuildActionResult → `Client_ReceiveActionResult`; with `clan`, its info
+/// port: ClanManager.BuildActionResult(int,ClanResult,IClan,bool) → `Client_ReceiveActionResult`; with `clan`, its info
 /// (the logo only with `logo`).
+/// port: ClanManager.BuildActionResult(int,ClanResult) — no `clan`.
 #[crate::probe::hit]
 pub fn reply(world: &mut World, call: &Call, request_id: i32, result: ClanResult, clan: Option<(i64, bool)>) -> Res {
     let info = clan.map(|(id, logo)| clan_info(world, id, logo));

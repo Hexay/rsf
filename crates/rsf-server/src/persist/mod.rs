@@ -136,8 +136,9 @@ pub fn startup_save(cfg: &ServerConfig) -> Result<Option<SavFile>, crate::Error>
     Ok(Some(s))
 }
 
-/// port: SaveRestore.Save — the file, its backups shifted first; `false` (logged) without a
+/// port: SaveRestore.Save(bool) — the file, its backups shifted first; `false` (logged) without a
 /// path or on an IO error. Resets `TimeSinceLastSave`.
+/// port: SaveRestore.Save(string,bool)
 #[crate::probe::hit]
 pub fn save_now(world: &mut World) -> bool {
     let now = world.resource::<SimTime>().seconds();

@@ -174,7 +174,7 @@ pub fn viewer_userid(world: &World, conn: ConnId) -> u64 {
         .map_or(0, |p| p.userid)
 }
 
-/// port: BasePlayer.ShowToast(style, phrase, overlay: false).
+/// port: BasePlayer.ShowToast(GameTip.Styles,Translate.Phrase,bool,string[]) — `overlay` false, no arguments.
 #[crate::probe::hit]
 pub fn toast(world: &mut World, player: Entity, style: i32, phrase: (&str, &str)) {
     toast_args(world, player, style, phrase, &[]);

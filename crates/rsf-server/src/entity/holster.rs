@@ -63,7 +63,7 @@ pub fn update_visibility_invis(world: &mut World, e: Entity) -> bool {
     set_state(world, e, Vis::Invis, bone)
 }
 
-/// port: BaseEntity.SetParent(null) of an unlimited held entity — `transform.SetParent(null,
+/// port: BaseEntity.SetParent(BaseEntity,bool,bool) (null) of an unlimited held entity — `transform.SetParent(null,
 /// false)` keeps the local pose as the world one, and `UpdateNetworkGroup` moves it to that cell.
 #[crate::probe::hit]
 fn unparent_to_cell(world: &mut World, e: Entity) {

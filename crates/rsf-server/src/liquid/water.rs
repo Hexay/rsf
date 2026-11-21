@@ -43,7 +43,7 @@ pub fn merge(world: &World, first: i32, second: i32) -> i32 {
     first
 }
 
-/// port: WaterLevel.Test — under the surface, at most 1 m under the terrain.
+/// port: WaterLevel.Test(Vector3,bool,bool,BaseEntity) — under the surface, at most 1 m under the terrain.
 #[crate::probe::hit]
 pub fn test(world: &World, pos: PVec3) -> bool {
     let terrain = world

@@ -96,11 +96,12 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     true
 }
 
-/// port: the per-type RPC bodies' checks — `BaseVehicle.CanBeLooted` (a dead vehicle is already
+/// port: BaseVehicle.CanBeLooted — with the per-type RPC bodies' checks (a dead vehicle is already
 /// gone here), `Catapult.CanBeLooted`
 /// (not `Reserved11`), driver-only fuel (`Snowmobile`, `MotorRowboat`), a helicopter's driver or
 /// nobody, `PlayerHelicopterWithFlares` off and unmounted, `AttackHelicopter` unmounted, the
 /// submarine torpedo storage mounted.
+/// port: Catapult.CanBeLooted
 #[crate::probe::hit]
 fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehicle: Entity) -> bool {
     let mounted_here = world

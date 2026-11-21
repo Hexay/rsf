@@ -162,7 +162,7 @@ pub fn on_held_changed(_world: &mut World, _e: Entity) {}
 #[crate::probe::hit]
 pub fn server_command(_world: &mut World, _e: Entity, _item: u64, _command: &str, _player: Entity) {}
 
-/// port: HeldEntity.ServerUse — `ServerUse(HeldEntityServerUseParams.Default)`: empty on
+/// port: HeldEntity.ServerUse() — `ServerUse(HeldEntityServerUseParams.Default)`: empty on
 /// HeldEntity. TODO(exact): subclass overrides.
 #[crate::probe::hit]
 pub fn server_use(_world: &mut World, _e: Entity) {}

@@ -171,7 +171,7 @@ fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut
     give(world, player, item, amount);
 }
 
-/// port: PlayerInventory.GiveItem from FinishCrafting, with its toasts.
+/// port: PlayerInventory.GiveItem(Item,ItemContainer,GiveItemOptions) from FinishCrafting, with its toasts.
 #[crate::probe::hit]
 fn give(world: &mut World, player: Entity, item: crate::item::Item, amount: i32) {
     let itemid = item.itemid;

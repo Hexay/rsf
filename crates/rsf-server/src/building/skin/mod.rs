@@ -60,9 +60,10 @@ pub fn update_skin(world: &mut World, e: Entity, force: bool) {
     crate::entity::cast_noclip::mark_placed(world, e);
 }
 
-/// port: BuildingBlock.ChangeSkin — the grade's `skinObject` (else the default grade's), its
+/// port: BuildingBlock.ChangeSkin() — the grade's `skinObject` (else the default grade's), its
 /// `DetermineConditionalModelState`, a `Refresh` (colliders) when anything changed, the neighbours
 /// refreshed on a new skin, a network update on a new state.
+/// port: BuildingBlock.ChangeSkin(GameObjectRef)
 #[crate::probe::hit]
 fn change_skin(world: &mut World, e: Entity, force: bool) {
     let (Some(c), Some(b)) = (world.get::<Placed>(e).map(|p| p.construction.clone()), world.get::<Block>(e).copied())

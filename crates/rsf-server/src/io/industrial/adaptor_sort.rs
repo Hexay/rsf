@@ -55,7 +55,9 @@ fn custom(list: &[String], defs: &ItemDefinitions, x: &Item, y: &Item) -> Orderi
     a.cmp(&b)
 }
 
-/// port: CountComparer / ConditionComparer / CategoryComparer — ties by slot.
+/// port: IndustrialStorageAdaptor.CountComparer.Compare — ties by slot.
+/// port: IndustrialStorageAdaptor.ConditionComparer.Compare
+/// port: IndustrialStorageAdaptor.CategoryComparer.Compare
 #[crate::probe::hit]
 fn compare(mode: i32, defs: &ItemDefinitions, x: &Item, y: &Item) -> Ordering {
     if x.uid == y.uid {

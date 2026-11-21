@@ -29,7 +29,7 @@ pub(super) struct Info {
     admin: bool,
 }
 
-/// port: BasePlayer.OcclusionLastSeenStatus
+/// `BasePlayer.OcclusionLastSeenStatus`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) enum Seen {
     None,
@@ -37,7 +37,7 @@ pub(super) enum Seen {
     Expired,
 }
 
-/// port: BasePlayer.OcclusionPlayerPair — indices into the pass's `Info` list.
+/// `BasePlayer.OcclusionPlayerPair`: indices into the pass's `Info` list.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Pair {
     pub from: usize,

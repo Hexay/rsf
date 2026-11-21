@@ -86,7 +86,7 @@ fn hurt(world: &mut World, e: Entity, mut info: HitInfo) -> HitInfo {
     info
 }
 
-/// port: BaseCombatEntity.OnAttacked on a car's module — `DoHitNotify` while alive, then the
+/// port: BaseCombatEntity.OnAttacked(HitInfo) on a car's module — `DoHitNotify` while alive, then the
 /// module's Hurt (`module_hurt`). False when `module` is not on a car.
 #[crate::probe::hit]
 pub fn on_attacked(world: &mut World, module: Entity, info: &HitInfo) -> bool {
@@ -100,7 +100,7 @@ pub fn on_attacked(world: &mut World, module: Entity, info: &HitInfo) -> bool {
     true
 }
 
-/// port: BaseCombatEntity.Hurt on a module: its `Die` is empty, so it stays alive at 0; the health
+/// port: BaseCombatEntity.Hurt(HitInfo) on a module: its `Die` is empty, so it stays alive at 0; the health
 /// setter's `BaseVehicleModule.OnHealthChanged` → `ModularCar.ModuleReachedZeroHealth`.
 #[crate::probe::hit]
 fn module_base_hurt(world: &mut World, car: Entity, module: Entity, mut info: HitInfo) -> HitInfo {
@@ -155,7 +155,7 @@ fn engine_module_hurt(world: &mut World, car: Entity, module: Entity, info: HitI
     }
 }
 
-/// port: ModularCar.PropagateDamageToModules(info, 0.15, 0.4, hurtModule) — each other live
+/// port: ModularCar.PropagateDamageToModules(HitInfo,float,float,BaseVehicleModule) (info, 0.15, 0.4, hurtModule) — each other live
 /// module takes one `Range` share of every damage type, as `AcceptPropagatedDamage`.
 #[crate::probe::hit]
 fn propagate_damage(world: &mut World, car: Entity, info: &HitInfo, ignore: Entity) {

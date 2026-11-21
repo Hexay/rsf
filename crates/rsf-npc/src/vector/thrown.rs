@@ -58,7 +58,8 @@ impl ThrowHost for Throw<'_, '_> {
     }
 }
 
-/// port: NPCPlayer.TryUseThrownWeapon
+/// port: NPCPlayer.TryUseThrownWeapon(BaseEntity,float)
+/// port: NPCPlayer.TryUseThrownWeapon(Item,BaseEntity,float)
 pub fn run_throw(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
     let owner = v.ent.ok_or("no this id")?;
     let mut o = Oracle::new(v, probed, owner);

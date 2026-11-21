@@ -150,7 +150,7 @@ fn land(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(NetworkDirty);
 }
 
-/// port: BasePlayer.MovePosition(newPos, forceUpdateTriggers: false) — `NetworkPositionTick`
+/// port: BasePlayer.MovePosition(Vector3,bool) — `forceUpdateTriggers: false`; `NetworkPositionTick`
 /// (`super::position_tick`) sends an EntityPosition and starts the 5 s group invoke.
 #[crate::probe::hit]
 fn move_position(world: &mut World, e: Entity, to: PVec3, now: f32) {

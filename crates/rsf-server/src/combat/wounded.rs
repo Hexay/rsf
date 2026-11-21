@@ -40,7 +40,7 @@ pub fn is_wounded(world: &World, e: Entity) -> bool {
     has(world, e, WOUNDED)
 }
 
-/// port: BasePlayer.IsCrawling — wounded, not incapacitated.
+/// port: BasePlayer.IsCrawling() — wounded, not incapacitated.
 #[crate::probe::hit]
 pub fn is_crawling(world: &World, e: Entity) -> bool {
     has(world, e, WOUNDED) && !has(world, e, INCAPACITATED)

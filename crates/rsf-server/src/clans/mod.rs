@@ -102,9 +102,8 @@ impl Clans {
     }
 }
 
-/// port: Bootstrap's `ClanManager.Initialize` + `LoadClanInfoForSleepers` — nothing when
+/// Bootstrap's `ClanManager.Initialize` + `LoadClanInfoForSleepers` — nothing when
 /// `clan.enabled` is off or the database will not open (logged).
-#[crate::probe::hit]
 pub fn init(world: &mut World) {
     let cfg = world.resource::<ServerConfig>();
     let (cv, path) = (cfg.clans.clone(), cfg.clans.path(cfg.cfg_dir.as_deref()));

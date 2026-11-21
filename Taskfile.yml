@@ -437,6 +437,11 @@ tasks:
     deps: [rsre:build]
     cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll ledger {{.CLI_ARGS}}']
 
+  port:ledger:
+    desc: 'the ledger at PROTO_BUILD, e.g. task port:ledger -- --report out/x/ledger.json (porttags lint runs it; exits 1 on unresolved tags)'
+    deps: [rsre:build]
+    cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll ledger {{.PROTO_BUILD}} {{.CLI_ARGS}}']
+
   mods:
     desc: build wasm mods (wasm32-wasip2)
     cmds: [cargo build --release -q -p rsf-mod-hello --target wasm32-wasip2]

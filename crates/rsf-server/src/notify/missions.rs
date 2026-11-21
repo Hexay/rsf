@@ -148,7 +148,7 @@ fn start_queue(m: &mut Missions, now: f32) {
     }
 }
 
-/// port: BaseMission.UpdateMissionValidStateWorkQueue — the queue's jobs run on the next frame
+/// port: BaseMission.UpdateMissionValidStateWorkQueue.RunJob — the queue's jobs run on the next frame
 /// (its 0.1 ms budget fits vanilla's few missions: they answer one frame after the request; a
 /// replay waits for vanilla's recorded finish, [`pinned_completion`]), then [`finish_queue`].
 #[crate::probe::hit]
