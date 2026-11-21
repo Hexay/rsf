@@ -158,6 +158,8 @@ pub struct Scope<'a> {
     /// Vanilla net ids no replayed client saw and ours never spawns: their records stay unpaired,
     /// and an action whose first differing call is one gets the `UNSEEN` kind (its own cause).
     pub unseen: Option<&'a HashSet<u64>>,
+    /// `probe_resplit::longest_frame`.
+    pub frame: f64,
 }
 
 /// `Unequal::kind` (and triage cause) of a vanilla-only call on a `Scope::unseen` entity.
@@ -200,6 +202,7 @@ pub fn diff(van: &[Rec], ours: &[Rec], slots: &[Slot], ids: &dyn Fn(usize, u64) 
         }
     }
     crate::probe_carry::carry(&vb, &mut ob, slots, ids);
+    crate::probe_resplit::resplit(&vb, &mut ob, slots, ids, scope.frame);
     let empty = BTreeMap::new();
     for (i, slot) in slots.iter().enumerate() {
         let (v, o) = (vb.get(&i).unwrap_or(&empty), ob.get(&i).unwrap_or(&empty));

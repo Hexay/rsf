@@ -131,6 +131,11 @@ pub fn dt_at(world: &World, now: Duration) -> Option<f32> {
 /// before now.
 pub fn due_in_frame(world: &World) -> impl Fn(Duration) -> bool + use<> {
     let now = world.resource::<crate::sim::SimTime>().now;
-    let end = stepping(world).and_then(|g| g.horizon(now));
+    let end = frame_end(world);
     move |t| end.map_or(t <= now, |e| t < e)
+}
+
+/// Where the frame stepped now ends on the stepping grid (what is due before it is this frame's).
+pub fn frame_end(world: &World) -> Option<Duration> {
+    stepping(world)?.horizon(world.resource::<crate::sim::SimTime>().now)
 }
