@@ -4,25 +4,14 @@
 use crate::graph::{Io, IoType, RESERVED6, RESERVED8};
 use crate::kind::Kind;
 
-/// `Quaternion * Vector3` (Unity's managed formula).
-pub fn rotate(q: [f32; 4], v: [f32; 3]) -> [f32; 3] {
-    let [x, y, z, w] = q;
-    let (num, num2, num3) = (x * 2.0, y * 2.0, z * 2.0);
-    let (num4, num5, num6) = (x * num, y * num2, z * num3);
-    let (num7, num8, num9) = (x * num2, x * num3, y * num3);
-    let (num10, num11, num12) = (w * num, w * num2, w * num3);
-    [
-        (1.0 - (num5 + num6)) * v[0] + (num7 - num12) * v[1] + (num8 + num11) * v[2],
-        (num7 + num12) * v[0] + (1.0 - (num4 + num6)) * v[1] + (num9 - num10) * v[2],
-        (num8 - num11) * v[0] + (num9 + num10) * v[1] + (1.0 - (num4 + num5)) * v[2],
-    ]
-}
+pub use rsf_unity::arr::rotate;
 
-/// `transform.TransformPoint(local)` (unit scale).
+/// `transform.TransformPoint(local)` of a root with unit scale.
 pub fn transform_point(io: &Io, id: u64, local: [f32; 3]) -> [f32; 3] {
+    use rsf_unity::arr::{arr, quat4, vec3};
     let n = io.n(id);
-    let r = rotate(n.rot, local);
-    [n.pos[0] + r[0], n.pos[1] + r[1], n.pos[2] + r[2]]
+    let root = rsf_unity::unity::transform::Local { position: vec3(n.pos), rotation: quat4(n.rot), scale: rsf_physics::Vec3::ONE };
+    arr(rsf_unity::unity::transform::transform_point(&[root], vec3(local)))
 }
 
 /// `IsGravitySource`.

@@ -101,15 +101,8 @@ pub fn is_visible(io: &mut Io, env: &mut dyn Env, id: u64, at: [f32; 3], max: f3
     traced(io, "BaseEntity.IsVisible", Some(id), args, |_| env.is_visible(id, at, max))
 }
 
-/// `Vector3.Dot`.
-pub fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
-/// `Mathf.InverseLerp`.
-pub fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
-    if a != b { ((v - a) / (b - a)).clamp(0.0, 1.0) } else { 0.0 }
-}
+pub use rsf_unity::arr::dot;
+pub use rsf_unity::mathf::inverse_lerp_exact as inverse_lerp;
 
 /// port: SolarPanel.GetPassthroughAmount — output 0 carries `currentEnergy`.
 pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {

@@ -5,6 +5,7 @@
 //! `/// port:` fns here carry no `#[hit]` (rsf-server's probe attribute): a change in this crate
 //! selects ALL regress entries (docs/net/replay/REGRESS.md § Selective gate).
 
+pub mod arr;
 pub mod dotnet_sort;
 pub mod mathf;
 pub mod rot;

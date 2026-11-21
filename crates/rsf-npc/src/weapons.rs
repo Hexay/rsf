@@ -59,11 +59,6 @@ pub trait Arms {
     fn end(&mut self) {}
 }
 
-/// `Mathf.Approximately`.
-fn approximately(a: f32, b: f32) -> bool {
-    (b - a).abs() < (1e-6 * a.abs().max(b.abs())).max(f32::EPSILON * 8.0)
-}
-
 impl Fire {
     /// port: HumanNPC.TickAttack
     /// Via `AttackTick(delta, target, targetIsLOS)`; `target` = it `as BaseCombatEntity`.
@@ -107,7 +102,7 @@ impl Fire {
             }
             _ => {}
         }
-        if !approximately(w.attack_length_min, -1.0) {
+        if !rsf_unity::mathf::approximately(w.attack_length_min, -1.0) {
             if h.is_invoking_trigger_down() || h.time() < self.next_trigger_time {
                 return true;
             }

@@ -37,9 +37,7 @@ impl Default for GridConvars {
     }
 }
 
-fn lerp(a: f32, b: f32, t: f32) -> f32 {
-    a + (b - a) * t.clamp(0.0, 1.0)
-}
+use rsf_unity::mathf::{inverse_lerp_exact, lerp_exact as lerp};
 
 /// port: PowergridStageConfig.GetStageForFuseCount — the last stage whose `requiredFuses` the
 /// count reaches (stages are 1-based).
@@ -94,8 +92,7 @@ pub fn pop_decay_rate_scale(players: i32, c: &GridConvars) -> f32 {
         return 1.0;
     }
     let (a, b) = (c.low_pop as f32, c.high_pop as f32);
-    // Mathf.InverseLerp
-    let t = if a != b { ((players as f32 - a) / (b - a)).clamp(0.0, 1.0) } else { 0.0 };
+    let t = inverse_lerp_exact(a, b, players as f32);
     lerp(c.low_pop_scale, 1.0, t)
 }
 

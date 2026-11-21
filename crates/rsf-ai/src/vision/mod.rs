@@ -196,7 +196,5 @@ impl Sight {
 
 /// `Quaternion.AngleAxis(deg, Vector3.up) * Vector3.forward`.
 fn angle_axis_forward(deg: f32) -> V3 {
-    let h = deg * 0.5 * (std::f32::consts::PI / 180.0);
-    let q = [0.0, h.sin(), 0.0, h.cos()];
-    math::rotate(q, [0.0, 0.0, 1.0])
+    math::rotate(rsf_unity::arr::arr4(rsf_unity::unity::angle_axis(deg, rsf_physics::Vec3::UP)), [0.0, 0.0, 1.0])
 }

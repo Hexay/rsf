@@ -123,12 +123,4 @@ fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 
-fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
-/// `Vector3.normalized`: zero below 1e-5 magnitude.
-fn normalized(v: [f32; 3]) -> [f32; 3] {
-    let m = dot(v, v).sqrt();
-    if m > 1e-5 { [v[0] / m, v[1] / m, v[2] / m] } else { [0.0; 3] }
-}
+use rsf_unity::arr::{dot, normalized};

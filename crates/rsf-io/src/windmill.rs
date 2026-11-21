@@ -54,16 +54,7 @@ pub fn wind_aim_dir(io: &mut Io, id: u64, time: f32) -> [f32; 3] {
     })
 }
 
-/// `Vector3.normalized` under Mono (rsf_physics::math::unity::normalized_managed).
-fn normalized(v: [f32; 3]) -> [f32; 3] {
-    let [x, y, z] = v.map(f64::from);
-    let m = (x * x + y * y + z * z).sqrt() as f32;
-    if m.is_nan() || m <= 1e-5 {
-        return [0.0; 3];
-    }
-    let m = m as f64;
-    [(x / m) as f32, (y / m) as f32, (z / m) as f32]
-}
+use rsf_unity::arr::normalized;
 
 fn add_scaled(a: [f32; 3], d: [f32; 3], s: f32) -> [f32; 3] {
     [0, 1, 2].map(|k| a[k] + d[k] * s)
