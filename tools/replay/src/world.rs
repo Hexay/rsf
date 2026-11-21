@@ -80,6 +80,7 @@ struct Seen {
     /// `InitializeItem` (a group snapshot of a standing one has it), so the next with it confirms.
     itemless_at: Option<f64>,
     destroyed_at: Option<f64>,
+    first: f64,
 }
 
 /// Root non-player entities of vanilla's stream up to the life's end: the unsaved ones alive at
@@ -171,7 +172,7 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
                     children: Vec::new(),
                 };
                 let itemless_at = (new_uid && e.entity.world_item.is_none()).then_some(p.t);
-                seen.insert(uid, Seen { pin, fresh_at: fresh.then_some(p.t), itemless_at, destroyed_at: None });
+                seen.insert(uid, Seen { pin, fresh_at: fresh.then_some(p.t), itemless_at, destroyed_at: None, first: p.t });
             }
             Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_startsink" && seen.contains_key(&r.entity) => {
                 let group = frame_destroys.iter().filter(|&&(t, _)| p.t - t < SAME_FRAME).map(|&(_, u)| u);
@@ -196,10 +197,16 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
     }
     let start = life.finish_loading;
     let newest_saved = saved.iter().max().copied().unwrap_or(0);
+    let mut in_life: Vec<(u64, f64)> =
+        seen.iter().filter_map(|(&u, s)| s.fresh_at.filter(|&t| t > start).map(|t| (u, t))).collect();
+    in_life.sort_by_key(|w| w.0);
     let mut world: Vec<WorldPin> = seen
         .into_values()
         .filter(|s| s.destroyed_at.is_none_or(|t| t >= start) && !commanded.contains(&s.pin.uid))
         .map(|mut s| {
+            if s.fresh_at.is_none() {
+                s.fresh_at = bracketed(&in_life, s.pin.uid, s.first);
+            }
             s.pin.at = if uid_base.is_some_and(|b| s.pin.uid > b) {
                 s.fresh_at.map(|t| (t - start).max(0.0))
             } else {
@@ -224,6 +231,17 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
     let mut hosted: Vec<ChildPin> = hosted.into_values().filter(|h| h.1.is_none_or(|t| t >= start)).map(|h| h.0).collect();
     hosted.sort_by_key(|c| c.uid);
     World { world, gone, hosted }
+}
+
+/// A uid between two allocated in the life was allocated between them (net ids only grow): first
+/// seen a group's burst after the higher one (B198 junkpile 25081: between 25004 and 25092,
+/// pinned at 61.7 s, first sent at 100 s), it spawned no later than that one's first sight.
+/// Seen in the same burst, its own sight already times it (combat-bites-s4's join-burst barrels:
+/// timing them by neighbours moved ours' uids, probes≠ +68).
+fn bracketed(in_life: &[(u64, f64)], uid: u64, first: f64) -> Option<f64> {
+    let i = in_life.partition_point(|w| w.0 < uid);
+    let (lo, hi) = (in_life.get(i.checked_sub(1)?)?, in_life.get(i)?);
+    (first - hi.1 > GROUP_SNAPSHOT).then_some(lo.1.min(hi.1))
 }
 
 fn hex(e: &rsf_proto::generated::protobuf::Entity) -> String {

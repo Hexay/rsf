@@ -164,3 +164,26 @@ fn a_junkpile_sink_pins_its_time_and_the_group_cleared_in_that_frame() {
     let pile = w.world.iter().find(|p| p.uid == 300).map(|p| (p.sink, p.sink_group.clone()));
     assert_eq!(pile, Some((Some(4.0), vec![301])));
 }
+
+#[test]
+fn a_uid_between_two_spawned_in_the_life_is_timed_by_them() {
+    let packets = vec![
+        ent(1.0, 100, |_| {}),
+        pkt(6.0, Packet::GroupEnter(Box::new(GroupEnter(9)))),
+        ent(10.0, 300, |_| {}),
+        ent(12.0, 500, |_| {}),
+        pkt(14.0, Packet::GroupEnter(Box::new(GroupEnter(9)))),
+        ent(14.5, 400, |_| {}),
+        ent(14.5, 600, |_| {}),
+    ];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(900), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let w = runtime_world(&plan, &life, &HashSet::new(), &Names::default());
+    let got: Vec<(u64, Option<f64>)> = w.world.iter().map(|p| (p.uid, p.at)).collect();
+    assert_eq!(got, vec![(100, None), (300, Some(5.0)), (400, Some(5.0)), (500, Some(7.0)), (600, None)]);
+}
