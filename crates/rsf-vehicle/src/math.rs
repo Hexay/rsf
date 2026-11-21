@@ -63,6 +63,13 @@ pub fn sub(a: V3, b: V3) -> V3 {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 
+/// `Vector3.Distance`
+pub fn distance(a: V3, b: V3) -> f32 {
+    let d = sub(a, b);
+    let w = |x: f32| x as f64;
+    (w(d[0]) * w(d[0]) + w(d[1]) * w(d[1]) + w(d[2]) * w(d[2])).sqrt() as f32
+}
+
 /// `Vector3.normalized` (`Normalize`: zero at magnitude ≤ 1e-5).
 pub fn normalized(v: V3) -> V3 {
     let w = |x: f32| x as f64;

@@ -24,8 +24,6 @@ pub trait MountEnv: EntityEnv {
     /// The base class's `DoServerDestroy()` / `Spawn()` (the next one up the chain).
     fn base_do_server_destroy(&mut self, ent: u64);
     fn base_spawn(&mut self, ent: u64);
-    /// `Rust.Application.isLoadingSave`
-    fn is_loading_save(&self) -> bool;
     /// `BaseVehicle.SpawnSubEntities()`
     fn spawn_sub_entities(&mut self, ent: u64);
     /// `BaseVehicle.IsMoving()`
@@ -38,8 +36,6 @@ pub trait MountEnv: EntityEnv {
     fn mount_points(&mut self, ent: u64) -> Vec<MountPoint>;
     /// `BaseMountable.AnyMounted()` on `ent` itself (not the vehicle's override).
     fn mountable_any_mounted(&mut self, ent: u64) -> bool;
-    /// `IsTransferProtected()`
-    fn is_transfer_protected(&mut self, ent: u64) -> bool;
     /// The rigid body: `Some(isKinematic)`; `None`: no body.
     fn body_kinematic(&mut self, ent: u64) -> Option<bool>;
     /// `rigidBody.AddExplosionForce(force, position, radius, upwardsModifier)`
@@ -134,6 +130,13 @@ pub fn do_explosion_force(env: &mut dyn MountEnv, ent: u64, cfg: ExplosionForce,
     }
 }
 
+/// port: BaseVehicle.Hurt(HitInfo) — the explosion push, then the base hurt (`base_hurt`: the
+/// engine's `BaseCombatEntity.Hurt(info)`).
+pub fn vehicle_hurt(env: &mut dyn MountEnv, ent: u64, cfg: ExplosionForce, damage_types: &[f32], hit_pos: V3, base_hurt: impl FnOnce(&mut dyn MountEnv)) {
+    do_explosion_force(env, ent, cfg, damage_types, hit_pos);
+    base_hurt(env);
+}
+
 /// port: BaseVehicle.Load(LoadInfo) — a disk load's `baseVehicle` moves into `pendingLoad` (the
 /// old one dropped: `Dispose`).
 pub fn vehicle_load<T>(pending_load: &mut Option<T>, msg_base_vehicle: &mut Option<T>, from_disk: bool) {
@@ -156,6 +159,18 @@ pub fn try_show_collision_fx(env: &mut dyn MountEnv, ent: u64, next_fx_time: &mu
         let up = env.up(ent);
         env.run_effect(path, add(contact, d), up);
     }
+}
+
+/// port: BaseVehicle.TryShowCollisionFX(Collision,GameObjectRef) — `first_contact`:
+/// `collision.GetContact(0).point`.
+pub fn try_show_collision_fx_at_contact(env: &mut dyn MountEnv, ent: u64, next_fx_time: &mut f32, first_contact: V3, effect: Option<&str>) {
+    try_show_collision_fx(env, ent, next_fx_time, first_contact, effect);
+}
+
+/// port: BaseVehicle.TryShowCollisionFX(Collision) — `collision_fx`: `GetCollisionFX()`'s path
+/// when valid (virtual).
+pub fn try_show_collision_fx_default(env: &mut dyn MountEnv, ent: u64, next_fx_time: &mut f32, first_contact: V3, collision_fx: Option<&str>) {
+    try_show_collision_fx_at_contact(env, ent, next_fx_time, first_contact, collision_fx);
 }
 
 /// `GroundVehicle`'s collision damage state and prefab fields.

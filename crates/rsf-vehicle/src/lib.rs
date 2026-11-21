@@ -21,6 +21,8 @@ mod horse_input;
 pub mod horse_parts;
 pub mod inventory;
 pub mod modular;
+pub mod modular_inventory;
+pub mod module_storage;
 pub mod horse_move;
 pub mod human;
 pub mod input;

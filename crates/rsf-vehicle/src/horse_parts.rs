@@ -44,6 +44,10 @@ pub trait HorseEnv: InventoryEnv {
     fn modifiers_remove_all(&mut self, ent: u64);
     fn modifiers_add(&mut self, ent: u64, m: Modifier);
     fn modifiers_all(&mut self, ent: u64) -> Vec<Modifier>;
+    /// `StartHealth()` (virtual).
+    fn start_health(&mut self, ent: u64) -> f32;
+    /// `RidableHorse.SaveContainer(info, info.msg.horse)` (ported in rsf-server).
+    fn save_container(&mut self, ent: u64, for_disk: bool);
 }
 
 /// port: RidableHorse.GetSeatCapacity()
@@ -154,6 +158,142 @@ pub fn load_container(env: &mut dyn HorseEnv, def: &InventoryDef, equipment: Opt
     if let Some(c) = storage.filter(|_| st_saved) {
         env.load_container(c, "horse.storageContainer");
         env.set_capacity(c, def.num_storage_slots);
+    }
+}
+
+/// port: RidableHorse.CreateEquipmentInventory(Boolean) — `canAcceptItem = EquipmentItemFilter`.
+pub fn create_equipment_inventory(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, give_uid: bool) -> u64 {
+    let c = create_inventory(env, ent, def, give_uid, def.equipment_slots);
+    env.set_can_accept_item(c, "RidableHorse.EquipmentItemFilter");
+    c
+}
+
+/// port: RidableHorse.CreateStorageInventory(Boolean) — 48 slots, `StorageItemFilter`.
+pub fn create_storage_inventory(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, give_uid: bool) -> u64 {
+    let c = create_inventory(env, ent, def, give_uid, 48);
+    env.set_can_accept_item(c, "RidableHorse.StorageItemFilter");
+    c
+}
+
+/// port: RidableHorse.InitContainers() — `(storage, equipment)`, each created if missing.
+pub fn init_containers(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, storage: &mut Option<u64>, equipment: &mut Option<u64>) {
+    if storage.is_none() {
+        *storage = Some(create_storage_inventory(env, ent, def, true));
+    }
+    if equipment.is_none() {
+        *equipment = Some(create_equipment_inventory(env, ent, def, true));
+    }
+}
+
+/// port: RidableHorse.Hurt(HitInfo) — `base_hurt` unless `IsForSale`.
+pub fn horse_hurt(env: &mut dyn HorseEnv, is_for_sale: bool, base_hurt: impl FnOnce(&mut dyn HorseEnv)) {
+    if !is_for_sale {
+        base_hurt(env);
+    }
+}
+
+/// port: RidableHorse.ApplyBreed(Int32) — `breed_max_healths`: `breeds[i].maxHealth`; the
+/// out-of-range error log is not ported. `currentBreed` is `breeds[breed]`.
+pub fn apply_breed(env: &mut dyn HorseEnv, v: &mut Vehicle, breed_max_healths: &[f32], index: i32) {
+    if v.horse.breed == index {
+        return;
+    }
+    let Some(&mh) = usize::try_from(index).ok().and_then(|i| breed_max_healths.get(i)) else {
+        return;
+    };
+    apply_breed_internal(env, v.id, mh);
+    v.horse.breed = index;
+}
+
+/// port: RidableHorse.SetBreed(Int32)
+pub fn set_breed(env: &mut dyn HorseEnv, v: &mut Vehicle, breed_max_healths: &[f32], index: i32) {
+    apply_breed(env, v, breed_max_healths, index);
+    env.send_network_update(v.id);
+}
+
+/// `info.msg.horse` as `RidableHorse.Load` reads it.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct HorseLoad {
+    /// `(equipmentContainer, storageContainer)` present.
+    pub containers: (bool, bool),
+    pub stamina: f32,
+    pub max_stamina: f32,
+    pub tow_entity_id: u64,
+    pub modifiers: Option<Vec<Modifier>>,
+    pub breed_index: i32,
+}
+
+/// The horse's containers and the fields `Load` writes beyond [`crate::horse::Horse`].
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct LoadTargets {
+    pub equipment: Option<u64>,
+    pub storage: Option<u64>,
+    pub has_modifiers: bool,
+}
+
+/// port: RidableHorse.Load(LoadInfo) — past `base.Load`; `towing_entity_id`: `towingEntityId`.
+#[allow(clippy::too_many_arguments)]
+pub fn horse_load(env: &mut dyn HorseEnv, v: &mut Vehicle, def: &InventoryDef, t: LoadTargets, towing_entity_id: &mut u64, breed_max_healths: &[f32], from_disk: bool, msg: Option<&HorseLoad>) {
+    let Some(m) = msg else {
+        return;
+    };
+    load_container(env, def, t.equipment, t.storage, from_disk, Some(m.containers));
+    v.horse.stamina = m.stamina;
+    v.horse.max_stamina = m.max_stamina;
+    if from_disk {
+        *towing_entity_id = m.tow_entity_id;
+        validate_towable_entity(env, v.id, towing_entity_id);
+        tow_attach(env, v.id, towing_entity_id, None);
+    }
+    if t.has_modifiers {
+        modifiers_load(env, v.id, m.modifiers.as_deref(), from_disk);
+    }
+    apply_breed(env, v, breed_max_healths, m.breed_index);
+}
+
+/// port: RidableHorse.ApplyBreedInternal(HorseBreed) — `breed_max_health`: `breed.maxHealth`.
+pub fn apply_breed_internal(env: &mut dyn HorseEnv, ent: u64, breed_max_health: f32) {
+    let start = env.start_health(ent);
+    crate::entity::set_max_health(env, ent, (start as f64 * breed_max_health as f64) as f32);
+    let m = env.max_health(ent);
+    env.set_health(ent, m);
+}
+
+/// `ProtoBuf.Horse` as `RidableHorse.Save` fills it (past `SaveContainer`, the engine's).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct HorseSave {
+    pub stamina: f32,
+    pub max_stamina: f32,
+    pub tow_entity_id: u64,
+    pub breed_index: i32,
+    pub num_storage_slots: i32,
+    /// Network saves only: `(gait, equipmentSpeedMod, playerLeadingId)`.
+    pub live: Option<(i32, f32, u64)>,
+    pub modifiers: Option<Vec<Modifier>>,
+}
+
+/// The horse fields `Save` reads beyond [`crate::horse::Horse`].
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct SaveFields {
+    pub towing_entity_id: u64,
+    pub num_storage_slots: i32,
+    pub equipment_speed_mod: f32,
+    pub player_leading_id: u64,
+    pub has_modifiers: bool,
+}
+
+/// port: RidableHorse.Save(SaveInfo) — past `base.Save`.
+pub fn horse_save(env: &mut dyn HorseEnv, v: &Vehicle, f: &SaveFields, for_disk: bool) -> HorseSave {
+    env.save_container(v.id, for_disk);
+    let h = &v.horse;
+    HorseSave {
+        stamina: h.stamina,
+        max_stamina: h.max_stamina,
+        tow_entity_id: f.towing_entity_id,
+        breed_index: h.breed,
+        num_storage_slots: f.num_storage_slots,
+        live: (!for_disk).then_some((i32::from(h.gait), f.equipment_speed_mod, f.player_leading_id)),
+        modifiers: f.has_modifiers.then(|| modifiers_save(env, v.id, for_disk)),
     }
 }
 

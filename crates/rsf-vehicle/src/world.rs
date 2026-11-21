@@ -27,6 +27,43 @@ pub fn shore_vector_query<M, B>(mainland: M, deep_sea: M, deep_sea_bounds: B) ->
     ShoreQuery { mainland, deep_sea, deep_sea_bounds }
 }
 
+/// The collider `ColliderEx.GetMaterialAt` is asked about.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Collider<M> {
+    None,
+    Terrain,
+    /// Any other collider: its `sharedMaterial`.
+    Other(M),
+}
+
+/// What `GetMaterialAt` returns.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Material<M> {
+    /// `TerrainMeta.Config.WaterMaterial`
+    Water,
+    /// `TerrainMeta.Physics.GetMaterial(pos)` ([`terrain_material`]).
+    Terrain,
+    Shared(M),
+}
+
+/// port: UnityEngine.ColliderEx.GetMaterialAt(Collider,Vector3)
+pub fn material_at<M>(obj: Collider<M>) -> Material<M> {
+    match obj {
+        Collider::None => Material::Water,
+        Collider::Terrain => Material::Terrain,
+        Collider::Other(m) => Material::Shared(m),
+    }
+}
+
+/// port: TerrainTexturing.GetCoarseDistancesToShoreIndirect —
+/// `results[i] = coarse distance of positions[i]` for each listed index (the job, run inline).
+pub fn coarse_distances_to_shore_indirect(shore: &crate::shore::Shore, positions: &[V3], indices: &[i32], results: &mut [f32]) {
+    for &i in indices {
+        let i = i as usize;
+        results[i] = shore.coarse_distance(positions[i]);
+    }
+}
+
 /// port: WorldSpline.GetTangentCubicHermiteWorld(Single,WorldSplineData) — `local_tangent`:
 /// `data.GetTangentCubicHermite(distance)`.
 pub fn tangent_cubic_hermite_world(rotation: Quat, local_scale: V3, local_tangent: V3) -> V3 {
