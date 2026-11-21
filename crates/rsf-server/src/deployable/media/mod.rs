@@ -56,16 +56,34 @@ fn phone_handler(method: &str) -> Option<Handler> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Timer {
-    /// `PhoneController.WatchForDisconnects` (repeating 0.1 s while busy)
+    /// repeating 0.1 s while busy
     PhoneWatch,
-    /// `PhoneController.TimeOutDialing`
     PhoneTimeOutDialing,
-    /// `PhoneController.TimeOutCall`
     PhoneTimeOutCall,
-    /// `BoomBox.DeductCondition` (repeating 1 s while playing)
+    /// repeating 1 s while playing
     BoomBoxCondition,
-    /// `Megaphone.UpdateItemCondition` (repeating while broadcasting)
+    /// repeating while broadcasting
     MegaphoneCondition,
+}
+
+impl Timer {
+    pub const ALL: [Self; 5] = [
+        Self::PhoneWatch,
+        Self::PhoneTimeOutDialing,
+        Self::PhoneTimeOutCall,
+        Self::BoomBoxCondition,
+        Self::MegaphoneCondition,
+    ];
+
+    pub fn method(self) -> &'static str {
+        match self {
+            Self::PhoneWatch => "PhoneController.WatchForDisconnects",
+            Self::PhoneTimeOutDialing => "PhoneController.TimeOutDialing",
+            Self::PhoneTimeOutCall => "PhoneController.TimeOutCall",
+            Self::BoomBoxCondition => "BoomBox.DeductCondition",
+            Self::MegaphoneCondition => "Megaphone.UpdateItemCondition",
+        }
+    }
 }
 
 fn timer(t: Timer) -> super::Timer {
