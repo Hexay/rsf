@@ -131,12 +131,12 @@ pub fn scenario_call(world: &mut World, e: Entity, method: &str, args: &[String]
         .or_else(|| electric::cctv_scenario::call(world, e, method, args, first))
 }
 
-/// `rsf.call <tag> <RPC method> <player>` (the last resort): a family's RPC handler with empty
-/// args and none of its `RPC_Server` conditions, as vanilla's reflection call runs it.
-pub fn scenario_rpc(world: &mut World, e: Entity, method: &str, player: Option<Entity>) -> bool {
+/// `rsf.call <tag> <RPC method> <player>[|body]` (the last resort, `scenario::rpc_arg`): a
+/// family's RPC handler without its `RPC_Server` conditions, as vanilla's reflection call runs it.
+pub fn scenario_rpc(world: &mut World, e: Entity, method: &str, player: Entity, args: &[u8]) -> bool {
     let Some(decl) = crate::rpc_surface::dispatch::decl_for(world, e, ctx::pooled(world, method)) else { return false };
-    let (Some(run), Some(player)) = (handler(decl.key), player) else { return false };
-    run(world, &Rpc { player, target: e, key: decl.key, args: &[] }).is_ok()
+    let Some(run) = handler(decl.key) else { return false };
+    run(world, &Rpc { player, target: e, key: decl.key, args }).is_ok()
 }
 
 /// `rsf.give <tag> <item> <n> [to]` into a mailbox (`to` = `input`: its InputContainer), a shop
