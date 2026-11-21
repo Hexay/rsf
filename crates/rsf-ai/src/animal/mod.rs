@@ -59,9 +59,8 @@ pub enum Leaf {
     HasStraightPathToTarget,
     /// `Trans_CanReachTarget_Slow`.
     CanReachTarget,
-    /// `CritterAnimalFSM.Trans_NoPlayerConnectionsInRange`: its own 5 s cache (`checked_at` None =
-    /// `Init`'s 999 s, so the first evaluation checks).
-    NoPlayerConnectionsInRange { no_players: bool, checked_at: Option<f32> },
+    /// `CritterAnimalFSM.Trans_NoPlayerConnectionsInRange` (its 5 s cache).
+    NoPlayerConnectionsInRange(critter_fsm::NoPlayerConnections),
     /// `CritterAnimalFSM.Trans_RecentlyHurt`.
     RecentlyHurt { threshold: f32 },
     /// `CritterAnimalFSM.Trans_LoudNoiseNearby`.
@@ -71,6 +70,11 @@ pub enum Leaf {
 }
 
 impl Leaf {
+    /// `new Trans_NoPlayerConnectionsInRange()` (critter: 5 s); `Init` is [`critter_fsm::init_no_players`].
+    pub fn no_players() -> Self {
+        Self::NoPlayerConnectionsInRange(critter_fsm::NoPlayerConnections::new(5.0))
+    }
+
     /// Vanilla's transition class (`Host::leaf_class`).
     pub fn class(&self) -> &'static str {
         match self {

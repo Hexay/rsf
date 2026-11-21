@@ -2,6 +2,7 @@
 //! in 128 m, Dead on DeathTrans) and the wake-up path (Deactivate → Idle → Roam).
 
 use rsf_ai::animal::critter::{self, CritterParams};
+use rsf_ai::animal::critter_fsm::{self, ConnectionsEnv};
 use rsf_ai::animal::{Kind, Leaf};
 use rsf_ai::fsm::{Fsm, Host, Status};
 
@@ -43,14 +44,7 @@ impl Host for Mock {
         let now = self.now as f32;
         match l {
             Leaf::IsNavmeshReady => self.ready,
-            Leaf::NoPlayerConnectionsInRange { no_players, checked_at } => {
-                if checked_at.is_none_or(|t| now - t >= 5.0) {
-                    self.player_checks += 1;
-                    *no_players = !self.players;
-                    *checked_at = Some(now);
-                }
-                *no_players
-            }
+            Leaf::NoPlayerConnectionsInRange(n) => n.evaluate(self, now, [0.0; 3]),
             _ => false,
         }
     }
@@ -59,9 +53,18 @@ impl Host for Mock {
     }
 }
 
+impl ConnectionsEnv for Mock {
+    fn has_close_connections(&mut self, _p: [f32; 3], radius: f32) -> bool {
+        assert_eq!(radius, 128.0);
+        self.player_checks += 1;
+        self.players
+    }
+}
+
 fn setup() -> (Fsm<Mock>, critter::CritterHandles, Mock) {
     let mut h = Mock::default();
     let (mut f, handles) = critter::build::<Mock>(&CritterParams::default());
+    critter_fsm::init_no_players(&mut f, 0.0);
     critter::start(&mut f, &mut h);
     (f, handles, h)
 }

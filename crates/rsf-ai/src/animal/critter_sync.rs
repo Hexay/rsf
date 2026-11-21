@@ -16,6 +16,7 @@ pub struct CritterSync {
 
 /// port: Rust.Ai.Gen2.CritterAnimal.IsInterested
 pub fn is_interested(has_flag: impl Fn(u32) -> bool) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimal.IsInterested");
     has_flag(INTERESTED)
 }
 

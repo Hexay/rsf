@@ -3,6 +3,10 @@
 //! default). Shields and backpacks are not ported: no item here is ever `IsShield`.
 
 use bevy_ecs::prelude::*;
+use rsf_deploy::racks::held;
+
+#[path = "holster_env.rs"]
+mod env;
 
 use super::held::{Held, entity_flags, hand_bone, owner_player, set_limit_networking};
 use super::inventory::PlayerInventory;
@@ -25,26 +29,6 @@ pub enum Vis {
 /// `OnItemAddedOrRemoved`'s `Invoke(UpdatedVisibleHolsteredItems, 0.1f)`.
 const UPDATE_DELAY: f32 = 0.1;
 
-fn set_state(world: &mut World, e: Entity, vis: Vis, bone: u32) -> bool {
-    let Some(mut h) = world.get_mut::<Held>(e) else {
-        return false;
-    };
-    if h.vis == vis {
-        return false;
-    }
-    h.vis = vis;
-    h.bone = bone;
-    let shown = vis != Vis::Invis;
-    if shown {
-        h.flags &= !entity_flags::DISABLED;
-    } else {
-        h.flags |= entity_flags::DISABLED;
-    }
-    set_limit_networking(world, e, !shown);
-    world.entity_mut(e).insert(NetworkDirty);
-    true
-}
-
 /// port: HeldEntity.UpdateVisiblity_Invis — `SetParent(GetOwnerPlayer(), handBone)`,
 /// limitNetworking, Disabled. A dead owner is no `GetOwnerPlayer`: the entity is unparented first,
 /// so it leaves the owner's group for its local pose's cell before the limit starts (a death's
@@ -60,7 +44,15 @@ pub fn update_visibility_invis(world: &mut World, e: Entity) -> bool {
         unparent_to_cell(world, e);
     }
     let bone = hand_bone(world, e);
-    set_state(world, e, Vis::Invis, bone)
+    let Some(mut h) = world.get_mut::<Held>(e) else {
+        return false;
+    };
+    h.vis = Vis::Invis;
+    h.bone = bone;
+    h.flags |= entity_flags::DISABLED;
+    set_limit_networking(world, e, true);
+    world.entity_mut(e).insert(NetworkDirty);
+    true
 }
 
 /// port: BaseEntity.SetParent(BaseEntity,bool,bool) (null) of an unlimited held entity — `transform.SetParent(null,
@@ -76,7 +68,7 @@ fn unparent_to_cell(world: &mut World, e: Entity) {
     }
 }
 
-fn holster_info(world: &World, e: Entity) -> Option<HolsterInfo> {
+pub(super) fn holster_info(world: &World, e: Entity) -> Option<HolsterInfo> {
     let n = world.get::<Networkable>(e)?;
     world.resource::<Prefabs>().get(n.prefab_id)?.holster
 }
@@ -94,11 +86,9 @@ pub fn update_held_item_visibility(world: &mut World, e: Entity) {
     let in_hand = active_held(world, p) == Some(e);
     let holstered = world.get::<Held>(e).is_some_and(|h| h.holster_visible);
     if in_hand {
-        let bone = hand_bone(world, e);
-        set_state(world, e, Vis::Hand, bone);
+        env::show(world, e, held::update_visibility_hand);
     } else if holstered {
-        let bone = holster_info(world, e).map_or(0, |h| h.bone);
-        set_state(world, e, Vis::Holster, bone);
+        env::show(world, e, held::update_visibility_holster);
     } else {
         update_visibility_invis(world, e);
     }

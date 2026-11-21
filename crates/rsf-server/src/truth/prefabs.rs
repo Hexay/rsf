@@ -32,6 +32,8 @@ pub struct PrefabInfo {
     pub holster: Option<HolsterInfo>,
     /// `HeldEntity.hostileScore`.
     pub hostile_score: f32,
+    /// `HeldEntity.canBeUsedWithShield`.
+    pub can_be_used_with_shield: bool,
     /// `BaseEntity.bounds` (components.json).
     pub bounds: Option<rsf_physics::vanilla::Bounds>,
     /// `BaseNetworkable.networkRange` ("Small"/"Medium"/"Large"; components.json).
@@ -136,6 +138,8 @@ struct RawFields {
     holster_info: Option<serde_json::Value>,
     #[serde(rename = "hostileScore", default)]
     hostile_score: f32,
+    #[serde(rename = "canBeUsedWithShield", default)]
+    can_be_used_with_shield: bool,
 }
 
 fn float(v: &serde_json::Value) -> Option<f32> {
@@ -166,6 +170,7 @@ impl Prefabs {
                     bone: bone(&h.holster_bone).unwrap_or(0),
                 }),
                 hostile_score: fields.hostile_score,
+                can_be_used_with_shield: fields.can_be_used_with_shield,
                 hand_bone: fields.hand_bone.as_deref().and_then(bone),
                 can_throw_as_projectile: fields.can_throw_as_projectile,
                 only_throw_as_projectile: fields.only_throw_as_projectile,
