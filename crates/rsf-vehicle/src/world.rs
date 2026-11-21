@@ -6,6 +6,7 @@ use crate::math::{Quat, V3};
 /// port: TerrainPhysics.GetMaterial(Vector3) — `splat_max_index`: `splat.GetSplatMaxIndex(worldPos)`
 /// (`None`: no splat map); the material's index into `materials`.
 pub fn terrain_material(materials: usize, splat_max_index: Option<impl FnOnce() -> usize>) -> Option<usize> {
+    rsf_vectors::cover::hit("TerrainPhysics.GetMaterial");
     let f = splat_max_index?;
     if materials == 0 {
         return None;
@@ -48,6 +49,7 @@ pub enum Material<M> {
 
 /// port: UnityEngine.ColliderEx.GetMaterialAt(Collider,Vector3)
 pub fn material_at<M>(obj: Collider<M>) -> Material<M> {
+    rsf_vectors::cover::hit("UnityEngine.ColliderEx.GetMaterialAt");
     match obj {
         Collider::None => Material::Water,
         Collider::Terrain => Material::Terrain,

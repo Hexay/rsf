@@ -92,11 +92,7 @@ pub fn saddle(world: &mut World, e: Entity) -> Option<Option<Entity>> {
 #[crate::probe::hit]
 pub fn max_mounted(world: &World, e: Entity) -> Option<usize> {
     crate::vehicle::prefab(world, e).filter(|i| i.is("RidableHorse"))?;
-    Some(if flags::has(world, e, flags::RESERVED10) {
-        2
-    } else {
-        usize::from(flags::has(world, e, flags::RESERVED9))
-    })
+    usize::try_from(rsf_vehicle::horse_parts::seat_capacity(flags::get(world, e))).ok()
 }
 
 /// The pin at the scenario frame `k` frames on (0: the body before this step, 1: after it).

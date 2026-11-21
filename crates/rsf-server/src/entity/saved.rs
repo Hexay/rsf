@@ -257,9 +257,10 @@ pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
     e.storage_box = None;
     e.loot_container = None;
     e.base_vehicle = None;
-    // ModularCarCodeLock.Save: `lockCode` only for disk.
     if let Some(m) = e.modular_car.as_mut() {
-        m.lock_code = None;
+        let lock = rsf_vehicle::modular::CodeLock { code: m.lock_code.take().unwrap_or_default(), whitelist_players: std::mem::take(&mut m.whitelist_users) };
+        let s = rsf_vehicle::car_save::code_lock_save(m.has_lock, &lock, false);
+        (m.has_lock, m.lock_code, m.whitelist_users) = (s.has_lock, s.lock_code, s.whitelist_users);
     }
     e.hackable_locked_crate = None;
     e.mining_quarry = None;
