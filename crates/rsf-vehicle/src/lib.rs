@@ -38,6 +38,7 @@ pub mod horse_move;
 pub mod human;
 pub mod input;
 pub mod kayak;
+pub mod legs;
 pub mod math;
 pub mod player_boat;
 pub mod module_engine;

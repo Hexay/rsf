@@ -5170,6 +5170,8 @@ dependencies = [
 name = "rsf-vehicle"
 version = "0.1.0"
 dependencies = [
+ "rsf-farm",
+ "rsf-physics",
  "rsf-unity",
  "rsf-vectors",
  "serde_json",
