@@ -534,8 +534,39 @@ Docs:
     - the vending IsInsideDeepSea bypass
     - Physics.SetBounds
     - the boats' RegisterRHIBs/LoadMode
-    - PostServerLoad's rad volume re-create
   - Then turret RC, the dump-249 tower ulps, the ch47-reinforce recapture and the parked Door.
+- fix-events2 (events1 agent, same worktree; branch fast-forwarded from the merged old one):
+  - **DeepSeaManager.PostServerLoad** (deep_sea_load.rs), the open branch:
+    - It creates the rad volumes and resolves the entrance (falling back to the LootAxisAngle
+      direction from `World.Seed`).
+    - It activates the entrance, sets the exit to its opposite and spawns the exit portal.
+    - RestoreIslandNavMeshes runs as a frame-stepped coroutine (`RestoringNav`).
+    - Bug fixed: a loaded open deep sea had no `OpenState`, so its wipe steps and wipe radiation
+      never ran. A disk load now starts at index 0, the field default. A live window instead
+      takes the steps already reached (`timeLeft` ≥ `TimeToWipe`).
+  - Floating cities' and islands' ServerInit fill `Content` (`ServerFloatingCities` /
+    `ServerIslands`; a loaded ghost ship is in no list, as in vanilla).
+  - `PortalEntrance` is now a resource, set by an open entrance portal (activation, `adopt`).
+  - New Fields:
+    - ExitPortalDirection, nextWipeStepIndex, PortalDirection
+    - `__sync_TimeToWipe`, `__sync_TimeToNextOpening`
+    - static RgbEffects.Enabled (a ClientVar)
+  - exclude.txt drops the `BaseEntity::saveList` root: it walked the whole map.
+  - Vectors:
+    - New capture `deepsea-load` boots the cycle's det-end.sav (open). PostServerLoad and
+      RestoreIslandNavMeshes pass.
+    - DeepSeaFloatingCity.ServerInit still skips: the pre `couldSaveOriginally` is false. It is
+      BaseEntity.ServerInit's (`= enableSaving`), which ours runs in `lifecycle::server_init`,
+      not in the derived port.
+  - Next deep sea TODOs:
+    - wipe-step toasts
+    - the close's shore data, WipeCoordination and fog
+    - island and city map markers
+    - the vending IsInsideDeepSea bypass
+    - Physics.SetBounds
+    - boats' RegisterRHIBs/LoadMode
+    - the entrance portal's DoServerDestroy clear
+    - `couldSaveOriginally`
 
 ## World checks
 
