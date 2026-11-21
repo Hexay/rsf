@@ -92,6 +92,8 @@ pub struct BaseFields {
     pub boat_station_static: bool,
     /// `BoxStorage.HopperMountType == Barrel`.
     pub hopper_barrel_mount: bool,
+    /// `HackableLockedCrate.shouldDecay` false (the oil rigs' and ghost ship's crates).
+    pub hackable_no_decay: bool,
 }
 
 /// `DroppedItemContainer`: `ItemBasedDespawn`, `lootPanelName`, `onlyOwnerLoot`.
@@ -263,6 +265,7 @@ impl BaseFields {
             block_looting: b(v, "blockLooting", false),
             boat_station_static: is("BoatBuildingStation") && v.get("IsStatic").and_then(Value::as_bool).unwrap_or(false),
             hopper_barrel_mount: is("BoxStorage") && s(v, "HopperMountType").as_deref() == Some("Barrel"),
+            hackable_no_decay: is("HackableLockedCrate") && !b(v, "shouldDecay", true),
         }
     }
 }

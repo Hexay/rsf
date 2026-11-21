@@ -1,0 +1,10 @@
+# Removal timers on the InvokeHandler (research/npc-handover.md § fix-npc62): a sleeper's death
+# (BasePlayer.OnKilled without a connection: KillMessage 0, its PlayerCorpse's RemoveCorpse), a
+# scientist's corpse, and two DroppedItemContainers' RemoveMe (ServerInit's ResetRemovalTime).
+# Fresh 1000/12345 world; compare det-invokes.txt rows with ours' `invoke add` trace.
+32 rsf.spawn pl assets/prefabs/player/player.prefab -47 -36
+32 rsf.spawn s1 assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_roam.prefab -50 -40
+32 rsf.spawn d1 "assets/prefabs/misc/item drop/item_drop.prefab" -44 -38
+32 rsf.spawn d2 "assets/prefabs/misc/item drop/item_drop_backpack.prefab" -42 -40
+64 rsf.hit pl none 1000 Bullet
+64 rsf.hit s1 none 1000 Bullet

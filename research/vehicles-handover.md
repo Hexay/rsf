@@ -170,6 +170,26 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     - Sleep entry waits for S14e. Ours is not checked against the capture: the world-check
       harness's terrain is synthetic, so it has no dip.
   - Full vehicle sim size: research/physx-stage14-vehicles.md § 4 (S14a–g).
+- vehicles58 SAM targets (2026-11-21; `deployable/sam/targets.rs`, `rsf_vehicle::balloon`), det capture
+  `data/scenarios/sam-targets.txt` → `data/vectors/server/sam-targets`:
+  - HotAirBalloon: `!Protected && IsFullyInflated (Reserved2) && (staticRespawn || !safe)`; the lift
+    force wakes it every step while inflated. FixedUpdate's inflation (+/− dt/10, Reserved1/2, the
+    NetworkUpdate) and Save/Load of inflationAmount/sinceLastBlast are ported. Fuel burn fixed: vanilla's
+    `FlagsUpdateScope.Set` writes flags at once (decomp), so an On cleared for no fuel/waterlogged stops
+    that step's burn; ours burned on the pre-scope On (no waterlogged capture yet).
+  - Parachute (`vehicle/parachute.rs`): `mountTime > 1 && !safe`. PlayerMounted (mountTime stamp,
+    startHeight, distanceTravelled = 0) and PlayerServerInput (distance walk from the never-reset
+    lastPosition, water dismount, past DeployAnimationLength lerpedInput + R1–R4, the rider's
+    PlayHeavyLandingAnimation) ported, vectors pass. Not modelled: the mount's body velocity,
+    ColliderAnimator floats, OnCollisionEnter (`collisionDeath` read as its default: ours never
+    collides a parachute). The collision-death check can follow on `distanceTravelled`.
+  - Drone: uncontrolled → false (ported). Controlled is unknown → not a target: only CCTV_RC is
+    controllable in ours (`cctv_view::find`), and `isGrounded` is a SweepTest of the flown body (force
+    sim, S14). Vanilla never reaches Drone.IsValidSAMTarget uncontrolled: IsVisible fails from both
+    eyes (probed, out/veh58/dbg), so there is no vector for it.
+  - Open: raisedBounds/collapsedBounds swap; tap scenario `SetFlag` is gone in 26139947 (`SetFlagLocal`).
+  - Open (after npc61 lands, main says when): `vehicle/engine/train_car.rs:61` and `:90` direct
+    schedules → `invoke_lockstep::invoke` (vanilla's InvokeHandler clock).
 - vehicles54 SAM gap (a) (2026-11-20; `deployable/sam/targets.rs` body_awake, `track_pins::body_sleeping`):
   PlayerHelicopter.IsValidSAMTarget ported. Kinematic = Protected flag; sleep = the body's
   StationaryPins, else Reserved7 while riderless; unpinned or ridden → None (not a target, never
