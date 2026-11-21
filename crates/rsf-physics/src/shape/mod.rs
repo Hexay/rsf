@@ -11,7 +11,7 @@ use posed_mesh::{Hull, mesh_candidates};
 use crate::layers::Layer;
 use crate::math::physx;
 use crate::math::{Aabb, Quat, Vec3};
-use crate::mesh::{TriMesh, raycast_physx, sweep_sphere_scene};
+use crate::mesh::{TriMesh, raycast_physx_sided, sweep_sphere_scene};
 use crate::narrow::cast::{cast_convex, ray_capsule, ray_obb, ray_sphere};
 use crate::narrow::gjk::{Obb, Support, distance};
 use crate::narrow::sphere_box::sweep_sphere_box_scene;
@@ -141,7 +141,8 @@ impl Geom {
     }
 
     /// A ray with unit `dir`, hits strictly inside `max`; none when starting inside a solid.
-    pub(crate) fn raycast(&self, origin: Vec3, dir: Vec3, max: f32) -> Option<ShapeHit> {
+    /// `backfaces` reaches non-convex meshes only (`eMESH_BOTH_SIDES`).
+    pub(crate) fn raycast(&self, origin: Vec3, dir: Vec3, max: f32, backfaces: bool) -> Option<ShapeHit> {
         let simple = |(t, normal): (f32, Vec3)| ShapeHit {
             t,
             point: origin + dir * t,
@@ -162,7 +163,7 @@ impl Geom {
                 rotation,
                 scale,
                 convex: false,
-            } => raycast_physx(mesh, *position, *rotation, *scale, origin, dir, max).map(|h| {
+            } => raycast_physx_sided(mesh, *position, *rotation, *scale, origin, dir, max, backfaces).map(|h| {
                 ShapeHit {
                     t: h.distance,
                     point: h.point,

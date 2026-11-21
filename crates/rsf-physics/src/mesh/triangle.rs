@@ -40,6 +40,31 @@ pub(crate) fn intersect_ray_triangle_enlarged(
     Some((t * inv_det, u * inv_det, v * inv_det))
 }
 
+/// `(t, u, v)` of a hit on either side (`intersectRayTriangle<false>`, `eMESH_BOTH_SIDES`): the
+/// u/v limits are tested after scaling by `1/det`.
+pub(crate) fn intersect_ray_triangle_both(origin: Vec3, dir: Vec3, abc: [Vec3; 3], enlarge: f32) -> Option<(f32, f32, f32)> {
+    let [v0, v1, v2] = abc;
+    let edge1 = v1 - v0;
+    let edge2 = v2 - v0;
+    let pvec = dir.cross(edge2);
+    let det = edge1.dot(pvec);
+    if det.abs() < CULLING_EPSILON {
+        return None;
+    }
+    let inv_det = 1.0f32 / det;
+    let tvec = origin - v0;
+    let u = tvec.dot(pvec) * inv_det;
+    if u < -enlarge || u > 1.0 + enlarge {
+        return None;
+    }
+    let qvec = tvec.cross(edge1);
+    let v = dir.dot(qvec) * inv_det;
+    if v < -enlarge || (u + v) > 1.0 + enlarge {
+        return None;
+    }
+    Some((edge2.dot(qvec) * inv_det, u, v))
+}
+
 #[cfg(test)]
 fn intersect_ray_triangle(
     origin: Vec3,
@@ -76,6 +101,12 @@ mod tests {
     #[test]
     fn the_back_face_is_culled() {
         assert!(intersect_ray_triangle(v3(0.25, -2.0, 0.25), v3(0.0, 1.0, 0.0), FLOOR).is_none());
+    }
+
+    #[test]
+    fn both_sides_hits_the_back_face() {
+        let (t, ..) = intersect_ray_triangle_both(v3(0.25, -2.0, 0.25), v3(0.0, 1.0, 0.0), FLOOR, 0.0).unwrap_or_default();
+        assert_eq!(t, 2.0);
     }
 
     #[test]

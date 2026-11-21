@@ -35,11 +35,23 @@ pub(super) const WATER_CHECK_PERIOD: f32 = 1.0;
 
 /// port: SmokeGrenade.ServerInit — `InvokeRepeating(CheckForWater, 1, 1)` (the fuse is
 /// `TimedExplosive.ServerInit`'s, `weapons::explosive`).
-#[crate::probe::port(this = e)]
+#[crate::probe::port(this = e, vector = server_init_vector)]
 pub fn server_init(world: &mut World, e: Entity) {
     if is_smoke_grenade(world, e) {
         invoke_lockstep::invoke(world, e, Invoke::Event(Timer::CheckForWater), WATER_CHECK_PERIOD);
     }
+}
+
+/// Over the bench's built grenade: the base chain's `lastBounceTime = Time.time` first.
+fn server_init_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
+    use crate::vector::FromProbe;
+    let e = Entity::from_probe(&mut crate::vector::Cx::new(world, v), "this")?;
+    let now = world.resource::<crate::sim::SimTime>().seconds();
+    if let Some(mut b) = world.get_mut::<crate::weapons::flight::Body>(e) {
+        b.last_bounce = now;
+    }
+    server_init(world, e);
+    Ok(None)
 }
 
 fn wet(world: &World, e: Entity) -> bool {

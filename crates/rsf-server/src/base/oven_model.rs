@@ -134,7 +134,7 @@ pub fn with_model<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv,
 /// port: ElectricOven.ServerInit — fresh only (`children::spawn_for`): SpawnIOEnt's child is the
 /// template's (spawned here when `spawn_for` hasn't), linked, then `SendChangedToRoot(forceUpdate:
 /// true)`. A restored one keeps its saved uid ([`super::oven::server_init`]).
-#[crate::probe::hit]
+#[crate::probe::hit(vector = electric_server_init_vector)]
 pub fn electric_server_init(world: &mut World, e: Entity) {
     if kind(world, e) != Kind::Electric || world.get::<Oven>(e).is_none_or(|s| s.spawned_io != 0) {
         return;
@@ -148,6 +148,19 @@ pub fn electric_server_init(world: &mut World, e: Entity) {
     if let Some(id) = entity_of(world, io).and_then(|c| crate::io::node_id(world, c)) {
         crate::io::with_io(world, |io| rsf_io::base::send_changed_to_root(io, id, true));
     }
+}
+
+/// Over the bench's mid-ServerInit save of a fresh spawn: the base chain's
+/// `InitializeHealth(StartHealth())` first (live spawns: `combat::hurt::server_init`).
+fn electric_server_init_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
+    use crate::vector::{Cx, FromProbe};
+    let e = Entity::from_probe(&mut Cx::new(world, v), "this")?;
+    let prefab = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id);
+    let start = prefab.and_then(|p| world.resource::<crate::truth::Prefabs>().get(p)?.start_health).ok_or("no startHealth")?;
+    crate::combat::hurt::server_init(world, e);
+    crate::combat::hurt::set_health(world, e, start);
+    electric_server_init(world, e);
+    Ok(None)
 }
 
 /// port: ElectricOven.SpawnIOEnt's `spawnedIo` — the `ElectricFurnaceIO` child, once it exists.

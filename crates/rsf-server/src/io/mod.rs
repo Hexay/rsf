@@ -60,6 +60,8 @@ pub struct IoState {
     pub monitors: BTreeMap<u64, Vec<(u64, i32)>>,
     /// Each node's flags as the last flush compared them (`flush::changed_flags`).
     pub synced: rustc_hash::FxHashMap<u64, i32>,
+    /// PowergridManager's `powerPlantPosition` once `hasCachedPowerPlantPosition` (`grid_queue`).
+    pub power_plant: Option<[f32; 3]>,
 }
 
 /// The graph node's net id of `e`, when `e` has one.

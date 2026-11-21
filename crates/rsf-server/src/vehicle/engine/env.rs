@@ -150,11 +150,7 @@ impl Env for WorldEnv<'_> {
 
     /// No body: any wheel rests; without `wheels`, vanilla's raycast (`ground::heli_ray_grounded`).
     fn is_grounded(&mut self, _ent: u64) -> bool {
-        let Some(i) = crate::vehicle::prefab(self.world, self.e) else { return true };
-        if !i.is("PlayerHelicopter") || i.fields.vehicle.as_ref().is_some_and(|v| !v.wheel_flags.is_empty()) {
-            return true;
-        }
-        super::ground::heli_ray_grounded(self.world, self.e)
+        super::ground::heli_grounded(self.world, self.e)
     }
 
     fn up_dots(&mut self, _ent: u64) -> (f32, f32) {

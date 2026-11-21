@@ -16,6 +16,11 @@ pub fn recently_pushed(world: &World, e: Entity) -> bool {
     world.get::<LastPush>(e).is_some_and(|l| world.resource::<SimTime>().seconds() - l.0 < 1.0)
 }
 
+/// `(float)timeSinceLastPush` (never pushed: the TimeSince's 0 stamp).
+pub fn since_last_push(world: &World, e: Entity) -> f32 {
+    world.resource::<SimTime>().seconds() - world.get::<LastPush>(e).map_or(0.0, |l| l.0)
+}
+
 /// port: BaseVehicle.RPC_WantsPush (MaxDistance 5) — not mounted, not pushed within 1 s,
 /// `CanPushNow` (`push_rules`), a `rigidBody` (truth; not a sofa, car module or arcade); `false` for another
 /// RPC; an owner-locked vehicle by its creator only.
@@ -52,6 +57,8 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     // `AddForce(up × 3)`, never zero
     if let Some(mut en) = world.get_mut::<super::engine::Engine>(target).filter(|en| en.0.kind == rsf_vehicle::Kind::Heli) {
         en.0.heli.body.add_force();
+    } else {
+        super::engine::pinned_wake::pushed(world, target);
     }
     true
 }
