@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 
 use super::held::{Held, entity_flags, hand_bone, owner_player, set_limit_networking};
 use super::inventory::PlayerInventory;
-use super::invoke::{self, Invoke};
+use super::invoke::Invoke;
 use super::net_cached::with_query;
 use super::player::{Player, life};
 use super::{NetId, NetIndex, NetworkDirty, Networkable};
@@ -213,7 +213,7 @@ pub fn watch_holdables(world: &mut World) {
     for (e, new, old) in now {
         world.entity_mut(e).insert(new.clone());
         let Some(old) = old else { continue };
-        invoke::schedule(world, e, Invoke::UpdatedVisibleHolsteredItems, UPDATE_DELAY);
+        super::invoke_lockstep::invoke(world, e, Invoke::UpdatedVisibleHolsteredItems, UPDATE_DELAY);
         for &(_, _, itemid) in new.0.iter().filter(|x| !old.0.contains(x)) {
             super::sash::on_item_added(world, e, itemid);
         }

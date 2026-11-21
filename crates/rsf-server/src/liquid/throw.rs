@@ -21,6 +21,7 @@ use crate::truth::weapon::VesselFields;
 const THROW_MASK: i32 = 1_084_293_377;
 /// `WaterBall.ServerInit`'s `Invoke(Extinguish, 10f)`.
 const EXTINGUISH_AFTER: f32 = 10.0;
+const EXTINGUISH: &str = crate::entity::invoke_lockstep::kill::WATER_BALL;
 
 pub(super) fn fields(world: &World, vessel: Entity) -> Option<VesselFields> {
     crate::deployable::ctx::prefab(world, vessel)?.fields.weapon.vessel.clone()
@@ -95,7 +96,7 @@ fn spawn_water_ball(world: &mut World, prefab: u32, at: PVec3, velocity: PVec3, 
         return;
     };
     world.entity_mut(e).insert(load);
-    schedule(world, e, Invoke::Kill, EXTINGUISH_AFTER);
+    crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(EXTINGUISH), EXTINGUISH_AFTER);
     if let Some((t, p)) = land_at(world, at, velocity) {
         world.entity_mut(e).insert(Landing(p));
         schedule(world, e, Invoke::WaterBallLand, t);
@@ -134,7 +135,7 @@ pub fn on_land(world: &mut World, e: Entity) {
     if let Some(fx) = fx {
         crate::combat::effects::run_at(world, &fx, p, rsf_physics::Vec3::UP, 0);
     }
-    schedule(world, e, Invoke::Kill, 2.0);
+    crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(EXTINGUISH), 2.0);
 }
 
 /// port: BaseLiquidVessel.OnHeldChanged's lidless half — the bucket spills, and its contents
