@@ -129,6 +129,27 @@ pub fn fuse_condition_loss(max: f32, scale: f32, dt: f32, c: &GridConvars) -> Op
     Some(max / c.fuse_lifespan * scale * dt)
 }
 
+/// PowergridManager's `spawnedPowergridAccessPoints` (a ListHashSet) and `noOfAccessPoints`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct AccessPoints {
+    pub spawned: crate::workq::WorkQueue,
+    pub count: i32,
+}
+
+/// port: PowergridManager.Server_AddPowergridAccessPoint — the count rises even for a repeat.
+/// port: PowergridIOAccessPoint.ServerInit — after the base's.
+pub fn add_access_point(a: &mut AccessPoints, id: u64) {
+    a.spawned.add(id);
+    a.count += 1;
+}
+
+/// port: PowergridManager.Server_RemovePowergridAccessPoint
+/// port: PowergridIOAccessPoint.DoServerDestroy — after the base's.
+pub fn remove_access_point(a: &mut AccessPoints, id: u64) {
+    a.spawned.remove(id);
+    a.count -= 1;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

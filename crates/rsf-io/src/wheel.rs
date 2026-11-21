@@ -83,6 +83,25 @@ impl Wheel {
     }
 }
 
+/// port: ElectricWaterWheel.GetWaterInfo — once: in water at `waterSamplePoint`, then its
+/// topology and the flow at `alignWithWaterDirectionAnchor`.
+pub fn get_water_info(io: &mut Io, env: &mut dyn Env, id: u64) {
+    traced(io, "ElectricWaterWheel.GetWaterInfo", Some(id), Vec::new, |io| {
+        if w(io, id).fetched_water_info {
+            return;
+        }
+        let p = w(io, id).sample_position;
+        let in_water = env.water_info_valid(id, p);
+        wm(io, id).is_in_water = in_water;
+        if in_water {
+            let topology = env.topology(p);
+            let flow = env.water_flow_direction(id, "alignWithWaterDirectionAnchor");
+            (wm(io, id).topology, wm(io, id).water_flow_direction) = (topology, flow);
+        }
+        wm(io, id).fetched_water_info = true;
+    })
+}
+
 /// port: ElectricWaterWheel.ServerInit (after the host's `GetWaterInfo`) — speed 1, queued.
 pub fn server_init(io: &mut Io, id: u64) {
     wm(io, id).server_water_speed = 1.0;
@@ -125,7 +144,7 @@ fn water_flow_alignment(io: &mut Io, id: u64) -> f32 {
 }
 
 /// `Mathf.Lerp`.
-fn lerp(a: f32, b: f32, t: f32) -> f32 {
+pub(crate) fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t.clamp(0.0, 1.0)
 }
 

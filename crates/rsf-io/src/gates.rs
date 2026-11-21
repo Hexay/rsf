@@ -165,6 +165,9 @@ fn store(io: &mut Io, id: u64, slot: i32, amount: i32) {
     }
 }
 
+/// port: XORSwitch.get_actionUpdateFlagsDelayed — the cached delegate: its invoke key.
+pub const UPDATE_FLAGS_DELAYED: &str = "UpdateFlags_Delayed";
+
 /// port: XORSwitch.UpdateFromInput — the first input of a fresh gate defers its flags 0.1 s.
 pub fn xor_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
     traced(io, "XORSwitch.UpdateFromInput", Some(id), || vec![("inputAmount", int(amount)), ("slot", int(slot))], |io| io.flags_scope(id, Some(Send::Update), |io| {
@@ -184,8 +187,8 @@ pub fn xor_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
             _ => false,
         };
         if first {
-            if !io.is_invoking(id, "UpdateFlags_Delayed") {
-                io.invoke_in(id, "UpdateFlags_Delayed", 0.1);
+            if !io.is_invoking(id, UPDATE_FLAGS_DELAYED) {
+                io.invoke_in(id, UPDATE_FLAGS_DELAYED, 0.1);
             }
         } else {
             xor_update_flags(io, id, false);

@@ -18,6 +18,8 @@ pub struct ServerEnv<'w> {
     pub ents: &'w BTreeMap<u64, Entity>,
 }
 
+impl rsf_io::env::Host for ServerEnv<'_> {}
+
 impl Env for ServerEnv<'_> {
     fn sun(&mut self) -> Option<Sun> {
         let sun = crate::metabolism::sun::now(&self.world.get())?;

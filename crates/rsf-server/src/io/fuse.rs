@@ -19,6 +19,7 @@ fn loss_per_sec(world: &World, e: Entity) -> f32 {
 }
 
 /// port: ItemBasedFlowRestrictor.HasPassthroughItem (GetPassthroughItem)
+/// port: ItemBasedFlowRestrictor.GetPassthroughItem — slot 0's item, valid and not broken.
 #[crate::probe::hit]
 fn has_passthrough_item(world: &World, e: Entity) -> bool {
     let Some(c) = world.get::<LootInventory>(e).map(|c| &c.0) else { return false };
