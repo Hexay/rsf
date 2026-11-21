@@ -2,7 +2,6 @@ note = "TickDeltaTime from vanilla's pinned frame dts; ServerFall landing (fix-e
 source = "out/botfarm/hunt-14/s2"
 
 [replay]
-frame_grid = true
 from_mark = "start-2"
 to_mark = "end-2"
 map = "proceduralmap.2000.2026.289.map"
@@ -13,6 +12,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "015fcc43611d923c3fce2b5b5073e1bda547e408987508c8165a8cd298267559"
@@ -25,11 +25,11 @@ console = false
 "window.sav" = "e8b9c1f4420f1f990041ee5ca3bfea6ab3302957f761e4dd08f29bf4fd56bc68"
 
 [expect]
-max_differ = 34
+max_differ = 33
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1593
-max_state_diffs = 474
+max_unequal_probes = 1589
+max_state_diffs = 473
 absent = [
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -50,12 +50,15 @@ absent = [
     "rpc moveitem missing rpc client_domugshot @ -: DoDemolish rejected: CanDemolish",
     "rpc reload missing destroy building_planner.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc moveitem extra spawn cratemarker @ -: -",
+    "rpc requestanimalstats extra update @ calf: -",
+    "rpc server_requesttrees extra rpc updateitem @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateitem @ -: -",
     "ConsoleCommand extra rpc updateitem @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
@@ -69,18 +72,15 @@ causes = [
     'rpc doplace missing rpc client_receiveteaminfo @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc moveitem extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
-    "rpc moveitem extra spawn cratemarker @ -: -",
     "rpc moveitem missing rpc client_receiveteaminfo @ -: -",
     "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc onprojectileattack extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc reload extra rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
-    "rpc requestanimalstats extra update @ calf: -",
     "rpc rpc_openloot extra rpc client_receiveteaminfo @ gearbox: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
     "rpc rpc_reqremovehood extra rpc updateditemcontainer @ player: -",
     "rpc rpc_wantsdismount extra rpc client_receiveteaminfo @ dpv.deployed: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
-    "rpc server_requesttrees extra rpc updateitem @ tree_manager: -",
     "rpc server_setplayernotes missing rpc client_receiveteaminfo @ clan_manager: DoDemolish rejected: CanDemolish",
     "rpc setconfig missing update @ hbhfsensor.deployed: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",

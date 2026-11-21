@@ -1,0 +1,27 @@
+# Several BaseProjectile.ServerUse ProcessHit closures in flight on one gun (RSF_SCENARIO,
+# tools/tap/src/Scenario.cs): a nailgun AutoTurret (repeat 0.15 s, nails 50 m/s) 25 m from a
+# scarecrow (turret nails ~102 m/s: ~0.245 s flight; shots ~0.41 s apart, so one in flight). Lanes
+# E and F: a ladder / a twig wall at 23 m before a scarecrow at 28 m. Neither blocks projectiles,
+# so one shot queues two closures (both past the 0.2 s cut-off) in flight together. AI is off so the scarecrows stand.
+# Compare det-invokereg.txt '<ServerUse>b__0' rows with ours' `invoke add BaseProjectile.ProcessHit`.
+1 ai.think false
+33 rsf.spawn gd assets/prefabs/deployable/playerioents/generators/generator.small.prefab 58 90
+33 rsf.spawn td assets/prefabs/npc/autoturret/autoturret_deployed.prefab 60 90
+33 rsf.spawn ge assets/prefabs/deployable/playerioents/generators/generator.small.prefab 118 90
+33 rsf.spawn te assets/prefabs/npc/autoturret/autoturret_deployed.prefab 120 90
+33 rsf.spawn gf assets/prefabs/deployable/playerioents/generators/generator.small.prefab 13 90
+33 rsf.spawn tf assets/prefabs/npc/autoturret/autoturret_deployed.prefab 15 90
+36 rsf.spawn sd assets/prefabs/npc/scarecrow/scarecrow.prefab 60 115
+36 rsf.spawn se assets/prefabs/npc/scarecrow/scarecrow.prefab 120 118
+36 rsf.spawn sf assets/prefabs/npc/scarecrow/scarecrow.prefab 15 118
+36 rsf.spawn le assets/prefabs/building/ladder.wall.wood/ladder.wooden.wall.prefab 120 113
+36 rsf.spawn wf "assets/prefabs/building core/wall/wall.prefab" 15 113
+40 rsf.give td pistol.nailgun 1 0
+40 rsf.give te pistol.nailgun 1 0
+40 rsf.give tf pistol.nailgun 1 0
+60 rsf.give td ammo.nailgun.nails 50
+60 rsf.give te ammo.nailgun.nails 50
+60 rsf.give tf ammo.nailgun.nails 50
+64 rsf.wire gd 0 td 0
+64 rsf.wire ge 0 te 0
+64 rsf.wire gf 0 tf 0

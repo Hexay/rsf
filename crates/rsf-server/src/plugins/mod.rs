@@ -188,7 +188,7 @@ fn start(world: &mut World, mut s: Settings) -> Vec<Effects> {
 pub fn console(world: &mut World, source: &Source, line: &str) -> Option<String> {
     host_up(world)?;
     let (user_id, name, auth, kind) = match source {
-        Source::Server => (0, String::new(), 2, rsf_plugins::SOURCE_SERVER),
+        Source::Server | Source::CommandBlock => (0, String::new(), 2, rsf_plugins::SOURCE_SERVER),
         Source::Rcon { name, .. } => (0, name.clone(), 2, rsf_plugins::SOURCE_RCON),
         Source::Client(c) => {
             let c = crate::conn::connection(world, *c)?;

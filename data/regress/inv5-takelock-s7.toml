@@ -2,7 +2,6 @@ note = "inv5: spawned lock TakeLock / armed BearTrap pickup + paintball colour s
 source = "out/botfarm/hunt-16/s7"
 
 [replay]
-frame_grid = true
 from_mark = "start-7"
 to_mark = "end-7"
 map = "proceduralmap.2000.2026.289.map"
@@ -12,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "97055a9f970d730a5deea0a7b2f49e2b21366f15368b800b361ca9eb129decec"
@@ -24,11 +24,11 @@ console = false
 "window.sav" = "11b288003f85637193714607164ad868684bb6873b1ae5dd9176e77e2849cf33"
 
 [expect]
-max_differ = 8
+max_differ = 7
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 37
+max_state_diffs = 34
 absent = [
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
@@ -57,17 +57,15 @@ absent = [
     "rpc server_setlogo extra destroy @ clan_manager: -",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: eat → #: no corpse there",
     "rpc throwcontents extra spawn codelockedhackablecrate_ghostship @ bota_bag.entity: -",
+    "ConsoleCommand missing destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: eat → #: no corpse there",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
     "rpc moveitem missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reload extra rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_pickupstart extra update @ cow: RPC_PickupStart: MaxDistance(#)",
     "rpc server_changerelationship extra rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc throwcontents extra spawn codelockedhackablecrate_ghostship @ bota_bag.entity: -",
     "rpc useother extra rpc signalfromserverex @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
 ]
 accepted = ["differ 10>9: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …6602 #110 46.016s rpc server_notifywoundedclose | missing: destroy chicken(other), destroy chicken(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 10>9"]

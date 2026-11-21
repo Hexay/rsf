@@ -48,16 +48,7 @@ namespace Rsf.Tap
         private static void Loot(ConsoleSystem.Arg arg)
         {
             if (!(Scenario.Find(arg.GetString(0)) is RidableHorse r) || !(Scenario.Find(arg.GetString(1)) is BasePlayer p)) { arg.ReplyWith("rsf.horseloot: no horse/player"); return; }
-            var text = System.Text.Encoding.UTF8.GetBytes(arg.GetString(2));
-            var buf = new byte[4 + text.Length];
-            BitConverter.GetBytes((uint)text.Length).CopyTo(buf, 0);
-            text.CopyTo(buf, 4);
-            var read = Facepunch.Pool.Get<Network.NetRead>();
-            // NetRead.Init and the Span overloads can't be named against the tap's mscorlib refs
-            var stream = Facepunch.Pool.Get<BufferStream>();
-            AccessTools.Method(typeof(BufferStream), "Initialize", new[] { typeof(byte[]), typeof(int) }).Invoke(stream, new object[] { buf, -1 });
-            AccessTools.Field(typeof(Network.NetRead), "stream").SetValue(read, stream);
-            var msg = new BaseEntity.RPCMessage { connection = p.net?.connection, player = p, read = read };
+            var msg = ScenarioRpc.StringMessage(p, arg.GetString(2));
             AccessTools.Method(typeof(RidableHorse), "SERVER_OpenLoot").Invoke(r, new object[] { msg });
             arg.ReplyWith($"rsf.horseloot {arg.GetString(2)} -> {p.inventory.loot.entitySource == r}");
         }

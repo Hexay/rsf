@@ -2,7 +2,6 @@ note = "hunt-12: food spoils wherever it is (world items etc.; generic_world wor
 source = "out/botfarm/hunt-12/s6"
 
 [replay]
-frame_grid = true
 from_mark = "start-6"
 to_mark = "end-6"
 map = "proceduralmap.2000.2026.289.map"
@@ -12,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "bf98c88367683790a56dfd107d7297dfe5aab29c016e94964d5513659f125228"
@@ -24,11 +24,11 @@ console = false
 "window.sav" = "de4b6aa3b9dc6f4814ea052dc8ccf8d5cdaaf9923d89cfeff68a0cdf43fd770e"
 
 [expect]
-max_differ = 87
+max_differ = 86
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 105
-max_state_diffs = 84
+max_state_diffs = 82
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
@@ -66,6 +66,7 @@ absent = [
     "rpc server_getclan extra destroy stag @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_settime extra destroy stag @ timer: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount extra update @ ridablehorse: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -116,7 +117,6 @@ causes = [
     "rpc server_purchase extra rpc forcepositiontoparentoffset @ marketterminal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requestdata extra rpc forcepositiontoparentoffset @ electric.chandelier.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requestdata extra rpc forcepositiontoparentoffset @ hbhfsensor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
     "rpc server_requestvalidmissionsupdate extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
     "rpc server_setplayernotes missing destroy player_temp_ragdoll @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

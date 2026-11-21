@@ -143,13 +143,19 @@ fn create_entity_with(world: &mut World, prefab: u32, position: Vec3, rotation: 
 /// [`create_entity`] with a scale and `extra` in the spawn bundle.
 pub fn create_entity_scaled(world: &mut World, prefab: u32, position: Vec3, rotation: Vec3, scale: Vec3, extra: impl Bundle) -> Option<Entity> {
     let e = create_prefab_with(world, None, prefab, position, rotation, scale, extra)?;
+    finish_entity(world, e);
+    Some(e)
+}
+
+/// [`create_entity_scaled`] after `CreateEntity`: `Spawn` (`ServerInit`, the first network update,
+/// children), for a caller that sets fields in between.
+pub fn finish_entity(world: &mut World, e: Entity) {
     crate::npc::entity_zones::on_spawn(world, e);
     crate::building::unplanned::before_server_init(world, e);
     crate::lifecycle::server_init(world, e);
     crate::spawn_group::npc_server_init(world, e);
     super::network::send_network_update_immediate(world, e);
     crate::children::spawn_for(world, e);
-    Some(e)
 }
 
 /// [`create_prefab`] with a net id taken beforehand (`NetIds::register`), or a fresh one.

@@ -107,7 +107,10 @@ fn line(e: &Entity, names: &Names) -> String {
         if outs.iter().all(|o| o.starts_with("0:")) { String::new() } else { format!(" out=[{}]", outs.join(",")) }
     });
     match &e.base_entity {
-        Some(b) => format!("{id} {} pos={} rot={} flags={}{wires}", name(e, names), v(&b.pos), v(&b.rot), b.flags),
+        Some(b) => {
+            let sync = b.sync_vars.as_ref().map_or_else(String::new, |s| format!(" sync={}", s.iter().map(|x| format!("{x:02x}")).collect::<String>()));
+            format!("{id} {} pos={} rot={} flags={}{sync}{wires}", name(e, names), v(&b.pos), v(&b.rot), b.flags)
+        }
         None => format!("{id} {} (no BaseEntity){wires}", name(e, names)),
     }
 }

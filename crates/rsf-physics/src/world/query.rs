@@ -24,6 +24,8 @@ struct Sink<'a> {
     part: Option<(u64, bool)>,
     best_part: Option<(u64, bool)>,
     trace: Option<Vec<Visit>>,
+    /// `queriesHitBackfaces`: mesh back faces hit too.
+    backfaces: bool,
 }
 
 impl Sink<'_> {
@@ -67,9 +69,9 @@ impl Sink<'_> {
     }
 }
 
-fn narrow(c: &Collider, radius: f32, origin: Vec3, dir: Vec3, reach: f32) -> Option<ShapeHit> {
+fn narrow(c: &Collider, radius: f32, origin: Vec3, dir: Vec3, reach: f32, backfaces: bool) -> Option<ShapeHit> {
     if radius == 0.0 {
-        c.geom.raycast(origin, dir, reach)
+        c.geom.raycast(origin, dir, reach, backfaces)
     } else {
         c.geom.sweep_sphere(radius, origin, dir, reach)
     }
@@ -97,7 +99,14 @@ impl PhysicsWorld {
         filter: &QueryFilter,
         out: &mut Vec<Hit>,
     ) {
-        self.cast(origin, direction, 0.0, max_distance, filter, Collect::All, out, false);
+        self.cast(origin, direction, 0.0, max_distance, filter, Collect::All, out, false, false);
+    }
+
+    /// [`Self::raycast`] under `Physics.queriesHitBackfaces = true`: meshes hit on either side.
+    pub fn raycast_backfaces(&self, origin: Vec3, direction: Vec3, max_distance: f32, filter: &QueryFilter) -> Option<Hit> {
+        let mut out = Vec::with_capacity(1);
+        self.cast(origin, direction, 0.0, max_distance, filter, Collect::Nearest, &mut out, false, true);
+        out.pop()
     }
 
     /// `Physics.SphereCast`: a sphere already overlapping a collider at the start does not hit it.
@@ -121,7 +130,7 @@ impl PhysicsWorld {
         filter: &QueryFilter,
         out: &mut Vec<Hit>,
     ) {
-        self.cast(origin, direction, radius, max_distance, filter, Collect::All, out, false);
+        self.cast(origin, direction, radius, max_distance, filter, Collect::All, out, false, false);
     }
 
     fn cast_one(
@@ -133,7 +142,7 @@ impl PhysicsWorld {
         filter: &QueryFilter,
     ) -> Option<Hit> {
         let mut out = Vec::with_capacity(1);
-        self.cast(origin, direction, radius, max, filter, Collect::Nearest, &mut out, false);
+        self.cast(origin, direction, radius, max, filter, Collect::Nearest, &mut out, false, false);
         out.pop()
     }
 
@@ -148,6 +157,7 @@ impl PhysicsWorld {
         collect: Collect,
         out: &mut Vec<Hit>,
         trace: bool,
+        backfaces: bool,
     ) -> Option<Vec<Visit>> {
         self.count_query();
         let dir = normalized_managed(direction);
@@ -163,6 +173,7 @@ impl PhysicsWorld {
             part: None,
             best_part: None,
             trace: trace.then(Vec::new),
+            backfaces,
         };
         let statics = filter.mask & self.static_layers != 0;
         // The heightfield sweep depends on the distance an earlier hit shrank: vanilla's tree
@@ -189,14 +200,14 @@ impl PhysicsWorld {
         let dynamic = self.read_dynamic();
         for (handle, c) in dynamic.near_ray(origin, dir, sink.reach, radius, filter.mask) {
             if filter.accepts(c.layer, c.owner)
-                && let Some(hit) = narrow(c, radius, origin, dir, sink.reach)
+                && let Some(hit) = narrow(c, radius, origin, dir, sink.reach, backfaces)
             {
                 sink.part = dynamic.tie_order(handle);
                 sink.record(hit, ColliderRef::Dynamic(handle), c.layer, c.owner);
             }
         }
         let reach = sink.reach;
-        for (r, hit, layer, owner) in self.cast_triggers(filter, |c| narrow(c, radius, origin, dir, reach), origin, dir, reach, radius) {
+        for (r, hit, layer, owner) in self.cast_triggers(filter, |c| narrow(c, radius, origin, dir, reach, backfaces), origin, dir, reach, radius) {
             sink.part = None;
             sink.record(hit, r, layer, owner);
         }
@@ -220,7 +231,7 @@ impl PhysicsWorld {
         if !filter.accepts(c.layer, c.owner) {
             return None;
         }
-        let hit = narrow(c, radius, origin, dir, sink.reach);
+        let hit = narrow(c, radius, origin, dir, sink.reach, sink.backfaces);
         sink.visit(ColliderRef::Static(i), hit.map_or(f32::NAN, |h| h.t));
         let hit = hit?;
         sink.record(hit, ColliderRef::Static(i), c.layer, c.owner);
@@ -231,7 +242,7 @@ impl PhysicsWorld {
     /// collider, the reach it was handed, its distance. For tracing order questions.
     pub fn spherecast_traced(&self, origin: Vec3, direction: Vec3, radius: f32, max: f32, filter: &QueryFilter) -> (Option<Hit>, Vec<Visit>) {
         let mut out = Vec::with_capacity(1);
-        let trace = self.cast(origin, direction, radius, max, filter, Collect::Nearest, &mut out, true);
+        let trace = self.cast(origin, direction, radius, max, filter, Collect::Nearest, &mut out, true, false);
         (out.pop(), trace.unwrap_or_default())
     }
 }

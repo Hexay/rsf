@@ -83,8 +83,24 @@ pub fn load(path: &str) -> Result<Vec<Record>, String> {
 
 /// The packet records and the `rsf.mark` markers, each in file order.
 pub fn load_with_marks(path: &str) -> Result<(Vec<Record>, Vec<Mark>), String> {
+    load_all(path).map(|(recs, marks, _)| (recs, marks))
+}
+
+/// A tap `spawn` record (`rsf_net::tap::Line::Spawn`): capture time (unix s) and net id.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Spawn {
+    pub t: f64,
+    pub uid: u64,
+    pub load: bool,
+}
+
+/// A capture's packet records, marks and spawn records, each in file order.
+pub type Loaded = (Vec<Record>, Vec<Mark>, Vec<Spawn>);
+
+/// [`load_with_marks`] plus the spawn records (none in captures before 2026-11-21).
+pub fn load_all(path: &str) -> Result<Loaded, String> {
     let file = File::open(path).map_err(|e| format!("{path}: {e}"))?;
-    let (mut out, mut marks) = (Vec::new(), Vec::new());
+    let (mut out, mut marks, mut spawns) = (Vec::new(), Vec::new(), Vec::new());
     for (i, line) in BufReader::new(file).lines().enumerate() {
         let line = line.map_err(|e| format!("{path}:{}: {e}", i + 1))?;
         if line.trim().is_empty() {
@@ -94,11 +110,12 @@ pub fn load_with_marks(path: &str) -> Result<(Vec<Record>, Vec<Mark>), String> {
         match tap::parse_line(&line).map_err(|e| format!("{path}:{}: {e}", i + 1))? {
             tap::Line::Packet(r) => out.push(r),
             tap::Line::Mark { t, label, uid } => marks.push(Mark { t, label, uid }),
+            tap::Line::Spawn { t, uid, load } => spawns.push(Spawn { t, uid, load }),
             tap::Line::Other => {}
         }
     }
     tap::group_frames(&mut out);
-    Ok((out, marks))
+    Ok((out, marks, spawns))
 }
 
 /// Which multi-recipient lines without a recipient list (`Record::conns`) a session takes.

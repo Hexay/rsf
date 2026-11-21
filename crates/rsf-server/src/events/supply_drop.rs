@@ -8,6 +8,7 @@ use crate::base::flags::{RESERVED1, RESERVED3};
 use crate::deployable::ctx as flags;
 use crate::entity::groups::set_global_broadcast;
 use crate::entity::invoke::{self, Invoke};
+use crate::entity::invoke_lockstep;
 use crate::entity::Networkable;
 use crate::item_physics::net_position;
 
@@ -16,7 +17,7 @@ const SHOW_PARACHUTE: i32 = RESERVED3;
 /// `Invoke(MakeLootable, 300f)`.
 const UNLOCK_AFTER: f32 = 300.0;
 /// `InvokeRepeating(CheckNightLight, 0f, 30f)`.
-const NIGHT_LIGHT_PERIOD: f32 = 30.0;
+pub(super) const NIGHT_LIGHT_PERIOD: f32 = 30.0;
 /// `OnCollisionEnter`'s layer mask (Default, Water, Deployed, World, Construction, Terrain,
 /// Vehicle Large).
 const LAND_MASK: i32 = 0x40A1_0111;
@@ -48,8 +49,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         flags::set(world, e, SHOW_PARACHUTE, true);
     }
     world.entity_mut(e).insert(SupplyDrop { lootable: false });
-    invoke::schedule(world, e, Invoke::Event(Timer::MakeLootable), UNLOCK_AFTER);
-    invoke::schedule(world, e, Invoke::Event(Timer::CheckNightLight), 0.0);
+    invoke_lockstep::invoke(world, e, Invoke::Event(Timer::MakeLootable), UNLOCK_AFTER);
+    invoke_lockstep::invoke(world, e, Invoke::Event(Timer::CheckNightLight), 0.0);
     let path = world.get::<Networkable>(e).and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id)).map(|p| p.path.to_lowercase());
     if let Some(def) = path.and_then(|p| world.get_resource::<super::data::EventData>()?.bodies.get(&p).copied()) {
         super::fall::start(world, e, &def, LAND_MASK, on_collision_enter);
@@ -70,7 +71,10 @@ pub fn make_lootable(world: &mut World, e: Entity) {
 pub fn check_night_light(world: &mut World, e: Entity) {
     let hour = crate::metabolism::tod::hour(world).unwrap_or(12.0);
     flags::set(world, e, NIGHT_LIGHT, hour > 20.0 || hour < 7.0);
-    invoke::schedule(world, e, Invoke::Event(Timer::CheckNightLight), NIGHT_LIGHT_PERIOD);
+    // the handler repeats it; ours' clock re-arms
+    if !world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>() {
+        invoke::schedule(world, e, Invoke::Event(Timer::CheckNightLight), NIGHT_LIGHT_PERIOD);
+    }
 }
 
 /// port: SupplyDrop.OnCollisionEnter (a `LAND_MASK` layer) → RemoveParachute + MakeLootable.

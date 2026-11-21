@@ -4,25 +4,14 @@
 
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
-use rsf_proto::generated::protobuf::{CommandBlock, Entity as ProtoEntity, OilSwitchBroadcast};
+use rsf_proto::generated::protobuf::{Entity as ProtoEntity, OilSwitchBroadcast};
 
 use crate::deployable::ctx;
 use crate::persist::load::SavedRecord;
 
-/// `CommandBlock.currentCommand` / `lastPlayerID` from a loaded record.
-#[derive(Component, Debug, Clone)]
-pub struct LoadedCommand(CommandBlock);
-
-fn field<'a>(world: &'a World, e: Entity, name: &str) -> Option<&'a serde_json::Value> {
-    ctx::prefab(world, e)?.io.as_ref()?.get(name)
-}
-
-/// port: CommandBlock.Load
-#[crate::probe::hit]
+/// The disk-only loads: CommandBlock's (`super::command_block`), SmartAlarm's.
 pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
-    if let Some(c) = disk.command_block.as_deref() {
-        world.entity_mut(e).insert(LoadedCommand(c.clone()));
-    }
+    super::command_block::load(world, e, disk);
     crate::deployable::electric::alarm::load(world, e, disk);
 }
 
@@ -64,8 +53,7 @@ pub fn post_server_load(world: &mut World, e: Entity) {
     }
 }
 
-/// SmartAlarm: [`crate::deployable::electric::alarm`].
-/// port: CommandBlock.Save — forDisk: `currentCommand`, `lastPlayerID` (SERVER_SetCommand not ported).
+/// SmartAlarm: [`crate::deployable::electric::alarm`]; CommandBlock: `super::command_block`.
 /// port: OilSwitchBroadcast.Save — forDisk: `OilOutputMultiplier`.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, kind: &Kind, msg: &mut ProtoEntity) {
@@ -78,12 +66,7 @@ pub fn save(world: &World, e: Entity, kind: &Kind, msg: &mut ProtoEntity) {
         msg.smart_alarm = Some(Box::new(alarm));
         return;
     }
-    if ctx::prefab(world, e).is_some_and(|p| p.is("CommandBlock")) {
-        let loaded = world.get::<LoadedCommand>(e).map(|c| c.0.clone());
-        let prefab = || CommandBlock {
-            current_command: Some(field(world, e, "currentCommand").and_then(|v| v.as_str()).unwrap_or("").to_owned()),
-            last_player_id: 0,
-        };
-        msg.command_block = Some(Box::new(loaded.unwrap_or_else(prefab)));
+    if let Kind::Device(rsf_io::device::Device::CommandBlock { .. }) = kind {
+        super::command_block::save(world, e, msg);
     }
 }

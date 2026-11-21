@@ -3,6 +3,49 @@
 Worktree /srv/agents/work/rf-deploy1; clone 26139947-deploy1, port 29840. Earlier checkpoints
 (signs … fix-deploy9): see research/deploy-handover-1.md.
 
+## TOP: B198 (fix-deploy12) not landed, probes≠ +2/+2/+1
+- Run dirs: rustframework/out/b198-diag/<entry> and <entry>-base. fix-deploy12 newly arms
+  `AntiHack.TestIsBuildingInsideSomething` / `IsInsideMesh` (base: unarmed).
+- combat-bites-s4 = vehicles-gunpairing (same window, identical probe totals). Every ours AntiHack record
+  equals a vanilla one by value (240 ⊂ 276). There are 36 vanilla-only records: 18 doplaces (TestIsB + IsInsideMesh),
+  7 of them first-per-action, all base vanilla-only `Planner.HasLineOfSight`. The +2 unequal (action keys 51, 453)
+  comes from anonymous (ent/user null) IsInsideMesh records. Vanilla has two DoPlaces in one tick (users 4 and 0),
+  and they land in different action windows; ours' identical records land in one window. The values are equal,
+  so this is an attribution artifact.
+- social-relationships-s2: 11 vanilla-only rows at base-LOS doplaces. The ours-only row (report #167, key 166) is
+  ours' extra placement at deployPos (-579.0, 3.048, 527.2). Base already flags it as an ours-only
+  HasLineOfSight (key 598); vanilla has no call there.
+- +1 unequal (social): junkpile 25081 (unsaved prefab) was spawned by vanilla at 61.7 s (uid in the pinned
+  25004–25092 burst, first sent at 100 s), but the pin builder (tools/replay world.rs `fresh`) puts it at boot.
+  So ours' IsInsideMesh at 11.47 s hits its mesh 76. Oracle (`.backfaces`, out/deploy1/oracle-im) answers
+  Terrain only over the pile on window.sav. All three entries are accepted in fb7e27dc's trailers.
+- Uid-neighbour inference was tried and dropped: `at` is first-seen, an upper bound only, so it moved
+  831 pins in combat-bites-s4 the wrong way (probes≠ 3221→3291).
+
+## NEXT 0: fix-deploy15, an always-on tap spawn record
+- tap BaseNetworkable.Spawn postfix line (t, uid, prefab, load) in tap.jsonl; capdiff loader accepts it;
+  world.rs takes `at` from it. Measure the per-spawn cost on a busy vanilla boot.
+- Revisit: when social-relationships-s2 / combat-bites-s4 / vehicles-gunpairing are recaptured with it,
+  drop fb7e27dc's accepts (junkpile 25081 at boot).
+
+## Harness: open-not-busy door bench gap
+- 2 of 8 RoomOcclusionManager.OnPortalStateChanged vectors skip: a pre door open and not Busy (flags 8)
+  can't be built without its animation starting (ours ends at 8200). Needs a bench way to set a door's
+  settled-open state (animator asleep).
+
+## NEXT 1: master LOS divergence at doplaces (`Planner.HasLineOfSight`)
+- Vanilla reaches DoBuild/LOS at doplaces where ours rejects earlier: base combat-bites-s4 10 LOS actions,
+  social-relationships-s2 11. Find ours' earlier rejection (`rsf_server::validate` lines at those actions).
+
+## fix-deploy15: tap spawn record
+- tools/tap SpawnTap.cs: `{"t","kind":"spawn","id","prefab","load"}` per BaseNetworkable.Spawn
+  (RSF_TAP_SPAWNS=0 disables); ~8 µs/spawn measured on a doors boot (1000 records, 8.1 ms).
+- `rsf_net::tap::Line::Spawn`, `capdiff::session::load_all`, replay `world::apply_spawn_times`
+  (life.rs + multi_pins.rs) override the first-seen `at` guess. Old captures keep the guess.
+- Revisit on recapture: fix-deploy12's B198 accepts (junkpile 25081 pinned at boot).
+- Det A/Bs: merge master first (fix-npc65 moved scenario::frame after autoturret/sam update);
+  re-measure, don't fit.
+
 ## Siege deploy chain (fix-deploy10)
 - hackcrate-loot (hunt-2/s7) #91–#115, #67/#108: ballista AreaCheck box 2 (0x68a30101) overlaps
   MLRS `Rotator/hRotator/vRotator/Shared_vrot_col` by 0.025 m in vanilla only; ours held the
@@ -22,3 +65,43 @@ Worktree /srv/agents/work/rf-deploy1; clone 26139947-deploy1, port 29840. Earlie
   early on the inbound offset +0.6157), so the spawn falls in #41. Ours' phase drifts −1.8 ms
   (32.9 s) → −4.3 ms (36.7 s). Not allow-listed. The stag row is gone.
 - Open: #98 missing codelockedhackablecrate (pre-existing).
+
+## ToggleNotify, inside check (fix-deploy11, fix-deploy12)
+- EntityFlag_Toggle / ToggleNotify ported (rsf-deploy signs/io_flag.rs, server frame_io.rs), vectors.
+- AntiHack.TestIsBuildingInsideSomething + IsInsideMesh (legacy, back-face raycasts in
+  rsf-physics); inv3 #20 matches for real. Staged out/truth-stage/deploy1/monuments.json (m2 +
+  bigmap, 38 roots); main installs it after batch 198.
+
+## Deployable timers → lockstep's InvokeHandler (fix-deploy13, fix-deploy14)
+- Mechanism: `deployable::ctx::{invoke, cancel, is_invoking, invoke_repeating, rearm}` go through
+  `entity::invoke_lockstep`; a family's `Timer::method()` names the vanilla method (declaring
+  type: split a kind when an override renames it, e.g. InvisibleVendingMachine.CompletePendingOrder),
+  `Timer::ALL` lists the moved ones, `deployable::run_method` routes the handler back. `None` =
+  stays on ours' clock. InvokeRepeating kinds: `ctx::invoke_repeating` + `ctx::rearm` in the run.
+- Done: signs (SprayCan/FishMount/DeployedFigurine.ClearBusy), racks (Mannequin.ClearEquipping),
+  electric (ComputerStation.GatherStaticCameras, ControlCheck; ours' no-node switch/button
+  fallback deleted: every such class has an IO node), display (VendingMachine.FullUpdate,
+  CompletePendingOrder ×2, ShopFront.CompleteTrade, StashContainer.RemoveFromNetworkRange + new
+  Decay kill, DoorCloser.SendClose, Door.CloseRequest), RoomOcclusionManager.PortalStateVersion.
+- Next, one commit each, merge master before each (invoke files are hot): media (PhoneController
+  WatchForDisconnects repeating 0/0.1 on Telephone/MobilePhone, TimeOutDialing, TimeOutCall;
+  BoomBox.DeductCondition repeating 1/1 — a component: vanilla sender type `BoomBox`, id = host net
+  id; deployed boxes run it in rsf-io, ours' timer is the held box's; Megaphone.UpdateItemCondition
+  repeating 0/freq), games (RustigeEgg.CloseEgg; SpinTick is Update, stays), farm (ClearPettedFlag,
+  QueueHappinessTick repeating 10/1, ChickenCoop.ScheduleWorkQueue repeating, ExperimentComplete,
+  ResearchAttemptFinished; RunUpdate/RainFactor/CreateStaticPlants are farming's), traps
+  (Landmine.Arm/TryExplode/Explode, BearTrap.DelayedFire), elevator (Elevator.ClearBusy,
+  ElevatorLift.ClearDirection, ElevatorStatic.ClearPowerOutput/UpdateFloorPositions: direct
+  `Invoke::Deployable` sites in elevator/lift.rs, statics.rs; ElevatorStatic overrides ClearBusy).
+  Candle.Burn is already on the handler; NPCVendingMachine.InstallFromVendingOrders has its own path.
+- A/B recipe (out/deploy1/tim-tools/: dv.sh, do.sh, timcmp.py; paths inside are rf-deploy1's): vanilla `dv.sh <scenario> <frames>
+  <name>` (det run, RSF_DET_INVOKEREG=1, out/deploy1/tim/v<name>); ours `do.sh <scenario> <name>
+  <ours>` (lockstep + detfill/detids + its own bootpins, `rsf_server::invoke=trace`, lockstep=debug);
+  `timcmp.py <v>/det-invokereg.txt <ours>/server.log '<regex>'` compares 'a'/'r' rows (method,
+  sender, due, order; a cancel of a key not pending dropped, same-time cancel+add collapsed;
+  `--raw` keeps all). Boot rows ('@' frames) are the start list: compare vanilla's 'N' rows with
+  ours' `lockstep: start invoke` lines. Scenarios: data/scenarios/deployable-timers.txt (grow it
+  per family; RPCs take `<player>|s:..|i:..|u:..|f:..|b:..` bodies, `MountPlayer` works on both),
+  racks, electricity, vending, doors, io-devices2, farming-animals, traps, elevator-static.
+- Seen, not mine: NPCVendingMachine.Refill one frame late in vending.txt; doors.txt closer Think
+  1–2 frames early (door animation) and planted closer ids +6.

@@ -79,8 +79,7 @@ pub fn host_invoke(world: &mut World, e: Entity, id: u64, method: &str) -> bool 
                 }
             }
         }
-        // TODO: CommandBlock's ConsoleSystem.Run (commands_enabled is off by default)
-        cable::RUN_COMMAND => {}
+        cable::RUN_COMMAND => super::command_block::run(world, e),
         media::BOX_PLAY | media::BOX_STOP => crate::deployable::media::sound::condition_clock(world, e, method == media::BOX_PLAY),
         _ => return false,
     }

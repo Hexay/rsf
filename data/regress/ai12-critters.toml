@@ -2,13 +2,13 @@ note = "repro animals.txt r5 (warm vanilla), FsmQueueTap fsm_skip + Gen2PhaseTap
 source = "out/botfarm/npc47/r5"
 
 [replay]
-frame_grid = true
 from_mark = "start-2"
 to_mark = "end-2"
 map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
 live_animals = true
+frame_grid = true
 
 [files]
 "probe.jsonl" = "268e75ea07aa47b74e302aeb0d2ac8b70dd7a2579a014a897b418570564ab78a"

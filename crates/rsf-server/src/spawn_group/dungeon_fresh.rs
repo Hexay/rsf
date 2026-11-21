@@ -141,6 +141,31 @@ pub fn dungeon_server_init(world: &mut World, e: Entity) {
     }
 }
 
+/// A loaded dungeon's `baseseed` (what `ProceduralDynamicDungeon.Load` takes), from its restored
+/// record (`Save` networks it, so it is not disk-only).
+pub fn saved_seed(world: &World, e: Entity) -> Option<u32> {
+    world.get::<crate::entity::saved::Restored>(e)?.0.procedural_dungeon.as_ref().map(|d| d.seed)
+}
+
+/// port: ProceduralDynamicDungeon.PostServerLoad → DoGeneration from each loaded dungeon's saved
+/// seed (`dungeon_cells` keeps truth's cells for one without). Runs once the spawn groups load,
+/// so its cells' groups awake into them. An older dump without the dungeon's prefab record takes
+/// the class defaults (`gridResolution` 6, `gridSpacing` 12).
+#[crate::probe::hit]
+pub fn post_server_load(world: &mut World) {
+    let at: Vec<Vec3> = world.resource::<SpawnGroups>().dungeons.iter().map(|d| d.position).collect();
+    for pos in at {
+        let Some((e, ..)) = super::entity_at(world, pos) else { continue };
+        let Some(seed) = saved_seed(world, e) else { continue };
+        let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { continue };
+        let def = world.get_resource::<FreshDungeons>().and_then(|f| f.dungeons.get(&prefab).cloned());
+        let def = def.unwrap_or(DungeonPrefab { exit_portal: 0, resolution: 6, spacing: 12.0 });
+        do_generation(world, e, pos, &def, seed);
+        let cells = world.get::<DungeonCells>(e).map_or(0, |c| c.0.len());
+        tracing::debug!(target: "rsf_server::spawn_group", "dungeon at {pos:?}: {cells} cells from saved seed {seed}");
+    }
+}
+
 /// port: ProceduralDynamicDungeon.DoGeneration → GenerateGrid: the cells (each cell's groups awake
 /// in `spawnedCells` order), their colliders, the dungeon record InitSpawnGroups walks. The
 /// entrance cell's prefab and position.
@@ -169,7 +194,11 @@ fn do_generation(world: &mut World, e: Entity, pos: Vec3, def: &DungeonPrefab, s
     world.entity_mut(e).insert(DungeonCells(cells));
     crate::entity::colliders::rebuild_colliders(world, e);
     let mut s = world.resource_mut::<SpawnGroups>();
-    s.dungeons.retain(|d| [d.position.x, d.position.y, d.position.z].map(f32::to_bits) != [pos.x, pos.y, pos.z].map(f32::to_bits));
-    s.dungeons.push(super::data::Dungeon { position: pos, entrance: entrance.map(|x| x.1), cells: record });
+    let d = super::data::Dungeon { position: pos, entrance: entrance.map(|x| x.1), cells: record };
+    let bits = |v: Vec3| [v.x, v.y, v.z].map(f32::to_bits);
+    match s.dungeons.iter_mut().find(|x| bits(x.position) == bits(pos)) {
+        Some(x) => *x = d,
+        None => s.dungeons.push(d),
+    }
     entrance
 }

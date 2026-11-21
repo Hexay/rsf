@@ -96,6 +96,8 @@ namespace Rsf.Tap
             ScenarioInput.Register(add, Cmd);
             ScenarioBoat.Register(add, Cmd);
             ScenarioHorse.Register(add, Cmd);
+            ScenarioRpc.Register(add, Cmd);
+            ScenarioParse.Register(add, Cmd);
             ScenarioTalk.Register(add, Cmd);
             ScenarioPhys.Register(add, Cmd);
         }
@@ -259,8 +261,7 @@ namespace Rsf.Tap
             if (t == typeof(Item)) return FindItem(s);
             // UpdateActiveItem's argument: the item's uid
             if (t == typeof(ItemId)) return FindItem(s)?.uid ?? default(ItemId);
-            // an RPC body that reads no payload, sent by the tagged player
-            if (t == typeof(BaseEntity.RPCMessage)) return new BaseEntity.RPCMessage { player = Find(s) as BasePlayer };
+            if (t == typeof(BaseEntity.RPCMessage)) return ScenarioRpcBody.Message(s);
             if (t == typeof(Vector3))
             {
                 var c = s.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();

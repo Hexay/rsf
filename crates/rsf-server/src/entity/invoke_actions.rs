@@ -10,8 +10,10 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
     if crate::spawn_group::run(world, a.key.method, e) || crate::events::cargo::run_method(world, e, a.key.method) || crate::events::ch47::run_method(world, e, a.key.method)
         || crate::events::bradley::run_method(world, e, a.key.method)
         || crate::events::f15::run_method(world, e, a.key.method)
+        || crate::events::lockstep::run_method(world, e, a.key.method)
         || crate::farming::run_method(world, e, a.key.method)
         || crate::weapons::fireball::run_method(world, e, a.key.method)
+        || crate::deployable::run_method(world, e, a.key.method)
     {
         return;
     }
@@ -46,7 +48,10 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         super::invoke_lockstep::STOP_BONUS_GAME => crate::gather::tree::stop_bonus_game(world, e),
         super::invoke_lockstep::RESPAWN_BONUS => crate::gather::ore::respawn_bonus(world, e),
         crate::autoturret::spin::SET_FULLY_SPUN => crate::autoturret::spin::set_fully_spun(world, e),
-        crate::autoturret::spin::STOP_MAIN_TRIGGER => crate::autoturret::spin::stop_main_trigger(world, e),        super::invoke_lockstep::UPDATE_NETWORK_STAGE => crate::gather::stage::update_network_stage(world, e),
+        crate::autoturret::spin::STOP_MAIN_TRIGGER => crate::autoturret::spin::stop_main_trigger(world, e),
+        crate::autoturret::spin::UPDATE_CONDITION_LOSS => crate::autoturret::spin::update_condition_loss(world, e),
+        crate::autoturret::fire::PROCESS_HIT => crate::autoturret::fire::run_closure_hit(world, e, a.key.seq),
+        super::invoke_lockstep::UPDATE_NETWORK_STAGE => crate::gather::stage::update_network_stage(world, e),
         super::invoke_lockstep::UPDATED_VISIBLE_HOLSTERED => super::holster::updated_visible_holstered_items(world, e),
         super::invoke_lockstep::SEND_SYNC_VARS => super::sync_vars::send_queue(world, e),
         super::invoke_lockstep::SEND_ITEM_UPDATE => super::world_item::send_item_update(world, e),
