@@ -141,7 +141,7 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     life_story_end(world, e, d);
     if world.get::<Player>(e).is_some_and(|p| p.owner.is_none()) {
         // A sleeper's death: `Invoke(KillMessage, 0f)` (persist::sleeper).
-        crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::KillMessage, 0.0);
+        crate::entity::invoke_lockstep::invoke(world, e, crate::entity::invoke::Invoke::KillMessage, 0.0);
         return;
     }
     crate::entity::loading::send_respawn_options(world, e);

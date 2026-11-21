@@ -24,11 +24,11 @@ console = false
 "window.sav" = "11b288003f85637193714607164ad868684bb6873b1ae5dd9176e77e2849cf33"
 
 [expect]
-max_differ = 10
+max_differ = 8
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 39
+max_state_diffs = 37
 absent = [
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
@@ -55,6 +55,8 @@ absent = [
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc server_clearpointsofinterest missing destroy @ -: -",
     "rpc server_setlogo extra destroy @ clan_manager: -",
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: eat → #: no corpse there",
+    "rpc throwcontents extra spawn codelockedhackablecrate_ghostship @ bota_bag.entity: -",
 ]
 causes = [
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: eat → #: no corpse there",

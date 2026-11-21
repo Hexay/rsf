@@ -25,11 +25,11 @@ console = false
 "window.sav" = "e8b9c1f4420f1f990041ee5ca3bfea6ab3302957f761e4dd08f29bf4fd56bc68"
 
 [expect]
-max_differ = 35
-max_unmapped = 1
+max_differ = 34
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1593
-max_state_diffs = 476
+max_state_diffs = 474
 absent = [
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -49,6 +49,7 @@ absent = [
     "rpc clientloadingcomplete extra rpc client_domugshot @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc moveitem missing rpc client_domugshot @ -: DoDemolish rejected: CanDemolish",
     "rpc reload missing destroy building_planner.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc moveitem extra spawn cratemarker @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: -",

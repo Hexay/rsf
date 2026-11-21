@@ -15,6 +15,7 @@ mod racks;
 mod racks_env;
 mod shopfront;
 mod signs;
+mod toggle;
 mod traps;
 mod vending;
 mod vending_env;
@@ -39,6 +40,7 @@ impl Port for DeployPort {
             .or_else(|| mailbox::run(v, probed))
             .or_else(|| quarry::run(v, probed))
             .or_else(|| cctv::run(v, probed))
+            .or_else(|| toggle::run(v, probed))
     }
 
     fn ignored(&self, _ty: &str, field: &str) -> bool {

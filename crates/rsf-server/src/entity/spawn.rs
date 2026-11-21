@@ -201,10 +201,10 @@ pub fn create_prefab_with(
         .resource::<WorldInfo>()
         .height
         .height(position.x, position.z);
-    let group =
-        world
-            .resource::<VisibilityGrid>()
-            .group_id(position, terrain, network_range(&info));
+    let group = match info.global_broadcast {
+        Some(g) if world.get::<super::groups::GlobalBroadcast>(e).is_some() => g,
+        _ => world.resource::<VisibilityGrid>().group_id(position, terrain, network_range(&info)),
+    };
     switch_group(world, e, group);
     super::colliders::add_colliders(world, e);
     crate::npc::navbuild::runtime::on_enable(world, e);

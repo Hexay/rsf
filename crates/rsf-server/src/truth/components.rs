@@ -245,6 +245,7 @@ pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<Option<Value>, Error> 
             (rate, rec.get("positionTickFixedTime").and_then(Value::as_bool).unwrap_or(false))
         });
         info.impact_effect = text("impactEffect");
+        info.global_broadcast = text("globalBroadcast").map(|b| crate::entity::visibility::global_network_group(&b));
         info.bounds = rec.get("bounds").and_then(|b| {
             Some(Bounds {
                 center: vec3(b.get("center")?)?,

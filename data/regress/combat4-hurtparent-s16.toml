@@ -23,11 +23,11 @@ console = false
 "window.sav" = "50ddefa5674db2bbdc315c209660a510e99d3e2a561c7ff5a9da1fa6959a2a36"
 
 [expect]
-max_differ = 23
+max_differ = 20
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 164
+max_state_diffs = 163
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing console echo @ -: -",
@@ -141,6 +141,8 @@ absent = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd extra destroy chicken @ -: -",
     "rpc sv_drink extra destroy door.double.hinged.bardoors @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+    "ConsoleCommand missing spawn mortarpattern @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc sv_drink extra spawn mortarpattern @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -151,7 +153,6 @@ causes = [
     "ConsoleCommand missing spawn item_drop @ -: -",
     "ConsoleCommand missing spawn item_drop @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn item_drop @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing spawn mortarpattern @ -: player hurt: #.# type # health #.# [player #]",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ cupboard.tool.deployed: -",
     "rpc milkcow extra update @ calfmale: -",
     "rpc milkcow extra update @ cow: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
@@ -163,7 +164,6 @@ causes = [
     "rpc rpc_reqforceswapseat missing rpc client_setjustattacked @ player: -",
     "rpc server_requestdata extra rpc client_receiveadditionaldata @ timer: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
-    "rpc sv_drink extra spawn mortarpattern @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "rpc sv_requestfile extra update @ cow: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 accepted = [

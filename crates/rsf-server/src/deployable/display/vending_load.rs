@@ -47,12 +47,12 @@ fn create_inventory(world: &mut World, e: Entity, npc: bool) {
     world.entity_mut(e).insert(LootInventory(c));
 }
 
-fn npc_model(def: &NpcDef) -> Npc {
+/// `in_deep_sea`: DynamicPricingServerInit's `DeepSeaManager.IsInsideDeepSea(this)` bypass.
+fn npc_model(def: &NpcDef, in_deep_sea: bool) -> Npc {
     let cfg = PricingConfig::default();
     Npc {
         time_to_next_sales_update: vend::interval_seconds(&cfg),
-        // TODO DeepSeaManager.IsInsideDeepSea also bypasses (deep sea bounds are not modelled)
-        bypass_dynamic_pricing: def.bypass_dynamic_pricing,
+        bypass_dynamic_pricing: def.bypass_dynamic_pricing || in_deep_sea,
         starting_stock: def.starting_stock,
         orders: def.orders.clone(),
         alternatives: def.alternatives.clone(),
@@ -112,7 +112,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         invisible: ctx::is(world, e, "InvisibleVendingMachine"),
         max_currency_volume: 1,
         history: (!npc).then(Default::default),
-        npc: npc.then(|| npc_model(&def)),
+        npc: npc.then(|| npc_model(&def, crate::deep_sea::is_entity_inside_deep_sea(world, e))),
         ..Default::default()
     };
     vend::install_default_sell_orders(&mut m);
