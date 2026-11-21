@@ -1096,14 +1096,28 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   (vsc1/sc1): the held minigun's UpdateConditionLoss is on the handler, rows 1.5/8.125 equal.
   A turret's fire interval (~0.41 s) exceeds its flight (~0.25 s): two in flight only via
   a non-blocking obstacle (ladder, twig) more than 20.4 m out.
-- Next (mine): the underground spawn gap from events1. SpawnGroup.SpawnInitial on the m2 save
-  gives tunnel dwellers 8 vs 11 and scarecrow_dungeon 5 vs 7. Data: /srv/agents/work/rf-ev36m/out/ev1/
-  vsup2, sup4, sup5, pins-vsup2.json; scenario data/scenarios/supply-timers.txt. It is not navmesh:
-  the groups log "N wanted, 0 alive" and never reach a point pick. Then (main, entity/) port
+- fix-npc67 (stacked on npc66): a loaded dungeon regenerates its grid from the saved
+  `proceduralDungeon.seed` (`dungeon_fresh::post_server_load`, run at the end of
+  `spawn_group::load`; the seed is read from `Restored`, with no new resource or component, see
+  the bevy-order gotcha). Truth's cells only stand in when a dungeon has no seed. Before, ours
+  used the truth boot's cells (seed 11422336; m2's is 7382075). Supply-timers A/B on m2
+  (vanilla rf-ev36m/out/ev1/vsup2, pins out/npc55/pins-vsup2.json, ours out/npc55/sg3,
+  scenario copy out/npc55/supply-timers.txt):
+  - The dungeon spawns are 7 scarecrow_dungeon + 2 at vanilla's positions (were 5 + 2 others).
+  - Every underground prefab count at f30-34 equals vanilla's, tunnel dwellers 11/11.
+  - The tunnel-loot draw shift was this: groups 85/57/36 always spawned (generic points don't
+    log), their draws were offset by the dungeon's.
+  - Open: the boot id gap. The first divergence is f-1 burlap.gloves
+    (PlayerInventoryProperties.GiveToPlayer during load), ours 3594 vs vanilla 3549. Takes
+    1359/2350, kills 50/55. Tools: `tmp-npc55/under.py` (underground diff),
+    `tmp-npc55/idgap.py`.
+- Next (main, entity/): port
   `transform.hasChanged` as a component set on every transform write and cleared in
   BaseEntity.NetworkPositionTick (BaseEntity.cs:3116; also WaterVolume.UpdateCachedTransform
   :212, MagnetSnap.FixedUpdate :18). It replaces the position-compare gotcha in
-  entity/position_tick_vector.rs; check the regress position-send counts. Then weapons/, liquid/,
+  entity/position_tick_vector.rs; check the regress position-send counts. When next in nav code:
+  register static `Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled` (vanilla's value) as a vector
+  Static; BaseEntity.BroadcastEntityMessage vectors skip on it (events1). Then weapons/, liquid/,
   base/building/entity/item_physics/, farming ProcessResources (main's split). Relayed by main: vehicle/ → vehicles47, events/ + spawn_group/ →
   events1, deployable Deployable(...) → deploy1.
 - Queued (from io13): `determinism::place` child-hierarchy keys. The microphone stand's IO child is
