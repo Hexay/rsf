@@ -12,7 +12,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         // AudioVisualisationEntity family's speaker link: audio.rs
         "Chandelier" => Kind::Plain { consumption: 4 },
         // `PowerConsumption` (classes.rs); its IFoodSpoilModifier is the spoil clock's
-        "Fridge" | "VendingMachine" | "NPCVendingMachine" => Kind::Plain { consumption: 5 },
+        "Fridge" | "RespawnableLootFridge" | "VendingMachine" | "NPCVendingMachine" => Kind::Plain { consumption: 5 },
         "StringLights" | "ChristmasLights" => Kind::Plain { consumption: 5 },
         "AudioVisualisationEntityLight" | "DiscoFloor" | "LaserLight" => Kind::Plain { consumption: 1 },
         // On follows power as a SimpleLight's; ShouldDrainBattery: battery.rs `should_drain`

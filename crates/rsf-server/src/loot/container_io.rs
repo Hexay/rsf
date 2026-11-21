@@ -68,6 +68,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         let _ = super::move_to_gated(world, e, &mut c, item);
     }
     world.entity_mut(e).insert(LootInventory(c));
+    if let Some(d) = &disk {
+        super::fridge_disk::load(world, e, &d.0);
+    }
 }
 
 /// port: ContainerIOEntity.RPC_OpenLoot (guard IsVisible(3)) → PlayerOpenLoot(lootPanelName);
@@ -88,6 +91,7 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
         return true;
     }
     panel::clear(world, player);
+    super::fridge::on_start_being_looted(world, target, player);
     panel::start_looting(world, player, target);
     panel::set_open(world, target, true);
     panel::send_update(world, player);
@@ -112,6 +116,9 @@ fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
     }
     // port: AutoTurret.OnStartBeingLooted (PlayerLoot.StartLootingEntity): authed players only
     if crate::deployable::ctx::is(world, e, "AutoTurret") && !crate::io::turret::is_authed(world, e, crate::deployable::ctx::userid(world, player)) {
+        return false;
+    }
+    if !super::fridge::can_be_looted(world, e) {
         return false;
     }
     if base.only_one_user && flags::has(world, e, OPEN) {

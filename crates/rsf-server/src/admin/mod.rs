@@ -56,6 +56,11 @@ const COMMANDS: &[(&str, Command)] = &[
     ("deepsea.close", crate::deep_sea_close::close_command),
     ("deepsea.settimetowipe", crate::deep_sea_close::set_time_to_wipe_command),
     ("debug.foodspoilinginventoryhours", crate::clocks::spoil_swap::inventory_hours_command),
+    ("watertreatmentflowratebroadcast.force_flow_rate", crate::io::treatment_cmd::force_flow_rate),
+    ("watertreatmentflowratebroadcast.get_num_listeners", crate::io::treatment_cmd::get_num_listeners),
+    ("watertreatmentflowratebroadcast.get_num_broadcasters", crate::io::treatment_cmd::get_num_broadcasters),
+    ("watertreatmentwatertank.force_pressure", crate::io::treatment_cmd::force_pressure),
+    ("watertreatmentwatertank.debug_wtp_pressure", crate::io::treatment_cmd::debug_wtp_pressure),
 ];
 
 /// The command named `name` (full, lowercase).
