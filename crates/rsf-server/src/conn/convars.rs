@@ -21,8 +21,10 @@ pub enum Kind {
 struct ConVar {
     value: String,
     kind: Kind,
-    /// `ServerAdmin` without `RconOnly`: what a connection with an auth level may run.
+    /// `ServerAdmin`: what an admin source may run.
     admin: bool,
+    /// `RconOnly`: refused to a connection or a command block (`Arg.HasPermission`).
+    rcon_only: bool,
     /// The C# field, `Class.field` (`ConVar.Server.x` for the ConVar classes).
     source: String,
 }
@@ -58,9 +60,9 @@ impl ConsoleVars {
                         "Boolean" => Kind::Bool,
                         _ => Kind::Text,
                     };
-                    let admin = has(&r, "ServerAdmin") && !has(&r, "RconOnly");
+                    let (admin, rcon_only) = (has(&r, "ServerAdmin"), has(&r, "RconOnly"));
                     let source = r.source.clone().unwrap_or_default();
-                    let v = ConVar { value: r.current.clone().unwrap_or_default(), kind, admin, source };
+                    let v = ConVar { value: r.current.clone().unwrap_or_default(), kind, admin, rcon_only, source };
                     (r.full_name.to_lowercase(), v)
                 })
                 .collect(),
@@ -84,14 +86,15 @@ impl ConsoleVars {
     }
 }
 
-/// port: ConsoleSystem.Internal — a variable's run from a client: `None` when `name` is no
-/// variable this connection may run (`Arg.HasPermission`: every variable is `ServerAdmin`), else
-/// the reply `name: "value"` after a set (`Command.Set(GetString(0))`). The decompile's
-/// "changed from" branch compares the value read after the call with itself, so it never fires.
+/// port: ConsoleSystem.Internal — a variable's run: `None` when `name` is no variable this
+/// source may run (`Arg.HasPermission`: `ServerAdmin` for an admin source, `RconOnly` not from a
+/// connection or a command block: `rcon_restricted`), else the reply `name: "value"` after a set
+/// (`Command.Set(GetString(0))`). The decompile's "changed from" branch compares the value read
+/// after the call with itself, so it never fires.
 #[crate::probe::hit]
-pub fn run(world: &mut World, name: &str, args: &str, admin: bool) -> Option<String> {
+pub fn run(world: &mut World, name: &str, args: &str, admin: bool, rcon_restricted: bool) -> Option<String> {
     let var = world.get_resource::<ConsoleVars>()?.0.get(name)?.clone();
-    if !(var.admin && admin) {
+    if !(var.admin && admin) || (var.rcon_only && rcon_restricted) {
         return None;
     }
     let args = crate::console_args::Args::parse(args);
