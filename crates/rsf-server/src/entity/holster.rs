@@ -220,6 +220,15 @@ pub fn watch_holdables(world: &mut World) {
     }
 }
 
+/// port: PlayerInventory.OnItemAddedOrRemoved's holdable invoke for an item given before the
+/// player's first [`watch_holdables`] snapshot (an NPC's loadout at spawn).
+#[crate::probe::hit]
+pub fn on_given_before_watch(world: &mut World, e: Entity, itemid: i32) {
+    if world.resource::<ItemDefinitions>().get(itemid).is_some_and(|d| d.held_entity.is_some()) {
+        super::invoke_lockstep::invoke(world, e, Invoke::UpdatedVisibleHolsteredItems, UPDATE_DELAY);
+    }
+}
+
 /// port: HeldEntity.PostServerLoad's state for a save of a running server (`SpawnPins::live_save`):
 /// the visibility the record shows instead of `InitOwnerPlayer`'s hidden one.
 #[crate::probe::hit]

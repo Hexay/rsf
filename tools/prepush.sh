@@ -12,13 +12,22 @@ check_trailers() {
   local range=$1 bad=0 n
   n=$(git -C "$root" log --format=%B "$range" | grep -cE '^(Claude-Session|Co-Authored-By):')
   [ "$n" = 0 ] || { echo "trailers FAIL: $n Claude-Session/Co-Authored-By line(s)"; bad=1; }
+  local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Vector-Skip|Pin-Add):')
   while IFS= read -r l; do
+    [ -n "$l" ] || continue
     case $l in
       Regress-Accept:*) [[ $l =~ ^Regress-Accept:\ [^:[:space:]]+:\ .+ ]] ;;
       Vector-Skip:*|Pin-Add:*) [[ $l =~ ^[A-Za-z-]+:\ [A-Za-z0-9_\`\<\>,.+]+\.[A-Za-z0-9_\`\<\>+]+:\ .+ ]] ;;
       *) true ;;
-    esac || { echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'): ${l:0:120}"; bad=1; }
-  done < <(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Vector-Skip|Pin-Add):')
+    esac && continue
+    # A pushed commit can't be reworded: a malformed line is only a warning once a well-formed one for the same key follows.
+    local key=${l%%:*} name; name=${l#*: }; name=${name%%[ :]*}
+    if grep -qE "^$key: ${name//./\\.}: .+" <<<"$lines"; then
+      echo "trailers warning (superseded): ${l:0:120}"
+    else
+      echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'): ${l:0:120}"; bad=1
+    fi
+  done <<<"$lines"
   [ $bad = 0 ] && echo "trailers ok"
   return $bad
 }

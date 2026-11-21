@@ -50,3 +50,25 @@ crate::probe::inventory::submit! {
         set: Some(set_mounted),
     }
 }
+
+/// `class`'s truth seat fields of `e` (prefab constants a vector's pre must already hold).
+fn seat_fields<'w>(w: &'w World, e: Entity, class: &str) -> Option<&'w crate::truth::vehicle::VehicleFields> {
+    super::super::prefab(w, e).filter(|i| i.is(class)).and_then(|i| i.fields.vehicle.as_ref())
+}
+
+macro_rules! seat_consts {
+    ($($path:literal, $class:literal => |$f:ident| $v:expr;)*) => {$(
+        crate::probe::inventory::submit! {
+            crate::watch::Field { path: $path, read: |w, e| seat_fields(w, e, $class).map(|$f| $v), set: None }
+        }
+    )*};
+}
+
+seat_consts! {
+    "legacyDismount", "BaseMountable" => |f| V::Bool(f.dismount.legacy);
+    // MountSyncType: RepositionPerFrame, Parent, ParentAIOnly
+    "mountSyncType", "BaseMountable" => |f| V::Int(f.mount_parent.map_or(0, |ai| if ai { 2 } else { 1 }));
+    // DismountStyle: Closest, Ordered
+    "dismountStyle", "BaseVehicle" => |f| V::Int(if f.dismount.closest { 0 } else { 1 });
+    "childMountableHandleDismountPoints", "BaseVehicle" => |f| V::Bool(f.dismount.child_handles);
+}
