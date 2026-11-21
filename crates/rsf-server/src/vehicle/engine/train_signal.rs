@@ -53,7 +53,7 @@ pub struct Signal {
 
 /// port: TrainSignal.ServerInit — on the track within 10 m, `SetUpSignal` next `LateUpdate`
 /// ([`frame`], or [`set_up_boot`] for the boot's); off track no light (already none).
-#[crate::probe::hit]
+#[crate::probe::hit(vector = server_init_vector)]
 pub fn server_init(world: &mut World, e: Entity) {
     if !crate::deployable::ctx::is(world, e, "TrainSignal") {
         return;
@@ -63,6 +63,16 @@ pub fn server_init(world: &mut World, e: Entity) {
     if let Some((spline, dist)) = train_track::find_track_near(tracks, pos, 10.0) {
         world.entity_mut(e).insert(Signal { spline, dist, ..Default::default() });
     }
+}
+
+/// Over the bench's mid-ServerInit save: the base chain's `couldSaveOriginally = enableSaving`
+/// (`lifecycle::server_init`) first.
+fn server_init_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
+    use crate::vector::{Cx, FromProbe};
+    let e = Entity::from_probe(&mut Cx::new(world, v), "this")?;
+    crate::persist::save_list::note_could_save(world, e);
+    server_init(world, e);
+    Ok(None)
 }
 
 /// `-transform.forward`, the signal's `askerForward`.
