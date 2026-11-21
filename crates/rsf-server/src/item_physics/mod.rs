@@ -197,8 +197,8 @@ fn simulate(world: &mut World, now: f32) {
     let mut entered = Vec::new();
     world.resource_scope(|world, info: Mut<WorldInfo>| {
         let floor = |x: f32, z: f32| info.height.height(x, z);
-        let mut q = world.query::<(Entity, &mut ItemBody, &mut Transform, Option<&mut effects::PhysicsEffects>, Option<&mut net_position::PositionTick>, Option<&crate::entity::Networkable>)>();
-        for (e, mut b, mut tf, fx, tick, net) in q.iter_mut(world) {
+        type Body = (Entity, &'static mut ItemBody, &'static mut Transform, Option<&'static mut effects::PhysicsEffects>, Option<&'static mut net_position::PositionTick>, Option<&'static crate::entity::Networkable>);
+        crate::entity::net_cached::with_query::<Body, (), _>(world, |q, world| for (e, mut b, mut tf, fx, tick, net) in q.iter_mut(world) {
             if let Some(mut tick) = tick {
                 tick.changed = true;
             }
@@ -234,7 +234,7 @@ fn simulate(world: &mut World, now: f32) {
             if b.resting >= SLEEP_AFTER {
                 asleep.push(e);
             }
-        }
+        });
     });
     for (e, arg) in impacts {
         effects::broadcast(world, e, &arg);

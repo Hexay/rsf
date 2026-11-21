@@ -99,12 +99,9 @@ pub fn owner_item_lose_condition(world: &mut World, held: Entity, amount: f32) -
 
 /// The held entities parented to `player`, by id.
 pub fn children_of(world: &mut World, player: NetId) -> Vec<Entity> {
-    let mut v: Vec<_> = world
-        .query::<(Entity, &Networkable, &Held)>()
-        .iter(world)
-        .filter(|(_, _, h)| h.owner == Some(player))
-        .map(|(e, n, _)| (n.id, e))
-        .collect();
+    let mut v: Vec<_> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &Held), (), _>(world, |q, w| {
+        q.iter(w).filter(|(_, _, h)| h.owner == Some(player)).map(|(e, n, _)| (n.id, e)).collect()
+    });
     v.sort_by_key(|(id, _)| *id);
     v.into_iter().map(|(_, e)| e).collect()
 }
