@@ -41,18 +41,6 @@ fn is_jump_spot(env: &mut impl HuntEnv, spot: V3, target: V3) -> bool {
     can_jump_from_pos_to_pos(env, spot, target) && env.can_reach(spot)
 }
 
-/// `NavVector3.MoveTowards`.
-// TODO(exact): NavVector3.MoveTowards has no rsf-unity port; Vector3.MoveTowards' managed form assumed
-fn move_towards(cur: V3, to: V3, max: f32) -> V3 {
-    let d = math::sub(to, cur);
-    let sq = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-    if sq == 0.0 || (max >= 0.0 && sq <= max * max) {
-        return to;
-    }
-    let n = sq.sqrt();
-    [cur[0] + d[0] / n * max, cur[1] + d[1] / n * max, cur[2] + d[2] / n * max]
-}
-
 impl MoveToLastReachable {
     /// port: Rust.Ai.Gen2.State_MoveToLastReachablePointNearTarget.OnStateEnter
     pub fn enter(&mut self, env: &mut impl HuntEnv, entity: Option<u64>) -> Status {
@@ -98,7 +86,8 @@ impl MoveToLastReachable {
             while i > 0 && left > 0.0 {
                 let d = math::distance(path[i], path[i - 1]);
                 if d >= left {
-                    p = move_towards(path[i], path[i - 1], left);
+                    // NavVector3.MoveTowards = Vector3.MoveTowards on the values
+                    p = math::move_towards_v(path[i], path[i - 1], left);
                     left = 0.0;
                 } else {
                     p = path[i - 1];

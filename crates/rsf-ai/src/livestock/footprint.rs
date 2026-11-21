@@ -1,6 +1,6 @@
 //! `LivestockFootprint`: an animal's flat bounds rectangle, for spacing resting spots.
 
-use crate::math::{self, V3};
+use crate::math::{self, V3, scale};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Footprint {
@@ -12,11 +12,6 @@ pub struct Footprint {
 
 fn with_y0(v: V3) -> V3 {
     [v[0], 0.0, v[2]]
-}
-
-// TODO(exact): Env → rsf_server::math::unity (no Vector3 operator* port; per-component f32 assumed)
-fn scale(v: V3, s: f32) -> V3 {
-    [v[0] * s, v[1] * s, v[2] * s]
 }
 
 /// `Vector3.sqrMagnitude`.

@@ -58,6 +58,47 @@ pub fn eq(a: V3, b: V3) -> bool {
     unity::eq_v(vec3(a), vec3(b))
 }
 
+/// `Vector3 + Vector3`
+pub fn add(a: V3, b: V3) -> V3 {
+    arr(unity::add_v(vec3(a), vec3(b)))
+}
+
+/// `Vector3 - Vector3`
+pub fn sub(a: V3, b: V3) -> V3 {
+    arr(unity::sub_v(vec3(a), vec3(b)))
+}
+
+/// `Vector3 * float`
+pub fn scale(a: V3, d: f32) -> V3 {
+    arr(unity::scale_v(vec3(a), d))
+}
+
+/// `Vector3 / float`
+pub fn div(a: V3, d: f32) -> V3 {
+    arr(unity::div_v(vec3(a), d))
+}
+
+/// `Vector3.Distance`
+pub fn distance(a: V3, b: V3) -> f32 {
+    unity::distance_v(vec3(a), vec3(b))
+}
+
+/// `Vector3.MoveTowards`
+pub fn move_towards(current: V3, target: V3, max_delta: f32) -> V3 {
+    arr(unity::move_towards_v(vec3(current), vec3(target), max_delta))
+}
+
+/// `new Plane(a, b, c)`: (normal, distance)
+pub fn plane3(a: V3, b: V3, c: V3) -> (V3, f32) {
+    let (n, d) = unity::plane3(vec3(a), vec3(b), vec3(c));
+    (arr(n), d)
+}
+
+/// `Vector3.Equals(Vector3)` (exact; `EqualityComparer<Vector3>.Default`)
+pub fn equals(a: V3, b: V3) -> bool {
+    unity::equals_v(vec3(a), vec3(b))
+}
+
 /// `Quaternion * Vector3` (managed)
 pub fn rotate(q: Q4, v: V3) -> V3 {
     arr(unity::rotate(quat4(q), vec3(v)))

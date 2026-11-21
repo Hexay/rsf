@@ -123,11 +123,7 @@ impl Default for RoamWater {
 
 const SITE: &str = "SwimmingNPCFSM+State_RoamWater.TryPickDestination";
 
-/// `Vector3Ex.NormalizeXZ`.
-// TODO(exact): Vector2.normalized taken as rsf-unity's Vector3.normalized of (x, 0, z)
-fn normalize_xz(v: V3) -> V3 {
-    math::normalize_xz(v)
-}
+use math::normalize_xz_2d as normalize_xz;
 
 fn yaw(degrees: f32, v: V3) -> V3 {
     let q = rsf_unity::unity::euler(rsf_unity::arr::vec3([0.0, degrees, 0.0]));
@@ -195,9 +191,9 @@ impl SwimToPoint for RoamWater {
                 Some(v) => yaw(env.draw_range(SITE, -45.0, 45.0), v),
                 None if far => yaw(env.draw_range(SITE, -60.0, 60.0), normalize_xz(math::sub(home, position))),
                 None => {
-                    // TODO(exact): Vector2.normalized of insideUnitCircle taken as rsf-unity's Vector3 one
                     let c = env.inside_unit_circle(SITE);
-                    math::normalized([c[0], 0.0, c[1]])
+                    let (x, z) = rsf_unity::unity::normalized_2(c[0], c[1]);
+                    [x, 0.0, z]
                 }
             };
             let mut p = math::add(position, [dir[0] * num, dir[1] * num, dir[2] * num]);

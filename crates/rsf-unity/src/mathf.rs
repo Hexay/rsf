@@ -8,8 +8,55 @@ pub fn clamp01(v: f32) -> f32 {
 /// port: Mathf.FloorToInt — `(int)Math.Floor(f)`: x64 Mono gives `int.MinValue` for NaN and
 /// anything out of `int` range (Rust's `as` saturates instead).
 pub fn floor_to_int(f: f32) -> i32 {
-    let d = f64::from(f).floor();
+    mono_int(f64::from(f).floor())
+}
+
+/// port: Mathf.CeilToInt — `(int)Math.Ceiling(f)` ([`floor_to_int`]'s conversion).
+pub fn ceil_to_int(f: f32) -> i32 {
+    mono_int(f64::from(f).ceil())
+}
+
+/// port: Mathf.RoundToInt — `(int)Math.Round(f)`: half to even ([`floor_to_int`]'s conversion).
+pub fn round_to_int(f: f32) -> i32 {
+    mono_int(f64::from(f).round_ties_even())
+}
+
+/// x64 Mono's `(int)d`: `int.MinValue` for NaN and out of range.
+fn mono_int(d: f64) -> i32 {
     if d >= f64::from(i32::MIN) && d <= f64::from(i32::MAX) { d as i32 } else { i32::MIN }
+}
+
+/// port: Mathf.Cos — `(float)Math.Cos(f)` (glibc `cos`).
+pub fn cos(f: f32) -> f32 {
+    f64::from(f).cos() as f32
+}
+
+/// port: Mathf.Sin — `(float)Math.Sin(f)` (glibc `sin`).
+pub fn sin(f: f32) -> f32 {
+    f64::from(f).sin() as f32
+}
+
+/// port: Mathf.SmoothDamp — the `deltaTime` overload; `vel` = `ref currentVelocity`.
+pub fn smooth_damp(current: f32, target: f32, vel: &mut f32, smooth_time: f32, max_speed: f32, dt: f32) -> f32 {
+    let w = f64::from;
+    let smooth_time = max(0.0001, smooth_time);
+    let num = (2.0 / w(smooth_time)) as f32;
+    let num2 = (w(num) * w(dt)) as f32;
+    let x = w(num2);
+    let num3 = (1.0 / (1.0 + x + w(0.48) * x * x + w(0.235) * x * x * x)) as f32;
+    let num4 = target;
+    let num5 = (w(max_speed) * w(smooth_time)) as f32;
+    let value = clamp((w(current) - w(target)) as f32, -num5, num5);
+    let target = (w(current) - w(value)) as f32;
+    let num6 = ((w(*vel) + w(num) * w(value)) * w(dt)) as f32;
+    let num7 = *vel;
+    *vel = ((w(*vel) - w(num) * w(num6)) * w(num3)) as f32;
+    let mut num8 = (w(target) + (w(value) + w(num6)) * w(num3)) as f32;
+    if (w(num4) - w(current) > 0.0) == (w(num8) > w(num4)) {
+        num8 = num4;
+        *vel = if dt != 0.0 { ((w(num8) - w(num4)) / w(dt)) as f32 } else { num7 };
+    }
+    num8
 }
 
 /// port: Mathf.Lerp — `t` clamped.

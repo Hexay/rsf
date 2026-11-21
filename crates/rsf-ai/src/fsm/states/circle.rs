@@ -54,10 +54,10 @@ impl Circle {
         let me = e.owner_position();
         let yaw = rsf_unity::unity::euler_angles(rsf_unity::arr::quat4(look_rotation_native(math::sub(me, origin)))).y;
         let dir = if self.clock_wise { 1.0 } else { -1.0 };
-        // TODO(exact): Mono may keep (yaw + 5*dir) * (PI/180) wide; narrowed at the local here.
+        // `float f = …`: wide expression, narrowed at the local
         let f = ((w(yaw) + 5.0 * dir) * w(std::f32::consts::PI / 180.0)) as f32;
-        let (s, c) = (w(f).sin() as f32, w(f).cos() as f32);
-        let mut p = math::add(origin, [s * r, 0.0, c * r]);
+        let (s, c) = (rsf_unity::mathf::sin(f), rsf_unity::mathf::cos(f));
+        let mut p = math::add(origin, math::scale([s, 0.0, c], r));
         p[1] = lerp(origin[1], me[1], inverse_lerp(0.0, math::distance(origin, me), r));
         if e.agent_raycast(p) || !e.agent_set_destination(p, false, Some(self.speed), None) {
             return Status::FAILURE;

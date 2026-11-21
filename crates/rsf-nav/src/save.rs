@@ -47,7 +47,7 @@ impl SaveWindow {
             return false;
         }
         let budget = f64::from(cfg.save_delta_budget);
-        // TODO(exact): product taken in double (Mono's float evaluation, unconfirmed here); the (float) casts round to f32.
+        // Mono: the (float) casts narrow, the product and compare stay wide (rsf-unity v_ops/lerp rows)
         let over = |a: i64, b: i64| f64::from(a as f32) > f64::from(b as f32) * budget;
         if cfg.save_delta_budget > 0.0 && over(self.delta_appended_bytes, self.delta_base_bytes) {
             return false;
