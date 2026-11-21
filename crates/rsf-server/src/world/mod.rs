@@ -16,6 +16,7 @@ pub mod terrain_meta_port;
 pub mod water_system_port;
 pub mod weather_convars;
 pub mod weather_convars_fog;
+pub mod world_misc_port;
 pub mod world_port;
 
 use bevy_ecs::prelude::Resource;
