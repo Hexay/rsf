@@ -3,7 +3,10 @@
 //!
 //! ```text
 //! porttags lint [--fix] [--base REV]             every non-const port fn of rsf-server carries #[hit];
-//!                                                new ones vanilla calls have vectors (vectors.rs)
+//!                                                new ones vanilla calls have vectors (vectors.rs);
+//!                                                lists every `/// port:` tag rsre can't resolve to one
+//!                                                method (a bare type, a bad hint), fails on new lines
+//!                                                (ledger.rs; runs `task port:ledger`)
 //! porttags select [--base REV] [--head REV] [-v] [--vectors STATUS]
 //!                                                regress entries the diff merge-base(REV, head)..head can move
 //! porttags pins [--base REV]                     pinned vanilla methods: no unjustified additions since merge-base
@@ -33,6 +36,7 @@ mod dupes;
 mod fns;
 mod graph;
 mod io;
+mod ledger;
 mod lint;
 #[cfg(test)]
 mod pin_tests;

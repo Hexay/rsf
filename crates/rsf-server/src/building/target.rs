@@ -22,7 +22,7 @@ pub struct TargetEntity {
     pub is_door: bool,
 }
 
-/// port: Construction.Target
+/// Vanilla's Construction.Target.
 #[derive(Debug, Clone)]
 pub struct Target {
     pub valid: bool,
@@ -71,7 +71,7 @@ impl Target {
     }
 }
 
-/// port: Construction.Placement
+/// Vanilla's Construction.Placement.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Placement {
     pub position: Vec3,
@@ -86,7 +86,7 @@ pub struct Placement {
 }
 
 impl Placement {
-    /// port: Construction.Placement(Target)
+    /// port: Construction.Placement..ctor(Target)
     #[crate::probe::hit]
     pub fn new(target: &Target) -> Self {
         Self {

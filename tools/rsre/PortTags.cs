@@ -67,7 +67,8 @@ internal static partial class PortTags
 
 /// <summary>
 /// Resolves tags to index entries: <c>A.B.C</c> is method <c>C</c> of a type whose dotted full name is
-/// (or ends with) <c>A.B</c>; failing that, the whole tag as a type ports all its methods.
+/// (or ends with) <c>A.B</c>. A tag naming only a type resolves to nothing (an error): prose like
+/// "ServerMgr's …" would otherwise port every method of the type.
 /// </summary>
 internal sealed class TagResolver
 {
@@ -110,14 +111,12 @@ internal sealed class TagResolver
             if (named.Count > 0) return Fail(tag, "no overload matches the hint");
         }
 
-        var whole = MatchTypes(dotted);
-        return whole.Count switch
-        {
-            1 => new Resolution(tag, "type", _byType[whole[0]].Select(m => m.Entry).ToList(), null),
-            > 1 => Fail(tag, "ambiguous type: " + string.Join(", ", whole)),
-            _ => Fail(tag, "no such method or type"),
-        };
+        return MatchTypes(dotted).Count > 0
+            ? Fail(tag, TypeOnly)
+            : Fail(tag, "no such method or type");
     }
+
+    public const string TypeOnly = "names a type, not a method: tag each ported method, or reword the line (not a tag)";
 
     private static Resolution Fail(PortTag tag, string error) => new(tag, "-", new List<MethodEntry>(), error);
 

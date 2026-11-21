@@ -79,7 +79,6 @@ public class LedgerTests
     [InlineData("/// port: TerrainHeightMapJobs+HeightMapData.GetHeight01(int,int)", "method", "TerrainHeightMapJobs/HeightMapData::GetHeight01(System.Int32,System.Int32)")]
     [InlineData("/// port: OBB.Trace(Ray,out RaycastHit,float)", "method", "OBB::Trace(UnityEngine.Ray,UnityEngine.RaycastHit&,System.Single)")]
     [InlineData("/// port: BasePlayer.IsSleeping", "method", "BasePlayer::get_IsSleeping()")]
-    [InlineData("/// port: Checksum", "type", "Checksum::Add(System.Int32),Checksum::Get()")]
     public void Resolves(string line, string kind, string keys)
     {
         var r = Resolve(line);
@@ -93,7 +92,17 @@ public class LedgerTests
     [InlineData("/// port: Server.Run", "ambiguous: A.Server, B.Server")]
     [InlineData("/// port: BasePlayer.Nope", "no such method or type")]
     [InlineData("/// port: BasePlayer.PlayerInit(int)", "no overload matches")]
+    [InlineData("/// port: Checksum", "names a type, not a method")]
+    [InlineData("/// port: ServerMgr's `SaveRestore.SpawnMapEntities`", "no such method or type")]
+    [InlineData("/// port: Network.Visibility.Group", "names a type, not a method")]
     public void Reports_errors(string line, string error) => Assert.Contains(error, Resolve(line).Error);
+
+    [Fact]
+    public void A_type_tag_ports_nothing()
+    {
+        var r = Ledger.Compute(New, [Tag("/// port: Checksum")], null);
+        Assert.Equal((0, 1, 0), (r.Resolved, r.Unresolved, r.PortedMethods));
+    }
 
     [Fact]
     public void Generated_methods_are_neither_tag_targets_nor_coverage()

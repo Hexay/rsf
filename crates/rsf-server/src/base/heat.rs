@@ -58,7 +58,7 @@ fn switch_flag(world: &World, e: Entity) -> i32 {
     if crate::deployable::ctx::is(world, e, "SnowMachine") { RESERVED10 } else { ON }
 }
 
-/// port: EntityFlag_Toggle (flag On) — the triggers follow the flag.
+/// port: EntityFlag_Toggle.DoUpdate (flag On) — the triggers follow the flag.
 /// port: SnowMachine.EnableFogField — `tempTrigger.SetActive`.
 /// port: SnowMachine.FinishFogging
 #[crate::probe::hit]
