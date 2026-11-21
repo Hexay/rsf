@@ -1037,6 +1037,14 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   kinds and the shared start-list carry, loot's included); fresh pickups queue it under lockstep
   without players. lc5: 10/10, start list 532 (master's vehicle rows included), due≠ 0. Guard
   16/16 identical to fix-npc57's binary; fixgate ok.
+- fix-npc59: `monument_blocker.rs` (ServerInit `HealthSync = health` from `Resource.health`:
+  MonumentBlocker is a StagedResourceEntity, not a combat entity); `sync_vars::queue` →
+  `invoke_lockstep::send_sync_vars` (handler one-shot 0.0333 under lockstep). A fresh
+  DeepSeaManager's record had no syncVars, so SetTimeToNextOpening (and ServerTick's countdown)
+  dropped silently on fresh worlds: its 12 bytes now start at 0. Vectors
+  data/vectors/server/monument-blocker 2/2. lc7: 18/18, start list 550, due≠ 0. Guard 16/16
+  identical to master. Every blocker prefab has CanDecay true (entities.json), so the DecayTick
+  TABLE row needs no per-prefab check.
 - Vanilla boot navmesh by default (asked by main): not recommended. vnav1 moves only the fresh
   loop's 7 Gen2 animal start rows (304 → 312) and the scarecrow's snap source; it is one boot's
   artifact (seed/build/boot-time tiles), and replays keep out/nav. Which regress entries it would
