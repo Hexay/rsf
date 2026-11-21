@@ -141,7 +141,11 @@ The porting metric: how many of the methods vanilla calls (`out/census/<build>.j
 `/// port:` tag on master, per `--step` hours (default 24) since `--since` (default 14 days), also
 weighted by call count, with the newly tagged count per step. `--merges` adds each first-parent
 merge's new tags and how many of them vanilla calls, then the share of merges that tagged none.
-It ends with untagged called methods per census system. Regress fixes, pins and timing work don't
+Covered = tagged; verified = covered with a `data/vectors/**/<T.M>.jsonl` at that rev, plus (last
+row only, `*`: current, not per-rev) a hit in any `out/regress/*/coverage.json`; both also
+call-weighted. `TODO(exact)` = such lines under `crates`/`tools` at the rev (Breadth pass,
+FIX-AGENT-BRIEF.md). It ends with called/covered/verified/unported per census system (`--top N`);
+`--systems` prints only that table, every system, at `--rev`. Regress fixes, pins and timing work don't
 move it; a tag sweep over existing code does (`porttags1`, 2026-11-20), so read jumps against
 `+lines`. Methods new since the census build don't count until `rsre census` reruns.
 
