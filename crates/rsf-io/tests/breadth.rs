@@ -106,6 +106,9 @@ impl GarageEnv for Car {
     fn lift_anim_play(&mut self, _id: u64, speed: f32, time: Option<f32>) {
         self.plays.push((speed, time));
     }
+    fn lift_anim_snap(&mut self, _id: u64, time: f32) {
+        self.plays.push((f32::NAN, Some(time)));
+    }
 }
 
 #[test]

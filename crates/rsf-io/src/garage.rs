@@ -95,6 +95,12 @@ pub trait GarageEnv {
     fn lift_anim(&mut self, id: u64) -> Option<LiftAnim>;
     /// `animationState.speed` (and `time` when given) =, then `vehicleLiftAnim.Play()`.
     fn lift_anim_play(&mut self, id: u64, speed: f32, time: Option<f32>);
+    /// `gameObject.activeSelf` (a server garage is active).
+    fn active_self(&mut self, _id: u64) -> bool {
+        true
+    }
+    /// `animationState.time =` (speed kept), then `vehicleLiftAnim.Play()`.
+    fn lift_anim_snap(&mut self, id: u64, time: f32);
 }
 
 /// port: ModularCarGarage.get_carOccupant
@@ -160,7 +166,7 @@ pub fn refresh_lift_state(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &mut
     })
 }
 
-/// port: ModularCarGarage.MoveLift — a server garage is active: the move is an invoke.
+/// port: ModularCarGarage.MoveLift — an inactive garage snaps its anim; else the move is an invoke.
 pub fn move_lift(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &mut Garage, desired: LiftState, start_delay: f32, forced: bool) {
     traced(io, "ModularCarGarage.MoveLift", Some(id), Vec::new, |io| {
         if g.vehicle_lift_state == desired && !forced {
@@ -169,7 +175,12 @@ pub fn move_lift(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &mut Garage, 
         g.vehicle_lift_state = desired;
         update_occupant_mode(io, env, id, g);
         wake_nearby_rigidbodies(env, id);
-        // TODO(exact): the `!gameObject.activeSelf` branch (anim snapped, no invoke) is not modelled.
+        if !env.active_self(id) {
+            if env.lift_anim(id).is_some() {
+                env.lift_anim_snap(id, if desired == LiftState::Up { 1.0 } else { 0.0 });
+            }
+            return;
+        }
         let name = if desired == LiftState::Up { MOVE_LIFT_UP } else { MOVE_LIFT_DOWN };
         io.invoke_in(id, name, start_delay);
     })
@@ -186,9 +197,9 @@ pub fn move_lift_up(env: &mut dyn GarageEnv, id: u64, lift_move_time: f32) {
 pub fn move_lift_down(env: &mut dyn GarageEnv, id: u64, lift_move_time: f32) {
     let Some(a) = env.lift_anim(id) else { return };
     let speed = a.length / lift_move_time;
-    let d = [a.lift_pos[0] - a.down_pos[0], a.lift_pos[1] - a.down_pos[1], a.lift_pos[2] - a.down_pos[2]];
-    // TODO(exact): Vector3.Distance's float sqrt order (x²+y²+z² in f32) assumed.
-    let far = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt() > 0.01;
+    // Vector3.Distance: f32 component differences, then `magnitude`'s Mono double sum
+    let d = rsf_physics::v3(a.lift_pos[0] - a.down_pos[0], a.lift_pos[1] - a.down_pos[1], a.lift_pos[2] - a.down_pos[2]);
+    let far = rsf_unity::unity::magnitude(d) > 0.01;
     let time = (!a.is_playing && far).then_some(1.0);
     env.lift_anim_play(id, -speed, time);
 }

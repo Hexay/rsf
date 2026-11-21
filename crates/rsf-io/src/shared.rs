@@ -90,14 +90,22 @@ pub fn parse_server_url_list(s: &mut Stations, server_url_list: &str) {
     s.last_parsed = Some(server_url_list.to_owned());
 }
 
-/// `StringExtensions.Truncate(str, max)` (no appendage): the first `max` UTF-16 units.
+/// `StringExtensions.Truncate(str, max)` (no appendage): the first `max` UTF-16 units. A cut inside
+/// a surrogate pair leaves .NET a lone high surrogate, which its UTF-8 encoder writes as U+FFFD.
 fn truncate(s: &str, max: usize) -> String {
-    // TODO(exact): Substring can split a surrogate pair; this stops before a char that would cross.
+    let mut out = String::new();
     let mut n = 0;
-    s.chars().take_while(|c| {
+    for c in s.chars() {
         n += c.len_utf16();
-        n <= max
-    }).collect()
+        if n > max {
+            if n == max + 1 && c.len_utf16() == 2 {
+                out.push('\u{FFFD}');
+            }
+            break;
+        }
+        out.push(c);
+    }
+    out
 }
 
 /// The values TryGetServerPairingData reads.
@@ -160,5 +168,13 @@ mod tests {
         parse_server_url_list(&mut s, "a,b,c");
         assert!(s.valid.is_empty());
         assert_eq!(s.last_parsed.as_deref(), Some("a,http://x,b,http://y,a,http://z"));
+    }
+
+    #[test]
+    fn truncate_counts_utf16_units() {
+        assert_eq!(truncate("abc", 5), "abc");
+        assert_eq!(truncate("ab\u{1F600}c", 4), "ab\u{1F600}");
+        assert_eq!(truncate("ab\u{1F600}c", 3), "ab\u{FFFD}");
+        assert_eq!(truncate("ab\u{1F600}c", 2), "ab");
     }
 }

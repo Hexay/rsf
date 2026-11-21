@@ -56,8 +56,10 @@ pub fn switch_update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
 }
 
 /// port: ElectricSwitch.SetSwitch — On + Busy, `UnBusy` in 0.5 s (immediate network update: host's).
-// TODO(exact): SmartSwitch.SetSwitch differs: invoke `Unbusy` (not `UnBusy`), BroadcastValueChange.
 pub fn switch_set_switch(io: &mut Io, id: u64, state: bool) {
+    if io.n(id).ty == "SmartSwitch" {
+        return smart_switch_set_switch(io, id, state);
+    }
     traced(io, "ElectricSwitch.SetSwitch", Some(id), || vec![("state", flag(state))], |io| {
         if state == io.n(id).is_on() {
             return;
@@ -70,7 +72,26 @@ pub fn switch_set_switch(io: &mut Io, id: u64, state: bool) {
     })
 }
 
+/// SmartSwitch's busy-clear invoke (its own method, spelled `Unbusy`).
+pub const SMART_UNBUSY: &str = "Unbusy";
+
+/// port: SmartSwitch.SetSwitch — ElectricSwitch's, but `Unbusy` and then `BroadcastValueChange`
+/// (the companion app's, a no-op without app listeners: not hosted).
+pub fn smart_switch_set_switch(io: &mut Io, id: u64, wants_on: bool) {
+    traced(io, "SmartSwitch.SetSwitch", Some(id), || vec![("wantsOn", flag(wants_on))], |io| {
+        if wants_on == io.n(id).is_on() {
+            return;
+        }
+        io.m(id).set(ON, wants_on);
+        io.m(id).set(BUSY, true);
+        io.invoke_in(id, SMART_UNBUSY, 0.5);
+        io.send(id, Send::Immediate);
+        mark_dirty(io, id);
+    })
+}
+
 /// port: ElectricSwitch.UnBusy
+/// port: SmartSwitch.Unbusy — the same Busy clear with a network update.
 pub fn switch_unbusy(io: &mut Io, id: u64) {
     io.set_flag(id, BUSY, false);
 }

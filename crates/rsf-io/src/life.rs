@@ -177,10 +177,11 @@ pub fn purifier_server_init(io: &mut Io, env: &mut dyn Env, id: u64, loading_sav
 }
 
 /// port: Hopper.ServerInit — `queueScanAction` is the invoke key ([`crate::hopper::QUEUE_SCAN`]).
+/// Gotcha: vanilla's OnFlagsChanged also scans while `DebugMode`; the only Hopper prefab has it
+/// false (truth entities.json), so `hopper::on_flags_changed` leaves it out.
 pub fn hopper_server_init(io: &mut Io, id: u64, debug_mode: bool) {
     traced(io, "Hopper.ServerInit", Some(id), Vec::new, |io| {
         if debug_mode {
-            // TODO(exact): DebugMode also forces the scan inside OnFlagsChanged (not modelled there).
             let f = io.n(id).flags;
             crate::hopper::on_flags_changed(io, id, f);
         }
