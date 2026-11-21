@@ -61,14 +61,14 @@ pub fn get_cached_privilege(env: &mut dyn TurretEnv, turret: u64, c: &mut Cached
     c.privilege
 }
 
-/// The body of both `CheckTrigger`s from the contents on; `max_above_eye` = the flame turret's
-/// height cutoff (a player above `eye.y + 0.5` is skipped), `can_fire` = the gun trap's ammo test
-/// after the contents check (true for the flame turret).
-pub fn check_trigger(env: &mut dyn TurretEnv, turret: u64, c: &mut CachedPrivilege, max_above_eye: Option<f32>, can_fire: bool) -> bool {
-    let Some(contents) = env.trigger_contents(turret).filter(|c| !c.is_empty()) else { return false };
-    if !can_fire {
-        return false;
-    }
+/// Both `CheckTrigger`s' `entityContents` test: `None` when null or empty.
+pub fn occupants(env: &mut dyn TurretEnv, turret: u64) -> Option<Vec<Option<Occupant>>> {
+    env.trigger_contents(turret).filter(|c| !c.is_empty())
+}
+
+/// The body of both `CheckTrigger`s after the contents (and the gun trap's ammo) test;
+/// `max_above_eye` = the flame turret's height cutoff (a player above `eye.y + 0.5` is skipped).
+pub fn sees_player(env: &mut dyn TurretEnv, turret: u64, c: &mut CachedPrivilege, contents: Vec<Option<Occupant>>, max_above_eye: Option<f32>) -> bool {
     let mut seen = false;
     let mut looked_up = false;
     let mut privilege = None;
