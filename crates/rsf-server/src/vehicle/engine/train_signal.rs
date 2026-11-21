@@ -42,11 +42,11 @@ pub struct TrackUser {
 #[derive(Component, Debug, Clone, Default)]
 pub struct Signal {
     spline: usize,
-    dist: f32,
+    pub(super) dist: f32,
     sections: Vec<(usize, f32, f32)>,
-    next: Option<Entity>,
-    light: Light,
-    prev_target: Light,
+    pub(super) next: Option<Entity>,
+    pub(super) light: Light,
+    pub(super) prev_target: Light,
     /// `SetUpSignal` ran.
     set_up: bool,
 }
@@ -171,7 +171,7 @@ fn process_spline_section(st: &mut SplineStep, others: &[(Entity, usize, f32, bo
 pub fn refresh_light_state(world: &mut World, e: Entity) {
     let Some(s) = world.get::<Signal>(e).cloned() else { return };
     let next_red = s.next.and_then(|n| world.get::<Signal>(n)).is_some_and(|n| n.light == Light::Red);
-    let target = if has_occupant(world, &s) {
+    let target = if has_occupant(world, e) {
         Light::Red
     } else if next_red {
         Light::Yellow
@@ -188,7 +188,8 @@ pub fn refresh_light_state(world: &mut World, e: Entity) {
 
 /// port: TrainSignal.HasOccupant
 #[crate::probe::hit]
-fn has_occupant(world: &mut World, s: &Signal) -> bool {
+fn has_occupant(world: &mut World, e: Entity) -> bool {
+    let Some(s) = world.get::<Signal>(e).cloned() else { return false };
     let mut q = world.query::<&TrackUser>();
     let users: Vec<TrackUser> = q.iter(world).copied().collect();
     s.sections.iter().any(|&(spline, a, b)| users.iter().any(|u| u.spline == spline && u.dist >= a && u.dist <= b))
@@ -196,7 +197,8 @@ fn has_occupant(world: &mut World, s: &Signal) -> bool {
 
 /// port: TrainSignal.SetLightState — one flag per light, `SendNetworkUpdate_Flags` on a change.
 #[crate::probe::hit]
-fn set_light_state(world: &mut World, e: Entity, light: Light) {
+fn set_light_state(world: &mut World, e: Entity, new_state: Light) {
+    let light = new_state;
     let Some(mut s) = world.get_mut::<Signal>(e) else { return };
     if s.light == light {
         return;
