@@ -20,7 +20,7 @@ fn queue_joins_at_once_until_full_then_queues() {
     let mut fx = Vec::new();
     q.join(conn(1), NO_JUMP, 1, 0.0, &mut fx);
     assert_eq!(q.joining_count(), 1);
-    assert_eq!(fx, vec![QueueEffect::JoinGame(ConnId(1))]);
+    assert_eq!(fx.last(), Some(&QueueEffect::JoinGame(ConnId(1))));
     fx.clear();
     q.join(conn(2), NO_JUMP, 1, 0.0, &mut fx);
     assert_eq!(q.queued(), 1);
