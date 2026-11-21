@@ -1,0 +1,151 @@
+//! `rsf_ai::fsm::guards::GuardEnv` over the animal brain host: the world-reading `Trans_*` guards
+//! of BasicAnimalFsm and CritterAnimalFSM run as their rsf-ai ports. The guards pass only the
+//! senses' target as an id, so per-id facts read `Host::target`.
+
+use rsf_ai::blackboard::Blackboard;
+use rsf_ai::fsm::guards::GuardEnv;
+use rsf_ai::math::V3;
+use rsf_ai::senses::Stance;
+use rsf_ai::vision::Status;
+
+use super::host::Host;
+
+/// No Gen2 animal host keeps a `BlackboardComponent`.
+static NO_BLACKBOARD: Blackboard = Blackboard { facts: Vec::new() };
+
+impl Host {
+    fn target_of(&self, id: u64) -> Option<&rsf_ai::senses::Facts> {
+        self.target.as_ref().filter(|f| f.id == id)
+    }
+
+    fn owner_pos(&self) -> V3 {
+        self.parts.agent.as_ref().map_or(self.pose.0, |a| a.position)
+    }
+}
+
+impl GuardEnv for Host {
+    fn find_target(&mut self) -> Option<u64> {
+        Host::find_target(self).map(|f| f.id)
+    }
+
+    fn find_target_position(&mut self) -> Option<V3> {
+        Host::find_target(self).map(|f| f.position)
+    }
+
+    fn visibility_status(&mut self, id: u64) -> Option<Status> {
+        if !self.parts.senses.can_target(self.target_of(id), self.now) {
+            return None;
+        }
+        self.parts.sight.memory.get(id).cloned()
+    }
+
+    // TODO(exact): vanilla caches the water info for 1 s (VisibilityStatus.isInWaterCached) and samples 0.5 m down when mounted
+    fn is_in_water_cached(&mut self, id: u64) -> bool {
+        self.target_of(id).is_some_and(|f| f.non_npc_player() && self.depth(f.position) >= 0.3)
+    }
+
+    fn stance_toward(&mut self, id: u64) -> Stance {
+        self.target_of(id).map_or(Stance::Ignore, |f| self.parts.senses.stance_toward(f, self.now))
+    }
+
+    fn non_npc_player(&self, id: u64) -> bool {
+        self.target_of(id).is_some_and(rsf_ai::senses::Facts::non_npc_player)
+    }
+
+    fn position(&self, id: u64) -> V3 {
+        self.target_of(id).map_or([0.0; 3], |f| f.position)
+    }
+
+    fn owner_position(&self) -> V3 {
+        self.owner_pos()
+    }
+
+    fn owner_forward(&self) -> V3 {
+        let q = self.parts.agent.as_ref().map_or(self.pose.1, |a| a.rotation);
+        rsf_ai::math::rotate(q, [0.0, 0.0, 1.0])
+    }
+
+    fn in_safe_zone(&self, id: u64) -> bool {
+        self.target_of(id).is_some_and(|f| f.in_safe_zone)
+    }
+
+    // The leaves below are not in BasicAnimalFsm or CritterAnimalFSM: no host state behind them.
+    fn owner_in_safe_zone(&self) -> bool {
+        false
+    }
+
+    fn has_player_spoken_near(&self, _player: u64) -> bool {
+        false
+    }
+
+    fn find_fire(&mut self) -> Option<u64> {
+        None
+    }
+
+    fn find_food(&mut self) -> Option<u64> {
+        None
+    }
+
+    fn coarse_distance_to_shore(&self, _p: V3) -> f32 {
+        0.0
+    }
+
+    fn mount_protects_from_animals(&self, _player: u64) -> Option<bool> {
+        None
+    }
+
+    fn is_wounded(&self, _player: u64) -> bool {
+        false
+    }
+
+    fn agent_can_swim(&self) -> bool {
+        self.parts.agent.as_ref().is_some_and(|a| a.p.can_swim)
+    }
+
+    // TODO(exact): Reserved1 (RustNavMeshAgent.IsSwimming); ours never swims (env.rs `swimming`)
+    fn agent_is_swimming(&self) -> bool {
+        false
+    }
+
+    fn water_depth(&self, p: V3) -> f32 {
+        self.depth(p)
+    }
+
+    fn health_fraction(&self, _id: u64) -> Option<f32> {
+        None
+    }
+
+    fn owner_health_fraction(&self) -> Option<f32> {
+        Some(self.health)
+    }
+
+    fn initial_allies(&mut self) -> Vec<u64> {
+        Vec::new()
+    }
+
+    fn ally_has_target(&mut self, _ally: u64) -> bool {
+        false
+    }
+
+    fn agent_has_straight_path_to(&mut self, _p: V3) -> bool {
+        false
+    }
+
+    fn agent_raycast(&mut self, p: V3) -> bool {
+        match (&self.parts.agent, &self.nav) {
+            (Some(a), Some(nav)) => a.raycast_hits(nav, p),
+            _ => true,
+        }
+    }
+
+    fn agent_can_reach(&mut self, p: V3) -> bool {
+        match (&mut self.parts.agent, &self.nav) {
+            (Some(a), Some(nav)) => a.can_reach(nav, p),
+            _ => false,
+        }
+    }
+
+    fn blackboard(&self) -> &Blackboard {
+        &NO_BLACKBOARD
+    }
+}

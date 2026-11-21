@@ -9,6 +9,7 @@ mod convars;
 mod critter;
 mod death;
 pub mod env;
+mod guard_env;
 mod host;
 mod hurt;
 mod npc_target;

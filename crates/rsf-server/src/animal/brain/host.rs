@@ -5,9 +5,9 @@
 use bevy_ecs::prelude::*;
 use rsf_ai::agent::tick::Frame;
 use rsf_ai::animal::{Kind, Leaf, basic, critter};
-use rsf_ai::fsm::{self, Status};
+use rsf_ai::fsm::{self, Status, guards};
 use rsf_ai::math;
-use rsf_ai::senses::{Facts, Stance};
+use rsf_ai::senses::Facts;
 use rsf_nav::NavMesh;
 
 use super::{Ai, Brain, Excl, Parts};
@@ -211,25 +211,19 @@ impl Host {
                 (Some(a), Some(nav)) => a.is_on_navmesh(nav),
                 _ => false,
             },
-            Leaf::IsHealthBelow { fraction } => self.health < fraction,
+            Leaf::IsHealthBelow { fraction } => guards::is_health_below_percentage(self, fraction),
             Leaf::IsInWater { min_depth } => {
                 let p = self.parts.agent.as_ref().map_or(self.pose.0, |a| a.position);
                 self.depth(p) >= if min_depth > 0.0 { min_depth } else { 0.3 }
             }
-            Leaf::HasTarget => self.find_target().is_some(),
-            Leaf::IsAfraidOfTarget => self.find_target().is_some_and(|f| self.parts.senses.stance_toward(&f, self.now) == Stance::Fear),
-            Leaf::TargetIsInSafeZone => self.find_target().is_some_and(|f| f.in_safe_zone),
+            Leaf::HasTarget => guards::has_target(self),
+            Leaf::IsAfraidOfTarget => guards::is_afraid_of_target(self),
+            Leaf::TargetIsInSafeZone => guards::target_is_in_safe_zone(self),
             // a player's `isInWaterCached` (the 1 s cache is not kept)
             Leaf::IsTargetInWater => self.find_target().is_some_and(|f| f.non_npc_player() && self.depth(f.position) >= 0.3),
             Leaf::TargetInRange { range, offset } => self.target_in_range(range, offset),
-            Leaf::HasStraightPathToTarget => match (self.find_target(), &self.parts.agent, &self.nav) {
-                (Some(f), Some(a), Some(nav)) => !a.raycast_hits(nav, f.position),
-                _ => false,
-            },
-            Leaf::CanReachTarget => match (self.find_target(), &mut self.parts.agent, &self.nav) {
-                (Some(f), Some(a), Some(nav)) => a.can_reach(nav, f.position),
-                _ => false,
-            },
+            Leaf::HasStraightPathToTarget => guards::has_straight_path_to_target(self, false),
+            Leaf::CanReachTarget => guards::can_reach_target(self),
             // critter_guard's
             _ => false,
         }
