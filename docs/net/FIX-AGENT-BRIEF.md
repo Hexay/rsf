@@ -6,6 +6,7 @@ Every agent reads this first; the task names the area and causes.
 
 - `git -C /srv/agents/work/rustframework worktree add /srv/agents/work/rf-<area> -b fix-<area> origin/master`,
   then `ln -s /srv/agents/work/rustframework/out /srv/agents/work/rf-<area>/out`. Build there.
+- Never write into the main checkout, logs included (untracked files there make merge waves skip branches): use `out/<area>/`.
 - Push `fix-<area>`; never merge into master; stage only your files. Long-lived worktree: `git merge origin/master` early.
 - Read docs/net/REPLAY.md (the core; reference under docs/net/replay/ on demand) and your area doc (docs/server/SERVER.md § Subsystem index).
   Everything else on demand.
@@ -70,13 +71,17 @@ Replay binary at a sha: `tools/replay-at.sh`; entry broke on master: `tools/regr
 
 ## Breadth pass
 
-Port first, exact later: a breadth task names a system, and its goal is emptying `task port:queue -- <system>`, not replay parity.
-- Callees first (`--ready`). Port faithfully from the decompile: same branches, order, constants and float widths. Anything
-  unclear gets `// TODO(exact): <what>` at the line, never a guess.
-- Land in the system's engine-free crate (rsf-ai, -vehicle, -io, -deploy, -farm, -npc), with unit tests from decompile cases.
-  A vanilla callee owned by no system (queue owner `-`: BaseEntity, triggers, inventory) becomes a method on the crate's
-  `Env` trait, not a port. Don't wire into rsf-server: wiring, vectors and replay are the exact pass.
-- No fixgate, regress or vanilla server: `cargo check`/`cargo test -p <crate>`, then prepush. Push every 20–40 methods;
+Port first, exact later: a breadth task names a system or vanilla types, and its goal is emptying their queue, not replay parity.
+- Callees first (`--ready`). The census leaves much system code unowned, so also seed by type: `task port:queue -- <T.M>`
+  on each type's entry points. Port faithfully from the decompile: same branches, order, constants and float widths.
+  Anything unclear gets `// TODO(exact): <what>` at the line, never a guess.
+- System code lands in its engine-free crate (rsf-ai, -vehicle, -io, -deploy, -farm, -npc), with unit tests from decompile
+  cases. A callee owned by no system (queue owner `-`: BaseEntity, triggers, inventory) becomes an `Env` trait method there.
+- Core types (BasePlayer, BaseEntity, BaseNetworkable, BaseCombatEntity, Item, ItemContainer, …) land in rsf-server, in new
+  files: `pub fn` + `#[port]`, nothing calling them, trailer `Vector-Skip: <T.M>: breadth pass, unwired; capture in exact pass`.
+- Unity built-ins (Mathf, Vector3, Quaternion, Transform) come from `rsf-unity`. One it lacks: `TODO(exact)`, never from memory.
+- Don't wire into rsf-server: wiring, vectors and replay are the exact pass.
+- No fixgate, regress or vanilla server: `cargo check`/`cargo test -p <crate>`, then prepush. Push every 20–50 methods;
   the merge wave runs full regress.
 - Handover: queue position, `TODO(exact)` count, `Env` methods added.
 
