@@ -150,6 +150,27 @@ fn second_graze_overgrazes_unless_recovered() {
     assert!(cells.0.is_empty());
 }
 
+impl rsf_ai::livestock::sync::SyncQueue for Env {
+    fn queue_sync_var(&mut self, id: u8) {
+        self.flags |= u32::from(id) << 24;
+    }
+}
+
+#[test]
+fn milk_and_shear_ready_flags() {
+    use rsf_ai::livestock::produce::{Fleece, PRODUCE_READY, cow_server_init};
+    let mut e = Env::default();
+    cow_server_init(&Livestock { is_male: true, ..Default::default() }, &mut e);
+    assert_eq!(e.flags & PRODUCE_READY, 0);
+    cow_server_init(&Livestock::default(), &mut e);
+    assert_ne!(e.flags & PRODUCE_READY, 0);
+    let mut f = Fleece { shorn_quadrants: 15 };
+    f.server_init(&mut e);
+    assert_eq!(e.flags & PRODUCE_READY, 0);
+    f.enable_shearing(&mut e);
+    assert_eq!(e.flags, PRODUCE_READY | 7 << 24);
+}
+
 #[test]
 fn footprints_overlap() {
     let a = Footprint::of_at([0.0; 3], [0.5, 1.0, 1.0], [0.0; 3], [0.0, 0.0, 1.0]);

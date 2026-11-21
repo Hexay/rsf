@@ -12,6 +12,7 @@ pub mod life;
 pub mod lineage;
 pub mod names;
 pub mod overgrazing;
+pub mod produce;
 mod pose;
 mod social;
 pub mod specials;
