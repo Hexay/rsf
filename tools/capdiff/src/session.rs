@@ -30,6 +30,8 @@ pub struct Pkt {
     pub unheard: bool,
     /// A client packet's vanilla frame start (`tap::Frame::start`), on `t`'s clock.
     pub frame_t: Option<f64>,
+    /// That frame's `Time.time` (`tap::Frame::time`).
+    pub frame_time: Option<f32>,
 }
 
 pub struct Session {
@@ -180,6 +182,7 @@ pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared
             label: String::new(),
             unheard: false,
             frame_t: r.frame.map(|f| f.start - start),
+            frame_time: r.frame.map(|f| f.time),
         });
     }
     let userid = packets
@@ -229,6 +232,7 @@ pub fn global(recs: &[Record], names: &Names) -> Session {
                 label: String::new(),
                 unheard: dir == Direction::ServerToClient && r.to == 0,
                 frame_t: r.frame.map(|f| f.start - start),
+                frame_time: r.frame.map(|f| f.time),
             };
             p.label = label(&p, None, names);
             p
