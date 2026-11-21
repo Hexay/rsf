@@ -9,7 +9,7 @@ use crate::item::moves::{BELT, MAIN, WEAR};
 /// `containerMain`, `containerBelt`, `containerWear`: the search order of the finders below.
 const ORDER: [usize; 3] = [MAIN, BELT, WEAR];
 
-fn first<'a>(inv: &'a PlayerInventory, hit: impl Fn(&Item) -> bool) -> Option<&'a Item> {
+fn first(inv: &PlayerInventory, hit: impl Fn(&Item) -> bool) -> Option<&Item> {
     // TODO(exact): needs Item.IsValid (ours drops removed items at once, so every listed one is valid).
     ORDER.iter().find_map(|&c| inv.containers.0[c].items.iter().find(|i| hit(i)))
 }
