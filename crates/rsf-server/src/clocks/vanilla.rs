@@ -1,6 +1,6 @@
 //! Vanilla's `Time.time` in a replayed window. From the opening ours' clock runs `open − origin +
 //! lag` ahead of vanilla's (the frame grid's offset, `grid::start`): ~0 since the replay runs the
-//! save gap's end part after the mark (REPLAY.md § World-state diff, Clocks); before the opening
+//! save gap's end part after the mark (docs/net/replay/STATEDIFF.md § World-state diff (Clocks)); before the opening
 //! vanilla's stands at `frame_origin`. Frame-phase ports (Gen2 brains) read this, not `SimTime`. Live: `SimTime`.
 
 use bevy_ecs::prelude::*;

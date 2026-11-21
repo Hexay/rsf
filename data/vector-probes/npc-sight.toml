@@ -1,4 +1,4 @@
-# Diagnostics for research/npc-handover.md § fix-npc11: scarecrow sight (sd vs p5), the NPC shots
+# Diagnostics for fix-npc11 (git history: research/npc-handover-1.md): scarecrow sight (sd vs p5), the NPC shots
 # on a crawling player (pl), dweller roam entries. Capture: as npcw1 (docs/server/NPCS.md § Live
 # brains) plus PROBES=data/vector-probes/npc-sight.toml.
 

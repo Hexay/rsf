@@ -1,4 +1,4 @@
-"""git merge driver for data/regress/*.toml (docs/net/REPLAY.md § Merging).
+"""git merge driver for data/regress/*.toml (docs/net/replay/MERGING.md § Merging).
 
 usage: merge-regress.py <base %O> <ours %A> <theirs %B>   — writes the merge into <ours>, exit 0.
 

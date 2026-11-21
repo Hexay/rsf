@@ -1,4 +1,4 @@
-//! `porttags select`: the regress entries a branch's diff can move (docs/net/REPLAY.md § Selective
+//! `porttags select`: the regress entries a branch's diff can move (docs/net/replay/REGRESS.md § Selective
 //! gate). A changed line inside an instrumented `/// port:` fn of rsf-server selects the entries
 //! whose `out/regress/<e>/coverage.json` reached that tag; one in another fn selects by the port
 //! fns it reaches (`graph.rs`); one outside fns by all of the file's tags. Anything else the replay

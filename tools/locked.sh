@@ -17,6 +17,7 @@
 # at its old place. Merge yield rules hold for local slots only: remote builds cost the devbox no CPU
 # or memory, so during a merge any remote-capable waiter (not just the queue head) may take one.
 # While waiting it prints who holds the lock, every LOCK_REPORT_S (default 300) seconds.
+# Lock themselves (don't wrap): task regress, task rebank, tools/botfarm-replay.sh, tools/merge-wave.sh.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
 case ${1:-} in

@@ -4,7 +4,7 @@
 //! missing, extra or out-of-order take, where ours' ids start to drift from vanilla's, the save
 //! records only one side loaded, the kills that differ, and paired spawns whose parent or position
 //! differ (`lineage`). Ours' frame = vanilla's + `--offset` (default 1). Exit 0
-//! when the streams agree. See docs/net/REPLAY.md § Spawn stream.
+//! when the streams agree. See docs/net/replay/STREAMS.md § Spawn stream.
 
 mod align;
 pub mod first;

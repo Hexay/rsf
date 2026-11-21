@@ -1,10 +1,8 @@
 //! `BuildingPrivlidge.Save` (network form): upkeep period, protected minutes, cost fractions and
 //! the viewer's auth state; the authorised list only for an authorised viewer.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
-
 use bevy_ecs::prelude::*;
-use rsf_proto::generated::protobuf::{BuildingPrivilege, Entity as ProtoEntity, PlayerNameID};
+use rsf_proto::generated::protobuf::{BuildingPrivilege, Entity as ProtoEntity};
 
 use super::cupboard::Privilege;
 use crate::config::ServerConfig;
@@ -12,28 +10,6 @@ use crate::entity::groups::SubscriberIndex;
 use crate::entity::player::Player;
 use crate::entity::save::SaveInfo;
 use crate::sim::SimTime;
-
-/// `Facepunch.Pool` of `PlayerNameID`: a fresh one has a null `username` (not written), a
-/// pooled one `""` (`ResetToPool`), so only the users beyond the pool's size omit the field.
-#[derive(Resource, Debug, Default)]
-pub struct NameIdPool(pub AtomicUsize);
-
-/// `Pool.Get<PlayerNameID>()` per user (`userid` set, `username` as the pool leaves it); the
-/// pool then holds at least this many (the message goes back to it).
-pub fn pooled_name_ids(world: &World, users: impl IntoIterator<Item = u64>) -> Vec<PlayerNameID> {
-    let pool = world.get_resource::<NameIdPool>();
-    let pooled = pool.map_or(0, |n| n.0.load(Ordering::Relaxed));
-    let ids: Vec<PlayerNameID> = users.into_iter().enumerate().map(|(i, userid)| PlayerNameID { username: (i < pooled).then(String::new), userid }).collect();
-    if let Some(n) = pool {
-        n.0.fetch_max(ids.len(), Ordering::Relaxed);
-    }
-    ids
-}
-
-/// A loaded save's lists were pooled when vanilla wrote it: the pool holds at least that many.
-pub fn prime_name_id_pool(world: &mut World, n: usize) {
-    world.get_resource_or_init::<NameIdPool>().0.fetch_max(n, Ordering::Relaxed);
-}
 
 fn viewer_userid(world: &World, info: SaveInfo) -> u64 {
     world
@@ -71,7 +47,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         ..Default::default()
     };
     if authed {
-        bp.users = pooled_name_ids(world, p.authorized.iter());
+        bp.users = crate::entity::msg_pool::pooled_name_ids(world, p.authorized.iter());
     }
     msg.building_privilege = Some(Box::new(bp));
 }
@@ -79,7 +55,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
 /// The protected-minutes cache as `Save`'s `GetOrUpdateProtectedMinutes` leaves it: recomputed
 /// when due for the cupboards about to send an update. Runs before the Network schedule sends.
 pub fn refresh_protected_minutes(world: &mut World) {
-    world.get_resource_or_init::<NameIdPool>();
+    world.get_resource_or_init::<crate::entity::msg_pool::MessagePools>();
     let now = world.resource::<SimTime>().seconds();
     let due: Vec<Entity> = crate::entity::net_cached::with_query::<(Entity, &Privilege), With<crate::entity::NetworkDirty>, _>(world, |q, w| {
         q.iter(w).filter(|(_, p)| now >= p.next_protected_calc).map(|(e, _)| e).collect()

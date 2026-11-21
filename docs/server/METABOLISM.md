@@ -29,7 +29,7 @@ PlayerInventory.cs (GetDropVelocity).
   interval more), so it runs at 8 Hz while each call adds 1/16 s: a metabolism tick every
   2.125 s of real time, of `delta` 1.0625. Corpus `UpdateMetabolism` cadence and values confirm it
   (2026-10-19 and both 2026-10-24 sessions). `update::update_metabolism` runs from the per-player
-  update (`entity::admission`, docs/server/SERVER.md § Per-player updates), at the player's own
+  update (`entity::admission`, docs/server/SERVER-NET.md § Per-player updates), at the player's own
   phase, after its queued snapshots and EnterGame (not on the update that enters the game).
 - **Replay pin** (`metabolism::pins`, `rsf.pins` `metabolism_ticks_by_user` from vanilla's
   `PlayerMetabolism.RunMetabolism` probes, tools/replay `probe_metabolism`): the tick counts
@@ -225,7 +225,7 @@ extra `position generic_world`). We have no rigid-body sim, so:
   after the spawn, then every ~0.095 s — ours the same; vanilla's keep going while a box world
   model tumbles, jitters awake or is woken by a pile shifting (8785: 1.9 s at rest; 8795 woke
   45 s later), ours stop six ticks after the sphere sleeps. The replay counts each fresh dropped
-  item's first position (`position generic_world`, docs/net/REPLAY.md § Diff).
+  item's first position (`position generic_world`, docs/net/replay/HOW-IT-WORKS.md § How it works (Diff)).
 - **Impacts** (`effects`): `PhysicsEffects.OnCollisionEnter` ported (enableDelay 0.1,
   minTimeBetweenEffects 0.25, minDistBetweenEffects 0.1, `|relativeVelocity| × 0.055 ×
   hardnessScale` > 0.02 as the argument; its lowMed/medHard thresholds only pick the client's
@@ -281,7 +281,7 @@ extra `position generic_world`). We have no rigid-body sim, so:
   `Item.GetDespawnDuration` — `server.itemdespawn_quick` 30 s for `quickDespawn` items (torches,
   maps), else min(max(despawnMultiplier, contents' sum), 24) × 300 s, the multiplier from
   `despawnRarity`/`rarity` (`truth::rarity`). A replay pins the timer to vanilla's observed
-  lifetime when that is longer (`stream_pins` `despawns`, docs/net/REPLAY.md): vanilla's Invoke
+  lifetime when that is longer (`stream_pins` `despawns`, docs/net/replay/HOW-IT-WORKS.md § How it works (Pins)): vanilla's Invoke
   clock falls behind wall time in hitches (2026-10-27 M5: a torch and two debris lived 32.0 s).
   Debris (`DebrisEntity.RemoveCorpse`, 30 s) is pinned the same way.
 - `DropAtRest` (`world_item::drop_at_rest`; only `Chicken.SpawnEgg` calls it): `SettleOnGround`

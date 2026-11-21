@@ -148,7 +148,7 @@ pub(super) fn decode(b64: &str) -> Result<ProtoEntity, String> {
 fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
     let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
     let users = records.iter().map(|r| r.autoturret.as_ref().map_or(0, |a| a.users.len()).max(r.building_privilege.as_ref().map_or(0, |b| b.users.len())));
-    crate::privilege::save::prime_name_id_pool(world, users.max().unwrap_or(0));
+    crate::entity::msg_pool::prime_name_ids(world, users.max().unwrap_or(0));
     // held before ServerInit, which may cache the rotation (a crane's, a ship's, the heli's)
     crate::persist::load::spawn_records(world, &records, &mut |world| {
         for n in v.pre.nodes.iter().filter(|n| n.save.is_some()) {

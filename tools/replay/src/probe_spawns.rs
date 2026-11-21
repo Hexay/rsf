@@ -2,7 +2,7 @@
 //! from its `probe.jsonl`: each top-level `GameManager.CreateEntity` (depth 0: called from the
 //! unprobed spawn handlers, not from a probed command or death) paired with the next
 //! `BaseEntity.InitEntityLinks` (its `Spawn`, the uid). They take uids in vanilla's sequence, so a
-//! window's later ids only line up when ours spawns them too (REPLAY.md § uid sequence).
+//! window's later ids only line up when ours spawns them too (docs/net/replay/HOW-IT-WORKS.md § How it works (uid sequence)).
 
 use std::collections::HashMap;
 

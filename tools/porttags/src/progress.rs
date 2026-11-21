@@ -1,6 +1,6 @@
 //! `porttags progress`: how much of what vanilla calls (the census) a branch's `/// port:` tags
 //! cover, step by step over its first-parent history, which merges moved it, and what is left per
-//! system (docs/net/REPLAY.md § Port progress).
+//! system (docs/net/replay/REGRESS.md § Port progress).
 
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -165,7 +165,7 @@ swinging trees, oil rig and harbor parts).
   ones in their own dynamic set (`add_trigger`; rsf-server `EntityTriggers`, placed and moved with
   the solids); `ColliderRef::Trigger`. Queries see them only with `QueryFilter::with_triggers()`,
   set per call site where vanilla's would hit them; today `SpawnDistribution.Sample` only (the
-  site audit: research/npc-handover.md § fix-npc27).
+  site audit: fix-npc27, git history of research/npc-handover-1.md).
 - **Prefab root scale.** A part's chain starts below the root (a placement's TRS is the root's),
   but `Instantiate` keeps the prefab root's `localScale`, so a spawned or restored entity's
   `lossyScale` starts there (cacti: 1.495), and `ResourceEntity/BushEntity.InitShared` multiplies

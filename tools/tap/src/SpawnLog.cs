@@ -15,7 +15,7 @@ namespace Rsf.Tap
     /// {"ev":"spawn","f","id","prefab","type","name","parent","pos","load"} per BaseNetworkable.Spawn
     /// (load = it came with its net id: a save record); {"ev":"kill","f","id","prefab"} per Kill;
     /// {"ev":"parent","f","id","parent"} per SetParent of a spawned entity.
-    /// `replay spawndiff` aligns it with ours' (docs/net/REPLAY.md § Spawn stream).
+    /// `replay spawndiff` aligns it with ours' (docs/net/replay/STREAMS.md § Spawn stream).
     /// </summary>
     internal static class SpawnLog
     {

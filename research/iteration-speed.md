@@ -219,7 +219,7 @@ wave:
 
 ## 2026-11-10 pass (hunt-13, the hunt-12/13 waves; branch speed-iter3)
 
-Re-run: `iteration-speed-gate-phases.py out/gate` (fixgate queue/hold from btrfs birth times),
+Re-run (these four scripts were removed 2026-11-21; restore from git history): `iteration-speed-gate-phases.py out/gate` (fixgate queue/hold from btrfs birth times),
 `iteration-speed-hunt-phases.py out/botfarm/hunt-N`, `iteration-speed-builds.py <session dir> <since>`,
 `iteration-speed-merges.py <session.jsonl> <since>`. From now on every locked.sh hold appends
 `name requested acquired released rc checkout cmd` to `out/.locks.log`.
@@ -240,7 +240,7 @@ Re-run: `iteration-speed-gate-phases.py out/gate` (fixgate queue/hold from btrfs
   samples at opt-level 1). No single hot spot left.
 
 Changes:
-- **Regress outcome cache** (REPLAY.md § Outcome cache). Proof, same tree, -j 3: cold 807.6 s (after
+- **Regress outcome cache** (docs/net/replay/REGRESS.md § Outcome cache). Proof, same tree, -j 3: cold 807.6 s (after
   1704 s on the gate lock), then `--cached-only` 2.2 s with no lock, 130/130 pass; all 130 outcomes
   identical to master's binary run (pid 1529842). fixgate tries `--cached-only` before the gate
   lock; its stamp ignores `cache/` and lock files.

@@ -1,7 +1,7 @@
 //! The watch spec, one line shared with the tap's `RSF_WATCH` (tools/tap/src/WatchTap.cs):
 //! `;`-separated `ids=1,2` · `prefab=rabbit,scarecrow` (short names) · `players` ·
 //! `frames=a-b` · `time=a-b` (`Time.time` s; either end may be empty) · `every=N` ·
-//! `statics=Type.Member…,…` · `fields=member.path,…`. Grammar: docs/net/REPLAY.md § Watch.
+//! `statics=Type.Member…,…` · `fields=member.path,…`. Grammar: docs/net/replay/STATEDIFF.md § Watch.
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Spec {

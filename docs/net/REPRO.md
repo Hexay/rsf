@@ -9,7 +9,7 @@ the same save / markers / slice / replay a botfarm scenario does (docs/net/BOTFA
 task repro:up -- [--probes data/probes.toml] [botfarm flags: --world --port --colliders …]   # background, ~minutes
 task repro:run -- data/repro/box-open.txt [--reset] [--duration 120] [--rally x,z]
 target/sim/botfarm repro status
-task repro:down                     # always, when done: the install is shared
+task repro:down                     # always, when done
 ```
 
 - `up` waits (30 min max) while any RustDedicated from the install runs, boots tap-run in its own
@@ -26,7 +26,7 @@ task repro:down                     # always, when done: the install is shared
   --script <file>` (joins, kit, rally teleport, the steps, leaves alive), `rsf.mark end-<n>`,
   `rsf.mark save-end-<n>` + `server.save` → `r<n>/window.end.sav`, slices, `replay … --from-mark
   start-<n> --to-mark end-<n> --save r<n>/window.sav --save-end r<n>/window.end.sav` (also
-  `replay/ours.end.sav`, `replay/idmap.json`: docs/net/REPLAY.md § World-state diff). Prints the
+  `replay/ours.end.sav`, `replay/idmap.json`: docs/net/replay/STATEDIFF.md § World-state diff). Prints the
   script steps with vanilla's toasts/errors and the window's rejected calls (coverage.jsonl), the
   replay's per-connection totals and top causes, and wall time per phase. Outputs:
   `out/botfarm/repro/r<n>/` (bots/, replay/, replay.log, tap/coverage slices; `n` continues past
@@ -43,13 +43,11 @@ task repro:down                     # always, when done: the install is shared
   `replay regress checkpoint` replays from one (docs/net/REPLAY.md § Checkpoints).
 - `down` writes tap-run's stop file (it stops the server and undeploys the mod).
 
-## Sharing one vanilla between agents
+## One vanilla per agent
 
-Wrap every `up`, `run` and `down` in `flock -o out/botfarm/repro.lock task repro:… -- …`.
-`-o` closes the lock fd before exec: without it the fd is inherited by tap-run, RustDedicated and
-VBCSCompiler, which outlive the command, so the lock stays held. `repro status` before `up`: reuse
-a running vanilla; `down` only when no other agent still needs it. An agent with its own install
-and port sets `BOTFARM_REPRO_RUN=<name>` (state in `out/botfarm/<name>/`, lock of its own).
+Each agent runs its own install clone and port (docs/net/FIX-AGENT-BRIEF.md § Vanilla access): `up --server-dir <clone>
+--port <p>` with `BOTFARM_REPRO_RUN=<name>` (state in `out/botfarm/<name>/`), every `up`/`run`/`down` under
+`tools/locked.sh vanilla task repro:… -- …`, never a raw `flock`.
 
 ## Scripts
 
@@ -90,15 +88,9 @@ switch ammo, reload, fire, `ballistagun.reload` / `cannon.adminfire`, dismount. 
 docs/server/VEHICLES.md § Siege guns); `--probes data/probes.auto.toml` arms every ported fn.
 `run`'s report.txt ends in `== triage`: each cause's first differing fn and an offline repro.
 
-## Timing (2026-11-03, staging 26139947, bigmap, warm)
+## Timing
 
-`up` 25 s once. Per `run`: reset 0.1–0.4 s, save 0.6, capture 1.7, replay 4–7 s, plus play:
-`box-open` 14 s total (0/18 actions differ); `template siege` 25–30 s when it fails fast, 128 s
-when the template walks its three relocation rounds (play 86 s, replay 40 s). `task repro:run`
-adds cargo's up-to-date check (~1 s; a rebuild of ours when it changed).
-2026-11-20 (own install clone, port 29760): `up` 45–69 s with the post-load wait (14–19 s of it)
-against 67 s with the old fixed 15 s; capture 0.3 s (`rsf.flush`) instead of 1.7 s, so `box-open`
-8.6–14.8 s (was 13.2–13.6 s), `animals` 115–118 s (was 124–128 s; replay variance dominates).
+`up` ≈1 min once; a `run` ≈10–120 s (play time dominates; `task repro:run` adds cargo's up-to-date check).
 
 ## Limits
 

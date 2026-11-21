@@ -1,4 +1,4 @@
-//! The port harness in the gate (research/port-harness-design.md § 6; docs/net/REPLAY.md §
+//! The port harness in the gate (research/port-harness-design.md § 6; docs/net/replay/REGRESS.md §
 //! Selective gate). Decision 1: `select --vectors` skips regress when every changed fn passes its
 //! vectors. Decision 2: `lint` fails a new rsf-server port fn vanilla calls (census) without
 //! vectors, unless a commit since the base carries `Vector-Skip: <Type.Method>: <why>`.

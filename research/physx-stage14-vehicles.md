@@ -120,7 +120,7 @@ Vanilla C# in vehicle physics, from a 2026-11-21 grep survey with the horse excl
 - Collision damage: ~350. car_damage.rs and heli_damage.rs already take an impulse.
 - Trains: no forces (rsf-vehicle train.rs is complete).
 - rsf-physx has no add_force or PxVehicle FFI yet, and its dynamic shapes are primitives only.
-Heli SAM sleep measured in S14e's scope: research/vehicles-handover.md § Open, vehicles57.
+Heli SAM sleep measured in S14e's scope: fix-vehicles57 (git history of research/vehicles-handover.md § Open).
 
 Risks:
 - **Unity's WheelCollider glue is closed source** (UnityEngine.PhysicsModule native). Its PxVehicle

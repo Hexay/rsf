@@ -4,7 +4,7 @@ The user's game client was build 25902425 at M1 (network protocol 2634, the same
 25675327; the only schema difference is LivestockAnimal field 30, which M1 never sends). Since
 2026-10-24 it is 26140533 (protocol 2635, changeset 168909 = staging 26139947): run the server on
 its defaults with the `out/m2-26139947` world. rsf-server's default `steam` auth validates the
-client's ticket like vanilla (Steam running on this machine; docs/server/SERVER.md § Connection
+client's ticket like vanilla (Steam running on this machine; docs/server/SERVER-NET.md § Connection
 lifecycle). `+rsf.auth dev` trusts the SteamID instead: keep that on loopback.
 
 ## 1. Start our server

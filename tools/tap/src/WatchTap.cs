@@ -12,7 +12,7 @@ namespace Rsf.Tap
     /// <summary>
     /// RSF_WATCH=&lt;spec&gt; (grammar: crates/rsf-server/src/watch/spec.rs): each chosen frame, at
     /// ServerMgr.Update's end, the chosen entities' Save(forDisk) proto plus field paths, and the
-    /// statics, into watch.jsonl. Records and differ: docs/net/REPLAY.md § Watch.
+    /// statics, into watch.jsonl. Records and differ: docs/net/replay/STATEDIFF.md § Watch.
     /// </summary>
     internal static class WatchTap
     {

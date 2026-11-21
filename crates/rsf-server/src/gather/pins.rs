@@ -1,5 +1,5 @@
 //! `rsf.pins <file>`: what a recording's server rolled with `UnityEngine.Random`, for a replay
-//! (docs/net/REPLAY.md § Pins, which lists every section). `spots`: ore hotspots and tree X markers
+//! (docs/net/replay/HOW-IT-WORKS.md § How it works (Pins), which lists every section). `spots`: ore hotspots and tree X markers
 //! per owner in spawn order; `world`/`gone`: its population's entities (`populate::pinned`);
 //! `gives`/`consumes`: its `note.inv` per action, deciding the coin flips (`ActionGives`);
 //! `stream_pins`, `animal::pins`, `combat::pins` and `draws` (`crate::rand`) the rest. A bare

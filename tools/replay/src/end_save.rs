@@ -1,6 +1,6 @@
 //! `--save-end <vanilla's end .sav>`: ours' world written as a `.sav` (`persist::write`, the
 //! `+rsf.persist` writer) at the moment vanilla saved at the window's end, for the world-state
-//! diff. See docs/net/REPLAY.md § World-state diff.
+//! diff. See docs/net/replay/STATEDIFF.md § World-state diff.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;

@@ -2,7 +2,7 @@
 //! `data/surface/<build>/surface.json` (`rsre surface`): the conditionals the generated
 //! `OnRpcMessage` tests before the call, the handler's reads, and whether it is async. Ported
 //! families resolve through [`resolve`]; an unported handler still gets its conditionals and its
-//! reads ([`dispatch::unported`]). docs/server/SERVER.md § Client→server RPCs.
+//! reads ([`dispatch::unported`]). docs/server/SERVER-NET.md § Client→server RPCs.
 
 pub mod dispatch;
 pub mod guards;

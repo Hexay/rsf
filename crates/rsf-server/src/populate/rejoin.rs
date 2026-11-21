@@ -1,7 +1,7 @@
 //! A replayed window's player already in game when it opens rejoins from vanilla's live save
 //! while the pins' clock is held (`hold_clock`). Vanilla's never left, so the join's own side
 //! effects must not run: EnterGame's team update, and the deploy cooldown of the active item the
-//! loaded sleeper re-holds on its first tick (docs/net/REPLAY.md § Checkpoints).
+//! loaded sleeper re-holds on its first tick (docs/net/replay/CHECKPOINTS.md § Checkpoints).
 
 use bevy_ecs::prelude::*;
 
