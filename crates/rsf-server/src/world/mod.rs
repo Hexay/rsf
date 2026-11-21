@@ -11,7 +11,12 @@ pub mod safe_zone_trigger;
 pub mod safe_zones;
 pub mod sav;
 pub mod spawn;
+pub mod terrain_meta_maps;
 pub mod terrain_meta_port;
+pub mod water_system_port;
+pub mod weather_convars;
+pub mod weather_convars_fog;
+pub mod world_port;
 
 use bevy_ecs::prelude::Resource;
 use rsf_proto::generated::protobuf::{PathData, PrefabData};
