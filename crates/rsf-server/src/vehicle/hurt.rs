@@ -38,6 +38,8 @@ struct TriggerState {
 #[derive(Resource, Debug, Default)]
 struct PhysicsStep {
     next: Option<f32>,
+    /// The fixed time (sim) of the step this frame ran.
+    at: f32,
     stepped: bool,
     ticking: Vec<Entity>,
 }
@@ -47,15 +49,25 @@ struct PhysicsStep {
 /// vanilla's ticks (batch-3).
 fn physics_step_due(world: &mut World) -> bool {
     let now = world.resource::<SimTime>().seconds();
+    let due = world.get_resource::<PhysicsStep>().and_then(|s| s.next);
     if let Some(mut s) = world.get_resource_mut::<PhysicsStep>()
-        && s.next.is_some_and(|n| n > now)
+        && due.is_some_and(|n| n > now)
     {
         s.stepped = false;
         return false;
     }
     let next = crate::weapons::body_pins::next_fixed_step(world);
-    world.insert_resource(PhysicsStep { next: Some(next), stepped: true, ticking: Vec::new() });
+    world.insert_resource(PhysicsStep { next: Some(next), at: due.unwrap_or(now), stepped: true, ticking: Vec::new() });
     true
+}
+
+/// The pins' clock at this frame's physics step: its fixed time, not the frame's. Vanilla stamps
+/// a step's trigger callbacks at the step; a frame whose `Time.time` catches up after a hitch runs
+/// a fixed step due up to a frame earlier (hurt2-helikill-s1: 40 ms). Else the frame's clock.
+pub(crate) fn step_clock(world: &World) -> Option<f64> {
+    let clock = crate::populate::pinned::clock(world)?;
+    let Some(s) = world.get_resource::<PhysicsStep>().filter(|s| s.stepped) else { return Some(clock) };
+    Some(clock - f64::from(world.resource::<SimTime>().seconds() - s.at))
 }
 
 /// Whether this frame's `hurt::frame` stepped physics, for later trigger work in the frame.
@@ -74,7 +86,7 @@ pub fn frame(world: &mut World) {
     if !physics_step_due(world) {
         return;
     }
-    let pinned_now = crate::populate::pinned::clock(world);
+    let pinned_now = step_clock(world);
     let reentered = pinned_now.map_or(Vec::new(), |c| super::hurt_pins::npc_enters(world, c));
     let npc_may_enter = pinned_now.is_none_or(|c| super::hurt_pins::npc_may_enter(world, c));
     for (_, host) in hosts(world) {
