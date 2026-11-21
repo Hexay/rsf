@@ -38,6 +38,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::vehicle::balloon_ground::UPDATE => crate::vehicle::balloon_ground::update_is_grounded(world, e),
         "MetalDetectorSource.SpawnSources" => crate::metal_detector_source::spawn_sources(world, e),
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
+        super::invoke_lockstep::IDLE_DESTROY => super::world_item::idle_destroy(world, e),
         super::invoke_lockstep::UPDATE_NETWORK_STAGE => crate::gather::stage::update_network_stage(world, e),
         super::invoke_lockstep::UPDATED_VISIBLE_HOLSTERED => super::holster::updated_visible_holstered_items(world, e),
         super::invoke_lockstep::SEND_SYNC_VARS => super::sync_vars::send_queue(world, e),

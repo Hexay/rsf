@@ -7,7 +7,7 @@ use bevy_ecs::prelude::*;
 use super::Spawner;
 use super::pin_spawn::{placeable, spawn};
 use crate::entity::player::{Player, flags};
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use crate::entity::{NetId, NetIds, NetIndex, Transform, kill};
 use crate::gather::pins::{SpawnPins, WorldPin};
 use crate::sim::SimTime;
@@ -102,7 +102,7 @@ fn arm_saved_despawns(world: &mut World) {
         } else {
             Invoke::Kill
         };
-        schedule(world, e, kind, p.at as f32);
+        crate::entity::invoke_lockstep::invoke(world, e, kind, p.at as f32);
     }
     crate::building::block::arm_window_closes(world);
 }
