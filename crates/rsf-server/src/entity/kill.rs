@@ -45,6 +45,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     crate::io::spawn::on_kill(world, e);
     crate::autoturret::on_kill(world, e);
     crate::deployable::sam::on_kill(world, e);
+    crate::deployable::turrets::on_kill(world, e);
     crate::deployable::elevator::on_kill(world, e);
     crate::vehicle::balloon_equip::on_kill(world, e);
     for child in super::held::children_of(world, id) {

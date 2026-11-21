@@ -63,6 +63,7 @@ pub struct BaseFields {
     pub use_cast_noclip_checks: bool,
     pub firework: Option<super::firework::FireworkFields>,
     pub landmine: Option<super::landmine::LandmineFields>,
+    pub gun_trap: Option<super::turret::GunTrapFields>,
     pub mailbox: Option<super::mailbox::MailboxFields>,
     pub excavator_arm: Option<super::excavator::ExcavatorArmFields>,
     /// `DieselEngine.runningTimePerFuelUnit`.
@@ -232,6 +233,7 @@ impl BaseFields {
             use_cast_noclip_checks: b(v, "useCastNoClipChecks", false),
             firework: super::firework::parse(v, chain),
             landmine: super::landmine::parse(v, chain),
+            gun_trap: super::turret::parse_gun_trap(v, chain),
             mailbox: super::mailbox::parse(v, chain),
             excavator_arm: super::excavator::parse_arm(v, chain),
             diesel_engine: super::excavator::parse_engine(v, chain),
