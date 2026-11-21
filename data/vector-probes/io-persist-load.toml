@@ -1,0 +1,23 @@
+# rsf-io PostServerLoad overrides that run on a disk load only (EXACT-PASS.md § Electricity blockers).
+# Captured with server/io-persist.toml in one run of data/scenarios/io-persist-load.txt (see there);
+# keys as electricity.toml's IOEntity.UpdateFromInput. PROBES.md § Vectors.
+
+[[probe]]
+fn = "PressButton.PostServerLoad"
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "entityRef.uid"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned", "IOEntity.frameBudgetElectricHighPriorityMs", "IOEntity.frameBudgetElectricLowPriorityMs", "IOEntity.frameBudgetFluidMs", "IOEntity.frameBudgetKineticMs", "IOEntity.frameBudgetGenericMs", "IOEntity.frameBudgetIndustrialMs"]
+clock = true
+rng = true
+invokes = true
+cap = 40
+
+[[probe]]
+fn = "TimerSwitch.PostServerLoad"
+like = "PressButton.PostServerLoad"
+cap = 40
+
+[[probe]]
+fn = "TimerSwitch.SwitchPressed"
+like = "PressButton.PostServerLoad"
+cap = 40

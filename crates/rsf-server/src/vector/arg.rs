@@ -118,6 +118,27 @@ impl FromProbe for Option<Entity> {
     }
 }
 
+/// A Save's `msg`: `this`'s recorded disk save. Only the bench's own save after the call is
+/// compared (`scope::observe`), so the msg output is discarded. A Load's record is vanilla's post
+/// state, which pre's save isn't: it still skips.
+impl FromProbe for rsf_proto::generated::protobuf::Entity {
+    fn from_probe(cx: &mut Cx, name: &str) -> Result<Self, String> {
+        if name != "msg" {
+            return Err(format!("signature: {name}"));
+        }
+        let this = cx.v.pre.nodes.iter().find(|n| n.id.is_some() && n.id == cx.v.ent).ok_or_else(|| format!("arg {name}: no this node"))?;
+        super::scope::decode(this.save.as_deref().ok_or_else(|| format!("arg {name}: this has no save"))?)
+    }
+}
+
+/// A Save's `info`: vectors don't record it; the tap's recorded saves are disk saves.
+impl FromProbe for crate::entity::save::SaveInfo {
+    fn from_probe(cx: &mut Cx, _: &str) -> Result<Self, String> {
+        let clock = cx.world.resource::<crate::sim::SimTime>();
+        Ok(Self::disk(clock.seconds(), clock.frame))
+    }
+}
+
 impl FromValue for f32 {
     fn from_value(v: &Value) -> Option<Self> {
         f32_of(v).or_else(|| v.as_f64().map(|f| f as f32))

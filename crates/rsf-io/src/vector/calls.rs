@@ -278,6 +278,17 @@ table! {
     "BiofuelGenerator.GetPassthroughAmount" => |io, t, a| crate::biofuel::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "BiofuelGenerator.DesiredPower" => |io, t, a| crate::biofuel::desired_power(io, t?, int(a, "inputIndex")?);
     "BiofuelGenerator.PostServerLoad" => |io, t, a| crate::biofuel_items::post_server_load(io, t?);
+    // the base's IOEntity.PostServerLoad (`Init`) first, as rsf-server's io/life.rs
+    "PressButton.PostServerLoad" => |io, t, a| {
+        let t = t?;
+        conn::init(io, t);
+        crate::life::press_post_server_load(io, t)
+    };
+    "TimerSwitch.PostServerLoad" => |io, t, a| {
+        let t = t?;
+        conn::init(io, t);
+        crate::life::timer_post_server_load(io, t)
+    };
     "BiofuelGenerator.OnItemAddedOrRemoved" => |io, t, a| super::biofuel::on_item_added_or_removed(io, t?, a, boolean(a, "added")?)?;
     "BiofuelGenerator.OnFoodAdded" => |io, t, a| {
         let t = t?;

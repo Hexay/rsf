@@ -1,0 +1,5 @@
+# Boots io-persist.txt's det-end.sav (SAVE= it as proceduralmap.1000.12345.289.sav beside a copy of the
+# m2 .map): PressButton/TimerSwitch PostServerLoad (rsf-io: data/vectors/io-persist-load), then the
+# disk Saves (data/vectors/server/io-persist-load). FRAMES=64. Probes: io-persist-load.toml + server/io-persist.toml.
+1 env.time 12
+1 ai.think false

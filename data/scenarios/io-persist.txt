@@ -1,0 +1,34 @@
+# Disk-save state for the IO Save/PostServerLoad overrides no regress entry reaches (EXACT-PASS.md §
+# Electricity blockers). Small map (out/m2-26139947), FRAMES=auto. Probes: data/vector-probes/server/io-persist.toml
+# (Saves, into data/vectors/server/io-persist); its det-end.sav is io-persist-load.txt's SAVE.
+# bat: charging + rustWattSeconds; t1 mid-run, t0 On with timePassed 0; b1 pressed at the save;
+# sp watered (currentFuelType), sp0 dry; ad on a box (sorting off).
+1 env.time 12
+1 ai.think false
+32 rsf.spawn g1 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 66
+32 rsf.spawn g2 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -48 66
+32 rsf.spawn g3 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -46 66
+32 rsf.spawn bat assets/prefabs/deployable/playerioents/batteries/smallrechargablebattery.deployed.prefab -50 69
+32 rsf.spawn t1 assets/prefabs/deployable/playerioents/timers/timer.prefab -48 69
+32 rsf.spawn t0 assets/prefabs/deployable/playerioents/timers/timer.prefab -44 69
+32 rsf.spawn b1 assets/prefabs/deployable/playerioents/button/button.prefab -46 69
+32 rsf.spawn b0 assets/prefabs/deployable/playerioents/button/button.prefab -42 69
+32 rsf.spawn wm assets/prefabs/deployable/windmill/electric.windmill.small.prefab -38 66
+32 rsf.spawn ww "assets/prefabs/deployable/water wheel/electric.waterwheel.prefab" -32 66
+32 rsf.spawn wc "assets/prefabs/deployable/water catcher/water_catcher_small.prefab" -26 66
+32 rsf.spawn sp assets/prefabs/deployable/playerioents/sprinkler/electric.sprinkler.deployed.prefab -26 70
+32 rsf.spawn sp0 assets/prefabs/deployable/playerioents/sprinkler/electric.sprinkler.deployed.prefab -22 70
+32 rsf.spawn box "assets/prefabs/deployable/large wood storage/box.wooden.large.prefab" -18 66
+33 rsf.plant ad box assets/prefabs/deployable/playerioents/industrialadaptors/storageadaptor.deployed.prefab 0 0.6 0.4
+40 rsf.wire g1 0 bat 0
+40 rsf.wire g2 0 t1 0
+40 rsf.wire g3 0 b1 0
+40 rsf.wire wc 0 sp 0
+41 rsf.set bat rustWattSeconds 500
+64 rsf.give wc water 2000
+100 rsf.call t0 SetFlagLocal On true
+150 rsf.call t1 SwitchPressed
+150 rsf.call b1 Press
+# a field set bypasses SendNetworkUpdate: drop the disk save cache (BaseNetworkable._SaveCache)
+151 rsf.call bat InvalidateNetworkCache
+151 rsf.call t0 InvalidateNetworkCache
