@@ -65,6 +65,21 @@ fn zones() {
 }
 
 #[test]
+fn hurt_stagger_and_side() {
+    use rsf_ai::fsm::states::anim::PlayAnimation;
+    use rsf_ai::fsm::states::react::{Hit, Hurt};
+    let mut h = Hurt::new(PlayAnimation::default());
+    h.strong_hit_l = Some("L".into());
+    h.strong_hit_r = Some("R".into());
+    let hit = Hit { attack_normal: [1.0, 0.0, 0.0], damage_total: 20.0, has_heat: false, initiator: None };
+    assert!(h.should_stagger(60.0, 100.0, &hit));
+    assert!(!h.should_stagger(80.0, 100.0, &hit));
+    assert!(!h.should_stagger(40.0, 100.0, &hit));
+    assert_eq!(h.pick_strong_hit(&hit, [1.0, 0.0, 0.0]).as_deref(), Some("L"));
+    assert_eq!(h.pick_strong_hit(&hit, [-1.0, 0.0, 0.0]).as_deref(), Some("R"));
+}
+
+#[test]
 fn names() {
     assert_eq!(default_state_name("State_MoveToTarget"), "MoveToTarget");
     assert_eq!(trans_name(true, "Trans_HasTarget"), "!HasTarget");

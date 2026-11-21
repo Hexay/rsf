@@ -2,7 +2,9 @@
 //! `Host::enter/update/exit` dispatches to them.
 
 pub mod anim;
+pub mod attack;
 pub mod circle;
+pub mod react;
 
 use crate::agent::Gait;
 use crate::math::V3;
