@@ -127,6 +127,7 @@ fn give_item(world: &mut World, npc: Entity, c: usize, it: &LoadItem) {
     // OnParentChanged: a playerOnlyEntity item (MedicalTool) creates its held entity here
     if given {
         crate::entity::held_parent::on_given_to_player(world, npc, uid);
+        crate::entity::holster::on_given_before_watch(world, npc, itemid);
     }
 }
 
