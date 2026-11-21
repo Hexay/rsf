@@ -77,7 +77,7 @@ pub fn spawn(world: &mut World, args: &str) -> String {
     crate::children::spawn_for(world, e);
     let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
     let name = world.resource::<Prefabs>().get(prefab).map_or_else(String::new, |p| to_string(&p.path, id, p.is("WorldItem")));
-    format!("spawned {name} at ({:.2}, {:.2}, {:.2})", pos[0], pos[1], pos[2])
+    format!("spawned {name} at {}", rsf_vectors::cs_format::vector3(pos))
 }
 
 /// port: BaseEntity.ToString — `short[id]`; a `WorldItem` adds its GameObject name (the

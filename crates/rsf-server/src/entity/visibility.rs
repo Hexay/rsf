@@ -15,6 +15,15 @@ pub const LIMBO_GROUP: u32 = 1;
 pub const MAIN_ISLAND_GROUP: u32 = 2;
 /// `BaseNetworkable.DeepSeaGroup`.
 pub const DEEP_SEA_GROUP: u32 = 3;
+/// `GetGlobalNetworkGroup(globalNetworkBehavior)`'s group id, by the behavior's name (truth decode).
+pub fn global_network_group(behavior: &str) -> u32 {
+    match behavior {
+        "MainIsland" => MAIN_ISLAND_GROUP,
+        "DeepSea" => DEEP_SEA_GROUP,
+        _ => GLOBAL_GROUP,
+    }
+}
+
 /// `RoomGroupIdStart`: ids at or above it are room groups (none in M1).
 const ROOM_GROUP_START: u32 = 4_288_413_696;
 const LAYERS: usize = 15;

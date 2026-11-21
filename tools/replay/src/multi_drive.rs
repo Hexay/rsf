@@ -141,8 +141,10 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
             } else if s.next < s.queue.len() {
                 s.due().map(|d| (i, false, d))
             } else {
-                // Its stamp is vanilla's last send to it, inside the frame that disconnected it.
-                let in_frame = |d: f64| rsf_server::clocks::grid::floor(ls.sim.world(), secs(d) + LATENCY).map_or(d, |g| (g - LATENCY).as_secs_f64());
+                // Unframed, its stamp is vanilla's last send to it, inside the frame that disconnected it.
+                let w = ls.sim.world();
+                let frame = s.m.leave_frame.and_then(|tt| rsf_server::clocks::grid::at_time(w, tt));
+                let in_frame = |d: f64| frame.or_else(|| rsf_server::clocks::grid::floor(w, secs(d) + LATENCY)).map_or(d, |g| (g - LATENCY).as_secs_f64());
                 s.m.leaves.and_then(|t| s.c.due(t, Anchor::FinishLoading, &s.m.life)).map(|d| (i, false, in_frame(d)))
             };
             let first = |d: &(usize, bool, f64), e: (usize, bool, f64)| d.2 < e.2 || (d.2 == e.2 && !d.1 && !e.1 && s.arrival() < seats[e.0].arrival());

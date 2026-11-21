@@ -84,15 +84,34 @@ pub fn server_init(world: &mut World, e: Entity) {
     if ctx::is(world, e, "DeepSeaFloatingCity") {
         floating_city_server_init(world, e);
     } else if ctx::is(world, e, "DeepSeaIsland") {
-        try_add(world, ISLANDS, e);
+        island_server_init(world, e);
     }
 }
 
-#[crate::probe::hit]
-/// port: DeepSeaFloatingCity.ServerInit — `ServerFloatingCities.Add`. TODO: map marker, baked
+#[crate::probe::hit(vector = city_server_init_vector)]
+/// port: DeepSeaFloatingCity.ServerInit — `ServerFloatingCities.Add`, its map marker. TODO: baked
 /// shore vectors.
 fn floating_city_server_init(world: &mut World, e: Entity) {
     try_add(world, FLOATING_CITIES, e);
+    crate::deep_sea_markers::spawn_map_marker(world, e);
+}
+
+#[crate::probe::hit]
+/// port: DeepSeaIsland.ServerInit — `ServerIslands.Add`, its map marker (spawn groups:
+/// `deep_sea_spawners::server_init`). TODO: baked shore vectors.
+fn island_server_init(world: &mut World, e: Entity) {
+    try_add(world, ISLANDS, e);
+    crate::deep_sea_markers::spawn_map_marker(world, e);
+}
+
+/// `DeepSeaFloatingCity.ServerInit` over the bench's mid-ServerInit save: the base chain's
+/// `couldSaveOriginally = enableSaving` (`lifecycle::server_init`) first.
+pub fn city_server_init_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
+    use crate::vector::FromProbe;
+    let e = Entity::from_probe(&mut crate::vector::Cx::new(world, v), "this")?;
+    crate::persist::save_list::note_could_save(world, e);
+    floating_city_server_init(world, e);
+    Ok(None)
 }
 
 /// `Mathf.RoundToInt(TerrainMeta.LootAxisAngle / 90f) + 1`: the angle is `World.Seed`'s first

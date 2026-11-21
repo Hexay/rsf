@@ -140,7 +140,7 @@ pub fn on_held_changed(world: &mut World, w: Entity) {
         invoke_lockstep::cancel(world, w, Invoke::SpinConditionLoss);
         invoke_lockstep::cancel(world, w, Invoke::SetFullySpun);
     } else {
-        invoke_lockstep::invoke_repeating(world, w, Invoke::SpinConditionLoss, 0.0);
+        invoke_lockstep::invoke_repeating(world, w, Invoke::SpinConditionLoss, 0.0, 1.0);
     }
 }
 

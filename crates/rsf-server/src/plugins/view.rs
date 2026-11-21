@@ -163,7 +163,7 @@ impl WorldView for View<'_> {
     }
 
     fn convar(&mut self, name: &str, set: Option<&str>) -> Option<String> {
-        crate::conn::convars::get_or_set(self.0, name, set)
+        crate::conn::convars::shown(self.0, name, set)
     }
 
     fn weather(&mut self) -> Option<rsf_plugins::WeatherInfo> {

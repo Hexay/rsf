@@ -24,8 +24,8 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 69
-max_unmapped = 9
+max_differ = 66
+max_unmapped = 7
 max_kicked = 5
 max_unequal_probes = 0
 absent = [
@@ -466,6 +466,8 @@ absent = [
     "rpc rpc_wantsmount missing effect lock.code.unlock @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
     "ConsoleCommand extra destroy bear @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack extra spawn codelockedhackablecrate_ghostship @ player: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -473,7 +475,6 @@ causes = [
     "ConsoleCommand extra effect decal_stab_flesh_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_StartClimb: not mounted",
-    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra voice 0 @ -: -",
     "ConsoleCommand missing console echo @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — PedalTrike.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
@@ -504,7 +505,6 @@ causes = [
     "rpc moveitem missing destroy @ -: MoveItem: no container #",
     "rpc moveitem missing rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc onfeedbackreport extra destroy player @ -: -",
-    "rpc playerattack extra spawn codelockedhackablecrate_ghostship @ player: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_keepalive extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_openloot missing destroy @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqforceswapseat missing update @ player: RPC #: IsActiveItem failed",

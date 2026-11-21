@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "da5844249ae3763c4cd2ae9aa19c0bc38767c20f6095398cec0ae7a5814dd699"
 
 [expect]
-max_differ = 36
+max_differ = 35
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 244
+max_state_diffs = 241
 absent = [
     "ConsoleCommand extra destroy jackhammer.entity @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -67,6 +67,7 @@ absent = [
     "rpc stopfiring missing update @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
     "rpc server_changewallpapertoolskin extra rpc client_changeskin @ wallpaper.tool.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
     "rpc throwcontents extra rpc updateditemcontainer @ watergun.entity: -",
+    "rpc updatespectatepositionfromdebugcamera extra spawn mortarpattern @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -101,6 +102,5 @@ causes = [
     "rpc sv_requestfile extra destroy mobileinventory.entity @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
     "rpc sv_requestfile extra rpc client_changeskin @ vineswingmountable: -",
     "rpc sv_requestfile missing spawn item_drop @ simplechicken.entity: -",
-    "rpc updatespectatepositionfromdebugcamera extra spawn mortarpattern @ -: -",
 ]
 accepted = ["differ 36>35: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …5186 #84 41.757s rpc throwcontents | missing: -  extra: rpc updateditemcontainer(own); missing: rpc updateitem(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 36>35"]

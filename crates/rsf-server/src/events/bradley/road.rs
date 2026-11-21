@@ -104,7 +104,7 @@ pub fn run_road_bradleys(world: &mut World) {
             let at = road.points[crate::rand::range_int(world, "RoadBradleys.RunEvent", 0, road.points.len() as i32) as usize];
             match spawn_road_driving_bradley(world, at, Quat::IDENTITY) {
                 Some(e) => spawned.0.push(e),
-                None => tracing::info!("Failed to spawn bradley at: {at:?}"),
+                None => tracing::info!("Failed to spawn bradley at: {}", rsf_vectors::cs_format::vector3([at.x, at.y, at.z])),
             }
         }
     }

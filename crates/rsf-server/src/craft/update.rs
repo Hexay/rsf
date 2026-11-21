@@ -38,9 +38,9 @@ pub fn blueprint_time(world: &World, bp: &Blueprint) -> f32 {
     world.resource::<ItemDefinitions>().get(bp.itemid).map_or(bp.time, |d| bp.craft_time(d))
 }
 
-/// `object.ToString()` of a float as `ConsoleSystem.BuildCommand` writes it: shortest round-trip.
+/// `object.ToString()` of a float as `ConsoleSystem.BuildCommand` writes it.
 pub fn float_arg(v: f32) -> String {
-    format!("{v}")
+    rsf_vectors::cs_format::single(v)
 }
 
 /// port: ItemCrafter.ServerUpdate — a cancelled head is dropped with `note.craft_done uid 0`;

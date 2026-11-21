@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "c31265616352bfa5ae9d7c8a4648197ac3224931ded988f6e7e13de2b6f39cb8"
 
 [expect]
-max_differ = 62
+max_differ = 60
 max_unmapped = 4
 max_kicked = 4
 max_unequal_probes = 2
-max_state_diffs = 331
+max_state_diffs = 330
 absent = [
     "rpc requestrespawninformation extra spawn mortarpattern @ -: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
@@ -39,6 +39,8 @@ absent = [
     "ConsoleCommand extra rpc client_clearteam @ -: -",
     "ConsoleCommand missing rpc client_clearteam @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn mortarpattern @ -: -",
+    "rpc moveitem extra spawn mortarpattern @ -: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -73,7 +75,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn american_beech_e @ -: -",
     "ConsoleCommand missing spawn boar @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn mortarpattern @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -84,7 +85,6 @@ causes = [
     'rpc doplace missing rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     "rpc issuepetcommand extra rpc updateditemcontainer @ -: -",
     "rpc issuepetcommandraycast missing effect damage @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc moveitem extra spawn mortarpattern @ -: MoveItem: no item #",
     "rpc onprojectilericochet missing effect damage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc requestanimalstats extra update @ calfmale: -",
     "rpc rpc_lead extra update @ calfmale: -",

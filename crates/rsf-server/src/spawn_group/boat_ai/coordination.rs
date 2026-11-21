@@ -22,6 +22,16 @@ fn co(world: &mut World) -> Mut<'_, Coordination> {
     world.get_resource_or_insert_with(|| Coordination { next_group: 1, ..Default::default() })
 }
 
+/// port: BoatAICoordination.WipeCoordination — the deep sea's close: no boats, claims or
+/// groups; group ids restart at 1.
+#[crate::probe::hit]
+pub fn wipe_coordination(world: &mut World) {
+    // absent = never used: `co` creates it wiped (no new resource here: query order)
+    if let Some(mut c) = world.get_resource_mut::<Coordination>() {
+        *c = Coordination { next_group: 1, ..Default::default() };
+    }
+}
+
 /// port: BoatAICoordination.GetNextGroupId
 #[crate::probe::hit]
 pub fn next_group(world: &mut World) -> i32 {
@@ -56,16 +66,17 @@ pub fn add_to_group(world: &mut World, boat: Entity, b: &mut Brain, group: i32) 
         g.push(boat);
     }
     b.group = group;
+    super::load::set_group(world, b.ai, group);
 }
 
 /// port: BoatAICoordination.RemoveFromGroup
 #[crate::probe::hit]
 pub fn remove_from_group(world: &mut World, boat: Entity, b: &mut Brain) {
     let mut c = co(world);
-    if let Some(g) = c.groups.get_mut(&b.group).filter(|g| g.contains(&boat)) {
-        g.retain(|&x| x != boat);
-        b.group = -1;
-    }
+    let Some(g) = c.groups.get_mut(&b.group).filter(|g| g.contains(&boat)) else { return };
+    g.retain(|&x| x != boat);
+    b.group = -1;
+    super::load::set_group(world, b.ai, -1);
 }
 
 pub fn group_members(world: &mut World, group: i32) -> Vec<Entity> {

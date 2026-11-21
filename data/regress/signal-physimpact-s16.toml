@@ -25,11 +25,11 @@ frame_grid = true
 "window.sav" = "bf3b577e576a2a292f699199567f6315259e1cc3ebd9b5b7ed2a21d43abfe5bf"
 
 [expect]
-max_differ = 31
+max_differ = 26
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 42
+max_state_diffs = 38
 absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -59,16 +59,17 @@ absent = [
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc server_cancelinvite missing rpc updateditemcontainer @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dodemolish extra destroy butcherknife.entity @ gearbox: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: -",
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: Candle.SetWantsOn: IsVisible(#.#)",
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: RPC #: IsActiveItem failed",
+    "rpc sv_requestfile extra spawn codelockedhackablecrate_ghostship @ largecandleset: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: -",
-    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: Candle.SetWantsOn: IsVisible(#.#)",
-    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -84,6 +85,5 @@ causes = [
     "rpc serversetfireworkdesign missing update @ mortarpattern: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc setshellfuselength missing update @ mortarpattern: -",
     "rpc sv_requestfile extra rpc updateditemcontainer @ building_planner.entity: -",
-    "rpc sv_requestfile extra spawn codelockedhackablecrate_ghostship @ largecandleset: -",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]

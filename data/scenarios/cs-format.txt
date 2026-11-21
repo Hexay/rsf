@@ -1,0 +1,15 @@
+# Mono number → text in console replies (rsf_vectors::cs_format; research/io-handover.md § io13
+# fix-io37): a float convar's G7 (fixed, both E forms, a 7-digit round), svspawn's Vector3 F2 at
+# midpoints, deepsea.settimetowipe's G7. The replies are server.log's `[rsf-tap] scenario` rows.
+# Small map (out/m2-26139947); FRAMES=120.
+1 env.time 12
+1 ai.think false
+10 ai.debugmovespacing 1019.52783
+11 ai.debugmovespacing 0.00001
+12 ai.debugmovespacing 12345678
+13 ai.debugmovespacing 1.005
+14 ai.debugmovespacing 0.1
+15 ai.debugmovespacing 2
+20 entity.spawn woodbox_deployed "1.005,2.675,-0.004" "0,0,1"
+21 entity.spawn woodbox_deployed "9.995,-12.505,300.125" "0,0,1"
+30 deepsea.settimetowipe 12.3456789

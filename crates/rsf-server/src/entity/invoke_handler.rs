@@ -130,6 +130,7 @@ impl InvokeHandler {
     /// port: InvokeHandlerBase.ApplyRemoves
     pub(super) fn apply_removes(&mut self) {
         for a in std::mem::take(&mut self.del.vals) {
+            tracing::trace!(target: "rsf_server::invoke", "invoke remove {} {}", a.key.method, a.id);
             self.remove(a.key);
         }
         self.del.clear();

@@ -32,8 +32,10 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::KillMessage => Some(kill::KILL_MESSAGE),
         Invoke::RemoveCorpse => Some(REMOVE_CORPSE),
         Invoke::DropRemoveMe => Some(DROP_REMOVE_ME),
+        Invoke::Event(t) => crate::events::lockstep::method(t),
         Invoke::StopBonusGame => Some(STOP_BONUS_GAME),
         Invoke::RespawnBonus => Some(RESPAWN_BONUS),
+        Invoke::Deployable(t) => t.method(),
         Invoke::SetFullySpun => Some(crate::autoturret::spin::SET_FULLY_SPUN),
         Invoke::StopMainTrigger => Some(crate::autoturret::spin::STOP_MAIN_TRIGGER),
         Invoke::SpinConditionLoss => Some(crate::autoturret::spin::UPDATE_CONDITION_LOSS),
@@ -41,9 +43,10 @@ fn method(kind: Invoke) -> Option<&'static str> {
     }
 }
 
-/// The repeat of a handled `InvokeRepeating` kind (ours' clock reschedules it itself); -1 for a one-shot.
+/// `InvokeRepeating`'s period for a repeating handled kind, else -1 (ours' clock re-arms those).
 fn repeat(kind: Invoke) -> f32 {
     match kind {
+        Invoke::Event(t) => crate::events::lockstep::repeat(t),
         Invoke::SpinConditionLoss => 1.0,
         _ => -1.0,
     }
@@ -58,7 +61,8 @@ pub mod kill {
     pub const TREE: &str = "TreeEntity.DelayedKill";
     pub const WATER_BALL: &str = "WaterBall.Extinguish";
     pub const HACKABLE_CRATE: &str = "HackableLockedCrate.DelayedDestroy";
-    pub(super) const ALL: [&str; 7] = [KILL_MESSAGE, DEPLETED_AREA, DEBRIS, SURVEY_CRATER, TREE, WATER_BALL, HACKABLE_CRATE];
+    pub const STASH_DECAY: &str = "StashContainer.Decay";
+    pub(super) const ALL: [&str; 8] = [KILL_MESSAGE, DEPLETED_AREA, DEBRIS, SURVEY_CRATER, TREE, WATER_BALL, HACKABLE_CRATE, STASH_DECAY];
 }
 
 /// A delayed `Kill`'s handler method.
@@ -77,16 +81,24 @@ pub fn on_handler(world: &World) -> bool {
 pub fn invoke(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
     match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {
         Some(m) if kind.keeps_first() && invoke_handler::is_invoking(world, e, m) => {}
-        Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, -1.0, 0.0),
+        Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, repeat(kind), 0.0),
         None => invoke::schedule(world, e, kind, delay),
     }
 }
 
-/// `InvokeRepeating(kind, initial, repeat(kind))` on the running clock: a pending one is replaced.
-pub fn invoke_repeating(world: &mut World, e: Entity, kind: Invoke, initial: f32) {
-    match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {
-        Some(m) => invoke_handler::invoke_randomized(world, e, m, initial, repeat(kind), 0.0),
-        None => invoke::schedule(world, e, kind, initial),
+/// `InvokeRepeating(kind, delay, repeat)`: one repeating action on lockstep's handler (or the
+/// fill it starts on); on ours' clock a one-shot the kind's run re-arms ([`rearm`]).
+pub fn invoke_repeating(world: &mut World, e: Entity, kind: Invoke, delay: f32, repeat: f32) {
+    match method(kind).filter(|_| on_handler(world)) {
+        Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, repeat, 0.0),
+        None => invoke::schedule(world, e, kind, delay),
+    }
+}
+
+/// An [`invoke_repeating`] kind's next run, from its run: ours' clock only (the handler repeats).
+pub fn rearm(world: &mut World, e: Entity, kind: Invoke, repeat: f32) {
+    if method(kind).filter(|_| world.contains_resource::<InvokeHandler>()).is_none() {
+        invoke::schedule(world, e, kind, repeat);
     }
 }
 
