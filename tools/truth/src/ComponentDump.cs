@@ -64,6 +64,8 @@ namespace Rsf.Truth
                 rec["impactEffect"] = ent != null && ent.impactEffect != null && ent.impactEffect.isValid ? ent.impactEffect.resourcePath : null;
                 // Reflection: EntityNetworkRange lives in Facepunch.Network, which the mod does not reference.
                 rec["networkRange"] = ent != null ? HarmonyLib.AccessTools.Field(typeof(BaseNetworkable), "networkRange")?.GetValue(ent)?.ToString() : null;
+                // UpdateNetworkGroup's GetGlobalNetworkGroup(globalNetworkBehavior), when the prefab sets globalBroadcast.
+                if (ent != null && ent.globalBroadcast) rec["globalBroadcast"] = ent.globalNetworkBehavior.ToString();
                 // BaseEntity.ServerInit's position tick (ToggleNetworkPositionTick): virtual, so read per prefab.
                 if (ent != null && ent.syncPosition)
                 {
