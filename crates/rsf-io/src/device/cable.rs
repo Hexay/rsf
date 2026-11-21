@@ -99,6 +99,10 @@ pub fn garage_io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
 
 /// The parent oven's `IsOn` (None: no parent) into the node.
 pub fn set_furnace_parent(io: &mut Io, id: u64, on: Option<bool>) {
+    // read first: see media::set_in_call
+    if !matches!(io.n(id).kind, Kind::Device(Device::FurnaceIo { parent_on, .. }) if parent_on != on) {
+        return;
+    }
     if let Kind::Device(Device::FurnaceIo { parent_on, .. }) = &mut io.m(id).kind {
         *parent_on = on;
     }

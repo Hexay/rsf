@@ -50,6 +50,11 @@ pub fn write_back(world: &mut World, dirty: Vec<Dirty>) {
 
 /// `RefreshCurrentPassthroughItemId` on a gearbox: queued for the next flush when it changed.
 pub fn set_passthrough_item_id(world: &mut World, id: u64, item: i32) {
+    // a mutable borrow touches the node (flush.rs)
+    let held = |s: &IoState| matches!(s.io.nodes.get(&id).map(|n| &n.kind), Some(Kind::FlowRestrictor { gear: Some(g), .. }) if g.passthrough_item_id == item);
+    if world.get_resource::<IoState>().is_none_or(held) {
+        return;
+    }
     let Some(mut s) = world.get_resource_mut::<IoState>() else { return };
     let Some(Kind::FlowRestrictor { gear: Some(g), .. }) = s.io.nodes.get_mut(&id).map(|n| &mut n.kind) else { return };
     if g.passthrough_item_id != item {

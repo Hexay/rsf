@@ -48,6 +48,10 @@ fn output(io: &Io, id: u64) -> i32 {
 
 /// The host's slot 0 amount into the node.
 pub fn set_fuel(io: &mut Io, id: u64, amount: i32) {
+    // read first: see media::set_in_call
+    if !matches!(&io.n(id).kind, Kind::Device(Device::FuelGenerator(x)) if x.fuel != amount) {
+        return;
+    }
     if let Some(x) = gen_mut(io, id) {
         x.fuel = amount;
     }

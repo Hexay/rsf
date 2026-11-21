@@ -96,7 +96,7 @@ fn with_farm_in<R>(world: &mut World, queue: bool, f: impl FnOnce(&mut Farm, &mu
         draws::give_back(world, &mut fm, own);
         return Some(finish(world, fm, out));
     }
-    let site = world.contains_resource::<rand::SimStreams>().then(|| rand::take(world, SITE));
+    let site = world.get_resource::<rand::SimStreams>().is_some_and(|s| !s.is_lent()).then(|| rand::take(world, SITE));
     let own = fm.rng;
     if let Some(SiteRng::Unity(g)) = &site {
         fm.rng.s = g.s;
