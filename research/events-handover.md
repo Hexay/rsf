@@ -632,6 +632,28 @@ Docs:
       is ruled out (out/ev1/sup5). Routed to npc55.
     - vehicles47: ours places the tunnel workcarts at boot, vanilla at about 64 s (rf-veh16 train-kill f16).
     - Next: the power-grid / room-occlusion statics, then heli, hunt, PuzzleRespawn/excavator timers.
+- fix-events4 follow-up (8378dad7): BoatAI KillBoat links the boat's saved subtree first
+  (`children::link_restored_under`; the kill ran before `link_restored`, leaving orphans). statediff
+  `roundtrip.rs loaded()` models BoatAI.PostServerLoad's kills.
+- fix-events6 (stacked on fix-events5):
+  - PowergridManager.GetPowerPlantPosition cached in `IoState.power_plant` (not a new resource type:
+    query order), filled at every grid entity's ServerInit (load too); statics settable. io13 owns io/.
+  - ServerInit vector entries for the bench's mid-ServerInit saves; the live paths already do these
+    (lifecycle::server_init): SmokeGrenade (lastBounceTime = Body::new's now), DeepSeaIsland
+    (couldSaveOriginally), ElectricOven (InitializeHealth(startHealth)).
+  - Fields: HeldEntity.canBeUsedWithShield (truth base_fields), AnimatedBuildingBlock.Open static.
+  - Open:
+    - transform.hasChanged not ported (always false): 5 ServerInit vectors known (supply-timers,
+      deepsea-cycle known.txt). Server readers: BaseEntity.NetworkPositionTick (BaseEntity.cs:3116),
+      WaterVolume.UpdateCachedTransform (WaterVolume.cs:212), MagnetSnap.FixedUpdate (MagnetSnap.cs:18).
+      Owner: npc55 (entity/).
+    - Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled static unregistered (BroadcastEntityMessage
+      skip): npc55.
+    - DeepSeaIsland.ServerInit #58 reads couldSaveOriginally false in some full-run orders (known).
+    - TrainSignal (after heli): the bench rejects pre nodes it already places from the map ("net id N
+      is a bench entity": 11 skips in the full run, 3 of them TrainSignal.ServerInit). Fix the harness
+      (vector/scope.rs build_nodes: match net id + prefab, reuse, overwrite state), recount, recapture
+      train-signal.
 
 ## World checks
 

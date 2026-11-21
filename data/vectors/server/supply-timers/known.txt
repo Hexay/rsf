@@ -1,0 +1,2 @@
+SmokeGrenade.ServerInit cap-supply-timers#0 # transform.hasChanged not ported; queued for npc55 (entity/, NetworkPositionTick)
+SmokeGrenade.ServerInit cap-supply-timers#2 # as #0
