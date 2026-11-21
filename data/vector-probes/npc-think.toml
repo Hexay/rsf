@@ -1,4 +1,4 @@
-# Per-frame think set of the Gen1 NPC brains (research/npc-handover.md § Next 1): which brains
+# Per-frame think set of the Gen1 NPC brains (research/npc-handover.md § Live queue): which brains
 # AIThinkManager ticks each Human-queue frame, its carried index, and what the senses accept.
 # Capture: as npcw1 (docs/server/NPCS.md § Live brains) plus PROBES=data/vector-probes/npc-think.toml.
 

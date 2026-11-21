@@ -1,4 +1,4 @@
-# sam vectors: explained fails (research/io-handover.md § io13 fix-io16b). V = target velocity:
+# sam vectors: explained fails (fix-io16b; git history: research/io-handover.md). V = target velocity:
 # GetWorldVelocity is an ISamSiteTarget interface call outside the rsre closure, so the rocket's
 # ServerProjectile.CurrentVelocity is not recorded. E = lastPassthroughEnergy: TouchInternal reads
 # currentEnergy, neither saved nor in the probe state (closure frontier). D = currentTarget was a

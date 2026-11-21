@@ -1,99 +1,114 @@
 # NPC / spawn parity handover
 
-Worktree /srv/agents/work/rf-npc3 (out/ symlinked). Goal: identical to vanilla 26139947, world
-state included; real ports only. Earlier checkpoints (fix-npc1 … fix-npc67: brains, navmesh,
-tile builds, door gates, fresh boot, start list, timer families): research/npc-handover-1.md.
-Brain state, oracle, harness gotchas: docs/server/AI.md § Gen1 NPC brains, docs/server/NPCS.md.
+Worktree /srv/agents/work/rf-npc3 (out/ symlinked; tmp-npc*/ scripts live there). Goal: identical to
+vanilla 26139947, world state included; real ports only. Facts: docs/server/AI.md § Gen1 NPC brains,
+docs/server/NPCS.md, docs/net/REPLAY.md § Spawn stream. Finished passes (fix-npc1 … fix-npc69,
+fix-spawn10): `git log -p -- research/npc-handover.md research/npc-handover-1.md research/spawn-handover.md`.
+
+## Start here
+
+- Work comes from `task port:queue -- ai --ready` (callees first; also `-- spawn --ready`); ai, vehicles
+  and electricity are the priority systems (tools/rsre/README.md § queue, names in data/systems.toml).
+- Divergence hunting only for a merge-blocking regress entry. Each fix branch starts from origin/master
+  (never the previous fix branch), bigger branches, landed in batched merge waves.
+- Progress: `porttags progress --merges`.
 
 ## Tools
 
 - Det A/B on the m2 save, scenario supply-timers (vanilla out/npc55/vsup2):
-  `bash tmp-npc68/sup.sh <name> [pins]` from the worktree root. Ours = `tmp-npc53/ours-fresh.sh out/npc68/<name> 20 +rsf.pins out/npc68/pins-vsup2.json
-  +rsf.save out/m2-26139947/proceduralmap.1000.12345.289.sav +rsf.lockstep 0.03125
-  +rsf.detfill out/npc55/vsup2 +rsf.scenario out/npc55/supply-timers.txt`, then
-  `target/sim/replay spawndiff out/npc55/vsup2 out/npc68/<name>`. LOG adds
-  `rsf_server::invoke=trace` ("invoke add" lines). Without `+rsf.save` ours boots fresh.
-- Pins of a vanilla det boot: `replay bootpins <dir> <out> [sites]` (marks `boot`, see § fix-npc68).
-  out/npc68/pins-vsup2.json = npc55's file + `"boot": true`.
-- tmp-npc68/ (untracked): `bootids.py` (boot uid takes by id, both sides), `ung.py`
-  (UpdateNetworkGroup adds by id: det-invokereg 'a' rows vs ours' trace), `ungtype.py` (same per
-  prefab). tmp-npc55/{ab3.sh,fresh.sh,guard.sh,under.py,idgap.py} (handover-1 § fix-npc55).
+  `bash tmp-npc68/sup.sh <name> [pins]` from the rf-npc3 root. Ours = `tmp-npc53/ours-fresh.sh
+  out/npc68/<name> 20 +rsf.pins out/npc68/pins-vsup2.json +rsf.save
+  out/m2-26139947/proceduralmap.1000.12345.289.sav +rsf.lockstep 0.03125 +rsf.detfill out/npc55/vsup2
+  +rsf.scenario out/npc55/supply-timers.txt`, then `target/sim/replay spawndiff out/npc55/vsup2
+  out/npc68/<name>`. LOG adds `rsf_server::invoke=trace` ("invoke add" lines).
+- Pins of a vanilla det boot: `replay bootpins <dir> <out> [sites]` (writes `"boot": true`; older pins
+  files lack it: regenerate). out/npc68/pins-vsup2.json = npc55's file + the flag.
+- Idle spawn stream on m2 (refs out/det/sp2 960 frames + invokes, out/det/sp3 2880 frames):
+  `target/sim/rsf-server +rsf.map out/m2-26139947/proceduralmap.1000.12345.289.map +rsf.save …289.sav
+  +server.port 29290 +rsf.auth dev +rsf.cfgdir none +rsf.lockstep 0.03125 +rsf.randlog
+  out/det/<name>/randlog.jsonl +rsf.detfill out/det/<ref> +rsf.detids out/det/<ref>` (SIGINT after the
+  last frame), then `target/sim/replay spawndiff out/det/<ref> out/det/<name> --frames <N>`. New ref:
+  `OUT=out/det/<ref> FRAMES=<N> RSF_DET_RANDLOG=1 RSF_DET_SPAWNS=<N> tools/locked.sh vanilla
+  tools/determinism-run.sh`. `RUST_LOG=info,rsf_server::populate=debug` logs each Validate reject.
+- tmp-npc68/: `bootids.py` (boot uid takes by id), `ung.py` (UpdateNetworkGroup adds by id: det-invokereg
+  'a' rows vs ours' trace), `ungtype.py` (same per prefab). tmp-npc69/: `addtype.py <vanilla> <ours>
+  [method] [tmax]` (handler adds of one method per prefab and t), `statepre.py` (draw-state agreement;
+  too coarse for visit order: that needs a capture with det-invokes.txt). tmp-npc55/: `ab3.sh`,
+  `fresh.sh`, `guard.sh`, `under.py` (underground diff), `idgap.py`.
 - Guard: 10 entries, `-j 2`, binary directly (coordinator: not 16).
+- Vector capture: AI.md § Gen1 NPC brains (`SYSTEM=npc-combat`); world check: NPCS.md § Live brains;
+  truth stage: docs/truth/TRUTH-EXTRACTOR.md (`RSF_TRUTH_ONLY=npcs`, `DEST=out/truth-stage/…`).
 
 ## Live queue
 
-fix-npc68 landed (batch 220). fix-npc69 did item 8 only (see § fix-npc69); items 1–7 are open, in order.
+[port] = concrete port (take via port:queue when it lists it); [hunt] = divergence work, only if it
+blocks a merge wave.
 
-1. f32 3775 divergence (sg6.diff): vanilla's LootContainer.GenerateScrap scrap item, then ItemModEntity
-   entities (salvaged_sword.entity 3800, binocular.entity 3821) are missing, and ours has pickaxe
-   entities instead. Takes 1359/2350, kills 51/55. Start with `replay spawndiff` + `bootids.py … 3760 3830 32`.
-2. UpdateNetworkGroup movement gap (`ungtype.py out/npc55/vsup2 out/npc68/sg6 out/npc68/sg6/server.log`):
-   ScientistNPC2 41/290, ScientistNPC 12/165, RHIB 3/36, cargo plane 0/26, SupplyDrop 0/9, idle
-   vehicles' re-adds (vanilla's rigid bodies jitter every 5 s: Bike 1/6, cars 1/3). Vanilla re-adds
-   while a sender moves. Ours' senders don't move there: RHIB BoatAI, crews parented to boats (Unity
-   sets a child's hasChanged when its parent moves; ours compares the child's own pose), cargo plane
-   on the handler, rigid-body settle. Fix the movement, and the adds follow.
-3. Regress doesn't install the InvokeHandler, a coverage hole: every handler port (NPT body, timer
-   families, removal timers) is measured only by det A/Bs. Worth fixing: a handler in window replays,
-   or a selective-gate det A/B set.
-4. Bench V5 (vehicles-vendor known.txt): in the vector bench the buyboat broadcast reaches no spawner
-   (`entity::broadcast::vis_entities_collide` over the bench's physics finds no VehicleSpawner), so
-   #63 and #65 stay known. Vanilla's spawn makes 3 draws: MotorRowboat.ServerInit, DecayEntity.ServerInit ×2.
-5. hasChanged readers: shopkeepers' boot `BasePlayer.MovePosition` (vanilla adds their
+1. [hunt] f32 3775 divergence (out/npc68/sg6): vanilla's LootContainer.GenerateScrap scrap item, then
+   ItemModEntity entities (salvaged_sword.entity 3800, binocular.entity 3821) missing, ours has pickaxe
+   entities instead. Takes 1359/2350, kills 51/55. Start: `replay spawndiff` + `bootids.py … 3760 3830 32`.
+2. [port] UpdateNetworkGroup movement gap (`ungtype.py out/npc55/vsup2 out/npc68/sg6
+   out/npc68/sg6/server.log`): ScientistNPC2 41/290, ScientistNPC 12/165, RHIB 3/36, cargo plane 0/26,
+   SupplyDrop 0/9, idle vehicles' rigid-body jitter re-adds (Bike 1/6, cars 1/3). Ours' senders don't
+   move: RHIB BoatAI, crews parented to boats (Unity sets a child's hasChanged when its parent moves;
+   ours compares the child's own pose), cargo plane on the handler, rigid-body settle. Port the movement.
+3. [port] Regress doesn't install the InvokeHandler: every handler port (NPT body, timer families,
+   removal timers) is measured only by det A/Bs. Fix: a handler in window replays, or a selective-gate
+   det A/B set.
+4. [port] Bench V5 (vehicles-vendor known.txt #63, #65): the buyboat broadcast reaches no spawner
+   (`entity::broadcast::vis_entities_collide` over the bench's physics finds no VehicleSpawner).
+   Vanilla's spawn draws 3: MotorRowboat.ServerInit, DecayEntity.ServerInit ×2.
+5. [port] hasChanged readers: shopkeepers' boot `BasePlayer.MovePosition` (vanilla adds their
    UpdateNetworkGroup at boot, due 5; ours at the first tick, due 5.094: find the boot caller);
-   the BaseVehicle / DroppedItem / TimedExplosive `TransformChanged` overrides; WaterVolume.UpdateCachedTransform
-   :212; MagnetSnap.FixedUpdate :18; `ValidBounds` / `OnInvalidPosition`. The vector Field
-   `transform.hasChanged` still reads false (position_tick_vector.rs), and non-player NPT vectors still
-   Err "other types not ported". position_net's fns are `vector = skip`: route non-players there once
-   its state is settable.
-6. Timer families onto lockstep's InvokeHandler: weapons/, liquid/, base/building/entity/item_physics,
-   farming ProcessResources (one family per commit, a det A/B each).
-7. Mic-stand place key (`determinism::place` child-hierarchy keys; handover-1 § fix-npc55 "Queued").
-8. Done in fix-npc69 (SendGlobalNetworkUpdate). Left: its action is still cadence only
-   (`GlobalNetworkHandler.TrySendNetworkUpdate`'s global entity data).
+   BaseVehicle / DroppedItem / TimedExplosive `TransformChanged` overrides;
+   WaterVolume.UpdateCachedTransform :212; MagnetSnap.FixedUpdate :18; `ValidBounds` /
+   `OnInvalidPosition`. Vector field `transform.hasChanged` still reads false (position_tick_vector.rs);
+   non-player NPT vectors Err "other types not ported": route them to position_net (`vector = skip`)
+   once its state is settable.
+6. [port] Timer families onto lockstep's InvokeHandler: weapons/, liquid/, base/building/entity/
+   item_physics, farming ProcessResources (one family per commit, a det A/B each).
+7. [port] Mic-stand place key: `determinism::place` (determinism/place.rs) child-hierarchy keys. Vanilla
+   keys the static stand's IO child `/microphonestand.deployed.static (1)/…`; ours doesn't prefix the
+   parent scene GO. Measure what else moves before changing the key scheme. (Stand → speaker order is
+   PhysX pruner traversal, measured in data/fresh/mic-chains.toml; not this item.)
+8. [port] `GlobalNetworkHandler.TrySendNetworkUpdate`: global entity data (fix-npc69 did cadence only).
+9. [port] Spawn Validate TODOs (populate/validate.rs module doc): EnvironmentVolumeCheck,
+   SpawnableBoundsBlocker, safe zones, WaterSystem.Collision ignores, CheckTopologyRadius.
+10. [port] Bigmap (2000/2026) map entities: `entity/map_entities.rs` reads one `mapentities.json`; add
+    world selection, then install out/truth-s10/mapentities.json (and out/truth-stage/npc3/bigmap/npcs.json
+    monument zones) per world. Full regress after.
+11. [port] Brain-host gaps (TODOs in code, NPCS.md § Live brains): ducking (flag only), gestures, safe
+    zones, healing, scarecrow melee strike.
+12. [hunt] Spawn stream vs out/det/sp3: last measured (fix-spawn10, 2026-11-12) takes 2366/2336, kills
+    57/56; first divergence then was the ridablehorse blocking a BoundsCheck. Horse motion is ported
+    since (crates/rsf-vehicle/src/horse_move.rs): re-run the idle spawndiff before trusting any of it.
 
-## fix-npc69 (base fix-npc68; origin/master merged)
+Parked (hunt-era):
+- social2-poi-s38 1e30 corpse: tools/replay frame grouping (same-conn packets µs apart → one frame);
+  moves every entry, own branch + full regress.
+- fix-npc14 leftovers: td2 c123 / sd c486 poses, crew divergence (`task bradley:world`).
+- World check open items: scarecrow Chase/Attack, think-queue order probe.
+- NPCDoorTriggerBox vectors (tunnel-door scenario); cargo-scientist / pet scenario for SetDestination's
+  A* / base-nav branches.
 
-- 22ebd4f4: `entity/global.rs` `spawn_finished`: Spawn's `Invoke(SendGlobalNetworkUpdate, 0)`,
-  queued at ours' end of Spawn (`send_network_update_immediate`) for senders noted in
-  `InvokeHandler::spawning` (pushed by `networkable_added` while the handler exists, dropped on
-  removal). Boot spawns predate the handler (vanilla runs them during load). `held::spawn_as` now
-  ends with SNUI (it had none: held entities and weapon mods got no add).
-- A/B out/npc68/sg8 vs sg6 (vanilla vsup2, both runs reach t=19 in 20 s wall): ours 0 → 435 adds
-  vs vanilla 438. Every post-start spawn of ours gets exactly one. Per-prefab gaps (molotov, f1,
-  loot barrels) are the spawn-set divergence of item 1. spawndiff unchanged. Filtered regress 10/10
-  PASS (no handler in regress, so only the held SNUI is visible there).
-- tmp-npc69/addtype.py `<vanilla dir> <ours dir> [method] [tmax]`: handler adds of one method per
-  prefab and per t, post-start rows only. tmp-npc69/statepre.py: draw-state agreement, too coarse
-  to show visit order (vanilla det-rand has no sender, vsup2 has no det-invokes.txt). A visit-order
-  measure needs a capture with det-invokes.txt.
+## Landed recently
 
-## fix-npc68 (base fix-npc67; origin/master merged)
-
-- 33e4c379 + e53e0cbb + 294a2b6e (pushed 294a2b6e; batch 215 failed on vec-vendor#65, see below):
-  boot id gap fixed. The restored shopkeepers' `NPCPlayer.EquipLoadout` drew from ours' sim stream
-  (startup rolls its own draws, right for a window), so the 4th kit came out 2 items short and the pins'
-  4 load-time calls went to the f32 NPCs. `SpawnPins::boot` (bootpins writes it; pins.toml [none]
-  "boot"): the draws resource goes in before the restored records init. Restored players draw
-  `BasePlayer.StartHealth` (`npc::spawn::restored_start_health`, a start_health call site;
-  vanilla draws it at Spawn, Load then restores the health). sg5: boot ids equal through 3571.
-  Old pins files lack the flag: regenerate.
-- f84ad928: `Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled` vector static (true), in doorflags.rs.
-  It unmasked vec-vendor#65 (BroadcastEntityMessage "buyboat"): vanilla draws 3 (MotorRowboat.ServerInit,
-  DecayEntity.ServerInit ×2 of the bought boat, vehicles-vendor det-rand f100), ours 0 (randlog empty:
-  no spawn), the V5 cause #63 already lists. Added `# V5` known entry for #65.
-- d9cd33b9: `entity/position_net.rs`: non-player `BaseEntity.NetworkPositionTick` body on lockstep's
-  handlers (hasChanged = pose moved since the sender's last tick, ticksSinceStopped, TransformChanged →
-  TryScheduleUpdateNetworkGroup = 5 s `BaseEntity.UpdateNetworkGroup` one-shot; state map on
-  InvokeHandler, not a component). sg6: ours 0 → 114 adds (vanilla 602); every stationary prefab equals
-  vanilla's count; bike due 5.09375 = vanilla. Regress has no handler: window replays unchanged.
+- fix-npc69 (22ebd4f4): Spawn's `Invoke(SendGlobalNetworkUpdate, 0)` in `entity/global.rs`
+  `spawn_finished`; `held::spawn_as` ends with SNUI. sg8 vs sg6: adds 0 → 435 (vanilla 438).
+- fix-npc68 (batch 220): boot id gap fixed (`SpawnPins::boot`, restored `StartHealth` draw; sg5 ids equal
+  through 3571); `RustNavDoorGates.gatesEnabled` vector static; `entity/position_net.rs` non-player
+  NetworkPositionTick (sg6 adds 0 → 114, vanilla 602).
 
 ## Install at merge
 
-Still open from handover-1: fix-npc51 mapspawn.json, fix-npc39 colliders5 (dungeon cells),
-fix-npc28 colliders5.root, npc24nav navtiles.jsonl, npc22 indnav.json, npc19 modvol.json,
-npc17 doornav.json, npc14/npc12 truth stages: handover-1 § Install at merge (check which are
-installed before acting).
+None open: every handover-1 stage (npc12 … npc51 truth, npc24nav navtiles, npc28/npc39 colliders5) is
+installed or superseded (cmp-checked 2026-11-21).
+
+## Vanilla bugs kept (port as-is)
+
+- `AIBrainSenses.GetNearest` last-in-range, `GetBestMovePointNear` 2048-slot buffer: AI.md § Gen1 NPC brains.
+- `NPCDoorTriggerBox.OnTriggerEnter`: `layer & 17` (a value, not a mask bit).
+- `FireBall.UpdateIsStationary`: merge extinguishes the merging fireball, not the merged ones.
 
 ## Gotchas
 
@@ -103,4 +118,19 @@ installed before acting).
   handler's adds apply on InvokeHandler's next LateUpdate: compare dues, not t).
 - A new component on NPCs/vehicles moves archetypes (query order): keep per-entity lockstep state on
   an existing resource.
-- More: handover-1 § Gotchas, § Vanilla bugs kept.
+- Invokes (boat AI, puzzle resets, spawn-group invokes, brain TickMovement) run only under lockstep's
+  InvokeHandler; without it TickMovement falls back to a frame-driven 0.1 s clock (`Body::next_move`).
+  `junk::spawned` needs the SpawnGroups resource (absent on 2000/2026).
+- First think: `lastThinkTime` 0 → delta = Time.time. Default state is entered inside
+  `base.InitializeAI`, before `PathFinder` is set.
+- Most prefabs have empty `designs`: the brain's `defaultDesign` is the design.
+- Out params (SamplePosition's hit) aren't recorded: the harness reads them off the next call.
+- Probe toml edits only reach a capture booted after them; `RSF_NPC_VECTORS` must be absolute.
+- A live-save replay window must take boot-only ids aside (`children/restored.rs` `boot_only`).
+- Spawn-group roots get `children::spawn_for_group`, not `spawn_for`.
+- A truth dir with old-format `vending.json` silently disables NPC vending installs.
+- BoundsCheckEx compares the collider's layer *index* with the mask: any odd layer it queries rejects.
+- A `ServerInit` that sets `limitNetworking` runs before vanilla's `UpdateNetworkGroup`: insert
+  `LimitNetworking` directly, not `set_limit_networking` (that sends subscribers a destroy).
+- mold "undefined symbol" in `librsf_server` with `CARGO_INCREMENTAL=0`: bad sccache entry; rebuild
+  with `SCCACHE_RECACHE=1` after touching `crates/rsf-server/src/lib.rs`.

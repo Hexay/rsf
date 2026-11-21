@@ -1,4 +1,4 @@
-# Supply timers on the InvokeHandler (research/events-handover.md § fix-events5): the airdrop event
+# Supply timers on the InvokeHandler (research/events-handover.md § Tools, det A/B): the airdrop event
 # fired by hand and a supply signal (SupplySignal.FinishUp 210 s), a smoke grenade lit
 # (SmokeGrenade.FinishUp, smokeDuration; ServerInit's CheckForWater repeating 1 s); the crates' ServerInit (SupplyDrop.MakeLootable 300 s,
 # CheckNightLight repeating 30 s) after their planes' drops (~frame 1350).
