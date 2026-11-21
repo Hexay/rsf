@@ -11,6 +11,7 @@ use crate::error::Result;
 
 /// `StorageContainer.RPC_OpenLoot` (surface id, used when the surface lacks the name).
 pub const RPC_OPEN_LOOT: u32 = 331_989_034;
+const RPC_OPEN_FUEL: u32 = 1_851_540_757;
 /// Within `RPC_Server.MaxDistance(3)` / `IsVisible(3)` of the target with room to spare.
 const STAND: f32 = 1.5;
 /// Within `Construction.maxplaceDistance` (10 m) of a socket target, outside its collider and a
@@ -200,12 +201,14 @@ pub async fn clear(bot: &mut Bot, radius: f32) -> Result<()> {
 }
 
 /// `fill <prefab> <itemid> [amount]`: opens the nearest `prefab`'s loot, moves our stack of the
-/// item into it (all of it when no amount), ends the loot.
-pub async fn fill(bot: &mut Bot, short: &str, item: i32, amount: u32) -> Result<()> {
+/// item into it (all of it when no amount), ends the loot. `fuel`: a heli's fuel storage, which
+/// opens only through the vehicle's RPC_OpenFuel.
+pub async fn fill(bot: &mut Bot, short: &str, item: i32, amount: u32, fuel: bool) -> Result<()> {
     let Some(n) = nearest(bot, short) else { return missing(bot, "fill", short) };
     let Some(h) = bot.ensure_item(item, (amount as i32).max(1)).await? else { return missing(bot, "fill", "item") };
     approach(bot, &n).await?;
-    bot.rpc_named(("StorageContainer", "RPC_OpenLoot", RPC_OPEN_LOOT), n.id, Vec::new(), Value::Null, 900).await?;
+    let open = if fuel { ("PlayerHelicopter", "RPC_OpenFuel", RPC_OPEN_FUEL) } else { ("StorageContainer", "RPC_OpenLoot", RPC_OPEN_LOOT) };
+    bot.rpc_named(open, n.id, Vec::new(), Value::Null, 900).await?;
     if let Some(&c) = bot.view().loot_containers.first() {
         let own = bot.view().own_id;
         let args = json!([h.uid, c, -1, amount]);

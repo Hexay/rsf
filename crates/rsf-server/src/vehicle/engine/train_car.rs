@@ -58,7 +58,7 @@ fn spawn(world: &mut World, e: Entity) {
     let front_to_back = u::magnitude(front - rear);
     let Some((s, at)) = train_track::find_track_near(tracks, front, 15.0) else {
         // `killofftracktrains` (default true), loading or not.
-        crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::KillMessage, 0.0);
+        crate::entity::invoke_lockstep::invoke(world, e, crate::entity::invoke::Invoke::KillMessage, 0.0);
         return;
     };
     let forward = u::rotate(rot, v3(0.0, 0.0, 1.0));
@@ -87,7 +87,7 @@ fn spawn(world: &mut World, e: Entity) {
     world.entity_mut(e).insert((stored, yaws, user));
     crate::entity::colliders::move_colliders(world, e);
     if !world.contains_resource::<crate::stability::LoadingSave>() && !space_is_clear(world, e) {
-        crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::KillMessage, 0.0);
+        crate::entity::invoke_lockstep::invoke(world, e, crate::entity::invoke::Invoke::KillMessage, 0.0);
     }
 }
 

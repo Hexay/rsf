@@ -85,6 +85,8 @@
 "clock_ticks.spoil" = ["ItemModFoodSpoiling.FoodSpoilingWorkQueue.RunJob"]
 "clock_ticks.needs" = ["LivestockAnimal.LivestockNeedsQueue.RunJob"]
 "clock_ticks.vending" = ["NPCVendingMachine.HourCheck"]
+"clock_ticks.sam" = ["SamSite.TargetScan"]
+"clock_ticks.veh_sleep" = ["BaseVehicle.VehicleFixedUpdate"]
 "clock_ticks.horse_decay" = ["RidableHorse.HorseDecay"]
 "clock_ticks.relations" = ["BasePlayer.RelationshipUpdateQueue.RunJob", "RelationshipManager.UpdateAcquaintancesFor"]
 # probe-recorded runs, only for captures without ClockTap `relations` (tools/replay probe_relations.rs)
@@ -129,6 +131,7 @@
 "gone" = "pre-window kills (the save predates them), applied at startup"
 "bodies" = "PhysX contact response of loosened explosives: engine physics, no C# method (COMBAT.md)"
 "fixed_grid" = "Unity's FixedUpdate phase per moving body: engine loop timing"
+"clock_ticks.fixed" = "Time.fixedTime at each window marker: the FixedUpdate grid's phase, engine loop timing"
 "game_lag" = "game time vanilla's hitches lost while bodies flew: engine timing"
 "hold_clock" = "replay control: the pins' clock waits for the replay's start mark"
 "live_save" = "metadata: the .sav is a running server's snapshot (botfarm window)"
