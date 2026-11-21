@@ -119,6 +119,9 @@ pub struct ClockPins {
     /// seconds ascending (`super::terrain_check_due`; independent of `recorded`).
     #[serde(default)]
     pub terrain_checks: HashMap<String, Vec<f64>>,
+    /// The same checks' frames (`Time.time`, ascending), for the frame grid.
+    #[serde(default)]
+    pub terrain_frames: HashMap<String, Vec<f32>>,
     /// Per net id, realtime (`rt`) when each save serialized it (`super::save_clock`).
     #[serde(default)]
     pub save_rt: HashMap<String, VecDeque<Tick>>,

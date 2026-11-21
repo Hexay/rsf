@@ -1,5 +1,5 @@
 //! BasePlayer / BaseCombatEntity fields by vanilla name (crate::vector): `unHostileTime` of a
-//! non-player, `sleepStartTime`, an NPC's `lastTickTime`.
+//! non-player, `sleepStartTime`, an NPC's `lastTickTime`, `lifeStory` counters (read only).
 
 use bevy_ecs::prelude::{Entity, World};
 
@@ -55,6 +55,22 @@ inventory::submit! {
             Ok(())
         }),
     }
+}
+
+fn life_story(w: &World, e: Entity, f: fn(&crate::entity::life_story::LifeStory) -> f32) -> Option<V> {
+    w.get::<Player>(e)?.life_story.as_ref().map(|s| V::F32(f(s)))
+}
+
+inventory::submit! {
+    super::Field { path: "lifeStory.secondsAlive", read: |w, e| life_story(w, e, |s| s.seconds_alive), set: None }
+}
+
+inventory::submit! {
+    super::Field { path: "lifeStory.secondsSleeping", read: |w, e| life_story(w, e, |s| s.seconds_sleeping), set: None }
+}
+
+inventory::submit! {
+    super::Field { path: "lifeStory.secondsWilderness", read: |w, e| life_story(w, e, |s| s.seconds_wilderness), set: None }
 }
 
 // a player-type NPC never ticks (`OnReceiveTick`): its `lastTickTime` stays 0

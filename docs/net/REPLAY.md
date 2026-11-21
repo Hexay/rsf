@@ -412,6 +412,8 @@ with `save_rt`; the rest keep the free clock), the sim steps only on vanilla's f
 (`open + Time.time − frame_origin + frame_lag`, the packets' clock) at vanilla's `deltaTime`:
 - packets arrive on their frame (± `REACH` 0.5 ms; stamped and derived frames line up);
   ours' timers, fixed-rate schedules and weapon events run in the first frame after they fall due;
+- pinned terrain checks (`clocks::terrain_check_due`) run on their ClockTap record's frame (`tt`,
+  `terrain_frames`): a wall stamp at a frame's start fell on either side of its step (gf41);
 - pinned animal events (`puppet::frame`) run in the frame their stamp falls in
   (`grid::due_in_frame`), as do member disconnects (their stamp is vanilla's last send, inside
   the frame that dropped them: `multi_drive` snaps them back to it);
