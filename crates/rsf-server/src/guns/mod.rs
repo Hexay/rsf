@@ -18,6 +18,7 @@ pub mod los;
 pub mod magazine;
 pub mod math;
 pub mod paintball;
+pub mod projectile_port;
 pub mod reload;
 pub mod update;
 pub mod verify;
