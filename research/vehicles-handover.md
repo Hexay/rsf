@@ -190,6 +190,34 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
   - Open: raisedBounds/collapsedBounds swap; tap scenario `SetFlag` is gone in 26139947 (`SetFlagLocal`).
   - Open (next; npc62 landed in batch 190): `vehicle/engine/train_car.rs:61` and `:90` direct
     schedules → the shared KillMessage route (`BaseNetworkable.KillMessage`; don't spell the name).
+- vehicles61 (2026-11-21; branch fix-vehicles61, on fix-vehicles60):
+  - SAM scan sleep (23385fa0): VehicleSleepTap also writes `state:"scan"` rows from a
+    PlayerHelicopter.IsValidSAMTarget prefix (tt = Time.time); `track_pins::tapped_sleeping` takes the
+    scan row within 0.02 s first. veh61 r1: ours' 8 IsValidSAMTarget = vanilla's 8 scan reads (incl. the
+    asleep one). Rows were needed: the flip stamp cannot tell which side of a scan a flip fell on.
+  - Rocket fixed-step phase (5f975896): `body_pins::next_fixed_step` in a frame-clocked window = next point
+    of `Time.fixedTime`'s grid in vanilla Time.time. Phase differs per boot (0.03125 one boot, 0 the next),
+    so new tap `FixedGridTap.cs` records fixedTime at each rsf.mark (`clock_ticks.fixed`, key "0", `dt` bits;
+    pins.toml [none]). r3 fire→hit ours 0.059/0.004/0.033 vs vanilla 0.065/0.007/0.046. Old captures unchanged.
+  - Regress: new `vehicles-samdip2` (out/botfarm/veh61/r3) 1/25. Do NOT touch `vehicles-samdip` until
+    fix-vehicles60 (batch 209) lands, then replace it with samdip2 in one branch commit (out/regress is
+    shared: a re-pin overwrites the gate's store; store hashes are blake3).
+  - OPEN, samdip residual: always the rpc_wantsdismount action (r1 #23, r2 #24, r3 #25). After it vanilla's bot
+    gets tube_launch but no rocket_sam destroy/explosion/client_setjustattacked; ours sends them. Rockets
+    hit the tree 7293 in front of the SAM on both sides (vanilla ProcessHit probe). Next: who subscribes to the
+    rocket after a dismount (network group / ForcePositionTo) — probe ServerProjectile spawn + Kill sends.
+  - Probe files: out/veh61/probes-rocket.toml (ProcessHit, FireProjectile, IsValidSAMTarget); script
+    scratchpad veh61/sleeprows.py (scan/flip rows by tt), veh61/ours-det.sh (det A/B, port 29474).
+  - NEXT, timer families: WIP patch `out/veh61/families-wip.patch` (AdminBonus incl. `after_preset` order +
+    tier 1..3 guard, ClearRecentDriver, CheckInvalidBoat/ActualDeath, SiegeExplode, AttachWeapons) — not
+    built. Scenario `out/veh61/vehicle-timers.txt` → data/scenarios/. Vanilla det captured: out/veh61/vvt1
+    (clone 26139947-veh61, kept for the A/B; delete when done). Vanilla rows (det-invokereg): HandleAdminBonus
+    f32 0 (after the modules); AttackHelicopterTurret.RefreshGunState 0/0.25/0.05; MountedWeapon
+    `<ServerInit>b__124_0` 0.5 AND `b__124_1` 1 (UpdateClient force: unported) + SendGlobalNetworkUpdate 0;
+    MountedWeaponSeat `<InitShared>b__9_0` 0.05; AiMountedWeaponController.UpdateLoop 0/0.05;
+    ClearRecentDriver 3 at f80; ActuallyExplode 6.861 at f96; rowboat death: BaseVehicle.DismountAllPlayers 10
+    + MotorRowboat.ActualDeath 300 (MotorRowboat.OnDied/EnterCorpseState: not ported in ours); boot load
+    CheckInvalidBoat 1. HeliTurretRefresh/TrainSignalRefresh are already on the handler under lockstep.
 - vehicles60 (2026-11-21; branch fix-vehicles60):
   - train_car KillMessage (40cf2808): both sites route `invoke_lockstep::invoke(.., Invoke::KillMessage, 0.0)`
     (vanilla name `BaseNetworkable.KillMessage`, npc62). Det `data/scenarios/train-kill.txt`: dues equal.
