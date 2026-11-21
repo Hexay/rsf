@@ -36,6 +36,21 @@ pub fn checks(clocks: &[clock_ticks::Rec], probes: Option<&[probes::Rec]>, origi
     out
 }
 
+/// `{userid: [Time.time, …]}` of ClockTap's `terrain` records (the checks' frames), ascending;
+/// empty for probe-derived checks.
+pub fn frames(clocks: &[clock_ticks::Rec]) -> BTreeMap<String, Vec<f32>> {
+    let mut out: BTreeMap<String, Vec<f32>> = BTreeMap::new();
+    for r in clocks.iter().filter(|r| r.clock == "terrain") {
+        if let (Some(user), Some(tt)) = (r.user, r.tt) {
+            out.entry(user.to_string()).or_default().push(f32::from_bits(tt));
+        }
+    }
+    for v in out.values_mut() {
+        v.sort_by(f32::total_cmp);
+    }
+    out
+}
+
 const SHOULD_IGNORE: &str = "AntiHack.ShouldIgnore";
 
 /// `AntiHackType.InsideTerrain`.
@@ -94,7 +109,8 @@ mod tests {
 
     #[test]
     fn clocktap_records_win_and_probe_checks_follow_their_should_ignore() -> Result<(), String> {
-        let tap = clock_ticks::Rec { t: 101.0, clock: "terrain".into(), user: Some(42), ..Default::default() };
+        let tap = clock_ticks::Rec { t: 101.0, tt: Some(2.5f32.to_bits()), clock: "terrain".into(), user: Some(42), ..Default::default() };
+        assert_eq!(frames(std::slice::from_ref(&tap))["42"], vec![2.5]);
         assert_eq!(checks(&[tap], None, 100.0)["42"], vec![1.0]);
         let recs = [
             rec(r#"{"t":100.5,"seq":10,"fn":"AntiHack.ShouldIgnore","user":42,"v":{"ply":64,"ret":false}}"#)?,

@@ -1226,7 +1226,7 @@ Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33
   missing while asleep (join/wake, not the leave); 22694 alive −3.904 ms, same class. Next: compare
   ours' first credited frame after the respawn/wake with vanilla's.
 
-# Open (gf40, not started): pinned events vs packets on the grid (deaths4-corpseorder-s8)
+# gf40 notes (superseded by fix-gatherfarm41 below: "pins 21.72843" was user …001's check at another time, not the kill)
 
 - Grid 34 differ vs free 22. Conn …907583 #12/#13 straddle on the death destroys of user …001 (conn …266000).
 - Vanilla's sequence (frameCount from the tap's inbound `f`):
@@ -1249,5 +1249,52 @@ Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33
 - Proposed fix (main's call): on the grid, key pinned events by vanilla frame → grid step (the mapping
   `frame_t` and `grid::at_time` use) instead of warped wall stamps. Terrain checks carry their frame:
   frameCount % 64 phase, or tt of a record in that frame. Then re-run the grid trial on all 185 against master.
+
+# fix-gatherfarm41 (2026-11-21): terrain checks on their frame; life story order parked
+
+- Measured (gf41/terroff.py, duepair.py in the session scratchpad): every ClockTap `terrain` record
+  carries `tt`/`f`. Wall stamp minus its frame on the grid clock is −1..+3 ms over all 940 records,
+  so there is no 55 ms offset. The teleport runs at pt 55.2067, the same as vanilla. Vanilla's killing
+  check (frame 126768, pin 55.41863) has its wall stamp exactly on the frame start (d = 0.00). Ours'
+  step there is 55.418625 (the f32 pins clock), 5 µs before the pin, and the next step's window
+  misses it too, so the kill never ran.
+- Port: `terrain_frames` (tools/replay terrain_gate::frames, the records' tt) and
+  `grid::steps_frame_of`. On the stepping grid a check is due on its frame's step; a split step is
+  none. Off the grid, the wall window is unchanged. corpseorder grid 34→22 differ, state 159→68
+  (free 22/69). All per-user checks pair 1:1 with vanilla's frames. The leftovers are a duplicate call
+  (two entities of user …000 in one step) and two frames where ours has no entity (dead).
+- All-185 grid trial (out/gf41/grid-t1-{base,new}.txt, base 78114bfc, same code): 1 better
+  (corpseorder FAIL→PASS), 1 worse: msgs-holster-s36 state 241→243 (ceiling 243). That player's
+  terrain kill now lands on vanilla's frame. Its previous life is one frame short because of
+  the life story lag below. Opt-in: deaths4-corpseorder-s8 (`frame_grid = true`).
+- New watch fields: `lifeStory.secondsAlive|secondsSleeping|secondsWilderness` (watch/player.rs).
+- Life story order, parked on branch wip-gatherfarm41-lifestory (3f55d3b5, not for merge):
+  - Vanilla: ServerMgr.Update runs Net.sv.Cycle, then ServerUpdateParallel: LifeStoryUpdate(dt_k),
+    FinalizeTick, ValidateAgainstTerrain. Ours (free placement) credits dt_k at the start of step k+1,
+    so a life that ends later in step k (terrain kill, invoke) misses dt_k. The end save hides this
+    through pending_before.
+  - WIP: on the stepping grid, life_story::update runs after dispatch, through the current frame, on
+    its own cursor (`frames::hand_out`, `Started::LifeStory`). A new life (`LifeStory::start`)
+    seeds `first_frame` from the frame now falls in: a join's split step inside a hitch frame
+    (corpse-gather 23929, born at vt 11.394 inside frame 11.3818) gets that frame like vanilla.
+    Gotcha: a per-life cursor kept across steps goes stale while the player is unsubscribed
+    (tried, 6 worse).
+  - Grid trial vs 8072b83d (out/gf41/grid-t2-{base,new}.txt): 55 better, 12 worse; FAIL→PASS
+    corpseorder and proj2-anchortie; opt-ins PASS→FAIL ai8-roam2, deaths-helispawn-s21,
+    loot-countdown, metab2-posy-s24 (+1 each).
+  - Worse, group A (8: those 4 plus events27-halloween, life5-tod, corpse-gather/helikill):
+    previousLife.secondsAlive is +1 frame (7–29 ms) and metersWalked now matches bit for bit. Ours
+    kills one frame late after a long frame, and base's late credit hid it. Measured on loot-countdown:
+    vanilla's Die (wall 623.241) is in frame 408.01993 (17 ms), ours dies at +17.01 ms = the next
+    frame's dt (gf41/frameof.py). Same on corpse-gather 22877: vanilla Hurt wall 478.2358 is in frame
+    72.692 (25 ms); ours' repel-trigger tick kills in 72.717. Killers: turret bullets, bite, heli/repel
+    triggers. Next: why ours' damage lands one frame after a hitch frame (turret ticks are
+    already tt-keyed; look at the hit/damage chain).
+  - Worse, group B (4: hurt-chainsaw, inv4-droplos, inv5-weaponmod, mount-dpvshallow; players
+    36224/37028/22694/32519, short sleeps at the window open): unexplained. hurt-chainsaw 36224
+    (watch, out/gf41/hurt-chainsaw-s25-w{before,after}): base credits two frames at vt 1186.3217,
+    WIP credits one, so one frame is dropped near a join/wake step. Find that step before landing the WIP.
+- Still open: task 2 rotport straddles, 3 proj2-pitchsetter 8 Hz drift, 4 the sleep-frame class
+  (corpse-gather 22912 currentLife −3.9 ms is the same in both placements; needs a vanilla watch).
 
 
