@@ -34,7 +34,7 @@ macro_rules! fields {
                 read: |w, e| is(w, e).then(|| crate::vector::Leaf::to_v(&w.get::<Parachute>(e).copied().unwrap_or_default().$f, w)),
                 set: Some(|w, e, v| {
                     let x = crate::vector::Leaf::from_json(v, w)?;
-                    state(w, e).$f = x;
+                    edit(w, e, |p| p.$f = x);
                     Ok(())
                 }),
             }
@@ -99,11 +99,8 @@ fn time(world: &World) -> f32 {
     crate::determinism::start::time(world)
 }
 
-fn state(world: &mut World, e: Entity) -> Mut<'_, Parachute> {
-    if world.get::<Parachute>(e).is_none() {
-        world.entity_mut(e).insert(Parachute::default());
-    }
-    world.get_mut::<Parachute>(e).expect("inserted above")
+fn edit<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut Parachute) -> R) -> R {
+    f(world.entity_mut(e).entry::<Parachute>().or_default().get_mut().as_mut())
 }
 
 /// `(float)mountTime`.
@@ -120,10 +117,11 @@ pub fn player_mounted(world: &mut World, seat: Entity) {
         return;
     }
     let (now, y) = (time(world), crate::entity::bounds::position(world, v).map_or(0.0, |p| p.y));
-    let mut p = state(world, v);
-    p.mount_stamp = now;
-    p.start_height = y;
-    p.distance_travelled = 0.0;
+    edit(world, v, |p| {
+        p.mount_stamp = now;
+        p.start_height = y;
+        p.distance_travelled = 0.0;
+    });
 }
 
 /// port: Parachute.PlayerServerInput (via BaseVehicleSeat's forward) — the distance walk
@@ -138,11 +136,10 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
     }
     world.entity_mut(player).insert(HeavyLanding(true));
     let pos = crate::entity::bounds::position(world, v).unwrap_or_default();
-    {
-        let mut p = state(world, v);
+    edit(world, v, |p| {
         p.distance_travelled += crate::stability::socket::distance(p.last_position, pos);
         p.last_position = pos;
-    }
+    });
     if crate::liquid::water::test(world, pos) {
         // BaseVehicle.DismountAllPlayers over its mount points: a parachute has the one
         super::dismount::dismount_all_players(world, seat);
@@ -154,9 +151,10 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
     let held = world.get::<Player>(player).map_or(0, |p| p.buttons.0);
     let target = input_vector(world, player, held);
     let t = (world.resource::<crate::sim::SimTime>().delta * 5.0).clamp(0.0, 1.0);
-    let mut p = state(world, v);
-    let l = p.lerped_input;
-    p.lerped_input = [l[0] + (target[0] - l[0]) * t, l[1] + (target[1] - l[1]) * t];
+    edit(world, v, |p| {
+        let l = p.lerped_input;
+        p.lerped_input = [l[0] + (target[0] - l[0]) * t, l[1] + (target[1] - l[1]) * t];
+    });
     let mut changed = false;
     for (flag, button) in [(RESERVED1, FORWARD), (RESERVED2, BACKWARD), (RESERVED3, LEFT), (RESERVED4, RIGHT)] {
         changed |= ctx::set_local(world, v, flag, held & button != 0);
