@@ -157,6 +157,16 @@ site, `reach0.tsv` = name-graph wiring guess; scripts in the session scratchpad:
     BoatDecay, TrainCar.Spawn/SetTheRestFromFrontWheelData/SpaceIsClear, TrainTrackSpline.GetPositionAndTangent/
     MoveAlongSpline, WorldSplineData.GetPointCubicHermite, ModularCar.ModuleReachedZeroHealth,
     BaseVehicle.GetIdealMountPointFor/CheckNavmeshSettled/RebuildTile, PlayerEyes.set_bodyRotation.
+  - fix-capture (2026-11-21): scenarios `veh-boats.txt` / `veh-trains.txt`, probes `server/veh-{boats,trains}.toml`.
+    Verified: BaseVehicle.GetIdealMountPointFor (2/0/0), WorldSplineData.GetPointCubicHermite (24/0/0),
+    TrainCar.SpaceIsClear (1 pass + 1 known: the overlapped car is no node). Captured, not stored (they only skip;
+    raw in out/capture/{boats,trains}-vec): BaseBoat.ServerInit/CheckDriftToShore (`lastDriftCheckStatus`,
+    `inCinematic` not settable), Kayak.BoatDecay (`timeSinceLastUsed`), Kayak.ServerInit (`inCinematic`),
+    BaseBoat.WaterVehicleDecay (static: ours' signature is the post-gate part, no `entity` arg), MotorRowboat.BoatDecay
+    (inline `// port:` in clocks/decay.rs, no fn), TrainCar.Spawn ("no this"), TrainCar.SetTheRestFromFrontWheelData
+    (secondary tag on train_car.rs `spawn`), TrainTrackSpline.* (`&TrainTracks` isn't Clone, and the probe's `this` has
+    no position to pick the spline). PlayerEyes.set_bodyRotation: probing it NREs the tap in BasePlayer.ServerInit at
+    save load (EntitySave of a half-built player); needs a tap guard. Next: field setters for the boat fields above.
   - Breadth core ports with no caller (`vehicle/mountable_port.rs` DoServerDestroy, DirectlyMountable,
     DisableTransferProtection, DismountCheckSkipVehicles, IgnoreChildEntitiesForDismountClipChecks;
     `combat/health_port.rs` SetMaxHealth/OverrideMaxHealth; `entity/state_port.rs` get_Weight;

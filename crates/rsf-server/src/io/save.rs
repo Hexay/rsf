@@ -17,10 +17,6 @@ fn connect(p: &mut ProtoSlot, s: &rsf_io::graph::Slot) {
 }
 
 /// port: IOEntity.Save
-/// port: ElectricBattery.Save
-/// port: ElectricWaterWheel.Save
-/// port: ElectricWindmill.Save
-/// port: Sprinkler.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };

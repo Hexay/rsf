@@ -11,6 +11,7 @@ mod park;
 mod part;
 mod scope;
 pub mod statics;
+mod trains;
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -35,6 +36,17 @@ pub struct Invoker {
 }
 
 inventory::collect!(Invoker);
+
+/// The invoker of a Save override whose fn takes a class part (`&Battery`): `this`'s whole disk
+/// save, which dispatches to it.
+pub fn save_this(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let id = v.ent.ok_or("no this")?;
+    let e = net_entity(world, &Json::from(id))?.ok_or("no this")?;
+    let clock = world.resource::<crate::sim::SimTime>();
+    let info = crate::entity::save::SaveInfo::disk(clock.seconds(), clock.frame);
+    crate::entity::save::save(world, e, info).ok_or("this has no save")?;
+    Ok(None)
+}
 
 /// A recorded entity reference (a net id, or null) as the built entity: for a `Field`'s setter.
 pub fn net_entity(world: &World, v: &Json) -> Result<Option<bevy_ecs::entity::Entity>, String> {

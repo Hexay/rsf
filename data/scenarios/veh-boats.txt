@@ -1,0 +1,26 @@
+# Boat init, decay and drift for rsf-server's vector bench (vehicles-handover.md § Exact pass): flat sea,
+# boats.txt's rowboat spot, kayak.txt's kayak. ServerInit at spawn; a mount (GetIdealMountPointFor,
+# set_bodyRotation); BoatDecay inside the start delay, then past it (decaystartdelayminutes 0: the
+# Hurt); CheckDriftToShore aboard and empty. Probes data/vector-probes/server/veh-boats.toml,
+# FRAMES=auto, into data/vectors/server/veh-boats.
+1 ai.think false
+1 weather.ocean_scale 0
+32 rsf.spawn bt assets/content/vehicles/boats/rowboat/rowboat.prefab -112 -228 0 2.24
+32 rsf.spawnat ky assets/content/vehicles/boats/kayak/kayak.prefab -112 0 -300 0
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -112 -233 0 2.4
+32 rsf.spawnat pl2 assets/prefabs/player/player.prefab -112 0.16 -301.6
+64 rsf.call bt AttemptMount pl1 False
+66 rsf.call ky AttemptMount pl2 False
+80 rsf.call bt BoatDecay
+80 rsf.call ky BoatDecay
+80 rsf.call bt CheckDriftToShore
+80 rsf.call ky CheckDriftToShore
+100 rsf.call bt DismountAllPlayers
+100 rsf.call ky DismountAllPlayers
+110 rsf.call bt CheckDriftToShore
+110 rsf.call ky CheckDriftToShore
+120 motorrowboat.decaystartdelayminutes 0
+130 rsf.call bt BoatDecay
+130 rsf.call ky BoatDecay
+140 rsf.call bt BoatDecay
+140 rsf.call ky BoatDecay

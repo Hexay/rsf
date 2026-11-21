@@ -1,0 +1,15 @@
+# TrainCar spawn and track moves for rsf-server's vector bench (vehicles-handover.md § Exact pass):
+# train-kill.txt's three workcarts (w1 off track, w3 on w2's spot: both KillMessage), then trains.txt's
+# start on w2 (fuel, engine, forward). Probes data/vector-probes/server/veh-trains.toml, FRAMES=auto,
+# into data/vectors/server/veh-trains.
+1 ai.think false
+16 rsf.spawn w1 assets/content/vehicles/trains/workcart/workcart.entity.prefab -47 -36
+16 rsf.spawnat w2 assets/content/vehicles/trains/workcart/workcart.entity.prefab 89.5061493 -44.7099991 152.999924 90
+32 rsf.spawnat pl assets/prefabs/player/player.prefab 89.5 -44.2 153
+48 rsf.spawnat w3 assets/content/vehicles/trains/workcart/workcart.entity.prefab 89.5061493 -44.7099991 152.999924 90
+64 rsf.call w2 AttemptMount pl False
+70 rsf.fuel w2 40
+80-89/1 rsf.input pl FORWARD
+90-129/1 rsf.input pl -
+130-199/1 rsf.input pl FORWARD
+200 rsf.end
