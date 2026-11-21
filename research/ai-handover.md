@@ -30,6 +30,27 @@ coverage hook until fix-exact-small's `rsf_vectors::cover::hit` lands).
   order entities differently within a frame between two runs of one binary (critters: line 9417 /
   aitrace 49). A byte A/B on these entries needs a same-binary control run.
 
+### Next: critter/swimming leaves
+
+brain/critter.rs runs `Trans_NoPlayerConnectionsInRange` inline (`close_connections` precomputed
+before the tick, `checked_at: Option`), not `animal::critter_fsm::NoPlayerConnections`
+(TimeSince, Init sets 999). Swapping changes the timer representation; prove it with a
+same-binary control run (see Nondeterminism) before the byte A/B.
+
+### TODO(exact) triage (64 in rsf-ai/-nav/-npc + animal brain)
+
+- Needs a new rsf-unity port with cal rows (other lane's crate), ~32: math.rs Distance/SmoothDamp/
+  RoundToInt, rsf-npc math Cos/Sin + Vector3.MoveTowards, shark_motion Plane + MoveTowards, Vector3
+  operators (water, footprint, husbandry, herd), Vector2.normalized (geo, swimming_fsm), NavVector3
+  (moves, sample, reachable), Matrix4x4 (independant, sight, shooting, shoot_update), Burst AngleAxis
+  (batch), AnimationCurve (root_motion), Mono widening (circle, predator, attack, save.rs).
+- .NET string formatting, log text only (13): moves 139/162, overgrazing, managed F2, claw_marks,
+  flight, save_stats ×2, status 90, shoot_update 16, npc_player, nav_move, names.
+- .NET collection order (4): noise, specials ×2, nav builder bag.
+- Host-side unported, blocked on wiring (12): mount, social TrustOf, life ReplaceWith, bark, gates
+  empty bake, move_host links, npc_rules SetAimDirection, guard_env ×2, prefab `_Name`s ×2, syncvars.
+- Vanilla throws, kept as notes (3): shark_states 87, react 59, growl 74.
+
 ### Deferred: faithful RustNavMeshAgent movement
 
 agent/moves.rs (`Moving`: Move/MoveInternal/TrySyncWorldPosWithNavPos) and batch.rs
