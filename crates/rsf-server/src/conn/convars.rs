@@ -130,18 +130,9 @@ pub fn get_or_set(world: &mut World, name: &str, set: Option<&str>) -> Option<St
 /// The generated `SetOveride`: the string parsed as the field's type, kept exact (a float's
 /// `GetOveride` text is [`display`]).
 pub fn parse(kind: Kind, raw: &str) -> String {
-    use crate::console_args::{to_decimal, to_float};
+    use crate::console_args::{to_float, to_int};
     match kind {
-        Kind::Int => {
-            let d = to_decimal(raw).unwrap_or(0.0);
-            if d <= f64::from(i32::MIN) {
-                i32::MIN.to_string()
-            } else if d >= f64::from(i32::MAX) {
-                i32::MAX.to_string()
-            } else {
-                (d.trunc() as i32).to_string()
-            }
-        }
+        Kind::Int => to_int(raw).to_string(),
         Kind::Float => to_float(raw).to_string(),
         Kind::Bool => if to_bool(raw) { "True" } else { "False" }.to_owned(),
         Kind::Text => raw.to_owned(),

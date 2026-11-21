@@ -1,5 +1,38 @@
 # Electricity handover (fix-io31)
 
+## NEXT for the io line: generator reconnect leaves the consumer unpowered (2026-11-21, open)
+
+- Repro (ours, host harness): in `tests/server/tests/io_command_block.rs` (fix-io38), replace the
+  disconnect/reconnect step with: `entity::kill::kill(generator)`, advance 0.5 s, spawn a new GEN +
+  `lifecycle::server_init`, `rsf_io::conn::connect_to(io, new_g, block, 0, 0)`, advance 0.5 s. The
+  block's input shows `connected: Some(new_g)` but `Device(CommandBlock { current_power: 0 })`, so
+  the edge never runs. The same flow with a fresh generator *before* any kill works (io_wire.rs), and
+  `conn::disconnect` + `connect_to` on the live generator works.
+- Suspects: the killed generator's teardown leaves the consumer's input/queue state stale (a
+  pending 0 from the kill landing after the new power, or `connect_to` not marking the new source
+  dirty when the consumer already saw a kill); compare `io::spawn::on_kill` → rsf-io shutdown with
+  vanilla `IOEntity.DoServerDestroy`/`ClearConnections` and the wire tool's `MarkDirtyForceUpdateOutputs`.
+- Vanilla plan: a scenario (e.g. data/scenarios/io-reconnect.txt): spawn `g`, a light `l` (or a
+  command block), `rsf.wire g 0 l 0`; at f100 `rsf.call g Kill`; f140 spawn `g2`, `rsf.wire g2 0 l 0`;
+  `rsf.dumpio` at f120 and f200, and probe `IOEntity.UpdateFromInput`/`UpdateHasPower`/
+  `IOStateChanged` (io-devices2.toml shape) for vectors. If vanilla lights `l`, port the difference
+  (rsf.wire's path vs our `connect_to`: check which calls MarkDirtyForceUpdateOutputs).
+
+## io13 (branch fix-io39, worktree rf-io6), 2026-11-21
+
+- Mono number parsing ported: `rsf_vectors::cs_parse` (mscorlib `Number.ParseNumber`, the lossy
+  18-digit `NumberToDouble`, `NumberBufferToDecimal`, `DecCalc.VarR8FromDec`), invariant culture.
+  `Args::float` (GetFloat = `float.TryParse`), new `Args::vector3` (GetVector3), `to_float` /
+  `to_int` / `to_vector3` (Facepunch ToFloat/ToInt/ToVector3 = `decimal.TryParse`) and convar
+  sets use it. Evidence: 78 vanilla rows (`data/scenarios/cs-parse.txt` with the tap's
+  `rsf.parse`, `ScenarioParse.cs`) in `cs_parse/vanilla.txt`, all bit-exact; gatherfarm30's
+  teleportpos garbage case (`ÿþÀ` / U+FFFD) is a test (origin).
+- Gotchas the rows pin: ToFloat has no exponent ("1e3" fails → default), keeps "-0.0" as -0 but
+  "-0" as +0, takes a trailing sign ("5-" = -5); GetFloat takes exponents, Infinity/NaN, refuses
+  trailing signs, overflow fails (default), "-0.0" is +0.
+- Not done: `Args::int`/`uint64` still use Rust `parse` (vanilla `int.TryParse`, Integer style:
+  surrounding white space, leading sign).
+
 ## io13 (branch fix-io38, worktree rf-io6), 2026-11-21
 
 - CommandBlock ported (host `io/command_block.rs`): Load/Save, RPC_SetCommand,

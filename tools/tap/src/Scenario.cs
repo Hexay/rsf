@@ -97,6 +97,7 @@ namespace Rsf.Tap
             ScenarioBoat.Register(add, Cmd);
             ScenarioHorse.Register(add, Cmd);
             ScenarioRpc.Register(add, Cmd);
+            ScenarioParse.Register(add, Cmd);
             ScenarioTalk.Register(add, Cmd);
             ScenarioPhys.Register(add, Cmd);
         }
