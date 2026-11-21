@@ -5,7 +5,7 @@
 
 use crate::graph::{Io, ON, Send};
 use crate::kind::Kind;
-use crate::cs_format::single;
+use rsf_vectors::cs_format::single;
 use crate::trace::{float, int, traced};
 
 /// `InvokeRepeating(TickWaterPressure, 5, 5)` from ServerInit.

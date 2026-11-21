@@ -95,8 +95,22 @@ pub fn run(world: &mut World, name: &str, args: &str, admin: bool) -> Option<Str
         return None;
     }
     let args = crate::console_args::Args::parse(args);
-    let value = get_or_set(world, name, args.0.first().map(String::as_str))?;
+    let value = shown(world, name, args.0.first().map(String::as_str))?;
     Some(format!("{name}: {}", quote_safe(&value)))
+}
+
+/// [`get_or_set`] as `GetOveride` prints it (what a reply or a plugin's `ConVar.String` sees).
+pub fn shown(world: &mut World, name: &str, set: Option<&str>) -> Option<String> {
+    let kind = world.get_resource::<ConsoleVars>()?.0.get(name)?.kind;
+    get_or_set(world, name, set).map(|v| display(kind, &v))
+}
+
+/// A stored value's `ToString()`: a float as Mono's G7 (`cs_format`), the rest as stored.
+pub fn display(kind: Kind, value: &str) -> String {
+    match (kind, value.parse::<f32>()) {
+        (Kind::Float, Ok(f)) => rsf_vectors::cs_format::single(f),
+        _ => value.to_owned(),
+    }
 }
 
 /// A variable's value after `Command.Set(set)` when given (parsed as its type, applied live);
@@ -110,8 +124,8 @@ pub fn get_or_set(world: &mut World, name: &str, set: Option<&str>) -> Option<St
     Some(v)
 }
 
-/// The generated `SetOveride` then `GetOveride`: the string parsed as the field's type and
-/// printed back (`int`/`float`/`bool.ToString()`).
+/// The generated `SetOveride`: the string parsed as the field's type, kept exact (a float's
+/// `GetOveride` text is [`display`]).
 pub fn parse(kind: Kind, raw: &str) -> String {
     use crate::console_args::{to_decimal, to_float};
     match kind {

@@ -163,5 +163,5 @@ pub fn set_time_to_wipe_command(world: &mut World, arg: &crate::console::Arg) ->
     let Some(e) = crate::deep_sea::instance(world) else { return String::new() };
     let v = arg.args.float(0, 0.0);
     crate::deep_sea::set_time_to_wipe(world, e, v);
-    format!("Time to wipe set to {v} seconds")
+    format!("Time to wipe set to {} seconds", rsf_vectors::cs_format::single(v))
 }

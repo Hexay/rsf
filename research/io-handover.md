@@ -55,9 +55,21 @@
   order; vanilla's FindObjectsByType has none). The tank/catcher field ServerVars now reach the
   graph live (`treatment_cmd::set_convar` from `convars::apply`). Tap: a `ConsoleSystem.Arg`
   param records as its FullString and the Reply as `ret`. Replies format floats as Mono
-  `Single.ToString()` (`rsf_io::cs_format::single`, 7 significant digits, not shortest
+  `Single.ToString()` (`rsf_vectors::cs_format::single`, 7 significant digits, not shortest
   round-trip). 18 vectors in `data/vectors/io-broadcast`, all pass. The bench now reads the
   broadcaster list from the static when recorded (older captures: tank nodes in id order).
+- fix-io37 float-text audit: `rsf_vectors::cs_format` (single G7, double G15, fixed_single F/N,
+  vector3) is the one place client-visible numbers become text. Evidence: vanilla rows in
+  `data/scenarios/cs-format.txt` (G7 incl. both E forms, Vector3 F2 at midpoints, deepsea),
+  asserted in cs_format's tests and `tests/server/unit/conn_convars.rs`. Fixed: convar replies
+  and plugin `ConVar.String` (stored value stays exact: `convars::shown`/`display`), craft
+  `float_arg`, deepsea.settimetowipe, PhysImpact signal arg, director weather vars, status
+  connected seconds (was whole seconds; vanilla prints the float), Vector3 in entity.spawn,
+  puzzlereset and the Bradley console lines, N0 in the hammer/repair toasts. Left: AntiHack
+  messages (internal tracing only), RCON JSON number→string (Newtonsoft G15, edge case),
+  `console_args::Args::float` parsing via Rust `parse` rather than `to_decimal`, plugin-side
+  float text (CoreCLR host, shortest round-trip). A runtime set of a ReplicatedVar (e.g.
+  `watertreatmentwatertank.maximumpressure`) isn't re-sent to clients.
 - SAM (fix-io16b) landed in batch 157. bones2 is installed, so vectors no longer need
   out/io13/truth-sam.
 - Queued (from npc55's fresh-world triage): port IOEntity.MarkDirtyForceUpdateOutputs. It

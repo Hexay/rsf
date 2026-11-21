@@ -47,7 +47,7 @@ pub fn force_flow_rate(io: &mut Io, arg: &str, rate: f32) -> String {
     traced(io, "WaterTreatmentFlowRateBroadcast.force_flow_rate", None, || vec![("arg", arg.into())], |io| {
         io.world.treatment_forced_flow_rate = rate;
         refresh(io);
-        let now = crate::cs_format::single(io.world.treatment_flow_rate);
+        let now = rsf_vectors::cs_format::single(io.world.treatment_flow_rate);
         if rate < 0.0 {
             format!("Forced water treatment switch broadcast override cleared. Current state: {now}")
         } else {
