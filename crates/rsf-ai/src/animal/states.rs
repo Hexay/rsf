@@ -72,8 +72,9 @@ fn stop(env: &mut impl AnimalEnv, anim: &mut Option<MontageId>, interrupt: bool)
 }
 
 impl MontageLoop {
-    /// `GetAnimation`.
-    fn animation(&self, env: &mut impl AnimalEnv) -> Option<Clip> {
+    /// port: Rust.Ai.Gen2.State_AnimalIdle.GetAnimation
+    /// port: Rust.Ai.Gen2.State_AnimalSleep.GetAnimation
+    pub(crate) fn animation(&self, env: &mut impl AnimalEnv) -> Option<Clip> {
         if !self.random {
             return self.clips.first().cloned();
         }
@@ -85,7 +86,7 @@ impl MontageLoop {
     }
 
     /// port: Rust.Ai.Gen2.State_AnimalMontage.PlayMontage
-    fn play(&mut self, env: &mut impl AnimalEnv, clip: Option<Clip>) {
+    pub(crate) fn play(&mut self, env: &mut impl AnimalEnv, clip: Option<Clip>) {
         stop(env, &mut self.anim, false);
         match clip {
             Some(c) => {
@@ -204,6 +205,12 @@ impl Bite {
             return Status::FAILURE;
         }
         env.invoke_bite(self.damage_delay());
+        self.play_montage(env);
+        self.chase.enter(env)
+    }
+
+    /// port: Rust.Ai.Gen2.State_AnimalBite.PlayMontage
+    fn play_montage(&mut self, env: &mut impl AnimalEnv) {
         match self.clip.clone() {
             Some(c) => {
                 self.anim = Some(env.play_montage(&c, self.speed, false));
@@ -214,7 +221,6 @@ impl Bite {
                 self.remaining_fallback = self.fallback;
             }
         }
-        self.chase.enter(env)
     }
 
     /// port: Rust.Ai.Gen2.State_AnimalBite.ScheduleDamage

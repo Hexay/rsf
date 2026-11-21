@@ -5,8 +5,22 @@ pub mod anim;
 pub mod attack;
 pub mod circle;
 pub mod croc;
+pub mod food;
+pub mod generic;
+pub mod hunt_env;
+pub mod movers;
 pub mod predator;
+pub mod reachable;
 pub mod react;
+
+/// `RustNavMeshAgent.Speeds`.
+pub mod gait {
+    pub const SNEAK: i32 = 0;
+    pub const WALK: i32 = 1;
+    pub const JOG: i32 = 2;
+    pub const RUN: i32 = 3;
+    pub const FULL_SPRINT: i32 = 5;
+}
 
 use crate::agent::Gait;
 use crate::math::V3;
