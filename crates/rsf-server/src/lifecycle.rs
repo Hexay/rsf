@@ -28,6 +28,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::entity::cast_noclip::server_init(world, e);
     crate::entity::world_item::spawn_pickup(world, e);
     crate::vehicle::server_init(world, e);
+    crate::entity::invoke_fixed::server_init(world, e);
     crate::deployable::server_init(world, e);
     crate::io::spawn::server_init(world, e);
     crate::entity::init_flags::server_init(world, e);
@@ -36,6 +37,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::autoturret::server_init(world, e);
     crate::deep_sea::server_init(world, e);
     crate::radiation_sphere::server_init(world, e);
+    crate::monument_blocker::server_init(world, e);
     crate::metal_detector_source::server_init(world, e);
     crate::spawn_group::dungeon_fresh::server_init(world, e);
     crate::spawn_group::dungeon_fresh::dungeon_server_init(world, e);

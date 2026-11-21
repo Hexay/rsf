@@ -37,24 +37,23 @@ pub fn target_tick(world: &mut World, e: Entity, b: &mut Brain) {
     let burst = attached.as_ref().is_some_and(|(_, f, m)| bursting(f, m, b.weapon.burst_fired));
     ensure_reloaded(world, e, b, true);
     let visible = scan::target_visible(world, e, b);
-    // a sentry (`NPCAutoTurret`): its fallback weapon, `GetMaxAngleForEngagement` 15
     let rig = geom::rig(world, e);
-    let (angle, max) = match rig {
-        Some(r) => (sentry_fire::angle_to_target(world, e, r, b.aim_dir, t), sentry_fire::MAX_ENGAGE_ANGLE),
-        None => (aim::angle_to(world, e, b, aim_offset(world, t)), 1.0),
+    let angle = match rig {
+        Some(r) => sentry_fire::angle_to_target(world, e, r, b.aim_dir, t),
+        None => aim::angle_to(world, e, b, aim_offset(world, t)),
     };
-    if now < b.next_shot || !(visible || burst) || (!burst && angle.abs() >= max) {
+    if now < b.next_shot || !(visible || burst) || (!burst && angle.abs() >= super::npc::get_max_angle_for_engagement(world, e)) {
         return;
     }
     let Some((w, f, m)) = gun(world, b) else {
         b.next_shot = now
             + match rig {
-                Some(r) => {
+                Some(r) if super::npc::has_fallback_weapon(world, e) => {
                     sentry_fire::fire_gun(world, e, r, b.aim_dir, t, visible, &mut b.misses);
                     b.last_shot = now;
                     f64::from(sentry_fire::REFIRE)
                 }
-                None => 1.0,
+                _ => 1.0,
             };
         return;
     };

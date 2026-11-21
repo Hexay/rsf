@@ -160,7 +160,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::spawn_group::boat_ai::run_queue,
             )
                 .chain(),
-            (trees::send_pending_trees, crate::io::industrial::adaptor::run_sort_queue).chain(),
+            (trees::send_pending_trees, crate::io::industrial::adaptor::run_sort_queue, crate::vehicle::engine::train_signal::frame).chain(),
             (
                 crate::entity::holster::watch_holdables,
                 crate::populate::tick::mid_frame,
@@ -173,7 +173,7 @@ pub fn add_schedules(world: &mut World) {
                 (crate::entity::group_pins::seed, network::update_network_groups).chain(),
                 crate::entity::server_fall::update,
                 crate::events::bradley::late_update,
-                crate::entity::invoke_handler::late_update,
+                crate::entity::invoke_tick::late_update_handlers,
                 crate::npc::brain::attach_spawned,
                 crate::io::late_update,
                 // vanilla's det-spawns: junk piles' resumes come before SpawnGroupTick's
