@@ -75,6 +75,7 @@ mod populate_collider_pins;
 mod probe;
 mod probe_trace;
 mod rand;
+mod rand_lend;
 mod rand_shared;
 mod rand_unity;
 mod rcon;

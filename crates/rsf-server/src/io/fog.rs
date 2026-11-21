@@ -84,7 +84,7 @@ const MOTION_LAYERS: i32 = 131_072;
 /// port: FogMachine.CheckTrigger's loop — the trigger's contents taken when it runs; GetCachedTc's
 /// 3 s cache is not kept (the same cupboard unless one comes or goes within it).
 #[crate::probe::hit]
-pub fn motion_sees(world: &World, ents: &std::collections::BTreeMap<u64, Entity>, id: u64) -> bool {
+pub fn motion_sees(world: &World, ents: &super::Ents, id: u64) -> bool {
     let Some(&e) = ents.get(&id) else { return false };
     if !ctx::is(world, e, "FogMachine") || ctx::is(world, e, "SnowMachine") {
         return false;

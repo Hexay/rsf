@@ -8,44 +8,23 @@ use crate::memory::Memory;
 impl Event {
     pub(crate) fn execute_on_input(&mut self, h: &mut dyn Host, m: &mut Memory, owner: u64) {
         use EventKind::*;
-        let inv = self.inverted;
         let input = m.entity.get(self.input_slot);
         match self.kind {
-            AttackTick => {
-                self.result = inv;
-                if h.owner_attacks() {
-                    let los = h.is_los(input);
-                    h.attack_tick(self.delta_time, input, los);
-                    self.result = !inv;
-                }
-            }
+            AttackTick => self.attack_tick(h, input),
             HealthBelow => {
-                self.result = inv;
+                self.result = self.inverted;
                 if let Some(c) = input.and_then(|e| h.combat(e)) {
                     self.set(c.health_fraction < self.value);
                 }
             }
-            IsMounted => {
-                self.result = false;
-                if let Some(mounted) = input.and_then(|e| h.is_mounted(e)) {
-                    self.result = mounted != inv;
-                    if self.result && self.sets_output() {
-                        m.entity.set(input, self.output_slot, h.realtime());
-                    }
-                }
-            }
+            IsMounted => self.is_mounted(h, m, input),
             Reloading => {
                 self.result = false;
                 if let Some(r) = input.and_then(|e| h.is_reloading(e)) {
                     self.set(r);
                 }
             }
-            InRange => {
-                self.result = false;
-                if let (Some(a), Some(b)) = (h.position(owner), input.and_then(|e| h.position(e))) {
-                    self.set(distance_2d(a, b) <= self.value);
-                }
-            }
+            InRange => self.in_range(h, input, owner),
             InRangeOfHome => {
                 self.result = false;
                 let home = m.position.get(4).unwrap_or_default();
@@ -53,21 +32,8 @@ impl Event {
                     self.set(distance_2d(a, home) <= self.value);
                 }
             }
-            InAttackRange => {
-                self.result = false;
-                if let Some(r) = input.and_then(|e| h.is_target_in_range(e)) {
-                    self.set(r);
-                }
-            }
-            IsVisible => {
-                self.result = false;
-                if let Some(e) = input
-                    && h.owner_attacks()
-                {
-                    let los = h.is_los(Some(e));
-                    self.set(los);
-                }
-            }
+            InAttackRange => self.in_attack_range(h, input),
+            IsVisible => self.is_visible(h, input),
             TargetLost => self.target_lost(h, input, owner),
             Attacked => self.attacked(h, m, input, owner),
             PerformedAttack => self.performed_attack(h, m, input, owner),
@@ -75,6 +41,55 @@ impl Event {
         }
     }
 
+    /// port: AttackTickAIEvent.Execute
+    fn attack_tick(&mut self, h: &mut dyn Host, input: Option<u64>) {
+        self.result = self.inverted;
+        if h.owner_attacks() {
+            let los = h.is_los(input);
+            h.attack_tick(self.delta_time, input, los);
+            self.result = !self.inverted;
+        }
+    }
+
+    /// port: IsMountedAIEvent.Execute
+    fn is_mounted(&mut self, h: &mut dyn Host, m: &mut Memory, input: Option<u64>) {
+        self.result = false;
+        if let Some(mounted) = input.and_then(|e| h.is_mounted(e)) {
+            self.result = mounted != self.inverted;
+            if self.result && self.sets_output() {
+                m.entity.set(input, self.output_slot, h.realtime());
+            }
+        }
+    }
+
+    /// port: InRangeAIEvent.Execute
+    fn in_range(&mut self, h: &mut dyn Host, input: Option<u64>, owner: u64) {
+        self.result = false;
+        if let (Some(a), Some(b)) = (h.position(owner), input.and_then(|e| h.position(e))) {
+            self.set(distance_2d(a, b) <= self.value);
+        }
+    }
+
+    /// port: InAttackRangeAIEvent.Execute
+    fn in_attack_range(&mut self, h: &mut dyn Host, input: Option<u64>) {
+        self.result = false;
+        if let Some(r) = input.and_then(|e| h.is_target_in_range(e)) {
+            self.set(r);
+        }
+    }
+
+    /// port: IsVisibleAIEvent.Execute
+    fn is_visible(&mut self, h: &mut dyn Host, input: Option<u64>) {
+        self.result = false;
+        if let Some(e) = input
+            && h.owner_attacks()
+        {
+            let los = h.is_los(Some(e));
+            self.set(los);
+        }
+    }
+
+    /// port: TargetLostAIEvent.Execute
     /// Gotcha: a non-combat entity counts as lost (`BaseEntity.Health()` is 0).
     fn target_lost(&mut self, h: &mut dyn Host, input: Option<u64>, owner: u64) {
         let inv = self.inverted;
@@ -96,6 +111,7 @@ impl Event {
         }
     }
 
+    /// port: AttackedAIEvent.Execute
     fn attacked(&mut self, h: &mut dyn Host, m: &mut Memory, input: Option<u64>, owner: u64) {
         let inv = self.inverted;
         self.result = inv;

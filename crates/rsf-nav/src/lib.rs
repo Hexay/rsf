@@ -6,9 +6,13 @@
 
 pub mod build;
 pub mod corridor;
+pub mod dict;
 pub mod edit;
+pub mod navigation;
+pub mod recast;
 pub mod replay;
 pub mod ffi;
+pub mod save;
 
 use std::ffi::CString;
 use std::path::Path;
@@ -116,22 +120,11 @@ impl NavMesh {
         let (s, e) = (V3::from(start), V3::from(end));
         let mut corners = vec![V3::default(); MAX_PATH];
         let mut polys = vec![0u64; MAX_PATH];
-        let (mut n, mut np) = (0i32, 0i32);
-        // SAFETY: buffers hold MAX_PATH entries, as FindPath requires.
-        let st = unsafe {
-            (self.api.find_path)(
-                self.handle,
-                start_ref,
-                &s,
-                &e,
-                corners.as_mut_ptr(),
-                &mut n,
-                polys.as_mut_ptr(),
-                &mut np,
-                PATH_MAX_ITERATIONS,
-                npc_doors.into(),
-            )
+        // SAFETY: handle from LoadNavMesh, of the library find_path came from.
+        let r = unsafe {
+            recast::find_path(self.api.find_path, self.handle, start_ref, &s, &e, &mut corners, &mut polys, PATH_MAX_ITERATIONS, npc_doors.into())
         };
+        let Ok((st, n, np)) = r else { return None };
         if st & DT_FAILURE != 0 || n <= 0 {
             return None;
         }

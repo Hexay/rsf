@@ -57,9 +57,24 @@ pub struct NavPath {
 }
 
 impl NavPath {
-    /// `GetDestinationNS`.
+    /// port: Rust.Ai.Gen2.RustNavMeshPath.GetDestinationNS
     pub fn destination(&self) -> V3 {
         self.corners.last().copied().unwrap_or_default()
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshPath.Reset
+    /// `status = PathInvalid` (= not complete); `unityPath` isn't modelled.
+    pub fn reset(&mut self) {
+        self.corners.clear();
+        self.complete = false;
+        self.polys.clear();
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshPath.CopyFrom
+    pub fn copy_from(&mut self, other: &NavPath) {
+        self.corners.clone_from(&other.corners);
+        self.complete = other.complete;
+        self.polys.clone_from(&other.polys);
     }
 }
 
