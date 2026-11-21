@@ -147,6 +147,7 @@ pub fn restorable(info: &PrefabInfo) -> bool {
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
+    engine::train_signal::server_init(world, e);
     horse_inventory::server_init(world, e);
     mounted_weapon::server_init(world, e);
     modular_car::server_init(world, e);
