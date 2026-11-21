@@ -13,7 +13,7 @@ mod cctv_rpc;
 pub mod cctv_tick;
 pub mod igniter;
 pub mod cctv_scenario;
-mod cctv_view;
+pub mod cctv_view;
 mod devices;
 pub mod computer;
 mod computer_rpc;

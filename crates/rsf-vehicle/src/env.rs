@@ -72,6 +72,8 @@ pub trait Env {
     fn set_flags_only(&mut self, v: &mut Vehicle, on: i32, off: i32) {
         self.set_flags(v, on, off)
     }
+    /// `SendNetworkUpdate()` (a snapshot).
+    fn send_network_update(&mut self, _ent: u64) {}
     fn invoke(&mut self, ent: u64, method: &'static str, delay: f32);
     fn cancel_invoke(&mut self, ent: u64, method: &'static str);
     /// `ClientRPC(RpcTarget.NetworkGroup(name), arg?)`.

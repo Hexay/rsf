@@ -1,0 +1,21 @@
+# SAM vs HotAirBalloon, Parachute and Drone (IsValidSAMTarget). Static SAMs (no power or ammo) in dips,
+# targets above their eye (TargetScan skips a CenterPoint below it). sm at sam-heli.txt's (-85, 10):
+# ha a balloon, fuelled (its storage children #3575/#3577: rsf.fuel only takes BaseVehicles) and switched
+# on at 48 (SetFlagLocal: this build has no SetFlag; inflates 10 s, then lifts); pc a parachute 70 m up, pl2 mounted at 102 (mountTime > 1 from
+# ~135; before ha is full at ~368: TargetScan stops at the first valid target). s2 at (-135, -30): dr an
+# uncontrolled drone 300 m above it; IsVisible fails for it from both eyes (probed), so Drone.IsValidSAMTarget
+# is never reached uncontrolled.
+# Capture: SYSTEM=sam-targets FRAMES=720 tools/locked.sh vanilla sh tools/vectors-run.sh (PROBES.md § Vectors).
+1 ai.think false
+32 rsf.spawn sm assets/prefabs/npc/sam_site_turret/sam_static.prefab -85 10
+32 rsf.spawn ha "assets/prefabs/deployable/hot air balloon/hotairballoon.prefab" -73.5 -17.7 0
+32 rsf.spawnat dr assets/prefabs/deployable/drone/drone.deployed.prefab -125 300 -25 0
+32 rsf.spawn pl2 assets/prefabs/player/player.prefab -60 -5
+33 rsf.spawn s2 assets/prefabs/npc/sam_site_turret/sam_static.prefab -135 -30
+40 rsf.give #3575 lowgradefuel 100
+40 rsf.give #3577 lowgradefuel 100
+48 rsf.call ha SetFlagLocal On true
+100 rsf.spawnat pc assets/prefabs/misc/parachute/parachute.prefab -70 120 -5 0
+102 rsf.call pc AttemptMount pl2 False
+104-260/4 rsf.input pl2 -
+264-500/4 rsf.input pl2 FORWARD|LEFT
