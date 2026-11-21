@@ -35,6 +35,8 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::StopBonusGame => Some(STOP_BONUS_GAME),
         Invoke::RespawnBonus => Some(RESPAWN_BONUS),
         Invoke::Deployable(t) => t.method(),
+        Invoke::SetFullySpun => Some(crate::autoturret::spin::SET_FULLY_SPUN),
+        Invoke::StopMainTrigger => Some(crate::autoturret::spin::STOP_MAIN_TRIGGER),
         _ => None,
     }
 }

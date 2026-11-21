@@ -31,7 +31,7 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
         }
         Kind::Branch { branch_amount } => *branch_amount = need_i("branchAmount")?,
         Kind::Light { consumption } if ty != "OrientableLight" => *consumption = need_i("powerConsumption")?,
-        Kind::Plain { consumption } if matches!(ty, "Fridge" | "VendingMachine" | "NPCVendingMachine") => *consumption = need_i("PowerConsumption")?,
+        Kind::Plain { consumption } if matches!(ty, "Fridge" | "RespawnableLootFridge" | "VendingMachine" | "NPCVendingMachine") => *consumption = need_i("PowerConsumption")?,
         Kind::CustomDoor(c) => {
             c.target_door = v.get("targetDoor").and_then(Value::as_u64);
             c.input_open_amount = i(v, "inputOpenAmount").unwrap_or(0);

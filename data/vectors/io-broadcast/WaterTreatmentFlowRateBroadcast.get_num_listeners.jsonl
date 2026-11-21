@@ -1,0 +1,1 @@
+{"fn":"WaterTreatmentFlowRateBroadcast.get_num_listeners","ent":null,"args":{"arg":""},"ret":"Number of listeners: 0","pre":{"nodes":[],"s":{"WaterTreatmentFlowRateBroadcast.receivers":0}},"post":{"nodes":[],"s":{}},"calls":[],"src":"vec-broadcast2#6"}
