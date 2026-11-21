@@ -78,16 +78,21 @@ pub fn try_add(world: &mut World, slot: usize, e: Entity) {
     }
 }
 
-#[crate::probe::hit]
-/// port: DeepSeaFloatingCity.ServerInit — its `ServerFloatingCities.Add`. TODO: map marker,
-/// baked shore vectors. Also `DeepSeaIsland.ServerInit`'s `ServerIslands.Add` (its spawn groups:
-/// `deep_sea_spawners::server_init`).
+/// A floating city's or island's ServerInit (`lifecycle::server_init`); the island's is
+/// `ServerIslands.Add` (its spawn groups: `deep_sea_spawners::server_init`).
 pub fn server_init(world: &mut World, e: Entity) {
     if ctx::is(world, e, "DeepSeaFloatingCity") {
-        try_add(world, FLOATING_CITIES, e);
+        floating_city_server_init(world, e);
     } else if ctx::is(world, e, "DeepSeaIsland") {
         try_add(world, ISLANDS, e);
     }
+}
+
+#[crate::probe::hit]
+/// port: DeepSeaFloatingCity.ServerInit — `ServerFloatingCities.Add`. TODO: map marker, baked
+/// shore vectors.
+fn floating_city_server_init(world: &mut World, e: Entity) {
+    try_add(world, FLOATING_CITIES, e);
 }
 
 /// `Mathf.RoundToInt(TerrainMeta.LootAxisAngle / 90f) + 1`: the angle is `World.Seed`'s first
