@@ -8,6 +8,7 @@ use crate::vector::{FromValue, Json};
 
 crate::part_fields!(Sam {
     "currentTarget" => |s| s.current_target;
+    "staticRespawn" => |s| s.static_respawn;
     "currentAimDir" => |s| s.current_aim_dir;
     "lockOnTime" => |s| s.lock_on_time;
     "lastTargetVisibleTime" => |s| s.last_target_visible;

@@ -1,0 +1,8 @@
+# Boots sam-heal.txt's det-end.sav (SAVE=…, beside the m2 .map): the static SAM saved Dead with
+# Reserved1 → SamSite.PostServerLoad invokes SelfHeal in samsite.staticrepairseconds (1200 at load).
+# Copy out/io15/samheal/det-end.sav beside proceduralmap.1000.12345.289.map. FRAMES=64.
+1 ai.think false
+1 rsf.tag ss SamSite -20 4 90
+2 rsf.call ss Health
+2 rsf.call ss IsDead
+10 rsf.dumpio

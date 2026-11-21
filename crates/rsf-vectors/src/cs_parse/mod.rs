@@ -4,8 +4,10 @@
 //! so results can differ from Rust's correctly rounded `parse` in the last bit.
 
 mod convert;
+mod integer;
 
 pub use convert::Decimal;
+pub use integer::{int32, uint64};
 
 /// `NumberStyles` bits.
 const LEADING_WHITE: u32 = 1;

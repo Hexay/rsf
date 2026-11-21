@@ -1,0 +1,26 @@
+# StrobeLight enable and SelfDamage (data/scenarios/io-strobe.txt), io-devices2's state shape.
+
+[[probe]]
+fn = "StrobeLight.SelfDamage"
+state = ["@IOEntity", "flags", "IsDestroyed", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "_health", "burnRate", "lifeTimeSeconds", "currentSpeed"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime"]
+clock = true
+rng = true
+invokes = true
+cap = 100
+
+[[probe]]
+fn = "StrobeLight.ServerEnableStrobing"
+like = "StrobeLight.SelfDamage"
+cap = 100
+
+[[probe]]
+fn = "StrobeLight.UpdateHasPower"
+like = "StrobeLight.SelfDamage"
+cap = 100
+
+[[probe]]
+fn = "StrobeLight.SetStrobe"
+like = "StrobeLight.SelfDamage"
+cap = 100

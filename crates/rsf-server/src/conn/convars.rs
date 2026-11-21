@@ -124,6 +124,10 @@ pub fn get_or_set(world: &mut World, name: &str, set: Option<&str>) -> Option<St
     let v = parse(var.kind, raw);
     apply(world, name, &v);
     world.resource_mut::<ConsoleVars>().0.get_mut(name)?.value = v.clone();
+    let (before, after) = (display(var.kind, &var.value), display(var.kind, &v));
+    if before != after {
+        super::replicated::on_replicated_var_changed(world, name, &after);
+    }
     Some(v)
 }
 

@@ -3,6 +3,7 @@
 //! what ours can't yet evaluate: `targets`. Plan and gaps: research/io-handover.md § io13 fix-io15b.
 
 pub mod aim;
+pub mod heal;
 pub mod rig;
 pub mod scan;
 mod schedule;
@@ -70,6 +71,12 @@ pub struct Sam {
 /// `Time.time`.
 pub fn time(world: &World) -> f32 {
     crate::determinism::start::time(world)
+}
+
+/// A `samsite.*` float ServerVar (GetFloat of its text), `def` when unset.
+fn convar(world: &World, name: &str, def: f32) -> f32 {
+    let v = world.get_resource::<crate::conn::convars::ConsoleVars>().and_then(|v| v.get(name));
+    v.and_then(rsf_vectors::cs_parse::single).unwrap_or(def)
 }
 
 fn field_f32(world: &World, e: Entity, name: &str) -> Option<f32> {
