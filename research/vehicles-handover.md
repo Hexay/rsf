@@ -188,8 +188,27 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     sim, S14). Vanilla never reaches Drone.IsValidSAMTarget uncontrolled: IsVisible fails from both
     eyes (probed, out/veh58/dbg), so there is no vector for it.
   - Open: raisedBounds/collapsedBounds swap; tap scenario `SetFlag` is gone in 26139947 (`SetFlagLocal`).
-  - Open (after npc61 lands, main says when): `vehicle/engine/train_car.rs:61` and `:90` direct
-    schedules → `invoke_lockstep::invoke` (vanilla's InvokeHandler clock).
+  - Open (next; npc62 landed in batch 190): `vehicle/engine/train_car.rs:61` and `:90` direct
+    schedules → the shared KillMessage route (`BaseNetworkable.KillMessage`; don't spell the name).
+- vehicles59 pinned wake + SAM clock pin (2026-11-21):
+  - Pinned helis (no Engine) keep a `BodySleep` in `Track.4`; `engine/pinned_wake.rs` runs the
+    Engine path's `rsf_vehicle::heli::wake_step` from the On flag, the rider's DUCK, `heli_grounded`,
+    the pose's lift and the handbrake. `track_pins::body_sleeping` reads Reserved7 for a Track
+    without StationaryPins.
+  - `sam` clock (`tools/tap/src/SamClockTap.cs`, `clocks/pins.rs`, pins.toml `clock_ticks.sam`):
+    each SamSite.TargetScan run. `sam/schedule.rs` `seed_restored`: on a recorded window, each SAM
+    the start save restored takes its first due from the rows (first `tt` after LoadedAt); repeats
+    are ours' draws; no rows → ours' +1 s. SAMs now scan and fire on window replays (the
+    `replaying()` skip is gone); no pin spawns SAM rockets, so ours' FireProjectile is the only one.
+  - Regress `vehicles-samdip` (repro `data/repro/sam-dip.txt`, own vanilla `BOTFARM_REPRO_RUN=veh59`,
+    clone 26139947-veh47v, port 28790): restored SAM (13 rows) + spawned SAM (12) vs a fueled
+    minicopter. 6/26 differ. randdiff: TargetScan 25/25; WeaponTick vanilla 145, ours 91. The rows
+    are the idle-mounted body's sleep: vanilla's stayed awake (probes: valid on all but 2 scans),
+    ours' is Unknown under a rider, and runs differ (r3 quiet, r4 firing) — PhysX contact.
+  - Repro gotchas: `fuel <heli> <itemid> [n]` (RPC_OpenFuel; `fill`'s RPC_OpenLoot opens nothing on
+    it); ours ignores rsf.* console from a player; `god`, or the volley's splash kills the bot.
+  - Next (fix-vehicles60, main): tap Rigidbody.IsSleeping transitions for vehicles (on change,
+    mounted or not) → BodySleep on window replays; recapture sam-dip, check the 6 rows.
 - vehicles54 SAM gap (a) (2026-11-20; `deployable/sam/targets.rs` body_awake, `track_pins::body_sleeping`):
   PlayerHelicopter.IsValidSAMTarget ported. Kinematic = Protected flag; sleep = the body's
   StationaryPins, else Reserved7 while riderless; unpinned or ridden → None (not a target, never

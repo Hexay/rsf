@@ -62,7 +62,7 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     let spawn = k.at.map(|t| StepPin { t, pos: k.spawn, rot: [0.0; 3], group: None });
     let last_step = (!k.moving_at_save).then(|| k.steps.back().map(|s| s.t));
     let mut ent = world.entity_mut(e);
-    ent.insert((Track(k.steps, None, spawn, None), super::track_sends::OwnSend::default()));
+    ent.insert((Track(k.steps, None, spawn, None, Default::default()), super::track_sends::OwnSend::default()));
     if !k.updates.is_empty() {
         ent.insert(UpdatePins(k.updates));
     }
@@ -78,9 +78,10 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     super::track_pins::claim_stationary(world, e, k.stationary, last_step);
 }
 
-/// The poses still to come; the last one applied (pins' clock) and the velocity it implies.
+/// The poses still to come; the last one applied (pins' clock), the velocity it implies, and a
+/// helicopter body's sleep (`engine::pinned_wake`; kept here: no component insert mid-replay).
 #[derive(Component, Debug, Clone, Default)]
-pub struct Track(VecDeque<StepPin>, Option<f64>, Option<StepPin>, Option<rsf_physics::Vec3>);
+pub struct Track(VecDeque<StepPin>, Option<f64>, Option<StepPin>, Option<rsf_physics::Vec3>, pub rsf_vehicle::body_sleep::BodySleep);
 
 impl Track {
     /// The body's velocity while it moves (`None` at rest): the `linearVelocity` the next

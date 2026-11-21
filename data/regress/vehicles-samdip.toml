@@ -1,0 +1,36 @@
+note = ""
+source = "out/botfarm/veh59/r6"
+
+[replay]
+from_mark = "start-6"
+to_mark = "end-6"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "e58e532a80c1bd16a65133603ee73b15fb62608008700fa5148fc6df74be938d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b5d8d9a0f996c798a719981f17d75e3f6fa3501ddb1ded3c152be61feae0cbc1"
+"tap.jsonl" = "d74cf5075027d6cb2d3ad70c7a1740b96ad03ac3e55ac2a63e602e727070b901"
+"vanilla.log" = "10f6a2ef56057516c3c8899cd2c9c9327e53d27cb3c3b3915a544ec13d6bc2dc"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "6c34238f369304e2c0ab6643e17081ff797ef0b195a8abd164b21b1bb90ae862"
+"window.end.sav" = "8c1fa6fe643a7ba40b45077c37946b1fd3885a7f7d932b9a1cb27e463389e256"
+"window.navmesh" = "bf0d465726a335b7d2ded88992dd5cb256717442772b0598f5826ac0e483e5c5"
+"window.sav" = "d4715c00f296617b28e460549a35b24dcee23c843787011567456dff46203e2f"
+
+[expect]
+max_differ = 6
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 90
+absent = []
+causes = [
+    "ConsoleCommand extra effect birdemission @ -: -",
+    "ConsoleCommand extra effect tube_launch @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect tube_launch @ -: -",
+    "rpc rpc_wantsdismount missing destroy rocket_sam @ miniheliseat: -",
+    "rpc rpc_wantsmount missing destroy rocket_sam @ minicopter.entity: -",
+]

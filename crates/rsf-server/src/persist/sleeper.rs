@@ -63,6 +63,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         safe_zones: Default::default(),
         fall: None,
         grid_cell: Some(crate::entity::player_grid::cell(pos)),
+        heavy_landing: false,
     };
     let net = Networkable {
         id,
