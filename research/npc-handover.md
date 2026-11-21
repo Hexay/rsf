@@ -1076,6 +1076,15 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `data/scenarios/gather-timers.txt` (vanilla `out/npc55/vgt2`, ours `out/npc55/gt2`, pins
   `bootpins-gt2.json`): f256 RespawnBonus 3493 due 8.25, StopBonusGame 3494 due 68, same order.
   Seen in vgt2, not ported: the TreeMarker's `BaseNetworkable.SendGlobalNetworkUpdate` one-shot.
+- fix-npc64 (stacked on npc63): SetFullySpun, StopMainTrigger onto the handler (names in
+  `autoturret::spin`). A/B `data/scenarios/turret-weapons.txt` (vanilla `out/npc55/vtw1`, ours
+  `out/npc55/tw1`, pins `bootpins-tw1.json`): all 12 rows equal (SetFullySpun 5.84375/7.4375/9.03125,
+  StopMainTrigger ×9 6.0475…7.64125). Next on fix-npc65: the bow's per-hit closures
+  (`<>c__DisplayClass97_1.<ServerUse>b__0`, +0.246; needs a per-add instance key) and a
+  held-minigun scenario for SpinConditionLoss (a turret's gun never runs it).
+- Open (mine): turret-weapons on the fresh world, ours kills the crossbow lane's scarecrow 4378
+  (+ its knife 4383, wear 4385) at f272; vanilla's survives all 640 frames. Same on npc63's tip
+  (`out/npc55/tw0`), so not the handler move.
 - Next (mine, main's split): autoturret/, weapons/, liquid/, base/building/entity/item_physics/,
   farming ProcessResources. Relayed by main: vehicle/ → vehicles47, events/ + spawn_group/ →
   events1, deployable Deployable(...) → deploy1.
