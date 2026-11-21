@@ -1,4 +1,4 @@
-# Vehicle timer families on the InvokeHandler (research/vehicles-handover.md § vehicles61): a
+# Vehicle timer families on the InvokeHandler (fix-vehicles61; git history: research/vehicles-handover.md): a
 # spawned 2-module car's HandleAdminBonus (0) and, after a mount/dismount, ClearRecentDriver (3);
 # the attack heli turret's RefreshGunState; a PT boat's MountedWeapon attach (0.5); a hit siege
 # explosive's ActuallyExplode (3-10); a killed rowboat's ActualDeath (boat_corpse_seconds) and,

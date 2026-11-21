@@ -141,7 +141,7 @@ spawns.json `prefabWeights` (all 1 without it). The static mic stand's speaker o
 pruner order, measured into `data/fresh/mic-chains.toml`. ElevatorStatic shafts of a fresh world
 carry `StaticFloors`/`StaticOwner` (`deployable/elevator/statics.rs`). The minedungeon grid from
 `baseseed` is `spawn_group::dungeon_grid::generate` (checked against a truth layout); wiring it
-into the fresh boot is open (research/npc-handover.md § fix-npc54).
+into the fresh boot is open (fix-npc54, git history of research/npc-handover-1.md).
 
 ## Pins (`rsf.pins` → `npcs`)
 

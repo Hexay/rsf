@@ -3,16 +3,15 @@
 Direction: 00-SYNTHESIS.md. Port plan: porting-plan.md. Facts live in docs/; files here are recon, plans or
 handovers. Deleted files stay in git history: `git log --all -- research/<name>`.
 
-## Handovers (live; read your area's only)
+## Handovers (live; one per area, read yours only)
 
-- deploy-handover.md — deploy line queue · deploy-handover-1.md — finished deploy checkpoints (reference)
-- events-handover.md — events + heli line · heli-handover.md — superseded by events (reference)
-- gatherfarm-handover.md — gather/farm line · io-handover.md — io/electricity line
-- npc-handover.md — NPC + spawn line · npc-handover-1.md — npc1–67 checkpoints (reference)
-- spawn-handover.md — spawn line, merged into npc (reference) · ai-handover.md — Gen2 animals, idle since 11-12
-- plugins-handover.md — Oxide plugins line · tooling-handover.md — tool3–tool9 passes
-- vehicles-handover.md — vehicles line
-- harness-handover.md, harness-capture-handover.md, harness3…9-handover.md — vector-harness passes (harness9 latest)
+Shape: Start here / Tools / Live queue (+ Gotchas), ≤150 lines; rewrite, don't append. Pass history is in git.
+
+- ai-handover.md — Gen2 animals · npc-handover.md — Gen1 NPCs + spawn parity
+- vehicles-handover.md — vehicles · io-handover.md — electricity/IO
+- events-handover.md — events + patrol heli · deploy-handover.md — deployables, deployable timers
+- gatherfarm-handover.md — gather/farm · plugins-handover.md — Oxide plugin host
+- harness-handover.md — vector harness (turret/sentry codes) · tooling-handover.md — replay/probe tooling
 
 ## Plans and designs (live)
 
@@ -55,3 +54,8 @@ handovers. Deleted files stay in git history: `git log --all -- research/<name>`
 - iteration-speed-{builds,gate-phases,hunt-phases,merges}.py — 11-08/11-10 report scripts
 - kayak-draft/ — kayak port draft; ported (VEHICLES.md § Engines and fuel)
 - vehicle-vendor-recon.md — vendor recon; folded into VEHICLES.md § Vehicle vendor
+- harness-capture-handover.md, harness3…9-handover.md — vector-harness passes; open items in harness-handover.md
+- npc-handover-1.md — npc1–67 checkpoints; facts in AI.md/NPCS.md, open items in npc-handover.md
+- spawn-handover.md — spawn line, merged into npc-handover.md
+- deploy-handover-1.md — signs … fix-deploy9 checkpoints
+- heli-handover.md — heli line, merged into events-handover.md

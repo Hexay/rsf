@@ -2,7 +2,7 @@
 # water storage, tr1's is killed before the save. Small map (out/m2-26139947), FRAMES=200 → det-end.sav;
 # a second vanilla boot of that save (no scenario) respawns tr1's storage in PostServerLoad. Check:
 # `replay statediff <run1 det-end.sav> --roundtrip`, then `replay statediff <run2 det-end.sav>
-# <ours.roundtrip.sav>`: tr1's respawned storage equal leaf for leaf but its net id (research/deploy-handover.md).
+# <ours.roundtrip.sav>`: tr1's respawned storage equal leaf for leaf but its net id (git history: research/deploy-handover-1.md § Racks).
 # rsf.spawn's prefab is quoted: the path holds spaces.
 1 env.time 12
 1 ai.think false

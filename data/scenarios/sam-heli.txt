@@ -3,7 +3,7 @@
 # 30 m off, in sight: TargetScan skips a target whose CenterPoint is below the SAM's eye, so a heli level
 # with the SAM is never checked. ha: parked, never mounted. hb: fuelled, pl1 mounted at 64, idle (no
 # keys) until 600, then FORWARD (TryStartEngine, then MovementUpdate's AddForce: an awake target).
-# Capture: research/vehicles-handover.md § Probe recipe with PROBES=data/probes-sam-heli.toml, FRAMES=930.
+# Capture: research/vehicles-handover.md § Tools (probe recipe) with PROBES=data/probes-sam-heli.toml, FRAMES=930.
 1 ai.think false
 32 rsf.spawn sm assets/prefabs/npc/sam_site_turret/sam_static.prefab -85 10
 32 rsf.spawn ha assets/content/vehicles/minicopter/minicopter.entity.prefab -73.5 -17.7 0

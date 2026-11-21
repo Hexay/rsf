@@ -1,4 +1,4 @@
-# Deployable timers on the InvokeHandler (research/deploy-handover.md § fix-deploy13): det A/B of
+# Deployable timers on the InvokeHandler (research/deploy-handover.md § Tools): det A/B of
 # vanilla's det-invokereg 'a' rows vs ours' `invoke add` trace (method, sender, due, order).
 # Small map (out/m2-26139947), gather spot; RPCs run as reflection calls (no RPC_Server checks).
 # Signs: a fish mount with a fish (Reserved1) sung twice, the second while busy; a figurine poked.
