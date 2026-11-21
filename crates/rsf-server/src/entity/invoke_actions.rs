@@ -28,6 +28,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
         crate::deployable::electric::candle::BURN => crate::deployable::electric::candle::burn(world, e),
         crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
+        crate::vehicle::engine::train_signal::REFRESH => crate::vehicle::engine::train_signal::refresh_light_state(world, e),
         crate::vehicle::update::HELI_UPDATE | crate::vehicle::engine::horse::UPDATE => crate::vehicle::update::lockstep_update_invoke(world, e),
         crate::vehicle::engine::turret::REFRESH => crate::vehicle::engine::turret::refresh_gun_state(world, e),
         crate::vehicle::engine::turret::ATTACH => crate::vehicle::engine::turret::update_attached_weapon(world, e),
@@ -40,6 +41,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
         super::invoke_lockstep::SEND_SYNC_VARS => super::sync_vars::send_queue(world, e),
         super::invoke_lockstep::SEND_ITEM_UPDATE => super::world_item::send_item_update(world, e),
+        crate::io::force_update::METHOD => crate::io::force_update::run(world, e),
         crate::loot::refresh_clock::SPAWN_LOOT => crate::loot::refresh_clock::lockstep_spawn_loot(world, e),
         crate::loot::fridge::ELAPSED => {
             crate::loot::refresh_clock::end_lockstep_record(world, e);

@@ -1,0 +1,31 @@
+# det scenario data/scenarios/sam-heli.txt: grounded minicopters' body sleep vs a static SAM's scan.
+[[probe]]
+fn = "PlayerHelicopter.IsValidSAMTarget"
+args = ["staticRespawn"]
+ret = true
+clock = true
+cap = 400
+
+[[probe]]
+fn = "BaseVehicle.OnServerSleep"
+args = []
+clock = true
+watch = ["this.flags"]
+
+[[probe]]
+fn = "BaseVehicle.OnServerWake"
+args = []
+clock = true
+watch = ["this.flags"]
+
+[[probe]]
+fn = "SamSite.SetTarget"
+args = []
+clock = true
+watch = ["this.currentTarget"]
+
+[[probe]]
+fn = "SamSite.FireProjectile"
+args = []
+clock = true
+watch = ["this.currentTarget"]

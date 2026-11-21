@@ -25,6 +25,8 @@ mod tank;
 pub mod torpedo;
 pub mod train;
 pub mod train_car;
+pub mod train_signal;
+mod train_signal_fields;
 pub mod train_track;
 pub mod turret;
 mod turret_aim;
@@ -130,6 +132,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         },
         heli: rsf_vehicle::heli::Heli {
             fuel_per_sec: f.max_fuel_per_sec,
+            lift_dot_max: f.lift_dot_max,
             flares: !attack,
             last_engine_on_time: crate::sim::real_time(world, now),
             last_push: now,

@@ -87,6 +87,11 @@ pub enum Invoke {
     ClearRecentDriver,
     /// `BaseCorpse.RemoveCorpse` (`combat::corpse`)
     RemoveCorpse,
+    /// IOEntity.Init's `MarkDirtyForceUpdateOutputs` for a root, moved off rsf-io's handler
+    /// (`io::force_update`)
+    ForceUpdateOutputs,
+    /// `TrainSignal.RefreshLightState` off lockstep (`vehicle::engine::train_signal`)
+    TrainSignalRefresh,
 }
 
 impl Invoke {
