@@ -1,4 +1,4 @@
-//! Small event callees: SupplyDrop's parachute flag, WorldSplineData's ends, the full
+//! Small event callees: SupplyDrop's parachute flag, the full
 //! TransformUtil.GetGroundInfo, HitInfo.InitiatorPlayer, Vis.Buffer(OBB). Breadth pass: unwired.
 
 use bevy_ecs::prelude::*;
@@ -8,7 +8,6 @@ use rsf_physics::{Hit, Owner, QueryFilter, Vec3 as PVec3, v3};
 use crate::base::flags::RESERVED3;
 use crate::combat::hit::HitInfo;
 use crate::entity::{NetIndex, NetId};
-use crate::truth::trains::SplineData;
 
 /// port: SupplyDrop.OnFlagsChanged — the base's, then `ParachuteRoot.SetActive(Reserved3)`;
 /// returns the parachute's active state (`None` without a ParachuteRoot).
@@ -16,30 +15,6 @@ use crate::truth::trains::SplineData;
 pub fn supply_drop_on_flags_changed(world: &mut World, e: Entity, old: i32, next: i32, has_parachute_root: bool) -> Option<bool> {
     crate::entity::flags_port::on_flags_changed(world, e, old, next);
     has_parachute_root.then_some(next & RESERVED3 == RESERVED3)
-}
-
-/// port: WorldSplineData.GetStartPoint — `inputPoints[0]`.
-#[crate::probe::hit]
-pub fn spline_start_point(d: &SplineData) -> PVec3 {
-    d.start
-}
-
-/// port: WorldSplineData.GetEndPoint — `inputPoints[maxPointsIndex]`.
-#[crate::probe::hit]
-pub fn spline_end_point(d: &SplineData) -> PVec3 {
-    d.end
-}
-
-/// port: WorldSplineData.GetStartTangent — `inputTangents[0]`.
-#[crate::probe::hit]
-pub fn spline_start_tangent(d: &SplineData) -> PVec3 {
-    d.start_tangent
-}
-
-/// port: WorldSplineData.GetEndTangent — `inputTangents[maxPointsIndex]`.
-#[crate::probe::hit]
-pub fn spline_end_tangent(d: &SplineData) -> PVec3 {
-    d.end_tangent
 }
 
 fn is_self_or_child_of(world: &World, owner: Owner, ignore: Entity) -> bool {

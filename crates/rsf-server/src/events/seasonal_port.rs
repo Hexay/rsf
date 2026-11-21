@@ -25,12 +25,6 @@ pub fn check_blocked(world: &mut World, e: Entity, entry_exit_pos: PVec3) {
     }
 }
 
-/// port: ProceduralDynamicDungeon.GetExitPortal — `exitPortal.Get(serverside: true)`.
-#[crate::probe::hit]
-pub fn get_exit_portal(world: &World, exit_portal: NetId) -> Option<Entity> {
-    world.resource::<NetIndex>().0.get(&exit_portal).copied()
-}
-
 /// A `BasePortal`'s link: `targetPortal` and `targetID`.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct PortalLink {
