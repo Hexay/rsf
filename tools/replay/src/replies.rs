@@ -91,8 +91,8 @@ pub fn attach(actions: &mut [Action], van: &Session, ours: &Session, fl_van: f64
         let vk = between(&rv, a.vanilla_t + fl_van, vn.min(a.vanilla_t + WINDOW) + fl_van);
         let ok = between(&ro, a.ours_t + fl_ours, on.min(a.ours_t + WINDOW) + fl_ours);
         a.replies.command = (a.label == "ConsoleCommand").then(|| command_at(van, a.vanilla_t + fl_van)).flatten();
-        a.replies.missing = crate::align::multiset_diff(&vk, &ok);
-        a.replies.extra = crate::align::multiset_diff(&ok, &vk);
+        a.replies.missing = crate::events::multiset_diff(&vk, &ok);
+        a.replies.extra = crate::events::multiset_diff(&ok, &vk);
         a.replies.vanilla = vk;
         a.replies.ours = ok;
     }

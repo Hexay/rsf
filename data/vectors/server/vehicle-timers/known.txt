@@ -1,0 +1,2 @@
+# V4 (vehicles-eyes/known.txt): the seated rider's save is not re-parented to its seat on load (HandleMountedOnLoad unported)
+MotorRowboat.OnDied vvt5#4 # V4

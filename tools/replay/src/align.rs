@@ -12,6 +12,7 @@ use rsf_proto::Limits;
 use serde::Serialize;
 
 use crate::client::Outcome;
+use crate::events::multiset_diff;
 use crate::plan::{Life, Plan, rpc_name};
 use crate::replies::Replies;
 use crate::server::LogLine;
@@ -33,6 +34,10 @@ pub struct Action {
     pub ours_t: f64,
     pub vanilla: Vec<String>,
     pub ours: Vec<String>,
+    /// `vanilla` / `ours` in send order, seconds after the action, on through `WINDOW` past the
+    /// action's window (`replay actions`).
+    pub vanilla_sent: Vec<(f64, String)>,
+    pub ours_sent: Vec<(f64, String)>,
     pub missing: Vec<String>,
     pub extra: Vec<String>,
     /// Differences the allow-list accepts: `missing|extra key — reason`.
@@ -77,20 +82,6 @@ pub struct LifeReport {
     pub first_divergence: Option<Divergence>,
     pub unresolved: BTreeMap<u64, String>,
     pub errors: Vec<String>,
-}
-
-pub fn multiset_diff(a: &[String], b: &[String]) -> Vec<String> {
-    let mut rest = b.to_vec();
-    a.iter()
-        .filter(|k| match rest.iter().position(|r| r == *k) {
-            Some(i) => {
-                rest.swap_remove(i);
-                false
-            }
-            None => true,
-        })
-        .cloned()
-        .collect()
 }
 
 /// The entity a client action is about: PlayerAttack's hit, else the RPC's target.
@@ -159,8 +150,8 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
             .map_or((f64::INFINITY, f64::INFINITY), |&(j, o)| (van.packets[j].t - fl_van, o));
         let vtarget = p.packet.as_ref().and_then(|q| target(q, van.own_id, s.names));
         let otarget = vtarget.map(|v| out.remap.last(v).unwrap_or(v));
-        let vk = ve.keys(vt + fl_van, vnext.min(vt + WINDOW) + fl_van, vtarget);
-        let ok = oe.keys(ot + fl_ours, onext.min(ot + WINDOW) + fl_ours, otarget);
+        let (vspan, ospan) = ((vt + fl_van, vnext.min(vt + WINDOW) + fl_van), (ot + fl_ours, onext.min(ot + WINDOW) + fl_ours));
+        let (vk, ok) = (ve.keys(vspan.0, vspan.1, vtarget), oe.keys(ospan.0, ospan.1, otarget));
         let abs = ot + fl_ours + s.ours.start;
         let label = match rpc_name(p, s.names) {
             Some(r) => format!("rpc {r}"),
@@ -172,6 +163,8 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
             target: vtarget,
             vanilla_t: vt,
             ours_t: ot,
+            vanilla_sent: ve.timed(vspan.0, vspan.1 + WINDOW, vtarget),
+            ours_sent: oe.timed(ospan.0, ospan.1 + WINDOW, otarget),
             missing: multiset_diff(&vk, &ok),
             extra: multiset_diff(&ok, &vk),
             allowed: Vec::new(),

@@ -54,6 +54,8 @@ pub enum Invoke {
     SpawnLoot(crate::loot::refresh::Countdown),
     /// `MountedWeapon.ServerInit`'s `UpdateAttachedWeapon` call
     AttachWeapons,
+    /// `MountedWeapon.ServerInit`'s `UpdateClient(force: true)` call
+    MountedWeaponUpdateClient,
     /// `ModularCar.SpawnPreassignedModules`' `HandleAdminBonus` call
     AdminBonus,
     /// A livestock animal's delayed call (`crate::livestock::Timer`).
@@ -76,6 +78,8 @@ pub enum Invoke {
     /// `MotorRowboat.CheckInvalidBoat` / `ActualDeath` (`vehicle::boat_load`)
     CheckInvalidBoat,
     BoatActualDeath,
+    /// `MotorRowboat.OnDied`'s `BaseVehicle.DismountAllPlayers` (`vehicle::boat_load`)
+    DismountAllPlayers,
     /// `HotAirBalloon.ScheduleOff` (`vehicle::engine::boat`)
     BalloonScheduleOff,
     /// `DeployableSiegeExplosive.ActuallyExplode` (`vehicle::siege_explosive`)
@@ -110,6 +114,7 @@ impl Invoke {
                 | Self::FinishStartingEngine
                 | Self::CheckInvalidBoat
                 | Self::BoatActualDeath
+                | Self::DismountAllPlayers
                 | Self::BalloonScheduleOff
                 | Self::SiegeExplode
                 | Self::Deployable(crate::deployable::Timer::Elevator(_))

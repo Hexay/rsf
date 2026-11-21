@@ -89,8 +89,10 @@ fn recorded_phase(world: &World) -> Option<f64> {
 pub fn next_fixed_step(world: &World) -> f32 {
     let now = world.resource::<crate::sim::SimTime>().seconds();
     let dt = super::flight::FIXED_DT;
-    if let Some((phase, v)) = recorded_phase(world).zip(crate::clocks::frames::vanilla_now(world)) {
-        let dt = f64::from(dt);
+    if let Some(phase) = recorded_phase(world) {
+        // SimTime is vanilla's Time.time here (frame_origin); the packets' pins clock
+        // (`frames::vanilla_now`) runs the held save gap apart from it (samdip2: ~21 ms)
+        let (dt, v) = (f64::from(dt), f64::from(now));
         return now + (((v - phase) / dt).floor() * dt + dt + phase - v) as f32;
     }
     let clock = clock(world);

@@ -98,6 +98,21 @@ fn root_pos(placed: &HashMap<u64, Placed>, id: u64) -> Option<[f32; 3]> {
     None
 }
 
+/// `a`'s keys left after taking out one of `b`'s per match (what `a` has that `b` lacks).
+pub fn multiset_diff(a: &[String], b: &[String]) -> Vec<String> {
+    let mut rest = b.to_vec();
+    a.iter()
+        .filter(|k| match rest.iter().position(|r| r == *k) {
+            Some(i) => {
+                rest.swap_remove(i);
+                false
+            }
+            None => true,
+        })
+        .cloned()
+        .collect()
+}
+
 fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
     ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
 }
@@ -220,25 +235,28 @@ impl Events {
         }
     }
 
-    /// Keys of the events in `[from, to)`: entity updates only for the target.
+    /// Keys of the events in `[from, to)`: entity updates only for the target (`update(target)`).
     pub fn keys(&self, from: f64, to: f64, target: Option<u64>) -> Vec<String> {
-        let mut k: Vec<String> = self
-            .events
+        let mut k: Vec<String> = self.timed(from, to, target).into_iter().map(|(_, k)| k).collect();
+        k.sort();
+        k
+    }
+
+    /// [`keys`](Self::keys) in send order with their times (seconds after `from`).
+    pub fn timed(&self, from: f64, to: f64, target: Option<u64>) -> Vec<(f64, String)> {
+        self.events
             .iter()
             .filter(|e| e.t >= from && e.t < to && e.dist <= NEAR_SPAWN)
             .filter_map(|e| {
                 let role = self.role(e.entity, target);
-                match e.kind.as_str() {
-                    "update" if role != "target" => None,
-                    k if k.starts_with("spawn ") || k.starts_with("note.inv") || k.starts_with("console") => {
-                        Some(e.kind.clone())
-                    }
-                    _ => Some(format!("{}({role})", e.kind)),
-                }
+                let key = match e.kind.as_str() {
+                    "update" if role != "target" => return None,
+                    k if k.starts_with("spawn ") || k.starts_with("note.inv") || k.starts_with("console") => e.kind.clone(),
+                    _ => format!("{}({role})", e.kind),
+                };
+                Some((e.t - from, key))
             })
-            .collect();
-        k.sort();
-        k
+            .collect()
     }
 
     /// `(t, kind)` of own ForcePosition* RPCs.
