@@ -15,4 +15,10 @@ Worktree /srv/agents/work/rf-deploy1; clone 26139947-deploy1, port 29840. Earlie
 - #47 extra "Not in terrain" toast: vanilla's failing mod is a SocketMod_Grouping (children
   wantsInTerrain=false, all 13 IsInTerrain true); CheckSocketMods takes the grouping's own
   (empty) message, so no toast. Ours kept the child's error.
-- Open: #98 missing codelockedhackablecrate (pre-existing); proj2-pitchsetter 2 rows.
+- proj2-pitchsetter conn 3 #42 (missing spawn homing_missile_launcher) is a clock-phase cause:
+  8 Hz player-update phase vs Time.time lag (owner gatherfarm30), not a missing call. Report t
+  + 5.315 = tap t. Vanilla: DoPlace in 36.6868, the 0.125 s update (26237, 26291, launcher 35693
+  first seen) out 36.6876 same frame; ours sends it 4.5 ms before the replayed DoPlace (5.3 ms
+  early on the inbound offset +0.6157), so the spawn falls in #41. Ours' phase drifts −1.8 ms
+  (32.9 s) → −4.3 ms (36.7 s). Not allow-listed. The stag row is gone.
+- Open: #98 missing codelockedhackablecrate (pre-existing).
