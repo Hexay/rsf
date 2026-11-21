@@ -114,3 +114,5 @@ pub fn remap_clamped(v: f32, a: f32, b: f32, c: f32, d: f32) -> f32 {
     let t = clamp01(((w(v) - w(a)) / (w(b) - w(a))) as f32);
     (w(c) + (w(d) - w(c)) * w(t)) as f32
 }
+
+pub use crate::math_mathf::{approximately, floor_to_int, move_towards, round_to_int};

@@ -1,6 +1,6 @@
 //! LivestockAnimal's ported queries, cases from the decompile.
 
-use rsf_ai::livestock::{Acquaintance, Convars, DayActivity, Gene, Livestock, LivestockEnv, Population, flags};
+use rsf_ai::livestock::{Acquaintance, Convars, DayActivity, Livestock, LivestockEnv, Population, flags};
 use rsf_ai::math::V3;
 
 #[derive(Default)]
@@ -38,9 +38,6 @@ impl LivestockEnv for Env {
     fn is_dead(&mut self, id: u64) -> bool {
         self.dead.contains(&id)
     }
-    fn gene_scale(&mut self, _g: Gene) -> f32 {
-        1.0
-    }
     fn own_is_dead(&mut self) -> bool {
         false
     }
@@ -49,6 +46,9 @@ impl LivestockEnv for Env {
     }
     fn player_dead_sleeping_or_destroyed(&mut self, _id: u64) -> bool {
         false
+    }
+    fn own_id(&self) -> u64 {
+        1
     }
 }
 

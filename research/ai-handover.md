@@ -27,6 +27,27 @@ are ported, none wired into rsf-server. Where they landed:
   EntityTree brain grid (fix-port-npc), PreventBuildingMonumentTag, MeshCache, ArgEx, BaseCorpse.IsSleeping
   (other systems), and owner `-` rows.
 
+Creatures breadth pass fix-port-creatures (worktree /srv/agents/work/rf-port-creatures; census owner `-`, so
+queue by entry point: `task port:queue -- Rust.Ai.Gen2.LivestockAnimal.ServerInit`, `…FSMComponent.Tick`,
+`…SenseComponent.Tick`, `…RustNavMeshAgent.Tick`, `…LivestockAnimal.TickNeeds`):
+- rsf-ai `livestock/`: `config.rs` (flags/enums/convars/params moved out of mod.rs), `genome.rs`
+  (LivestockGenome, GeneScale(Of), TraitFor), `names.rs` (LivestockNames packs, LocaleWeights), `lineage.rs`
+  (naming, dynasties), `specials.rs` (SpecialTable, specials), `sync.rs` (sync-var setters, weaver ids),
+  `life.rs` (ServerInit, aging, frailty, home, sleep), `husbandry.rs` (condition, day budget, dung, water,
+  herd load), `herd.rs`/`herd_tick.rs` (herd-mate queries, calf watch, flee heading, packing, needs helpers;
+  `HerdEnv` + `Mate` snapshots), `footprint.rs` (LivestockFootprint, resting footprints, `RestEnv`),
+  `trust.rs` (TrustOf/IsSoreAt/credits, `TrustEnv`), `overgrazing.rs` (OvergrazedArea cell tally).
+  `animal/water.rs` (SwimmingNPC flags/CanSwimAt, Frog NavTarget). rsf-nav `independant.rs`
+  (IndependantNavmesh transforms, EnsureNewNavmesh). Tests `tests/livestock_{life,herd}.rs`, rsf-nav
+  `tests/independant.rs`. `rng::Draws` (site-named Random draws) is the new shared trait.
+- New traits: `LifeEnv` (health/die/timers/dung item/frailty agent), `NameEnv` (name files, languages,
+  frame count), `SyncQueue`. `LivestockEnv::gene_scale` removed (the genome is ported).
+- Left in ServerInit's queue: Cow/Sheep ServerInit + milk/shear sync, LivestockAnimal.OnFlagsChanged
+  (lead stash on mount), LivestockCensus.TallyAt. Tick queues' remaining callees are other owners'
+  (GameObjectEx, GameManifest, PlayerEyes, MapHelper, PersistentTimer.Fire) or thin RustNavigation
+  getters (DefaultNavmesh, IsDefaultNavmeshBuilt, FillPathFromPathBuffer).
+- Skipped: FIMSpace.* (LegsAnimator/FTools IK, ~320 methods, procedural leg animation).
+
 The open items below were found by live-animal replays (`replay aicmp`); treat them as ports only where they
 name a vanilla method (Flee, MoveInternal steering, Wolf2/critter FSMs).
 

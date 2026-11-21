@@ -8,6 +8,7 @@ pub mod build;
 pub mod corridor;
 pub mod dict;
 pub mod edit;
+pub mod independant;
 pub mod navigation;
 pub mod recast;
 pub mod replay;
@@ -172,6 +173,19 @@ impl NavMesh {
             return Vec::new();
         }
         pts.into_iter().take((found.max(0) as usize).min(count)).map(Into::into).collect()
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.IsValid
+    pub fn is_valid(&self) -> bool {
+        !self.handle.is_null()
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.IsValidPolyRef
+    pub fn is_valid_poly_ref(&self, log: &impl navigation::NavLog, use_unity_navmesh: bool, poly: u64) -> bool {
+        if !independant::ensure_new_navmesh(log, use_unity_navmesh) || !self.is_valid() {
+            return false;
+        }
+        self.is_valid_poly(poly)
     }
 
     pub fn is_valid_poly(&self, poly: u64) -> bool {
