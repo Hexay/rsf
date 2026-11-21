@@ -25,7 +25,7 @@ pub struct PartBones {
 }
 
 impl ColliderLibrary {
-    /// port: BaseEntity.FindBoneID(collider.transform) — part `i` of prefab `id`'s bone;
+    /// port: BaseEntity.FindBoneID(Transform) (collider.transform) — part `i` of prefab `id`'s bone;
     /// `None` = `StringPool.closest` (no model, or the collider is on no bone).
     pub fn part_bone(&self, id: u32, i: u32) -> Option<u32> {
         self.bones.get(&id)?.parts.iter().find(|p| p.0 == i).map(|p| p.1)

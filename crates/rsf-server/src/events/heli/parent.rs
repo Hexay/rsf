@@ -50,7 +50,7 @@ fn host_frame(world: &World, host: Entity) -> Local {
     Local { position, rotation, scale: PVec3::ONE }
 }
 
-/// port: BaseEntity.SetParent — `worldPositionStays`: the heli's world pose re-expressed under
+/// port: BaseEntity.SetParent(BaseEntity,bool,bool) — `worldPositionStays`: the heli's world pose re-expressed under
 /// the host (or kept as a root's).
 #[crate::probe::hit]
 fn set_parent(world: &World, h: &mut PatrolHeli, host: Option<Entity>) {

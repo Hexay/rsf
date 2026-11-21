@@ -91,7 +91,7 @@ fn load_proto(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
     }
 }
 
-/// port: IOEntity.ServerInit (and ElectricBattery's `DischargeQueue.Add`) — a node for a class
+/// port: IOEntity.Spawn (and ElectricBattery.ServerInit's `DischargeQueue.Add`) — a node for a class
 /// rsf-io ports; `Spawn`'s `Init` unless a save is loading (then [`post_server_load`]).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {

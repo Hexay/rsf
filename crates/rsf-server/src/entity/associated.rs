@@ -55,7 +55,7 @@ pub fn on_item_created(world: &mut World, item: &mut Item) {
     }));
 }
 
-/// port: ItemModAssociatedEntity.GetAssociatedEntity
+/// port: ItemModAssociatedEntity.GetAssociatedEntity(Item,bool)
 #[crate::probe::hit]
 pub fn entity_of(world: &World, item: &Item) -> Option<Entity> {
     def(world, item.itemid)?;
@@ -81,7 +81,7 @@ pub fn update_parent(world: &mut World, item: &Item, parent: Option<Entity>) {
     }
 }
 
-/// port: BaseEntity.SetParent(entity, worldPositionStays: false, sendImmediate: true) — the child
+/// port: BaseEntity.SetParent(BaseEntity,bool,bool) (entity, worldPositionStays: false, sendImmediate: true) — the child
 /// keeps its zero local pose; `UpdateNetworkGroup` takes the parent's group (unparented: the
 /// origin's cell), then the snapshot goes out now.
 #[crate::probe::hit]

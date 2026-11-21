@@ -62,7 +62,7 @@ impl TickHistory {
     }
 }
 
-/// port: Line.ClosestPoint
+/// port: Line.ClosestPoint(Vector3)
 #[crate::probe::hit]
 pub fn closest_on_segment(a: PVec3, b: PVec3, p: PVec3) -> PVec3 {
     let d = b - a;

@@ -44,7 +44,7 @@ pub struct Relation {
 }
 
 impl Relation {
-    /// port: PlayerRelationshipInfo.ToProto — `realtime` = `realtimeSinceStartup`.
+    /// port: RelationshipManager.PlayerRelationshipInfo.ToProto() — `realtime` = `realtimeSinceStartup`.
     #[crate::probe::hit]
     pub fn to_proto(&self, realtime: f32) -> RelationshipManagerPlayerRelationshipInfo {
         RelationshipManagerPlayerRelationshipInfo {

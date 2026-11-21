@@ -45,7 +45,7 @@ pub fn construction_socket_is_outside(cx: &Cx, pos: Vec3, tr: Quat) -> bool {
     })
 }
 
-/// port: SocketMod_Inside.IsOutside(pos, rotation, dirs, layerMask 136380416) — outside unless
+/// port: SocketMod_Inside.IsOutside(Vector3,Quaternion,Vector3[],int) (pos, rotation, dirs, layerMask 136380416) — outside unless
 /// every ray hits and at least two of them hit the mask's layers.
 #[crate::probe::hit]
 pub fn inside_mod_is_outside(cx: &Cx, pos: Vec3, rotation: Quat, dirs: &[Vec3]) -> bool {

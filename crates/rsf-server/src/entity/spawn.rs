@@ -217,7 +217,7 @@ pub fn create_prefab_with(
     Some(e)
 }
 
-/// port: CreateEntity + Spawn of a type whose `ServerInit` sets `limitNetworking` before the
+/// port: GameManager.CreateEntity(string,Vector3,Quaternion,bool) — then `Spawn`, of a type whose `ServerInit` sets `limitNetworking` before the
 /// first `UpdateNetworkGroup` (`OvergrazedArea`): it joins Limbo and is sent to no one.
 #[crate::probe::hit]
 pub fn create_limited(world: &mut World, prefab: u32, position: Vec3) -> Option<Entity> {

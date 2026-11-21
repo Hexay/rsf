@@ -128,12 +128,12 @@ impl SmallEngine {
     }
 }
 
-/// port: SmallEngine.TurnOn
+/// port: SmallEngine.TurnOn()
 pub fn engine_turn_on(env: &mut dyn Env, e: &mut SmallEngine) {
     traced(env, "SmallEngine.TurnOn", Some(e.id), &[], |_| e.flags |= flag::ON)
 }
 
-/// port: SmallEngine.TurnOff
+/// port: SmallEngine.TurnOff()
 pub fn engine_turn_off(env: &mut dyn Env, e: &mut SmallEngine) {
     traced(env, "SmallEngine.TurnOff", Some(e.id), &[], |_| e.flags &= !flag::ON)
 }

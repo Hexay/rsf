@@ -43,7 +43,7 @@ pub fn building_id(world: &World, e: Entity) -> u32 {
     world.get::<Decay>(e).map_or(0, |d| d.building_id)
 }
 
-/// port: BaseEntity.GetBuildingPrivilege(OBB, cached, cacheDuration, exclude) — the dominating
+/// port: BaseEntity.GetBuildingPrivilege(OBB,bool,float,BuildingPrivlidge,bool) (OBB, cached, cacheDuration, exclude) — the dominating
 /// cupboard of the oldest building block within 16 m of the box (blocks of `exclude`'s building
 /// skipped). Softcore's invisible cupboards do not exist.
 #[crate::probe::hit]
@@ -109,7 +109,7 @@ pub fn obb_of(position: Vec3, rotation: Quat, bounds: Bounds) -> Obb {
     crate::building::geom::obb(position, rotation, bounds)
 }
 
-/// port: BasePlayer.CanBuild(bool cached) — at the player's own bounds.
+/// port: BasePlayer.CanBuild(bool,float) (cached) — at the player's own bounds.
 #[crate::probe::hit]
 pub fn can_build(world: &World, player: Entity) -> bool {
     player_obb(world, player).is_none_or(|o| can_build_at(world, player, &o))
@@ -127,7 +127,7 @@ pub fn is_building_blocked_at(world: &World, player: Entity, obb: &Obb) -> bool 
     privilege_at(world, obb, None).is_some_and(|p| !privilege_can_build(world, p, player))
 }
 
-/// port: BasePlayer.IsBuildingAuthed(bool cached) — at the player's own bounds; no vehicle or
+/// port: BasePlayer.IsBuildingAuthed(bool,float,bool) (cached) — at the player's own bounds; no vehicle or
 /// entity privilege. The cache only holds while the bounds' centre is unchanged, so it is left out.
 #[crate::probe::hit]
 pub fn is_building_authed(world: &World, player: Entity) -> bool {
@@ -149,7 +149,7 @@ pub fn is_near_enemy_base(world: &World, player: Entity) -> bool {
     world.get::<Privilege>(p).is_some_and(|c| !c.is_authed(userid) && c.any_authed())
 }
 
-/// port: BasePlayer.CanPlaceBuildingPrivilege(position, rotation, bounds) — no cupboard there.
+/// port: BasePlayer.CanPlaceBuildingPrivilege(Vector3,Quaternion,Bounds,BuildingPrivlidge) (position, rotation, bounds) — no cupboard there.
 #[crate::probe::hit]
 pub fn can_place_building_privilege(world: &World, obb: &Obb) -> bool {
     privilege_at(world, obb, None).is_none()

@@ -84,8 +84,9 @@ impl Grid {
         (0..3).all(|i| c[i] >= 0 && c[i] < self.subs[i])
     }
 
-    /// port: ServerOcclusionJobs.GridDefinition.IsBlocked — the chunk index is vanilla's
+    /// port: ServerOcclusionJobs.GridDefinition.IsBlocked(int3) — the chunk index is vanilla's
     /// `z·X·Y + y·Z + x` (it multiplies y by the z count; equal to X on square maps).
+    /// port: ServerOcclusionJobs.GridDefinition.IsBlocked(int,int,int)
     #[crate::probe::hit]
     pub fn is_blocked(&self, c: Cell) -> bool {
         if !self.valid(c) {

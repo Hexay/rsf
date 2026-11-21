@@ -142,7 +142,7 @@ pub fn on_start_sleeping(world: &mut World, player: Entity) {
     }
 }
 
-/// port: DismountPlayer's `GetDismountPosition(player, out res) && Distance(res) <= 10`: ours;
+/// port: BaseMountable.DismountPlayer(BasePlayer,bool) — its `GetDismountPosition(player, out res) && Distance(res) <= 10`: ours;
 /// in a replay, vanilla's recorded point (`pinned`) — see [`resolve`]. `None`: the kill branch.
 #[crate::probe::hit]
 fn dismount_point(world: &mut World, player: Entity, seat: Entity, pinned: Option<Vec3>) -> Option<Vec3> {
@@ -176,7 +176,7 @@ fn resolve(world: &mut World, seat: Entity, ours: Option<Vec3>, vanilla: Vec3) -
 /// The recorded point's precision: snapshot positions and a vehicle's pinned pose drift by mm.
 const SAME_POINT: f32 = 0.05;
 
-/// port: DismountPlayer's `TestNoClipping(res, res, overlapVehicleLayer)` →
+/// port: BaseMountable.DismountPlayer(BasePlayer,bool) — its `TestNoClipping(res, res, overlapVehicleLayer)` →
 /// `PauseVehicleNoClipDetection(5)`, then `BasePlayer.DismountObject`'s speed and tick-distance
 /// pauses: the client's ticks from before it saw the dismount must not be judged.
 #[crate::probe::hit]

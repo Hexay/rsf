@@ -33,7 +33,7 @@ impl Thrower {
         f64::from(now) - f64::from(self.last_throw_time) < 10.0
     }
 
-    /// port: NPCPlayer.TryUseThrownWeapon
+    /// port: NPCPlayer.TryUseThrownWeapon(BaseEntity,float)
     /// The `BaseEntity` overload: finds the item (none found also starts the cooldown).
     pub fn try_use(&mut self, h: &mut dyn ThrowHost, target: u64, attack_rate: f32) -> bool {
         if self.has_cooldown(h.time()) {
@@ -46,7 +46,7 @@ impl Thrower {
         self.try_use_item(h, item, target, attack_rate)
     }
 
-    /// port: NPCPlayer.TryUseThrownWeapon
+    /// port: NPCPlayer.TryUseThrownWeapon(Item,BaseEntity,float)
     /// The `Item` overload (`attackRate` is unused in vanilla).
     pub fn try_use_item(&mut self, h: &mut dyn ThrowHost, item: u64, target: u64, _attack_rate: f32) -> bool {
         if self.has_cooldown(h.time()) {

@@ -7,7 +7,7 @@ use super::groups::Groups;
 use super::{NetIndex, Networkable};
 use crate::net::{SendInfo, encode};
 
-/// port: BaseNetworkable.Kill(DestroyMode.None)
+/// port: BaseNetworkable.Kill(DestroyMode,bool) — `DestroyMode.None`
 #[crate::probe::hit]
 #[track_caller]
 pub fn kill(world: &mut World, e: Entity) {

@@ -90,7 +90,7 @@ pub fn traced_on<E: Env + ?Sized, T: Ret>(env: &mut E, f: &str, ent: Option<u64>
     r
 }
 
-/// port: BasePlayer.CanBuild — the engine's answer, traced.
+/// port: BasePlayer.CanBuild() — the engine's answer, traced.
 pub fn can_build(env: &mut dyn Env, player: u64) -> bool {
     traced(env, "BasePlayer.CanBuild", player, &[], |env| env.can_build(player))
 }

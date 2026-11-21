@@ -19,7 +19,7 @@ pub struct RoamQuery {
     pub lookup_max_range: f32,
 }
 
-/// port: HumanPathFinder.GetBestRoamPoint
+/// port: HumanPathFinder.GetBestRoamPoint(AIInformationZone,Vector3,Vector3,Vector3,float,float)
 /// `zone` = `VirtualInfoZone ?? GetInformationZone(currentPos)` (the public overload's pick).
 pub fn best_roam_point(zone: Option<&mut Zone>, h: &mut dyn ZoneHost, q: RoamQuery) -> Option<u64> {
     let z = zone?;

@@ -33,7 +33,7 @@ internal static class Ledger
 
         var ported = new Dictionary<string, (MethodEntry Entry, List<string> Tags)>();
         foreach (var r in resolutions.Where(r => r.Ok))
-        foreach (var m in r.Methods)
+        foreach (var m in r.Methods.Where(m => !m.Generated))
         {
             var id = Id(m);
             if (!ported.TryGetValue(id, out var p)) ported[id] = p = (m, new List<string>());

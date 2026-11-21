@@ -162,7 +162,7 @@ impl InvokeHandler {
         self.idx.get(&k).map(|&i| self.keys[i])
     }
 
-    /// port: InvokeHandlerBase.IsInvoking — listed or queued to be, and not queued for removal.
+    /// port: InvokeHandler.IsInvoking — listed or queued to be, and not queued for removal.
     #[crate::probe::hit]
     pub fn is_invoking(&self, sender: Entity, method: &'static str) -> bool {
         let k = Key::named(sender, method);
@@ -175,7 +175,7 @@ impl InvokeHandler {
 }
 
 #[crate::probe::hit]
-/// port: MonoBehaviourEx.InvokeRandomized — queued on `sender`'s list under lockstep (cadence
+/// port: InvokeHandler.InvokeRandomized — queued on `sender`'s list under lockstep (cadence
 /// only: `run` has the ported actions); nothing otherwise.
 pub fn invoke_randomized(world: &mut World, sender: Entity, method: &'static str, initial: f32, repeat: f32, random: f32) {
     let Some(id) = world.get::<super::Networkable>(sender).map(|n| n.id.0) else { return };

@@ -31,7 +31,7 @@ fn height(world: &World, p: PVec3) -> f32 {
 /// restored save, vanilla always (`deepsea.enabled` defaults on; the off switch isn't ported).
 const DEEP_SEA_EXISTS: bool = true;
 
-/// port: TerrainMeta.RandomPointOffshore(avoidDeepSeaPortal: false, avoidDeepSea: true) — a
+/// port: TerrainMeta.RandomPointOffshore(bool,bool) (avoidDeepSeaPortal: false, avoidDeepSea: true) — a
 /// point 100 m inside the world edge on a random side (not the deep sea's west).
 #[crate::probe::hit]
 pub fn random_point_offshore(world: &mut World) -> PVec3 {
@@ -166,7 +166,7 @@ pub fn random_offset(world: &mut World, origin: PVec3, min_range: f32, max_range
     appropriate_position(world, at, min_h, max_h)
 }
 
-/// port: PatrolHelicopterAI.GetCloseMonument — the crash site whose bounds edge is nearest
+/// port: PatrolHelicopterAI.GetCloseMonument(float,Vector3) — the crash site whose bounds edge is nearest
 /// (and within `max`).
 #[crate::probe::hit]
 pub fn close_monument(world: &World, pos: PVec3, max: f32) -> Option<PVec3> {

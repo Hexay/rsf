@@ -53,7 +53,7 @@ crate::probe::inventory::submit! {
 pub struct PortalEntrance(pub Vec3);
 
 #[crate::probe::hit]
-/// port: DeepSeaManager.GetEntrancePortalBounds(depth 300) — the center's distance from the
+/// port: DeepSeaManager.GetEntrancePortalBounds(CardinalDirection,float,float,float) (depth 300) — the center's distance from the
 /// origin and the width.
 pub fn entrance_bounds(size: f32) -> (f32, f32) {
     // ValidBounds' extents and half TerrainMeta.MarginSize: 1.5 world sizes (entity::valid_bounds)

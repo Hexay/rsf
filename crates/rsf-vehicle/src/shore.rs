@@ -58,7 +58,7 @@ impl ShoreData {
         Taps { i00: i00 as usize, i10: (i00 + dx) as usize, i01: i01 as usize, i11: (i01 + dx) as usize, fx, fz }
     }
 
-    /// port: TerrainTexturing.ShoreData.GetCoarseDistanceToShore
+    /// port: TerrainTexturing.ShoreData.GetCoarseDistanceToShore(Vector3)
     pub fn coarse_distance(&self, pos: V3) -> f32 {
         let t = self.taps(self.uv(pos));
         let d = &self.distances;
@@ -67,7 +67,7 @@ impl ShoreData {
         ((b - a) * t.fz + a) * self.distance_scale
     }
 
-    /// port: TerrainTexturing.ShoreData.GetCoarseVectorToShore — (direction with y 0, distance).
+    /// port: TerrainTexturing.ShoreData.GetCoarseVectorToShore(Vector3) — (direction with y 0, distance).
     pub fn coarse_vector(&self, pos: V3) -> (V3, f32) {
         let t = self.taps(self.uv(pos));
         let v = &self.vectors;
@@ -85,7 +85,7 @@ impl Shore {
         (0..3).all(|k| self.deep_center[k] - self.deep_extents[k] <= p[k] && p[k] <= self.deep_center[k] + self.deep_extents[k])
     }
 
-    /// port: TerrainTexturing.GetMap
+    /// port: TerrainTexturing.GetMap(Vector3)
     pub fn map(&self, p: V3) -> &ShoreData {
         if self.in_deep_sea(p) { &self.deep } else { &self.mainland }
     }

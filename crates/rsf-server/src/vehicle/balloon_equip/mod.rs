@@ -230,7 +230,7 @@ pub fn armor_hurt(world: &mut World, armor: Entity, hab: Entity, info: &mut HitI
     if dead && crate::combat::hurt::die(world, hab) { Outcome::PassedOnDied(hab) } else { Outcome::Alive }
 }
 
-/// port: HotAirBalloonEquipment.Save's `Health()` — the balloon's.
+/// port: HotAirBalloonEquipment.Health — as Save writes it: the balloon's.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
     let Some(hab) = armor_owner(world, e).or_else(|| crate::children::parent_of(world, e).filter(|_| is(world, e, "HotAirBalloonEquipment"))) else { return };

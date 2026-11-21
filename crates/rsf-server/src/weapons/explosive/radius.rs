@@ -27,7 +27,7 @@ const CONSTRUCTION: i32 = 2_097_152;
 /// `Explode`'s `splashWallpaperThroughWalls` radius around a parent-only blast.
 const WALLPAPER_SPLASH: f32 = 3.4;
 
-/// port: Vis.Entities — the entities owning a collider on `mask` within `radius`, once each (by
+/// port: Vis.Entities(Vector3,float,List<T>,int,QueryTriggerInteraction) — the entities owning a collider on `mask` within `radius`, once each (by
 /// net id: the overlap order is not Unity's).
 #[crate::probe::hit]
 pub fn vis_entities(world: &World, pos: PVec3, radius: f32, mask: i32) -> Vec<Entity> {
@@ -70,7 +70,7 @@ fn hit(world: &World, e: Entity, damage: &[(usize, f32)], scale: f32) -> HitInfo
     h
 }
 
-/// port: BuildingBlock.RemoveWallpaper(0) and (1) — our blocks never carry wallpaper, so only
+/// port: BuildingBlock.RemoveWallpaper(int) — sides 0 and 1; our blocks never carry wallpaper, so only
 /// what each side sends remains: `SendNetworkUpdateImmediate` and `RefreshSkin` to the group.
 #[crate::probe::hit]
 pub(crate) fn remove_wallpaper(world: &mut World, block: Entity) {
@@ -116,7 +116,7 @@ fn is_combat(world: &World, e: Entity) -> bool {
     world.get::<Combat>(e).is_some() || world.get::<Player>(e).is_some()
 }
 
-/// port: TimedExplosive.Explode's damage — around `ExplosionCenter` (its bounds' centre; no
+/// port: TimedExplosive.Explode(Vector3) — its damage, around `ExplosionCenter` (its bounds' centre; no
 /// vehicles or ballistas).
 #[crate::probe::hit]
 pub fn damage(world: &mut World, e: Entity, f: &ExplosiveFields) {

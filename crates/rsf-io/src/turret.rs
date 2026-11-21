@@ -110,7 +110,7 @@ pub fn set_is_online(io: &mut Io, id: u64, online: bool) {
     })
 }
 
-/// port: AutoTurret.SetTarget(null) (from `SetIsOnline`).
+/// port: AutoTurret.SetTarget(BaseCombatEntity) — a null target (from `SetIsOnline`).
 pub fn set_target_none(io: &mut Io, id: u64) {
     let changed = t(io, id).has_target;
     set_target(io, id, false, changed);

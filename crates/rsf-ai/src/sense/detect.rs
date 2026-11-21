@@ -19,7 +19,7 @@ pub trait DetectEnv: SightWorld + HazardEnv {
     fn log_error(&mut self, msg: String);
 }
 
-/// port: Rust.Ai.Gen2.SenseComponent.noiseRadii
+/// Vanilla's `Rust.Ai.Gen2.SenseComponent.noiseRadii`.
 pub fn noise_radius(i: Intensity) -> f32 {
     match i {
         Intensity::None => 0.0,

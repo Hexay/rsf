@@ -61,8 +61,9 @@ fn pick_effect(fm: &mut Farm, id: u64) {
     }
 }
 
-/// port: GrowableEntity.GiveFruit — one item per unit when the fruit has a condition (scaled by
+/// port: GrowableEntity.GiveFruit(BasePlayer,int,bool) — one item per unit when the fruit has a condition (scaled by
 /// `fruitVisualScaleCurve` over the stage's progress). `RandomItemDispenser` is the host's.
+/// port: GrowableEntity.GiveFruit(BasePlayer,int,bool,bool)
 fn give_fruit(fm: &mut Farm, env: &mut dyn Env, id: u64, player: Option<u64>, amount: i32, eat: bool) {
     if amount <= 0 {
         return;

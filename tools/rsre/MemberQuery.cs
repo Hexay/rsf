@@ -42,17 +42,55 @@ internal sealed partial record MemberQuery(string Type, string Member, string[]?
     public static bool ParamsMatch(string[] actual, string[] wanted) =>
         actual.Length == wanted.Length && actual.Zip(wanted).All(p => ParamMatches(p.First, p.Second));
 
-    /// <summary>Full name, or short names with C# aliases; a wanted name without <c>&lt;…&gt;</c> matches any generic arguments.</summary>
+    /// <summary>
+    /// Full name, or short names with C# aliases; a wanted name without <c>&lt;…&gt;</c> matches any generic
+    /// arguments, and generic arity is ignored. Signature spellings count: <c>bool cached</c> (a parameter
+    /// name), <c>params T[]</c>, <c>T?</c>, and a by-ref parameter without its <c>ref</c>/<c>out</c>.
+    /// </summary>
     private static bool ParamMatches(string actual, string wanted)
     {
         // Cecil names by-ref params `T&`; hints spell them `out T` / `ref T` / `in T`.
+        var byRef = false;
         foreach (var kw in new[] { "out ", "ref ", "in " })
-            if (wanted.StartsWith(kw)) wanted = wanted[kw.Length..].Trim() + "&";
+            if (wanted.StartsWith(kw)) (wanted, byRef) = (wanted[kw.Length..].Trim(), true);
+        if (wanted.StartsWith("params ")) wanted = wanted["params ".Length..].Trim();
+        wanted = DropName(wanted);
+        if (wanted.EndsWith('?')) wanted = $"Nullable<{wanted[..^1]}>";
+        // Cecil names an `in` param `T& modreq(System.Runtime.InteropServices.InAttribute)`
+        actual = ModReq().Replace(actual, "");
+        if (byRef) wanted += "&";
+        else if (!wanted.EndsWith('&') && actual.EndsWith('&')) actual = actual[..^1];
         if (IlHasher.Normalize(actual) == wanted) return true;
-        var a = Short(actual);
-        var w = Short(Alias().Replace(wanted, m => Aliases[m.Value]));
-        return a == w || (!w.Contains('<') && a.Split('<')[0].Split('`')[0] == w);
+        var a = Arity().Replace(Short(actual), "");
+        var w = Arity().Replace(Short(Alias().Replace(wanted, m => Aliases[m.Value])), "");
+        return a == w || (!w.Contains('<') && a.Split('<')[0] == w);
     }
+
+    /// <summary><c>List&lt;Item&gt; items</c> → <c>List&lt;Item&gt;</c>: the type of a parameter written with its name.</summary>
+    private static string DropName(string p)
+    {
+        var depth = 0;
+        for (var i = p.Length - 1; i > 0; i--)
+        {
+            switch (p[i])
+            {
+                case '>' or ']': depth++; break;
+                case '<' or '[': depth--; break;
+                case ' ' when depth == 0:
+                    var name = p[(i + 1)..];
+                    return name.Length > 0 && (char.IsLetter(name[0]) || name[0] == '_') && name.All(c => char.IsLetterOrDigit(c) || c == '_')
+                        ? p[..i].TrimEnd()
+                        : p;
+            }
+        }
+        return p;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"`\d+")]
+    private static partial System.Text.RegularExpressions.Regex Arity();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@" mod(req|opt)\([^)]*\)")]
+    private static partial System.Text.RegularExpressions.Regex ModReq();
 
     /// <summary>Drops every namespace / outer-type qualifier, generic arguments included: <c>NativeArray`1/ReadOnly&lt;System.Int16&gt;</c> → <c>ReadOnly&lt;Int16&gt;</c>.</summary>
     private static string Short(string type) => Qualifier().Replace(type, "");

@@ -111,7 +111,7 @@ impl Livestock {
         }
     }
 
-    /// port: Rust.Ai.Gen2.LivestockAnimal.ForgetSpecial
+    /// port: Rust.Ai.Gen2.LivestockAnimal.ForgetSpecial(string)
     pub fn forget_special(&self, env: &impl LivestockEnv, specials: &mut Specials, name: Option<&str>) {
         let Some(name) = name.filter(|n| !n.is_empty()) else { return };
         if specials.living.get(name) == Some(&env.own_id()) {

@@ -36,7 +36,7 @@ impl IpNetwork {
         u32::MAX.checked_shl(32 - u32::from(self.prefix)).unwrap_or(0)
     }
 
-    /// port: Listener.IPNetwork.Contains — IPv6 clients only match through a mapped IPv4 address.
+    /// port: Listener.IPNetwork.Contains(IPAddress) — IPv6 clients only match through a mapped IPv4 address.
     #[crate::probe::hit]
     pub fn contains(&self, ip: IpAddr) -> bool {
         let v4 = match ip {

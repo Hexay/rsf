@@ -109,7 +109,7 @@ fn send_flags(world: &mut World, e: Entity) {
     crate::guns::broadcast::send_flags(world, e, f);
 }
 
-/// port: BaseFirework.EnableGlobalBroadcast — the global group while it burns, its cell after.
+/// port: BaseEntity.EnableGlobalBroadcast — the firework's: global group while it burns, its cell after.
 #[crate::probe::hit]
 fn global_broadcast(world: &mut World, e: Entity, on: bool) {
     let group = if on { GLOBAL_GROUP } else { grid_group(world, e) };

@@ -76,7 +76,7 @@ fn network_to(world: &mut World, target: Entity, viewer: Entity) -> bool {
 /// port: BasePlayer.BuildSnapshotDependencyChains —
 /// one queue's targets: an entity chains to its root (its nearest ancestor not gathered before it
 /// in this queue); a chain goes unordered when none of it needs serialization.
-/// port: SendEntitySnapshots.FilterPairsForThreads
+/// port: BasePlayer.SendEntitySnapshots.FilterPairsForThreads
 #[crate::probe::hit]
 fn classify(world: &World, viewer: Entity, targets: &[Entity], pairs: &mut Vec<Pair>) {
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {

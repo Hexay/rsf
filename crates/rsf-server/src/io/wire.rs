@@ -149,7 +149,7 @@ pub fn rpc_make_connection(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
     Ok(())
 }
 
-/// port: IOEntity.ConnectTo(entity, outputIndex, inputIndex) — no line points, Gray.
+/// port: IOEntity.ConnectTo(IOEntity,int,int) (entity, outputIndex, inputIndex) — no line points, Gray.
 #[crate::probe::hit]
 pub fn connect_plain(world: &mut World, output: Entity, input: Entity, out: i32, inp: i32) {
     let (Some(out_id), Some(in_id)) = (super::node_id(world, output), super::node_id(world, input)) else { return };

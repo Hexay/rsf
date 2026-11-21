@@ -279,7 +279,7 @@ impl Agent {
         }
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.Warp
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.Warp(NavVector3)
     pub fn warp(&mut self, nav: &NavMesh, pos: V3) -> bool {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.Warp");
         let Some((h, poly)) = self.sample_poly(nav, pos, 1.0, false) else { return false };

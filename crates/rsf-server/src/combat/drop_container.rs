@@ -123,8 +123,9 @@ pub fn removal_time(world: &World, e: Entity) -> f32 {
     items.iter().map(|i| crate::entity::world_item::despawn_duration(world, i)).fold(ITEM_DESPAWN_QUICK, f32::max)
 }
 
-/// port: DroppedItemContainer.ResetRemovalTime — `RemoveMe` (`drop_loot::remove_me`) after
+/// port: DroppedItemContainer.ResetRemovalTime() — `RemoveMe` (`drop_loot::remove_me`) after
 /// `CalculateRemovalTime` (a replay's recorded lifetime when longer).
+/// port: DroppedItemContainer.ResetRemovalTime(float)
 #[crate::probe::hit]
 pub fn reset_removal_time(world: &mut World, e: Entity) {
     let nominal = removal_time(world, e);

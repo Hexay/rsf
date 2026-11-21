@@ -178,7 +178,7 @@ fn set_busy(world: &mut World, e: Entity, on: bool) {
     }
 }
 
-/// port: PhoneController.ClearCurrentUser
+/// port: PhoneController.ClearCurrentUser()
 #[crate::probe::hit]
 pub fn clear_current_user(world: &mut World, e: Entity) {
     with(world, e, |p| p.current_player = None);
@@ -206,7 +206,7 @@ pub fn on_dial_failed(world: &mut World, e: Entity, reason: i32) {
     }
 }
 
-/// port: PhoneController.ServerHangUp — the other side gets `RemoteHangUp`.
+/// port: PhoneController.ServerHangUp() — the other side gets `RemoteHangUp`.
 #[crate::probe::hit]
 pub fn server_hang_up(world: &mut World, e: Entity) {
     if let Some(other) = get(world, e).and_then(|p| p.active_call).filter(|&o| world.get::<Phone>(o).is_some()) {

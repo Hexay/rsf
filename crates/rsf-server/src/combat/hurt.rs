@@ -177,7 +177,7 @@ pub fn start_health(world: &World, prefab_id: u32, info: &crate::truth::PrefabIn
     module.unwrap_or(info.start_health.unwrap_or_default())
 }
 
-/// port: BaseCombatEntity.OnAttacked — `DoHitNotify` while alive, then `Hurt` (a non-player).
+/// port: BaseCombatEntity.OnAttacked(HitInfo) — `DoHitNotify` while alive, then `Hurt` (a non-player).
 #[crate::probe::port(this = e)]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
     if world.get::<Combat>(e).is_some_and(|c| !c.dead) {
@@ -228,7 +228,7 @@ pub fn do_hit_notify(world: &mut World, e: Entity, info: &HitInfo) {
     client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }
 
-/// port: BaseCombatEntity.Hurt — `scale` is the entity's `ScaleDamage`. Returns `Health() <= 0`
+/// port: BaseCombatEntity.Hurt(HitInfo) — `scale` is the entity's `ScaleDamage`. Returns `Health() <= 0`
 /// (the caller runs its `Die`). No raid windows, game modes or paintball overalls.
 #[crate::probe::port(this = e)]
 pub fn base_hurt(

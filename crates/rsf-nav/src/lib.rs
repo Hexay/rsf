@@ -115,7 +115,7 @@ impl NavMesh {
         self.sample_position(pos, extents, false, npc_doors).map(|(p, _)| p)
     }
 
-    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.Raycast
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.Raycast(ulong,NavVector3,NavVector3,NavHit,bool)
     pub fn raycast(&self, start_ref: &mut u64, start: [f32; 3], end: [f32; 3], npc_doors: bool) -> RayHit {
         let (s, e) = (V3::from(start), V3::from(end));
         let (mut at, mut n) = (V3::default(), V3::default());
@@ -124,7 +124,7 @@ impl NavMesh {
         RayHit { hit: hit != 0, position: at.into(), normal: n.into() }
     }
 
-    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.CalculatePath
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.CalculatePath(ulong,NavVector3,NavVector3,RustNavMeshPath,bool)
     pub fn calculate_path(&self, start_ref: &mut u64, start: [f32; 3], end: [f32; 3], npc_doors: bool) -> Option<Path3> {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.Nav.RustNavmesh.CalculatePath");
         let (s, e) = (V3::from(start), V3::from(end));

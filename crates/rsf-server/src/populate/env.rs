@@ -23,7 +23,7 @@ impl SpawnWorld for Env<'_> {
         self.phys.world.terrain_normal(x, z).into()
     }
 
-    /// port: TerrainHeightMap.GetSlope01 — the normal's angle from up over 90°.
+    /// port: TerrainHeightMap.GetSlope01(Vector3) — the normal's angle from up over 90°.
     #[crate::probe::hit]
     fn slope01(&self, x: f32, z: f32) -> f32 {
         let n = self.phys.world.terrain_normal(x, z);

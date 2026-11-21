@@ -66,7 +66,7 @@ impl Navigator {
         interval <= 0.0 || f64::from(time) - f64::from(self.last_set_destination_time) >= f64::from(interval)
     }
 
-    /// port: BaseNavigator.SetDestination
+    /// port: BaseNavigator.SetDestination(Vector3,NavigationSpeed,float,float)
     /// The `NavigationSpeed` overload: the float one at `GetSpeedFraction(speed)`.
     pub fn set_destination_speed(&mut self, h: &mut dyn AgentHost, pos: V3, speed: Speed, interval: f32, sample: f32) -> bool {
         let fraction = self.speed_fraction(speed);
