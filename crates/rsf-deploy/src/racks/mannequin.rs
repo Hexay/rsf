@@ -195,5 +195,6 @@ pub struct ClothingSave {
 
 /// port: Mannequin.Save — every inventory item in list order.
 pub fn save_mannequin(items: impl IntoIterator<Item = ClothingSave>) -> Vec<ClothingSave> {
+    crate::env::mark("Mannequin.Save");
     items.into_iter().collect()
 }

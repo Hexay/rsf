@@ -11,6 +11,7 @@ use crate::trace::{int, none, traced};
 /// port: PlanterBox.SetupTimeCaches (PlanterBoxStatic: none) — the rain invoke is the host's
 /// (`InvokeRandomized(CalculateRainFactor, 20, 30, 15)`).
 pub fn setup_time_caches(fm: &mut Farm, p: u64) {
+    crate::trace::mark("PlanterBox.SetupTimeCaches");
     let now = fm.time;
     let pl = fm.pm(p);
     if pl.is_static {

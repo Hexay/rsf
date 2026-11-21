@@ -42,6 +42,12 @@ impl ToVal for Option<u64> {
 
 pub type Args = Vec<(&'static str, Value)>;
 
+/// The coverage bit of an untraced port fn (`rsf_vectors::cover`).
+#[inline]
+pub fn mark(f: &str) {
+    rsf_vectors::cover::hit(f);
+}
+
 /// Runs `body` as vanilla's `f` on `this` (`ent`), recording it when a trace is on.
 pub fn traced<R: ToVal>(
     fm: &mut Farm,
@@ -51,6 +57,7 @@ pub fn traced<R: ToVal>(
     args: impl FnOnce() -> Args,
     body: impl FnOnce(&mut Farm, &mut dyn Env) -> R,
 ) -> R {
+    rsf_vectors::cover::hit(f);
     if fm.trace.is_none() {
         return body(fm, env);
     }

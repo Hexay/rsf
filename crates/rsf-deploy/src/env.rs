@@ -66,6 +66,12 @@ impl Ret for f32 {
     }
 }
 
+/// The coverage bit of an untraced port fn (`rsf_vectors::cover`).
+#[inline]
+pub fn mark(f: &str) {
+    rsf_vectors::cover::hit(f);
+}
+
 /// `body` as vanilla's `f` on `ent`, entered and left in the trace.
 pub fn traced<E: Env + ?Sized, T: Ret>(env: &mut E, f: &str, ent: u64, args: &[(&str, Value)], body: impl FnOnce(&mut E) -> T) -> T {
     traced_on(env, f, Some(ent), args, body)
@@ -73,6 +79,7 @@ pub fn traced<E: Env + ?Sized, T: Ret>(env: &mut E, f: &str, ent: u64, args: &[(
 
 /// [`traced`] for a static `f` (`ent` None).
 pub fn traced_on<E: Env + ?Sized, T: Ret>(env: &mut E, f: &str, ent: Option<u64>, args: &[(&str, Value)], body: impl FnOnce(&mut E) -> T) -> T {
+    rsf_vectors::cover::hit(f);
     if let Some(t) = env.trace() {
         t.enter(f, ent, args);
     }
