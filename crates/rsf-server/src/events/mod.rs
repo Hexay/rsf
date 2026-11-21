@@ -118,7 +118,8 @@ pub fn load_data(world: &mut World) {
 
 /// `ServerInit` of the event entities, each entered only for its class (a `#[hit]` records on entry).
 pub fn server_init(world: &mut World, e: Entity) {
-    let inits: [(&str, fn(&mut World, Entity)); 10] = [
+    type Init = fn(&mut World, Entity);
+    let inits: [(&str, Init); 10] = [
         ("CargoPlane", cargo_plane::server_init),
         ("SupplyDrop", supply_drop::server_init),
         ("PatrolHelicopter", heli::server_init),
