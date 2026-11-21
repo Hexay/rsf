@@ -17,6 +17,8 @@ mod shopfront;
 mod signs;
 mod toggle;
 mod traps;
+mod turrets;
+mod turrets_env;
 mod vending;
 mod vending_env;
 mod vending_node;
@@ -41,9 +43,10 @@ impl Port for DeployPort {
             .or_else(|| quarry::run(v, probed))
             .or_else(|| cctv::run(v, probed))
             .or_else(|| toggle::run(v, probed))
+            .or_else(|| turrets::run(v, probed))
     }
 
     fn ignored(&self, _ty: &str, field: &str) -> bool {
-        ovens::UNMODELLED.contains(&field) || field == traps::HURT_TARGET
+        ovens::UNMODELLED.contains(&field) || field == traps::HURT_TARGET || turrets::ignored(field)
     }
 }

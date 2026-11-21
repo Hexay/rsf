@@ -11,7 +11,7 @@ mod tests;
 mod trigger;
 pub mod weapon;
 
-pub use trigger::{CachedPrivilege, Hit, HitEntity, Occupant, check_trigger, get_cached_privilege};
+pub use trigger::{CachedPrivilege, Hit, HitEntity, Occupant, SIGHT_MASK, get_cached_privilege, occupants, sees_player};
 
 use crate::env::Env;
 
