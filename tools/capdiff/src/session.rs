@@ -94,8 +94,11 @@ pub struct Spawn {
     pub load: bool,
 }
 
+/// A capture's packet records, marks and spawn records, each in file order.
+pub type Loaded = (Vec<Record>, Vec<Mark>, Vec<Spawn>);
+
 /// [`load_with_marks`] plus the spawn records (none in captures before 2026-11-21).
-pub fn load_all(path: &str) -> Result<(Vec<Record>, Vec<Mark>, Vec<Spawn>), String> {
+pub fn load_all(path: &str) -> Result<Loaded, String> {
     let file = File::open(path).map_err(|e| format!("{path}: {e}"))?;
     let (mut out, mut marks, mut spawns) = (Vec::new(), Vec::new(), Vec::new());
     for (i, line) in BufReader::new(file).lines().enumerate() {
