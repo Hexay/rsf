@@ -74,6 +74,7 @@ fn memory(m: &Map<String, Value>) -> Vec<(u64, Status, Body)> {
                 predicted: k("Value.predictedPosition").get(i).and_then(v3)?,
                 last_time_surprised: k("Value.lastTimeSurprised").get(i).and_then(f64_hex),
                 is_camping: b("Value.IsCamping", i),
+                ..Status::default()
             };
             let body = Body {
                 position: k("Key.transform.position").get(i).and_then(v3)?,
