@@ -134,7 +134,6 @@ pub fn server_init(world: &mut World, e: Entity) {
     let receiver = matches!(node.kind, Kind::RfReceiver { .. });
     // SeismicSensor.Load(fromDisk): SetVibrationLevel(0)
     let seismic = saved.is_some() && matches!(node.kind, Kind::Device(Device::Seismic(_)));
-    let battery = matches!(node.kind, Kind::Battery(_));
     super::queues::host_init(world, e, &mut node.kind);
     let liquid = matches!(node.kind, Kind::Liquid(_));
     let start = super::liquid::seed(world, e, &mut node.kind, world.get::<SavedRecord>(e).is_some());
@@ -164,9 +163,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         if restrictor {
             rsf_io::tick::restrictor_server_init(io, id);
         }
-        if battery {
-            io.work.get(rsf_io::workq::Which::Discharge).add(id);
-        }
+        super::life::server_init(io, id);
         rsf_io::tick::server_init(io, id);
         if let Some(h) = windmill {
             rsf_io::windmill::server_init(io, id, h);
@@ -250,6 +247,7 @@ pub fn post_server_load(world: &mut World) {
     });
     if !crate::persist::live_snapshot(world) {
         with_io(world, rsf_io::oil::post_server_load_all);
+        with_io(world, super::life::post_server_load);
     }
     super::fog::post_server_load(world);
     super::biofuel::post_server_load(world);
@@ -269,6 +267,7 @@ pub fn on_kill(world: &mut World, e: Entity) {
         }
         rsf_io::rf::do_server_destroy(io, id);
         rsf_io::conn::shutdown(io, id);
+        super::life::do_server_destroy(io, id);
         io.m(id).destroyed = true;
         io.invokes.forget(id);
         io.work.forget(id);
