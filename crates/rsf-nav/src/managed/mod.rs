@@ -108,14 +108,12 @@ impl Managed {
             self.num_built_tiles += 1;
             if self.built() {
                 self.last_full_build_seconds = env.realtime() - self.built_start_time;
+                // TODO(exact): .NET "F2" midpoint rounding (away from zero) vs Rust's to-even.
                 navigation::log(
                     env,
                     &format!(
-                        "Navmesh '{}' is now fully built in {} seconds ({} tiles).",
-                        self.debug_name,
-                        // TODO(exact): .NET "F2" midpoint rounding (away from zero) vs Rust's to-even.
-                        format!("{:.2}", self.last_full_build_seconds),
-                        self.num_built_tiles
+                        "Navmesh '{}' is now fully built in {:.2} seconds ({} tiles).",
+                        self.debug_name, self.last_full_build_seconds, self.num_built_tiles
                     ),
                 );
             }
