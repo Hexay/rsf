@@ -132,8 +132,8 @@ impl rsf_io::env::Draws for LentDraws {
 
 /// Lends the world's draws to `io` when it may draw (`always`: a work-queue run; else only with a
 /// RANDSwitch to roll); [`return_draws`] after.
-/// Gotcha: detached (swapped, the world keeps placeholders): a world draw in an `Env` answer used to
-/// panic on the missing resources and now draws from the placeholder; none draws today.
+/// Detached (swapped in place): the world keeps poisoned stand-ins, so a world draw in an `Env`
+/// answer panics as a moved-out lend's would.
 pub fn lend_draws(world: &mut World, io: &mut Io, always: bool) {
     if always || io.nodes.any_of(|k| matches!(k, Kind::Rand(_))) {
         io.draws = Some(rsf_io::env::HostDraws(Box::new(LentDraws(crate::rand::lend::lend_detached(world), io.rng))));

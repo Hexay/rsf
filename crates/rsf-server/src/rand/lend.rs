@@ -70,6 +70,10 @@ pub fn lend_detached(world: &mut World) -> Lent {
     if w.contains_resource::<Draws>() {
         swap::<Draws>(world, &mut w);
         swap::<SimStreams>(world, &mut w);
+        // as with `lend`, a world draw meanwhile must fail loudly, not draw from the stand-in
+        if let Some(mut s) = world.get_resource_mut::<SimStreams>() {
+            s.set_lent(true);
+        }
     } else {
         shift::<Draws>(world, &mut w);
         shift::<SimStreams>(world, &mut w);
