@@ -6,6 +6,9 @@ use crate::graph::{Io, QueueType, Send};
 use crate::trace::{flag, int, traced};
 use crate::virt;
 
+/// `IOEntity.MarkDirtyForceUpdateOutputs`'s invoke name (Init's, for roots).
+pub const FORCE_UPDATE: &str = "MarkDirtyForceUpdateOutputs";
+
 /// port: IOEntity.Init — inputs re-pointed from our outputs; roots get `MarkDirtyForceUpdateOutputs`
 /// in `Random.Range(1f, 1f)` s (one draw).
 pub fn init(io: &mut Io, id: u64) {
@@ -22,8 +25,9 @@ pub fn init(io: &mut Io, id: u64) {
         }
         update_used_outputs(io, id);
         if io.n(id).kind.is_root() {
+            // gotcha: not the lent stream; vanilla's census has no Init site (see io::force_update)
             let t = io.rng.range(1.0, 1.0);
-            io.invoke_in(id, "MarkDirtyForceUpdateOutputs", t);
+            io.invoke_in(id, FORCE_UPDATE, t);
         }
         apply_infinite_power(io, id);
     })
