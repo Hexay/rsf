@@ -56,6 +56,8 @@ impl ByteQuadtree {
         self.size
     }
 
+    /// port: ByteQuadtree.get_Root
+    #[crate::probe::hit]
     pub fn root(&self) -> Node {
         Node {
             x: 0,

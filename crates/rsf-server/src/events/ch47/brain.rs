@@ -1,16 +1,15 @@
 //! CH47AIBrain on BaseAIBrain's state machine: `Think` each fixed step (`AIThinkMode.FixedUpdate`),
 //! the current state's `StateThink`, then — when it `CanLeave` — the highest `GetWeight` of the
 //! states in `AddStates` order (ties keep the first) is switched to. No `UseAIDesign`, no senses.
-//! The airfield call terminal never exists here (`AirfieldCallChinookTerminal.isActive` false).
-//! The states' callbacks: `states`.
+//! The states' callbacks: `states`; their weights and CanInterrupt: `weights`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3 as PVec3, v3};
 
 use super::Ch47;
 use super::states;
+use super::weights;
 use crate::events::heli::flight::distance_2d;
-use crate::math::mathf::inverse_lerp_exact;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
@@ -99,10 +98,6 @@ pub(super) fn wide(v: f32) -> f64 {
     f64::from(v)
 }
 
-fn in_state(h: &Ch47, s: State) -> bool {
-    h.brain.current == Some(s)
-}
-
 pub(super) fn time_in(h: &Ch47, s: State) -> f32 {
     h.brain.times[s.index()].in_state
 }
@@ -113,13 +108,13 @@ pub fn think(world: &mut World, e: Entity, h: &mut Ch47, delta: f32) {
     h.brain.age += delta;
     if let Some(s) = h.brain.current {
         states::think(world, e, h, s, delta);
-        if !can_interrupt(world, h, s) {
+        if !weights::can_interrupt(world, e, h, s) {
             return;
         }
     }
     let mut best = (0.0f32, None);
     for s in ORDER {
-        let w = weight(world, h, s);
+        let w = weights::weight(world, e, h, s);
         if w > best.0 {
             best = (w, Some(s));
         }
@@ -141,79 +136,6 @@ pub(super) fn tick(h: &mut Ch47, s: State, delta: f32) {
 /// `BasicAIState.StateLeave`'s base.
 pub(super) fn base_leave(world: &World, h: &mut Ch47, s: State) {
     h.brain.times[s.index()] = Times { in_state: 0.0, last_exit: time(world) };
-}
-
-/// port: CH47AIBrain states' CanInterrupt (= CanLeave).
-#[crate::probe::hit]
-fn can_interrupt(world: &World, h: &Ch47, s: State) -> bool {
-    match s {
-        State::DropCrate => !can_drop(world, h),
-        State::Egress => false,
-        State::Patrol => at_patrol_destination(h),
-        _ => true,
-    }
-}
-
-/// port: CH47AIBrain.DropCrate.CanDrop
-#[crate::probe::hit]
-pub(super) fn can_drop(world: &World, h: &Ch47) -> bool {
-    time(world) > h.brain.next_drop && h.num_crates > 0
-}
-
-/// port: CH47AIBrain.PatrolState.AtPatrolDestination
-#[crate::probe::hit]
-fn at_patrol_destination(h: &Ch47) -> bool {
-    distance_2d(h.brain.mip, h.pos) < 75.0
-}
-
-/// port: CH47AIBrain states' GetWeight
-#[crate::probe::hit]
-fn weight(world: &World, h: &Ch47, s: State) -> f32 {
-    let now = time(world);
-    match s {
-        State::Idle => 0.1,
-        State::Patrol if in_state(h, s) => {
-            if at_patrol_destination(h) && time_in(h, s) > 2.0 { 0.0 } else { 3.0 }
-        }
-        State::Patrol => {
-            let since = (wide(now) - wide(h.brain.times[s.index()].last_exit)) as f32;
-            let num = (wide(inverse_lerp_exact(70.0, 120.0, since)) * 5.0) as f32;
-            1.0 + num
-        }
-        State::Orbit if in_state(h, s) => (5.0 * wide(1.0 - inverse_lerp_exact(120.0, 180.0, time_in(h, s)))) as f32,
-        State::Orbit => if in_state(h, State::Patrol) && at_patrol_destination(h) { 5.0 } else { 0.0 },
-        State::Egress => if (h.num_crates <= 0 && !h.should_land) || h.brain.age > 1800.0 { 10000.0 } else { 0.0 },
-        State::DropCrate => drop_weight(world, h),
-        State::Land => {
-            if !h.should_land {
-                return 0.0;
-            }
-            let since = (wide(now) - wide(h.brain.last_land)) as f32;
-            if in_state(h, s) && h.brain.landed_for < 12.0 {
-                1000.0
-            } else if !in_state(h, s) && since > 10.0 {
-                9000.0
-            } else {
-                0.0
-            }
-        }
-    }
-}
-
-fn drop_weight(world: &World, h: &Ch47) -> f32 {
-    if !can_drop(world, h) {
-        return 0.0;
-    }
-    if in_state(h, State::DropCrate) {
-        return 10000.0;
-    }
-    if !in_state(h, State::Orbit) || time_in(h, State::Orbit) <= 60.0 {
-        return 0.0;
-    }
-    match closest_drop_zone(world, h.brain.mip) {
-        Some(z) if distance_2d(z, h.brain.mip) < 200.0 => (1000.0 * wide(inverse_lerp_exact(300.0, 600.0, h.brain.age))) as f32,
-        _ => 0.0,
-    }
 }
 
 /// port: CH47DropZone.GetClosest (2D, first of equals)

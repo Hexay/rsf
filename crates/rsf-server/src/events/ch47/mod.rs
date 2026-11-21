@@ -6,6 +6,7 @@
 
 mod body;
 pub mod brain;
+pub mod controller_port;
 mod crew;
 pub mod data;
 pub mod dump;
@@ -14,6 +15,7 @@ pub(super) mod path;
 pub mod pins;
 pub mod reinforce;
 mod states;
+pub mod weights;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3 as PVec3, v3};

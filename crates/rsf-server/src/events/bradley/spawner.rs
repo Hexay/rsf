@@ -18,7 +18,7 @@ pub struct LaunchSite {
     prefab: String,
     pub initial_spawn: bool,
     pub path: RuntimePath,
-    spawned: Option<Entity>,
+    pub spawned: Option<Entity>,
     pending_respawn: bool,
     started: bool,
     delayed_start: Option<f32>,
@@ -140,7 +140,7 @@ fn schedule_respawn(world: &mut World, now: f32) {
 
 /// port: BradleySpawner.DoRespawn
 #[crate::probe::hit]
-fn do_respawn(world: &mut World) {
+pub fn do_respawn(world: &mut World) {
     spawn_bradley(world);
     world.resource_mut::<LaunchSite>().pending_respawn = false;
 }

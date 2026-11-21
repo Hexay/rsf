@@ -137,7 +137,7 @@ impl SpawnDistribution {
         self.quadtree.sample_leaf(rng)
     }
 
-    /// port: SpawnDistribution.Sample(Vector3,Quaternion,ByteQuadtree.Element,bool,float,float,SpawnFilter,float)
+    /// port: SpawnDistribution.Sample(Vector3&,Quaternion&,Element,Boolean,Single,Single,SpawnFilter,Single)
     /// — `Some((position, rotation))` within 15 tries of `node`.
     #[allow(clippy::too_many_arguments)]
     #[crate::probe::hit]
