@@ -29,6 +29,11 @@ Existing inline code doing a method's job (exact pass: tag or merge, don't re-po
   `flags_port::set_flag_local` adds both. Merge into one writer.
 - `privilege::decay::max_health` ignores `_maxHealth`/`maxHealthOverride`; `combat::health_port::max_health`
   reads them (`MaxHealthState`). Two tags of BaseCombatEntity.MaxHealth now.
+- Same tags as other crates' Env ports (rsf-vehicle entity/mountable/mount_points, rsf-ai pet/hazards, rsf-io
+  shared, rsf-deploy racks): SetMaxHealth, OverrideMaxHealth, TimeSinceLastNoise, GetInheritedDropVelocity,
+  GetNearestBuildingPrivilege, BaseMountable.{DoServerDestroy,DisableTransferProtection,EyeCenterForPlayer},
+  NpcFireManager.Add/Remove, TriggerBase.HasAnyContents. Mine are the rsf-server base versions.
+- TriggerBase.OnEntityEnter/Leave/OnTriggerEnter: subclass inline in elevator/triggers, io/detector, vehicle/hurt, door_push.
 - Ambiguous tag: `privilege/outside.rs` second line `BaseEntity.IsOutside` (no overload hint).
 
 Not ported (why)
