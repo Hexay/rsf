@@ -1,0 +1,14 @@
+# Life story credit around a player's disconnect (data/repro/leave-credit.txt): which frame
+# vanilla last credits against the leave stamp. Format: docs/net/PROBES.md.
+
+[[probe]]
+fn = "BasePlayer.LifeStoryUpdate"
+args = ["deltaTime", "moveSpeed"]
+
+[[probe]]
+fn = "BasePlayer.OnDisconnected"
+args = []
+
+[[probe]]
+fn = "ServerMgr.OnDisconnected"
+args = ["strReason"]

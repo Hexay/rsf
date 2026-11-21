@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "d180ee834b6a1a418144f50a5bb707f5d158d5544472fe826c29615fc1144a01"
@@ -23,7 +24,7 @@ console = false
 "window.sav" = "25c033f00215a2f06a1f5180c472e7b4a8c082f747b3cbbde36f9575d7b98e42"
 
 [expect]
-max_differ = 73
+max_differ = 71
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -49,6 +50,9 @@ absent = [
     "rpc requestrespawninformation missing rpc updateditemcontainer @ -: -",
     "rpc server_overfishingcheck missing rpc updateditemcontainer @ fishing_rod.entity: -",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
+    "ConsoleCommand missing destroy flamethrower_fireball @ -: DoDemolish rejected: CanDemolish",
+    "rpc doreload extra rpc updateditemcontainer @ flamethrower.entity: SprayCan.ChangeItemSkin: IsActiveItem",
+    "rpc server_createclan missing spawn player @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy flamethrower_fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -59,7 +63,6 @@ causes = [
     "ConsoleCommand extra spawn metalshield.entity @ -: -",
     "ConsoleCommand missing destroy @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "ConsoleCommand missing destroy flamethrower_fireball @ -: -",
-    "ConsoleCommand missing destroy flamethrower_fireball @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy sam_site_turret_deployed @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
@@ -75,7 +78,6 @@ causes = [
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
     "rpc dodemolish missing rpc updateditemcontainer @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
     "rpc doimmediatedemolish missing spawn flamethrower_fireball @ spray.decal: -",
-    "rpc doreload extra rpc updateditemcontainer @ flamethrower.entity: SprayCan.ChangeItemSkin: IsActiveItem",
     "rpc editboat missing rpc client_resetline @ boatbuildingstation.deployed: BoatBuildingStation.EditBoat: IsVisible(#.#)",
     "rpc itemcmd missing destroy @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc itemcmd missing rpc client_resetline @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
@@ -84,6 +86,7 @@ causes = [
     "rpc moveitem missing rpc client_resetline @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_assist missing rpc client_resetline @ player: -",
+    "rpc rpc_lead extra update @ lamb: -",
     "rpc rpc_makeconnection missing rpc client_resetline @ hosetool.entity: -",
     "rpc rpc_makeconnection missing rpc client_resetline @ wiretool.entity: -",
     "rpc rpc_openloot missing destroy flamethrower_fireball @ torchholder.deployed: -",
@@ -97,7 +100,6 @@ causes = [
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: RPC # rejected: MaxDistance(#)",
     "rpc server_changerelationship missing rpc updateditemcontainer @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
-    "rpc server_createclan missing spawn player @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_overfishingcheck extra destroy waterstorage @ fishing_rod.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_overfishingcheck extra spawn drone.deployed @ fishing_rod.entity: -",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",

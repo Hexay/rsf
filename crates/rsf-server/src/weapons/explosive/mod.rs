@@ -93,7 +93,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     x.dud_chance = f.dud.as_ref().map_or(0.0, |d| d.dud_chance);
     world.entity_mut(e).insert(x);
     if world.get::<EntityFlags>(e).is_none() {
-        world.entity_mut(e).insert(EntityFlags::default());
+        // a loaded one keeps its saved flags (a lit smoke grenade's On/Open)
+        let saved = crate::base::flags::get(world, e);
+        world.entity_mut(e).insert(EntityFlags(saved));
     }
     if world.get::<Body>(e).is_none() {
         let b = Body::new(world, e, PVec3::ZERO);
