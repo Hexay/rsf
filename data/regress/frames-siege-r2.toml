@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "8efff4056671df01100e64fd73edff12b988d084be822478bb4e17faa19c24ef"
 
 [expect]
-max_differ = 13
+max_differ = 12
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 55
+max_state_diffs = 54
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

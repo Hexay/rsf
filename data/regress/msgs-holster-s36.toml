@@ -85,6 +85,7 @@ causes = [
     "rpc itemcmd missing rpc updateitem @ -: -",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
     "rpc playerattack missing rpc client_setjustattacked @ vineswingmountable: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc pumpwater extra rpc updateditemcontainer @ watergun.entity: -",
     "rpc reqlighttoggleentity extra destroy metalshield.entity @ -: -",
     "rpc rpc_lootplayer missing rpc updateitem @ player: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
@@ -93,13 +94,13 @@ causes = [
     "rpc server_changewallpapertoolskin extra rpc client_changeskin @ wallpaper.tool.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [t #:#]; (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) capsule [t #:#]; (#.#,#.#,-#.#) capsule [t #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [t #:#]",
     "rpc server_changewallpapertoolskin extra spawn cctv_deployed @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
     "rpc server_createclan missing spawn item_drop @ clan_manager: -",
+    "rpc server_setmotd extra rpc updateditemcontainer @ clan_manager: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
     "rpc startopendesigner extra destroy metalshield.entity @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc sv_requestfile extra destroy mobileinventory.entity @ torch.entity: -",
     "rpc sv_requestfile extra destroy mobileinventory.entity @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
     "rpc sv_requestfile extra rpc client_changeskin @ vineswingmountable: -",
     "rpc sv_requestfile missing spawn item_drop @ simplechicken.entity: -",
-    "rpc throwcontents extra rpc updateditemcontainer @ watergun.entity: -",
     "rpc updatespectatepositionfromdebugcamera extra spawn mortarpattern @ -: -",
 ]
 accepted = ["differ 36>35: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …5186 #84 41.757s rpc throwcontents | missing: -  extra: rpc updateditemcontainer(own); missing: rpc updateitem(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 36>35"]

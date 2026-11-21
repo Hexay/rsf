@@ -30,6 +30,6 @@ max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 19
+max_state_diffs = 18
 absent = []
 causes = ["ConsoleCommand missing destroy @ -: -"]
