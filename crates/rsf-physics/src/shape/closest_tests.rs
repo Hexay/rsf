@@ -30,10 +30,11 @@ fn primitives_clamp_to_their_surface() {
 }
 
 #[test]
-fn a_convex_mesh_takes_its_hull() {
+fn a_convex_mesh_takes_its_hull() -> Result<(), &'static str> {
     let corners: Vec<Vec3> = (0..8).map(|i| v3([-1.0, 1.0][i & 1], [-1.0, 1.0][(i >> 1) & 1], [-1.0, 1.0][i >> 2])).collect();
-    let mesh = Arc::new(TriMesh::new(corners, &[0, 1, 2, 1, 3, 2, 4, 6, 5, 5, 6, 7]).expect("mesh"));
+    let mesh = Arc::new(TriMesh::new(corners, &[0, 1, 2, 1, 3, 2, 4, 6, 5, 5, 6, 7]).ok_or("mesh")?);
     let hull = Geom::Mesh { mesh, position: v3(10.0, 0.0, 0.0), rotation: Quat::IDENTITY, scale: v3(1.0, 0.5, 1.0), convex: true };
     assert!(near(hull.closest_point(v3(10.0, 3.0, 0.0)), v3(10.0, 0.5, 0.0)));
     assert_eq!(hull.closest_point(v3(10.2, 0.1, 0.0)), v3(10.2, 0.1, 0.0));
+    Ok(())
 }
