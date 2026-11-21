@@ -1,11 +1,11 @@
 //! `porttags progress`: how much of what vanilla calls (the census) a branch's `/// port:` tags
 //! cover, step by step over its first-parent history, which merges moved it, and what is left per
-//! system (docs/net/replay/REGRESS.md § Port progress).
+//! system, split into covered and verified (verified.rs; docs/net/replay/REGRESS.md § Port progress).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::vectors::Called;
-use crate::{diff, tagline, vectors};
+use crate::{diff, tagline, vectors, verified};
 
 pub struct Opts<'a> {
     pub rev: &'a str,
@@ -14,6 +14,8 @@ pub struct Opts<'a> {
     pub step_h: u64,
     pub merges: bool,
     pub top: usize,
+    /// Only the per-system table, at `rev`.
+    pub systems: bool,
 }
 
 struct Commit {
@@ -28,38 +30,82 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
         return Err("no out/census/<build>.json: run `rsre census` (tools/rsre/README.md § census)".into());
     }
     let total: u64 = census.values().map(|c| c.calls).sum();
+    println!("census: {} called methods, {} calls", census.len(), total);
+    if o.systems {
+        let tags = tags_at(o.rev)?;
+        let (covered, ver) = proof(&tags, &census, o.rev, true)?;
+        println!("{}: covered {}, verified {} ({:.1}%)", o.rev, covered.len(), ver.len(), pct(ver.len(), census.len()));
+        verified::print_systems(&verified::systems(&census, &covered, &ver), usize::MAX);
+        return Ok(0);
+    }
     let log = diff::git(&["log", "--first-parent", "--format=%H %ct %s", &format!("--since={}", o.since), o.rev])?;
     let commits: Vec<Commit> = log.lines().rev().filter_map(parse_commit).collect();
     let Some(first) = commits.first() else { return Err(format!("no commits on {} since {}", o.rev, o.since)) };
 
     let mut prev = called(&tags_at(&format!("{}^1", first.sha))?, &census);
-    println!("census: {} called methods, {} calls", census.len(), total);
-    println!("{:<11}  {:>6}  {:>16}  {:>8}  {:>7}  merges", "until (UTC)", "tags", "called covered", "weighted", "+called");
+    let weighted = |s: &BTreeSet<&String>| pct_w(s.iter().map(|t| census[*t].calls).sum(), total);
+    println!(
+        "{:<11}  {:>6}  {:>16}  {:>8}  {:>15}  {:>8}  {:>11}  {:>7}  merges",
+        "until (UTC)", "tags", "called covered", "weighted", "verified", "w.verif", "TODO(exact)", "+called"
+    );
     let step = o.step_h.max(1) * 3600;
-    let mut last_tags = BTreeSet::new();
-    for bucket in commits.chunk_by(|a, b| a.time / step == b.time / step) {
+    let buckets: Vec<&[Commit]> = commits.chunk_by(|a, b| a.time / step == b.time / step).collect();
+    let (mut last_covered, mut last_ver) = (BTreeSet::new(), BTreeSet::new());
+    for (i, bucket) in buckets.iter().enumerate() {
         let tip = &bucket[bucket.len() - 1];
+        let last = i + 1 == buckets.len();
         let tags = tags_at(&tip.sha)?;
-        let now = called(&tags, &census);
-        let weight: u64 = now.iter().map(|t| census[*t].calls).sum();
+        let (now, ver) = proof(&tags, &census, &tip.sha, last)?;
         println!(
-            "{:<11}  {:>6}  {:>6} {:>8.1}%  {:>7.2}%  {:>7}  {}",
+            "{:<11}  {:>6}  {:>6} {:>8.1}%  {:>7.2}%  {:>6} {:>6.1}%{}  {:>7.2}%  {:>11}  {:>7}  {}",
             utc((tip.time / step + 1) * step),
             tags.len(),
             now.len(),
-            100.0 * now.len() as f64 / census.len() as f64,
-            100.0 * weight as f64 / total as f64,
+            pct(now.len(), census.len()),
+            weighted(&now),
+            ver.len(),
+            pct(ver.len(), census.len()),
+            if last { "*" } else { " " },
+            weighted(&ver),
+            verified::todo_exact_at(&tip.sha)?,
             now.difference(&prev).count(),
             bucket.iter().filter(|c| branch(&c.subject).is_some()).count(),
         );
-        prev = now;
-        last_tags = tags;
+        prev = now.clone();
+        if last {
+            (last_covered, last_ver) = (now, ver);
+        }
     }
+    println!("* verified: vectors at the rev; the last row also counts out/regress/*/coverage.json hits");
     if o.merges {
         merge_yield(&commits, &census)?;
     }
-    remaining(&last_tags, &census, o.top);
+    verified::print_systems(&verified::systems(&census, &last_covered, &last_ver), o.top);
     Ok(0)
+}
+
+/// Covered called methods at `rev` and the verified ones; `current` adds the regress hits.
+fn proof<'a>(
+    tags: &BTreeSet<String>,
+    census: &'a BTreeMap<String, Called>,
+    rev: &str,
+    current: bool,
+) -> Result<(BTreeSet<&'a String>, BTreeSet<&'a String>), String> {
+    let mut evidence = verified::vectors_at(rev)?;
+    if current {
+        evidence.extend(verified::regress_hits()?);
+    }
+    let covered = called(tags, census);
+    let ver = verified::verified(&covered, &evidence);
+    Ok((covered, ver))
+}
+
+fn pct(n: usize, of: usize) -> f64 {
+    100.0 * n as f64 / of as f64
+}
+
+fn pct_w(n: u64, of: u64) -> f64 {
+    100.0 * n as f64 / of as f64
 }
 
 fn parse_commit(line: &str) -> Option<Commit> {
@@ -110,25 +156,6 @@ fn merge_yield(commits: &[Commit], census: &BTreeMap<String, Called>) -> Result<
     }
     println!("{n} merges, {none} tag no called method, {sum} called methods newly tagged");
     Ok(())
-}
-
-/// Called methods without a tag, per system (`(none)` = no system claims it), most first.
-fn remaining(tags: &BTreeSet<String>, census: &BTreeMap<String, Called>, top: usize) {
-    let none = BTreeSet::from(["(none)".to_owned()]);
-    let mut by: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
-    for (name, c) in census {
-        for s in if c.systems.is_empty() { &none } else { &c.systems } {
-            let e = by.entry(s).or_default();
-            e.0 += 1;
-            e.1 += usize::from(!tags.contains(name));
-        }
-    }
-    let mut rows: Vec<_> = by.into_iter().collect();
-    rows.sort_by_key(|(_, (_, left))| std::cmp::Reverse(*left));
-    println!("\n{:<16} {:>7} {:>9}", "system", "called", "untagged");
-    for (s, (n, left)) in rows.into_iter().take(top) {
-        println!("{s:<16} {n:>7} {left:>9}");
-    }
 }
 
 /// `MM-DD HH:MM` of a unix time, UTC.
