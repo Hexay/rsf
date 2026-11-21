@@ -9,6 +9,7 @@ use super::invoke_handler::{self, InvokeAction, InvokeHandler, Key};
 use crate::determinism::boot_queue::{self, Row};
 
 pub const SEND_ITEM_UPDATE: &str = "WorldItem.SendItemUpdate";
+pub const SEND_SYNC_VARS: &str = "BaseEntity.SendPackedSyncVarQueue";
 
 /// The handler's method for `kind`, when it runs there.
 fn method(kind: Invoke) -> Option<&'static str> {
@@ -16,6 +17,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::SpawnLoot(c) => Some(c.action),
         Invoke::SendItemUpdate => Some(SEND_ITEM_UPDATE),
         Invoke::ForceUpdateOutputs => Some(crate::io::force_update::METHOD),
+        Invoke::SendSyncVars => Some(SEND_SYNC_VARS),
         _ => None,
     }
 }
@@ -35,6 +37,17 @@ pub fn send_item_update(world: &mut World, e: Entity) {
         }
     } else {
         invoke::schedule(world, e, Invoke::SendItemUpdate, 0.1);
+    }
+}
+
+/// `WarmupSyncVars`' `Invoke(SendPackedSyncVarQueue, 0.0333)` unless pending.
+pub fn send_sync_vars(world: &mut World, e: Entity) {
+    if world.contains_resource::<InvokeHandler>() {
+        if !invoke_handler::is_invoking(world, e, SEND_SYNC_VARS) {
+            invoke_handler::invoke_randomized(world, e, SEND_SYNC_VARS, super::sync_vars::SEND_DELAY, -1.0, 0.0);
+        }
+    } else if invoke::due_at(world, e, Invoke::SendSyncVars).is_none() {
+        invoke::schedule(world, e, Invoke::SendSyncVars, super::sync_vars::SEND_DELAY);
     }
 }
 
