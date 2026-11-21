@@ -163,6 +163,11 @@ impl Env for WorldEnv<'_> {
         q.rotate(rsf_physics::v3(0.0, 1.0, 0.0)).y
     }
 
+    fn lift_pose(&mut self, ent: u64) -> Option<(f32, f32)> {
+        let y = crate::entity::bounds::world_frame(self.world, self.e).0.y;
+        Some((self.up_y(ent), y))
+    }
+
     /// The world check's pinned `Reserved7` (velocity is physics); else as it is.
     fn stationary(&mut self, _ent: u64) -> Option<bool> {
         super::dump::pinned_flags(self.world, self.e).map(|f| f & flags::RESERVED7 != 0)
