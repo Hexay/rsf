@@ -115,10 +115,9 @@ pub fn sv_switch_unrouted(world: &mut World, player: Entity, e: Entity, on: bool
 }
 
 /// port: BaseOven.ServerInit — capacity
-/// `fuel + input + output`; a new oven gets its `startupContents`; a restored one runs its auto
-/// state, and cooks if it was on.
+/// `fuel + input + output`; a new oven gets its `startupContents`; a restored one its
+/// [`post_server_load`].
 /// port: BaseOven.OnInventoryFirstCreated
-/// port: BaseOven.PostServerLoad
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity, restored: bool) {
     let Some(f) = fields(world, e) else {
@@ -139,6 +138,13 @@ pub fn server_init(world: &mut World, e: Entity, restored: bool) {
         return;
     }
     electric_load(world, e);
+    post_server_load(world, e);
+}
+
+/// port: BaseOven.PostServerLoad — the auto state, and cooking if it was on (the splash grid's
+/// `RegisterEntity` is `io::splash_targets::post_server_load`'s).
+#[crate::probe::hit]
+pub fn post_server_load(world: &mut World, e: Entity) {
     with_model(world, e, |env, o| {
         if ovens::automatically_start_cooking(env, o) {
             ovens::update_auto_state(env, o);

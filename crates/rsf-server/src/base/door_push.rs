@@ -35,7 +35,9 @@ pub fn cancel_disable(world: &mut World, e: Entity) {
     }
 }
 
-/// `ToggleVehiclePushBoxes`: on starts empty (the overlap enters at the next step), off empties.
+/// port: Door.ToggleVehiclePushBoxes — every box's trigger on or off at once: on starts empty (the
+/// overlap enters at the next step), off empties.
+#[crate::probe::hit]
 pub fn toggle(world: &mut World, e: Entity, on: bool) {
     if let Some(mut s) = world.get_mut::<DoorState>(e) {
         s.push_on = on;

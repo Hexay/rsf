@@ -21,7 +21,6 @@ pub fn class_of(world: &World, e: Entity) -> Option<&'static str> {
 /// port: BaseOven.OnDeployed,
 /// DeployableSiegeExplosive.OnDeployed / PostServerLoad, SprayCanSpray.OnDeployed /
 /// PostServerLoad — `Sprinkler.SplashableGrid.RegisterEntity(this)`.
-/// port: BaseOven.PostServerLoad
 /// port: Candle.OnDeployed
 /// port: Candle.PostServerLoad
 #[crate::probe::hit]
