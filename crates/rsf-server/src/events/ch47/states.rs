@@ -4,7 +4,8 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3 as PVec3, v3};
 
 use super::Ch47;
-use super::brain::{State, UP, base_leave, can_drop, closest_drop_zone, closest_landing_zone, tick, time, time_in, wide};
+use super::brain::{State, UP, base_leave, closest_drop_zone, closest_landing_zone, tick, time, time_in, wide};
+use super::weights::{active_airfield_call, can_drop};
 use crate::events::heli::flight::distance_2d;
 use crate::math::unity::{dot_v, magnitude, normalized_v};
 
@@ -30,7 +31,11 @@ pub(super) fn enter(world: &mut World, e: Entity, h: &mut Ch47, s: State) {
         State::DropCrate => {
             super::crew::set_drop_door(world, e, true);
             h.aim_override = false;
-            let Some(z) = closest_drop_zone(world, h.pos) else {
+            let mut zone = closest_drop_zone(world, h.pos);
+            if active_airfield_call(world) {
+                zone = select_airfield_zone(world, e);
+            }
+            let Some(z) = zone else {
                 // vanilla throws on the missing zone after this
                 h.brain.next_drop = now + 60.0;
                 return;
@@ -44,6 +49,13 @@ pub(super) fn enter(world: &mut World, e: Entity, h: &mut Ch47, s: State) {
         }
     }
     h.brain.times[s.index()].in_state = 0.0;
+}
+
+/// DropCrate's airfield branch: `selectedChinook = heli`, the selected zone's position.
+fn select_airfield_zone(world: &mut World, e: Entity) -> Option<PVec3> {
+    let mut d = world.get_resource_mut::<super::data::Ch47Data>()?;
+    d.airfield.selected = Some(e);
+    d.airfield.drop_zone.and_then(|i| d.drop_zones.get(i).copied())
 }
 
 /// EgressState.StateEnter's point: 8 km off sideways (flipped to +x), at 100 m.
@@ -100,9 +112,16 @@ pub(super) fn think(world: &mut World, e: Entity, h: &mut Ch47, s: State, delta:
         }
         State::DropCrate => {
             tick(h, s, delta);
-            if can_drop(world, h) && distance_2d(h.brain.mip, h.pos) < 5.0 && magnitude(h.vel) < 5.0 {
+            if active_airfield_call(world) {
+                if let Some(z) = select_airfield_zone(world, e) {
+                    h.brain.mip = z;
+                    h.move_target = z;
+                }
+            }
+            if can_drop(world, e, h) && distance_2d(h.brain.mip, h.pos) < 5.0 && magnitude(h.vel) < 5.0 {
                 super::crew::drop_crate(world, e, h);
                 h.brain.next_drop = time(world) + 120.0;
+                // TODO(exact): CH47DropZone.Used (`lastDropTime = 0`, no reader here) when IsRespondingToAirfieldCall
             }
         }
         State::Land => {

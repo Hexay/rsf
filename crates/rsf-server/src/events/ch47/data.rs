@@ -32,6 +32,7 @@ pub struct Ch47Data {
     /// `serverGibs` and its gib source pieces (local position, rotation), ServerGib.CreateGibs order.
     pub gib_prefab: String,
     pub gibs: Vec<crate::events::heli::wreck::GibPose>,
+    pub airfield: super::weights::AirfieldCall,
 }
 
 fn body(b: &Value) -> super::body::Body {
@@ -68,6 +69,7 @@ impl Ch47Data {
             body: body(j.get("body").unwrap_or(&Value::Null)),
             gib_prefab: j.get("servergibs").and_then(Value::as_str).unwrap_or_default().to_owned(),
             gibs: arr("gibs").iter().filter_map(|g| Some((vec(g.get("position")?)?, rot(g.get("rotation")?)?, crate::events::heli::wreck::gib_name(g)))).collect(),
+            airfield: Default::default(),
         }
     }
 
