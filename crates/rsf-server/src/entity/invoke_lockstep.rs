@@ -48,7 +48,8 @@ pub mod kill {
     pub const TREE: &str = "TreeEntity.DelayedKill";
     pub const WATER_BALL: &str = "WaterBall.Extinguish";
     pub const HACKABLE_CRATE: &str = "HackableLockedCrate.DelayedDestroy";
-    pub(super) const ALL: [&str; 7] = [KILL_MESSAGE, DEPLETED_AREA, DEBRIS, SURVEY_CRATER, TREE, WATER_BALL, HACKABLE_CRATE];
+    pub const STASH_DECAY: &str = "StashContainer.Decay";
+    pub(super) const ALL: [&str; 8] = [KILL_MESSAGE, DEPLETED_AREA, DEBRIS, SURVEY_CRATER, TREE, WATER_BALL, HACKABLE_CRATE, STASH_DECAY];
 }
 
 /// A delayed `Kill`'s handler method.

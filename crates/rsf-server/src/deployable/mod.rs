@@ -73,6 +73,7 @@ impl Timer {
             Self::Signs(t) => Some(t.method()),
             Self::Racks(t) => Some(t.method()),
             Self::Electric(t) => t.method(),
+            Self::Display(t) => t.method(),
             _ => None,
         }
     }
@@ -80,7 +81,10 @@ impl Timer {
 
 /// Lockstep's handler running `method` on `e`; false when no [`Timer`] runs under it.
 pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
-    let handled = signs::Timer::ALL.map(Timer::Signs).into_iter().chain(racks::Timer::ALL.map(Timer::Racks)).chain(electric::Timer::ALL.map(Timer::Electric));
+    let handled = signs::Timer::ALL.map(Timer::Signs).into_iter()
+        .chain(racks::Timer::ALL.map(Timer::Racks))
+        .chain(electric::Timer::ALL.map(Timer::Electric))
+        .chain(display::Timer::ALL.map(Timer::Display));
     let Some(t) = handled.into_iter().find(|t| t.method() == Some(method)) else { return false };
     run_timer(world, e, t);
     true

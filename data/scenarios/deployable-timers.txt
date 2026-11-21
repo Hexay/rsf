@@ -22,4 +22,9 @@
 88 rsf.call cs AddBookmark p2|s:CAMX
 96 rsf.call cs BeginControllingBookmark p2|s:CAMX
 160 rsf.call cs Server_DisconnectControl p2
+# Display: a small stash hidden (RemoveFromNetworkRange in 3 s, Decay in 3 days), hidden again
+# within the 3 s toggle guard.
+32 rsf.spawn st "assets/prefabs/deployable/small stash/small_stash_deployed.prefab" -42 -40
+64 rsf.call st RPC_HideStash p2
+72 rsf.call st RPC_HideStash p2
 192 rsf.end
