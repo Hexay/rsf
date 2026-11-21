@@ -15,6 +15,10 @@ fn marks_and_unknown_kinds_are_not_packets() -> Result<(), String> {
         Line::Mark { t: 1.5, label: "start-2".into(), uid: Some(33017) }
     );
     assert_eq!(parse_line(r#"{"t":1.0,"kind":"later","x":1}"#)?, Line::Other);
+    assert_eq!(
+        parse_line(r#"{"t":2.25,"kind":"spawn","id":25081,"prefab":3208542129,"load":0}"#)?,
+        Line::Spawn { t: 2.25, uid: 25081, load: false }
+    );
     assert!(parse(r#"{"t":12.5,"kind":"mark","label":"x"}"#).is_err());
     assert!(matches!(
         parse_line(r#"{"t":1,"conn":7,"dir":"in","type":"Tick","len":1,"to":1,"raw":"8f"}"#)?,

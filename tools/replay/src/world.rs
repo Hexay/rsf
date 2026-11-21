@@ -89,6 +89,22 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
     runtime_world_since(plan, life, saved, names, None)
 }
 
+/// Recorded spawn times (tap `spawn` records, warped to the plan's clock) replace the first-seen
+/// guess of each pin's `at`; captures without them keep the guess.
+pub fn apply_spawn_times(world: &mut World, spawns: &[capdiff::session::Spawn], plan: &Plan, life: &Life) {
+    let at: HashMap<u64, f64> = spawns.iter().filter(|s| !s.load).map(|s| (s.uid, s.t - plan.session.start - life.finish_loading)).collect();
+    for w in &mut world.world {
+        match at.get(&w.uid) {
+            Some(&t) if t > 0.0 => {
+                w.at = Some(t);
+                w.unsaved = false;
+            }
+            Some(_) => w.at = None,
+            None => {}
+        }
+    }
+}
+
 /// [`runtime_world`] for a window that opened at vanilla's last given uid `uid_base`: a uid past
 /// it was allocated in the window, so it is never alive at boot (`at` ≥ 0 from its first sight),
 /// even when first seen in a group's burst after a later uid.

@@ -51,6 +51,15 @@ Scratch logs: out/deploy2/ (retry-los1, regress1-4).
   settled-open state (animator asleep).
 
 
+## fix-deploy15: tap spawn record
+- tools/tap SpawnTap.cs: `{"t","kind":"spawn","id","prefab","load"}` per BaseNetworkable.Spawn
+  (RSF_TAP_SPAWNS=0 disables); ~8 µs/spawn measured on a doors boot (1000 records, 8.1 ms).
+- `rsf_net::tap::Line::Spawn`, `capdiff::session::load_all`, replay `world::apply_spawn_times`
+  (life.rs + multi_pins.rs) override the first-seen `at` guess. Old captures keep the guess.
+- Revisit on recapture: fix-deploy12's B198 accepts (junkpile 25081 pinned at boot).
+- Det A/Bs: merge master first (fix-npc65 moved scenario::frame after autoturret/sam update);
+  re-measure, don't fit.
+
 ## Siege deploy chain (fix-deploy10)
 - hackcrate-loot (hunt-2/s7) #91–#115, #67/#108: ballista AreaCheck box 2 (0x68a30101) overlaps
   MLRS `Rotator/hRotator/vRotator/Shared_vrot_col` by 0.025 m in vanilla only; ours held the
