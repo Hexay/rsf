@@ -1,0 +1,85 @@
+# Exact pass: wiring and proving a breadth system
+
+A breadth pass leaves ports `covered` (a `/// port:` tag, often unwired). The exact pass turns them
+`verified` (`porttags progress`: a `data/vectors/**/<T.M>.jsonl`, or a hit in some
+`out/regress/*/coverage.json`) without regressing. First run: electricity, fix-exact-io (2026-11-21),
+207 → 272 verified; its handover is research/io-handover.md.
+
+## Order
+
+1. **Baseline.** `task port:progress -- --systems`, and list covered-but-unverified tags per file
+   (a 30-line script over `porttags` output: tag, file, traced/called). Split them into
+   "wired but untraced", "unwired", "host-only". The first group is the cheap win.
+2. **Recapture the system's vectors** on your own det vanilla clone before touching code
+   (tools/vectors-run.sh per dir, `tools/locked.sh vanilla`, own PORT and TAP_BIN). Check each dir with
+   `RSF_IO_VECTORS=<dir> cargo test -p rsf-io --test vectors -- --nocapture`. Sort every fail into:
+   harness gap (fix the harness: `Port::ignored`, field encoders, `check.rs`), probe gap (fix the
+   probe toml, recapture), or port bug (fix the port). Copy the fresh files over `data/vectors/<dir>`;
+   keep old files the new scenarios didn't reach if they still pass.
+3. **Coverage marks.** A wired rsf-io port with no `traced(...)` records nothing. Add
+   `crate::trace::mark("T.M")` as its first line (rsf-io build.rs collects the literal). Mark per
+   class branch, never once above a `match` on the kind (see Pitfalls).
+4. **Pure refactors first** (persistence: Save/Load per override). Keep the code paths, move them into
+   one fn per vanilla override, each `#[crate::probe::hit]` with one tag. Prove with
+   `tools/ab-bytes.sh <master replay> <branch replay> <3–4 entries>`: every file identical except
+   `coverage.json`. Diff the coverage hit sets both ways; explain every dropped tag.
+5. **Behaviour-changing wiring** (life: ServerInit/PostServerLoad/DoServerDestroy) as its own push,
+   judged by regress plus vectors. Quote the vanilla line for each intended change in the commit.
+6. **TODO(exact)**: resolve against `out/decomp/<build>`; a probe only when the decompile can't say.
+7. **Per push**: merge origin/master, `tools/prepush.sh`, `tools/fixgate.sh`, push the gated sha
+   (`git push origin <sha>:refs/heads/<branch>`), message the coordinator.
+
+## Proof rules
+
+- A new server port tag vanilla calls needs `data/vectors/server/**` vectors or a
+  `Vector-Skip: <T.M>: <why>` trailer. In the exact pass a trailer is allowed only when regress
+  coverage shows the tag hit by passing entries; name them (count + io-* examples).
+- A tag no entry hits and no vector covers is not proven: capture vectors, or leave it where master
+  had it (a secondary tag line on the shared fn) and list it as a blocker. Don't trailer it.
+- Fixgate stops at `porttags lint` before regress, so it can't hand you the coverage the trailers
+  need. Run `task regress -- -j 4` from a clean detached gate worktree on the commit, read
+  `out/regress/*/last-<worktree>-<pid>/coverage.json`, write the trailer commit, then gate again.
+- A changed linked crate (rsf-io, rsf-vectors, rsf-io build.rs) selects ALL entries.
+
+## Tools
+
+- `tools/ab-bytes.sh` (one hold); master binary `out/bin/<sha>/replay`; copy your branch binary out of
+  `target/` before the next build replaces it.
+- A detached gate worktree (`git worktree add --detach ../<wt>-gate <sha>`, `ln -s` the shared out)
+  runs prepush/fixgate/regress on a fixed commit while you keep editing the main worktree.
+- `porttags lint` output in full: `out/prepush-<worktree>/lint.txt` (prepush prints only the tail).
+- Vanilla overrides and subclasses: `grep -l 'class X : Base\b' out/decomp/<build>/src/Assembly-CSharp/*.cs`;
+  dispatch on `Kind` (rsf-io's class map) rather than the type string so subclasses follow.
+
+## What was slow
+
+- Full vector recapture: ~23 dirs × 40–200 s on one clone; start it first, in the background.
+- Fixgate ALL: ~30 min (build 6 min, clippy ×2, regress 186 entries). A lint fail costs the build
+  before it; run `tools/prepush.sh` (lint included) before fixgate.
+- The lint → coverage → trailer loop costs one extra regress run; plan for it.
+
+## Pitfalls
+
+- `#[hit]` fires on fn entry, before any class check. A shared dispatcher tagged with a class's
+  method (audio load/save, the old spawn::load) records that tag for every caller: false verified.
+  Same for a `trace::mark` above a kind match (RFBroadcaster vs RFReceiver.DoServerDestroy).
+- Only a fn's first `/// port:` tag is recorded; extra tags stay unverified until split out.
+- Splitting a secondary tag into its own fn makes lint call it a "new port fn".
+- A live snapshot (every regress entry) skips PostServerLoad: those ports need vectors from a disk-load
+  scenario, regress never proves them.
+- Invoke names collide across classes (SmartSwitch and IndustrialConveyor both "Unbusy"): dispatch
+  on the node type.
+- A probe's `like` overwrites its State/Graph/Statics/Roots: put shared statics on the source probe.
+- The det tap sets frame budgets to 1e9; record them as statics or budget-derived rets fail.
+- Don't `git stash -u` in an rf-* worktree (eats the out symlink); plain stash is fine.
+
+## Electricity blockers (open)
+
+- Unreached Save overrides (no entry, no vector): ElectricBattery, ElectricWaterWheel,
+  ElectricWindmill, Sprinkler, IndustrialStorageAdaptor. They need an io-saves disk scenario + server vectors.
+- PressButton / TimerSwitch PostServerLoad: wired, disk load only; need a restart scenario's vectors.
+- ModularCarGarage: no server garage (lift, occupant trigger, module editing); GarageEnv unimplemented.
+- ElectricGenerator ServerInit/PostServerLoad: ForcePuzzleReset is scheduled by the determinism
+  start TABLE; wiring the port would schedule it twice.
+- StringLights / ChristmasLights / DeployableBoomBox Save/Load: no server state for them.
+- Industrial prevent-building colliders: Host no-op.
