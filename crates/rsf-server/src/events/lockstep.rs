@@ -6,7 +6,10 @@ use bevy_ecs::prelude::*;
 use super::Timer;
 
 /// (timer, handler method, repeat).
-const ALL: [(Timer, &str, f32); 7] = [
+const ALL: [(Timer, &str, f32); 10] = [
+    (Timer::Hunt(super::hunt::Timer::StartEvent), "EggHuntEvent.StartEvent", -1.0),
+    (Timer::Hunt(super::hunt::Timer::Cooldown), "EggHuntEvent.Cooldown", -1.0),
+    (Timer::Hunt(super::hunt::Timer::DoNetworkUpdate), "EggHuntEvent.DoNetworkUpdate", -1.0),
     (Timer::HeliDestroy, "PatrolHelicopterAI.DestroyMe", -1.0),
     (Timer::HeliClearFlares, "PatrolHelicopter.ClearFlares", -1.0),
     (Timer::MakeLootable, "SupplyDrop.MakeLootable", -1.0),
