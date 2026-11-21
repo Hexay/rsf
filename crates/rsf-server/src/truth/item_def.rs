@@ -24,6 +24,8 @@ pub struct ItemDefinition {
     pub turret_weapon: bool,
     /// Has an `ItemModWearable`.
     pub wearable: bool,
+    /// Has an `ItemModShield`.
+    pub shield: bool,
     /// `ItemModWearable.protectionProperties` / `armorProperties` asset names.
     pub wear_protection: Option<String>,
     pub wear_armor: Option<String>,
