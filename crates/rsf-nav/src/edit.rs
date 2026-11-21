@@ -4,7 +4,8 @@
 use crate::NavMesh;
 use crate::ffi::V3;
 
-/// `DoorPolyState` → `DoorPolyFlagMasks`' (set, clear).
+/// port: Rust.Ai.Gen2.Nav.RustNavmesh.DoorPolyFlagMasks
+/// `DoorPolyState` → (setFlags, clearFlags).
 pub fn door_masks(state: i32) -> (u16, u16) {
     match state {
         0 => (1, 32),

@@ -100,6 +100,13 @@ Parked (hunt-era):
   `brain_grid.rs` EntityTree.AddBrain/RemoveBrain/NarrowPhaseReduce(List)/GetPlayersAndBrainsInSphere (`TreeHost`).
   Set empty; TODO(exact) 0. Not wired into rsf-server. Tag gotcha: an overload hint takes `List`, not ``List`1``.
 
+- fix-port-airt (Gen1 runtime, rsf-npc new files): `nav_move.rs`, `move_host.rs` (BaseNavigator movement
+  tick, `MoveHost: AgentHost`), `nav_aim.rs`, `brain_life.rs` (`LifeHost`), `brain_group.rs`,
+  `npc_player.rs` (`NpcBody`, `ThrowBody`, `HurtInfo`), `npc_rules.rs`; tests `tests/breadth_npc.rs`.
+  `Event` gained `owner`. Left: BaseAIBrain `IAISleepable.AllowedToSleep`/`SleepAI` (ported in
+  brain_life.rs, untaggable: rsre can't name explicit interface methods). These types are pinned
+  (`npcs`), so `port:queue` hides them. None of the new traits is implemented by rsf-server.
+
 ## Landed recently
 
 - fix-npc69 (22ebd4f4): Spawn's `Invoke(SendGlobalNetworkUpdate, 0)` in `entity/global.rs`

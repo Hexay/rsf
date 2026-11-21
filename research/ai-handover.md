@@ -48,6 +48,30 @@ queue by entry point: `task port:queue -- Rust.Ai.Gen2.LivestockAnimal.ServerIni
   getters (DefaultNavmesh, IsDefaultNavmeshBuilt, FillPathFromPathBuffer).
 - Skipped: FIMSpace.* (LegsAnimator/FTools IK, ~320 methods, procedural leg animation).
 
+Runtime breadth pass round 2 fix-port-airt (worktree /srv/agents/work/rf-port-airt; forks merged in:
+fix-port-airt-live livestock/animals, fix-port-airt-sense senses/FSM, fix-port-airt-npc Gen1):
+- Queue gotcha: `animals.pins`/`npcs` in data/pins.toml glob these whole types, so `port:queue` hides
+  them (pinned = not queued). Seed by name instead: scratchpad `types.py <worktree> <Type>…` lists
+  census-called methods with no resolving tag (multi-name lines, namespace suffixes, get_/set_).
+- rsf-nav: `managed/` (RustNavmesh tiles, versions, save window and flight; `MeshEnv`),
+  `save_stats.rs` (NavmeshSaveStats, CompletionLine), `default_nav.rs` (RustNavigation instance:
+  DefaultNavmesh, Tick, Save/Load/Rebuild, draw viewers; `NavEnv`). Left: `RustNavigation.Instance`
+  (the host's singleton). Tests `tests/managed.rs`.
+- rsf-ai `agent/`: `env.rs` (`AgentEnv`, `UnityNavAgent`), `props.rs` (`Ext` prefab/batch fields),
+  `sample.rs`, `moves.rs` (`Moving`: Move/MoveInternal through the batch), `batch.rs`
+  (`TransformBatch`, TickEnabledComponents). The wired `Agent::tick`/`follow` still run the merged
+  form; the faithful unbatched/batched path is unwired. No agent unit tests (needs libRustNative).
+- live: sync vars (Livestock/Sheep/Critter/Frog/Corpse), BaseNPC2, Chicken, LivestockCensus, defence/
+  save/shearing, SimpleShark. Fixed Critter/Swimming `Deactivated` = Reserved12 (0x200000), not InUse.
+  Env-routed: familiarity, timers, lead stash, `ValidTarget`, `GetPointOnCircle` (lives in rsf-npc).
+- sense: SenseComponent (all but Observer/Agent), VisibilityStatus, FSM core, Shooting, NpcZone, claw
+  marks, `fsm/guards.rs` (world-reading Trans_*), `fsm/states/`. Unwired: rsf-server `eval` should call
+  `fsm::guards`; animal/ duplicates of them to fold in. Left: Livestock/Critter/Frog/Animal FSM graph
+  builders, Tiger/Croc/Jellyfish/SeaTurtle `InitShared`, states needing State_MoveToTarget (Observe,
+  ApproachFood, FleeToHide, EatFood, GoBackToWater, TryAmbushUnderwater), `GetComponent` accessors.
+- Not in the brief, still open: RustNavDoorGates 7, BackgroundTileBuilder 7, IndependantNavmesh 5,
+  RustNavmeshModifierVolume 3, RustNavMeshHelpers 2.
+
 The open items below were found by live-animal replays (`replay aicmp`); treat them as ports only where they
 name a vanilla method (Flee, MoveInternal steering, Wolf2/critter FSMs).
 

@@ -35,6 +35,7 @@ pub struct Hearing {
 }
 
 impl Hearing {
+    /// port: Rust.Ai.Gen2.CritterAnimal.ServerInit — after `base.ServerInit()` (the host's).
     pub fn server_init(now: f32) -> Self {
         let mut h = Self::default();
         h.last_loud_noise.set(now, 100.0);

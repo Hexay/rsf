@@ -2,8 +2,12 @@
 //! needs queue, FSM states, breeding and the genome are not ported; the host answers entity reads
 //! through [`LivestockEnv`].
 
+pub mod census;
 mod config;
+pub mod corpse;
+pub mod defence;
 pub mod footprint;
+pub mod gates;
 pub mod genome;
 pub mod herd;
 mod herd_tick;
@@ -12,7 +16,10 @@ pub mod life;
 pub mod lineage;
 pub mod names;
 pub mod overgrazing;
+pub mod persist;
 pub mod produce;
+pub mod shear;
+pub mod syncvars;
 mod pose;
 mod social;
 pub mod specials;
@@ -80,15 +87,30 @@ pub trait LivestockEnv {
 pub struct Livestock {
     pub params: Params,
     pub age: AgeStage,
+    /// port: Rust.Ai.Gen2.LivestockAnimal.IsMale
     pub is_male: bool,
     pub species: Option<Species>,
+    /// port: Rust.Ai.Gen2.LivestockAnimal.DecayStarted
     pub decay_started: bool,
+    /// port: Rust.Ai.Gen2.LivestockAnimal.BreedingPaused
     pub breeding_paused: bool,
     pub startled: bool,
+    /// port: Rust.Ai.Gen2.LivestockAnimal.IsCurious
     pub is_curious: bool,
     pub calf_ever_threatened: bool,
     /// `needs[i].NeedValue`.
     pub needs: Vec<f32>,
+    /// `needs[i].NextTick`.
+    pub need_ticks: Vec<f32>,
+    /// port: Rust.Ai.Gen2.LivestockAnimal.IsFindingItsFeet
+    pub finding_its_feet: bool,
+    pub breed_cooldown: PersistentTimer,
+    pub penalty_charged: f32,
+    /// `lastDefendedAttack`; None = its initial `float.NegativeInfinity`.
+    pub last_defended_attack: Option<f32>,
+    pub trusted_nearby_distance_sqr: f32,
+    /// `Father` (`EntityRef` uid; 0 = unset).
+    pub father: u64,
     pub activity_weights: Option<Vec<f32>>,
     pub acquaintances: Option<Vec<Acquaintance>>,
     pub age_timer: PersistentTimer,
@@ -108,7 +130,9 @@ pub struct Livestock {
     pub home_position: V3,
     pub grazing_trough: Option<u64>,
     /// `__sync_*` (setters in `sync.rs`).
+    /// port: Rust.Ai.Gen2.LivestockAnimal.Genes
     pub genes: i32,
+    /// port: Rust.Ai.Gen2.LivestockAnimal.AnimalName
     pub animal_name: Option<String>,
     pub pregnant_partner: Option<u64>,
     pub pregnant_partner_genes: i32,

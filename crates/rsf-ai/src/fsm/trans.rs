@@ -10,16 +10,43 @@ pub struct Trans<L, P> {
     pub kind: TransKind<L, P>,
 }
 
+/// The composites' forwarding (`Trans_Composite`) is [`Fsm::trans_enter`] and siblings.
+/// port: Rust.Ai.Gen2.Trans_Composite.OnStateEnter
+/// port: Rust.Ai.Gen2.Trans_Composite.OnStateExit
+/// port: Rust.Ai.Gen2.Trans_Composite.OnTransitionTaken
+/// port: Rust.Ai.Gen2.Trans_Composite.OnTransitionConfirmed
+/// port: Rust.Ai.Gen2.Trans_Composite.Init
+/// port: Rust.Ai.Gen2.Trans_Composite.Add
 pub enum TransKind<L, P> {
+    /// port: Rust.Ai.Gen2.Trans_And.EvaluateInternal
     And(Vec<TransId>),
+    /// port: Rust.Ai.Gen2.Trans_Or.EvaluateInternal
     Or(Vec<TransId>),
+    /// port: Rust.Ai.Gen2.Trans_RandomChance.EvaluateInternal
+    /// port: Rust.Ai.Gen2.Trans_RandomChance.OnStateEnter
+    /// port: Rust.Ai.Gen2.Trans_RandomChance.OnStateExit
     RandomChance { chance: f32, triggered: bool },
+    /// port: Rust.Ai.Gen2.Trans_ElapsedTime.EvaluateInternal
+    /// port: Rust.Ai.Gen2.Trans_ElapsedTime.OnStateEnter
     ElapsedTime { duration: f64, start: f64 },
+    /// port: Rust.Ai.Gen2.Trans_ElapsedTimeRandomized.OnStateEnter
     ElapsedTimeRandomized { min: f64, max: f64, duration: f64, start: f64 },
+    /// port: Rust.Ai.Gen2.Trans_Cooldown.EvaluateInternal
+    /// port: Rust.Ai.Gen2.Trans_Cooldown.OnTransitionTaken
+    /// port: Rust.Ai.Gen2.Trans_Cooldown.OnTransitionConfirmed
     Cooldown { cooldown: f32, only_when_started: bool, last: Option<f64> },
+    /// port: Rust.Ai.Gen2.Trans_Triggerable.EvaluateInternal
+    /// port: Rust.Ai.Gen2.Trans_Triggerable.OnStateEnter
+    /// port: Rust.Ai.Gen2.Trans_Triggerable.OnStateExit
+    /// port: Rust.Ai.Gen2.Trans_Triggerable.Triggered
     Triggerable { triggered: bool, param: Option<P> },
+    /// port: Rust.Ai.Gen2.Trans_TriggeredWithin.EvaluateInternal
+    /// port: Rust.Ai.Gen2.Trans_TriggeredWithin.OnStateEnter
+    /// port: Rust.Ai.Gen2.Trans_TriggeredWithin.OnStateExit
     TriggeredWithin { window: f32, last: Option<f64> },
+    /// port: Rust.Ai.Gen2.Trans_Dead.EvaluateInternal
     Dead,
+    /// port: Rust.Ai.Gen2.Trans_AlwaysValid.EvaluateInternal
     AlwaysValid,
     Leaf(L),
     /// `FSMSlowTransitionBase`: the leaf's result held for 1 s of `Time.timeAsDouble`.
@@ -56,7 +83,9 @@ impl<H: Host> Fsm<H> {
         }
     }
 
-    /// `FSMTransitionBase.Evaluate`.
+    /// port: Rust.Ai.Gen2.FSMTransitionBase.Evaluate
+    /// port: Rust.Ai.Gen2.FSMSlowTransitionBase.EvaluateInternal
+    /// (`Init(owner)` only sets `Owner`: ours has none to set.)
     pub fn evaluate(&mut self, host: &mut H, t: TransId, payload: &mut H::Payload) -> bool {
         let now = host.now();
         host.eval_begin(self.trans[t.0 as usize].kind.class::<H>());
@@ -95,7 +124,8 @@ impl<H: Host> Fsm<H> {
         inner != self.trans[t.0 as usize].inverted
     }
 
-    /// `OnStateEnter` of a guard (composites forward in add order).
+    /// port: Rust.Ai.Gen2.FSMTransitionBase.OnStateEnter
+    /// Composites forward in add order.
     pub fn trans_enter(&mut self, host: &mut H, t: TransId) {
         if let Some(v) = self.parts(t) {
             return v.iter().for_each(|&p| self.trans_enter(host, p));
@@ -118,7 +148,7 @@ impl<H: Host> Fsm<H> {
         }
     }
 
-    /// `OnStateExit` of a guard.
+    /// port: Rust.Ai.Gen2.FSMTransitionBase.OnStateExit
     pub fn trans_exit(&mut self, host: &mut H, t: TransId) {
         if let Some(v) = self.parts(t) {
             return v.iter().for_each(|&p| self.trans_exit(host, p));
@@ -131,7 +161,7 @@ impl<H: Host> Fsm<H> {
         }
     }
 
-    /// `OnTransitionTaken`.
+    /// port: Rust.Ai.Gen2.FSMTransitionBase.OnTransitionTaken
     pub fn trans_taken(&mut self, host: &mut H, t: TransId) {
         if let Some(v) = self.parts(t) {
             return v.iter().for_each(|&p| self.trans_taken(host, p));
@@ -146,7 +176,7 @@ impl<H: Host> Fsm<H> {
         }
     }
 
-    /// `OnTransitionConfirmed`.
+    /// port: Rust.Ai.Gen2.FSMTransitionBase.OnTransitionConfirmed
     pub fn trans_confirmed(&mut self, host: &mut H, t: TransId) {
         if let Some(v) = self.parts(t) {
             return v.iter().for_each(|&p| self.trans_confirmed(host, p));
@@ -159,7 +189,11 @@ impl<H: Host> Fsm<H> {
         }
     }
 
-    /// `Trans_Triggerable.Trigger([payload])` / `Trans_TriggeredWithin.Trigger()`.
+    /// port: Rust.Ai.Gen2.Trans_Triggerable.Trigger
+    /// port: Rust.Ai.Gen2.Trans_TriggeredWithin.Trigger
+    /// port: Rust.Ai.Gen2.Trans_Triggerable_HitInfo.Trigger
+    /// `Trigger([payload])`; the HitInfo overload passes `Some(payload)` even for a null hit
+    /// (`Trigger(default)` sets `Parameter`).
     pub fn trigger(&mut self, now: f64, t: TransId, payload: Option<H::Payload>) {
         match &mut self.trans[t.0 as usize].kind {
             TransKind::Triggerable { triggered, param } => {
@@ -172,6 +206,12 @@ impl<H: Host> Fsm<H> {
             _ => {}
         }
     }
+}
+
+/// port: Rust.Ai.Gen2.FSMTransitionBase.GetName
+/// `class` = the type name (`GetGenericTypeName`, `Trans_` stripped).
+pub fn trans_name(inverted: bool, class: &str) -> String {
+    format!("{}{}", if inverted { "!" } else { "" }, class.replace("Trans_", ""))
 }
 
 /// port: Rust.Ai.Gen2.Trans_Dead.OnTransitionTaken

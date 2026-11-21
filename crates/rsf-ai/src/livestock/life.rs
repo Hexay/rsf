@@ -29,6 +29,7 @@ pub struct Life {
     pub last_adoption_check: TimeSince,
     pub probation_credited: TimeSince,
     pub last_familiarity_tick: TimeSince,
+    /// port: Rust.Ai.Gen2.LivestockAnimal.IsBeingPurchased
     pub is_being_purchased: bool,
 }
 

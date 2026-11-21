@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::genome::{self, Allele};
 use super::names::Names;
-use super::{Convars, Gene, LifeEnv, Livestock, SexForm, Species};
+use super::{Convars, Gene, LifeEnv, Livestock, LivestockEnv, SexForm, Species};
 
 /// `ForcedGene`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -67,6 +67,12 @@ impl Specials {
         name.is_some_and(|n| !n.is_empty() && self.discovered.contains(n))
     }
 
+    /// port: Rust.Ai.Gen2.LivestockAnimal.DiscoveredSpecialNames
+    pub fn discovered_special_names(&self) -> Vec<String> {
+        // TODO(exact): HashSet<string>.CopyTo is .NET slot order; this is Rust's hash order.
+        self.discovered.iter().cloned().collect()
+    }
+
     /// port: Rust.Ai.Gen2.LivestockAnimal.LoadDiscoveredSpecials
     pub fn load_discovered_specials(&mut self, names: Option<&[Option<String>]>) {
         self.discovered.clear();
@@ -94,7 +100,7 @@ impl Livestock {
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.RememberSpecial
-    fn remember_special(&self, env: &impl LifeEnv, specials: &mut Specials, name: Option<&str>, discovered: bool) {
+    pub(super) fn remember_special(&self, env: &impl LivestockEnv, specials: &mut Specials, name: Option<&str>, discovered: bool) {
         let Some(name) = name.filter(|n| !n.is_empty()) else { return };
         if specials.table.as_ref().and_then(|t| t.find(Some(name))).is_none() {
             return;
@@ -106,7 +112,7 @@ impl Livestock {
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.ForgetSpecial
-    pub fn forget_special(&self, env: &impl LifeEnv, specials: &mut Specials, name: Option<&str>) {
+    pub fn forget_special(&self, env: &impl LivestockEnv, specials: &mut Specials, name: Option<&str>) {
         let Some(name) = name.filter(|n| !n.is_empty()) else { return };
         if specials.living.get(name) == Some(&env.own_id()) {
             specials.living.remove(name);
