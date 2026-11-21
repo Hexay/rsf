@@ -9,13 +9,15 @@ use rsf_physics::{Quat, Vec3 as PVec3};
 use crate::base::flags::{self, RESERVED1};
 use crate::combat::hit::HitInfo;
 use crate::combat::hurt::{Outcome, base_hurt, die};
-use crate::entity::invoke::{self, Invoke};
+use crate::entity::invoke::Invoke;
+use crate::entity::invoke_lockstep;
 use crate::entity::Networkable;
 use crate::math::unity as u;
 use crate::weapons::explosive::Explosive;
 
 /// `Vis.Entities` mask of the neighbour check (Deployed).
 const NEIGHBOUR_MASK: i32 = 256;
+pub const ACTUALLY_EXPLODE: &str = "DeployableSiegeExplosive.ActuallyExplode";
 
 /// `creatorEntity`, set on `OnDeployed` (the deployer).
 #[derive(Component, Debug, Clone, Copy)]
@@ -50,7 +52,7 @@ fn light(world: &mut World, e: Entity, site: &str) {
     flags::set(world, e, RESERVED1, true);
     let (min, max) = (num(world, e, "MinimumFuseTime", 3.0), num(world, e, "MaximumFuseTime", 10.0));
     let fuse = crate::rand::range(world, site, min, max);
-    invoke::schedule(world, e, Invoke::SiegeExplode, fuse);
+    invoke_lockstep::invoke(world, e, Invoke::SiegeExplode, fuse);
 }
 
 /// port: DeployableSiegeExplosive.Hurt — lit already: nothing; else the hit with every damage
@@ -90,7 +92,7 @@ pub fn post_server_load(world: &mut World) {
 /// port: DeployableSiegeExplosive.DoSplash's `CancelInvoke(ActuallyExplode)`.
 #[crate::probe::hit]
 pub fn cancel_fuse(world: &mut World, e: Entity) {
-    invoke::cancel(world, e, Invoke::SiegeExplode);
+    invoke_lockstep::cancel(world, e, Invoke::SiegeExplode);
 }
 
 /// `ExplosionSpawnPoint` (components.json `SiegeExplosiveNodes`): world position and rotation.

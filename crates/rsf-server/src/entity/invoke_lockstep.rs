@@ -42,6 +42,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::CheckInvalidBoat => Some(crate::vehicle::boat_load::CHECK_INVALID),
         Invoke::BoatActualDeath => Some(crate::vehicle::boat_load::ACTUAL_DEATH),
         Invoke::DismountAllPlayers => Some(crate::vehicle::boat_load::DISMOUNT_ALL),
+        Invoke::SiegeExplode => Some(crate::vehicle::siege_explosive::ACTUALLY_EXPLODE),
         _ => None,
     }
 }
