@@ -1,0 +1,12 @@
+# Halloween hunt timers on the InvokeHandler (det A/B: det-invokereg vs ours' invoke adds):
+# ServerInit's StartEvent (warmup 15 s), IncrementScore's DoNetworkUpdate (2 s, not re-armed while
+# pending), the end's Cooldown (10 s) and its kill.
+# Capture: RSF_DET_INVOKEREG=1 RSF_SCENARIO=$(realpath data/scenarios/hunt-timers.txt) FRAMES=6700 OUT=out/ev8/vhunt1 tools/determinism-run.sh
+1 ai.think false
+16 rsf.spawn pl assets/prefabs/player/player.prefab 10 10
+32 eventschedule.triggerevent event_halloween
+33 rsf.tag hh HalloweenHunt
+600 rsf.call hh IncrementScore pl
+640 rsf.call hh IncrementScore pl
+700 rsf.call hh IncrementScore pl
+6680 rsf.end
