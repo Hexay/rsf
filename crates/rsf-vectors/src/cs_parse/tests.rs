@@ -1,3 +1,5 @@
+#![allow(clippy::unwrap_used)]
+
 use super::{single, to_float, to_vector3};
 
 fn bits(s: &str) -> Option<u32> {
@@ -14,7 +16,8 @@ fn matches_vanilla_rows() {
         let mut f = reply.split(' ').map(|kv| kv.split_once('=').unwrap().1);
         let (want_f, want_d, want_v) = (bits(f.next().unwrap()), bits(f.next().unwrap()), f.next().unwrap());
         let got_f = single(text).map(f32::to_bits);
-        let got_d = Some(to_float(text, 1.0)).filter(|_| to_float(text, 2.0).to_bits() == to_float(text, 1.0).to_bits()).map(f32::to_bits);
+        let (d1, d2) = (to_float(text, 1.0).to_bits(), to_float(text, 2.0).to_bits());
+        let got_d = (d1 == d2).then_some(d1);
         let got_v = to_vector3(text).map(|x| format!("0x{:08x}", x.to_bits())).join(",");
         // vanilla's NaN is the negative quiet NaN
         let got_f = got_f.map(|b| if f32::from_bits(b).is_nan() { 0xffc0_0000 } else { b });
