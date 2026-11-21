@@ -111,6 +111,7 @@
 "clock_ticks.car_damage" = ["GroundVehicle.DoCollisionDamage", "ModularCar.DoCollisionDamage"]
 "clock_ticks.heli_damage" = ["BaseHelicopter.DelayedImpactDamage"]
 "clock_ticks.terrain_checks" = ["AntiHack.ValidateAgainstTerrain"]
+"clock_ticks.terrain_frames" = ["AntiHack.ValidateAgainstTerrain"]
 "clock_ticks.save_rt" = ["BaseNetworkable.GetSaveCache", "BasePlayer.Save", "ResearchTable.Save", "MixingTable.Save",
   "DudTimedExplosive.Save", "RelationshipManager.Save"]
 "clock_ticks.save_rt_user" = ["BaseNetworkable.GetSaveCache", "BasePlayer.Save"]

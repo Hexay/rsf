@@ -8,6 +8,8 @@
 //!                                                regress entries the diff merge-base(REV, head)..head can move
 //! porttags pins [--base REV]                     pinned vanilla methods: no unjustified additions since merge-base
 //! porttags fix-multi                             one method per `/// port:` line (tagline.rs)
+//! porttags progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N]
+//!                                                census coverage over time, per-merge yield (progress.rs)
 //! ```
 //! `select` prints `ALL` or the entry names; without `--head` it diffs the working tree (untracked
 //! files included). `--base` defaults to origin/master.
@@ -22,6 +24,7 @@ mod lint;
 mod pin_tests;
 mod pin_sections;
 mod pins;
+mod progress;
 mod select;
 mod tagline;
 #[cfg(test)]
@@ -42,7 +45,14 @@ fn main() -> ExitCode {
         Some("select") => select::select(base, val("--head"), has("-v"), val("--vectors")),
         Some("pins") => pins::pins(base),
         Some("fix-multi") => tagline::fix_multi(),
-        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] | pins [--base REV] | fix-multi".into()),
+        Some("progress") => progress::progress(&progress::Opts {
+            rev: val("--rev").unwrap_or("origin/master"),
+            since: val("--since").unwrap_or("14 days ago"),
+            step_h: val("--step").and_then(|s| s.parse().ok()).unwrap_or(24),
+            merges: has("--merges"),
+            top: val("--top").and_then(|s| s.parse().ok()).unwrap_or(12),
+        }),
+        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] | pins [--base REV] | fix-multi | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N]".into()),
     };
     match res {
         Ok(c) => ExitCode::from(c),

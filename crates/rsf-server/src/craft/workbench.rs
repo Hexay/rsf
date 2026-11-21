@@ -85,19 +85,45 @@ struct BenchesKey;
 /// Every workbench in the world with its trigger box.
 fn benches(world: &mut World) -> Vec<(Entity, Obb)> {
     let set = net_cached(world, BenchesKey, |world| {
-        let mut q = world.query::<(Entity, &Networkable)>();
-        let Some(prefabs) = world.get_resource::<Prefabs>() else { return FxHashSet::default() };
-        q.iter(world)
-            .filter(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|i| i.fields.workbench_level.is_some()))
-            .map(|(e, _)| e)
-            .collect::<FxHashSet<Entity>>()
+        with_query::<(Entity, &Networkable), (), _>(world, |q, world| {
+            let Some(prefabs) = world.get_resource::<Prefabs>() else { return FxHashSet::default() };
+            let mut bench = rustc_hash::FxHashMap::<u32, bool>::default();
+            q.iter(world)
+                .filter(|(_, n)| *bench.entry(n.prefab_id).or_insert_with(|| prefabs.get(n.prefab_id).is_some_and(|i| i.fields.workbench_level.is_some())))
+                .map(|(e, _)| e)
+                .collect::<FxHashSet<Entity>>()
+        })
     });
-    // The set is cached, the order is the query's now (a cached list's order goes stale).
-    let ids: Vec<Entity> =
-        with_query::<(Entity, &Networkable), (), _>(world, |q, world| q.iter(world).map(|(e, _)| e).filter(|e| set.contains(e)).collect());
-    ids.into_iter()
+    query_order(world, &set)
+        .into_iter()
         .filter_map(|e| Some((e, trigger_obb(world, e)?)))
         .collect()
+}
+
+/// `set` (networkables all) in the order a `(Entity, &Networkable)` query walks them now; the
+/// set is cached, its order is not (table rows move).
+fn query_order(world: &mut World, set: &FxHashSet<Entity>) -> Vec<Entity> {
+    let mut rows: Vec<_> = set
+        .iter()
+        .filter_map(|&e| world.entities().get_spawned(e).ok().map(|l| (l.table_id, l.table_row, e)))
+        .collect();
+    // a dense query walks one table's rows in order; tables' order is the query's own (private)
+    if rows.len() == set.len() && rows.iter().all(|r| r.0 == rows[0].0) {
+        rows.sort_unstable_by_key(|r| r.1.index());
+        return rows.into_iter().map(|r| r.2).collect();
+    }
+    with_query::<(Entity, &Networkable), (), _>(world, |q, world| {
+        let mut out = Vec::with_capacity(set.len());
+        for (e, _) in q.iter(world) {
+            if set.contains(&e) {
+                out.push(e);
+                if out.len() == set.len() {
+                    break;
+                }
+            }
+        }
+        out
+    })
 }
 
 /// port: TriggerWorkbench.OnEntityEnter — each Network run, the benches whose

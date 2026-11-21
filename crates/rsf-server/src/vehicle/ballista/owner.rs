@@ -5,9 +5,15 @@ use bevy_ecs::prelude::*;
 
 use crate::base::flags::{self, IN_USE, RESERVED7};
 use crate::entity::Networkable;
-use crate::entity::net_cached::with_query;
+use rustc_hash::FxHashSet;
+
+use crate::entity::net_cached::{net_cached, with_query};
 use crate::truth::Prefabs;
 use crate::vehicle::{Vehicle, mount, prefab, track};
+
+/// Own `net_cached` slot (see its gotcha).
+#[derive(PartialEq)]
+struct BallistasKey;
 
 pub(super) fn owner(world: &World, e: Entity) -> Option<Entity> {
     super::pose::parent(world, e).filter(|&p| prefab(world, p).is_some_and(|i| i.is("Ballista")))
@@ -35,13 +41,18 @@ pub(super) fn can_rotate(world: &World, e: Entity) -> bool {
 /// for 1 s, then woken); ours is stationary from its first frame.
 #[crate::probe::hit]
 pub(super) fn update_stationary(world: &mut World) {
+    let set = net_cached(world, BallistasKey, |world| {
+        let mut q = world.query::<(Entity, &Networkable)>();
+        let Some(prefabs) = world.get_resource::<Prefabs>() else { return FxHashSet::default() };
+        q.iter(world).filter(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|i| i.is("Ballista"))).map(|(e, _)| e).collect::<FxHashSet<Entity>>()
+    });
+    if set.is_empty() {
+        return;
+    }
     let moving = track::moving(world);
+    // The set is cached, the order is the query's now (a cached list's order goes stale).
     let ballistas: Vec<(Entity, bool)> = with_query::<(Entity, &Networkable), With<Vehicle>, _>(world, |q, world| {
-        let prefabs = world.get_resource::<Prefabs>();
-        q.iter(world)
-            .filter(|(_, n)| prefabs.and_then(|p| p.get(n.prefab_id)).is_some_and(|i| i.is("Ballista")))
-            .map(|(e, n)| (e, moving.contains(&n.id)))
-            .collect()
+        q.iter(world).filter(|(e, _)| set.contains(e)).map(|(e, n)| (e, moving.contains(&n.id))).collect()
     });
     for (e, moved) in ballistas {
         let still = !moved && !flags::has(world, e, IN_USE);

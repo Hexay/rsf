@@ -8,6 +8,7 @@ use bevy_ecs::prelude::*;
 
 use super::{Kind, Vehicle};
 use crate::entity::invoke_handler;
+use crate::entity::net_cached::with_query;
 use crate::entity::rpc::rpc_to_group;
 use crate::loot::LootInventory;
 use crate::sim::SimTime;
@@ -44,18 +45,20 @@ impl Args {
 
 /// The amount in slot 0 of the vehicle's fuel storage child (`EntityFuelSystem.GetFuelAmount`).
 fn fuel_amount(world: &mut World, vehicle: Entity) -> i32 {
-    let mut q = world.query::<(Entity, &crate::entity::Networkable, &LootInventory)>();
-    let tanks: Vec<(Entity, u32, i32)> = q
-        .iter(world)
-        .map(|(e, n, inv)| (e, n.prefab_id, inv.0.slot(0).map_or(0, |i| inv.0.items[i].amount)))
-        .collect();
-    let prefabs = world.resource::<Prefabs>();
-    tanks
-        .into_iter()
-        .find(|&(e, p, _)| {
-            super::parent_of(world, e) == Some(vehicle) && prefabs.get(p).is_some_and(|i| i.path.to_lowercase().contains("fuel"))
-        })
-        .map_or(0, |(_, _, a)| a)
+    with_query::<(Entity, &crate::entity::Networkable, &LootInventory), (), _>(world, |q, world| {
+        let prefabs = world.resource::<Prefabs>();
+        q.iter(world)
+            .find(|&(e, n, _)| super::parent_of(world, e) == Some(vehicle) && prefabs.get(n.prefab_id).is_some_and(|i| is_fuel_path(&i.path)))
+            .map_or(0, |(_, _, inv)| inv.0.slot(0).map_or(0, |i| inv.0.items[i].amount))
+    })
+}
+
+/// `path.to_lowercase().contains("fuel")`, without allocating for an ASCII path.
+fn is_fuel_path(path: &str) -> bool {
+    if !path.is_ascii() {
+        return path.to_lowercase().contains("fuel");
+    }
+    path.as_bytes().windows(4).any(|w| w.eq_ignore_ascii_case(b"fuel"))
 }
 
 /// `EntityFuelSystem.GetFuelFraction`: the stack over its max stack (low grade fuel: 500).

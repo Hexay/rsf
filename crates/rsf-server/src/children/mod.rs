@@ -75,8 +75,12 @@ pub fn parented_children(world: &mut World, parent: Entity) -> Vec<Entity> {
         let index = w.get_resource::<NetIndex>();
         q.iter(w).filter(|(_, _, p)| parent_from(index, *p) == Some(parent)).map(|(e, n, _)| (n.id.0, e)).collect()
     });
-    let index = world.get_resource::<NetIndex>();
-    v.extend(linked.iter().filter(|&&(_, e)| world.get_entity(e).is_ok_and(|r| parent_from(index, (r.get(), r.get(), r.get())) == Some(parent))));
+    if !linked.is_empty() {
+        crate::entity::net_cached::with_query::<ParentParts, (), _>(world, |q, w| {
+            let index = w.get_resource::<NetIndex>();
+            v.extend(linked.iter().filter(|&&(_, e)| q.get(w, e).is_ok_and(|p| parent_from(index, p) == Some(parent))));
+        });
+    }
     v.sort_unstable();
     v.dedup();
     v.into_iter().map(|(_, e)| e).collect()
