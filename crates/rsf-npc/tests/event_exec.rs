@@ -62,6 +62,7 @@ fn ev(kind: EventKind, inverted: bool) -> Event {
         inverted,
         input_slot: 0,
         output_slot: 1,
+        owner: OWNER,
         value: 0.0,
         value_max: 0.0,
         execute_timer: 0.0,

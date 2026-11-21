@@ -31,8 +31,11 @@ pub struct Navigator {
     pub last_set_destination_time: f32,
     pub paused: bool,
     pub current_speed_fraction: f32,
+    /// port: BaseNavigator.Destination
     pub destination: V3,
+    /// port: BaseNavigator.CurrentNavigationType
     pub current: NavType,
+    /// port: BaseNavigator.LastUsedNavigationType
     pub last_used: NavType,
     pub stuck_timer: f32,
     pub stuck_check_position: V3,
