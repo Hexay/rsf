@@ -38,6 +38,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::npc::navbuild::settle::CHECK => crate::npc::navbuild::settle::check_navmesh_settled(world, e),
         crate::vehicle::shore_drift::CHECK =>crate::vehicle::shore_drift::check_drift_to_shore(world, e),
         crate::vehicle::balloon_ground::UPDATE => crate::vehicle::balloon_ground::update_is_grounded(world, e),
+        crate::vehicle::modular_car::ADMIN_BONUS => crate::vehicle::modular_car::admin_bonus(world, e),
         "MetalDetectorSource.SpawnSources" => crate::metal_detector_source::spawn_sources(world, e),
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
         m if super::invoke_lockstep::is_kill(m) => super::kill::kill(world, e),

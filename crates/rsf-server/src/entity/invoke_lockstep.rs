@@ -37,6 +37,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::Deployable(t) => t.method(),
         Invoke::SetFullySpun => Some(crate::autoturret::spin::SET_FULLY_SPUN),
         Invoke::StopMainTrigger => Some(crate::autoturret::spin::STOP_MAIN_TRIGGER),
+        Invoke::AdminBonus => Some(crate::vehicle::modular_car::ADMIN_BONUS),
         _ => None,
     }
 }

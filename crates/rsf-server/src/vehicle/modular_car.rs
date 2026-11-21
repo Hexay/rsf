@@ -7,7 +7,7 @@ pub mod lock;
 
 use bevy_ecs::prelude::*;
 
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use crate::entity::{NetIds, NetworkDirty};
 use crate::item::container::Accept;
 use crate::item::{Item, ItemContainer};
@@ -18,6 +18,7 @@ use crate::vehicle::conditionals::data::ModuleData;
 use crate::truth::{ItemDefinitions, Prefabs};
 
 const SPAWN_ROLLS: &str = "ModularCar.SpawnPreassignedModules";
+pub const ADMIN_BONUS: &str = "ModularCar.HandleAdminBonus";
 
 /// The rolled `ModularCarPresetConfig`: its module prefab per socket, spawned with the car's
 /// children ([`crate::vehicle::modular_preset`]); taken when they are.
@@ -65,16 +66,20 @@ pub fn server_init(world: &mut World, e: Entity) {
     let roll = crate::rand::range_int(world, SPAWN_ROLLS, 0, s.configurations);
     let car = crate::entity::spawn::template_id(world, e);
     let preset = world.get_resource::<ModuleData>().zip(car).and_then(|(d, c)| d.presets.get(&c)?.get(roll as usize).cloned());
-    if s.admin_tier > 0 {
-        schedule(world, e, Invoke::AdminBonus, 0.0);
-    }
     match preset {
-        // its modules spawn with the car's children, then the decay draw
+        // its modules spawn with the car's children, then `after_preset`
         Some(p) => {
             world.entity_mut(e).insert(PresetModules(p));
         }
-        None => decay_draw(world),
+        None => after_preset(world, e),
     }
+}
+
+/// The end of SpawnPreassignedModules, `Invoke(HandleAdminBonus, 0)` (after the modules' own
+/// ServerInit invokes), then ServerInit's decay draw.
+pub fn after_preset(world: &mut World, car: Entity) {
+    crate::entity::invoke_lockstep::invoke(world, car, Invoke::AdminBonus, 0.0);
+    decay_draw(world);
 }
 
 /// ModularCar.ServerInit's `InvokeRandomized(DecayTick, Random.Range(30, 60), 60, 6)` draw, after
@@ -131,7 +136,7 @@ pub fn set_up_module(world: &mut World, module: Entity, condition: f32) {
 /// network updates.
 #[crate::probe::hit]
 pub fn admin_bonus(world: &mut World, car: Entity) {
-    let Some(tier) = fields(world, car).and_then(|m| m.spawn).map(|s| s.admin_tier) else { return };
+    let Some(tier) = fields(world, car).and_then(|m| m.spawn).map(|s| s.admin_tier).filter(|t| (1..=3).contains(t)) else { return };
     let kids = crate::children::children_of(world, car);
     let fuel_path = super::prefab(world, car).and_then(|i| i.fields.vehicle.as_ref()).and_then(|v| {
         v.storages.iter().find(|(k, _)| k == "fuelStoragePrefab").map(|(_, p)| p.clone())
