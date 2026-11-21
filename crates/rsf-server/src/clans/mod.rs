@@ -12,6 +12,7 @@ pub mod model;
 pub mod ops;
 pub mod ops_roles;
 pub mod player;
+pub mod player_kill;
 pub mod rpc;
 pub mod rpc_edit;
 pub mod score;

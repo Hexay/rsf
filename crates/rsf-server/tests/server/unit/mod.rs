@@ -32,6 +32,7 @@ mod entity_groups;
 mod entity_hierarchy_port;
 mod entity_map_spawn_slots;
 mod entity_network;
+mod entity_player_misc;
 mod entity_valid_bounds;
 mod events_bradley_spawner;
 mod events_heli_parent;
