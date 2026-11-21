@@ -116,7 +116,7 @@ mod tests {
     #[test]
     fn ki_bounds_the_integral() {
         let mut p = Pid { integral: 600.0, ..Default::default() };
-        p.set_ki(2.0).unwrap();
+        assert_eq!(p.set_ki(2.0), Ok(()));
         assert_eq!((p.integral_max, p.integral), (500.0, 500.0));
         assert!(p.set_kd(-1.0).is_err());
     }

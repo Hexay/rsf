@@ -42,7 +42,7 @@ const ROAD: [&str; 5] = ["rock", "concrete", "gravel", "metal", "path"];
 
 /// port: VehicleTerrainHandler.GetOnRoad(String)
 pub fn get_on_road(physic_mat: &str) -> bool {
-    ROAD.iter().any(|r| *r == physic_mat)
+    ROAD.contains(&physic_mat)
 }
 
 /// `DoTerrainCheck`'s surface for a hit collider's material `name` (lowercase).
