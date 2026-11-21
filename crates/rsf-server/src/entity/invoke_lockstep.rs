@@ -11,6 +11,7 @@ use crate::determinism::boot_queue::{self, Row};
 pub const SEND_ITEM_UPDATE: &str = "WorldItem.SendItemUpdate";
 pub const SEND_SYNC_VARS: &str = "BaseEntity.SendPackedSyncVarQueue";
 pub const UPDATED_VISIBLE_HOLSTERED: &str = "PlayerInventory.UpdatedVisibleHolsteredItems";
+pub const UPDATE_NETWORK_STAGE: &str = "StagedResourceEntity.UpdateNetworkStage";
 
 /// The handler's method for `kind`, when it runs there.
 fn method(kind: Invoke) -> Option<&'static str> {
@@ -19,6 +20,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::SendItemUpdate => Some(SEND_ITEM_UPDATE),
         Invoke::SendSyncVars => Some(SEND_SYNC_VARS),
         Invoke::UpdatedVisibleHolsteredItems => Some(UPDATED_VISIBLE_HOLSTERED),
+        Invoke::UpdateNetworkStage => Some(UPDATE_NETWORK_STAGE),
         _ => None,
     }
 }
