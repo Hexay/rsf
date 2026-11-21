@@ -1,11 +1,13 @@
 //! The WebRCON JSON: the client's `RCon.Command`, the server's `RCon.Response` and the
 //! `Chat.ChatEntry` chat broadcasts carry. Newtonsoft writes them indented.
 
+use std::collections::BTreeMap;
 use std::net::IpAddr;
 use std::sync::Arc;
 
 use serde::Serialize;
 use serde_json::Value;
+use serde_json::value::RawValue;
 
 /// `RCon.LogType`, serialised by name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -57,23 +59,25 @@ pub struct Command {
 }
 
 impl Command {
-    /// `JsonConvert.DeserializeObject<Command>`: property names in any case, a numeric string
-    /// accepted as the Identifier, missing fields default. `None` for anything else.
+    /// `JsonConvert.DeserializeObject<Command>`: property names in any case, missing fields
+    /// default. The Identifier takes an integer or `int.TryParse`-able string (null throws); a
+    /// number as Message/Name is its token text (`ReadAsString`). `None` for anything else.
     pub fn parse(json: &str, conn: i32, ip: IpAddr) -> Option<Self> {
-        let Value::Object(obj) = serde_json::from_str::<Value>(json).ok()? else {
-            return None;
+        let obj: BTreeMap<String, &RawValue> = serde_json::from_str(json).ok()?;
+        let field = |name: &str| {
+            let raw = obj.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.get())?;
+            Some((raw, serde_json::from_str::<Value>(raw).ok()?))
         };
-        let field = |name: &str| obj.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v);
         let identifier = match field("Identifier") {
-            None | Some(Value::Null) => 0,
-            Some(Value::Number(n)) => i32::try_from(n.as_i64()?).ok()?,
-            Some(Value::String(s)) => s.trim().parse().ok()?,
+            None => 0,
+            Some((raw, Value::Number(_))) => rsf_vectors::cs_parse::int32(raw)?,
+            Some((_, Value::String(s))) => rsf_vectors::cs_parse::int32(&s)?,
             Some(_) => return None,
         };
         let text = |name: &str| match field(name) {
-            None | Some(Value::Null) => Some(String::new()),
-            Some(Value::String(s)) => Some(s.clone()),
-            Some(v @ (Value::Number(_) | Value::Bool(_))) => Some(v.to_string()),
+            None | Some((_, Value::Null)) => Some(String::new()),
+            Some((_, Value::String(s))) => Some(s),
+            Some((raw, Value::Number(_) | Value::Bool(_))) => Some(raw.to_owned()),
             Some(_) => None,
         };
         Some(Self {

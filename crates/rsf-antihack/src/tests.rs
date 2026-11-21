@@ -193,8 +193,20 @@ fn climbing_into_the_air_is_flyhack() {
 fn a_violation_over_the_limit_is_enforced() {
     let mut s = Sim::new();
     s.state.add_violation(&OceanOnly, AntiHackType::FlyHack, 150.0, None, 1.0);
-    let reason = s.state.enforce(&s.cfg).unwrap_or_default();
-    assert_eq!(reason, "FlyHack Violation Level 150");
+    let kick = s.state.enforce(&s.cfg).map(|k| k.reason());
+    assert_eq!(kick.as_deref(), Some("FlyHack Violation Level 150"));
+}
+
+/// Vanilla's text (out/botfarm/hunt-10/s28/vanilla.log), with a fractional level as Mono's G7.
+#[test]
+fn enforcement_and_terrain_text_print_floats_as_mono() {
+    let k = crate::Enforcement { kind: AntiHackType::InsideTerrain, level: 200.0 };
+    assert_eq!(k.reason(), "InsideTerrain Violation Level 200");
+    assert_eq!(k.message(), "Enforcing (violation of 200)");
+    let k = crate::Enforcement { kind: AntiHackType::FlyHack, level: 104.347_83 };
+    assert_eq!(k.reason(), "FlyHack Violation Level 104.3478");
+    let t = crate::InsideTerrain { y: 0.0, mesh_height: 31.0993, height: 31.099_32 };
+    assert_eq!(t.log_line(), "player pos: 0 meshHeight:31.0993 terrainHeight: 31.09932");
 }
 
 struct Cancels;
