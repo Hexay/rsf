@@ -201,12 +201,12 @@ impl Livestock {
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.TickDayBudget
     pub fn tick_day_budget(&mut self, env: &impl LivestockEnv, activity: DayActivity, delta_time: f32) {
-        if self.activity_weights.is_none() || delta_time <= 0.0 || env.is_night() || Self::is_sleeping(env) {
+        let window = self.params.day_budget_window.max(1.0);
+        let Some(w) = self.activity_weights.as_mut() else { return };
+        if delta_time <= 0.0 || env.is_night() || Self::is_sleeping(env) {
             return;
         }
-        let window = self.params.day_budget_window.max(1.0);
         let decay = f64::from((f64::from(-delta_time) / f64::from(window)) as f32).exp() as f32;
-        let w = self.activity_weights.as_mut().expect("checked");
         for x in w.iter_mut() {
             *x *= decay;
         }

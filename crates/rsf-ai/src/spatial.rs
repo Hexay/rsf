@@ -45,15 +45,17 @@ impl<T: PartialEq + Clone> Grid<T> {
         let x = x + self.center_x;
         let y = y + self.center_y;
         let s = self.cell_size as f32;
-        let k = self.index(self.clamp(x / s), self.clamp(y / s));
-        self.nodes[k].get_or_insert_with(Dict::default);
-        k
+        self.index(self.clamp(x / s), self.clamp(y / s))
+    }
+
+    fn node_add(&mut self, k: usize, obj: T) {
+        self.nodes[k].get_or_insert_with(Dict::default).try_add(obj, ());
     }
 
     /// `Add`. Gotcha: vanilla's `Lookup.Add` throws on a duplicate after the node took it.
     pub fn add(&mut self, obj: T, x: f32, y: f32) {
         let k = self.node(x, y);
-        self.nodes[k].as_mut().expect("created").try_add(obj.clone(), ());
+        self.node_add(k, obj.clone());
         self.lookup.try_add(obj, k);
     }
 
@@ -69,7 +71,7 @@ impl<T: PartialEq + Clone> Grid<T> {
             if let Some(n) = self.nodes[old].as_mut() {
                 n.remove(obj);
             }
-            self.nodes[k].as_mut().expect("created").try_add(obj.clone(), ());
+            self.node_add(k, obj.clone());
             if let Some(v) = self.lookup.get_mut(obj) {
                 *v = k;
             }
