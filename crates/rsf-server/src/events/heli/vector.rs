@@ -155,6 +155,28 @@ crate::part_fields!(PatrolHeli {
 crate::probe::inventory::submit! {
     crate::watch::Field { path: "myAI.helicopterBase", read: |w, e| w.get::<PatrolHeli>(e).map(|_| V::ent(w, e)), set: None }
 }
+
+/// `_targetSet` (the players `_targetList` holds): a player new to it gets a zeroed `TargetInfo`,
+/// so only a fn reading the set alone (IsAlreadyInTargets) builds exactly.
+fn set_target_set(world: &mut World, e: bevy_ecs::entity::Entity, v: &Value) -> Result<(), String> {
+    let ids = v.as_array().ok_or_else(|| format!("_targetSet: not a list: {v}"))?;
+    let plys = ids.iter().map(|id| crate::vector::net_entity(world, id)?.ok_or_else(|| "_targetSet: null".to_owned())).collect::<Result<Vec<_>, _>>()?;
+    let h = world.get_mut::<PatrolHeli>(e).ok_or("this: no PatrolHeli")?.into_inner();
+    let kept = std::mem::take(&mut h.targets);
+    h.targets = plys
+        .into_iter()
+        .map(|ply| kept.iter().find(|t| t.ply == ply).copied().unwrap_or(super::targets::TargetInfo { ply, last_seen: 0.0, visible_for: 0.0, next_los: 0.0 }))
+        .collect();
+    Ok(())
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "myAI._targetSet",
+        read: |w, e| w.get::<PatrolHeli>(e).map(|h| V::Json(Value::Array(h.targets.iter().map(|t| V::ent(w, t.ply).json()).collect()))),
+        set: Some(set_target_set),
+    }
+}
 crate::part_consts!(PatrolHeli {
     "myAI.shouldDebug" => |w| false;
     "myAI.leftGun.left" => |w| true;

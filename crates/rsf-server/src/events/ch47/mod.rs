@@ -15,6 +15,7 @@ pub(super) mod path;
 pub mod pins;
 pub mod reinforce;
 mod states;
+mod vector;
 pub mod weights;
 
 use bevy_ecs::prelude::*;
