@@ -41,6 +41,8 @@ pub struct FrameGrid {
     dt: Vec<f32>,
     /// The packets' one-way delay: a frame's own events precede its step by this much.
     lag: Duration,
+    /// Sim seconds − vanilla `Time.time` of every frame (lag included).
+    shift: f64,
     /// `+rsf.framegrid 1`: the sim steps on these frames only. Off, they only hold the hurt
     /// triggers' ticks off ours' between-frame steps ([`between_frames`]).
     step: bool,
@@ -65,7 +67,7 @@ pub fn start(world: &mut World) {
         return;
     }
     tracing::info!("frame grid{}: {} vanilla frames from {:.4}s", if step { "" } else { " (placing only)" }, at.len(), at[0].as_secs_f64() - open);
-    world.insert_resource(FrameGrid { at, dt, lag: Duration::from_secs_f64(lag), step });
+    world.insert_resource(FrameGrid { at, dt, lag: Duration::from_secs_f64(lag), shift: open - origin + lag, step });
 }
 
 /// The stepping grid (`+rsf.framegrid 1`).
@@ -97,6 +99,13 @@ impl FrameGrid {
         (k < self.at.len()).then(|| k.checked_sub(1).map(|j| self.at[j])).flatten()
     }
 
+    /// The frame whose `Time.time` is `time` (within [`REACH`]), while the grid lasts.
+    pub fn at_time(&self, time: f32) -> Option<Duration> {
+        let t = Duration::try_from_secs_f64(self.shift + f64::from(time)).ok()?;
+        let k = self.at.partition_point(|&a| a < t);
+        [k.checked_sub(1), Some(k)].into_iter().flatten().filter_map(|j| self.at.get(j).copied()).filter(|a| a.abs_diff(t) <= REACH).min_by_key(|a| a.abs_diff(t))
+    }
+
     /// The `deltaTime` of the frame `now` is on (within [`REACH`] after it), when the step before
     /// (`prev`) was the frame before it: a step between (a join's handshake) splits the frame.
     pub fn dt_at(&self, prev: Duration, now: Duration) -> Option<f32> {
@@ -120,6 +129,11 @@ pub fn next_after(world: &World, now: Duration) -> Option<Duration> {
 /// The frame `t` falls in (its start), while the grid lasts.
 pub fn floor(world: &World, t: Duration) -> Option<Duration> {
     stepping(world)?.floor(t)
+}
+
+/// The frame vanilla ran at `Time.time` `time` (its step), while the grid lasts.
+pub fn at_time(world: &World, time: f32) -> Option<Duration> {
+    stepping(world)?.at_time(time)
 }
 
 /// The `deltaTime` of a step at `now` (`Sim::step`): its frame's, when it is one whole.

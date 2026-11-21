@@ -2,6 +2,7 @@ note = "hunt-12: food spoils wherever it is (world items etc.; generic_world wor
 source = "out/botfarm/hunt-12/s6"
 
 [replay]
+frame_grid = true
 from_mark = "start-6"
 to_mark = "end-6"
 map = "proceduralmap.2000.2026.289.map"

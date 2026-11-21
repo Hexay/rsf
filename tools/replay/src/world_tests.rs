@@ -21,6 +21,7 @@ fn pkt(t: f64, packet: Packet) -> Pkt {
         label: String::new(),
         unheard: false,
         frame_t: None,
+        frame_time: None,
     }
 }
 

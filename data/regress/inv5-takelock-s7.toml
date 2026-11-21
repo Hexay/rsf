@@ -2,6 +2,7 @@ note = "inv5: spawned lock TakeLock / armed BearTrap pickup + paintball colour s
 source = "out/botfarm/hunt-16/s7"
 
 [replay]
+frame_grid = true
 from_mark = "start-7"
 to_mark = "end-7"
 map = "proceduralmap.2000.2026.289.map"
@@ -58,6 +59,7 @@ absent = [
     "rpc throwcontents extra spawn codelockedhackablecrate_ghostship @ bota_bag.entity: -",
 ]
 causes = [
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: eat → #: no corpse there",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
@@ -65,6 +67,7 @@ causes = [
     "rpc reload extra rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_pickupstart extra update @ cow: RPC_PickupStart: MaxDistance(#)",
     "rpc server_changerelationship extra rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc throwcontents extra spawn codelockedhackablecrate_ghostship @ bota_bag.entity: -",
     "rpc useother extra rpc signalfromserverex @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
 ]
 accepted = ["differ 10>9: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …6602 #110 46.016s rpc server_notifywoundedclose | missing: destroy chicken(other), destroy chicken(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 10>9"]

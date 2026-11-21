@@ -2,6 +2,7 @@ note = "TickDeltaTime from vanilla's pinned frame dts; ServerFall landing (fix-e
 source = "out/botfarm/hunt-14/s2"
 
 [replay]
+frame_grid = true
 from_mark = "start-2"
 to_mark = "end-2"
 map = "proceduralmap.2000.2026.289.map"
@@ -68,6 +69,7 @@ causes = [
     'rpc doplace missing rpc client_receiveteaminfo @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc moveitem extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem extra spawn cratemarker @ -: -",
     "rpc moveitem missing rpc client_receiveteaminfo @ -: -",
     "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc onprojectileattack extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",

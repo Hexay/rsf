@@ -3,6 +3,7 @@ source = "out/botfarm/repro-veh24/r2"
 area = "siege"
 
 [replay]
+frame_grid = true
 from_mark = "start-2"
 to_mark = "end-2"
 map = "proceduralmap.2000.2026.289.map"
