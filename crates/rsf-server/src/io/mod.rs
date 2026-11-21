@@ -19,6 +19,7 @@ pub mod grid_queue;
 pub mod grid_spawn;
 pub mod industrial;
 mod laser;
+mod life;
 pub mod liquid;
 mod load_class;
 pub mod map_wires;

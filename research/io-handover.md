@@ -17,8 +17,10 @@ History (io11 … io16, fix-io11 … fix-io42, all landed): `git log -p -- resea
   unwired). Engine callees are `rsf_io::host::Host` methods (Env's supertrait, all defaulted: the
   server's `ServerEnv` keeps the defaults until wired); ModularCarGarage's car side is
   `garage::GarageEnv`. New modules: life, loads, saves, garage, remote, entities, syncvar, shared,
-  items. Exact pass = wire them in place of the server's inline equivalents (`io/spawn.rs` load and
-  ServerInit, `io/save.rs`) and resolve `grep -rn "TODO(exact)" crates/rsf-io/src`.
+  items.
+- Exact pass (fix-exact-io, 2026-11-21; playbook docs/server/EXACT-PASS.md): persistence wired per
+  override (`io/save_class.rs`, `io/load_class.rs`, `spawn::load_proto`), life in `io/life.rs`, io
+  vectors recaptured, TODO(exact) resolved. Open blockers: EXACT-PASS.md § Electricity blockers.
 
 ## Tools
 
@@ -41,10 +43,8 @@ History (io11 … io16, fix-io11 … fix-io42, all landed): `git log -p -- resea
 
 ## Live queue
 
-0. Wire the breadth ports (Start here): ServerInit/PostServerLoad/Load/Save overrides first (they
-   duplicate inline server code), then the garage (no server garage logic yet), then Host methods.
-   SmartSwitch traces under its own names now; its SetSwitch (`Unbusy`, BroadcastValueChange) is a
-   TODO(exact) in `switches.rs`.
+0. Exact-pass blockers (EXACT-PASS.md § Electricity blockers): a disk-load scenario + server vectors
+   for the 5 unreached Saves and PressButton/TimerSwitch PostServerLoad; then the garage, then Host methods.
 1. Live strobe check on ours: scenario `data/scenarios/io-strobe.txt`, vanilla out/io15/strobe. Ours' det run with
    `+rsf.trace` on `StrobeLight.SelfDamage`: expect two immediate SelfDamages at a generator-fed enable, one
    switch-fed (vectors `data/vectors/io-strobe` already pass).
@@ -58,12 +58,11 @@ History (io11 … io16, fix-io11 … fix-io42, all landed): `git log -p -- resea
 5. SAM targets: heli/balloon IsValidSAMTarget need rigid-body sleep/kinematic (vehicle line); balloon inflation,
    parachute mountTime, drone control are `targets.rs` TODOs. Only MLRS rockets are targets today.
 6. `vector::IoPort::ignored` drops FuelGenerator/SamSite inventory and ElectricOven (host-owned): no vectors there.
-7. On the next recapture of an electricity vector dir: refresh checks whose shape changed only, raise value diffs as
-   port questions (a fresh capture failed 12 checks: callee RNG field, det GetFrameBudgetForQueue unlimited).
+7. AND/XOR switch override vectors in io-devices/devices2/gearbox/hopper/kinetic/queues predate the
+   2026-11-21 recapture (its scenarios didn't reach them); recapture when a scenario does.
 
 Parked (hunt-era, one line each):
 - ReactiveTarget turret hit points ~2 mm (board) / 2 cm (base) off: shot origin/aim cone, not the target.
-- Sprinkler.DoSplash #2872 on a fresh io-kinetic capture (DynamicObjectsTrigger moved; not modelled).
 - IndustrialConveyor strict-mode stop is a pin, inferred; a capture that hits strict mode is still wanted.
 - Campfire WaterPurifier live check; FogMachine PostServerLoad (needs a restart scenario); other `clan.scorefor*`.
 - io-crafter net id gap (DoPlace after vanilla world spawns; DoTick pins miss); tool1's.
