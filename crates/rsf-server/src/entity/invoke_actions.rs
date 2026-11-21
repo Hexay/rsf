@@ -44,6 +44,8 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::vehicle::boat_load::ACTUAL_DEATH => crate::vehicle::boat_load::actual_death(world, e),
         crate::vehicle::boat_load::DISMOUNT_ALL => crate::vehicle::boat_load::dismount_all_players(world, e),
         crate::vehicle::siege_explosive::ACTUALLY_EXPLODE => crate::vehicle::siege_explosive::actually_explode(world, e),
+        crate::vehicle::mounted_weapon::ATTACH => crate::vehicle::mounted_weapon::attach_weapons(world, e),
+        crate::vehicle::mounted_weapon::UPDATE_CLIENT => crate::vehicle::mounted_weapon::update_client(world, e, true),
         "MetalDetectorSource.SpawnSources" => crate::metal_detector_source::spawn_sources(world, e),
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
         m if super::invoke_lockstep::is_kill(m) => super::kill::kill(world, e),

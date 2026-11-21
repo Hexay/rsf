@@ -38,6 +38,7 @@ fn run(world: &mut World, late: bool) {
             Invoke::SpawnLoot(c) if c.action == crate::loot::fridge::ELAPSED => crate::loot::fridge::on_loot_refresh_elapsed(world, e),
             Invoke::SpawnLoot(_) => crate::loot::refresh::countdown_ran_out(world, e),
             Invoke::AttachWeapons => crate::vehicle::mounted_weapon::attach_weapons(world, e),
+            Invoke::MountedWeaponUpdateClient => crate::vehicle::mounted_weapon::update_client(world, e, true),
             Invoke::AdminBonus => crate::vehicle::modular_car::admin_bonus(world, e),
             Invoke::FinishStartingEngine => crate::vehicle::engine::finish_starting_engine(world, e),
             Invoke::DropRemoveMe => crate::combat::drop_loot::remove_me(world, e),

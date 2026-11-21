@@ -54,6 +54,8 @@ pub enum Invoke {
     SpawnLoot(crate::loot::refresh::Countdown),
     /// `MountedWeapon.ServerInit`'s `UpdateAttachedWeapon` call
     AttachWeapons,
+    /// `MountedWeapon.ServerInit`'s `UpdateClient(force: true)` call
+    MountedWeaponUpdateClient,
     /// `ModularCar.SpawnPreassignedModules`' `HandleAdminBonus` call
     AdminBonus,
     /// A livestock animal's delayed call (`crate::livestock::Timer`).
