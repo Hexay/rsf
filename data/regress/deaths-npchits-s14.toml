@@ -58,6 +58,7 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc doimmediatedemolish missing effect damage @ paddlingpool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -94,7 +95,7 @@ causes = [
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     "rpc doplace missing destroy @ building_planner.entity: -",
     "rpc doplace missing destroy building_planner.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", ""))',
     'rpc doplace missing destroy wolf2 @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc doplace missing effect damage @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
