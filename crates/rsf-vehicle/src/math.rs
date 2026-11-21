@@ -1,7 +1,7 @@
-//! `Mathf` / `Vector3` / `Quaternion` on arrays: Unity built-ins go to rsf-unity (the oracle-checked
-//! ports); what stays here has no rsf-unity port yet.
+//! `Mathf` / `Vector3` / `Quaternion` on arrays: Unity built-ins come from rsf-unity (the
+//! oracle-checked ports); what rsf-unity lacks stays here or on `EntityEnv`. Never hand-write them.
 
-pub use rsf_unity::arr::{V3, dot, normalized, rotate};
+pub use rsf_unity::arr::{V3, dot, eq, magnitude, mul, normalized, quat_angle, quat_eq, rotate};
 pub use rsf_unity::mathf::{clamp, clamp01, floor_to_int, pow};
 pub use rsf_unity::mathf::{inverse_lerp_exact as inverse_lerp, lerp_exact as lerp, move_towards};
 
@@ -24,8 +24,7 @@ pub fn sub(a: V3, b: V3) -> V3 {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 }
 
-/// `Vector3.Distance`
-// TODO(exact): no rsf-unity Vector3.Distance port; assumed magnitude(a - b)
-pub fn distance(a: V3, b: V3) -> f32 {
-    rsf_unity::arr::magnitude(sub(a, b))
+/// `v * s`
+pub fn scale(v: V3, s: f32) -> V3 {
+    [v[0] * s, v[1] * s, v[2] * s]
 }

@@ -42,7 +42,8 @@ pub fn play_radio_chatter(world: &mut World, e: Entity) {
     queue_radio_chatter(world, e, &s);
 }
 
-/// port: ScientistNPC.SetChatterType(Idle)
+/// port: ScientistNPC.SetChatterType(RadioChatterType)
+/// Only ever called with Idle.
 #[crate::probe::hit]
 fn set_chatter_idle(world: &mut World, e: Entity, s: &ScientistFields) {
     if !s.chatter_idle {

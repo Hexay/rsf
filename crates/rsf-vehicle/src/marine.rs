@@ -2,7 +2,7 @@
 //! network's connection grid are the engine's ([`MarineEnv`]).
 
 use crate::entity::EntityEnv;
-use crate::math::{V3, normalized, sub};
+use crate::math::{V3, sub};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Priority {
@@ -49,7 +49,8 @@ pub fn low_priority_check(env: &mut dyn MarineEnv, ent: u64, priority: &mut Prio
         if p == Priority::Low && p != old {
             let mut v = env.transform_point(ent, [0.0, 0.0, 2.0]);
             v[1] = position[1];
-            let dir = normalized(sub(v, env.body_position(ent)));
+            let bp = env.body_position(ent);
+            let dir = crate::math::normalized(sub(v, bp));
             env.set_body_look_rotation(ent, dir);
         }
         p

@@ -61,8 +61,9 @@ pub fn remap_clamped(v: f32, a: f32, b: f32, c: f32, d: f32) -> f32 {
     (w(c) + (w(d) - w(c)) * w(t)) as f32
 }
 
-/// `Mathf.RoundToInt` (`Math.Round`: half to even).
-// TODO(exact): no rsf-unity Mathf.RoundToInt port; `as` saturates where Mono's cast gives int.MinValue
+/// `Mathf.RoundToInt` (`Math.Round`: half to even); int.MinValue for NaN/out of range.
+// TODO(exact): no rsf-unity Mathf.RoundToInt port
 pub fn round_to_int(x: f32) -> i32 {
-    f64::from(x).round_ties_even() as i32
+    let d = f64::from(x).round_ties_even();
+    if d >= f64::from(i32::MIN) && d <= f64::from(i32::MAX) { d as i32 } else { i32::MIN }
 }

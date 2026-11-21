@@ -63,10 +63,7 @@ pub fn get_throttle_force(v: &Vehicle) -> f32 {
     }
     let t = &v.train;
     let frac = if engine::state(v) == EngineState::On { throttle_fraction(t) } else { 0.0 };
-    let mut top = (f64::from(t.max_speed) * f64::from(power_multiplier(t, 0.5))) as f32;
-    if v.flags & RESERVED10 != 0 {
-        top = clamp(top, -t.slowed_max_vel, t.slowed_max_vel);
-    }
+    let top = cur_top_speed(v);
     let want = clamp((f64::from(t.max_speed) * f64::from(frac)) as f32, -top, top);
     let force = (f64::from(t.engine_force) * f64::from(power_multiplier(t, 0.75))) as f32;
     let speed = t.ct.track_speed;
@@ -77,6 +74,21 @@ pub fn get_throttle_force(v: &Vehicle) -> f32 {
     } else {
         0.0
     }
+}
+
+/// port: TrainEngine.GetCurTopSpeed() — `EngineIsSlowed` is `Reserved10`.
+pub fn cur_top_speed(v: &Vehicle) -> f32 {
+    let t = &v.train;
+    let mut num = (f64::from(t.max_speed) * f64::from(power_multiplier(t, 0.5))) as f32;
+    if v.flags & RESERVED10 != 0 {
+        num = clamp(num, -t.slowed_max_vel, t.slowed_max_vel);
+    }
+    num
+}
+
+/// port: TrainEngine.HasThrottleInput()
+pub fn has_throttle_input(v: &Vehicle) -> bool {
+    engine::state(v) == EngineState::On && v.train.throttle != ZERO
 }
 
 /// port: TrainEngine.SetThrottle

@@ -64,6 +64,28 @@ pub fn send_client_fuel_info(env: &mut dyn Env, v: &mut Vehicle) {
     })
 }
 
+/// `ProtoBuf.DiverPropulsionVehicle`: `(fuelStorageID, fuelAmount, fuelTicks)`.
+pub type DpvSave = (u64, i32, i32);
+
+/// port: DiverPropulsionVehicle.Save(SaveInfo) — past `base.Save`; the storage id is the tank's uid.
+pub fn save(env: &mut dyn Env, v: &Vehicle) -> DpvSave {
+    let amount = fuel::get_fuel_amount(env, &v.fuel);
+    let ticks = round_to_int((f64::from(fuel::get_fuel_fraction(env, &v.fuel)) * 12.0) as f32);
+    (v.fuel.tank.unwrap_or(0), amount, ticks)
+}
+
+/// port: DiverPropulsionVehicle.DPVDecay() — `BaseBoat.WaterVehicleDecay(this, 60, timeSinceLastUsed,
+/// BaseSubmarine.outsidedecayminutes, deepwaterdecayminutes, MotorRowboat.decaystartdelayminutes, true)`.
+pub fn dpv_decay(outside_minutes: f32, deep_water_minutes: f32, start_delay_minutes: f32, water_vehicle_decay: impl FnOnce(f32, f32, f32, f32, bool)) {
+    water_vehicle_decay(60.0, outside_minutes, deep_water_minutes, start_delay_minutes, true);
+}
+
+/// port: DiverPropulsionVehicle.SetFuelUpdateInventoryCallback(StorageContainer) — the tank's
+/// `onItemAddedRemoved` gains `SendClientFuelInfo`.
+pub fn set_fuel_update_inventory_callback(env: &mut dyn crate::inventory::InventoryEnv, container: u64, dpv: u64) {
+    env.add_item_added_removed(container, dpv, "DiverPropulsionVehicle.SendClientFuelInfo");
+}
+
 /// port: DiverPropulsionVehicle.VehicleFixedUpdate — `UpdateMovementState` (`Reserved6` = asleep and
 /// unmounted), nothing more while stationary, `CheckEngineState`, the burn `Lerp(idle, max,
 /// |throttle|)` (a whole unit used → `SendClientFuelInfo`). BaseMountable's boundary repel and the

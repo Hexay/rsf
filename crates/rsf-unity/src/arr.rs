@@ -63,6 +63,16 @@ pub fn rotate(q: Q4, v: V3) -> V3 {
     arr(unity::rotate(quat4(q), vec3(v)))
 }
 
+/// `Quaternion * Quaternion`
+pub fn mul(a: Q4, b: Q4) -> Q4 {
+    arr4(unity::mul(quat4(a), quat4(b)))
+}
+
+/// `Quaternion.operator ==`
+pub fn quat_eq(a: Q4, b: Q4) -> bool {
+    unity::eq(quat4(a), quat4(b))
+}
+
 /// `Quaternion.Angle` (degrees)
 pub fn quat_angle(a: Q4, b: Q4) -> f32 {
     unity::angle(quat4(a), quat4(b))

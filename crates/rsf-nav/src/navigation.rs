@@ -8,6 +8,8 @@ pub trait NavLog {
     fn log(&self, message: &str);
     /// `DebugEx.LogWarning`.
     fn log_warning(&self, message: &str);
+    /// `UnityEngine.Debug.LogError` (default: dropped).
+    fn log_error(&self, _message: &str) {}
 }
 
 /// `RustNavigation.LOG_PREFIX`.
@@ -23,6 +25,11 @@ pub fn log(env: &impl NavLog, message: &str) {
 /// port: Rust.Ai.Gen2.Nav.RustNavigation.LogWarning
 pub fn log_warning(env: &impl NavLog, message: &str) {
     env.log_warning(&format!("{LOG_PREFIX}{message}"));
+}
+
+/// port: Rust.Ai.Gen2.Nav.RustNavigation.LogError
+pub fn log_error(env: &impl NavLog, message: &str) {
+    env.log_error(&format!("{LOG_PREFIX}{message}"));
 }
 
 /// port: Rust.Ai.Gen2.Nav.RustNavigation.GetTunnelCellRange

@@ -6,7 +6,7 @@ use crate::Vehicle;
 use crate::flags::{RESERVED3, RESERVED9, RESERVED10, RESERVED12, RESERVED13, RESERVED14};
 use crate::inventory::{CONTENTS_GENERIC, ContainerSpec, InventoryEnv};
 use crate::horse_save::Modifier;
-use crate::math::{V3, dot};
+use crate::math::V3;
 
 /// The towed entity (`ITowing`) as the horse sees it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -108,7 +108,8 @@ pub fn tow_attach(env: &mut dyn HorseEnv, ent: u64, towing_entity_id: &mut u64, 
     let Some(t) = env.towable(ent).filter(|t| t.towing_allowed) else {
         return;
     };
-    if dot(env.tow_anchor_forward(ent), t.anchor_forward) <= 0.5 {
+    let fwd = env.tow_anchor_forward(ent);
+    if crate::math::dot(fwd, t.anchor_forward) <= 0.5 {
         if let Some(p) = requester {
             env.show_error_toast(p, "horse_tow_error");
         }
@@ -181,6 +182,17 @@ pub fn create_storage_inventory(env: &mut dyn HorseEnv, ent: u64, def: &Inventor
     let c = create_inventory(env, ent, def, give_uid, 48);
     env.set_can_accept_item(c, "RidableHorse.StorageItemFilter");
     c
+}
+
+/// port: RidableHorse.CreateInventories(Boolean) — `(storage, equipment)`.
+pub fn create_inventories(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, give_uid: bool) -> (u64, u64) {
+    let storage = create_storage_inventory(env, ent, def, give_uid);
+    (storage, create_equipment_inventory(env, ent, def, give_uid))
+}
+
+/// port: RidableHorse.PreServerLoad() — past `base.PreServerLoad`.
+pub fn pre_server_load(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef) -> (u64, u64) {
+    create_inventories(env, ent, def, false)
 }
 
 /// port: RidableHorse.InitContainers() — `(storage, equipment)`, each created if missing.

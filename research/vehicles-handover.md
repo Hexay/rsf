@@ -8,8 +8,12 @@ Per-pass history (fix-vehicles17 … fix-vehicles62): `git log -p -- research/ve
 ## Start here
 
 - Breadth pass (FIX-AGENT-BRIEF § Breadth pass) done on fix-port-vehicles: vehicles queue 281 → 100 unported;
-  ~184 methods ported unwired into crates/rsf-vehicle. Owner `vehicles` left: 2 (below). The rest is owner `-`
+  ~313 methods ported unwired into crates/rsf-vehicle. Owner `vehicles` left: 2 (below). The rest is owner `-`
   (Env leaves, not ports), electricity, ai.
+- Extension (census methods with no system on vehicle types): seeded per candidate with `task port:queue --
+  <Type.Method> --ready`; ported into boat_ai(_states), boat_tick, car_tick, ground_parts, ground_tick,
+  horse_body, vehicle_base, vehicle_children, train_collide (+ dpv, train, car_save). Done: only the
+  construction-only methods below stay ready. BoatAI's think/avoid/states stay in rsf-server and are `BoatAiEnv` leaves.
 - Breadth layout: one module per family, each with an `XEnv` sub-trait of `env::Env` for the engine's answers
   (`entity::EntityEnv` ← `mountable::MountEnv` ← `ground::GroundEnv` / `mount_points::SeatEnv`;
   `inventory::InventoryEnv` ← `modular::ModularEnv` ← `module_storage::StorageEnv` ←
@@ -20,9 +24,15 @@ Per-pass history (fix-vehicles17 … fix-vehicles62): `git log -p -- research/ve
   each has a port in rsf-server already for e.g. ModularCarCodeLock.CheckEnableCentralLocking, horse inventory,
   TrainTrackSpline walk. Dual implementations to retire: `BaseEntity.IsOutside()` (rsf-server
   privilege/outside.rs:15 tags it without the `()` hint, so it never resolved).
-- `TODO(exact)` (5): TimeSince.PassedSince not in the decompile (`marine::boat_save`); null CreateEntity / null
+- `TODO(exact)` (15): TimeSince.PassedSince not in the decompile (`marine::boat_save`); null CreateEntity / null
   GetContainer throw in vanilla (`module_storage::create_storage_entity`); culture ToLower
-  (`stats::lookup_name_lower`); HashSet<ITrainTrackUser> order (`train_car::register_track_user`).
+  (`stats::lookup_name_lower`); HashSet<ITrainTrackUser> order (`train_car::register_track_user`); null
+  `child as StorageContainer` throws (`vehicle_children::dpv_on_child_added`); 10 Unity built-ins routed
+  through `EntityEnv` (`v_*`/`q_*`): implement each with rsf_server::math::unity (ProjectOnPlane has none yet).
+  Never hand-write Unity Vector3/Quaternion math in rsf-vehicle (math.rs header).
+- Not ported (construction only, no server-observable logic): `GetWheels` (Bike, ModularCar), `PreInitShared`
+  (Bike, RidableHorse), `GroundVehicle.CreateFuelSystem`, `HotAirBalloon.InitShared`, `BoatAI.SetupStateCache`,
+  `BaseVehicle.Enumerator.Box.Enter/LeavePool`, `BaseVehicle.add_*` event accessors.
 - Work comes from `task port:queue -- vehicles --ready` (callees first); ai, vehicles and electricity go first.
 - Divergence hunting only for a regress entry that blocks the merge wave. Each fix branch starts from origin/master
   (never the previous fix branch); bigger branches, landed in batched merge waves. Progress: `porttags progress --merges`.
