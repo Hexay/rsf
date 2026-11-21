@@ -32,6 +32,15 @@ struct TriggerState {
     stepped: bool,
 }
 
+/// Puts a live host's taken state back: in place when it still has one, as a replace would.
+fn put_state(world: &mut World, host: Entity, state: Vec<TriggerState>) {
+    if let Some(mut s) = world.get_mut::<HurtState>(host) {
+        s.0 = state;
+    } else if world.get_entity(host).is_ok() {
+        world.entity_mut(host).insert(HurtState(state));
+    }
+}
+
 /// When the physics scene steps next (`FixedUpdate`, on the recording's grid when pinned), and
 /// whether this frame's `physics_step_due` stepped. `ticking`: the occupants of the trigger whose
 /// `OnTick` runs (its host's `HurtState` is taken meanwhile).
@@ -118,9 +127,7 @@ pub fn frame(world: &mut World) {
                 st.entered.enter(*p, now);
             }
         }
-        if world.get_entity(host).is_ok() {
-            world.entity_mut(host).insert(HurtState(state));
-        }
+        put_state(world, host, state);
     }
 }
 
@@ -153,9 +160,7 @@ pub fn force_update(world: &mut World, player: Entity) {
                 }
             }
         }
-        if world.get_entity(host).is_ok() {
-            world.entity_mut(host).insert(HurtState(state));
-        }
+        put_state(world, host, state);
     }
 }
 
@@ -185,8 +190,10 @@ pub fn ticks(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     for (_, host) in hosts(world) {
         let Some(mut state) = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)) else { continue };
-        let list = hurt_prefab(world, host).map_or(Vec::new(), |p| p.components.hurt_triggers.clone());
-        for (t, st) in list.iter().zip(state.iter_mut()) {
+        let count = hurt_prefab(world, host).map_or(0, |p| p.components.hurt_triggers.len());
+        // Cloned at the first due tick, before any tick can change the world.
+        let mut list: Option<Vec<HurtTrigger>> = None;
+        for (i, st) in state.iter_mut().take(count).enumerate() {
             st.entered.retain(|p| collider_on(world, p));
             if st.entered.is_empty() {
                 st.next_tick = None;
@@ -194,6 +201,7 @@ pub fn ticks(world: &mut World) {
             }
             let next = *st.next_tick.get_or_insert(now);
             if next <= now {
+                let t = &list.get_or_insert_with(|| hurt_prefab(world, host).map_or(Vec::new(), |p| p.components.hurt_triggers.clone()))[i];
                 st.next_tick = Some(crate::entity::invoke_handler::reschedule(now, next, 1.0 / t.tick_rate));
                 if st.active_since.is_some_and(|a| now - a < t.activation_delay) {
                     continue;
@@ -207,9 +215,7 @@ pub fn ticks(world: &mut World) {
                 world.resource_mut::<PhysicsStep>().ticking.clear();
             }
         }
-        if world.get_entity(host).is_ok() {
-            world.entity_mut(host).insert(HurtState(state));
-        }
+        put_state(world, host, state);
     }
 }
 

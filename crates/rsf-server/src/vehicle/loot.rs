@@ -167,9 +167,13 @@ pub(super) fn driver_of(world: &mut World, vehicle: Entity) -> Option<Entity> {
 
 /// The vehicle's fuel storage child (`EntityFuelSystem.GetFuelContainer`).
 pub fn fuel_storage(world: &mut World, vehicle: Entity) -> Option<Entity> {
-    let prefab = world.get::<Networkable>(vehicle)?.prefab_id;
-    let want = storage_prefab(world.resource::<Prefabs>().get(prefab)?, "fuelStoragePrefab")?;
+    let want = fuel_storage_prefab(world, vehicle)?;
     child_storage_of(world, want, vehicle)
+}
+
+/// The vehicle's `fuelStoragePrefab` path, if its type has a fuel system.
+pub(super) fn fuel_storage_prefab(world: &World, vehicle: Entity) -> Option<String> {
+    storage_prefab(world.resource::<Prefabs>().get(world.get::<Networkable>(vehicle)?.prefab_id)?, "fuelStoragePrefab")
 }
 
 /// port: MotorRowboat.DoServerDestroy — `vehicle.vehiclesdroploot` (default on, not a convar
@@ -195,7 +199,12 @@ fn storage_prefab(info: &PrefabInfo, field: &str) -> Option<String> {
 /// The vehicle's child whose prefab is `want`.
 fn child_storage_of(world: &mut World, want: String, vehicle: Entity) -> Option<Entity> {
     let kids = crate::children::parented_children(world, vehicle);
-    kids.into_iter().find(|&e| e != vehicle && world.get::<Networkable>(e).is_some_and(|n| is_prefab(world, &want, n.prefab_id)))
+    storage_among(world, &want, vehicle, &kids)
+}
+
+/// The first of the vehicle's `kids` (`parented_children`) whose prefab is `want`.
+pub(super) fn storage_among(world: &World, want: &str, vehicle: Entity, kids: &[Entity]) -> Option<Entity> {
+    kids.iter().copied().find(|&e| e != vehicle && world.get::<Networkable>(e).is_some_and(|n| is_prefab(world, want, n.prefab_id)))
 }
 
 /// The fuel storage child's net id, read-only (a save's): a scan of the entities parented to it.
@@ -211,7 +220,15 @@ fn is_prefab(world: &World, want: &str, id: u32) -> bool {
     // A prefab-nested storage is dumped as `Type:name`.
     let name = want.rsplit(':').next().unwrap_or(want);
     world.resource::<Prefabs>().get(id).is_some_and(|p| {
-        let path = p.path.to_lowercase();
-        path == want || path.rsplit('/').next().and_then(|f| f.strip_suffix(".prefab")) == Some(name)
+        if !p.path.is_ascii() {
+            let path = p.path.to_lowercase();
+            return path == want || path.rsplit('/').next().and_then(|f| f.strip_suffix(".prefab")) == Some(name);
+        }
+        let file = p.path.rsplit('/').next().unwrap_or(&p.path);
+        p.path.eq_ignore_ascii_case(want) && !want.bytes().any(|b| b.is_ascii_uppercase())
+            || file.len() == name.len() + 7
+                && file[name.len()..].eq_ignore_ascii_case(".prefab")
+                && file[..name.len()].eq_ignore_ascii_case(name)
+                && !name.bytes().any(|b| b.is_ascii_uppercase())
     })
 }

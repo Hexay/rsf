@@ -7,7 +7,7 @@ use rsf_physics::{Obb, QueryFilter, Volume};
 use super::hurt::speed;
 use super::track::Track;
 use crate::entity::bounds::rotation_of;
-use crate::entity::net_cached::with_query;
+use crate::entity::net_cached::net_cached;
 use crate::entity::player::Player;
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::physics::Physics;
@@ -84,16 +84,23 @@ fn obb(world: &World, e: Entity, t: &HurtTrigger) -> Option<Obb> {
 
 /// Vehicles whose prefab has hurt triggers, in net id order.
 pub(super) fn hosts(world: &mut World) -> Vec<(u64, Entity)> {
-    let mut hosts: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable), With<super::Vehicle>, _>(world, |q, world| {
+    let candidates = net_cached(world, HostsKey, |world| {
+        let mut q = world.query::<(Entity, &Networkable)>();
         let Some(prefabs) = world.get_resource::<Prefabs>() else { return Vec::new() };
-        q.iter(world)
+        let mut v: Vec<(u64, Entity)> = q
+            .iter(world)
             .filter(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|p| !p.components.hurt_triggers.is_empty()))
             .map(|(e, n)| (n.id.0, e))
-            .collect()
+            .collect();
+        v.sort_unstable();
+        v
     });
-    hosts.sort_unstable();
-    hosts
+    candidates.iter().copied().filter(|&(_, e)| world.get::<super::Vehicle>(e).is_some()).collect()
 }
+
+/// Own `net_cached` slot (see its gotcha).
+#[derive(PartialEq)]
+struct HostsKey;
 
 /// The players whose server colliders overlap the trigger's box.
 pub(super) fn occupants(world: &mut World, host: Entity, t: &HurtTrigger) -> Vec<Entity> {

@@ -162,11 +162,14 @@ pub fn server_init(world: &mut World, e: Entity) {
 fn with_engine<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv, &mut Vehicle) -> R) -> Option<R> {
     let mut v = world.get::<Engine>(e)?.0.clone();
     v.flags = flags::get(world, e);
-    let tank = crate::vehicle::loot::fuel_storage(world, e);
+    let is_car = v.kind == Kind::ModularCar;
+    let want = crate::vehicle::loot::fuel_storage_prefab(world, e);
+    let kids = if want.is_some() || is_car { crate::children::parented_children(world, e) } else { Vec::new() };
+    let tank = want.and_then(|w| crate::vehicle::loot::storage_among(world, &w, e, &kids));
     v.fuel.tank = tank.and_then(|t| world.get::<Networkable>(t)).map(|n| n.id.0);
     let refuelled = tank_changes(world, e, tank, &mut v);
-    if v.kind == Kind::ModularCar {
-        v.car.modules = car::modules(world, e);
+    if is_car {
+        v.car.modules = car::modules_among(world, &kids);
     }
     if refuelled && v.kind == Kind::Dpv {
         // DiverPropulsionVehicle.SetFuelUpdateInventoryCallback
