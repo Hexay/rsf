@@ -143,7 +143,7 @@ pub fn stop_bonus_game(world: &mut World, e: Entity) {
 
 /// port: SeedRandom.Range(ref uint,int,int) — one xorshift32 step.
 #[crate::probe::hit]
-fn seed_range(seed: u32, min: i32, max: i32) -> i32 {
+pub(crate) fn seed_range(seed: u32, min: i32, max: i32) -> i32 {
     let mut x = seed;
     x ^= x << 13;
     x ^= x >> 17;

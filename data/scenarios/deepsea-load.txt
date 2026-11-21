@@ -1,0 +1,7 @@
+# Deep sea load scenario: boots SAVE = the deepsea-cycle run's det-end.sav (frame 4700, the deep sea
+# open), so SaveRestore.Load runs DeepSeaManager.PostServerLoad's open branch (rad volumes, portals,
+# RestoreIslandNavMeshes) and the floating cities' / islands' ServerInit. Capture: copy
+# out/ev1/cap-deepsea-cycle/det-end.sav beside the m2 .map (proceduralmap.1000.12345.289.map) and
+# pass it as SAVE to tools/vectors-run.sh.
+1 weather.ocean_scale 0
+96 rsf.end
