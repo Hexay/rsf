@@ -27,13 +27,13 @@ pub fn compare_entity(a: Option<Entity>, b: Option<Entity>) -> bool {
     matches!((a, b), (Some(a), Some(b)) if a == b)
 }
 
-/// port: GamePhysics.BufferToList(Collider[],Int32,List`1) — the first `count` appended in order.
+/// port: GamePhysics.BufferToList(Collider[],Int32,List) — the first `count` appended in order.
 #[crate::probe::hit]
 pub fn buffer_to_list(buffer: &mut Vec<ColliderRef>, count: usize, list: &mut Vec<ColliderRef>) {
     list.extend(buffer.drain(..count.min(buffer.len())));
 }
 
-/// port: GamePhysics.OverlapSphere(Vector3,Single,List`1,Int32,QueryTriggerInteraction) — the
+/// port: GamePhysics.OverlapSphere(Vector3,Single,List,Int32,QueryTriggerInteraction) — the
 /// mask through `HandleIgnoreCollision` first.
 #[crate::probe::hit]
 pub fn overlap_sphere(world: &World, position: Vec3, radius: f32, list: &mut Vec<ColliderRef>, mask: i32, t: TriggerInteraction) {
@@ -45,7 +45,7 @@ pub fn overlap_sphere(world: &World, position: Vec3, radius: f32, list: &mut Vec
     buffer_to_list(&mut buf, n, list);
 }
 
-/// port: GamePhysics.OverlapCapsule(Vector3,Vector3,Single,List`1,Int32,QueryTriggerInteraction)
+/// port: GamePhysics.OverlapCapsule(Vector3,Vector3,Single,List,Int32,QueryTriggerInteraction)
 /// — `HandleIgnoreCollision` at both ends.
 #[crate::probe::hit]
 pub fn overlap_capsule(world: &World, p0: Vec3, p1: Vec3, radius: f32, list: &mut Vec<ColliderRef>, mask: i32, t: TriggerInteraction) {
@@ -59,7 +59,7 @@ pub fn overlap_capsule(world: &World, p0: Vec3, p1: Vec3, radius: f32, list: &mu
     buffer_to_list(&mut buf, n, list);
 }
 
-/// port: GamePhysics.OverlapOBB(OBB,List`1,Int32,QueryTriggerInteraction) — `HandleIgnoreCollision`
+/// port: GamePhysics.OverlapOBB(OBB,List,Int32,QueryTriggerInteraction) — `HandleIgnoreCollision`
 /// at the centre.
 #[crate::probe::hit]
 pub fn overlap_obb(world: &World, obb: Obb, list: &mut Vec<ColliderRef>, mask: i32, t: TriggerInteraction) {
@@ -75,7 +75,7 @@ fn overlap_box(world: &World, center: Vec3, half: Vec3, rotation: rsf_physics::Q
     buffer_to_list(&mut buf, n, list);
 }
 
-/// port: GamePhysics.OverlapBounds(Bounds,List`1,Int32,QueryTriggerInteraction) — an unrotated box.
+/// port: GamePhysics.OverlapBounds(Bounds,List,Int32,QueryTriggerInteraction) — an unrotated box.
 #[crate::probe::hit]
 pub fn overlap_bounds(world: &World, center: Vec3, extents: Vec3, list: &mut Vec<ColliderRef>, mask: i32, t: TriggerInteraction) {
     overlap_box(world, center, extents, rsf_physics::Quat::IDENTITY, list, mask, t);
@@ -87,7 +87,7 @@ pub fn trace_realm(world: &World, origin: Vec3, dir: Vec3, radius: f32, max: f32
     world.get_resource::<Physics>()?.game().trace(origin, dir, radius, max, mask, ignore)
 }
 
-/// port: GamePhysics.Sort(List`1) — by distance. Gotcha: `List.Sort` is introsort (unstable);
+/// port: GamePhysics.Sort(List) — by distance. Gotcha: `List.Sort` is introsort (unstable);
 /// equal distances may come out in another order. TODO(exact).
 #[crate::probe::hit]
 pub fn sort(hits: &mut [Hit]) {

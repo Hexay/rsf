@@ -10,6 +10,7 @@ mod contacts_seen;
 pub mod gesture;
 pub mod missions;
 pub mod pins;
+pub mod relationship_port;
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;

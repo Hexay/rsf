@@ -268,7 +268,7 @@ impl TerrainLayers {
         (v + self.size * 0.5) / self.size
     }
 
-    /// port: WaterLevel.GetWaterLevel(pos, waves: false) — the water map, raised to the ocean at
+    /// port: WaterLevel.GetWaterLevel (waves false) — the water map, raised to the ocean at
     /// rest over Ocean | Oceanside (topology mask 384).
     #[crate::probe::hit]
     pub fn water_level(&self, x: f32, z: f32) -> f32 {

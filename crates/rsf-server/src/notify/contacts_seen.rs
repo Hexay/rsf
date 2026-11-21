@@ -16,7 +16,7 @@ use crate::math::Vec3;
 use crate::sim::SimTime;
 
 /// `relationshipmanager.seendistance`.
-const SEEN_DISTANCE: f32 = 10.0;
+pub(super) const SEEN_DISTANCE: f32 = 10.0;
 /// `relationshipmanager.mugshotupdateinterval`.
 const MUGSHOT_INTERVAL: f32 = 300.0;
 /// `RelationshipUpdateQueue.RunJob`: a player waits this long between updates.

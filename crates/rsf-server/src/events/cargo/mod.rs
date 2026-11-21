@@ -88,7 +88,7 @@ pub fn install(world: &mut World) {
     world.init_resource::<Convars>();
 }
 
-/// port: WaterLevel.GetWaterSurface(pos, waves: false, volumes: false) — the water map, raised
+/// port: WaterLevel.GetWaterSurface (waves, volumes false) — the water map, raised
 /// to the ocean (level 0) over Ocean | Oceanside topology.
 #[crate::probe::hit]
 pub fn water_surface(world: &World, p: PVec3) -> f32 {
