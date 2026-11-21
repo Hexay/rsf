@@ -57,6 +57,8 @@ pub trait EntityEnv: Env {
     fn is_transfer_protected(&mut self, ent: u64) -> bool;
     /// `Rust.Application.isLoadingSave`
     fn is_loading_save(&self) -> bool;
+    /// Another entity's `flags`.
+    fn flags_of(&mut self, ent: u64) -> i32;
     /// `entity as ty != null`
     fn is_a(&mut self, ent: u64, ty: &'static str) -> bool;
 }

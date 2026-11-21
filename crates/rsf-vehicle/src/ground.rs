@@ -111,6 +111,14 @@ pub fn bike_save(env: &mut dyn GroundEnv, v: &Vehicle, b: &BikeState) -> BikeSav
     s
 }
 
+/// port: GroundVehicle.OnFlagsChanged(Flags,Flags) — past `base.OnFlagsChanged`: the virtual
+/// `ServerFlagsChanged` on a change.
+pub fn ground_on_flags_changed(old: i32, next: i32, server_flags_changed: impl FnOnce(i32, i32)) {
+    if old != next {
+        server_flags_changed(old, next);
+    }
+}
+
 /// port: Sled.ServerInit() — `RayLength` 0.6, the `DecayOverTime` invoke.
 pub fn sled_server_init(env: &mut dyn GroundEnv, ent: u64) {
     env.base_server_init(ent);
