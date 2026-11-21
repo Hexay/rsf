@@ -22,6 +22,7 @@ pub struct Gate {
 
 /// port: Door.RefreshNavAperture
 pub fn aperture_of(raw: &Bounds) -> Bounds {
+    rsf_vectors::cover::hit("Door.RefreshNavAperture");
     let mut e = raw.extents;
     if e[0] <= e[2] {
         e[0] = e[0].max(APERTURE_HALF_THICKNESS);
