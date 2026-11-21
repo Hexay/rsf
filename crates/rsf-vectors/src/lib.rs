@@ -8,6 +8,7 @@
 
 pub mod check;
 pub mod cli;
+pub mod cover;
 pub mod cs_format;
 pub mod cs_parse;
 pub mod extract;
