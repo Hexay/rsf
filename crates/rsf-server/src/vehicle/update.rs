@@ -127,7 +127,6 @@ pub fn update_clients(world: &mut World, e: Entity) {
         Some(Kind::Snowmobile) => snowmobile_update_clients(world, e),
         Some(Kind::Submarine) => submarine_update_clients(world, e),
         Some(Kind::ModularCar) => car_update_clients(world, e),
-        Some(Kind::DiverPropulsion) => dpv_send_client_update(world, e),
         Some(Kind::Horse) => horse_update_clients(world, e),
         _ => update_clients_forced(world, e, false),
     }
@@ -160,12 +159,6 @@ fn submarine_update_clients(world: &mut World, e: Entity) {
 /// port: ModularCar.UpdateClients
 #[crate::probe::hit]
 fn car_update_clients(world: &mut World, e: Entity) {
-    update_clients_forced(world, e, false);
-}
-
-/// port: DiverPropulsionVehicle.SendClientUpdate
-#[crate::probe::hit]
-fn dpv_send_client_update(world: &mut World, e: Entity) {
     update_clients_forced(world, e, false);
 }
 
@@ -265,6 +258,8 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
 }
 
 /// port: Compression.PackVector3ToInt(Vector3.zero, -1, 1) — 10 bits per axis, x high.
+/// port: DiverPropulsionVehicle.SendClientUpdate — its `CL_UpdateCosmetics` payload (a DPV only;
+/// unproven: no regress entry or vector reaches it).
 #[crate::probe::hit]
 fn pack_neutral_inputs() -> i32 {
     let q = (0.5f32 * 1023.0) as i32;
