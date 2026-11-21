@@ -71,7 +71,7 @@ fn create_flee_marker(world: &mut World, e: Entity, h: &mut PatrolHeli, at: PVec
 pub fn do_flare(world: &mut World, e: Entity) {
     crate::base::flags::set(world, e, crate::base::flags::ON_FIRE, true);
     let d = super::super::raw_field(world, e, "flareDuration").and_then(|v| v.as_f64()).map_or(5.0, |x| x as f32);
-    crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::Event(super::super::Timer::HeliClearFlares), d);
+    crate::entity::invoke_lockstep::invoke(world, e, crate::entity::invoke::Invoke::Event(super::super::Timer::HeliClearFlares), d);
 }
 
 /// port: PatrolHelicopter.ClearFlares
