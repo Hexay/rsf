@@ -40,6 +40,13 @@ Done inline elsewhere (left; tag/merge in the exact pass)
   UpdateRotationFromTick/OnReceivedTick (entity/tick.rs), PlayerEyes.position w/o crawl (bounds.rs eyes_position),
   PlayerMetabolism.ServerUpdate (metabolism/update.rs), PlayerModifiers.ServerUpdate (modifiers/tick.rs),
   PlayerLoot.AddContainer (ours has no container list), ServerEnforceViolations (rsf-antihack validate.rs enforce).
+- Also inline: WoundInsteadOfDying (combat/wounded.rs), AttackerInfo (combat/attacker_info.rs), RunOfflineMetabolism
+  (metabolism/offline.rs, flag-driven), tickHistoryCapacity (entity/tick_history.rs record), NetworkQueueList
+  (groups.rs Subscriber.queue), NeedsSerialization* (net_cache.rs cached_for), fog lists/OnFogOfWarStale/
+  SendFogImagesToClient (entity/loading.rs), ServerCurrentDeathNote (combat/death_marker.rs), BaseNetworkable
+  CanUseNetworkCache's player branch (net_cache.rs can_use; player_net.rs mirrors it).
+- Left (state not modelled): gestures, pings (TotalPingCount), receive-tick listeners, rigidbody, fog upload,
+  UpdatePlayerStateMissionsData, Server_RequestValidMissionsUpdate, tickHistoryMatrix, PreInitShared.
 - SetHostileDuration not ported: `UnHostile`'s map is private to combat/state.rs (needs a setter there).
 - The PlayerServerStates frame loop (ServerCycle, ServerUpdateParallel, CachePlayerTransforms, GetWaterFactors×3,
   ServerCachePlayerInfo, ServerPreFinalize, FinalizeTickParallel, SendNetworkPositions, SendEntitySnapshots…)

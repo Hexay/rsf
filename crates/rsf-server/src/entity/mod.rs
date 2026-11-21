@@ -74,6 +74,7 @@ pub mod player_lookup;
 pub mod player_misc;
 pub mod player_missions;
 pub mod player_model;
+pub mod player_mount;
 pub mod position_net;
 pub mod position_tick;
 mod position_tick_vector;
