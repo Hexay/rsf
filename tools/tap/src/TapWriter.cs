@@ -112,6 +112,20 @@ namespace Rsf.Tap
             return t;
         }
 
+        /// `{"t","kind":"spawn","id","prefab","load"}` per BaseNetworkable.Spawn (load = a save record).
+        public void Spawn(ulong uid, uint prefab, bool load)
+        {
+            var line = "{\"t\":" + Now() + ",\"kind\":\"spawn\",\"id\":" + uid + ",\"prefab\":" + prefab + ",\"load\":" + (load ? 1 : 0) + "}";
+            lock (_gate)
+            {
+                if (_out == null || _bytes >= _maxBytes) return;
+                _counts["spawn"] = _counts.TryGetValue("spawn", out var n) ? n + 1 : 1;
+                _bytes += line.Length + 1;
+                _out.Write(line);
+                _out.Write('\n');
+            }
+        }
+
         /// The tap stream's clock (unix seconds); coverage.jsonl shares it.
         internal static string Now() => Format(Seconds());
 
