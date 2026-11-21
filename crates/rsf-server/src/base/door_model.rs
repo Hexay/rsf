@@ -164,6 +164,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
         crate::children::parenting::refresh_bone_poses(world, e);
     }
     if (old ^ new) & OPEN != 0 {
+        super::room_occlusion::on_portal_state_changed(world, e, new & OPEN != 0);
         crate::npc::navbuild::doorflags::on_door_toggled(world, e);
     }
 }

@@ -26,8 +26,8 @@ console = false
 max_differ = 62
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 341
-max_state_diffs = 185
+max_unequal_probes = 0
+max_state_diffs = 184
 absent = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
@@ -114,6 +114,9 @@ absent = [
     'rpc doplace missing rpc signalfromserverex @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "rpc onprojectileattack extra effect decal_bullet_flesh_entry_01 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc reload missing effect decal_bullet_flesh_exit_01 @ pistol_revolver.entity: player hurt: #.# type # health # [player #]",
+    'ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    'ConsoleCommand missing rpc client_firegun @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    'rpc doplace missing rpc client_firegun @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: SERVER_WantsFire: CanFire",
@@ -139,9 +142,9 @@ causes = [
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    'ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    'ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: DoPlace rejected: placement Some(("", ""))',
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health # [player #]",
-    'ConsoleCommand missing rpc client_firegun @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    'ConsoleCommand missing rpc client_firegun @ -: DoPlace rejected: placement Some(("", ""))',
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player hurt: # type # health #.# [player #]",
@@ -151,7 +154,7 @@ causes = [
     'rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
     "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     'rpc doplace missing destroy loot_barrel_2 @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
-    'rpc doplace missing rpc client_firegun @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    'rpc doplace missing rpc client_firegun @ building_planner.entity: DoPlace rejected: placement Some(("", ""))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "rpc moveitem extra effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",

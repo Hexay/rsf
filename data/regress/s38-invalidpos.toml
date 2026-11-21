@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "b7847d7893042b2eda22d08e9072657d802f3f29682a11684c89aca49218a488"
@@ -26,7 +27,7 @@ console = false
 max_differ = 37
 max_unmapped = 1
 max_kicked = 0
-max_unequal_probes = 14
+max_unequal_probes = 0
 max_state_diffs = 54
 absent = [
     "ConsoleCommand extra destroy @ -: -",

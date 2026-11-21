@@ -96,6 +96,17 @@ pub struct ClockPins {
     /// `DepletedArea.KillMe` runs, per net id.
     #[serde(default)]
     pub depleted_kill: HashMap<String, VecDeque<Tick>>,
+    /// `SamSite.TargetScan` runs per net id: a restored SAM's first due (`deployable::sam::schedule`).
+    #[serde(default)]
+    pub sam: HashMap<String, VecDeque<Tick>>,
+    #[serde(skip)]
+    pub sam_seeded: bool,
+    /// A vehicle's `rigidBody.IsSleeping()` per net id (`on`), mounted or not (`vehicle::track_pins::tapped_sleeping`).
+    #[serde(default)]
+    pub veh_sleep: HashMap<String, VecDeque<Tick>>,
+    /// Key "0": `Time.fixedTime` (`dt` bits) at each marker, `tt` = Time.time (tools/tap FixedGridTap.cs).
+    #[serde(default)]
+    pub fixed: HashMap<String, VecDeque<Tick>>,
     /// A ground vehicle's `DoCollisionDamage` per net id: `other` = hitEntity, `dt` = damage
     /// bits (`vehicle::car_damage`).
     #[serde(default)]

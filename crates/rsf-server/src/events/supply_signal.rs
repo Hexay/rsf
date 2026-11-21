@@ -7,7 +7,8 @@ use rsf_physics::{Vec3 as PVec3, v3};
 use super::Timer;
 use crate::base::flags::ON;
 use crate::entity::Transform;
-use crate::entity::invoke::{self, Invoke};
+use crate::entity::invoke::Invoke;
+use crate::entity::invoke_lockstep;
 use crate::math::Vec3;
 
 /// `Invoke(FinishUp, 210f)`.
@@ -32,7 +33,7 @@ pub fn explode(world: &mut World, e: Entity) {
             crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnCargoPlaneSignaled, plane, e);
         }
     }
-    invoke::schedule(world, e, Invoke::Event(Timer::FinishUp), SMOKE_FOR);
+    invoke_lockstep::invoke(world, e, Invoke::Event(Timer::SignalFinishUp), SMOKE_FOR);
     crate::weapons::explosive::set_flag(world, e, ON, true);
     crate::entity::network::send_network_update_immediate(world, e);
 }

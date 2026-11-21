@@ -9,7 +9,8 @@ fn rec(t: f64, seq: u64, f: &str, ent: Option<u64>, user: Option<u64>, v: Value)
 }
 
 const U: u64 = 76_561_190_000_000_000;
-const ALL: Scope = Scope { instrumented: None, unseen: None };
+const FRAME: f64 = 1.0 / 240.0;
+const ALL: Scope = Scope { instrumented: None, unseen: None, frame: FRAME };
 
 /// Two actions of one member: vanilla at 100.0/100.5, ours at 1000.0/1000.4.
 fn slots() -> Vec<Slot> {
@@ -113,7 +114,7 @@ fn capped_and_unprobed_fns_drop_out() {
     let van = vec![f(100.52, 0, "A.Hot"), cap, f(100.6, 2, "A.Cold"), f(100.7, 3, "A.Unported")];
     let ours = vec![f(1000.45, 0, "A.Hot"), f(1000.5, 1, "A.Hot"), f(1000.6, 2, "A.Cold")];
     let probed: HashSet<String> = ["A.Hot", "A.Cold"].map(String::from).into();
-    let d = diff(&van, &ours, &slots(), &ids, &Scope { instrumented: Some(&probed), unseen: None });
+    let d = diff(&van, &ours, &slots(), &ids, &Scope { instrumented: Some(&probed), unseen: None, frame: FRAME });
     let t = &d.totals;
     assert_eq!((t.capped, t.unprobed_vanilla, t.paired, t.unequal), (3, 1, 1, 0), "A.Cold seq 2 = 2");
     assert!(d.first.is_empty());
@@ -123,7 +124,7 @@ fn capped_and_unprobed_fns_drop_out() {
 fn unseen_entity_records_stay_unpaired_under_their_own_kind() {
     let hit = |t, seq| rec(t, seq, "BaseCombatEntity.SetJustAttacked", Some(777), None, json!({}));
     let unseen: HashSet<u64> = [777].into();
-    let d = diff(&[hit(100.6, 0)], &[], &slots(), &ids, &Scope { instrumented: None, unseen: Some(&unseen) });
+    let d = diff(&[hit(100.6, 0)], &[], &slots(), &ids, &Scope { instrumented: None, unseen: Some(&unseen), frame: FRAME });
     assert_eq!((d.totals.unseen_vanilla, d.totals.unpaired_vanilla), (1, 1));
     assert_eq!(d.first[&1].kind, UNSEEN);
 }
@@ -133,6 +134,20 @@ fn an_entity_valued_field_compares_through_the_remap() {
     assert!(same(&json!([500, "0x0"]), &json!([9, "0x0"]), &|v| ids(0, v)));
     assert!(!same(&json!(501), &json!(9), &|v| ids(0, v)));
     assert!(!same(&json!("0x3f800000"), &json!("0x3f800001"), &|v| ids(0, v)));
+}
+
+#[test]
+fn a_frame_batch_cut_at_another_boundary_takes_vanillas_cut() {
+    let yaw = |t, seq, ent, y: &str| rec(t, seq, "BallistaGun.ClampYaw", Some(ent), None, json!({ "parentYaw": y }));
+    // Vanilla cuts x | y z w, ours x y z | w: two calls of the boundary's frame a window early.
+    let van = vec![yaw(100.3, 0, 500, "0x1"), yaw(100.505, 1, 500, "0x2"), yaw(100.506, 2, 500, "0x3"), yaw(100.7, 3, 500, "0x4")];
+    let run = |y: f64, z: &str| vec![yaw(1000.3, 0, 9, "0x1"), yaw(y, 1, 9, "0x2"), yaw(1000.399, 2, 9, z), yaw(1000.6, 3, 9, "0x4")];
+    let d = diff(&van, &run(1000.398, "0x3"), &slots(), &ids, &ALL);
+    assert_eq!((d.totals.paired, d.totals.unequal), (4, 0));
+    // A real difference in the run keeps ours' cut.
+    assert!(diff(&van, &run(1000.398, "0x5"), &slots(), &ids, &ALL).totals.unequal > 0);
+    // So does a call more than a frame plus the stamp offset from vanilla's on the window clock.
+    assert!(diff(&van, &run(1000.3, "0x3"), &slots(), &ids, &ALL).totals.unequal > 0);
 }
 
 #[test]

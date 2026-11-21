@@ -21,8 +21,10 @@ pub enum Kind {
 struct ConVar {
     value: String,
     kind: Kind,
-    /// `ServerAdmin` without `RconOnly`: what a connection with an auth level may run.
+    /// `ServerAdmin`: what an admin source may run.
     admin: bool,
+    /// `RconOnly`: refused to a connection or a command block (`Arg.HasPermission`).
+    rcon_only: bool,
     /// The C# field, `Class.field` (`ConVar.Server.x` for the ConVar classes).
     source: String,
 }
@@ -58,9 +60,9 @@ impl ConsoleVars {
                         "Boolean" => Kind::Bool,
                         _ => Kind::Text,
                     };
-                    let admin = has(&r, "ServerAdmin") && !has(&r, "RconOnly");
+                    let (admin, rcon_only) = (has(&r, "ServerAdmin"), has(&r, "RconOnly"));
                     let source = r.source.clone().unwrap_or_default();
-                    let v = ConVar { value: r.current.clone().unwrap_or_default(), kind, admin, source };
+                    let v = ConVar { value: r.current.clone().unwrap_or_default(), kind, admin, rcon_only, source };
                     (r.full_name.to_lowercase(), v)
                 })
                 .collect(),
@@ -84,19 +86,34 @@ impl ConsoleVars {
     }
 }
 
-/// port: ConsoleSystem.Internal — a variable's run from a client: `None` when `name` is no
-/// variable this connection may run (`Arg.HasPermission`: every variable is `ServerAdmin`), else
-/// the reply `name: "value"` after a set (`Command.Set(GetString(0))`). The decompile's
-/// "changed from" branch compares the value read after the call with itself, so it never fires.
+/// port: ConsoleSystem.Internal — a variable's run: `None` when `name` is no variable this
+/// source may run (`Arg.HasPermission`: `ServerAdmin` for an admin source, `RconOnly` not from a
+/// connection or a command block: `rcon_restricted`), else the reply `name: "value"` after a set
+/// (`Command.Set(GetString(0))`). The decompile's "changed from" branch compares the value read
+/// after the call with itself, so it never fires.
 #[crate::probe::hit]
-pub fn run(world: &mut World, name: &str, args: &str, admin: bool) -> Option<String> {
+pub fn run(world: &mut World, name: &str, args: &str, admin: bool, rcon_restricted: bool) -> Option<String> {
     let var = world.get_resource::<ConsoleVars>()?.0.get(name)?.clone();
-    if !(var.admin && admin) {
+    if !(var.admin && admin) || (var.rcon_only && rcon_restricted) {
         return None;
     }
     let args = crate::console_args::Args::parse(args);
-    let value = get_or_set(world, name, args.0.first().map(String::as_str))?;
+    let value = shown(world, name, args.0.first().map(String::as_str))?;
     Some(format!("{name}: {}", quote_safe(&value)))
+}
+
+/// [`get_or_set`] as `GetOveride` prints it (what a reply or a plugin's `ConVar.String` sees).
+pub fn shown(world: &mut World, name: &str, set: Option<&str>) -> Option<String> {
+    let kind = world.get_resource::<ConsoleVars>()?.0.get(name)?.kind;
+    get_or_set(world, name, set).map(|v| display(kind, &v))
+}
+
+/// A stored value's `ToString()`: a float as Mono's G7 (`cs_format`), the rest as stored.
+pub fn display(kind: Kind, value: &str) -> String {
+    match (kind, value.parse::<f32>()) {
+        (Kind::Float, Ok(f)) => rsf_vectors::cs_format::single(f),
+        _ => value.to_owned(),
+    }
 }
 
 /// A variable's value after `Command.Set(set)` when given (parsed as its type, applied live);
@@ -110,21 +127,12 @@ pub fn get_or_set(world: &mut World, name: &str, set: Option<&str>) -> Option<St
     Some(v)
 }
 
-/// The generated `SetOveride` then `GetOveride`: the string parsed as the field's type and
-/// printed back (`int`/`float`/`bool.ToString()`).
+/// The generated `SetOveride`: the string parsed as the field's type, kept exact (a float's
+/// `GetOveride` text is [`display`]).
 pub fn parse(kind: Kind, raw: &str) -> String {
-    use crate::console_args::{to_decimal, to_float};
+    use crate::console_args::{to_float, to_int};
     match kind {
-        Kind::Int => {
-            let d = to_decimal(raw).unwrap_or(0.0);
-            if d <= f64::from(i32::MIN) {
-                i32::MIN.to_string()
-            } else if d >= f64::from(i32::MAX) {
-                i32::MAX.to_string()
-            } else {
-                (d.trunc() as i32).to_string()
-            }
-        }
+        Kind::Int => to_int(raw).to_string(),
         Kind::Float => to_float(raw).to_string(),
         Kind::Bool => if to_bool(raw) { "True" } else { "False" }.to_owned(),
         Kind::Text => raw.to_owned(),
@@ -167,6 +175,7 @@ fn apply(world: &mut World, name: &str, value: &str) {
         || crate::spawn_group::puzzle_tick::Convars::set(world, name, value)
         || crate::loot::hackable::set_convar(world, name, value)
         || crate::populate::plugin::set_population_convar(world, name, value)
+        || crate::io::treatment_cmd::set_convar(world, name, value)
     {
         return;
     }

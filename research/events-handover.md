@@ -2,6 +2,20 @@
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
+## Start here (next agent)
+
+1. **Vector bench: saved boot entities rejected** ("net id N is a bench entity"). Baseline: 11 skips
+   in the full vectors run at fix-events6 (3 TrainSignal.ServerInit, the rest cargo-crane
+   BaseEntity.ShouldInheritNetworkGroup and ElevatorStatic). Cause: probes rooted on
+   `BaseEntity.saveList` record the map's boot entities, which the bench (Sim::new on map
+   1000/12345) already places. Plan: in `vector/scope.rs build_nodes`, match a pre node to the bench
+   entity by net id + prefab and reuse it (overwrite its state from the record), rejecting only a
+   prefab mismatch. Don't drop the saveList root (it hides real pre state). Count the skips before and
+   after, then recapture train-signal (`data/vector-probes/server/train-signal.toml`).
+2. Then the timer families: hunt (StartEvent, Cooldown, DoNetworkUpdate), PuzzleRespawn,
+   excavator leftovers (ChargeThink, StopTransmitting); then turret RC, the dump-249 tower ulps, and
+   the ch47-reinforce recapture. One family per branch, det A/B each (method: § fix-events5/7).
+
 Docs:
 - docs/server/EVENTS.md: cargo ship (+ scientists), CH47.
 - docs/server/BRADLEY.md.
@@ -569,14 +583,99 @@ Docs:
       (tools/tap/src/ProbeStruct.cs; args only, state values unchanged). Ours decodes
       `WipeStep`. deepsea-cycle is recaptured to frame 4800, past the steps: 11/11
       DeepSeaManager pass.
+- fix-events3:
+  - **Prefab `globalBroadcast`** (serialized prefab data, 105 prefabs: deep sea cities/islands/ghost
+    ships = DeepSea, ch47/heli/satellite = MainIsland, markers, hackable crates, mortars, supply drops
+    = global). ComponentDump writes `globalBroadcast` = `globalNetworkBehavior`. It reads the
+    PreProcessed prefab, so trees/bushes (`tree.global_broadcast` off) are not in the set. That matches
+    deploy1's bundle scan minus trees/bushes exactly, and its tap check is 19357/19359 (2 misses =
+    players in limbo).
+    - `PrefabInfo.global_broadcast`. The `Networkable` insert hook adds `GlobalBroadcast`.
+      `spawn::create_prefab_with`'s first group is the prefab's global group, not its cell.
+    - hackcrate-loot #98 (the crate's late first send) is gone: 43→41 differ. vehicles3-deepsea
+      state≠ 344→342.
+  - `couldSaveOriginally`: `SaveList.original` (not a component: query order), set after
+    load_record. A Field for it; DeepSeaFloatingCity.ServerInit has a custom invoker
+    (`deep_sea_load::city_server_init_vector`).
+  - ServerInit still skips: room-occlusion statics (`RoomOcclusionManager.PortalStateVersion`,
+    `PowergridManager.hasCachedPowerPlantPosition`; same in metal-detector, train-signal).
+  - WipeCoordination at the close (resets an existing `Coordination` only; no new resource).
+    deepsea-cycle recaptured to frame 7600 (past the close's kills): 1/1.
+  - Vending: the NPC model's `bypassDynamicPricing` is also on inside the deep sea.
+  - position_tick_vector Fields (ticksSinceStopped, globalBroadcast, transform.hasChanged) read
+    for any networkable.
   - Next deep sea TODOs:
-    - the close's shore data, WipeCoordination and fog
-    - island and city map markers
-    - the vending IsInsideDeepSea bypass
-    - Physics.SetBounds
-    - boats' RegisterRHIBs/LoadMode
+    - island and city map markers (deep_sea_spawners.rs)
+    - boats' RegisterRHIBs/LoadMode (BoatAI AILoadMode, needs a capture)
     - the entrance portal's DoServerDestroy clear
-    - `couldSaveOriginally`
+    - fog, foodTollPaid and Physics.SetBounds: no state in ours
+- fix-events4 (base fix-events3 90bfb7b1):
+  - Map markers (`deep_sea_markers.rs`): DeepSeaIsland.ServerInit (new) and the city's spawn
+    their MapMarker; an island's `_islandType` sync var from its Variant (PackedSyncVar ~33 ms,
+    vanilla ~28). children.json marker defs under the roots are skipped (they doubled them).
+    Vanilla tap ckpt-hunt-r2: 7 markers, group 0, as ours.
+  - BoatAI LoadMode (`spawn_group/boat_ai/load.rs`): GroupId/BoatID/LoadModeSync sync vars
+    (16 bytes) set as vanilla's weaver setters; BoatAI.PostServerLoad after DeepSeaManager's:
+    LoadAi sets up again, KillAi / KillBoat kill. Probe Fields: `load_fields.rs`.
+  - RHIB.AdminKillNoLoot(killMountedNPCs) (`vehicle/loot.rs`): KillBoat (false) and the oil rig
+    OnPuzzleReset (true; was a plain Kill that dropped the storage's loot). Vectors: deepsea-load
+    (false), new scenario oilrig-boat-reset (true, the rig's second reset).
+  - `replay sav near` prints `sync=<hex>`.
+  - Open:
+    - the islands' type order is shifted by one placement (content order, pre-existing).
+    - ServerInit vectors skip on the room-occlusion / powergrid statics: vanilla never calls
+      RoomOcclusionManager.Initialize; PortalStateVersion counts Door Open flips (Door.cs:1635).
+      Porting it needs a new resource (query order).
+    - life-seconds-s2 #106: own-team `client_receiveteaminfo` missing after
+      doimmediatedemolish (teams owner).
+    - Next: events/ and spawn_group/ `Event(...)` timers onto invoke_lockstep (det A/B per family).
+- fix-events5 (base fix-events4 3b4211e6; supply family on invoke_lockstep):
+  - `events/lockstep.rs`: Timer → vanilla method/repeat. On the handler: SupplyDrop.MakeLootable,
+    SupplyDrop.CheckNightLight (repeating), SupplySignal.FinishUp, SmokeGrenade.FinishUp, and the new
+    SmokeGrenade.CheckForWater (InvokeRepeating 1,1; wet = water_factor >= 0.5). Repeats self-re-arm only
+    off-handler.
+  - Det A/B, scenario supply-timers (vanilla out/ev1/cap-supply-timers): all 9 invoke adds match on
+    method and due, in order. Vectors `server/supply-timers`: 9 pass, 2 skip (ServerInit on the
+    PowergridManager static).
+  - Fix: Explosive.ServerInit kept no flags for a loaded explosive (a lit grenade lost On/Open); EntityFlags
+    now seeded from base flags. Prefab constants are held Fields (`explosive/vector_fields.rs`).
+  - Open:
+    - Net-id gap with own pins (vanilla out/ev1/vsup2, ours out/ev1/sup4, pins out/ev1/pins-vsup2.json):
+      2 at boot, 47 at f32. At f32 vanilla has 11 tunnel dwellers and 7 scarecrow_dungeon, ours 8 and 5. Tunnel
+      station group 85, DwellingSpawner 57 and minetunnels 96-104 log "wanted" and then never sample. The navmesh
+      is ruled out (out/ev1/sup5). Routed to npc55.
+    - vehicles47: ours places the tunnel workcarts at boot, vanilla at about 64 s (rf-veh16 train-kill f16).
+    - Next: the power-grid / room-occlusion statics, then heli, hunt, PuzzleRespawn/excavator timers.
+- fix-events4 follow-up (8378dad7): BoatAI KillBoat links the boat's saved subtree first
+  (`children::link_restored_under`; the kill ran before `link_restored`, leaving orphans). statediff
+  `roundtrip.rs loaded()` models BoatAI.PostServerLoad's kills.
+- fix-events6 (stacked on fix-events5):
+  - PowergridManager.GetPowerPlantPosition cached in `IoState.power_plant` (not a new resource type:
+    query order), filled at every grid entity's ServerInit (load too); statics settable. io13 owns io/.
+  - ServerInit vector entries for the bench's mid-ServerInit saves; the live paths already do these
+    (lifecycle::server_init): SmokeGrenade (lastBounceTime = Body::new's now), DeepSeaIsland
+    (couldSaveOriginally), ElectricOven (InitializeHealth(startHealth)).
+  - Fields: HeldEntity.canBeUsedWithShield (truth base_fields), AnimatedBuildingBlock.Open static.
+  - Open:
+    - transform.hasChanged not ported (always false): 5 ServerInit vectors known (supply-timers,
+      deepsea-cycle known.txt). Server readers: BaseEntity.NetworkPositionTick (BaseEntity.cs:3116),
+      WaterVolume.UpdateCachedTransform (WaterVolume.cs:212), MagnetSnap.FixedUpdate (MagnetSnap.cs:18).
+      Owner: npc55 (entity/).
+    - Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled static unregistered (BroadcastEntityMessage
+      skip): npc55.
+    - DeepSeaIsland.ServerInit #58 reads couldSaveOriginally false in some full-run orders (known).
+    - TrainSignal: see § Start here.
+- fix-events7 (heli timers on invoke_lockstep, stacked on fix-events6):
+  - PatrolHelicopterAI.DestroyMe (Retire 240 s, Awake at lifetime 0 1 s) and
+    PatrolHelicopter.ClearFlares (DoFlare, flareDuration) on the handler (`events/lockstep.rs`).
+  - Lifetime 0: vanilla's Awake returns after DestroyMe, but Update still runs with spawnTime 0, so
+    the heli retires on its first tick past 180 s realtime (a second DestroyMe 240). Ours now keeps
+    the AI (no wind invoke, no initial destination) with spawn_time 0.
+  - Det A/B, scenario heli-timers (vanilla out/ev1/vheli1, pins out/ev1/pins-vheli1.json, ours
+    out/ev1/heli2): see the push note for the row match. Ids differ by the boot gap (npc55).
+  - Method: vanilla `determinism-run.sh` with RSF_DET_INVOKEREG=1 (+ RANDLOG/SPAWNS/RAND_SITES as
+    the fix-events5 run), `replay bootpins`, ours `rsf-server +rsf.detfill +rsf.pins +rsf.scenario`
+    under `RUST_LOG=rsf_server::invoke=trace`; compare vanilla 'A' dues with ours' "invoke add … due".
 
 ## World checks
 
@@ -605,6 +704,9 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
 
 ## Install at merge
 
+- fix-events3: out/truth-stage/events1/components.json → out/truth/26139947/components.json
+  (installed file plus `globalBroadcast` on 105 prefabs, nothing else changed; RSF_TRUTH_ONLY=components
+  on 26139947-events1). Without it nothing spawns global (as before).
 - fix-events1: none (cranes.json installed at batch 80).
 
 - fix-events43: none of its own (fix-events42's and fix-events41's below still apply).

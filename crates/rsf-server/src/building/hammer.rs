@@ -78,7 +78,7 @@ pub fn do_upgrade_to_grade(
     }
     let since = seconds_since_attacked(world, block);
     if since < 30.0 {
-        let left = format!("{:.0}", 30.0 - since);
+        let left = rsf_vectors::cs_format::fixed_single(30.0 - since, 0);
         show_toast(
             world,
             player,

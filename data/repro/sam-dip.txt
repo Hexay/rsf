@@ -1,0 +1,16 @@
+# botfarm repro script (docs/net/REPRO.md), `up` (bigmap): a static SAM in a dip at (530, -480)
+# and a minicopter on ground 16 m above it at (530, -450) (line of sight: rsf-map terrain). The
+# bot fuels the heli, mounts it idle (asleep: not an IsValidSAMTarget), then holds FORWARD: the
+# engine starts and MovementUpdate's hover force wakes the body, so TargetScan locks and fires.
+# Ours: the pinned body's wake (`vehicle::engine::pinned_wake`), the SAM's first due from clock `sam`.
+# god: a parked heli can be awake (PhysX contact on the slope), and the volley's splash kills the bot
+god
+teleport 528.0 -452.0
+wait 2000
+spawn sam_static 0 530.0 -480.0
+spawn minicopter.entity 0 530.0 -450.0
+wait 3000
+fuel minicopter.entity -946369541 100
+drive minicopter.entity 8000 0
+drive minicopter.entity 15000 2
+wait 4000

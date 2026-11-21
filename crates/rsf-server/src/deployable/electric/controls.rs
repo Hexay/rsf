@@ -1,10 +1,9 @@
 //! Switch-like IO entities and their configuration RPCs: branches, timers, counters, buttons,
 //! seismic sensors, conveyors, smart switches, sound lights.
 
-use crate::base::flags::{RESERVED9, RESERVED10};
 use bevy_ecs::prelude::*;
 
-use super::{Timer, can_build, set_switch, timer};
+use super::{can_build, set_switch};
 use crate::base::flags::{ON, RESERVED3};
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
@@ -15,7 +14,7 @@ use crate::entity::rpc_server::RpcError;
 pub fn smart_toggle(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if can_build(world, rpc.player) {
         let on = !ctx::has(world, rpc.target, ON);
-        set_switch(world, rpc.target, on, &[]);
+        set_switch(world, rpc.target, on);
     }
     Ok(())
 }
@@ -107,8 +106,7 @@ pub fn counter_toggle_display(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
     Ok(())
 }
 
-/// port: PressButton.RPC_Press → Press — `On` + `Reserved3` (emitting), an immediate update,
-/// `UnpowerTime` after `pressPowerTime` and `Unpress` after `pressDuration`.
+/// port: PressButton.RPC_Press → Press (`rsf_io::monument::press_press`; every button has a node).
 #[crate::probe::hit]
 pub fn rpc_press(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
@@ -117,42 +115,8 @@ pub fn rpc_press(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     }
     if let Some(id) = crate::io::node_id(world, e) {
         crate::io::with_io(world, |io| rsf_io::monument::press_press(io, id));
-        return Ok(());
     }
-    if ctx::has(world, e, ON) {
-        return Ok(());
-    }
-    ctx::set_local(world, e, ON, true);
-    ctx::set_local(world, e, RESERVED3, true);
-    ctx::invoke(world, e, timer(Timer::ButtonUnpowerTime), 0.5);
-    ctx::update_now(world, e);
-    let duration = press_duration(world, e);
-    ctx::invoke(world, e, timer(Timer::ButtonUnpress), duration);
     Ok(())
-}
-
-/// `PressButton.pressDuration` of the prefab (entities.json).
-fn press_duration(world: &World, e: Entity) -> f32 {
-    let path = ctx::prefab(world, e).map_or("", |p| p.path.as_str()).to_ascii_lowercase();
-    if path.ends_with("deployable/playerioents/button/button.prefab") {
-        1.0
-    } else if path.ends_with("pressbutton_invisible.prefab") {
-        3.0
-    } else {
-        5.0
-    }
-}
-
-/// port: PressButton.UnpowerTime
-#[crate::probe::hit]
-pub fn button_unpower_time(world: &mut World, e: Entity) {
-    ctx::set(world, e, RESERVED3, false);
-}
-
-/// port: PressButton.Unpress
-#[crate::probe::hit]
-pub fn button_unpress(world: &mut World, e: Entity) {
-    ctx::set(world, e, ON, false);
 }
 
 /// port: SeismicSensor.RPC_SetRange → SetRange (clamped 1..30)
@@ -174,7 +138,7 @@ pub fn set_range(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 #[crate::probe::hit]
 pub fn conveyor_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let on = !ctx::has(world, rpc.target, ON);
-    set_switch(world, rpc.target, on, &[RESERVED9, RESERVED10]);
+    set_switch(world, rpc.target, on);
     Ok(())
 }
 

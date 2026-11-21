@@ -25,6 +25,10 @@ inventory::submit! {
     super::Field { path: "repeatDelay", read: |w, e| repeat_delay(w, e).map(V::F32), set: None }
 }
 
+inventory::submit! {
+    super::Field { path: "canBeUsedWithShield", read: |w, e| fields(w, e)?.base.held_shield.map(V::Bool), set: None }
+}
+
 macro_rules! projectile_consts {
     ($($path:literal => |$f:ident| $val:expr;)*) => {$(
         inventory::submit! {

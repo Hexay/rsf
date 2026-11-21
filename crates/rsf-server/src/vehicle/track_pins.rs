@@ -55,15 +55,45 @@ pub fn pinned_speed(world: &World, e: Entity) -> Option<f32> {
 #[derive(Component, Debug, Clone, Default)]
 pub struct StationaryPins(pub(super) VecDeque<(f64, bool)>, bool, Option<f64>);
 
-/// A replayed body's `rigidBody.IsSleeping()`: its pinned sleep, else (a single pin, no component)
-/// `Reserved7` while riderless (`Reserved7` = sleep && !AnyMounted). None: unpinned, or a rider
-/// hides it.
-pub fn body_sleeping(world: &World, e: Entity) -> Option<bool> {
-    if let Some(p) = world.get::<StationaryPins>(e) {
-        return Some(p.1);
+/// Vanilla's `rigidBody.IsSleeping()` at ours' now from the tap's `veh_sleep` rows
+/// (tools/tap VehicleSleepTap.cs: each VehicleFixedUpdate flip, mounted or not, and every vehicle
+/// at a mark): at a SAM scan, the scan's own read (`state:"scan"`); else the latest flip by now;
+/// before it, a mark or scan row's value or a flip's opposite. A window
+/// with rows but none for `e`: spawned in it and never asleep (`prevSleeping` starts false).
+/// None: no rows at all (an older tap).
+pub fn tapped_sleeping(world: &World, e: Entity) -> Option<bool> {
+    let rows = &world.get_resource::<crate::gather::pins::SpawnPins>()?.clocks.veh_sleep;
+    if rows.is_empty() {
+        return None;
     }
-    world.get::<super::track::Track>(e)?;
-    (!any_mounted(world, e)).then(|| flags::has(world, e, RESERVED7))
+    let id = world.get::<crate::entity::Networkable>(e)?.id.0;
+    let Some(q) = rows.get(&id.to_string()) else { return Some(false) };
+    let now = crate::determinism::start::time(world);
+    let off = |t: &crate::clocks::pins::Tick| t.tt.map(|b| (f32::from_bits(b) - now).abs());
+    let scan = q.iter().filter(|t| t.state.as_deref() == Some("scan")).filter_map(|t| Some((off(t)?, t.on))).filter(|(d, _)| *d <= SCAN_MATCH);
+    if let Some((_, on)) = scan.min_by(|a, b| a.0.total_cmp(&b.0)) {
+        return on;
+    }
+    if let Some(last) = q.iter().rev().find(|t| t.state.as_deref() != Some("scan") && t.tt.is_some_and(|b| f32::from_bits(b) <= now)) {
+        return last.on;
+    }
+    let first = q.front()?;
+    first.on.map(|on| if first.state.is_some() { on } else { !on })
+}
+
+/// A scan row this close to ours' scan is that scan's read: ours' frame grid lands within a
+/// frame of vanilla's on the same due.
+const SCAN_MATCH: f32 = 0.02;
+
+/// A replayed body's `rigidBody.IsSleeping()` from `Reserved7` (= sleep && !AnyMounted; the
+/// pinned flips, else the single pin's flag): set is asleep, clear is awake while riderless. None:
+/// unpinned, or clear under a rider (the rider hides it: `engine::pinned_wake`'s model decides).
+pub fn body_sleeping(world: &World, e: Entity) -> Option<bool> {
+    let stationary = match world.get::<StationaryPins>(e) {
+        Some(p) => p.1,
+        None => world.get::<super::track::Track>(e).map(|_| flags::has(world, e, RESERVED7))?,
+    };
+    (stationary || !any_mounted(world, e)).then_some(stationary)
 }
 
 /// Vanilla's last pose send to its `Reserved7` sleep snapshot (drive repro r7: 0.040–0.044 s, 8 flips).

@@ -1155,3 +1155,99 @@ Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33
     moves stop at 17.937 while 22664 stays mounted until 21.66 (gf30/bursts.py RUNDIR CONNSTART).
   - Lead: ours' group chain for 22664 runs ~0.14 s early (5.454/22.939/28.065 vs vanilla
     5.593/23.082/28.211; first schedule 0.452 vs vanilla's move at 0.578).
+
+# fix-gatherfarm35 (2026-11-20): frame grid by default on frame-record captures
+
+- Both gf34 leads resolved. 22664's sends match vanilla change for change; the run ends six
+  `NetworkPositionTick` sends after the mortar stops: 22 ms on ours' 4.17 ms free frames, 37 ms
+  on vanilla's, which decides the 17.93 invoke's reschedule (gf30/posruns.py, runend.py). The
+  0.14 s is a uniform conn-relative shift (inbound ticks too): the join handshake, not a server offset.
+- `DetermConvars::frame_grid` is `Option<bool>`, unset = grid (only windows with frame records
+  get one); `+rsf.framegrid 0` / `RSF_REGRESS_FREE_CLOCK=1` = free clock for A/B. The entry flag
+  `frame_grid` is gone.
+- A/B on 10 frame-record entries (free → grid, differ): attacked-fireball 54→31 (state 191→118),
+  deaths-npchits 51→32, weaponmod 28→26, proj-water 23→21, estvel 35→34, sja3 47→46, ai12 10→9,
+  build2 38, ids3 42; worse inv5-beartrap 40→43 (conn …6855 CLIENT_BatteringRamUpdate
+  extra/missing at 30.04/32.75/33.79, periodic vehicle send re-pairs). Probes worse on Ballista:
+  weaponmod 82→384, build2 296→545 (ClampYaw/RotateBallista pairing; tick pins run on the pins'
+  clock between the rider's inputs, and the grid batches a frame's inputs). Run dirs out/gf35/.
+
+# fix-gatherfarm36 (2026-11-20): ballista tick pins on frame steps
+
+- The grid's batching is vanilla's (a frame's packets, then the tick). `tick_pins::due_now`: on
+  the stepping grid a pinned tick/send is due anywhere in the stepped frame (`grid::frame_end`),
+  else at or before the pins' clock as before.
+- gf35 → gf36 probes≠: deaths-woundroll 260 → 0, build2-portal 545 → 140 (free clock 296),
+  inv5-weaponmod 384 → 136 (free 82: ClampYaw parentYaw, TryRotate), deaths-npchits 1683 → 1515;
+  ballista-r2/r5/r10, frames-siege-r2, siege-wire-s1, siege-anchor unchanged. Sends on frames
+  had no measured effect on these 10 (kept: same mechanism).
+
+# fix-gatherfarm37 (2026-11-21): probe re-split; grid opt-in per entry again
+
+- `tools/replay/src/probe_resplit.rs`: a balanced run of ownerless (user null) calls takes
+  vanilla's window cut when every pair is equal and window-relative stamps agree within the
+  longest recorded frame + 0.03 s (measured ≤ 0.025 s: gf30/stampoff.py). weaponmod probes 82→0,
+  build2 296→29. npchits' 1515 are not attribution.
+- Full 185 grid vs free on one binary (out/gf35/full37.txt, free37.txt, free37b.txt; gf30/gridcmp.py):
+  all 42 grid fails pass free. Grid default reverted: `frame_grid = true` on the 40 better/equal
+  (list in commit 7562e27b); ai11-critters out (free better). npchits/woundroll better on numbers
+  but cause back on the grid: left out.
+- Grid causes to fix before the default flips (gf30/divset.py A B = diverging actions only in one):
+  - corpse-gather-s1 = hurt2-helikill-s1 (hunt-11/s1, 44→69): scrap heli 24872's kill of player
+    22877 (free 47.38, type 12) never lands. RSF_WATCH: grid spawns the heli at vt 52.716 and its
+    first recorded pose (y 4.0923, above spawn 4.0) lands at 52.767, so `Track::velocity().y > 0`
+    and the triggers stay off; free spawns it already on that pose (52.698). No `hurt_enters` probe
+    in the window. Next: the pose pin's clock vs the grid's spawn frame.
+  - deaths4-corpseorder-s8 22→34, rotport-canrotate-s36 49→63, inv4-partialname 25→30: replies
+    one action over (deaths, chat.add/note.inv, clan rpcs); each needs send time vs boundary.
+  - ai roam/events27/loot-countdown/clocks4/siege etc.: state +1..+12, statediff per entry.
+
+# fix-gatherfarm38 (2026-11-21): hurt pins on the physics step's fixed time (batch 194)
+
+- A catch-up frame (dt 51 ms) runs a FixedUpdate due up to a frame earlier. Vanilla stamps the
+  trigger enters at that step, and `PhysicsStep::at` / `hurt::step_clock` now match them there.
+  The helikill grid residue was 69 → 44 differ (= free). Details are in f481de17.
+
+# fix-gatherfarm39 (2026-11-21): a bot's leave on its DisconnectReason's frame
+
+- Repro: `data/repro/leave-credit.txt` + `data/probes-leave.toml`. The run is
+  out/botfarm/repro-gf39/r1 (BOTFARM_REPRO_RUN=repro-gf39, install 26139947-gf2, port 29900; down).
+  ServerMgr.Update runs Net.sv.Cycle and then BasePlayer.ServerCycle. So the frame that reads the
+  DisconnectReason drops the leaver before LifeStoryUpdate, and it is credited up to the frame before.
+- The tap's inbound `tt`, or a frame derived from ClockTap records, gives that frame. The leave now
+  goes to `grid::at_time(tt)`. The old floor(stamp + LATENCY) snap is kept only for leaves without
+  a client DisconnectReason.
+- Grid trial on all (out/gf35/grid39.txt) vs the same code without the port (grid39base.txt):
+  22 better (state −52), 0 worse. The 11 entries that went FAIL → PASS are opted in (bbc72912).
+- Gotchas:
+  - out/gf35/grid38.txt is not a same-code baseline: its probe deltas (hundreds) come from code drift.
+  - The `regress run` child's stderr is dropped, so debug output must go to a file.
+- Left on corpse-gather/helikill (grid): 22912 secondsAlive and secondsSleeping −3.906 ms, a frame
+  missing while asleep (join/wake, not the leave); 22694 alive −3.904 ms, same class. Next: compare
+  ours' first credited frame after the respawn/wake with vanilla's.
+
+# Open (gf40, not started): pinned events vs packets on the grid (deaths4-corpseorder-s8)
+
+- Grid 34 differ vs free 22. Conn …907583 #12/#13 straddle on the death destroys of user …001 (conn …266000).
+- Vanilla's sequence (frameCount from the tap's inbound `f`):
+  - teleportpos with garbage args (`global.teleportpos  \xff\xfe\xc0`, parses to (0,0,0) on both sides;
+    io13's Arg port has it as a test case) runs at frame 126718. Recover runs at 126762.
+  - ValidateAgainstTerrain (frameCount % 64 == netid 32688 % 64 = 48) ran at 126704 (false) and at 126768,
+    which killed it (inside terrain).
+- Ours, from a kill-time debug: killed by the pinned check of frame 126704 (pins 21.72843), with the
+  player already at (0,0,0). So the teleport packet lands ≥ 14 frames (55 ms) early against the pinned
+  terrain checks. Packet-to-packet timing across conns equals vanilla's to the ms.
+- Mechanism: packets ride `frame_t` (Time.time + warp anchor). `terrain_checks` ride warped wall stamps of
+  the probes (`clocks::terrain_check_due`, window (clock − delta, clock]).
+- Per-check offset (scratchpad gf30/pinoff.py ENTRY PINS):
+  - Pins time minus the check frame's Time.time on the pins clock, along the window: −2.029..−2.040 s,
+    i.e. constant ±6 ms, no drift.
+  - The matching is weak: only 34 of 940 pins paired, pairing by a first-row shift. The constant part
+    is the script's shift guess. Re-measure with an exact pairing (probe row → its pin) before trusting
+    the 6 ms spread. A 55 ms gap does not show up there, so check the window open/anchor
+    (`populate::pinned::clock` origin vs the grid's `open`) for this multi-session window.
+- Proposed fix (main's call): on the grid, key pinned events by vanilla frame → grid step (the mapping
+  `frame_t` and `grid::at_time` use) instead of warped wall stamps. Terrain checks carry their frame:
+  frameCount % 64 phase, or tt of a record in that frame. Then re-run the grid trial on all 185 against master.
+
+

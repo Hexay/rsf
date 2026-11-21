@@ -416,8 +416,10 @@ with `save_rt`; the rest keep the free clock), the sim steps only on vanilla's f
   the frame that dropped them: `multi_drive` snaps them back to it);
 - a joining member's handshake replies (ours' client, not vanilla's) step on arrival, else each
   round trip waits a frame (0.125 s at the save hitch); a split frame takes `now − prev` as dt;
-- the end save keeps its exact step: saved timers run on the world clock, which runs ahead of
-  the packets' clock by ours' late window opening (loot-countdown: 72 ms).
+- the end save keeps its exact step, on vanilla's save frame + `frame_lag` (§ Clocks, end gap).
+Why it is the goal: the free clock's frames are packet-driven, so frame-count rules land on ours'
+4.17 ms frames, not vanilla's (deaths-npchits-s14: `NetworkPositionTick`'s six-send tail after a
+mortar stops, 22 ms vs vanilla's 37 ms, decides a group invoke's reschedule; grid 51 → 32 differ).
 Without the opt-in the recorded frames still hold the hurt triggers' 1 Hz ticks
 (`vehicle::hurt::ticks`) off a free step strictly between two vanilla frames at most one free
 step apart (`grid::between_frames`): vanilla ran that invoke in the later frame, after its
@@ -429,8 +431,10 @@ would move a whole hitch late (frames-siege-r2's respawn update: 37 ms).
 Each frame's `realtimeSinceStartup` and the subscription passes' reads are recorded too, not
 pinned yet (TAP.md § clocks, `frames` `rt`/`drts` and `subs`).
 Regress: `frame_grid = true` under `[replay]`, or `RSF_REGRESS_FRAME_GRID=1` for a trial on all.
-Status (fix-ai10, research/ai-handover.md § fix-ai10): trial on all moves 54 entries (10 better,
-23 worse, 21 mixed; differ 7719 → 7812, state 35548 → 35777).
+Status (gf39, 185 entries, 83 with frame records): 51 better or equal, so opted in; 32 grid
+fails (all pass free), by cause in research/gatherfarm-handover.md § fix-gatherfarm37, § fix-gatherfarm39.
+A bot's leave lands on the frame that read its DisconnectReason (`group::Member::leave_frame`).
+Default once the worse causes are fixed.
 
 ## Regression set (`task regress`, `regress/`)
 

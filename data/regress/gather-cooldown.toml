@@ -7,6 +7,7 @@ to_mark = "end-1"
 map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "baec1fca27fbceac74b4fc636c6622369f3c064ba58f046cd7d802c00c302485"
@@ -24,7 +25,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 42
+max_state_diffs = 39
 absent = [
     "rpc playerattack extra effect birdemission @ douglas_fir_d: -",
     "rpc playerattack missing effect generic1 @ sulfur-ore: AntiHack CooldownHack: T-#.#s (pickaxe.entity)",

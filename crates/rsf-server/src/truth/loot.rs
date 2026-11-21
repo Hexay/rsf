@@ -40,6 +40,8 @@ pub struct LootTable {
     pub slots: Vec<LootSlot>,
     /// `ScarecrowNPC.bonusLootSlots`: a soul-released scarecrow's extra corpse loot.
     pub bonus_slots: Vec<LootSlot>,
+    /// `RespawnableLootFridge.reducedLootSpawnSlots` (its `fullLootSpawnSlots` are `slots`).
+    pub reduced_slots: Vec<LootSlot>,
     pub max_definitions_to_spawn: i32,
     pub scrap_amount: i32,
     pub min_refresh: f32,
@@ -148,7 +150,8 @@ impl LootTables {
             };
             let loot = rec.get("loot").cloned().unwrap_or_default();
             let bonus_slots = slots(&loot, "bonusLootSlots");
-            let slots = slots(&loot, "LootSpawnSlots");
+            let reduced_slots = slots(&loot, "reducedLootSpawnSlots");
+            let slots = [slots(&loot, "LootSpawnSlots"), slots(&loot, "fullLootSpawnSlots")].concat();
             let b = |k: &str, d: bool| rec.get(k).and_then(Value::as_bool).unwrap_or(d);
             out.insert(
                 id,
@@ -159,6 +162,7 @@ impl LootTables {
                         .map(spawn),
                     slots,
                     bonus_slots,
+                    reduced_slots,
                     max_definitions_to_spawn: num(&rec, "maxDefinitionsToSpawn") as i32,
                     scrap_amount: num(&rec, "scrapAmount") as i32,
                     min_refresh: num(&rec, "minSecondsBetweenRefresh"),

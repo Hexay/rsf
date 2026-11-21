@@ -69,7 +69,7 @@ fn reset_timer(world: &mut World, e: Entity, now: f32) {
 /// port: BaseEntity.WaterFactor — `WaterLevel.Factor(WorldSpaceBounds().ToBounds())` over the
 /// ocean at rest (no waves, no water volumes).
 #[crate::probe::hit]
-fn water_factor(world: &World, e: Entity) -> f32 {
+pub(crate) fn water_factor(world: &World, e: Entity) -> f32 {
     let Some(obb) = crate::entity::bounds::world_bounds(world, e) else { return 0.0 };
     let half_y = (obb.right.y * obb.extents.x).abs() + (obb.up.y * obb.extents.y).abs() + (obb.forward.y * obb.extents.z).abs();
     let (min, max) = (obb.position.y - half_y, obb.position.y + half_y);

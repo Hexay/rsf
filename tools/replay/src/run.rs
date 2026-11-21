@@ -64,13 +64,13 @@ pub fn run(sink: &LogSink) -> Result<bool, String> {
         rsf_server::runtime::preload(&cfg);
     }
     let default_names = format!("{DEFAULT_TRUTH}/stringpool.json");
-    let inputs::Inputs { names, mut clocks, mut rand, mut aim, mut recs, mut marks } = inputs::load(&a.capture, a.get("names").unwrap_or(&default_names))?;
+    let inputs::Inputs { names, mut clocks, mut rand, mut aim, mut recs, mut marks, mut spawns } = inputs::load(&a.capture, a.get("names").unwrap_or(&default_names))?;
     let allow_path = a.get("allow").unwrap_or("data/replay-allow.toml");
     let allow = if Path::new(allow_path).exists() { allow::AllowList::load(allow_path)? } else { allow::AllowList::default() };
     let warp = warp::Warp::for_capture(&clocks, a.get("warp") != Some("false"));
     let wall = warp::wall_offsets(&clocks);
     recs.iter_mut().filter_map(|r| r.frame.as_mut()).for_each(|f| f.start = warp.frame_start(f));
-    recs.iter_mut().map(|r| &mut r.t).chain(marks.iter_mut().map(|m| &mut m.t)).chain(rand.iter_mut().map(|r| &mut r.t)).chain(aim.iter_mut().map(|r| &mut r.t)).chain(clocks.iter_mut().map(|r| &mut r.t)).for_each(|t| *t = warp.at(*t));
+    recs.iter_mut().map(|r| &mut r.t).chain(marks.iter_mut().map(|m| &mut m.t)).chain(rand.iter_mut().map(|r| &mut r.t)).chain(aim.iter_mut().map(|r| &mut r.t)).chain(clocks.iter_mut().map(|r| &mut r.t)).chain(spawns.iter_mut().map(|s| &mut s.t)).for_each(|t| *t = warp.at(*t));
     if a.get("frames") != Some("false") {
         frames::derive(&mut recs, &clocks);
     }
@@ -100,7 +100,7 @@ pub fn run(sink: &LogSink) -> Result<bool, String> {
         let pins = a.get("pins") != Some("false");
         let replies = a.get("console").is_some();
         let probes = probes.as_ref();
-        let mut cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes, aim: &aim, clocks, wall: &wall };
+        let mut cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes, aim: &aim, spawns: &spawns, clocks, wall: &wall };
         let save_end = a.get("save-end").map(|p| (Path::new(p), a.get("save-mark")));
         return multi::run(&mut cx, &recs, &marks, &rand, &multi::Selection { which, from, to, until, save_end });
     }
@@ -153,6 +153,7 @@ pub fn run(sink: &LogSink) -> Result<bool, String> {
             injects: &injects,
             rand: &rand,
             aim: &aim,
+            spawns: &spawns,
             fast: a.get("fast").is_some(),
             replies: a.get("console").is_some(),
         };
@@ -161,7 +162,7 @@ pub fn run(sink: &LogSink) -> Result<bool, String> {
         text.push_str(&report::text(&r));
         if let Some(p) = &probes {
             let m = probe_report::Member { conn: plan.session.conn, user: plan.session.userid, report: &r, remap: &remap };
-            probe_json.push(probe_report::compare(p, &out.join("probe.jsonl"), &[m], &Default::default(), &mut text)?.json);
+            probe_json.push(probe_report::compare(p, &out.join("probe.jsonl"), &out.join(format!("life{}-pins.json", life.index)), &[m], &Default::default(), &mut text)?.json);
         }
         reports.push(r);
     }

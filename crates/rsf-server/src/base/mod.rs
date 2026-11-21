@@ -30,6 +30,7 @@ pub mod oven_model;
 pub mod oven_scenario;
 pub mod pickup;
 pub mod respawn;
+pub mod room_occlusion;
 pub mod slots;
 pub mod storage;
 mod storage_vector;
@@ -192,5 +193,5 @@ pub fn toast_overlay(world: &mut World, player: Entity, style: i32, phrase: (&st
         if overlay { "True" } else { "False" }.to_owned(),
     ];
     a.extend(args.iter().cloned());
-    crate::entity::rpc::command(world, player, "gametip.showtoast_translated", &a);
+    crate::entity::rpc::send_console_command(world, player, "gametip.showtoast_translated", &a);
 }

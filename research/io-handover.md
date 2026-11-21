@@ -1,5 +1,80 @@
 # Electricity handover (fix-io31)
 
+## NEXT for the io line: generator reconnect leaves the consumer unpowered (2026-11-21, open)
+
+- Repro (ours, host harness): in `tests/server/tests/io_command_block.rs` (fix-io38), replace the
+  disconnect/reconnect step with: `entity::kill::kill(generator)`, advance 0.5 s, spawn a new GEN +
+  `lifecycle::server_init`, `rsf_io::conn::connect_to(io, new_g, block, 0, 0)`, advance 0.5 s. The
+  block's input shows `connected: Some(new_g)` but `Device(CommandBlock { current_power: 0 })`, so
+  the edge never runs. The same flow with a fresh generator *before* any kill works (io_wire.rs), and
+  `conn::disconnect` + `connect_to` on the live generator works.
+- Suspects: the killed generator's teardown leaves the consumer's input/queue state stale (a
+  pending 0 from the kill landing after the new power, or `connect_to` not marking the new source
+  dirty when the consumer already saw a kill); compare `io::spawn::on_kill` → rsf-io shutdown with
+  vanilla `IOEntity.DoServerDestroy`/`ClearConnections` and the wire tool's `MarkDirtyForceUpdateOutputs`.
+- Vanilla plan: a scenario (e.g. data/scenarios/io-reconnect.txt): spawn `g`, a light `l` (or a
+  command block), `rsf.wire g 0 l 0`; at f100 `rsf.call g Kill`; f140 spawn `g2`, `rsf.wire g2 0 l 0`;
+  `rsf.dumpio` at f120 and f200, and probe `IOEntity.UpdateFromInput`/`UpdateHasPower`/
+  `IOStateChanged` (io-devices2.toml shape) for vectors. If vanilla lights `l`, port the difference
+  (rsf.wire's path vs our `connect_to`: check which calls MarkDirtyForceUpdateOutputs).
+
+## io13 (branch fix-io39, worktree rf-io6), 2026-11-21
+
+- Mono number parsing ported: `rsf_vectors::cs_parse` (mscorlib `Number.ParseNumber`, the lossy
+  18-digit `NumberToDouble`, `NumberBufferToDecimal`, `DecCalc.VarR8FromDec`), invariant culture.
+  `Args::float` (GetFloat = `float.TryParse`), new `Args::vector3` (GetVector3), `to_float` /
+  `to_int` / `to_vector3` (Facepunch ToFloat/ToInt/ToVector3 = `decimal.TryParse`) and convar
+  sets use it. Evidence: 78 vanilla rows (`data/scenarios/cs-parse.txt` with the tap's
+  `rsf.parse`, `ScenarioParse.cs`) in `cs_parse/vanilla.txt`, all bit-exact; gatherfarm30's
+  teleportpos garbage case (`ÿþÀ` / U+FFFD) is a test (origin).
+- Gotchas the rows pin: ToFloat has no exponent ("1e3" fails → default), keeps "-0.0" as -0 but
+  "-0" as +0, takes a trailing sign ("5-" = -5); GetFloat takes exponents, Infinity/NaN, refuses
+  trailing signs, overflow fails (default), "-0.0" is +0.
+- Not done: `Args::int`/`uint64` still use Rust `parse` (vanilla `int.TryParse`, Integer style:
+  surrounding white space, leading sign).
+
+## io13 (branch fix-io38, worktree rf-io6), 2026-11-21
+
+- CommandBlock ported (host `io/command_block.rs`): Load/Save, RPC_SetCommand,
+  SERVER_RequestOpenPanel, and the rising-edge run (rsf-io `cable::command_io_state_changed`
+  asks; `console::run_printed` with `Source::CommandBlock`: admin, RconOnly refused, prints the
+  reply or `Command '<line>' not found`, as vanilla). `use_player` runs as the last player's
+  connection. Vectors: `data/scenarios/command-block{,-load}.txt` → `data/vectors/server/command-block{,-load}`
+  (probes `data/vector-probes/server/command-block.toml`); Load/Save skip on signature (Vector-Skip).
+  Host test `tests/io_command_block.rs`. Tap: `rsf.rpcstr <tag> <player> <Method> <text>`
+  (`ScenarioRpc.cs`) calls a string-payload RPC.
+- Fix: `BasePlayer.ShowToast` is `SendConsoleCommand` (no bot `BotCommand`): toasts no longer set
+  a bot's IsDeveloper/IsAdmin (`entity::rpc::send_console_command`).
+- IndustrialConveyor SetSwitch/IOStateChanged/GetPassthroughAmount vectors (`data/vectors/io-conveyor`,
+  `data/scenarios/io-conveyor.txt`): set_switch's Reserved9/10 clear confirmed. The conveyor invoke
+  names are now vanilla's bare `ScheduleMove`/`Unbusy` (census key unchanged via `tick::method`).
+- Open: in the host harness a generator spawned and `connect_to`'d after another's kill left the
+  consumer at 0 (disconnect/reconnect works). Not chased; the real wire path is the RPC.
+
+## io13 (branch fix-io34, worktree rf-io6), 2026-11-21
+
+- RespawnableLootFridge ported. Server side in `loot/fridge.rs`: the cycle, the countdown as a
+  `refresh::Countdown` with action `ELAPSED`, the power gate, first looter. Save/Load are in
+  `loot/fridge_disk.rs`; the power side is `rsf_io::fridge` (IOStateChanged → CloseAllLooters).
+  Truth: loot.json's `reducedLootSpawnSlots`/`fullLootSpawnSlots` (`LootTable.reduced_slots`).
+  It is no longer in OWN_LOOT, so RPC_OpenLoot opens it.
+- Gotcha: vanilla's ServerInit runs after Load and resets `refreshesUntilFullSpawn`. Ours does
+  the same, but not on a live snapshot (`SpawnPins::live_save`: the bench, window replays).
+- DoServerDestroy runs from `entity::kill` before the IO teardown. That is vanilla's order: the
+  countdown is cancelled, then the unplug's CloseAllLooters.
+- Vectors: `data/scenarios/fridge.txt` (2–3 s cycle via rsf.set, generator→switch power) and
+  `fridge-load.txt` (boots the first run's det-end.sav). They go to `data/vectors/server/fridge{,-load}`
+  (probes `data/vector-probes/server/fridge.toml`, hand-edited) and to `data/vectors/io-fridge`
+  (rsf-io, `io-fridge.toml`). Run `RSF_VECTORS=RespawnableLootFridge` on the server bench for the
+  current pass/known/skip counts. known.txt covers the in-Kill Cancel/CloseAllLooters and
+  DoServerDestroy, plus the PostServerLoad Open-off (which the live save skips). Open: on a pre
+  node that was already destroyed, ours' callee ent reads None. That is a bench id-map question
+  (`fridge_vector::do_server_destroy`). Vector-Skip covers Load and Save
+  (LoadInfo and SaveInfo are not recorded). The tap now records `Nullable<T>` args
+  (`ProbeValue.IsArg`: the value or null), so StartLootRefreshCountdown's `float?` has vectors.
+- New bench statics: `Network.Net.sv.lastValueGiven` (settable: a vector that makes items takes
+  vanilla's next uid) and `ConVar.Server.<Era>k__BackingField` (0).
+
 ## io13 (branch fix-io32, worktree rf-io6), 2026-11-20
 
 - WaterTreatmentWaterTank ported (`rsf_io::tank`, host `io/tank.rs`; DEPLOYABLES.md). The
@@ -20,8 +95,32 @@
   in `data/vectors/server/sentry-overrides` (sentry-target scenario). TargetScanRate,
   CheckPeekers and HasAmmo have no server caller (vector skip). Sentries get no IO node: their
   prefabs have no slots and aren't roots (agreed with main).
-- Later branch: capture WaterTreatmentFlowRateBroadcast.Refresh (now a Vector-Skip, "static
-  over the broadcaster components"). Root it the way events1 rooted deep sea's static list.
+- fix-io35: WaterTreatmentFlowRateBroadcast.Refresh has vectors (8 in `data/vectors/io-broadcast`,
+  `data/scenarios/io-broadcast.txt`, all pass, forced 500 and cleared included). The list is
+  rooted as the static `broadcasters.*.Tank` (tank net ids, read into `World::treatment_tanks`).
+  Extract with `PER_SHAPE=8`: the default 2 drops the forced call (same shape as a rate change).
+  Vanilla's `force_flow_rate` sets forcedFlowRate then calls Refresh (seq 4 in the capture).
+- fix-io36 (stacked on fix-io35-pin): the plant's console commands (host `io/treatment_cmd.rs`, in
+  `admin::COMMANDS`; bodies in rsf-io `treatment`/`tank`): force_flow_rate (calls Refresh, as
+  vanilla), get_num_listeners/broadcasters, force_pressure, debug_wtp_pressure (tanks in id
+  order; vanilla's FindObjectsByType has none). The tank/catcher field ServerVars now reach the
+  graph live (`treatment_cmd::set_convar` from `convars::apply`). Tap: a `ConsoleSystem.Arg`
+  param records as its FullString and the Reply as `ret`. Replies format floats as Mono
+  `Single.ToString()` (`rsf_vectors::cs_format::single`, 7 significant digits, not shortest
+  round-trip). 18 vectors in `data/vectors/io-broadcast`, all pass. The bench now reads the
+  broadcaster list from the static when recorded (older captures: tank nodes in id order).
+- fix-io37 float-text audit: `rsf_vectors::cs_format` (single G7, double G15, fixed_single F/N,
+  vector3) is the one place client-visible numbers become text. Evidence: vanilla rows in
+  `data/scenarios/cs-format.txt` (G7 incl. both E forms, Vector3 F2 at midpoints, deepsea),
+  asserted in cs_format's tests and `tests/server/unit/conn_convars.rs`. Fixed: convar replies
+  and plugin `ConVar.String` (stored value stays exact: `convars::shown`/`display`), craft
+  `float_arg`, deepsea.settimetowipe, PhysImpact signal arg, director weather vars, status
+  connected seconds (was whole seconds; vanilla prints the float), Vector3 in entity.spawn,
+  puzzlereset and the Bradley console lines, N0 in the hammer/repair toasts. Left: AntiHack
+  messages (internal tracing only), RCON JSON number→string (Newtonsoft G15, edge case),
+  `console_args::Args::float` parsing via Rust `parse` rather than `to_decimal`, plugin-side
+  float text (CoreCLR host, shortest round-trip). A runtime set of a ReplicatedVar (e.g.
+  `watertreatmentwatertank.maximumpressure`) isn't re-sent to clients.
 - SAM (fix-io16b) landed in batch 157. bones2 is installed, so vectors no longer need
   out/io13/truth-sam.
 - Queued (from npc55's fresh-world triage): port IOEntity.MarkDirtyForceUpdateOutputs. It

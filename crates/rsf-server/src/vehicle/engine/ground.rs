@@ -28,6 +28,15 @@ pub fn ground_material(world: &World, e: Entity) -> Option<(String, bool)> {
     Some((m.splat.get(i).cloned().unwrap_or_default(), false))
 }
 
+/// The engine's `IsGrounded()` answer: a wheel-less PlayerHelicopter's ray, else grounded.
+pub fn heli_grounded(world: &World, e: Entity) -> bool {
+    let Some(i) = crate::vehicle::prefab(world, e) else { return true };
+    if !i.is("PlayerHelicopter") || i.fields.vehicle.as_ref().is_some_and(|v| !v.wheel_flags.is_empty()) {
+        return true;
+    }
+    heli_ray_grounded(world, e)
+}
+
 /// port: PlayerHelicopter.IsGrounded's wheel-less branch — `Physics.Raycast(position + up × 0.1,
 /// down, 0.5)` on the default layers. Unity skips a collider holding the origin: the heli's own.
 #[crate::probe::hit]

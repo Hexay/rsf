@@ -1060,8 +1060,66 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   ours killed those crates at 7200 s. lc10: start list 571 of 673, the 2 ours-only oil-rig
   DelayedDestroy rows gone. Guard 16/16 identical to master. Not ported yet:
   OnItemAddedOrRemoved's DisplaySash for a loadout's hostile item (own measured commit).
-- Next (main's order): KillMessage / RemoveCorpse / DropRemoveMe onto the handler (one commit
-  each); `vehicle/engine/train_car.rs` KillMessage sites are vehicles47's (relayed by main).
+- fix-npc62: Invoke::KillMessage (sleeper death), RemoveCorpse, DropRemoveMe onto the handler,
+  one commit each; `kill::KILL_MESSAGE` is `BaseNetworkable.KillMessage` (vanilla's declaring type).
+  Measured with `data/scenarios/removal-timers.txt`: vanilla det `out/npc55/vrt1`
+  (det-invokereg.txt 'A' rows) vs ours `out/npc55/rt1` (`rsf_server::invoke=trace` "invoke add"):
+  all 6 rows equal in method, sender, due, add order (RemoveMe 9601/31; RemoveCorpse 302/602;
+  KillMessage 2 ×2). Regress doesn't install the handler, so the guard (16/16 = master) only
+  covers the off-handler path. `vehicle/engine/train_car.rs` KillMessage sites: vehicles47's.
+- Resolved: rt1's scientist loadout (mp5 where vanilla had lr300 3498) was the A/B, not ours:
+  bootpins4 came from a scenario-less boot, and EquipLoadout pins are keyed by call index. Pin a
+  scenario A/B from its own vanilla run (`replay bootpins out/npc55/<vrun> …`); rt3 then matches
+  ids through f319 (lr300 3498, corpses 4358/4362).
+- fix-npc63 (stacked on npc62): `rsf.hit … [gather]` sets CanGather (tap + ours; TreeEntity's
+  bonus game needs it). StopBonusGame, RespawnBonus onto the handler, one commit each. A/B
+  `data/scenarios/gather-timers.txt` (vanilla `out/npc55/vgt2`, ours `out/npc55/gt2`, pins
+  `bootpins-gt2.json`): f256 RespawnBonus 3493 due 8.25, StopBonusGame 3494 due 68, same order.
+  Seen in vgt2, not ported: the TreeMarker's `BaseNetworkable.SendGlobalNetworkUpdate` one-shot.
+- fix-npc64 (stacked on npc63): SetFullySpun, StopMainTrigger onto the handler (names in
+  `autoturret::spin`). A/B `data/scenarios/turret-weapons.txt` (vanilla `out/npc55/vtw1`, ours
+  `out/npc55/tw1`, pins `bootpins-tw1.json`): all 12 rows equal (SetFullySpun 5.84375/7.4375/9.03125,
+  StopMainTrigger ×9 6.0475…7.64125). Next on fix-npc65: the bow's per-hit closures
+  (`<>c__DisplayClass97_1.<ServerUse>b__0`, +0.246; needs a per-add instance key) and a
+  held-minigun scenario for SpinConditionLoss (a turret's gun never runs it).
+- fix-npc65: **scenario::frame moved post-ServerMgr.Update** (after `autoturret::update`,
+  `deployable::sam::update`), where the tap's `Scenario.Frame` runs (TapMod `ServerMgr.Update`
+  postfix). Det scenario A/Bs taken before it may shift by that phase. It fixes the 4378 kill:
+  ours' crossbow turret ammo job saw the f60 give and reloaded; vanilla's ran first (totalAmmo 0,
+  never fires). tw8: takes 3777/3777, kills 10/10, no divergence (was 3789, 13). rt8/gt8: rows
+  unchanged.
+- fix-npc66 (stacked on npc65): `invoke_handler::Key.seq`. Named methods use `Key::named` (seq 0);
+  `invoke_closure` gives each closure add its own key, as vanilla's per-delegate InvokeAction
+  equality does. The turret gun's delayed ProcessHit (`autoturret::fire::PROCESS_HIT`) uses it.
+  A/B `data/scenarios/turret-closures.txt` (vtc3/tc3): its ladder lane puts 2 closures in flight
+  per shot, and 65 rows are equal in gun and order. `data/scenarios/spin-condition.txt`
+  (vsc1/sc1): the held minigun's UpdateConditionLoss is on the handler, rows 1.5/8.125 equal.
+  A turret's fire interval (~0.41 s) exceeds its flight (~0.25 s): two in flight only via
+  a non-blocking obstacle (ladder, twig) more than 20.4 m out.
+- fix-npc67 (stacked on npc66): a loaded dungeon regenerates its grid from the saved
+  `proceduralDungeon.seed` (`dungeon_fresh::post_server_load`, run at the end of
+  `spawn_group::load`; the seed is read from `Restored`, with no new resource or component, see
+  the bevy-order gotcha). Truth's cells only stand in when a dungeon has no seed. Before, ours
+  used the truth boot's cells (seed 11422336; m2's is 7382075). Supply-timers A/B on m2
+  (vanilla rf-ev36m/out/ev1/vsup2, pins out/npc55/pins-vsup2.json, ours out/npc55/sg3,
+  scenario copy out/npc55/supply-timers.txt):
+  - The dungeon spawns are 7 scarecrow_dungeon + 2 at vanilla's positions (were 5 + 2 others).
+  - Every underground prefab count at f30-34 equals vanilla's, tunnel dwellers 11/11.
+  - The tunnel-loot draw shift was this: groups 85/57/36 always spawned (generic points don't
+    log), their draws were offset by the dungeon's.
+  - Open: the boot id gap. The first divergence is f-1 burlap.gloves
+    (PlayerInventoryProperties.GiveToPlayer during load), ours 3594 vs vanilla 3549. Takes
+    1359/2350, kills 50/55. Tools: `tmp-npc55/under.py` (underground diff),
+    `tmp-npc55/idgap.py`.
+- Next (main, entity/): port
+  `transform.hasChanged` as a component set on every transform write and cleared in
+  BaseEntity.NetworkPositionTick (BaseEntity.cs:3116; also WaterVolume.UpdateCachedTransform
+  :212, MagnetSnap.FixedUpdate :18). It replaces the position-compare gotcha in
+  entity/position_tick_vector.rs; check the regress position-send counts. When next in nav code:
+  register static `Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled` (vanilla's value) as a vector
+  Static; BaseEntity.BroadcastEntityMessage vectors skip on it (events1). Then weapons/, liquid/,
+  base/building/entity/item_physics/, farming ProcessResources (main's split). Relayed by main: vehicle/ → vehicles47, events/ + spawn_group/ →
+  events1, deployable Deployable(...) → deploy1.
 - Queued (from io13): `determinism::place` child-hierarchy keys. The microphone stand's IO child is
   keyed `/microphonestand.deployed.static (1)/…` in vanilla; ours doesn't prefix the parent scene GO.
   Measure what else moves before changing the key scheme.

@@ -137,7 +137,8 @@ pub fn puzzlereset_command(world: &mut World, arg: &crate::console::Arg) -> Stri
         if within.is_some_and(|(at, r)| d(at, cfg.position) > r) {
             continue;
         }
-        reply.push_str(&format!("Resetting puzzle at: ({:.2}, {:.2}, {:.2})\n", cfg.position.x, cfg.position.y, cfg.position.z));
+        let p = cfg.position;
+        reply.push_str(&format!("Resetting puzzle at: {}\n", rsf_vectors::cs_format::vector3([p.x, p.y, p.z])));
         do_reset(world, sender, &cfg, false);
         reset_timer(world, sender);
     }

@@ -27,7 +27,7 @@ console = false
 max_differ = 130
 max_unmapped = 14
 max_kicked = 0
-max_unequal_probes = 4063
+max_unequal_probes = 3223
 absent = [
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc moveitem missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
@@ -299,4 +299,5 @@ accepted = [
     "the fixed destroy leaves the row's rest on a previously-seen cause key; differ is lower — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "client_setjustattacked(other) to conn …9301 is byte-identical base vs gf33 (11 sends, 40-58 s); #50 now matches vanilla's group enter, so the report pairs the pre-existing extra into #51 — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "gf33 frame-early pins: differ 138 vs master 139 (old pin 136): user 3's third switch runs unpinned at 91.475 (vanilla/pinned 93.383; schedule moved 88.38 -> 86.48), player 23971 seen by conn 2 at #88; lead in the handover — let through: differ 138>136",
+    "probes≠ 3221->3223: same window as combat-bites-s4; anonymous IsInsideMesh cross-window pairing, values equal [fix-deploy12-pin] — let through: probes≠ 3223>3221",
 ]

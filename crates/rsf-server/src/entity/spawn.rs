@@ -143,13 +143,19 @@ fn create_entity_with(world: &mut World, prefab: u32, position: Vec3, rotation: 
 /// [`create_entity`] with a scale and `extra` in the spawn bundle.
 pub fn create_entity_scaled(world: &mut World, prefab: u32, position: Vec3, rotation: Vec3, scale: Vec3, extra: impl Bundle) -> Option<Entity> {
     let e = create_prefab_with(world, None, prefab, position, rotation, scale, extra)?;
+    finish_entity(world, e);
+    Some(e)
+}
+
+/// [`create_entity_scaled`] after `CreateEntity`: `Spawn` (`ServerInit`, the first network update,
+/// children), for a caller that sets fields in between.
+pub fn finish_entity(world: &mut World, e: Entity) {
     crate::npc::entity_zones::on_spawn(world, e);
     crate::building::unplanned::before_server_init(world, e);
     crate::lifecycle::server_init(world, e);
     crate::spawn_group::npc_server_init(world, e);
     super::network::send_network_update_immediate(world, e);
     crate::children::spawn_for(world, e);
-    Some(e)
 }
 
 /// [`create_prefab`] with a net id taken beforehand (`NetIds::register`), or a fresh one.
@@ -201,10 +207,10 @@ pub fn create_prefab_with(
         .resource::<WorldInfo>()
         .height
         .height(position.x, position.z);
-    let group =
-        world
-            .resource::<VisibilityGrid>()
-            .group_id(position, terrain, network_range(&info));
+    let group = match info.global_broadcast {
+        Some(g) if world.get::<super::groups::GlobalBroadcast>(e).is_some() => g,
+        _ => world.resource::<VisibilityGrid>().group_id(position, terrain, network_range(&info)),
+    };
     switch_group(world, e, group);
     super::colliders::add_colliders(world, e);
     crate::npc::navbuild::runtime::on_enable(world, e);
