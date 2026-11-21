@@ -37,6 +37,7 @@ pub const BITE: i32 = 14;
 
 /// port: Rust.Ai.Gen2.State_Attack.DoDamageAction
 /// port: Rust.Ai.Gen2.State_AttackWithTracking.DoDamageAction
+/// port: Rust.Ai.Gen2.State_AnimalBite.DoDamageAction
 pub const DO_DAMAGE: &str = "DoDamage";
 
 #[derive(Debug, Clone, PartialEq)]

@@ -128,6 +128,8 @@ impl<H: Host> Fsm<H> {
         StateId(self.states.len() as u16 - 1)
     }
 
+    /// port: Rust.Ai.Gen2.FSMTransitionBase.Init
+    /// (`Init(owner)` only binds `Owner`; ours has none: the host answers for it.)
     pub fn guard(&mut self, kind: TransKind<H::Leaf, H::Payload>) -> TransId {
         self.trans.push(Trans { inverted: false, kind });
         TransId(self.trans.len() as u16 - 1)
