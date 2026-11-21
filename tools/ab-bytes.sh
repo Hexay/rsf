@@ -10,6 +10,7 @@ cd "$top" || exit 2
 log=$(mktemp -d)
 trap 'rm -rf "$log"' EXIT
 bad=0
+at_file() { sed -E 's/("at":"[^":]*):[0-9]+"/\1"/g' "$1"; }
 for e in "$@"; do
   dirs=()
   for bin in "$a" "$b"; do
@@ -21,7 +22,10 @@ for e in "$@"; do
   echo "== $e ${dirs[*]}"
   # report.txt/report.json carry run-dir paths and timings: statediff covers their content
   for f in $( (cd "${dirs[0]}" && ls) | grep -E '\.(jsonl|sav|json)$' | grep -vx 'report.json'); do
-    if cmp -s "${dirs[0]}/$f" "${dirs[1]}/$f"; then echo "  same $f"; else echo "  DIFF $f"; bad=1; fi
+    if cmp -s "${dirs[0]}/$f" "${dirs[1]}/$f"; then echo "  same $f"
+    # randlog "at" is the draw's caller file:line, which moves with any edit above it
+    elif cmp -s <(at_file "${dirs[0]}/$f") <(at_file "${dirs[1]}/$f"); then echo "  same $f (except \"at\" line numbers)"
+    else echo "  DIFF $f"; bad=1; fi
   done
   "$b" statediff --ab "${dirs[0]}" "${dirs[1]}" 2>&1 | tail -n 4
 done
