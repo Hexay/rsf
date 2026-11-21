@@ -13,7 +13,7 @@ use crate::truth::Prefabs;
 const HEALTH_SYNC: u8 = 0;
 
 fn layout(b: &[u8]) -> Option<Vec<Range<usize>>> {
-    (b.len() >= 4).then(|| vec![0..4])
+    (b.len() >= 4).then(|| std::iter::once(0..4).collect())
 }
 
 fn is_blocker(world: &World, e: Entity) -> bool {
