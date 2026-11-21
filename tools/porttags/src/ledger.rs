@@ -89,14 +89,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn unresolved_of_a_report() {
+    fn unresolved_of_a_report() -> Result<(), String> {
         let r = r#"{"Build":"1","Tags":[
             {"Where":"a.rs:3","Tag":"A.B","Hint":null,"Kind":"method","Keys":["A::B()"],"Error":null},
             {"Where":"b.rs:9","Tag":"A.C","Hint":"int,x","Kind":"-","Keys":[],"Error":"no overload matches the hint"},
             {"Where":"c.rs:1","Tag":"ServerMgr","Hint":null,"Kind":"-","Keys":[],"Error":"names a type, not a method"}]}"#;
-        let got = parse(r).unwrap();
+        let got = parse(r)?;
         assert_eq!(got.len(), 2);
         assert_eq!(got[0], Unresolved { at: "b.rs:9".into(), tag: "A.C(int,x)".into(), error: "no overload matches the hint".into() });
         assert_eq!(got[1].tag, "ServerMgr");
+        Ok(())
     }
 }

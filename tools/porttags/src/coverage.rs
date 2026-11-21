@@ -93,27 +93,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn newest_wave_on_the_sha() {
+    fn newest_wave_on_the_sha() -> std::io::Result<()> {
         let root = std::env::temp_dir().join(format!("porttags-waves-{}", std::process::id()));
-        let wave = |stamp: &str, head: Option<&str>, cov: bool| {
+        let wave = |stamp: &str, head: Option<&str>, cov: bool| -> std::io::Result<()> {
             let d = root.join(stamp);
-            std::fs::create_dir_all(&d).unwrap();
+            std::fs::create_dir_all(&d)?;
             if let Some(h) = head {
-                std::fs::write(d.join("head"), format!("{h}\n")).unwrap();
+                std::fs::write(d.join("head"), format!("{h}\n"))?;
             }
             if cov {
-                std::fs::write(d.join(FILE), r#"{"hits":[]}"#).unwrap();
+                std::fs::write(d.join(FILE), r#"{"hits":[]}"#)?;
             }
+            Ok(())
         };
-        wave("20261121-100000", Some("aaa"), true);
-        wave("20261121-110000", Some("aaa"), true);
-        wave("20261121-120000", Some("aaa"), false);
-        wave("20261121-130000", Some("bbb"), true);
-        wave("20261121-140000", None, true);
+        wave("20261121-100000", Some("aaa"), true)?;
+        wave("20261121-110000", Some("aaa"), true)?;
+        wave("20261121-120000", Some("aaa"), false)?;
+        wave("20261121-130000", Some("bbb"), true)?;
+        wave("20261121-140000", None, true)?;
         let got = newest_wave(&root, "aaa");
         let none = newest_wave(&root, "ccc");
-        std::fs::remove_dir_all(&root).unwrap();
+        std::fs::remove_dir_all(&root)?;
         assert_eq!(got, Some(root.join("20261121-110000")));
         assert_eq!(none, None);
+        Ok(())
     }
 }
