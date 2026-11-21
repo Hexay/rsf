@@ -1,4 +1,4 @@
-//! Replay-only net id pins (docs/net/REPLAY.md § How it works (uid sequence)): where ours can't
+//! Replay-only net id pins (docs/net/replay/HOW-IT-WORKS.md § How it works (uid sequence)): where ours can't
 //! reproduce vanilla's `TakeUID` sequence, the recorded ids put ours' counter back on it.
 //! - `spawn_ids`: each `entity.spawn` line's id from vanilla's reply; ours' spawn of the same
 //!   line takes it, whatever ours allocated before.

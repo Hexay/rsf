@@ -1,7 +1,7 @@
 //! firstdiv's `wire` stream: per connection, the server→client messages in send order, vanilla's
 //! `tap.jsonl` (window slice) or A's `ours.jsonl` against B's `ours.jsonl`. A connection parts at the
 //! first message whose type differs (order) or whose send time, relative to the first message's
-//! offset, moves by more than `--wire-tol` seconds (timing). See docs/net/REPLAY.md § First divergence.
+//! offset, moves by more than `--wire-tol` seconds (timing). See docs/net/replay/STREAMS.md § First divergence.
 
 use std::collections::BTreeMap;
 use std::io::BufRead;

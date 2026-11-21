@@ -3,8 +3,8 @@
 Scope: runtime loading of art from the player's own Rust install into a Bevy client. Audited
 `C:\Users\Hexay\rust-map-explorer\viewer\crates\{rustmap-assets,rustmap-format,rustmap-spawn}`
 (read-only) and probed the installed client bundles with throwaway Python readers (typetree-driven,
-same algorithm as the crate). Module inventory is already in `02-local-worldgen-and-tooling.md`
-§7 ("`rustmap-assets`"); this report doesn't repeat it. Date: 2026-10-18.
+same algorithm as the crate). Module inventory was in `02-local-worldgen-and-tooling.md`
+§7 ("`rustmap-assets`", removed 2026-11-21, git history); this report doesn't repeat it. Date: 2026-10-18.
 
 ## 1. The install
 

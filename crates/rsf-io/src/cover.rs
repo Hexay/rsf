@@ -1,4 +1,4 @@
-//! Coverage of the `traced` port fns, for the server's selective gate (docs/net/REPLAY.md
+//! Coverage of the `traced` port fns, for the server's selective gate (docs/net/replay/REGRESS.md
 //! § Selective gate): on when the process runs with `RSF_COVERAGE` set, a bit per name in
 //! [`crate::trace::names`], set on its first call.
 

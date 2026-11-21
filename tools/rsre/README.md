@@ -27,6 +27,16 @@ Build id: read from `<library>/steamapps/appmanifest_258550.acf` first — a ste
 a stale manifest copy inside its own `steamapps/` — then the install's own manifest, then an
 archive's `BUILD.txt`.
 
+## New build
+
+Codecs and bakes are build-pinned: capture on the build they target. Install first (docs/truth/LINUX-INSTALL.md), then:
+
+1. `rsre snapshot`; `task ledger -- <new> --since <old>` and re-check every port it lists.
+2. `task proto:schema proto:gen proto:sav proto:gate`.
+3. `task truth`, `task tap capcheck` (`task tap` and `proto:sav` are pwsh: Windows only, not runnable on the Linux devbox).
+4. `task physics:bake building:bake`.
+5. Confirm the network protocol (`Rust.Protocol.network`, `rsf_net::PROTOCOL`).
+
 ## Method keys
 
 `Namespace.Type/Nested::Name`arity(ParamType,…)`, with compiler-generated ordinals wildcarded.

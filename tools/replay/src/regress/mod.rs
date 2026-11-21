@@ -1,5 +1,5 @@
 //! `replay regress`: pinned botfarm/repro windows replayed as a ratcheted regression set
-//! (docs/net/REPLAY.md § Regression set).
+//! (docs/net/replay/REGRESS.md § Regression set).
 //!
 //! ```text
 //! replay regress pin <run-dir> <name> [--map F] [--colliders F] [--note TEXT] [--area A] [--from-mark L --to-mark L]

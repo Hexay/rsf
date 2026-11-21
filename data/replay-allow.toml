@@ -1,4 +1,4 @@
-# tools/replay allow-list (docs/net/REPLAY.md): response differences accepted per client action.
+# tools/replay allow-list (docs/net/replay/HOW-IT-WORKS.md § How it works (Allow-list)): response differences accepted per client action.
 # `key` is a response key as the report prints it (trailing `*` = prefix), `action` an optional
 # action label; every entry needs a one-line `reason`.
 

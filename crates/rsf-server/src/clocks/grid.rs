@@ -2,7 +2,7 @@
 //! opt-in (`+rsf.framegrid 1`): once a window opens, the sim steps once per vanilla frame at its `deltaTime` and nowhere
 //! between, so a step added or dropped elsewhere moves no later frame. Packets, pinned events and
 //! ours' own timers due between two frames run in the later one. Captures without frame records
-//! (or past the last one) keep the free 240 fps clock. See docs/net/REPLAY.md § Frame grid.
+//! (or past the last one) keep the free 240 fps clock. See docs/net/replay/SESSIONS.md § Frame grid.
 
 use std::time::Duration;
 

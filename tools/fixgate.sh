@@ -4,7 +4,7 @@
 # usage: [FULL=1] tools/fixgate.sh [--no-regress] [--no-clippy] [regress-run args…]   (run inside the checkout to gate)
 # One line per stage: `<stage> ok|FAIL <exit> <s>s`; logs in out/gate/<checkout>-<stamp>/. Exit 0 = all green.
 # Without regress args only the entries `porttags select` picks for the diff against origin/master
-# run (REPLAY.md § Selective gate); FULL=1 (merge-verify) runs all and is the only stamped gate.
+# run (docs/net/replay/REGRESS.md § Selective gate); FULL=1 (merge-verify) runs all and is the only stamped gate.
 # REGRESS_J (default 6: replays peak 1.4 GB, scope 22 GB since 11-10) = `regress run -j`. PKGS overrides the tested packages.
 set -uo pipefail
 if [ "${1:-}" = --cargo ]; then
@@ -85,7 +85,7 @@ if [ -n "$regress" ]; then
     vec=() && [ -f "$log/vectors.json" ] && vec=(--vectors "$log/vectors.json")
     sel=$("${CARGO_TARGET_DIR:-target}/sim/porttags" select -v "${vec[@]}" 2>"$log/select.txt") || { echo "select FAIL"; tail -n 3 "$log/select.txt"; exit 1; }
     tail -n 1 "$log/select.txt"
-    # every changed fn passes its vectors (REPLAY.md § Selective gate): no regress
+    # every changed fn passes its vectors (docs/net/replay/REGRESS.md § Selective gate): no regress
     [ "$sel" = VECTORS ] && { echo "regress skipped: vectors cover the diff"; echo "gate ok in $(($(date +%s) - t0))s"; exit 0; }
     # shellcheck disable=SC2086
     [ "$sel" = ALL ] || { set -- $sel; stamp=; }

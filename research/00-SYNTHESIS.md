@@ -1,9 +1,7 @@
 # Rust-game server framework in Rust — research synthesis (2026-10-17)
 
-Inputs: [01 local profiling](01-local-profiling.md) · [02 worldgen & tooling](02-local-worldgen-and-tooling.md) ·
-[03 other local projects](03-local-other-projects.md) · [04 Pumpkin & peers](04-web-pumpkin-and-peers.md) ·
-[05 protocol/auth/legal](05-web-protocol-auth-legal.md) · [06 modding & interop](06-web-modding-and-interop.md) ·
-[07 Rust-language client](07-rust-client.md)
+Inputs: reports 01–07 (local profiling, worldgen & tooling, other local projects, Pumpkin & peers,
+protocol/auth/legal, modding & interop, Rust-language client), removed 2026-11-21 — see [INDEX.md](INDEX.md).
 
 ## Verdict
 

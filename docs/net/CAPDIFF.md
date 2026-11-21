@@ -34,7 +34,11 @@ StringPool name.
 session): an unmodified RustClient.exe joining staging as a brand-new player — spawn dead in
 Limbo, PlayerInit, Respawn (two StartLoadings, GroupLeave/Destroy of group 1), the path M1
 ports. The older out/tap/25675327 (our headless client on vanilla; session 3 a sleeper
-reconnect) stays for the codec and snapshot tests.
+reconnect) stays for the codec and snapshot tests. The capdiff reference is always a real client on
+vanilla, never our headless client.
+
+After a gather/melee change: `task capdiff:gather`; its `note.inv` amounts must equal vanilla's
+(pwsh + 25675327 data: Windows/corpus only, not runnable on the Linux devbox).
 
 ## Results (2026-10-18, our 1000/12345 + headless client vs the real-client reference)
 

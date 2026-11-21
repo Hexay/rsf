@@ -1,7 +1,7 @@
 //! The window's save gap: vanilla serializes `window.sav` before the start marker and its end
 //! save ≥ 1 frame after `save-end-<n>`, so its timers run longer than the window by both gaps.
 //! Measured off the two saves' clocks, the replay holds the window shut that long after loading
-//! and pins the save's realtime skew (docs/net/REPLAY.md § World-state diff, Inherent offset).
+//! and pins the save's realtime skew (docs/net/replay/STATEDIFF.md § World-state diff (Clocks)).
 
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 

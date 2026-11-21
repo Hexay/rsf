@@ -37,7 +37,7 @@ tasks:
     cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll surface {{.PROTO_BUILD}} --check']
 
   port:progress:
-    desc: 'census coverage of master''s port tags over time + what is left per system, e.g. task port:progress -- --since "3 days ago" --step 6 --merges (docs/net/REPLAY.md § Port progress)'
+    desc: 'census coverage of master''s port tags over time + what is left per system, e.g. task port:progress -- --since "3 days ago" --step 6 --merges (docs/net/replay/REGRESS.md § Port progress)'
     cmds: ['cargo run -q --profile sim -p porttags -- progress {{.CLI_ARGS}}']
 
   port:queue:

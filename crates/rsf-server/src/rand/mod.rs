@@ -2,7 +2,7 @@
 //! sits in (`rand::range(world, "AimConeUtil.GetModifiedAimConeDirection", a, b)`). A replay of a
 //! recording made with tools/tap's rand records (`rsf.pins` `draws`) re-runs Unity's generator from
 //! the state vanilla had when that method's call began, so the draws are vanilla's bit for bit;
-//! anything else draws from the site's own [`SimRng`] ([`SimStreams`]). See docs/net/REPLAY.md.
+//! anything else draws from the site's own [`SimRng`] ([`SimStreams`]). See docs/net/replay/HOW-IT-WORKS.md § How it works (Pins).
 //! Every draw goes to the draw log when `+rsf.randlog` is set ([`log`]).
 //!
 //! A recorded call is `(s0, s1)`: the state before and after. The first draw of a site opens its

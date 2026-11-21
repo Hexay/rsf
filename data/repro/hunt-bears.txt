@@ -1,6 +1,6 @@
 # botfarm repro script (docs/net/REPRO.md): god-mode revolver hunt of the bigmap (2000/2026) bear
 # group near (-110..-190, -125..-150), for Bear Chase/Attack/Flee/Dead (prefab records:
-# research/ai-handover.md § fix-ai8). `template hunt` picks the nearest stag, then boar, then polar
+# research/ai-handover.md § Tools). `template hunt` picks the nearest stag, then boar, then polar
 # bear anywhere the client knows, so first clear those over RCON on the warm vanilla:
 # `find_entity rust.ai`, then `entid kill <id>` for every stag/boar/polarbear (one connection).
 # Without the clear the same script hunts stags (ai9/r1: polar bear + stag deaths).

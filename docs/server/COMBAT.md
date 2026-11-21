@@ -81,7 +81,7 @@ field (BaseMelee's; set the projectile's when it differs — TODO for W2: `Proje
   a gun unless headshot, else fall/bite/bleeding/hunger/thirst/poison; not asleep, not mounted,
   in no hurt trigger's contents (a scrap heli's Fall kill trigger kills outright), not within
   `rewounddelay` 60 s of the last wound start — which a botfarm window's save lacks: replays pin
-  it, `combat::pins` `wounded_before`, docs/net/REPLAY.md) → crawling (health `Random.Range(int 7, int 12)`, 40–50 s) or
+  it, `combat::pins` `wounded_before`, docs/net/replay/HOW-IT-WORKS.md § How it works (Pins)) → crawling (health `Random.Range(int 7, int 12)`, 40–50 s) or
   incapacitated (fall: 2–6 hp, 10–25 s), `CLIENT_GetWoundedInformation`; `WoundingTick` each
   second, then the recovery roll (0.2 + food bonus 0.075; incapacitated 0.1) or death.
 - `BasePlayer.OnDied`: `PlayerCorpse` (player_corpse.prefab at the centre, `eyes.bodyRotation`;
@@ -167,7 +167,7 @@ respawn options, the combat convars are constants
 other:
 - `rewounddelay` across the window's save (batch-1 s5): a bot that had been wounded and
   recovered before the save died outright in vanilla; ours downed it, and its later swings were
-  refused as "Player down". Pinned (`wounded_before`, docs/net/REPLAY.md).
+  refused as "Player down". Pinned (`wounded_before`, docs/net/replay/HOW-IT-WORKS.md § How it works (Pins)).
 - `MedicalTool` deploy cooldown (batch-1 s4): `AttackEntity.OnHeldChanged`'s `deployDelay × 0.9`
   was skipped for medical tools, so ours accepted a `UseOther` vanilla refused and revived a
   downed bot.
@@ -181,7 +181,7 @@ other:
   (no NPC entity), Climate (15 °C vs vanilla's ~9 °C at the beach), and dropped-item stacking
   (`DroppedItem.OnDroppedOn`'s merge + `stack.world.fx`, ~3,000 destroys in s8/s16/s24).
   The bandit camp's sentries never fired at a bot (no Bullet damage in any window).
-- Bear bites landed ~0.5 s late in windowed replays (puppets' clock, docs/net/REPLAY.md).
+- Bear bites landed ~0.5 s late in windowed replays (puppets' clock, docs/net/replay/HOW-IT-WORKS.md § How it works (Pins)).
 - Fall damage: bots never send `OnPlayerLanded` (and admin `teleportpos` hurts nobody); real
   clients do (M5: 40 landings, none faster than −15 m/s). No drowning (no water) and no cold
   damage diverged.

@@ -97,7 +97,7 @@ task il2cpp:state -- --label <label> [--dump-every S] [--signals F]   # backgrou
     `cullingMask`;
   - texture `format` is the GraphicsFormat name and `dim` is the TextureDimension name.
 - Frame cost: by default a dump runs in one go on the main thread (one hitch of its work time,
-  ~3.5 s in run3 before the speedups in research/16-iteration-speed.md), so its values are one
+  ~3.5 s in run3 before the 2026-10-28 speedups), so its values are one
   frame's. `--dump-budget-ms N` spreads it over frames instead: small tasks (4 materials, 64
   globals or 512 keywords each) at most N ms per 16 ms window (run3 used 4: ~10 s of wall per
   dump). `--runtime v8` runs the agent on V8 instead of QuickJS. The live cost is in the meta file.

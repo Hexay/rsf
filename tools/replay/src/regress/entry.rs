@@ -41,7 +41,7 @@ pub struct Replay {
     /// Ours' animal AI runs instead of the `animals` pins (`run::ai_args`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub live_animals: bool,
-    /// Ours' frames on vanilla's recorded frame times (`+rsf.framegrid 1`; REPLAY.md § Frame grid).
+    /// Ours' frames on vanilla's recorded frame times (`+rsf.framegrid 1`; docs/net/replay/SESSIONS.md § Frame grid).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub frame_grid: bool,
     /// A checkpoint entry (`checkpoint.rs`): the store's save it opens from (else `window.sav`),
@@ -161,8 +161,8 @@ pub fn verify(name: &str, e: &Entry) -> Result<(), String> {
     Ok(())
 }
 
-/// `live_animals` wants a capture with HerdTap's `gen2_state` records in `rand.jsonl` (REPLAY.md
-/// § Regression set); `Err` = it lacks them.
+/// `live_animals` wants a capture with HerdTap's `gen2_state` records in `rand.jsonl`
+/// (docs/net/replay/REGRESS.md § Regression set); `Err` = it lacks them.
 pub fn check_live(name: &str, e: &Entry) -> Result<(), String> {
     use std::io::BufRead;
     if !e.replay.live_animals {

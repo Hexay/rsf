@@ -10,7 +10,7 @@
 //!   most N), and `sys`, the outermost of them (the system or command that drew).
 //!
 //! The first line, `{"t": boot, "randlog": 1}`, has no `site`. `replay randdiff` aligns two logs
-//! (docs/net/REPLAY.md § Draw log).
+//! (docs/net/replay/STREAMS.md § Draw log).
 
 use std::io::Write;
 use std::panic::Location;

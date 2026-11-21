@@ -107,7 +107,7 @@ pub struct Summary {
     pub totals: Value,
     pub connections: Vec<Conn>,
     pub causes: Vec<Cause>,
-    /// report.json's `end_save`: both end-of-window saves and the idmap (docs/net/REPLAY.md
+    /// report.json's `end_save`: both end-of-window saves and the idmap (docs/net/replay/STATEDIFF.md
     /// § World-state diff).
     #[serde(default)]
     pub end_save: Value,

@@ -1,4 +1,4 @@
-//! `replay randdiff`: where two draw logs part (docs/net/REPLAY.md § Draw log).
+//! `replay randdiff`: where two draw logs part (docs/net/replay/STREAMS.md § Draw log).
 //!
 //! ```text
 //! replay randdiff <vanilla rand.jsonl | dir> <ours randlog.jsonl | replay out dir> [--pins F] [--tol S] [--json F]

@@ -2,7 +2,7 @@
 //! (`rsf.canary`). A canary changes only what a correct port can't depend on: archetype and
 //! resource ids (bevy's query order follows them), which entity index a spawn gets, and the
 //! base of ours' fresh net ids (the replay remaps those). A replay whose numbers move under one
-//! depends on such an order (`replay regress run --canary`; docs/net/REPLAY.md § Order canaries).
+//! depends on such an order (`replay regress run --canary`; docs/net/replay/STREAMS.md § Order canaries).
 
 pub mod boot_queue;
 pub mod census;

@@ -44,7 +44,7 @@ impl Report {
         s
     }
 
-    /// `{fn: {pass, fail, skip}}`: what `porttags select --vectors` reads (docs/net/REPLAY.md §
+    /// `{fn: {pass, fail, skip}}`: what `porttags select --vectors` reads (docs/net/replay/REGRESS.md §
     /// Selective gate).
     pub fn status_json(&self) -> serde_json::Value {
         let m = self.per_fn.iter().map(|(f, c)| (f.clone(), serde_json::json!({ "pass": c.pass, "fail": c.fail, "skip": c.skip })));

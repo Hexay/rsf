@@ -1,4 +1,4 @@
-//! `replay statediff --watch`: vanilla's and ours' per-frame `watch.jsonl` (docs/net/REPLAY.md
+//! `replay statediff --watch`: vanilla's and ours' per-frame `watch.jsonl` (docs/net/replay/STATEDIFF.md
 //! § Watch), paired by frame, diffed per entity and field with statediff's leaves and allow-list.
 //!
 //! ```text

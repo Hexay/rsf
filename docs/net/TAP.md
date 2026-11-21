@@ -65,8 +65,8 @@ Output `HarmonyMods/rsf-tap/tap.jsonl`, one line per packet:
 `{"t":<unix s>,"conn":<guid>,"dir":"out"|"in","type":"Entities","len":N,"to":<recipients>,"fake":true?,"raw":"<hex>"}`.
 A multi-recipient write is one line (`conn` = first recipient). An `in` line read on the main
 thread (always: `Net.sv.Cycle` calls `ProcessRead` there) adds `"f":<Time.frameCount>,
-"tt":<Time.time bits>`, the frame that handled it (replay groups by it: REPLAY.md § One step per
-vanilla frame). Writing stops at `RSF_TAP_MAX_MB`
+"tt":<Time.time bits>`, the frame that handled it (replay groups by it: docs/net/replay/SESSIONS.md § Several
+sessions (One step per vanilla frame)). Writing stops at `RSF_TAP_MAX_MB`
 (default 256; `done.json.dropped` counts the rest). After `RSF_TAP_SECONDS` (default 120) from server
 start it closes the file and writes `done.json` (per-type counts). Gotcha: `Message.Type.Last` aliases
 28, so the type name is special-cased to `PackedSyncVar`.
@@ -78,8 +78,8 @@ main-thread call and writes `HarmonyMods/rsf-tap/rand.jsonl` beside `tap.jsonl` 
 is untouched): `{"t":<unix s>,"site":"Type.Method","depth":<open recorded calls>,"s0":[4 u32],
 "s1":[4 u32]}` per call that drew. At server start one `{"t",…,"cal":[{"op","v":[f32 bits],"s"}]}`
 line holds seeded outputs of every Random API (state saved and restored), the test vectors for
-`rsf_server::rand::unity`. `rand-done.json`: calls, records, ms spent. Replay: docs/net/REPLAY.md
-§ Pins `draws`. `RSF_TAP_RAND_SITES=<Type.Method,…>` records extra sites for one capture (a fresh
+`rsf_server::rand::unity`. `rand-done.json`: calls, records, ms spent. Replay: docs/net/replay/HOW-IT-WORKS.md
+§ How it works (Pins) `draws`. `RSF_TAP_RAND_SITES=<Type.Method,…>` records extra sites for one capture (a fresh
 boot's `NPCPlayer.EquipLoadout`/`BasePlayer.StartHealth`, pinned into ours' fresh run as a
 draws-only `+rsf.pins`: docs/server/NPCS.md § Fresh boot). Cost (staging 26139947, M2 save, relay, boot + 120 s): 1,768 calls, 1,484 records,
 9.6 ms total. The same file takes BallistaGun's wall-clock aim timing (`AimTickTap.cs`):

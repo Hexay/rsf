@@ -1,4 +1,4 @@
-# replay statediff allow-list (docs/net/REPLAY.md § World-state diff): end-of-window world-state
+# replay statediff allow-list (docs/net/replay/STATEDIFF.md § World-state diff): end-of-window world-state
 # differences that are not divergences. `prefab` = short prefab name (default `*`), `path` = grouped
 # field path or `<missing>`/`<extra>` (trailing `*` = prefix), optional `ulps` bound for floats;
 # every entry needs a one-line `reason`. Add only from evidence (`replay statediff … --roundtrip`).

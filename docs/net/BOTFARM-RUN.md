@@ -23,7 +23,7 @@ botfarm archive [--exe target/sim/replay] [--commit SHA]           # keep a repl
 One scripted window on a warm vanilla instead (seconds, not minutes): `botfarm repro`,
 docs/net/REPRO.md.
 `--console` / `CONSOLE=1` replay with `replay --console` (ConsoleMessage replies compared,
-docs/net/REPLAY.md § Console replies): reply causes (`console <command> …`) rank beside the others
+docs/net/replay/HOW-IT-WORKS.md § How it works (Console replies)): reply causes (`console <command> …`) rank beside the others
 and the script prints `console replied/differ` per scenario; action totals are unchanged.
 `tools/botfarm-replay.sh` writes `<run>/<s>/$OUT/` with the farm's own flags (probes when the
 scenario has probe.jsonl, `--save-end`, colliders, the report's members as moderators,
@@ -83,7 +83,7 @@ and the report row follow when it lands.
      the capture), the new `.sav` copied to `window.sav` once its size holds still;
    - `rsf.mark start-<n>`, the bots, `rsf.mark end-<n>` (each marker waited for in tap.jsonl);
    - `rsf.mark save-end-<n>`, `server.save` → `window.end.sav` (a failure is logged, not fatal;
-     docs/net/REPLAY.md § World-state diff);
+     docs/net/replay/STATEDIFF.md § World-state diff);
    - each live file's bytes past its offset sliced into `s<n>/`;
    - `replay s<n>/tap.jsonl --fast --session all --from-mark start-<n> --to-mark end-<n> --save
      s<n>/window.sav --save-end s<n>/window.end.sav --map <world> --colliders <--colliders> --server "+moderatorid <id> … (one per bot) +rsf.maxconnectionsperip 64"
@@ -265,7 +265,7 @@ Rationale and design: research/divergence-tooling.md § 1. Every K s of play a t
 batch `rsf.mark segend-<n>-<k>`, `server.save`, `rsf.mark seg-<n>-<k>` and copies the save to
 `s<n>/seg-<k>.sav` (`s<n>/segments.json` lists the boundaries; vanilla's save hitch, 0.2–0.4 s, is
 part of the capture). After the whole-window replay, `land.rs` replays each segment from its own
-start save to the next boundary with its own end-state diff (REPLAY.md § Several sessions) into
+start save to the next boundary with its own end-state diff (docs/net/replay/SESSIONS.md § Several sessions) into
 `s<n>/replay-seg/<k>/` (report.json/txt, ours.end.sav, idmap; pins/ours.jsonl/server.log dropped).
 `scenario.json` `segments[]`: span, actions, differ, first divergence, first state group, the
 whole replay's actions in the same span, `head_differ` (first 2 s). report.md § Segments sums them
@@ -296,7 +296,7 @@ re-sync is not clean yet, so this stays opt-in, not the hunt default.
 
 - `--stub --bots 3 --duration 40`, 3 scenarios: s1 replayed (3 conns, 3/12 actions differ, 17 new
   entries); s2/s3 `replay-failed` ("life 1: no RespawnAt snapshot", replayed since 2026-10-29 as a
-  dead life, docs/net/REPLAY.md: a stub bot that died in s1
+  dead life, docs/net/replay/HOW-IT-WORKS.md § How it works (Session): a stub bot that died in s1
   rejoined awake as a new player; recorded and skipped).
 - `rsf-client bot`, `--bots 3 --duration 60 --scenarios auto,craft,auto`, 3 scenarios, all `ok`:
   129/113/111 coverage lines, 56/117, 12/110, 42/109 actions differ, 27 new entries; 73 causes
@@ -341,7 +341,7 @@ Now (docs/client/HEADLESS-CLIENT.md § Bots): gap groups with setup routes (wiel
 admin `entity.spawn` the prefab and `entid kill` it after a burst of its class's RPCs), favoured
 by open entries and rotated by slice per scenario and group; admin convars queried; boxes spawned
 where nothing can be built; template scenarios run their template half the time. rsf-server runs
-`entity.spawn` and `entid kill`, and the replay remaps `entid`'s id (docs/net/REPLAY.md).
+`entity.spawn` and `entid kill`, and the replay remaps `entid`'s id (docs/net/replay/HOW-IT-WORKS.md § How it works (Id remapping)).
 
 | run | scenarios | wall | bot actions / bot-second | verified / min | new entries / min | RPCs exercised (all runs) | accepted | console exercised |
 |---|---|---|---|---|---|---|---|---|

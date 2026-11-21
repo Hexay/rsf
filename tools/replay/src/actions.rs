@@ -2,7 +2,7 @@
 //! action's server messages on both sides, merged by time (seconds after the action), from the
 //! report's `vanilla_sent` / `ours_sent`. Default: differing actions only. A send past the action's
 //! window (the next action, or `align::WINDOW`) is marked `>`: it counts for no action there.
-//! docs/net/REPLAY.md § Actions.
+//! docs/net/replay/STREAMS.md § Actions.
 
 use serde_json::Value;
 
