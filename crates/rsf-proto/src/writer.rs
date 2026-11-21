@@ -22,6 +22,11 @@ impl Writer {
         Self::default()
     }
 
+    /// Writes after `buf`'s bytes (a packet header); length prefixes stay relative to their own.
+    pub fn appending(buf: Vec<u8>) -> Self {
+        Self { buf }
+    }
+
     pub fn into_bytes(self) -> Vec<u8> {
         self.buf
     }

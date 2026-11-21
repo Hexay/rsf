@@ -10,6 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 pub struct Capture {
     out: BufWriter<File>,
+    line: String,
     dirty: bool,
     failed: bool,
 }
@@ -21,6 +22,7 @@ impl Capture {
         }
         Ok(Self {
             out: BufWriter::with_capacity(1 << 20, File::create(path)?),
+            line: String::new(),
             dirty: false,
             failed: false,
         })
@@ -35,12 +37,12 @@ impl Capture {
 
     /// As [`Capture::record`] at unix time `t` (a lockstep driver's virtual clock).
     pub fn record_at(&mut self, t: f64, conn: u64, dir: &str, raw: &[u8]) {
-        let Some(line) = rsf_net::tap::format_line(t, conn, dir, 1, raw) else {
+        if !rsf_net::tap::write_line(&mut self.line, t, conn, dir, 1, raw) {
             return;
-        };
+        }
         let r = self
             .out
-            .write_all(line.as_bytes())
+            .write_all(self.line.as_bytes())
             .and_then(|()| self.out.write_all(b"\n"));
         self.dirty = true;
         self.check(r);

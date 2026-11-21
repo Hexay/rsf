@@ -76,21 +76,38 @@ pub fn type_name(raw: &[u8]) -> String {
 /// One line without the trailing newline; `None` for transport-level ids (< 140), which the tap
 /// skips.
 pub fn format_line(t: f64, conn: u64, dir: &str, to: u32, raw: &[u8]) -> Option<String> {
-    if raw.first().is_none_or(|&b| b < WIRE_OFFSET) {
-        return None;
+    let mut s = String::new();
+    write_line(&mut s, t, conn, dir, to, raw).then_some(s)
+}
+
+/// [`format_line`] into `s` (cleared first, its capacity reused); `false` where that gives `None`.
+pub fn write_line(s: &mut String, t: f64, conn: u64, dir: &str, to: u32, raw: &[u8]) -> bool {
+    s.clear();
+    let Some(&first) = raw.first().filter(|&&b| b >= WIRE_OFFSET) else {
+        return false;
+    };
+    s.reserve(96 + raw.len() * 2);
+    _ = write!(s, "{{\"t\":{t:.6},\"conn\":{conn},\"dir\":\"{dir}\",\"type\":\"");
+    match MessageType::from_wire(first) {
+        Some(ty) => s.push_str(ty.name()),
+        None => _ = write!(s, "id{first}"),
     }
-    let mut s = String::with_capacity(96 + raw.len() * 2);
-    _ = write!(
-        s,
-        "{{\"t\":{t:.6},\"conn\":{conn},\"dir\":\"{dir}\",\"type\":\"{}\",\"len\":{},\"to\":{to},\"raw\":\"",
-        type_name(raw),
-        raw.len()
-    );
-    for b in raw {
-        _ = write!(s, "{b:02x}");
-    }
+    _ = write!(s, "\",\"len\":{},\"to\":{to},\"raw\":\"", raw.len());
+    push_hex(s, raw);
     s.push_str("\"}");
-    Some(s)
+    true
+}
+
+fn push_hex(s: &mut String, raw: &[u8]) {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut buf = [0u8; 512];
+    for chunk in raw.chunks(buf.len() / 2) {
+        for (pair, &b) in buf.chunks_exact_mut(2).zip(chunk) {
+            pair[0] = HEX[usize::from(b >> 4)];
+            pair[1] = HEX[usize::from(b & 15)];
+        }
+        s.push_str(std::str::from_utf8(&buf[..chunk.len() * 2]).unwrap_or_default());
+    }
 }
 
 /// One line of the tap stream. Packet lines have no `kind`; other records do:
