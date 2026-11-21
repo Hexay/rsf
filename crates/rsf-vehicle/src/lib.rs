@@ -12,6 +12,7 @@ pub mod boat;
 pub mod boat_ai;
 pub mod boat_ai_states;
 pub mod boat_tick;
+pub mod buoyancy;
 pub mod ground_tick;
 pub mod train_collide;
 pub mod car;

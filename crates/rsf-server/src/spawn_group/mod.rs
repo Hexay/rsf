@@ -15,6 +15,7 @@ mod data;
 pub mod dungeon_cells;
 pub mod dungeon_fresh;
 pub mod dungeon_grid;
+pub mod dungeon_port;
 mod invokes;
 pub mod junk;
 mod loadout;
