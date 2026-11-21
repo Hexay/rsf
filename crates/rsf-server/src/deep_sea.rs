@@ -48,6 +48,26 @@ pub fn entrance_direction(world: &World, e: Entity) -> i32 {
     var(world, e, ENTRANCE).map_or(0, i32::from_le_bytes)
 }
 
+fn manager_f32(w: &World, e: Entity, id: u8) -> Option<crate::probe::V> {
+    ctx::is(w, e, "DeepSeaManager").then(|| crate::probe::V::F32(var(w, e, id).map_or(0.0, f32::from_le_bytes)))
+}
+
+fn set_f32(w: &mut World, e: Entity, id: u8, v: &crate::vector::Json) -> Result<(), String> {
+    let x = <f32 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("not a float: {v}"))?;
+    set_var(w, e, id, x.to_le_bytes());
+    Ok(())
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field { path: "__sync_TimeToWipe", read: |w, e| manager_f32(w, e, TIME_TO_WIPE), set: Some(|w, e, v| set_f32(w, e, TIME_TO_WIPE, v)) }
+}
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "__sync_TimeToNextOpening",
+        read: |w, e| manager_f32(w, e, TIME_TO_NEXT_OPENING),
+        set: Some(|w, e, v| set_f32(w, e, TIME_TO_NEXT_OPENING, v)),
+    }
+}
 crate::probe::inventory::submit! {
     crate::watch::Field {
         path: "__sync_CurrentEntrancePortalDirection",
@@ -116,6 +136,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "DeepSeaManager") {
         return;
     }
+    // the prefab's fields (wipe steps, refs) exist before any open: a loaded open one needs them
+    crate::deep_sea_open::data(world);
     let live_save = world.get_resource::<SpawnPins>().is_some_and(|p| p.live_save);
     if !live_save && !ctx::has(world, e, RESERVED2) {
         let (min, max) = WIPE_COOLDOWN;

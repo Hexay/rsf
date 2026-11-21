@@ -2,6 +2,7 @@
 # (`state: <glob>`, still walked as a graph edge). Globs over packet field keys `Type::field`;
 # `#` starts the reason. tools/replay/src/probes_vectors.rs.
 BaseNetworkable::isSpawned # every node a vector holds is spawned
+BaseEntity::saveList # every saved entity: as a root it walks the whole map, which the bench already holds
 BaseNetworkable::_prefabName* # cached prefab path strings
 BaseNetworkable::_limitedNetworking # network visibility, not game state
 BaseNetworkable::networkRange # network visibility

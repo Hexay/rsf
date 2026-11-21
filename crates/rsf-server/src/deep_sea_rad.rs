@@ -1,7 +1,7 @@
 //! The deep sea's `TriggerRadiation` volumes (`DeepSeaManager.CreateRadVolumes`, children of the
 //! manager): a 250 m slab on every side but the exit's, and the wipe volume over the whole bounds,
 //! on only in the radiation phase. They dose players as `metabolism::radiation::OwnedZones`
-//! owned by the manager. TODO: PostServerLoad's re-create for a loaded open deep sea.
+//! owned by the manager; a loaded open deep sea re-creates them (`deep_sea_load`).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::terrain::deep_sea::SIZE;

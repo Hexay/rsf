@@ -180,11 +180,16 @@ pub fn toast(world: &mut World, player: Entity, style: i32, phrase: (&str, &str)
 
 /// [`toast`] with the phrase's arguments.
 pub fn toast_args(world: &mut World, player: Entity, style: i32, phrase: (&str, &str), args: &[String]) {
+    toast_overlay(world, player, style, phrase, false, args);
+}
+
+/// [`toast_args`] with vanilla's `overlay` argument.
+pub fn toast_overlay(world: &mut World, player: Entity, style: i32, phrase: (&str, &str), overlay: bool, args: &[String]) {
     let mut a = vec![
         style.to_string(),
         phrase.0.to_owned(),
         phrase.1.to_owned(),
-        "False".to_owned(),
+        if overlay { "True" } else { "False" }.to_owned(),
     ];
     a.extend(args.iter().cloned());
     crate::entity::rpc::command(world, player, "gametip.showtoast_translated", &a);
