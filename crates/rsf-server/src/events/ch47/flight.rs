@@ -31,10 +31,7 @@ pub fn cross(a: PVec3, b: PVec3) -> PVec3 {
     v3((ay * bz - az * by) as f32, (az * bx - ax * bz) as f32, (ax * by - ay * bx) as f32)
 }
 
-/// `Vector3Ex.Direction2D(aimAt, aimFrom)`.
-pub fn direction_2d(aim_at: PVec3, aim_from: PVec3) -> PVec3 {
-    normalized_v(v3(aim_at.x - aim_from.x, 0.0, aim_at.z - aim_from.z))
-}
+pub use crate::math::rot::direction_2d;
 
 pub(super) fn forward(h: &Ch47) -> PVec3 {
     rotate(h.rot, v3(0.0, 0.0, 1.0))
