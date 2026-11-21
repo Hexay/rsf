@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Which pin of a failed merge wave moves each failing entry (docs/net/REPLAY.md § Wave attribution).
+# Which pin of a failed merge wave moves each failing entry (docs/net/replay/MERGING.md § Wave attribution).
 # usage: tools/wave-attrib.sh <out/merge-wave/<stamp>> [--merged SHA] [--entries "a b"] [--no-bisect]
 # Builds base, merged and base + each pin (one at a time, worktree ../rf-attrib, binaries cached in
 # out/attrib/bin/<inputs key>/), runs the failing entries on each (`regress run -j 2`, judged by the
@@ -26,7 +26,7 @@ stamp=$(basename "$wave")
 work=out/attrib/$stamp
 mkdir -p "$work" out/attrib/bin
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$work/log.txt" >&2; }
-# Gotcha: both worktrees are shared by every run (REPLAY.md § Wave attribution).
+# Gotcha: both worktrees are shared by every run (docs/net/replay/MERGING.md § Wave attribution).
 exec 8>out/attrib/.wave-attrib.lock
 flock -n 8 || { log "waiting for another wave-attrib run (out/attrib/.wave-attrib.lock)"; flock 8; }
 

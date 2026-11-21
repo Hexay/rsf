@@ -83,7 +83,7 @@ replay <tap.jsonl> --fast --session all [--from-mark <start> --to-mark <end>] --
 `DIR/report.json`: `totals`, `connections[]` (`conn`, `userid`, `start`, `first_divergence`,
 `first_cause`, `report` with every action), `causes[]` (`kind`, `target`, `reason`, `count`,
 `actions` = `[conn, n]`), most frequent first. Exit 0 = no connection diverged. Exact shape:
-docs/net/REPLAY.md § Several sessions.
+docs/net/replay/SESSIONS.md § Several sessions.
 
 ### coverage.json (written by the orchestrator, `out/botfarm/coverage.json`; read by the bots, § coverage.json (bot input))
 ```json

@@ -179,7 +179,7 @@ drop's `UpdateItem` 0.12 s late (cook-step phase); #420 → #458/#459 the AK dro
 
 Later 2026-10-28 (merged with master's 14/509): 8 of 509. The sim loops at 240 fps (SERVER-NET.md § Architecture), so the upkeep
 payment (#192), the overflow drop (#313) and a give's container update (#325) land on vanilla's
-frame, and `InventoryUpdate` follows vanilla's recorded runs (REPLAY.md `inventory_ticks`); a
+frame, and `InventoryUpdate` follows vanilla's recorded runs (docs/net/replay/HOW-IT-WORKS.md § How it works (Pins) `inventory_ticks`); a
 kill regroups first (`entity::regroup`), so a sunk junk pile sends its out-of-sight viewer one
 EntityDestroy (#43). Left in this area: #26 a hit with no initiator (likely a cactus decor
 hurt trigger, not simulated); #27 a monument's `keycard_green_pickup` respawning far away, never

@@ -174,7 +174,7 @@ Wall clock: `Persist.epoch0` (one read at startup) makes `Epoch.Current` (cupboa
 - Fixed on the way: loaded containers keep their saved slots/flags (the dump's `inventorySlots`
   is wrong for ovens and workbenches; a dispenser's NoItemInput), items keep nested contents and
   cook times.
-- Live botfarm saves (2026-11-03, `replay statediff --roundtrip`, docs/net/REPLAY.md § World-state
+- Live botfarm saves (2026-11-03, `replay statediff --roundtrip`, docs/net/replay/STATEDIFF.md § World-state
   diff): every pinned window loads and re-saves with 0 differences against vanilla's save as its own
   `Load(fromDisk)` leaves it (shopkeepers, NPC vending stock, vehicles, sleepers, corpses, ovens).
 - `tests::persist` (fixture): a foundation, doorway, door and a cupboard (auth list, a recent

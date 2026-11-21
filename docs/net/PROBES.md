@@ -266,7 +266,7 @@ offline in milliseconds (no vanilla, no replay, no gate).
   pose key (`transform.rotation`) is set when ours models it with a setter, else the build answers it.
   Needs out/truth/26139947 and the m2 map, else every vector skips. `<dir>/known.txt` (`<fn> <src> #
   why`, one per vector dir; the test fails on a line naming no vector of its dir) lists explained fails: reported KNOWN, test green, still fails for `porttags select
-  --vectors` (REPLAY.md § Selective gate); the test says when one passes again. Excludes:
+  --vectors` (docs/net/replay/REGRESS.md § Selective gate); the test says when one passes again. Excludes:
   `data/vector-probes/server/exclude.txt` (bare glob = never compared; `state: <glob>` = graph only;
   a `Class::*` glob matches statics only, never node fields).
 

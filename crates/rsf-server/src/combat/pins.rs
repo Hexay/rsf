@@ -1,6 +1,6 @@
 //! What a replayed recording fixes about players' lives (rsf.pins, `gather::pins::SpawnPins`):
 //! each `RespawnAt`'s `StartHealth` and metabolism rolls, and a wound that happened before a window's save
-//! (`lastWoundedStartTime` is not saved) — docs/net/REPLAY.md § Several sessions.
+//! (`lastWoundedStartTime` is not saved) — docs/net/replay/SESSIONS.md § Several sessions.
 
 use std::collections::{HashMap, VecDeque};
 

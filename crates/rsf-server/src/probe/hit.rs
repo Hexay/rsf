@@ -1,6 +1,6 @@
 //! Coverage bits: one per `#[hit]`/`#[port]` fn, set on its first call; [`write_hits`] lists the
 //! tags this process reached. `regress run` keeps one list per entry for the selective gate
-//! (docs/net/REPLAY.md § Selective gate).
+//! (docs/net/replay/REGRESS.md § Selective gate).
 
 use std::collections::BTreeSet;
 use std::path::Path;

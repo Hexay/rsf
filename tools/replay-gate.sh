@@ -5,7 +5,7 @@
 # checkout's); reports go to out/replay/gate-TAG-*. Set CARGO_TARGET_DIR per worktree.
 # REPLAYS_ONLY=1 skips tests and clippy. NO_REGRESS=1 skips the regression set.
 # DETERMINISM=1 adds tools/determinism-check.sh after.
-# A replay whose data is absent (out/corpus, 25675327's: docs/net/REPLAY.md § Data) is skipped.
+# A replay whose data is absent (out/corpus, 25675327's: docs/corpus/CORPUS.md § Data for the full gate) is skipped.
 tag=${1:-main}
 cargo build -q --profile sim -p replay || exit 1
 bin=${CARGO_TARGET_DIR:-target}/sim/replay

@@ -1,7 +1,7 @@
 //! Per-frame entity and statics trace (`+rsf.watch <spec>` / `RSF_WATCH`): each chosen frame
 //! writes the chosen entities' disk `Save` proto, plus registered [`Field`]s and [`Static`]s, to
 //! `watch.jsonl` beside `rsf.capture`. The tap writes the same records from vanilla;
-//! `replay statediff --watch` diffs them. Spec, record and differ: docs/net/REPLAY.md § Watch.
+//! `replay statediff --watch` diffs them. Spec, record and differ: docs/net/replay/STATEDIFF.md § Watch.
 //! Off (no `Watch` resource), a frame costs one resource lookup.
 
 mod combat;

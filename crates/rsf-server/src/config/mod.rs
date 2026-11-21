@@ -64,7 +64,7 @@ pub struct ServerConfig {
     pub probes: Option<crate::probe::ProbeConfig>,
     /// `rsf.trace <toml>`: the same format armed at `#[hit]` fns too (`probe::trace`).
     pub trace: Option<crate::probe::ProbeConfig>,
-    /// `rsf.watch <spec>`: per-frame entity/statics trace (`watch`, docs/net/REPLAY.md § Watch).
+    /// `rsf.watch <spec>`: per-frame entity/statics trace (`watch`, docs/net/replay/STATEDIFF.md § Watch).
     pub watch: Option<String>,
     /// `rsf.query` (true): answer Steam A2S_INFO queries (`net::query`).
     pub query: bool,

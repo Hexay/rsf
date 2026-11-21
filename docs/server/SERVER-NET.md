@@ -16,7 +16,7 @@ Schedules (`schedule/mod.rs`), every system chained in written order, single-thr
 
 | Schedule | Rate | Systems |
 |---|---|---|
-| `Inbound` | every loop (= one frame, `SimTime::frame`): a packet, or `sim::SERVER_FPS` (240, `fps.limit`) after the last loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → … → `invokes::run_invokes` → `inventory_update` (the `InventoryUpdate` invoke) → … → `loot_tick` → `admission::gather_players_to_update` → `send_network_positions` → `admission::connected_players_update` → … → `invokes::run_late_invokes` → `group_pins::seed` → `update_network_groups` (the `UpdateNetworkGroup` invoke, per frame like vanilla's InvokeHandler; vehicles-handover § vehicles47) → `server_fall::update` (a vanilla invoke: first frame at or after its time, a respawn's delay-0 run in its own frame) → … |
+| `Inbound` | every loop (= one frame, `SimTime::frame`): a packet, or `sim::SERVER_FPS` (240, `fps.limit`) after the last loop | `dispatch::on_network_message` (all events, arrival order) → `auth::auth_poll` → `antihack_frame` → `apply_pending_kicks` → … → `invokes::run_invokes` → `inventory_update` (the `InventoryUpdate` invoke) → … → `loot_tick` → `admission::gather_players_to_update` → `send_network_positions` → `admission::connected_players_update` → … → `invokes::run_late_invokes` → `group_pins::seed` → `update_network_groups` (the `UpdateNetworkGroup` invoke, per frame like vanilla's InvokeHandler) → `server_fall::update` (a vanilla invoke: first frame at or after its time, a respawn's delay-0 run in its own frame) → … |
 | `Network` | `player.tickrate_sv` (16 Hz) | `refresh_protected_minutes` → `occlusion::update` → … |
 | `Housekeeping` | 1 Hz | `kick_unresponsive` → `kick_auth_timed_out` → `log_status` → `spawn_tick` |
 
@@ -44,7 +44,7 @@ A replay pins each user's phase per 10 s chunk (`rsf.pins` `update_phases_by_use
 `tools/replay/src/phases.rs`: the peak of its `Entities` send times mod 125 ms; the phase drifts
 against the tap clock, ~18 ms over 270 s in the M5 capture); before the pins' clock starts the
 first update takes phase 0 (no draw), and once it starts such a player snaps onto its pinned grid
-(a window's compressed rejoins). Tried and reverted (research/gatherfarm-handover.md): a join
+(a window's compressed rejoins). Tried and reverted: a join
 rephase from vanilla's EnterGame update (`enter_games_by_user`), and reading the chunk's phase at
 the target time instead of now (moved updates at chunk edges).
 

@@ -16,7 +16,7 @@ unused), `server.hostname`, `server.level` ("Procedural Map"), `server.levelurl`
 `nexus.endpoint`, `server.seed` (only when the file name has none), `server.playertimeout` (60),
 `rsf.map` (required), `rsf.auth steam|dev` (steam, SERVER-NET.md § Connection lifecycle step 3),
 `server.authtimeout` (60), `server.strictauth_steam` (false), `rsf.maxconnectionsperip` (5), `rsf.spawn x,z` (0,0), `rsf.spawnpoint
-x,y,z[,yaw]` (every spawn exactly there; docs/net/REPLAY.md), `rsf.capture <path>`
+x,y,z[,yaw]` (every spawn exactly there; docs/net/replay/HOW-IT-WORKS.md § How it works (Spawn alignment)), `rsf.capture <path>`
 (tap-format JSONL of every packet, docs/net/CAPDIFF.md), `rsf.query` (true: Steam A2S_INFO,
 `net/query.rs`), `rsf.save <path>` (a vanilla `.sav` of the map, SERVER-WORLD.md § World entities), `rsf.truth
 <dir>` (`out/truth/26139947`, `config::DEFAULT_TRUTH`: items.json + entities.json, Facepunch data read at startup, never

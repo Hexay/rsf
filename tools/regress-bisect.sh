@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# First bad master commit for one regress entry (docs/net/REPLAY.md § Bisect).
+# First bad master commit for one regress entry (docs/net/replay/MERGING.md § Bisect).
 # usage: tools/regress-bisect.sh <entry> <good-sha> <bad-sha>   (run in a checkout; judged by ITS data/regress/<entry>.toml)
 # Bisects the first-parent chain good..bad over archived binaries (out/bin/<sha>/replay). Commits
 # that leave the binary's inputs alone share one binary, so the steps are runs of such commits.

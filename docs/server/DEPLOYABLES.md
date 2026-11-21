@@ -351,7 +351,7 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   (deployed button pulse, low vs high priority queues).
 - Invoke jitter: under lockstep (`rand::shared`) each repeat draws `DoTick`'s key from the shared
   stream (census-filled: vanilla's number); in a replay whose rand.jsonl has `DoTick/<Type.Method>`
-  records for that entity, the pinned draw (`rand::jitter`, tools/tap `JitterTap.cs`; REPLAY.md §
+  records for that entity, the pinned draw (`rand::jitter`, tools/tap `JitterTap.cs`; docs/net/replay/STREAMS.md §
   Draw log); otherwise from the graph's own stream.
 - Industrial (`io/industrial/`, IO side rsf-io `crafter`/`adaptor`): `IndustrialEntity.Queue` runs
   after the life story queue, whole. IndustrialCrafter (`crafter.rs`, RPCs `crafter_rpc.rs`):

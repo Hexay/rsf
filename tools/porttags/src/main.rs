@@ -1,4 +1,4 @@
-//! `/// port:` fn coverage tooling (docs/net/REPLAY.md § Selective gate) and the pins ratchet
+//! `/// port:` fn coverage tooling (docs/net/replay/REGRESS.md § Selective gate) and the pins ratchet
 //! (§ Pins ratchet). Run at the repo top.
 //!
 //! ```text

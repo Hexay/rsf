@@ -1,6 +1,6 @@
 //! `replay probes` / `replay watch`: probe.jsonl, trace.jsonl and watch.jsonl as readable lines —
 //! hex-bit floats decoded, filtered by fn/ent/field/time. Streams the file. See
-//! docs/net/PROBES.md § Reading records and docs/net/REPLAY.md § Watch.
+//! docs/net/PROBES.md § Reading records and docs/net/replay/STATEDIFF.md § Watch.
 
 mod probes;
 #[cfg(test)]

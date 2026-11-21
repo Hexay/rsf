@@ -2,7 +2,7 @@
 //! side ever sends (any connection's `Entities`), ours' ids through `idmap.json`, counted by prefab
 //! with the network group each was last sent in. A group's member count is what the budgeted
 //! `Networkable.UpdateSubscriptions` spends, so these are the membership gaps that move its steps.
-//! docs/net/REPLAY.md § Groups.
+//! docs/net/replay/STREAMS.md § Groups.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};

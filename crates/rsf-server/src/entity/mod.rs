@@ -94,7 +94,7 @@ pub struct NetId(pub u64);
 
 /// `Network.Server.TakeUID`: ids start after 1024 (Facepunch.Network/Network/Server.cs:59, 118-139).
 /// A replay also knows ids vanilla gave out later (`reserve`) or earlier (`rebase`): see
-/// docs/net/REPLAY.md § How it works (uid sequence).
+/// docs/net/replay/HOW-IT-WORKS.md § How it works (uid sequence).
 #[derive(Resource, Debug, Clone)]
 pub struct NetIds {
     last: u64,

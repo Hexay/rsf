@@ -70,7 +70,7 @@ pub enum Clock {
 
 /// Join packets after our Ready, then the life's packets and injects in vanilla time order. A
 /// packet is due at its vanilla frame's start when the capture has frames: one frame's packets
-/// reach one sim step (docs/net/REPLAY.md § One step per vanilla frame).
+/// reach one sim step (docs/net/replay/SESSIONS.md § Several sessions (One step per vanilla frame)).
 pub fn queue(plan: &Plan, life: &Life, until: Option<f64>, injects: &[Inject]) -> Vec<(Item, f64, Anchor)> {
     let at = |i: usize| plan.session.packets[i].frame_t.unwrap_or(plan.session.packets[i].t);
     let mut life_items: Vec<(Item, f64)> = plan

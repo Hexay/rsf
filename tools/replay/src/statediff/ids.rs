@@ -14,7 +14,7 @@ pub struct Record {
     pub leaves: Leaves,
 }
 
-/// `idmap.json` as the capture writes it (docs/net/REPLAY.md § World-state diff).
+/// `idmap.json` as the capture writes it (docs/net/replay/STATEDIFF.md § World-state diff).
 #[derive(Deserialize)]
 struct File {
     #[serde(default)]

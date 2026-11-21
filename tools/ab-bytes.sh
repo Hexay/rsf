@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Byte-compare two replay binaries' regress run dirs per entry (REPLAY.md § Selective gate, perf-only changes).
+# Byte-compare two replay binaries' regress run dirs per entry (docs/net/replay/REGRESS.md § Selective gate, perf-only changes).
 # usage: tools/ab-bytes.sh <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs.
 set -u
@@ -7,7 +7,7 @@ set -u
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
-# one gate hold for the whole compare, at merge priority up to AB_PRIO_MAX entries: see REPLAY.md § Perf-only changes
+# one gate hold for the whole compare, at merge priority up to AB_PRIO_MAX entries: see docs/net/replay/REGRESS.md § Perf-only changes
 if [ -z "${AB_HELD:-}" ]; then
   [ $# -le "${AB_PRIO_MAX:-12}" ] && export LOCK_PRIO=1
   AB_HELD=1 exec tools/locked.sh gate nice -n 10 "$self" "$a" "$b" "$@"

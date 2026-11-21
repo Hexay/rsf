@@ -11,7 +11,7 @@
 //! static or non-networkable `this`; its `Entity` params then never stand in for `ent`). A record without both is `loose` (paired on fn and order
 //! only). `tag` overrides the doc line's.
 //!
-//! `#[hit]`: the coverage bit (`crate::probe::hit`, docs/net/REPLAY.md § Selective gate), the
+//! `#[hit]`: the coverage bit (`crate::probe::hit`, docs/net/replay/REGRESS.md § Selective gate), the
 //! `stack` frame, and a `+rsf.trace` record when armed (params and result as `#[port]`'s plus
 //! `Entity` ones, loose; docs/net/PROBES.md § Trace); `#[port]` does all three too. Every non-const `/// port:` fn of rsf-server carries one
 //! of the two (`porttags lint`). Both also register the fn's vector invoker (`invoker`).

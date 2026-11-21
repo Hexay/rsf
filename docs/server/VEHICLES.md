@@ -88,7 +88,7 @@ Parity:
 Known divergences:
 
 - `ServerTick` dt is wall clock (`RealTimeSinceEx`); replays pin vanilla's ticks and dts
-  (docs/net/REPLAY.md § Pins `ballista_ticks`; a moving Ballista's riderless gun: its
+  (docs/net/replay/HOW-IT-WORKS.md § How it works (Pins) `ballista_ticks`; a moving Ballista's riderless gun: its
   `vehicle_tracks` entry's `gun_ticks`), so `RotateBallista` runs and dt match vanilla's. A pinned
   gun's unturning ticks (`CanRotate` false) are not run: their probes are vanilla-only.
 - `MoveMountAnchor`'s SphereCast lift goes ×50 into aimDir, so a 1-ulp hit drifts the pose

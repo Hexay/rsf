@@ -26,7 +26,7 @@ task repro:down                     # always, when done
   --script <file>` (joins, kit, rally teleport, the steps, leaves alive), `rsf.mark end-<n>`,
   `rsf.mark save-end-<n>` + `server.save` → `r<n>/window.end.sav`, slices, `replay … --from-mark
   start-<n> --to-mark end-<n> --save r<n>/window.sav --save-end r<n>/window.end.sav` (also
-  `replay/ours.end.sav`, `replay/idmap.json`: docs/net/REPLAY.md § World-state diff). Prints the
+  `replay/ours.end.sav`, `replay/idmap.json`: docs/net/replay/STATEDIFF.md § World-state diff). Prints the
   script steps with vanilla's toasts/errors and the window's rejected calls (coverage.jsonl), the
   replay's per-connection totals and top causes, and wall time per phase. Outputs:
   `out/botfarm/repro/r<n>/` (bots/, replay/, replay.log, tap/coverage slices; `n` continues past
