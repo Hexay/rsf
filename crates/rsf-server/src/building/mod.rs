@@ -6,6 +6,7 @@
 //! entity's `Links.links[i]` belongs to `Construction.sockets[i]` (one shared list, `source`).
 
 pub mod block;
+pub mod block_port;
 pub mod blocked_by;
 pub mod build;
 pub mod convars;

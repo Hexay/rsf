@@ -152,3 +152,42 @@ ItemModProjectileMod subclasses are not ported (ServerProjectileHitEntity only l
 **Gotchas.** Flag constants: read the decompile (ItemDefinition.Flag.Backpack = 8, BaseEntity Reserved1/2/3 =
 0x80/0x100/0x200, Reserved6 = 0x4000, Disabled = 0x40, Open = 8). Vanilla null-derefs are kept as TODOs,
 not reproduced as panics.
+
+## World
+
+Branch `fix-port-world` (worktree /srv/agents/work/rf-port-world). Types: Climate, ConVar.Weather, World,
+HeldEntity, BuildingBlock, BaseProjectile, DeepSeaManager, TerrainMeta/WaterSystem leftovers, Buoyancy,
+Trigger*, BaseSculpture, ProceduralDynamicDungeon, MarchingCubesGenerator. Not FIMSpace, Analytics, events.
+
+Start here
+- Work list: `out/port-world/unported.tsv` (census-called, untagged on master + fix-port-*, my types);
+  `bash out/port-world/queue-all.sh` = rsre queue per name → queue-all.txt / queue-rows.tsv (~40 min).
+- Scripts: out/port-world/{check.sh, test.sh <filter>, trailers.sh} (trailers = one Vector-Skip per new tag).
+- Tests: tests/server/unit/world_ports.rs (`test.sh world_ports`); rsf-farm climate_state unit tests.
+
+Files (all unwired)
+- rsf-farm: weather_preset.rs (WeatherPreset scalars, Reset/Set, BiomeFogMults), climate_state.rs (`Climate`
+  singleton: Awake, presets lookup, property getters/setters).
+- rsf-server world/: weather_convars{,_fog}.rs (60 ConVar.Weather getters over `Option<&Climate>`),
+  world_port.rs (`WorldStatics`: World names/props, MurmurHash), terrain_meta_maps.rs, water_system_port.rs.
+- entity/held_port.rs (HeldEntity), building/block_port.rs (`BlockState`), guns/projectile_port.rs,
+  deep_sea_sync.rs (DeepSeaManager weaver sync vars, getters, Save).
+
+Decisions
+- ConVar.Weather: `ConsoleVars`/`ReplicatedVars` are string tables, not per-var getters, so the getters are
+  new fns over the rsf-farm `Climate`; live replicated values unchanged.
+- rsf-io `climate::Fields` (6 fields) and rsf-farm `WeatherPreset` (all scalars) duplicate; exact pass: merge.
+
+Inline elsewhere (exact pass: tag/merge, not re-port)
+- Climate.StartRainGraceCheck = metabolism/rain_grace.rs `restore` (next_check = now + 10, private fields).
+- BuildingBlock.ShouldUseCastNoClipChecks = entity/cast_noclip.rs; ServerInit = building/spawn.
+- BaseProjectile.SetLightsOn = npc/weapon.rs set_lights_on (my tag wraps it).
+
+Not ported (why)
+- BaseProjectile GetAttackEffect/IsSilenced/GetAIAimcone/recoilProperties/Mods*: mod `isSilencer`,
+  `aiAimCone`, recoil assets not in truth. DelayedModsChanged needs ProjectileWeaponMod.Mult.
+- DeepSeaManager colliders/sea floor (engine), GetWipeWeatherLerp's curve (TODO, closure), ResetTimeToNextOpening
+  (Random stream), IsInsidePortal (static bounds not modelled).
+- WaterSystem GetHeightArray*: needs OceanSimulation + shore maps. TerrainMeta engine components.
+
+TODO(exact): `git grep -c "TODO(exact)"` over the files above.
