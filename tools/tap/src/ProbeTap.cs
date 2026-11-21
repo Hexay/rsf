@@ -157,7 +157,7 @@ namespace Rsf.Tap
             sb.Append(",\"v\":{");
             var first = true;
             foreach (var (name, i) in b.Args)
-                Field(sb, ref first, name, i == Missing ? null : i == This ? __instance : __args[i]);
+                Arg(sb, ref first, name, i == Missing ? null : i == This ? __instance : __args[i]);
             foreach (var (key, root, members) in b.Watch)
                 Field(sb, ref first, key, root == Missing ? null : ProbeValue.Walk(root == This ? __instance : __args[root], members, 1));
             __state = new Call { Sb = sb, B = b, Ent = owner?.net?.ID.Value ?? 0 };
@@ -197,13 +197,26 @@ namespace Rsf.Tap
             return true;
         }
 
-        private static void Field(StringBuilder sb, ref bool first, string key, object value)
+        private static void Key(StringBuilder sb, ref bool first, string key)
         {
             if (!first) sb.Append(',');
             first = false;
             ProbeValue.Str(sb, key);
             sb.Append(':');
+        }
+
+        private static void Field(StringBuilder sb, ref bool first, string key, object value)
+        {
+            Key(sb, ref first, key);
             ProbeValue.Append(sb, value);
+        }
+
+        /// An arg: a plain struct as its fields (`ProbeStruct`), else as a state value.
+        private static void Arg(StringBuilder sb, ref bool first, string key, object value)
+        {
+            Key(sb, ref first, key);
+            if (value != null && ProbeStruct.Is(value.GetType())) ProbeStruct.Append(sb, value);
+            else ProbeValue.Append(sb, value);
         }
 
         private static Exception Finalizer(Exception __exception, Call __state)

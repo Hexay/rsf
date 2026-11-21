@@ -68,7 +68,7 @@ pub struct Opening {
     resume: Resume,
 }
 
-fn data(world: &mut World) -> DeepSeaData {
+pub(crate) fn data(world: &mut World) -> DeepSeaData {
     if let Some(d) = world.get_resource::<DeepSeaData>() {
         return d.clone();
     }

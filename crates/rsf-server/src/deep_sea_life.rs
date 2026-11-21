@@ -20,11 +20,13 @@ const WIPE_RADIATION_PHASE: f32 = 300.0;
 const HACKABLE_CRATE_COUNT: usize = 1;
 const BILLBOARDS: usize = 5;
 
-/// One `WipeStep`: its `timeLeft` and floating-city alarm effect.
+/// One `WipeStep`: its `timeLeft`, `message` (token, English; `None` on truth without
+/// `wipeStepTokens`) and floating-city alarm effect.
 #[derive(Debug, Clone)]
 pub(crate) struct WipeStep {
     pub(crate) time_left: f32,
-    alarm: Option<String>,
+    pub(crate) message: Option<(String, String)>,
+    pub(crate) alarm: Option<String>,
 }
 
 /// deepsea.json's manager fields and ghost ships' crate points.
@@ -54,7 +56,9 @@ pub fn load(world: &mut World, json: &serde_json::Value) {
     let s = |k: &str| json.get(k).and_then(|v| v.as_str()).unwrap_or("").to_owned();
     let f = |v: &serde_json::Value, k: &str| v.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0) as f32;
     let steps = json.get("wipeSteps").and_then(|a| a.as_array()).into_iter().flatten();
-    let mut steps: Vec<WipeStep> = steps.map(|w| WipeStep { time_left: f(w, "timeLeft"), alarm: w.get("triggerFloatingCityAlarm").and_then(|b| b.as_bool()).unwrap_or(false).then(|| s_of(w, "alarmEffect")) }).collect();
+    let token = |i: usize| json.get("wipeStepTokens").and_then(|t| t.get(i)).and_then(|t| t.as_str()).map(str::to_owned);
+    let alarm = |w: &serde_json::Value| w.get("triggerFloatingCityAlarm").and_then(|b| b.as_bool()).unwrap_or(false).then(|| s_of(w, "alarmEffect"));
+    let mut steps: Vec<WipeStep> = steps.enumerate().map(|(i, w)| WipeStep { time_left: f(w, "timeLeft"), message: token(i).map(|t| (t, s_of(w, "message"))), alarm: alarm(w) }).collect();
     // ServerInit's sort, by timeLeft descending
     steps.sort_by(|a, b| b.time_left.total_cmp(&a.time_left));
     let curve = json.get("EndWipeRadiationCurve").and_then(|a| a.as_array()).into_iter().flatten();
@@ -250,7 +254,7 @@ pub fn open_tick(world: &mut World, e: Entity) {
     }
     let t = t - 1.0;
     crate::deep_sea::set_time_to_wipe(world, e, t);
-    process_wipe_steps(world, e, t);
+    crate::deep_sea_wipe::process_wipe_steps(world, e);
     let phase = t <= WIPE_RADIATION_PHASE && t > 0.0;
     if ctx::has(world, e, RESERVED1) != phase {
         ctx::set(world, e, RESERVED1, phase);
@@ -265,28 +269,6 @@ pub fn open_tick(world: &mut World, e: Entity) {
     }
     let w = s.wipe_radiation;
     crate::deep_sea_rad::set_wipe(world, e, w);
-}
-
-#[crate::probe::hit]
-/// port: DeepSeaManager.ProcessWipeSteps — each reached step's toast to the
-/// players inside (TODO: toasts) and the floating cities' alarm effect.
-/// port: DeepSeaManager.OnWipeStepReached
-fn process_wipe_steps(world: &mut World, e: Entity, t: f32) {
-    let steps = defs(world).steps;
-    let Some(mut next) = world.get::<OpenState>(e).map(|s| s.next_step) else { return };
-    while let Some(step) = steps.get(next).filter(|s| t > 0.0 && t <= s.time_left) {
-        if let Some(fx) = &step.alarm {
-            let mut cities = world.get_resource::<Content>().map(|c| c.0[0].clone()).unwrap_or_default();
-            cities.retain(|&c| world.get_entity(c).is_ok());
-            for city in cities {
-                crate::combat::effects::run_on(world, fx, city, 0, PVec3::ZERO, v3(0.0, 1.0, 0.0), 0, 0);
-            }
-        }
-        next += 1;
-    }
-    if let Some(mut s) = world.get_mut::<OpenState>(e) {
-        s.next_step = next;
-    }
 }
 
 /// Mid-frame: the closing coroutine's due resume.

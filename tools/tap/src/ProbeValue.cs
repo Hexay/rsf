@@ -28,7 +28,7 @@ namespace Rsf.Tap
 
         /// A parameter type `args` records: IsSimple, plus hit colliders and bone transforms (not fields).
         public static bool IsArg(Type t) =>
-            IsSimple(t) || typeof(Collider).IsAssignableFrom(t) || t == typeof(Transform);
+            IsSimple(t) || typeof(Collider).IsAssignableFrom(t) || t == typeof(Transform) || ProbeStruct.Is(t);
 
         /// Follows `members` from `root`; null when any link is null, missing or throws. A `*` member
         /// maps the rest of the path over a collection (a list of results); an integer indexes one.

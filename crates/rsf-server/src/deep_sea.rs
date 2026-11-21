@@ -129,6 +129,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "DeepSeaManager") {
         return;
     }
+    // the prefab's fields (wipe steps, refs) exist before any open: a loaded open one needs them
+    crate::deep_sea_open::data(world);
     let live_save = world.get_resource::<SpawnPins>().is_some_and(|p| p.live_save);
     if !live_save && !ctx::has(world, e, RESERVED2) {
         let (min, max) = WIPE_COOLDOWN;
