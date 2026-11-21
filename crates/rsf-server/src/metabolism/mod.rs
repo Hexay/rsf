@@ -10,6 +10,7 @@ pub mod environment;
 pub mod medical;
 pub mod offline;
 pub mod pins;
+pub mod player_core;
 pub mod radiation;
 pub mod rain_grace;
 mod recovery;
