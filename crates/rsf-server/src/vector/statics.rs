@@ -106,6 +106,10 @@ inventory::submit! {
 }
 
 inventory::submit! {
+    Static { path: "AnimatedBuildingBlock.Open", read: |_| V::Int(crate::animal::brain::env::anim_hash("open").into()), set: None }
+}
+
+inventory::submit! {
     Static {
         path: "StringPool.closest",
         read: |w| V::Int(w.resource::<crate::truth::StringPool>().get("closest").into()),
