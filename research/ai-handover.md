@@ -69,6 +69,15 @@ fix-port-airt-live livestock/animals, fix-port-airt-sense senses/FSM, fix-port-a
   `fsm::guards`; animal/ duplicates of them to fold in. Left: Livestock/Critter/Frog/Animal FSM graph
   builders, Tiger/Croc/Jellyfish/SeaTurtle `InitShared`, states needing State_MoveToTarget (Observe,
   ApproachFood, FleeToHide, EatFood, GoBackToWater, TryAmbushUnderwater), `GetComponent` accessors.
+- states: `root_motion.rs` (RootMotionPlayer, PlayServerState pool), `predator/` (Wolf2/Tiger/Croc/
+  Jellyfish/SeaTurtle InitShared, Hurt, OnDied), `fsm/states/{movers,reachable,food,generic}.rs`.
+  `MoveToTarget`/`Flee` gained `*_to`/`*_with` variants for subclass destinations.
+- fsm: `livestock_fsm/` (LivestockAnimalFSM states/trans, InitShared, profiler), `animal/critter_fsm.rs`
+  (Critter, Frog), `swimming_fsm.rs`, `basic_hooks.rs`. Calls into generic states go through
+  `BaseStateEnv`; implement it over the `fsm/states` ports when wiring.
+- Host-owned, not ported: cached `GetComponent` accessors (`get_Senses`/`Agent`/`AnimPlayer`/
+  `Blackboard`, Patrol's `ClientAnim`/`Path`/`Shooting`/`NpcZoneComponent`). Nothing above is wired
+  into rsf-server; rsf-server `eval` should call `fsm::guards`.
 - Not in the brief, still open: RustNavDoorGates 7, BackgroundTileBuilder 7, IndependantNavmesh 5,
   RustNavmeshModifierVolume 3, RustNavMeshHelpers 2.
 
