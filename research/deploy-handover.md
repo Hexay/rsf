@@ -46,7 +46,17 @@ fix-exact-small (2026-11-21; playbook docs/server/EXACT-PASS.md). Lists: out/exa
     data/scenarios/deploy-turrets.txt; their server wiring is open. Prefab geometry (eye/muzzle locals, trigger
     collider) from turret-geom.txt: gun trap eye (0,0.914,0), muzzle (0,0.906,0.652), trigger a convex
     MeshCollider; flame eye (0,0.971,0), trigger sphere r 2.5 at local (0,0.971,3); both layer 18, interest
-    131072. get_action* record no vanilla calls (no vectors possible). `BaseEntity.IsOnFire`,
+    131072. get_action* record no vanilla calls (no vectors possible).
+  - turrets push 2 (GunTrap server wiring): drafted on local fix-wire-turret (deployable/turrets/, truth/turret.rs;
+    queue after autoturret::update), compiles + clippy clean, NOT pushed. Blocked on proof: no world check
+    dumps gun-trap state (tools/tap ScenarioEvents types + a `*_world` test over deploy-turrets.txt), and
+    `rsf-physics list` doesn't show the `.trig` sidecar, so whether guntrap.deployed's convex trigger mesh is
+    baked is unverified (if it isn't, contents stay empty and the trap never fires). FlameTurret (push 3) needs
+    the same, plus its trigger sphere (r 2.5, local (0,0.971,3)).
+  - turrets bench gap: server-turrets IdleTick #127/#128/#137/#138 sit in data/vectors/server/turrets/known.txt.
+    The vector bench spawns only the probed turret, so Save_Interference's `IsValid()` drops the
+    `interferenceList` neighbours vanilla had live. Fix: the probe records the interferers as graph nodes
+    (graph over `nearbyTurrets` / interference list) and the bench spawns them, then drop the 4 lines. `BaseEntity.IsOnFire`,
     `HeldEntity.ServerUse`, `AutoTurret.Reload` (server weapon.rs) stay unreached.
   - doors (~22): navgate/colliders/bounds/lifecycle ports unwired (server door_colliders.rs, navgate inline);
     `Door/AnimatedBuildingBlock.PostServerLoad` sit on door_model::server_init as secondary tags: split + a
