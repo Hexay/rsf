@@ -85,6 +85,7 @@
 "clock_ticks.spoil" = ["ItemModFoodSpoiling.FoodSpoilingWorkQueue.RunJob"]
 "clock_ticks.needs" = ["LivestockAnimal.LivestockNeedsQueue.RunJob"]
 "clock_ticks.vending" = ["NPCVendingMachine.HourCheck"]
+"clock_ticks.sam" = ["SamSite.TargetScan"]
 "clock_ticks.horse_decay" = ["RidableHorse.HorseDecay"]
 "clock_ticks.relations" = ["BasePlayer.RelationshipUpdateQueue.RunJob", "RelationshipManager.UpdateAcquaintancesFor"]
 # probe-recorded runs, only for captures without ClockTap `relations` (tools/replay probe_relations.rs)

@@ -96,6 +96,11 @@ pub struct ClockPins {
     /// `DepletedArea.KillMe` runs, per net id.
     #[serde(default)]
     pub depleted_kill: HashMap<String, VecDeque<Tick>>,
+    /// `SamSite.TargetScan` runs per net id: a restored SAM's first due (`deployable::sam::schedule`).
+    #[serde(default)]
+    pub sam: HashMap<String, VecDeque<Tick>>,
+    #[serde(skip)]
+    pub sam_seeded: bool,
     /// A ground vehicle's `DoCollisionDamage` per net id: `other` = hitEntity, `dt` = damage
     /// bits (`vehicle::car_damage`).
     #[serde(default)]
