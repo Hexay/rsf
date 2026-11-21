@@ -83,6 +83,7 @@ pub fn post_vehicle_fixed_update(v: &mut Vehicle, base: impl FnOnce(&mut Vehicle
 
 /// port: CompleteTrain.ParamsTick — one car: its forces, its whole mass.
 fn params_tick(env: &mut dyn Env, v: &mut Vehicle) {
+    rsf_vectors::cover::hit("CompleteTrain.ParamsTick");
     let forces = get_forces(env, v);
     v.train.ct.total_forces = forces;
     v.train.ct.total_mass = v.train.mass;

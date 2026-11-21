@@ -97,6 +97,7 @@ impl Shore {
 
     /// port: TerrainTexturing.GetCoarseVectorToShore
     pub fn coarse_vector(&self, p: V3) -> (V3, f32) {
+        rsf_vectors::cover::hit("TerrainTexturing.GetCoarseVectorToShore");
         self.map(p).coarse_vector(p)
     }
 
