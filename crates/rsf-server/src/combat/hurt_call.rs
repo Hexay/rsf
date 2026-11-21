@@ -26,6 +26,9 @@ pub fn die_call(world: &mut World, e: Entity, initiator: Option<Entity>) {
     if world.get::<Player>(e).is_some() {
         return super::wounded::base_die_unrouted(world, e, Some(&info));
     }
+    if crate::deployable::sam::heal::die(world, e) {
+        return;
+    }
     if super::hurt::die_unrouted(world, e) {
         crate::melee::on_died(world, e, &info);
     }

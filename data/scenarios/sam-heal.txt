@@ -1,0 +1,31 @@
+# Static SAM self-heal (crates/rsf-server/src/deployable/sam/heal.rs): ss (SAM_Static) is shot to 0 →
+# SamSite.Die keeps it (Dead, Reserved1, SelfHeal in samsite.staticrepairseconds = 3 s), SelfHeal
+# revives it (bullets do 10%: 5000 → 500); a hit while alive; then a second death with the repair at 1000 s, saved broken for
+# sam-heal-load.txt (PostServerLoad's SelfHeal invoke). sd: a deployed SAM takes no bullet damage.
+# Small map; probes data/vector-probes/server/sam-heal.toml; FRAMES=auto.
+1 ai.think false
+1 samsite.staticrepairseconds 3
+32 rsf.spawn ss assets/prefabs/npc/sam_site_turret/sam_static.prefab -20 90
+32 rsf.spawn sd assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab -26 90
+32 rsf.spawn pl assets/prefabs/player/player.prefab -23 96
+40 rsf.call ss Health
+64 rsf.hit ss pl 5000 Bullet
+65 rsf.call ss Health
+66 rsf.hit ss pl 50 Bullet
+67 rsf.call ss Health
+70 rsf.hit sd pl 5000 Bullet
+71 rsf.call sd Health
+80 rsf.dumpio
+100 rsf.hit ss pl 5000 Explosion
+101 rsf.call ss Health
+102 rsf.call ss IsDead
+110 rsf.dumpio
+200 rsf.dumpio
+201 rsf.call ss Health
+210 rsf.hit ss pl 100 Bullet
+211 rsf.call ss Health
+220 samsite.staticrepairseconds 1000
+230 rsf.hit ss pl 5000 Explosion
+231 rsf.call ss Health
+240 rsf.dumpio
+260 rsf.end

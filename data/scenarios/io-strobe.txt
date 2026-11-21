@@ -1,0 +1,22 @@
+# StrobeLight enable (rsf-io `strobe`): how many SelfDamage runs a powered strobe takes at enable
+# (InvokeRandomized(SelfDamage, 0, 10, 0.1)), then the 10 s repeat; off and on again by power.
+# s1: a generator wired at f40; s2: through a switch flipped at f60, off at f400, on at f420.
+# Small map; probes data/vector-probes/io-strobe.toml; FRAMES=auto.
+1 env.time 12
+1 ai.think false
+32 rsf.spawn g1 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 14
+32 rsf.spawn s1 "assets/content/props/strobe light/strobelight.prefab" -50 18
+32 rsf.spawn g2 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -44 14
+32 rsf.spawn w2 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -44 16
+32 rsf.spawn s2 "assets/content/props/strobe light/strobelight.prefab" -44 18
+40 rsf.wire g1 0 s1 0
+40 rsf.wire g2 0 w2 0
+40 rsf.wire w2 0 s2 0
+60 rsf.call w2 SetSwitch true
+100 rsf.call s1 Health
+100 rsf.call s2 Health
+400 rsf.call w2 SetSwitch false
+420 rsf.call w2 SetSwitch true
+460 rsf.call s1 Health
+460 rsf.call s2 Health
+470 rsf.dumpio

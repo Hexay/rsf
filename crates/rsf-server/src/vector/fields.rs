@@ -118,6 +118,19 @@ inventory::submit! {
 
 inventory::submit! {
     Field {
+        path: "lifestate",
+        read: |w, e| w.get::<crate::combat::hurt::Combat>(e).map(|c| V::Int(i64::from(c.dead))),
+        set: Some(|w, e, v| {
+            let s = v.as_i64().ok_or("not an int")?;
+            w.get::<crate::combat::hurt::Combat>(e).ok_or("no Combat")?;
+            crate::combat::hurt::set_dead(w, e, s != 0);
+            Ok(())
+        }),
+    }
+}
+
+inventory::submit! {
+    Field {
         path: "lastAttackedTime",
         read: |w, e| Some(V::F32(w.get::<crate::combat::hurt::LastAttacked>(e).map_or(f32::NEG_INFINITY, |a| a.0))),
         set: Some(|w, e, v| {
