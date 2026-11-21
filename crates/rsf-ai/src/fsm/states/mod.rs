@@ -4,6 +4,7 @@
 pub mod anim;
 pub mod attack;
 pub mod circle;
+pub mod croc;
 pub mod react;
 
 use crate::agent::Gait;
