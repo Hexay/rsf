@@ -558,8 +558,18 @@ Docs:
     - DeepSeaFloatingCity.ServerInit still skips: the pre `couldSaveOriginally` is false. It is
       BaseEntity.ServerInit's (`= enableSaving`), which ours runs in `lifecycle::server_init`,
       not in the derived port.
+  - **Wipe steps** (deep_sea_wipe.rs): ProcessWipeSteps and OnWipeStepReached.
+    - OnWipeStepReached sends the Blue_Long overlay toast to active players inside the deep sea,
+      with the minutes left (ceil, at least 1). Then each city's alarm sounds.
+    - The phrase tokens come from truth deepsea.json's new `wipeStepTokens` (DeepSeaDump).
+      Staged at out/truth-stage/events1/deepsea.json, not installed. Without them, no toast.
+    - Deep sea data used to load only at the first open; the manager's ServerInit loads it now.
+      Before, a loaded open deep sea had no wipe steps.
+    - Tap: a plain-struct arg (all fields simple, Phrase or GameObjectRef) records its fields
+      (tools/tap/src/ProbeStruct.cs; args only, state values unchanged). Ours decodes
+      `WipeStep`. deepsea-cycle is recaptured to frame 4800, past the steps: 11/11
+      DeepSeaManager pass.
   - Next deep sea TODOs:
-    - wipe-step toasts
     - the close's shore data, WipeCoordination and fog
     - island and city map markers
     - the vending IsInsideDeepSea bypass
