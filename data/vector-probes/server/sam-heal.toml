@@ -1,0 +1,23 @@
+# Static SAM Die / SelfHeal / PostServerLoad (data/scenarios/sam-heal.txt, sam-heal-load.txt). Hand-written
+# in probes-gen's shape (sam.toml): docs/net/PROBES.md § Vectors.
+
+[[probe]]
+fn = "SamSite.Die"
+save = true
+clock = true
+ret = true
+state = ["staticRespawn", "currentTarget", "currentAimDir", "lifestate", "_health", "flags", "transform.rotation"]
+graph = ["currentTarget", "parentEntity.uid"]
+statics = ["SamSite.staticrepairseconds"]
+invokes = true
+cap = 50
+
+[[probe]]
+fn = "SamSite.SelfHeal"
+like = "SamSite.Die"
+cap = 50
+
+[[probe]]
+fn = "SamSite.PostServerLoad"
+like = "SamSite.Die"
+cap = 50
