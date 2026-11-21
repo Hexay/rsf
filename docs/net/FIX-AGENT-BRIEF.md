@@ -68,6 +68,18 @@ Replay binary at a sha: `tools/replay-at.sh`; entry broke on master: `tools/regr
   `Pin-Add: <Type.Method>: <why it can't be seeded>`. Pin only unseedable vanilla state; unpinning is progress.
 - Pin 1–3 windows your fix cleared (`task regress:pin`, name `<area>-<cause>`). Run `tools/fixgate.sh` only if the task says so.
 
+## Breadth pass
+
+Port first, exact later: a breadth task names a system, and its goal is emptying `task port:queue -- <system>`, not replay parity.
+- Callees first (`--ready`). Port faithfully from the decompile: same branches, order, constants and float widths. Anything
+  unclear gets `// TODO(exact): <what>` at the line, never a guess.
+- Land in the system's engine-free crate (rsf-ai, -vehicle, -io, -deploy, -farm, -npc), with unit tests from decompile cases.
+  A vanilla callee owned by no system (queue owner `-`: BaseEntity, triggers, inventory) becomes a method on the crate's
+  `Env` trait, not a port. Don't wire into rsf-server: wiring, vectors and replay are the exact pass.
+- No fixgate, regress or vanilla server: `cargo check`/`cargo test -p <crate>`, then prepush. Push every 20–40 methods;
+  the merge wave runs full regress.
+- Handover: queue position, `TODO(exact)` count, `Env` methods added.
+
 ## Rules
 
 - Never pgrep -f / pgrep -x / pkill -f / killall, even read-only; use printed pids or `ps -o pid,args --ppid <pid>`.
