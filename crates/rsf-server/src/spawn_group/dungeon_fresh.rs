@@ -141,8 +141,8 @@ pub fn dungeon_server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// port: ProceduralDynamicDungeon.Load — a loaded dungeon's `baseseed`, from its restored record
-/// (`Save` networks it, so it is not disk-only).
+/// A loaded dungeon's `baseseed` (what `ProceduralDynamicDungeon.Load` takes), from its restored
+/// record (`Save` networks it, so it is not disk-only).
 pub fn saved_seed(world: &World, e: Entity) -> Option<u32> {
     world.get::<crate::entity::saved::Restored>(e)?.0.procedural_dungeon.as_ref().map(|d| d.seed)
 }
