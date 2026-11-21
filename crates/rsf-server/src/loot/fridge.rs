@@ -171,16 +171,16 @@ pub fn advance_refresh_cycle(world: &mut World, e: Entity, full_spawn: bool) {
     }
 }
 
-/// port: RespawnableLootFridge.StartLootRefreshCountdown — `length` or `Random.Range(min, max)`.
+/// port: RespawnableLootFridge.StartLootRefreshCountdown — `countdownLength` or `Random.Range(min, max)`.
 #[crate::probe::hit]
-pub fn start_countdown(world: &mut World, e: Entity, length: Option<f32>) {
+pub fn start_countdown(world: &mut World, e: Entity, countdown_length: Option<f32>) {
     if settings(world, e).is_none() {
         return;
     }
     let s = state(world, e);
     cancel_countdown(world, e);
     let started = world.resource::<crate::sim::SimTime>().seconds();
-    let length = length.unwrap_or_else(|| crate::rand::range(world, "RespawnableLootFridge.StartLootRefreshCountdown", s.min, s.max));
+    let length = countdown_length.unwrap_or_else(|| crate::rand::range(world, "RespawnableLootFridge.StartLootRefreshCountdown", s.min, s.max));
     update(world, e, |f| (f.started, f.length) = (started, length));
     super::refresh_clock::invoke_countdown(world, e, Countdown { started, length, action: ELAPSED }, length);
 }

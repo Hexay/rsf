@@ -18,8 +18,9 @@
   current pass/known/skip counts. known.txt covers the in-Kill Cancel/CloseAllLooters and
   DoServerDestroy, plus the PostServerLoad Open-off (which the live save skips). Open: on a pre
   node that was already destroyed, ours' callee ent reads None. That is a bench id-map question
-  (`fridge_vector::do_server_destroy`). Vector-Skip covers Load, Save and
-  StartLootRefreshCountdown (args not recorded).
+  (`fridge_vector::do_server_destroy`). Vector-Skip covers Load and Save
+  (LoadInfo and SaveInfo are not recorded). The tap now records `Nullable<T>` args
+  (`ProbeValue.IsArg`: the value or null), so StartLootRefreshCountdown's `float?` has vectors.
 - New bench statics: `Network.Net.sv.lastValueGiven` (settable: a vector that makes items takes
   vanilla's next uid) and `ConVar.Server.<Era>k__BackingField` (0).
 
