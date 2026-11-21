@@ -69,8 +69,7 @@ resolution, `trace::flush`). Into `trace.jsonl` beside probe.jsonl. Separate fro
 its static; armed, only the named fns build records. The log line lists configured fns with no
 `#[hit]`/`#[port]`. Through the replay: `--server "+rsf.trace F"`. `probe/trace.rs`.
 - Nested types: tags keep `+` (`Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.
-  EvaluateInternal`); before 2026-11-19 they stopped at it, so such fns never armed. rsre's
-  PortTags.cs still truncates there (ledger).
+  EvaluateInternal`). rsre's PortTags.cs still truncates there (ledger).
 - `t` = ours' epoch (`+rsf.epoch`, replays 1800000000) + sim time; records of the boot frame all
   read exactly the epoch, later ones advance. `frame` is not recorded.
 
@@ -116,14 +115,10 @@ Det runs (`RSF_DETERMINISM`, not passive) count det-clock seconds instead (32 fr
 step) and the whole boot before det frame 0 as one second, so identical runs keep identical records
 whatever the machine speed (wall seconds gave doors 1,753 vs 2,577 capped calls). A det capture's
 `capped` marker `t` is still wall time: its wall second is not the capped window.
-Measured 2026-11-20, doors FRAMES=800 twice: records 7,508 / capped 6,242 both, the same record
-multiset (one 30-record run of `Door.get_IsNpcOpenable` in another order), vectors identical;
-electricity: 28,470 records / 13,013 capped (wall caps: 27,148 / 14,200). A fresh electricity
-capture then fails 12 of rsf-io's checks for reasons older than the cap change: callees now carry
-`rng` (extract.rs since 779e3dcb, after the checked-in vectors) and `GetFrameBudgetForQueue`
-returns det mode's unlimited budget.
-Measured 2026-11-03 (staging, 1 bot, siege window, all 1297 auto probes armed): 0.3 % of wall
-time, ~9 µs per record; before the "Hot" excludes 1.6 % and 8.4 M capped calls.
+Two det runs record the same multiset (order within a frame may differ). Cost: every auto probe
+armed ≈0.3 % of wall time, ~9 µs per record, with the "Hot" excludes in place. Gotcha: a fresh
+electricity capture fails rsf-io checks the checked-in vectors pass (callees carry `rng` since
+779e3dcb; det mode's `GetFrameBudgetForQueue` is unlimited).
 
 ## Record: one JSON object per line, `probe.jsonl` (beside `tap.jsonl` / in the replay `--out`)
 
