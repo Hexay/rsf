@@ -55,15 +55,15 @@ pub fn pinned_speed(world: &World, e: Entity) -> Option<f32> {
 #[derive(Component, Debug, Clone, Default)]
 pub struct StationaryPins(pub(super) VecDeque<(f64, bool)>, bool, Option<f64>);
 
-/// A replayed body's `rigidBody.IsSleeping()`: its pinned sleep, else (a single pin, no component)
-/// `Reserved7` while riderless (`Reserved7` = sleep && !AnyMounted). None: unpinned, or a rider
-/// hides it.
+/// A replayed body's `rigidBody.IsSleeping()` from `Reserved7` (= sleep && !AnyMounted; the
+/// pinned flips, else the single pin's flag): set is asleep, clear is awake while riderless. None:
+/// unpinned, or clear under a rider (the rider hides it: `engine::pinned_wake`'s model decides).
 pub fn body_sleeping(world: &World, e: Entity) -> Option<bool> {
-    if let Some(p) = world.get::<StationaryPins>(e) {
-        return Some(p.1);
-    }
-    world.get::<super::track::Track>(e)?;
-    (!any_mounted(world, e)).then(|| flags::has(world, e, RESERVED7))
+    let stationary = match world.get::<StationaryPins>(e) {
+        Some(p) => p.1,
+        None => world.get::<super::track::Track>(e).map(|_| flags::has(world, e, RESERVED7))?,
+    };
+    (stationary || !any_mounted(world, e)).then_some(stationary)
 }
 
 /// Vanilla's last pose send to its `Reserved7` sleep snapshot (drive repro r7: 0.040–0.044 s, 8 flips).

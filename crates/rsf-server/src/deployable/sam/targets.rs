@@ -89,13 +89,14 @@ pub fn is_valid_sam_target(world: &World, e: Entity, static_respawn: bool) -> bo
 /// `!rigidBody.IsSleeping() && !rigidBody.isKinematic`. Kinematic = `IsTransferProtected()`
 /// (PlayerHelicopter/HotAirBalloon.OnFlagsChanged; a cargo ship's SetToKinematic is not ported);
 /// sleep: a replay's pins (`track_pins::body_sleeping`), else the model's wake half
-/// (`rsf_vehicle::body_sleep`).
+/// (`rsf_vehicle::body_sleep`: the Engine's, or a pinned body's `engine::pinned_wake`).
 fn body_awake(world: &World, e: Entity) -> Option<bool> {
     if crate::base::flags::has(world, e, crate::base::flags::PROTECTED) {
         return Some(false);
     }
     let sleeping = crate::vehicle::track_pins::body_sleeping(world, e)
-        .or_else(|| world.get::<crate::vehicle::engine::Engine>(e)?.0.heli.body.is_sleeping());
+        .or_else(|| world.get::<crate::vehicle::engine::Engine>(e)?.0.heli.body.is_sleeping())
+        .or_else(|| crate::vehicle::engine::pinned_wake::is_sleeping(world, e));
     sleeping.map(|s| !s)
 }
 
