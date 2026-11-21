@@ -76,5 +76,6 @@ cap = 200
 # a server vector (data/vectors/server/doors/): Door.OnFlagsChanged's open/close portal bump
 [[probe]]
 fn = "RoomOcclusionManager.OnPortalStateChanged"
+state = ["prefabID", "flags"]
 statics = ["RoomOcclusionManager.PortalStateVersion"]
 cap = 50

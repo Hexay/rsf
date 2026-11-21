@@ -135,7 +135,6 @@ impl Sim {
         world.insert_resource(content.building);
         world.init_resource::<crate::building::BuildingManager>();
         world.init_resource::<crate::building::skin::SkinQueue>();
-        world.init_resource::<crate::base::room_occlusion::PortalStateVersion>();
         let tod = world.resource::<crate::config::ServerConfig>().truth.join("tod.json");
         crate::metabolism::sun::load(&mut world, &tod);
         let vending = world.resource::<crate::config::ServerConfig>().truth.join("vending.json");
