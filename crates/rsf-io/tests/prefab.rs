@@ -174,6 +174,8 @@ fn snow_machine_rounds_burn_fuel() {
 /// An engine whose fog motion trigger holds a player it may fog for.
 struct Seen;
 
+impl rsf_io::env::Host for Seen {}
+
 impl rsf_io::env::Env for Seen {
     fn sun(&mut self) -> Option<rsf_io::env::Sun> {
         None

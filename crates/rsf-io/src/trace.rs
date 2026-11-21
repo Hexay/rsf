@@ -116,6 +116,12 @@ const COMPUTED: &[&str] = &[
     "Climate.GetRain",
     "Climate.GetSnow",
     "RespawnableLootFridge.CloseAllLooters",
+    "ElectricSwitch.GetPassthroughAmount",
+    "SmartSwitch.GetPassthroughAmount",
+    "ElectricSwitch.CalculateCurrentEnergy",
+    "SmartSwitch.CalculateCurrentEnergy",
+    "ElectricSwitch.UpdateHasPower",
+    "SmartSwitch.UpdateHasPower",
 ];
 
 /// Every fn name `traced` can report, except liquid splash targets' `<class>.WantsSplash` / `DoSplash`.
@@ -172,7 +178,7 @@ pub fn vec3(v: [f32; 3]) -> Value {
 mod tests {
     #[test]
     fn computed_sites_listed() {
-        assert_eq!(super::generated::COMPUTED_SITES, 16, "a traced site computes its name: list its names in trace::COMPUTED, then bump this");
+        assert_eq!(super::generated::COMPUTED_SITES, 19, "a traced site computes its name: list its names in trace::COMPUTED, then bump this");
         assert!(super::names().any(|n| n == "TeslaCoil.UpdateFromInput"));
     }
 }
