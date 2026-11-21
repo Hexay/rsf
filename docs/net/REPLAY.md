@@ -595,6 +595,16 @@ to every merge: on 2026-11-21 five perf branches waited ~8 h each for ~15 s of r
 (`out/.locks.log`). Merge `origin/master` before the first compare and compare against
 `out/bin/<merged base>/replay`; a merge after a clean compare means compiling and comparing again.
 
+### Port progress (`porttags progress`, `task port:progress`)
+
+The porting metric: how many of the methods vanilla calls (`out/census/<build>.json`) carry a
+`/// port:` tag on master, per `--step` hours (default 24) since `--since` (default 14 days), also
+weighted by call count, with the newly tagged count per step. `--merges` adds each first-parent
+merge's new tags and how many of them vanilla calls, then the share of merges that tagged none.
+It ends with untagged called methods per census system. Regress fixes, pins and timing work don't
+move it; a tag sweep over existing code does (`porttags1`, 2026-11-20), so read jumps against
+`+lines`. Methods new since the census build don't count until `rsre census` reruns.
+
 ### Pins ratchet (`porttags pins`, `data/pins.toml`)
 
 Each `rsf.pins` section the server reads (`porttags/src/pin_sections.rs`: the keys of
