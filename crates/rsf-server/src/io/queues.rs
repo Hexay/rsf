@@ -244,3 +244,11 @@ pub fn with_env(world: &mut World, f: impl FnOnce(&mut Io, &mut dyn Env)) {
 fn flush_graph(world: &mut World) {
     super::with_io(world, |_| {});
 }
+
+crate::probe::inventory::submit! {
+    crate::watch::Static {
+        path: rsf_io::vector::queues::PATH,
+        read: |w| w.get_resource::<super::IoState>().map_or(crate::probe::V::Null, |s| crate::probe::V::Json(rsf_io::vector::queues::read(&s.io))),
+        set: Some(|w, v| rsf_io::vector::queues::set(&mut w.get_resource_or_init::<super::IoState>().io, v)),
+    }
+}

@@ -1,0 +1,14 @@
+# Telephone same-state SetPhoneState (rsf-io `media::phone_state_set`): a dial to a wrong number
+# fails into SetPhoneState(Idle) on an Idle phone, whose MarkDirtyForceUpdateOutputs still runs.
+# t1: a generator wired to it at f40, a light on its output; dials at f80 and f200.
+# Small map; probes data/vector-probes/io-phone.toml and server/io-phone.toml (one run each); FRAMES=auto.
+1 env.time 12
+1 ai.think false
+32 rsf.spawn g1 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 14
+32 rsf.spawn t1 assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab -50 18
+32 rsf.spawn l1 assets/prefabs/deployable/playerioents/lights/simplelight.prefab -50 22
+40 rsf.wire g1 0 t1 0
+40 rsf.wire t1 0 l1 0
+80 rsf.call t1 CallPhone 1
+200 rsf.call t1 CallPhone 1
+240 rsf.dumpio

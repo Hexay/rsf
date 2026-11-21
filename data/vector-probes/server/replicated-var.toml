@@ -1,0 +1,7 @@
+# ServerMgr.OnReplicatedVarChanged (data/scenarios/replicated-var.txt): its args per set; no
+# connection is connected, so the send has no targets.
+
+[[probe]]
+fn = "ServerMgr.OnReplicatedVarChanged"
+clock = true
+cap = 20

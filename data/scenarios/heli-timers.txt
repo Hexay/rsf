@@ -1,0 +1,21 @@
+# Patrol heli timers on the InvokeHandler (det A/B: det-invokereg vs ours' invoke adds): h1 flees
+# as patrolheli-flee (DoFlare → ClearFlares), retires after max(spawn + 1 min, last damage + 180 s)
+# (Retire → DestroyMe 240 s); then at lifetime 0 a second heli's Awake → DestroyMe 1 s.
+# Capture: RSF_DET_INVOKEREG=1 RSF_SCENARIO=$(realpath data/scenarios/heli-timers.txt) FRAMES=7700 OUT=out/ev1/cap-heli-timers tools/determinism-run.sh
+1 ai.think false
+1 weather.ocean_scale 0
+1 heli.guns 0
+1 heli.lifetimeminutes 1
+32 eventschedule.triggerevent event_helicopter
+33 rsf.tag h1 PatrolHelicopter
+36 rsf.spawn pl assets/prefabs/player/player.prefab 130 60
+37 rsf.spawn p2 assets/prefabs/player/player.prefab 300 -300
+40 rsf.give pl rifle.ak 1
+48 rsf.call h1 SetInitialDestination 100,5,60 0
+200 rsf.hit h1 pl 300 Bullet main_rotor_col
+216 rsf.hit h1 pl 1000 Bullet
+232 rsf.hit h1 pl 600 Bullet tail_rotor_col
+1600-1640/8 rsf.hit h1 p2 90 Bullet main_rotor_col
+7500 heli.lifetimeminutes 0
+7504 eventschedule.triggerevent event_helicopter
+7690 rsf.end

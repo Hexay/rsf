@@ -81,3 +81,36 @@ fn a_rising_edge_runs_the_command_only_while_enabled() {
     let saved = msg.command_block.expect("commandBlock");
     assert_eq!((saved.current_command.as_deref(), saved.last_player_id), (Some("ai.debugmovespacing 3"), 7));
 }
+
+/// data/scenarios/io-reconnect.txt: a generator wired after the first one's kill powers the block.
+#[test]
+fn a_generator_wired_after_a_kill_powers_the_block() {
+    let mut f = Fight::with(content());
+    let w = f.h.sim.world_mut();
+    w.insert_resource(ConsoleVars::from_json(VARS).unwrap());
+    w.resource_mut::<ConsoleVars>().set("commandblock.commands_enabled", "true");
+    let at = Vec3::new(f.a_pos.x + 2.0, f.a_pos.y, f.a_pos.z);
+    let one = Vec3::new(1.0, 1.0, 1.0);
+    let spawn = |w: &mut bevy_ecs::world::World, id| {
+        let e = crate::entity::spawn::spawn_prefab(w, id, at, Vec3::ZERO, one).unwrap();
+        crate::lifecycle::server_init(w, e);
+        e
+    };
+    let (generator, cb) = (spawn(w, GEN), spawn(w, BLOCK));
+    w.entity_mut(cb).insert(Command { current: "ai.debugmovespacing 3".into(), last_player: 7 });
+    let id = |w: &bevy_ecs::world::World, e| w.get::<Networkable>(e).unwrap().id.0;
+    let (g, b) = (id(w, generator), id(w, cb));
+    with_io(w, |io| rsf_io::conn::connect_to(io, g, b, 0, 0));
+    f.h.advance(Duration::from_millis(500));
+    assert_eq!(var(&f, "ai.debugmovespacing"), "3", "first rising edge");
+    f.h.sim.world_mut().resource_mut::<ConsoleVars>().set("ai.debugmovespacing", "2");
+
+    crate::entity::kill::kill(f.h.sim.world_mut(), generator);
+    f.h.advance(Duration::from_millis(500));
+    let w = f.h.sim.world_mut();
+    let g2 = spawn(w, GEN);
+    let g2 = id(w, g2);
+    with_io(w, |io| rsf_io::conn::connect_to(io, g2, b, 0, 0));
+    f.h.advance(Duration::from_millis(500));
+    assert_eq!(var(&f, "ai.debugmovespacing"), "3", "the new generator's rising edge runs it");
+}

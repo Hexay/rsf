@@ -130,6 +130,7 @@ impl Sim {
         let mut pins = content.pins;
         let tags = std::mem::take(&mut pins.clocks.draw_tags);
         let draws = crate::rand::Draws::tagged(std::mem::take(&mut pins.draws), &tags);
+        let draws = if pins.boot { world.insert_resource(draws); None } else { Some(draws) };
         world.insert_resource(pins);
         world.insert_resource(content.blocks);
         world.insert_resource(content.building);
@@ -184,9 +185,8 @@ impl Sim {
         crate::npc::brain::init(&mut world);
         crate::animal::puppet::init(&mut world);
         crate::determinism::shift_uids(&mut world, canary);
-        // Gotcha: vanilla's draws are the window's; what startup places (restored entities,
-        // pinned ones vanilla had before the window) drew long before, so it rolls its own.
-        world.insert_resource(draws);
+        // Gotcha: a window's startup drew long before its draws, so it rolls its own; boot pins' above.
+        if let Some(d) = draws { world.insert_resource(d) }
         if !booting || !crate::determinism::start::boots_fresh(&world) {
             global::create_if_missing(&mut world);
             if content.save.is_none() {

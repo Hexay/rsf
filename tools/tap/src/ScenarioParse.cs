@@ -13,6 +13,15 @@ namespace Rsf.Tap
         public static void Register(Action<ConsoleSystem.Command> add, Func<string, string, Action<ConsoleSystem.Arg>, ConsoleSystem.Command> cmd)
         {
             add(cmd("parse", "<text>", Parse));
+            add(cmd("parseint", "<text>", ParseInt));
+        }
+
+        /// `rsf.parseint <text>`: reply `parseint i=<GetInt>|- u=<GetUInt64>|-`.
+        private static void ParseInt(ConsoleSystem.Arg arg)
+        {
+            int i1 = arg.GetInt(0, 1), i2 = arg.GetInt(0, 2);
+            ulong u1 = arg.GetUInt64(0, 1), u2 = arg.GetUInt64(0, 2);
+            arg.ReplyWith($"parseint i={(i1 == i2 ? i1.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-")} u={(u1 == u2 ? u1.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-")}");
         }
 
         private static string B(float f) => $"0x{BitConverter.ToUInt32(BitConverter.GetBytes(f), 0):x8}";

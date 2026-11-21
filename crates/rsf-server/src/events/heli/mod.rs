@@ -221,13 +221,15 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !super::is(world, e, "PatrolHelicopter") || world.get::<PatrolHeli>(e).is_some() {
         return;
     }
-    if world.resource::<Convars>().lifetime_minutes == 0.0 {
-        crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::Event(super::Timer::HeliDestroy), 1.0);
-        return;
+    // lifetime 0: Awake returns after DestroyMe, but Update still runs (unset spawnTime: it retires)
+    let awake = world.resource::<Convars>().lifetime_minutes != 0.0;
+    if !awake {
+        crate::entity::invoke_lockstep::invoke(world, e, crate::entity::invoke::Invoke::Event(super::Timer::HeliDestroy), 1.0);
     }
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
     let max_rot = world.resource::<data::HeliData>().params.max_rotation_speed;
-    let mut h = PatrolHeli::new(pos, realtime(world), crate::determinism::start::time(world), max_rot);
+    let spawn_time = if awake { realtime(world) } else { 0.0 };
+    let mut h = PatrolHeli::new(pos, spawn_time, crate::determinism::start::time(world), max_rot);
     h.weakspots = hits::weakspots(world, e);
     // vanilla never saves a heli: one restored from a save (the vector bench's live snapshots)
     // keeps its pose instead of flying in from the map edge
@@ -245,10 +247,12 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
     }
     world.entity_mut(e).insert(h);
-    let repeat = 1.0 / world.resource::<data::HeliData>().params.wind_frequency;
-    crate::entity::invoke_handler::invoke_randomized(world, e, UPDATE_WIND, 0.0, repeat, 0.0);
+    if awake {
+        let repeat = 1.0 / world.resource::<data::HeliData>().params.wind_frequency;
+        crate::entity::invoke_handler::invoke_randomized(world, e, UPDATE_WIND, 0.0, repeat, 0.0);
+    }
     with_heli(world, e, |world, h| {
-        if restored {
+        if restored || !awake {
             return;
         }
         states::set_initial_destination(world, h, PVec3::ZERO, 1.25);
