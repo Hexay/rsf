@@ -31,6 +31,8 @@ pub mod fail {
 /// `TelephoneManager.MaxConcurrentCalls` / `MaxCallLength`.
 const MAX_CONCURRENT_CALLS: usize = 10;
 const MAX_CALL_LENGTH: f32 = 120.0;
+/// Telephone/MobilePhone `OnFlagsChanged`: `InvokeRepeating(WatchForDisconnects, 0, 0.1)`.
+const WATCH_PERIOD: f32 = 0.1;
 /// `PhoneController.CallWaitingTime`.
 const CALL_WAITING_TIME: f32 = 24.0;
 
@@ -165,7 +167,7 @@ fn set_busy(world: &mut World, e: Entity, on: bool) {
     if !on {
         ctx::cancel(world, e, timer(Timer::PhoneWatch));
     } else if !ctx::is_invoking(world, e, timer(Timer::PhoneWatch)) {
-        ctx::invoke(world, e, timer(Timer::PhoneWatch), 0.0);
+        ctx::invoke_repeating(world, e, timer(Timer::PhoneWatch), 0.0, WATCH_PERIOD);
     }
 }
 
@@ -298,7 +300,7 @@ pub fn watch_for_disconnects(world: &mut World, e: Entity) {
         clear_current_user(world, e);
     }
     if ctx::has(world, e, BUSY) {
-        ctx::invoke(world, e, timer(Timer::PhoneWatch), 0.1);
+        ctx::rearm(world, e, timer(Timer::PhoneWatch), WATCH_PERIOD);
     }
 }
 
