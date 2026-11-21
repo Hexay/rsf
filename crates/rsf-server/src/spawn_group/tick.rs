@@ -84,14 +84,14 @@ pub struct GroupTick {
 /// boot's `$handlerIndex` for that world (vanilla fresh boot: harbor_2 Crates_spawner first).
 pub fn install(world: &mut World) {
     let fresh = crate::determinism::start::boots_fresh(world);
+    let scale = super::group_port::current_player_scale(world);
     let Some(mut s) = world.get_resource_mut::<SpawnGroups>() else { return };
     let rank = |h: Option<i64>| if fresh { h.unwrap_or(i64::MAX) } else { 0 };
     let mut keyed: Vec<((i64, String), Entry)> = Vec::new();
     for (i, l) in s.live.iter_mut().enumerate().filter(|(_, l)| l.def.registered) {
         let key = format!("{}{}", l.def.type_name, l.def.place);
-        if l.def.respawn_max != f32::INFINITY {
-            // GetSpawnDelta / GetSpawnVariance at PlayerScale 1 (no excess players)
-            let (delta, variance) = ((l.def.respawn_max + l.def.respawn_min) * 0.5, (l.def.respawn_max - l.def.respawn_min) * 0.5);
+        if super::group_port::wants_timed_spawn(&l.def) {
+            let (delta, variance) = (super::group_port::get_spawn_delta(&l.def, scale), super::group_port::get_spawn_variance(&l.def, scale));
             let phase = crate::determinism::start::phase(&format!("{key}#0"));
             l.clock = Some(Clock { time: delta + (2.0 * phase - 1.0) * variance, delta, variance });
         }
@@ -173,12 +173,14 @@ fn spawn_repeating(world: &mut World, e: Entry, time: f32) {
 }
 
 #[crate::probe::hit]
-/// port: SpawnGroup.SpawnRepeating — LocalClock.Tick: a due event spawns and redraws its time.
+/// port: SpawnGroup.SpawnRepeating — a due event takes the current spawn delta and variance; then
+/// LocalClock.Tick: it spawns and redraws its time.
 fn group_spawn_repeating(world: &mut World, i: usize, time: f32) {
-    let Some(c) = world.resource::<SpawnGroups>().live[i].clock else { return };
+    let Some(mut c) = world.resource::<SpawnGroups>().live[i].clock else { return };
     if time <= c.time {
         return;
     }
+    (c.delta, c.variance) = super::group_port::spawn_delta_variance(world, &world.resource::<SpawnGroups>().live[i].def);
     spawn::spawn_tick(world, i);
     let next = time + c.delta + rand::unpinned_range(world, "LocalClock.Tick", -c.variance, c.variance);
     world.resource_mut::<SpawnGroups>().live[i].clock = Some(Clock { time: next, ..c });

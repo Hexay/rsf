@@ -112,7 +112,7 @@ pub fn triggered_event_spawn(world: &mut World, e: Entity) {
 /// children.json's.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::is(world, e, "CH47HelicopterAIController") || world.get::<Ch47>(e).is_some() {
+    if world.get::<Ch47>(e).is_some() {
         return;
     }
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();

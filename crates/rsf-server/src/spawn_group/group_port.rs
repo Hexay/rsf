@@ -1,6 +1,5 @@
-//! SpawnGroup / SpawnHandler / spawn point leaves the spawn code does inline or not at all.
-//! Breadth pass: unwired (`tick`, `anchored`, `npc` compute the respawn delta inline at player
-//! scale 1; `spawn::spawn` holds JunkpileNPCSpawner.Spawn's chance).
+//! SpawnGroup / SpawnHandler / spawn point leaves: the respawn clock's (`tick`, `anchored`, `npc`)
+//! and the ones the spawn code doesn't call yet (`spawn::spawn` holds JunkpileNPCSpawner.Spawn's chance).
 
 use bevy_ecs::prelude::*;
 
@@ -43,10 +42,31 @@ pub fn get_spawn_variance(g: &Group, player_scale: f32) -> f32 {
     (g.respawn_max - g.respawn_min) * 0.5 / player_scale
 }
 
-/// port: LocalClock.Add — the event's due time `Time.time + delta + Range(-variance, variance)`.
+/// `SpawnHandler.PlayerScale(spawn.player_scale)` at the current player count.
+pub fn current_player_scale(world: &World) -> f32 {
+    let c = SpawnConvars::default();
+    let players = player_count(c.loot_population_test, crate::admin::active_players(world).len());
+    player_scale(&c, players.max(0) as u32, c.player_scale)
+}
+
+/// A timed group's `(GetSpawnDelta, GetSpawnVariance)` at the current player scale.
+pub fn spawn_delta_variance(world: &World, g: &Group) -> (f32, f32) {
+    let scale = current_player_scale(world);
+    (get_spawn_delta(g, scale), get_spawn_variance(g, scale))
+}
+
+/// Awake's `spawnClock.Add(GetSpawnDelta(), GetSpawnVariance(), Spawn)` of a timed group.
+pub fn awake_clock(world: &mut World, g: &Group) -> Clock {
+    let (delta, variance) = spawn_delta_variance(world, g);
+    let now = crate::determinism::start::time(world);
+    local_clock_add(world, now, delta, variance)
+}
+
+/// port: LocalClock.Add — the event's due time `Time.time + delta + Range(-variance, variance)`;
+/// unpinned (rand::unpinned_range).
 #[crate::probe::hit]
 pub fn local_clock_add(world: &mut World, now: f32, delta: f32, variance: f32) -> Clock {
-    let r = crate::rand::range(world, "LocalClock.Add", -variance, variance);
+    let r = crate::rand::unpinned_range(world, "LocalClock.Add", -variance, variance);
     Clock { time: now + delta + r, delta, variance }
 }
 

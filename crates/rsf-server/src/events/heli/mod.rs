@@ -220,7 +220,7 @@ pub fn install(world: &mut World) {
 /// port: PatrolHelicopter.ServerInit
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::is(world, e, "PatrolHelicopter") || world.get::<PatrolHeli>(e).is_some() {
+    if world.get::<PatrolHeli>(e).is_some() {
         return;
     }
     // lifetime 0: Awake returns after DestroyMe, but Update still runs (unset spawnTime: it retires)

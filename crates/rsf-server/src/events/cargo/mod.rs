@@ -118,9 +118,10 @@ pub fn triggered_event_spawn(world: &mut World, e: Entity) {
 /// hull set on the water line, the crate slots, StartEgress when docking is done, the loot rounds.
 /// SpawnSubEntities and CreateMapMarker are children.json's; BuildingCheck is not ported. A saved
 /// ship (`Restored` with `cargoShip`) is `Load`ed after.
+// TODO(exact): split Spawn/ServerInit (vanilla runs Spawn's layout draw first) once a regress entry spawns a ship
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::is(world, e, "CargoShip") || world.get::<CargoShip>(e).is_some() {
+    if world.get::<CargoShip>(e).is_some() {
         return;
     }
     harbor::calculate_harbor_approach_nodes(world);

@@ -17,10 +17,16 @@ pub fn load(h: &mut PatrolHeli, msg: &ProtoEntity) {
     }
 }
 
+/// `PatrolHelicopter.Save` of a heli; nothing for anything else.
+pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    if let Some(h) = world.get::<PatrolHeli>(e) {
+        save_heli(world, h, msg);
+    }
+}
+
 /// port: PatrolHelicopter.Save — the rotor pivot's tilt, the spotlight target, the weakspots' health.
 #[crate::probe::hit]
-pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
-    let Some(h) = world.get::<PatrolHeli>(e) else { return };
+fn save_heli(world: &World, h: &PatrolHeli, msg: &mut ProtoEntity) {
     super::parent::save(world, h, msg);
     msg.helicopter = Some(Box::new(Helicopter {
         tilt_rot: proto(h.anim.tilt_euler()),

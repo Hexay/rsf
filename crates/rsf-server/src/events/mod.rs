@@ -116,20 +116,28 @@ pub fn load_data(world: &mut World) {
     bradley::install(world);
 }
 
-/// `ServerInit` of the event entities.
+/// `ServerInit` of the event entities, each entered only for its class (a `#[hit]` records on entry).
 pub fn server_init(world: &mut World, e: Entity) {
-    cargo_plane::server_init(world, e);
-    supply_drop::server_init(world, e);
+    type Init = fn(&mut World, Entity);
+    let inits: [(&str, Init); 10] = [
+        ("CargoPlane", cargo_plane::server_init),
+        ("SupplyDrop", supply_drop::server_init),
+        ("PatrolHelicopter", heli::server_init),
+        ("CargoShip", cargo::server_init),
+        ("HarborCraneContainerPickup", cargo::crane::server_init),
+        ("CargoShipContainer", cargo::crane::container::server_init),
+        ("CH47HelicopterAIController", ch47::server_init),
+        ("BradleyAPC", bradley::server_init),
+        ("F15", f15::server_init),
+        ("ExcavatorSignalComputer", excavator_signal::server_init),
+    ];
     smoke_grenade::server_init(world, e);
-    heli::server_init(world, e);
-    cargo::server_init(world, e);
-    cargo::crane::server_init(world, e);
-    cargo::crane::container::server_init(world, e);
-    ch47::server_init(world, e);
-    bradley::server_init(world, e);
-    f15::server_init(world, e);
+    for (ty, init) in inits {
+        if is(world, e, ty) {
+            init(world, e);
+        }
+    }
     hunt::server_init(world, e);
-    excavator_signal::server_init(world, e);
 }
 
 /// `TriggeredEventSpawn` (the `TriggeredEventPrefab`'s message before `Spawn`).

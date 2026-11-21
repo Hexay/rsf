@@ -58,23 +58,26 @@ pub fn write_pose(world: &mut World, e: Entity, s: &CargoShip) {
     world.entity_mut(e).insert(stored);
 }
 
-/// port: CargoShip.FixedUpdate — every ship, on vanilla's fixed steps (`clocks::fixed`).
-#[crate::probe::hit]
+/// Every ship's `FixedUpdate`, on vanilla's fixed steps (`clocks::fixed`).
 pub fn fixed_update(world: &mut World) {
     crate::clocks::fixed::each_step(world, |world, _| {
         let ships: Vec<Entity> = with_query::<(Entity, &CargoShip), (), _>(world, |q, w| q.iter(w).map(|(e, _)| e).collect());
         for e in ships {
-            let kill = with_ship(world, e, |world, s| {
-                let kill = update_movement(world, e, s);
-                s.lifetime += FIXED_DT;
-                kill
-            });
+            let kill = with_ship(world, e, |world, s| fixed_update_ship(world, e, s));
             if kill == Some(true) {
                 crate::entity::kill::kill(world, e);
             }
         }
         crate::spawn_group::anchored::enter_triggers(world);
     });
+}
+
+/// port: CargoShip.FixedUpdate — true when the egress left the world.
+#[crate::probe::hit]
+fn fixed_update_ship(world: &mut World, e: Entity, s: &mut CargoShip) -> bool {
+    let kill = update_movement(world, e, s);
+    s.lifetime += FIXED_DT;
+    kill
 }
 
 /// port: CargoShip.UpdateMovement — true when the egress left the world (`Kill`).

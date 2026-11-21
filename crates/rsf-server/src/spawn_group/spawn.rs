@@ -20,19 +20,38 @@ fn def(world: &World, i: usize) -> Group {
     world.resource::<SpawnGroups>().live[i].def.clone()
 }
 
-#[crate::probe::hit]
-/// port: SpawnGroup.SpawnInitial — NPCSpawner's override takes `fillOnSpawn` from
-/// `shouldFillOnSpawn` and waits for a deep sea island's nav mesh (`deep_sea_nav`).
+/// The group's `SpawnInitial`: NPCSpawner's override, else SpawnGroup's.
 pub fn spawn_initial(world: &mut World, i: usize) {
     let g = def(world, i);
+    if g.type_name.ends_with("NPCSpawner") {
+        npc_spawn_initial(world, i, &g);
+    } else {
+        group_spawn_initial(world, i, &g, false);
+    }
+}
+
+#[crate::probe::hit]
+/// port: NPCSpawner.SpawnInitial — `fillOnSpawn = shouldFillOnSpawn`; LateSpawn in 10 s while a
+/// deep sea island's nav mesh builds (`deep_sea_nav`). The `npc_spawn_on_*` convars are vanilla's true.
+fn npc_spawn_initial(world: &mut World, i: usize, g: &Group) {
+    // TODO(exact): vanilla waits for the nav mesh before base.SpawnInitial's wantsInitialSpawn/isSpawnerActive check
     if !(g.wants_initial && g.active) {
         return;
     }
-    if g.type_name.ends_with("NPCSpawner") && crate::deep_sea_nav::waiting_for_nav_mesh(world, g.position) {
+    if crate::deep_sea_nav::waiting_for_nav_mesh(world, g.position) {
         crate::deep_sea_nav::invoke_late_spawn(world, i, 10.0);
         return;
     }
-    if g.type_name.ends_with("NPCSpawner") && g.fill_on_spawn {
+    group_spawn_initial(world, i, g, g.fill_on_spawn);
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.SpawnInitial — `fill_on_spawn` is the protected `fillOnSpawn` (only NPCSpawner sets it).
+fn group_spawn_initial(world: &mut World, i: usize, g: &Group, fill_on_spawn: bool) {
+    if !(g.wants_initial && g.active) {
+        return;
+    }
+    if fill_on_spawn {
         spawn(world, i, g.max_population);
     } else {
         spawn_tick(world, i);
@@ -58,14 +77,20 @@ pub fn fill(world: &mut World, i: usize) {
     }
 }
 
-#[crate::probe::hit]
-/// port: SpawnGroup.Spawn(int) — a generic point stays taken after `ObjectSpawned`;
-/// JunkpileNPCSpawner's override spawns only within `ai.npc_junkpilespawn_chance`.
+/// The group's `Spawn(int)`: JunkpileNPCSpawner's override for a group with `UseSpawnChance`
+/// (only that class serializes it), else SpawnGroup's.
 fn spawn(world: &mut World, i: usize, n: i32) {
     let g = def(world, i);
     if g.use_spawn_chance && rand::value(world, "JunkpileNPCSpawner.Spawn") > NPC_JUNKPILE_SPAWN_CHANCE {
         return;
     }
+    group_spawn(world, i, &g, n);
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.Spawn(int) — a generic point stays taken after `ObjectSpawned`.
+/// port: JunkpileNPCSpawner.Spawn — the dispatcher's `ai.npc_junkpilespawn_chance` draw, then here.
+fn group_spawn(world: &mut World, i: usize, g: &Group, n: i32) {
     let (alive, anchor, attach) = {
         let l = &world.resource::<SpawnGroups>().live[i];
         (l.spawned.len() as i32, l.anchor, l.attach)

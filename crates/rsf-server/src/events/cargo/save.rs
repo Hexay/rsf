@@ -8,11 +8,17 @@ use super::{CargoShip, Convars, Timer, harbor, loot, with_ship};
 use crate::base::flags::RESERVED1;
 use crate::entity::save::SaveInfo;
 
+/// `CargoShip.Save` of a ship; nothing for anything else.
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    if let Some(s) = world.get::<CargoShip>(e) {
+        save_ship(s, info, msg);
+    }
+}
+
 /// port: CargoShip.Save — the disk form adds lifetime, loot rounds and the free crate slots
 /// (`playerIds`: boarded players are not tracked, empty).
 #[crate::probe::hit]
-pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
-    let Some(s) = world.get::<CargoShip>(e) else { return };
+fn save_ship(s: &CargoShip, info: SaveInfo, msg: &mut ProtoEntity) {
     let mut m = ProtoCargo {
         layout: s.layout,
         current_harbor_approach_node: s.harbor_node,

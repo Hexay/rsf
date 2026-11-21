@@ -137,7 +137,7 @@ pub fn install(world: &mut World) {
 /// (0 s / 0.5 s) and building check (1 s / 5 s) invokes.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::is(world, e, "BradleyAPC") || world.get::<Bradley>(e).is_some() {
+    if world.get::<Bradley>(e).is_some() {
         return;
     }
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
@@ -246,10 +246,16 @@ fn with_bradley<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut World, &mut
     Some(r)
 }
 
+/// `BradleyAPC.Save` of a Bradley; nothing for anything else.
+pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    if let Some(b) = world.get::<Bradley>(e) {
+        save_bradley(b, msg);
+    }
+}
+
 /// port: BradleyAPC.Save — the network `bradley` message (not to disk).
 #[crate::probe::hit]
-pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
-    let Some(b) = world.get::<Bradley>(e) else { return };
+fn save_bradley(b: &Bradley, msg: &mut rsf_proto::generated::protobuf::Entity) {
     let v = |p: PVec3| rsf_proto::generated::unityengine::Vector3 { x: p.x, y: p.y, z: p.z };
     msg.bradley = Some(Box::new(rsf_proto::generated::protobuf::BradleyAPC {
         engine_throttle: b.throttle,
