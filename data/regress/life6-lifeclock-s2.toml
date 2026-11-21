@@ -28,7 +28,7 @@ max_differ = 48
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1545
-max_state_diffs = 657
+max_state_diffs = 655
 absent = [
     "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: -",

@@ -47,7 +47,7 @@ pub fn run(v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, Stri
         let mut env = Oracle::new(v, probed);
         let admins = v.pre.s.get(ADMINS_ALWAYS).and_then(Value::as_bool).unwrap_or(true);
         let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            call(&mut env, &method, &mut s, p.as_ref(), admins, &v.args, &mut st.buffer)
+            call(&mut env, &method, &mut s, p.as_ref(), admins, &v.args, &mut st)
         }));
         let ret = run.unwrap_or_else(|e| match e.downcast_ref::<String>() {
             Some(m) if m.starts_with(UNRECORDED) => Err(m.clone()),
@@ -67,6 +67,8 @@ struct Base {
     inv: Option<Vec<String>>,
     /// The call queued a var.
     warmed: bool,
+    /// FlagTogglePhotoFrame `flagsToToggle` (an int, or the enum's name).
+    toggle: Option<i32>,
 }
 
 fn color_arg(v: &Value) -> Result<[f32; 4], String> {
@@ -79,7 +81,8 @@ fn color_arg(v: &Value) -> Result<[f32; 4], String> {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn call(env: &mut Oracle, m: &str, s: &mut Sign, p: Option<&Player>, admins: bool, args: &Map<String, Value>, buffer: &mut Vec<u8>) -> Result<Option<Value>, String> {
+fn call(env: &mut Oracle, m: &str, s: &mut Sign, p: Option<&Player>, admins: bool, args: &Map<String, Value>, st: &mut Base) -> Result<Option<Value>, String> {
+    let buffer = &mut st.buffer;
     let player = || p.ok_or_else(|| "no player node".to_string());
     let arg = |k: &str| args.get(k).ok_or_else(|| format!("arg {k}"));
     let text = |k: &str| arg(k).map(|v| v.as_str().map(str::to_owned));
@@ -122,6 +125,10 @@ fn call(env: &mut Oracle, m: &str, s: &mut Sign, p: Option<&Player>, admins: boo
                 "OnFlagToggled" if s.frame == Frame::Shutter => {
                     signs::shutter_flag_toggled(env, s, arg("state")?.as_bool().ok_or("arg state")?)
                 }
+                "OnFlagToggled" if s.frame == Frame::Plain => {
+                    let mask = st.toggle.ok_or("flagsToToggle not recorded")?;
+                    signs::photo_flag_toggled(env, s, mask, arg("state")?.as_bool().ok_or("arg state")?)
+                }
                 "WriteAutoSaveSyncVars" => signs::write_autosave(env, s, &mut Vec::new()),
                 _ => return Err(format!("not ported: {m} on {:?}/{:?}", s.class, s.frame)),
             }
@@ -141,6 +148,7 @@ fn build(v: &Vector, class: Class, frame: Frame) -> Result<(Sign, Option<Player>
     let count = n("TextureCount").and_then(Value::as_u64).unwrap_or(0) as usize;
     let mut s = Sign::new(id, class, count, this.ty == "NeonSign");
     s.frame = frame;
+    s.has_toggle = Sign::has_toggle_type(&this.ty);
     s.flags = n("flags").and_then(Value::as_i64).unwrap_or(0) as i32;
     s.owner_id = u64_of(this, "OwnerID");
     s.texture_ids = n("textureIDs").and_then(Value::as_array).map(|a| a.iter().map(|x| x.as_u64().unwrap_or(0) as u32).collect());
@@ -163,6 +171,7 @@ fn build(v: &Vector, class: Class, frame: Frame) -> Result<(Sign, Option<Player>
         buffer: n(BUFFER).and_then(Value::as_array).map(|a| a.iter().map(|x| x.as_u64().unwrap_or(0) as u8).collect()).unwrap_or_default(),
         inv: this.inv.clone(),
         warmed: false,
+        toggle: n("flagsToToggle").and_then(signs::flags_value),
     };
     let pid = v.args.get("player").or_else(|| v.args.get("byPlayer")).and_then(Value::as_u64);
     let player = match pid {

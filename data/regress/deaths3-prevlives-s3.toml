@@ -25,10 +25,10 @@ frame_grid = true
 
 [expect]
 max_differ = 36
-max_unmapped = 7
+max_unmapped = 5
 max_kicked = 3
 max_unequal_probes = 0
-max_state_diffs = 459
+max_state_diffs = 457
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",

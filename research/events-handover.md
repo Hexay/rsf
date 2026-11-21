@@ -569,14 +569,32 @@ Docs:
       (tools/tap/src/ProbeStruct.cs; args only, state values unchanged). Ours decodes
       `WipeStep`. deepsea-cycle is recaptured to frame 4800, past the steps: 11/11
       DeepSeaManager pass.
+- fix-events3:
+  - **Prefab `globalBroadcast`** (serialized prefab data, 105 prefabs: deep sea cities/islands/ghost
+    ships = DeepSea, ch47/heli/satellite = MainIsland, markers, hackable crates, mortars, supply drops
+    = global). ComponentDump writes `globalBroadcast` = `globalNetworkBehavior`. It reads the
+    PreProcessed prefab, so trees/bushes (`tree.global_broadcast` off) are not in the set. That matches
+    deploy1's bundle scan minus trees/bushes exactly, and its tap check is 19357/19359 (2 misses =
+    players in limbo).
+    - `PrefabInfo.global_broadcast`. The `Networkable` insert hook adds `GlobalBroadcast`.
+      `spawn::create_prefab_with`'s first group is the prefab's global group, not its cell.
+    - hackcrate-loot #98 (the crate's late first send) is gone: 43→41 differ. vehicles3-deepsea
+      state≠ 344→342.
+  - `couldSaveOriginally`: `SaveList.original` (not a component: query order), set after
+    load_record. A Field for it; DeepSeaFloatingCity.ServerInit has a custom invoker
+    (`deep_sea_load::city_server_init_vector`).
+  - ServerInit still skips: room-occlusion statics (`RoomOcclusionManager.PortalStateVersion`,
+    `PowergridManager.hasCachedPowerPlantPosition`; same in metal-detector, train-signal).
+  - WipeCoordination at the close (resets an existing `Coordination` only; no new resource).
+    deepsea-cycle recaptured to frame 7600 (past the close's kills): 1/1.
+  - Vending: the NPC model's `bypassDynamicPricing` is also on inside the deep sea.
+  - position_tick_vector Fields (ticksSinceStopped, globalBroadcast, transform.hasChanged) read
+    for any networkable.
   - Next deep sea TODOs:
-    - the close's shore data, WipeCoordination and fog
-    - island and city map markers
-    - the vending IsInsideDeepSea bypass
-    - Physics.SetBounds
-    - boats' RegisterRHIBs/LoadMode
+    - island and city map markers (deep_sea_spawners.rs)
+    - boats' RegisterRHIBs/LoadMode (BoatAI AILoadMode, needs a capture)
     - the entrance portal's DoServerDestroy clear
-    - `couldSaveOriginally`
+    - fog, foodTollPaid and Physics.SetBounds: no state in ours
 
 ## World checks
 
@@ -605,6 +623,9 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
 
 ## Install at merge
 
+- fix-events3: out/truth-stage/events1/components.json → out/truth/26139947/components.json
+  (installed file plus `globalBroadcast` on 105 prefabs, nothing else changed; RSF_TRUTH_ONLY=components
+  on 26139947-events1). Without it nothing spawns global (as before).
 - fix-events1: none (cranes.json installed at batch 80).
 
 - fix-events43: none of its own (fix-events42's and fix-events41's below still apply).

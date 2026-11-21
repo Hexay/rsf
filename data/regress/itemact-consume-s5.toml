@@ -27,7 +27,7 @@ max_differ = 34
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 599
-max_state_diffs = 171
+max_state_diffs = 170
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",

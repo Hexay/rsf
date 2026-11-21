@@ -15,6 +15,8 @@ pub const UPDATE_NETWORK_STAGE: &str = "StagedResourceEntity.UpdateNetworkStage"
 pub const IDLE_DESTROY: &str = "DroppedItem.IdleDestroy";
 pub const REMOVE_CORPSE: &str = "BaseCorpse.RemoveCorpse";
 pub const DROP_REMOVE_ME: &str = "DroppedItemContainer.RemoveMe";
+pub const STOP_BONUS_GAME: &str = "TreeEntity.StopBonusGame";
+pub const RESPAWN_BONUS: &str = "OreResourceEntity.RespawnBonus";
 
 /// The handler's method for `kind`, when it runs there.
 fn method(kind: Invoke) -> Option<&'static str> {
@@ -30,7 +32,10 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::KillMessage => Some(kill::KILL_MESSAGE),
         Invoke::RemoveCorpse => Some(REMOVE_CORPSE),
         Invoke::DropRemoveMe => Some(DROP_REMOVE_ME),
-        _ => None,
+        Invoke::StopBonusGame => Some(STOP_BONUS_GAME),
+        Invoke::RespawnBonus => Some(RESPAWN_BONUS),
+        Invoke::SetFullySpun => Some(crate::autoturret::spin::SET_FULLY_SPUN),
+        Invoke::StopMainTrigger => Some(crate::autoturret::spin::STOP_MAIN_TRIGGER),        _ => None,
     }
 }
 

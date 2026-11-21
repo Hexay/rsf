@@ -22,10 +22,10 @@ console = false
 
 [expect]
 max_differ = 18
-max_unmapped = 2
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 343
-max_state_diffs = 905
+max_state_diffs = 903
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
