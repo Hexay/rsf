@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::vectors::Called;
-use crate::{diff, tagline, vectors, verified};
+use crate::{diff, shared, tagline, vectors, verified};
 
 pub struct Opts<'a> {
     pub rev: &'a str,
@@ -76,7 +76,7 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
             (last_covered, last_ver) = (now, ver);
         }
     }
-    println!("* verified: vectors at the rev; the last row also counts out/regress/*/coverage.json hits");
+    println!("* verified: vectors at the rev; the last row also counts out/regress/*/coverage.json hits, except shared fns' tags");
     if o.merges {
         merge_yield(&commits, &census)?;
     }
@@ -84,19 +84,25 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
     Ok(0)
 }
 
-/// Covered called methods at `rev` and the verified ones; `current` adds the regress hits.
+/// Covered called methods at `rev` and the verified ones; `current` adds the regress hits except
+/// those of shared fns' tags (shared.rs) and prints what they would have added.
 fn proof<'a>(
     tags: &BTreeSet<String>,
     census: &'a BTreeMap<String, Called>,
     rev: &str,
     current: bool,
 ) -> Result<(BTreeSet<&'a String>, BTreeSet<&'a String>), String> {
-    let mut evidence = verified::vectors_at(rev)?;
-    if current {
-        evidence.extend(verified::regress_hits()?);
-    }
+    let vectors = verified::vectors_at(rev)?;
     let covered = called(tags, census);
-    let ver = verified::verified(&covered, &evidence);
+    if !current {
+        return Ok((covered.clone(), verified::verified(&covered, &vectors)));
+    }
+    let hits = verified::regress_hits()?;
+    let suspect = shared::suspect_tags(Some(rev))?;
+    let honest: BTreeSet<String> = vectors.iter().chain(hits.difference(&suspect)).cloned().collect();
+    let ver = verified::verified(&covered, &honest);
+    let all = verified::verified(&covered, &vectors.union(&hits).cloned().collect());
+    println!("{rev}: verified {} counting shared fns' coverage hits, {} without (`porttags shared`)", all.len(), ver.len());
     Ok((covered, ver))
 }
 

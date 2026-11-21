@@ -83,7 +83,7 @@ pub fn doc_tag(attrs: &[Attribute]) -> Option<String> {
     })
 }
 
-fn is_cfg_test(attrs: &[Attribute]) -> bool {
+pub fn is_cfg_test(attrs: &[Attribute]) -> bool {
     attrs.iter().any(|a| a.path().is_ident("cfg") && matches!(&a.meta, Meta::List(l) if l.tokens.to_string() == "test"))
 }
 
