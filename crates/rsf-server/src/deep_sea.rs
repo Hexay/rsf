@@ -83,6 +83,13 @@ crate::probe::inventory::submit! {
 /// A sync var's setter: a change queues it.
 fn set_var(world: &mut World, e: Entity, id: u8, v: [u8; 4]) {
     let at = usize::from(id) * 4;
+    // a fresh manager's record has no syncVars yet: its vars start at their defaults (0)
+    if let Some(mut rec) = world.get_mut::<crate::entity::saved::Restored>(e)
+        && let Some(base) = rec.0.base_entity.as_deref_mut()
+        && base.sync_vars.is_none()
+    {
+        base.sync_vars = Some(vec![0; 12]);
+    }
     let Some(b) = sync_vars::bytes_mut(world, e).filter(|b| b.len() >= 12) else { return };
     if b[at..at + 4] == v {
         return;

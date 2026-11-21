@@ -9,7 +9,6 @@ use bevy_ecs::prelude::*;
 use rsf_net::PackedSyncVar;
 
 use super::groups::Groups;
-use super::invoke::{Invoke, due_at, schedule};
 use super::saved::Restored;
 use super::Networkable;
 use crate::net::{Outbox, SendInfo};
@@ -60,9 +59,7 @@ pub fn bytes_mut(world: &mut World, e: Entity) -> Option<&mut Vec<u8>> {
 pub fn queue(world: &mut World, e: Entity, id: u8, layout: Layout) {
     let mask = world.get::<Queued>(e).map_or(0, |q| q.mask) | 1 << id;
     world.entity_mut(e).insert(Queued { mask, layout });
-    if due_at(world, e, Invoke::SendSyncVars).is_none() {
-        schedule(world, e, Invoke::SendSyncVars, SEND_DELAY);
-    }
+    super::invoke_lockstep::send_sync_vars(world, e);
 }
 
 /// port: BaseEntity.SV_PackedSyncVarSendQueue — the queued vars, in id order, to the group;
