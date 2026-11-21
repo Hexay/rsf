@@ -5,7 +5,7 @@
 # then as admin. Edit history, cleared textures, then the player is killed and the end save
 # (ShouldNetworkOwnerInfo, sign/photoFrame/neonSign messages, the EaselId sync var) is compared.
 # Sync vars: an ornate frame's text set, kept and shortened (the autosave buffer keeps its tail),
-# a shutter frame toggled by RPC and by its IO flag, a light-up frame.
+# a shutter frame toggled by RPC and by its IO flag, a light-up frame by its IO flag.
 32 rsf.spawn s1 assets/prefabs/deployable/signs/sign.small.wood.prefab -50 -40
 32 rsf.spawn s2 assets/prefabs/deployable/signs/sign.large.wood.prefab -48 -40
 32 rsf.spawn n1 assets/prefabs/misc/xmas/neon_sign/sign.neon.xl.animated.prefab -46 -40
@@ -52,8 +52,10 @@
 168 rsf.call sf RPC_ToggleShutter pl
 184 rsf.call of SetFrameText hello
 184 rsf.call sf OnFlagToggled true
+184 rsf.call lf OnFlagToggled true
 200 rsf.call of SetFrameText a
 200 rsf.call sf OnFlagToggled false
+200 rsf.call lf OnFlagToggled false
 200 rsf.call sf RPC_ToggleShutter pl
 176 rsf.call s1 ShouldNetworkOwnerInfo
 176 rsf.call pf ShouldNetworkOwnerInfo

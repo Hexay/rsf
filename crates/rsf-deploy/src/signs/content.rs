@@ -84,16 +84,19 @@ pub fn update_slot(env: &mut dyn Env, s: &mut Sign, frame: usize, crc: Option<u3
 /// port: Signage.SetTextureCRCs
 /// port: CarvablePumpkin.SetTextureCRCs
 /// port: PhotoFrame.SetTextureCRCs
-/// — the pumpkin's a copy; the frame's first, if any, becomes the overlay. The caller sends the
-/// network update.
+/// — the pumpkin's a copy; the frame's first, if any, becomes the overlay. Each sends the network
+/// update (the frame only with a first; [`super::send_network_update`]).
 pub fn set_texture_crcs(env: &mut dyn Env, s: &mut Sign, crcs: &[u32]) {
     let args = [("crcs", Value::from(crcs.to_vec()))];
-    traced(env, &format!("{}.SetTextureCRCs", s.class.name()), s.id, &args, |_| {
+    traced(env, &format!("{}.SetTextureCRCs", s.class.name()), s.id, &args, |env| {
         if s.class.has_slots() {
             s.texture_ids = Some(crcs.to_vec());
         } else if let Some(&c) = crcs.first() {
             s.overlay_crc = c;
+        } else {
+            return;
         }
+        super::send_network_update(env, s);
     })
 }
 
