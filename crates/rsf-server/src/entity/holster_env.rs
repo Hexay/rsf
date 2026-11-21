@@ -77,8 +77,8 @@ impl HeldEnv for HeldWorld<'_> {
         self.world.get::<Networkable>(p).map(|n| n.id.0)
     }
 
-    /// port: BaseEntity.SetParent(BaseEntity,uint,bool,bool) for a held entity — the same parent
-    /// only moves the bone; a new one is joined in its group (as `SetOwnerPlayer`).
+    /// `SetParent(parent, bone)` of a held entity: the same parent only moves the bone; a new one
+    /// is joined in its group (as `SetOwnerPlayer`).
     fn set_parent(&mut self, held: u64, parent: Option<u64>, bone: u32) {
         let Some(e) = entity_of(self.world, held) else { return };
         let Some(p) = parent else {
