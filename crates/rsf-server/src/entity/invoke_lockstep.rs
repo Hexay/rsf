@@ -10,6 +10,7 @@ use crate::determinism::boot_queue::{self, Row};
 
 pub const SEND_ITEM_UPDATE: &str = "WorldItem.SendItemUpdate";
 pub const SEND_SYNC_VARS: &str = "BaseEntity.SendPackedSyncVarQueue";
+pub const UPDATED_VISIBLE_HOLSTERED: &str = "PlayerInventory.UpdatedVisibleHolsteredItems";
 
 /// The handler's method for `kind`, when it runs there.
 fn method(kind: Invoke) -> Option<&'static str> {
@@ -17,6 +18,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::SpawnLoot(c) => Some(c.action),
         Invoke::SendItemUpdate => Some(SEND_ITEM_UPDATE),
         Invoke::SendSyncVars => Some(SEND_SYNC_VARS),
+        Invoke::UpdatedVisibleHolsteredItems => Some(UPDATED_VISIBLE_HOLSTERED),
         _ => None,
     }
 }
@@ -25,6 +27,32 @@ fn method(kind: Invoke) -> Option<&'static str> {
 /// the world it will start on.
 pub fn on_handler(world: &World) -> bool {
     world.contains_resource::<InvokeHandler>() || boot_queue::is_open(world)
+}
+
+/// `Invoke(kind, delay)` on the running clock: a pending one is replaced, except for
+/// [`Invoke::keeps_first`]'s callers (their `IsInvoking` guard).
+pub fn invoke(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
+    match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {
+        Some(m) if kind.keeps_first() && invoke_handler::is_invoking(world, e, m) => {}
+        Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, -1.0, 0.0),
+        None => invoke::schedule(world, e, kind, delay),
+    }
+}
+
+/// `CancelInvoke(kind)` on the running clock.
+pub fn cancel(world: &mut World, e: Entity, kind: Invoke) {
+    match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {
+        Some(m) => invoke_handler::cancel_invoke(world, e, m),
+        None => invoke::cancel(world, e, kind),
+    }
+}
+
+/// `IsInvoking(kind)` on the running clock.
+pub fn pending(world: &World, e: Entity, kind: Invoke) -> bool {
+    match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {
+        Some(m) => invoke_handler::is_invoking(world, e, m),
+        None => invoke::due_at(world, e, kind).is_some(),
+    }
 }
 
 /// `Invoke(SendItemUpdate, 0.1)` unless pending (`WorldItem.DoItemNetworking`'s

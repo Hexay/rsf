@@ -91,7 +91,7 @@ pub enum Invoke {
 
 impl Invoke {
     /// Callers that guard with `IsInvoking` / a pending flag keep the first call.
-    fn keeps_first(self) -> bool {
+    pub fn keeps_first(self) -> bool {
         matches!(self, Self::UpdateNetworkStage | Self::SendItemUpdate)
     }
 
