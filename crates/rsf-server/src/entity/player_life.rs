@@ -97,3 +97,21 @@ pub fn life_story_shot_hit(world: &mut World, player: Entity, with_weapon: Optio
     let name = short_prefab_name(world, w);
     weapon_stat(world, player, name, |s| s.shots_hit += 1);
 }
+
+/// port: BasePlayer.LifeStoryStart — a fresh life story born now; the presence state goes out again.
+#[crate::probe::hit]
+pub fn life_story_start(world: &mut World, player: Entity) {
+    // TODO(exact): `timeBorn = Epoch.Current` and `wipeId = SaveRestore.WipeId`; sim seconds stand in.
+    let born = world.resource::<crate::sim::SimTime>().seconds();
+    world.entity_mut(player).insert(LifeStoryExtra::default());
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        p.life_story = Some(super::life_story::LifeStory { born, sent_category: None, ..Default::default() });
+    }
+}
+
+/// port: BasePlayer.DelayedTeamUpdate — `UpdateTeam(currentTeam)`.
+#[crate::probe::hit]
+pub fn delayed_team_update(world: &mut World, player: Entity) {
+    let team = crate::teams::current_team(world, player);
+    crate::teams::update::update_team(world, player, team);
+}
