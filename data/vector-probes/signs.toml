@@ -201,6 +201,14 @@ args = ["state"]
 cap = 200
 
 [[probe]]
+fn = "FlagTogglePhotoFrame.OnFlagToggled"
+state = ["flags", "OwnerID", "editHistory", "TextureCount", "parentEntity.uid", "__sync_EaselId", "_overlayTextureCrc",
+  "_photoEntity.uid", "_serverSyncVarQueue", "_autosaveBuffer", "textureIDs", "flagsToToggle"]
+args = ["state"]
+invokes = true
+cap = 200
+
+[[probe]]
 fn = "BaseEntity.QueueSyncVar"
 args = ["nameID"]
 cap = 400

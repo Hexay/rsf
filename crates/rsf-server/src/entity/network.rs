@@ -172,6 +172,7 @@ pub fn send_network_update_immediate(world: &mut World, e: Entity) {
     for viewer in viewers {
         send_snapshot(world, viewer, e);
     }
+    crate::deployable::signs::frame_io::on_send_network_update(world, e);
 }
 
 /// port: BasePlayer.NetworkPositionTick → SendNetworkPositions — every frame (Inbound), for

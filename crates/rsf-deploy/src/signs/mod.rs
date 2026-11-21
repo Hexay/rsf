@@ -5,6 +5,7 @@
 
 mod access;
 mod content;
+mod io_flag;
 mod neon;
 mod save;
 mod sync;
@@ -13,6 +14,7 @@ pub use access::{can_lock_sign, can_unlock_sign, can_update_sign};
 pub use content::{
     clear_content, ensure_initialized, load_sign, log_edit, post_init_shared, server_init, set_texture_crcs, update_slot,
 };
+pub use io_flag::{flags_value, photo_flag_toggled};
 pub use neon::{Lights, Neon, clamp_color, ensure_lights, set_animation_speed};
 pub use save::{SignSave, owner_info, save_photo_frame, save_sign, should_network_owner_info};
 pub use sync::{
