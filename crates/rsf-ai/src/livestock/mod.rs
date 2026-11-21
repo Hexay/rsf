@@ -15,6 +15,7 @@ mod pose;
 mod social;
 pub mod specials;
 pub mod sync;
+pub mod trust;
 
 pub use config::*;
 pub use life::{Life, LifeEnv};

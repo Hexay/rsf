@@ -60,6 +60,66 @@ impl Footprint {
     }
 }
 
+/// An animal's pose and local `bounds` (center, extents).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RestBody {
+    pub position: V3,
+    pub forward: V3,
+    pub bounds_center: V3,
+    pub bounds_extents: V3,
+}
+
+/// What resting footprints read of an animal (by net id) and its `RustNavMeshAgent`.
+pub trait RestEnv: super::herd::HerdEnv {
+    fn rest_body(&mut self, id: u64) -> RestBody;
+    /// `RestingAgent`: None = no agent; Some(None) = `!hasPath`; else (`destinationWS`,
+    /// `currentStoppingDistance`).
+    fn rest_agent(&mut self, id: u64) -> Option<Option<(V3, f32)>>;
+    /// `agent.RestingDistance(stoppingDistance)` (rsf-ai `agent`), the animal having an agent.
+    fn resting_distance(&mut self, id: u64, stopping_distance: f32) -> f32;
+}
+
+/// port: Rust.Ai.Gen2.LivestockFootprint.Of(BaseEntity)
+pub fn of(b: &RestBody) -> Footprint {
+    Footprint::of_at(b.bounds_center, b.bounds_extents, b.position, b.forward)
+}
+
+/// port: Rust.Ai.Gen2.LivestockAnimal.get_RestingAgent — whether the animal has one.
+pub fn has_resting_agent(env: &mut impl RestEnv, id: u64) -> bool {
+    env.rest_agent(id).is_some()
+}
+
+/// port: Rust.Ai.Gen2.LivestockAnimal.RestingFootprint
+pub fn resting_footprint(env: &mut impl RestEnv, id: u64) -> Footprint {
+    match env.rest_agent(id) {
+        Some(Some((dest, stop))) => resting_footprint_for(env, id, dest, stop),
+        _ => of(&env.rest_body(id)),
+    }
+}
+
+/// port: Rust.Ai.Gen2.LivestockAnimal.RestingFootprintFor
+pub fn resting_footprint_for(env: &mut impl RestEnv, id: u64, destination: V3, stopping_distance: f32) -> Footprint {
+    let b = env.rest_body(id);
+    let v = with_y0(math::sub(destination, b.position));
+    let mag = math::magnitude(v);
+    let n = if env.rest_agent(id).is_some() { env.resting_distance(id, stopping_distance) } else { stopping_distance };
+    if mag <= n {
+        return of(&b);
+    }
+    let at = math::sub(destination, scale(v, (f64::from(n) / f64::from(mag)) as f32));
+    Footprint::of_at(b.bounds_center, b.bounds_extents, at, v)
+}
+
+/// port: Rust.Ai.Gen2.LivestockAnimal.GatherRestingFootprints
+pub fn gather_resting_footprints(env: &mut impl RestEnv, around: V3, out: &mut Vec<Footprint>) {
+    let own = env.own_id();
+    for m in env.brains_in_sphere(around, 30.0) {
+        if m.id != own && !m.dead {
+            out.push(resting_footprint(env, m.id));
+        }
+    }
+}
+
 /// port: Rust.Ai.Gen2.LivestockAnimal.ClearanceOf
 pub fn clearance_of(footprints: &[Footprint], footprint: &Footprint) -> f32 {
     let mut n = f32::MAX;
