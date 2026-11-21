@@ -102,7 +102,7 @@ impl World {
     }
 
     fn with<R>(&mut self, id: u64, f: impl FnOnce(&mut Core, &mut Life, &mut World) -> R) -> R {
-        let (mut l, mut c) = self.brains.remove(&id).unwrap();
+        let (mut l, mut c) = self.brains.remove(&id).unwrap_or_else(|| panic!("brain {id} not registered"));
         let r = f(&mut c, &mut l, self);
         self.brains.insert(id, (l, c));
         r
