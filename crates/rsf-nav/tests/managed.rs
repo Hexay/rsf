@@ -112,7 +112,7 @@ fn mark_tile_as_built_counts_once_and_logs_full_build() {
     assert_eq!(m.last_full_build_seconds, 12.5);
     assert!(env.logs.borrow().iter().any(|l| l == "I [RustNav] Navmesh 'default' is now fully built in 12.50 seconds (2 tiles)."));
     assert_eq!(m.consume_save_window(), (1, 2));
-    assert!(m.window.dirty_tiles_since_save.is_empty() && !m.tiles.as_ref().unwrap()[1].dirty_since_save);
+    assert!(m.window.dirty_tiles_since_save.is_empty() && m.tiles.as_ref().is_some_and(|t| !t[1].dirty_since_save));
 }
 
 #[test]
