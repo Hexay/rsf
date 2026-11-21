@@ -11,11 +11,19 @@ use bevy_ecs::prelude::*;
 
 pub use super::invoke_tick::reschedule;
 
-/// `InvokeAction`'s identity: its sender and method (vanilla `Type.Method`).
+/// `InvokeAction`'s identity: its sender and delegate. A named method's delegate is the method
+/// (`seq` 0); each closure add is a distinct delegate (`seq` from [`invoke_closure`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Key {
     pub sender: Entity,
     pub method: &'static str,
+    pub seq: u32,
+}
+
+impl Key {
+    pub const fn named(sender: Entity, method: &'static str) -> Self {
+        Self { sender, method, seq: 0 }
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -70,6 +78,7 @@ pub struct InvokeHandler {
     add: ListSet,
     pub(super) del: ListSet,
     pub(super) null_index: usize,
+    last_seq: u32,
 }
 
 impl InvokeHandler {
@@ -151,7 +160,7 @@ impl InvokeHandler {
     /// port: InvokeHandlerBase.IsInvoking — listed or queued to be, and not queued for removal.
     #[crate::probe::hit]
     pub fn is_invoking(&self, sender: Entity, method: &'static str) -> bool {
-        let k = Key { sender, method };
+        let k = Key::named(sender, method);
         (self.idx.contains_key(&k) || self.add.contains(k)) && !self.del.contains(k)
     }
 
@@ -165,11 +174,22 @@ impl InvokeHandler {
 /// only: `run` has the ported actions); nothing otherwise.
 pub fn invoke_randomized(world: &mut World, sender: Entity, method: &'static str, initial: f32, repeat: f32, random: f32) {
     let Some(id) = world.get::<super::Networkable>(sender).map(|n| n.id.0) else { return };
-    let a = InvokeAction { key: Key { sender, method }, id, initial, repeat, random };
+    let a = InvokeAction { key: Key::named(sender, method), id, initial, repeat, random };
     match world.get_resource_mut::<InvokeHandler>() {
         Some(mut h) => h.queue_add(a),
         None => crate::determinism::boot_queue::hold(world, a),
     }
+}
+
+/// `Invoke(delegate { … }, delay)` on `sender` under lockstep: a one-shot under its own key, so
+/// it never replaces another. Its `seq`, or None without the handler or a net id.
+pub fn invoke_closure(world: &mut World, sender: Entity, method: &'static str, delay: f32) -> Option<u32> {
+    let id = world.get::<super::Networkable>(sender)?.id.0;
+    let mut h = world.get_resource_mut::<InvokeHandler>()?;
+    h.last_seq = h.last_seq.checked_add(1).unwrap_or(1);
+    let key = Key { sender, method, seq: h.last_seq };
+    h.queue_add(InvokeAction { key, id, initial: delay, repeat: -1.0, random: 0.0 });
+    Some(key.seq)
 }
 
 /// `CancelInvoke(method)` on `sender` (nothing without lockstep's handler).
@@ -177,7 +197,7 @@ pub fn cancel_invoke(world: &mut World, sender: Entity, method: &'static str) {
     let Some(mut h) = world.get_resource_mut::<InvokeHandler>() else {
         return crate::determinism::boot_queue::cancel(world, sender, method);
     };
-    if let Some(a) = h.listed(Key { sender, method }) {
+    if let Some(a) = h.listed(Key::named(sender, method)) {
         h.queue_remove(a);
     }
 }

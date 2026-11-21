@@ -12,7 +12,9 @@ use crate::entity::invoke_lockstep;
 
 /// `SpinUpWeapon`'s handler methods under lockstep (`invoke_lockstep`).
 pub const SET_FULLY_SPUN: &str = "SpinUpWeapon.SetFullySpun";
-pub const STOP_MAIN_TRIGGER: &str = "SpinUpWeapon.StopMainTrigger";use crate::guns::magazine::weapon_fields;
+pub const STOP_MAIN_TRIGGER: &str = "SpinUpWeapon.StopMainTrigger";
+
+use crate::guns::magazine::weapon_fields;
 
 const FULLY_SPUN: i32 = RESERVED10;
 const SPINNING: i32 = RESERVED11;

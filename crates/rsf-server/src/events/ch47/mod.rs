@@ -154,7 +154,7 @@ fn timer(world: &mut World, e: Entity, t: Timer, delay: f32) {
 /// `CancelInvoke(t)`.
 fn cancel(world: &mut World, e: Entity, t: Timer) {
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
-        let key = invoke_handler::Key { sender: e, method: t.method() };
+        let key = invoke_handler::Key::named(e, t.method());
         h.queue_remove(invoke_handler::InvokeAction { key, id: 0, initial: 0.0, repeat: -1.0, random: 0.0 });
     }
     crate::entity::invoke::cancel(world, e, crate::entity::invoke::Invoke::Event(super::Timer::Ch47(t)));

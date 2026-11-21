@@ -255,7 +255,7 @@ pub fn on_destroy(world: &mut World, e: Entity) {
 }
 
 pub(crate) fn action(sender: Entity, method: &'static str, initial: f32, repeat: f32, random: f32) -> InvokeAction {
-    InvokeAction { key: Key { sender, method }, id: 0, initial, repeat, random }
+    InvokeAction { key: Key::named(sender, method), id: 0, initial, repeat, random }
 }
 
 /// A non-group `CreateEntity` + `Spawn` with a group spawn's ServerInit (an NPC's draws, loadout).

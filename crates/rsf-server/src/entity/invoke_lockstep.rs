@@ -35,7 +35,8 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::StopBonusGame => Some(STOP_BONUS_GAME),
         Invoke::RespawnBonus => Some(RESPAWN_BONUS),
         Invoke::SetFullySpun => Some(crate::autoturret::spin::SET_FULLY_SPUN),
-        Invoke::StopMainTrigger => Some(crate::autoturret::spin::STOP_MAIN_TRIGGER),        _ => None,
+        Invoke::StopMainTrigger => Some(crate::autoturret::spin::STOP_MAIN_TRIGGER),
+        _ => None,
     }
 }
 
@@ -129,7 +130,7 @@ pub fn take_start_rows(world: &mut World) -> Vec<Row> {
         } else {
             invoke::cancel(world, e, kind);
         }
-        let a = InvokeAction { key: Key { sender: e, method }, id, initial: at - now, repeat: -1.0, random: 0.0 };
+        let a = InvokeAction { key: Key::named(e, method), id, initial: at - now, repeat: -1.0, random: 0.0 };
         rows.extend(boot_queue::row(world, a));
     }
     rows
