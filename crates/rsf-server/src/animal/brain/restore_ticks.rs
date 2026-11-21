@@ -6,6 +6,7 @@
 
 use rsf_ai::animal::Leaf;
 use rsf_ai::fsm::{Fsm, SLOW_REFRESH, StateId, TransKind};
+use rsf_ai::timer::TimeSince;
 
 use super::host::Host;
 
@@ -63,9 +64,10 @@ pub(super) fn apply_mark(fsm: &mut Fsm<Host>, rec: &crate::clocks::pins::Tick) {
     for (name, bits, val) in &rec.checks {
         let Some(s) = fsm.find(name) else { continue };
         for (tid, _) in fsm.states[s.0 as usize].transitions.clone() {
-            if let TransKind::Leaf(Leaf::NoPlayerConnectionsInRange { no_players, checked_at }) = &mut fsm.trans[tid.0 as usize].kind {
-                *no_players = *val;
-                *checked_at = (*bits != 0).then(|| f32::from_bits(*bits));
+            // bits = timeSinceLastCheck's stamp as captured (0 = never Init'd: due)
+            if let TransKind::Leaf(Leaf::NoPlayerConnectionsInRange(n)) = &mut fsm.trans[tid.0 as usize].kind {
+                n.no_players_in_range = *val;
+                n.since_last_check = TimeSince(f32::from_bits(*bits));
             }
         }
     }
@@ -94,9 +96,9 @@ pub(super) fn restore_checks(fsm: &mut Fsm<Host>, hist: &[(StateId, f64)], ticks
             let tr = &mut fsm.trans[tid.0 as usize];
             // still current: every check left the guard false
             let inverted = tr.inverted;
-            if let TransKind::Leaf(Leaf::NoPlayerConnectionsInRange { no_players, checked_at }) = &mut tr.kind {
-                *no_players = inverted;
-                *checked_at = Some(at);
+            if let TransKind::Leaf(Leaf::NoPlayerConnectionsInRange(n)) = &mut tr.kind {
+                n.no_players_in_range = inverted;
+                n.since_last_check.set(at, 0.0);
             }
         }
     }

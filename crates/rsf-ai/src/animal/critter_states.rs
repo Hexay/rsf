@@ -17,10 +17,12 @@ pub trait CritterEnv: AnimalEnv {
     fn set_networked_flag(&mut self, flag: i32, on: bool);
     /// port: Rust.Ai.Gen2.CritterAnimal.SetDeactivatedFlag
     fn set_deactivated_flag(&mut self, toggle: bool) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimal.SetDeactivatedFlag");
         self.set_networked_flag(0x200000, toggle);
     }
     /// port: Rust.Ai.Gen2.CritterAnimal.SetInterested
     fn set_interested(&mut self, on: bool) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimal.SetInterested");
         self.set_networked_flag(0x10000, on);
     }
     fn is_interested(&mut self) -> bool;
@@ -34,12 +36,14 @@ pub struct Deactivate;
 impl Deactivate {
     /// port: Rust.Ai.Gen2.CritterAnimalFSM+State_Deactivate.OnStateEnter
     pub fn enter(env: &mut impl CritterEnv) -> Status {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimalFSM+State_Deactivate.OnStateEnter");
         env.set_deactivated(true);
         Status::NONE
     }
 
     /// port: Rust.Ai.Gen2.CritterAnimalFSM+State_Deactivate.OnStateExit
     pub fn exit(env: &mut impl CritterEnv) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimalFSM+State_Deactivate.OnStateExit");
         env.set_deactivated(false);
     }
 }
@@ -107,6 +111,7 @@ fn until(env: &impl AnimalEnv, end: f32) -> f32 {
 impl Interested {
     /// port: Rust.Ai.Gen2.CritterAnimalFSM+State_Interested.OnStateEnter
     pub fn enter(&mut self, env: &mut impl CritterEnv, mind: &mut Mind) -> Status {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimalFSM+State_Interested.OnStateEnter");
         let Some(v) = mind.location.take() else { return Status::NONE };
         let Some(hit) = env.sample_position(v, 10.0) else { return Status::FAILURE };
         let d = math::distance(env.position(), hit);
@@ -120,6 +125,7 @@ impl Interested {
 
     /// port: Rust.Ai.Gen2.CritterAnimalFSM+State_Interested.OnStateUpdate
     pub fn update(&mut self, env: &mut impl CritterEnv, mind: &mut Mind) -> Status {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimalFSM+State_Interested.OnStateUpdate");
         if !self.investigating {
             if env.has_path() {
                 return Status::NONE;
@@ -141,6 +147,7 @@ impl Interested {
 
     /// port: Rust.Ai.Gen2.CritterAnimalFSM+State_Interested.OnStateExit
     pub fn exit(env: &mut impl CritterEnv) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimalFSM+State_Interested.OnStateExit");
         env.reset_path();
         env.set_interested(false);
     }
@@ -148,6 +155,7 @@ impl Interested {
 
 /// port: Rust.Ai.Gen2.CritterAnimalFSM+Trans_IsInterestingLocationInRange.EvaluateInternal
 pub fn interesting_location(env: &mut impl CritterEnv, mind: &mut Mind, search_radius: f32, topology: i32, timeout: f32) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimalFSM+Trans_IsInterestingLocationInRange.EvaluateInternal");
     if env.now() as f32 - mind.last_interest <= timeout {
         return false;
     }
@@ -166,5 +174,6 @@ pub fn interesting_location(env: &mut impl CritterEnv, mind: &mut Mind, search_r
 /// port: Rust.Ai.Gen2.CritterAnimalFSM+Trans_RecentlyHurt.EvaluateInternal
 /// `last_attacked` = `lastAttackedTime` (0 = never).
 pub fn recently_hurt(now: f32, last_attacked: f32, threshold: f32) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimalFSM+Trans_RecentlyHurt.EvaluateInternal");
     last_attacked > 0.0 && now - last_attacked < threshold
 }

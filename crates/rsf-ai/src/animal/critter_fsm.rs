@@ -4,7 +4,7 @@
 
 use super::critter::Hearing;
 use super::critter_states::CritterEnv;
-use crate::fsm::{Fsm, Host, Status, TransId};
+use crate::fsm::{Fsm, Host, Status, TransId, TransKind};
 use crate::math::V3;
 use crate::timer::{TimeSince, TimeUntil};
 
@@ -28,11 +28,13 @@ pub trait ConnectionsEnv {
 
 /// port: Rust.Ai.Gen2.CritterAnimalFSM+State_Deactivate.OnStateUpdate
 pub fn deactivate_update() -> Status {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimalFSM+State_Deactivate.OnStateUpdate");
     Status::NONE
 }
 
 /// port: Rust.Ai.Gen2.CritterAnimalFSM+State_Deactivate.SetDeactivated
 pub fn set_deactivated(env: &mut impl CritterFsmEnv, toggle: bool) {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimalFSM+State_Deactivate.SetDeactivated");
     env.set_deactivated_flag(toggle);
     if toggle {
         env.agent_pause();
@@ -43,6 +45,7 @@ pub fn set_deactivated(env: &mut impl CritterFsmEnv, toggle: bool) {
 
 /// port: Rust.Ai.Gen2.CritterAnimalFSM+Trans_LoudNoiseNearby.EvaluateInternal
 pub fn loud_noise_nearby(hearing: &Hearing, now: f32) -> bool {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimalFSM+Trans_LoudNoiseNearby.EvaluateInternal");
     hearing.recently_heard_loud_noise(now)
 }
 
@@ -129,6 +132,15 @@ pub fn on_died<H: Host>(fsm: &mut Fsm<H>, now: f64, death: TransId, hit: H::Payl
     false
 }
 
+/// The `Init(owner)` pass of `InitShared` over the graph's `Trans_NoPlayerConnectionsInRange`s.
+pub fn init_no_players<H: Host<Leaf = super::Leaf>>(fsm: &mut Fsm<H>, now: f32) {
+    for t in &mut fsm.trans {
+        if let TransKind::Leaf(super::Leaf::NoPlayerConnectionsInRange(n)) = &mut t.kind {
+            n.init_critter(now);
+        }
+    }
+}
+
 /// port: Rust.Ai.Gen2.FrogFSM.OnTicked
 /// After `base.OnTicked` (the FSM's).
 pub fn frog_on_ticked(env: &mut impl FrogEnv) {
@@ -156,16 +168,27 @@ impl NoPlayerConnections {
     }
 
     /// port: Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.Init
+    /// Then `base.Init(owner)`.
+    pub fn init_critter(&mut self, now: f32) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.Init");
+        self.since_last_check.set(now, 999.0);
+    }
+
     /// port: Rust.Ai.Gen2.SwimmingNPCFSM+Trans_NoPlayerConnectionsInRange.Init
     /// Then `base.Init(owner)`.
     pub fn init(&mut self, now: f32) {
         self.since_last_check.set(now, 999.0);
     }
 
+    /// `timeSinceLastCheck >= checkTimeout`: the next evaluation queries the connections.
+    pub fn due(&self, now: f32) -> bool {
+        self.since_last_check.get(now) >= self.check_timeout
+    }
+
     /// port: Rust.Ai.Gen2.SwimmingNPCFSM+Trans_NoPlayerConnectionsInRange.EvaluateInternal
-    /// (the critter's is the same body; rsf-server runs its own.)
+    /// (the critter's is the same body; rsf-server's tagged fn calls this.)
     pub fn evaluate(&mut self, env: &mut impl ConnectionsEnv, now: f32, owner: V3) -> bool {
-        if self.since_last_check.get(now) >= self.check_timeout {
+        if self.due(now) {
             self.no_players_in_range = !env.has_close_connections(owner, 128.0);
             self.since_last_check.set(now, 0.0);
         }
