@@ -104,7 +104,29 @@ pub fn has_line_of_sight(cx: &Cx, deploy: Vec3, target: &Target, c: &Constructio
             l.padding,
             None,
         );
+    if !ok && tracing::enabled!(target: "rsf_server::building::los", tracing::Level::DEBUG) {
+        log_blocker(cx, target, &l);
+    }
     probe::ret(probe, ok)
+}
+
+/// The first collider on a blocked leg (eyes centre → eyes → ray origin → deploy point).
+fn log_blocker(cx: &Cx, target: &Target, l: &Los) {
+    let g = cx.game();
+    let (center, eyes) = (eyes_center(cx.world, target.player), eyes_position(cx.world, target.player));
+    let legs = [(center, eyes, 0.0), (eyes, target.ray_origin, 0.0), (target.ray_origin, l.to, l.padding)];
+    let hit = legs.iter().enumerate().find_map(|(leg, &(a, b, pad))| {
+        let d = b - a;
+        g.trace(a, normalized(d), l.radius, magnitude(d) - pad, l.mask, None).map(|h| (leg, h))
+    });
+    if let Some((leg, h)) = hit {
+        tracing::debug!(
+            target: "rsf_server::building::los",
+            "LOS blocked: leg {leg} at {:?}, collider (layer, owner) {:?}",
+            h.point,
+            cx.phys.world.describe(h.collider)
+        );
+    }
 }
 
 /// port: Planner.HasLineOfSight(ref Construction.Placement, Construction, Construction.Target)

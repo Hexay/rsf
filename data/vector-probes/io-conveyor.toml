@@ -1,0 +1,26 @@
+# IndustrialConveyor's switch and power (rsf-io conveyor) — docs/net/PROBES.md § Vectors.
+# Scenario data/scenarios/io-conveyor.txt:
+#   SYSTEM=io-conveyor FRAMES=400 VEC_OUT=data/vectors/io-conveyor tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "IndustrialConveyor.SetSwitch"
+overrides = true
+state = ["@IOEntity", "flags", "IsDestroyed", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "healthFraction", "transform.position", "transform.rotation", "inputAmounts.*"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime"]
+clock = true
+rng = true
+invokes = true
+cap = 40
+
+[[probe]]
+fn = "IndustrialConveyor.IOStateChanged"
+overrides = true
+like = "IndustrialConveyor.SetSwitch"
+cap = 40
+
+[[probe]]
+fn = "IndustrialConveyor.GetPassthroughAmount"
+overrides = true
+like = "IndustrialConveyor.SetSwitch"
+cap = 40

@@ -52,5 +52,5 @@ pub fn spawn_modules(world: &mut World, car: Entity) {
         world.entity_mut(m).insert(NetworkDirty);
         set_up_module(world, m, condition);
     }
-    super::modular_car::decay_draw(world);
+    super::modular_car::after_preset(world, car);
 }

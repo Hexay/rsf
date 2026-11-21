@@ -5,7 +5,8 @@ use std::collections::VecDeque;
 use bevy_ecs::prelude::*;
 
 use crate::base::flags::{self, IN_USE, LOCKED, RESERVED7};
-use crate::entity::invoke::{self, Invoke};
+use crate::entity::invoke::Invoke;
+use crate::entity::invoke_lockstep;
 
 #[path = "owner.rs"]
 pub mod owner;
@@ -125,6 +126,7 @@ pub fn vehicle_parent(world: &World, seat: Entity) -> Option<Entity> {
 pub struct RecentDrivers(VecDeque<Entity>);
 
 const CLEAR_RECENT_DRIVER_DELAY: f32 = 3.0;
+pub const CLEAR_RECENT_DRIVER: &str = "BaseVehicle.ClearRecentDriver";
 
 crate::probe::inventory::submit! {
     crate::watch::Field {
@@ -155,8 +157,8 @@ pub fn player_dismounted(world: &mut World, v: Entity, player: Entity) {
             ent.insert(RecentDrivers(VecDeque::from([player])));
         }
     }
-    if invoke::due_at(world, v, Invoke::ClearRecentDriver).is_none() {
-        invoke::schedule(world, v, Invoke::ClearRecentDriver, CLEAR_RECENT_DRIVER_DELAY);
+    if !invoke_lockstep::pending(world, v, Invoke::ClearRecentDriver) {
+        invoke_lockstep::invoke(world, v, Invoke::ClearRecentDriver, CLEAR_RECENT_DRIVER_DELAY);
     }
 }
 
@@ -166,7 +168,7 @@ pub fn clear_recent_driver(world: &mut World, v: Entity) {
     let Some(mut r) = world.get_mut::<RecentDrivers>(v) else { return };
     r.0.pop_front();
     if !r.0.is_empty() {
-        invoke::schedule(world, v, Invoke::ClearRecentDriver, CLEAR_RECENT_DRIVER_DELAY);
+        invoke_lockstep::invoke(world, v, Invoke::ClearRecentDriver, CLEAR_RECENT_DRIVER_DELAY);
     }
 }
 

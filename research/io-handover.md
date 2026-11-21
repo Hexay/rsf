@@ -1,5 +1,119 @@
 # Electricity handover (fix-io31)
 
+## io15 (branch fix-io41, worktree rf-io6), 2026-11-21
+
+Live queue: 1. AntiHack/RCON float text (AntiHack.Log reaches the console only at
+`antihack.debuglevel` > 1; ours logs to `rsf_server::validate`, whose wording is a cause key: change
+only the number text, check triage keys). 2. Live strobe check on ours (`data/scenarios/io-strobe.txt`,
+vanilla out/io15/strobe; runner below works with `+rsf.trace` on `StrobeLight.SelfDamage`).
+- ReactiveTarget turret path done: `deployable/electric/target_hit.rs` (IsHitOnCollider: bone part
+  via `.bone`, posed via `target_colliders::parts`, `Geom::closest_point` ≤ 1 cm), io/device.rs
+  (early return when lowered, collider path for HitBone 0 + AutoTurret + bullet/arrow, damage /
+  `turretDamageScale`). `Geom::closest_point` = rsf-physics `shape/closest.rs` (Collider.ClosestPoint).
+- Needs a rebake: the board is a convex built-in Cylinder the baker skipped (PHYSICS.md § Built-in
+  meshes). Staged bake `out/physics-stage/io41/26139947/` (scratchpad `io41/bake.sh`: task
+  physics:bake args + `--target-poses`/`--door-sweeps`, install 26139947-io; then bv4-bake).
+  Trial with `RSF_REGRESS_COLLIDERS`/`RSF_VECTORS_COLLIDERS=<staged colliders5.bin>`.
+- Evidence: scenario `io-target-turret.txt` (probes `data/vector-probes/io-target-turret.toml`),
+  vanilla out/io41/tt3 (pins out/io41/tt3-pins.json), ours out/io41/o3 (staged bake, scratchpad
+  `io41/ours.sh <name> [colliders]`): 12/12 IsHitOnCollider rets equal (main, main+knockdown, miss,
+  base F/F, 2× main+bullseye knockdowns, main only), damage 50/50/100/100/50, 3 resets, target
+  health 245 = vanilla. Shared bake (o4): 2 hits, health 248. Left: hit points differ ~2 mm on the
+  board and 2 cm on the base box (shot origin/aim cone, not the target); `rsf.dumpio` and
+  `ResetTarget` aren't ours' scenario commands.
+- rsf.end now flushes probe.jsonl/trace.jsonl before exit (`probe::trace::finish`); before, both
+  ended empty on scenario runs. Turret `rsf.call` FireAttachedGun / PlayerStoppedLooting and
+  `rsf.set` nextIdleAimTime / targetAimDir: `autoturret/scenario.rs`.
+
+## io14 (branch fix-io40, worktree rf-io6), 2026-11-21
+
+Run dirs (vanilla, install 26139947-io, PORT=29320, TAP_BIN=out/io13/tap-bin): out/io15/<name>, vectors
+out/io15/<name>-vec, capture runner scratchpad `io15/cap.sh <system> <probes> <name> [save]`.
+- Generator reconnect: not a bug on this tree. Vanilla (`data/scenarios/io-reconnect.txt`, run
+  out/io15/reconnect2) lights `l` 9 frames after `g2` is wired post-kill; ours does too: host tests
+  `io_wire` (light) and `io_command_block::a_generator_wired_after_a_kill_powers_the_block` (the
+  handover's exact flow) pass. Vectors `data/vectors/io-reconnect` (probes `io-reconnect.toml`,
+  `when.ent` = the det-run ids): 80/80 incl. the kill's ClearConnections and g2's ConnectTo/Init.
+- Args::int / uint64 = Mono `int.TryParse` / `ulong.TryParse`: `rsf_vectors::cs_parse::int32/uint64`
+  (mscorlib's `TryParse*IntegerStyle`, decompiled to out/io15/mscorlib/Number.cs with
+  `DOTNET_ROLL_FORWARD=Major ~/.dotnet/tools/ilspycmd -t System.Number …/Managed/mscorlib.dll`).
+  42 vanilla rows (`cs-parse-int.txt`, tap `rsf.parseint`) in `cs_parse/vanilla-int.txt`, all equal.
+  Rust's parse differed on surrounding white space ("  7 ", tabs) and "-0"/"-00" for ulong.
+- Static SAM (`deployable/sam/heal.rs`): Die (via `combat::hurt::die` / `hurt_call::die_call`,
+  before plugin routing: SamSite.Die doesn't call base), SelfHeal, PostServerLoad; own-schedule dues
+  `Dues.heal`, lockstep `SamSite.SelfHeal`. `samsite.autoreloaddelay`/`staticrepairseconds` read
+  from convars (`sam::convar`). Vectors `server/sam-heal{,-load}` 5/5 (bench gained `lifestate`,
+  `staticRespawn` fields). Measured: bullets do 10% to SAM_Static (5000 → 500), the deployed SAM
+  takes none; explosions kill.
+- Replicated convar sets re-send (`conn::replicated::on_replicated_var_changed`, from
+  `convars::get_or_set` when the shown String changes); unit test `a_replicated_set_updates_the_mirror`.
+- StrobeLight (handover io28 "SelfDamage twice at enable"): explained by vanilla's probe
+  (out/io15/strobe): the wire's UpdateHasPower and the generator's Init force update 1 s later each
+  run `InvokeRandomized(SelfDamage, 0, …)`, so two immediate SelfDamages (a switch-fed strobe gets
+  one). Vectors `data/vectors/io-strobe` 15/15 (SetStrobe/ServerEnableStrobing now traced; invoke
+  name is vanilla's bare `SelfDamage`, census key unchanged via `tick::method`). Not live-checked on ours.
+- ServerMgr.OnReplicatedVarChanged vectors `server/replicated-var` 2/2: vanilla fires once per
+  shown-text change (7, 7 again: none, 7.50 → "7.5", redmoon true/1/false: True, False), as ours.
+- Telephone: SetPhoneState is its own port (vanilla's doesn't call SetPhoneStateWithPlayer), with
+  `rsf_io::device::media::phone_state_set`'s MarkDirtyForceUpdateOutputs on every set; the poll
+  mirror only syncs `in_call`. Scenario `io-phone.txt` (CallPhone 1 → WrongNumber → Idle on Idle):
+  vanilla's post queues the phone. Vectors `server/io-phone` (SetPhoneState 2/2, wiring from the
+  save; `@IOEntity`/IO wire keys aren't settable on the server bench) and `io-phone` (passthrough
+  2/2). The server bench gained the `IOEntity._processQueues` static (`rsf_io::vector::queues`,
+  shared with the rsf-io bench; registered in io/queues.rs).
+- Fridge bench "destroyed-pre id map": the trace resolves callee `Entity` args to net ids at flush,
+  and the shim killed first; `fridge_vector::do_server_destroy` now flushes before the kill (any
+  shim that kills inside the traced call needs the same). Calls 0-1 now match. #78 stays known on a
+  new cause: the kill re-enters ours' DoServerDestroy port, and `vector/callees.rs` takes every
+  depth-1 record, so its cancel/CloseAllLooters join. Fix there: stop at the second depth-0
+  record (check no other shim relies on two). Removing the Trace resource doesn't help: the probe
+  scope holds a clone.
+- Next (coordinator, after batch 216): ReactiveTarget turret path, then AntiHack/RCON float text,
+  then a live strobe check on ours (two immediate SelfDamages at a generator-fed enable). If batch
+  216's regress moves a SAM entry (SelfHeal now schedules on replays), bring measured vanilla
+  evidence, not an accept.
+  - ReactiveTarget scoping (io/device.rs `reactive_on_attacked`): turret hits carry HitBone 0, so
+    they all go through the collider path first; `turretDamageScale` alone changes nothing. Pieces
+    to port: `IsHitOnCollider` = the bone transform's own enabled Collider, `ClosestPoint` within
+    1e-2 m (rsf-physics `vanilla/obb.rs` has a box closest_point; part→bone is
+    `ColliderLibrary::part_bone`, posed parts in `target_colliders::parts`). Then the scale is
+    `damage /= weapon_fields(w).turret_damage_scale` (initiator has `autoturret::Brain`) before the
+    bullseye ×2. Evidence needs a scenario turret shooting a target (no targeting of targets in
+    vanilla: drive `AutoTurret.FireGun` via rsf.call).
+
+## io13 (branch fix-io39, worktree rf-io6), 2026-11-21
+
+- Mono number parsing ported: `rsf_vectors::cs_parse` (mscorlib `Number.ParseNumber`, the lossy
+  18-digit `NumberToDouble`, `NumberBufferToDecimal`, `DecCalc.VarR8FromDec`), invariant culture.
+  `Args::float` (GetFloat = `float.TryParse`), new `Args::vector3` (GetVector3), `to_float` /
+  `to_int` / `to_vector3` (Facepunch ToFloat/ToInt/ToVector3 = `decimal.TryParse`) and convar
+  sets use it. Evidence: 78 vanilla rows (`data/scenarios/cs-parse.txt` with the tap's
+  `rsf.parse`, `ScenarioParse.cs`) in `cs_parse/vanilla.txt`, all bit-exact; gatherfarm30's
+  teleportpos garbage case (`ÿþÀ` / U+FFFD) is a test (origin).
+- Gotchas the rows pin: ToFloat has no exponent ("1e3" fails → default), keeps "-0.0" as -0 but
+  "-0" as +0, takes a trailing sign ("5-" = -5); GetFloat takes exponents, Infinity/NaN, refuses
+  trailing signs, overflow fails (default), "-0.0" is +0.
+- Not done: `Args::int`/`uint64` still use Rust `parse` (vanilla `int.TryParse`, Integer style:
+  surrounding white space, leading sign).
+
+## io13 (branch fix-io38, worktree rf-io6), 2026-11-21
+
+- CommandBlock ported (host `io/command_block.rs`): Load/Save, RPC_SetCommand,
+  SERVER_RequestOpenPanel, and the rising-edge run (rsf-io `cable::command_io_state_changed`
+  asks; `console::run_printed` with `Source::CommandBlock`: admin, RconOnly refused, prints the
+  reply or `Command '<line>' not found`, as vanilla). `use_player` runs as the last player's
+  connection. Vectors: `data/scenarios/command-block{,-load}.txt` → `data/vectors/server/command-block{,-load}`
+  (probes `data/vector-probes/server/command-block.toml`); Load/Save skip on signature (Vector-Skip).
+  Host test `tests/io_command_block.rs`. Tap: `rsf.rpcstr <tag> <player> <Method> <text>`
+  (`ScenarioRpc.cs`) calls a string-payload RPC.
+- Fix: `BasePlayer.ShowToast` is `SendConsoleCommand` (no bot `BotCommand`): toasts no longer set
+  a bot's IsDeveloper/IsAdmin (`entity::rpc::send_console_command`).
+- IndustrialConveyor SetSwitch/IOStateChanged/GetPassthroughAmount vectors (`data/vectors/io-conveyor`,
+  `data/scenarios/io-conveyor.txt`): set_switch's Reserved9/10 clear confirmed. The conveyor invoke
+  names are now vanilla's bare `ScheduleMove`/`Unbusy` (census key unchanged via `tick::method`).
+- Open: in the host harness a generator spawned and `connect_to`'d after another's kill left the
+  consumer at 0 (disconnect/reconnect works). Not chased; the real wire path is the RPC.
+
 ## io13 (branch fix-io34, worktree rf-io6), 2026-11-21
 
 - RespawnableLootFridge ported. Server side in `loot/fridge.rs`: the cycle, the countdown as a
@@ -400,8 +514,6 @@ Open:
   ElevatorStatic and ConnectedSpeaker belong to NPC53.
 - SAM targeting isn't ported, so `has_target` is always false. Ammo is the first ammoType stack,
   where vanilla's `ammoItem` is sticky.
-- Telephone in_call is polled. A state change runs MarkDirtyForceUpdateOutputs, but vanilla also
-  runs it on same-state sets and skips it in SetPhoneStateWithPlayer.
 - ReactiveTarget is missing the turret collider path, turretDamageScale, and the moving colliders.
   The bullseye/knockdown effects use the bullseye bone. The ammo/parent/fuel mirrors run once per
   frame, where vanilla reads them live.

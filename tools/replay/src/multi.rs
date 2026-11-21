@@ -30,6 +30,7 @@ pub struct Cx<'a> {
     pub replies: bool,
     pub probes: Option<&'a probe_report::Setup>,
     pub aim: &'a [crate::aim_ticks::Rec],
+    pub spawns: &'a [capdiff::session::Spawn],
     /// Owned: `run` drops them once the pins are written, before the server loads (hundreds of MB).
     pub clocks: Vec<crate::clock_ticks::Rec>,
     /// `warp::wall_offsets` of the unwarped records.
@@ -106,7 +107,7 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
             b
         });
         let uid_base = marks::uid_at(marks_, sel.from);
-        let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim), cx.names, (sel.from.is_some(), uid_base), probe_bites);
+        let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim, cx.spawns), cx.names, (sel.from.is_some(), uid_base), probe_bites);
         if let Some((end, _)) = sel.save_end {
             multi_pins::spare_survivors(&mut pins, end);
         }

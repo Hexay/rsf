@@ -1,0 +1,10 @@
+# Deep sea signal computer timers on the InvokeHandler (det A/B: det-invokereg vs ours' invoke adds):
+# every ExcavatorSignalComputer's ServerInit InvokeRepeating(ChargeThink, 0, 1) at the open, then
+# the newest one charged to just under 600: RequestSupplies → Invoke(StopTransmitting, 5).
+# Capture: RSF_DET_INVOKEREG=1 RSF_SCENARIO=$(realpath data/scenarios/excavator-timers.txt) FRAMES=4800 OUT=out/ev8/vexc1 tools/determinism-run.sh
+1 weather.ocean_scale 0
+40 deepsea.open
+4500 rsf.tag sc ExcavatorSignalComputer
+4502 rsf.set sc chargePower 599.5
+4560 rsf.call sc RequestSupplies none
+4780 rsf.end

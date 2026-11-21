@@ -26,13 +26,14 @@ fn shift(g: &Group, m: &Member) -> f64 {
 pub fn build(
     g: &Group,
     saved: &HashSet<u64>,
-    (rand, aim): (&[draws::Rec], &[aim_ticks::Rec]),
+    (rand, aim, spawns): (&[draws::Rec], &[aim_ticks::Rec], &[capdiff::session::Spawn]),
     names: &Names,
     (live_save, uid_base): (bool, Option<u64>),
     probe_bites: Option<Vec<animals::Bite>>,
 ) -> Value {
     let (plan, span) = (&g.merged, &g.span);
-    let w = world::runtime_world_since(plan, span, saved, names, uid_base);
+    let mut w = world::runtime_world_since(plan, span, saved, names, uid_base);
+    world::apply_spawn_times(&mut w, spawns, plan, span);
     let mut gives = Vec::new();
     let mut consumes = Vec::new();
     let mut by_user: BTreeMap<String, Vec<f64>> = BTreeMap::new();

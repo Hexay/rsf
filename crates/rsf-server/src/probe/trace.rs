@@ -63,6 +63,18 @@ pub fn arm(cfg: &ProbeConfig) -> Vec<&str> {
     out
 }
 
+/// Before a `process::exit` (scenario `rsf.end`): the step's trace records, then both writers'
+/// buffers (else probe.jsonl / trace.jsonl end empty).
+pub fn finish(world: &World) {
+    flush(world);
+    if let Some(t) = world.get_resource::<Trace>() {
+        t.0.flush();
+    }
+    if let Some(p) = world.get_resource::<super::Probes>() {
+        p.flush();
+    }
+}
+
 /// Writes the step's trace records, each `Entity` as its net id (`"e<id>"` without one, as for a
 /// despawned target); a record without `ent` takes its first `Entity` param's.
 pub fn flush(world: &World) {

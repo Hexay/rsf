@@ -28,6 +28,10 @@ pub struct Member {
     pub awake: bool,
     /// Session seconds of its disconnect inside the window.
     pub leaves: Option<f64>,
+    /// The `Time.time` of the frame that read its own DisconnectReason (`leaves` is that frame's
+    /// start): `Net.sv.Cycle` drops it before that frame's `BasePlayer.ServerCycle`, so its life
+    /// story counts up to the frame before.
+    pub leave_frame: Option<f32>,
     /// Each `RespawnAt` in the window, `[x, y, z, yaw]` (rsf.pins `spawns`).
     pub spawns: Vec<[f32; 4]>,
     /// Each one's health (rsf.pins `start_health`; NaN when the snapshot had none).
@@ -154,7 +158,9 @@ fn member(plan: Plan, t0: f64, t1: f64) -> Option<Member> {
     let start_metabolism = inside.iter().filter(|l| !l.dead).map(|l| plan::spawn_metabolism(&plan, l)).collect();
     // Gotcha: botfarm bots disconnect 0.1–1.5 s before `end-<n>`; staying on through the save
     // kept them Connected and counting life seconds vanilla's had stopped.
-    let leaves = (last < rel1).then_some(last);
+    let bye = s.packets.last().filter(|p| p.dir == Direction::ClientToServer && p.ty == "DisconnectReason");
+    let leaves = (last < rel1).then_some(bye.and_then(|p| p.frame_t).unwrap_or(last));
+    let leave_frame = bye.and_then(|p| p.frame_time).filter(|_| leaves.is_some());
     let life = Life {
         index: 1,
         finish_loading: fl,
@@ -163,7 +169,7 @@ fn member(plan: Plan, t0: f64, t1: f64) -> Option<Member> {
         ..first
     };
     let awake = preconnected && !asleep_at(&plan, rel0);
-    Some(Member { plan, life, guid: 0, preconnected, awake, leaves, spawns, start_health, start_metabolism })
+    Some(Member { plan, life, guid: 0, preconnected, awake, leaves, leave_frame, spawns, start_health, start_metabolism })
 }
 
 /// Whether the own player's last snapshot before `t` had it asleep.

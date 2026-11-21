@@ -31,7 +31,7 @@ impl Handler for InvokeHandlerFixedTime {
 
 fn action(world: &World, sender: Entity, method: &'static str) -> Option<InvokeAction> {
     let id = world.get::<super::Networkable>(sender)?.id.0;
-    Some(InvokeAction { key: Key { sender, method }, id, initial: STEP, repeat: STEP, random: 0.0 })
+    Some(InvokeAction { key: Key::named(sender, method), id, initial: STEP, repeat: STEP, random: 0.0 })
 }
 
 /// Whether `e`'s prefab runs `NetworkPositionTick` on this handler (`syncPosition`,

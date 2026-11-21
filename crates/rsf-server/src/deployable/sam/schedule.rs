@@ -1,5 +1,6 @@
 //! The SAM's invokes: ServerInit's TargetScan, TargetScan's WeaponTick (lockstep: the shared
-//! `InvokeHandler`; else ours' own dues, as `autoturret::schedule`). Replays: none.
+//! `InvokeHandler`; else ours' own dues, as `autoturret::schedule`). A window replay's restored
+//! SAM takes its first scan from the `sam` clock pins ([`seed_restored`]); repeats are ours' draws.
 
 use std::collections::HashMap;
 
@@ -10,6 +11,7 @@ use crate::entity::invoke_handler::{InvokeHandler, cancel_invoke, invoke_randomi
 
 pub const TARGET_SCAN: &str = "SamSite.TargetScan";
 pub const WEAPON_TICK: &str = "SamSite.WeaponTick";
+pub const SELF_HEAL: &str = "SamSite.SelfHeal";
 
 /// (repeat, random) of each invoke.
 const SCAN: (f32, f32) = (3.0, 0.2);
@@ -20,10 +22,32 @@ const WEAPON: (f32, f32) = (0.5, 0.2);
 pub struct Dues {
     scan: HashMap<Entity, f64>,
     weapon: HashMap<Entity, f64>,
+    heal: HashMap<Entity, f64>,
 }
 
-fn replaying(world: &World) -> bool {
-    world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.recorded)
+/// Once, on a window replay's first frame: each SAM the start save restored gets TargetScan's
+/// first due, vanilla's first run after the save from the `sam` pins (the save holds no invoke
+/// queue); without a row (a tap before SamClockTap) ours' own, a second on. A SAM spawned in the
+/// window is `server_init`'s: InvokeRandomized's initial 1 s is exact.
+fn seed_restored(world: &mut World) {
+    let Some(mut pins) = world.get_resource_mut::<crate::gather::pins::SpawnPins>() else { return };
+    if !pins.clocks.recorded || pins.clocks.sam_seeded {
+        return;
+    }
+    pins.clocks.sam_seeded = true;
+    let rows = std::mem::take(&mut pins.clocks.sam);
+    let loaded = world.get_resource::<crate::persist::clocks::LoadedAt>().map_or(f32::NEG_INFINITY, |l| l.time);
+    let now = f64::from(time(world));
+    let sams: Vec<(Entity, u64)> =
+        crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable), With<Sam>, _>(world, |q, w| q.iter(w).map(|(e, n)| (e, n.id.0)).collect());
+    if sams.is_empty() {
+        return;
+    }
+    let mut d = world.get_resource_or_init::<Dues>();
+    for (e, id) in sams {
+        let first = rows.get(&id.to_string()).and_then(|q| q.iter().filter_map(|t| t.tt.map(f32::from_bits)).find(|&at| at > loaded));
+        d.scan.entry(e).or_insert_with(|| first.map_or(now + 1.0, f64::from));
+    }
 }
 
 fn lockstep(world: &World) -> bool {
@@ -32,7 +56,7 @@ fn lockstep(world: &World) -> bool {
 
 /// `InvokeRandomized(TargetScan, 1, 3, 0.2)`; a restored SAM's is lockstep's boot list.
 pub(super) fn server_init(world: &mut World, e: Entity) {
-    if world.get_resource::<crate::stability::LoadingSave>().is_some() || replaying(world) {
+    if world.get_resource::<crate::stability::LoadingSave>().is_some() {
         return;
     }
     if lockstep(world) {
@@ -46,14 +70,21 @@ pub(super) fn forget(world: &mut World, e: Entity) {
     if let Some(mut d) = world.get_resource_mut::<Dues>() {
         d.scan.remove(&e);
         d.weapon.remove(&e);
+        d.heal.remove(&e);
     }
+}
+
+/// `Invoke(SelfHeal, delay)` (a pending one replaced).
+pub(super) fn invoke_self_heal(world: &mut World, e: Entity, delay: f32) {
+    if lockstep(world) {
+        return invoke_randomized(world, e, SELF_HEAL, delay, -1.0, 0.0);
+    }
+    let at = f64::from(time(world)) + f64::from(delay);
+    world.get_resource_or_init::<Dues>().heal.insert(e, at);
 }
 
 /// `InvokeRandomized(WeaponTickCB, 0, 0.5, 0.2)` (re-queued every scan that holds a target).
 pub(super) fn invoke_weapon_tick(world: &mut World, e: Entity) {
-    if replaying(world) {
-        return;
-    }
     if lockstep(world) {
         return invoke_randomized(world, e, WEAPON_TICK, 0.0, WEAPON.0, WEAPON.1);
     }
@@ -79,6 +110,7 @@ pub fn run_invoke(world: &mut World, e: Entity, method: &str) -> bool {
     match method {
         TARGET_SCAN => scan::target_scan(world, e),
         WEAPON_TICK => weapon::weapon_tick(world, e),
+        SELF_HEAL => super::heal::self_heal(world, e),
         _ => return false,
     }
     true
@@ -86,7 +118,11 @@ pub fn run_invoke(world: &mut World, e: Entity, method: &str) -> bool {
 
 /// Without lockstep: every due invoke in entity order, its repeat and jitter set before it runs.
 pub fn update(world: &mut World) {
-    if lockstep(world) || !world.contains_resource::<Dues>() {
+    if lockstep(world) {
+        return;
+    }
+    seed_restored(world);
+    if !world.contains_resource::<Dues>() {
         return;
     }
     let now = f64::from(time(world));
@@ -96,7 +132,11 @@ pub fn update(world: &mut World) {
         let mut due: Vec<Entity> = list.iter().filter(|&(_, &t)| t <= now).map(|(&e, _)| e).collect();
         due.sort_unstable();
         for e in due {
-            let jitter = crate::rand::unpinned_range(world, method, -random, random);
+            // vanilla's DoTick draw on a window replay (tools/tap JitterTap), else ours
+            let id = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0);
+            let jitter = id
+                .and_then(|id| crate::rand::jitter::pinned(world, method, id, random))
+                .unwrap_or_else(|| crate::rand::unpinned_range(world, method, -random, random));
             let next = now + f64::from(repeat + jitter);
             let mut d = world.resource_mut::<Dues>();
             let list = if method == TARGET_SCAN { &mut d.scan } else { &mut d.weapon };
@@ -105,5 +145,11 @@ pub fn update(world: &mut World) {
             }
             run_invoke(world, e, method);
         }
+    }
+    let mut heal: Vec<Entity> = world.resource::<Dues>().heal.iter().filter(|&(_, &t)| t <= now).map(|(&e, _)| e).collect();
+    heal.sort_unstable();
+    for e in heal {
+        world.resource_mut::<Dues>().heal.remove(&e);
+        run_invoke(world, e, SELF_HEAL);
     }
 }

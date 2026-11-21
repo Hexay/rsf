@@ -22,9 +22,11 @@
 //! `replay randdiff …`: where two draw logs part (`randdiff/mod.rs`).
 //! `replay sav near <file.sav> x z r`: saved entities near a point (`sav.rs`).
 //! `replay groups …`: one-sided entity sends, subscription steps and passes (`groups.rs`).
+//! `replay actions <report.json | dir>`: both sides' messages per action, with times (`actions.rs`).
 //! The default subcommand's flow: `run.rs`.
 //! `replay --build-info`: `{commit, dirty, profile}` as built (botfarm's binary archive).
 
+mod actions;
 mod aicmp;
 mod bootpins;
 mod aim_ticks;
@@ -150,6 +152,7 @@ fn main() -> ExitCode {
         Some("aicmp") => return aicmp::main(&args[1..]),
         Some("spawndiff") => return spawndiff::main(&args[1..]),
         Some("bootpins") => return bootpins::main(&args[1..]),
+        Some("actions") => return actions::main(&args[1..]),
         Some("firstdiv") => return firstdiv::main(&args[1..]),
         Some("joins") => return joins::main(&args[1..]),
         Some("groups") => return groups::main(&args[1..]),

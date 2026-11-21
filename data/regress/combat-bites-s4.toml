@@ -27,7 +27,7 @@ console = false
 max_differ = 130
 max_unmapped = 14
 max_kicked = 0
-max_unequal_probes = 3221
+max_unequal_probes = 3223
 absent = [
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc moveitem missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
@@ -298,4 +298,5 @@ accepted = [
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 144>142; cause back: ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "the fixed destroy leaves the row's rest on a previously-seen cause key; differ is lower — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "gf33 frame-early pins: differ 139 -> 138 (master); client_setjustattacked re-pairs into conn ...9301 #54 (gunpairing's window), base's missing spawn set at #50 gone — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "probes≠ 3221->3223: anonymous IsInsideMesh records of two same-tick DoPlaces paired across action windows, values equal [fix-deploy12-pin] — let through: probes≠ 3223>3221",
 ]

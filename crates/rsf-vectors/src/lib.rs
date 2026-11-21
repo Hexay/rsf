@@ -9,6 +9,7 @@
 pub mod check;
 pub mod cli;
 pub mod cs_format;
+pub mod cs_parse;
 pub mod extract;
 pub mod format;
 pub mod killed;

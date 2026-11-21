@@ -1,7 +1,6 @@
-//! Engines, fuel and driver input of the families crate rsf-vehicle ports (docs/server/VEHICLES.md
-//! § Engines and fuel): the vehicle's model lives in [`Engine`], the world answers through
-//! [`env::WorldEnv`]. Fuel-powered bikes, snowmobiles and modular cars (`car`: engine modules,
-//! `storage`: their parts' loadout).
+//! Engines, fuel and driver input of the families rsf-vehicle ports (docs/server/VEHICLES.md § Engines
+//! and fuel): the model lives in [`Engine`], the world answers through [`env::WorldEnv`]. Fuel-powered
+//! bikes, snowmobiles and modular cars (`car`: engine modules, `storage`: their parts' loadout).
 
 pub mod attack;
 pub mod boat;
@@ -18,6 +17,7 @@ mod human;
 mod inputs;
 pub mod kayak;
 mod net;
+pub mod pinned_wake;
 pub mod rockets;
 pub mod scenario;
 pub mod storage;
@@ -240,7 +240,7 @@ pub fn fixed_update(world: &mut World) {
     crate::clocks::fixed::each_step(world, fixed_step);
 }
 
-fn fixed_step(world: &mut World, _: f32) {
+fn fixed_step(world: &mut World, dt: f32) {
     let mut due: Vec<(u64, Entity, Kind)> = with_query::<(Entity, &Networkable, &Engine), (), _>(world, |q, w| q.iter(w).map(|(e, n, en)| (n.id.0, e, en.0.kind)).collect());
     due.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
     // a replay's pinned bodies have no Engine; their VehicleFixedUpdate seat checks still run
@@ -250,6 +250,7 @@ fn fixed_step(world: &mut World, _: f32) {
     for (_, e) in bare {
         crate::vehicle::clipping::vehicle_fixed_update(world, e);
         crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
+        pinned_wake::fixed_step(world, e, dt);
     }
     let (balloons, mountables): (Vec<_>, Vec<_>) = due.into_iter().partition(|d| d.2 == Kind::Balloon);
     for (_, e, _) in mountables.into_iter().chain(balloons) {

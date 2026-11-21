@@ -24,6 +24,7 @@ pub mod orientable_aim;
 pub(crate) mod rf;
 pub mod search_light_aim;
 pub mod target_colliders;
+pub mod target_hit;
 mod turret;
 
 pub use cctv::{loaded_zoom, update_rc_access};
@@ -93,6 +94,8 @@ pub fn handler(key: &str) -> Option<Handler> {
         "RFBroadcaster.SERVER_RequestOpenPanel" => rf::broadcaster_open_panel,
         "RFReceiver.ServerSetFrequency" => rf::receiver_set_frequency,
         "RFReceiver.SERVER_RequestOpenPanel" => rf::receiver_open_panel,
+        "CommandBlock.RPC_SetCommand" => crate::io::command_block::rpc_set_command,
+        "CommandBlock.SERVER_RequestOpenPanel" => crate::io::command_block::rpc_request_open_panel,
         "PagerEntity.ServerSetFrequency" => rf::pager_set_frequency,
         "TinCanAlarm.SERVER_StartArming" => rf::start_arming,
         "TinCanAlarm.SERVER_StopArming" => rf::stop_arming,

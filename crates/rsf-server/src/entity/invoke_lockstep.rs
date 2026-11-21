@@ -32,12 +32,31 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::KillMessage => Some(kill::KILL_MESSAGE),
         Invoke::RemoveCorpse => Some(REMOVE_CORPSE),
         Invoke::DropRemoveMe => Some(DROP_REMOVE_ME),
+        Invoke::Event(t) => crate::events::lockstep::method(t),
         Invoke::StopBonusGame => Some(STOP_BONUS_GAME),
         Invoke::RespawnBonus => Some(RESPAWN_BONUS),
         Invoke::Deployable(t) => t.method(),
         Invoke::SetFullySpun => Some(crate::autoturret::spin::SET_FULLY_SPUN),
         Invoke::StopMainTrigger => Some(crate::autoturret::spin::STOP_MAIN_TRIGGER),
+        Invoke::AdminBonus => Some(crate::vehicle::modular_car::ADMIN_BONUS),
+        Invoke::ClearRecentDriver => Some(crate::vehicle::base_vehicle::CLEAR_RECENT_DRIVER),
+        Invoke::CheckInvalidBoat => Some(crate::vehicle::boat_load::CHECK_INVALID),
+        Invoke::BoatActualDeath => Some(crate::vehicle::boat_load::ACTUAL_DEATH),
+        Invoke::DismountAllPlayers => Some(crate::vehicle::boat_load::DISMOUNT_ALL),
+        Invoke::SiegeExplode => Some(crate::vehicle::siege_explosive::ACTUALLY_EXPLODE),
+        Invoke::AttachWeapons => Some(crate::vehicle::mounted_weapon::ATTACH),
+        Invoke::MountedWeaponUpdateClient => Some(crate::vehicle::mounted_weapon::UPDATE_CLIENT),
+        Invoke::SpinConditionLoss => Some(crate::autoturret::spin::UPDATE_CONDITION_LOSS),
         _ => None,
+    }
+}
+
+/// `InvokeRepeating`'s period for a repeating handled kind, else -1 (ours' clock re-arms those).
+fn repeat(kind: Invoke) -> f32 {
+    match kind {
+        Invoke::Event(t) => crate::events::lockstep::repeat(t),
+        Invoke::SpinConditionLoss => 1.0,
+        _ => -1.0,
     }
 }
 
@@ -70,7 +89,7 @@ pub fn on_handler(world: &World) -> bool {
 pub fn invoke(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
     match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {
         Some(m) if kind.keeps_first() && invoke_handler::is_invoking(world, e, m) => {}
-        Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, -1.0, 0.0),
+        Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, repeat(kind), 0.0),
         None => invoke::schedule(world, e, kind, delay),
     }
 }
@@ -148,7 +167,7 @@ pub fn take_start_rows(world: &mut World) -> Vec<Row> {
         } else {
             invoke::cancel(world, e, kind);
         }
-        let a = InvokeAction { key: Key { sender: e, method }, id, initial: at - now, repeat: -1.0, random: 0.0 };
+        let a = InvokeAction { key: Key::named(e, method), id, initial: at - now, repeat: repeat(kind), random: 0.0 };
         rows.extend(boot_queue::row(world, a));
     }
     rows

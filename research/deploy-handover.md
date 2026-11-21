@@ -1,9 +1,37 @@
-# deploy1 handover
+# deploy handover (deploy2, from deploy1)
 
-Worktree /srv/agents/work/rf-deploy1; clone 26139947-deploy1, port 29840. Earlier checkpoints
-(signs … fix-deploy9): see research/deploy-handover-1.md.
+Worktree /srv/agents/work/rf-deploy1 (branch fix-deploy16); clone 26139947-deploy1, port 29840
+(not booted by deploy2). Earlier checkpoints (signs … fix-deploy9): research/deploy-handover-1.md.
+Scratch logs: out/deploy2/ (retry-los1, regress1-4).
 
-## TOP: B198 (fix-deploy12) not landed, probes≠ +2/+2/+1
+## fix-deploy16 #1: doplace LOS divergence (NEXT 1) = boot-pinned junkpile 25081
+- social-relationships-s2 conn 1 #34: ours LOS false. New debug `rsf_server::building::los`
+  "LOS blocked: leg N … collider (layer, owner)" named junkpile_i 25081 (World layer 16), the
+  pile fix-deploy12's accept describes (vanilla spawned it at 61.7 s, ours pinned it at boot).
+  The same pile started player 24030's NoClip/too_far cascade (1875 tick rejects, 488 NoClips):
+  conn 5 #74-77 "movement antihack" doplaces.
+- Tried and backed out (negative result, coordinator-rejected): replay world.rs `bracketed`
+  timed a uid lying between two in-life first-seen uids by its neighbours (net ids only grow).
+  It gave social-relationships-s2 differ 231→83, but the time is wrong. The vanilla probe's
+  `BaseEntity.InitEntityLinks` puts uid 25104 at 60.97 s, so 25081 spawned ≤60.97 s, while the
+  bracket said 61.73 s. A first sight is only an upper bound, and the rule needs GROUP_SNAPSHOT.
+  Timing join-burst uids by their neighbours also moved ours' uids (combat-bites-s4 probes≠ +68).
+- Real fix: recapture these windows with the spawn record (tap-bin rebuilt at adbc4a14). The
+  rigorous `uid > uid_base` rule is already in `runtime_world_since`; 45/187 entries lack
+  uid_base, including social-relationships-s2, combat-bites-s4 and vehicles-gunpairing.
+- Kept: the LOS blocker debug line (los.rs `log_blocker`).
+- Remaining NEXT 1 rejections are not deployables: "DoPlace: not the active item" (combat-bites-s4
+  conn 1: ours' inventory.giveid 1459828804 at #76 gives nothing, likely a full inventory;
+  social conn 3: player 23918 bleeds to death in ours, vanilla's bleeding stops after 3 hurts).
+
+## Media timers onto the handler (in progress: pushed branch `wip-deploy17-media`, commit "WIP media timers (not built)"; fix-deploy16 merged in)
+- media/mod.rs Timer::ALL + method(); deployable/mod.rs routes Media; phone.rs PhoneWatch
+  invoke_repeating(0, 0.1) + rearm; sound.rs BoomBox invoke_repeating(1, 1) + rearm, Megaphone
+  invoke_repeating(0, freq) + rearm. Not built. A/B not done: needs a scenario (rsf.give a held
+  boombox/megaphone; phones need power and a number, or a Busy-flag route) in
+  data/scenarios/deployable-timers.txt, then dv.sh/do.sh/timcmp.py.
+
+## TOP (resolved): B198 (fix-deploy12) not landed, probes≠ +2/+2/+1
 - Run dirs: rustframework/out/b198-diag/<entry> and <entry>-base. fix-deploy12 newly arms
   `AntiHack.TestIsBuildingInsideSomething` / `IsInsideMesh` (base: unarmed).
 - combat-bites-s4 = vehicles-gunpairing (same window, identical probe totals). Every ours AntiHack record
@@ -15,14 +43,33 @@ Worktree /srv/agents/work/rf-deploy1; clone 26139947-deploy1, port 29840. Earlie
 - social-relationships-s2: 11 vanilla-only rows at base-LOS doplaces. The ours-only row (report #167, key 166) is
   ours' extra placement at deployPos (-579.0, 3.048, 527.2). Base already flags it as an ours-only
   HasLineOfSight (key 598); vanilla has no call there.
-- **Real, +1 unequal:** at t≈11.47, deployPos (701.4, 3.78, -681.7), ours `IsInsideMesh` = true and vanilla = false.
-  Ours then makes an extra eye-check IsInsideMesh. The result (false) is the same. It sits next to drumkit.deployed
-  (701.1, 3.92, -680.7), so suspect the drumkit mesh collider or the IsInsideMesh port. Fix it, then accept the
-  two attribution entries.
+- +1 unequal (social): junkpile 25081 (unsaved prefab) was spawned by vanilla at 61.7 s (uid in the pinned
+  25004–25092 burst, first sent at 100 s), but the pin builder (tools/replay world.rs `fresh`) puts it at boot.
+  So ours' IsInsideMesh at 11.47 s hits its mesh 76. Oracle (`.backfaces`, out/deploy1/oracle-im) answers
+  Terrain only over the pile on window.sav. All three entries are accepted in fb7e27dc's trailers.
+- Uid-neighbour inference was tried and dropped: `at` is first-seen, an upper bound only, so it moved
+  831 pins in combat-bites-s4 the wrong way (probes≠ 3221→3291).
 
-## NEXT 1: master LOS divergence at doplaces (`Planner.HasLineOfSight`)
-- Vanilla reaches DoBuild/LOS at doplaces where ours rejects earlier: base combat-bites-s4 10 LOS actions,
-  social-relationships-s2 11. Find ours' earlier rejection (`rsf_server::validate` lines at those actions).
+## NEXT 0: fix-deploy15, an always-on tap spawn record
+- tap BaseNetworkable.Spawn postfix line (t, uid, prefab, load) in tap.jsonl; capdiff loader accepts it;
+  world.rs takes `at` from it. Measure the per-spawn cost on a busy vanilla boot.
+- Revisit: when social-relationships-s2 / combat-bites-s4 / vehicles-gunpairing are recaptured with it,
+  drop fb7e27dc's accepts (junkpile 25081 at boot).
+
+## Harness: open-not-busy door bench gap
+- 2 of 8 RoomOcclusionManager.OnPortalStateChanged vectors skip: a pre door open and not Busy (flags 8)
+  can't be built without its animation starting (ours ends at 8200). Needs a bench way to set a door's
+  settled-open state (animator asleep).
+
+
+## fix-deploy15: tap spawn record
+- tools/tap SpawnTap.cs: `{"t","kind":"spawn","id","prefab","load"}` per BaseNetworkable.Spawn
+  (RSF_TAP_SPAWNS=0 disables); ~8 µs/spawn measured on a doors boot (1000 records, 8.1 ms).
+- `rsf_net::tap::Line::Spawn`, `capdiff::session::load_all`, replay `world::apply_spawn_times`
+  (life.rs + multi_pins.rs) override the first-seen `at` guess. Old captures keep the guess.
+- Revisit on recapture: fix-deploy12's B198 accepts (junkpile 25081 pinned at boot).
+- Det A/Bs: merge master first (fix-npc65 moved scenario::frame after autoturret/sam update);
+  re-measure, don't fit.
 
 ## Siege deploy chain (fix-deploy10)
 - hackcrate-loot (hunt-2/s7) #91–#115, #67/#108: ballista AreaCheck box 2 (0x68a30101) overlaps

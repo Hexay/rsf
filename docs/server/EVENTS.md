@@ -143,7 +143,8 @@ data = truth entities.json raw fields (warmup 15 s, warn 20 s, `HuntablePrefab`,
   is held; an active hunt scores (`DoNetworkUpdate` 2 s later), gives `itemToGive` and spawns 1–2
   more in a 90° cone ahead (cast from 100 m), ≤ 25 per player.
 - `Update`: Reserved1 20 s before the end; at 180 s Reserved2, eggs killed, the winners
-  broadcast/told, awards (PickedUp), `Cooldown` kill 10 s later. Hunt invokes run late.
+  broadcast/told, awards (PickedUp), `Cooldown` kill 10 s later. Hunt invokes (StartEvent, DoNetworkUpdate, Cooldown) run on lockstep's
+  handler (det A/B scenario `hunt-timers`: 4/4 adds match), else late on ours' clock.
 - Gaps: `eggVision` and `isInvisible` read as 0/false; the coroutine's 1.5 ms frame budget is not
   modelled (all casts in one frame); `List.Sort` ties past 16 hunters.
 - Check: regress `events27-halloween` (botfarm repro `data/repro/halloween.txt`, bigmap): 0/33
@@ -271,6 +272,8 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   ± 3 m. The dump's group spawn line adds `<flags> <chargePower>` (captures from out/ev34 on).
   `RequestSupplies` / `StopTransmitting`: data/scenarios/deepsea-supplies.txt (`rsf.set sc
   chargePower 599.5`, then `rsf.call sc RequestSupplies`), capture out/ev35/supplies1: 46845/46850 (the close's end).
+  ChargeThink and StopTransmitting run on lockstep's handler (`events/lockstep.rs`; det A/B scenario
+  `excavator-timers`: 4/4 adds match).
   TODO: notification,
   `NetworkTreesScale`, planter boxes, edge radiation volumes, toasts, `ServerRHIBS`.
 - Check `deepsea_cycle_matches_vanilla` (data/scenarios/deepsea-cycle.txt: open, then

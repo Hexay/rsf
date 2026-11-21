@@ -235,7 +235,7 @@ impl Sources<'_> {
         let Some(site) = v
             .get("m_Mesh")
             .and_then(Value::as_asset_ref)
-            .and_then(|r| self.locate(go_site, r))
+            .and_then(|r| self.locate_mesh(go_site, r))
         else {
             skipped.null_meshes += 1;
             return None;

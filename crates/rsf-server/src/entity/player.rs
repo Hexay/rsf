@@ -68,6 +68,8 @@ pub struct Player {
     pub fall: Option<super::server_fall::Fall>,
     /// Its `PlayerGrid` cell (`super::player_grid`); `None` = not in the grid.
     pub grid_cell: Option<(i32, i32)>,
+    /// `PlayHeavyLandingAnimation` (`vehicle::parachute`).
+    pub heavy_landing: bool,
 }
 
 impl Player {

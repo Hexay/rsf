@@ -1,0 +1,22 @@
+# AutoTurret shots at a ReactiveTarget (io41), scenario data/scenarios/io-target-turret.txt:
+#   SYSTEM=io-target-turret FRAMES=auto tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "AutoTurret.FireAttachedGun"
+watch = ["aimDir", "muzzlePos.position", "gun_pitch.position", "gun_pitch.rotation", "flags"]
+cap = 0
+
+[[probe]]
+fn = "ReactiveTarget.OnHitShared"
+watch = ["info.HitPositionWorld", "info.HitBone", "info.HitEntity", "knockdownHealth", "flags", "health"]
+cap = 0
+
+[[probe]]
+fn = "ReactiveTarget.IsHitOnCollider"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "ReactiveTarget.ResetTarget"
+watch = ["knockdownHealth", "flags"]
+cap = 0

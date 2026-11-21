@@ -9,6 +9,7 @@ static prefab colliders in a BVH, dynamic entity colliders in a hash grid, Unity
 |---|---|
 | `PhysicsWorld::from_map(&Map, &ColliderLibrary)` | terrain + every `.map` placement's colliders (World.cs:529) |
 | `raycast` / `raycast_all` | `Physics.Raycast(All)`; direction normalised as `new Ray` does |
+| `raycast_backfaces` | `raycast` under `queriesHitBackfaces`: non-convex meshes hit on either side (`intersectRayTriangle<false>`), normal = the face's own (along the ray on a back face); `AntiHack.IsInsideMesh` |
 | `spherecast` / `spherecast_all` | `Physics.SphereCast(All)` |
 | `box_cast` / `box_cast_all` | `Physics.BoxCast(All)`: meshes by PhysX's SAT `triBoxSweepTestBoxSpace` (back faces culled, shrinking reach); boxes, spheres, capsules, hulls, heightfield triangles by GJK advancement (~1e-5, not bit-exact); a collider overlapped at the start is not reported |
 | `overlap(&Volume)`, `check(&Volume)`, `check_sphere/capsule/box` | `Physics.Overlap*` / `Check*` |
@@ -255,6 +256,12 @@ swinging trees, oil rig and harbor parts).
   the map (layer 16, y = heightmap texel (0,0)) after the library statics (`world/margin.rs`);
   the built-in Plane mesh isn't in the bundles, so it is a table read from the install's
   `unity default resources`. Single-sided: rays from below pass, as in Unity.
+- **Built-in meshes.** MeshColliders on Unity's primitives (Cube, Cylinder, …) reference
+  `Library/unity default resources`, outside the bundles; the bake reads that file from the
+  install (`rsf_assets::builtin`, typed Mesh without type trees) and keys each by path id
+  (`walk::Sources::locate_mesh`). Before fix-io41 they were skipped as null meshes, e.g. the
+  reactive target's board (convex Cylinder). 26139947: 24 prefabs gain parts (monuments, mine
+  tunnel exits, oases, `reactivetarget_deployed`). `--no-builtin-meshes` bakes without them.
 - **Unity starting-inside rule.** A ray starting inside a collider, or a sweep starting in overlap,
   does not hit it. The terrain overlaps only where a volume meets its surface (no thickness).
 - **Narrowphase.** Mesh raycasts are the PhysX 4.1 BV4 port (bit-exact; ties on the lower

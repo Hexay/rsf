@@ -126,7 +126,10 @@ impl ChildTemplates {
         let raw: Raw = serde_json::from_str(json).map_err(|e| format!("children.json: {e}"))?;
         let mut out = HashMap::new();
         for p in raw.prefabs {
-            let defs = p.children.into_iter().map(|c| child(c, prefabs)).collect::<Result<Vec<_>, _>>()?;
+            let mut defs = p.children.into_iter().map(|c| child(c, prefabs)).collect::<Result<Vec<_>, _>>()?;
+            if prefabs.get(p.prefab_id).is_some_and(|r| crate::deep_sea_markers::ROOTS.iter().any(|t| r.is(t))) {
+                defs.iter_mut().filter(|d| d.marker).for_each(|d| d.skip = true);
+            }
             if defs.iter().any(|d| !d.skip) {
                 out.insert(p.prefab_id, Arc::new(defs));
             }

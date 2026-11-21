@@ -10,6 +10,9 @@ use crate::{crude, hopper, tank, treatment};
 use crate::trace::ToVal;
 
 table! {
+    "IndustrialConveyor.SetSwitch" => |io, t, a| crate::conveyor::set_switch(io, t?, boolean(a, "wantsOn")?);
+    "IndustrialConveyor.IOStateChanged" => |io, t, a| crate::conveyor::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "IndustrialConveyor.GetPassthroughAmount" => |io, t, a| crate::conveyor::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "FuelGenerator.UpdateFromInput" => |io, t, a| fuel::update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "FuelGenerator.GetPassthroughAmount" => |io, t, a| fuel::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "FuelGenerator.CalculateCurrentEnergy" => |io, t, a| fuel::calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
@@ -50,6 +53,9 @@ table! {
     "DeployableBoomBox.GetPassthroughAmount" => |io, t, a| media::box_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "DeployableBoomBox.CalculateCurrentEnergy" => |io, t, a| media::box_calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "Telephone.GetPassthroughAmount" => |io, t, a| media::phone_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "StrobeLight.UpdateHasPower" => |io, t, a| crate::strobe::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "StrobeLight.SetStrobe" => |io, t, a| crate::strobe::set_strobe(io, t?, boolean(a, "wantsOn")?);
+    "StrobeLight.ServerEnableStrobing" => |io, t, a| crate::strobe::server_enable_strobing(io, t?, boolean(a, "wantsOn")?);
     "Hopper.IOStateChanged" => |io, t, a| hopper::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "Hopper.DesiredPower" => |io, t, a| hopper::desired_power(io, t?, int(a, "inputIndex")?);
     "Hopper.OnFlagsChanged" => |io, t, a| hopper::on_flags_changed(io, t?, int(a, "old")?);

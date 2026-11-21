@@ -65,6 +65,7 @@ pub fn init_restored(world: &mut World) {
     es.sort_unstable();
     for (_, e) in es {
         server_init(world, e);
+        crate::npc::spawn::restored_start_health(world, e);
     }
     crate::persist::load::post_load(world);
     crate::io::spawn::post_server_load(world);
@@ -77,6 +78,7 @@ pub fn init_restored(world: &mut World) {
     crate::spawn_group::dungeon_cells::post_server_load(world);
     crate::deployable::elevator::static_load::post_server_load(world);
     crate::deep_sea_load::post_server_load(world);
+    crate::spawn_group::boat_ai::load::post_server_load(world);
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::stability::init_restored(world);
 }

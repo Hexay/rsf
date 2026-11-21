@@ -72,12 +72,29 @@ pub fn clock(world: &World) -> Option<f64> {
     Some(f64::from(world.resource::<crate::sim::SimTime>().seconds() - start))
 }
 
-/// The first fixed step after now: on the recording's `FixedUpdate` grid when pinned (vanilla
-/// steps every rigidbody on one global grid; the nearest recorded sample in time places it), on
-/// lockstep's grid, else one step from now.
+/// `Time.fixedTime`'s phase mod the step in vanilla's `Time.time`, from the tap's marker rows
+/// (`clock_ticks.fixed`); None without them or without `frame_origin` (Time.time unknown).
+fn recorded_phase(world: &World) -> Option<f64> {
+    let p = world.get_resource::<SpawnPins>()?;
+    p.clocks.frame_origin?;
+    let row = p.clocks.fixed.get("0")?.front()?;
+    Some(f64::from(f32::from_bits(row.dt?)).rem_euclid(f64::from(super::flight::FIXED_DT)))
+}
+
+/// The first fixed step after now (ServerProjectile.FixedUpdate: the next grid point, not now +
+/// dt): in a frame-clocked window on `Time.fixedTime`'s recorded grid of vanilla's `Time.time`;
+/// else on the recording's `FixedUpdate` grid when pinned (vanilla steps every rigidbody on one
+/// global grid; the nearest recorded sample in time places it), on lockstep's grid, else one
+/// step from now.
 pub fn next_fixed_step(world: &World) -> f32 {
     let now = world.resource::<crate::sim::SimTime>().seconds();
     let dt = super::flight::FIXED_DT;
+    if let Some(phase) = recorded_phase(world) {
+        // SimTime is vanilla's Time.time here (frame_origin); the packets' pins clock
+        // (`frames::vanilla_now`) runs the held save gap apart from it (samdip2: ~21 ms)
+        let (dt, v) = (f64::from(dt), f64::from(now));
+        return now + (((v - phase) / dt).floor() * dt + dt + phase - v) as f32;
+    }
     let clock = clock(world);
     let phase = world.get_resource::<SpawnPins>().zip(clock).and_then(|(p, c)| {
         let near = p.fixed_grid.iter().min_by(|a, b| (a[0] - c).abs().total_cmp(&(b[0] - c).abs()))?;

@@ -7,6 +7,8 @@ mod avoid;
 pub mod context;
 pub mod coordination;
 mod fuel;
+pub mod load;
+mod load_fields;
 pub mod states;
 pub mod target;
 
@@ -227,10 +229,11 @@ pub fn kill_all_remaining_scientists(world: &mut World, boat: Entity) {
 }
 
 /// port: BoatAI.RemoveAI — the AI stops the engine and leaves the boat (its oil rig manager
-/// forgets the boat). Gotcha: `LoadMode` (a sync var) is not ported.
+/// forgets the boat); `LoadMode = KillAi` (its disk Save then writes nothing; it dies here anyway).
 #[crate::probe::hit]
 fn remove_ai(world: &mut World, boat: Entity, b: &mut Brain) {
     crate::vehicle::engine::boat_ai_stop_engine(world, boat);
+    load::set_load_mode(world, b.ai, load::LoadMode::KillAi);
     if b.target.is_some() {
         target::clear(world, boat, b);
     }

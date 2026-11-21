@@ -48,6 +48,7 @@ namespace Rsf.Tap
                         prefix: new HarmonyMethod(self, nameof(RelayEnqueuePrefix)));
                 if (Environment.GetEnvironmentVariable("RSF_TAP_RAND") != "0") RandTap.Arm(_harmony, _dir);
                 ProbeTap.Arm(_harmony, _dir);
+                if (Environment.GetEnvironmentVariable("RSF_TAP_SPAWNS") != "0") SpawnTap.Arm(_harmony, _tap);
                 WatchTap.Arm(_dir);
                 if (Environment.GetEnvironmentVariable("RSF_TAP_COVERAGE") != "0")
                 {

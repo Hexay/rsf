@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 100
+max_differ = 99
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 196
@@ -347,6 +347,7 @@ absent = [
     "ConsoleCommand extra spawn cratemarker @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: -",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -430,7 +431,6 @@ causes = [
     "rpc server_requestdata extra destroy metalshield.entity @ cctv_deployed: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc server_requestdata extra rpc updateditemcontainer @ command.block.deployed: -",
     "rpc server_requestdata missing destroy electrical.branch.deployed @ electrical.branch.deployed: -",
-    "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc server_requestopenrcpanel missing rpc client_openrcpanel @ industrial_autoturret_deployed: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: -",
     "rpc server_stopnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_StopNote: FromMounted",

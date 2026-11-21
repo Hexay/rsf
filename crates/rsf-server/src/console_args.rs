@@ -153,16 +153,33 @@ impl Args {
         }
     }
 
+    /// port: ConsoleSystem.Arg.GetInt — Mono `int.TryParse` (rsf-vectors `cs_parse::int32`);
+    /// `def` when missing, empty or unparsed.
+    #[crate::probe::hit]
     pub fn int(&self, i: usize, def: i32) -> i32 {
-        self.get(i).parse().unwrap_or(def)
+        rsf_vectors::cs_parse::int32(self.get(i)).unwrap_or(def)
     }
 
+    /// port: ConsoleSystem.Arg.GetUInt64 — Mono `ulong.TryParse` (rsf-vectors `cs_parse::uint64`).
+    #[crate::probe::hit]
     pub fn uint64(&self, i: usize, def: u64) -> u64 {
-        self.get(i).parse().unwrap_or(def)
+        rsf_vectors::cs_parse::uint64(self.get(i)).unwrap_or(def)
     }
 
+    /// port: ConsoleSystem.Arg.GetFloat — Mono `float.TryParse` (rsf-vectors `cs_parse::single`);
+    /// `def` when missing, empty or unparsed.
+    #[crate::probe::hit]
     pub fn float(&self, i: usize, def: f32) -> f32 {
-        self.get(i).parse().unwrap_or(def)
+        rsf_vectors::cs_parse::single(self.get(i)).unwrap_or(def)
+    }
+
+    /// port: ConsoleSystem.Arg.GetVector3 — [`to_vector3`]; `def` when missing or empty.
+    #[crate::probe::hit]
+    pub fn vector3(&self, i: usize, def: [f32; 3]) -> [f32; 3] {
+        match self.get(i) {
+            "" => def,
+            s => to_vector3(s),
+        }
     }
 
     pub fn bool(&self, i: usize) -> bool {
@@ -185,46 +202,20 @@ impl Args {
     }
 }
 
-/// port: StringExtensions.ToVector3(StringView) — `x,y,z` or `x y z` (parentheses trimmed);
-/// fewer than three parts is the zero vector. Each part is [`to_float`].
+/// port: StringExtensions.ToVector3(StringView) — rsf-vectors `cs_parse::to_vector3`.
 #[crate::probe::hit]
 pub fn to_vector3(s: &str) -> [f32; 3] {
-    let seps: &[char] = &[' ', ','];
-    let s = s.trim_matches(&['(', ')', ' '][..]);
-    let Some((x, rest)) = s.split_once(seps) else {
-        return [0.0; 3];
-    };
-    let rest = rest.trim_matches(seps);
-    let Some((y, z)) = rest.split_once(seps) else {
-        return [0.0; 3];
-    };
-    [x, y, z].map(|p| to_float(p.trim_matches(seps)))
+    rsf_vectors::cs_parse::to_vector3(s)
 }
 
-/// port: StringExtensions.ToFloat(StringView) — through `decimal.TryParse` (`NumberStyles.Number`):
-/// surrounding white space, one leading or trailing sign, thousands commas before the point, no
-/// exponent, NaN or infinity; anything else, or past decimal's range, is 0.
+/// port: StringExtensions.ToFloat(StringView) — `(float)` of Mono `decimal.TryParse`, else 0.
 #[crate::probe::hit]
 pub fn to_float(s: &str) -> f32 {
-    to_decimal(s).unwrap_or(0.0) as f32
+    rsf_vectors::cs_parse::to_float(s, 0.0)
 }
 
-/// `decimal.TryParse` as [`to_float`] describes it; `None` when it fails.
-pub fn to_decimal(s: &str) -> Option<f64> {
-    const DECIMAL_MAX: f64 = 7.922_816_251_426_434e28;
-    let s = s.trim();
-    let (neg, body) = match s.strip_prefix('-').or_else(|| s.strip_suffix('-')) {
-        Some(b) => (true, b),
-        None => (false, s.strip_prefix('+').or_else(|| s.strip_suffix('+')).unwrap_or(s)),
-    };
-    let (int, frac) = body.split_once('.').unwrap_or((body, ""));
-    let digits: String = int.chars().filter(|&c| c != ',').collect();
-    let ok = |d: &str| d.chars().all(|c| c.is_ascii_digit());
-    if digits.is_empty() && frac.is_empty() || !ok(&digits) || !ok(frac) || int.starts_with(',') {
-        return None;
-    }
-    match format!("{digits}.{frac}0").parse::<f64>() {
-        Ok(v) if v <= DECIMAL_MAX => Some(if neg { -v } else { v }),
-        _ => None,
-    }
+/// port: StringExtensions.ToInt(StringView) — the decimal truncated, clamped to int's range, else 0.
+#[crate::probe::hit]
+pub fn to_int(s: &str) -> i32 {
+    rsf_vectors::cs_parse::decimal(s).map_or(0, |d| d.trunc().clamp(i32::MIN.into(), i32::MAX.into()) as i32)
 }

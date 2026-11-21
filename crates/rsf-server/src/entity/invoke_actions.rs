@@ -10,6 +10,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
     if crate::spawn_group::run(world, a.key.method, e) || crate::events::cargo::run_method(world, e, a.key.method) || crate::events::ch47::run_method(world, e, a.key.method)
         || crate::events::bradley::run_method(world, e, a.key.method)
         || crate::events::f15::run_method(world, e, a.key.method)
+        || crate::events::lockstep::run_method(world, e, a.key.method)
         || crate::farming::run_method(world, e, a.key.method)
         || crate::weapons::fireball::run_method(world, e, a.key.method)
         || crate::deployable::run_method(world, e, a.key.method)
@@ -24,8 +25,10 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::deep_sea::SERVER_TICK => crate::deep_sea::server_tick(world, e),
         crate::deep_sea_terrain::APPLY => crate::deep_sea_terrain::apply(world, e),
         crate::deployable::excavator::arm::PRODUCE => crate::deployable::excavator::arm::produce_resources(world, e),
-        crate::events::excavator_signal::CHARGE_THINK =>crate::events::excavator_signal::charge_think(world, e),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
+        crate::npc::poses::NPT => super::position_net::network_position_tick(world, e),
+        // isCallingUpdateNetworkGroup clears as the one-shot leaves the list; TODO net.UpdateGroups (ours regroups per frame)
+        super::position_net::UPDATE_NETWORK_GROUP => {}
         "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
         crate::deployable::electric::candle::BURN => crate::deployable::electric::candle::burn(world, e),
         crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
@@ -38,6 +41,14 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::npc::navbuild::settle::CHECK => crate::npc::navbuild::settle::check_navmesh_settled(world, e),
         crate::vehicle::shore_drift::CHECK =>crate::vehicle::shore_drift::check_drift_to_shore(world, e),
         crate::vehicle::balloon_ground::UPDATE => crate::vehicle::balloon_ground::update_is_grounded(world, e),
+        crate::vehicle::modular_car::ADMIN_BONUS => crate::vehicle::modular_car::admin_bonus(world, e),
+        crate::vehicle::base_vehicle::CLEAR_RECENT_DRIVER => crate::vehicle::base_vehicle::clear_recent_driver(world, e),
+        crate::vehicle::boat_load::CHECK_INVALID => crate::vehicle::boat_load::check_invalid_boat(world, e),
+        crate::vehicle::boat_load::ACTUAL_DEATH => crate::vehicle::boat_load::actual_death(world, e),
+        crate::vehicle::boat_load::DISMOUNT_ALL => crate::vehicle::boat_load::dismount_all_players(world, e),
+        crate::vehicle::siege_explosive::ACTUALLY_EXPLODE => crate::vehicle::siege_explosive::actually_explode(world, e),
+        crate::vehicle::mounted_weapon::ATTACH => crate::vehicle::mounted_weapon::attach_weapons(world, e),
+        crate::vehicle::mounted_weapon::UPDATE_CLIENT => crate::vehicle::mounted_weapon::update_client(world, e, true),
         "MetalDetectorSource.SpawnSources" => crate::metal_detector_source::spawn_sources(world, e),
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
         m if super::invoke_lockstep::is_kill(m) => super::kill::kill(world, e),
@@ -47,7 +58,10 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         super::invoke_lockstep::STOP_BONUS_GAME => crate::gather::tree::stop_bonus_game(world, e),
         super::invoke_lockstep::RESPAWN_BONUS => crate::gather::ore::respawn_bonus(world, e),
         crate::autoturret::spin::SET_FULLY_SPUN => crate::autoturret::spin::set_fully_spun(world, e),
-        crate::autoturret::spin::STOP_MAIN_TRIGGER => crate::autoturret::spin::stop_main_trigger(world, e),        super::invoke_lockstep::UPDATE_NETWORK_STAGE => crate::gather::stage::update_network_stage(world, e),
+        crate::autoturret::spin::STOP_MAIN_TRIGGER => crate::autoturret::spin::stop_main_trigger(world, e),
+        crate::autoturret::spin::UPDATE_CONDITION_LOSS => crate::autoturret::spin::update_condition_loss(world, e),
+        crate::autoturret::fire::PROCESS_HIT => crate::autoturret::fire::run_closure_hit(world, e, a.key.seq),
+        super::invoke_lockstep::UPDATE_NETWORK_STAGE => crate::gather::stage::update_network_stage(world, e),
         super::invoke_lockstep::UPDATED_VISIBLE_HOLSTERED => super::holster::updated_visible_holstered_items(world, e),
         super::invoke_lockstep::SEND_SYNC_VARS => super::sync_vars::send_queue(world, e),
         super::invoke_lockstep::SEND_ITEM_UPDATE => super::world_item::send_item_update(world, e),
