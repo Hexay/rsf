@@ -259,6 +259,7 @@ pub fn frame(world: &mut World) {
     let animals = scan::animals(world);
     attach(world, &mut ai, &animals);
     let mut layers = world.remove_resource::<crate::world::layers::TerrainLayers>();
+    // TODO(exact): vanilla runs TickFSMWorkQueue's ListHashSet (SetFsmActive order, swap-remove, rotating RunList start); ours walks the bevy table
     let brains: Vec<Entity> = crate::entity::net_cached::with_query::<Entity, With<Brain>, _>(world, |q, w| q.iter(w).collect());
     let grids = sight::Grids::of(world, &animals);
     for e in brains {

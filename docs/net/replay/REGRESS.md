@@ -129,7 +129,18 @@ one other. It prints `same|DIFF` per `.jsonl`/`.sav`/`.json` output and `statedi
 1 on any DIFF. A moved call site can change a `site` line number in `det-spawns.jsonl`: check
 that diff by hand. Master binaries: `out/bin/<sha>/replay`. A DIFF counts only if the base
 binary run against itself (`ab-bytes.sh <base> <base> <entry>`) is identical.
-ai9-bears is non-deterministic; not a byte-compare entry.
+
+### Determinism (`tools/det-twice.sh`)
+
+`tools/det-twice.sh <replay> <out-dir> [-j N] [entry…]` (no entries = all) runs one binary's
+`regress run --fresh` twice under one gate hold, moves both sides' run dirs to `<out-dir>/{a,b}/`
+and compares every file (run-dir names normalized), printing `DIFF <entry> <file>`; ~8 min for all
+entries at `-j 5`. Every entry must be 0 differing: run it after any change to iteration order
+(HashMap/HashSet walks, bevy queries, sorts with ties). A diff is intermittent: one clean sweep
+proves little for a suspected cause, repeat the entry. Fixed on fix-detai (2026-11-21):
+ai5-roam/ai9-bears/ai10-critters differed in aitrace/ours/randlog because `animal::shadow::init`
+walked the `gen2_state` HashMap and stably sorted by time only; the moves' order reshuffled the
+brains' table, so their tick order (and, with pinned draws, ai10-critters' values) varied.
 The script takes the gate once for the whole compare, at merge priority (`LOCK_PRIO=1`) for up to
 `AB_PRIO_MAX` (12) entries: a compare holds it a few minutes and gates a merge. Per-run holds yielded
 to every merge and left perf branches waiting hours (`out/.locks.log`). Merge `origin/master` before the first compare and compare against

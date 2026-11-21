@@ -40,7 +40,8 @@ pub fn init(world: &mut World, puppets: &[u64]) {
             }
         }
     }
-    out.sort_by(|a, b| a.tt.total_cmp(&b.tt));
+    // Gotcha: gen2_state is a HashMap; ties in tt need the uid or their move order (and so the brains' table order) varies per run
+    out.sort_by(|a, b| a.tt.total_cmp(&b.tt).then(a.uid.cmp(&b.uid)));
     world.insert_resource(Shadows(out.into()));
 }
 

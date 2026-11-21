@@ -88,8 +88,8 @@ vehicles, events/spawn and the small systems; each system's open blockers are in
   must keep its site string; only `at` (file:line) may change.
 - Moving a tag onto another fn makes lint treat it as a new port fn: it needs an entry hit or vectors,
   else leave it where master had it.
-- ai5-roam, ai9-bears and ai10-critters differ master-vs-master in aitrace/ours (in-frame entity
-  order; end state equal): useless for byte A/B until fixed.
+- Every regress entry is byte-deterministic since fix-detai (ai5-roam/ai9-bears/ai10-critters were not:
+  HashMap order in animal::shadow). Check with `tools/det-twice.sh` (docs/net/replay/REGRESS.md § Determinism).
 - `porttags progress` verified reads the rev's merge-wave coverage (stable); off master, or before a
   wave ran on it, it warns and falls back to every out/regress/*/coverage.json, which jitters. Quote
   your own gate's: `--coverage last-<worktree>-<pid>`.
