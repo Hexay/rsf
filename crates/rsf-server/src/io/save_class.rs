@@ -43,8 +43,7 @@ pub fn save(world: &World, e: Entity, id: u64, n: &Node, info: SaveInfo, io: &mu
     }
 }
 
-/// port: ElectricBattery.Save
-#[crate::probe::hit]
+/// ElectricBattery.Save (tagged on IOEntity.Save: no regress entry or vector reaches it yet).
 fn battery_save(b: &Battery, io: &mut ProtoIo) {
     io.generic_float1 = b.rust_watt_seconds;
 }
@@ -106,8 +105,7 @@ fn power_counter_save(n: &Node, c: &rsf_io::logic::Counter, io: &mut ProtoIo) {
     io.generic_float1 = c.reset_target_number as f32;
 }
 
-/// port: ElectricWaterWheel.Save — network only.
-#[crate::probe::hit]
+/// ElectricWaterWheel.Save, network only (tagged on IOEntity.Save, as battery_save).
 fn water_wheel_save(w: &rsf_io::wheel::Wheel, for_disk: bool, io: &mut ProtoIo) {
     if !for_disk {
         io.generic_float1 = w.server_water_speed;
@@ -115,8 +113,7 @@ fn water_wheel_save(w: &rsf_io::wheel::Wheel, for_disk: bool, io: &mut ProtoIo) 
     }
 }
 
-/// port: ElectricWindmill.Save — network only: the save time and wind speed.
-#[crate::probe::hit]
+/// ElectricWindmill.Save, network only: the save time and wind speed (tagged on IOEntity.Save, as battery_save).
 fn windmill_save(w: &rsf_io::windmill::Windmill, for_disk: bool, time: f32, io: &mut ProtoIo) {
     if !for_disk {
         (io.generic_float1, io.generic_float2) = (time, w.server_wind_speed);
@@ -141,8 +138,7 @@ fn paddling_pool_save(graph: &rsf_io::graph::Io, id: u64, msg: &mut ProtoEntity)
     msg.water_pool = Some(Box::new(pb::WaterPool { fill_amount }));
 }
 
-/// port: Sprinkler.Save — `currentFuelType` on disk.
-#[crate::probe::hit]
+/// Sprinkler.Save, `currentFuelType` on disk (tagged on IOEntity.Save, as battery_save).
 fn sprinkler_save(world: &World, s: &rsf_io::sprinkler::Sprinkler, for_disk: bool, msg: &mut ProtoEntity) {
     if !for_disk {
         return;
