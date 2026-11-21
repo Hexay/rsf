@@ -183,6 +183,12 @@ pub fn create_storage_inventory(env: &mut dyn HorseEnv, ent: u64, def: &Inventor
     c
 }
 
+/// port: RidableHorse.CreateInventories(Boolean) — `(storage, equipment)`.
+pub fn create_inventories(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, give_uid: bool) -> (u64, u64) {
+    let storage = create_storage_inventory(env, ent, def, give_uid);
+    (storage, create_equipment_inventory(env, ent, def, give_uid))
+}
+
 /// port: RidableHorse.InitContainers() — `(storage, equipment)`, each created if missing.
 pub fn init_containers(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, storage: &mut Option<u64>, equipment: &mut Option<u64>) {
     if storage.is_none() {
