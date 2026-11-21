@@ -82,11 +82,32 @@ fn lit_str(e: Option<&Expr>) -> Option<String> {
     }
 }
 
-/// A match arm naming one variant or class (`Kind::A(..)`, `"Foo"`), not `_`, a binding or Option/Result.
+/// A match arm naming a variant or class (`Kind::A(..)`, `"Foo"`), not `_`, a binding or `Some(..)`.
 fn specific(p: &syn::Pat) -> bool {
-    let s = quote::ToTokens::to_token_stream(p).to_string();
-    let std = ["Some", "None", "Ok", "Err"].iter().any(|w| s.starts_with(w));
-    !std && (s.contains("::") || s.contains('"'))
+    use syn::Pat;
+    let qualified = |p: &syn::Path| p.segments.len() >= 2;
+    match p {
+        Pat::Path(x) => qualified(&x.path),
+        Pat::TupleStruct(x) => qualified(&x.path),
+        Pat::Struct(x) => qualified(&x.path),
+        Pat::Lit(x) => matches!(x.lit, Lit::Str(_)),
+        Pat::Or(o) => o.cases.iter().any(specific),
+        Pat::Reference(r) => specific(&r.pat),
+        Pat::Paren(x) => specific(&x.pat),
+        Pat::Ident(i) => i.subpat.as_ref().is_some_and(|(_, p)| specific(p)),
+        _ => false,
+    }
+}
+
+/// The lowercased identifiers of an expression.
+#[derive(Default)]
+struct Idents(String);
+
+impl<'a> Visit<'a> for Idents {
+    fn visit_ident(&mut self, i: &'a proc_macro2::Ident) {
+        self.0.push_str(&i.to_string().to_lowercase());
+        self.0.push(' ');
+    }
 }
 
 impl<'a> Visit<'a> for Body {
@@ -106,7 +127,9 @@ impl<'a> Visit<'a> for Body {
     }
 
     fn visit_expr_match(&mut self, m: &'a syn::ExprMatch) {
-        let on = quote::ToTokens::to_token_stream(&m.expr).to_string().to_lowercase();
+        let mut ids = Idents::default();
+        ids.visit_expr(&m.expr);
+        let on = ids.0;
         if (on.contains("kind") || on.contains("class")) && m.arms.iter().filter(|a| specific(&a.pat)).count() >= 2 {
             self.dispatch.push(pos(m.span()));
         }
