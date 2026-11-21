@@ -39,6 +39,9 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::StopMainTrigger => Some(crate::autoturret::spin::STOP_MAIN_TRIGGER),
         Invoke::AdminBonus => Some(crate::vehicle::modular_car::ADMIN_BONUS),
         Invoke::ClearRecentDriver => Some(crate::vehicle::base_vehicle::CLEAR_RECENT_DRIVER),
+        Invoke::CheckInvalidBoat => Some(crate::vehicle::boat_load::CHECK_INVALID),
+        Invoke::BoatActualDeath => Some(crate::vehicle::boat_load::ACTUAL_DEATH),
+        Invoke::DismountAllPlayers => Some(crate::vehicle::boat_load::DISMOUNT_ALL),
         _ => None,
     }
 }

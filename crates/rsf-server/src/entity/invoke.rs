@@ -76,6 +76,8 @@ pub enum Invoke {
     /// `MotorRowboat.CheckInvalidBoat` / `ActualDeath` (`vehicle::boat_load`)
     CheckInvalidBoat,
     BoatActualDeath,
+    /// `MotorRowboat.OnDied`'s `BaseVehicle.DismountAllPlayers` (`vehicle::boat_load`)
+    DismountAllPlayers,
     /// `HotAirBalloon.ScheduleOff` (`vehicle::engine::boat`)
     BalloonScheduleOff,
     /// `DeployableSiegeExplosive.ActuallyExplode` (`vehicle::siege_explosive`)
@@ -110,6 +112,7 @@ impl Invoke {
                 | Self::FinishStartingEngine
                 | Self::CheckInvalidBoat
                 | Self::BoatActualDeath
+                | Self::DismountAllPlayers
                 | Self::BalloonScheduleOff
                 | Self::SiegeExplode
                 | Self::Deployable(crate::deployable::Timer::Elevator(_))

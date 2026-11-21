@@ -1,17 +1,23 @@
-//! A loaded `MotorRowboat`'s `PostServerLoad`: the invalid-boat check one second on (its fuel
-//! tank or storage unit child missing: `ActualDeath` a second later) and a dead boat's corpse
-//! state (`Broken`, `ActualDeath` after `vehicle.boat_corpse_seconds`).
+//! A `MotorRowboat`'s death and load: `OnDied`'s corpse state (`Broken`, riders off after 10 s,
+//! `ActualDeath` after `vehicle.boat_corpse_seconds`), and `PostServerLoad`'s invalid-boat check
+//! one second on (its fuel tank or storage unit child missing: `ActualDeath` a second later).
 
 use bevy_ecs::prelude::*;
 use rsf_net::DestroyMode;
 
 use crate::base::flags::{self, BROKEN};
-use crate::entity::invoke::{self, Invoke};
+use crate::entity::invoke::Invoke;
+use crate::entity::invoke_lockstep::invoke;
 use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIndex};
 
 /// `vehicle.boat_corpse_seconds`
 const BOAT_CORPSE_SECONDS: f32 = 300.0;
+pub const CHECK_INVALID: &str = "MotorRowboat.CheckInvalidBoat";
+pub const ACTUAL_DEATH: &str = "MotorRowboat.ActualDeath";
+pub const DISMOUNT_ALL: &str = "BaseVehicle.DismountAllPlayers";
+/// MotorRowboat.OnDied's `Invoke(DismountAllPlayers, 10f)`.
+const DISMOUNT_DELAY: f32 = 10.0;
 
 fn is_boat(world: &World, e: Entity) -> bool {
     super::prefab(world, e).is_some_and(|i| i.is("MotorRowboat"))
@@ -23,11 +29,43 @@ pub fn post_load(world: &mut World, e: Entity) {
     if !is_boat(world, e) {
         return;
     }
-    invoke::schedule(world, e, Invoke::CheckInvalidBoat, 1.0);
+    invoke(world, e, Invoke::CheckInvalidBoat, 1.0);
     if crate::combat::state::health(world, e) <= 0.0 {
-        invoke::schedule(world, e, Invoke::BoatActualDeath, BOAT_CORPSE_SECONDS);
+        enter_corpse_state(world, e);
         // SendNetworkUpdate returns early while the save loads
         flags::set_local(world, e, BROKEN, true);
+    }
+}
+
+/// port: MotorRowboat.OnDied — once (`IsDying` = Broken): `Broken` with a network update,
+/// `Invoke(DismountAllPlayers, 10)`, the corpse state; no `Kill`. False for other types.
+/// `repair.enabled = false` is not modelled (ours' repair has no such switch).
+#[crate::probe::hit]
+pub fn on_died(world: &mut World, e: Entity) -> bool {
+    if !is_boat(world, e) {
+        return false;
+    }
+    if !flags::has(world, e, BROKEN) {
+        flags::set(world, e, BROKEN, true);
+        invoke(world, e, Invoke::DismountAllPlayers, DISMOUNT_DELAY);
+        enter_corpse_state(world, e);
+    }
+    true
+}
+
+/// port: MotorRowboat.EnterCorpseState
+#[crate::probe::hit]
+fn enter_corpse_state(world: &mut World, e: Entity) {
+    invoke(world, e, Invoke::BoatActualDeath, BOAT_CORPSE_SECONDS);
+}
+
+/// port: BaseVehicle.DismountAllPlayers — `OnDismountAll` (a boat AI's scientists), then each
+/// mount point's `DismountAllPlayers`.
+#[crate::probe::hit]
+pub fn dismount_all_players(world: &mut World, v: Entity) {
+    crate::spawn_group::boat_ai::kill_all_remaining_scientists(world, v);
+    for (seat, _) in super::base_vehicle::all_mount_points(world, v) {
+        super::dismount::dismount_all_players(world, seat);
     }
 }
 
@@ -56,7 +94,7 @@ pub fn check_invalid_boat(world: &mut World, e: Entity) {
     if fuel || unit {
         let id = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
         tracing::debug!(target: "rsf_server::validate", "Destroying invalid boat {id} {} (fuel {fuel}, storage {unit}, saved {saved:?})", info.path);
-        invoke::schedule(world, e, Invoke::BoatActualDeath, 1.0);
+        invoke(world, e, Invoke::BoatActualDeath, 1.0);
     }
 }
 

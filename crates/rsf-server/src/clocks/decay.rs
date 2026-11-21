@@ -62,7 +62,12 @@ fn vehicle_decay(world: &mut World, e: Entity, outside: bool) {
         }
     } else if info.is("PlayerHelicopter") {
         self_decay(world, e, 1.0 / if outside { HELI_OUTSIDE_MINUTES } else { HELI_INSIDE_MINUTES });
-    } else if info.is("MotorRowboat") || info.is("BaseSubmarine") {
+    } else if info.is("MotorRowboat") {
+        // port: MotorRowboat.BoatDecay — none while `IsDying` (Broken)
+        if !crate::base::flags::has(world, e, crate::base::flags::BROKEN) {
+            water_vehicle_decay(world, e, outside);
+        }
+    } else if info.is("BaseSubmarine") {
         water_vehicle_decay(world, e, outside);
     }
 }
