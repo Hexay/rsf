@@ -23,7 +23,7 @@ console = false
 "window.sav" = "734830997c6ba24cf9e760c3d811b3abbb7ae9b11994a67017529f7e049f771d"
 
 [expect]
-max_differ = 22
+max_differ = 21
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 556
@@ -69,6 +69,7 @@ absent = [
     "rpc doplace missing rpc client_batteringramupdate @ building_planner.entity: -",
     "rpc rpc_wantsmount extra destroy wolf2 @ mortar.entity: -",
     'rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    'rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", ""))',
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -83,7 +84,6 @@ causes = [
     "rpc doplace extra destroy bear @ building_planner.entity: RPC_WantsMount: not mounted in the recording [user #]",
     'rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace extra rpc signalfromserverex @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
-    'rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", ""))',
     'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc doplace missing effect beancan_grenade_explosion @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing effect bounce @ building_planner.entity: -",
