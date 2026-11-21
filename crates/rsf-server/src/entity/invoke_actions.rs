@@ -25,7 +25,6 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::deep_sea::SERVER_TICK => crate::deep_sea::server_tick(world, e),
         crate::deep_sea_terrain::APPLY => crate::deep_sea_terrain::apply(world, e),
         crate::deployable::excavator::arm::PRODUCE => crate::deployable::excavator::arm::produce_resources(world, e),
-        crate::events::excavator_signal::CHARGE_THINK =>crate::events::excavator_signal::charge_think(world, e),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
         crate::npc::poses::NPT => super::position_net::network_position_tick(world, e),
         // isCallingUpdateNetworkGroup clears as the one-shot leaves the list; TODO net.UpdateGroups (ours regroups per frame)

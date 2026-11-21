@@ -6,7 +6,9 @@ use bevy_ecs::prelude::*;
 use super::Timer;
 
 /// (timer, handler method, repeat).
-const ALL: [(Timer, &str, f32); 10] = [
+const ALL: [(Timer, &str, f32); 12] = [
+    (Timer::ChargeThink, "ExcavatorSignalComputer.ChargeThink", super::excavator_signal::CHARGE_THINK_PERIOD),
+    (Timer::StopTransmitting, "ExcavatorSignalComputer.StopTransmitting", -1.0),
     (Timer::Hunt(super::hunt::Timer::StartEvent), "EggHuntEvent.StartEvent", -1.0),
     (Timer::Hunt(super::hunt::Timer::Cooldown), "EggHuntEvent.Cooldown", -1.0),
     (Timer::Hunt(super::hunt::Timer::DoNetworkUpdate), "EggHuntEvent.DoNetworkUpdate", -1.0),

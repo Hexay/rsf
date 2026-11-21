@@ -272,6 +272,8 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   ± 3 m. The dump's group spawn line adds `<flags> <chargePower>` (captures from out/ev34 on).
   `RequestSupplies` / `StopTransmitting`: data/scenarios/deepsea-supplies.txt (`rsf.set sc
   chargePower 599.5`, then `rsf.call sc RequestSupplies`), capture out/ev35/supplies1: 46845/46850 (the close's end).
+  ChargeThink and StopTransmitting run on lockstep's handler (`events/lockstep.rs`; det A/B scenario
+  `excavator-timers`: 4/4 adds match).
   TODO: notification,
   `NetworkTreesScale`, planter boxes, edge radiation volumes, toasts, `ServerRHIBS`.
 - Check `deepsea_cycle_matches_vanilla` (data/scenarios/deepsea-cycle.txt: open, then
