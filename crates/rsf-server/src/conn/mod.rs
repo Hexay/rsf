@@ -6,6 +6,7 @@ pub mod admin_entity;
 pub mod auth;
 pub mod chat;
 pub mod chat_say;
+pub mod connection_queue_port;
 pub mod console;
 pub mod convars;
 pub mod dispatch;

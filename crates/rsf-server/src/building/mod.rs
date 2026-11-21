@@ -9,6 +9,7 @@ pub mod block;
 pub mod block_port;
 pub mod blocked_by;
 pub mod build;
+pub mod building_port;
 pub mod convars;
 pub mod defs;
 pub mod demolish;

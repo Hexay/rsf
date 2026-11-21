@@ -7,6 +7,8 @@ use bevy_ecs::prelude::Resource;
 pub use super::tiles::tile_offsets;
 use crate::math::Vec3;
 
+pub mod grid_ids_port;
+pub mod grid_port;
 mod inside;
 mod visible;
 

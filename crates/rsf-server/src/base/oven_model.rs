@@ -117,7 +117,7 @@ fn store(world: &mut World, e: Entity, o: &ovens::Oven, created: &HashMap<u64, I
 pub fn with_model<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv, &mut ovens::Oven) -> R) -> Option<R> {
     link_io(world, e);
     let mut o = model(world, e)?;
-    let mut env = WorldEnv { world, e, created: HashMap::new(), pause: false };
+    let mut env = WorldEnv::new(world, e);
     let r = f(&mut env, &mut o);
     if std::mem::take(&mut env.pause) {
         ovens::pause_cooking(&mut env, &mut o);
@@ -187,6 +187,12 @@ pub struct WorldEnv<'w> {
     pub e: Entity,
     pub created: HashMap<u64, Item>,
     pause: bool,
+}
+
+impl<'w> WorldEnv<'w> {
+    pub fn new(world: &'w mut World, e: Entity) -> Self {
+        Self { world, e, created: HashMap::new(), pause: false }
+    }
 }
 
 impl Env for WorldEnv<'_> {
@@ -285,11 +291,15 @@ impl OvenEnv for WorldEnv<'_> {
     fn route_can_run_with_no_fuel(&mut self, _o: &ovens::Oven, native: bool) -> bool {
         crate::plugins::route_entity::can_run_with_no_fuel(self.world, self.e, native)
     }
+
+    fn splashable_deregister(&mut self, _o: &ovens::Oven) {
+        self.world.entity_mut(self.e).remove::<crate::io::splash_targets::Registered>();
+    }
 }
 
 /// BaseOven.CanRunWithNoFuel's body on `e`'s stored model (a query's original); none for no oven.
 pub fn can_run_with_no_fuel_unrouted(world: &mut World, e: Entity) -> Option<bool> {
     let o = model(world, e)?;
-    let mut env = WorldEnv { world, e, created: HashMap::new(), pause: false };
+    let mut env = WorldEnv::new(world, e);
     Some(ovens::can_run_with_no_fuel_unrouted(&mut env, &o))
 }

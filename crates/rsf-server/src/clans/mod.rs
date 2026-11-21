@@ -8,6 +8,7 @@ pub mod clan;
 pub mod db;
 mod db_members;
 pub mod db_roles;
+pub mod manager_port;
 pub mod model;
 pub mod ops;
 pub mod ops_roles;

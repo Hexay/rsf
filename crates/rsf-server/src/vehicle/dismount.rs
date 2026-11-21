@@ -15,8 +15,7 @@ use crate::net::Outbox;
 use crate::truth::StringPool;
 
 /// port: BaseMountable.RPC_WantsDismount — `HasValidDismountPosition` (ours; a
-/// replay takes the recording's verdict and logs where ours differs).
-/// port: BaseMountable.AttemptDismount
+/// replay takes the recording's verdict and logs where ours differs), then `AttemptDismount`.
 #[crate::probe::hit]
 pub(super) fn rpc_wants_dismount(world: &mut World, player: Entity, seat: Entity) {
     if world.get::<Mounted>(player).is_none_or(|m| m.seat != seat) {
@@ -41,7 +40,29 @@ pub(super) fn rpc_wants_dismount(world: &mut World, player: Entity, seat: Entity
         }
         Outcome::Unpinned => None,
     };
-    dismount_player(world, player, seat, res);
+    attempt_dismount(world, player, seat, res);
+}
+
+/// port: BaseMountable.AttemptDismount — not while transferring, both the seat and its vehicle
+/// parent allow it, then `DismountPlayer` (the caller checked `player == _mounted`).
+#[crate::probe::hit]
+fn attempt_dismount(world: &mut World, player: Entity, seat: Entity, pinned: Option<Vec3>) -> bool {
+    if crate::entity::flags_port::is_transferring(world, seat) {
+        return false;
+    }
+    let parent = crate::children::parent_of(world, seat).filter(|&p| super::prefab(world, p).is_some_and(|i| i.is("BaseVehicle")));
+    if !allows_player_dismount(world, seat, player) || parent.is_some_and(|v| !allows_player_dismount(world, v, player)) {
+        return false;
+    }
+    dismount_player(world, player, seat, pinned);
+    true
+}
+
+/// `AllowPlayerInstigatedDismount` (virtual). TODO(exact): Parachute's (`mountTime < 1.5` → false)
+/// and BaseRagdoll's (false) overrides are not ported: they allow.
+fn allows_player_dismount(world: &World, e: Entity, player: Entity) -> bool {
+    let overridden = super::prefab(world, e).is_some_and(|i| i.is("Parachute") || i.is("BaseRagdoll"));
+    overridden || super::mountable_port::allow_player_instigated_dismount(world, e, player)
 }
 
 /// The dismount point vanilla recorded for this player now; `None` unpinned or unrecorded.

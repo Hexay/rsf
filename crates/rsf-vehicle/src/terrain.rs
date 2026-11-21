@@ -43,6 +43,7 @@ const ROAD: [&str; 5] = ["rock", "concrete", "gravel", "metal", "path"];
 
 /// port: VehicleTerrainHandler.GetOnRoad(String)
 pub fn get_on_road(physic_mat: &str) -> bool {
+    rsf_vectors::cover::hit("VehicleTerrainHandler.GetOnRoad");
     ROAD.contains(&physic_mat)
 }
 
@@ -61,6 +62,7 @@ pub fn surface_of(name: &str, snow_as_ice: bool) -> Surface {
 /// port: VehicleTerrainHandler.FixedUpdate — a check every 0.25 s (±0.025, drawn) while not
 /// stationary.
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
+    rsf_vectors::cover::hit("VehicleTerrainHandler.FixedUpdate");
     if v.flags & crate::base::RESERVED7 != 0 || env.time() - v.terrain.check <= 0.25 {
         return;
     }

@@ -6,6 +6,7 @@ pub mod dud;
 pub mod flame;
 pub mod radius;
 pub mod stick;
+pub mod timed_port;
 mod vector_fields;
 
 use bevy_ecs::prelude::*;

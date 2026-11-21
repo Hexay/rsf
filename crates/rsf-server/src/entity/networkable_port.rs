@@ -156,7 +156,7 @@ pub fn reset_state(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BaseNetworkable.GetNetworkTime — `Time.time`.
+/// port: BaseNetworkable.GetNetworkTime() — `Time.time`.
 #[crate::probe::hit]
 pub fn get_network_time(world: &World, _e: Entity) -> f32 {
     world.resource::<crate::sim::SimTime>().seconds()

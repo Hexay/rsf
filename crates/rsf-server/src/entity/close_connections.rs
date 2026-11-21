@@ -24,7 +24,11 @@ pub fn subscriber_check_group(world: &World, pos: Vec3, distance: f32) -> u32 {
 /// `distance`, in subscription order. Every subscriber connection is active here (ours subscribes
 /// a connection's player once it is in the game).
 fn near(world: &World, pos: Vec3, distance: f32) -> impl Iterator<Item = Entity> + '_ {
-    let group = subscriber_check_group(world, pos, distance);
+    near_in(world, subscriber_check_group(world, pos, distance), pos, distance)
+}
+
+/// `near` over a given group's subscribers.
+pub(super) fn near_in(world: &World, group: u32, pos: Vec3, distance: f32) -> impl Iterator<Item = Entity> + '_ {
     let index = &world.resource::<SubscriberIndex>().0;
     let at: rsf_physics::Vec3 = pos.into();
     world.resource::<Groups>().subscribers(group).iter().filter_map(move |conn| {
@@ -35,7 +39,7 @@ fn near(world: &World, pos: Vec3, distance: f32) -> impl Iterator<Item = Entity>
     })
 }
 
-/// port: BaseNetworkable.GetCloseConnections(Vector3,float,List<BasePlayer>)
+/// port: BaseNetworkable.GetCloseConnections(Vector3,Single,List)
 #[crate::probe::hit]
 pub fn close_connections(world: &World, pos: Vec3, distance: f32) -> Vec<Entity> {
     let mut out = Vec::new();
@@ -47,7 +51,7 @@ pub fn close_connections(world: &World, pos: Vec3, distance: f32) -> Vec<Entity>
     out
 }
 
-/// port: BaseNetworkable.HasCloseConnections(Vector3, float)
+/// port: BaseNetworkable.HasCloseConnections(Vector3,Single)
 #[crate::probe::hit]
 pub fn has_close_connections(world: &World, pos: Vec3, distance: f32) -> bool {
     near(world, pos, distance).next().is_some()

@@ -5,6 +5,7 @@ mod animal;
 mod bench;
 mod coop;
 pub mod pins;
+pub mod workbench_port;
 
 use crate::farming::rpc as growable;
 
