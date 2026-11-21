@@ -13,3 +13,6 @@ TrainSignal.SetUpSignal train-signal#90 # V11
 TrainSignal.HasOccupant train-signal#339 # V12
 TrainSignal.HasOccupant train-signal#372 # V12
 TrainSignal.RefreshLightState train-signal#338 # V12
+TrainSignal.ServerInit train-signal#0 # transform.hasChanged not ported; queued for npc55 (entity/, NetworkPositionTick)
+TrainSignal.ServerInit train-signal#1 # transform.hasChanged not ported; queued for npc55 (entity/, NetworkPositionTick)
+TrainSignal.ServerInit train-signal#2 # transform.hasChanged not ported; queued for npc55 (entity/, NetworkPositionTick)

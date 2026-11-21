@@ -1,0 +1,11 @@
+# ConsoleSystem.OnReplicatedVarChanged → ServerMgr.OnReplicatedVarChanged (conn/replicated.rs):
+# which sets of a ReplicatedVar fire it (a changed value, the same value again, a float's text).
+# Small map; probes data/vector-probes/server/replicated-var.toml; FRAMES=auto.
+1 ai.think false
+20 env.nightlight_distance 7
+30 env.nightlight_distance 7
+40 env.nightlight_distance 7.50
+50 env.redmoon true
+60 env.redmoon 1
+70 env.redmoon false
+80 rsf.end

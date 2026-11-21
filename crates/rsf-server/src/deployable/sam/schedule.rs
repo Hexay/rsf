@@ -11,6 +11,7 @@ use crate::entity::invoke_handler::{InvokeHandler, cancel_invoke, invoke_randomi
 
 pub const TARGET_SCAN: &str = "SamSite.TargetScan";
 pub const WEAPON_TICK: &str = "SamSite.WeaponTick";
+pub const SELF_HEAL: &str = "SamSite.SelfHeal";
 
 /// (repeat, random) of each invoke.
 const SCAN: (f32, f32) = (3.0, 0.2);
@@ -21,6 +22,7 @@ const WEAPON: (f32, f32) = (0.5, 0.2);
 pub struct Dues {
     scan: HashMap<Entity, f64>,
     weapon: HashMap<Entity, f64>,
+    heal: HashMap<Entity, f64>,
 }
 
 /// Once, on a window replay's first frame: each SAM the start save restored gets TargetScan's
@@ -68,7 +70,17 @@ pub(super) fn forget(world: &mut World, e: Entity) {
     if let Some(mut d) = world.get_resource_mut::<Dues>() {
         d.scan.remove(&e);
         d.weapon.remove(&e);
+        d.heal.remove(&e);
     }
+}
+
+/// `Invoke(SelfHeal, delay)` (a pending one replaced).
+pub(super) fn invoke_self_heal(world: &mut World, e: Entity, delay: f32) {
+    if lockstep(world) {
+        return invoke_randomized(world, e, SELF_HEAL, delay, -1.0, 0.0);
+    }
+    let at = f64::from(time(world)) + f64::from(delay);
+    world.get_resource_or_init::<Dues>().heal.insert(e, at);
 }
 
 /// `InvokeRandomized(WeaponTickCB, 0, 0.5, 0.2)` (re-queued every scan that holds a target).
@@ -98,6 +110,7 @@ pub fn run_invoke(world: &mut World, e: Entity, method: &str) -> bool {
     match method {
         TARGET_SCAN => scan::target_scan(world, e),
         WEAPON_TICK => weapon::weapon_tick(world, e),
+        SELF_HEAL => super::heal::self_heal(world, e),
         _ => return false,
     }
     true
@@ -132,5 +145,11 @@ pub fn update(world: &mut World) {
             }
             run_invoke(world, e, method);
         }
+    }
+    let mut heal: Vec<Entity> = world.resource::<Dues>().heal.iter().filter(|&(_, &t)| t <= now).map(|(&e, _)| e).collect();
+    heal.sort_unstable();
+    for e in heal {
+        world.resource_mut::<Dues>().heal.remove(&e);
+        run_invoke(world, e, SELF_HEAL);
     }
 }

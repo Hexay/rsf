@@ -39,6 +39,8 @@ pub fn do_server_destroy(world: &mut World, v: &Vector) -> Result<Option<Json>, 
         super::fridge::cancel_countdown(world, e);
         crate::io::spawn::on_kill(world, e);
     }
+    // gotcha: the trace resolves callee ents at flush; after the kill they'd read None
+    crate::probe::trace::flush(world);
     crate::entity::kill::kill(world, e);
     Ok(crate::vector::ret_json(world, None))
 }

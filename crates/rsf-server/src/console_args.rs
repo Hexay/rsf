@@ -153,12 +153,17 @@ impl Args {
         }
     }
 
+    /// port: ConsoleSystem.Arg.GetInt — Mono `int.TryParse` (rsf-vectors `cs_parse::int32`);
+    /// `def` when missing, empty or unparsed.
+    #[crate::probe::hit]
     pub fn int(&self, i: usize, def: i32) -> i32 {
-        self.get(i).parse().unwrap_or(def)
+        rsf_vectors::cs_parse::int32(self.get(i)).unwrap_or(def)
     }
 
+    /// port: ConsoleSystem.Arg.GetUInt64 — Mono `ulong.TryParse` (rsf-vectors `cs_parse::uint64`).
+    #[crate::probe::hit]
     pub fn uint64(&self, i: usize, def: u64) -> u64 {
-        self.get(i).parse().unwrap_or(def)
+        rsf_vectors::cs_parse::uint64(self.get(i)).unwrap_or(def)
     }
 
     /// port: ConsoleSystem.Arg.GetFloat — Mono `float.TryParse` (rsf-vectors `cs_parse::single`);

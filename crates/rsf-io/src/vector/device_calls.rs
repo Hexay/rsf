@@ -53,6 +53,9 @@ table! {
     "DeployableBoomBox.GetPassthroughAmount" => |io, t, a| media::box_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "DeployableBoomBox.CalculateCurrentEnergy" => |io, t, a| media::box_calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "Telephone.GetPassthroughAmount" => |io, t, a| media::phone_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "StrobeLight.UpdateHasPower" => |io, t, a| crate::strobe::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "StrobeLight.SetStrobe" => |io, t, a| crate::strobe::set_strobe(io, t?, boolean(a, "wantsOn")?);
+    "StrobeLight.ServerEnableStrobing" => |io, t, a| crate::strobe::server_enable_strobing(io, t?, boolean(a, "wantsOn")?);
     "Hopper.IOStateChanged" => |io, t, a| hopper::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "Hopper.DesiredPower" => |io, t, a| hopper::desired_power(io, t?, int(a, "inputIndex")?);
     "Hopper.OnFlagsChanged" => |io, t, a| hopper::on_flags_changed(io, t?, int(a, "old")?);

@@ -35,3 +35,20 @@ fn float_replies_are_mono_g7() {
     run(&mut world, "ai.debugmovespacing", "1019.52783", true, false);
     assert_eq!(world.resource::<ConsoleVars>().get("ai.debugmovespacing"), Some("1019.52783"), "stored exact");
 }
+
+/// `ServerMgr.OnReplicatedVarChanged`: a replicated var's set changes the mirror clients get
+/// (its `String`); an unchanged one and a non-replicated one don't.
+#[test]
+fn a_replicated_set_updates_the_mirror() {
+    use rsf_server::conn::replicated::ReplicatedVars;
+    let mut world = bevy_ecs::world::World::new();
+    let name = "basesculpture.useconvexcolliders";
+    let json = format!(r#"[{{"fullName":"{name}","current":"False","type":"Boolean","flags":["ServerAdmin","Replicated"],"variable":true}},
+     {{"fullName":"ai.debugmovespacing","current":"2","type":"Single","flags":["ServerAdmin"],"variable":true}}]"#);
+    world.insert_resource(ConsoleVars::from_json(&json).unwrap());
+    world.insert_resource(ReplicatedVars(vec![(name.into(), "False".into())]));
+    run(&mut world, name, "true", true, false);
+    assert_eq!(world.resource::<ReplicatedVars>().0, [(name.to_owned(), "True".to_owned())]);
+    run(&mut world, "ai.debugmovespacing", "3", true, false);
+    assert_eq!(world.resource::<ReplicatedVars>().0.len(), 1);
+}

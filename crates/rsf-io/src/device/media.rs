@@ -76,14 +76,19 @@ pub fn phone_get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
     })
 }
 
-/// The host's call state (`Controller.serverState` Ringing or InProcess) into the node. A change
-/// runs `PhoneController.SetPhoneState`'s `MarkDirtyForceUpdateOutputs` (gotcha: vanilla also runs
-/// it on same-state sets, and not from `SetPhoneStateWithPlayer`).
+/// The host's call state (`Controller.serverState` Ringing or InProcess) into the node, as
+/// GetPassthroughAmount reads it live; no update (`SetPhoneStateWithPlayer` marks nothing).
 pub fn set_in_call(io: &mut Io, id: u64, on: bool) {
-    if let Kind::Device(Device::Telephone { in_call }) = &mut io.m(id).kind
-        && *in_call != on
-    {
+    if let Kind::Device(Device::Telephone { in_call }) = &mut io.m(id).kind {
         *in_call = on;
+    }
+}
+
+/// `PhoneController.SetPhoneState`'s `telephone.MarkDirtyForceUpdateOutputs()`: the new state,
+/// then the update on every set (an unchanged state too).
+pub fn phone_state_set(io: &mut Io, id: u64, on: bool) {
+    if matches!(io.n(id).kind, Kind::Device(Device::Telephone { .. })) {
+        set_in_call(io, id, on);
         base::mark_dirty_force_update_outputs(io, id);
     }
 }
