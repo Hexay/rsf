@@ -4,7 +4,7 @@ use crate::livestock::sync::SyncQueue;
 use crate::math::V3;
 
 /// `BaseEntity.Flags.Reserved12` (deactivated).
-pub const DEACTIVATED: u32 = 0x100000;
+pub const DEACTIVATED: u32 = 0x200000;
 
 pub trait SwimEnv {
     /// `StartSetFlags(FlagsUpdateMode.SendNetworkUpdate).Set(flag, value)`.

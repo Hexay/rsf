@@ -17,7 +17,7 @@ pub trait CritterEnv: AnimalEnv {
     fn set_networked_flag(&mut self, flag: i32, on: bool);
     /// port: Rust.Ai.Gen2.CritterAnimal.SetDeactivatedFlag
     fn set_deactivated_flag(&mut self, toggle: bool) {
-        self.set_networked_flag(0x100000, toggle);
+        self.set_networked_flag(0x200000, toggle);
     }
     /// port: Rust.Ai.Gen2.CritterAnimal.SetInterested
     fn set_interested(&mut self, on: bool) {
