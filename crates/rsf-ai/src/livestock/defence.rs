@@ -97,7 +97,7 @@ impl Livestock {
         if penalty <= self.penalty_charged {
             return;
         }
-        env.add_familiarity(u, 0.0 - (penalty - self.penalty_charged));
+        env.add_familiarity(u, (0.0 - (f64::from(penalty) - f64::from(self.penalty_charged))) as f32);
         self.penalty_charged = penalty;
     }
 
@@ -208,7 +208,7 @@ impl Livestock {
         }
         let mut rate = mathf::max(0.0, cv.familiarity_rate);
         if let Some(m) = p.handling_modifier {
-            rate *= 1.0 + mathf::max(0.0, m);
+            rate = (f64::from(rate) * (1.0 + f64::from(mathf::max(0.0, m)))) as f32;
         }
         env.add_familiarity(p.player.user_id, delta_time * rate);
         self.track_trusted_nearby(env, cv, &p, d);

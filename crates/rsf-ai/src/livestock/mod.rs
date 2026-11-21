@@ -2,7 +2,9 @@
 //! needs queue, FSM states, breeding and the genome are not ported; the host answers entity reads
 //! through [`LivestockEnv`].
 
+pub mod census;
 mod config;
+pub mod corpse;
 pub mod defence;
 pub mod footprint;
 pub mod gates;
