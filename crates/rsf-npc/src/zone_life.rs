@@ -1,9 +1,37 @@
 //! `AIInformationZone`'s lifecycle side: the `movePoints` / `coverPoints` lists behind the
-//! pickers' arrays, distance-cache dirtiness, sleepables and the static `zones` registry.
+//! pickers' arrays, enable/init, distance-cache dirtiness, sleepables and the static `zones`
+//! registry.
 
 use rsf_ai::math::{add, V3};
 
 use crate::zone::{CoverPoint, MovePoint, Zone, ZoneHost};
+use crate::zone_grid::Grid;
+
+/// `OnEnable`'s `SetMovePointsY` layer mask.
+const TERRAIN_Y_MASK: i32 = 8454144;
+
+/// The zone's transform hierarchy and physics, beyond the pickers' [`ZoneHost`].
+pub trait ZoneLifeHost: ZoneHost {
+    /// `Physics.Raycast(origin, dir, out hit, maxDistance, mask)`: `hit.point`.
+    fn raycast(&mut self, origin: V3, dir: V3, max_distance: f32, mask: i32) -> Option<V3>;
+    /// `transform.position = pos` of an AIPoint.
+    fn set_point_position(&mut self, point: u64, pos: V3);
+    /// `transform.localPosition = (local.x, y, local.z)` of an AIPoint; its new world position.
+    fn set_point_local_y(&mut self, point: u64, y: f32) -> V3;
+    /// `areaBox = new OBB(transform.position, transform.lossyScale, transform.rotation, bounds)`.
+    fn update_area_box(&mut self, zone: u64);
+    /// `GetComponentsInChildren<AICoverPoint>()` (active only), hierarchy order.
+    fn child_cover_points(&mut self, zone: u64) -> Vec<CoverPoint>;
+    /// `GetComponentsInChildren<AIMovePoint>(includeInactive: true)`.
+    fn child_move_points(&mut self, zone: u64) -> Vec<MovePoint>;
+    /// `GetComponentsInChildren<NavMeshLink>(includeInactive: true)`.
+    fn child_nav_mesh_links(&mut self, zone: u64) -> Vec<u64>;
+    /// `GetComponentsInChildren<AIMovePointPath>()` (active only).
+    fn child_move_point_paths(&mut self, zone: u64) -> Vec<u64>;
+    /// `GetComponent<AIInformationGrid>()` and, when present, its `Init()` ([`Grid::init`],
+    /// indices into `picker`'s arrays).
+    fn init_grid(&mut self, zone: u64, picker: &Zone) -> Option<Grid>;
+}
 
 /// An `AIMovePoint` in `movePoints`, with its `distances` / `distancesToCover` caches.
 #[derive(Debug, Clone, PartialEq)]
@@ -27,6 +55,10 @@ pub struct InfoZone {
     pub picker: Zone,
     pub move_points: Vec<ListedMovePoint>,
     pub cover_points: Vec<CoverPoint>,
+    pub nav_mesh_links: Vec<u64>,
+    pub paths: Vec<u64>,
+    pub set_move_point_terrain_y_on_enable: bool,
+    pub initd: bool,
     pub sleepables: Vec<u64>,
     pub is_dirty: bool,
     pub process_index: i32,
@@ -42,12 +74,68 @@ impl InfoZone {
             picker: Zone::default(),
             move_points: Vec::new(),
             cover_points: Vec::new(),
+            nav_mesh_links: Vec::new(),
+            paths: Vec::new(),
+            set_move_point_terrain_y_on_enable: false,
+            initd: false,
             sleepables: Vec::new(),
             is_dirty: true,
             process_index: 0,
             half_paths: 0,
             path_successes: 0,
             path_fails: 0,
+        }
+    }
+
+    /// port: AIInformationZone.OnEnable
+    pub fn on_enable(&mut self, reg: &mut Registry, h: &mut dyn ZoneLifeHost) {
+        self.init(reg, h);
+        if self.set_move_point_terrain_y_on_enable {
+            self.set_move_points_y(h, TERRAIN_Y_MASK, 4.0, 8.0, 0.0);
+        }
+    }
+
+    /// port: AIInformationZone.Init
+    pub fn init(&mut self, reg: &mut Registry, h: &mut dyn ZoneLifeHost) {
+        h.update_area_box(self.id);
+        if !reg.zones.contains(&self.id) {
+            reg.zones.push(self.id);
+        }
+        if !self.initd {
+            self.initd = true;
+            self.add_initial_points(h);
+            self.picker.grid = h.init_grid(self.id, &self.picker);
+        }
+    }
+
+    /// port: AIInformationZone.AddInitialPoints
+    pub fn add_initial_points(&mut self, h: &mut dyn ZoneLifeHost) {
+        for c in h.child_cover_points(self.id) {
+            self.add_cover_point(c);
+        }
+        for m in h.child_move_points(self.id) {
+            self.add_move_point(m);
+        }
+        self.refresh_point_arrays();
+        let links = h.child_nav_mesh_links(self.id);
+        self.nav_mesh_links.extend(links);
+        let paths = h.child_move_point_paths(self.id);
+        self.paths.extend(paths);
+    }
+
+    /// port: AIInformationZone.AddCoverPoint
+    pub fn add_cover_point(&mut self, point: CoverPoint) {
+        if !self.cover_points.iter().any(|c| c.id == point.id) {
+            self.cover_points.push(point);
+            self.mark_dirty(false);
+        }
+    }
+
+    /// port: AIInformationZone.AddMovePoint
+    pub fn add_move_point(&mut self, point: MovePoint) {
+        if !self.move_points.iter().any(|m| m.point.id == point.id) {
+            self.move_points.push(ListedMovePoint::new(point));
+            self.mark_dirty(false);
         }
     }
 
@@ -82,7 +170,7 @@ impl InfoZone {
     /// port: AIInformationZone.SetMovePointsY
     /// Gotcha: the arrays share the list's AIMovePoint objects, so a moved point moves in
     /// `picker.moves` too.
-    pub fn set_move_points_y(&mut self, h: &mut dyn ZoneHost, layer_mask: i32, y_start_offset: f32, y_distance: f32, local_y_default: f32) {
+    pub fn set_move_points_y(&mut self, h: &mut dyn ZoneLifeHost, layer_mask: i32, y_start_offset: f32, y_distance: f32, local_y_default: f32) {
         for m in &mut self.move_points {
             let id = m.point.id;
             let Some(pos) = h.position(id) else { continue };

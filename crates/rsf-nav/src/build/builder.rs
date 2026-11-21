@@ -6,8 +6,9 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 
-use super::stats::Stopwatch;
+use super::stats::{Stopwatch, ticks_to_ms};
 use crate::dict::Dict;
+use crate::navigation::{self, NavLog};
 
 /// `TileCancellation` (shared between the request and the dictionary entry).
 pub type Cancellation = Arc<AtomicBool>;
@@ -83,6 +84,15 @@ impl<N: PartialEq + Copy, R> TileBuilder<N, R> {
             return Some((r, true));
         }
         self.take_bag().map(|r| (r, false))
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.ReportSaveGateCatchUpIfDrained
+    pub fn report_save_gate_catch_up_if_drained(&mut self, clock: &impl Stopwatch, env: &impl NavLog) {
+        if self.gate_catch_up.in_progress && self.parked_results.is_empty() {
+            self.gate_catch_up.in_progress = false;
+            self.gate_catch_up.drain_ms = ticks_to_ms(clock.timestamp() - self.gate_lift_timestamp, clock.frequency());
+            navigation::log(env, &self.describe_save_gate_catch_up());
+        }
     }
 
     /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.DescribeSaveGateCatchUp
