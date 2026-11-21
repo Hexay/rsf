@@ -91,6 +91,15 @@ Parked (hunt-era):
 - NPCDoorTriggerBox vectors (tunnel-door scenario); cargo-scientist / pet scenario for SetDestination's
   A* / base-nav branches.
 
+## Breadth
+
+- Split with fix-port-ai: it owns AIEvents, AIDesign(s), AIStateContainer, HumanNPC, NPCPlayer and all of
+  AIInformationZone (its zone_life.rs `InfoZone`). fix-port-npc owns AIThinkManager, AIPoint, EntityTree's brain grid.
+- fix-port-npc pass 1 (rsf-npc, new files only): `ai_point.rs` AIPoint.* (Unity-null users, `PointHost`),
+  `think.rs` AIThinkManager.* + `ListHashSet` (`ThinkHost`: realtime, try_think, zone_budgeted_tick),
+  `brain_grid.rs` EntityTree.AddBrain/RemoveBrain/NarrowPhaseReduce(List)/GetPlayersAndBrainsInSphere (`TreeHost`).
+  Set empty; TODO(exact) 0. Not wired into rsf-server. Tag gotcha: an overload hint takes `List`, not ``List`1``.
+
 ## Landed recently
 
 - fix-npc69 (22ebd4f4): Spawn's `Invoke(SendGlobalNetworkUpdate, 0)` in `entity/global.rs`

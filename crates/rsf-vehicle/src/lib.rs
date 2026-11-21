@@ -10,6 +10,7 @@ pub mod base;
 pub mod body_sleep;
 pub mod boat;
 pub mod car;
+pub mod car_save;
 pub mod dpv;
 pub mod engine;
 pub mod engine_storage;
@@ -18,6 +19,13 @@ pub mod fuel;
 pub mod heli;
 pub mod horse;
 mod horse_input;
+pub mod horse_parts;
+pub mod horse_save;
+pub mod inventory;
+pub mod modular;
+pub mod mount_points;
+pub mod modular_inventory;
+pub mod module_storage;
 pub mod horse_move;
 pub mod human;
 pub mod input;
@@ -32,8 +40,19 @@ pub mod shore;
 pub mod sub;
 pub mod terrain;
 pub mod train;
+pub mod train_car;
+pub mod train_set;
 pub mod complete_train;
+pub mod crane;
+pub mod entity;
+pub mod games;
+pub mod ground;
+pub mod marine;
+pub mod mlrs;
+pub mod mountable;
+pub mod stats;
 pub mod vector;
+pub mod world;
 
 use env::Env;
 
@@ -41,8 +60,16 @@ use env::Env;
 pub mod flags {
     pub const ON: i32 = 0x2;
     pub const RESERVED1: i32 = 0x80;
+    pub const RESERVED2: i32 = 0x100;
+    pub const RESERVED3: i32 = 0x200;
     pub const RESERVED6: i32 = 0x4000;
     pub const RESERVED8: i32 = 0x1_0000;
+    pub const RESERVED9: i32 = 0x2_0000;
+    pub const RESERVED10: i32 = 0x4_0000;
+    pub const RESERVED12: i32 = 0x20_0000;
+    pub const RESERVED13: i32 = 0x40_0000;
+    pub const RESERVED14: i32 = 0x400_0000;
+    pub const RESERVED16: i32 = 0x1000_0000;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

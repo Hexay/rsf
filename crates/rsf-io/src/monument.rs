@@ -63,6 +63,11 @@ pub fn card_reader_io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32
     })
 }
 
+/// port: PressButton.get_actionUnpress — the cached delegate: its invoke key.
+pub const UNPRESS: &str = "Unpress";
+/// port: PressButton.get_actionUnpowerTime
+pub const UNPOWER_TIME: &str = "UnpowerTime";
+
 fn press(io: &Io, id: u64) -> crate::kind::PressButton {
     match &io.n(id).kind {
         Kind::PressButton(p) => p.clone(),
@@ -75,8 +80,8 @@ pub fn press_reset_io_state(io: &mut Io, id: u64) {
     traced(io, "PressButton.ResetIOState", Some(id), Vec::new, |io| {
         base::reset_io_state(io, id);
         io.set_flag(id, ON | RESERVED3, false);
-        io.cancel_invoke(id, "Unpress");
-        io.cancel_invoke(id, "UnpowerTime");
+        io.cancel_invoke(id, UNPRESS);
+        io.cancel_invoke(id, UNPOWER_TIME);
     })
 }
 
@@ -107,10 +112,10 @@ pub fn press_press(io: &mut Io, id: u64) {
         let p = press(io, id);
         io.m(id).set(ON, true);
         io.m(id).set(RESERVED3, true);
-        io.invoke_in(id, "UnpowerTime", p.press_power_time);
+        io.invoke_in(id, UNPOWER_TIME, p.press_power_time);
         io.send(id, Send::Immediate);
         mark_dirty(io, id);
-        io.invoke_in(id, "Unpress", p.press_duration);
+        io.invoke_in(id, UNPRESS, p.press_duration);
     })
 }
 

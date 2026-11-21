@@ -21,6 +21,7 @@ pub const RESERVED7: i32 = 0x8000;
 pub const RESERVED8: i32 = 0x10000;
 pub const RESERVED9: i32 = 0x20000;
 pub const RESERVED10: i32 = 0x40000;
+pub const RESERVED18: i32 = 0x4000_0000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IoType {

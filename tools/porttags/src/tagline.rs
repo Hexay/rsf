@@ -24,7 +24,7 @@ fn token(s: &str) -> Option<(&str, &str)> {
     Some(s.split_at(end))
 }
 
-fn name(tag: &str) -> &str {
+pub fn name(tag: &str) -> &str {
     tag.split_once('(').map_or(tag, |(n, _)| n)
 }
 

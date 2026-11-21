@@ -3,20 +3,28 @@
 
 use std::cell::RefCell;
 
-use rsf_nav::build::doors::{Gate, aperture_of, bake_volumes};
+use rsf_nav::build::doors::{Gate, aperture_of, bake_volumes, is_nav_gate_moving_collider};
 use rsf_nav::build::gates::{DoorEntry, DoorGates};
 use rsf_nav::build::params::{BuildParams, Bounds, PAYLOAD_LEN, Payload};
 use rsf_nav::build::tile::Mat4;
 use rsf_nav::ffi::{Ptr, V3};
 use rsf_nav::navigation::{NavLog, log, log_warning, tunnel_cell_range};
 use rsf_nav::recast::{corridor_find_corners, find_path};
-use rsf_nav::save::{SaveConfig, SaveJob, SaveWindow, build_save_payload};
+use rsf_nav::save::{ProcessorCounts, SaveConfig, SaveJob, SaveWindow, build_save_payload, resolve_save_thread_count};
 
 const ID: Mat4 = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]];
 
 fn gate() -> Gate {
     let raw = Bounds::new([0.0, 1.0, 0.0], [0.2, 2.0, 1.0]);
     Gate { aperture: aperture_of(&raw), aperture_raw: raw, leaf_slabs: vec![Bounds::new([0.5, 1.0, 0.0], [0.1, 2.0, 0.9])] }
+}
+
+#[test]
+fn moving_collider_needs_the_set() {
+    assert!(!is_nav_gate_moving_collider::<u32>(None, &1));
+    assert!(!is_nav_gate_moving_collider::<u32>(Some(&[]), &1));
+    assert!(is_nav_gate_moving_collider(Some(&[4u32, 1]), &1));
+    assert!(!is_nav_gate_moving_collider(Some(&[4u32, 1]), &2));
 }
 
 #[test]
@@ -143,6 +151,33 @@ fn save_job_join_takes_the_thread_once() {
     assert_eq!(j.join(), None);
     let mut j: SaveJob<i32> = SaveJob { thread: Some(std::thread::spawn(|| panic!("save"))) };
     assert_eq!(j.join(), Some(0));
+}
+
+#[test]
+fn save_job_reaps_only_a_finished_thread() {
+    let mut idle: SaveJob<i32> = SaveJob::default();
+    assert_eq!(idle.try_reap_if_finished(), None);
+    let (tx, rx) = std::sync::mpsc::channel::<()>();
+    let mut j = SaveJob { thread: Some(std::thread::spawn(move || rx.recv().map_or(0, |_| 7))) };
+    assert_eq!(j.try_reap_if_finished(), None);
+    let _ = tx.send(());
+    assert_eq!(j.join(), Some(7));
+}
+
+#[test]
+fn save_thread_count_and_its_one_log() {
+    let r = Rec::default();
+    let mut logged = false;
+    let cpus = ProcessorCounts { environment: 12, system_info: 12 };
+    assert_eq!(resolve_save_thread_count(0, cpus, &mut logged, &r), 4);
+    assert_eq!(resolve_save_thread_count(40, cpus, &mut logged, &r), 32);
+    assert_eq!(resolve_save_thread_count(3, cpus, &mut logged, &r), 3);
+    assert_eq!(resolve_save_thread_count(-1, ProcessorCounts { environment: 1, system_info: 1 }, &mut logged, &r), 1);
+    assert_eq!(resolve_save_thread_count(0, ProcessorCounts { environment: 6, system_info: 6 }, &mut logged, &r), 3);
+    assert_eq!(
+        *r.0.borrow(),
+        ["L [RustNav] Navmesh save and load threads: 4 (Environment.ProcessorCount 12, SystemInfo.processorCount 12, rustnav.savethreads 0)"]
+    );
 }
 
 unsafe extern "C" fn fake_path(_: Ptr, r: *mut u64, _: *const V3, _: *const V3, _: *mut V3, n: *mut i32, _: *mut u64, np: *mut i32, it: i32, _: i32) -> u32 {
