@@ -38,7 +38,7 @@ pub fn bites(rand: &[draws::Rec], clocks: &[clock_ticks::Rec], origin: f64, bite
         let biter = attacks.iter().filter(|a| a.2 == victim && a.0 <= r.t && r.t - a.0 <= ATTACK_LEAD).max_by(|a, b| a.0.total_cmp(&b.0));
         let Some(&(_, attacker, _)) = biter else { continue };
         let Some(&damage) = bite_of.get(&attacker) else { continue };
-        out.push(Bite { t, attacker, target: victim, userid: 0, damage, damage_type: BITE, pos: None });
+        out.push(Bite { t, attacker, target: victim, userid: 0, damage, damage_type: BITE, pos: None, victim: 0 });
     }
     out
 }

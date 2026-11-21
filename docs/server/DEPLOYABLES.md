@@ -27,6 +27,13 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   probes-io.toml): `io-fuelgen-s10`, `io-devices-s10` (regress entries; scripts
   `data/repro/io-fuelgen.txt`, `io-devices.txt`). Vectors: `data/vectors/io-devices2` (scenario
   `io-devices2.txt`, probes `data/vector-probes/io-devices2.toml`; `vector::device_calls`).
+- WaterTreatmentWaterTank (`rsf_io::tank`, `Kind::Tank`): the gearbox's kinetic IOInput raises
+  Pressure up to `maximumPressure`, and it decays 10 s after the last rise. TickWaterPressure
+  (5 s) sets the flow rate and On, and the broadcast Refresh (`rsf_io::treatment`) sums the tanks'
+  flow rates for the WaterTreatmentWaterCatchers. Pressure is an auto-saved sync var
+  (`io/tank.rs`). Vectors: `data/vectors/io-tank`. Not ported: the `force_pressure`,
+  `debug_wtp_pressure` and `force_flow_rate` commands, and the tank and broadcast ServerVars
+  (defaults only).
 - PaddlingPool (`rsf_io::pool`; a `Kind::Liquid` with `pool`): ConsumptionAmount 0, FilledUp
   (Reserved4) + update after LiquidContainer's `OnItemAddedOrRemoved`, `WaterPool.fillAmount` in
   `Save`. Not ported: the splash grid (its only fill path besides a player's liquid item),
