@@ -126,8 +126,10 @@ fn build(v: &Vector) -> Result<Io, String> {
         }
     }
     device_calls::link_parents(&mut io, &pre.nodes);
-    // the broadcasters aren't recorded: the tanks among the nodes, in id order
-    io.world.treatment_tanks = io.nodes.iter().filter(|(_, n)| matches!(n.kind, Kind::Tank(_))).map(|(&id, _)| id).collect();
+    // captures before io-broadcast don't record the broadcasters: the tanks among the nodes, in id order
+    if !pre.s.contains_key(world::BROADCASTERS) {
+        io.world.treatment_tanks = io.nodes.iter().filter(|(_, n)| matches!(n.kind, Kind::Tank(_))).map(|(&id, _)| id).collect();
+    }
     if let Some(q) = pre.s.get("IOEntity._processQueues").and_then(Value::as_object) {
         for t in QUEUE_ORDER {
             for id in q.get(t.name()).and_then(Value::as_array).into_iter().flatten() {

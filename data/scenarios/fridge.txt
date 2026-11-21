@@ -1,0 +1,26 @@
+# RespawnableLootFridge for the server bench (data/vector-probes/server/fridge.toml): ServerInit's
+# full spawn, a 2–3 s cycle (rsf.set + AdvanceRefreshCycle): an unopened reduced refresh only
+# advances, an opened one spawns the reduced slots, every 4th is full. Power gate: CanBeLooted
+# unpowered/powered, RPC_OpenLoot (OnStartBeingLooted), power off → IOStateChanged → CloseAllLooters.
+# f2 keeps its 900–1200 s countdown (disk Save while running), f3 is killed (DoServerDestroy).
+# The end save feeds fridge-load.txt (Load, PostServerLoad). Small map (out/m2-26139947); FRAMES=800.
+1 env.time 12
+1 ai.think false
+32 rsf.spawn f assets/prefabs/io/electric/other/fridge_respawnableloot.static.entity.prefab -30 -60
+32 rsf.spawn f2 assets/prefabs/io/electric/other/fridge_respawnableloot.static.entity.prefab -40 -60
+32 rsf.spawn f3 assets/prefabs/io/electric/other/fridge_respawnableloot.static.entity.prefab -50 -60
+32 rsf.spawn pa assets/prefabs/player/player.prefab -30 -58.5
+32 rsf.spawn g assets/prefabs/deployable/playerioents/generators/generator.small.prefab -26 -62
+32 rsf.spawn sw assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -28 -62
+40 rsf.set f minSecondsBetweenRefresh 2
+40 rsf.set f maxSecondsBetweenRefresh 3
+40 rsf.wire g 0 sw 0
+40 rsf.wire sw 0 f 0
+44 rsf.call f AdvanceRefreshCycle false
+200 rsf.call f CanBeLooted pa
+210 rsf.call sw SetSwitch true
+220 rsf.call f CanBeLooted pa
+230 rsf.call f RPC_OpenLoot pa
+420 rsf.call sw SetSwitch false
+430 rsf.call f CanBeLooted pa
+700 rsf.call f3 Kill

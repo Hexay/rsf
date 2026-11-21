@@ -58,6 +58,8 @@ namespace Rsf.Tap
             public bool Silent;
             /// `this`'s net id, 0 = none.
             public ulong Ent;
+            /// A console command's Arg: its Reply is recorded as `ret`.
+            public ConsoleSystem.Arg Console;
         }
 
         private sealed class Budget
@@ -160,7 +162,7 @@ namespace Rsf.Tap
                 Arg(sb, ref first, name, i == Missing ? null : i == This ? __instance : __args[i]);
             foreach (var (key, root, members) in b.Watch)
                 Field(sb, ref first, key, root == Missing ? null : ProbeValue.Walk(root == This ? __instance : __args[root], members, 1));
-            __state = new Call { Sb = sb, B = b, Ent = owner?.net?.ID.Value ?? 0 };
+            __state = new Call { Sb = sb, B = b, Ent = owner?.net?.ID.Value ?? 0, Console = Array.Find(__args, a => a is ConsoleSystem.Arg) as ConsoleSystem.Arg };
             if (b.Vector != null)
             {
                 var pre = new StringBuilder(512);
@@ -221,7 +223,7 @@ namespace Rsf.Tap
 
         private static Exception Finalizer(Exception __exception, Call __state)
         {
-            if (__state != null) Finish(__state, false, null, __exception != null);
+            if (__state != null) Finish(__state, __state.Console != null, __state.Console?.Reply, __exception != null);
             return __exception;
         }
 

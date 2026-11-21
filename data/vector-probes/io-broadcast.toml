@@ -1,0 +1,47 @@
+# Vector probes for WaterTreatmentFlowRateBroadcast.Refresh (rsf-io `treatment::refresh`), a static:
+# its broadcasters are components, so the list is rooted through each one's `Tank` (net ids, in
+# broadcaster order) — docs/net/PROBES.md § Vectors. Plus the plant's console commands (rsf-io
+# `treatment`, `tank`; host `io::treatment_cmd`): the Arg is its FullString, the Reply is `ret`.
+# Scenario data/scenarios/io-broadcast.txt:
+#   SYSTEM=io-broadcast FRAMES=1200 PER_SHAPE=8 VEC_OUT=data/vectors/io-broadcast tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "WaterTreatmentFlowRateBroadcast.Refresh"
+state = ["@IOEntity", "flags", "IsDestroyed", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "outputs.*.handlePosition", "inputs.*.handlePosition", "transform.position", "transform.rotation"]
+roots = ["WaterTreatmentFlowRateBroadcast.broadcasters.*.Tank"]
+statics = ["WaterTreatmentFlowRateBroadcast.broadcasters.*.Tank", "WaterTreatmentFlowRateBroadcast.WaterTreatmentBroadcastFlowRate", "WaterTreatmentFlowRateBroadcast.forcedFlowRate", "WaterTreatmentFlowRateBroadcast.receivers", "WaterTreatmentWaterTank.maxFlowRatePerMinute", "IOEntity._processQueues", "IOEntity._infinitePower", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned"]
+clock = true
+cap = 40
+
+[[probe]]
+fn = "WaterTreatmentFlowRateBroadcast.force_flow_rate"
+state = ["@IOEntity", "flags", "IsDestroyed", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "outputs.*.handlePosition", "inputs.*.handlePosition", "transform.position", "transform.rotation"]
+roots = ["WaterTreatmentFlowRateBroadcast.broadcasters.*.Tank"]
+statics = ["WaterTreatmentFlowRateBroadcast.broadcasters.*.Tank", "WaterTreatmentFlowRateBroadcast.WaterTreatmentBroadcastFlowRate", "WaterTreatmentFlowRateBroadcast.forcedFlowRate", "WaterTreatmentFlowRateBroadcast.receivers", "WaterTreatmentWaterTank.maxFlowRatePerMinute", "IOEntity._processQueues", "IOEntity._infinitePower", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned"]
+clock = true
+cap = 40
+
+[[probe]]
+fn = "WaterTreatmentFlowRateBroadcast.get_num_listeners"
+statics = ["WaterTreatmentFlowRateBroadcast.receivers"]
+cap = 40
+
+[[probe]]
+fn = "WaterTreatmentFlowRateBroadcast.get_num_broadcasters"
+statics = ["WaterTreatmentFlowRateBroadcast.broadcasters.*.Tank"]
+cap = 40
+
+[[probe]]
+fn = "WaterTreatmentWaterTank.force_pressure"
+state = ["@IOEntity", "flags", "IsDestroyed", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "outputs.*.handlePosition", "inputs.*.handlePosition", "transform.position", "transform.rotation"]
+roots = ["WaterTreatmentFlowRateBroadcast.broadcasters.*.Tank"]
+statics = ["WaterTreatmentFlowRateBroadcast.broadcasters.*.Tank", "IOEntity._processQueues", "IOEntity._infinitePower", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned"]
+clock = true
+cap = 40
+
+[[probe]]
+fn = "WaterTreatmentWaterTank.debug_wtp_pressure"
+state = ["@IOEntity", "flags", "IsDestroyed", "transform.position", "transform.rotation"]
+roots = ["WaterTreatmentFlowRateBroadcast.broadcasters.*.Tank"]
+statics = ["WaterTreatmentFlowRateBroadcast.broadcasters.*.Tank", "WaterTreatmentWaterTank.maximumPressure", "WaterTreatmentWaterTank.maxFlowRatePerMinute", "WaterTreatmentWaterTank.pressureDecayPerMinute"]
+cap = 40
