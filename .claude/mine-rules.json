@@ -1,0 +1,19 @@
+{
+  "bash": [
+    ["merge gate", "merge-batch\\.sh"],
+    ["wait loop: merge/pin", "\\b(until|while)\\b[\\s\\S]*(VERIFIED|NOT LANDED|LANDED|batch\\d+\\.log|gate FA|is-ancestor|origin/master)"],
+    ["wait loop", "tail\\b[^|;]*\\s-[fF]\\b|tail --pid|\\b(until|while)\\b[\\s\\S]*(tasks/\\w+\\.output|\\.log)|\\b(until|while)\\b[\\s\\S]*\\bsleep\\b"],
+    ["clippy/lint", "\\bb\\.sh \\S+ clippy|checks\\.sh"],
+    ["cargo test", "\\bb\\.sh \\S+ test"],
+    ["cargo build/check", "\\bb\\.sh \\S+ (build|check)"],
+    ["regress/replay", "\\br\\.sh\\b|/ab\\d*\\.sh|/base\\d+\\.sh|/run\\d+\\.sh|fresh\\.sh"],
+    ["vectors", "caps\\.sh"],
+    ["clippy/lint", "cargo\\s+clippy|task\\s+lint|porttags"],
+    ["vectors", "vectors-run|task\\s+vectors|--test\\s+vectors|rsf-vectors|probes-gen"],
+    ["cargo test", "cargo\\s+(test|nextest|t)\\b"],
+    ["cargo build/check", "cargo\\s+(build|check|b|c|run)\\b|locked\\.sh"],
+    ["regress/replay", "task\\s+(regress|replay|gate)|\\breplay\\b[^|;]*\\b(regress|run|window|diff|sav)\\b|/replay\\b|regress"],
+    ["botfarm/vanilla/tap", "botfarm|RustDedicated|truth|\\btap\\b|ahtap|capdiff|capcheck|task\\s+repro|vanilla"]
+  ],
+  "build": ["regress/replay", "vectors"]
+}
