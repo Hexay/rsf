@@ -22,6 +22,9 @@ pub enum Source {
     /// A WebRCON client (`Option.Server.Quiet().FromRconConnection`): full rights. `conn` is the
     /// listener's connection id, `name` the command's `Name`.
     Rcon { conn: i32, ip: std::net::IpAddr, name: String },
+    /// A powered CommandBlock (`Option.Server` with `FromCommandBlock`): the server's rights
+    /// except `RconOnly`.
+    CommandBlock,
 }
 
 impl Source {
@@ -30,7 +33,7 @@ impl Source {
     #[crate::probe::hit]
     pub fn is_admin(&self, world: &World) -> bool {
         match self {
-            Self::Server | Self::Rcon { .. } => true,
+            Self::Server | Self::Rcon { .. } | Self::CommandBlock => true,
             Self::Client(c) => connection(world, *c).is_some_and(|c| c.connected && c.auth_level != 0),
         }
     }
@@ -39,8 +42,13 @@ impl Source {
     pub fn connection(&self) -> Option<ConnId> {
         match self {
             Self::Client(c) => Some(*c),
-            Self::Server | Self::Rcon { .. } => None,
+            Self::Server | Self::Rcon { .. } | Self::CommandBlock => None,
         }
+    }
+
+    /// `Connection != null || Option.FromCommandBlock`: `RconOnly` commands are refused.
+    pub fn rcon_restricted(&self) -> bool {
+        matches!(self, Self::Client(_) | Self::CommandBlock)
     }
 }
 
@@ -104,14 +112,19 @@ pub fn run(world: &mut World, source: &Source, line: &str) -> Option<String> {
     if let Some(cmd) = crate::admin::find(&arg.name) {
         return admin.then(|| cmd(world, &arg));
     }
-    crate::conn::convars::run(world, &arg.name, &arg.full, admin)
+    crate::conn::convars::run(world, &arg.name, &arg.full, admin, source.rcon_restricted())
 }
 
 /// port: ServerConsole.OnInputText (`ConsoleSystem.Run(Option.Server, …)`) — the reply printed
 /// to stdout (and streamed to RCON), or vanilla's "Command '…' not found".
 #[crate::probe::hit]
 pub fn run_server(world: &mut World, line: &str) -> Option<String> {
-    let reply = run(world, &Source::Server, line);
+    run_printed(world, &Source::Server, line)
+}
+
+/// [`run`] with `Option.PrintOutput`: the reply, else "Command '…' not found", to stdout and RCON.
+pub fn run_printed(world: &mut World, source: &Source, line: &str) -> Option<String> {
+    let reply = run(world, source, line);
     let printed = match &reply {
         Some(r) if !r.is_empty() => r.trim_end_matches('\n').to_owned(),
         Some(_) => return reply,

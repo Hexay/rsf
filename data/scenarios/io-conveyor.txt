@@ -1,0 +1,30 @@
+# IndustrialConveyor's switch (rsf-io conveyor): SvSwitch and SetSwitch on/off with the filter
+# flags (Reserved9 pass, Reserved10 fail) set first, so SetSwitch's clear shows; unpowered and
+# powered (generator → switch → conveyor). Probes data/vector-probes/io-conveyor.toml.
+# (SetFlagLocal: SetFlag's 4-arg overload doesn't resolve through rsf.call.) Small map (out/m2-26139947); FRAMES=400.
+1 env.time 12
+1 ai.think false
+32 rsf.spawn cv assets/prefabs/deployable/playerioents/industrialconveyor/industrialconveyor.deployed.prefab -30 -80
+32 rsf.spawn pa assets/prefabs/player/player.prefab -30 -78.5
+32 rsf.spawn g assets/prefabs/deployable/playerioents/generators/generator.small.prefab -32 -84
+32 rsf.spawn sw assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -30 -82
+40 rsf.wire g 0 sw 0
+50 rsf.call cv SetFlagLocal Reserved9 true
+52 rsf.call cv SetSwitch true
+60 rsf.call cv SetFlagLocal Reserved10 true
+62 rsf.call cv SetSwitch false
+70 rsf.call cv SetFlagLocal Reserved9 true
+72 rsf.call cv SvSwitch pa
+80 rsf.call cv SetFlagLocal Reserved10 true
+82 rsf.call cv SvSwitch pa
+90 rsf.wire sw 0 cv 0
+100 rsf.call sw SetSwitch true
+110 rsf.call cv SetFlagLocal Reserved9 true
+112 rsf.call cv SetSwitch true
+120 rsf.call cv SetSwitch true
+130 rsf.call cv SetFlagLocal Reserved10 true
+132 rsf.call cv SvSwitch pa
+140 rsf.call sw SetSwitch false
+150 rsf.call cv SetFlagLocal Reserved9 true
+152 rsf.call cv SetSwitch true
+160 rsf.call cv SetSwitch false
