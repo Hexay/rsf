@@ -97,7 +97,7 @@ vehicles, events/spawn and the small systems; each system's open blockers are in
 ## Open, across systems
 
 - Behaviour pushes that replace inline server code with the ports: turrets (autoturret/), doors,
-  racks, vehicle mountable/health `*_port.rs`, the 148 rsf-vehicle XEnv ports, critter/swimming leaves.
+  racks, vehicle mountable/health `*_port.rs`, the 148 rsf-vehicle XEnv ports, swimming-NPC leaves (no host yet).
 - Disk-load and spawn scenarios for code no entry reaches: electricity Saves, Door.PostServerLoad,
   boats/trains, CH47, Bradley (no vector harness yet). Pattern: data/scenarios/ovens-load.txt.
 - Livestock FSM host (replaces HerdTap pins in 3 entries): spec in research/ai-handover.md § Exact pass.
