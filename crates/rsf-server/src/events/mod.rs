@@ -15,6 +15,7 @@ pub mod excavator_signal;
 pub mod f15;
 pub mod fall;
 pub mod hunt;
+pub mod lockstep;
 pub mod schedule;
 pub mod vendor;
 pub mod smoke_grenade;
@@ -64,8 +65,11 @@ pub enum Timer {
     MakeLootable,
     /// `SupplyDrop.CheckNightLight` (repeating)
     CheckNightLight,
-    /// `SupplySignal.FinishUp`
-    FinishUp,
+    /// `SupplySignal.FinishUp` / `SmokeGrenade.FinishUp` (each type's own)
+    SignalFinishUp,
+    SmokeFinishUp,
+    /// `SmokeGrenade.CheckForWater` (repeating)
+    CheckForWater,
     /// `PatrolHelicopterAI.DestroyMe`
     HeliDestroy,
     /// `PatrolHelicopter.ClearFlares`
@@ -110,6 +114,7 @@ pub fn load_data(world: &mut World) {
 pub fn server_init(world: &mut World, e: Entity) {
     cargo_plane::server_init(world, e);
     supply_drop::server_init(world, e);
+    smoke_grenade::server_init(world, e);
     heli::server_init(world, e);
     cargo::server_init(world, e);
     cargo::crane::server_init(world, e);
@@ -150,7 +155,9 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
         Timer::MakeLootable => supply_drop::make_lootable(world, e),
         Timer::CheckNightLight => supply_drop::check_night_light(world, e),
-        Timer::FinishUp => crate::entity::kill::kill(world, e),
+        Timer::SignalFinishUp => crate::entity::kill::kill(world, e),
+        Timer::SmokeFinishUp => smoke_grenade::finish_up(world, e),
+        Timer::CheckForWater => smoke_grenade::check_for_water(world, e),
         Timer::HeliDestroy => heli::destroy_me(world, e),
         Timer::HeliClearFlares => heli::clear_flares(world, e),
         Timer::Cargo(t) => cargo::run_timer(world, e, t),

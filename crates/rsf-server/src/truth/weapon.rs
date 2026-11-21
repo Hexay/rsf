@@ -68,6 +68,7 @@ pub struct ExplosiveConsts {
     pub matches_velocity: bool,
     pub matches_inverse_velocity: bool,
     pub underwater_explosion_depth: f32,
+    pub water_causes_explosion: bool,
 }
 
 /// `FlameExplosive` fields.
@@ -240,6 +241,7 @@ impl WeaponPrefab {
                 matches_velocity: b(v, "explosionMatchesVelocity", false),
                 matches_inverse_velocity: b(v, "explosionMatchesInverseVelocity", false),
                 underwater_explosion_depth: f(v, "underwaterExplosionDepth", 1.0),
+                water_causes_explosion: b(v, "waterCausesExplosion", false),
             },
         });
         Self {
