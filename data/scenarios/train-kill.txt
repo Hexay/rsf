@@ -1,0 +1,7 @@
+# TrainCar.SetTheRestFromFrontWheelData's two KillMessage invokes (vehicles60 measure): w1 spawns
+# where no track is within 15 m (killofftracktrains), w3 on w2's spot (SpaceIsClear false). Fresh
+# 1000/12345 world; compare det-invokereg.txt 'A' rows with ours' `invoke add` trace.
+1 ai.think false
+16 rsf.spawn w1 assets/content/vehicles/trains/workcart/workcart.entity.prefab -47 -36
+16 rsf.spawnat w2 assets/content/vehicles/trains/workcart/workcart.entity.prefab 89.5061493 -44.7099991 152.999924 90
+48 rsf.spawnat w3 assets/content/vehicles/trains/workcart/workcart.entity.prefab 89.5061493 -44.7099991 152.999924 90

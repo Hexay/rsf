@@ -55,9 +55,15 @@ pub fn do_build(
         }
     }
     let deploy_pos = target.world_position().unwrap_or(target.position);
+    let inside = {
+        let Some(cx) = Cx::new(world) else { return };
+        super::inside::test_is_building_inside_something(&cx, target.ray_origin, deploy_pos)
+    };
+    if inside {
+        return reject(world, player, errors::INSIDE_OBJECTS, "inside objects");
+    }
     let blocked = {
         let Some(cx) = Cx::new(world) else { return };
-        // TODO: AntiHack.TestIsBuildingInsideSomething — IsInsideMesh needs back-face raycasts.
         c.alternative_los.is_empty() && !super::los::has_line_of_sight(&cx, deploy_pos, target, c)
     };
     if !blocked && !crate::base::bag_rpc::can_build_bed(world, player, c.prefab_id) {

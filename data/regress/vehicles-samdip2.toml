@@ -1,0 +1,30 @@
+note = "sam-dip r3 (veh61): static SAM in a dip vs a fueled minicopter; scan-time sleep rows, fixed-grid phase"
+source = "out/botfarm/veh61/r3"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "443fce9a0be4898ae7e50c5a34a34b45b737e26a63662b1bcaf1fa9327628288"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "c530f9278e4cb757e8809fe8bda98ba4cba413cdc7f6beef5a8eac8f5b2f039d"
+"tap.jsonl" = "f96bd13c40c52abf578ecf2d8fbdb2581e0289a60a266bac93d3d548b8fbbf68"
+"vanilla.log" = "24d94699bd5183a86e923df9e657e160484e1e8ac244cce5bdbacb03097eea0f"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "e32db825be9c9038e70f233b5d2c1e08de05a512a5fa743c5f2981da4c8a8a5d"
+"window.end.sav" = "221641ca3b9853dee9538f4f9907ff06f924cf2d6a7333e26616b0a46553191b"
+"window.navmesh" = "8e8b5f80542ef4f8a32f7e5909db4ccdbc59ac348a4b66179c825f40b1c17746"
+"window.sav" = "bc36cc1d5e718b566100b17b5389f56cc4eaa2da160bec7e0b4878bc642a395f"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 33
+absent = []
+causes = ["rpc rpc_wantsdismount extra destroy rocket_sam @ minihelipassenger: -"]

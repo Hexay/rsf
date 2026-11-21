@@ -32,10 +32,23 @@ Scratch logs: out/deploy2/ (retry-los1, regress1-4).
 - social-relationships-s2: 11 vanilla-only rows at base-LOS doplaces. The ours-only row (report #167, key 166) is
   ours' extra placement at deployPos (-579.0, 3.048, 527.2). Base already flags it as an ours-only
   HasLineOfSight (key 598); vanilla has no call there.
-- **Real, +1 unequal:** at t≈11.47, deployPos (701.4, 3.78, -681.7), ours `IsInsideMesh` = true and vanilla = false.
-  Ours then makes an extra eye-check IsInsideMesh. The result (false) is the same. It sits next to drumkit.deployed
-  (701.1, 3.92, -680.7), so suspect the drumkit mesh collider or the IsInsideMesh port. Fix it, then accept the
-  two attribution entries.
+- +1 unequal (social): junkpile 25081 (unsaved prefab) was spawned by vanilla at 61.7 s (uid in the pinned
+  25004–25092 burst, first sent at 100 s), but the pin builder (tools/replay world.rs `fresh`) puts it at boot.
+  So ours' IsInsideMesh at 11.47 s hits its mesh 76. Oracle (`.backfaces`, out/deploy1/oracle-im) answers
+  Terrain only over the pile on window.sav. All three entries are accepted in fb7e27dc's trailers.
+- Uid-neighbour inference was tried and dropped: `at` is first-seen, an upper bound only, so it moved
+  831 pins in combat-bites-s4 the wrong way (probes≠ 3221→3291).
+
+## NEXT 0: fix-deploy15, an always-on tap spawn record
+- tap BaseNetworkable.Spawn postfix line (t, uid, prefab, load) in tap.jsonl; capdiff loader accepts it;
+  world.rs takes `at` from it. Measure the per-spawn cost on a busy vanilla boot.
+- Revisit: when social-relationships-s2 / combat-bites-s4 / vehicles-gunpairing are recaptured with it,
+  drop fb7e27dc's accepts (junkpile 25081 at boot).
+
+## Harness: open-not-busy door bench gap
+- 2 of 8 RoomOcclusionManager.OnPortalStateChanged vectors skip: a pre door open and not Busy (flags 8)
+  can't be built without its animation starting (ours ends at 8200). Needs a bench way to set a door's
+  settled-open state (animator asleep).
 
 
 ## Siege deploy chain (fix-deploy10)

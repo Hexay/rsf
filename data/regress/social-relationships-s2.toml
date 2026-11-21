@@ -26,7 +26,7 @@ console = false
 max_differ = 83
 max_unmapped = 16
 max_kicked = 0
-max_unequal_probes = 796
+max_unequal_probes = 798
 absent = [
     "ConsoleCommand extra destroy gearbox @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy slotmachinestorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -459,6 +459,7 @@ absent = [
     "rpc sv_requestfile extra update @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_i.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc trycreateteam extra rpc forcepositiontoparentoffset @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc useother missing destroy @ bandage.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -554,4 +555,5 @@ accepted = [
     "differ 257->259; user 5's join now has vanilla's groups (tap: g+1023 g-229, FL +0.131 vs vanilla +0.140; master g+795 g-1 FL +0.000); the moved rows are occlusion destroys to that conn (vanilla 46 in the window, ours 201 before / 214 now), a pre-existing occlusion gap [fix-gatherfarm28-pin] — let through: differ 259>257",
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: cause back: ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "teleportpos tick reject keys on x sign: same extra setjustattacked(other) of bleeding player 23918, vanilla capture forcepositionto at conn5 #87 too — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "probes≠ 797->798: junkpile 25081 pinned at boot, vanilla spawned it at 61.7 s (unsaved, wire first-seen 100 s, oracle: no pile at boot); ours' IsInsideMesh hits it at 11.47 s [fix-deploy12-pin] — let through: probes≠ 798>797",
 ]
