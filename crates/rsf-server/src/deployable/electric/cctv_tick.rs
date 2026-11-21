@@ -61,8 +61,11 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 fn ticking(world: &mut World) -> Vec<Entity> {
-    let Some(mut q) = world.try_query::<(Entity, &Camera)>() else { return Vec::new() };
-    q.iter(world).filter(|(_, c)| c.tick.is_some()).map(|(e, _)| e).collect()
+    // registering `Camera` here would renumber later components (try_query never registers)
+    if world.component_id::<Camera>().is_none() {
+        return Vec::new();
+    }
+    crate::entity::net_cached::with_query::<(Entity, &Camera), (), _>(world, |q, world| q.iter(world).filter(|(_, c)| c.tick.is_some()).map(|(e, _)| e).collect())
 }
 
 /// PostServerLoad's `UpdateRotation(10000)`: the transforms snap to the aim.
