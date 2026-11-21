@@ -23,7 +23,7 @@ console = false
 "window.sav" = "1015dd57ad2b46c2926999d6daa05d80d6af5bc7d2d47db88648eee158cb077c"
 
 [expect]
-max_differ = 86
+max_differ = 85
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2225
@@ -180,6 +180,7 @@ absent = [
     "rpc server_setmotd extra effect decal_bullet_flesh_entry_01 @ clan_manager: player hurt: #.# type # health # [player #]",
     "rpc server_setmotd missing effect decal_bullet_flesh_exit_01 @ clan_manager: RPC_WantsMount: IsVisible(#)",
     "rpc updateaccessoryonitem extra effect targetlost @ -: player hurt: #.# type # health # [player #]",
+    'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -235,7 +236,6 @@ causes = [
     "rpc broadcastsignalfromclient missing destroy player @ biofuel_generator.stirmount: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing effect decal_bullet_flesh_exit_01 @ instant_camera.entity: player hurt: #.# type # health # [player #]",
     "rpc changeitemskin missing rpc signalfromserverex @ spraycan.weapon: SprayCan.ChangeItemSkin: IsActiveItem",
-    'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
     "rpc issuepetcommandraycast missing effect decal_bullet_flesh_exit_01 @ player: player hurt: #.# type # health # [player #]",
     "rpc itemcmd extra destroy building_planner.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_arid_cactus/cactus-#.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

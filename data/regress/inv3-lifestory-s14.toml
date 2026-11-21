@@ -23,7 +23,7 @@ console = false
 "window.sav" = "734830997c6ba24cf9e760c3d811b3abbb7ae9b11994a67017529f7e049f771d"
 
 [expect]
-max_differ = 21
+max_differ = 22
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 556
@@ -83,6 +83,7 @@ causes = [
     "rpc doplace extra destroy bear @ building_planner.entity: RPC_WantsMount: not mounted in the recording [user #]",
     'rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace extra rpc signalfromserverex @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    'rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", ""))',
     'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc doplace missing effect beancan_grenade_explosion @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing effect bounce @ building_planner.entity: -",
@@ -97,4 +98,5 @@ accepted = [
     "capsule sweeps PhysX-exact (probes≠ down); mounted riders shift by ulps, moving player occlusion/visibility timing [fix-ballsweep] — let through: state≠ 146>139",
     "differ 20 -> 21 (base f9a217a1 20): conn ...8662 #90 doplace extra signalfromserverex(other). User 1's 91.44 switch is pinned a frame early by the drain rule (vanilla: enters 84.652, its update's leaves +6 ms, drain +11 ms); that puts ours' switch (92.1403) 1.3 ms before NPC 28869's periodic SignalFromServerEx (ours 92.1416; vanilla 84.649, 3 ms before the enters), so ours' conn gets it. That one lead off: 20 — let through: differ 21>20",
     "probes≠ 640>373: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …8662 #49 42.485s ConsoleCommand | missing: -  extra: destroy bear(other) [fix-gatherfarm34-pin] — let through: probes≠ 640>373",
+    "conn ...8662 #20 3.352s doplace missing gametip.showtoast_translated. Vanilla rejects at Planner.DoPlace's AntiHack.TestIsBuildingInsideSomething (toast error_insideobjects, no UpdatePlacement/CheckSocketMods probes); ours has that check unported (building/build.rs TODO) and reaches the socket mods, where the terrain Grouping now fails with its own empty phrase (#47, vanilla CheckSocketMods) so no toast. Base matched only by toasting the wrong text (error_notinterrain); differ 21->22, probes and state unchanged [fix-deploy10-pin] — let through: differ 22>21",
 ]

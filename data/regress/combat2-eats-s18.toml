@@ -22,7 +22,7 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 41
+max_differ = 39
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
@@ -263,6 +263,7 @@ absent = [
     "rpc clproject extra destroy bear @ pistol_revolver.entity: -",
     "rpc setshellfuselength extra destroy panther @ unknown: -",
     "ConsoleCommand extra destroy @ -: MoveItem: no container #",
+    'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
 ]
 causes = [
     "ConsoleCommand extra destroy ptz_cctv_deployed @ -: -",
@@ -279,7 +280,6 @@ causes = [
     "ConsoleCommand missing spawn pipetool.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ pipetool.entity: AntiHack ProjectileHack: Missing ID (#)",
-    'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     "rpc finishbuilding missing update @ boatbuildingstation.deployed: -",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
     "rpc itemcmd missing rpc rpc_playnpcattackimpactsound @ -: -",
