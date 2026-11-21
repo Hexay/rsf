@@ -173,7 +173,8 @@ impl ConnectionQueue {
     /// port: ConnectionQueue.CleanupExpiredReservedSlots
     #[crate::probe::hit]
     pub fn cleanup_expired_reserved_slots(&mut self, now: f32) {
-        self.reserved_slots.retain(|s| !(now > s.expiry));
+        // gotcha: `!(now > expiry)` keeps a NaN expiry, as vanilla's `now > expiry` removal does.
+        self.reserved_slots.retain(|s| now.partial_cmp(&s.expiry) != Some(std::cmp::Ordering::Greater));
     }
 
     /// port: ConnectionQueue.FindQueueSpot — the slot's index.

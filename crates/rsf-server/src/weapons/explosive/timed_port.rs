@@ -99,10 +99,11 @@ fn is_class(world: &World, e: Entity, class: &str) -> bool {
 #[crate::probe::hit]
 pub fn explosion_center(world: &World, e: Entity, m: Motion) -> PVec3 {
     let center = crate::entity::bounds::center_point(world, e);
-    if is_stuck(world, e, m, false) && parent(world, e).is_some_and(|p| is_class(world, p, "BaseVehicle") || is_class(world, p, "BallistaGun")) {
-        if let Some(obb) = crate::entity::bounds::world_bounds(world, e) {
-            return center - obb.forward * (obb.extents.z + 0.1);
-        }
+    if is_stuck(world, e, m, false)
+        && parent(world, e).is_some_and(|p| is_class(world, p, "BaseVehicle") || is_class(world, p, "BallistaGun"))
+        && let Some(obb) = crate::entity::bounds::world_bounds(world, e)
+    {
+        return center - obb.forward * (obb.extents.z + 0.1);
     }
     center
 }
