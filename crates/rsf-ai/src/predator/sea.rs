@@ -15,7 +15,7 @@ pub struct SeaHandles {
 }
 
 fn no_players() -> Leaf {
-    Leaf::NoPlayerConnectionsInRange { no_players: false, checked_at: None }
+    Leaf::NoPlayerConnectionsInRange(crate::animal::critter_fsm::NoPlayerConnections::new(10.0))
 }
 
 /// port: Rust.Ai.Gen2.JellyfishFSM.InitShared
