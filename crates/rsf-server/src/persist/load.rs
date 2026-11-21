@@ -33,6 +33,9 @@ pub fn on_spawned(world: &mut World, e: Entity, disk: &ProtoEntity, info: &crate
     if info.is("SearchLight") {
         crate::deployable::electric::search_light_aim::load(world, e, disk);
     }
+    if disk.rc_entity.is_some() {
+        crate::entity::msg_pool::note_loaded_rc(world);
+    }
 }
 
 /// The item containers a record carries (storage, a player's inventory, a corpse's).

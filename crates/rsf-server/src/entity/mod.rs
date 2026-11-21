@@ -45,6 +45,7 @@ pub mod loading;
 pub mod map_entities;
 pub mod map_post;
 pub mod map_spawn;
+pub mod msg_pool;
 pub mod net_cache;
 pub mod net_cached;
 pub mod network;

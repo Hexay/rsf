@@ -13,8 +13,9 @@ docs/server/NPCS.md § Fresh boot (boot pins). Finished passes: `git log -p -- r
 - Each fix branch starts from origin/master, never stacked on the previous fix branch (old notes say
   "stacked on fix-eventsN": ignore that). Bigger branches, landed in batched merge waves.
 - Progress: `porttags progress --merges`.
-- fix-events11 (turret RC = vanilla's RCEntity pool, `entity/msg_pool.rs`) is pushed, not on master yet.
-  Don't redo it; start from origin/master and take its follow-ups (queue 1).
+- fix-events11 (turret RC = vanilla's RCEntity pool, `entity/msg_pool.rs`) is on master. Every save load
+  fills the pool, one message per record holding an rcEntity (SaveRestore.Load Pool.Get + dispose,
+  SaveRestore.cs:306); a live_save-only rule failed the statediff roundtrip test. Follow-ups: queue 1.
 
 ## Tools
 
@@ -47,7 +48,7 @@ docs/server/NPCS.md § Fresh boot (boot pins). Finished passes: `git log -p -- r
 
 ## Live queue
 
-1. Turret RC follow-ups (after fix-events11 lands):
+1. Turret RC follow-ups:
    - RCEntity pool for CCTV_RC / OrientableLight saves (`entity/msg_pool.rs::pooled_rc_entity`): they
      still write password "" always and CCTV a null identifier on disk; vanilla's pooled message resets
      both to "". Their network saves feed the pool too.

@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
-use rsf_proto::generated::protobuf::{AutoTurret as ProtoTurret, Entity as ProtoEntity, RCEntity};
+use rsf_proto::generated::protobuf::{AutoTurret as ProtoTurret, Entity as ProtoEntity};
 use rsf_proto::generated::unityengine::Vector3;
 
 use super::{IoState, with_io};
@@ -103,15 +103,16 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
     if let Some(b) = crate::autoturret::brain(world, e) {
         msg.autoturret.get_or_insert_with(fresh).aim_dir = Vector3 { x: b.aim_dir.x, y: b.aim_dir.y, z: b.aim_dir.z };
     }
-    // rcEntity on disk: a loaded record's passes through; no RC identifier is ported (`rcIdentifier` "")
-    if info.for_disk && msg.rc_entity.is_none() && crate::deployable::ctx::is(world, e, "AutoTurret") {
-        msg.rc_entity = Some(Box::new(RCEntity { identifier: Some(String::new()), password: Some(String::new()), ..Default::default() }));
+    // rcEntity on disk, a pooled message; the identifier is the loaded record's (no RC rename is ported)
+    if info.for_disk && crate::deployable::ctx::is(world, e, "AutoTurret") {
+        let identifier = msg.rc_entity.as_ref().and_then(|r| r.identifier.clone()).unwrap_or_default();
+        msg.rc_entity = Some(Box::new(crate::entity::msg_pool::pooled_rc_entity(world, Some(identifier))));
     }
     let Some(a) = world.get::<TurretAuth>(e) else { return };
     let t = msg.autoturret.get_or_insert_with(fresh);
     let uid = crate::base::viewer_userid(world, info.for_connection);
     t.users = if info.for_disk || a.0.contains(&uid) {
-        crate::privilege::save::pooled_name_ids(world, a.0.iter().copied())
+        crate::entity::msg_pool::pooled_name_ids(world, a.0.iter().copied())
     } else {
         Vec::new()
     };
