@@ -3,6 +3,7 @@
 //! host's: it hands over the entity facts [`Facts`] and the memory entries [`Seen`].
 
 use crate::math::{self, V3};
+use crate::sense::lock::{LockHandle, LockState};
 
 /// `NPCStance`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -104,6 +105,8 @@ pub struct Senses {
     pub switch_cooldown: f32,
     /// `ai.ignoreplayers`.
     pub ignore_players: bool,
+    /// `lockState`.
+    pub locks: LockState,
 }
 
 impl Default for Senses {
@@ -118,20 +121,44 @@ impl Default for Senses {
             targeting_cooldown: 5.0,
             switch_cooldown: 5.0,
             ignore_players: false,
+            locks: LockState::default(),
         }
     }
 }
 
 impl Senses {
+    /// port: Rust.Ai.Gen2.SenseComponent.HurtUsRecently
     pub fn hurt_us_recently(&self, id: u64, now: f64) -> bool {
         self.recent_attackers.iter().find(|a| a.0 == id).is_some_and(|a| now - a.1 < f64::from(self.forget_after))
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent.InSameTeam
+    /// `other.team` = its `SenseComponent`'s team (None: no component); teams compare by name.
+    pub fn in_same_team(&self, other: &Facts) -> bool {
+        self.team.as_ref().is_some_and(|t| other.team.as_deref() == Some(t.name.as_str()))
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent.ForgetOldAttackers
+    /// `valid(id)` = the attacker `IsValid`.
+    pub fn forget_old_attackers(&mut self, valid: impl Fn(u64) -> bool, now: f64) {
+        let forget = f64::from(self.forget_after);
+        self.recent_attackers.retain(|&(id, t)| valid(id) && now - t < forget);
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent.LockCurrentTarget
+    pub fn lock_current_target(&mut self) -> LockHandle {
+        self.locks.add_lock()
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent.UnlockTarget
+    pub fn unlock_target(&mut self, handle: &mut Option<LockHandle>) -> bool {
+        self.locks.remove_lock(handle)
     }
 
     /// port: Rust.Ai.Gen2.SenseComponent.NoteAttacker
     /// (`BaseNPC2.Hurt`, before the damage); `me` = our net id.
     pub fn note_attacker(&mut self, a: &Facts, me: u64, now: f64) {
-        let same_team = self.team.as_ref().is_some_and(|t| a.team.as_deref() == Some(t.name.as_str()));
-        if a.id == me || same_team {
+        if a.id == me || self.in_same_team(a) {
             return;
         }
         match self.recent_attackers.iter_mut().find(|x| x.0 == a.id) {
@@ -160,8 +187,7 @@ impl Senses {
         !(e.player && self.ignore_players) && !e.plugin_refused
     }
 
-    /// port: Rust.Ai.Gen2.SenseComponent.ClearTarget
-    /// (`forget`: the memory entry is the host's.)
+    /// `ClearTarget` without the validity check or `forget` (full port: `Sight::clear_target`).
     pub fn clear_target(&mut self) {
         if self.target.is_some() {
             self.last_target_time = None;
@@ -169,8 +195,7 @@ impl Senses {
         }
     }
 
-    /// port: Rust.Ai.Gen2.SenseComponent.FindTarget
-    /// `facts` = the current target's.
+    /// `FindTarget` over the facts alone (full port: `Sight::find_target`); `facts` = the target's.
     pub fn find_target(&mut self, facts: Option<&Facts>, now: f64) -> Option<u64> {
         if !self.can_target(facts, now) {
             self.clear_target();
@@ -184,17 +209,21 @@ impl Senses {
         has_player_in_vicinity || (self.target.is_some() && target_is_non_npc_player)
     }
 
-    fn changed_recently(&self, now: f64) -> bool {
+    /// port: Rust.Ai.Gen2.SenseComponent.ChangedTargetRecently
+    pub fn changed_recently(&self, now: f64) -> bool {
         self.target.is_some() && self.last_target_time.is_some_and(|t| now - t < f64::from(self.targeting_cooldown))
     }
 
+    /// port: Rust.Ai.Gen2.SenseComponent.SwitchedTargetToFocusAggressorRecently
     pub fn switched_recently(&self, now: f64) -> bool {
         self.target.is_some() && self.last_switch_to_aggressor.is_some_and(|t| now - t < f64::from(self.switch_cooldown))
     }
 
     /// port: Rust.Ai.Gen2.SenseComponent.TrySetTarget
-    /// (never locked: animals take no target locks.)
     pub fn try_set_target(&mut self, new: Option<&Facts>, bypass_cooldown: bool, now: f64) -> bool {
+        if self.locks.is_locked() {
+            return false;
+        }
         let Some(n) = new else {
             self.clear_target();
             return true;

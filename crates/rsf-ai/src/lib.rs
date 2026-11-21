@@ -24,6 +24,7 @@ pub mod prefab;
 pub mod resettable;
 pub mod rng;
 pub mod scientist;
+pub mod sense;
 pub mod senses;
 pub mod spatial;
 pub mod timer;
