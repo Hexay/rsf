@@ -58,12 +58,27 @@ fix-exact-small (2026-11-21; playbook docs/server/EXACT-PASS.md). Lists: out/exa
     `interferenceList` neighbours vanilla had live. Fix: the probe records the interferers as graph nodes
     (graph over `nearbyTurrets` / interference list) and the bench spawns them, then drop the 4 lines. `BaseEntity.IsOnFire`,
     `HeldEntity.ServerUse`, `AutoTurret.Reload` (server weapon.rs) stay unreached.
-  - doors (~22): navgate/colliders/bounds/lifecycle ports unwired (server door_colliders.rs, navgate inline);
-    `Door/AnimatedBuildingBlock.PostServerLoad` sit on door_model::server_init as secondary tags: split + a
-    doors-load disk scenario (as ovens-load). TODO(exact) Matrix4x4/Vector3 widths (rsf-unity gaps).
-  - racks (12): HeldEntity Hand/Holster/Shield ports unwired (entity/holster.rs inlines them, no shields);
-    WeaponRack/HitchTrough ServerInit/spawn ports unwired; `HitchTrough.Save` marked, no entry has a trough:
-    racks-saves.txt capture + a vector runner case.
+  - doors (~21): fix-wire-doors (7d680841d, cfe9918ae) wired PutAnimatorToSleep (door_model::tick, AnimatorEnv
+    on door_env::WorldEnv; hit by clocks2-warp-s13), gates.rs' BoundsEx.Transform onto doors::bounds
+    (Matrix4x4 sums now double, as rsf_nav tile.rs), cover hits on RefreshNavAperture/Unregister. DoorLifeEnv is
+    split into AnimatorEnv + GatesEnv + rest. Open:
+    - Nav-gate measure (IsNavGate, InitializeNavGate, Snap/CaptureLeafRestSlabs, TryGet*Bounds/Union,
+      MeasureLeafRestSlabs): host-only. Ours has no animator; gate geometry is truth doornav.json.
+    - BoundsEx.Transform / RefreshNavAperture: wired, but no regress entry runs a navbuild tile build
+      (CollectGateDoorsReaching unhit). Needs an ai entry with tile builds, or server vectors.
+    - Door.DoServerDestroy → RustNavDoorGates.Unregister: behaviour push. Ours never unregisters a destroyed door
+      (doorflags.rs keeps the entry). Needs an entry that kills a gate door. GatesEnv over DoorGates is the Env
+      to write; the boat branch in on_door_toggled inlines Unregister.
+    - `Door/AnimatedBuildingBlock.PostServerLoad`: secondary tags on door_model::server_init. Split them, then
+      add a doors-load disk scenario + server probe (as ovens-load).
+  - racks (10): Hand/Holster wired (entity/holster_env.rs HeldWorld; hit by dropmove-holster-s3, msgs-holster-s36).
+    UpdateShieldState left unwired on purpose: no regress entry wears a shield, so a set_held call would record
+    the tag with its shield branch never run. HeldWorld already implements backpack/wants_shield_on_back
+    (truth PrefabInfo.can_be_used_with_shield, ItemDefinition.shield). Wiring needs a shield scenario first:
+    a player with a shield (ItemModShield item) in wear slot 7 and a canBeUsedWithShield weapon, equip/holster,
+    `client.shieldonback` both ways, plus a server probe on HeldEntity.UpdateShieldState. Also port
+    UpdateHeldItemVisibility's `IsShield && IsDeployed` hand rule then. WeaponRack/HitchTrough ServerInit/spawn
+    ports unwired; `HitchTrough.Save` marked, no entry has a trough: racks-saves.txt capture + a vector runner case.
   - traps: `BuildingBlock.set_wallpaperID/2`: ours has no wallpaper (block Load drops the ids).
 
 ## Tools
