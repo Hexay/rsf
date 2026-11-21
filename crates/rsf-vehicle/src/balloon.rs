@@ -1,11 +1,51 @@
-//! `HotAirBalloon`'s engine switch (its fixed step is `boat::balloon_fixed_update`).
+//! `HotAirBalloon`'s engine switch and inflation (its fixed step is `boat::balloon_fixed_update`).
 
 use crate::Vehicle;
 use crate::env::{Env, traced};
-use crate::flags::ON;
+use crate::flags::{ON, RESERVED1};
 
 /// The `ScheduleOff` invoke's method name.
 pub const SCHEDULE_OFF: &str = "HotAirBalloon.ScheduleOff";
+
+const RESERVED2: i32 = 0x100;
+
+/// `inflationLevel` and `sinceLastBlast`'s zero time ([`Env::time`]), both saved.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Balloon {
+    pub inflation: f32,
+    pub last_blast: f32,
+}
+
+impl Balloon {
+    /// `IsFullyInflated`
+    pub fn fully_inflated(&self) -> bool {
+        self.inflation >= 1.0
+    }
+}
+
+/// HotAirBalloon.FixedUpdate's inflation, `on` = `IsOn()` after the scope's engine stop: up by
+/// `fixedDeltaTime / 10` while on, down while grounded, off and unblasted for 30 s (or
+/// waterlogged; `grounded` None: not known, kept); a change wants `Reserved1` (> 0.3) and
+/// `Reserved2` (full) and a network update (the scope's, else `SendNetworkUpdate`: true). Then on
+/// and full: `sinceLastBlast = 0`.
+pub fn inflate(env: &mut dyn Env, v: &mut Vehicle, on: bool, grounded: Option<bool>, want: &mut Vec<(i32, bool)>) -> bool {
+    let (dt, now) = (env.fixed_dt(), env.time());
+    let b = &mut v.balloon;
+    let before = b.inflation;
+    if on && !b.fully_inflated() {
+        b.inflation = (b.inflation + dt / 10.0).clamp(0.0, 1.0);
+    } else if grounded == Some(true) && b.inflation > 0.0 && !on && (now - b.last_blast > 30.0 || env.water_test(v.id)) {
+        b.inflation = (b.inflation - dt / 10.0).clamp(0.0, 1.0);
+    }
+    let changed = before != b.inflation;
+    if changed {
+        want.extend([(RESERVED1, b.inflation > 0.3), (RESERVED2, b.inflation >= 1.0)]);
+    }
+    if on && b.fully_inflated() {
+        b.last_blast = now;
+    }
+    changed
+}
 
 /// port: HotAirBalloon.EngineSwitch — `On` = the RPC's bit; on, `ScheduleOff` in 60 s, else that
 /// invoke cancelled. `OnlyOwnerAccessible` (a vendor's safe area) is not ported: anyone may.
