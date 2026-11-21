@@ -13,6 +13,7 @@ fn set<T: PartialEq>(field: &mut T, value: T, weaver: u8) -> Option<u8> {
 
 /// port: WaterTreatmentWaterTank.__GetWeaverID
 pub fn tank_weaver_id(name: &str) -> u8 {
+    crate::trace::mark("WaterTreatmentWaterTank.__GetWeaverID");
     if name == "Pressure" { 0 } else { u8::MAX }
 }
 
@@ -28,11 +29,13 @@ pub fn liquid_weaver_id(name: &str) -> u8 {
 
 /// port: ItemBasedFlowRestrictor.set_PassthroughItemId
 pub fn set_passthrough_item_id(field: &mut i32, value: i32) -> Option<u8> {
+    crate::trace::mark("ItemBasedFlowRestrictor.set_PassthroughItemId");
     set(field, value, restrictor_weaver_id("PassthroughItemId"))
 }
 
 /// port: LiquidContainer.set_WaterLevel
 pub fn set_water_level(field: &mut u8, value: u8) -> Option<u8> {
+    crate::trace::mark("LiquidContainer.set_WaterLevel");
     set(field, value, liquid_weaver_id("WaterLevel"))
 }
 

@@ -10,6 +10,7 @@ use crate::trace::traced;
 
 /// port: WaterTreatmentFlowRateBroadcast.SetWaterTank
 pub fn set_water_tank(io: &mut Io, tank: u64) {
+    crate::trace::mark("WaterTreatmentFlowRateBroadcast.SetWaterTank");
     if !io.world.treatment_tanks.contains(&tank) {
         io.world.treatment_tanks.push(tank);
     }
@@ -72,6 +73,7 @@ pub fn get_num_broadcasters(io: &mut Io) -> String {
 
 /// port: WaterTreatmentWaterCatcher.ServerInit — after WaterCatcher's.
 pub fn server_init(io: &mut Io) {
+    crate::trace::mark("WaterTreatmentWaterCatcher.ServerInit");
     io.world.treatment_receivers += 1;
 }
 
@@ -82,6 +84,7 @@ pub fn do_server_destroy(io: &mut Io) {
 
 /// port: WaterTreatmentWaterCatcher.ToggleProducing — `Reserved3` = the plant flows.
 pub fn toggle_producing(io: &mut Io, id: u64) {
+    crate::trace::mark("WaterTreatmentWaterCatcher.ToggleProducing");
     let on = io.world.treatment_flow_rate > 0.0;
     io.flags_scope(id, Some(Send::Flags), |io| io.m(id).set(RESERVED3, on));
 }
@@ -111,6 +114,7 @@ pub fn collect_water(io: &mut Io, env: &mut dyn Env, id: u64) {
 
 /// port: WaterTreatmentWaterCatcher.RemoveResource
 fn remove_resource(io: &mut Io, id: u64, amount: f32) {
+    crate::trace::mark("WaterTreatmentWaterCatcher.RemoveResource");
     if !has_resource(io, id) {
         return;
     }

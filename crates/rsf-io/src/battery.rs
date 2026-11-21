@@ -189,11 +189,13 @@ pub fn check_discharge(io: &mut Io, id: u64) {
 
 /// port: ElectricBattery.SetDischarging
 fn set_discharging(io: &mut Io, id: u64, wants_on: bool) {
+    crate::trace::mark("ElectricBattery.SetDischarging");
     set_passthrough_on(io, id, wants_on);
 }
 
 /// port: ElectricBattery.DischargeWorkQueue.RunJob
 pub fn discharge_run_job(io: &mut Io, id: u64) {
+    crate::trace::mark("ElectricBattery.DischargeWorkQueue.RunJob");
     if io.clock.time - b(io, id).last_discharge_check >= 1.0 {
         bm(io, id).last_discharge_check = io.clock.time;
         check_discharge(io, id);

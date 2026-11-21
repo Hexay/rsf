@@ -132,6 +132,7 @@ pub fn progress_reset_io_state(io: &mut Io, id: u64) {
 
 /// port: SlidingProgressDoor.Spawn — the 10 Hz ServerUpdate.
 pub fn sliding_spawn(io: &mut Io, id: u64) {
+    crate::trace::mark("SlidingProgressDoor.Spawn");
     io.invoke_repeating(id, SERVER_UPDATE, 0.0, 0.1);
 }
 

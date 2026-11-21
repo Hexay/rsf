@@ -18,17 +18,20 @@ pub struct Slot {
 impl Slot {
     /// port: IOEntity.IOSlot.Clear — line points/anchors are the host's (`io::save` drops them).
     pub fn clear(&mut self) {
+        crate::trace::mark("IOEntity.IOSlot.Clear");
         self.clear_ref();
         self.connected_to_slot = 0;
     }
 
     /// port: IOEntity.IORef.Set
     pub fn set(&mut self, id: u64) {
+        crate::trace::mark("IOEntity.IORef.Set");
         self.connected = Some(id);
     }
 
     /// port: IOEntity.IORef.Clear
     pub fn clear_ref(&mut self) {
+        crate::trace::mark("IOEntity.IORef.Clear");
         self.connected = None;
     }
 }
@@ -84,6 +87,7 @@ impl Node {
 
     /// port: IOEntity.GetQueueType
     pub fn queue_type(&self) -> QueueType {
+        crate::trace::mark("IOEntity.GetQueueType");
         match self.io_type {
             IoType::Electric if self.source_item => QueueType::ElectricLowPriority,
             IoType::Electric => QueueType::ElectricHighPriority,

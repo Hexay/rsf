@@ -6,6 +6,7 @@ use crate::graph::Io;
 
 /// port: PaddlingPool.Save — `WaterPool.fillAmount`.
 pub fn pool_save(io: &Io, id: u64) -> f32 {
+    crate::trace::mark("PaddlingPool.Save");
     crate::pool::fill_level(io, id)
 }
 

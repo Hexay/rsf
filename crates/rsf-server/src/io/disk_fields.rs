@@ -15,30 +15,39 @@ pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
     crate::deployable::electric::alarm::load(world, e, disk);
 }
 
-/// port: OilSwitchBroadcast.Load — the node's multiplier (rsf-io's broadcast sums it).
-/// port: WheelSwitch.Load — SlidingProgressDoor.Load reads nothing back.
-/// port: Sprinkler.Load
-#[crate::probe::hit]
+/// The disk-only class fields a restored node loads (SlidingProgressDoor.Load reads nothing back).
 pub fn load_kind(world: &World, e: Entity, kind: &mut Kind) {
     let Some(r) = world.get::<SavedRecord>(e).map(|r| &r.0) else { return };
     match kind {
-        Kind::OilSwitch { multiplier } => {
-            if let Some(o) = r.oilswitch_broadcast.as_ref() {
-                *multiplier = o.oil_output_multiplier;
-            }
-        }
-        Kind::WheelSwitch(w) => {
-            if let Some(s) = r.sphere_entity.as_ref() {
-                w.rotate_progress = s.radius;
-            }
-        }
+        Kind::OilSwitch { multiplier } => oil_switch_load(r, multiplier),
+        Kind::WheelSwitch(w) => wheel_switch_load(r, w),
         Kind::Tank(x) => x.pressure = super::tank::saved_pressure(world, e),
-        Kind::Sprinkler(s) => {
-            if let Some(t) = r.sprinkler.as_ref().map(|s| s.current_fuel_type) {
-                s.fuel_type = world.resource::<crate::truth::ItemDefinitions>().get(t).map(|d| d.shortname.clone());
-            }
-        }
+        Kind::Sprinkler(s) => sprinkler_load(world, r, s),
         _ => {}
+    }
+}
+
+/// port: OilSwitchBroadcast.Load — the node's multiplier (rsf-io's broadcast sums it).
+#[crate::probe::hit]
+fn oil_switch_load(r: &ProtoEntity, multiplier: &mut f32) {
+    if let Some(o) = r.oilswitch_broadcast.as_ref() {
+        *multiplier = o.oil_output_multiplier;
+    }
+}
+
+/// port: WheelSwitch.Load
+#[crate::probe::hit]
+fn wheel_switch_load(r: &ProtoEntity, w: &mut rsf_io::kinetic::WheelSwitch) {
+    if let Some(s) = r.sphere_entity.as_ref() {
+        w.rotate_progress = s.radius;
+    }
+}
+
+/// port: Sprinkler.Load
+#[crate::probe::hit]
+fn sprinkler_load(world: &World, r: &ProtoEntity, s: &mut rsf_io::sprinkler::Sprinkler) {
+    if let Some(t) = r.sprinkler.as_ref().map(|s| s.current_fuel_type) {
+        s.fuel_type = world.resource::<crate::truth::ItemDefinitions>().get(t).map(|d| d.shortname.clone());
     }
 }
 

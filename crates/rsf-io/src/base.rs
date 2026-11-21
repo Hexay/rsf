@@ -35,6 +35,7 @@ pub fn mark_dirty(io: &mut Io, id: u64) {
 
 /// port: IOEntity.TouchIOState (server side; no class overrides it)
 pub fn touch_io_state(io: &mut Io, id: u64) {
+    crate::trace::mark("IOEntity.TouchIOState");
     touch_internal(io, id);
 }
 
@@ -179,6 +180,7 @@ pub fn send_changed_to_root(io: &mut Io, id: u64, force: bool) {
 
 /// port: IOEntity.SendChangedToRootRecursive
 fn send_changed_to_root_recursive(io: &mut Io, id: u64, force: bool, existing: &mut Vec<u64>) {
+    crate::trace::mark("IOEntity.SendChangedToRootRecursive");
     let root = io.n(id).kind.is_root();
     if existing.contains(&id) {
         return;

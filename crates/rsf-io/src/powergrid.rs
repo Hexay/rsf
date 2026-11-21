@@ -47,6 +47,7 @@ pub fn stage_for_fuse_count(required: &[i32], fuses: i32) -> i32 {
 
 /// port: PowergridManager.Server_GetPowerPlantInsertedFuses
 pub fn inserted_fuses(inserted: usize, c: &GridConvars) -> i32 {
+    crate::trace::mark("PowergridManager.Server_GetPowerPlantInsertedFuses");
     (inserted as i32 + c.simulate_fuses).max(0)
 }
 

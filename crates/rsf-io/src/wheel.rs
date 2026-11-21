@@ -104,12 +104,14 @@ pub fn get_water_info(io: &mut Io, env: &mut dyn Env, id: u64) {
 
 /// port: ElectricWaterWheel.ServerInit (after the host's `GetWaterInfo`) — speed 1, queued.
 pub fn server_init(io: &mut Io, id: u64) {
+    crate::trace::mark("ElectricWaterWheel.ServerInit");
     wm(io, id).server_water_speed = 1.0;
     io.work.get(Which::Wheel).add(id);
 }
 
 /// port: ElectricWaterWheel.WaterWheelUpdateWorkQueue.RunJob
 pub fn run_job(io: &mut Io, env: &mut dyn Env, id: u64) {
+    crate::trace::mark("ElectricWaterWheel.WaterWheelUpdateWorkQueue.RunJob");
     power_update(io, env, id);
     if w(io, id).is_in_water {
         water_update(io, env, id);
@@ -119,6 +121,7 @@ pub fn run_job(io: &mut Io, env: &mut dyn Env, id: u64) {
 /// port: ElectricWaterWheel.get_waterWheelMountable — `wwm`, resolved from the ref while unset
 /// (or gone); `(AnyMounted(), HasFlag(Reserved11))` of it.
 fn water_wheel_mountable(io: &mut Io, env: &mut dyn Env, id: u64) -> Option<(bool, bool)> {
+    crate::trace::mark("ElectricWaterWheel.get_waterWheelMountable");
     let p = w(io, id);
     if let Some(s) = p.wwm.and_then(|m| env.wheel_mountable(m)) {
         return Some(s);

@@ -45,6 +45,7 @@ pub fn tesla(io: &mut Io, id: u64) -> Option<&mut Tesla> {
 
 /// port: TeslaCoil.ConsumptionAmount
 pub fn consumption(x: &Tesla) -> i32 {
+    crate::trace::mark("TeslaCoil.ConsumptionAmount");
     (x.max_damage_output / x.power_to_damage_ratio).ceil() as i32
 }
 

@@ -61,6 +61,7 @@ fn rs(io: &mut Io, id: u64) -> &mut RandSwitch {
 
 /// port: IOEntity.OutputsConnectedTo — `ConsiderConnectedTo` is false outside liquids.
 pub fn outputs_connected_to(io: &Io, id: u64, target: u64, depth: i32, slot: i32) -> bool {
+    crate::trace::mark("IOEntity.OutputsConnectedTo");
     if depth <= 0 {
         return false;
     }
@@ -112,6 +113,7 @@ pub fn ff_update_state(io: &mut Io, id: u64) {
 
 /// port: ElectricalDFlipFlop.DetectShortCircuit — two outputs loop back to the cell.
 fn detect_short_circuit(io: &mut Io, id: u64) -> bool {
+    crate::trace::mark("ElectricalDFlipFlop.DetectShortCircuit");
     let depth = io.conv.backtracking;
     (0..io.n(id).outputs.len()).filter(|&i| outputs_connected_to(io, id, id, depth, i as i32)).take(2).count() >= 2
 }
@@ -142,6 +144,7 @@ pub fn ff_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
 
 /// port: ElectricalDFlipFlop.AllowDrainFrom
 fn ff_allow_drain_from(io: &mut Io, id: u64, slot: i32) -> bool {
+    crate::trace::mark("ElectricalDFlipFlop.AllowDrainFrom");
     if slot == -1 || base::is_flickering(io, id) {
         return true;
     }

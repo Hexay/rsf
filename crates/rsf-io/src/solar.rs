@@ -51,6 +51,7 @@ fn sm(io: &mut Io, id: u64) -> &mut Solar {
 
 /// port: SolarPanel.ServerInit — `lastSunUpdate = -4` (first update within a second), queued.
 pub fn server_init(io: &mut Io, id: u64) {
+    crate::trace::mark("SolarPanel.ServerInit");
     let t = io.clock.time;
     sm(io, id).last_sun_update = t - -4.0;
     io.work.get(Which::Solar).add(id);
@@ -58,6 +59,7 @@ pub fn server_init(io: &mut Io, id: u64) {
 
 /// port: SolarPanel.SunUpdateWorkQueue.RunJob — every 5–7 s (the next one jittered back up to 2 s).
 pub fn run_job(io: &mut Io, env: &mut dyn Env, id: u64) {
+    crate::trace::mark("SolarPanel.SunUpdateWorkQueue.RunJob");
     let t = io.clock.time;
     if t - s(io, id).last_sun_update < 5.0 {
         return;

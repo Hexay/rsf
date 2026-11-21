@@ -38,6 +38,7 @@ fn w(io: &Io, id: u64) -> &Windmill {
 /// port: ElectricWindmill.ServerInit — `InvokeRandomized(WindUpdate, 1, 20, 2)`; `cachedHeight`
 /// (a ground trace) comes from the host.
 pub fn server_init(io: &mut Io, id: u64, cached_height: f32) {
+    crate::trace::mark("ElectricWindmill.ServerInit");
     if let Kind::Windmill(w) = &mut io.m(id).kind {
         w.cached_height = cached_height;
     }
