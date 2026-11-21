@@ -19,6 +19,7 @@ pub mod lockstep;
 pub mod map_marker_port;
 pub mod convars_port;
 pub mod misc_port;
+pub mod seasonal_port;
 pub mod schedule;
 pub mod vendor;
 pub mod smoke_grenade;

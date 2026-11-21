@@ -17,7 +17,6 @@ pub fn set_landing_target(h: &mut Ch47, target: PVec3) {
 /// when it would.
 #[crate::probe::hit]
 pub fn attempt_mount(world: &World, player: Entity, _do_mount_checks: bool) -> bool {
-    let allowed = crate::entity::hierarchy_port::is_npc(world, player) || crate::entity::player_flags::is_admin(world, player);
     // TODO(exact): call BaseVehicle.AttemptMount (rsf_vehicle::mount_points::attempt_mount) through a SeatEnv
-    allowed
+    crate::entity::hierarchy_port::is_npc(world, player) || crate::entity::player_flags::is_admin(world, player)
 }

@@ -39,7 +39,7 @@ pub fn players_within_distance(world: &mut World, cfg: &Cfg, include_sleepers: b
 /// port: PuzzleReset.GetAIZone — `zone` is the cached zone (an index into the AI zones).
 #[crate::probe::hit]
 pub fn get_ai_zone(world: &World, zone: &mut Option<usize>, position: Vec3) -> Option<usize> {
-    let Some(ai) = world.get_resource::<crate::npc::brain::NpcAi>() else { return None };
+    let ai = world.get_resource::<crate::npc::brain::NpcAi>()?;
     let zones = &ai.data.zones;
     let p = v3a(position);
     match *zone {

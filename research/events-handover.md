@@ -17,6 +17,36 @@ docs/server/NPCS.md § Fresh boot (boot pins). Finished passes: `git log -p -- r
   fills the pool, one message per record holding an rcEntity (SaveRestore.Load Pool.Get + dispose,
   SaveRestore.cs:306); a live_save-only rule failed the statediff roundtrip test. Follow-ups: queue 1.
 
+## Breadth (round 2, fix-port-events)
+
+- CH47AIBrain states: one tag per GetWeight / CanInterrupt in `events/ch47/weights.rs`, wired;
+  airfield-call branches (Active/IsRespondingToAirfieldCall, `Ch47Data::airfield`, never active)
+  in DropCrate weight/CanDrop/StateEnter/StateThink. `CH47DropZone.Used` is a TODO(exact).
+- Unwired `*_port.rs` (pub fn + `#[crate::probe::hit]`, Vector-Skip trailers): bradley/wheels_port,
+  cargo/{harbor_proximity_port, sub_entities_port}, ch47/controller_port, heli/{init_port,
+  sync_vars_port}, events/{map_marker_port, convars_port, misc_port, seasonal_port}, spawn/{checks_port, nav_ready_port},
+  spawn_group/{group_port, puzzle_port}. Visibility only: `bradley::spawner::{spawned, do_respawn}`,
+  `npc::brain::{zone_for_point, zone_index_sleeping}`, `spawn_group::retire`.
+- Tags fixed on existing code: `SpawnDistribution.Sample(Vector3&,…)` hint, `ByteQuadtree.get_Root`.
+- Left inline (exact pass: tag or call the port): HackableLockedCrate.Init/Load
+  (`loot/hackable.rs::server_init`), SpawnGroup.GetSpawnDelta/Variance (`spawn_group/{tick,
+  anchored,npc}.rs`, player scale 1), JunkpileNPCSpawner.Spawn (`spawn_group/spawn.rs:63`),
+  BradleyAPC wheel writers (pinned; `drive::do_physics_move` keeps the decisions),
+  NPCSpawner.SpawnInitial (`spawn_group/spawn.rs:24` SpawnGroup.SpawnInitial + `deep_sea_nav.rs`).
+- Not ported (engine/data missing): NPCSpawner.PostSpawnProcess (HumanNPC loadout,
+  navigator path, virtual zones), EnvironmentManager.Check (no EnvironmentVolumes in ours), DensitySpawnPopulation.AnyBlockingNpcInRadius
+  (BaseNPC2 brains query), ConvarControlled{SpawnPointPopulation.GetSpawnPosOverride/Initialize,
+  SpawnPopulationRail.GetSpawnPosOverride/SubFill} (BaseSpawnPoint registry, TrainTrackSpline sidings),
+  RustNavmesh.SamplePosition (rsf-nav, airt's line), TerrainRenderer.get_HasTerrain (renderer
+  backend unknown server-side), PuzzleReset.TryDDrawAIZone (debug draw), PoolableEx; core owner-`-`
+  callees (BaseMountable.GetMounted, GameObjectEx, GameManifest, PrefabAttribute, RoomOcclusion*,
+  Spawnable.*, BaseEntity.Load/FindBone; for XMasRefill/SantaSleigh/HalloweenDungeon also
+  MonumentInfo.IsPowerPlant, Powergrid*, TerrainIgnoreGrid/TerrainCollision, OnParentSpawningEx):
+  fix-port-world's.
+- `TODO(exact)` added: 34 (`git log -p --grep=breadth -- crates | grep "^+.*TODO(exact)"`).
+  No `Env` methods (rsf-server only). Queue position: events/spawn owned methods left are the
+  inline / not-ported lists above (`task port:queue -- events|spawn`).
+
 ## Tools
 
 - Det A/B for an invoke family (vanilla 'A' rows of det-invokereg vs ours' "invoke add … due"):

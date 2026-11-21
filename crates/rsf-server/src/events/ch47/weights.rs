@@ -142,10 +142,7 @@ pub fn egress_weight(h: &Ch47) -> f32 {
     if h.num_crates <= 0 && !h.should_land {
         return 10000.0;
     }
-    if !(h.brain.age > 1800.0) {
-        return 0.0;
-    }
-    10000.0
+    if h.brain.age > 1800.0 { 10000.0 } else { 0.0 }
 }
 
 /// port: CH47AIBrain.DropCrate.GetWeight

@@ -29,8 +29,45 @@ pub fn check_bounds_mask(world: &World, prefab: Option<u32>, pos: PVec3, rot: Qu
 /// port: SpawnHandler.CheckBounds(GameObject,Vector3,Quaternion,Vector3) — the handler's `BoundsCheckMask`.
 #[crate::probe::hit]
 pub fn check_bounds(world: &World, prefab: Option<u32>, pos: PVec3, rot: Quat, s: PVec3) -> bool {
-    let mask = world.get_resource::<super::SpawnHandler>().map_or(0, |h| h.settings.bounds_check_mask as i32);
+    let mask = world.get_resource::<crate::populate::Spawner>().map_or(0, |s| s.handler.settings.bounds_check_mask as i32);
     check_bounds_mask(world, prefab, pos, rot, s, mask)
+}
+
+/// port: SpawnHandler.Spawn(Prefab`1,Vector3,Quaternion) — bounds-checked at scale one, then
+/// `Prefab.SpawnEntity` + `Spawn`.
+#[crate::probe::hit]
+pub fn spawn(world: &mut World, prefab: u32, pos: PVec3, rot: Quat) -> Option<Entity> {
+    if !check_bounds(world, Some(prefab), pos, rot, v3(1.0, 1.0, 1.0)) {
+        return None;
+    }
+    // TODO(exact): Prefab.SpawnEntity(pos, rot, active: true) then BaseEntity.Spawn; ours spawns in one call
+    crate::entity::spawn::create_entity_rotated(world, prefab, crate::math::Vec3::new(pos.x, pos.y, pos.z), rot)
+}
+
+/// port: SpawnHandler.SpawnIndividualTick — one pass over `SpawnIndividuals` (prefab, position,
+/// rotation) once `spawn.respawn_individuals` and the tick are on.
+#[crate::probe::hit]
+pub fn spawn_individual_tick(world: &mut World, spawn_tick: bool, respawn_individuals: bool, individuals: &[(u32, PVec3, Quat)]) {
+    if !spawn_tick || !respawn_individuals {
+        return;
+    }
+    // TODO(exact): the coroutine's waitForSeconds(spawn.tick_individuals) and per-spawn end-of-frame yields
+    for &(prefab, pos, rot) in individuals {
+        spawn(world, prefab, pos, rot);
+    }
+}
+
+/// port: SpawnHandler.IsInSafeZone — a trigger collider holding `pos` (its bounds contain it and
+/// `ClosestPoint` is within 0.01 m).
+#[crate::probe::hit]
+pub fn is_in_safe_zone(world: &World, pos: PVec3) -> bool {
+    use crate::world::safe_zones::{SafeZones, Shape};
+    let Some(zones) = world.get_resource::<SafeZones>() else { return false };
+    zones.0.iter().any(|z| match z.shape {
+        // TODO(exact): `collider.bounds` (world AABB) test before ClosestPoint; ours tests the shape only
+        Shape::Sphere(_) => crate::math::unity::sqr_magnitude(pos - z.center) <= z.radius * z.radius,
+        Shape::Box(b) => rsf_physics::vanilla::Obb::new(z.position, z.lossy_scale, z.rotation, b).contains(pos),
+    })
 }
 
 /// A `SpawnPointInstance`'s state.

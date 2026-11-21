@@ -180,8 +180,8 @@ pub fn get_path_length(nodes: &[PVec3], cached: &mut Option<f32>) -> f32 {
         return 0.0;
     }
     let mut len = 0.0f32;
-    for i in 0..nodes.len() - 1 {
-        len += magnitude(nodes[i] - nodes[i + 1]);
+    for w in nodes.windows(2) {
+        len += magnitude(w[0] - w[1]);
     }
     *cached = Some(len);
     len
@@ -192,9 +192,8 @@ pub fn get_path_length(nodes: &[PVec3], cached: &mut Option<f32>) -> f32 {
 pub fn get_path_progress(nodes: &[PVec3], cached: &mut Option<f32>, position: PVec3) -> f32 {
     use crate::math::unity::{dot_v, normalized_v};
     let mut num = 0.0f32;
-    for i in 0..nodes.len().saturating_sub(1) {
-        let p2 = nodes[i];
-        let p3 = nodes[i + 1];
+    for (i, w) in nodes.windows(2).enumerate() {
+        let (p2, p3) = (w[0], w[1]);
         let n = normalized_v(p2 - p3);
         let n2 = normalized_v(p2 - position);
         let n3 = normalized_v(p3 - position);

@@ -142,7 +142,8 @@ pub fn spawn_sub_entities(world: &mut World, e: Entity, points: &SubEntityPoints
             // TODO(exact): io.outputs[0].connectedTo = s, s.inputs[0].connectedTo = io (rsf-io graph)
             io = s.or(io);
         }
-        // TODO(exact): ioEntity.MarkDirtyForceUpdateOutputs
+        // TODO(exact): ioEntity.MarkDirtyForceUpdateOutputs on the stand's IO entity
+        let _ = io;
     }
     let mut cameras = Vec::new();
     let cam = prefab(world, e, "cctvCameraPrefab");

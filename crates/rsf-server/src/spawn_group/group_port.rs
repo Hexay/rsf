@@ -96,10 +96,7 @@ pub fn tier_to_mask(tier: i32) -> i32 {
 /// port: DensitySpawnPopulation.GetPrefabWeight — `parameters` = `prefab.Parameters.Count`.
 #[crate::probe::hit]
 pub fn density_prefab_weight(parameters: Option<i32>) -> f32 {
-    match parameters {
-        None => 1.0,
-        Some(count) => count as f32,
-    }
+    parameters.map_or(1.0, |count| count as f32)
 }
 
 /// port: ConvarControlledSpawnPopulationRail.GetPrefabWeight — a wagon counts
@@ -136,6 +133,47 @@ pub fn spawn_point_target_count(spawn_points: &[(String, Vec<Vec3>)], spawn_poin
 #[crate::probe::hit]
 pub fn convar_try_get_spawn_points<'a>(spawn_points: &'a [(String, Vec<Vec3>)], spawn_point_type: &str) -> Option<&'a [Vec3]> {
     try_get_spawn_points(spawn_points, spawn_point_type)
+}
+
+/// port: MonumentInfo.IsInBounds — `obbBounds` (position, rotation, `Bounds`).
+#[crate::probe::hit]
+pub fn monument_is_in_bounds(obb_bounds: &rsf_physics::vanilla::Obb, position: rsf_physics::Vec3) -> bool {
+    obb_bounds.contains(position)
+}
+
+/// port: SpawnGroup.PostSpawnProcess — whether a HumanNPC gets the handler's `JungleLoadouts`:
+/// a jungle biome (max type 16), outside train tunnels / labs / subs (EnvironmentManager.Check)
+/// and off topology 128.
+#[crate::probe::hit]
+pub fn post_spawn_wants_jungle_loadout(is_human_npc: bool, biome_max_type: i32, environment_check: bool, topology_128: bool, jungle_loadouts: usize) -> bool {
+    // TODO(exact): HumanNPC.EquipLoadout(JungleLoadouts) is the caller's; EnvironmentManager.Check has no volumes here
+    is_human_npc && biome_max_type == 16 && !environment_check && !topology_128 && jungle_loadouts != 0
+}
+
+/// The BaseAIBrain fields NPCSpawner's stat modifiers write.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BrainStats {
+    pub sense_range: f32,
+    pub target_lost_range: f32,
+    pub attack_range_multiplier: f32,
+    pub listen_range: f32,
+    pub check_los: bool,
+    pub can_use_healing_items: bool,
+}
+
+/// port: NPCSpawner.ModifyHumanBrainStats — `spawner` holds the NPCSpawner's serialized values
+/// (`TargetLostRange` multiplies); `can_use_healing_items_chance` > 0 draws once.
+#[crate::probe::hit]
+pub fn modify_human_brain_stats(world: &mut World, use_stat_modifiers: bool, brain: Option<&mut BrainStats>, spawner: &BrainStats, can_use_healing_items_chance: f32) {
+    let Some(brain) = brain.filter(|_| use_stat_modifiers) else { return };
+    brain.sense_range = spawner.sense_range;
+    brain.target_lost_range *= spawner.target_lost_range;
+    brain.attack_range_multiplier = spawner.attack_range_multiplier;
+    brain.listen_range = spawner.listen_range;
+    brain.check_los = spawner.check_los;
+    if can_use_healing_items_chance > 0.0 {
+        brain.can_use_healing_items = crate::rand::range(world, "NPCSpawner.ModifyHumanBrainStats", 0.0, 1.0) <= can_use_healing_items_chance;
+    }
 }
 
 /// port: AIInformationZone.PointInside — `areaBox.Contains(point)`.
