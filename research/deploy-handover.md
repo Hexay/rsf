@@ -4,16 +4,25 @@ Worktree /srv/agents/work/rf-deploy1; clone 26139947-deploy1, port 29840. Earlie
 (signs … fix-deploy9): see research/deploy-handover-1.md.
 
 ## TOP: B198 (fix-deploy12) not landed, probes≠ +2/+2/+1
-- Run dirs: rustframework/out/b198-diag/<entry> and <entry>-base. The new mismatches are
-  `AntiHack.TestIsBuildingInsideSomething` / `IsInsideMesh`, armed by fix-deploy12 (base has 0 probe hits).
-- They are vanilla-only calls at doplace actions where ours already never reached DoBuild. In base,
-  each of those actions is a vanilla-only `Planner.HasLineOfSight` mismatch: combat-bites-s4 7/7; base's
-  LOS cluster went 10→3, so the newly armed probe now flags the action first.
-  social-relationships-s2: 11 of 12 match this. #115 is a base "~" doplace. #167 is an ours-only playerattack.
-- This is a pre-existing upstream placement divergence, not a fix-deploy12 regression. Proposed:
-  `Regress-Accept: <entry>: AntiHack building probes newly armed; vanilla-only at doplaces already LOS-divergent in base`
-  for combat-bites-s4, vehicles-gunpairing, social-relationships-s2 (needs main's OK; not pushed).
-  Not itemized: the unequal +2/+1 and unpaired-vanilla +40/+33 counts.
+- Run dirs: rustframework/out/b198-diag/<entry> and <entry>-base. fix-deploy12 newly arms
+  `AntiHack.TestIsBuildingInsideSomething` / `IsInsideMesh` (base: unarmed).
+- combat-bites-s4 = vehicles-gunpairing (same window, identical probe totals). Every ours AntiHack record
+  equals a vanilla one by value (240 ⊂ 276). There are 36 vanilla-only records: 18 doplaces (TestIsB + IsInsideMesh),
+  7 of them first-per-action, all base vanilla-only `Planner.HasLineOfSight`. The +2 unequal (action keys 51, 453)
+  comes from anonymous (ent/user null) IsInsideMesh records. Vanilla has two DoPlaces in one tick (users 4 and 0),
+  and they land in different action windows; ours' identical records land in one window. The values are equal,
+  so this is an attribution artifact.
+- social-relationships-s2: 11 vanilla-only rows at base-LOS doplaces. The ours-only row (report #167, key 166) is
+  ours' extra placement at deployPos (-579.0, 3.048, 527.2). Base already flags it as an ours-only
+  HasLineOfSight (key 598); vanilla has no call there.
+- **Real, +1 unequal:** at t≈11.47, deployPos (701.4, 3.78, -681.7), ours `IsInsideMesh` = true and vanilla = false.
+  Ours then makes an extra eye-check IsInsideMesh. The result (false) is the same. It sits next to drumkit.deployed
+  (701.1, 3.92, -680.7), so suspect the drumkit mesh collider or the IsInsideMesh port. Fix it, then accept the
+  two attribution entries.
+
+## NEXT 1: master LOS divergence at doplaces (`Planner.HasLineOfSight`)
+- Vanilla reaches DoBuild/LOS at doplaces where ours rejects earlier: base combat-bites-s4 10 LOS actions,
+  social-relationships-s2 11. Find ours' earlier rejection (`rsf_server::validate` lines at those actions).
 
 ## Siege deploy chain (fix-deploy10)
 - hackcrate-loot (hunt-2/s7) #91–#115, #67/#108: ballista AreaCheck box 2 (0x68a30101) overlaps
