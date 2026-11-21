@@ -28,6 +28,30 @@ racks, ovens holds no row owned by those systems: what's left is owner `-` (Env 
 - TODO(exact) (3): Mono float width of Matrix4x4 sums (doors/bounds.rs), Vector3.Distance
   (doors/lifecycle.rs), Vector3.magnitude (turrets/mod.rs).
 
+## Exact pass
+
+fix-exact-small (2026-11-21; playbook docs/server/EXACT-PASS.md). Lists: out/exactsmall/unverified-*.txt
+(regenerate: scratchpad-style script over census + `git grep '/// port:'` + vectors + out/regress/*/coverage.json).
+- Done: `rsf_vectors::cover` (rsf-deploy/-farm traced fns now hit regress coverage); ovens lifecycle
+  (base/oven_life.rs), `BaseOven.PostServerLoad` split + vectors data/vectors/server/ovens-load (disk load of
+  ovens.txt's end save: scenario ovens-load.txt, probe vector-probes/server/ovens-load.toml); conditional model
+  through rsf_deploy (building/skin/conditional_env.rs).
+- Door.ToggleVehiclePushBoxes duplicate: open. Moving the tag onto the wired base::door_push::toggle makes it a
+  new port fn (lint wants server vectors) and no regress entry reaches it (Door.EnableVehiclePhysBoxes unhit), so
+  master's unwired doors::lifecycle tag stays. Needs a doorpush capture with a server probe; vanilla's state is the
+  TriggerNotify children's enabled/active, which the bench can't read today.
+- Blockers (unwired breadth ports; each a behaviour-changing wiring push):
+  - turrets (26): rsf-server never calls `rsf_deploy::turrets` (GunTrap/FlameTurret think, scan queues, fuel);
+    autoturret/ has its own inline code. `BaseEntity.IsOnFire`, `HeldEntity.ServerUse`, `AutoTurret.Reload` are
+    rsf-server breadth fns nothing calls.
+  - doors (~22): navgate/colliders/bounds/lifecycle ports unwired (server door_colliders.rs, navgate inline);
+    `Door/AnimatedBuildingBlock.PostServerLoad` sit on door_model::server_init as secondary tags: split + a
+    doors-load disk scenario (as ovens-load). TODO(exact) Matrix4x4/Vector3 widths (rsf-unity gaps).
+  - racks (12): HeldEntity Hand/Holster/Shield ports unwired (entity/holster.rs inlines them, no shields);
+    WeaponRack/HitchTrough ServerInit/spawn ports unwired; `HitchTrough.Save` marked, no entry has a trough:
+    racks-saves.txt capture + a vector runner case.
+  - traps: `BuildingBlock.set_wallpaperID/2`: ours has no wallpaper (block Load drops the ids).
+
 ## Tools
 
 - Timer mechanism: `deployable::ctx::{invoke, cancel, is_invoking, invoke_repeating, rearm}` go through

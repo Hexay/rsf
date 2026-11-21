@@ -32,6 +32,22 @@ Rules: docs/net/FIX-AGENT-BRIEF.md § Breadth pass. Not wired into rsf-server (t
   base_on_parent_changing, splashable_deregister, splashable_on_parent_changed.
 - `Sign.cached_easel` field (`_cachedParentEasel`).
 
+## Exact pass
+
+fix-exact-small (2026-11-21; details and the cover hook: research/deploy-handover.md § Exact pass).
+- Done: rsf-farm `trace::mark` / rsf-deploy `env::mark` on the wired untraced ports (genes, quality, growth,
+  vending stock/pending, sign saves per class).
+- Blockers:
+  - farming (9): climate.rs / hooks.rs ports unwired (FindBlendParameters, SqrDistance, HasPaidFoodToll,
+    PlanterBox.DoServerDestroy/OnParentChanging); `ApplyDeathRate`/`TellPlanter` marked but no entry kills a
+    plant; `PlanterBox.Save/ServerInit` (rsf-server) unhit: no entry has a planter: needs server vectors
+    (vector-probes/server/farming.toml is generated: `replay probes-gen --vectors farming`).
+  - vending (11): EntityTree.Move/MoveBrain, NpcFireManager.Move, HandleCache, OnInvalidPosition, CanWearItem,
+    SV_SyncVarNetStart are core BaseEntity ports with live inline equivalents (grid, net cache): core line's wiring;
+    `ShouldUpdateNetworkGroup/Position`, `OnPositionalNetworkUpdate`, `SV_SyncVarSend` rsf-server breadth fns uncalled.
+  - signs (15): easel/destroy/ServerInit ports (signs/destroy.rs, file_storage.rs) unwired and untraced;
+    FishMount.Save / BoomBox.Load unwired; FlagTogglePhotoFrame Save/SpawnIOEnt: no entry has one.
+
 ## TODO(exact) (1)
 
 - vending/entity.rs `on_invalid_position`: Vector3.ToString() F2 midpoint rounding (.NET) vs Rust `{:.2}` ties-to-even.

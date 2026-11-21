@@ -154,6 +154,10 @@ impl Env for Life {
 }
 
 impl DoorLifeEnv for Life {
+    fn vehicle_phys_boxes(&mut self, _: u64) -> Option<Vec<u64>> {
+        None
+    }
+    fn set_push_box(&mut self, _: u64, _: bool) {}
     fn has_animator(&mut self, _: u64) -> bool {
         self.animator
     }

@@ -1,5 +1,4 @@
-//! A door's engine-side lifecycle pieces (push boxes: `DoorEnv::toggle_vehicle_push_boxes`,
-//! rsf-server `base::door_push::toggle`): the animator put to sleep,
+//! A door's engine-side lifecycle pieces: its push boxes' activation, the animator put to sleep,
 //! the reverse-open parameter, leaving the Gen2 door registry, its NPC trigger box, the nav link
 //! it picks, and the room-occlusion repartition an opened portal triggers.
 
@@ -16,6 +15,10 @@ pub struct GateEntry {
 }
 
 pub trait DoorLifeEnv: Env {
+    /// `vehiclePhysBoxes`' live entries (none: the array is null).
+    fn vehicle_phys_boxes(&mut self, door: u64) -> Option<Vec<u64>>;
+    /// `triggerNotify.enabled = on; gameObject.SetActive(on)`.
+    fn set_push_box(&mut self, push_box: u64, on: bool);
     /// The model and its animator exist.
     fn has_animator(&mut self, door: u64) -> bool;
     /// `Debug.LogWarning(msg)`
@@ -47,6 +50,14 @@ pub trait DoorLifeEnv: Env {
     /// `ConVar.AI.npc_door_trigger_size`
     fn npc_door_trigger_size(&mut self) -> f32 {
         1.5
+    }
+}
+
+/// port: Door.ToggleVehiclePushBoxes
+pub fn toggle_vehicle_push_boxes(env: &mut dyn DoorLifeEnv, door: u64, on: bool) {
+    let Some(boxes) = env.vehicle_phys_boxes(door) else { return };
+    for b in boxes {
+        env.set_push_box(b, on);
     }
 }
 
