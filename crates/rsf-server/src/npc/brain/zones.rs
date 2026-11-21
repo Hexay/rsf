@@ -23,7 +23,7 @@ fn sqr_magnitude(v: V3) -> f32 {
 /// port: AIInformationZone.GetForPoint
 /// (fallBackToNearest: the nearest non-virtual zone by transform position, `zones[0]` first).
 #[crate::probe::hit]
-pub(super) fn for_point(zones: &[Zone], p: V3) -> Option<usize> {
+pub fn for_point(zones: &[Zone], p: V3) -> Option<usize> {
     if let Some(i) = zones.iter().position(|z| !z.virtual_ && z.contains(p)) {
         return Some(i);
     }

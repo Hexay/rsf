@@ -6,6 +6,7 @@
 
 mod body;
 pub mod brain;
+pub mod controller_port;
 mod crew;
 pub mod data;
 pub mod dump;

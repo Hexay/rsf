@@ -13,6 +13,8 @@ pub(crate) mod flight;
 mod frame;
 mod guns;
 mod hits;
+pub mod init_port;
+pub mod sync_vars_port;
 pub mod parent;
 pub(crate) mod places;
 mod save;

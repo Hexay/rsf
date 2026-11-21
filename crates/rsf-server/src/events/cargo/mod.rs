@@ -8,6 +8,8 @@ pub mod crane;
 pub mod data;
 pub mod dump;
 mod harbor;
+pub mod harbor_proximity_port;
+pub mod sub_entities_port;
 mod loot;
 mod movement;
 mod save;
