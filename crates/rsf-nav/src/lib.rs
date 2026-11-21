@@ -6,14 +6,17 @@
 
 pub mod build;
 pub mod corridor;
+pub mod default_nav;
 pub mod dict;
 pub mod edit;
 pub mod independant;
+pub mod managed;
 pub mod navigation;
 pub mod recast;
 pub mod replay;
 pub mod ffi;
 pub mod save;
+pub mod save_stats;
 
 use std::ffi::CString;
 use std::path::Path;
@@ -105,6 +108,11 @@ impl NavMesh {
         // `nearestPosition == Vector3.zero` is Unity's approximate equality
         let at_origin = out.x * out.x + out.y * out.y + out.z * out.z < 9.999_999_4e-11;
         (ok != 0 && !at_origin).then_some((out.into(), poly))
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.SamplePosition
+    pub fn sample(&self, pos: [f32; 3], extents: [f32; 3], npc_doors: bool) -> Option<[f32; 3]> {
+        self.sample_position(pos, extents, false, npc_doors).map(|(p, _)| p)
     }
 
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.Raycast
