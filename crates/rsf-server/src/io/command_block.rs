@@ -3,11 +3,18 @@
 //! `commandblock.*` ServerVars are read live from `ConsoleVars`.
 
 use bevy_ecs::prelude::*;
+use rsf_net::{NetReader, NetResult};
 use rsf_proto::generated::protobuf::{CommandBlock as ProtoCommandBlock, Entity as ProtoEntity};
 
 use crate::console::Source;
-use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
+use crate::deployable::ctx::{self, Args, Rpc};
 use crate::entity::rpc_server::RpcError;
+use crate::probe::{V, inventory};
+use crate::vector::RpcRead;
+
+pub const TYPE: &str = "CommandBlock";
+
+const DISABLED: (&str, &str) = ("commandblock.disabled.error", "Command blocks are currently disabled");
 
 /// `currentCommand` / `lastPlayerID` (loaded, or the prefab's command).
 #[derive(Component, Debug, Clone, Default)]
@@ -15,8 +22,6 @@ pub struct Command {
     pub current: String,
     pub last_player: u64,
 }
-
-const DISABLED: (&str, &str) = ("commandblock.disabled.error", "Command blocks are currently disabled");
 
 fn convar(world: &World, name: &str, default: bool) -> bool {
     world.get_resource::<crate::conn::convars::ConsoleVars>().and_then(|v| v.get(name)).map_or(default, crate::conn::convars::to_bool)
@@ -44,36 +49,45 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     msg.command_block = Some(Box::new(ProtoCommandBlock { current_command: Some(c.current), last_player_id: c.last_player }));
 }
 
+/// The RPC table's `RPC_SetCommand`.
+pub fn rpc_set_command(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    set_command(world, rpc.player, rpc.target, RpcRead(rpc.args.to_vec())).map_err(|_| rpc.err())
+}
+
+/// The RPC table's `SERVER_RequestOpenPanel`.
+pub fn rpc_request_open_panel(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    request_open_panel(world, rpc.player, rpc.target);
+    Ok(())
+}
+
 /// port: CommandBlock.RPC_SetCommand — an admin or developer's command, and them as its player.
 #[crate::probe::hit]
-pub fn set_command(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if !crate::deployable::signs::access::is_admin(world, rpc.player) {
+pub fn set_command(world: &mut World, player: Entity, block: Entity, msg: RpcRead) -> NetResult<()> {
+    if !crate::deployable::signs::access::is_admin(world, player) {
         return Ok(());
     }
-    let current = rpc.read().string().or_kick(rpc)?;
-    let last_player = world.get::<crate::entity::player::Player>(rpc.player).map_or(0, |p| p.userid);
-    world.entity_mut(rpc.target).insert(Command { current, last_player });
+    let current = NetReader::new(&msg.0).string()?;
+    let last_player = world.get::<crate::entity::player::Player>(player).map_or(0, |p| p.userid);
+    world.entity_mut(block).insert(Command { current, last_player });
     Ok(())
 }
 
 /// port: CommandBlock.SERVER_RequestOpenPanel — to an admin or developer: the disabled toast
 /// while `commands_enabled` is off, then `CLIENT_OpenPanel(currentCommand)`.
 #[crate::probe::hit]
-pub fn request_open_panel(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if !crate::deployable::signs::access::is_admin(world, rpc.player) {
-        return Ok(());
+pub fn request_open_panel(world: &mut World, player: Entity, block: Entity) {
+    if !crate::deployable::signs::access::is_admin(world, player) {
+        return;
     }
     if !convar(world, "commandblock.commands_enabled", false) {
-        crate::building::errors::show_toast_overlay(world, rpc.player, DISABLED, true, &[]);
+        crate::building::errors::show_toast_overlay(world, player, DISABLED, true, &[]);
     }
-    let current = command(world, rpc.target).current;
-    ctx::rpc_player(world, rpc.target, rpc.player, "CLIENT_OpenPanel", Args::new().string(&current));
-    Ok(())
+    let current = command(world, block).current;
+    ctx::rpc_player(world, block, player, "CLIENT_OpenPanel", Args::new().string(&current));
 }
 
 /// CommandBlock.IOStateChanged's run (its port tag: rsf-io): while `commands_enabled`, a set
 /// command runs as the server from the block (`use_player`: as its last player's connection).
-#[crate::probe::hit]
 pub fn run(world: &mut World, e: Entity) {
     if !convar(world, "commandblock.commands_enabled", false) {
         return;
@@ -92,4 +106,36 @@ pub fn run(world: &mut World, e: Entity) {
         source = Source::Client(conn);
     }
     crate::console::run_printed(world, &source, &c.current);
+}
+
+fn update(world: &mut World, e: Entity, f: impl FnOnce(&mut Command)) -> Result<(), String> {
+    if !ctx::is(world, e, TYPE) {
+        return Err("not a CommandBlock".into());
+    }
+    let mut c = command(world, e);
+    f(&mut c);
+    world.entity_mut(e).insert(c);
+    Ok(())
+}
+
+inventory::submit! {
+    crate::watch::Field {
+        path: "currentCommand",
+        read: |w, e| ctx::is(w, e, TYPE).then(|| V::Str(command(w, e).current)),
+        set: Some(|w, e, v| {
+            let s = v.as_str().unwrap_or_default().to_owned();
+            update(w, e, |c| c.current = s)
+        }),
+    }
+}
+
+inventory::submit! {
+    crate::watch::Field {
+        path: "lastPlayerID",
+        read: |w, e| ctx::is(w, e, TYPE).then(|| V::Int(command(w, e).last_player as i64)),
+        set: Some(|w, e, v| {
+            let id = v.as_u64().ok_or("not a userid")?;
+            update(w, e, |c| c.last_player = id)
+        }),
+    }
 }

@@ -66,7 +66,7 @@ pub fn save(world: &World, e: Entity, kind: &Kind, msg: &mut ProtoEntity) {
         msg.smart_alarm = Some(Box::new(alarm));
         return;
     }
-    if ctx::prefab(world, e).is_some_and(|p| p.is("CommandBlock")) {
+    if let Kind::Device(rsf_io::device::Device::CommandBlock { .. }) = kind {
         super::command_block::save(world, e, msg);
     }
 }

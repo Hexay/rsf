@@ -1,5 +1,23 @@
 # Electricity handover (fix-io31)
 
+## io13 (branch fix-io38, worktree rf-io6), 2026-11-21
+
+- CommandBlock ported (host `io/command_block.rs`): Load/Save, RPC_SetCommand,
+  SERVER_RequestOpenPanel, and the rising-edge run (rsf-io `cable::command_io_state_changed`
+  asks; `console::run_printed` with `Source::CommandBlock`: admin, RconOnly refused, prints the
+  reply or `Command '<line>' not found`, as vanilla). `use_player` runs as the last player's
+  connection. Vectors: `data/scenarios/command-block{,-load}.txt` → `data/vectors/server/command-block{,-load}`
+  (probes `data/vector-probes/server/command-block.toml`); Load/Save skip on signature (Vector-Skip).
+  Host test `tests/io_command_block.rs`. Tap: `rsf.rpcstr <tag> <player> <Method> <text>`
+  (`ScenarioRpc.cs`) calls a string-payload RPC.
+- Fix: `BasePlayer.ShowToast` is `SendConsoleCommand` (no bot `BotCommand`): toasts no longer set
+  a bot's IsDeveloper/IsAdmin (`entity::rpc::send_console_command`).
+- IndustrialConveyor SetSwitch/IOStateChanged/GetPassthroughAmount vectors (`data/vectors/io-conveyor`,
+  `data/scenarios/io-conveyor.txt`): set_switch's Reserved9/10 clear confirmed. The conveyor invoke
+  names are now vanilla's bare `ScheduleMove`/`Unbusy` (census key unchanged via `tick::method`).
+- Open: in the host harness a generator spawned and `connect_to`'d after another's kill left the
+  consumer at 0 (disconnect/reconnect works). Not chased; the real wire path is the RPC.
+
 ## io13 (branch fix-io34, worktree rf-io6), 2026-11-21
 
 - RespawnableLootFridge ported. Server side in `loot/fridge.rs`: the cycle, the countdown as a
