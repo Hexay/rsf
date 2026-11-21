@@ -105,7 +105,7 @@ pub fn car_com_multiplier(env: &mut dyn GroundPartsEnv, ent: u64, on: bool, airb
 /// `==` on both is approximate.
 pub fn car_determine_if_stationary(env: &mut dyn GroundPartsEnv, ent: u64, prev: &mut (V3, Quat)) -> bool {
     let (p, r) = env.body_pose(ent);
-    let result = env.v_eq(p, prev.0) && env.q_eq(r, prev.1);
+    let result = crate::math::eq(p, prev.0) && crate::math::quat_eq(r, prev.1);
     *prev = (p, r);
     result
 }

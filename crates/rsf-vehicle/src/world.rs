@@ -1,7 +1,6 @@
 //! World lookups vehicle code makes (`TerrainPhysics`, `TerrainTexturing`'s shore query, `WorldSpline`).
 //! The maps themselves are the engine's: their answers come in as arguments.
 
-use crate::entity::EntityEnv;
 use crate::math::{Quat, V3};
 
 /// port: TerrainPhysics.GetMaterial(Vector3) — `splat_max_index`: `splat.GetSplatMaxIndex(worldPos)`
@@ -83,8 +82,8 @@ pub fn spline_data<'a, D>(shared: Option<&'a [D]>, data_index: i32, private_data
 
 /// port: WorldSpline.GetTangentCubicHermiteWorld(Single,WorldSplineData) — `local_tangent`:
 /// `data.GetTangentCubicHermite(distance)`.
-pub fn tangent_cubic_hermite_world(env: &dyn EntityEnv, rotation: Quat, local_scale: V3, local_tangent: V3) -> V3 {
-    let t = env.q_rotate(rotation, local_tangent);
+pub fn tangent_cubic_hermite_world(rotation: Quat, local_scale: V3, local_tangent: V3) -> V3 {
+    let t = crate::math::rotate(rotation, local_tangent);
     [t[0] * local_scale[0], t[1] * local_scale[1], t[2] * local_scale[2]]
 }
 

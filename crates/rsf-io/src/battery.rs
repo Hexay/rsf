@@ -20,10 +20,7 @@ fn bm(io: &mut Io, id: u64) -> &mut Battery {
     }
 }
 
-/// `Mathf.FloorToInt`.
-fn floor_to_int(f: f32) -> i32 {
-    (f as f64).floor() as i32
-}
+use rsf_unity::mathf::floor_to_int;
 
 /// port: ElectricBattery.GetCurrentEnergy
 pub fn get_current_energy(io: &mut Io, id: u64) -> i32 {

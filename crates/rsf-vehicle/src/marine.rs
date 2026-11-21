@@ -50,7 +50,7 @@ pub fn low_priority_check(env: &mut dyn MarineEnv, ent: u64, priority: &mut Prio
             let mut v = env.transform_point(ent, [0.0, 0.0, 2.0]);
             v[1] = position[1];
             let bp = env.body_position(ent);
-            let dir = env.v_normalized(sub(v, bp));
+            let dir = crate::math::normalized(sub(v, bp));
             env.set_body_look_rotation(ent, dir);
         }
         p

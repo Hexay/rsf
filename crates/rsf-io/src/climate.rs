@@ -146,10 +146,7 @@ pub fn smooth_step(from: f32, to: f32, t: f32) -> f32 {
     (f64::from(to) * t + f64::from(from) * (1.0 - t)) as f32
 }
 
-/// port: Mathf.InverseLerp
-fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
-    if a == b { 0.0 } else { ((f64::from(v) - f64::from(a)) / (f64::from(b) - f64::from(a))) as f32 }.clamp(0.0, 1.0)
-}
+use rsf_unity::mathf::inverse_lerp_exact as inverse_lerp;
 
 /// port: Climate.Update
 /// port: WeatherPreset.Fade

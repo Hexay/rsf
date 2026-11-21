@@ -4892,6 +4892,7 @@ version = "0.1.0"
 dependencies = [
  "rsf-nav",
  "rsf-physics",
+ "rsf-unity",
  "rsf-vectors",
  "serde_json",
 ]
@@ -4949,6 +4950,7 @@ dependencies = [
 name = "rsf-deploy"
 version = "0.1.0"
 dependencies = [
+ "rsf-unity",
  "rsf-vectors",
  "serde_json",
 ]
@@ -4995,6 +4997,8 @@ dependencies = [
 name = "rsf-io"
 version = "0.1.0"
 dependencies = [
+ "rsf-physics",
+ "rsf-unity",
  "rsf-vectors",
  "serde_json",
 ]
@@ -5020,6 +5024,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "libloading",
+ "rsf-unity",
  "serde_json",
 ]
 
@@ -5035,7 +5040,9 @@ name = "rsf-npc"
 version = "0.1.0"
 dependencies = [
  "rsf-ai",
+ "rsf-physics",
  "rsf-proto",
+ "rsf-unity",
  "rsf-vectors",
  "serde_json",
 ]
@@ -5122,6 +5129,7 @@ dependencies = [
  "rsf-port",
  "rsf-proto",
  "rsf-raknet",
+ "rsf-unity",
  "rsf-vectors",
  "rsf-vehicle",
  "rusqlite",
@@ -5139,6 +5147,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-unity"
+version = "0.1.0"
+dependencies = [
+ "rsf-physics",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "rsf-vectors"
 version = "0.1.0"
 dependencies = [
@@ -5153,6 +5170,7 @@ dependencies = [
 name = "rsf-vehicle"
 version = "0.1.0"
 dependencies = [
+ "rsf-unity",
  "rsf-vectors",
  "serde_json",
 ]

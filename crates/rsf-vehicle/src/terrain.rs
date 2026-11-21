@@ -4,6 +4,7 @@
 
 use crate::env::{Env, traced};
 use crate::flags::RESERVED8;
+use crate::math::move_towards;
 use crate::{Kind, Vehicle};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -106,10 +107,3 @@ pub fn snowmobile_drag(env: &mut dyn Env, v: &mut Vehicle) {
     v.terrain.water_check = Some(now);
 }
 
-/// `Mathf.MoveTowards`
-fn move_towards(current: f32, target: f32, max_delta: f32) -> f32 {
-    if (target - current).abs() <= max_delta {
-        return target;
-    }
-    (f64::from(current) + f64::from((target - current).signum()) * f64::from(max_delta)) as f32
-}

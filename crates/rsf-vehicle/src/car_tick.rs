@@ -56,7 +56,7 @@ pub fn car_fixed_update(env: &mut dyn CarTickEnv, v: &mut Vehicle, t: &mut CarTi
     }
     if env.is_moving(ent) {
         let m = env.car_com_multiplier(ent);
-        if !env.v_eq(m, t.prev_com_multiplier) {
+        if !crate::math::eq(m, t.prev_com_multiplier) {
             let c = t.real_local_com;
             env.set_car_center_of_mass(ent, [c[0] * m[0], c[1] * m[1], c[2] * m[2]]);
             t.prev_com_multiplier = m;

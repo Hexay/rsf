@@ -109,7 +109,7 @@ pub fn tow_attach(env: &mut dyn HorseEnv, ent: u64, towing_entity_id: &mut u64, 
         return;
     };
     let fwd = env.tow_anchor_forward(ent);
-    if env.v_dot(fwd, t.anchor_forward) <= 0.5 {
+    if crate::math::dot(fwd, t.anchor_forward) <= 0.5 {
         if let Some(p) = requester {
             env.show_error_toast(p, "horse_tow_error");
         }

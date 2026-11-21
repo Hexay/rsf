@@ -1,51 +1,16 @@
-//! `Mathf` as vanilla's Mono runs it: float expressions evaluate in double, rounded at the store.
-//! Vector3/Quaternion built-ins beyond component-wise `+ - *` go through `EntityEnv` (bit-exact ones
-//! live in rsf-server's `math::unity`); never hand-write them here.
+//! `Mathf` / `Vector3` / `Quaternion` on arrays: Unity built-ins come from rsf-unity (the
+//! oracle-checked ports); what rsf-unity lacks stays here or on `EntityEnv`. Never hand-write them.
 
-pub fn clamp(v: f32, min: f32, max: f32) -> f32 {
-    if v < min {
-        min
-    } else if v > max {
-        max
-    } else {
-        v
-    }
-}
-
-pub fn clamp01(v: f32) -> f32 {
-    clamp(v, 0.0, 1.0)
-}
-
-/// `Mathf.Lerp(a, b, t)`
-pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
-    let t = clamp01(t) as f64;
-    (a as f64 + (b as f64 - a as f64) * t) as f32
-}
-
-/// `Mathf.InverseLerp(a, b, v)`
-pub fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
-    if a == b {
-        return 0.0;
-    }
-    clamp01(((v as f64 - a as f64) / (b as f64 - a as f64)) as f32)
-}
-
-/// `Mathf.FloorToInt`
-pub fn floor_to_int(v: f32) -> i32 {
-    (v as f64).floor() as i32
-}
+pub use rsf_unity::arr::{V3, dot, eq, magnitude, mul, normalized, quat_angle, quat_eq, rotate};
+pub use rsf_unity::mathf::{clamp, clamp01, floor_to_int, pow};
+pub use rsf_unity::mathf::{inverse_lerp_exact as inverse_lerp, lerp_exact as lerp, move_towards};
 
 /// `Mathf.RoundToInt` (`Math.Round`: halves to even)
+// TODO(exact): no rsf-unity Mathf.RoundToInt port; `as` saturates where Mono's cast gives int.MinValue
 pub fn round_to_int(v: f32) -> i32 {
     (v as f64).round_ties_even() as i32
 }
 
-/// `Mathf.Pow` (`(float)Math.Pow`)
-pub fn pow(f: f32, p: f32) -> f32 {
-    (f as f64).powf(p as f64) as f32
-}
-
-pub type V3 = [f32; 3];
 /// `(x, y, z, w)`
 pub type Quat = [f32; 4];
 

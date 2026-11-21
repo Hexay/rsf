@@ -58,13 +58,13 @@ pub fn is_coupled_backwards(complete_train: bool, coupled_backwards: bool) -> bo
 /// port: TrainCar.GetFrontWheelPos()
 pub fn front_wheel_pos(env: &mut dyn TrainCarEnv, ent: u64, front_bogie_local_offset: V3) -> V3 {
     let (p, q) = (env.position(ent), env.rotation(ent));
-    add(p, env.q_rotate(q, front_bogie_local_offset))
+    add(p, crate::math::rotate(q, front_bogie_local_offset))
 }
 
 /// port: TrainCar.GetRearWheelPos()
 pub fn rear_wheel_pos(env: &mut dyn TrainCarEnv, ent: u64, rear_bogie_local_offset: V3) -> V3 {
     let (p, q) = (env.position(ent), env.rotation(ent));
-    add(p, env.q_rotate(q, rear_bogie_local_offset))
+    add(p, crate::math::rotate(q, rear_bogie_local_offset))
 }
 
 /// port: TrainCar.UpdateClients()
@@ -212,7 +212,7 @@ pub fn engine_server_init(env: &mut dyn TrainCarEnv, ent: u64) -> V3 {
     env.train_base_server_init(ent);
     env.create_engine_damage(ent);
     let (p, q, center) = env.engine_world_col(ent);
-    let world = add(p, env.q_rotate(q, center));
+    let world = add(p, crate::math::rotate(q, center));
     env.inverse_transform_point(ent, world)
 }
 

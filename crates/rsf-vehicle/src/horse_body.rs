@@ -26,14 +26,14 @@ pub trait HorseBodyEnv: EntityEnv {
 
 /// port: RidableHorse.GetCurrentSpeed() — server side.
 pub fn horse_current_speed(env: &mut dyn HorseBodyEnv, ent: u64) -> f32 {
-    env.body_velocity(ent).map_or(0.0, |v| env.v_magnitude(v))
+    env.body_velocity(ent).map_or(0.0, crate::math::magnitude)
 }
 
 /// port: RidableHorse.IsReversing()
 pub fn horse_is_reversing(env: &mut dyn HorseBodyEnv, ent: u64) -> bool {
     let v = env.body_velocity(ent).unwrap_or_default();
     let f = env.forward(ent);
-    env.v_dot(v, f) < -0.1
+    crate::math::dot(v, f) < -0.1
 }
 
 /// The `RidableHorse` fields [`horse_should_slide`] reads.
@@ -55,7 +55,7 @@ pub fn horse_should_slide(env: &mut dyn HorseBodyEnv, ent: u64, s: &Slope) -> bo
     }
     let v = env.body_velocity(ent).unwrap_or_default();
     let f = env.forward(ent);
-    env.v_dot(v, [-f[0], -f[1], -f[2]]) > 4.0
+    crate::math::dot(v, [-f[0], -f[1], -f[2]]) > 4.0
 }
 
 /// port: RidableHorse.ApplyHandBrake()
@@ -68,10 +68,10 @@ pub fn horse_apply_hand_brake(env: &mut dyn HorseBodyEnv, ent: u64, averaged_up:
 
 /// port: RidableHorse.AlignWithNormal(Vector3,Boolean)
 pub fn horse_align_with_normal(env: &mut dyn HorseBodyEnv, ent: u64, normal: V3, force: bool) {
-    let n = env.v_normalized(normal);
+    let n = crate::math::normalized(normal);
     let fwd = env.forward(ent);
-    let mut v = env.v_normalized(env.v_project_on_plane(fwd, n));
-    if env.v_eq(v, [0.0; 3]) {
+    let mut v = crate::math::normalized(env.v_project_on_plane(fwd, n));
+    if crate::math::eq(v, [0.0; 3]) {
         v = fwd;
     }
     let q = env.look_rotation(v, [0.0, 1.0, 0.0]);

@@ -91,8 +91,8 @@ pub fn sled_fixed_update(env: &mut dyn GroundTickEnv, v: &mut Vehicle, threshold
     let up = env.up(v.id);
     let rot = env.body_rotation(v.id);
     let ftr = env.quat_from_to_rotation(up, [0.0, 1.0, 0.0]);
-    let b = env.q_mul(ftr, rot);
-    if env.q_angle(rot, b) > threshold {
+    let b = crate::math::mul(ftr, rot);
+    if crate::math::quat_angle(rot, b) > threshold {
         let t = (env.fixed_dt() as f64 * force as f64) as f32;
         let r = env.slerp(rot, b, t);
         env.move_rotation(v.id, r);

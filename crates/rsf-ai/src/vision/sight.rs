@@ -11,33 +11,11 @@ fn w(x: f32) -> f64 {
     f64::from(x)
 }
 
-fn sqr_magnitude(v: V3) -> f32 {
-    (w(v[0]) * w(v[0]) + w(v[1]) * w(v[1]) + w(v[2]) * w(v[2])) as f32
-}
-
-/// `Vector3.Angle` under Mono.
-pub fn angle(from: V3, to: V3) -> f32 {
-    let n = (w(sqr_magnitude(from)) * w(sqr_magnitude(to))).sqrt() as f32;
-    if n < 1e-15 {
-        return 0.0;
-    }
-    let c = ((w(math::dot(from, to)) / w(n)) as f32).clamp(-1.0, 1.0);
-    (w(w(c).acos() as f32) * w(57.29578f32)) as f32
-}
-
-/// `Quaternion.Angle` under Mono.
-fn quat_angle(a: Quat, b: Quat) -> f32 {
-    let d = ((0..4).map(|i| w(a[i]) * w(b[i])).sum::<f64>() as f32).abs().min(1.0);
-    if d > 0.999_999 { 0.0 } else { (w(w(d).acos() as f32) * 2.0 * w(57.29578f32)) as f32 }
-}
-
-fn cross(a: V3, b: V3) -> V3 {
-    let c = |p: f32, q: f32, r: f32, s: f32| (w(p) * w(q) - w(r) * w(s)) as f32;
-    [c(a[1], b[2], a[2], b[1]), c(a[2], b[0], a[0], b[2]), c(a[0], b[1], a[1], b[0])]
-}
+pub use math::angle;
+use math::{quat_angle, sqr_magnitude};
 
 fn dist_to_line(start: V3, dir: V3, p: V3) -> f32 {
-    math::magnitude(cross(math::normalized(dir), math::sub(p, start)))
+    math::magnitude(math::cross(math::normalized(dir), math::sub(p, start)))
 }
 
 /// `GetModifiedSenses`: (touch distance, half angle, short range, long rectangle).

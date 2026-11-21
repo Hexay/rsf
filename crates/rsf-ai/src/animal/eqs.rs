@@ -29,7 +29,7 @@ pub fn sample_navigable(env: &mut impl EqsEnv, center: V3, outer: f32, inner: f3
     if let Some(p) = env.donut_points(center, outer, inner, angle, n) {
         return (p, true);
     }
-    let (rings, per) = if inner <= 0.0 || approximately(inner, outer) { (1, n) } else { (2, (n / 2).max(1)) };
+    let (rings, per) = if inner <= 0.0 || math::approximately(inner, outer) { (1, n) } else { (2, (n / 2).max(1)) };
     if rings == 1 {
         return (donut_shape(env, center, outer, per), false);
     }
@@ -60,11 +60,6 @@ pub fn donut_shape(env: &mut impl EqsEnv, center: V3, radius: f32, per: i32) -> 
     let mut pts = Vec::new();
     ring(&mut pts, center, radius, a, per);
     env.shuffled(pts).unwrap_or_default()
-}
-
-/// `Mathf.Approximately` (`Mathf.Epsilon` is the smallest denormal).
-fn approximately(a: f32, b: f32) -> bool {
-    (b - a).abs() < (1e-6 * a.abs().max(b.abs())).max(f32::from_bits(1) * 8.0)
 }
 
 /// port: Eqs+PooledScoreList.SortByScoreDesc

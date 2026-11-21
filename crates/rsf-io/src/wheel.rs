@@ -143,10 +143,7 @@ fn water_flow_alignment(io: &mut Io, id: u64) -> f32 {
     a
 }
 
-/// `Mathf.Lerp`.
-pub(crate) fn lerp(a: f32, b: f32, t: f32) -> f32 {
-    a + (b - a) * t.clamp(0.0, 1.0)
-}
+pub(crate) use rsf_unity::mathf::lerp_exact as lerp;
 
 /// port: ElectricWaterWheel.PowerUpdate — once a second: a turned wheel eases toward its manual
 /// maximum, an unmounted one in water takes flow × alignment, else it eases to 0.
@@ -231,11 +228,7 @@ pub fn ocean_noise_speed(time: f32, position: [f32; 3], ocean_power_scaling: f32
     ((n as f64 - 0.5) * ocean_power_scaling as f64) as f32
 }
 
-/// `Vector3.normalized`.
-pub fn normalized(v: [f32; 3]) -> [f32; 3] {
-    let m = (f64::from(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])).sqrt() as f32;
-    if m > 1e-5 { v.map(|x| x / m) } else { [0.0; 3] }
-}
+pub use rsf_unity::arr::normalized;
 
 /// port: ElectricWaterWheel.GetPassthroughAmount — output 0 carries `currentEnergy`.
 pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {

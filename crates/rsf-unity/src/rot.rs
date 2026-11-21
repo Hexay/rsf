@@ -1,5 +1,5 @@
 //! Unity rotation helpers the server's spawn code needs: `Quaternion.LookRotation`,
-//! `QuaternionEx.LookRotationForcedUp/Normal` and `Quaternion.eulerAngles` (bit-exact: `math::unity`).
+//! `QuaternionEx.LookRotationForcedUp/Normal` and `Quaternion.eulerAngles` (bit-exact: `unity`).
 
 use rsf_physics::{Quat, Vec3, v3};
 
@@ -15,7 +15,6 @@ pub fn look_rotation(forward: Vec3, up: Vec3) -> Quat {
 }
 
 /// port: QuaternionEx.LookRotationForcedUp
-#[crate::probe::hit]
 pub fn look_rotation_forced_up(forward: Vec3, up: Vec3) -> Quat {
     if eq_v(forward, up) {
         return look_rotation(up, Vec3::UP);
@@ -25,7 +24,6 @@ pub fn look_rotation_forced_up(forward: Vec3, up: Vec3) -> Quat {
 }
 
 /// port: QuaternionEx.LookRotationNormal (no `up`)
-#[crate::probe::hit]
 pub fn look_rotation_normal(normal: Vec3) -> Quat {
     if eq_v(normal, Vec3::UP) {
         return look_rotation_forced_up(v3(0.0, 0.0, 1.0), normal);

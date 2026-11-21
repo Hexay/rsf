@@ -17,7 +17,6 @@ pub mod hazards;
 pub mod life;
 pub mod livestock;
 pub mod math;
-mod math_mathf;
 pub mod montage;
 pub mod noise;
 pub mod pet;

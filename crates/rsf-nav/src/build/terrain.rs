@@ -27,9 +27,7 @@ impl TerrainMeta {
     }
 }
 
-fn clamp01(v: f32) -> f32 {
-    v.clamp(0.0, 1.0)
-}
+use rsf_unity::mathf::{clamp01, lerp_exact as lerp};
 
 struct Axis {
     scale: f32,
@@ -44,10 +42,6 @@ impl Axis {
     fn at(&self, w: f32) -> f32 {
         (f64::from(w) * f64::from(self.scale) + f64::from(self.base)) as f32
     }
-}
-
-fn lerp(a: f32, b: f32, t: f32) -> f32 {
-    ((f64::from(b) - f64::from(a)) * f64::from(t) + f64::from(a)) as f32
 }
 
 /// port: TerrainHeightMap.HeightSampler.SampleRow

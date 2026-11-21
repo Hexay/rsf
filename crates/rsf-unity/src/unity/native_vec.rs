@@ -62,7 +62,6 @@ fn ortho_normal(n: Vec3) -> Vec3 {
 
 /// port: Vector3.RotateTowards (native; the opposite-direction branch is Unity's reference source,
 /// not checked against the disassembly)
-#[crate::probe::hit]
 pub fn rotate_towards(from: Vec3, to: Vec3, max_rad: f32, max_mag: f32) -> Vec3 {
     let (lm, rm) = (dot(from, from).sqrt(), dot(to, to).sqrt());
     if !(lm > EPSILON && rm > EPSILON) {

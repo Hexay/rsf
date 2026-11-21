@@ -123,8 +123,8 @@ pub fn set_pivot(pivot_auto_adjust: bool, facing_down: bool) -> Option<Pivot> {
 /// port: Chandelier.UpdateChandelierLength — the server branch: `ChandelierBodyRoot`'s new local
 /// y (`body_y` now; `None`: no body root), eased toward `-length` by `Mathx.Lerp(…, 15, dt)`.
 pub fn chandelier_update_length(body_y: Option<f32>, length: f32, dt: f32) -> Option<f32> {
-    let t = 2f32.powf(-15.0 * dt);
-    body_y.map(|from| crate::wheel::lerp(-length, from, t))
+    let t = rsf_unity::mathf::pow(2.0, ((0.0 - 15.0f64) * f64::from(dt)) as f32);
+    body_y.map(|from| rsf_unity::mathf::lerp_exact(-length, from, t))
 }
 
 /// port: Chandelier.ServerInit — after the base's: `UpdateChandelierLength(1000)` (snaps).

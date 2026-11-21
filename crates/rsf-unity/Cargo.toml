@@ -1,0 +1,22 @@
+[package]
+name = "rsf-unity"
+description = "UnityEngine Mathf/Quaternion/Vector3/Transform math and Mono's List.Sort, bit-exact against the Linux server; engine-free"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+# rsf-physics owns Quat/Vec3 and the managed/native ops these build on; it must never depend on this
+# crate. rsf-farm can't use it: rsf-physics → rsf-assets → rsf-farm.
+[dependencies]
+rsf-physics = { path = "../rsf-physics" }
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lints]
+workspace = true

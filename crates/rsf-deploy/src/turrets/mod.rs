@@ -58,12 +58,7 @@ pub(crate) fn set_flag_scoped(env: &mut dyn TurretEnv, id: u64, flags: &mut i32,
     }
 }
 
-/// `Vector3.normalized`: zero at or under 1e-5 magnitude.
-pub(crate) fn normalized(v: [f32; 3]) -> [f32; 3] {
-    // TODO(exact): Vector3.magnitude's Mono evaluation width (f32 sum here).
-    let m = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
-    if m > 1e-5 { v.map(|x| x / m) } else { [0.0; 3] }
-}
+pub(crate) use rsf_unity::arr::normalized;
 
 pub(crate) fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]

@@ -269,16 +269,7 @@ pub fn process_queue(io: &mut Io) {
     })
 }
 
-/// `Mathf.Clamp(float, float, float)`: min wins when min > max (Rust's `clamp` panics).
-pub fn clamp_f(v: f32, min: f32, max: f32) -> f32 {
-    if v < min {
-        min
-    } else if v > max {
-        max
-    } else {
-        v
-    }
-}
+pub use rsf_unity::mathf::clamp as clamp_f;
 
 /// `Mathf.Clamp(int, int, int)`.
 pub fn clamp(v: i32, min: i32, max: i32) -> i32 {
