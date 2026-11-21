@@ -167,7 +167,7 @@ impl Agent {
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.GetPathFollowingSpeed
-    fn following_speed(&self, remaining: f32, stopping: f32) -> Speed {
+    pub(super) fn following_speed(&self, remaining: f32, stopping: f32) -> Speed {
         Speed {
             current: self.speed,
             desired: self.desired,
