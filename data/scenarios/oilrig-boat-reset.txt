@@ -1,0 +1,10 @@
+# Large oil rig second reset (m2 world 1000/12345): the boot TryForceReset (~frame 110) spawns the
+# ScientistBoatOilrigManager's three RHIBs with their scientists mounted; the generator g's timer
+# (timeBetweenResets 3900) set 10 s short at frame 400, so OnPuzzleReset runs again on those boats:
+# RHIB.AdminKillNoLoot(killMountedNPCs: true) each, then a new group.
+# Capture: SYSTEM=oilrig-boat-reset FRAMES=1200 PROBES=data/vector-probes/server/oilrig-boat-reset.toml
+# VEC_OUT=data/vectors/server/oilrig-boat-reset tools/locked.sh vanilla sh tools/vectors-run.sh
+1 weather.ocean_scale 0
+32 rsf.tag g ElectricGenerator 824.94 30.77 -419.95
+400 rsf.set g resetTimeElapsed 3890
+1190 rsf.end
