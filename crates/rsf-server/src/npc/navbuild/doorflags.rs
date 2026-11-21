@@ -17,6 +17,11 @@ use super::gates::{DoorGeo, expand};
 use crate::base::flags::{self, OPEN, RESERVED1};
 use crate::entity::{Networkable, Transform};
 
+// `RustNavDoorGates.gatesEnabled`: only the DoorStress console commands clear it; ours has none
+crate::probe::inventory::submit! {
+    crate::watch::Static { path: "Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled", read: |_| crate::probe::V::Bool(true), set: None }
+}
+
 const REASSERTS_PER_TICK: usize = 24;
 const MAX_OWNERS: usize = 128;
 const MAX_REFS: usize = 64;
