@@ -7,7 +7,8 @@ use super::shark_motion::{direction, distance};
 use crate::math;
 
 impl SimpleShark {
-    /// port: SimpleShark+IdleState.State_Weight / SimpleShark+AttackState.State_Weight
+    /// port: SimpleShark+IdleState.State_Weight
+    /// port: SimpleShark+AttackState.State_Weight
     pub(super) fn state_weight(&self, env: &mut impl SharkEnv, s: SharkState) -> f32 {
         match s {
             SharkState::Idle => 1.0,
@@ -16,7 +17,8 @@ impl SimpleShark {
         }
     }
 
-    /// port: SimpleShark+IdleState.State_Enter / SimpleShark+AttackState.State_Enter
+    /// port: SimpleShark+IdleState.State_Enter
+    /// port: SimpleShark+AttackState.State_Enter
     pub(super) fn state_enter(&mut self, env: &mut impl SharkEnv, s: SharkState) {
         if s == SharkState::Idle {
             let pos = env.position();
