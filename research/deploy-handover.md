@@ -13,6 +13,21 @@ keep branches big, land in batched merge waves. Measure with `porttags progress 
 Deploy3 stopped on the 2026-11-21 plan change. Queue item 1 has an unbuilt start on pushed `wip-deploy18-games`
 (c63f4dfc, on fix-deploy17): fix-deploy17 has landed, so cherry-pick c63f4dfc onto a fresh origin/master branch.
 
+## Breadth
+
+Branch fix-port-deploy (/srv/agents/work/rf-port-deploy). `task port:queue -- <s>` for turrets, doors, traps,
+racks, ovens holds no row owned by those systems: what's left is owner `-` (Env methods) and `electricity`
+(turret IO, the electricity agent's). 65 `/// port:` tags, none wired into rsf-server.
+- New files: turrets/ (flame, gun_trap, auto, weapon, trigger), doors/{bounds, colliders, navgate,
+  navgate_init, lifecycle}, racks/{held, spawn}, ovens/lifecycle, conditional_model.
+- Env traits (108 methods): new TurretEnv/FlameEnv/GunTrapEnv/AutoTurretEnv, NavGateEnv, DoorLifeEnv,
+  OcclusionEnv, HeldEnv, SpawnEnv, ConditionalEnv; OvenEnv +4 (defaulted).
+- Exact pass: `doors::lifecycle::toggle_vehicle_push_boxes` duplicates `DoorEnv::toggle_vehicle_push_boxes`
+  (push.rs still calls the Env one); server's holster.rs/door_colliders.rs inline what racks::held and
+  doors::navgate now port. `impl Ret for u64` lives in conditional_model.rs.
+- TODO(exact) (3): Mono float width of Matrix4x4 sums (doors/bounds.rs), Vector3.Distance
+  (doors/lifecycle.rs), Vector3.magnitude (turrets/mod.rs).
+
 ## Tools
 
 - Timer mechanism: `deployable::ctx::{invoke, cancel, is_invoking, invoke_repeating, rearm}` go through

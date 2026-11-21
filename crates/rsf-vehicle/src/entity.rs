@@ -1,0 +1,129 @@
+//! The shared entity methods vehicle code calls (`BaseEntity`, `BaseCombatEntity`,
+//! `ProtectionProperties`, `TimedExplosive`); scene state stays the engine's ([`EntityEnv`]).
+
+use crate::env::Env;
+use crate::math::V3;
+
+/// `Rust.DamageType` indices the ports use.
+pub mod damage {
+    pub const EXPLOSION: usize = 16;
+    pub const DECAY: usize = 19;
+    pub const ANTI_VEHICLE: usize = 22;
+}
+
+/// The engine's entity answers beyond [`Env`].
+pub trait EntityEnv: Env {
+    /// `WorldSpaceBounds().position`
+    fn world_bounds_position(&mut self, ent: u64) -> V3;
+    /// `BaseEntity.IsOutside(Vector3)`
+    fn is_outside_at(&mut self, ent: u64, pos: V3) -> bool;
+    /// `EntityRef.Get(serverside)` that `IsValid()` and is a `ty` (`as ty`): its net id.
+    fn entity_ref(&mut self, uid: u64, ty: &'static str) -> Option<u64>;
+    /// `BaseEntity.saveList.Add(ent)` (`true`) / `.Remove(ent)`.
+    fn save_list(&mut self, ent: u64, add: bool);
+    /// `StringPool.Get(str)`
+    fn string_pool_get(&mut self, s: &str) -> u32;
+    /// `SetParent(entity, uint bone, worldPositionStays, sendImmediate)`
+    fn set_parent_bone(&mut self, ent: u64, parent: Option<u64>, bone: u32, world_position_stays: bool, send_immediate: bool);
+    /// `BaseEntity.PivotPoint()`
+    fn pivot_point(&mut self, ent: u64) -> V3;
+    /// `TimedExplosive.Explode(Vector3)`
+    fn explode_at(&mut self, ent: u64, pos: V3);
+    /// `Hurt(amount, type, attacker, useProtection)`
+    fn hurt(&mut self, ent: u64, amount: f32, ty: usize, attacker: Option<u64>, use_protection: bool);
+    /// `IsDestroyed`
+    fn is_destroyed(&mut self, ent: u64) -> bool;
+    /// `IsDead()`
+    fn is_dead(&mut self, ent: u64) -> bool;
+    /// `BaseCombatEntity.health` (`_health`).
+    fn health(&mut self, ent: u64) -> f32;
+    /// The `health` setter: clamped to `MaxHealth()`, `OnHealthChanged` on a change.
+    fn set_health(&mut self, ent: u64, value: f32);
+    /// `MaxHealth()` (virtual).
+    fn max_health(&mut self, ent: u64) -> f32;
+    /// Raw `_health` / `_maxHealth` / `maxHealthOverride` stores (no setter side effects).
+    fn store_health(&mut self, ent: u64, health: Option<f32>, max_health: Option<f32>, max_health_override: Option<f32>);
+    /// `BaseNetworkable.HasCloseConnections(position, maxDist)`
+    fn has_close_connections(&mut self, pos: V3, max_dist: f32) -> bool;
+    /// `transform.position`
+    fn position(&mut self, ent: u64) -> V3;
+}
+
+/// port: BaseEntity.IsOutside()
+pub fn is_outside(env: &mut dyn EntityEnv, ent: u64) -> bool {
+    let p = env.world_bounds_position(ent);
+    env.is_outside_at(ent, p)
+}
+
+/// port: BaseEntity.EnableSaving(Boolean)
+pub fn enable_saving(env: &mut dyn EntityEnv, ent: u64, enable_saving: &mut bool, wants: bool) {
+    if *enable_saving != wants {
+        *enable_saving = wants;
+        env.save_list(ent, *enable_saving);
+    }
+}
+
+/// port: BaseEntity.SetParent(BaseEntity,String,Boolean,Boolean)
+pub fn set_parent(env: &mut dyn EntityEnv, ent: u64, parent: Option<u64>, bone: &str, world_position_stays: bool, send_immediate: bool) {
+    let bone = if bone.is_empty() { 0 } else { env.string_pool_get(bone) };
+    env.set_parent_bone(ent, parent, bone, world_position_stays, send_immediate);
+}
+
+/// port: BaseCombatEntity.SetMaxHealth(Single)
+pub fn set_max_health(env: &mut dyn EntityEnv, ent: u64, new_max: f32) {
+    let h = env.health(ent).min(new_max);
+    env.store_health(ent, Some(h), Some(new_max), None);
+    env.send_network_update(ent);
+}
+
+/// port: BaseCombatEntity.OverrideMaxHealth(Single,Boolean,Boolean)
+pub fn override_max_health(env: &mut dyn EntityEnv, ent: u64, value: f32, send_network_update: bool, clamp_health: bool) {
+    env.store_health(ent, None, None, Some(value));
+    if clamp_health && env.health(ent) > env.max_health(ent) {
+        let m = env.max_health(ent);
+        env.set_health(ent, m);
+    }
+    if send_network_update {
+        env.send_network_update(ent);
+    }
+}
+
+/// port: TimedExplosive.Explode()
+pub fn explode(env: &mut dyn EntityEnv, ent: u64) {
+    let p = env.pivot_point(ent);
+    env.explode_at(ent, p);
+}
+
+/// `ProtectionProperties.amounts` (one per `DamageType`).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Protection {
+    pub amounts: Vec<f32>,
+}
+
+impl Protection {
+    /// port: ProtectionProperties.Clear()
+    pub fn clear(&mut self) {
+        self.amounts.iter_mut().for_each(|a| *a = 0.0);
+    }
+
+    /// port: ProtectionProperties.Add(ProtectionProperties,Single)
+    pub fn add_scaled(&mut self, other: &Protection, scale: f32) {
+        for i in 0..other.amounts.len().min(self.amounts.len()) {
+            self.amounts[i] = (self.amounts[i] as f64 + other.amounts[i] as f64 * scale as f64) as f32;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn protection_add_scaled_stops_at_shorter() {
+        let mut p = Protection { amounts: vec![0.5, 0.25, 1.0] };
+        p.add_scaled(&Protection { amounts: vec![1.0, 2.0] }, 0.5);
+        assert_eq!(p.amounts, vec![1.0, 1.25, 1.0]);
+        p.clear();
+        assert_eq!(p.amounts, vec![0.0; 3]);
+    }
+}

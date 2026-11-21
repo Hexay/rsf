@@ -1,0 +1,54 @@
+//! World lookups vehicle code makes (`TerrainPhysics`, `TerrainTexturing`'s shore query, `WorldSpline`).
+//! The maps themselves are the engine's: their answers come in as arguments.
+
+use crate::math::{Quat, V3, rotate};
+
+/// port: TerrainPhysics.GetMaterial(Vector3) — `splat_max_index`: `splat.GetSplatMaxIndex(worldPos)`
+/// (`None`: no splat map); the material's index into `materials`.
+pub fn terrain_material(materials: usize, splat_max_index: Option<impl FnOnce() -> usize>) -> Option<usize> {
+    let f = splat_max_index?;
+    if materials == 0 {
+        return None;
+    }
+    Some(f())
+}
+
+/// `ShoreVectorQueryStructure(MainlandShoreData, DeepSeaShoreData, DeepSeaBounds)`: the engine's
+/// handles.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShoreQuery<M, B> {
+    pub mainland: M,
+    pub deep_sea: M,
+    pub deep_sea_bounds: B,
+}
+
+/// port: TerrainTexturing.GetShoreVectorQueryStructure()
+pub fn shore_vector_query<M, B>(mainland: M, deep_sea: M, deep_sea_bounds: B) -> ShoreQuery<M, B> {
+    ShoreQuery { mainland, deep_sea, deep_sea_bounds }
+}
+
+/// port: WorldSpline.GetTangentCubicHermiteWorld(Single,WorldSplineData) — `local_tangent`:
+/// `data.GetTangentCubicHermite(distance)`.
+pub fn tangent_cubic_hermite_world(rotation: Quat, local_scale: V3, local_tangent: V3) -> V3 {
+    let t = rotate(rotation, local_tangent);
+    [t[0] * local_scale[0], t[1] * local_scale[1], t[2] * local_scale[2]]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tangent_rotates_then_scales() {
+        let yaw90 = [0.0, std::f32::consts::FRAC_1_SQRT_2, 0.0, std::f32::consts::FRAC_1_SQRT_2];
+        let t = tangent_cubic_hermite_world(yaw90, [2.0, 1.0, 1.0], [0.0, 0.0, 1.0]);
+        assert!((t[0] - 2.0).abs() < 1e-6 && t[2].abs() < 1e-6, "{t:?}");
+    }
+
+    #[test]
+    fn material_needs_splat_and_materials() {
+        assert_eq!(terrain_material(0, Some(|| 1)), None);
+        assert_eq!(terrain_material(3, None::<fn() -> usize>), None);
+        assert_eq!(terrain_material(3, Some(|| 2)), Some(2));
+    }
+}
