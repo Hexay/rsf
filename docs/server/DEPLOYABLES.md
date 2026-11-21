@@ -34,6 +34,11 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   (`io/tank.rs`). Vectors: `data/vectors/io-tank`. Not ported: the `force_pressure`,
   `debug_wtp_pressure` and `force_flow_rate` commands, and the tank and broadcast ServerVars
   (defaults only).
+- RespawnableLootFridge (supermarket freezers; `rsf_io::fridge` is a 5 W Plain, the loot is in
+  `loot/fridge.rs`): it refills every 900–1200 s. Each refresh is a reduced spawn, but only once
+  someone has opened it since its full spawn; every 4th is full. It needs power to open
+  (Reserved10), and losing power closes its looters. Vectors: `data/vectors/server/fridge{,-load}`,
+  `data/vectors/io-fridge`.
 - PaddlingPool (`rsf_io::pool`; a `Kind::Liquid` with `pool`): ConsumptionAmount 0, FilledUp
   (Reserved4) + update after LiquidContainer's `OnItemAddedOrRemoved`, `WaterPool.fillAmount` in
   `Save`. Not ported: the splash grid (its only fill path besides a player's liquid item),

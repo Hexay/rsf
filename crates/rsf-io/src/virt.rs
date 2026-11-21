@@ -109,6 +109,7 @@ pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::StorageAdaptor { .. } => crate::adaptor::io_state_changed(io, id, amount, slot),
         Kind::Conveyor(_) => crate::conveyor::io_state_changed(io, id, amount, slot),
         Kind::Hopper => crate::hopper::io_state_changed(io, id, amount, slot),
+        Kind::Plain { .. } if io.n(id).ty == crate::fridge::TYPE => crate::fridge::io_state_changed(io, id, amount, slot),
         _ => device::io_state_changed(io, id, amount, slot),
     }
 }

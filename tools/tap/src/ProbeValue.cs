@@ -26,9 +26,11 @@ namespace Rsf.Tap
                 || typeof(IAIPathNode).IsAssignableFrom(t) || t == typeof(Rust.Ai.AStarNode) || t == typeof(SamSite.ISamSiteTarget);
         }
 
-        /// A parameter type `args` records: IsSimple, plus hit colliders and bone transforms (not fields).
+        /// A parameter type `args` records: IsSimple, plus hit colliders, bone transforms (not fields) and
+        /// a Nullable of one (boxed, it is its value or null: StartLootRefreshCountdown's `float?`).
         public static bool IsArg(Type t) =>
-            IsSimple(t) || typeof(Collider).IsAssignableFrom(t) || t == typeof(Transform) || ProbeStruct.Is(t);
+            IsSimple(t) || typeof(Collider).IsAssignableFrom(t) || t == typeof(Transform) || ProbeStruct.Is(t)
+            || (Nullable.GetUnderlyingType(t) is Type u && IsArg(u));
 
         /// Follows `members` from `root`; null when any link is null, missing or throws. A `*` member
         /// maps the rest of the path over a collection (a list of results); an integer indexes one.

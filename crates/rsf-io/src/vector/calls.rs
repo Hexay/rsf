@@ -129,6 +129,7 @@ table! {
     "ElectricBattery.WantsPower" => |io, t, a| battery::wants_power(io, t?, int(a, "inputIndex")?);
     "ElectricBattery.DesiredPower" => |io, t, a| battery::desired_power(io, t?, int(a, "inputIndex")?);
     "ElectricBattery.IOStateChanged" => |io, t, a| battery::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "RespawnableLootFridge.IOStateChanged" => |io, t, a| crate::fridge::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "ElectricBattery.OnCircuitChanged" => |io, t, a| battery::on_circuit_changed(io, t?, boolean(a, "forceUpdate")?);
     "ElectricBattery.GetDrain" => |io, t, a| battery::get_drain(io, t?);
     "ElectricBattery.CheckDischarge" => |io, t, a| battery::check_discharge(io, t?);
@@ -228,6 +229,7 @@ table! {
     "ProgressDoor.ResetIOState" => |io, t, a| kinetic::progress_reset_io_state(io, t?);
     "WaterTreatmentWaterTank.IOInput" => |io, t, a| crate::tank::io_input(io, t?, int(a, "inputType")?, real(a, "inputAmount")?, int(a, "slot")?);
     "WaterTreatmentWaterTank.TickWaterPressure" => |io, t, a| crate::tank::tick_water_pressure(io, t?);
+    "WaterTreatmentFlowRateBroadcast.Refresh" => |io, t, a| crate::treatment::refresh(io);
     "WaterTreatmentWaterTank.ResetIOState" => |io, t, a| crate::tank::reset_io_state(io, t?);
     "WaterTreatmentWaterTank.get_PressureAsPercentage" => |io, t, a| crate::tank::pressure_as_percentage(io, t?);
     "WaterTreatmentWaterTank.GetPassthroughAmount" => |io, t, a| crate::tank::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
