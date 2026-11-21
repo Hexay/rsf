@@ -71,17 +71,17 @@ pub fn add_schedules(world: &mut World) {
     let mut inbound = Schedule::new(Inbound);
     inbound.add_systems(
         (
-            // A step holds the messages of vanilla's next frame, so its ServerCycle runs before them (a
-            // RespawnAt's frame doesn't count); a lockstep step is one vanilla frame: Net.sv.Cycle first.
+            // A free step holds the messages of vanilla's next frame, so its ServerCycle runs before them;
+            // a lockstep or recorded-frame step is one vanilla frame: Net.sv.Cycle first (life_story::after_messages).
             (
                 crate::item_physics::pose_sync::frame_start,
-                life_story::update.run_if(not(resource_exists::<StartFrame>)),
+                life_story::update.run_if(not(life_story::after_messages)),
                 crate::metabolism::tod::update,
                 // FixedUpdate's trigger callbacks precede Update's messages (phase-terrainslice-s1)
                 crate::vehicle::hurt::frame,
                 crate::base::door_push::frame,
                 dispatch::on_network_message,
-                life_story::update.run_if(resource_exists::<StartFrame>),
+                life_story::update.run_if(life_story::after_messages),
                 // lockstep only: replays' player RefreshColliderSize draws share its stream
                 crate::entity::bot_colliders::run.run_if(resource_exists::<crate::rand::shared::Shared>),
                 // ServerMgr.Update's GrowableEntity.BudgetedUpdate: after ServerCycle, before LateUpdate's invokes

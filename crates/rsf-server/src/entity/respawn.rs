@@ -206,8 +206,9 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     super::estimated::reset(world, e);
     update_network_group(world, e);
     start_sleeping(world, e);
+    let life = LifeStory::start(world);
     if let Some(mut p) = world.get_mut::<Player>(e) {
-        p.life_story = Some(LifeStory::default());
+        p.life_story = Some(life);
         p.lifestate = life::ALIVE;
     }
     crate::combat::respawn::on_respawn_at(world, e);

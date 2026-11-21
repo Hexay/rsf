@@ -136,7 +136,7 @@ pub fn antihack_frame(world: &mut World) {
     let phys = world.resource::<Physics>().clone();
     let game = phys.game();
     let env = super::antihack_env::ServerEnv::snapshot(world);
-    let frame_dts = crate::clocks::frames::take_started(world).unwrap_or_else(|| vec![time.delta]);
+    let frame_dts = crate::clocks::frames::take_started(world, crate::clocks::frames::Started::AntiHack, true).unwrap_or_else(|| vec![time.delta]);
     let mut players: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &AntiHack), (), _>(world, |q, world| {
         q.iter(world).map(|(e, n, _)| (n.id.0, e)).collect()
     });

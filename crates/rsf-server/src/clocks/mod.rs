@@ -149,10 +149,17 @@ pub fn needs(world: &World, e: Entity) -> pins::Needs {
 
 /// port: AntiHack.ValidateAgainstTerrain's time slice in a replay that pins vanilla's checks
 /// (tools/replay terrain_gate): whether vanilla checked `user` within this frame; `None` without
-/// the pins (ours' own `frameCount`/net id phase, `rsf_antihack::terrain_due`).
+/// the pins (ours' own `frameCount`/net id phase, `rsf_antihack::terrain_due`). On the frame grid
+/// by the check's frame: a wall stamp at a frame's start falls on either side of its step.
 #[crate::probe::hit]
 pub fn terrain_check_due(world: &World, user: u64) -> Option<bool> {
-    let checks = &world.get_resource::<SpawnPins>().filter(|p| !p.clocks.terrain_checks.is_empty())?.clocks.terrain_checks;
+    let c = &world.get_resource::<SpawnPins>().filter(|p| !p.clocks.terrain_checks.is_empty())?.clocks;
+    if !c.terrain_frames.is_empty()
+        && let Some(due) = grid::steps_frame_of(world, c.terrain_frames.get(&user.to_string()).map_or(&[], Vec::as_slice))
+    {
+        return Some(due);
+    }
+    let checks = &c.terrain_checks;
     let Some(clock) = crate::populate::pinned::clock(world) else { return Some(false) };
     let from = clock - f64::from(world.resource::<crate::sim::SimTime>().delta);
     let ts = checks.get(&user.to_string());

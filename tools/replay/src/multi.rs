@@ -155,6 +155,7 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
         ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(&all_clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));
         ct.set("tod_t", serde_json::json!(crate::clock_ticks::tod_times(sent(), g.origin())));
         ct.set("terrain_checks", serde_json::json!(crate::terrain_gate::checks(&all_clocks, recs, g.origin())));
+        ct.set("terrain_frames", serde_json::json!(crate::terrain_gate::frames(&all_clocks)));
         for k in ["draw_tags", "draw_tag_times"] {
             ct.set(k, pins.as_object_mut().and_then(|p| p.remove(k)).unwrap_or_else(|| serde_json::json!({})));
         }

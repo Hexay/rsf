@@ -41,9 +41,19 @@ pub struct LifeStory {
     pub loaded: Option<Box<PlayerLifeStory>>,
     /// `genericStats`, in first-added order.
     pub generic_stats: Vec<GenericStat>,
+    /// A new life's first recorded vanilla frame (`clocks::frames`), until its first [`update`];
+    /// `None`: [`update`]'s hand-out.
+    pub first_frame: Option<usize>,
 }
 
 impl LifeStory {
+    /// `LifeStoryStart`'s new life, credited from the frame vanilla handled its messages in: on frame
+    /// steps the one now falls in (a join's handshake steps between frames), else the next hand-out.
+    pub fn start(world: &World) -> Self {
+        let first_frame = after_messages(world).then(|| crate::clocks::frames::current_index(world)).flatten();
+        Self { first_frame, ..Self::default() }
+    }
+
     /// A loaded `currentLife`: its counters go on from the saved values.
     pub fn loaded(l: &PlayerLifeStory, born: f32) -> Self {
         Self {
@@ -91,18 +101,28 @@ pub fn add_life_stat(world: &mut World, e: Entity, key: &str, value: i32) {
 }
 
 /// port: BasePlayer.LifeStoryUpdate (static, ServerUpdateParallel: every frame, `Time.deltaTime`,
-/// over `activePlayerList`, before the frame's messages and the ticks' finalize). The speed is
-/// last frame's `estimatedSpeed`, 0 off the ground. A due category update queues (`run_queue`).
-/// A replayed window runs each of vanilla's frames since the last step (`clocks::frames`), each
-/// with its `RunQueue` (those frames ended before this step's messages).
+/// over `activePlayerList`, after the frame's messages, before the ticks' finalize and the terrain
+/// check). The speed is last frame's `estimatedSpeed`, 0 off the ground. A due category update
+/// queues (`run_queue`). A replayed window runs each of vanilla's frames since the last step
+/// (`clocks::frames`), each with its `RunQueue`: on frame steps ([`after_messages`]) up to the
+/// frame whose messages this step ran, else up to the one before (this step runs before them).
 #[crate::probe::hit]
 pub fn update(world: &mut World) {
-    let recorded = crate::clocks::frames::take_due(world);
-    let dts = recorded.clone().unwrap_or_else(|| vec![world.resource::<crate::sim::SimTime>().delta]);
-    for e in subscribers_in_order(world) {
-        for &dt in &dts {
+    let current = after_messages(world);
+    let Some(r) = crate::clocks::frames::hand_out(world, crate::clocks::frames::Started::LifeStory, current) else {
+        let dt = world.resource::<crate::sim::SimTime>().delta;
+        for e in subscribers_in_order(world) {
             tick(world, e, dt);
-            if recorded.is_some() && world.get::<TimeCategory>(e).is_some_and(|c| c.queued) {
+        }
+        return;
+    };
+    for e in subscribers_in_order(world) {
+        let Some(from) = world.get_mut::<Player>(e).and_then(|p| p.into_inner().life_story.as_mut()).map(|s| s.first_frame.take().map_or(r.start, |k| k.min(r.end))) else {
+            continue;
+        };
+        for dt in crate::clocks::frames::dts(world, from..r.end) {
+            tick(world, e, dt);
+            if world.get::<TimeCategory>(e).is_some_and(|c| c.queued) {
                 update_time_category(world, e);
             }
         }
@@ -162,10 +182,17 @@ pub fn at_save(world: &World, e: Entity, s: &LifeStory, time: f32) -> LifeStory 
     let speed = if p.model_state.flags & model_flags::ON_GROUND != 0 { super::estimated::get(world, e).speed } else { 0.0 };
     let state = (p.has(flags::SLEEPING), p.model_state.flags & SPRINTING != 0);
     let in_category = time_category(world, e).in_category;
-    for dt in crate::clocks::frames::pending_before(world, time) {
+    for dt in crate::clocks::frames::pending_before(world, time, crate::clocks::frames::Started::LifeStory, s.first_frame) {
         credit(&mut s, in_category, dt, speed, state);
     }
     s
+}
+
+/// Where [`update`] runs (schedule run condition): after the step's messages when a step is one
+/// vanilla frame (lockstep, the stepping frame grid), else before them (a free step holds the
+/// next frame's messages).
+pub fn after_messages(world: &World) -> bool {
+    world.contains_resource::<crate::determinism::start::StartFrame>() || crate::clocks::grid::steps_frames(world)
 }
 
 /// port: ServerMgr.Update's `lifeStoryQueue.RunQueue` (after the players' updates; its budget fits

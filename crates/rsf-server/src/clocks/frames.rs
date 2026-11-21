@@ -2,6 +2,8 @@
 //! SaveClockTap): what per-frame `x += Time.deltaTime` code adds on vanilla's frame cadence and
 //! f32 roundings instead of ours. Without the records every function here is `None`.
 
+use std::ops::Range;
+
 use bevy_ecs::prelude::*;
 
 use crate::gather::pins::SpawnPins;
@@ -14,8 +16,15 @@ pub struct VanillaFrames {
     next: usize,
     /// The last step's time and the range it handed out (every per-frame system of a step gets it).
     taken: Option<(f64, usize)>,
-    /// How far [`take_started`] has handed out.
-    started: Option<usize>,
+    /// How far [`take_started`] has handed out, per [`Started`] consumer.
+    started: [Option<usize>; 2],
+}
+
+/// The consumers of [`take_started`], each with its own hand-out.
+#[derive(Clone, Copy)]
+pub enum Started {
+    AntiHack,
+    LifeStory,
 }
 
 impl VanillaFrames {
@@ -33,7 +42,7 @@ impl VanillaFrames {
             .map(|k| (rec.get(k + 1).map_or(rec[k].0 + f64::from(rec[k].1), |r| r.0) + c.frame_lag, rec[k].1))
             .collect();
         let next = super::save_clock::frame_index(world, world.get_resource::<crate::persist::clocks::LoadedAt>()?.time)?;
-        Some(Self { frames, next, taken: None, started: None })
+        Some(Self { frames, next, taken: None, started: [None, Some(next)] })
     }
 }
 
@@ -58,12 +67,14 @@ pub fn current(world: &World) -> Option<f32> {
     f.frames.get(f.next).map(|&(_, dt)| dt)
 }
 
-/// The `deltaTime`s of recorded frames not handed out yet that ran before vanilla's save at
-/// `time` (sim seconds; the end save comes a save gap after the last packet's frame).
-pub fn pending_before(world: &World, time: f32) -> Vec<f32> {
+/// The `deltaTime`s of recorded frames from `from` (else what `by` has not handed out yet,
+/// [`hand_out`]) that ran before vanilla's save at `time` (sim seconds; the end save comes a save
+/// gap after the last packet's frame).
+pub fn pending_before(world: &World, time: f32, by: Started, from: Option<usize>) -> Vec<f32> {
     let Some(f) = world.get_resource::<VanillaFrames>() else { return Vec::new() };
     let end = super::save_clock::frame_index(world, time).unwrap_or(0).min(f.frames.len());
-    f.frames.get(f.next..end).map_or(Vec::new(), |r| r.iter().map(|&(_, dt)| dt).collect())
+    let from = from.or(f.started[by as usize]).unwrap_or(f.next);
+    f.frames.get(from..end).map_or(Vec::new(), |r| r.iter().map(|&(_, dt)| dt).collect())
 }
 
 /// The `deltaTime`s of vanilla's frames whose player update falls before now (each step's
@@ -91,21 +102,40 @@ pub fn take_due(world: &mut World) -> Option<Vec<f32>> {
     Some(f.frames[from..f.next].iter().map(|&(_, dt)| dt).collect())
 }
 
-/// The `deltaTime`s of vanilla's frames begun by now and not handed out yet, the one whose
-/// packets ours handles now included (its `ServerCycle` runs after them); one caller, once per
-/// step. `None` as [`take_due`].
-pub fn take_started(world: &mut World) -> Option<Vec<f32>> {
+/// The `deltaTime`s of vanilla's frames `by` has not handed out yet that ended by now, plus with
+/// `current` the one whose packets ours handles now (its `ServerCycle` runs after them); once per
+/// step for each consumer. `None` as [`take_due`].
+pub fn take_started(world: &mut World, by: Started, current: bool) -> Option<Vec<f32>> {
+    let r = hand_out(world, by, current)?;
+    Some(dts(world, r))
+}
+
+/// [`take_started`]'s frames as their index range.
+pub fn hand_out(world: &mut World, by: Started, current: bool) -> Option<Range<usize>> {
     init(world);
     let vanilla = vanilla_now(world);
     let mut f = world.resource_mut::<VanillaFrames>();
-    let from = f.started.unwrap_or(f.next);
+    let from = f.started[by as usize].unwrap_or(f.next);
     let ended = vanilla.map_or(from.saturating_sub(1), |v| f.frames.partition_point(|&(at, _)| at <= v + FRAME_REACH));
     if from >= f.frames.len() && ended >= f.frames.len() {
         return None;
     }
-    let to = (ended + 1).min(f.frames.len()).max(from);
-    f.started = Some(to);
-    Some(f.frames[from..to].iter().map(|&(_, dt)| dt).collect())
+    let to = (ended + usize::from(current)).min(f.frames.len()).max(from);
+    f.started[by as usize] = Some(to);
+    Some(from..to)
+}
+
+/// The `deltaTime`s of the recorded frames `r`.
+pub fn dts(world: &World, r: Range<usize>) -> Vec<f32> {
+    world.get_resource::<VanillaFrames>().and_then(|f| f.frames.get(r)).map_or(Vec::new(), |s| s.iter().map(|&(_, dt)| dt).collect())
+}
+
+/// The index of the recorded frame now falls in (every one before it ended); `None` without the
+/// records or before the pins' clock runs.
+pub fn current_index(world: &World) -> Option<usize> {
+    let f = world.get_resource::<VanillaFrames>()?;
+    let v = vanilla_now(world)?;
+    Some(f.frames.partition_point(|&(at, _)| at <= v + FRAME_REACH))
 }
 
 fn init(world: &mut World) {

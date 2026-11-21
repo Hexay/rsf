@@ -106,6 +106,12 @@ impl FrameGrid {
         [k.checked_sub(1), Some(k)].into_iter().flatten().filter_map(|j| self.at.get(j).copied()).filter(|a| a.abs_diff(t) <= REACH).min_by_key(|a| a.abs_diff(t))
     }
 
+    /// The `Time.time` of the frame `now` steps (within [`REACH`] of its start).
+    pub fn time_of(&self, now: Duration) -> Option<f64> {
+        let k = self.at.partition_point(|&a| a <= now + REACH).checked_sub(1)?;
+        (now.abs_diff(self.at[k]) <= REACH).then(|| self.at[k].as_secs_f64() - self.shift)
+    }
+
     /// The `deltaTime` of the frame `now` is on (within [`REACH`] after it), when the step before
     /// (`prev`) was the frame before it: a step between (a join's handshake) splits the frame.
     pub fn dt_at(&self, prev: Duration, now: Duration) -> Option<f32> {
@@ -134,6 +140,24 @@ pub fn floor(world: &World, t: Duration) -> Option<Duration> {
 /// The frame vanilla ran at `Time.time` `time` (its step), while the grid lasts.
 pub fn at_time(world: &World, time: f32) -> Option<Duration> {
     stepping(world)?.at_time(time)
+}
+
+/// Whether the sim steps on vanilla's frames now (one step = one frame).
+pub fn steps_frames(world: &World) -> bool {
+    stepping(world).is_some_and(|g| g.next_after(world.resource::<crate::sim::SimTime>().now).is_some())
+}
+
+/// Whether the step now is the frame of one of the `Time.time`s `times` (ascending), while the
+/// grid lasts; a step between frames is none.
+pub fn steps_frame_of(world: &World, times: &[f32]) -> Option<bool> {
+    let g = stepping(world)?;
+    let now = world.resource::<crate::sim::SimTime>().now;
+    g.next_after(now)?;
+    let reach = REACH.as_secs_f64();
+    Some(g.time_of(now).is_some_and(|t| {
+        let k = times.partition_point(|&x| f64::from(x) < t - reach);
+        times.get(k).is_some_and(|&x| f64::from(x) <= t + reach)
+    }))
 }
 
 /// The `deltaTime` of a step at `now` (`Sim::step`): its frame's, when it is one whole.
