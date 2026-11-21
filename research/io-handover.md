@@ -44,6 +44,14 @@ out/io15/<name>-vec, capture runner scratchpad `io15/cap.sh <system> <probes> <n
   record (check no other shim relies on two). Removing the Trace resource doesn't help: the probe
   scope holds a clone.
 - Next: ReactiveTarget turret path, AntiHack/RCON float text.
+  - ReactiveTarget scoping (io/device.rs `reactive_on_attacked`): turret hits carry HitBone 0, so
+    they all go through the collider path first; `turretDamageScale` alone changes nothing. Pieces
+    to port: `IsHitOnCollider` = the bone transform's own enabled Collider, `ClosestPoint` within
+    1e-2 m (rsf-physics `vanilla/obb.rs` has a box closest_point; part→bone is
+    `ColliderLibrary::part_bone`, posed parts in `target_colliders::parts`). Then the scale is
+    `damage /= weapon_fields(w).turret_damage_scale` (initiator has `autoturret::Brain`) before the
+    bullseye ×2. Evidence needs a scenario turret shooting a target (no targeting of targets in
+    vanilla: drive `AutoTurret.FireGun` via rsf.call).
 
 ## io13 (branch fix-io39, worktree rf-io6), 2026-11-21
 

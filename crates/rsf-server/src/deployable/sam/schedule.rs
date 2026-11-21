@@ -76,9 +76,6 @@ pub(super) fn forget(world: &mut World, e: Entity) {
 
 /// `Invoke(SelfHeal, delay)` (a pending one replaced).
 pub(super) fn invoke_self_heal(world: &mut World, e: Entity, delay: f32) {
-    if replaying(world) {
-        return;
-    }
     if lockstep(world) {
         return invoke_randomized(world, e, SELF_HEAL, delay, -1.0, 0.0);
     }
