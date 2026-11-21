@@ -27,7 +27,7 @@ console = false
 max_differ = 130
 max_unmapped = 14
 max_kicked = 0
-max_unequal_probes = 4063
+max_unequal_probes = 3221
 absent = [
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc moveitem missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',

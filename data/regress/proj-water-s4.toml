@@ -24,10 +24,10 @@ console = false
 "window.sav" = "4eac320aa7bc65bdf5bb9050ceeb0871bf06d10846fc9bb49ce993d3c2a894bb"
 
 [expect]
-max_differ = 23
+max_differ = 21
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 5165
+max_unequal_probes = 4968
 max_state_diffs = 110
 absent = [
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: bite # → #: attacker or target not spawned",
@@ -80,6 +80,7 @@ absent = [
     "ConsoleCommand missing spawn ridablehorse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -90,7 +91,6 @@ causes = [
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
-    'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: eat → #: no corpse there",
     "rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: eat → #: no corpse there",
     "rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
