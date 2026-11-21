@@ -197,8 +197,8 @@ impl CritterEnv for Host {
         }
     }
 
-    fn set_interested(&mut self, on: bool) {
-        self.set_flag(RESERVED8, on);
+    fn set_networked_flag(&mut self, flag: i32, on: bool) {
+        self.set_flag(flag, on);
     }
 
     fn is_interested(&mut self) -> bool {

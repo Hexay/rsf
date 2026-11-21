@@ -59,7 +59,7 @@ pub fn can_see(world: &World, e: Entity, target: Entity) -> bool {
 }
 
 /// LaserDetector.VisibilityCheck's loop: `None` while its trigger is empty.
-pub fn sees(world: &World, ents: &std::collections::BTreeMap<u64, Entity>, id: u64) -> Option<bool> {
+pub fn sees(world: &World, ents: &super::Ents, id: u64) -> Option<bool> {
     let &e = ents.get(&id)?;
     let inside = world.get_resource::<DetectorTriggers>()?.0.get(&id).filter(|v| !v.is_empty())?.clone();
     let index = &world.resource::<NetIndex>().0;

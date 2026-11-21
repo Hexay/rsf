@@ -13,8 +13,12 @@ use crate::montage::Clip;
 pub trait CritterEnv: AnimalEnv {
     /// `CritterAnimal.SetDeactivatedFlag` (Reserved12, networked) + `Agent.Pause/Unpause(state)`.
     fn set_deactivated(&mut self, on: bool);
-    /// `CritterAnimal.SetInterested` (Reserved8, networked).
-    fn set_interested(&mut self, on: bool);
+    /// `CritterAnimal.SetNetworkedFlag`: `StartSetFlags(SendNetworkUpdate).Set(flag, value)`.
+    fn set_networked_flag(&mut self, flag: i32, on: bool);
+    /// port: Rust.Ai.Gen2.CritterAnimal.SetInterested
+    fn set_interested(&mut self, on: bool) {
+        self.set_networked_flag(0x10000, on);
+    }
     fn is_interested(&mut self) -> bool;
     /// `TerrainMeta.TopologyMap.GetTopology(p)`; None = no topology map.
     fn topology(&mut self, p: V3) -> Option<i32>;

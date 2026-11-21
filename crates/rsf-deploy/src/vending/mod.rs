@@ -3,6 +3,7 @@
 //! `ShopFront`'s two-party trade. Item mechanics (create, stack, split, give) are the engine's
 //! ([`VendingEnv`]); the port decides what moves (docs/server/DEPLOYABLES.md § Vending).
 
+pub mod entity;
 pub mod history;
 mod marker;
 mod npc;

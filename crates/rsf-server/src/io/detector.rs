@@ -101,7 +101,7 @@ pub fn update_triggers(world: &mut World) {
 /// sensor's authorized/others flags against its privilege, seen from 0.1 m in front of it and
 /// seeing 0.5 m past their closest point back.
 #[crate::probe::hit]
-pub fn count_detected_players(world: &World, ents: &BTreeMap<u64, Entity>, id: u64) -> i32 {
+pub fn count_detected_players(world: &World, ents: &super::Ents, id: u64) -> i32 {
     let Some(&e) = ents.get(&id) else { return 0 };
     let inside = world.get_resource::<DetectorTriggers>().and_then(|t| t.0.get(&id)).cloned().unwrap_or_default();
     if inside.is_empty() {

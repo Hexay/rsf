@@ -2,8 +2,6 @@
 //! sight, the shared random stream), and the solar panel / water wheel / water catcher entities get
 //! their host state at `ServerInit`. See docs/server/DEPLOYABLES.md § IO graph.
 
-use std::collections::BTreeMap;
-
 use bevy_ecs::prelude::*;
 use rsf_io::env::{Env, Splashable, Sun};
 use rsf_io::graph::Io;
@@ -15,7 +13,7 @@ use crate::entity::{Networkable, Transform};
 /// The world behind rsf-io's [`Env`], with the graph's entities by net id.
 pub struct ServerEnv<'w> {
     pub world: ScopeWorld<'w>,
-    pub ents: &'w BTreeMap<u64, Entity>,
+    pub ents: &'w super::Ents,
 }
 
 impl Env for ServerEnv<'_> {
@@ -134,9 +132,11 @@ impl rsf_io::env::Draws for LentDraws {
 
 /// Lends the world's draws to `io` when it may draw (`always`: a work-queue run; else only with a
 /// RANDSwitch to roll); [`return_draws`] after.
+/// Detached (swapped in place): the world keeps poisoned stand-ins, so a world draw in an `Env`
+/// answer panics as a moved-out lend's would.
 pub fn lend_draws(world: &mut World, io: &mut Io, always: bool) {
     if always || io.nodes.any_of(|k| matches!(k, Kind::Rand(_))) {
-        io.draws = Some(rsf_io::env::HostDraws(Box::new(LentDraws(crate::rand::lend::lend(world), io.rng))));
+        io.draws = Some(rsf_io::env::HostDraws(Box::new(LentDraws(crate::rand::lend::lend_detached(world), io.rng))));
     }
 }
 
@@ -145,7 +145,7 @@ pub fn return_draws(world: &mut World, io: &mut Io) {
         && let Ok(l) = d.0.into_any().downcast::<LentDraws>()
     {
         io.rng = l.1;
-        crate::rand::lend::give_back(world, l.0);
+        crate::rand::lend::give_back_detached(world, l.0);
     }
 }
 

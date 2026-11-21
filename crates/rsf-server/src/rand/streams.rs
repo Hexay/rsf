@@ -8,8 +8,9 @@ use bevy_ecs::prelude::*;
 
 use crate::sim::SimRng;
 
+/// `.1`: the world's stand-in while its draws are lent (`rand::lend::lend_detached`); a draw panics.
 #[derive(Resource, Debug, Default, Clone)]
-pub struct SimStreams(HashMap<String, SimRng>);
+pub struct SimStreams(HashMap<String, SimRng>, bool);
 
 /// FNV-1a over the site name: stable across runs, builds and platforms (std's hasher is not).
 fn seed(site: &str) -> u64 {
@@ -19,15 +20,33 @@ fn seed(site: &str) -> u64 {
 impl SimStreams {
     /// `site`'s stream, created on its first draw.
     pub fn get(&mut self, site: &str) -> &mut SimRng {
+        self.check(site);
         self.0.entry(site.to_owned()).or_insert_with(|| SimRng::seeded(seed(site)))
     }
 
     /// A copy of `site`'s stream as it stands (its first draws if it has none yet).
     pub fn peek(&self, site: &str) -> SimRng {
+        self.check(site);
         self.0.get(site).cloned().unwrap_or_else(|| SimRng::seeded(seed(site)))
     }
 
     pub fn set(&mut self, site: &str, g: SimRng) {
+        self.check(site);
         self.0.insert(site.to_owned(), g);
+    }
+
+    /// Whether this is the world's stand-in while its draws are lent (draws from it panic).
+    pub fn is_lent(&self) -> bool {
+        self.1
+    }
+
+    pub(super) fn set_lent(&mut self, on: bool) {
+        self.1 = on;
+    }
+
+    fn check(&self, site: &str) {
+        if self.1 {
+            panic!("rand: draw at site `{site}` on the world while its draws are lent (rand::lend::lend_detached)");
+        }
     }
 }

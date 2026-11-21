@@ -137,9 +137,11 @@ impl<H: Host> Fsm<H> {
             return v.iter().for_each(|&p| self.trans_taken(host, p));
         }
         let now = host.now();
+        let from = self.current.map(|s| self.states[s.0 as usize].name.as_str());
         match &mut self.trans[t.0 as usize].kind {
             TransKind::Cooldown { only_when_started: false, last, .. } => *last = Some(now),
             TransKind::Leaf(l) | TransKind::Slow { leaf: l, .. } => host.leaf_taken(l),
+            TransKind::Dead => host.dead_taken(from.unwrap_or_default()),
             _ => {}
         }
     }
@@ -170,4 +172,11 @@ impl<H: Host> Fsm<H> {
             _ => {}
         }
     }
+}
+
+/// port: Rust.Ai.Gen2.Trans_Dead.OnTransitionTaken
+/// The `Debug.LogWarning` text; `grid` = `MapHelper.PositionToString(position)`.
+pub fn dead_warning(from: &str, short_prefab: &str, position: [f32; 3], grid: &str) -> String {
+    let [x, y, z] = position;
+    format!("Transitioning to dead state from {from}: {short_prefab} suicided on AI failure at ({x:.2}, {y:.2}, {z:.2}) in {grid}")
 }
