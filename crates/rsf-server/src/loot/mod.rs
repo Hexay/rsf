@@ -16,6 +16,7 @@ mod inventory_fields;
 pub mod nested;
 pub mod panel;
 pub mod pickup;
+pub mod player_loot;
 mod place;
 pub mod refresh;
 pub mod refresh_clock;
