@@ -712,10 +712,12 @@ Docs:
     map sentry's pre save in sentry-target#10092 was vanilla's first (no password), its post
     recycled (""). `entity/msg_pool.rs` = `MessagePools` (was privilege's `NameIdPool`, renamed so no
     new resource type): PlayerNameID and RCEntity pools, fetch_max per save. The turret always
-    rebuilds rcEntity (identifier from the record) instead of passing the record's through. A
-    loaded record with an rcEntity under `live_save` (botfarm windows, the vector bench) counts as
-    pooled: the running vanilla wrote it through its pool. Without that rule the 4 turret/hunt/
-    deepsea entries each gained the map sentry's `rcEntity.password` state≠ (vanilla "", ours null).
+    rebuilds rcEntity (identifier from the record) instead of passing the record's through. Every
+    loaded record with an rcEntity fills the pool: SaveRestore.Load deserializes each through
+    Pool.Get and disposes them all at the load's end (SaveRestore.cs:306). A first try limited this
+    to `live_save` and failed statediff's `a_loaded_window_saved_at_once_is_identical` (a plain
+    boot load, siege-wire-s1's map sentry). Without the rule the 4 turret/hunt/deepsea entries each
+    gained the map sentry's `rcEntity.password` state≠ (vanilla "", ours null).
     turret-hostile-s7 184, turret-flap-s12 213, vehicles3-deepsea 342, events27-halloween 31 state≠
     (= baseline), all PASS; RSF_VECTORS_SHUFFLE=3 clean.
   - sentry-target#10092 passes (known line dropped); cap-cargo-crane#43 keeps only its container
