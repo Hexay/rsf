@@ -1266,7 +1266,12 @@ Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33
 - All-185 grid trial (out/gf41/grid-t1-{base,new}.txt, base 78114bfc, same code): 1 better
   (corpseorder FAIL→PASS), 1 worse: msgs-holster-s36 state 241→243 (ceiling 243). That player's
   terrain kill now lands on vanilla's frame. Its previous life is one frame short because of
-  the life story lag below. Opt-in: deaths4-corpseorder-s8 (`frame_grid = true`).
+  the life story lag below. Opt-in: deaths4-corpseorder-s8 (`frame_grid = true`). Master had
+  ratcheted msgs-holster to 241 meanwhile, so it is accepted at 243 (08e2033c, trailer with the
+  measured frame).
+- Pushed: fix-gatherfarm41 (terrain only, merged with origin/master at 1324b5c9). The life story
+  WIP is not merged into it. To resume: `git merge wip-gatherfarm41-lifestory`, then find group
+  B's dropped frame.
 - New watch fields: `lifeStory.secondsAlive|secondsSleeping|secondsWilderness` (watch/player.rs).
 - Life story order, parked on branch wip-gatherfarm41-lifestory (3f55d3b5, not for merge):
   - Vanilla: ServerMgr.Update runs Net.sv.Cycle, then ServerUpdateParallel: LifeStoryUpdate(dt_k),
