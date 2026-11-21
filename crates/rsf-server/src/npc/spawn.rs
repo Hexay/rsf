@@ -113,6 +113,15 @@ fn start_health(world: &mut World, e: Entity) -> f32 {
     p.start_health.unwrap_or_default()
 }
 
+/// port: BaseCombatEntity.ServerInit's `InitializeHealth(StartHealth())` for a restored player
+/// record: the draw only (SaveRestore.Load spawns before `Load` restores the saved health).
+#[crate::probe::hit]
+pub fn restored_start_health(world: &mut World, e: Entity) {
+    if world.get::<Restored>(e).is_some() {
+        start_health(world, e);
+    }
+}
+
 /// port: BasePlayer.ServerInit's `EnablePlayerCollider` for a freshly spawned NPC (spawn groups,
 /// scenarios): marked an [`Npc`] so `colliders::add_colliders` gives the capsule (the prefab bakes
 /// none), at the prefab's `startHealth` (`combat::hurt::server_init` skips players); never on
