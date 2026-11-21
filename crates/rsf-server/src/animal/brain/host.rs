@@ -212,15 +212,11 @@ impl Host {
                 _ => false,
             },
             Leaf::IsHealthBelow { fraction } => guards::is_health_below_percentage(self, fraction),
-            Leaf::IsInWater { min_depth } => {
-                let p = self.parts.agent.as_ref().map_or(self.pose.0, |a| a.position);
-                self.depth(p) >= if min_depth > 0.0 { min_depth } else { 0.3 }
-            }
+            Leaf::IsInWater { min_depth } => guards::is_in_water(self, min_depth),
             Leaf::HasTarget => guards::has_target(self),
             Leaf::IsAfraidOfTarget => guards::is_afraid_of_target(self),
             Leaf::TargetIsInSafeZone => guards::target_is_in_safe_zone(self),
-            // a player's `isInWaterCached` (the 1 s cache is not kept)
-            Leaf::IsTargetInWater => self.find_target().is_some_and(|f| f.non_npc_player() && self.depth(f.position) >= 0.3),
+            Leaf::IsTargetInWater => guards::is_target_in_water(self),
             Leaf::TargetInRange { range, offset } => self.target_in_range(range, offset),
             Leaf::HasStraightPathToTarget => guards::has_straight_path_to_target(self, false),
             Leaf::CanReachTarget => guards::can_reach_target(self),
