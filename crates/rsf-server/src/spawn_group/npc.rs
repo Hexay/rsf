@@ -86,13 +86,7 @@ pub fn awake(world: &mut World, groups: &[Group], pos: Vec3, rot: Quat) -> Vec<u
     let mut out = Vec::new();
     for g in groups {
         let g = g.placed(pos, rot);
-        let mut clock = None;
-        if g.respawn_max != f32::INFINITY {
-            // GetSpawnDelta / GetSpawnVariance at PlayerScale 1 (no excess players)
-            let (delta, variance) = ((g.respawn_max + g.respawn_min) * 0.5, (g.respawn_max - g.respawn_min) * 0.5);
-            let time = crate::determinism::start::time(world) + delta + rand::unpinned_range(world, "LocalClock.Add", -variance, variance);
-            clock = Some(tick::Clock { time, delta, variance });
-        }
+        let clock = super::group_port::wants_timed_spawn(&g).then(|| super::group_port::awake_clock(world, &g));
         let (force, registered) = (g.force_initial, g.registered);
         let mut s = world.resource_mut::<SpawnGroups>();
         s.live.push(Live { clock, ..Live::new(g) });

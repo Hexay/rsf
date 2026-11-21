@@ -8,10 +8,7 @@ use super::{Convars, PatrolHeli, anim, data, death, flight, guns, realtime, stat
 use crate::entity::Networkable;
 use crate::entity::net_cached::with_query;
 
-/// port: PatrolHelicopterAI.Update — every heli but one spawned this
-/// frame, in net id order.
-/// port: PatrolHelicopter.Update
-#[crate::probe::hit]
+/// Every heli but one spawned this frame, in net id order: the AI's `Update`, then the entity's.
 pub fn update(world: &mut World) {
     let frame = world.resource::<crate::sim::SimTime>().frame;
     let mut helis: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &PatrolHeli), (), _>(world, |q, world| {
@@ -30,8 +27,8 @@ pub fn update(world: &mut World) {
     wreck::think(world);
 }
 
-/// port: PatrolHelicopterAI.FixedUpdate — on vanilla's 1/16 s fixed steps (`clocks::fixed`).
-#[crate::probe::hit]
+/// Every heli's `FixedUpdate` (`death::physics_death_check`), then its physics step, on vanilla's
+/// 1/16 s fixed steps (`clocks::fixed`).
 pub fn fixed_update(world: &mut World) {
     crate::clocks::fixed::each_step(world, |world, _| {
         let helis: Vec<Entity> = with_query::<(Entity, &PatrolHeli), (), _>(world, |q, w| q.iter(w).map(|(e, _)| e).collect());
@@ -44,6 +41,8 @@ pub fn fixed_update(world: &mut World) {
     });
 }
 
+/// port: PatrolHelicopterAI.Update
+#[crate::probe::hit]
 fn tick(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     targets::update_target_list(world, e, h);
     flight::move_to_destination(world, h);

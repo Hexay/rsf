@@ -71,6 +71,9 @@ pub struct SpawnConvars {
     pub population_cap_rate: i32,
     pub tick_populations: f32,
     pub max_players: i32,
+    /// The groups' respawn delay divisor's scalar (`SpawnGroup.GetSpawnDelta`).
+    pub player_scale: f32,
+    pub loot_population_test: i32,
 }
 
 impl Default for SpawnConvars {
@@ -84,6 +87,8 @@ impl Default for SpawnConvars {
             population_cap_rate: 300,
             tick_populations: 60.0,
             max_players: 500,
+            player_scale: 2.0,
+            loot_population_test: 0,
         }
     }
 }

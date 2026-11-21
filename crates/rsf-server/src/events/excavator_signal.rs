@@ -106,9 +106,6 @@ pub fn on_engine_message(world: &mut World, e: Entity, on: bool) {
 /// port: ExcavatorSignalComputer.ServerInit (+ Load of a restored record's charge and count)
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !ctx::is(world, e, "ExcavatorSignalComputer") {
-        return;
-    }
     let Some(d) = def_of(world, e) else {
         tracing::warn!("ExcavatorSignalComputer {}: no deepsea.json excavatorSignalComputers entry", ctx::net_id(world, e));
         return;

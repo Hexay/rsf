@@ -43,7 +43,7 @@ pub fn init_drop_position(world: &mut World, e: Entity, p: PVec3) {
 /// the path. Starts the `syncPosition` tick. A disk record is `Load`ed first.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::is(world, e, "CargoPlane") || world.get::<CargoPlane>(e).is_some() {
+    if world.get::<CargoPlane>(e).is_some() {
         return;
     }
     if let Some(m) = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.cargo_plane.as_deref().cloned()) {
@@ -69,14 +69,20 @@ fn load(world: &mut World, e: Entity, m: &ProtoPlane) {
     });
 }
 
-/// port: CargoPlane.Save — disk only.
-#[crate::probe::hit]
+/// `CargoPlane.Save` of a plane to disk; nothing for anything else.
 pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut ProtoEntity) {
     // a loaded record's disk-only message never reaches the network form
     if !info.for_disk {
         msg.cargo_plane = None;
     }
-    let Some(c) = world.get::<CargoPlane>(e).filter(|_| info.for_disk) else { return };
+    if let Some(c) = world.get::<CargoPlane>(e).filter(|_| info.for_disk) {
+        save_plane(c, msg);
+    }
+}
+
+/// port: CargoPlane.Save — disk only.
+#[crate::probe::hit]
+fn save_plane(c: &CargoPlane, msg: &mut ProtoEntity) {
     let p = |v: PVec3| Vector3 { x: v.x, y: v.y, z: v.z };
     msg.cargo_plane = Some(Box::new(ProtoPlane {
         start_pos: p(c.start_pos),
@@ -159,9 +165,7 @@ fn lerp(a: PVec3, b: PVec3, t: f32) -> PVec3 {
     v3(mathf::lerp_exact(a.x, b.x, t), mathf::lerp_exact(a.y, b.y, t), mathf::lerp_exact(a.z, b.z, t))
 }
 
-/// port: CargoPlane.Update — every plane but one spawned this frame (its first `Update` is the
-/// next frame's), in net id order.
-#[crate::probe::hit]
+/// Every plane's `Update` but one spawned this frame (its first is the next frame's), in net id order.
 pub fn update(world: &mut World) {
     let (frame, dt) = {
         let t = world.resource::<SimTime>();
@@ -176,6 +180,8 @@ pub fn update(world: &mut World) {
     }
 }
 
+/// port: CargoPlane.Update
+#[crate::probe::hit]
 fn tick(world: &mut World, e: Entity, dt: f32) {
     let Some(mut p) = world.get::<CargoPlane>(e).copied() else { return };
     p.seconds_taken += dt;

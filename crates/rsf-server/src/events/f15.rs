@@ -74,7 +74,7 @@ fn timer(world: &mut World, e: Entity, t: Timer, delay: f32) {
 /// altitude above where it spawned.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::is(world, e, "F15") || world.get::<F15>(e).is_some() {
+    if world.get::<F15>(e).is_some() {
         return;
     }
     timer(world, e, Timer::RetireToSunset, RETIRE_AFTER);

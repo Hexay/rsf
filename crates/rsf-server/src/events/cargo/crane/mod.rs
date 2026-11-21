@@ -91,7 +91,7 @@ pub fn all(world: &World) -> Vec<Entity> {
 /// `startForward` (a loaded crane takes its save's: `load`).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::super::is(world, e, "HarborCraneContainerPickup") || world.get::<Crane>(e).is_some() {
+    if world.get::<Crane>(e).is_some() {
         return;
     }
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();

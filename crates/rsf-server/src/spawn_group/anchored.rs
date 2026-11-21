@@ -7,12 +7,11 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{Quat as PQuat, QueryFilter, Vec3 as PVec3, v3};
 
 use super::data::Point;
-use super::{Group, GroupSender, Live, SpawnGroups, action, tick};
+use super::{Group, GroupSender, Live, SpawnGroups, action};
 use crate::entity::invoke_handler::InvokeHandler;
 use crate::math::Vec3;
 use crate::math::unity::transform::{Local, inverse_transform_point, local, local_for_world, store, world_position, world_rotation};
 use crate::math::unity::{look_rotation, rotate};
-use crate::rand;
 use crate::spawn::quat::Quat;
 use crate::weapons::world_object::Parented;
 
@@ -26,12 +25,7 @@ pub fn awake(world: &mut World, anchor: Entity, groups: Vec<Group>) -> Vec<usize
     world.init_resource::<SpawnGroups>();
     let mut out = Vec::new();
     for g in groups {
-        let mut clock = None;
-        if g.respawn_max != f32::INFINITY {
-            let (delta, variance) = ((g.respawn_max + g.respawn_min) * 0.5, (g.respawn_max - g.respawn_min) * 0.5);
-            let time = crate::determinism::start::time(world) + delta + rand::unpinned_range(world, "LocalClock.Add", -variance, variance);
-            clock = Some(tick::Clock { time, delta, variance });
-        }
+        let clock = super::group_port::wants_timed_spawn(&g).then(|| super::group_port::awake_clock(world, &g));
         let method = if g.type_name == "NPCSpawner" { "NPCSpawner.SpawnInitial" } else { "SpawnGroup.SpawnInitial" };
         let force = g.force_initial;
         let mut s = world.resource_mut::<SpawnGroups>();
