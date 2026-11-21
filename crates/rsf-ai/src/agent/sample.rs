@@ -63,9 +63,7 @@ impl Agent {
     pub fn sample_reach_target(&self, nav: Option<&NavMesh>, loc: V3, env: &mut impl AgentEnv) -> Option<V3> {
         let h = self.sample_position_ns(nav, loc, 2.0, env)?;
         let limit = if loc[1] - h[1] > 0.75 { 0.35 } else { 1.0 };
-        let (dx, dz) = (h[0] - loc[0], h[2] - loc[2]);
-        // TODO(exact): NavVector3.DistanceXZ's float evaluation (sqrt of the f32 sum assumed).
-        ((dx * dx + dz * dz).sqrt() <= limit).then_some(h)
+        (crate::math::distance_xz(h, loc) <= limit).then_some(h)
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.HasStraightPathTo(NavVector3)

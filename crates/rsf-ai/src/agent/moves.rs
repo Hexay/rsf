@@ -56,8 +56,7 @@ impl Agent {
         let radius = if self.auto_braking { burst::remap_clamped(remaining, mtr * 2.0, 0.0, mtr, 0.001) } else { mtr };
         let rate = self.speed / radius;
         let from = self.cached_forward.unwrap_or_else(|| self.forward(env));
-        // TODO(exact): NavVector3.magnitude / operator* float evaluation (Mono) vs burst helpers.
-        burst::scale(burst::rotate_towards_flat(from, target, rate * env.delta_time()), burst::magnitude_mono(target))
+        crate::math::scale(burst::rotate_towards_flat(from, target, rate * env.delta_time()), crate::math::magnitude(target))
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.CalculateSwimmingWorldPosition
@@ -256,9 +255,7 @@ impl<A: Fn(usize) -> bool> Moving<'_, A> {
             let v = a.nav_to_world_direction(dir, env);
             rot = Some(rotation::look_rotation_native(v));
             if !a.p.let_unity_move && a.p.can_steer {
-                // TODO(exact): NavVector3.NormalizeXZ's float evaluation.
-                let m = (dir[0] * dir[0] + dir[2] * dir[2]).sqrt();
-                a.cached_forward = Some([dir[0] / m, 0.0, dir[2] / m]);
+                a.cached_forward = Some(crate::math::normalize_xz(dir));
             } else {
                 interpolate = true;
                 a.cached_forward = None;

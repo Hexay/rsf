@@ -74,13 +74,14 @@ pub fn deadly_attack_do_damage(a: &Attack, e: &mut impl PredatorEnv) {
     let Some(t) = e.find_target().filter(|&t| e.is_combat_entity(t)) else { return };
     let mut amount = a.damage;
     if e.non_npc_player(t) {
+        let w = f64::from;
         let prot = e.base_protection(t, a.damage_type);
-        let scale = (1.0 - prot) * 1.2;
+        // Mono: each float local is one wide expression, narrowed at the store
+        let scale = ((1.0 - w(prot)) * w(1.2)) as f32;
         let dealt = a.damage * scale;
         let hp = e.target_health(t);
         if prot == 0.0 && hp >= 30.0 && dealt > hp {
-            // TODO(exact): Mono may keep (1f / num2) wide inside this product.
-            amount = (hp - 1.0) * (1.0 / scale);
+            amount = ((w(hp) - 1.0) * (1.0 / w(scale))) as f32;
         }
     }
     e.on_attacked(t, amount, a.damage_type);
