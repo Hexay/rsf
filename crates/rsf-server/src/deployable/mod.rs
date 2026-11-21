@@ -20,6 +20,7 @@ pub mod sam;
 pub mod sculpture_port;
 pub mod signs;
 pub mod traps;
+pub mod turrets;
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
@@ -128,6 +129,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     excavator::server_init(world, e);
     boat_station::server_init(world, e);
     sam::server_init(world, e);
+    turrets::server_init(world, e);
 }
 
 /// `rsf.call` of a trap or mailbox method (`+rsf.scenario`; `first`: the first argument's tagged

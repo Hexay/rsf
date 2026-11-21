@@ -141,6 +141,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::deployable::elevator::triggers::frame,
                 crate::io::frame,
                 crate::autoturret::update,
+                crate::deployable::turrets::run_queue,
                 crate::deployable::sam::update,
                 // the tap steps in a ServerMgr.Update postfix, after its budgeted turret queues
                 crate::scenario::frame,
