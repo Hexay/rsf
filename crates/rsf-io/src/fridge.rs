@@ -15,7 +15,7 @@ pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
     traced(io, "RespawnableLootFridge.IOStateChanged", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
         base::io_state_changed(io, id, amount, slot);
         if !io.n(id).has(RESERVED8) && io.n(id).has(RESERVED10) {
-            io.host_invokes.push((id, CLOSE_ALL_LOOTERS));
+            traced(io, CLOSE_ALL_LOOTERS, Some(id), Vec::new, |io| io.host_invokes.push((id, CLOSE_ALL_LOOTERS)));
         }
     })
 }

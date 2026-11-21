@@ -19,7 +19,7 @@ pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
             update(world, e, |f| (f.refreshes_until_full, f.opened_since_full) = (r, o));
             start_countdown(world, e, Some(left));
         }
-        None if s.initial => {
+        None if s.initial && !super::fridge::live_save(world) => {
             update(world, e, |f| f.refreshes_until_full = s.interval());
             start_countdown(world, e, None);
         }

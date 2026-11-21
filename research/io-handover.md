@@ -1,5 +1,28 @@
 # Electricity handover (fix-io31)
 
+## io13 (branch fix-io34, worktree rf-io6), 2026-11-21
+
+- RespawnableLootFridge ported. Server side in `loot/fridge.rs`: the cycle, the countdown as a
+  `refresh::Countdown` with action `ELAPSED`, the power gate, first looter. Save/Load are in
+  `loot/fridge_disk.rs`; the power side is `rsf_io::fridge` (IOStateChanged → CloseAllLooters).
+  Truth: loot.json's `reducedLootSpawnSlots`/`fullLootSpawnSlots` (`LootTable.reduced_slots`).
+  It is no longer in OWN_LOOT, so RPC_OpenLoot opens it.
+- Gotcha: vanilla's ServerInit runs after Load and resets `refreshesUntilFullSpawn`. Ours does
+  the same, but not on a live snapshot (`SpawnPins::live_save`: the bench, window replays).
+- DoServerDestroy runs from `entity::kill` before the IO teardown. That is vanilla's order: the
+  countdown is cancelled, then the unplug's CloseAllLooters.
+- Vectors: `data/scenarios/fridge.txt` (2–3 s cycle via rsf.set, generator→switch power) and
+  `fridge-load.txt` (boots the first run's det-end.sav). They go to `data/vectors/server/fridge{,-load}`
+  (probes `data/vector-probes/server/fridge.toml`, hand-edited) and to `data/vectors/io-fridge`
+  (rsf-io, `io-fridge.toml`). Run `RSF_VECTORS=RespawnableLootFridge` on the server bench for the
+  current pass/known/skip counts. known.txt covers the in-Kill Cancel/CloseAllLooters and
+  DoServerDestroy, plus the PostServerLoad Open-off (which the live save skips). Open: on a pre
+  node that was already destroyed, ours' callee ent reads None. That is a bench id-map question
+  (`fridge_vector::do_server_destroy`). Vector-Skip covers Load, Save and
+  StartLootRefreshCountdown (args not recorded).
+- New bench statics: `Network.Net.sv.lastValueGiven` (settable: a vector that makes items takes
+  vanilla's next uid) and `ConVar.Server.<Era>k__BackingField` (0).
+
 ## io13 (branch fix-io32, worktree rf-io6), 2026-11-20
 
 - WaterTreatmentWaterTank ported (`rsf_io::tank`, host `io/tank.rs`; DEPLOYABLES.md). The

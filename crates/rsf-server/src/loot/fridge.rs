@@ -15,8 +15,9 @@ use crate::item::container_flags::NO_ITEM_INPUT;
 
 pub const ELAPSED: &str = "RespawnableLootFridge.OnLootRefreshElapsed";
 
-/// `refreshesUntilFullSpawn`, `openedSinceFullSpawn`, `FirstLooterId`, and the instance's
-/// `min`/`maxSecondsBetweenRefresh` (the prefab's until set).
+/// `refreshesUntilFullSpawn`, `openedSinceFullSpawn`, `FirstLooterId`, the instance's
+/// `min`/`maxSecondsBetweenRefresh` (the prefab's until set), and the last countdown's
+/// `timeAtLootCountdownStarted`/`currentLootCountdownLength` (kept after it ends, as vanilla's).
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct Fridge {
     pub refreshes_until_full: i32,
@@ -24,6 +25,8 @@ pub struct Fridge {
     pub first_looter: u64,
     pub min: f32,
     pub max: f32,
+    pub started: f32,
+    pub length: f32,
 }
 
 impl Fridge {
@@ -77,6 +80,19 @@ pub(super) fn update(world: &mut World, e: Entity, f: impl FnOnce(&mut Fridge)) 
     world.entity_mut(e).insert(s);
 }
 
+/// A restore of a live snapshot (the bench, window replays), not a reload.
+pub(super) fn live_save(world: &World) -> bool {
+    world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save)
+}
+
+/// The countdown again from the component's `started`/`length` (vector fields).
+pub(super) fn rearm(world: &mut World, e: Entity) {
+    let f = state(world, e);
+    cancel_countdown(world, e);
+    let left = f.length - (world.resource::<crate::sim::SimTime>().seconds() - f.started);
+    super::refresh_clock::invoke_countdown(world, e, Countdown { started: f.started, length: f.length, action: ELAPSED }, left);
+}
+
 /// `inventory.SetFlag(NoItemInput, true)`.
 pub(super) fn block_item_input(world: &mut World, e: Entity) {
     if let Some(mut c) = world.get_mut::<LootInventory>(e) {
@@ -87,14 +103,16 @@ pub(super) fn block_item_input(world: &mut World, e: Entity) {
 
 /// port: RespawnableLootFridge.ServerInit — after Fridge's and ContainerIOEntity's
 /// (`loot::container_io`, `io::spawn`) and a restored one's Load (`fridge_disk::load`). Gotcha:
-/// it resets `refreshesUntilFullSpawn` after Load, as vanilla does.
-#[crate::probe::hit]
+/// it resets `refreshesUntilFullSpawn` after Load, as vanilla does; a live snapshot keeps it.
+#[crate::probe::hit(vector = super::fridge_vector::server_init)]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(s) = settings(world, e) else { return };
     let restoring = world.contains_resource::<crate::stability::LoadingSave>();
     ctx::set_local(world, e, RESERVED10, s.requires_power);
     crate::io::mirror_flags(world, e, ctx::flags(world, e));
-    update(world, e, |f| f.refreshes_until_full = s.interval());
+    if !live_save(world) {
+        update(world, e, |f| f.refreshes_until_full = s.interval());
+    }
     if s.initial && !restoring {
         refresh_loot(world, e, true);
     }
@@ -163,6 +181,7 @@ pub fn start_countdown(world: &mut World, e: Entity, length: Option<f32>) {
     cancel_countdown(world, e);
     let started = world.resource::<crate::sim::SimTime>().seconds();
     let length = length.unwrap_or_else(|| crate::rand::range(world, "RespawnableLootFridge.StartLootRefreshCountdown", s.min, s.max));
+    update(world, e, |f| (f.started, f.length) = (started, length));
     super::refresh_clock::invoke_countdown(world, e, Countdown { started, length, action: ELAPSED }, length);
 }
 
@@ -178,7 +197,7 @@ pub fn cancel_countdown(world: &mut World, e: Entity) {
 }
 
 /// port: RespawnableLootFridge.DoServerDestroy — the countdown cancelled (then ContainerIOEntity's).
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::fridge_vector::do_server_destroy)]
 pub fn do_server_destroy(world: &mut World, e: Entity) {
     if settings(world, e).is_some() {
         cancel_countdown(world, e);
@@ -197,12 +216,16 @@ pub fn can_be_looted(world: &World, e: Entity) -> bool {
 const LOOTED: &str = "ownership.looted";
 
 /// port: RespawnableLootFridge.OnStartBeingLooted — opened since the full spawn; the first looter
-/// takes the items' ownership. Ours has no invisible players.
+/// takes the items' ownership; then BaseEntity's (`true`). Ours has no invisible players.
 #[crate::probe::hit]
-pub fn on_start_being_looted(world: &mut World, e: Entity, player: Entity) {
-    if settings(world, e).is_none() {
-        return;
+pub fn on_start_being_looted(world: &mut World, e: Entity, player: Entity) -> bool {
+    if settings(world, e).is_some() {
+        take_first_looter(world, e, player);
     }
+    true
+}
+
+fn take_first_looter(world: &mut World, e: Entity, player: Entity) {
     let first = state(world, e).first_looter == 0;
     let userid = ctx::userid(world, player);
     update(world, e, |f| {

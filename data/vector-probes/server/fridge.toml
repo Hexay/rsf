@@ -1,7 +1,10 @@
 # From `replay probes-gen --vectors fridge` (build 26139947), hand-edited: the refresh cycle's
 # fields (refreshesUntilFullSpawn, openedSinceFullSpawn, currentLootCountdownLength) added to its
-# fns. Scenario data/scenarios/fridge.txt (FRAMES=800), then fridge-load.txt on its save for
-# Load/PostServerLoad; capture into data/vectors/server/fridge. docs/net/PROBES.md § Vectors.
+# fns, `Network.Net.sv.lastValueGiven` to the spawning ones, and the spawn keys to the destroy
+# path (no save mid-destroy, as tank.toml). Capture data/scenarios/fridge.txt (FRAMES=800) into
+# data/vectors/server/fridge, then fridge-load.txt (FRAMES=64, SAVE= the first run's det-end.sav as
+# proceduralmap.1000.12345.289.sav beside a copy of the m2 .map) into fridge-load: Load and
+# PostServerLoad. IOStateChanged goes to rsf-io (data/vector-probes/io-fridge.toml). PROBES.md § Vectors.
 
 [[probe]]
 fn = "RespawnableLootFridge.ServerInit"
@@ -10,6 +13,7 @@ clock = true
 ret = true
 state = ["FirstLooterId", "HasBeenLooted", "OnlyAcceptCategory", "allowedContents", "blockPlayerItemInput", "initialLootSpawn", "isLootCountdownRunning", "isRestoringFromSave", "maxSecondsBetweenRefresh", "minSecondsBetweenRefresh", "numSlots", "refreshesForFullRefresh", "requiresPowerToOpen", "timeAtLootCountdownStarted", "currentLootCountdownLength", "refreshesUntilFullSpawn", "openedSinceFullSpawn", "transform.rotation"]
 graph = ["children"]
+statics = ["Network.Net.sv.lastValueGiven"]
 rng = true
 invokes = true
 cap = 200
@@ -20,6 +24,7 @@ save = true
 clock = true
 ret = true
 state = ["FirstLooterId", "HasBeenLooted", "isLootCountdownRunning", "maxSecondsBetweenRefresh", "minSecondsBetweenRefresh", "refreshesForFullRefresh", "timeAtLootCountdownStarted", "currentLootCountdownLength", "refreshesUntilFullSpawn", "openedSinceFullSpawn", "transform.rotation"]
+statics = ["ConVar.Server.<Era>k__BackingField", "Network.Net.sv.lastValueGiven"]
 rng = true
 invokes = true
 cap = 200
@@ -31,7 +36,7 @@ clock = true
 ret = true
 state = ["FirstLooterId", "HasBeenLooted", "isLootCountdownRunning", "maxSecondsBetweenRefresh", "minSecondsBetweenRefresh", "refreshesForFullRefresh", "timeAtLootCountdownStarted", "currentLootCountdownLength", "refreshesUntilFullSpawn", "openedSinceFullSpawn", "transform.rotation"]
 graph = ["_inventory.entityOwner", "_inventory.playerOwner"]
-statics = ["ConVar.Server.<Era>k__BackingField"]
+statics = ["ConVar.Server.<Era>k__BackingField", "Network.Net.sv.lastValueGiven"]
 rng = true
 invokes = true
 cap = 200
@@ -41,7 +46,7 @@ fn = "RespawnableLootFridge.AdvanceRefreshCycle"
 save = true
 clock = true
 ret = true
-state = ["isLootCountdownRunning", "maxSecondsBetweenRefresh", "minSecondsBetweenRefresh", "refreshesForFullRefresh", "timeAtLootCountdownStarted", "currentLootCountdownLength", "refreshesUntilFullSpawn", "transform.rotation"]
+state = ["isLootCountdownRunning", "maxSecondsBetweenRefresh", "minSecondsBetweenRefresh", "refreshesForFullRefresh", "timeAtLootCountdownStarted", "currentLootCountdownLength", "refreshesUntilFullSpawn", "openedSinceFullSpawn", "transform.rotation"]
 rng = true
 invokes = true
 cap = 200
@@ -61,7 +66,7 @@ fn = "RespawnableLootFridge.CancelLootRefreshCountdown"
 save = true
 clock = true
 ret = true
-state = ["FirstLooterId", "isLootCountdownRunning", "transform.rotation"]
+state = ["prefabID", "IsDestroyed", "transform.position", "FirstLooterId", "isLootCountdownRunning", "transform.rotation"]
 invokes = true
 cap = 200
 
@@ -70,7 +75,7 @@ fn = "RespawnableLootFridge.DoServerDestroy"
 save = true
 clock = true
 ret = true
-state = ["isLootCountdownRunning", "transform.rotation"]
+state = ["prefabID", "IsDestroyed", "transform.position", "isLootCountdownRunning", "transform.rotation"]
 invokes = true
 cap = 200
 
@@ -95,7 +100,7 @@ fn = "RespawnableLootFridge.CloseAllLooters"
 save = true
 clock = true
 ret = true
-state = ["transform.rotation"]
+state = ["prefabID", "IsDestroyed", "transform.position", "transform.rotation"]
 roots = ["BasePlayer.activePlayerList"]
 cap = 200
 

@@ -8,7 +8,6 @@ use crate::vector::{Cx, FromProbe, Json, Vector};
 
 /// The class's `DoServerDestroy` of a killed entity.
 pub fn on_destroy(world: &mut World, e: Entity) {
-    super::fridge::do_server_destroy(world, e);
     if crate::deployable::ctx::is(world, e, "ContainerIOEntity") {
         container_io_destroy(world, e);
     } else {

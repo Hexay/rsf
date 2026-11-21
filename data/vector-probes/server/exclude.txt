@@ -41,3 +41,4 @@ GlobalNetworkHandler::server # the net_global singleton's ref (ours: entity::glo
 ResourceDepositManager::_manager # the deposit manager singleton's ref (ours: quarry::deposit's resource), no vector node
 state: TimedExplosive::rb* # SetMotionEnabled(false)'s copy of the prefab Rigidbody's constants (no truth reader; ours' flight has no mass/drag)
 state: TimedExplosive::predictedBody # the Rigidbody SetMotionEnabled(true) re-adds (ours: Body)
+RespawnableLootFridge::HasBeenLooted # NonSerialized, written by PopulateLoot/OnItemAddedOrRemoved, read by nothing
