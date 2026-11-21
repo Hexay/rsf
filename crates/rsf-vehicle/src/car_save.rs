@@ -16,6 +16,18 @@ pub trait CarEnv: ModularItemEnv + GroundEnv {
     fn set_chassis_protection(&mut self, car: u64, immortal: bool);
 }
 
+/// port: ModularCar.InitShared() — `base` is BaseModularVehicle's; `CarLock` is created once.
+pub fn car_init_shared(car_lock: &mut Option<CodeLock>, base: impl FnOnce()) {
+    base();
+    car_lock.get_or_insert_with(CodeLock::default);
+}
+
+/// port: ModularCar.ModuleEntityAdded(BaseVehicleModule) — `base` is BaseModularVehicle's.
+pub fn car_module_entity_added(env: &mut dyn CarEnv, car: u64, module: u64, base: impl FnOnce(&mut dyn CarEnv, u64)) {
+    base(env, module);
+    refresh_chassis_protection_state(env, car);
+}
+
 /// port: ModularCar.RefreshChassisProtectionState()
 pub fn refresh_chassis_protection_state(env: &mut dyn CarEnv, car: u64) {
     if !env.attached_modules(car).is_empty() {

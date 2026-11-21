@@ -91,6 +91,27 @@ pub trait EntityEnv: Env {
     fn move_rotation(&mut self, ent: u64, rot: Quat);
     /// `rigidBody.IsSleeping()`
     fn body_is_sleeping(&mut self, ent: u64) -> bool;
+    // Unity built-ins: never hand-written in this crate (see math.rs).
+    // TODO(exact): Env → rsf_server::math::unity::dot_v
+    fn v_dot(&self, a: V3, b: V3) -> f32;
+    // TODO(exact): Env → rsf_server::math::unity::magnitude (of `a - b`)
+    fn v_distance(&self, a: V3, b: V3) -> f32;
+    // TODO(exact): Env → rsf_server::math::unity::magnitude
+    fn v_magnitude(&self, v: V3) -> f32;
+    // TODO(exact): Env → rsf_server::math::unity::normalized_v
+    fn v_normalized(&self, v: V3) -> V3;
+    // TODO(exact): Env → rsf_server::math::unity::eq_v
+    fn v_eq(&self, a: V3, b: V3) -> bool;
+    // TODO(exact): Env → Vector3.ProjectOnPlane (rsf_server::math::unity has none yet)
+    fn v_project_on_plane(&self, v: V3, normal: V3) -> V3;
+    // TODO(exact): Env → rsf_server::math::unity::mul
+    fn q_mul(&self, a: Quat, b: Quat) -> Quat;
+    // TODO(exact): Env → rsf_server::math::unity::angle
+    fn q_angle(&self, a: Quat, b: Quat) -> f32;
+    // TODO(exact): Env → rsf_server::math::unity::eq
+    fn q_eq(&self, a: Quat, b: Quat) -> bool;
+    // TODO(exact): Env → rsf_server::math::unity::rotate
+    fn q_rotate(&self, q: Quat, v: V3) -> V3;
 }
 
 /// port: BaseEntity.IsOutside()

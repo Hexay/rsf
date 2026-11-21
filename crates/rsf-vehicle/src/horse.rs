@@ -20,6 +20,11 @@ pub const GALLOP: u8 = 3;
 /// staminaReplenishRatio)`.
 pub const GAITS: [(f32, f32, f32); 4] = [(0.0, 2.0, 1.0), (1.5, 4.5, 0.6), (4.0, 7.0, 0.4), (6.5, 14.0, 0.0)];
 
+/// port: RidableHorse.GetCurrentGait()
+pub fn current_gait(h: &Horse) -> (f32, f32, f32) {
+    GAITS[h.gait as usize]
+}
+
 /// `breeds[i].maxSpeed` (HorseBreed assets: tools/tap `rsf.breeds` in the horse capture). Their
 /// `maxHealth` (1.1 for breed 1) does not show: `base.ServerInit` resets `health` to 400 after
 /// `SetBreed`.

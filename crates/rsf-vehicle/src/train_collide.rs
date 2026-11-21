@@ -31,6 +31,8 @@ pub trait TrainCollideEnv: EntityEnv {
     fn car_is_coupled_backwards(&mut self, car: u64) -> bool;
     /// `CompleteTrain.ApplyCollisions(trackSpeed, owner, forward, atOurFront, trigger, totalMass, ref ours, theirs, dt)`.
     fn apply_collisions(&mut self, track_speed: f32, owner: u64, forward: V3, front: bool, total_mass: f32, dt: f32) -> f32;
+    /// `frontCollisionTrigger.HasAnyContents` / `rearCollisionTrigger.HasAnyContents`
+    fn trigger_has_any_contents(&mut self, front: bool) -> bool;
     /// `CompleteTrain.disposed`
     fn train_disposed(&mut self) -> bool;
     /// The first `prevTrackSpeeds` body that is gone or in neither trigger's `otherRigidbodyContents`, removed.
@@ -83,6 +85,11 @@ pub fn apply_collisions_to_track_speed(env: &mut dyn TrainCollideEnv, mut track_
     }
     env.drop_stale_prev_track_speed();
     track_speed
+}
+
+/// port: CompleteTrain.HasAnyCollisions()
+pub fn has_any_collisions(env: &mut dyn TrainCollideEnv) -> bool {
+    env.trigger_has_any_contents(true) || env.trigger_has_any_contents(false)
 }
 
 /// port: CompleteTrain.HasAnyEnginesOn()

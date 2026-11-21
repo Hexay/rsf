@@ -4,7 +4,7 @@ use crate::entity::{EntityEnv, set_max_health};
 use crate::flags;
 use crate::ground::GroundEnv;
 use crate::marine::Priority;
-use crate::math::{Quat, V3, v3_eq};
+use crate::math::{Quat, V3};
 use crate::terrain::{Surface, Terrain};
 
 pub trait GroundPartsEnv: GroundEnv {
@@ -54,7 +54,7 @@ pub fn bike_pd_direction_stab(env: &mut dyn GroundPartsEnv, ent: u64) {
     } else {
         0.05
     };
-    w[1] = w[1].clamp(-num, num);
+    w[1] = crate::math::clamp(w[1], -num, num);
     env.set_angular_velocity(ent, w);
 }
 
@@ -105,15 +105,9 @@ pub fn car_com_multiplier(env: &mut dyn GroundPartsEnv, ent: u64, on: bool, airb
 /// `==` on both is approximate.
 pub fn car_determine_if_stationary(env: &mut dyn GroundPartsEnv, ent: u64, prev: &mut (V3, Quat)) -> bool {
     let (p, r) = env.body_pose(ent);
-    let result = v3_eq(p, prev.0) && quat_eq(r, prev.1);
+    let result = env.v_eq(p, prev.0) && env.q_eq(r, prev.1);
     *prev = (p, r);
     result
-}
-
-/// `Quaternion ==`: `Dot > 0.999999`.
-fn quat_eq(a: Quat, b: Quat) -> bool {
-    let d = (0..4).fold(0.0f64, |s, i| s + a[i] as f64 * b[i] as f64);
-    (d as f32) > 0.999_999
 }
 
 /// port: ModularCar.GetSteerSpeedMod(Single) — the speed is unused.

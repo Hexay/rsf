@@ -2,7 +2,7 @@
 //! `DiverPropulsionVehicle`'s small server pieces.
 
 use crate::entity::EntityEnv;
-use crate::math::{V3, dot, magnitude, normalized, project_on_plane, scale, v3_eq};
+use crate::math::{V3, scale};
 
 /// `Modifier.ModifierType` values read here.
 pub const HORSE_GALLOP_SPEED: i32 = 20;
@@ -26,14 +26,14 @@ pub trait HorseBodyEnv: EntityEnv {
 
 /// port: RidableHorse.GetCurrentSpeed() — server side.
 pub fn horse_current_speed(env: &mut dyn HorseBodyEnv, ent: u64) -> f32 {
-    env.body_velocity(ent).map_or(0.0, magnitude)
+    env.body_velocity(ent).map_or(0.0, |v| env.v_magnitude(v))
 }
 
 /// port: RidableHorse.IsReversing()
 pub fn horse_is_reversing(env: &mut dyn HorseBodyEnv, ent: u64) -> bool {
     let v = env.body_velocity(ent).unwrap_or_default();
     let f = env.forward(ent);
-    dot(v, f) < -0.1
+    env.v_dot(v, f) < -0.1
 }
 
 /// The `RidableHorse` fields [`horse_should_slide`] reads.
@@ -55,12 +55,12 @@ pub fn horse_should_slide(env: &mut dyn HorseBodyEnv, ent: u64, s: &Slope) -> bo
     }
     let v = env.body_velocity(ent).unwrap_or_default();
     let f = env.forward(ent);
-    dot(v, [-f[0], -f[1], -f[2]]) > 4.0
+    env.v_dot(v, [-f[0], -f[1], -f[2]]) > 4.0
 }
 
 /// port: RidableHorse.ApplyHandBrake()
 pub fn horse_apply_hand_brake(env: &mut dyn HorseBodyEnv, ent: u64, averaged_up: V3) {
-    let v = project_on_plane([0.0, -1.0, 0.0], averaged_up);
+    let v = env.v_project_on_plane([0.0, -1.0, 0.0], averaged_up);
     let mass = env.body_mass(ent);
     env.add_force(ent, scale(scale([-v[0], -v[1], -v[2]], mass), 10.0));
     env.set_wheel_torque(ent, 10000.0, 0.0);
@@ -68,10 +68,10 @@ pub fn horse_apply_hand_brake(env: &mut dyn HorseBodyEnv, ent: u64, averaged_up:
 
 /// port: RidableHorse.AlignWithNormal(Vector3,Boolean)
 pub fn horse_align_with_normal(env: &mut dyn HorseBodyEnv, ent: u64, normal: V3, force: bool) {
-    let n = normalized(normal);
+    let n = env.v_normalized(normal);
     let fwd = env.forward(ent);
-    let mut v = normalized(project_on_plane(fwd, n));
-    if v3_eq(v, [0.0; 3]) {
+    let mut v = env.v_normalized(env.v_project_on_plane(fwd, n));
+    if env.v_eq(v, [0.0; 3]) {
         v = fwd;
     }
     let q = env.look_rotation(v, [0.0, 1.0, 0.0]);
@@ -129,7 +129,8 @@ pub fn horse_update_dung(env: &mut dyn HorseBodyEnv, ent: u64, d: &mut Dung, mut
     if delta_time < 0.01 {
         return;
     }
-    let num2 = d.pending_calories.min((d.calories_to_digest_per_hour as f64 / 3600.0 * delta_time as f64) as f32);
+    let b = (d.calories_to_digest_per_hour as f64 / 3600.0 * delta_time as f64) as f32;
+    let num2 = if d.pending_calories < b { d.pending_calories } else { b };
     let num3 = num2 * d.produced_per_calorie;
     d.production += num3;
     d.pending_calories -= num2;
@@ -149,6 +150,42 @@ pub fn dpv_water_info(env: &mut dyn HorseBodyEnv, ent: u64, reference: V3) -> (f
         Some((depth, surface)) => (surface, depth),
         None => ((reference[1] as f64 - 1.0) as f32, 0.0),
     }
+}
+
+/// `DiverPropulsionVehicle`'s water readings.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct DpvWater {
+    pub level_y: f32,
+    pub depth_here: f32,
+    pub our_depth_in_water_y: f32,
+}
+
+/// port: DiverPropulsionVehicle.UpdateWaterInfo()
+pub fn dpv_update_water_info(env: &mut dyn HorseBodyEnv, ent: u64, w: &mut DpvWater) {
+    let p = env.position(ent);
+    (w.level_y, w.depth_here) = dpv_water_info(env, ent, p);
+    w.our_depth_in_water_y = w.level_y - env.position(ent)[1];
+}
+
+/// port: RidableHorse.GetSpeedFraction() — `top_speed` is `GetTopSpeed()`.
+pub fn horse_speed_fraction(env: &mut dyn HorseBodyEnv, ent: u64, top_speed: f32) -> f32 {
+    crate::math::clamp01((horse_current_speed(env, ent) as f64 / top_speed as f64) as f32)
+}
+
+/// port: RidableHorse.IsStopped()
+pub fn horse_is_stopped(env: &mut dyn HorseBodyEnv, ent: u64, is_sliding: bool, top_speed: f32) -> bool {
+    !is_sliding && horse_speed_fraction(env, ent, top_speed) < 0.05
+}
+
+/// port: RidableHorse.GetTurnSpeed() — `turn_speed` is `GetCurrentGait().turnSpeed`.
+pub fn horse_turn_speed(env: &mut dyn HorseBodyEnv, ent: u64, turn_speed: f32, is_swimming: bool) -> f32 {
+    if is_swimming {
+        return turn_speed * 0.8;
+    }
+    if horse_is_reversing(env, ent) {
+        return turn_speed * 0.7;
+    }
+    turn_speed
 }
 
 /// port: DiverPropulsionVehicle.UpdateMovementState()

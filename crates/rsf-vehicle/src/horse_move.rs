@@ -118,6 +118,17 @@ fn update_ground_normal(v: &mut Vehicle, now: f32, body: &Body) {
     }
 }
 
+/// port: RidableHorse.CheckSpeedForRetrograde() — `speed` is `GetCurrentSpeed()`.
+pub fn check_speed_for_retrograde(v: &mut Vehicle, speed: f32) {
+    let h = &mut v.horse;
+    if h.gait > 0 && speed < GAITS[h.gait as usize].0 {
+        h.retrograde_gait();
+    }
+    if swimming(v) && v.horse.gait != 0 {
+        v.horse.retrograde_gait();
+    }
+}
+
 /// port: RidableHorse.MovementsUpdate — its state, not its forces.
 fn movements_update(env: &mut dyn Env, v: &mut Vehicle, speed: f32, body: &Body) {
     let now = env.time();
@@ -125,12 +136,7 @@ fn movements_update(env: &mut dyn Env, v: &mut Vehicle, speed: f32, body: &Body)
     if (h.gait == CANTER && !h.can_canter(now)) || (h.gait == GALLOP && !h.can_gallop(now)) {
         h.retrograde_gait();
     }
-    if h.gait > 0 && speed < GAITS[h.gait as usize].0 {
-        h.retrograde_gait();
-    }
-    if swimming(v) && v.horse.gait != 0 {
-        v.horse.retrograde_gait();
-    }
+    check_speed_for_retrograde(v, speed);
     update_on_terrain(env, v, body);
     if now > v.horse.next_ground_check {
         update_ground_normal(v, now, body);
