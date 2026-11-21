@@ -111,6 +111,7 @@ impl InvokeHandler {
     /// port: InvokeHandlerBase.ApplyAdds
     pub(super) fn apply_adds(&mut self, time: f32) {
         for a in std::mem::take(&mut self.add.vals) {
+            tracing::trace!(target: "rsf_server::invoke", "invoke add {} {} t {time} due {}", a.key.method, a.id, time + a.initial);
             self.insert(a, time + a.initial);
         }
         self.add.clear();
