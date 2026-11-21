@@ -148,6 +148,7 @@ fn build(v: &Vector, class: Class, frame: Frame) -> Result<(Sign, Option<Player>
     let count = n("TextureCount").and_then(Value::as_u64).unwrap_or(0) as usize;
     let mut s = Sign::new(id, class, count, this.ty == "NeonSign");
     s.frame = frame;
+    s.has_toggle = Sign::has_toggle_type(&this.ty);
     s.flags = n("flags").and_then(Value::as_i64).unwrap_or(0) as i32;
     s.owner_id = u64_of(this, "OwnerID");
     s.texture_ids = n("textureIDs").and_then(Value::as_array).map(|a| a.iter().map(|x| x.as_u64().unwrap_or(0) as u32).collect());

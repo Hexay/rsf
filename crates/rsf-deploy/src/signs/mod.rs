@@ -14,7 +14,10 @@ pub use access::{can_lock_sign, can_unlock_sign, can_update_sign};
 pub use content::{
     clear_content, ensure_initialized, load_sign, log_edit, post_init_shared, server_init, set_texture_crcs, update_slot,
 };
-pub use io_flag::{flags_value, photo_flag_toggled};
+pub use io_flag::{
+    Notify, Toggle, do_update, flags_value, on_send_network_update, on_state_toggled, photo_flag_toggled,
+    send_network_update,
+};
 pub use neon::{Lights, Neon, clamp_color, ensure_lights, set_animation_speed};
 pub use save::{SignSave, owner_info, save_photo_frame, save_sign, should_network_owner_info};
 pub use sync::{
@@ -110,6 +113,8 @@ pub struct Sign {
     /// `GetParentEntity() is RentableShop`: its `ShopOwnerId`.
     pub rentable_shop_owner: Option<u64>,
     pub neon: Option<Neon>,
+    /// [`Sign::has_toggle_type`].
+    pub has_toggle: bool,
 }
 
 impl Sign {
@@ -132,7 +137,14 @@ impl Sign {
             required_held: None,
             rentable_shop_owner: None,
             neon: neon.then(Neon::default),
+            has_toggle: false,
         }
+    }
+
+    /// Whether type `ty` carries an `EntityFlag_Toggle` (the signs capture: CarvablePumpkin's
+    /// `_components.0`, FlagTogglePhotoFrame's `_components.1`).
+    pub fn has_toggle_type(ty: &str) -> bool {
+        matches!(ty, "CarvablePumpkin" | "FlagTogglePhotoFrame")
     }
 
     pub fn locked(&self) -> bool {

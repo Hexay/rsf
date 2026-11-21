@@ -82,6 +82,7 @@ pub fn current(world: &World, e: Entity) -> Option<Sign> {
             let count = info.fields.base.paintable_sources.unwrap_or(0);
             let mut s = Sign::new(ctx::net_id(world, e), class, count, info.is("NeonSign"));
             s.frame = Frame::of(info.chain.iter().map(String::as_str));
+            s.has_toggle = info.chain.first().is_some_and(|t| Sign::has_toggle_type(t));
             signs::server_init(&mut WorldEnv(world), &mut s);
             if let Some(r) = world.get::<Restored>(e) {
                 load(world, &mut s, &r.0);

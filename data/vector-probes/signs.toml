@@ -208,6 +208,26 @@ args = ["state"]
 invokes = true
 cap = 200
 
+# The frame IO child's toggle (a component `this`; its host is the IO child).
+[[probe]]
+fn = "EntityFlag_Toggle.DoUpdate"
+state = ["hasRunOnce", "lastToggleOn", "flag", "flagCheck", "notFlag", "runServerside", "UseEntityParent", "flags",
+  "parentEntity.uid", "flagsToToggle"]
+graph = ["parentEntity.uid"]
+args = ["entity"]
+cap = 200
+
+[[probe]]
+fn = "EntityFlag_Toggle.OnSendNetworkUpdate"
+like = "EntityFlag_Toggle.DoUpdate"
+cap = 200
+
+[[probe]]
+fn = "EntityFlag_ToggleNotify.OnStateToggled"
+like = "EntityFlag_Toggle.DoUpdate"
+args = ["state"]
+cap = 200
+
 [[probe]]
 fn = "BaseEntity.QueueSyncVar"
 args = ["nameID"]

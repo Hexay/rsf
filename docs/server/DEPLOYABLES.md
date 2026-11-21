@@ -445,7 +445,7 @@ and a restored record, and keeps a `SignState` only after an edit (no archetype 
   TextColour black; `RPC_ConfigureFrame` / `RPC_ToggleShutter` queue the packed send
   (`entity::sync_vars`). ShutterFrame/FlagTogglePhotoFrame `spawnedIo` = the children.json IO
   child, saved as `simpleUID` (`frame_io.rs`). The child's `EntityFlag_ToggleNotify` (On, the
-  parent notified) runs after each of its network updates (`queue_network_updates`, immediate
+  parent notified; `rsf_deploy::signs::io_flag`, vectors over every toggle the scenario spawns) runs after each of its network updates (`queue_network_updates`, immediate
   sends) and at a fresh spawn; a restored child's first run waits for its first post-load update.
   It drives ShutterFrame.OnFlagToggled and FlagTogglePhotoFrame.OnFlagToggled (`flagsToToggle`).
 - Uploads (Signage, PhotoFrame) take FileStorage's id, `rsf_deploy::file_storage::crc` (Ionic

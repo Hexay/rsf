@@ -4,7 +4,7 @@
 //! through `IFlagNotify.OnFlagToggled` on each of its network updates.
 
 use bevy_ecs::prelude::*;
-use rsf_deploy::signs;
+use rsf_deploy::signs::{self, Toggle};
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, SimpleUID};
 
@@ -13,9 +13,16 @@ use super::{fields, sync};
 use crate::deployable::ctx;
 use crate::entity::saved::Restored;
 
-/// The IO child's `EntityFlag_ToggleNotify`: `lastToggleOn`, `None` before `hasRunOnce`.
-#[derive(Component, Debug, Clone, Copy, Default)]
-pub struct ToggleNotify(Option<bool>);
+/// The IO child's `EntityFlag_ToggleNotify`.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct ToggleNotify(Toggle);
+
+impl Default for ToggleNotify {
+    fn default() -> Self {
+        let on = crate::base::flags::ON;
+        Self(Toggle { flag: on, any: false, not_flag: 0, run_serverside: true, notify: Some(true), has_run_once: false, last_on: false })
+    }
+}
 
 fn has_io(world: &World, e: Entity) -> bool {
     ctx::is(world, e, "ShutterFrame") || ctx::is(world, e, "FlagTogglePhotoFrame")
@@ -57,22 +64,18 @@ fn track(world: &mut World, io: Entity) {
     }
 }
 
-/// port: EntityFlag_Toggle.OnSendNetworkUpdate
-/// port: EntityFlag_Toggle.DoUpdate
-/// port: EntityFlag_ToggleNotify.OnStateToggled
-/// — the first run, then each change of the child's On, reaches the parent's `OnFlagToggled`.
-#[crate::probe::hit]
+/// The child's network update reaching its toggle (rsf_deploy::signs::on_send_network_update);
+/// the parent's `OnFlagToggled` runs after, on the world.
 pub fn on_send_network_update(world: &mut World, e: Entity) {
-    let Some(&ToggleNotify(last)) = world.get::<ToggleNotify>(e) else { return };
+    let Some(&ToggleNotify(mut t)) = world.get::<ToggleNotify>(e) else { return };
     if world.contains_resource::<crate::stability::LoadingSave>() {
         return;
     }
-    let on = ctx::has(world, e, crate::base::flags::ON);
-    if last == Some(on) {
-        return;
-    }
-    world.entity_mut(e).insert(ToggleNotify(Some(on)));
-    let Some(p) = crate::children::parent_of(world, e) else { return };
+    let flags = ctx::flags(world, e);
+    let mut toggled = None;
+    signs::on_send_network_update(&mut WorldEnv(world), ctx::net_id(world, e), &mut t, flags, &mut |_, _, s| toggled = Some(s));
+    world.entity_mut(e).insert(ToggleNotify(t));
+    let (Some(on), Some(p)) = (toggled, crate::children::parent_of(world, e)) else { return };
     if ctx::is(world, p, "ShutterFrame") {
         sync::edit(world, p, |env, s| signs::shutter_flag_toggled(env, s, on));
     } else if ctx::is(world, p, "FlagTogglePhotoFrame") {
