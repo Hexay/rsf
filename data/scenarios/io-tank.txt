@@ -1,0 +1,32 @@
+# WaterTreatmentWaterTank (rsf-io `tank`) fed by a GearBox, and a WaterTreatmentWaterCatcher reading
+# the broadcast flow rate: `<frame> <command>`. FRAMES=3000, small map (out/m2-26139947), at the
+# io-gearbox spot. gb turns into tk from f96 (6 per 0.1 s up to 180), cancelled at f700; direct
+# IOInput calls take it past maximumPressure (360) at f900; from f1500 no rise for 10 s, so the
+# 5 s TickWaterPressure decays it; force_pressure at f2200; ResetIOState at f2600.
+1 env.time 12
+1 ai.think false
+32 rsf.spawn gb assets/prefabs/io/electric/switches/gearbox/gearbox.prefab -20 -60
+32 rsf.spawn gn assets/prefabs/deployable/playerioents/generators/generator.small.prefab -16 -60
+32 rsf.spawn sw assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -16 -57
+32 rsf.spawn tk "assets/scenes/prefabs/water treatment plant/maintainables/wtp_watertankspinner.prefab" -30 -60
+32 rsf.spawn wp "assets/scenes/prefabs/water treatment plant/maintainables/watertreatment_pipe_waterproducer.prefab" -30 -70
+32 rsf.spawn pl assets/prefabs/player/player.prefab -20 -61.5
+40 rsf.wire gn 0 sw 0
+40 rsf.wire sw 0 gb 0
+40 rsf.wire gb 0 tk 0
+64 rsf.call sw SetSwitch true
+64 rsf.give gb gears 1
+96 rsf.call gb BeginRotate pl
+400 rsf.call wp CollectWater
+700 rsf.call gb CancelRotate pl
+900 rsf.call tk IOInput gb Electric 150 0
+910 rsf.call tk IOInput gb Electric 150 0
+920 rsf.call tk IOInput gb Electric 150 0
+930 rsf.call tk IOInput gb Electric 0 0
+1000 rsf.call wp CollectWater
+1000 rsf.call tk GetPassthroughAmount 0
+2100 rsf.call wp CollectWater
+2200 watertreatmentwatertank.force_pressure 3
+2600 rsf.call tk ResetIOState
+2700 rsf.call wp CollectWater
+2990 rsf.dumpio

@@ -36,6 +36,7 @@ pub mod invoke;
 mod invoke_actions;
 pub mod invoke_fixed;
 pub mod invoke_handler;
+pub mod invoke_lockstep;
 pub mod invoke_tick;
 pub mod kill;
 pub mod life_story;

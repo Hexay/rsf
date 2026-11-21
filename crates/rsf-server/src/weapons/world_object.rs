@@ -10,7 +10,6 @@ use rsf_net::DestroyMode;
 
 use crate::building::geom::{euler_angles, look_rotation};
 use crate::entity::groups::switch_group;
-use crate::entity::invoke::{Invoke, schedule};
 use crate::entity::visibility::{NetworkRange, VisibilityGrid};
 use crate::entity::world_item::{GENERIC_WORLD_PREFAB, WorldItem};
 use crate::entity::{NetIds, NetIndex, NetId, Networkable, Transform, kill};
@@ -90,7 +89,7 @@ pub fn create_world_object(
     switch_group(world, e, group);
     // Spawn's SendNetworkUpdateImmediate.
     crate::entity::network::send_network_update_immediate(world, e);
-    schedule(world, e, Invoke::SendItemUpdate, 0.1);
+    crate::entity::invoke_lockstep::send_item_update(world, e);
     crate::entity::world_item::start_despawn(world, e);
     Some(e)
 }
