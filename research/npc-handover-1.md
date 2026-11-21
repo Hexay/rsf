@@ -1,4 +1,4 @@
-# NPC AI port handover (branch fix-npc19, worktree /srv/agents/work/rf-npc3)
+# NPC AI port handover, finished checkpoints fix-npc1 … fix-npc67 (live queue: research/npc-handover.md)
 
 Task: port the Gen1 player-NPC decision layer (HumanNPC / ScarecrowNPC `BaseAIBrain`) exactly and
 run it live. State, oracle, vector counts and harness gotchas: docs/server/AI.md § Gen1 NPC brains;
