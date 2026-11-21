@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "6cac85500e5d2f62e20c2e1278f68c6e9e25c45f1aae325ad90393c9971fc417"
@@ -27,7 +28,7 @@ max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 50
+max_state_diffs = 49
 absent = [
     "ConsoleCommand missing effect pistolbullet @ -: -",
     'ConsoleCommand missing rpc client_setpetprefabid @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',

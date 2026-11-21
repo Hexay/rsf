@@ -8,7 +8,6 @@ map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
 live_animals = true
-frame_grid = true
 
 [files]
 "probe.jsonl" = "a74c0bd2a61f7fd3887b4432756584b560b565912db6da16a2bd9c63d922bd19"
@@ -22,14 +21,14 @@ frame_grid = true
 "window.sav" = "1252c1be098f4953388acd3bbfb77af95defb0d3829acaaccfa0661ad27eee4b"
 
 [expect]
-max_differ = 2
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 83
-absent = []
-causes = [
+max_state_diffs = 81
+absent = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
 ]
+causes = []
 accepted = ["new entry: baseline under live_animals (Gen2 brains live, critters pinned) — let through: differ 2>0; state≠ 86>84"]

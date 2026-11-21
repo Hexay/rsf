@@ -13,6 +13,8 @@ pub const SEND_SYNC_VARS: &str = "BaseEntity.SendPackedSyncVarQueue";
 pub const UPDATED_VISIBLE_HOLSTERED: &str = "PlayerInventory.UpdatedVisibleHolsteredItems";
 pub const UPDATE_NETWORK_STAGE: &str = "StagedResourceEntity.UpdateNetworkStage";
 pub const IDLE_DESTROY: &str = "DroppedItem.IdleDestroy";
+pub const REMOVE_CORPSE: &str = "BaseCorpse.RemoveCorpse";
+pub const DROP_REMOVE_ME: &str = "DroppedItemContainer.RemoveMe";
 
 /// The handler's method for `kind`, when it runs there.
 fn method(kind: Invoke) -> Option<&'static str> {
@@ -25,13 +27,16 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::UpdateNetworkStage => Some(UPDATE_NETWORK_STAGE),
         Invoke::IdleDestroy => Some(IDLE_DESTROY),
         Invoke::Kill(m) if !m.is_empty() => Some(m),
+        Invoke::KillMessage => Some(kill::KILL_MESSAGE),
+        Invoke::RemoveCorpse => Some(REMOVE_CORPSE),
+        Invoke::DropRemoveMe => Some(DROP_REMOVE_ME),
         _ => None,
     }
 }
 
 /// `Invoke::Kill`'s vanilla methods: each ends in `Kill()`.
 pub mod kill {
-    pub const KILL_MESSAGE: &str = "BaseEntity.KillMessage";
+    pub const KILL_MESSAGE: &str = "BaseNetworkable.KillMessage";
     pub const DEPLETED_AREA: &str = "DepletedArea.KillMe";
     pub const DEBRIS: &str = "DebrisEntity.RemoveCorpse";
     pub const SURVEY_CRATER: &str = "SurveyCrater.RemoveMe";

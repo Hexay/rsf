@@ -1052,6 +1052,23 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `Kill("")` stays on ours' clock). No fresh-boot rows move (start list 550): ours skips a
   player's first holdables snapshot, so vanilla's 3 boot UpdatedVisibleHolsteredItems rows stay
   only-vanilla. Guard 16/16 identical to master for each step.
+- fix-npc61: `loadout::give_item` → `holster::on_given_before_watch` queues
+  UpdatedVisibleHolsteredItems per given holdable (OnItemAddedOrRemoved; watch_holdables still
+  only records a first snapshot). lc9: both MissionProvider_Fishing rows match at 0.1; the
+  scarecrow's differs only in place y (its start-y divergence). Hackable crates: RefreshDecay
+  honours `shouldDecay` (false for the Oilrig and GhostShip prefabs, `BaseFields.hackable_no_decay`);
+  ours killed those crates at 7200 s. lc10: start list 571 of 673, the 2 ours-only oil-rig
+  DelayedDestroy rows gone. Guard 16/16 identical to master. Not ported yet:
+  OnItemAddedOrRemoved's DisplaySash for a loadout's hostile item (own measured commit).
+- fix-npc62: Invoke::KillMessage (sleeper death), RemoveCorpse, DropRemoveMe onto the handler,
+  one commit each; `kill::KILL_MESSAGE` is `BaseNetworkable.KillMessage` (vanilla's declaring type).
+  Measured with `data/scenarios/removal-timers.txt`: vanilla det `out/npc55/vrt1`
+  (det-invokereg.txt 'A' rows) vs ours `out/npc55/rt1` (`rsf_server::invoke=trace` "invoke add"):
+  all 6 rows equal in method, sender, due, add order (RemoveMe 9601/31; RemoveCorpse 302/602;
+  KillMessage 2 ×2). Regress doesn't install the handler, so the guard (16/16 = master) only
+  covers the off-handler path. `vehicle/engine/train_car.rs` KillMessage sites: vehicles47's.
+- Open (mine): rt1's first divergence: a scenario-spawned scientist's loadout held entities
+  (vanilla f32 lr300.entity 3498 on 3493) are missing in ours; corpse ids sit 6 below vanilla's.
 - Queued (from io13): `determinism::place` child-hierarchy keys. The microphone stand's IO child is
   keyed `/microphonestand.deployed.static (1)/…` in vanilla; ours doesn't prefix the parent scene GO.
   Measure what else moves before changing the key scheme.
