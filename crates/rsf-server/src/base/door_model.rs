@@ -189,14 +189,12 @@ pub fn tick(world: &mut World) {
         q.iter(world).filter_map(|(e, n, s)| Some((n.id.0, e, s.busy_until? <= now))).collect()
     });
     busy.sort_unstable();
-    for &(_, e, done) in &busy {
+    for &(id, e, done) in &busy {
         if !done {
             continue;
         }
-        if let Some(mut s) = world.get_mut::<DoorState>(e) {
-            s.busy_until = None;
-        }
-        flags::set(world, e, BUSY, false);
+        let mut f = flags::get(world, e);
+        doors::lifecycle::put_animator_to_sleep(&mut WorldEnv(world), id, &mut f);
     }
     // the animator moves a swinging door's leaves (and stuck bones) every frame
     for (_, e, _) in busy.into_iter().filter(|b| !b.2) {
