@@ -10,7 +10,7 @@ use rsf_proto::generated::protobuf::{Entity as ProtoEntity, HackableLockedCrate 
 
 use crate::base::flags::{RESERVED1, RESERVED3};
 use crate::deployable::ctx::{self, Args, Rpc};
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use crate::entity::net_cached::with_query;
 use crate::entity::rpc_server::RpcError;
 use crate::entity::save::SaveInfo;
@@ -173,7 +173,7 @@ fn pinned(world: &World, e: Entity, next: f32) -> f32 {
 /// port: HackableLockedCrate.RefreshDecay — `Invoke(DelayedDestroy, decaySeconds)` anew.
 #[crate::probe::hit]
 fn refresh_decay(world: &mut World, e: Entity) {
-    schedule(world, e, Invoke::Kill, DECAY_SECONDS);
+    crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::HACKABLE_CRATE), DECAY_SECONDS);
 }
 
 /// The due `HackProgress` runs (every frame: Inbound), in net id order.

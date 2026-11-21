@@ -24,7 +24,7 @@ pub fn on_health_changed(world: &mut World, e: Entity) {
         return;
     };
     res.health = h;
-    schedule(world, e, Invoke::UpdateNetworkStage, 0.1);
+    crate::entity::invoke_lockstep::invoke(world, e, Invoke::UpdateNetworkStage, 0.1);
 }
 
 /// port: StagedResourceEntity.UpdateNetworkStage (+ OreResourceEntity's hotspot respawn) —

@@ -24,7 +24,7 @@ fn run(world: &mut World, late: bool) {
             continue;
         }
         match kind {
-            Invoke::Kill | Invoke::KillMessage => kill::kill(world, e),
+            Invoke::Kill(_) | Invoke::KillMessage => kill::kill(world, e),
             Invoke::StopBonusGame => tree::stop_bonus_game(world, e),
             Invoke::RespawnBonus => ore::respawn_bonus(world, e),
             Invoke::UpdateNetworkStage => stage::update_network_stage(world, e),

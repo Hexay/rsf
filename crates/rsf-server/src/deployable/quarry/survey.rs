@@ -10,7 +10,7 @@ use rsf_physics::{Vec3 as PVec3, v3};
 use super::deposit::{ResourceDeposits, get_or_create};
 use crate::deployable::ctx;
 use crate::entity::Transform;
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use crate::rand;
 use crate::sim::SimTime;
 
@@ -34,7 +34,7 @@ pub fn is_survey_charge(world: &World, e: Entity) -> bool {
 #[crate::probe::hit]
 pub fn crater_server_init(world: &mut World, e: Entity) {
     if is_type(world, e, "SurveyCrater") {
-        schedule(world, e, Invoke::Kill, CRATER_LIFETIME);
+        crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::SURVEY_CRATER), CRATER_LIFETIME);
     }
 }
 

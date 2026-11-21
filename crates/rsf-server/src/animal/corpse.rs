@@ -11,7 +11,7 @@ use crate::combat::corpse::reset_removal_time;
 use crate::combat::hit::HitInfo;
 use crate::combat::hurt::{self, Outcome};
 use crate::entity::bounds::center_point;
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use crate::entity::saved::Restored;
 use crate::entity::{Networkable, Transform};
 use crate::gather::dispenser::Dispenser;
@@ -57,7 +57,7 @@ pub fn start_ragdoll(world: &mut World, e: Entity) -> bool {
     let launch = crate::item_physics::velocity::corpse_launch(world);
     let shape = body(world, prefab);
     crate::item_physics::settle(world, c, launch, shape, crate::item_physics::net_position::RATE);
-    schedule(world, e, Invoke::Kill, 0.5);
+    crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::KILL_MESSAGE), 0.5);
     true
 }
 
