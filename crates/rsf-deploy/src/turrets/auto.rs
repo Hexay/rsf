@@ -1,24 +1,12 @@
 //! The `AutoTurret` pieces rsf-server's `autoturret/` doesn't port: auth checks from the trigger,
-//! the remote-control identifier, the interference save, PostServerLoad and the cached actions.
+//! the remote-control identifier, the interference save, PostServerLoad and the cached actions
+//! (as the `InvokeHandler` keys rsf-server schedules).
 
-use crate::env::{Env, traced};
+use crate::env::{Env, mark, traced};
 
-/// The auto turret fields these ports read.
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct AutoTurret {
-    pub id: u64,
-    /// `authorizedPlayers` (user ids).
-    pub authorized: Vec<u64>,
-    pub auth_dirty: bool,
-    pub rc_identifier: String,
-    /// `PowerOrder`
-    pub power_order: i32,
-    /// `interferringTurrets` (net ids, set order).
-    pub interfering: Vec<u64>,
-    pub total_ammo_dirty: bool,
-    /// `ShouldApplyInterference()` (false on NPC turrets).
-    pub applies_interference: bool,
-}
+pub const SERVER_THINK: &str = "AutoTurret.ServerThink";
+pub const SERVER_DO: &str = "AutoTurret.ServerDo";
+pub const SEND_AIM_DIR: &str = "AutoTurret.SendAimDir";
 
 /// `ProtoBuf.AutoTurret`'s interference fields.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -28,8 +16,6 @@ pub struct InterferenceSave {
 }
 
 pub trait AutoTurretEnv: Env {
-    /// `BaseNetworkable.IsValid()` of entity `id`.
-    fn is_valid(&mut self, id: u64) -> bool;
     fn send_network_update(&mut self, turret: u64);
     /// `ContainerIOEntity.PostServerLoad` (the base chain).
     fn base_post_server_load(&mut self, turret: u64);
@@ -39,62 +25,67 @@ pub trait AutoTurretEnv: Env {
     fn post_server_load_interference(&mut self, turret: u64);
 }
 
-/// port: AutoTurret.IsAuthed(BasePlayer)
-pub fn is_authed(t: &AutoTurret, user_id: u64) -> bool {
-    t.authorized.contains(&user_id)
+/// port: AutoTurret.IsAuthed(BasePlayer) — `authorizedPlayers` holds the user id.
+pub fn is_authed(authorized: &[u64], user_id: u64) -> bool {
+    authorized.contains(&user_id)
 }
 
 /// port: AutoTurret.OnEntityEnterTrigger — an unauthed player marks the auth list dirty;
 /// `player` = the entity's user id when it is a BasePlayer.
-pub fn on_entity_enter_trigger(t: &mut AutoTurret, player: Option<u64>) {
+pub fn on_entity_enter_trigger(authorized: &[u64], auth_dirty: &mut bool, player: Option<u64>) {
+    mark("AutoTurret.OnEntityEnterTrigger");
     if let Some(p) = player
-        && !is_authed(t, p)
+        && !is_authed(authorized, p)
     {
-        t.auth_dirty = true;
+        *auth_dirty = true;
     }
 }
 
 /// port: AutoTurret.UpdateIdentifier — an id in use elsewhere is refused; the update goes anyway.
-pub fn update_identifier(env: &mut dyn AutoTurretEnv, t: &mut AutoTurret, new_id: &str) {
-    traced(env, "AutoTurret.UpdateIdentifier", t.id, &[], |env| {
-        if !env.id_in_use(new_id) {
-            t.rc_identifier = new_id.to_owned();
+pub fn update_identifier(env: &mut dyn AutoTurretEnv, turret: u64, rc_identifier: &mut String, new_id: &str) {
+    traced(env, "AutoTurret.UpdateIdentifier", turret, &[], |env| {
+        if !crate::cctv::id_in_use(env, new_id) {
+            *rc_identifier = new_id.to_owned();
         }
-        env.send_network_update(t.id);
+        env.send_network_update(turret);
     })
 }
 
 /// port: AutoTurret.Save_Interference — the valid interfering turrets' net ids.
-pub fn save_interference(env: &mut dyn AutoTurretEnv, t: &AutoTurret) -> InterferenceSave {
-    let interference_list = t.interfering.iter().copied().filter(|&id| env.is_valid(id)).collect();
-    InterferenceSave { power_order: t.power_order, interference_list }
+pub fn save_interference(power_order: i32, interfering: &[u64], mut is_valid: impl FnMut(u64) -> bool) -> InterferenceSave {
+    mark("AutoTurret.Save_Interference");
+    let interference_list = interfering.iter().copied().filter(|&id| is_valid(id)).collect();
+    InterferenceSave { power_order, interference_list }
 }
 
-/// port: AutoTurret.PostServerLoad
-pub fn post_server_load(env: &mut dyn AutoTurretEnv, t: &mut AutoTurret) {
-    traced(env, "AutoTurret.PostServerLoad", t.id, &[], |env| {
-        env.base_post_server_load(t.id);
-        t.total_ammo_dirty = true;
-        env.reload(t.id);
-        if t.applies_interference {
-            env.post_server_load_interference(t.id);
+/// port: AutoTurret.PostServerLoad — `applies_interference` = `ShouldApplyInterference()`.
+pub fn post_server_load(env: &mut dyn AutoTurretEnv, turret: u64, total_ammo_dirty: &mut bool, applies_interference: bool) {
+    traced(env, "AutoTurret.PostServerLoad", turret, &[], |env| {
+        env.base_post_server_load(turret);
+        *total_ammo_dirty = true;
+        env.reload(turret);
+        if applies_interference {
+            env.post_server_load_interference(turret);
         }
     })
 }
 
 /// port: AutoTurret.get_actionServerThink
-pub const fn action_server_think() -> &'static str {
-    "ServerThink"
+pub fn action_server_think() -> &'static str {
+    mark("AutoTurret.get_actionServerThink");
+    SERVER_THINK
 }
 
 /// port: AutoTurret.get_actionServerDo
-pub const fn action_server_do() -> &'static str {
-    "ServerDo"
+pub fn action_server_do() -> &'static str {
+    mark("AutoTurret.get_actionServerDo");
+    SERVER_DO
 }
 
 /// port: AutoTurret.get_actionSendAimDir
-pub const fn action_send_aim_dir() -> &'static str {
-    "SendAimDir"
+pub fn action_send_aim_dir() -> &'static str {
+    mark("AutoTurret.get_actionSendAimDir");
+    SEND_AIM_DIR
 }
 
 #[cfg(test)]
@@ -117,9 +108,6 @@ mod tests {
     }
 
     impl AutoTurretEnv for T {
-        fn is_valid(&mut self, id: u64) -> bool {
-            id != 3
-        }
         fn send_network_update(&mut self, _: u64) {
             self.calls.push("update");
         }
@@ -137,31 +125,31 @@ mod tests {
     #[test]
     fn identifier_refused_when_in_use() {
         let mut env = T { in_use: true, ..T::default() };
-        let mut t = AutoTurret { rc_identifier: "A".into(), ..AutoTurret::default() };
-        update_identifier(&mut env, &mut t, "B");
-        assert_eq!((t.rc_identifier.as_str(), env.calls.as_slice()), ("A", ["update"].as_slice()));
+        let mut id = "A".to_owned();
+        update_identifier(&mut env, 1, &mut id, "B");
+        assert_eq!((id.as_str(), env.calls.as_slice()), ("A", ["update"].as_slice()));
         env.in_use = false;
-        update_identifier(&mut env, &mut t, "B");
-        assert_eq!(t.rc_identifier, "B");
+        update_identifier(&mut env, 1, &mut id, "B");
+        assert_eq!(id, "B");
     }
 
     #[test]
     fn enter_marks_unauthed_only() {
-        let mut t = AutoTurret { authorized: vec![5], ..AutoTurret::default() };
-        on_entity_enter_trigger(&mut t, Some(5));
-        on_entity_enter_trigger(&mut t, None);
-        assert!(!t.auth_dirty);
-        on_entity_enter_trigger(&mut t, Some(6));
-        assert!(t.auth_dirty);
+        let mut dirty = false;
+        on_entity_enter_trigger(&[5], &mut dirty, Some(5));
+        on_entity_enter_trigger(&[5], &mut dirty, None);
+        assert!(!dirty);
+        on_entity_enter_trigger(&[5], &mut dirty, Some(6));
+        assert!(dirty);
     }
 
     #[test]
     fn interference_save_and_load() {
         let mut env = T::default();
-        let mut t = AutoTurret { power_order: 4, interfering: vec![2, 3, 4], applies_interference: true, ..AutoTurret::default() };
-        assert_eq!(save_interference(&mut env, &t), InterferenceSave { power_order: 4, interference_list: vec![2, 4] });
-        post_server_load(&mut env, &mut t);
-        assert!(t.total_ammo_dirty);
+        assert_eq!(save_interference(4, &[2, 3, 4], |id| id != 3), InterferenceSave { power_order: 4, interference_list: vec![2, 4] });
+        let mut dirty = false;
+        post_server_load(&mut env, 1, &mut dirty, true);
+        assert!(dirty);
         assert_eq!(env.calls, ["base", "reload", "interference"]);
     }
 }

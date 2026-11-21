@@ -142,9 +142,9 @@ impl AttackWithTracking {
             let me = e.owner_position();
             let side = if math::dot(right, math::normalize_xz(math::sub(e.position(p), me))) > 0.0 { right } else { right.map(|x| -x) };
             let fwd = e.owner_forward();
-            // TODO(exact): Vector3 operator chain narrowed per step; Mono may not widen across operators.
-            let v = math::add(math::add(fwd.map(|x| x * FORCE[2]), side.map(|x| x * FORCE[0])), [0.0, FORCE[1], 0.0]);
-            e.do_push(p, v.map(|x| x * self.force_scale));
+            // each Vector3 operator stores float fields: narrowed per step
+            let v = math::add(math::add(math::scale(fwd, FORCE[2]), math::scale(side, FORCE[0])), math::scale([0.0, 1.0, 0.0], FORCE[1]));
+            e.do_push(p, math::scale(v, self.force_scale));
         }
     }
 

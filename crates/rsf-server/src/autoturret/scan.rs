@@ -161,11 +161,32 @@ fn is_entity_hostile(world: &World, b: &Brain, t: Entity) -> bool {
     crate::npc::is_scarecrow(world, t) || crate::combat::state::is_hostile(world, t)
 }
 
-/// `IsAuthed(BasePlayer)`: a player's or a player-type NPC's `userID`.
-fn authed(world: &World, e: Entity, t: Entity) -> bool {
+/// A player's or a player-type NPC's `userID`.
+fn user_id(world: &World, t: Entity) -> Option<u64> {
     let npc = || world.get::<crate::entity::saved::Restored>(t)?.0.base_player.as_ref().map(|b| b.userid);
-    let user = world.get::<Player>(t).map(|p| p.userid).or_else(|| crate::npc::is(world, t).then(npc).flatten());
-    user.is_some_and(|u| crate::io::turret::is_authed(world, e, u))
+    world.get::<Player>(t).map(|p| p.userid).or_else(|| crate::npc::is(world, t).then(npc).flatten())
+}
+
+/// `IsAuthed(BasePlayer)`
+fn authed(world: &World, e: Entity, t: Entity) -> bool {
+    user_id(world, t).is_some_and(|u| crate::io::turret::is_authed(world, e, u))
+}
+
+/// `TargetTrigger.OnEntityEnterTrigger` for each of `entered` (in contents order).
+fn on_entered(world: &mut World, e: Entity, b: &mut Brain, entered: &[Entity]) {
+    if entered.is_empty() {
+        return;
+    }
+    let mut dirty = false;
+    let auth = world.get::<crate::io::turret::TurretAuth>(e).map(|a| a.0.clone()).unwrap_or_default();
+    for &t in entered {
+        // a player whose userID ours can't name is never authed (0 is no one's)
+        let player = base_player(world, t).then(|| user_id(world, t).unwrap_or(0));
+        rsf_deploy::turrets::auto::on_entity_enter_trigger(&auth, &mut dirty, player);
+    }
+    if dirty {
+        set_auth_dirty(world, e, b, true);
+    }
 }
 
 /// port: AutoTurret.InFiringArc (`NPCAutoTurret`: always)
@@ -182,8 +203,8 @@ fn lost(world: &World, e: Entity, b: &Brain, t: Entity, now: f64) -> bool {
         || (peacekeeper(world, e) && !is_entity_hostile(world, b, t))
 }
 
-/// port: AutoTurret.TargetScan — `Sentry.targetall` off. `OnEntityEnterTrigger`'s `authDirty`
-/// runs here, over the trigger's contents this frame.
+/// port: AutoTurret.TargetScan — `Sentry.targetall` off. `OnEntityEnterTrigger` runs here, over
+/// the trigger's contents this frame.
 #[crate::probe::hit(vector = super::vector::target_scan)]
 pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
     sync(world, e, b);
@@ -195,9 +216,8 @@ pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
     }
     let overlap = trigger_contents(world, e, sight_range(world, e), &mut b.contents);
     let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &b.inside, &mut b.refused, overlap);
-    if inside.iter().any(|&t| !b.inside.contains(&t) && base_player(world, t) && !authed(world, e, t)) {
-        set_auth_dirty(world, e, b, true);
-    }
+    let entered: Vec<Entity> = inside.iter().copied().filter(|t| !b.inside.contains(t)).collect();
+    on_entered(world, e, b, &entered);
     b.inside = inside;
     if has_interference(world, e) {
         if has_target(world, b) {

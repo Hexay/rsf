@@ -1,0 +1,29 @@
+# Turrets scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), the flat shore at z 90..125 (turret-target.txt's). AI is off so the
+# scientists stand; no cupboard, so every privilege lookup is null.
+# Gun traps face +z: g1 (shells) fires at s1 1.5 m ahead until it dies; g2 (no ammo) sees s2 and
+# can't fire; g3 (shells, nobody) idles, killed at 300 (DoServerDestroy). Flame turrets: f1
+# (low grade) triggers on s3 2.5 m ahead (sweep 180°/s, DoFlame, fireballs, UseFuel), f2 (no fuel)
+# sweeps at 45°/s. Auto turrets (unpowered): s4 enters t1's 30 m trigger (OnEntityEnterTrigger),
+# t1 takes an RC id that t2 is refused (IDInUse), t1's PostServerLoad.
+1 ai.think false
+32 rsf.spawn g1 "assets/prefabs/deployable/single shot trap/guntrap.deployed.prefab" 15 90
+32 rsf.spawn g2 "assets/prefabs/deployable/single shot trap/guntrap.deployed.prefab" 25 90
+32 rsf.spawn g3 "assets/prefabs/deployable/single shot trap/guntrap.deployed.prefab" 35 90
+32 rsf.spawn f1 "assets/prefabs/npc/flame turret/flameturret.deployed.prefab" 60 90
+32 rsf.spawn f2 "assets/prefabs/npc/flame turret/flameturret.deployed.prefab" 72 90
+32 rsf.spawn t1 assets/prefabs/npc/autoturret/autoturret_deployed.prefab 120 90
+32 rsf.spawn t2 assets/prefabs/npc/autoturret/autoturret_deployed.prefab 126 90
+40 rsf.give g1 ammo.handmade.shell 10
+40 rsf.give g3 ammo.handmade.shell 10
+40 rsf.give f1 lowgradefuel 50
+60 rsf.spawn s1 assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_full_any.prefab 15 91.5 180
+60 rsf.spawn s2 assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_full_any.prefab 25 91.5 180
+60 rsf.spawn s3 assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_full_any.prefab 60 92.5 180
+60 rsf.spawn s4 assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_full_any.prefab 120 100 180
+80 rsf.call t1 UpdateIdentifier TURRET1
+84 rsf.call t2 UpdateIdentifier TURRET1
+88 rsf.call t2 UpdateIdentifier TURRET2
+120 rsf.call t1 PostServerLoad
+300 rsf.call g3 Kill
+600 rsf.end

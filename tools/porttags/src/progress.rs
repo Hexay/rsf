@@ -94,15 +94,15 @@ fn proof<'a>(
     rev: &str,
     coverage: Option<Option<&str>>,
 ) -> Result<(BTreeSet<&'a String>, BTreeSet<&'a String>), String> {
-    let vectors = verified::vectors_at(rev)?;
+    let vectors = census_names(verified::vectors_at(rev)?);
     let covered = called(tags, census);
     let Some(arg) = coverage else {
         return Ok((covered.clone(), verified::verified(&covered, &vectors)));
     };
     let cov = coverage::load(arg, rev)?;
     println!("coverage: {}", cov.from);
-    let hits = cov.hits;
-    let suspect = shared::suspect_tags(Some(rev))?;
+    let hits = census_names(cov.hits);
+    let suspect = census_names(shared::suspect_tags(Some(rev))?);
     let honest: BTreeSet<String> = vectors.iter().chain(hits.difference(&suspect)).cloned().collect();
     let ver = verified::verified(&covered, &honest);
     let all = verified::verified(&covered, &vectors.union(&hits).cloned().collect());
@@ -139,8 +139,17 @@ fn line_tags<'a>(lines: impl Iterator<Item = &'a str>) -> BTreeSet<String> {
         .filter_map(tagline::port_line)
         .filter_map(|(_, rest)| tagline::split(rest))
         .flat_map(|(t, _)| t)
-        .map(|t| tagline::name(&t).to_owned())
+        .map(|t| census_name(tagline::name(&t)))
         .collect()
+}
+
+/// Tags, vectors and hits spell a nested type `Outer+Inner.M`; the census spells it `Outer.Inner.M`.
+fn census_name(t: &str) -> String {
+    t.replace('+', ".")
+}
+
+fn census_names(s: BTreeSet<String>) -> BTreeSet<String> {
+    s.iter().map(|t| census_name(t)).collect()
 }
 
 fn tags_at(rev: &str) -> Result<BTreeSet<String>, String> {
@@ -210,5 +219,12 @@ mod tests {
         );
         let want = ["A.B", "A.C", "BaseEntity.HasFlag", "M.Save"].map(str::to_owned);
         assert_eq!(t, BTreeSet::from(want));
+    }
+
+    #[test]
+    fn nested_types_match_census() {
+        let t = line_tags(["/// port: Rust.Ai.Gen2.Critter+State_Deactivate.Enter"].into_iter());
+        assert_eq!(t, BTreeSet::from(["Rust.Ai.Gen2.Critter.State_Deactivate.Enter".to_owned()]));
+        assert_eq!(census_names(BTreeSet::from(["A+B.C".to_owned()])), BTreeSet::from(["A.B.C".to_owned()]));
     }
 }

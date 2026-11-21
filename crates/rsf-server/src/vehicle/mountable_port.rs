@@ -150,17 +150,44 @@ pub fn can_hold_items(world: &World, seat: Entity) -> bool {
     prefab(world, seat).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|v| v.can_wield_items)
 }
 
-/// port: BaseMountable.DismountCheckSkipVehicles — true on BaseMountable. TODO(exact): overrides.
+/// `DismountCheckSkipVehicles` (virtual): PlayerBoat's override, else BaseMountable's.
+pub fn dismount_skips_vehicles(world: &World, seat: Entity) -> bool {
+    if prefab(world, seat).is_some_and(|i| i.is("PlayerBoat")) {
+        return player_boat_dismount_check_skip_vehicles();
+    }
+    dismount_check_skip_vehicles(world, seat)
+}
+
+/// port: BaseMountable.DismountCheckSkipVehicles — true on BaseMountable.
 #[crate::probe::hit]
 pub fn dismount_check_skip_vehicles(_world: &World, _seat: Entity) -> bool {
     true
 }
 
+/// port: PlayerBoat.DismountCheckSkipVehicles
+#[crate::probe::hit]
+pub fn player_boat_dismount_check_skip_vehicles() -> bool {
+    false
+}
+
+/// `IgnoreChildEntitiesForDismountClipChecks` (virtual): PlayerBoat's override, else BaseMountable's.
+pub fn dismount_ignores_children(world: &World, seat: Entity) -> bool {
+    if prefab(world, seat).is_some_and(|i| i.is("PlayerBoat")) {
+        return player_boat_ignore_child_entities_for_dismount_clip_checks();
+    }
+    ignore_child_entities_for_dismount_clip_checks(world, seat)
+}
+
 /// port: BaseMountable.IgnoreChildEntitiesForDismountClipChecks — false on BaseMountable.
-/// TODO(exact): overrides.
 #[crate::probe::hit]
 pub fn ignore_child_entities_for_dismount_clip_checks(_world: &World, _seat: Entity) -> bool {
     false
+}
+
+/// port: PlayerBoat.IgnoreChildEntitiesForDismountClipChecks
+#[crate::probe::hit]
+pub fn player_boat_ignore_child_entities_for_dismount_clip_checks() -> bool {
+    true
 }
 
 /// port: BaseMountable.get_PositionTickRate

@@ -21,11 +21,14 @@ pub fn ground_material(world: &World, e: Entity) -> Option<(String, bool)> {
     let (Some(l), Some(m)) = (world.get_resource::<TerrainLayers>(), world.get_resource::<TerrainMaterials>()) else {
         return Some((String::new(), false));
     };
-    if hit.layer != layers::layer::TERRAIN {
+    use rsf_vehicle::world::{Collider, Material, material_at, terrain_material};
+    let collider = if hit.layer == layers::layer::TERRAIN { Collider::Terrain } else { Collider::Other(()) };
+    if material_at(collider) != Material::Terrain {
         return Some((String::new(), false));
     }
-    let i = l.splat.max_index(l.normalize(hit.point.x), l.normalize(hit.point.z), -1);
-    Some((m.splat.get(i).cloned().unwrap_or_default(), false))
+    let splat = || l.splat.max_index(l.normalize(hit.point.x), l.normalize(hit.point.z), -1);
+    let name = terrain_material(m.splat.len(), Some(splat)).and_then(|i| m.splat.get(i).cloned());
+    Some((name.unwrap_or_default(), false))
 }
 
 /// The engine's `IsGrounded()` answer: a wheel-less PlayerHelicopter's ray, else grounded.

@@ -142,6 +142,83 @@ pub fn cross_v(a: Vec3, b: Vec3) -> Vec3 {
     v3(d(a.y, b.z, a.z, b.y), d(a.z, b.x, a.x, b.z), d(a.x, b.y, a.y, b.x))
 }
 
+/// `Vector3 + Vector3`: one op per component (f64 then narrowed = the f32 op).
+pub fn add_v(a: Vec3, b: Vec3) -> Vec3 {
+    v3(a.x + b.x, a.y + b.y, a.z + b.z)
+}
+
+/// `Vector3 - Vector3`
+pub fn sub_v(a: Vec3, b: Vec3) -> Vec3 {
+    v3(a.x - b.x, a.y - b.y, a.z - b.z)
+}
+
+/// `Vector3 * float`
+pub fn scale_v(a: Vec3, d: f32) -> Vec3 {
+    v3(a.x * d, a.y * d, a.z * d)
+}
+
+/// `Vector3 / float`
+pub fn div_v(a: Vec3, d: f32) -> Vec3 {
+    v3(a.x / d, a.y / d, a.z / d)
+}
+
+/// `Vector3.Distance`: the deltas are float locals, the sum is wide.
+pub fn distance_v(a: Vec3, b: Vec3) -> f32 {
+    magnitude(sub_v(a, b))
+}
+
+/// `Vector3.MoveTowards`
+pub fn move_towards_v(current: Vec3, target: Vec3, max_delta: f32) -> Vec3 {
+    let d = sub_v(target, current);
+    let sq = sqr_magnitude(d);
+    if sq == 0.0 || (max_delta >= 0.0 && wide(sq) <= wide(max_delta) * wide(max_delta)) {
+        return target;
+    }
+    let n = wide(sq).sqrt() as f32;
+    let step = |c: f32, x: f32| (wide(c) + wide(x) / wide(n) * wide(max_delta)) as f32;
+    v3(step(current.x, d.x), step(current.y, d.y), step(current.z, d.z))
+}
+
+/// `Vector3.Normalize()`: in place: zero unless the magnitude is above 1e-5.
+fn normalize_in_place(v: Vec3) -> Vec3 {
+    let n = magnitude(v);
+    if n > 1e-5 { v3((wide(v.x) / wide(n)) as f32, (wide(v.y) / wide(n)) as f32, (wide(v.z) / wide(n)) as f32) } else { Vec3::ZERO }
+}
+
+/// `new Plane(a, b, c)`: (normal, distance).
+pub fn plane3(a: Vec3, b: Vec3, c: Vec3) -> (Vec3, f32) {
+    let normal = normalize_in_place(cross_v(sub_v(b, a), sub_v(c, a)));
+    // the decompile's `0f - Dot` is IL `neg`: a zero dot gives -0 (oracle rows)
+    (normal, -dot_v(normal, a))
+}
+
+/// `Vector2.normalized`: `Vector2.Normalize(in this)`, on (x, y).
+pub fn normalized_2(x: f32, y: f32) -> (f32, f32) {
+    let n = (wide(x) * wide(x) + wide(y) * wide(y)).sqrt() as f32;
+    if n > 1e-5 { ((wide(x) / wide(n)) as f32, (wide(y) / wide(n)) as f32) } else { (0.0, 0.0) }
+}
+
+/// A Matrix4x4's rows 0..2 (`m[r][c]` = `m{r}{c}`); MultiplyPoint3x4/MultiplyVector ignore row 3.
+pub type Rows3x4 = [[f32; 4]; 3];
+
+/// `Matrix4x4.MultiplyPoint3x4`
+pub fn multiply_point_3x4(m: &Rows3x4, p: Vec3) -> Vec3 {
+    let r = |r: &[f32; 4]| (wide(r[0]) * wide(p.x) + wide(r[1]) * wide(p.y) + wide(r[2]) * wide(p.z) + wide(r[3])) as f32;
+    v3(r(&m[0]), r(&m[1]), r(&m[2]))
+}
+
+/// `Matrix4x4.MultiplyVector`
+pub fn multiply_vector(m: &Rows3x4, v: Vec3) -> Vec3 {
+    let r = |r: &[f32; 4]| (wide(r[0]) * wide(v.x) + wide(r[1]) * wide(v.y) + wide(r[2]) * wide(v.z)) as f32;
+    v3(r(&m[0]), r(&m[1]), r(&m[2]))
+}
+
+/// `Vector3.Equals(Vector3)`: exact `==` per component (NaN unequal, ±0 equal); what
+/// `EqualityComparer<Vector3>.Default` calls.
+pub fn equals_v(a: Vec3, b: Vec3) -> bool {
+    a.x == b.x && a.y == b.y && a.z == b.z
+}
+
 /// port: Vector3.operator ==
 pub fn eq_v(a: Vec3, b: Vec3) -> bool {
     let (x, y, z) = (a.x - b.x, a.y - b.y, a.z - b.z);

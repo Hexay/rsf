@@ -12,6 +12,7 @@ pub mod env;
 mod guard_env;
 mod host;
 mod hurt;
+mod nav_ready;
 mod npc_target;
 mod place;
 mod queue;
@@ -233,7 +234,10 @@ fn attach(world: &mut World, ai: &mut Ai, animals: &[Entity]) {
             Some(c) => {
                 // TimeSinceLastInterest = 0 at InitShared
                 let mind = critter_fsm::Mind { location: None, last_interest: now as f32 };
-                (map(critter_fsm::build::<Host>(c)), Some(critter::Part { mind, ..Default::default() }))
+                let (mut fsm, handles) = critter_fsm::build::<Host>(c);
+                rsf_ai::animal::critter_fsm::init_no_players(&mut fsm, now as f32);
+                let part = critter::Part { mind, hearing: critter_fsm::Hearing::server_init(now as f32), ..Default::default() };
+                (map((fsm, handles)), Some(part))
             }
             None => (map(basic::build::<Host>(&prefab.basic)), None),
         };

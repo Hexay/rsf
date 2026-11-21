@@ -1,0 +1,45 @@
+# Hand-written (as command-block.toml's Save): the IO Save overrides no regress entry reaches.
+# Capture data/scenarios/io-persist.txt (FRAMES=auto) into data/vectors/server/io-persist, then
+# io-persist-load.txt (FRAMES=64, SAVE= the first run's det-end.sav, as ovens-load.toml) with this
+# file and ../io-persist-load.toml concatenated as PROBES: the Saves into server/io-persist-load,
+# the PostServerLoads into data/vectors/io-persist-load. PROBES.md § Vectors.
+
+[[probe]]
+fn = "ElectricBattery.Save"
+save = true
+clock = true
+ret = true
+state = ["transform.rotation"]
+cap = 40
+
+[[probe]]
+fn = "ElectricWaterWheel.Save"
+save = true
+clock = true
+ret = true
+state = ["transform.rotation"]
+cap = 40
+
+[[probe]]
+fn = "ElectricWindmill.Save"
+save = true
+clock = true
+ret = true
+state = ["transform.rotation"]
+cap = 40
+
+[[probe]]
+fn = "Sprinkler.Save"
+save = true
+clock = true
+ret = true
+state = ["transform.rotation"]
+cap = 40
+
+[[probe]]
+fn = "IndustrialStorageAdaptor.Save"
+save = true
+clock = true
+ret = true
+state = ["transform.rotation"]
+cap = 40

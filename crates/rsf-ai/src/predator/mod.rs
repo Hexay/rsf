@@ -99,8 +99,8 @@ pub enum Leaf {
     IsTargetProtectedByMount,
     /// `Trans_IsTargetOnNavmesh_Slow`.
     IsTargetOnNavmesh,
-    /// `SwimmingNPCFSM.Trans_NoPlayerConnectionsInRange`: its 10 s cache (`checked_at` None = `Init`'s 999 s).
-    NoPlayerConnectionsInRange { no_players: bool, checked_at: Option<f32> },
+    /// `SwimmingNPCFSM.Trans_NoPlayerConnectionsInRange` (its 10 s cache).
+    NoPlayerConnectionsInRange(crate::animal::critter_fsm::NoPlayerConnections),
     /// `SeaTurtleFSM.Trans_RecentlyHurt`.
     RecentlyHurt { threshold: f32 },
     /// `SeaTurtleFSM.Trans_LoudNoiseNearby`.

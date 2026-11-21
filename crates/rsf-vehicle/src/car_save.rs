@@ -50,6 +50,7 @@ pub struct LockSave {
 
 /// port: ModularCarCodeLock.Save(SaveInfo)
 pub fn code_lock_save(has_a_lock: bool, lock: &CodeLock, for_disk: bool) -> LockSave {
+    rsf_vectors::cover::hit("ModularCarCodeLock.Save");
     LockSave { has_lock: has_a_lock, lock_code: for_disk.then(|| lock.code.clone()), whitelist_users: lock.whitelist_players.clone() }
 }
 

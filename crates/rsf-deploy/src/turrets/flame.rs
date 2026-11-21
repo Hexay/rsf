@@ -2,7 +2,7 @@
 //! work queue that triggers on a seen player (with fuel) for `triggeredDuration`, and the flame:
 //! a sphere cast along the aim, radius damage at the hit and at the nozzle, fireballs 1–2 s apart.
 
-use super::{CachedPrivilege, TRIGGERED, TurretEnv, add, check_trigger, scale, set_flag_scoped, sub};
+use super::{CachedPrivilege, TRIGGERED, TurretEnv, add, occupants, scale, sees_player, set_flag_scoped, sub};
 use crate::env::traced;
 
 /// `Physics.SphereCast` mask of the flame, the hit's radius-damage mask, the nozzle's.
@@ -107,21 +107,21 @@ pub trait FlameEnv: TurretEnv {
 }
 
 /// port: FlameTurret.GetSpinSpeed
-pub fn get_spin_speed(t: &FlameTurret) -> f32 {
-    if t.is_triggered() { 180.0 } else { 45.0 }
+pub fn get_spin_speed(env: &mut dyn FlameEnv, t: &FlameTurret) -> f32 {
+    traced(env, "FlameTurret.GetSpinSpeed", t.id, &[], |_| if t.is_triggered() { 180.0 } else { 45.0 })
 }
 
 /// port: FlameTurret.GetFuelAmount
 pub fn get_fuel_amount(env: &mut dyn FlameEnv, t: &FlameTurret) -> i32 {
-    match env.fuel_slot(t.id) {
+    traced(env, "FlameTurret.GetFuelAmount", t.id, &[], |env| match env.fuel_slot(t.id) {
         Some(n) if n >= 1 => n,
         _ => 0,
-    }
+    })
 }
 
 /// port: FlameTurret.HasFuel
 pub fn has_fuel(env: &mut dyn FlameEnv, t: &FlameTurret) -> bool {
-    get_fuel_amount(env, t) > 0
+    traced(env, "FlameTurret.HasFuel", t.id, &[], |env| get_fuel_amount(env, t) > 0)
 }
 
 /// port: FlameTurret.MovementUpdate — the sweep turns at ±arc (clamped there).
@@ -131,7 +131,8 @@ pub fn movement_update(env: &mut dyn FlameEnv, t: &mut FlameTurret) {
         let dt = now - t.last_movement_update;
         t.last_movement_update = env.realtime();
         let td = t.turn_dir as f32;
-        t.aim_dir = add(t.aim_dir, [0.0 * td, dt * get_spin_speed(t) * td, 0.0 * td]);
+        let speed = get_spin_speed(env, t);
+        t.aim_dir = add(t.aim_dir, [0.0 * td, dt * speed * td, 0.0 * td]);
         let arc = t.def.arc;
         if t.aim_dir[1] >= arc || t.aim_dir[1] <= -arc {
             t.turn_dir *= -1;
@@ -151,28 +152,35 @@ pub fn server_init(env: &mut dyn FlameEnv, t: &FlameTurret) {
 
 /// port: FlameTurret.UpdateFlameTurretWorkQueue.RunJob
 pub fn run_job(env: &mut dyn FlameEnv, t: &mut FlameTurret) {
-    if env.queue_should_add(t.id) {
-        server_think(env, t);
-    }
+    traced(env, "FlameTurret.UpdateFlameTurretWorkQueue.RunJob", t.id, &[], |env| {
+        if env.queue_should_add(t.id) {
+            server_think(env, t);
+        }
+    })
 }
 
 /// port: FlameTurret.SetTriggered — Reserved4 only with fuel (the time too).
 pub fn set_triggered(env: &mut dyn FlameEnv, t: &mut FlameTurret, triggered: bool) {
-    if triggered && has_fuel(env, t) {
-        t.triggered_time = env.realtime();
-    }
-    let on = triggered && has_fuel(env, t);
-    set_flag_scoped(env, t.id, &mut t.flags, TRIGGERED, on);
+    traced(env, "FlameTurret.SetTriggered", t.id, &[("triggered", triggered.into())], |env| {
+        if triggered && has_fuel(env, t) {
+            t.triggered_time = env.realtime();
+        }
+        let on = triggered && has_fuel(env, t);
+        set_flag_scoped(env, t.id, &mut t.flags, TRIGGERED, on);
+    })
 }
 
 /// port: FlameTurret.CheckTrigger — at most `triggerCheckRate` times a second.
 pub fn flame_check_trigger(env: &mut dyn FlameEnv, t: &mut FlameTurret) -> bool {
-    let now = env.realtime();
-    if now < t.next_trigger_check_time {
-        return false;
-    }
-    t.next_trigger_check_time = env.realtime() + 1.0 / t.trigger_check_rate;
-    check_trigger(env, t.id, &mut t.privilege, Some(0.5), true)
+    traced(env, "FlameTurret.CheckTrigger", t.id, &[], |env| {
+        let now = env.realtime();
+        if now < t.next_trigger_check_time {
+            return false;
+        }
+        t.next_trigger_check_time = env.realtime() + 1.0 / t.trigger_check_rate;
+        let Some(contents) = occupants(env, t.id) else { return false };
+        sees_player(env, t.id, &mut t.privilege, contents, Some(0.5))
+    })
 }
 
 /// port: FlameTurret.ServerThink — untrigger past the duration or out of fuel, trigger on a seen
@@ -203,20 +211,26 @@ pub fn server_think(env: &mut dyn FlameEnv, t: &mut FlameTurret) {
 
 /// port: FlameTurret.UseFuel — `seconds × fuelPerSec` accrues; whole units are used.
 pub fn use_fuel(env: &mut dyn FlameEnv, t: &mut FlameTurret, seconds: f32) -> bool {
-    if !matches!(env.fuel_slot(t.id), Some(n) if n >= 1) {
-        return false;
-    }
-    t.pending_fuel += seconds * t.def.fuel_per_sec;
-    if t.pending_fuel >= 1.0 {
-        let n = t.pending_fuel.floor() as i32;
-        env.use_fuel_item(t.id, n);
-        t.pending_fuel -= n as f32;
-    }
-    true
+    traced(env, "FlameTurret.UseFuel", t.id, &[("seconds", rsf_vectors::format::f32_val(seconds))], |env| {
+        if !matches!(env.fuel_slot(t.id), Some(n) if n >= 1) {
+            return false;
+        }
+        t.pending_fuel += seconds * t.def.fuel_per_sec;
+        if t.pending_fuel >= 1.0 {
+            let n = t.pending_fuel.floor() as i32;
+            env.use_fuel_item(t.id, n);
+            t.pending_fuel -= n as f32;
+        }
+        true
+    })
 }
 
 /// port: FlameTurret.DoFlame — `damagePerSec[0]` scaled by `delta` for both radius damages.
 pub fn do_flame(env: &mut dyn FlameEnv, t: &mut FlameTurret, delta: f32) {
+    traced(env, "FlameTurret.DoFlame", t.id, &[("delta", rsf_vectors::format::f32_val(delta))], |env| flame(env, t, delta))
+}
+
+fn flame(env: &mut dyn FlameEnv, t: &mut FlameTurret, delta: f32) {
     if !use_fuel(env, t, delta) {
         return;
     }

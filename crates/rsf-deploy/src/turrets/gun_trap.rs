@@ -1,7 +1,7 @@
 //! `GunTrap`: a scan-queue think that fires `numPellets` 10-damage bullets (one ammo item) at a
 //! player its trigger sees, 0.5 s apart; `Reserved4` marks the shot for 0.5 s.
 
-use super::{CachedPrivilege, TRIGGERED, TurretEnv, add, check_trigger, scale, set_flag_scoped, sub};
+use super::{CachedPrivilege, TRIGGERED, TurretEnv, add, occupants, scale, sees_player, set_flag_scoped, sub};
 use crate::env::traced;
 
 /// `FireBullet`'s TraceAll mask.
@@ -70,16 +70,22 @@ pub trait GunTrapEnv: TurretEnv {
     fn impact_effect(&mut self, point: [f32; 3], normal: [f32; 3]);
 }
 
+fn ammo_index(env: &mut dyn GunTrapEnv, t: &GunTrap) -> Option<usize> {
+    env.items(t.id).iter().position(|&(id, n)| id == t.def.ammo_type && n > 0)
+}
+
 /// port: GunTrap.CanFire — an `ammoType` item with an amount.
 pub fn can_fire(env: &mut dyn GunTrapEnv, t: &GunTrap) -> bool {
-    env.items(t.id).iter().any(|&(id, n)| id == t.def.ammo_type && n > 0)
+    traced(env, "GunTrap.CanFire", t.id, &[], |env| ammo_index(env, t).is_some())
 }
 
 /// port: GunTrap.UseAmmo
 pub fn use_ammo(env: &mut dyn GunTrapEnv, t: &GunTrap) -> bool {
-    let Some(i) = env.items(t.id).iter().position(|&(id, n)| id == t.def.ammo_type && n > 0) else { return false };
-    env.use_item(t.id, i);
-    true
+    traced(env, "GunTrap.UseAmmo", t.id, &[], |env| {
+        let Some(i) = ammo_index(env, t) else { return false };
+        env.use_item(t.id, i);
+        true
+    })
 }
 
 /// port: GunTrap.ServerInit
@@ -92,31 +98,41 @@ pub fn server_init(env: &mut dyn GunTrapEnv, t: &GunTrap) {
 
 /// port: GunTrap.DoServerDestroy
 pub fn do_server_destroy(env: &mut dyn GunTrapEnv, t: &GunTrap) {
-    env.base_do_server_destroy(t.id);
-    env.scan_queue_remove(t.id);
+    traced(env, "GunTrap.DoServerDestroy", t.id, &[], |env| {
+        env.base_do_server_destroy(t.id);
+        env.scan_queue_remove(t.id);
+    })
 }
 
 /// port: GunTrap.GunTrapScanWorkQueue.RunJob
 pub fn run_job(env: &mut dyn GunTrapEnv, t: &mut GunTrap) {
-    if env.queue_should_add(t.id) {
-        server_think(env, t);
-    }
+    traced(env, "GunTrap.GunTrapScanWorkQueue.RunJob", t.id, &[], |env| {
+        if env.queue_should_add(t.id) {
+            server_think(env, t);
+        }
+    })
 }
 
 /// port: GunTrap.SetTriggered
 pub fn set_triggered(env: &mut dyn GunTrapEnv, t: &mut GunTrap, triggered: bool) {
-    if triggered && can_fire(env, t) {
-        t.triggered_time = env.realtime();
-    }
-    let on = triggered && can_fire(env, t);
-    set_flag_scoped(env, t.id, &mut t.flags, TRIGGERED, on);
+    traced(env, "GunTrap.SetTriggered", t.id, &[("triggered", triggered.into())], |env| {
+        if triggered && can_fire(env, t) {
+            t.triggered_time = env.realtime();
+        }
+        let on = triggered && can_fire(env, t);
+        set_flag_scoped(env, t.id, &mut t.flags, TRIGGERED, on);
+    })
 }
 
-/// port: GunTrap.CheckTrigger
+/// port: GunTrap.CheckTrigger — the ammo test after the contents test.
 pub fn gun_trap_check_trigger(env: &mut dyn GunTrapEnv, t: &mut GunTrap) -> bool {
-    // CanFire only reads the inventory: asking it before the contents changes no state.
-    let ammo = can_fire(env, t);
-    check_trigger(env, t.id, &mut t.privilege, None, ammo)
+    traced(env, "GunTrap.CheckTrigger", t.id, &[], |env| {
+        let Some(contents) = occupants(env, t.id) else { return false };
+        if !can_fire(env, t) {
+            return false;
+        }
+        sees_player(env, t.id, &mut t.privilege, contents, None)
+    })
 }
 
 /// port: GunTrap.ServerThink
@@ -137,14 +153,16 @@ pub fn server_think(env: &mut dyn GunTrapEnv, t: &mut GunTrap) {
 
 /// port: GunTrap.FireWeapon
 pub fn fire_weapon(env: &mut dyn GunTrapEnv, t: &GunTrap) {
-    if !use_ammo(env, t) {
-        return;
-    }
-    let path = t.def.gun_fire_effect.clone();
-    env.run_effect_on(&path, t.id, t.def.muzzle_bone);
-    for _ in 0..t.def.num_pellets {
-        fire_bullet(env, t);
-    }
+    traced(env, "GunTrap.FireWeapon", t.id, &[], |env| {
+        if !use_ammo(env, t) {
+            return;
+        }
+        let path = t.def.gun_fire_effect.clone();
+        env.run_effect_on(&path, t.id, t.def.muzzle_bone);
+        for _ in 0..t.def.num_pellets {
+            fire_bullet(env, t);
+        }
+    })
 }
 
 /// port: GunTrap.FireBullet — from 0.25 behind the muzzle along a coned direction (300 m); every

@@ -63,6 +63,7 @@ namespace Rsf.Truth
             catch (Exception ex) { Debug.LogWarning("[rsf-truth] unitymath gun ops: " + ex); }
             LossyScale(g);
             SetPosition(g);
+            AiOps(g);
             _sb.Length--;
             o.WriteText("unitymath.json", _sb.Append("}}\n").ToString(), _rows);
         }
@@ -176,6 +177,71 @@ namespace Rsf.Truth
                 UnityEngine.Object.DestroyImmediate(root.gameObject);
             }
         }
+
+        /// <summary>The managed ops rsf-ai/-nav/-npc call (Mathf, Vector2/3, Plane, Matrix4x4 products,
+        /// Rust.Global's Vector3Ex). Appended last so the earlier ops' inputs stay the same.</summary>
+        private static void AiOps(MathInputs g)
+        {
+            Op("v_distance", 400, i => { var v = Pos(g, i); return F(v, i % 2 == 0 ? Pos(g, i / 2) : v + g.Vec(i / 2)); },
+                a => F(Vector3.Distance(V(a, 0), V(a, 3))));
+            Op("v_move_towards", 400, i => { var v = Pos(g, i); return F(v, v + g.Vec(i / 2) * g.U(0, 3), MaxDelta(g, i / 3)); },
+                a => F(Vector3.MoveTowards(V(a, 0), V(a, 3), a[6])));
+            Op("f_move_towards", 300, i => F(g.Angle(i) * 0.01f, g.Angle(i / 6) * 0.01f, MaxDelta(g, i / 3)), a => F(Mathf.MoveTowards(a[0], a[1], a[2])));
+            Op("smooth_damp", 500,
+                i => F(g.Angle(i), g.Angle(i / 6), g.U(-50, 50), i % 9 == 0 ? g.Pow10(-6, -3) : g.U(0.05f, 2), i % 5 == 0 ? float.PositiveInfinity : g.U(0, 40), Dt(g, i / 3)),
+                a => { var v = a[2]; var r = Mathf.SmoothDamp(a[0], a[1], ref v, a[3], a[4], a[5]); return F(r, v); });
+            Op("round_to_int", 400, i => F(ToInt(g, i)), a => F(Mathf.RoundToInt(a[0])));
+            Op("ceil_to_int", 200, i => F(ToInt(g, i)), a => F(Mathf.CeilToInt(a[0])));
+            Op("f_cos", 300, i => F(Radians(g, i)), a => F(Mathf.Cos(a[0])));
+            Op("f_sin", 300, i => F(Radians(g, i)), a => F(Mathf.Sin(a[0])));
+            Op("v2_normalized", 300, i => { var v = g.Vec(i); return F(v.x, v.z); }, a => { var n = new Vector2(a[0], a[1]).normalized; return F(n.x, n.y); });
+            Op("normalize_xz", 300, i => F(g.Vec(i)), a => F(V(a, 0).NormalizeXZ()));
+            Op("magnitude_xz", 300, i => F(i % 2 == 0 ? g.Vec(i) : Pos(g, i)), a => F(V(a, 0).MagnitudeXZ()));
+            Op("plane3", 300, i => { var p = Pos(g, i); return F(p, p + g.Vec(i / 2), p + g.Vec(i / 3)); },
+                a => { var p = new Plane(V(a, 0), V(a, 3), V(a, 6)); return F(p.normal, p.distance); });
+            Op("v_ops", 300, i => F(g.Vec(i), i % 2 == 0 ? g.Vec(i / 2) : Pos(g, i), g.U(-3, 3)),
+                a => { var x = V(a, 0); var y = V(a, 3); var d = a[6]; return F(x + y, x - y, x * d, x / d, x + y * d, (x - y) * d); });
+            // NaN in both, a negation (signed zeros), itself, a near neighbour
+            Op("v_equals", 200, i =>
+                {
+                    var v = g.Vec(i);
+                    if (i % 4 == 0) v.x = float.NaN;
+                    return F(v, i % 4 == 1 ? -v : i % 4 == 3 ? v + g.Dir() * 1e-6f : v);
+                },
+                a => F(B(V(a, 0).Equals(V(a, 3)))));
+            // rows 0..2 of the matrix (each [m_r0, m_r1, m_r2, m_r3]), then the point
+            Op("m_mul", 300, i => F(g.Vec(i), g.U(-2000, 2000), g.Vec(i / 2), g.U(-50, 400), g.Vec(i / 3), g.U(-2000, 2000), Pos(g, i / 5)),
+                a =>
+                {
+                    var m = new Matrix4x4();
+                    for (var r = 0; r < 3; r++)
+                    for (var c = 0; c < 4; c++)
+                        m[r, c] = a[r * 4 + c];
+                    m[3, 3] = 1f;
+                    return F(m.MultiplyPoint3x4(V(a, 12)), m.MultiplyVector(V(a, 12)));
+                });
+        }
+
+        private static Vector3 Pos(MathInputs g, int i) =>
+            i % 3 == 0 ? g.Vec(i) : new Vector3(g.U(-2000, 2000), g.U(-50, 400), g.U(-2000, 2000));
+
+        /// <summary>A step: mostly small, sometimes 0, negative or huge.</summary>
+        private static float MaxDelta(MathInputs g, int i) => i % 7 == 0 ? new[] { 0f, -1f, 1e6f, 1e-7f }[g.I(4)] : g.U(0, 2);
+
+        /// <summary>Halves (ties), near-ties, ±2^24 neighbourhood, NaN/∞/out of int range, and plain values.</summary>
+        private static float ToInt(MathInputs g, int i)
+        {
+            switch (i % 5)
+            {
+                case 0: return g.I(41) - 20 + 0.5f;
+                case 1: return (g.I(41) - 20 + 0.5f) + g.Pow10(-7, -5);
+                case 2: return new[] { float.NaN, float.PositiveInfinity, float.NegativeInfinity, 3e9f, -3e9f, 2147483520f, -2147483648f, 16777215.5f, -0f, 1e-40f }[g.I(10)];
+                case 3: return g.U(-1e6f, 1e6f);
+                default: return g.U(-3, 3);
+            }
+        }
+
+        private static float Radians(MathInputs g, int i) => i % 4 == 0 ? g.Angle(i) * Mathf.Deg2Rad : g.U(-7, 7);
 
         /// <summary>Unit (most map parts), uniform, or non-uniform with an occasional mirror.</summary>
         private static Vector3 Scale(MathInputs g, int i, int k)
