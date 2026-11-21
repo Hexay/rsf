@@ -7,12 +7,13 @@ use bevy_ecs::prelude::*;
 use crate::base::flags::{RESERVED10, RESERVED11, RESERVED12};
 use crate::deployable::ctx;
 use crate::entity::held::{Held, entity_flags, owner_player};
-use crate::entity::invoke::{self, Invoke};
+use crate::entity::invoke::Invoke;
 use crate::entity::invoke_lockstep;
 
 /// `SpinUpWeapon`'s handler methods under lockstep (`invoke_lockstep`).
 pub const SET_FULLY_SPUN: &str = "SpinUpWeapon.SetFullySpun";
 pub const STOP_MAIN_TRIGGER: &str = "SpinUpWeapon.StopMainTrigger";
+pub const UPDATE_CONDITION_LOSS: &str = "SpinUpWeapon.UpdateConditionLoss";
 
 use crate::guns::magazine::weapon_fields;
 
@@ -88,7 +89,7 @@ pub(super) fn notify(world: &mut World, w: Entity, added: bool) {
     if added {
         world.entity_mut(w).insert(LastSpinToggle(f32::NEG_INFINITY));
     } else {
-        invoke::cancel(world, w, Invoke::SpinConditionLoss);
+        invoke_lockstep::cancel(world, w, Invoke::SpinConditionLoss);
         invoke_lockstep::cancel(world, w, Invoke::SetFullySpun);
     }
 }
@@ -136,10 +137,10 @@ pub fn on_held_changed(world: &mut World, w: Entity) {
         world.entity_mut(w).insert(LastSpinToggle(f32::NEG_INFINITY));
     }
     if disabled {
-        invoke::cancel(world, w, Invoke::SpinConditionLoss);
+        invoke_lockstep::cancel(world, w, Invoke::SpinConditionLoss);
         invoke_lockstep::cancel(world, w, Invoke::SetFullySpun);
     } else {
-        invoke::schedule(world, w, Invoke::SpinConditionLoss, 0.0);
+        invoke_lockstep::invoke_repeating(world, w, Invoke::SpinConditionLoss, 0.0);
     }
 }
 

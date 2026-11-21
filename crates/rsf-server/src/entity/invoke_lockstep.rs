@@ -36,7 +36,16 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::RespawnBonus => Some(RESPAWN_BONUS),
         Invoke::SetFullySpun => Some(crate::autoturret::spin::SET_FULLY_SPUN),
         Invoke::StopMainTrigger => Some(crate::autoturret::spin::STOP_MAIN_TRIGGER),
+        Invoke::SpinConditionLoss => Some(crate::autoturret::spin::UPDATE_CONDITION_LOSS),
         _ => None,
+    }
+}
+
+/// The repeat of a handled `InvokeRepeating` kind (ours' clock reschedules it itself); -1 for a one-shot.
+fn repeat(kind: Invoke) -> f32 {
+    match kind {
+        Invoke::SpinConditionLoss => 1.0,
+        _ => -1.0,
     }
 }
 
@@ -70,6 +79,14 @@ pub fn invoke(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
         Some(m) if kind.keeps_first() && invoke_handler::is_invoking(world, e, m) => {}
         Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, -1.0, 0.0),
         None => invoke::schedule(world, e, kind, delay),
+    }
+}
+
+/// `InvokeRepeating(kind, initial, repeat(kind))` on the running clock: a pending one is replaced.
+pub fn invoke_repeating(world: &mut World, e: Entity, kind: Invoke, initial: f32) {
+    match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {
+        Some(m) => invoke_handler::invoke_randomized(world, e, m, initial, repeat(kind), 0.0),
+        None => invoke::schedule(world, e, kind, initial),
     }
 }
 
@@ -130,7 +147,7 @@ pub fn take_start_rows(world: &mut World) -> Vec<Row> {
         } else {
             invoke::cancel(world, e, kind);
         }
-        let a = InvokeAction { key: Key::named(e, method), id, initial: at - now, repeat: -1.0, random: 0.0 };
+        let a = InvokeAction { key: Key::named(e, method), id, initial: at - now, repeat: repeat(kind), random: 0.0 };
         rows.extend(boot_queue::row(world, a));
     }
     rows
