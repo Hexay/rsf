@@ -14,9 +14,11 @@ use crate::sim::SimTime;
 
 /// A pinned switch this close (s) to ours' due time is that invoke's run.
 pub const GUARD: f32 = 0.05;
+/// Half the invoke's delay: a switch later than this belongs to the next 5 s invoke.
+const LATE: f32 = super::network::GROUP_UPDATE_DELAY / 2.0;
 
 /// Whether `e`'s invoke due at `at` (sim s) runs now: at the pinned switch within [`GUARD`] of
-/// `at` (the pin is used up), else at `at`.
+/// `at` (or late: [`pinned_switch`]; the pin is used up), else at `at`.
 pub fn invoke_due(world: &mut World, e: Entity, at: f32) -> bool {
     let now = world.resource::<SimTime>().seconds();
     let Some((userid, k, t)) = pinned_switch(world, e, at) else { return now >= at };
@@ -31,15 +33,23 @@ pub fn invoke_due(world: &mut World, e: Entity, at: f32) -> bool {
 }
 
 /// The pinned switch nearest `at` within [`GUARD`], as (userid, index, sim s less the send lag).
+/// Without `tt` records (no `frame_origin`) vanilla's `Time.time` lag can't be warped out, and it
+/// only ever lags wall stamps, so a late switch up to [`LATE`] past `at` is this invoke's run.
+/// Gotcha: not before the session finished loading (offline, asleep, receiving the snapshot):
+/// switches then aren't pinned, so a later pin is another switch's (netvis-reconnect user 1).
 fn pinned_switch(world: &World, e: Entity, at: f32) -> Option<(u64, usize, f32)> {
-    let userid = world.get::<Player>(e)?.userid;
+    let player = world.get::<Player>(e)?;
+    let userid = player.userid;
     let offset = f64::from(world.resource::<SimTime>().seconds()) - crate::populate::pinned::clock(world)?;
-    let pins = world.get_resource::<SpawnPins>()?.group_switches.get(&userid)?;
+    let pins = world.get_resource::<SpawnPins>()?;
+    let loading = player.owner.is_none() || player.has(super::player::flags::SLEEPING) || player.has(super::player::flags::RECEIVING_SNAPSHOT);
+    let late = if pins.clocks.frame_origin.is_some() || loading { GUARD } else { LATE };
+    let pins = pins.group_switches.get(&userid)?;
     let lag = crate::populate::pinned::SEND_LAG;
     pins.iter()
         .enumerate()
         .map(|(k, &t)| (k, (t + offset) as f32 - lag))
-        .filter(|&(_, t)| (t - at).abs() < GUARD)
+        .filter(|&(_, t)| t - at > -GUARD && t - at < late)
         .min_by(|a, b| (a.1 - at).abs().total_cmp(&(b.1 - at).abs()))
         .map(|(k, t)| (userid, k, t))
 }

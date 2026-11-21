@@ -108,6 +108,12 @@ namespace Rsf.Truth
                     .Select(k => (object)new List<object> { k.time, k.value, k.inTangent, k.outTangent }).ToList();
                 var steps = (System.Array)HarmonyLib.AccessTools.Field(typeof(DeepSeaManager), "wipeSteps").GetValue(m) ?? new object[0];
                 root["wipeSteps"] = steps.Cast<object>().Select(s => ser.Value(s)).ToList();
+                // Ser keeps a Phrase's English only; the toast also sends its token
+                root["wipeStepTokens"] = steps.Cast<object>().Select(s =>
+                {
+                    var phrase = s.GetType().GetField("message")?.GetValue(s);
+                    return phrase?.GetType().GetField("token")?.GetValue(phrase);
+                }).ToList();
                 var portal = Game.Prefab(m.PortalPrefab?.resourcePath)?.GetComponent<BaseEntity>();
                 if (portal != null) root["portalBounds"] = ser.Value(portal.bounds);
             }

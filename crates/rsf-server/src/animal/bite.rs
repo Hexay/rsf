@@ -8,16 +8,25 @@ use crate::combat::hit::HitInfo;
 use crate::entity::player::Player;
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 
-/// The bite's target: a pinned net id, or (0) the player with the pinned userid, else the first.
-fn target(world: &mut World, uid: u64, userid: u64) -> Option<Entity> {
-    if uid != 0 {
-        return world.resource::<NetIndex>().0.get(&NetId(uid)).copied();
+/// The bite's target: a pinned net id, or (0) the pinned userid's player: vanilla's victim id when
+/// it is that player here (a saved one keeps its id), else the one nearest the pinned position
+/// (a userid can own several players: hunt-2/s28 user 1), else the first.
+fn target(world: &mut World, b: &BitePin) -> Option<Entity> {
+    let index = |w: &World, uid: u64| w.resource::<NetIndex>().0.get(&NetId(uid)).copied();
+    if b.target != 0 {
+        return index(world, b.target);
     }
-    let mut q = world.query::<(Entity, &Networkable, &Player)>();
+    let mine = |w: &World, e: Entity| w.get::<Player>(e).is_some_and(|p| b.userid == 0 || p.userid == b.userid);
+    if let Some(e) = index(world, b.victim).filter(|&e| b.victim != 0 && mine(world, e)) {
+        return Some(e);
+    }
+    let at = b.pos.map(|[x, y, z]| rsf_physics::v3(x, y, z));
+    let mut q = world.query::<(Entity, &Networkable, &Player, &Transform)>();
+    let dist = |t: &Transform| at.map_or(0.0, |a| (rsf_physics::Vec3::from(t.position) - a).length());
     q.iter(world)
-        .filter(|(_, _, p)| userid == 0 || p.userid == userid)
-        .min_by_key(|(_, n, _)| n.id)
-        .map(|(e, _, _)| e)
+        .filter(|(_, _, p, _)| b.userid == 0 || p.userid == b.userid)
+        .min_by(|a, c| dist(a.3).total_cmp(&dist(c.3)).then(a.1.id.cmp(&c.1.id)))
+        .map(|(e, _, _, _)| e)
 }
 
 /// port: State_AnimalBite.DoDamage — `target.OnAttacked(Damage, DamageType, Owner)`
@@ -28,7 +37,7 @@ fn target(world: &mut World, uid: u64, userid: u64) -> Option<Entity> {
 #[crate::probe::hit]
 pub fn bite(world: &mut World, b: &BitePin) {
     let attacker = world.resource::<NetIndex>().0.get(&NetId(b.attacker)).copied();
-    let Some(t) = target(world, b.target, b.userid) else {
+    let Some(t) = target(world, b) else {
         tracing::debug!(target: "rsf_server::validate", "bite {} → {}: target not spawned", b.attacker, b.target);
         return;
     };

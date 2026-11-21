@@ -76,6 +76,27 @@ pub fn boat_ai_stop_engine(world: &mut World, e: Entity) {
     with_engine(world, e, |env, v| rsf_vehicle::boat::ai_stop_engine(env, v));
 }
 
+/// port: HotAirBalloon.Load — `inflationLevel` and `sinceLastBlast` from a restored record;
+/// spawned: none, `sinceLastBlast` counting from vanilla's zero time.
+#[crate::probe::hit]
+pub(super) fn balloon_loaded(world: &World, e: Entity) -> rsf_vehicle::balloon::Balloon {
+    let rec = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.hot_air_balloon.as_deref());
+    match rec {
+        Some(h) => rsf_vehicle::balloon::Balloon { inflation: h.inflation_amount, last_blast: crate::determinism::start::time(world) - h.since_last_blast },
+        None => rsf_vehicle::balloon::Balloon { last_blast: super::vanilla_time_zero(world), ..Default::default() },
+    }
+}
+
+/// port: HotAirBalloon.Save's `inflationAmount` and `sinceLastBlast` (PassedSince the save's
+/// time), for a balloon ours runs; after `persist::clocks::advance`, which moves a record's.
+#[crate::probe::hit]
+pub fn save_balloon(world: &World, e: Entity, time: f32, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    let Some(b) = world.get::<Engine>(e).filter(|en| en.0.kind == Kind::Balloon).map(|en| en.0.balloon) else { return };
+    let h = msg.hot_air_balloon.get_or_insert_with(Default::default);
+    h.inflation_amount = b.inflation;
+    h.since_last_blast = time - b.last_blast;
+}
+
 /// BoatAI's write to `e`'s `gasPedal` alone.
 pub fn boat_ai_gas(world: &mut World, e: Entity, gas: f32) {
     if let Some(mut en) = world.get_mut::<Engine>(e) {

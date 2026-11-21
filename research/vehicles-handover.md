@@ -8,7 +8,7 @@ it predates most ports).
 
 ## Install at merge
 
-fix-vehicles54 (SAM heli target): none (tap mod rebuilds at boot). fix-vehicles53 (carshove entry): none. fix-vehicles52 (heli save): none (truth `fuelGaugeMax` is already in entities.json). fix-vehicles51 (GetSpeed pin): none (the tap mod rebuilds at each tap-run boot). fix-vehicles50 (flares): none. fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
+fix-vehicles56 (InvokeHandlerFixedTime, TrainSignal): none. fix-vehicles54 (SAM heli target): none (tap mod rebuilds at boot). fix-vehicles53 (carshove entry): none. fix-vehicles52 (heli save): none (truth `fuelGaugeMax` is already in entities.json). fix-vehicles51 (GetSpeed pin): none (the tap mod rebuilds at each tap-run boot). fix-vehicles50 (flares): none. fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
 
 fix-vehicles47 (vendor): `out/truth-stage/vehicles47/conversations.json` and
 `out/truth-stage/vehicles47/vehiclespawners.json` → `out/truth/26139947/` (ConversationDump,
@@ -130,6 +130,66 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles56 (2026-11-21):
+  - InvokeHandlerFixedTime is its own handler (`entity/invoke_fixed.rs`; the shared tick is in
+    `entity/invoke_tick.rs`). It runs in LateUpdate after InvokeHandler on `clocks::fixed::fixed_time`.
+    Vehicles with PositionTickFixedTime queue `NetworkPositionTick` (0.01, 0.01) there. Fresh
+    1000/12345 lockstep (scratchpad `fresh.sh`, out/veh54/fx1): all 9 rows have vanilla's dues,
+    takes 3683/3683.
+  - TrainSignal ported (`vehicle/engine/train_signal.rs`; walk callback `train_track::move_along_with`).
+    Car track users are `TrackUser`. fx4: 10 refresh rows with exact dues, f600 flags equal det-end.sav.
+  - Vectors are in `data/vectors/server/train-signal`. known V11 (SetUpSignal ×10) and V12
+    (HasOccupant ×2, RefreshLightState ×1): the next signal and the track users hang off
+    TrainTrackSpline. It is a MonoBehaviour with no net id, and its only static list
+    (SidingSplines) holds splines, not entities, so no static-list root can reach it.
+- vehicles57 heli body sleep (2026-11-21; stopped before porting, as it needs velocity).
+  - Det capture `data/scenarios/sam-heli.txt` (out/veh57/samheli2). The static SAM sits in a dip.
+    TargetScan skips a CenterPoint below the SAM eye, and ours' scan.rs:114 has that too, so a level
+    heli is never checked.
+  - Vanilla, ha (parked): awake and shot at 2.0–5.9 s, asleep at 6.44, then IsValidSAMTarget false.
+  - Vanilla, hb (mounted at 2.0 s, no keys):
+    - Asleep at 1.5625, 0.56 s after spawn.
+    - Woken by the mount (OnServerWake 2.125). No script calls WakeUp on mount, so this is
+      PhysX-side contact.
+    - Asleep again at 2.625 and false while idle.
+    - FORWARD at 18.75 wakes nothing until the engine is On (23.875, MovementUpdate's AddForce).
+      Then true, and the SAM fires.
+  - PhysX 4.1.2 (out/physx/src; DyBodyCoreIntegrator.h updateWakeCounter, NpRigidDynamic.cpp):
+    - WakeUp and autowake AddForce/AddTorque (non-zero only) set the wake counter to 0.4 s.
+    - At ≥ 0.2 s it only decays by dt.
+    - Below 0.2 s, the accumulated ½(v² + ω·I·ω/m) is tested against (1 + counted pairs) ×
+      sleepThreshold. Sleep comes at counter 0, or from `Sleep()` in ApplyHandbrake once recent
+      |v|² < 0.05.
+  - Ported, the wake half only: `rsf_vehicle::body_sleep` (Awake/Asleep/Unknown; Unknown → not a
+    target). Wakes come from the hover AddForce (engine On, not ground-controlled on the ground,
+    up > liftDotMax, y < serviceCeiling 175), from a push (DoPushAction's force), and from the
+    0.2 s post-wake floor.
+    - Wheel torques mark it maybe-woken, ApplyHandbrake marks it maybe-slept.
+    - `sam/targets.rs` body_awake: pins first. Pinned replay bodies have no Engine, so they use
+      pins only.
+    - Sleep entry waits for S14e. Ours is not checked against the capture: the world-check
+      harness's terrain is synthetic, so it has no dip.
+  - Full vehicle sim size: research/physx-stage14-vehicles.md § 4 (S14a–g).
+- vehicles58 SAM targets (2026-11-21; `deployable/sam/targets.rs`, `rsf_vehicle::balloon`), det capture
+  `data/scenarios/sam-targets.txt` → `data/vectors/server/sam-targets`:
+  - HotAirBalloon: `!Protected && IsFullyInflated (Reserved2) && (staticRespawn || !safe)`; the lift
+    force wakes it every step while inflated. FixedUpdate's inflation (+/− dt/10, Reserved1/2, the
+    NetworkUpdate) and Save/Load of inflationAmount/sinceLastBlast are ported. Fuel burn fixed: vanilla's
+    `FlagsUpdateScope.Set` writes flags at once (decomp), so an On cleared for no fuel/waterlogged stops
+    that step's burn; ours burned on the pre-scope On (no waterlogged capture yet).
+  - Parachute (`vehicle/parachute.rs`): `mountTime > 1 && !safe`. PlayerMounted (mountTime stamp,
+    startHeight, distanceTravelled = 0) and PlayerServerInput (distance walk from the never-reset
+    lastPosition, water dismount, past DeployAnimationLength lerpedInput + R1–R4, the rider's
+    PlayHeavyLandingAnimation) ported, vectors pass. Not modelled: the mount's body velocity,
+    ColliderAnimator floats, OnCollisionEnter (`collisionDeath` read as its default: ours never
+    collides a parachute). The collision-death check can follow on `distanceTravelled`.
+  - Drone: uncontrolled → false (ported). Controlled is unknown → not a target: only CCTV_RC is
+    controllable in ours (`cctv_view::find`), and `isGrounded` is a SweepTest of the flown body (force
+    sim, S14). Vanilla never reaches Drone.IsValidSAMTarget uncontrolled: IsVisible fails from both
+    eyes (probed, out/veh58/dbg), so there is no vector for it.
+  - Open: raisedBounds/collapsedBounds swap; tap scenario `SetFlag` is gone in 26139947 (`SetFlagLocal`).
+  - Open (after npc61 lands, main says when): `vehicle/engine/train_car.rs:61` and `:90` direct
+    schedules → `invoke_lockstep::invoke` (vanilla's InvokeHandler clock).
 - vehicles54 SAM gap (a) (2026-11-20; `deployable/sam/targets.rs` body_awake, `track_pins::body_sleeping`):
   PlayerHelicopter.IsValidSAMTarget ported. Kinematic = Protected flag; sleep = the body's
   StationaryPins, else Reserved7 while riderless; unpinned or ridden → None (not a target, never

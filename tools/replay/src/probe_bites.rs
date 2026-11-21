@@ -57,6 +57,7 @@ fn hits(recs: &[Rec], origin: f64) -> Vec<Bite> {
                 damage: f32_bits(r.v.get("damageAmount")?)?,
                 damage_type: r.v.get("type").and_then(Value::as_u64)? as usize,
                 pos: r.v.get("vhitPosition").and_then(vec3),
+                victim: if userid != 0 { id("target")? } else { 0 },
             })
         })
         .collect();
@@ -75,7 +76,7 @@ pub fn covers(damage_type: usize) -> bool {
 pub fn bites(recs: &[Rec], origin: f64) -> Vec<Bite> {
     let mut out = hits(recs, origin);
     out.retain(|b| b.attacker != 0 && covers(b.damage_type));
-    for b in &mut out {
+    for b in out.iter_mut().filter(|b| b.userid == 0) {
         b.pos = None;
     }
     out

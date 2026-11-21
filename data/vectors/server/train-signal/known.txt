@@ -1,0 +1,15 @@
+# Vehicles V11 (state the probe can't encode): SetUpSignal's next signal sits on a spline its walk reaches past `ourSpline`; that spline's `signals` hang off a TrainTrackSpline (a MonoBehaviour, no net id; no static list of entities roots it), so the vector holds only this signal and ours finds no next one
+TrainSignal.SetUpSignal train-signal#10 # V11
+TrainSignal.SetUpSignal train-signal#101 # V11
+TrainSignal.SetUpSignal train-signal#18 # V11
+TrainSignal.SetUpSignal train-signal#27 # V11
+TrainSignal.SetUpSignal train-signal#38 # V11
+TrainSignal.SetUpSignal train-signal#48 # V11
+TrainSignal.SetUpSignal train-signal#56 # V11
+TrainSignal.SetUpSignal train-signal#67 # V11
+TrainSignal.SetUpSignal train-signal#78 # V11
+TrainSignal.SetUpSignal train-signal#90 # V11
+# Vehicles V12 (state the probe can't encode): HasOccupant reads `ourSplines[].spline.trackUsers`; the SplineSection's spline is a TrainTrackSpline (no net id), so neither the sections nor the occupying car reach the vector: ours sees no occupant
+TrainSignal.HasOccupant train-signal#339 # V12
+TrainSignal.HasOccupant train-signal#372 # V12
+TrainSignal.RefreshLightState train-signal#338 # V12

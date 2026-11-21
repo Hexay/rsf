@@ -132,6 +132,13 @@ impl Io {
         self.invokes.is_invoking(id, name)
     }
 
+    /// An action queued since the last tick (still in `addList`), handed to the host's handler:
+    /// removed, its initial delay returned.
+    pub fn take_queued(&mut self, id: u64, name: &str) -> Option<f32> {
+        let i = self.invokes.add.iter().position(|a| same(a, id, name))?;
+        Some(self.invokes.add.remove(i).initial)
+    }
+
     /// `InvokeHandler.LateUpdate` at `self.clock.time`: runs each due action through `run`
     /// (`run(io, id, name)`), in curList order. A destroyed sender's actions are dropped. A
     /// repeat's `Random.Range(-random, random)` comes from `jitter(id, name, random)` (the host's

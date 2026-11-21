@@ -28,6 +28,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::entity::cast_noclip::server_init(world, e);
     crate::entity::world_item::spawn_pickup(world, e);
     crate::vehicle::server_init(world, e);
+    crate::entity::invoke_fixed::server_init(world, e);
     crate::deployable::server_init(world, e);
     crate::io::spawn::server_init(world, e);
     crate::entity::init_flags::server_init(world, e);
@@ -35,7 +36,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::io::grid_queue::server_init(world, e);
     crate::autoturret::server_init(world, e);
     crate::deep_sea::server_init(world, e);
+    crate::deep_sea_load::server_init(world, e);
     crate::radiation_sphere::server_init(world, e);
+    crate::monument_blocker::server_init(world, e);
     crate::metal_detector_source::server_init(world, e);
     crate::spawn_group::dungeon_fresh::server_init(world, e);
     crate::spawn_group::dungeon_fresh::dungeon_server_init(world, e);
@@ -70,6 +73,7 @@ pub fn init_restored(world: &mut World) {
     crate::events::excavator_signal::post_server_load(world);
     crate::spawn_group::dungeon_cells::post_server_load(world);
     crate::deployable::elevator::static_load::post_server_load(world);
+    crate::deep_sea_load::post_server_load(world);
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::stability::init_restored(world);
 }

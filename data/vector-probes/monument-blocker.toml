@@ -1,0 +1,9 @@
+# MonumentBlocker (data/scenarios/monument-blocker.txt): ServerInit's HealthSync = health.
+
+[[probe]]
+fn = "MonumentBlocker.ServerInit"
+save = true
+clock = true
+ret = true
+state = ["__sync_HealthSync", "_health"]
+cap = 200

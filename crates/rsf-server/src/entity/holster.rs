@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 
 use super::held::{Held, entity_flags, hand_bone, owner_player, set_limit_networking};
 use super::inventory::PlayerInventory;
-use super::invoke::{self, Invoke};
+use super::invoke::Invoke;
 use super::net_cached::with_query;
 use super::player::{Player, life};
 use super::{NetId, NetIndex, NetworkDirty, Networkable};
@@ -213,10 +213,19 @@ pub fn watch_holdables(world: &mut World) {
     for (e, new, old) in now {
         world.entity_mut(e).insert(new.clone());
         let Some(old) = old else { continue };
-        invoke::schedule(world, e, Invoke::UpdatedVisibleHolsteredItems, UPDATE_DELAY);
+        super::invoke_lockstep::invoke(world, e, Invoke::UpdatedVisibleHolsteredItems, UPDATE_DELAY);
         for &(_, _, itemid) in new.0.iter().filter(|x| !old.0.contains(x)) {
             super::sash::on_item_added(world, e, itemid);
         }
+    }
+}
+
+/// port: PlayerInventory.OnItemAddedOrRemoved's holdable invoke for an item given before the
+/// player's first [`watch_holdables`] snapshot (an NPC's loadout at spawn).
+#[crate::probe::hit]
+pub fn on_given_before_watch(world: &mut World, e: Entity, itemid: i32) {
+    if world.resource::<ItemDefinitions>().get(itemid).is_some_and(|d| d.held_entity.is_some()) {
+        super::invoke_lockstep::invoke(world, e, Invoke::UpdatedVisibleHolsteredItems, UPDATE_DELAY);
     }
 }
 

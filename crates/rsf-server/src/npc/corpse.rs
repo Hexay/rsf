@@ -9,7 +9,7 @@ use bevy_ecs::prelude::*;
 
 use super::wear;
 use crate::combat::corpse::PlayerCorpse;
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use crate::entity::network::send_network_update_immediate;
 use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIds, NetIndex, Networkable, Transform};
@@ -56,7 +56,7 @@ pub fn on_killed(world: &mut World, e: Entity) {
     crate::vehicle::dismount::dismount_dying_npc(world, e);
     strip(world, e);
     send_network_update_immediate(world, e);
-    schedule(world, e, Invoke::Kill, 0.0);
+    crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::KILL_MESSAGE), 0.0);
 }
 
 /// port: NPCPlayer.CreateCorpse — `DropCorpse` at its position and death rotation (no NavAgent
