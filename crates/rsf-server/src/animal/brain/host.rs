@@ -206,11 +206,7 @@ impl Host {
             return r;
         }
         match *leaf {
-            Leaf::IsNavmeshReady => match (&mut self.parts.agent, &self.nav) {
-                _ if self.parts.nav_ready_at.is_some_and(|t| self.now < t) => false,
-                (Some(a), Some(nav)) => a.is_on_navmesh(nav),
-                _ => false,
-            },
+            Leaf::IsNavmeshReady => self.navmesh_ready(),
             Leaf::IsHealthBelow { fraction } => guards::is_health_below_percentage(self, fraction),
             Leaf::IsInWater { min_depth } => guards::is_in_water(self, min_depth),
             Leaf::HasTarget => guards::has_target(self),
