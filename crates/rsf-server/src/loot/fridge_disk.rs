@@ -12,7 +12,7 @@ use crate::entity::save::SaveInfo;
 /// (`initialLootSpawn`) a fresh countdown.
 #[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
-    let Some(s) = settings(world, e).filter(|s| s.refreshes()) else { return };
+    let Some(s) = settings(world, e).filter(|_| state(world, e).refreshes()) else { return };
     match disk.loot_container.as_deref() {
         Some(lc) => {
             let (r, o, left) = (lc.refreshes_until_full_spawn, lc.opened_since_full_spawn, lc.countdown_time_remaining);

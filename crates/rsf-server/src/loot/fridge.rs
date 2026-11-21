@@ -15,12 +15,22 @@ use crate::item::container_flags::NO_ITEM_INPUT;
 
 pub const ELAPSED: &str = "RespawnableLootFridge.OnLootRefreshElapsed";
 
-/// `refreshesUntilFullSpawn`, `openedSinceFullSpawn`, `FirstLooterId`.
+/// `refreshesUntilFullSpawn`, `openedSinceFullSpawn`, `FirstLooterId`, and the instance's
+/// `min`/`maxSecondsBetweenRefresh` (the prefab's until set).
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct Fridge {
     pub refreshes_until_full: i32,
     pub opened_since_full: bool,
     pub first_looter: u64,
+    pub min: f32,
+    pub max: f32,
+}
+
+impl Fridge {
+    /// `shouldRefreshContents`.
+    pub fn refreshes(&self) -> bool {
+        self.min > 0.0 && self.max > 0.0
+    }
 }
 
 /// The prefab's serialized settings.
@@ -34,11 +44,6 @@ pub(super) struct Settings {
 }
 
 impl Settings {
-    /// `shouldRefreshContents`.
-    pub fn refreshes(&self) -> bool {
-        self.min > 0.0 && self.max > 0.0
-    }
-
     /// `FullRefreshInterval`.
     pub fn interval(&self) -> i32 {
         self.refreshes_for_full.max(1)
@@ -60,7 +65,10 @@ pub(super) fn settings(world: &World, e: Entity) -> Option<Settings> {
 }
 
 pub(super) fn state(world: &World, e: Entity) -> Fridge {
-    world.get::<Fridge>(e).copied().unwrap_or_default()
+    world.get::<Fridge>(e).copied().unwrap_or_else(|| {
+        let (min, max) = settings(world, e).map_or((0.0, 0.0), |s| (s.min, s.max));
+        Fridge { min, max, ..Default::default() }
+    })
 }
 
 pub(super) fn update(world: &mut World, e: Entity, f: impl FnOnce(&mut Fridge)) {
@@ -104,6 +112,7 @@ pub fn on_loot_refresh_elapsed(world: &mut World, e: Entity) {
 
 /// port: RespawnableLootFridge.RefreshLoot — a reduced spawn of a fridge unopened since its full
 /// one (or with no reduced slots) only advances the cycle.
+/// port: RespawnableLootFridge.PopulateLoot
 #[crate::probe::hit]
 pub fn refresh_loot(world: &mut World, e: Entity, full_spawn: bool) {
     let Some(t) = super::refresh::table(world, e) else { return };
@@ -139,7 +148,7 @@ pub fn advance_refresh_cycle(world: &mut World, e: Entity, full_spawn: bool) {
     let Some(s) = settings(world, e) else { return };
     update(world, e, |f| f.refreshes_until_full = if full_spawn { s.interval() } else { (f.refreshes_until_full - 1).max(1) });
     cancel_countdown(world, e);
-    if s.refreshes() {
+    if state(world, e).refreshes() {
         start_countdown(world, e, None);
     }
 }
@@ -147,7 +156,10 @@ pub fn advance_refresh_cycle(world: &mut World, e: Entity, full_spawn: bool) {
 /// port: RespawnableLootFridge.StartLootRefreshCountdown — `length` or `Random.Range(min, max)`.
 #[crate::probe::hit]
 pub fn start_countdown(world: &mut World, e: Entity, length: Option<f32>) {
-    let Some(s) = settings(world, e) else { return };
+    if settings(world, e).is_none() {
+        return;
+    }
+    let s = state(world, e);
     cancel_countdown(world, e);
     let started = world.resource::<crate::sim::SimTime>().seconds();
     let length = length.unwrap_or_else(|| crate::rand::range(world, "RespawnableLootFridge.StartLootRefreshCountdown", s.min, s.max));
