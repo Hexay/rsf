@@ -586,6 +586,11 @@ one other. It prints `same|DIFF` per `.jsonl`/`.sav`/`.json` output and `statedi
 that diff by hand. Master binaries: `out/bin/<sha>/replay`. A DIFF counts only if the base
 binary run against itself (`ab-bytes.sh <base> <base> <entry>`) is identical: ai9-bears
 (2026-11-20) differs run to run in ours/aitrace/randlog with equal state, so it is no byte-compare entry.
+The script takes the gate once for the whole compare, at merge priority (`LOCK_PRIO=1`) for up to
+`AB_PRIO_MAX` (12) entries: a compare holds it a few minutes and gates a merge. Per-run holds yielded
+to every merge: on 2026-11-21 five perf branches waited ~8 h each for ~15 s of runs per hold
+(`out/.locks.log`). Merge `origin/master` before the first compare and compare against
+`out/bin/<merged base>/replay`; a merge after a clean compare means compiling and comparing again.
 
 ### Pins ratchet (`porttags pins`, `data/pins.toml`)
 
