@@ -136,7 +136,7 @@ impl<B: Bodies> Brain<B> {
     /// The base half; subclass overrides run through [`Bodies::on_state_changed`].
     pub fn on_state_changed_base(&self, life: &Life, h: &mut dyn LifeHost) {
         if life.send_client_current_state {
-            let s = self.core.current.map_or(AiState::None, |s| s).as_i32();
+            let s = self.core.current.unwrap_or(AiState::None).as_i32();
             h.client_change_state(self.core.owner, s);
         }
     }

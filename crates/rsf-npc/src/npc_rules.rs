@@ -226,7 +226,6 @@ pub fn do_throw_begin(h: &mut dyn ThrowBody) {
 
 /// After the wait: aim at the target, throw, re-equip in 0.5 s.
 // TODO(exact): SetAimDirection is virtual; HumanNPC's override (rsf-server npc/brain/aim.rs) applies there, this calls the base
-
 pub fn do_throw_finish(npc: &mut NpcPlayer, body: &mut dyn NpcBody, h: &mut dyn ThrowBody, weapon: u64, target: u64) {
     let at = h.target_position(target);
     let me = h.position();
