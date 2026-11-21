@@ -3,6 +3,7 @@
 //! the trace-oracle vectors under data/vectors (docs/net/PROBES.md § Vectors).
 
 pub mod cctv;
+pub mod conditional_model;
 pub mod doors;
 pub mod env;
 pub mod file_storage;
@@ -13,6 +14,7 @@ pub mod racks;
 pub mod rng;
 pub mod signs;
 pub mod traps;
+pub mod turrets;
 pub mod vector;
 pub mod vending;
 

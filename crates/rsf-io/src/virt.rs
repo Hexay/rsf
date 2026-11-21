@@ -65,10 +65,7 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Crafter => {}
         // port: IndustrialConveyor.UpdateHasPower — empty
         Kind::Conveyor(_) => {}
-        Kind::Cctv => {
-            base::update_has_power(io, id, amount, slot);
-            io.host_invokes.push((id, crate::kind::UPDATE_RC_ACCESS));
-        }
+        Kind::Cctv => crate::remote::update_has_power(io, id, amount, slot),
         Kind::Liquid(x) if x.pump.is_some() || powered_purifier(x) => flags_hooked(io, id, amount, slot),
         Kind::Plain { .. } if io.n(id).ty == "SearchLight" || crate::audio::is_listener(&io.n(id).ty) => flags_hooked(io, id, amount, slot),
         _ => device::update_has_power(io, id, amount, slot),

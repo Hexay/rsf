@@ -36,6 +36,24 @@ impl Livestock {
         true
     }
 
+    /// port: Rust.Ai.Gen2.LivestockAnimal.IsLeading
+    pub fn is_leading(env: &impl LivestockEnv) -> bool {
+        env.has_flag(flags::LEADING)
+    }
+
+    /// port: Rust.Ai.Gen2.LivestockAnimal.IsOffItsFeet
+    pub fn is_off_its_feet(&self, env: &impl LivestockEnv) -> bool {
+        if !Self::is_holding_a_pose_flag(env) {
+            return self.on_its_feet_in.get(env.time()) > 0.0;
+        }
+        true
+    }
+
+    /// port: Rust.Ai.Gen2.LivestockAnimal.IsSettlingDown
+    pub fn is_settling_down(&self, env: &impl LivestockEnv) -> bool {
+        Self::is_holding_a_pose_flag(env) && !self.is_lying_down(env)
+    }
+
     /// port: Rust.Ai.Gen2.LivestockAnimal.IsLyingDown
     pub fn is_lying_down(&self, env: &impl LivestockEnv) -> bool {
         let held = self.pose_held_for.get(env.time());

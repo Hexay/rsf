@@ -1,10 +1,24 @@
 //! `BakeStats` and `BackgroundTileBuilder`'s save-gate bookkeeping, from the decompile's branches.
 
+use std::cell::RefCell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 use rsf_nav::build::builder::TileBuilder;
 use rsf_nav::build::stats::{BakeStats, Stage, Stopwatch, ticks_to_ms};
+use rsf_nav::navigation::NavLog;
+
+#[derive(Default)]
+struct Log(RefCell<Vec<String>>);
+
+impl NavLog for Log {
+    fn log(&self, m: &str) {
+        self.0.borrow_mut().push(m.into());
+    }
+    fn log_warning(&self, m: &str) {
+        self.0.borrow_mut().push(format!("W {m}"));
+    }
+}
 
 struct Clock(i64);
 
@@ -102,6 +116,22 @@ fn save_gate_parks_results_and_describes_catch_up() {
     b.gate_catch_up.applied = 2;
     b.gate_catch_up.drain_ms = 2.5;
     assert_eq!(b.describe_save_gate_catch_up(), "navmesh save catch up: 2 parked, 2 distinct tiles applied, 0 superseded, drain 3 ms");
+
+    // Drain report: once, only while in progress with nothing parked.
+    let log = Log::default();
+    b.gate_catch_up.in_progress = true;
+    b.gate_lift_timestamp = 50;
+    b.parked_results.push_back(4);
+    b.report_save_gate_catch_up_if_drained(&Clock(20_000_050), &log);
+    assert!(b.gate_catch_up.in_progress && log.0.borrow().is_empty());
+    b.parked_results.clear();
+    b.report_save_gate_catch_up_if_drained(&Clock(20_000_050), &log);
+    b.report_save_gate_catch_up_if_drained(&Clock(30_000_050), &log);
+    assert_eq!(b.gate_catch_up.drain_ms, 2000.0);
+    assert_eq!(
+        *log.0.borrow(),
+        ["[RustNav] navmesh save catch up: 2 parked, 2 distinct tiles applied, 0 superseded, drain 2000 ms"]
+    );
 
     b.on_navmesh_save_gate_lifted(&Clock(80));
     assert!(b.gate_catch_up.valid && !b.gate_catch_up.in_progress);

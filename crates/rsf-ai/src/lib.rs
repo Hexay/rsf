@@ -6,16 +6,22 @@
 
 pub mod agent;
 pub mod animal;
+pub mod bark;
 pub mod blackboard;
+pub mod component;
+pub mod cover;
 pub mod encounter;
 pub mod fsm;
+pub mod guards;
 pub mod hazards;
 pub mod life;
 pub mod livestock;
 pub mod math;
 pub mod montage;
 pub mod noise;
+pub mod pet;
 pub mod prefab;
+pub mod resettable;
 pub mod rng;
 pub mod scientist;
 pub mod senses;

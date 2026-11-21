@@ -1,6 +1,6 @@
 //! LivestockAnimal's ported queries, cases from the decompile.
 
-use rsf_ai::livestock::{Acquaintance, Convars, DayActivity, Gene, Livestock, LivestockEnv, Population, flags};
+use rsf_ai::livestock::{Acquaintance, Convars, DayActivity, Livestock, LivestockEnv, Population, flags};
 use rsf_ai::math::V3;
 
 #[derive(Default)]
@@ -38,9 +38,33 @@ impl LivestockEnv for Env {
     fn is_dead(&mut self, id: u64) -> bool {
         self.dead.contains(&id)
     }
-    fn gene_scale(&mut self, _g: Gene) -> f32 {
-        1.0
+    fn own_is_dead(&mut self) -> bool {
+        false
     }
+    fn own_position(&mut self) -> V3 {
+        [0.0; 3]
+    }
+    fn player_dead_sleeping_or_destroyed(&mut self, _id: u64) -> bool {
+        false
+    }
+}
+
+#[test]
+fn curiosity_follow_gates() {
+    let mut e = Env { live: vec![(7, [15.0, 0.0, 15.0])], ..Default::default() };
+    let cv = Convars::default();
+    let mut a = Livestock { needs: vec![0.8], ..Default::default() };
+    assert!(!a.would_follow_out_of_curiosity(&mut e, &cv, Some(7), 5.0), "21.2 m > curiousBreakDistance 20");
+    e.live[0].1 = [10.0, 0.0, 10.0];
+    assert!(a.would_follow_out_of_curiosity(&mut e, &cv, Some(7), 5.0));
+    assert!(!a.would_follow_out_of_curiosity(&mut e, &cv, Some(7), 4.9), "below trustToFollow");
+    a.needs = vec![0.69];
+    assert!(!a.would_follow_out_of_curiosity(&mut e, &cv, Some(7), 5.0), "too hungry");
+    e.flags = flags::LYING_IN;
+    a.on_its_feet_in.set(0.0, 0.0);
+    assert!(a.is_off_its_feet(&e) && a.is_settling_down(&e));
+    a.is_curious = true;
+    assert!(a.acts_curious());
 }
 
 #[test]

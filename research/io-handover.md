@@ -13,6 +13,12 @@ History (io11 … io16, fix-io11 … fix-io42, all landed): `git log -p -- resea
 - Hunt divergences only for a regress entry that blocks the merge wave.
 - Each branch starts from origin/master (never the last fix branch), bigger branches, batched merge waves.
 - Progress = `porttags progress --merges`.
+- Breadth pass (fix-port-electricity, 2026-11-21): the electricity owner's queue is empty (109 ported,
+  unwired). Engine callees are `rsf_io::host::Host` methods (Env's supertrait, all defaulted: the
+  server's `ServerEnv` keeps the defaults until wired); ModularCarGarage's car side is
+  `garage::GarageEnv`. New modules: life, loads, saves, garage, remote, entities, syncvar, shared,
+  items. Exact pass = wire them in place of the server's inline equivalents (`io/spawn.rs` load and
+  ServerInit, `io/save.rs`) and resolve `grep -rn "TODO(exact)" crates/rsf-io/src`.
 
 ## Tools
 
@@ -35,6 +41,10 @@ History (io11 … io16, fix-io11 … fix-io42, all landed): `git log -p -- resea
 
 ## Live queue
 
+0. Wire the breadth ports (Start here): ServerInit/PostServerLoad/Load/Save overrides first (they
+   duplicate inline server code), then the garage (no server garage logic yet), then Host methods.
+   SmartSwitch traces under its own names now; its SetSwitch (`Unbusy`, BroadcastValueChange) is a
+   TODO(exact) in `switches.rs`.
 1. Live strobe check on ours: scenario `data/scenarios/io-strobe.txt`, vanilla out/io15/strobe. Ours' det run with
    `+rsf.trace` on `StrobeLight.SelfDamage`: expect two immediate SelfDamages at a generator-fed enable, one
    switch-fed (vectors `data/vectors/io-strobe` already pass).

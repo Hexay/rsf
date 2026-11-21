@@ -68,6 +68,37 @@ impl Livestock {
         self.trusted_nearby.filter(|&p| env.entity_exists(p))
     }
 
+    /// port: Rust.Ai.Gen2.LivestockAnimal.get_ActsCurious
+    pub fn acts_curious(&self) -> bool {
+        self.is_curious && self.is_dependent()
+    }
+
+    /// port: Rust.Ai.Gen2.LivestockAnimal.WouldFollowOutOfCuriosity
+    /// `trust` = `TrustOf(player)`.
+    // TODO(exact): TrustOf (IsSoreAt / StoredSecondsFor / PartialCreditFor) unported: the host passes it.
+    pub fn would_follow_out_of_curiosity(&self, env: &mut impl LivestockEnv, cv: &Convars, player: Option<u64>, trust: f32) -> bool {
+        let Some(p) = player.filter(|&p| env.entity_exists(p)) else { return false };
+        if env.player_dead_sleeping_or_destroyed(p) {
+            return false;
+        }
+        if env.own_is_dead() || Self::is_leading(env) || self.is_calving(env) || Self::is_sleeping(env) || env.is_night() {
+            return false;
+        }
+        if self.need(super::Need::Fullness) < 0.7 {
+            return false;
+        }
+        if trust < cv.trust_to_follow {
+            return false;
+        }
+        let d = cv.curious_break_distance;
+        if d <= 0.0 {
+            return true;
+        }
+        let Some(pp) = env.entity_position(p) else { return false };
+        let off = crate::math::sub(pp, env.own_position());
+        crate::math::dot(off, off) <= d * d
+    }
+
     /// port: Rust.Ai.Gen2.LivestockAnimal.AnyAcquaintanceAt
     pub fn any_acquaintance_at(&self, seconds: f32) -> bool {
         self.acquaintances.as_ref().is_some_and(|a| a.iter().any(|q| q.user_id != 0 && q.seconds >= seconds))

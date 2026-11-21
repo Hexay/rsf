@@ -124,7 +124,13 @@ fn branch(subject: &str) -> Option<&str> {
 
 /// Every method a `/// port:` line among `lines` names.
 fn line_tags<'a>(lines: impl Iterator<Item = &'a str>) -> BTreeSet<String> {
-    lines.filter_map(tagline::port_line).filter_map(|(_, rest)| tagline::split(rest)).flat_map(|(t, _)| t).collect()
+    // census names carry no overload hint: `A.B(Int32)` counts as `A.B`
+    lines
+        .filter_map(tagline::port_line)
+        .filter_map(|(_, rest)| tagline::split(rest))
+        .flat_map(|(t, _)| t)
+        .map(|t| tagline::name(&t).to_owned())
+        .collect()
 }
 
 fn tags_at(rev: &str) -> Result<BTreeSet<String>, String> {
@@ -189,7 +195,10 @@ mod tests {
 
     #[test]
     fn tags_of_lines() {
-        let t = line_tags(["    /// port: BaseEntity.HasFlag", "/// port: A.B / C", "// port: X.Y"].into_iter());
-        assert_eq!(t, BTreeSet::from(["A.B".to_owned(), "A.C".to_owned(), "BaseEntity.HasFlag".to_owned()]));
+        let t = line_tags(
+            ["    /// port: BaseEntity.HasFlag", "/// port: A.B / C", "// port: X.Y", "/// port: M.Save(SaveInfo) — note"].into_iter(),
+        );
+        let want = ["A.B", "A.C", "BaseEntity.HasFlag", "M.Save"].map(str::to_owned);
+        assert_eq!(t, BTreeSet::from(want));
     }
 }

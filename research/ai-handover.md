@@ -10,8 +10,39 @@ branches big, land in batched merge waves. Measure with `porttags progress --mer
 
 ## Start here
 
-Take the port queue first. The open items below were found by live-animal replays (`replay aicmp`); treat them
-as ports only where they name a vanilla method (Flee, MoveInternal steering, Wolf2/critter FSMs).
+Breadth pass fix-port-ai (2026-11-21, worktree /srv/agents/work/rf-port-ai): the `ai --ready` queue's Gen2/nav rows
+are ported, none wired into rsf-server. Where they landed:
+- rsf-ai: `livestock/` (LivestockAnimal queries, `LivestockEnv`), `noise.rs`, `hazards.rs` (fire/food),
+  `cover.rs`, `bark.rs`, `guards.rs` (near-fire, mount-protected), `spatial.rs` (Spatial.Grid, .NET HashSet
+  order via `rsf_nav::dict`), `timer.rs` (TimeSince/TimeUntil/PersistentTimer), `component.rs`, `pet.rs`,
+  encounter/path/targetting/Trans_Dead tags. Tests: `tests/livestock.rs`, `tests/managers.rs`.
+- rsf-nav: `build/{stats,builder,gates}.rs`, `save.rs`, `recast.rs`, `navigation.rs`, `dict.rs`.
+- rsf-npc: `event_exec.rs`, `designs.rs`, `zone_life.rs`, `human.rs` (Gen1 events, AIDesign(s), zone life cycle).
+- Env/host methods added: `LivestockEnv` (new), `CritterEnv::set_networked_flag` (rsf-server implements it),
+  `Host::dead_taken`, `NoiseEnv`/`HazardEnv`/`CoverEnv`/`BarkEnv`/`PetQueueEnv` (new); rsf-nav `Stopwatch`, `NavLog`;
+  rsf-npc `HumanBody`, `HumanSight`, `ZoneLifeHost` (new traits, unimplemented by rsf-server).
+- Open `TODO(exact)`: `git grep -n 'TODO(exact)' -- crates/rsf-ai crates/rsf-nav crates/rsf-npc`.
+- Left in the queue (not ai's to port here): CH47AIBrain states (rsf-server events/ch47 has them under the
+  combined tag "states' GetWeight"; DropCrate.GetWeight lacks `ActiveAirfieldCall`), AIThinkManager/AIPoint/
+  EntityTree brain grid (fix-port-npc), PreventBuildingMonumentTag, MeshCache, ArgEx, BaseCorpse.IsSleeping
+  (other systems), and owner `-` rows.
+
+Creatures breadth pass fix-port-creatures (worktree /srv/agents/work/rf-port-creatures; census owner `-`, so
+queue by entry point: `task port:queue -- Rust.Ai.Gen2.LivestockAnimal.ServerInit`, `…FSMComponent.Tick`,
+`…SenseComponent.Tick`, `…RustNavMeshAgent.Tick`, `…LivestockAnimal.TickNeeds`):
+- rsf-ai `livestock/`: `config.rs` (flags/enums/convars/params moved out of mod.rs), `genome.rs`
+  (LivestockGenome, GeneScale(Of), TraitFor), `names.rs` (LivestockNames packs, LocaleWeights), `lineage.rs`
+  (naming, dynasties), `specials.rs` (SpecialTable, specials), `sync.rs` (sync-var setters, weaver ids),
+  `life.rs` (ServerInit, aging, frailty, home, sleep), `husbandry.rs` (condition, day budget, dung, water,
+  herd load). Tests `tests/livestock_life.rs`. `rng::Draws` (site-named Random draws) is the new shared trait.
+- New traits: `LifeEnv` (health/die/timers/dung item/frailty agent), `NameEnv` (name files, languages,
+  frame count), `SyncQueue`. `LivestockEnv::gene_scale` removed (the genome is ported).
+- Left in ServerInit's queue: Cow/Sheep ServerInit + milk/shear sync, LivestockAnimal.OnFlagsChanged
+  (lead stash on mount), LivestockCensus.TallyAt.
+- Skipped: FIMSpace.* (LegsAnimator/FTools IK, ~320 methods, procedural leg animation).
+
+The open items below were found by live-animal replays (`replay aicmp`); treat them as ports only where they
+name a vanilla method (Flee, MoveInternal steering, Wolf2/critter FSMs).
 
 ## Tools
 

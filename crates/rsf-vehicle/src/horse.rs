@@ -211,9 +211,9 @@ impl Horse {
     }
 }
 
-/// port: RidableHorse.UpdateClients(force) — while ridden (leading not ported) or forced.
+/// port: RidableHorse.UpdateClients(Boolean) — while ridden, led (`IsLeading`: `Reserved16`) or forced.
 pub fn update_clients(env: &mut dyn Env, v: &Vehicle, force: bool) {
-    if force || env.any_mounted(v.id) {
+    if force || env.any_mounted(v.id) || v.flags & crate::flags::RESERVED16 != 0 {
         env.client_rpc_horse(v.id, v.horse.update_payload());
     }
 }
