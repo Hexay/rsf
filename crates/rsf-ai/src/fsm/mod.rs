@@ -56,6 +56,8 @@ pub trait Host {
     fn leaf_enter(&mut self, _leaf: &mut Self::Leaf) {}
     fn leaf_exit(&mut self, _leaf: &mut Self::Leaf) {}
     fn leaf_taken(&mut self, _leaf: &mut Self::Leaf) {}
+    /// `Trans_Dead.OnTransitionTaken` from state `from` (its log: [`trans::dead_warning`]).
+    fn dead_taken(&mut self, _from: &str) {}
     fn leaf_confirmed(&mut self, _leaf: &mut Self::Leaf) {}
     /// `RedirectStateChange`.
     fn redirect(&mut self, to: StateId) -> StateId {

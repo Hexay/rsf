@@ -1,10 +1,10 @@
 //! `BaseAIEvent` and its subclasses (`TimerAIEvent` … `IsBlindedAIEvent`): one struct, the
-//! subclass as [`EventKind`] and its proto parameter.
+//! subclass as [`EventKind`] and its proto parameter. The `Execute` overrides live in
+//! `event_exec` / `event_input`.
 
 use rsf_proto::generated::protobuf as pb;
 
-use crate::host::Host;
-use crate::memory::Memory;
+use crate::events::Trigger;
 
 /// `AIEventType`, in vanilla's enum order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,17 +33,27 @@ pub enum Status {
     Error,
 }
 
+/// `BaseAIEvent.ExecuteRate`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ExecuteRate {
+    Slow,
+    #[default]
+    Normal,
+    Fast,
+    VeryFast,
+}
+
 impl EventKind {
-    /// The subclass's `Rate` → `ExecutionRate` seconds.
-    fn rate(self) -> f32 {
+    /// The `Rate` each subclass constructor sets.
+    pub fn rate(self) -> ExecuteRate {
         use EventKind::*;
         match self {
-            AttackTick => 0.1,
+            AttackTick => ExecuteRate::VeryFast,
             Timer | StateError | Attacked | StateFinished | InAttackRange | HealthBelow | InRange | PerformedAttack | IsVisible
             | IsMounted | Chance | TargetLost | TimeSinceThreat | OnPositionMemorySet | AggressionTimer | Reloading
-            | InRangeOfHome | IsBlinded => 0.25,
-            PlayerDetected | TirednessAbove | HungerAbove | ThreatDetected | TargetDetected => 1.0,
-            AmmoBelow | BestTargetDetected | And => 0.5,
+            | InRangeOfHome | IsBlinded => ExecuteRate::Fast,
+            PlayerDetected | TirednessAbove | HungerAbove | ThreatDetected | TargetDetected => ExecuteRate::Slow,
+            AmmoBelow | BestTargetDetected | And => ExecuteRate::Normal,
         }
     }
 }
@@ -107,6 +117,16 @@ impl Event {
         self.output_slot > -1
     }
 
+    /// port: BaseAIEvent.get_ExecutionRate
+    pub fn execution_rate(&self) -> f32 {
+        match self.kind.rate() {
+            ExecuteRate::Slow => 1.0,
+            ExecuteRate::Normal => 0.5,
+            ExecuteRate::Fast => 0.25,
+            ExecuteRate::VeryFast => 0.1,
+        }
+    }
+
     /// port: BaseAIEvent.Reset
     /// With the Timer / Attacked / PerformedAttack overrides.
     pub fn reset(&mut self, time: f32, range: &mut dyn FnMut(f32, f32) -> f32) {
@@ -127,7 +147,7 @@ impl Event {
     pub fn tick(&mut self, delta: f32) {
         self.delta_time += delta;
         self.execute_timer += delta;
-        self.should_execute = self.execute_timer >= self.kind.rate();
+        self.should_execute = self.execute_timer >= self.execution_rate();
         if self.should_execute {
             self.execute_timer = 0.0;
         }
@@ -138,89 +158,15 @@ impl Event {
         self.delta_time = 0.0;
     }
 
+    /// port: BaseAIEvent.TriggerStateChange
+    /// The listener call (`EventTriggeredStateChange`) is the caller's: `AIEvents.Tick` hands
+    /// this back and the brain applies it once the event borrow ends.
+    pub fn trigger_state_change(&self, source_event_id: i32) -> Trigger {
+        (self.trigger, source_event_id)
+    }
+
     pub(crate) fn set(&mut self, flag: bool) {
         self.result = if self.inverted { !flag } else { flag };
-    }
-
-    /// port: BaseAIEvent.Execute
-    /// Every subclass's override; `owner` = `Owner`, `aggro` = `senses.TimeInAgressiveState`.
-    pub fn execute(&mut self, h: &mut dyn Host, m: &mut Memory, owner: u64, aggro: f32, status: Status) {
-        use EventKind::*;
-        let inv = self.inverted;
-        match self.kind {
-            Timer => {
-                self.result = inv;
-                self.elapsed += self.delta_time;
-                if self.elapsed >= self.current_duration {
-                    self.result = !inv;
-                }
-            }
-            And => self.result = false,
-            StateError => self.result = if status == Status::Error { !inv } else { inv },
-            StateFinished => self.result = if status == Status::Finished { !inv } else { inv },
-            Chance => {
-                self.result = inv;
-                let flag = h.range("ChanceAIEvent.Execute", 0.0, 1.0) <= self.value;
-                self.set(flag);
-            }
-            AggressionTimer => self.result = if inv { aggro < self.value } else { aggro >= self.value },
-            TimeSinceThreat => {
-                let t = h.time_since_threat();
-                self.result = if inv { t < self.value } else { t >= self.value };
-            }
-            IsBlinded => {
-                let b = h.blinded();
-                self.set(b);
-            }
-            OnPositionMemorySet => {
-                let fresh = m.position.time_since_set(5, h.realtime()) <= 0.5;
-                self.result = fresh != inv;
-            }
-            PlayerDetected | ThreatDetected | TargetDetected | BestTargetDetected => self.detect(h, m),
-            AmmoBelow => {
-                self.result = inv;
-                if let Some(f) = h.ammo_fraction() {
-                    self.set(f < self.value);
-                }
-            }
-            HungerAbove => match h.hunger_above(self.value) {
-                Some(f) => self.set(f),
-                None => self.result = false,
-            },
-            TirednessAbove => {
-                self.result = inv;
-                if let Some(f) = h.tiredness_above(self.value) {
-                    self.set(f);
-                }
-            }
-            _ => self.execute_on_input(h, m, owner),
-        }
-    }
-
-    /// The `GetNearest*` / `GetBestTarget` family: output slot set on a hit, cleared when inverted.
-    fn detect(&mut self, h: &mut dyn Host, m: &mut Memory) {
-        let inv = self.inverted;
-        self.result = if self.kind == EventKind::PlayerDetected { false } else { inv };
-        let found = match self.kind {
-            EventKind::PlayerDetected => h.nearest_player(self.value),
-            EventKind::ThreatDetected => h.nearest_threat(self.value),
-            EventKind::TargetDetected => h.nearest_target(self.value),
-            _ => match h.best_target() {
-                Some(t) => t,
-                None => return,
-            },
-        };
-        if inv {
-            if found.is_none() && self.sets_output() {
-                m.entity.remove(self.output_slot);
-            }
-            self.result = found.is_none();
-        } else {
-            if found.is_some() && self.sets_output() {
-                m.entity.set(found, self.output_slot, h.realtime());
-            }
-            self.result = found.is_some();
-        }
     }
 }
 
