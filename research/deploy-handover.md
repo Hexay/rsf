@@ -24,6 +24,15 @@ Worktree /srv/agents/work/rf-deploy1; clone 26139947-deploy1, port 29840. Earlie
 - Vanilla reaches DoBuild/LOS at doplaces where ours rejects earlier: base combat-bites-s4 10 LOS actions,
   social-relationships-s2 11. Find ours' earlier rejection (`rsf_server::validate` lines at those actions).
 
+## fix-deploy15: tap spawn record
+- tools/tap SpawnTap.cs: `{"t","kind":"spawn","id","prefab","load"}` per BaseNetworkable.Spawn
+  (RSF_TAP_SPAWNS=0 disables); ~8 µs/spawn measured on a doors boot (1000 records, 8.1 ms).
+- `rsf_net::tap::Line::Spawn`, `capdiff::session::load_all`, replay `world::apply_spawn_times`
+  (life.rs + multi_pins.rs) override the first-seen `at` guess. Old captures keep the guess.
+- Revisit on recapture: fix-deploy12's B198 accepts (junkpile 25081 pinned at boot).
+- Det A/Bs: merge master first (fix-npc65 moved scenario::frame after autoturret/sam update);
+  re-measure, don't fit.
+
 ## Siege deploy chain (fix-deploy10)
 - hackcrate-loot (hunt-2/s7) #91–#115, #67/#108: ballista AreaCheck box 2 (0x68a30101) overlaps
   MLRS `Rotator/hRotator/vRotator/Shared_vrot_col` by 0.025 m in vanilla only; ours held the
