@@ -32,6 +32,7 @@ mod storage_monitor;
 pub mod force_update;
 pub mod tank;
 mod tank_vector;
+pub mod treatment_cmd;
 pub mod fog;
 pub mod neon;
 pub mod plugin_hooks;
@@ -161,6 +162,7 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
                 crate::combat::hurt_call::hurt_amount(world, e, amount, crate::combat::damage::DECAY, Some(e), false);
             }
             rsf_io::purifier::CHECK_COOL_DOWN_METHOD => purifier::check_cool_down(world, e, id),
+            rsf_io::fridge::CLOSE_ALL_LOOTERS => crate::loot::fridge::close_all_looters(world, e),
             rsf_io::tesla::DISCHARGE => tesla::discharge(world, e, id),
             rsf_io::fog::USE_FUEL => fog::use_fuel(world, e, id),
             rsf_io::clock::STOP_RINGING => crate::deployable::electric::clock::stop_ringing_rpc(world, e),

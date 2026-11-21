@@ -167,29 +167,39 @@ pub fn connected_players_update(world: &mut World) {
 
 /// port: BaseNetworkable.SendNetworkUpdate → BasePlayer.QueueUpdate(Update) — each dirty entity's
 /// network cache invalidated, then it joins the queue of every subscriber it `ShouldNetworkTo`, by
-/// id.
+/// id; then its `SendOnSendNetworkUpdate`, whose sends join the next pass.
 #[crate::probe::hit]
 pub fn queue_network_updates(world: &mut World) {
-    let mut dirty: Vec<(Entity, u64, Option<u32>)> =
-        with_query::<(Entity, &Networkable), With<NetworkDirty>, _>(world, |q, world| {
-            q.iter(world).map(|(e, n)| (e, n.id.0, n.group)).collect()
-        });
-    dirty.sort_by_key(|&(_, id, _)| id);
-    for (e, id, group) in dirty {
-        world.entity_mut(e).remove::<NetworkDirty>();
-        super::net_cache::invalidate(world, e);
-        let Some(g) = group else { continue };
-        let viewers: Vec<Entity> = {
-            let index = &world.resource::<SubscriberIndex>().0;
-            world.resource::<Groups>().subscribers(g).iter().filter_map(|c| index.get(c).copied()).collect()
-        };
-        for v in viewers {
-            if !should_network_to(world, e, v) {
-                continue;
-            }
-            if let Some(mut sub) = world.get_mut::<Subscriber>(v) {
-                push_unique(&mut sub.update_queue, super::NetId(id));
-            }
+    loop {
+        let mut dirty: Vec<(Entity, u64, Option<u32>)> =
+            with_query::<(Entity, &Networkable), With<NetworkDirty>, _>(world, |q, world| {
+                q.iter(world).map(|(e, n)| (e, n.id.0, n.group)).collect()
+            });
+        if dirty.is_empty() {
+            return;
+        }
+        dirty.sort_by_key(|&(_, id, _)| id);
+        for (e, id, group) in dirty {
+            queue_update(world, e, id, group);
+            crate::deployable::signs::frame_io::on_send_network_update(world, e);
+        }
+    }
+}
+
+fn queue_update(world: &mut World, e: Entity, id: u64, group: Option<u32>) {
+    world.entity_mut(e).remove::<NetworkDirty>();
+    super::net_cache::invalidate(world, e);
+    let Some(g) = group else { return };
+    let viewers: Vec<Entity> = {
+        let index = &world.resource::<SubscriberIndex>().0;
+        world.resource::<Groups>().subscribers(g).iter().filter_map(|c| index.get(c).copied()).collect()
+    };
+    for v in viewers {
+        if !should_network_to(world, e, v) {
+            continue;
+        }
+        if let Some(mut sub) = world.get_mut::<Subscriber>(v) {
+            push_unique(&mut sub.update_queue, super::NetId(id));
         }
     }
 }

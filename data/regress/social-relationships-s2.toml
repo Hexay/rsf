@@ -24,9 +24,9 @@ console = false
 
 [expect]
 max_differ = 231
-max_unmapped = 19
+max_unmapped = 16
 max_kicked = 0
-max_unequal_probes = 798
+max_unequal_probes = 797
 absent = [
     "ConsoleCommand extra destroy gearbox @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy slotmachinestorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -324,6 +324,7 @@ absent = [
     "rpc doplace missing destroy pistol_revolver.entity @ building_planner.entity: -",
     "rpc server_requestdata missing spawn building_planner.entity @ electric.spotlight.tripod.deployed: -",
     "rpc unlockballoon extra destroy hammer.entity @ heart_balloon.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand missing spawn mortarpattern @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -359,7 +360,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn dead_log_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn mortarpattern @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc acceptclicked extra rpc forcepositiontoparentoffset @ wall.frame.shopfront.metal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -433,6 +433,7 @@ causes = [
     "rpc rpc_assist missing update @ player: -",
     "rpc rpc_cancelpendingwire missing rpc signalfromserverex @ pipetool.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_destroylock missing rpc signalfromserverex @ 1module_taxi: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc rpc_hack extra rpc forcepositiontoparentoffset @ codelockedhackablecrate_oilrig: AntiHack EyeHack: Distance (firecrackers.entity on attack with #.#m > #m)",
     "rpc rpc_lootplayer extra rpc forcepositiontoparentoffset @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_openloot extra rpc forcepositiontoparentoffset @ gearbox: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_openloot extra rpc forcepositiontoparentoffset @ item_drop_backpack: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

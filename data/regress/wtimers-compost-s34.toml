@@ -26,7 +26,7 @@ console = false
 max_differ = 10
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1417
+max_unequal_probes = 1348
 max_state_diffs = 168
 absent = [
     'rpc doplace extra rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',

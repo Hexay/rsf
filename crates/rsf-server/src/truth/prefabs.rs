@@ -38,6 +38,8 @@ pub struct PrefabInfo {
     pub network_range: Option<String>,
     /// `syncPosition` prefabs: `(PositionTickRate, PositionTickFixedTime)` (components.json).
     pub position_tick: Option<(f32, bool)>,
+    /// The prefab's `globalBroadcast`: `GetGlobalNetworkGroup(globalNetworkBehavior)`'s group (components.json).
+    pub global_broadcast: Option<u32>,
     /// `BaseEntity.impactEffect` (components.json): the entity's own impact particle.
     pub impact_effect: Option<String>,
     /// The serialized fields gameplay code reads (`truth::fields`).
@@ -173,6 +175,7 @@ impl Prefabs {
                 bounds: None,
                 network_range: None,
                 position_tick: None,
+                global_broadcast: None,
                 impact_effect: None,
                 fields: super::fields::Fields::parse(&r.fields, &r.chain),
                 io: (rsf_io::kind::of_chain(&r.chain).is_some() || crate::events::RAW_FIELD_TYPES.contains(&r.type_name.as_str()))

@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "c47be6456225d19243ad71338b9fc666546dcf8584bc8df5c14e0b42882ff3e5"
@@ -29,6 +30,6 @@ max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 19
+max_state_diffs = 18
 absent = []
 causes = ["ConsoleCommand missing destroy @ -: -"]

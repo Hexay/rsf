@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "09956d2988c27ef460bff5eecb59b1a2d31158612350238f83e6869e001ba854"
@@ -24,10 +25,10 @@ console = false
 
 [expect]
 max_differ = 36
-max_unmapped = 7
+max_unmapped = 5
 max_kicked = 3
 max_unequal_probes = 0
-max_state_diffs = 460
+max_state_diffs = 457
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -143,6 +144,10 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "id239 extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc destroyui @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc startreload missing destroy @ homing_missile_launcher.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: -",
@@ -151,7 +156,6 @@ causes = [
     "ConsoleCommand missing console player.cinematic_play @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: ClanManager.Server_DeleteRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
@@ -161,10 +165,9 @@ causes = [
     "ConsoleCommand missing rpc clientondialfailed @ -: -",
     "ConsoleCommand missing rpc clientondialfailed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
-    "ConsoleCommand missing rpc destroyui @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc clentitythrow extra destroy player @ rock.entity: BaseMelee.CLEntityThrow: IsActiveItem",
-    "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: -",
     "rpc dragrpc missing rpc clientondialfailed @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy @ -: ClanManager.Server_AcceptInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
@@ -176,7 +179,7 @@ causes = [
     "rpc server_getclan missing destroy @ clan_manager: -",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
     "rpc setcurrentuser missing rpc clientondialfailed @ telephone.deployed: -",
-    "rpc startreload missing destroy @ homing_missile_launcher.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc startreload missing destroy @ homing_missile_launcher.entity: -",
     "rpc trylock missing destroy @ lock.code: -",
 ]
 accepted = [

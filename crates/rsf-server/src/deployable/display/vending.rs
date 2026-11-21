@@ -18,7 +18,7 @@ use crate::math::Vec3;
 use super::vending_env::with_machine;
 use super::vending_invisible as invisible;
 use super::vending_save::container;
-use super::{Timer, timer};
+use super::timer;
 
 /// `VendingMachine.customerPanel`.
 const CUSTOMER_PANEL: &str = "vendingmachine.customer";
@@ -101,7 +101,7 @@ pub fn buy_item(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let buyer = ctx::net_id(world, rpc.player);
     let set = with_machine(world, vm, |env, m| vend::set_pending_order(env, m, buyer, index, count).then(|| vend::buy_duration(m)));
     let Some(Some(delay)) = set else { return Err(rpc.err()) };
-    ctx::invoke(world, vm, timer(Timer::CompletePendingOrder), delay);
+    ctx::invoke(world, vm, timer(super::order_timer(world, vm)), delay);
     Ok(())
 }
 

@@ -26,6 +26,7 @@ pub mod doors;
 pub mod env;
 pub mod fluid;
 pub mod fluid_switch;
+pub mod fridge;
 pub mod gates;
 pub mod gearbox;
 pub mod graph;

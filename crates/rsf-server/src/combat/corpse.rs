@@ -13,7 +13,7 @@ use rsf_proto::generated::protobuf::{
 use super::convars;
 use crate::entity::bounds::center_point;
 use crate::entity::inventory::PlayerInventory;
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use crate::entity::player::Player;
 use crate::entity::{NetId, NetIds, Networkable, held_parent};
 use crate::item::ItemContainer;
@@ -166,7 +166,7 @@ pub fn reset_removal_time(world: &mut World, e: Entity) {
 /// port: BaseCorpse.ResetRemovalTime(Single) — `RemoveCorpse` in `dur` (a pending one cancelled).
 #[crate::probe::hit]
 pub fn reset_removal_time_for(world: &mut World, e: Entity, dur: f32) {
-    schedule(world, e, Invoke::RemoveCorpse, dur);
+    crate::entity::invoke_lockstep::invoke(world, e, Invoke::RemoveCorpse, dur);
 }
 
 /// port: BaseCorpse.RemoveCorpse — `CanRemove` (LootableCorpse: not open) kills, else the timer

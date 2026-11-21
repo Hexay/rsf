@@ -23,11 +23,11 @@ console = false
 "window.sav" = "c36182ca1b6321a9d29ab6056b5a364012e59efb9534eaa3dd48baeb9f6e0a77"
 
 [expect]
-max_differ = 55
+max_differ = 52
 max_unmapped = 3
 max_kicked = 0
-max_unequal_probes = 254
-max_state_diffs = 230
+max_unequal_probes = 8
+max_state_diffs = 229
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -140,6 +140,9 @@ absent = [
     "VoiceData extra rpc updateditemcontainer @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc startopendesigner extra rpc updateditemcontainer @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
+    "rpc droprpc extra spawn confetticannon.deployed @ community: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc reqlighttoggle missing spawn confetticannon.deployed @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -147,7 +150,6 @@ causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: ClanManager.Server_GetClan: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra spawn calfmale @ -: MoveItem: no item #",
-    "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: MoveItem: no item #",
@@ -172,13 +174,11 @@ causes = [
     "VoiceData missing destroy junkpile_j @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
     "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ ballistagun.static.entity: Planner.StartDurationPlace: IsActiveItem",
     "rpc doplace missing destroy junkpile_g @ building_planner.entity: -",
-    "rpc droprpc extra spawn confetticannon.deployed @ community: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc itemcmd missing destroy junkpile_i @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing destroy junkpile_a @ -: MoveItem: no item #",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: MoveItem: no container #",
     "rpc onprojectileattack missing spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc reqlighttoggle missing spawn confetticannon.deployed @ -: -",
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: -",
     "rpc rpc_openloot missing destroy junkpile_d @ codelockedhackablecrate_oilrig: -",
     "rpc rpc_wantsdismount missing destroy junkpile_a @ ballistagun.static.entity: player hurt: # type # health # [player #]",

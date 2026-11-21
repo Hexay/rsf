@@ -34,6 +34,11 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   (`io/tank.rs`). Vectors: `data/vectors/io-tank`. Not ported: the `force_pressure`,
   `debug_wtp_pressure` and `force_flow_rate` commands, and the tank and broadcast ServerVars
   (defaults only).
+- RespawnableLootFridge (supermarket freezers; `rsf_io::fridge` is a 5 W Plain, the loot is in
+  `loot/fridge.rs`): it refills every 900–1200 s. Each refresh is a reduced spawn, but only once
+  someone has opened it since its full spawn; every 4th is full. It needs power to open
+  (Reserved10), and losing power closes its looters. Vectors: `data/vectors/server/fridge{,-load}`,
+  `data/vectors/io-fridge`.
 - PaddlingPool (`rsf_io::pool`; a `Kind::Liquid` with `pool`): ConsumptionAmount 0, FilledUp
   (Reserved4) + update after LiquidContainer's `OnItemAddedOrRemoved`, `WaterPool.fillAmount` in
   `Save`. Not ported: the splash grid (its only fill path besides a player's liquid item),
@@ -444,7 +449,10 @@ and a restored record, and keeps a `SignState` only after an edit (no archetype 
   saves; a load drops the tail as vanilla's fresh buffer does). OrnateFrame.ServerInit queues
   TextColour black; `RPC_ConfigureFrame` / `RPC_ToggleShutter` queue the packed send
   (`entity::sync_vars`). ShutterFrame/FlagTogglePhotoFrame `spawnedIo` = the children.json IO
-  child, saved as `simpleUID` (`frame_io.rs`).
+  child, saved as `simpleUID` (`frame_io.rs`). The child's `EntityFlag_ToggleNotify` (On, the
+  parent notified; `rsf_deploy::signs::io_flag`, vectors over every toggle the scenario spawns) runs after each of its network updates (`queue_network_updates`, immediate
+  sends) and at a fresh spawn; a restored child's first run waits for its first post-load update.
+  It drives ShutterFrame.OnFlagToggled and FlagTogglePhotoFrame.OnFlagToggled (`flagsToToggle`).
 - Uploads (Signage, PhotoFrame) take FileStorage's id, `rsf_deploy::file_storage::crc` (Ionic
   CRC32 of the bytes + type byte; equal to vanilla's saved ids, repro `io-neon-frames`).
 - Deferred: FileStorage's store (sv.files.db, `SendRequestedFile` answers, the Load pass that
@@ -452,8 +460,7 @@ and a restored record, and keeps a `SignState` only after an edit (no archetype 
   parents, FishMount.Save (`simpleInt` needs ItemModFishable), SkullTrophy.Save (network names of
   its item), HeadEntity/PaintedItemStorageEntity/Cassette, BoomBox.CurrentRadioIp, easels,
   neon animation (power-driven frame loop), `AdminsCanAlwaysUpdateSigns` as a convar,
-  `EntityFlag_ToggleNotify` (the IO child's flag → ShutterFrame.OnFlagToggled /
-  FlagTogglePhotoFrame flags: ported in rsf-deploy, not wired), DoServerDestroy/RemoveFromEasel
+  DoServerDestroy/RemoveFromEasel
   (needs the easel's `paintable`), PartyBalloon's sync vars.
 
 ## Vending (`crates/rsf-deploy` `vending`)

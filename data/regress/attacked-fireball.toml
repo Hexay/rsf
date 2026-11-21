@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "8a207566639a4ff6152a0ef5c51760a6a57a9b41c0e469f3c995a559ae6830c3"
@@ -23,11 +24,11 @@ console = false
 "window.sav" = "770ab8bea93b7d42715d6e44fef7f551f32d28c1090c5530de45f828aba0f610"
 
 [expect]
-max_differ = 54
+max_differ = 31
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 191
+max_state_diffs = 118
 absent = [
     "ConsoleCommand extra destroy hull.triangle @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra destroy player @ -: -",
@@ -136,54 +137,55 @@ absent = [
     "rpc startreload missing effect lock.code.unlock @ homing_missile_launcher.entity: -",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code.a.pilot: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "ConsoleCommand extra spawn overgrazedarea @ -: -",
-]
-causes = [
     "ConsoleCommand extra destroy minigun.entity @ -: -",
-    "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing console echo @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy minigun.entity @ -: eat → #: no corpse there",
     "ConsoleCommand missing position generic_world @ -: -",
-    "ConsoleCommand missing rpc cl_updatenearest @ -: Planner.StartDurationPlace: IsActiveItem",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
-    "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: DoUpgradeToGrade rejected: CanChangeToGrade",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_PickupStart: MaxDistance(#)",
-    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing update @ instant_camera.entity: -",
-    "rpc createfrankenstein missing rpc rpc_triggeralarm @ frankensteintable.deployed: -",
-    "rpc dodrink extra destroy mobileinventory.entity @ smallwaterbottle.entity: player hurt: #.# type # health #.# [player #]",
     "rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: player hurt: #.# type # health #.# [player #]",
-    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc lockballoon extra destroy mobileinventory.entity @ circle_balloon.deployed: -",
     "rpc milkcow missing rpc signalfromserverex @ calfmale: eat → #: no corpse there",
     "rpc moveitem missing destroy minigun.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem missing destroy mortarpattern @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc pickupeat missing rpc client_receiveteaminfo @ halloween-metal-collectable: CommandBlock.SERVER_RequestOpenPanel: IsVisible(#.#)",
     "rpc reload extra rpc client_setjustattacked @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc reload missing destroy mortarpattern @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc requestanimalstats missing spawn instant_camera.entity @ calfmale: -",
     "rpc rpc_lead missing destroy instant_camera.entity @ calfmale: -",
-    "rpc rpc_pickupstart extra destroy mobileinventory.entity @ frankensteintable.deployed: -",
     "rpc rpc_pickupstart extra rpc client_setjustattacked @ command.block.deployed: RPC_PickupStart: MaxDistance(#)",
+    "rpc server_requestopenpanel missing rpc updateditemcontainer @ command.block.deployed: CommandBlock.SERVER_RequestOpenPanel: IsVisible(#.#)",
+    "rpc server_toggleplaying missing rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc serverrequestemojidata extra rpc client_setjustattacked @ player: RPC #: IsActiveItem failed",
+    "rpc servertoggleplay extra update @ boomboxportable.weapon: player hurt: #.# type # health #.# [player #]",
+]
+causes = [
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: Planner.StartDurationPlace: IsActiveItem",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: DoUpgradeToGrade rejected: CanChangeToGrade",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_PickupStart: MaxDistance(#)",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc createfrankenstein missing rpc rpc_triggeralarm @ frankensteintable.deployed: -",
+    "rpc dodrink extra destroy mobileinventory.entity @ smallwaterbottle.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: RPC # rejected: MaxDistance(#)",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    "rpc lockballoon extra destroy mobileinventory.entity @ circle_balloon.deployed: -",
+    "rpc moveitem missing destroy mortarpattern @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
+    "rpc reload missing destroy mortarpattern @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
+    "rpc rpc_pickupstart extra destroy mobileinventory.entity @ frankensteintable.deployed: -",
     "rpc rpc_pickupstart missing rpc rpcfire @ advendcalendar.deployed: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_requestgift missing rpc rpcfire @ advendcalendar.deployed: -",
     "rpc sendfilling missing rpc rpc_triggeralarm @ waterbucket.entity: -",
     "rpc server_addsavednumber missing rpc rpc_triggeralarm @ mobilephone.weapon: -",
     "rpc server_getleaderboard extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_requestopenpanel missing rpc updateditemcontainer @ command.block.deployed: CommandBlock.SERVER_RequestOpenPanel: IsVisible(#.#)",
-    "rpc server_toggleplaying missing rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc serverrequestemojidata extra rpc client_setjustattacked @ player: RPC #: IsActiveItem failed",
-    "rpc servertoggleplay extra update @ boomboxportable.weapon: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile extra destroy stag @ researchtable_deployed: eat → #: no corpse there",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: DoDemolish rejected: CanDemolish",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
