@@ -3,7 +3,6 @@ source = "out/botfarm/veh50/r8"
 area = "vehicles"
 
 [replay]
-frame_grid = true
 from_mark = "start-4"
 to_mark = "end-4"
 map = "proceduralmap.2000.2026.289.map"
@@ -12,6 +11,7 @@ moderators = [
     76561190000000001,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "b9e4a1eb1fbed1a13bcc56f0a5f4c4b04fe364c328cfb6efbe0328d92232bda5"
