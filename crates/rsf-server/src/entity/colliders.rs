@@ -251,7 +251,7 @@ pub fn remove_colliders(world: &mut World, e: Entity) {
     }
 }
 
-fn remove_prefab_colliders(world: &mut World, e: Entity) {
+pub fn remove_prefab_colliders(world: &mut World, e: Entity) {
     let solids = world.entity_mut(e).take::<EntityColliders>();
     let triggers = world.entity_mut(e).take::<EntityTriggers>();
     if let Some(phys) = world.get_resource::<Physics>() {
