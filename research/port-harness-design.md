@@ -2,7 +2,7 @@
 
 Goal: check an rsf-server port of `Type.Method` against one recorded vanilla call in seconds,
 offline, the way rsf-io/deploy/farm/vehicle/npc are checked today (`check::Port`, `task vectors`).
-Today all 3,348 rsf-server tags are probe-only or unchecked (research/iteration-speed-2026-11-19/throughput.md §4).
+Today all 3,348 rsf-server tags are probe-only or unchecked (2026-11-19 throughput count).
 Design rule: the vector format, `check::run_dir`, the tap's vector probes, the `.sav` load/save path
 and statediff's leaf/ulps differ already exist. The harness joins them. It is not a new framework.
 

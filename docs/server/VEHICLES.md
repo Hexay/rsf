@@ -746,6 +746,35 @@ module-space centre. Without that file modules have no colliders. Checks:
 boxes reach spawn bounds checks (`populate::validate::bounds_check`, whose box is half the bounds:
 probed with tools/tap `rsf.overlapbox` / `rsf.dumpcolliders`). npc:world tiles 414/53/0.
 
+## Vehicle vendor (`npc/talking/`, `vehicle/spawner/`, `entity/broadcast.rs`)
+
+Ported in fix-vehicles47 (boat_shopkeeper on 1000/12345; no airwolf on our map). Data: truth
+`conversations.json` (tools/truth ConversationDump; SerializeReference arrays tagged `$type`, Guid read
+from `<Guid>k__BackingField`) and `vehiclespawners.json`; without them `provider::conversation_for` is None.
+Checks: vehicles-vendor/-vendor2 vectors (tap `rsf.talk`), `task vendor:world`.
+
+- RPCs (MaxDistance 3): `Server_BeginTalking` 2112414875 and `Server_EndTalking` 1597539152 (1/s),
+  `Server_ResponsePressed` 2713250658 (5/s; body Int32 node, Int32 response, UInt32, UInt32, EntityID).
+  `Server_RewardChoiceSelected` and the mission branches (NPCTalking.cs:331–359, :384, :442–490) are
+  missions only, not ported.
+- BeginTalking: CanTalkTo → CleanupConversingPlayers → conversation (vendor: conversations[0]) →
+  `SetActiveTalkingToNpc` → `UpdateFlags` (Reserved1 = IsPadOccupied) → first speech node + per-response
+  PassesConditions → `Client_StartConversation`. ResponsePressed: conditions re-run `UpdateFlags` first;
+  pass → `OnConversationAction` + resultingSpeechNode, else the failed node; node −1 → `Client_EndConversation`,
+  else `Client_ForceSpeechNode`.
+- `OnConversationAction`: other talkers get ActionEventOtherPlayerInvoked; scrap is summed over stacks,
+  too poor → ActionEventPlayerTooPoor (two ForceSpeechNodes) and stop, else `UseItem` each stack in order
+  (not Take); then `BroadcastEntityMessage` (Vis mask 1218652417) to the spawner.
+- `VehicleSpawner.SpawnVehicle`: CleanupArea (layer 32768 IVehicleSpawnUser, a Boats spawner keeps helis;
+  ServerGib) → NudgePlayersInRadius (`ForcePositionTo`; not NPC/mounted/disconnected) → spawn at
+  spawnOffset → SetupOwner(safeRadius) → starting fuel (floor(capacity × 0.2); rowboat 50, PlayerHelicopter
+  100, submarine 50, balloon 75) → flares.
+- Linking: vendor ServerInit takes the nearest spawner within 40 m that spawns one of its messages;
+  spawner ServerInit finds its RepairableVehiclePad and links vendors unless loading. IsPadOccupied = an
+  occupant not IsDespawnEligable (spawnTime + 300 s). Conditions used: HasHealth(1), HasScrap(2),
+  ProviderBusy(3), ConVar(7, `vendor_*_enabled`), VehiclePadRepaired(26); `inverse` applies after the switch.
+- Not ported: HorseSpawner, RepairableVehiclePad, NPCShopKeeper greeting, missions.
+
 ## Not ported (and why)
 
 - Restored modular cars' boot settle, world checks only: npcw1's bare chassis 2568 tips from the

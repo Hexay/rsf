@@ -3,6 +3,17 @@
 Goal: port every remaining vanilla server system exactly, with a test that proves it, at a fraction of
 the current cost. Unported inventory: the "Not ported" sections of `docs/server/*.md`.
 
+## Decision 2026-11-21 (current; overrides § Process 4–5 and § First week)
+
+- Agents work from `task port:queue` (callees first, `--ready`): ai, vehicles, electricity first.
+- Divergence hunting only for merge-blocking regressions.
+- Bigger branches, each from origin/master (never stacked on another fix branch); land in batched merge waves.
+- Measure with `porttags progress --merges` (lands with fix-portprogress).
+- Handovers: one per area, Start here / Tools / Live queue, ≤150 lines (research/INDEX.md).
+
+Stale below: § What the record says (2026-11-11 snapshot), § First week (done), § Process 4–5 (marked).
+T1–T4 are built (rsre packet/queue, census, vectors, determinism-spike.md).
+
 ## What the record says (this session, 2026-11-03 → 11-11)
 
 Measured with `mine-transcripts.py` and `out/.locks.log`:
@@ -92,10 +103,10 @@ comparison → one botfarm pass to catch interaction bugs. Hunts become the fina
    runs only the entries that exercise the branch's changed `port:` functions, plus the canaries. The full
    set runs once per merge wave.
 3. **`regress bisect`** over archived binaries (`out/bin/<sha>`), with no rebuilds.
-4. **Hunts are paused** while the tooling is built (decided 2026-11-11). In-flight branches finish first.
-   All agents stay on Opus.
-5. **One agent per system** for its whole life, 3 concurrent, instead of a swarm per cause. Fewer
-   lock fights and fewer re-reads.
+4. **Hunts are paused** while the tooling is built (decided 2026-11-11; now: only for merge-blocking
+   regressions, see § Decision 2026-11-21). All agents stay on Opus.
+5. **One agent per system** for its whole life, instead of a swarm per cause. Fewer lock fights and
+   fewer re-reads. (Stale: "3 concurrent".)
 6. **Coordinator** acts on finished reports only; no per-notification status turns.
 7. **Disk:** keep segment and regress outputs only for failures; hunts keep pinned windows only.
 
@@ -116,7 +127,7 @@ Value = live-server behaviour gained. Test = how exactly we can prove it.
 | 9 | PhysX for vehicles (stage 14 sizing) | oracle | prerequisite for exact piles near vehicles |
 | 10 | Remainder: safe zones/PvE/game modes, clans table trigger, missions, water weapons | T3 | |
 
-## First week
+## First week (done; kept for the record)
 
 0. Finish the in-flight branches: metab2, inv5, car2, misc16, PhysX stage 14.
 1. Process changes 1–3 (0.5 d).

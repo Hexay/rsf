@@ -279,7 +279,7 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 - Check `deepsea_cycle_matches_vanilla` (data/scenarios/deepsea-cycle.txt: open, then
   `deepsea.settimetowipe 20` at f4700; capture out/ev32/deepsea3, 7600 frames; the tap dumps every
   group spawn as `<group>[.<inner>] <point>`): 33932/33937 (the close ends early: boat crews and
-  their corpses/backpacks, research/events-handover.md § fix-events39). An ore field's points stayed wrong
+  their corpses/backpacks, fix-events39, git history of research/events-handover.md). An ore field's points stayed wrong
   (33510) until gatherfarm's census fix for the planters' uncensused draws (`Shared::frame_span`,
   `queue_draws`): the field's `GetSpawnPoint` draws were shifted, not its colliders.
   Also exact on out/ev34/deepsea4 (33624/33624) since spawn groups keep CreateEntity's quaternion

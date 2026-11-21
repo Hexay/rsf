@@ -219,7 +219,7 @@ wave:
 
 ## 2026-11-10 pass (hunt-13, the hunt-12/13 waves; branch speed-iter3)
 
-Re-run: `iteration-speed-gate-phases.py out/gate` (fixgate queue/hold from btrfs birth times),
+Re-run (these four scripts were removed 2026-11-21; restore from git history): `iteration-speed-gate-phases.py out/gate` (fixgate queue/hold from btrfs birth times),
 `iteration-speed-hunt-phases.py out/botfarm/hunt-N`, `iteration-speed-builds.py <session dir> <since>`,
 `iteration-speed-merges.py <session.jsonl> <since>`. From now on every locked.sh hold appends
 `name requested acquired released rc checkout cmd` to `out/.locks.log`.

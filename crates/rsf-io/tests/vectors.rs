@@ -64,7 +64,7 @@ impl Port for Both {
     }
 }
 
-/// Fails allowed per fn for state not modelled yet (research/io-handover.md § Open).
+/// Fails allowed per fn for state not modelled yet (research/io-handover.md § Live queue).
 fn known_gap(_f: &str) -> usize {
     0
 }

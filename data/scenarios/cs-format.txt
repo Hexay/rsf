@@ -1,5 +1,5 @@
-# Mono number → text in console replies (rsf_vectors::cs_format; research/io-handover.md § io13
-# fix-io37): a float convar's G7 (fixed, both E forms, a 7-digit round), svspawn's Vector3 F2 at
+# Mono number → text in console replies (rsf_vectors::cs_format; fix-io37, git history:
+# research/io-handover.md): a float convar's G7 (fixed, both E forms, a 7-digit round), svspawn's Vector3 F2 at
 # midpoints, deepsea.settimetowipe's G7. The replies are server.log's `[rsf-tap] scenario` rows.
 # Small map (out/m2-26139947); FRAMES=120.
 1 env.time 12

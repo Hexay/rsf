@@ -342,7 +342,7 @@ that decodes). Next: research/npc-handover.md.
 
 ## Next
 
-See research/ai-handover.md § Why live animals wander differently.
+Queue and live-animal leads: research/ai-handover.md § Live queue.
 1. Capture `State_Dead` (death clips) for bear, boar, stag, polar bear; players in a sight
    capture (LOS, watched/aimed paths).
 2. Wolf2/critter FSMs; `MoveInternal` steering (`RotateTowardsFlat`).
