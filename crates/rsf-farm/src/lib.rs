@@ -7,6 +7,7 @@
 
 pub mod cache;
 pub mod climate;
+pub mod climate_state;
 pub mod curve;
 pub mod exposure;
 pub mod genes;
@@ -22,3 +23,4 @@ pub mod quality;
 pub mod rng;
 pub mod trace;
 pub mod vector;
+pub mod weather_preset;
