@@ -29,6 +29,11 @@ fn is_player(w: &World, e: Entity) -> bool {
     w.get::<Player>(e).is_some()
 }
 
+/// Any entity: BaseNetworkable's / BaseEntity's own fields.
+fn networked(w: &World, e: Entity) -> bool {
+    w.get::<super::Networkable>(e).is_some()
+}
+
 fn flag(v: &Json) -> Result<bool, String> {
     v.as_bool().ok_or_else(|| format!("not a bool: {v}"))
 }
@@ -36,7 +41,7 @@ fn flag(v: &Json) -> Result<bool, String> {
 inventory::submit! {
     crate::watch::Field {
         path: "ticksSinceStopped",
-        read: |w, e| is_player(w, e).then(|| V::Int(w.get::<TicksSinceStopped>(e).map_or(0, |t| t.0).into())),
+        read: |w, e| networked(w, e).then(|| V::Int(w.get::<TicksSinceStopped>(e).map_or(0, |t| t.0).into())),
         set: Some(|w, e, v| {
             let n = v.as_u64().and_then(|n| u8::try_from(n).ok()).ok_or_else(|| format!("not a count: {v}"))?;
             w.entity_mut(e).insert(TicksSinceStopped(n));
@@ -52,7 +57,7 @@ inventory::submit! {
 inventory::submit! {
     crate::watch::Field {
         path: "globalBroadcast",
-        read: |w, e| is_player(w, e).then(|| V::Bool(w.get::<super::groups::GlobalBroadcast>(e).is_some())),
+        read: |w, e| networked(w, e).then(|| V::Bool(w.get::<super::groups::GlobalBroadcast>(e).is_some())),
         set: None,
     }
 }
@@ -70,7 +75,7 @@ inventory::submit! {
 inventory::submit! {
     crate::watch::Field {
         path: "transform.hasChanged",
-        read: |w, e| is_player(w, e).then_some(V::Bool(false)),
+        read: |w, e| networked(w, e).then_some(V::Bool(false)),
         set: Some(|_, _, v| flag(v).map(drop)),
     }
 }

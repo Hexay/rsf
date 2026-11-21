@@ -23,11 +23,11 @@ console = false
 "window.sav" = "11b288003f85637193714607164ad868684bb6873b1ae5dd9176e77e2849cf33"
 
 [expect]
-max_differ = 10
+max_differ = 8
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 39
+max_state_diffs = 37
 absent = [
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
@@ -54,9 +54,10 @@ absent = [
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc server_clearpointsofinterest missing destroy @ -: -",
     "rpc server_setlogo extra destroy @ clan_manager: -",
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: eat → #: no corpse there",
+    "rpc throwcontents extra spawn codelockedhackablecrate_ghostship @ bota_bag.entity: -",
 ]
 causes = [
-    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: eat → #: no corpse there",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
@@ -64,7 +65,6 @@ causes = [
     "rpc reload extra rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_pickupstart extra update @ cow: RPC_PickupStart: MaxDistance(#)",
     "rpc server_changerelationship extra rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc throwcontents extra spawn codelockedhackablecrate_ghostship @ bota_bag.entity: -",
     "rpc useother extra rpc signalfromserverex @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
 ]
 accepted = ["differ 10>9: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …6602 #110 46.016s rpc server_notifywoundedclose | missing: destroy chicken(other), destroy chicken(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 10>9"]
