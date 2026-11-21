@@ -171,6 +171,7 @@ impl TransformBatch {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.TryQueueTransformUpdate
     /// Queues agent `i`'s transform write; false = the caller writes it now.
+    #[allow(clippy::too_many_arguments)]
     pub fn try_queue_transform_update(
         &mut self,
         agents: &mut [Agent],
@@ -214,6 +215,7 @@ impl TransformBatch {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.TryQueuePathFollowing
     /// `nav` = `boundNavmesh` (its index into the flush's `navs`).
+    #[allow(clippy::too_many_arguments)]
     pub fn try_queue_path_following(
         &mut self,
         agents: &mut [Agent],
