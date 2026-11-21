@@ -29,7 +29,7 @@ max_differ = 22
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 69
+max_state_diffs = 68
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ProjectileHack: Missing ID (#)",
