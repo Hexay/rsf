@@ -24,7 +24,7 @@ console = false
 
 [expect]
 max_differ = 129
-max_unmapped = 5
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 absent = [
@@ -313,6 +313,7 @@ absent = [
     "rpc server_createrole missing rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_playnote missing destroy pistol_revolver.entity @ drumkit.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc sv_requestfile missing destroy @ flare.weapon: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy siegetower.drawbridge_01 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -424,7 +425,7 @@ causes = [
     "rpc sv_requestfile missing update @ megaphone.weapon: -",
     "rpc sv_requestfile missing update @ waterwellstatic: -",
     "rpc sv_requestraise missing rpc setinheritedvelocity @ siegetower.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
     "rpc useother missing destroy @ bandage.entity: RPC #: IsActiveItem failed",
 ]
