@@ -47,6 +47,10 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         super::invoke_lockstep::SEND_ITEM_UPDATE => super::world_item::send_item_update(world, e),
         crate::io::force_update::METHOD => crate::io::force_update::run(world, e),
         crate::loot::refresh_clock::SPAWN_LOOT => crate::loot::refresh_clock::lockstep_spawn_loot(world, e),
+        crate::loot::fridge::ELAPSED => {
+            crate::loot::refresh_clock::end_lockstep_record(world, e);
+            crate::loot::fridge::on_loot_refresh_elapsed(world, e);
+        }
         "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);

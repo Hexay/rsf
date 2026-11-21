@@ -1,7 +1,7 @@
 # Vector probes for WaterTreatmentFlowRateBroadcast.Refresh (rsf-io `treatment::refresh`), a static:
 # its broadcasters are components, so the list is rooted through each one's `Tank` (net ids, in
 # broadcaster order) — docs/net/PROBES.md § Vectors. Scenario data/scenarios/io-broadcast.txt:
-#   SYSTEM=io-broadcast FRAMES=1200 VEC_OUT=data/vectors/io-broadcast tools/locked.sh vanilla sh tools/vectors-run.sh
+#   SYSTEM=io-broadcast FRAMES=1200 PER_SHAPE=8 VEC_OUT=data/vectors/io-broadcast tools/locked.sh vanilla sh tools/vectors-run.sh
 
 [[probe]]
 fn = "WaterTreatmentFlowRateBroadcast.Refresh"

@@ -129,6 +129,7 @@ table! {
     "ElectricBattery.WantsPower" => |io, t, a| battery::wants_power(io, t?, int(a, "inputIndex")?);
     "ElectricBattery.DesiredPower" => |io, t, a| battery::desired_power(io, t?, int(a, "inputIndex")?);
     "ElectricBattery.IOStateChanged" => |io, t, a| battery::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "RespawnableLootFridge.IOStateChanged" => |io, t, a| crate::fridge::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "ElectricBattery.OnCircuitChanged" => |io, t, a| battery::on_circuit_changed(io, t?, boolean(a, "forceUpdate")?);
     "ElectricBattery.GetDrain" => |io, t, a| battery::get_drain(io, t?);
     "ElectricBattery.CheckDischarge" => |io, t, a| battery::check_discharge(io, t?);
