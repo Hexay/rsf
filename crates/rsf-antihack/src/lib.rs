@@ -28,8 +28,8 @@ pub use fly::FLYHACK_MASK;
 pub use ignore::Subject;
 pub use receive::{Receipt, TickInput};
 pub use state::{AntiHackState, AntiHackType, PositionChange, Violation};
-pub use terrain::{TerrainVerdict, terrain_due};
-pub use validate::{Force, ForceRpc, Outcome, Verdict};
+pub use terrain::{InsideTerrain, TerrainVerdict, terrain_due};
+pub use validate::{Enforcement, Force, ForceRpc, Outcome, Verdict};
 
 /// `BasePlayer.GetRadius()` (BasePlayer.cs:17138).
 pub const PLAYER_RADIUS: f32 = 0.5;

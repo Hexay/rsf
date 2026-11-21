@@ -41,6 +41,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
     let player = Player {
         userid: bp.userid,
         name: bp.name.clone().unwrap_or_default(),
+        to_string_cache: None,
         flags: bp.player_flags,
         lifestate: life::ALIVE,
         health: 0.0,

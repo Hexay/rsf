@@ -215,15 +215,15 @@ impl Run<'_> {
             self.mismatch(Stage::Finalize, f.f, category, ours, theirs);
         }
         self.report.drift(&st, f);
-        if let Some(reason) = st.enforce(&self.cfg) {
-            self.report.kicks_ours.push((f.f, reason));
+        if let Some(kick) = st.enforce(&self.cfg) {
+            self.report.kicks_ours.push((f.f, kick.reason()));
             st.player.violation_level = 0.0;
         }
         self.state = Some(st);
     }
 
     fn terrain(&mut self, t: &super::trace::Ter) {
-        let ours = test_inside_terrain(&self.cfg, self.game.world, &OceanOnly, vec(&t.pos));
+        let ours = test_inside_terrain(&self.cfg, self.game.world, &OceanOnly, vec(&t.pos)).is_some();
         self.report.terrain += 1;
         if ours != (t.inside != 0) {
             self.mismatch(

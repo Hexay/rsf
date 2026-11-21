@@ -18,24 +18,43 @@ pub fn terrain_mesh_height(world: &PhysicsWorld, p: Vec3) -> Option<f32> {
         .map(|h| h.point.y)
 }
 
-/// port: AntiHack.TestInsideTerrain(Vector3) (AntiHack.cs:1019).
-pub fn test_inside_terrain(cfg: &Config, world: &PhysicsWorld, env: &dyn Env, pos: Vec3) -> bool {
-    if world.terrain().is_none() {
-        return false;
+/// A position `TestInsideTerrain` found inside: its height and both surfaces' under it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct InsideTerrain {
+    pub y: f32,
+    pub mesh_height: f32,
+    pub height: f32,
+}
+
+impl InsideTerrain {
+    /// The `Debug.Log` line vanilla prints for every inside hit (floats as Mono's G7).
+    pub fn log_line(&self) -> String {
+        let g = rsf_vectors::cs_format::single;
+        format!("player pos: {} meshHeight:{} terrainHeight: {}", g(self.y), g(self.mesh_height), g(self.height))
     }
+}
+
+/// port: AntiHack.TestInsideTerrain(Vector3) (AntiHack.cs:1019): `Some` = inside; the caller
+/// prints its `log_line`.
+pub fn test_inside_terrain(cfg: &Config, world: &PhysicsWorld, env: &dyn Env, pos: Vec3) -> Option<InsideTerrain> {
+    world.terrain()?;
     let padding = cfg.terrain_padding;
-    if pos.y > world.terrain_height(pos.x, pos.z) - padding {
-        return false;
+    let height = world.terrain_height(pos.x, pos.z);
+    if pos.y > height - padding {
+        return None;
     }
-    match terrain_mesh_height(world, pos) {
-        Some(h) if pos.y <= h - padding => !env.terrain_ignore(pos),
-        _ => false,
-    }
+    let mesh_height = terrain_mesh_height(world, pos).filter(|h| pos.y <= h - padding)?;
+    (!env.terrain_ignore(pos)).then_some(InsideTerrain {
+        y: pos.y,
+        mesh_height,
+        height,
+    })
 }
 
 /// The outcome of one terrain check.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TerrainVerdict {
+    pub inside: InsideTerrain,
     /// None: OnPlayerViolation cancelled it (the kill still applies, as vanilla's flag is set first).
     pub violation: Option<Violation>,
     /// `terrain_kill`: `Hurt(1000, Suicide)`.
@@ -59,12 +78,11 @@ impl AntiHackState {
         pos: Vec3,
         now: f32,
     ) -> Option<TerrainVerdict> {
-        if !test_inside_terrain(cfg, game.world, env, pos) {
-            // TODO: terrain_check_geometry (IsInsideMesh: back-face ray up) — off by default.
-            return None;
-        }
+        // TODO: terrain_check_geometry (IsInsideMesh: back-face ray up) — off by default.
+        let inside = test_inside_terrain(cfg, game.world, env, pos)?;
         let violation = self.add_violation(env, AntiHackType::InsideTerrain, cfg.terrain_penalty, None, now);
         Some(TerrainVerdict {
+            inside,
             violation,
             kill: cfg.terrain_kill,
         })

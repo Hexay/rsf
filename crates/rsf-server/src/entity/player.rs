@@ -31,6 +31,8 @@ pub struct PlayerIdentity {
 pub struct Player {
     pub userid: u64,
     pub name: String,
+    /// `_name`: BasePlayer.ToString's text, fixed by its first call (a rename keeps it).
+    pub to_string_cache: Option<String>,
     pub flags: i32,
     pub lifestate: i32,
     pub health: f32,
