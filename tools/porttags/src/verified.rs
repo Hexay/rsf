@@ -107,8 +107,8 @@ mod tests {
 
     #[test]
     fn hits_of_coverage_json() {
-        assert_eq!(parse_hits(r#"{"hits":["A.B","C.D"],"instrumented":["X.Y"]}"#).unwrap(), ["A.B", "C.D"]);
-        assert!(parse_hits(r#"{"instrumented":[]}"#).unwrap().is_empty());
+        assert_eq!(parse_hits(r#"{"hits":["A.B","C.D"],"instrumented":["X.Y"]}"#), Ok(vec!["A.B".to_owned(), "C.D".to_owned()]));
+        assert_eq!(parse_hits(r#"{"instrumented":[]}"#), Ok(vec![]));
     }
 
     #[test]
@@ -128,10 +128,10 @@ mod tests {
         let ver = verified(&covered, &ev);
         assert_eq!(ver, BTreeSet::from([names[1]]));
         let rows = systems(&census, &covered, &ver);
-        let row = |s: &str| rows.iter().find(|r| r.system == s).unwrap();
-        assert_eq!(row("io"), &SysRow { system: "io".into(), called: 2, covered: 2, verified: 1 });
-        assert_eq!(row("ai"), &SysRow { system: "ai".into(), called: 2, covered: 1, verified: 1 });
-        assert_eq!(row("(none)").called, 1);
-        assert_eq!(rows.last().unwrap().system, "io");
+        let sys: Vec<&str> = rows.iter().map(|r| r.system.as_str()).collect();
+        assert_eq!(sys, ["(none)", "ai", "io"]);
+        assert_eq!(rows[0], SysRow { system: "(none)".into(), called: 1, covered: 0, verified: 0 });
+        assert_eq!(rows[1], SysRow { system: "ai".into(), called: 2, covered: 1, verified: 1 });
+        assert_eq!(rows[2], SysRow { system: "io".into(), called: 2, covered: 2, verified: 1 });
     }
 }
