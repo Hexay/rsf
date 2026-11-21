@@ -43,7 +43,9 @@ pub fn unpark(world: &mut World, parked: Vec<Parked>) {
         world.entity_mut(p.e).remove::<Disabled>();
         world.resource_mut::<NetIndex>().0.insert(p.id, p.e);
         if let Some(g) = p.group {
-            world.get_mut::<Networkable>(p.e).expect("parked networkable").group = Some(g);
+            if let Some(mut n) = world.get_mut::<Networkable>(p.e) {
+                n.group = Some(g);
+            }
             world.resource_mut::<crate::entity::groups::Groups>().join(g, p.id);
         }
         if p.colliders {
