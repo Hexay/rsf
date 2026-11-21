@@ -2,6 +2,20 @@
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
+## Start here (next agent)
+
+1. **Vector bench: saved boot entities rejected** ("net id N is a bench entity"). Baseline: 11 skips
+   in the full vectors run at fix-events6 (3 TrainSignal.ServerInit, the rest cargo-crane
+   BaseEntity.ShouldInheritNetworkGroup and ElevatorStatic). Cause: probes rooted on
+   `BaseEntity.saveList` record the map's boot entities, which the bench (Sim::new on map
+   1000/12345) already places. Plan: in `vector/scope.rs build_nodes`, match a pre node to the bench
+   entity by net id + prefab and reuse it (overwrite its state from the record), rejecting only a
+   prefab mismatch. Don't drop the saveList root (it hides real pre state). Count the skips before and
+   after, then recapture train-signal (`data/vector-probes/server/train-signal.toml`).
+2. Then the timer families: hunt (StartEvent, Cooldown, DoNetworkUpdate), PuzzleRespawn,
+   excavator leftovers (ChargeThink, StopTransmitting); then turret RC, the dump-249 tower ulps, and
+   the ch47-reinforce recapture. One family per branch, det A/B each (method: § fix-events5/7).
+
 Docs:
 - docs/server/EVENTS.md: cargo ship (+ scientists), CH47.
 - docs/server/BRADLEY.md.
@@ -650,10 +664,18 @@ Docs:
     - Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled static unregistered (BroadcastEntityMessage
       skip): npc55.
     - DeepSeaIsland.ServerInit #58 reads couldSaveOriginally false in some full-run orders (known).
-    - TrainSignal (after heli): the bench rejects pre nodes it already places from the map ("net id N
-      is a bench entity": 11 skips in the full run, 3 of them TrainSignal.ServerInit). Fix the harness
-      (vector/scope.rs build_nodes: match net id + prefab, reuse, overwrite state), recount, recapture
-      train-signal.
+    - TrainSignal: see § Start here.
+- fix-events7 (heli timers on invoke_lockstep, stacked on fix-events6):
+  - PatrolHelicopterAI.DestroyMe (Retire 240 s, Awake at lifetime 0 1 s) and
+    PatrolHelicopter.ClearFlares (DoFlare, flareDuration) on the handler (`events/lockstep.rs`).
+  - Lifetime 0: vanilla's Awake returns after DestroyMe, but Update still runs with spawnTime 0, so
+    the heli retires on its first tick past 180 s realtime (a second DestroyMe 240). Ours now keeps
+    the AI (no wind invoke, no initial destination) with spawn_time 0.
+  - Det A/B, scenario heli-timers (vanilla out/ev1/vheli1, pins out/ev1/pins-vheli1.json, ours
+    out/ev1/heli2): see the push note for the row match. Ids differ by the boot gap (npc55).
+  - Method: vanilla `determinism-run.sh` with RSF_DET_INVOKEREG=1 (+ RANDLOG/SPAWNS/RAND_SITES as
+    the fix-events5 run), `replay bootpins`, ours `rsf-server +rsf.detfill +rsf.pins +rsf.scenario`
+    under `RUST_LOG=rsf_server::invoke=trace`; compare vanilla 'A' dues with ours' "invoke add … due".
 
 ## World checks
 
