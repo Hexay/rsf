@@ -81,24 +81,15 @@ pub fn fill(world: &mut World, i: usize) {
 /// (only that class serializes it), else SpawnGroup's.
 fn spawn(world: &mut World, i: usize, n: i32) {
     let g = def(world, i);
-    if g.use_spawn_chance {
-        junkpile_spawn(world, i, &g, n);
-    } else {
-        group_spawn(world, i, &g, n);
-    }
-}
-
-#[crate::probe::hit]
-/// port: JunkpileNPCSpawner.Spawn — only within `ai.npc_junkpilespawn_chance`.
-fn junkpile_spawn(world: &mut World, i: usize, g: &Group, n: i32) {
-    if rand::value(world, "JunkpileNPCSpawner.Spawn") > NPC_JUNKPILE_SPAWN_CHANCE {
+    if g.use_spawn_chance && rand::value(world, "JunkpileNPCSpawner.Spawn") > NPC_JUNKPILE_SPAWN_CHANCE {
         return;
     }
-    group_spawn(world, i, g, n);
+    group_spawn(world, i, &g, n);
 }
 
 #[crate::probe::hit]
 /// port: SpawnGroup.Spawn(int) — a generic point stays taken after `ObjectSpawned`.
+/// port: JunkpileNPCSpawner.Spawn — the dispatcher's `ai.npc_junkpilespawn_chance` draw, then here.
 fn group_spawn(world: &mut World, i: usize, g: &Group, n: i32) {
     let (alive, anchor, attach) = {
         let l = &world.resource::<SpawnGroups>().live[i];

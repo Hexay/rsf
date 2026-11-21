@@ -113,30 +113,27 @@ pub fn triggered_event_spawn(world: &mut World, e: Entity) {
     }
 }
 
-/// port: CargoShip.Spawn — the layout draw (a loading save keeps `loaded`), then
-/// RefreshActiveLayout's group awake.
-#[crate::probe::hit]
-fn spawn(world: &mut World, e: Entity, loaded: Option<u32>) -> u32 {
-    let layouts = world.resource::<data::CargoData>().layouts;
-    let layout = loaded.unwrap_or_else(|| crate::rand::range_int(world, "CargoShip.Spawn", 0, layouts) as u32);
-    let groups = world.resource::<data::CargoData>().layout_groups(layout, world.resource::<crate::truth::StringPool>());
-    crate::spawn_group::anchored::awake(world, e, groups);
-    layout
-}
-
-/// port: CargoShip.ServerInit — after `Spawn`: FindInitialNode in 2 s, the
+/// port: CargoShip.Spawn (the layout draw)
+/// port: CargoShip.ServerInit — FindInitialNode in 2 s, the
 /// hull set on the water line, the crate slots, StartEgress when docking is done, the loot rounds.
 /// SpawnSubEntities and CreateMapMarker are children.json's; BuildingCheck is not ported. A saved
 /// ship (`Restored` with `cargoShip`) is `Load`ed after.
+// TODO(exact): split Spawn/ServerInit (vanilla runs Spawn's layout draw first) once a regress entry spawns a ship
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if world.get::<CargoShip>(e).is_some() {
         return;
     }
+    harbor::calculate_harbor_approach_nodes(world);
     let saved = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.cargo_ship.as_deref().cloned());
     let loading = world.contains_resource::<crate::stability::LoadingSave>();
-    let layout = spawn(world, e, saved.as_ref().filter(|_| loading).map(|m| m.layout));
-    harbor::calculate_harbor_approach_nodes(world);
+    let layouts = world.resource::<data::CargoData>().layouts;
+    let layout = match &saved {
+        Some(m) if loading => m.layout,
+        _ => crate::rand::range_int(world, "CargoShip.Spawn", 0, layouts) as u32,
+    };
+    let groups = world.resource::<data::CargoData>().layout_groups(layout, world.resource::<crate::truth::StringPool>());
+    crate::spawn_group::anchored::awake(world, e, groups);
     timer(world, e, Timer::FindInitialNode, 2.0);
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
     let rot = crate::entity::bounds::rotation_of(world, e);
