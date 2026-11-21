@@ -1,12 +1,25 @@
-# Events handover (fix-events37)
+# Events handover (fix-events11, events8 agent)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
 ## Start here (next agent)
 
 1. Bench-entity skips: done in fix-events8 (below).
-2. Timer families: hunt, PuzzleRespawn and excavator done (fix-events9/10). Next: turret RC, the
-   dump-249 tower ulps, and the ch47-reinforce recapture. One family per branch, det A/B each (method: § fix-events5/7).
+2. Timer families: hunt, PuzzleRespawn and excavator done (fix-events9/10); turret RC done
+   (fix-events11). Re-check the hunt-timers / excavator-timers A/Bs once npc69's
+   SendGlobalNetworkUpdate one-shot lands (it reorders the shared invoke handler): `ours-det.sh`
+   recipe in § fix-events10, vanilla dirs stay valid.
+3. Open, in order:
+   - RCEntity pool for CCTV_RC / OrientableLight saves (`entity/msg_pool.rs::pooled_rc_entity`;
+     they still write password "" always, CCTV a null identifier off disk; vanilla's pooled
+     message resets both to ""). Their network saves feed the pool too.
+   - Dump-249 tower ulps: cargo-crane check 12943/12944, a carried container's pos.x 2 ulps
+     (`ServerTowerGrab.position` through the crane hierarchy while it turns; § third push below).
+   - ch47-reinforce recapture: regenerating ch47-reinforce.toml adds
+     `roots = ["BaseMountable.Mounted"]` (§ io16b note below); SpawnPassenger's 8 still skip.
+   - The parked Door; transform.hasChanged (npc55) unblocks TrainSignal.ServerInit #0–2 and the
+     other ServerInit knowns; cap-cargo-crane#43/#48 container-UID knowns (sentry-target#6231).
+   - Net-id boot gap (npc55) behind every A/B id offset. One family per branch, det A/B each (method: § fix-events5/7).
 
 Docs:
 - docs/server/EVENTS.md: cargo ship (+ scientists), CH47.
@@ -685,6 +698,35 @@ Docs:
   - PuzzleRespawn: already on the handler (`PuzzleReset.RespawnGroups` queue_add on the reset
     sender, ours' timer on the carrier off lockstep); its sender isn't networked, so it stays off the
     Event table. Nothing left there.
+  - Net-id gap in the excavator A/B: vanilla 7829/8212/8230, ours 7607/7990/8008 (222 behind, the
+    deep sea open's spawns after the boot gap; npc55's). Method/due matched regardless.
+  - Ours side of the A/Bs: scratchpad `ev8/ours-det.sh <scenario> <vanilla dir> <name> <grep>`:
+    rsf-server +rsf.map/+rsf.save m2, +rsf.pins out/ev8/pins-<vanilla>.json (`replay bootpins`),
+    +rsf.lockstep 0.03125, +rsf.detfill <vanilla dir>, +rsf.scenario, RUST_LOG
+    rsf_server::invoke=trace; grep "invoke add". Vanilla: determinism-run.sh with
+    RSF_DET_INVOKEREG=1 RSF_DET_RANDLOG=1 RSF_DET_SPAWNS=64 RSF_TAP_RAND_SITES=(NPCS.md § Fresh boot
+    sites + loot) on SERVER_DIR=26139947-events8, PORT=29560 (clone removed at handover).
+- fix-events11 (stacked on fix-events10): turret RC = vanilla's RCEntity pool.
+  - `AutoTurret.Save` writes `Pool.Get<RCEntity>()` on disk: a fresh message has a null password
+    (not written), a recycled one "" (RCEntity.ResetToPool, Rust.Data/ProtoBuf/RCEntity.cs:27). The
+    map sentry's pre save in sentry-target#10092 was vanilla's first (no password), its post
+    recycled (""). `entity/msg_pool.rs` = `MessagePools` (was privilege's `NameIdPool`, renamed so no
+    new resource type): PlayerNameID and RCEntity pools, fetch_max per save. The turret always
+    rebuilds rcEntity (identifier from the record) instead of passing the record's through. A
+    loaded record with an rcEntity under `live_save` (botfarm windows, the vector bench) counts as
+    pooled: the running vanilla wrote it through its pool. Without that rule the 4 turret/hunt/
+    deepsea entries each gained the map sentry's `rcEntity.password` state≠ (vanilla "", ours null).
+    turret-hostile-s7 184, turret-flap-s12 213, vehicles3-deepsea 342, events27-halloween 31 state≠
+    (= baseline), all PASS; RSF_VECTORS_SHUFFLE=3 clean.
+  - sentry-target#10092 passes (known line dropped); cap-cargo-crane#43 keeps only its container
+    UID diff (known). Vectors 1014 pass / 231 known / 0 fail.
+  - Files read (events8): EggHuntEvent.cs:85-130 (Update's Cooldown, ServerInit's StartEvent),
+    :300-328 (IncrementScore → QueueUpdate → DoNetworkUpdate 2 s), :442 (Cooldown cancels, kills);
+    ExcavatorSignalComputer.cs:139 (InvokeRepeating ChargeThink 0,1), :220 (StopTransmitting 5);
+    PuzzleReset.cs:626 (RespawnGroups 1); AutoTurret.cs:2719 (disk rcEntity from the pool);
+    RCEntity.cs:27 (ResetToPool ""), :395 (null password not written); BaseEntity.cs:3019
+    (couldSaveOriginally at ServerInit); bevy_ecs 0.20 world/mod.rs:185 (Disabled is a default
+    query filter).
 - fix-events7 (heli timers on invoke_lockstep, stacked on fix-events6):
   - PatrolHelicopterAI.DestroyMe (Retire 240 s, Awake at lifetime 0 1 s) and
     PatrolHelicopter.ClearFlares (DoFlare, flareDuration) on the handler (`events/lockstep.rs`).
