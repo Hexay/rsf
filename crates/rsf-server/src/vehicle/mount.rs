@@ -273,14 +273,20 @@ pub(super) fn place(world: &mut World, player: Entity, to: Vec3, sent: bool) {
     crate::entity::player_grid::move_player(world, player);
 }
 
-/// port: BaseMountable.UpdateMountFlags — the seat's `Busy`; the
-/// vehicle's (a car's, not its module's) `InUse`, `Reserved11` (full), `Reserved17` (a driver).
-/// port: BaseVehicle.UpdateMountFlags
+/// port: BaseMountable.UpdateMountFlags — the seat's `Busy`, then its vehicle's (a car's, not its
+/// module's).
 #[crate::probe::hit]
 pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
     let busy = mounted_on(world, seat).is_some();
     flags::set(world, seat, BUSY, busy);
-    let Some(v) = super::engine::car::car_of(world, seat).filter(|&v| v != seat) else { return };
+    if let Some(v) = super::engine::car::car_of(world, seat).filter(|&v| v != seat) {
+        vehicle_update_mount_flags(world, v);
+    }
+}
+
+/// port: BaseVehicle.UpdateMountFlags — `InUse`, `Reserved11` (full), `Reserved17` (a driver).
+#[crate::probe::hit]
+fn vehicle_update_mount_flags(world: &mut World, v: Entity) {
     let seats = super::engine::car::seats(world, v);
     let n = seats.iter().filter(|&&s| mounted_on(world, s).is_some()).count();
     let driver = super::engine::car::has_driver(world, v);

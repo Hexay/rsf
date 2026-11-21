@@ -22,10 +22,9 @@ fn net_id(world: &World, e: Entity) -> NetworkableId {
     NetworkableId(world.get::<Networkable>(e).map_or(0, |n| n.id.0))
 }
 
-/// port: BaseVehicle.SpawnSubEntities' `mountPoints[i].mountable`, VehicleModuleStorage.Spawn's
-/// `storageUnitInstance`, VehicleModuleCamper.Spawn's `activeLocker`/`activeBbq`/`activeStorage`,
-/// and an unattached module's `FirstSocketIndex = -1` — after `e`'s template children spawned
-/// (`kids`, in spawn order). Skips a loaded entity.
+/// port: BaseVehicle.SpawnSubEntities' `mountPoints[i].mountable`, VehicleModuleCamper.Spawn's
+/// `activeLocker`/`activeBbq`/`activeStorage`, and an unattached module's `FirstSocketIndex = -1`
+/// — after `e`'s template children spawned (`kids`, in spawn order). Skips a loaded entity.
 #[crate::probe::hit]
 pub fn link(world: &mut World, e: Entity, kids: &[Entity]) {
     if world.get::<DiskOnly>(e).is_some() {
@@ -69,7 +68,7 @@ pub fn link(world: &mut World, e: Entity, kids: &[Entity]) {
         msg.vehicle_module = Some(Box::new(VehicleModule { socket_index: -1 }));
     }
     if info.is("VehicleModuleStorage") {
-        msg.simple_uid = Some(Box::new(SimpleUID { uid: storage_uid }));
+        storage_spawn(msg, storage_uid);
     }
     if info.is("VehicleModuleCamper") {
         msg.camper_module = Some(Box::new(camper));
@@ -77,6 +76,13 @@ pub fn link(world: &mut World, e: Entity, kids: &[Entity]) {
     if let Some(t) = base_train {
         msg.base_train = Some(Box::new(t));
     }
+}
+
+/// port: VehicleModuleStorage.Spawn — `CreateStorageEntity`'s `storageUnitInstance` (the storage
+/// itself spawned as a template child).
+#[crate::probe::hit]
+fn storage_spawn(msg: &mut ProtoEntity, storage_uid: NetworkableId) {
+    msg.simple_uid = Some(Box::new(SimpleUID { uid: storage_uid }));
 }
 
 /// port: BaseVehicle.Save (forDisk) of a spawned vehicle: the mount points whose seat lives.

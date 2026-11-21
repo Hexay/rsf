@@ -122,19 +122,32 @@ fn module_reached_zero_health(world: &mut World, car: Entity, _info: &HitInfo) {
     }
 }
 
-/// port: VehicleModuleEngine.Hurt → BaseVehicleModule.Hurt (`ModularCar.ModuleHurt`'s
-/// `PropagateDamageToModules` while `propagate`, i.e. not `AcceptPropagatedDamage`), then base
-/// Hurt, then an engine's `EngineStorage.OnModuleDamaged` with the scaled total (a dead module's
-/// too: only base Hurt checks `IsDead`).
-#[crate::probe::hit]
+/// A module's `Hurt` (virtual).
 fn module_hurt(world: &mut World, car: Entity, module: Entity, info: HitInfo, propagate: bool) {
+    if is(world, module, "VehicleModuleEngine") {
+        engine_module_hurt(world, car, module, info, propagate);
+    } else {
+        vehicle_module_hurt(world, car, module, info, propagate);
+    }
+}
+
+/// port: BaseVehicleModule.Hurt — `ModularCar.ModuleHurt`'s `PropagateDamageToModules` while
+/// `propagate` (i.e. not `AcceptPropagatedDamage`), then base Hurt.
+#[crate::probe::hit]
+fn vehicle_module_hurt(world: &mut World, car: Entity, module: Entity, info: HitInfo, propagate: bool) -> HitInfo {
     if !is_dead(world, car) && propagate && info.damage_types.get(DECAY) == 0.0 {
         propagate_damage(world, car, &info, module);
     }
-    let info = module_base_hurt(world, car, module, info);
+    module_base_hurt(world, car, module, info)
+}
+
+/// port: VehicleModuleEngine.Hurt — BaseVehicleModule's, then `EngineStorage.OnModuleDamaged`
+/// with the scaled total (a dead module's too: only base Hurt checks `IsDead`).
+#[crate::probe::hit]
+fn engine_module_hurt(world: &mut World, car: Entity, module: Entity, info: HitInfo, propagate: bool) {
+    let info = vehicle_module_hurt(world, car, module, info, propagate);
     let total = info.damage_types.total();
-    if is(world, module, "VehicleModuleEngine")
-        && info.damage_types.majority() != DECAY
+    if info.damage_types.majority() != DECAY
         && total > 0.0
         && let Some(storage) = children(world, module, "EngineStorage").first().copied()
     {

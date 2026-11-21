@@ -107,17 +107,33 @@ pub fn weapon_is(world: &World, info: &HitInfo, type_name: &str) -> bool {
         .is_some_and(|p| p.is(type_name))
 }
 
-/// port: BaseVehicleModule.MaxHealth — the associated item's `condition.max`
-/// (a module's item, a car's chassis); None for other entities.
-/// port: ModularCar.MaxHealth
-#[crate::probe::hit]
+/// `MaxHealth` (virtual) of a car or a vehicle module: its item's `condition.max`; None for other
+/// entities.
 pub(crate) fn vehicle_module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
-    let defs = world.get_resource::<crate::truth::ItemDefinitions>()?;
-    let chassis = world.resource::<Prefabs>().get(prefab_id).filter(|p| p.is("ModularCar")).and_then(|p| p.fields.repair.item.as_deref());
-    match chassis {
-        Some(name) => defs.by_name(name.strip_prefix("item:").unwrap_or(name)).map(|d| d.condition_max).filter(|&m| m > 0.0),
-        None => defs.iter().find(|d| d.vehicle_module == Some(prefab_id)).and_then(|d| d.max_condition),
+    world.get_resource::<crate::truth::ItemDefinitions>()?;
+    let info = world.resource::<Prefabs>().get(prefab_id)?;
+    if info.is("ModularCar") {
+        car_max_health(world, prefab_id)
+    } else if info.is("BaseVehicleModule") {
+        module_max_health(world, prefab_id)
+    } else {
+        None
     }
+}
+
+/// port: ModularCar.MaxHealth — the chassis item's `condition.max` (its repair item).
+#[crate::probe::hit]
+fn car_max_health(world: &World, prefab_id: u32) -> Option<f32> {
+    let defs = world.get_resource::<crate::truth::ItemDefinitions>()?;
+    let name = world.resource::<Prefabs>().get(prefab_id)?.fields.repair.item.as_deref()?;
+    defs.by_name(name.strip_prefix("item:").unwrap_or(name)).map(|d| d.condition_max).filter(|&m| m > 0.0)
+}
+
+/// port: BaseVehicleModule.MaxHealth — the associated item's `condition.max`.
+#[crate::probe::hit]
+fn module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
+    let defs = world.get_resource::<crate::truth::ItemDefinitions>()?;
+    defs.iter().find(|d| d.vehicle_module == Some(prefab_id)).and_then(|d| d.max_condition)
 }
 
 /// port: BaseCombatEntity.Load — the saved health (clamped to `MaxHealth`: the

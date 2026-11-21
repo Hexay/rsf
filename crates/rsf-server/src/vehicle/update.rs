@@ -118,16 +118,60 @@ fn horse_stamina(world: &World, e: Entity) -> (f32, f32) {
         .map_or((10.0, 10.0), |h| (h.stamina, h.max_stamina))
 }
 
-/// port: BatteringRam.UpdateClients — the ram's always, a horse's while ridden (`IsLeading` is not
-/// ported), the others' only with a driver (a mounted rider for the DPV).
+/// The vehicle's `UpdateClients` invoke, per class: the ram's always, a horse's while ridden
+/// (`IsLeading` is not ported), the others' only with a driver (a mounted rider for the DPV).
+pub fn update_clients(world: &mut World, e: Entity) {
+    match world.get::<Vehicle>(e).map(|v| v.kind) {
+        Some(Kind::BatteringRam) => ram_update_clients(world, e),
+        Some(Kind::Bike { .. }) => bike_update_clients(world, e),
+        Some(Kind::Snowmobile) => snowmobile_update_clients(world, e),
+        Some(Kind::Submarine) => submarine_update_clients(world, e),
+        Some(Kind::ModularCar) => car_update_clients(world, e),
+        Some(Kind::DiverPropulsion) => dpv_send_client_update(world, e),
+        Some(Kind::Horse) => horse_update_clients(world, e),
+        _ => update_clients_forced(world, e, false),
+    }
+}
+
+/// port: BatteringRam.UpdateClients
+#[crate::probe::hit]
+fn ram_update_clients(world: &mut World, e: Entity) {
+    update_clients_forced(world, e, false);
+}
+
 /// port: Bike.UpdateClients
+#[crate::probe::hit]
+fn bike_update_clients(world: &mut World, e: Entity) {
+    update_clients_forced(world, e, false);
+}
+
 /// port: Snowmobile.UpdateClients
+#[crate::probe::hit]
+fn snowmobile_update_clients(world: &mut World, e: Entity) {
+    update_clients_forced(world, e, false);
+}
+
 /// port: BaseSubmarine.UpdateClients
+#[crate::probe::hit]
+fn submarine_update_clients(world: &mut World, e: Entity) {
+    update_clients_forced(world, e, false);
+}
+
 /// port: ModularCar.UpdateClients
+#[crate::probe::hit]
+fn car_update_clients(world: &mut World, e: Entity) {
+    update_clients_forced(world, e, false);
+}
+
 /// port: DiverPropulsionVehicle.SendClientUpdate
+#[crate::probe::hit]
+fn dpv_send_client_update(world: &mut World, e: Entity) {
+    update_clients_forced(world, e, false);
+}
+
 /// port: RidableHorse.UpdateClients
 #[crate::probe::hit]
-pub fn update_clients(world: &mut World, e: Entity) {
+fn horse_update_clients(world: &mut World, e: Entity) {
     update_clients_forced(world, e, false);
 }
 
