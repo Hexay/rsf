@@ -1088,8 +1088,23 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   ours' crossbow turret ammo job saw the f60 give and reloaded; vanilla's ran first (totalAmmo 0,
   never fires). tw8: takes 3777/3777, kills 10/10, no divergence (was 3789, 13). rt8/gt8: rows
   unchanged.
-- Next (mine, main's split): autoturret/, weapons/, liquid/, base/building/entity/item_physics/,
-  farming ProcessResources. Relayed by main: vehicle/ → vehicles47, events/ + spawn_group/ →
+- fix-npc66 (stacked on npc65): `invoke_handler::Key.seq`. Named methods use `Key::named` (seq 0);
+  `invoke_closure` gives each closure add its own key, as vanilla's per-delegate InvokeAction
+  equality does. The turret gun's delayed ProcessHit (`autoturret::fire::PROCESS_HIT`) uses it.
+  A/B `data/scenarios/turret-closures.txt` (vtc3/tc3): its ladder lane puts 2 closures in flight
+  per shot, and 65 rows are equal in gun and order. `data/scenarios/spin-condition.txt`
+  (vsc1/sc1): the held minigun's UpdateConditionLoss is on the handler, rows 1.5/8.125 equal.
+  A turret's fire interval (~0.41 s) exceeds its flight (~0.25 s): two in flight only via
+  a non-blocking obstacle (ladder, twig) more than 20.4 m out.
+- Next (mine): the underground spawn gap from events1. SpawnGroup.SpawnInitial on the m2 save
+  gives tunnel dwellers 8 vs 11 and scarecrow_dungeon 5 vs 7. Data: /srv/agents/work/rf-ev36m/out/ev1/
+  vsup2, sup4, sup5, pins-vsup2.json; scenario data/scenarios/supply-timers.txt. It is not navmesh:
+  the groups log "N wanted, 0 alive" and never reach a point pick. Then (main, entity/) port
+  `transform.hasChanged` as a component set on every transform write and cleared in
+  BaseEntity.NetworkPositionTick (BaseEntity.cs:3116; also WaterVolume.UpdateCachedTransform
+  :212, MagnetSnap.FixedUpdate :18). It replaces the position-compare gotcha in
+  entity/position_tick_vector.rs; check the regress position-send counts. Then weapons/, liquid/,
+  base/building/entity/item_physics/, farming ProcessResources (main's split). Relayed by main: vehicle/ → vehicles47, events/ + spawn_group/ →
   events1, deployable Deployable(...) → deploy1.
 - Queued (from io13): `determinism::place` child-hierarchy keys. The microphone stand's IO child is
   keyed `/microphonestand.deployed.static (1)/…` in vanilla; ours doesn't prefix the parent scene GO.
