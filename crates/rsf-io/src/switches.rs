@@ -11,23 +11,38 @@ pub fn switch_wants_power(io: &mut Io, id: u64, input: i32) -> bool {
     traced(io, "ElectricSwitch.WantsPower", Some(id), || vec![("inputIndex", int(input))], |io| input == 0 && io.n(id).is_on())
 }
 
+/// SmartSwitch's power overrides are ElectricSwitch's, traced under its own name.
+fn name(io: &Io, id: u64, method: &str) -> String {
+    match io.recording() {
+        false => String::new(),
+        true if io.n(id).ty == "SmartSwitch" => format!("SmartSwitch.{method}"),
+        true => format!("ElectricSwitch.{method}"),
+    }
+}
+
 /// port: ElectricSwitch.GetPassthroughAmount
+/// port: SmartSwitch.GetPassthroughAmount
 pub fn switch_get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
-    traced(io, "ElectricSwitch.GetPassthroughAmount", Some(id), || vec![("outputSlot", int(slot))], |io| {
+    let f = name(io, id, "GetPassthroughAmount");
+    traced(io, &f, Some(id), || vec![("outputSlot", int(slot))], |io| {
         if !io.n(id).is_on() { 0 } else { virt::get_current_energy(io, id) }
     })
 }
 
 /// port: ElectricSwitch.CalculateCurrentEnergy — only input 0 is power.
+/// port: SmartSwitch.CalculateCurrentEnergy
 pub fn switch_calculate_current_energy(io: &mut Io, id: u64, amount: i32, slot: i32) -> i32 {
-    traced(io, "ElectricSwitch.CalculateCurrentEnergy", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
+    let f = name(io, id, "CalculateCurrentEnergy");
+    traced(io, &f, Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
         if slot != 0 { io.n(id).current_energy } else { base::calculate_current_energy(io, id, amount, slot) }
     })
 }
 
 /// port: ElectricSwitch.UpdateHasPower — inputs 1/2 switch on/off.
+/// port: SmartSwitch.UpdateHasPower
 pub fn switch_update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
-    traced(io, "ElectricSwitch.UpdateHasPower", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
+    let f = name(io, id, "UpdateHasPower");
+    traced(io, &f, Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
         if slot == 1 && amount > 0 {
             virt::set_switch(io, id, true);
         }
@@ -41,6 +56,7 @@ pub fn switch_update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
 }
 
 /// port: ElectricSwitch.SetSwitch — On + Busy, `UnBusy` in 0.5 s (immediate network update: host's).
+// TODO(exact): SmartSwitch.SetSwitch differs: invoke `Unbusy` (not `UnBusy`), BroadcastValueChange.
 pub fn switch_set_switch(io: &mut Io, id: u64, state: bool) {
     traced(io, "ElectricSwitch.SetSwitch", Some(id), || vec![("state", flag(state))], |io| {
         if state == io.n(id).is_on() {
