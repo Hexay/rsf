@@ -8,7 +8,7 @@ it predates most ports).
 
 ## Install at merge
 
-fix-vehicles54 (SAM heli target): none (tap mod rebuilds at boot). fix-vehicles53 (carshove entry): none. fix-vehicles52 (heli save): none (truth `fuelGaugeMax` is already in entities.json). fix-vehicles51 (GetSpeed pin): none (the tap mod rebuilds at each tap-run boot). fix-vehicles50 (flares): none. fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
+fix-vehicles56 (InvokeHandlerFixedTime, TrainSignal): none. fix-vehicles54 (SAM heli target): none (tap mod rebuilds at boot). fix-vehicles53 (carshove entry): none. fix-vehicles52 (heli save): none (truth `fuelGaugeMax` is already in entities.json). fix-vehicles51 (GetSpeed pin): none (the tap mod rebuilds at each tap-run boot). fix-vehicles50 (flares): none. fix-vehicles49 (comfort): none. fix-vehicles48 (openvending): none.
 
 fix-vehicles47 (vendor): `out/truth-stage/vehicles47/conversations.json` and
 `out/truth-stage/vehicles47/vehiclespawners.json` → `out/truth/26139947/` (ConversationDump,
@@ -130,6 +130,21 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- vehicles56 (2026-11-21):
+  - InvokeHandlerFixedTime is its own handler (`entity/invoke_fixed.rs`; the shared tick is in
+    `entity/invoke_tick.rs`). It runs in LateUpdate after InvokeHandler on `clocks::fixed::fixed_time`.
+    Vehicles with PositionTickFixedTime queue `NetworkPositionTick` (0.01, 0.01) there. Fresh
+    1000/12345 lockstep (scratchpad `fresh.sh`, out/veh54/fx1): all 9 rows have vanilla's dues,
+    takes 3683/3683.
+  - TrainSignal ported (`vehicle/engine/train_signal.rs`; walk callback `train_track::move_along_with`).
+    Car track users are `TrackUser`. fx4: 10 refresh rows with exact dues, f600 flags equal det-end.sav.
+  - Vectors are in `data/vectors/server/train-signal`. known V11 (SetUpSignal ×10) and V12
+    (HasOccupant ×2, RefreshLightState ×1): the next signal and the track users hang off
+    TrainTrackSpline. It is a MonoBehaviour with no net id, and its only static list
+    (SidingSplines) holds splines, not entities, so no static-list root can reach it.
+- Heli body sleep (Q2, next branch): ours has no rigidbody for vehicles. Reserved7/IsSleeping exists
+  only as replay pins (`track_pins`), and PhysX sleep_threshold/wake_counter are item bodies only
+  (`item_physics/physx`).
 - vehicles54 SAM gap (a) (2026-11-20; `deployable/sam/targets.rs` body_awake, `track_pins::body_sleeping`):
   PlayerHelicopter.IsValidSAMTarget ported. Kinematic = Protected flag; sleep = the body's
   StationaryPins, else Reserved7 while riderless; unpinned or ridden → None (not a target, never

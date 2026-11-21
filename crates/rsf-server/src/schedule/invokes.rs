@@ -42,6 +42,7 @@ fn run(world: &mut World, late: bool) {
             Invoke::DropRemoveMe => crate::combat::drop_loot::remove_me(world, e),
             Invoke::ClearRecentDriver => crate::vehicle::base_vehicle::clear_recent_driver(world, e),
             Invoke::RemoveCorpse => crate::combat::corpse::remove_corpse(world, e),
+            Invoke::TrainSignalRefresh => crate::vehicle::engine::train_signal::refresh_timer(world, e),
             Invoke::CheckInvalidBoat => crate::vehicle::boat_load::check_invalid_boat(world, e),
             Invoke::BoatActualDeath => crate::vehicle::boat_load::actual_death(world, e),
             Invoke::BalloonScheduleOff => crate::vehicle::engine::boat::balloon_schedule_off(world, e),
