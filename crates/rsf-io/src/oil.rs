@@ -17,6 +17,7 @@ fn is_oil_pump(io: &Io, id: u64) -> bool {
 
 /// port: OilSwitchBroadcast.RegisterReceiver
 pub fn register_receiver(io: &mut Io, id: u64) {
+    crate::trace::mark("OilSwitchBroadcast.RegisterReceiver");
     if !io.world.oil_receivers.contains(&id) {
         io.world.oil_receivers.push(id);
     }
@@ -73,6 +74,7 @@ fn warm_up_left(io: &Io, id: u64) -> f32 {
 
 /// port: WaterCatcher.IsOilWarmingUp
 pub fn is_oil_warming_up(io: &Io, id: u64) -> bool {
+    crate::trace::mark("WaterCatcher.IsOilWarmingUp");
     let p = c(io, id);
     p.require_oil_switch_active && p.current_oil_rig_multiplier > 0.0 && warm_up_left(io, id) > 0.0
 }
@@ -112,6 +114,7 @@ pub fn clear_water_moved_flag(io: &mut Io, id: u64) {
 /// port: WaterCatcher.PostServerLoad — every catcher's Reserved10 off (local), an oil pump's
 /// warm-up flag.
 pub fn post_server_load(io: &mut Io, id: u64) {
+    crate::trace::mark("WaterCatcher.PostServerLoad");
     if io.n(id).has(RESERVED10) {
         io.flags_scope(id, None, |io| io.m(id).set(RESERVED10, false));
     }

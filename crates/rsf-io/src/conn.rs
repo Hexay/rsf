@@ -35,6 +35,7 @@ pub fn init(io: &mut Io, id: u64) {
 
 /// port: IOEntity.ApplyInfinitePower
 fn apply_infinite_power(io: &mut Io, id: u64) {
+    crate::trace::mark("IOEntity.ApplyInfinitePower");
     let q = io.n(id).queue_type();
     if !io.conv.infinite_power || (q != QueueType::ElectricLowPriority && q != QueueType::Industrial) {
         return;
@@ -165,6 +166,7 @@ pub fn clear_connections(io: &mut Io, id: u64) {
 
 /// port: IOEntity.Shutdown (from DoServerDestroy)
 pub fn shutdown(io: &mut Io, id: u64) {
+    crate::trace::mark("IOEntity.Shutdown");
     send_changed_to_root(io, id, true);
     clear_connections(io, id);
 }

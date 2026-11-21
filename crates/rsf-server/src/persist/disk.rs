@@ -21,6 +21,7 @@ use crate::guns::magazine::Magazine;
 use crate::item::save::save_container;
 use crate::loot::LootInventory;
 use crate::privilege::{DecayState, Privilege};
+use crate::deployable::ctx;
 use crate::truth::Prefabs;
 
 /// The disk-only fields of a loaded record (what `entity::saved::network_form` drops or
@@ -87,9 +88,6 @@ pub fn begin(world: &World, e: Entity, msg: &mut ProtoEntity) {
 }
 
 /// After the parts: the disk branches of the existing types' `Save`.
-/// port: ContainerIOEntity.Save — forDisk `storageBox` from the `LootInventory`.
-/// port: ItemBasedFlowRestrictor.Save
-#[crate::probe::hit]
 pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     owner_info(world, e, msg);
     spawnable(world, e, msg);
@@ -101,10 +99,12 @@ pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if let Some(p) = world.get::<Privilege>(e) {
         msg.building_privilege = Some(Box::new(privilege(p)));
     }
-    if let Some(LootInventory(c)) = world.get::<LootInventory>(e) {
-        msg.storage_box = Some(Box::new(StorageBox {
-            contents: Some(Box::new(save_container(c))),
-        }));
+    if ctx::is(world, e, "ItemBasedFlowRestrictor") {
+        restrictor_save(world, e, msg);
+    } else if ctx::is(world, e, "ContainerIOEntity") {
+        container_io_save(world, e, msg);
+    } else {
+        storage_box(world, e, msg);
     }
     crate::loot::refresh::save(world, e, info, msg);
     crate::loot::fridge_disk::save(world, e, info, msg);
@@ -257,4 +257,22 @@ fn corpse(world: &World, e: Entity, c: &PlayerCorpse, msg: &mut ProtoEntity) {
     if let Some(k) = msg.corpse.as_mut() {
         k.parent_id = NetworkableId(if alive { c.parent.0 } else { 0 });
     }
+}
+
+fn storage_box(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    if let Some(LootInventory(c)) = world.get::<LootInventory>(e) {
+        msg.storage_box = Some(Box::new(StorageBox { contents: Some(Box::new(save_container(c))) }));
+    }
+}
+
+/// port: ContainerIOEntity.Save — forDisk `storageBox` from the `LootInventory`.
+#[crate::probe::hit]
+fn container_io_save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    storage_box(world, e, msg);
+}
+
+/// port: ItemBasedFlowRestrictor.Save — forDisk `storageBox` from the `LootInventory`.
+#[crate::probe::hit]
+fn restrictor_save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    storage_box(world, e, msg);
 }

@@ -72,6 +72,7 @@ pub fn set_strobe_speed(io: &mut Io, id: u64, speed: i32) {
 
 /// port: StrobeLight.UpdateSpeedFlags — `None`: a local scope.
 fn update_speed_flags(io: &mut Io, id: u64, mode: Option<Send>) {
+    crate::trace::mark("StrobeLight.UpdateSpeedFlags");
     let c = st(io, id).map_or(1, |x| x.current_speed);
     io.flags_scope(id, mode, |io| {
         let n = io.m(id);

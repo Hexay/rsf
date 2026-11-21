@@ -181,7 +181,8 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
         return Ok(());
     }
     if port.unordered_calls(&v.f) {
-        let key = |c: &Call| serde_json::to_string(c).unwrap_or_default();
+        // `Call::rng` is not compared (format.rs)
+        let key = |c: &Call| serde_json::to_string(&Call { rng: None, ..c.clone() }).unwrap_or_default();
         let mut want: Vec<String> = v.calls.iter().map(key).collect();
         let mut got: Vec<String> = obs.calls.iter().map(key).collect();
         want.sort();

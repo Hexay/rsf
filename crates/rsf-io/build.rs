@@ -17,6 +17,9 @@ fn scan(dir: &Path, names: &mut BTreeSet<String>, computed: &mut usize) -> io::R
             continue;
         }
         for line in std::fs::read_to_string(&p)?.lines() {
+            if let Some((name, _)) = line.split_once("trace::mark(\"").and_then(|(_, r)| r.split_once('"')) {
+                names.insert(name.to_owned());
+            }
             let Some(i) = line.find("traced(") else { continue };
             let Some((_, rest)) = line[i + 7..].split_once(',') else { continue };
             match rest.trim_start().strip_prefix('"').and_then(|r| r.split_once('"')) {

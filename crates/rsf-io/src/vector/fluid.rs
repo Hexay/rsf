@@ -18,6 +18,18 @@ fn ids(v: &Map<String, Value>, k: &str) -> Vec<u64> {
     list(v, k).iter().filter_map(Value::as_u64).collect()
 }
 
+/// A destroyed entity vanilla's set still holds (recorded `null`): an id no node has.
+const KILLED: u64 = u64::MAX - 64;
+
+/// Like [`ids`], a `null` (a destroyed target) kept as a [`KILLED`] placeholder.
+fn ids_with_killed(v: &Map<String, Value>, k: &str) -> Vec<u64> {
+    list(v, k).iter().enumerate().filter_map(|(i, x)| if x.is_null() { Some(KILLED + i as u64) } else { x.as_u64() }).collect()
+}
+
+fn id_or_killed(c: u64) -> Value {
+    if c >= KILLED { Value::Null } else { Value::from(c) }
+}
+
 fn short(v: &Map<String, Value>, k: &str) -> Option<String> {
     v.get(k).and_then(Value::as_str).map(str::to_string)
 }
@@ -45,7 +57,7 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) {
             x.max_output_flow = i(v, "maxOutputFlow").unwrap_or(x.max_output_flow);
             x.current_drain_amount = i(v, "currentDrainAmount").unwrap_or(0);
             x.connected_list = ids(v, "connectedList");
-            x.push_targets = ids(v, "pushTargets");
+            x.push_targets = ids_with_killed(v, "pushTargets");
             x.consider_connected_to = v.get("considerConnectedTo").and_then(Value::as_u64);
             x.water_transfer_start_time = f(v, "waterTransferStartTime").unwrap_or(0.0);
             x.last_output_drain_update = f(v, "lastOutputDrainUpdate").unwrap_or(0.0);
@@ -112,7 +124,7 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
             put(m, TYPES, Value::Array(items.iter().map(|i| Value::from(if i.short == crate::crude::CRUDE { GENERIC } else { LIQUID })).collect()));
             put(m, "currentDrainAmount", x.current_drain_amount);
             put(m, "connectedList", Value::Array(x.connected_list.iter().map(|&c| Value::from(c)).collect()));
-            put(m, "pushTargets", Value::Array(x.push_targets.iter().map(|&c| Value::from(c)).collect()));
+            put(m, "pushTargets", Value::Array(x.push_targets.iter().map(|&c| id_or_killed(c)).collect()));
             put(m, "pushTargets.Count", x.push_targets.len() as i64);
             put(m, "waterTransferStartTime", f32_val(x.water_transfer_start_time));
             put(m, "lastOutputDrainUpdate", f32_val(x.last_output_drain_update));

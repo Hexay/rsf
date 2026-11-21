@@ -129,6 +129,13 @@ pub fn names() -> impl Iterator<Item = &'static str> {
     generated::LITERAL.iter().chain(COMPUTED).copied()
 }
 
+/// A port fn without a graph to trace on: its coverage bit only (call it as `crate::trace::mark("T.M")`;
+/// build.rs lists the literal).
+#[inline]
+pub fn mark(f: &'static str) {
+    crate::cover::hit(f);
+}
+
 /// Runs `body` as vanilla's `f` on `this` (`ent`), recording it when a trace or sink is on.
 pub fn traced<R: ToVal>(io: &mut Io, f: &str, ent: Option<u64>, args: impl FnOnce() -> Vec<(&'static str, Value)>, body: impl FnOnce(&mut Io) -> R) -> R {
     crate::cover::hit(f);

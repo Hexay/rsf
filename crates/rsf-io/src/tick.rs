@@ -101,6 +101,8 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
     match name {
         "MarkDirtyForceUpdateOutputs" => base::mark_dirty_force_update_outputs(io, id),
         "UnBusy" => switches::switch_unbusy(io, id),
+        // IndustrialConveyor's invoke has the same name (below)
+        switches::SMART_UNBUSY if io.n(id).ty == "SmartSwitch" => switches::switch_unbusy(io, id),
         "AdvanceTime" => switches::timer_advance(io, id),
         "AddCharge" => battery::add_charge(io, id),
         "TickUsage" => battery::tick_usage(io, id),

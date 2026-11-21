@@ -31,11 +31,13 @@ fn signal(io: &mut Io, id: u64, on: bool) {
 
 /// port: RFManager.GetListenerSet
 fn listener_set(w: &mut World, freq: i32) -> &mut BTreeSet<u64> {
+    crate::trace::mark("RFManager.GetListenerSet");
     w.rf_listeners.entry(clamp_frequency(freq)).or_default()
 }
 
 /// port: RFManager.GetBroadcasterSet
 fn broadcaster_set(w: &mut World, freq: i32) -> &mut BTreeSet<u64> {
+    crate::trace::mark("RFManager.GetBroadcasterSet");
     w.rf_broadcasters.entry(clamp_frequency(freq)).or_default()
 }
 
@@ -46,6 +48,7 @@ fn prune(set: &mut BTreeSet<u64>, nodes: &BTreeMap<u64, Node>) {
 
 /// port: RFManager.AddListener
 pub fn add_listener(io: &mut Io, freq: i32, id: u64) {
+    crate::trace::mark("RFManager.AddListener");
     let freq = clamp_frequency(freq);
     if listener_set(&mut io.world, freq).insert(id) {
         let on = io.world.rf_broadcasting.get(&freq).copied().unwrap_or(false);
@@ -55,6 +58,7 @@ pub fn add_listener(io: &mut Io, freq: i32, id: u64) {
 
 /// port: RFManager.RemoveListener
 pub fn remove_listener(io: &mut Io, freq: i32, id: u64) {
+    crate::trace::mark("RFManager.RemoveListener");
     if listener_set(&mut io.world, freq).remove(&id) {
         signal(io, id, false);
     }
@@ -83,6 +87,7 @@ pub fn add_broadcaster(io: &mut Io, freq: i32, id: u64) {
 
 /// port: RFManager.RemoveBroadcaster
 pub fn remove_broadcaster(io: &mut Io, freq: i32, id: u64) {
+    crate::trace::mark("RFManager.RemoveBroadcaster");
     let freq = clamp_frequency(freq);
     let set = broadcaster_set(&mut io.world, freq);
     prune(set, &io.nodes);
@@ -156,8 +161,14 @@ pub fn set_frequency(io: &mut Io, id: u64, freq: i32) {
 pub fn do_server_destroy(io: &mut Io, id: u64) {
     let f = frequency(io, id);
     match io.n(id).kind {
-        Kind::RfBroadcaster { .. } => remove_broadcaster(io, f, id),
-        Kind::RfReceiver { .. } => remove_listener(io, f, id),
+        Kind::RfBroadcaster { .. } => {
+            crate::trace::mark("RFBroadcaster.DoServerDestroy");
+            remove_broadcaster(io, f, id)
+        }
+        Kind::RfReceiver { .. } => {
+            crate::trace::mark("RFReceiver.DoServerDestroy");
+            remove_listener(io, f, id)
+        }
         _ => {}
     }
 }

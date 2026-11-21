@@ -69,6 +69,7 @@ pub fn io_entity_load(io: &mut Io, env: &mut dyn Env, id: u64, msg: Option<&IoMs
 
 /// port: TimerSwitch.Load
 pub fn timer_load(io: &mut Io, id: u64, msg: Option<&IoMsg>) {
+    crate::trace::mark("TimerSwitch.Load");
     if let (Some(m), Kind::Timer(t)) = (msg, &mut io.m(id).kind) {
         (t.time_passed, t.timer_length) = (m.generic_float1, m.generic_float2);
     }
@@ -76,6 +77,7 @@ pub fn timer_load(io: &mut Io, id: u64, msg: Option<&IoMsg>) {
 
 /// port: PressButton.Load
 pub fn press_load(io: &mut Io, id: u64, msg: Option<&IoMsg>) {
+    crate::trace::mark("PressButton.Load");
     if let (Some(m), Kind::PressButton(p)) = (msg, &mut io.m(id).kind) {
         p.press_duration = m.generic_float1;
     }
@@ -83,6 +85,7 @@ pub fn press_load(io: &mut Io, id: u64, msg: Option<&IoMsg>) {
 
 /// port: RFBroadcaster.Load
 pub fn rf_broadcaster_load(io: &mut Io, id: u64, msg: Option<&IoMsg>) {
+    crate::trace::mark("RFBroadcaster.Load");
     if let (Some(m), Kind::RfBroadcaster { frequency }) = (msg, &mut io.m(id).kind) {
         *frequency = m.generic_int1;
     }
@@ -90,6 +93,7 @@ pub fn rf_broadcaster_load(io: &mut Io, id: u64, msg: Option<&IoMsg>) {
 
 /// port: DoorManipulator.Load — the ref's uid only (SetupInitialDoorConnection resolves it).
 pub fn door_manipulator_load(io: &mut Io, id: u64, msg: Option<&IoMsg>) {
+    crate::trace::mark("DoorManipulator.Load");
     if let (Some(m), Kind::DoorManipulator(d)) = (msg, &mut io.m(id).kind) {
         (d.entity_ref, d.power_action) = (m.generic_ent_ref1, m.generic_int1);
     }
@@ -97,6 +101,7 @@ pub fn door_manipulator_load(io: &mut Io, id: u64, msg: Option<&IoMsg>) {
 
 /// port: CardReader.Load — `(accessLevel, accessDuration)`, kept by the host.
 pub fn card_reader_load(msg: Option<&IoMsg>) -> Option<(i32, f32)> {
+    crate::trace::mark("CardReader.Load");
     msg.map(|m| (m.generic_int1, m.generic_float1))
 }
 

@@ -77,7 +77,9 @@ impl Port for IoPort {
         // the gearbox's inventory is the host's (used-up gears linger at amount 0 until DoRemoves)
         // so are the fuel generator's and the SAM's (pendingFuel's drop checks the burn)
         let host_inventory = matches!(ty, "ItemRestrictedWheelSwitch" | "FuelGenerator" | "SamSite");
-        IGNORED.contains(&field) || (host_inventory && field.starts_with("inventory.")) || ty == "ElectricOven"
+        // DoSplash's cache refresh moves its trigger: the host's (`Env::splash_candidates`, server io/splash.rs)
+        let host_trigger = ty == "Sprinkler" && field.starts_with("DynamicObjectsTrigger.transform.");
+        IGNORED.contains(&field) || (host_inventory && field.starts_with("inventory.")) || ty == "ElectricOven" || host_trigger
     }
 
     fn unordered_calls(&self, f: &str) -> bool {
