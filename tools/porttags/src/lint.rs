@@ -2,7 +2,7 @@
 //! `#[port]`, which sets the same bit), else its coverage never records and the selective gate
 //! can't see changes to it. `--fix` adds the attribute above the signature. Then new port fns
 //! vanilla calls need vectors (`vectors::check_new`), port lines name one method (`tagline.rs`),
-//! and rsf-server's lib holds no `cfg(test)`.
+//! rsf-server's lib holds no `cfg(test)`, and no new tag line fails to resolve (`ledger.rs`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -75,7 +75,9 @@ pub fn lint(fix: bool, base: &str) -> Result<u8, String> {
     if unvectored > 0 {
         println!("porttags lint: {unvectored} new port fns vanilla calls lack vectors");
     }
-    Ok(u8::from(missing > 0 || unvectored > 0 || multi > 0 || cfg_test > 0))
+    // the ledger scan aborts on a multi-method line, which `multi` already reports
+    let unresolved = if multi > 0 { 0 } else { crate::ledger::check(base)?.unwrap_or(0) };
+    Ok(u8::from(missing > 0 || unvectored > 0 || multi > 0 || cfg_test > 0 || unresolved > 0))
 }
 
 /// `cfg(test)` / `cfg_attr(test, …)` attributes in rsf-server's lib: each one brings back a whole-lib

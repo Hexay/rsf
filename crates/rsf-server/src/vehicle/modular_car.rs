@@ -88,7 +88,7 @@ pub fn decay_draw(world: &mut World) {
     crate::rand::unpinned_range(world, "ModularCar.ServerInit", 30.0, 60.0);
 }
 
-/// port: SpawnPreassignedModules' per-socket `ItemManager.Create` (condition × the start health
+/// port: ModularCar.SpawnPreassignedModules — its per-socket `ItemManager.Create` (condition × the start health
 /// roll) and `TryAddModule`, whose module entity is `module` — a template child of `car`, or the
 /// rolled preset's at `socket` (`modular_preset`). Returns the item's condition for `set_up_module`.
 #[crate::probe::hit]

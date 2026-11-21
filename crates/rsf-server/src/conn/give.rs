@@ -33,7 +33,7 @@ pub fn run(world: &mut World, caller: Entity, sub: &str, args: &str) -> Option<O
     })
 }
 
-/// port: ItemManager.CreateByItemID(itemid, amount, skin) — `None` for an unknown id or an
+/// port: ItemManager.CreateByItemID(int,int,ulong,ulong) (itemid, amount, skin) — `None` for an unknown id or an
 /// amount below 1 (ItemManager.Create) — then the commands' `OnVirginSpawn()` (no creator).
 #[crate::probe::hit]
 fn create_item(world: &mut World, itemid: i32, amount: i32, skin: u64) -> Option<Item> {
@@ -67,7 +67,7 @@ fn spawned_by(world: &mut World, item: &mut Item, player: Entity) {
     crate::item_create::set_ownership_by(world, item, player, OWNERSHIP_SPAWNED);
 }
 
-/// port: PlayerInventory.GiveItem — `Err` after `item.Remove()` when nothing takes it.
+/// port: PlayerInventory.GiveItem(Item,ItemContainer,GiveItemOptions) — `Err` after `item.Remove()` when nothing takes it.
 #[crate::probe::hit]
 fn give_item(world: &mut World, player: Entity, item: Item) -> Result<(), ()> {
     place(world, player, item, |c, defs, item| c.give(defs, item, None)).map_err(|item| remove_item(world, &item))

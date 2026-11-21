@@ -67,7 +67,7 @@ fn water_level(w: &Env, at: Vec3) -> f32 {
 }
 
 #[crate::probe::hit]
-/// port: TerrainAnchorEx.ApplyTerrainAnchors, `TerrainAnchorMode.MinimizeMovement`.
+/// port: TerrainAnchorEx.ApplyTerrainAnchors(Transform,TerrainAnchor[],Vector3,Quaternion,Vector3,TerrainAnchorMode,SpawnFilter) — `TerrainAnchorMode.MinimizeMovement`.
 fn terrain_anchors(anchors: &[TerrainAnchor], w: &Env, filter: &SpawnFilter, pos: &mut Vec3, rot: Quat, scale: Vec3) -> bool {
     if anchors.is_empty() {
         return true;

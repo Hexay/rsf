@@ -10,7 +10,7 @@ use crate::physics::Physics;
 /// `BroadcastEntityMessage`'s default `layerMask`.
 pub const MESSAGE_MASK: i32 = 1_218_652_417;
 
-/// port: Vis.Entities with its default `QueryTriggerInteraction.Collide` — trigger colliders
+/// port: Vis.Entities(Vector3,float,List<T>,int,QueryTriggerInteraction) with its default `QueryTriggerInteraction.Collide` — trigger colliders
 /// count; owners once each, by net id (the overlap order is not Unity's).
 #[crate::probe::hit]
 pub fn vis_entities_collide(world: &World, pos: Vec3, radius: f32, mask: i32) -> Vec<Entity> {

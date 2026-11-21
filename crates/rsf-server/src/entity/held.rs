@@ -162,7 +162,7 @@ pub fn clear_owner_player(world: &mut World, held: NetId) {
     unparent(world, e);
 }
 
-/// port: BaseEntity.SetParent(null) for a held entity — a limited one is destroyed on its old
+/// port: BaseEntity.SetParent(BaseEntity,bool,bool) (null) for a held entity — a limited one is destroyed on its old
 /// owner's client (`DestroyOnClient`), and limitNetworking moves it to Limbo
 /// (BaseEntity.UpdateNetworkGroup), destroying it on the old group's subscribers.
 #[crate::probe::hit]

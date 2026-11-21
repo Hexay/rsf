@@ -259,7 +259,8 @@ fn decor_scale(
     Some(scale_only(&decor, pos, Quat::euler(rot), root, seed, w))
 }
 
-/// port: SpawnHandler.EnforceLimits — the excess of each limited population killed, first ones first.
+/// port: SpawnHandler.EnforceLimits(bool) — the excess of each limited population killed, first ones first.
+/// port: SpawnHandler.EnforceLimits(SpawnPopulationBase,SpawnDistribution)
 #[crate::probe::hit]
 fn enforce_limits(world: &mut World, saved: &[(Entity, Spawnable)]) {
     for (id, n) in plugin::excess(world, false, 0) {

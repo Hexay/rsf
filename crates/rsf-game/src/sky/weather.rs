@@ -45,7 +45,8 @@ fn convar(vars: &HashMap<String, String>, key: &str) -> Option<f32> {
     vars.get(key).and_then(|v| v.trim().parse().ok())
 }
 
-/// port: Climate.GetWeatherPreset (chance roll, then a random preset of that type)
+/// port: Climate.GetWeatherPreset(uint) (chance roll, then a random preset of that type)
+/// port: Climate.GetWeatherPreset(uint,WeatherPresetType)
 fn pick<'p>(
     presets: &'p [WeatherPreset],
     mut seed: u32,
@@ -138,8 +139,8 @@ pub fn schedule<'p>(
 
 /// port: Climate.Update. `ticks` = the sky clock,
 /// `seed` = World.Seed, `fog_floor` = `climate::fog_floor`.
-/// port: WeatherPreset.Override
-/// port: WeatherPreset.Max (ClampsMin)
+/// port: WeatherPreset.Override(WeatherPreset)
+/// port: WeatherPreset.Max(WeatherPreset) (ClampsMin)
 /// port: WeatherPreset.Apply
 pub fn current(
     sky: &TodSky,

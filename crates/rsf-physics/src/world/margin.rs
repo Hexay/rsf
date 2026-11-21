@@ -58,7 +58,7 @@ pub(crate) fn unity_plane() -> TriMesh {
     TriMesh::new(vertices, &indices).unwrap_or_else(|| unreachable!("the plane table is valid"))
 }
 
-/// port: TerrainMargin.Create — the eight planes ringing the terrain, at the height of heightmap
+/// port: TerrainMargin.Create() — the eight planes ringing the terrain, at the height of heightmap
 /// texel (0, 0), each a terrain-sized `MeshCollider` on layer 16.
 pub(crate) fn terrain_margins(terrain: &Terrain) -> Vec<Collider> {
     let mesh = Arc::new(unity_plane());

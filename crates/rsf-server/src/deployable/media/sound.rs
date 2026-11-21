@@ -46,7 +46,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BoomBox.ServerTogglePlay(RPCMessage, bypassPower) — a deployed box needs power (none
+/// port: BoomBox.ServerTogglePlay(RPCMessage,bool) — `bypassPower`: a deployed box needs power (none
 /// without a circuit, so it never reads the argument); held boxes and car radios play.
 #[crate::probe::hit]
 pub fn toggle_play(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {

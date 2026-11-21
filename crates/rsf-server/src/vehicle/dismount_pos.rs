@@ -184,9 +184,8 @@ pub fn first_point(world: &World, seat: Entity) -> Option<PVec3> {
     points(world, points_owner(world, seat)).first().copied()
 }
 
-/// port: MotorRowboat's `stationaryDismounts` in world space — only while the boat moves at most
+/// MotorRowboat's `stationaryDismounts` in world space — only while the boat moves at most
 /// 4 m/s (its pinned track's velocity; a boat without one is at rest).
-#[crate::probe::hit]
 fn stationary_points(world: &World, m: Entity) -> Vec<PVec3> {
     if !is(world, m, "MotorRowboat") {
         return vec![];

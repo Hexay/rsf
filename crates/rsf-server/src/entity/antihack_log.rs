@@ -25,7 +25,7 @@ pub fn enforcing(world: &mut World, e: Entity, kick: &Enforcement) {
     }
 }
 
-/// port: AntiHack.LogToConsole
+/// port: AntiHack.LogToConsole(BasePlayer,AntiHackType,string)
 #[crate::probe::hit]
 fn log_to_console(world: &mut World, e: Entity, kind: AntiHackType, message: &str) {
     let name = to_string(world, e);

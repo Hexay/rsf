@@ -117,7 +117,8 @@ pub fn seed_from_long(val: i64) -> u32 {
     wanghash(wanghash(wanghash(((val % m + m) % m) as u32)))
 }
 
-/// port: Climate.GetWeatherPreset — `grace` = `weather.rain_grace_active`.
+/// port: Climate.GetWeatherPreset(uint) — `grace` = `weather.rain_grace_active`.
+/// port: Climate.GetWeatherPreset(uint,WeatherPresetType)
 pub fn pick(p: &Presets, mut seed: u32, chances: &[f32; 6], grace: bool) -> Option<usize> {
     let kind = if grace {
         CLEAR
@@ -149,8 +150,8 @@ pub fn smooth_step(from: f32, to: f32, t: f32) -> f32 {
 use rsf_unity::mathf::inverse_lerp_exact as inverse_lerp;
 
 /// port: Climate.Update
-/// port: WeatherPreset.Fade
-/// port: WeatherPreset.Override
+/// port: WeatherPreset.Fade(WeatherPreset,WeatherPreset,float)
+/// port: WeatherPreset.Override(WeatherPreset)
 pub fn update(p: &Presets, ticks: i64, world_seed: u32, chances: &[f32; 6], grace: bool, overrides: Fields) -> Weather {
     let slot = ticks / TICKS_PER_WEATHER + i64::from(world_seed);
     let blend = inverse_lerp(0.0, TICKS_FADE as f32, (ticks % TICKS_PER_WEATHER) as f32);

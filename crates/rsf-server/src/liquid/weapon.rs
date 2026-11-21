@@ -141,7 +141,7 @@ pub fn stop_firing(world: &mut World, e: Entity) {
     send_network_update_immediate(world, e);
 }
 
-/// port: LiquidWeapon.PumpWater
+/// port: LiquidWeapon.PumpWater()
 #[crate::probe::hit]
 fn pump_water(world: &mut World, e: Entity, f: &LiquidWeaponFields) {
     let Some(owner) = owner_player(world, e) else { return };

@@ -53,7 +53,7 @@ pub fn trace(grid: &Grid, from: Cell, to: Cell, limits: TraceLimits) -> bool {
     false
 }
 
-/// port: ServerOcclusionJobs.Algorithm.AddToGridArea
+/// port: ServerOcclusionJobs.Algorithm.AddToGridArea(int3,ref GridDefinition,int3,ref int,bool,int)
 #[crate::probe::hit]
 fn passable(grid: &Grid, cell: Cell, dir: [i32; 3], checked: &mut i32, l: TraceLimits) -> bool {
     if !grid.is_blocked(cell) {

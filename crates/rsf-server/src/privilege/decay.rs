@@ -286,7 +286,7 @@ fn heal(
     world.entity_mut(e).insert(crate::entity::NetworkDirty);
 }
 
-/// port: BaseCombatEntity.Hurt(float, DamageType.Decay, attacker, useProtection) through the
+/// port: BaseCombatEntity.Hurt(float,DamageType,BaseEntity,bool) — `DamageType.Decay`, through the
 /// shared hurt path; a death runs `OnDied` (a storage's items, the debris, `Kill(Gib)`).
 #[crate::probe::hit]
 pub fn hurt_decay(world: &mut World, e: Entity, amount: f32, attacker: Option<Entity>, use_protection: bool) {

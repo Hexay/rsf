@@ -187,7 +187,7 @@ fn check_one(
     check_flags(cx, v, vol, mask, ignored)
 }
 
-/// port: DeployVolumeEntityBoundsReverse.Check — other placed entities' own volumes against
+/// port: DeployVolumeEntityBoundsReverse.Check(Vector3,Quaternion,OBB,int) — other placed entities' own volumes against
 /// this construction's bounds (`Check(position, rotation, OBB test, 1 << layer)`).
 #[crate::probe::hit]
 fn reverse(cx: &Cx, c: &Construction, v: &DeployVolume, pos: Vec3, q: Quat, mask: i32) -> bool {

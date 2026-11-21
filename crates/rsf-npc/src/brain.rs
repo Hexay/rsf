@@ -156,7 +156,7 @@ impl<B: Bodies> Brain<B> {
         }
     }
 
-    /// port: BaseAIBrain.SwitchToState
+    /// port: BaseAIBrain.SwitchToState(AIState,int)
     /// The AIState overload: the switch, then `OnStateChanged` when it happened.
     pub fn switch_to_state(&mut self, s: AiState, container: i32, h: &mut dyn Npc) -> bool {
         let ok = self.switch_state(s, container, h);

@@ -208,7 +208,7 @@ pub struct BuildingDefs {
 }
 
 impl BuildingDefs {
-    /// port: PrefabAttribute.server.Find<Construction>(prefabID)
+    /// port: PrefabAttribute.Library.Find(uint) — `PrefabAttribute.server.Find<Construction>(prefabID)`
     #[crate::probe::hit]
     pub fn get(&self, prefab: u32) -> Option<Arc<Construction>> {
         self.constructions.get(&prefab).cloned()
@@ -218,7 +218,7 @@ impl BuildingDefs {
         self.grades.iter().find(|g| g.name == name)
     }
 
-    /// port: ConstructionGrade.CostToBuild(fromGrade) — `UpdateCosts`: each base cost
+    /// port: ConstructionGrade.CostToBuild(BuildingGrade.Enum) — `fromGrade`; `UpdateCosts`: each base cost
     /// `Mathf.Ceil(amount × construction.costMultiplier × (0.2 from its own grade, else 1) ×
     /// Decay.GetCostMultiplier(grade))`; `None` → the dump's `costToBuild`.
     #[crate::probe::hit]

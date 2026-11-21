@@ -194,7 +194,8 @@ impl<H: Host> Fsm<H> {
         }
     }
 
-    /// port: Rust.Ai.Gen2.Trans_Triggerable.Trigger
+    /// port: Rust.Ai.Gen2.Trans_Triggerable.Trigger()
+    /// port: Rust.Ai.Gen2.Trans_Triggerable.Trigger(FSMPayload)
     /// port: Rust.Ai.Gen2.Trans_TriggeredWithin.Trigger
     /// port: Rust.Ai.Gen2.Trans_Triggerable_HitInfo.Trigger
     /// `Trigger([payload])`; the HitInfo overload passes `Some(payload)` even for a null hit

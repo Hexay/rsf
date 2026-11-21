@@ -25,7 +25,7 @@ const RANGE: f32 = 300.0;
 /// `TargetTick`'s fallback-weapon refire.
 pub const REFIRE: f32 = 0.115;
 
-/// port: AutoTurret.AngleToTarget — always 2D.
+/// port: AutoTurret.AngleToTarget(BaseCombatEntity,bool) — always 2D.
 #[crate::probe::hit]
 pub fn angle_to_target(world: &World, e: Entity, rig: &Rig, aim: Vec3, t: Entity) -> f32 {
     let (at, fwd) = geom::center_muzzle(world, e, rig, aim);

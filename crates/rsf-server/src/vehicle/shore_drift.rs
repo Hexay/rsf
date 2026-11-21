@@ -78,7 +78,7 @@ pub(crate) fn water_factor(world: &World, e: Entity) -> f32 {
     if min > ocean || max < terrain - 1.0 { 0.0 } else { crate::math::mathf::inverse_lerp(min, max, ocean) }
 }
 
-/// port: BaseNetworkable.HasConnections(position) — a subscriber on the small-range group there.
+/// port: BaseNetworkable.HasConnections(Vector3) — a subscriber on the small-range group there.
 #[crate::probe::hit]
 fn has_connections(world: &World, p: PVec3) -> bool {
     let terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(p.x, p.z));

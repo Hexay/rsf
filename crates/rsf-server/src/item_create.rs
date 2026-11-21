@@ -51,7 +51,7 @@ pub fn set_ownership_by(world: &mut World, item: &mut Item, player: Entity, phra
     crate::plugins::route::item_ownership(world, uid, itemid, player, phrase, || item.set_ownership(&name, phrase));
 }
 
-/// port: Item.OnVirginSpawn(creatingPlayer) — `ItemModContainer.OnVirginItem`: each default
+/// port: Item.OnVirginSpawn(BasePlayer) — `ItemModContainer.OnVirginItem`: each default
 /// content created and moved in; an armour-slot item made by a player first rolls its slot count
 /// (`Crafting_Quality` modifiers are not modelled: improve chance 0).
 #[crate::probe::hit]

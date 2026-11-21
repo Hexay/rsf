@@ -165,7 +165,7 @@ crate::probe::inventory::submit! {
     }
 }
 
-/// port: BaseEntity.EnableSaving(false) — `e` leaves the save list for good.
+/// port: BaseEntity.EnableSaving(bool) (false) — `e` leaves the save list for good.
 #[crate::probe::hit]
 pub fn disable_saving(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(Unsaved);

@@ -65,7 +65,7 @@ fn on(world: &World, e: Entity) -> bool {
     crate::base::flags::has(world, e, crate::base::flags::ON)
 }
 
-/// port: GrowableEntity.CalculateArtificialLightExposure — 1 when a ceiling light that is on has
+/// port: GrowableEntity.CalculateArtificialLightExposure(Transform) — 1 when a ceiling light that is on has
 /// its world bounds (`SqrDistance`: `ClosestPoint`) within `server.ceilinglightgrowablerange`; no
 /// line of sight.
 #[crate::probe::hit]
@@ -81,7 +81,7 @@ pub fn light(world: &World, at: Vec3) -> f32 {
     if lit { 1.0 } else { 0.0 }
 }
 
-/// port: GrowableEntity.CalculateArtificialTemperature — the most heat of any source in
+/// port: GrowableEntity.CalculateArtificialTemperature(Transform) — the most heat of any source in
 /// `server.artificialtemperaturegrowablerange` (`GrowableHeatSource.ApplyHeat`: on, by falloff).
 #[crate::probe::hit]
 pub fn temperature(world: &World, at: Vec3) -> f32 {

@@ -18,7 +18,7 @@ pub const RPC_CLOSE_DOOR: u32 = 3_999_508_679;
 pub const RPC_KNOCK_DOOR: u32 = 1_487_779_344;
 pub const RPC_TOGGLE_HATCH: u32 = 3_000_490_601;
 
-/// port: BasePlayer.CanInteract(usableWhileCrawling) — alive, awake, not spectating; wounded
+/// port: BasePlayer.CanInteract(bool) — `usableWhileCrawling`: alive, awake, not spectating; wounded
 /// only when crawling is allowed (and not incapacitated).
 #[crate::probe::hit]
 pub fn can_interact(world: &World, player: Entity, while_crawling: bool) -> bool {

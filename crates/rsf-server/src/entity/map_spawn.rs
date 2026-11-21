@@ -94,9 +94,8 @@ fn read(world: &World) -> Option<Dump> {
     Some(dump)
 }
 
-/// port: ServerMgr's `SaveRestore.SpawnMapEntities(FindMapEntities())` on a world no save
+/// ServerMgr's `SaveRestore.SpawnMapEntities(FindMapEntities())` on a world no save
 /// loaded — each `SpawnAsMapEntity` (Spawn → ServerInit), then each `PostMapEntitySpawn`.
-#[crate::probe::hit]
 pub fn spawn_fresh(world: &mut World) {
     let Some(mut dump) = read(world) else { return };
     dump.entities.sort_by(|a, b| a.key.cmp(&b.key));

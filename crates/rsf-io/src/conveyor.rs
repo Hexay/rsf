@@ -147,7 +147,7 @@ pub fn take_refresh(io: &mut Io, id: u64) -> bool {
     state(io, id).is_some_and(|c| std::mem::take(&mut c.refresh))
 }
 
-/// port: IOEntity.NotifyIndustrialNetworkChanged — `OnIndustrialNetworkChanged` (only the
+/// port: IOEntity.NotifyIndustrialNetworkChanged() — `OnIndustrialNetworkChanged` (only the
 /// conveyor's: `refresh`) on `id` and everything its industrial slots reach, both ways, depth 128.
 pub fn notify_industrial_network_changed(io: &mut Io, id: u64) {
     on_network_changed(io, id);

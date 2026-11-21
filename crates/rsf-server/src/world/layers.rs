@@ -70,7 +70,7 @@ impl TopologyMap {
         self.topology_at(index(self.res, norm_x), index(self.res, norm_z))
     }
 
-    /// port: TerrainTopologyMapJobUtil.GetTopologyRadius — every texel within `radius`, where
+    /// port: TerrainTopologyMapJobUtil.GetTopologyRadius(ReadOnly,int,float,float,float,float) — every texel within `radius`, where
     /// the distance is in texels but compared against metres squared (vanilla's).
     #[crate::probe::hit]
     pub fn topology_radius(&self, norm_x: f32, norm_z: f32, one_over_size: f32, radius: f32) -> i32 {

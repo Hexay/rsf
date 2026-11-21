@@ -193,7 +193,7 @@ pub fn refresh_due_with(world: &mut World, e: Entity, forced: bool, enabled: boo
     true
 }
 
-/// port: BasePlayer.RefreshColliderSize(forced) — the shape for the player's state now, if its
+/// port: BasePlayer.RefreshColliderSize(bool,bool?) (forced) — the shape for the player's state now, if its
 /// collider is enabled.
 #[crate::probe::hit]
 pub fn refresh_player_collider(world: &mut World, e: Entity) {

@@ -7,7 +7,7 @@ use super::slots::{can_stack, get_ideal_slot, item_filter, max_stack};
 use super::{Kind, Oven, OvenEnv, OvenItem, Update, automatically_start_cooking, flags, item_flags, set_flags, traced};
 use super::{state, visual};
 
-/// port: Item.MoveToContainer(oven, target) of an item outside it (`player`: the source player) —
+/// port: Item.MoveToContainer(ItemContainer,int,bool,bool,BasePlayer,bool) (oven, target) of an item outside it (`player`: the source player) —
 /// `target` -1 picks the highest-position stack with room, then `GetIdealSlot`, then the first free
 /// slot `CanMoveTo` (ItemFilter) accepts; an occupied target stacks (an auto-placed remainder moves
 /// on) and never swaps a loose item. `Err` gives back what did not move.

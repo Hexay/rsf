@@ -19,7 +19,7 @@ pub struct Monuments(pub Vec<Obb>);
 
 impl Monuments {
     #[crate::probe::hit]
-    /// port: MonumentInfo.Distance — whether some monument's is under `dist`.
+    /// port: MonumentInfo.Distance(Vector3) — whether some monument's is under `dist`.
     pub fn any_within(&self, pos: Vec3, dist: f32) -> bool {
         self.0.iter().any(|o| o.distance(v3(pos.x, pos.y, pos.z)) < dist)
     }

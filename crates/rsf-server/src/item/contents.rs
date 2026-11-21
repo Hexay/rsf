@@ -74,7 +74,7 @@ pub fn armor_slot_count(roll: f32, improve_chance: f32, min: i32, max: i32) -> i
     n
 }
 
-/// port: Item.MoveToContainer(contents) for a fresh default-contents item: onto a stack of the
+/// port: Item.MoveToContainer(ItemContainer,int,bool,bool,BasePlayer,bool) — into `contents`, for a fresh default-contents item: onto a stack of the
 /// same item with room, else the first free slot; `Err` when it fits nowhere (vanilla leaves it
 /// unparented).
 #[crate::probe::hit]

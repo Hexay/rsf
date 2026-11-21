@@ -23,7 +23,7 @@ fn read_color(r: &mut NetReader, rpc: &Rpc) -> Result<[f32; 4], RpcError> {
     Ok([r.f32().or_kick(rpc)?, r.f32().or_kick(rpc)?, r.f32().or_kick(rpc)?, r.f32().or_kick(rpc)?])
 }
 
-/// port: Signage.LockSign — also PhotoFrame.LockSign and PartyBalloon.LockBalloon: `Locked`
+/// port: Signage.LockSign(RPCMessage) — also PhotoFrame.LockSign and PartyBalloon.LockBalloon: `Locked`
 /// (local), an update, `OwnerID` = the locker.
 #[crate::probe::hit]
 pub fn lock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {

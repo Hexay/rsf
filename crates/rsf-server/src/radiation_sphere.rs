@@ -43,7 +43,7 @@ pub fn restart_radiation(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BaseEntity.BroadcastEntityMessage("HackingStarted", 20, 257) → RadiationSphere's
+/// port: BaseEntity.BroadcastEntityMessage(string,float,int) — `("HackingStarted", 20, 257)` →RadiationSphere's
 /// OnEntityMessage → RestartRadiation.
 #[crate::probe::hit]
 pub fn hacking_started(world: &mut World, from: Entity) {

@@ -174,7 +174,7 @@ impl VisibilityGrid {
         self.coord_to_id(l.position_to_grid(pos.x), l.position_to_grid(pos.z), li)
     }
 
-    /// port: NetworkVisibilityGrid.AddGroups(layer, area) over the xz square `[min, max]` of a
+    /// port: NetworkVisibilityGrid.AddGroups(int,Bounds,ListHashSet,bool) (layer, area) over the xz square `[min, max]` of a
     /// dungeon layer: each cell's id and its bounds' centre (xz) and floor (y), z-major.
     #[crate::probe::hit]
     pub fn dungeon_cells(&self, layer: usize, min: f32, max: f32) -> Vec<(u32, Vec3)> {

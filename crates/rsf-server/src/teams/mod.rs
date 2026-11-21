@@ -105,7 +105,7 @@ pub fn is_dead(world: &World, e: Entity) -> bool {
     world.get::<Player>(e).is_none_or(|p| p.lifestate == life::DEAD)
 }
 
-/// port: RelationshipManager.CreateTeam — the next `lastTeamIndex`.
+/// port: RelationshipManager.CreateTeam() — the next `lastTeamIndex`.
 #[crate::probe::hit]
 pub fn create_team(world: &mut World) -> u64 {
     let start = world.resource::<SimTime>().seconds();

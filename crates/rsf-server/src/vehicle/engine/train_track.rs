@@ -55,7 +55,7 @@ fn transform_vector(s: &Spline, v: Vec3) -> Vec3 {
     s.chain.iter().rev().fold(v, |v, n| rotate_native(n.rotation, v.mul_elem(n.scale)))
 }
 
-/// port: WorldSpline.GetPointAndTangentCubicHermiteWorld
+/// port: WorldSpline.GetPointAndTangentCubicHermiteWorld(float,Vector3)
 #[crate::probe::hit]
 pub fn point_and_tangent_world(t: &TrainTracks, s: usize, distance: f32) -> (Vec3, Vec3) {
     let sp = &t.splines[s];
@@ -138,7 +138,7 @@ pub fn is_forward(t: &TrainTracks, s: usize, asker_forward: Vec3, at: f32) -> bo
     u::dot_v(asker_forward, w) >= 0.0
 }
 
-/// port: TrainTrackSpline.MoveAlongSpline(prevSplineDist, askerForward, distMoved) with the
+/// port: TrainTrackSpline.MoveAlongSpline(float,Vector3,float,TrackRequest,SplineAction) with the
 /// default track selection and no preferred alternatives (a spawn's walk).
 #[crate::probe::hit]
 pub fn move_along(t: &TrainTracks, s: usize, prev_dist: f32, asker_forward: Vec3, moved: f32) -> Moved {

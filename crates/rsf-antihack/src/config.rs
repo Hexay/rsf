@@ -1,7 +1,7 @@
 //! The convars the movement checks read, with vanilla's defaults (ConVar/AntiHack.cs,
 //! ConVar/Player.cs). `apply` takes live `name → value` text, e.g. an oracle trace's header.
 
-/// port: ConVar.AntiHack (the movement subset) and ConVar.Player.tickrate_cl.
+/// Vanilla's ConVar.AntiHack (the movement subset) and ConVar.Player.tickrate_cl.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Config {
     pub userlevel: i32,

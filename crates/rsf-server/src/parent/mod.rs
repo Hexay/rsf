@@ -58,7 +58,7 @@ pub fn network_position(p: &Player, tf: &Transform) -> (crate::math::Vec3, Optio
     }
 }
 
-/// port: BaseEntity.SetParent(entity, worldPositionStays: true, sendImmediate: true) for a player,
+/// port: BaseEntity.SetParent(BaseEntity,bool,bool) (entity, worldPositionStays: true, sendImmediate: true) for a player,
 /// with BasePlayer.OnParentChanging (`TransformState`: the tick path into the new parent's space).
 /// The bone is 0 (`TriggerParent.Parent`); children's own updates are not resent.
 #[crate::probe::hit]

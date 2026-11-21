@@ -189,7 +189,7 @@ impl ScientistEnv for Host {
         let (a, nav) = self.agent()?;
         a.sample(nav, p, max_distance)
     }
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.IsInWater
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.IsInWater(Vector3)
     /// `WaterLevel.GetWaterDepth(waves: false, volumes: false) >= 0.3`; parented never.
     #[crate::probe::hit]
     fn in_water(&mut self, p: V3) -> bool {

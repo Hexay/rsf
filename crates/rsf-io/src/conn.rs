@@ -47,7 +47,7 @@ fn apply_infinite_power(io: &mut Io, id: u64) {
     }
 }
 
-/// port: IOEntity.ConnectTo — our output `out` to `to`'s input `inp`.
+/// port: IOEntity.ConnectTo(IOEntity,int,int) — our output `out` to `to`'s input `inp`.
 pub fn connect_to(io: &mut Io, id: u64, to: u64, out: i32, inp: i32) {
     traced(io, "IOEntity.ConnectTo", Some(id), || vec![("outputIndex", int(out)), ("inputIndex", int(inp)), ("entity", serde_json::Value::from(to))], |io| {
         let s = &mut io.m(to).inputs[inp as usize];

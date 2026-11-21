@@ -91,7 +91,7 @@ pub fn use_item(world: &mut World, player: Entity, uid: u64, n: i32) {
     }
 }
 
-/// port: PlayerInventory.GiveItem(ItemManager.CreateByItemID(itemid, amount)) — no toast; a
+/// port: PlayerInventory.GiveItem(Item,ItemContainer,GiveItemOptions) (ItemManager.CreateByItemID(itemid, amount)) — no toast; a
 /// refused item is lost, as vanilla's.
 #[crate::probe::hit]
 pub fn give_to_inventory(world: &mut World, player: Entity, itemid: i32, amount: i32) {
@@ -102,7 +102,7 @@ pub fn give_to_inventory(world: &mut World, player: Entity, itemid: i32, amount:
     }
 }
 
-/// port: BasePlayer.GiveItem(ItemManager.CreateByItemID(itemid, amount)) — with `note.inv`.
+/// port: BasePlayer.GiveItem(Item,GiveItemReason,GiveItemOptions) (ItemManager.CreateByItemID(itemid, amount)) — with `note.inv`.
 #[crate::probe::hit]
 pub fn give_to_player(world: &mut World, player: Entity, itemid: i32, amount: i32) {
     if let Some(item) = create(world, itemid, amount) {

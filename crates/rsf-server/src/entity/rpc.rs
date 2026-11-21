@@ -29,7 +29,7 @@ pub fn client_rpc(outbox: &mut Outbox, conn: ConnId, entity: NetId, name_id: u32
     outbox.send_payload(conn, &msg, SendInfo::RELIABLE);
 }
 
-/// port: BaseEntity.ClientRPC(RpcTarget,…) (RpcTarget.NetworkGroup) — every subscriber of the
+/// port: BaseEntity.ClientRPC(RpcTarget,MemoryStream) (RpcTarget.NetworkGroup) — every subscriber of the
 /// entity's group.
 #[crate::probe::hit]
 pub fn rpc_to_group(
@@ -120,7 +120,7 @@ pub fn build_command(cmd: &str, args: &[String]) -> String {
     s
 }
 
-/// port: BasePlayer.Command → ConsoleNetwork.SendClientCommand (the player's connection).
+/// port: BasePlayer.Command(string,params object[]) →ConsoleNetwork.SendClientCommand (the player's connection).
 #[crate::probe::hit]
 pub fn command(
     world: &mut bevy_ecs::world::World,

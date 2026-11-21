@@ -89,7 +89,7 @@ fn on_spawned_human(world: &mut World, _e: Entity, human: Entity) {
     crate::npc::brain::overrides::set_ignore_tutorial_players(world, human);
 }
 
-/// port: BaseVehicle.GetIdealMountPoint(eyes, eyes + HeadForward) for a just-spawned NPC (eyes
+/// port: BaseVehicle.GetIdealMountPoint(Vector3,Vector3,BasePlayer) — `(eyes, eyes + HeadForward)` for a just-spawned NPC (eyes
 /// 1.5 m up, facing +z): the free seat whose anchor is nearest (later seats win ties), not clipping.
 /// `IsSeatVisible` is off for the CH47 (`clippingAndVisChecks`).
 #[crate::probe::hit]

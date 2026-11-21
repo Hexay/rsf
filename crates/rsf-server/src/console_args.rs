@@ -12,7 +12,7 @@ enum Sep {
     Double,
 }
 
-/// port: StringExtensions.SplitQuotesStrings (GatherStringQuoteSplits) — white space separates;
+/// port: StringExtensions.SplitQuotesStrings(string,int) (GatherStringQuoteSplits) — white space separates;
 /// a `"…"` token loses its quotes (an unclosed one is re-read space-separated from after the
 /// quote), a `'…'` token keeps them; `\"` becomes `"`; at most `max` tokens.
 #[crate::probe::hit]
@@ -208,13 +208,13 @@ pub fn to_vector3(s: &str) -> [f32; 3] {
     rsf_vectors::cs_parse::to_vector3(s)
 }
 
-/// port: StringExtensions.ToFloat(StringView) — `(float)` of Mono `decimal.TryParse`, else 0.
+/// port: StringExtensions.ToFloat(StringView,float) — the default 0:`(float)` of Mono `decimal.TryParse`, else 0.
 #[crate::probe::hit]
 pub fn to_float(s: &str) -> f32 {
     rsf_vectors::cs_parse::to_float(s, 0.0)
 }
 
-/// port: StringExtensions.ToInt(StringView) — the decimal truncated, clamped to int's range, else 0.
+/// port: StringExtensions.ToInt(StringView,int) — the default 0:the decimal truncated, clamped to int's range, else 0.
 #[crate::probe::hit]
 pub fn to_int(s: &str) -> i32 {
     rsf_vectors::cs_parse::decimal(s).map_or(0, |d| d.trunc().clamp(i32::MIN.into(), i32::MAX.into()) as i32)

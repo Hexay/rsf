@@ -42,7 +42,7 @@ fn create(world: &mut World, shortname: &str, amount: i32) -> Option<crate::item
     crate::item_create::create(world, id, amount)
 }
 
-/// port: GrowableEntity.GiveFruit / RemoveDying's item: to the player, else
+/// port: GrowableEntity.GiveFruit(BasePlayer,int,bool,bool) — also RemoveDying's item: to the player, else
 /// `Item.Drop(pos + up × 0.5, up)`.
 /// port: GrowableEntity.TakeClones
 #[crate::probe::hit]
@@ -77,7 +77,7 @@ fn give(world: &mut World, from: u64, player: Option<u64>, short: &str, amount: 
     }
 }
 
-/// port: GrowableEntity.GiveFruit's `ItemModConsume.DoAction` (RPC_EatFruit).
+/// port: GrowableEntity.GiveFruit(BasePlayer,int,bool,bool) — its `ItemModConsume.DoAction` (RPC_EatFruit).
 #[crate::probe::hit]
 fn eat(world: &mut World, player: u64, short: &str, amount: i32) {
     let Some(item) = create(world, short, amount) else { return };

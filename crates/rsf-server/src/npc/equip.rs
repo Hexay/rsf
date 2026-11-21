@@ -82,7 +82,7 @@ pub fn light_check(world: &mut World, npc: Entity) {
     }
 }
 
-/// port: BasePlayer.LightToggle(mask true) — the held entity's lights flipped. TODO: emissive
+/// port: BasePlayer.LightToggle(bool) — `mask` true: the held entity's lights flipped. TODO: emissive
 /// wearables and the mounted seat's toggle.
 #[crate::probe::hit]
 pub fn light_toggle(world: &mut World, npc: Entity) {

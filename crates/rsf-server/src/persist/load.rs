@@ -156,7 +156,7 @@ fn is_staged(world: &World, e: Entity) -> bool {
         .is_some_and(|p| p.is("StagedResourceEntity"))
 }
 
-/// port: BaseEntity.PostServerLoad (+ the Load parts that land on `ServerInit`'s state): decay
+/// port: BaseNetworkable.PostServerLoad (+ the Load parts that land on `ServerInit`'s state): decay
 /// clocks (DecayEntity.Load), a cupboard's recent group members (BuildingPrivlidge.Load), a
 /// resource's saved health (ResourceEntity.Load; a staged one restarts full), health clamped to
 /// the grade's max (BaseCombatEntity.PostServerLoad), a siege gun's first turn

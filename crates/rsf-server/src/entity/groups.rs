@@ -72,7 +72,7 @@ impl Groups {
     }
 }
 
-/// port: ListHashSet.Remove — the last element takes the removed one's place.
+/// port: ListHashSet.Remove(T) — the last element takes the removed one's place.
 #[crate::probe::hit]
 pub fn list_hash_set_remove<T: PartialEq>(v: &mut Vec<T>, x: T) {
     if let Some(i) = v.iter().position(|y| *y == x) {
