@@ -1182,3 +1182,23 @@ Off master, + fix-gatherfarm32, master 7ce32347. Scratch gf30/ (tpdelay.py, ab33
   ballista-r2/r5/r10, frames-siege-r2, siege-wire-s1, siege-anchor unchanged. Sends on frames
   had no measured effect on these 10 (kept: same mechanism).
 
+# fix-gatherfarm37 (2026-11-21): probe re-split; grid opt-in per entry again
+
+- `tools/replay/src/probe_resplit.rs`: a balanced run of ownerless (user null) calls takes
+  vanilla's window cut when every pair is equal and window-relative stamps agree within the
+  longest recorded frame + 0.03 s (measured ≤ 0.025 s: gf30/stampoff.py). weaponmod probes 82→0,
+  build2 296→29. npchits' 1515 are not attribution.
+- Full 185 grid vs free on one binary (out/gf35/full37.txt, free37.txt, free37b.txt; gf30/gridcmp.py):
+  all 42 grid fails pass free. Grid default reverted: `frame_grid = true` on the 40 better/equal
+  (list in commit 7562e27b); ai11-critters out (free better). npchits/woundroll better on numbers
+  but cause back on the grid: left out.
+- Grid causes to fix before the default flips (gf30/divset.py A B = diverging actions only in one):
+  - corpse-gather-s1 = hurt2-helikill-s1 (hunt-11/s1, 44→69): scrap heli 24872's kill of player
+    22877 (free 47.38, type 12) never lands. RSF_WATCH: grid spawns the heli at vt 52.716 and its
+    first recorded pose (y 4.0923, above spawn 4.0) lands at 52.767, so `Track::velocity().y > 0`
+    and the triggers stay off; free spawns it already on that pose (52.698). No `hurt_enters` probe
+    in the window. Next: the pose pin's clock vs the grid's spawn frame.
+  - deaths4-corpseorder-s8 22→34, rotport-canrotate-s36 49→63, inv4-partialname 25→30: replies
+    one action over (deaths, chat.add/note.inv, clan rpcs); each needs send time vs boundary.
+  - ai roam/events27/loot-countdown/clocks4/siege etc.: state +1..+12, statediff per entry.
+
