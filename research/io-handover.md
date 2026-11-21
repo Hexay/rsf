@@ -1,5 +1,30 @@
 # Electricity handover (fix-io31)
 
+## io15 (branch fix-io41, worktree rf-io6), 2026-11-21
+
+Live queue: 1. AntiHack/RCON float text (AntiHack.Log reaches the console only at
+`antihack.debuglevel` > 1; ours logs to `rsf_server::validate`, whose wording is a cause key: change
+only the number text, check triage keys). 2. Live strobe check on ours (`data/scenarios/io-strobe.txt`,
+vanilla out/io15/strobe; runner below works with `+rsf.trace` on `StrobeLight.SelfDamage`).
+- ReactiveTarget turret path done: `deployable/electric/target_hit.rs` (IsHitOnCollider: bone part
+  via `.bone`, posed via `target_colliders::parts`, `Geom::closest_point` ≤ 1 cm), io/device.rs
+  (early return when lowered, collider path for HitBone 0 + AutoTurret + bullet/arrow, damage /
+  `turretDamageScale`). `Geom::closest_point` = rsf-physics `shape/closest.rs` (Collider.ClosestPoint).
+- Needs a rebake: the board is a convex built-in Cylinder the baker skipped (PHYSICS.md § Built-in
+  meshes). Staged bake `out/physics-stage/io41/26139947/` (scratchpad `io41/bake.sh`: task
+  physics:bake args + `--target-poses`/`--door-sweeps`, install 26139947-io; then bv4-bake).
+  Trial with `RSF_REGRESS_COLLIDERS`/`RSF_VECTORS_COLLIDERS=<staged colliders5.bin>`.
+- Evidence: scenario `io-target-turret.txt` (probes `data/vector-probes/io-target-turret.toml`),
+  vanilla out/io41/tt3 (pins out/io41/tt3-pins.json), ours out/io41/o3 (staged bake, scratchpad
+  `io41/ours.sh <name> [colliders]`): 12/12 IsHitOnCollider rets equal (main, main+knockdown, miss,
+  base F/F, 2× main+bullseye knockdowns, main only), damage 50/50/100/100/50, 3 resets, target
+  health 245 = vanilla. Shared bake (o4): 2 hits, health 248. Left: hit points differ ~2 mm on the
+  board and 2 cm on the base box (shot origin/aim cone, not the target); `rsf.dumpio` and
+  `ResetTarget` aren't ours' scenario commands.
+- rsf.end now flushes probe.jsonl/trace.jsonl before exit (`probe::trace::finish`); before, both
+  ended empty on scenario runs. Turret `rsf.call` FireAttachedGun / PlayerStoppedLooting and
+  `rsf.set` nextIdleAimTime / targetAimDir: `autoturret/scenario.rs`.
+
 ## io14 (branch fix-io40, worktree rf-io6), 2026-11-21
 
 Run dirs (vanilla, install 26139947-io, PORT=29320, TAP_BIN=out/io13/tap-bin): out/io15/<name>, vectors

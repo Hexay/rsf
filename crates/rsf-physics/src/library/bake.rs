@@ -40,7 +40,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         .collect();
 
     let lib = Library::open_files(&input.bundles)?;
-    let sources = Sources::parse_all(&lib);
+    let sources = Sources::parse_all(&lib, &input.builtin_meshes);
     let by_name = sources.index_names(&wanted);
 
     let mut prefabs = HashMap::new();

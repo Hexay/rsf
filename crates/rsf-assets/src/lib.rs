@@ -5,6 +5,7 @@
 pub mod assetbundle;
 pub mod bc1;
 pub mod behaviour;
+pub mod builtin;
 pub mod catalog;
 pub mod crunch;
 pub mod dxbc;
