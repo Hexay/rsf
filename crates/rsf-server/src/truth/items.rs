@@ -177,6 +177,7 @@ impl ItemDefinitions {
                 // TODO: InstrumentTool.UsableByAutoTurrets
                 turret_weapon: held.and_then(|h| prefabs.get(h)?.fields.projectile.as_ref()).is_some_and(|w| w.usable_by_turret),
                 wearable: has("ItemModWearable"),
+                shield: has("ItemModShield"),
                 wear_protection: wear_ref(&r.components, "protectionProperties"),
                 wear_armor: wear_ref(&r.components, "armorProperties"),
                 spoil_hours: r
