@@ -7,7 +7,7 @@ use rsf_physics::Vec3 as PVec3;
 use rsf_physics::math::unity::{euler, normalized_managed as normalized};
 
 pub use super::ore_spot::HotspotOwner;
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use super::ore_spot::{spawn_bonus_spot, spawn_bonus_spot_on_ray};
 use super::resource::base_on_attacked;
 use crate::combat::effects::run_at;
@@ -115,7 +115,7 @@ fn minigame(world: &mut World, e: Entity, info: &mut HitInfo, f: &ResourceFields
             }
             s.last_node_dir = rotation(world, e).conjugate().rotate(d);
         }
-        schedule(world, e, Invoke::RespawnBonus, 0.25);
+        crate::entity::invoke_lockstep::invoke(world, e, Invoke::RespawnBonus, 0.25);
     }
     world.entity_mut(e).insert(s);
 }

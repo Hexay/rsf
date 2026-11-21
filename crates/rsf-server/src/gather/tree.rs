@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use super::resource::{Resource, base_on_attacked};
 use super::tree_marker::{
     cleanup_marker, did_hit_marker, marker_entity, marker_pose, spawn_marker,
@@ -92,7 +92,7 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     cleanup_marker(world, &mut s);
     world.entity_mut(e).insert(s.clone());
     if since > 5.0 {
-        schedule(world, e, Invoke::StopBonusGame, 60.0);
+        crate::entity::invoke_lockstep::invoke(world, e, Invoke::StopBonusGame, 60.0);
     }
     base_on_attacked(world, e, info);
     let Some(health) = world
