@@ -4,6 +4,7 @@
 use std::thread::JoinHandle;
 
 use crate::build::params::{BuildParams, PAYLOAD_LEN, Payload};
+use crate::navigation::{self, NavLog};
 
 /// `ManagedNavPayload.Version`.
 pub const PAYLOAD_VERSION: i32 = 6;
@@ -111,4 +112,36 @@ impl<R: Default> SaveJob<R> {
     pub fn join(&mut self) -> Option<R> {
         self.thread.take().map(|t| t.join().unwrap_or_default())
     }
+
+    /// port: Rust.Ai.Gen2.Nav.RustNavmeshSaveJob.TryReapIfFinished
+    pub fn try_reap_if_finished(&mut self) -> Option<R> {
+        if !self.thread.as_ref().is_some_and(JoinHandle::is_finished) {
+            return None;
+        }
+        self.join()
+    }
+}
+
+/// `System.Environment.ProcessorCount` and `SystemInfo.processorCount`.
+#[derive(Debug, Clone, Copy)]
+pub struct ProcessorCounts {
+    pub environment: i32,
+    pub system_info: i32,
+}
+
+/// port: Rust.Ai.Gen2.Nav.RustNavmesh.ResolveSaveThreadCount
+/// `save_threads` is `RustNav.saveThreads`; `logged` the static `loggedSaveProcessorCounts`.
+pub fn resolve_save_thread_count(save_threads: i32, cpus: ProcessorCounts, logged: &mut bool, env: &impl NavLog) -> i32 {
+    let n = if save_threads > 0 { save_threads.min(32) } else { (cpus.environment / 2).clamp(1, 4) };
+    if !*logged {
+        *logged = true;
+        navigation::log(
+            env,
+            &format!(
+                "Navmesh save and load threads: {n} (Environment.ProcessorCount {}, SystemInfo.processorCount {}, rustnav.savethreads {save_threads})",
+                cpus.environment, cpus.system_info
+            ),
+        );
+    }
+    n
 }

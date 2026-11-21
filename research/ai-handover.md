@@ -10,8 +10,25 @@ branches big, land in batched merge waves. Measure with `porttags progress --mer
 
 ## Start here
 
-Take the port queue first. The open items below were found by live-animal replays (`replay aicmp`); treat them
-as ports only where they name a vanilla method (Flee, MoveInternal steering, Wolf2/critter FSMs).
+Breadth pass fix-port-ai (2026-11-21, worktree /srv/agents/work/rf-port-ai): the `ai --ready` queue's Gen2/nav rows
+are ported, none wired into rsf-server. Where they landed:
+- rsf-ai: `livestock/` (LivestockAnimal queries, `LivestockEnv`), `noise.rs`, `hazards.rs` (fire/food),
+  `cover.rs`, `bark.rs`, `guards.rs` (near-fire, mount-protected), `spatial.rs` (Spatial.Grid, .NET HashSet
+  order via `rsf_nav::dict`), `timer.rs` (TimeSince/TimeUntil/PersistentTimer), `component.rs`, `pet.rs`,
+  encounter/path/targetting/Trans_Dead tags. Tests: `tests/livestock.rs`, `tests/managers.rs`.
+- rsf-nav: `build/{stats,builder,gates}.rs`, `save.rs`, `recast.rs`, `navigation.rs`, `dict.rs`.
+- rsf-npc: `event_exec.rs`, `designs.rs`, `zone_life.rs`, `human.rs` (Gen1 events, AIDesign(s), zone life cycle).
+- Env/host methods added: `LivestockEnv` (new), `CritterEnv::set_networked_flag` (rsf-server implements it),
+  `Host::dead_taken`, `NoiseEnv`/`HazardEnv`/`CoverEnv`/`BarkEnv`/`PetQueueEnv` (new); rsf-nav `Stopwatch`, `NavLog`;
+  rsf-npc `HumanBody`, `HumanSight`, `ZoneLifeHost` (new traits, unimplemented by rsf-server).
+- Open `TODO(exact)`: `git grep -n 'TODO(exact)' -- crates/rsf-ai crates/rsf-nav crates/rsf-npc`.
+- Left in the queue (not ai's to port here): CH47AIBrain states (rsf-server events/ch47 has them under the
+  combined tag "states' GetWeight"; DropCrate.GetWeight lacks `ActiveAirfieldCall`), AIThinkManager/AIPoint/
+  EntityTree brain grid (fix-port-npc), PreventBuildingMonumentTag, MeshCache, ArgEx, BaseCorpse.IsSleeping
+  (other systems), and owner `-` rows.
+
+The open items below were found by live-animal replays (`replay aicmp`); treat them as ports only where they
+name a vanilla method (Flee, MoveInternal steering, Wolf2/critter FSMs).
 
 ## Tools
 
