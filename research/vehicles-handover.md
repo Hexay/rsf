@@ -125,6 +125,48 @@ Per-pass history (fix-vehicles17 … fix-vehicles62): `git log -p -- research/ve
 - Catapult fireball rest positions ~0.5 m off (impact point a step from vanilla's).
 - Boot-fill tunnel workcarts spawn at boot in ours vs ~64 s in vanilla: events line, not vehicles.
 
+## Exact pass
+
+Worktree /srv/agents/work/rf-exact-veh, branch fix-exact-veh (playbook docs/server/EXACT-PASS.md).
+Logs and triage lists: out/exactveh/ (`unver0.tsv` = baseline covered-unverified tags with fn per
+site, `reach0.tsv` = name-graph wiring guess; scripts in the session scratchpad: `unver.py`,
+`reach.py`, `firsttag.py`).
+
+- Baseline (master 44220b450): vehicles 391 called, 292 covered, 80 verified. Unverified 213: 187
+  rsf-vehicle (148 unwired breadth `XEnv` ports), 38 rsf-server (#[hit], no entry reaches them),
+  2 rsf-nav.
+- Push 1 (pure refactor; tools/ab-bytes.sh on car2-damage, vehicles2-horseupdate,
+  netvis-dismountkill, vehicles5-carshove: identical except coverage.json):
+  - rsf-server: one #[hit] fn per vanilla override: Bike/ModularCar/RidableHorse(/Snowmobile/
+    BaseSubmarine/BatteringRam).UpdateClients (`vehicle/update.rs`), BaseMountable.AttemptDismount
+    (`dismount.rs`, with IsTransferring and AllowPlayerInstigatedDismount), BaseVehicle.UpdateMountFlags
+    (`mount.rs`), BaseVehicleModule.Hurt vs VehicleModuleEngine.Hurt (`car_damage.rs`),
+    ModularCar.MaxHealth vs BaseVehicleModule.MaxHealth (`combat/hurt.rs`), VehicleModuleStorage.Spawn
+    (`spawned.rs`). Master's shared fns gave false hits (BatteringRam.UpdateClients for every kind,
+    VehicleModuleEngine.Hurt for every module, BaseVehicleModule.MaxHealth for every prefab).
+  - rsf-vehicle: `rsf_vectors::cover::hit` (fix-exact-small) on 11 wired ports: MotorRowboat/RHIB.EngineOn,
+    CompleteTrain.ParamsTick, BaseHelicopter.HelicopterInputState.Reset, BaseBoat.WaterVehicleDecay
+    (kayak gate), VehicleModuleEngine.GetPerformanceFraction, Bike.get_ThrottleInput (Bike kind only),
+    TerrainTexturing.GetCoarseVectorToShore, VehicleTerrainHandler.GetOnRoad/FixedUpdate.
+    `env::traced` deliberately records no coverage: many traced names are engine leaves, not ports.
+- Blockers (open):
+  - DiverPropulsionVehicle.SendClientUpdate: no entry or vector reaches a DPV update; left as a
+    secondary tag on `update.rs` `pack_neutral_inputs`.
+  - rsf-server tags no regress entry reaches (need server vectors from a scenario that spawns them):
+    BaseBoat.ServerInit/CheckDriftToShore/WaterVehicleDecay, MotorRowboat.BoatDecay, Kayak.ServerInit/
+    BoatDecay, TrainCar.Spawn/SetTheRestFromFrontWheelData/SpaceIsClear, TrainTrackSpline.GetPositionAndTangent/
+    MoveAlongSpline, WorldSplineData.GetPointCubicHermite, ModularCar.ModuleReachedZeroHealth,
+    BaseVehicle.GetIdealMountPointFor/CheckNavmeshSettled/RebuildTile, PlayerEyes.set_bodyRotation.
+  - Breadth core ports with no caller (`vehicle/mountable_port.rs` DoServerDestroy, DirectlyMountable,
+    DisableTransferProtection, DismountCheckSkipVehicles, IgnoreChildEntitiesForDismountClipChecks;
+    `combat/health_port.rs` SetMaxHealth/OverrideMaxHealth; `entity/state_port.rs` get_Weight;
+    `networkable_port.rs` KillMessage): wiring them replaces inline code (behaviour-changing pushes).
+  - 148 unwired rsf-vehicle breadth ports (modular, mountable, modular_inventory, ground, horse_parts,
+    train_car, games, mount_points, world, stats, …): rsf-server implements none of their `XEnv`
+    sub-traits yet. The rsf-vehicle vector harness (`vector/mod.rs`) dispatches only the old `Vehicle`
+    ports, so capturing vectors for them also needs an oracle `XEnv` per family.
+  - Horse legs: unchanged (§ Horse legs).
+
 ## Horse legs
 
 - `crates/rsf-vehicle/src/legs/`: RidableHorse's `serverLegsAnimator` (FIMSpace LegsAnimator + FimpIK_Limb), unwired.
