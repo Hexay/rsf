@@ -46,12 +46,16 @@ pub fn save(vanilla: &Path, map: Option<&str>, server: Option<&str>, out: &Path)
 /// when `IsDemolishSupported` (Reserved2), `BasePlayer.Load` (asleep, not Connected) and
 /// `ItemCrafter.Load` (an overdue task restarts unstarted: `remainingTime` 0); `DeepSeaManager`'s
 /// countdown re-roll; `CCTV_RC.Load`'s zoom clamp; ContainerIOEntity's Open off; ElevatorStatic's
-/// Reserved3 off and its empty floor list; an AnimatedBuildingBlock's Busy off.
+/// Reserved3 off and its empty floor list; an AnimatedBuildingBlock's Busy off; BoatAI's kills.
 fn loaded(world: &bevy_ecs::world::World, vanilla: &Path) -> Result<Vec<u8>, String> {
     let sav = rsf_server::world::sav::load(vanilla).map_err(|e| e.to_string())?;
     let (prefabs, defs) = (world.resource::<Prefabs>(), world.get_resource::<BuildingDefs>());
     let mut out = world.get_resource::<rsf_server::persist::Persist>().map_or_else(Vec::new, rsf_server::persist::write::header);
+    let killed = post_load_kills(&sav.entities, prefabs);
     for mut e in sav.entities {
+        if killed.contains(&uid(&e)) {
+            continue;
+        }
         let prefab = e.base_networkable.as_deref().map_or(0, |n| n.prefab_id);
         if let Some(info) = prefabs.get(prefab) {
             vanilla_load(&mut e, info, defs.and_then(|d| d.get(prefab)).is_some_and(|c| c.can_be_demolished));
@@ -61,6 +65,36 @@ fn loaded(world: &bevy_ecs::world::World, vanilla: &Path) -> Result<Vec<u8>, Str
         out.extend_from_slice(&b);
     }
     Ok(out)
+}
+
+fn uid(e: &Entity) -> u64 {
+    e.base_networkable.as_deref().map_or(0, |n| n.uid.0)
+}
+
+/// BoatAI.PostServerLoad: `KillAi` kills the AI, `KillBoat` the boat (with its saved children)
+/// and the AI.
+fn post_load_kills(entities: &[Entity], prefabs: &Prefabs) -> std::collections::HashSet<u64> {
+    let is = |e: &Entity, t: &str| prefabs.get(e.base_networkable.as_deref().map_or(0, |n| n.prefab_id)).is_some_and(|i| i.is(t));
+    let by_uid: std::collections::HashMap<u64, &Entity> = entities.iter().map(|e| (uid(e), e)).collect();
+    let mut killed = std::collections::HashSet::new();
+    let mut roots = Vec::new();
+    for e in entities.iter().filter(|e| is(e, "BoatAI")) {
+        let Some((boat, mode)) = e.base_entity.as_deref().and_then(|b| b.sync_vars.as_deref()).and_then(rsf_server::spawn_group::boat_ai::load::saved_boat_mode) else { continue };
+        if !by_uid.get(&boat).is_some_and(|b| is(b, "BaseBoat")) {
+            continue;
+        }
+        match mode {
+            1 => roots.push(uid(e)),
+            2 => roots.extend([boat, uid(e)]),
+            _ => {}
+        }
+    }
+    while let Some(r) = roots.pop() {
+        if killed.insert(r) {
+            roots.extend(entities.iter().filter(|c| c.parent.as_deref().is_some_and(|p| p.uid.0 == r)).map(uid));
+        }
+    }
+    killed
 }
 
 fn vanilla_load(e: &mut Entity, info: &rsf_server::truth::PrefabInfo, can_be_demolished: bool) {
