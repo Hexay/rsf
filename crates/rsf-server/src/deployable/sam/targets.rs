@@ -112,14 +112,18 @@ fn protected(world: &World, e: Entity) -> bool {
     crate::base::flags::has(world, e, crate::base::flags::PROTECTED)
 }
 
-/// `!rigidBody.IsSleeping() && !rigidBody.isKinematic`; sleep: a replay's pins
-/// (`track_pins::body_sleeping`), else the model's wake half (`rsf_vehicle::body_sleep`).
+/// `!rigidBody.IsSleeping() && !rigidBody.isKinematic`; sleep: a window's tapped sleep
+/// (`track_pins::tapped_sleeping`), then a replay's Reserved7 pins (`track_pins::body_sleeping`),
+/// else the model's wake half (`rsf_vehicle::body_sleep`: the Engine's, or a pinned body's
+/// `engine::pinned_wake`).
 fn body_awake(world: &World, e: Entity) -> Option<bool> {
     if protected(world, e) {
         return Some(false);
     }
-    let sleeping = crate::vehicle::track_pins::body_sleeping(world, e)
-        .or_else(|| world.get::<crate::vehicle::engine::Engine>(e)?.0.heli.body.is_sleeping());
+    let sleeping = crate::vehicle::track_pins::tapped_sleeping(world, e)
+        .or_else(|| crate::vehicle::track_pins::body_sleeping(world, e))
+        .or_else(|| world.get::<crate::vehicle::engine::Engine>(e)?.0.heli.body.is_sleeping())
+        .or_else(|| crate::vehicle::engine::pinned_wake::is_sleeping(world, e));
     sleeping.map(|s| !s)
 }
 

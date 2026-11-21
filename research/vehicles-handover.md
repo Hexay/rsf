@@ -188,8 +188,82 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     sim, S14). Vanilla never reaches Drone.IsValidSAMTarget uncontrolled: IsVisible fails from both
     eyes (probed, out/veh58/dbg), so there is no vector for it.
   - Open: raisedBounds/collapsedBounds swap; tap scenario `SetFlag` is gone in 26139947 (`SetFlagLocal`).
-  - Open (after npc61 lands, main says when): `vehicle/engine/train_car.rs:61` and `:90` direct
-    schedules → `invoke_lockstep::invoke` (vanilla's InvokeHandler clock).
+  - Open (next; npc62 landed in batch 190): `vehicle/engine/train_car.rs:61` and `:90` direct
+    schedules → the shared KillMessage route (`BaseNetworkable.KillMessage`; don't spell the name).
+- vehicles61 (2026-11-21; branch fix-vehicles61, on fix-vehicles60):
+  - SAM scan sleep (23385fa0): VehicleSleepTap also writes `state:"scan"` rows from a
+    PlayerHelicopter.IsValidSAMTarget prefix (tt = Time.time); `track_pins::tapped_sleeping` takes the
+    scan row within 0.02 s first. veh61 r1: ours' 8 IsValidSAMTarget = vanilla's 8 scan reads (incl. the
+    asleep one). Rows were needed: the flip stamp cannot tell which side of a scan a flip fell on.
+  - Rocket fixed-step phase (5f975896): `body_pins::next_fixed_step` in a frame-clocked window = next point
+    of `Time.fixedTime`'s grid in vanilla Time.time. Phase differs per boot (0.03125 one boot, 0 the next),
+    so new tap `FixedGridTap.cs` records fixedTime at each rsf.mark (`clock_ticks.fixed`, key "0", `dt` bits;
+    pins.toml [none]). r3 fire→hit ours 0.059/0.004/0.033 vs vanilla 0.065/0.007/0.046. Old captures unchanged.
+  - Regress: new `vehicles-samdip2` (out/botfarm/veh61/r3) 1/25. Do NOT touch `vehicles-samdip` until
+    fix-vehicles60 (batch 209) lands, then replace it with samdip2 in one branch commit (out/regress is
+    shared: a re-pin overwrites the gate's store; store hashes are blake3).
+  - OPEN, samdip residual: always the rpc_wantsdismount action (r1 #23, r2 #24, r3 #25). After it vanilla's bot
+    gets tube_launch but no rocket_sam destroy/explosion/client_setjustattacked; ours sends them. Rockets
+    hit the tree 7293 in front of the SAM on both sides (vanilla ProcessHit probe). Next: who subscribes to the
+    rocket after a dismount (network group / ForcePositionTo) — probe ServerProjectile spawn + Kill sends.
+  - Probe files: out/veh61/probes-rocket.toml (ProcessHit, FireProjectile, IsValidSAMTarget); script
+    scratchpad veh61/sleeprows.py (scan/flip rows by tt), veh61/ours-det.sh (det A/B, port 29474).
+  - NEXT, timer families: WIP patch `out/veh61/families-wip.patch` (AdminBonus incl. `after_preset` order +
+    tier 1..3 guard, ClearRecentDriver, CheckInvalidBoat/ActualDeath, SiegeExplode, AttachWeapons) — not
+    built. Scenario `out/veh61/vehicle-timers.txt` → data/scenarios/. Vanilla det captured: out/veh61/vvt1
+    (clone 26139947-veh61, kept for the A/B; delete when done). Vanilla rows (det-invokereg): HandleAdminBonus
+    f32 0 (after the modules); AttackHelicopterTurret.RefreshGunState 0/0.25/0.05; MountedWeapon
+    `<ServerInit>b__124_0` 0.5 AND `b__124_1` 1 (UpdateClient force: unported) + SendGlobalNetworkUpdate 0;
+    MountedWeaponSeat `<InitShared>b__9_0` 0.05; AiMountedWeaponController.UpdateLoop 0/0.05;
+    ClearRecentDriver 3 at f80; ActuallyExplode 6.861 at f96; rowboat death: BaseVehicle.DismountAllPlayers 10
+    + MotorRowboat.ActualDeath 300 (MotorRowboat.OnDied/EnterCorpseState: not ported in ours); boot load
+    CheckInvalidBoat 1. HeliTurretRefresh/TrainSignalRefresh are already on the handler under lockstep.
+- vehicles60 (2026-11-21; branch fix-vehicles60):
+  - train_car KillMessage (40cf2808): both sites route `invoke_lockstep::invoke(.., Invoke::KillMessage, 0.0)`
+    (vanilla name `BaseNetworkable.KillMessage`, npc62). Det `data/scenarios/train-kill.txt`: dues equal.
+    Boot-fill tunnel workcarts spawn at boot in ours vs ~64 s in vanilla: handed to events1, not ours.
+  - `veh_sleep` clock (`tools/tap/src/VehicleSleepTap.cs`; pins.toml `clock_ticks.veh_sleep`): each
+    `prevSleeping` flip in BaseVehicle.VehicleFixedUpdate, mounted or not, stamped at its physics step
+    (`tt` = Time.time − fixedDeltaTime), plus every vehicle at rsf.mark (`state:"mark"`).
+    `track_pins::tapped_sleeping` reads it; `sam/targets.rs` body_awake takes it before Reserved7/Engine/pinned_wake.
+  - SamSite.TargetScan jitter pinned (`sam/schedule.rs`: `rand::jitter::pinned`, ours' draw as fallback).
+    r7 before: first scan 5.151/5.150, then drift +0.28..+0.87 s; WeaponTick 63/67, TargetScan 12/12.
+    The first-due seed (`seed_restored`) stays: without it r8 is 0.43 seeded vs a +1 s fallback.
+  - Regress vehicles-samdip re-pinned on r9 (2/25; was 6/26). The leftover is one SAM (24060) at scan
+    wall 17.32 / tt 35.5132: vanilla's IsValidSAMTarget is false, but ours fires from 18.17.
+  - OPEN, stamp phase: heli 24062 flips every 0.0625 s around that scan. With the −fixedDeltaTime stamp
+    the latest row is awake (vanilla says asleep); with the raw stamp it reads asleep. r8 (raw stamp)
+    had the opposite case at tt 151.7298 (row +0.0202 after the scan), which is why the stamp was shifted.
+    One-step flip jitter makes either stamp wrong somewhere. Fix: tap IsSleeping at the scan itself
+    (SamSite.TargetScan/IsValidSAMTarget prefix) or at the step, instead of inferring the phase.
+  - NEXT, the timer families: move the vehicle/ timers still on ours' clock onto `invoke_lockstep` under
+    vanilla method names: AdminBonus, AttachWeapons, BoatActualDeath, CheckInvalidBoat,
+    ClearRecentDriver, HeliTurretRefresh, SiegeExplode, TrainSignalRefresh. Template: npc55's
+    removal-timers det A/B (`data/scenarios/removal-timers.txt`, out/npc55/vrt1 vs rt1; compare
+    method/sender/due/order). invoke.rs is a hot file: merge master before each family.
+  - Heads-up: npc55 moves scenario::frame after the autoturret/sam update. If samdip or a det A/B
+    shifts by one frame-phase after that lands, that's the cause: re-measure, don't fit.
+  - Other opens: HotAirBalloon raisedBounds/collapsedBounds swap; Drone controlled/isGrounded;
+    Parachute collision death; vehicle sleep falls back to Unknown (not a target) when there are no rows.
+- vehicles59 pinned wake + SAM clock pin (2026-11-21):
+  - Pinned helis (no Engine) keep a `BodySleep` in `Track.4`; `engine/pinned_wake.rs` runs the
+    Engine path's `rsf_vehicle::heli::wake_step` from the On flag, the rider's DUCK, `heli_grounded`,
+    the pose's lift and the handbrake. `track_pins::body_sleeping` reads Reserved7 for a Track
+    without StationaryPins.
+  - `sam` clock (`tools/tap/src/SamClockTap.cs`, `clocks/pins.rs`, pins.toml `clock_ticks.sam`):
+    each SamSite.TargetScan run. `sam/schedule.rs` `seed_restored`: on a recorded window, each SAM
+    the start save restored takes its first due from the rows (first `tt` after LoadedAt); repeats
+    are ours' draws; no rows → ours' +1 s. SAMs now scan and fire on window replays (the
+    `replaying()` skip is gone); no pin spawns SAM rockets, so ours' FireProjectile is the only one.
+  - Regress `vehicles-samdip` (repro `data/repro/sam-dip.txt`, own vanilla `BOTFARM_REPRO_RUN=veh59`,
+    clone 26139947-veh47v, port 28790): restored SAM (13 rows) + spawned SAM (12) vs a fueled
+    minicopter. 6/26 differ. randdiff: TargetScan 25/25; WeaponTick vanilla 145, ours 91. The rows
+    are the idle-mounted body's sleep: vanilla's stayed awake (probes: valid on all but 2 scans),
+    ours' is Unknown under a rider, and runs differ (r3 quiet, r4 firing) — PhysX contact.
+  - Repro gotchas: `fuel <heli> <itemid> [n]` (RPC_OpenFuel; `fill`'s RPC_OpenLoot opens nothing on
+    it); ours ignores rsf.* console from a player; `god`, or the volley's splash kills the bot.
+  - Next (fix-vehicles60, main): tap Rigidbody.IsSleeping transitions for vehicles (on change,
+    mounted or not) → BodySleep on window replays; recapture sam-dip, check the 6 rows.
 - vehicles54 SAM gap (a) (2026-11-20; `deployable/sam/targets.rs` body_awake, `track_pins::body_sleeping`):
   PlayerHelicopter.IsValidSAMTarget ported. Kinematic = Protected flag; sleep = the body's
   StationaryPins, else Reserved7 while riderless; unpinned or ridden → None (not a target, never

@@ -1,0 +1,25 @@
+# AntiHack.IsInsideMesh (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947): points inside the cliff_hills meshes around the gather spot (1 m
+# above each placement's root, and one under the terrain inside a cliff), and points well above them;
+# TestIsBuildingInsideSomething with both inside, one outside each way, and a deploy point in the
+# harbor's bounds (the monument early-out).
+32 rsf.insidemesh -68 21.9 28
+32 rsf.insidemesh -44 23.8 -92
+32 rsf.insidemesh -116 29.7 -44
+32 rsf.insidemesh -92 34 -44
+32 rsf.insidemesh -68 33.9 -44
+32 rsf.insidemesh 4 32.4 -44
+32 rsf.insidemesh -44 31.4 4
+32 rsf.insidemesh -20 25.7 4
+32 rsf.insidemesh -50 30 -40
+32 rsf.insidemesh -68 80 28
+32 rsf.insidemesh -44 80 -92
+32 rsf.insidemesh -20 60 4
+32 rsf.insidemesh -50 45 -40
+32 rsf.insidemesh -30 35 -60
+32 rsf.spawn pl assets/prefabs/player/player.prefab -40 -34
+48 rsf.insidebuild -68 21.9 28 -92 34 -44 pl
+48 rsf.insidebuild -68 21.9 28 -68 80 28 pl
+48 rsf.insidebuild -50 45 -40 -50 30 -40 pl
+48 rsf.insidebuild 34 5 130 -68 21.9 28 pl
+64 rsf.end

@@ -47,15 +47,42 @@ pub struct Heli {
 /// `HotAirBalloon.serviceCeiling`'s default (`GetServiceCeiling`).
 const SERVICE_CEILING: f32 = 175.0;
 
-/// `BaseHelicopter.MovementUpdate`'s `AddForce(up × mass × g × num2 × hoverForceScale)` as a wake:
-/// non-zero iff upright past `liftDotMax` and under `avgTerrainHeight + serviceCeiling`
-/// (`avgTerrainHeight` ≥ 0: below the ceiling itself is enough). Otherwise only the throttle
-/// lerps' forces or input torques could wake it: not sized here.
-fn movement_forces(env: &mut dyn Env, v: &mut Vehicle) {
-    match env.lift_pose(v.id) {
-        Some((up, y)) if up > v.heli.lift_dot_max && y < SERVICE_CEILING => v.heli.body.add_force(),
-        _ => v.heli.body.maybe_woken(),
+/// One fixed step's sleep inputs of a helicopter body (VehicleFixedUpdate's branches).
+#[derive(Debug, Clone, Copy)]
+pub struct WakeStep {
+    /// Engine On: MovementUpdate runs.
+    pub on: bool,
+    /// On: `IsGrounded()` (ApplyForceAtWheels' torques).
+    pub grounded: bool,
+    /// On: `!groundControl || !IsGrounded()` (the hover force is applied).
+    pub hover: bool,
+    /// Hover: (`up.y`, `position.y`).
+    pub lift: Option<(f32, f32)>,
+    /// Off: ApplyHandbrake ran (no driver, push > 2 s ago) on the ground.
+    pub handbrake_grounded: bool,
+    pub dt: f32,
+}
+
+/// The body's wake rule for one fixed step, for an engine-run heli and a replay's pinned one alike.
+/// MovementUpdate's `AddForce(up × mass × g × num2 × hoverForceScale)` wakes it iff upright past
+/// `liftDotMax` and under `avgTerrainHeight + serviceCeiling` (`avgTerrainHeight` ≥ 0: below the
+/// ceiling itself is enough); otherwise only throttle lerps or input torques could: not sized.
+pub fn wake_step(body: &mut crate::body_sleep::BodySleep, s: WakeStep, lift_dot_max: f32) {
+    if s.on {
+        if s.grounded {
+            body.maybe_woken();
+        }
+        if s.hover {
+            match s.lift {
+                Some((up, y)) if up > lift_dot_max && y < SERVICE_CEILING => body.add_force(),
+                _ => body.maybe_woken(),
+            }
+        }
+    } else if s.handbrake_grounded {
+        // ApplyHandbrake's `Sleep()` follows recent |v|²
+        body.maybe_slept();
     }
+    body.simulate(s.dt);
 }
 
 /// `IsGrounded()`: `cacheGrounded` while stationary, else the engine's answer, kept there.
@@ -196,20 +223,14 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         if env.time() > v.heli.last_player_input_time + 0.5 {
             set_default_input_state(env, v);
         }
-        if v.flags & crate::flags::ON != 0 {
-            let grounded = is_grounded(env, v);
-            if grounded {
-                // ApplyForceAtWheels: WheelCollider torques
-                v.heli.body.maybe_woken();
-            }
-            if !v.heli.ground_control || !is_grounded(env, v) {
-                movement_forces(env, v);
-            }
+        let on = v.flags & crate::flags::ON != 0;
+        let mut step = WakeStep { on, grounded: false, hover: false, lift: None, handbrake_grounded: false, dt: env.fixed_dt() };
+        if on {
+            step.grounded = is_grounded(env, v);
+            step.hover = !v.heli.ground_control || !is_grounded(env, v);
+            step.lift = if step.hover { env.lift_pose(v.id) } else { None };
         } else if !has_driver(env, v.id) && env.time() - v.heli.last_push > 2.0 {
-            // ApplyHandbrake: its `Sleep()` follows recent |v|²
-            if is_grounded(env, v) {
-                v.heli.body.maybe_slept();
-            }
+            step.handbrake_grounded = is_grounded(env, v);
         }
         if leaf(env, "TOD_Sky.get_IsNight", None, |e, _| e.is_night()) {
             env.set_flags(v, RESERVED6, 0);
@@ -219,7 +240,29 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         engine::check_engine_state(env, v);
         let rate = v.heli.fuel_per_sec;
         engine::tick_fuel(env, v, rate);
-        let dt = env.fixed_dt();
-        v.heli.body.simulate(dt);
+        let ldm = v.heli.lift_dot_max;
+        wake_step(&mut v.heli.body, step, ldm);
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::body_sleep::BodySleep;
+
+    fn hover(up: f32, y: f32) -> WakeStep {
+        WakeStep { on: true, grounded: false, hover: true, lift: Some((up, y)), handbrake_grounded: false, dt: 0.0625 }
+    }
+
+    #[test]
+    fn hover_force_wakes_only_upright_under_the_ceiling() {
+        let mut b = BodySleep::default();
+        wake_step(&mut b, hover(1.0, 100.0), 0.5);
+        assert_eq!(b.is_sleeping(), Some(false));
+        for (up, y) in [(0.4, 100.0), (1.0, 180.0)] {
+            let mut b = BodySleep::default();
+            wake_step(&mut b, hover(up, y), 0.5);
+            assert_eq!(b.is_sleeping(), None);
+        }
+    }
 }

@@ -16,6 +16,7 @@ pub mod errors;
 pub mod geom;
 pub mod ground_watch;
 pub mod hammer;
+pub mod inside;
 mod json;
 pub mod load;
 mod load_bake;

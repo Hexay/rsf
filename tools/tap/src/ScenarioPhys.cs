@@ -9,7 +9,9 @@ namespace Rsf.Tap
     /// `rsf.dumpcolliders <netid>` — every collider under the entity and its children, one
     /// `[rsf-tap] col` line each (owner, path, type, layer, active, trigger, world centre / rotation /
     /// half-size bits); `rsf.overlapbox cx cy cz qx qy qz qw hx hy hz` — `Physics.OverlapBox` over all
-    /// layers ignoring triggers, one `[rsf-tap] ovl` line per hit.
+    /// layers ignoring triggers, one `[rsf-tap] ovl` line per hit; `rsf.insidemesh x y z` —
+    /// `AntiHack.IsInsideMesh` at the point; `rsf.insidebuild dx dy dz ox oy oz player` —
+    /// `TestIsBuildingInsideSomething` for that deploy point and ray origin (vector probes record them).
     /// </summary>
     internal static class ScenarioPhys
     {
@@ -17,6 +19,8 @@ namespace Rsf.Tap
         {
             add(cmd("dumpcolliders", "<netid>", DumpColliders));
             add(cmd("overlapbox", "<cx> <cy> <cz> <qx> <qy> <qz> <qw> <hx> <hy> <hz>", OverlapBox));
+            add(cmd("insidemesh", "<x> <y> <z>", InsideMesh));
+            add(cmd("insidebuild", "<dx> <dy> <dz> <ox> <oy> <oz> <player>", InsideBuild));
         }
 
         private static string B(float f) => $"{BitConverter.ToUInt32(BitConverter.GetBytes(f), 0):x8}";
@@ -81,6 +85,20 @@ namespace Rsf.Tap
                 Debug.Log($"[rsf-tap] ovl {(owner?.net?.ID.Value ?? 0)} {owner?.ShortPrefabName ?? "-"} {c.name} {c.gameObject.layer} {Shape(c)}");
             }
             arg.ReplyWith($"rsf.overlapbox {hits.Length}");
+        }
+
+        private static void InsideMesh(ConsoleSystem.Arg arg)
+        {
+            var at = new Vector3(arg.GetFloat(0), arg.GetFloat(1), arg.GetFloat(2));
+            arg.ReplyWith($"rsf.insidemesh {AntiHack.IsInsideMesh(at)}");
+        }
+
+        private static void InsideBuild(ConsoleSystem.Arg arg)
+        {
+            var f = Enumerable.Range(0, 6).Select(i => arg.GetFloat(i)).ToArray();
+            // the player: a refusal logs against it (LogToConsoleBatched)
+            var target = new Construction.Target { ray = new Ray(new Vector3(f[3], f[4], f[5]), Vector3.up), player = Scenario.Find(arg.GetString(6)) as BasePlayer };
+            arg.ReplyWith($"rsf.insidebuild {AntiHack.TestIsBuildingInsideSomething(target, new Vector3(f[0], f[1], f[2]))}");
         }
     }
 }

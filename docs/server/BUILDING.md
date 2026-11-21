@@ -166,13 +166,15 @@ resets the upkeep timer and dirties the building — see docs/server/PRIVILEGE.m
   speed-after2 62 → 2 (vanilla's "Cannot build this close to Harbor/Lighthouse/Substation"; 52 of
   speed-after2's were boxes we placed and vanilla refused). Left: Too close to road vs our Not
   stable enough (road meshes), `error_insideobjects` vs our Line of sight blocked
-  (`TestIsBuildingInsideSomething`), our NoClip AntiHack refusals, and silent `IsActiveItem`
+  (`TestIsBuildingInsideSomething`, ported since), our NoClip AntiHack refusals, and silent `IsActiveItem`
   refusals after earlier inventory divergence.
 
 ## Not ported
 
 (Building privilege, cupboards, upkeep, decay: docs/server/PRIVILEGE.md.)
-`TestIsBuildingInsideSomething` (`IsInsideMesh` needs back-face raycasts), tiered deployable
+`IsInsideMesh`'s non-legacy walk (`use_legacy_mesh_inside_check` false; ColliderInfo
+`AllowBuildInsideMesh`; ported: the legacy ray and `TestIsBuildingInsideSomething`, `building/inside.rs`,
+vectors `data/vectors/server/inside-mesh/`), tiered deployable
 upgrades (`DoUpgrade`), parenting deployables to their socket entity (`setSocketParent`),
 `Socket_Free_Snappable`'s shift snapping, `IPlacementDirectionProvider` snaps, `deployOffset`,
 `holdToPlaceDuration`, sleeping-bag limits, boats/deep sea/tutorial/creative branches, bones
