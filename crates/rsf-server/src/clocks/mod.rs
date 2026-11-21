@@ -22,6 +22,7 @@ pub mod save_clock;
 pub mod sentry;
 pub mod spoil;
 pub mod spoil_queue;
+mod spoil_scan;
 pub mod tick;
 pub mod spoil_swap;
 pub use spoil::refrigerate_food;

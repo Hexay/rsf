@@ -182,9 +182,10 @@ pub fn object_visible_from(world: &World, e: Entity, eye: Vec3, sight_range: f32
 /// The `TargetTrigger`'s contents: combat entities with a collider on its layers in the sphere.
 pub fn trigger_contents(world: &World, e: Entity, radius: f32, cache: &mut rsf_physics::OwnersCache) -> Vec<Entity> {
     let at = position(world, e).unwrap_or_default();
+    let ids = [world.component_id::<Player>(), world.component_id::<crate::combat::hurt::Combat>()];
     crate::weapons::explosive::radius::vis_entities_cached(world, at, radius, INTEREST, cache)
         .into_iter()
-        .filter(|&t| t != e && (world.get::<Player>(t).is_some() || world.get::<crate::combat::hurt::Combat>(t).is_some()))
+        .filter(|&t| t != e && world.get_entity(t).is_ok_and(|r| ids.iter().flatten().any(|&id| r.contains_id(id))))
         .collect()
 }
 
