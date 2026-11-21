@@ -10,6 +10,7 @@ use crate::entity::Networkable;
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     crate::persist::load::load_record(world, e);
+    crate::persist::save_list::note_could_save(world, e);
     crate::populate::apply_spawned_scale(world, e);
     crate::privilege::decay::draw_variance(world, e);
     crate::gather::resource::server_init(world, e);

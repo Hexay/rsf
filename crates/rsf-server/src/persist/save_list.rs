@@ -3,7 +3,7 @@
 //! next add, everything reset when it empties). `Networkable`'s hooks keep it; a record the server
 //! does not run (a deferred type) holds its slot as `Dormant` and is written back as it loaded.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
@@ -36,6 +36,9 @@ pub struct SaveList {
     free: Vec<usize>,
     live: HashMap<Entity, usize>,
     count: usize,
+    /// `couldSaveOriginally` set (`enableSaving` at ServerInit); a set here, not a component,
+    /// so no entity changes archetype (query order).
+    original: HashSet<Entity>,
 }
 
 impl SaveList {
@@ -87,6 +90,19 @@ impl SaveList {
         self.live.contains_key(&e)
     }
 
+    /// `couldSaveOriginally` of `e`.
+    pub fn could_save_originally(&self, e: Entity) -> bool {
+        self.original.contains(&e)
+    }
+
+    pub fn set_could_save_originally(&mut self, e: Entity, v: bool) {
+        if v {
+            self.original.insert(e);
+        } else {
+            self.original.remove(&e);
+        }
+    }
+
     /// The dormant record of net id `uid`.
     pub fn dormant_mut(&mut self, uid: u64) -> Option<&mut ProtoEntity> {
         self.slots.iter_mut().flatten().find_map(|s| match s {
@@ -122,6 +138,30 @@ pub fn on_add(mut world: DeferredWorld, ctx: HookContext) {
 pub fn on_remove(mut world: DeferredWorld, ctx: HookContext) {
     if let Some(mut list) = world.get_resource_mut::<SaveList>() {
         list.remove(ctx.entity);
+        list.original.remove(&ctx.entity);
+    }
+}
+
+/// BaseEntity.ServerInit's `couldSaveOriginally = enableSaving` (`lifecycle::server_init`).
+pub fn note_could_save(world: &mut World, e: Entity) {
+    let saves = super::held_saving::saves(world, e);
+    if let Some(mut list) = world.get_resource_mut::<SaveList>() {
+        list.set_could_save_originally(e, saves);
+    }
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "couldSaveOriginally",
+        read: |w, e| {
+            w.get::<Networkable>(e)?;
+            Some(crate::probe::V::Bool(w.get_resource::<SaveList>().is_some_and(|l| l.could_save_originally(e))))
+        },
+        set: Some(|w, e, v| {
+            let v = v.as_bool().ok_or("not a bool")?;
+            w.get_resource_mut::<SaveList>().ok_or("no save list")?.set_could_save_originally(e, v);
+            Ok(())
+        }),
     }
 }
 

@@ -24,10 +24,10 @@ console = false
 
 [expect]
 max_differ = 24
-max_unmapped = 2
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 452
+max_state_diffs = 449
 absent = [
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",

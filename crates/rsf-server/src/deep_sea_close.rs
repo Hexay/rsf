@@ -125,10 +125,11 @@ fn resume(world: &mut World, e: Entity, mut c: Closing) {
 
 #[crate::probe::hit]
 /// port: DeepSeaManager.CloseDeepSeaAsync after the passes — ClearDeepSeaTerrainData's height
-/// reset, ResetTimeToNextOpening, not Busy. TODO: the shore data, BoatAICoordination.WipeCoordination,
-/// the players' fog.
+/// reset, BoatAICoordination.WipeCoordination, ResetTimeToNextOpening, not Busy. TODO: the
+/// players' fog (`ServerClearFog`: no fog-of-war state), `foodTollPaid` (no food toll).
 fn closed(world: &mut World, e: Entity) {
     crate::deep_sea_terrain::reset_to_floor(world);
+    crate::spawn_group::boat_ai::coordination::wipe_coordination(world);
     let (min, max) = crate::deep_sea::WIPE_COOLDOWN;
     let v = crate::rand::range(world, "DeepSeaManager.ResetTimeToNextOpening", min, max.max(min));
     crate::deep_sea::set_time_to_next_opening(world, e, v);
