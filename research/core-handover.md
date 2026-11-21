@@ -1,0 +1,108 @@
+# Core-type breadth ports (rsf-server)
+
+Core types port into rsf-server itself (decision 2026-11-21): new files only, `pub fn` + `/// port:` +
+`#[crate::probe::hit]`, unwired; every tag gets a `Vector-Skip` trailer. One section per agent.
+
+## Players
+
+Branch `fix-port-player` (worktree /srv/agents/work/rf-port-player). Types: BasePlayer (+nested),
+PlayerInventory, PlayerEyes, PlayerLoot, PlayerMetabolism, PlayerModifiers, PlayerBelt.
+
+Start here
+- Work list: BasePlayer.* is a `[closure] shared` glob, so `task port:queue -- BasePlayer` errors and
+  `--ready` skips it. Sweep each census-called name instead: scratch `queue-all.sh <names> <out>`
+  (rsre queue per name, `DOTNET_ROLL_FORWARD=Major` as Taskfile sets it; ~7 s/name). Output of the
+  2026-11-21 sweep: out/port-player/queue-all.txt, own-type rows out/port-player/own-queue.tsv
+  (235 queued, 198 ready). Names = census (out/census/26139947.json) minus tags on master + fix-port-*.
+- Trivial getters (≤12 IL bytes: IsSleeping, IsAdmin…) aren't queued; ported anyway as callees.
+
+Files (all unwired)
+- entity/player_flags.rs — full `PlayerFlags` (`pf`), HasPlayerFlag, Is* predicates, isMounted/GetMounted/
+  GetMountedVehicle, InSafeZone, TriggeredNoclip.
+- entity/player_eyes.rs — PlayerEyes positions/rotations; `view_offset` derives NetworkUpdate's viewOffset.
+- entity/player_move.rs — GetOffset/GetCenter, GetSpeed*, swimming, WaterFactor, AirFactor; `MoveScales`
+  component holds clothing/weapon speed fields.
+- entity/player_lookup.rs — FindSleeping/FindBot*, GetInfoInt/Bool, ConsoleMessage, Can/Mark Suicide/Respawn
+  (on `CombatState`), EndLooting. player_net.rs — InjureState, network cache, spectators (none modelled).
+- entity/player_held.rs, player_model.rs, player_misc.rs, player_life.rs, player_cleanup.rs, player_inv_find.rs,
+  player_inv_events.rs, player_belt.rs, player_clothing.rs, player_triggers.rs (ladder count),
+  player_missions.rs (`Missions`, no instances), player_stall.rs (stall/idle-kick, gesture stubs),
+  player_state.rs (displayName, injure state, achievements: never, not official); loot/player_loot.rs;
+  metabolism/player_core.rs; clans/player_kill.rs (HandleClanPlayerKilled).
+- Tests: tests/server/unit/entity_player_misc.rs.
+
+Done inline elsewhere (left; tag/merge in the exact pass)
+- AntiHackPadding (entity/bounds.rs antihack_padding), WorldSpaceBounds (bounds.rs world_bounds),
+  OnHealthChanged + LifeStoryHurt/Heal (combat/state.rs set_any_health), LifeStoryGenericStat (life_story.rs
+  add_life_stat), LifeStoryKill players-only (combat/death.rs), EnsureUpdated (events/heli/targets.rs
+  threat_level), UpdateWorkbenchFlags (craft/workbench.rs), ComputeObserverShouldSkipOcclusion +
+  OcclusionShouldSeeAllPlayers (occlusion/pairs.rs), PlayerLoot.Check (loot/panel.rs loot_tick),
+  UpdateRotationFromTick/OnReceivedTick (entity/tick.rs), PlayerEyes.position w/o crawl (bounds.rs eyes_position),
+  PlayerMetabolism.ServerUpdate (metabolism/update.rs), PlayerModifiers.ServerUpdate (modifiers/tick.rs),
+  PlayerLoot.AddContainer (ours has no container list), ServerEnforceViolations (rsf-antihack validate.rs enforce).
+- Also inline: WoundInsteadOfDying (combat/wounded.rs), AttackerInfo (combat/attacker_info.rs), RunOfflineMetabolism
+  (metabolism/offline.rs, flag-driven), tickHistoryCapacity (entity/tick_history.rs record), NetworkQueueList
+  (groups.rs Subscriber.queue), NeedsSerialization* (net_cache.rs cached_for), fog lists/OnFogOfWarStale/
+  SendFogImagesToClient (entity/loading.rs), ServerCurrentDeathNote (combat/death_marker.rs), BaseNetworkable
+  CanUseNetworkCache's player branch (net_cache.rs can_use; player_net.rs mirrors it).
+- Left (state not modelled): gestures, pings (TotalPingCount), receive-tick listeners, rigidbody, fog upload,
+  UpdatePlayerStateMissionsData, Server_RequestValidMissionsUpdate, tickHistoryMatrix, PreInitShared.
+- SetHostileDuration not ported: `UnHostile`'s map is private to combat/state.rs (needs a setter there).
+- The PlayerServerStates frame loop (ServerCycle, ServerUpdateParallel, CachePlayerTransforms, GetWaterFactors×3,
+  ServerCachePlayerInfo, ServerPreFinalize, FinalizeTickParallel, SendNetworkPositions, SendEntitySnapshots…)
+  is ours' schedule (schedule/mod.rs, entity/admission.rs, entity/network.rs): not ported standalone.
+
+Gotchas
+- Private helpers can't be reused without editing existing files: VehicleParent and parentRotation are
+  re-derived (commented) in player_flags.rs / player_eyes.rs.
+- Clock: vanilla realtimeSinceStartup sites use SimTime here, matching ours' violation/suicide stamps (TODO(exact)).
+
+Queue position / counts: see the latest SendMessage to main; regenerate with the sweep above.
+
+## Entities
+
+Branch `fix-port-entity` (worktree /srv/agents/work/rf-port-entity). Breadth pass: ports in rsf-server,
+new `*_port.rs` files only, unwired (nothing calls them). Commit trailers carry `Vector-Skip` per tag.
+
+Start here
+- Queue for my types: `bash out/port-entity/queue-mine.sh` (also check.sh, test.sh) = `task port:queue -- <system>` for every
+  `data/systems.toml` system, filtered to BaseEntity/BaseNetworkable/BaseCombatEntity/BaseMountable/Trigger*/
+  GamePhysics/TerrainMeta/ServerMgr → `out/port-entity/mine.txt`. Census-unported (incl. ≤12-byte getters the
+  queue skips): `out/port-entity/unported2.tsv`.
+- Files (`out/port-entity/files.txt`): entity/{flags,hierarchy,state,transfer,trigger,entity_tree,networkable}_port.rs, combat/health_port.rs,
+  vehicle/mountable_port.rs, world/terrain_meta_port.rs, physics/game_port.rs, conn/server_mgr_port.rs,
+  privilege/cache_port.rs. Tests: tests/server/unit/entity_{core_ports,hierarchy_port}.rs.
+- New components/resources (unwired state): `NpcFireManager`, `MovedLs`, `TransferProtection`, `TriggerBase` +
+  `EntityTriggers`, `EntityTree`/`SpatialGrid`, `NetChildren`, `MaxHealthState`, `LastAttackedDir`, `Noise`,
+  `Faction`, `MountableLists`, `SyncsMountedPlayers`, `PrivilegeCache`.
+
+Existing inline code doing a method's job (exact pass: tag or merge, don't re-port)
+- BaseMountable.GetMounted = `vehicle::mount::mounted_on`; BaseMountable.Save = `vehicle::mount::save`;
+  BaseMountable.IsSeatClipping(6-arg) = `vehicle::clipping::clipping`.
+- BaseEntity.GetLocalVelocityServer = `deployable::sam::velocity::local_velocity_server` (private).
+- TerrainMeta.OutOfMargin is inline in `entity::valid_bounds::inside`.
+- ServerMgr.OnEnterVisibility is inline in `entity::groups` (EnterVisibility's GroupEnter).
+- BaseEntity.SetFlag/flags writes: `base::flags::set_local` (no InvalidateNetworkCache, no recursion); my
+  `flags_port::set_flag_local` adds both. Merge into one writer.
+- `privilege::decay::max_health` ignores `_maxHealth`/`maxHealthOverride`; `combat::health_port::max_health`
+  reads them (`MaxHealthState`). Two tags of BaseCombatEntity.MaxHealth now.
+- Same tags as other crates' Env ports (rsf-vehicle entity/mountable/mount_points, rsf-ai pet/hazards, rsf-io
+  shared, rsf-deploy racks): SetMaxHealth, OverrideMaxHealth, TimeSinceLastNoise, GetInheritedDropVelocity,
+  GetNearestBuildingPrivilege, BaseMountable.{DoServerDestroy,DisableTransferProtection,EyeCenterForPlayer},
+  NpcFireManager.Add/Remove, TriggerBase.HasAnyContents. Mine are the rsf-server base versions.
+- TriggerBase.OnEntityEnter/Leave/OnTriggerEnter: subclass inline in elevator/triggers, io/detector, vehicle/hurt, door_push.
+- Ambiguous tag: `privilege/outside.rs` second line `BaseEntity.IsOutside` (no overload hint).
+
+Not ported (why)
+- BaseEntity.ForceUpdateTriggers/ForceUpdateTriggersAction: needs collider→trigger-entity mapping (trigger overlap
+  on layer 262144 → `TriggerBase` entity); ours models triggers per system.
+- BaseEntity.SetParent(BaseEntity,String,…), FindBone, Load, get_Components; BaseCombatEntity.OnAttacked(HitInfo)
+  (queue: not ready), ShouldDropDeployableCorpse/TryDropCorpse (GroundWatch, Vis), ProcessAngleBasedShieldDetection
+  (shields: fix-port-items/player), DebugHurt (vis.damage ddraw).
+- BaseNetworkable save/stream/sync-var/occlusion families; TriggerParent jobs; GamePhysics batched (NativeArray) APIs.
+
+Gotchas
+- `bash-guard` blocks `cd X && …` and heredocs: scripts go through Write, run as `bash script`.
+- Remote build adds `--message-format`: don't pass your own.
+- Trailer names have no parameter list (`Vector-Skip: BaseEntity.Distance2D: …`).
+- Overload hints: generic params without arity (`List`, `Func`), arrays as `BasePlayer[]`.
