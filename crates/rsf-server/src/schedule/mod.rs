@@ -108,7 +108,6 @@ pub fn add_schedules(world: &mut World) {
                 invokes::run_invokes,
                 crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
                 crate::metabolism::offline::run,
-                crate::scenario::frame,
                 crate::populate::collider_pins::frame,
                 crate::events::frame,
             )
@@ -143,6 +142,8 @@ pub fn add_schedules(world: &mut World) {
                 crate::io::frame,
                 crate::autoturret::update,
                 crate::deployable::sam::update,
+                // the tap steps in a ServerMgr.Update postfix, after its budgeted turret queues
+                crate::scenario::frame,
             )
                 .chain(),
             (
