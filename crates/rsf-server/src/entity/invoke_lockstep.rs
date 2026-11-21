@@ -72,6 +72,22 @@ pub fn invoke(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
     }
 }
 
+/// `InvokeRepeating(kind, delay, repeat)`: one repeating action on lockstep's handler (or the
+/// fill it starts on); on ours' clock a one-shot the kind's run re-arms ([`rearm`]).
+pub fn invoke_repeating(world: &mut World, e: Entity, kind: Invoke, delay: f32, repeat: f32) {
+    match method(kind).filter(|_| on_handler(world)) {
+        Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, repeat, 0.0),
+        None => invoke::schedule(world, e, kind, delay),
+    }
+}
+
+/// An [`invoke_repeating`] kind's next run, from its run: ours' clock only (the handler repeats).
+pub fn rearm(world: &mut World, e: Entity, kind: Invoke, repeat: f32) {
+    if method(kind).filter(|_| world.contains_resource::<InvokeHandler>()).is_none() {
+        invoke::schedule(world, e, kind, repeat);
+    }
+}
+
 /// `CancelInvoke(kind)` on the running clock.
 pub fn cancel(world: &mut World, e: Entity, kind: Invoke) {
     match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {

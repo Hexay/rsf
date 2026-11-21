@@ -199,6 +199,15 @@ pub fn invoke(world: &mut World, e: Entity, timer: Timer, delay: f32) {
     crate::entity::invoke_lockstep::invoke(world, e, Invoke::Deployable(timer), delay);
 }
 
+/// `InvokeRepeating(action, delay, repeat)`; the timer's run calls [`rearm`].
+pub fn invoke_repeating(world: &mut World, e: Entity, timer: Timer, delay: f32, repeat: f32) {
+    crate::entity::invoke_lockstep::invoke_repeating(world, e, Invoke::Deployable(timer), delay, repeat);
+}
+
+pub fn rearm(world: &mut World, e: Entity, timer: Timer, repeat: f32) {
+    crate::entity::invoke_lockstep::rearm(world, e, Invoke::Deployable(timer), repeat);
+}
+
 pub fn cancel(world: &mut World, e: Entity, timer: Timer) {
     crate::entity::invoke_lockstep::cancel(world, e, Invoke::Deployable(timer));
 }

@@ -36,7 +36,6 @@ use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
 use super::Handler;
 use super::ctx::{self, Args, ReadOr, Rpc};
-use crate::base::flags::{BUSY, ON};
 use crate::entity::rpc_server::RpcError;
 use crate::entity::save::SaveInfo;
 
@@ -119,27 +118,29 @@ pub fn handler(key: &str) -> Option<Handler> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Timer {
-    /// `ElectricSwitch.UnBusy` / `IndustrialConveyor.Unbusy`
-    SwitchUnBusy,
-    /// `PressButton.UnpowerTime`
-    ButtonUnpowerTime,
-    /// `PressButton.Unpress`
-    ButtonUnpress,
-    /// `SearchLight.Update` while mounted (every frame)
+    /// `SearchLight.Update` while mounted (every frame; not an invoke)
     SearchLightTick,
-    /// `ComputerStation.GatherStaticCameras`
     GatherStaticCameras,
-    /// `ComputerStation.ControlCheck` (every frame while viewing)
+    /// repeating 0 (every frame) while viewing
     ControlCheck,
-    /// `Candle.Burn` off lockstep
+    /// `Candle.Burn` off lockstep (`candle::BURN` on it)
     CandleBurn,
+}
+
+impl Timer {
+    pub const ALL: [Self; 2] = [Self::GatherStaticCameras, Self::ControlCheck];
+
+    pub fn method(self) -> Option<&'static str> {
+        Some(match self {
+            Self::GatherStaticCameras => "ComputerStation.GatherStaticCameras",
+            Self::ControlCheck => "ComputerStation.ControlCheck",
+            Self::SearchLightTick | Self::CandleBurn => return None,
+        })
+    }
 }
 
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
-        Timer::SwitchUnBusy => switch_unbusy(world, e),
-        Timer::ButtonUnpowerTime => controls::button_unpower_time(world, e),
-        Timer::ButtonUnpress => controls::button_unpress(world, e),
         Timer::SearchLightTick => lights::search_light_tick(world, e),
         Timer::GatherStaticCameras => computer::gather_static_cameras(world, e),
         Timer::ControlCheck => computer::control_check(world, e),
@@ -196,33 +197,15 @@ fn rpc_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     let on = rpc.read().bool().or_kick(rpc)?;
-    set_switch(world, rpc.target, on, &[]);
+    set_switch(world, rpc.target, on);
     crate::plugins::world_hooks::switch_toggle(world, rpc.target, rpc.player, true);
     Ok(())
 }
 
-/// port: ElectricSwitch.SetSwitch — `On` and `Busy` (local, plus `clear`), `UnBusy` in 0.5 s, an
-/// immediate update; through the IO graph when the switch has a node.
+/// port: ElectricSwitch.SetSwitch — through the IO graph (every switch class has a node).
 #[crate::probe::hit]
-pub fn set_switch(world: &mut World, e: Entity, on: bool, clear: &[i32]) {
+pub fn set_switch(world: &mut World, e: Entity, on: bool) {
     if let Some(id) = crate::io::node_id(world, e) {
         crate::io::with_io(world, |io| rsf_io::virt::set_switch(io, id, on));
-        return;
     }
-    if on == ctx::has(world, e, ON) {
-        return;
-    }
-    ctx::set_local(world, e, ON, on);
-    ctx::set_local(world, e, BUSY, true);
-    for &f in clear {
-        ctx::set_local(world, e, f, false);
-    }
-    ctx::invoke(world, e, timer(Timer::SwitchUnBusy), 0.5);
-    ctx::update_now(world, e);
-}
-
-/// port: ElectricSwitch.UnBusy
-#[crate::probe::hit]
-pub fn switch_unbusy(world: &mut World, e: Entity) {
-    ctx::set(world, e, BUSY, false);
 }

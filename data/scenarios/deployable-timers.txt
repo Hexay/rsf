@@ -9,4 +9,17 @@
 96 rsf.call fm UseFish pl
 96 rsf.call fg Server_Poke pl
 100 rsf.call fm UseFish pl
+# Electric: a powered camera (CAMX) bookmarked from a computer station by its rider, controlled
+# (ControlCheck: InvokeRepeating 0, 0), then disconnected (its CancelInvoke). RPC bodies:
+# `<player>|s:<string>` (tools/tap ScenarioRpcBody.cs).
+32 rsf.spawn gen assets/prefabs/deployable/playerioents/generators/generator.small.prefab -40 -44
+32 rsf.spawn cam assets/prefabs/deployable/cctvcamera/cctv_deployed.prefab -38 -44
+32 rsf.spawn cs assets/prefabs/deployable/computerstation/computerstation.deployed.prefab -36 -42
+32 rsf.spawn p2 assets/prefabs/player/player.prefab -36 -40
+64 rsf.wire gen 0 cam 0
+72 rsf.call cam SetID p2 "" CAMX true
+80 rsf.call cs MountPlayer p2
+88 rsf.call cs AddBookmark p2|s:CAMX
+96 rsf.call cs BeginControllingBookmark p2|s:CAMX
+160 rsf.call cs Server_DisconnectControl p2
 192 rsf.end
