@@ -13,13 +13,14 @@ use super::Timer;
 use crate::base::flags::{RESERVED7, RESERVED8, RESERVED9};
 use crate::deployable::ctx;
 use crate::determinism::start::time;
-use crate::entity::invoke::{Invoke, schedule};
-use crate::entity::invoke_handler::{self, InvokeHandler};
+use crate::entity::invoke::Invoke;
+use crate::entity::invoke_lockstep;
 use crate::entity::rpc_server::RpcError;
 use crate::math::unity::transform::{local, transform_point};
 use crate::plugins::event_hooks as hooks;
 
-pub const CHARGE_THINK: &str = "ExcavatorSignalComputer.ChargeThink";
+/// `InvokeRepeating(ChargeThink, 0f, 1f)`.
+pub const CHARGE_THINK_PERIOD: f32 = 1.0;
 const REQUEST_SUPPLIES: u32 = 1_824_723_998;
 /// `chargeNeededForSupplies` / `automaticChargeNeededForSupplies` (server vars, default).
 const CHARGE_NEEDED: f32 = 600.0;
@@ -118,11 +119,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         (s.charge, s.supplies_called) = (io.generic_float1, io.generic_int1);
     }
     world.entity_mut(e).insert(s);
-    if world.contains_resource::<InvokeHandler>() {
-        invoke_handler::invoke_randomized(world, e, CHARGE_THINK, 0.0, 1.0, 0.0);
-    } else {
-        schedule(world, e, Invoke::Event(Timer::ChargeThink), 0.0);
-    }
+    invoke_lockstep::invoke_repeating(world, e, Invoke::Event(Timer::ChargeThink), 0.0, CHARGE_THINK_PERIOD);
     if !d.requires_power {
         ctx::set(world, e, RESERVED8, true);
         let (min, max) = d.start_charge;
@@ -146,7 +143,7 @@ pub fn post_server_load(world: &mut World) {
 
 /// Ours' timer outside lockstep: the next run first, then the think.
 pub fn charge_think_timer(world: &mut World, e: Entity) {
-    schedule(world, e, Invoke::Event(Timer::ChargeThink), 1.0);
+    invoke_lockstep::rearm(world, e, Invoke::Event(Timer::ChargeThink), CHARGE_THINK_PERIOD);
     charge_think(world, e);
 }
 
@@ -209,7 +206,7 @@ pub fn request_supplies(world: &mut World, e: Entity, player: Option<Entity>) {
     world.entity_mut(e).insert(SignalComputer { charge, supplies_called: s.supplies_called + 1, ..s });
     ctx::set_local(world, e, RESERVED7, false);
     ctx::set_local(world, e, RESERVED9, true);
-    schedule(world, e, Invoke::Event(Timer::StopTransmitting), TRANSMIT_FOR);
+    invoke_lockstep::invoke(world, e, Invoke::Event(Timer::StopTransmitting), TRANSMIT_FOR);
     ctx::update(world, e);
 }
 

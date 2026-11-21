@@ -5,9 +5,8 @@ This is the state of the scheduled-events port (research/porting-plan.md system 
 ## Start here (next agent)
 
 1. Bench-entity skips: done in fix-events8 (below).
-2. The timer families: hunt (StartEvent, Cooldown, DoNetworkUpdate), PuzzleRespawn,
-   excavator leftovers (ChargeThink, StopTransmitting); then turret RC, the dump-249 tower ulps, and
-   the ch47-reinforce recapture. One family per branch, det A/B each (method: § fix-events5/7).
+2. Timer families: hunt, PuzzleRespawn and excavator done (fix-events9/10). Next: turret RC, the
+   dump-249 tower ulps, and the ch47-reinforce recapture. One family per branch, det A/B each (method: § fix-events5/7).
 
 Docs:
 - docs/server/EVENTS.md: cargo ship (+ scientists), CH47.
@@ -676,6 +675,16 @@ Docs:
     out/ev8/hunt1, `ours-hunt.sh` method = fix-events7's): 4/4 adds match method and due (16, 20.75,
     23.875, 206.03125); ids 3576 vs 3574 (boot gap, npc55). The award's "could not find player" warning
     is vanilla's too.
+- fix-events10 (stacked on fix-events9): excavator signal timers on the shared table.
+  - ExcavatorSignalComputer.ChargeThink (`invoke_repeating`, rearm off-handler) and StopTransmitting
+    in `events/lockstep.rs`; the bespoke CHARGE_THINK dispatch in invoke_actions.rs is gone.
+  - Det A/B, scenario excavator-timers (deepsea-supplies' opening to RequestSupplies; vanilla
+    out/ev8/vexc1, ours out/ev8/exc1, `ours-det.sh`): 4/4 adds match (ChargeThink due 78.46875,
+    98.6875, 98.75; StopTransmitting 147.5). Ids 7829/8212/8230 vs 7607/7990/8008 (boot gap).
+    vehicles3-deepsea PASS.
+  - PuzzleRespawn: already on the handler (`PuzzleReset.RespawnGroups` queue_add on the reset
+    sender, ours' timer on the carrier off lockstep); its sender isn't networked, so it stays off the
+    Event table. Nothing left there.
 - fix-events7 (heli timers on invoke_lockstep, stacked on fix-events6):
   - PatrolHelicopterAI.DestroyMe (Retire 240 s, Awake at lifetime 0 1 s) and
     PatrolHelicopter.ClearFlares (DoFlare, flareDuration) on the handler (`events/lockstep.rs`).
