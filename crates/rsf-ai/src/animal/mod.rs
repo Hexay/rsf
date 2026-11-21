@@ -3,10 +3,12 @@
 
 pub mod base_npc2;
 pub mod basic;
+pub mod basic_hooks;
 pub mod bodies;
 pub mod chase;
 pub mod chicken;
 pub mod critter;
+pub mod critter_fsm;
 pub mod critter_states;
 pub mod critter_sync;
 pub mod dead;
@@ -17,6 +19,7 @@ mod shark_env;
 pub mod shark_motion;
 mod shark_states;
 pub mod states;
+pub mod swimming_fsm;
 pub mod syncvars;
 pub mod water;
 
