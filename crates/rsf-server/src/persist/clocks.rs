@@ -37,7 +37,7 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
     if let Some(b) = rec.base_boat.as_mut() {
         b.shore_drift_timer_value += dt;
     }
-    // HotAirBalloon.Save: `sinceLastBlast.PassedSince`.
+    // HotAirBalloon.Save: `sinceLastBlast.PassedSince` (a balloon ours runs: `engine::boat::save_balloon` overwrites it).
     if let Some(h) = rec.hot_air_balloon.as_mut() {
         h.since_last_blast += dt;
     }
