@@ -18,6 +18,7 @@ pub mod vending;
 
 /// `BaseEntity.Flags` the families read.
 pub mod flags {
+    pub const ON: i32 = 0x2;
     pub const LOCKED: i32 = 0x10;
     pub const RESERVED3: i32 = 0x200;
 }

@@ -46,7 +46,7 @@ pub(super) fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     // they decide (`hurt_pins`); without, an awake body (`Reserved7` off) between poses is off.
     let heli = p.is("BaseHelicopter");
     let track = world.get::<Track>(e);
-    let pinned = heli.then(|| crate::populate::pinned::clock(world)).flatten().and_then(|now| super::hurt_pins::due(world, e, now));
+    let pinned = heli.then(|| super::hurt::step_clock(world)).flatten().and_then(|now| super::hurt_pins::due(world, e, now));
     let unseen = heli && track.is_some_and(Track::unobserved) && !crate::base::flags::has(world, e, crate::base::flags::RESERVED7);
     let falling = pinned.unwrap_or_else(|| {
         heli && !unseen && (super::track::falling(world, e) || track.and_then(Track::velocity).is_some_and(|v| v.y < 0.0))
