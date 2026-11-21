@@ -100,13 +100,12 @@ pub fn write_line(s: &mut String, t: f64, conn: u64, dir: &str, to: u32, raw: &[
 
 fn push_hex(s: &mut String, raw: &[u8]) {
     const HEX: &[u8; 16] = b"0123456789abcdef";
-    let mut buf = [0u8; 512];
-    for chunk in raw.chunks(buf.len() / 2) {
-        for (pair, &b) in buf.chunks_exact_mut(2).zip(chunk) {
-            pair[0] = HEX[usize::from(b >> 4)];
-            pair[1] = HEX[usize::from(b & 15)];
+    let mut buf = [[0u8; 2]; 256];
+    for chunk in raw.chunks(buf.len()) {
+        for (pair, &b) in buf.iter_mut().zip(chunk) {
+            *pair = [HEX[usize::from(b >> 4)], HEX[usize::from(b & 15)]];
         }
-        s.push_str(std::str::from_utf8(&buf[..chunk.len() * 2]).unwrap_or_default());
+        s.push_str(std::str::from_utf8(buf[..chunk.len()].as_flattened()).unwrap_or_default());
     }
 }
 
