@@ -8,7 +8,10 @@ use crate::base::flags::{RESERVED10, RESERVED11, RESERVED12};
 use crate::deployable::ctx;
 use crate::entity::held::{Held, entity_flags, owner_player};
 use crate::entity::invoke::{self, Invoke};
-use crate::guns::magazine::weapon_fields;
+use crate::entity::invoke_lockstep;
+
+/// `SpinUpWeapon`'s handler methods under lockstep (`invoke_lockstep`).
+pub const SET_FULLY_SPUN: &str = "SpinUpWeapon.SetFullySpun";use crate::guns::magazine::weapon_fields;
 
 const FULLY_SPUN: i32 = RESERVED10;
 const SPINNING: i32 = RESERVED11;
@@ -44,12 +47,12 @@ pub fn warmup_tick(world: &mut World, w: Entity, wants_shoot: bool) {
     let now = realtime(world);
     if wants_shoot {
         set_flags(world, w, &[(SPINNING, true)]);
-        if invoke::due_at(world, w, Invoke::SetFullySpun).is_none() {
-            invoke::schedule(world, w, Invoke::SetFullySpun, spin_up);
+        if !invoke_lockstep::pending(world, w, Invoke::SetFullySpun) {
+            invoke_lockstep::invoke(world, w, Invoke::SetFullySpun, spin_up);
         }
         world.entity_mut(w).insert(LastSpinToggle(now));
     } else if now > world.get::<LastSpinToggle>(w).map_or(f32::NEG_INFINITY, |t| t.0) + 10.0 {
-        invoke::cancel(world, w, Invoke::SetFullySpun);
+        invoke_lockstep::cancel(world, w, Invoke::SetFullySpun);
         set_flags(world, w, &[(SPINNING, false), (FULLY_SPUN, false)]);
     }
 }
@@ -83,7 +86,7 @@ pub(super) fn notify(world: &mut World, w: Entity, added: bool) {
         world.entity_mut(w).insert(LastSpinToggle(f32::NEG_INFINITY));
     } else {
         invoke::cancel(world, w, Invoke::SpinConditionLoss);
-        invoke::cancel(world, w, Invoke::SetFullySpun);
+        invoke_lockstep::cancel(world, w, Invoke::SetFullySpun);
     }
 }
 
@@ -104,11 +107,11 @@ pub fn server_set_spin_button(world: &mut World, w: Entity, on: bool) {
     if now < world.get::<LastSpinToggle>(w).map_or(f32::NEG_INFINITY, |t| t.0) + 1.0 {
         return;
     }
-    invoke::cancel(world, w, Invoke::SetFullySpun);
+    invoke_lockstep::cancel(world, w, Invoke::SetFullySpun);
     if on {
         set_flags(world, w, &[(SPINNING, true)]);
         if let Some(spin_up) = spin_up_time(world, w) {
-            invoke::schedule(world, w, Invoke::SetFullySpun, spin_up);
+            invoke_lockstep::invoke(world, w, Invoke::SetFullySpun, spin_up);
         }
     } else {
         set_flags(world, w, &[(SPINNING, false), (FULLY_SPUN, false)]);
@@ -131,7 +134,7 @@ pub fn on_held_changed(world: &mut World, w: Entity) {
     }
     if disabled {
         invoke::cancel(world, w, Invoke::SpinConditionLoss);
-        invoke::cancel(world, w, Invoke::SetFullySpun);
+        invoke_lockstep::cancel(world, w, Invoke::SetFullySpun);
     } else {
         invoke::schedule(world, w, Invoke::SpinConditionLoss, 0.0);
     }
