@@ -28,13 +28,13 @@ impl ItemGraph {
         }
         if fraction_target > 0.0 {
             let n = self.item_condition_normalized(i);
-            if less_than || !(n > fraction_target) {
+            if less_than || n <= fraction_target || n.is_nan() || fraction_target.is_nan() {
                 return less_than && n < fraction_target;
             }
             return true;
         }
         let c = self.item(i).condition;
-        if less_than || !(c >= target) {
+        if less_than || c < target || c.is_nan() || target.is_nan() {
             return less_than && c < target;
         }
         true

@@ -3,6 +3,7 @@
 //! line for line. Unwired: the exact pass maps `item::Item`/`ItemContainer` and the ECS onto it.
 //! Entity-side effects are queued in [`ItemGraph::effects`], never applied here.
 
+pub mod accessors;
 pub mod container_flags;
 pub mod container_owner;
 pub mod container_slots;
@@ -235,19 +236,31 @@ pub struct ItemGraph {
 
 impl ItemGraph {
     pub fn item(&self, r: ItemRef) -> &GItem {
-        self.items[r.0 as usize].as_ref().expect("live item")
+        match self.items[r.0 as usize].as_ref() {
+            Some(x) => x,
+            None => panic!("dead item {r:?}"),
+        }
     }
 
     pub fn item_mut(&mut self, r: ItemRef) -> &mut GItem {
-        self.items[r.0 as usize].as_mut().expect("live item")
+        match self.items[r.0 as usize].as_mut() {
+            Some(x) => x,
+            None => panic!("dead item {r:?}"),
+        }
     }
 
     pub fn container(&self, r: ContainerRef) -> &GContainer {
-        self.containers[r.0 as usize].as_ref().expect("live container")
+        match self.containers[r.0 as usize].as_ref() {
+            Some(x) => x,
+            None => panic!("dead container {r:?}"),
+        }
     }
 
     pub fn container_mut(&mut self, r: ContainerRef) -> &mut GContainer {
-        self.containers[r.0 as usize].as_mut().expect("live container")
+        match self.containers[r.0 as usize].as_mut() {
+            Some(x) => x,
+            None => panic!("dead container {r:?}"),
+        }
     }
 
     pub fn def(&self, r: ItemRef) -> &GDef {

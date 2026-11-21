@@ -34,7 +34,39 @@ pub struct ScrapYield {
     pub variable: f32,
 }
 
+impl StorageContainer {
+    /// port: StorageContainer.OnInventoryFirstCreated — an empty virtual.
+    #[crate::probe::hit]
+    pub fn on_inventory_first_created(&mut self, _g: &mut ItemGraph, _c: ContainerRef) {}
+
+    /// port: StorageContainer.OnItemAddedOrRemoved — an empty virtual (LootContainer overrides).
+    #[crate::probe::hit]
+    pub fn on_item_added_or_removed(&mut self, _item: ItemRef, _added: bool, _source: u64) {}
+
+    /// port: StorageContainer.OnItemAddedToStack — an empty virtual.
+    #[crate::probe::hit]
+    pub fn on_item_added_to_stack(&mut self, _item: ItemRef, _amount: i32, _source: u64) {}
+
+    /// port: StorageContainer.DropBonusItems — an empty virtual (LootContainer overrides).
+    #[crate::probe::hit]
+    pub fn drop_bonus_items(&self, _g: &mut ItemGraph, _initiator: u64, _c: Option<ContainerRef>) {}
+}
+
 impl LootContainer {
+    /// port: LootContainer.ShouldDropItemsIndividually
+    #[crate::probe::hit]
+    pub fn should_drop_items_individually(&self) -> bool {
+        true
+    }
+
+    /// port: LootContainer.OnAttacked — base only. TODO(exact): needs BaseCombatEntity.OnAttacked.
+    #[crate::probe::hit]
+    pub fn on_attacked(&mut self) {}
+
+    /// port: LootContainer.InitShared — base only. TODO(exact): needs BaseNetworkable.InitShared.
+    #[crate::probe::hit]
+    pub fn init_shared(&mut self) {}
+
     /// port: LootContainer.get_actionSpawnLoot — the cached `SpawnLoot` delegate; an invoke key.
     #[crate::probe::hit]
     pub fn action_spawn_loot(&self) -> &'static str {
@@ -121,7 +153,7 @@ impl LootContainer {
         let (Some(p), Some(_)) = (initiator_player, container) else { return };
         let Some(scrap) = scrap.filter(|_| self.scrap_amount > 0) else { return };
         let num = if p.modifiers { 1.0 + p.value } else { 0.0 };
-        if !(num > 1.0) {
+        if num <= 1.0 || num.is_nan() {
             return;
         }
         let mut variable = p.variable;

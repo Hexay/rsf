@@ -32,10 +32,32 @@ impl ItemGraph {
     /// The five subscribed handlers: ParentChanged counts the parent's contents, the rest the
     /// child's container.
     pub fn rads_handle(&mut self, _c: ContainerRef, event: Event, a: Args) {
-        let Some(item) = a.item else { return };
         match event {
-            Event::ParentChanged => self.rads_process_from_parent(item, false),
-            _ => self.rads_process_from_child(item),
+            Event::ParentChanged => self.rads_on_parent_changed(a.item),
+            Event::AddedRemoved => self.rads_on_item_added_removed(a.item),
+            _ => {
+                if let Some(item) = a.item {
+                    self.rads_process_from_child(item);
+                }
+            }
+        }
+    }
+
+    /// port: ItemModContainerRads.OnParentChanged — also its `OnItemParentChanged` handler
+    /// (`parent`).
+    #[crate::probe::hit]
+    pub fn rads_on_parent_changed(&mut self, item: Option<ItemRef>) {
+        // TODO(exact): vanilla null-derefs a null item here.
+        if let Some(i) = item {
+            self.rads_process_from_parent(i, false);
+        }
+    }
+
+    /// port: ItemModContainerRads.OnItemAddedRemoved
+    #[crate::probe::hit]
+    pub fn rads_on_item_added_removed(&mut self, child: Option<ItemRef>) {
+        if let Some(c) = child {
+            self.rads_process_from_child(c);
         }
     }
 

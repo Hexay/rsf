@@ -144,7 +144,7 @@ impl ItemGraph {
     pub fn mod_on_parent_changed(&mut self, i: ItemRef, m: usize) {
         match self.mod_kind(i, m).clone() {
             ItemModKind::ActionContainerChange { actions } => self.action_container_change_on_parent_changed(i, &actions),
-            ItemModKind::ContainerRads(_) => self.rads_process_from_parent(i, false),
+            ItemModKind::ContainerRads(_) => self.rads_on_parent_changed(Some(i)),
             ItemModKind::Entity { .. } => self.entity_on_parent_changed(i, m),
             ItemModKind::Sound { effect, action_type } => self.sound_on_parent_changed(i, &effect, action_type),
             // TODO(exact): ItemModFoodSpoiling.OnParentChanged (ported as clocks::spoil).
