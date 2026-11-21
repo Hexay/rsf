@@ -43,7 +43,10 @@ out/io15/<name>-vec, capture runner scratchpad `io15/cap.sh <system> <probes> <n
   depth-1 record, so its cancel/CloseAllLooters join. Fix there: stop at the second depth-0
   record (check no other shim relies on two). Removing the Trace resource doesn't help: the probe
   scope holds a clone.
-- Next: ReactiveTarget turret path, AntiHack/RCON float text.
+- Next (coordinator, after batch 216): ReactiveTarget turret path, then AntiHack/RCON float text,
+  then a live strobe check on ours (two immediate SelfDamages at a generator-fed enable). If batch
+  216's regress moves a SAM entry (SelfHeal now schedules on replays), bring measured vanilla
+  evidence, not an accept.
   - ReactiveTarget scoping (io/device.rs `reactive_on_attacked`): turret hits carry HitBone 0, so
     they all go through the collider path first; `turretDamageScale` alone changes nothing. Pieces
     to port: `IsHitOnCollider` = the bone transform's own enabled Collider, `ClosestPoint` within
