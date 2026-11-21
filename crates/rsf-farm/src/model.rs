@@ -266,6 +266,7 @@ impl Farm {
 
     /// port: GrowableEntity.get_currentStage — `Properties.stages[State]`.
     pub fn stage(&self, id: u64) -> crate::props::Stage {
+        crate::trace::mark("GrowableEntity.get_currentStage");
         self.props(id).stages[self.g(id).state as usize]
     }
 

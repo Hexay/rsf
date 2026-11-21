@@ -33,6 +33,7 @@ fn scaled(amount: i32, multiplier: f32) -> i32 {
 /// port: VendingMachine.GetItemsToSell — indices into `stock`: blueprints of the item for a BP
 /// order, else the item (with the order's skin, if any).
 pub fn get_items_to_sell(order: &SellOrder, stock: &[Stack]) -> Vec<usize> {
+    crate::env::mark("VendingMachine.GetItemsToSell");
     let hit = |s: &Stack| {
         if order.item_to_sell_is_bp {
             s.itemid == BLUEPRINT_BASE && s.blueprint_target == order.item_to_sell_id
@@ -119,6 +120,7 @@ pub fn refresh_sell_order_stock_level(env: &mut dyn VendingEnv, m: &mut Machine,
 
 /// port: VendingMachine.OnInventoryDirty — `FullUpdate` 0.2 s after the last change.
 pub fn on_inventory_dirty(env: &mut dyn VendingEnv, m: u64) {
+    crate::env::mark("VendingMachine.OnInventoryDirty");
     env.cancel_invoke(m, "FullUpdate");
     env.invoke(m, "FullUpdate", 0.2);
 }

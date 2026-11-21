@@ -74,6 +74,7 @@ pub fn calculate_light_quality(fm: &mut Farm, env: &mut dyn Env, id: u64, force:
 
 /// port: GrowableEntity.CalculateSunExposure
 fn calculate_sun_exposure(fm: &mut Farm, env: &mut dyn Env, id: u64, force: bool) -> f32 {
+    crate::trace::mark("GrowableEntity.CalculateSunExposure");
     if fm.is_night {
         return 0.0;
     }

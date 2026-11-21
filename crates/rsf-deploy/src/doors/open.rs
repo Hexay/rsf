@@ -67,6 +67,7 @@ pub fn on_flags_changed(env: &mut dyn DoorEnv, d: &mut Door, old: i32, next: i32
 /// snaps it to the end state (`PutAnimatorToSleep`: `Busy` off). Gotcha: `animatorNeedsInitializing`
 /// clears only after the nested `OnFlagsChanged` a flag change runs.
 pub fn update_animation_parameters(env: &mut dyn DoorEnv, d: &mut Door, init: bool) {
+    crate::env::mark("AnimatedBuildingBlock.UpdateAnimationParameters");
     let open = d.has(OPEN);
     let start = d.anim_needs_init || d.anim_open != open;
     let snap = d.anim_needs_init || init;
