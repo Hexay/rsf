@@ -28,8 +28,9 @@ pub fn refreshes(world: &mut World) {
         .clocks
         .loot
         .iter()
-        .filter_map(|(id, q)| Some((f32::from_bits(q.front()?.tt?), id.parse().ok()?)))
+        .filter_map(|(id, q)| Some((f32::from_bits(q.front()?.tt?), id)))
         .filter(|&(at, _)| at > now.loaded && at <= now.game && at >= now.game - LOOT_REACH)
+        .filter_map(|(at, id)| Some((at, id.parse().ok()?)))
         .collect();
     due.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
     for (_, id) in due {
