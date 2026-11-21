@@ -76,22 +76,29 @@ Before any temporary trace or print rebuild; question→tool table: REPLAY.md §
   `task regress`, `task rebank`, `tools/botfarm-replay.sh`, `tools/merge-wave.sh` lock themselves.
 - One heavy job at a time: a build, ≤2 replays, one world check, or one vanilla/repro (concurrent rustc thrashed the
   shared scope 1 h+). `nice -n 10`, cargo `-j 4`, output to a log, backgrounded past 60 s.
-- Wait: end the turn, or background `until <cond>; do sleep N; done` first. No Monitor, `tail --pid` or `echo waiting`.
+- Wait: run the job itself with run_in_background and end the turn; the completion notice wakes you. A condition
+  wait (a server's ready line): background `timeout N bash -c 'until <cond>; do sleep 30; done'` — always capped,
+  on a file your job writes. Never Monitor, `tail --pid` (`$$` is the waiting shell: it runs to its timeout),
+  `pgrep` conditions, or `echo waiting`.
 - Scratchpad = shared tmpfs: scripts only, in `<scratchpad>/<area>/`; dumps and replay output in your `out/`. Delete only yours.
 - Context: world checks and tests go to a log; read tail/score lines only. grep/tail ≤20 lines; ranged reads ≤60 lines;
   never Read a large file, JSON/jsonl or capture whole.
 
 ## Gate before pushing
 
-- Iterating: build + relevant tests, no clippy. rsf-server tests:
-  `cargo test --profile sim --no-default-features -p rsf-server [--test server <name>]`; new tests go in
+- Build slots are the loop's biggest cost (27% of agent time queued, 2026-11-20 audit): every clippy or full test
+  build takes one. Iterating: `cargo check -p <touched>` or the one binary you run, plus single named tests — never
+  clippy, never a workspace-wide test build. rsf-server tests:
+  `cargo test --profile sim --no-default-features -p rsf-server --test server <name>`; new tests go in
   `crates/rsf-server/tests/server/` and make what they need `pub`, never `#[cfg(test)]` in `src/` (SERVER.md § Tests).
 - Filtered regress: binary directly, `nice -n 10 <bin> regress run -j 2 <entries>` (or `--quick <area>`), ≤10 entries,
   never a full run, never via `tools/locked.sh gate`.
-- Before pushing, once: `git merge origin/master`; under the build lock
-  `cargo clippy -j 4 --profile sim -p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-npc -p rsf-nav -p rsf-vehicle -p rsf-plugins -p rsf-deploy -p rsf-farm -p rsf-io -p rsf-vectors --all-targets -- -D warnings`;
-  targeted tests (confirm ≥1 ran); `porttags lint` (every `/// port:` fn needs `#[crate::probe::hit]`; `--fix`;
-  one method per `/// port:` line; no `cfg(test)` in rsf-server's src). Push ungated.
+- Before pushing, once, after the last `git merge origin/master`: `tools/prepush.sh` from the worktree root, in the
+  background (trailers, then one build-lock job: clippy `--all-targets` + `--no-default-features --tests` check on the
+  touched packages and their dependents, then `porttags lint` + `pins`; `--dry` prints the package set, `--all` = the
+  full gate set). Plus your targeted tests (confirm ≥1 ran). Push only on `prepush PASS`; re-run it after any later
+  merge or commit. porttags lint: every `/// port:` fn needs `#[crate::probe::hit]` (`--fix`); one method per
+  `/// port:` line; no `cfg(test)` in rsf-server's src.
 - `porttags lint` also fails a new port fn vanilla calls (census) without `data/vectors/server` vectors: capture, or commit
   trailer `Vector-Skip: <Type.Method>: <why>` (REPLAY.md § Selective gate).
 - Main gates at merge: `tools/fixgate.sh` (selective entries, REPLAY.md § Selective gate), merge-wave, merge-verify.
