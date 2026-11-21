@@ -1,6 +1,29 @@
 //! The `UnityEngine.Random` draws the AI makes (a subset of rsf-server's `rand::unity`, the checked
 //! reference; this crate stays engine- and server-free, as rsf-io's and rsf-farm's copies).
 
+/// `UnityEngine.Random` as a host answers it: `site` is the drawing vanilla method (`Type.Method`,
+/// rsf-server's rand sites).
+pub trait Draws {
+    /// `Random.value`.
+    fn draw_value(&mut self, site: &'static str) -> f32;
+    /// `Random.Range(float, float)`.
+    fn draw_range(&mut self, site: &'static str, min: f32, max: f32) -> f32;
+    /// `Random.Range(int, int)`.
+    fn draw_int(&mut self, site: &'static str, min: i32, max: i32) -> i32;
+}
+
+impl Draws for UnityRandom {
+    fn draw_value(&mut self, _site: &'static str) -> f32 {
+        self.value()
+    }
+    fn draw_range(&mut self, _site: &'static str, min: f32, max: f32) -> f32 {
+        self.range(min, max)
+    }
+    fn draw_int(&mut self, _site: &'static str, min: i32, max: i32) -> i32 {
+        self.range_int(min, max)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct UnityRandom {
     pub s: [u32; 4],
