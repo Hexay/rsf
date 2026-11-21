@@ -1,6 +1,6 @@
 //! IO entities in the server (`crate::io`): a generator wired to a light powers it through the
 //! frame's queue, the light's flags reach the entity and its viewers, saves carry the wire, a kill
-//! unpowers the far end.
+//! unpowers the far end and a generator wired after it powers it again (data/scenarios/io-reconnect.txt).
 
 use std::time::Duration;
 
@@ -58,4 +58,12 @@ fn a_wired_generator_lights_the_light_and_a_kill_unpowers_it() {
     f.h.advance(Duration::from_millis(500));
     let w = f.h.sim.world_mut();
     assert_eq!(ctx::flags(w, light) & (ON | RESERVED8), 0, "unpowered after the generator's kill");
+
+    let g2 = crate::entity::spawn::spawn_prefab(w, GEN, at, Vec3::ZERO, one).unwrap();
+    crate::lifecycle::server_init(w, g2);
+    let g2id = w.get::<Networkable>(g2).unwrap().id.0;
+    with_io(w, |io| rsf_io::conn::connect_to(io, g2id, l, 0, 0));
+    f.h.advance(Duration::from_millis(500));
+    let w = f.h.sim.world_mut();
+    assert_eq!(ctx::flags(w, light) & (ON | RESERVED8), ON | RESERVED8, "a generator wired after the kill powers it");
 }

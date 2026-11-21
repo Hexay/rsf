@@ -4,14 +4,14 @@
 
 use crate::graph::{Io, ON, RESERVED9, Send};
 use crate::kind::Kind;
-use crate::trace::{int, traced};
+use crate::trace::{flag, int, traced};
 
 const RESERVED10: i32 = 0x40000;
 const RESERVED11: i32 = 0x80000;
 
-/// Invoke and host request: `StrobeLight.SelfDamage` (`Hurt(burnRate / lifeTimeSeconds *
+/// Invoke (vanilla's bare name) and host request: `StrobeLight.SelfDamage` (`Hurt(burnRate / lifeTimeSeconds *
 /// MaxHealth(), Decay, this, useProtection: false)`; [`self_damage`]).
-pub const SELF_DAMAGE: &str = "StrobeLight.SelfDamage";
+pub const SELF_DAMAGE: &str = "SelfDamage";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Strobe {
@@ -54,10 +54,12 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
 
 /// port: StrobeLight.SetStrobe(Boolean) — also the RPC's body.
 pub fn set_strobe(io: &mut Io, id: u64, on: bool) {
-    server_enable_strobing(io, id, on);
-    if on {
-        update_speed_flags(io, id, Some(Send::Update));
-    }
+    traced(io, "StrobeLight.SetStrobe", Some(id), || vec![("wantsOn", flag(on))], |io| {
+        server_enable_strobing(io, id, on);
+        if on {
+            update_speed_flags(io, id, Some(Send::Update));
+        }
+    })
 }
 
 /// port: StrobeLight.SetStrobeSpeed — the RPC's body.
@@ -81,16 +83,18 @@ fn update_speed_flags(io: &mut Io, id: u64, mode: Option<Send>) {
 
 /// port: StrobeLight.ServerEnableStrobing
 pub fn server_enable_strobing(io: &mut Io, id: u64, on: bool) {
-    io.flags_scope(id, None, |io| {
-        let n = io.m(id);
-        n.set(RESERVED9 | RESERVED10 | RESERVED11, false);
-        n.set(ON, on);
-        update_speed_flags(io, id, None);
-    });
-    io.send(id, Send::Immediate);
-    if on {
-        io.invoke_randomized(id, SELF_DAMAGE, 0.0, 10.0, 0.1);
-    } else {
-        io.cancel_invoke(id, SELF_DAMAGE);
-    }
+    traced(io, "StrobeLight.ServerEnableStrobing", Some(id), || vec![("wantsOn", flag(on))], |io| {
+        io.flags_scope(id, None, |io| {
+            let n = io.m(id);
+            n.set(RESERVED9 | RESERVED10 | RESERVED11, false);
+            n.set(ON, on);
+            update_speed_flags(io, id, None);
+        });
+        io.send(id, Send::Immediate);
+        if on {
+            io.invoke_randomized(id, SELF_DAMAGE, 0.0, 10.0, 0.1);
+        } else {
+            io.cancel_invoke(id, SELF_DAMAGE);
+        }
+    })
 }

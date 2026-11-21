@@ -11,6 +11,7 @@ mod jobs;
 mod kinetic;
 pub mod powergrid;
 mod queued;
+pub mod queues;
 mod classes;
 pub mod fields;
 mod world;
@@ -22,7 +23,7 @@ use rsf_vectors::format::f32_of;
 use rsf_vectors::{Trace, Vector};
 use serde_json::{Map, Value};
 
-use crate::graph::{BUSY, Convars, Io, OPEN, QUEUE_ORDER};
+use crate::graph::{BUSY, Convars, Io, OPEN};
 use crate::kind::{self, Kind};
 use crate::rng::UnityRandom;
 
@@ -130,13 +131,8 @@ fn build(v: &Vector) -> Result<Io, String> {
     if !pre.s.contains_key(world::BROADCASTERS) {
         io.world.treatment_tanks = io.nodes.iter().filter(|(_, n)| matches!(n.kind, Kind::Tank(_))).map(|(&id, _)| id).collect();
     }
-    if let Some(q) = pre.s.get("IOEntity._processQueues").and_then(Value::as_object) {
-        for t in QUEUE_ORDER {
-            for id in q.get(t.name()).and_then(Value::as_array).into_iter().flatten() {
-                // null: a destroyed entity still queued (ProcessQueue's IsValid skips it); 0 here
-                io.queues[t as usize].push_back(if id.is_null() { 0 } else { id.as_u64().ok_or("queue member")? });
-            }
-        }
+    if let Some(q) = pre.s.get(queues::PATH) {
+        queues::set(&mut io, q)?;
     }
     Ok(io)
 }
@@ -187,11 +183,7 @@ fn observe(io: Io, ret: Option<Value>) -> Observed {
             o.inv.insert(*id, io.invokes.names(*id));
         }
     }
-    let mut q = Map::new();
-    for t in QUEUE_ORDER {
-        q.insert(t.name().to_string(), Value::Array(io.queues[t as usize].iter().map(|&x| if x == 0 { Value::Null } else { Value::from(x) }).collect()));
-    }
-    o.statics.insert("IOEntity._processQueues".into(), Value::Object(q));
+    o.statics.insert(queues::PATH.into(), queues::read(&io));
     world::write(&io.world, &mut o.statics);
     o.calls = io.trace.map(|t| t.calls).unwrap_or_default();
     o

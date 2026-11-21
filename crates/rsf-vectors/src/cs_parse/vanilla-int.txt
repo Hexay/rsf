@@ -1,0 +1,43 @@
+# Vanilla 26139947 replies to data/scenarios/cs-parse-int.txt (out/io15/parseint/server.log): rsf.parseint "<text>" -> parseint i=<GetInt> u=<GetUInt64>
+rsf.parseint "5" -> parseint i=5 u=5
+rsf.parseint "  7 " -> parseint i=7 u=7
+rsf.parseint "	9	" -> parseint i=9 u=9
+rsf.parseint "+3" -> parseint i=3 u=3
+rsf.parseint "-0" -> parseint i=0 u=0
+rsf.parseint "-00" -> parseint i=0 u=0
+rsf.parseint "-12" -> parseint i=-12 u=-
+rsf.parseint "  -42  " -> parseint i=-42 u=-
+rsf.parseint "007" -> parseint i=7 u=7
+rsf.parseint "00000000000000000000000000012" -> parseint i=12 u=12
+rsf.parseint "2147483647" -> parseint i=2147483647 u=2147483647
+rsf.parseint "2147483648" -> parseint i=- u=2147483648
+rsf.parseint "-2147483648" -> parseint i=-2147483648 u=-
+rsf.parseint "-2147483649" -> parseint i=- u=-
+rsf.parseint "4294967295" -> parseint i=- u=4294967295
+rsf.parseint "4294967296" -> parseint i=- u=4294967296
+rsf.parseint "9999999999" -> parseint i=- u=9999999999
+rsf.parseint "18446744073709551615" -> parseint i=- u=18446744073709551615
+rsf.parseint "18446744073709551616" -> parseint i=- u=-
+rsf.parseint "18446744073709551619" -> parseint i=- u=-
+rsf.parseint "99999999999999999999" -> parseint i=- u=-
+rsf.parseint "000000000000000000000018446744073709551615" -> parseint i=- u=18446744073709551615
+rsf.parseint "-1" -> parseint i=-1 u=-
+rsf.parseint "1.0" -> parseint i=- u=-
+rsf.parseint "1." -> parseint i=- u=-
+rsf.parseint "1e3" -> parseint i=- u=-
+rsf.parseint "1,000" -> parseint i=- u=-
+rsf.parseint "0x10" -> parseint i=- u=-
+rsf.parseint "+" -> parseint i=- u=-
+rsf.parseint "-" -> parseint i=- u=-
+rsf.parseint "- 1" -> parseint i=- u=-
+rsf.parseint "+-1" -> parseint i=- u=-
+rsf.parseint "--1" -> parseint i=- u=-
+rsf.parseint "1 2" -> parseint i=- u=-
+rsf.parseint "5-" -> parseint i=- u=-
+rsf.parseint "12a" -> parseint i=- u=-
+rsf.parseint "abc" -> parseint i=- u=-
+rsf.parseint "１２" -> parseint i=- u=-
+rsf.parseint "٣" -> parseint i=- u=-
+rsf.parseint "1_000" -> parseint i=- u=-
+rsf.parseint " " -> parseint i=- u=-
+rsf.parseint "76561198000000000" -> parseint i=- u=76561198000000000
