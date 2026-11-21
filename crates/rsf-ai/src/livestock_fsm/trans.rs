@@ -59,6 +59,7 @@ pub fn recently_hurt(env: &mut impl LivestockFsmEnv, threshold: f32) -> bool {
 }
 
 /// port: Rust.Ai.Gen2.LivestockAnimalFSM+Trans_LoudNoiseNearby.EvaluateInternal
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn loud_noise_nearby(env: &mut impl LivestockFsmEnv, range: f32) -> bool {
     if !(range > 0.0) {
         return env.recently_heard_loud_noise();
@@ -120,6 +121,7 @@ pub fn herd_mate_hurt_taken(env: &mut impl LivestockFsmEnv) {
 /// port: Rust.Ai.Gen2.LivestockAnimalFSM+Trans_WouldRunFromAHit.EvaluateAtInterval
 /// port: Rust.Ai.Gen2.LivestockAnimalFSM+Trans_WouldRunFromAHit.Evaluate
 /// `bull_stands_ground_above` defaults to 0.8.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn would_run_from_a_hit(env: &mut impl LivestockFsmEnv, bull_stands_ground_above: f32) -> bool {
     if env.own_in_safe_zone() {
         return false;

@@ -51,6 +51,50 @@ pub enum Kind {
     DismountVehicle,
 }
 
+/// The state fields in declaration order, with their names.
+// TODO(exact): names are the classes' defaults; prefabs may serialize their own `_Name`
+pub(super) const STATES: [(Kind, &str); 39] = [
+    (Kind::RandomIdle, "PlayRandomAnimation"),
+    (Kind::Roam, "LivestockRoam"),
+    (Kind::FriskyCanter, "FriskyCanter"),
+    (Kind::Follow, "Follow"),
+    (Kind::TurnToLeader, "TurnToLeader"),
+    (Kind::CuriousFollow, "CuriousFollow"),
+    (Kind::Patrol, "Patrol_Points"),
+    (Kind::Graze, "Graze"),
+    (Kind::Drink, "Drink"),
+    (Kind::Flee, "HerdFlee"),
+    (Kind::Sleep, "Sleep"),
+    (Kind::Rest, "Rest"),
+    (Kind::FoodSearch, "PlayAnimation"),
+    (Kind::SeekMate, "SeekMate"),
+    (Kind::AwaitMate, "AwaitMate"),
+    (Kind::Frolic, "Frolic"),
+    (Kind::Mate, "Mate"),
+    (Kind::Pregnant, "Pregnant"),
+    (Kind::Newborn, "Newborn"),
+    (Kind::StayNearMother, "StayNearMother"),
+    (Kind::Hurt, "LivestockHurt"),
+    (Kind::TurnAndRun, "TurnAndRun"),
+    (Kind::GetUp, "GetUp"),
+    (Kind::RaiseHead, "RaiseHead"),
+    (Kind::WarnApproach, "SquareUpApproach"),
+    (Kind::Warn, "Stomp"),
+    (Kind::ChargeRun, "MoveToTarget"),
+    (Kind::Headbutt, "AttackWithTracking"),
+    (Kind::Kick, "ShovingAttack"),
+    (Kind::KickBehind, "ShovingAttack"),
+    (Kind::TurnToFace, "TurnToTarget"),
+    (Kind::TurnCantering, "TurnToTarget"),
+    (Kind::Observe, "HoldGround"),
+    (Kind::ReturnToHerd, "ReturnToHerd"),
+    (Kind::Dead, "Dead"),
+    (Kind::MountVehicle, "MountVehicle"),
+    (Kind::Mounted, "Mounted"),
+    (Kind::DismountVehicle, "DismountVehicle"),
+    (Kind::DebugMoveTo, "DebugMoveTo"),
+];
+
 /// The world-reading guards, with their fields. Slow ones are wrapped in `TransKind::Slow`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Leaf {

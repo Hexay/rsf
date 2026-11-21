@@ -32,6 +32,7 @@ pub fn yaw(degrees: f32, v: V3) -> V3 {
 
 /// port: Eqs.NearestBeyond
 /// `candidates` = (index, position; None = null or destroyed); returns the index and `distanceSqr`.
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn nearest_beyond(candidates: impl IntoIterator<Item = (usize, Option<V3>)>, from: V3, beyond_sqr: f32) -> (Option<usize>, f32) {
     let mut result = None;
     let mut best = f32::MAX;

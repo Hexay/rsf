@@ -4,12 +4,15 @@
 //! `TryGetComponent<LivestockAnimalFSM>` cast holds here: the env is that owner. Unwired.
 
 pub mod consume;
+pub mod consume_state;
 pub mod env;
 mod geo;
 pub mod graph;
+mod graph_parts;
 mod kinds;
 pub mod motion;
 pub mod profiler;
+pub mod reactions;
 pub mod routine;
 pub mod states;
 pub mod trans;
@@ -120,12 +123,13 @@ pub fn on_died<H: Host>(env: &mut impl LivestockFsmEnv, fsm: &mut Fsm<H>, h: &Ha
 
 /// port: Rust.Ai.Gen2.LivestockAnimalFSM.Hurt
 /// `bull_stands_ground_above` = `wouldRunFromAHitTransition`'s field.
+#[allow(clippy::too_many_arguments)]
 pub fn hurt<H: Host>(
     env: &mut (impl LivestockFsmEnv + BaseStateEnv),
     fsm: &mut Fsm<H>,
     h: &Handles,
-    hurt: &motion::LivestockHurt,
-    turn: &motion::TurnAndRun,
+    hurt: &reactions::LivestockHurt,
+    turn: &reactions::TurnAndRun,
     bull_stands_ground_above: f32,
     hit: Option<&Hit>,
     payload: H::Payload,
