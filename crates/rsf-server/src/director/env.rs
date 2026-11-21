@@ -72,7 +72,7 @@ fn set_weather(world: &mut World, s: &Scene) {
         let mut vars = world.resource_mut::<ReplicatedVars>();
         for (key, value) in &s.weather {
             let name = format!("weather.{key}");
-            let value = value.to_string();
+            let value = rsf_vectors::cs_format::single(*value);
             match vars.0.iter_mut().find(|(k, _)| *k == name) {
                 Some((_, v)) if *v == value => {}
                 Some((_, v)) => {

@@ -165,6 +165,6 @@ fn spawn_bradley(world: &mut World) {
     });
     if let Some(e) = e {
         super::install_patrol_path(world, e, path);
-        tracing::info!("BradleyAPC Spawned at :{at:?}");    }
+        tracing::info!("BradleyAPC Spawned at :{}", rsf_vectors::cs_format::vector3([at.x, at.y, at.z]));    }
     world.resource_mut::<LaunchSite>().spawned = e;
 }

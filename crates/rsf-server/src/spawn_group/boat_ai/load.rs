@@ -22,6 +22,13 @@ const GROUP: u8 = 0;
 const BOAT: u8 = 1;
 const MODE: u8 = 2;
 
+/// A saved BoatAI's `(BoatID, LoadModeSync)` from its record's sync vars.
+pub fn saved_boat_mode(sync: &[u8]) -> Option<(u64, i32)> {
+    let boat = sync.get(VARS[BOAT as usize].clone())?;
+    let mode = sync.get(VARS[MODE as usize].clone())?;
+    Some((u64::from_le_bytes(boat.try_into().ok()?), i32::from_le_bytes(mode.try_into().ok()?)))
+}
+
 fn layout(b: &[u8]) -> Option<Vec<Range<usize>>> {
     (b.len() >= 16).then(|| VARS.to_vec())
 }
@@ -107,6 +114,7 @@ pub fn boat_post_server_load(world: &mut World, ai: Entity) {
         0 => super::super::boat::setup_ai(world, boat),
         1 => crate::entity::kill::kill(world, ai),
         2 => {
+            crate::children::link_restored_under(world, boat);
             if crate::deployable::ctx::is(world, boat, "RHIB") {
                 crate::vehicle::loot::admin_kill_no_loot(world, boat, false);
             } else {
