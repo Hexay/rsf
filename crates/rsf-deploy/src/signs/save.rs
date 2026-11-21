@@ -18,6 +18,7 @@ fn history(s: &Sign, write: bool) -> Option<Vec<u64>> {
 /// port: CarvablePumpkin.Save
 /// — Signage keeps its edit history on disk only.
 pub fn save_sign(s: &Sign, for_disk: bool) -> SignSave {
+    crate::env::mark(if s.class == Class::CarvablePumpkin { "CarvablePumpkin.Save" } else { "Signage.Save" });
     SignSave {
         image_ids: s.texture_ids.clone().unwrap_or_default(),
         edit_history: history(s, for_disk || s.class == Class::CarvablePumpkin),
@@ -26,6 +27,7 @@ pub fn save_sign(s: &Sign, for_disk: bool) -> SignSave {
 
 /// port: PhotoFrame.Save — `(photoEntityId, overlayImageCrc, editHistory)`, history in both forms.
 pub fn save_photo_frame(s: &Sign) -> (u64, u32, Option<Vec<u64>>) {
+    crate::env::mark("PhotoFrame.Save");
     (s.photo_entity, s.overlay_crc, history(s, true))
 }
 

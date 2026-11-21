@@ -3,6 +3,7 @@
 
 use crate::props::GeneWeight;
 use crate::rng::Rand;
+use crate::trace::mark;
 
 pub const EMPTY: i32 = 0;
 pub const WATER_REQUIREMENT: i32 = 1;
@@ -20,6 +21,7 @@ pub struct Gene {
 impl Gene {
     /// port: GrowableGene.Set
     pub fn set(&mut self, ty: i32, first_set: bool) {
+        mark("GrowableGene.Set");
         self.previous = if first_set { ty } else { self.ty };
         self.ty = ty;
     }
@@ -36,6 +38,7 @@ pub struct Genes(pub [Gene; SLOTS]);
 impl Genes {
     /// port: GrowableGenes.GetGeneTypeCount
     pub fn count(&self, ty: i32) -> i32 {
+        mark("GrowableGenes.GetGeneTypeCount");
         self.0.iter().filter(|g| g.ty == ty).count() as i32
     }
 
@@ -51,11 +54,13 @@ impl Genes {
 
     /// port: GrowableGeneEncoding.EncodeGenesToInt
     pub fn encode(&self) -> i32 {
+        mark("GrowableGeneEncoding.EncodeGenesToInt");
         self.0.iter().enumerate().fold(0, |n, (i, g)| set_bits(n, i, g.ty))
     }
 
     /// port: GrowableGeneEncoding.EncodePreviousGenesToInt
     pub fn encode_previous(&self) -> i32 {
+        mark("GrowableGeneEncoding.EncodePreviousGenesToInt");
         self.0.iter().enumerate().fold(0, |n, (i, g)| set_bits(n, i, g.previous))
     }
 
@@ -92,6 +97,7 @@ impl Genes {
 
 /// port: GrowableGeneEncoding.Set
 fn set_bits(storage: i32, slot: usize, value: i32) -> i32 {
+    mark("GrowableGeneEncoding.Set");
     let shift = slot as i32 * 5;
     (storage & !(31 << shift)) | (value << shift)
 }
@@ -108,6 +114,8 @@ fn get_bits(storage: i32, slot: usize) -> i32 {
 /// are six-long statics of which the five gene types fill the first five; the sixth stays
 /// (weight 0, type Empty) and never wins a pick.
 fn slot_weights(weights: &[GeneWeight; 5], slot: usize) -> [(f32, i32); 6] {
+    mark("GrowableGenes.CalculateBaseWeights");
+    mark("GrowableGenes.CalculateSlotWeights");
     let mut w = [(0.0, EMPTY); 6];
     for (t, gw) in weights.iter().enumerate() {
         w[t] = (gw.base + gw.slots[slot], t as i32);
@@ -117,6 +125,7 @@ fn slot_weights(weights: &[GeneWeight; 5], slot: usize) -> [(f32, i32); 6] {
 
 /// port: GrowableGenes.PickWeightedGeneType
 fn pick_weighted(w: &[(f32, i32); 6], rng: &mut Rand) -> i32 {
+    mark("GrowableGenes.PickWeightedGeneType");
     let total = w.iter().fold(0.0f32, |a, x| a + x.0);
     let pick = rng.range("GrowableGenes.PickWeightedGeneType", 0.0, total);
     let mut acc = 0.0f32;

@@ -29,6 +29,7 @@ pub fn save(d: &Door) -> (DoorSave, Option<ApartmentSave>) {
 /// port: ApartmentDoor.Load (the record's messages; `Load` also clears the apartment's
 /// break-in flag, which the server never sets).
 pub fn load(d: &mut Door, door: Option<DoorSave>, apartment: Option<ApartmentSave>) {
+    crate::env::mark("Door.Load");
     if let Some(s) = door {
         d.can_npc_open = s.can_npc_open;
         d.def.can_hand_open = s.can_hand_open;

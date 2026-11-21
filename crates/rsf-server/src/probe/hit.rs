@@ -57,6 +57,7 @@ pub fn write_hits(path: &Path) -> std::io::Result<()> {
     // rsf-io's traced fns (porttags maps rsf-io/device by them)
     let (io_all, io_hit) = rsf_io::cover::hits();
     hit.extend(io_hit);
+    hit.extend(rsf_vectors::cover::hits());
     let json = serde_json::json!({ "instrumented": all.len(), "io_instrumented": io_all, "hits": hit });
     std::fs::write(path, json.to_string())
 }

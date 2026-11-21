@@ -44,6 +44,7 @@ pub fn update_age(fm: &mut Farm, env: &mut dyn Env, id: u64, overall: f32) -> f3
 
 /// port: GrowableEntity.GetGrowthBonus
 fn growth_bonus(fm: &Farm, id: u64, overall: f32) -> f32 {
+    crate::trace::mark("GrowableEntity.GetGrowthBonus");
     let bonus = (1.0 + f64::from(fm.g(id).genes.count(GROWTH_SPEED) as f32) * w(0.25)) as f32;
     if overall <= 0.0 { 1.0 } else { bonus }
 }
@@ -75,6 +76,7 @@ pub fn update_health_and_yield(fm: &mut Farm, env: &mut dyn Env, id: u64, overal
 
 /// port: GrowableEntity.ApplyDeathRate
 fn apply_death_rate(fm: &mut Farm, id: u64) {
+    crate::trace::mark("GrowableEntity.ApplyDeathRate");
     let g = fm.gm(id);
     let mut rate = 0.0f32;
     for q in [g.water_quality, g.light_quality, g.ground_quality, g.temperature_quality] {
@@ -175,6 +177,7 @@ pub fn reset_season(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 
 /// port: GrowableEntity.TellPlanter — `PlanterBox.OnPlantRemoved` is empty.
 pub fn tell_planter(fm: &mut Farm, env: &mut dyn Env, id: u64) {
+    crate::trace::mark("GrowableEntity.TellPlanter");
     if let Some(p) = parent_planter(fm, id) {
         traced(fm, env, "PlanterBox.OnPlantRemoved", Some(p), || vec![("entity", serde_json::Value::from(id)), ("byPlayer", serde_json::Value::Null)], |_, _| ());
     }
