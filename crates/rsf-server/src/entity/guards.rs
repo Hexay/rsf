@@ -102,7 +102,7 @@ pub fn is_visible_from(world: &World, e: Entity, position: PVec3, max: f32) -> b
         || visible_from(world, e, position, closest_point(world, e, position), max)
 }
 
-/// port: BaseEntity.CanSee — line of sight back from the entity, ignoring it.
+/// port: BaseEntity.CanSee(UnityEngine.Vector3,UnityEngine.Vector3) — line of sight back from the entity, ignoring it.
 #[crate::probe::hit]
 pub fn can_see(world: &World, e: Entity, from: PVec3, to: PVec3) -> bool {
     let me = world.get::<Networkable>(e).map(|n| owner(n.id));

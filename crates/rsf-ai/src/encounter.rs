@@ -7,11 +7,12 @@ pub struct Encounter {
     pub remaining: Option<f32>,
     /// `_lastTickTime`.
     pub last_tick: Option<f64>,
+    pub senses: crate::component::Cached<u64>,
 }
 
 impl Default for Encounter {
     fn default() -> Self {
-        Self { give_up_duration: 120.0, remaining: None, last_tick: None }
+        Self { give_up_duration: 120.0, remaining: None, last_tick: None, senses: Default::default() }
     }
 }
 
@@ -29,6 +30,11 @@ pub const FIRE_RATE: f32 = 4.0;
 pub const MOUNTED_RATE: f32 = 12.0;
 
 impl Encounter {
+    /// port: Rust.Ai.Gen2.NPCEncounterTimer.get_Senses
+    pub fn senses(&mut self, get_component: impl FnOnce() -> Option<u64>) -> Option<u64> {
+        self.senses.get(get_component)
+    }
+
     /// port: Rust.Ai.Gen2.NPCEncounterTimer.get_LastTickTime
     /// Unset: latches `now`.
     pub fn last_tick_time(&mut self, now: f64) -> f64 {

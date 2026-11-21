@@ -5,9 +5,11 @@
 
 pub mod defs;
 mod grid;
+pub mod held;
 mod hitch;
 mod mannequin;
 mod rack;
+pub mod spawn;
 
 pub use grid::SavedSlot;
 pub use hitch::{Hitch, load_hitch, save_hitch};
