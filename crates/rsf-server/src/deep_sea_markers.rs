@@ -21,7 +21,7 @@ fn island_type(world: &World, e: Entity) -> Option<i32> {
 }
 
 fn layout(b: &[u8]) -> Option<Vec<std::ops::Range<usize>>> {
-    (b.len() >= 4).then(|| vec![0..4])
+    (b.len() >= 4).then(|| std::iter::once(0..4).collect())
 }
 
 fn set_island_type(world: &mut World, e: Entity, v: i32) -> Result<(), String> {
