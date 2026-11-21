@@ -99,7 +99,7 @@ pub fn queue_apply(world: &mut World, e: Entity, delay: f32) {
         return;
     }
     match world.get_resource_mut::<InvokeHandler>() {
-        Some(mut h) => h.queue_add(InvokeAction { key: Key { sender: e, method: APPLY }, id: 0, initial: delay, repeat: -1.0, random: 0.0 }),
+        Some(mut h) => h.queue_add(InvokeAction { key: Key::named(e, APPLY), id: 0, initial: delay, repeat: -1.0, random: 0.0 }),
         None => apply(world, e),
     }
 }

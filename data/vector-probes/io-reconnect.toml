@@ -1,0 +1,74 @@
+# Generator reconnect (data/scenarios/io-reconnect.txt): electricity.toml's state shape, limited to
+# the scenario's entities (det-run net ids g 3572, l 3573, g3 3574, l3 3575, g2 4035).
+
+[[probe]]
+fn = "IOEntity.UpdateFromInput"
+overrides = true
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "entityRef.uid", "inventory.itemList.*.condition"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "Powergrid.enabled"]
+when = { ent = [3572, 3573, 3574, 3575, 4035] }
+clock = true
+rng = true
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "IOEntity.UpdateOutputs"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+when = { ent = [3572, 3573, 3574, 3575, 4035] }
+cap = 200
+
+[[probe]]
+fn = "IOEntity.UpdateHasPower"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+when = { ent = [3572, 3573, 3574, 3575, 4035] }
+cap = 200
+
+[[probe]]
+fn = "IOEntity.IOStateChanged"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+when = { ent = [3572, 3573, 3574, 3575, 4035] }
+cap = 200
+
+[[probe]]
+fn = "IOEntity.MarkDirtyForceUpdateOutputs"
+like = "IOEntity.UpdateFromInput"
+when = { ent = [3572, 3573, 3574, 3575, 4035] }
+cap = 200
+
+[[probe]]
+fn = "IOEntity.SendChangedToRoot"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+when = { ent = [3572, 3573, 3574, 3575, 4035] }
+cap = 200
+
+[[probe]]
+fn = "IOEntity.Init"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+when = { ent = [3572, 3573, 3574, 3575, 4035] }
+cap = 200
+
+[[probe]]
+fn = "IOEntity.ConnectTo"
+like = "IOEntity.UpdateFromInput"
+args = ["outputIndex", "inputIndex", "entity"]
+when = { ent = [3572, 3573, 3574, 3575, 4035] }
+
+[[probe]]
+fn = "IOEntity.ClearConnections"
+like = "IOEntity.UpdateFromInput"
+when = { ent = [3572, 3573, 3574, 3575, 4035] }
+
+[[probe]]
+fn = "IOEntity.GetPassthroughAmount"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+ret = true
+when = { ent = [3572, 3573, 3574, 3575, 4035] }
+cap = 100

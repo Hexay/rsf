@@ -78,7 +78,7 @@ pub fn method(name: &str) -> &'static str {
         liquid::PUSH_LIQUID => "LiquidContainer.PushLiquidThroughOutputs",
         biofuel::PROCESS_FOOD => "BiofuelGenerator.ProcessFood",
         crate::spooky::SEND_PLAY_SOUND => crate::spooky::SEND_PLAY_SOUND,
-        crate::strobe::SELF_DAMAGE => crate::strobe::SELF_DAMAGE,
+        crate::strobe::SELF_DAMAGE => "StrobeLight.SelfDamage",
         crate::purifier::CONVERT_WATER => "PoweredWaterPurifier.ConvertWater",
         crate::laser::VISIBILITY_CHECK => crate::laser::VISIBILITY_CHECK,
         crate::fog::CHECK_TRIGGER => crate::fog::CHECK_TRIGGER,

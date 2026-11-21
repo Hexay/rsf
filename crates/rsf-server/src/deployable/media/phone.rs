@@ -150,7 +150,14 @@ fn set_state(world: &mut World, e: Entity, state: i32) {
     if state == IDLE && get(world, e).is_some_and(|p| p.current_player.is_none()) {
         set_busy(world, e, false);
     }
-    set_state_with_player(world, e, state);
+    with(world, e, |p| p.state = state);
+    send_state(world, e);
+    if let Some(id) = crate::io::node_id(world, e) {
+        crate::io::with_io(world, |io| rsf_io::device::media::phone_state_set(io, id, matches!(state, RINGING | IN_PROCESS)));
+    }
+    if get(world, e).is_some_and(|p| p.mobile) {
+        toggle_ringing(world, e, state == RINGING);
+    }
 }
 
 /// Busy through `FlagsUpdateMode.SendNetworkUpdate`, then the phone classes' `OnFlagsChanged`:

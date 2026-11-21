@@ -144,6 +144,7 @@ pub fn load(world: &mut World) {
     world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, dungeons: d.dungeons, individuals, boats: d.boats });
     world.insert_resource(Tickers(d.tickers));
     dungeon_fresh::load(world, &json);
+    dungeon_fresh::post_server_load(world);
 }
 
 /// The start list's scene invokes (`determinism::start`): `(type, method, place, action)`.
@@ -255,7 +256,7 @@ pub fn on_destroy(world: &mut World, e: Entity) {
 }
 
 pub(crate) fn action(sender: Entity, method: &'static str, initial: f32, repeat: f32, random: f32) -> InvokeAction {
-    InvokeAction { key: Key { sender, method }, id: 0, initial, repeat, random }
+    InvokeAction { key: Key::named(sender, method), id: 0, initial, repeat, random }
 }
 
 /// A non-group `CreateEntity` + `Spawn` with a group spawn's ServerInit (an NPC's draws, loadout).

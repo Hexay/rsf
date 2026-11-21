@@ -46,6 +46,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::SiegeExplode => Some(crate::vehicle::siege_explosive::ACTUALLY_EXPLODE),
         Invoke::AttachWeapons => Some(crate::vehicle::mounted_weapon::ATTACH),
         Invoke::MountedWeaponUpdateClient => Some(crate::vehicle::mounted_weapon::UPDATE_CLIENT),
+        Invoke::SpinConditionLoss => Some(crate::autoturret::spin::UPDATE_CONDITION_LOSS),
         _ => None,
     }
 }
@@ -54,6 +55,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
 fn repeat(kind: Invoke) -> f32 {
     match kind {
         Invoke::Event(t) => crate::events::lockstep::repeat(t),
+        Invoke::SpinConditionLoss => 1.0,
         _ => -1.0,
     }
 }
@@ -165,7 +167,7 @@ pub fn take_start_rows(world: &mut World) -> Vec<Row> {
         } else {
             invoke::cancel(world, e, kind);
         }
-        let a = InvokeAction { key: Key { sender: e, method }, id, initial: at - now, repeat: repeat(kind), random: 0.0 };
+        let a = InvokeAction { key: Key::named(e, method), id, initial: at - now, repeat: repeat(kind), random: 0.0 };
         rows.extend(boot_queue::row(world, a));
     }
     rows

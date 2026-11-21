@@ -80,10 +80,23 @@ fn stage_changed(world: &mut World, t: Target, stage: i32) {
     }
 }
 
-/// port: PowergridManager.GetPowerPlantPosition — the mean of the power plant monuments' map
-/// positions (their MonumentInfo sits on the prefab root), else the origin.
+/// port: PowergridManager.GetPowerPlantPosition — computed once, then cached (`IoState`; no new
+/// resource type: it would reorder query iteration).
 #[crate::probe::hit]
-fn power_plant_position(world: &World) -> [f32; 3] {
+fn power_plant_position(world: &mut World) -> [f32; 3] {
+    if let Some(p) = world.get_resource::<IoState>().and_then(|s| s.power_plant) {
+        return p;
+    }
+    let pos = mean_power_plant(world);
+    if let Some(mut s) = world.get_resource_mut::<IoState>() {
+        s.power_plant = Some(pos);
+    }
+    pos
+}
+
+/// The mean of the power plant monuments' map positions (their MonumentInfo sits on the prefab
+/// root), else the origin.
+fn mean_power_plant(world: &World) -> [f32; 3] {
     let Some(info) = world.get_resource::<crate::world::WorldInfo>() else { return [0.0; 3] };
     let id = world.resource::<crate::truth::StringPool>().get(POWER_PLANT);
     let at: Vec<[f32; 3]> = info.prefabs.iter().filter(|p| p.id == id).map(|p| [p.position.x, p.position.y, p.position.z]).collect();
@@ -134,7 +147,12 @@ fn recycler_var(world: &World, e: Entity, k: usize) -> i32 {
 /// and the refresh. A spawned rentable shop is only told the stage.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if world.contains_resource::<crate::stability::LoadingSave>() || matches!(target(world, e), None | Some(Target::Node(_))) {
+    let t = target(world, e);
+    if t.is_some() {
+        // BaseEntity.ServerInit's Server_AddPowergridEntity sorts by distance to the plant
+        power_plant_position(world);
+    }
+    if world.contains_resource::<crate::stability::LoadingSave>() || matches!(t, None | Some(Target::Node(_))) {
         return;
     }
     let ty = ctx::prefab(world, e).and_then(|p| p.fields.base.recycler_type);
@@ -188,5 +206,37 @@ pub fn post_server_load(world: &mut World) {
         if ctx::is(world, e, "Recycler") {
             recycler_refresh(world, e);
         }
+    }
+}
+
+use crate::probe::{V, inventory};
+
+inventory::submit! {
+    crate::watch::Static {
+        path: "PowergridManager.hasCachedPowerPlantPosition",
+        read: |w| V::Bool(w.get_resource::<IoState>().is_some_and(|s| s.power_plant.is_some())),
+        set: Some(|w, v| {
+            let b = v.as_bool().ok_or_else(|| format!("not a bool: {v}"))?;
+            let mut s = w.get_resource_or_init::<IoState>();
+            s.power_plant = b.then(|| s.power_plant.unwrap_or([0.0; 3]));
+            Ok(())
+        }),
+    }
+}
+
+inventory::submit! {
+    crate::watch::Static {
+        path: "PowergridManager.powerPlantPosition",
+        read: |w| V::Floats(w.get_resource::<IoState>().and_then(|s| s.power_plant).unwrap_or([0.0; 3]).to_vec()),
+        // vanilla holds the position uncached too (zero until cached): ours keeps only the cached one
+        set: Some(|w, v| {
+            let p: Vec<f32> = v.as_array().into_iter().flatten().filter_map(rsf_vectors::format::f32_of).collect();
+            let [x, y, z] = p[..] else { return Err(format!("not a vec3: {v}")) };
+            let mut s = w.get_resource_or_init::<IoState>();
+            if let Some(at) = s.power_plant.as_mut() {
+                *at = [x, y, z];
+            }
+            Ok(())
+        }),
     }
 }

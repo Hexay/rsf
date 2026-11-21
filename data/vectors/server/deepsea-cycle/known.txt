@@ -1,2 +1,5 @@
 PlanterBoxStatic.get_DeepSeaMode cap-deepsea-cycle#1 # taken in ServerInit while the planter is still a Unity child of its spawning floating city: the save holds the city-local position and no parent link (parentEntity unset), so the bench can't place it (later saves hold the world position: the CreateStaticPlants vectors pass)
 PlanterBoxStatic.get_DeepSeaMode cap-deepsea-cycle#2 # as #1
+DeepSeaIsland.ServerInit cap-deepsea-cycle#58 # transform.hasChanged not ported; queued for npc55 (entity/, NetworkPositionTick)
+DeepSeaIsland.ServerInit cap-deepsea-cycle#59 # as #58
+DeepSeaFloatingCity.ServerInit cap-deepsea-cycle#0 # as DeepSeaIsland.ServerInit #58

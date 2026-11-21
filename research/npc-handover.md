@@ -1088,8 +1088,37 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   ours' crossbow turret ammo job saw the f60 give and reloaded; vanilla's ran first (totalAmmo 0,
   never fires). tw8: takes 3777/3777, kills 10/10, no divergence (was 3789, 13). rt8/gt8: rows
   unchanged.
-- Next (mine, main's split): autoturret/, weapons/, liquid/, base/building/entity/item_physics/,
-  farming ProcessResources. Relayed by main: vehicle/ → vehicles47, events/ + spawn_group/ →
+- fix-npc66 (stacked on npc65): `invoke_handler::Key.seq`. Named methods use `Key::named` (seq 0);
+  `invoke_closure` gives each closure add its own key, as vanilla's per-delegate InvokeAction
+  equality does. The turret gun's delayed ProcessHit (`autoturret::fire::PROCESS_HIT`) uses it.
+  A/B `data/scenarios/turret-closures.txt` (vtc3/tc3): its ladder lane puts 2 closures in flight
+  per shot, and 65 rows are equal in gun and order. `data/scenarios/spin-condition.txt`
+  (vsc1/sc1): the held minigun's UpdateConditionLoss is on the handler, rows 1.5/8.125 equal.
+  A turret's fire interval (~0.41 s) exceeds its flight (~0.25 s): two in flight only via
+  a non-blocking obstacle (ladder, twig) more than 20.4 m out.
+- fix-npc67 (stacked on npc66): a loaded dungeon regenerates its grid from the saved
+  `proceduralDungeon.seed` (`dungeon_fresh::post_server_load`, run at the end of
+  `spawn_group::load`; the seed is read from `Restored`, with no new resource or component, see
+  the bevy-order gotcha). Truth's cells only stand in when a dungeon has no seed. Before, ours
+  used the truth boot's cells (seed 11422336; m2's is 7382075). Supply-timers A/B on m2
+  (vanilla rf-ev36m/out/ev1/vsup2, pins out/npc55/pins-vsup2.json, ours out/npc55/sg3,
+  scenario copy out/npc55/supply-timers.txt):
+  - The dungeon spawns are 7 scarecrow_dungeon + 2 at vanilla's positions (were 5 + 2 others).
+  - Every underground prefab count at f30-34 equals vanilla's, tunnel dwellers 11/11.
+  - The tunnel-loot draw shift was this: groups 85/57/36 always spawned (generic points don't
+    log), their draws were offset by the dungeon's.
+  - Open: the boot id gap. The first divergence is f-1 burlap.gloves
+    (PlayerInventoryProperties.GiveToPlayer during load), ours 3594 vs vanilla 3549. Takes
+    1359/2350, kills 50/55. Tools: `tmp-npc55/under.py` (underground diff),
+    `tmp-npc55/idgap.py`.
+- Next (main, entity/): port
+  `transform.hasChanged` as a component set on every transform write and cleared in
+  BaseEntity.NetworkPositionTick (BaseEntity.cs:3116; also WaterVolume.UpdateCachedTransform
+  :212, MagnetSnap.FixedUpdate :18). It replaces the position-compare gotcha in
+  entity/position_tick_vector.rs; check the regress position-send counts. When next in nav code:
+  register static `Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled` (vanilla's value) as a vector
+  Static; BaseEntity.BroadcastEntityMessage vectors skip on it (events1). Then weapons/, liquid/,
+  base/building/entity/item_physics/, farming ProcessResources (main's split). Relayed by main: vehicle/ → vehicles47, events/ + spawn_group/ →
   events1, deployable Deployable(...) → deploy1.
 - Queued (from io13): `determinism::place` child-hierarchy keys. The microphone stand's IO child is
   keyed `/microphonestand.deployed.static (1)/…` in vanilla; ours doesn't prefix the parent scene GO.

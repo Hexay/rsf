@@ -57,6 +57,18 @@ pub fn set_health(world: &mut World, e: Entity, health: f32) {
     }
 }
 
+/// `lifestate = Dead|Alive` of a non-player, with the network form's `baseCombat.state`.
+pub fn set_dead(world: &mut World, e: Entity, dead: bool) {
+    if let Some(mut c) = world.get_mut::<Combat>(e) {
+        c.dead = dead;
+    }
+    if let Some(mut r) = world.get_mut::<Restored>(e)
+        && let Some(bc) = r.0.base_combat.as_mut()
+    {
+        bc.state = i32::from(dead);
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
     Alive,
@@ -268,8 +280,11 @@ pub fn set_just_attacked(world: &mut World, e: Entity) {
 }
 
 /// [`die_unrouted`] through Harmony routing (`plugins::route::combat_die`); false also when a
-/// prefix skipped it.
+/// prefix skipped it, or for a static SAM (`SamSite.Die`, no base call).
 pub fn die(world: &mut World, e: Entity) -> bool {
+    if crate::deployable::sam::heal::die(world, e) {
+        return false;
+    }
     let mut died = false;
     crate::plugins::route::combat_die(world, e, None, |w| died = die_unrouted(w, e));
     died

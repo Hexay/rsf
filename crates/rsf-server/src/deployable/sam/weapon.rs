@@ -10,8 +10,10 @@ use crate::deployable::ctx;
 use crate::weapons::explosive::Explosive;
 use crate::weapons::server_projectile;
 
-/// TODO: the `samsite.autoreloaddelay` convar (registered nowhere yet: its default).
-const AUTO_RELOAD_DELAY: f32 = 45.0;
+/// `SamSite.autoreloaddelay`.
+fn auto_reload_delay(world: &World) -> f32 {
+    super::convar(world, "samsite.autoreloaddelay", 45.0)
+}
 
 /// port: SamSite.ReloadVolley
 #[crate::probe::hit]
@@ -34,7 +36,7 @@ pub fn weapon_tick(world: &mut World, e: Entity) {
     if world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) || now < s.reload_volley_finish {
         return;
     }
-    if (s.fired_count > 0 && now - s.last_rocket > AUTO_RELOAD_DELAY) || s.fired_count >= 6 {
+    if (s.fired_count > 0 && now - s.last_rocket > auto_reload_delay(world)) || s.fired_count >= 6 {
         return reload_volley(world, e);
     }
     if now < s.lock_on_time {

@@ -58,7 +58,7 @@ pub fn retire(world: &mut World, h: &mut PatrolHeli, e: Entity) {
     if h.is_retiring {
         return;
     }
-    crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::Event(crate::events::Timer::HeliDestroy), 240.0);
+    crate::entity::invoke_lockstep::invoke(world, e, crate::entity::invoke::Invoke::Event(crate::events::Timer::HeliDestroy), 240.0);
     let x = world.resource::<crate::world::WorldInfo>().height.size();
     let [rx, _, rz] = crate::rand::vector3_range(world, RETIRE, -1.0, 1.0);
     let n = unity::normalized_v(v3(rx, 0.0, rz)) * (x * 20.0);

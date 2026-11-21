@@ -1,0 +1,18 @@
+# Generator reconnect (io14): g powers light l, g is killed at f100, g2 is spawned at f140 and wired
+# to l the next frame, before its Init's 1 s MarkDirtyForceUpdateOutputs. Control: g3 → l3 wired at
+# spawn with no kill. Probes: data/vector-probes/io-devices2.toml. Small map (out/m2-26139947); FRAMES=auto.
+1 env.time 12
+1 ai.think false
+32 rsf.spawn g assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 14
+32 rsf.spawn l assets/prefabs/deployable/playerioents/lights/simplelight.prefab -50 18
+32 rsf.spawn g3 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -44 14
+32 rsf.spawn l3 assets/prefabs/deployable/playerioents/lights/simplelight.prefab -44 18
+40 rsf.wire g 0 l 0
+41 rsf.wire g3 0 l3 0
+80 rsf.dumpio
+100 rsf.call g Kill
+120 rsf.dumpio
+140 rsf.spawn g2 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -48 14
+141 rsf.wire g2 0 l 0
+150 rsf.dumpio
+200 rsf.dumpio
