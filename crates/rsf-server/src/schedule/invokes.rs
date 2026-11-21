@@ -29,6 +29,7 @@ fn run(world: &mut World, late: bool) {
             Invoke::RespawnBonus => ore::respawn_bonus(world, e),
             Invoke::UpdateNetworkStage => stage::update_network_stage(world, e),
             Invoke::SendItemUpdate => world_item::send_item_update(world, e),
+            Invoke::ForceUpdateOutputs => crate::io::force_update::run(world, e),
             Invoke::IdleDestroy => world_item::idle_destroy(world, e),
             Invoke::UpdatedVisibleHolsteredItems => crate::entity::holster::updated_visible_holstered_items(world, e),
             Invoke::ClearEquipping => crate::base::locker::clear_equipping(world, e),

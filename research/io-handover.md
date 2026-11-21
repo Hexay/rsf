@@ -29,10 +29,18 @@
   (~line 1030) does `Invoke(MarkDirtyForceUpdateOutputs, Random.Range(1, 1))`, one shared-RNG
   draw per call, so the draw order matters. Check it on a fresh-world boot (npc55's lc3 vs
   vfresh6). Order: after io32 and NPCAutoTurret, or sooner if it turns out cheap.
-  Cause: (a) `conn::init` draws `io.rng`, not the lent world stream (ours' lc3 rand.jsonl has
-  no IO draws); (b) the one-shot sits on rsf-io's handler, not lockstep's. Plan (agreed): a
-  site-tagged lent draw, and pending one-shots moved through npc58's
-  `entity/invoke_lockstep.rs` start-row carry (no third carry). Merge master after batch 172.
+  Done on fix-io33 (`io/force_update.rs`): after Init, a root's one-shot moves from rsf-io's
+  handler to lockstep's (`rsf_io::Io::take_queued`; `Invoke::ForceUpdateOutputs` through
+  `entity::invoke_lockstep`, on npc58's carry). It only moves under lockstep or a fresh fill.
+  Fresh lockstep boot vs vfresh6: 3683/3683 takes, no divergence, start rows 20/21 (due 1).
+  The 21st is the microstand IO: vanilla's place key prefixes the parent scene GO
+  (`/microphonestand.deployed.static (1)/…`), which is `determinism::place`'s child-hierarchy
+  case (npc's). Negative: the Init draw stays on `io.rng`. Vanilla's census has no
+  IOEntity.Init draws, so a lent draw would take another site's.
+  Fresh-boot runner: scratchpad `fresh.sh`, i.e. npc55's loop. It needs `+rsf.lockstep 0.03125
+  +rsf.detfill out/npc55/vfresh6 +rsf.pins out/npc55/bootpins4.json`. Without lockstep the
+  takes read 3660 on master too, so don't trust a run that lacks the
+  `lockstep: start frame` line.
 - RespawnableLootFridge is unblocked (fix-npc56 landed, batch 165). It comes after MarkDirty.
 - Next after the tank: RespawnableLootFridge. Build it on fix-npc56's LootContainer refresh family
   (the invoke clock move in `loot/refresh.rs`), once that lands. Scoping:

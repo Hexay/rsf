@@ -15,6 +15,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
     match kind {
         Invoke::SpawnLoot(c) => Some(c.action),
         Invoke::SendItemUpdate => Some(SEND_ITEM_UPDATE),
+        Invoke::ForceUpdateOutputs => Some(crate::io::force_update::METHOD),
         _ => None,
     }
 }
