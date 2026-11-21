@@ -40,10 +40,15 @@ impl Terrain {
 
 const ROAD: [&str; 5] = ["rock", "concrete", "gravel", "metal", "path"];
 
+/// port: VehicleTerrainHandler.GetOnRoad(String)
+pub fn get_on_road(physic_mat: &str) -> bool {
+    ROAD.contains(&physic_mat)
+}
+
 /// `DoTerrainCheck`'s surface for a hit collider's material `name` (lowercase).
 pub fn surface_of(name: &str, snow_as_ice: bool) -> Surface {
     match name {
-        n if ROAD.contains(&n) => Surface::Road,
+        n if get_on_road(n) => Surface::Road,
         "snow" if snow_as_ice => Surface::Ice,
         "snow" => Surface::Snow,
         "sand" => Surface::Sand,
