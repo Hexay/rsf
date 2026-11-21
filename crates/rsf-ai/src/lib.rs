@@ -16,6 +16,7 @@ pub mod guards;
 pub mod hazards;
 pub mod life;
 pub mod livestock;
+pub mod livestock_fsm;
 pub mod math;
 pub mod montage;
 pub mod noise;
