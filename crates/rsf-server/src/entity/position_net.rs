@@ -25,7 +25,7 @@ pub struct Tick {
 }
 
 /// port: BaseEntity.NetworkPositionTick — for a sender with no tick of its own.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("lockstep handler state; vectors run position_tick_vector"))]
 pub fn network_position_tick(world: &mut World, e: Entity) {
     if world.get::<super::player::Player>(e).is_some() || world.get::<crate::item_physics::net_position::PositionTick>(e).is_some() {
         return;
@@ -44,7 +44,7 @@ pub fn network_position_tick(world: &mut World, e: Entity) {
 
 /// port: BaseEntity.TransformChanged — the group update (`ShouldUpdateNetworkGroup` = `syncPosition`,
 /// true for every position ticker).
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("lockstep handler state"))]
 fn transform_changed(world: &mut World, e: Entity) {
     if world.get::<Networkable>(e).is_some() {
         try_schedule_update_network_group(world, e);
@@ -53,7 +53,7 @@ fn transform_changed(world: &mut World, e: Entity) {
 
 /// port: BaseEntity.TryScheduleUpdateNetworkGroup — `isCallingUpdateNetworkGroup` is the invoke
 /// being listed: `UpdateNetworkGroup` clears it as it runs, as the one-shot's removal is queued.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("lockstep handler state; vectors run network::try_schedule_group_update"))]
 fn try_schedule_update_network_group(world: &mut World, e: Entity) {
     if !is_invoking(world, e, UPDATE_NETWORK_GROUP) {
         invoke_randomized(world, e, UPDATE_NETWORK_GROUP, GROUP_UPDATE_DELAY, -1.0, 0.0);
