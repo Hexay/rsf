@@ -27,9 +27,14 @@ struct ConVar {
     source: String,
 }
 
-/// `ConsoleSystem.Index` variables by lowercase full name.
+/// `ConsoleSystem.Index` variables by lowercase full name, and a [`ConsoleVars::stamp`].
 #[derive(Resource, Debug, Clone, Default)]
-pub struct ConsoleVars(HashMap<String, ConVar>);
+pub struct ConsoleVars(HashMap<String, ConVar>, u64);
+
+fn next_stamp() -> u64 {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
 
 impl ConsoleVars {
     /// convars.json: `[{fullName, current, type, flags, variable}]`; commands are skipped.
@@ -64,11 +69,18 @@ impl ConsoleVars {
                     (r.full_name.to_lowercase(), v)
                 })
                 .collect(),
+            next_stamp(),
         ))
     }
 
     pub fn get(&self, name: &str) -> Option<&str> {
         self.0.get(name).map(|v| v.value.as_str())
+    }
+
+    /// Equal stamps, equal values: every change takes a process-unique stamp (for per-frame
+    /// readers that cache what they parsed).
+    pub fn stamp(&self) -> u64 {
+        self.1
     }
 
     /// The full name of the variable backed by C# field `source` (`BoomBox.BacktrackLength`).
@@ -80,6 +92,7 @@ impl ConsoleVars {
     pub fn set(&mut self, name: &str, raw: &str) {
         if let Some(v) = self.0.get_mut(name) {
             v.value = parse(v.kind, raw);
+            self.1 = next_stamp();
         }
     }
 }
@@ -106,7 +119,9 @@ pub fn get_or_set(world: &mut World, name: &str, set: Option<&str>) -> Option<St
     let Some(raw) = set else { return Some(var.value) };
     let v = parse(var.kind, raw);
     apply(world, name, &v);
-    world.resource_mut::<ConsoleVars>().0.get_mut(name)?.value = v.clone();
+    let mut vars = world.resource_mut::<ConsoleVars>();
+    vars.0.get_mut(name)?.value = v.clone();
+    vars.1 = next_stamp();
     Some(v)
 }
 
