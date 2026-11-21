@@ -3,7 +3,7 @@
 //! `CompleteTrain` object are the engine's ([`TrainCarEnv`]).
 
 use crate::entity::EntityEnv;
-use crate::math::{Quat, V3, add, distance, rotate};
+use crate::math::{Quat, V3, add};
 
 /// One end of a car: `TrainCoupling` (`front`: `isFrontCoupling`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,13 +58,13 @@ pub fn is_coupled_backwards(complete_train: bool, coupled_backwards: bool) -> bo
 /// port: TrainCar.GetFrontWheelPos()
 pub fn front_wheel_pos(env: &mut dyn TrainCarEnv, ent: u64, front_bogie_local_offset: V3) -> V3 {
     let (p, q) = (env.position(ent), env.rotation(ent));
-    add(p, rotate(q, front_bogie_local_offset))
+    add(p, env.q_rotate(q, front_bogie_local_offset))
 }
 
 /// port: TrainCar.GetRearWheelPos()
 pub fn rear_wheel_pos(env: &mut dyn TrainCarEnv, ent: u64, rear_bogie_local_offset: V3) -> V3 {
     let (p, q) = (env.position(ent), env.rotation(ent));
-    add(p, rotate(q, rear_bogie_local_offset))
+    add(p, env.q_rotate(q, rear_bogie_local_offset))
 }
 
 /// port: TrainCar.UpdateClients()
@@ -122,7 +122,10 @@ impl Default for Decay {
 /// port: TrainCar.GetDecayMinutes(Boolean) — infinite near players, at its station or on an
 /// above-ground spawn rail.
 pub fn get_decay_minutes(env: &mut dyn TrainCarEnv, ent: u64, d: &Decay, has_passengers: bool) -> f32 {
-    let flag = is_at_a_station(env, ent) && distance(d.spawn_origin, env.position(ent)) < 50.0;
+    let flag = is_at_a_station(env, ent) && {
+        let p = env.position(ent);
+        env.v_distance(d.spawn_origin, p) < 50.0
+    };
     if has_passengers || any_players_nearby(env, ent, 30.0) || flag || is_on_above_ground_spawn_rail(env, ent) {
         return f32::INFINITY;
     }
@@ -209,7 +212,8 @@ pub fn engine_server_init(env: &mut dyn TrainCarEnv, ent: u64) -> V3 {
     env.train_base_server_init(ent);
     env.create_engine_damage(ent);
     let (p, q, center) = env.engine_world_col(ent);
-    env.inverse_transform_point(ent, add(p, rotate(q, center)))
+    let world = add(p, env.q_rotate(q, center));
+    env.inverse_transform_point(ent, world)
 }
 
 #[cfg(test)]

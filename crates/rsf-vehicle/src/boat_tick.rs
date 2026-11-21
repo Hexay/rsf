@@ -1,7 +1,7 @@
 //! `BaseBoat`'s fixed update (thrust, flip eject), wake and AI driver tick.
 
 use crate::marine::{MarineEnv, buoyancy_wake};
-use crate::math::{V3, add, normalized, scale};
+use crate::math::{V3, add, scale};
 
 pub trait BoatTickEnv: MarineEnv {
     /// `EngineOn()` (virtual: BaseBoat's is a driver and not flipped).
@@ -74,7 +74,7 @@ pub fn boat_fixed_update(env: &mut dyn BoatTickEnv, ent: u64, d: &mut BoatDrive,
         if env.water_test_at(ent, p) {
             let (f, r) = (env.forward(ent), env.right(ent));
             let s = (d.steering as f64 * d.steering_scale as f64) as f32;
-            let dir = normalized(add(f, scale(r, s)));
+            let dir = env.v_normalized(add(f, scale(r, s)));
             let force = scale(dir, (d.gas_pedal as f64 * d.engine_thrust as f64) as f32);
             let p = env.thrust_point(ent);
             env.add_force_at_position(ent, force, p);

@@ -3,7 +3,7 @@
 use crate::Vehicle;
 use crate::flags;
 use crate::ground::GroundEnv;
-use crate::math::{V3, inverse_lerp, quat_angle, quat_mul};
+use crate::math::{V3, inverse_lerp};
 use crate::mountable::{GroundCollision, is_moving_or_on};
 use crate::terrain;
 
@@ -51,6 +51,14 @@ pub fn ground_modified_drag(now: f32, g: &GroundCollision, drag_mod_duration: f3
     ((1.0 - inverse_lerp(0.0, drag_mod_duration, since) as f64) * drag_mod as f64) as f32
 }
 
+/// port: Bike.GetModifiedDrag() — `base` is [`ground_modified_drag`]'s answer.
+pub fn bike_modified_drag(env: &mut dyn GroundTickEnv, v: &Vehicle, base: f32) -> f32 {
+    if v.flags & flags::ON != 0 || env.has_driver(v.id) {
+        return base;
+    }
+    if base > 0.5 { base } else { 0.5 }
+}
+
 /// port: Sled.OnObjects(TriggerNotify)
 pub fn sled_on_objects(env: &mut dyn GroundTickEnv, sled: u64, trigger: u64) {
     for e in env.trigger_entity_contents(trigger) {
@@ -82,8 +90,9 @@ pub fn sled_fixed_update(env: &mut dyn GroundTickEnv, v: &mut Vehicle, threshold
     }
     let up = env.up(v.id);
     let rot = env.body_rotation(v.id);
-    let b = quat_mul(env.quat_from_to_rotation(up, [0.0, 1.0, 0.0]), rot);
-    if quat_angle(rot, b) > threshold {
+    let ftr = env.quat_from_to_rotation(up, [0.0, 1.0, 0.0]);
+    let b = env.q_mul(ftr, rot);
+    if env.q_angle(rot, b) > threshold {
         let t = (env.fixed_dt() as f64 * force as f64) as f32;
         let r = env.slerp(rot, b, t);
         env.move_rotation(v.id, r);
