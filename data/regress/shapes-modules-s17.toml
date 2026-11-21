@@ -23,11 +23,11 @@ console = false
 "window.sav" = "db90cd223847736de72d99c65aa33f43100b11434e7da99e2ff170e292c99df6"
 
 [expect]
-max_differ = 22
+max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1791
-max_state_diffs = 136
+max_state_diffs = 135
 absent = [
     "ConsoleCommand extra rpc client_clearteam @ -: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
@@ -104,6 +104,9 @@ absent = [
     "rpc doplace extra destroy chicken @ building_planner.entity: -",
     "rpc doplace extra effect decal_bullet_flesh_exit_01 @ building_planner.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc switchammoto extra rpc updateditemcontainer @ homing_missile_launcher.entity: -",
+    "ConsoleCommand missing spawn mortarpattern @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem extra spawn mortarpattern @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc server_sendfreshcontacts extra spawn mortarpattern @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
@@ -112,17 +115,14 @@ causes = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc endhosting @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn mortarpattern @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing effect decal_bullet_flesh_exit_01 @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc doplace missing effect fleshbloodimpact @ building_planner.entity: -",
-    "rpc moveitem extra spawn mortarpattern @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
     "rpc server_reloadstart missing destroy butcherknife.entity @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_reloadstart missing effect fleshbloodimpact @ mortar.entity: -",
-    "rpc server_sendfreshcontacts extra spawn mortarpattern @ relationship_manager: -",
     "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc server_updaterole missing effect fleshbloodimpact @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc serverfractionalreloadinsert extra rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",

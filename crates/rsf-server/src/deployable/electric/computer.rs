@@ -157,7 +157,7 @@ pub fn control_check(world: &mut World, e: Entity) {
         _ => false,
     };
     if ok {
-        ctx::invoke(world, e, timer(Timer::ControlCheck), 0.0);
+        ctx::rearm(world, e, timer(Timer::ControlCheck), 0.0);
     } else {
         stop_control(world, e, mounted);
     }

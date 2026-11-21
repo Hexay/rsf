@@ -21,11 +21,11 @@ console = false
 "window.sav" = "423ad9a863f6ce731a3bbb8fe84e8d6d2a0b54f0947d89087e85d51898d07b27"
 
 [expect]
-max_differ = 33
+max_differ = 30
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 395
+max_state_diffs = 390
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
@@ -145,6 +145,9 @@ absent = [
     "rpc moveitem missing destroy generic_deploy @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: DoDemolish rejected: CanDemolish",
     "rpc rpc_use missing destroy @ 2module_camper: -",
+    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: -",
+    "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
+    "ConsoleCommand missing spawn confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
@@ -152,13 +155,11 @@ causes = [
     "ConsoleCommand extra destroy metalshield.entity @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: -",
-    "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
+    "ConsoleCommand extra spawn goldframe.xxl @ -: -",
     "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc rpcsyncjoints @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc addauthorize missing update @ cupboard.tool.retro.deployed: -",
     "rpc broadcastsignalfromclient missing rpc client_receiveteaminfo @ jackhammer.entity: DoDemolish rejected: CanDemolish",

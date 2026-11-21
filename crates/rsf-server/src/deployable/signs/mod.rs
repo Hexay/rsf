@@ -60,16 +60,27 @@ pub fn handler(key: &str) -> Option<Handler> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Timer {
-    /// `SprayCan.ClearBusy`
     SprayClearBusy,
-    /// `FishMount.ClearBusy` / `DeployedFigurine.ClearBusy`
-    ClearBusy,
+    FishClearBusy,
+    FigurineClearBusy,
+}
+
+impl Timer {
+    pub const ALL: [Self; 3] = [Self::SprayClearBusy, Self::FishClearBusy, Self::FigurineClearBusy];
+
+    pub fn method(self) -> &'static str {
+        match self {
+            Self::SprayClearBusy => "SprayCan.ClearBusy",
+            Self::FishClearBusy => "FishMount.ClearBusy",
+            Self::FigurineClearBusy => "DeployedFigurine.ClearBusy",
+        }
+    }
 }
 
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
         Timer::SprayClearBusy => spray::clear_busy(world, e),
-        Timer::ClearBusy => decor::clear_busy(world, e),
+        Timer::FishClearBusy | Timer::FigurineClearBusy => decor::clear_busy(world, e),
     }
 }
 

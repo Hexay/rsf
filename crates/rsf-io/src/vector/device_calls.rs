@@ -1,11 +1,12 @@
-//! Vanilla `Type.Method` → the `crate::device`, `hopper` and `crude` ports (the rest: `calls`).
+//! Vanilla `Type.Method` → the `crate::device`, `hopper`, `crude`, `tank` and `treatment` ports
+//! (the rest: `calls`).
 
 use serde_json::Value;
 
 use super::calls::{Args, Call, boolean, int, real, table, this};
 use crate::device::{cable, fuel, media, reactive, sam, sensors};
 use crate::graph::Io;
-use crate::{crude, hopper};
+use crate::{crude, hopper, tank, treatment};
 use crate::trace::ToVal;
 
 table! {
@@ -53,6 +54,22 @@ table! {
     "Hopper.DesiredPower" => |io, t, a| hopper::desired_power(io, t?, int(a, "inputIndex")?);
     "Hopper.OnFlagsChanged" => |io, t, a| hopper::on_flags_changed(io, t?, int(a, "old")?);
     "LiquidContainerCrude.OnItemAddedOrRemoved" => |io, t, a| crude::on_item_added_or_removed(io, t?, boolean(a, "added")?);
+    "WaterTreatmentWaterTank.IOInput" => |io, t, a| tank::io_input(io, t?, int(a, "inputType")?, real(a, "inputAmount")?, int(a, "slot")?);
+    "WaterTreatmentWaterTank.TickWaterPressure" => |io, t, a| tank::tick_water_pressure(io, t?);
+    "WaterTreatmentWaterTank.ResetIOState" => |io, t, a| tank::reset_io_state(io, t?);
+    "WaterTreatmentWaterTank.get_PressureAsPercentage" => |io, t, a| tank::pressure_as_percentage(io, t?);
+    "WaterTreatmentWaterTank.GetPassthroughAmount" => |io, t, a| tank::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "WaterTreatmentWaterTank.force_pressure" => |io, t, a| tank::force_pressure(io, console(a), console(a).parse().unwrap_or(200));
+    "WaterTreatmentWaterTank.debug_wtp_pressure" => |io, t, a| tank::debug_pressure(io);
+    "WaterTreatmentFlowRateBroadcast.Refresh" => |io, t, a| treatment::refresh(io);
+    "WaterTreatmentFlowRateBroadcast.force_flow_rate" => |io, t, a| treatment::force_flow_rate(io, console(a), console(a).parse().unwrap_or(-1.0));
+    "WaterTreatmentFlowRateBroadcast.get_num_listeners" => |io, t, a| treatment::get_num_listeners(io);
+    "WaterTreatmentFlowRateBroadcast.get_num_broadcasters" => |io, t, a| treatment::get_num_broadcasters(io);
+}
+
+/// A console command's `arg` (its FullString; the scenarios pass one plain value).
+fn console(a: Args<'_>) -> &str {
+    a.get("arg").and_then(Value::as_str).unwrap_or("")
 }
 
 /// `ElectricFurnaceIO.GetParentEntity().IsOn()`: the parent oven is a node of the walk (graph

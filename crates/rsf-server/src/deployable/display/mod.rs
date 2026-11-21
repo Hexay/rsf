@@ -51,29 +51,61 @@ pub fn handler(key: &str) -> Option<Handler> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Timer {
-    /// `VendingMachine.CompletePendingOrder`
+    /// on an InvisibleVendingMachine: [`Timer::InvisibleCompletePendingOrder`] ([`order_timer`])
     CompletePendingOrder,
-    /// `VendingMachine.FullUpdate` (`OnInventoryDirty`)
+    InvisibleCompletePendingOrder,
+    /// `OnInventoryDirty`
     FullUpdate,
-    /// `NPCVendingMachine.InstallFromVendingOrders`
     InstallFromVendingOrders,
-    /// `ShopFront.CompleteTrade`
     CompleteTrade,
-    /// `StashContainer.RemoveFromNetworkRange`
     RemoveFromNetworkRange,
-    /// `DoorCloser.SendClose`
     SendClose,
-    /// `Door.CloseRequest` (on the door: `ForceOpenNPCDoor`)
+    /// on the door: `ForceOpenNPCDoor`
     CloseRequest,
+}
+
+impl Timer {
+    pub const ALL: [Self; 7] = [
+        Self::CompletePendingOrder,
+        Self::InvisibleCompletePendingOrder,
+        Self::FullUpdate,
+        Self::CompleteTrade,
+        Self::RemoveFromNetworkRange,
+        Self::SendClose,
+        Self::CloseRequest,
+    ];
+
+    pub fn method(self) -> Option<&'static str> {
+        Some(match self {
+            Self::CompletePendingOrder => "VendingMachine.CompletePendingOrder",
+            Self::InvisibleCompletePendingOrder => "InvisibleVendingMachine.CompletePendingOrder",
+            Self::FullUpdate => "VendingMachine.FullUpdate",
+            Self::CompleteTrade => "ShopFront.CompleteTrade",
+            Self::RemoveFromNetworkRange => "StashContainer.RemoveFromNetworkRange",
+            Self::SendClose => "DoorCloser.SendClose",
+            Self::CloseRequest => "Door.CloseRequest",
+            // its own lockstep path: `lockstep_install`, `hand_install_to_lockstep`
+            Self::InstallFromVendingOrders => return None,
+        })
+    }
 }
 
 fn timer(t: Timer) -> super::Timer {
     super::Timer::Display(t)
 }
 
+/// `CompletePendingOrder` under its declaring type (InvisibleVendingMachine overrides it).
+pub(super) fn order_timer(world: &World, e: Entity) -> Timer {
+    if super::ctx::prefab(world, e).is_some_and(|p| p.type_name == "InvisibleVendingMachine") {
+        Timer::InvisibleCompletePendingOrder
+    } else {
+        Timer::CompletePendingOrder
+    }
+}
+
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
-        Timer::CompletePendingOrder => vending::complete_pending_order(world, e),
+        Timer::CompletePendingOrder | Timer::InvisibleCompletePendingOrder => vending::complete_pending_order(world, e),
         Timer::FullUpdate => {
             vending_env::with_machine(world, e, rsf_deploy::vending::full_update);
         }
@@ -92,9 +124,11 @@ pub fn run_npc_invoke(world: &mut World, e: Entity, method: &str) {
     vending_load::run_npc(world, e, method);
 }
 
-/// `ItemContainer.MarkDirty` of a looted machine's inventory → `OnInventoryDirty`.
+/// `ItemContainer.MarkDirty` of a looted machine's inventory → `OnInventoryDirty`: the pending
+/// `FullUpdate` moves to 0.2 s from now.
 pub fn on_loot_dirty(world: &mut World, e: Entity) {
-    if world.get::<vending::Vending>(e).is_some() && !super::ctx::is_invoking(world, e, timer(Timer::FullUpdate)) {
+    if world.get::<vending::Vending>(e).is_some() {
+        super::ctx::cancel(world, e, timer(Timer::FullUpdate));
         super::ctx::invoke(world, e, timer(Timer::FullUpdate), 0.2);
     }
 }

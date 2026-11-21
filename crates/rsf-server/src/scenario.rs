@@ -6,6 +6,7 @@
 //! Replies log as vanilla's `[rsf-tap] scenario` lines.
 
 mod bot;
+mod rpc_arg;
 mod tag;
 
 use std::collections::HashMap;
@@ -110,7 +111,7 @@ fn run(world: &mut World, cmd: &str) -> String {
         "rsf.dumpev" => format!("rsf.dumpev {}", crate::events::dump::request(world)),
         "rsf.dumpnpc" => format!("rsf.dumpnpc {}", crate::npc::brain::dump::dump(world)),
         "rsf.tag" => tag::tag(world, a(1), a(2), (args.len() >= 6).then(|| crate::math::Vec3::new(num(3), num(4), num(5)))),
-        "rsf.hit" => crate::combat::hit::scenario_hit(world, find(world, a(1)), find(world, a(2)), num(3), a(4), a(5)),
+        "rsf.hit" => crate::combat::hit::scenario_hit(world, find(world, a(1)), find(world, a(2)), num(3), a(4), a(5), a(6) == "gather"),
         "rsf.end" => {
             let saved = crate::persist::save_now(world);
             tracing::info!("scenario end: saved {saved}");
@@ -286,6 +287,7 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
                 || crate::events::bradley::scenario_call(world, e, method, args)
                 || crate::events::f15::scenario_call(world, e, method)
                 || crate::vehicle::engine::scenario::call(world, e, method, player, args)
+                || args.first().and_then(|a| rpc_arg::parse(world, a)).is_some_and(|(p, body)| crate::deployable::scenario_rpc(world, e, method, p, &body))
         }
     };
     if done { format!("rsf.call {method}") } else { format!("rsf.call: no {method}/{} on {tag}", args.len()) }

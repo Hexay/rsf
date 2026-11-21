@@ -57,7 +57,7 @@ pub fn on_contact(fx: &mut PhysicsEffects, now: f32, contact: bool, impact: PVec
     }
     fx.last_effect = now;
     fx.last_pos = at;
-    Some(magnitude.to_string())
+    Some(rsf_vectors::cs_format::single(magnitude))
 }
 
 /// `entity.SignalBroadcast(Signal.PhysImpact, magnitude.ToString())`.

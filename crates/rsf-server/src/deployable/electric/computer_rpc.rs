@@ -54,7 +54,7 @@ pub fn begin_controlling_bookmark(world: &mut World, rpc: &Rpc) -> Result<(), Rp
     ctx::set_local(world, rpc.target, RESERVED2, full);
     ctx::update_now(world, rpc.target);
     computer::send_bookmarks(world, rpc.target, Some(rpc.player));
-    ctx::invoke(world, rpc.target, timer(Timer::ControlCheck), 0.0);
+    ctx::invoke_repeating(world, rpc.target, timer(Timer::ControlCheck), 0.0, 0.0);
     bookmark(world, Hook::OnBookmarkControlStarted, rpc.target, Some(rpc.player), &text, Some(cam));
     Ok(())
 }

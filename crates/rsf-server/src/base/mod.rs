@@ -30,6 +30,7 @@ pub mod oven_model;
 pub mod oven_scenario;
 pub mod pickup;
 pub mod respawn;
+pub mod room_occlusion;
 pub mod slots;
 pub mod storage;
 mod storage_vector;

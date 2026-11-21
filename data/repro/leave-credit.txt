@@ -1,0 +1,7 @@
+# botfarm repro script (docs/net/REPRO.md), up --bots 2 --probes data/probes-leave.toml: both bots
+# idle, bot 0 leaves while bot 1 stays 6 s more. Answer (gatherfarm39): the frame whose Net.sv.Cycle
+# reads the DisconnectReason drops the leaver before its ServerCycle; LifeStoryUpdate credits it
+# up to the frame before (`group::Member::leave_frame`).
+joined
+wait 4000
+only 1 wait 6000

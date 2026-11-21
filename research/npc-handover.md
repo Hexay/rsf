@@ -1060,8 +1060,37 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   ours killed those crates at 7200 s. lc10: start list 571 of 673, the 2 ours-only oil-rig
   DelayedDestroy rows gone. Guard 16/16 identical to master. Not ported yet:
   OnItemAddedOrRemoved's DisplaySash for a loadout's hostile item (own measured commit).
-- Next (main's order): KillMessage / RemoveCorpse / DropRemoveMe onto the handler (one commit
-  each); `vehicle/engine/train_car.rs` KillMessage sites are vehicles47's (relayed by main).
+- fix-npc62: Invoke::KillMessage (sleeper death), RemoveCorpse, DropRemoveMe onto the handler,
+  one commit each; `kill::KILL_MESSAGE` is `BaseNetworkable.KillMessage` (vanilla's declaring type).
+  Measured with `data/scenarios/removal-timers.txt`: vanilla det `out/npc55/vrt1`
+  (det-invokereg.txt 'A' rows) vs ours `out/npc55/rt1` (`rsf_server::invoke=trace` "invoke add"):
+  all 6 rows equal in method, sender, due, add order (RemoveMe 9601/31; RemoveCorpse 302/602;
+  KillMessage 2 ×2). Regress doesn't install the handler, so the guard (16/16 = master) only
+  covers the off-handler path. `vehicle/engine/train_car.rs` KillMessage sites: vehicles47's.
+- Resolved: rt1's scientist loadout (mp5 where vanilla had lr300 3498) was the A/B, not ours:
+  bootpins4 came from a scenario-less boot, and EquipLoadout pins are keyed by call index. Pin a
+  scenario A/B from its own vanilla run (`replay bootpins out/npc55/<vrun> …`); rt3 then matches
+  ids through f319 (lr300 3498, corpses 4358/4362).
+- fix-npc63 (stacked on npc62): `rsf.hit … [gather]` sets CanGather (tap + ours; TreeEntity's
+  bonus game needs it). StopBonusGame, RespawnBonus onto the handler, one commit each. A/B
+  `data/scenarios/gather-timers.txt` (vanilla `out/npc55/vgt2`, ours `out/npc55/gt2`, pins
+  `bootpins-gt2.json`): f256 RespawnBonus 3493 due 8.25, StopBonusGame 3494 due 68, same order.
+  Seen in vgt2, not ported: the TreeMarker's `BaseNetworkable.SendGlobalNetworkUpdate` one-shot.
+- fix-npc64 (stacked on npc63): SetFullySpun, StopMainTrigger onto the handler (names in
+  `autoturret::spin`). A/B `data/scenarios/turret-weapons.txt` (vanilla `out/npc55/vtw1`, ours
+  `out/npc55/tw1`, pins `bootpins-tw1.json`): all 12 rows equal (SetFullySpun 5.84375/7.4375/9.03125,
+  StopMainTrigger ×9 6.0475…7.64125). Next on fix-npc65: the bow's per-hit closures
+  (`<>c__DisplayClass97_1.<ServerUse>b__0`, +0.246; needs a per-add instance key) and a
+  held-minigun scenario for SpinConditionLoss (a turret's gun never runs it).
+- fix-npc65: **scenario::frame moved post-ServerMgr.Update** (after `autoturret::update`,
+  `deployable::sam::update`), where the tap's `Scenario.Frame` runs (TapMod `ServerMgr.Update`
+  postfix). Det scenario A/Bs taken before it may shift by that phase. It fixes the 4378 kill:
+  ours' crossbow turret ammo job saw the f60 give and reloaded; vanilla's ran first (totalAmmo 0,
+  never fires). tw8: takes 3777/3777, kills 10/10, no divergence (was 3789, 13). rt8/gt8: rows
+  unchanged.
+- Next (mine, main's split): autoturret/, weapons/, liquid/, base/building/entity/item_physics/,
+  farming ProcessResources. Relayed by main: vehicle/ → vehicles47, events/ + spawn_group/ →
+  events1, deployable Deployable(...) → deploy1.
 - Queued (from io13): `determinism::place` child-hierarchy keys. The microphone stand's IO child is
   keyed `/microphonestand.deployed.static (1)/…` in vanilla; ours doesn't prefix the parent scene GO.
   Measure what else moves before changing the key scheme.

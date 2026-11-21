@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::*;
 
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use super::ore::{OreState, fields, hotspot_entity, prefab};
 use super::resource::{Resource, max_health};
 use crate::entity::NetworkDirty;
@@ -69,6 +69,6 @@ pub fn update_network_stage(world: &mut World, e: Entity) {
     let respawn = hotspot_entity(world, &s).is_some() && fields(world, e).use_hotspot_minigame;
     world.entity_mut(e).insert(s);
     if respawn {
-        schedule(world, e, Invoke::RespawnBonus, 0.25);
+        crate::entity::invoke_lockstep::invoke(world, e, Invoke::RespawnBonus, 0.25);
     }
 }

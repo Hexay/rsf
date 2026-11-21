@@ -12,6 +12,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "ace1ba58ef0b848cf9f6d62abe7dc39657dd2223532f11eb9872c8699b41e84c"
@@ -27,8 +28,8 @@ console = false
 max_differ = 48
 max_unmapped = 2
 max_kicked = 0
-max_unequal_probes = 1545
-max_state_diffs = 657
+max_unequal_probes = 1477
+max_state_diffs = 655
 absent = [
     "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: -",
