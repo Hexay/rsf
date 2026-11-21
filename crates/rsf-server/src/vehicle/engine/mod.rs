@@ -1,7 +1,6 @@
-//! Engines, fuel and driver input of the families crate rsf-vehicle ports (docs/server/VEHICLES.md
-//! § Engines and fuel): the vehicle's model lives in [`Engine`], the world answers through
-//! [`env::WorldEnv`]. Fuel-powered bikes, snowmobiles and modular cars (`car`: engine modules,
-//! `storage`: their parts' loadout).
+//! Engines, fuel and driver input of the families rsf-vehicle ports (docs/server/VEHICLES.md § Engines
+//! and fuel): the model lives in [`Engine`], the world answers through [`env::WorldEnv`]. Fuel-powered
+//! bikes, snowmobiles and modular cars (`car`: engine modules, `storage`: their parts' loadout).
 
 pub mod attack;
 pub mod boat;
@@ -103,7 +102,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !kind.has_controller() {
         let tug = info.is("Tugboat");
         let boat = rsf_vehicle::boat::Boat { fuel_per_sec: f.max_fuel_per_sec, last_had_driver: vanilla_time_zero(world), tug, ..Default::default() };
-        world.entity_mut(e).insert(Engine(Vehicle { id: net.id.0, kind, boat, ..Default::default() }));
+        let balloon = boat::balloon_loaded(world, e);
+        world.entity_mut(e).insert(Engine(Vehicle { id: net.id.0, kind, boat, balloon, ..Default::default() }));
         return;
     }
     if kind == Kind::ModularCar {

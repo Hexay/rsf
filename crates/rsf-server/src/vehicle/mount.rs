@@ -229,6 +229,7 @@ pub(crate) fn mount_player_unrouted(world: &mut World, player: Entity, seat: Ent
     update_mount_flags(world, seat);
     super::ballista::on_mounted(world, seat);
     super::engine::on_player_mounted(world, seat);
+    super::parachute::player_mounted(world, seat);
     crate::deployable::electric::computer::on_player_mounted(world, seat);
     crate::plugins::action_hooks::mounted(world, seat, player);
     world.entity_mut(seat).insert(NetworkDirty);

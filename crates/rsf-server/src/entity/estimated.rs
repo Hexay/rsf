@@ -13,6 +13,19 @@ pub struct EstimatedVelocity {
     pub speed: f32,
 }
 
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "<estimatedVelocity>k__BackingField",
+        read: |w, e| w.get::<super::player::Player>(e).map(|_| crate::probe::V::from(w.get::<EstimatedVelocity>(e).copied().unwrap_or_default().velocity)),
+        set: Some(|w, e, v| {
+            let velocity = <PVec3 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+            let speed = magnitude(velocity);
+            w.entity_mut(e).insert(EstimatedVelocity { velocity, speed: if speed < 0.01 { 0.0 } else { speed } });
+            Ok(())
+        }),
+    }
+}
+
 /// port: BasePlayer.UpdateEstimatedVelocity
 #[crate::probe::port(this = e)]
 pub fn update(world: &mut World, e: Entity, last_pos: PVec3, current_pos: PVec3, delta_time: f32) {
