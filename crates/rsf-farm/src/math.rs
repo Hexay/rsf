@@ -47,6 +47,7 @@ pub fn max(a: f32, b: f32) -> f32 {
 
 /// port: GrowableEntity.RemapValue
 pub fn remap_value(v: f32, min_a: f32, max_a: f32, min_b: f32, max_b: f32) -> f32 {
+    crate::trace::mark("GrowableEntity.RemapValue");
     if v >= max_a {
         return max_b;
     }

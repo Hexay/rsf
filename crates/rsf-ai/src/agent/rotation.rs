@@ -1,7 +1,7 @@
 //! Agent rotation as vanilla computes it (build 26139947). Two paths:
 //! - unbatched `RustNavMeshAgent.MoveInternal` (what every animal in the ai3 captures runs):
 //!   native `Quaternion.LookRotation`, Mono `RotateTowards` over UnityPlayer's native slerp, then
-//!   the transform write's normalize — bit-exact on all 12.8k animal rotation frames;
+//!   the transform write's normalize — bit-exact on every tick of tests/lives.rs;
 //! - the Burst `MovementTransformJob` (batched path following): Sleef acos/sin and inlined
 //!   Unity.Mathematics, read from `lib_burst_generated.so` (avx2) but never exercised by a capture.
 //!
@@ -146,51 +146,25 @@ pub fn rotate_toward(from: Quat, to: Quat, max_deg: f32) -> Quat {
     v.map(|e| e * r)
 }
 
-/// UnityPlayer's native `Quaternion.LookRotation(forward)` (up = Y): ortho basis by division,
-/// Shoemake matrix-to-quaternion, normalize by division.
+/// `Quaternion.LookRotation(forward)` (up = Y), rsf-unity's native port. The old hand-fitted copy
+/// lost the from-to fallback for a forward parallel to up and the cross product's zero signs
+/// (tests/rotation_cal.rs).
 pub fn look_rotation_native(forward: V3) -> Quat {
-    let len = |v: V3| ((v[0] * v[0] + v[1] * v[1]) + v[2] * v[2]).sqrt();
-    // failures (zero view, view parallel to up) log and return identity
-    let m = len(forward);
-    if m < 1e-5 {
-        return [0.0, 0.0, 0.0, 1.0];
-    }
-    let z = forward.map(|e| e / m);
-    let x = [z[2], 0.0, -z[0]];
-    let m = len(x);
-    if m < 1e-5 {
-        return [0.0, 0.0, 0.0, 1.0];
-    }
-    let x = x.map(|e| e / m);
-    let y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
-    let cols = [x, y, z];
-    let g = |r: usize, c: usize| cols[c][r];
-    let tr = g(0, 0) + g(1, 1) + g(2, 2);
-    let q = if tr > 0.0 {
-        let root = (tr + 1.0).sqrt();
-        let f = 0.5 / root;
-        [(g(2, 1) - g(1, 2)) * f, (g(0, 2) - g(2, 0)) * f, (g(1, 0) - g(0, 1)) * f, 0.5 * root]
-    } else {
-        let mut i = (g(1, 1) > g(0, 0)) as usize;
-        if g(2, 2) > g(i, i) {
-            i = 2;
-        }
-        let (j, k) = ((i + 1) % 3, (i + 2) % 3);
-        let root = (g(i, i) - g(j, j) - g(k, k) + 1.0).sqrt();
-        let f = 0.5 / root;
-        let mut q = [0.0; 4];
-        q[i] = root * 0.5;
-        q[3] = (g(k, j) - g(j, k)) * f;
-        q[j] = (g(j, i) + g(i, j)) * f;
-        q[k] = (g(k, i) + g(i, k)) * f;
-        q
-    };
-    store_rotation(q)
+    arr4(rsf_unity::unity::look_rotation(rsf_unity::arr::vec3(forward), rsf_physics::Vec3::UP))
 }
 
-/// The normalize a native rotation write (`Transform.rotation`/`SetPositionAndRotation`) applies;
-/// fitted to captures (it is what makes sin-based slerp results match), not read from the binary.
+/// The normalize a `Transform.rotation` write applies (rsf-unity `transform::store`; the old
+/// sequential-sum fit was off by an ulp on ~10% of MathOracle's writes, tests/rotation_cal.rs).
 pub fn store_rotation(q: Quat) -> Quat {
+    arr4(rsf_unity::unity::transform::store(rsf_unity::arr::quat4(q)))
+}
+
+fn arr4(q: rsf_physics::Quat) -> Quat {
+    [q.x, q.y, q.z, q.w]
+}
+
+/// UnityPlayer's native quaternion normalize inside its slerp/lerp: ((x² + y²) + z²) + w².
+fn normalize_native(q: Quat) -> Quat {
     let m = dot4(q, q).sqrt();
     if m < 1e-5 { [0.0, 0.0, 0.0, 1.0] } else { q.map(|e| e / m) }
 }
@@ -213,7 +187,7 @@ pub fn slerp_native(q1: Quat, q2: Quat, t: f32) -> Quat {
         q = q.map(|e| -e);
     }
     let v: Quat = std::array::from_fn(|i| q1[i] + (q[i] - q1[i]) * t);
-    store_rotation(v)
+    normalize_native(v)
 }
 
 /// `Quaternion.RotateTowards` under Mono: `Angle` widens to double, then the native slerp.
