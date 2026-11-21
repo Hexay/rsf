@@ -3,6 +3,7 @@
 //! modelled as their stored local rotations under the entity's Transform.
 
 pub mod aim;
+pub mod colliders;
 pub mod fire;
 pub mod rpc;
 pub mod save;
@@ -131,6 +132,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         storage_ids: (0, 0),
     };
     save::load(world, e, &mut m);
+    colliders::place(world, e, &m);
     world.entity_mut(e).insert(m);
 }
 
@@ -160,16 +162,27 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
 /// The MLRSs' `VehicleFixedUpdate` per fixed step (`clocks::fixed`), in net id order, descending.
 pub fn fixed_update(world: &mut World) {
     link_storages(world);
-    if crate::determinism::start::off_fixed_grid(world) {
-        return;
-    }
-    crate::clocks::fixed::each_step(world, |world, time| {
+    // Off the grid only the rotators turn (no sends): their colliders block placements.
+    let quiet = crate::determinism::start::off_fixed_grid(world);    crate::clocks::fixed::each_step(world, |world, time| {
         let mut due: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &Mlrs), (), _>(world, |q, w| q.iter(w).map(|(e, n, _)| (n.id.0, e)).collect());
         due.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
         for (_, e) in due {
-            vehicle_fixed_update(world, e, time);
+            if quiet {
+                quiet_realign(world, e);
+            } else {
+                vehicle_fixed_update(world, e, time);
+            }
         }
     });
+}
+
+fn quiet_realign(world: &mut World, e: Entity) {
+    let Some(mut m) = world.get::<Mlrs>(e).cloned() else { return };
+    if flags::has(world, e, flags::BROKEN) || flags::has(world, e, FIRING) {
+        return;
+    }
+    realign(world, e, &mut m, false);
+    world.entity_mut(e).insert(m);
 }
 
 /// port: MLRS.OnChildAdded — the storages' ids once spawned (a fresh MLRS's children follow its
@@ -212,7 +225,7 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, now: f32) {
         aim::set_user_target_hit_pos(world, &mut m, p);
     }
     if !flags::has(world, e, FIRING) {
-        realign(world, e, &mut m);
+        realign(world, e, &mut m, true);
     }
     let changed = !u::eq_v(m.user_target, m.last_sent.0) || !u::eq_v(m.true_hit, m.last_sent.1) || m.ammo != ammo_before;
     if changed {
@@ -222,7 +235,8 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, now: f32) {
     world.entity_mut(e).insert(m);
 }
 
-fn realign(world: &World, e: Entity, m: &mut Mlrs) {
+/// `hit`: recompute `trueHitPos` (its casts; off the grid nothing sends it).
+fn realign(world: &World, e: Entity, m: &mut Mlrs, hit: bool) {
     let (h, v, g) = aim::hit_pos_to_rotation(world, e, m, m.true_target);
     let mult = (f64::from(g) / -f64::from(aim::GRAVITY_Y)) as f32;
     let off = |a: f32, b: f32| mathf::delta_angle(a, b).abs() > 0.001;
@@ -241,6 +255,10 @@ fn realign(world: &World, e: Entity, m: &mut Mlrs) {
         aim::set_h_rotation(world, e, m, to_h);
     }
     m.gravity_mult = mult;
+    colliders::place(world, e, m);
+    if !hit {
+        return;
+    }
     let (pos, fwd, _) = aim::firing_point(world, e, m);
     let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
     let gravity = (f64::from(aim::GRAVITY_Y) * f64::from(m.gravity_mult)) as f32;
