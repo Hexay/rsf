@@ -2,6 +2,7 @@
 
 use rsf_ai::livestock::footprint::{Footprint, clearance_of};
 use rsf_ai::livestock::herd::{HerdEnv, Mate};
+use rsf_ai::livestock::overgrazing::{GrazeConvars, GrazeEnv, GrazedCells, get_cell};
 use rsf_ai::livestock::{AgeStage, Convars, Livestock, LivestockEnv, Need};
 use rsf_ai::math::V3;
 
@@ -110,6 +111,43 @@ fn count_remembers_nearest_dependent_and_packs() {
     assert_eq!(cow.count_packing_neighbours(&mut e), 0.5);
     cow.tick_personal_space(&mut e, &Convars::default(), 5.0);
     assert_eq!(cow.need(Need::PersonalSpace), 1.0);
+}
+
+#[derive(Default)]
+struct Grass {
+    t: f32,
+    spawned: Vec<V3>,
+}
+
+impl GrazeEnv for Grass {
+    fn time(&self) -> f32 {
+        self.t
+    }
+    fn overgrazed_area_at(&mut self, _p: V3, _r: f32) -> bool {
+        false
+    }
+    fn spawn_overgrazed_area(&mut self, p: V3) -> bool {
+        self.spawned.push(p);
+        true
+    }
+    fn log(&mut self, _m: &str) {}
+}
+
+#[test]
+fn second_graze_overgrazes_unless_recovered() {
+    let cv = GrazeConvars::default();
+    let mut cells = GrazedCells::default();
+    let mut g = Grass::default();
+    assert_eq!(get_cell(&cv, [-0.5, 0.0, 12.0]), (-1, 2));
+    cells.register_graze(&mut g, &cv, [1.0, 0.0, 1.0]);
+    // A full cooldown later the tally restarts at one.
+    g.t = 1800.0;
+    cells.register_graze(&mut g, &cv, [1.0, 0.0, 1.0]);
+    assert!(g.spawned.is_empty());
+    g.t = 1801.0;
+    cells.register_graze(&mut g, &cv, [2.0, 0.0, 2.0]);
+    assert_eq!(g.spawned, vec![[2.0, 0.0, 2.0]]);
+    assert!(cells.0.is_empty());
 }
 
 #[test]
