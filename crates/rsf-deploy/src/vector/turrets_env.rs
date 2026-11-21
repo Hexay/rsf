@@ -69,7 +69,7 @@ impl<'a> TurretOracle<'a> {
     /// callee's; under a `RunJob` (two deep) the turret's `Reserved4` after (a true CheckTrigger
     /// always sets it: both think only check with ammo or fuel).
     fn sight(&self) -> bool {
-        let own = self.v.f.ends_with(".CheckTrigger").then(|| self.v.ret.as_ref()).flatten();
+        let own = self.v.f.ends_with(".CheckTrigger").then_some(self.v.ret.as_ref()).flatten();
         let callee = || self.v.calls.iter().find(|c| c.f.ends_with(".CheckTrigger")).and_then(|c| c.ret.as_ref());
         if let Some(b) = own.or_else(callee).and_then(Value::as_bool) {
             return b;

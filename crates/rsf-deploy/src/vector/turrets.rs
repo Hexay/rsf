@@ -141,15 +141,33 @@ fn call(env: &mut TurretOracle, v: &Vector, id: u64) -> Result<(Option<Value>, M
         "GunTrap" => {
             let mut t = gun_trap_of(n, id);
             let ret = match v.f.as_str() {
-                "GunTrap.ServerThink" => gun_trap::server_think(env, &mut t).ret(),
-                "GunTrap.GunTrapScanWorkQueue.RunJob" => gun_trap::run_job(env, &mut t).ret(),
-                "GunTrap.ServerInit" => gun_trap::server_init(env, &t).ret(),
-                "GunTrap.DoServerDestroy" => gun_trap::do_server_destroy(env, &t).ret(),
+                "GunTrap.ServerThink" => {
+                    gun_trap::server_think(env, &mut t);
+                    None
+                }
+                "GunTrap.GunTrapScanWorkQueue.RunJob" => {
+                    gun_trap::run_job(env, &mut t);
+                    None
+                }
+                "GunTrap.ServerInit" => {
+                    gun_trap::server_init(env, &t);
+                    None
+                }
+                "GunTrap.DoServerDestroy" => {
+                    gun_trap::do_server_destroy(env, &t);
+                    None
+                }
                 "GunTrap.CanFire" => gun_trap::can_fire(env, &t).ret(),
                 "GunTrap.UseAmmo" => gun_trap::use_ammo(env, &t).ret(),
                 "GunTrap.CheckTrigger" => gun_trap::gun_trap_check_trigger(env, &mut t).ret(),
-                "GunTrap.SetTriggered" => gun_trap::set_triggered(env, &mut t, bool_arg(v, "triggered")?).ret(),
-                "GunTrap.FireWeapon" => gun_trap::fire_weapon(env, &t).ret(),
+                "GunTrap.SetTriggered" => {
+                    gun_trap::set_triggered(env, &mut t, bool_arg(v, "triggered")?);
+                    None
+                }
+                "GunTrap.FireWeapon" => {
+                    gun_trap::fire_weapon(env, &t);
+                    None
+                }
                 f => return Err(format!("not ported: {f}")),
             };
             m.insert("flags".into(), t.flags.into());
@@ -162,17 +180,38 @@ fn call(env: &mut TurretOracle, v: &Vector, id: u64) -> Result<(Option<Value>, M
         "FlameTurret" => {
             let mut t = flame_of(n, id);
             let ret = match v.f.as_str() {
-                "FlameTurret.ServerThink" => flame::server_think(env, &mut t).ret(),
-                "FlameTurret.UpdateFlameTurretWorkQueue.RunJob" => flame::run_job(env, &mut t).ret(),
-                "FlameTurret.ServerInit" => flame::server_init(env, &t).ret(),
-                "FlameTurret.MovementUpdate" => flame::movement_update(env, &mut t).ret(),
+                "FlameTurret.ServerThink" => {
+                    flame::server_think(env, &mut t);
+                    None
+                }
+                "FlameTurret.UpdateFlameTurretWorkQueue.RunJob" => {
+                    flame::run_job(env, &mut t);
+                    None
+                }
+                "FlameTurret.ServerInit" => {
+                    flame::server_init(env, &t);
+                    None
+                }
+                "FlameTurret.MovementUpdate" => {
+                    flame::movement_update(env, &mut t);
+                    None
+                }
                 "FlameTurret.GetSpinSpeed" => flame::get_spin_speed(env, &t).ret(),
                 "FlameTurret.GetFuelAmount" => flame::get_fuel_amount(env, &t).ret(),
                 "FlameTurret.HasFuel" => flame::has_fuel(env, &t).ret(),
                 "FlameTurret.CheckTrigger" => flame::flame_check_trigger(env, &mut t).ret(),
-                "FlameTurret.SetTriggered" => flame::set_triggered(env, &mut t, bool_arg(v, "triggered")?).ret(),
-                "FlameTurret.UseFuel" => flame::use_fuel(env, &mut t, f32_arg(v, "seconds")?).ret(),
-                "FlameTurret.DoFlame" => flame::do_flame(env, &mut t, f32_arg(v, "delta")?).ret(),
+                "FlameTurret.SetTriggered" => {
+                    flame::set_triggered(env, &mut t, bool_arg(v, "triggered")?);
+                    None
+                }
+                "FlameTurret.UseFuel" => {
+                    flame::use_fuel(env, &mut t, f32_arg(v, "seconds")?);
+                    None
+                }
+                "FlameTurret.DoFlame" => {
+                    flame::do_flame(env, &mut t, f32_arg(v, "delta")?);
+                    None
+                }
                 f => return Err(format!("not ported: {f}")),
             };
             m.insert("flags".into(), t.flags.into());
