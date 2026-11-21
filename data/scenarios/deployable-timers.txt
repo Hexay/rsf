@@ -1,0 +1,30 @@
+# Deployable timers on the InvokeHandler (research/deploy-handover.md § fix-deploy13): det A/B of
+# vanilla's det-invokereg 'a' rows vs ours' `invoke add` trace (method, sender, due, order).
+# Small map (out/m2-26139947), gather spot; RPCs run as reflection calls (no RPC_Server checks).
+# Signs: a fish mount with a fish (Reserved1) sung twice, the second while busy; a figurine poked.
+32 rsf.spawn pl assets/prefabs/player/player.prefab -40 -34
+32 rsf.spawn fm assets/prefabs/misc/decor_dlc/huntingtrophy_fish/fishtrophy.deployed.prefab -44 -37
+32 rsf.spawn fg assets/prefabs/deployable/youtooz_figurines/hazmat_youtooz.deployed.prefab -46 -37
+64 rsf.call fm SetFlagLocal Reserved1 true
+96 rsf.call fm UseFish pl
+96 rsf.call fg Server_Poke pl
+100 rsf.call fm UseFish pl
+# Electric: a powered camera (CAMX) bookmarked from a computer station by its rider, controlled
+# (ControlCheck: InvokeRepeating 0, 0), then disconnected (its CancelInvoke). RPC bodies:
+# `<player>|s:<string>` (tools/tap ScenarioRpcBody.cs).
+32 rsf.spawn gen assets/prefabs/deployable/playerioents/generators/generator.small.prefab -40 -44
+32 rsf.spawn cam assets/prefabs/deployable/cctvcamera/cctv_deployed.prefab -38 -44
+32 rsf.spawn cs assets/prefabs/deployable/computerstation/computerstation.deployed.prefab -36 -42
+32 rsf.spawn p2 assets/prefabs/player/player.prefab -36 -40
+64 rsf.wire gen 0 cam 0
+72 rsf.call cam SetID p2 "" CAMX true
+80 rsf.call cs MountPlayer p2
+88 rsf.call cs AddBookmark p2|s:CAMX
+96 rsf.call cs BeginControllingBookmark p2|s:CAMX
+160 rsf.call cs Server_DisconnectControl p2
+# Display: a small stash hidden (RemoveFromNetworkRange in 3 s, Decay in 3 days), hidden again
+# within the 3 s toggle guard.
+32 rsf.spawn st "assets/prefabs/deployable/small stash/small_stash_deployed.prefab" -42 -40
+64 rsf.call st RPC_HideStash p2
+72 rsf.call st RPC_HideStash p2
+192 rsf.end

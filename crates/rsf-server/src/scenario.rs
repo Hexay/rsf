@@ -6,6 +6,7 @@
 //! Replies log as vanilla's `[rsf-tap] scenario` lines.
 
 mod bot;
+mod rpc_arg;
 mod tag;
 
 use std::collections::HashMap;
@@ -286,6 +287,7 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
                 || crate::events::bradley::scenario_call(world, e, method, args)
                 || crate::events::f15::scenario_call(world, e, method)
                 || crate::vehicle::engine::scenario::call(world, e, method, player, args)
+                || args.first().and_then(|a| rpc_arg::parse(world, a)).is_some_and(|(p, body)| crate::deployable::scenario_rpc(world, e, method, p, &body))
         }
     };
     if done { format!("rsf.call {method}") } else { format!("rsf.call: no {method}/{} on {tag}", args.len()) }
