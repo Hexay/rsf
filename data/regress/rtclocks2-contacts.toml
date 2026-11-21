@@ -2,6 +2,7 @@ note = "contact RPCs (ChangeRelationship self/unknown id, notes), suicide self e
 source = "out/botfarm/hunt-14/s6"
 
 [replay]
+frame_grid = true
 from_mark = "start-6"
 to_mark = "end-6"
 map = "proceduralmap.2000.2026.289.map"

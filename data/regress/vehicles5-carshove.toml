@@ -3,6 +3,7 @@ source = "out/botfarm/veh50/r8"
 area = "vehicles"
 
 [replay]
+frame_grid = true
 from_mark = "start-4"
 to_mark = "end-4"
 map = "proceduralmap.2000.2026.289.map"
