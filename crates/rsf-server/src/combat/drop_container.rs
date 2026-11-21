@@ -129,7 +129,7 @@ pub fn removal_time(world: &World, e: Entity) -> f32 {
 pub fn reset_removal_time(world: &mut World, e: Entity) {
     let nominal = removal_time(world, e);
     let after = crate::populate::pinned::despawn_after(world, e, nominal);
-    crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::DropRemoveMe, after);
+    crate::entity::invoke_lockstep::invoke(world, e, crate::entity::invoke::Invoke::DropRemoveMe, after);
 }
 
 pub fn is_drop(world: &World, e: Entity) -> bool {
