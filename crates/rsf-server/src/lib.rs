@@ -22,6 +22,7 @@ pub mod console_args;
 pub mod craft;
 pub mod deep_sea;
 pub mod deep_sea_close;
+pub mod deep_sea_misc_port;
 pub mod deep_sea_sync;
 pub mod deep_sea_dump;
 pub mod deep_sea_life;

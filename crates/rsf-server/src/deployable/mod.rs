@@ -17,6 +17,7 @@ pub mod media;
 pub mod quarry;
 pub mod racks;
 pub mod sam;
+pub mod sculpture_port;
 pub mod signs;
 pub mod traps;
 
