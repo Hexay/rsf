@@ -205,9 +205,13 @@ pub fn do_server_destroy(world: &mut World, e: Entity) {
 }
 
 /// port: RespawnableLootFridge.CanBeLooted — not while it needs power and has none (then
-/// ContainerIOEntity's, which passes).
+/// ContainerIOEntity's, which passes). Other classes pass: Reserved10 means something else on
+/// them (a SAM site's).
 #[crate::probe::hit]
 pub fn can_be_looted(world: &World, e: Entity) -> bool {
+    if !ctx::is(world, e, rsf_io::fridge::TYPE) {
+        return true;
+    }
     let f = ctx::flags(world, e);
     !(f & RESERVED10 != 0 && f & RESERVED8 == 0)
 }
