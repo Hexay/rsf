@@ -20,8 +20,10 @@
   in `data/vectors/server/sentry-overrides` (sentry-target scenario). TargetScanRate,
   CheckPeekers and HasAmmo have no server caller (vector skip). Sentries get no IO node: their
   prefabs have no slots and aren't roots (agreed with main).
-- Later branch: capture WaterTreatmentFlowRateBroadcast.Refresh (now a Vector-Skip, "static
-  over the broadcaster components"). Root it the way events1 rooted deep sea's static list.
+- fix-io35: WaterTreatmentFlowRateBroadcast.Refresh has vectors (4 in `data/vectors/io-broadcast`,
+  `data/scenarios/io-broadcast.txt`, all pass). The list is rooted as the static
+  `broadcasters.*.Tank` (tank net ids, read into `World::treatment_tanks`). force_flow_rate alone
+  calls no Refresh, so no forced-rate vector; SetWaterTank/CleanUp stay on the tank vectors.
 - SAM (fix-io16b) landed in batch 157. bones2 is installed, so vectors no longer need
   out/io13/truth-sam.
 - Queued (from npc55's fresh-world triage): port IOEntity.MarkDirtyForceUpdateOutputs. It

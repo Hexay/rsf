@@ -12,6 +12,8 @@ pub const OIL_RECEIVERS: &str = "OilSwitchBroadcast.receivers";
 pub const FLOW_RATE: &str = "WaterTreatmentFlowRateBroadcast.WaterTreatmentBroadcastFlowRate";
 pub const RECEIVERS: &str = "WaterTreatmentFlowRateBroadcast.receivers";
 pub const FORCED_FLOW_RATE: &str = "WaterTreatmentFlowRateBroadcast.forcedFlowRate";
+/// The broadcaster components by their tanks' net ids, in list order (`treatment_tanks`).
+pub const BROADCASTERS: &str = "WaterTreatmentFlowRateBroadcast.broadcasters.*.Tank";
 pub const RF_BROADCASTERS: &str = "RFManager._broadcasters";
 pub const RF_LISTENERS: &str = "RFManager._listeners";
 pub const RF_BROADCASTING: &str = "RFManager._isFrequencyBroadcasting";
@@ -72,7 +74,7 @@ pub fn read(s: &Map<String, Value>) -> World {
         treatment_flow_rate: s.get(FLOW_RATE).and_then(f32_of).unwrap_or(0.0),
         treatment_receivers: s.get(RECEIVERS).and_then(Value::as_i64).unwrap_or(0) as i32,
         evaporation_per_minute: s.get("WaterTreatmentWaterCatcher.evaporationPerMinute").and_then(f32_of).unwrap_or(200.0),
-        treatment_tanks: Vec::new(),
+        treatment_tanks: s.get(BROADCASTERS).map(ids).unwrap_or_default(),
         treatment_forced_flow_rate: s.get(FORCED_FLOW_RATE).and_then(f32_of).unwrap_or(-1.0),
         tank_maximum_pressure: s.get("WaterTreatmentWaterTank.maximumPressure").and_then(f32_of).unwrap_or(360.0),
         tank_max_flow_rate_per_minute: s.get("WaterTreatmentWaterTank.maxFlowRatePerMinute").and_then(f32_of).unwrap_or(1020.0),
@@ -85,6 +87,7 @@ pub fn write(w: &World, out: &mut Map<String, Value>) {
     out.insert(OIL_RECEIVERS.into(), Value::Array(w.oil_receivers.iter().map(|&x| Value::from(x)).collect()));
     out.insert(FLOW_RATE.into(), rsf_vectors::format::f32_val(w.treatment_flow_rate));
     out.insert(RECEIVERS.into(), Value::from(w.treatment_receivers));
+    out.insert(BROADCASTERS.into(), Value::Array(w.treatment_tanks.iter().map(|&x| Value::from(x)).collect()));
     out.insert(RF_BROADCASTERS.into(), sets_val(&w.rf_broadcasters));
     out.insert(RF_LISTENERS.into(), sets_val(&w.rf_listeners));
     out.insert(RF_BROADCASTING.into(), Value::Object(w.rf_broadcasting.iter().map(|(k, v)| (k.to_string(), Value::from(*v))).collect()));
