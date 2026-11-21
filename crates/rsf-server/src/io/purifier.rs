@@ -31,7 +31,8 @@ pub fn link_spawned(world: &mut World, child: Entity, child_id: u64) {
 /// port: PoweredWaterPurifier.SpawnStorageEnt (true)
 #[crate::probe::hit]
 pub fn link_restored(world: &mut World) {
-    let ents: Vec<(u64, Entity)> = world.resource::<IoState>().ents.iter().map(|(&id, &e)| (id, e)).collect();
+    let mut ents: Vec<(u64, Entity)> = world.resource::<IoState>().ents.iter().map(|(&id, &e)| (id, e)).collect();
+    ents.sort_unstable_by_key(|x| x.0);
     let purifiers: Vec<(u64, Entity)> = ents.iter().copied().filter(|(id, _)| is_purifier(world, *id)).collect();
     for (pid, pe) in purifiers {
         let powered = matches!(&world.resource::<IoState>().io.n(pid).kind, Kind::Liquid(x) if rsf_io::virt::powered_purifier(x));
