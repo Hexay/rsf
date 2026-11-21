@@ -83,7 +83,7 @@ impl FlameEnv for T {
     fn sphere_cast(&mut self, _: [f32; 3], _: [f32; 3], _: f32, _: f32, _: i32) -> Option<([f32; 3], f32)> {
         None
     }
-    fn radius_damage(&mut self, _: u64, pos: [f32; 3], _: f32, _: f32, d: &[(i32, f32)], _: i32, _: bool) {
+    fn radius_damage(&mut self, _: u64, pos: [f32; 3], _: (f32, f32), d: &[(i32, f32)], _: i32, _: bool) {
         self.log.push(format!("damage {:?} {}", pos, d[0].1));
     }
     fn spawn_fireball(&mut self, _: u64, _: &str, pos: [f32; 3]) {
@@ -147,7 +147,7 @@ fn flame_triggers_on_seen_player_and_flames() {
     assert_eq!(t.pending_fuel, 0.5);
     assert_eq!(env.log[..3], ["flags 0->1024".to_owned(), "effect ".into(), "immediate".into()]);
     assert_eq!(env.log[3], "damage [0.0, 1.0, 6.9] 5");
-    assert_eq!(env.log.last().unwrap(), "fireball [0.0, 1.0, 2.55]", "no hit: range × Range(0.4, 1), 0.25 back");
+    assert_eq!(env.log.last().map(String::as_str), Some("fireball [0.0, 1.0, 2.55]"), "no hit: range × Range(0.4, 1), 0.25 back");
 }
 
 #[test]
@@ -163,8 +163,8 @@ fn flame_authed_player_ignored() {
 
 #[test]
 fn bullet_passes_non_blockers_skips_self() {
-    let mut env = T::default();
-    env.hits = vec![hit(Some(3), false), hit(Some(9), false), hit(Some(7), true), hit(Some(8), true)];
+    let hits = vec![hit(Some(3), false), hit(Some(9), false), hit(Some(7), true), hit(Some(8), true)];
+    let mut env = T { hits, ..T::default() };
     let t = GunTrap { id: 3, def: GunTrapDef::default(), ..GunTrap::default() };
     fire_bullet(&mut env, &t);
     assert_eq!(env.log, ["attack 9 10", "attack 7 10", "impact [-0.0, -0.0, -1.0]"]);

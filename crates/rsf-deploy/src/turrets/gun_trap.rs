@@ -125,7 +125,9 @@ pub fn server_think(env: &mut dyn GunTrapEnv, t: &mut GunTrap) {
         if t.is_triggered() && env.realtime() - t.triggered_time > TRIGGER_COOLDOWN {
             set_triggered(env, t, false);
         }
-        if !(t.trigger_cooldown > env.realtime()) && can_fire(env, t) && gun_trap_check_trigger(env, t) {
+        let now = env.realtime();
+        // `!(cooldown > now)`: a NaN cooldown passes.
+        if t.trigger_cooldown.partial_cmp(&now) != Some(std::cmp::Ordering::Greater) && can_fire(env, t) && gun_trap_check_trigger(env, t) {
             set_triggered(env, t, true);
             fire_weapon(env, t);
             t.trigger_cooldown = env.realtime() + TRIGGER_COOLDOWN;

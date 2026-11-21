@@ -216,7 +216,7 @@ mod tests {
         let mut env = T { owner: Some(7), backpack: Some(bp), shield: Some(held(2)), ..T::default() };
         let mut h = Held { can_be_used_with_shield: true, ..held(1) };
         update_shield_state(&mut env, &mut h, true);
-        let s = env.shield.clone().unwrap();
+        let s = env.shield.clone().unwrap_or_default();
         assert_eq!((s.vis, s.flags), (VisState::Hand, flags::RESERVED4));
         assert_eq!(h.flags, flags::DISABLED | flags::RESERVED13);
         assert_eq!(env.changes, [(2, flags::DISABLED, 0), (2, flags::DISABLED, flags::RESERVED4), (1, flags::DISABLED, h.flags)]);
@@ -228,7 +228,7 @@ mod tests {
         let mut env = T { owner: Some(7), backpack: Some(bp), shield: Some(held(2)), ..T::default() };
         let mut h = Held { can_be_used_with_shield: true, flags: flags::RESERVED13, ..held(1) };
         update_shield_state(&mut env, &mut h, true);
-        assert_eq!(env.shield.unwrap().vis, VisState::Holster);
+        assert_eq!(env.shield.map(|s| s.vis), Some(VisState::Holster));
         assert_eq!(h.flags & flags::RESERVED13, 0);
     }
 

@@ -108,8 +108,8 @@ mod tests {
     #[test]
     fn capsule_extends_along_its_axis() {
         let c = col(1, Shape::Capsule { center: [0.0; 3], radius: 0.5, height: 3.0, direction: 2 });
-        let b = try_get_collider_local_bounds(&c, &ID).unwrap();
-        assert_eq!(b.extents, [0.5, 0.5, 1.5]);
+        let b = try_get_collider_local_bounds(&c, &ID).map(|b| b.extents);
+        assert_eq!(b, Some([0.5, 0.5, 1.5]));
         assert!(try_get_collider_local_bounds(&col(2, Shape::Mesh { bounds: None }), &ID).is_none());
     }
 
@@ -119,10 +119,10 @@ mod tests {
         let b = col(2, Shape::Sphere { center: [3.0, 0.0, 0.0], radius: 1.0 });
         let t = Collider { is_trigger: true, ..col(3, Shape::Sphere { center: [9.0; 3], radius: 1.0 }) };
         let mut claimed = HashSet::from([2]);
-        let u = try_get_root_collider_union(&[a, b, t], Some(&mut claimed), &ID).unwrap();
-        assert_eq!((u.min(), u.max()), ([-1.0; 3], [1.0; 3]));
-        let u = try_get_root_collider_union(&[a, b, t], None, &ID).unwrap();
-        assert_eq!(u.max(), [4.0, 1.0, 1.0]);
+        let u = try_get_root_collider_union(&[a, b, t], Some(&mut claimed), &ID).map(|u| (u.min(), u.max()));
+        assert_eq!(u, Some(([-1.0; 3], [1.0; 3])));
+        let u = try_get_root_collider_union(&[a, b, t], None, &ID).map(|u| u.max());
+        assert_eq!(u, Some([4.0, 1.0, 1.0]));
     }
 
     #[test]

@@ -108,7 +108,7 @@ fn tall_leaf_gates_and_measures_both_poses() {
     assert!(g.is_gate && is_nav_gate(&mut env, &g));
     assert_eq!(g.swing_roots, Some(vec![2]));
     assert_eq!(g.aperture_raw_local, Bounds { center: [0.0, 1.0, 0.0], extents: [0.5, 1.0, 0.05] });
-    let slabs = g.leaf_rest_slabs.clone().unwrap();
+    let slabs = g.leaf_rest_slabs.clone().unwrap_or_default();
     assert_eq!((slabs.len(), g.leaf_reverse_slab_start), (2, 1));
     assert_eq!(slabs[0].min()[1], -0.6);
     assert!(!env.open, "left closed");

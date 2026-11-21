@@ -99,8 +99,9 @@ pub trait FlameEnv: TurretEnv {
     fn aim_direction(&mut self, turret: u64, aim: [f32; 3]) -> [f32; 3];
     /// `Physics.SphereCast(ray, radius, out hit, max, mask)`: (point, distance).
     fn sphere_cast(&mut self, origin: [f32; 3], dir: [f32; 3], radius: f32, max: f32, mask: i32) -> Option<([f32; 3], f32)>;
-    /// `DamageUtil.RadiusDamage(turret, LookupPrefab(), pos, min, max, damage, mask, los)`
-    fn radius_damage(&mut self, turret: u64, pos: [f32; 3], min: f32, max: f32, damage: &[(i32, f32)], mask: i32, los: bool);
+    /// `DamageUtil.RadiusDamage(turret, LookupPrefab(), pos, min, max, damage, mask, los)`;
+    /// `radii` = (min, max).
+    fn radius_damage(&mut self, turret: u64, pos: [f32; 3], radii: (f32, f32), damage: &[(i32, f32)], mask: i32, los: bool);
     /// `GameManager.server.CreateEntity(path, pos)`; `creatorEntity = turret`; `Spawn()`.
     fn spawn_fireball(&mut self, turret: u64, path: &str, pos: [f32; 3]);
 }
@@ -229,9 +230,9 @@ pub fn do_flame(env: &mut dyn FlameEnv, t: &mut FlameTurret, delta: f32) {
         d.1 *= delta;
     }
     let r = t.def.flame_radius;
-    env.radius_damage(t.id, sub(point, scale(dir, 0.1)), r * 0.5, r, &damage, HIT_DAMAGE_MASK, true);
+    env.radius_damage(t.id, sub(point, scale(dir, 0.1)), (r * 0.5, r), &damage, HIT_DAMAGE_MASK, true);
     let nozzle = add(env.position(t.id), [0.0, 1.25, 0.0]);
-    env.radius_damage(t.id, nozzle, 0.25, 0.25, &damage, NOZZLE_DAMAGE_MASK, false);
+    env.radius_damage(t.id, nozzle, (0.25, 0.25), &damage, NOZZLE_DAMAGE_MASK, false);
     let now = env.realtime();
     if now >= t.next_fireball_time {
         t.next_fireball_time = env.realtime() + env.random_range(1.0, 2.0);
