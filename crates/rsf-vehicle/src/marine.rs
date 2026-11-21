@@ -60,6 +60,20 @@ pub fn low_priority_check(env: &mut dyn MarineEnv, ent: u64, priority: &mut Prio
     }
 }
 
+/// port: Kayak.LowPriorityCheck() — `buoyancy.LowPriorityCheck(AnyMounted())`.
+pub fn kayak_low_priority_check(env: &mut dyn MarineEnv, ent: u64, priority: &mut Priority, range: f32) {
+    let mounted = env.any_mounted(ent);
+    low_priority_check(env, ent, priority, mounted, range);
+}
+
+/// port: BaseBoat.Load(LoadInfo) — past `base.Load`: `baseBoat.shoreDriftTimerValue` into
+/// `shoreDriftTimer` (a `TimeSince`: its origin).
+pub fn boat_load(now: f32, shore_drift_timer_origin: &mut f32, shore_drift_timer_value: Option<f32>) {
+    if let Some(v) = shore_drift_timer_value {
+        *shore_drift_timer_origin = now - v;
+    }
+}
+
 /// port: BaseBoat.DriftDelayed()
 pub fn drift_delayed(realtime: f32, drift_delayed_until: f32) -> bool {
     realtime < drift_delayed_until

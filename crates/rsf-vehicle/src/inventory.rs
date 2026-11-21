@@ -36,6 +36,9 @@ pub trait InventoryEnv: EntityEnv {
     fn sockets_taken(&mut self, item: u64) -> i32;
     /// `item.MoveToContainer(container, slot, allowStack)`
     fn move_to_container(&mut self, item: u64, container: u64, slot: i32, allow_stack: bool) -> bool;
+    /// `container.canAcceptItem = owner's filter` / `container.slotIsReserved = owner's check`.
+    fn set_can_accept_item(&mut self, container: u64, filter: &'static str);
+    fn set_slot_is_reserved(&mut self, container: u64, check: &'static str);
     /// Bind the owner's `method` to `container.onItemAddedRemoved` (`Delegate.Combine`).
     fn add_item_added_removed(&mut self, container: u64, owner: u64, method: &'static str);
 }

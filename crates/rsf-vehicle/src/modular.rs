@@ -30,6 +30,8 @@ pub trait ModularEnv: InventoryEnv {
     fn refresh_conditionals(&mut self, module: u64, can_gib: bool);
     /// `ModularCarCodeLock.CheckEnableCentralLocking()`
     fn check_enable_central_locking(&mut self, owner: u64);
+    /// `BaseVehicleModule.PropagateDamage = on`
+    fn set_propagate_damage(&mut self, module: u64, on: bool);
     /// `gameObject.SetActive(active)`
     fn set_game_object_active(&mut self, object: u64, active: bool);
 }
@@ -59,12 +61,12 @@ pub fn adjacent_module_in_front(env: &mut dyn ModularEnv, module: u64) -> Option
     env.try_get_module_at(vehicle, socket)
 }
 
-/// port: BaseVehicleModule.AcceptPropagatedDamage(Single,DamageType,BaseEntity,Boolean) —
-/// `propagate_damage`: the module's `PropagateDamage`, off through the hurt.
-pub fn accept_propagated_damage(env: &mut dyn ModularEnv, module: u64, propagate_damage: &mut bool, amount: f32, ty: usize, attacker: Option<u64>, use_protection: bool) {
-    *propagate_damage = false;
+/// port: BaseVehicleModule.AcceptPropagatedDamage(Single,DamageType,BaseEntity,Boolean) — the
+/// module's `PropagateDamage` off through the hurt.
+pub fn accept_propagated_damage(env: &mut dyn ModularEnv, module: u64, amount: f32, ty: usize, attacker: Option<u64>, use_protection: bool) {
+    env.set_propagate_damage(module, false);
     env.hurt(module, amount, ty, attacker, use_protection);
-    *propagate_damage = true;
+    env.set_propagate_damage(module, true);
 }
 
 /// port: BaseVehicleModule.Save(SaveInfo) — `vehicleModule.socketIndex`.

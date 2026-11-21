@@ -1,10 +1,11 @@
-//! `RidableHorse`'s seats, flag reactions, towing, containers and `HorseModifiers`' save/load
-//! (docs/server/VEHICLES.md § Horses). Towables, toasts and `BaseModifiers` are the engine's
+//! `RidableHorse`'s seats, flag reactions, towing, containers and breed (docs/server/VEHICLES.md
+//! § Horses; save/load in `horse_save`). Towables, toasts and `BaseModifiers` are the engine's
 //! ([`HorseEnv`]).
 
 use crate::Vehicle;
 use crate::flags::{RESERVED3, RESERVED9, RESERVED10, RESERVED12, RESERVED13, RESERVED14};
 use crate::inventory::{CONTENTS_GENERIC, ContainerSpec, InventoryEnv};
+use crate::horse_save::Modifier;
 use crate::math::{V3, dot};
 
 /// The towed entity (`ITowing`) as the horse sees it.
@@ -44,6 +45,10 @@ pub trait HorseEnv: InventoryEnv {
     fn modifiers_remove_all(&mut self, ent: u64);
     fn modifiers_add(&mut self, ent: u64, m: Modifier);
     fn modifiers_all(&mut self, ent: u64) -> Vec<Modifier>;
+    /// `StartHealth()` (virtual).
+    fn start_health(&mut self, ent: u64) -> f32;
+    /// `RidableHorse.SaveContainer(info, info.msg.horse)` (ported in rsf-server).
+    fn save_container(&mut self, ent: u64, for_disk: bool);
 }
 
 /// port: RidableHorse.GetSeatCapacity()
@@ -71,6 +76,13 @@ pub fn server_flags_changed(env: &mut dyn HorseEnv, ent: u64, old: i32, next: i3
         env.on_ragdoll(ent, true);
     } else if was && !is {
         env.on_ragdoll(ent, false);
+    }
+}
+
+/// port: RidableHorse.OnFlagsChanged(Flags,Flags) — past `base.OnFlagsChanged`.
+pub fn on_flags_changed(env: &mut dyn HorseEnv, ent: u64, old: i32, next: i32) {
+    if old != next {
+        server_flags_changed(env, ent, old, next);
     }
 }
 
@@ -157,32 +169,62 @@ pub fn load_container(env: &mut dyn HorseEnv, def: &InventoryDef, equipment: Opt
     }
 }
 
-/// `Modifier.ModifierSource.Interaction`
-pub const SOURCE_INTERACTION: i32 = 2;
-
-/// A `Modifier` and its `ProtoBuf.Modifier` (same fields).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Modifier {
-    pub ty: i32,
-    pub source: i32,
-    pub value: f32,
-    pub duration: f32,
-    pub time_remaining: f64,
+/// port: RidableHorse.CreateEquipmentInventory(Boolean) — `canAcceptItem = EquipmentItemFilter`.
+pub fn create_equipment_inventory(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, give_uid: bool) -> u64 {
+    let c = create_inventory(env, ent, def, give_uid, def.equipment_slots);
+    env.set_can_accept_item(c, "RidableHorse.EquipmentItemFilter");
+    c
 }
 
-/// port: HorseModifiers.Save(Boolean) — a disk save drops `Interaction` modifiers.
-pub fn modifiers_save(env: &mut dyn HorseEnv, ent: u64, for_disk: bool) -> Vec<Modifier> {
-    env.modifiers_all(ent).into_iter().filter(|m| !for_disk || m.source != SOURCE_INTERACTION).collect()
+/// port: RidableHorse.CreateStorageInventory(Boolean) — 48 slots, `StorageItemFilter`.
+pub fn create_storage_inventory(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, give_uid: bool) -> u64 {
+    let c = create_inventory(env, ent, def, give_uid, 48);
+    env.set_can_accept_item(c, "RidableHorse.StorageItemFilter");
+    c
 }
 
-/// port: HorseModifiers.Load(HorseModifiers,Boolean) — `m`: the message's `modifiers` (`None`: null).
-pub fn modifiers_load(env: &mut dyn HorseEnv, ent: u64, m: Option<&[Modifier]>, from_disk: bool) {
-    env.modifiers_remove_all(ent);
-    for x in m.unwrap_or_default() {
-        if !from_disk || x.source != SOURCE_INTERACTION {
-            env.modifiers_add(ent, *x);
-        }
+/// port: RidableHorse.InitContainers() — `(storage, equipment)`, each created if missing.
+pub fn init_containers(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, storage: &mut Option<u64>, equipment: &mut Option<u64>) {
+    if storage.is_none() {
+        *storage = Some(create_storage_inventory(env, ent, def, true));
     }
+    if equipment.is_none() {
+        *equipment = Some(create_equipment_inventory(env, ent, def, true));
+    }
+}
+
+/// port: RidableHorse.Hurt(HitInfo) — `base_hurt` unless `IsForSale`.
+pub fn horse_hurt(env: &mut dyn HorseEnv, is_for_sale: bool, base_hurt: impl FnOnce(&mut dyn HorseEnv)) {
+    if !is_for_sale {
+        base_hurt(env);
+    }
+}
+
+/// port: RidableHorse.ApplyBreed(Int32) — `breed_max_healths`: `breeds[i].maxHealth`; the
+/// out-of-range error log is not ported. `currentBreed` is `breeds[breed]`.
+pub fn apply_breed(env: &mut dyn HorseEnv, v: &mut Vehicle, breed_max_healths: &[f32], index: i32) {
+    if v.horse.breed == index {
+        return;
+    }
+    let Some(&mh) = usize::try_from(index).ok().and_then(|i| breed_max_healths.get(i)) else {
+        return;
+    };
+    apply_breed_internal(env, v.id, mh);
+    v.horse.breed = index;
+}
+
+/// port: RidableHorse.SetBreed(Int32)
+pub fn set_breed(env: &mut dyn HorseEnv, v: &mut Vehicle, breed_max_healths: &[f32], index: i32) {
+    apply_breed(env, v, breed_max_healths, index);
+    env.send_network_update(v.id);
+}
+
+/// port: RidableHorse.ApplyBreedInternal(HorseBreed) — `breed_max_health`: `breed.maxHealth`.
+pub fn apply_breed_internal(env: &mut dyn HorseEnv, ent: u64, breed_max_health: f32) {
+    let start = env.start_health(ent);
+    crate::entity::set_max_health(env, ent, (start as f64 * breed_max_health as f64) as f32);
+    let m = env.max_health(ent);
+    env.set_health(ent, m);
 }
 
 #[cfg(test)]
