@@ -38,6 +38,7 @@ struct Before {
     streams: Option<crate::rand::SimStreams>,
     /// Convars the vector set, with their bench values.
     undo: Vec<(String, String)>,
+    parked: Vec<super::park::Parked>,
 }
 
 /// What the scope takes from the port besides the vector.
@@ -57,6 +58,7 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         shared: world.contains_resource::<Shared>(),
         streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
         undo: Vec::new(),
+        parked: Vec::new(),
     };
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| build_call_observe(world, v, call, &cfg, &mut before)));
     restore(world, before);
@@ -85,6 +87,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     if let Some(dt) = v.pre.delta_time() {
         world.resource_mut::<SimTime>().delta = dt;
     }
+    super::park::park(world, v, &mut before.parked);
     build_nodes(world, v)?;
     for n in &v.pre.nodes {
         // a non-entity `this` (a work queue) with nothing recorded: nothing to build
@@ -141,13 +144,8 @@ pub(super) fn decode(b64: &str) -> Result<ProtoEntity, String> {
 }
 
 /// Saved nodes as a load would make them; then save-less ones from `prefabID` and the recorded
-/// pose (a child another node's spawn already made is kept).
+/// pose (a child another node's spawn already made is kept). Bench entities are parked by now.
 fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
-    for id in v.pre.nodes.iter().filter_map(|n| n.id) {
-        if entity(world, id).is_some() {
-            return Err(format!("net id {id} is a bench entity"));
-        }
-    }
     let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
     let users = records.iter().map(|r| r.autoturret.as_ref().map_or(0, |a| a.users.len()).max(r.building_privilege.as_ref().map_or(0, |b| b.users.len())));
     crate::privilege::save::prime_name_id_pool(world, users.max().unwrap_or(0));
@@ -286,6 +284,7 @@ fn restore(world: &mut World, before: Before) {
         Some(h) => world.insert_resource(h),
         None => _ = world.remove_resource::<FallbackErrorHandler>(),
     }
+    super::park::unpark(world, before.parked);
     world.resource_mut::<NetIndex>().0.retain(|_, e| before.entities.contains(e));
     world.insert_resource(before.ids);
     world.insert_resource(Outbox::default());

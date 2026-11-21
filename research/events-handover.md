@@ -2,6 +2,13 @@
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
+## Start here (next agent)
+
+1. Bench-entity skips: done in fix-events8 (below).
+2. The timer families: hunt (StartEvent, Cooldown, DoNetworkUpdate), PuzzleRespawn,
+   excavator leftovers (ChargeThink, StopTransmitting); then turret RC, the dump-249 tower ulps, and
+   the ch47-reinforce recapture. One family per branch, det A/B each (method: § fix-events5/7).
+
 Docs:
 - docs/server/EVENTS.md: cargo ship (+ scientists), CH47.
 - docs/server/BRADLEY.md.
@@ -650,10 +657,36 @@ Docs:
     - Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled static unregistered (BroadcastEntityMessage
       skip): npc55.
     - DeepSeaIsland.ServerInit #58 reads couldSaveOriginally false in some full-run orders (known).
-    - TrainSignal (after heli): the bench rejects pre nodes it already places from the map ("net id N
-      is a bench entity": 11 skips in the full run, 3 of them TrainSignal.ServerInit). Fix the harness
-      (vector/scope.rs build_nodes: match net id + prefab, reuse, overwrite state), recount, recapture
-      train-signal.
+    - TrainSignal: done in fix-events8.
+- fix-events8 (stacked on fix-events7): vector bench id collisions.
+  - The 11 "net id N is a bench entity" skips were not the same entities: every colliding id held
+    another prefab (the bench boots map 1000/12345 procedurally, the capture loads the m2 save), so
+    the net id + prefab match the plan proposed never fires. `vector/park.rs` parks whatever bench
+    entity holds a pre node's id (NetIndex, group, prefab colliders out, `Disabled`) and puts it
+    back after the vector's entities are gone. RSF_VECTORS_SHUFFLE=7 clean.
+  - Full run (out/ev8/park3.log): 997 pass / 228 known / 533 skip → 1004 / 232 / 522, 0 fail.
+    ShouldInheritNetworkGroup +6 pass, ElevatorStatic.PostServerLoad +1. Known: UpdateFloorPositions
+    #12 (as #11: floors found by a physics trace), TrainSignal.ServerInit #0–2 (transform.hasChanged,
+    npc55's). TrainSignal.ServerInit got its vector entry (`couldSaveOriginally` first, as DeepSeaIsland).
+  - No recapture: the pre nodes build now and the only diff is hasChanged, which a recapture keeps.
+- fix-events9 (stacked on fix-events8): hunt timers on invoke_lockstep.
+  - EggHuntEvent.StartEvent / DoNetworkUpdate / Cooldown in `events/lockstep.rs`; hunt/mod.rs schedules,
+    cancels and tests (`IsInvoking`) through `invoke_lockstep`. Scenario call `IncrementScore <player>`.
+  - Det A/B, scenario hunt-timers (vanilla out/ev8/vhunt1, pins out/ev8/pins-vhunt1.json, ours
+    out/ev8/hunt1, `ours-hunt.sh` method = fix-events7's): 4/4 adds match method and due (16, 20.75,
+    23.875, 206.03125); ids 3576 vs 3574 (boot gap, npc55). The award's "could not find player" warning
+    is vanilla's too.
+- fix-events7 (heli timers on invoke_lockstep, stacked on fix-events6):
+  - PatrolHelicopterAI.DestroyMe (Retire 240 s, Awake at lifetime 0 1 s) and
+    PatrolHelicopter.ClearFlares (DoFlare, flareDuration) on the handler (`events/lockstep.rs`).
+  - Lifetime 0: vanilla's Awake returns after DestroyMe, but Update still runs with spawnTime 0, so
+    the heli retires on its first tick past 180 s realtime (a second DestroyMe 240). Ours now keeps
+    the AI (no wind invoke, no initial destination) with spawn_time 0.
+  - Det A/B, scenario heli-timers (vanilla out/ev1/vheli1, pins out/ev1/pins-vheli1.json, ours
+    out/ev1/heli2): see the push note for the row match. Ids differ by the boot gap (npc55).
+  - Method: vanilla `determinism-run.sh` with RSF_DET_INVOKEREG=1 (+ RANDLOG/SPAWNS/RAND_SITES as
+    the fix-events5 run), `replay bootpins`, ours `rsf-server +rsf.detfill +rsf.pins +rsf.scenario`
+    under `RUST_LOG=rsf_server::invoke=trace`; compare vanilla 'A' dues with ours' "invoke add … due".
 
 ## World checks
 

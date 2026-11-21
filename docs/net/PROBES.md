@@ -266,7 +266,8 @@ offline in milliseconds (no vanilla, no replay, no gate).
   A component `this` records its host's net id: the part type implements `probe::ProbeHost`, its
   lender sets `probe::host_scope` (`with_heli`, the bench); an instance method without a part param
   takes `#[hit(host = true)]`. The bench keeps the static colliders (each vector's entities drop
-  theirs); a saved node without a group (taken mid-ServerInit) leaves the one its restore joined; a
+  theirs; a bench entity on a net id `pre` names is parked meanwhile: the bench boots the map, vanilla's
+  capture the m2 save, so ids collide, `vector/park.rs`); a saved node without a group (taken mid-ServerInit) leaves the one its restore joined; a
   pose key (`transform.rotation`) is set when ours models it with a setter, else the build answers it.
   Needs out/truth/26139947 and the m2 map, else every vector skips. `<dir>/known.txt` (`<fn> <src> #
   why`, one per vector dir; the test fails on a line naming no vector of its dir) lists explained fails: reported KNOWN, test green, still fails for `porttags select
