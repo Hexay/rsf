@@ -1,22 +1,34 @@
 # Electricity handover (fix-io31)
 
-## NEXT for the io line: generator reconnect leaves the consumer unpowered (2026-11-21, open)
+## io14 (branch fix-io40, worktree rf-io6), 2026-11-21
 
-- Repro (ours, host harness): in `tests/server/tests/io_command_block.rs` (fix-io38), replace the
-  disconnect/reconnect step with: `entity::kill::kill(generator)`, advance 0.5 s, spawn a new GEN +
-  `lifecycle::server_init`, `rsf_io::conn::connect_to(io, new_g, block, 0, 0)`, advance 0.5 s. The
-  block's input shows `connected: Some(new_g)` but `Device(CommandBlock { current_power: 0 })`, so
-  the edge never runs. The same flow with a fresh generator *before* any kill works (io_wire.rs), and
-  `conn::disconnect` + `connect_to` on the live generator works.
-- Suspects: the killed generator's teardown leaves the consumer's input/queue state stale (a
-  pending 0 from the kill landing after the new power, or `connect_to` not marking the new source
-  dirty when the consumer already saw a kill); compare `io::spawn::on_kill` → rsf-io shutdown with
-  vanilla `IOEntity.DoServerDestroy`/`ClearConnections` and the wire tool's `MarkDirtyForceUpdateOutputs`.
-- Vanilla plan: a scenario (e.g. data/scenarios/io-reconnect.txt): spawn `g`, a light `l` (or a
-  command block), `rsf.wire g 0 l 0`; at f100 `rsf.call g Kill`; f140 spawn `g2`, `rsf.wire g2 0 l 0`;
-  `rsf.dumpio` at f120 and f200, and probe `IOEntity.UpdateFromInput`/`UpdateHasPower`/
-  `IOStateChanged` (io-devices2.toml shape) for vectors. If vanilla lights `l`, port the difference
-  (rsf.wire's path vs our `connect_to`: check which calls MarkDirtyForceUpdateOutputs).
+Run dirs (vanilla, install 26139947-io, PORT=29320, TAP_BIN=out/io13/tap-bin): out/io15/<name>, vectors
+out/io15/<name>-vec, capture runner scratchpad `io15/cap.sh <system> <probes> <name> [save]`.
+- Generator reconnect: not a bug on this tree. Vanilla (`data/scenarios/io-reconnect.txt`, run
+  out/io15/reconnect2) lights `l` 9 frames after `g2` is wired post-kill; ours does too: host tests
+  `io_wire` (light) and `io_command_block::a_generator_wired_after_a_kill_powers_the_block` (the
+  handover's exact flow) pass. Vectors `data/vectors/io-reconnect` (probes `io-reconnect.toml`,
+  `when.ent` = the det-run ids): 80/80 incl. the kill's ClearConnections and g2's ConnectTo/Init.
+- Args::int / uint64 = Mono `int.TryParse` / `ulong.TryParse`: `rsf_vectors::cs_parse::int32/uint64`
+  (mscorlib's `TryParse*IntegerStyle`, decompiled to out/io15/mscorlib/Number.cs with
+  `DOTNET_ROLL_FORWARD=Major ~/.dotnet/tools/ilspycmd -t System.Number …/Managed/mscorlib.dll`).
+  42 vanilla rows (`cs-parse-int.txt`, tap `rsf.parseint`) in `cs_parse/vanilla-int.txt`, all equal.
+  Rust's parse differed on surrounding white space ("  7 ", tabs) and "-0"/"-00" for ulong.
+- Static SAM (`deployable/sam/heal.rs`): Die (via `combat::hurt::die` / `hurt_call::die_call`,
+  before plugin routing: SamSite.Die doesn't call base), SelfHeal, PostServerLoad; own-schedule dues
+  `Dues.heal`, lockstep `SamSite.SelfHeal`. `samsite.autoreloaddelay`/`staticrepairseconds` read
+  from convars (`sam::convar`). Vectors `server/sam-heal{,-load}` 5/5 (bench gained `lifestate`,
+  `staticRespawn` fields). Measured: bullets do 10% to SAM_Static (5000 → 500), the deployed SAM
+  takes none; explosions kill.
+- Replicated convar sets re-send (`conn::replicated::on_replicated_var_changed`, from
+  `convars::get_or_set` when the shown String changes); unit test `a_replicated_set_updates_the_mirror`.
+- StrobeLight (handover io28 "SelfDamage twice at enable"): explained by vanilla's probe
+  (out/io15/strobe): the wire's UpdateHasPower and the generator's Init force update 1 s later each
+  run `InvokeRandomized(SelfDamage, 0, …)`, so two immediate SelfDamages (a switch-fed strobe gets
+  one). Vectors `data/vectors/io-strobe` 15/15 (SetStrobe/ServerEnableStrobing now traced; invoke
+  name is vanilla's bare `SelfDamage`, census key unchanged via `tick::method`). Not live-checked on ours.
+- Next: remaining open items below (Telephone same-state MarkDirty, ReactiveTarget turret path,
+  fridge bench destroyed-pre id map, AntiHack/RCON float text).
 
 ## io13 (branch fix-io39, worktree rf-io6), 2026-11-21
 
