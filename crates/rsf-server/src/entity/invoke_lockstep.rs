@@ -36,7 +36,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
 
 /// `Invoke::Kill`'s vanilla methods: each ends in `Kill()`.
 pub mod kill {
-    pub const KILL_MESSAGE: &str = "BaseEntity.KillMessage";
+    pub const KILL_MESSAGE: &str = "BaseNetworkable.KillMessage";
     pub const DEPLETED_AREA: &str = "DepletedArea.KillMe";
     pub const DEBRIS: &str = "DebrisEntity.RemoveCorpse";
     pub const SURVEY_CRATER: &str = "SurveyCrater.RemoveMe";
