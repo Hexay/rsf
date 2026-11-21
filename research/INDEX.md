@@ -12,6 +12,7 @@ Shape: Start here / Tools / Live queue (+ Gotchas), ≤150 lines; rewrite, don't
 - events-handover.md — events + patrol heli · deploy-handover.md — deployables, deployable timers
 - gatherfarm-handover.md — gather/farm · plugins-handover.md — Oxide plugin host
 - harness-handover.md — vector harness (turret/sentry codes) · tooling-handover.md — replay/probe tooling
+- commerce-handover.md — signs/vending/farming breadth ports (rsf-deploy, rsf-farm)
 
 ## Plans and designs (live)
 
