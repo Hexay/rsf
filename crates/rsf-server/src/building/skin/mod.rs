@@ -3,6 +3,7 @@
 //! come with it (the skin's own plus each set, server-side model's: a wall skin has none of its
 //! own), and the neighbour refresh queue (`BuildingBlock.updateSkinQueueServer`).
 
+mod conditional_env;
 pub mod conditions;
 pub mod defs;
 
@@ -81,15 +82,7 @@ fn change_skin(world: &mut World, e: Entity, force: bool) {
     let models = world
         .get_resource::<super::BuildingDefs>()
         .and_then(|d| d.conditional.0.get(&skin_id).cloned());
-    let state = match &models {
-        Some(m) => (0..m.len().min(64))
-            .filter(|&i| conditions::run_tests(world, e, m, i))
-            .fold(0u64, |s, i| s | (1 << i)),
-        None => 0,
-    };
-    if let Some(mut bl) = world.get_mut::<Block>(e) {
-        bl.model_state = state;
-    }
+    let state = conditional_env::apply(world, e, skin_id, models.as_deref().map(Vec::as_slice));
     let new_state = last.map_or(0, |l| l.model_state) != state;
     world.entity_mut(e).insert(Skin { grade: b.grade, skin: b.skin, model_state: state });
     if new_skin || new_state || force {

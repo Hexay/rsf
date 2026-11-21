@@ -1,0 +1,4 @@
+# Boots ovens.txt's det-end.sav (SAVE=…, beside the m2 .map): BaseOven.PostServerLoad of each
+# oven (auto state for the composter/stove, StartCooking for the lit ones), then the disk Save.
+# Copy out/vectors-deploy1/ovens/det-end.sav beside proceduralmap.1000.12345.289.map. FRAMES=64.
+1 ai.think false
