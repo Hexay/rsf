@@ -100,7 +100,7 @@ fn arm_saved_despawns(world: &mut World) {
         } else if crate::combat::corpse_loot::is_corpse(world, e) || world.get::<crate::animal::corpse::AnimalCorpse>(e).is_some() {
             Invoke::RemoveCorpse
         } else {
-            Invoke::Kill
+            Invoke::Kill("")
         };
         crate::entity::invoke_lockstep::invoke(world, e, kind, p.at as f32);
     }

@@ -23,8 +23,26 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::UpdatedVisibleHolsteredItems => Some(UPDATED_VISIBLE_HOLSTERED),
         Invoke::UpdateNetworkStage => Some(UPDATE_NETWORK_STAGE),
         Invoke::IdleDestroy => Some(IDLE_DESTROY),
+        Invoke::Kill(m) if !m.is_empty() => Some(m),
         _ => None,
     }
+}
+
+/// `Invoke::Kill`'s vanilla methods: each ends in `Kill()`.
+pub mod kill {
+    pub const KILL_MESSAGE: &str = "BaseEntity.KillMessage";
+    pub const DEPLETED_AREA: &str = "DepletedArea.KillMe";
+    pub const DEBRIS: &str = "DebrisEntity.RemoveCorpse";
+    pub const SURVEY_CRATER: &str = "SurveyCrater.RemoveMe";
+    pub const TREE: &str = "TreeEntity.DelayedKill";
+    pub const WATER_BALL: &str = "WaterBall.Extinguish";
+    pub const HACKABLE_CRATE: &str = "HackableLockedCrate.DelayedDestroy";
+    pub(super) const ALL: [&str; 7] = [KILL_MESSAGE, DEPLETED_AREA, DEBRIS, SURVEY_CRATER, TREE, WATER_BALL, HACKABLE_CRATE];
+}
+
+/// A delayed `Kill`'s handler method.
+pub fn is_kill(method: &str) -> bool {
+    kill::ALL.contains(&method)
 }
 
 /// Whether lockstep's handler runs the invokes queued now: it exists, or a fresh boot is filling
