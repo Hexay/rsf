@@ -72,11 +72,8 @@ impl Climate {
 
     /// `GetWeatherPreset(seed, type)`'s lookup half: `presetLookup[type]`, cached on first use.
     pub fn presets_of(&mut self, kind: i32) -> &[usize] {
-        if !self.preset_lookup.as_ref().is_some_and(|l| l.contains_key(&kind)) {
-            let v = self.cache_weather_presets(kind);
-            self.preset_lookup.get_or_insert_with(HashMap::new).insert(kind, v);
-        }
-        &self.preset_lookup.as_ref().expect("inserted above")[&kind]
+        let cached = self.cache_weather_presets(kind);
+        self.preset_lookup.get_or_insert_with(HashMap::new).entry(kind).or_insert(cached)
     }
 
     fn preset(&self, i: Option<usize>) -> Option<&WeatherPreset> {
