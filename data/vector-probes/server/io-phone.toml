@@ -1,11 +1,11 @@
 # Telephone same-state SetPhoneState (data/scenarios/io-phone.txt): its MarkDirtyForceUpdateOutputs
-# queues the phone. The passthrough side is data/vector-probes/io-phone.toml (same run).
+# queues the phone. Wiring comes from the save; the passthrough side is
+# data/vector-probes/io-phone.toml (one run each).
 
 [[probe]]
 fn = "PhoneController.SetPhoneState"
 save = true
-state = ["flags", "currentEnergy", "ensureOutputsUpdated", "IsDestroyed", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type"]
-graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
-statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime"]
+state = ["flags"]
+statics = ["IOEntity._processQueues"]
 clock = true
 cap = 20

@@ -32,11 +32,17 @@ out/io15/<name>-vec, capture runner scratchpad `io15/cap.sh <system> <probes> <n
 - Telephone: SetPhoneState is its own port (vanilla's doesn't call SetPhoneStateWithPlayer), with
   `rsf_io::device::media::phone_state_set`'s MarkDirtyForceUpdateOutputs on every set; the poll
   mirror only syncs `in_call`. Scenario `io-phone.txt` (CallPhone 1 → WrongNumber → Idle on Idle):
-  vanilla's post queues the phone. Vectors `server/io-phone` (SetPhoneState) and `io-phone`
-  (passthrough 2/2).
+  vanilla's post queues the phone. Vectors `server/io-phone` (SetPhoneState 2/2, wiring from the
+  save; `@IOEntity`/IO wire keys aren't settable on the server bench) and `io-phone` (passthrough
+  2/2). The server bench gained the `IOEntity._processQueues` static (`rsf_io::vector::queues`,
+  shared with the rsf-io bench; registered in io/queues.rs).
 - Fridge bench "destroyed-pre id map": the trace resolves callee `Entity` args to net ids at flush,
-  and the shim killed first; `fridge_vector::do_server_destroy` now flushes before the kill
-  (#78 off known.txt). Any shim that kills inside the traced call needs the same.
+  and the shim killed first; `fridge_vector::do_server_destroy` now flushes before the kill (any
+  shim that kills inside the traced call needs the same). Calls 0-1 now match. #78 stays known on a
+  new cause: the kill re-enters ours' DoServerDestroy port, and `vector/callees.rs` takes every
+  depth-1 record, so its cancel/CloseAllLooters join. Fix there: stop at the second depth-0
+  record (check no other shim relies on two). Removing the Trace resource doesn't help: the probe
+  scope holds a clone.
 - Next: ReactiveTarget turret path, AntiHack/RCON float text.
 
 ## io13 (branch fix-io39, worktree rf-io6), 2026-11-21

@@ -39,14 +39,9 @@ pub fn do_server_destroy(world: &mut World, v: &Vector) -> Result<Option<Json>, 
         super::fridge::cancel_countdown(world, e);
         crate::io::spawn::on_kill(world, e);
     }
-    // gotcha: the trace resolves callee ents at flush (after the kill they'd read None), and the
-    // kill's own calls are not DoServerDestroy's callees: it runs untraced
+    // gotcha: the trace resolves callee ents at flush; after the kill they'd read None
     crate::probe::trace::flush(world);
-    let trace = world.remove_resource::<crate::probe::trace::Trace>();
     crate::entity::kill::kill(world, e);
-    if let Some(t) = trace {
-        world.insert_resource(t);
-    }
     Ok(crate::vector::ret_json(world, None))
 }
 

@@ -1,2 +1,3 @@
 RespawnableLootFridge.CancelLootRefreshCountdown vec-fridge#79 # recorded inside f3's Kill: vanilla's post holds it destroyed, a lone call keeps it
 RespawnableLootFridge.CloseAllLooters vec-fridge#81 # as #79: IOEntity.DoServerDestroy's unplug inside the Kill
+RespawnableLootFridge.DoServerDestroy vec-fridge#78 # calls 0-1 match; the shim's kill re-enters ours' DoServerDestroy port (a second depth-0 record), whose cancel / host CloseAllLooters join the depth-1 callees (vector/callees.rs takes every depth-1 record)
