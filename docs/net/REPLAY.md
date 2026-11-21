@@ -588,6 +588,16 @@ that diff by hand. Master binaries: `out/bin/<sha>/replay`. A DIFF counts only i
 binary run against itself (`ab-bytes.sh <base> <base> <entry>`) is identical: ai9-bears
 (2026-11-20) differs run to run in ours/aitrace/randlog with equal state, so it is no byte-compare entry.
 
+### Port progress (`porttags progress`, `task port:progress`)
+
+The porting metric: how many of the methods vanilla calls (`out/census/<build>.json`) carry a
+`/// port:` tag on master, per `--step` hours (default 24) since `--since` (default 14 days), also
+weighted by call count, with the newly tagged count per step. `--merges` adds each first-parent
+merge's new tags and how many of them vanilla calls, then the share of merges that tagged none.
+It ends with untagged called methods per census system. Regress fixes, pins and timing work don't
+move it; a tag sweep over existing code does (`porttags1`, 2026-11-20), so read jumps against
+`+lines`. Methods new since the census build don't count until `rsre census` reruns.
+
 ### Pins ratchet (`porttags pins`, `data/pins.toml`)
 
 Each `rsf.pins` section the server reads (`porttags/src/pin_sections.rs`: the keys of
