@@ -11,12 +11,12 @@ pub fn floor_to_int(f: f32) -> i32 {
     mono_int(f64::from(f).floor())
 }
 
-/// port: Mathf.CeilToInt — `(int)Math.Ceiling(f)` ([`floor_to_int`]'s conversion).
+/// `Mathf.CeilToInt`: `(int)Math.Ceiling(f)` ([`floor_to_int`]'s conversion).
 pub fn ceil_to_int(f: f32) -> i32 {
     mono_int(f64::from(f).ceil())
 }
 
-/// port: Mathf.RoundToInt — `(int)Math.Round(f)`: half to even ([`floor_to_int`]'s conversion).
+/// `Mathf.RoundToInt`:`(int)Math.Round(f)`: half to even ([`floor_to_int`]'s conversion).
 pub fn round_to_int(f: f32) -> i32 {
     mono_int(f64::from(f).round_ties_even())
 }
@@ -26,17 +26,17 @@ fn mono_int(d: f64) -> i32 {
     if d >= f64::from(i32::MIN) && d <= f64::from(i32::MAX) { d as i32 } else { i32::MIN }
 }
 
-/// port: Mathf.Cos — `(float)Math.Cos(f)` (glibc `cos`).
+/// `Mathf.Cos`: `(float)Math.Cos(f)` (glibc `cos`).
 pub fn cos(f: f32) -> f32 {
     f64::from(f).cos() as f32
 }
 
-/// port: Mathf.Sin — `(float)Math.Sin(f)` (glibc `sin`).
+/// `Mathf.Sin`: `(float)Math.Sin(f)` (glibc `sin`).
 pub fn sin(f: f32) -> f32 {
     f64::from(f).sin() as f32
 }
 
-/// port: Mathf.SmoothDamp — the `deltaTime` overload; `vel` = `ref currentVelocity`.
+/// `Mathf.SmoothDamp`: the `deltaTime` overload; `vel` = `ref currentVelocity`.
 pub fn smooth_damp(current: f32, target: f32, vel: &mut f32, smooth_time: f32, max_speed: f32, dt: f32) -> f32 {
     let w = f64::from;
     let smooth_time = max(0.0001, smooth_time);
