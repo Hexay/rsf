@@ -6,6 +6,7 @@ use rsf_net::NetReader;
 
 use super::Timer;
 use crate::entity::held::Held;
+use crate::entity::invoke::Invoke;
 use crate::entity::player::Player;
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{NetworkDirty, Networkable};
@@ -195,17 +196,15 @@ pub fn rpc_group(world: &mut World, e: Entity, name: &str, args: Args) {
 
 /// `Invoke(action, delay)` (a pending one of the same kind is replaced).
 pub fn invoke(world: &mut World, e: Entity, timer: Timer, delay: f32) {
-    crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::Deployable(timer), delay);
+    crate::entity::invoke_lockstep::invoke(world, e, Invoke::Deployable(timer), delay);
 }
 
 pub fn cancel(world: &mut World, e: Entity, timer: Timer) {
-    crate::entity::invoke::cancel(world, e, crate::entity::invoke::Invoke::Deployable(timer));
+    crate::entity::invoke_lockstep::cancel(world, e, Invoke::Deployable(timer));
 }
 
 pub fn is_invoking(world: &World, e: Entity, timer: Timer) -> bool {
-    world
-        .get::<crate::entity::invoke::Invokes>(e)
-        .is_some_and(|i| i.0.iter().any(|(_, k)| *k == crate::entity::invoke::Invoke::Deployable(timer)))
+    crate::entity::invoke_lockstep::pending(world, e, Invoke::Deployable(timer))
 }
 
 /// `BasePlayer.ShowToast(style, phrase)`.

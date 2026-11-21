@@ -12,9 +12,9 @@ use crate::deployable::ctx::{self, Args, Rpc};
 use crate::entity::Transform;
 use crate::entity::rpc_server::RpcError;
 
-fn clear_busy_later(world: &mut World, e: Entity, delay: f32) {
+fn clear_busy_later(world: &mut World, e: Entity, t: super::Timer, delay: f32) {
     ctx::set(world, e, BUSY, true);
-    ctx::invoke(world, e, crate::deployable::Timer::Signs(super::Timer::ClearBusy), delay);
+    ctx::invoke(world, e, crate::deployable::Timer::Signs(t), delay);
 }
 
 /// port: FishMount.ClearBusy — also DeployedFigurine.ClearBusy.
@@ -35,7 +35,7 @@ pub fn use_fish(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let p = world.get::<Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position);
     crate::combat::effects::run_at(world, &sound, rsf_physics::v3(p.x, p.y, p.z), rsf_physics::Vec3::ZERO, 0);
     let cooldown = fields::f32_or(world, e, "UseCooldown", 0.0);
-    clear_busy_later(world, e, cooldown);
+    clear_busy_later(world, e, super::Timer::FishClearBusy, cooldown);
     ctx::rpc_group(world, e, "PlayAnimation", Args::new());
     Ok(())
 }
@@ -77,7 +77,7 @@ pub fn poke_figurine(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     ctx::update(world, e);
     crate::combat::hurt::set_just_attacked(world, e);
     let cooldown = fields::f32_or(world, e, "UseCooldown", 0.0);
-    clear_busy_later(world, e, cooldown);
+    clear_busy_later(world, e, super::Timer::FigurineClearBusy, cooldown);
     Ok(())
 }
 

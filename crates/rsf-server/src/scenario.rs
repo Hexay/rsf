@@ -286,6 +286,7 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
                 || crate::events::bradley::scenario_call(world, e, method, args)
                 || crate::events::f15::scenario_call(world, e, method)
                 || crate::vehicle::engine::scenario::call(world, e, method, player, args)
+                || crate::deployable::scenario_rpc(world, e, method, player)
         }
     };
     if done { format!("rsf.call {method}") } else { format!("rsf.call: no {method}/{} on {tag}", args.len()) }
