@@ -140,6 +140,15 @@ fn map_seed(path: &str) -> Option<u32> {
     }
 }
 
+fn builtin_meshes(install: &Path) -> Result<Vec<rsf_assets::builtin::BuiltinMesh>, String> {
+    let path = rsf_assets::builtin::default_resources(&install.join("RustDedicated_Data"));
+    let data = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let meshes = rsf_assets::builtin::meshes(&data).map_err(|e| format!("{}: {e}", path.display()))?;
+    let names: Vec<String> = meshes.iter().map(|m| format!("{}#{}", m.name, m.path_id)).collect();
+    println!("built-in      {}", names.join(" "));
+    Ok(meshes)
+}
+
 fn run_bake(argv: &[String]) -> Result<(), String> {
     let install = PathBuf::from(required(argv, "--install")?);
     let map = load_map(&required(argv, "--map")?)?;
@@ -207,6 +216,8 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         bones: text("--bones")?,
         target_poses: text("--target-poses")?,
         door_sweeps: text("--door-sweeps")?,
+        // --no-builtin-meshes: what the built-ins add (libdiff against a bake without them)
+        builtin_meshes: if argv.iter().any(|a| a == "--no-builtin-meshes") { Vec::new() } else { builtin_meshes(&install)? },
     };
     let (library, r) = bake(&input).map_err(|e| e.to_string())?;
     println!("baked in      {:.1} s", started.elapsed().as_secs_f64());

@@ -5,6 +5,7 @@
 use std::collections::{HashMap, HashSet};
 use std::io;
 
+use rsf_assets::builtin::BuiltinMesh;
 use rsf_assets::{AssetRef, Library, Resolver, SectionId, Value, mesh};
 
 use super::components::{CLASS_GAMEOBJECT, CLASS_PHYSICS_MATERIAL};
@@ -15,6 +16,8 @@ use crate::math::{Vec3, v3};
 pub(super) struct Site {
     section: SectionId,
     path_id: i64,
+    /// A `unity default resources` mesh by `path_id` (`section` is then the first one's).
+    builtin: bool,
 }
 
 impl Site {
@@ -31,7 +34,11 @@ pub(super) struct Sources<'a> {
     res: Resolver<'a>,
     /// Section by exact node name; the first parsed one wins and unparsable ones are absent.
     by_cab: HashMap<&'a str, SectionId>,
+    builtin: HashMap<i64, &'a BuiltinMesh>,
+    first: Option<SectionId>,
 }
+
+const DEFAULT_RESOURCES: &str = "library/unity default resources";
 
 /// A collider found by the walk; meshes still name their asset rather than a library index.
 pub(super) struct RawPart {
@@ -83,7 +90,7 @@ pub struct Skipped {
 
 impl<'a> Sources<'a> {
     /// Parses every section up front, warning about (and then ignoring) any that fail.
-    pub(super) fn parse_all(lib: &'a Library) -> Sources<'a> {
+    pub(super) fn parse_all(lib: &'a Library, builtin: &'a [BuiltinMesh]) -> Sources<'a> {
         let res = Resolver::new(lib);
         let mut by_cab = HashMap::new();
         for id in res.ids() {
@@ -94,7 +101,9 @@ impl<'a> Sources<'a> {
                 Err(e) => eprintln!("warning: section did not parse: {e}"),
             }
         }
-        Sources { res, by_cab }
+        let first = res.ids().next();
+        let builtin = builtin.iter().map(|m| (m.path_id, m)).collect();
+        Sources { res, by_cab, builtin, first }
     }
 
     /// Every GameObject whose lowercased name is in `wanted`, in bundle, section and object order.
@@ -121,6 +130,7 @@ impl<'a> Sources<'a> {
                     out.entry(lower).or_default().push(Site {
                         section: id,
                         path_id: o.path_id,
+                        builtin: false,
                     });
                 }
             }
@@ -134,6 +144,9 @@ impl<'a> Sources<'a> {
     }
 
     pub(super) fn read(&self, site: Site) -> Option<(i32, Value<'_>)> {
+        if site.builtin {
+            return None;
+        }
         let o = self.res.object(site.section, site.path_id).ok()??;
         let v = self.res.section(site.section).ok()?.read(o).ok()?;
         Some((o.class_id, v))
@@ -154,7 +167,20 @@ impl<'a> Sources<'a> {
         Some(Site {
             section,
             path_id: r.path_id,
+            builtin: false,
         })
+    }
+
+    /// `locate` for a mesh reference, which may also name a built-in mesh (`unity default resources`).
+    pub(super) fn locate_mesh(&self, site: Site, r: AssetRef) -> Option<Site> {
+        let sf = &self.res.section(site.section).ok()?.sf;
+        let builtin = r.file_id != 0
+            && sf.externals.get(r.file_id as usize - 1).is_some_and(|x| x.eq_ignore_ascii_case(DEFAULT_RESOURCES))
+            && self.builtin.contains_key(&r.path_id);
+        if builtin {
+            return Some(Site { section: self.first?, path_id: r.path_id, builtin: true });
+        }
+        self.locate(site, r)
     }
 
     /// A MonoBehaviour's script class (`Namespace.Class`), through its `m_Script` MonoScript.
@@ -180,6 +206,9 @@ impl<'a> Sources<'a> {
 
     /// The mesh's positions and every submesh's triangles, rebased.
     pub(super) fn mesh(&self, site: Site) -> io::Result<(Vec<Vec3>, Vec<u32>)> {
+        if let Some(m) = self.builtin.get(&site.path_id).filter(|_| site.builtin) {
+            return Ok((m.positions.iter().map(|p| v3(p[0], p[1], p[2])).collect(), m.indices.clone()));
+        }
         let (_, v) = self.read(site).ok_or_else(|| {
             io::Error::new(io::ErrorKind::NotFound, "no mesh object at that site")
         })?;

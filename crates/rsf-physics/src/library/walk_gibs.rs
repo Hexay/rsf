@@ -54,7 +54,7 @@ impl Sources<'_> {
         for comp in self.components(&go) {
             let site = go_site.with_path_id(comp);
             let Some((class, v)) = self.read(site) else { continue };
-            let mesh = || v.get("m_Mesh").and_then(Value::as_asset_ref).and_then(|r| self.locate(site, r));
+            let mesh = || v.get("m_Mesh").and_then(Value::as_asset_ref).and_then(|r| self.locate_mesh(site, r));
             match class {
                 CLASS_MESH_RENDERER => renderer = true,
                 CLASS_MESH_FILTER => filter = Some(mesh()),

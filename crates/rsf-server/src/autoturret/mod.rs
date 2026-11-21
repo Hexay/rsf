@@ -10,6 +10,7 @@ pub mod npc;
 pub mod probe_sites;
 pub mod replay;
 pub mod scan;
+pub mod scenario;
 mod schedule;
 pub mod spin;
 mod tick;

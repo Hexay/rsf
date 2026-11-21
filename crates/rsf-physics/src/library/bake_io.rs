@@ -22,6 +22,9 @@ pub struct BakeInput {
     pub target_poses: Option<String>,
     /// The truth dump's `doorsweeps.json` text (`door_sweeps`); `None` bakes no swing samples.
     pub door_sweeps: Option<String>,
+    /// `unity default resources`' meshes (`rsf_assets::builtin`): mesh colliders on Unity's
+    /// primitives (a reactive target's Cylinder) name them outside the bundles.
+    pub builtin_meshes: Vec<rsf_assets::builtin::BuiltinMesh>,
 }
 
 #[derive(Default, Debug, Clone)]
