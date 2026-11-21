@@ -5025,6 +5025,7 @@ dependencies = [
  "base64",
  "libloading",
  "rsf-unity",
+ "rsf-vectors",
  "serde_json",
 ]
 

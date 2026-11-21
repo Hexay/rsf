@@ -41,6 +41,7 @@ impl Sight {
     /// port: Rust.Ai.Gen2.SenseComponent.Forget
     /// (the pool's `Free` is the drop.)
     pub fn forget(&mut self, id: u64) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.Forget");
         self.memory.remove(id).is_some()
     }
 
@@ -62,6 +63,7 @@ impl Sight {
     /// port: Rust.Ai.Gen2.SenseComponent.UpdateEntityVisibility
     /// Returns whether it touched the memory (`entitiesUpdatedThisFrame`).
     fn update_entity(&mut self, senses: &mut Senses, w: &mut impl SightWorld, me: &Me, id: u64, dt: f32) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.UpdateEntityVisibility");
         let Some(body) = w.body(id) else { return false };
         let look = if me.override_direction { None } else { self.target_look(senses, w, me.now) };
         let eye_rot = sight::eye_rotation(me.position, me.rotation, me.center, look);
@@ -102,6 +104,7 @@ impl Sight {
 
     /// port: Rust.Ai.Gen2.SenseComponent.SimulateSighting
     pub fn simulate_sighting(&mut self, w: &impl SightWorld, me: &Me, id: u64, guess: V3) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.SimulateSighting");
         let Some(body) = w.body(id) else { return };
         let u = status::Update { me_pos: me.position, me_fwd: math::rotate(me.rotation, [0.0, 0.0, 1.0]), target: &body, now: me.now, watched_angle: self.params.watched_angle, aimed_at_angle: self.params.aimed_at_angle };
         match self.memory.get_mut(id) {
@@ -138,6 +141,7 @@ impl Sight {
     /// `near` = `GetPlayersAndBrainsInSphere(position, long range)` in the grid's order. Returns
     /// false when the refresh interval turned it away.
     pub fn tick(&mut self, senses: &mut Senses, w: &mut impl SightWorld, me: &Me, near: &[u64]) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.Tick");
         let now = me.now;
         if now < self.next_refresh {
             return false;

@@ -43,7 +43,9 @@ pub trait Host {
     /// `SenseComponent.ShouldRefreshFast`.
     fn should_refresh_fast(&mut self) -> bool;
     /// port: Rust.Ai.Gen2.FSMComponent.OnTicked
-    fn on_ticked(&mut self, _dt: f32) {}
+    fn on_ticked(&mut self, _dt: f32) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMComponent.OnTicked");
+    }
     /// port: Rust.Ai.Gen2.FSMStateBase.OnStateEnter
     /// (the base returns `None`; each state's override is the host's.)
     fn enter(&mut self, name: &str, state: &mut Self::State, payload: &Self::Payload) -> Status;
@@ -70,6 +72,7 @@ pub trait Host {
     fn leaf_confirmed(&mut self, _leaf: &mut Self::Leaf) {}
     /// port: Rust.Ai.Gen2.FSMComponent.RedirectStateChange
     fn redirect(&mut self, to: StateId) -> StateId {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMComponent.RedirectStateChange");
         to
     }
     /// A state became current (for traces and the wire's state-entry pins).
@@ -131,6 +134,7 @@ impl<H: Host> Fsm<H> {
     /// port: Rust.Ai.Gen2.FSMTransitionBase.Init
     /// (`Init(owner)` only binds `Owner`; ours has none: the host answers for it.)
     pub fn guard(&mut self, kind: TransKind<H::Leaf, H::Payload>) -> TransId {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMTransitionBase.Init");
         self.trans.push(Trans { inverted: false, kind });
         TransId(self.trans.len() as u16 - 1)
     }
@@ -201,6 +205,9 @@ impl<H: Host> Fsm<H> {
     /// port: Rust.Ai.Gen2.FSMStateBase.FindAncestryRecursive
     /// Root first, `s` last.
     pub fn ancestry(&self, s: StateId) -> Vec<StateId> {
+        // FindAncestry always recurses once (FindAncestryRecursive): this loop is both
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMStateBase.FindAncestry");
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMStateBase.FindAncestryRecursive");
         let mut v = vec![s];
         let mut p = self.states[s.0 as usize].parent;
         while let Some(x) = p {
@@ -213,6 +220,7 @@ impl<H: Host> Fsm<H> {
 
     /// port: Rust.Ai.Gen2.FSMComponent.ForceTickOnTheNextUpdate
     pub fn force_tick(&mut self) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMComponent.ForceTickOnTheNextUpdate");
         self.next_refresh = 0.0;
     }
 

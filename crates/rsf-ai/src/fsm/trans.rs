@@ -87,6 +87,7 @@ impl<H: Host> Fsm<H> {
     /// port: Rust.Ai.Gen2.FSMSlowTransitionBase.EvaluateInternal
     /// (`Init(owner)` only sets `Owner`: ours has none to set.)
     pub fn evaluate(&mut self, host: &mut H, t: TransId, payload: &mut H::Payload) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMTransitionBase.Evaluate");
         let now = host.now();
         host.eval_begin(self.trans[t.0 as usize].kind.class::<H>());
         let inner = match &mut self.trans[t.0 as usize].kind {
@@ -130,6 +131,7 @@ impl<H: Host> Fsm<H> {
         if let Some(v) = self.parts(t) {
             return v.iter().for_each(|&p| self.trans_enter(host, p));
         }
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMTransitionBase.OnStateEnter");
         let now = host.now();
         match &mut self.trans[t.0 as usize].kind {
             TransKind::RandomChance { chance, triggered } => {
@@ -153,6 +155,7 @@ impl<H: Host> Fsm<H> {
         if let Some(v) = self.parts(t) {
             return v.iter().for_each(|&p| self.trans_exit(host, p));
         }
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMTransitionBase.OnStateExit");
         match &mut self.trans[t.0 as usize].kind {
             TransKind::RandomChance { triggered, .. } | TransKind::Triggerable { triggered, .. } => *triggered = false,
             TransKind::TriggeredWithin { last, .. } => *last = None,
@@ -166,6 +169,7 @@ impl<H: Host> Fsm<H> {
         if let Some(v) = self.parts(t) {
             return v.iter().for_each(|&p| self.trans_taken(host, p));
         }
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMTransitionBase.OnTransitionTaken");
         let now = host.now();
         let from = self.current.map(|s| self.states[s.0 as usize].name.as_str());
         match &mut self.trans[t.0 as usize].kind {
@@ -181,6 +185,7 @@ impl<H: Host> Fsm<H> {
         if let Some(v) = self.parts(t) {
             return v.iter().for_each(|&p| self.trans_confirmed(host, p));
         }
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMTransitionBase.OnTransitionConfirmed");
         let now = host.now();
         match &mut self.trans[t.0 as usize].kind {
             TransKind::Cooldown { only_when_started: true, last, .. } => *last = Some(now),

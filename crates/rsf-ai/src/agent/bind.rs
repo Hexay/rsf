@@ -13,6 +13,7 @@ use crate::math::{self, V3};
 impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.TryBindNavmesh
     pub(super) fn try_bind(&mut self, nav: &NavMesh) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.TryBindNavmesh");
         self.bind_on(Some(nav));
     }
 
@@ -32,11 +33,13 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.AnchorCorridor
     pub(super) fn anchor(&mut self, poly: u64, pos: V3) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.AnchorCorridor");
         self.corridor.reset(poly, pos);
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SyncWorldPosWithNavPos
     pub(super) fn sync_world(&mut self) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SyncWorldPosWithNavPos");
         if self.p.update_position {
             self.position = space::to_world(self.space.as_ref(), math::add(self.next, [0.0, self.p.base_offset, 0.0]));
         }

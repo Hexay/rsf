@@ -22,6 +22,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SamplePositionPoly
     pub fn sample_poly(&mut self, nav: &NavMesh, p: V3, max: f32, gated: bool) -> Option<(V3, u64)> {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SamplePositionPoly");
         let hit = self.sample_inner(nav, p, max, gated)?;
         if max > 1.0 && (f64::from(hit.0[1]) - f64::from(p[1])).abs() as f32 > 1.0 {
             // the GamePhysics ground trace and its 1 m re-sample
@@ -38,6 +39,7 @@ impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.EnsureAnchorValid
     /// `defer`: the tick's call, whose rebind the host may resolve (bind.rs).
     pub(super) fn ensure_anchor_valid(&mut self, nav: &NavMesh, defer: bool) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.EnsureAnchorValid");
         let poly = self.current_poly();
         if poly != 0 && nav.is_valid_poly(poly) {
             return;
@@ -77,6 +79,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetDestinationWithParams
     pub fn set_destination_with(&mut self, nav: &NavMesh, target: V3, auto_braking: bool, d: DestParams, time: f32) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetDestinationWithParams");
         if !self.set_destination(nav, target, time) {
             return false;
         }
@@ -133,6 +136,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetDestination
     pub fn set_destination(&mut self, nav: &NavMesh, target: V3, time: f32) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetDestination");
         if self.following && math::approx_eq(self.path.destination(), target) {
             return true;
         }
@@ -183,6 +187,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetPath
     pub fn set_path(&mut self, nav: &NavMesh, mut p: NavPath, time: f32) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetPath");
         let poly = self.current_poly();
         if p.polys.first().is_none_or(|&f| f != poly) {
             let mut start = poly;
@@ -239,6 +244,7 @@ impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.Raycast
     /// From the next position on the current poly; true = the navmesh blocks the line.
     pub fn raycast_hits(&self, nav: &NavMesh, target: V3) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.Raycast");
         let mut start = self.current_poly();
         nav.raycast(&mut start, self.next, target, self.npc_doors()).hit
     }

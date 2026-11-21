@@ -126,6 +126,7 @@ impl NavMesh {
 
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.CalculatePath
     pub fn calculate_path(&self, start_ref: &mut u64, start: [f32; 3], end: [f32; 3], npc_doors: bool) -> Option<Path3> {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.Nav.RustNavmesh.CalculatePath");
         let (s, e) = (V3::from(start), V3::from(end));
         let mut corners = vec![V3::default(); MAX_PATH];
         let mut polys = vec![0u64; MAX_PATH];

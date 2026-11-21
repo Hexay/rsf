@@ -64,6 +64,7 @@ impl Default for Flee {
 
 /// port: Rust.Ai.Gen2.State_Flee.GetFleeDirection
 pub fn flee_direction(pos: V3, target: V3) -> V3 {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.State_Flee.GetFleeDirection");
     math::normalize_xz(math::sub(pos, target))
 }
 
@@ -80,6 +81,7 @@ impl MoveToTarget {
     /// port: Rust.Ai.Gen2.State_MoveToTarget.OnStateEnter
     /// After the payload's `TrySetTarget` (the caller's); `dest` = the `GetMoveDestination` override.
     pub fn enter_to<E: AnimalEnv>(&self, env: &mut E, mut dest: impl FnMut(&mut E) -> Option<V3>) -> Status {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.State_MoveToTarget.OnStateEnter");
         env.reset_path();
         match dest(env) {
             Some(d) if self.move_to(env, d) => Status::NONE,
@@ -105,6 +107,7 @@ impl MoveToTarget {
 
     /// port: Rust.Ai.Gen2.State_MoveToTarget.OnStateUpdate
     pub fn update_to<E: AnimalEnv>(&self, env: &mut E, mut dest: impl FnMut(&mut E) -> Option<V3>) -> Status {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.State_MoveToTarget.OnStateUpdate");
         if !env.has_path() && self.succeed_at_destination {
             return Status::SUCCESS;
         }
@@ -116,11 +119,13 @@ impl MoveToTarget {
 
     /// port: Rust.Ai.Gen2.State_MoveToTarget.OnStateExit
     pub fn exit(&mut self, env: &mut impl AnimalEnv) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.State_MoveToTarget.OnStateExit");
         env.reset_path();
     }
 
     /// port: Rust.Ai.Gen2.State_MoveToTarget.Move
     pub fn move_to(&self, env: &mut impl AnimalEnv, d: V3) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.State_MoveToTarget.Move");
         let p = DestParams {
             gait: Some(self.gait),
             acceleration: over(self.acceleration),
@@ -147,6 +152,7 @@ impl Flee {
     /// port: Rust.Ai.Gen2.State_Flee.OnStateEnter
     /// After `Blackboard.Remove("HitByFire")` (the caller's); `mv` = the `MoveAwayFromTarget` override.
     pub fn enter_with<E: AnimalEnv>(&mut self, env: &mut E, mv: impl FnOnce(&mut Self, &mut E) -> Status) -> Status {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.State_Flee.OnStateEnter");
         let Some(t) = env.find_target_position() else { return Status::SUCCESS };
         self.attempts = 0;
         self.start_distance = math::distance(env.position(), t);
@@ -159,6 +165,7 @@ impl Flee {
 
     /// port: Rust.Ai.Gen2.State_Flee.OnStateUpdate
     pub fn update_with<E: AnimalEnv>(&mut self, env: &mut E, mv: impl FnOnce(&mut Self, &mut E) -> Status) -> Status {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.State_Flee.OnStateUpdate");
         let t = env.find_target_position();
         // Mono keeps the unstored sum in double
         let w = f64::from;
@@ -182,6 +189,7 @@ impl Flee {
 
     /// port: Rust.Ai.Gen2.State_Flee.OnStateExit
     pub fn exit(&mut self, env: &mut impl AnimalEnv) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.State_Flee.OnStateExit");
         env.reset_path();
         if self.clear_target_on_exit {
             env.clear_target();
@@ -190,6 +198,7 @@ impl Flee {
 
     /// port: Rust.Ai.Gen2.State_Flee.MoveAwayFromTarget
     fn move_away(&mut self, env: &mut impl AnimalEnv) -> Status {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.State_Flee.MoveAwayFromTarget");
         let Some(t) = env.find_target_position() else { return Status::SUCCESS };
         let next = env.nav_position();
         let (points, connected) = sample_navigable(env, next, self.distance, self.distance, 8);
