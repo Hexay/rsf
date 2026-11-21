@@ -9,20 +9,73 @@ use super::invoke_handler::{self, InvokeAction, InvokeHandler, Key};
 use crate::determinism::boot_queue::{self, Row};
 
 pub const SEND_ITEM_UPDATE: &str = "WorldItem.SendItemUpdate";
+pub const SEND_SYNC_VARS: &str = "BaseEntity.SendPackedSyncVarQueue";
+pub const UPDATED_VISIBLE_HOLSTERED: &str = "PlayerInventory.UpdatedVisibleHolsteredItems";
+pub const UPDATE_NETWORK_STAGE: &str = "StagedResourceEntity.UpdateNetworkStage";
+pub const IDLE_DESTROY: &str = "DroppedItem.IdleDestroy";
 
 /// The handler's method for `kind`, when it runs there.
 fn method(kind: Invoke) -> Option<&'static str> {
     match kind {
         Invoke::SpawnLoot(c) => Some(c.action),
         Invoke::SendItemUpdate => Some(SEND_ITEM_UPDATE),
+        Invoke::ForceUpdateOutputs => Some(crate::io::force_update::METHOD),
+        Invoke::SendSyncVars => Some(SEND_SYNC_VARS),
+        Invoke::UpdatedVisibleHolsteredItems => Some(UPDATED_VISIBLE_HOLSTERED),
+        Invoke::UpdateNetworkStage => Some(UPDATE_NETWORK_STAGE),
+        Invoke::IdleDestroy => Some(IDLE_DESTROY),
+        Invoke::Kill(m) if !m.is_empty() => Some(m),
         _ => None,
     }
+}
+
+/// `Invoke::Kill`'s vanilla methods: each ends in `Kill()`.
+pub mod kill {
+    pub const KILL_MESSAGE: &str = "BaseEntity.KillMessage";
+    pub const DEPLETED_AREA: &str = "DepletedArea.KillMe";
+    pub const DEBRIS: &str = "DebrisEntity.RemoveCorpse";
+    pub const SURVEY_CRATER: &str = "SurveyCrater.RemoveMe";
+    pub const TREE: &str = "TreeEntity.DelayedKill";
+    pub const WATER_BALL: &str = "WaterBall.Extinguish";
+    pub const HACKABLE_CRATE: &str = "HackableLockedCrate.DelayedDestroy";
+    pub(super) const ALL: [&str; 7] = [KILL_MESSAGE, DEPLETED_AREA, DEBRIS, SURVEY_CRATER, TREE, WATER_BALL, HACKABLE_CRATE];
+}
+
+/// A delayed `Kill`'s handler method.
+pub fn is_kill(method: &str) -> bool {
+    kill::ALL.contains(&method)
 }
 
 /// Whether lockstep's handler runs the invokes queued now: it exists, or a fresh boot is filling
 /// the world it will start on.
 pub fn on_handler(world: &World) -> bool {
     world.contains_resource::<InvokeHandler>() || boot_queue::is_open(world)
+}
+
+/// `Invoke(kind, delay)` on the running clock: a pending one is replaced, except for
+/// [`Invoke::keeps_first`]'s callers (their `IsInvoking` guard).
+pub fn invoke(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
+    match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {
+        Some(m) if kind.keeps_first() && invoke_handler::is_invoking(world, e, m) => {}
+        Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, -1.0, 0.0),
+        None => invoke::schedule(world, e, kind, delay),
+    }
+}
+
+/// `CancelInvoke(kind)` on the running clock.
+pub fn cancel(world: &mut World, e: Entity, kind: Invoke) {
+    match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {
+        Some(m) => invoke_handler::cancel_invoke(world, e, m),
+        None => invoke::cancel(world, e, kind),
+    }
+}
+
+/// `IsInvoking(kind)` on the running clock.
+pub fn pending(world: &World, e: Entity, kind: Invoke) -> bool {
+    match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {
+        Some(m) => invoke_handler::is_invoking(world, e, m),
+        None => invoke::due_at(world, e, kind).is_some(),
+    }
 }
 
 /// `Invoke(SendItemUpdate, 0.1)` unless pending (`WorldItem.DoItemNetworking`'s
@@ -34,6 +87,17 @@ pub fn send_item_update(world: &mut World, e: Entity) {
         }
     } else {
         invoke::schedule(world, e, Invoke::SendItemUpdate, 0.1);
+    }
+}
+
+/// `WarmupSyncVars`' `Invoke(SendPackedSyncVarQueue, 0.0333)` unless pending.
+pub fn send_sync_vars(world: &mut World, e: Entity) {
+    if world.contains_resource::<InvokeHandler>() {
+        if !invoke_handler::is_invoking(world, e, SEND_SYNC_VARS) {
+            invoke_handler::invoke_randomized(world, e, SEND_SYNC_VARS, super::sync_vars::SEND_DELAY, -1.0, 0.0);
+        }
+    } else if invoke::due_at(world, e, Invoke::SendSyncVars).is_none() {
+        invoke::schedule(world, e, Invoke::SendSyncVars, super::sync_vars::SEND_DELAY);
     }
 }
 

@@ -48,6 +48,11 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     }
     crate::metabolism::send::send_changes(world, player);
     world.entity_mut(target).insert(LastPush(now));
+    // `if (rigidBody.IsSleeping()) rigidBody.WakeUp()`, then PlayerHelicopter.DoPushAction's
+    // `AddForce(up × 3)`, never zero
+    if let Some(mut en) = world.get_mut::<super::engine::Engine>(target).filter(|en| en.0.kind == rsf_vehicle::Kind::Heli) {
+        en.0.heli.body.add_force();
+    }
     true
 }
 

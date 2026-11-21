@@ -7,6 +7,7 @@
 pub mod attack_heli;
 pub mod balloon;
 pub mod base;
+pub mod body_sleep;
 pub mod boat;
 pub mod car;
 pub mod dpv;
@@ -90,6 +91,7 @@ pub struct Vehicle {
     pub ride: ride::Ride,
     pub heli: heli::Heli,
     pub boat: boat::Boat,
+    pub balloon: balloon::Balloon,
     pub sub: sub::Sub,
     pub train: train::Train,
     pub terrain: terrain::Terrain,

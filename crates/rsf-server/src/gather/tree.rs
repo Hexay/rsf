@@ -143,7 +143,7 @@ pub fn stop_bonus_game(world: &mut World, e: Entity) {
 
 /// port: SeedRandom.Range(ref uint,int,int) — one xorshift32 step.
 #[crate::probe::hit]
-fn seed_range(seed: u32, min: i32, max: i32) -> i32 {
+pub(crate) fn seed_range(seed: u32, min: i32, max: i32) -> i32 {
     let mut x = seed;
     x ^= x << 13;
     x ^= x >> 17;
@@ -205,5 +205,5 @@ pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     }
     let name = world.resource::<StringPool>().get("TreeFall");
     rpc_to_group(world, e, name, vector_arg(dir.into()));
-    schedule(world, e, Invoke::Kill, duration + 1.0);
+    crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::TREE), duration + 1.0);
 }

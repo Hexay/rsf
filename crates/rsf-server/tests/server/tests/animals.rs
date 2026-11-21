@@ -68,7 +68,7 @@ fn a_pinned_bite_hurts_the_player_with_its_direction() {
     let (_, bear_id) = bear(&mut f);
     let a = player(&f.h, 1);
     let before = f.h.sim.world().get::<crate::entity::player::Player>(a).unwrap().health;
-    let b = BitePin { t: 0.0, attacker: bear_id, target: 0, userid: 0, damage: 20.0, damage_type: damage::BITE, pos: None };
+    let b = BitePin { t: 0.0, attacker: bear_id, target: 0, userid: 0, damage: 20.0, damage_type: damage::BITE, pos: None, victim: 0 };
     crate::animal::bite::bite(f.h.sim.world_mut(), &b);
     let after = f.h.sim.world().get::<crate::entity::player::Player>(a).unwrap().health;
     assert!(after < before && after >= before - 20.0, "{before} → {after}");

@@ -15,6 +15,13 @@
   state). The invokers in `io/tank_vector.rs` run the base chain by hand: the health init and the
   DecayEntity variance draw for ServerInit, IOEntity's shutdown for DoServerDestroy. Post reads a
   snapshot of the destroyed node (`kept_node`).
+- fix-io32 was pinned as batch 173. fix-io33 (branched from it) has NPCAutoTurret's constant
+  overrides in `autoturret/npc.rs`. GetMaxAngleForEngagement and HasFallbackWeapon have vectors
+  in `data/vectors/server/sentry-overrides` (sentry-target scenario). TargetScanRate,
+  CheckPeekers and HasAmmo have no server caller (vector skip). Sentries get no IO node: their
+  prefabs have no slots and aren't roots (agreed with main).
+- Later branch: capture WaterTreatmentFlowRateBroadcast.Refresh (now a Vector-Skip, "static
+  over the broadcaster components"). Root it the way events1 rooted deep sea's static list.
 - SAM (fix-io16b) landed in batch 157. bones2 is installed, so vectors no longer need
   out/io13/truth-sam.
 - Queued (from npc55's fresh-world triage): port IOEntity.MarkDirtyForceUpdateOutputs. It
@@ -22,6 +29,19 @@
   (~line 1030) does `Invoke(MarkDirtyForceUpdateOutputs, Random.Range(1, 1))`, one shared-RNG
   draw per call, so the draw order matters. Check it on a fresh-world boot (npc55's lc3 vs
   vfresh6). Order: after io32 and NPCAutoTurret, or sooner if it turns out cheap.
+  Done on fix-io33 (`io/force_update.rs`): after Init, a root's one-shot moves from rsf-io's
+  handler to lockstep's (`rsf_io::Io::take_queued`; `Invoke::ForceUpdateOutputs` through
+  `entity::invoke_lockstep`, on npc58's carry). It only moves under lockstep or a fresh fill.
+  Fresh lockstep boot vs vfresh6: 3683/3683 takes, no divergence, start rows 20/21 (due 1).
+  The 21st is the microstand IO: vanilla's place key prefixes the parent scene GO
+  (`/microphonestand.deployed.static (1)/…`), which is `determinism::place`'s child-hierarchy
+  case (npc's). Negative: the Init draw stays on `io.rng`. Vanilla's census has no
+  IOEntity.Init draws, so a lent draw would take another site's.
+  Fresh-boot runner: scratchpad `fresh.sh`, i.e. npc55's loop. It needs `+rsf.lockstep 0.03125
+  +rsf.detfill out/npc55/vfresh6 +rsf.pins out/npc55/bootpins4.json`. Without lockstep the
+  takes read 3660 on master too, so don't trust a run that lacks the
+  `lockstep: start frame` line.
+- RespawnableLootFridge is unblocked (fix-npc56 landed, batch 165). It comes after MarkDirty.
 - Next after the tank: RespawnableLootFridge. Build it on fix-npc56's LootContainer refresh family
   (the invoke clock move in `loot/refresh.rs`), once that lands. Scoping:
   - Prefab: `fridge_respawnableloot.static` (2291424085), chain RLF → Fridge → ContainerIOEntity.

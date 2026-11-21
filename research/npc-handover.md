@@ -1037,6 +1037,34 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   kinds and the shared start-list carry, loot's included); fresh pickups queue it under lockstep
   without players. lc5: 10/10, start list 532 (master's vehicle rows included), due≠ 0. Guard
   16/16 identical to fix-npc57's binary; fixgate ok.
+- fix-npc59: `monument_blocker.rs` (ServerInit `HealthSync = health` from `Resource.health`:
+  MonumentBlocker is a StagedResourceEntity, not a combat entity); `sync_vars::queue` →
+  `invoke_lockstep::send_sync_vars` (handler one-shot 0.0333 under lockstep). A fresh
+  DeepSeaManager's record had no syncVars, so SetTimeToNextOpening (and ServerTick's countdown)
+  dropped silently on fresh worlds: its 12 bytes now start at 0. Vectors
+  data/vectors/server/monument-blocker 2/2. lc7: 18/18, start list 550, due≠ 0. Guard 16/16
+  identical to master. Every blocker prefab has CanDecay true (entities.json), so the DecayTick
+  TABLE row needs no per-prefab check.
+- fix-npc60, entity::invoke families onto the handler, one commit each (`invoke_lockstep::{invoke,
+  cancel, pending}`; `method()` maps a kind to its vanilla method): UpdatedVisibleHolsteredItems,
+  UpdateNetworkStage (keeps_first kept: vanilla's OnHealthChanged has no IsInvoking guard),
+  IdleDestroy, Kill (now `Kill(&'static str)`, names in `invoke_lockstep::kill`; pins' unknown
+  `Kill("")` stays on ours' clock). No fresh-boot rows move (start list 550): ours skips a
+  player's first holdables snapshot, so vanilla's 3 boot UpdatedVisibleHolsteredItems rows stay
+  only-vanilla. Guard 16/16 identical to master for each step.
+- fix-npc61: `loadout::give_item` → `holster::on_given_before_watch` queues
+  UpdatedVisibleHolsteredItems per given holdable (OnItemAddedOrRemoved; watch_holdables still
+  only records a first snapshot). lc9: both MissionProvider_Fishing rows match at 0.1; the
+  scarecrow's differs only in place y (its start-y divergence). Hackable crates: RefreshDecay
+  honours `shouldDecay` (false for the Oilrig and GhostShip prefabs, `BaseFields.hackable_no_decay`);
+  ours killed those crates at 7200 s. lc10: start list 571 of 673, the 2 ours-only oil-rig
+  DelayedDestroy rows gone. Guard 16/16 identical to master. Not ported yet:
+  OnItemAddedOrRemoved's DisplaySash for a loadout's hostile item (own measured commit).
+- Next (main's order): KillMessage / RemoveCorpse / DropRemoveMe onto the handler (one commit
+  each); `vehicle/engine/train_car.rs` KillMessage sites are vehicles47's (relayed by main).
+- Queued (from io13): `determinism::place` child-hierarchy keys. The microphone stand's IO child is
+  keyed `/microphonestand.deployed.static (1)/…` in vanilla; ours doesn't prefix the parent scene GO.
+  Measure what else moves before changing the key scheme.
 - Vanilla boot navmesh by default (asked by main): not recommended. vnav1 moves only the fresh
   loop's 7 Gen2 animal start rows (304 → 312) and the scarecrow's snap source; it is one boot's
   artifact (seed/build/boot-time tiles), and replays keep out/nav. Which regress entries it would
