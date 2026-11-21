@@ -27,6 +27,7 @@ pub mod metabolism;
 pub mod npc_hits;
 pub mod persistence;
 pub mod pins;
+pub mod player_corpse_port;
 pub mod repair;
 pub mod repair_construct;
 pub mod repair_enabled;

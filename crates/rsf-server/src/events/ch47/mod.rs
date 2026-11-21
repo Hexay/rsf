@@ -220,7 +220,7 @@ fn parse_v3(s: &str) -> Option<PVec3> {
     (c.len() == 3).then(|| v3(c[0], c[1], c[2]))
 }
 
-/// port: WaterLevel.GetWaterOrTerrainSurface(pos, waves: false, volumes: false) — above the water
+/// port: WaterLevel.GetWaterOrTerrainSurface (waves, volumes false) — above the water
 /// the info is invalid, so the water level and the terrain height, whichever is higher.
 #[crate::probe::hit]
 pub fn water_or_terrain_surface(world: &World, p: PVec3) -> f32 {

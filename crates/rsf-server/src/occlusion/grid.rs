@@ -5,6 +5,8 @@
 
 use crate::math::Vec3;
 
+pub mod grid_port;
+
 /// `ServerOcclusion.MaxY`: the grid spans y −100..+100.
 const MAX_Y: i32 = 200;
 /// `ServerOcclusion.Grid.Resolution` / `SubGrid.Resolution`.

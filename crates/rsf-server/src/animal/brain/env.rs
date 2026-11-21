@@ -23,7 +23,7 @@ pub fn anim_hash(name: &str) -> i32 {
 }
 
 impl Host {
-    /// port: WaterLevel.GetWaterDepth(p, waves: false, volumes: false) — `currentDepth` (no
+    /// port: WaterLevel.GetWaterDepth (waves, volumes false) — `currentDepth` (no
     /// `WaterSystem.Collision` ignore volumes). Also stands in for `overallDepth`, which no
     /// covered class reads (waterAvoidance 0).
     #[crate::probe::hit]

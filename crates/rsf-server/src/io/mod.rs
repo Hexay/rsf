@@ -25,6 +25,7 @@ pub mod map_wires;
 pub mod powergrid;
 pub mod purifier;
 pub mod queues;
+pub mod recycler_port;
 pub mod save;
 mod save_class;
 pub mod command_block;

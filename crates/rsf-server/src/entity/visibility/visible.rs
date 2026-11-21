@@ -67,7 +67,7 @@ impl VisibilityGrid {
 
     /// port: NetworkVisibilityGrid.ConvertLayerCoords
     #[crate::probe::hit]
-    fn convert_layer_coords(
+    pub(super) fn convert_layer_coords(
         &self,
         src: &Layer,
         x: i32,
