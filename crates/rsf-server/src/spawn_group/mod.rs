@@ -144,6 +144,7 @@ pub fn load(world: &mut World) {
     world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, dungeons: d.dungeons, individuals, boats: d.boats });
     world.insert_resource(Tickers(d.tickers));
     dungeon_fresh::load(world, &json);
+    dungeon_fresh::post_server_load(world);
 }
 
 /// The start list's scene invokes (`determinism::start`): `(type, method, place, action)`.
