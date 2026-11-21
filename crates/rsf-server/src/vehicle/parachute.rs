@@ -77,7 +77,12 @@ inventory::submit! {
         read: |w, e| w.get::<Player>(e).map(|p| V::Bool(p.heavy_landing)),
         set: Some(|w, e, v| {
             let b = <bool as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-            w.get_mut::<Player>(e).ok_or("no Player")?.heavy_landing = b;
+            match w.get_mut::<Player>(e) {
+                Some(mut p) => p.heavy_landing = b,
+                // an NPC (no Player) keeps the default: only a parachute's rider sets it
+                None if !b => {}
+                None => return Err("no Player".into()),
+            }
             Ok(())
         }),
     }

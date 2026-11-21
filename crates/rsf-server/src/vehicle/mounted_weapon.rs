@@ -12,6 +12,7 @@ use crate::entity::held::{Held, entity_flags};
 use crate::entity::invoke::Invoke;
 use crate::entity::{NetId, NetIndex, Networkable, NetworkDirty};
 use crate::item::Item;
+use crate::math::unity as u;
 use crate::truth::{ItemDefinitions, StringPool};
 use crate::weapons::world_object::Parented;
 
@@ -59,12 +60,35 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::entity::invoke_lockstep::invoke(world, e, Invoke::MountedWeaponUpdateClient, UPDATE_CLIENT_DELAY);
 }
 
-/// port: MountedWeapon.GetZeroInWorldAngles → TurretAngleToWorldAngle(0, 0): the turret's world
-/// forward as yaw/pitch degrees.
+fn flip_pitch(world: &World, e: Entity) -> Option<bool> {
+    super::prefab(world, e)?.io.as_ref()?.get("_flipPitch")?.as_bool()
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "_flipPitch",
+        read: |w, e| flip_pitch(w, e).map(crate::probe::V::Bool),
+        set: Some(|w, e, v| match (v.as_bool(), flip_pitch(w, e)) {
+            (Some(b), Some(p)) if b == p => Ok(()),
+            _ => Err(format!("_flipPitch {v}: a prefab constant")),
+        }),
+    }
+}
+
+/// port: MountedWeapon.GetZeroInWorldAngles
 #[crate::probe::hit]
 fn zero_in_world_angles(world: &World, e: Entity) -> (f32, f32) {
+    turret_angle_to_world_angle(world, e, 0.0, 0.0)
+}
+
+/// port: MountedWeapon.TurretAngleToWorldAngle — the turret-space aim (`_flipPitch` negates
+/// pitch) through `transform`, as world yaw/pitch degrees.
+#[crate::probe::hit]
+fn turret_angle_to_world_angle(world: &World, e: Entity, turret_yaw: f32, turret_pitch: f32) -> (f32, f32) {
+    let num = if flip_pitch(world, e).unwrap_or(false) { -1.0 } else { 1.0 };
+    let dir = u::rotate(u::euler(rsf_physics::v3(-turret_pitch * num, turret_yaw, 0.0)), u::FORWARD);
     let rot = crate::children::parenting::world_pose(world, e).map_or_else(|| crate::entity::bounds::transform_rotation(world, e), |(_, r)| r);
-    let f = rot.rotate(rsf_physics::v3(0.0, 0.0, 1.0)).normalize_or_zero();
+    let f = u::rotate(rot, dir).normalize_or_zero();
     // Mathf.Atan2/Asin are Math's double fns cast to float
     let yaw = (f.x as f64).atan2(f.z as f64) as f32;
     let pitch = -((f.y as f64).asin() as f32);

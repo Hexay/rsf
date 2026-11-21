@@ -28,6 +28,7 @@ pub mod persistence;
 pub mod pins;
 pub mod repair;
 pub mod repair_construct;
+pub mod repair_enabled;
 pub mod repair_own;
 pub mod player;
 pub mod projectile;

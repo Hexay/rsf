@@ -26,7 +26,8 @@ fn is_boat(world: &World, e: Entity) -> bool {
 /// port: MotorRowboat.PostServerLoad
 #[crate::probe::hit]
 pub fn post_load(world: &mut World, e: Entity) {
-    if !is_boat(world, e) {
+    // Gotcha: the vector bench's pre saves are live boats mid-call (a dying one is not Broken yet)
+    if !is_boat(world, e) || world.contains_resource::<crate::persist::sleeper::LoadAwake>() {
         return;
     }
     invoke(world, e, Invoke::CheckInvalidBoat, 1.0);
@@ -38,8 +39,8 @@ pub fn post_load(world: &mut World, e: Entity) {
 }
 
 /// port: MotorRowboat.OnDied — once (`IsDying` = Broken): `Broken` with a network update,
-/// `Invoke(DismountAllPlayers, 10)`, the corpse state; no `Kill`. False for other types.
-/// `repair.enabled = false` is not modelled (ours' repair has no such switch).
+/// `repair.enabled = false`, `Invoke(DismountAllPlayers, 10)`, the corpse state; no `Kill`. False
+/// for other types.
 #[crate::probe::hit]
 pub fn on_died(world: &mut World, e: Entity) -> bool {
     if !is_boat(world, e) {
@@ -47,6 +48,7 @@ pub fn on_died(world: &mut World, e: Entity) -> bool {
     }
     if !flags::has(world, e, BROKEN) {
         flags::set(world, e, BROKEN, true);
+        crate::combat::repair_enabled::disable(world, e);
         invoke(world, e, Invoke::DismountAllPlayers, DISMOUNT_DELAY);
         enter_corpse_state(world, e);
     }
