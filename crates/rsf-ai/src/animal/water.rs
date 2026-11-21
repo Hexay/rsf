@@ -42,7 +42,7 @@ pub struct FrogSync {
 impl FrogSync {
     /// port: Rust.Ai.Gen2.Frog.set_NavTarget
     pub fn set_nav_target(&mut self, q: &mut impl SyncQueue, v: V3) {
-        // IsSyncVarEqual is Vector3.Equals: float.Equals per component (NaN equals NaN).
+        // TODO(exact): Env → rsf_server::math::unity (no Vector3.Equals port; per-component float.Equals assumed)
         let same = (0..3).all(|i| self.nav_target[i] == v[i] || (self.nav_target[i].is_nan() && v[i].is_nan()));
         if !same {
             self.nav_target = v;

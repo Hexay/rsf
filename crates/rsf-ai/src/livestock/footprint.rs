@@ -14,6 +14,7 @@ fn with_y0(v: V3) -> V3 {
     [v[0], 0.0, v[2]]
 }
 
+// TODO(exact): Env → rsf_server::math::unity (no Vector3 operator* port; per-component f32 assumed)
 fn scale(v: V3, s: f32) -> V3 {
     [v[0] * s, v[1] * s, v[2] * s]
 }

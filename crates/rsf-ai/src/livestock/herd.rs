@@ -311,6 +311,7 @@ impl Livestock {
             return (false, here);
         }
         let k = n as f32;
+        // TODO(exact): Env → rsf_server::math::unity (no Vector3 operator/ port; per-component f32 assumed)
         (true, [sum[0] / k, sum[1] / k, sum[2] / k])
     }
 }

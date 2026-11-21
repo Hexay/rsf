@@ -12,11 +12,13 @@ fn w(x: f32) -> f64 {
     f64::from(x)
 }
 
+// TODO(exact): Env → rsf_server::math::unity (no Matrix4x4 port there yet; hand-written, unchecked)
 /// `Matrix4x4.MultiplyPoint3x4`.
 pub fn multiply_point_3x4(m: &Matrix, p: V3) -> V3 {
     std::array::from_fn(|r| (w(m[r][0]) * w(p[0]) + w(m[r][1]) * w(p[1]) + w(m[r][2]) * w(p[2]) + w(m[r][3])) as f32)
 }
 
+// TODO(exact): Env → rsf_server::math::unity (no Matrix4x4 port there yet; hand-written, unchecked)
 /// `Matrix4x4.MultiplyVector`.
 pub fn multiply_vector(m: &Matrix, v: V3) -> V3 {
     std::array::from_fn(|r| (w(m[r][0]) * w(v[0]) + w(m[r][1]) * w(v[1]) + w(m[r][2]) * w(v[2])) as f32)
