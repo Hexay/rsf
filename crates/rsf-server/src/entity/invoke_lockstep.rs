@@ -25,6 +25,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::UpdateNetworkStage => Some(UPDATE_NETWORK_STAGE),
         Invoke::IdleDestroy => Some(IDLE_DESTROY),
         Invoke::Kill(m) if !m.is_empty() => Some(m),
+        Invoke::KillMessage => Some(kill::KILL_MESSAGE),
         _ => None,
     }
 }
