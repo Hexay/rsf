@@ -192,10 +192,10 @@ pub fn idle_enter(env: &mut dyn BoatAiEnv, ai: &BoatAi) {
 
 /// port: BoatAI.SetupAI(BaseBoat)
 pub fn setup_ai(env: &mut dyn BoatAiEnv, ai: &BoatAi, boat: Option<u64>) {
-    if let Some(boat) = boat.filter(|&b| !env.is_destroyed(b)) {
-        if !ai.setup_ran {
-            env.invoke_setup_internal(ai.ent, boat, 1.0);
-        }
+    if let Some(boat) = boat.filter(|&b| !env.is_destroyed(b))
+        && !ai.setup_ran
+    {
+        env.invoke_setup_internal(ai.ent, boat, 1.0);
     }
 }
 

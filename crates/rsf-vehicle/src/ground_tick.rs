@@ -23,7 +23,7 @@ pub trait GroundTickEnv: GroundEnv {
     /// `Kill(DestroyMode.Gib)`
     fn kill_gib_entity(&mut self, ent: u64);
     /// `Quaternion.FromToRotation(from, to)` (native).
-    fn from_to_rotation(&mut self, from: V3, to: V3) -> crate::math::Quat;
+    fn quat_from_to_rotation(&mut self, from: V3, to: V3) -> crate::math::Quat;
 }
 
 /// port: GroundVehicle.VehicleFixedUpdate() — `base` is `BaseVehicle.VehicleFixedUpdate`;
@@ -57,11 +57,11 @@ pub fn sled_on_objects(env: &mut dyn GroundTickEnv, sled: u64, trigger: u64) {
         if env.is_a(e, "Sled") {
             continue;
         }
-        if let Some(car) = env.module_parent_vehicle(e) {
-            if env.flags_of(car) & flags::ON != 0 || !env.is_stationary(car) {
-                env.kill_gib_entity(sled);
-                break;
-            }
+        if let Some(car) = env.module_parent_vehicle(e)
+            && (env.flags_of(car) & flags::ON != 0 || !env.is_stationary(car))
+        {
+            env.kill_gib_entity(sled);
+            break;
         }
         if env.is_a(e, "BaseVehicle") && env.has_driver(e) && (env.is_moving(e) || env.flags_of(e) & flags::ON != 0) {
             env.kill_gib_entity(sled);
@@ -82,7 +82,7 @@ pub fn sled_fixed_update(env: &mut dyn GroundTickEnv, v: &mut Vehicle, threshold
     }
     let up = env.up(v.id);
     let rot = env.body_rotation(v.id);
-    let b = quat_mul(env.from_to_rotation(up, [0.0, 1.0, 0.0]), rot);
+    let b = quat_mul(env.quat_from_to_rotation(up, [0.0, 1.0, 0.0]), rot);
     if quat_angle(rot, b) > threshold {
         let t = (env.fixed_dt() as f64 * force as f64) as f32;
         let r = env.slerp(rot, b, t);

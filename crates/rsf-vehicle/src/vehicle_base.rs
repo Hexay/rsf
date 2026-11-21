@@ -59,10 +59,10 @@ pub fn on_child_added(env: &mut dyn VehicleBaseEnv, ent: u64, b: &mut VehicleBas
 /// port: BaseVehicle.OnChildRemoved(BaseEntity)
 pub fn on_child_removed(env: &mut dyn VehicleBaseEnv, ent: u64, b: &mut VehicleBase, child: u64) {
     env.base_on_child_changed(ent, child, false);
-    if env.is_child_vehicle(child) {
-        if let Some(i) = b.child_vehicles.iter().position(|&c| c == child) {
-            b.child_vehicles.remove(i);
-        }
+    if env.is_child_vehicle(child)
+        && let Some(i) = b.child_vehicles.iter().position(|&c| c == child)
+    {
+        b.child_vehicles.remove(i);
     }
 }
 
