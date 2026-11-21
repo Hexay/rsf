@@ -64,6 +64,7 @@ pub fn on_engine_state_changed(env: &mut dyn Env, m: &mut EngineModule, parts: O
 
 /// port: VehicleModuleEngine.GetPerformanceFraction
 fn performance_fraction(m: &EngineModule, boost: f32) -> f32 {
+    rsf_vectors::cover::hit("VehicleModuleEngine.GetPerformanceFraction");
     if !m.is_usable {
         return 0.0;
     }

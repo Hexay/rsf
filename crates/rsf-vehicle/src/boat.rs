@@ -107,11 +107,13 @@ fn engine_on(v: &Vehicle) -> bool {
 
 /// port: MotorRowboat.EngineOn
 fn motor_rowboat_engine_on(v: &Vehicle) -> bool {
+    rsf_vectors::cover::hit("MotorRowboat.EngineOn");
     v.flags & ON != 0
 }
 
 /// port: RHIB.EngineOn — MotorRowboat's.
 fn rhib_engine_on(v: &Vehicle) -> bool {
+    rsf_vectors::cover::hit("RHIB.EngineOn");
     motor_rowboat_engine_on(v)
 }
 

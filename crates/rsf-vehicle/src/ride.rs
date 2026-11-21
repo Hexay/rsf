@@ -100,6 +100,9 @@ pub fn on_engine_start_failed(env: &mut dyn Env, v: &Vehicle) {
 
 /// port: Bike.get_ThrottleInput — 0 unless the engine is on (Snowmobile's is the same).
 pub fn throttle_input(v: &Vehicle) -> f32 {
+    if v.kind == Kind::Bike {
+        rsf_vectors::cover::hit("Bike.get_ThrottleInput");
+    }
     if engine::state(v) == EngineState::On { v.ride.throttle } else { 0.0 }
 }
 
