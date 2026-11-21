@@ -57,7 +57,7 @@ pub fn clamp(original: Quat, target: Quat, max_angle: f32) -> Quat {
     rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.Clamp");
     let a = quat_angle(original, target);
     if a > max_angle {
-        // TODO(exact): t = maxAngle / num in f32 (Mono may widen); Unity's Slerp clamps t to [0, 1].
+        // t narrows at the call (one division: the f32 op); Slerp clamps t itself
         return slerp_native(original, target, ((w(max_angle) / w(a)) as f32).clamp(0.0, 1.0));
     }
     target

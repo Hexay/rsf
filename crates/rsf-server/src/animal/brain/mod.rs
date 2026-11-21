@@ -12,6 +12,7 @@ pub mod env;
 mod guard_env;
 mod host;
 mod hurt;
+mod nav_ready;
 mod npc_target;
 mod place;
 mod queue;

@@ -115,8 +115,7 @@ impl SimpleShark {
             let a = env.sphere_cast(math::add(low, side), r, fwd, range, OBSTACLE_MASK).map_or(ZERO, |h| h.point);
             let b = env.sphere_cast(math::sub(low, side), r, fwd, range, OBSTACLE_MASK).map_or(ZERO, |h| h.point);
             if !arr::eq(a, ZERO) && !arr::eq(b, ZERO) {
-                // TODO(exact): no rsf-unity Plane port; `new Plane(a, b, c).normal` = Normalize(Cross(b - a, c - a)).
-                let normal = arr::normalized(arr::cross(math::sub(a, hit.point), math::sub(b, hit.point)));
+                let normal = arr::plane3(hit.point, a, b).0;
                 if !arr::eq(normal, ZERO) {
                     hit.normal = normal;
                 }
@@ -125,7 +124,6 @@ impl SimpleShark {
             self.cached_obstacle_distance = hit.distance;
             self.obstacle_avoidance_scale = 1.0 - mathf::inverse_lerp_exact(2.0, range * 0.75, hit.distance);
         } else {
-            // TODO(exact): rsf-unity has no bit-exact Mathf.MoveTowards (this one narrows each step).
             self.obstacle_avoidance_scale = mathf::move_towards(self.obstacle_avoidance_scale, 0.0, self.time_since_last_obstacle_check * 2.0);
             if self.obstacle_avoidance_scale == 0.0 {
                 self.cached_obstacle_distance = 0.0;

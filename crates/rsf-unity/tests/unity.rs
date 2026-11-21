@@ -132,6 +132,45 @@ fn eval(op: &str, a: &[f32], clamps: &Clamps) -> Option<Vec<f32>> {
             let forward = transform::transform_point(&parents, v(&a[20..]));
             [vs(local), vs(transform::world_position(&chain)), vs(local), vs(forward)].concat()
         }
+        "v_distance" => vec![unity::distance_v(v(a), v(&a[3..]))],
+        "v_move_towards" => vs(unity::move_towards_v(v(a), v(&a[3..]), a[6])),
+        "f_move_towards" => vec![mathf::move_towards(a[0], a[1], a[2])],
+        "smooth_damp" => {
+            let mut vel = a[2];
+            let r = mathf::smooth_damp(a[0], a[1], &mut vel, a[3], a[4], a[5]);
+            vec![r, vel]
+        }
+        "round_to_int" => vec![mathf::round_to_int(a[0]) as f32],
+        "ceil_to_int" => vec![mathf::ceil_to_int(a[0]) as f32],
+        "f_cos" => vec![mathf::cos(a[0])],
+        "f_sin" => vec![mathf::sin(a[0])],
+        "v2_normalized" => {
+            let (x, y) = unity::normalized_2(a[0], a[1]);
+            vec![x, y]
+        }
+        "plane3" => {
+            let (n, d) = unity::plane3(v(a), v(&a[3..]), v(&a[6..]));
+            [vs(n), vec![d]].concat()
+        }
+        "v_ops" => {
+            let (x, y, d) = (v(a), v(&a[3..]), a[6]);
+            [
+                vs(unity::add_v(x, y)),
+                vs(unity::sub_v(x, y)),
+                vs(unity::scale_v(x, d)),
+                vs(unity::div_v(x, d)),
+                vs(unity::add_v(x, unity::scale_v(y, d))),
+                vs(unity::scale_v(unity::sub_v(x, y), d)),
+            ]
+            .concat()
+        }
+        "v_equals" => b(unity::equals_v(v(a), v(&a[3..]))),
+        "m_mul" => {
+            let m = [[a[0], a[1], a[2], a[3]], [a[4], a[5], a[6], a[7]], [a[8], a[9], a[10], a[11]]];
+            [vs(unity::multiply_point_3x4(&m, v(&a[12..]))), vs(unity::multiply_vector(&m, v(&a[12..])))].concat()
+        }
+        // Rust.Global's Vector3Ex: rsf-ai's (tests/unity_cal.rs)
+        "normalize_xz" | "magnitude_xz" => return None,
         "gun_clamps" => return None,
         "clamp_pitch" => vec![clamp_pitch(gun(), a[1])],
         "clamp_yaw" => vec![clamp_yaw(gun(), a[1], a[2])],
@@ -162,6 +201,15 @@ fn inputs(op: &str) -> usize {
         "applied_aim" => 8,
         "lossy_scale" => 28,
         "set_position" => 23,
+        "v_distance" | "v_equals" => 6,
+        "plane3" => 9,
+        "v_move_towards" | "v_ops" => 7,
+        "f_move_towards" => 3,
+        "smooth_damp" => 6,
+        "round_to_int" | "ceil_to_int" | "f_cos" | "f_sin" => 1,
+        "v2_normalized" => 2,
+        "normalize_xz" | "magnitude_xz" => 3,
+        "m_mul" => 15,
         op => panic!("unknown op {op}"),
     }
 }

@@ -32,7 +32,8 @@ pub trait NavReadyEnv {
     /// `Agent.SamplePosition(WorldToNavSpace(p), out _, 2)`.
     fn sample_position(&mut self, p: V3) -> bool;
     fn is_navmesh_built(&self) -> bool;
-    fn is_on_navmesh(&self) -> bool;
+    /// `Agent.isOnNavMesh` (it binds the agent when unbound).
+    fn is_on_navmesh(&mut self) -> bool;
 }
 
 /// The guard's `cachedMonumentNavMesh`.
@@ -61,6 +62,7 @@ impl NavReady {
 
     /// port: Rust.Ai.Gen2.Trans_IsNavmeshReady.EvaluateInternal
     pub fn evaluate(&self, e: &mut impl NavReadyEnv) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.Trans_IsNavmeshReady.EvaluateInternal");
         if !e.ai_move() {
             return false;
         }
