@@ -8,7 +8,8 @@ use crate::trace::traced;
 
 /// port: ContainerIOEntity.HasAttachedStorageAdaptor — `cached`: `cachedAdaptor` (net id).
 pub fn has_attached_storage_adaptor(env: &mut dyn Env, id: u64, cached: &mut Option<u64>) -> Option<u64> {
-    if let Some(a) = *cached {
+    // `cachedAdaptor != null` is Unity's: a destroyed adaptor reads as null
+    if let Some(a) = cached.filter(|&a| env.is_valid(a)) {
         return Some(a);
     }
     let found = env.children(id).into_iter().find(|&c| env.is_a(c, "IndustrialStorageAdaptor"));
