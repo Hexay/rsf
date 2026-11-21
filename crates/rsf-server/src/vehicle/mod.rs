@@ -1,6 +1,5 @@
 //! Vehicles and siege weapons (`BaseVehicle`, `BaseMountable`) without rigidbody physics: the
-//! `UpdateClients` RPCs on their cadence, seats, and a replay's collisions from vanilla's physics.
-//! Boundary and status: docs/server/VEHICLES.md.
+//! `UpdateClients` RPCs on their cadence, seats, and a replay's collisions (docs/server/VEHICLES.md).
 
 pub mod ballista;
 pub mod balloon_equip;
@@ -36,6 +35,7 @@ mod mount_anchor;
 mod mount_sync;
 pub mod mounted_weapon;
 pub mod npc_mount;
+pub mod parachute;
 pub mod pins;
 pub mod push;
 mod push_rules;
@@ -147,6 +147,7 @@ pub fn restorable(info: &PrefabInfo) -> bool {
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
+    engine::train_signal::server_init(world, e);
     horse_inventory::server_init(world, e);
     mounted_weapon::server_init(world, e);
     modular_car::server_init(world, e);
@@ -263,8 +264,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     balloon_equip::save(world, e, msg);
 }
 
-/// port: BasePlayer.OnReceiveTick's `GetMounted().PlayerServerInput(serverInput, this)` — a gun
-/// aims; a ported family's driver drives (`engine`).
+/// port: BasePlayer.OnReceiveTick's `GetMounted().PlayerServerInput(serverInput, this)` — each override.
 #[crate::probe::hit]
 pub fn player_server_input(world: &mut World, player: Entity) {
     let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
@@ -272,6 +272,7 @@ pub fn player_server_input(world: &mut World, player: Entity) {
     engine::player_server_input(world, player, seat);
     mlrs::player_server_input(world, player, seat);
     waterwheel::player_server_input(world, player, seat);
+    parachute::player_server_input(world, player, seat);
     crate::deployable::electric::computer::player_server_input(world, player, seat);
 }
 

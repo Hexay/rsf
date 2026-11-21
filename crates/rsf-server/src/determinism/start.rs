@@ -163,6 +163,7 @@ fn boot_world(world: &mut World, fresh: bool) {
         crate::spawn_group::tick::initial_spawn(world);
         super::important::create_important_entities(world);
         super::boot_queue::phase_queued_repeats(world);
+        crate::entity::invoke_fixed::phase_queued(world);
     }
 }
 
@@ -204,8 +205,10 @@ fn continue_ids_after(world: &mut World, uid: u64) {
 /// The start list as the `InvokeHandler`, which then owns the loaded entities' invokes ours
 /// queued on its own timers at boot (fuse decay, NPC vending installs).
 pub fn install_start_invokes(world: &mut World) {
+    crate::vehicle::engine::train_signal::set_up_boot(world);
     let h = start_invokes(world);
     world.insert_resource(h);
+    crate::entity::invoke_fixed::install_start(world);
     crate::io::fuse::hand_decay_to_lockstep(world);
     crate::deployable::display::hand_install_to_lockstep(world);
     crate::deep_sea::hand_tick_to_lockstep(world);
@@ -272,7 +275,8 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
         // OfflineMetabolism is StartSleeping's: only a load starts an NPC asleep
         let skip = |m: &str| fresh && ((!unsaved && m == "ElectricGenerator.ForcePuzzleReset") || m == "BasePlayer.OfflineMetabolism");
         let rows = TABLE.iter().filter(|r| info.is(r.0) && !skip(r.1)).map(|r| (r.1, r.2, r.3, r.4));
-        for (method, initial, repeat, random) in rows.chain(tick).chain(refill) {
+        let signal = crate::vehicle::engine::train_signal::start_invoke(world, e);
+        for (method, initial, repeat, random) in rows.chain(tick).chain(refill).chain(signal) {
             let site = format!("{}/{method}/{place}", info.type_name);
             let key = format!("{site}/{:020}", net.id.0);
             let a = InvokeAction { key: Key { sender: e, method }, id: net.id.0, initial, repeat, random };

@@ -110,6 +110,18 @@ Stages (Rust lines in `item_physics/physx/` → new `vehicle_physx/`, each ≤30
 - S14g driven vehicles (engine, input, all types) (~2500+), retire `vehicle_tracks` per type.
 Total: S14a–d ≈ 2 300 lines, 4 stages, enough for the batching goal on land; full port ≈ 6 000+.
 
+Vanilla C# in vehicle physics, from a 2026-11-21 grep survey with the horse excluded: about 7 000 lines.
+- Wheels: CarPhysics 840. Unity's WheelCollider handles suspension only, and both friction curves
+  are zeroed, so tyre forces are C#.
+- Buoyancy: ~1 170, plus PlayerBoat's own ~250 and WaterLevel/WaterSystem ~1 370 for waves.
+- Per-FixedUpdate forces: heli ~250, boats ~600, balloon ~200, siege ~250, sled/drone ~150,
+  bike/snowmobile ~250.
+- Sleep/wake: ~200.
+- Collision damage: ~350. car_damage.rs and heli_damage.rs already take an impulse.
+- Trains: no forces (rsf-vehicle train.rs is complete).
+- rsf-physx has no add_force or PxVehicle FFI yet, and its dynamic shapes are primitives only.
+Heli SAM sleep measured in S14e's scope: research/vehicles-handover.md § Open, vehicles57.
+
 Risks:
 - **Unity's WheelCollider glue is closed source** (UnityEngine.PhysicsModule native). Its PxVehicle
   config (wheel sim data from the collider, sub-step thresholds, query filter, which update call,

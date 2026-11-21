@@ -1,0 +1,6 @@
+# MonumentBlocker (crates/rsf-server/src/monument_blocker.rs): ServerInit's HealthSync from health.
+# The boot's placed blockers, then a barricade and a vent cage (start health 350 and 50) spawned in the open.
+# Capture: SYSTEM=monument-blocker PROBES=data/vector-probes/monument-blocker.toml FRAMES=auto OUT=out/npc55/monument-blocker VEC_OUT=data/vectors/server/monument-blocker SERVER_DIR=/srv/agents/work/rust-builds/26139947-npc55 PORT=29771 tools/locked.sh vanilla sh tools/vectors-run.sh
+32 rsf.spawnat b1 assets/content/structures/monument_blockers/monumentblocker_barricades.entity.prefab 99.5 5 80.4
+32 rsf.spawnat b2 assets/content/structures/monument_blockers/monumentblocker_ventcage.entity.prefab 110.5 5 90.4
+120 rsf.end
