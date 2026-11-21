@@ -28,6 +28,7 @@ pub mod train_car;
 pub mod train_signal;
 mod train_signal_fields;
 pub mod train_track;
+pub mod world_spline_port;
 pub mod turret;
 mod turret_aim;
 

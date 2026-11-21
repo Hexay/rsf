@@ -62,17 +62,27 @@ impl EventKind {
 /// `value_max` = Timer's `durationMax`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Event {
+    /// port: BaseAIEvent.EventType
     pub kind: EventKind,
+    /// port: BaseAIEvent.ID
     pub id: i32,
+    /// port: BaseAIEvent.TriggerStateContainerID
     pub trigger: i32,
+    /// port: BaseAIEvent.Inverted
     pub inverted: bool,
+    /// port: BaseAIEvent.InputEntityMemorySlot
     pub input_slot: i32,
+    /// port: BaseAIEvent.OutputEntityMemorySlot
     pub output_slot: i32,
+    /// port: BaseAIEvent.Owner — 0 until `init` (the design parse has no owner).
+    pub owner: u64,
     pub value: f32,
     pub value_max: f32,
     pub execute_timer: f32,
     pub delta_time: f32,
+    /// port: BaseAIEvent.ShouldExecute
     pub should_execute: bool,
+    /// port: BaseAIEvent.Result
     pub result: bool,
     /// Timer: `currentDuration`, `elapsedDuration`.
     pub current_duration: f32,
@@ -97,6 +107,7 @@ impl Event {
             inverted: d.inverted,
             input_slot: d.input_memory_slot,
             output_slot: d.output_memory_slot,
+            owner: 0,
             value,
             value_max,
             execute_timer: 0.0,
@@ -109,17 +120,39 @@ impl Event {
         })
     }
 
+    /// port: BaseAIEvent.Init(Int32,Int32,BaseEntity,Int32,Int32,Boolean)
+    pub fn init(&mut self, trigger: i32, id: i32, owner: u64, input_slot: i32, output_slot: i32, inverted: bool) {
+        self.trigger = trigger;
+        self.id = id;
+        self.owner = owner;
+        self.input_slot = input_slot;
+        self.output_slot = output_slot;
+        self.inverted = inverted;
+    }
+
+    /// port: BaseAIEvent.Init(AIEventData,BaseEntity)
+    pub fn init_from(&mut self, d: &pb::AIEventData, owner: u64) {
+        self.init(d.trigger_state_container, d.id, owner, d.input_memory_slot, d.output_memory_slot, d.inverted);
+    }
+
+    /// port: BaseAIEvent.HasValidTriggerState
     pub fn has_valid_trigger(&self) -> bool {
         self.trigger != -1
     }
 
+    /// port: BaseAIEvent.ShouldSetOutputEntityMemory
     pub(crate) fn sets_output(&self) -> bool {
         self.output_slot > -1
     }
 
+    /// port: BaseAIEvent.Rate — set once by each subclass constructor.
+    pub fn rate(&self) -> ExecuteRate {
+        self.kind.rate()
+    }
+
     /// port: BaseAIEvent.get_ExecutionRate
     pub fn execution_rate(&self) -> f32 {
-        match self.kind.rate() {
+        match self.rate() {
             ExecuteRate::Slow => 1.0,
             ExecuteRate::Normal => 0.5,
             ExecuteRate::Fast => 0.25,

@@ -10,6 +10,8 @@ pub mod flags {
     pub const RESTING: u32 = 0x4000000; // Reserved14
     pub const LEADABLE: u32 = 0x10000000; // Reserved16
     pub const LYING_IN: u32 = 0x20000000; // Reserved17
+    pub const FRISKY: u32 = 0x8000000; // Reserved15
+    pub const BUSY: u32 = 0x2000;
 }
 
 /// `LivestockAnimal.DayActivity`.
@@ -108,6 +110,11 @@ pub struct Convars {
     pub namelocale: String,
     pub baseline_name_weight: i32,
     pub locale_names: bool,
+    pub familiarity_radius: f32,
+    pub familiarity_rate: f32,
+    pub defend_reaction_time: f32,
+    pub familiarity_hurt_penalty: f32,
+    pub familiarity_distress_penalty: f32,
 }
 
 impl Default for Convars {
@@ -158,6 +165,11 @@ impl Default for Convars {
             namelocale: "en".into(),
             baseline_name_weight: 5,
             locale_names: true,
+            familiarity_radius: 20.0,
+            familiarity_rate: 1.0,
+            defend_reaction_time: 5.0,
+            familiarity_hurt_penalty: 60.0,
+            familiarity_distress_penalty: 30.0,
         }
     }
 }
@@ -203,6 +215,10 @@ pub struct Params {
     pub fullness_decay_rate: f32,
     pub hydration_decay_rate: f32,
     pub trough_fullness_ceiling: f32,
+    pub starting_fullness: f32,
+    pub starting_hydration: f32,
+    pub stand_up_duration: f32,
+    pub consume_search_radius: f32,
 }
 
 impl Default for Params {
@@ -245,6 +261,10 @@ impl Default for Params {
             fullness_decay_rate: 0.001,
             hydration_decay_rate: 1e-5,
             trough_fullness_ceiling: 0.8,
+            starting_fullness: 0.8,
+            starting_hydration: 1.0,
+            stand_up_duration: 3.0,
+            consume_search_radius: 25.0,
         }
     }
 }

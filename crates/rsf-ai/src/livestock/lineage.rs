@@ -6,9 +6,13 @@ use super::names::{MAX_ANIMAL_NAME_LENGTH, MAX_GENERATION, NameEnv, Names, null_
 /// `LivestockAnimal`'s dynasty fields.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Lineage {
+    /// port: Rust.Ai.Gen2.LivestockAnimal.Generation
     pub generation: i32,
+    /// port: Rust.Ai.Gen2.LivestockAnimal.NameLocale
     pub name_locale: Option<String>,
+    /// port: Rust.Ai.Gen2.LivestockAnimal.LineStem
     pub line_stem: Option<String>,
+    /// port: Rust.Ai.Gen2.LivestockAnimal.HeirNamed
     pub heir_named: bool,
 }
 

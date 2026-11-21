@@ -4,6 +4,7 @@
 //! food and fire detection, allies.
 
 pub mod body;
+pub mod dict;
 pub mod sight;
 pub mod status;
 
@@ -16,7 +17,9 @@ pub trait SightWorld {
     /// `None` = not valid (destroyed, no net).
     fn facts(&self, id: u64) -> Option<Facts>;
     fn body(&self, id: u64) -> Option<Body>;
-    /// `IsLineOccluded(a, b, 1218519041)`.
+    /// port: Rust.Ai.Gen2.SenseComponent.IsLineOccluded
+    /// port: Rust.Ai.Gen2.SenseComponent.Trace
+    /// `IsLineOccluded(a, b, 1218519041)`: `GamePhysics.Trace(ray(a, b - a), 0, |b - a|, mask)`.
     fn line_occluded(&mut self, a: V3, b: V3) -> bool;
     /// `IsSightLineBrokenBySmoke`.
     fn smoke_between(&self, a: V3, b: V3) -> bool;
@@ -27,14 +30,18 @@ pub trait SightWorld {
 pub struct Sight {
     pub params: Params,
     pub memory: Dict<Status>,
+    /// `_lastTickTime` (read through [`Sight::last_tick_time`]).
     pub last_tick: Option<f64>,
     pub next_refresh: f64,
+    /// port: Rust.Ai.Gen2.SenseComponent.HasPlayerInVicinity
     pub has_player: bool,
 }
 
 impl Sight {
-    fn forget(&mut self, id: u64) {
-        self.memory.remove(id);
+    /// port: Rust.Ai.Gen2.SenseComponent.Forget
+    /// (the pool's `Free` is the drop.)
+    pub fn forget(&mut self, id: u64) -> bool {
+        self.memory.remove(id).is_some()
     }
 
     /// `FindTarget` (its `ClearTarget` forgets) then `FindLKP` with the height offset.
@@ -166,7 +173,7 @@ impl Sight {
                 }
             }
         }
-        senses.recent_attackers.retain(|&(id, t)| w.facts(id).is_some() && now - t < f64::from(senses.forget_after));
+        senses.forget_old_attackers(|id| w.facts(id).is_some(), now);
         self.tick_targeting(senses, w, me);
         let fast = senses.should_refresh_fast(self.has_player, senses.target.and_then(|t| w.facts(t)).is_some_and(|f| f.non_npc_player()));
         self.next_refresh = now + f64::from(if fast { self.params.min_refresh } else { self.params.max_refresh });

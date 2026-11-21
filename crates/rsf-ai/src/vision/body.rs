@@ -82,6 +82,7 @@ pub struct Me {
     pub center: V3,
     /// `bounds.extents.z`.
     pub extents_z: f32,
+    /// port: Rust.Ai.Gen2.SenseComponent.IsInCombat
     /// Flag Reserved3.
     pub in_combat: bool,
     /// `Agent.overrideDirectionWS.HasValue`.

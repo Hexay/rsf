@@ -4,10 +4,15 @@
 //! navmeshes). Not ported: the unbatched Mono path (swimmers, door openers, scientists), swimming,
 //! the physics ground resample in `SamplePositionPoly` (docs/server/AI.md § Locomotion boundary).
 
+pub mod batch;
 mod bind;
 pub mod burst;
+pub mod env;
+pub mod moves;
 mod path;
+pub mod props;
 pub mod rotation;
+mod sample;
 pub mod space;
 pub mod tick;
 
@@ -37,7 +42,8 @@ pub struct Params {
     pub can_steer: bool,
     /// `letUnityMoveAgentIfPossible`: Gen1 NPCs' agents; no steering, Unity-style braking.
     pub let_unity_move: bool,
-    /// `agentTypeRadius` (the agent type's NavMesh settings radius, 0.5 if unset).
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.agentTypeRadius
+    /// The agent type's NavMesh settings radius, 0.5 if unset (the host resolves `GetSettingsByID`).
     pub agent_type_radius: f32,
     pub can_swim: bool,
     pub can_open_doors: bool,
@@ -85,7 +91,8 @@ pub struct Agent {
     /// `_nextPositionNS`.
     pub next: V3,
     prev: V3,
-    /// The owner's transform.
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.AgentTransform
+    /// The owner's transform (position, rotation).
     pub position: V3,
     pub rotation: Quat,
     /// `currentSpeed`.
@@ -132,6 +139,7 @@ pub struct Agent {
     pub rebind_pending: bool,
     /// `lastValidPath` (SetPath's corners).
     pub last_valid_path: Vec<V3>,
+    pub ext: props::Ext,
 }
 
 impl Agent {
@@ -188,6 +196,7 @@ impl Agent {
             defer_rebind: false,
             rebind_pending: false,
             last_valid_path: Vec::new(),
+            ext: props::Ext::default(),
             p,
         };
         a.try_bind(nav);
@@ -200,16 +209,18 @@ impl Agent {
         self.unported.get_or_insert(what);
     }
 
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.npcDoorsWillOpen
     pub fn npc_doors(&self) -> bool {
         self.p.can_open_doors || self.p.npc_doors_open_for_entity
     }
 
-    /// `currentPolyRef`.
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.currentPolyRef
     pub fn current_poly(&self) -> u64 {
         self.corridor.first_poly()
     }
 
-    /// `nextPosition`.
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.nextPosition
+    /// The new-navmesh branch (`useUnityNavmesh` is not modelled here).
     pub fn next_position(&self) -> V3 {
         if self.current_poly() != 0 { self.next } else { space::to_nav(self.space.as_ref(), self.position) }
     }
@@ -288,7 +299,7 @@ impl Agent {
         self.set_gait(g.clamp(min, max));
     }
 
-    /// `currentStoppingDistance`.
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.currentStoppingDistance
     fn stopping(&self) -> f32 {
         if self.stopping_override >= 0.0 { self.stopping_override } else { self.p.stopping_distance }
     }

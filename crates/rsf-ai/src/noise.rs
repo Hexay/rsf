@@ -85,6 +85,34 @@ impl NoiseManager {
         self.grid.query(position[0], position[2], range, results);
     }
 
+    /// port: Rust.Ai.Gen2.NpcNoiseManager.OnServerProjectileHit
+    /// `at` = the projectile's position.
+    pub fn on_server_projectile_hit(&mut self, env: &mut impl NoiseEnv, entity: u64, at: V3) {
+        self.add_noise(env, entity, at, Intensity::High, false);
+    }
+
+    /// port: Rust.Ai.Gen2.NpcNoiseManager.OnWeaponShot
+    /// `bow` = a `BowWeapon`; `silenced` = `IsSilenced()`.
+    pub fn on_weapon_shot(&mut self, env: &mut impl NoiseEnv, player: u64, bow: bool, silenced: bool) {
+        let intensity = if bow {
+            Intensity::Low
+        } else if silenced {
+            Intensity::Medium
+        } else {
+            Intensity::High
+        };
+        let at = env.position(player);
+        self.add_noise(env, player, at, intensity, false);
+    }
+
+    /// port: Rust.Ai.Gen2.NpcNoiseManager.OnExplosion
+    /// `at` = the explosive's position.
+    pub fn on_explosion(&mut self, env: &mut impl NoiseEnv, creator: u64, at: V3) {
+        if env.is_valid(creator) {
+            self.add_noise(env, creator, at, Intensity::High, true);
+        }
+    }
+
     /// port: Rust.Ai.Gen2.NpcNoiseManager.OnVoiceChat
     pub fn on_voice_chat(&mut self, env: &mut impl NoiseEnv, player: u64) {
         let now = env.now();
