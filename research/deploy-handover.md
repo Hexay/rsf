@@ -10,15 +10,26 @@ Scratch logs: out/deploy2/ (retry-los1, regress1-4).
   pile fix-deploy12's accept describes (vanilla spawned it at 61.7 s, ours pinned it at boot).
   The same pile started player 24030's NoClip/too_far cascade (1875 tick rejects, 488 NoClips):
   conn 5 #74-77 "movement antihack" doplaces.
-- Fix: tools/replay world.rs `bracketed`: a uid between two uids first seen in the life, itself
-  first seen >GROUP_SNAPSHOT after the higher one, is timed by them (net ids only grow).
-  Same-burst uids stay as before (a first version also timed combat-bites-s4's join-burst barrels
-  and halloween collectables: ours' uids shifted, probes≠ +68).
-- Result: social-relationships-s2 differ 231→83, probes≠ 797→796 (tick rejects 1875→47); one
-  key-variant cause accepted. combat-bites-s4/vehicles-gunpairing differ 130→129, probes = base.
+- Tried and backed out (negative result, coordinator-rejected): replay world.rs `bracketed`
+  timed a uid lying between two in-life first-seen uids by its neighbours (net ids only grow).
+  It gave social-relationships-s2 differ 231→83, but the time is wrong. The vanilla probe's
+  `BaseEntity.InitEntityLinks` puts uid 25104 at 60.97 s, so 25081 spawned ≤60.97 s, while the
+  bracket said 61.73 s. A first sight is only an upper bound, and the rule needs GROUP_SNAPSHOT.
+  Timing join-burst uids by their neighbours also moved ours' uids (combat-bites-s4 probes≠ +68).
+- Real fix: recapture these windows with the spawn record (tap-bin rebuilt at adbc4a14). The
+  rigorous `uid > uid_base` rule is already in `runtime_world_since`; 45/187 entries lack
+  uid_base, including social-relationships-s2, combat-bites-s4 and vehicles-gunpairing.
+- Kept: the LOS blocker debug line (los.rs `log_blocker`).
 - Remaining NEXT 1 rejections are not deployables: "DoPlace: not the active item" (combat-bites-s4
   conn 1: ours' inventory.giveid 1459828804 at #76 gives nothing, likely a full inventory;
   social conn 3: player 23918 bleeds to death in ours, vanilla's bleeding stops after 3 hurts).
+
+## Media timers onto the handler (in progress, uncommitted, `git stash` in rf-deploy1)
+- media/mod.rs Timer::ALL + method(); deployable/mod.rs routes Media; phone.rs PhoneWatch
+  invoke_repeating(0, 0.1) + rearm; sound.rs BoomBox invoke_repeating(1, 1) + rearm, Megaphone
+  invoke_repeating(0, freq) + rearm. Not built. A/B not done: needs a scenario (rsf.give a held
+  boombox/megaphone; phones need power and a number, or a Busy-flag route) in
+  data/scenarios/deployable-timers.txt, then dv.sh/do.sh/timcmp.py.
 
 ## TOP (resolved): B198 (fix-deploy12) not landed, probes≠ +2/+2/+1
 - Run dirs: rustframework/out/b198-diag/<entry> and <entry>-base. fix-deploy12 newly arms
