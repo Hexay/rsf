@@ -1052,6 +1052,16 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `Kill("")` stays on ours' clock). No fresh-boot rows move (start list 550): ours skips a
   player's first holdables snapshot, so vanilla's 3 boot UpdatedVisibleHolsteredItems rows stay
   only-vanilla. Guard 16/16 identical to master for each step.
+- fix-npc61: `loadout::give_item` → `holster::on_given_before_watch` queues
+  UpdatedVisibleHolsteredItems per given holdable (OnItemAddedOrRemoved; watch_holdables still
+  only records a first snapshot). lc9: both MissionProvider_Fishing rows match at 0.1; the
+  scarecrow's differs only in place y (its start-y divergence). Hackable crates: RefreshDecay
+  honours `shouldDecay` (false for the Oilrig and GhostShip prefabs, `BaseFields.hackable_no_decay`);
+  ours killed those crates at 7200 s. lc10: start list 571 of 673, the 2 ours-only oil-rig
+  DelayedDestroy rows gone. Guard 16/16 identical to master. Not ported yet:
+  OnItemAddedOrRemoved's DisplaySash for a loadout's hostile item (own measured commit).
+- Next (main's order): KillMessage / RemoveCorpse / DropRemoveMe onto the handler (one commit
+  each); `vehicle/engine/train_car.rs` KillMessage sites are vehicles47's (relayed by main).
 - Queued (from io13): `determinism::place` child-hierarchy keys. The microphone stand's IO child is
   keyed `/microphonestand.deployed.static (1)/…` in vanilla; ours doesn't prefix the parent scene GO.
   Measure what else moves before changing the key scheme.
