@@ -1,8 +1,25 @@
-# deploy handover (deploy2, from deploy1)
+# deploy handover (deploy3, from deploy2)
 
-Worktree /srv/agents/work/rf-deploy1 (branch fix-deploy16); clone 26139947-deploy1, port 29840
-(not booted by deploy2). Earlier checkpoints (signs … fix-deploy9): research/deploy-handover-1.md.
-Scratch logs: out/deploy2/ (retry-los1, regress1-4).
+Worktree /srv/agents/work/rf-deploy1 (branch fix-deploy17); clone 26139947-deploy1, port 29840
+(det runs only, none left running). Earlier checkpoints (signs … fix-deploy9): research/deploy-handover-1.md.
+Scratch logs: out/deploy2/ (retry-los1, regress1-4), out/deploy1/ (build-media, prepush17, test17).
+
+## Live queue (deploy3 stopped on a user plan change, 2026-11-21)
+1. Games/farm/traps/elevator timers onto the handler (§ Deployable timers below has the
+   method list). Unbuilt start: pushed `wip-deploy18-games` (c63f4dfc, on fix-deploy17):
+   games Timer::ALL/method (CloseEgg), farm ALL/method + HappinessTick/CoopSunCheck as
+   invoke_repeating + rearm, egg lines in deployable-timers.txt. Not done: a farm scenario
+   (coop + `rsf.plant` simplechicken.entity, ServerPetChicken, workbench1 RPC_BeginExperiment,
+   research table DoResearch with an item in slot 0; ours' rsf.give into a research table is
+   untested), traps, elevator. Open question: `invoke_lockstep::repeat` returns -1 for every
+   `Invoke::Deployable`, so a repeating deployable timer pending on ours' clock when the handler
+   starts (a loaded save) becomes a one-shot start row and its run's `rearm` is a no-op. Check
+   the 'N' start rows on a save that holds a coop or a playing boombox before relying on it.
+2. Harness: open-not-busy door bench gap (§ Harness below).
+3. Not deployables (keep): "DoPlace: not the active item" (giveid into a full inventory),
+   player 23918's bleeding death in social-relationships-s2 (§ fix-deploy16 #1).
+- A/B tools: out/deploy1/tim-tools/ (dv.sh, do.sh, do-args.sh = do.sh + extra server args,
+  timcmp.py, phone-probes.toml). Capture with `RSF_DET_RANDLOG=1` (§ fix-deploy17 gotchas).
 
 ## fix-deploy16 #1: doplace LOS divergence (NEXT 1) = boot-pinned junkpile 25081
 - social-relationships-s2 conn 1 #34: ours LOS false. New debug `rsf_server::building::los`
@@ -32,10 +49,9 @@ Scratch logs: out/deploy2/ (retry-los1, regress1-4).
 - Gotchas: a det capture that spawns needs `RSF_DET_RANDLOG=1` (census) or ours' spawn groups
   and draws (phone numbers) part at f32. tb's number 25466718 is the census draw; a scenario
   edit before f32 changes it (read it from probe `TelephoneManager.GetUnusedTelephoneNumber`).
-- `rsf.end` now flushes probe/trace writers (`probe::flush_all`); before, short runs lost
-  trace.jsonl (BufWriter, `process::exit`). Ours' `+rsf.trace` without a capture dir writes
+- `rsf.end` flushes the probe/trace writers (fix-io41's `probe::trace::finish`; deploy17's
+  duplicate helper dropped at the merge). Ours' `+rsf.trace` without a capture dir writes
   trace.jsonl in the worktree root: delete it.
-- A/B wrapper with extra server args: scratchpad deploy3/do.sh (copy of tim-tools/do.sh).
 
 ## TOP (resolved): B198 (fix-deploy12) not landed, probes≠ +2/+2/+1
 - Run dirs: rustframework/out/b198-diag/<entry> and <entry>-base. fix-deploy12 newly arms
