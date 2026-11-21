@@ -42,7 +42,7 @@ impl Sources<'_> {
                             c.get("Mesh")
                                 .and_then(Value::as_asset_ref)
                                 .filter(|r| r.path_id != 0)
-                                .and_then(|r| self.locate(site, r))
+                                .and_then(|r| self.locate_mesh(site, r))
                         })
                         .collect()
                 })

@@ -98,23 +98,38 @@ pub fn engine_switch(world: &mut World, e: Entity, on: bool) {
 }
 
 /// port: ReactiveTarget.OnAttacked → OnHitShared (before `BaseCombatEntity.OnAttacked`): a hit
-/// on the target or bullseye bone (×2, its effect) takes knockdown health; at 0 the knockdown
-/// effect, else `HitEffect` to the group; then `Hurt(1, Suicide)` unprotected. Not ported: the
-/// turret path (`HitBone` 0 from an AutoTurret: collider ClosestPoint) and `turretDamageScale`.
+/// on the target or bullseye bone (an AutoTurret's bullet or arrow, `HitBone` 0: on their
+/// colliders) takes knockdown health (a turret's undoing its gun's `turretDamageScale`; bullseye
+/// ×2 and its effect); at 0 the knockdown effect, else `HitEffect` to the group; then
+/// `Hurt(1, Suicide)` unprotected.
 #[crate::probe::hit]
 pub fn reactive_on_attacked(world: &mut World, e: Entity, info: &crate::combat::hit::HitInfo) {
     let Some(id) = node_id(world, e).filter(|&id| matches!(world.resource::<IoState>().io.n(id).kind, Kind::Device(Device::Reactive(_)))) else { return };
+    if rsf_io::device::reactive::is_lowered(&world.resource::<IoState>().io, id) {
+        return;
+    }
     let Some(f) = ctx::prefab(world, e).and_then(|p| p.io.clone()) else { return };
     let field = |k: &str| f.get(k).and_then(|v| v.as_str()).unwrap_or("").to_owned();
     let pool = world.resource::<crate::truth::StringPool>();
     let (main, eye) = (pool.get(&field("mainBoneCollider")), pool.get(&field("bullseyeBoneCollider")));
-    let bullseye = info.hit_bone == eye;
-    if info.hit_bone != main && !bullseye {
+    let (mut on_main, mut bullseye) = (info.hit_bone == main, info.hit_bone == eye);
+    let turret = info.initiator.is_some_and(|i| ctx::is(world, i, "AutoTurret"));
+    let shot = info.damage_types.has(crate::combat::damage::BULLET) || info.damage_types.has(crate::combat::damage::ARROW);
+    if info.hit_bone == 0 && turret && shot {
+        let at = info.hit_position_world;
+        on_main = crate::deployable::electric::target_hit::is_hit_on_collider(world, e, at, &field("mainBoneCollider"));
+        bullseye = crate::deployable::electric::target_hit::is_hit_on_collider(world, e, at, &field("bullseyeBoneCollider"));
+    }
+    if !on_main && !bullseye {
         return;
     }
     let mut damage = info.damage_types.total();
+    let scale = info.weapon.filter(|_| turret).and_then(|w| crate::guns::magazine::weapon_fields(world, w)).map(|g| g.turret_damage_scale);
+    if let Some(s) = scale.filter(|&s| s > 0.0) {
+        damage /= s;
+    }
     let zero = rsf_physics::v3(0.0, 0.0, 0.0);
-    if bullseye && !rsf_io::device::reactive::is_knocked_down(&world.resource::<IoState>().io, id) && !rsf_io::device::reactive::is_lowered(&world.resource::<IoState>().io, id) {
+    if bullseye {
         damage *= 2.0;
         crate::combat::effects::run_on(world, &field("bullseyeEffect"), e, eye, zero, zero, 0, 0);
     }

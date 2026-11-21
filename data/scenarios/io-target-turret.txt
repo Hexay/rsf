@@ -1,0 +1,41 @@
+# AutoTurret shots at a ReactiveTarget (io41): HitBone 0 from an AutoTurret takes ReactiveTarget's
+# collider path (IsHitOnCollider: the bone's collider ClosestPoint within 1 cm), then the damage is
+# divided by the weapon's turretDamageScale. Small map (out/m2-26139947), turret-target's flat lane A.
+# The turret never targets a ReactiveTarget, so the shots are direct FireAttachedGun calls; its idle
+# re-aim is parked (nextIdleAimTime) and targetAimDir steps down a pitch per shot, ~6 s apart so the
+# aim settles and a knocked-down target resets (QueueReset 6 s) before the next. Shots: board,
+# board (knockdown), under the board, the base, then three at the bullseye sphere.
+1 ai.think false
+32 rsf.spawn gen assets/prefabs/deployable/playerioents/generators/generator.small.prefab 13 90
+32 rsf.spawn t assets/prefabs/npc/autoturret/autoturret_deployed.prefab 15 90
+32 rsf.spawn rt "assets/prefabs/deployable/reactive target/reactivetarget_deployed.prefab" 15 94 180
+36 rsf.give t rifle.ak 1 0
+40 rsf.set t nextIdleAimTime 1000000000000
+40 rsf.set t targetAimDir 0,-0.0625,1
+40 rsf.wire gen 0 t 0
+48 rsf.call rt ResetTarget
+60 rsf.give t ammo.rifle 60
+80 rsf.call t PlayerStoppedLooting nobody
+100 rsf.dumpio
+300 rsf.call t FireAttachedGun 0,0,0 0
+301 rsf.dumpio
+310 rsf.set t targetAimDir 0,-0.09375,1
+500 rsf.call t FireAttachedGun 0,0,0 0
+501 rsf.dumpio
+510 rsf.set t targetAimDir 0,-0.125,1
+700 rsf.call t FireAttachedGun 0,0,0 0
+701 rsf.dumpio
+710 rsf.set t targetAimDir 0,-0.15625,1
+900 rsf.call t FireAttachedGun 0,0,0 0
+901 rsf.dumpio
+910 rsf.set t targetAimDir 0,-0.03125,1
+1100 rsf.call t FireAttachedGun 0,0,0 0
+1101 rsf.dumpio
+1110 rsf.set t targetAimDir 0,-0.0234375,1
+1310 rsf.call t FireAttachedGun 0,0,0 0
+1311 rsf.dumpio
+1320 rsf.set t targetAimDir 0,-0.0390625,1
+1520 rsf.call t FireAttachedGun 0,0,0 0
+1521 rsf.dumpio
+1600 rsf.dumpio
+1664 rsf.end

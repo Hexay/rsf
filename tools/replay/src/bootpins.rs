@@ -1,6 +1,7 @@
 //! `replay bootpins <vanilla dir> <out pins.json> [site,site…]`: a fresh boot's draws-only pins —
 //! the outermost calls (`draws::outermost`) of the named sites in the capture's rand.jsonl, per
-//! site in file order, untagged (ours opens them in order). `+rsf.pins` of ours' fresh run:
+//! site in file order, untagged (ours opens them in order), marked `boot` (a loaded save's restored
+//! records draw the first calls, `SpawnPins::boot`). `+rsf.pins` of ours' fresh run:
 //! docs/server/NPCS.md § Fresh boot.
 
 use std::collections::BTreeMap;
@@ -31,7 +32,7 @@ pub fn main(args: &[String]) -> ExitCode {
     for (site, c) in &calls {
         println!("{site} {}", c.len());
     }
-    let json = serde_json::json!({ "draws": calls });
+    let json = serde_json::json!({ "draws": calls, "boot": true });
     if let Err(e) = std::fs::write(out, json.to_string()) {
         eprintln!("bootpins: {out}: {e}");
         return ExitCode::FAILURE;

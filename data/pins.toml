@@ -136,6 +136,7 @@
 "hold_clock" = "replay control: the pins' clock waits for the replay's start mark"
 "live_save" = "metadata: the .sav is a running server's snapshot (botfarm window)"
 "uid_base" = "metadata: vanilla's last net id at the window's start mark"
+"boot" = "metadata: replay bootpins' draws start at vanilla's process start (a loaded save's come first)"
 "previous_lives" = "pre-window UserPersistance rows the save lacks; ported GetLastLifeStory reads them"
 "previous_life_stories" = "PlayerLifeStory payloads of those pre-window rows"
 "item_tracks" = "PhysX rigid-body poses of dropped items: engine physics"
