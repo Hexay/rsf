@@ -7,6 +7,7 @@ to_mark = "end-1"
 map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "baec1fca27fbceac74b4fc636c6622369f3c064ba58f046cd7d802c00c302485"

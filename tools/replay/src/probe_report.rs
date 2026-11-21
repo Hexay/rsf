@@ -99,13 +99,14 @@ pub struct Compared {
 
 /// Vanilla's records against ours (`ours`: the replay's `probe.jsonl`, `probe.fns.json` beside
 /// it): the totals line and the first differing call of each diverging action, appended to `text`.
-/// `unseen`: vanilla net ids ours cannot have (`multi_pins::unseen`).
-pub fn compare(s: &Setup, ours: &Path, members: &[Member], unseen: &HashSet<u64>, text: &mut String) -> Result<Compared, String> {
+/// `unseen`: vanilla net ids ours cannot have (`multi_pins::unseen`). `pins`: the run's pins file.
+pub fn compare(s: &Setup, ours: &Path, pins: &Path, members: &[Member], unseen: &HashSet<u64>, text: &mut String) -> Result<Compared, String> {
     let van = s.vanilla_recs()?;
     let our = if ours.exists() { within_capture(van, probes::load(ours)?, members) } else { Vec::new() };
     let probed = probes::instrumented(ours, &our);
     let slots = slots(members);
-    let scope = probes::Scope { instrumented: probed.as_ref(), unseen: Some(unseen) };
+    let frame = crate::probe_resplit::longest_frame(pins);
+    let scope = probes::Scope { instrumented: probed.as_ref(), unseen: Some(unseen), frame };
     let d = probes::diff(van, &our, &slots, &|m, v| ours_id(members, m, v), &scope);
     if let Some(line) = armed_line(ours, probed.as_ref()) {
         eprintln!("{line}");
