@@ -362,7 +362,7 @@ a torpedo in the torpedo storage; lights off 300 s unused). `curSubDepthY` (wate
 engine's: the flat ocean (level 0) over the body, pinned in the world check. `SubmarineUpdate`
 sends the live rudder, packed throttle/`GetUpDownInput` (auto-surface 0.15 past
 `timeUntilAutoSurface`), fuel and oxygen. Torpedo fire (the driver's primary fire, in the water
-and past `reloadTime`: the driver's `InSafeZone` (SERVER.md § Safe zones) only resets the reload; else
+and past `reloadTime`: the driver's `InSafeZone` (SERVER-WORLD.md § Safe zones) only resets the reload; else
 `TryFireProjectile` at `GetSpeed() + 2`, `MarkHostileFor`, `TorpedoFired`; a fresh press that
 launched nothing tells the driver `TorpedoFireFailed`, at most every 0.5 s) and `LightToggle`
 (the driver's `Reserved5`). The launch (`engine/torpedo.rs`): the storage's last loaded

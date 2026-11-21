@@ -177,7 +177,7 @@ contents (`ItemManager.Create` + `OnVirginSpawn`). Left: #192 the cupboard's upk
 drop's `UpdateItem` 0.12 s late (cook-step phase); #420 → #458/#459 the AK dropped at #418 rests
 3.5 m from the eyes (dropped-item physics), so its pickup and the later belt moves differ.
 
-Later 2026-10-28 (merged with master's 14/509): 8 of 509. The sim loops at 240 fps (SERVER.md § Architecture), so the upkeep
+Later 2026-10-28 (merged with master's 14/509): 8 of 509. The sim loops at 240 fps (SERVER-NET.md § Architecture), so the upkeep
 payment (#192), the overflow drop (#313) and a give's container update (#325) land on vanilla's
 frame, and `InventoryUpdate` follows vanilla's recorded runs (REPLAY.md `inventory_ticks`); a
 kill regroups first (`entity::regroup`), so a sunk junk pile sends its out-of-sight viewer one

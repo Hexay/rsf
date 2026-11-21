@@ -387,7 +387,7 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
 ## Dispatch (`mod.rs`, `ctx.rs`; `rpc_surface/`)
 
 `rpc_router` tries `deployable::on_rpc` after the gameplay, base, privilege and vehicle routers.
-The call resolves through `rpc_surface` (docs/server/SERVER.md § Client→server RPCs) to the
+The call resolves through `rpc_surface` (docs/server/SERVER-NET.md § Client→server RPCs) to the
 declaring class and its conditionals; a failed guard drops the call and logs
 `Class.Method: <guard>` under `rsf_server::validate`. Then the family's `Class.Method` handler
 runs; a short read is the "RPC Error in <Method>" kick. A declaration with no handler falls

@@ -31,7 +31,7 @@ store; `math::unity`).
   (`entity/player_grid.rs`: a cell moves on a moving tick or `MovePosition`, not on RespawnAt)
   covering 150 m (`GetPlayersInSphere`, no distance check) with `GetThreatLevel` > 0.5 (cached
   30 s: a belt gun 2, three worn items 1, asleep 0), not `InSafeZone` (new targets only;
-  SERVER.md § Safe zones) and `PlayerVisible` (a trace from 6 m under
+  SERVER-WORLD.md § Safe zones) and `PlayerVisible` (a trace from 6 m under
   the heli to the eyes, first hit the player; night: within 40 m of the interest zone); a
   line-of-sight check each second, dropped after 6 s unseen or dead. Each kept target makes
   `CanStrafe`/`CanUseNapalm`'s draws. With targets, patrol keeps its interest zone and orbits

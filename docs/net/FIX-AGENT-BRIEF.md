@@ -12,7 +12,7 @@ Every agent reads this first; the task names the area and causes.
 
 ## Loop
 
-1. Read the cause's rows in `triage.md` (PROBES.md § Triage); run its offline repro (~10 s, no vanilla); read the first differing values.
+1. Read the cause's rows in `out/botfarm/<run>/triage.md` (PROBES.md § Triage); run its offline repro (~10 s, no vanilla); read the first differing values.
 2. Read vanilla (`out/decomp/26139947/src/Assembly-CSharp/`; `task rsre -- xref …`). Unclear values: probe them (PROBES.md).
    Don't guess between full runs.
 3. Fix ours (`/// port: Type.Method`, `#[port]` where cheap; SERVER.md § Port ledger convention). Repro until the cause is

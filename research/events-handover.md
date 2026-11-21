@@ -109,7 +109,7 @@ Docs:
     (`rsf-assets-scan --prefab … --fields 600`: `m_Interpolate=1` on fireball_small, _arrow,
     _shotgun, _molotov), so the origin rule applies; `moved_from_origin(.., in_invoke: false)`:
     an RPC spawn counts the Update-phase queries after it (no pause window).
-  - **Safe zones** (SERVER.md § Safe zones): `world::safe_zone_trigger` (player membership per
+  - **Safe zones** (SERVER-WORLD.md § Safe zones): `world::safe_zone_trigger` (player membership per
     physics step, `in_safe_zone`), `safe_zones::is_bounds_inside` (BaseNPC2), truth dump extended
     (transform, height limits, collider shape). Wired: heli new targets, Bradley targets.
 

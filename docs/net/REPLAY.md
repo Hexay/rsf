@@ -259,13 +259,13 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
   - `missions` (`missions.rs`, several sessions): the first `Client_ReceiveValidMissionStates`
     as `[provider, mission, canAccept]` rows: the state of missions whose validity needs the world
     (position generators, deep-sea objectives), or the whole list without a truth missions.json
-    (`notify::missions`, docs/server/SERVER.md § Client console commands).
+    (`notify::missions`, docs/server/SERVER-NET.md § Missions).
   - `hack_ticks` (`hack_ticks.rs`, several sessions): per crate uid, each `UpdateHackProgress`
     broadcast of vanilla's 1 s `HackProgress` invoke; the server snaps its own grid to the nearest
     (`loot::hackable`; only runs a client saw are on the wire).
   - `contacts_phase` (`missions.rs`, several sessions): the first
     `CLIENT_RecieveLocalRelationships` on the pins' clock — vanilla's 5 s `SendRelationships`
-    phase (docs/server/SERVER.md § Contacts).
+    phase (docs/server/SERVER-NET.md § Contacts).
   - `ballista_ticks` (`aim_ticks.rs`, the `aim` records of `rand.jsonl`): per rider, each
     `RotateBallista` vanilla's `ServerTick` ran — pins-clock time, its wall-clock `dt` (f32 bits)
     and the rider's `UpdateManualAim` calls before it. A pinned rider's gun drops its own 15 ms

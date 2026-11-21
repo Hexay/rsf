@@ -29,7 +29,7 @@ PlayerInventory.cs (GetDropVelocity).
   interval more), so it runs at 8 Hz while each call adds 1/16 s: a metabolism tick every
   2.125 s of real time, of `delta` 1.0625. Corpus `UpdateMetabolism` cadence and values confirm it
   (2026-10-19 and both 2026-10-24 sessions). `update::update_metabolism` runs from the per-player
-  update (`entity::admission`, docs/server/SERVER.md § Per-player updates), at the player's own
+  update (`entity::admission`, docs/server/SERVER-NET.md § Per-player updates), at the player's own
   phase, after its queued snapshots and EnterGame (not on the update that enters the game).
 - **Replay pin** (`metabolism::pins`, `rsf.pins` `metabolism_ticks_by_user` from vanilla's
   `PlayerMetabolism.RunMetabolism` probes, tools/replay `probe_metabolism`): the tick counts
