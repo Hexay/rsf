@@ -39,6 +39,7 @@ mod guns_math;
 mod io_plugin_hooks;
 mod item_contents;
 mod item_cooking;
+mod item_graph;
 mod item_physics_effects;
 mod item_physics_net_position;
 mod item_removes;

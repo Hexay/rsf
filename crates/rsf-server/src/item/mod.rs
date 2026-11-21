@@ -8,6 +8,8 @@ pub mod contents;
 pub mod cooking;
 pub mod gate;
 pub mod give;
+pub mod graph;
+pub mod load;
 pub mod moves;
 pub mod removes;
 pub mod save;
