@@ -5,7 +5,7 @@
 use rsf_unity::arr::{angle, normalized, scale, sub};
 use rsf_unity::mathf::inverse_lerp_exact as inverse_lerp;
 
-use crate::math::V3;
+use crate::math::{V3, distance_2d};
 
 /// port: ModularCar.GetSteerMaxMult — always 1.
 pub fn car_steer_max_mult(_speed: f32) -> f32 {
@@ -225,15 +225,6 @@ fn flat(v: V3) -> V3 {
 /// `Vector3Ex.Direction2D(aimAt, aimFrom)`
 fn direction_2d(aim_at: V3, aim_from: V3) -> V3 {
     normalized(sub(flat(aim_at), flat(aim_from)))
-}
-
-/// `Vector3Ex.Distance2D` (MagnitudeXZ of the flat difference).
-fn distance_2d(a: V3, b: V3) -> f32 {
-    let x = (a[0] as f64 - b[0] as f64) as f32;
-    let z = (a[2] as f64 - b[2] as f64) as f32;
-    let sq = (x as f64 * x as f64 + z as f64 * z as f64) as f32;
-    // TODO(exact): Mathf.Sqrt is not in rsf-unity; (float)Math.Sqrt(f) here.
-    (sq as f64).sqrt() as f32
 }
 
 /// port: TriggerVehiclePush.FixedUpdate

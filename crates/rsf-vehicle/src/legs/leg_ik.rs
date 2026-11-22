@@ -5,7 +5,7 @@ use rsf_unity::unity::{self as u, native};
 use super::animator::LegsAnimator;
 use super::config::Calibrate;
 use super::ik_limb::IkLimb;
-use super::{LegsEnv, v3};
+use super::v3;
 
 impl LegsAnimator {
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.IK_Initialize(Boolean)
@@ -35,7 +35,7 @@ impl LegsAnimator {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.IK_PreUpdate()
-    pub fn leg_ik_pre_update(&mut self, env: &dyn LegsEnv, i: usize) {
+    pub fn leg_ik_pre_update(&mut self, i: usize) {
         self.legs[i].ik.call_pre_calibrate = self.cfg.calibrate == Calibrate::Calibrate;
         let end_ik = self.sk.position(self.legs[i].ik.bones[2].bone);
         let end_rot = self.sk.rotation(self.legs[i].cfg.bone_end);
@@ -45,7 +45,7 @@ impl LegsAnimator {
                 self.legs[i].was_grounded = false;
             }
             let src = self.root_to_world(self.legs[i].unground_local_ik_cache);
-            let src = env.u_lerp_v(src, end_ik, 1.0 - self.is_grounded_blend);
+            let src = rsf_unity::unity::lerp_v(src, end_ik, 1.0 - self.is_grounded_blend);
             self.legs[i].unground_local_ik_cache = self.to_root_local(src);
             self.legs[i].source_ik_pos = src;
         } else {
@@ -65,7 +65,7 @@ impl LegsAnimator {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.IK_PostUpdate()
-    pub fn leg_ik_post_update(&mut self, env: &dyn LegsEnv, i: usize) {
+    pub fn leg_ik_post_update(&mut self, i: usize) {
         let leg = &mut self.legs[i];
         let angle = leg.glue.anim.leg_adjustement_foot_angle_offset;
         if leg.custom_overwriting_ik_pos {
@@ -95,7 +95,7 @@ impl LegsAnimator {
                 leg.ik.apply_max_stretching_preprocessing(&self.sk, leg.leg_stretch_limit, 3.0);
             }
             self.leg_extra_ik_post_processing_apply(i);
-            self.legs[i].ik.update(&mut self.sk, env);
+            self.legs[i].ik.update(&mut self.sk);
         }
         let target = self.legs[i].ik.ik_target_position;
         let local = self.to_root_local(target);

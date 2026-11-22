@@ -6,19 +6,19 @@ use rsf_unity::unity::{self as u, native};
 use super::ik_bone::HintMode;
 use super::ik_limb::IkLimb;
 use super::skeleton::Skeleton;
-use super::{LegsEnv, Vec3, div, v3};
+use super::{Vec3, div, v3};
 
 impl IkLimb {
     /// port: FIMSpace.FTools.FimpIK_Limb.GetDefaultFlexNormal()
-    pub(super) fn default_flex_normal(&self, sk: &Skeleton, env: &dyn LegsEnv) -> Vec3 {
+    pub(super) fn default_flex_normal(&self, sk: &Skeleton) -> Vec3 {
         if self.manual_hint_position_weight > 0.0 {
             let manual = self.calculate_elbow_normal_to_position(sk, self.ik_manual_hint_position);
             if self.manual_hint_position_weight >= 1.0 {
                 return manual;
             }
-            return env.u_lerp_unclamped_v(u::normalized_v(self.automatic_flex_normal(sk, env)), manual, self.manual_hint_position_weight);
+            return rsf_unity::unity::lerp_unclamped_v(u::normalized_v(self.automatic_flex_normal(sk)), manual, self.manual_hint_position_weight);
         }
-        self.automatic_flex_normal(sk, env)
+        self.automatic_flex_normal(sk)
     }
 
     /// `FimpIK_Limb.CalculateElbowNormalToPosition(Vector3)`
@@ -43,18 +43,18 @@ impl IkLimb {
     }
 
     /// port: FIMSpace.FTools.FimpIK_Limb.GetAutomaticFlexNormal()
-    fn automatic_flex_normal(&self, sk: &Skeleton, env: &dyn LegsEnv) -> Vec3 {
+    fn automatic_flex_normal(&self, sk: &Skeleton) -> Vec3 {
         let current = self.bones[0].current_orientation_normal(sk);
         let (mid, end) = (&self.bones[1], &self.bones[2]);
         match self.auto_hint_mode {
-            HintMode::MiddleForward => env.u_lerp_unclamped_v(u::normalized_v(current), u::rotate(mid.src_rotation, mid.right), 0.5),
+            HintMode::MiddleForward => rsf_unity::unity::lerp_unclamped_v(u::normalized_v(current), u::rotate(mid.src_rotation, mid.right), 0.5),
             HintMode::MiddleBack => u::rotate(mid.src_rotation, -mid.right),
             HintMode::EndForward => {
                 let start = self.bones[0].src_position;
                 let c = u::cross_v(mid.src_position + u::rotate(end.src_rotation, end.forward) - start, self.ik_target_position - start);
                 if u::eq_v(c, Vec3::ZERO) { current } else { c }
             }
-            HintMode::OnGoal => env.u_lerp_unclamped_v(current, u::rotate(self.late_end_bone_rotation, end.right), 0.5),
+            HintMode::OnGoal => rsf_unity::unity::lerp_unclamped_v(current, u::rotate(self.late_end_bone_rotation, end.right), 0.5),
             HintMode::Leg => {
                 let mut v = u::rotate(self.ik_target_rotation, end.forward * self.internal_rotation_weight_mul * 2.0);
                 if self.has_root
@@ -67,7 +67,7 @@ impl IkLimb {
                 }
                 let num = (f64::from(super::distance(sk.position(mid.bone), sk.position(end.bone))) * 0.1) as f32;
                 let b = self.calculate_elbow_normal_to_position(sk, mid.src_position + v * num);
-                env.u_lerp_unclamped_v(u::normalized_v(current), b, 0.85)
+                rsf_unity::unity::lerp_unclamped_v(u::normalized_v(current), b, 0.85)
             }
             // The horse has no humanoid Animator (`HumanoidAnimator` null): vanilla falls through.
             HintMode::UnityHumanoidIK | HintMode::Default => current,

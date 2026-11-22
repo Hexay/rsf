@@ -165,8 +165,6 @@ pub trait BikeBodyEnv {
     fn angular_velocity(&mut self, ent: u64) -> V3;
     /// `rigidBody.transform.InverseTransformDirection(v)`
     fn inverse_transform_direction(&mut self, ent: u64, v: V3) -> V3;
-    /// `Vector3.ProjectOnPlane(v, normal)`
-    fn project_on_plane(&mut self, v: V3, normal: V3) -> V3;
 }
 
 fn signed_euler(a: f32) -> f32 {
@@ -205,8 +203,7 @@ pub fn stabilise_snowmobile_style(env: &mut dyn BikeBodyEnv, ent: u64, tune: &Bi
     let Some(hit_normal) = env.raycast_down_normal(ent) else { return };
     let mut right = env.right(ent);
     right[1] = 0.0;
-    // TODO(exact): Vector3.ProjectOnPlane is not in rsf-unity; the env answers it.
-    let normal = env.project_on_plane(hit_normal, right);
+    let normal = crate::math::project_on_plane(hit_normal, right);
     let num = angle(normal, [0.0, 1.0, 0.0]);
     let w = env.angular_velocity(ent);
     let ang = (magnitude(w) as f64 * 57.29578f32 as f64 * tune.many_wheel_stab_d as f64 / tune.many_wheel_stab_p as f64) as f32;
@@ -276,7 +273,6 @@ mod tests {
         fn up(&mut self, _: u64) -> V3 { [0.0, 1.0, 0.0] }
         fn angular_velocity(&mut self, _: u64) -> V3 { [0.0; 3] }
         fn inverse_transform_direction(&mut self, _: u64, v: V3) -> V3 { v }
-        fn project_on_plane(&mut self, v: V3, _: V3) -> V3 { v }
     }
 
     #[test]

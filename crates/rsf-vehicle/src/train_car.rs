@@ -124,7 +124,7 @@ impl Default for Decay {
 pub fn get_decay_minutes(env: &mut dyn TrainCarEnv, ent: u64, d: &Decay, has_passengers: bool) -> f32 {
     let flag = is_at_a_station(env, ent) && {
         let p = env.position(ent);
-        env.v_distance(d.spawn_origin, p) < 50.0
+        rsf_unity::arr::distance(d.spawn_origin, p) < 50.0
     };
     if has_passengers || any_players_nearby(env, ent, 30.0) || flag || is_on_above_ground_spawn_rail(env, ent) {
         return f32::INFINITY;

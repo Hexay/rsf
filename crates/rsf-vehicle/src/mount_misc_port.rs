@@ -255,23 +255,23 @@ pub trait ModuleTickEnv {
     /// `Item.LockUnlock(locked)`
     fn lock_unlock(&mut self, item: u64, locked: bool);
     fn flags_of(&mut self, ent: u64) -> i32;
-    /// `slidingPart.transform.localPosition = Lerp(closed, open, percent)` for part `i` of slider `slider`.
-    fn set_sliding_part(&mut self, module: u64, slider: usize, part: usize, percent: f32);
+    /// `slidingPart.transform.localPosition = local` for part `part` of slider `slider`.
+    fn set_sliding_part(&mut self, module: u64, slider: usize, part: usize, local: V3);
 }
 
-/// One `VehicleModuleSlidingComponent`: its flag, move time, part count and `positionPercent`.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// One `VehicleModuleSlidingComponent`: its flag, move time, parts and `positionPercent`.
+#[derive(Debug, Clone, PartialEq)]
 pub struct SlidingComponent {
     pub flag_slider_open: i32,
     pub move_time: f32,
-    /// `slidingParts` with a non-null transform, in order (null ones are skipped).
-    pub parts: usize,
+    /// `slidingParts` with a non-null transform, in order (null ones are skipped): `[closedPosition, openPosition]`.
+    pub parts: Vec<[V3; 2]>,
     pub position_percent: f32,
 }
 
 impl Default for SlidingComponent {
     fn default() -> Self {
-        Self { flag_slider_open: 0x200, move_time: 1.0, parts: 0, position_percent: 0.0 }
+        Self { flag_slider_open: 0x200, move_time: 1.0, parts: vec![], position_percent: 0.0 }
     }
 }
 
@@ -289,9 +289,8 @@ pub fn sliding_check_position(env: &mut dyn ModuleTickEnv, ent: u64, slider: usi
     let step = (dt as f64 / c.move_time as f64) as f32;
     let num = if flag { step } else { -step };
     c.position_percent = clamp01((c.position_percent as f64 + num as f64) as f32);
-    for part in 0..c.parts {
-        // TODO(exact): Vector3.Lerp(closedPosition, openPosition, positionPercent) is the engine's (not in rsf-unity).
-        env.set_sliding_part(ent, slider, part, c.position_percent);
+    for (part, [closed, open]) in c.parts.iter().enumerate() {
+        env.set_sliding_part(ent, slider, part, rsf_unity::arr::lerp(*closed, *open, c.position_percent));
     }
 }
 
@@ -321,7 +320,7 @@ mod tests {
 
     struct Env {
         flags: i32,
-        parts: Vec<f32>,
+        parts: Vec<V3>,
         vel: V3,
         pos: V3,
         forces: Vec<V3>,
@@ -335,7 +334,7 @@ mod tests {
         fn can_be_moved_now(&mut self, _: u64) -> bool { true }
         fn lock_unlock(&mut self, _: u64, _: bool) {}
         fn flags_of(&mut self, _: u64) -> i32 { self.flags }
-        fn set_sliding_part(&mut self, _: u64, _: usize, _: usize, p: f32) { self.parts.push(p) }
+        fn set_sliding_part(&mut self, _: u64, _: usize, _: usize, p: V3) { self.parts.push(p) }
     }
 
     impl RepelEnv for Env {
@@ -360,13 +359,14 @@ mod tests {
     fn slider_opens_and_stops_at_one() {
         let mut e = env();
         e.flags = 0x200;
-        let mut c = SlidingComponent { parts: 2, ..Default::default() };
+        let mut c = SlidingComponent { parts: vec![[[0.0; 3], [1.0, 0.0, 0.0]]; 2], ..Default::default() };
         sliding_check_position(&mut e, 1, 0, &mut c, 0.6);
         assert_eq!(c.position_percent, 0.6);
         sliding_check_position(&mut e, 1, 0, &mut c, 0.6);
         assert_eq!(c.position_percent, 1.0);
         sliding_check_position(&mut e, 1, 0, &mut c, 0.6);
         assert_eq!(e.parts.len(), 4);
+        assert_eq!(e.parts[3], [1.0, 0.0, 0.0]);
     }
 
     #[test]

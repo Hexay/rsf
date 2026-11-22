@@ -2,9 +2,9 @@
 //! answers (their .cs files). Breadth pass: unwired. Float expressions evaluate in double and round
 //! at the store (Mono).
 
-use rsf_unity::arr::{arr, arr4, cross, distance, dot, magnitude, normalized, quat4, sqr_magnitude, sub, vec3};
-use rsf_unity::unity::{euler, euler_angles, look_rotation};
-use rsf_physics::v3;
+use rsf_unity::arr::{arr, arr4, clamp_magnitude, cross, distance, dot, magnitude, normalized, quat4, sqr_magnitude, sub, vec3};
+use rsf_unity::unity::{euler, euler_angles, look_rotation, matrix};
+use rsf_physics::{Vec3, v3};
 
 use crate::crane::NegativeGain;
 use crate::math::{Quat, V3, inverse_lerp};
@@ -127,8 +127,6 @@ pub trait BoatCorrectionEnv {
     fn pose(&mut self, ent: u64) -> (V3, Quat);
     /// `planeFitPoints[i].localPosition` (`None`: not exactly three).
     fn plane_fit_points(&mut self, ent: u64) -> Option<[V3; 3]>;
-    /// `Matrix4x4.TRS(position, yaw, one).MultiplyPoint(local)`
-    fn trs_multiply_point(&mut self, position: V3, yaw: Quat, local: V3) -> V3;
     /// `WaterLevel.GetWaterLevel(pos, waves: true)`
     fn water_level(&mut self, pos: V3) -> f32;
     fn linear_velocity(&mut self, ent: u64) -> V3;
@@ -164,10 +162,9 @@ pub fn apply_correction_forces(
     let Some(points) = env.plane_fit_points(ent) else { return Ok(()) };
     let (position, rotation) = env.pose(ent);
     let euler_y = euler_angles(quat4(rotation)).y;
-    // TODO(exact): Matrix4x4.TRS + MultiplyPoint are not in rsf-unity; the env answers them.
-    let yaw = arr4(euler(v3(0.0, euler_y, 0.0)));
+    let m = matrix::trs(vec3(position), euler(v3(0.0, euler_y, 0.0)), Vec3::ONE);
     for (i, p) in points.iter().enumerate() {
-        let mut v = env.trs_multiply_point(position, yaw, *p);
+        let mut v = arr(matrix::multiply_point(&m, vec3(*p)));
         v[1] = env.water_level(v);
         world_anchors[i] = v;
     }
@@ -230,8 +227,7 @@ pub trait InflatableEnv {
     /// `buoyancy.Wake()` when there is a buoyancy.
     fn buoyancy_wake(&mut self, ent: u64);
     fn linear_velocity(&mut self, ent: u64) -> V3;
-    /// `rigidBody.linearVelocity = Vector3.ClampMagnitude(v, max)`
-    fn clamp_velocity(&mut self, ent: u64, max: f32);
+    fn set_linear_velocity(&mut self, ent: u64, v: V3);
     fn any_mounted(&mut self, ent: u64) -> bool;
     fn position(&mut self, ent: u64) -> V3;
     fn set_position(&mut self, ent: u64, pos: V3);
@@ -251,8 +247,8 @@ pub fn inflatable_vehicle_fixed_update(env: &mut dyn InflatableEnv, ent: u64, w:
     }
     w.prev_sleeping = flag;
     if magnitude(env.linear_velocity(ent)) > w.max_speed {
-        // TODO(exact): Vector3.ClampMagnitude is not in rsf-unity; the env clamps.
-        env.clamp_velocity(ent, w.max_speed);
+        let v = clamp_magnitude(env.linear_velocity(ent), w.max_speed);
+        env.set_linear_velocity(ent, v);
     }
     if !env.any_mounted(ent) || !w.has_head_space_check {
         return;

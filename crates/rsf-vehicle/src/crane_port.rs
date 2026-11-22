@@ -5,19 +5,10 @@
 use rsf_unity::arr::{distance, dot, normalized, scale, sub};
 use rsf_unity::mathf::{clamp, lerp_exact as lerp, max, min, move_towards};
 
-use crate::math::V3;
+use crate::math::{V3, distance_2d};
 
 const RESERVED8: i32 = 0x1_0000;
 const RESERVED10: i32 = 0x4_0000;
-
-/// `Vector3Ex.Distance2D`: `new Vector3(a.x - b.x, 0, a.z - b.z).Magnitude2D()` (MagnitudeXZ).
-fn distance_2d(a: V3, b: V3) -> f32 {
-    let x = (a[0] as f64 - b[0] as f64) as f32;
-    let z = (a[2] as f64 - b[2] as f64) as f32;
-    let sq = (x as f64 * x as f64 + z as f64 * z as f64) as f32;
-    // TODO(exact): Mathf.Sqrt is not in rsf-unity; (float)Math.Sqrt(f) here.
-    (sq as f64).sqrt() as f32
-}
 
 /// port: MagnetCrane.GetMaxForwardSpeed
 pub fn crane_max_forward_speed() -> f32 {

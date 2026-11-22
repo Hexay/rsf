@@ -84,7 +84,7 @@ impl LegsAnimator {
         }
         let t = leg.custom_raycast_blend_in;
         let mut hit = leg.leg_ground_hit;
-        hit.point = env.u_lerp_unclamped_v(hit.point, leg.previous_custom_raycasting_ik_pos, t);
+        hit.point = rsf_unity::unity::lerp_unclamped_v(hit.point, leg.previous_custom_raycasting_ik_pos, t);
         hit.normal = env.u_slerp_unclamped_v(hit.normal, leg.custom_raycast_hit.normal, t);
         leg.leg_ground_hit = hit;
     }
@@ -139,8 +139,8 @@ impl LegsAnimator {
                 let key = self.legs[i].ankle_h.last_keyframe_root_pos;
                 let t = self.cfg.f.spherecast_realign;
                 let mut local = self.to_root_local(h.point);
-                local.x = env.u_lerp_unclamped(local.x, key.x, t);
-                local.z = env.u_lerp_unclamped(local.z, key.z, t);
+                local.x = rsf_unity::mathf::lerp_unclamped(local.x, key.x, t);
+                local.z = rsf_unity::mathf::lerp_unclamped(local.z, key.z, t);
                 h.point = self.root_to_world(local);
             }
             hit
