@@ -25,7 +25,7 @@ fn stall(world: &World, player: Entity) -> Stall {
     world.get::<Stall>(player).copied().unwrap_or_default()
 }
 
-/// port: BasePlayer.timeSinceLastTick — 0 before the first tick.
+/// port: BasePlayer.get_timeSinceLastTick — 0 before the first tick.
 #[crate::probe::hit]
 pub fn time_since_last_tick(world: &World, player: Entity) -> f32 {
     match world.get::<Player>(player).and_then(|p| p.last_tick_time) {
@@ -34,7 +34,7 @@ pub fn time_since_last_tick(world: &World, player: Entity) -> f32 {
     }
 }
 
-/// port: BasePlayer.timeSinceLastStall — 60 before any stall.
+/// port: BasePlayer.get_timeSinceLastStall — 60 before any stall.
 #[crate::probe::hit]
 pub fn time_since_last_stall(world: &World, player: Entity) -> f32 {
     let s = stall(world, player);
@@ -44,7 +44,7 @@ pub fn time_since_last_stall(world: &World, player: Entity) -> f32 {
     time(world) - s.last_stall_time
 }
 
-/// port: BasePlayer.isStalled — no tick for over `rpcstallthreshold` (dead or asleep: never, and the
+/// port: BasePlayer.get_isStalled — no tick for over `rpcstallthreshold` (dead or asleep: never, and the
 /// stall time resets); stamps `lastStallTime`.
 #[crate::probe::hit]
 pub fn is_stalled(world: &mut World, player: Entity) -> bool {
@@ -63,7 +63,7 @@ pub fn is_stalled(world: &mut World, player: Entity) -> bool {
     false
 }
 
-/// port: BasePlayer.wasStalled — stalled now, or within `rpcstallfade` of the last stall.
+/// port: BasePlayer.get_wasStalled — stalled now, or within `rpcstallfade` of the last stall.
 #[crate::probe::hit]
 pub fn was_stalled(world: &mut World, player: Entity) -> bool {
     if stall(world, player).stall_protection_time <= 0.0 {

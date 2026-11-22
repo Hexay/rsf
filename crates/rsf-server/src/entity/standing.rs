@@ -24,7 +24,7 @@ pub fn is_on_ground(world: &World, player: Entity) -> bool {
     model_flags_of(world, player) & model_flags::ON_GROUND != 0
 }
 
-/// port: BasePlayer.IsFlying — `modelState.flying`.
+/// port: BasePlayer.get_IsFlying — `modelState.flying`.
 #[crate::probe::hit]
 pub fn is_flying(world: &World, player: Entity) -> bool {
     model_flags_of(world, player) & model_flags::FLYING != 0

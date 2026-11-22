@@ -61,7 +61,7 @@ fn mathf_clamp(v: f32, min: f32, max: f32) -> f32 {
 
 /// port: BaseCombatEntity.OnHealthChanged — empty on BaseCombatEntity.
 #[crate::probe::hit]
-pub fn on_health_changed(_world: &mut World, _e: Entity, _old: f32, _new: f32) {}
+pub fn on_health_changed(_world: &mut World, _e: Entity, _oldvalue: f32, _newvalue: f32) {}
 
 /// port: BaseCombatEntity.SetHealth — on a change, then `SendNetworkUpdate`.
 #[crate::probe::hit]
@@ -90,13 +90,13 @@ fn set_alive(world: &mut World, e: Entity) {
 
 /// port: BaseCombatEntity.InitializeHealth — both values raw (no clamp, no callback), alive.
 #[crate::probe::hit]
-pub fn initialize_health(world: &mut World, e: Entity, new_health: f32, new_max: f32) {
+pub fn initialize_health(world: &mut World, e: Entity, newhealth: f32, newmax: f32) {
     let mut ent = world.entity_mut(e);
     ent.insert_if_new(MaxHealthState::default());
     if let Some(mut s) = ent.get_mut::<MaxHealthState>() {
-        s.max = Some(new_max);
+        s.max = Some(newmax);
     }
-    write_raw(world, e, new_health);
+    write_raw(world, e, newhealth);
     set_alive(world, e);
 }
 

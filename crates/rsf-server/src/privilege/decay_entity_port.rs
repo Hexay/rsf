@@ -17,10 +17,18 @@ fn decay_kind(world: &World, e: Entity) -> Option<super::defs::DecayKind> {
     world.get_resource::<DecayDefs>()?.get(prefab)?.decay
 }
 
-/// port: DecayEntity.IsDemolishSupported — `canBeDemolished` (BuildingBlock's override: always).
+/// port: DecayEntity.get_IsDemolishSupported — `canBeDemolished` (BuildingBlock's override: always).
 #[crate::probe::hit]
 pub fn is_demolish_supported(world: &World, e: Entity) -> bool {
     world.get::<Block>(e).is_some() || world.get::<Placed>(e).is_some_and(|p| p.construction.can_be_demolished)
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "canBeDemolished",
+        read: |w, e| w.get::<Placed>(e).map(|p| crate::probe::V::Bool(p.construction.can_be_demolished)),
+        set: None,
+    }
 }
 
 /// port: DecayEntity.BypassInsideDecayMultiplier — false on the base class.

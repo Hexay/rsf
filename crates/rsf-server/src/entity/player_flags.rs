@@ -93,7 +93,7 @@ pub fn is_incapacitated(world: &World, player: Entity) -> bool {
     has_player_flag(world, player, pf::INCAPACITATED)
 }
 
-/// port: BasePlayer.IsReceivingSnapshot
+/// port: BasePlayer.get_IsReceivingSnapshot
 #[crate::probe::hit]
 pub fn is_receiving_snapshot(world: &World, player: Entity) -> bool {
     has_player_flag(world, player, pf::RECEIVING_SNAPSHOT)
@@ -105,19 +105,19 @@ pub fn is_admin(world: &World, player: Entity) -> bool {
     has_player_flag(world, player, pf::IS_ADMIN)
 }
 
-/// port: BasePlayer.IsDeveloper
+/// port: BasePlayer.get_IsDeveloper
 #[crate::probe::hit]
 pub fn is_developer(world: &World, player: Entity) -> bool {
     has_player_flag(world, player, pf::IS_DEVELOPER)
 }
 
-/// port: BasePlayer.IsInTutorial
+/// port: BasePlayer.get_IsInTutorial
 #[crate::probe::hit]
 pub fn is_in_tutorial(world: &World, player: Entity) -> bool {
     has_player_flag(world, player, pf::IS_IN_TUTORIAL)
 }
 
-/// port: BasePlayer.IsRestrained — alive and restrained.
+/// port: BasePlayer.get_IsRestrained — alive and restrained.
 #[crate::probe::hit]
 pub fn is_restrained(world: &World, player: Entity) -> bool {
     !crate::combat::state::is_dead(world, player) && has_player_flag(world, player, pf::IS_RESTRAINED)
@@ -129,7 +129,7 @@ pub fn is_bot(world: &World, player: Entity) -> bool {
     world.get::<Player>(player).is_some_and(|p| p.userid < 10_000_000)
 }
 
-/// port: BasePlayer.isMounted
+/// port: BasePlayer.get_isMounted
 #[crate::probe::hit]
 pub fn is_mounted(world: &World, player: Entity) -> bool {
     get_mounted(world, player).is_some()
