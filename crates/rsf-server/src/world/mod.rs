@@ -4,6 +4,9 @@
 
 pub mod checksum;
 pub mod height;
+pub mod map_helper_port;
+pub mod game_mode_port;
+pub mod destroy_outside_monument_port;
 pub mod layers;
 pub mod map;
 pub mod monuments;

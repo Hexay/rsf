@@ -30,6 +30,8 @@ pub mod puzzle_scenario;
 pub mod puzzle_tick;
 mod spawn;
 pub mod tick;
+pub mod individual_port;
+pub mod spawn_point_port;
 
 use std::collections::HashMap;
 

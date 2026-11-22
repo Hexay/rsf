@@ -13,6 +13,8 @@ pub mod attack;
 pub mod body_facing;
 pub mod bot_colliders;
 pub mod bounds;
+pub mod ext_port;
+pub mod misc_world_port;
 pub mod broadcast;
 pub mod cast_noclip;
 pub mod child_colliders;

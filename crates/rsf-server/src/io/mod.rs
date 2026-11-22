@@ -14,6 +14,7 @@ mod flush;
 pub mod fuse;
 mod gearbox;
 pub mod grid;
+pub mod powergrid_port;
 pub mod grid_decay;
 pub mod grid_queue;
 pub mod grid_spawn;

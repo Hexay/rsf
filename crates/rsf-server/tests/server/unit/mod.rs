@@ -17,6 +17,7 @@ mod conn_convars;
 mod console;
 mod console_args;
 mod console_text;
+mod world_core5_ports;
 mod deep_sea_portals;
 mod deep_sea_rad;
 mod deep_sea_scatter;
