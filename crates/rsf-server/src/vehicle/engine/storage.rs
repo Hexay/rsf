@@ -86,7 +86,7 @@ pub fn refresh_loadout_data(world: &mut World, e: Entity) {
     let mut s = Storage { id, capacity: c.capacity, items, boost_slots: slots, loadout };
     let module = crate::children::parent_of(world, e).filter(|&m| world.get::<ModuleEngine>(m).is_some());
     let mut engine = module.and_then(|m| super::car::module_state(world, m));
-    rsf_vehicle::engine_storage::refresh_loadout_data(&mut WorldEnv { world, e }, &mut s, engine.as_mut());
+    rsf_vehicle::engine_storage::refresh_loadout_data(&mut WorldEnv::new(world, e), &mut s, engine.as_mut());
     world.entity_mut(e).insert((Loadout(s.loadout), Seen(Some(signature(&c))), NetworkDirty));
     if let (Some(m), Some(state)) = (module, engine) {
         world.entity_mut(m).insert(ModuleEngine(state));

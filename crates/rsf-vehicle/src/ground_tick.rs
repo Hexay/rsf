@@ -9,7 +9,7 @@ use crate::terrain;
 
 const RESERVED5: i32 = 0x800;
 
-pub trait GroundTickEnv: GroundEnv {
+pub trait GroundTickEnv: GroundEnv + crate::entity::BodyEnv {
     /// `GetLocalVelocity()`
     fn local_velocity(&mut self, ent: u64) -> V3;
     /// `GroundVehicle.DoCollisionDamage(hitEntity, damage)` (rsf-server).

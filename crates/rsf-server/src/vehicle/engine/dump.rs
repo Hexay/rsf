@@ -65,7 +65,7 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
     let model = world.get::<Engine>(e).map(|en| en.0.clone());
     let fs = model.as_ref().map(|v| v.fuel).unwrap_or_default();
     let human = fs.human.map(|h| {
-        let env = &mut super::env::WorldEnv { world, e };
+        let env = &mut super::env::WorldEnv::new(world, e);
         (rsf_vehicle::human::get_fuel_amount(env, h), rsf_vehicle::human::get_fuel_fraction(env, h))
     });
     let amount = human.map_or(amount, |h| h.0);

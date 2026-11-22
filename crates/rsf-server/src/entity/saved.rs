@@ -258,7 +258,8 @@ pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
     e.loot_container = None;
     e.base_vehicle = None;
     if let Some(m) = e.modular_car.as_mut() {
-        let lock = rsf_vehicle::modular::CodeLock { code: m.lock_code.take().unwrap_or_default(), whitelist_players: std::mem::take(&mut m.whitelist_users) };
+        let mut lock = rsf_vehicle::modular::CodeLock::default();
+        rsf_vehicle::modular::code_lock_load(&mut lock, m.lock_code.as_deref(), &m.whitelist_users);
         let s = rsf_vehicle::car_save::code_lock_save(m.has_lock, &lock, false);
         (m.has_lock, m.lock_code, m.whitelist_users) = (s.has_lock, s.lock_code, s.whitelist_users);
     }

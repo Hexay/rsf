@@ -1,6 +1,6 @@
 //! `CompleteTrain`'s collision pass over its two end triggers and its engine/sleep queries.
 
-use crate::entity::EntityEnv;
+use crate::entity::BodyEnv;
 use crate::math::V3;
 use crate::train_set::TrainSet;
 
@@ -20,7 +20,7 @@ pub struct EndState {
     pub monitored: Vec<u64>,
 }
 
-pub trait TrainCollideEnv: EntityEnv {
+pub trait TrainCollideEnv: BodyEnv {
     /// `trainCar.CarType == Engine && trainCar.IsOn()`
     fn car_is_running_engine(&mut self, car: u64) -> bool;
     /// A static content `GameObject` that Unity still considers alive (`!= null`).

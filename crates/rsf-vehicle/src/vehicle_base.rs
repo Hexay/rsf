@@ -11,7 +11,7 @@ use crate::mountable::MountEnv;
 const RESERVED5: i32 = 0x800;
 const AI_DRIVER_UPDATE: &str = "BaseVehicle.AIDriverUpdateLoop";
 
-pub trait VehicleBaseEnv: MountEnv {
+pub trait VehicleBaseEnv: MountEnv + crate::entity::BodyEnv {
     /// `BaseEntity.OnChildAdded` / `OnChildRemoved` (the base calls).
     fn base_on_child_changed(&mut self, ent: u64, child: u64, added: bool);
     /// `child is BaseVehicle v && !v.IsVehicleRoot()`
@@ -120,7 +120,7 @@ pub fn rhib_light_toggle(env: &mut dyn Env, v: &mut Vehicle, player: u64) {
     }
 }
 
-pub trait ModularBaseEnv: ModularEnv {
+pub trait ModularBaseEnv: ModularEnv + crate::entity::BodyEnv {
     /// `rigidBody.mass = mass`
     fn set_body_mass(&mut self, ent: u64, mass: f32);
     /// `rigidBody.centerOfMass = com`
