@@ -74,7 +74,7 @@ pub fn eval(ls: &mut Ls, leaf: &mut Leaf) -> bool {
         Leaf::TargetNearHerd { threat_distance } => trans::target_near_herd(ls, *threat_distance),
         Leaf::LeadOutranksTarget => trans::lead_outranks_target(ls),
         Leaf::HasThreatTarget { target_protected_by_mount, sort } => trans::has_threat_target(ls, *target_protected_by_mount, *sort),
-        Leaf::IsLyingDown => with_mind(ls, |e, m| trans::is_lying_down(e, m)),
+        Leaf::IsLyingDown => with_mind(ls, trans::is_lying_down),
     }
 }
 
