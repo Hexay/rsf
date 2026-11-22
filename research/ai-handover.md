@@ -52,10 +52,22 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
 - Gotcha: a window whose rand.jsonl has no Gen2 sites can't host an FSM: its draws aren't vanilla's.
   livestock-herd, herd2-savepose and misc15-familiarity record only Loot/FindSpawnPoint sites, so the
   livestock host needs re-captured windows (below), never these.
-- In progress: RandTap gains the LivestockAnimalFSM / State_Circle / State_Attack / State_PlayAnimLoop /
-  Jellyfish Drift / RoamWater sites (nested types recorded `Outer+Inner.Method`, rsf-ai's site names);
-  `data/vector-probes/ai-livestock.toml` (InitShared state fields generated from the decompile, owner
-  fields, livestock agent params via `baseEntity.RestingAgent`); new entries `*-r2` beside the old.
+- Capture push: RandTap gains the LivestockAnimalFSM / State_Circle / State_Attack / State_PlayAnimLoop /
+  Jellyfish Drift / RoamWater sites (nested types recorded `Outer+Inner.Method`, rsf-ai's site names).
+  `data/vector-probes/ai-livestock.toml`: each hosted FSM's InitShared with every serialized state
+  field (generated from the decompile by a scratch fields.py: SerializeField/public fields, bases
+  followed, clips as `.name`/`.length`), the owner's own fields and the livestock agent params via
+  `baseEntity.RestingAgent`. `ai-prefab-states` writes those records to `data/ai/livestock-26139947.jsonl`
+  (Cow, Sheep, Jellyfish, SeaTurtle; never into prefabs-*.jsonl, whose classes get a BasicAnimalFsm).
+- Prefab `_Name`s differ from kinds.rs's class defaults (Roam, Flee, FoodSearch, Charge,
+  StompApproach, Kick, KickBehind, TurnToFace, Observe, Hurt …) and match HerdTap's pin state names:
+  the host must take names from the InitShared record (kinds.rs TODO(exact)).
+- New entries beside the old (retiring the old is a separate push cleared with main):
+  livestock-herd-r2 (r1, herd.txt, 76 herd_state), herd2-savepose-r2 (r2, herd.txt, 65; 1 differ:
+  beancan destroy effect), misc15-familiarity-r2 (r3, data/repro/familiarity.txt, 116 herd_familiar).
+  Source out/botfarm/aihosts/r1-r3 (vanilla clone 26139947-aihosts, `--rally -258,440`, run probes
+  re-armed to an empty toml so windows carry no InitShared records). Pass on master c0d5d0d00,
+  det-twice identical. Not live_animals yet: the host push turns that on.
 
 ### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 

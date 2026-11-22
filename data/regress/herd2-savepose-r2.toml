@@ -1,0 +1,30 @@
+note = "fix-ai-hosts r2 (herd.txt): re-capture of herd2-savepose with livestock FSM draw sites + window.navmesh"
+source = "out/botfarm/aihosts/r2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "6e9639fc15c19a4d7c83225c1b74e00c5db9728f52cfabfdbd1347c6fcdc2bcb"
+"tap.jsonl" = "37519ad31fb06c08baf59565344fe24798fd372fbf95d81b11e1e7a5fc58cd03"
+"vanilla.log" = "c989e18624ee3cd7acdc2b212bedb7ec18e1c826972812c66cd7feab7d8a5fcb"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "d5f9120d1fb8fe11a31a842f64b9e59c3f5e6c42a43f319f2106930ae8fc4f63"
+"window.end.sav" = "a57ae86d7608190d5bd0a83650f9f07205c7bb226ec6020d97be36461aaaedc2"
+"window.navmesh" = "c3a0be365146d8e599ab7e38fc12e94c0c686d73cdf3e914fc4c20e16617340b"
+"window.sav" = "4ca48d870a421dfffcdfc7912d4fc2dd035160fef33c8cc8af7f5cf4f61b004d"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 39
+absent = []
+causes = ["ConsoleCommand missing destroy grenade.beancan.deployed @ -: -"]
