@@ -103,6 +103,7 @@ pub fn module_can_be_added(env: &mut dyn ModularItemEnv, vehicle: u64, inv: &Mod
 
 /// port: Rust.Modular.ModularVehicleInventory.CreateModuleInventory(BaseModularVehicle,Boolean)
 pub fn create_module_inventory(env: &mut dyn ModularItemEnv, vehicle: u64, give_uid: bool) -> u64 {
+    rsf_vectors::cover::hit("Rust.Modular.ModularVehicleInventory.CreateModuleInventory");
     let spec = ContainerSpec {
         entity_owner: vehicle,
         allowed_contents: CONTENTS_GENERIC,
