@@ -75,7 +75,7 @@ pub struct GlobalView {
     pub destroyed: bool,
     pub has_parent: bool,
     pub group_restricted: bool,
-    /// `BaseNetworkable.globalBuildingBlock` (prefab field). TODO(exact): not in the truth dump.
+    /// `BaseNetworkable.globalBuildingBlock` (prefab field: `PrefabInfo::global_building_block`).
     pub global_building_block: bool,
     pub prefab_id: u32,
     pub net_id: Option<u64>,

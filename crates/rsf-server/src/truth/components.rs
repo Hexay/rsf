@@ -246,6 +246,9 @@ pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<Option<Value>, Error> 
         });
         info.impact_effect = text("impactEffect");
         info.global_broadcast = text("globalBroadcast").map(|b| crate::entity::visibility::global_network_group(&b));
+        info.global_network_behavior = rec.get("globalNetworkBehavior").and_then(Value::as_i64).map(|v| v as i32);
+        info.global_building_block = rec.get("globalBuildingBlock").and_then(Value::as_bool);
+        info.has_brain = rec.get("HasBrain").and_then(Value::as_bool);
         info.bounds = rec.get("bounds").and_then(|b| {
             Some(Bounds {
                 center: vec3(b.get("center")?)?,
