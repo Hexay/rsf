@@ -95,11 +95,15 @@ pub fn is_transferring(world: &World, e: Entity) -> bool {
 #[derive(Resource, Debug, Default)]
 pub struct NpcFireManager(pub FxHashMap<Entity, (f32, f32)>);
 
-/// port: NpcFireManager.Add — TODO(exact): the grid's cell layout (`GetFiresAround`).
+/// port: NpcFireManager.Add — TODO(exact): the grid's cell layout (`GetFiresAround`); no server
+/// host owns the manager yet (rsf-ai `hazards::FireManager`), so without one this records nothing
+/// (a resource made mid-run would shift entity ids: `entity::net_cached`'s gotcha).
 #[crate::probe::hit]
 pub fn npc_fire_add(world: &mut World, e: Entity) {
     let p = world.get::<Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position);
-    world.get_resource_or_insert_with(NpcFireManager::default).0.insert(e, (p.x, p.z));
+    if let Some(mut m) = world.get_resource_mut::<NpcFireManager>() {
+        m.0.insert(e, (p.x, p.z));
+    }
 }
 
 /// port: NpcFireManager.Remove
@@ -122,13 +126,12 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, next: i32) {
 }
 
 /// `flags = value` with no callbacks, where the entity keeps them (`base::flags::get`'s order).
+/// TODO(exact): an entity with none of those parts keeps no flags (no insert: an archetype move).
 fn write_raw(world: &mut World, e: Entity, value: i32) {
     if let Some(mut p) = world.get_mut::<Placed>(e) {
         p.flags = value;
     } else if let Some(mut f) = world.get_mut::<flags::BaseFlags>(e) {
         f.0 = value;
-    } else if world.get::<Restored>(e).is_none() {
-        world.entity_mut(e).insert(flags::BaseFlags(value));
     }
     if let Some(mut r) = world.get_mut::<Restored>(e)
         && let Some(b) = r.0.base_entity.as_mut()
