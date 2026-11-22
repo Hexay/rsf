@@ -71,6 +71,24 @@ pub fn transform_point(chain: &[Local], p: Vec3) -> Vec3 {
     })
 }
 
+/// `UnityEngine.Space`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Space {
+    World,
+    /// `Space.Self`
+    Local,
+}
+
+/// port: Transform.Rotate(Vector3,float,Space) — on the chain's last node; its new localRotation.
+/// `RotateAroundInternal` premultiplies the world rotation and stores it as `rotation = …`, one
+/// normalize at the end (UnityPlayer.so 0xd1afa0).
+pub fn rotate(chain: &[Local], axis: Vec3, degrees: f32, space: Space) -> Quat {
+    let axis = if space == Space::Local { transform_direction(chain, axis) } else { axis };
+    let rad = degrees * (std::f32::consts::PI / 180.0);
+    let world = mul(rsf_physics::math::unity::rotate_around_quat(axis, rad), world_rotation(chain));
+    if chain.len() == 1 { store(world) } else { local_for_world(chain, world) }
+}
+
 /// A root (or child) with a stored rotation, at `position`, scale one.
 pub fn local(position: Vec3, rotation: Quat) -> Local {
     Local { position, rotation: store(rotation), scale: Vec3::ONE }

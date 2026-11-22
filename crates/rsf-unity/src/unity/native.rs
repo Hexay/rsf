@@ -118,7 +118,7 @@ fn half_turn(f: Vec3) -> [Vec3; 3] {
 }
 
 /// `MatrixToQuaternion` (Shoemake), normalized.
-fn matrix_to_quaternion(m: &[Vec3; 3]) -> Quat {
+pub(super) fn matrix_to_quaternion(m: &[Vec3; 3]) -> Quat {
     let trace = (get(m, 0, 0) + get(m, 1, 1)) + get(m, 2, 2);
     if trace > 0.0 {
         let root = (trace + 1.0).sqrt();
@@ -197,7 +197,11 @@ fn dot(a: Quat, b: Quat) -> f32 {
 
 /// port: Quaternion.Lerp — `t` clamped; the nearer of `b`/−`b`, normalized.
 pub fn lerp(a: Quat, b: Quat, t: f32) -> Quat {
-    let t = clamp01(t);
+    lerp_unclamped(a, b, clamp01(t))
+}
+
+/// port: Quaternion.LerpUnclamped
+pub fn lerp_unclamped(a: Quat, b: Quat, t: f32) -> Quat {
     let b = if 0.0 > dot(a, b) { quat(-b.x, -b.y, -b.z, -b.w) } else { b };
     normalize(quat(
         (b.x - a.x) * t + a.x,
@@ -209,7 +213,11 @@ pub fn lerp(a: Quat, b: Quat, t: f32) -> Quat {
 
 /// port: Quaternion.Slerp — `t` clamped.
 pub fn slerp(a: Quat, b: Quat, t: f32) -> Quat {
-    let t = clamp01(t);
+    slerp_unclamped(a, b, clamp01(t))
+}
+
+/// port: Quaternion.SlerpUnclamped
+pub fn slerp_unclamped(a: Quat, b: Quat, t: f32) -> Quat {
     let mut d = dot(a, b);
     let b = if d < 0.0 {
         d = -d;
@@ -218,7 +226,7 @@ pub fn slerp(a: Quat, b: Quat, t: f32) -> Quat {
         b
     };
     if d >= 0.95 || d.is_nan() {
-        return lerp(a, b, t);
+        return lerp_unclamped(a, b, t);
     }
     let angle = d.acos();
     let div = 1.0 / angle.sin();

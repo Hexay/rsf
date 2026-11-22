@@ -140,12 +140,7 @@ pub fn pick(p: &Presets, mut seed: u32, chances: &[f32; 6], grace: bool) -> Opti
     Some(of_kind[(xorshift(&mut seed) % of_kind.len() as u32) as usize])
 }
 
-/// port: Mathf.SmoothStep
-pub fn smooth_step(from: f32, to: f32, t: f32) -> f32 {
-    let t = f64::from(t.clamp(0.0, 1.0));
-    let t = f64::from((-2.0 * t * t * t + 3.0 * t * t) as f32);
-    (f64::from(to) * t + f64::from(from) * (1.0 - t)) as f32
-}
+pub use rsf_unity::mathf::smooth_step;
 
 use rsf_unity::mathf::inverse_lerp_exact as inverse_lerp;
 

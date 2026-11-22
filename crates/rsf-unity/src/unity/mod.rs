@@ -3,15 +3,18 @@
 //! dump's `MathOracle`). Managed operators follow Mono's float rule (see `mathf`); internal
 //! calls are in `native`, Transform composition in `transform`.
 
+pub mod matrix;
 pub mod native;
 pub mod native_vec;
 pub mod transform;
+pub mod vec;
 
 use rsf_physics::{Quat, Vec3, quat, v3};
 
 use super::mathf;
 
-pub use native::{angle_axis, from_euler_rad, inverse, lerp, look_rotation, slerp, to_euler_rad};
+pub use native::{angle_axis, from_euler_rad, inverse, lerp, lerp_unclamped, look_rotation, slerp, slerp_unclamped, to_euler_rad};
+pub use vec::{clamp_magnitude, distance_2d, lerp_unclamped_v, lerp_v, magnitude_xz, project_on_plane, reflect_2};
 
 pub const FORWARD: Vec3 = v3(0.0, 0.0, 1.0);
 
@@ -54,6 +57,15 @@ pub fn angle(a: Quat, b: Quat) -> f32 {
     }
     let acos = wide(d).acos() as f32;
     (wide(acos) * 2.0 * wide(57.29578)) as f32
+}
+
+/// port: Quaternion.RotateTowards — `to` at angle 0, else `SlerpUnclamped` by `min(1, max / angle)`.
+pub fn rotate_towards(from: Quat, to: Quat, max_degrees: f32) -> Quat {
+    let a = angle(from, to);
+    if a == 0.0 {
+        return to;
+    }
+    slerp_unclamped(from, to, mathf::min(1.0, max_degrees / a))
 }
 
 /// port: Quaternion.normalized
