@@ -1,0 +1,31 @@
+# BasePlayer writers and the dead-player branches (vector probes data/vector-probes/server/core-player3.toml,
+# `when` prefab player.prefab): pl healed, weapon-drawn time marked, clothing changed (move speed),
+# looting ended, fired projectiles cleared, gestures notified; then set Dead by field (IsRestrained's
+# IsAlive, isStalled's IsDead reset, GetInjureState Dead) without Die's corpse.
+# Capture: SYSTEM=core-player3 FRAMES=auto PROBES=data/vector-probes/server/core-player3.toml PORT=29580
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-core-vec TAP_BIN=out/tap-bin/core-vec
+#   VEC_OUT=data/vectors/server/core-player3 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 env.time 12
+1 ai.think false
+32 rsf.spawn pl assets/prefabs/player/player.prefab -44 -36
+40 rsf.call pl SetHealth 40
+42 rsf.call pl Heal 10
+44 rsf.call pl MarkWeaponDrawnDuration 2.5
+46 rsf.give pl burlap.shirt 1
+48 rsf.call pl SV_ClothingChanged
+50 rsf.call pl UpdateMoveSpeedFromClothing
+52 rsf.call pl EndLooting
+54 rsf.call pl ClearFiredProjectiles
+56 rsf.call pl OnPhysicsNeighbourChanged
+58 rsf.call pl NotifyGesturesNewItemEquipped
+60 rsf.call pl SetPlayerFlag IsRestrained true
+64 rsf.set pl lifestate Dead
+68 rsf.call pl get_IsRestrained
+68 rsf.call pl get_isStalled
+68 rsf.call pl IsRagdolling
+68 rsf.call pl GetInjureState
+68 rsf.call pl get_IsAdmin
+68 rsf.call pl HasPlayerFlag IsRestrained
+68 rsf.call pl HasPlayerFlag IsAdmin
+72 rsf.set pl lifestate Alive
+120 rsf.end

@@ -1,0 +1,16 @@
+# ResourceEntity health accessors (vector probes data/vector-probes/server/core-ore.toml, `when` prefab
+# "resource/ores"): a stone ore o1 read fresh, then hit (its health drops; OnHealthChanged on the hit).
+# Capture: SYSTEM=core-ore FRAMES=auto PROBES=data/vector-probes/server/core-ore.toml PORT=29580
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-core-vec TAP_BIN=out/tap-bin/core-vec
+#   VEC_OUT=data/vectors/server/core-ore tools/locked.sh vanilla sh tools/vectors-run.sh
+1 env.time 12
+1 ai.think false
+32 rsf.spawn pl assets/prefabs/player/player.prefab -44 -32
+32 rsf.spawn o1 assets/bundled/prefabs/autospawn/resource/ores/stone-ore.prefab -44 -36
+40 rsf.call o1 Health
+40 rsf.call o1 MaxHealth
+40 rsf.call o1 OnHealthChanged
+48 rsf.hit o1 pl 40 Bullet
+56 rsf.call o1 Health
+56 rsf.call o1 MaxHealth
+100 rsf.end

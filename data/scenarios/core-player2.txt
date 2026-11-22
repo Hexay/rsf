@@ -1,0 +1,57 @@
+# More BasePlayer accessors (vector probes data/vector-probes/server/core-player2.toml, `when` prefab
+# player.prefab): pl plain, then incapacitated / crawling by flag (GetInjureState, MaxHealth), pl2 mounted on a chair (CanMount,
+# TriggerPoint), the reputation flag set; pl2 holds a rifle (GetActiveShield's held check).
+# Capture: SYSTEM=core-player2 FRAMES=auto PROBES=data/vector-probes/server/core-player2.toml PORT=29580
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-core-vec TAP_BIN=out/tap-bin/core-vec
+#   VEC_OUT=data/vectors/server/core-player2 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 env.time 12
+1 ai.think false
+32 rsf.spawn pl assets/prefabs/player/player.prefab -44 -36
+32 rsf.spawn pl2 assets/prefabs/player/player.prefab -40 -36
+32 rsf.spawn ch assets/prefabs/deployable/chair/chair.deployed.prefab -47 -36
+40 rsf.call pl AirFactor
+40 rsf.call pl MaxHealth
+40 rsf.call pl GetMaxSpeed
+40 rsf.call pl InNoRespawnZone
+40 rsf.call pl get_InGesture
+40 rsf.call pl GetInjureState
+40 rsf.call pl CanMountMountablesNow
+40 rsf.call pl TriggerPoint
+40 rsf.call pl get_requestingReputationUpdate
+40 rsf.call pl HasModelStateChanged
+40 rsf.call pl GetActiveMissionIndex
+40 rsf.call pl EvaluateSwimming 0.2 false
+40 rsf.call pl EvaluateSwimming 0.7 false
+40 rsf.call pl EvaluateSwimming 0.5 true
+40 rsf.call pl IsBuildingBlockedByVehicle true
+40 rsf.call pl IsBuildingBlockedByEntity true
+40 rsf.call pl get_currentCraftLevel
+40 rsf.call pl get_currentComfort
+40 rsf.call pl GetThreatLevel
+40 rsf.call pl GetActiveShield
+40 rsf.call pl GetSpectators
+40 rsf.call pl get_Connection
+48 rsf.call pl set_requestingReputationUpdate true
+50 rsf.call pl get_requestingReputationUpdate
+56 rsf.call pl SetPlayerFlag Wounded true
+56 rsf.call pl SetPlayerFlag Incapacitated true
+60 rsf.call pl GetInjureState
+60 rsf.call pl MaxHealth
+60 rsf.call pl GetMaxSpeed
+60 rsf.call pl CanMountMountablesNow
+60 rsf.call pl GetThreatLevel
+62 rsf.call pl SetPlayerFlag Incapacitated false
+63 rsf.call pl GetInjureState
+63 rsf.call pl GetMaxSpeed
+64 rsf.call pl SetPlayerFlag Wounded false
+68 rsf.call ch AttemptMount pl2 False
+72 rsf.call pl2 TriggerPoint
+72 rsf.call pl2 CanMountMountablesNow
+72 rsf.call pl2 GetMaxSpeed
+80 rsf.call ch DismountPlayer pl2 False
+88 rsf.give pl2 rifle.ak 1
+90 rsf.call pl2 UpdateActiveItem pl2/belt/0
+96 rsf.call pl2 GetActiveShield
+96 rsf.call pl2 GetThreatLevel
+96 rsf.call pl2 GetMaxSpeed
+140 rsf.end

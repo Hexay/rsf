@@ -20,16 +20,11 @@ pub fn get_parent_entity(world: &World, e: Entity) -> Option<Entity> {
 /// port: BaseEntity.HasChild — `c` itself or any of its ancestors is `this`.
 #[crate::probe::hit]
 pub fn has_child(world: &World, this: Entity, c: Entity) -> bool {
-    let mut at = c;
-    // gotcha: bounded, so a parent cycle can't hang (vanilla would overflow the stack)
-    for _ in 0..64 {
-        if at == this {
-            return true;
-        }
-        let Some(p) = get_parent_entity(world, at) else { return false };
-        at = p;
+    if c == this {
+        return true;
     }
-    false
+    // vanilla recurses (a parent cycle overflows its stack too): its probe records the nested HasChild
+    super::networkable_port::get_parent_entity(world, c).is_some_and(|p| has_child(world, this, p))
 }
 
 /// port: BaseEntity.ToPlayer — BasePlayer's override returns itself.

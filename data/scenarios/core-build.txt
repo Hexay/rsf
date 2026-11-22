@@ -1,0 +1,23 @@
+# BuildingBlock accessors (vector probes data/vector-probes/server/core-build.toml, `when` prefab
+# "building core"): a stone foundation fd and a wall w1 on it, read as placed, then fd colour and
+# model state set (BuildingBlock overrides: IsDemolishSupported, HasAnySlot via its decay base).
+# Capture: SYSTEM=core-build FRAMES=auto PROBES=data/vector-probes/server/core-build.toml PORT=29580
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-core-vec TAP_BIN=out/tap-bin/core-vec
+#   VEC_OUT=data/vectors/server/core-build tools/locked.sh vanilla sh tools/vectors-run.sh
+1 env.time 12
+1 ai.think false
+32 rsf.spawn fd "assets/prefabs/building core/foundation/foundation.prefab" -42 -60
+40 rsf.call fd get_modelState
+40 rsf.call fd get_customColour
+40 rsf.call fd HasAnySlot
+40 rsf.call fd get_healthFraction
+40 rsf.call fd get_IsDemolishSupported
+40 rsf.call fd GetBuilding
+40 rsf.call fd get_OwnerID
+44 rsf.call fd SetCustomColour 7
+44 rsf.call fd set_modelState 2
+48 rsf.call fd get_modelState
+48 rsf.call fd get_customColour
+48 rsf.call fd SetHealth 100
+52 rsf.call fd get_healthFraction
+100 rsf.end

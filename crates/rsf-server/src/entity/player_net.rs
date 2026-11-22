@@ -15,6 +15,12 @@ pub enum InjureState {
     Dead,
 }
 
+impl crate::probe::ProbeArg for InjureState {
+    fn probe_v(&self) -> crate::probe::V {
+        crate::probe::V::Int(*self as i64)
+    }
+}
+
 /// port: BasePlayer.GetInjureState
 #[crate::probe::hit]
 pub fn get_injure_state(world: &World, player: Entity) -> InjureState {
