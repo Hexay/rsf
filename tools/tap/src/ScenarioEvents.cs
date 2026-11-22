@@ -11,7 +11,7 @@ namespace Rsf.Tap
     /// bits). Extra: a CargoPlane's `secondsToTake secondsTaken dropped dropPosition`, a SupplyDrop's
     /// `isLootable` and its items (`shortname:amount` by slot), a bot BasePlayer's health and lifestate,
     /// a CargoShip's state and its riders (ScenarioCargo), an F15's `movePosition altitude
-    /// blockTurningFor turnSeconds isRetiring`.
+    /// blockTurningFor turnSeconds isRetiring`, a GunTrap's or FlameTurret's (ScenarioTurrets).
     /// </summary>
     internal static class ScenarioEvents
     {
@@ -20,7 +20,7 @@ namespace Rsf.Tap
             "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall",
             "BasePlayer", "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip", "CH47HelicopterAIController",
             "HackableLockedCrate", "BradleyAPC", "ServerGib", "F15", "DieselEngine", "ExcavatorArm", "ExcavatorOutputPile",
-            "HarborCraneContainerPickup", "CargoShipContainer",
+            "HarborCraneContainerPickup", "CargoShipContainer", "GunTrap", "FlameTurret",
         };
 
         private static string Loot(StorageContainer c) =>
@@ -109,6 +109,12 @@ namespace Rsf.Tap
                         break;
                     case CargoShipContainer box:
                         extra = ScenarioCargo.Container(box);
+                        break;
+                    case GunTrap gt:
+                        extra = ScenarioTurrets.GunTrap(gt);
+                        break;
+                    case FlameTurret ft:
+                        extra = ScenarioTurrets.Flame(ft);
                         break;
                     case ExcavatorArm arm:
                         extra = Arm(arm);

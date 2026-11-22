@@ -27,6 +27,10 @@ pub struct Queues {
     tick: VecDeque<Entity>,
     own: HashMap<Entity, [f64; 3]>,
     weapon_due: HashMap<Entity, f64>,
+    /// `GunTrap.updateGunTrapWorkQueue` (a ListHashSet: insertion order, swap-remove), net ids.
+    pub(crate) gun_traps: Vec<u64>,
+    /// `FlameTurret.updateFlameTurretQueueServer`, as `gun_traps`.
+    pub(crate) flame_turrets: Vec<u64>,
 }
 
 impl Queues {

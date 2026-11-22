@@ -3,6 +3,7 @@
 
 use rsf_ai::animal::env::AnimalEnv;
 use rsf_ai::fsm::guards;
+use rsf_ai::math;
 use rsf_ai::livestock_fsm::graph::Leaf;
 use rsf_ai::livestock_fsm::{LivestockFsmEnv, Mind, routine, trans};
 
@@ -16,12 +17,25 @@ fn with_mind<R>(ls: &mut Ls, f: impl FnOnce(&mut Ls, &mut Mind) -> R) -> R {
     r
 }
 
-/// A guard on the senses' target ours has no senses for: false with none, else unported.
-fn target_leaf(ls: &mut Ls, what: &'static str) -> bool {
-    if AnimalEnv::find_target(ls).is_some() {
-        ls.unported(what);
+/// `Trans_TargetInRange.EvaluateInternal` with the livestock fields (zero `Offset`); host.rs
+/// `target_in_range` is BasicAnimalFsm's. A player's `inferedVelocity` prediction is unported.
+fn target_in_range(ls: &mut Ls, range: f32, time_to_predict: f32, max_height: f32) -> bool {
+    let Some(t) = ls.h.find_target() else { return false };
+    if time_to_predict > 0.0 && t.player && !t.npc {
+        ls.unported("Trans_TargetInRange TimeToPredict (BasePlayer.inferedVelocity)");
     }
-    false
+    let pos = AnimalEnv::position(ls);
+    if max_height > 0.0 && (t.position[1] - pos[1]).abs() > max_height {
+        return false;
+    }
+    math::distance(t.position, pos) <= range
+}
+
+/// `Trans_TargetEntersRange.OnStateEnter`.
+pub fn enter(ls: &mut Ls, leaf: &mut Leaf) {
+    if let Leaf::TargetEntersRange { range, was_in_range } = leaf {
+        *was_in_range = target_in_range(ls, *range, 0.0, 0.0);
+    }
 }
 
 pub fn eval(ls: &mut Ls, leaf: &mut Leaf) -> bool {
@@ -29,14 +43,19 @@ pub fn eval(ls: &mut Ls, leaf: &mut Leaf) -> bool {
     let Some((rest, frisky, food_anim, kick_anim, canter_anim)) = b else { return false };
     match leaf {
         // pin: records.rs (vanilla's navmesh build ends on a worker thread)
-        Leaf::IsNavmeshReady => ls.h.now >= ls.nav_ready_at,
+        Leaf::IsNavmeshReady => ls.nav_ready(),
         Leaf::HasTarget => AnimalEnv::find_target(ls).is_some(),
         Leaf::TargetIsInSafeZone => guards::target_is_in_safe_zone(&mut ls.h),
         Leaf::IsInSafeZone => ls.own_in_safe_zone(),
         Leaf::IsInWater { min_depth } => guards::is_in_water(&ls.h, *min_depth),
         Leaf::IsTargetInWater => guards::is_target_in_water(&mut ls.h),
-        Leaf::TargetInRange { .. } => target_leaf(ls, "Trans_TargetInRange"),
-        Leaf::TargetEntersRange { .. } => target_leaf(ls, "Trans_TargetEntersRange"),
+        Leaf::TargetInRange { range, time_to_predict, max_height_difference } => target_in_range(ls, *range, *time_to_predict, *max_height_difference),
+        Leaf::TargetEntersRange { range, was_in_range } => {
+            let now = target_in_range(ls, *range, 0.0, 0.0);
+            let r = now && !*was_in_range;
+            *was_in_range = now;
+            r
+        }
         Leaf::TargetInFront { angle } => guards::target_in_front(&mut ls.h, *angle),
         Leaf::CanReachTarget => guards::can_reach_target(&mut ls.h),
         Leaf::HasStraightPathToTarget { project_target } => guards::has_straight_path_to_target(&mut ls.h, *project_target),

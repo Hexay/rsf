@@ -18,7 +18,7 @@ use crate::physics::Physics;
 /// `extendedLineOfSight`'s `GamePhysics.LineOfSight` mask.
 const EXTENDED_LOS_MASK: i32 = 1_218_519_041;
 
-/// `RadiusDamage`'s parameters (`useLineOfSight` always on, `ignoreAI` off).
+/// `RadiusDamage`'s parameters (`ignoreAI` off).
 #[derive(Debug, Clone, Default)]
 pub struct RadiusDamage {
     pub attacker: Option<Entity>,
@@ -33,6 +33,8 @@ pub struct RadiusDamage {
     pub extended_los: bool,
     pub ignore_attacking_player: bool,
     pub remove_wallpaper: bool,
+    /// `useLineOfSight: false`
+    pub no_line_of_sight: bool,
     /// `ignoreEntity`, and the source itself when it owns a collider on the mask.
     pub ignore: [Option<Entity>; 2],
 }
@@ -56,7 +58,7 @@ pub fn radius_damage(world: &mut World, p: &RadiusDamage) {
         if p.extended_los && !extended_line_of_sight(world, t, pos) {
             continue;
         }
-        if !is_visible_from(world, t, pos, f32::INFINITY) {
+        if !p.no_line_of_sight && !is_visible_from(world, t, pos, f32::INFINITY) {
             continue;
         }
         let player = world.get::<Player>(t).is_some();

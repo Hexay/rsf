@@ -54,6 +54,20 @@ impl Grids {
         Grids(v)
     }
 
+    /// `of` over a read-only world, every animal included.
+    pub fn of_read(world: &World) -> Grids {
+        let mut v: Vec<_> = world
+            .iter_entities()
+            .filter_map(|r| {
+                let (n, t) = (r.get::<Networkable>()?, r.get::<Transform>()?);
+                let brain = if r.contains::<Player>() { false } else { r.contains::<Npc>() || crate::animal::is(world, r.id()).then_some(true)? };
+                Some((brain, cell(t.position.x), cell(t.position.z), n.id.0))
+            })
+            .collect();
+        v.sort_unstable();
+        Grids(v)
+    }
+
     /// `GetPlayersAndBrainsInSphere(p, r, DistanceCheckType.None)`: every player, then every
     /// brain, in the grid cells the square around `p` touches, cell by cell (x outer, z inner).
     /// Within a cell vanilla's order is its HashSet's; ours goes by net id.
@@ -79,8 +93,22 @@ pub fn perceive(world: &mut World, e: Entity, ai: &Ai, grids: &Grids, parts: &mu
     let near = grids.near(me.position, parts.sight.params.long_rect[2]);
     let asked = near.iter().copied().filter(|&id| id != me.id).chain(parts.senses.target);
     super::npc_target::ask(world, ai, e, &parts.senses, asked.collect::<Vec<_>>(), now);
+    sense(world, e, ai, parts, &me, &near);
+}
+
+/// `perceive`'s sense tick without the bite or the OnNpcTarget asks (the answers given stand).
+pub fn sense_read(world: &World, e: Entity, ai: &Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64) {
+    if now < parts.sight.next_refresh {
+        return;
+    }
+    let Some(me) = me(world, e, pose, now) else { return };
+    let near = grids.near(me.position, parts.sight.params.long_rect[2]);
+    sense(world, e, ai, parts, &me, &near);
+}
+
+fn sense(world: &World, e: Entity, ai: &Ai, parts: &mut Parts, me: &Me, near: &[u64]) {
     let mut sw = ServerSight { me: Some(e), ..ServerSight::new(world, ai) };
-    parts.sight.tick(&mut parts.senses, &mut sw, &me, &near);
+    parts.sight.tick(&mut parts.senses, &mut sw, me, near);
 }
 
 /// The senses' target's facts, when it can still be targeted (else the tick's `FindTarget`
@@ -88,6 +116,11 @@ pub fn perceive(world: &mut World, e: Entity, ai: &Ai, grids: &Grids, parts: &mu
 pub fn target_facts(world: &mut World, e: Entity, ai: &Ai, senses: &Senses) -> Option<Facts> {
     let now = crate::clocks::vanilla::time(world);
     super::npc_target::ask(world, ai, e, senses, senses.target, now);
+    target_facts_read(world, e, ai, senses, now)
+}
+
+/// `target_facts` without the OnNpcTarget ask.
+pub fn target_facts_read(world: &World, e: Entity, ai: &Ai, senses: &Senses, now: f64) -> Option<Facts> {
     let f = ServerSight { me: Some(e), ..ServerSight::new(world, ai) }.facts(senses.target?)?;
     senses.can_target(Some(&f), now).then_some(f)
 }
