@@ -7,6 +7,7 @@ use rsf_proto::generated::protobuf::ItemInstanceData;
 use super::flags::{self, LOCKED};
 use super::lock::{Kind, LockState, fields, user};
 use crate::entity::NetworkDirty;
+use crate::entity::flags_port::is_locked;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::{Player, life};
 use crate::truth::ItemDefinitions;
@@ -81,7 +82,7 @@ pub fn on_deployed(world: &mut World, l: Entity, player: Entity) {
 #[crate::probe::hit]
 fn lock(world: &mut World, l: Entity, player: Entity) {
     if crate::loot::pickup::can_interact(world, player)
-        && !flags::has(world, l, LOCKED)
+        && !is_locked(world, l)
         && !crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::CanLock, player, l)
         && has_lock_permission(world, l, player)
     {
@@ -94,7 +95,7 @@ pub fn on_rpc(world: &mut World, player: Entity, l: Entity, id: u32) {
         RPC_LOCK => lock(world, l, player),
         RPC_UNLOCK => {
             if crate::loot::pickup::can_interact(world, player)
-                && flags::has(world, l, LOCKED)
+                && is_locked(world, l)
                 && !crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::CanUnlock, player, l)
                 && has_lock_permission(world, l, player)
             {
@@ -110,7 +111,7 @@ pub fn on_rpc(world: &mut World, player: Entity, l: Entity, id: u32) {
 #[crate::probe::hit]
 fn create_key(world: &mut World, player: Entity, l: Entity) {
     if !crate::loot::pickup::can_interact(world, player)
-        || (flags::has(world, l, LOCKED) && !has_lock_permission(world, l, player))
+        || (is_locked(world, l) && !has_lock_permission(world, l, player))
     {
         return;
     }

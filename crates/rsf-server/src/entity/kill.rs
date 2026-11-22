@@ -33,6 +33,9 @@ pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
 }
 
 fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
+    if super::networkable_port::is_destroyed(world, e) {
+        return;
+    }
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;
     };

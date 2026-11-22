@@ -101,7 +101,10 @@ impl HeightMap {
     pub fn height(&self, x: f32, z: f32) -> f32 {
         let h01 = match deep_sea::normalize(x, z) {
             Some((u, v)) => self.height01_in(&self.deep_sea, u, v),
-            None => self.height01(self.normalize(x).clamp(0.0, 1.0), self.normalize(z).clamp(0.0, 1.0)),
+            None => {
+                let t = super::terrain_meta_port::TerrainMeta::new(self.size);
+                self.height01(self.normalize(x).clamp(0.0, 1.0), super::terrain_meta_port::normalize_z(&t, z).clamp(0.0, 1.0))
+            }
         };
         (f64::from(TERRAIN_Y) + f64::from(h01) * f64::from(TERRAIN_HEIGHT)) as f32
     }
