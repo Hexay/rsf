@@ -1,2 +1,4 @@
 # H6: the gib kills the engine inside its Hurt; ours records the traced callee's `this` after the despawn (no net id), vanilla the destroyed object's id
 VehicleModuleEngine.Hurt server-hurt#50 # H6
+VehicleModuleStorage.Hurt server-hurt#51 # H6 (nested in #50's killing blow)
+BaseVehicleModule.Hurt server-hurt#52 # H6 (nested in #50's killing blow)
