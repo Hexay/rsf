@@ -45,7 +45,7 @@ pub struct Handles {
 /// `set_state(handles.wait)` and `set_active(true)`.
 pub fn build<H: Host<State = Kind, Leaf = Leaf>>(patrol_enabled: bool) -> (Fsm<H>, Handles) {
     let mut b = B::<H> { f: Fsm::default() };
-    let s: Vec<StateId> = STATES.iter().map(|&(k, n)| b.f.state(n, k)).collect();
+    let s: Vec<StateId> = STATES.iter().map(|&(k, n, _)| b.f.state(n, k)).collect();
     let [idle, roam, frisky, follow, turn_to_leader, curious, patrol, graze, drink, flee, sleep, rest, food_search, seek_mate, await_mate, frolic, mate, pregnant, newborn, stay_near_mother, hurt, turn_and_run, get_up, raise_head, warn_approach, warn, charge_run, headbutt, kick, kick_behind, turn_to_face, turn_cantering, observe, return_to_herd, dead, mount_vehicle, mounted, dismount_vehicle, debug_move]: [StateId; 39] =
         s.try_into().unwrap_or_else(|_| unreachable!());
 
@@ -284,4 +284,19 @@ pub fn build<H: Host<State = Kind, Leaf = Leaf>>(patrol_enabled: bool) -> (Fsm<H
         debug,
     };
     (b.f, h)
+}
+
+/// The serialized `_Name` of each state field (`name_of(field)`), over the class defaults
+/// [`build`] gave them; the containers keep theirs (InitShared names them in code).
+pub fn name_states<H: Host<State = Kind, Leaf = Leaf>>(fsm: &mut Fsm<H>, name_of: impl Fn(&str) -> Option<String>) {
+    for (i, &(_, _, field)) in STATES.iter().enumerate() {
+        if let Some(n) = name_of(field) {
+            fsm.states[i].name = n;
+        }
+    }
+}
+
+/// Each state field's kind and field name, in [`build`]'s state order.
+pub fn state_fields() -> impl Iterator<Item = (Kind, &'static str)> {
+    STATES.iter().map(|&(k, _, f)| (k, f))
 }

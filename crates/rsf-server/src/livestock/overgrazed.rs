@@ -90,6 +90,17 @@ pub fn is_overgrazed(world: &mut World, position: Vec3) -> bool {
     })
 }
 
+/// [`is_overgrazed`] without the cached query (a `&World` reader: the livestock shadow).
+pub fn is_overgrazed_read(world: &World, position: Vec3) -> bool {
+    let Some(prefab) = world.resource::<Prefabs>().id_of(PREFAB) else { return false };
+    let Some(ix) = world.get_resource::<NetIndex>() else { return false };
+    ix.0.values().any(|&e| {
+        world.get::<LimitNetworking>(e).is_some()
+            && world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == prefab)
+            && world.get::<Transform>(e).is_some_and(|t| distance(t.position, position) < RADIUS)
+    })
+}
+
 fn distance(a: Vec3, b: Vec3) -> f32 {
     let (x, y, z) = (a.x - b.x, a.y - b.y, a.z - b.z);
     (x * x + y * y + z * z).sqrt()

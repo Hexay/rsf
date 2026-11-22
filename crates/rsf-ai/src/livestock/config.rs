@@ -115,11 +115,19 @@ pub struct Convars {
     pub defend_reaction_time: f32,
     pub familiarity_hurt_penalty: f32,
     pub familiarity_distress_penalty: f32,
+    pub breeding_enabled: bool,
+    pub breed_search_radius: f32,
+    pub grudge_range: f32,
+    pub trust_to_tolerate: f32,
 }
 
 impl Default for Convars {
     fn default() -> Self {
         Self {
+            breeding_enabled: true,
+            breed_search_radius: 30.0,
+            grudge_range: 8.0,
+            trust_to_tolerate: 30.0,
             age_scale: 1.0,
             max_per_species: 300,
             breed_only_at_home: false,
@@ -218,6 +226,7 @@ pub struct Params {
     pub starting_fullness: f32,
     pub starting_hydration: f32,
     pub stand_up_duration: f32,
+    pub wake_up_duration: f32,
     pub consume_search_radius: f32,
 }
 
@@ -264,6 +273,7 @@ impl Default for Params {
             starting_fullness: 0.8,
             starting_hydration: 1.0,
             stand_up_duration: 3.0,
+            wake_up_duration: 6.5,
             consume_search_radius: 25.0,
         }
     }

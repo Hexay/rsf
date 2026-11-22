@@ -99,6 +99,17 @@ pub fn clamp(v: f32, min: f32, max: f32) -> f32 {
     }
 }
 
+/// `Mathf.Clamp(int, int, int)`: min wins when min > max (Rust's `Ord::clamp` panics).
+pub fn clamp_int(v: i32, min: i32, max: i32) -> i32 {
+    if v < min {
+        min
+    } else if v > max {
+        max
+    } else {
+        v
+    }
+}
+
 /// port: Mathf.Lerp (bit-exact; `lerp` above narrows each step)
 pub fn lerp_exact(a: f32, b: f32, t: f32) -> f32 {
     (a as f64 + (b as f64 - a as f64) * clamp01(t) as f64) as f32
