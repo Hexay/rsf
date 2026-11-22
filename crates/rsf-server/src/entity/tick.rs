@@ -78,7 +78,9 @@ fn on_receive_tick(
     if crate::plugins::player_hooks::player_tick(world, e, tick, false) {
         return;
     }
-    if world.get::<Player>(e).is_none() || player_flags::is_receiving_snapshot(world, e)
+    if world.get::<Player>(e).is_none()
+        || player_flags::is_receiving_snapshot(world, e)
+        || super::flags_port::is_transfer_protected(world, e)
         || crate::plugins::player_hooks::player_input(world, e, buttons, aim)
     {
         return;

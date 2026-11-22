@@ -7,6 +7,7 @@ use super::player::{Player, life};
 use super::{PositionDirty, Transform};
 use crate::math::Vec3;
 use crate::world::WorldInfo;
+use crate::world::terrain_maps_port::is_tutorial_network_group;
 use crate::world::terrain_meta_port::{self, TerrainMeta};
 
 /// port: ValidBounds.IsInsideInnerBounds — NaN/∞, below `TerrainMeta.Position.y` (procedural
@@ -34,6 +35,9 @@ pub fn test(world: &World, e: Entity) -> bool {
     let (Some(w), Some(tf)) = (world.get_resource::<WorldInfo>(), world.get::<Transform>(e)) else {
         return true;
     };
+    let group = world.get::<super::Networkable>(e).and_then(|n| n.group);
+    // gotcha: unreachable, ours never creates tutorial islands (groups 100..1000); IsInsideOuterBounds is unported
+    assert!(!group.is_some_and(is_tutorial_network_group), "ValidBounds.Test: tutorial group {group:?}");
     inside(w.size as f32, tf.position)
 }
 
