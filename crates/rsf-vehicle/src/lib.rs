@@ -53,6 +53,7 @@ pub mod train_car;
 pub mod train_set;
 pub mod complete_train;
 pub mod crane;
+pub mod pid;
 pub mod entity;
 pub mod games;
 pub mod ground;

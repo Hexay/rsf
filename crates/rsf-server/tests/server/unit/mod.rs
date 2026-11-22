@@ -10,6 +10,7 @@ mod clocks_spoil_swap;
 mod combat_corpse_box;
 mod combat_drop_container;
 mod config_args;
+mod core5_ports;
 mod core_tail_ports;
 mod conn_chat;
 mod conn_convars;

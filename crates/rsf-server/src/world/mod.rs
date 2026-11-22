@@ -11,6 +11,7 @@ pub mod safe_zone_trigger;
 pub mod safe_zones;
 pub mod sav;
 pub mod spawn;
+pub mod terrain_maps_port;
 pub mod terrain_meta_maps;
 pub mod terrain_meta_port;
 pub mod water_system_port;

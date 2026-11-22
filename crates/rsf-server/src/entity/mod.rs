@@ -99,6 +99,8 @@ pub mod saved;
 pub mod snapshot_spawn;
 pub mod spawn;
 pub mod standing;
+pub mod input_state_port;
+pub mod scriptable_port;
 pub mod state_port;
 pub mod sync_vars;
 pub mod tick;
