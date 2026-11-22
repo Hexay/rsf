@@ -148,7 +148,7 @@ fn update_ship(world: &World, e: Entity, s: &mut CargoShip, throttle: f32, desir
     s.pos = s.pos + scale(s.velocity, FIXED_DT);
 }
 
-/// port: Transform.Rotate(axis, angle, Space.World) → `RotateAroundInternal(axis, angle · Deg2Rad)`.
+/// port: Transform.Rotate(Vector3 axis, float angle, Space) with `Space.World` → `RotateAroundInternal(axis, angle · Deg2Rad)`.
 #[crate::probe::hit]
 fn rotate_world(rot: Quat, axis: PVec3, degrees: f32) -> Quat {
     rsf_physics::math::unity::rotate_around_root(rot, axis, (wide(degrees) * wide(0.017453292)) as f32)

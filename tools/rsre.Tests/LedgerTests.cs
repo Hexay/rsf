@@ -37,7 +37,11 @@ public class LedgerTests
         M("BasePlayer::<ConnectedPlayersUpdate>g__UpdateMetabolism|#_#(System.Single)", generated: true),
         M("BaseAIBrain::IAISleepable.SleepAI()"),
         M("BaseNetworkable::GetNetworkTime(BaseNetworkable/ThreadSafeTime& modreq(System.Runtime.InteropServices.InAttribute))"),
-        M("BaseNetworkable::GetNetworkTime()"));
+        M("BaseNetworkable::GetNetworkTime()"),
+        M("UnityEngine.Vector3::Dot(UnityEngine.Vector3,UnityEngine.Vector3)"),
+        M("UnityEngine.Vector3::Dot(UnityEngine.Vector3&,UnityEngine.Vector3&)"),
+        M("Pool::Get(Prefab`1<T>,System.Int32)"),
+        M("Pool::Get(System.String)"));
 
     private static PortTag Tag(string line) => PortTags.Parse(line, "x.rs", 1)!;
 
@@ -102,6 +106,10 @@ public class LedgerTests
     [InlineData("/// port: BaseAIBrain.SleepAI", "method", "BaseAIBrain::IAISleepable.SleepAI()")]
     [InlineData("/// port: BaseNetworkable.GetNetworkTime(in ThreadSafeTime)", "method",
         "BaseNetworkable::GetNetworkTime(BaseNetworkable/ThreadSafeTime& modreq(System.Runtime.InteropServices.InAttribute))")]
+    [InlineData("/// port: Vector3.Dot", "method", "UnityEngine.Vector3::Dot(UnityEngine.Vector3,UnityEngine.Vector3)")]
+    [InlineData("/// port: Vector3.Dot(Vector3,Vector3)", "method", "UnityEngine.Vector3::Dot(UnityEngine.Vector3,UnityEngine.Vector3)")]
+    [InlineData("/// port: Vector3.Dot(in Vector3,in Vector3)", "method", "UnityEngine.Vector3::Dot(UnityEngine.Vector3&,UnityEngine.Vector3&)")]
+    [InlineData("/// port: Pool.Get(Prefab,int)", "method", "Pool::Get(Prefab`1<T>,System.Int32)")]
     public void Resolves(string line, string kind, string keys)
     {
         var r = Resolve(line);
@@ -118,7 +126,20 @@ public class LedgerTests
     [InlineData("/// port: Checksum", "names a type, not a method")]
     [InlineData("/// port: ServerMgr's `SaveRestore.SpawnMapEntities`", "no such method or type")]
     [InlineData("/// port: Network.Visibility.Group", "names a type, not a method")]
+    [InlineData("/// port: Pool.Get", "add a hint: (Prefab,int) | (string)")]
     public void Reports_errors(string line, string error) => Assert.Contains(error, Resolve(line).Error);
+
+    [Theory]
+    [InlineData("System.Collections.Generic.List`1<UnityEngine.Vector3>", "List")]
+    [InlineData("System.Nullable`1<System.Single>", "float?")]
+    [InlineData("UnityEngine.Ray&", "ref Ray")]
+    [InlineData("BaseNetworkable/ThreadSafeTime& modreq(System.Runtime.InteropServices.InAttribute)", "ref ThreadSafeTime")]
+    [InlineData("System.Collections.Generic.Dictionary`2<System.String,System.Collections.Generic.List`1<Item>>[]", "Dictionary[]")]
+    public void Hints_spell_short_names_without_generics(string actual, string hint)
+    {
+        Assert.Equal(hint, MemberQuery.HintOf(actual));
+        Assert.True(MemberQuery.ParamsMatch([actual], [hint]));
+    }
 
     [Fact]
     public void A_type_tag_ports_nothing()

@@ -141,7 +141,7 @@ fn car_track_speed(env: &mut dyn TrainSetEnv, car: u64) -> f32 {
     }
 }
 
-/// port: CompleteTrain.Init(List`1) — the cars' mean saved track speed (signed by direction).
+/// port: CompleteTrain.Init(List) — the cars' mean saved track speed (signed by direction).
 pub fn init(env: &mut dyn TrainSetEnv, train: u64, all_train_cars: Vec<u64>) {
     let now = env.time();
     {

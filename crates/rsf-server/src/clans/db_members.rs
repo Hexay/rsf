@@ -6,7 +6,11 @@ use super::db::{Db, DbResult, get_i64, get_u64, sid};
 use super::model::{LogEntry, Member};
 
 impl Db {
-    /// port: LocalClanDatabase.AppendLog — up to four arguments, stored as text.
+    /// port: LocalClanDatabase.AppendLog(long,string) — up to four arguments, stored as text.
+    /// port: LocalClanDatabase.AppendLog(long,string,T1)
+    /// port: LocalClanDatabase.AppendLog(long,string,T1,T2)
+    /// port: LocalClanDatabase.AppendLog(long,string,T1,T2,T3)
+    /// port: LocalClanDatabase.AppendLog(long,string,T1,T2,T3,T4)
     #[crate::probe::hit]
     pub fn append_log(&self, clan_id: i64, event: &str, args: &[String], now: i64) -> DbResult<()> {
         let a = |i: usize| args.get(i).map(String::as_str);
@@ -34,7 +38,7 @@ impl Db {
         rows.collect()
     }
 
-    /// port: LocalClanDatabase.CreateMember(clanId, steamId) — in the lowest-ranked role.
+    /// port: LocalClanDatabase.CreateMember(long clanId, ulong steamId) — in the lowest-ranked role.
     #[crate::probe::hit]
     pub fn create_member_lowest(&self, clan_id: i64, steam_id: u64, now: i64) -> DbResult<bool> {
         let n = self.c().execute(
@@ -46,7 +50,7 @@ impl Db {
         Ok(n > 0)
     }
 
-    /// port: LocalClanDatabase.CreateMember(clanId, steamId, roleId)
+    /// port: LocalClanDatabase.CreateMember(long clanId, ulong steamId, int roleId)
     #[crate::probe::hit]
     pub fn create_member(&self, clan_id: i64, steam_id: u64, role_id: i32, now: i64) -> DbResult<bool> {
         let n = self.c().execute(

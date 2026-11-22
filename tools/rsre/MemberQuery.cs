@@ -63,8 +63,40 @@ internal sealed partial record MemberQuery(string Type, string Member, string[]?
         if (IlHasher.Normalize(actual) == wanted) return true;
         var a = Arity().Replace(Short(actual), "");
         var w = Arity().Replace(Short(Alias().Replace(wanted, m => Aliases[m.Value])), "");
-        return a == w || (!w.Contains('<') && a.Split('<')[0] == w);
+        return a == w || (!w.Contains('<') && DropGenericArgs(a) == w);
     }
+
+    /// <summary>A key's parameter type without by-ref <c>&amp;</c> and <c>modreq(…)</c>.</summary>
+    public static string ByValue(string actual) => ModReq().Replace(actual, "").TrimEnd('&');
+
+    /// <summary>
+    /// A key's parameter type as a hint spells it: short, C# alias, <c>T?</c>, <c>ref</c> for by-ref, and no
+    /// generic arguments or arity (<c>Prefab`1&lt;T&gt;</c> → <c>Prefab</c>): backticks and <c>&lt;…&gt;</c> break rustdoc.
+    /// </summary>
+    public static string HintOf(string actual)
+    {
+        var t = ByValue(actual);
+        var prefix = t.Length < ModReq().Replace(actual, "").Length ? "ref " : "";
+        t = Short(t);
+        if (NullableOf().Match(t) is { Success: true } n) return prefix + HintOf(n.Groups["t"].Value) + "?";
+        return prefix + ClrName().Replace(Arity().Replace(DropGenericArgs(t), ""), m => CSharpNames[m.Value]);
+    }
+
+    /// <summary><c>List&lt;Item&gt;[]</c> → <c>List[]</c> (nested argument lists included).</summary>
+    private static string DropGenericArgs(string t)
+    {
+        for (var prev = ""; prev != t;) (prev, t) = (t, GenericArgs().Replace(t, ""));
+        return t;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"<[^<>]*>")]
+    private static partial System.Text.RegularExpressions.Regex GenericArgs();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^Nullable`1<(?<t>.+)>$")]
+    private static partial System.Text.RegularExpressions.Regex NullableOf();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\b(Boolean|Byte|SByte|Int16|UInt16|Int32|UInt32|Int64|UInt64|Single|Double|String|Object)\b")]
+    private static partial System.Text.RegularExpressions.Regex ClrName();
 
     /// <summary><c>List&lt;Item&gt; items</c> → <c>List&lt;Item&gt;</c>: the type of a parameter written with its name.</summary>
     private static string DropName(string p)
@@ -101,6 +133,9 @@ internal sealed partial record MemberQuery(string Type, string Member, string[]?
         ["int"] = "Int32", ["uint"] = "UInt32", ["long"] = "Int64", ["ulong"] = "UInt64", ["float"] = "Single",
         ["double"] = "Double", ["string"] = "String", ["object"] = "Object",
     };
+
+    // after Aliases: static initializers run in textual order
+    private static readonly Dictionary<string, string> CSharpNames = Aliases.ToDictionary(kv => kv.Value, kv => kv.Key);
 
     [System.Text.RegularExpressions.GeneratedRegex(@"[\w`]+[./]")]
     private static partial System.Text.RegularExpressions.Regex Qualifier();
