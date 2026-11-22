@@ -1,0 +1,31 @@
+note = "console-spawned rocket_basic ×5 at rest over open ground: falls (ServerProjectile.FixedUpdate from rest, first step along transform.forward) and explodes on the terrain; vanilla ProcessHit probes in probe.jsonl"
+source = "out/botfarm/projectile/r3"
+area = "weapons"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "82d0e3062c9125a18f759302010d664098a68fefac411feaab91dadb0770e978"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "8fefe9afe1d267d9dbaa5d81c05c6af451fe1bc9c7a98b3a5cfddac75d6d9296"
+"tap.jsonl" = "e2e5f79a1fb1675fcb7a248ba79618f47e1925bde8d262d7a78bb7b649ad7372"
+"vanilla.log" = "0499f58b7752073ebdb05789590a4a7175328f3aedbce1e2c7cbf78eda18c816"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "12923dd15347b1f0d036710257c328602f99b35cdef9211e1a9ed3024c9b0a10"
+"window.end.sav" = "932dbd4ee7276fe7410417438973aa67c118a08eae32ae7e296a778472b1f463"
+"window.navmesh" = "73cc56a46d8508c763f39aa1d2f66dcaa3906f6ad900bb86e805296e26094243"
+"window.sav" = "f5d24b2687c72c81bf1dbbf0bb490cdbdd6d2f1778acd1358b54249cbc6b77e0"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 40
+absent = []
+causes = []

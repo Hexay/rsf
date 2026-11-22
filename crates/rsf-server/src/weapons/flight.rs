@@ -56,7 +56,8 @@ pub struct Body {
 const STOPPED_TICKS: u8 = 6;
 
 impl Body {
-    /// `SetVelocity(v)` on a fresh entity (a rocket's `InitializeVelocity`).
+    /// `SetVelocity(v)` on a fresh entity (a rocket's `InitializeVelocity`); at rest it faces its
+    /// `transform.forward`.
     pub fn new(world: &World, e: Entity, velocity: PVec3) -> Self {
         let id = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
         let def = world
@@ -64,12 +65,18 @@ impl Body {
             .and_then(|c| c.explosives.get(&id).copied())
             .unwrap_or_default();
         let now = world.resource::<SimTime>().seconds();
+        let forward = if velocity == PVec3::ZERO {
+            crate::math::unity::rotate(crate::entity::bounds::transform_rotation(world, e), crate::math::unity::FORWARD)
+        } else {
+            super::server_projectile::facing(velocity).1
+        };
         Self {
             velocity,
-            moving: velocity != PVec3::ZERO || def.server_projectile.is_none(),
+            // ServerProjectile.FixedUpdate moves it until `impacted`, even from rest (a console spawn)
+            moving: true,
             next_step: super::body_pins::next_fixed_step(world),
             def,
-            forward: if velocity == PVec3::ZERO { velocity } else { super::server_projectile::facing(velocity).1 },
+            forward,
             last_bounce: now,
             angular: PVec3::ZERO,
             stopped_ticks: 0,
@@ -175,7 +182,7 @@ fn step(world: &mut World, e: Entity) {
     };
     let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
     match b.def.server_projectile {
-        Some(sp) => super::server_projectile::projectile_step(world, e, b, sp, pos),
+        Some(sp) => super::server_projectile::fixed_update(world, e, b, sp, pos),
         None => rigidbody_step(world, e, b, pos),
     }
     if world.get_entity(e).is_ok() {
