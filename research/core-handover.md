@@ -276,16 +276,22 @@ Files (all unwired)
 - Sub-agents (merged; worktrees, caches and local branches removed):
   - vehicles (221 fns): rsf-vehicle {mount_misc, fuel_misc, bike, boat_ai, boat, train, crane, air_misc, steering,
     ride_misc, modular_misc}_port.rs; new traits only in those files (RepelEnv, BikeBodyEnv, SplineEnv, …).
-    Over 300 lines: mount_misc, boat, train, crane, modular_misc, bike (split in exact pass).
+    Split by responsibility in fix-unity2 (vehicle_module, inflatable, cargo_ship, magnet, complete_train,
+    vehicle_push, bike_stab `_port.rs`).
   - deploy (~410 tags): deployable/small/*_port.rs (bags, beehive, boat station, buried items, coop, shelters,
     vending, vines incl. VineLaunchPoint, junk piles…); rsf-deploy syncvars/ (weaver sync vars of 12 classes).
   - world (282 fns, 51 files): combat hit_info/combat_log/corpse/effect_init, metabolism attribute, decay grade,
     persistent timers, map helper, game mode, monument blocker, powergrid, server projectile, ground watch,
     construction, entity links, resources/dispensers, spawn points; trait `StateStore`.
   - games (299 fns): deployable/games/{pool_*, card_*, darts, spinner}_port.rs (pool physics engine included),
-    notify/mission_*_port.rs, events/halloween_dungeon_port.rs, path nodes/AStar; pool_game/pool_table >300 lines.
-  - TODO(exact) in their files: vehicles 12, deploy 14, world 8, games 22 (missing rsf-unity Vector3.Lerp/
-    ClampMagnitude/ProjectOnPlane/Vector2.Reflect/Transform.Rotate/PerlinNoise, prefab values, vanilla throws).
+    notify/mission_*_port.rs, events/halloween_dungeon_port.rs, path nodes/AStar (pool_game_state,
+    pool_layout split out in fix-unity2).
+  - Unity math (fix-unity2): rsf-unity now ports Vector3 Lerp/ClampMagnitude/ProjectOnPlane/SmoothDamp/
+    Distance2D, Vector2.Reflect, Mathf.PerlinNoise/SmoothStep, Quaternion RotateTowards/SlerpUnclamped/
+    LerpUnclamped, Transform.Rotate, Matrix4x4 TRS/rotation/*/==/MultiplyPoint, BoundsEx.Transform, each
+    against MathOracle rows (crates/rsf-unity/tests). Skipped rows: Matrix4x4.rotation's decomposition branch
+    (singular/mirrored, player 0x1889d10). Still open: Vector3.Slerp (native, rows `v_slerp` captured),
+    spinner/sky-lantern Transform.Rotate (need parent chain / unported FixedUpdate), shredder Perlin sway.
 - Untaggable: AStarNodeComparer's explicit `IComparer<AStarNode>.Compare` (porttags can't spell it), JunkPile
   coroutine `get_Current`.
 - Not reached: Blackjack + card round flow, Pooltable spline/mountable, Drone.FixedUpdate, RecyclerConfig,

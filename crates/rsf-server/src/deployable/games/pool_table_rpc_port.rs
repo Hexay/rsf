@@ -7,7 +7,8 @@ use rsf_physics::{Vec3, v3};
 use super::pool_data_port::v2;
 use super::pool_game_port::PoolTableGameController;
 use super::pool_rules_port::GameState;
-use super::pool_table_port::{PoolTimer, PooltableHost, PooltableState, reset_balls_to_rack};
+use super::pool_layout_port::reset_balls_to_rack;
+use super::pool_table_port::{PoolTimer, PooltableHost, PooltableState};
 use crate::math::{mathf, unity};
 
 /// What only the table entity can do for its RPCs.

@@ -11,6 +11,8 @@ mod darts;
 pub mod darts_port;
 pub mod pool_data_port;
 pub mod pool_game_port;
+pub mod pool_game_state_port;
+pub mod pool_layout_port;
 pub mod pool_physics_port;
 pub mod pool_rules_port;
 pub mod pool_shot_port;
