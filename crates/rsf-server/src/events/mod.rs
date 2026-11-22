@@ -11,6 +11,7 @@ pub mod cargo_plane;
 pub mod ch47;
 pub mod data;
 pub mod dump;
+pub mod turret_dump;
 pub mod excavator_signal;
 pub mod f15;
 pub mod fall;

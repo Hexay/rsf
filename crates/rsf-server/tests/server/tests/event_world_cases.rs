@@ -179,6 +179,12 @@ fn f15_matches_vanilla() {
 }
 
 #[test]
+#[ignore = "needs out/truth/26139947, the m2 map + colliders and a vanilla deploy-turrets run; fails until gun traps / flame turrets have server state"]
+fn deploy_turrets_matches_vanilla() {
+    check("RSF_TURRETS_WORLD", "bench-gt/deploy-turrets/server.log");
+}
+
+#[test]
 #[ignore = "needs out/truth/26139947 (+ npcs.json), staged bradley.json (RSF_BRADLEY_JSON), the navmesh, the install and a vanilla bradley-crew run"]
 fn bradley_crew_matches_vanilla() {
     // crew34: census brain draws and brain invokes name their NPC (tools/tap RandCensus, InvokeLog)

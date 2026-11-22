@@ -1,7 +1,7 @@
 //! `rsf-physics list --library <colliders.bin> --stringpool <stringpool.json> [--prefix <path>]
-//! [--detail]`: every pooled `.prefab` under the prefix with its baked part count (0 = absent
-//! from the library); `--detail` prints each part's layer, excluded layers, shape and transform
-//! chain.
+//! [--detail] [--triggers]`: every pooled `.prefab` under the prefix with its baked part count (0 =
+//! absent from the library); `--detail` prints each part's layer, excluded layers, shape and
+//! transform chain; `--triggers` counts (and with `--detail` prints) the `.trig` sidecar's parts too.
 
 use rsf_physics::library::read_stringpool;
 
@@ -24,16 +24,23 @@ pub fn run(argv: &[String]) -> Result<(), String> {
     rows.sort();
     let empty = rows.iter().filter(|r| r.1 == 0).count();
     let detail = argv.iter().any(|a| a == "--detail");
+    let triggers = argv.iter().any(|a| a == "--triggers");
     let ids: std::collections::HashMap<String, u32> = paths.iter().map(|(id, p)| (p.to_lowercase(), *id)).collect();
+    let print = |kind: &str, parts: &[rsf_physics::library::Part]| {
+        for part in parts {
+            println!("        {kind}layer {:?} exclude {:#x} {:?} chain {:?}", part.layer, part.exclude_layers, part.shape, part.chain);
+        }
+    };
     for (p, n) in &rows {
-        println!("{n:4}  {p}");
+        let trig = if triggers { library.triggers(ids[p]) } else { &[] };
+        if triggers {
+            println!("{n:4} {:3}t  {p}", trig.len());
+        } else {
+            println!("{n:4}  {p}");
+        }
         if detail {
-            for part in library.prefab(ids[p]).unwrap_or_default() {
-                println!(
-                    "        layer {:?} exclude {:#x} {:?} chain {:?}",
-                    part.layer, part.exclude_layers, part.shape, part.chain
-                );
-            }
+            print("", library.prefab(ids[p]).unwrap_or_default());
+            print("trigger ", trig);
         }
     }
     println!("{} prefabs, {empty} without colliders", rows.len());
