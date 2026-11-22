@@ -64,6 +64,8 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
     }
     if world.get::<crate::animal::brain::Brain>(e).is_some() {
         crate::animal::brain::on_hurt(world, e, info.initiator);
+    } else {
+        crate::animal::brain::on_livestock_hurt(world, e, info);
     }
     crate::vehicle::balloon_equip::note_balloon_damage(world, e, info);
     if base_hurt(world, e, info, |w, i| scale_damage(w, e, i)) && die(world, e) {

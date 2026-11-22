@@ -112,6 +112,21 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   early, i.e. the agent's arrival); the WaitForNavMesh exit tick in herd-r3/misc15; (2) threat
   branches (TurnAndRun/Flee, SquareUpApproach) never taken: the shadow has no senses target; (3)
   `State_MoveToTarget` (FriskyCanter's base) unported, reached in herd-r3/misc15.
+- Push 3: senses tick + target (read-only `sight::sense_read`/`target_facts_read`, cores of
+  `perceive`/`target_facts`), TargetInRange/EntersRange, FriskyCanter's MoveToTarget base. Byte A/B vs
+  1a7c05185: 141/141 identical incl. coverage.
+- Graze one tick early (cause 1) is not arrival: ours arrives before vanilla's consume tick and the
+  duration timer ends within ~5 ms of a tick. The default path's frames sit up to ±16 ms off vanilla's
+  (replay timing, not the FSM): on `+rsf.framegrid 1` herd2-savepose-r3 goes 42 → 62/76 strict. The
+  start/navmesh-ready gates compare `Time.time` as f32 to the recorded f32 (an f64 compare missed exact
+  grid hits by ulps, shifting every entry one 0.5 s tick).
+- Threat branches: TurnAndRun is only `LivestockAnimalFSM.Hurt`'s trigger. The shadow's hurt hook
+  (livestock/hurt.rs, from combat/structure.rs for brainless entities) runs NoteAttacker,
+  SenseComponent.Hurt, then `livestock_fsm::hurt`. Not exercised: in herd2-savepose-r3 and
+  livestock-herd-r3 vanilla's animals take damage ours never does (sheep 12683 97.5 vs 150, cow 12642
+  427.5 vs 450), from no player action: that source is missing in the replay. RootMotionData lengths
+  (turnAndRun.Turn*, hurt.*Knockdown) are not in the truth records (name only): TurnAndRun's duration
+  is unknown (traced unported).
 
 ### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 

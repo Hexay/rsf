@@ -101,6 +101,12 @@ impl LsPrefab {
         self.clips(k).into_iter().next()
     }
 
+    /// A `RootMotionData` field: the records hold its name only, so `length` is 0 (unknown).
+    pub fn root_motion(&self, k: &str) -> Option<Clip> {
+        let name = self.fields.get(&format!("{k}.name"))?.as_str()?;
+        Some(Clip { name: name.to_owned(), length: 0.0 })
+    }
+
     /// `LivestockAnimal`'s fields the ported members read, over the class defaults.
     pub fn owner_params(&self) -> Params {
         let mut p = Params::default();
