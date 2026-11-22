@@ -67,7 +67,9 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     map markers vanilla made before the window are made under `NetIds::aside` (ids ≥ 2^40), as
     are the ids `ServerInit` takes for a loaded entity (`id_pins::take_for_loaded`);
     unseen root spawns (depth-0 `GameManager.CreateEntity` in `probe.jsonl`, e.g. a loot barrel
-    respawning out of sight) are added as pins (`probe_spawns`). Pinned, not ported: each
+    respawning out of sight) are added as pins (`probe_spawns`), and so are unseen Gen2 animals
+    (SpawnHandler's population tick) from the tap `spawn` record posed by their first `gen2_state`
+    (`tap_spawns`). Pinned, not ported: each
     `entity.spawn` line takes the id vanilla's reply named for it (`spawn_ids`, `spawn_ids.rs`;
     `NetIds::take_next_as`, which passes over ours' own takes when it steps back), so whatever
     ours allocated differently before a bot's spawn, the spawned root and every pin keyed by its

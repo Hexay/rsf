@@ -393,3 +393,70 @@ Open (not done; next agent)
   own `transform.position` from truth; the box-centre / per-contact draft was dropped.
 - ScriptableRef: blocked — vanilla's uses are null checks on ScriptableObjects; ours stores the data,
   not refs, so there is nothing to port it onto.
+
+## Snapshot order to later connections (round 6, fix-snap-order)
+
+Not fixed; no code pushed. Ours' cache and SendEntityUpdates already match vanilla; the cause is
+the animal puppet pins.
+
+Vanilla (26139947): `SendNetworkUpdate` invalidates the cache once, then queues every subscriber
+(BaseNetworkable.cs:776-799). Every pair is classified before any is sent, with
+`NeedsSerialization = !HasNetworkCache || !CanUseNetworkCache` (BasePlayer.cs:5222-5300). Chains
+that need serialization go out ordered (`SendSnapshotsMain`), the rest from the cache with
+`ordered: false` (BaseNetworkable.cs:743-745). `ToStreamForNetwork` refills the cache
+(BaseNetworkable.cs:909-943). `UsePlayerUpdateJobs` 3 takes the non-parallel path
+(BasePlayer.cs:4913-5013; `UseParallelSaves` needs at least 4). `entity/entity_updates.rs`,
+`net_cache.rs` and `save.rs::send_asked_snapshot` do the same.
+
+Cause (traced: `+rsf.trace` of `BaseNetworkable.InvalidateNetworkCache` with `stack = 6`, master
+424f06b40, sja2-firespread-s35):
+- The cow (12642) was invalidated at pt 5.2147, 5.2970 and 5.3009, each from
+  `SendNetworkUpdate < ConnectedPlayersUpdate`. Those are the times of vanilla's three deliveries
+  (c3 join 5.215 ordered, c2 5.297 cached, c1 5.301 cached).
+- `tools/replay/src/animals.rs` turns every vanilla `Entities` of an animal, to any connection in
+  the merged capture, into a track step with `group`. In `animal/puppet.rs::pose` each such step
+  sets `NetworkDirty`, a full SendNetworkUpdate: it invalidates and queues all viewers. So one
+  vanilla update fanned out to N viewers runs N SendNetworkUpdates in ours, and each later viewer
+  gets an ordered copy.
+- A step also runs after the flush it was delivered in: the pins' grid flush is at
+  phase − SEND_LAG, and vanilla's send stamp is about 2 ms later. So ours delivers each step's
+  update at the next flushes, one delivery late. In steady state (an animal re-sent every frame)
+  that shift happens to cancel out.
+
+Tried (patch `out/snap-order/drop-cached-steps.patch`, gitignored; base = master binary
+out/bin/424f06b40…):
+- Drop a cached (`num` uint.MaxValue) snapshot of an observed animal as a step. The cow now matches
+  vanilla, except for one extra ordered c3 copy at 5.294 from the join step. The 2.797/2.801 and
+  5.418/5.422 extras are gone.
+- Measure: L1 distance between ours' and vanilla's per-(conn, entity) ordered/unordered counts over
+  the window. Script `out/snap-order/snapcount.py --cmp <entry dir> <base run> <head run>`
+  (`--ent ID`, `--t a b`). Results, base → head:
+
+  | Variant | sja2-firespread-s35 | hurt-fire-s33 | deaths3-prevlives-s3 |
+  |---|---|---|---|
+  | drop | 1579 → 1816 | 1274 → 1478 | 365 → 305 |
+  | 3 ms lead on snapshot steps | 1899 → 2123 | 1365 → 1605 | 731 → 575 |
+  | lead + drop | 1918 → 1824 | 1408 → 1679 | 735 → 478 |
+
+  Mixed on every variant. The dropped cached steps were compensating for the one-delivery shift
+  (26292: ours' c3 at 19.042 turns unordered where vanilla's is ordered). Not pushed.
+- Many moved entities (hurt-fire 12664, 28765) are sent on ours' own timeline (fire damage), not
+  the pins'. Count distance on them is noise. Judge a fix on pin-driven animals only.
+
+Next (sized, about 1 day):
+- `capdiff::session::global` drops the recipient. Add the recipient's conn/userid to `Pkt`.
+- Pin each snapshot step with its viewer.
+- In `puppet::init`, put each step at that viewer's pinned flush (`admission::grid_after` on
+  `update_phases_by_user`) minus ε.
+- Make an ordered step invalidate and queue that viewer only. A cached step queues that viewer
+  without invalidating.
+- Leave out the joiner's own join snapshot: ours' join already sends it.
+- NPC root steps (`npcs.rs`, `Event::Snap` → `NetworkDirty`) have the same fan-out. Their
+  leave/hide logic reads the `group` steps, so change them together.
+- Gotcha: `out/regress` prunes other runs to the newest 3. Copy run dirs before comparing later
+  (my base dirs were pruned mid-study).
+
+Files read: BasePlayer.cs:4885-5101 (gather/batch paths), 5198-5350 (SendEntitySnapshots);
+BaseNetworkable.cs:711-830, 900-966; LivestockAnimal.cs:4655-4762 (SetNetworkedFlag →
+StartSetFlags(SendNetworkUpdate)); rsf-server entity/admission.rs:1-205, entity_updates.rs,
+net_cache.rs, save.rs:183-232, animal/puppet.rs:100-289; tools/replay animals.rs, npcs.rs:90-200.
