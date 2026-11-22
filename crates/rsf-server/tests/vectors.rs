@@ -2,7 +2,7 @@
 //! Vectors): `data/vectors/server/**/<Type.Method>.jsonl`.
 //! `RSF_VECTORS=<substring>` filters by fn; `RSF_VECTORS_SHUFFLE=<seed>` runs twice in two
 //! shuffled orders and fails when any outcome differs (state leaking between vectors).
-//! `RSF_VECTORS_ALL=1` prints every vector's outcome. `RSF_VECTORS_RANDLOG=<dir>` writes ours'
+//! `RSF_VECTORS_ALL=1` prints every vector's outcome and each shared tag's picked port (`SHARED`). `RSF_VECTORS_RANDLOG=<dir>` writes ours'
 //! draw log per vector (`<dir>/<run>_<seq>.jsonl`, rand/log.rs shape). `RSF_VECTORS_STATUS=<file>` writes the
 //! per-fn counts there (fixgate → `porttags select --vectors`). Fails listed in
 //! `data/vectors/server/<dir>/known.txt` (or the shared `server/known.txt`) are reported, not failed. No bench (truth, map or colliders
@@ -89,6 +89,9 @@ fn server_vectors() {
     print!("{}", rep.render());
     if std::env::var_os("RSF_VECTORS_ALL").is_some() {
         rep.outcomes.iter().for_each(|(k, o)| println!("  {k}: {o:?}"));
+        for (tag, picked, sites) in rsf_server::vector::shared_tags() {
+            println!("SHARED {tag}: {picked} of {sites:?}");
+        }
     }
     println!("== bench boot {:.1} s, vectors {:.1} s", boot.as_secs_f64(), (started.elapsed() - boot).as_secs_f64());
     if let Ok(path) = std::env::var("RSF_VECTORS_STATUS") {
