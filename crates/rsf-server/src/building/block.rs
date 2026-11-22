@@ -112,16 +112,10 @@ fn upgrade_item_ids(world: &World, e: Entity) -> Vec<i32> {
     (2..c.capacity).map(|s| c.slot(s).map_or(0, |i| c.items[i].itemid)).collect()
 }
 
-/// Sets or clears flags; `SendNetworkUpdate` on a change.
-pub fn set_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
-    let Some(mut p) = world.get_mut::<Placed>(e) else {
-        return;
-    };
-    let before = p.flags;
-    p.flags = if on { p.flags | flag } else { p.flags & !flag };
-    if p.flags != before {
-        world.entity_mut(e).insert(NetworkDirty);
-    }
+/// `StopBeingDemolishable`/`StopBeingRotatable`: `SetFlagLocal(flag, false); SendNetworkUpdate()`.
+pub fn stop_flag(world: &mut World, e: Entity, flag: i32) {
+    crate::base::flags::set_local(world, e, flag, false);
+    world.entity_mut(e).insert(NetworkDirty);
 }
 
 /// A live save's open placement windows (`persist::rehydrate::construction`) close when the
@@ -184,6 +178,6 @@ pub fn placed_timers(world: &mut World) {
     });
     due.sort_by_key(|d| (d.0, d.2));
     for (_, e, flag) in due {
-        set_flag(world, e, flag, false);
+        stop_flag(world, e, flag);
     }
 }
