@@ -171,6 +171,11 @@ pub trait LivestockFsmEnv: AnimalEnv {
     /// `Senses.GetVisibilityStatus(id, out s) && s.isInWaterCached`.
     fn target_in_water_cached(&mut self, id: u64) -> bool;
 
+    /// `MateSuitor`'s FSM: `CurrentState == frolic`.
+    fn is_frolicking(&mut self, id: u64) -> bool;
+    /// `Agent.IsNavMeshBuilt` / `Agent.isOnNavMesh`.
+    fn agent_navmesh_built(&mut self) -> bool;
+    fn agent_on_navmesh(&mut self) -> bool;
     fn agent_velocity_magnitude(&mut self) -> f32;
     fn agent_jog_speed(&mut self) -> f32;
     fn agent_stopping_distance(&mut self) -> f32;

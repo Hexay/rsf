@@ -152,14 +152,14 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
 
 impl Host {
     /// `RustNavMeshAgent.Tick` after the FSM's.
-    fn agent_tick(&mut self) {
+    pub(super) fn agent_tick(&mut self) {
         if let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) {
             a.tick(nav, Frame { dt: self.dt, smooth_dt: self.dt, time: self.now as f32 });
         }
     }
 
     /// `PlayServerTick`: the current clip's end stops it (unpausing the agent).
-    fn montage_tick(&mut self) {
+    pub(super) fn montage_tick(&mut self) {
         let Some(i) = self.parts.current else { return };
         let c = &mut self.parts.clips[i];
         c.m.tick(self.dt);

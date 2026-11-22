@@ -293,7 +293,7 @@ impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetGait
     pub fn set_gait(&mut self, gait: Gait) {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetGait");
-        let g = (gait - self.gait_penalty).clamp(self.p.minimum_gait, 5);
+        let g = rsf_unity::mathf::clamp_int(gait - self.gait_penalty, self.p.minimum_gait, 5);
         self.desired = self.p.speeds[g as usize];
     }
 
@@ -301,16 +301,16 @@ impl Agent {
     pub fn set_speed_ratio(&mut self, ratio: f32, min: Gait, max: Gait) {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetSpeedRatio");
         let g = math::lerp(min as f32, max as f32, ratio).floor() as i32;
-        self.set_gait(g.clamp(min, max));
+        self.set_gait(rsf_unity::mathf::clamp_int(g, min, max));
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.currentStoppingDistance
-    fn stopping(&self) -> f32 {
+    pub fn stopping(&self) -> f32 {
         if self.stopping_override >= 0.0 { self.stopping_override } else { self.p.stopping_distance }
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.RestingDistance
-    fn resting(&self, stopping: f32) -> f32 {
+    pub fn resting(&self, stopping: f32) -> f32 {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.RestingDistance");
         if self.steers() { self.p.max_turn_radius.max(stopping) } else { stopping }
     }

@@ -87,6 +87,27 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
 - Blocker, swimming host: ServerSwim port, a predator::Kind host. Prefab data is captured
   (Jellyfish/SeaTurtle InitShared). No entry sees a swimmer outside Deactivate.
 
+### fix-livestock (2026-11-22): livestock FSM host, shadow mode
+
+- Shadow push (pure): animal/brain/livestock/ hosts `LivestockAnimalFSM` per herd animal beside the
+  herd pins, writing nothing (thread-local state, per-animal copy of its tagged draws, own navmesh,
+  flag/RPC writes dropped). On with `+rsf.livestock data/ai/livestock-26139947.jsonl
+  +rsf.livestock.shadow <dir> +rsf.livestock.navmesh out/regress/<e>/window.navmesh +rsf.livestock.native
+  <libRustNative.so>`; trace `<dir>/<entry>.jsonl` (van/ours/unported lines). Runner + compare:
+  out/livestock/shadow.sh, cmp.py. Byte A/B vs eab451e41 on 15 ai/herd entries: all identical incl.
+  coverage (control identical); shadow on vs off: identical except coverage.json.
+- Restore: each animal's first `herd_mind` at/after the save (the start mark follows the save by
+  ~0.5 s), FSM clock from `_lastTickTime`/`nextRefreshTime`, owner timers raw, state names from the
+  InitShared record. Navmesh-ready pin = the animal's first vanilla exit. Queue: `fsm_skip` (rand.jsonl)
+  skips a pass when a skip falls since the last pass (ours' frames are coarser than vanilla's).
+- Gotcha: ReturnToHerd's record has minSpeed 4 > dependentMaxSpeed 1; `Agent::set_speed_ratio` panicked
+  on Rust `clamp`; now rsf-unity `clamp_int` (Mathf.Clamp(int): min wins).
+- Trace (strict = same state ±0.05 s / state only, of vanilla's herd_states): livestock-herd-r3 1/53 of
+  114, herd2-savepose-r3 21/55 of 76, misc15-familiarity-r3 0/39 of 69. Causes, in order: (1) the
+  WaitForNavMesh exit tick lands one slow refresh late (+0.4–0.5 s) in herd-r3/misc15; (2)
+  PlayRandomAnimation→Rest and Graze→RaiseHead durations; (3) ReturnToHerd/SquareUpApproach reached as
+  Rest (herd/threat leaves). Reached unported: none after footprints/CanReach/overgrazed wiring.
+
 ### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 
 - Unity math, blocked (native, no managed body to port): Matrix4x4 TRS/`.rotation` (sight 70,

@@ -12,6 +12,7 @@ pub mod env;
 mod guard_env;
 mod host;
 mod hurt;
+mod livestock;
 mod nav_ready;
 mod npc_target;
 mod place;
@@ -141,6 +142,7 @@ impl Brain {
 
 /// Startup: `rsf.ai`'s prefab data and `rsf.navmesh` + `rsf.rustnative`'s navmesh.
 pub fn init(world: &mut World) {
+    livestock::install(world);
     let cfg = world.resource::<crate::config::ServerConfig>().ai.clone();
     let Some(path) = cfg.prefabs else { return };
     let text = match std::fs::read_to_string(&path) {
@@ -260,6 +262,7 @@ pub fn frame(world: &mut World) {
         return;
     }
     world.insert_resource(Pass(now));
+    livestock::frame(world);
     let Some(mut ai) = world.remove_resource::<Ai>() else { return };
     let animals = scan::animals(world);
     attach(world, &mut ai, &animals);
