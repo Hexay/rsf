@@ -6,7 +6,7 @@ use rsf_proto::generated::protobuf::{DecayEntity as ProtoDecay, Entity as ProtoE
 
 use super::decay::DecayState;
 use super::defs::DecayDefs;
-use crate::building::block::{Block, Decay, Placed, flags};
+use crate::building::block::{Block, Decay, Placed, flags, set_flag};
 use crate::building::manager::BuildingManager;
 use crate::config::ServerConfig;
 use crate::entity::Networkable;
@@ -62,7 +62,7 @@ pub fn get_entity_decay_delay(world: &World, e: Entity) -> Option<f32> {
 /// `Invoke(StopBeingDemolishable, demolish_seconds)` (`block::placed_timers` runs it).
 #[crate::probe::hit]
 pub fn start_being_demolishable(world: &mut World, e: Entity) {
-    crate::base::flags::set(world, e, flags::DEMOLISH, true);
+    set_flag(world, e, flags::DEMOLISH, true);
     let at = world.resource::<SimTime>().seconds() + world.resource::<ServerConfig>().decay.demolish_seconds as f32;
     if let Some(mut p) = world.get_mut::<Placed>(e) {
         p.stop_demolishable_at = Some(at);

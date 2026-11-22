@@ -227,7 +227,7 @@ fn start_being_rotatable(world: &mut World, block: Entity) {
         return;
     }
     p.stop_rotatable_at = Some(now + ROTATE_SECONDS);
-    crate::base::flags::set(world, block, flags::CAN_ROTATE, true);
+    super::block::set_flag(world, block, flags::CAN_ROTATE, true);
 }
 
 /// port: BuildingBlock.DoRotation — `CanRotate` (rotatable after placement, `Reserved1` held,

@@ -118,12 +118,9 @@ pub(crate) fn open_panel(world: &mut World, player: Entity, panel: &str) {
 
 pub(crate) fn set_open(world: &mut World, e: Entity, open: bool) {
     if world.get::<crate::building::block::Placed>(e).is_some() {
-        // PlayerOpenLoot's StartSetFlags scope; PlayerStoppedLooting's SetFlagLocal (+ the update below)
-        if open {
-            crate::base::flags::set(world, e, OPEN, true);
-        } else {
-            crate::base::flags::set_local(world, e, OPEN, false);
-        }
+        crate::building::block::set_flag(world, e, OPEN, open);
+        // an IO node's flags overwrite the entity's at the next graph flush
+        crate::io::mirror_flags(world, e, crate::base::flags::get(world, e));
     } else {
         crate::deployable::ctx::set_local(world, e, OPEN, open);
     }
