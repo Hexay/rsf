@@ -9,6 +9,7 @@ pub mod attacker_info;
 pub mod commands;
 pub mod convars;
 pub mod corpse;
+pub mod damage_type_port;
 pub mod corpse_box;
 pub mod corpse_loot;
 pub mod data;
