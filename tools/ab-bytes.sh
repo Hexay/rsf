@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Byte-compare two replay binaries' regress run dirs per entry (docs/net/replay/REGRESS.md § Selective gate, perf-only changes).
-# usage: tools/ab-bytes.sh <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
+# usage: [AB_J=6] tools/ab-bytes.sh <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs.
 set -u
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
@@ -14,24 +14,36 @@ if [ -z "${AB_HELD:-}" ]; then
 fi
 log=$(mktemp -d)
 trap 'rm -rf "$log"' EXIT
+# each entry replays in its own child process, so -j can't change its bytes (tools/replay/src/regress/run.rs)
+declare -A dir_a dir_b
+for side in a b; do
+  bin=$a; [ $side = b ] && bin=$b
+  # --keep: a concurrent run's prune must not drop these dirs before the compare
+  "$bin" regress run --fresh -j "${AB_J:-6}" --keep 200 "$@" >"$log/$side" 2>&1
+  echo "$side: $(tail -n 1 "$log/$side")"
+  while read -r d; do
+    e=${d#out/regress/}; e=${e%%/*}
+    if [ $side = a ]; then dir_a[$e]=$d; else dir_b[$e]=$d; fi
+  done < <(grep -o 'out/regress/[^/ ]*/last-[^ ]*' "$log/$side")
+done
 bad=0
 at_file() { sed -E 's/("at":"[^":]*):[0-9]+"/\1"/g' "$1"; }
 for e in "$@"; do
-  dirs=()
-  for bin in "$a" "$b"; do
-    "$bin" regress run --fresh -j 1 --keep 200 "$e" >"$log/run" 2>&1
-    d=$(grep -o 'out/regress/[^ ]*last-[^ ]*' "$log/run" | tail -n 1)
-    [ -n "$d" ] || { echo "== $e: no run dir from $bin"; tail -n 3 "$log/run"; bad=1; continue 2; }
-    dirs+=("$d")
-  done
-  echo "== $e ${dirs[*]}"
+  da=${dir_a[$e]:-} db=${dir_b[$e]:-}
+  if [ -z "$da" ] || [ -z "$db" ]; then
+    echo "== $e: no run dir from $([ -z "$da" ] && echo "$a" || echo "$b")"
+    grep -h -F " $e " "$log/a" "$log/b" | grep -vE '^PASS' | tail -n 3
+    bad=1
+    continue
+  fi
+  echo "== $e $da $db"
   # report.txt/report.json carry run-dir paths and timings: statediff covers their content
-  for f in $( (cd "${dirs[0]}" && ls) | grep -E '\.(jsonl|sav|json)$' | grep -vx 'report.json'); do
-    if cmp -s "${dirs[0]}/$f" "${dirs[1]}/$f"; then echo "  same $f"
+  for f in $( (cd "$da" && ls) | grep -E '\.(jsonl|sav|json)$' | grep -vx 'report.json'); do
+    if cmp -s "$da/$f" "$db/$f"; then echo "  same $f"
     # randlog "at" is the draw's caller file:line, which moves with any edit above it
-    elif cmp -s <(at_file "${dirs[0]}/$f") <(at_file "${dirs[1]}/$f"); then echo "  same $f (except \"at\" line numbers)"
+    elif cmp -s <(at_file "$da/$f") <(at_file "$db/$f"); then echo "  same $f (except \"at\" line numbers)"
     else echo "  DIFF $f"; bad=1; fi
   done
-  "$b" statediff --ab "${dirs[0]}" "${dirs[1]}" 2>&1 | tail -n 4
+  "$b" statediff --ab "$da" "$db" 2>&1 | tail -n 4
 done
 exit $bad
