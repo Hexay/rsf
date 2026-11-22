@@ -58,6 +58,10 @@ pub fn executed(log: &str) -> Vec<(u32, (String, Option<u64>))> {
         .filter_map(|r| {
             let (f, rest) = r.split_once(": ")?;
             let (cmd, reply) = rest.split_once(" -> ").unwrap_or((rest, ""));
+            // ours' rsf.end exits the process: an in-process check would end without its report
+            if cmd.trim() == "rsf.end" {
+                return None;
+            }
             let id = cmd.starts_with("rsf.spawn").then(|| reply.rsplit_once(" = ")?.1.trim().parse().ok()).flatten();
             Some((f.parse().ok()?, (cmd.trim().to_owned(), id)))
         })

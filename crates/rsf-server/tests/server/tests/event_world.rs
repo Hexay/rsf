@@ -18,7 +18,7 @@ pub(super) const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
 const STEP: Duration = Duration::from_nanos(31_250_000);
 
 /// Dumped types older captures predate (tools/tap ScenarioEvents.Types gained them later).
-const NEWER_TYPES: [&str; 2] = ["HarborCraneContainerPickup", "CargoShipContainer"];
+const NEWER_TYPES: [&str; 4] = ["HarborCraneContainerPickup", "CargoShipContainer", "GunTrap", "FlameTurret"];
 
 /// One dump: `(type, fields after the type)` by net id.
 type Dump = BTreeMap<u64, (String, Vec<String>)>;

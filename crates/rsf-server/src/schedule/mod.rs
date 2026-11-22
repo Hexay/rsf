@@ -79,6 +79,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::metabolism::tod::update,
                 // FixedUpdate's trigger callbacks precede Update's messages (phase-terrainslice-s1)
                 crate::vehicle::hurt::frame,
+                crate::deployable::turrets::trigger_step,
                 crate::base::door_push::frame,
                 dispatch::on_network_message,
                 life_story::update.run_if(resource_exists::<StartFrame>),
@@ -140,7 +141,9 @@ pub fn add_schedules(world: &mut World) {
                 crate::vehicle::hurt::ticks,
                 crate::deployable::elevator::triggers::frame,
                 crate::io::frame,
+                crate::deployable::turrets::flame::run_queue,
                 crate::autoturret::update,
+                crate::deployable::turrets::run_queue,
                 crate::deployable::sam::update,
                 // the tap steps in a ServerMgr.Update postfix, after its budgeted turret queues
                 crate::scenario::frame,
