@@ -194,8 +194,9 @@ pub fn heli_server_init(env: &mut dyn SeatEnv, ent: u64) {
     env.set_seeker_target(ent, Some("MEDIUM"));
 }
 
-/// port: BaseHelicopter.DoServerDestroy() — the seeker target off, then `base.DoServerDestroy`.
+/// port: BaseHelicopter.DoServerDestroy() — the seeker target off, then `base.DoServerDestroy`
+/// (BaseMountable's: rsf-server `vehicle::mountable_port::do_server_destroy`).
 pub fn heli_do_server_destroy(env: &mut dyn SeatEnv, ent: u64) {
     env.set_seeker_target(ent, None);
-    crate::mountable::mountable_do_server_destroy(env, ent);
+    env.base_do_server_destroy(ent);
 }

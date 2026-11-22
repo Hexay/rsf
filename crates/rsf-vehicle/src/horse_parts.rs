@@ -142,6 +142,7 @@ pub struct InventoryDef {
 
 /// port: RidableHorse.CreateInventory(Boolean,Int32)
 pub fn create_inventory(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, give_uid: bool, slots: i32) -> u64 {
+    rsf_vectors::cover::hit("RidableHorse.CreateInventory");
     let spec = ContainerSpec {
         entity_owner: ent,
         allowed_contents: if def.allowed_contents == 0 { CONTENTS_GENERIC } else { def.allowed_contents },
@@ -158,6 +159,7 @@ pub fn create_inventory(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, gi
 /// port: RidableHorse.LoadContainer(LoadInfo) — `saved`: `info.msg.horse`'s `(equipmentContainer,
 /// storageContainer)` presence (`None`: no `horse`); the missing-container warnings are not ported.
 pub fn load_container(env: &mut dyn HorseEnv, def: &InventoryDef, equipment: Option<u64>, storage: Option<u64>, from_disk: bool, saved: Option<(bool, bool)>) {
+    rsf_vectors::cover::hit("RidableHorse.LoadContainer");
     let Some((eq_saved, st_saved)) = saved.filter(|_| from_disk) else {
         return;
     };
@@ -173,6 +175,7 @@ pub fn load_container(env: &mut dyn HorseEnv, def: &InventoryDef, equipment: Opt
 
 /// port: RidableHorse.CreateEquipmentInventory(Boolean) — `canAcceptItem = EquipmentItemFilter`.
 pub fn create_equipment_inventory(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, give_uid: bool) -> u64 {
+    rsf_vectors::cover::hit("RidableHorse.CreateEquipmentInventory");
     let c = create_inventory(env, ent, def, give_uid, def.equipment_slots);
     env.set_can_accept_item(c, "RidableHorse.EquipmentItemFilter");
     c
@@ -180,6 +183,7 @@ pub fn create_equipment_inventory(env: &mut dyn HorseEnv, ent: u64, def: &Invent
 
 /// port: RidableHorse.CreateStorageInventory(Boolean) — 48 slots, `StorageItemFilter`.
 pub fn create_storage_inventory(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, give_uid: bool) -> u64 {
+    rsf_vectors::cover::hit("RidableHorse.CreateStorageInventory");
     let c = create_inventory(env, ent, def, give_uid, 48);
     env.set_can_accept_item(c, "RidableHorse.StorageItemFilter");
     c
@@ -187,17 +191,20 @@ pub fn create_storage_inventory(env: &mut dyn HorseEnv, ent: u64, def: &Inventor
 
 /// port: RidableHorse.CreateInventories(Boolean) — `(storage, equipment)`.
 pub fn create_inventories(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, give_uid: bool) -> (u64, u64) {
+    rsf_vectors::cover::hit("RidableHorse.CreateInventories");
     let storage = create_storage_inventory(env, ent, def, give_uid);
     (storage, create_equipment_inventory(env, ent, def, give_uid))
 }
 
 /// port: RidableHorse.PreServerLoad() — past `base.PreServerLoad`.
 pub fn pre_server_load(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef) -> (u64, u64) {
+    rsf_vectors::cover::hit("RidableHorse.PreServerLoad");
     create_inventories(env, ent, def, false)
 }
 
 /// port: RidableHorse.InitContainers() — `(storage, equipment)`, each created if missing.
 pub fn init_containers(env: &mut dyn HorseEnv, ent: u64, def: &InventoryDef, storage: &mut Option<u64>, equipment: &mut Option<u64>) {
+    rsf_vectors::cover::hit("RidableHorse.InitContainers");
     if storage.is_none() {
         *storage = Some(create_storage_inventory(env, ent, def, true));
     }

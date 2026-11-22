@@ -161,6 +161,7 @@ pub fn central_locking_is_on(owner_flags: Option<i32>) -> bool {
 /// port: ModularCarCodeLock.Load(LoadInfo) — `modularCar.lockCode` (`None`: null),
 /// `modularCar.whitelistUsers`.
 pub fn code_lock_load(lock: &mut CodeLock, lock_code: Option<&str>, whitelist_users: &[u64]) {
+    rsf_vectors::cover::hit("ModularCarCodeLock.Load");
     lock.code = lock_code.unwrap_or("").to_owned();
     lock.whitelist_players.clear();
     lock.whitelist_players.extend_from_slice(whitelist_users);

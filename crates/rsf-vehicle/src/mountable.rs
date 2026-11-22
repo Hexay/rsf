@@ -16,10 +16,6 @@ pub struct MountPoint {
 pub trait MountEnv: EntityEnv {
     /// `_mounted` when it `IsValid()`: its net id.
     fn mounted_valid(&mut self, ent: u64) -> Option<u64>;
-    /// `BaseMountable.DismountAllPlayers()`
-    fn dismount_all_players(&mut self, ent: u64);
-    /// `BaseMountable.AllMountables.Remove(ent)`
-    fn all_mountables_remove(&mut self, ent: u64);
     /// The base class's `DoServerDestroy()` / `Spawn()` (the next one up the chain).
     fn base_do_server_destroy(&mut self, ent: u64);
     fn base_spawn(&mut self, ent: u64);
@@ -50,13 +46,6 @@ pub trait MountEnv: EntityEnv {
 /// port: BaseMountable.Save(SaveInfo) — `baseMountable.mounted` for a network save.
 pub fn mountable_save(env: &mut dyn MountEnv, ent: u64, for_disk: bool) -> Option<u64> {
     if for_disk { None } else { env.mounted_valid(ent) }
-}
-
-/// port: BaseMountable.DoServerDestroy()
-pub fn mountable_do_server_destroy(env: &mut dyn MountEnv, ent: u64) {
-    env.dismount_all_players(ent);
-    env.all_mountables_remove(ent);
-    env.base_do_server_destroy(ent);
 }
 
 /// port: BaseVehicle.get_IsMovingOrOn()

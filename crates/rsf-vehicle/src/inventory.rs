@@ -22,7 +22,8 @@ pub struct ContainerSpec {
 }
 
 pub trait InventoryEnv: EntityEnv {
-    /// A new server container per `spec`: its uid.
+    /// A new server container per `spec`: the engine's id for it in the calls below (not its
+    /// uid: an unloaded `giveUID: false` container has none yet).
     fn create_container(&mut self, spec: &ContainerSpec) -> u64;
     /// `container.GiveUID()`
     fn give_uid(&mut self, container: u64);

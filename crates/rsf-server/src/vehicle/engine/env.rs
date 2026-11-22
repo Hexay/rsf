@@ -14,6 +14,14 @@ use crate::entity::Networkable;
 pub struct WorldEnv<'w> {
     pub world: &'w mut World,
     pub e: Entity,
+    /// The containers `InventoryEnv::create_container` made, by id (index); the caller takes them.
+    pub containers: Vec<crate::item::ItemContainer>,
+}
+
+impl<'w> WorldEnv<'w> {
+    pub fn new(world: &'w mut World, e: Entity) -> Self {
+        Self { world, e, containers: Vec::new() }
+    }
 }
 
 impl Env for WorldEnv<'_> {

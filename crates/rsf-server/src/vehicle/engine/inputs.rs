@@ -15,7 +15,7 @@ pub fn driving_inputs(world: &mut World, e: Entity) -> Option<([f32; 3], bool)> 
     use rsf_vehicle::car;
     let mut v = world.get::<Engine>(e)?.0.clone();
     v.flags = flags::get(world, e);
-    let env = &mut WorldEnv { world, e };
+    let env = &mut WorldEnv::new(world, e);
     Some(match v.kind {
         Kind::ModularCar => ([car::get_throttle_input(env, &v), car::get_brake_input(env, &v), car::get_steer_input(env, &v)], car::get_handbrake_input(env, &v)),
         Kind::Train | Kind::Horse => ([0.0; 3], false),
@@ -31,7 +31,7 @@ pub fn bike_fuel_and_sprint(world: &mut World, e: Entity) -> Option<(f32, f32)> 
     let mut v = world.get::<Engine>(e)?.0.clone();
     let tank = crate::vehicle::loot::fuel_storage(world, e);
     v.fuel.tank = tank.and_then(|t| world.get::<Networkable>(t)).map(|n| n.id.0);
-    let amount = rsf_vehicle::fuel::get_fuel_amount(&mut WorldEnv { world, e }, &v.fuel);
+    let amount = rsf_vehicle::fuel::get_fuel_amount(&mut WorldEnv::new(world, e), &v.fuel);
     Some(((amount as f32 / 100.0).clamp(0.0, 1.0), v.ride.sprint_left))
 }
 
