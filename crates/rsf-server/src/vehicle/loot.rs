@@ -187,6 +187,18 @@ pub fn drop_storage_unit(world: &mut World, vehicle: Entity) {
     }
 }
 
+/// port: VehicleModuleStorage.DoServerDestroy — `vehicle.vehiclesdroploot` (on): `GetContainer()`
+/// (its storage child) drops its items.
+#[crate::probe::hit]
+pub fn module_storage_do_server_destroy(world: &mut World, module: Entity) {
+    if !crate::deployable::ctx::is(world, module, "VehicleModuleStorage") {
+        return;
+    }
+    if let Some(&s) = super::engine::car::children(world, module, "StorageContainer").first() {
+        crate::loot::drop_items(world, s);
+    }
+}
+
 /// port: RHIB.AdminKillNoLoot — the storage's `dropsLoot` off: ours' drop of an undroppable
 /// container only discards its inventory, so that goes first; `killMountedNPCs` AdminKills each
 /// seat's HumanNPC (mount point order = seat net id order); then `AdminKill` (`Kill(Gib)`).
