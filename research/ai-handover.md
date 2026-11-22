@@ -102,11 +102,16 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   skips a pass when a skip falls since the last pass (ours' frames are coarser than vanilla's).
 - Gotcha: ReturnToHerd's record has minSpeed 4 > dependentMaxSpeed 1; `Agent::set_speed_ratio` panicked
   on Rust `clamp`; now rsf-unity `clamp_int` (Mathf.Clamp(int): min wins).
-- Trace (strict = same state ±0.05 s / state only, of vanilla's herd_states): livestock-herd-r3 1/53 of
-  114, herd2-savepose-r3 21/55 of 76, misc15-familiarity-r3 0/39 of 69. Causes, in order: (1) the
-  WaitForNavMesh exit tick lands one slow refresh late (+0.4–0.5 s) in herd-r3/misc15; (2)
-  PlayRandomAnimation→Rest and Graze→RaiseHead durations; (3) ReturnToHerd/SquareUpApproach reached as
-  Rest (herd/threat leaves). Reached unported: none after footprints/CanReach/overgrazed wiring.
+- Draws (push 2): single-session pins carry no draw tags (tools/replay `draws::tags_for_life` is
+  multi-session only), so the shadow builds each animal's recording from rand.jsonl's call records
+  (`ent`, after its mark). Needs: pinned from `clocks::needs` each pass (vanilla's recorded TickNeeds).
+- Trace (strict = same state ±0.05 s / state only, of vanilla's herd_states): push 1 livestock-herd-r3
+  1/53 of 114, herd2-savepose-r3 21/55 of 76, misc15-familiarity-r3 0/39 of 69; push 2 1/65, 42/62
+  (4/12 animals whole), 0/48. Open causes: (1) exits one 0.5 s refresh off on the same tick phase
+  (Graze ends a tick early: ConsumeAtLocation's update matches vanilla, so consuming starts a tick
+  early, i.e. the agent's arrival); the WaitForNavMesh exit tick in herd-r3/misc15; (2) threat
+  branches (TurnAndRun/Flee, SquareUpApproach) never taken: the shadow has no senses target; (3)
+  `State_MoveToTarget` (FriskyCanter's base) unported, reached in herd-r3/misc15.
 
 ### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 

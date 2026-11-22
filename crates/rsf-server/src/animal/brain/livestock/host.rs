@@ -35,6 +35,7 @@ pub(crate) struct Ls {
     pub flags: u32,
     pub flag_changes: Vec<(u32, bool)>,
     pub id: u64,
+    pub entity: Entity,
     pub prefab_id: u32,
     /// The frame's livestock as the herd code sees them (mod.rs `herd`).
     pub herd: Vec<rsf_ai::livestock::herd::Mate>,
