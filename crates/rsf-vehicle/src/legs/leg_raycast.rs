@@ -37,7 +37,7 @@ impl LegsAnimator {
                 }
             }
             self.legs[i].user_raycast_hitted_source = self.legs[i].raycast_hitted;
-            self.leg_custom_raycast_on_blend_out(env, i);
+            self.leg_custom_raycast_on_blend_out(i);
         }
         if self.legs[i].using_custom_raycast {
             let hit = self.legs[i].custom_raycast_hit;
@@ -68,7 +68,7 @@ impl LegsAnimator {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg._CustomRaycastOnBlendOut()
-    fn leg_custom_raycast_on_blend_out(&mut self, env: &dyn LegsEnv, i: usize) {
+    fn leg_custom_raycast_on_blend_out(&mut self, i: usize) {
         let dt = self.delta_time;
         let leg = &mut self.legs[i];
         if leg.using_custom_raycast || leg.custom_raycast_blend_in <= 0.0 {
@@ -85,7 +85,7 @@ impl LegsAnimator {
         let t = leg.custom_raycast_blend_in;
         let mut hit = leg.leg_ground_hit;
         hit.point = rsf_unity::unity::lerp_unclamped_v(hit.point, leg.previous_custom_raycasting_ik_pos, t);
-        hit.normal = env.u_slerp_unclamped_v(hit.normal, leg.custom_raycast_hit.normal, t);
+        hit.normal = rsf_unity::unity::native_vec::slerp_unclamped_v(hit.normal, leg.custom_raycast_hit.normal, t);
         leg.leg_ground_hit = hit;
     }
 
@@ -115,7 +115,7 @@ impl LegsAnimator {
         let ray_end = v2 + down * num2;
         self.legs[i].last_raycasting_end_point = ray_end;
         if self.leg_do_raycasting(env, i, origin, ray_end) {
-            self.leg_capture_raycast_hit(env, i);
+            self.leg_capture_raycast_hit(i);
         } else {
             self.legs[i].ankle_aligned_on_ground_hit_world_pos = self.legs[i].ik.bones[2].src_position;
         }
@@ -151,7 +151,7 @@ impl LegsAnimator {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.CaptureRaycastHitForLeg()
-    fn leg_capture_raycast_hit(&mut self, env: &dyn LegsEnv, i: usize) {
+    fn leg_capture_raycast_hit(&mut self, i: usize) {
         let hit = self.legs[i].leg_ground_hit;
         self.legs[i].raycast_hitted = true;
         self.legs[i].ground_hit_root_space_pos = self.to_root_local(hit.point);
@@ -159,7 +159,7 @@ impl LegsAnimator {
         self.legs[i].raycast_slope_angle = slope;
         if slope > 45.0 {
             let t = (f64::from(mathf::inverse_lerp_exact(45.0, 90.0, slope)) * 0.5) as f32;
-            self.legs[i].leg_ground_hit.normal = env.u_slerp_v(hit.normal, self.up, t);
+            self.legs[i].leg_ground_hit.normal = rsf_unity::unity::native_vec::slerp_v(hit.normal, self.up, t);
         }
         self.leg_raycasting_calculate_basis(i);
     }

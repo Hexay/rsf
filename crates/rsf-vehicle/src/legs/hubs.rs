@@ -185,7 +185,7 @@ impl LegsAnimator {
                     v7.y = 0.0;
                     let value = u::dot_v(u::normalized_v(v6), u::normalized_v(v7));
                     num8 = mathf::inverse_lerp_exact(0.985, 0.5, value);
-                    v5 = env.u_slerp_v(v5, normalized, num8);
+                    v5 = rsf_unity::unity::native_vec::slerp_v(v5, normalized, num8);
                 }
                 v5 = bb.animate_target_direction(f.hub_back_bones_elasticity, dt, v5);
                 let curve = env.u_curve(&self.cfg.hubs_back_bones_blend, num5 / num4);

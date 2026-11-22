@@ -69,12 +69,6 @@ pub trait LegsEnv {
     fn sphere_cast(&mut self, origin: Vec3, radius: f32, dir: Vec3, distance: f32, mask: i32, trigger: TriggerInteraction) -> Option<Hit>;
     /// The horse's `Rigidbody.linearVelocity` (`None`: no Rigidbody found by `IEStart`).
     fn body_velocity(&mut self) -> Option<Vec3>;
-    // TODO(exact): Vector3.Slerp/SlerpUnclamped are native (UnityPlayer.so 0xc11b70); rows `v_slerp` are in
-    // rsf-unity's unity_math_cal.json, the port is not.
-    /// `Vector3.Slerp`
-    fn u_slerp_v(&self, a: Vec3, b: Vec3, t: f32) -> Vec3;
-    /// `Vector3.SlerpUnclamped`
-    fn u_slerp_unclamped_v(&self, a: Vec3, b: Vec3, t: f32) -> Vec3;
     /// `AnimationCurve.Evaluate` of a vanilla curve this crate keeps keys for (rsf_farm::curve has
     /// the plain-curve port; the curve object's segment cache is per vanilla instance).
     fn u_curve(&self, keys: &[[f32; 4]], t: f32) -> f32 {
