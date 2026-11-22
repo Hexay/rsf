@@ -7,6 +7,7 @@ pub mod convars;
 pub mod defs;
 pub mod fixture;
 pub mod links;
+pub mod entity_link_port;
 pub mod queue;
 pub mod socket;
 

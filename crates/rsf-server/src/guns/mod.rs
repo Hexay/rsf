@@ -6,6 +6,7 @@
 
 pub mod ammo;
 pub mod attachments;
+pub mod weapon_mod_port;
 pub mod attack;
 pub mod attack_check;
 pub mod broadcast;

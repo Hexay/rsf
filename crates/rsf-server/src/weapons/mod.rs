@@ -18,6 +18,7 @@ pub mod jackhammer;
 pub mod launcher;
 pub mod radius_damage;
 pub mod server_projectile;
+pub mod server_projectile_port;
 pub mod throw;
 pub mod thrown;
 pub mod world_object;

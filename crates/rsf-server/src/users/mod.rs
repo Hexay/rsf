@@ -3,6 +3,7 @@
 //! Commands: `admin`; docs/server/ADMIN.md.
 
 pub mod cfg;
+pub mod player_state_port;
 
 use std::collections::HashMap;
 use std::path::PathBuf;

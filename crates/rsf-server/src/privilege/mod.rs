@@ -9,6 +9,7 @@ pub mod convars;
 pub mod cupboard;
 pub mod cycle;
 pub mod decay;
+pub mod decay_grade_port;
 pub mod decay_entity_port;
 pub mod defs;
 pub mod lookup;

@@ -8,6 +8,7 @@ pub mod def;
 pub mod distribution;
 pub mod filter;
 pub mod handler;
+pub mod spawnable_port;
 pub mod population;
 pub mod prefabs;
 pub mod checks_port;
