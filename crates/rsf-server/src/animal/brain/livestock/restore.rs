@@ -3,6 +3,7 @@
 //! -r3 animal is in `WaitForNavMesh` there (a loaded animal starts in it), so the entry replays
 //! nothing but that state's enter.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
@@ -68,24 +69,34 @@ fn owner_of(m: &Map<String, Value>, p: &LsPrefab, needs: Vec<f32>) -> Livestock 
     l
 }
 
+/// Pin: the needs as vanilla's recorded `TickNeeds` moved them (clocks::needs) until the needs
+/// queue is ported with the FSM's flags.
+pub fn needs_of(world: &World, e: Entity) -> Vec<f32> {
+    crate::clocks::needs(world, e).into_iter().map(|(v, _)| v).collect()
+}
+
 fn bounds_of(world: &World, prefab_id: u32) -> ([f32; 3], [f32; 3]) {
     let b = world.resource::<crate::truth::Prefabs>().get(prefab_id).and_then(|p| p.bounds);
     b.map_or(([0.0; 3], [0.0; 3]), |b| ([b.center.x, b.center.y, b.center.z], [b.extents.x, b.extents.y, b.extents.z]))
 }
 
-/// The animal's draws, alone in a scratch world (`rand::value` works there as in the world).
-pub fn lent_draws(world: &World, id: u64) -> Lent {
-    let mut w = World::new();
-    if let Some(d) = world.get_resource::<crate::rand::Draws>() {
-        w.insert_resource(d.tagged_copy(id));
+/// The animal's own recorded calls after its mark (records.rs `calls`), alone in a scratch world
+/// (`rand::value` works there as in the world).
+pub fn lent_draws(world: &World, id: u64, start: &Start, calls: &[(f64, String, [u32; 8])]) -> Lent {
+    let mut by_site: HashMap<String, Vec<[u32; 8]>> = HashMap::new();
+    for (_, site, s) in calls.iter().filter(|c| c.0 > start.t) {
+        by_site.entry(site.clone()).or_default().push(*s);
     }
+    let tags = by_site.iter().map(|(k, v)| (k.clone(), vec![id; v.len()])).collect();
+    let mut w = World::new();
+    w.insert_resource(crate::rand::Draws::tagged(by_site, &tags).tagged_copy(id));
     w.insert_resource(crate::rand::SimStreams::default());
     w.insert_resource(*world.resource::<crate::sim::SimTime>());
     Lent(w)
 }
 
 /// `e`'s host and FSM from `start`; `nav_ready_at`: the navmesh-ready pin.
-pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, nav: &mut Option<NavMesh>, nav_ready_at: f64) -> Option<(Fsm<Ls>, Ls)> {
+pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, calls: &[(f64, String, [u32; 8])], nav: &mut Option<NavMesh>, nav_ready_at: f64) -> Option<(Fsm<Ls>, Ls)> {
     let (n, tf) = (world.get::<Networkable>(e)?, world.get::<Transform>(e)?);
     let (id, prefab_id) = (n.id.0, n.prefab_id);
     let q = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
@@ -116,7 +127,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, nav
         parts,
         nav: None,
         layers: None,
-        rand: lent_draws(world, id),
+        rand: lent_draws(world, id, start, calls),
         forced: None,
         now,
         dt: 0.0,
@@ -130,7 +141,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, nav
         close_connections: None,
         last_attacked: 0.0,
     };
-    let needs = crate::clocks::queues::loaded_needs(world, e).into_iter().map(|(v, _)| v).collect();
+    let needs = needs_of(world, e);
     let (mut fsm, handles) = lf::graph::build::<Ls>(prefab.flag("patrol.enabled").unwrap_or(false));
     lf::graph::name_states(&mut fsm, |field| prefab.name(field));
     let mut ls = Ls {
@@ -141,6 +152,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, nav
         flags: crate::base::flags::get(world, e) as u32,
         flag_changes: Vec::new(),
         id,
+        entity: e,
         prefab_id,
         herd: Vec::new(),
         bodies: Vec::new(),

@@ -99,7 +99,8 @@ pub fn install(world: &World) {
     let mut animals = Vec::new();
     for (id, e) in ents {
         let (Some(p), Some(start)) = (class_of(world, &prefabs, e), recs.start.get(&id)) else { continue };
-        if let Some((fsm, ls)) = restore::build(world, e, p, start, &mut nav, nav_ready(id)) {
+        let calls = recs.calls.get(&id).map_or(&[][..], Vec::as_slice);
+        if let Some((fsm, ls)) = restore::build(world, e, p, start, calls, &mut nav, nav_ready(id)) {
             let skips = recs.skips.get(&id).cloned().unwrap_or_default();
             animals.push(Animal { fsm, ls, traced: 0, from: f64::from(start.at), skips });
         }
@@ -140,6 +141,7 @@ fn tick(world: &World, sh: &mut Shadow, a: &mut Animal, now: f64, dt: f32) {
     let ls = &mut a.ls;
     ls.h.now = now;
     ls.h.dt = dt;
+    ls.own.needs = restore::needs_of(world, ls.entity);
     if let Some(mut t) = ls.h.rand.0.get_resource_mut::<crate::sim::SimTime>() {
         *t = *world.resource::<crate::sim::SimTime>();
     }
