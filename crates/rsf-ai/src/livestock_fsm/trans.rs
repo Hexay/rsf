@@ -243,6 +243,27 @@ pub fn is_protective_right_sort(env: &mut impl LivestockFsmEnv) -> bool {
     true
 }
 
+/// port: Rust.Ai.Gen2.LivestockAnimalFSM+Trans_Stranded.EvaluateInternal
+/// The `AI.useUnityNavmesh` branch (DynamicNavMesh) is off on a server.
+pub fn stranded(env: &mut impl LivestockFsmEnv) -> bool {
+    env.agent_navmesh_built() && !env.agent_on_navmesh()
+}
+
+/// port: Rust.Ai.Gen2.LivestockAnimalFSM+Trans_SuitorIsFrolicking.EvaluateInternal
+pub fn suitor_is_frolicking(env: &mut impl LivestockFsmEnv, mind: &Mind) -> bool {
+    mind.mate_suitor.filter(|&s| env.entity_exists(s)).is_some_and(|s| env.is_frolicking(s))
+}
+
+/// port: Rust.Ai.Gen2.LivestockAnimalFSM+Trans_IsMale.EvaluateInternal
+pub fn is_male(env: &mut impl LivestockFsmEnv) -> bool {
+    env.is_male()
+}
+
+/// port: Rust.Ai.Gen2.LivestockAnimalFSM+Trans_IsCourting.EvaluateInternal
+pub fn is_courting(current: Option<crate::fsm::StateId>, h: &super::Handles) -> bool {
+    super::wants_to_be_alone(current, h)
+}
+
 /// port: Rust.Ai.Gen2.LivestockAnimalFSM+Trans_IsLyingDown.EvaluateInternal
 pub fn is_lying_down(env: &mut impl LivestockFsmEnv, mind: &mut Mind) -> bool {
     if !env.is_lying_down() {

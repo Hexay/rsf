@@ -197,7 +197,7 @@ impl Flee {
     }
 
     /// port: Rust.Ai.Gen2.State_Flee.MoveAwayFromTarget
-    fn move_away(&mut self, env: &mut impl AnimalEnv) -> Status {
+    pub fn move_away(&mut self, env: &mut impl AnimalEnv) -> Status {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.State_Flee.MoveAwayFromTarget");
         let Some(t) = env.find_target_position() else { return Status::SUCCESS };
         let next = env.nav_position();

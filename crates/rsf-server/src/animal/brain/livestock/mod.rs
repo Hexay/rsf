@@ -1,0 +1,167 @@
+//! The livestock FSM host (`LivestockAnimalFSM`, rsf-ai `livestock_fsm`). Shadow mode
+//! (`+rsf.livestock <records> +rsf.livestock.shadow <dir>`): each herd animal's FSM is restored
+//! from the window's opening mark (restore.rs) and ticked every brain pass beside the replay's
+//! herd pins, which still drive the bytes. It writes nothing to the world: its state lives in a
+//! thread-local, draws come from a copy of the animal's recorded calls, the navmesh is its own
+//! (`rsf.livestock.navmesh`), flag and RPC writes are dropped. The trace (trace.rs) lists its
+//! state entries beside vanilla's and the unported leaves it reached.
+
+mod animal_env;
+mod base_env;
+mod bodies;
+mod env;
+mod env_owner;
+mod env_world;
+mod herd;
+mod host;
+mod leaves;
+mod prefab;
+mod records;
+mod restore;
+mod trace;
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use bevy_ecs::prelude::*;
+use bevy_ecs::world::WorldId;
+use rsf_ai::fsm::Fsm;
+use rsf_ai::livestock::herd::Mate;
+use rsf_nav::NavMesh;
+
+use host::Ls;
+use prefab::LsPrefab;
+use trace::Trace;
+
+use crate::entity::Networkable;
+use crate::truth::Prefabs;
+use crate::world::layers::TerrainLayers;
+
+struct Animal {
+    fsm: Fsm<Ls>,
+    ls: Ls,
+    /// `ls.unported` entries already traced.
+    traced: usize,
+    /// Its restoring mark's `Time.time`: no ticks before it.
+    from: f64,
+    /// Its `fsm_skip` frames (records.rs).
+    skips: Vec<f32>,
+}
+
+impl Animal {
+    /// port: PersistentObjectWorkQueue.RunList — as brain/queue.rs `runs`, read-only; a skip
+    /// anywhere since the last pass counts (ours' frames can be coarser than vanilla's).
+    fn queued(&self, prev: f64, now: f64) -> bool {
+        let reach = crate::clocks::grid::REACH.as_secs_f64();
+        !self.skips.iter().map(|&t| f64::from(t)).any(|t| t > prev + reach && t <= now + reach)
+    }
+}
+
+struct Shadow {
+    nav: Option<NavMesh>,
+    layers: Option<TerrainLayers>,
+    animals: Vec<Animal>,
+    trace: Trace,
+    /// The last pass's `Time.time`.
+    prev: f64,
+}
+
+thread_local! {
+    // Gotcha: not a resource: a new one reorders bevy iteration and changes bytes
+    static SHADOW: RefCell<Option<(WorldId, Shadow)>> = const { RefCell::new(None) };
+}
+
+fn class_of(world: &World, prefabs: &HashMap<String, Arc<LsPrefab>>, e: Entity) -> Option<Arc<LsPrefab>> {
+    let p = world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)?;
+    prefabs.iter().find(|(c, _)| p.is(c)).map(|(_, f)| f.clone())
+}
+
+/// Startup (`brain::init`): load the records and restore every recorded herd animal.
+pub fn install(world: &World) {
+    let cfg = world.resource::<crate::config::ServerConfig>();
+    let (Some(path), Some(dir), Some(save)) = (cfg.ai.livestock.clone(), cfg.ai.livestock_shadow.clone(), cfg.save.clone()) else { return };
+    let text = match std::fs::read_to_string(&path) {
+        Ok(t) => t,
+        Err(e) => return tracing::warn!("rsf.livestock {}: {e}", path.display()),
+    };
+    let prefabs = prefab::load(&text);
+    let opened = world.get_resource::<crate::persist::clocks::LoadedAt>().map_or(0.0, |l| l.time);
+    let recs = records::read(&save, opened);
+    let mut nav = match (&cfg.ai.livestock_native, &cfg.ai.livestock_navmesh) {
+        (Some(lib), Some(mesh)) => NavMesh::load(lib, mesh, 1).map_err(|e| tracing::warn!("rsf.livestock.navmesh: {e}")).ok(),
+        _ => None,
+    };
+    // pin: a waiting animal's recorded exit (vanilla's async navmesh build, as brain/restore.rs pins it)
+    let nav_ready = |id: u64| recs.entries.get(&id).and_then(|q| q.first()).map_or(f64::INFINITY, |e| f64::from(e.tt));
+    let mut ents: Vec<(u64, Entity)> = world.resource::<crate::entity::NetIndex>().0.iter().map(|(n, e)| (n.0, *e)).collect();
+    ents.sort_unstable();
+    let mut animals = Vec::new();
+    for (id, e) in ents {
+        let (Some(p), Some(start)) = (class_of(world, &prefabs, e), recs.start.get(&id)) else { continue };
+        if let Some((fsm, ls)) = restore::build(world, e, p, start, &mut nav, nav_ready(id)) {
+            let skips = recs.skips.get(&id).cloned().unwrap_or_default();
+            animals.push(Animal { fsm, ls, traced: 0, from: f64::from(start.at), skips });
+        }
+    }
+    let entry = save.parent().and_then(|d| d.file_name()).map_or("window".into(), |n| n.to_string_lossy().into_owned());
+    let mut trace = Trace::open(&dir, &entry);
+    trace.vanilla(&recs);
+    tracing::info!("rsf.livestock.shadow: opened {opened}, {} marked, {} animals, navmesh {}", recs.start.len(), animals.len(), nav.is_some());
+    let layers = world.get_resource::<TerrainLayers>().cloned();
+    let sh = Shadow { nav, layers, animals, trace, prev: f64::NEG_INFINITY };
+    SHADOW.with_borrow_mut(|s| *s = Some((world.id(), sh)));
+}
+
+/// One brain pass (`brain::frame`): tick every restored animal's FSM, its agent and montage.
+pub fn frame(world: &World) {
+    SHADOW.with_borrow_mut(|s| {
+        let Some((id, sh)) = s.as_mut() else { return };
+        if *id != world.id() {
+            return;
+        }
+        let (now, dt) = (crate::clocks::vanilla::time(world), world.resource::<crate::sim::SimTime>().delta);
+        let mut animals = std::mem::take(&mut sh.animals);
+        let (mut mates, mut bodies): (Vec<Mate>, Vec<herd::Body>) = animals.iter_mut().map(|a| herd::snapshot(&mut a.ls)).unzip();
+        for (i, a) in animals.iter_mut().enumerate().filter(|(_, a)| now >= a.from) {
+            a.ls.herd.clone_from(&mates);
+            a.ls.bodies.clone_from(&bodies);
+            tick(world, sh, a, now, dt);
+            (mates[i], bodies[i]) = herd::snapshot(&mut a.ls);
+        }
+        sh.animals = animals;
+        sh.prev = now;
+        sh.trace.flush();
+    });
+}
+
+fn tick(world: &World, sh: &mut Shadow, a: &mut Animal, now: f64, dt: f32) {
+    let queued = a.queued(sh.prev, now);
+    let ls = &mut a.ls;
+    ls.h.now = now;
+    ls.h.dt = dt;
+    if let Some(mut t) = ls.h.rand.0.get_resource_mut::<crate::sim::SimTime>() {
+        *t = *world.resource::<crate::sim::SimTime>();
+    }
+    ls.h.nav = sh.nav.take();
+    ls.h.layers = sh.layers.take();
+    ls.begin(world);
+    if queued {
+        a.fsm.tick(ls);
+    }
+    ls.h.agent_tick();
+    ls.h.montage_tick();
+    ls.end();
+    sh.nav = ls.h.nav.take();
+    sh.layers = ls.h.layers.take();
+    ls.h.sends.clear();
+    ls.h.flags.clear();
+    ls.flag_changes.clear();
+    for (n, t) in ls.entered.drain(..) {
+        sh.trace.ours(ls.id, &n, t);
+    }
+    for u in &ls.unported[a.traced..] {
+        sh.trace.unported(ls.id, u, now);
+    }
+    a.traced = ls.unported.len();
+}

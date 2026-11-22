@@ -81,6 +81,20 @@ impl Draws {
         Self { sites, ..Self::default() }
     }
 
+    /// A copy of `tag`'s unopened calls, as its own recording scoped to `tag`: a shadow host
+    /// draws vanilla's calls from it while the world's stay untouched.
+    pub fn tagged_copy(&self, tag: u64) -> Draws {
+        let sites = self
+            .sites
+            .iter()
+            .filter_map(|(k, s)| {
+                let calls: VecDeque<_> = s.calls.iter().filter(|c| c.1 == tag).copied().collect();
+                (!calls.is_empty()).then(|| (k.clone(), Site { calls, live: None, opened: 0, tagged: s.tagged, labels: Vec::new() }))
+            })
+            .collect();
+        Draws { sites, scope: tag, ..Draws::default() }
+    }
+
     /// Whether a call tagged `tag` is still unopened.
     pub fn tag_open(&self, tag: u64) -> bool {
         self.sites.values().any(|s| s.calls.iter().any(|c| c.1 == tag))
