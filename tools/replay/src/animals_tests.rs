@@ -126,11 +126,11 @@ fn a_snapshot_step_names_its_viewer_and_whether_it_was_cached() {
     let mut p = ent(1.0, 10, BEAR, 0.0);
     p.conn = 7;
     let Some(Packet::Entities(mut e)) = p.packet.take() else { unreachable!() };
-    let s = super::Step::snapshot(1.0, &e, &p, &users).unwrap();
-    assert_eq!((s.viewer, s.cached, s.group), (765, false, Some(42)));
+    let s = super::Step::snapshot(1.0, &e, &p, &users);
+    assert_eq!(s.map(|s| (s.viewer, s.cached, s.group)), Some((765, false, Some(42))));
     e.num = rsf_net::UNORDERED;
     p.conn = 8;
-    let s = super::Step::snapshot(1.0, &e, &p, &users).unwrap();
-    assert_eq!((s.viewer, s.cached), (0, true));
+    let s = super::Step::snapshot(1.0, &e, &p, &users);
+    assert_eq!(s.map(|s| (s.viewer, s.cached)), Some((0, true)));
 }
 
