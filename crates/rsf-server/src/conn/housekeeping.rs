@@ -4,7 +4,8 @@ use bevy_ecs::prelude::*;
 
 use super::{Connections, kick_player};
 use crate::config::ServerConfig;
-use crate::entity::player::{Player, flags, life};
+use crate::entity::player::Player;
+use crate::entity::{player_flags, player_stall};
 use crate::sim::SimTime;
 
 /// port: BasePlayer.ServerKickUnresponsivePlayers — an entered, alive player with no Tick for
@@ -12,17 +13,19 @@ use crate::sim::SimTime;
 /// player that never ticks is not kicked here.
 #[crate::probe::hit]
 pub fn kick_unresponsive(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
     let timeout = world
         .resource::<ServerConfig>()
         .player_timeout
         .as_secs_f32();
-    let mut stale: Vec<_> = world
-        .query::<&Player>()
-        .iter(world)
-        .filter(|p| !p.has(flags::RECEIVING_SNAPSHOT) && p.lifestate == life::ALIVE)
-        .filter(|p| p.last_tick_time.is_some_and(|t| now - t > timeout))
-        .filter_map(|p| p.owner)
+    let players: Vec<_> = world.query::<(Entity, &Player)>().iter(world).map(|(e, p)| (e, p.owner)).collect();
+    let mut stale: Vec<_> = players
+        .into_iter()
+        .filter(|&(e, _)| {
+            !player_flags::is_receiving_snapshot(world, e)
+                && crate::combat::health_port::is_alive(world, e)
+                && player_stall::time_since_last_tick(world, e) > timeout
+        })
+        .filter_map(|(_, owner)| owner)
         .collect();
     stale.sort();
     for conn in stale {
