@@ -14,8 +14,10 @@ mod env_owner;
 mod env_world;
 mod herd;
 mod host;
+pub mod hurt;
 mod leaves;
 mod prefab;
+mod reactions;
 mod records;
 mod restore;
 mod trace;
@@ -50,6 +52,11 @@ struct Animal {
 }
 
 impl Animal {
+    /// The mark is a recorded f32 `Time.time` (host.rs `nav_ready`).
+    fn started(&self, now: f64) -> bool {
+        now as f32 >= self.from as f32
+    }
+
     /// `RunList`'s budget skip, as brain/queue.rs `runs` (the port), read-only; a skip
     /// anywhere since the last pass counts (ours' frames can be coarser than vanilla's).
     fn queued(&self, prev: f64, now: f64) -> bool {
@@ -125,8 +132,7 @@ pub fn frame(world: &World) {
         let mut animals = std::mem::take(&mut sh.animals);
         let (mut mates, mut bodies): (Vec<Mate>, Vec<herd::Body>) = animals.iter_mut().map(|a| herd::snapshot(&mut a.ls)).unzip();
         let grids = super::sight::Grids::of_read(world);
-        // the mark is a recorded f32 Time.time (host.rs `nav_ready`)
-        for (i, a) in animals.iter_mut().enumerate().filter(|(_, a)| now as f32 >= a.from as f32) {
+        for (i, a) in animals.iter_mut().enumerate().filter(|(_, a)| a.started(now)) {
             a.ls.herd.clone_from(&mates);
             a.ls.bodies.clone_from(&bodies);
             tick(world, sh, &grids, a, now, dt);
@@ -152,15 +158,7 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
         }
         ls.h.target = super::sight::target_facts_read(world, ls.entity, ai, &ls.h.parts.senses, now);
     }
-    ls.h.now = now;
-    ls.h.dt = dt;
-    ls.own.needs = restore::needs_of(world, ls.entity);
-    if let Some(mut t) = ls.h.rand.0.get_resource_mut::<crate::sim::SimTime>() {
-        *t = *world.resource::<crate::sim::SimTime>();
-    }
-    ls.h.nav = sh.nav.take();
-    ls.h.layers = sh.layers.take();
-    ls.begin(world);
+    lend(world, sh, ls, now, dt);
     if queued {
         a.fsm.tick(ls);
     }
@@ -170,6 +168,25 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
         sh.trace.arrived(ls.id, g.position, now);
     }
     ls.h.montage_tick();
+    give_back(sh, a, now);
+}
+
+/// `ls`'s host gets the frame: clock, pinned needs, the shared navmesh and layers, the world.
+fn lend(world: &World, sh: &mut Shadow, ls: &mut Ls, now: f64, dt: f32) {
+    ls.h.now = now;
+    ls.h.dt = dt;
+    ls.own.needs = restore::needs_of(world, ls.entity);
+    if let Some(mut t) = ls.h.rand.0.get_resource_mut::<crate::sim::SimTime>() {
+        *t = *world.resource::<crate::sim::SimTime>();
+    }
+    ls.h.nav = sh.nav.take();
+    ls.h.layers = sh.layers.take();
+    ls.begin(world);
+}
+
+/// `lend` undone; the host's writes dropped, its state entries and unported leaves traced.
+fn give_back(sh: &mut Shadow, a: &mut Animal, now: f64) {
+    let ls = &mut a.ls;
     ls.end();
     sh.nav = ls.h.nav.take();
     sh.layers = ls.h.layers.take();
@@ -183,4 +200,23 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
         sh.trace.unported(ls.id, u, now);
     }
     a.traced = ls.unported.len();
+}
+
+/// `f` on `e`'s animal between frames (an event: a hit), when its window has begun.
+fn with_animal(world: &World, e: Entity, f: impl FnOnce(&mut Fsm<Ls>, &mut Ls, &mut Trace)) {
+    SHADOW.with_borrow_mut(|s| {
+        let Some((id, sh)) = s.as_mut() else { return };
+        if *id != world.id() {
+            return;
+        }
+        let now = crate::clocks::vanilla::time(world);
+        let mut animals = std::mem::take(&mut sh.animals);
+        if let Some(a) = animals.iter_mut().find(|a| a.ls.entity == e && a.started(now)) {
+            let dt = a.ls.h.dt;
+            lend(world, sh, &mut a.ls, now, dt);
+            f(&mut a.fsm, &mut a.ls, &mut sh.trace);
+            give_back(sh, a, now);
+        }
+        sh.animals = animals;
+    });
 }

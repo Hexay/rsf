@@ -58,6 +58,10 @@ impl Trace {
         self.line(serde_json::json!({"src": "target", "ent": id, "tt": tt as f32, "target": target}));
     }
 
+    pub fn hit(&mut self, id: u64, attacker: u64, tt: f64) {
+        self.line(serde_json::json!({"src": "hit", "ent": id, "tt": tt as f32, "attacker": attacker}));
+    }
+
     pub fn flush(&mut self) {
         if let Some(w) = &mut self.0 {
             let _ = w.flush();

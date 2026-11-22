@@ -1,0 +1,7 @@
+# Gun trap / flame turret geometry (RSF_SCENARIO; probes data/vector-probes/turret-geom.toml):
+# one of each at yaw 0 and at yaw 90 on turret-target.txt's shore.
+32 rsf.spawn g0 "assets/prefabs/deployable/single shot trap/guntrap.deployed.prefab" 15 90
+32 rsf.spawn g9 "assets/prefabs/deployable/single shot trap/guntrap.deployed.prefab" 25 90 90
+32 rsf.spawn f0 "assets/prefabs/npc/flame turret/flameturret.deployed.prefab" 60 90
+32 rsf.spawn f9 "assets/prefabs/npc/flame turret/flameturret.deployed.prefab" 72 90 90
+96 rsf.end
