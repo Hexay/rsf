@@ -5,6 +5,16 @@ vanilla 26139947, world state included; real ports only. Facts: docs/server/AI.m
 docs/server/NPCS.md, docs/net/replay/STREAMS.md § Spawn stream. Finished passes (fix-npc1 … fix-npc69,
 fix-spawn10): `git log -p -- research/npc-handover.md research/npc-handover-1.md research/spawn-handover.md`.
 
+## Exact pass
+
+Playbook docs/server/EXACT-PASS.md; ai lane notes: research/ai-handover.md § Exact pass.
+- fix-wire-ai (2026-11-21): rsf-npc math.rs delegates to oracle-checked ports (Mathf.Cos/Sin,
+  Vector3.MoveTowards and `*` from rsf-unity; Distance2D = rsf-ai `magnitude_xz`, MathOracle rows).
+- No regress entry reaches an rsf-npc port (`rsf_vectors::cover::hit` coverage, fix-exact-ai), so
+  nothing here verifies from entries: it needs Gen1 NPC scenarios or vectors.
+- Open TODO(exact): npc_rules SetAimDirection (virtual; HumanNPC override is the server's),
+  move_host BaseNavigator link traversal, nav_move/npc_player `ToString()` log text.
+
 ## Start here
 
 - Work comes from `task port:queue -- ai --ready` (callees first; also `-- spawn --ready`); ai, vehicles

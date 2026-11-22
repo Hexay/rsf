@@ -12,17 +12,7 @@ pub mod gait {
     pub const SPRINT: Gait = 4;
 }
 
-/// `Vector3Ex.NormalizeXZ`: `new Vector2(x, z).normalized.XZ3D()`.
-// TODO(exact): Vector2.normalized taken as rsf-unity's Vector3.normalized of (x, 0, z)
-pub fn normalize_xz(v: V3) -> V3 {
-    math::normalize_xz(v)
-}
-
-/// `Vector3Ex.MagnitudeXZ`: `Mathf.Sqrt(x * x + z * z)`.
-// TODO(exact): Mono float widening of x * x + z * z unchecked
-pub fn magnitude_xz(v: V3) -> f32 {
-    (v[0] * v[0] + v[2] * v[2]).sqrt()
-}
+pub use crate::math::{magnitude_xz, normalize_xz_2d as normalize_xz};
 
 /// `Quaternion.Euler(0, degrees, 0) * v`.
 pub fn yaw(degrees: f32, v: V3) -> V3 {

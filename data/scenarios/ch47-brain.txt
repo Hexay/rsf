@@ -1,0 +1,10 @@
+# CH47AIBrain weights / CanInterrupt with no Ch47 part (EgressState/LandState.CanInterrupt, IdleState.GetWeight,
+# DropCrate.ActiveAirfieldCall): ch47.txt's opening (two event_cargoheli, c2 sent to land), each Think's
+# state evaluation. Probes data/vector-probes/server/ch47-brain.toml, FRAMES=auto, into data/vectors/server/ch47-brain.
+1 weather.ocean_scale 0
+32 eventschedule.triggerevent event_cargoheli
+33 rsf.tag c1 CH47HelicopterAIController
+40 eventschedule.triggerevent event_cargoheli
+41 rsf.tag c2 CH47HelicopterAIController
+136 rsf.call c2 SetLandingTarget 820.16473,45.13,-411.56937
+600 rsf.end

@@ -99,7 +99,7 @@ vehicles, events/spawn and the small systems; each system's open blockers are in
 ## Open, across systems
 
 - Behaviour pushes that replace inline server code with the ports: turrets (autoturret/), doors,
-  racks, vehicle mountable/health `*_port.rs`, the 148 rsf-vehicle XEnv ports, critter/swimming leaves.
+  racks, vehicle mountable/health `*_port.rs`, the 148 rsf-vehicle XEnv ports, swimming-NPC leaves (no host yet).
 - Disk-load and spawn scenarios for code no entry reaches: Door.PostServerLoad, CH47, Bradley (no
   vector harness yet); boats/trains partly (vehicles-handover.md § Exact pass). Pattern:
   data/scenarios/ovens-load.txt (load), io-persist.txt (a Save: `vector::save_this` when the fn takes a class part).
