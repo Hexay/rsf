@@ -132,9 +132,7 @@ fn combatlog(world: &mut World, caller: Entity, args: &str, admin: bool) -> Opti
 /// a malformed position is the origin (`ToVector3`). TODO: the top-of-base/underground flags.
 #[crate::probe::hit]
 fn teleportpos(world: &mut World, player: Entity, args: &str) {
-    let alive = world
-        .get::<Player>(player)
-        .is_some_and(|p| p.lifestate == life::ALIVE);
+    let alive = world.get::<Player>(player).is_some() && crate::combat::health_port::is_alive(world, player);
     if alive {
         let [x, y, z] = crate::console_args::to_vector3(args.replace(", ", ",").trim().trim_matches('"'));
         crate::entity::antihack::teleport(world, player, Vec3::new(x, y, z));
@@ -145,7 +143,7 @@ fn teleportpos(world: &mut World, player: Entity, args: &str) {
 #[crate::probe::hit]
 fn end_loot(world: &mut World, player: Entity) {
     let ok = world.get::<Player>(player).is_some_and(|p| {
-        p.lifestate == life::ALIVE && !p.has(crate::entity::player::flags::SLEEPING)
+        p.lifestate == life::ALIVE && !crate::entity::player_flags::is_sleeping(world, player)
     });
     if ok {
         crate::loot::panel::clear(world, player);

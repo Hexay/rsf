@@ -8,6 +8,7 @@ use crate::base::flags::{self, BROKEN, BUSY, DEBUGGING, DISABLED, LOCKED, ON, ON
 use crate::building::Placed;
 use crate::entity::saved::Restored;
 use crate::entity::{NetworkDirty, Transform};
+use crate::entity::state_port::has_flag;
 
 /// `BaseEntity.FlagsUpdateMode`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,67 +28,67 @@ pub fn has_any_flag(world: &World, e: Entity, f: i32) -> bool {
 /// port: BaseEntity.ParentHasFlag
 #[crate::probe::hit]
 pub fn parent_has_flag(world: &World, e: Entity, f: i32) -> bool {
-    super::hierarchy_port::get_parent_entity(world, e).is_some_and(|p| flags::has(world, p, f))
+    super::hierarchy_port::get_parent_entity(world, e).is_some_and(|p| has_flag(world,p, f))
 }
 
 /// port: BaseEntity.IsOn
 #[crate::probe::hit]
 pub fn is_on(world: &World, e: Entity) -> bool {
-    flags::has(world, e, ON)
+    has_flag(world,e, ON)
 }
 
 /// port: BaseEntity.IsOpen
 #[crate::probe::hit]
 pub fn is_open(world: &World, e: Entity) -> bool {
-    flags::has(world, e, OPEN)
+    has_flag(world,e, OPEN)
 }
 
 /// port: BaseEntity.IsOnFire
 #[crate::probe::hit]
 pub fn is_on_fire(world: &World, e: Entity) -> bool {
-    flags::has(world, e, ON_FIRE)
+    has_flag(world,e, ON_FIRE)
 }
 
 /// port: BaseEntity.IsLocked
 #[crate::probe::hit]
 pub fn is_locked(world: &World, e: Entity) -> bool {
-    flags::has(world, e, LOCKED)
+    has_flag(world,e, LOCKED)
 }
 
 /// port: BaseEntity.IsDebugging
 #[crate::probe::hit]
 pub fn is_debugging(world: &World, e: Entity) -> bool {
-    flags::has(world, e, DEBUGGING)
+    has_flag(world,e, DEBUGGING)
 }
 
 /// port: BaseEntity.IsDisabled — its own flag, else its parent's.
 #[crate::probe::hit]
 pub fn is_disabled(world: &World, e: Entity) -> bool {
-    flags::has(world, e, DISABLED) || parent_has_flag(world, e, DISABLED)
+    has_flag(world,e, DISABLED) || parent_has_flag(world, e, DISABLED)
 }
 
 /// port: BaseEntity.IsBroken
 #[crate::probe::hit]
 pub fn is_broken(world: &World, e: Entity) -> bool {
-    flags::has(world, e, BROKEN)
+    has_flag(world,e, BROKEN)
 }
 
 /// port: BaseEntity.IsBusy
 #[crate::probe::hit]
 pub fn is_busy(world: &World, e: Entity) -> bool {
-    flags::has(world, e, BUSY)
+    has_flag(world,e, BUSY)
 }
 
 /// port: BaseEntity.IsTransferProtected
 #[crate::probe::hit]
 pub fn is_transfer_protected(world: &World, e: Entity) -> bool {
-    flags::has(world, e, PROTECTED)
+    has_flag(world,e, PROTECTED)
 }
 
 /// port: BaseEntity.IsTransferring
 #[crate::probe::hit]
 pub fn is_transferring(world: &World, e: Entity) -> bool {
-    flags::has(world, e, TRANSFERRING)
+    has_flag(world,e, TRANSFERRING)
 }
 
 /// `NpcFireManager.fireGrid`: entities on fire by their x/z when added.

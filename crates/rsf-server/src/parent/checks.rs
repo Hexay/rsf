@@ -3,7 +3,8 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::{Obb, QueryFilter, Vec3 as PVec3, Volume};
 
-use crate::entity::player::{Player, flags};
+use crate::entity::player::Player;
+use crate::entity::player_flags;
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::physics::Physics;
 use crate::truth::parent_triggers::ParentTrigger;
@@ -98,10 +99,17 @@ pub(super) fn should_parent(world: &World, player: Entity, host: Entity, t: &Par
     if t.check_for_obj_under_feet && has_obj_under_feet(world, player, host, t) {
         return false;
     }
-    if (!t.parent_mounted_players && mounted) || (!t.parent_sleepers && p.has(flags::SLEEPING)) {
+    if !t.parent_mounted_players && player_flags::is_mounted(world, player) {
         return false;
     }
-    if t.parent_sleepers && p.has(flags::SERVER_FALL) && !p.has(flags::RECEIVING_SNAPSHOT) {
+    if !t.parent_sleepers && player_flags::is_sleeping(world, player) {
+        return false;
+    }
+    if t.parent_sleepers
+        && player_flags::is_server_falling(world, player)
+        && !player_flags::is_loading_after_transfer(world, player)
+        && !player_flags::is_receiving_snapshot(world, player)
+    {
         return false;
     }
     !t.enclosed() || is_inside(world, player, host, t)

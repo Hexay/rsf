@@ -7,7 +7,7 @@ use rsf_proto::Message;
 use rsf_proto::generated::protobuf::{PlayerTeam, PlayerTeamTeamMember};
 use rsf_proto::generated::unityengine::Vector3;
 
-use super::{MAX_TEAM_SIZE, current_team, find, find_player, is_dead, userid};
+use super::{MAX_TEAM_SIZE, current_team, find, find_player, userid};
 use crate::combat::state::PLAYER_MAX_HEALTH;
 use crate::deployable::ctx::Args;
 use crate::entity::player::{Player, flags};
@@ -129,10 +129,10 @@ fn member(world: &World, userid: u64, found: Option<Entity>) -> PlayerTeamTeamMe
     PlayerTeamTeamMember {
         display_name: p.map(|p| p.name.clone()),
         user_id: userid,
-        health_fraction: if is_dead(world, e) { 0.0 } else { p.map_or(0.0, |p| p.health / PLAYER_MAX_HEALTH) },
+        health_fraction: if crate::combat::health_port::is_alive(world, e) { p.map_or(0.0, |p| p.health / PLAYER_MAX_HEALTH) } else { 0.0 },
         position: Vector3 { x: pos.x, y: pos.y, z: pos.z },
-        online: p.is_some_and(|p| !p.has(flags::SLEEPING)),
-        wounded: p.is_some_and(|p| p.has(crate::combat::wounded::WOUNDED)),
+        online: p.is_some() && !crate::entity::player_flags::is_sleeping(world, e),
+        wounded: crate::combat::wounded::is_wounded(world, e),
         team_id: 0,
     }
 }

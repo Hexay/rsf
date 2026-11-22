@@ -9,7 +9,6 @@ use rsf_deploy::ovens::{self, CookingItem, CookInfo, OvenItem};
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{BaseOven as ProtoOven, BaseOvenCookingItem, Entity as ProtoEntity, SimpleUID};
 
-use super::flags::{self, ON};
 use super::oven_model::{info, item_of, with_model};
 use crate::item::Item;
 use crate::truth::base_fields::OvenFields;
@@ -41,7 +40,7 @@ pub fn fields(world: &World, e: Entity) -> Option<OvenFields> {
 }
 
 pub fn is_on(world: &World, e: Entity) -> bool {
-    flags::has(world, e, ON)
+    crate::entity::flags_port::is_on(world, e)
 }
 
 /// port: BaseOven.BuildMaterialOutputCache's set for one temperature: everything cookable (or
