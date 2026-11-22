@@ -131,6 +131,11 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   above conditionFullContentment 0.5 and its fall rate (max/3600 s) is too slow for the window; it is
   still unwired on the pinned path (clocks/queues.rs `tick_needs`).
 - TODO: wire TickCondition on the pinned needs path (later item; rsf-ai `tick_condition` is ported).
+- Open: herd2-savepose-r3 12681's first entry (RaiseHead) is at 20.381, off the 0.5 s phase all 12
+  restore with (next refresh 17.559). Not a queue skip (none before 20.565), not ShouldRefreshFast (no
+  player in range), no draw of its before 22.08; the rest of herd2 on the frame grid traces to the
+  missing predators (12684's early ReturnToHerd exit: its mates flee in vanilla) or falls after the
+  window's last frame (~82.4).
 - RootMotionData lengths
   (turnAndRun.Turn*, hurt.*Knockdown) are not in the truth records (name only): TurnAndRun's duration
   is unknown (traced unported).
