@@ -26,6 +26,7 @@ mod deployable_electric_alarm;
 mod deployable_electric_cctv_aim;
 mod deployable_farm_pins;
 mod deployable_media_phone_rpc;
+mod deployable_small_ports;
 mod determinism;
 mod determinism_census_chain;
 mod determinism_start;

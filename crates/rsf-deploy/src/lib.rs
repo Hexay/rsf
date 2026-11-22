@@ -13,6 +13,7 @@ pub mod quarry;
 pub mod racks;
 pub mod rng;
 pub mod signs;
+pub mod syncvars;
 pub mod traps;
 pub mod turrets;
 pub mod vector;
