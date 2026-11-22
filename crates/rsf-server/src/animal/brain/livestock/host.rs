@@ -54,6 +54,8 @@ pub(crate) struct Ls {
     pub unported: Vec<String>,
     /// `State_PlayAnimation`'s montage while a body runs it (base_env.rs).
     pub anim: Option<rsf_ai::animal::env::MontageId>,
+    /// The last hit's `HitInfo`: the trigger's `FSMPayload.hitInfo` (the shadow's payload is `()`).
+    pub hit: Option<rsf_ai::livestock_fsm::Hit>,
     pub w: WorldRef,
 }
 
