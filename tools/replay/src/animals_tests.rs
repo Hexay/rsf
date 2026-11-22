@@ -120,3 +120,17 @@ fn a_god_players_hit_in_an_explosions_frame_is_no_bite() {
     assert_eq!(bites, vec![(2.5, 10)]);
 }
 
+#[test]
+fn a_snapshot_step_names_its_viewer_and_whether_it_was_cached() {
+    let users = std::collections::HashMap::from([(7, 765)]);
+    let mut p = ent(1.0, 10, BEAR, 0.0);
+    p.conn = 7;
+    let Some(Packet::Entities(mut e)) = p.packet.take() else { unreachable!() };
+    let s = super::Step::snapshot(1.0, &e, &p, &users).unwrap();
+    assert_eq!((s.viewer, s.cached, s.group), (765, false, Some(42)));
+    e.num = rsf_net::UNORDERED;
+    p.conn = 8;
+    let s = super::Step::snapshot(1.0, &e, &p, &users).unwrap();
+    assert_eq!((s.viewer, s.cached), (0, true));
+}
+

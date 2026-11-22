@@ -229,6 +229,17 @@ pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared
     Ok(s)
 }
 
+/// Each connection's userid, from the GiveUserInformation it sent (`Pkt::conn` → userid).
+pub fn users(packets: &[Pkt]) -> std::collections::HashMap<u64, u64> {
+    packets
+        .iter()
+        .filter_map(|p| match &p.packet {
+            Some(Packet::GiveUserInformation(g)) if p.dir == Direction::ClientToServer => Some((p.conn, g.userid)),
+            _ => None,
+        })
+        .collect()
+}
+
 fn client_raw(dir: Direction, raw: &[u8]) -> Vec<u8> {
     if dir == Direction::ClientToServer { raw.to_vec() } else { Vec::new() }
 }
