@@ -122,9 +122,16 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   grid hits by ulps, shifting every entry one 0.5 s tick).
 - Threat branches: TurnAndRun is only `LivestockAnimalFSM.Hurt`'s trigger. The shadow's hurt hook
   (livestock/hurt.rs, from combat/structure.rs for brainless entities) runs NoteAttacker,
-  SenseComponent.Hurt, then `livestock_fsm::hurt`. Not exercised: in herd2-savepose-r3 and
-  livestock-herd-r3 vanilla's animals take damage ours never does (sheep 12683 97.5 vs 150, cow 12642
-  427.5 vs 450), from no player action: that source is missing in the replay. RootMotionData lengths
+  SenseComponent.Hurt, then `livestock_fsm::hurt`. Not exercised: vanilla's herds are attacked by gen2
+  predators that appear mid-window (r7 26161 at tt 63.11, Attack 12683 at 68.65; r6 wolf pack
+  26300–26304 at 63.56, Attack 12642 at 66.70; 26227 on 12681/12682) and never exist in ours (no
+  spawn pin, no draws), so sheep 12683 ends 97.5 vs ours 150, cows 12642/12643 427.5/405 vs 450.
+  Regress passes anyway: the health diffs sit in each entry's ratcheted `max_state_diffs`, and gen2
+  predators are in neither end save (no "missing" entity). Not TickCondition: contentment ~0.85 is
+  above conditionFullContentment 0.5 and its fall rate (max/3600 s) is too slow for the window; it is
+  still unwired on the pinned path (clocks/queues.rs `tick_needs`).
+- TODO: wire TickCondition on the pinned needs path (later item; rsf-ai `tick_condition` is ported).
+- RootMotionData lengths
   (turnAndRun.Turn*, hurt.*Knockdown) are not in the truth records (name only): TurnAndRun's duration
   is unknown (traced unported).
 
