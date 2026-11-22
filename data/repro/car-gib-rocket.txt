@@ -1,0 +1,28 @@
+# botfarm repro script (docs/net/REPRO.md), `run --seed 2`: console-spawned rockets (ServerProjectile at
+# rest) fall onto a modular car's modules and explode on impact; a grid of rockets then keeps hitting the
+# wreck > 1 s after its death, past ModularCar.ModuleHurt's 600 death damage (Kill(Gib)). Seed 2:
+# `flat 0 0 16` + `spawn car_2mod_01 7` land the car at (-17, 31.3, ~-0.1) facing +x, modules centred at
+# x -16.2 / -17.8 (x -17 is their seam: research/projectile-handover.md § Open divergences). Vanilla's
+# blasts push the car a few metres, not reproducibly, hence the grid.
+god
+flat 0 0 16
+spawn car_2mod_01 7
+wait 3000
+console entity.spawn rocket_basic -16.2,33.5,-0.2
+console entity.spawn rocket_basic -17.8,33.5,-0.2
+console entity.spawn rocket_basic -16.2,33.5,0.2
+console entity.spawn rocket_basic -17.8,33.5,0.2
+wait 6000
+console entity.spawn rocket_basic -17,33.5,-3
+console entity.spawn rocket_basic -14.5,33.5,-3
+console entity.spawn rocket_basic -12,33.5,-3
+console entity.spawn rocket_basic -17,33.5,-0.5
+console entity.spawn rocket_basic -14.5,33.5,-0.5
+console entity.spawn rocket_basic -12,33.5,-0.5
+console entity.spawn rocket_basic -17,33.5,2
+console entity.spawn rocket_basic -14.5,33.5,2
+console entity.spawn rocket_basic -12,33.5,2
+console entity.spawn rocket_basic -17,33.5,4.5
+console entity.spawn rocket_basic -14.5,33.5,4.5
+console entity.spawn rocket_basic -12,33.5,4.5
+wait 8000

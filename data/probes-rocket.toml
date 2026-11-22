@@ -1,0 +1,25 @@
+# Console-spawned rocket hit detection: which casts the rocket's DoHitDetection rejects (IsShootable,
+# IsAValidHit) and what ProcessHit takes. Use: `repro run --probes data/probes-rocket.toml`, script
+# data/repro/rocket-ground.txt.
+
+[[probe]]
+fn = "ServerProjectile.DoMovement"
+args = []
+watch = ["this.baseEntity", "this.CurrentVelocity", "this.transform.position"]
+ret = true
+
+[[probe]]
+fn = "ServerProjectile.IsShootable"
+args = []
+watch = ["hitInfo.collider.name", "hitInfo.collider.gameObject.layer", "hitInfo.distance", "hitInfo.point"]
+ret = true
+
+[[probe]]
+fn = "ServerProjectile.IsAValidHit"
+args = ["hitEnt"]
+ret = true
+
+[[probe]]
+fn = "ServerProjectile.ProcessHit"
+args = ["hitEnt", "rayOrigin"]
+watch = ["hitInfo.collider.name", "hitInfo.collider.gameObject.layer", "hitInfo.distance", "hitInfo.point"]

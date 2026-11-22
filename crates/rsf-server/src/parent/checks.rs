@@ -42,10 +42,11 @@ fn entity_of(world: &World, owner: u64) -> Option<Entity> {
 
 /// `BaseEntity.HasEntityInParents`: `e` is `host` or below it.
 fn has_in_parents(world: &World, e: Entity, host: Entity) -> bool {
+    let id = world.get::<Networkable>(host).map(|n| n.id);
     let mut at = Some(e);
     for _ in 0..8 {
         match at {
-            Some(x) if x == host => return true,
+            Some(x) if x == host || id.is_some_and(|id| crate::entity::networkable_port::equal_net_id_value(world, x, id)) => return true,
             Some(x) => at = crate::children::parent_of(world, x),
             None => return false,
         }

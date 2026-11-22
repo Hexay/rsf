@@ -1,0 +1,40 @@
+note = "car_2mod_01 killed by 4 console-spawned rockets on its modules, then a 12-rocket grid keeps hitting the wreck > 1 s after death until ModularCar.ModuleHurt's deathDamageCounter > 600 gibs it (data/repro/car-gib-rocket.txt --seed 2, segments every 5 s); open: Client_SetJustAttacked counts, the gib's item_drop"
+source = "out/botfarm/projectile/r7"
+area = "vehicles"
+
+[replay]
+from_mark = "start-7"
+to_mark = "end-7"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "b12f1a8edc3df008e93df886a5e9e40c58367ea4c13b0f89b9799bb3054b2a01"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "75582f2e8fa40f7460bf09d660f39b980eb348791892015052b3be6217a13bad"
+"seg-1.sav" = "d8c988f240f152a2add5c38642e3e894019f2eba68caba4aecaa4d4aa01b26ff"
+"seg-2.sav" = "811b344f2daff2d4ede0950f38229ec34c9ba1cf9a009c3a2c3b51d0aed09670"
+"seg-3.sav" = "34b4b3330727ee8a58c2636fbb17f1b870fc1bf32557d125ae8714e031c88c05"
+"seg-4.sav" = "9dea79a441e3c10a53bfd8f3a5083a338b26194d20e4bb283a469b43bf8aef0a"
+"seg-5.sav" = "805536d6a040563cc0ae577190cb6216b75ac88e072dde5e4dc4ed32b595cc4c"
+"segments.json" = "ea65c84e5529d07a684e334658ceee7f589765733bd8ab2c851965335935f2b0"
+"tap.jsonl" = "88971f8e3d87b06d8718491d1b4f1102fd62d570d7561c9c414082d741780ea1"
+"vanilla.log" = "f16a16efc31f2aafc27dbe34c7d1d8832ab73cfa0511eed3b62e4ff02f320c9a"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "12923dd15347b1f0d036710257c328602f99b35cdef9211e1a9ed3024c9b0a10"
+"window.end.sav" = "970998e991e3f3c1b164b5d75bb42898823cb66594cddb9b75cda16ccc2d06ab"
+"window.navmesh" = "a63146afe51189a3c6bac327a2f077ea8680affbfc7e61d63525fd61717d9129"
+"window.sav" = "9805bf09c7328b81dd3a158d047c6365cdeabb20805549b8cd48577b5063c60d"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 31
+absent = []
+causes = [
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing spawn item_drop @ -: -",
+]

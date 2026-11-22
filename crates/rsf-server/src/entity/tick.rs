@@ -9,6 +9,7 @@ use super::inventory::update_active_item;
 use super::network::send_network_update_immediate;
 use super::player::{Player, buttons, end_sleeping, life};
 use super::PositionDirty;
+use super::input_state_port::{InputMessage, InputState};
 use super::player_flags;
 use crate::math::Vec3;
 use crate::net::ConnId;
@@ -54,6 +55,15 @@ fn belt_can_hold_item(world: &World, e: Entity) -> bool {
     })
 }
 
+/// `serverInput` from what `Player` keeps of it: both buttons, the current angles. TODO(exact):
+/// no swallowed buttons, no previous angles.
+fn input_state(p: &Player) -> InputState {
+    let mut s = InputState::default();
+    s.current = InputMessage { buttons: p.buttons.0, aim_angles: p.aim_angles, mouse_delta: p.mouse_delta };
+    s.previous.buttons = p.buttons.1;
+    s
+}
+
 /// port: BasePlayer.OnReceiveTick — input flips first; nothing moves while receiving the
 /// snapshot or dead; a sleeper only wakes (just-pressed fire/jump/duck → EndSleeping + immediate
 /// update) and holsters (`UpdateActiveItem(0)`). Awake: the tick's active item, model state,
@@ -69,16 +79,24 @@ fn on_receive_tick(
         return;
     };
     if let Some(input) = &tick.input_state {
-        p.buttons = (input.buttons, p.buttons.0);
-        p.mouse_delta = Vec3::from_proto(&input.mouse_delta);
-        p.aim_angles = Vec3::from_proto(&input.aim_angles);
+        let mut s = input_state(&p);
+        s.flip(&InputMessage {
+            buttons: input.buttons,
+            aim_angles: Vec3::from_proto(&input.aim_angles),
+            mouse_delta: Vec3::from_proto(&input.mouse_delta),
+        });
+        p.buttons = (s.current.buttons, s.previous.buttons);
+        p.mouse_delta = s.current.mouse_delta;
+        p.aim_angles = s.current.aim_angles;
     }
     let (buttons, aim) = (p.buttons, [p.aim_angles.x, p.aim_angles.y, p.aim_angles.z]);
     // No stall tracking: `wasPlayerStalled` is false.
     if crate::plugins::player_hooks::player_tick(world, e, tick, false) {
         return;
     }
-    if world.get::<Player>(e).is_none() || player_flags::is_receiving_snapshot(world, e)
+    if world.get::<Player>(e).is_none()
+        || player_flags::is_receiving_snapshot(world, e)
+        || super::flags_port::is_transfer_protected(world, e)
         || crate::plugins::player_hooks::player_input(world, e, buttons, aim)
     {
         return;
@@ -90,9 +108,12 @@ fn on_receive_tick(
         return;
     }
     if player_flags::is_sleeping(world, e) {
-        let (now_b, was) = p.buttons;
-        let wake = buttons::FIRE_PRIMARY | buttons::FIRE_SECONDARY | buttons::JUMP | buttons::DUCK;
-        if now_b & !was & wake != 0 {
+        let s = input_state(p);
+        if s.was_just_pressed(buttons::FIRE_PRIMARY)
+            || s.was_just_pressed(buttons::FIRE_SECONDARY)
+            || s.was_just_pressed(buttons::JUMP)
+            || s.was_just_pressed(buttons::DUCK)
+        {
             end_sleeping(world, e);
             send_network_update_immediate(world, e);
         }
