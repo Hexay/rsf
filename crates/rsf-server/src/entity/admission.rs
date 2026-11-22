@@ -133,7 +133,7 @@ pub fn viewer_of(world: &World, userid: u64) -> Option<Entity> {
     subscribers_in_order(world).into_iter().rfind(|&e| world.get::<Player>(e).is_some_and(|p| p.userid == userid))
 }
 
-/// port: BaseNetworkable.SendNetworkUpdate → BasePlayer.QueueUpdate(Update), for one viewer:
+/// A puppet's pinned delivery (`animal::puppet::step`): `SendNetworkUpdate`'s QueueUpdate for one viewer:
 /// `invalidate` drops the cache right before that viewer's update (`net_cache::stale_for`:
 /// vanilla's update before a serializing send); without it a still-valid cache sends unordered.
 pub fn queue_update_for(world: &mut World, e: Entity, viewer: Entity, invalidate: bool) {
