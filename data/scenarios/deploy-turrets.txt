@@ -6,6 +6,8 @@
 # (low grade) triggers on s3 2.5 m ahead (sweep 180°/s, DoFlame, fireballs, UseFuel), f2 (no fuel)
 # sweeps at 45°/s. Auto turrets (unpowered): s4 enters t1's 30 m trigger (OnEntityEnterTrigger),
 # t1 takes an RC id that t2 is refused (IDInUse), t1's PostServerLoad.
+# `rsf.dumpev`: the deploy-turrets world check (`deploy_turrets_matches_vanilla`, tools/tap ScenarioTurrets).
+# Capture: OUT=out/bench-gt/deploy-turrets FRAMES=640 RSF_DET_RANDLOG=1 RSF_SCENARIO=$(realpath data/scenarios/deploy-turrets.txt) TAP_BIN=out/tap-bin/bench-gt SERVER_DIR=<clone> PORT=<port> tools/locked.sh vanilla sh tools/determinism-run.sh
 1 ai.think false
 32 rsf.spawn g1 "assets/prefabs/deployable/single shot trap/guntrap.deployed.prefab" 15 90
 32 rsf.spawn g2 "assets/prefabs/deployable/single shot trap/guntrap.deployed.prefab" 25 90
@@ -26,4 +28,6 @@
 88 rsf.call t2 UpdateIdentifier TURRET2
 120 rsf.call t1 PostServerLoad
 300 rsf.call g3 Kill
+61-160/1 rsf.dumpev
+176-590/16 rsf.dumpev
 600 rsf.end

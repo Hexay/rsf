@@ -24,11 +24,11 @@ console = false
 "window.sav" = "2d6ecf972a69c56279e1dfd7b1fdbac7b550513dfcd678203659dec432312456"
 
 [expect]
-max_differ = 55
+max_differ = 52
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 271
+max_state_diffs = 275
 absent = [
     "ConsoleCommand extra destroy industrialconveyor.deployed @ -: -",
     "rpc svswitch missing rpc client_remotecancelledgesture @ industrialconveyor.deployed: -",
@@ -152,6 +152,8 @@ absent = [
     "rpc rpc_unlock missing update @ lock.key: -",
     "rpc rpc_wantsmount missing destroy generic_deploy @ car_4mod_01: RPC_WantsMount: IsVisible(#)",
     "rpc sendfilling missing rpc updateditemcontainer @ waterjug.entity: -",
+    "ConsoleCommand missing spawn item_drop @ -: -",
+    "ConsoleCommand missing spawn item_drop @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -169,8 +171,6 @@ causes = [
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing spawn item_drop @ -: -",
-    "ConsoleCommand missing spawn item_drop @ -: player hurt: # type # health # [player #]",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc clearlist missing update @ cupboard.tool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dodemolish missing console gametip.showtoast_translated @ cupboard.tool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -203,4 +203,5 @@ causes = [
 accepted = [
     "frame batching: a window starting at its frame's first packet catches a held stopfillingsounds — let through: differ 81>80",
     "differ 77>78: measured, window tap.jsonl: vanilla's SetJustAttacked(37568) at window 5.7148 goes only to conn 1795073764970351116 (37568's own), never to conn 1795073794331967729, and comes after that conn's #17 (5.031); ours now sends it after #17 too (before c64ce739 it came before). The cross-conn send predates c64ce739 (ours also sends 37667's 4.9565 hurt to conn 2, which vanilla sends only to conn 1): a pre-existing NetworkGroup subscription gap [fix-gatherfarm24-pin] — let through: differ 78>77",
+    "a wrecked vehicle module's storage now drops vanilla's item_drop (VehicleModuleStorage.DoServerDestroy): paired, its contents (fraction/conditions) and neighbours' sends show; unmapped/differ down elsewhere — let through: state≠ 276>271",
 ]

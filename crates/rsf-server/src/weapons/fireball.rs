@@ -239,7 +239,7 @@ pub(super) fn rolled(world: &mut World, e: Entity, fields: FireBallFields) -> Fi
 pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
     match method {
         THINK => think(world, e),
-        EXTINGUISH => kill::kill(world, e),
+        EXTINGUISH => damage::extinguish_invoke(world, e, THINK),
         SPREAD => try_to_spread(world, e),
         _ => return false,
     }
@@ -250,24 +250,29 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
 /// `deltaTime` (`lastPos` starts at zero; pinned: from its recorded rest), the
 /// flag sent on change, and heat while stationary.
 #[crate::probe::hit]
+/// `Think`'s `IsStationary` at its due `t` (pinned: rested by its recording and not unrested).
+pub(super) fn is_stationary(world: &World, f: &FireBall, t: f32, pos: PVec3) -> bool {
+    match f.rest {
+        Some((at, _)) => t + 1e-3 >= at && !super::fire_pins::unrest(world, f.uid, t),
+        None => {
+            let (d, dt) = (pos - f.last_pos, crate::determinism::start::delta(world));
+            crate::entity::tick_history::magnitude(rsf_physics::v3(d.x / dt, d.y / dt, d.z / dt)) < 0.05
+        }
+    }
+}
+
 fn think(world: &mut World, e: Entity) {
     let Some(mut f) = world.get::<FireBall>(e).cloned() else { return };
     let t = f.next_think;
     f.next_think += f.fields.tick_rate;
     let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |x| x.position.into());
-    let stationary = match f.rest {
-        Some((at, rest)) => {
-            let resting = t + 1e-3 >= at;
-            if resting && let Some(mut x) = world.get_mut::<Transform>(e) {
-                x.position = rest.into();
-            }
-            resting && !super::fire_pins::unrest(world, f.uid, t)
-        }
-        None => {
-            let (d, dt) = (pos - f.last_pos, crate::determinism::start::delta(world));
-            crate::entity::tick_history::magnitude(rsf_physics::v3(d.x / dt, d.y / dt, d.z / dt)) < 0.05
-        }
-    };
+    if let Some((at, rest)) = f.rest
+        && t + 1e-3 >= at
+        && let Some(mut x) = world.get_mut::<Transform>(e)
+    {
+        x.position = rest.into();
+    }
+    let stationary = is_stationary(world, &f, t, pos);
     tracing::trace!(target: "rsf_server::weapons", "fireball think f{} {e:?} {pos:?} stationary {stationary}", world.resource::<crate::sim::SimTime>().frame);
     f.last_pos = pos;
     world.entity_mut(e).insert(f.clone());

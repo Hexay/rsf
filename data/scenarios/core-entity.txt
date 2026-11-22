@@ -1,0 +1,62 @@
+# BaseEntity / BaseNetworkable / BaseCombatEntity / DecayEntity accessors on deployables (vector
+# probes data/vector-probes/server/core-entity.toml, `when` prefab "deployable"): wooden box b1 with a
+# planted child box c1, box b2 unparented. Read plain; flags Broken/Debugging/Open set; owner set; b1 hit
+# (SecondsSinceAttacked, healthFraction); b2 moved and turned through the ServerPosition/Rotation setters.
+# Capture: SYSTEM=core-entity FRAMES=auto PROBES=data/vector-probes/server/core-entity.toml PORT=29580
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-core-vec TAP_BIN=out/tap-bin/core-vec
+#   VEC_OUT=data/vectors/server/core-entity tools/locked.sh vanilla sh tools/vectors-run.sh
+1 env.time 12
+1 ai.think false
+32 rsf.spawn pl assets/prefabs/player/player.prefab -44 -32
+32 rsf.spawn b1 assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab -44 -36
+32 rsf.spawn b2 assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab -40 -36 30
+34 rsf.plant c1 b1 assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab 0 0.6 0
+40 rsf.call b1 IsDebugging
+40 rsf.call b1 IsBroken
+40 rsf.call b1 HasAnyFlag Open,Locked
+40 rsf.call b1 get_OwnerID
+40 rsf.call b1 HasAnySlot
+40 rsf.call b1 ShouldNetworkOwnerInfo
+40 rsf.call b1 get_AlsoVisCheckParent
+40 rsf.call b1 HasChild c1
+40 rsf.call b1 HasChild b2
+40 rsf.call b1 GetEntity
+40 rsf.call b1 get_IsNpc
+40 rsf.call b1 get_ServerWorldPosition
+40 rsf.call c1 get_ServerWorldPosition
+40 rsf.call b1 GetParentEntity
+40 rsf.call c1 GetParentEntity
+40 rsf.call b1 HasParent
+40 rsf.call c1 HasParent
+40 rsf.call b1 get_isServer
+40 rsf.call b1 get_isClient
+40 rsf.call b2 GetNetworkPosition
+40 rsf.call c1 GetNetworkPosition
+40 rsf.call b2 GetNetworkRotation
+40 rsf.call c1 GetNetworkRotation
+40 rsf.call b1 SupportsServerOcclusion
+40 rsf.call b1 ShouldChildrenInheritNetworkGroup
+40 rsf.call b1 get_SecondsSinceAttacked
+40 rsf.call b1 get_healthFraction
+40 rsf.call b1 get_IsDemolishSupported
+48 rsf.call b1 SetFlagLocal Broken true
+48 rsf.call b1 SetFlagLocal Debugging true
+48 rsf.call b1 SetFlagLocal Open true
+48 rsf.call b1 set_OwnerID 76561198000000001
+52 rsf.call b1 IsDebugging
+52 rsf.call b1 IsBroken
+52 rsf.call b1 HasAnyFlag Open,Locked
+52 rsf.call b1 HasAnyFlag Locked
+52 rsf.call b1 get_OwnerID
+64 rsf.hit b1 pl 30 Bullet
+72 rsf.call b1 get_SecondsSinceAttacked
+72 rsf.call b1 get_healthFraction
+80 rsf.call b2 set_ServerPosition -41,30,-35
+80 rsf.call b2 set_ServerRotation 0,0.3826834,0,0.9238795
+80 rsf.call c1 set_ServerPosition -44,40,-36
+88 rsf.call b2 GetNetworkPosition
+88 rsf.call b2 GetNetworkRotation
+88 rsf.call b2 get_ServerWorldPosition
+88 rsf.call c1 get_ServerWorldPosition
+88 rsf.call c1 GetNetworkPosition
+160 rsf.end

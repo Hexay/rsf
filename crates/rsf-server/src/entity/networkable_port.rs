@@ -31,10 +31,10 @@ pub fn get_parent_entity(world: &World, e: Entity) -> Option<Entity> {
     super::hierarchy_port::get_parent_entity(world, e)
 }
 
-/// port: BaseNetworkable.HasParent — the parent ref resolves.
+/// port: BaseNetworkable.HasParent — the parent ref resolves (`parentEntity.IsValid`, not `GetParentEntity`).
 #[crate::probe::hit]
 pub fn has_parent(world: &World, e: Entity) -> bool {
-    get_parent_entity(world, e).is_some()
+    super::hierarchy_port::get_parent_entity(world, e).is_some()
 }
 
 /// port: BaseNetworkable.GetRootParentEntity — up the parents to the top one (itself unparented).

@@ -44,10 +44,11 @@ pub fn has_flags(flags: i32, f: i32) -> bool {
     flags & f == f
 }
 
-/// port: BasePlayer.HasPlayerFlag(PlayerFlags)
+/// port: BasePlayer.HasPlayerFlag(PlayerFlags) — gotcha: the static overload is
+/// `[AggressiveInlining]`, so vanilla records no nested call: don't go through `has_flags`.
 #[crate::probe::hit]
 pub fn has_player_flag(world: &World, player: Entity, f: i32) -> bool {
-    world.get::<Player>(player).is_some_and(|p| has_flags(p.flags, f))
+    world.get::<Player>(player).is_some_and(|p| p.flags & f == f)
 }
 
 /// port: BasePlayer.IsSleeping

@@ -248,22 +248,27 @@ site, `reach0.tsv` = name-graph wiring guess; scripts in the session scratchpad:
     → BaseVehicle.cs:1431) and the Local scope's OnFlagsChanged chain (RidableHorse.cs:3282 → base chain),
     which master never runs at ServerInit. Proving it needs a horse-ServerInit vector (flags + invokes after).
   - EquipmentItemFilter: both horse containers accept anything (master's behaviour), `TODO(exact)` in horse_env.rs.
-  - Not pure refactors (2026-11-22): car_damage.rs (rsf-vehicle's BaseVehicleModule.Hurt checks
-    IsTransferProtected, ModularCar.ModuleHurt gibs a dead car: ModularCar.cs:673-690, OnDied's
-    `timeSinceDeath = 0f` :756; ours does neither), modular_preset.rs (SocketsAreFree reads the module
+  - car_damage.rs (fix-hurt, 2026-11-22): server Hurt chain on vanilla's methods, vectors
+    data/vectors/server/hurt (data/scenarios/hurt.txt). BaseVehicleModule.Hurt calls rsf_vehicle
+    `module_hurt` (transfer protection + `module_vehicle`) with flag-only closures; ModuleHurt /
+    Propagate / Accept stay server-side because the bench's callee tracing can't see rsf-vehicle
+    calls (rsf-vehicle's `car_module_hurt` is a duplicate). Gib, OnDied (`repair.enabled`, `timeSinceDeath`),
+    VehicleModuleEngine.OnHealthChanged and VehicleModuleStorage.DoServerDestroy's drop are ported.
+    Open: OnDied's DismountAllPlayers / CarLock.RemoveLock; the tap writes id-less duplicates of
+    nodes a call kills (server-hurt#51/#52 skip).
+  - Engine-part wear on a just-spawned car (2026-11-22): vanilla's is the landing hit,
+    GroundVehicle.ProcessCollision → ModularCar.DoCollisionDamage (ModularCar.cs:832) → module Hurt →
+    EngineStorage.OnModuleDamaged. Ours replays it from ClockTap's `car_damage` pin, bit-exact
+    (data/regress/car-spawn-wear: the car lands on a hackable crate). Windows captured before that pin
+    (cc62dad9a, 2026-11-11) carry no `car_damage`: itemact-throw-s31, items-woundsave-s32,
+    tapclock-loottags-s22, combat4-hurtparent-s16, itemphys-poses-s40, deaths2-carrepel-s31 keep their
+    wrecks' drop `condition` (and the max-condition stacking's `amount`/`UID`/`itemid`/`slot`, Item.cs:1472-1476)
+    diffs; not fixable in ours.
+  - Not pure refactors (2026-11-22): modular_preset.rs (SocketsAreFree reads the module
     container, which the preset spawn doesn't fill), conditionals (per-ConditionalObject SetActive vs ours'
     whole-module compare; skipped).
-  - Dead-car gib behaviour push, blocked on evidence. Tried on a k=15 repro (bigmap, `flat 0 0 16`, `spawn
-    car_2mod_01 7` lands at (-17, 31.34, -0.19); `RSF_WATCH='prefab=car_2mod_01,1module_engine,1module_cockpit;every=10'`
-    on `repro up`, read with `replay watch <r> --field baseCombat.health`):
-    - siege explosive charges 3–4 m ahead (siege-explosive.txt's chain): the car takes no damage;
-    - `console entity.spawn explosive.timed.deployed` on the car roof: no damage in the whole window;
-    - `console entity.spawn rocket_basic` 2 m above it: vanilla's rockets fall and explode (a car part
-      360 → 63), but ours never simulates a console-spawned ServerProjectile (replay: 6× "missing destroy
-      rocket_basic"), so the window diverges before the damage.
-    Missing, either: (a) ours simulating spawned ServerProjectiles (fall + impact explode), or a bot step
-    that fires a launcher (rsf-client only shoots a revolver, templates/fight.rs); or (b) server vectors for
-    ModularCar.ModuleHurt: the probe/bench has no HitInfo argument encoding (no server vector takes one).
+  - Dead-car gib evidence: the hurt vectors (server-hurt#53 kills the wreck) and data/regress/car-gib-rocket
+    (fix-projectile's rockets).
 
 ## Horse legs
 

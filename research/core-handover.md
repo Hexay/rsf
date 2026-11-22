@@ -289,9 +289,13 @@ Files (all unwired)
   - Unity math (fix-unity2): rsf-unity now ports Vector3 Lerp/ClampMagnitude/ProjectOnPlane/SmoothDamp/
     Distance2D, Vector2.Reflect, Mathf.PerlinNoise/SmoothStep, Quaternion RotateTowards/SlerpUnclamped/
     LerpUnclamped, Transform.Rotate, Matrix4x4 TRS/rotation/*/==/MultiplyPoint, BoundsEx.Transform, each
-    against MathOracle rows (crates/rsf-unity/tests). Skipped rows: Matrix4x4.rotation's decomposition branch
-    (singular/mirrored, player 0x1889d10). Still open: Vector3.Slerp (native, rows `v_slerp` captured),
-    spinner/sky-lantern Transform.Rotate (need parent chain / unported FixedUpdate), shredder Perlin sway.
+    against MathOracle rows (crates/rsf-unity/tests), plus Vector3 Slerp/SlerpUnclamped (legs call it) and
+    Matrix4x4.rotation's singular/mirrored branch: player 0x1889d10 SVD lifted by tools/sse-lift into
+    unity/generated/ (0 skipped rows). Shredder pose + Perlin sway: deployable/small/shredder_pose_port.rs
+    (unwired). Open: spinner/sky-lantern Transform.Rotate (parent chain / unported FixedUpdate).
+    AnimationCurve.Evaluate (rsf-ai root_motion, rsf-server deep_sea_sync) is blocked on data: each prefab
+    curve's keyframes (time, value, in/out tangent, in/out weight, weightedMode) and pre/post WrapMode, from
+    the asset dump; then port the native evaluator (Hermite + weighted Bezier) against oracle rows.
 - Untaggable: AStarNodeComparer's explicit `IComparer<AStarNode>.Compare` (porttags can't spell it), JunkPile
   coroutine `get_Current`.
 - Not reached: Blackjack + card round flow, Pooltable spline/mountable, Drone.FixedUpdate, RecyclerConfig,
@@ -344,3 +348,115 @@ Open (not done; next agent)
   (ours' lerp is f32, the port uses `lerp_exact`: check bytes).
 - Signage `RPC_UpdateSign`'s "!msg.player.IsAdmin" is ours' `is_admin` (admin OR developer): behaviour fix.
 - rsf-npc NPCPlayer/BaseAIBrain (≈500M census calls) and rsf-ai rows left to their owners.
+
+## Core vectors (round 6)
+
+Branch `fix-core-vec` (worktree /srv/agents/work/rf-core-vec). (none) verified 972 → 1029
+(`porttags progress --systems --rev 5ddefac5d` vs its base 282946f10).
+
+Method
+- Scenarios `data/scenarios/core-*.txt` + `replay probes-gen --vectors <sys> --when '{ prefab, frames }'`
+  (new `--when`: a prefab filter keeps world entities' calls out). Capture on a k=24 vanilla clone,
+  `vectors` extract, bench; only tags whose every vector passes with 0 skip are kept in data/.
+- Gotcha: never probe `BaseNetworkable.get_PrefabName` under a prefab `when` (the filter calls it:
+  infinite recursion, the server never finishes).
+- This build has no `BaseEntity.SetFlag`; scenarios use `SetFlagLocal`. After `Die` a player tag is
+  null: use `rsf.set pl lifestate Dead`.
+
+Pushes
+1. 1a47e8c2e (pure): 52 tags' vectors (core-entity/2/3, core-player/2/3, core-held, core-build, core-ore);
+   probe-hit fixes: HasParent (no GetParentEntity), HasChild recurses, HasPlayerFlag's static overload
+   is [AggressiveInlining] (no nested call), InjureState records, player_state::display_name owned.
+2. 5ddefac5d (behaviour, bytes identical on 12 entries): Signage upload check `!msg.player.IsAdmin`.
+3. d8de3b2ad (behaviour): base::flags::set/set_local through StartSetFlags/SetFlagLocal (OnFlagsChanged,
+   InvalidateNetworkCache). A/B: coverage.json + 2 ours.jsonl (Entities snapshot num). Traced: a puppet
+   livestock animal's flag (`livestock/herd.rs::set_networked_flag`, set_local) now drops its cache, so
+   the next snapshot goes ordered, as vanilla's SendNetworkUpdate's does (hurt-fire-s33 calf 36642 at
+   76.3 s, sja2-firespread-s35 cow 12642 at 5.8 s match vanilla's tap).
+4. 2b9540ff5 (pure, bench only): one invoker per shared tag (`vector::pick_invokers`: vanilla-method
+   name, then lowest site); 200 shared tags; only vec-vendor#65 moved (skip → its known fail).
+
+Open (not done; next agent)
+- Skip-only core vectors (72 tags, not in data/): no invoker (`&self`/`Option<&T>` returns, setters),
+  pre fields the bench can't set (`primaryMagazine.capacity`, `PlayerEyes.bodyRotation`, stall timers).
+  Scenarios and probe specs stay (core-bag, core-eyes have no kept vectors).
+- Capture gap: a child's vector doesn't record its parent node (PivotPoint/ServerWorldPosition on c1).
+- Load gaps: buildingBlock.model/customColour, basePlayer.heldEntity, sleepingBag favourite/compass.
+- `building::block::set_flag` (16 callers: decay, loot panel, hammer) skips OnFlagsChanged and the
+  Restored/io mirrors (StartBeingDemolishable fails on it): move onto StartSetFlags, byte A/B.
+- SetHealth → OnHealthChanged hit (13 overrides to check for base calls); GetMaxSpeed → EvaluateSwimming;
+  OnPhysicsNeighbourChanged (vanilla records no nested HasPlayerFlag: Mono inlining, not ported).
+- Pre-existing: a puppet animal's later snapshots to other connections go ordered where vanilla's are
+  cached (sja2-firespread-s35 cow 5.9 s; same on master).
+- TriggerParent sleep gate (TriggeredNoclip/HasMovedInLS/movement masks) not landed: exact needs a
+  per-trigger LastTriggerWorldPos (a component on the host: byte check) and the trigger GameObject's
+  own `transform.position` from truth; the box-centre / per-contact draft was dropped.
+- ScriptableRef: blocked — vanilla's uses are null checks on ScriptableObjects; ours stores the data,
+  not refs, so there is nothing to port it onto.
+
+## Snapshot order to later connections (round 6, fix-snap-order)
+
+Not fixed; no code pushed. Ours' cache and SendEntityUpdates already match vanilla; the cause is
+the animal puppet pins.
+
+Vanilla (26139947): `SendNetworkUpdate` invalidates the cache once, then queues every subscriber
+(BaseNetworkable.cs:776-799). Every pair is classified before any is sent, with
+`NeedsSerialization = !HasNetworkCache || !CanUseNetworkCache` (BasePlayer.cs:5222-5300). Chains
+that need serialization go out ordered (`SendSnapshotsMain`), the rest from the cache with
+`ordered: false` (BaseNetworkable.cs:743-745). `ToStreamForNetwork` refills the cache
+(BaseNetworkable.cs:909-943). `UsePlayerUpdateJobs` 3 takes the non-parallel path
+(BasePlayer.cs:4913-5013; `UseParallelSaves` needs at least 4). `entity/entity_updates.rs`,
+`net_cache.rs` and `save.rs::send_asked_snapshot` do the same.
+
+Cause (traced: `+rsf.trace` of `BaseNetworkable.InvalidateNetworkCache` with `stack = 6`, master
+424f06b40, sja2-firespread-s35):
+- The cow (12642) was invalidated at pt 5.2147, 5.2970 and 5.3009, each from
+  `SendNetworkUpdate < ConnectedPlayersUpdate`. Those are the times of vanilla's three deliveries
+  (c3 join 5.215 ordered, c2 5.297 cached, c1 5.301 cached).
+- `tools/replay/src/animals.rs` turns every vanilla `Entities` of an animal, to any connection in
+  the merged capture, into a track step with `group`. In `animal/puppet.rs::pose` each such step
+  sets `NetworkDirty`, a full SendNetworkUpdate: it invalidates and queues all viewers. So one
+  vanilla update fanned out to N viewers runs N SendNetworkUpdates in ours, and each later viewer
+  gets an ordered copy.
+- A step also runs after the flush it was delivered in: the pins' grid flush is at
+  phase − SEND_LAG, and vanilla's send stamp is about 2 ms later. So ours delivers each step's
+  update at the next flushes, one delivery late. In steady state (an animal re-sent every frame)
+  that shift happens to cancel out.
+
+Tried (patch `out/snap-order/drop-cached-steps.patch`, gitignored; base = master binary
+out/bin/424f06b40…):
+- Drop a cached (`num` uint.MaxValue) snapshot of an observed animal as a step. The cow now matches
+  vanilla, except for one extra ordered c3 copy at 5.294 from the join step. The 2.797/2.801 and
+  5.418/5.422 extras are gone.
+- Measure: L1 distance between ours' and vanilla's per-(conn, entity) ordered/unordered counts over
+  the window. Script `out/snap-order/snapcount.py --cmp <entry dir> <base run> <head run>`
+  (`--ent ID`, `--t a b`). Results, base → head:
+
+  | Variant | sja2-firespread-s35 | hurt-fire-s33 | deaths3-prevlives-s3 |
+  |---|---|---|---|
+  | drop | 1579 → 1816 | 1274 → 1478 | 365 → 305 |
+  | 3 ms lead on snapshot steps | 1899 → 2123 | 1365 → 1605 | 731 → 575 |
+  | lead + drop | 1918 → 1824 | 1408 → 1679 | 735 → 478 |
+
+  Mixed on every variant. The dropped cached steps were compensating for the one-delivery shift
+  (26292: ours' c3 at 19.042 turns unordered where vanilla's is ordered). Not pushed.
+- Many moved entities (hurt-fire 12664, 28765) are sent on ours' own timeline (fire damage), not
+  the pins'. Count distance on them is noise. Judge a fix on pin-driven animals only.
+
+Next (sized, about 1 day):
+- `capdiff::session::global` drops the recipient. Add the recipient's conn/userid to `Pkt`.
+- Pin each snapshot step with its viewer.
+- In `puppet::init`, put each step at that viewer's pinned flush (`admission::grid_after` on
+  `update_phases_by_user`) minus ε.
+- Make an ordered step invalidate and queue that viewer only. A cached step queues that viewer
+  without invalidating.
+- Leave out the joiner's own join snapshot: ours' join already sends it.
+- NPC root steps (`npcs.rs`, `Event::Snap` → `NetworkDirty`) have the same fan-out. Their
+  leave/hide logic reads the `group` steps, so change them together.
+- Gotcha: `out/regress` prunes other runs to the newest 3. Copy run dirs before comparing later
+  (my base dirs were pruned mid-study).
+
+Files read: BasePlayer.cs:4885-5101 (gather/batch paths), 5198-5350 (SendEntitySnapshots);
+BaseNetworkable.cs:711-830, 900-966; LivestockAnimal.cs:4655-4762 (SetNetworkedFlag →
+StartSetFlags(SendNetworkUpdate)); rsf-server entity/admission.rs:1-205, entity_updates.rs,
+net_cache.rs, save.rs:183-232, animal/puppet.rs:100-289; tools/replay animals.rs, npcs.rs:90-200.

@@ -1,0 +1,8 @@
+# engine-part wear right after a console-spawned car (itemact-throw-s31 #110): its hackable crate, then the car
+god
+teleport 699 -676
+wait 1000
+console entity.spawn codelockedhackablecrate 696.26,3.72,-683.40
+wait 2000
+console entity.spawn car_2mod_01 694.50,4.03,-681.88 0.954,0,-0.300
+wait 3000

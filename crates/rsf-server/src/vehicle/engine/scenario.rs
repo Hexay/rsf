@@ -123,7 +123,7 @@ fn tagged(world: &World, s: &str, find: Find) -> Option<Entity> {
 fn collide(world: &mut World, v: &str, hit: &str, bits: &str, find: Find) -> Option<String> {
     let (v, hit) = (tagged(world, v, find)?, tagged(world, hit, find)?);
     let damage = f32::from_bits(bits.parse().ok()?);
-    crate::vehicle::car_damage::do_collision_damage(world, v, hit, damage);
+    crate::vehicle::collision_damage::do_collision_damage(world, v, hit, damage);
     Some(format!("rsf.collide {damage}"))
 }
 

@@ -73,8 +73,7 @@ pub fn eye_transform(eye: V3, me_pos: V3, me_rot: Quat, lkp: Option<V3>, overrid
     let look = lkp.filter(|_| !override_direction && !scientist_sprinting);
     let q = eye_rotation(me_pos, me_rot, eye, look);
     let m = matrix::trs(arr::vec3(eye), arr::quat4(q), rsf_physics::Vec3::ONE);
-    // a unit q's matrix has determinant 1 within 1e-6: `rotation` never takes the decomposition
-    (eye, matrix::rotation(&m).map_or(q, arr::arr4))
+    (eye, arr::arr4(matrix::rotation(&m)))
 }
 
 /// port: Rust.Ai.Gen2.SenseComponent.GetModifiedSenses

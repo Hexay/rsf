@@ -37,25 +37,26 @@ fn det3(c: &[Vec3; 3]) -> f32 {
 }
 
 /// port: Matrix4x4.rotation (get) — the upper 3x3 as is when its determinant is 1 within 1e-6, else
-/// with unit columns when that makes it so. `None`: a singular or mirrored matrix, where the player
-/// falls back to a decomposition (UnityPlayer.so 0x1889d10, unported).
-pub fn rotation(m: &Matrix4x4) -> Option<Quat> {
+/// with unit columns when that makes it so; a singular or mirrored matrix takes the player's SVD
+/// rotation (`generated::matrix_svd`, fed the full columns: row 3 rides in lane 3).
+pub fn rotation(m: &Matrix4x4) -> Quat {
     const EPS: f32 = 1e-6;
     let mut c = [v3(m[0][0], m[1][0], m[2][0]), v3(m[0][1], m[1][1], m[2][1]), v3(m[0][2], m[1][2], m[2][2])];
     let det = det3(&c);
     if !(EPS > (1.0 - det).abs()) {
-        if !(det.abs() > EPS) {
-            return None;
-        }
-        c = c.map(|v| {
+        let unit = c.map(|v| {
             let k = 1.0 / ((v.x * v.x + v.y * v.y) + v.z * v.z).sqrt();
             v3(v.x * k, v.y * k, v.z * k)
         });
-        if !(EPS > (1.0 - det3(&c)).abs()) {
-            return None;
+        if det.abs() > EPS && EPS > (1.0 - det3(&unit)).abs() {
+            c = unit;
+        } else {
+            let cols: [[u32; 4]; 3] = std::array::from_fn(|k| [m[0][k], m[1][k], m[2][k], m[3][k]].map(f32::to_bits));
+            let q = super::generated::matrix_svd::svd_rotation(cols);
+            c = super::generated::matrix_svd::quat_columns(q).map(|l| v3(f32::from_bits(l[0]), f32::from_bits(l[1]), f32::from_bits(l[2])));
         }
     }
-    Some(super::native::matrix_to_quaternion(&c))
+    super::native::matrix_to_quaternion(&c)
 }
 
 /// port: Matrix4x4.op_Multiply(Matrix4x4,Matrix4x4)

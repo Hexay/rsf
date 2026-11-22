@@ -3,9 +3,11 @@
 //! dump's `MathOracle`). Managed operators follow Mono's float rule (see `mathf`); internal
 //! calls are in `native`, Transform composition in `transform`.
 
+mod generated;
 pub mod matrix;
 pub mod native;
 pub mod native_vec;
+pub mod sse;
 pub mod transform;
 pub mod vec;
 

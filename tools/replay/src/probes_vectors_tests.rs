@@ -126,12 +126,13 @@ fn static_entity_lists_are_roots() {
 #[test]
 fn probe_toml_parses()-> Result<(), toml::de::Error> {
     let k = Keys { state: ["a".to_string()].into(), rng: true, ..Default::default() };
-    let t: toml::Value = toml::from_str(&probe("A.B", &k, 200))?;
+    let t: toml::Value = toml::from_str(&probe("A.B", &k, 200, Some("{ prefab = \"player.prefab\" }")))?;
     let p = &t["probe"][0];
     assert_eq!(p["fn"].as_str(), Some("A.B"));
     assert_eq!(p["save"].as_bool(), Some(true));
     assert_eq!(p["ret"].as_bool(), Some(true));
     assert_eq!(p["state"][0].as_str(), Some("a"));
     assert!(p.get("graph").is_none());
+    assert_eq!(p["when"]["prefab"].as_str(), Some("player.prefab"));
     Ok(())
 }

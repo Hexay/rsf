@@ -1,5 +1,3 @@
-use rsf_unity::unity as u;
-
 use super::animator::LegsAnimator;
 use super::config::{Calibrate, Config, GlueMode, RaycastStyle};
 use super::muscle::Motor;
@@ -34,12 +32,6 @@ impl LegsEnv for Flat {
     }
     fn body_velocity(&mut self) -> Option<Vec3> {
         Some(Vec3::ZERO)
-    }
-    fn u_slerp_v(&self, a: Vec3, b: Vec3, t: f32) -> Vec3 {
-        u::lerp_v(a, b, t)
-    }
-    fn u_slerp_unclamped_v(&self, a: Vec3, b: Vec3, t: f32) -> Vec3 {
-        u::lerp_unclamped_v(a, b, t)
     }
 }
 

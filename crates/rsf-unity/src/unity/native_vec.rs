@@ -60,6 +60,44 @@ fn ortho_normal(n: Vec3) -> Vec3 {
     }
 }
 
+/// `lerp` in the player: `a·(1 - t) + b·t` per lane.
+fn lerp_native(a: Vec3, b: Vec3, t: f32) -> Vec3 {
+    let k = 1.0 - t;
+    v3(a.x * k + b.x * t, a.y * k + b.y * t, a.z * k + b.z * t)
+}
+
+/// `0x3f7fff58`: the stored parallel cutoff (`1 - 1e-5` rounded by the compiler).
+const PARALLEL: f32 = f32::from_bits(0x3f7f_ff58);
+
+/// port: Vector3.SlerpUnclamped — native `Slerp` (UnityPlayer.so 0xc11b70): near-zero or parallel
+/// inputs lerp; otherwise `a` turns about the axis by `acos·t` and takes the lerped magnitude.
+pub fn slerp_unclamped_v(a: Vec3, b: Vec3, t: f32) -> Vec3 {
+    let (la, lb) = (dot(a, a).sqrt(), dot(b, b).sqrt());
+    if EPSILON > la || EPSILON > lb {
+        return lerp_native(a, b, t);
+    }
+    let cos = dot(a, b) / (la * lb);
+    if cos > PARALLEL {
+        return lerp_native(a, b, t);
+    }
+    let len = (1.0 - t) * la + lb * t;
+    let n = div(a, la);
+    let (axis, rad) = if -PARALLEL > cos {
+        (ortho_normal(n), t * std::f32::consts::PI)
+    } else {
+        let c = cross(a, b);
+        (div(c, dot(c, c).sqrt()), cos.acos() * t)
+    };
+    let r = rotate_axis_angle(axis, rad, n);
+    v3(r.x * len, r.y * len, r.z * len)
+}
+
+/// port: Vector3.Slerp — the icall clamps `t` (`t < 0 ? 0 : min(1, t)`, NaN kept).
+pub fn slerp_v(a: Vec3, b: Vec3, t: f32) -> Vec3 {
+    let t = t.clamp(0.0, 1.0);
+    slerp_unclamped_v(a, b, t)
+}
+
 /// port: Vector3.RotateTowards (native; the opposite-direction branch is Unity's reference source,
 /// not checked against the disassembly)
 pub fn rotate_towards(from: Vec3, to: Vec3, max_rad: f32, max_mag: f32) -> Vec3 {

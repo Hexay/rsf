@@ -65,6 +65,21 @@ pub fn store_modules(world: &mut World, v: &Vehicle) {
     }
 }
 
+/// port: VehicleModuleEngine.OnHealthChanged — `RefreshPerformanceStats` with its storage's loadout
+/// (the base chain is `conditionals::on_health_changed`'s).
+#[crate::probe::hit]
+pub fn on_health_changed(world: &mut World, e: Entity) {
+    let Some(mut m) = module_state(world, e) else { return };
+    let parts = children(world, e, "EngineStorage").first().and_then(|&s| world.get::<Loadout>(s)).map(|l| l.0);
+    let before = world.get::<ModuleEngine>(e).map(|x| x.0);
+    rsf_vehicle::module_engine::refresh_performance_stats(&mut super::env::WorldEnv::new(world, e), &mut m, parts);
+    if before != Some(m)
+        && let Some(mut c) = world.get_mut::<ModuleEngine>(e)
+    {
+        c.0 = m;
+    }
+}
+
 /// The car a seat drives: a module's seat belongs to the module's car (`allMountPoints`).
 pub fn car_of(world: &World, seat: Entity) -> Option<Entity> {
     let v = crate::vehicle::vehicle_of(world, seat)?;

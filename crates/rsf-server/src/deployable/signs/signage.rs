@@ -66,7 +66,7 @@ pub fn update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     let image = bytes_or_null(&mut r, rpc)?;
-    if r.remaining() > 0 && r.bool().or_kick(rpc)? && !access::is_admin(world, rpc.player) {
+    if r.remaining() > 0 && r.bool().or_kick(rpc)? && !crate::entity::player_flags::is_admin(world, rpc.player) {
         return Ok(());
     }
     if let Some(png) = &image {

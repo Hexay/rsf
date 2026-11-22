@@ -37,9 +37,12 @@ pub fn register(tag: &str, f: &ItemFn, opt: &Opt) -> Tokens {
             None => return Tokens::new(),
         },
     };
+    let name = f.sig.ident.to_string();
     quote! {
         #item
-        crate::probe::inventory::submit! { crate::vector::Invoker { tag: #tag, call: #call } }
+        crate::probe::inventory::submit! {
+            crate::vector::Invoker { tag: #tag, site: concat!(module_path!(), "::", #name), call: #call }
+        }
     }
 }
 

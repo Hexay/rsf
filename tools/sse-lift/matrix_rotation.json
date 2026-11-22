@@ -1,0 +1,8 @@
+{
+  "header": "//! `Matrix4x4.rotation`'s fallback for a singular or mirrored 3x3 (UnityPlayer.so, build 26139947\n//! Linux player): the SSE 3x3 SVD (Jacobi sweeps, sort, QR) whose rotation quaternion the getter\n//! turns back into a matrix. Regenerate: `python3 -I tools/sse-lift/lift.py <UnityPlayer.so>\n//! crates/rsf-unity/src/unity/generated/matrix_svd.rs tools/sse-lift/matrix_rotation.json`.",
+  "fns": [
+    {"sig": "pub(crate) fn svd_rotation(cols: [X; 3]) -> X", "start": "0x1889d10", "end": "0x188ae41", "ret": "x[0]",
+     "loop": ["0x1889de0", "0x188a5c8", 5]},
+    {"sig": "pub(crate) fn quat_columns(q: X) -> [X; 3]", "start": "0xc22076", "end": "0xc220fd", "ret": "[x[3], x[2], x[1]]", "prologue": ["x[0] = q;"]}
+  ]
+}

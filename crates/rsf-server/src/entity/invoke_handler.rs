@@ -207,6 +207,12 @@ pub fn cancel_invoke(world: &mut World, sender: Entity, method: &'static str) {
     }
 }
 
+/// `sender`'s listed `method` is due by `time` (this frame's DoTick has yet to run it).
+pub fn due_by(world: &World, sender: Entity, method: &'static str, time: f32) -> bool {
+    let k = Key::named(sender, method);
+    world.get_resource::<InvokeHandler>().is_some_and(|h| !h.del.contains(k) && h.idx.get(&k).is_some_and(|&i| h.dues[i] <= time))
+}
+
 /// `IsInvoking(method)` on `sender` (false without lockstep's handler).
 pub fn is_invoking(world: &World, sender: Entity, method: &'static str) -> bool {
     world.get_resource::<InvokeHandler>().is_some_and(|h| h.is_invoking(sender, method))

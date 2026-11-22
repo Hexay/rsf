@@ -1,0 +1,19 @@
+# SleepingBag state getters (vector probes data/vector-probes/server/core-bag.toml, `when` prefab
+# "deployable"): bed bd read plain, then its compass and favourite flags set.
+# Capture: SYSTEM=core-bag FRAMES=auto PROBES=data/vector-probes/server/core-bag.toml PORT=29580
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-core-vec TAP_BIN=out/tap-bin/core-vec
+#   VEC_OUT=data/vectors/server/core-bag tools/locked.sh vanilla sh tools/vectors-run.sh
+1 env.time 12
+1 ai.think false
+32 rsf.spawn bd assets/prefabs/deployable/bed/bed_deployed.prefab -44 -36
+40 rsf.call bd get_showOnCompass
+40 rsf.call bd get_favourite
+40 rsf.call bd get_OwnerID
+44 rsf.call bd set_showOnCompass true
+44 rsf.call bd set_favourite true
+44 rsf.call bd set_OwnerID 76561198000000001
+48 rsf.call bd get_showOnCompass
+48 rsf.call bd get_favourite
+48 rsf.call bd get_OwnerID
+48 rsf.call bd ShouldNetworkOwnerInfo
+100 rsf.end
