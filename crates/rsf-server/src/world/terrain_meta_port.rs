@@ -59,7 +59,7 @@ pub fn center(t: &TerrainMeta) -> PVec3 {
 /// port: TerrainMeta.NormalizeZ — Mono evaluates in double (as `world::height`'s NormalizeX).
 #[crate::probe::hit]
 pub fn normalize_z(t: &TerrainMeta, z: f32) -> f32 {
-    ((f64::from(z) - f64::from(t.position.z)) * f64::from(t.one_over_size.z)) as f32
+    ((f64::from(z) - f64::from(position(t).z)) * f64::from(one_over_size(t).z)) as f32
 }
 
 /// port: TerrainMeta.OutOfBounds — outside the terrain square.
@@ -71,10 +71,8 @@ pub fn out_of_bounds(t: &TerrainMeta, p: PVec3) -> bool {
 /// port: TerrainMeta.OutOfMargin — more than one world size past an edge.
 #[crate::probe::hit]
 pub fn out_of_margin(t: &TerrainMeta, p: PVec3) -> bool {
-    p.x < t.position.x - t.size.x
-        || p.z < t.position.z - t.size.z
-        || p.x > t.position.x + t.size.x + t.size.x
-        || p.z > t.position.z + t.size.z + t.size.z
+    let (pos, size) = (position(t), size(t));
+    p.x < pos.x - size.x || p.z < pos.z - size.z || p.x > pos.x + size.x + size.x || p.z > pos.z + size.z + size.z
 }
 
 /// port: TerrainMeta.OutOfMarginPlusTutorialBounds — the margin widened by the tutorial bounds.

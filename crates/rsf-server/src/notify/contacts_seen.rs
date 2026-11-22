@@ -10,7 +10,9 @@ use crate::entity::bounds::{center_point, eyes_position, position, world_eye_pos
 use crate::entity::guards::{VISIBLE_MASK, visible_specific_layers};
 use crate::entity::close_connections::close_connections;
 use crate::entity::network::subscribers_in_order;
-use crate::entity::player::{Player, flags, life};
+use crate::combat::health_port::is_alive;
+use crate::entity::player::{Player, life};
+use crate::entity::player_flags::is_sleeping;
 use crate::entity::Networkable;
 use crate::math::Vec3;
 use crate::sim::SimTime;
@@ -118,12 +120,10 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: 
             .collect(),
     };
     for other in close {
-        let Some((userid, name, ok)) = world
-            .get::<Player>(other)
-            .map(|p| (p.userid, p.name.clone(), p.lifestate == life::ALIVE && !p.has(flags::SLEEPING)))
-        else {
+        let Some((userid, name)) = world.get::<Player>(other).map(|p| (p.userid, p.name.clone())) else {
             continue;
         };
+        let ok = is_alive(world, other) && !is_sleeping(world, other);
         if !ok && writes.is_none() {
             continue;
         }

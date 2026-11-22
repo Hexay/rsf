@@ -9,6 +9,7 @@ use super::flags::{self, LOCKED, RESERVED11};
 use super::lock::{Kind, LockState, effect, fields, user};
 use crate::combat::hit::HitInfo;
 use crate::entity::NetworkDirty;
+use crate::entity::flags_port::is_locked;
 use crate::sim::SimTime;
 
 pub const RPC_CHANGE_CODE: u32 = 4_013_784_361;
@@ -75,7 +76,7 @@ fn with_code(world: &mut World, l: Entity, f: impl FnOnce(&mut Code)) {
 /// port: CodeLock.OnTryToClose
 #[crate::probe::hit]
 pub fn on_try(world: &mut World, l: Entity, player: Entity) -> bool {
-    if !flags::has(world, l, LOCKED) {
+    if !is_locked(world, l) {
         return true;
     }
     let ok = code(world, l).is_some_and(|c| c.is_authed(user(world, player)));
@@ -115,7 +116,7 @@ fn change_code(world: &mut World, player: Entity, l: Entity, r: &mut NetReader) 
         return Ok(());
     };
     let len = text.encode_utf16().count();
-    let locked = flags::has(world, l, LOCKED);
+    let locked = is_locked(world, l);
     if locked || len != 4 || !is_numeric(&text) || (!c.has_code && guest) {
         tracing::debug!(target: "rsf_server::validate",
             "RPC_ChangeCode refused (locked {locked}, code {text:?}, guest {guest}, has code {})",
@@ -164,7 +165,7 @@ fn mark_group_upkeep_dirty(world: &mut World, l: Entity) {
 #[crate::probe::hit]
 fn try_unlock(world: &mut World, player: Entity, l: Entity) {
     if crate::loot::pickup::can_interact(world, player)
-        && flags::has(world, l, LOCKED)
+        && is_locked(world, l)
         && !crate::plugins::interact_hooks::pair(world, Hook::CanUnlock, player, l)
         && !flags::has(world, l, RESERVED11)
         && code(world, l).is_some_and(|c| c.whitelist.contains(&user(world, player)))
@@ -179,7 +180,7 @@ fn try_unlock(world: &mut World, player: Entity, l: Entity) {
 #[crate::probe::hit]
 fn try_lock(world: &mut World, player: Entity, l: Entity) {
     if crate::loot::pickup::can_interact(world, player)
-        && !flags::has(world, l, LOCKED)
+        && !is_locked(world, l)
         && code(world, l).is_some_and(|c| c.code.encode_utf16().count() == 4)
         && !crate::plugins::interact_hooks::pair(world, Hook::CanLock, player, l)
         && code(world, l).is_some_and(|c| c.whitelist.contains(&user(world, player)))
@@ -196,7 +197,7 @@ fn try_lock(world: &mut World, player: Entity, l: Entity) {
 #[crate::probe::hit]
 fn unlock_with_code(world: &mut World, player: Entity, l: Entity, r: &mut NetReader) -> NetResult<()> {
     if !crate::loot::pickup::can_interact(world, player)
-        || !flags::has(world, l, LOCKED)
+        || !is_locked(world, l)
         || flags::has(world, l, RESERVED11)
     {
         return Ok(());

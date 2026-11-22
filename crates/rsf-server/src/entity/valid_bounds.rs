@@ -7,7 +7,7 @@ use super::player::{Player, life};
 use super::{PositionDirty, Transform};
 use crate::math::Vec3;
 use crate::world::WorldInfo;
-use crate::world::height::TERRAIN_Y;
+use crate::world::terrain_meta_port::{self, TerrainMeta};
 
 /// port: ValidBounds.IsInsideInnerBounds — NaN/∞, below `TerrainMeta.Position.y` (procedural
 /// maps) and `TerrainMeta.OutOfMargin` (one world size past each edge); anywhere in
@@ -21,12 +21,11 @@ pub fn inside(size: f32, p: Vec3) -> bool {
     if crate::deep_sea::is_inside_deep_sea(rsf_physics::v3(p.x, p.y, p.z)) {
         return true;
     }
-    if p.y < TERRAIN_Y {
+    let t = TerrainMeta::new(size);
+    if p.y < terrain_meta_port::position(&t).y {
         return false;
     }
-    let origin = -size * 0.5;
-    let out = |v: f32| v < origin - size || v > origin + size + size;
-    !(out(p.x) || out(p.z))
+    !terrain_meta_port::out_of_margin(&t, rsf_physics::v3(p.x, p.y, p.z))
 }
 
 /// port: ValidBounds.Test — `e`'s position (no world loaded: everything is inside).
