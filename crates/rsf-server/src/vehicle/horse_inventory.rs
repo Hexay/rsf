@@ -45,8 +45,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         (storage, equipment) = (Some(s), Some(q));
     }
     horse_parts::init_containers(&mut env, id, &INVENTORY, &mut storage, &mut equipment);
-    let [storage, equipment] = [storage, equipment].map(|c| env.containers[c.expect("InitContainers made both") as usize].clone());
-    world.entity_mut(e).insert(HorseInventories(storage, equipment));
+    let (Some(s), Some(q)) = (storage, equipment) else { return };
+    let inventories = HorseInventories(env.containers[s as usize].clone(), env.containers[q as usize].clone());
+    world.entity_mut(e).insert(inventories);
     equipment_update(world, e);
 }
 
