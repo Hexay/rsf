@@ -164,6 +164,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
         entered: Vec::new(),
         unported: Vec::new(),
         anim: None,
+        hit: None,
         w: WorldRef::none(),
     };
     let state = start.last.get("state").and_then(Value::as_str).unwrap_or("WaitForNavMesh");
