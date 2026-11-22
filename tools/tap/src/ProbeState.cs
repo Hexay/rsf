@@ -146,6 +146,8 @@ namespace Rsf.Tap
             {
                 case null: yield break;
                 case BaseNetworkable n:
+                    // A prefab template (`_prefab`, LookupPrefab's cache) is no world entity: no net, never built.
+                    if (IsPrefabTemplate(n)) yield break;
                     // Killed but not yet gone (DoServerDestroy's cascade) still answers IORef.Get().
                     yield return n;
                     yield break;
@@ -179,6 +181,21 @@ namespace Rsf.Tap
                             yield return t;
                     yield break;
             }
+        }
+
+        private static readonly AccessTools.FieldRef<GameManager, PrefabPreProcess> PreProcessed =
+            AccessTools.FieldRefAccess<GameManager, PrefabPreProcess>("preProcessed");
+        private static readonly AccessTools.FieldRef<PrefabPreProcess, Dictionary<string, GameObject>> PrefabList =
+            AccessTools.FieldRefAccess<PrefabPreProcess, Dictionary<string, GameObject>>("prefabList");
+
+        /// `n` is the server GameManager's preprocessed prefab for its prefab id (LookupPrefab's answer).
+        private static bool IsPrefabTemplate(BaseNetworkable n)
+        {
+            if (n.net != null) return false;
+            var pre = GameManager.server == null ? null : PreProcessed(GameManager.server);
+            var name = StringPool.Get(n.prefabID);
+            return pre != null && !string.IsNullOrEmpty(name) && PrefabList(pre).TryGetValue(name, out var go)
+                && go != null && ReferenceEquals(go.ToBaseEntity(), n);
         }
 
         private static void Id(StringBuilder sb, BaseNetworkable n, Dictionary<object, ulong> ids, bool entry)
