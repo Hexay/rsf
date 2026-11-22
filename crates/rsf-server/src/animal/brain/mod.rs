@@ -24,6 +24,7 @@ mod trace;
 
 pub use death::on_died;
 pub use hurt::on_hurt;
+pub(crate) use nav_ready::BoundAgent;
 
 use std::collections::HashMap;
 use std::sync::Arc;

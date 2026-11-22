@@ -10,6 +10,8 @@ fix-spawn10): `git log -p -- research/npc-handover.md research/npc-handover-1.md
 Playbook docs/server/EXACT-PASS.md; ai lane notes: research/ai-handover.md § Exact pass.
 - fix-wire-ai (2026-11-21): rsf-npc math.rs delegates to oracle-checked ports (Mathf.Cos/Sin,
   Vector3.MoveTowards and `*` from rsf-unity; Distance2D = rsf-ai `magnitude_xz`, MathOracle rows).
+- fix-ai-hosts a592c4fc0: ScientistNPC2's IsNavmeshReady guard runs rsf-ai `fsm::navready`
+  (Humanoid `BoundAgent`, animal/brain/nav_ready.rs); no entry runs a sci2 brain.
 - No regress entry reaches an rsf-npc port (`rsf_vectors::cover::hit` coverage, fix-exact-ai), so
   nothing here verifies from entries: it needs Gen1 NPC scenarios or vectors.
 - Open TODO(exact): npc_rules SetAimDirection (virtual; HumanNPC override is the server's),

@@ -7,6 +7,7 @@ use rsf_ai::agent::tick::Frame;
 use rsf_ai::agent::{Agent, NavPath};
 use rsf_ai::animal::eqs::EqsEnv;
 use rsf_ai::animal::env::Gait;
+use rsf_ai::fsm::navready::AgentType;
 use rsf_ai::fsm::{self, Status};
 use rsf_ai::math::V3;
 use rsf_ai::scientist::patrol::{self, Patrol, ScientistEnv};
@@ -152,7 +153,11 @@ impl fsm::Host for Host {
     /// every target branch short-circuits on it.
     fn eval(&mut self, leaf: &mut Leaf, _: &mut ()) -> bool {
         match leaf {
-            Leaf::IsNavmeshReady => self.agent().is_some_and(|(a, nav)| a.is_on_navmesh(nav)),
+            Leaf::IsNavmeshReady => {
+                let position = self.parts.agent.as_ref().map_or_else(|| self.pose(), |a| a.position);
+                let (agent, nav) = (self.parts.agent.as_mut(), self.nav.as_ref());
+                crate::animal::brain::BoundAgent { agent_type: AgentType::Humanoid, position, agent, nav }.evaluate()
+            }
             _ => false,
         }
     }
