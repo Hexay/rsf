@@ -106,7 +106,10 @@ pub fn is_god(world: &World, e: Entity) -> bool {
     let Some(p) = world.get::<Player>(e) else {
         return false;
     };
-    if !(p.has(flags::IS_ADMIN) || p.has(flags::IS_DEVELOPER)) {
+    if !(super::player_flags::is_admin(world, e) || super::player_flags::is_developer(world, e)) {
+        return false;
+    }
+    if !crate::clans::tracker::is_connected(world, e) {
         return false;
     }
     p.owner

@@ -7,7 +7,8 @@ use rsf_server::deployable::games::pool_data_port::{Ball, EngineEvent, V2, deter
 use rsf_server::deployable::games::pool_game_port::PoolTableGameController;
 use rsf_server::deployable::games::pool_physics_port::Engine;
 use rsf_server::deployable::games::pool_rules_port::{BallGroup, GameState, Phrase, PoolOwner, PoolRpc, ToastStyle};
-use rsf_server::deployable::games::pool_table_port::{PooltableParams, build_starting_layout, setup_table};
+use rsf_server::deployable::games::pool_layout_port::{build_starting_layout, setup_table};
+use rsf_server::deployable::games::pool_table_port::PooltableParams;
 use rsf_server::deployable::games::spinner_port::{SpinnerWheelState, update};
 
 #[derive(Default)]

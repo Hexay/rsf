@@ -43,15 +43,15 @@ impl HubBackbone {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.HipsReference.HipsHubBackbone.AnimateTargetDirection(Vector3)
-    pub fn animate_target_direction(&mut self, env: &dyn LegsEnv, elasticity: f32, dt: f32, to_hub: Vec3) -> Vec3 {
+    pub fn animate_target_direction(&mut self, elasticity: f32, dt: f32, to_hub: Vec3) -> Vec3 {
         if elasticity < 0.0001 {
             return to_hub;
         }
         if elasticity <= 0.1 {
-            self.dir = env.u_smooth_damp_v(self.dir, to_hub, &mut self.sd_dir, 0.001 + elasticity, 10_000_000.0, dt);
+            self.dir = rsf_unity::unity::vec::smooth_damp_v(self.dir, to_hub, &mut self.sd_dir, 0.001 + elasticity, 10_000_000.0, dt);
         } else {
             let m = self.muscle.update(dt, to_hub);
-            self.dir = env.u_lerp_unclamped_v(to_hub, m, elasticity);
+            self.dir = rsf_unity::unity::lerp_unclamped_v(to_hub, m, elasticity);
         }
         self.dir
     }
@@ -134,12 +134,12 @@ impl LegsAnimator {
             return;
         }
         let num = (w(f.hips_hubs_blend) * w(self.main_blend) * w(self.is_grounded_blend)) as f32;
-        let num2 = env.u_lerp_unclamped(1.0, f.stabilize_on_is_moving, self.is_moving_blend);
-        let mut zero = Vec3::ZERO + self.hips_center_of_mass_stability(env, h, num2);
+        let num2 = rsf_unity::mathf::lerp_unclamped(1.0, f.stabilize_on_is_moving, self.is_moving_blend);
+        let mut zero = Vec3::ZERO + self.hips_center_of_mass_stability(h, num2);
         let push = self.hips_glue_move_push(env, h) * f.push_hips_on_leg_move;
-        let push = self.hips_smooth_push_offset(env, h, push, env.u_lerp_unclamped(0.125, 0.025, f.push_reaction_speed));
+        let push = self.hips_smooth_push_offset(h, push, rsf_unity::mathf::lerp_unclamped(0.125, 0.025, f.push_reaction_speed));
         zero = zero + self.root_to_world_vec(push) * self.main_blend_plus_grounded;
-        let stretch = self.hips_stretch_preventer_offset(env, h);
+        let stretch = self.hips_stretch_preventer_offset(h);
         zero = zero + stretch * self.main_blend_plus_grounded * f.hips_stretch_preventer * num2;
         zero = LegsAnimator::hips_animate_offset(zero);
         let dt = self.delta_time;
@@ -154,7 +154,7 @@ impl LegsAnimator {
         if self.hips_hubs[i].last_hips_offset < 0.0 {
             zero2.y = (w(zero2.y) + w(self.hips_hubs[i].last_hips_offset) * 0.1) as f32;
         }
-        let readjust = self.hips_stretch_readjust(env, h);
+        let readjust = self.hips_stretch_readjust(h);
         let bone = self.hips_hubs[i].bone;
         let v3_ = self.root_to_world_vec(zero + zero2 + readjust);
         let v4 = self.sk.position(bone) + v3_;
@@ -187,10 +187,10 @@ impl LegsAnimator {
                     num8 = mathf::inverse_lerp_exact(0.985, 0.5, value);
                     v5 = env.u_slerp_v(v5, normalized, num8);
                 }
-                v5 = bb.animate_target_direction(env, f.hub_back_bones_elasticity, dt, v5);
+                v5 = bb.animate_target_direction(f.hub_back_bones_elasticity, dt, v5);
                 let curve = env.u_curve(&self.cfg.hubs_back_bones_blend, num5 / num4);
                 let t = (w(num3) * w(num) / w(num4) * w(curve) * (1.0 - w(num8))) as f32;
-                let to = env.u_lerp_unclamped_v(normalized, v5, t);
+                let to = rsf_unity::unity::lerp_unclamped_v(normalized, v5, t);
                 let q = native::from_to_rotation_q(normalized, to);
                 let r = u::mul(q, self.sk.rotation(bb.bone));
                 self.sk.set_rotation(bb.bone, r);
@@ -199,7 +199,7 @@ impl LegsAnimator {
         }
         self.hips_hubs[i].hub_back_bones = back_bones;
         let q2 = native::inverse(self.hips_hubs[i].last_hips_rotation_offset_outside_info);
-        let blended = env.u_slerp_unclamped_q(self.sk.rotation(bone), rotation, (0.75 * w(f.hips_hubs_blend)) as f32);
+        let blended = rsf_unity::unity::slerp_unclamped(self.sk.rotation(bone), rotation, (0.75 * w(f.hips_hubs_blend)) as f32);
         self.sk.set_rotation(bone, u::mul(q2, blended));
         self.hips_hubs[i].last_hips_rotation_offset_outside_info = Quat::IDENTITY;
     }

@@ -20,7 +20,7 @@ namespace Rsf.Truth
         {
             var player = PlayerBase();
             var calls = Out.Obj();
-            foreach (var t in new[] { typeof(Quaternion), typeof(Vector3), typeof(Transform), typeof(Mathf), typeof(AnimationCurve) })
+            foreach (var t in new[] { typeof(Quaternion), typeof(Vector3), typeof(Transform), typeof(Mathf), typeof(AnimationCurve), typeof(Matrix4x4) })
             foreach (var m in t.GetMethods(BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
             {
                 if ((m.MethodImplementationFlags & MethodImplAttributes.InternalCall) == 0) continue;

@@ -60,8 +60,8 @@ impl LegsAnimator {
             }
             self.refresh_target_movement_direction_helper(env);
             self.controll_update();
-            self.update_grounded_blend(env);
-            self.update_moving_blend(env);
+            self.update_grounded_blend();
+            self.update_moving_blend();
             self.update_sliding_blend();
             self.hips_pre_calibrate_all();
             self.legs_pre_calibrate();
@@ -88,9 +88,9 @@ impl LegsAnimator {
         m.update(&self.sk);
         self.motion = m;
         self.hips_pre_late_update();
-        self.hips_late_update(env);
+        self.hips_late_update();
         for i in 0..self.legs.len() {
-            self.leg_begin_late_update(env, i);
+            self.leg_begin_late_update(i);
         }
     }
 
@@ -109,7 +109,7 @@ impl LegsAnimator {
         self.hips_post_late_update(env);
         self.modules_late_update_pre_apply();
         for i in 0..self.legs.len() {
-            self.leg_ik_post_update(env, i);
+            self.leg_ik_post_update(i);
         }
         self.modules_post_late_update();
     }

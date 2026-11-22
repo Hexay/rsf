@@ -1,0 +1,28 @@
+# Hurt family on car modules (vector probes: data/vector-probes/server/hurt.toml). c1: live hits
+# (ModuleHurt's PropagateDamageToModules, engine part wear), a decay hit (no propagation), em1 to 0,
+# then sm1 (Bullet barely hurts it) → ModuleReachedZeroHealth → the car dies (OnDied: timeSinceDeath = 0);
+# a hit within 1 s of death (no deathDamageCounter), then 400 + 300 more → counter > 600 → Kill(Gib).
+# c2: a transfer-protected module (no ModuleHurt, BaseCombatEntity.Hurt returns), then a protected car.
+# Capture: SYSTEM=hurt FRAMES=auto PROBES=data/vector-probes/server/hurt.toml TAP_BIN=out/tap-bin/hurt
+#   RSF_DET_RANDLOG=1 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+32 rsf.spawn c1 assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab -50 -40
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -51.5 -36
+48 rsf.tag em1 VehicleModuleEngine
+48 rsf.tag sm1 VehicleModuleSeating
+64 rsf.hit em1 pl1 60 Bullet
+80 rsf.hit sm1 pl1 40 Explosion
+96 rsf.hit em1 pl1 30 Decay
+112 rsf.hit em1 pl1 5000 Bullet
+114 rsf.hit sm1 pl1 50000 Explosion
+120 rsf.hit sm1 pl1 300 Bullet
+200 rsf.hit sm1 pl1 400 Bullet
+232 rsf.hit em1 pl1 300 Bullet
+260 rsf.spawn c2 assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab -36 -40
+276 rsf.tag em2 VehicleModuleEngine
+276 rsf.call em2 SetFlagLocal Protected true
+292 rsf.hit em2 pl1 50 Bullet
+300 rsf.call em2 SetFlagLocal Protected false
+300 rsf.call c2 SetFlagLocal Protected true
+316 rsf.hit em2 pl1 50 Bullet
+340 rsf.end

@@ -3,7 +3,9 @@
 use super::shooting::{ShootEnv, Shooting, get_entity_point_to_shoot_at, should_reload};
 use crate::agent::rotation::look_rotation_native;
 use crate::math;
+use rsf_physics::Vec3;
 use rsf_unity::arr::angle;
+use rsf_unity::unity::matrix;
 
 const SITE: &str = "Rust.Ai.Gen2.NpcShootingComponent.Update";
 
@@ -77,8 +79,10 @@ pub fn update(s: &mut Shooting, env: &mut impl ShootEnv) {
         let Some(l2) = env.find_lkp(target, true, false, false) else { return };
         aim = l2;
     }
-    // TODO(exact): ServerUse reads the TRS matrix back; LookRotation here is the managed-up overload.
-    env.server_use(s.damage_modifier, muzzle, look_rotation_native(math::sub(aim, muzzle)));
+    let q = rsf_unity::arr::quat4(look_rotation_native(math::sub(aim, muzzle)));
+    let m = matrix::trs(rsf_unity::arr::vec3(muzzle), q, Vec3::ONE);
+    let forward = rsf_unity::unity::multiply_vector(&[m[0], m[1], m[2]], rsf_unity::unity::FORWARD);
+    env.server_use(s.damage_modifier, [m[0][3], m[1][3], m[2][3]], rsf_unity::arr::arr(forward));
     env.client_rpc("CL_Attack");
     if status.is_aware() && status.is_visible() {
         env.on_npc_weapon_shot(target, aim);

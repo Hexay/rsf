@@ -4,6 +4,8 @@
 use super::{Body, Params, Vehicle};
 use crate::agent::rotation::{look_rotation_native, slerp_native};
 use crate::math::{self, V3};
+use rsf_unity::arr;
+use rsf_unity::unity::matrix;
 
 type Quat = [f32; 4];
 
@@ -66,11 +68,13 @@ pub fn clamp(original: Quat, target: Quat, max_angle: f32) -> Quat {
 /// port: Rust.Ai.Gen2.SenseComponent.GetEyeTransform
 /// (position, rotation) of `Matrix4x4.TRS(EyePosition, q, one)`. `lkp` = `FindTargetLKP(…,
 /// applyHeightOffset, !predict, !ignoreCrouch)`; `scientist_sprinting` = a `ScientistNPC2` whose
-/// agent `IsSprinting`.
-// TODO(exact): readers take `.rotation` back off the matrix (Matrix4x4.rotation), not q itself.
+/// agent `IsSprinting`. The rotation is what readers take back off the matrix (`.rotation`).
 pub fn eye_transform(eye: V3, me_pos: V3, me_rot: Quat, lkp: Option<V3>, override_direction: bool, scientist_sprinting: bool) -> (V3, Quat) {
     let look = lkp.filter(|_| !override_direction && !scientist_sprinting);
-    (eye, eye_rotation(me_pos, me_rot, eye, look))
+    let q = eye_rotation(me_pos, me_rot, eye, look);
+    let m = matrix::trs(arr::vec3(eye), arr::quat4(q), rsf_physics::Vec3::ONE);
+    // a unit q's matrix has determinant 1 within 1e-6: `rotation` never takes the decomposition
+    (eye, matrix::rotation(&m).map_or(q, arr::arr4))
 }
 
 /// port: Rust.Ai.Gen2.SenseComponent.GetModifiedSenses

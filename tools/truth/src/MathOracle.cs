@@ -11,7 +11,7 @@ namespace Rsf.Truth
     /// on <see cref="MathInputs"/>. Each op's rows are <c>[inputs…, outputs…]</c> as f32 bit
     /// patterns (bools as 0f/1f); checked in as crates/rsf-unity/src/unity_math_cal.json.
     /// </summary>
-    internal static class MathOracle
+    internal static partial class MathOracle
     {
         private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
         private static readonly MethodInfo ToEulerRad = typeof(Quaternion).GetMethod("Internal_ToEulerRad", Any);
@@ -64,6 +64,7 @@ namespace Rsf.Truth
             LossyScale(g);
             SetPosition(g);
             AiOps(g);
+            GeometryOps(g);
             _sb.Length--;
             o.WriteText("unitymath.json", _sb.Append("}}\n").ToString(), _rows);
         }

@@ -1,4 +1,4 @@
-//! BaseCombatEntity fields by vanilla name (crate::vector), on entities with `Combat`.
+//! BaseCombatEntity fields by vanilla name (crate::vector), on entities with `Combat` and players.
 //! A setter given the value ours already holds changes nothing (no `CombatState` insert).
 
 use bevy_ecs::prelude::{Entity, World};
@@ -8,8 +8,12 @@ use crate::combat::hurt::Combat;
 use crate::combat::state::{CombatState, state};
 use crate::probe::{V, inventory};
 
+fn is_combat(w: &World, e: Entity) -> bool {
+    w.get::<Combat>(e).is_some() || w.get::<crate::entity::player::Player>(e).is_some()
+}
+
 fn combat_state<T>(w: &World, e: Entity, f: impl Fn(&CombatState) -> T, absent: T) -> Option<T> {
-    w.get::<Combat>(e)?;
+    is_combat(w, e).then_some(())?;
     Some(w.get::<CombatState>(e).map_or(absent, f))
 }
 
@@ -45,11 +49,48 @@ inventory::submit! {
     }
 }
 
+/// A net id field (`lastAttacker`, `lastDealtDamageTo`): null, or an entity the vector built.
+fn entity_arg(w: &World, v: &Value) -> Result<Option<Entity>, String> {
+    match v.as_u64() {
+        Some(id) => crate::farming::entity_of(w, id).map(Some).ok_or_else(|| format!("{id} not built")),
+        None if v.is_null() => Ok(None),
+        None => Err(format!("not a net id: {v}")),
+    }
+}
+
+inventory::submit! {
+    super::Field {
+        path: "lastAttacker",
+        read: |w, e| combat_state(w, e, |s| s.last_attacker, None).map(|a| a.map_or(V::Null, |a| V::ent(w, a))),
+        set: Some(|w, e, v| {
+            let a = entity_arg(w, v)?;
+            if combat_state(w, e, |s| s.last_attacker, None).ok_or("no Combat")? != a {
+                state(w, e).last_attacker = a;
+            }
+            Ok(())
+        }),
+    }
+}
+
+inventory::submit! {
+    super::Field {
+        path: "lastDealtDamageTo",
+        read: |w, e| combat_state(w, e, |s| s.last_dealt_damage_to, None).map(|a| a.map_or(V::Null, |a| V::ent(w, a))),
+        set: Some(|w, e, v| {
+            let a = entity_arg(w, v)?;
+            if combat_state(w, e, |s| s.last_dealt_damage_to, None).ok_or("no Combat")? != a {
+                state(w, e).last_dealt_damage_to = a;
+            }
+            Ok(())
+        }),
+    }
+}
+
 inventory::submit! {
     super::Field {
         path: "markAttackerHostile",
         read: |w, e| {
-            w.get::<Combat>(e)?;
+            is_combat(w, e).then_some(())?;
             crate::combat::hurt::combat_fields(w, e).map(|f| V::from(f.mark_attacker_hostile))
         },
         set: None,

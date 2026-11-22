@@ -54,7 +54,6 @@ pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
 /// port: BaseEntity.ShouldNetworkTo — `should_network_to`, and
 /// the viewer subscribes to the entity's group; a held entity inherits its player's (a player
 /// always reaches itself). A plugin's CanNetworkTo answers for both.
-/// port: BaseNetworkable.ShouldNetworkTo
 #[crate::probe::hit]
 fn network_to(world: &mut World, target: Entity, viewer: Entity) -> bool {
     if let Some(answer) = crate::plugins::net_hooks::can_network_to(world, target, viewer) {
@@ -67,7 +66,13 @@ fn network_to(world: &mut World, target: Entity, viewer: Entity) -> bool {
     if root == viewer {
         return true;
     }
-    let Some(g) = world.get::<Networkable>(root).and_then(|n| n.group) else {
+    networkable_should_network_to(world, root, viewer)
+}
+
+/// port: BaseNetworkable.ShouldNetworkTo — no group: every viewer; else the viewer subscribes to it.
+#[crate::probe::hit]
+fn networkable_should_network_to(world: &World, e: Entity, viewer: Entity) -> bool {
+    let Some(g) = world.get::<Networkable>(e).and_then(|n| n.group) else {
         return true;
     };
     world.get::<Subscriber>(viewer).is_some_and(|s| s.subscribed.contains(&g))

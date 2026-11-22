@@ -54,7 +54,7 @@ impl LegsAnimator {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.AlignStep_CheckAlignStatePre()
-    pub fn leg_align_step_check_align_state_pre(&mut self, env: &dyn LegsEnv, i: usize) {
+    pub fn leg_align_step_check_align_state_pre(&mut self, i: usize) {
         let w = f64::from;
         let sr = self.scale_reference();
         let f = self.cfg.f;
@@ -89,15 +89,15 @@ impl LegsAnimator {
         leg.a.pre_was_aligning = flag;
         if flag {
             let v = leg.ankle_aligned_on_ground_hit_world_pos;
-            leg.final_ik_pos = if leg.a.aligning_helper_blend > 0.99 { v } else { env.u_lerp_v(leg.final_ik_pos, v, leg.a.aligning_helper_blend * 8.0) };
+            leg.final_ik_pos = if leg.a.aligning_helper_blend > 0.99 { v } else { rsf_unity::unity::lerp_v(leg.final_ik_pos, v, leg.a.aligning_helper_blend * 8.0) };
             leg.a.pre_ik_pos_for_gluing = v;
         } else if leg.a.aligning_helper_blend > 0.01 {
-            leg.final_ik_pos = env.u_lerp_v(leg.final_ik_pos, applied, leg.a.aligning_helper_blend);
+            leg.final_ik_pos = rsf_unity::unity::lerp_v(leg.final_ik_pos, applied, leg.a.aligning_helper_blend);
         }
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.AlignStep_ValidateFootRotation()
-    pub fn leg_align_step_validate_foot_rotation(&mut self, env: &dyn LegsEnv, i: usize) {
+    pub fn leg_align_step_validate_foot_rotation(&mut self, i: usize) {
         let w = f64::from;
         if !self.cfg.flags.animate_feet || self.legs[i].no_raycast_skip_feet_calcs {
             return;
@@ -110,13 +110,13 @@ impl LegsAnimator {
         if a.pre_was_aligning_near_ground {
             let num = f.foot_rotation_blend * a.aligning_helper_blend;
             if a.last_elevate_h < 0.02 {
-                a.last_target_align_rot = if num >= 1.0 { leg.ankle_aligned_on_ground_hit_rotation } else { env.u_lerp_unclamped_q(leg.final_ik_rot, leg.ankle_aligned_on_ground_hit_rotation, num) };
+                a.last_target_align_rot = if num >= 1.0 { leg.ankle_aligned_on_ground_hit_rotation } else { rsf_unity::unity::lerp_unclamped(leg.final_ik_rot, leg.ankle_aligned_on_ground_hit_rotation, num) };
             } else {
                 let num2 = (w(a.last_elevate_h) / (w(sr) * 0.15)) as f32;
                 if a.last_elevate_h > 1.0 {
                     a.last_elevate_h = 1.0;
                 }
-                a.last_target_align_rot = env.u_lerp_unclamped_q(leg.ankle_aligned_on_ground_hit_rotation, leg.final_ik_rot, num2 * num);
+                a.last_target_align_rot = rsf_unity::unity::lerp_unclamped(leg.ankle_aligned_on_ground_hit_rotation, leg.final_ik_rot, num2 * num);
             }
         } else if a.aligning_helper_blend < 0.001 {
             a.last_target_align_rot = leg.final_ik_rot;
@@ -178,7 +178,7 @@ impl LegsAnimator {
                 leg.a.previous_relevant_ankle_pos = leg.previous_ankle_aligned_on_ground_hit_world_pos;
             }
             let num = leg.a.aligning_blend_by_gluing * leg.a.aligning_helper_blend;
-            leg.final_ik_pos = if num >= 1.0 { leg.ankle_aligned_on_ground_hit_world_pos } else { env.u_lerp_unclamped_v(leg.final_ik_pos, leg.ankle_aligned_on_ground_hit_world_pos, num) };
+            leg.final_ik_pos = if num >= 1.0 { leg.ankle_aligned_on_ground_hit_world_pos } else { rsf_unity::unity::lerp_unclamped_v(leg.final_ik_pos, leg.ankle_aligned_on_ground_hit_world_pos, num) };
             if leg.a.aligning_helper_blend < 0.05 {
                 leg.a.aligning_helper_blend = 0.05;
             }

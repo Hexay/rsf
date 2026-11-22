@@ -224,7 +224,8 @@ fn doc_tag(f: &ItemFn) -> Option<String> {
 /// A Rust parameter name as C# spells it: `deploy_pos` → `deployPos`; `_` alone → empty.
 fn camel(s: &str) -> String {
     let mut out = String::new();
-    for (i, part) in s.split('_').filter(|p| !p.is_empty()).enumerate() {
+    // a raw ident (`r#type`) is vanilla's keyword-named parameter
+    for (i, part) in s.trim_start_matches("r#").split('_').filter(|p| !p.is_empty()).enumerate() {
         let mut cs = part.chars();
         if i > 0
             && let Some(c) = cs.next()

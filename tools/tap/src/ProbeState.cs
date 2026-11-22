@@ -98,7 +98,7 @@ namespace Rsf.Tap
             return nodes;
         }
 
-        /// Entry roots: `self` and entity args; a static fn's graph starts at the entities its
+        /// Entry roots: `self`, entity args and a HitInfo's entities; a static fn's graph starts at the entities its
         /// statics hold (a queue's members). Exit passes the entry's nodes back in, since the fn
         /// may have emptied those statics or cut those edges.
         public static IEnumerable<object> Roots(VectorSpec v, object self, object[] args)
@@ -109,6 +109,9 @@ namespace Rsf.Tap
             foreach (var a in args)
                 if (a is BaseNetworkable) yield return a;
                 else if (a is BaseEntity.RPCMessage m && m.player != null) yield return m.player;
+                else if (a is HitInfo h)
+                    foreach (var e in ProbeHit.Roots(h))
+                        yield return e;
             foreach (var r in v.Roots)
                 foreach (var t in Targets(r()))
                     yield return t;

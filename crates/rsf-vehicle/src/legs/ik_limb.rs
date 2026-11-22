@@ -6,7 +6,7 @@ use rsf_unity::unity::{self as u, native};
 
 use super::ik_bone::{HintMode, IkBone};
 use super::skeleton::{Bone, Skeleton};
-use super::{LegsEnv, Quat, Vec3, v3};
+use super::{Quat, Vec3, v3};
 
 /// `FimpIK_Limb` without feet.
 #[derive(Debug, Clone, PartialEq)]
@@ -211,7 +211,7 @@ impl IkLimb {
     }
 
     /// port: FIMSpace.FTools.FimpIK_Limb.Update()
-    pub fn update(&mut self, sk: &mut Skeleton, env: &dyn LegsEnv) {
+    pub fn update(&mut self, sk: &mut Skeleton) {
         if !self.initialized {
             return;
         }
@@ -219,11 +219,11 @@ impl IkLimb {
         let num = self.ik_position_weight * self.ik_weight;
         self.bones[0].sqr_magn = u::sqr_magnitude(self.pos(sk, 1) - self.pos(sk, 0));
         self.bones[1].sqr_magn = u::sqr_magnitude(self.pos(sk, 2) - self.pos(sk, 1));
-        self.target_elbow_normal = self.default_flex_normal(sk, env);
+        self.target_elbow_normal = self.default_flex_normal(sk);
         if !u::eq_v(self.extra_hint_adjustement_offset, Vec3::ZERO) {
             let end = self.bones[2].bone;
             let to = self.calculate_elbow_normal_to_position(sk, sk.position(end) + u::rotate(sk.rotation(end), self.extra_hint_adjustement_offset));
-            self.target_elbow_normal = u::normalized_v(env.u_lerp_v(self.target_elbow_normal, to, u::magnitude(self.extra_hint_adjustement_offset)));
+            self.target_elbow_normal = u::normalized_v(rsf_unity::unity::lerp_v(self.target_elbow_normal, to, u::magnitude(self.extra_hint_adjustement_offset)));
         }
         let hint = if self.inverse_hint { -self.target_elbow_normal } else { self.target_elbow_normal };
         let mut v = self.orientation_direction(sk, self.ik_target_position, hint);
@@ -233,27 +233,27 @@ impl IkLimb {
         if num > 0.0 {
             let mut q = u::mul(self.bones[0].get_rotation(v, self.target_elbow_normal), self.start_bone_rotation_offset);
             if num < 1.0 {
-                q = env.u_lerp_unclamped_q(self.bones[0].src_rotation, q, num);
+                q = rsf_unity::unity::lerp_unclamped(self.bones[0].src_rotation, q, num);
             }
             sk.set_rotation(self.bones[0].bone, q);
             let mid = &self.bones[1];
             let mut q2 = mid.get_rotation(self.ik_target_position - sk.position(mid.bone), mid.current_orientation_normal(sk));
             if num < 1.0 {
-                q2 = env.u_lerp_unclamped_q(mid.src_rotation, q2, num);
+                q2 = rsf_unity::unity::lerp_unclamped(mid.src_rotation, q2, num);
             }
             sk.set_rotation(mid.bone, q2);
         }
         self.post_ik_animator_end_bone_rot = sk.rotation(self.bones[2].bone);
-        self.end_bone_rotation(sk, env);
+        self.end_bone_rotation(sk);
     }
 
     /// port: FIMSpace.FTools.FimpIK_Limb.EndBoneRotation()
-    fn end_bone_rotation(&mut self, sk: &mut Skeleton, env: &dyn LegsEnv) {
+    fn end_bone_rotation(&mut self, sk: &mut Skeleton) {
         let end = self.bones[2].bone;
         let num = (f64::from(self.foot_rotation_weight) * f64::from(self.ik_weight) * f64::from(self.internal_rotation_weight_mul)) as f32;
         if num > 0.0 {
             let target = if self.use_end_bone_mapping { u::mul(self.ik_target_rotation, self.end_bone_mapping) } else { self.ik_target_rotation };
-            let q = if num < 1.0 { env.u_slerp_unclamped_q(self.post_ik_animator_end_bone_rot, target, num) } else { target };
+            let q = if num < 1.0 { rsf_unity::unity::slerp_unclamped(self.post_ik_animator_end_bone_rot, target, num) } else { target };
             sk.set_rotation(end, q);
         }
         self.late_end_bone_rotation = sk.rotation(end);

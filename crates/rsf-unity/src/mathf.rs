@@ -115,6 +115,18 @@ pub fn lerp_exact(a: f32, b: f32, t: f32) -> f32 {
     (a as f64 + (b as f64 - a as f64) * clamp01(t) as f64) as f32
 }
 
+/// port: Mathf.LerpUnclamped
+pub fn lerp_unclamped(a: f32, b: f32, t: f32) -> f32 {
+    (a as f64 + (b as f64 - a as f64) * t as f64) as f32
+}
+
+/// port: Mathf.SmoothStep
+pub fn smooth_step(from: f32, to: f32, t: f32) -> f32 {
+    let t = f64::from(clamp01(t));
+    let t = f64::from((-2.0 * t * t * t + 3.0 * t * t) as f32);
+    (f64::from(to) * t + f64::from(from) * (1.0 - t)) as f32
+}
+
 /// port: Mathf.InverseLerp (bit-exact)
 pub fn inverse_lerp_exact(a: f32, b: f32, v: f32) -> f32 {
     if a != b { clamp01(((v as f64 - a as f64) / (b as f64 - a as f64)) as f32) } else { 0.0 }

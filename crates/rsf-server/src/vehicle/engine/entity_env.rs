@@ -149,12 +149,4 @@ impl EntityEnv for WorldEnv<'_> {
         let e = self.ent(ent).unwrap_or(self.e);
         arr(bounds::world_frame(self.world, e).1.rotate(rsf_physics::v3(0.0, 0.0, 1.0)))
     }
-
-    fn v_distance(&self, a: V3, b: V3) -> f32 {
-        rsf_unity::arr::distance(a, b)
-    }
-
-    fn v_project_on_plane(&self, _v: V3, _normal: V3) -> V3 {
-        unimplemented!("Vector3.ProjectOnPlane: no rsf-unity port")
-    }
 }

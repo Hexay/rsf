@@ -69,10 +69,10 @@ impl V2 {
         v2(x, y)
     }
 
-    /// `Vector2.Reflect(inDirection, inNormal)` — TODO(exact): not in rsf-unity; `-2·Dot(n, d)·n + d`, wide per component.
+    /// `Vector2.Reflect(inDirection, inNormal)`
     pub fn reflect(dir: V2, normal: V2) -> V2 {
-        let k = (-2.0 * f64::from(normal.dot(dir))) as f32;
-        v2((f64::from(k) * f64::from(normal.x) + f64::from(dir.x)) as f32, (f64::from(k) * f64::from(normal.y) + f64::from(dir.y)) as f32)
+        let (x, y) = unity::reflect_2((dir.x, dir.y), (normal.x, normal.y));
+        v2(x, y)
     }
 }
 

@@ -27,3 +27,9 @@ AutoTurret.* graph interferringTurrets
 AutoTurret.* graph targetTrigger.entityContents
 AutoTurret.* state targetTrigger.entityContents
 AutoTurret.* state totalAmmo # Reload's HasReserveAmmo, read past the closure's frontier
+ModularCar.PropagateDamageToModules graph children # the engine storages AcceptPropagatedDamage's OnModuleDamaged draws on
+ModularCar.ModuleHurt graph children # as PropagateDamageToModules
+*Module*.Hurt graph children # the car's other modules ModuleHurt propagates to, and the engine's storage
+*Module*.Hurt state <PropagateDamage>k__BackingField # ModuleHurt reads the hurt module's (off inside AcceptPropagatedDamage)
+*Module*.Hurt state deathDamageCounter # ModuleHurt on a dead car
+*Module*.Hurt state timeSinceDeath # ModuleHurt on a dead car

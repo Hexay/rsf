@@ -56,7 +56,6 @@ pub enum TriggerInteraction {
 }
 
 /// What the legs ask the engine. Each `u_*` is a Unity built-in rsf-unity has no port of yet.
-// TODO(exact): implement every `u_*` from rsf_server::math::unity (bit-exact) in the exact pass.
 pub trait LegsEnv {
     /// `Time.deltaTime`
     fn delta_time(&self) -> f32;
@@ -70,26 +69,12 @@ pub trait LegsEnv {
     fn sphere_cast(&mut self, origin: Vec3, radius: f32, dir: Vec3, distance: f32, mask: i32, trigger: TriggerInteraction) -> Option<Hit>;
     /// The horse's `Rigidbody.linearVelocity` (`None`: no Rigidbody found by `IEStart`).
     fn body_velocity(&mut self) -> Option<Vec3>;
-    /// `Mathf.LerpUnclamped`
-    fn u_lerp_unclamped(&self, a: f32, b: f32, t: f32) -> f32;
-    /// `Mathf.SmoothDamp(current, target, ref velocity, smoothTime, maxSpeed, deltaTime)`
-    fn u_smooth_damp(&self, current: f32, target: f32, velocity: &mut f32, smooth_time: f32, max_speed: f32, dt: f32) -> f32;
-    /// `Vector3.SmoothDamp(current, target, ref velocity, smoothTime, maxSpeed, deltaTime)`
-    fn u_smooth_damp_v(&self, current: Vec3, target: Vec3, velocity: &mut Vec3, smooth_time: f32, max_speed: f32, dt: f32) -> Vec3;
-    /// `Vector3.Lerp`
-    fn u_lerp_v(&self, a: Vec3, b: Vec3, t: f32) -> Vec3;
-    /// `Vector3.LerpUnclamped`
-    fn u_lerp_unclamped_v(&self, a: Vec3, b: Vec3, t: f32) -> Vec3;
+    // TODO(exact): Vector3.Slerp/SlerpUnclamped are native (UnityPlayer.so 0xc11b70); rows `v_slerp` are in
+    // rsf-unity's unity_math_cal.json, the port is not.
     /// `Vector3.Slerp`
     fn u_slerp_v(&self, a: Vec3, b: Vec3, t: f32) -> Vec3;
     /// `Vector3.SlerpUnclamped`
     fn u_slerp_unclamped_v(&self, a: Vec3, b: Vec3, t: f32) -> Vec3;
-    /// `Vector3.ProjectOnPlane`
-    fn u_project_on_plane(&self, v: Vec3, normal: Vec3) -> Vec3;
-    /// `Quaternion.LerpUnclamped`
-    fn u_lerp_unclamped_q(&self, a: Quat, b: Quat, t: f32) -> Quat;
-    /// `Quaternion.SlerpUnclamped`
-    fn u_slerp_unclamped_q(&self, a: Quat, b: Quat, t: f32) -> Quat;
     /// `AnimationCurve.Evaluate` of a vanilla curve this crate keeps keys for (rsf_farm::curve has
     /// the plain-curve port; the curve object's segment cache is per vanilla instance).
     fn u_curve(&self, keys: &[[f32; 4]], t: f32) -> f32 {

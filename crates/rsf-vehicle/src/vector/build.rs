@@ -194,6 +194,7 @@ pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
                 modules: modules(snap, n)?,
                 last_engine_on_time: f32_of(n, "lastEngineOnTime").ok_or("lastEngineOnTime")?,
                 last_set_engine_state: engine_state(i64_of(n, "lastSetEngineState").ok_or("lastSetEngineState")?),
+                death: Default::default(),
             };
         }
         Kind::Heli => v.heli = heli(n)?,

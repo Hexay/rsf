@@ -140,7 +140,8 @@ electricity capture fails rsf-io checks the checked-in vectors pass (callees car
   `args = []` records no params.
 - `v`: name → value. Values: bool, int, string, f32 → **its bits as a u32 hex string `"0x3f800000"`**
   (bit-exact, no decimal round-trip), Vector3/Quaternion → array of those, entity → net id, null.
-  A path that throws or is null → null.
+  A path that throws or is null → null. A `HitInfo` arg → an object of its public fields by vanilla
+  name (`damageTypes` its 28 floats; tools/tap/src/ProbeHit.cs), decoded by rsf-server `vector/hit_arg.rs`.
 
 ## Ours
 

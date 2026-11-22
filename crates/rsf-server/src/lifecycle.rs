@@ -51,6 +51,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::building::skin::update_skin(world, e, false);
     crate::building::manager::server_init(world, e);
     crate::npc::navbuild::flush(world);
+    // last: its ServerInitPostNetworkGroupAssign spawn hit check can blow it up
+    crate::weapons::server_projectile::server_init_spawned(world, e);
 }
 
 /// Every restored entity, in net id order so RNG draws replay, under `isLoadingSave`; then the

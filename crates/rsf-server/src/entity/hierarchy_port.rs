@@ -160,12 +160,10 @@ pub fn has_moved_in_ls(world: &mut World, e: Entity, frame: i32) -> i32 {
     m.moved
 }
 
-/// port: BaseEntity.Distance2D(Vector3) — XZ length from the closest bounds point. TODO(exact):
-/// Mono may sum in double before `Mathf.Sqrt`.
+/// port: BaseEntity.Distance2D(Vector3) — XZ length from the closest bounds point.
 #[crate::probe::hit]
 pub fn distance_2d(world: &World, e: Entity, position: PVec3) -> f32 {
-    let v = closest_point(world, e, position) - position;
-    (f64::from(v.x * v.x + v.z * v.z)).sqrt() as f32
+    crate::math::unity::magnitude_xz(closest_point(world, e, position) - position)
 }
 
 /// port: BaseEntity.Distance2D(BaseEntity) — to `other`'s `transform.position`.

@@ -103,13 +103,23 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
             (None, None) => continue,
         };
         let e = e.ok_or_else(|| format!("node {} not built", n.ty))?;
+        let mut unset = Vec::new();
         for (k, val) in &n.v {
             let path = at.map_or_else(|| k.clone(), |at| format!("{at}.{k}"));
             // the build answers a pose key unless ours models it with a setter (the heli's rotation)
             let spawned = SPAWN_KEYS.contains(&k.as_str()) && !fields::settable(world, e, &path);
-            if !val.is_null() && !spawned && !cfg.excludes.field_excluded(k) {
-                fields::set(world, e, &path, val).map_err(|why| format!("pre {}.{k}: {why}", n.ty))?;
+            if !val.is_null() && !spawned && !cfg.excludes.field_excluded(k)
+                && let Err(why) = fields::set(world, e, &path, val)
+            {
+                unset.push(format!("pre {}.{k}: {why}", n.ty));
             }
+        }
+        // the skip names the first; RSF_VECTORS_UNSET lists every path a node lacks a setter for
+        if std::env::var_os("RSF_VECTORS_UNSET").is_some() && unset.len() > 1 {
+            eprintln!("{}: {}", v.src, unset.join("; "));
+        }
+        if let Some(first) = unset.into_iter().next() {
+            return Err(first);
         }
     }
     for (k, val) in v.pre.s.iter().filter(|(k, _)| !cfg.excludes.static_excluded(k)) {
