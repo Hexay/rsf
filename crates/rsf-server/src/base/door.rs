@@ -3,11 +3,14 @@
 
 use bevy_ecs::prelude::*;
 
-use super::flags::{self, BUSY, LOCKED, OPEN, RESERVED1, RESERVED3};
+use super::flags::{self, OPEN, RESERVED1, RESERVED3};
 use super::{lock, slots};
 use crate::entity::bounds::position;
+use crate::entity::flags_port::{is_busy, is_locked, is_open};
+use crate::entity::player_flags;
+use crate::entity::state_port::has_flag;
 use crate::entity::network;
-use crate::entity::player::{Player, flags as pflags, life};
+use crate::entity::player::{Player, life};
 use crate::sim::SimTime;
 use crate::truth::base_fields::DoorFields;
 
@@ -18,18 +21,30 @@ pub const RPC_CLOSE_DOOR: u32 = 3_999_508_679;
 pub const RPC_KNOCK_DOOR: u32 = 1_487_779_344;
 pub const RPC_TOGGLE_HATCH: u32 = 3_000_490_601;
 
-/// port: BasePlayer.CanInteract(bool) — `usableWhileCrawling`: alive, awake, not spectating; wounded
-/// only when crawling is allowed (and not incapacitated).
+/// port: BasePlayer.CanInteract(bool) — not transfer-protected; alive, awake, not spectating;
+/// `usableWhileCrawling`: not incapacitated, else not wounded.
+/// TODO(exact): `CurrentGestureIsSurrendering`, the restraint item's `BlockUse`, `HasActiveTelephone`.
 #[crate::probe::hit]
 pub fn can_interact(world: &World, player: Entity, while_crawling: bool) -> bool {
-    world.get::<Player>(player).is_some_and(|p| {
-        let wounded = p.has(crate::combat::wounded::WOUNDED);
-        let incap = p.has(crate::combat::wounded::INCAPACITATED);
-        p.lifestate == life::ALIVE
-            && !p.has(pflags::SLEEPING)
-            && !p.has(pflags::SPECTATING)
-            && (!wounded || (while_crawling && !incap))
-    })
+    let Some(p) = world.get::<Player>(player) else { return false };
+    if crate::entity::flags_port::is_transfer_protected(world, player) {
+        return false;
+    }
+    let blocked = player_flags::is_restrained(world, player) && restraint_blocks_use(world, player);
+    !blocked
+        && p.lifestate == life::ALIVE
+        && !player_flags::is_sleeping(world, player)
+        && !player_flags::is_spectating(world, player)
+        && if while_crawling {
+            !player_flags::is_incapacitated(world, player)
+        } else {
+            !crate::combat::wounded::is_wounded(world, player)
+        }
+}
+
+/// `Belt.GetRestraintItem()?.BlockUse`. TODO(exact): no restraint items exist in ours (`GetRestraintItem` is null).
+fn restraint_blocks_use(_world: &World, _player: Entity) -> bool {
+    false
 }
 
 /// `canHandOpen` now (a restored record's `Load` may have cleared it).
@@ -72,11 +87,11 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
 /// invokes are engine triggers.
 #[crate::probe::hit]
 fn open(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
-    let busy = flags::has(world, door, BUSY) || flags::has(world, door, OPEN);
     if !can_interact(world, player, true)
         || !can_hand_open(world, door, d)
-        || busy
-        || flags::has(world, door, LOCKED)
+        || is_open(world, door)
+        || is_busy(world, door)
+        || is_locked(world, door)
         || wounded(world, player)
     {
         return;
@@ -99,7 +114,7 @@ fn open(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
 /// `Decay.BuildingDecayTouch` after a locked door opens (once a minute): resets the upkeep of
 /// the door's building — decay timers live in `privilege::decay`, so this only stamps the time.
 fn touch_decay(world: &mut World, door: Entity, l: Entity) {
-    if !flags::has(world, l, LOCKED) {
+    if !is_locked(world, l) {
         return;
     }
     let now = world.resource::<SimTime>().seconds();
@@ -124,9 +139,9 @@ fn reverse_side(world: &World, door: Entity, player: Entity) -> bool {
 fn close(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
     if !can_interact(world, player, true)
         || !can_hand_open(world, door, d)
-        || !flags::has(world, door, OPEN)
-        || flags::has(world, door, BUSY)
-        || flags::has(world, door, LOCKED)
+        || !is_open(world, door)
+        || is_busy(world, door)
+        || is_locked(world, door)
         || wounded(world, player)
     {
         return;
@@ -187,6 +202,6 @@ fn toggle_hatch(world: &mut World, player: Entity, door: Entity, d: &DoorFields)
     {
         return;
     }
-    let on = flags::has(world, door, RESERVED3);
+    let on = has_flag(world, door, RESERVED3);
     flags::set(world, door, RESERVED3, !on);
 }

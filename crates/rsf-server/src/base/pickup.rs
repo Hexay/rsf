@@ -92,7 +92,7 @@ fn any_mounted(world: &World, e: Entity, p: &PrefabInfo) -> bool {
     if p.is("BaseVehicle") {
         return crate::vehicle::base_vehicle::any_mounted(world, e);
     }
-    flags::has(world, e, flags::BUSY)
+    crate::entity::flags_port::is_busy(world, e)
 }
 
 /// port: StorageContainer.CanCompletePickup — the error token, if any.

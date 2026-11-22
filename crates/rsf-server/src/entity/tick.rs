@@ -7,8 +7,9 @@ use rsf_proto::generated::global::PlayerTick;
 use super::groups::SubscriberIndex;
 use super::inventory::update_active_item;
 use super::network::send_network_update_immediate;
-use super::player::{Player, buttons, end_sleeping, flags, life};
+use super::player::{Player, buttons, end_sleeping, life};
 use super::PositionDirty;
+use super::player_flags;
 use crate::math::Vec3;
 use crate::net::ConnId;
 use crate::sim::SimTime;
@@ -35,16 +36,19 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
 /// is not modelled: it holds).
 #[crate::probe::hit]
 fn belt_can_hold_item(world: &World, e: Entity) -> bool {
-    let Some(p) = world.get::<Player>(e) else {
-        return false;
-    };
-    if p.has(crate::combat::wounded::WOUNDED) || p.has(flags::SLEEPING) {
+    if world.get::<Player>(e).is_none() {
         return false;
     }
-    let Some(m) = world.get::<crate::vehicle::Mounted>(e) else {
+    if crate::combat::wounded::is_wounded(world, e) || player_flags::is_sleeping(world, e) {
+        return false;
+    }
+    if !player_flags::is_mounted(world, e) {
+        return true;
+    }
+    let Some(seat) = player_flags::get_mounted(world, e) else {
         return true;
     };
-    crate::deployable::ctx::prefab(world, m.seat).is_none_or(|s| {
+    crate::deployable::ctx::prefab(world, seat).is_none_or(|s| {
         s.is("AttackHeliGunnerSeat")
             || !s.is("MountedWeaponSeat") && s.fields.vehicle.as_ref().is_none_or(|v| v.can_wield_items)
     })
@@ -74,7 +78,9 @@ fn on_receive_tick(
     if crate::plugins::player_hooks::player_tick(world, e, tick, false) {
         return;
     }
-    if world.get::<Player>(e).is_none_or(|p| p.has(flags::RECEIVING_SNAPSHOT))
+    if world.get::<Player>(e).is_none()
+        || player_flags::is_receiving_snapshot(world, e)
+        || super::flags_port::is_transfer_protected(world, e)
         || crate::plugins::player_hooks::player_input(world, e, buttons, aim)
     {
         return;
@@ -85,7 +91,7 @@ fn on_receive_tick(
     if p.lifestate == life::DEAD {
         return;
     }
-    if p.has(flags::SLEEPING) {
+    if player_flags::is_sleeping(world, e) {
         let (now_b, was) = p.buttons;
         let wake = buttons::FIRE_PRIMARY | buttons::FIRE_SECONDARY | buttons::JUMP | buttons::DUCK;
         if now_b & !was & wake != 0 {

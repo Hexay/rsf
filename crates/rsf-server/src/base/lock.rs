@@ -6,9 +6,10 @@ use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
 
 use super::code_lock::{self, Code};
-use super::flags::{self, LOCKED};
+use super::flags;
 use super::key_lock::{self, Key};
 use super::slots;
+use crate::entity::flags_port::is_locked;
 use crate::entity::{Networkable, kill};
 use crate::gather::give::{GiveReason, create, give_item};
 use crate::truth::base_fields::LockFields;
@@ -72,9 +73,9 @@ pub fn on_try_to_open(world: &mut World, l: Entity, player: Entity) -> bool {
     match k {
         Some(Kind::Code(_)) => code_lock::on_try(world, l, player),
         Some(Kind::Key(_)) => {
-            key_lock::has_lock_permission(world, l, player) || !flags::has(world, l, LOCKED)
+            key_lock::has_lock_permission(world, l, player) || !is_locked(world, l)
         }
-        None => !flags::has(world, l, LOCKED),
+        None => !is_locked(world, l),
     }
 }
 
@@ -91,7 +92,7 @@ pub fn on_try_to_close(world: &mut World, l: Entity, player: Entity) -> bool {
 #[crate::probe::hit]
 pub fn get_player_lock_permission(world: &mut World, l: Entity, player: Entity) -> bool {
     match kind(world, l) {
-        Some(Kind::Code(c)) => !flags::has(world, l, LOCKED) || c.is_authed(user(world, player)),
+        Some(Kind::Code(c)) => !is_locked(world, l) || c.is_authed(user(world, player)),
         _ => on_try_to_open(world, l, player),
     }
 }
@@ -171,7 +172,7 @@ fn take_lock(world: &mut World, player: Entity, l: Entity) {
     };
     if !crate::loot::pickup::can_interact(world, player)
         || !f.can_remove
-        || flags::has(world, l, LOCKED)
+        || is_locked(world, l)
         || crate::plugins::world_hooks::can_pickup_lock(world, player, l)
     {
         return;

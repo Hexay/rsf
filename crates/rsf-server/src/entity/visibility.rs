@@ -171,7 +171,7 @@ impl VisibilityGrid {
         let Some(l) = self.layer(li) else {
             return GLOBAL_GROUP;
         };
-        self.coord_to_id(l.position_to_grid(pos.x), l.position_to_grid(pos.z), li)
+        self.coord_to_id_checked(l.position_to_grid(pos.x), l.position_to_grid(pos.z), li as i32)
     }
 
     /// port: NetworkVisibilityGrid.AddGroups(int,Bounds,ListHashSet,bool) (layer, area) over the xz square `[min, max]` of a

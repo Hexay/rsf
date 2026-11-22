@@ -219,6 +219,9 @@ pub fn mark_hostile_for(world: &mut World, player: Entity) {
 /// port: BaseEntity.SendNetworkUpdate_Flags — `EntityFlags` to the subscribers it networks to.
 #[crate::probe::hit]
 pub fn send_flags(world: &mut World, e: Entity, flags: i32) {
+    if crate::entity::networkable_port::is_destroyed(world, e) {
+        return;
+    }
     let Some(net) = world.get::<Networkable>(e).cloned() else {
         return;
     };
