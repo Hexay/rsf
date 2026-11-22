@@ -90,6 +90,8 @@ pub fn build(
     let joins = joins(g);
     a.pins.iter_mut().for_each(|p| start_at_join(&mut p.start, &mut p.track, &joins));
     npcs.iter_mut().filter(|n| n.parent == 0).for_each(|n| start_at_join(&mut n.start, &mut n.track, &joins));
+    a.pins.iter_mut().for_each(|p| mark_join_snapshots(&mut p.track, &joins));
+    npcs.iter_mut().for_each(|n| mark_join_snapshots(&mut n.track, &joins));
     let throws = npc_throws::throws(plan, span, saved, names, &npcs);
     npc_hits::drop_thrown(&mut hits, &throws);
     let contacts: Vec<f64> = missions::contacts_sends(plan, names).into_iter().map(|t| t - g.origin()).collect();
@@ -176,17 +178,25 @@ pub fn build(
 }
 
 /// Each member joining inside the window: its `[Ready, FinishLoading]` on the pins' clock.
-fn joins(g: &Group) -> Vec<(f64, f64)> {
+/// Each in-window join's `(Ready, FinishLoading, userid)` on the pins' clock.
+fn joins(g: &Group) -> Vec<(f64, f64, u64)> {
     let o = g.origin();
     let inside = g.members.iter().filter(|m| !m.preconnected);
-    inside.map(|m| (m.unix(m.plan.ready) - o, m.unix(m.life.finish_loading) - o)).collect()
+    inside.map(|m| (m.unix(m.plan.ready) - o, m.unix(m.life.finish_loading) - o, m.plan.session.userid)).collect()
+}
+
+/// A snapshot to a joiner inside its join is its join's (SnapshotQueue), not an update's delivery.
+fn mark_join_snapshots(track: &mut [animals::Step], joins: &[(f64, f64, u64)]) {
+    for s in track.iter_mut().filter(|s| s.viewer != 0) {
+        s.join = joins.iter().any(|&(r, f, u)| u == s.viewer && s.t >= r && s.t <= f);
+    }
 }
 
 /// First seen in a join's snapshot (a window's pins' clock starts before anyone joined): vanilla
 /// had it in the world all along, so it starts posed there instead of hidden, and the joiner's
 /// snapshot is no update of ours (world-paint's lamb).
-fn start_at_join(start: &mut Option<animals::Step>, track: &mut Vec<animals::Step>, joins: &[(f64, f64)]) {
-    let joined = |s: &animals::Step| s.group.is_some() && joins.iter().any(|&(r, f)| s.t >= r && s.t <= f);
+fn start_at_join(start: &mut Option<animals::Step>, track: &mut Vec<animals::Step>, joins: &[(f64, f64, u64)]) {
+    let joined = |s: &animals::Step| s.group.is_some() && joins.iter().any(|&(r, f, _)| s.t >= r && s.t <= f);
     if start.is_none() && track.first().is_some_and(joined) {
         *start = Some(track.remove(0));
     }
