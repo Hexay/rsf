@@ -1,0 +1,66 @@
+# Projectile handover (fix-projectile, worktree /srv/agents/work/rf-projectile, logs out/projectile/)
+
+Task: console-spawned ServerProjectile (rocket_basic) simulated as vanilla; a car-gib repro for fix-hurt.
+Vanilla clone `/srv/agents/work/rust-builds/26139947-projectile`, k=22 (port 29540),
+`BOTFARM_REPRO_RUN=projectile` (state out/botfarm/projectile/).
+
+## Push 1: console-spawned TimedExplosive / ServerProjectile at rest (behaviour)
+
+- Cause: `conn/admin_entity::spawn` → `lifecycle::server_init` never ran TimedExplosive.ServerInit (no
+  `Explosive`, no fuse, no `Body`), and `flight::Body::new` left a projectile with zero velocity not moving.
+- Fix: `weapons::server_projectile::server_init_spawned` (last in `lifecycle::server_init`): ServerInit +
+  ServerInitPostNetworkGroupAssign for a TimedExplosive not restored and not armed by its spawner.
+  `Body::new`: `moving` always (vanilla FixedUpdate → DoMovement until `impacted`), at rest facing
+  `transform.forward`. New tag `ServerProjectile.FixedUpdate` (`fixed_update`, hit by rocket-spawn-ground,
+  mortar-r1, vehicles-samdip2).
+- Entry `rocket-spawn-ground` (r3, data/repro/rocket-ground.txt, `run --seed 1`: the seed puts the bot's car
+  at (-263, 3.4, 440), so the rockets fall on bare terrain): branch 0/22 differ, master 2/22 (missing
+  rocket_explosion effects).
+- A/B vs eab451e41, 12 explosive/rocket entries (commit body): bytes identical except coverage.json.
+
+## Car-gib entry (push 2, in progress: data/repro/car-gib-rocket.txt, `run --seed 2`)
+
+- Seed 2: `flat 0 0 16` + `spawn car_2mod_01 7` → car_2mod_01 at (-17.00, 31.30, ~-0.1), facing +x;
+  modules 1module_cockpit_with_engine (300 hp) centred x≈-16.2, 1module_cockpit (360 hp) x≈-17.8.
+- Rockets over module centres (x -16.2 / -17.8, y 33.5, z -0.2): vanilla and ours hit the same layer-13
+  collider (vanilla probe: "Engine_A_COL"), hit points bit-exact in y (r4, r5, r6). The modules survive two
+  hits (300 → 0.39..272, 360 → 191). Remaining replay diffs there: missing `client_setjustattacked` counts
+  (car damage / PropagateDamageToModules path) and a missing `item_drop` at the car's death: fix-hurt's.
+- Vanilla's blast pushes the car non-deterministically (r5 (-14.14, -0.24), r6 (-12.81, 2.30)), so a
+  hard-coded second wave misses. Plan: kill with one simultaneous wave, then `beside car_2mod_01` + a
+  rocket at the bot per hit to follow the wreck.
+- Why module centres: see the open divergence below; x -17 would test it, not the car damage.
+
+## Open divergences
+
+- Module-seam collider gap (physics, not projectile logic): a rocket at rest at (-17.00, 33.50, z) with
+  z ∈ {-0.9, -0.2, 0.5} over the seam of the resting car above (r1, r2): vanilla's DoHitDetection
+  TraceAll returns only the Terrain (layer 23, point y 31.28241: probe IsShootable/ProcessHit, r3-style
+  probes) — its ray passes between the modules; ours hits module 1module_cockpit (layer 13) at y 32.5996 /
+  32.5560 / 32.5777 (server.log `projectile … → hit owner`). Vanilla's collider name there is unknown
+  (it isn't hit); ours' candidates are the cockpit's layer-13 boxes (`rsf-physics list --detail --prefix
+  …/1module_cockpit.prefab`). Not worked around in code.
+- Not wired (unreachable in these entries): ServerProjectile.AddSwim (rocket_sam, rocket_heatseeker swim;
+  `server_projectile_port::add_swim` is ported, unwired), IsAnIgnoredAI (maincannonshell IgnoreAI=1),
+  IsShootable (no ColliderInfo flags baked), TimedExplosive.WaterCheck/ExplodesUnderwater/BlindAnyAI/
+  ReceiveCollisionMessages (port:queue TimedExplosive.ServerInit). `drag` is not read by vanilla's base
+  DoMovement (only declared), so no drag port is missing.
+- Panicking leaves: none added.
+
+## Bots (task part 3)
+
+- Thrown (grenade/C4/satchel: `weapons::thrown`, rigid body) and launched (`weapons::launcher::launch`,
+  rocket launcher, heli/bradley/SAM/MLRS rockets, 40 mm) both end in `flight::tick`; launched ones share
+  `server_projectile::{initialize_velocity, spawn, fixed_update}` with the console path.
+- rsf-client shoots only a revolver (bot/templates/fight.rs). A rocket-launcher step is cheap: give
+  rocket.launcher + ammo.rocket.basic, equip, the existing StartReload/Reload RPCs, then
+  `BaseLauncher.SV_Launch` with eye pos, direction, bool (server side `weapons::launcher::sv_launch` exists).
+
+## Files read
+
+- out/decomp/26139947/src/Assembly-CSharp/ServerProjectile.cs:62-206 (FixedUpdate, DoMovement, ProcessHit)
+- TimedExplosive.cs:258-300 (ServerInit, SetFuse, ProjectileImpact), :344-467 (Explode)
+- BaseNetworkable.cs:542-568 (Spawn order); ModularCar.cs:551 (Hurt), :673-690 (ModuleHurt gib), :725-741
+  (dies when every module is at 0), :745 (OnDied)
+- out/combat/26139947/explosives.json: rocket_basic gravityModifier 0.25, radius 0, no swim;
+  entities.json: explosionRadius 3.8, min 1.0, timer 8–10 s.
