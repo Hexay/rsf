@@ -56,9 +56,21 @@ namespace Rsf.Tap
             }
             if (!RandTap.OnMain || !(__instance.CurrentState?.Owner is LivestockAnimal a) || a.net == null) return;
             var t = a.transform;
-            ClockTap.End(ClockTap.Begin("herd_state", "ent", a.net.ID.Value).Vec("pos", t.position).Vec("rot", t.rotation.eulerAngles)
-                .Append(",\"state\":\"").Append(__instance.CurrentState.Name).Append('"'));
+            // "s0"/"target" as gen2_state's: a mid-life livestock restore re-enters from them
+            var sb = ClockTap.Begin("herd_state", "ent", a.net.ID.Value).Vec("pos", t.position).Vec("rot", t.rotation.eulerAngles);
+            var agent = a.GetComponent<RustNavMeshAgent>();
+            if (agent != null && agent.hasPath) sb.Vec("target", agent.destinationWS);
+            var line = sb.Append(",\"s0\":").Append(RandTap.Ints(__state))
+                .Append(",\"state\":\"").Append(__instance.CurrentState.Name).Append("\"}").ToString();
+            HerdLast[a.net.ID.Value] = line;
+            RandTap.Write(line);
         }
+
+        // Each livestock animal's last herd_state, written again at every rsf.mark as "herd_last"
+        // (a herd_state there would replay as a fresh entry), with its herd_mind snapshot.
+        private static readonly System.Collections.Generic.Dictionary<ulong, string> HerdLast = new System.Collections.Generic.Dictionary<ulong, string>();
+
+        private const string HerdStateClock = "\"clock\":\"herd_state\"";
 
         // gen2_state: a Gen2 animal entering a state, its pose and the Random state before the entry
         // ("s0": ours re-enters it from there at a window's start, rsf_server animal::brain::restore).
@@ -94,6 +106,13 @@ namespace Rsf.Tap
             foreach (var kv in Gen2Last)
                 if (BaseNetworkable.serverEntities.Find(new NetworkableId(kv.Key)) is BaseNPC2 npc && npc.IsValid())
                     RandTap.Write(Gen2PhaseTap.With(WithSense(kv.Value, npc.GetComponent<SenseComponent>()), npc));
+            foreach (var kv in HerdLast)
+            {
+                if (!(BaseNetworkable.serverEntities.Find(new NetworkableId(kv.Key)) is LivestockAnimal a) || !a.IsValid()) continue;
+                var last = kv.Value.Replace(HerdStateClock, "\"clock\":\"herd_last\"");
+                RandTap.Write(Gen2PhaseTap.With(WithSense(last, a.GetComponent<SenseComponent>()), a));
+                if (a.GetComponent<LivestockAnimalFSM>() is LivestockAnimalFSM fsm) RandTap.Write(HerdMindTap.Line(a, fsm));
+            }
         }
 
         // "sense": the senses' tick phase at the mark (nextRefreshTime, LastTickTime as f64 bits):

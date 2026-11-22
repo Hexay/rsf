@@ -1,0 +1,30 @@
+note = "fix-ai-hosts r6 (fresh boot, herd.txt): re-capture of livestock-herd with livestock FSM draw sites, HerdTap herd_last/herd_mind, window.navmesh; HerdTap pins until the livestock host"
+source = "out/botfarm/aihosts/r6"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f051a783a8f4442456ee01e407492bf5a8f6c2d482bac55b4b782fbf09579dd5"
+"tap.jsonl" = "a7514c4b7c21be00b93946c9ce1ad869505face2b496225bac39b185f4ee79c9"
+"vanilla.log" = "97dd790062049799daabeabb36942c93e3e10d9ac151f1a9446eb17e8ce0faad"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "6e7cacdd631fe01d0453bc639c4dcb11efaac5076596c0940a2f091ec471652b"
+"window.end.sav" = "ac40150de730394c68adc671ae508eeadafecca156be57d0c8b6db3018db1588"
+"window.navmesh" = "44241fcabb82c3ebce9f1f490791e40372cab0ab0a1318435667ac46ca38e233"
+"window.sav" = "2568ce5e2580104fc5aa0742256c25342b4ab10e0bcb61c6ec6befbe64d79096"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 24
+absent = []
+causes = []
