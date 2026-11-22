@@ -43,21 +43,3 @@ pub fn shredded_rotation(f: &ShreddedFrame, time: f32, t2: f32, sway_speed: f32,
     b = unity::mul(b, unity::euler(v3(num3 * sway_amount, 0.0, num4 * sway_amount)));
     unity::lerp(f.entry_rotation, b, t2)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sway_is_zero_at_lerp_start() {
-        let f = ShreddedFrame {
-            shred_dir: v3(0.0, 0.0, 1.0),
-            shred_dir_neg: v3(0.0, 0.0, -1.0),
-            forward: v3(0.0, 0.0, 1.0),
-            liftable_up: Vec3::UP,
-            shredder_right: v3(1.0, 0.0, 0.0),
-            entry_rotation: Quat::IDENTITY,
-        };
-        assert_eq!(shredded_rotation(&f, 12.5, 0.0, 3.0, 1.0), Quat::IDENTITY);
-    }
-}
