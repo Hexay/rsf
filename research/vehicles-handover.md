@@ -228,14 +228,27 @@ site, `reach0.tsv` = name-graph wiring guess; scripts in the session scratchpad:
   - A/B (tools/ab-bytes.sh, master b083afc0d vs out/vehbody/bin1) on vehicles2-horseupdate,
     vehicles3-horsedecay, decay-vehicles-s20, car2-damage, vehicles5-carshove, netvis-dismountkill: control 0
     diffs; branch only coverage.json (+8 tags, 0 dropped). Vehicles verified on those 6 entries' coverage 96 → 102.
+- Push 2 (pure refactor, base 7b0089135; fixgate out/gate/rf-veh-body-20261122-120413):
+  - WorldEnv implements ModularEnv, StorageEnv, ModularItemEnv (`engine/modular_env.rs`); only
+    `total_sockets` has a body. `modular_load::post_server_load` runs CreateModuleInventory,
+    CreateChassisInventory (giveUID false) and GiveUIDs; the ctor's chassis item stays `LoadedChassis`.
+  - Reachable leaves (static): create_container, give_uid, set_capacity, total_sockets, set_can_accept_item
+    ("ModularVehicleInventory.ItemFilter" → Accept::Any, TODO(exact)), set_slot_is_reserved
+    ("ModularVehicleInventory.SocketIsUsed" → nothing, TODO(exact)). No panicking leaf is reachable.
+  - Vanilla's `maxStackSize = 1` on both containers now reaches ours (was 0): no byte change.
+  - A/B vs out/bin/7b0089135 on car2-damage, vehicles5-carshove, deaths2-carrepel-s31, decay-vehicles-s20,
+    vehicles2-horseupdate, netvis-dismountkill: control 0 diffs; branch coverage.json (+11 tags over both pushes,
+    0 dropped), det-spawns/randlog only file:line sites. Vehicles verified on those entries 96 → 105.
+  - Gotcha: master moved mid-gate; A/B against the binary of the master you merged (`git merge-base`), not
+    the newest out/bin, or master's own tag renames show up as coverage diffs.
 - Open:
-  - RidableHorse.SetSeatCount (engine/horse.rs ServerInit's `set_local(RESERVED9)`): the port needs a `Vehicle`
-    (absent in a replay), UpdateMountFlags and the Local scope's OnFlagsChanged; behaviour push.
+  - RidableHorse.SetSeatCount (engine/horse.rs ServerInit's `set_local(RESERVED9)`), blocker: the port needs a
+    `Vehicle` model (none in a replay: `pins::replaying` returns before it exists) whose flags the server
+    doesn't mirror into the world, a working `update_mount_flags` (BaseVehicle.UpdateMountFlags, RidableHorse.cs
+    → BaseVehicle.cs:1431) and the Local scope's OnFlagsChanged chain (RidableHorse.cs:3282 → base chain),
+    which master never runs at ServerInit. Proving it needs a horse-ServerInit vector (flags + invokes after).
   - EquipmentItemFilter: both horse containers accept anything (master's behaviour), `TODO(exact)` in horse_env.rs.
-  - ModularEnv next: `modular_load::post_server_load` → ModularVehicleInventory ctor (CreateModuleInventory +
-    CreateChassisInventory, giveUID false) + GiveUIDs. Needs ModularEnv (14 leaves) + StorageEnv (9) +
-    ModularItemEnv (14, `total_sockets`); the port's module container has `maxStackSize` 1 (ours 0): A/B it.
-    Then modular_preset.rs, car_damage.rs (ModuleHurt / AcceptPropagatedDamage), conditionals.
+  - Next by reach: modular_preset.rs, car_damage.rs (ModuleHurt / AcceptPropagatedDamage), conditionals.
 
 ## Horse legs
 
