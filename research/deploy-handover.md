@@ -50,9 +50,13 @@ fix-exact-small (2026-11-21; playbook docs/server/EXACT-PASS.md). Lists: out/exa
   - turrets push 2 (GunTrap server wiring): drafted on local fix-wire-turret (deployable/turrets/, truth/turret.rs;
     queue after autoturret::update), compiles + clippy clean, NOT pushed. Both triggers are baked
     (`rsf-physics list --triggers --detail`, colliders5.trig): guntrap.deployed layer 18 convex Mesh 55,
-    flameturret.deployed layer 18 Sphere r 2.5. World check (tap ScenarioTurrets + ours events/turret_dump.rs,
-    `deploy_turrets_matches_vanilla`, branch fix-bench-gt c75b70acb) is held until the wiring makes it pass;
-    vanilla capture out/bench-gt/deploy-turrets.
+    flameturret.deployed layer 18 Sphere r 2.5. World check `deploy_turrets_matches_vanilla` (tap
+    ScenarioTurrets, ours events/turret_dump.rs; vanilla capture out/bench-gt/deploy-turrets) with the wiring
+    cherry-picked: branch fix-bench-gt (not for merge). 485/740 lines identical. GunTrap: 3 lines left, ours'
+    trigger contents land one frame early (g2 in=1 at f61, vanilla f62; g1 fires and is destroyed a frame
+    early); `contents::trigger_contents` is instantaneous, vanilla's OnTriggerEnter lags the spawn. Occupants
+    are any Player_Server capsule (NPC scientists carry `Npc`, not `Player`). FlameTurret: all 252 other
+    diffs, no server state (push 3). Lands when both are fixed.
   - turrets bench: IdleTick interferers fixed (fix-bench: include.txt graphs `interferringTurrets`, recaptured);
     #1 (2 ulps targetAimDir) stays known. `BaseEntity.IsOnFire`, `HeldEntity.ServerUse`, `AutoTurret.Reload`
     (server weapon.rs) stay unreached.

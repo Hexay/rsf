@@ -9,6 +9,7 @@ use rsf_deploy::turrets::CachedPrivilege;
 use rsf_deploy::turrets::gun_trap::{self, GunTrap, GunTrapDef};
 
 use crate::deployable::ctx;
+pub use contents::trigger_contents;
 pub use env::WorldEnv;
 
 /// `triggeredTime`, `triggerCooldown`, `_cachedPriv` / `_cacheTimeout`.

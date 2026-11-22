@@ -33,11 +33,12 @@ pub fn muzzle(world: &World, e: Entity) -> (PVec3, PVec3) {
     (local_to_world(world, e, GUN_TRAP_MUZZLE), rot.rotate(rsf_physics::v3(0.0, 0.0, 1.0)))
 }
 
-/// A player's capsule as an overlap volume.
+/// A Player_Server capsule (players and NPC players alike) as an overlap volume.
 fn volume(world: &World, phys: &Physics, p: Entity) -> Option<Volume> {
     let h = *world.get::<EntityColliders>(p)?.0.first()?;
-    match phys.world.dynamic(h)?.geom {
-        Geom::Capsule { a, b, radius, .. } => Some(Volume::Capsule { a, b, radius }),
+    let c = phys.world.dynamic(h)?;
+    match c.geom {
+        Geom::Capsule { a, b, radius, .. } if c.layer == rsf_physics::layers::layer::PLAYER_SERVER => Some(Volume::Capsule { a, b, radius }),
         _ => None,
     }
 }
@@ -54,7 +55,7 @@ pub fn trigger_contents(world: &mut World, e: Entity) -> Option<Vec<Option<Occup
         .filter(|c| c.layer == TRIGGER_LAYER)
         .collect();
     let mut players: Vec<(u64, Entity)> = world
-        .query_filtered::<(Entity, &crate::entity::Networkable), With<Player>>()
+        .query_filtered::<(Entity, &crate::entity::Networkable), Or<(With<Player>, With<crate::npc::Npc>)>>()
         .iter(world)
         .map(|(p, n)| (n.id.0, p))
         .collect();
