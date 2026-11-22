@@ -196,7 +196,11 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   the cow's kick now hits a spawned wolf). 57 / 24 state≠ (r6's extra are a murderer corpse's loot),
   det-twice identical. misc15 not re-captured: its -r3 bites never landed in vanilla (no health diff);
   the familiarity.txt window with attacks (r13) had 166 state≠ (bot inventory), unpinned.
-- Retire the -r3s only with main/fix-livestock (their shadow traces use them).
+- Landed in wave 80 (b33fa2985, 193/193). The -r3s stay (fix-livestock's shadow traces); main decides
+  their retirement at round end.
+- Open: the -r3 hurt-draw shortfall (bites without a `SenseComponent.Hurt` draw) is still unexplained;
+  the -r4 windows drew on every hit, so they can't show it. Next: a probed window where it recurs
+  (`HitInfo.Init` + `SenseComponent.CanTarget` ret). Older entries' unpinnable predators: list above.
 
 ### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 
