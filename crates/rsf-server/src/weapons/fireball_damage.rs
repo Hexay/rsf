@@ -33,8 +33,29 @@ fn prefab_is(world: &World, e: Entity, t: &str) -> bool {
 /// vehicle but a siege weapon (a fifth of it); the initiator is its creator, else itself.
 #[crate::probe::hit]
 pub(super) fn radial_damage(world: &mut World, e: Entity, f: &FireBallFields) {
-    let initiator = world.get::<super::FireBall>(e).and_then(|b| b.creator).unwrap_or(e);
+    let creator = world.get::<super::FireBall>(e).and_then(|b| b.creator);
     let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |x| x.position.into());
+    radial_damage_from(world, e, pos, creator, f);
+}
+
+/// `FireBall.Extinguish`'s invoke (`Kill`). InvokeHandlerBase.DoTick only skips a null sender: a
+/// `Think` listed after it in the same DoTick still runs on the destroyed ball, whose GameObject
+/// goes at the frame's end (deploy-turrets f232: its heat lands after the destroy); no flag of it
+/// reaches the net.
+pub(super) fn extinguish_invoke(world: &mut World, e: Entity, think: &'static str) {
+    let now = crate::determinism::start::time(world);
+    let ghost = crate::entity::invoke_handler::due_by(world, e, think, now)
+        .then(|| world.get::<super::FireBall>(e).cloned().zip(world.get::<Transform>(e).map(|x| PVec3::from(x.position))))
+        .flatten()
+        .filter(|(f, pos)| super::is_stationary(world, f, now, *pos));
+    crate::entity::kill::kill(world, e);
+    if let Some((f, pos)) = ghost {
+        radial_damage_from(world, e, pos, f.creator, &f.fields);
+    }
+}
+
+fn radial_damage_from(world: &mut World, e: Entity, pos: PVec3, creator: Option<Entity>, f: &FireBallFields) {
+    let initiator = creator.unwrap_or(e);
     let center = pos + rsf_physics::v3(0.0, f.radius * 0.75, 0.0);
     for t in vis_entities(world, center, f.radius, f.attack_layers | PLAYER_SERVER) {
         if t == e || !alive_target(world, t) || !is_visible_from(world, t, center, f32::INFINITY) {

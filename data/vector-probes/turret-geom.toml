@@ -1,0 +1,23 @@
+# Gun trap / flame turret prefab geometry (data/scenarios/turret-geom.txt, not vectors): the
+# TargetTrigger's collider and layers, the eye / muzzle transforms, at yaw 0 and 90, read off one
+# think each (`replay vectors` keeps them as GunTrap.CanFire / FlameTurret.HasFuel records).
+# Run: SYSTEM=turret-geom FRAMES=auto VEC_OUT=out/<you>/geom tools/vectors-run.sh.
+
+[[probe]]
+fn = "GunTrap.CanFire"
+state = ["prefabID", "transform.position", "transform.rotation", "eyeTransform.position", "eyeTransform.localPosition",
+  "muzzlePos.position", "muzzlePos.forward", "muzzlePos.localPosition", "muzzlePos.localRotation", "muzzlePos.gameObject.name",
+  "muzzlePos.parent.name", "eyeTransform.parent.name", "trigger.transform.position", "trigger.transform.rotation",
+  "trigger.transform.lossyScale", "trigger.gameObject.layer", "trigger.interestLayers.value",
+  "trigger.~BoxCollider.center", "trigger.~BoxCollider.size", "trigger.~SphereCollider.center",
+  "trigger.~SphereCollider.radius", "trigger.~CapsuleCollider.radius", "trigger.~MeshCollider.bounds.size",
+  "trigger.~Collider.bounds.center", "trigger.~Collider.bounds.size", "trigger.losEyes.position",
+  "trigger.~MeshCollider.convex", "trigger.~MeshCollider.sharedMesh.name", "trigger.gameObject.name"]
+ret = true
+cap = 4
+
+[[probe]]
+fn = "FlameTurret.HasFuel"
+like = "GunTrap.CanFire"
+ret = true
+cap = 4

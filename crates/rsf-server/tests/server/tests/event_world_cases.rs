@@ -179,6 +179,20 @@ fn f15_matches_vanilla() {
 }
 
 #[test]
+#[ignore = "needs out/truth/26139947, the m2 map + colliders and a vanilla deploy-turrets run; --features physx (fireball contacts)"]
+fn deploy_turrets_matches_vanilla() {
+    let log = std::env::var("RSF_TURRETS_WORLD").unwrap_or_else(|_| format!("{OUT}/bench-gt/deploy-turrets/server.log"));
+    // the flame turret's fireballs roll onto each other (a nudged one isn't stationary): PhysX bodies
+    let cfg = |c: &mut crate::config::ServerConfig| {
+        if cfg!(feature = "physx") {
+            c.physx = true;
+            c.map = format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map").into();
+        }
+    };
+    world_check_cfg(&log, cfg, |_| {});
+}
+
+#[test]
 #[ignore = "needs out/truth/26139947 (+ npcs.json), staged bradley.json (RSF_BRADLEY_JSON), the navmesh, the install and a vanilla bradley-crew run"]
 fn bradley_crew_matches_vanilla() {
     // crew34: census brain draws and brain invokes name their NPC (tools/tap RandCensus, InvokeLog)

@@ -23,6 +23,7 @@ pub mod signs;
 pub mod sky_lantern_port;
 pub mod small;
 pub mod traps;
+pub mod turrets;
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
@@ -67,6 +68,8 @@ pub enum Timer {
     Elevator(elevator::lift::Timer),
     /// `ExcavatorArm.ProduceResources` outside lockstep (repeating)
     ExcavatorProduce,
+    /// `FlameTurret.MovementUpdate` (repeating 0.1 s)
+    FlameMovement,
 }
 
 impl Timer {
@@ -79,6 +82,7 @@ impl Timer {
             Self::Media(t) => Some(t.method()),
             Self::Electric(t) => t.method(),
             Self::Display(t) => t.method(),
+            Self::FlameMovement => Some(turrets::flame::MOVEMENT_UPDATE),
             _ => None,
         }
     }
@@ -90,7 +94,8 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
         .chain(racks::Timer::ALL.map(Timer::Racks))
         .chain(electric::Timer::ALL.map(Timer::Electric))
         .chain(display::Timer::ALL.map(Timer::Display))
-        .chain(media::Timer::ALL.map(Timer::Media));
+        .chain(media::Timer::ALL.map(Timer::Media))
+        .chain([Timer::FlameMovement]);
     let Some(t) = handled.into_iter().find(|t| t.method() == Some(method)) else { return false };
     run_timer(world, e, t);
     true
@@ -109,6 +114,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::Traps(t) => traps::run_timer(world, e, t),
         Timer::Elevator(t) => elevator::lift::run_timer(world, e, t),
         Timer::ExcavatorProduce => excavator::run_timer(world, e),
+        Timer::FlameMovement => turrets::flame::run_movement(world, e),
     }
 }
 
@@ -131,6 +137,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     excavator::server_init(world, e);
     boat_station::server_init(world, e);
     sam::server_init(world, e);
+    turrets::server_init(world, e);
 }
 
 /// `rsf.call` of a trap or mailbox method (`+rsf.scenario`; `first`: the first argument's tagged
