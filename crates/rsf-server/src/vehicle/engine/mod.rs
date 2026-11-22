@@ -15,6 +15,7 @@ mod heli_save;
 mod ground;
 pub mod horse;
 mod horse_env;
+mod modular_env;
 mod human;
 mod inputs;
 pub mod kayak;

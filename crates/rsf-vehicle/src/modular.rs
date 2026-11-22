@@ -101,6 +101,7 @@ pub struct ModularInventory {
 
 /// port: Rust.Modular.ModularVehicleInventory.GiveUIDs()
 pub fn give_uids(env: &mut dyn ModularEnv, inv: &ModularInventory) {
+    rsf_vectors::cover::hit("Rust.Modular.ModularVehicleInventory.GiveUIDs");
     env.give_uid(inv.module_container);
     env.give_uid(inv.chassis_container);
 }
@@ -132,6 +133,7 @@ pub fn try_add_module_item(env: &mut dyn ModularEnv, inv: &ModularInventory, mod
 
 /// port: Rust.Modular.ModularVehicleInventory.CreateChassisInventory(BaseModularVehicle,Boolean)
 pub fn create_chassis_inventory(env: &mut dyn ModularEnv, vehicle: u64, give_uid: bool) -> u64 {
+    rsf_vectors::cover::hit("Rust.Modular.ModularVehicleInventory.CreateChassisInventory");
     let spec = ContainerSpec {
         entity_owner: vehicle,
         allowed_contents: CONTENTS_GENERIC,

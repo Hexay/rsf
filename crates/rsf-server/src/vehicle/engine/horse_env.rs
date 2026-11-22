@@ -70,13 +70,19 @@ impl InventoryEnv for WorldEnv<'_> {
             "RidableHorse.StorageItemFilter" => Accept::Any,
             // TODO(exact): RidableHorse.EquipmentItemFilter (one item per ItemModAnimalEquipment slot)
             "RidableHorse.EquipmentItemFilter" => Accept::Any,
+            // TODO(exact): ModularVehicleInventory.ItemFilter (ModuleCanBeAdded) not enforced
+            "ModularVehicleInventory.ItemFilter" => Accept::Any,
             _ => unimplemented!("canAcceptItem = {filter}"),
         };
         self.containers[container as usize].accept = accept;
     }
 
     fn set_slot_is_reserved(&mut self, _container: u64, check: &'static str) {
-        unimplemented!("slotIsReserved = {check}")
+        match check {
+            // TODO(exact): ModularVehicleInventory.SocketIsUsed; ItemContainer has no slot reservation
+            "ModularVehicleInventory.SocketIsUsed" => {}
+            _ => unimplemented!("slotIsReserved = {check}"),
+        }
     }
 
     fn add_item_added_removed(&mut self, _container: u64, _owner: u64, method: &'static str) {

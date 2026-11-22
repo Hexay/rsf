@@ -7,9 +7,8 @@ use std::collections::HashMap;
 use bevy_ecs::prelude::*;
 
 use super::modular_car::ModularInventory;
-use crate::entity::{NetIds, Networkable};
-use crate::item::container::Accept;
-use crate::item::{Item, ItemContainer};
+use crate::entity::Networkable;
+use crate::item::Item;
 use crate::truth::{ItemDefinitions, Prefabs};
 
 /// Each loaded car's chassis item uid, by the car's net id.
@@ -37,19 +36,24 @@ fn sockets(world: &World, e: Entity) -> Option<i32> {
     super::prefab(world, e).and_then(|i| i.fields.base.modular.as_ref()).map(|m| m.sockets).filter(|&s| s > 0)
 }
 
-/// port: BaseModularVehicle.PostServerLoad — `Inventory.GiveUIDs` (module container, then
-/// chassis container) on the inventory `PreServerLoad` made, with its chassis item.
+/// port: BaseModularVehicle.PostServerLoad — `Inventory.GiveUIDs` on the inventory `PreServerLoad`
+/// made (`new ModularVehicleInventory(giveUID: false)`'s two containers), with its chassis item.
 #[crate::probe::hit]
 pub fn post_server_load(world: &mut World, car: Entity) {
     let Some(n) = sockets(world, car) else { return };
     if world.get::<ModularInventory>(car).is_some() {
         return;
     }
-    let uid = world.resource_mut::<NetIds>().take().0;
-    let modules = ItemContainer::server_initialize(uid, n, 0, 0, Accept::Any);
-    let uid = world.resource_mut::<NetIds>().take().0;
-    let chassis = ItemContainer::server_initialize(uid, 1, 0, 0, Accept::Any);
     let id = world.get::<Networkable>(car).map(|n| n.id.0);
+    let mut env = super::engine::env::WorldEnv::new(world, car);
+    let owner = id.unwrap_or(0);
+    let inv = rsf_vehicle::modular::ModularInventory {
+        module_container: rsf_vehicle::modular_inventory::create_module_inventory(&mut env, owner, false),
+        chassis_container: rsf_vehicle::modular::create_chassis_inventory(&mut env, owner, false),
+    };
+    rsf_vehicle::modular::give_uids(&mut env, &inv);
+    let modules = env.containers[inv.module_container as usize].clone();
+    let chassis = env.containers[inv.chassis_container as usize].clone();
     let item_uid = id.and_then(|id| world.get_resource::<LoadedChassis>()?.0.get(&id).copied());
     let defs = world.resource::<ItemDefinitions>();
     let item = defs.iter().find(|d| d.chassis_sockets == Some(n)).zip(item_uid).map(|(d, uid)| Item::new(uid, d, 1, 0));
