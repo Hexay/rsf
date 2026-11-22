@@ -126,13 +126,30 @@ pub fn set_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
 
 /// A live save's open placement windows (`persist::rehydrate::construction`) close when the
 /// recording's did (`stream_pins` `window_closes`, on the pins' clock, which starts now); unseen
-/// ones stay open.
+/// ones stay open. A window whose stop invoke the clock pins recorded closes there instead
+/// (`clocks::decay`): vanilla runs one `StopBeing*` per window.
 pub fn arm_window_closes(world: &mut World) {
-    let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| p.stream.window_closes.clone()) else {
+    let Some((pins, clocked)) = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| {
+        let c = &p.clocks;
+        // clocks::frame's gate: otherwise the clock pins never fire
+        let runs = c.recorded || !c.vehicle_decay.is_empty();
+        let keys = |m: &std::collections::HashMap<String, _>| {
+            if runs { m.keys().cloned().collect() } else { std::collections::HashSet::<String>::new() }
+        };
+        (p.stream.window_closes.clone(), (keys(&c.demolish_stop), keys(&c.rotate_stop)))
+    }) else {
         return;
     };
     let now = world.resource::<SimTime>().seconds();
     for p in pins {
+        let by_clock = match p.flag {
+            flags::DEMOLISH => &clocked.0,
+            flags::CAN_ROTATE => &clocked.1,
+            _ => continue,
+        };
+        if by_clock.contains(&p.uid.to_string()) {
+            continue;
+        }
         let e = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(p.uid)).copied();
         let Some(mut placed) = e.and_then(|e| world.get_mut::<Placed>(e)) else {
             continue;
