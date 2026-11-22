@@ -3,7 +3,7 @@
 
 use std::cmp::Ordering;
 
-/// port: ArraySortHelper.IntrospectiveSort — `depthLimit` = 2·FloorLog2 of the list's backing
+/// port: ArraySortHelper.IntrospectiveSort(T[],int,int,Comparison) — `depthLimit` = 2·FloorLog2 of the list's backing
 /// array; vanilla's pooled list's capacity is unknown, its count stands in (it only bounds the
 /// heapsort fallback, never reached by containers' sizes with median-of-three pivots).
 #[crate::probe::hit]

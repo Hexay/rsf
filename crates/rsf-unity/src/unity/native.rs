@@ -28,7 +28,7 @@ fn get(m: &[Vec3; 3], row: usize, col: usize) -> f32 {
     m[col].axis(row)
 }
 
-/// port: Quaternion.LookRotation (`QuaternionScripting::LookRotation`): `LookRotationToMatrix`,
+/// port: Quaternion.LookRotation(Vector3,Vector3) (`QuaternionScripting::LookRotation`): `LookRotationToMatrix`,
 /// else a from-to rotation of +Z onto `forward`, else identity.
 pub fn look_rotation(forward: Vec3, up: Vec3) -> Quat {
     if let Some(m) = look_rotation_matrix(forward, up) {

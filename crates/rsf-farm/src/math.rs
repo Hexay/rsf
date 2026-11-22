@@ -35,12 +35,12 @@ fn cvt(d: f64) -> i32 {
     if (-2_147_483_648.0..2_147_483_648.0).contains(&d) { d as i32 } else { i32::MIN }
 }
 
-/// port: Mathf.Min (float): `a < b ? a : b` / `a > b ? a : b`.
-/// port: Mathf.Max
+/// port: Mathf.Min(float,float) — `a < b ? a : b`.
 pub fn min(a: f32, b: f32) -> f32 {
     if a < b { a } else { b }
 }
 
+/// port: Mathf.Max(float,float) — `a > b ? a : b`.
 pub fn max(a: f32, b: f32) -> f32 {
     if a > b { a } else { b }
 }

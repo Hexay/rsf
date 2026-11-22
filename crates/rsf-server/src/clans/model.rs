@@ -1,6 +1,6 @@
 //! The Rust.Clans value types: `ClanResult`, roles, members, invites, logs.
 
-/// port: ClanResult — the `result` of `ClanActionResult`, by its ordinal.
+/// `ClanResult`: the `result` of `ClanActionResult`, by its ordinal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ClanResult {
     Fail,
@@ -30,7 +30,7 @@ pub enum ClanResult {
 /// `ClanUtility.LeaderRank`
 pub const LEADER_RANK: i32 = 1;
 
-/// port: ClanRole
+/// `ClanRole`
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Role {
     pub role_id: i32,
@@ -47,7 +47,7 @@ pub struct Role {
     pub can_access_score_events: bool,
 }
 
-/// port: ClanMember
+/// `ClanMember`
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Member {
     pub steam_id: u64,
@@ -57,7 +57,7 @@ pub struct Member {
     pub notes: Option<String>,
 }
 
-/// port: ClanInvite
+/// `ClanInvite`
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Invite {
     pub steam_id: u64,
@@ -65,7 +65,7 @@ pub struct Invite {
     pub timestamp: i64,
 }
 
-/// port: ClanInvitation
+/// `ClanInvitation`
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Invitation {
     pub clan_id: i64,
@@ -73,7 +73,7 @@ pub struct Invitation {
     pub timestamp: i64,
 }
 
-/// port: ClanLogEntry
+/// `ClanLogEntry`
 #[derive(Debug, Clone, PartialEq)]
 pub struct LogEntry {
     pub timestamp: i64,
@@ -81,7 +81,7 @@ pub struct LogEntry {
     pub args: [Option<String>; 4],
 }
 
-/// port: ClanLeaderboardEntry
+/// `ClanLeaderboardEntry`
 #[derive(Debug, Clone, PartialEq)]
 pub struct LeaderboardEntry {
     pub clan_id: i64,
@@ -89,7 +89,7 @@ pub struct LeaderboardEntry {
     pub score: i64,
 }
 
-/// port: ClanScoreEvent (as read back)
+/// `ClanScoreEvent` (as read back)
 #[derive(Debug, Clone, PartialEq)]
 pub struct ScoreEvent {
     pub timestamp: i64,
@@ -102,7 +102,7 @@ pub struct ScoreEvent {
     pub args: [Option<String>; 2],
 }
 
-/// port: ClanData — a clans row.
+/// `ClanData`: a clans row.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ClanData {
     pub name: String,
@@ -117,7 +117,7 @@ pub struct ClanData {
     pub score: i64,
 }
 
-/// port: ClanDataSource
+/// `ClanDataSource`
 pub mod source {
     pub const BASIC: u32 = 1;
     pub const MOTD: u32 = 2;

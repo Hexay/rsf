@@ -65,7 +65,7 @@ impl Limiter {
         true
     }
 
-    /// port: Fleck.ConnectionLimiter.Remove
+    /// port: Fleck.ConnectionLimiter.Remove(IPAddress)
     #[crate::probe::hit]
     pub fn remove(&mut self, ip: IpAddr) {
         if let Some((active, attempts, _)) = self.per_ip.get_mut(&ip) {

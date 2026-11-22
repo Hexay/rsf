@@ -114,7 +114,8 @@ fn vector_fns(dir: &Path) -> BTreeSet<String> {
     out
 }
 
-/// `Vector-Skip: <T.M>: <why>` trailers of the commits since `mb` (a reason is required).
+/// `Vector-Skip: <T.M>[(Params)]: <why>` trailers of the commits since `mb` (a reason is required);
+/// the hint is dropped, as fn tags drop it.
 fn trailers(mb: &str) -> Result<BTreeSet<String>, String> {
     Ok(parse_trailers(&diff::git(&["log", "--format=%B", &format!("{mb}..HEAD")])?))
 }
@@ -124,6 +125,6 @@ pub fn parse_trailers(log: &str) -> BTreeSet<String> {
         .filter_map(|l| l.trim().strip_prefix(TRAILER))
         .filter_map(|r| r.split_once(':'))
         .filter(|(_, why)| !why.trim().is_empty())
-        .map(|(t, _)| t.trim().to_owned())
+        .map(|(t, _)| crate::tagline::name(t.trim()).to_owned())
         .collect()
 }

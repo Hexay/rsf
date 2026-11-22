@@ -132,16 +132,21 @@ unresolved, so it can gate CI.
   or by member (`BaseAIBrain.SleepAI`), a local function as `Outer.Local`
   (`BasePlayer.ConnectedPlayersUpdate.UpdateMetabolism`; generated, so it adds no coverage). Hints:
   spaces after commas, C# keywords or CLR names (`int`/`Int32`), arity backticks (`List`1`),
-  `Type name` pairs, `params T[]`, `T?`, and a by-ref parameter without `ref`/`out`.
+  `Type name` pairs, `params T[]`, `T?`, and a by-ref parameter without `ref`/`out`. Of overloads
+  differing only in by-ref parameters (Unity's `Vector3.Dot(Vector3,Vector3)` / `(in Vector3,in Vector3)`)
+  a hint without `in`/`ref` names the by-value one. Write a generic parameter without arity or
+  arguments (`Prefab`, not ``Prefab`1``; rustdoc breaks on both); error messages list overloads so.
+- Operators by CLR name: `Vector3.op_Equality`, `Quaternion.op_Multiply(Quaternion,Vector3)`.
 - `crates/**/tests/` is skipped (macro fixtures such as `A.Ported`).
-- Unresolvable by design: types outside `assemblies.json` (UnityEngine, Rust.Clans*, mscorlib, TOD_*,
-  Steamworks, Fleck). Adding an assembly there takes a re-snapshot of the build.
+- `assemblies.json` holds the game's, Rust.Clans*, the UnityEngine modules rsf-unity ports, mscorlib,
+  firstpass (TOD_*), Steamworks and Fleck. Adding one takes a re-snapshot (`--no-source` is enough for the
+  ledger); coverage % is over all of them, so it isn't comparable across that change.
 - A tag naming only a type resolves to nothing (an error): `/// port: ServerMgr's …` used to port
   all 57 ServerMgr methods. Tag each method, or word a type-level note so it isn't a `/// port:` line.
 - Errors: no such method/type, a type without a method, more than one type, or several overloads and no hint.
 - `--report <path>`: write the json there instead of `out/ledger/<build>.json` (regress's cache key
   hashes `out/ledger`). `task port:ledger -- --report <path>` = at PROTO_BUILD; `porttags lint` runs it,
-  lists every unresolved tag and fails on those on lines new since the merge base.
+  lists every unresolved tag (`NEW` = on a line new since the merge base) and fails on any.
 - Coverage counts non-generated methods (generated ones are folded into their owners' hashes).
 - `--since <old>`: ported methods whose hash changed (re-check these ports), and tags that resolve in
   the old build but not this one (removed).

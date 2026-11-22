@@ -145,7 +145,7 @@ internal sealed partial class TagResolver
         if (named.Count == 0)
             named = all.Where(m => m.Name.EndsWith("." + member, StringComparison.Ordinal)).ToList();
         if (named.Count == 0) return null;
-        var hits = tag.Hint is null ? named : named.Where(m => MemberQuery.ParamsMatch(m.Params, tag.Hint)).ToList();
+        var hits = ByValueFirst(tag.Hint is null ? named : named.Where(m => MemberQuery.ParamsMatch(m.Params, tag.Hint)).ToList());
         var owners = hits.Select(m => m.Entry.Type).Distinct().ToList();
         if (owners.Count > 1)
             return Fail(tag, "ambiguous: " + string.Join(", ", owners));
@@ -155,8 +155,24 @@ internal sealed partial class TagResolver
         return Fail(tag, "no overload matches the hint: " + Overloads(named));
     }
 
+    /// <summary>
+    /// Of overloads that differ only in by-ref parameters, the one with the fewest: Unity pairs many
+    /// statics with an <c>in</c> twin (<c>Vector3.Dot(Vector3,Vector3)</c> / <c>(in Vector3,in Vector3)</c>),
+    /// and a hint that doesn't spell <c>in</c>/<c>ref</c> names the by-value one.
+    /// </summary>
+    private static List<Method> ByValueFirst(List<Method> hits)
+    {
+        if (hits.Count < 2) return hits;
+        static string Twin(Method m) => m.Entry.Type + "::" + m.Name + "(" + string.Join(",", m.Params.Select(MemberQuery.ByValue)) + ")";
+        var fewest = hits.GroupBy(Twin).ToDictionary(g => g.Key, g => g.Min(RefCount));
+        return hits.Where(m => RefCount(m) == fewest[Twin(m)]).ToList();
+    }
+
+    private static int RefCount(Method m) => m.Params.Count(p => MemberQuery.ByValue(p) != p);
+
+    /// <summary>The overloads as hints spell them (<see cref="MemberQuery.HintOf"/>), for an error to copy from.</summary>
     private static string Overloads(List<Method> ms) =>
-        string.Join(" | ", ms.Take(MaxListed).Select(m => "(" + string.Join(",", m.Params) + ")")) + (ms.Count > MaxListed ? " | …" : "");
+        string.Join(" | ", ms.Take(MaxListed).Select(m => "(" + string.Join(",", m.Params.Select(MemberQuery.HintOf)) + ")")) + (ms.Count > MaxListed ? " | …" : "");
 
     private static Resolution Fail(PortTag tag, string error) => new(tag, "-", new List<MethodEntry>(), error);
 

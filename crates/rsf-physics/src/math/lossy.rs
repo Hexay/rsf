@@ -75,7 +75,7 @@ fn invert(a: &M3) -> M3 {
     std::array::from_fn(|i| std::array::from_fn(|j| adj[i][j] * d))
 }
 
-/// port: Transform.SetParent(worldPositionStays) (native `SetWorldRotationAndScale`) — the new
+/// port: Transform.SetParent(Transform,bool worldPositionStays) (native `SetWorldRotationAndScale`) — the new
 /// `localScale`: `diag(inverse(RS_new) · RS_old)`, `RS_new` the new chain's with the node's scale 1
 /// (`new_levels`, root first, the node last). Fitted on vanilla h1 under the swing bridge.
 pub fn reparent_scale<A, B>(old_levels: A, new_levels: B) -> Vec3
