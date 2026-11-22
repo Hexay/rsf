@@ -63,6 +63,7 @@ namespace Rsf.Truth
                     var b = new Bounds { center = V(a, 0), extents = V(a, 3) }.Transform(M(a, 6));
                     return F(b.center, b.extents);
                 });
+            Op("m_multiply_point", 300, i => Cat(MF(i % 3 == 0 ? Raw(g) : Trs(g, i)), F(Pos(g, i / 2))), a => F(M(a, 0).MultiplyPoint(V(a, 16))));
         }
 
         /// <summary>Transform.Rotate(axis, angle, Space) on a root and on its child: (root Self, root World)

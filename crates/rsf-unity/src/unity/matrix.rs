@@ -68,6 +68,13 @@ pub fn mul_v4(m: &Matrix4x4, v: [f32; 4]) -> [f32; 4] {
     std::array::from_fn(|r| (0..4).fold(0.0, |s, k| s + wide(m[r][k]) * wide(v[k])) as f32)
 }
 
+/// port: Matrix4x4.MultiplyPoint — projective: x, y, z times `1 / w`.
+pub fn multiply_point(m: &Matrix4x4, p: Vec3) -> Vec3 {
+    let row = |r: &[f32; 4]| (wide(r[0]) * wide(p.x) + wide(r[1]) * wide(p.y) + wide(r[2]) * wide(p.z) + wide(r[3])) as f32;
+    let k = 1.0 / row(&m[3]);
+    v3(row(&m[0]) * k, row(&m[1]) * k, row(&m[2]) * k)
+}
+
 /// port: Matrix4x4.op_Equality — per column `Vector4 ==` (squared distance below 1e-10).
 pub fn eq(a: &Matrix4x4, b: &Matrix4x4) -> bool {
     (0..4).all(|c| {

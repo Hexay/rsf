@@ -83,6 +83,26 @@ pub fn distance(a: V3, b: V3) -> f32 {
     unity::distance_v(vec3(a), vec3(b))
 }
 
+/// `Vector3Ex.Distance2D`
+pub fn distance_2d(a: V3, b: V3) -> f32 {
+    unity::distance_2d(vec3(a), vec3(b))
+}
+
+/// `Vector3.Lerp`
+pub fn lerp(a: V3, b: V3, t: f32) -> V3 {
+    arr(unity::lerp_v(vec3(a), vec3(b), t))
+}
+
+/// `Vector3.ProjectOnPlane`
+pub fn project_on_plane(v: V3, normal: V3) -> V3 {
+    arr(unity::project_on_plane(vec3(v), vec3(normal)))
+}
+
+/// `Vector3.ClampMagnitude`
+pub fn clamp_magnitude(v: V3, max: f32) -> V3 {
+    arr(unity::clamp_magnitude(vec3(v), max))
+}
+
 /// `Vector3.MoveTowards`
 pub fn move_towards(current: V3, target: V3, max_delta: f32) -> V3 {
     arr(unity::move_towards_v(vec3(current), vec3(target), max_delta))
