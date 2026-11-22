@@ -18,4 +18,5 @@ pub mod misc_port;
 pub mod npc_vending_port;
 pub mod sail_stash_port;
 pub mod saves_port;
+pub mod shredder_pose_port;
 pub mod vine_port;
