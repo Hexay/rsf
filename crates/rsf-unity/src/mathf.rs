@@ -11,12 +11,12 @@ pub fn floor_to_int(f: f32) -> i32 {
     mono_int(f64::from(f).floor())
 }
 
-/// `Mathf.CeilToInt`: `(int)Math.Ceiling(f)` ([`floor_to_int`]'s conversion).
+/// port: Mathf.CeilToInt — `(int)Math.Ceiling(f)` ([`floor_to_int`]'s conversion).
 pub fn ceil_to_int(f: f32) -> i32 {
     mono_int(f64::from(f).ceil())
 }
 
-/// `Mathf.RoundToInt`:`(int)Math.Round(f)`: half to even ([`floor_to_int`]'s conversion).
+/// port: Mathf.RoundToInt — `(int)Math.Round(f)`: half to even ([`floor_to_int`]'s conversion).
 pub fn round_to_int(f: f32) -> i32 {
     mono_int(f64::from(f).round_ties_even())
 }
@@ -26,17 +26,17 @@ fn mono_int(d: f64) -> i32 {
     if d >= f64::from(i32::MIN) && d <= f64::from(i32::MAX) { d as i32 } else { i32::MIN }
 }
 
-/// `Mathf.Cos`: `(float)Math.Cos(f)` (glibc `cos`).
+/// port: Mathf.Cos — `(float)Math.Cos(f)` (glibc `cos`).
 pub fn cos(f: f32) -> f32 {
     f64::from(f).cos() as f32
 }
 
-/// `Mathf.Sin`: `(float)Math.Sin(f)` (glibc `sin`).
+/// port: Mathf.Sin — `(float)Math.Sin(f)` (glibc `sin`).
 pub fn sin(f: f32) -> f32 {
     f64::from(f).sin() as f32
 }
 
-/// `Mathf.SmoothDamp`: the `deltaTime` overload; `vel` = `ref currentVelocity`.
+/// port: Mathf.SmoothDamp(float,float,ref float,float,float,float) — the `deltaTime` overload; `vel` = `ref currentVelocity`.
 pub fn smooth_damp(current: f32, target: f32, vel: &mut f32, smooth_time: f32, max_speed: f32, dt: f32) -> f32 {
     let w = f64::from;
     let smooth_time = max(0.0001, smooth_time);
@@ -85,10 +85,10 @@ pub fn sign(v: f32) -> f32 {
 // The ports below are bit-exact against build 26139947 (tests/unity.rs): Mono evaluates float
 // expressions wide (f64) and narrows at each local, argument and field store.
 
-/// port: Mathf.Epsilon — `FloatMinDenormal` (the server does not flush denormals).
+/// `Mathf.Epsilon` (a field): `FloatMinDenormal` (the server does not flush denormals).
 pub const EPSILON: f32 = f32::from_bits(1);
 
-/// port: Mathf.Clamp — NaN passes through.
+/// port: Mathf.Clamp(float,float,float) — NaN passes through.
 pub fn clamp(v: f32, min: f32, max: f32) -> f32 {
     if v < min {
         min
@@ -133,12 +133,12 @@ pub fn approximately(a: f32, b: f32) -> bool {
     (b - a).abs() < max(tolerance, EPSILON * 8.0)
 }
 
-/// port: Mathf.Max — `a > b ? a : b` (unlike `f32::max` on NaN).
+/// port: Mathf.Max(float,float) — `a > b ? a : b` (unlike `f32::max` on NaN).
 pub fn max(a: f32, b: f32) -> f32 {
     if a > b { a } else { b }
 }
 
-/// port: Mathf.Min
+/// port: Mathf.Min(float,float)
 pub fn min(a: f32, b: f32) -> f32 {
     if a < b { a } else { b }
 }

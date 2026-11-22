@@ -103,9 +103,9 @@ fn hunks_parse_per_side() {
 
 #[test]
 fn vector_skip_trailers_need_a_reason() {
-    let log = "fix x\n\nVector-Skip: Foo.Bar: no scenario reaches it\nVector-Skip: Foo.Baz:\n  Vector-Skip: A+B.C: nav\n";
+    let log = "fix x\n\nVector-Skip: Foo.Bar: no scenario reaches it\nVector-Skip: Foo.Baz:\n  Vector-Skip: A+B.C: nav\nVector-Skip: Q.Sum(int, float): unwired\n";
     let got: Vec<String> = crate::vectors::parse_trailers(log).into_iter().collect();
-    assert_eq!(got, ["A+B.C", "Foo.Bar"]);
+    assert_eq!(got, ["A+B.C", "Foo.Bar", "Q.Sum"]);
 }
 
 #[test]

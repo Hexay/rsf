@@ -19,14 +19,14 @@ pub fn store(q: Quat) -> Quat {
     normalize_on_store(q)
 }
 
-/// `Transform.rotation` of the chain's last node (identity for an empty chain). Child-upward:
+/// port: Transform.get_rotation — of the chain's last node (identity for an empty chain). Child-upward:
 /// vanilla's mortar pitch (8 levels) and FirePoint (9) poses match it, not root-down.
 pub fn world_rotation(chain: &[Local]) -> Quat {
     let Some((node, ancestors)) = chain.split_last() else { return Quat::IDENTITY };
     ancestors.iter().rev().fold(node.rotation, |q, a| mul(a.rotation, scale_mul_quat(a.scale, q)))
 }
 
-/// `Transform.position` of the chain's last node (zero for an empty chain).
+/// port: Transform.get_position — of the chain's last node (zero for an empty chain).
 pub fn world_position(chain: &[Local]) -> Vec3 {
     let Some((node, ancestors)) = chain.split_last() else { return Vec3::ZERO };
     ancestors.iter().rev().fold(node.position, |p, a| {
@@ -35,7 +35,7 @@ pub fn world_position(chain: &[Local]) -> Vec3 {
     })
 }
 
-/// `Transform.rotation = q` on the chain's last node: the local rotation it stores — `q` unwound
+/// port: Transform.set_rotation — `rotation = q` on the chain's last node: the local rotation it stores — `q` unwound
 /// by each ancestor's inverse, root first (vanilla's mortar pitch writes, hunt-12 s4; inverting
 /// the composed parent rotation instead is an ulp off).
 pub fn local_for_world(chain: &[Local], q: Quat) -> Quat {
@@ -43,12 +43,12 @@ pub fn local_for_world(chain: &[Local], q: Quat) -> Quat {
     store(ancestors.iter().fold(q, |q, a| mul(a.rotation.conjugate(), q)))
 }
 
-/// `Transform.InverseTransformDirection` on the chain's last node.
+/// port: Transform.InverseTransformDirection(Vector3) — on the chain's last node.
 pub fn inverse_transform_direction(chain: &[Local], v: Vec3) -> Vec3 {
     chain.iter().fold(v, |v, n| rotate_native(n.rotation.conjugate(), v))
 }
 
-/// `Transform.InverseTransformPoint` on the chain's last node [inferred: per level as
+/// port: Transform.InverseTransformPoint(Vector3) — on the chain's last node [inferred: per level as
 /// `inverse_transform_direction`; not in the oracle].
 pub fn inverse_transform_point(chain: &[Local], p: Vec3) -> Vec3 {
     chain.iter().fold(p, |p, n| {
@@ -57,12 +57,12 @@ pub fn inverse_transform_point(chain: &[Local], p: Vec3) -> Vec3 {
     })
 }
 
-/// `Transform.TransformDirection` on the chain's last node.
+/// port: Transform.TransformDirection(Vector3) — on the chain's last node.
 pub fn transform_direction(chain: &[Local], v: Vec3) -> Vec3 {
     chain.iter().rev().fold(v, |v, n| rotate_native(n.rotation, v))
 }
 
-/// `Transform.TransformPoint` on the chain's last node [inferred: the per-level step of
+/// port: Transform.TransformPoint(Vector3) — on the chain's last node [inferred: the per-level step of
 /// `world_position`; not in the oracle — checked by the planner's probe pairs instead].
 pub fn transform_point(chain: &[Local], p: Vec3) -> Vec3 {
     chain.iter().rev().fold(p, |p, n| {

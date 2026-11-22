@@ -2,16 +2,30 @@
   "comment": "Managed assemblies snapshotted per build. Order is cosmetic. See tools/rsre/README.md.",
   "assemblies": [
     "Assembly-CSharp",
+    "Assembly-CSharp-firstpass",
     "Rust.Data",
     "Rust.Global",
     "Rust.World",
     "Rust.Harmony",
+    "Rust.Clans",
+    "Rust.Clans.Local",
+    "Rust.Localization",
+    "Rust.Platform.Steam",
     "Facepunch.Network",
     "Facepunch.Raknet",
     "Facepunch.SteamNetworking",
+    "Facepunch.Steamworks.Posix",
     "Facepunch.Console",
     "Facepunch.System",
     "Facepunch.UnityEngine",
-    "Facepunch.Rcon"
+    "Facepunch.Rcon",
+    "Fleck",
+    "UnityEngine.CoreModule",
+    "UnityEngine.PhysicsModule",
+    "UnityEngine.AnimationModule",
+    "UnityEngine.AIModule",
+    "UnityEngine.TerrainModule",
+    "UnityEngine.VehiclesModule",
+    "mscorlib"
   ]
 }

@@ -17,7 +17,7 @@ enum Owners {
     At(usize, usize),
 }
 
-/// port: Vector2.Normalize (Mono sums the squares in double)
+/// port: Vector2.Normalize() (Mono sums the squares in double)
 #[crate::probe::hit]
 fn axis_xz(right: [f32; 3]) -> [f32; 2] {
     let (x, z) = (right[0], right[2]);

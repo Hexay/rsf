@@ -1,6 +1,6 @@
 //! `porttags lint`'s ledger stage: every `/// port:` tag under crates/ resolves to one vanilla
 //! method (`task port:ledger`; rules: tools/rsre/README.md § Port ledger). Lists each unresolved
-//! tag and fails on those whose line is new since merge-base(base, HEAD), so the count only drops.
+//! tag, `NEW` on lines new since merge-base(base, HEAD), and fails on any.
 //! Skipped with a note when rsre can't run (no task/dotnet, no build index).
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -18,7 +18,7 @@ pub struct Unresolved {
     pub error: String,
 }
 
-/// Prints every unresolved tag; returns how many are on lines new since the merge base (`None` = not checked).
+/// Prints every unresolved tag; returns how many there are (`None` = not checked).
 pub fn check(base: &str) -> Result<Option<usize>, String> {
     let Some(list) = run()? else { return Ok(None) };
     let Ok(mb) = diff::git(&["merge-base", base, "HEAD"]) else {
@@ -41,11 +41,13 @@ pub fn check(base: &str) -> Result<Option<usize>, String> {
         fresh += usize::from(new);
         println!("{}{}  {}  -- {}", if new { "NEW " } else { "" }, u.at, u.tag, u.error);
     }
-    println!(
-        "porttags lint: {} port tags don't resolve, {fresh} on new lines (fail): name one method, `Type.Method[(Params)]` (tools/rsre/README.md § Port ledger)",
-        list.len()
-    );
-    Ok(Some(fresh))
+    if !list.is_empty() {
+        println!(
+            "porttags lint: {} port tags don't resolve ({fresh} on new lines): name one method, `Type.Method[(Params)]` (tools/rsre/README.md § Port ledger)",
+            list.len()
+        );
+    }
+    Ok(Some(list.len()))
 }
 
 fn run() -> Result<Option<Vec<Unresolved>>, String> {

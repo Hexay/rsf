@@ -13,11 +13,13 @@ check_trailers() {
   n=$(git -C "$root" log --format=%B "$range" | grep -cE '^(Claude-Session|Co-Authored-By):')
   [ "$n" = 0 ] || { echo "trailers FAIL: $n Claude-Session/Co-Authored-By line(s)"; bad=1; }
   local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Vector-Skip|Pin-Add):')
+  local method='[A-Za-z0-9_`<>,.+]+\.[A-Za-z0-9_`<>+]+' hint='(\([^:()]*\))?'
   while IFS= read -r l; do
     [ -n "$l" ] || continue
     case $l in
       Regress-Accept:*) [[ $l =~ ^Regress-Accept:\ [^:[:space:]]+:\ .+ ]] ;;
-      Vector-Skip:*|Pin-Add:*) [[ $l =~ ^[A-Za-z-]+:\ [A-Za-z0-9_\`\<\>,.+]+\.[A-Za-z0-9_\`\<\>+]+:\ .+ ]] ;;
+      Vector-Skip:*) [[ $l =~ ^Vector-Skip:\ $method$hint:\ .+ ]] ;;
+      Pin-Add:*) [[ $l =~ ^Pin-Add:\ $method:\ .+ ]] ;;
       *) true ;;
     esac && continue
     # A pushed commit can't be reworded: a malformed line is only a warning once a well-formed one for the same key follows.

@@ -6,7 +6,12 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 use super::db::{Db, DbResult};
 use super::model::{Role, ScoreEvent};
 
-/// port: LocalClanDatabase.Create*Table
+/// port: LocalClanDatabase.CreateClansTable
+/// port: LocalClanDatabase.CreateRolesTable
+/// port: LocalClanDatabase.CreateMembersTable
+/// port: LocalClanDatabase.CreateInvitesTable
+/// port: LocalClanDatabase.CreateLogsTable
+/// port: LocalClanDatabase.CreateScoreEventsTable
 #[crate::probe::hit]
 pub fn create_tables(c: &Connection) -> DbResult<()> {
     c.execute_batch(

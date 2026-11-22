@@ -44,7 +44,7 @@ impl Agent {
         self.speed = self.path_following_speed(stop_at_destination, remaining, stopping, env).advance(dt);
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.AdjustMovementForSteering(NavVector3,Nullable`1)
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.AdjustMovementForSteering(NavVector3,float?)
     pub fn adjust_movement_for_steering(&self, delta: V3, remaining_hint: Option<f32>, env: &impl AgentEnv) -> V3 {
         let mut target = delta;
         let remaining = remaining_hint.unwrap_or_else(|| self.remaining_distance());
