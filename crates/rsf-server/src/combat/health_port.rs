@@ -162,14 +162,10 @@ pub fn is_alive(world: &World, e: Entity) -> bool {
     !super::state::is_dead(world, e)
 }
 
-/// `BaseCombatEntity.LastAttackedDir`.
-#[derive(Component, Debug, Clone, Copy, Default, PartialEq)]
-pub struct LastAttackedDir(pub PVec3);
-
 /// port: BaseCombatEntity.set_LastAttackedDir
 #[crate::probe::hit]
-pub fn set_last_attacked_dir(world: &mut World, e: Entity, dir: PVec3) {
-    world.entity_mut(e).insert(LastAttackedDir(dir));
+pub fn set_last_attacked_dir(world: &mut World, e: Entity, value: PVec3) {
+    super::state::state(world, e).last_attacked_dir = super::state::attacked_dir(value);
 }
 
 /// port: BaseCombatEntity.ResetState — health to `MaxHealth()` (through the setter, before the
@@ -182,7 +178,9 @@ pub fn reset_state(world: &mut World, e: Entity) {
     let mut ent = world.entity_mut(e);
     ent.remove::<MaxHealthState>();
     ent.remove::<LastAttacked>();
-    ent.remove::<LastAttackedDir>();
+    if let Some(mut s) = ent.get_mut::<super::state::CombatState>() {
+        s.last_attacked_dir = None;
+    }
 }
 
 /// port: BaseCombatEntity.DestroyShared — `UpdateSurroundingsOnDestroy`, unless a PlayerBoat
