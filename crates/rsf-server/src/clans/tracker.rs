@@ -105,7 +105,7 @@ pub fn connected(world: &World, steam_id: u64) -> Option<Entity> {
     crate::admin::find_by_id(world, steam_id).filter(|&e| is_connected(world, e))
 }
 
-/// port: BasePlayer.IsConnected — `net.connection != null`.
+/// port: BasePlayer.get_IsConnected — `net.connection != null`.
 #[crate::probe::hit]
 pub fn is_connected(world: &World, player: Entity) -> bool {
     world.get::<Player>(player).is_some_and(|p| p.owner.is_some())
