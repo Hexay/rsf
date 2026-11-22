@@ -68,24 +68,22 @@ Playbook: docs/server/EXACT-PASS.md. Measure with `task port:progress -- --syste
   captures fail (600/0 vs 900/500).
 
 Blockers (left open):
-- `_targetSet` has a setter (fix-capture, `heli/vector.rs`: new players get a zeroed TargetInfo):
-  IsAlreadyInTargets passes 4/0/0. `_targetList` (TargetInfo leaves) still has none, so UpdateTargetList and
-  AddNewTargetsToList have no stored vectors; stored DoMachineGuns (10) and State_Patrol_Think (12) pass.
-- AIThink still skips on one unsettable field after another. `timeBetweenRockets` is next; it is a
-  part_const.
+- `_targetList` leaves have setters (fix-bench, `heli/vector.rs` `target_leaves!`; `_targetSet` keeps existing
+  TargetInfos). Recapture out/bench/vec/patrolheli-guns (probes record the leaves; graph over `_targetList.*.ply`
+  is in include.txt but not yet captured: "net id 3967 not built"). UpdateTargetList, AddNewTargetsToList, Update
+  and AIThink still skip on unregistered fields one at a time (timeBetweenRockets, timeSinceRefreshed, static
+  WaterSystem.oceanLevel, ...): register the whole field list, then recapture with the ply graph.
 - PatrolHelicopter.ServerInit skips on `ResetLifeStateOnSpawn`. Awake and InitializeAI skip with "no this":
   the harness has no pre-spawn host.
 - probes-gen records no args for State_Move_Enter, TryMove, OrbitInit, OrbitUpdate or State_Orbit_Enter.
 - Static `TerrainMeta.Size` is not settable, so FindValidDestination and the Random*Destination fns skip.
 - MoveToDestination `_lastPos.y` and TerrainPushback `pushVec` are off by ulps. GetAppropriatePosition is
   off by 1 ulp. The cause is the SphereCast hit distance (see the ballista-aim memory).
-- CH47 brain (`ch47/weights.rs`, 15 tags; fix-capture: scenario `ch47-brain.txt`, probes `server/ch47-brain.toml`,
-  raw capture out/capture/ch47-vec). Verified: IdleState.GetWeight, LandState.CanInterrupt,
-  DropCrate.ActiveAirfieldCall (no Ch47 part; terminal statics `ch47/vector.rs`). The 12 taking `&Ch47` need a Ch47
-  decoder AND probes that record the brain: a state's `this` is a bare plain-class node and the CH47 entity is no
-  node (no TimeInState, mainInterestPoint, Age, numCrates of the host), so probes-gen's keys can't build it.
-  PatrolState.ActiveAirfieldCall is a secondary tag (only the first is recorded). EgressState.CanInterrupt and
-  DropCrate.CanInterrupt/IsRespondingToAirfieldCall weren't reached in 600 frames.
+- CH47 brain (`ch47/weights.rs`; scenario `ch47-brain.txt`, probes `server/ch47-brain.toml`, raw capture
+  out/bench/vec/ch47): 12 of 15 tags verified (fix-bench). `ch47/vector.rs` decodes the Ch47 from the host node
+  plus the state node's `brain.*` keys (include.txt); Ch47 is a ProbeHost and `brain::think` sets the host scope.
+  Open: EgressState.CanInterrupt and DropCrate.CanInterrupt/IsRespondingToAirfieldCall weren't reached in 600
+  frames.
 - Bradley has no ProbeHost and only hand invokers. Its vectors are a separate job.
 - TODO(exact) left: 37. Resolved: harbor Vector3.Lerp and heli InitializeAI (now wired, realtime).
 

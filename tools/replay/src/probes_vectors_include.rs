@@ -56,8 +56,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn includes_add_keys_by_fn_glob() {
-        let incs = parse("# head\nAutoTurret.* graph targetTrigger.entityContents # why\nAutoTurret.IdleTick state totalAmmo\n").unwrap();
+    fn includes_add_keys_by_fn_glob() -> Result<(), String> {
+        let incs = parse("# head\nAutoTurret.* graph targetTrigger.entityContents # why\nAutoTurret.IdleTick state totalAmmo\n")?;
         let mut k = Keys::default();
         apply(&incs, "AutoTurret.TargetScan", &mut k);
         assert_eq!(k.graph.iter().collect::<Vec<_>>(), ["targetTrigger.entityContents"]);
@@ -66,5 +66,6 @@ mod tests {
         assert_eq!(k.state.iter().collect::<Vec<_>>(), ["totalAmmo"]);
         assert!(parse("A.B bogus x").is_err());
         assert!(parse("A.B state").is_err());
+        Ok(())
     }
 }

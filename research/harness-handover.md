@@ -33,9 +33,9 @@ read the first differing leaf, port the missing callee, re-key known.txt.
    (BasePlayer.cs:6250, GetHeldEntity → EntityRef.Get) with its IsValid callees; ours' `aim_offset` skips the
    shield check. TargetScan's leading IsValid(null) (#68714) is unexplained.
 2. T15 (#70242): ours' TargetTick (no weapon) makes a second direct TryGetAttachedWeapon callee; vanilla one.
-3. T5 timers (probe limit): the turret's `targetTrigger.entityContents` is absent from pre. Add
-   `graph += ["targetTrigger.entityContents"]`, `state += totalAmmo` (T4) to turret-target.toml, recapture,
-   re-key known.txt (seq ids may shift).
+3. T5 timers: probes now record `targetTrigger.entityContents` + `totalAmmo` (include.txt); the recapture
+   (out/bench/vec/{sentry-target,cap-turret-target}) isn't seq-stable vs data/, so it isn't promoted:
+   TargetScan there is 11 pass / 13 fail vs data's 5/19. Promote it with a fresh known.txt re-key (§ Exact pass).
 4. T11/T12 SetTarget: kill-tick SetTarget(null) nextVisCheck; new target's lastTargetAimOffset pose source.
 5. T8 `NPCAutoTurret.Ignore` (vanilla true, ours false for that target type); T9 map ElevatorLiftStatic save
    (vanilla has no elevatorLift).
@@ -44,7 +44,34 @@ read the first differing leaf, port the missing callee, re-key known.txt.
 7. Smaller: map-sentry rcEntity.password (#10092); T3 empty PlayerNameID.username in an authed NPC save;
    duplicate port tags in clocks/sentry (one invoker per tag wins: mark replay stand-ins `vector = skip`).
 
+## Exact pass (fix-bench, round 5)
+
+Verified (pass>0, 0 skip, 0 known) 159 → 170; known lines 238 → 202. Keys rsre's read set misses go in
+data/vector-probes/server/include.txt (`<fn glob> state|graph|statics <path>`), not hand-edited tomls.
+Triage of the 238 known lines at start (cause: lines):
+
+| cause | lines | state |
+|---|---|---|
+| V1 module lacks its car (`<Vehicle>` not graphed) | 32 | fixed (recapture) |
+| T5 turret timers, entityContents absent | 25 | probes fixed; promote recapture (Live queue 3) |
+| V2 rigidBody.linearVelocity (ours from pinned Track) | 20 | open, 1 tag |
+| V3 bike seat bone | 15 | open, divergence |
+| sam E 14 / D 5 / V 2 | 21 | open |
+| V11/V12 train spline 13, V5 overlaps 12 | 25 | open |
+| hasChanged at ServerInit (deepsea, supply, train) | 8 | open |
+| horse-loot ServerInit order 8 + AnyMounted/HasMountPoints 4 | 12 | open |
+| cargo-crane 7, stickbones S1/S3 8, repair 4, fridge 4, airdrop 3, elevator 2 | 28 | open |
+| turrets IdleTick interferers 4 (+ #1 2 ulps) | 5 | 4 fixed |
+| turret T1–T15 rest 24, heli H9 4, V4–V10 12, trains 1, untriaged 6 | 47 | open |
+
+Heli aggregates (Update, AIThink, UpdateTargetList, AddNewTargetsToList; raw out/bench/vec/patrolheli-guns)
+skip on unregistered fields one at a time (timeBetweenRockets, timeSinceRefreshed, static WaterSystem.oceanLevel,
+__sync_FleeMarkerId, …): register the PatrolHelicopterAI field list in heli/vector.rs before recapturing.
+
 ## Gotchas
+
+- Staging a recapture next to data/ with the same `src` collides: the old known line "passes" on the new vector.
+  Prefix staged srcs (`new-`) or run from a scratch dir.
 
 - Any `data/` change outside data/regress selects ALL in the selective gate, so a known.txt edit never runs
   VECTORS alone.
