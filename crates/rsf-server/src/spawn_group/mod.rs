@@ -11,6 +11,7 @@ pub mod anchored;
 pub mod boat;
 pub mod boat_ai;
 mod chatter;
+pub mod counters_port;
 mod data;
 pub mod dungeon_cells;
 pub mod dungeon_fresh;

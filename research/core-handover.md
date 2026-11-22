@@ -247,3 +247,38 @@ Not ported (why)
 - RelationshipManager SERVER_ReceiveMugshot / Database: mugshot store (RelationshipManagerDB) not modelled.
 
 TODO(exact): 23 in the new files (`git grep -c "TODO(exact)"`).
+
+## Breadth pass round 5
+
+Branch `fix-core5` (worktree /srv/agents/work/rf-core5). Task: the census-called methods of no system
+(`porttags progress --systems`, row `(none)`), highest calls first.
+
+Start here
+- Work list: `out/core5/unported.tsv` = census names with no system minus every name a ledger tag resolves to
+  (`task port:ledger -- --report out/core5/ledger.json`, then `python3 -I out/core5/unported.py <ledger> <out>`).
+  `out/core5/groups/*.tsv` splits it by type family (`out/core5/groups.py`): games, missions, deploy,
+  world, vehicles were ported by sub-agents in worktrees rf-core5-<g> (local branches fix-core5-<g>, merged
+  here); `rest` (core types, engine loops) is this branch's own; `skipped` is engine/analytics/other owners.
+- Scripts: out/core5/{check.sh <wt> [crates], test.sh <wt> <crate> <filter>, trailers.sh <wt>}; sub-agent rules:
+  out/core5/sub-brief.md. Tests: tests/server/unit/core5_ports.rs; rsf-vehicle `pid` tests.
+
+Files (all unwired)
+- rsf-vehicle pid.rs (VacuumBreather PidController outputs, PidQuaternionController, QuaternionExtensions).
+- world/{terrain_maps_port (ByteMap, TerrainPlacementMap.GetBlocked, short-texel GetHeight01, GetSlope,
+  TerrainMap.ForEach, ValidBounds.TestDist/DistToWorldEdge2D, BoundsEx.InnerDistToEdge2D, TutorialIsland
+  groups), water_level_port (WaterInfo, GetWaterInfo ×3 over a new `WaterQueries` trait, Factor, InitialValidate,
+  BaseEntity.WaterTestFromVolumes), statics_port (Radiation, Underwear.IsFemale, TagComponent, cave layer
+  overrides, RecoilProperties)}.rs; entity/{input_state_port, scriptable_port, work_queue_port}.rs;
+  autoturret/interference_port.rs; spawn_group/counters_port.rs.
+- Tag-only (live code): rsf-antihack path.rs start/end = TickInterpolatorCache.GetStartPoint/GetEndPoint.
+- New traits: `world::water_level_port::WaterQueries` (water/terrain height, volumes, collision ignore).
+
+Not ported (why)
+- BasePlayer/BaseEntity/BaseNetworkable accessors and pipeline (get_eyes/inventory/playerCollider, ToPlayer,
+  ServerUpdateParallel, SendEntitySnapshots, ToStream/Save chain, occlusion lists): ECS components/live
+  network paths; tag in the exact pass (see § Core tail).
+- Live, untagged (exact pass: tag): NetworkVisibilityGrid.Layer.PositionToGrid/GridToPosition =
+  entity/visibility.rs `Layer` (private).
+- Engine: TerrainTexturing, OceanSimulation, Pre/PostUpdateHook, ServerMgr loops, TriggerParent jobs,
+  GamePhysics batches, WaterCollision, MapImageRenderer, FIMSpace, MarchingCubes, analytics/EAC/profiling.
+- DeepSeaManager.IsInsidePortal/IsInsideAnyPortal: `Bounds.Contains` and portal bounds not modelled.

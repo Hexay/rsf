@@ -45,10 +45,12 @@ impl TickPath {
         self.points.push(point);
     }
 
+    /// port: TickInterpolatorCache.GetStartPoint
     pub fn start(&self) -> Vec3 {
         self.points[0]
     }
 
+    /// port: TickInterpolatorCache.GetEndPoint(ReadOnlyState,Int32) — segment `Count`.
     pub fn end(&self) -> Vec3 {
         self.points[self.points.len() - 1]
     }

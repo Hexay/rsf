@@ -95,6 +95,19 @@ impl PlacementMap {
     }
 }
 
+/// port: TerrainMap.ForEach(Single,Single,Single,Action`2) — every texel of the normalized square,
+/// rows (z) outer.
+#[crate::probe::hit]
+pub fn for_each(res: usize, norm_x: f32, norm_z: f32, norm_radius: f32, mut action: impl FnMut(usize, usize)) {
+    let (x0, x1) = (index(res, norm_x - norm_radius), index(res, norm_x + norm_radius));
+    let (z0, z1) = (index(res, norm_z - norm_radius), index(res, norm_z + norm_radius));
+    for i in z0..=z1 {
+        for j in x0..=x1 {
+            action(j, i);
+        }
+    }
+}
+
 /// `BitUtility.Short2Float` (Facepunch.System), the scale `world::height` uses.
 fn short2float(s: i16) -> f32 {
     f32::from(s) * 3.051944e-5

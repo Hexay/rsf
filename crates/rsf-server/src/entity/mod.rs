@@ -111,6 +111,7 @@ pub mod trigger_base_misc_port;
 pub mod trigger_overrides_port;
 pub mod trigger_port;
 pub mod trigger_subclass_port;
+pub mod work_queue_port;
 pub mod time_average;
 pub mod torch;
 pub mod tree_spawn;
