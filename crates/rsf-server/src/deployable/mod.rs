@@ -18,8 +18,10 @@ pub mod quarry;
 pub mod racks;
 pub mod sam;
 pub mod sculpture_port;
+pub mod sculpture_update_port;
 pub mod signs;
 pub mod sky_lantern_port;
+pub mod small;
 pub mod traps;
 
 use bevy_ecs::prelude::*;

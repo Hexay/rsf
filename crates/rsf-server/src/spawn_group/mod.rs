@@ -16,6 +16,7 @@ mod data;
 pub mod dungeon_cells;
 pub mod dungeon_fresh;
 pub mod dungeon_grid;
+pub mod dungeon_path_port;
 pub mod dungeon_port;
 pub mod group_port;
 mod invokes;
@@ -31,6 +32,8 @@ pub mod puzzle_scenario;
 pub mod puzzle_tick;
 mod spawn;
 pub mod tick;
+pub mod individual_port;
+pub mod spawn_point_port;
 
 use std::collections::HashMap;
 

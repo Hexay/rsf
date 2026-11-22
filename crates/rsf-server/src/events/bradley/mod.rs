@@ -15,6 +15,7 @@ mod guns;
 mod hull;
 mod movement;
 pub mod path;
+pub mod path_nodes_port;
 pub mod pins;
 pub mod road;
 pub mod scientists;

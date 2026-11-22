@@ -3,6 +3,9 @@
 
 mod bypass;
 pub mod dispenser;
+pub mod item_amount_port;
+pub mod resource_port;
+pub mod dispenser_port;
 pub mod give;
 pub mod ore;
 mod ore_spot;

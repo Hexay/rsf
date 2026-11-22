@@ -9,6 +9,7 @@
 pub(crate) mod decay;
 mod due;
 pub mod fixed;
+pub mod persistent_timer_port;
 pub mod frames;
 pub mod grid;
 mod horse;
