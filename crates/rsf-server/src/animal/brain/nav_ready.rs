@@ -1,8 +1,10 @@
-//! `Trans_IsNavmeshReady` over the animal brain host: rsf-ai's `fsm::navready` port with
+//! `Trans_IsNavmeshReady` over a brain host's bound agent: rsf-ai's `fsm::navready` port with
 //! `AI.useUnityNavmesh` off (its default), so only `IsNavMeshBuilt && isOnNavMesh` is read.
 
+use rsf_ai::agent::Agent;
 use rsf_ai::fsm::navready::{AgentType, NavReady, NavReadyEnv};
 use rsf_ai::math::V3;
+use rsf_nav::NavMesh;
 
 use super::host::Host;
 
@@ -12,12 +14,27 @@ impl Host {
         if self.parts.nav_ready_at.is_some_and(|t| self.now < t) {
             return false;
         }
-        NavReady::default().evaluate(self)
+        let position = self.parts.agent.as_ref().map_or(self.pose.0, |a| a.position);
+        BoundAgent { agent_type: AgentType::Animal, position, agent: self.parts.agent.as_mut(), nav: self.nav.as_ref() }.evaluate()
+    }
+}
+
+/// A brain's agent and the navmesh it is bound to (None: no agent, or no navmesh built).
+pub(crate) struct BoundAgent<'a> {
+    pub agent_type: AgentType,
+    pub position: V3,
+    pub agent: Option<&'a mut Agent>,
+    pub nav: Option<&'a NavMesh>,
+}
+
+impl BoundAgent<'_> {
+    pub(crate) fn evaluate(mut self) -> bool {
+        NavReady::default().evaluate(&mut self)
     }
 }
 
 /// The Unity-navmesh members answer as on a build without one: the evaluation never reads them.
-impl NavReadyEnv for Host {
+impl NavReadyEnv for BoundAgent<'_> {
     fn ai_move(&self) -> bool {
         true
     }
@@ -27,11 +44,11 @@ impl NavReadyEnv for Host {
     }
 
     fn agent_type(&self) -> AgentType {
-        AgentType::Animal
+        self.agent_type
     }
 
     fn owner_position(&self) -> V3 {
-        self.parts.agent.as_ref().map_or(self.pose.0, |a| a.position)
+        self.position
     }
 
     fn inside_deep_sea(&self, _p: V3) -> bool {
@@ -71,11 +88,11 @@ impl NavReadyEnv for Host {
     }
 
     fn is_navmesh_built(&self) -> bool {
-        self.parts.agent.is_some() && self.nav.is_some()
+        self.agent.is_some() && self.nav.is_some()
     }
 
     fn is_on_navmesh(&mut self) -> bool {
-        match (&mut self.parts.agent, &self.nav) {
+        match (&mut self.agent, self.nav) {
             (Some(a), Some(nav)) => a.is_on_navmesh(nav),
             _ => false,
         }
