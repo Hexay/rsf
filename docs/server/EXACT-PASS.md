@@ -104,6 +104,7 @@ vehicles, events/spawn and the small systems; each system's open blockers are in
   vector harness yet); boats/trains partly (vehicles-handover.md § Exact pass). Pattern:
   data/scenarios/ovens-load.txt (load), io-persist.txt (a Save: `vector::save_this` when the fn takes a class part).
 - Livestock FSM host (replaces HerdTap pins in 3 entries): spec in research/ai-handover.md § Exact pass.
+  Hosting an FSM needs a window whose rand.jsonl has that FSM's Gen2 sites (RandTap `Sites`).
 - Tooling: pin `progress` to one run's coverage; the rsre ledger resolves a bare type name type-wide
   (prose "ServerMgr's" counts all 57 methods) and leaves ~480 tags unresolved; dedupe via `porttags dupes`.
 - rsf-unity gaps (ai TODO(exact) ~32): RoundToInt/CeilToInt, SmoothDamp, SmoothStep, PerlinNoise,
