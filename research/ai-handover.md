@@ -34,14 +34,28 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
 - 3598a1684 (pure): critter leaves through `animal::critter_fsm` (NoPlayerConnections TimeSince
   timer + `init_no_players`, LoudNoiseNearby, Deactivate, SetDeactivated, IsInterested); byte A/B
   identical except coverage. Swimming leaves share the type but stay unwired: no swimming NPC host.
-- 8c903aaf1 (pure): IsNavmeshReady through `fsm::navready` (brain/nav_ready.rs). sci2/host.rs:155
-  still inline. `BaseStateEnv` over the animal host: not done, only livestock states call it.
+- 8c903aaf1 (pure): IsNavmeshReady through `fsm::navready` (brain/nav_ready.rs); sci2 too since
+  a592c4fc0. `BaseStateEnv` over the animal host: not done, only livestock states call it.
 - 2966947ea + 45683ea2a (pure, all 186 entries byte-identical): 15 MathOracle ops (rsf-unity cal
   rows, 48/48 bit-exact) and ~20 TODO(exact) sites delegating. Unity members aren't in the rsre
   ledger: new rsf-unity fns name them in prose, not `port:` (lint fails NEW lines).
 - fa026145d (behaviour, quoted in its message): SampleReachTarget DistanceXZ, steering
   NormalizeXZ/magnitude, DeadlyAttack wide locals, Vector3Ex.MagnitudeXZ. Byte-identical on the 17
   ai entries: none reaches a flipped compare (moves.rs unwired, no player bite, no livestock host).
+
+### fix-ai-hosts (2026-11-22, worktree /srv/agents/work/rf-ai-hosts, vanilla clone k=16 port 29420)
+
+- a592c4fc0 (pure): sci2's IsNavmeshReady through `fsm::navready` (animal/brain/nav_ready.rs
+  `BoundAgent`, Humanoid; the animal host uses it too). Byte A/B vs c0d5d0d00 on ai8-herd/ai10-critters/
+  ai9-bears/ai12-hunt: every file identical incl. coverage.json (control master×master identical).
+  No entry runs a ScientistNPC2 brain.
+- Gotcha: a window whose rand.jsonl has no Gen2 sites can't host an FSM: its draws aren't vanilla's.
+  livestock-herd, herd2-savepose and misc15-familiarity record only Loot/FindSpawnPoint sites, so the
+  livestock host needs re-captured windows (below), never these.
+- In progress: RandTap gains the LivestockAnimalFSM / State_Circle / State_Attack / State_PlayAnimLoop /
+  Jellyfish Drift / RoamWater sites (nested types recorded `Outer+Inner.Method`, rsf-ai's site names);
+  `data/vector-probes/ai-livestock.toml` (InitShared state fields generated from the decompile, owner
+  fields, livestock agent params via `baseEntity.RestingAgent`); new entries `*-r2` beside the old.
 
 ### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 
