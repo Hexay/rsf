@@ -4,7 +4,8 @@
 use crate::agent::rotation::look_rotation_native;
 use crate::math::{self, V3};
 use crate::vision::Status;
-use rsf_unity::arr::{angle, cross, dot, mul, normalized, rotate};
+use rsf_unity::arr::{angle, arr, arr4, cross, dot, mul, normalized, quat4, rotate, vec3};
+use rsf_unity::unity::transform::Local;
 
 /// The held `AttackEntity` as the component reads it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -63,8 +64,9 @@ pub trait ShootEnv {
     fn range_int(&mut self, site: &'static str, min: i32, max: i32) -> i32;
     fn range(&mut self, site: &'static str, min: f32, max: f32) -> f32;
     fn value(&mut self, site: &'static str) -> f32;
-    /// `weapon.ServerUse(new HeldEntityServerUseParams(damageModifier, 1, TRS(pos, rot, one), false, true))`.
-    fn server_use(&mut self, damage_modifier: f32, pos: V3, rot: [f32; 4]);
+    /// `weapon.ServerUse(new HeldEntityServerUseParams(damageModifier, 1, TRS(pos, rot, one), false, true))`:
+    /// what BaseProjectile.ServerUse reads off the matrix, `GetPosition()` and `MultiplyVector(forward)`.
+    fn server_use(&mut self, damage_modifier: f32, origin: V3, forward: V3);
     fn server_reload(&mut self);
     /// `ClientRPC(RpcTarget.NetworkGroup(name))`.
     fn client_rpc(&mut self, name: &'static str);
@@ -196,8 +198,7 @@ impl Shooting {
             [self.offset[0], self.offset[1], 0.0]
         } else {
             let q = look_rotation_native(math::sub(target_ground, pos));
-            // TODO(exact): Quaternion.Inverse is native; the conjugate matches for unit rotations.
-            let inv = [-rot[0], -rot[1], -rot[2], rot[3]];
+            let inv = arr4(rsf_unity::unity::inverse(quat4(rot)));
             let r = rotate(mul(inv, q), [0.0, 0.0, self.offset[2]]);
             math::add(r, [self.offset[0], self.offset[1], 0.0])
         };
@@ -205,11 +206,10 @@ impl Shooting {
     }
 }
 
-/// `Transform.TransformPoint`.
-// TODO(exact): native TRS application order and rounding not verified against Unity.
+/// `Transform.TransformPoint` on the (root) NPC.
 fn transform_point(pos: V3, rot: [f32; 4], scale: V3, p: V3) -> V3 {
-    let s = [p[0] * scale[0], p[1] * scale[1], p[2] * scale[2]];
-    math::add(pos, rotate(rot, s))
+    let node = Local { position: vec3(pos), rotation: quat4(rot), scale: vec3(scale) };
+    arr(rsf_unity::unity::transform::transform_point(&[node], vec3(p)))
 }
 
 pub use super::shoot_update::update;
