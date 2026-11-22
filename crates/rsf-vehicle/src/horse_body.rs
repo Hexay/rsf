@@ -1,7 +1,7 @@
 //! `RidableHorse`'s body answers (speed, reversing, sliding, hand brake, alignment) and dung, and
 //! `DiverPropulsionVehicle`'s small server pieces.
 
-use crate::entity::EntityEnv;
+use crate::entity::BodyEnv;
 use crate::math::{V3, scale};
 
 /// `Modifier.ModifierType` values read here.
@@ -9,7 +9,7 @@ pub const HORSE_GALLOP_SPEED: i32 = 20;
 pub const HORSE_DUNG_PRODUCTION_BOOST: i32 = 21;
 const RESERVED6: i32 = 0x4000;
 
-pub trait HorseBodyEnv: EntityEnv {
+pub trait HorseBodyEnv: BodyEnv {
     /// `modifiers.GetValue(type, default)` (`None`: no `HorseModifiers`).
     fn modifier_value(&mut self, ent: u64, ty: i32, default: f32) -> Option<f32>;
     /// `wheelCollider.brakeTorque` / `.motorTorque`

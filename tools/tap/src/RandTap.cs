@@ -50,6 +50,16 @@ namespace Rsf.Tap
             "State_Roam.TrySetRoamDestination", "Trans_RandomChance.OnStateEnter",
             "Trans_ElapsedTimeRandomized.OnStateEnter", "State_AnimalMontageLoop.OnStateEnter",
             "State_PlayRandomAnimation.OnStateEnter",
+            "State_Circle.OnStateEnter", "State_Attack.OnStateEnter", "State_PlayAnimLoop.OnStateEnter",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+State_ConsumeAtLocation.OnStateUpdate",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+State_Frolic.StartStretch",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+State_FriskyCanter.GetMoveDestination",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+Trans_IsVeryHappy.EvaluateInternal",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+Trans_WantsBedtimeRest.EvaluateInternal",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+State_Rest.OnStateEnter",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+Trans_WantsRest.RollBedtimeRest",
+            "Rust.Ai.Gen2.JellyfishFSM+State_Drift.OnStateEnter",
+            "Rust.Ai.Gen2.SwimmingNPCFSM+State_RoamWater.TryPickDestination",
             "RustNavMeshAgent.SampleConnectedPositions", "SenseComponent.Hurt", "State_Dead.StartRagdoll",
             "EggHuntEvent.SpawnEggs", "EggHuntEvent.GetRandomSpawnPoint", "EggHuntEvent.SpawnEggAtPoint",
             "EggHuntEvent.OnEggCollected", "CollectableEasterEgg.ServerInit",
@@ -76,7 +86,8 @@ namespace Rsf.Tap
             var extra = (Environment.GetEnvironmentVariable("RSF_TAP_RAND_SITES") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
             foreach (var site in Sites.Concat(extra))
             {
-                var dot = site.IndexOf('.');
+                // a nested type is named by its full name (`Ns.Outer+Inner.Method`)
+                var dot = site.LastIndexOf('.');
                 var type = AccessTools.TypeByName(site.Substring(0, dot));
                 var methods = type == null ? new List<MethodInfo>()
                     : AccessTools.GetDeclaredMethods(type).Where(m => m.Name == site.Substring(dot + 1) && !m.IsAbstract && !m.IsGenericMethodDefinition).ToList();
@@ -107,6 +118,10 @@ namespace Rsf.Tap
             _ticks += Stopwatch.GetTimestamp() - t0;
         }
 
+        // rsf-server's site names: `Outer+Inner` for a nested type (rsf-ai's ported sites)
+        private static string SiteType(Type t) =>
+            t?.DeclaringType != null ? t.DeclaringType.Name + "+" + t.Name : t?.Name;
+
         // A Gen2 AI draw's animal ("ent": rsf-server keys these calls per brain, draws.rs).
         private static ulong Gen2Owner(object instance)
         {
@@ -129,7 +144,7 @@ namespace Rsf.Tap
             var s1 = Random.state;
             if (!s1.Equals(__state))
             {
-                var site = __originalMethod.DeclaringType?.Name + "." + __originalMethod.Name;
+                var site = SiteType(__originalMethod.DeclaringType) + "." + __originalMethod.Name;
                 Write(new StringBuilder(160).Append("{\"t\":").Append(Now())
                     .Append(",\"site\":\"").Append(site).Append("\",\"depth\":").Append(_depth)
                     .Append(",\"s0\":").Append(Ints(__state)).Append(",\"s1\":").Append(Ints(s1))

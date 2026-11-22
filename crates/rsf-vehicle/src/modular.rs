@@ -101,6 +101,7 @@ pub struct ModularInventory {
 
 /// port: Rust.Modular.ModularVehicleInventory.GiveUIDs()
 pub fn give_uids(env: &mut dyn ModularEnv, inv: &ModularInventory) {
+    rsf_vectors::cover::hit("Rust.Modular.ModularVehicleInventory.GiveUIDs");
     env.give_uid(inv.module_container);
     env.give_uid(inv.chassis_container);
 }
@@ -132,6 +133,7 @@ pub fn try_add_module_item(env: &mut dyn ModularEnv, inv: &ModularInventory, mod
 
 /// port: Rust.Modular.ModularVehicleInventory.CreateChassisInventory(BaseModularVehicle,Boolean)
 pub fn create_chassis_inventory(env: &mut dyn ModularEnv, vehicle: u64, give_uid: bool) -> u64 {
+    rsf_vectors::cover::hit("Rust.Modular.ModularVehicleInventory.CreateChassisInventory");
     let spec = ContainerSpec {
         entity_owner: vehicle,
         allowed_contents: CONTENTS_GENERIC,
@@ -161,6 +163,7 @@ pub fn central_locking_is_on(owner_flags: Option<i32>) -> bool {
 /// port: ModularCarCodeLock.Load(LoadInfo) — `modularCar.lockCode` (`None`: null),
 /// `modularCar.whitelistUsers`.
 pub fn code_lock_load(lock: &mut CodeLock, lock_code: Option<&str>, whitelist_users: &[u64]) {
+    rsf_vectors::cover::hit("ModularCarCodeLock.Load");
     lock.code = lock_code.unwrap_or("").to_owned();
     lock.whitelist_players.clear();
     lock.whitelist_players.extend_from_slice(whitelist_users);

@@ -209,16 +209,46 @@ site, `reach0.tsv` = name-graph wiring guess; scripts in the session scratchpad:
     and `combat::hurt::server_init`. Wiring means one `MaxHealthState` written by RidableHorse.Load→ApplyBreed
     (the only reached caller) and the balloon armor's Added (no entry reaches it). Watch the load path:
     vanilla's `SendNetworkUpdate` is a no-op while loading. Plan it as a behaviour push.
-  - The 148 XEnv ports: every trait sits on `EntityEnv` (41 methods, no defaults). It includes rigidbody leaves
-    (`add_force`, `move_rotation`, `body_mass`, `body_rotation`, `body_is_sleeping`) that ours has no body
-    for (PhysX S14). Next step: split those into a `BodyEnv` sub-trait in rsf-vehicle, then
-    `impl EntityEnv for engine::env::WorldEnv`. Best ratio after that is HorseEnv (67 methods, ~11 reached
-    counterparts: horse_inventory.rs, engine/horse.rs ServerInit, hurt.rs breed max), then ModularEnv /
-    ModularItemEnv (~15: modular_load.rs GiveUIDs, modular_preset.rs, car_damage.rs, conditionals).
-    The full port → inline counterpart table came from a subagent sweep; regenerate it from reach0.tsv
-    when needed.
-  - rsf-vehicle `mountable::mountable_do_server_destroy` duplicates the rsf-server port wired above. Retire
-    it when MountEnv lands.
+  - The XEnv ports: see § Body split pass below.
+
+### Body split pass (fix-veh-body, worktree /srv/agents/work/rf-veh-body, logs out/vehbody/)
+
+- Push 1 (pure refactor, master b083afc0d; fixgate on 6 entries ok, gate out/gate/rf-veh-body-20261122-114203):
+  - rsf-vehicle `entity::BodyEnv: EntityEnv` holds the 6 rigidbody leaves; only HorseBodyEnv, GroundTickEnv,
+    GroundPartsEnv, TrainCollideEnv, VehicleBaseEnv, ModularBaseEnv extend it.
+  - rsf-server `vehicle::engine::WorldEnv` implements EntityEnv (`entity_env.rs`), InventoryEnv and HorseEnv
+    (`horse_env.rs`). Containers land in `WorldEnv::containers` (the id is the index; the caller takes them).
+    Leaves with no server side `unimplemented!("<vanilla member>")`: towing, BaseModifiers, invokes,
+    CreateEntity/Spawn/SetParent/Hurt/Explode, every max-health leaf (4 stores, item above), ProjectOnPlane.
+  - Wired: `horse_inventory::server_init` → RidableHorse.InitContainers / PreServerLoad / LoadContainer /
+    CreateInventories / CreateStorageInventory / CreateEquipmentInventory / CreateInventory; `saved.rs`
+    network_form → ModularCarCodeLock.Load. Each has `cover::hit`; all 6 gate entries hit all 8.
+  - Retired rsf-vehicle `mountable_do_server_destroy` (and MountEnv `dismount_all_players` /
+    `all_mountables_remove`): BaseHelicopter.DoServerDestroy calls `base_do_server_destroy`.
+  - A/B (tools/ab-bytes.sh, master b083afc0d vs out/vehbody/bin1) on vehicles2-horseupdate,
+    vehicles3-horsedecay, decay-vehicles-s20, car2-damage, vehicles5-carshove, netvis-dismountkill: control 0
+    diffs; branch only coverage.json (+8 tags, 0 dropped). Vehicles verified on those 6 entries' coverage 96 → 102.
+- Push 2 (pure refactor, base 7b0089135; fixgate out/gate/rf-veh-body-20261122-120413):
+  - WorldEnv implements ModularEnv, StorageEnv, ModularItemEnv (`engine/modular_env.rs`); only
+    `total_sockets` has a body. `modular_load::post_server_load` runs CreateModuleInventory,
+    CreateChassisInventory (giveUID false) and GiveUIDs; the ctor's chassis item stays `LoadedChassis`.
+  - Reachable leaves (static): create_container, give_uid, set_capacity, total_sockets, set_can_accept_item
+    ("ModularVehicleInventory.ItemFilter" → Accept::Any, TODO(exact)), set_slot_is_reserved
+    ("ModularVehicleInventory.SocketIsUsed" → nothing, TODO(exact)). No panicking leaf is reachable.
+  - Vanilla's `maxStackSize = 1` on both containers now reaches ours (was 0): no byte change.
+  - A/B vs out/bin/7b0089135 on car2-damage, vehicles5-carshove, deaths2-carrepel-s31, decay-vehicles-s20,
+    vehicles2-horseupdate, netvis-dismountkill: control 0 diffs; branch coverage.json (+11 tags over both pushes,
+    0 dropped), det-spawns/randlog only file:line sites. Vehicles verified on those entries 96 → 105.
+  - Gotcha: master moved mid-gate; A/B against the binary of the master you merged (`git merge-base`), not
+    the newest out/bin, or master's own tag renames show up as coverage diffs.
+- Open:
+  - RidableHorse.SetSeatCount (engine/horse.rs ServerInit's `set_local(RESERVED9)`), blocker: the port needs a
+    `Vehicle` model (none in a replay: `pins::replaying` returns before it exists) whose flags the server
+    doesn't mirror into the world, a working `update_mount_flags` (BaseVehicle.UpdateMountFlags, RidableHorse.cs
+    → BaseVehicle.cs:1431) and the Local scope's OnFlagsChanged chain (RidableHorse.cs:3282 → base chain),
+    which master never runs at ServerInit. Proving it needs a horse-ServerInit vector (flags + invokes after).
+  - EquipmentItemFilter: both horse containers accept anything (master's behaviour), `TODO(exact)` in horse_env.rs.
+  - Next by reach: modular_preset.rs, car_damage.rs (ModuleHurt / AcceptPropagatedDamage), conditionals.
 
 ## Horse legs
 

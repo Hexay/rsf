@@ -7,7 +7,7 @@ use crate::marine::Priority;
 use crate::math::{Quat, V3};
 use crate::terrain::{Surface, Terrain};
 
-pub trait GroundPartsEnv: GroundEnv {
+pub trait GroundPartsEnv: GroundEnv + crate::entity::BodyEnv {
     /// `rigidBody.angularVelocity`
     fn angular_velocity(&mut self, ent: u64) -> V3;
     fn set_angular_velocity(&mut self, ent: u64, w: V3);

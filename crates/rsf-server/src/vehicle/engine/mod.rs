@@ -6,13 +6,16 @@ pub mod attack;
 pub mod boat;
 pub mod car;
 mod dump;
-mod env;
+mod entity_env;
+pub(crate) mod env;
 mod env_helpers;
 mod fuel_env;
 pub mod heli_flares;
 mod heli_save;
 mod ground;
 pub mod horse;
+mod horse_env;
+mod modular_env;
 mod human;
 mod inputs;
 pub mod kayak;
@@ -174,10 +177,10 @@ fn with_engine<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv, &m
     }
     if refuelled && v.kind == Kind::Dpv {
         // DiverPropulsionVehicle.SetFuelUpdateInventoryCallback
-        rsf_vehicle::dpv::send_client_fuel_info(&mut WorldEnv { world, e }, &mut v);
+        rsf_vehicle::dpv::send_client_fuel_info(&mut WorldEnv::new(world, e), &mut v);
     }
     let syncs = (v.kind == Kind::Train).then(|| train::refresh(world, e, &mut v));
-    let r = f(&mut WorldEnv { world, e }, &mut v);
+    let r = f(&mut WorldEnv::new(world, e), &mut v);
     car::store_modules(world, &v);
     if let Some(old) = syncs { train::store_syncs(world, e, old, v.train.syncs) }
     world.get_mut::<Engine>(e)?.0 = v;

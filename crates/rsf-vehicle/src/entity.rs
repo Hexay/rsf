@@ -79,6 +79,16 @@ pub trait EntityEnv: Env {
     fn slerp(&mut self, a: Quat, b: Quat, t: f32) -> Quat;
     /// `transform.forward`
     fn forward(&mut self, ent: u64) -> V3;
+    // Unity built-ins rsf-unity lacks (the rest: crate::math); never hand-written in this crate.
+    // TODO(exact): Env → rsf_unity (no Vector3.Distance port)
+    fn v_distance(&self, a: V3, b: V3) -> f32;
+    // TODO(exact): Env → rsf_unity (no Vector3.ProjectOnPlane port)
+    fn v_project_on_plane(&self, v: V3, normal: V3) -> V3;
+}
+
+/// The vehicle's `rigidBody`: only families that drive a body need it (the server has none
+/// until PhysX stage 14, research/physx-stage14-vehicles.md).
+pub trait BodyEnv: EntityEnv {
     /// `rigidBody.mass`
     fn body_mass(&mut self, ent: u64) -> f32;
     /// `rigidBody.linearVelocity` (`None`: no rigid body).
@@ -91,11 +101,6 @@ pub trait EntityEnv: Env {
     fn move_rotation(&mut self, ent: u64, rot: Quat);
     /// `rigidBody.IsSleeping()`
     fn body_is_sleeping(&mut self, ent: u64) -> bool;
-    // Unity built-ins rsf-unity lacks (the rest: crate::math); never hand-written in this crate.
-    // TODO(exact): Env → rsf_unity (no Vector3.Distance port)
-    fn v_distance(&self, a: V3, b: V3) -> f32;
-    // TODO(exact): Env → rsf_unity (no Vector3.ProjectOnPlane port)
-    fn v_project_on_plane(&self, v: V3, normal: V3) -> V3;
 }
 
 /// port: BaseEntity.IsOutside()

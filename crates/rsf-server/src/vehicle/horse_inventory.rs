@@ -4,11 +4,12 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, Horse};
 
+use rsf_vehicle::horse_parts::{self, InventoryDef};
+use rsf_vehicle::inventory::CONTENTS_GENERIC;
+
 use crate::base::flags;
-use crate::entity::NetIds;
 use crate::entity::save::SaveInfo;
 use crate::item::ItemContainer;
-use crate::item::container::Accept;
 use crate::persist::load::SavedRecord;
 use crate::truth::ItemDefinitions;
 
@@ -17,45 +18,36 @@ pub mod loot;
 #[path = "horse_vector.rs"]
 mod vector;
 
-/// `RidableHorse.CreateStorageInventory`'s fixed slot count.
-const STORAGE_SLOTS: i32 = 48;
-/// `equipmentSlots` (4 on the one `RidableHorse` prefab).
-const EQUIPMENT_SLOTS: i32 = 4;
+/// The one `RidableHorse` prefab's inventory fields (`equipmentSlots` 4, the rest the class
+/// defaults; `numStorageSlots` is 0 until `EquipmentUpdate`).
+const INVENTORY: InventoryDef = InventoryDef { allowed_contents: CONTENTS_GENERIC, only_allowed_item: None, max_stack_size: 0, equipment_slots: 4, num_storage_slots: 0 };
 const SITE: &str = "RidableHorse.EquipmentUpdate";
 
 /// `storageInventory`, `equipmentInventory`.
 #[derive(Component, Debug, Clone)]
 pub struct HorseInventories(pub ItemContainer, pub ItemContainer);
 
-/// port: RidableHorse.ServerInit's `InitContainers` (before `base.ServerInit`): storage, then
-/// equipment, each a fresh uid; a loaded horse's from its record (`PreServerLoad`'s
-/// `CreateInventories(giveUID: false)` + `LoadContainer`: storage capacity = the unloaded
-/// `numStorageSlots`, 0). Then ServerInit's closing `EquipmentUpdate`.
+/// port: RidableHorse.ServerInit's `InitContainers` (before `base.ServerInit`); a loaded horse's
+/// first from its record (`PreServerLoad` + `LoadContainer`). Then ServerInit's closing
+/// `EquipmentUpdate`.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !super::prefab(world, e).is_some_and(|i| i.is("RidableHorse")) || world.get::<HorseInventories>(e).is_some() {
         return;
     }
-    let saved = world.get::<SavedRecord>(e).map(|r| r.0.horse.as_deref().cloned().unwrap_or_default());
-    let make = |world: &mut World, slots: i32, saved: Option<&rsf_proto::generated::protobuf::ItemContainer>| {
-        let mut c = match saved {
-            Some(p) => crate::persist::rehydrate::container(world, p, Accept::Any),
-            None => ItemContainer::server_initialize(0, slots, 0, 0, Accept::Any),
-        };
-        c.capacity = slots;
-        c
-    };
-    let (storage, equipment) = match &saved {
-        Some(h) => (make(world, 0, h.storage_container.as_deref()), make(world, EQUIPMENT_SLOTS, h.equipment_container.as_deref())),
-        None => {
-            let mut storage = make(world, STORAGE_SLOTS, None);
-            storage.uid = world.resource_mut::<NetIds>().take().0;
-            let mut equipment = make(world, EQUIPMENT_SLOTS, None);
-            equipment.uid = world.resource_mut::<NetIds>().take().0;
-            (storage, equipment)
-        }
-    };
-    world.entity_mut(e).insert(HorseInventories(storage, equipment));
+    let id = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
+    let saved = world.get::<SavedRecord>(e).map(|r| r.0.horse.as_deref().map(|h| (h.equipment_container.is_some(), h.storage_container.is_some())));
+    let mut env = super::engine::env::WorldEnv::new(world, e);
+    let (mut storage, mut equipment) = (None, None);
+    if let Some(saved) = saved {
+        let (s, q) = horse_parts::pre_server_load(&mut env, id, &INVENTORY);
+        horse_parts::load_container(&mut env, &INVENTORY, Some(q), Some(s), true, saved);
+        (storage, equipment) = (Some(s), Some(q));
+    }
+    horse_parts::init_containers(&mut env, id, &INVENTORY, &mut storage, &mut equipment);
+    let (Some(s), Some(q)) = (storage, equipment) else { return };
+    let inventories = HorseInventories(env.containers[s as usize].clone(), env.containers[q as usize].clone());
+    world.entity_mut(e).insert(inventories);
     equipment_update(world, e);
 }
 
