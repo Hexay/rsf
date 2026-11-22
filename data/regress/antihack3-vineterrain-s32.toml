@@ -24,8 +24,8 @@ console = false
 "window.sav" = "2c7557b4bb6ccc3e459fdc7e8a6d632c15bdacc01543f9e72c90826e12a0e4b4"
 
 [expect]
-max_differ = 12
-max_unmapped = 4
+max_differ = 11
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 240
@@ -66,6 +66,7 @@ absent = [
     "rpc swaphotbar extra effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "rpc doplace extra destroy chicken @ building_planner.entity: -",
+    'ConsoleCommand missing spawn item_drop @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
 ]
 causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
@@ -74,7 +75,6 @@ causes = [
     "ConsoleCommand extra spawn generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy frog @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    'ConsoleCommand missing spawn item_drop @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_basic: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_basic: -",
     "rpc rpc_wantsmount missing update @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",

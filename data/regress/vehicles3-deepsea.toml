@@ -23,7 +23,7 @@ console = false
 "window.sav" = "198c1c2ad8880a4ac0c7d622e612def9b841484295caeeddb9f8552b5c9bffb9"
 
 [expect]
-max_differ = 37
+max_differ = 34
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -123,6 +123,9 @@ absent = [
     "rpc moveitem missing spawn 2module_flatbed @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc onprojectileupdate missing spawn 2module_camper @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantspush extra destroy chicken @ 2module_fuel_tank: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_j.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn item_drop @ -: -",
+    "ConsoleCommand missing spawn item_drop @ -: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
+    "rpc sv_requestfile missing spawn item_drop @ syringe_medical.entity: -",
 ]
 causes = [
     "ConsoleCommand extra spawn door.double.hinged.bardoors @ -: -",
@@ -136,8 +139,6 @@ causes = [
     "ConsoleCommand missing rpc endhosting @ -: -",
     "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing spawn item_drop @ -: -",
-    "ConsoleCommand missing spawn item_drop @ -: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
     "ConsoleCommand missing spawn mace.baseballbat @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish missing destroy modular_car_2mod_fuel_tank @ modular_car_2mod_fuel_tank: AntiHack ProjectileHack: Missing ID (#)",
@@ -158,7 +159,6 @@ causes = [
     "rpc server_cancelreload missing update @ catapult.entity: siege RPC: attribute guard",
     "rpc startreload missing spawn playerboat_privilege @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc sv_requestfile missing rpc getsnapshotfromserver @ thompson.entity: -",
-    "rpc sv_requestfile missing spawn item_drop @ syringe_medical.entity: -",
     "rpc useself missing rpc updateditemcontainer @ syringe_medical.entity: -",
 ]
 accepted = [

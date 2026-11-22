@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "da5844249ae3763c4cd2ae9aa19c0bc38767c20f6095398cec0ae7a5814dd699"
 
 [expect]
-max_differ = 35
+max_differ = 32
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -68,6 +68,9 @@ absent = [
     "rpc server_changewallpapertoolskin extra rpc client_changeskin @ wallpaper.tool.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
     "rpc throwcontents extra rpc updateditemcontainer @ watergun.entity: -",
     "rpc updatespectatepositionfromdebugcamera extra spawn mortarpattern @ -: -",
+    "ConsoleCommand missing spawn item_drop @ -: -",
+    "rpc server_createclan missing spawn item_drop @ clan_manager: -",
+    "rpc sv_requestfile missing spawn item_drop @ simplechicken.entity: -",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -78,7 +81,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing spawn fuel_storage @ -: -",
-    "ConsoleCommand missing spawn item_drop @ -: -",
     "rpc broadcastsignalfromclient extra rpc client_changeskin @ cassetterecorder.weapon: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd missing destroy @ -: -",
@@ -94,14 +96,12 @@ causes = [
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc server_changewallpapertoolskin extra rpc client_changeskin @ wallpaper.tool.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [t #:#]; (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) capsule [t #:#]; (#.#,#.#,-#.#) capsule [t #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [t #:#]",
     "rpc server_changewallpapertoolskin extra spawn cctv_deployed @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
-    "rpc server_createclan missing spawn item_drop @ clan_manager: -",
     "rpc server_setmotd extra rpc updateditemcontainer @ clan_manager: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
     "rpc startopendesigner extra destroy metalshield.entity @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc sv_requestfile extra destroy mobileinventory.entity @ torch.entity: -",
     "rpc sv_requestfile extra destroy mobileinventory.entity @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
     "rpc sv_requestfile extra rpc client_changeskin @ vineswingmountable: -",
-    "rpc sv_requestfile missing spawn item_drop @ simplechicken.entity: -",
 ]
 accepted = [
     "differ 36>35: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …5186 #84 41.757s rpc throwcontents | missing: -  extra: rpc updateditemcontainer(own); missing: rpc updateitem(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 36>35",
