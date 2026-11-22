@@ -18,7 +18,15 @@ Vanilla clone `/srv/agents/work/rust-builds/26139947-projectile`, k=22 (port 295
   rocket_explosion effects).
 - A/B vs eab451e41, 12 explosive/rocket entries (commit body): bytes identical except coverage.json.
 
-## Car-gib entry (push 2, in progress: data/repro/car-gib-rocket.txt, `run --seed 2`)
+## Push 2: entry car-gib-rocket (r7, data/repro/car-gib-rocket.txt, `run --seed 2 --segment 5`)
+
+- 4 rockets on the modules kill the car; a 12-rocket grid (2.5 m apart, covering where the blasts push it)
+  hits the wreck > 1 s after death until both sides destroy the car in the same frame (+0.08 s into the
+  grid's action). Master 7/33 differ (6× missing destroy rocket_basic); branch 2/33: missing
+  `client_setjustattacked` counts (#21) and the gib's `spawn item_drop` (#28, vanilla only) — fix-hurt's.
+
+### How the capture was found
+
 
 - Seed 2: `flat 0 0 16` + `spawn car_2mod_01 7` → car_2mod_01 at (-17.00, 31.30, ~-0.1), facing +x;
   modules 1module_cockpit_with_engine (300 hp) centred x≈-16.2, 1module_cockpit (360 hp) x≈-17.8.
@@ -27,8 +35,8 @@ Vanilla clone `/srv/agents/work/rust-builds/26139947-projectile`, k=22 (port 295
   hits (300 → 0.39..272, 360 → 191). Remaining replay diffs there: missing `client_setjustattacked` counts
   (car damage / PropagateDamageToModules path) and a missing `item_drop` at the car's death: fix-hurt's.
 - Vanilla's blast pushes the car non-deterministically (r5 (-14.14, -0.24), r6 (-12.81, 2.30)), so a
-  hard-coded second wave misses. Plan: kill with one simultaneous wave, then `beside car_2mod_01` + a
-  rocket at the bot per hit to follow the wreck.
+  hard-coded second wave misses: hence the grid (a `spawn rocket_basic` at the bot lands on the terrain
+  surface, where the first ray may start inside it).
 - Why module centres: see the open divergence below; x -17 would test it, not the car damage.
 
 ## Open divergences
