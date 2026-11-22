@@ -118,7 +118,7 @@ impl MoveToTarget {
     }
 
     /// port: Rust.Ai.Gen2.State_MoveToTarget.OnStateExit
-    pub fn exit(&mut self, env: &mut impl AnimalEnv) {
+    pub fn exit(&self, env: &mut impl AnimalEnv) {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.State_MoveToTarget.OnStateExit");
         env.reset_path();
     }

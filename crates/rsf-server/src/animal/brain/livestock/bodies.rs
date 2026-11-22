@@ -114,6 +114,13 @@ impl Bodies {
         frisky.standoff = p.f("friskyCanter.standoff").unwrap_or(frisky.standoff);
         frisky.wander_range = p.range("friskyCanter.wanderRange").unwrap_or(frisky.wander_range);
         frisky.max_duration = p.f("friskyCanter.maxDuration").unwrap_or(frisky.max_duration);
+        let m = &mut frisky.mover;
+        m.gait = p.int("friskyCanter.speed").unwrap_or(m.gait);
+        m.succeed_at_destination = p.flag("friskyCanter.succeedWhenDestinationIsReached").unwrap_or(m.succeed_at_destination);
+        m.stop_at_destination = p.flag("friskyCanter.stopAtDestination").unwrap_or(m.stop_at_destination);
+        m.acceleration = p.f("friskyCanter.accelerationOverride").unwrap_or(m.acceleration);
+        m.deceleration = p.f("friskyCanter.decelerationOverride").unwrap_or(m.deceleration);
+        m.stopping_distance = p.f("friskyCanter.stoppingDistanceOverride").unwrap_or(m.stopping_distance);
         Self {
             idle: RandomIdle { clips: p.clips("randomIdle.animations.*"), anim: None },
             roam,

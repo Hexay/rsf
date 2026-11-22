@@ -124,10 +124,12 @@ pub fn frame(world: &World) {
         let (now, dt) = (crate::clocks::vanilla::time(world), world.resource::<crate::sim::SimTime>().delta);
         let mut animals = std::mem::take(&mut sh.animals);
         let (mut mates, mut bodies): (Vec<Mate>, Vec<herd::Body>) = animals.iter_mut().map(|a| herd::snapshot(&mut a.ls)).unzip();
-        for (i, a) in animals.iter_mut().enumerate().filter(|(_, a)| now >= a.from) {
+        let grids = super::sight::Grids::of_read(world);
+        // the mark is a recorded f32 Time.time (host.rs `nav_ready`)
+        for (i, a) in animals.iter_mut().enumerate().filter(|(_, a)| now as f32 >= a.from as f32) {
             a.ls.herd.clone_from(&mates);
             a.ls.bodies.clone_from(&bodies);
-            tick(world, sh, a, now, dt);
+            tick(world, sh, &grids, a, now, dt);
             (mates[i], bodies[i]) = herd::snapshot(&mut a.ls);
         }
         sh.animals = animals;
@@ -136,9 +138,20 @@ pub fn frame(world: &World) {
     });
 }
 
-fn tick(world: &World, sh: &mut Shadow, a: &mut Animal, now: f64, dt: f32) {
+fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Animal, now: f64, dt: f32) {
     let queued = a.queued(sh.prev, now);
     let ls = &mut a.ls;
+    if let Some(ai) = world.get_resource::<super::Ai>() {
+        let pose = ls.h.parts.agent.as_ref().map_or(ls.h.pose, |g| (g.position, g.rotation));
+        if queued {
+            let was = ls.h.parts.senses.target;
+            super::sight::sense_read(world, ls.entity, ai, grids, &mut ls.h.parts, pose, now);
+            if ls.h.parts.senses.target != was {
+                sh.trace.target(ls.id, ls.h.parts.senses.target, now);
+            }
+        }
+        ls.h.target = super::sight::target_facts_read(world, ls.entity, ai, &ls.h.parts.senses, now);
+    }
     ls.h.now = now;
     ls.h.dt = dt;
     ls.own.needs = restore::needs_of(world, ls.entity);
@@ -151,7 +164,11 @@ fn tick(world: &World, sh: &mut Shadow, a: &mut Animal, now: f64, dt: f32) {
     if queued {
         a.fsm.tick(ls);
     }
+    let was = ls.h.parts.agent.as_ref().is_some_and(|g| g.following);
     ls.h.agent_tick();
+    if was && let Some(g) = ls.h.parts.agent.as_ref().filter(|g| !g.following) {
+        sh.trace.arrived(ls.id, g.position, now);
+    }
     ls.h.montage_tick();
     ls.end();
     sh.nav = ls.h.nav.take();

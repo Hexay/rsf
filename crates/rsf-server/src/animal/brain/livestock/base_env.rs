@@ -1,6 +1,6 @@
 //! `BaseStateEnv` for the livestock host: the generic Gen2 base states the livestock overrides call.
 
-use rsf_ai::animal::chase::{self, Flee};
+use rsf_ai::animal::chase::{self, Flee, MoveToTarget};
 use rsf_ai::animal::env::AnimalEnv;
 use rsf_ai::fsm::Status;
 use rsf_ai::livestock_fsm::{BaseStateEnv, Hit};
@@ -10,16 +10,14 @@ use rsf_ai::montage::Clip;
 use super::host::Ls;
 
 impl BaseStateEnv for Ls {
-    fn move_to_target_enter(&mut self) -> Status {
-        self.unported("State_MoveToTarget.OnStateEnter");
-        Status::NONE
+    fn move_to_target_enter(&mut self, m: &MoveToTarget, dest: &mut dyn FnMut(&mut Self) -> Option<V3>) -> Status {
+        m.enter_to(self, dest)
     }
-    fn move_to_target_update(&mut self, _dt: f32) -> Status {
-        self.unported("State_MoveToTarget.OnStateUpdate");
-        Status::NONE
+    fn move_to_target_update(&mut self, m: &MoveToTarget, dest: &mut dyn FnMut(&mut Self) -> Option<V3>) -> Status {
+        m.update_to(self, dest)
     }
-    fn move_to_target_exit(&mut self) {
-        AnimalEnv::reset_path(self);
+    fn move_to_target_exit(&mut self, m: &MoveToTarget) {
+        m.exit(self);
     }
     fn flee_enter(&mut self, flee: &mut Flee) -> Status {
         flee.enter(self)

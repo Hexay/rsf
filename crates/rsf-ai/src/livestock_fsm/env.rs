@@ -2,7 +2,7 @@
 //! `LivestockAnimal` (members by vanilla name), other entities, its agent and senses
 //! ([`LivestockFsmEnv`]), and the generic base states' bodies ([`BaseStateEnv`]).
 
-use crate::animal::chase::Flee;
+use crate::animal::chase::{Flee, MoveToTarget};
 use crate::animal::env::AnimalEnv;
 use crate::fsm::Status;
 use crate::livestock::DayActivity;
@@ -190,10 +190,10 @@ pub trait LivestockFsmEnv: AnimalEnv {
 
 /// The generic base states' bodies the livestock overrides call into (`base.*`).
 pub trait BaseStateEnv {
-    /// `State_MoveToTarget.OnStateEnter/Update/Exit` (it calls back `GetMoveDestination`).
-    fn move_to_target_enter(&mut self) -> Status;
-    fn move_to_target_update(&mut self, dt: f32) -> Status;
-    fn move_to_target_exit(&mut self);
+    /// `State_MoveToTarget.OnStateEnter/Update/Exit`; `dest` = the override's `GetMoveDestination`.
+    fn move_to_target_enter(&mut self, m: &MoveToTarget, dest: &mut dyn FnMut(&mut Self) -> Option<V3>) -> Status;
+    fn move_to_target_update(&mut self, m: &MoveToTarget, dest: &mut dyn FnMut(&mut Self) -> Option<V3>) -> Status;
+    fn move_to_target_exit(&mut self, m: &MoveToTarget);
     fn flee_enter(&mut self, flee: &mut Flee) -> Status;
     fn flee_update(&mut self, flee: &mut Flee, dt: f32) -> Status;
     fn flee_exit(&mut self, flee: &mut Flee);
