@@ -18,7 +18,15 @@ Vanilla clone `/srv/agents/work/rust-builds/26139947-projectile`, k=22 (port 295
   rocket_explosion effects).
 - A/B vs eab451e41, 12 explosive/rocket entries (commit body): bytes identical except coverage.json.
 
-## Push 2: entry car-gib-rocket (r7, data/repro/car-gib-rocket.txt, `run --seed 2 --segment 5`)
+## Push 2: unregistered capture car-gib-rocket (r7, data/repro/car-gib-rocket.txt, `run --seed 2 --segment 5`)
+
+- Not in the regress set while it differs: its pinned toml is research/projectile/car-gib-rocket.toml
+  (files in out/regress/car-gib-rocket/, source out/botfarm/projectile/r7). fix-hurt registers it
+  (`git mv` it back to data/regress/, then lower the ceilings) in its gib push once it passes 0/33.
+- Remaining diffs (branch fa91223ac): #21 ConsoleCommand @7.48 s missing `rpc client_setjustattacked(other)`
+  (vanilla sends more per blast: module Hurt / PropagateDamageToModules); #28 ConsoleCommand @15.50 s
+  missing `spawn item_drop` (vanilla spawns it 1.9 ms before destroying car_2mod_01 and its modules; ours
+  destroys the same entities in the same frame without it); 31 state≠ at the end.
 
 - 4 rockets on the modules kill the car; a 12-rocket grid (2.5 m apart, covering where the blasts push it)
   hits the wreck > 1 s after death until both sides destroy the car in the same frame (+0.08 s into the
@@ -48,6 +56,13 @@ Vanilla clone `/srv/agents/work/rust-builds/26139947-projectile`, k=22 (port 295
   32.5560 / 32.5777 (server.log `projectile … → hit owner`). Vanilla's collider name there is unknown
   (it isn't hit); ours' candidates are the cockpit's layer-13 boxes (`rsf-physics list --detail --prefix
   …/1module_cockpit.prefab`). Not worked around in code.
+  Repro: data/repro/rocket-ground.txt run with `--seed 2` (the car lands under the rockets at x -17), probes
+  data/probes-rocket.toml; compare vanilla `replay probes r<n>/probe.jsonl --fn ProcessHit` with ours'
+  `projectile … → hit owner` lines in r<n>/replay/server.log. Hit at y≈32.56–32.60 = car-local y≈1.22–1.26
+  over the seam (module-local z ≈ +0.8 from the cockpit's centre). Next step: name the cockpit part ours hits
+  (print the hit's collider index in that debug line, then `rsf-physics list --detail`), and check its chain
+  against vanilla's (a vanilla collider dump of a spawned car: SceneDump covers only the static world, so a
+  probe `watch` on the module's colliders would be new tooling).
 - Not wired (unreachable in these entries): ServerProjectile.AddSwim (rocket_sam, rocket_heatseeker swim;
   `server_projectile_port::add_swim` is ported, unwired), IsAnIgnoredAI (maincannonshell IgnoreAI=1),
   IsShootable (no ColliderInfo flags baked), TimedExplosive.WaterCheck/ExplodesUnderwater/BlindAnyAI/
