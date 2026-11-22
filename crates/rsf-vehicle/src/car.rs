@@ -35,11 +35,12 @@ pub struct Car {
     pub modules: Vec<Module>,
     pub last_engine_on_time: f32,
     pub last_set_engine_state: EngineState,
+    pub death: crate::modular_inventory::CarDeath,
 }
 
 impl Default for Car {
     fn default() -> Self {
-        Self { seats: Vec::new(), modules: Vec::new(), last_engine_on_time: 0.0, last_set_engine_state: EngineState::Off }
+        Self { seats: Vec::new(), modules: Vec::new(), last_engine_on_time: 0.0, last_set_engine_state: EngineState::Off, death: Default::default() }
     }
 }
 
