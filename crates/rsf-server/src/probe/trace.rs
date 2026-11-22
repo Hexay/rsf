@@ -75,18 +75,26 @@ pub fn finish(world: &World) {
     }
 }
 
-/// Writes the step's trace records, each `Entity` as its net id (`"e<id>"` without one, as for a
-/// despawned target); a record without `ent` takes its first `Entity` param's.
+/// Writes the step's trace records, each `Entity` as its net id (a killed one's from [`note_killed`],
+/// `"e<id>"` without one); a record without `ent` takes its first `Entity` param's.
 pub fn flush(world: &World) {
     let Some(t) = world.get_resource::<Trace>() else { return };
     let mut o = t.0.out();
     let pending = std::mem::take(&mut o.pending);
+    let gone = std::mem::take(&mut o.gone);
     for p in pending {
         let resolved = p.ents.into_iter().map(|(n, e)| {
-            let id = super::ent(world, e).map_or_else(|| Value::String(format!("e{e}")), Value::from);
-            (n, id)
+            let id = super::ent(world, e).or_else(|| gone.get(&e).copied());
+            (n, id.map_or_else(|| Value::String(format!("e{e}")), Value::from))
         });
         write(&mut o.w, p.rec, resolved);
+    }
+}
+
+/// `kill`'s note, while a trace is armed, of `e`'s net id before it despawns (read by [`flush`]).
+pub fn note_killed(world: &World, e: Entity, id: u64) {
+    if let Some(t) = world.get_resource::<Trace>() {
+        t.0.out().gone.insert(e, id);
     }
 }
 

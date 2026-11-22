@@ -91,6 +91,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
         world.resource_mut::<Groups>().leave(g, net.id);
     }
     world.resource_mut::<NetIndex>().0.remove(&net.id);
+    crate::probe::trace::note_killed(world, e, net.id.0);
     crate::stability::update_surroundings_on_destroy(world, e);
     super::colliders::remove_colliders(world, e);
     if world.get::<super::trees::Billboard>(e).is_some()
