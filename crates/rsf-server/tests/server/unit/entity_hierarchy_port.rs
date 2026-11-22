@@ -14,9 +14,11 @@ fn compare_pos_flags_axes_whose_squared_step_reaches_epsilon() {
 fn has_moved_in_ls_compares_once_per_frame() {
     let mut w = World::new();
     let e = w.spawn(Transform::default()).id();
-    assert_eq!(has_moved_in_ls(&mut w, e, 1), axis::NONE);
+    // vanilla's `oldPosLS = Vector3.negativeInfinity`: the first ask moves on every axis
+    let all = axis::X | axis::Y | axis::Z;
+    assert_eq!(has_moved_in_ls(&mut w, e, 1), all);
     w.get_mut::<Transform>(e).unwrap().position.y = 3.0;
-    assert_eq!(has_moved_in_ls(&mut w, e, 1), axis::NONE, "same frame: cached");
+    assert_eq!(has_moved_in_ls(&mut w, e, 1), all, "same frame: cached");
     assert_eq!(has_moved_in_ls(&mut w, e, 2), axis::Y);
     assert_eq!(has_moved_in_ls(&mut w, e, 3), axis::NONE);
 }

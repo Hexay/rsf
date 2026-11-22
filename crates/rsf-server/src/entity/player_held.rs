@@ -86,7 +86,7 @@ pub fn get_inherited_drop_velocity(world: &World, player: Entity) -> PVec3 {
     PVec3::ZERO
 }
 
-/// port: BasePlayer.Connection — `net.connection`.
+/// port: BasePlayer.get_Connection — `net.connection`.
 #[crate::probe::hit]
 pub fn connection(world: &World, player: Entity) -> Option<ConnId> {
     world.get::<super::player::Player>(player)?.owner

@@ -34,6 +34,12 @@ pub struct CraftLevel {
     last_sent_bench: u64,
 }
 
+crate::default_fields!(CraftLevel, crate::entity::player::Player {
+    "cachedCraftLevel" => |h| h.cached;
+    "nextCheckTime" => |h| h.next_check;
+    "_cachedWorkbench" => |h| h.bench;
+});
+
 /// The trigger boxes of dumps made before components.json carried `TriggerWorkbench` (read from
 /// the client bundles' prefabs); a `task truth` re-run supersedes them.
 fn known_trigger(prefab: u32) -> TriggerBox {
@@ -165,7 +171,7 @@ pub fn update_triggers(world: &mut World) {
     }
 }
 
-/// port: BasePlayer.currentCraftLevel — the highest visible bench among the player's triggers,
+/// port: BasePlayer.get_currentCraftLevel — the highest visible bench among the player's triggers,
 /// re-evaluated at most every `Random.Range(0.4, 0.5)` s. No bench upgrades are modelled, so
 /// equal levels keep the first bench (`InstalledUpgradeCount` 0).
 #[crate::probe::hit]

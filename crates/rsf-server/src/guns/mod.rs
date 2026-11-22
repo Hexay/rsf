@@ -22,6 +22,7 @@ pub mod paintball;
 pub mod projectile_port;
 pub mod reload;
 pub mod update;
+mod vector_fields;
 pub mod verify;
 
 use bevy_ecs::prelude::*;

@@ -134,8 +134,8 @@ pub fn assign_initiator(world: &World, gun: Entity) -> Option<Entity> {
 
 /// port: BaseProjectile.SetLightsOn — `HeldEntity.SetLightsOn`, then `UpdateAttachmentsState`.
 #[crate::probe::hit]
-pub fn set_lights_on(world: &mut World, gun: Entity, on: bool) {
-    crate::npc::weapon::set_lights_on(world, gun, on);
+pub fn set_lights_on(world: &mut World, gun: Entity, is_on: bool) {
+    crate::npc::weapon::set_lights_on(world, gun, is_on);
 }
 
 /// port: BaseProjectile.OnReloadStarted — `UpdateShieldState(false)`.
