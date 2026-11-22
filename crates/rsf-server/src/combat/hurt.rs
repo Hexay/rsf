@@ -54,6 +54,7 @@ pub fn set_health(world: &mut World, e: Entity, health: f32) {
     if let Some(old) = old.filter(|&o| o != health) {
         crate::vehicle::balloon_equip::on_health_changed(world, e, old, health);
         crate::vehicle::conditionals::on_health_changed(world, e);
+        crate::vehicle::engine::car::on_health_changed(world, e);
     }
 }
 
@@ -267,15 +268,8 @@ pub fn base_hurt(
         s.last_damage = last_damage;
         s.last_attacker = attacker;
     }
-    if let Some(a) = attacker.filter(|&a| super::skeleton::is_combat_entity(world, a)) {
-        let mut s = state(world, a);
-        s.last_dealt_damage = Some(now);
-        s.last_dealt_damage_to = Some(e);
-        let mark = combat_fields(world, e).is_some_and(|f| f.mark_attacker_hostile);
-        if mark && a != e {
-            mark_hostile_for(world, a, 60.0);
-        }
-    }
+    let mark = combat_fields(world, e).is_some_and(|f| f.mark_attacker_hostile);
+    attacker_dealt_damage(world, attacker, Some(e), mark, now);
     if is_considered_an_attack(last_damage) {
         set_just_attacked(world, e);
         let at = |w: &World, x: Entity| w.get::<crate::entity::Transform>(x).map(|t| rsf_physics::Vec3::from(t.position));
@@ -284,6 +278,18 @@ pub fn base_hurt(
         }
     }
     health(world, e) <= 0.0
+}
+
+/// BaseCombatEntity.Hurt's attacker side: `lastDealtDamageTime` / `lastDealtDamageTo` (`target`;
+/// `None` for a destroyed one) and, with the target's `markAttackerHostile`, a minute's hostility.
+pub fn attacker_dealt_damage(world: &mut World, attacker: Option<Entity>, target: Option<Entity>, mark: bool, now: f32) {
+    let Some(a) = attacker.filter(|&a| world.get_entity(a).is_ok() && super::skeleton::is_combat_entity(world, a)) else { return };
+    let mut s = state(world, a);
+    s.last_dealt_damage = Some(now);
+    s.last_dealt_damage_to = target;
+    if mark && target != Some(a) {
+        mark_hostile_for(world, a, 60.0);
+    }
 }
 
 /// port: BaseCombatEntity.SetJustAttacked — `Client_SetJustAttacked` to the group.

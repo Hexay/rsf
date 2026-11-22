@@ -1,5 +1,5 @@
 //! The server side of `rsf_vehicle`'s `ModularEnv`, `StorageEnv` and `ModularItemEnv`. Only the
-//! inventory leaves `modular_load` reaches have a body; the module entities, items, health and
+//! inventory leaves `modular_load` reaches and `module_vehicle` have a body; the module entities, items, health and
 //! storage events are still the server's inline code, so those leaves panic with the vanilla
 //! member (see entity_env.rs).
 
@@ -24,8 +24,9 @@ impl ModularEnv for WorldEnv<'_> {
         unimplemented!("BaseVehicleModule.AssociatedItemInstance")
     }
 
-    fn module_vehicle(&mut self, _module: u64) -> Option<u64> {
-        unimplemented!("BaseVehicleModule.Vehicle")
+    fn module_vehicle(&mut self, module: u64) -> Option<u64> {
+        let car = crate::vehicle::base_vehicle::module_vehicle(self.world, self.ent(module)?)?;
+        crate::farming::net_id(self.world, car)
     }
 
     fn first_socket_index(&mut self, _module: u64) -> i32 {

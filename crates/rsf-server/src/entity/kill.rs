@@ -40,6 +40,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
         return;
     };
     crate::vehicle::loot::drop_storage_unit(world, e);
+    crate::vehicle::loot::module_storage_do_server_destroy(world, e);
     if crate::vehicle::mount::is_mountable(world, e) {
         crate::vehicle::mountable_port::do_server_destroy(world, e);
     }

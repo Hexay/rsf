@@ -11,6 +11,7 @@ mod car_damage_vector;
 pub mod catapult;
 pub mod climb;
 pub mod clipping;
+pub mod collision_damage;
 pub mod comfort;
 pub mod conditionals;
 pub mod death;
