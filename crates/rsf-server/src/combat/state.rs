@@ -56,7 +56,7 @@ pub struct CombatState {
     pub last_damage: usize,
     pub last_dealt_damage: Option<f32>,
     pub last_dealt_damage_to: Option<Entity>,
-    /// `LastAttackedDir` (set on an attack with an attacker).
+    /// `LastAttackedDir` (set on an attack with an attacker); `None` is vanilla's zero vector.
     pub last_attacked_dir: Option<rsf_physics::Vec3>,
     /// A non-player's `unHostileTime`, sim seconds (players': `UnHostile`).
     pub un_hostile: f32,
@@ -70,6 +70,28 @@ pub struct CombatState {
     pub previous_life: Option<PlayerLifeStory>,
     /// A player's `lastNotifyFrame` (non-players keep theirs in `Combat`).
     pub last_notify_frame: u64,
+}
+
+/// `CombatState.last_attacked_dir` for `LastAttackedDir = v`.
+pub fn attacked_dir(v: rsf_physics::Vec3) -> Option<rsf_physics::Vec3> {
+    (v != rsf_physics::Vec3::ZERO).then_some(v)
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "<LastAttackedDir>k__BackingField",
+        read: |w, e| {
+            w.get::<crate::entity::Networkable>(e)?;
+            let d = w.get::<CombatState>(e).and_then(|s| s.last_attacked_dir).unwrap_or(rsf_physics::Vec3::ZERO);
+            Some(crate::vector::Leaf::to_v(&d, w))
+        },
+        set: Some(|w, e, v| {
+            w.get::<crate::entity::Networkable>(e).ok_or("no Networkable")?;
+            let d: rsf_physics::Vec3 = crate::vector::Leaf::from_json(v, w)?;
+            state(w, e).last_attacked_dir = attacked_dir(d);
+            Ok(())
+        }),
+    }
 }
 
 /// The state of `e`, created on first use.
