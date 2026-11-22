@@ -20,6 +20,7 @@ pub mod shots;
 pub mod spawn;
 pub mod talking;
 pub mod throws;
+pub mod wake_aiz_port;
 pub mod weapon;
 
 use bevy_ecs::prelude::*;
