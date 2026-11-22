@@ -25,16 +25,25 @@ fn in_state(h: &Ch47, s: State) -> bool {
     h.brain.current == Some(s)
 }
 
-/// port: CH47AIBrain.DropCrate.ActiveAirfieldCall
-/// port: CH47AIBrain.PatrolState.ActiveAirfieldCall
-#[crate::probe::hit]
-pub fn active_airfield_call(world: &World) -> bool {
+fn airfield_call_open(world: &World) -> bool {
     let a = airfield(world);
     a.active && a.selected.is_none() && a.drop_zone.is_some()
 }
 
+/// port: CH47AIBrain.DropCrate.ActiveAirfieldCall
+#[crate::probe::hit(host = true)]
+pub fn active_airfield_call(world: &World) -> bool {
+    airfield_call_open(world)
+}
+
+/// port: CH47AIBrain.PatrolState.ActiveAirfieldCall
+#[crate::probe::hit(host = true)]
+fn patrol_active_airfield_call(world: &World) -> bool {
+    airfield_call_open(world)
+}
+
 /// port: CH47AIBrain.DropCrate.IsRespondingToAirfieldCall
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 pub fn is_responding_to_airfield_call(world: &World, heli: Entity) -> bool {
     let a = airfield(world);
     a.active && a.selected == Some(heli) && a.drop_zone.is_some()
@@ -70,7 +79,7 @@ pub fn drop_crate_can_interrupt(world: &World, e: Entity, h: &Ch47) -> bool {
 }
 
 /// port: CH47AIBrain.EgressState.CanInterrupt
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 pub fn egress_can_interrupt() -> bool {
     false
 }
@@ -79,13 +88,13 @@ pub fn egress_can_interrupt() -> bool {
 #[crate::probe::hit]
 pub fn patrol_can_interrupt(world: &World, h: &Ch47) -> bool {
     if !at_patrol_destination(h) {
-        return active_airfield_call(world);
+        return patrol_active_airfield_call(world);
     }
     true
 }
 
 /// port: CH47AIBrain.LandState.CanInterrupt
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 pub fn land_can_interrupt() -> bool {
     true
 }
@@ -103,7 +112,7 @@ pub(super) fn weight(world: &World, e: Entity, h: &Ch47, s: State) -> f32 {
 }
 
 /// port: CH47AIBrain.IdleState.GetWeight
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 pub fn idle_weight() -> f32 {
     0.1
 }

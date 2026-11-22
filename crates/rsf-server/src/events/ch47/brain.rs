@@ -105,6 +105,7 @@ pub(super) fn time_in(h: &Ch47, s: State) -> f32 {
 /// port: BaseAIBrain.Think (CH47AIBrain.FixedUpdate's, `delta` = fixedDeltaTime).
 #[crate::probe::hit]
 pub fn think(world: &mut World, e: Entity, h: &mut Ch47, delta: f32) {
+    let _host = crate::probe::host_scope(crate::probe::ent(world, e));
     h.brain.age += delta;
     if let Some(s) = h.brain.current {
         states::think(world, e, h, s, delta);

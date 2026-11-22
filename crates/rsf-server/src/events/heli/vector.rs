@@ -8,6 +8,7 @@ use bevy_ecs::prelude::World;
 use serde_json::Value;
 
 use super::guns::Gun;
+use super::targets::TargetInfo;
 use super::{PatrolHeli, State, data::HeliData, flight};
 use crate::probe::V;
 use crate::vector::{Cx, FromProbe, Json, Leaf, ToWorld, Vector};
@@ -156,18 +157,68 @@ crate::probe::inventory::submit! {
     crate::watch::Field { path: "myAI.helicopterBase", read: |w, e| w.get::<PatrolHeli>(e).map(|_| V::ent(w, e)), set: None }
 }
 
-/// `_targetSet` (the players `_targetList` holds): a player new to it gets a zeroed `TargetInfo`,
-/// so only a fn reading the set alone (IsAlreadyInTargets) builds exactly.
+/// `_targetSet` (the players `_targetList` holds): targets `_targetList`'s leaves built keep their
+/// list order; a player new to it gets a zeroed `TargetInfo`, so a vector recording the set alone
+/// builds exactly only for a fn reading the set alone (IsAlreadyInTargets).
 fn set_target_set(world: &mut World, e: bevy_ecs::entity::Entity, v: &Value) -> Result<(), String> {
     let ids = v.as_array().ok_or_else(|| format!("_targetSet: not a list: {v}"))?;
     let plys = ids.iter().map(|id| crate::vector::net_entity(world, id)?.ok_or_else(|| "_targetSet: null".to_owned())).collect::<Result<Vec<_>, _>>()?;
     let h = world.get_mut::<PatrolHeli>(e).ok_or("this: no PatrolHeli")?.into_inner();
-    let kept = std::mem::take(&mut h.targets);
-    h.targets = plys
-        .into_iter()
-        .map(|ply| kept.iter().find(|t| t.ply == ply).copied().unwrap_or(super::targets::TargetInfo { ply, last_seen: 0.0, visible_for: 0.0, next_los: 0.0 }))
-        .collect();
+    let mut targets: Vec<TargetInfo> = std::mem::take(&mut h.targets).into_iter().filter(|t| plys.contains(&t.ply)).collect();
+    for ply in plys {
+        if !targets.iter().any(|t| t.ply == ply) {
+            targets.push(TargetInfo { ply, last_seen: 0.0, visible_for: 0.0, next_los: 0.0 });
+        }
+    }
+    h.targets = targets;
     Ok(())
+}
+
+/// One `_targetList.*.<leaf>` key: that member of each target, in list order. A shorter list
+/// drops targets, a longer one adds blanks whose `ply` key fills them in (it sorts after
+/// `lastSeenTime`/`nextLOSCheck`, before `visibleFor` and `_targetSet`: every order works).
+fn set_target_leaf<T: Leaf>(world: &mut World, e: bevy_ecs::entity::Entity, v: &Value, put: fn(&mut TargetInfo, T) -> Result<(), String>) -> Result<(), String> {
+    let items = v.as_array().ok_or_else(|| format!("_targetList: not a list: {v}"))?;
+    let xs = items.iter().map(|x| T::from_json(x, world)).collect::<Result<Vec<_>, _>>()?;
+    let h = world.get_mut::<PatrolHeli>(e).ok_or("this: no PatrolHeli")?.into_inner();
+    let blank = TargetInfo { ply: bevy_ecs::entity::Entity::PLACEHOLDER, last_seen: f32::INFINITY, visible_for: 0.0, next_los: 0.0 };
+    h.targets.resize(xs.len(), blank);
+    h.targets.iter_mut().zip(xs).try_for_each(|(t, x)| put(t, x))
+}
+
+fn read_target_leaf(w: &World, e: bevy_ecs::entity::Entity, get: fn(&TargetInfo, &World) -> V) -> Option<V> {
+    w.get::<PatrolHeli>(e).map(|h| V::Json(Value::Array(h.targets.iter().map(|t| get(t, w).json()).collect())))
+}
+
+macro_rules! target_leaves {
+    ($($path:literal: $t:ty => |$ti:ident, $x:ident| $put:expr, |$ri:ident, $w:ident| $get:expr;)*) => {$(
+        crate::probe::inventory::submit! {
+            crate::watch::Field {
+                path: $path,
+                read: |w, e| read_target_leaf(w, e, |$ri, $w| $get),
+                set: Some(|w, e, v| set_target_leaf::<$t>(w, e, v, |$ti, $x| $put)),
+            }
+        }
+    )*};
+}
+
+target_leaves! {
+    "myAI._targetList.*.ply": Option<bevy_ecs::entity::Entity> => |t, x| {
+        t.ply = x.ok_or("_targetList: null ply")?;
+        Ok(())
+    }, |t, w| V::ent(w, t.ply);
+    "myAI._targetList.*.lastSeenTime": f32 => |t, x| {
+        t.last_seen = x;
+        Ok(())
+    }, |t, _w| V::F32(t.last_seen);
+    "myAI._targetList.*.visibleFor": f32 => |t, x| {
+        t.visible_for = x;
+        Ok(())
+    }, |t, _w| V::F32(t.visible_for);
+    "myAI._targetList.*.nextLOSCheck": f32 => |t, x| {
+        t.next_los = x;
+        Ok(())
+    }, |t, _w| V::F32(t.next_los);
 }
 
 crate::probe::inventory::submit! {
@@ -198,6 +249,7 @@ crate::part_consts!(PatrolHeli {
     "myAI.terrainPushForce" => |w| w.resource::<HeliData>().params.terrain_push_force;
     "myAI.obstaclePushForce" => |w| w.resource::<HeliData>().params.obstacle_push_force;
     "myAI.windVec" => |w| w.resource::<HeliData>().params.wind_vec;
+    "myAI.oceanDepthTargetCutoff" => |w| w.resource::<HeliData>().params.ocean_depth_target_cutoff;
     "~AIHelicopterAnimation.degreeMax" => |w| w.resource::<HeliData>().params.anim.degree_max;
     "~AIHelicopterAnimation.impactSwayAmount" => |w| w.resource::<HeliData>().params.anim.impact_sway_amount;
     "~AIHelicopterAnimation.swayAmount" => |w| w.resource::<HeliData>().params.anim.sway_amount;

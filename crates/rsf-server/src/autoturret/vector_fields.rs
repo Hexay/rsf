@@ -90,6 +90,45 @@ inventory::submit! {
     }
 }
 
+/// The `TargetTrigger`'s contents (`inside`), as net ids in vanilla's set order.
+fn set_inside(w: &mut World, e: Entity, v: &Json) -> Result<(), String> {
+    let ids = v.as_array().ok_or_else(|| format!("entityContents: not a list: {v}"))?;
+    let inside = ids.iter().map(|id| crate::vector::net_entity(w, id)?.ok_or_else(|| "entityContents: null".to_owned())).collect::<Result<Vec<_>, _>>()?;
+    w.get_mut::<Brain>(e).ok_or("no Brain")?.inside = inside;
+    Ok(())
+}
+
+inventory::submit! {
+    crate::watch::Field {
+        path: "targetTrigger.entityContents",
+        // TriggerBase.OnEmpty nulls the set: an empty trigger reads null, as vanilla's
+        read: |w, e| brain(w, e).map(|b| if b.inside.is_empty() { V::Null } else { V::Json(Json::Array(b.inside.iter().map(|&t| V::ent(w, t).json()).collect())) }),
+        set: Some(set_inside),
+    }
+}
+
+/// `totalAmmo` lives on the rsf-io node; set without `UpdateTotalAmmo`'s output refresh. A turret
+/// without one (a map sentry) models no ammo: it must hold vanilla's value already.
+fn set_total_ammo(w: &mut World, e: Entity, v: &Json) -> Result<(), String> {
+    let total = i32::from_value(v).ok_or_else(|| format!("totalAmmo: can't decode {v}"))?;
+    let node = crate::io::node_id(w, e);
+    let mut io = w.get_resource_mut::<crate::io::IoState>();
+    match node.zip(io.as_mut()).and_then(|(id, io)| io.io.nodes.get_mut(&id)).map(|n| &mut n.kind) {
+        Some(rsf_io::kind::Kind::AutoTurret(t)) => t.total_ammo = total,
+        _ if total == 0 => {}
+        _ => return Err(format!("totalAmmo: not settable (no turret node, vanilla {total})")),
+    }
+    Ok(())
+}
+
+inventory::submit! {
+    crate::watch::Field {
+        path: "totalAmmo",
+        read: |w, e| brain(w, e).map(|_| V::Int(i64::from(super::weapon::total_ammo(w, e)))),
+        set: Some(set_total_ammo),
+    }
+}
+
 // ours' `NPCAutoTurret.IsEntityHostile` always counts sleepers (`clocks::sentry::scan`)
 inventory::submit! {
     crate::watch::Field { path: "useSleeperHostile", read: |w, e| brain(w, e).filter(|b| !b.player).map(|_| V::Bool(true)), set: None }
