@@ -131,6 +131,8 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   above conditionFullContentment 0.5 and its fall rate (max/3600 s) is too slow for the window; it is
   still unwired on the pinned path (clocks/queues.rs `tick_needs`).
 - TODO: wire TickCondition on the pinned needs path (later item; rsf-ai `tick_condition` is ported).
+- Slice 3 (FSM drives the -r3 animals) should walk the herd: the herd_state pins step livestock between
+  marks, so a predator's DoDamage range check misses them (fix-npc-spawn's live trial).
 - Open: herd2-savepose-r3 12681's first entry (RaiseHead) is at 20.381, off the 0.5 s phase all 12
   restore with (next refresh 17.559). Not a queue skip (none before 20.565), not ShouldRefreshFast (no
   player in range), no draw of its before 22.08; the rest of herd2 on the frame grid traces to the
