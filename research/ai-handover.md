@@ -185,6 +185,18 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   herd2/livestock-herd differ in pins, det-spawns, end save (the health above), randlog stamps (draws
   identical) and one scarecrow `EntityPosition` 0.6 ms earlier (pin deadlines re-split a frame);
   misc15 only pins/det-spawns. Runs: out/npcspawn/runs/{master1,master2,new1}; live trial logs out/npcspawn/live-{new,master}.log.
+- Re-capture push: livestock-herd-r4 (r6) and herd2-savepose-r4 (r7) beside the -r3s, from
+  out/botfarm/npcspawn (clone 26139947-npcspawn, k=22, removed), each the first run after its own `up`
+  (scratchpad npcspawn/{fresh-run,hunt}.sh), `--rally -258,440`, probes `data/probes-bites.toml`
+  (HitInfo.Init only). Fresh boots are random: 4 of 13 windows had a predator Attack on the herd; kept
+  the herd.txt ones with landed bites (r6: wolf2 26295 → 12710/12711, 26298 → 12668, 8 hits; r7: 26310 →
+  cow 12640 ×3 + its kick back). In both, every HitInfo.Init had its SenseComponent.Hurt draw.
+  probe_bites pins them: no health diff left, on master's binary too (an unspawned biter still bites).
+  The branch adds the biters (pins, det-spawns; herd2-r4 coverage + `BaseCombatEntity.MarkHostileFor`:
+  the cow's kick now hits a spawned wolf). 57 / 24 state≠ (r6's extra are a murderer corpse's loot),
+  det-twice identical. misc15 not re-captured: its -r3 bites never landed in vanilla (no health diff);
+  the familiarity.txt window with attacks (r13) had 166 state≠ (bot inventory), unpinned.
+- Retire the -r3s only with main/fix-livestock (their shadow traces use them).
 
 ### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 
