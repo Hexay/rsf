@@ -256,16 +256,14 @@ site, `reach0.tsv` = name-graph wiring guess; scripts in the session scratchpad:
     VehicleModuleEngine.OnHealthChanged and VehicleModuleStorage.DoServerDestroy's drop are ported.
     Open: OnDied's DismountAllPlayers / CarLock.RemoveLock; the tap writes id-less duplicates of
     nodes a call kills (server-hurt#51/#52 skip).
-  - NEXT (before turrets): engine-part wear on a just-spawned car. The botfarm windows that
-    `entity.spawn car_*` and `entid kill` it about 0.5 s later (itemact-throw-s31 #110, items-woundsave-s32,
-    tapclock-loottags-s22, combat4-hurtparent-s16, itemphys-poses-s40, deaths2-carrepel-s31) now pair
-    the engine storage's item_drop. Its differing fields:
-    - `storageBox.contents.contents[].conditionData.condition`: vanilla 136.1–139.2 per part (Σ loss ≈ 18.8 in
-      itemact-throw, i.e. one OnModuleDamaged of ≈ 37.7), ours 140 (max).
-    - `…amount`, `…UID`, `…itemid`, `…slot`: these follow from the conditions. Ours' parts at max condition
-      stack in pairs, and Item.CanStack only stacks max-condition items (Item.cs:1472-1476).
-    Suspect: the spawned car's landing hit (DoCollisionDamage → module Hurt), which ours doesn't apply. Confirm
-    with a repro and a watch on the engine module's health.
+  - Engine-part wear on a just-spawned car (2026-11-22): vanilla's is the landing hit,
+    GroundVehicle.ProcessCollision → ModularCar.DoCollisionDamage (ModularCar.cs:832) → module Hurt →
+    EngineStorage.OnModuleDamaged. Ours replays it from ClockTap's `car_damage` pin, bit-exact
+    (data/regress/car-spawn-wear: the car lands on a hackable crate). Windows captured before that pin
+    (cc62dad9a, 2026-11-11) carry no `car_damage`: itemact-throw-s31, items-woundsave-s32,
+    tapclock-loottags-s22, combat4-hurtparent-s16, itemphys-poses-s40, deaths2-carrepel-s31 keep their
+    wrecks' drop `condition` (and the max-condition stacking's `amount`/`UID`/`itemid`/`slot`, Item.cs:1472-1476)
+    diffs; not fixable in ours.
   - Not pure refactors (2026-11-22): modular_preset.rs (SocketsAreFree reads the module
     container, which the preset spawn doesn't fill), conditionals (per-ConditionalObject SetActive vs ours'
     whole-module compare; skipped).
