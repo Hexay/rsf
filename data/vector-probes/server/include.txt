@@ -1,0 +1,29 @@
+# Keys `replay probes-gen --vectors` adds to every probe whose fn matches the glob, for state the
+# fn's packet can't show. `<fn glob> state|graph|statics <path> # why`; tools/replay/src/probes_vectors_include.rs.
+
+# CH47 brain states: `this` is a plain BasicAIState; `brain` (a base-class field the part rule skips)
+# reaches the brain component and its CH47 host. Brain fields go by value on the state node.
+CH47AIBrain.* graph brain # the CH47 host joins the walk with its save
+CH47AIBrain.* state <TimeInState>k__BackingField # IsInState's TimeInState (an auto property)
+CH47AIBrain.* state _lastStateExitTime # TimeSinceLastStateExit
+CH47AIBrain.* state brain.mainInterestPoint # GetDestination
+CH47AIBrain.* state brain.<Age>k__BackingField # Egress/DropCrate weights
+CH47AIBrain.* state brain.<CurrentState>k__BackingField.<StateType>k__BackingField # IsInState, another state's weight
+CH47AIBrain.* state brain.<CurrentState>k__BackingField.<TimeInState>k__BackingField # DropCrate weight's Orbit time
+CH47AIBrain.* state numCrates # CanDropCrate, on the host
+CH47AIBrain.* state shouldLand # ShouldLand, on the host
+
+# Heli targets: `_targetList` holds plain targetinfo objects, which no graph edge makes nodes.
+PatrolHelicopterAI.* state _targetList.*.ply
+PatrolHelicopterAI.* graph _targetList.*.ply # the targeted players are built
+PatrolHelicopterAI.* state _targetList.*.lastSeenTime
+PatrolHelicopterAI.* state _targetList.*.visibleFor
+PatrolHelicopterAI.* state _targetList.*.nextLOSCheck
+
+# Turrets. Save_Interference writes the interferers that are still valid, so they must be built.
+AutoTurret.* graph interferringTurrets
+# TargetScan walks the trigger's contents (TriggerBase.entityContents, reached through the TargetTrigger
+# subclass field the holder rule misses); its set order is the scan order.
+AutoTurret.* graph targetTrigger.entityContents
+AutoTurret.* state targetTrigger.entityContents
+AutoTurret.* state totalAmmo # Reload's HasReserveAmmo, read past the closure's frontier

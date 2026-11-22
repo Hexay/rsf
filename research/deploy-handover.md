@@ -48,16 +48,14 @@ fix-exact-small (2026-11-21; playbook docs/server/EXACT-PASS.md). Lists: out/exa
     MeshCollider; flame eye (0,0.971,0), trigger sphere r 2.5 at local (0,0.971,3); both layer 18, interest
     131072. get_action* record no vanilla calls (no vectors possible).
   - turrets push 2 (GunTrap server wiring): drafted on local fix-wire-turret (deployable/turrets/, truth/turret.rs;
-    queue after autoturret::update), compiles + clippy clean, NOT pushed. Blocked on proof: no world check
-    dumps gun-trap state (tools/tap ScenarioEvents types + a `*_world` test over deploy-turrets.txt), and
-    `rsf-physics list` doesn't show the `.trig` sidecar, so whether guntrap.deployed's convex trigger mesh is
-    baked is unverified (if it isn't, contents stay empty and the trap never fires). FlameTurret (push 3) needs
-    the same, plus its trigger sphere (r 2.5, local (0,0.971,3)).
-  - turrets bench gap: server-turrets IdleTick #127/#128/#137/#138 sit in data/vectors/server/turrets/known.txt.
-    The vector bench spawns only the probed turret, so Save_Interference's `IsValid()` drops the
-    `interferenceList` neighbours vanilla had live. Fix: the probe records the interferers as graph nodes
-    (graph over `nearbyTurrets` / interference list) and the bench spawns them, then drop the 4 lines. `BaseEntity.IsOnFire`,
-    `HeldEntity.ServerUse`, `AutoTurret.Reload` (server weapon.rs) stay unreached.
+    queue after autoturret::update), compiles + clippy clean, NOT pushed. Both triggers are baked
+    (`rsf-physics list --triggers --detail`, colliders5.trig): guntrap.deployed layer 18 convex Mesh 55,
+    flameturret.deployed layer 18 Sphere r 2.5. World check (tap ScenarioTurrets + ours events/turret_dump.rs,
+    `deploy_turrets_matches_vanilla`, branch fix-bench-gt c75b70acb) is held until the wiring makes it pass;
+    vanilla capture out/bench-gt/deploy-turrets.
+  - turrets bench: IdleTick interferers fixed (fix-bench: include.txt graphs `interferringTurrets`, recaptured);
+    #1 (2 ulps targetAimDir) stays known. `BaseEntity.IsOnFire`, `HeldEntity.ServerUse`, `AutoTurret.Reload`
+    (server weapon.rs) stay unreached.
   - doors (~21): fix-wire-doors (7d680841d, cfe9918ae) wired PutAnimatorToSleep (door_model::tick, AnimatorEnv
     on door_env::WorldEnv; hit by clocks2-warp-s13), gates.rs' BoundsEx.Transform onto doors::bounds
     (Matrix4x4 sums now double, as rsf_nav tile.rs), cover hits on RefreshNavAperture/Unregister. DoorLifeEnv is

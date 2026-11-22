@@ -49,3 +49,4 @@ RespawnableLootFridge::HasBeenLooted # NonSerialized, written by PopulateLoot/On
 state: BaseEntity::<IsForceUpdatingTriggers>k__BackingField # true only inside ForceUpdateTriggers' own body
 Parachute::AnimatorInput*Parameter # Animator.StringToHash constants for ColliderAnimator (not modelled)
 GestureCollection::HeavyLandingId # gesture id constant; the landing gesture waits on Parachute.LandingAnimations
+state: BaseVehicleModule::<Vehicle>k__BackingField # the parent car: rebuilt from the save's parent link (ModuleAdded)
