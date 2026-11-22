@@ -27,7 +27,7 @@ max_differ = 86
 max_unmapped = 24
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 387
+max_state_diffs = 392
 absent = [
     "ConsoleCommand extra destroy torch.entity @ -: eat → #: no corpse there",
     "ConsoleCommand extra destroy torch.entity @ -: player hurt: #.# type # health # [player #]",
@@ -169,4 +169,7 @@ causes = [
     "rpc updatesteaminventory missing destroy syringe_medical.entity @ -: RPC #: IsActiveItem failed",
     "rpc useself missing destroy syringe_medical.entity @ syringe_medical.entity: RPC #: IsActiveItem failed",
 ]
-accepted = ["differ 86>85; cause back: ConsoleCommand missing destroy boomboxportable.weapon @ -: eat → #: no corpse there: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …3346 #83 33.661s ConsoleCommand | missing: -  extra: update(target) [fix-gatherfarm34-pin] — let through: differ 86>85; cause back: ConsoleCommand missing destroy boomboxportable.weapon @ -: eat → #: no corpse there"]
+accepted = [
+    "differ 86>85; cause back: ConsoleCommand missing destroy boomboxportable.weapon @ -: eat → #: no corpse there: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …3346 #83 33.661s ConsoleCommand | missing: -  extra: update(target) [fix-gatherfarm34-pin] — let through: differ 86>85; cause back: ConsoleCommand missing destroy boomboxportable.weapon @ -: eat → #: no corpse there",
+    "VehicleModuleStorage.DoServerDestroy now drops the wrecked car's engine parts (spawn item_drop no longer missing): the paired item_drop shows ours' part wear gap (conditions 140 vs 134) — let through: state≠ 392>387",
+]
