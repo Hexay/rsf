@@ -3,7 +3,7 @@ use rsf_unity::unity as u;
 use super::animator::LegsAnimator;
 use super::config::{Calibrate, Config, GlueMode, RaycastStyle};
 use super::muscle::Motor;
-use super::{Hit, LegsEnv, Quat, TriggerInteraction, Vec3};
+use super::{Hit, LegsEnv, TriggerInteraction, Vec3};
 
 /// Flat ground at `y = floor`; Unity built-ins as plain f32 math (tests check structure, not bits).
 struct Flat {
@@ -35,35 +35,11 @@ impl LegsEnv for Flat {
     fn body_velocity(&mut self) -> Option<Vec3> {
         Some(Vec3::ZERO)
     }
-    fn u_lerp_unclamped(&self, a: f32, b: f32, t: f32) -> f32 {
-        a + (b - a) * t
-    }
-    fn u_smooth_damp(&self, _c: f32, target: f32, _v: &mut f32, _s: f32, _m: f32, _dt: f32) -> f32 {
-        target
-    }
-    fn u_smooth_damp_v(&self, _c: Vec3, target: Vec3, _v: &mut Vec3, _s: f32, _m: f32, _dt: f32) -> Vec3 {
-        target
-    }
-    fn u_lerp_v(&self, a: Vec3, b: Vec3, t: f32) -> Vec3 {
-        a + (b - a) * t.clamp(0.0, 1.0)
-    }
-    fn u_lerp_unclamped_v(&self, a: Vec3, b: Vec3, t: f32) -> Vec3 {
-        a + (b - a) * t
-    }
     fn u_slerp_v(&self, a: Vec3, b: Vec3, t: f32) -> Vec3 {
-        self.u_lerp_v(a, b, t)
+        u::lerp_v(a, b, t)
     }
     fn u_slerp_unclamped_v(&self, a: Vec3, b: Vec3, t: f32) -> Vec3 {
-        self.u_lerp_unclamped_v(a, b, t)
-    }
-    fn u_project_on_plane(&self, v: Vec3, n: Vec3) -> Vec3 {
-        v - n * u::dot_v(v, n)
-    }
-    fn u_lerp_unclamped_q(&self, _a: Quat, b: Quat, _t: f32) -> Quat {
-        b
-    }
-    fn u_slerp_unclamped_q(&self, _a: Quat, b: Quat, _t: f32) -> Quat {
-        b
+        u::lerp_unclamped_v(a, b, t)
     }
 }
 

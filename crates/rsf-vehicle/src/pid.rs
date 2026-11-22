@@ -128,10 +128,7 @@ fn required_matrix(q: Quat) -> [[f32; 4]; 4] {
 
 /// port: VacuumBreather.PidQuaternionController.MultiplyAsVector — `(w, x, y, z)` through the matrix.
 pub fn multiply_as_vector(m: &[[f32; 4]; 4], q: Quat) -> Quat {
-    let v = [q.w, q.x, q.y, q.z].map(f64::from);
-    // TODO(exact): Matrix4x4 * Vector4 is UnityEngine.CoreModule (not in out/decomp); row·v in double assumed
-    let row = |i: usize| (0..4).map(|j| f64::from(m[i][j]) * v[j]).sum::<f64>() as f32;
-    let (x, y, z, w) = (row(0), row(1), row(2), row(3));
+    let [x, y, z, w] = rsf_unity::unity::matrix::mul_v4(m, [q.w, q.x, q.y, q.z]);
     quat(y, z, w, x)
 }
 

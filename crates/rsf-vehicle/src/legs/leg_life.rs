@@ -138,7 +138,7 @@ impl LegsAnimator {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.BeginLateUpdate()
-    pub fn leg_begin_late_update(&mut self, env: &dyn LegsEnv, i: usize) {
+    pub fn leg_begin_late_update(&mut self, i: usize) {
         if self.legs[i].final_bone_blend < 0.0001 {
             return;
         }
@@ -147,7 +147,7 @@ impl LegsAnimator {
         leg.g_custom_force_not_detach = false;
         leg.g_custom_force_detach = false;
         leg.g_custom_force_not_attach = false;
-        self.leg_ik_pre_update(env, i);
+        self.leg_ik_pre_update(i);
         let leg = &mut self.legs[i];
         leg.leg_stretch_limit = (f64::from(self.cfg.f.limit_leg_stretch) * f64::from(leg.cfg.leg_stretch_multiplier)) as f32;
     }
@@ -158,7 +158,7 @@ impl LegsAnimator {
         if !leg.custom_overwriting_ik_pos && (!leg.g_was_disabled || !(leg.final_bone_blend < 0.0001)) {
             self.modules_leg_before_raycasting_update(i);
             self.leg_raycasting_pre_late_update(env, i);
-            self.leg_controll_calibrate(env, i);
+            self.leg_controll_calibrate(i);
         }
     }
 
@@ -168,13 +168,13 @@ impl LegsAnimator {
             return;
         }
         self.modules_leg_late_update(i);
-        self.leg_align_step_check_align_state_pre(env, i);
-        self.leg_align_step_validate_foot_rotation(env, i);
+        self.leg_align_step_check_align_state_pre(i);
+        self.leg_align_step_validate_foot_rotation(i);
         self.leg_gluing_update(env, i);
-        self.leg_gluing_apply_coords(env, i);
+        self.leg_gluing_apply_coords(i);
         self.leg_align_step_on_ground_align(env, i);
-        self.leg_align_step_smooth_sudden_steps(env, i);
-        self.leg_align_step_leg_elevation(env, i);
+        self.leg_align_step_smooth_sudden_steps(i);
+        self.leg_align_step_leg_elevation(i);
         self.leg_align_step_complete(i);
         self.leg_control_step_event_calcs(env, i);
         self.leg_extra_processing_apply(i);
@@ -201,7 +201,7 @@ impl LegsAnimator {
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.Controll_Calibrate()
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.LegHelper.Calibrate(Leg,Vector3)
-    fn leg_controll_calibrate(&mut self, env: &dyn LegsEnv, i: usize) {
+    fn leg_controll_calibrate(&mut self, i: usize) {
         let dys = self.dynamic_y_scale();
         let c = self.legs[i].cfg.clone();
         let src = self.legs[i].source_ik_pos_unchanged_y;
@@ -218,7 +218,7 @@ impl LegsAnimator {
         let rotated = self.to_root_local(self.sk.position(self.base()) + heel_vec);
         let (mid_w, mid_r) = if self.cfg.flags.animate_feet {
             let t = c.foot_middle_position;
-            (env.u_lerp_unclamped_v(foot_end_w, heel_w, t), env.u_lerp_unclamped_v(foot_end_r, heel_r, t))
+            (rsf_unity::unity::lerp_unclamped_v(foot_end_w, heel_w, t), rsf_unity::unity::lerp_unclamped_v(foot_end_r, heel_r, t))
         } else {
             (heel_w, heel_r)
         };

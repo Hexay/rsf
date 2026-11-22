@@ -60,7 +60,7 @@ pub fn horse_should_slide(env: &mut dyn HorseBodyEnv, ent: u64, s: &Slope) -> bo
 
 /// port: RidableHorse.ApplyHandBrake()
 pub fn horse_apply_hand_brake(env: &mut dyn HorseBodyEnv, ent: u64, averaged_up: V3) {
-    let v = env.v_project_on_plane([0.0, -1.0, 0.0], averaged_up);
+    let v = crate::math::project_on_plane([0.0, -1.0, 0.0], averaged_up);
     let mass = env.body_mass(ent);
     env.add_force(ent, scale(scale([-v[0], -v[1], -v[2]], mass), 10.0));
     env.set_wheel_torque(ent, 10000.0, 0.0);
@@ -70,7 +70,7 @@ pub fn horse_apply_hand_brake(env: &mut dyn HorseBodyEnv, ent: u64, averaged_up:
 pub fn horse_align_with_normal(env: &mut dyn HorseBodyEnv, ent: u64, normal: V3, force: bool) {
     let n = crate::math::normalized(normal);
     let fwd = env.forward(ent);
-    let mut v = crate::math::normalized(env.v_project_on_plane(fwd, n));
+    let mut v = crate::math::normalized(crate::math::project_on_plane(fwd, n));
     if crate::math::eq(v, [0.0; 3]) {
         v = fwd;
     }

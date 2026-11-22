@@ -155,7 +155,7 @@ impl LegsAnimator {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.Gluing_ApplyCoords()
-    pub fn leg_gluing_apply_coords(&mut self, env: &dyn LegsEnv, i: usize) {
+    pub fn leg_gluing_apply_coords(&mut self, i: usize) {
         let animate_feet = self.cfg.flags.animate_feet;
         let leg = &mut self.legs[i];
         if leg.glue_target_blend < 0.0001 {
@@ -169,9 +169,9 @@ impl LegsAnimator {
                 leg.final_ik_rot = leg.glue_rotation;
             }
         } else {
-            leg.final_ik_pos = env.u_lerp_unclamped_v(leg.a.pre_ik_pos_for_gluing, target, num);
+            leg.final_ik_pos = rsf_unity::unity::lerp_unclamped_v(leg.a.pre_ik_pos_for_gluing, target, num);
             if animate_feet {
-                leg.final_ik_rot = env.u_lerp_unclamped_q(leg.final_ik_rot, leg.glue_rotation, num);
+                leg.final_ik_rot = rsf_unity::unity::lerp_unclamped(leg.final_ik_rot, leg.glue_rotation, num);
             }
         }
     }

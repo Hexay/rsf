@@ -9,6 +9,9 @@ use rsf_physics::{Quat, Vec3, quat, v3};
 use rsf_unity::mathf;
 use rsf_unity::unity::{self, transform};
 
+#[path = "unity/extra.rs"]
+mod extra;
+
 #[derive(serde::Deserialize)]
 struct Cal {
     ops: BTreeMap<String, Vec<Vec<i32>>>,
@@ -179,7 +182,7 @@ fn eval(op: &str, a: &[f32], clamps: &Clamps) -> Option<Vec<f32>> {
             let (ok, pitch) = applied_aim(gun(), root, v(&a[5..]));
             [qs(root.rotation), b(ok), qs(pitch)].concat()
         }
-        _ => return None,
+        _ => return extra::eval(op, a),
     })
 }
 
@@ -210,7 +213,7 @@ fn inputs(op: &str) -> usize {
         "v2_normalized" => 2,
         "normalize_xz" | "magnitude_xz" => 3,
         "m_mul" => 15,
-        op => panic!("unknown op {op}"),
+        op => extra::inputs(op).unwrap_or_else(|| panic!("unknown op {op}")),
     }
 }
 
@@ -226,6 +229,7 @@ fn ulps(a: f32, b: f32) -> u64 {
 struct Report {
     rows: usize,
     bad: usize,
+    skipped: usize,
     max_ulps: u64,
     first: Option<String>,
 }
@@ -240,13 +244,22 @@ fn report() -> BTreeMap<String, Report> {
     let mut out = BTreeMap::new();
     for (op, rows) in &cal.ops {
         let n = inputs(op);
-        let mut r = Report { rows: rows.len(), bad: 0, max_ulps: 0, first: None };
+        let mut r = Report { rows: rows.len(), bad: 0, skipped: 0, max_ulps: 0, first: None };
         for (i, row) in rows.iter().enumerate() {
             let row = f(row);
             let Some(got) = eval(op, &row[..n], &clamps) else { break };
+            // an empty output: a documented unported branch (extra.rs)
+            if got.is_empty() {
+                r.skipped += 1;
+                continue;
+            }
             let want = &row[n..];
             assert_eq!(got.len(), want.len(), "{op}: output arity");
             let worst = got.iter().zip(want).map(|(g, w)| if g.to_bits() == w.to_bits() || (g.is_nan() && w.is_nan()) { 0 } else { ulps(*g, *w).max(1) }).max().unwrap_or(0);
+            if worst > 0 && std::env::var("CAL_DEBUG").is_ok_and(|d| d == *op) {
+                let lanes: Vec<usize> = got.iter().zip(want).enumerate().filter(|(_, (g, w))| g.to_bits() != w.to_bits()).map(|(k, _)| k).collect();
+                println!("{op} #{i} lanes {lanes:?} in {:?}", &row[..n]);
+            }
             if worst > 0 {
                 r.bad += 1;
                 r.max_ulps = r.max_ulps.max(worst);
@@ -265,6 +278,9 @@ fn every_op_matches_vanilla_bit_for_bit() {
     let report = report();
     let mut failed = vec![];
     for (op, r) in &report {
+        if r.skipped > 0 {
+            println!("{op}: {}/{} rows skipped (unported branch)", r.skipped, r.rows);
+        }
         if r.bad > 0 {
             println!("{op}: {}/{} rows differ, max {} ulp; {}", r.bad, r.rows, r.max_ulps, r.first.as_deref().unwrap_or(""));
             failed.push(op.as_str());

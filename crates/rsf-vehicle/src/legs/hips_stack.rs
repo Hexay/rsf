@@ -9,11 +9,11 @@ use super::{LegsEnv, Quat, Vec3};
 
 impl LegsAnimator {
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Hips_Calc_BodyAdjust()
-    pub fn hips_calc_body_adjust(&mut self, env: &dyn LegsEnv) {
+    pub fn hips_calc_body_adjust(&mut self) {
         if self.cfg.f.hips_height_step_blend <= 0.0 {
             return;
         }
-        let num = self.hips_body_adjust(env, HipsId::Setup);
+        let num = self.hips_body_adjust(HipsId::Setup);
         let mut vector = Vec3::ZERO;
         if num != 0.0 && !num.is_nan() {
             vector = self.up * num;
@@ -26,7 +26,7 @@ impl LegsAnimator {
         for i in 0..self.hips_hubs.len() {
             let bone = self.hips_hubs[i].bone;
             self.hips_hubs[i].pre_hips_adjust_position = self.sk.position(bone);
-            let num2 = self.hips_body_adjust(env, HipsId::Hub(i));
+            let num2 = self.hips_body_adjust(HipsId::Hub(i));
             if num2 != 0.0 && !num2.is_nan() {
                 let v2 = self.up * num2 - vector;
                 let p = self.sk.position(bone) + v2;
@@ -60,14 +60,14 @@ impl LegsAnimator {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Hips_Calc_Elasticity()
-    pub fn hips_calc_elasticity(&mut self, env: &dyn LegsEnv) {
+    pub fn hips_calc_elasticity(&mut self) {
         let blend = self.hips_setup.elasticity_blend;
         if blend > 0.0 {
             let mut v = self.hips_setup.muscle.update(self.delta_time, self.hips_stability_local_offset);
             if v.y > 0.0 {
                 v.y *= 1.0 - self.cfg.f.impulses_damp_up_pushes;
             }
-            self.hips_final_stability_offset = if blend < 1.0 { env.u_lerp_unclamped_v(self.hips_stability_local_offset, v, blend) } else { v };
+            self.hips_final_stability_offset = if blend < 1.0 { rsf_unity::unity::lerp_unclamped_v(self.hips_stability_local_offset, v, blend) } else { v };
         } else {
             self.hips_final_stability_offset = self.hips_stability_local_offset;
         }
@@ -84,16 +84,16 @@ impl LegsAnimator {
     pub fn hips_calc_stabilize(&mut self, env: &dyn LegsEnv) {
         let f = self.cfg.f;
         let mbpg = self.main_blend_plus_grounded;
-        let num = env.u_lerp_unclamped(1.0, f.stabilize_on_is_moving, self.is_moving_blend);
-        self.hips_center_of_mass_stability(env, HipsId::Setup, num);
+        let num = rsf_unity::mathf::lerp_unclamped(1.0, f.stabilize_on_is_moving, self.is_moving_blend);
+        self.hips_center_of_mass_stability(HipsId::Setup, num);
         let mut push_duration = 0.0;
         if f.push_reaction_speed < 1.0 {
-            push_duration = env.u_lerp_unclamped(0.125, 0.025, f.push_reaction_speed);
+            push_duration = rsf_unity::mathf::lerp_unclamped(0.125, 0.025, f.push_reaction_speed);
         }
         let push = self.hips_glue_move_push(env, HipsId::Setup);
-        let vector = self.hips_smooth_push_offset(env, HipsId::Setup, push, push_duration);
+        let vector = self.hips_smooth_push_offset(HipsId::Setup, push, push_duration);
         if f.hips_stretch_preventer > 0.0 {
-            let v2 = self.hips_stretch_preventer_offset(env, HipsId::Setup);
+            let v2 = self.hips_stretch_preventer_offset(HipsId::Setup);
             self.hips_stability_local_offset = self.hips_stability_local_offset + v2 * mbpg * f.hips_stretch_preventer * num;
         }
         if self.motion.advanced || self.motion.axis.x > 0.0 {
@@ -116,9 +116,9 @@ impl LegsAnimator {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Hips_LateUpdate()
-    pub fn hips_late_update(&mut self, env: &dyn LegsEnv) {
+    pub fn hips_late_update(&mut self) {
         if self.update_hips_adjustements {
-            self.hips_calc_body_adjust(env);
+            self.hips_calc_body_adjust();
         }
     }
 
@@ -128,7 +128,7 @@ impl LegsAnimator {
             self.hips_calc_stabilize(env);
             self.hips_calc_update_impulses(env);
             self.hips_calc_apply_impulses_inherit();
-            self.hips_calc_elasticity(env);
+            self.hips_calc_elasticity();
             self.hips_calc_apply();
             self.hips_calc_apply_impulses();
             self.hips_apply_transformations(env);

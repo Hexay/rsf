@@ -87,18 +87,18 @@ impl LegsAnimator {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.UpdateGroundedBlend()
-    pub fn update_grounded_blend(&mut self, env: &dyn LegsEnv) {
+    pub fn update_grounded_blend(&mut self) {
         let w = f64::from;
         let (speed, dt) = (self.cfg.f.unground_fade_speed, self.delta_time);
         if self.grounded {
-            self.is_grounded_blend = if speed >= 1.0 { 1.0 } else { mathf::move_towards(self.is_grounded_blend, 1.0, (w(dt) * w(env.u_lerp_unclamped(20.0, 60.0, speed))) as f32) };
+            self.is_grounded_blend = if speed >= 1.0 { 1.0 } else { mathf::move_towards(self.is_grounded_blend, 1.0, (w(dt) * w(rsf_unity::mathf::lerp_unclamped(20.0, 60.0, speed))) as f32) };
             return;
         }
         if speed >= 1.0 {
             self.is_grounded_blend = 0.0;
             return;
         }
-        let t = (w(dt) * w(env.u_lerp_unclamped(6.0, 20.0, speed))) as f32;
+        let t = (w(dt) * w(rsf_unity::mathf::lerp_unclamped(6.0, 20.0, speed))) as f32;
         self.is_grounded_blend = mathf::lerp_exact(self.is_grounded_blend, -0.01, t);
         if self.is_grounded_blend < 0.0 {
             self.is_grounded_blend = 0.0;
@@ -106,13 +106,13 @@ impl LegsAnimator {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.UpdateMovingBlend()
-    pub fn update_moving_blend(&mut self, env: &dyn LegsEnv) {
+    pub fn update_moving_blend(&mut self) {
         let (speed, dt) = (self.cfg.f.is_moving_fade_speed, self.delta_time);
         let target = if self.moving { 1.0 } else { 0.0 };
         self.is_moving_blend = if speed >= 1.0 {
             target
         } else {
-            let step = (f64::from(dt) * f64::from(env.u_lerp_unclamped(5.0, 60.0, speed))) as f32;
+            let step = (f64::from(dt) * f64::from(rsf_unity::mathf::lerp_unclamped(5.0, 60.0, speed))) as f32;
             mathf::move_towards(self.is_moving_blend, target, step)
         };
     }

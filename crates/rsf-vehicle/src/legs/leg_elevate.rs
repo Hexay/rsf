@@ -13,7 +13,7 @@ const ELEVATE_SPEEDUP_MARGIN: f32 = 0.014;
 
 impl LegsAnimator {
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.AlignStep_LegElevation()
-    pub fn leg_align_step_leg_elevation(&mut self, env: &dyn LegsEnv, i: usize) {
+    pub fn leg_align_step_leg_elevation(&mut self, i: usize) {
         let w = f64::from;
         let f = self.cfg.f;
         if f.leg_elevate_blend < 0.001 {
@@ -55,7 +55,7 @@ impl LegsAnimator {
                 a.aligning_for = 0.0;
             }
             let mut num7 = num3;
-            let num8 = (w(sr) * w(env.u_lerp_unclamped(0.1, 0.9, f.leg_elevate_height_limit))) as f32;
+            let num8 = (w(sr) * w(rsf_unity::mathf::lerp_unclamped(0.1, 0.9, f.leg_elevate_height_limit))) as f32;
             if num7 > num8 {
                 num7 = num8;
             }
@@ -64,7 +64,7 @@ impl LegsAnimator {
                 if num9 > 0.0 {
                     let num10 = gy / num9;
                     if num10 > 0.8 {
-                        num7 = env.u_lerp_unclamped(num7, 0.0, mathf::inverse_lerp_exact(0.8, 1.1, num10));
+                        num7 = rsf_unity::mathf::lerp_unclamped(num7, 0.0, mathf::inverse_lerp_exact(0.8, 1.1, num10));
                     }
                 }
             }
@@ -74,7 +74,7 @@ impl LegsAnimator {
                 a.last_elevate_h = 0.0;
             }
         } else {
-            a.last_elevate_h = env.u_smooth_damp(a.last_elevate_h, 0.0, &mut a.sd_elev, 0.02, 100_000.0, dt);
+            a.last_elevate_h = rsf_unity::mathf::smooth_damp(a.last_elevate_h, 0.0, &mut a.sd_elev, 0.02, 100_000.0, dt);
         }
         let y = (w(a.last_elevate_h) * w(f.leg_elevate_blend) * w(a.aligning_blend_by_gluing)) as f32;
         let elevation = self.root_to_world_vec(v3(0.0, y, 0.0));
@@ -84,7 +84,7 @@ impl LegsAnimator {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.AlignStep_SmoothSuddenSteps()
-    pub fn leg_align_step_smooth_sudden_steps(&mut self, env: &dyn LegsEnv, i: usize) {
+    pub fn leg_align_step_smooth_sudden_steps(&mut self, i: usize) {
         let w = f64::from;
         let f = self.cfg.f;
         let sss = f.smooth_sudden_steps;
@@ -114,15 +114,15 @@ impl LegsAnimator {
                 if num2 > 1.0 {
                     num2 = 1.0;
                 }
-                if num2 > env.u_lerp_unclamped(0.25, 0.1, sss) {
-                    let mut num3 = env.u_lerp_unclamped(0.3, 0.1, sss);
+                if num2 > rsf_unity::mathf::lerp_unclamped(0.25, 0.1, sss) {
+                    let mut num3 = rsf_unity::mathf::lerp_unclamped(0.3, 0.1, sss);
                     if a.last_sudden_smoothing_diff == 0.0 || a.sudden_smoothing < num2 {
                         a.last_sudden_smoothing_diff = fd;
                         a.last_align_root_space_pos = self.to_root_local(leg.previous_ankle_aligned_on_ground_hit_world_pos);
                         num3 *= 0.7;
                     } else if sss < 0.5 {
-                        let t = env.u_lerp_unclamped(0.5, 0.0, sss);
-                        a.last_sudden_smoothing_diff = env.u_lerp_unclamped(a.last_sudden_smoothing_diff, fd, t);
+                        let t = rsf_unity::mathf::lerp_unclamped(0.5, 0.0, sss);
+                        a.last_sudden_smoothing_diff = rsf_unity::mathf::lerp_unclamped(a.last_sudden_smoothing_diff, fd, t);
                     }
                     a.sudden_smoothing += mathf::clamp01((w(a.last_sudden_smoothing_diff) / (w(sr) * w(num3))) as f32);
                     let num4 = (0.85 + w(sss) * 0.165) as f32;
@@ -136,7 +136,7 @@ impl LegsAnimator {
         if a.sudden_smoothing > 0.0 {
             let mut v2 = self.to_root_local(final_ik_pos);
             a.last_sudden_smooth_y_offset = v2.y;
-            a.sudden_smoothing = (w(a.sudden_smoothing) - w(self.delta_time) * w(env.u_lerp_unclamped(60.0, 7.5, sss))) as f32;
+            a.sudden_smoothing = (w(a.sudden_smoothing) - w(self.delta_time) * w(rsf_unity::mathf::lerp_unclamped(60.0, 7.5, sss))) as f32;
             v2.y = mathf::lerp_exact(v2.y, a.last_align_root_space_pos.y, a.sudden_smoothing);
             a.last_sudden_smooth_y_offset = v2.y - a.last_sudden_smooth_y_offset;
             a.last_smooth_targeted_pos_local = v2;

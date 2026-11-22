@@ -261,19 +261,19 @@ impl LegsAnimator {
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.ValueTowards(Vector3&,Vector3,Vector3&,Single)
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.ValueTowards(Vector3&,Vector3,Vector3&,Single,Single)
-    pub fn value_towards(&self, env: &dyn super::LegsEnv, value: &mut Vec3, target: Vec3, sd: &mut Vec3, duration: f32) {
+    pub fn value_towards(&self, value: &mut Vec3, target: Vec3, sd: &mut Vec3, duration: f32) {
         if duration < 1.0 {
-            *value = env.u_smooth_damp_v(*value, target, sd, duration, 10_000_000.0, self.delta_time);
+            *value = rsf_unity::unity::vec::smooth_damp_v(*value, target, sd, duration, 10_000_000.0, self.delta_time);
         } else {
             *value = target;
         }
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.GetLandingBoost()
-    pub fn landing_boost(&self, env: &dyn super::LegsEnv) -> f32 {
+    pub fn landing_boost(&self) -> f32 {
         let s = self.cfg.f.hips_height_step_speed;
         if self.grounded && self.grounded_time < 0.2 {
-            return mathf::max(s, env.u_lerp_unclamped(s, 0.95, 0.9));
+            return mathf::max(s, rsf_unity::mathf::lerp_unclamped(s, 0.95, 0.9));
         }
         s
     }

@@ -169,11 +169,10 @@ impl VisibilityGrid {
 
     /// port: NetworkVisibilityGrid.AddGroups(Int32,Bounds,ListHashSet,Boolean) — the xz cells whose
     /// corner lies in `[min, max]`, z-major.
-    /// TODO(exact): Mathf.CeilToInt is not in rsf-unity (`ceil() as i32` here).
     #[crate::probe::hit]
     pub fn add_groups_in(&self, groups: &mut GridGroups, layer: usize, min: Vec3, max: Vec3, out: &mut Vec<u32>, create: bool) {
         let Some(l) = self.layer(layer).copied() else { return };
-        let ceil = |v: f32| ((v + l.half_grid) / l.cell_size).ceil() as i32;
+        let ceil = |v: f32| mathf::ceil_to_int((v + l.half_grid) / l.cell_size);
         let floor = |v: f32| mathf::floor_to_int((v + l.half_grid) / l.cell_size);
         let (x0, z0) = (ceil(min.x).max(0), ceil(min.z).max(0));
         let (x1, z1) = (floor(max.x).min(l.cell_count) - 1, floor(max.z).min(l.cell_count) - 1);

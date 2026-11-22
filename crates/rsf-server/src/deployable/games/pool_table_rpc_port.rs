@@ -7,7 +7,8 @@ use rsf_physics::{Vec3, v3};
 use super::pool_data_port::v2;
 use super::pool_game_port::PoolTableGameController;
 use super::pool_rules_port::GameState;
-use super::pool_table_port::{PoolTimer, PooltableHost, PooltableState, reset_balls_to_rack};
+use super::pool_layout_port::reset_balls_to_rack;
+use super::pool_table_port::{PoolTimer, PooltableHost, PooltableState};
 use crate::math::{mathf, unity};
 
 /// What only the table entity can do for its RPCs.
@@ -77,7 +78,7 @@ pub fn rpc_request_shoot(s: &mut PooltableState, host: &mut dyn PooltableRpcHost
     if !(dir.x.is_finite() && dir.y.is_finite() && dir.z.is_finite()) || !force.is_finite() {
         return;
     }
-    let dir = clamp_magnitude(v3(dir.x, 0.0, dir.z), 1.0);
+    let dir = unity::clamp_magnitude(v3(dir.x, 0.0, dir.z), 1.0);
     let force = mathf::clamp(force, 1.0, 8.0);
     if unity::sqr_magnitude(dir) <= mathf::EPSILON {
         return;
@@ -89,11 +90,6 @@ pub fn rpc_request_shoot(s: &mut PooltableState, host: &mut dyn PooltableRpcHost
     apply_shot_shared(s, host, dir, force);
     host.client_on_shot_fired(dir, force, shot_id);
     host.send_network_update_immediate();
-}
-
-/// `Vector3.ClampMagnitude` — TODO(exact): not in rsf-unity; `normalized * max` past `max²`.
-fn clamp_magnitude(v: Vec3, max: f32) -> Vec3 {
-    if f64::from(unity::sqr_magnitude(v)) > f64::from(max) * f64::from(max) { unity::scale_v(unity::normalized_v(v), max) } else { v }
 }
 
 /// port: Pooltable.ApplyShotShared — force 0..10 along (x, z) into the cue ball.
