@@ -94,7 +94,7 @@ pub fn slerp_unclamped_v(a: Vec3, b: Vec3, t: f32) -> Vec3 {
 
 /// port: Vector3.Slerp — the icall clamps `t` (`t < 0 ? 0 : min(1, t)`, NaN kept).
 pub fn slerp_v(a: Vec3, b: Vec3, t: f32) -> Vec3 {
-    let t = if t < 0.0 { 0.0 } else if 1.0 < t { 1.0 } else { t };
+    let t = t.clamp(0.0, 1.0);
     slerp_unclamped_v(a, b, t)
 }
 
