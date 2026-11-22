@@ -66,6 +66,16 @@ pub fn vending_order_index(order_list: &[u32], sample: Option<u32>) -> i32 {
     order_list.iter().position(|&o| o == sample).map_or(-1, |i| i as i32)
 }
 
+/// port: NPCVendingOrderManifest.GetFromIndex — `None` without a list or out of range.
+#[crate::probe::hit]
+pub fn vending_order_from_index(order_list: Option<&[u32]>, index: i32) -> Option<u32> {
+    let list = order_list?;
+    if index < 0 || index as usize >= list.len() {
+        return None;
+    }
+    Some(list[index as usize])
+}
+
 /// `CaveNetworkGroupLayerOverride`'s statics: enabled overrides (position, `Radius`) and the
 /// cached `(position, radius²)` list.
 #[derive(Debug, Clone, Default)]

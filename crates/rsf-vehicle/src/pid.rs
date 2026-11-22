@@ -164,7 +164,7 @@ mod tests {
 
     #[test]
     fn output_clamps_and_integrates() {
-        let mut p = Pid::new(1.0, 0.5, 0.0).unwrap();
+        let Ok(mut p) = Pid::new(1.0, 0.5, 0.0) else { panic!("non-negative gains") };
         assert_eq!(p.integral_max, 2000.0);
         assert_eq!(p.compute_output(2.0, 0.0, 0.5), 2.5);
         assert_eq!(p.integral, 1.0);
@@ -180,7 +180,7 @@ mod tests {
 
     #[test]
     fn at_target_no_acceleration() {
-        let mut c = PidQuat::new(1.0, 0.0, 0.0).unwrap();
+        let Ok(mut c) = PidQuat::new(1.0, 0.0, 0.0) else { panic!("non-negative gains") };
         let a = c.compute_required_angular_acceleration(Quat::IDENTITY, Quat::IDENTITY, Vec3::ZERO, 0.1);
         assert_eq!(a, Vec3::ZERO);
     }

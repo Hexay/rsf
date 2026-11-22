@@ -71,9 +71,7 @@ pub fn approx_equals(left: &WaterInfo, right: &WaterInfo, epsilon: f32) -> bool 
 #[crate::probe::hit]
 pub fn initial_validate(min_y: f32, max_y: f32, water_height: f32, terrain_height: f32) -> WaterInfo {
     let mut r = WaterInfo { is_valid: true, ..Default::default() };
-    if min_y > water_height {
-        r.is_valid = false;
-    } else if max_y < terrain_height - 1.0 {
+    if min_y > water_height || max_y < terrain_height - 1.0 {
         r.is_valid = false;
     }
     if r.is_valid && terrain_height >= water_height + 0.015 {
@@ -89,9 +87,7 @@ pub fn get_water_info(q: &dyn WaterQueries, pos: Vec3, waves: bool, volumes: boo
     let mut num = q.water_level(pos, waves);
     let num2 = q.terrain_height(pos).unwrap_or(0.0);
     r.is_valid = true;
-    if pos.y > num {
-        r.is_valid = false;
-    } else if pos.y < num2 - 1.0 {
+    if pos.y > num || pos.y < num2 - 1.0 {
         r.is_valid = false;
     }
     let mut flag = false;
@@ -123,9 +119,7 @@ pub fn get_water_info_bounds(q: &dyn WaterQueries, bounds: &Bounds, waves: bool,
     // TODO(exact): this overload tests `(bool)TerrainMeta.HeightMap` only (no `isInitialized`)
     let num2 = q.terrain_height(bounds.center).unwrap_or(0.0);
     r.is_valid = true;
-    if min_y(bounds) > num {
-        r.is_valid = false;
-    } else if max_y(bounds) < num2 - 1.0 {
+    if min_y(bounds) > num || max_y(bounds) < num2 - 1.0 {
         r.is_valid = false;
     }
     if !r.is_valid && volumes {

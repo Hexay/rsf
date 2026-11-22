@@ -6,6 +6,7 @@
 pub mod body_pins;
 pub mod bow;
 pub mod chainsaw;
+pub mod chainsaw_state_port;
 pub mod data;
 pub mod effects;
 pub mod explosive;
