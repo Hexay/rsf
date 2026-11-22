@@ -55,7 +55,7 @@ impl FriskyCanter {
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimalFSM+State_FriskyCanter.OnStateUpdate
-    pub fn update(&mut self, env: &mut (impl LivestockFsmEnv + BaseStateEnv), dt: f32) -> Status {
+    pub fn update(&mut self, env: &mut (impl LivestockFsmEnv + BaseStateEnv), _dt: f32) -> Status {
         if self.canter_timeout.get(time(env)) <= 0.0 {
             return Status::SUCCESS;
         }
