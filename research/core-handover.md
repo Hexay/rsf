@@ -289,9 +289,13 @@ Files (all unwired)
   - Unity math (fix-unity2): rsf-unity now ports Vector3 Lerp/ClampMagnitude/ProjectOnPlane/SmoothDamp/
     Distance2D, Vector2.Reflect, Mathf.PerlinNoise/SmoothStep, Quaternion RotateTowards/SlerpUnclamped/
     LerpUnclamped, Transform.Rotate, Matrix4x4 TRS/rotation/*/==/MultiplyPoint, BoundsEx.Transform, each
-    against MathOracle rows (crates/rsf-unity/tests). Skipped rows: Matrix4x4.rotation's decomposition branch
-    (singular/mirrored, player 0x1889d10). Still open: Vector3.Slerp (native, rows `v_slerp` captured),
-    spinner/sky-lantern Transform.Rotate (need parent chain / unported FixedUpdate), shredder Perlin sway.
+    against MathOracle rows (crates/rsf-unity/tests), plus Vector3 Slerp/SlerpUnclamped (legs call it) and
+    Matrix4x4.rotation's singular/mirrored branch: player 0x1889d10 SVD lifted by tools/sse-lift into
+    unity/generated/ (0 skipped rows). Shredder pose + Perlin sway: deployable/small/shredder_pose_port.rs
+    (unwired). Open: spinner/sky-lantern Transform.Rotate (parent chain / unported FixedUpdate).
+    AnimationCurve.Evaluate (rsf-ai root_motion, rsf-server deep_sea_sync) is blocked on data: each prefab
+    curve's keyframes (time, value, in/out tangent, in/out weight, weightedMode) and pre/post WrapMode, from
+    the asset dump; then port the native evaluator (Hermite + weighted Bezier) against oracle rows.
 - Untaggable: AStarNodeComparer's explicit `IComparer<AStarNode>.Compare` (porttags can't spell it), JunkPile
   coroutine `get_Current`.
 - Not reached: Blackjack + card round flow, Pooltable spline/mountable, Drone.FixedUpdate, RecyclerConfig,

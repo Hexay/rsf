@@ -43,8 +43,7 @@ pub enum ShredStep {
 }
 
 /// port: LargeShredder.ServerUpdate — the flag (`Reserved10` = shredding, true = it changed:
-/// a network update) and the clock. TODO(exact): the rail lerp / `LookRotation`, the shredded
-/// entity's `LookRotationForcedUp` + Perlin sway (`Mathf.PerlinNoise` not in rsf-unity).
+/// a network update) and the clock; the rail and shredded-entity poses are shredder_pose_port.
 #[crate::probe::hit]
 pub fn shredder_server_update(s: &mut Shredder, realtime: f32) -> (bool, ShredStep) {
     let old = s.flags;

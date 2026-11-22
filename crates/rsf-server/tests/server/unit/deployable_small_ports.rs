@@ -174,3 +174,18 @@ fn flag_toggle_fires_first_then_on_change() {
     assert_eq!(ef::tod_do_time_check(&tod, 0, Some(true)), Some(2));
     assert_eq!(ef::tod_do_time_check(&tod, 0, None), None);
 }
+
+#[test]
+fn shredder_sway_is_zero_at_lerp_start() {
+    use rsf_physics::{Quat, Vec3};
+    use rsf_server::deployable::small::shredder_pose_port as sp;
+    let f = sp::ShreddedFrame {
+        shred_dir: v3(0.0, 0.0, 1.0),
+        shred_dir_neg: v3(0.0, 0.0, -1.0),
+        forward: v3(0.0, 0.0, 1.0),
+        liftable_up: Vec3::UP,
+        shredder_right: v3(1.0, 0.0, 0.0),
+        entry_rotation: Quat::IDENTITY,
+    };
+    assert_eq!(sp::shredded_rotation(&f, 12.5, 0.0, 3.0, 1.0), Quat::IDENTITY);
+}

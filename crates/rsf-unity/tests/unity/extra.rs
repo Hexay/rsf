@@ -33,7 +33,7 @@ fn ms(m: &Matrix4x4) -> Vec<f32> {
 
 /// The matrix and its `rotation`; empty (skipped) where `rotation` takes the unported decomposition.
 fn with_rotation(m: &Matrix4x4) -> Vec<f32> {
-    matrix::rotation(m).map_or(vec![], |r| [ms(m), qs(r)].concat())
+    [ms(m), qs(matrix::rotation(m))].concat()
 }
 
 pub fn inputs(op: &str) -> Option<usize> {
@@ -56,6 +56,10 @@ pub fn inputs(op: &str) -> Option<usize> {
 
 pub fn eval(op: &str, a: &[f32]) -> Option<Vec<f32>> {
     Some(match op {
+        "v_slerp" => {
+            use rsf_unity::unity::native_vec::{slerp_unclamped_v, slerp_v};
+            [vs(slerp_v(v(a), v(&a[3..]), a[6])), vs(slerp_unclamped_v(v(a), v(&a[3..]), a[6]))].concat()
+        }
         "v_lerp" => [vs(unity::lerp_v(v(a), v(&a[3..]), a[6])), vs(unity::lerp_unclamped_v(v(a), v(&a[3..]), a[6]))].concat(),
         "f_lerp_unclamped" => vec![mathf::lerp_unclamped(a[0], a[1], a[2])],
         "clamp_magnitude" => vs(unity::clamp_magnitude(v(a), a[3])),
