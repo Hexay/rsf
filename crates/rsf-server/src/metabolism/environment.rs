@@ -121,7 +121,7 @@ pub fn calculate_comfort(t: &ComfortTrigger, center: PVec3, at: PVec3, others: f
     (t.base_comfort + 0.25 * others) * falloff
 }
 
-/// port: BasePlayer.currentComfort — the seat's comfort or the best trigger the player overlaps,
+/// port: BasePlayer.get_currentComfort — the seat's comfort or the best trigger the player overlaps,
 /// plus the `Comfort` modifier.
 #[crate::probe::hit]
 pub fn current_comfort(world: &mut World, e: Entity) -> f32 {

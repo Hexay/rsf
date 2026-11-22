@@ -150,6 +150,14 @@ pub fn can_hold_items(world: &World, seat: Entity) -> bool {
     prefab(world, seat).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|v| v.can_wield_items)
 }
 
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "canWieldItems",
+        read: |w, e| prefab(w, e)?.fields.vehicle.as_ref().map(|v| crate::probe::V::Bool(v.can_wield_items)),
+        set: None,
+    }
+}
+
 /// `DismountCheckSkipVehicles` (virtual): PlayerBoat's override, else BaseMountable's.
 pub fn dismount_skips_vehicles(world: &World, seat: Entity) -> bool {
     if prefab(world, seat).is_some_and(|i| i.is("PlayerBoat")) {

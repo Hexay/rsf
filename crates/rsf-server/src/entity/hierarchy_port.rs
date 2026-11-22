@@ -132,18 +132,32 @@ pub fn compare_pos(from: PVec3, to: PVec3, epsilon: f32) -> i32 {
 }
 
 /// `BaseEntity.oldPosLS` / `oldPosLSFrame` / `hasMovedLS`.
-#[derive(Component, Debug, Clone, Copy, Default)]
+#[derive(Component, Debug, Clone, Copy)]
 pub struct MovedLs {
     pub old_pos: PVec3,
     pub frame: i32,
     pub moved: i32,
 }
 
+impl Default for MovedLs {
+    fn default() -> Self {
+        let inf = f32::NEG_INFINITY;
+        Self { old_pos: rsf_physics::v3(inf, inf, inf), frame: i32::MIN, moved: axis::NONE }
+    }
+}
+
+crate::default_fields!(MovedLs, Networkable {
+    "oldPosLS" => |h| h.old_pos;
+    "oldPosLSFrame" => |h| h.frame;
+    "hasMovedLS" => |h| h.moved;
+});
+
 /// port: BaseEntity.HasMovedInLS — once per frame, the axes the local position moved along
 /// since the last frame it was asked.
 #[crate::probe::hit]
 pub fn has_moved_in_ls(world: &mut World, e: Entity, frame: i32) -> i32 {
-    let local = server_position(world, e);
+    // `transform.localPosition` read directly (no ServerPosition getter call)
+    let local: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
     let mut ent = world.entity_mut(e);
     ent.insert_if_new(MovedLs::default());
     let Some(mut m) = ent.get_mut::<MovedLs>() else { return axis::NONE };

@@ -19,16 +19,16 @@ fn yaw(q: Quat) -> Quat {
     euler(0.0, crate::math::unity::euler_angles(q).y, 0.0)
 }
 
-/// port: PlayerEyes.parentRotation — the parent's yaw, unless mounted or unparented.
+/// port: PlayerEyes.get_parentRotation — the parent's yaw, unless mounted or unparented.
 #[crate::probe::hit]
-fn parent_rotation(world: &World, e: Entity) -> Quat {
+pub(crate) fn parent_rotation(world: &World, e: Entity) -> Quat {
     if world.get::<crate::vehicle::Mounted>(e).is_some() {
         return Quat::IDENTITY;
     }
     world.get::<Player>(e).and_then(|p| p.parent).map_or(Quat::IDENTITY, |p| yaw(super::bounds::rotation_of(world, p.entity)))
 }
 
-/// port: PlayerEyes.rotation — `parentRotation * bodyRotation`.
+/// port: PlayerEyes.get_rotation — `parentRotation * bodyRotation`.
 /// An NPC (no `Player`) keeps its eyes in `ServerRotation`: its transform's (`NPCPlayer.SetAimDirection`).
 #[crate::probe::hit]
 pub fn rotation(world: &World, e: Entity) -> Quat {

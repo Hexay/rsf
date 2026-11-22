@@ -44,9 +44,9 @@ pub fn requesting_reputation_update(world: &World, player: Entity) -> bool {
 
 /// port: BasePlayer.set_requestingReputationUpdate
 #[crate::probe::hit]
-pub fn set_requesting_reputation_update(world: &mut World, player: Entity, on: bool) {
+pub fn set_requesting_reputation_update(world: &mut World, player: Entity, value: bool) {
     let mut r = world.get::<Reputation>(player).copied().unwrap_or_default();
-    r.requesting_update = on;
+    r.requesting_update = value;
     world.entity_mut(player).insert(r);
 }
 

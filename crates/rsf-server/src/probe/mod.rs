@@ -163,6 +163,8 @@ struct Out {
     depth: u32,
     w: Box<dyn Write + Send>,
     pending: Vec<trace::Pending>,
+    /// Net ids of entities killed since the last `trace::flush` (vanilla records the destroyed `this`'s id).
+    gone: HashMap<Entity, u64>,
 }
 
 impl Drop for Out {
@@ -177,7 +179,7 @@ impl Probes {
     }
 
     fn with(cfg: ProbeConfig, epoch0: f64, w: Box<dyn Write + Send>, trace: bool) -> Self {
-        let out = Mutex::new(Out { seq: 0, depth: 0, w, pending: Vec::new() });
+        let out = Mutex::new(Out { seq: 0, depth: 0, w, pending: Vec::new(), gone: HashMap::new() });
         Self(Arc::new(Inner { fns: cfg.0, epoch0, out, resolved: OnceLock::new(), trace }))
     }
 

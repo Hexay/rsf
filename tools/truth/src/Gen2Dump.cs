@@ -21,6 +21,7 @@ namespace Rsf.Truth
             var ser = new Ser(maxDepth: 4, maxList: 64);
             var prefabs = new List<object>();
             var clips = Out.Obj();
+            var rootMotion = Out.Obj();
             foreach (var e in Game.Entities())
             {
                 var go = Game.Prefab(e.Key);
@@ -37,11 +38,15 @@ namespace Rsf.Truth
                 rec["encounter"] = Part<NPCEncounterTimer>(ser, go);
                 rec["blackboard"] = Part<BlackboardComponent>(ser, go);
                 Clips(fsm, 0, clips, new HashSet<object>(Ser.RefEq.Instance));
+                var rmRefs = Out.Obj();
+                Gen2RootMotion.Collect(fsm, "", 0, rmRefs, rootMotion, new HashSet<object>(Ser.RefEq.Instance));
+                rec["rootMotionRefs"] = rmRefs;
                 prefabs.Add(rec);
             }
             var tree = Out.Obj();
             tree["prefabs"] = prefabs;
             tree["clips"] = clips;
+            tree["rootMotion"] = rootMotion;
             o.Write("gen2.json", tree, prefabs.Count);
         }
 

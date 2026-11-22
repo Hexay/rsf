@@ -117,6 +117,7 @@ mod server;
 mod standing;
 mod statediff;
 mod sync_sends;
+mod tap_spawns;
 mod teams;
 mod terrain_gate;
 mod terrain_gate_fit;

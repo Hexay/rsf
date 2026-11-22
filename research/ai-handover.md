@@ -140,6 +140,64 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   (turnAndRun.Turn*, hurt.*Knockdown) are not in the truth records (name only): TurnAndRun's duration
   is unknown (traced unported).
 
+### fix-truth-gaps (2026-11-22): RootMotionData truth
+
+- livestock-26139947.jsonl now holds each RootMotionData field's `<f>.inPlaceAnimation.name/.length`
+  and `<f>.<x|y|z>MotionCurve.length`/`.yRotationCurve.length` (key counts), from truth gen2.json
+  (`Gen2RootMotion.cs`) via `ai-root-motion <gen2.json> <livestock.jsonl>`. Read with
+  `LsPrefab::root_motion("<f>")`. Cow: hurt.Stand/CanterKnockdown 2.9333 s, turnAndRun
+  TurnLeft/Right 1.8333, TurnAbout 2.0; sheep has no knockdowns, turns 1.3333. Curve keys (for
+  `AnimationCurve.Evaluate`) stay in out/truth/26139947/gen2.json `rootMotion`.
+- bodies.rs loader fixes: `kick` read `kick.Animation.length` (RootMotionData: never recorded, so
+  `kick_has_animation` was always false); `canter_turn` read `turnCantering.turnLeft` (wrong case).
+- ShouldStagger reads only Health/MaxHealth/StaggerRatio (StaggerRatio already recorded).
+
+### fix-npc-spawn (2026-11-22): unseen mid-window Gen2 spawns
+
+- Spawner: SpawnHandler's population tick (`SpawnTick` → `SpawnRepeating` → `SpawnPopulationBase.Fill`,
+  SpawnHandler.cs:323-432). In the -r3 windows (fresh boot) one burst at tt ≈63 s spawns every animal
+  population in order (bear, polarbear, boar, chicken, croc, panther, snake, stag, wolf2; herd2 uids
+  26158-26235). Not reproducible: the fill's draws (`SpawnDistribution` sampling, terrain filters) are no
+  RandTap site, and pinned runs skip populations. Not pinned before: world pins come from the client's
+  stream (440 m away) and `probe_spawns` needs probe.jsonl (empty in these windows).
+- Fix (tools/replay `tap_spawns.rs`): an unseen in-window spawn gets a world pin from the tap `spawn`
+  record (uid, prefab, time; rsf-net `Line::Spawn` now keeps `prefab`) plus its `gen2_state`
+  `WaitForNavmesh` entry in the same call (pose). herd2 47, livestock-herd 49, misc15 40 pins. Snakes,
+  sharks and Gen1 NPCs record no `gen2_state`, so they stay unpinned (no pose).
+- Effect, non-live (as the -r3s run): `rand_bites` now finds the biter's species, so a victim's
+  `SenseComponent.Hurt` draw lands: herd2 sheep 12683 150 → 123.75 (vanilla 97.5), livestock-herd cow
+  12643 450 → 427.5 (vanilla 405); cow 12642 none (no draw). state≠ counts unchanged (23/24/23):
+  the victims' health still differs, so no ratchet.
+- Open: vanilla's victims took more bites than they drew `SenseComponent.Hurt` (sheep 2 bites / 1 draw,
+  cow 12642 1 / 0, 12643 2 / 1). `CanTarget(initiator)` false on those hits is unexplained offline. A
+  re-capture with `HitInfo.Init` probes (probe_bites pins exact bites) closes it; don't infer from
+  Attack entries.
+- Live trial (`RSF_REGRESS_LIVE_ANIMALS=1`): bear 26161 runs its brain from the pin (Roam to vanilla's
+  destination, Chase 52.8 / Attack 53.8 vs vanilla ≈49.8 / 51.3 on the pins' clock) but its bites miss:
+  the livestock victims are stepped by `herd_state` pins (no walk), so `DoDamage`'s range check fails.
+  Same for the seen bear 26227 (livestock-herd: 26 state≠ > 24). Needs the livestock host.
+- Other entries: only the -r3 trio has tap `spawn` records. Older captures with unpinned in-window
+  Gen2 ids that attack (no prefab, so not pinnable): ai11-critters (28787, 28788, 28792), ai8-roam
+  (26200, 26203, 26205, 26292), events27-halloween (29028, 29099, 29101), gather-cooldown (26245,
+  26249, 28957), vehicles-samdip2 (26513). Survey scripts: scratchpad npcspawn/{unseen,orphans}.py,
+  output out/npcspawn/{unseen,orphans}-all.txt.
+- Byte A/B (master 7cc685408 binary vs branch, control master×master: only report/server.log):
+  herd2/livestock-herd differ in pins, det-spawns, end save (the health above), randlog stamps (draws
+  identical) and one scarecrow `EntityPosition` 0.6 ms earlier (pin deadlines re-split a frame);
+  misc15 only pins/det-spawns. Runs: out/npcspawn/runs/{master1,master2,new1}; live trial logs out/npcspawn/live-{new,master}.log.
+- Re-capture push: livestock-herd-r4 (r6) and herd2-savepose-r4 (r7) beside the -r3s, from
+  out/botfarm/npcspawn (clone 26139947-npcspawn, k=22, removed), each the first run after its own `up`
+  (scratchpad npcspawn/{fresh-run,hunt}.sh), `--rally -258,440`, probes `data/probes-bites.toml`
+  (HitInfo.Init only). Fresh boots are random: 4 of 13 windows had a predator Attack on the herd; kept
+  the herd.txt ones with landed bites (r6: wolf2 26295 → 12710/12711, 26298 → 12668, 8 hits; r7: 26310 →
+  cow 12640 ×3 + its kick back). In both, every HitInfo.Init had its SenseComponent.Hurt draw.
+  probe_bites pins them: no health diff left, on master's binary too (an unspawned biter still bites).
+  The branch adds the biters (pins, det-spawns; herd2-r4 coverage + `BaseCombatEntity.MarkHostileFor`:
+  the cow's kick now hits a spawned wolf). 57 / 24 state≠ (r6's extra are a murderer corpse's loot),
+  det-twice identical. misc15 not re-captured: its -r3 bites never landed in vanilla (no health diff);
+  the familiarity.txt window with attacks (r13) had 166 state≠ (bot inventory), unpinned.
+- Retire the -r3s only with main/fix-livestock (their shadow traces use them).
+
 ### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 
 - Unity math, blocked (native, no managed body to port): Matrix4x4 TRS/`.rotation` (sight 70,

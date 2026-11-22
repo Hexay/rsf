@@ -1,0 +1,30 @@
+note = "fix-npc-spawn r7 (fresh boot, herd.txt): re-capture of herd2-savepose with HitInfo.Init probes (data/probes-bites.toml), so probe_bites pins the unseen predator's bites on the herd (wolf2 26310 -> cow 12640, its kick back); HerdTap pins until the livestock host"
+source = "out/botfarm/npcspawn/r7"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "93b037221054526e8fd5328b938edbcdf8fce704359b263c5f999969f90c8051"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "1e17891f044e38fe8cf46273f0f0670a1f74c32ebf348675b73f83d2adbbfa6c"
+"tap.jsonl" = "fcbd0acb4f5d4228e2581f3bee7bc99f03c4960bae464012bb19d94f90dbcc65"
+"vanilla.log" = "f2ae4e06345e322e1dc2c3cba3637a20d8d5abaa8bfd3042c339153dd7d8810c"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "397ba067630bc03161675efa7c374461473ee7aa1ee85f086e782a96211f1156"
+"window.end.sav" = "a1c25c9c04d58907a863c16dc9e0f03f6f1942993c6190d7d27d6434ce25e821"
+"window.navmesh" = "63b8113164acae90b0a0c4afc481aa44902a703854a8c8ac6f849c04b71dc778"
+"window.sav" = "336fd2feef88650d816004440c66e1f7c622f00caad8335ef1d53734f870813e"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 24
+absent = []
+causes = []

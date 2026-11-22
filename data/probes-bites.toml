@@ -1,0 +1,5 @@
+# Herd windows (data/repro/herd.txt, familiarity.txt): every hit's HitInfo.Init, so probe_bites pins
+# the unseen predator bites on livestock exactly (no SenseComponent.Hurt draw on some: ai-handover.md
+# § fix-npc-spawn). Nothing else: InitShared records must stay out of these windows.
+[[probe]]
+fn = "HitInfo.Init"

@@ -33,13 +33,13 @@ pub fn view_offset(world: &World, player: Entity) -> PVec3 {
     v3(DUCK_OFFSET.x * t, DUCK_OFFSET.y * t, DUCK_OFFSET.z * t)
 }
 
-/// port: PlayerEyes.worldStandingPosition
+/// port: PlayerEyes.get_worldStandingPosition
 #[crate::probe::hit]
 pub fn world_standing_position(world: &World, player: Entity) -> PVec3 {
     pos(world, player) + EYE_OFFSET
 }
 
-/// port: PlayerEyes.worldCrawlingPosition
+/// port: PlayerEyes.get_worldCrawlingPosition
 #[crate::probe::hit]
 pub fn world_crawling_position(world: &World, player: Entity) -> PVec3 {
     world_standing_position(world, player) + CRAWL_OFFSET
@@ -72,7 +72,7 @@ pub fn get_pos(world: &World, player: Entity, p: PVec3, rot: Quat, is_mounted: b
     get_unmounted_pos(world, player, p, rot)
 }
 
-/// port: PlayerEyes.position
+/// port: PlayerEyes.get_position
 #[crate::probe::hit]
 pub fn eyes_position(world: &World, player: Entity) -> PVec3 {
     let (p, rot) = (pos(world, player), rotation_of(world, player));
@@ -86,7 +86,7 @@ pub fn eyes_position(world: &World, player: Entity) -> PVec3 {
     get_unmounted_pos(world, player, p, rot)
 }
 
-/// port: PlayerEyes.bodyRotation
+/// port: PlayerEyes.get_bodyRotation
 #[crate::probe::hit]
 pub fn body_rotation(world: &World, player: Entity) -> Quat {
     world.get::<Player>(player).map_or(Quat::IDENTITY, |p| p.body_rotation)
@@ -94,29 +94,21 @@ pub fn body_rotation(world: &World, player: Entity) -> Quat {
 
 /// port: PlayerEyes.set_bodyRotation
 #[crate::probe::hit]
-pub fn set_body_rotation(world: &mut World, player: Entity, q: Quat) {
+pub fn set_body_rotation(world: &mut World, player: Entity, value: Quat) {
     if let Some(mut p) = world.get_mut::<Player>(player) {
-        p.body_rotation = q;
+        p.body_rotation = value;
     }
 }
 
 /// port: PlayerEyes.set_rotation — `bodyRotation = Inverse(parentRotation) * value`.
 #[crate::probe::hit]
 pub fn set_rotation(world: &mut World, player: Entity, value: Quat) {
-    let parent = parent_rotation(world, player);
+    let parent = super::body_facing::parent_rotation(world, player);
     let q = mul(crate::math::unity::inverse(parent), value);
-    set_body_rotation(world, player, q);
-}
-
-/// `PlayerEyes.parentRotation` (ported, private, in `body_facing`).
-fn parent_rotation(world: &World, player: Entity) -> Quat {
-    if seat(world, player).is_some() {
-        return Quat::IDENTITY;
+    // the auto-property setter is inlined (vanilla records no set_bodyRotation call)
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        p.body_rotation = q;
     }
-    world.get::<Player>(player).and_then(|p| p.parent).map_or(Quat::IDENTITY, |p| {
-        let y = crate::math::unity::euler_angles(rotation_of(world, p.entity)).y;
-        rsf_physics::math::unity::euler(0.0, y, 0.0)
-    })
 }
 
 /// port: PlayerEyes.GetLookRotation
@@ -135,4 +127,13 @@ pub fn head_forward(world: &World, player: Entity) -> PVec3 {
 #[crate::probe::hit]
 pub fn head_ray(world: &World, player: Entity) -> (PVec3, PVec3) {
     (eyes_position(world, player), head_forward(world, player))
+}
+
+// PlayerEyes is `_components.2` of player.prefab: the tap's ProbeLocate path from the host
+crate::part_fields!(Player {
+    "_components.2.<bodyRotation>k__BackingField" => |h| h.body_rotation;
+});
+
+crate::probe::inventory::submit! {
+    crate::watch::Static { path: "PlayerEyes.CrawlOffset", read: |_| crate::probe::V::from(CRAWL_OFFSET), set: None }
 }

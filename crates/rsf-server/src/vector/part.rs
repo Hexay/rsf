@@ -109,6 +109,37 @@ macro_rules! part_fields {
     )*};
 }
 
+/// [`part_fields`] for a `Default` component absent until first written (its absence is vanilla's
+/// initial value): `(Comp, Host { … })`, on hosts carrying `Host`, read as the default when missing,
+/// inserted on set.
+#[macro_export]
+macro_rules! default_fields {
+    ($comp:ty, $host:ty { $($path:literal => |$h:ident| $place:expr;)* }) => {$(
+        $crate::probe::inventory::submit! {
+            $crate::watch::Field {
+                path: $path,
+                read: |w, e| {
+                    w.get::<$host>(e)?;
+                    let c = w.get::<$comp>(e).cloned().unwrap_or_default();
+                    let $h = &c;
+                    Some($crate::vector::Leaf::to_v(&$place, w))
+                },
+                set: Some(|w, e, v| {
+                    w.get::<$host>(e).ok_or(concat!("no ", stringify!($host)))?;
+                    let x = $crate::vector::Leaf::from_json(v, w)?;
+                    let mut c = w.get::<$comp>(e).cloned().unwrap_or_default();
+                    {
+                        let $h = &mut c;
+                        $place = x;
+                    }
+                    w.entity_mut(e).insert(c);
+                    Ok(())
+                }),
+            }
+        }
+    )*};
+}
+
 /// Read-only `watch::Field`s of hosts carrying `$comp`: prefab constants (`|w| expr` over the world);
 /// a vector's pre must already hold vanilla's value.
 #[macro_export]

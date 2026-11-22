@@ -178,7 +178,7 @@ fn a_recorded_spawn_time_replaces_the_first_seen_guess() {
     };
     let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
     let mut w = runtime_world(&plan, &life, &[100].into(), &Names::default());
-    let spawn = |t: f64, uid: u64| Spawn { t: 1000.0 + t, uid, load: false };
+    let spawn = |t: f64, uid: u64| Spawn { t: 1000.0 + t, uid, prefab: 0, load: false };
     super::apply_spawn_times(&mut w, &[spawn(9.5, 301), spawn(2.0, 302)], &plan, &life);
     let got: Vec<(u64, Option<f64>)> = w.world.iter().map(|p| (p.uid, p.at)).collect();
     // 301 (first seen late, no guess) spawned at 4.5 s; 302, guessed fresh, existed at boot.
