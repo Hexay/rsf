@@ -47,16 +47,16 @@ fix-exact-small (2026-11-21; playbook docs/server/EXACT-PASS.md). Lists: out/exa
     collider) from turret-geom.txt: gun trap eye (0,0.914,0), muzzle (0,0.906,0.652), trigger a convex
     MeshCollider; flame eye (0,0.971,0), trigger sphere r 2.5 at local (0,0.971,3); both layer 18, interest
     131072. get_action* record no vanilla calls (no vectors possible).
-  - turrets push 2 (GunTrap server wiring): drafted on local fix-wire-turret (deployable/turrets/, truth/turret.rs;
-    queue after autoturret::update), compiles + clippy clean, NOT pushed. Both triggers are baked
-    (`rsf-physics list --triggers --detail`, colliders5.trig): guntrap.deployed layer 18 convex Mesh 55,
-    flameturret.deployed layer 18 Sphere r 2.5. World check `deploy_turrets_matches_vanilla` (tap
-    ScenarioTurrets, ours events/turret_dump.rs; vanilla capture out/bench-gt/deploy-turrets) with the wiring
-    cherry-picked: branch fix-bench-gt (not for merge). 485/740 lines identical. GunTrap: 3 lines left, ours'
-    trigger contents land one frame early (g2 in=1 at f61, vanilla f62; g1 fires and is destroyed a frame
-    early); `contents::trigger_contents` is instantaneous, vanilla's OnTriggerEnter lags the spawn. Occupants
-    are any Player_Server capsule (NPC scientists carry `Npc`, not `Player`). FlameTurret: all 252 other
-    diffs, no server state (push 3). Lands when both are fixed.
+  - turrets server wiring: landed on fix-hurt (22a966824). GunTrap + FlameTurret server state (deployable/turrets/,
+    flame.rs + flame_env.rs, queues in autoturret::schedule::Queues; flame queue runs before autoturret::update,
+    gun traps after). `deploy_turrets_matches_vanilla` 740/740, run with `--features physx` (fireballs roll onto
+    each other; the default integrator has no body-body contacts and misses one nudge). Gotchas:
+    - TargetTrigger contents change only on a physics step (`contents::step`); a death leaves at once (OnDied →
+      DisablePlayerCollider → RemoveFromTriggers; ours' NPC keeps colliders, so filter on is_dead).
+    - g1 dies via DestroyOnGroundMissing after the scientist's KillMessage (reproduced).
+    - A Think listed after its ball's Extinguish in one DoTick still runs (sender null only at frame end):
+      `fireball_damage::extinguish_invoke`.
+    - Open (TODO in flame.rs): FlameTurret OnAttacked melee trigger and the OnDied burst.
   - turrets bench: IdleTick interferers fixed (fix-bench: include.txt graphs `interferringTurrets`, recaptured);
     #1 (2 ulps targetAimDir) stays known. `BaseEntity.IsOnFire`, `HeldEntity.ServerUse`, `AutoTurret.Reload`
     (server weapon.rs) stay unreached.
