@@ -14,9 +14,10 @@ use crate::entity::Networkable;
 /// The shadow's half of `on_hurt` (brain/hurt.rs), for an animal without a brain: read-only.
 pub fn on_hurt(world: &World, e: Entity, info: &HitInfo) {
     let Some(aid) = info.initiator.and_then(|a| world.get::<Networkable>(a)).map(|n| n.id.0) else { return };
-    let n = info.attack_normal();
-    let hit = Hit { attack_normal: [n.x, n.y, n.z] };
     super::with_animal(world, e, |fsm, ls, trace| {
+        // inside: attack_normal is a probe-hit port, counted only on a restored animal's hurt
+        let n = info.attack_normal();
+        let hit = Hit { attack_normal: [n.x, n.y, n.z] };
         trace.hit(ls.id, aid, ls.h.now);
         if let Some(ai) = world.get_resource::<Ai>() {
             senses(world, ai, ls, aid);
