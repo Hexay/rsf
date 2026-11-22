@@ -169,7 +169,8 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let Some(d) = world.get::<DroppedItemContainer>(e) {
         msg.lootable_corpse = Some(Box::new(ProtoLootable {
-            player_name: d.player_name.clone(),
+            // the `playerName` getter: "" when no player (a storage's drop)
+            player_name: d.player_name.clone().or_else(|| (d.player_steam_id == 0).then(String::new)),
             player_id: d.player_steam_id,
             streamer_name: Some(String::new()),
             ..Default::default()
