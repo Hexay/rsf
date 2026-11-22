@@ -97,14 +97,15 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
     let mut destroys: HashMap<u64, Vec<f64>> = HashMap::new();
     // Poses/RPCs any viewer still got: a destroy before one is that viewer's leave, not a hide.
     let mut heard: HashMap<u64, Vec<f64>> = HashMap::new();
+    let users = capdiff::session::users(&plan.session.packets);
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         if p.t > life.end + RESPONSE_TAIL {
             break;
         }
         match &p.packet {
-            Some(Packet::Entities(e)) => {
-                let e = &e.entity;
-                let (Some(n), Some(b)) = (&e.base_networkable, e.base_entity.as_deref()) else { continue };
+            Some(Packet::Entities(msg)) => {
+                let e = &msg.entity;
+                let (Some(n), Some(_)) = (&e.base_networkable, e.base_entity.as_deref()) else { continue };
                 let uid = n.uid.0;
                 if saved.contains(&uid) {
                     continue;
@@ -125,7 +126,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                     }
                     continue;
                 }
-                let step = Step { t: p.t - t0, pos: [b.pos.x, b.pos.y, b.pos.z], rot: [b.rot.x, b.rot.y, b.rot.z], group: Some(n.group) };
+                let Some(step) = Step::snapshot(p.t - t0, msg, p, &users) else { continue };
                 if p.t <= t0 {
                     a.start = Some(step);
                     a.snapshot = hex(&e.to_bytes().unwrap_or_default());
@@ -140,7 +141,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                 if let Some(a) = out.get_mut(&e.id).filter(|a| a.parent == 0 && in_life(p.t)) {
                     heard.entry(e.id).or_default().push(p.t);
                     let (q, r) = (&e.position, &e.rotation);
-                    a.track.push(Step { t: p.t - t0, pos: [q.x, q.y, q.z], rot: [r.x, r.y, r.z], group: None });
+                    a.track.push(Step::position(p.t - t0, [q.x, q.y, q.z], [r.x, r.y, r.z]));
                 }
             }
             Some(Packet::EntityDestroy(d)) if out.get(&d.id).is_some_and(|a| a.parent == 0) => {
