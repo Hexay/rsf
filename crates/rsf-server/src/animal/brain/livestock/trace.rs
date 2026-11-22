@@ -50,6 +50,14 @@ impl Trace {
         self.line(serde_json::json!({"src": "unported", "ent": id, "tt": tt as f32, "what": what}));
     }
 
+    pub fn arrived(&mut self, id: u64, pos: [f32; 3], tt: f64) {
+        self.line(serde_json::json!({"src": "arrived", "ent": id, "tt": tt as f32, "pos": pos}));
+    }
+
+    pub fn target(&mut self, id: u64, target: Option<u64>, tt: f64) {
+        self.line(serde_json::json!({"src": "target", "ent": id, "tt": tt as f32, "target": target}));
+    }
+
     pub fn flush(&mut self) {
         if let Some(w) = &mut self.0 {
             let _ = w.flush();

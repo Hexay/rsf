@@ -3,7 +3,7 @@
 
 use super::geo::{self, normalize_xz, yaw};
 use super::{BaseStateEnv, LivestockFsmEnv, time};
-use crate::animal::chase::Flee;
+use crate::animal::chase::{Flee, MoveToTarget};
 use crate::fsm::Status;
 use crate::math::{self, V3, add, sub};
 use crate::timer::{TimeSince, TimeUntil};
@@ -17,11 +17,21 @@ pub struct FriskyCanter {
     pub max_duration: f32,
     pub canter_timeout: TimeUntil,
     pub wander_to: Option<V3>,
+    /// The `State_MoveToTarget` base's fields.
+    pub mover: MoveToTarget,
 }
 
 impl Default for FriskyCanter {
     fn default() -> Self {
-        Self { frisky_canter: false, standoff: 4.0, wander_range: [12.0, 22.0], max_duration: 8.0, canter_timeout: TimeUntil::default(), wander_to: None }
+        Self {
+            frisky_canter: false,
+            standoff: 4.0,
+            wander_range: [12.0, 22.0],
+            max_duration: 8.0,
+            canter_timeout: TimeUntil::default(),
+            wander_to: None,
+            mover: MoveToTarget { off_navmesh_radius: None, ..MoveToTarget::default() },
+        }
     }
 }
 
@@ -35,7 +45,8 @@ impl FriskyCanter {
     pub fn enter(&mut self, env: &mut (impl LivestockFsmEnv + BaseStateEnv)) -> Status {
         self.wander_to = None;
         self.canter_timeout.set(time(env), self.max_duration);
-        let s = env.move_to_target_enter();
+        let m = self.mover.clone();
+        let s = env.move_to_target_enter(&m, &mut |e| self.get_move_destination(e));
         if s == Status::FAILURE {
             return s;
         }
@@ -44,17 +55,18 @@ impl FriskyCanter {
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimalFSM+State_FriskyCanter.OnStateUpdate
-    pub fn update(&mut self, env: &mut (impl LivestockFsmEnv + BaseStateEnv), dt: f32) -> Status {
+    pub fn update(&mut self, env: &mut (impl LivestockFsmEnv + BaseStateEnv), _dt: f32) -> Status {
         if self.canter_timeout.get(time(env)) <= 0.0 {
             return Status::SUCCESS;
         }
-        env.move_to_target_update(dt)
+        let m = self.mover.clone();
+        env.move_to_target_update(&m, &mut |e| self.get_move_destination(e))
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimalFSM+State_FriskyCanter.OnStateExit
     pub fn exit(&mut self, env: &mut (impl LivestockFsmEnv + BaseStateEnv)) {
         env.set_frisky(false);
-        env.move_to_target_exit();
+        env.move_to_target_exit(&self.mover);
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimalFSM+State_FriskyCanter.GetMoveDestination

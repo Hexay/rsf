@@ -95,6 +95,11 @@ impl Ls {
         self.h.now as f32
     }
 
+    /// The navmesh-ready pin is a recorded f32 `Time.time`: compared as vanilla's f32, not our f64.
+    pub fn nav_ready(&self) -> bool {
+        self.time() >= self.nav_ready_at as f32
+    }
+
     pub fn is(&self, k: Kind) -> bool {
         self.cur.is_some_and(|c| c == self.kind_id(k))
     }
@@ -156,6 +161,10 @@ impl fsm::Host for Ls {
 
     fn leaf_class(leaf: &Leaf) -> &'static str {
         leaf.class()
+    }
+
+    fn leaf_enter(&mut self, leaf: &mut Leaf) {
+        super::leaves::enter(self, leaf);
     }
 
     fn leaf_taken(&mut self, leaf: &mut Leaf) {
