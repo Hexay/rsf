@@ -118,7 +118,7 @@ fn push_hex(s: &mut String, raw: &[u8]) {
 pub enum Line {
     Packet(Record),
     Mark { t: f64, label: String, uid: Option<u64> },
-    Spawn { t: f64, uid: u64, load: bool },
+    Spawn { t: f64, uid: u64, prefab: u32, load: bool },
     Other,
 }
 
@@ -138,6 +138,7 @@ pub fn parse_line(line: &str) -> Result<Line, String> {
         Some("spawn") => Ok(Line::Spawn {
             t: get("t").ok_or("spawn without t")?.parse().map_err(|e| format!("t: {e}"))?,
             uid: get("id").ok_or("spawn without id")?.parse().map_err(|e| format!("id: {e}"))?,
+            prefab: get("prefab").and_then(|p| p.parse().ok()).unwrap_or(0),
             load: get("load") == Some("1"),
         }),
         Some(_) => Ok(Line::Other),

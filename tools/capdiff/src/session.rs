@@ -32,6 +32,9 @@ pub struct Pkt {
     pub frame_t: Option<f64>,
     /// That frame's `Time.time` (`tap::Frame::time`).
     pub frame_time: Option<f32>,
+    /// The line's connection (`tap::Record::conn`): a single-recipient server send's recipient,
+    /// a broadcast's first one.
+    pub conn: u64,
 }
 
 pub struct Session {
@@ -86,11 +89,12 @@ pub fn load_with_marks(path: &str) -> Result<(Vec<Record>, Vec<Mark>), String> {
     load_all(path).map(|(recs, marks, _)| (recs, marks))
 }
 
-/// A tap `spawn` record (`rsf_net::tap::Line::Spawn`): capture time (unix s) and net id.
+/// A tap `spawn` record (`rsf_net::tap::Line::Spawn`): capture time (unix s), net id, prefab id.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Spawn {
     pub t: f64,
     pub uid: u64,
+    pub prefab: u32,
     pub load: bool,
 }
 
@@ -110,7 +114,7 @@ pub fn load_all(path: &str) -> Result<Loaded, String> {
         match tap::parse_line(&line).map_err(|e| format!("{path}:{}: {e}", i + 1))? {
             tap::Line::Packet(r) => out.push(r),
             tap::Line::Mark { t, label, uid } => marks.push(Mark { t, label, uid }),
-            tap::Line::Spawn { t, uid, load } => spawns.push(Spawn { t, uid, load }),
+            tap::Line::Spawn { t, uid, prefab, load } => spawns.push(Spawn { t, uid, prefab, load }),
             tap::Line::Other => {}
         }
     }
@@ -200,6 +204,7 @@ pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared
             unheard: false,
             frame_t: r.frame.map(|f| f.start - start),
             frame_time: r.frame.map(|f| f.time),
+            conn: r.conn,
         });
     }
     let userid = packets
@@ -250,6 +255,7 @@ pub fn global(recs: &[Record], names: &Names) -> Session {
                 unheard: dir == Direction::ServerToClient && r.to == 0,
                 frame_t: r.frame.map(|f| f.start - start),
                 frame_time: r.frame.map(|f| f.time),
+                conn: r.conn,
             };
             p.label = label(&p, None, names);
             p

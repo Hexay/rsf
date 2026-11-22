@@ -17,7 +17,7 @@ fn marks_and_unknown_kinds_are_not_packets() -> Result<(), String> {
     assert_eq!(parse_line(r#"{"t":1.0,"kind":"later","x":1}"#)?, Line::Other);
     assert_eq!(
         parse_line(r#"{"t":2.25,"kind":"spawn","id":25081,"prefab":3208542129,"load":0}"#)?,
-        Line::Spawn { t: 2.25, uid: 25081, load: false }
+        Line::Spawn { t: 2.25, uid: 25081, prefab: 3208542129, load: false }
     );
     assert!(parse(r#"{"t":12.5,"kind":"mark","label":"x"}"#).is_err());
     assert!(matches!(

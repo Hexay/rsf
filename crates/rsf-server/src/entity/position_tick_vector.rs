@@ -62,8 +62,22 @@ inventory::submit! {
     }
 }
 
+/// A prefab-constant BaseNetworkable field of `e`'s prefab (components.json).
+fn prefab_field<T>(w: &World, e: Entity, f: impl Fn(&crate::truth::prefabs::PrefabInfo) -> Option<T>) -> Option<T> {
+    let id = w.get::<super::Networkable>(e)?.prefab_id;
+    f(w.get_resource::<crate::truth::prefabs::Prefabs>()?.get(id)?)
+}
+
 inventory::submit! {
-    crate::watch::Field { path: "globalNetworkBehavior", read: |w, e| is_player(w, e).then_some(V::Int(0)), set: None }
+    crate::watch::Field {
+        path: "globalNetworkBehavior",
+        read: |w, e| prefab_field(w, e, |p| p.global_network_behavior).map(|b| V::Int(b.into())).or_else(|| is_player(w, e).then_some(V::Int(0))),
+        set: None,
+    }
+}
+
+inventory::submit! {
+    crate::watch::Field { path: "globalBuildingBlock", read: |w, e| prefab_field(w, e, |p| p.global_building_block).map(V::Bool), set: None }
 }
 
 // ValidBounds' tutorial-island size: ours has no tutorial islands, so vanilla's constant

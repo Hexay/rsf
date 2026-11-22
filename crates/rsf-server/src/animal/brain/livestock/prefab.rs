@@ -101,6 +101,13 @@ impl LsPrefab {
         self.clips(k).into_iter().next()
     }
 
+    /// A `RootMotionData` field (None = null): its in-place clip's name and length (GetAnimHash /
+    /// GetAnimLength; `ai-root-motion`'s keys), else its own name with `length` 0 (unknown).
+    pub fn root_motion(&self, k: &str) -> Option<Clip> {
+        let name = self.fields.get(&format!("{k}.name"))?.as_str()?;
+        Some(self.clip(&format!("{k}.inPlaceAnimation")).unwrap_or(Clip { name: name.to_owned(), length: 0.0 }))
+    }
+
     /// `LivestockAnimal`'s fields the ported members read, over the class defaults.
     pub fn owner_params(&self) -> Params {
         let mut p = Params::default();

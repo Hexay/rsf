@@ -35,6 +35,11 @@ pub struct Prefab {
 /// The key a prefabs.jsonl line carries: the owner entity's class (`Boar`, `Chicken` …).
 pub const CLASS: &str = "class";
 
+/// The server-hosted FSMs' `InitShared` (data/vector-probes/ai-livestock.toml): one record per class
+/// with every serialized state field, in data/ai/livestock-<build>.jsonl. Gotcha: never in
+/// prefabs-<build>.jsonl, whose classes get a BasicAnimalFsm brain.
+pub const HOSTED_INIT: [&str; 3] = ["Rust.Ai.Gen2.LivestockAnimalFSM.InitShared", "Rust.Ai.Gen2.JellyfishFSM.InitShared", "Rust.Ai.Gen2.SeaTurtleFSM.InitShared"];
+
 const INIT_SHARED: &str = "Rust.Ai.Gen2.CritterAnimalFSM.InitShared";
 
 /// `InitShared`'s state fields (`<field>.<key>`) → the state they belong to (critter::names).

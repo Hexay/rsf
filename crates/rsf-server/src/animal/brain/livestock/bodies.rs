@@ -15,6 +15,7 @@ use rsf_ai::montage::Clip;
 
 use super::host::Ls;
 use super::prefab::LsPrefab;
+use super::reactions::Reactions;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
@@ -48,6 +49,7 @@ pub struct Bodies {
     pub food_search: Option<Clip>,
     pub kick: Option<Clip>,
     pub canter_turn: bool,
+    pub react: Reactions,
     /// The playing `State_PlayAnimation`'s montage (GetUp, foodSearch).
     pub anim: Option<MontageId>,
 }
@@ -133,8 +135,10 @@ impl Bodies {
             frisky,
             flee: flee(p),
             food_search: p.clip("foodSearch.Animation"),
-            kick: p.clip("kick.Animation"),
-            canter_turn: !p.clips("turnCantering.turnLeft").is_empty() || !p.clips("turnCantering.Animation").is_empty(),
+            // RootMotionData fields: HasAnimation reads the in-place clip, HasTurnAnimation any turn's presence
+            kick: p.clip("kick.Animation.inPlaceAnimation"),
+            canter_turn: ["TurnLeft", "TurnRight", "TurnAbout"].iter().any(|t| p.fields.contains_key(&format!("turnCantering.{t}.name"))),
+            react: Reactions::new(p),
             anim: None,
         }
     }
@@ -222,6 +226,7 @@ impl Bodies {
                 self.flee.exit(env);
                 Status::NONE
             }
+            (Kind::TurnAndRun, _) => self.react.turn_and_run(env, m, dt),
             (Kind::FoodSearch, Enter) => {
                 let clip = self.food_search.clone();
                 let s = env.play_animation_enter(clip.as_ref());
