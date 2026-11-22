@@ -2,8 +2,23 @@
 //! Pool tables are not ported: their RPCs need the ball physics, the table spline and its
 //! spawned mountable.
 
+pub mod card_controller_port;
+pub mod card_data_port;
+pub mod card_deck_port;
+pub mod card_table_port;
+pub mod card_texas_port;
 mod darts;
+pub mod darts_port;
+pub mod pool_data_port;
+pub mod pool_game_port;
+pub mod pool_physics_port;
+pub mod pool_rules_port;
+pub mod pool_shot_port;
+pub mod pool_table_port;
+pub mod pool_table_rpc_port;
+pub mod pool_tick_port;
 mod spinner;
+pub mod spinner_port;
 mod tables;
 
 use bevy_ecs::prelude::*;
