@@ -42,6 +42,13 @@ pub struct PrefabInfo {
     pub position_tick: Option<(f32, bool)>,
     /// The prefab's `globalBroadcast`: `GetGlobalNetworkGroup(globalNetworkBehavior)`'s group (components.json).
     pub global_broadcast: Option<u32>,
+    /// `BaseNetworkable.globalNetworkBehavior` as its enum value (components.json; None before the field).
+    pub global_network_behavior: Option<i32>,
+    /// `BaseNetworkable.globalBuildingBlock` (components.json; None before the field).
+    pub global_building_block: Option<bool>,
+    /// `BaseEntity.HasBrain`'s serialized value (false on every 26139947 prefab: BaseNPC2.InitShared
+    /// and BaseAIBrain.InitializeAI set it at runtime).
+    pub has_brain: Option<bool>,
     /// `BaseEntity.impactEffect` (components.json): the entity's own impact particle.
     pub impact_effect: Option<String>,
     /// The serialized fields gameplay code reads (`truth::fields`).
@@ -181,6 +188,9 @@ impl Prefabs {
                 network_range: None,
                 position_tick: None,
                 global_broadcast: None,
+                global_network_behavior: None,
+                global_building_block: None,
+                has_brain: None,
                 impact_effect: None,
                 fields: super::fields::Fields::parse(&r.fields, &r.chain),
                 io: (rsf_io::kind::of_chain(&r.chain).is_some() || crate::events::RAW_FIELD_TYPES.contains(&r.type_name.as_str()))

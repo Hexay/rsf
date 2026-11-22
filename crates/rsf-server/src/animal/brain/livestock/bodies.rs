@@ -135,8 +135,9 @@ impl Bodies {
             frisky,
             flee: flee(p),
             food_search: p.clip("foodSearch.Animation"),
-            kick: p.clip("kick.Animation"),
-            canter_turn: !p.clips("turnCantering.turnLeft").is_empty() || !p.clips("turnCantering.Animation").is_empty(),
+            // RootMotionData fields: HasAnimation reads the in-place clip, HasTurnAnimation any turn's presence
+            kick: p.clip("kick.Animation.inPlaceAnimation"),
+            canter_turn: ["TurnLeft", "TurnRight", "TurnAbout"].iter().any(|t| p.fields.contains_key(&format!("turnCantering.{t}.name"))),
             react: Reactions::new(p),
             anim: None,
         }

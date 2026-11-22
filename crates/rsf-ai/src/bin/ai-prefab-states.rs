@@ -2,19 +2,15 @@
 //! first `FSMStateBase.OnStateEnter` record of each (class, state) it lacks, from a probe capture
 //! with data/vector-probes/ai-states.toml (a warm repro vanilla: sleeps, chicken idles, deaths
 //! the oracle capture's first lives never reached), and the hosted FSMs' `InitShared` records
-//! ([`HOSTED_INIT`]). Streams the capture; rewrites the file (created when missing).
+//! ([`HOSTED_INIT`]; then `ai-root-motion`). Streams the capture; rewrites the file (created when missing).
 
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, Write};
 
 use rsf_ai::life::record::Rec;
-use rsf_ai::prefab::CLASS;
+use rsf_ai::prefab::{CLASS, HOSTED_INIT};
 use serde_json::Value;
 
-/// The server-hosted FSMs' `InitShared` (data/vector-probes/ai-livestock.toml): one record per class
-/// with every serialized state field, into data/ai/livestock-<build>.jsonl. Gotcha: never into
-/// prefabs-<build>.jsonl, whose classes get a BasicAnimalFsm brain.
-const HOSTED_INIT: [&str; 3] = ["Rust.Ai.Gen2.LivestockAnimalFSM.InitShared", "Rust.Ai.Gen2.JellyfishFSM.InitShared", "Rust.Ai.Gen2.SeaTurtleFSM.InitShared"];
 const INIT: &str = "InitShared";
 
 /// `line` as a prefab record: owner-local, nulls dropped, with its class.

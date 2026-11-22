@@ -66,6 +66,13 @@ namespace Rsf.Truth
                 rec["networkRange"] = ent != null ? HarmonyLib.AccessTools.Field(typeof(BaseNetworkable), "networkRange")?.GetValue(ent)?.ToString() : null;
                 // UpdateNetworkGroup's GetGlobalNetworkGroup(globalNetworkBehavior), when the prefab sets globalBroadcast.
                 if (ent != null && ent.globalBroadcast) rec["globalBroadcast"] = ent.globalNetworkBehavior.ToString();
+                // BaseNetworkable/BaseEntity's own serialized fields the vector bench sets (entities.json starts below BaseEntity).
+                if (ent != null)
+                {
+                    rec["globalNetworkBehavior"] = (int)ent.globalNetworkBehavior;
+                    rec["globalBuildingBlock"] = ent.globalBuildingBlock;
+                    rec["HasBrain"] = ent.HasBrain;
+                }
                 // BaseEntity.ServerInit's position tick (ToggleNetworkPositionTick): virtual, so read per prefab.
                 if (ent != null && ent.syncPosition)
                 {
