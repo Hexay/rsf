@@ -50,7 +50,7 @@ struct Animal {
 }
 
 impl Animal {
-    /// port: PersistentObjectWorkQueue.RunList — as brain/queue.rs `runs`, read-only; a skip
+    /// `RunList`'s budget skip, as brain/queue.rs `runs` (the port), read-only; a skip
     /// anywhere since the last pass counts (ours' frames can be coarser than vanilla's).
     fn queued(&self, prev: f64, now: f64) -> bool {
         let reach = crate::clocks::grid::REACH.as_secs_f64();
