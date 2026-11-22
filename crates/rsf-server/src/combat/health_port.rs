@@ -168,11 +168,12 @@ pub fn set_last_attacked_dir(world: &mut World, e: Entity, value: PVec3) {
     super::state::state(world, e).last_attacked_dir = super::state::attacked_dir(value);
 }
 
-/// port: BaseCombatEntity.ResetState — health to `MaxHealth()` (through the setter, before the
-/// override clears), override 0, `_maxHealth` back to the prefab's, attack times cleared.
+/// port: BaseCombatEntity.ResetState — `base.ResetState()`, then health to `MaxHealth()` (through the
+/// setter, before the override clears), override 0, `_maxHealth` back to the prefab's, attack times cleared.
 /// TODO(exact): `baseProtection`, `lastAttacker`/`lastDealtDamageTo`, `lastDealtDamageTime`.
 #[crate::probe::hit]
 pub fn reset_state(world: &mut World, e: Entity) {
+    crate::entity::networkable_port::base_entity_reset_state(world, e);
     let m = max_health(world, e);
     set_health(world, e, m);
     let mut ent = world.entity_mut(e);

@@ -127,7 +127,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, next: i32) {
 
 /// `flags = value` with no callbacks, where the entity keeps them (`base::flags::get`'s order).
 /// TODO(exact): an entity with none of those parts keeps no flags (no insert: an archetype move).
-fn write_raw(world: &mut World, e: Entity, value: i32) {
+pub(crate) fn write_raw(world: &mut World, e: Entity, value: i32) {
     if let Some(mut p) = world.get_mut::<Placed>(e) {
         p.flags = value;
     } else if let Some(mut f) = world.get_mut::<flags::BaseFlags>(e) {

@@ -50,8 +50,19 @@ inventory::submit! {
     }
 }
 
+/// Classes whose prefabs can set `HasBrain` (BaseNPC2.InitShared; a BaseAIBrain's InitializeAI, the
+/// brains' hosts: BaseNpc animals/fish, NPCPlayer pets/scientists/scarecrows, the CH47 AI).
+const BRAIN_HOSTS: [&str; 4] = ["BaseNpc", "NPCPlayer", "CH47HelicopterAIController", "BaseNPC2"];
+
 inventory::submit! {
-    crate::watch::Field { path: "HasBrain", read: |w, e| is_player(w, e).then_some(V::Bool(false)), set: None }
+    crate::watch::Field {
+        path: "HasBrain",
+        read: |w, e| {
+            let brainless = prefab_field(w, e, |p| Some(!BRAIN_HOSTS.iter().any(|h| p.is(h)))).unwrap_or(false);
+            (is_player(w, e) || brainless).then_some(V::Bool(false))
+        },
+        set: None,
+    }
 }
 
 inventory::submit! {

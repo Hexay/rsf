@@ -80,9 +80,10 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity, for_disk: bool) {
     msg.decay_entity = Some(Box::new(d));
 }
 
-/// port: DecayEntity.ResetState — after `base.ResetState()`: no building, decay timer 0.
+/// port: DecayEntity.ResetState — `base.ResetState()`, then no building, decay timer 0.
 #[crate::probe::hit]
 pub fn reset_state(world: &mut World, e: Entity) {
+    crate::combat::health_port::reset_state(world, e);
     if let Some(mut d) = world.get_mut::<Decay>(e) {
         d.building_id = 0;
     }
@@ -136,4 +137,27 @@ pub fn should_use_cast_no_clip_checks(world: &World, e: Entity, time: f32) -> bo
 #[crate::probe::hit]
 pub fn force_deployable_set_parent(world: &World, e: Entity, parent_answer: impl Fn(Entity) -> bool) -> bool {
     crate::entity::bounds::parent_entity(world, e).is_some_and(parent_answer)
+}
+
+fn is_decay_entity(w: &World, e: Entity) -> bool {
+    w.get::<Networkable>(e)
+        .and_then(|n| w.get_resource::<crate::truth::Prefabs>()?.get(n.prefab_id))
+        .is_some_and(|p| p.is("DecayEntity"))
+}
+
+// a DecayEntity without ours' parts has vanilla's defaults (no building, timer 0)
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "buildingID",
+        read: |w, e| is_decay_entity(w, e).then(|| crate::probe::V::from(u64::from(w.get::<Decay>(e).map_or(0, |d| d.building_id)))),
+        set: None,
+    }
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "decayTimer",
+        read: |w, e| is_decay_entity(w, e).then(|| crate::probe::V::from(w.get::<DecayState>(e).map_or(0.0, |s| s.decay_timer))),
+        set: None,
+    }
 }
