@@ -67,7 +67,7 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   beancan destroy effect), misc15-familiarity-r2 (r3, data/repro/familiarity.txt, 116 herd_familiar).
   Source out/botfarm/aihosts/r1-r3 (vanilla clone 26139947-aihosts, `--rally -258,440`, run probes
   re-armed to an empty toml so windows carry no InitShared records). Pass on master c0d5d0d00,
-  det-twice identical. Not live_animals yet: the host push turns that on.
+  det-twice identical. Not live_animals yet: the host push turns that on. Replaced by -r3 (below).
 - HerdTap push: livestock `herd_state` gains `s0`/`target` (as gen2_state); every rsf.mark rewrites
   each animal's last one as `herd_last` (with `sense`/`fsm` phase) plus `herd_mind`
   (tools/tap HerdMindTap.cs: the LivestockAnimalFSM's instance fields, its states' and transitions'
@@ -76,6 +76,16 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
 - Window phase: on a fresh `up` the herd sits in WaitForNavMesh until vanilla's navmesh build ends
   (~23 s Time.time vs a first window opening ~17–22 s): re-captures are each the first run after
   their own `up` (scratch fresh-run.sh: down, up, run), so most livestock FSMs are seconds old.
+- Recapture push: livestock-herd-r3 / herd2-savepose-r3 / misc15-familiarity-r3 replace the -r2s
+  (out/botfarm/aihosts/r6-r8, fresh boot, HerdTap herd_last/herd_mind; 114/76 herd_state, 198
+  herd_familiar; LivestockAnimalFSM sites ConsumeAtLocation, Rest, IsVeryHappy, FriskyCanter). Each
+  0 differ (beancan cause gone), 23-24 state≠, det-twice identical. Originals stay until the host passes these.
+- Blocker, livestock host: the env is 132 LivestockFsmEnv + 37 AnimalEnv methods over
+  livestock/* plus senses, terrain splat/biome and agent moves. Not started this round. Next slice:
+  shadow mode (FSM built from livestock-26139947.jsonl, `_Name`s from it, restored from herd_last +
+  herd_mind, entries traced against herd_state, run-dir bytes untouched, proved by byte A/B).
+- Blocker, swimming host: ServerSwim port, a predator::Kind host. Prefab data is captured
+  (Jellyfish/SeaTurtle InitShared). No entry sees a swimmer outside Deactivate.
 
 ### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 
