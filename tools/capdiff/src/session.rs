@@ -86,11 +86,12 @@ pub fn load_with_marks(path: &str) -> Result<(Vec<Record>, Vec<Mark>), String> {
     load_all(path).map(|(recs, marks, _)| (recs, marks))
 }
 
-/// A tap `spawn` record (`rsf_net::tap::Line::Spawn`): capture time (unix s) and net id.
+/// A tap `spawn` record (`rsf_net::tap::Line::Spawn`): capture time (unix s), net id, prefab id.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Spawn {
     pub t: f64,
     pub uid: u64,
+    pub prefab: u32,
     pub load: bool,
 }
 
@@ -110,7 +111,7 @@ pub fn load_all(path: &str) -> Result<Loaded, String> {
         match tap::parse_line(&line).map_err(|e| format!("{path}:{}: {e}", i + 1))? {
             tap::Line::Packet(r) => out.push(r),
             tap::Line::Mark { t, label, uid } => marks.push(Mark { t, label, uid }),
-            tap::Line::Spawn { t, uid, load } => spawns.push(Spawn { t, uid, load }),
+            tap::Line::Spawn { t, uid, prefab, load } => spawns.push(Spawn { t, uid, prefab, load }),
             tap::Line::Other => {}
         }
     }
