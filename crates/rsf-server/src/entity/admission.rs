@@ -128,6 +128,36 @@ pub fn pinned_tie(world: &World, e: Entity, since: f32) -> Option<bool> {
     }
 }
 
+/// On the pins' clock: `userid`'s pinned update (`grid_after`'s grid) nearest pins time `t`.
+pub fn pinned_update_near(world: &World, userid: u64, t: f64) -> Option<f64> {
+    let segs = world.get_resource::<crate::gather::pins::SpawnPins>()?.update_phases.get(&userid)?;
+    let phase = segs.iter().rev().find(|s| s[0] <= t).or(segs.first())?[1];
+    let period = 2.0 * crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
+    let base = phase - SEND_LAG;
+    Some(base + ((t - base) / period).round() * period)
+}
+
+/// The connected player of `userid` (the newest connection's).
+pub fn viewer_of(world: &World, userid: u64) -> Option<Entity> {
+    subscribers_in_order(world).into_iter().rfind(|&e| world.get::<Player>(e).is_some_and(|p| p.userid == userid))
+}
+
+/// port: BaseNetworkable.SendNetworkUpdate → BasePlayer.QueueUpdate(Update), for one viewer:
+/// `invalidate` drops the cache first (vanilla's update before a serializing send); without it a
+/// still-valid cache sends unordered.
+pub fn queue_update_for(world: &mut World, e: Entity, viewer: Entity, invalidate: bool) {
+    if invalidate {
+        super::net_cache::invalidate(world, e);
+    }
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else { return };
+    if !should_network_to(world, e, viewer) {
+        return;
+    }
+    if let Some(mut sub) = world.get_mut::<Subscriber>(viewer) {
+        push_unique(&mut sub.update_queue, id);
+    }
+}
+
 /// `e`'s pinned `[from, phase]` segments.
 fn phases(world: &World, e: Entity) -> Option<&[[f64; 2]]> {
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;

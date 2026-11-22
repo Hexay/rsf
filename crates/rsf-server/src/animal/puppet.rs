@@ -30,8 +30,8 @@ enum Event {
     Leave,
     Regroup(u32),
     Rpc(RpcPin),
-    /// An NPC's later snapshot (`npc::apply_snapshot`).
-    Snap(String),
+    /// An NPC's later snapshot (`npc::apply_snapshot`); whether it sends itself (else its step does).
+    Snap(String, bool),
     /// An NPC's grenade throw (`npc::throws`).
     Throw(Box<crate::npc::pins::ThrowPin>),
 }
@@ -141,10 +141,23 @@ pub fn init(world: &mut World) {
             }
         }
     }
-    list.extend(pins.pins.into_iter().map(|p| puppet(p, Vec::new())));
+    for mut p in pins.pins {
+        on_viewer_updates(world, &mut p.track);
+        list.push(puppet(p, Vec::new()));
+    }
     let n = npcs.len();
-    for p in npcs {
-        let mut extra: Vec<(f64, Event)> = p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot))).collect();
+    for mut p in npcs {
+        let moved = on_viewer_updates(world, &mut p.track);
+        // A root's state snapshot is its delivery step's: it goes with the step, which sends it.
+        let snap = |t: f64| moved.iter().find(|m| m.0 == t).map_or((t, true), |m| (m.1, false));
+        let mut extra: Vec<(f64, Event)> = p
+            .snaps
+            .into_iter()
+            .map(|s| {
+                let (t, dirty) = snap(s.t);
+                (t, Event::Snap(s.snapshot, dirty))
+            })
+            .collect();
         extra.extend(throws.iter().filter(|t| t.thrower == p.uid).map(|t| (t.t, Event::Throw(Box::new(t.clone())))));
         let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, regroups: p.regroups, rpcs: p.rpcs };
         list.push(puppet(a, extra));
@@ -160,6 +173,19 @@ pub fn init(world: &mut World) {
     let uids: Vec<u64> = list.iter().map(|p| p.uid).collect();
     super::shadow::init(world, &uids);
     world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), start: None });
+}
+
+/// Moves each viewer's snapshot step onto that viewer's pinned update at or before it (vanilla's
+/// send stamp trails the update that sent it): run there, it is that update's delivery, not the
+/// next one's. Returns each moved step's `(pinned t, new t)`.
+fn on_viewer_updates(world: &World, track: &mut [Step]) -> Vec<(f64, f64)> {
+    let mut moved = Vec::new();
+    for s in track.iter_mut().filter(|s| s.group.is_some() && s.viewer != 0) {
+        let Some(at) = crate::entity::admission::pinned_update_near(world, s.viewer, s.t) else { continue };
+        moved.push((s.t, s.t.min(at)));
+        s.t = s.t.min(at);
+    }
+    moved
 }
 
 fn puppet(p: AnimalPin, mut events: Vec<(f64, Event)>) -> Puppet {
@@ -211,11 +237,11 @@ pub fn frame(world: &mut World) {
     for (uid, ev) in due {
         let Some(e) = entity(world, uid) else { continue };
         match ev {
-            Event::Step(s) => pose(world, e, &s, true),
+            Event::Step(s) => step(world, e, &s),
             Event::Leave => hide(world, e),
             Event::Regroup(g) => regroup(world, e, g),
             Event::Rpc(r) => rpc_to_group(world, e, r.name, hex(&r.args)),
-            Event::Snap(s) => crate::npc::apply_snapshot(world, e, &s),
+            Event::Snap(s, dirty) => crate::npc::apply_snapshot(world, e, &s, dirty),
             Event::Throw(t) => crate::npc::throws::throw(world, e, &t),
         }
     }
@@ -236,6 +262,19 @@ fn tracked(world: &World, uid: u64) -> bool {
     world.get_resource::<Puppets>().is_some_and(|p| {
         p.list.iter().any(|a| a.uid == uid && a.events.iter().any(|(_, ev)| matches!(ev, Event::Step(_))))
     })
+}
+
+/// A pinned step. A snapshot vanilla sent one viewer is that viewer's delivery of an update:
+/// queued for it alone (each viewer's delivery is its own step), after an invalidation unless
+/// vanilla sent it cached (BasePlayer.SendEntitySnapshots: cached sends unordered). An unknown
+/// viewer (or one not connected) falls back to `pose`'s SendNetworkUpdate to all.
+fn step(world: &mut World, e: Entity, s: &Step) {
+    let viewer = (s.group.is_some() && s.viewer != 0).then(|| crate::entity::admission::viewer_of(world, s.viewer)).flatten();
+    let Some(v) = viewer else {
+        return pose(world, e, s, true);
+    };
+    pose(world, e, s, false);
+    crate::entity::admission::queue_update_for(world, e, v, !s.cached);
 }
 
 /// A pinned pose: moved there; out of hiding into its group (vanilla's when the step came from
