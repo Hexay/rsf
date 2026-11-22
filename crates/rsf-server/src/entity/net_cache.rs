@@ -55,34 +55,6 @@ pub fn can_use(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> b
     true
 }
 
-/// Viewers whose queued send of this entity follows a vanilla update made just before that
-/// viewer's update (a puppet's pinned delivery): the cache drops right before that viewer's pairs
-/// are classified, not when the pin came due (another viewer's update in between would refill it).
-#[derive(Component, Debug, Default)]
-pub struct StaleFor(Vec<Entity>);
-
-/// `e`'s cache drops before `viewer`'s next classification of it.
-pub fn stale_for(world: &mut World, e: Entity, viewer: Entity) {
-    if let Ok(mut em) = world.get_entity_mut(e) {
-        let mut s = em.take::<StaleFor>().unwrap_or_default();
-        if !s.0.contains(&viewer) {
-            s.0.push(viewer);
-        }
-        em.insert(s);
-    }
-}
-
-/// `stale_for`'s invalidation, when `viewer` classifies `e` now.
-pub fn invalidate_if_stale(world: &mut World, e: Entity, viewer: Entity) {
-    let Some(mut s) = world.get_mut::<StaleFor>(e) else { return };
-    let Some(i) = s.0.iter().position(|&v| v == viewer) else { return };
-    s.0.swap_remove(i);
-    if s.0.is_empty() {
-        world.entity_mut(e).remove::<StaleFor>();
-    }
-    invalidate(world, e);
-}
-
 /// port: BaseNetworkable.InvalidateNetworkCache
 #[crate::probe::hit]
 pub fn invalidate(world: &mut World, e: Entity) {

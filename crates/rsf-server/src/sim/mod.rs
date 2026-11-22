@@ -240,6 +240,7 @@ impl Sim {
     pub fn shutdown(&mut self, now: Duration, events: Vec<NetEvent>) -> Vec<NetCommand> {
         let mut out = self.step(now, events);
         crate::plugins::shutdown(&mut self.world);
+        crate::animal::puppet::log_sends(&self.world);
         let mut conns: Vec<_> = self
             .world
             .resource::<Connections>()

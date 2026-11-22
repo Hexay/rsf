@@ -145,9 +145,9 @@ pub fn init(world: &mut World) {
     let n = npcs.len();
     for p in npcs {
         // A root's state snapshot is its delivery step's: the step sends it.
-        let sent = viewer_steps(&p.track);
+        let delivered: Vec<f64> = p.track.iter().filter(|s| delivers(s)).map(|s| s.t).collect();
         let mut extra: Vec<(f64, Event)> =
-            p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot, !sent.contains(&s.t)))).collect();
+            p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot, !delivered.contains(&s.t)))).collect();
         extra.extend(throws.iter().filter(|t| t.thrower == p.uid).map(|t| (t.t, Event::Throw(Box::new(t.clone())))));
         let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, regroups: p.regroups, rpcs: p.rpcs };
         list.push(puppet(a, extra));
@@ -165,9 +165,49 @@ pub fn init(world: &mut World) {
     world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), start: None });
 }
 
-/// The times of `track`'s snapshot steps with a known viewer (each sends itself: `step`).
-fn viewer_steps(track: &[Step]) -> Vec<f64> {
-    track.iter().filter(|s| s.group.is_some() && s.viewer != 0).map(|s| s.t).collect()
+/// A snapshot step that is one viewer's delivery (`step`), not a SendNetworkUpdate to all.
+fn delivers(s: &Step) -> bool {
+    s.group.is_some() && s.viewer != 0
+}
+
+/// What `step` did with the pinned deliveries (`log_sends`, at shutdown).
+#[derive(Resource, Debug, Default)]
+pub struct PuppetSends {
+    /// Sent ordered (vanilla serialized it, or ours' cache was not valid for a cached one).
+    ordered: u32,
+    /// Sent unordered from ours' valid cache, as vanilla's.
+    cached: u32,
+    /// Vanilla sent it cached, ours had to serialize (sent ordered; counted in `ordered` too).
+    cached_but_serialized: u32,
+    /// A joiner's join snapshot: pose only.
+    join: u32,
+    /// Its viewer not connected in ours: pose only.
+    unconnected: u32,
+    /// No viewer known: SendNetworkUpdate to all (the old path).
+    unknown: u32,
+    /// Direct sends in a frame where ours also flushed that viewer (they go out first).
+    flush_frame: u32,
+    /// This frame's direct sends' viewers, for `flush_frame`.
+    this_frame: Vec<(u64, Entity)>,
+}
+
+/// One line in server.log: the pinned deliveries' outcome counts.
+pub fn log_sends(world: &World) {
+    if let Some(s) = world.get_resource::<PuppetSends>() {
+        tracing::info!(
+            "puppet deliveries: ordered {} cached {} (cached-but-serialized {}) join-pose {} unconnected {} unknown-viewer {} same-frame-as-flush {}",
+            s.ordered, s.cached, s.cached_but_serialized, s.join, s.unconnected, s.unknown, s.flush_frame
+        );
+    }
+}
+
+/// `connected_players_update`'s admitted viewers: the direct sends that shared their frame.
+pub fn count_flush_frame(world: &mut World, admitted: &[Entity]) {
+    let frame = world.resource::<SimTime>().frame;
+    let Some(mut s) = world.get_resource_mut::<PuppetSends>() else { return };
+    let n = s.this_frame.iter().filter(|(f, v)| *f == frame && admitted.contains(v)).count();
+    s.flush_frame += n as u32;
+    s.this_frame.retain(|(f, _)| *f == frame);
 }
 
 fn puppet(p: AnimalPin, mut events: Vec<(f64, Event)>) -> Puppet {
@@ -246,20 +286,51 @@ fn tracked(world: &World, uid: u64) -> bool {
     })
 }
 
-/// A pinned step. A snapshot vanilla sent one viewer is that viewer's delivery of an update:
-/// queued for it alone (each viewer's delivery is its own step), after an invalidation unless
-/// vanilla sent it cached (BasePlayer.SendEntitySnapshots: cached sends unordered). A joiner's
-/// join snapshot only poses (BasePlayer.SendSnapshots' SnapshotQueue, which ours' join fills
-/// itself), as does one to a viewer ours has not connected (QueueUpdate: `if (!IsConnected)
+fn count(world: &mut World, f: impl FnOnce(&mut PuppetSends)) {
+    f(&mut world.get_resource_or_insert_with(PuppetSends::default));
+}
+
+/// A pinned step. A snapshot vanilla sent one viewer is vanilla's `SendAsSnapshot` to it, at its
+/// stamp: queued updates, `SendNetworkUpdateImmediate`s (LivestockAnimal) and subscription sends
+/// alike, so it goes to that viewer alone, now. A serialized (ordered) one had an invalidation
+/// before it; a cached one goes unordered only if ours' cache is valid for that viewer
+/// (BasePlayer.SendEntitySnapshots.NeedsSerialization), else ordered: a divergence that shows.
+/// A joiner's join snapshot only poses (BasePlayer.SendSnapshots' SnapshotQueue, which ours' join
+/// fills itself), as does one to a viewer ours has not connected (QueueUpdate: `if (!IsConnected)
 /// return;`); an unknown viewer falls back to `pose`'s SendNetworkUpdate to all.
 fn step(world: &mut World, e: Entity, s: &Step) {
-    if s.group.is_none() || s.viewer == 0 {
+    if !delivers(s) {
+        if s.group.is_some() {
+            count(world, |c| c.unknown += 1);
+        }
         return pose(world, e, s, true);
     }
     pose(world, e, s, false);
-    if let Some(v) = crate::entity::admission::viewer_of(world, s.viewer).filter(|_| !s.join) {
-        crate::entity::admission::queue_update_for(world, e, v, !s.cached);
+    if s.join {
+        return count(world, |c| c.join += 1);
     }
+    let Some((v, conn)) = crate::entity::admission::viewer_of(world, s.viewer)
+        .and_then(|v| Some((v, world.get::<crate::entity::groups::Subscriber>(v)?.conn)))
+    else {
+        return count(world, |c| c.unconnected += 1);
+    };
+    if !s.cached {
+        crate::entity::net_cache::invalidate(world, e);
+    }
+    let ordered = !crate::entity::net_cache::cached_for(world, e, v, conn);
+    crate::entity::save::send_as_snapshot(world, v, e, ordered);
+    let frame = world.resource::<SimTime>().frame;
+    count(world, |c| {
+        if ordered {
+            c.ordered += 1;
+        } else {
+            c.cached += 1;
+        }
+        if ordered && s.cached {
+            c.cached_but_serialized += 1;
+        }
+        c.this_frame.push((frame, v));
+    });
 }
 
 /// A pinned pose: moved there; out of hiding into its group (vanilla's when the step came from

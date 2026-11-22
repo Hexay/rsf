@@ -133,22 +133,6 @@ pub fn viewer_of(world: &World, userid: u64) -> Option<Entity> {
     subscribers_in_order(world).into_iter().rfind(|&e| world.get::<Player>(e).is_some_and(|p| p.userid == userid))
 }
 
-/// A puppet's pinned delivery (`animal::puppet::step`): `SendNetworkUpdate`'s QueueUpdate for one viewer:
-/// `invalidate` drops the cache right before that viewer's update (`net_cache::stale_for`:
-/// vanilla's update before a serializing send); without it a still-valid cache sends unordered.
-pub fn queue_update_for(world: &mut World, e: Entity, viewer: Entity, invalidate: bool) {
-    let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else { return };
-    if !should_network_to(world, e, viewer) {
-        return;
-    }
-    if invalidate {
-        super::net_cache::stale_for(world, e, viewer);
-    }
-    if let Some(mut sub) = world.get_mut::<Subscriber>(viewer) {
-        push_unique(&mut sub.update_queue, id);
-    }
-}
-
 /// `e`'s pinned `[from, phase]` segments.
 fn phases(world: &World, e: Entity) -> Option<&[[f64; 2]]> {
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
@@ -165,6 +149,7 @@ pub fn connected_players_update(world: &mut World) {
     crate::privilege::refresh_protected_minutes(world);
     queue_network_updates(world);
     let admitted = world.remove_resource::<Admitted>().unwrap_or_default().0;
+    crate::animal::puppet::count_flush_frame(world, &admitted);
     super::entity_updates::send_entity_updates(world, &admitted);
     let in_game: Vec<Entity> = admitted
         .iter()

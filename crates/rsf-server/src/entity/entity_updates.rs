@@ -43,9 +43,6 @@ pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
                 .filter_map(|id| world.resource::<NetIndex>().0.get(&id).copied())
                 .collect();
             let targets: Vec<Entity> = found.into_iter().filter(|&t| network_to(world, t, viewer)).collect();
-            for &t in &targets {
-                super::net_cache::invalidate_if_stale(world, t, viewer);
-            }
             classify(world, viewer, &targets, &mut pairs);
         }
     }
