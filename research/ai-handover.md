@@ -68,6 +68,14 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   Source out/botfarm/aihosts/r1-r3 (vanilla clone 26139947-aihosts, `--rally -258,440`, run probes
   re-armed to an empty toml so windows carry no InitShared records). Pass on master c0d5d0d00,
   det-twice identical. Not live_animals yet: the host push turns that on.
+- HerdTap push: livestock `herd_state` gains `s0`/`target` (as gen2_state); every rsf.mark rewrites
+  each animal's last one as `herd_last` (with `sense`/`fsm` phase) plus `herd_mind`
+  (tools/tap HerdMindTap.cs: the LivestockAnimalFSM's instance fields, its states' and transitions'
+  breadth first, shortest path each, and the owner's own leaves as `owner.*`; key `mind`, since the
+  replay's records use `v`). New kinds pass through `clock_ticks` unread by ours.
+- Window phase: on a fresh `up` the herd sits in WaitForNavMesh until vanilla's navmesh build ends
+  (~23 s Time.time vs a first window opening ~17–22 s): re-captures are each the first run after
+  their own `up` (scratch fresh-run.sh: down, up, run), so most livestock FSMs are seconds old.
 
 ### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 
