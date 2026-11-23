@@ -131,14 +131,26 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   above conditionFullContentment 0.5 and its fall rate (max/3600 s) is too slow for the window; it is
   still unwired on the pinned path (clocks/queues.rs `tick_needs`).
 - TODO: wire TickCondition on the pinned needs path (later item; rsf-ai `tick_condition` is ported).
+- Slice 3 (FSM drives the -r3 animals) should walk the herd: the herd_state pins step livestock between
+  marks, so a predator's DoDamage range check misses them (fix-npc-spawn's live trial).
 - Open: herd2-savepose-r3 12681's first entry (RaiseHead) is at 20.381, off the 0.5 s phase all 12
   restore with (next refresh 17.559). Not a queue skip (none before 20.565), not ShouldRefreshFast (no
   player in range), no draw of its before 22.08; the rest of herd2 on the frame grid traces to the
   missing predators (12684's early ReturnToHerd exit: its mates flee in vanilla) or falls after the
   window's last frame (~82.4).
-- RootMotionData lengths
-  (turnAndRun.Turn*, hurt.*Knockdown) are not in the truth records (name only): TurnAndRun's duration
-  is unknown (traced unported).
+- Rescore after fix-npc-spawn + fix-truth-gaps (out/livestock/score.sh; strict/state-only, grid):
+  herd2-savepose-r3 62/69 → predators 62/71 → +truth 62/71; herd-r3 44/65, misc15 40/51 unchanged.
+  Predators: 12683 hit by 26161 at 75.20 → TurnAndRun (vanilla 69.20; the 6 s is the predator's
+  timing). Truth: real hurt-clip length moves 12683's RaiseHead 75.70 → 76.70 (vanilla's 1.5 s gap).
+- Next (ranked): the host's `LivestockAnimal.Hurt` owner side (rsf-ai livestock/defence.rs
+  `Livestock::hurt`, ported; no rsf-server `DefenceEnv` impl). Without it RememberAggressor and
+  AlertHerdOfDistress → mates' OnHerdMateHurt/Spook never run, so AggressorNearby/LoudNoiseNearby
+  never fire: 18 of vanilla's 26 -r3/-r4 TurnAndRun/Flee are not a TurnAndRun chain (herdmates, or a
+  victim re-fleeing its remembered aggressor). `RootMotionPlayer.PlayServerAdditive` (unported leaf,
+  hit victims) gates no transition (ours TurnAndRun still fires); timing only.
+- -r4 entries: herd2-savepose-r4 (12640, 3 hits; vanilla 5 Flee) tests the hurt path;
+  livestock-herd-r4's bitten 12710/12711/12668 carry `gen2_state` clocks, not `herd_*`, so they are
+  not shadowed (it scores 81/89 strict on the grid, no threat branches).
 
 ### fix-truth-gaps (2026-11-22): RootMotionData truth
 
@@ -196,7 +208,11 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   the cow's kick now hits a spawned wolf). 57 / 24 state≠ (r6's extra are a murderer corpse's loot),
   det-twice identical. misc15 not re-captured: its -r3 bites never landed in vanilla (no health diff);
   the familiarity.txt window with attacks (r13) had 166 state≠ (bot inventory), unpinned.
-- Retire the -r3s only with main/fix-livestock (their shadow traces use them).
+- Landed in wave 80 (b33fa2985, 193/193). The -r3s stay (fix-livestock's shadow traces); main decides
+  their retirement at round end.
+- Open: the -r3 hurt-draw shortfall (bites without a `SenseComponent.Hurt` draw) is still unexplained;
+  the -r4 windows drew on every hit, so they can't show it. Next: a probed window where it recurs
+  (`HitInfo.Init` + `SenseComponent.CanTarget` ret). Older entries' unpinnable predators: list above.
 
 ### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 
