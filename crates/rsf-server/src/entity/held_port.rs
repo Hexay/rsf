@@ -30,16 +30,21 @@ fn parent(world: &World, e: Entity) -> Option<Entity> {
     super::hierarchy_port::get_parent_entity(world, e).or_else(|| super::held::owner_player(world, e))
 }
 
+/// A held entity's flags live in `Held.flags` (`flags::get` never reads them).
+fn held_has_flag(world: &World, e: Entity, f: i32) -> bool {
+    world.get::<Held>(e).map_or_else(|| has_flag(world, e, f), |h| h.flags & f == f)
+}
+
 /// port: HeldEntity.LightsOn — `Reserved5`.
 #[crate::probe::hit]
 pub fn lights_on(world: &World, e: Entity) -> bool {
-    has_flag(world, e, RESERVED5)
+    held_has_flag(world, e, RESERVED5)
 }
 
 /// port: HeldEntity.IsDeployed — `Reserved4`.
 #[crate::probe::hit]
 pub fn is_deployed(world: &World, e: Entity) -> bool {
-    has_flag(world, e, RESERVED4)
+    held_has_flag(world, e, RESERVED4)
 }
 
 /// port: HeldEntity.get_IsShield — `Shield`'s override is true.
