@@ -21,7 +21,7 @@ pub fn on_hurt(world: &World, e: Entity, info: &HitInfo) {
     super::with_animal(world, e, |fsm, ls, trace, ai| {
         // inside: attack_normal is a probe-hit port, counted only on a restored animal's hurt
         let n = info.attack_normal();
-        let hit = Hit { attack_normal: [n.x, n.y, n.z] };
+        let hit = Hit { attack_normal: [n.x, n.y, n.z], damage_total: info.damage_types.total() };
         trace.hit(ls.id, aid, ls.h.now);
         if let Some(ai) = ai {
             senses(world, ai, ls, aid);

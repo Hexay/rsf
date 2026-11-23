@@ -87,86 +87,7 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
 - Blocker, swimming host: ServerSwim port, a predator::Kind host. Prefab data is captured
   (Jellyfish/SeaTurtle InitShared). No entry sees a swimmer outside Deactivate.
 
-### fix-livestock (2026-11-22): livestock FSM host, shadow mode
-
-- Shadow push (pure): animal/brain/livestock/ hosts `LivestockAnimalFSM` per herd animal beside the
-  herd pins, writing nothing (thread-local state, per-animal copy of its tagged draws, own navmesh,
-  flag/RPC writes dropped). On with `+rsf.livestock data/ai/livestock-26139947.jsonl
-  +rsf.livestock.shadow <dir> +rsf.livestock.navmesh out/regress/<e>/window.navmesh +rsf.livestock.native
-  <libRustNative.so>`; trace `<dir>/<entry>.jsonl` (van/ours/unported lines). Runner + compare:
-  out/livestock/shadow.sh, cmp.py. Byte A/B vs eab451e41 on 15 ai/herd entries: all identical incl.
-  coverage (control identical); shadow on vs off: identical except coverage.json.
-- Restore: each animal's first `herd_mind` at/after the save (the start mark follows the save by
-  ~0.5 s), FSM clock from `_lastTickTime`/`nextRefreshTime`, owner timers raw, state names from the
-  InitShared record. Navmesh-ready pin = the animal's first vanilla exit. Queue: `fsm_skip` (rand.jsonl)
-  skips a pass when a skip falls since the last pass (ours' frames are coarser than vanilla's).
-- Gotcha: ReturnToHerd's record has minSpeed 4 > dependentMaxSpeed 1; `Agent::set_speed_ratio` panicked
-  on Rust `clamp`; now rsf-unity `clamp_int` (Mathf.Clamp(int): min wins).
-- Draws (push 2): single-session pins carry no draw tags (tools/replay `draws::tags_for_life` is
-  multi-session only), so the shadow builds each animal's recording from rand.jsonl's call records
-  (`ent`, after its mark). Needs: pinned from `clocks::needs` each pass (vanilla's recorded TickNeeds).
-- Trace (strict = same state ±0.05 s / state only, of vanilla's herd_states): push 1 livestock-herd-r3
-  1/53 of 114, herd2-savepose-r3 21/55 of 76, misc15-familiarity-r3 0/39 of 69; push 2 1/65, 42/62
-  (4/12 animals whole), 0/48. Open causes: (1) exits one 0.5 s refresh off on the same tick phase
-  (Graze ends a tick early: ConsumeAtLocation's update matches vanilla, so consuming starts a tick
-  early, i.e. the agent's arrival); the WaitForNavMesh exit tick in herd-r3/misc15; (2) threat
-  branches (TurnAndRun/Flee, SquareUpApproach) never taken: the shadow has no senses target; (3)
-  `State_MoveToTarget` (FriskyCanter's base) unported, reached in herd-r3/misc15.
-- Push 3: senses tick + target (read-only `sight::sense_read`/`target_facts_read`, cores of
-  `perceive`/`target_facts`), TargetInRange/EntersRange, FriskyCanter's MoveToTarget base. Byte A/B vs
-  1a7c05185: 141/141 identical incl. coverage.
-- Graze one tick early (cause 1) is not arrival: ours arrives before vanilla's consume tick and the
-  duration timer ends within ~5 ms of a tick. The default path's frames sit up to ±16 ms off vanilla's
-  (replay timing, not the FSM): on `+rsf.framegrid 1` herd2-savepose-r3 goes 42 → 62/76 strict. The
-  start/navmesh-ready gates compare `Time.time` as f32 to the recorded f32 (an f64 compare missed exact
-  grid hits by ulps, shifting every entry one 0.5 s tick).
-- Threat branches: TurnAndRun is only `LivestockAnimalFSM.Hurt`'s trigger. The shadow's hurt hook
-  (livestock/hurt.rs, from combat/structure.rs for brainless entities) runs NoteAttacker,
-  SenseComponent.Hurt, then `livestock_fsm::hurt`. Not exercised: vanilla's herds are attacked by gen2
-  predators that appear mid-window (r7 26161 at tt 63.11, Attack 12683 at 68.65; r6 wolf pack
-  26300–26304 at 63.56, Attack 12642 at 66.70; 26227 on 12681/12682) and never exist in ours (no
-  spawn pin, no draws), so sheep 12683 ends 97.5 vs ours 150, cows 12642/12643 427.5/405 vs 450.
-  Regress passes anyway: the health diffs sit in each entry's ratcheted `max_state_diffs`, and gen2
-  predators are in neither end save (no "missing" entity). Not TickCondition: contentment ~0.85 is
-  above conditionFullContentment 0.5 and its fall rate (max/3600 s) is too slow for the window; it is
-  still unwired on the pinned path (clocks/queues.rs `tick_needs`).
-- TODO: wire TickCondition on the pinned needs path (later item; rsf-ai `tick_condition` is ported).
-- Slice 3 (FSM drives the -r3 animals) should walk the herd: the herd_state pins step livestock between
-  marks, so a predator's DoDamage range check misses them (fix-npc-spawn's live trial).
-- Open: herd2-savepose-r3 12681's first entry (RaiseHead) is at 20.381, off the 0.5 s phase all 12
-  restore with (next refresh 17.559). Not a queue skip (none before 20.565), not ShouldRefreshFast (no
-  player in range), no draw of its before 22.08; the rest of herd2 on the frame grid traces to the
-  missing predators (12684's early ReturnToHerd exit: its mates flee in vanilla) or falls after the
-  window's last frame (~82.4).
-- Rescore after fix-npc-spawn + fix-truth-gaps (out/livestock/score.sh; strict/state-only, grid):
-  herd2-savepose-r3 62/69 → predators 62/71 → +truth 62/71; herd-r3 44/65, misc15 40/51 unchanged.
-  Predators: 12683 hit by 26161 at 75.20 → TurnAndRun (vanilla 69.20; the 6 s is the predator's
-  timing). Truth: real hurt-clip length moves 12683's RaiseHead 75.70 → 76.70 (vanilla's 1.5 s gap).
-- Herd fan-out (livestock/defence.rs): `LivestockAnimal.Hurt`'s owner side over a shadow `DefenceEnv`
-  (rsf-ai `Livestock::hurt`): RememberAggressor, AlertHerdOfDistress → mates' OnHerdMateHurt/Spook,
-  queued and run per mate after the victim (Hurt's last call). Ranked first: 18 of vanilla's 26
-  -r3/-r4 TurnAndRun/Flee are not a TurnAndRun chain; `RootMotionPlayer.PlayServerAdditive` gates no
-  transition (timing only). No RNG on the path. Mate order is ours' net id, vanilla's
-  `Query.Server.GetBrainsInSphere` (OwnEnv TODO(exact)); per-mate effects are independent.
-- Gotcha: the shadow's senses never ran before this push (push 3 included): tick and hurt hook gated on
-  the world's `Ai`, absent without `rsf.ai` (which starts the brains). `+rsf.livestock.ai
-  data/ai/prefabs-26139947.jsonl` gives the shadow its own (thread-local, not a Resource).
-- Grid strict/state-only now: herd-r3 50/74 (was 44/65), herd2-r3 65/71 (62/71), misc15 40→45/51,
-  herd-r4 81→86/89, herd2-r4 16/25 → 20/27; herd2-r4's mates flee on vanilla's tick (12639/12642
-  80.7, 12643 77.7). Ours over-flees (herd-r3 26 vs 17): each Flee ends the tick it starts.
-- Blocker (truth gap): `NPCTeam_Livestock`'s fields (players, attackers, attacks, fears) are in no
-  record (gen2.json names the team only; prefabs.jsonl lists it inside other teams). The shadow's
-  `LsPrefab` senses are `Default` (no team) → every stance Ignore → OnHerdMateHurt's TrySetTarget
-  fails → State_Flee.OnStateEnter has no target → SUCCESS at once. gen2.json's other sense params
-  (vision rect/cone, hearingRange, cooldowns) are not loaded either.
-- -r4 entries: herd2-savepose-r4 (12640, 3 hits; vanilla 5 Flee) tests the hurt path;
-  livestock-herd-r4's bitten 12710/12711/12668 carry `gen2_state` clocks, not `herd_*`, so they are
-  not shadowed (no threat branches), so it does not test the hurt path.
-- Wobble evidence (round 7, default-path frame wobble): shadow-on runs (shadow.sh over 3 entries,
-  right after score.sh's 10 replays) joined the player at fewer frames than off, same draws:
-  herd2-savepose-r3 236 vs 254 (twice), herd2-savepose-r4 220 vs 230, livestock-herd-r3 213 vs 237.
-  A lone on run and per-entry on/off (onoff.sh now) were byte-identical to off. Load ~7 (loadavg
-  7.09/7.18 at the time). Run dirs: out/livestock/wobble/.
+### fix-livestock: livestock FSM host (shadow mode) — see research/ai/livestock.md
 
 ### fix-truth-gaps (2026-11-22): RootMotionData truth
 
@@ -254,20 +175,7 @@ the batch flush, replacing `Agent::follow`, which is already bit-exact on tests/
 ticks) and regress. No parity gain expected; worth it only with swimmers/door openers (both
 `unported` in agent/tick.rs).
 
-### Blocker: livestock FSM host (ready to dispatch)
-
-livestock_fsm/ (LivestockAnimalFSM graph, states, trans) is unwired: rsf-server runs no livestock FSM.
-livestock-herd, herd2-savepose and misc15-familiarity replay the herd's decisions from HerdTap pins
-(livestock/herd.rs). The task:
-- A livestock brain host in rsf-server implementing `livestock_fsm::env::BaseStateEnv` (MoveToTarget,
-  Flee, PlayAnimation(RM), Hurt stagger, PlayServerAdditive) and `LivestockEnv` over livestock/*
-  (herd, husbandry, trust, familiarity, overgrazed, sync), plus rsf-ai's `LifeEnv`/`HerdEnv`/`TrustEnv`.
-- It replaces pins `clock_ticks.herd_state` (FSMComponent.SetState), `clock_ticks.herd_flag`
-  (LivestockAnimal.SetGrazing/Drinking/Sleeping/Mating/Resting/Frisky/LyingIn) and likely
-  `herd_familiar` (OnPlayerSensed/AddFamiliarity) and `overgraze` (OvergrazedArea.MarkOvergrazed);
-  `herd_pose` (save cache) and `needs`/`dung` stay until their own ports are wired.
-- Risk: 3 entries move; needs the livestock FSM's Random draws as per-site streams (rng-census memory)
-  and the herd's navmesh agent (unbatched MoveInternal, agent/moves.rs).
+### Livestock FSM host task: see research/ai/livestock.md § The task
 
 ## Start here
 
