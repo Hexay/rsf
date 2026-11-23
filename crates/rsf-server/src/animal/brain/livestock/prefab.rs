@@ -53,7 +53,8 @@ impl LsPrefab {
             states: HashMap::new(),
             topology: i("preferedTopology"),
             biome: i("preferedBiome"),
-            senses: Default::default(),
+            // the team (`Senses.team.*`, ai-gen2-fill); the rest is per-animal state
+            senses: rsf_ai::senses::Senses { team: rsf_ai::life::facts::at_tick(&sub_rec(&fields, ""), false).team, ..Default::default() },
             sight: Default::default(),
             critter: None,
         };
@@ -102,7 +103,7 @@ impl LsPrefab {
     }
 
     /// A `RootMotionData` field (None = null): its in-place clip's name and length (GetAnimHash /
-    /// GetAnimLength; `ai-root-motion`'s keys), else its own name with `length` 0 (unknown).
+    /// GetAnimLength; `ai-gen2-fill`'s keys), else its own name with `length` 0 (unknown).
     pub fn root_motion(&self, k: &str) -> Option<Clip> {
         let name = self.fields.get(&format!("{k}.name"))?.as_str()?;
         Some(self.clip(&format!("{k}.inPlaceAnimation")).unwrap_or(Clip { name: name.to_owned(), length: 0.0 }))
@@ -154,4 +155,23 @@ pub fn load(text: &str) -> HashMap<String, Arc<LsPrefab>> {
         out.insert(class.to_owned(), Arc::new(LsPrefab::of(v.clone())));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use rsf_ai::senses::Stance;
+
+    #[test]
+    fn shipped_records_carry_team_and_root_motion() {
+        let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/livestock-26139947.jsonl")).unwrap();
+        let p = super::load(&text);
+        let cow = &p["Cow"];
+        let team = cow.gen2.senses.team.as_ref().expect("cow team");
+        assert_eq!((team.name.as_str(), team.players, team.attackers), ("NPCTeam_Livestock", Stance::Attack, Stance::Attack));
+        assert_eq!(team.attacks, ["NPCTeam_Bear", "NPCTeam_Wolf", "NPCTeam_BigCat", "NPCTeam_Crocodile"]);
+        assert!(team.fears.is_empty());
+        let knock = cow.root_motion("hurt.StandKnockdown").unwrap();
+        assert_eq!((knock.name.as_str(), knock.length.to_bits()), ("cow_stand_knockdown_InPlace", 0x403b_bbbc));
+        assert!(p["Sheep"].root_motion("hurt.StandKnockdown").is_none());
+    }
 }
