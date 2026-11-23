@@ -92,7 +92,9 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
         let seq = seq.unwrap_or(0);
         let partial = kids.iter().any(|k| k.skip);
         let post = diff(&pre, post);
-        let v = Vector { f: f.clone(), ent, args, ret, pre, post, calls: kids.into_iter().map(|k| k.call).collect(), partial, src: format!("{run}#{seq}") };
+        let msg = rec.get("msg").and_then(Value::as_str).map(str::to_owned);
+        let calls = kids.into_iter().map(|k| k.call).collect();
+        let v = Vector { f: f.clone(), ent, args, ret, msg, pre, post, calls, partial, src: format!("{run}#{seq}") };
         // An overload forwarding to its namesake (same fn name, `this` and args): the inner record
         // is the vector; the outer can't tell the port which overload it is.
         if let [only] = v.calls.as_slice()
@@ -168,6 +170,11 @@ fn shape(v: &Vector) -> String {
     let mut statics: Vec<&String> = v.post.s.keys().collect();
     statics.sort();
     s.push_str(&format!("s:{statics:?}|rng:{}|", v.post.rng.is_some()));
+    // a Save's disk and network forms are separate outcomes, as is whether it wrote the msg
+    if let Some(info) = v.save_info() {
+        let wrote = v.msg.as_deref() != info.get("msg").and_then(Value::as_str);
+        s.push_str(&format!("disk:{}|wrote:{wrote}|", info.get("forDisk").and_then(Value::as_bool).unwrap_or(true)));
+    }
     for c in &v.calls {
         s.push_str(&c.f);
         s.push(',');

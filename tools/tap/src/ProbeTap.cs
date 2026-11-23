@@ -60,6 +60,8 @@ namespace Rsf.Tap
             public ulong Ent;
             /// A console command's Arg: its Reply is recorded as `ret`.
             public ConsoleSystem.Arg Console;
+            /// A vector probe's SaveInfo msg: written as the record's `msg` after the call (ProbeSave).
+            public ProtoBuf.Entity Msg;
         }
 
         private sealed class Budget
@@ -159,12 +161,13 @@ namespace Rsf.Tap
             sb.Append(",\"v\":{");
             var first = true;
             foreach (var (name, i) in b.Args)
-                Arg(sb, ref first, name, i == Missing ? null : i == This ? __instance : __args[i]);
+                Arg(sb, ref first, name, i == Missing ? null : i == This ? __instance : __args[i], b.Vector != null);
             foreach (var (key, root, members) in b.Watch)
                 Field(sb, ref first, key, root == Missing ? null : ProbeValue.Walk(root == This ? __instance : __args[root], members, 1));
             __state = new Call { Sb = sb, B = b, Ent = owner?.net?.ID.Value ?? 0, Console = Array.Find(__args, a => a is ConsoleSystem.Arg) as ConsoleSystem.Arg };
             if (b.Vector != null)
             {
+                if (Array.Find(__args, a => a is BaseNetworkable.SaveInfo) is BaseNetworkable.SaveInfo si) __state.Msg = si.msg;
                 var pre = new StringBuilder(512);
                 __state.Ids = new Dictionary<object, ulong>(RefEq.Instance);
                 __state.Nodes = ProbeState.Snapshot(pre, b.Vector, ProbeState.Roots(b.Vector, __instance, __args), "pre", entry: true, __state.Ids);
@@ -213,11 +216,13 @@ namespace Rsf.Tap
             ProbeValue.Append(sb, value);
         }
 
-        /// An arg: a plain struct as its fields (`ProbeStruct`), else as a state value.
-        private static void Arg(StringBuilder sb, ref bool first, string key, object value)
+        /// An arg: a plain struct as its fields (`ProbeStruct`), a vector probe's SaveInfo with its
+        /// msg, else as a state value.
+        private static void Arg(StringBuilder sb, ref bool first, string key, object value, bool vector)
         {
             Key(sb, ref first, key);
-            if (value != null && ProbeStruct.Is(value.GetType())) ProbeStruct.Append(sb, value);
+            if (vector && value is BaseNetworkable.SaveInfo si) ProbeSave.Append(sb, si, msg: true);
+            else if (value != null && ProbeStruct.Is(value.GetType())) ProbeStruct.Append(sb, value);
             else ProbeValue.Append(sb, value);
         }
 
@@ -271,6 +276,11 @@ namespace Rsf.Tap
                 }
             }
             sb.Append('}');
+            if (call.Msg != null)
+            {
+                sb.Append(",\"msg\":");
+                ProbeSave.Msg(sb, call.Msg);
+            }
             if (call.Pre != null)
             {
                 sb.Append(call.Pre);

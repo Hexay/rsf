@@ -29,10 +29,11 @@ namespace Rsf.Tap
         /// A parameter type `args` records: IsSimple, plus hit colliders, bone transforms (not fields) and
         /// a Nullable of one (boxed, it is its value or null: StartLootRefreshCountdown's `float?`), and a
         /// console command's Arg (its FullString; the Reply is the call's `ret`, ProbeTap.Finalizer), a
-        /// HitInfo (ProbeHit).
+        /// HitInfo (ProbeHit), a Save's SaveInfo (ProbeSave).
         public static bool IsArg(Type t) =>
             IsSimple(t) || typeof(Collider).IsAssignableFrom(t) || t == typeof(Transform) || ProbeStruct.Is(t)
-            || t == typeof(ConsoleSystem.Arg) || t == typeof(HitInfo) || (Nullable.GetUnderlyingType(t) is Type u && IsArg(u));
+            || t == typeof(ConsoleSystem.Arg) || t == typeof(HitInfo) || t == typeof(BaseNetworkable.SaveInfo)
+            || (Nullable.GetUnderlyingType(t) is Type u && IsArg(u));
 
         /// Follows `members` from `root`; null when any link is null, missing or throws. A `*` member
         /// maps the rest of the path over a collection (a list of results); an integer indexes one.
@@ -182,6 +183,7 @@ namespace Rsf.Tap
                 case BaseEntity.RPCMessage msg: Rpc(sb, msg); return;
                 case ConsoleSystem.Arg a: Str(sb, a.FullString.ToString()); return;
                 case HitInfo h: ProbeHit.Append(sb, h); return;
+                case BaseNetworkable.SaveInfo si: ProbeSave.Append(sb, si, msg: false); return;
                 // the hit collider (DoStick): its entity and world AABB (ours matches it to a baked part)
                 case Collider c:
                     sb.Append("{\"entity\":");
