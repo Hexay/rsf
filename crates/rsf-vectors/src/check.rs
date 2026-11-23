@@ -34,6 +34,8 @@ pub struct Observed {
     pub this_node: Option<Map<String, Value>>,
     /// Located component nodes ([`Node::part`]) → modelled fields, compared as `nodes` are.
     pub parts: BTreeMap<(u64, String), Map<String, Value>>,
+    /// A Save port's msg after the call (encoded `ProtoBuf.Entity`), against [`Vector::msg`].
+    pub msg: Option<Vec<u8>>,
 }
 
 pub trait Port {
@@ -160,6 +162,7 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
             }
         }
     }
+    compare_msg(port, v, obs)?;
     for (k, got) in &obs.statics {
         let Some(want) = v.post.s.get(k).or_else(|| v.pre.s.get(k)) else { continue };
         let want = &port.normalize_static(k, want);
@@ -255,6 +258,19 @@ fn compare_calls(want: &[Call], got: &[Call]) -> Result<(), String> {
 
 fn life(killed: bool) -> &'static str {
     if killed { "killed it" } else { "kept it" }
+}
+
+/// A Save's msg after the call equals vanilla's, leaf by leaf. A port that doesn't report it
+/// passes only a disk save, which the node saves already cover.
+fn compare_msg(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
+    let Some(want) = &v.msg else { return Ok(()) };
+    let ty = v.this().map_or("this", |n| n.ty.as_str());
+    let Some(ours) = &obs.msg else {
+        let disk = v.save_info().and_then(|i| i.get("forDisk")).and_then(Value::as_bool).unwrap_or(true);
+        return if disk { Ok(()) } else { Err(format!("{ty} info.msg: vanilla wrote a network save, ours reported no msg")) };
+    };
+    let schema = port.schema().ok_or("info.msg, no proto schema")?;
+    crate::save::compare_leaves(schema, &format!("{ty} info.msg"), want, ours, &|p| port.ignored(ty, p))
 }
 
 /// A node with a vanilla save: ours' save after the call equals vanilla's post save.

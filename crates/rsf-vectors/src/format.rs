@@ -17,6 +17,10 @@ pub struct Vector {
     /// Absent: void or not recorded; null: the call threw or returned null.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ret: Option<Value>,
+    /// A Save override's `info.msg` after the call (base64 `ProtoBuf.Entity`); its entry form is
+    /// the SaveInfo arg's `msg` ([`Vector::save_info`]). Captures before 2026-11-23 lack both.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub msg: Option<String>,
     pub pre: Snap,
     pub post: Snap,
     /// Direct probed callees in call order (vanilla's probe set: a callee not probed is invisible).
@@ -106,6 +110,12 @@ impl Vector {
     /// `this`'s entry node.
     pub fn this(&self) -> Option<&Node> {
         self.pre.nodes.first()
+    }
+
+    /// The recorded `BaseNetworkable.SaveInfo` arg (`{forDisk, forTransfer, forConnection, time,
+    /// frame, msg}`, docs/net/PROBES.md § Record), when the fn takes one.
+    pub fn save_info(&self) -> Option<&Map<String, Value>> {
+        self.args.values().filter_map(Value::as_object).find(|o| o.contains_key("forDisk") && o.contains_key("forConnection"))
     }
 }
 
