@@ -35,7 +35,13 @@ pub fn on_hurt(world: &World, e: Entity, info: &HitInfo) {
     });
     for c in calls {
         if let Some(m) = entity_of(world, c.mate()) {
-            super::with_animal(world, m, |_, ls, _, ai| defence::mate_call(world, ai, ls, c));
+            super::with_animal(world, m, |_, ls, trace, ai| {
+                let was = ls.h.parts.senses.target;
+                defence::mate_call(world, ai, ls, c);
+                if ls.h.parts.senses.target != was {
+                    trace.target(ls.id, ls.h.parts.senses.target, ls.h.now);
+                }
+            });
         }
     }
 }
