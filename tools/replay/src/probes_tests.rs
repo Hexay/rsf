@@ -5,7 +5,23 @@ use super::*;
 fn rec(t: f64, seq: u64, f: &str, ent: Option<u64>, user: Option<u64>, v: Value) -> Rec {
     let Value::Object(v) = v else { panic!("v: {v}") };
     let v = v.into_iter().collect();
-    Rec { t, seq, f: f.into(), ent, user, v, depth: 0, loose: false, capped: false, cap_end: t.floor() + 1.0 }
+    Rec { t, seq, f: f.into(), ent, user, v, depth: 0, loose: false, capped: false, skip: false, cap_end: t.floor() + 1.0 }
+}
+
+/// A vector probe's `skip` record has no `t`: dropped, the rest still load.
+#[test]
+fn skip_records_load_as_nothing() {
+    let dir = std::env::temp_dir().join(format!("replay-probes-skip-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("probe.jsonl");
+    let lines = [
+        r#"{"seq":76,"fn":"NPCNetworking.SaveComponent","depth":0,"skip":true}"#,
+        r#"{"t":1795461939.5,"seq":77,"fn":"NPCNetworking.SaveComponent","depth":0,"ent":12638,"user":null,"v":{}}"#,
+    ];
+    std::fs::write(&path, lines.join("\n")).unwrap();
+    let recs = load(&path).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(recs.iter().map(|r| r.seq).collect::<Vec<_>>(), [77]);
 }
 
 const U: u64 = 76_561_190_000_000_000;
