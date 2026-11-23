@@ -101,7 +101,7 @@ pub fn build(
     }
     spawned.sort_by(|a, b| a.0.total_cmp(&b.0));
     let spawned_ids: HashSet<u64> = spawned.iter().map(|s| s.2).collect();
-    let (phases, flushes) = crate::phases::by_user_of_group(g);
+    let (phases, send_frames) = crate::phases::by_user_of_group(g);
     let mut out = json!({
         "spots": pins::bonus_spots(plan, span, names),
         "world": w.world,
@@ -173,7 +173,7 @@ pub fn build(
     out["new_players"] = json!(new_players);
     out["hosted"] = json!(w.hosted);
     out["subscription_passes_by_user"] = json!(crate::sub_passes::by_user_of_group(g));
-    out["update_flushes_by_user"] = json!(flushes);
+    out["update_send_frames_by_user"] = json!(send_frames);
     out["spawn_ids"] =json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
     out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
     out

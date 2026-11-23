@@ -6,8 +6,8 @@
 //! `SendNetworkUpdate` waits in each viewer's queue until that viewer's update. A replay pins each
 //! user's phase (`rsf.pins` `update_phases_by_user`), or, from captures with the tap's `gather`
 //! clock, the frames vanilla admitted it in (`update_frames_by_user`, exact: `pinned_frame`), or
-//! without them the frames its flushes sent in (`update_flushes_by_user`: `reached`); else the
-//! first update draws it, as vanilla's does.
+//! from captures whose sends carry their frame, the frames its updates sent in
+//! (`update_send_frames_by_user`, same path); else the first update draws it, as vanilla's does.
 
 use bevy_ecs::prelude::*;
 
@@ -22,9 +22,6 @@ use crate::sim::SimTime;
 const SITE: &str = "BasePlayer.GatherPlayersToUpdate";
 /// A recorded send trails its frame's start by about this much.
 const SEND_LAG: f64 = 0.002;
-/// A pinned flush is within 3 ms of its chunk's phase (tools/replay `phases.rs`); one further from a
-/// grid point is another phase segment's.
-const FLUSH_NEAR: f64 = 0.004;
 
 /// `BasePlayer.lastPlayerTick`, sim seconds; kept across a reconnect, as vanilla's field is.
 /// `pinned`: set on the replay's pinned grid (an update before the pins' clock is not).
@@ -67,7 +64,8 @@ pub fn gather_players_to_update(world: &mut World) {
                 world.entity_mut(e).insert(UpdateTick { last, pinned: true });
             }
         }
-        if !reached(world, e, last + i) {
+        // TODO(exact): without frames a client packet vanilla read in the update's frame can land after it (frame_lag; multi_drive in_frame).
+        if now < last + i {
             continue;
         }
         let last = match segs.as_deref().and_then(|s| grid_after(world, e, s, now + i / 2.0)) {
@@ -121,43 +119,10 @@ fn pinned_due(world: &World, e: Entity) -> Option<(u64, usize, usize)> {
     Some((user, at, frames[at..].iter().take_while(|&&t| started(t)).count()))
 }
 
-/// Whether this step's gather admits `e`: on its pinned update frames (see [`pinned_frame`]), or
-/// at a pinned flush ([`reached`]); `None` off both.
-pub fn admits_now(world: &World, e: Entity) -> Option<bool> {
-    if let Some((_, _, n)) = pinned_due(world, e) {
-        return Some(n > 0);
-    }
-    let last = world.get::<UpdateTick>(e).filter(|t| t.pinned)?.last;
-    let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
-    let f = flush_at(world, e, last + i)?;
-    crate::animal::puppet::due(world, f).filter(|&due| due)
-}
-
-/// Whether the update due at phase-grid point `p` (sim seconds) runs now. The grid's phase is a
-/// 10 s median, a frame or so off any one update; vanilla's realtime gate passed in the frame its
-/// flush sent in, so with the pins' flushes (`update_flushes_by_user`) it runs at that flush's
-/// first send, the step its deliveries moved to (`puppet::flushes`); else at `p`.
-fn reached(world: &World, e: Entity, p: f64) -> bool {
-    match flush_at(world, e, p).and_then(|f| crate::animal::puppet::due(world, f)) {
-        Some(due) => due,
-        None => f64::from(world.resource::<SimTime>().seconds()) >= p,
-    }
-}
-
-/// The first send (pins' clock) of `e`'s pinned flush nearest phase-grid point `p` (sim seconds,
-/// `SEND_LAG` before the phase), within [`FLUSH_NEAR`].
-fn flush_at(world: &World, e: Entity, p: f64) -> Option<f64> {
-    if !p.is_finite() {
-        return None;
-    }
-    let user = world.get::<Player>(e)?.userid;
-    let flushes = world.get_resource::<crate::gather::pins::SpawnPins>()?.update_flushes.get(&user)?;
-    let clock = crate::populate::pinned::clock(world)?;
-    let now = f64::from(world.resource::<SimTime>().seconds());
-    let target = p - (now - clock) + SEND_LAG;
-    let k = flushes.partition_point(|f| f[0] < target);
-    let near = |k: usize| flushes.get(k).map(|f| f[0]).filter(|f| (f - target).abs() <= FLUSH_NEAR);
-    [k.checked_sub(1).and_then(near), near(k)].into_iter().flatten().min_by(|a, b| (a - target).abs().total_cmp(&(b - target).abs()))
+/// Whether this step's gather admits `e` on its pinned update frames; `None` off them (see
+/// [`pinned_frame`]).
+pub fn pinned_admits_now(world: &World, e: Entity) -> Option<bool> {
+    pinned_due(world, e).map(|(_, _, n)| n > 0)
 }
 
 /// The pinned grid's first point after sim time `t`; `None` before the pins' clock. Vanilla's

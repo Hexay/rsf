@@ -41,7 +41,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
     let merges = merges::merges(plan, life, names, &impacts.iter().map(|i| i.uid).collect());
     let npcs = npcs::npcs(plan, life, cx.saved, names);
     let inventory_ticks = ticks::inventory_ticks(plan, life, names);
-    let (phases, flushes) = phases::by_user_of_life(plan, life);
+    let (phases, send_frames) = phases::by_user_of_life(plan, life);
     let mut pins = serde_json::json!({
         "spots": pins::bonus_spots(plan, life, names),
         "world": world.world,
@@ -73,7 +73,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "npcs": npcs,
     });
     pins["animals"]["eggs"] = serde_json::json!(crate::eggs::eggs(plan, life, names));
-    pins["update_flushes_by_user"] = serde_json::json!(flushes);
+    pins["update_send_frames_by_user"] = serde_json::json!(send_frames);
     let spawned = spawn_ids::spawn_ids(plan, life).into_iter().map(|(_, a, id)| (a, id));
     pins["spawn_ids"] = serde_json::json!(spawned.collect::<Vec<_>>());
     pins["plant_ticks"] = serde_json::json!(crate::plant_ticks::plant_ticks(plan, plan.session.start + life.finish_loading));

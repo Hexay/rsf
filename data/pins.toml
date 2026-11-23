@@ -22,8 +22,8 @@
 "update_phases_by_user" = ["BasePlayer.GatherPlayersToUpdate"]
 # The realtime gate's admitted frames (tap `gather`): realtime is wall clock, not seedable.
 "update_frames_by_user" = ["BasePlayer.GatherPlayersToUpdate"]
-# The same gate read off the send frames on the phase, for captures without `gather`.
-"update_flushes_by_user" = ["BasePlayer.GatherPlayersToUpdate"]
+# The same gate's frames by identity: the send frames (`sf`/`stt`) on the phase, without `gather`.
+"update_send_frames_by_user" = ["BasePlayer.GatherPlayersToUpdate"]
 "subscription_passes_by_user" = ["BasePlayer.UpdateSubscriptions"]
 "group_invokes_by_user" = ["BasePlayer.UpdateNetworkGroup"]
 # The invoke's fire frame is vanilla's frame timing; not pinned when the capture has ClockTap

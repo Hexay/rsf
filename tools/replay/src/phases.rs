@@ -3,8 +3,9 @@
 //! own offset, which `lastPlayerTick` drew with `Random.Range`, so the sends cluster on one phase
 //! (immediate updates scatter around it). The phase drifts against the tap clock (~18 ms over
 //! 270 s in the M5 capture), so it is read per chunk: `[from, phase]` segments.
-//! `update_flushes_by_user`: the send frames on that phase, each `[first, last]` send: the frames
-//! vanilla's updates flushed in, which the phase alone places only to a frame or so.
+//! `update_send_frames_by_user`: in captures whose sends carry their frame (`sf`/`stt`), the
+//! `Time.time` (bits) of each frame whose sends sit on that phase: the frames vanilla's updates flushed
+//! in, by identity (`entity::admission` treats them as `update_frames_by_user`).
 
 use std::collections::BTreeMap;
 
@@ -24,63 +25,77 @@ const MIN_FRAMES: usize = 8;
 /// Seconds per segment.
 const CHUNK: f64 = 10.0;
 
-type ByUser = BTreeMap<String, Vec<[f64; 2]>>;
+type ByUser<T> = BTreeMap<String, Vec<T>>;
 
-/// `update_phases_by_user` and `update_flushes_by_user` of one replayed life, on the life's clock
-/// (FinishLoading = 0).
-pub fn by_user_of_life(plan: &Plan, life: &Life) -> (ByUser, ByUser) {
-    let (segs, flushes) = segments(plan, life.finish_loading, life.end, -life.finish_loading);
+/// `update_phases_by_user` and `update_send_frames_by_user` of one replayed life, the phases on
+/// the life's clock (FinishLoading = 0).
+pub fn by_user_of_life(plan: &Plan, life: &Life) -> (ByUser<[f64; 2]>, ByUser<u32>) {
+    let (segs, frames) = segments(plan, life.finish_loading, life.end, -life.finish_loading);
     let user = plan.session.userid.to_string();
-    let one = |v: Vec<[f64; 2]>| (!v.is_empty()).then(|| (user.clone(), v)).into_iter().collect();
-    (one(segs), one(flushes))
+    let phases = (!segs.is_empty()).then(|| (user.clone(), segs)).into_iter().collect();
+    (phases, frames.filter(|f| !f.is_empty()).map(|f| (user, f.into_iter().map(f32::to_bits).collect())).into_iter().collect())
 }
 
-/// `update_phases_by_user` and `update_flushes_by_user` of a group, on the pins' clock, a user's
-/// sessions in order.
-pub fn by_user_of_group(g: &Group) -> (ByUser, ByUser) {
-    let (mut phases, mut flushes): (ByUser, ByUser) = Default::default();
+/// `update_phases_by_user` and `update_send_frames_by_user` of a group, the phases on the pins'
+/// clock, a user's sessions in order. A user gets send frames only when every session has them.
+pub fn by_user_of_group(g: &Group) -> (ByUser<[f64; 2]>, ByUser<u32>) {
+    let mut phases: ByUser<[f64; 2]> = BTreeMap::new();
+    let mut frames: BTreeMap<String, Option<Vec<f32>>> = BTreeMap::new();
     for m in &g.members {
         let shift = m.unix(0.0) - g.origin();
-        let (segs, fl) = segments(&m.plan, m.life.finish_loading, m.life.end, shift);
+        let (segs, fr) = segments(&m.plan, m.life.finish_loading, m.life.end, shift);
         let user = m.plan.session.userid.to_string();
         phases.entry(user.clone()).or_default().extend(segs);
-        flushes.entry(user).or_default().extend(fl);
+        let all = frames.entry(user).or_insert_with(|| Some(Vec::new()));
+        *all = all.take().zip(fr).map(|(mut a, f)| {
+            a.extend(f);
+            a
+        });
     }
-    for out in [&mut phases, &mut flushes] {
-        out.retain(|_, s| !s.is_empty());
-        for segs in out.values_mut() {
-            segs.sort_by(|a, b| a[0].total_cmp(&b[0]));
-        }
+    phases.retain(|_, s| !s.is_empty());
+    for segs in phases.values_mut() {
+        segs.sort_by(|a, b| a[0].total_cmp(&b[0]));
     }
-    (phases, flushes)
+    let frames = frames.into_iter().filter_map(|(u, f)| f.filter(|f| !f.is_empty()).map(|mut f| {
+        f.sort_by(f32::total_cmp);
+        (u, f.into_iter().map(f32::to_bits).collect())
+    }));
+    (phases, frames.collect())
 }
 
-/// Per `CHUNK` of the sends between session seconds `from` and `to`, `[chunk start, phase]`, and
-/// the chunk's send frames on that phase (`[first, last]` send), on a clock where session time `t`
-/// reads `t + shift`; chunks with too few sends are left out.
-fn segments(plan: &Plan, from: f64, to: f64, shift: f64) -> (Vec<[f64; 2]>, Vec<[f64; 2]>) {
-    let mut frames: Vec<[f64; 2]> = Vec::new();
+/// Per `CHUNK` of the sends between session seconds `from` and `to`, `[chunk start, phase]` on a
+/// clock where session time `t` reads `t + shift` (chunks with too few sends are left out), and
+/// the `Time.time` of the send frames on each chunk's phase; `None` when a send lacks its frame.
+fn segments(plan: &Plan, from: f64, to: f64, shift: f64) -> (Vec<[f64; 2]>, Option<Vec<f32>>) {
+    let mut frames: Vec<f64> = Vec::new();
+    let mut sent: Option<Vec<(f64, f32)>> = Some(Vec::new());
     for p in plan.session.packets.iter().filter(|p| p.t >= from && p.t <= to) {
         let (Direction::ServerToClient, Some(Packet::Entities(_))) = (p.dir, &p.packet) else {
             continue;
         };
-        match frames.last_mut() {
-            Some(f) if p.t - f[0] <= FRAME => f[1] = p.t,
-            _ => frames.push([p.t, p.t]),
+        if frames.last().is_none_or(|&l| p.t - l > FRAME) {
+            frames.push(p.t);
         }
+        sent = sent.zip(p.send_time).map(|(mut s, stt)| {
+            if s.last().is_none_or(|l| l.1.to_bits() != stt.to_bits()) {
+                s.push((p.t, stt));
+            }
+            s
+        });
     }
-    let (mut out, mut flushes) = (Vec::new(), Vec::new());
+    let mut out = Vec::new();
+    let mut on: Vec<f32> = Vec::new();
     let mut start = from;
     while start < to {
-        let chunk: Vec<[f64; 2]> = frames.iter().filter(|f| f[0] >= start && f[0] < start + CHUNK).map(|f| [f[0] + shift, f[1] + shift]).collect();
-        let firsts: Vec<f64> = chunk.iter().map(|f| f[0]).collect();
-        if let Some(p) = phase(&firsts) {
+        let chunk: Vec<f64> = frames.iter().filter(|&&t| t >= start && t < start + CHUNK).map(|t| t + shift).collect();
+        if let Some(p) = phase(&chunk) {
             out.push([start + shift, p]);
-            flushes.extend(chunk.into_iter().filter(|f| off(f[0], p).abs() <= near()));
+            let in_chunk = sent.iter().flatten().filter(|s| s.0 >= start && s.0 < start + CHUNK);
+            on.extend(in_chunk.filter(|s| off(s.0 + shift, p).abs() <= near()).map(|s| s.1));
         }
         start += CHUNK;
     }
-    (out, flushes)
+    (out, sent.map(|_| on))
 }
 
 /// `t`'s offset from phase `p`, seconds in `[-PERIOD/2, PERIOD/2)`.
@@ -88,7 +103,7 @@ fn off(t: f64, p: f64) -> f64 {
     (t.rem_euclid(PERIOD) - p + PERIOD / 2.0).rem_euclid(PERIOD) - PERIOD / 2.0
 }
 
-/// How far from the peak a send frame is still on it, seconds.
+/// How far from the peak a send is still on it, seconds (the peak window's own width).
 fn near() -> f64 {
     f64::from(PEAK + 1) / 1000.0
 }

@@ -23,7 +23,6 @@ use crate::math::Vec3;
 use crate::sim::SimTime;
 
 mod enter;
-mod flushes;
 pub use enter::unhide_entering;
 
 enum Event {
@@ -54,8 +53,6 @@ pub struct Puppets {
     start: Option<Duration>,
     /// `pin_to_frames` ran.
     framed: bool,
-    /// Stamps of the steps `pin_to_flushes` moved: still loop deadlines, so ours' frames stay put.
-    stamps: VecDeque<f64>,
 }
 
 /// `BasePlayer.EnterGame` sent FinishLoading: the first one starts the pins' clock, unless the
@@ -89,13 +86,6 @@ pub fn frame_started(world: &World, frame: Duration) -> bool {
         Some(start) => at(start, frame.saturating_sub(start).as_secs_f64()) <= now,
         None => frame <= now,
     }
-}
-
-/// Whether pins' time `t` is due this step, as [`frame`] tests its events; `None` before the
-/// pins' clock.
-pub fn due(world: &World, t: f64) -> Option<bool> {
-    let start = clock_start(world)?;
-    Some(crate::clocks::grid::due_in_frame(world)(at(start, t)))
 }
 
 /// Pin time `t` on the sim clock; the one conversion both `next_due` and `frame` use, so a
@@ -188,11 +178,10 @@ pub fn init(world: &mut World) {
     bites.sort_by(|a, b| a.t.total_cmp(&b.t));
     let mut eggs = pins.eggs;
     eggs.sort_by(|a, b| a.t.total_cmp(&b.t));
-    let stamps = flushes::pin_to_flushes(&mut list, world.resource::<SpawnPins>());
-    tracing::info!("pins: {} animals and npcs ({n} npc parts), {} bites, {} eggs, {} deliveries on their flush", list.len(), bites.len(), eggs.len(), stamps.len());
+    tracing::info!("pins: {} animals and npcs ({n} npc parts), {} bites, {} eggs", list.len(), bites.len(), eggs.len());
     let uids: Vec<u64> = list.iter().map(|p| p.uid).collect();
     super::shadow::init(world, &uids);
-    world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), late: Vec::new(), start: None, framed: false, stamps: stamps.into() });
+    world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), late: Vec::new(), start: None, framed: false });
     world.insert_resource(PuppetSends::default());
 }
 
@@ -261,7 +250,7 @@ pub fn next_due(world: &World) -> Option<Duration> {
     // Gotcha: a regroup deadline splits frames (ballista-r10 probes 972→1106: same-frame RPCs reordered).
     let timed = |ev: &Event| !matches!(ev, Event::Regroup(_) | Event::Step(Step { group: None, .. }));
     let fronts = p.list.iter().filter_map(|a| a.events.iter().find(|(_, ev)| timed(ev)).map(|(t, _)| *t));
-    let t = fronts.chain(p.bites.front().map(|b| b.t)).chain(p.eggs.front().map(|e| e.t)).chain(p.stamps.front().copied()).min_by(f64::total_cmp)?;
+    let t = fronts.chain(p.bites.front().map(|b| b.t)).chain(p.eggs.front().map(|e| e.t)).min_by(f64::total_cmp)?;
     Some(at(start, t))
 }
 
@@ -325,11 +314,8 @@ pub fn frame(world: &mut World) {
         while p.eggs.front().is_some_and(|e| due_at(e.t)) {
             eggs.extend(p.eggs.pop_front());
         }
-        while p.stamps.front().is_some_and(|&t| due_at(t)) {
-            p.stamps.pop_front();
-        }
     }
-    // A step moved onto its frame or flush keeps its stamp: vanilla's send order within it.
+    // A step moved onto its frame keeps its stamp: vanilla's send order within it.
     due.sort_by(|a, b| a.0.total_cmp(&b.0));
     for (_, uid, ev) in due {
         let Some(e) = entity(world, uid) else { continue };
@@ -411,7 +397,7 @@ fn step(world: &mut World, e: Entity, s: &Step) {
     }) else {
         return count(world, |c| c.unconnected += 1);
     };
-    match crate::entity::admission::admits_now(world, v) {
+    match crate::entity::admission::pinned_admits_now(world, v) {
         Some(true) => return world.get_resource_or_insert_with(HeldSteps::default).0.push((e, v, conn, s.cached)),
         // Off the viewer's update frames vanilla's send was no flush (SendNetworkUpdateImmediate,
         // a spawn): direct, whatever ours' queues hold.
@@ -424,7 +410,7 @@ fn step(world: &mut World, e: Entity, s: &Step) {
     deliver(world, e, v, conn, s.cached);
 }
 
-/// Deliveries to a viewer whose pinned update or flush runs this frame, held for [`deliver_held`].
+/// Deliveries to a viewer whose pinned update runs this frame, held for [`deliver_held`].
 #[derive(Resource, Debug, Default)]
 struct HeldSteps(Vec<(Entity, Entity, crate::net::ConnId, bool)>);
 
