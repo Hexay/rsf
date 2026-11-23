@@ -227,6 +227,7 @@ pub fn connected_players_update(world: &mut World) {
     let admitted = world.remove_resource::<Admitted>().unwrap_or_default().0;
     crate::animal::puppet::count_flush_frame(world, &admitted);
     super::entity_updates::send_entity_updates(world, &admitted);
+    crate::animal::puppet::deliver_after_flush(world);
     let in_game: Vec<Entity> = admitted
         .iter()
         .copied()

@@ -397,7 +397,7 @@ fn step(world: &mut World, e: Entity, s: &Step) {
         return count(world, |c| c.unconnected += 1);
     };
     match crate::entity::admission::admits_now(world, v) {
-        Some(true) => return world.get_resource_or_insert_with(HeldSteps::default).0.push((e, v, s.cached)),
+        Some(true) => return world.get_resource_or_insert_with(HeldSteps::default).0.push((e, v, conn, s.cached)),
         // Off the viewer's update frames vanilla's send was no flush (SendNetworkUpdateImmediate,
         // a spawn): direct, whatever ours' queues hold.
         Some(false) => return deliver(world, e, v, conn, s.cached),
@@ -411,27 +411,43 @@ fn step(world: &mut World, e: Entity, s: &Step) {
 
 /// Deliveries to a viewer whose pinned update or flush runs this frame, held for [`deliver_held`].
 #[derive(Resource, Debug, Default)]
-struct HeldSteps(Vec<(Entity, Entity, bool)>);
+struct HeldSteps(Vec<(Entity, Entity, crate::net::ConnId, bool)>);
 
-/// A held step, once the frame's subscriptions and `SendNetworkUpdate`s have queued: vanilla sent
-/// it from that update's SendEntityUpdates (BasePlayer.cs:15774-15775 UpdateSubscriptions, then
-/// 10938 ConnectedPlayersUpdate), so it was in the viewer's queue (`QueueUpdate(Update)` of the
-/// `SendNetworkUpdate` ours' pose does not run): pose only, queued if ours' queues lack it, the
-/// cache dropped if vanilla serialized it, and the flush sends it in queue order.
+/// Held steps ours' queues lacked, for [`deliver_after_flush`].
+#[derive(Resource, Debug, Default)]
+struct AfterFlush(Vec<(Entity, Entity, crate::net::ConnId, bool)>);
+
+/// A held step, once the frame's subscriptions and `SendNetworkUpdate`s have queued. One ours'
+/// viewer queues hold is that update's SendEntityUpdates copy (BasePlayer.cs:15774-15775
+/// UpdateSubscriptions, then 10938 ConnectedPlayersUpdate): pose only, the cache dropped if vanilla
+/// serialized it. Else it was the frame's direct send, after the flush ([`deliver_after_flush`]).
 pub fn deliver_held(world: &mut World) {
     let Some(HeldSteps(held)) = world.remove_resource::<HeldSteps>() else { return };
-    for (e, v, cached) in held {
-        let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else { continue };
+    let mut after = Vec::new();
+    for (e, v, conn, cached) in held {
+        let id = world.get::<Networkable>(e).map(|n| n.id);
+        let queued = world
+            .get::<crate::entity::groups::Subscriber>(v)
+            .zip(id)
+            .is_some_and(|(sub, id)| sub.snapshot_queue.contains(&id) || sub.update_queue.contains(&id));
+        if !queued {
+            after.push((e, v, conn, cached));
+            continue;
+        }
         if !cached {
             crate::entity::net_cache::invalidate(world, e);
         }
-        if let Some(mut sub) = world.get_mut::<crate::entity::groups::Subscriber>(v)
-            && !sub.snapshot_queue.contains(&id)
-            && !sub.update_queue.contains(&id)
-        {
-            sub.update_queue.add(id);
-        }
         count(world, |c| c.queued += 1);
+    }
+    world.insert_resource(AfterFlush(after));
+}
+
+/// The held steps no queue held, sent once the flush went out: vanilla's direct sends in an update
+/// frame follow its SendEntityUpdates (clans-roles-s18 12664 last in each of its viewer's frames).
+pub fn deliver_after_flush(world: &mut World) {
+    let Some(AfterFlush(after)) = world.remove_resource::<AfterFlush>() else { return };
+    for (e, v, conn, cached) in after {
+        deliver(world, e, v, conn, cached);
     }
 }
 
