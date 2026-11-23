@@ -25,12 +25,16 @@ console = false
 "window.sav" = "542fd94f89a41a5fbd6ce7db92cad8ffb15fe99e388b0c265fc1c4b691dc6ff2"
 
 [expect]
-max_differ = 58
+max_differ = 55
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 196
-absent = []
+absent = [
+    "rpc requestanimalstats extra update @ calf: Chainsaw.DoReload: attacking or outside the reload window",
+    "rpc rpc_pickupstart extra update @ calf: -",
+    "rpc rpc_pickupstart extra update @ cow: -",
+]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -56,12 +60,9 @@ causes = [
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc cl_updatenearest @ -: DoDemolish rejected: CanDemolish",
-    "rpc requestanimalstats extra update @ calf: Chainsaw.DoReload: attacking or outside the reload window",
     "rpc rpc_lead missing rpc rpc_dopush @ cow: player hurt: # type # health #.# [player #]",
     "rpc rpc_openfuel missing update @ dpv.deployed: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
-    "rpc rpc_pickupstart extra update @ calf: -",
-    "rpc rpc_pickupstart extra update @ cow: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc rpc_updatesplinedistance extra rpc forcepositiontoparentoffset @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc rpc_updatesplinedistance missing destroy woodbox_deployed @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",

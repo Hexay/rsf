@@ -83,7 +83,14 @@ pub fn is_on_a_vehicle(world: &World, module: Entity) -> bool {
     module_vehicle(world, module).is_some()
 }
 
-/// `allMountPoints`: its own seats, then each child vehicle's, with their `isDriver`.
+/// port: BaseVehicle.PrePlayerDismount — empty; every override calls it first (AttackHelicopter's
+/// is `engine::attack::pre_player_dismount`).
+#[crate::probe::hit]
+pub fn pre_player_dismount() {}
+
+/// port: BaseVehicle.get_allMountPoints — its own seats, then each child vehicle's (the
+/// `Enumerable`'s walk), with their `isDriver`.
+#[crate::probe::hit]
 pub fn all_mount_points(world: &mut World, v: Entity) -> Vec<(Entity, bool)> {
     let mut out: Vec<(Entity, bool)> = super::seats_of(world, v).into_iter().map(|s| (s, super::is_driver_seat(world, v, s))).collect();
     for c in child_vehicles(world, v) {
@@ -97,9 +104,14 @@ pub fn all_mount_points(world: &mut World, v: Entity) -> Vec<(Entity, bool)> {
 #[crate::probe::hit]
 pub fn get_driver(world: &mut World, v: Entity) -> Option<Entity> {
     if !has_mount_points(world, v) {
-        return super::mount::mounted_on(world, v);
+        return super::mount::get_mounted(world, v);
     }
-    all_mount_points(world, v).into_iter().filter(|&(_, driver)| driver).find_map(|(s, _)| super::mount::mounted_on(world, s))
+    for (seat, driver) in all_mount_points(world, v) {
+        if driver && let Some(p) = super::mount::get_mounted(world, seat) {
+            return Some(p);
+        }
+    }
+    None
 }
 
 fn is_a(world: &World, e: Entity, class: &str) -> bool {

@@ -76,10 +76,18 @@ Before the team data: 27/17, 7/4, 14/5.
 
 ## Open
 
-- Reachable unported leaves: `RootMotionPlayer.PlayServerAdditive` (hit victims; gates no
-  transition), `SenseComponent.TrySetTarget` (the FSM env's, herd-r3), `LivestockAnimal.TrustOf`
-  (misc15; needs a real TrustEnv: player modifiers, cupboard, team).
-- Victim timing: ours enters GetUp/Flee on the hit's frame (12640 GetUp 77.609 vs vanilla 77.618).
+- No reached leaf is unported (TrustOf 6812ed186; TrySetTarget, PlayServerAdditive after it).
+- Victim timing is frame phase. herd2-savepose-r4 cow 12640: wolf 26310's bite lands late in frame
+  tt 77.60857, GetUp on the next frame 77.61795 (frames bracketed from rand.jsonl's per-frame records
+  by a22f73b748b834d78). `LivestockAnimalFSM.Hurt` only calls ForceTickOnTheNextUpdate. The bite is
+  `State_AnimalBite.ScheduleDamage`'s `Invoke`, and InvokeHandler runs in LateUpdate, after
+  ServerMgr.Update's `FSMComponent.defaultWorkQueue.RunList`. So every invoked bite lands after
+  that frame's whole FSM queue, wherever the biter sits in it. Ours lands pinned bites in
+  `animal::puppet::frame`, before `animal::brain::frame`: GetUp at 77.60857. Queue order (save-record
+  order at load, append on spawn/wake, swap-remove, RunList start kept unless the budget cuts) only
+  matters for damage dealt inside the queue.
+- Open: where a player's hit falls relative to the FSM work queue in vanilla's frame. Needs a
+  player-hit capture.
 - herd2-savepose-r3 12681's first entry (RaiseHead 20.381) is off the 0.5 s phase all 12 restore with.
   Not a queue skip, not ShouldRefreshFast, no draw before 22.08.
 - Predator timing (fix-npc-spawn): 12683's hit lands at 75.20, vanilla's at 69.20.
