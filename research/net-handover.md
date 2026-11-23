@@ -45,6 +45,20 @@ Still unchecked, keeping the old 1 s window. Close these in round 8 with frame-s
   hurt-chainsaw-s25 2/6, hurt-fire-s33 5/12, hurt2-helikill-s1 3/12, inv5-weaponmod-s30 1/2, mount-staletick
   1/14, proj-water-s4 1/14.
 
+## ai8-herd 31029: one extra ordered copy at the respawn's EnterGame (round 7, not fixed)
+
+On master 259d7137f (after fix-tapframes) the entry PASSes with 0 differ. snapcount still shows 31029 sent to
+conn ...382 twice by ours (13.570, 13.578) and once by vanilla (13.572).
+- `replay joins`: vanilla's second EnterGame batch (e872, g+480, FL) is at Ready +0.079 [phase 87]. Ours' is at
+  +0.087 [phase 94], one vanilla frame later. Ours' +0.079 step holds `e2`: the puppet steps' direct sends of
+  vanilla's batch copies, which ours' late batch then repeats.
+- Pins: `enter_games_by_user` = [0.2593, 0.3361] (pins' clock). Ours' second EnterGame logs at Ready +0.087
+  (≈ 0.3449), so ours runs it after the pinned 0.3361. `update_phases_by_user` = [[0.25966, 0.0883], …].
+- Next: find why `entity/loading.rs::enter_game_of` (run at the player's update, `admission`) lands on the
+  frame after the pinned EnterGame. Suspects: the update-phase gate vs `enter_games` on the grid. Once it is on
+  vanilla's frame, a step whose entity sits in the viewer's SnapshotQueue should pose only. That is the
+  rejected "skip unsubscribed viewer" rule done right, keyed on ours' queue, not on subscription.
+
 Tooling: probe totals now carry `by_fn` (unequal, unpaired per site), and report.txt prints a `site` line per
 site (tools/replay/src/probes.rs, probe_report.rs).
 
