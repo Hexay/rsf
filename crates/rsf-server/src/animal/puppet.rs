@@ -188,8 +188,6 @@ pub struct PuppetSends {
     join: u32,
     /// The pose put it in its viewer's SnapshotQueue (it entered a group the viewer sees): pose only.
     queued: u32,
-    /// Its viewer not yet subscribed to its group in ours (its subscription will send it): pose only.
-    unsubscribed: u32,
     /// Its viewer not connected in ours: pose only.
     unconnected: u32,
     /// No viewer known: SendNetworkUpdate to all (the old path).
@@ -204,8 +202,8 @@ pub struct PuppetSends {
 pub fn log_sends(world: &World) {
     if let Some(s) = world.get_resource::<PuppetSends>() {
         tracing::info!(
-            "puppet deliveries: ordered {} cached {} (cached-but-serialized {}) join-pose {} queued-pose {} unsubscribed-pose {} unconnected {} unknown-viewer {} same-frame-as-flush {}",
-            s.ordered, s.cached, s.cached_but_serialized, s.join, s.queued, s.unsubscribed, s.unconnected, s.unknown, s.flush_frame
+            "puppet deliveries: ordered {} cached {} (cached-but-serialized {}) join-pose {} queued-pose {} unconnected {} unknown-viewer {} same-frame-as-flush {}",
+            s.ordered, s.cached, s.cached_but_serialized, s.join, s.queued, s.unconnected, s.unknown, s.flush_frame
         );
     }
 }
@@ -308,8 +306,7 @@ fn count(world: &mut World, f: impl FnOnce(&mut PuppetSends)) {
 /// (BasePlayer.SendEntitySnapshots.NeedsSerialization), else ordered: a divergence that shows.
 /// A joiner's join snapshot only poses (BasePlayer.SendSnapshots' SnapshotQueue, which ours' join
 /// fills itself), as does one the pose's group switch queued for that viewer (Networkable.SwitchGroup
-/// → OnNetworkSubscribersEnter: its SnapshotQueue sends it), one to a viewer not yet subscribed to
-/// its group (SendNetworkUpdate and SendNetworkUpdateImmediate reach `GetSubscribers()` only) and one to a viewer ours has not
+/// → OnNetworkSubscribersEnter: its SnapshotQueue sends it) and one to a viewer ours has not
 /// connected (QueueUpdate: `if (!IsConnected) return;`); an unknown viewer falls back to `pose`'s
 /// SendNetworkUpdate to all.
 fn step(world: &mut World, e: Entity, s: &Step) {
@@ -323,20 +320,15 @@ fn step(world: &mut World, e: Entity, s: &Step) {
     if s.join {
         return count(world, |c| c.join += 1);
     }
-    let Some((v, conn, queued, watched)) = crate::entity::admission::viewer_of(world, s.viewer).and_then(|v| {
+    let Some((v, conn, queued)) = crate::entity::admission::viewer_of(world, s.viewer).and_then(|v| {
         let sub = world.get::<crate::entity::groups::Subscriber>(v)?;
-        let net = world.get::<Networkable>(e);
-        let queued = net.is_some_and(|n| sub.snapshot_queue.contains(&n.id));
-        let watched = net.and_then(|n| n.group).is_some_and(|g| sub.subscribed.contains(&g));
-        Some((v, sub.conn, queued, watched))
+        let id = world.get::<Networkable>(e).map(|n| n.id);
+        Some((v, sub.conn, id.is_some_and(|id| sub.snapshot_queue.contains(&id))))
     }) else {
         return count(world, |c| c.unconnected += 1);
     };
     if queued {
         return count(world, |c| c.queued += 1);
-    }
-    if !watched {
-        return count(world, |c| c.unsubscribed += 1);
     }
     if !s.cached {
         crate::entity::net_cache::invalidate(world, e);
