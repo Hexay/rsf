@@ -31,6 +31,8 @@ pub trait Env {
     fn random_range_at(&mut self, _site: &'static str, min: f32, max: f32) -> f32 {
         self.random_range(min, max)
     }
+    /// The end of one vanilla call of `site`'s draws (the engine's stream bookkeeping).
+    fn random_end_call(&mut self, _site: &'static str) {}
     /// `VehicleTerrainHandler.DoTerrainCheck`'s ray: the hit collider's material name (lowercase)
     /// and its `TreatSnowAsIce` tag; `None`: no hit.
     fn ground_material(&mut self, _ent: u64) -> Option<(String, bool)> {
