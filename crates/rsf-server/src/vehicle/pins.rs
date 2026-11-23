@@ -34,6 +34,18 @@ pub struct MountPin {
     /// `RepositionPerFrame` parents the rider to it) or a vehicle the rider stood in (`TriggerParent`).
     #[serde(default)]
     pub parent_prefab: u32,
+    /// The frame start of the last client packet vanilla handled before the change. Vanilla
+    /// mounts in the handler of the request (`MountPlayer`'s `SendNetworkUpdateImmediate`), so an
+    /// earlier request of ours never takes it (herd2-puppetpose: a refused `RPC_WantsMount` took
+    /// the `SV_Descend` mount 0.95 s later).
+    #[serde(default)]
+    pub after: Option<f64>,
+}
+
+impl MountPin {
+    fn due(&self, t: f64) -> bool {
+        self.t <= t + AFTER && self.after.is_none_or(|a| a <= t)
+    }
 }
 
 /// A `TriggerPlayerForce` push vanilla sent the player (`SetInheritedVelocity` arguments, hex).
@@ -168,7 +180,7 @@ pub fn pinned_seat(world: &World, userid: u64) -> Option<u32> {
     let q = world.get_resource::<SpawnPins>()?.vehicles.mounts.get(&userid.to_string())?;
     q.iter()
         .find(|m| m.t >= t - BEFORE)
-        .filter(|m| m.mounted && m.t <= t + AFTER && m.seat_prefab != 0)
+        .filter(|m| m.mounted && m.due(t) && m.seat_prefab != 0)
         .map(|m| m.seat_prefab)
 }
 
@@ -193,7 +205,7 @@ pub fn outcome(world: &mut World, userid: u64, mounted: bool) -> Outcome {
         q.pop_front();
     }
     match q.front().copied() {
-        Some(m) if m.mounted == mounted && m.t <= t + AFTER => {
+        Some(m) if m.mounted == mounted && m.due(t) => {
             q.pop_front();
             Outcome::Accept { pos: m.pos, seat_prefab: m.seat_prefab, dies: m.dies, parent_prefab: m.parent_prefab }
         }
