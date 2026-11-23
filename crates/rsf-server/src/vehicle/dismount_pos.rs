@@ -27,10 +27,19 @@ fn is(world: &World, e: Entity, class: &str) -> bool {
     super::prefab(world, e).is_some_and(|i| i.is(class))
 }
 
-/// port: BaseMountable.VehicleParent — the parent when it is a `BaseVehicle`.
+/// port: BaseMountable.VehicleParent — none when `ignoreVehicleParent`, else the parent when it is
+/// a `BaseVehicle`.
 #[crate::probe::hit]
 pub(super) fn mountable_vehicle_parent(world: &World, e: Entity) -> Option<Entity> {
+    if ignores_vehicle_parent(world, e) {
+        return None;
+    }
     super::parent_of(world, e).filter(|&p| is(world, p, "BaseVehicle"))
+}
+
+/// `ignoreVehicleParent`
+pub(super) fn ignores_vehicle_parent(world: &World, e: Entity) -> bool {
+    fields(world, e).ignore_vehicle_parent
 }
 
 /// The mountable whose points decide for `seat`: `BaseMountable.GetDismountPosition` defers to its

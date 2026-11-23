@@ -110,7 +110,7 @@ fn parent_vehicle(world: &World, e: Entity) -> Option<Entity> {
     super::parent_of(world, e).filter(|&p| is_a(world, p, "BaseVehicle"))
 }
 
-/// `VehicleParent()` by class. TODO(exact): `ignoreVehicleParent` (boat-building seats) is not read.
+/// `VehicleParent()` by class.
 pub fn vehicle_parent(world: &World, seat: Entity) -> Option<Entity> {
     if is_a(world, seat, "BaseVehicleModule") {
         module_vehicle_parent(world, seat)
@@ -135,6 +135,9 @@ fn slot_machine_vehicle_parent() -> Option<Entity> {
 /// (or the last vehicle parent).
 #[crate::probe::hit]
 fn mount_point_vehicle_parent(world: &World, seat: Entity) -> Option<Entity> {
+    if super::dismount_pos::ignores_vehicle_parent(world, seat) {
+        return None;
+    }
     let mut v = parent_vehicle(world, seat)?;
     while !is_vehicle_root(world, v) {
         match parent_vehicle(world, v) {

@@ -85,6 +85,8 @@ pub struct Dismount {
     pub legacy: bool,
     /// `BaseVehicle.childMountableHandleDismountPoints`
     pub child_handles: bool,
+    /// `BaseMountable.ignoreVehicleParent`
+    pub ignore_vehicle_parent: bool,
 }
 
 fn dismount(v: &Value) -> Dismount {
@@ -100,6 +102,7 @@ fn dismount(v: &Value) -> Dismount {
         closest: v.get("dismountStyle").and_then(Value::as_str) == Some("Closest"),
         legacy: b("legacyDismount"),
         child_handles: b("childMountableHandleDismountPoints"),
+        ignore_vehicle_parent: b("ignoreVehicleParent"),
     }
 }
 
