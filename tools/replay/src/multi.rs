@@ -136,6 +136,8 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
             crate::tap_spawns::merge(world, cx.spawns, &all_clocks, g.origin(), base, cx.names);
         }
         crate::rand_bites::pin(&mut pins, rand, &all_clocks, g.origin());
+        let probed = recs.as_ref().filter(|r| crate::probe_bites::probed(r)).map(|r| crate::probe_bites::bites(r, g.origin()));
+        crate::silent_bites::pin(&mut pins, &all_clocks, rand, g.origin(), probed.as_deref());
         let save_at = end_save.as_ref().and_then(|e| e.at);
         if let Some(at) = save_at {
             crate::vehicle_tracks::mark_moving_at_save(&mut pins["vehicle_tracks"], at - g.origin());
