@@ -23,11 +23,14 @@ namespace Rsf.Truth
                 var go = Game.Prefab(e.Key);
                 if (go == null) continue;
                 var comps = new List<object>();
+                // BaseEntity.Components' order (the tap locates a component as `_components.<i>`)
+                var entityComps = new List<EntityComponentBase>(go.GetComponentsInChildren<EntityComponentBase>(true));
                 foreach (var t in Wanted)
                 foreach (var c in go.GetComponentsInChildren(t, true))
                 {
                     var d = ser.Expand(c);
                     d["$path"] = PathOf(c.transform, go.transform);
+                    if (c is EntityComponentBase ec) d["$componentIndex"] = entityComps.IndexOf(ec);
                     comps.Add(d);
                 }
                 Attributes<DecorComponent>(ser, e.Value, comps);

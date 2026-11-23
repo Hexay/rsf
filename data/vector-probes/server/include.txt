@@ -33,3 +33,8 @@ ModularCar.ModuleHurt graph children # as PropagateDamageToModules
 *Module*.Hurt state <PropagateDamage>k__BackingField # ModuleHurt reads the hurt module's (off inside AcceptPropagatedDamage)
 *Module*.Hurt state deathDamageCounter # ModuleHurt on a dead car
 *Module*.Hurt state timeSinceDeath # ModuleHurt on a dead car
+
+# NPCNetworking: auto properties the packet shows only through their accessors; the disk save lacks npcTargetState
+NPCNetworking.* state <LookDirection>k__BackingField # Tick and SaveComponent read it, InitShared and Tick write it
+NPCNetworking.* state <DesiredSwimDepth>k__BackingField # Tick and SaveComponent read it, Tick writes it
+NPCNetworking.Tick state _agent.desiredSwimDepth.currentValue # DesiredSwimDepth's source (ResettableFloat.Value)

@@ -1,0 +1,16 @@
+# NPCNetworking vectors (data/vector-probes/server/npc-networking.toml): Gen2 animals spawned beside a
+# player at ai.txt's gather spot, so senses find a target (GetEyeTransform's LKP branch) and the agents
+# turn. No client joins: Tick's send branch (subscribers) and non-disk SaveComponent stay uncaptured.
+# Capture: SYSTEM=npc-networking FRAMES=auto PROBES=data/vector-probes/server/npc-networking.toml PORT=29600
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-npcnet-vec TAP_BIN=out/tap-bin/npcnet-vec
+#   VEC_OUT=data/vectors/server/npc-networking tools/locked.sh vanilla sh tools/vectors-run.sh
+32 rsf.spawn pl assets/prefabs/player/player.prefab -48 -42
+32 rsf.spawn wolf assets/rust.ai/agents/wolf/wolf2.prefab -56 -40
+32 rsf.spawn bear assets/rust.ai/agents/bear/bear.prefab -44 -36
+32 rsf.spawn boar assets/rust.ai/agents/boar/boar.prefab -40 -46
+32 rsf.spawn stag assets/rust.ai/agents/stag/stag.prefab -52 -50
+32 rsf.spawn ch1 assets/rust.ai/agents/chicken/chicken.prefab -46 -48
+32 rsf.spawn cow assets/rust.ai/agents/cow/cow.prefab -60 -46
+200 rsf.call stag Hurt 10 Generic pl
+600 rsf.call boar Hurt 10 Generic bear
+2400 rsf.end
