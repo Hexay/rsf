@@ -46,6 +46,7 @@ namespace Rsf.Tap
             Debug.Log("[rsf-tap] save clocks: 4 methods patched");
             SeenClockTap.Arm(harmony);
             SubsClockTap.Arm(harmony);
+            GatherClockTap.Arm(harmony);
         }
 
         /// The realtime the game reads: DetClock's when armed (its transpilers rewrite the game's reads).

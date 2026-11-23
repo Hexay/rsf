@@ -165,6 +165,10 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
             ct.set(k, pins.as_object_mut().and_then(|p| p.remove(k)).unwrap_or_else(|| serde_json::json!({})));
         }
         pins["uid_base"] = serde_json::json!(uid_base);
+        let update_frames = crate::clock_ticks::realtime::update_frames(&all_clocks);
+        if !update_frames.is_empty() {
+            pins["update_frames_by_user"] = serde_json::json!(update_frames);
+        }
         if all_clocks.iter().any(|r| r.clock == "frames" && r.tt.is_some()) {
             // TODO: derive the invoke's fire frame from the recorded frames (first Time.time ≥ due).
             pins.as_object_mut().map(|p| p.remove("group_switches_by_user"));

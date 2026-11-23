@@ -69,6 +69,9 @@ pub struct Rec {
     pub prev: Option<u32>,
     #[serde(default)]
     pub pass: Vec<u64>,
+    /// gather: the admitted players, (SteamID, `lastPlayerTick` f64 bits) (realtime.rs).
+    #[serde(default)]
+    pub users: Vec<(u64, u64)>,
     #[serde(default)]
     pub f: Option<i64>,
     /// entity_decay: `decayVariance` (f32 bits).
@@ -146,7 +149,7 @@ pub fn time_at(frames: &[(f64, f32)], t: f64) -> Option<f32> {
 /// join into one `frames` list (rsf_server::clocks::frame_dts), each `save_rt` marked with its
 /// place in it (`fi`).
 pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
-    let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some() && r.clock != "terrain" && r.clock != "subs").collect();
+    let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some() && !["terrain", "subs", "gather"].contains(&r.clock.as_str())).collect();
     let mut out = Kinds::new();
     let mut frames: Vec<u32> = Vec::new();
     let mut runs: Vec<[u32; 2]> = Vec::new();
