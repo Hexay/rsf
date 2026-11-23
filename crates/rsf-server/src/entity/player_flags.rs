@@ -99,7 +99,7 @@ pub fn is_receiving_snapshot(world: &World, player: Entity) -> bool {
     has_player_flag(world, player, pf::RECEIVING_SNAPSHOT)
 }
 
-/// port: BasePlayer.get_IsAdmin
+/// port: BasePlayer.IsAdmin
 #[crate::probe::hit]
 pub fn is_admin(world: &World, player: Entity) -> bool {
     has_player_flag(world, player, pf::IS_ADMIN)
@@ -123,7 +123,7 @@ pub fn is_restrained(world: &World, player: Entity) -> bool {
     !crate::combat::state::is_dead(world, player) && has_player_flag(world, player, pf::IS_RESTRAINED)
 }
 
-/// port: BasePlayer.get_IsBot — `userID < 10000000`.
+/// port: BasePlayer.IsBot — `userID < 10000000`.
 #[crate::probe::hit]
 pub fn is_bot(world: &World, player: Entity) -> bool {
     world.get::<Player>(player).is_some_and(|p| p.userid < 10_000_000)

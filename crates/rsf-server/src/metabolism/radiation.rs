@@ -215,7 +215,7 @@ pub fn radiation_protection(world: &World, player: Entity) -> f32 {
     p[RADIATION_EXPOSURE].clamp(-1.0, MAX_EXPOSURE_PROTECTION) * 100.0
 }
 
-/// port: BaseEntity.get_radiationLevel — the strongest dose among the zones at its world position.
+/// port: BaseEntity.radiationLevel — the strongest dose among the zones at its world position.
 #[crate::probe::hit]
 pub fn radiation_level(world: &World, e: Entity) -> f32 {
     let Some(tf) = world.get::<Transform>(e) else { return 0.0 };

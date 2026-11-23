@@ -118,7 +118,7 @@ pub fn is_in_creative_mode(world: &World, player: Entity) -> bool {
     all_users || has_player_flag(world, player, pf::CREATIVE_MODE)
 }
 
-/// port: BasePlayer.get_InGesture — a current gesture still finishing, or a looping one.
+/// port: BasePlayer.InGesture — a current gesture still finishing, or a looping one.
 #[crate::probe::hit]
 pub fn in_gesture(_world: &World, _player: Entity) -> bool {
     // TODO(exact): needs `currentGesture` / GestureConfig (gestures aren't modelled).
