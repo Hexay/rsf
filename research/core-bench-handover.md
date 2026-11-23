@@ -43,6 +43,21 @@ What the A/B did not exercise:
   networked and saved; the push changes ours' state only (`get_customColour`). No byte change is
   possible on load; the vectors are blocked by the capture gap below.
 
+## Rule: rename a property tag in the commit that claims it
+
+Lint counts a renamed tag as a new port fn (vectors or Vector-Skip). These 7 keep master's bare name
+until claimed; their vectors key on the accessor, so they read "not ported" meanwhile:
+
+| tag (vector name) | blocker |
+|---|---|
+| BasePlayer.get_InGesture | TODO(exact) body (no gestures); pre `gestureFinishedTime` unsettable |
+| BasePlayer.get_IsBeingSpectated | TODO(exact) body (SpectatedSubStrategy) |
+| BaseEntity.get_radiationLevel | not vanilla's `triggers` walk + parent TransformPoint; `cachedUnderground` unsettable |
+| BasePlayer.get_IsAdmin | core-player3#1219 fails: vanilla records no nested HasPlayerFlag (inlined) |
+| BasePlayer.get_IsBot | 2 skips: saveless BasePlayer#3572 node |
+| BaseNetworkable.set_limitNetworking | skip: static `RoomOcclusionDelivery.deliveryLevel` unsettable |
+| BaseCombatEntity.get_SecondsSinceAttacked | vanilla calls `get_isServer` on `this`; ours' is_server takes no entity |
+
 ## Candidate triage (control run)
 
 | blocker | tags |
