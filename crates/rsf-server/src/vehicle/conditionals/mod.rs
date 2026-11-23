@@ -168,8 +168,26 @@ pub fn refresh_car(world: &mut World, car: Entity) {
     }
 }
 
-/// A module's health changed: its car's modules refresh.
-pub fn on_health_changed(world: &mut World, module: Entity) {
+/// `OnHealthChanged(old, new)` on a car module: rsf_vehicle's BaseVehicleModule port, over
+/// `engine::modular_env`'s hooks.
+pub fn on_health_changed(world: &mut World, module: Entity, old: f32, new: f32) {
+    if !crate::vehicle::prefab(world, module).is_some_and(|i| i.is("BaseVehicleModule")) {
+        return;
+    }
+    let Some(id) = world.get::<crate::entity::Networkable>(module).map(|n| n.id.0) else { return };
+    rsf_vehicle::modular::module_on_health_changed(&mut crate::vehicle::engine::env::WorldEnv::new(world, module), id, old, new);
+}
+
+/// The socket `module` sits at on its car (`attached`'s deduction), for `FirstSocketIndex` and the
+/// module item.
+pub(crate) fn socket_of(world: &World, car: Entity, module: Entity) -> Option<usize> {
+    let data = world.get_resource::<ModuleData>()?;
+    let sockets = data.chassis.get(&prefab(world, car)?)?;
+    attached(world, car, data, sockets).into_iter().find(|m| m.e == module).map(|m| m.first)
+}
+
+/// `RefreshConditionals(canGib)`: its car's modules refresh (only a changed one is re-placed).
+pub fn refresh_conditionals(world: &mut World, module: Entity) {
     if world.get::<ModuleConditionals>(module).is_some()
         && let Some(car) = crate::vehicle::base_vehicle::module_vehicle(world, module)
     {

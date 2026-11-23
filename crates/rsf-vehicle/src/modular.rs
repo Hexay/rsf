@@ -76,6 +76,7 @@ pub fn module_save(env: &mut dyn ModularEnv, module: u64) -> i32 {
 
 /// port: BaseVehicleModule.OnHealthChanged(Single,Single)
 pub fn module_on_health_changed(env: &mut dyn ModularEnv, module: u64, old: f32, new: f32) {
+    rsf_vectors::cover::hit("BaseVehicleModule.OnHealthChanged");
     env.base_on_health_changed(module, old, new);
     if let Some(vehicle) = env.module_vehicle(module) {
         if env.is_dead(vehicle) {

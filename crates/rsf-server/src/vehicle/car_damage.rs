@@ -70,23 +70,19 @@ pub fn on_attacked(world: &mut World, module: Entity, info: &HitInfo) -> bool {
     true
 }
 
-/// port: BaseCombatEntity.Hurt(HitInfo) on a module: its `Die` is empty, so it stays alive at 0; the health
-/// setter's `BaseVehicleModule.OnHealthChanged` → `ModularCar.ModuleReachedZeroHealth`.
+/// port: BaseCombatEntity.Hurt(HitInfo) on a module: its `Die` is empty, so it stays alive at 0
+/// (the health setter's `BaseVehicleModule.OnHealthChanged` is `conditionals::on_health_changed`).
 #[crate::probe::hit]
 fn module_base_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
     if is_dead(world, module) || crate::entity::flags_port::is_transfer_protected(world, module) {
         return;
     }
-    if crate::combat::hurt::base_hurt(world, module, info, |w, i| crate::combat::structure::scale_damage(w, module, i))
-        && let Some(car) = car_of(world, module).filter(|&c| !is_dead(world, c))
-    {
-        module_reached_zero_health(world, car);
-    }
+    crate::combat::hurt::base_hurt(world, module, info, |w, i| crate::combat::structure::scale_damage(w, module, i));
 }
 
 /// port: ModularCar.ModuleReachedZeroHealth — every module at 0: the car dies.
 #[crate::probe::hit]
-fn module_reached_zero_health(world: &mut World, car: Entity) {
+pub(crate) fn module_reached_zero_health(world: &mut World, car: Entity) {
     if children(world, car, "BaseVehicleModule").into_iter().all(|m| health(world, m) <= 0.0) && crate::combat::hurt::die(world, car) {
         car_on_died(world, car);
     }
