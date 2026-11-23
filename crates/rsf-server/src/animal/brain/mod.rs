@@ -267,7 +267,7 @@ pub(crate) fn with_parts<R>(world: &mut World, e: Entity, f: impl FnOnce(&World,
         return None;
     }
     let mut parts = world.get_mut::<Brain>(e)?.parts.take()?;
-    let r = world.resource_scope::<Ai, _>(|w, ai| f(w, &*ai, parts.get_mut()));
+    let r = world.resource_scope::<Ai, _>(|w, ai| f(w, &ai, parts.get_mut()));
     if let Some(mut b) = world.get_mut::<Brain>(e) {
         b.parts = Some(parts);
     }

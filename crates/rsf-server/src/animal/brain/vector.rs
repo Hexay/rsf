@@ -36,9 +36,7 @@ fn agent(p: &mut Parts) -> Result<&mut rsf_ai::agent::Agent, String> {
 
 /// Writes `ty.field` on `e`'s brain; `None` = not a brain field (the `watch::Field` registry's).
 pub fn set(world: &mut World, e: Entity, ty: &str, field: &str, v: &Value) -> Option<Result<(), String>> {
-    if read_one(None, ty, field).is_none() {
-        return None;
-    }
+    read_one(None, ty, field)?;
     let (ty, field) = (ty.to_owned(), field.to_owned());
     let r = with_parts(world, e, move |_, _, p| -> Result<(), String> {
         match (ty.as_str(), field.as_str()) {
