@@ -106,6 +106,7 @@ pub fn spawn_prefab_as(
     scale: Vec3,
 ) -> Option<Entity> {
     let e = create_prefab_as(world, id, prefab, position, rotation, scale)?;
+    crate::npc::networking::server_init(world, e);
     super::network::send_network_update_immediate(world, e);
     Some(e)
 }

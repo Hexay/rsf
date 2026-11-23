@@ -1,9 +1,8 @@
 //! `NPCNetworking` on the server (rsf-ai `networking`), on each prefab truth's components.json
-//! lists it with: `InitShared` at server init, the host half of `Tick` (the brains compute its
+//! lists it with: `InitShared` at spawn ([`server_init`]), the host half of `Tick` (the brains compute its
 //! inputs after their FSM tick), and `SaveComponent`'s `npcTargetState`. The state lives in
 //! `NetIndex` by net id (see `entity::NetIndex`). Vectors: data/vectors/server/npc-networking
-//! (InitShared; SaveComponent passes too but stays unclaimed: see `save`), npc-networking-net;
-//! Tick needs bench brains.
+//! (InitShared, SaveComponent), npc-networking-net (SaveComponent, non-disk); Tick needs bench brains.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::networking::{FLAG_IS_ALERT, Inputs, NpcNetworking};
@@ -17,9 +16,11 @@ use crate::math::unity;
 use crate::probe::{V, inventory};
 use crate::truth::Prefabs;
 
-/// [`init_shared`] on a prefab that carries the component.
+/// [`init_shared`] on a prefab that carries the component, once: `BaseNetworkable.Spawn` runs
+/// `InitShared` before `ServerInit` and the first `SendNetworkUpdateImmediate`, so the spawn
+/// (`entity::spawn::spawn_prefab_as`) and `lifecycle::server_init` (loads, other spawns) both call it.
 pub fn server_init(world: &mut World, e: Entity) {
-    if carries(world, e) {
+    if carries(world, e) && state(world, e).is_none() {
         init_shared(world, e);
     }
 }
@@ -45,7 +46,6 @@ pub fn tick(world: &mut World, e: Entity, i: &Inputs) {
 }
 
 /// [`save_component`] on an entity that has one. See NPCNetworking.SaveComponent.
-// TODO(exact): replayed Gen2 animals (e.g. Bear in ai10-critters) reach a network save with no state (InitShared not run or its state dropped); vanilla sends their npcTargetState
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if let Some(state) = state(world, e) {
         save_component(state, info, msg);
