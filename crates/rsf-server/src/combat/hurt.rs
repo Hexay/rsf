@@ -31,7 +31,7 @@ pub struct Combat {
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct LastAttacked(pub f32);
 
-/// port: BaseCombatEntity.SecondsSinceAttacked
+/// port: BaseCombatEntity.get_SecondsSinceAttacked
 #[crate::probe::hit]
 pub fn seconds_since_attacked(world: &World, e: Entity) -> f32 {
     world.get::<LastAttacked>(e).map_or(f32::INFINITY, |a| {

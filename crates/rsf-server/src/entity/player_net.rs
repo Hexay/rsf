@@ -36,7 +36,7 @@ pub fn get_injure_state(world: &World, player: Entity) -> InjureState {
     InjureState::Normal
 }
 
-/// port: BasePlayer.IsBeingSpectated — `net.SubStrategy is SpectatedSubStrategy`.
+/// port: BasePlayer.get_IsBeingSpectated — `net.SubStrategy is SpectatedSubStrategy`.
 #[crate::probe::hit]
 pub fn is_being_spectated(_world: &World, _player: Entity) -> bool {
     // TODO(exact): needs SpectatedSubStrategy (ours models no spectators).
