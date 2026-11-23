@@ -22,6 +22,13 @@ pub(super) fn propagates(module: Entity) -> bool {
     NOT_PROPAGATING.with(|s| !s.borrow().contains(&module))
 }
 
+/// port: BaseVehicleModule.get_PropagateDamage — the game's read (`propagates` is the vector
+/// field's, untagged).
+#[crate::probe::hit]
+fn get_propagate_damage(module: Entity) -> bool {
+    propagates(module)
+}
+
 /// `module.PropagateDamage = on`
 pub(super) fn set_propagates(module: Entity, on: bool) {
     NOT_PROPAGATING.with(|s| {
@@ -160,7 +167,7 @@ fn car_module_hurt(world: &mut World, car: Entity, hurt_module: Entity, info: &H
         if death.death_damage_counter > 600.0 && !crate::entity::networkable_port::is_destroyed(world, car) {
             crate::entity::kill::kill_mode(world, car, rsf_net::DestroyMode::GIB);
         }
-    } else if propagates(hurt_module) && info.damage_types.get(DECAY) == 0.0 {
+    } else if get_propagate_damage(hurt_module) && info.damage_types.get(DECAY) == 0.0 {
         propagate_damage_to_modules(world, car, info, 0.15, 0.4, hurt_module);
     }
 }

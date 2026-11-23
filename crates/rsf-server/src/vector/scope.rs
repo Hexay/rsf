@@ -166,6 +166,7 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
         }
     })?;
     records.iter().for_each(|r| hold_no_group(world, r));
+    records.iter().for_each(|r| hold_active_item(world, r));
     for n in v.pre.nodes.iter().filter(|n| n.save.is_none()) {
         let Some(id) = n.id else { continue };
         if entity(world, id).is_some() {
@@ -202,6 +203,16 @@ fn hold_no_group(world: &mut World, r: &ProtoEntity) {
     let Some(e) = entity(world, id) else { return };
     let Some(g) = world.get_mut::<Networkable>(e).and_then(|mut n| n.group.take()) else { return };
     world.resource_mut::<crate::entity::groups::Groups>().leave(g, NetId(id));
+}
+
+/// Bench shim, never server code: pre is a live player's runtime state, and its `svActiveItemID`
+/// reaches the save as `basePlayer.heldEntity` (BasePlayer.cs:10080) but no Load rebuilds it.
+fn hold_active_item(world: &mut World, r: &ProtoEntity) {
+    let (Some(bn), Some(bp)) = (r.base_networkable.as_ref(), r.base_player.as_ref()) else { return };
+    let Some(e) = entity(world, bn.uid.0).filter(|_| bp.held_entity.0 != 0) else { return };
+    if let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(e) {
+        inv.active_item = bp.held_entity.0;
+    }
 }
 
 fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes) -> Observed {
