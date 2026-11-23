@@ -24,10 +24,10 @@ pub fn set_display_name(world: &mut World, player: Entity, value: &str) {
     }
 }
 
-/// port: BasePlayer.get_displayName — `NameHelper.Get(userID, _displayName)`.
+/// port: BasePlayer.get_displayName — `NameHelper.Get(userID, _displayName)`, which returns the
+/// name as given (NameHelper.cs:12).
 #[crate::probe::hit]
 pub fn display_name(world: &World, player: Entity) -> Option<String> {
-    // TODO(exact): needs NameHelper.Get (server side: the stored name unless an override is set).
     world.get::<Player>(player).map(|p| p.name.clone())
 }
 
