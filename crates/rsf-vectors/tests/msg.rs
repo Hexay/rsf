@@ -15,11 +15,12 @@ const WROTE: [u8; 8] = [0xb2, 0x0c, 0x05, 0x15, 0x33, 0x33, 0x33, 0x3f];
 struct Fixed {
     schema: Schema,
     msg: Option<Vec<u8>>,
+    saves: Vec<(u64, Vec<u8>)>,
 }
 
 impl Port for Fixed {
     fn run(&self, _: &Vector, _: &HashSet<String>) -> Option<Result<Observed, String>> {
-        Some(Ok(Observed { msg: self.msg.clone(), ..Default::default() }))
+        Some(Ok(Observed { msg: self.msg.clone(), saves: self.saves.iter().cloned().collect(), ..Default::default() }))
     }
     fn schema(&self) -> Option<&Schema> {
         Some(&self.schema)
@@ -28,7 +29,7 @@ impl Port for Fixed {
 
 fn port(msg: Option<&[u8]>) -> Fixed {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    Fixed { schema: Schema::load(&root.join(DEFAULT_SCHEMA)).unwrap(), msg: msg.map(<[u8]>::to_vec) }
+    Fixed { schema: Schema::load(&root.join(DEFAULT_SCHEMA)).unwrap(), msg: msg.map(<[u8]>::to_vec), saves: Vec::new() }
 }
 
 fn vector(for_disk: bool) -> Vector {
@@ -49,6 +50,19 @@ fn a_network_save_compares_its_msg() {
     let Outcome::Fail(why) = check(&port(Some(&[])), &v, &HashSet::new()) else { panic!("an unwritten msg passed") };
     assert!(why.contains("npcTargetState.desiredSwimDepth"), "{why}");
     assert!(matches!(check(&port(None), &v, &HashSet::new()), Outcome::Fail(_)), "an unreported network msg passed");
+}
+
+/// The viewer (`forConnection.player`) is built from its save; its rebuilt save is not the call's output.
+#[test]
+fn a_viewer_save_is_not_compared() {
+    let mut v = vector(false);
+    v.args["info"]["forConnection"] = json!({"userid": 1, "player": 9});
+    v.pre.nodes.push(serde_json::from_value(json!({"id": 9, "type": "BasePlayer", "v": {}, "save": ""})).unwrap());
+    let mut p = port(Some(&WROTE));
+    p.saves = vec![(9, WROTE.to_vec())];
+    assert_eq!(check(&p, &v, &HashSet::new()), Outcome::Pass);
+    v.args["info"]["forConnection"] = json!(null);
+    assert!(matches!(check(&p, &v, &HashSet::new()), Outcome::Fail(_)), "a non-viewer node's save went uncompared");
 }
 
 #[test]

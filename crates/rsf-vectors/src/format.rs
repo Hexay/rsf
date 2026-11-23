@@ -117,6 +117,11 @@ impl Vector {
     pub fn save_info(&self) -> Option<&Map<String, Value>> {
         self.args.values().filter_map(Value::as_object).find(|o| o.contains_key("forDisk") && o.contains_key("forConnection"))
     }
+
+    /// The SaveInfo's connection's player (a graph root, so the bench can lend it the connection).
+    pub fn save_viewer(&self) -> Option<u64> {
+        self.save_info()?.get("forConnection")?.get("player")?.as_u64()
+    }
 }
 
 impl Snap {

@@ -152,7 +152,10 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
         if killed {
             continue;
         }
-        compare_save(port, n, changed, obs)?;
+        // a Save's viewer is its input, not its output: its save moves with realtime between the snapshots
+        if v.save_viewer() != Some(id) {
+            compare_save(port, n, changed, obs)?;
+        }
         let ours = obs.nodes.get(&id);
         compare_fields(port, &n.ty, &id.to_string(), &n.v, changed.map(|c| &c.v), ours)?;
         if let (Some(got), Some(old)) = (obs.inv.get(&id), &n.inv) {
