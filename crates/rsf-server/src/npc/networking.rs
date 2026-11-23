@@ -2,7 +2,7 @@
 //! lists it with: `InitShared` at server init, the host half of `Tick` (the brains compute its
 //! inputs after their FSM tick), and `SaveComponent`'s `npcTargetState`. The state lives in
 //! `NetIndex` by net id (see `entity::NetIndex`). Vectors: data/vectors/server/npc-networking
-//! (InitShared only; Tick and SaveComponent need bench brains and non-disk captures).
+//! (InitShared, SaveComponent), npc-networking-net (SaveComponent, non-disk); Tick needs bench brains.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::networking::{FLAG_IS_ALERT, Inputs, NpcNetworking};
@@ -43,15 +43,14 @@ pub fn tick(world: &mut World, e: Entity, i: &Inputs) {
     world.entity_mut(e).insert(NetworkDirty);
 }
 
-/// [`save_component`] on an entity that has one.
+/// port: NPCNetworking.SaveComponent — on an entity that carries one (its defaults before InitShared).
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
-    let Some(n) = world.get::<Networkable>(e) else { return };
-    if let Some(state) = world.resource::<NetIndex>().2.get(&n.id) {
-        save_component(state, info, msg);
+    if carries(world, e) {
+        save_component(&state(world, e).cloned().unwrap_or_default(), info, msg);
     }
 }
 
-/// See NPCNetworking.SaveComponent.
 fn save_component(n: &NpcNetworking, info: SaveInfo, msg: &mut ProtoEntity) {
     if info.for_disk {
         return;
