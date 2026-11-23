@@ -16,8 +16,11 @@ impl ModularEnv for WorldEnv<'_> {
         unimplemented!("BaseModularVehicle.CouldBeEdited")
     }
 
-    fn attached_modules(&mut self, _ent: u64) -> Vec<u64> {
-        unimplemented!("BaseModularVehicle.AttachedModuleEntities")
+    /// The car's module children in net id order (TODO(exact): vanilla's list is in attach order).
+    fn attached_modules(&mut self, ent: u64) -> Vec<u64> {
+        let Some(car) = self.ent(ent) else { return Vec::new() };
+        let modules = crate::vehicle::car_damage::children(self.world, car, "BaseVehicleModule");
+        modules.into_iter().filter_map(|m| crate::farming::net_id(self.world, m)).collect()
     }
 
     fn module_item(&mut self, module: u64) -> Option<u64> {
@@ -161,16 +164,17 @@ impl ModularItemEnv for WorldEnv<'_> {
         unimplemented!("BaseNetworkable.Kill")
     }
 
-    fn kill_gib(&mut self, _ent: u64) {
-        unimplemented!("BaseNetworkable.Kill(Gib)")
+    fn kill_gib(&mut self, ent: u64) {
+        if let Some(e) = self.ent(ent) {
+            crate::entity::kill::kill_mode(self.world, e, rsf_net::DestroyMode::GIB);
+        }
     }
 
-    fn base_module_hurt(&mut self, _car: u64, _module: u64) {
-        unimplemented!("BaseModularVehicle.ModuleHurt")
-    }
+    /// `DoExplosionForce` only. TODO(exact): no rigidbody impulse.
+    fn base_module_hurt(&mut self, _car: u64, _module: u64) {}
 
-    fn propagate_damage(&mut self, _module: u64) -> bool {
-        unimplemented!("BaseVehicleModule.PropagateDamage")
+    fn propagate_damage(&mut self, module: u64) -> bool {
+        self.ent(module).is_some_and(crate::vehicle::car_damage::get_propagate_damage)
     }
 
     fn item_is_component(&mut self, _item: u64) -> bool {

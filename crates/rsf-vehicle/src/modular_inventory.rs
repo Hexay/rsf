@@ -2,6 +2,7 @@
 //! save/load. The module entities and items are the engine's ([`ModularItemEnv`]).
 
 use crate::Vehicle;
+use crate::env::traced;
 use crate::inventory::{CONTENTS_GENERIC, ContainerSpec};
 use crate::modular::{ModularInventory, accept_propagated_damage, code_lock_post_server_load, is_editable_now, module_for_item, socket_is_free};
 use crate::module_storage::StorageEnv;
@@ -212,22 +213,28 @@ pub fn car_post_server_load(env: &mut dyn ModularItemEnv, v: &mut Vehicle) {
 /// port: ModularCar.PropagateDamageToModules(HitInfo,Single,Single,BaseVehicleModule) —
 /// one `Random.Range` per module reached.
 pub fn propagate_damage_to_modules(env: &mut dyn ModularItemEnv, car: u64, hit: Hit, min_pct: f32, max_pct: f32, ignore: Option<u64>) {
+    const SITE: &str = "ModularCar.PropagateDamageToModules";
+    rsf_vectors::cover::hit(SITE);
     let Hit { damage_types, initiator, use_protection } = hit;
-    for m in env.attached_modules(car) {
-        if Some(m) == ignore || env.health(m) <= 0.0 {
-            continue;
-        }
-        if env.is_dead(car) {
-            break;
-        }
-        let num = env.random_range(min_pct, max_pct);
-        for (i, &d) in damage_types.iter().enumerate() {
-            if d > 0.0 {
-                accept_propagated_damage(env, m, (d as f64 * num as f64) as f32, i, initiator, use_protection);
+    traced(env, SITE, Some(car), &[], |env| {
+        for m in env.attached_modules(car) {
+            if Some(m) == ignore || env.health(m) <= 0.0 {
+                continue;
             }
             if env.is_dead(car) {
                 break;
             }
+            let num = env.random_range_at(SITE, min_pct, max_pct);
+            for (i, &d) in damage_types.iter().enumerate() {
+                if d > 0.0 {
+                    accept_propagated_damage(env, m, (d as f64 * num as f64) as f32, i, initiator, use_protection);
+                }
+                if env.is_dead(car) {
+                    break;
+                }
+            }
         }
-    }
+        // the recorded call spans the nested OnModuleDamaged draws, which ours stops short of
+        env.random_end_call(SITE);
+    });
 }
