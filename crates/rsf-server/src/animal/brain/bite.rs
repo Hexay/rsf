@@ -38,14 +38,18 @@ pub fn do_damage(world: &mut World, owner: Entity, target: u64, b: &BiteParams, 
     crate::melee::on_attacked(world, t, &mut info);
 }
 
-/// port: InvokeHandler.LateUpdate — the brains' due `ScheduleDamage` invokes (`DoDamage`). InvokeHandler
+/// A due bite: the biter, its net id (the draws' scope), its senses, bite and pose then.
+type DueBite = (Entity, Option<u64>, rsf_ai::senses::Senses, BiteParams, (V3, [f32; 4]));
+
+/// InvokeHandler.LateUpdate's slot: the brains' due `ScheduleDamage` invokes (`DoDamage`). InvokeHandler
 /// (`[DefaultExecutionOrder(-1275)]`) runs in LateUpdate, after ServerMgr.Update's
 /// `FSMComponent.defaultWorkQueue.RunList(FSMComponent.frameBudgetMs)` (ServerMgr.cs:1283): a bite
-/// lands after the frame's whole FSM queue, at the pose its tick left, unless the bite state's exit
-/// cancelled it (`bite_at` cleared). Draws stay keyed to the biter.
+/// lands after the frame's whole FSM queue, at the pose its tick left, unless that tick left the bite
+/// state: `State_AnimalBite.OnStateExit`'s `Owner.CancelInvoke(DoDamageAction)` (`bite_at` cleared,
+/// env.rs). Draws stay keyed to the biter.
 pub fn land_due(world: &mut World) {
     let now = crate::clocks::vanilla::time(world);
-    let due: Vec<(Entity, Option<u64>, rsf_ai::senses::Senses, BiteParams, (V3, [f32; 4]))> =
+    let due: Vec<DueBite> =
         crate::entity::net_cached::with_query::<(Entity, &mut super::Brain, &Transform, Option<&crate::entity::Networkable>), (), _>(world, |q, w| {
             q.iter_mut(w)
                 .filter_map(|(e, mut b, tf, n)| {
