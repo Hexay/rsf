@@ -43,7 +43,7 @@ struct DefEnv<'a> {
     unported: Vec<&'static str>,
 }
 
-/// port: Rust.Ai.Gen2.LivestockAnimal.Hurt (owner side, after `base.Hurt`); returns the mate calls.
+/// rsf-ai `Livestock::hurt` (`LivestockAnimal.Hurt`'s owner side, after `base.Hurt`) on `ls`; returns the mate calls.
 pub fn victim_hurt(world: &World, ai: Option<&Ai>, ls: &mut Ls, initiator: Option<u64>) -> Vec<MateCall> {
     let player = initiator.filter(|&i| entity_of(world, i).is_some_and(|e| world.get::<Player>(e).is_some()));
     let hit = Hit { initiator, initiator_player: player };
