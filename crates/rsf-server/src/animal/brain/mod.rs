@@ -17,6 +17,7 @@ mod nav_ready;
 mod networking;
 mod npc_target;
 mod place;
+mod predator;
 mod queue;
 mod restore;
 mod restore_ticks;
@@ -25,7 +26,6 @@ mod sense_component;
 mod sight;
 mod trace;
 pub(crate) mod vector;
-mod wolf;
 
 pub use bite::land_due as land_due_bites;
 pub use death::on_died;
@@ -134,30 +134,24 @@ impl From<CritterHandles> for Handles {
     }
 }
 
-impl From<&rsf_ai::predator::wolf::WolfHandles> for Handles {
-    fn from(h: &rsf_ai::predator::wolf::WolfHandles) -> Self {
-        Self { death: h.death, attacked: None, dead: h.dead }
-    }
-}
-
-/// The brain's FSM: an animal graph (BasicAnimalFsm, CritterAnimalFSM) or `Wolf2FSM`'s.
+/// The brain's FSM: an animal graph (BasicAnimalFsm, CritterAnimalFSM) or a predator's.
 pub(crate) enum Graph {
     Animal(Fsm<Host>),
-    Wolf(Box<wolf::Graph>),
+    Predator(Box<predator::Graph>),
 }
 
 impl Graph {
     fn current(&self) -> Option<StateId> {
         match self {
             Self::Animal(f) => f.current,
-            Self::Wolf(g) => g.fsm.current,
+            Self::Predator(g) => g.fsm.current,
         }
     }
 
     fn current_name(&self) -> Option<&str> {
         match self {
             Self::Animal(f) => f.current_name(),
-            Self::Wolf(g) => g.fsm.current_name(),
+            Self::Predator(g) => g.fsm.current_name(),
         }
     }
 }
@@ -210,7 +204,7 @@ pub fn drives_pinned(world: &World, e: Entity) -> bool {
 
 // TODO: trial switch while critters are pinned; goes when they run live by default
 fn live_class(p: &Prefab) -> bool {
-    p.wolf.is_none() && (p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
+    !predator::is_predator(p) && (p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.
@@ -219,8 +213,8 @@ fn prefab_of(world: &World, ai: &Ai, e: Entity) -> Option<Arc<Prefab>> {
     if crate::animal::puppet::is_puppet(world, n.id.0) || world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
         return None;
     }
-    // TODO(exact): live Wolf2 brains once its state bodies run on the host (wolf.rs); the bench's are graph-only
-    class_of(world, ai, e).filter(|p| p.wolf.is_none())
+    // TODO(exact): live predator brains once their state bodies run on the host (predator.rs); the bench's are graph-only
+    class_of(world, ai, e).filter(|p| !predator::is_predator(p))
 }
 
 /// The prefab data of animal `e`'s class, if `+rsf.ai` covers it.
@@ -259,7 +253,7 @@ fn attach(world: &mut World, ai: &mut Ai, animals: &[Entity]) {
     }
 }
 
-/// `BasicAnimalFsm` / `CritterAnimalFSM` / `Wolf2FSM.InitShared` for animal `e` of class `prefab`,
+/// `BasicAnimalFsm` / `CritterAnimalFSM` / a predator FSM's `InitShared` for animal `e` of class `prefab`,
 /// its agent bound at `at`/`rot`.
 fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at: [f32; 3], rot: [f32; 4]) {
     let mut agent = match (&mut ai.nav, prefab.agent.clone()) {
@@ -284,11 +278,10 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
             let part = critter::Part { mind, hearing: critter_fsm::Hearing::server_init(now as f32), ..Default::default() };
             (map((fsm, handles)), Some(part))
         }
-        None => match &prefab.wolf {
-            Some(w) => {
-                let g = wolf::build(w);
-                let h = Handles::from(&g.h);
-                ((Graph::Wolf(Box::new(g)), h), None)
+        None => match predator::build(&prefab) {
+            Some(g) => {
+                let h = Handles { death: g.death, attacked: None, dead: g.dead };
+                ((Graph::Predator(Box::new(g)), h), None)
             }
             None => (map(basic::build::<Host>(&prefab.basic)), None),
         },

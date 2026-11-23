@@ -33,6 +33,18 @@ pub struct Prefab {
     pub critter: Option<CritterParams>,
     /// A `Wolf2FSM` owner's (its `InitShared` record).
     pub wolf: Option<WolfParams>,
+    /// A `SwimmingNPCFSM` owner's graph (its `InitShared` record; no fields of its own read yet).
+    pub sea: Option<Sea>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sea {
+    Jellyfish,
+    SeaTurtle,
+}
+
+impl Sea {
+    const INIT_SHARED: [(&str, Sea); 2] = [("Rust.Ai.Gen2.JellyfishFSM.InitShared", Sea::Jellyfish), ("Rust.Ai.Gen2.SeaTurtleFSM.InitShared", Sea::SeaTurtle)];
 }
 
 /// The key a prefabs.jsonl line carries: the owner entity's class (`Boar`, `Chicken` …).
@@ -120,8 +132,10 @@ impl Prefab {
             })
             .collect();
         let wolf_init = recs.iter().find(|r| r.f == WOLF_INIT_SHARED);
+        let sea_init = recs.iter().find_map(|r| Sea::INIT_SHARED.iter().find(|(f, _)| r.f == *f).map(|(_, s)| (r, *s)));
         // the team keys sit on the first FSM tick, or on a gen2.json InitShared record
-        let fsm = recs.iter().find(|r| r.f == "Rust.Ai.Gen2.FSMComponent.Tick").or(wolf_init).map(|t| facts::at_tick(t, false)).unwrap_or_default();
+        let gen2_init = wolf_init.or(sea_init.map(|(r, _)| r));
+        let fsm = recs.iter().find(|r| r.f == "Rust.Ai.Gen2.FSMComponent.Tick").or(gen2_init).map(|t| facts::at_tick(t, false)).unwrap_or_default();
         let senses = Senses { team: fsm.team, forget_after: fsm.forget_after, ..Senses::default() };
         let sight = recs.iter().find(|r| r.f == life::vision::TICK).map(life::vision::params).unwrap_or_default();
         let mut basic = basic_params(recs);
@@ -134,6 +148,7 @@ impl Prefab {
         Prefab {
             critter,
             wolf,
+            sea: sea_init.map(|(_, s)| s),
             basic,
             agent: agent_rec.and_then(loco::params),
             states,

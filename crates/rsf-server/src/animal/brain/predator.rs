@@ -1,18 +1,23 @@
-//! `Wolf2FSM` on an animal brain: rsf-ai's graph (`predator::wolf`) over [`Wolf`], the animal
-//! host seen through the predator kinds, and its outside triggers. Bench brains only until the
-//! state bodies are wired: `super::prefab_of` keeps live wolves on their pins.
+//! The rsf-ai `predator` graphs on an animal brain (`Wolf2FSM`, `JellyfishFSM`, `SeaTurtleFSM`)
+//! over [`Predator`], the animal host seen through the predator kinds, and their outside
+//! triggers. Bench brains only until the state bodies are wired: `super::prefab_of` keeps these
+//! classes on their pins.
 
-use rsf_ai::fsm::{self, Fsm, Status};
 use rsf_ai::fsm::states::react::Hit;
+use rsf_ai::fsm::{self, Fsm, StateId, Status, TransId};
 use rsf_ai::predator::hurt::{HurtEnv, wolf_hurt};
-use rsf_ai::predator::wolf::{self, WolfHandles, WolfParams};
-use rsf_ai::predator::{Kind, Leaf};
+use rsf_ai::predator::wolf::{self, WolfHandles};
+use rsf_ai::predator::{Kind, Leaf, sea};
+use rsf_ai::prefab::{Prefab, Sea};
 
 use super::Host;
 
 pub(crate) struct Graph {
-    pub fsm: Fsm<Wolf>,
-    pub h: WolfHandles,
+    pub fsm: Fsm<Predator>,
+    pub death: TransId,
+    pub dead: StateId,
+    /// `Wolf2FSM`'s handles: its `Hurt` override.
+    pub wolf: Option<WolfHandles>,
 }
 
 /// `FSMPayload`: a `Trans_Triggerable_HitInfo`'s hit, or the entity an ally call passes.
@@ -23,12 +28,26 @@ pub(crate) struct Payload {
     pub entity: Option<u64>,
 }
 
-/// The animal brain's host answering a `Wolf2FSM` graph.
-pub(crate) struct Wolf(pub Host);
+/// The animal brain's host answering a predator graph.
+pub(crate) struct Predator(pub Host);
 
-pub(super) fn build(p: &WolfParams) -> Graph {
-    let (fsm, h) = wolf::build::<Wolf>(p);
-    Graph { fsm, h }
+/// Whether `p`'s FSM is a predator graph (`Wolf2FSM.InitShared`, `JellyfishFSM.InitShared` …).
+pub(super) fn is_predator(p: &Prefab) -> bool {
+    p.wolf.is_some() || p.sea.is_some()
+}
+
+/// The class's `InitShared` graph, if it is a predator's. TODO(exact): `InitShared`'s `SetState`
+/// and `SetFsmActive` (`predator::start`), with the host tick.
+pub(super) fn build(p: &Prefab) -> Option<Graph> {
+    if let Some(w) = &p.wolf {
+        let (fsm, h) = wolf::build::<Predator>(w);
+        return Some(Graph { fsm, death: h.death, dead: h.dead, wolf: Some(h) });
+    }
+    let (fsm, h) = match p.sea? {
+        Sea::Jellyfish => sea::build_jellyfish::<Predator>(),
+        Sea::SeaTurtle => sea::build_sea_turtle::<Predator>(),
+    };
+    Some(Graph { fsm, death: h.death, dead: h.dead, wolf: None })
 }
 
 /// The animal guard of the same class (none of the wolf graph's `TargetInRange`s predicts).
@@ -48,7 +67,7 @@ fn animal_leaf(l: &Leaf) -> Option<rsf_ai::animal::Leaf> {
     })
 }
 
-impl fsm::Host for Wolf {
+impl fsm::Host for Predator {
     type State = Kind;
     type Leaf = Leaf;
     type Payload = Payload;
@@ -65,7 +84,7 @@ impl fsm::Host for Wolf {
         <Host as fsm::Host>::should_refresh_fast(&mut self.0)
     }
 
-    // TODO(exact): Wolf2's state bodies (rsf-ai fsm/states over StateEnv/AnimEnv/HuntEnv/PredatorEnv) on the server host
+    // TODO(exact): the predator state bodies (rsf-ai fsm/states over StateEnv/AnimEnv/HuntEnv/PredatorEnv) on the server host
     fn enter(&mut self, _name: &str, _s: &mut Kind, _p: &Payload) -> Status {
         Status::NONE
     }
@@ -77,7 +96,7 @@ impl fsm::Host for Wolf {
     fn exit(&mut self, _name: &str, _s: &mut Kind) {}
 
     fn eval(&mut self, leaf: &mut Leaf, _p: &mut Payload) -> bool {
-        // TODO(exact): the wolf-only guards (food, fire, blackboard, allies, view cone, watched, in front)
+        // TODO(exact): the predator-only guards (food, fire, blackboard, allies, view cone, watched, in front, sea)
         animal_leaf(leaf).is_some_and(|mut a| self.0.guard(&mut a))
     }
 
@@ -116,12 +135,15 @@ impl HurtEnv for HurtFacts<'_> {
     }
 }
 
-/// `Wolf2FSM.Hurt(hitInfo)`.
+/// `Wolf2FSM.Hurt(hitInfo)`; the sea graphs don't override `Hurt`.
 pub(super) fn hurt(g: &mut Graph, env: &mut HurtFacts, hit: Hit) {
-    wolf_hurt(&mut g.fsm, &g.h, env, Payload { hit: Some(hit), entity: None });
+    if let Some(h) = &g.wolf {
+        wolf_hurt(&mut g.fsm, h, env, Payload { hit: Some(hit), entity: None });
+    }
 }
 
-/// `Wolf2FSM.OnDied(hitInfo)`: `DeathTrans` with the hit; the entity is kept.
+/// `Wolf2FSM` / `JellyfishFSM` / `SeaTurtleFSM.OnDied(hitInfo)`: `DeathTrans` with the hit; the
+/// entity is kept.
 pub(super) fn on_died(g: &mut Graph, now: f64, hit: Hit) {
-    rsf_ai::predator::hurt::on_died(&mut g.fsm, g.h.death, now, Payload { hit: Some(hit), entity: None });
+    rsf_ai::predator::hurt::on_died(&mut g.fsm, g.death, now, Payload { hit: Some(hit), entity: None });
 }

@@ -1,5 +1,5 @@
-//! `ai-gen2-init <gen2.json> <prefabs.jsonl> <Class>...`: writes each class's FSM `InitShared` and
-//! agent-tick records into prefabs.jsonl from truth gen2.json (tools/truth `Gen2Dump.cs`), for
+//! `ai-gen2-init <gen2.json> <prefabs.jsonl> <Class>...`: writes each class's FSM `InitShared`,
+//! senses-tick and agent-tick records into prefabs.jsonl from truth gen2.json (tools/truth `Gen2Dump.cs`), for
 //! classes no capture probed (Wolf2). Keys and encodings as a probe of those fields records them:
 //! `<field>.<key>` per serialized state field, f32 hex floats, enums as ints, `AnimationClip` →
 //! `.name`/`.length`, `RootMotionData` → `.name` + `.inPlaceAnimation.*` + curve key counts, the
@@ -135,8 +135,9 @@ fn record(class: &str, f: &str, ty: &str, v: Map<String, Value>) -> String {
     json!({"class": class, "depth": 0, "fn": f, "local": 1, "post": empty, "pre": {"nodes": [{"type": ty, "v": v}], "s": {}}, "seq": 0, "src": SRC}).to_string()
 }
 
-/// The class's InitShared (FSM node: state fields, team) and agent-tick (agent node) records.
-fn records(g: &Gen2, p: &Value, class: &str) -> Result<[String; 2], String> {
+/// The class's InitShared (FSM node: state fields, team), senses-tick (serialized sense fields;
+/// no statics, so `life::vision::params` takes the decompile's defaults) and agent-tick records.
+fn records(g: &Gen2, p: &Value, class: &str) -> Result<[String; 3], String> {
     let fsm_type = p.get("fsmType").and_then(Value::as_str).ok_or(format!("{class}: no fsmType"))?;
     let mut fsm = Map::new();
     for (field, state) in p.get("fsm").and_then(Value::as_object).ok_or(format!("{class}: no fsm"))? {
@@ -152,12 +153,23 @@ fn records(g: &Gen2, p: &Value, class: &str) -> Result<[String; 2], String> {
     if let Some(d) = senses.get("timeToForgetSightings").and_then(|t| t.get("defaultValue")).and_then(Value::as_f64) {
         fsm.insert("Senses.timeToForgetSightings.Value".into(), hex(d));
     }
+    let mut sense = Map::new();
+    for (k, v) in senses.iter().filter(|(k, _)| *k != "team") {
+        // a probe records the ResettableFloat's current value
+        let k = if k == "timeToForgetSightings" { "timeToForgetSightings.Value" } else { k };
+        let v = v.get("defaultValue").unwrap_or(v);
+        g.put(k, k, v, &mut sense)?;
+    }
     let mut agent = Map::new();
     for (k, v) in p.get("agent").and_then(Value::as_object).ok_or(format!("{class}: no agent"))? {
         g.put(k, k, v, &mut agent)?;
     }
     let init = format!("Rust.Ai.Gen2.{fsm_type}.InitShared");
-    Ok([record(class, &init, fsm_type, fsm), record(class, "Rust.Ai.Gen2.RustNavMeshAgent.Tick", "RustNavMeshAgent", agent)])
+    Ok([
+        record(class, &init, fsm_type, fsm),
+        record(class, "Rust.Ai.Gen2.SenseComponent.Tick", "SenseComponent", sense),
+        record(class, "Rust.Ai.Gen2.RustNavMeshAgent.Tick", "RustNavMeshAgent", agent),
+    ])
 }
 
 fn main() -> Result<(), String> {
@@ -175,7 +187,7 @@ fn main() -> Result<(), String> {
     for class in classes {
         let p = j.get("prefabs").and_then(Value::as_array).into_iter().flatten().find(|p| p.get("type").and_then(Value::as_str) == Some(class));
         out.extend(records(&g, p.ok_or(format!("{class}: not in gen2.json prefabs"))?, class)?);
-        eprintln!("{class}: InitShared + agent records");
+        eprintln!("{class}: InitShared + senses + agent records");
     }
     std::fs::write(dst, out.join("\n") + "\n").map_err(|e| format!("{dst}: {e}"))
 }

@@ -74,8 +74,8 @@ fn health_fraction(world: &World, e: Entity) -> f32 {
 
 /// `queued`: the senses + FSM tick run this frame (`super::queue`).
 pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sight::Grids, layers: &mut Option<TerrainLayers>, restore: Option<super::restore::Entry>, queued: bool) {
-    // TODO(exact): Wolf2's tick (wolf.rs); only the bench gives a wolf a brain
-    if world.get::<Brain>(e).is_some_and(|b| matches!(b.fsm, Graph::Wolf(_))) {
+    // TODO(exact): the predator graphs' tick (predator.rs); only the bench gives them brains
+    if world.get::<Brain>(e).is_some_and(|b| matches!(b.fsm, Graph::Predator(_))) {
         return;
     }
     let Some(mut brain) = world.entity_mut(e).take::<Brain>() else { return };
@@ -115,7 +115,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         close_connections: None,
         last_attacked: last_attacked_of(world, e),
     };
-    let Graph::Animal(fsm) = &mut brain.fsm else { unreachable!("a wolf returns above") };
+    let Graph::Animal(fsm) = &mut brain.fsm else { unreachable!("a predator returns above") };
     if fsm.current.is_none() {
         match h.parts.critter.is_some() {
             true => critter::start(fsm, &mut h),
