@@ -8,7 +8,7 @@ handovers. Deleted files stay in git history: `git log --all -- research/<name>`
 Shape: Start here / Tools / Live queue (+ Gotchas), ≤150 lines; rewrite, don't append. Pass history is in git.
 
 - ai-handover.md — Gen2 animals · npc-handover.md — Gen1 NPCs + spawn parity
-- vehicles-handover.md — vehicles · io-handover.md — electricity/IO
+- vehicles-handover.md — vehicles (index; parts under vehicles/) · io-handover.md — electricity/IO
 - events-handover.md — events + patrol heli · deploy-handover.md — deployables, deployable timers
 - gatherfarm-handover.md — gather/farm · plugins-handover.md — Oxide plugin host
 - harness-handover.md — vector harness (turret/sentry codes) · tooling-handover.md — replay/probe tooling

@@ -14,6 +14,8 @@ use crate::montage::Clip;
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Hit {
     pub attack_normal: V3,
+    /// `damageTypes.Total()`.
+    pub damage_total: f32,
 }
 
 /// A `GetBrainsInSphere<LivestockAnimal>` result as `Trans_CanBreed` reads it.

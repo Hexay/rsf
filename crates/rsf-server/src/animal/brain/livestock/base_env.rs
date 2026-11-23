@@ -50,9 +50,13 @@ impl BaseStateEnv for Ls {
         self.anim = clip.map(|c| AnimalEnv::play_root_motion(self, c));
         Status::NONE
     }
-    fn hurt_should_stagger(&mut self, _hit: Option<&Hit>) -> bool {
-        self.unported("State_Hurt.ShouldStagger");
-        false
+    fn hurt_should_stagger(&mut self, hit: Option<&Hit>) -> bool {
+        let Some(hit) = hit else { return false };
+        let ratio = self.b.as_ref().map_or(0.5, |b| b.react.stagger_ratio);
+        let (w, e) = (self.world(), self.entity);
+        // the hook runs before the damage: health is vanilla's pre-hit value
+        let health = w.get::<crate::combat::hurt::Combat>(e).map_or(0.0, |c| c.health);
+        rsf_ai::fsm::states::react::should_stagger(ratio, health, crate::combat::health_port::max_health(w, e), hit.damage_total)
     }
     fn play_server_additive(&mut self, _clip: &Clip) {
         self.unported("RootMotionPlayer.PlayServerAdditive");
