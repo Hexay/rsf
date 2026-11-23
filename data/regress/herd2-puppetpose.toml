@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "8dc72c8417edc6194987bd5634424a27e8e56190bd20dff3bde5b2de84514b75"
 
 [expect]
-max_differ = 108
+max_differ = 34
 max_unmapped = 0
-max_kicked = 1
+max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 265
+max_state_diffs = 168
 absent = [
     "ConsoleCommand missing destroy 50cal.single.entity @ -: -",
     "rpc broadcastsignalfromclient missing destroy 50cal.single.entity @ chippyarcademachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

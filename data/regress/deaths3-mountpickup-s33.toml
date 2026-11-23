@@ -27,7 +27,7 @@ frame_grid = true
 max_differ = 37
 max_unmapped = 2
 max_kicked = 0
-max_unequal_probes = 1446
+max_unequal_probes = 365
 max_state_diffs = 85
 absent = [
     "ConsoleCommand missing destroy mortar.entity @ -: -",
