@@ -14,6 +14,7 @@ mod host;
 mod hurt;
 mod livestock;
 mod nav_ready;
+mod networking;
 mod npc_target;
 mod place;
 mod queue;

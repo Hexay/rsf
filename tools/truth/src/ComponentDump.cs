@@ -6,12 +6,13 @@ namespace Rsf.Truth
 {
     /// <summary>
     /// components.json: the gameplay components an entity prefab carries besides its BaseEntity —
-    /// ResourceDispenser (gather contents), Spawnable (spawn population membership) and the
+    /// ResourceDispenser (gather contents), Spawnable (spawn population membership), NPCNetworking and the
     /// DecorComponent PrefabAttributes (spawn-time scale/rotation/offset), RandomItemDispenser.
     /// </summary>
     internal static class ComponentDump
     {
-        private static readonly Type[] Wanted = { typeof(ResourceDispenser), typeof(Spawnable) };
+        // NPCNetworking: its SaveComponent writes npcTargetState into the entity's network snapshots.
+        private static readonly Type[] Wanted = { typeof(ResourceDispenser), typeof(Spawnable), typeof(NPCNetworking) };
 
         public static void Components(Out o)
         {
@@ -22,11 +23,14 @@ namespace Rsf.Truth
                 var go = Game.Prefab(e.Key);
                 if (go == null) continue;
                 var comps = new List<object>();
+                // BaseEntity.Components' order (the tap locates a component as `_components.<i>`)
+                var entityComps = new List<EntityComponentBase>(go.GetComponentsInChildren<EntityComponentBase>(true));
                 foreach (var t in Wanted)
                 foreach (var c in go.GetComponentsInChildren(t, true))
                 {
                     var d = ser.Expand(c);
                     d["$path"] = PathOf(c.transform, go.transform);
+                    if (c is EntityComponentBase ec) d["$componentIndex"] = entityComps.IndexOf(ec);
                     comps.Add(d);
                 }
                 Attributes<DecorComponent>(ser, e.Value, comps);

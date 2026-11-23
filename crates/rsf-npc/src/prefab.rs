@@ -67,6 +67,7 @@ fn agent(a: &Value, settings: Option<&Value>) -> Option<rsf_ai::agent::Params> {
         update_position: flag(a, "_updatePosition"),
         update_rotation: flag(a, "_updateRotation"),
         npc_doors_open_for_entity: flag(a, "npcDoorsOpenForEntity"),
+        desired_swim_depth: f("desiredSwimDepth").unwrap_or(0.7),
     })
 }
 
