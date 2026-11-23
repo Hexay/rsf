@@ -142,6 +142,7 @@ electricity capture fails rsf-io checks the checked-in vectors pass (callees car
   (bit-exact, no decimal round-trip), Vector3/Quaternion → array of those, entity → net id, null.
   A path that throws or is null → null. A `HitInfo` arg → an object of its public fields by vanilla
   name (`damageTypes` its 28 floats; tools/tap/src/ProbeHit.cs), decoded by rsf-server `vector/hit_arg.rs`.
+  A `TrainTrackSpline` → `{"spline": <truth trains.json path>}` (tools/tap/src/SplineRef.cs).
 
 ## Ours
 

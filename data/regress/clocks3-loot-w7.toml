@@ -1,0 +1,80 @@
+note = "fix-tapframes: recapture of clocks3-loot-s30 (botfarm reach, 3 bots) with StopBeingDemolishable/StopBeingRotatable probes (data/probes-windows.toml): 3 window closes from vanilla invokes (demolish_stop), none stream-inferred"
+source = "out/botfarm/tapframes-loot/s7"
+
+[replay]
+from_mark = "start-7"
+to_mark = "end-7"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "de664525354d8fd0bc2946ec9527907c60001c090b270fbed5103fd38b64c834"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "5c22656cddff96746764bb68f4a49c7018b02bf6a4bf43f04ca98e598acd0f19"
+"tap.jsonl" = "46f2489df03c36bf022c5e530f0984d59fb631673f3e812af5adb263e7076ab7"
+"vanilla.log" = "0e3f8e3470cbfc458e4e8b4d8c3bdbe7e3abd95af0b7cb2f26feadcd6ce17694"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "a643e5ad5b42fe61d9a96457062600c5683f5bc8bae4e0cb1442e7618249640c"
+"window.end.sav" = "aa3bd568785a6679624700a5d592c81a9c63fca5b9f96d5032a829b5915f87f4"
+"window.navmesh" = "9a67f80144f8b89afcdeb1e4227c547fb322c221b55e8658f3c4087c29a36f03"
+"window.sav" = "542fd94f89a41a5fbd6ce7db92cad8ffb15fe99e388b0c265fc1c4b691dc6ff2"
+
+[expect]
+max_differ = 58
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 196
+absent = []
+causes = [
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
+    "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack ReloadHack: Fractional reload not allowed (bow_hunting.entity)",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing destroy woodbox_deployed @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient extra rpc forcepositiontoparentoffset @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ pooltable.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    "rpc itemcmd extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc cl_updatenearest @ -: DoDemolish rejected: CanDemolish",
+    "rpc requestanimalstats extra update @ calf: Chainsaw.DoReload: attacking or outside the reload window",
+    "rpc rpc_lead missing rpc rpc_dopush @ cow: player hurt: # type # health #.# [player #]",
+    "rpc rpc_openfuel missing update @ dpv.deployed: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
+    "rpc rpc_pickupstart extra update @ calf: -",
+    "rpc rpc_pickupstart extra update @ cow: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc rpc_updatesplinedistance extra rpc forcepositiontoparentoffset @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc rpc_updatesplinedistance missing destroy woodbox_deployed @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ pooltable.mountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount missing rpc rpc_triggeralarm @ pooltable.mountable: player hurt: # type # health # [player #]",
+    "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_requestlootcountdowns extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: player hurt: # type # health #.# [player #]",
+    "rpc startdurationplace extra rpc forcepositiontoparentoffset @ building_planner.entity: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: DPV water too shallow (# m)",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc updatephonename extra update @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
+    "rpc useself missing rpc client_setjustattacked @ honeybandage.entity: player hurt: #.# type # health #.# [player #]",
+]

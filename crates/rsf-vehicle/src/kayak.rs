@@ -90,13 +90,6 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     })
 }
 
-/// port: BaseBoat.WaterVehicleDecay's gate as Kayak.BoatDecay passes it: alive, unused for
-/// `decaystartdelayminutes`.
-pub fn decay_due(v: &Vehicle, now: f32, health_fraction: f32, start_delay_minutes: f32) -> bool {
-    rsf_vectors::cover::hit("BaseBoat.WaterVehicleDecay");
-    health_fraction != 0.0 && now - v.kayak.last_used >= 60.0 * start_delay_minutes
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

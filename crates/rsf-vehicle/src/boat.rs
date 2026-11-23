@@ -28,7 +28,7 @@ pub struct Boat {
     pub last_had_driver: f32,
     /// `fuelPerSec`
     pub fuel_per_sec: f32,
-    /// `timeSinceLastUsedFuel`'s zero time (`BoatDecay`'s gate; not ported yet).
+    /// `timeSinceLastUsedFuel`'s zero time (`BoatDecay`'s gate: rsf-server `engine::boat_decay`).
     pub last_used_fuel: f32,
     /// A `Tugboat` (a MotorRowboat with its own fuel RPC, lights and horn).
     pub tug: bool,

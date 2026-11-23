@@ -39,6 +39,14 @@ namespace Rsf.Tap
                 var self = typeof(TapMod);
                 _harmony.Patch(AccessTools.Method(typeof(RakServer), "ProcessWrite", new[] { typeof(NetWrite) }),
                     prefix: new HarmonyMethod(self, nameof(WritePrefix)));
+                foreach (var send in new[] { nameof(NetWrite.Send), nameof(NetWrite.SendImmediate) })
+                    _harmony.Patch(AccessTools.Method(typeof(NetWrite), send, new[] { typeof(SendInfo) }),
+                        prefix: new HarmonyMethod(self, nameof(SendPrefix)));
+                // Their thread-pool sends (ordered: false) are waited for in the frame: see TapWriter.Stamp.
+                foreach (var pass in new[] { "SendEntityUpdates", "SendEntitySnapshots", "OcclusionSendUpdates" })
+                    foreach (var m in AccessTools.GetDeclaredMethods(typeof(BasePlayer)))
+                        if (m.Name == pass && m.IsStatic)
+                            _harmony.Patch(m, prefix: new HarmonyMethod(self, nameof(MainFramePrefix)));
                 _harmony.Patch(AccessTools.Method(typeof(RakServer), "ProcessRead", new[] { typeof(NetRead) }),
                     prefix: new HarmonyMethod(self, nameof(ReadPrefix)));
                 _harmony.Patch(AccessTools.Method(typeof(ServerMgr), "Update"),
@@ -84,6 +92,18 @@ namespace Rsf.Tap
         private static void WritePrefix(NetWrite write)
         {
             try { _tap?.Out(write); }
+            catch (Exception ex) { _tap?.Fail(ex); }
+        }
+
+        private static void SendPrefix(NetWrite __instance)
+        {
+            try { _tap?.Stamp(__instance); }
+            catch (Exception ex) { _tap?.Fail(ex); }
+        }
+
+        private static void MainFramePrefix()
+        {
+            try { _tap?.MainFrame(); }
             catch (Exception ex) { _tap?.Fail(ex); }
         }
 
