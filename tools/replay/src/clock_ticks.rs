@@ -3,14 +3,17 @@
 //! uid), each tick on the pins' clock in recorded order (rsf_server::clocks). `recorded` tells a
 //! capture whose tap had the hooks from an older one (no ticks: ours leaves those clocks alone).
 
+pub mod livestock;
 pub mod realtime;
 mod tick;
+mod tod;
 
 use std::path::Path;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
 pub use tick::{ClockTicks, Kinds, Tick};
+pub use tod::{tod_samples, tod_times};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Rec {
@@ -117,6 +120,13 @@ pub struct Rec {
     pub frac: Option<u32>,
     #[serde(default)]
     pub date: Option<i64>,
+    /// livestock_cond: the mark it was written at, `conditionUnsentHealth` bits, `DecayStarted`.
+    #[serde(default)]
+    pub label: Option<String>,
+    #[serde(default)]
+    pub unsent: Option<u32>,
+    #[serde(default)]
+    pub decay: Option<bool>,
 }
 
 /// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
@@ -144,12 +154,13 @@ pub fn time_at(frames: &[(f64, f32)], t: f64) -> Option<f32> {
 
 /// `turret_send` runs join their turret's `turret` ticks (no `dt`). Every record is kept, before
 /// the window's start too: the server drops those its start save holds (by `tt`). Records
-/// without `tt` (the first ClockTap) are ignored; `terrain` goes to `terrain_gate`, `subs` to
+/// without `tt` (the first ClockTap) are ignored; `livestock_cond` goes to [`livestock`],
+/// `terrain` to `terrain_gate`, `subs` to
 /// [`realtime`] (not pinned). `frames` runs
 /// join into one `frames` list (rsf_server::clocks::frame_dts), each `save_rt` marked with its
 /// place in it (`fi`).
 pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
-    let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some() && !["terrain", "subs", "gather"].contains(&r.clock.as_str())).collect();
+    let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some() && !["terrain", "subs", "gather", livestock::KIND].contains(&r.clock.as_str())).collect();
     let mut out = Kinds::new();
     let mut frames: Vec<u32> = Vec::new();
     let mut runs: Vec<[u32; 2]> = Vec::new();
@@ -238,50 +249,6 @@ fn join_seen<'a>(out: &mut Kinds<'a>, r: &Rec) {
         run.pairs.clone_from(&r.pairs);
         run.seen = true;
     }
-}
-
-/// EnvSync's `dateTime` as vanilla networked it (`ServerToClient` Entities of `packets`, warped
-/// unix seconds), each value once at its first send, with the index in `frames` of vanilla's
-/// frame then (`anchor`: warped − `Time.time`, `warp::wall_offsets`' first offset). Pins
-/// `clock_ticks.tod` (rsf_server::metabolism::tod_phase).
-pub fn tod_samples<'a>(recs: &[Rec], packets: impl Iterator<Item = (f64, &'a rsf_net::Packet)>, anchor: f64) -> Vec<(u32, i64)> {
-    let mut tts = Vec::new();
-    for r in recs.iter().filter(|r| r.clock == "frames") {
-        let Some(tt) = r.tt else { continue };
-        let mut t = f64::from(f32::from_bits(tt));
-        for (i, &d) in r.dts.iter().enumerate() {
-            if i > 0 {
-                t += f64::from(f32::from_bits(d));
-            }
-            tts.push(t);
-        }
-    }
-    let mut out: Vec<(u32, i64)> = Vec::new();
-    for (t, dt) in date_times(packets) {
-        let k = tts.partition_point(|&tt| tt <= t - anchor);
-        if k > 0 && !out.iter().any(|&(_, v)| v == dt) {
-            out.push((u32::try_from(k - 1).unwrap_or(u32::MAX), dt));
-        }
-    }
-    out
-}
-
-/// [`tod_samples`] on the pins' clock (send time − `origin`), for captures without `frames`.
-pub fn tod_times<'a>(packets: impl Iterator<Item = (f64, &'a rsf_net::Packet)>, origin: f64) -> Vec<(f64, i64)> {
-    let mut out: Vec<(f64, i64)> = Vec::new();
-    for (t, dt) in date_times(packets) {
-        if !out.iter().any(|&(_, v)| v == dt) {
-            out.push((t - origin, dt));
-        }
-    }
-    out
-}
-
-fn date_times<'a>(packets: impl Iterator<Item = (f64, &'a rsf_net::Packet)>) -> impl Iterator<Item = (f64, i64)> {
-    packets.filter_map(|(t, p)| match p {
-        rsf_net::Packet::Entities(e) => e.entity.environment.as_ref().map(|env| (t, env.date_time)),
-        _ => None,
-    })
 }
 
 /// `save_rt` of each replayed player keyed by its SteamID: a player the window created has
