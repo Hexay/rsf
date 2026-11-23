@@ -4,8 +4,9 @@
 //! UpdateSubscriptions (before the frame's positions), then flushes its SnapshotQueue and its
 //! queue of `SendNetworkUpdate`s (`entity_updates`), then EnterGame, then its metabolism. A
 //! `SendNetworkUpdate` waits in each viewer's queue until that viewer's update. A replay pins each
-//! user's phase (`rsf.pins` `update_phases_by_user`); else the first update draws it, as vanilla's
-//! does.
+//! user's phase (`rsf.pins` `update_phases_by_user`), or, from captures with the tap's `gather`
+//! clock, the frames vanilla admitted it in (`update_frames_by_user`, exact: `pinned_frame`); else
+//! the first update draws it, as vanilla's does.
 
 use bevy_ecs::prelude::*;
 
@@ -44,6 +45,13 @@ pub fn gather_players_to_update(world: &mut World) {
     let mut admitted = Vec::new();
     for e in subscribers_in_order(world) {
         super::attack::cache_desync(world, e);
+        if let Some(admit) = pinned_frame(world, e) {
+            if admit {
+                world.entity_mut(e).insert(UpdateTick { last: now, pinned: true });
+                admitted.push(e);
+            }
+            continue;
+        }
         let segs = phases(world, e).map(<[_]>::to_vec);
         let on_clock = segs.is_some() && crate::populate::pinned::clock(world).is_some();
         let tick = world.get::<UpdateTick>(e).map(|t| (t.last, t.pinned));
@@ -81,6 +89,39 @@ pub fn gather_players_to_update(world: &mut World) {
         update_subscriptions_of(world, e);
     }
     world.insert_resource(Admitted(admitted));
+}
+
+/// Per userid, the index of its next pinned update frame not yet reached.
+#[derive(Resource, Debug, Default)]
+struct FrameCursor(std::collections::HashMap<u64, usize>);
+
+/// The realtime gate (`realtimeSinceStartupAsDouble >= lastPlayerTick + serverTickInterval`) as
+/// vanilla's frames recorded it: admitted at the first step reaching each frame vanilla admitted
+/// it in (`rsf.pins` `update_frames_by_user`). `None` without them, without a frame grid, or past
+/// the last: the phase grid stands in.
+fn pinned_frame(world: &mut World, e: Entity) -> Option<bool> {
+    let (user, at, n) = pinned_due(world, e)?;
+    if n > 0 {
+        world.get_resource_or_insert_with(FrameCursor::default).0.insert(user, at + n);
+    }
+    Some(n > 0)
+}
+
+/// `(userid, cursor, pinned frames reached now)` for [`pinned_frame`], without taking them.
+fn pinned_due(world: &World, e: Entity) -> Option<(u64, usize, usize)> {
+    let user = world.get::<Player>(e)?.userid;
+    let at = world.get_resource::<FrameCursor>().and_then(|c| c.0.get(&user).copied()).unwrap_or(0);
+    let frames = world.get_resource::<crate::gather::pins::SpawnPins>()?.update_frames.get(&user)?;
+    let grid = world.get_resource::<crate::clocks::grid::FrameGrid>()?;
+    frames.get(at)?;
+    let started = |t: f32| grid.at_time(t).map_or(crate::clocks::grid::reached(world, t) == Some(true), |f| crate::animal::puppet::frame_started(world, f));
+    Some((user, at, frames[at..].iter().take_while(|&&t| started(t)).count()))
+}
+
+/// Whether this step's gather admits `e` on its pinned update frames; `None` off them (see
+/// [`pinned_frame`]).
+pub fn pinned_admits_now(world: &World, e: Entity) -> Option<bool> {
+    pinned_due(world, e).map(|(_, _, n)| n > 0)
 }
 
 /// The pinned grid's first point after sim time `t`; `None` before the pins' clock. Vanilla's
@@ -148,6 +189,7 @@ fn phases(world: &World, e: Entity) -> Option<&[[f64; 2]]> {
 pub fn connected_players_update(world: &mut World) {
     crate::privilege::refresh_protected_minutes(world);
     queue_network_updates(world);
+    crate::animal::puppet::deliver_held(world);
     let admitted = world.remove_resource::<Admitted>().unwrap_or_default().0;
     crate::animal::puppet::count_flush_frame(world, &admitted);
     super::entity_updates::send_entity_updates(world, &admitted);

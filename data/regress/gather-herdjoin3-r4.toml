@@ -1,0 +1,38 @@
+note = "fix-dismount: 3 bots, herd.txt at -258,440 --reset (joins dead, respawn); tap with gather clock (update_frames_by_user)"
+source = "out/botfarm/dismount/r4"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f94a8d7e491aba995580129005c6971254473cb2a42e96a43d4e6858fa6192ee"
+"tap.jsonl" = "248d1d744080ba4b714e54a70d41d58c1d9f763b3a327ae337d735043dcf4765"
+"vanilla.log" = "3052e5a4b918936783190ca19a73c9bac4e279f1a134f88feac28fc0092ea57c"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "48d206f7d54ac2f5698ee9361c1a331aa85ef71cd69560ae79665ac6275e8211"
+"window.end.sav" = "263d5a186d0412bba5e441a88ab17e9d6be4ee2fbd89f9b0d3b2ce92e379f90f"
+"window.navmesh" = "2dab97fae6af3a31412905eb21755d2d56d3b2d245c7ca4637984d892172a115"
+"window.sav" = "afb2c19325b8303100e60cdf84ea7795aeb2d18dde2b524350d21f6c5f3f78bb"
+
+[expect]
+max_differ = 4
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 67
+absent = []
+causes = [
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc directionaldamage @ -: -",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+]

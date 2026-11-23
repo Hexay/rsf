@@ -1,0 +1,30 @@
+note = "fix-dismount: 1 bot, herd.txt; tap with gather clock (update_frames_by_user)"
+source = "out/botfarm/dismount/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "85d7cf950542149c74f912970912d84d56e8ea3a1fca540e72fd762268bfbaf4"
+"tap.jsonl" = "b2f5c7a61cbf46d918ae2fcbe0aff67337e7a6d8e6abef554db21c5005d81f1e"
+"vanilla.log" = "d16a37a1e9648b9f617006d00ae553a9c5a22f2bce03e086ec55cb86315941a1"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "db7f057b6b9d4fb9fe1b26b7438914de802c4dc674beb68886835dc2f1946b52"
+"window.end.sav" = "2658de888198cffac76613548e464d75564c5cefa9aea5eeb1bcb5e3480465f5"
+"window.navmesh" = "fc75822e733b7c970bf4b41f467b91f35e4c9aa83b3d62ea9ab1d9e245edc415"
+"window.sav" = "49560a4d2cf0f0ed0af0f4e22ad7a6ca1903181159a0f1a152553d4fa15ce931"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 26
+absent = []
+causes = []
