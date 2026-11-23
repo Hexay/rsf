@@ -33,7 +33,8 @@ if [ ! -d "$wt" ]; then
 fi
 git -C "$wt" checkout -q --detach "$sha" || exit 1
 log=out/bin/$sha.build.txt
-(cd "$wt" && nice -n 10 "$top/tools/locked.sh" build cargo build -q -j 4 --profile sim -p replay) >"$log" 2>&1 ||
+# buildbox unless it is down: a local -j 4 build here took wave 97's build from ~7 to 68 min
+(cd "$wt" && RBUILD_PREFER=remote-only nice -n 10 "$top/tools/locked.sh" build cargo build -q -j 4 --profile sim -p replay) >"$log" 2>&1 ||
   { echo "replay-at: build of ${sha:0:10} failed ($log)" >&2; exit 1; }
 mkdir -p "out/bin/$sha"
 cp "$wt/target/sim/libsteam_api.so" "out/bin/$sha/" 2>/dev/null

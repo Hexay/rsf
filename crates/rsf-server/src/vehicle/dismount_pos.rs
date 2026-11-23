@@ -29,36 +29,47 @@ fn is(world: &World, e: Entity, class: &str) -> bool {
 
 /// port: BaseMountable.VehicleParent — the parent when it is a `BaseVehicle`.
 #[crate::probe::hit]
-fn vehicle_parent(world: &World, e: Entity) -> Option<Entity> {
+pub(super) fn mountable_vehicle_parent(world: &World, e: Entity) -> Option<Entity> {
     super::parent_of(world, e).filter(|&p| is(world, p, "BaseVehicle"))
 }
 
-/// The mountable whose points decide for `seat`: `BaseMountable.GetDismountPosition` defers to a
-/// vehicle parent that lists it among its mount points and does not leave them to its seats
-/// (`childMountableHandleDismountPoints`); `BaseVehicle`'s then defers up every vehicle parent.
+/// The mountable whose points decide for `seat`: `BaseMountable.GetDismountPosition` defers to its
+/// `VehicleParent()` when that lists it among `allMountPoints` and does not leave them to its seats
+/// (`childMountableHandleDismountPoints`); `BaseVehicle.GetDismountPosition` defers to its own
+/// `VehicleParent()` (a module's car; none for a root).
 fn points_owner(world: &World, seat: Entity) -> Entity {
-    let mut at = match vehicle_parent(world, seat) {
-        Some(v) if is(world, seat, "BaseVehicle") => v,
-        Some(v) if !fields(world, v).child_handles && is_vehicle_mount_point(world, v, seat) => v,
-        _ => return seat,
-    };
-    for _ in 0..4 {
-        match vehicle_parent(world, at) {
-            Some(v) => at = v,
-            None => break,
+    use super::base_vehicle::vehicle_parent;
+    let mut at = seat;
+    if !is(world, seat, "BaseVehicle") {
+        match vehicle_parent(world, seat) {
+            Some(v) if !fields(world, v).child_handles && is_vehicle_mount_point(world, v, seat) => at = v,
+            _ => return seat,
         }
+    }
+    while let Some(v) = vehicle_parent(world, at) {
+        at = v;
     }
     at
 }
 
-/// port: BaseVehicle.IsVehicleMountPoint — by the seat's prefab among the vehicle's `mountPoints`.
+/// port: BaseVehicle.IsVehicleMountPoint — among `allMountPoints`: the seat's own vehicle lists
+/// its prefab in `mountPoints`, and that vehicle is `vehicle` or one of its child vehicles' (car
+/// modules', `childVehicles`) chain.
 #[crate::probe::hit]
 fn is_vehicle_mount_point(world: &World, vehicle: Entity, seat: Entity) -> bool {
-    let (Some(v), Some(s)) = (super::prefab(world, vehicle), super::prefab(world, seat)) else {
+    let Some(mut owner) = super::parent_of(world, seat) else { return false };
+    let (Some(v), Some(s)) = (super::prefab(world, owner), super::prefab(world, seat)) else {
         return false;
     };
     let path = s.path.to_lowercase();
-    v.fields.vehicle.as_ref().is_some_and(|f| f.mount_points.iter().any(|m| m.prefab == path))
+    if !v.fields.vehicle.as_ref().is_some_and(|f| f.mount_points.iter().any(|m| m.prefab == path)) {
+        return false;
+    }
+    while owner != vehicle {
+        let Some(p) = super::parent_of(world, owner).filter(|_| is(world, owner, "BaseVehicleModule")) else { return false };
+        owner = p;
+    }
+    true
 }
 
 /// `m`'s `dismountPositions` in world space, in prefab order. A gun's hang under its aimed node

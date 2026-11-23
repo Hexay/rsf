@@ -144,14 +144,7 @@ pub fn get_mounted(world: &World, player: Entity) -> Option<Entity> {
 /// port: BasePlayer.GetMountedVehicle — the seat's `VehicleParent`.
 #[crate::probe::hit]
 pub fn get_mounted_vehicle(world: &World, player: Entity) -> Option<Entity> {
-    let seat = get_mounted(world, player)?;
-    // BaseMountable.VehicleParent (private in vehicle::dismount_pos)
-    crate::vehicle::parent_of(world, seat).filter(|&p| {
-        world
-            .get::<super::Networkable>(p)
-            .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
-            .is_some_and(|i| i.is("BaseVehicle"))
-    })
+    crate::vehicle::base_vehicle::vehicle_parent(world, get_mounted(world, player)?)
 }
 
 /// port: BasePlayer.ShouldInheritNetworkGroup

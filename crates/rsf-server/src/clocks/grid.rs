@@ -155,6 +155,14 @@ pub fn steps_frame_of(world: &World, times: &[f32]) -> Option<bool> {
     }))
 }
 
+/// Whether the step now is at or past vanilla's frame at `Time.time` `time`; `None` without a grid
+/// (stepping or placing only).
+pub fn reached(world: &World, time: f32) -> Option<bool> {
+    let g = world.get_resource::<FrameGrid>()?;
+    let now = world.resource::<crate::sim::SimTime>().now;
+    Some((now + REACH).as_secs_f64() >= g.shift + f64::from(time))
+}
+
 /// The `deltaTime` of a step at `now` (`Sim::step`): its frame's, when it is one whole.
 pub fn dt_at(world: &World, now: Duration) -> Option<f32> {
     stepping(world)?.dt_at(world.resource::<crate::sim::SimTime>().now, now)

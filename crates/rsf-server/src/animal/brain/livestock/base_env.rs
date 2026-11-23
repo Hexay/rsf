@@ -58,7 +58,8 @@ impl BaseStateEnv for Ls {
         let health = w.get::<crate::combat::hurt::Combat>(e).map_or(0.0, |c| c.health);
         rsf_ai::fsm::states::react::should_stagger(ratio, health, crate::combat::health_port::max_health(w, e), hit.damage_total)
     }
-    fn play_server_additive(&mut self, _clip: &Clip) {
-        self.unported("RootMotionPlayer.PlayServerAdditive");
+    /// `PlayServerAdditive`: `CL_PlayAdditiveMontage` with `Animator.StringToHash(clip.name)`.
+    fn play_server_additive(&mut self, clip: &Clip) {
+        self.h.sends.push(("CL_PlayAdditiveMontage", super::super::env::anim_hash(&clip.name).to_le_bytes().to_vec()));
     }
 }
