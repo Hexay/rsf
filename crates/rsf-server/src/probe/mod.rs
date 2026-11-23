@@ -43,7 +43,7 @@ pub use rsf_port::{hit, port};
 pub use frames::Frame;
 pub use record::{Call, call, prefab, ret};
 use record::start;
-pub use scope::{Port, Scope, enter, exit, open, scope};
+pub use scope::{Port, Scope, enter, exit, open, open_bridged, scope};
 pub use value::{V, bits};
 pub use when::{At, When};
 

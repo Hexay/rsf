@@ -9,6 +9,18 @@ pub trait Env {
     fn trace(&mut self) -> Option<&mut Trace> {
         None
     }
+    /// A [`traced`] port's entry into the engine's call trace; by default the bench's [`Env::trace`].
+    fn trace_enter(&mut self, f: &str, ent: Option<u64>, args: &[(&'static str, Value)]) {
+        if let Some(t) = self.trace() {
+            t.enter(f, ent, args);
+        }
+    }
+    /// The matching exit of [`Env::trace_enter`].
+    fn trace_exit(&mut self, ret: Option<Value>) {
+        if let Some(t) = self.trace() {
+            t.exit(ret);
+        }
+    }
     /// `Time.time`
     fn time(&self) -> f32;
     /// `Time.fixedDeltaTime`
@@ -272,14 +284,10 @@ impl Ret for f32 {
 }
 
 /// `body` as vanilla's `f` on `ent`, entered and left in the trace.
-pub fn traced<E: Env + ?Sized, T: Ret>(env: &mut E, f: &str, ent: Option<u64>, args: &[(&str, Value)], body: impl FnOnce(&mut E) -> T) -> T {
-    if let Some(t) = env.trace() {
-        t.enter(f, ent, args);
-    }
+pub fn traced<E: Env + ?Sized, T: Ret>(env: &mut E, f: &str, ent: Option<u64>, args: &[(&'static str, Value)], body: impl FnOnce(&mut E) -> T) -> T {
+    env.trace_enter(f, ent, args);
     let r = body(env);
-    if let Some(t) = env.trace() {
-        t.exit(r.ret());
-    }
+    env.trace_exit(r.ret());
     r
 }
 
