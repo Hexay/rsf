@@ -1,0 +1,8 @@
+# Placement-window closes (clocks3-loot recaptures): every StopBeing* invoke, so `clock_ticks.demolish_stop` /
+# `rotate_stop` come from vanilla's own invokes, not the stream (tools/replay decay_ticks.rs; block::arm_window_closes).
+[[probe]]
+fn = "DecayEntity.StopBeingDemolishable"
+ret = true
+
+[[probe]]
+fn = "BuildingBlock.StopBeingRotatable"

@@ -101,6 +101,7 @@ mod probes;
 mod probes_gen;
 mod probes_vectors;
 mod rand_bites;
+mod silent_bites;
 mod randdiff;
 mod regress;
 mod remap;

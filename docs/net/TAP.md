@@ -66,7 +66,11 @@ Output `HarmonyMods/rsf-tap/tap.jsonl`, one line per packet:
 A multi-recipient write is one line (`conn` = first recipient). An `in` line read on the main
 thread (always: `Net.sv.Cycle` calls `ProcessRead` there) adds `"f":<Time.frameCount>,
 "tt":<Time.time bits>`, the frame that handled it (replay groups by it: docs/net/replay/SESSIONS.md § Several
-sessions (One step per vanilla frame)). Writing stops at `RSF_TAP_MAX_MB`
+sessions (One step per vanilla frame)). An `out` line queued on the main thread (captures since
+fix-tapframes) adds `"sf":<Time.frameCount>,"stt":<Time.time bits>`, the frame whose `NetWrite.Send` /
+`SendImmediate` queued it (prefixes keyed by the pooled NetWrite; its `t` is the write thread's
+`ProcessWrite`, often a frame or more later); `rsf_net::tap::SendFrame`, the puppet pins' `tt`
+(`animal/puppet.rs::due`). Writing stops at `RSF_TAP_MAX_MB`
 (default 256; `done.json.dropped` counts the rest). After `RSF_TAP_SECONDS` (default 120) from server
 start it closes the file and writes `done.json` (per-type counts). Gotcha: `Message.Type.Last` aliases
 28, so the type name is special-cased to `PackedSyncVar`.

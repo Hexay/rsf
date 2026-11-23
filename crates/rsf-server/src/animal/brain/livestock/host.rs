@@ -56,6 +56,8 @@ pub(crate) struct Ls {
     pub anim: Option<rsf_ai::animal::env::MontageId>,
     /// The last hit's `HitInfo`: the trigger's `FSMPayload.hitInfo` (the shadow's payload is `()`).
     pub hit: Option<rsf_ai::livestock_fsm::Hit>,
+    /// The shadow's `Ai` for sense facts when the world has none (mod.rs `Shadow::ai`).
+    pub ai: Option<std::sync::Arc<super::super::Ai>>,
     pub w: WorldRef,
 }
 

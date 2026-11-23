@@ -34,6 +34,18 @@ pub struct MountPin {
     /// `RepositionPerFrame` parents the rider to it) or a vehicle the rider stood in (`TriggerParent`).
     #[serde(default)]
     pub parent_prefab: u32,
+    /// `Time.time` of the frame that handled the last client packet before the change. Vanilla
+    /// mounts in the request's handler (`MountPlayer`'s `SendNetworkUpdateImmediate`), so a request
+    /// of an earlier frame never takes it (herd2-puppetpose: a refused `RPC_WantsMount` took the
+    /// `SV_Descend` mount 0.95 s later).
+    #[serde(default)]
+    pub after: Option<f32>,
+}
+
+impl MountPin {
+    fn due(&self, world: &World, t: f64) -> bool {
+        self.t <= t + AFTER && self.after.and_then(|a| crate::clocks::grid::reached(world, a)).is_none_or(|r| r)
+    }
 }
 
 /// A `TriggerPlayerForce` push vanilla sent the player (`SetInheritedVelocity` arguments, hex).
@@ -168,7 +180,7 @@ pub fn pinned_seat(world: &World, userid: u64) -> Option<u32> {
     let q = world.get_resource::<SpawnPins>()?.vehicles.mounts.get(&userid.to_string())?;
     q.iter()
         .find(|m| m.t >= t - BEFORE)
-        .filter(|m| m.mounted && m.t <= t + AFTER && m.seat_prefab != 0)
+        .filter(|m| m.mounted && m.due(world, t) && m.seat_prefab != 0)
         .map(|m| m.seat_prefab)
 }
 
@@ -192,9 +204,12 @@ pub fn outcome(world: &mut World, userid: u64, mounted: bool) -> Outcome {
     while q.front().is_some_and(|m| m.t < t - BEFORE) {
         q.pop_front();
     }
-    match q.front().copied() {
-        Some(m) if m.mounted == mounted && m.t <= t + AFTER => {
-            q.pop_front();
+    let front = q.front().copied();
+    match front {
+        Some(m) if m.mounted == mounted && m.due(world, t) => {
+            if let Some(q) = world.resource_mut::<SpawnPins>().vehicles.mounts.get_mut(&userid.to_string()) {
+                q.pop_front();
+            }
             Outcome::Accept { pos: m.pos, seat_prefab: m.seat_prefab, dies: m.dies, parent_prefab: m.parent_prefab }
         }
         _ => Outcome::Reject,

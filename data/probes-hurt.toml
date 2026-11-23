@@ -1,0 +1,34 @@
+# Herd windows for the hurt-draw shortfall (research/capture-handover.md § Hurt draws): every hit's HitInfo.Init
+# (probe_bites pins the unseen bites), whether it reached the victim's senses, and their target checks there.
+[[probe]]
+fn = "HitInfo.Init"
+
+[[probe]]
+fn = "BaseCombatEntity.Hurt"
+args = []
+watch = ["this.health", "info.Initiator"]
+
+[[probe]]
+fn = "SenseComponent.Hurt"
+args = []
+watch = ["hitInfo.Initiator", "this.baseEntity"]
+
+[[probe]]
+fn = "SenseComponent.CanTarget"
+within = "SenseComponent.Hurt"
+ret = true
+
+[[probe]]
+fn = "SenseComponent.StanceToward"
+within = "SenseComponent.Hurt"
+ret = true
+
+[[probe]]
+fn = "LivestockAnimal.RefusesToTarget"
+within = "SenseComponent.Hurt"
+ret = true
+
+[[probe]]
+fn = "LivestockAnimal.IsSoreAt"
+within = "SenseComponent.Hurt"
+ret = true

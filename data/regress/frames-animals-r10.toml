@@ -1,0 +1,42 @@
+note = "fix-tapframes: 3 bots, animals.txt; tap with server-send frames (sf/stt), puppet deliveries pinned to their frame"
+source = "out/botfarm/tapframes/r10"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "0f273b5c68c6756d5ffa12ab8a03fa73a8ace365f941938a4957f85a7362158b"
+"tap.jsonl" = "95ad5defc48847cf2203524398d327e054f66a98884091bd0d15ef4bc1b8ac50"
+"vanilla.log" = "ed22fc94b50eeff2a4dc6d6daf0abaf301fbdc5f6bcff82b165636c3483c7098"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "10beff363a56632431cee99b5cf0029ece94dc6f3dd3cdd2eae0e904e121b79c"
+"window.end.sav" = "ede63b7e0ed7438f04a6ba8849192f5d6f41a25da66f9b7504451b13ebaf460f"
+"window.navmesh" = "a2a3d29a0ed56b281088829fd0bdd2fcfc8c6115ad572af4c4fe07c4098a2132"
+"window.sav" = "6e657e1b9fbee2aee4cc91a7b5e9f5c87b0612d6c1dc42b77ef1c92b10c1fccd"
+
+[expect]
+max_differ = 8
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 261
+absent = []
+causes = [
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: -",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+]

@@ -130,6 +130,7 @@ would move a whole hitch late (frames-siege-r2's respawn update: 37 ms).
 Each frame's `realtimeSinceStartup` and the subscription passes' reads are recorded too, not
 pinned yet (TAP.md § clocks, `frames` `rt`/`drts` and `subs`).
 Regress: `frame_grid = true` under `[replay]`, or `RSF_REGRESS_FRAME_GRID=1` for a trial on all.
+Gotcha: the grid renumbers frames by design (herd2-savepose-r3's join 254 → 236): never byte-compare a grid run with a default one (research/determinism-handover.md).
 Which entries use it: per-entry `frame_grid`; `grep -l 'frame_grid = true' data/regress`.
 A bot's leave lands on the frame that read its DisconnectReason (`group::Member::leave_frame`).
 Default once the worse causes are fixed.

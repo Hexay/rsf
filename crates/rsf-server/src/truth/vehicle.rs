@@ -59,6 +59,8 @@ pub struct VehicleFields {
     pub mlrs: Option<super::mlrs_fields::MlrsFields>,
     pub ram: Option<super::ram_fields::RamFields>,
     pub catapult: Option<super::catapult::CatapultFields>,
+    /// `BaseBoat.preventDecayIndoors` (false off a boat; the Tugboat's is false).
+    pub prevent_decay_indoors: bool,
     /// `HotAirBalloonArmor.AdditionalHealth` (an equipment entity's only vehicle field).
     pub hab_armor_health: Option<f32>,
     pub clip: SeatClip,
@@ -83,6 +85,8 @@ pub struct Dismount {
     pub legacy: bool,
     /// `BaseVehicle.childMountableHandleDismountPoints`
     pub child_handles: bool,
+    /// `BaseMountable.ignoreVehicleParent`
+    pub ignore_vehicle_parent: bool,
 }
 
 fn dismount(v: &Value) -> Dismount {
@@ -98,6 +102,7 @@ fn dismount(v: &Value) -> Dismount {
         closest: v.get("dismountStyle").and_then(Value::as_str) == Some("Closest"),
         legacy: b("legacyDismount"),
         child_handles: b("childMountableHandleDismountPoints"),
+        ignore_vehicle_parent: b("ignoreVehicleParent"),
     }
 }
 
@@ -222,6 +227,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         mlrs: super::mlrs_fields::parse(v, chain),
         ram: super::ram_fields::parse(v, chain),
         catapult: super::catapult::parse(v, chain),
+        prevent_decay_indoors: chain.iter().any(|c| c == "BaseBoat") && v.get("preventDecayIndoors").and_then(Value::as_bool).unwrap_or(true),
         hab_armor_health: chain.iter().any(|c| c == "HotAirBalloonArmor").then(|| v.get("AdditionalHealth").and_then(Value::as_f64).unwrap_or(100.0) as f32),
         clip: seat_clip(v),
         dismount: dismount(v),

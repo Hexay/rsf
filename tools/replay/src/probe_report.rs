@@ -133,6 +133,9 @@ pub fn text(d: &Diff, slots: &[Slot], members: &[Member]) -> String {
         t.paired, t.unequal, t.unpaired_vanilla, t.unpaired_ours, t.outside_vanilla, t.outside_ours, t.unprobed_vanilla, t.capped,
         t.unseen_vanilla
     );
+    for (f, [unequal, van, ours]) in &t.by_fn {
+        _ = writeln!(s, "  site {f}: {unequal} unequal, unpaired {van} vanilla / {ours} ours");
+    }
     for (&i, u) in &d.first {
         let (slot, m) = (&slots[i], &members[slots[i].member]);
         let a = &m.report.actions[slot.n];
