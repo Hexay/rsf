@@ -7,6 +7,7 @@ use bevy_ecs::prelude::*;
 use bytes::Bytes;
 use rsf_net::{DestroyMode, EntityDestroy, GroupDestroy, GroupEnter, GroupLeave};
 
+use super::net_queue::NetworkQueue;
 use super::tiles::push_unique;
 use super::visibility::VisibilityGrid;
 use super::{NetId, Networkable};
@@ -97,11 +98,11 @@ pub struct Subscriber {
     pub subscribed: Vec<u32>,
     /// `Networkable.updateSubscriptions`.
     pub update: bool,
-    /// `BasePlayer.SnapshotQueue`: entities still to send, no duplicates.
-    pub snapshot_queue: Vec<NetId>,
+    /// `BasePlayer.SnapshotQueue`: entities still to send.
+    pub snapshot_queue: NetworkQueue,
     /// `BasePlayer.networkQueue[Update]`: `SendNetworkUpdate`s waiting for this player's next
-    /// update (`entity::admission`), no duplicates.
-    pub update_queue: Vec<NetId>,
+    /// update (`entity::admission`).
+    pub update_queue: NetworkQueue,
     /// `connection.validate.entityUpdates`: the `Entities` ordering counter.
     pub entity_updates: u32,
     /// `BasePlayer.lastSubscriptionTick`, seconds.
@@ -114,8 +115,8 @@ impl Subscriber {
             conn,
             subscribed: Vec::new(),
             update: true,
-            snapshot_queue: Vec::new(),
-            update_queue: Vec::new(),
+            snapshot_queue: NetworkQueue::default(),
+            update_queue: NetworkQueue::default(),
             entity_updates: 0,
             last_subscription_tick: f32::NEG_INFINITY,
         }
@@ -124,7 +125,7 @@ impl Subscriber {
     /// port: BasePlayer.SendSnapshots (one entity)
     #[crate::probe::hit]
     pub fn queue(&mut self, id: NetId) {
-        push_unique(&mut self.snapshot_queue, id);
+        self.snapshot_queue.add(id);
     }
 }
 
