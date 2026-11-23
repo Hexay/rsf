@@ -105,6 +105,15 @@ vanilla booted without `RSF_PROBES` too (NavTap's `RSF_TAP_NAV` stays load-only)
 `callees`/`callers` need expanding first: `botfarm repro run <script> --probes F` does it, sends
 the command, and keeps F for ours' replay and later runs. `ProbeArm.cs`.
 
+## Size limits
+
+`RSF_PROBE_MAX_MB` (default 1024) caps one window: the bytes since boot or the last `rsf.probes`
+re-arm, so a warm repro vanilla probes every new window afresh (big graphs over a long scenario need
+more: farming ≈ 3000). `RSF_PROBE_HARD_MB` (default 8192, never below the window cap) caps
+probe.jsonl over the whole process, for disk safety. A record over either is dropped
+(`probe-done.json`: `dropped`, `bytes` = the process's, `window_bytes` = this window's). Code:
+`tools/tap/src/ProbeTapOut.cs`.
+
 ## Caps
 
 A capped fn records at most `cap` calls per wall second on vanilla; the first call over writes
@@ -253,8 +262,7 @@ offline in milliseconds (no vanilla, no replay, no gate).
   data/vectors/server/npc-networking-net (botfarm repro, bigmap herd).
 - Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,save,inv}], s, clk, rng}`; post
   re-walks pre's nodes (a fn may cut the edges or empty the statics it started from). A call over
-  `cap` writes `{"skip":true}` so nesting survives. probe.jsonl stops at `RSF_PROBE_MAX_MB`
-  (default 1024): big graphs over a long scenario need more (farming ≈ 3000).
+  `cap` writes `{"skip":true}` so nesting survives (the replay drops those). § Size limits.
 - Capture: `tools/vectors-run.sh` (`SYSTEM=electricity`, `task vectors:capture`, under the vanilla
   lock) runs `data/scenarios/<system>.txt` on a deterministic vanilla (research/determinism-spike.md)
   with the tap's scenario commands (`rsf.spawn <tag> <prefab> <x> <z> [yaw] [dy]`, `rsf.wire`,
