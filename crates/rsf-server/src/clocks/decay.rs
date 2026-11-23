@@ -9,7 +9,7 @@ use bevy_ecs::prelude::*;
 
 use super::entity;
 use super::pins::{ClockPins, Now, due};
-use crate::building::block::{flags, set_flag};
+use crate::building::block::{flags, stop_flag};
 use crate::entity::Networkable;
 use crate::entity::saved::Restored;
 use crate::privilege::decay::{hurt_decay, recorded_on_decay};
@@ -41,7 +41,7 @@ pub fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     for (kinds, flag) in [(&mut c.demolish_stop, flags::DEMOLISH), (&mut c.rotate_stop, flags::CAN_ROTATE)] {
         for (_, id, _) in due(kinds, now) {
             if let Some(e) = restored(world, id) {
-                set_flag(world, e, flag, false);
+                stop_flag(world, e, flag);
             }
         }
     }

@@ -142,15 +142,31 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   herd2-savepose-r3 62/69 → predators 62/71 → +truth 62/71; herd-r3 44/65, misc15 40/51 unchanged.
   Predators: 12683 hit by 26161 at 75.20 → TurnAndRun (vanilla 69.20; the 6 s is the predator's
   timing). Truth: real hurt-clip length moves 12683's RaiseHead 75.70 → 76.70 (vanilla's 1.5 s gap).
-- Next (ranked): the host's `LivestockAnimal.Hurt` owner side (rsf-ai livestock/defence.rs
-  `Livestock::hurt`, ported; no rsf-server `DefenceEnv` impl). Without it RememberAggressor and
-  AlertHerdOfDistress → mates' OnHerdMateHurt/Spook never run, so AggressorNearby/LoudNoiseNearby
-  never fire: 18 of vanilla's 26 -r3/-r4 TurnAndRun/Flee are not a TurnAndRun chain (herdmates, or a
-  victim re-fleeing its remembered aggressor). `RootMotionPlayer.PlayServerAdditive` (unported leaf,
-  hit victims) gates no transition (ours TurnAndRun still fires); timing only.
+- Herd fan-out (livestock/defence.rs): `LivestockAnimal.Hurt`'s owner side over a shadow `DefenceEnv`
+  (rsf-ai `Livestock::hurt`): RememberAggressor, AlertHerdOfDistress → mates' OnHerdMateHurt/Spook,
+  queued and run per mate after the victim (Hurt's last call). Ranked first: 18 of vanilla's 26
+  -r3/-r4 TurnAndRun/Flee are not a TurnAndRun chain; `RootMotionPlayer.PlayServerAdditive` gates no
+  transition (timing only). No RNG on the path. Mate order is ours' net id, vanilla's
+  `Query.Server.GetBrainsInSphere` (OwnEnv TODO(exact)); per-mate effects are independent.
+- Gotcha: the shadow's senses never ran before this push (push 3 included): tick and hurt hook gated on
+  the world's `Ai`, absent without `rsf.ai` (which starts the brains). `+rsf.livestock.ai
+  data/ai/prefabs-26139947.jsonl` gives the shadow its own (thread-local, not a Resource).
+- Grid strict/state-only now: herd-r3 50/74 (was 44/65), herd2-r3 65/71 (62/71), misc15 40→45/51,
+  herd-r4 81→86/89, herd2-r4 16/25 → 20/27; herd2-r4's mates flee on vanilla's tick (12639/12642
+  80.7, 12643 77.7). Ours over-flees (herd-r3 26 vs 17): each Flee ends the tick it starts.
+- Blocker (truth gap): `NPCTeam_Livestock`'s fields (players, attackers, attacks, fears) are in no
+  record (gen2.json names the team only; prefabs.jsonl lists it inside other teams). The shadow's
+  `LsPrefab` senses are `Default` (no team) → every stance Ignore → OnHerdMateHurt's TrySetTarget
+  fails → State_Flee.OnStateEnter has no target → SUCCESS at once. gen2.json's other sense params
+  (vision rect/cone, hearingRange, cooldowns) are not loaded either.
 - -r4 entries: herd2-savepose-r4 (12640, 3 hits; vanilla 5 Flee) tests the hurt path;
   livestock-herd-r4's bitten 12710/12711/12668 carry `gen2_state` clocks, not `herd_*`, so they are
-  not shadowed (it scores 81/89 strict on the grid, no threat branches).
+  not shadowed (no threat branches), so it does not test the hurt path.
+- Wobble evidence (round 7, default-path frame wobble): shadow-on runs (shadow.sh over 3 entries,
+  right after score.sh's 10 replays) joined the player at fewer frames than off, same draws:
+  herd2-savepose-r3 236 vs 254 (twice), herd2-savepose-r4 220 vs 230, livestock-herd-r3 213 vs 237.
+  A lone on run and per-entry on/off (onoff.sh now) were byte-identical to off. Load ~7 (loadavg
+  7.09/7.18 at the time). Run dirs: out/livestock/wobble/.
 
 ### fix-truth-gaps (2026-11-22): RootMotionData truth
 

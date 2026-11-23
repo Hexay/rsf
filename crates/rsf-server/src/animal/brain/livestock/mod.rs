@@ -9,6 +9,7 @@
 mod animal_env;
 mod base_env;
 mod bodies;
+mod defence;
 mod env;
 mod env_owner;
 mod env_world;
@@ -68,6 +69,8 @@ impl Animal {
 struct Shadow {
     nav: Option<NavMesh>,
     layers: Option<TerrainLayers>,
+    /// `rsf.livestock.ai`'s prefabs for the senses when the world has no `Ai` (no `rsf.ai`).
+    ai: Option<super::Ai>,
     animals: Vec<Animal>,
     trace: Trace,
     /// The last pass's `Time.time`.
@@ -117,7 +120,12 @@ pub fn install(world: &World) {
     trace.vanilla(&recs);
     tracing::info!("rsf.livestock.shadow: opened {opened}, {} marked, {} animals, navmesh {}", recs.start.len(), animals.len(), nav.is_some());
     let layers = world.get_resource::<TerrainLayers>().cloned();
-    let sh = Shadow { nav, layers, animals, trace, prev: f64::NEG_INFINITY };
+    let ai = cfg.ai.livestock_ai.as_ref().and_then(|p| {
+        let text = std::fs::read_to_string(p).map_err(|e| tracing::warn!("rsf.livestock.ai {}: {e}", p.display())).ok()?;
+        let prefabs = rsf_ai::prefab::load(&text).into_iter().map(|(c, p)| (c, Arc::new(p))).collect();
+        Some(super::Ai { prefabs, nav: None })
+    });
+    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY };
     SHADOW.with_borrow_mut(|s| *s = Some((world.id(), sh)));
 }
 
@@ -147,7 +155,7 @@ pub fn frame(world: &World) {
 fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Animal, now: f64, dt: f32) {
     let queued = a.queued(sh.prev, now);
     let ls = &mut a.ls;
-    if let Some(ai) = world.get_resource::<super::Ai>() {
+    if let Some(ai) = world.get_resource::<super::Ai>().or(sh.ai.as_ref()) {
         let pose = ls.h.parts.agent.as_ref().map_or(ls.h.pose, |g| (g.position, g.rotation));
         if queued {
             let was = ls.h.parts.senses.target;
@@ -203,7 +211,7 @@ fn give_back(sh: &mut Shadow, a: &mut Animal, now: f64) {
 }
 
 /// `f` on `e`'s animal between frames (an event: a hit), when its window has begun.
-fn with_animal(world: &World, e: Entity, f: impl FnOnce(&mut Fsm<Ls>, &mut Ls, &mut Trace)) {
+fn with_animal(world: &World, e: Entity, f: impl FnOnce(&mut Fsm<Ls>, &mut Ls, &mut Trace, Option<&super::Ai>)) {
     SHADOW.with_borrow_mut(|s| {
         let Some((id, sh)) = s.as_mut() else { return };
         if *id != world.id() {
@@ -214,7 +222,7 @@ fn with_animal(world: &World, e: Entity, f: impl FnOnce(&mut Fsm<Ls>, &mut Ls, &
         if let Some(a) = animals.iter_mut().find(|a| a.ls.entity == e && a.started(now)) {
             let dt = a.ls.h.dt;
             lend(world, sh, &mut a.ls, now, dt);
-            f(&mut a.fsm, &mut a.ls, &mut sh.trace);
+            f(&mut a.fsm, &mut a.ls, &mut sh.trace, world.get_resource::<super::Ai>().or(sh.ai.as_ref()));
             give_back(sh, a, now);
         }
         sh.animals = animals;
