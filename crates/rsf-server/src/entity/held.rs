@@ -219,7 +219,7 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
     crate::liquid::on_held_changed(world, e);
 }
 
-/// port: BaseNetworkable.set_limitNetworking — OnNetworkLimitStart destroys it on the
+/// port: BaseNetworkable.limitNetworking (setter) — OnNetworkLimitStart destroys it on the
 /// subscribers that may no longer see it; OnNetworkLimitEnd queues it for all of them.
 #[crate::probe::hit]
 pub(crate) fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
