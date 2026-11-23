@@ -128,6 +128,11 @@ pub fn pinned_tie(world: &World, e: Entity, since: f32) -> Option<bool> {
     }
 }
 
+/// The connected player of `userid` (the newest connection's).
+pub fn viewer_of(world: &World, userid: u64) -> Option<Entity> {
+    subscribers_in_order(world).into_iter().rfind(|&e| world.get::<Player>(e).is_some_and(|p| p.userid == userid))
+}
+
 /// `e`'s pinned `[from, phase]` segments.
 fn phases(world: &World, e: Entity) -> Option<&[[f64; 2]]> {
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
@@ -144,6 +149,7 @@ pub fn connected_players_update(world: &mut World) {
     crate::privilege::refresh_protected_minutes(world);
     queue_network_updates(world);
     let admitted = world.remove_resource::<Admitted>().unwrap_or_default().0;
+    crate::animal::puppet::count_flush_frame(world, &admitted);
     super::entity_updates::send_entity_updates(world, &admitted);
     let in_game: Vec<Entity> = admitted
         .iter()

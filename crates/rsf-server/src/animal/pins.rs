@@ -34,6 +34,15 @@ pub struct Step {
     /// `EntityPosition`.
     #[serde(default)]
     pub group: Option<u32>,
+    /// A snapshot's recipient (userid; 0 unknown): the step is that viewer's delivery only.
+    #[serde(default)]
+    pub viewer: u64,
+    /// Vanilla sent it from its network cache (unordered): no `SendNetworkUpdate` ran since.
+    #[serde(default)]
+    pub cached: bool,
+    /// Its viewer's join snapshot (sent between its Ready and FinishLoading).
+    #[serde(default)]
+    pub join: bool,
 }
 
 /// A `GroupChange` vanilla sent, to no viewer too (tools/replay `Regroup`): a switch without a
