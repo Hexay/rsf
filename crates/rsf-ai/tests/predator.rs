@@ -65,6 +65,20 @@ fn wolf_hierarchy() {
 }
 
 #[test]
+fn wolf_prefab_data() {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/prefabs-26139947.jsonl")).unwrap();
+    let prefabs = rsf_ai::prefab::load(&text);
+    let p = prefabs["Wolf2"].wolf.clone().expect("Wolf2FSM.InitShared record");
+    assert_eq!((p.reac_circle_radius, p.flee_desired_distance), (6.0, 60.0));
+    assert_eq!(prefabs["Wolf2"].senses.team.as_ref().map(|t| t.name.as_str()), Some("NPCTeam_Wolf"));
+    let (f, h) = wolf::build::<Mock>(&p);
+    assert_eq!(f.states[h.hurt_state.0 as usize].name, "Hurt");
+    assert_eq!(names(&f, "Reac circle")[..4], ["Root", "Alive", "OnNavmesh", "Not hurt"]);
+    assert!(f.find("Approach food").is_some() && f.find("Leap away unreachable").is_some());
+    assert!(prefabs.values().filter(|q| q.wolf.is_some()).count() == 1);
+}
+
+#[test]
 fn tiger_hierarchy() {
     let (f, _) = tiger::build::<Mock>(&tiger::TigerParams::default());
     assert_eq!(names(&f, "Observe"), ["Root", "Alive", "OnNavmesh", "Not hurt", "Has target", "Ready to strike", "Observe"]);

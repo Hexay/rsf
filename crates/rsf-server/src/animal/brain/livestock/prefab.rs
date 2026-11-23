@@ -57,6 +57,7 @@ impl LsPrefab {
             senses: rsf_ai::senses::Senses { team: rsf_ai::life::facts::at_tick(&sub_rec(&fields, ""), false).team, ..Default::default() },
             sight: Default::default(),
             critter: None,
+            wolf: None,
         };
         let mut p = Self { fields, gen2: Arc::new(gen2), params: Params::default() };
         p.params = p.owner_params();

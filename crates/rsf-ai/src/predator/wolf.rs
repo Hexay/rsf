@@ -1,22 +1,64 @@
 //! `Wolf2FSM.InitShared`: per state, transitions in vanilla's add order (evaluation order).
 
+use std::collections::HashMap;
+
 use super::{B, HEALTH_BELOW_DEFAULT, Kind, Leaf, in_range};
 use crate::fsm::mount::DebugMove;
 use crate::fsm::states::{SPRINT, gait};
 use crate::fsm::{Fsm, Host, StateId, TransId};
 
-/// The prefab values `InitShared` reads into guards.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// The prefab values `InitShared` reads into guards, and its public states' serialized `_Name`s.
+#[derive(Debug, Clone, PartialEq)]
 pub struct WolfParams {
     /// `reacCircle.radius`.
     pub reac_circle_radius: f32,
     /// `flee.desiredDistance`.
     pub flee_desired_distance: f32,
+    /// Field (`randomIdle`, `roam` …) → its `_Name`; absent = the class default.
+    pub names: HashMap<String, String>,
 }
 
 impl Default for WolfParams {
     fn default() -> Self {
-        Self { reac_circle_radius: 16.0, flee_desired_distance: 50.0 }
+        Self { reac_circle_radius: 16.0, flee_desired_distance: 50.0, names: HashMap::new() }
+    }
+}
+
+/// `Wolf2FSM`'s public state fields and their classes, in declaration order.
+pub const STATES: [(&str, &str); 23] = [
+    ("randomIdle", "State_PlayRandomAnimation"),
+    ("roam", "State_Roam"),
+    ("howl", "State_Howl"),
+    ("approach", "State_CircleDynamic"),
+    ("bark", "State_Bark"),
+    ("growlFire", "State_Growl"),
+    ("approachFire", "State_ApproachFire"),
+    ("fleeFire", "State_FleeFire"),
+    ("charge", "State_MoveToTarget"),
+    ("attack", "State_Attack"),
+    ("leapAway", "State_PlayAnimationRM"),
+    ("reacCircle", "State_Circle"),
+    ("fastApproach", "State_CircleDynamic"),
+    ("hurt", "State_WolfHurt"),
+    ("intimidated", "State_Intimidated"),
+    ("flee", "State_Flee"),
+    ("fleeForHowl", "State_Flee"),
+    ("dead", "State_Dead"),
+    ("approachFood", "State_ApproachFood"),
+    ("eatFood", "State_EatFood"),
+    ("growlFood", "State_PlayAnimationRM"),
+    ("sleep", "State_PlayAnimLoop"),
+    ("attackUnreachable", "State_AttackUnreachable"),
+];
+
+impl WolfParams {
+    /// `FSMStateBase.Name` of public state `field`: its `_Name`, else the class default.
+    pub fn name(&self, field: &str) -> String {
+        if let Some(n) = self.names.get(field).filter(|n| !n.is_empty()) {
+            return n.clone();
+        }
+        let class = STATES.iter().find(|s| s.0 == field).map_or(field, |s| s.1);
+        crate::fsm::default_state_name(class)
     }
 }
 
@@ -43,29 +85,30 @@ pub struct WolfHandles {
 pub fn build<H: Host<State = Kind, Leaf = Leaf>>(p: &WolfParams) -> (Fsm<H>, WolfHandles) {
     let mut f = Fsm::<H>::default();
     let mut b = B(&mut f);
-    let random_idle = b.default_named("State_PlayRandomAnimation", Kind::PlayRandomAnimation);
-    let roam = b.default_named("State_Roam", Kind::Roam);
-    let howl = b.default_named("State_Howl", Kind::Howl);
-    let approach = b.default_named("State_CircleDynamic", Kind::CircleDynamic);
-    let bark = b.default_named("State_Bark", Kind::Bark);
-    let growl_fire = b.default_named("State_Growl", Kind::Growl);
-    let approach_fire = b.default_named("State_ApproachFire", Kind::ApproachFire);
-    let flee_fire = b.default_named("State_FleeFire", Kind::FleeFire);
-    let charge = b.default_named("State_MoveToTarget", Kind::MoveToTarget { gait: None, deceleration: None });
-    let attack = b.default_named("State_Attack", Kind::Attack);
-    let leap_away = b.default_named("State_PlayAnimationRM", Kind::PlayAnimationRM);
-    let reac_circle = b.default_named("State_Circle", Kind::Circle { radius: None, gait: None });
-    let fast_approach = b.default_named("State_CircleDynamic", Kind::CircleDynamic);
-    let hurt = b.default_named("State_WolfHurt", Kind::WolfHurt);
-    let intimidated = b.default_named("State_Intimidated", Kind::Intimidated);
-    let flee = b.default_named("State_Flee", Kind::Flee { distance: None, desired: None });
-    let flee_for_howl = b.default_named("State_Flee", Kind::Flee { distance: None, desired: None });
-    let dead = b.default_named("State_Dead", Kind::Dead);
-    let approach_food = b.default_named("State_ApproachFood", Kind::ApproachFood);
-    let eat_food = b.default_named("State_EatFood", Kind::EatFood);
-    let growl_food = b.default_named("State_PlayAnimationRM", Kind::PlayAnimationRM);
-    let sleep = b.default_named("State_PlayAnimLoop", Kind::PlayAnimLoop);
-    let attack_unreachable = b.default_named("State_AttackUnreachable", Kind::AttackUnreachable);
+    let mut field = |f: &str, k: Kind| b.named(&p.name(f), k);
+    let random_idle = field("randomIdle", Kind::PlayRandomAnimation);
+    let roam = field("roam", Kind::Roam);
+    let howl = field("howl", Kind::Howl);
+    let approach = field("approach", Kind::CircleDynamic);
+    let bark = field("bark", Kind::Bark);
+    let growl_fire = field("growlFire", Kind::Growl);
+    let approach_fire = field("approachFire", Kind::ApproachFire);
+    let flee_fire = field("fleeFire", Kind::FleeFire);
+    let charge = field("charge", Kind::MoveToTarget { gait: None, deceleration: None });
+    let attack = field("attack", Kind::Attack);
+    let leap_away = field("leapAway", Kind::PlayAnimationRM);
+    let reac_circle = field("reacCircle", Kind::Circle { radius: None, gait: None });
+    let fast_approach = field("fastApproach", Kind::CircleDynamic);
+    let hurt = field("hurt", Kind::WolfHurt);
+    let intimidated = field("intimidated", Kind::Intimidated);
+    let flee = field("flee", Kind::Flee { distance: None, desired: None });
+    let flee_for_howl = field("fleeForHowl", Kind::Flee { distance: None, desired: None });
+    let dead = field("dead", Kind::Dead);
+    let approach_food = field("approachFood", Kind::ApproachFood);
+    let eat_food = field("eatFood", Kind::EatFood);
+    let growl_food = field("growlFood", Kind::PlayAnimationRM);
+    let sleep = field("sleep", Kind::PlayAnimLoop);
+    let attack_unreachable = field("attackUnreachable", Kind::AttackUnreachable);
 
     let wait = b.named("WaitForNavMesh", Kind::Nothing);
     let combo_circle = b.named("Combo circle", Kind::Circle { radius: Some(2.0), gait: Some(SPRINT) });
