@@ -7,6 +7,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use capdiff::names::Names;
+use rsf_net::{Direction, Packet};
 use serde_json::{Value, json};
 
 use crate::group::{Group, Member};
@@ -87,7 +88,7 @@ pub fn build(
     consumes.sort_by(|x, y| x.0.total_cmp(&y.0));
     let (saved_fires, spreads) = crate::fire_saved::saved_fireballs(plan, span, names, saved);
     let mut npcs = npcs::npcs(plan, span, saved, names);
-    let joins = joins(g);
+    let joins = joins(g, names);
     a.pins.iter_mut().for_each(|p| start_at_join(&mut p.start, &mut p.track, &joins));
     npcs.iter_mut().filter(|n| n.parent == 0).for_each(|n| start_at_join(&mut n.start, &mut n.track, &joins));
     a.pins.iter_mut().for_each(|p| mark_join_snapshots(&mut p.track, &joins));
@@ -177,12 +178,27 @@ pub fn build(
     out
 }
 
-/// Each member joining inside the window: its `[Ready, FinishLoading]` on the pins' clock.
-/// Each in-window join's `(Ready, FinishLoading, userid)` on the pins' clock.
-fn joins(g: &Group) -> Vec<(f64, f64, u64)> {
+/// Each window a member receives its snapshot in, `(start, FinishLoading, userid)` on the pins'
+/// clock: an in-window join from Ready, an in-window respawn from its StartLoading. Both hold
+/// `ReceivingSnapshot` (BasePlayer.PlayerInit, RespawnAt) until ConnectedPlayersUpdate's
+/// `SnapshotQueue.Length == 0` EnterGame, so every snapshot to it there is the queue's.
+fn joins(g: &Group, names: &Names) -> Vec<(f64, f64, u64)> {
     let o = g.origin();
-    let inside = g.members.iter().filter(|m| !m.preconnected);
-    inside.map(|m| (m.unix(m.plan.ready) - o, m.unix(m.life.finish_loading) - o, m.plan.session.userid)).collect()
+    let mut out = Vec::new();
+    for m in &g.members {
+        let user = m.plan.session.userid;
+        if !m.preconnected {
+            out.push((m.unix(m.plan.ready) - o, m.unix(m.life.finish_loading) - o, user));
+        }
+        let respawns = m.plan.lives.iter().map(|l| l.finish_loading).filter(|&t| t > m.life.finish_loading && t <= m.life.end);
+        for fl in respawns {
+            let start = m.plan.session.packets.iter().rev().filter(|p| p.t <= fl && p.dir == Direction::ServerToClient).find(
+                |p| matches!(&p.packet, Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "startloading"),
+            );
+            out.extend(start.map(|p| (m.unix(p.t) - o, m.unix(fl) - o, user)));
+        }
+    }
+    out
 }
 
 /// A snapshot to a joiner inside its join is its join's (SnapshotQueue), not an update's delivery.
