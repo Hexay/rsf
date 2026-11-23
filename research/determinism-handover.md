@@ -49,10 +49,25 @@ and the load test above passes 6/6 rounds identical, aitrace.jsonl included.
   Copy each run dir out before a later run prunes it (`--keep 200`).
 - Open: a short memory-pressure budget for wave timeouts (e.g. read memory.pressure before the kill and
   extend once) is harness work. It is optional and not determinism.
-- Open (from fix-tapframes): `Sim::next_deadline` accepts a past deadline and steps on it without
-  advancing, so a source that never pops its deadline spins until the 600 s kill. A guard that panics
-  and names the source would turn that into an immediate error. Unassigned. fix-tapframes owns its puppet
-  `next_due` fix (puppet.rs).
+
+## 3. Past deadlines in `Sim::next_deadline` (push 2)
+
+- Cause: every driver steps at `max(deadline, now)`. When a source's deadline sits at or before a step
+  that already ran and that step didn't take the source's work, the next step lands at the same `now`.
+  It is a zero-dt frame with `SimTime.frame` += 1, and it repeats forever. Vanilla-side input:
+  fix-tapframes d2643c72a's puppet `next_due` returned a step's send-frame `tt`. That was earlier than an
+  untimed event queued ahead of it, so `puppet::frame` never popped it.
+  Window: out/botfarm/tapframes/r4 (3 bots, `--session all --from-mark start-4 --to-mark end-4`).
+- Fix: a source whose deadline is ≤ the last step's time (once a step has run) drops out, leaving the
+  next frame (`now + frame_period`). That matches vanilla, where an overdue Invoke runs in its next frame.
+  It logs `next_deadline: <source> deadline … not after the step at …: next frame` at debug.
+  Test: free_clock.rs `a_deadline_the_last_step_left_due_waits_for_the_next_frame`.
+- Proof: out/det-wobble/r4/. d2643c72a hangs after "window open at 326.289s" (killed at the 900 s cap,
+  base1). d2643c72a + guard (local ref refs/det-wobble/r4-probe, binary out/bin/8b01acb70…/replay)
+  finishes with one guard line (puppet at 358.205 s), and N=5 runs are byte-identical. The wide byte A/B
+  vs master is in out/det-wobble/ab*.log.
+- fix-tapframes reverted its next_due to master's and pins frames in puppet::pin_to_frames. r4 stays
+  the regression case for this guard.
 
 ## Files read
 
