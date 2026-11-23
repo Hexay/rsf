@@ -104,9 +104,14 @@ pub fn all_mount_points(world: &mut World, v: Entity) -> Vec<(Entity, bool)> {
 #[crate::probe::hit]
 pub fn get_driver(world: &mut World, v: Entity) -> Option<Entity> {
     if !has_mount_points(world, v) {
-        return super::mount::mounted_on(world, v);
+        return super::mount::get_mounted(world, v);
     }
-    all_mount_points(world, v).into_iter().filter(|&(_, driver)| driver).find_map(|(s, _)| super::mount::mounted_on(world, s))
+    for (seat, driver) in all_mount_points(world, v) {
+        if driver && let Some(p) = super::mount::get_mounted(world, seat) {
+            return Some(p);
+        }
+    }
+    None
 }
 
 fn is_a(world: &World, e: Entity, class: &str) -> bool {
