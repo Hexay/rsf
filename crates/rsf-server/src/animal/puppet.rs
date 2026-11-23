@@ -4,7 +4,7 @@
 //! Hidden = what no vanilla viewer could see: `limitNetworking` in Limbo, as vanilla parks such
 //! entities, until its next pose.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::time::Duration;
 
 use bevy_ecs::prelude::*;
@@ -141,11 +141,15 @@ pub fn init(world: &mut World) {
             }
         }
     }
+    // Gotcha: an NPC root's track repeats its animal pin's steps; stepped twice, each delivery went out twice.
+    let animal_steps: HashSet<(u64, u64, u64)> =
+        pins.pins.iter().flat_map(|p| p.track.iter().map(|s| (p.uid, s.t.to_bits(), s.viewer))).collect();
     list.extend(pins.pins.into_iter().map(|p| puppet(p, Vec::new())));
     let n = npcs.len();
-    for p in npcs {
+    for mut p in npcs {
         // A root's state snapshot is its delivery step's: the step sends it.
         let delivered: Vec<f64> = p.track.iter().filter(|s| delivers(s)).map(|s| s.t).collect();
+        p.track.retain(|s| !animal_steps.contains(&(p.uid, s.t.to_bits(), s.viewer)));
         let mut extra: Vec<(f64, Event)> =
             p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot, !delivered.contains(&s.t)))).collect();
         extra.extend(throws.iter().filter(|t| t.thrower == p.uid).map(|t| (t.t, Event::Throw(Box::new(t.clone())))));
@@ -163,6 +167,7 @@ pub fn init(world: &mut World) {
     let uids: Vec<u64> = list.iter().map(|p| p.uid).collect();
     super::shadow::init(world, &uids);
     world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), start: None });
+    world.insert_resource(PuppetSends::default());
 }
 
 /// A snapshot step that is one viewer's delivery (`step`), not a SendNetworkUpdate to all.
@@ -181,6 +186,8 @@ pub struct PuppetSends {
     cached_but_serialized: u32,
     /// A joiner's join snapshot: pose only.
     join: u32,
+    /// The pose put it in its viewer's SnapshotQueue (it entered a group the viewer sees): pose only.
+    queued: u32,
     /// Its viewer not connected in ours: pose only.
     unconnected: u32,
     /// No viewer known: SendNetworkUpdate to all (the old path).
@@ -195,8 +202,8 @@ pub struct PuppetSends {
 pub fn log_sends(world: &World) {
     if let Some(s) = world.get_resource::<PuppetSends>() {
         tracing::info!(
-            "puppet deliveries: ordered {} cached {} (cached-but-serialized {}) join-pose {} unconnected {} unknown-viewer {} same-frame-as-flush {}",
-            s.ordered, s.cached, s.cached_but_serialized, s.join, s.unconnected, s.unknown, s.flush_frame
+            "puppet deliveries: ordered {} cached {} (cached-but-serialized {}) join-pose {} queued-pose {} unconnected {} unknown-viewer {} same-frame-as-flush {}",
+            s.ordered, s.cached, s.cached_but_serialized, s.join, s.queued, s.unconnected, s.unknown, s.flush_frame
         );
     }
 }
@@ -287,7 +294,9 @@ fn tracked(world: &World, uid: u64) -> bool {
 }
 
 fn count(world: &mut World, f: impl FnOnce(&mut PuppetSends)) {
-    f(&mut world.get_resource_or_insert_with(PuppetSends::default));
+    if let Some(mut s) = world.get_resource_mut::<PuppetSends>() {
+        f(&mut s);
+    }
 }
 
 /// A pinned step. A snapshot vanilla sent one viewer is vanilla's `SendAsSnapshot` to it, at its
@@ -296,8 +305,10 @@ fn count(world: &mut World, f: impl FnOnce(&mut PuppetSends)) {
 /// before it; a cached one goes unordered only if ours' cache is valid for that viewer
 /// (BasePlayer.SendEntitySnapshots.NeedsSerialization), else ordered: a divergence that shows.
 /// A joiner's join snapshot only poses (BasePlayer.SendSnapshots' SnapshotQueue, which ours' join
-/// fills itself), as does one to a viewer ours has not connected (QueueUpdate: `if (!IsConnected)
-/// return;`); an unknown viewer falls back to `pose`'s SendNetworkUpdate to all.
+/// fills itself), as does one the pose's group switch queued for that viewer (Networkable.SwitchGroup
+/// → OnNetworkSubscribersEnter: its SnapshotQueue sends it) and one to a viewer ours has not
+/// connected (QueueUpdate: `if (!IsConnected) return;`); an unknown viewer falls back to `pose`'s
+/// SendNetworkUpdate to all.
 fn step(world: &mut World, e: Entity, s: &Step) {
     if !delivers(s) {
         if s.group.is_some() {
@@ -309,11 +320,16 @@ fn step(world: &mut World, e: Entity, s: &Step) {
     if s.join {
         return count(world, |c| c.join += 1);
     }
-    let Some((v, conn)) = crate::entity::admission::viewer_of(world, s.viewer)
-        .and_then(|v| Some((v, world.get::<crate::entity::groups::Subscriber>(v)?.conn)))
-    else {
+    let Some((v, conn, queued)) = crate::entity::admission::viewer_of(world, s.viewer).and_then(|v| {
+        let sub = world.get::<crate::entity::groups::Subscriber>(v)?;
+        let id = world.get::<Networkable>(e).map(|n| n.id);
+        Some((v, sub.conn, id.is_some_and(|id| sub.snapshot_queue.contains(&id))))
+    }) else {
         return count(world, |c| c.unconnected += 1);
     };
+    if queued {
+        return count(world, |c| c.queued += 1);
+    }
     if !s.cached {
         crate::entity::net_cache::invalidate(world, e);
     }
