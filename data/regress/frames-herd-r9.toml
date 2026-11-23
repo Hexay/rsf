@@ -1,0 +1,34 @@
+note = "fix-tapframes: 3 bots, herd.txt at -258,440; tap with server-send frames (sf/stt), puppet deliveries pinned to their frame"
+source = "out/botfarm/tapframes/r9"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "6f25a413b6420c71b3daa3c2c1772bd3272618d4be4e874d3e331b304fcad434"
+"tap.jsonl" = "8e517ecb85537eb7652fa866a54f0a5447de93da035a649067233f3ac2a4a389"
+"vanilla.log" = "4981f91debc83c9f810f9e15a4953b9d399a5863f326591b2c63ac519664b237"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "10beff363a56632431cee99b5cf0029ece94dc6f3dd3cdd2eae0e904e121b79c"
+"window.end.sav" = "cdd667ddcaf95f8995ab5b29858af3b2579acfc54429afacc9d54f5ec7a3e60c"
+"window.navmesh" = "e9065a267329be6290aff094fa9c0edd10acb6a5394033ad5e02e4e462170ad0"
+"window.sav" = "404a1a747c20aba2c69db5fca96cf186a3c426140d93673baf769ac8032c5364"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 20
+absent = []
+causes = []

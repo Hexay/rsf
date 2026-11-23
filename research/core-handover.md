@@ -14,3 +14,4 @@ a new agent adds its own file and a line here.
 - research/core/core-vectors-r6.md — fix-core-vec: `core-*` scenario vectors, StartSetFlags wiring.
 - research/core/snapshot-order.md — fix-snap-order: puppet deliveries as vanilla's per-viewer SendAsSnapshot.
 - research/core/bench-gaps-r6.md — fix-bench-gaps: bench claims, `block::set_flag` removal, window closes.
+- research/net-handover.md — fix-dismount: mount pins matched by vanilla frame (herd2-puppetpose kick).

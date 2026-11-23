@@ -49,6 +49,8 @@ pub struct Puppets {
     eggs: VecDeque<EggPin>,
     /// The pins' clock origin: the first player's FinishLoading.
     start: Option<Duration>,
+    /// `pin_to_frames` ran.
+    framed: bool,
 }
 
 /// `BasePlayer.EnterGame` sent FinishLoading: the first one starts the pins' clock, unless the
@@ -166,7 +168,7 @@ pub fn init(world: &mut World) {
     tracing::info!("pins: {} animals and npcs ({n} npc parts), {} bites, {} eggs", list.len(), bites.len(), eggs.len());
     let uids: Vec<u64> = list.iter().map(|p| p.uid).collect();
     super::shadow::init(world, &uids);
-    world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), start: None });
+    world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), start: None, framed: false });
     world.insert_resource(PuppetSends::default());
 }
 
@@ -239,11 +241,48 @@ pub fn next_due(world: &World) -> Option<Duration> {
     Some(at(start, t))
 }
 
+/// Once vanilla's frame grid is up: each snapshot step with its send frame (`tt`) moves from its
+/// stamp to that frame (the stamp is the write thread's, up to a frame or more after the send:
+/// research/core-handover.md § Snapshot order to later connections). Each queue is re-sorted
+/// (stable): `next_due` and `frame` need time order, and a step's frame can precede the stamps
+/// queued ahead of it.
+fn pin_to_frames(world: &mut World, start: Duration) {
+    let frames: Vec<Vec<Option<f64>>> = {
+        let Some(p) = world.get_resource::<Puppets>().filter(|p| !p.framed) else { return };
+        let Some(grid) = world.get_resource::<crate::clocks::grid::FrameGrid>() else { return };
+        let on_grid = |ev: &Event| match ev {
+            Event::Step(Step { tt: Some(tt), .. }) => grid.at_time(*tt).map(|f| f.saturating_sub(start).as_secs_f64()),
+            _ => None,
+        };
+        p.list.iter().map(|a| a.events.iter().map(|(_, ev)| on_grid(ev)).collect()).collect()
+    };
+    let mut p = world.resource_mut::<Puppets>();
+    p.framed = true;
+    let (mut framed, mut moved) = (0, 0);
+    for (a, frames) in p.list.iter_mut().zip(frames) {
+        if frames.iter().all(Option::is_none) {
+            continue;
+        }
+        let mut latest = f64::NEG_INFINITY;
+        for ((t, _), f) in a.events.iter_mut().zip(frames) {
+            if let Some(f) = f {
+                framed += 1;
+                moved += usize::from(f < latest);
+                *t = f;
+            }
+            latest = latest.max(*t);
+        }
+        a.events.make_contiguous().sort_by(|x, y| x.0.total_cmp(&y.0));
+    }
+    tracing::info!("puppet frames: {framed} steps on their send frame, {moved} re-sorted ahead of earlier-stamped events");
+}
+
 /// Each frame (Inbound): the pinned events now due, in time order per animal, then the bites.
 pub fn frame(world: &mut World) {
     let Some(start) = world.get_resource::<Puppets>().and_then(|p| p.start) else {
         return;
     };
+    pin_to_frames(world, start);
     let in_frame = crate::clocks::grid::due_in_frame(world);
     let due_at = |t: f64| in_frame(at(start, t));
     let mut due: Vec<(u64, Event)> = Vec::new();
