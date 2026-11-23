@@ -156,6 +156,26 @@ pub fn reset_state(world: &mut World, e: Entity) {
     }
 }
 
+/// `BaseEntity.ResetState`'s body for its overrides (untagged: not a claimed port while the TODO
+/// holds): `base.ResetState()`, then `parentBone`, `OwnerID`, `flags` (a plain assignment: no
+/// OnFlagsChanged), `skinID` and `attachmentID` to 0 (`HasBrain`: ours keeps none; the components'
+/// `ResetState` is EntityComponentBase's empty one, never overridden).
+/// TODO(exact): `parentEntity`, `ResetSyncVars` (sync-var classes), `_spawnable = null`.
+pub(crate) fn base_entity_reset_state(world: &mut World, e: Entity) {
+    reset_state(world, e);
+    if let Some(mut p) = world.get_mut::<crate::weapons::world_object::Parented>(e) {
+        p.bone = 0;
+    }
+    if crate::deployable::signs::access::owner(world, e) != 0 {
+        crate::deployable::signs::access::set_owner(world, e, 0);
+    }
+    super::flags_port::write_raw(world, e, 0);
+    if let Some(b) = world.get_mut::<super::saved::Restored>(e).and_then(|r| r.into_inner().0.base_entity.as_deref_mut()) {
+        b.skinid = 0;
+        b.attachment_id = 0;
+    }
+}
+
 /// port: BaseNetworkable.GetNetworkTime() — `Time.time`.
 #[crate::probe::hit]
 pub fn get_network_time(world: &World, _e: Entity) -> f32 {

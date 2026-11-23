@@ -53,7 +53,8 @@ impl LsPrefab {
             states: HashMap::new(),
             topology: i("preferedTopology"),
             biome: i("preferedBiome"),
-            senses: Default::default(),
+            // the team (`Senses.team.*`, ai-gen2-fill); the rest is per-animal state
+            senses: rsf_ai::senses::Senses { team: rsf_ai::life::facts::at_tick(&sub_rec(&fields, ""), false).team, ..Default::default() },
             sight: Default::default(),
             critter: None,
         };
@@ -102,7 +103,7 @@ impl LsPrefab {
     }
 
     /// A `RootMotionData` field (None = null): its in-place clip's name and length (GetAnimHash /
-    /// GetAnimLength; `ai-root-motion`'s keys), else its own name with `length` 0 (unknown).
+    /// GetAnimLength; `ai-gen2-fill`'s keys), else its own name with `length` 0 (unknown).
     pub fn root_motion(&self, k: &str) -> Option<Clip> {
         let name = self.fields.get(&format!("{k}.name"))?.as_str()?;
         Some(self.clip(&format!("{k}.inPlaceAnimation")).unwrap_or(Clip { name: name.to_owned(), length: 0.0 }))

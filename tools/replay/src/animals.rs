@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 
 use capdiff::names::Names;
+use capdiff::session::Pkt;
 use rsf_net::{Direction, NetReader, Packet};
 use rsf_proto::Limits;
 use rsf_proto::generated::protobuf::{PlayerAttack, PlayerProjectileAttack};
@@ -29,6 +30,39 @@ pub struct Step {
     pub rot: [f32; 3],
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group: Option<u32>,
+    /// A snapshot's recipient (userid; 0 unknown, or an `EntityPosition`).
+    #[serde(skip_serializing_if = "is_zero")]
+    pub viewer: u64,
+    /// A snapshot vanilla sent from its network cache (`is_cached`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub cached: bool,
+}
+
+impl Step {
+    /// An `EntityPosition` pose (no viewer: `SendNetworkUpdate_Position` reaches every subscriber).
+    pub fn position(t: f64, pos: [f32; 3], rot: [f32; 3]) -> Step {
+        Step { t, pos, rot, group: None, viewer: 0, cached: false }
+    }
+
+    /// A snapshot pose `p` delivered (`users`: `capdiff::session::users`).
+    pub fn snapshot(t: f64, e: &rsf_net::Entities, p: &Pkt, users: &HashMap<u64, u64>) -> Option<Step> {
+        let (n, b) = (e.entity.base_networkable.as_ref()?, e.entity.base_entity.as_deref()?);
+        Some(Step {
+            t,
+            pos: [b.pos.x, b.pos.y, b.pos.z],
+            rot: [b.rot.x, b.rot.y, b.rot.z],
+            group: Some(n.group),
+            viewer: users.get(&p.conn).copied().unwrap_or(0),
+            cached: is_cached(e),
+        })
+    }
+}
+
+/// A snapshot vanilla sent from its network cache (`num` uint.MaxValue): BasePlayer.SendEntitySnapshots
+/// sends a chain none of whose pairs `NeedsSerialization` unordered. The cache was valid, so no
+/// `SendNetworkUpdate` (whose `InvalidateNetworkCache` drops it) ran since its last serialization.
+pub fn is_cached(e: &rsf_net::Entities) -> bool {
+    e.num == rsf_net::UNORDERED
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -159,6 +193,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
     let mut last_montage: Option<(f64, u64)> = None;
     let mut immortal_bites = Vec::new();
     let mut trigger_hits: Vec<f64> = Vec::new();
+    let users = capdiff::session::users(&plan.session.packets);
     for p in &plan.session.packets {
         let Some(packet) = &p.packet else { continue };
         if p.dir == Direction::ClientToServer {
@@ -169,15 +204,14 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
             }
             continue;
         }
-        let mut observe = |uid: u64, pos: [f32; 3], rot: [f32; 3], group: Option<u32>, seen: &mut HashMap<u64, Seen>| {
+        let mut observe = |uid: u64, step: Step, seen: &mut HashMap<u64, Seen>| {
             let s = seen.entry(uid).or_default();
-            s.pos = pos;
+            s.pos = step.pos;
             s.observed = true;
-            if let Some(g) = group {
+            if let Some(g) = step.group {
                 s.group = g;
             }
             let a = out.entry(uid).or_insert_with(|| Animal { uid, ..Default::default() });
-            let step = Step { t: p.t - t0, pos, rot, group };
             if p.t <= t0 {
                 a.start = Some(Step { group: Some(s.group), ..step });
             } else if in_life(p.t) {
@@ -186,16 +220,17 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
         };
         match packet {
             Packet::Entities(e) => {
-                let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
+                let Some(n) = &e.entity.base_networkable else { continue };
                 if !is_animal(&names.get(n.prefab_id)) {
                     continue;
                 }
+                let Some(step) = Step::snapshot(p.t - t0, e, p, &users) else { continue };
                 seen.entry(n.uid.0).or_default().prefab = n.prefab_id;
-                observe(n.uid.0, [b.pos.x, b.pos.y, b.pos.z], [b.rot.x, b.rot.y, b.rot.z], Some(n.group), &mut seen);
+                observe(n.uid.0, step, &mut seen);
             }
             Packet::EntityPosition(e) if seen.contains_key(&e.id) => {
                 let (q, r) = (&e.position, &e.rotation);
-                observe(e.id, [q.x, q.y, q.z], [r.x, r.y, r.z], None, &mut seen);
+                observe(e.id, Step::position(p.t - t0, [q.x, q.y, q.z], [r.x, r.y, r.z]), &mut seen);
             }
             Packet::EntityDestroy(d) => {
                 let Some(s) = seen.get_mut(&d.id).filter(|s| !s.killed) else { continue };

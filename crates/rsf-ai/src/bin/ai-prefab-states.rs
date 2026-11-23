@@ -2,7 +2,7 @@
 //! first `FSMStateBase.OnStateEnter` record of each (class, state) it lacks, from a probe capture
 //! with data/vector-probes/ai-states.toml (a warm repro vanilla: sleeps, chicken idles, deaths
 //! the oracle capture's first lives never reached), and the hosted FSMs' `InitShared` records
-//! ([`HOSTED_INIT`]; then `ai-root-motion`). Streams the capture; rewrites the file (created when missing).
+//! ([`HOSTED_INIT`]; then `ai-gen2-fill`). Streams the capture; rewrites the file (created when missing).
 
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, Write};

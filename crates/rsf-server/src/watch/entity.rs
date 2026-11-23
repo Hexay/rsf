@@ -46,6 +46,23 @@ inventory::submit! {
     }
 }
 
+fn prefab_is(w: &World, e: Entity, ty: &str) -> Option<bool> {
+    let id = w.get::<Networkable>(e)?.prefab_id;
+    Some(w.get_resource::<crate::truth::prefabs::Prefabs>()?.get(id)?.is(ty))
+}
+
+// vanilla writes it at runtime only on held entities (RepairBench, PlayerInventory): 0 elsewhere unless loaded
+inventory::submit! {
+    super::Field {
+        path: "attachmentID",
+        read: |w, e| match w.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.base_entity.as_deref()) {
+            Some(b) => Some(V::Id(b.attachment_id)),
+            None => (!prefab_is(w, e, "HeldEntity")?).then_some(V::Id(0)),
+        },
+        set: None,
+    }
+}
+
 fn parent_bone(w: &World, e: Entity) -> Option<V> {
     w.get::<Networkable>(e)?;
     Some(V::from(w.get::<Parented>(e).map_or(0, |p| u64::from(p.bone))))
