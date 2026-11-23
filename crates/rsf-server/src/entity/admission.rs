@@ -22,6 +22,9 @@ use crate::sim::SimTime;
 const SITE: &str = "BasePlayer.GatherPlayersToUpdate";
 /// A recorded send trails its frame's start by about this much.
 const SEND_LAG: f64 = 0.002;
+/// A pinned flush is within 3 ms of its chunk's phase (tools/replay `phases.rs`); one further from a
+/// grid point is another phase segment's (cmds-terrainkill-s3: a joiner's EnterGame an update early).
+const FLUSH_NEAR: f64 = 0.004;
 
 /// `BasePlayer.lastPlayerTick`, sim seconds; kept across a reconnect, as vanilla's field is.
 /// `pinned`: set on the replay's pinned grid (an update before the pins' clock is not).
@@ -142,7 +145,7 @@ fn reached(world: &World, e: Entity, p: f64) -> bool {
 }
 
 /// The first send (pins' clock) of `e`'s pinned flush nearest phase-grid point `p` (sim seconds,
-/// `SEND_LAG` before the phase), within half an interval.
+/// `SEND_LAG` before the phase), within [`FLUSH_NEAR`].
 fn flush_at(world: &World, e: Entity, p: f64) -> Option<f64> {
     if !p.is_finite() {
         return None;
@@ -151,10 +154,9 @@ fn flush_at(world: &World, e: Entity, p: f64) -> Option<f64> {
     let flushes = world.get_resource::<crate::gather::pins::SpawnPins>()?.update_flushes.get(&user)?;
     let clock = crate::populate::pinned::clock(world)?;
     let now = f64::from(world.resource::<SimTime>().seconds());
-    let half = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64() / 2.0;
     let target = p - (now - clock) + SEND_LAG;
     let k = flushes.partition_point(|f| f[0] < target);
-    let near = |k: usize| flushes.get(k).map(|f| f[0]).filter(|f| (f - target).abs() <= half);
+    let near = |k: usize| flushes.get(k).map(|f| f[0]).filter(|f| (f - target).abs() <= FLUSH_NEAR);
     [k.checked_sub(1).and_then(near), near(k)].into_iter().flatten().min_by(|a, b| (a - target).abs().total_cmp(&(b - target).abs()))
 }
 
