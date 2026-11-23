@@ -56,6 +56,10 @@ impl Env for WorldEnv<'_> {
         crate::rand::range(self.world, site, min, max)
     }
 
+    fn random_end_call(&mut self, site: &'static str) {
+        crate::rand::end_call(self.world, site);
+    }
+
     fn ground_material(&mut self, _ent: u64) -> Option<(String, bool)> {
         super::ground::ground_material(self.world, self.e)
     }
