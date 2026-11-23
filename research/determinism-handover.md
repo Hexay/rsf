@@ -60,12 +60,16 @@ and the load test above passes 6/6 rounds identical, aitrace.jsonl included.
   Window: out/botfarm/tapframes/r4 (3 bots, `--session all --from-mark start-4 --to-mark end-4`).
 - Fix: a source whose deadline is ≤ the last step's time (once a step has run) drops out, leaving the
   next frame (`now + frame_period`). That matches vanilla, where an overdue Invoke runs in its next frame.
-  It logs `next_deadline: <source> deadline … not after the step at …: next frame` at debug.
+  A hit is a bug in that source, so `Sim::step` reports it as a validate line, once per frame:
+  `deadline: <source> due …s, not after the step at …s: next frame`.
   Test: free_clock.rs `a_deadline_the_last_step_left_due_waits_for_the_next_frame`.
 - Proof: out/det-wobble/r4/. d2643c72a hangs after "window open at 326.289s" (killed at the 900 s cap,
-  base1). d2643c72a + guard (local ref refs/det-wobble/r4-probe, binary out/bin/8b01acb70…/replay)
-  finishes with one guard line (puppet at 358.205 s), and N=5 runs are byte-identical. The wide byte A/B
-  vs master is in out/det-wobble/ab*.log.
+  base1). d2643c72a + the final guard (local ref refs/det-wobble/r4-probe2, out/bin/0c0a390ed…/replay)
+  finishes with one validate line (puppet at 358.205 s), and runs v1–v5 are byte-identical.
+- Byte A/B, all 193 entries, master f78f0dca0 vs 363ca1f0e (out/det-wobble/ab2.log): 193/193 pass both
+  sides, 0 DIFF, 0 entries with a `deadline:` validate line.
+  The control (ab2-control.log) had 24 thrash timeouts on side b (memory.pressure full ~35%, swap full).
+  Those 24 were re-run alone in ab2-control24.log.
 - fix-tapframes reverted its next_due to master's and pins frames in puppet::pin_to_frames. r4 stays
   the regression case for this guard.
 
