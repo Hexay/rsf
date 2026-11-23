@@ -135,6 +135,8 @@ pub fn params(r: &Rec) -> Option<Params> {
         update_position: b(r, "_updatePosition"),
         update_rotation: b(r, "_updateRotation"),
         npc_doors_open_for_entity: b(r, "npcDoorsOpenForEntity"),
+        // TODO(exact): unrecorded; `new ResettableFloat(0.7f)`, which every hosted prefab keeps (gen2.json: Frog 0.03, Panther/Tiger 0.5)
+        desired_swim_depth: f("desiredSwimDepth.DefaultValue").unwrap_or(0.7),
     })
 }
 

@@ -88,6 +88,7 @@ pub fn agent_params() -> Params {
         update_position: true,
         update_rotation: true,
         npc_doors_open_for_entity: false,
+        desired_swim_depth: 0.7,
     }
 }
 
