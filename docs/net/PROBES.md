@@ -229,7 +229,10 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `PostSave`, `tools/tap/src/EntitySave.cs`; a node the call killed: `"destroyed":true`, no save,
   its entry net id (Kill drops `net`; captures before 2026-11-20 wrote `"id":null`: `replay vectors`
   fills it by position from a raw probe.jsonl, loading a stored vector pairs it by type and order or
-  skips it, rule in crates/rsf-vectors/src/killed.rs);
+  skips it, rule in crates/rsf-vectors/src/killed.rs); a save that throws (a probe before
+  ServerInit: `LivestockAnimal.Save` reads `timers`, set in ServerInit) records
+  `"save_error":"<exception type>"`, no save, so the bench spawns that node from `prefabID` or skips
+  it; before 2026-11-23 the throw escaped the probe into vanilla (the cow stalled the FSM queue);
   probes and RandTap record nothing while it saves). With `save`, `state` lists only fields the save
   lacks. rsf-server's `data/vector-probes/server/<system>.toml` are generated:
   `replay probes-gen --vectors <system>` (an auto-property's `<X>k__BackingField`, read through
