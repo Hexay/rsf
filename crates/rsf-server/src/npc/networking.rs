@@ -1,8 +1,8 @@
 //! `NPCNetworking` on the server (rsf-ai `networking`), on each prefab truth's components.json
-//! lists it with: `InitShared` at server init, the host half of `Tick` (the brains compute its
+//! lists it with: `InitShared` at spawn ([`server_init`]), the host half of `Tick` (the brains compute its
 //! inputs after their FSM tick), and `SaveComponent`'s `npcTargetState`. The state lives in
 //! `NetIndex` by net id (see `entity::NetIndex`). Vectors: data/vectors/server/npc-networking
-//! (InitShared only; Tick and SaveComponent need bench brains and non-disk captures).
+//! (InitShared, SaveComponent), npc-networking-net (SaveComponent, non-disk); Tick needs bench brains.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::networking::{FLAG_IS_ALERT, Inputs, NpcNetworking};
@@ -16,9 +16,11 @@ use crate::math::unity;
 use crate::probe::{V, inventory};
 use crate::truth::Prefabs;
 
-/// [`init_shared`] on a prefab that carries the component.
+/// [`init_shared`] on a prefab that carries the component, once: `BaseNetworkable.Spawn` runs
+/// `InitShared` before `ServerInit` and the first `SendNetworkUpdateImmediate`, so the spawn
+/// (`entity::spawn::spawn_prefab_as`) and `lifecycle::server_init` (loads, other spawns) both call it.
 pub fn server_init(world: &mut World, e: Entity) {
-    if carries(world, e) {
+    if carries(world, e) && state(world, e).is_none() {
         init_shared(world, e);
     }
 }
@@ -43,15 +45,14 @@ pub fn tick(world: &mut World, e: Entity, i: &Inputs) {
     world.entity_mut(e).insert(NetworkDirty);
 }
 
-/// [`save_component`] on an entity that has one.
+/// port: NPCNetworking.SaveComponent — on an entity that has one (InitShared ran at its spawn).
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
-    let Some(n) = world.get::<Networkable>(e) else { return };
-    if let Some(state) = world.resource::<NetIndex>().2.get(&n.id) {
+    if let Some(state) = state(world, e) {
         save_component(state, info, msg);
     }
 }
 
-/// See NPCNetworking.SaveComponent.
 fn save_component(n: &NpcNetworking, info: SaveInfo, msg: &mut ProtoEntity) {
     if info.for_disk {
         return;
