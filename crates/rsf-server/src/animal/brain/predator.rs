@@ -28,8 +28,15 @@ pub(crate) struct Payload {
     pub entity: Option<u64>,
 }
 
-/// The animal brain's host answering a predator graph.
-pub(crate) struct Predator(pub Host);
+/// The animal brain's host answering a predator graph (its state leaves: predator_env.rs).
+pub(crate) struct Predator {
+    pub host: Host,
+    /// `Owner.Invoke(action, delay)`s pending: (action, due time). TODO(exact): on lockstep's
+    /// `InvokeHandler` (its order among other invokes), like the bite's `DoDamage`.
+    pub invokes: Vec<(&'static str, f64)>,
+    /// What the tick knows of entities other than the target (a payload's entity).
+    pub known: Vec<rsf_ai::senses::Facts>,
+}
 
 /// Whether `p`'s FSM is a predator graph (`Wolf2FSM.InitShared`, `JellyfishFSM.InitShared` …).
 pub(super) fn is_predator(p: &Prefab) -> bool {
@@ -73,15 +80,15 @@ impl fsm::Host for Predator {
     type Payload = Payload;
 
     fn now(&self) -> f64 {
-        self.0.now
+        self.host.now
     }
 
     fn value(&mut self, site: &'static str) -> f32 {
-        <Host as fsm::Host>::value(&mut self.0, site)
+        <Host as fsm::Host>::value(&mut self.host, site)
     }
 
     fn should_refresh_fast(&mut self) -> bool {
-        <Host as fsm::Host>::should_refresh_fast(&mut self.0)
+        <Host as fsm::Host>::should_refresh_fast(&mut self.host)
     }
 
     // TODO(exact): the predator state bodies (rsf-ai fsm/states over StateEnv/AnimEnv/HuntEnv/PredatorEnv) on the server host
@@ -97,7 +104,7 @@ impl fsm::Host for Predator {
 
     fn eval(&mut self, leaf: &mut Leaf, _p: &mut Payload) -> bool {
         // TODO(exact): the predator-only guards (food, fire, blackboard, allies, view cone, watched, in front, sea)
-        animal_leaf(leaf).is_some_and(|mut a| self.0.guard(&mut a))
+        animal_leaf(leaf).is_some_and(|mut a| self.host.guard(&mut a))
     }
 
     fn leaf_class(leaf: &Leaf) -> &'static str {

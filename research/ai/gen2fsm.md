@@ -16,6 +16,13 @@ first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai
 - Wired: `Wolf2FSM.Hurt` (rsf-ai `predator::hurt::wolf_hurt`, `Random.value` site `Wolf2FSM.Hurt`)
   and `OnDied` for all three (`DeathTrans` with the hit). The predator state bodies, the
   predator-only guards and `InitShared`'s `SetState`/`SetFsmActive` are TODO(exact) in predator.rs.
+- Env groups on `Predator` (predator_env.rs), unreached until the bodies dispatch:
+  - **StateEnv + AnimEnv** (push 3). `try_set_target` uses vanilla's `bypassCooldown = true` default.
+    `position(id)` answers from the tick's facts (the target, `Predator.known`). Invokes go in
+    `Predator.invokes` (TODO(exact): lockstep `InvokeHandler` order). `play` gives an in-place
+    clip its length via `Prefab::clip_length`. TODO(exact): a RootMotionData's root motion.
+  - rsf-ai additions: `DestParams.deviation` (`currentDeviation`; `swimDepth` still TODO) and
+    `Agent::set_speed_ratio_offset` (`SetSpeedRatio`'s `offset`).
 - `SwimmingNPC.currentSpeed`: `swimming::Swim.current_speed` (probe field `currentSpeed`, with a
   setter). Its only vanilla writer, `ServerSwim`→`UpdateSpeed`, is not ported.
 
