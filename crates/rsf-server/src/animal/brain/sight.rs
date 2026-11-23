@@ -77,15 +77,8 @@ impl Grids {
     }
 }
 
-/// Before the FSM tick: a due bite invoke (`DoDamage`), then the sense tick when its refresh
-/// interval has passed.
+/// Before the FSM tick: the sense tick when its refresh interval has passed.
 pub fn perceive(world: &mut World, e: Entity, ai: &Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64) {
-    if parts.bite_at.is_some_and(|t| now >= t) {
-        parts.bite_at = None;
-        if let Some(t) = target_facts(world, e, ai, &parts.senses).map(|f| f.id) {
-            super::bite::do_damage(world, e, t, &super::bite::params(&parts.prefab), pose);
-        }
-    }
     if now < parts.sight.next_refresh {
         return;
     }
@@ -96,7 +89,7 @@ pub fn perceive(world: &mut World, e: Entity, ai: &Ai, grids: &Grids, parts: &mu
     sense(world, e, ai, parts, &me, &near);
 }
 
-/// `perceive`'s sense tick without the bite or the OnNpcTarget asks (the answers given stand).
+/// `perceive` without the OnNpcTarget asks (the answers given stand).
 pub fn sense_read(world: &World, e: Entity, ai: &Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64) {
     if now < parts.sight.next_refresh {
         return;

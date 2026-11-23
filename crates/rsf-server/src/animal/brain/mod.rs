@@ -23,6 +23,7 @@ mod scan;
 mod sight;
 mod trace;
 
+pub use bite::land_due as land_due_bites;
 pub use death::on_died;
 pub use hurt::on_hurt;
 pub use livestock::hurt::on_hurt as on_livestock_hurt;
