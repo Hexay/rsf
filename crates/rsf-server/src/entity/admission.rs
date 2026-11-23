@@ -96,14 +96,9 @@ fn grid_after(world: &World, e: Entity, segs: &[[f64; 2]], t: f64) -> Option<f64
     let joining = world.get::<Player>(e).is_some_and(|p| p.has(flags::RECEIVING_SNAPSHOT) && p.lifestate != life::ALIVE);
     let at = if joining { clock + (t - now) } else { clock };
     let phase = segs.iter().rev().find(|s| s[0] <= at).or(segs.first())?[1];
-    let (period, send) = (2.0 * i, now - clock + phase);
-    let k = ((t - (send - SEND_LAG)) / period).floor() + 1.0;
-    let send = send + k * period;
-    // On the frame grid the update ran in the frame that made the send (ai8-herd: 2.2 ms after its start).
-    match std::time::Duration::try_from_secs_f64(send).ok().and_then(|s| crate::clocks::grid::floor(world, s)) {
-        Some(frame) => Some(f64::from(frame.as_secs_f32())),
-        None => Some(send - SEND_LAG),
-    }
+    let (period, base) = (2.0 * i, now - clock + phase - SEND_LAG);
+    let k = ((t - base) / period).floor() + 1.0;
+    Some(base + k * period)
 }
 
 /// Tests: `e`'s next update runs on the next frame (as a new player's first one).
