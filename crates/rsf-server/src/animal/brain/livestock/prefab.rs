@@ -162,16 +162,17 @@ mod tests {
     use rsf_ai::senses::Stance;
 
     #[test]
-    fn shipped_records_carry_team_and_root_motion() {
-        let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/livestock-26139947.jsonl")).unwrap();
+    fn shipped_records_carry_team_and_root_motion() -> Result<(), String> {
+        let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/livestock-26139947.jsonl")).map_err(|e| e.to_string())?;
         let p = super::load(&text);
         let cow = &p["Cow"];
-        let team = cow.gen2.senses.team.as_ref().expect("cow team");
+        let team = cow.gen2.senses.team.as_ref().ok_or("cow team")?;
         assert_eq!((team.name.as_str(), team.players, team.attackers), ("NPCTeam_Livestock", Stance::Attack, Stance::Attack));
         assert_eq!(team.attacks, ["NPCTeam_Bear", "NPCTeam_Wolf", "NPCTeam_BigCat", "NPCTeam_Crocodile"]);
         assert!(team.fears.is_empty());
-        let knock = cow.root_motion("hurt.StandKnockdown").unwrap();
+        let knock = cow.root_motion("hurt.StandKnockdown").ok_or("cow knockdown")?;
         assert_eq!((knock.name.as_str(), knock.length.to_bits()), ("cow_stand_knockdown_InPlace", 0x403b_bbbc));
         assert!(p["Sheep"].root_motion("hurt.StandKnockdown").is_none());
+        Ok(())
     }
 }
