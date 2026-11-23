@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "c31265616352bfa5ae9d7c8a4648197ac3224931ded988f6e7e13de2b6f39cb8"
 
 [expect]
-max_differ = 60
+max_differ = 58
 max_unmapped = 4
 max_kicked = 4
 max_unequal_probes = 2
