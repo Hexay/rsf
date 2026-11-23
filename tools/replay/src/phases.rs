@@ -65,7 +65,7 @@ fn segments(plan: &Plan, from: f64, to: f64, shift: f64) -> (Vec<[f64; 2]>, Vec<
             continue;
         };
         match frames.last_mut() {
-            Some(f) if p.t - f[1] <= FRAME => f[1] = p.t,
+            Some(f) if p.t - f[0] <= FRAME => f[1] = p.t,
             _ => frames.push([p.t, p.t]),
         }
     }
