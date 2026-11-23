@@ -1,6 +1,7 @@
 //! port: LivestockAnimal.TickCondition on the needs queue (rsf-ai `Livestock::tick_condition`), with
 //! `SaveCondition`/`LoadCondition` (`breedingPaused`). `conditionSecondsSpent`/`Skipped` are
-//! `GetConditionDebugInfo`'s only: never saved or sent.
+//! `GetConditionDebugInfo`'s only: never saved or sent. The health write is live mode's only
+//! ([`health_writes`]).
 
 use std::collections::HashMap;
 
@@ -131,6 +132,12 @@ impl LivestockEnv for Env<'_> {
     }
 }
 
+/// Whether `SetHealth`/`DieOfNeglect` reach the world.
+// TODO(exact): only under rsf.livestock.live until the window start's conditionUnsentHealth is an input (never saved; tap pending)
+fn health_writes(world: &World) -> bool {
+    world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.ai.livestock_live)
+}
+
 impl ConditionEnv for Env<'_> {
     fn max_health(&mut self) -> f32 {
         health_port::max_health(self.world, self.e)
@@ -139,9 +146,14 @@ impl ConditionEnv for Env<'_> {
         health_port::get_health(self.world, self.e)
     }
     fn set_health(&mut self, v: f32) {
-        health_port::set_health_and_send(self.world, self.e, v);
+        if health_writes(self.world) {
+            health_port::set_health_and_send(self.world, self.e, v);
+        }
     }
     fn die(&mut self, hunger: Option<f32>) {
+        if !health_writes(self.world) {
+            return;
+        }
         let mut info = HitInfo { hit_entity: Some(self.e), ..Default::default() };
         if let Some(h) = hunger {
             info.damage_types.0[crate::combat::damage::HUNGER] += h;
