@@ -23,7 +23,7 @@ use crate::math::Vec3;
 use crate::sim::SimTime;
 
 mod enter;
-pub(crate) mod flushes;
+mod flushes;
 pub use enter::unhide_entering;
 
 enum Event {

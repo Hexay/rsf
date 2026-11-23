@@ -23,7 +23,7 @@ const SITE: &str = "BasePlayer.GatherPlayersToUpdate";
 /// A recorded send trails its frame's start by about this much.
 const SEND_LAG: f64 = 0.002;
 /// A pinned flush is within 3 ms of its chunk's phase (tools/replay `phases.rs`); one further from a
-/// grid point is another phase segment's.
+/// grid point is another phase segment's (cmds-terrainkill-s3: a joiner's EnterGame an update early).
 const FLUSH_NEAR: f64 = 0.004;
 
 /// `BasePlayer.lastPlayerTick`, sim seconds; kept across a reconnect, as vanilla's field is.
@@ -136,7 +136,7 @@ pub fn admits_now(world: &World, e: Entity) -> Option<bool> {
 /// Whether the update due at phase-grid point `p` (sim seconds) runs now. The grid's phase is a
 /// 10 s median, a frame or so off any one update; vanilla's realtime gate passed in the frame its
 /// flush sent in, so with the pins' flushes (`update_flushes_by_user`) it runs at that flush's
-/// step, the one its deliveries moved to (`puppet::flushes`); else at `p`.
+/// first send, the step its deliveries moved to (`puppet::flushes`); else at `p`.
 fn reached(world: &World, e: Entity, p: f64) -> bool {
     match flush_at(world, e, p).and_then(|f| crate::animal::puppet::due(world, f)) {
         Some(due) => due,
@@ -144,22 +144,20 @@ fn reached(world: &World, e: Entity, p: f64) -> bool {
     }
 }
 
-/// The step (pins' clock, `puppet::flushes::step_of`) of `e`'s pinned flush whose first send is
-/// nearest phase-grid point `p` (sim seconds, `SEND_LAG` before the phase), within [`FLUSH_NEAR`].
+/// The first send (pins' clock) of `e`'s pinned flush nearest phase-grid point `p` (sim seconds,
+/// `SEND_LAG` before the phase), within [`FLUSH_NEAR`].
 fn flush_at(world: &World, e: Entity, p: f64) -> Option<f64> {
     if !p.is_finite() {
         return None;
     }
     let user = world.get::<Player>(e)?.userid;
-    let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
-    let flushes = pins.update_flushes.get(&user)?;
+    let flushes = world.get_resource::<crate::gather::pins::SpawnPins>()?.update_flushes.get(&user)?;
     let clock = crate::populate::pinned::clock(world)?;
     let now = f64::from(world.resource::<SimTime>().seconds());
     let target = p - (now - clock) + SEND_LAG;
     let k = flushes.partition_point(|f| f[0] < target);
     let near = |k: usize| flushes.get(k).map(|f| f[0]).filter(|f| (f - target).abs() <= FLUSH_NEAR);
-    let first = [k.checked_sub(1).and_then(near), near(k)].into_iter().flatten().min_by(|a, b| (a - target).abs().total_cmp(&(b - target).abs()))?;
-    Some(crate::animal::puppet::flushes::step_of(pins, first))
+    [k.checked_sub(1).and_then(near), near(k)].into_iter().flatten().min_by(|a, b| (a - target).abs().total_cmp(&(b - target).abs()))
 }
 
 /// The pinned grid's first point after sim time `t`; `None` before the pins' clock. Vanilla's
