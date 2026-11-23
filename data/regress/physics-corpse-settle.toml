@@ -320,6 +320,7 @@ absent = [
     "rpc rpc_startclimb missing rpc client_setjustattacked @ player: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_assist extra update @ player: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy crocodile @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_startclimb extra update @ player: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -356,7 +357,6 @@ causes = [
     "rpc moveitem extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc pickup missing spawn metal_detector.entity @ generic_world: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_startclimb extra update @ player: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ chair.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ chair.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: CanInteract",

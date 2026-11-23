@@ -21,7 +21,7 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 68
+max_differ = 66
 max_unmapped = 4
 max_kicked = 1
 max_unequal_probes = 0
@@ -112,6 +112,8 @@ absent = [
     "rpc moveitem extra destroy stag @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_openloot extra destroy chicken @ loot_barrel_2: player hurt: #.# type # health #.# [player #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
+    "rpc requestserveremoji extra update @ player: player hurt: # type # health #.# [player #]",
+    "rpc rpc_reqdorestrainedpush extra update @ player: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_currentclanchanged @ -: player hurt: # type # health #.# [player #]",
@@ -151,9 +153,7 @@ causes = [
     "rpc moveitem missing rpc client_bodyvelocity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc moveitem missing rpc client_bodyvelocity @ -: eat → #: no corpse there",
     "rpc reqlighttoggleentity missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
-    "rpc requestserveremoji extra update @ player: player hurt: # type # health #.# [player #]",
     "rpc rpc_keepalive extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
-    "rpc rpc_reqdorestrainedpush extra update @ player: player hurt: # type # health # [player #]",
     "rpc rpc_reqforceswapseat extra update @ player: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
     "rpc rpc_reqremovehood missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_startclimb missing rpc client_bodyvelocity @ unknown: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",

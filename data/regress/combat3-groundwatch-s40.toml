@@ -21,7 +21,7 @@ console = false
 "window.sav" = "8098a87597031eb809e955f7e05e7b26b6f86515cde5899ca84903f624eaffe3"
 
 [expect]
-max_differ = 51
+max_differ = 50
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 2906
@@ -169,6 +169,7 @@ absent = [
     "ConsoleCommand extra destroy stag @ -: -",
     "rpc rpc_pickupstart missing destroy bear @ player: -",
     "rpc rpc_pickupstart missing spawn mortarpattern @ player: -",
+    "rpc starttutorial extra update @ player: -",
 ]
 causes = [
     "ConsoleCommand extra destroy waterstorage @ -: -",
@@ -202,7 +203,6 @@ causes = [
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
-    "rpc starttutorial extra update @ player: -",
 ]
 accepted = [
     "rebased onto b54d7e7: pinned on the pre-merge base; master's uid/vehicle/physics changes move one action and one state field (169/1550), probes 3169->3025 — let through: differ 169>168; state≠ 1550>1549",

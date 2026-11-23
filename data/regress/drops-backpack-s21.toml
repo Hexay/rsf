@@ -21,7 +21,7 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 66
+max_differ = 65
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 0
@@ -303,6 +303,7 @@ absent = [
     "rpc server_setspinbutton missing update @ minigun.entity: -",
     "ConsoleCommand extra destroy lock.key @ -: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: player hurt: # type # health #.# [player #]",
+    "rpc milkcow extra update @ cow: -",
 ]
 causes = [
     "ConsoleCommand extra destroy spinner.wheel.deployed @ -: -",
@@ -325,7 +326,6 @@ causes = [
     "rpc doimmediatedemolish missing rpc signalfromserverex @ recycler_static: DismountPlayer: invalid dismount point, killing the player",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc milkcow extra update @ cow: -",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
     "rpc onplayerreported missing rpc signalfromserverex @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc pickup missing spawn homing_missile_launcher.entity @ generic_world: player hurt: #.# type # health #.# [player #]",

@@ -24,7 +24,7 @@ console = false
 "window.sav" = "135d4e38e91a3d10eac489c881c9b71bbaafcb032428086c2c6fcc7e5a59f253"
 
 [expect]
-max_differ = 25
+max_differ = 21
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -126,6 +126,10 @@ absent = [
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc moveitem extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
+    "rpc requestanimalstats extra update @ lamb: -",
+    "rpc requestanimalstats extra update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_lead extra update @ lamb: -",
+    "rpc rpc_pickupstart extra update @ lamb: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: -",
@@ -137,13 +141,9 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc cleararea missing update @ boatbuildingstation.deployed: -",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
-    "rpc requestanimalstats extra update @ lamb: -",
-    "rpc requestanimalstats extra update @ lamb: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_lead extra update @ lamb: -",
     "rpc rpc_openfuel missing rpc rpc_openlootpanel @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
-    "rpc rpc_pickupstart extra update @ lamb: -",
     "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
     "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
