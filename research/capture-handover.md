@@ -97,6 +97,20 @@ AB_RESULT
   - The fix belongs to the bite inference (also count `BaseCombatEntity.Hurt` with no draw) and is not
     in this branch.
 
+## 4. Train spline identity (for round 8)
+
+- Problem, from fix-wire-vehicles: train vectors could not name the spline. A `TrainTrackSpline` (a
+  scene component with no net id or host) fell through `ProbeValue.Append` to null, both as `this` and
+  as `ref frontTS`.
+- Change: such a value now records `{"spline": "<path>"}` (tools/tap/src/SplineRef.cs). `<path>` is
+  byte-for-byte truth trains.json's `path` (`Spline::path` in rsf-server truth/trains.rs). Only
+  probes that record splines change, and no regress entry probes them.
+- Round 8 needs:
+  - A tap rebuild, then a recapture of the train vectors (data/vector-probes/{trains,server/veh-trains}.toml).
+    `this` shows up only when a probe's `args` names it.
+  - On the reader side, map `spline` to the truth spline index by its path.
+  - This was compile-checked only. No train capture was run here.
+
 ## Files read
 
 - Vanilla: BasePlayer.cs (send passes and waits), ThreadUtils.cs, NetWrite (Send, SendImmediate),
