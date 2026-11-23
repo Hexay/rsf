@@ -41,6 +41,19 @@ in out/*/ab*.log predates that merge (exactai/ab-guards.log, exactsmall/ab-*.log
 then: livestock/ab.log (11-23 00:48) is all same, det-twice on master is 0/3 (out/det-wobble/ai-master/),
 and the load test above passes 6/6 rounds identical, aitrace.jsonl included.
 
+## 4. replay-at builds on buildbox (push 3)
+
+- tools/replay-at.sh built locally in the shared ../rf-bisect. A 66-min local build there (fix-dismount's
+  259d7137f) overlapped wave 97's build, which then took 68 min instead of ~7.
+- Now `RBUILD_PREFER=remote-only` (new in tools/locked.sh): wait for a buildbox slot, and use a local slot
+  only while buildbox is down (probe state or exit 74), or when the command can't build remotely or
+  REMOTE_SLOTS=0. Concurrency was already safe: replay-at holds out/bin/.replay-at.lock across
+  checkout, build and copy, so rf-bisect has one builder at a time, local or remote.
+- Proof: dfeef3312's local archive was moved to out/det-wobble/local-bin/ and rebuilt through the new
+  path ([remote], 651 s). Same archive layout (build.json + replay; the sim binary links no
+  libsteam_api.so). The binaries differ in bytes (separate links), and replay outputs over 12 entries
+  are byte-identical (out/det-wobble/rb-*.log).
+
 ## For the next agent
 
 - Before calling a pair "wobble", diff the `repro:` lines in the two report.txt files. Env-passed server
