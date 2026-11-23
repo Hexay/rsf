@@ -65,14 +65,15 @@ pub fn set_field(world: &mut World, e: Entity, n: &Node, part: bool, k: &str, pa
     brain.unwrap_or_else(|| super::fields::set(world, e, path, val))
 }
 
-/// A vector that reaches `GetEyeTransform`'s FindLKP with a target needs the sense memory, which
-/// no capture records (the tap writes `players`/`attackers` as null) and the bench can't build.
+/// A vector that reaches `GetEyeTransform`'s FindLKP with a target needs the sense memory
+/// (`entitiesWeAreAwareOf`, `recentAttackers`), which captures before 2026-11-23 lack.
 fn check(v: &Vector) -> Result<(), String> {
     if !(v.f == GET_EYE_TRANSFORM || v.calls.iter().any(|c| c.f == GET_EYE_TRANSFORM)) {
         return Ok(());
     }
-    match v.pre.nodes.iter().any(|n| n.ty == "SenseComponent" && n.v.get("Target").is_some_and(|t| !t.is_null())) {
-        true => Err("pre SenseComponent: a Target, but FindLKP's sense memory is unrecorded (players/attackers null)".into()),
+    let unrecorded = |n: &Node| n.v.get("Target").is_some_and(|t| !t.is_null()) && !(n.v.contains_key("entitiesWeAreAwareOf") && n.v.contains_key("recentAttackers"));
+    match v.pre.nodes.iter().filter(|n| n.ty == "SenseComponent").any(unrecorded) {
+        true => Err("pre SenseComponent: a Target, but FindLKP's sense memory is unrecorded (no entitiesWeAreAwareOf/recentAttackers)".into()),
         false => Ok(()),
     }
 }

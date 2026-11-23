@@ -156,6 +156,11 @@ electricity capture fails rsf-io checks the checked-in vectors pass (callees car
   "time": <cachedTime.Time bits>, "frame": <cachedTime.FrameCount>}`; a vector probe adds `"msg"`
   (base64 `ProtoBuf.Entity` of `info.msg` at entry) and writes the record's top-level `"msg"`, its form
   after the call (tools/tap/src/ProbeSave.cs; captures after 2026-11-23, older ones record `{}`).
+  A Dictionary keyed by entities → `[[<net id>, <value>], …]` in enumeration order (free slots
+  not recorded); a Gen2 `SenseComponent.VisibilityStatus` → every instance field by name
+  (`<clarity>k__BackingField`, `lastKnownPosition`, …; `lastWaterInfo` null). Both are
+  tools/tap/src/ProbeSense.cs, rebuilt by rsf-server `animal/brain/vector_sense.rs`; captures before
+  2026-11-23 keyed such a Dictionary by the entity's name.
 
 ## Ours
 
