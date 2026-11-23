@@ -54,6 +54,11 @@ pub(super) fn site_name(s: &str) -> &str {
     s.strip_prefix("Rust.Ai.Gen2.").unwrap_or(s)
 }
 
+/// `BaseCombatEntity.lastAttackedTime` on vanilla's clock (0 = never attacked).
+pub(super) fn last_attacked_of(world: &World, e: Entity) -> f32 {
+    world.get::<crate::combat::hurt::LastAttacked>(e).map_or(0.0, |a| crate::clocks::vanilla::at(world, f64::from(a.0)) as f32)
+}
+
 fn health_fraction(world: &World, e: Entity) -> f32 {
     let health = world.get::<Combat>(e).map_or(0.0, |c| c.health);
     let max = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)?.start_health);
@@ -99,7 +104,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         sends: Vec::new(),
         flags: Vec::new(),
         close_connections: None,
-        last_attacked: world.get::<crate::combat::hurt::LastAttacked>(e).map_or(0.0, |a| crate::clocks::vanilla::at(world, f64::from(a.0)) as f32),
+        last_attacked: last_attacked_of(world, e),
     };
     if brain.fsm.current.is_none() {
         match h.parts.critter.is_some() {
