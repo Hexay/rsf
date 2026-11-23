@@ -237,7 +237,15 @@ namespace Rsf.Tap
             if (v.Save && o is BaseNetworkable n)
             {
                 if (n.IsDestroyed || n.net == null) sb.Append(",\"destroyed\":true");
-                else sb.Append(",\"save\":\"").Append(EntitySave.Base64(n)).Append('"');
+                else
+                {
+                    // Save before ServerInit can throw (LivestockAnimal's timers); see docs/net/PROBES.md (save_error).
+                    string save = null, err = null;
+                    try { save = EntitySave.Base64(n); }
+                    catch (Exception e) { err = e.GetType().Name; }
+                    if (save != null) sb.Append(",\"save\":\"").Append(save).Append('"');
+                    else sb.Append(",\"save_error\":\"").Append(err).Append('"');
+                }
             }
             if (inv != null)
             {
