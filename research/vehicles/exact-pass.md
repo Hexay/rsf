@@ -220,7 +220,16 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   4 entries (car-spawn-wear, car2-damage, tapclock-loottags-s22, vehicles5-carshove), and only in the `at`
   source location: the PropagateDamageToModules draw moved from car_damage.rs:204 to engine/env.rs:56, and the
   OnModuleDamaged draw from car_damage.rs:245 to car_damage.rs:229. Site, seq and stream states are unchanged.
-  Vectors: PropagateDamageToModules 4/4 and AcceptPropagatedDamage 7/7 pass, with 0 skips.
+  Vectors: PropagateDamageToModules 4/4 and AcceptPropagatedDamage 7/7 pass, with 0 skips. Only
+  AcceptPropagatedDamage is claimed. Its body (set_propagate_damage, hurt, set_propagate_damage) doesn't read
+  attached_modules.
+- Blocked: ModularCar.PropagateDamageToModules claim. It draws once per `AttachedModuleEntities` entry, and
+  attached_modules is net id order (TODO(exact)). Vanilla's list is `ModuleEntityAdded`'s `List.Add` order, the
+  `Invoke(0)` that `OnChildAdded` queues. Net id order matches it on every path we run: fresh spawn adds modules
+  in socket = spawn order, a load spawns in net id order (children/restored.rs), and kills keep the order of the
+  rest. All 16 multi-module `<AttachedModuleEntities>` lists in data/vectors/server are in net id order. Unblock:
+  a per-car attach list filled where `ModuleEntityAdded` runs (modular_preset, modular_load::modules_added, the
+  invoke's one-frame delay), read by attached_modules, clocks/decay.rs and engine/car.rs.
 - Blocked: ModularCar.ModuleHurt claim. BaseModularVehicle.ModuleHurt is `DoExplosionForce(info)`, and
   base_module_hurt is empty (TODO(exact): no rigidbody impulse). Its 9 vectors pass anyway, since none of them
   records the body's velocity. Claim it once a rigidbody force is ported.
