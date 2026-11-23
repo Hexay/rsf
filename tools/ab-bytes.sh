@@ -14,12 +14,14 @@ if [ -z "${AB_HELD:-}" ]; then
   AB_HELD=1 exec tools/locked.sh gate nice -n 10 "$self" "$a" "$b" "$@"
 fi
 log=$(mktemp -d)
-trap 'rm -rf "$log"' EXIT
+# other runs' prunes keep our dirs until the compare ends (tools/replay/src/regress/lease.rs)
+export RSF_REGRESS_LEASE=$$
+release() { local d; for d in "${dir_a[@]}" "${dir_b[@]}"; do rm -f "$d/.lease"; done; }
+trap 'release; rm -rf "$log"' EXIT
 # each entry replays in its own child process, so -j can't change its bytes (tools/replay/src/regress/run.rs)
 declare -A dir_a dir_b
 for side in a b; do
   bin=$a; [ $side = b ] && bin=$b
-  # --keep: a concurrent run's prune must not drop these dirs before the compare
   "$bin" regress run --fresh -j "${AB_J:-6}" --keep 200 "$@" >"$log/$side" 2>&1
   echo "$side: $(tail -n 1 "$log/$side")"
   # an ERROR line names its run's log, not a dir
