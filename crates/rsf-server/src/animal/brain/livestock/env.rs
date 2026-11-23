@@ -76,7 +76,7 @@ impl LivestockFsmEnv for Ls {
         fn estimated_speed_2d(_player: u64) -> f32 = self.na("BasePlayer.estimatedSpeed2D", 0.0);
         fn remembered_aggressor() -> Option<u64> = Ls::remembered_aggressor(self);
         fn is_sore_at(id: u64) -> bool = Ls::is_sore_at(self, id);
-        fn trust_of(_player: u64) -> f32 = self.na("LivestockAnimal.TrustOf", 0.0);
+        fn trust_of(player: u64) -> f32 = Ls::trust_of(self, player);
         fn has_protective_mother_nearby() -> bool = self.na("LivestockAnimal.HasProtectiveMotherNearby", false);
         fn has_dependents_nearby() -> bool = Ls::has_dependents_nearby(self);
         fn find_nearest_dependent(position: V3, within: f32) -> Option<u64> = Ls::find_nearest_dependent(self, position, within);
