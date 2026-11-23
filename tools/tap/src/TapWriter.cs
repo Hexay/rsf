@@ -14,7 +14,7 @@ namespace Rsf.Tap
     /// JSONL sink, one line per packet: {t, conn, dir, type, len, to, fake?, conns?, f?, tt?, sf?, stt?, raw}.
     /// Called from the network write thread and the main thread, hence the lock. Stops (never throws) at maxBytes.
     /// f/tt: Time.frameCount and Time.time bits of the frame whose Net.sv.Cycle handled a client packet.
-    /// sf/stt: the same of the frame whose NetWrite.Send/SendImmediate queued a server send (main-thread sends only).
+    /// sf/stt: the same of the frame whose NetWrite.Send/SendImmediate queued a server send (see Stamp).
     /// </summary>
     internal sealed class TapWriter
     {
@@ -27,6 +27,7 @@ namespace Rsf.Tap
         // Keyed by instance: NetWrite is pooled, and with BaseNetwork.Multithreading ProcessWrite runs on the write thread.
         private readonly Dictionary<NetWrite, string> _sendFrames = new Dictionary<NetWrite, string>(RefEq.Instance);
         private readonly int _mainThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
+        private volatile string _mainFrame;
         private readonly long _maxBytes;
         private readonly Dictionary<string, long> _counts = new Dictionary<string, long>();
         private StreamWriter _out;
@@ -55,21 +56,23 @@ namespace Rsf.Tap
             Record("out", buf, len, first?.guid ?? 0, conns?.Count ?? 0, first != null && RustRelay.IsFakeConnection(first), all, frame);
         }
 
-        /// NetWrite.Send/SendImmediate prefix: the frame queuing `write`, for Out to write as sf/stt.
+        /// NetWrite.Send/SendImmediate prefix: the frame queuing `write`, for Out to write as sf/stt. An off-main
+        /// send (BasePlayer.SendEntitySnapshots' cached chains on the thread pool, which the main thread waits
+        /// for in that frame) takes the main thread's last stamp or `MainFrame` refresh.
         public void Stamp(NetWrite write)
         {
             var frame = Frame("sf", "stt");
+            if (frame != null) _mainFrame = frame;
+            else frame = _mainFrame;
             lock (_sendGate)
             {
-                // An off-main send must not inherit the pooled instance's previous stamp.
-                if (frame == null) _sendFrames.Remove(write);
-                else
-                {
-                    if (_sendFrames.Count >= MaxPendingSends) _sendFrames.Clear();
-                    _sendFrames[write] = frame;
-                }
+                if (_sendFrames.Count >= MaxPendingSends) _sendFrames.Clear();
+                _sendFrames[write] = frame;
             }
         }
+
+        /// Main thread, before a pass that sends from worker threads: the frame they send in.
+        public void MainFrame() => _mainFrame = Frame("sf", "stt") ?? _mainFrame;
 
         public void In(NetRead read)
         {
