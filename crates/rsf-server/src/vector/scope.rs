@@ -2,7 +2,7 @@
 //! save-less ones from their prefab, then registered setters, statics, clock, Random state),
 //! call, observe, and restore the bench whatever happened (a panic is re-raised after).
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Duration;
 
 use base64::Engine as _;
@@ -89,6 +89,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     }
     super::park::park(world, v, &mut before.parked);
     build_nodes(world, v)?;
+    super::gen2::host(world, v)?;
     for n in &v.pre.nodes {
         // a non-entity `this` (a work queue) with nothing recorded: nothing to build
         if n.id.is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
@@ -109,7 +110,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
             // the build answers a pose key unless ours models it with a setter (the heli's rotation)
             let spawned = SPAWN_KEYS.contains(&k.as_str()) && !fields::settable(world, e, &path);
             if !val.is_null() && !spawned && !cfg.excludes.field_excluded(k)
-                && let Err(why) = fields::set(world, e, &path, val)
+                && let Err(why) = super::gen2::set_field(world, e, n, at.is_some(), k, &path, val)
             {
                 unset.push(format!("pre {}.{k}: {why}", n.ty));
             }
@@ -141,7 +142,8 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     crate::rand::log::flush(world);
     world.remove_resource::<crate::rand::log::RandLog>();
     let calls = tracer.calls(world);
-    Ok(Observed { calls, ..observe(world, v, ret, cfg.excludes) })
+    let brains = super::gen2::observe(world, v);
+    Ok(Observed { calls, ..observe(world, v, ret, cfg.excludes, brains) })
 }
 
 fn entity(world: &World, id: u64) -> Option<Entity> {
@@ -215,7 +217,8 @@ fn hold_active_item(world: &mut World, r: &ProtoEntity) {
     }
 }
 
-fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes) -> Observed {
+/// `brains`: the brain components' fields (`gen2::observe`), by (host, `at`).
+fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes, mut brains: HashMap<(u64, String), Map<String, Value>>) -> Observed {
     let mut obs = Observed { ret, ..Default::default() };
     let clock = world.resource::<SimTime>();
     let info = crate::entity::save::SaveInfo::disk(clock.seconds(), clock.frame);
@@ -235,7 +238,9 @@ fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes) ->
     for n in &v.pre.nodes {
         let Some((host, at)) = n.part() else { continue };
         let Some(e) = entity(world, host) else { continue };
-        obs.parts.insert((host, at.to_owned()), read_fields(world, e, Some(at), n, v.post.part(host, at), excludes));
+        let mut fields = read_fields(world, e, Some(at), n, v.post.part(host, at), excludes);
+        fields.extend(brains.remove(&(host, at.to_owned())).unwrap_or_default().into_iter().filter(|(k, _)| !excludes.field_excluded(k)));
+        obs.parts.insert((host, at.to_owned()), fields);
     }
     for k in v.pre.s.keys().filter(|k| !excludes.static_excluded(k)) {
         if let Some(val) = fields::read_static(world, k) {
@@ -261,6 +266,7 @@ fn read_fields(world: &World, e: Entity, at: Option<&str>, pre: &Node, post: Opt
 }
 
 fn restore(world: &mut World, before: Before) {
+    super::gen2::release(world);
     for (name, old) in &before.undo {
         crate::conn::convars::get_or_set(world, name, Some(old));
     }

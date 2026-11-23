@@ -135,5 +135,9 @@ crate::part_fields!(Player {
 });
 
 crate::probe::inventory::submit! {
+    crate::watch::Static { path: "PlayerEyes.DuckOffset", read: |_| crate::probe::V::from(DUCK_OFFSET), set: None }
+}
+
+crate::probe::inventory::submit! {
     crate::watch::Static { path: "PlayerEyes.CrawlOffset", read: |_| crate::probe::V::from(CRAWL_OFFSET), set: None }
 }
