@@ -47,6 +47,7 @@ master: `tools/regress-bisect.sh <entry> <good> <bad>`.
 - `tools/locked.sh build|gate|vanilla <cmd>`, never a raw `flock` (mechanics: its header). Every cargo build/test/clippy
   compiling rsf-server or replay: `tools/locked.sh build nice -n 10 cargo … -j 4`; one acquisition per job.
   `BUILD_SLOTS` local slots (default 2); overflow to buildbox is automatic (`REMOTE_SLOTS=0` opts out).
+  A bare cargo's rsf_server rustc queues for a slot by itself (tools/rustc-wrap.sh); a long wait there = slots busy.
 - `gate` = full regress runs, pins, replay batches, sweeps; never a filtered regress. `vanilla` = servers, truth, repro (~6 GB each).
 - One heavy job at a time: a build, ≤2 replays, one world check, or one vanilla. Output to a log; background past 60 s.
 - Wait: run the job with run_in_background and end the turn. A condition (a ready line): background
@@ -65,7 +66,8 @@ master: `tools/regress-bisect.sh <entry> <good> <bad>`.
   (what it checks: its header), plus your named tests (confirm ≥1 ran). Push only on `prepush PASS`; re-run after a
   later commit of yours.
 - prepush only compile-checks tests: before pushing, also run
-  `cargo test --profile sim --no-default-features -p rsf-server -p replay -p capdiff` (locked, backgrounded).
+  `tools/locked.sh build nice -n 10 cargo test --profile sim --no-default-features -p rsf-server -p replay -p capdiff -j 4`
+  (backgrounded).
 - After prepush PASS, push as-is when `git merge-tree` vs origin/master is clean and no file changed on both sides;
   re-run prepush only on overlap (the gate tests the merged tree).
 - A new port fn vanilla calls without `data/vectors/server` vectors: capture, or trailer `Vector-Skip: <Type.Method>: <why>`.
