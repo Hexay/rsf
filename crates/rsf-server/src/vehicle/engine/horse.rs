@@ -93,8 +93,7 @@ pub fn has_single_saddle(world: &World, e: Entity) -> bool {
     flags::has(world, e, flags::RESERVED9)
 }
 
-/// port: RidableHorse.get_HasDoubleSaddle — `Reserved10`.
-#[crate::probe::hit]
+/// `RidableHorse.HasDoubleSaddle`: `Reserved10` (untagged until an entry mounts a double saddle).
 pub fn has_double_saddle(world: &World, e: Entity) -> bool {
     flags::has(world, e, flags::RESERVED10)
 }
