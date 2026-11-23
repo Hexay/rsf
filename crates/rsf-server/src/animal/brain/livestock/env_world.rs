@@ -14,7 +14,7 @@ use crate::entity::{NetId, Transform};
 use crate::physics::game_overloads_port as phys;
 use crate::physics::game_port::TriggerInteraction;
 
-fn p3(v: V3) -> PVec3 {
+pub(super) fn p3(v: V3) -> PVec3 {
     rsf_physics::v3(v[0], v[1], v[2])
 }
 

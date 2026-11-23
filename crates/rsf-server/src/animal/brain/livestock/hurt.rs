@@ -1,5 +1,6 @@
 //! A hit on a restored animal, before the damage (`BaseCombatEntity.Hurt`), in brain/hurt.rs's
-//! order: `BaseNPC2.Hurt`'s `NoteAttacker`, `SenseComponent.Hurt`, `LivestockAnimalFSM.Hurt`.
+//! order: `BaseNPC2.Hurt`'s `NoteAttacker`, `SenseComponent.Hurt`, `LivestockAnimalFSM.Hurt`, then
+//! `LivestockAnimal.Hurt`'s own side (after `base.Hurt`; defence.rs) and the mates it alerts.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::livestock_fsm::{self, Hit};
@@ -7,6 +8,8 @@ use rsf_ai::vision::SightWorld;
 
 use super::super::Ai;
 use super::super::sight::{ServerSight, me};
+use super::defence;
+use super::env_owner::entity_of;
 use super::host::Ls;
 use crate::combat::hit::HitInfo;
 use crate::entity::Networkable;
@@ -14,19 +17,27 @@ use crate::entity::Networkable;
 /// The shadow's half of `on_hurt` (brain/hurt.rs), for an animal without a brain: read-only.
 pub fn on_hurt(world: &World, e: Entity, info: &HitInfo) {
     let Some(aid) = info.initiator.and_then(|a| world.get::<Networkable>(a)).map(|n| n.id.0) else { return };
-    super::with_animal(world, e, |fsm, ls, trace| {
+    let mut calls = Vec::new();
+    super::with_animal(world, e, |fsm, ls, trace, ai| {
         // inside: attack_normal is a probe-hit port, counted only on a restored animal's hurt
         let n = info.attack_normal();
         let hit = Hit { attack_normal: [n.x, n.y, n.z] };
         trace.hit(ls.id, aid, ls.h.now);
-        if let Some(ai) = world.get_resource::<Ai>() {
+        if let Some(ai) = ai {
             senses(world, ai, ls, aid);
         }
-        let Some((hurt, turn, bull)) = ls.b.as_ref().map(|b| (b.react.hurt.clone(), b.react.turn.clone(), b.react.bull_stands_ground_above)) else { return };
-        let h = ls.handles;
-        ls.hit = Some(hit);
-        livestock_fsm::hurt(ls, fsm, &h, &hurt, &turn, bull, Some(&hit), ());
+        if let Some((hurt, turn, bull)) = ls.b.as_ref().map(|b| (b.react.hurt.clone(), b.react.turn.clone(), b.react.bull_stands_ground_above)) {
+            let h = ls.handles;
+            ls.hit = Some(hit);
+            livestock_fsm::hurt(ls, fsm, &h, &hurt, &turn, bull, Some(&hit), ());
+        }
+        calls = defence::victim_hurt(world, ai, ls, Some(aid));
     });
+    for c in calls {
+        if let Some(m) = entity_of(world, c.mate()) {
+            super::with_animal(world, m, |_, ls, _, ai| defence::mate_call(world, ai, ls, c));
+        }
+    }
 }
 
 fn senses(world: &World, ai: &Ai, ls: &mut Ls, aid: u64) {

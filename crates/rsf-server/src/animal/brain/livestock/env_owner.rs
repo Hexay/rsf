@@ -5,6 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_ai::livestock::herd::{HerdEnv, Mate};
 use rsf_ai::livestock::{Convars, Livestock, LivestockEnv, Need, flags};
 use rsf_ai::math::{self, V3};
+use rsf_ai::senses::Senses;
 
 use super::host::Ls;
 use crate::entity::{NetId, NetIndex, Transform};
@@ -99,6 +100,12 @@ impl HerdEnv for OwnEnv<'_> {
 impl Ls {
     /// The owner and its env, borrowed apart.
     pub fn owner(&mut self) -> (&mut Livestock, OwnEnv<'_>) {
+        let (o, e, _) = self.owner_senses();
+        (o, e)
+    }
+
+    /// [`Ls::owner`] plus the animal's `SenseComponent`.
+    pub fn owner_senses(&mut self) -> (&mut Livestock, OwnEnv<'_>, &mut Senses) {
         let pos = rsf_ai::animal::env::AnimalEnv::position(&mut self.h);
         let wants = rsf_ai::livestock_fsm::wants_to_be_alone(self.cur, &self.handles);
         let world = self.w.get();
@@ -115,7 +122,7 @@ impl Ls {
             world,
             wants_to_be_alone: wants,
         };
-        (&mut self.own, env)
+        (&mut self.own, env, &mut self.h.parts.senses)
     }
 
     pub fn cv(&self) -> Convars {
