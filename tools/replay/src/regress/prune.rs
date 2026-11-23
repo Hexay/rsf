@@ -47,6 +47,7 @@ fn alive(pid: u32) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::io::Result;
     use std::time::Duration;
 
     use super::*;
@@ -56,31 +57,36 @@ mod tests {
         pid == 7
     }
 
-    fn run(dir: &Path, pid: u32, lease: Option<(u32, SystemTime)>) {
-        let d = dir.join(format!("last-wt-{pid}"));
-        std::fs::create_dir_all(&d).unwrap();
-        std::fs::write(d.with_extension("log"), "").unwrap();
-        if let Some((holder, at)) = lease {
-            let f = d.join(lease::FILE);
-            std::fs::write(&f, format!("{holder}\n")).unwrap();
-            std::fs::File::options().write(true).open(&f).unwrap().set_modified(at).unwrap();
-        }
+    fn touch(f: &Path, at: SystemTime) -> Result<()> {
+        std::fs::File::options().write(true).open(f)?.set_modified(at)
     }
 
-    fn left(dir: &Path) -> Vec<String> {
-        let mut v: Vec<String> = std::fs::read_dir(dir).unwrap().filter_map(Result::ok).map(|d| d.file_name().to_string_lossy().into_owned()).collect();
+    fn run(dir: &Path, pid: u32, lease: Option<(u32, SystemTime)>) -> Result<()> {
+        let d = dir.join(format!("last-wt-{pid}"));
+        std::fs::create_dir_all(&d)?;
+        std::fs::write(d.with_extension("log"), "")?;
+        if let Some((holder, at)) = lease {
+            let f = d.join(lease::FILE);
+            std::fs::write(&f, format!("{holder}\n"))?;
+            touch(&f, at)?;
+        }
+        Ok(())
+    }
+
+    fn left(dir: &Path) -> Result<Vec<String>> {
+        let mut v: Vec<String> = std::fs::read_dir(dir)?.filter_map(Result::ok).map(|d| d.file_name().to_string_lossy().into_owned()).collect();
         v.sort();
-        v
+        Ok(v)
     }
 
     struct Tmp(PathBuf);
 
     impl Tmp {
-        fn new(name: &str) -> Self {
+        fn new(name: &str) -> Result<Self> {
             let p = std::env::temp_dir().join(format!("rsf-prune-{}-{name}", std::process::id()));
             _ = std::fs::remove_dir_all(&p);
-            std::fs::create_dir_all(&p).unwrap();
-            Self(p)
+            std::fs::create_dir_all(&p)?;
+            Ok(Self(p))
         }
     }
 
@@ -91,29 +97,30 @@ mod tests {
     }
 
     #[test]
-    fn only_a_live_fresh_lease_keeps_its_run_and_log() {
-        let tmp = Tmp::new("lease");
+    fn only_a_live_fresh_lease_keeps_its_run_and_log() -> Result<()> {
+        let tmp = Tmp::new("lease")?;
         let now = SystemTime::now();
-        run(&tmp.0, 1, None);
-        run(&tmp.0, 2, Some((7, now)));
-        run(&tmp.0, 3, Some((8, now)));
-        run(&tmp.0, 4, Some((7, now - lease::TTL - Duration::from_secs(1))));
+        run(&tmp.0, 1, None)?;
+        run(&tmp.0, 2, Some((7, now)))?;
+        run(&tmp.0, 3, Some((8, now)))?;
+        run(&tmp.0, 4, Some((7, now - lease::TTL - Duration::from_secs(1))))?;
         let removed = prune_entry(&tmp.0, 0, now, alive);
-        assert_eq!(left(&tmp.0), ["last-wt-2", "last-wt-2.log"]);
+        assert_eq!(left(&tmp.0)?, ["last-wt-2", "last-wt-2.log"]);
         // run 1's, 3's (dead holder) and 4's (stale lease) dir and log
         assert_eq!(removed, 6);
+        Ok(())
     }
 
     #[test]
-    fn leased_runs_still_count_toward_keep() {
-        let tmp = Tmp::new("keep");
+    fn leased_runs_still_count_toward_keep() -> Result<()> {
+        let tmp = Tmp::new("keep")?;
         let now = SystemTime::now();
-        run(&tmp.0, 1, None);
-        run(&tmp.0, 2, Some((7, now)));
+        run(&tmp.0, 1, None)?;
+        run(&tmp.0, 2, Some((7, now)))?;
         // 2 is newest: it fills keep = 1, and 1 goes
-        let d2 = tmp.0.join("last-wt-2");
-        std::fs::File::options().write(true).open(d2.with_extension("log")).unwrap().set_modified(now + Duration::from_secs(5)).unwrap();
+        touch(&tmp.0.join("last-wt-2.log"), now + Duration::from_secs(5))?;
         prune_entry(&tmp.0, 1, now, alive);
-        assert_eq!(left(&tmp.0), ["last-wt-2", "last-wt-2.log"]);
+        assert_eq!(left(&tmp.0)?, ["last-wt-2", "last-wt-2.log"]);
+        Ok(())
     }
 }
