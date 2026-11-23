@@ -232,7 +232,21 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   invoke's one-frame delay), read by attached_modules, clocks/decay.rs and engine/car.rs.
 - Blocked: ModularCar.ModuleHurt claim. BaseModularVehicle.ModuleHurt is `DoExplosionForce(info)`, and
   base_module_hurt is empty (TODO(exact): no rigidbody impulse). Its 9 vectors pass anyway, since none of them
-  records the body's velocity. Claim it once a rigidbody force is ported.
+  records the body's velocity. DoExplosionForce (BaseVehicle.cs:835) checks !IsDead, !IsTransferProtected and a
+  non-kinematic rigidBody. Then, with num = Explosion + AntiVehicle × 0.5 > 3, it calls
+  `AddExplosionForce(min(num × 100, 10000), HitPositionWorld, 1, 2.5)`. That changes only the body's velocity,
+  so the car's later poses. rsf_vehicle has it exactly (`mountable::do_explosion_force`), but WorldEnv implements
+  neither `add_explosion_force` nor `body_kinematic`.
+- Prerequisite for the ModuleHurt claim: a simulated car rigidbody (wheel colliders, suspension,
+  PhysX-matching integration in rsf-physics). Today cars move by pinned poses (vehicle/track.rs), which already
+  carry vanilla's push. Decided against: wiring the guard with a no-op force sink, and a per-car attach list
+  for the PropagateDamageToModules claim. Both would be 0-byte claim-enablers that aren't worth their cost.
+- Claims of this pass: BaseMountable.GetMounted, RidableHorse.get_HasSingleSaddle,
+  BaseVehicleModule.get_PropagateDamage, BaseVehicleModule.OnHealthChanged, BaseCombatEntity.OnHealthChanged,
+  BaseVehicleModule.TryGetAdjacentModuleInFront/Behind, BaseVehicleModule.get_FirstSocketIndex,
+  BaseVehicleModule.AcceptPropagatedDamage. Blocked: ModularCar.ModuleHurt (car rigidbody),
+  ModularCar.PropagateDamageToModules (attach order). Unreached modular_env hooks (editing, lift, storage) stay
+  `unimplemented!()`.
 - Trains (parked, negative result): TrainCar.SetTheRestFromFrontWheelData's `ref frontTS` and every
   TrainTrackSpline `this` are plain objects the tap records with `transform.rotation` only (no position, no
   node id), so no vector can name the spline; MoveAlongSpline's `MoveResult` records `ret: null`. Unblock in the
