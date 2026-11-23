@@ -255,9 +255,11 @@ impl NetIds {
     }
 }
 
-/// Every spawned networkable by id, and the scans kept over them (`net_cached`).
+/// Every spawned networkable by id, the scans kept over them (`net_cached`), and each Gen2 NPC's
+/// `NPCNetworking` (`npc::networking`; not a component: its first insert would move the NPC to a
+/// new archetype and reorder other queries' output).
 #[derive(Resource, Debug, Default)]
-pub struct NetIndex(pub FxHashMap<NetId, Entity>, pub net_cached::Caches);
+pub struct NetIndex(pub FxHashMap<NetId, Entity>, pub net_cached::Caches, pub FxHashMap<NetId, rsf_ai::networking::NpcNetworking>);
 
 /// `BaseNetworkable` + its `Networkable`. Spawning one enters `BaseEntity.saveList` (`persist`).
 #[derive(Component, Debug, Clone)]
@@ -296,6 +298,10 @@ fn networkable_added(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::l
 fn networkable_removed(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
     if let Some(n) = world.get::<Networkable>(ctx.entity) {
         crate::determinism::spawnlog::killed(n);
+        let id = n.id;
+        if let Some(mut index) = world.get_resource_mut::<NetIndex>() {
+            index.2.remove(&id);
+        }
     }
     crate::npc::navbuild::hooks::on_kill(&mut world, ctx.entity);
     global::drop_spawning(&mut world, ctx.entity);

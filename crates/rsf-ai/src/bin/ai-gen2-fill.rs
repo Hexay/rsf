@@ -1,7 +1,10 @@
-//! `ai-gen2-fill <gen2.json> <livestock.jsonl>`: fills each hosted `InitShared` record's FSM node
-//! from truth gen2.json (tools/truth `Gen2Dump.cs`), keyed as a probe of those paths would record
-//! them. Derived values only: curve keys stay in out/truth. Rewrites the file; lines it doesn't
-//! touch stay byte-identical.
+//! `ai-gen2-fill <gen2.json> <livestock.jsonl | prefabs.jsonl>`: fills each hosted `InitShared`
+//! record's FSM node, and each `RustNavMeshAgent.Tick` record's agent node (by its class), from
+//! truth gen2.json (tools/truth `Gen2Dump.cs`), keyed as a probe of those paths would record them.
+//! Derived values only: curve keys stay in out/truth. Rewrites the file; lines it doesn't touch
+//! stay byte-identical.
+//! - The agent's serialized `desiredSwimDepth`: `desiredSwimDepth.DefaultValue` (f32 hex; hosted
+//!   records under `baseEntity.RestingAgent.`), which probes don't record.
 //! - `RootMotionData` fields (`rootMotionRefs` + `rootMotion`): `<field>.inPlaceAnimation.name`,
 //!   `<field>.inPlaceAnimation.length` (f32 hex), `<field>.<x|y|z>MotionCurve.length` /
 //!   `<field>.yRotationCurve.length` (key counts).
@@ -66,7 +69,12 @@ struct Gen2Prefab {
     /// Field path → RootMotionData name.
     refs: Map<String, Value>,
     team: Option<String>,
+    /// `RustNavMeshAgent.desiredSwimDepth.defaultValue`.
+    swim_depth: Option<f64>,
 }
+
+const AGENT_TICK: &str = "Rust.Ai.Gen2.RustNavMeshAgent.Tick";
+const SWIM_DEPTH: &str = "desiredSwimDepth.DefaultValue";
 
 struct Gen2 {
     /// By lowercase file stem.
@@ -85,14 +93,43 @@ fn load(path: &str) -> Result<Gen2, String> {
         let (Some(path), Some(fsm), Some(refs)) = (p.get("path").and_then(Value::as_str), p.get("fsmType").and_then(Value::as_str), p.get("rootMotionRefs").and_then(Value::as_object)) else { continue };
         let team = p.pointer("/senses/team").and_then(Value::as_str).and_then(|t| t.strip_prefix(TEAM_REF)).map(str::to_owned);
         let stem = path.rsplit('/').next().unwrap_or(path).trim_end_matches(".prefab").to_ascii_lowercase();
-        prefabs.insert(stem, Gen2Prefab { fsm: fsm.to_owned(), refs: refs.clone(), team });
+        let swim_depth = p.pointer("/agent/desiredSwimDepth/defaultValue").and_then(Value::as_f64);
+        prefabs.insert(stem, Gen2Prefab { fsm: fsm.to_owned(), refs: refs.clone(), team, swim_depth });
     }
     Ok(Gen2 { prefabs, root_motion, teams })
 }
 
-/// `line` with its FSM nodes filled; None when it isn't a hosted record.
+/// `j`'s `type` nodes (pre and post) extended by `add`, nulls left out.
+fn extend_nodes(j: &mut Value, ty: &str, add: &Map<String, Value>) {
+    for snap in ["pre", "post"] {
+        for n in j.get_mut(snap).and_then(|s| s.get_mut("nodes")).and_then(Value::as_array_mut).into_iter().flatten() {
+            if n.get("type").and_then(Value::as_str) != Some(ty) {
+                continue;
+            }
+            if let Some(v) = n.get_mut("v").and_then(Value::as_object_mut) {
+                // prefab_line drops nulls: a null field (no in-place clip) stays absent
+                v.extend(add.iter().filter(|(_, x)| !x.is_null()).map(|(k, x)| (k.clone(), x.clone())));
+            }
+        }
+    }
+}
+
+/// An agent tick record (prefabs.jsonl) with its agent node filled; its class names the prefab.
+fn fill_agent(mut j: Value, g: &Gen2) -> Result<String, String> {
+    let class = j.get("class").and_then(Value::as_str).ok_or("agent record without class")?.to_ascii_lowercase();
+    let p = g.prefabs.get(&class).ok_or(format!("{class}: not in gen2.json"))?;
+    let d = p.swim_depth.ok_or(format!("{class}: no agent desiredSwimDepth in gen2.json"))?;
+    extend_nodes(&mut j, "RustNavMeshAgent", &Map::from_iter([(SWIM_DEPTH.to_owned(), hex(d))]));
+    eprintln!("{class}: agent desiredSwimDepth {d}");
+    serde_json::to_string(&j).map_err(|e| e.to_string())
+}
+
+/// `line` with its FSM or agent nodes filled; None when it is neither a hosted nor an agent record.
 fn fill(line: &str, g: &Gen2) -> Result<Option<String>, String> {
     let Ok(mut j) = serde_json::from_str::<Value>(line) else { return Ok(None) };
+    if j.get("fn").and_then(Value::as_str) == Some(AGENT_TICK) {
+        return fill_agent(j, g).map(Some);
+    }
     if !j.get("fn").and_then(Value::as_str).is_some_and(|f| HOSTED_INIT.contains(&f)) {
         return Ok(None);
     }
@@ -107,17 +144,9 @@ fn fill(line: &str, g: &Gen2) -> Result<Option<String>, String> {
     if let Some(t) = &p.team {
         add.extend(team_keys(t, &g.teams)?);
     }
-    for snap in ["pre", "post"] {
-        for n in j.get_mut(snap).and_then(|s| s.get_mut("nodes")).and_then(Value::as_array_mut).into_iter().flatten() {
-            if n.get("type").and_then(Value::as_str) != Some(&p.fsm) {
-                continue;
-            }
-            if let Some(v) = n.get_mut("v").and_then(Value::as_object_mut) {
-                // prefab_line drops nulls: a null field (no in-place clip) stays absent
-                v.extend(add.iter().filter(|(_, x)| !x.is_null()).map(|(k, x)| (k.clone(), x.clone())));
-            }
-        }
-    }
+    let d = p.swim_depth.ok_or(format!("{short}: no agent desiredSwimDepth in gen2.json"))?;
+    add.insert(format!("baseEntity.RestingAgent.{SWIM_DEPTH}"), hex(d));
+    extend_nodes(&mut j, &p.fsm, &add);
     eprintln!("{short}: {} root-motion fields, team {}", p.refs.len(), p.team.as_deref().unwrap_or("-"));
     serde_json::to_string(&j).map(Some).map_err(|e| e.to_string())
 }
@@ -125,7 +154,7 @@ fn fill(line: &str, g: &Gen2) -> Result<Option<String>, String> {
 fn main() -> Result<(), String> {
     let a: Vec<String> = std::env::args().collect();
     let (Some(gen2), Some(dst)) = (a.get(1), a.get(2)) else {
-        return Err("usage: ai-gen2-fill <gen2.json> <livestock.jsonl>".into());
+        return Err("usage: ai-gen2-fill <gen2.json> <livestock.jsonl | prefabs.jsonl>".into());
     };
     let g = load(gen2)?;
     let old = std::fs::read_to_string(dst).map_err(|e| format!("{dst}: {e}"))?;

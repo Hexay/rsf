@@ -5,6 +5,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_ai::math::V3;
+use rsf_ai::networking::Inputs;
 
 use super::host::Ls;
 use crate::entity::rpc::rpc_to_group;
@@ -16,16 +17,18 @@ pub(super) struct Writes {
     flags: Vec<(i32, bool)>,
     sends: Vec<(&'static str, Vec<u8>)>,
     pose: Option<(V3, [f32; 4])>,
+    net: Option<Inputs>,
 }
 
-pub(super) fn take(ls: &mut Ls) -> Writes {
+/// `net`: NPCNetworking.Tick's reads after the FSM tick.
+pub(super) fn take(ls: &mut Ls, net: Option<Inputs>) -> Writes {
     let mut flags = std::mem::take(&mut ls.h.flags);
     flags.extend(ls.flag_changes.drain(..).map(|(bit, on)| (bit as i32, on)));
     let pose = ls.h.parts.agent.as_ref().map(|g| (g.position, g.rotation));
-    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose }
+    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose, net }
 }
 
-/// `w` on `e`: the owner's flag setters, its RPCs, then the agent's pose.
+/// `w` on `e`: the owner's flag setters, its RPCs, NPCNetworking, then the agent's pose.
 pub(super) fn apply(world: &mut World, e: Entity, w: Writes) {
     for (bit, on) in w.flags {
         crate::livestock::herd::set_networked_flag(world, e, bit, on);
@@ -33,6 +36,9 @@ pub(super) fn apply(world: &mut World, e: Entity, w: Writes) {
     for (name, args) in w.sends {
         let rpc = world.resource::<StringPool>().get(name);
         rpc_to_group(world, e, rpc, args);
+    }
+    if let Some(i) = w.net {
+        crate::npc::networking::tick(world, e, &i);
     }
     if let Some(pose) = w.pose {
         super::super::place::place(world, e, pose);
