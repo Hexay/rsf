@@ -102,3 +102,6 @@ what is on the wire (the generated codecs omit defaults and `None`). Allow-list
 (`data/capdiff-allow.toml`): `[[ignore]]` paths are not compared (run-dependent values; a value
 that may be its default may also be absent), `[[allow]]` keys accept a difference; each needs a
 one-line `reason`. Unused entries are reported.
+
+Snapshot order per (connection, entity) in a replay, ordered vs cached: `python3 -I tools/snapcount.py
+--cmp out/regress/<entry> <base run> <head run> [N]` (L1 distance to vanilla; other modes in its docstring).
