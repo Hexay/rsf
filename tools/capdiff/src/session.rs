@@ -32,6 +32,8 @@ pub struct Pkt {
     pub frame_t: Option<f64>,
     /// That frame's `Time.time` (`tap::Frame::time`).
     pub frame_time: Option<f32>,
+    /// A server send's vanilla frame `Time.time` (`tap::SendFrame::time`).
+    pub send_time: Option<f32>,
     /// The line's connection (`tap::Record::conn`): a single-recipient server send's recipient,
     /// a broadcast's first one.
     pub conn: u64,
@@ -204,6 +206,7 @@ pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared
             unheard: false,
             frame_t: r.frame.map(|f| f.start - start),
             frame_time: r.frame.map(|f| f.time),
+            send_time: r.send.map(|s| s.time),
             conn: r.conn,
         });
     }
@@ -266,6 +269,7 @@ pub fn global(recs: &[Record], names: &Names) -> Session {
                 unheard: dir == Direction::ServerToClient && r.to == 0,
                 frame_t: r.frame.map(|f| f.start - start),
                 frame_time: r.frame.map(|f| f.time),
+                send_time: r.send.map(|s| s.time),
                 conn: r.conn,
             };
             p.label = label(&p, None, names);
