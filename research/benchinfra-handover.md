@@ -87,12 +87,18 @@ Three tooling gaps from round 7, one push each.
   `RSF_RUSTC_SLOT=remote`).
 - Other bypasses closed: fixgate's buildbox-lost fallback ran cargo locally under a *remote* slot. It
   now queues for a local slot. The gate passes `REMOTE_SLOTS=0`, so a remote hold never counts as a local one.
-- Gotcha: a bare cargo waiting in the gate keeps its build-dir lock. A locked cargo in the same worktree
-  then waits on it while holding a slot. This deadlocks only if both slots are held that way.
-- Proof: scratchpad benchinfra/slots/slot-test.sh runs 3 builds of a crate named rsf-server, with rustc
+- Deadlock guard: a bare cargo waiting in the gate keeps its build-dir lock. A locked cargo in the same
+  worktree then waits on it while holding a slot, and two of those would hold both slots forever,
+  waves included. To prevent it, the gate passes `LOCK_SAME_TREE=$PWD` and locked.sh grants at once
+  (before queueing and on every wait pass) when a slot holder's cwd is inside that tree, so one
+  worktree counts as one holder. Option (b) was rejected: locked.sh taking cargo's build-dir flock
+  would block that holder's own cargo child.
+- Proof: tools/slot-test.sh runs 3 builds of a crate named rsf-server, with rustc
   slowed by 15 s, against private lock copies. One build runs inside a holder and two are bare.
   Results from ps sampling at 0.5 s: gated, max 2 at once (the third started at +15 s); control with
-  the gate off, max 3. Byte A/B over 204 entries, comparing 321d1dfcb's archive with a bare local
+  the gate off, max 3. Deadlock case, with both slots busy, a bare cargo in w1 gated, then two
+  LOCK_PRIO locked cargos in w1 taking both slots and blocking on w1's build dir: 0098dfd88's
+  locked.sh is still waiting after 90 s, and this tree's completes in 17 s. Byte A/B over 204 entries, comparing 321d1dfcb's archive with a bare local
   build at 0098dfd88: control identical, A/B identical (out/benchinfra/logs/ab-{control5,slots}.log).
 
 ## Files read

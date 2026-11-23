@@ -10,7 +10,7 @@ shift
 case " $* " in
 *" --crate-name rsf_server "*)
     [ -z "${RSF_RUSTC_SLOT:-}" ] &&
-        RSF_RUSTC_SLOT=held REMOTE_SLOTS=0 LOCK_REMOTE_OK= exec "$(dirname "$0")/locked.sh" build "$0" "$rustc" "$@" ;;
+        RSF_RUSTC_SLOT=held REMOTE_SLOTS=0 LOCK_REMOTE_OK= LOCK_SAME_TREE=$PWD exec "$(dirname "$0")/locked.sh" build "$0" "$rustc" "$@" ;;
 esac
 case " $* " in
 */.cargo/registry/* | */.cargo/git/*) exec sccache "$rustc" "$@" ;;
