@@ -18,8 +18,11 @@ Master at start (`porttags progress --systems --rev origin/master`): (none) 5947
 
 ## Pushes
 
-1. 650dacdc3 (slice 1 = 5418a33ea + origin/master b7182d78e): retags, `hold_active_item` bench shim,
-   claims GetModifiersMovementMultiplier, IsRelaxed, get_displayName.
+1. 624db5f59 (slice 1 = 5418a33ea + origin/master b7182d78e + retag revert): `hold_active_item`
+   bench shim, claims GetModifiersMovementMultiplier, IsRelaxed, get_displayName. The property
+   retags (get_IsAdmin & co.) were reverted: porttags lint counts a renamed tag as a new port fn
+   needing vectors or a Vector-Skip, and none of the 7 is claimable yet. Retag each one together with
+   its claim.
 2. 868581def (SleepingBag.Load, behaviour) + ba77f7878 (get_favourite/get_showOnCompass claimed).
 3. 9c38d7cc3 (BuildingBlock customColour on `Block`, behaviour). Not claimed: its vectors fail on the
    neighbour-less capture (model 2 vs 0).
