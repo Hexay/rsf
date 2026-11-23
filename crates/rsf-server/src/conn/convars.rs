@@ -160,6 +160,16 @@ pub fn parse(kind: Kind, raw: &str) -> String {
     }
 }
 
+/// A float `[ServerVar]` field's live value; `def` when ours has no value for it.
+pub fn float(world: &World, name: &str, def: f32) -> f32 {
+    world.get_resource::<ConsoleVars>().and_then(|v| v.get(name)).and_then(rsf_vectors::cs_parse::single).unwrap_or(def)
+}
+
+/// A bool `[ServerVar]` field's live value; `def` when ours has no value for it.
+pub fn flag(world: &World, name: &str, def: bool) -> bool {
+    world.get_resource::<ConsoleVars>().and_then(|v| v.get(name)).filter(|s| !s.is_empty()).map_or(def, to_bool)
+}
+
 /// port: StringExtensions.ToBool(StringView)
 #[crate::probe::hit]
 pub(crate) fn to_bool(s: &str) -> bool {

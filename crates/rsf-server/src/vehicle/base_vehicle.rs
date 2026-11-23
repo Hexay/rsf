@@ -102,23 +102,79 @@ pub fn get_driver(world: &mut World, v: Entity) -> Option<Entity> {
     all_mount_points(world, v).into_iter().filter(|&(_, driver)| driver).find_map(|(s, _)| super::mount::mounted_on(world, s))
 }
 
-/// port: BaseVehicleMountPoint.VehicleParent — the parent vehicle, past car modules to the root
-/// (a plain `BaseMountable`'s parent is never a module); none for a vehicle
-/// (`BaseVehicle.VehicleParent`).
-#[crate::probe::hit]
+fn is_a(world: &World, e: Entity, class: &str) -> bool {
+    super::prefab(world, e).is_some_and(|i| i.is(class))
+}
+
+fn parent_vehicle(world: &World, e: Entity) -> Option<Entity> {
+    super::parent_of(world, e).filter(|&p| is_a(world, p, "BaseVehicle"))
+}
+
+/// `VehicleParent()` by class.
 pub fn vehicle_parent(world: &World, seat: Entity) -> Option<Entity> {
-    let is = |e: Entity, t: &str| super::prefab(world, e).is_some_and(|i| i.is(t));
-    if is(seat, "BaseVehicle") {
+    if is_a(world, seat, "BaseVehicleModule") {
+        module_vehicle_parent(world, seat)
+    } else if is_a(world, seat, "BaseVehicle") {
+        base_vehicle_parent()
+    } else if is_a(world, seat, "BaseVehicleMountPoint") {
+        mount_point_vehicle_parent(world, seat)
+    } else if is_a(world, seat, "SlotMachine") {
+        slot_machine_vehicle_parent()
+    } else {
+        super::dismount_pos::mountable_vehicle_parent(world, seat)
+    }
+}
+
+/// port: SlotMachine.VehicleParent
+#[crate::probe::hit]
+fn slot_machine_vehicle_parent() -> Option<Entity> {
+    None
+}
+
+/// port: BaseVehicleMountPoint.VehicleParent — the parent vehicle, up to the first `IsVehicleRoot`
+/// (or the last vehicle parent).
+#[crate::probe::hit]
+fn mount_point_vehicle_parent(world: &World, seat: Entity) -> Option<Entity> {
+    if super::dismount_pos::ignores_vehicle_parent(world, seat) {
         return None;
     }
-    let mut v = super::parent_of(world, seat).filter(|&p| is(p, "BaseVehicle"))?;
-    while is(v, "BaseVehicleModule") {
-        match super::parent_of(world, v).filter(|&p| is(p, "BaseVehicle")) {
+    let mut v = parent_vehicle(world, seat)?;
+    while !is_vehicle_root(world, v) {
+        match parent_vehicle(world, v) {
             Some(p) => v = p,
             None => break,
         }
     }
     Some(v)
+}
+
+/// port: BaseVehicle.VehicleParent
+#[crate::probe::hit]
+fn base_vehicle_parent() -> Option<Entity> {
+    None
+}
+
+/// port: BaseVehicleModule.VehicleParent — `GetParentEntity() as BaseVehicle`.
+#[crate::probe::hit]
+fn module_vehicle_parent(world: &World, module: Entity) -> Option<Entity> {
+    parent_vehicle(world, module)
+}
+
+/// `IsVehicleRoot()` by class.
+pub fn is_vehicle_root(world: &World, v: Entity) -> bool {
+    if is_a(world, v, "BaseVehicleModule") { module_is_vehicle_root() } else { base_vehicle_is_vehicle_root() }
+}
+
+/// port: BaseVehicle.IsVehicleRoot
+#[crate::probe::hit]
+fn base_vehicle_is_vehicle_root() -> bool {
+    true
+}
+
+/// port: BaseVehicleModule.IsVehicleRoot
+#[crate::probe::hit]
+fn module_is_vehicle_root() -> bool {
+    false
 }
 
 /// `recentDrivers`: every player who dismounted in the last 3 s chain, oldest first.

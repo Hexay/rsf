@@ -192,6 +192,12 @@ impl Ls {
         o.try_get_remembered_aggressor(&mut e, &cv)
     }
 
+    pub fn is_sore_at(&mut self, id: u64) -> bool {
+        let cv = self.cv();
+        let (o, mut e) = self.owner();
+        o.is_sore_at(&mut e, &cv, Some(id))
+    }
+
     pub fn find_herd_to_return_to(&mut self) -> Option<u64> {
         let (o, mut e) = self.owner();
         o.find_herd_to_return_to(&mut e).map(|m| m.id)

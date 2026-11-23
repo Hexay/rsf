@@ -202,6 +202,7 @@ namespace Rsf.Tap
                 case AIMovePoint mp: AiPoint(sb, mp, mp.radius, mp.WaitTime); return;
                 case AIPoint p: AiPoint(sb, p, 0f, 0f); return;
                 case AIInformationZone z: AiPoint(sb, z, 0f, 0f); return;
+                case TrainTrackSpline s: SplineRef.Append(sb, s); return;
                 case AIMovePointPath path: AiPoint(sb, path, 0f, 0f); return;
                 // path nodes (BasePathNode, RuntimePathNode) by position: both sides resolve that in their path
                 case IAIPathNode pn:

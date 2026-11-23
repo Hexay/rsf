@@ -153,27 +153,21 @@ impl HerdEnv for DefEnv<'_> {
     }
 }
 
-// Trust and familiarity are a player attacker's path; predators never reach them.
 impl TrustEnv for DefEnv<'_> {
-    fn has_livestock_handling(&mut self, _player: u64) -> Option<bool> {
-        self.unported.push("LivestockAnimal trust (player attacker)");
-        None
+    fn has_livestock_handling(&mut self, player: u64) -> Option<bool> {
+        self.own.has_livestock_handling(player)
     }
-    fn cupboard_authed(&mut self, _tc: u64, _user_id: u64) -> bool {
-        self.unported.push("LivestockAnimal trust (player attacker)");
-        false
+    fn cupboard_authed(&mut self, tc: u64, user_id: u64) -> bool {
+        self.own.cupboard_authed(tc, user_id)
     }
-    fn cupboard_recent_group_member(&mut self, _tc: u64, _user_id: u64) -> bool {
-        self.unported.push("LivestockAnimal trust (player attacker)");
-        false
+    fn cupboard_recent_group_member(&mut self, tc: u64, user_id: u64) -> bool {
+        self.own.cupboard_recent_group_member(tc, user_id)
     }
     fn has_relationship_manager(&mut self) -> bool {
-        self.unported.push("LivestockAnimal trust (player attacker)");
-        false
+        self.own.has_relationship_manager()
     }
-    fn team_of(&mut self, _user_id: u64) -> Option<u64> {
-        self.unported.push("LivestockAnimal trust (player attacker)");
-        None
+    fn team_of(&mut self, user_id: u64) -> Option<u64> {
+        self.own.team_of(user_id)
     }
 }
 

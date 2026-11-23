@@ -60,6 +60,8 @@ Replay binary at a sha: `tools/replay-at.sh`; entry broke on master: `tools/regr
 - Before pushing, once, after the last `git merge origin/master`: `tools/prepush.sh` from the worktree root, backgrounded
   (what it checks: its header), plus your named tests (confirm ≥1 ran). Push only on `prepush PASS`; re-run after a
   later commit of yours.
+- prepush only compile-checks tests: before pushing, also run
+  `cargo test --profile sim --no-default-features -p rsf-server -p replay -p capdiff` (locked, backgrounded).
 - After prepush PASS, push as-is when `git merge-tree` vs origin/master is clean and no file changed on both sides;
   re-run prepush only on overlap (the gate tests the merged tree).
 - A new port fn vanilla calls without `data/vectors/server` vectors: capture, or trailer `Vector-Skip: <Type.Method>: <why>`.

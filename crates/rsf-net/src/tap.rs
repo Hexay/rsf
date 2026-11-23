@@ -1,7 +1,8 @@
 //! The tap's JSONL record (tools/tap/src/TapWriter.cs), one line per packet:
 //! `{"t":<unix s>,"conn":<guid>,"dir":"out"|"in","type":"Entities","len":N,"to":<recipients>,"fake":true?,"conns":[<guid>,…]?,"raw":"<hex>"}`
 //! (`conns`: every recipient of a multi-recipient packet, in captures since the botfarm; a client
-//! packet's `"f":<Time.frameCount>,"tt":<Time.time bits>` since fix-frames, see [`Frame`]).
+//! packet's `"f":<Time.frameCount>,"tt":<Time.time bits>` since fix-frames, see [`Frame`]; a server
+//! send's `"sf","stt"`, the same of the frame that queued it, since fix-tapframes: [`SendFrame`]).
 //! Vanilla's tap and rsf-server's `--capture` both write it; capcheck and capdiff read it.
 //! Values are strings without escapes, numbers, booleans or flat number arrays; that is all the
 //! format holds.
@@ -26,6 +27,18 @@ pub struct Record {
     pub conns: Vec<u64>,
     /// A client packet's vanilla server frame (`f`, in captures since fix-frames).
     pub frame: Option<Frame>,
+    /// A server send's vanilla frame (`sf`/`stt`, in captures since fix-tapframes).
+    pub send: Option<SendFrame>,
+}
+
+/// The server frame whose `NetWrite.Send`/`SendImmediate` queued a send, on the main thread. The
+/// line's `t` is later: the write thread's `ProcessWrite`, up to a frame or more after.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SendFrame {
+    /// `Time.frameCount`.
+    pub count: u32,
+    /// That frame's `Time.time`.
+    pub time: f32,
 }
 
 /// The server frame whose `Net.sv.Cycle` handled a client packet. Vanilla drains every queued
@@ -187,8 +200,9 @@ fn record(fields: &[(&str, &str)]) -> Result<Record, String> {
         raw: Vec::new(),
         conns: Vec::new(),
         frame: None,
+        send: None,
     };
-    let (mut conn, mut raw, mut tt) = (false, false, None);
+    let (mut conn, mut raw, mut tt, mut stt) = (false, false, None, None);
     for &(key, value) in fields {
         let num = |e: std::num::ParseIntError| format!("{key}: {e}");
         match key {
@@ -217,8 +231,13 @@ fn record(fields: &[(&str, &str)]) -> Result<Record, String> {
             }
             "f" => r.frame = Some(Frame { count: value.parse().map_err(num)?, start: 0.0, time: 0.0 }),
             "tt" => tt = Some(f32::from_bits(value.parse().map_err(num)?)),
+            "sf" => r.send = Some(SendFrame { count: value.parse().map_err(num)?, time: 0.0 }),
+            "stt" => stt = Some(f32::from_bits(value.parse().map_err(num)?)),
             _ => {}
         }
+    }
+    if let Some(s) = &mut r.send {
+        s.time = stt.unwrap_or_default();
     }
     if let Some(f) = &mut r.frame {
         f.start = r.t;
@@ -267,5 +286,13 @@ mod tests {
         group_frames(&mut recs);
         let starts: Vec<Option<f64>> = recs.iter().map(|r| r.frame.map(|f| f.start)).collect();
         assert_eq!(starts, [Some(1.0), None, Some(1.0), Some(3.0), None, Some(5.0)]);
+    }
+
+    #[test]
+    fn a_server_sends_frame_is_its_own_not_a_client_frame() {
+        let r = parse(r#"{"t":2,"conn":1,"dir":"out","type":"Entities","len":1,"to":1,"sf":42,"stt":1065353216,"raw":"8c"}"#).unwrap();
+        assert_eq!((r.frame, r.send), (None, Some(SendFrame { count: 42, time: 1.0 })));
+        let old = parse(r#"{"t":2,"conn":1,"dir":"out","type":"Entities","len":1,"to":1,"raw":"8c"}"#).unwrap();
+        assert_eq!(old.send, None);
     }
 }

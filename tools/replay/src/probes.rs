@@ -126,6 +126,8 @@ pub struct Totals {
     pub capped: usize,
     /// Vanilla records on entities ours cannot have (`Scope::unseen`); still compared.
     pub unseen_vanilla: usize,
+    /// Per probe site: `[unequal, unpaired vanilla, unpaired ours]`.
+    pub by_fn: BTreeMap<String, [usize; 3]>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -235,11 +237,17 @@ fn pair(t: &mut Totals, vs: &[&Rec], os: &[&Rec], id: &dyn Fn(u64) -> Option<u64
     t.paired += n;
     t.unpaired_vanilla += vs.len() - n;
     t.unpaired_ours += os.len() - n;
+    if let Some(f) = vs.first().or(os.first()).map(|r| &r.f) && vs.len() != os.len() {
+        let site = t.by_fn.entry(f.clone()).or_default();
+        site[1] += vs.len() - n;
+        site[2] += os.len() - n;
+    }
     let mut first = None;
     for (a, b) in vs.iter().zip(os) {
         let fields = differing(&a.v, &b.v, id);
         let Some(field) = fields.first().cloned() else { continue };
         t.unequal += 1;
+        t.by_fn.entry(a.f.clone()).or_default()[0] += 1;
         if first.is_none() {
             let get = |m: &BTreeMap<String, Value>| m.get(&field).cloned().unwrap_or(Value::Null);
             first = Some(Unequal {

@@ -5,6 +5,8 @@ A breadth pass leaves ports `covered` (a `/// port:` tag, often unwired). The ex
 coverage) without regressing. First run: electricity, fix-exact-io (2026-11-21),
 207 → 272 verified; its handover is research/io-handover.md. Round 3 (2026-11-21) ran it on ai (18 → 90),
 vehicles, events/spawn and the small systems; each system's open blockers are in its handover's § Exact pass.
+Round 6 (2026-11-22): livestock shadow host, truth gaps, npc spawns (research/ai-handover.md), core
+vectors, snapshot order, bench gaps (research/core/).
 
 ## Order
 
@@ -95,6 +97,14 @@ vehicles, events/spawn and the small systems; each system's open blockers are in
 - `porttags progress` verified reads the rev's merge-wave coverage (stable); off master, or before a
   wave ran on it, it warns and falls back to every out/regress/*/coverage.json, which jitters. Quote
   your own gate's: `--coverage last-<worktree>-<pid>`.
+- prepush only compile-checks tests. Before pushing, run
+  `cargo test --profile sim --no-default-features -p rsf-server -p replay -p capdiff`.
+- Adding or deleting an ECS component can reorder bevy queries: byte A/B it wide, not on 3 entries.
+- A capped `timeout N bash -c 'until…'; next` exits 0 through `next`: read the job's own rc line before
+  touching the tree.
+- A `Vector-Skip` trailer asserts exactness: never on a body with `TODO(exact)` holes.
+- Puppet replay: a pinned delivery is vanilla's per-viewer `SendAsSnapshot` at its stamp; never snap it
+  to a grid (residuals span ±62 ms; research/core/snapshot-order.md).
 
 ## Open, across systems
 
@@ -103,8 +113,22 @@ vehicles, events/spawn and the small systems; each system's open blockers are in
 - Disk-load and spawn scenarios for code no entry reaches: Door.PostServerLoad, CH47, Bradley (no
   vector harness yet); boats/trains partly (vehicles-handover.md § Exact pass). Pattern:
   data/scenarios/ovens-load.txt (load), io-persist.txt (a Save: `vector::save_this` when the fn takes a class part).
-- Livestock FSM host (replaces HerdTap pins in 3 entries): spec in research/ai-handover.md § Exact pass.
-  Hosting an FSM needs a window whose rand.jsonl has that FSM's Gen2 sites (RandTap `Sites`).
+- Livestock FSM host: a shadow host (writes nothing) is in progress; next it drives the -r3 animals and
+  walks the herd. research/ai-handover.md § fix-livestock.
+- Tap: no frame (`f`) on server sends, so puppet deliveries go at stamp time. Add the field, recapture,
+  pin each delivery to its frame (research/core/snapshot-order.md).
+- Stream-inferred window closes (`stream_pins.window_closes`) land late; recapture those windows with the
+  invoke probes rather than special-casing (research/core/bench-gaps-r6.md § Open).
+- -r3 hurt-draw shortfall: bites without a `SenseComponent.Hurt` draw; needs a probed window where it
+  recurs (research/ai-handover.md § fix-npc-spawn).
+- Unpinnable in-window predators (no tap `spawn` prefab): ai11-critters, ai8-roam, events27-halloween,
+  gather-cooldown, vehicles-samdip2. Recapture, as the -r4 windows were (§ fix-npc-spawn).
+- herd2-puppetpose: ours' leave-table dismount puts rsfbot1 inside the terrain; antihack kicks it at
+  10.33 s, so later deliveries have no viewer (research/core/snapshot-order.md § Final model).
+- Join-frame wobble: under load (~7) the default path joins the player at fewer frames, same draws
+  (research/ai-handover.md § fix-livestock, "Wobble evidence").
+- Core leftovers (skip-only vectors, load gaps, TriggerParent sleep gate): research/core/core-vectors-r6.md
+  and bench-gaps-r6.md, § Open.
 - Tooling: pin `progress` to one run's coverage; dedupe via `porttags dupes`. Every tag resolves
   (Unity/Clans/mscorlib in the ledger since fix-ledger); lint fails on any that doesn't.
 - rsf-unity gaps (ai TODO(exact) ~32): RoundToInt/CeilToInt, SmoothDamp, SmoothStep, PerlinNoise,
