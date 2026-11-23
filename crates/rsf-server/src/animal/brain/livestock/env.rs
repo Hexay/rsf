@@ -164,10 +164,7 @@ impl LivestockFsmEnv for Ls {
         fn register_graze(_p: V3) -> () = ();
         fn on_attacked(_target: u64, _damage: f32, _damage_type: i32) -> () = self.unported("BaseCombatEntity.OnAttacked (livestock attack)");
         fn do_push(_player: u64, _v: V3) -> () = self.unported("BasePlayer push");
-        fn try_set_target(id: u64) -> () = {
-            self.h.parts.senses.target = Some(id);
-            self.unported("SenseComponent.TrySetTarget")
-        };
+        fn try_set_target(id: u64) -> () = Ls::try_set_target(self, id);
         fn target_in_water_cached(_id: u64) -> bool = false;
         fn is_frolicking(_id: u64) -> bool = self.na("LivestockAnimalFSM frolic (mate)", false);
         fn agent_navmesh_built() -> bool = self.h.nav.is_some() && self.nav_ready();
