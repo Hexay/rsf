@@ -49,6 +49,7 @@ pub fn module_for_item(env: &mut dyn ModularEnv, ent: u64, item: Option<u64>) ->
 
 /// port: BaseVehicleModule.TryGetAdjacentModuleBehind(BaseVehicleModule&)
 pub fn adjacent_module_behind(env: &mut dyn ModularEnv, module: u64) -> Option<u64> {
+    rsf_vectors::cover::hit("BaseVehicleModule.TryGetAdjacentModuleBehind");
     let vehicle = env.module_vehicle(module)?;
     let num = env.first_socket_index(module) + env.num_sockets_taken(module) - 1;
     env.try_get_module_at(vehicle, num + 1)
@@ -56,6 +57,7 @@ pub fn adjacent_module_behind(env: &mut dyn ModularEnv, module: u64) -> Option<u
 
 /// port: BaseVehicleModule.TryGetAdjacentModuleInFront(BaseVehicleModule&)
 pub fn adjacent_module_in_front(env: &mut dyn ModularEnv, module: u64) -> Option<u64> {
+    rsf_vectors::cover::hit("BaseVehicleModule.TryGetAdjacentModuleInFront");
     let vehicle = env.module_vehicle(module)?;
     let socket = env.first_socket_index(module) - 1;
     env.try_get_module_at(vehicle, socket)
@@ -76,6 +78,7 @@ pub fn module_save(env: &mut dyn ModularEnv, module: u64) -> i32 {
 
 /// port: BaseVehicleModule.OnHealthChanged(Single,Single)
 pub fn module_on_health_changed(env: &mut dyn ModularEnv, module: u64, old: f32, new: f32) {
+    rsf_vectors::cover::hit("BaseVehicleModule.OnHealthChanged");
     env.base_on_health_changed(module, old, new);
     if let Some(vehicle) = env.module_vehicle(module) {
         if env.is_dead(vehicle) {
