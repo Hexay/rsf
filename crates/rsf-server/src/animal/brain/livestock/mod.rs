@@ -12,6 +12,7 @@ mod bodies;
 mod defence;
 mod env;
 mod env_owner;
+mod env_trust;
 mod env_world;
 mod herd;
 mod host;
