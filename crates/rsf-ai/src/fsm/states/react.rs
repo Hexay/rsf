@@ -42,11 +42,8 @@ impl Hurt {
         if math::dot(hit.attack_normal, owner_right) > 0.0 { self.strong_hit_l.clone() } else { self.strong_hit_r.clone() }
     }
 
-    /// port: Rust.Ai.Gen2.State_Hurt.ShouldStagger
     pub fn should_stagger(&self, health: f32, max_health: f32, hit: &Hit) -> bool {
-        let after = health - hit.damage_total;
-        let threshold = max_health * self.stagger_ratio;
-        health > threshold && after < threshold
+        should_stagger(self.stagger_ratio, health, max_health, hit.damage_total)
     }
 
     /// port: Rust.Ai.Gen2.State_Hurt.OnStateEnter
@@ -78,6 +75,14 @@ impl Hurt {
         }
         self.play.enter(e, a)
     }
+}
+
+/// port: Rust.Ai.Gen2.State_Hurt.ShouldStagger
+/// `damage_total` = `hitInfo.damageTypes.Total()`; `health` before the damage.
+pub fn should_stagger(stagger_ratio: f32, health: f32, max_health: f32, damage_total: f32) -> bool {
+    let after = health - damage_total;
+    let threshold = max_health * stagger_ratio;
+    health > threshold && after < threshold
 }
 
 #[derive(Debug, Clone, PartialEq)]

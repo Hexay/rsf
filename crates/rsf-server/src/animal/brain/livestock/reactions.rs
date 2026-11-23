@@ -14,6 +14,8 @@ pub struct Reactions {
     pub turn: TurnAndRun,
     /// `wouldRunFromAHitTransition.bullStandsGroundAbove`.
     pub bull_stands_ground_above: f32,
+    /// `hurt.StaggerRatio`.
+    pub stagger_ratio: f32,
     /// TurnAndRun's `animState`.
     anim: Option<MontageId>,
 }
@@ -37,6 +39,7 @@ impl Reactions {
                 animation: None,
             },
             bull_stands_ground_above: p.f("wouldRunFromAHitTransition.bullStandsGroundAbove").unwrap_or(0.8),
+            stagger_ratio: p.f("hurt.StaggerRatio").unwrap_or(0.5),
             anim: None,
         }
     }
