@@ -199,9 +199,11 @@ pub fn server_init(world: &mut World, bag: Entity) {
         return;
     };
     if world.get::<Bag>(bag).is_none() {
+        // only storage gets `Disk`; the network form keeps `sleepingBag` whole (`saved::network_form`)
         let saved = world
             .get::<crate::entity::saved::Disk>(bag)
-            .and_then(|d| d.0.sleeping_bag.as_deref().cloned());
+            .and_then(|d| d.0.sleeping_bag.as_deref().cloned())
+            .or_else(|| world.get::<crate::entity::saved::Restored>(bag).and_then(|r| r.0.sleeping_bag.as_deref().cloned()));
         world.entity_mut(bag).insert(Bag {
             deployer: saved.as_ref().map_or(0, |s| s.deployer_id),
             unlock_time: 0.0,

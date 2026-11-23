@@ -26,6 +26,7 @@ pub fn before_server_init(world: &mut World, e: Entity) {
         grade: c.default_grade().map_or(0, |g| g.grade),
         skin: 0,
         model_state: 0,
+        custom_colour: 0,
     });
     // port: DecayEntity.ServerInit — StartBeingDemolishable when not loading a save.
     let demolishable = decay && (block.is_some() || c.can_be_demolished);
