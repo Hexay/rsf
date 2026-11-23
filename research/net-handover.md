@@ -72,14 +72,51 @@ conn ...382 twice by ours (13.570, 13.578) and once by vanilla (13.572).
     updates: SendEntityUpdates gathers them (4984-5001), and QueueUpdate skips only UpdateDistance (4879).
     siege-anchor-s12 lost 7 `update(target)`s in user 1's 16 s respawn window (differ 33 → 35), and
     deaths-npchits-s14 went 51 → 52. The same flaw is in the join window's rule, just over a shorter span.
-- Next (the port): admit on vanilla's realtime gate exactly. Captures after 2026-11-20 carry per-frame
-  realtime (tap `frames` `rt`/`drts`, `clock_ticks::realtime::frame_realtimes`; frames-herd-r9 has it,
-  ai8-herd does not). Pin each user's lastPlayerTick grid: every update frame f bounds the grid point to
-  (rt[f-1], rt[f]]. Then admit in the first grid frame whose vanilla rt reaches it. Older entries keep the
-  phase path. With the update on vanilla's frame, the existing `queued` pose in puppet::step covers both
-  ai8 and herd-r9 (below).
+- Per-frame `frames` rt can't place the gate: it is read at HalloweenDungeon.Update, 2–27 ms after the gate
+  (frames-herd-r9's 18 `subs` records), so every grid point between two frames' rt leaves f vs f+1 open.
 
-## frames-herd-r9 stags 26549–26552: unordered or doubled queued-pose sends (round 8, diagnosed, not fixed)
+## Pinned update frames (round 8: e62410e45 tap + pins, then the admission push)
+
+- Tap `gather` (tools/tap GatherClockTap.cs): per GatherPlayersToUpdate call that moved a lastPlayerTick,
+  `{"clock":"gather","f","users":[[SteamID, lastPlayerTick bits]]}` → pins `update_frames_by_user`.
+- entity::admission `pinned_frame`: admitted exactly in those frames, at puppet::frame_started of the frame.
+- puppet::step on those entries: in the viewer's update frame, held to `deliver_held` (after the frame's
+  subscriptions and SendNetworkUpdate queueing): queued in ours → that flush's copy (pose, cache dropped if
+  uncached); off its update frames → direct send.
+- Proof entries (recaptured, botfarm repro on a clone): gather-herd-r1, gather-herdjoin-r2 (ai8's respawn
+  case), gather-herd3-r3 (herd-r9's scenario), gather-herdjoin3-r4. snapcount L1 phase → pinned: 11 → 0,
+  7 → 0, 107 → 11, 141 → 19.
+- Tried and dropped on the way: admission on `grid::reached` (REACH early) split a frame's flush and its
+  deliveries into two steps (doubles, 72 → 31 only); a per-frame "already flushed" record instead lost the
+  ordered copy where ours' earlier-step flush had sent it cached.
+- Entries with no gather records keep the phase path: every entry except the four gather-* ones. Of those,
+  the ones with per-frame rt (captures after 2026-11-20) are car-spawn-wear, clocks3-loot-w7/w8,
+  frames-animals-r10, frames-familiar-r12, frames-herd-r9, frames-hunt-r11, herd2-savepose-r3/r4,
+  livestock-herd-r3/r4, livestock-hurtdraw-r14, misc15-familiarity-r3, rocket-spawn-ground,
+  vehicles-samdip2, vehicles5-carshove. Recapture any with the gather tap to put it on the exact path.
+
+## SnapshotQueue order (round 8 item, open)
+
+The 9 pairs left worse after the pinned frames: an NPC's child that vanilla sent unordered ahead of its
+parent (ordered), i.e. in a separate dependency chain. BuildSnapshotDependencyChains roots a child at its
+nearest ancestor gathered *before* it from the same queue, so vanilla gathered the child first; ours'
+`Subscriber::snapshot_queue` Vec gathered the parent first. Pairs (entry: child ← parent):
+gather-herd3-r3 26139 ← 26132 (conn#0, conn#1); gather-herdjoin3-r4 29777 ← 29770, 29075 ← 28866 (conn#1,
+conn#2), 26146 ← 26141, 26193 ← 26188, 29069 ← 28880, 31140 ← 31135.
+- Vanilla's order: `NetworkQueueList.queueInternal` is a `HashSet<BaseNetworkable>` (BasePlayer.cs:73).
+  Unity's System.Core HashSet<T> (decompiled from the install) enumerates its slot array 0.._lastIndex.
+  `Remove` pushes the slot onto a LIFO `_freeList`; `AddIfNotPresent` takes `_freeList` first, else
+  appends; `_count == 0` (and `Clear`) resets to empty; growth copies slots in order. The hash
+  (Object.GetHashCode = instance id) picks buckets only, so the enumeration order needs no instance ids,
+  and the tap need not carry them.
+- What changes slots: GatherFromQueue (BasePlayer.cs:5018-5060) removes every enumerated item (sent,
+  skipped or null) when it stops early, else Clear()s; `Clear(Group)` (101-127) removes a left group's
+  entities; Add appends or refills the last freed slot.
+- To reproduce it: model snapshot_queue (and update_queue, the same type) as that slot array plus free list,
+  with removes in GatherFromQueue's order, and A/B on gather-herd3-r3 / gather-herdjoin3-r4 (the 9 pairs).
+  Check first that ours ports Clear(Group) and the early-stop removal.
+
+## frames-herd-r9 stags 26549–26552: unordered or doubled queued-pose sends (round 8, diagnosed; fixed on recaptured entries)
 
 Trace (`+rsf.trace` on `BaseEntity.ShouldNetworkTo`, `BasePlayer.SendSnapshots`, `Networkable.SwitchGroup`
 with `stack`). Pins' clock = snapcount − 9.06.
@@ -90,7 +127,9 @@ with `stack`). Pins' clock = snapcount − 9.06.
   queued pose invalidates, as a direct one does (puppet.rs `step`).
 - conns 1/2: ours' update flushes the queue (cached, unordered) one frame before the step's frame. For
   user 2 that is 1.7 µs earlier on the same pins time; for user 1, 47.6719 vs 47.6743. The step then finds
-  it unqueued and sends again, ordered. This has the same root as ai8: the update frame (see Next above).
+  it unqueued and sends again, ordered. This has the same root as ai8: the update frame.
+- frames-herd-r9 itself has no gather records and stays on the phase path; its scenario recaptured as
+  gather-herd3-r3 is on the pinned frames (§ Pinned update frames).
 
 Tooling: probe totals now carry `by_fn` (unequal, unpaired per site), and report.txt prints a `site` line per
 site (tools/replay/src/probes.rs, probe_report.rs).
