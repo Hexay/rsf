@@ -59,6 +59,13 @@ pub(super) fn last_attacked_of(world: &World, e: Entity) -> f32 {
     world.get::<crate::combat::hurt::LastAttacked>(e).map_or(0.0, |a| crate::clocks::vanilla::at(world, f64::from(a.0)) as f32)
 }
 
+/// The brain's `ServerPosition` and rotation: its agent's, else the transform's.
+pub(super) fn pose_of(parts: &Parts, tf: &Transform) -> (math::V3, [f32; 4]) {
+    let r = tf.rotation;
+    let q = crate::math::unity::euler(rsf_physics::v3(r.x, r.y, r.z));
+    parts.agent.as_ref().map_or(([tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]), |a| (a.position, a.rotation))
+}
+
 fn health_fraction(world: &World, e: Entity) -> f32 {
     let health = world.get::<Combat>(e).map_or(0.0, |c| c.health);
     let max = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)?.start_health);
@@ -70,10 +77,8 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     let Some(mut brain) = world.entity_mut(e).take::<Brain>() else { return };
     let (Some(parts), Some(tf)) = (brain.parts.take(), world.get::<Transform>(e).cloned()) else { return };
     let (now, dt) = (crate::clocks::vanilla::time(world), world.resource::<SimTime>().delta);
-    let r = tf.rotation;
-    let q = crate::math::unity::euler(rsf_physics::v3(r.x, r.y, r.z));
     let mut parts = parts.into_inner();
-    let pose = parts.agent.as_ref().map_or(([tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]), |a| (a.position, a.rotation));
+    let pose = pose_of(&parts, &tf);
     if parts.ragdoll_at.is_some_and(|t| now >= t) {
         parts.ragdoll_at = None;
         brain.parts = Some(Excl(parts));

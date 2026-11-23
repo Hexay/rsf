@@ -47,6 +47,8 @@ pub struct Puppets {
     list: Vec<Puppet>,
     bites: VecDeque<BitePin>,
     eggs: VecDeque<EggPin>,
+    /// This frame's due DoDamage pins, for [`land_late_bites`].
+    late: Vec<BitePin>,
     /// The pins' clock origin: the first player's FinishLoading.
     start: Option<Duration>,
     /// `pin_to_frames` ran.
@@ -168,7 +170,7 @@ pub fn init(world: &mut World) {
     tracing::info!("pins: {} animals and npcs ({n} npc parts), {} bites, {} eggs", list.len(), bites.len(), eggs.len());
     let uids: Vec<u64> = list.iter().map(|p| p.uid).collect();
     super::shadow::init(world, &uids);
-    world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), start: None, framed: false });
+    world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), late: Vec::new(), start: None, framed: false });
     world.insert_resource(PuppetSends::default());
 }
 
@@ -313,16 +315,24 @@ pub fn frame(world: &mut World) {
             Event::Throw(t) => crate::npc::throws::throw(world, e, &t),
         }
     }
-    for b in bites {
-        match b.attacker {
-            0 => super::bite::eat(world, &b),
-            _ => super::bite::bite(world, &b),
-        }
+    let (eats, late): (Vec<BitePin>, Vec<BitePin>) = bites.into_iter().partition(|b| b.attacker == 0);
+    world.resource_mut::<Puppets>().late.extend(late);
+    for b in eats {
+        super::bite::eat(world, &b);
     }
     for egg in eggs {
         spawn_egg(world, &egg);
     }
     super::shadow::frame(world, tracked);
+}
+
+/// The due DoDamage pins, in `InvokeHandler.LateUpdate`'s slot (see `brain::land_due_bites`);
+/// `State_EatFood`'s corpse hurts stay in its tick.
+pub fn land_late_bites(world: &mut World) {
+    let late = world.get_resource_mut::<Puppets>().map(|mut p| std::mem::take(&mut p.late)).unwrap_or_default();
+    for b in late {
+        super::bite::bite(world, &b);
+    }
 }
 
 /// Pinned steps still to come for `uid` (its track is not spent).

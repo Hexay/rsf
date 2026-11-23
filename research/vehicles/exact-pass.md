@@ -181,6 +181,20 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   takes the virtual. A/B bin3 (a232db334) vs bin4 on 16 vehicle entries: control 0; only coverage.json:
   +BaseVehicle.VehicleParent (7), +BaseVehicleModule.IsVehicleRoot/VehicleParent (deaths3-mountpickup-s33),
   -BaseMountable.VehicleParent in 4 (it had run on vehicles: a false hit, gone).
+- Push 5 (8ec48e3e0): `ignoreVehicleParent` (truth `Dismount.ignore_vehicle_parent`: ballista, mortar,
+  boat-building cannons and steering wheel). A/B on 16 gun/siege/vehicle entries: 0 diffs, coverage included.
+- Push 6: BaseVehicle.PrePlayerDismount (empty base every override calls first) in `dismount::leave_seat`;
+  `all_mount_points` tagged BaseVehicle.get_allMountPoints. A/B bin5m vs bin6 on 14 mount entries: only
+  coverage.json (+PrePlayerDismount in 8, +get_allMountPoints in 2). Open: BaseCardGameEntity's override,
+  PlayerMounted (callers in HorseSaddle/BaseSubmarine/Snowmobile/BaseVehicle.AttemptMount).
+- Push 7 (331f20c47, 31bf82d84): BaseMountable.GetMounted is the virtual `mount::get_mounted` with Ballista's
+  override (`GetDriver()`); `mounted_on` stays the `_mounted` field read. A/B on 53 mount/vehicle entries
+  (out/wirevehicles/ab7.entries): only coverage.json (+GetMounted in 20). Gotcha: a Ballista without mount points
+  recurses GetDriver ↔ GetMounted (vanilla overflows); only a test fixture has one, so it returns none there.
+- Push 8 (76715cbec + untag): RidableHorse.get_HasSingleSaddle in `engine::horse::saddle`; HasDoubleSaddle wired,
+  untagged (no entry mounts a double saddle). A/B 53 entries: only coverage.json (+HasSingleSaddle in 3).
+- Push 9 (a4de0f51b): BaseVehicleModule.get_PropagateDamage in ModularCar.ModuleHurt; the vector field keeps the
+  untagged `propagates`. A/B bin8 vs bin9 on 53 entries: only coverage.json (+get_PropagateDamage in 3 car entries).
 - Trains (parked, negative result): TrainCar.SetTheRestFromFrontWheelData's `ref frontTS` and every
   TrainTrackSpline `this` are plain objects the tap records with `transform.rotation` only (no position, no
   node id), so no vector can name the spline; MoveAlongSpline's `MoveResult` records `ret: null`. Unblock in the

@@ -259,7 +259,10 @@ pub fn base_hurt(
     }
     let total = info.damage_types.total();
     set_any_health(world, e, num - total);
-    world.entity_mut(e).insert(NetworkDirty);
+    // Gotcha: a puppet's pinned snapshot steps are vanilla's deliveries, this SendNetworkUpdate's among them
+    if !world.get::<crate::entity::Networkable>(e).is_some_and(|n| crate::animal::puppet::is_puppet(world, n.id.0)) {
+        world.entity_mut(e).insert(NetworkDirty);
+    }
     let last_damage = info.damage_types.majority();
     let attacker = info.initiator.filter(|a| world.get_entity(*a).is_ok());
     let now = world.resource::<SimTime>().seconds();
