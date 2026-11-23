@@ -20,6 +20,8 @@
 "new_players" = ["ServerMgr.FindSpawnPoint", "SpawnHandler.GetSpawnPoint"]
 "missions" = ["BaseMission.Server_UpdateMissionValidState"]
 "update_phases_by_user" = ["BasePlayer.GatherPlayersToUpdate"]
+# The realtime gate's admitted frames (tap `gather`): realtime is wall clock, not seedable.
+"update_frames_by_user" = ["BasePlayer.GatherPlayersToUpdate"]
 "subscription_passes_by_user" = ["BasePlayer.UpdateSubscriptions"]
 "group_invokes_by_user" = ["BasePlayer.UpdateNetworkGroup"]
 # The invoke's fire frame is vanilla's frame timing; not pinned when the capture has ClockTap
