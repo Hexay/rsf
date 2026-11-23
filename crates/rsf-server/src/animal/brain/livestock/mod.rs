@@ -18,6 +18,7 @@ mod herd;
 mod host;
 pub mod hurt;
 mod leaves;
+mod live;
 mod prefab;
 mod reactions;
 mod records;
@@ -77,6 +78,8 @@ struct Shadow {
     trace: Trace,
     /// The last pass's `Time.time`.
     prev: f64,
+    /// `rsf.livestock.live` (live.rs).
+    live: bool,
 }
 
 thread_local! {
@@ -89,13 +92,23 @@ fn class_of(world: &World, prefabs: &HashMap<String, Arc<LsPrefab>>, e: Entity) 
     prefabs.iter().find(|(c, _)| p.is(c)).map(|(_, f)| f.clone())
 }
 
-/// Startup (`brain::init`): load the records and restore every recorded herd animal.
-pub fn install(world: &World) {
+/// Startup (`brain::init`): load the records and restore every recorded herd animal; live, drop
+/// their herd pins.
+pub fn install(world: &mut World) {
+    let Some(ids) = restore_all(world) else { return };
+    live::drop_pins(world, &ids);
+}
+
+/// The SHADOW's install; `Some(ids)` of the animals it drives when live.
+fn restore_all(world: &World) -> Option<Vec<u64>> {
     let cfg = world.resource::<crate::config::ServerConfig>();
-    let (Some(path), Some(dir), Some(save)) = (cfg.ai.livestock.clone(), cfg.ai.livestock_shadow.clone(), cfg.save.clone()) else { return };
+    let (Some(path), Some(dir), Some(save)) = (cfg.ai.livestock.clone(), cfg.ai.livestock_shadow.clone(), cfg.save.clone()) else { return None };
     let text = match std::fs::read_to_string(&path) {
         Ok(t) => t,
-        Err(e) => return tracing::warn!("rsf.livestock {}: {e}", path.display()),
+        Err(e) => {
+            tracing::warn!("rsf.livestock {}: {e}", path.display());
+            return None;
+        }
     };
     let prefabs = prefab::load(&text);
     let opened = world.get_resource::<crate::persist::clocks::LoadedAt>().map_or(0.0, |l| l.time);
@@ -130,12 +143,16 @@ pub fn install(world: &World) {
     for a in &mut animals {
         a.ls.ai = ai.clone();
     }
-    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY };
+    let live = cfg.ai.livestock_live;
+    let ids = live.then(|| animals.iter().map(|a| a.ls.id).collect());
+    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY, live };
     SHADOW.with_borrow_mut(|s| *s = Some((world.id(), sh)));
+    ids
 }
 
-/// One brain pass (`brain::frame`): tick every restored animal's FSM, its agent and montage.
-pub fn frame(world: &World) {
+/// One brain pass (`brain::frame`): tick every restored animal's FSM, its agent and montage;
+/// live, each one's writes land before the next ticks.
+pub fn frame(world: &mut World) {
     SHADOW.with_borrow_mut(|s| {
         let Some((id, sh)) = s.as_mut() else { return };
         if *id != world.id() {
@@ -144,11 +161,14 @@ pub fn frame(world: &World) {
         let (now, dt) = (crate::clocks::vanilla::time(world), world.resource::<crate::sim::SimTime>().delta);
         let mut animals = std::mem::take(&mut sh.animals);
         let (mut mates, mut bodies): (Vec<Mate>, Vec<herd::Body>) = animals.iter_mut().map(|a| herd::snapshot(&mut a.ls)).unzip();
+        // TODO(exact): vanilla's brain grid moves as each animal does; this is the pass's start
         let grids = super::sight::Grids::of_read(world);
         for (i, a) in animals.iter_mut().enumerate().filter(|(_, a)| a.started(now)) {
             a.ls.herd.clone_from(&mates);
             a.ls.bodies.clone_from(&bodies);
-            tick(world, sh, &grids, a, now, dt);
+            if let Some(w) = tick(world, sh, &grids, a, now, dt) {
+                live::apply(world, a.ls.entity, w);
+            }
             (mates[i], bodies[i]) = herd::snapshot(&mut a.ls);
         }
         sh.animals = animals;
@@ -157,7 +177,7 @@ pub fn frame(world: &World) {
     });
 }
 
-fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Animal, now: f64, dt: f32) {
+fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Animal, now: f64, dt: f32) -> Option<live::Writes> {
     let queued = a.queued(sh.prev, now);
     let ls = &mut a.ls;
     if let Some(ai) = world.get_resource::<super::Ai>().or(sh.ai.as_deref()) {
@@ -181,7 +201,7 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
         sh.trace.arrived(ls.id, g.position, now);
     }
     ls.h.montage_tick();
-    give_back(sh, a, now);
+    give_back(sh, a, now)
 }
 
 /// `ls`'s host gets the frame: clock, pinned needs, the shared navmesh and layers, the world.
@@ -198,12 +218,14 @@ fn lend(world: &World, sh: &mut Shadow, ls: &mut Ls, now: f64, dt: f32) {
     ls.begin(world);
 }
 
-/// `lend` undone; the host's writes dropped, its state entries and unported leaves traced.
-fn give_back(sh: &mut Shadow, a: &mut Animal, now: f64) {
+/// `lend` undone; its state entries and unported leaves traced; the host's writes returned when
+/// live, else dropped.
+fn give_back(sh: &mut Shadow, a: &mut Animal, now: f64) -> Option<live::Writes> {
     let ls = &mut a.ls;
     ls.end();
     sh.nav = ls.h.nav.take();
     sh.layers = ls.h.layers.take();
+    let writes = sh.live.then(|| live::take(ls));
     ls.h.sends.clear();
     ls.h.flags.clear();
     ls.flag_changes.clear();
@@ -214,6 +236,7 @@ fn give_back(sh: &mut Shadow, a: &mut Animal, now: f64) {
         sh.trace.unported(ls.id, u, now);
     }
     a.traced = ls.unported.len();
+    writes
 }
 
 /// `f` on `e`'s animal between frames (an event: a hit), when its window has begun.
@@ -229,6 +252,7 @@ fn with_animal(world: &World, e: Entity, f: impl FnOnce(&mut Fsm<Ls>, &mut Ls, &
             let dt = a.ls.h.dt;
             lend(world, sh, &mut a.ls, now, dt);
             f(&mut a.fsm, &mut a.ls, &mut sh.trace, world.get_resource::<super::Ai>().or(sh.ai.as_deref()));
+            // TODO(exact): live, the hook's writes (Hurt's additive send) are dropped: it holds `&World`
             give_back(sh, a, now);
         }
         sh.animals = animals;
