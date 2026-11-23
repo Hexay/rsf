@@ -86,6 +86,11 @@ fn mountable_get_mounted(world: &World, seat: Entity) -> Option<Entity> {
 /// port: Ballista.GetMounted — `GetDriver()`.
 #[crate::probe::hit]
 fn ballista_get_mounted(world: &mut World, ballista: Entity) -> Option<Entity> {
+    // Gotcha: without mount points GetDriver asks GetMounted again (vanilla overflows the stack);
+    // every truth Ballista has one, only a test fixture's lacks it.
+    if !super::base_vehicle::has_mount_points(world, ballista) {
+        return None;
+    }
     super::base_vehicle::get_driver(world, ballista)
 }
 

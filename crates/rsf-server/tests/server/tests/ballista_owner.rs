@@ -30,12 +30,7 @@ fn owned() -> (Bal, Entity) {
         d["entities"].as_array_mut().unwrap().push(json!({"prefabID": BALLISTA,
             "path": "assets/content/vehicles/siegeweapons/ballista/ballista.entity.prefab", "type": "Ballista",
             "typeChain": ["Ballista", "BaseSiegeWeapon", "GroundVehicle", "BaseVehicle", "BaseMountable",
-                "BaseCombatEntity", "BaseEntity"], "fields": {"startHealth": 500.0,
-                // Truth's driver mount point is ballistagun.entity; this fixture's gun is the static one.
-                // Without one, Ballista.GetMounted (GetDriver) → GetMounted recurses, in vanilla too.
-                "mountPoints": [{"bone": "", "isDriver": true, "pos": {"x": 0.0, "y": 1.115, "z": 0.043},
-                    "prefab": "assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab",
-                    "rot": {"x": 0.0, "y": 0.0, "z": 0.0}}]}}));
+                "BaseCombatEntity", "BaseEntity"], "fields": {"startHealth": 500.0}}));
     });
     let w = b.h.sim.world_mut();
     let owner = crate::entity::spawn::create_prefab(w, BALLISTA, b.at, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
