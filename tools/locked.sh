@@ -8,7 +8,8 @@
 # frees first.
 # build also has REMOTE_SLOTS (default 2: 3 swapped there, measured 2026-11-19) on buildbox, through
 # tools/remote-build.sh, while its probe (cached in out/.rbuild.state, 30 s up / 60 s down) passes.
-# Remote slots are overflow, tried after the local ones (RBUILD_PREFER=remote reverses that): a remote
+# Remote slots are overflow, tried after the local ones (RBUILD_PREFER=remote reverses that;
+# RBUILD_PREFER=remote-only waits for a remote slot and goes local only while buildbox is down): a remote
 # build is slower (cold replay 505 s vs 300 s, rsf-server body edit ~200 s vs 45 s; the Xeon E-2136's
 # cores are much slower than the devbox's Ryzen 9700X and an edit rebuild is mostly one serial rustc). Remote-capable: `[nice -n N] cargo build|test|check|clippy|doc …`
 # (executables are copied back to the local target/build dirs), or a caller with LOCK_REMOTE_OK=1
@@ -168,7 +169,11 @@ while [ -z "$got" ]; do
   fi
   # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the head
   if [ ${#rlocks[@]} -gt 0 ] && [ -n "$head$yielding" ] && remote_up; then
-    if [ "${RBUILD_PREFER:-local}" = remote ]; then slots=("${rlocks[@]}" "${slots[@]}"); else slots+=("${rlocks[@]}"); fi
+    case ${RBUILD_PREFER:-local} in
+      remote-only) slots=("${rlocks[@]}") ;;
+      remote) slots=("${rlocks[@]}" "${slots[@]}") ;;
+      *) slots+=("${rlocks[@]}") ;;
+    esac
   fi
   [ ${#slots[@]} -gt 0 ] || { sleep 1; continue; }
   for l in "${slots[@]}"; do

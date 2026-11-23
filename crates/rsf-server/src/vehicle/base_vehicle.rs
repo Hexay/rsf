@@ -110,7 +110,7 @@ fn parent_vehicle(world: &World, e: Entity) -> Option<Entity> {
     super::parent_of(world, e).filter(|&p| is_a(world, p, "BaseVehicle"))
 }
 
-/// `VehicleParent()` by class. TODO(exact): `ignoreVehicleParent` (boat-building seats) is not read.
+/// `VehicleParent()` by class.
 pub fn vehicle_parent(world: &World, seat: Entity) -> Option<Entity> {
     if is_a(world, seat, "BaseVehicleModule") {
         module_vehicle_parent(world, seat)
@@ -135,6 +135,9 @@ fn slot_machine_vehicle_parent() -> Option<Entity> {
 /// (or the last vehicle parent).
 #[crate::probe::hit]
 fn mount_point_vehicle_parent(world: &World, seat: Entity) -> Option<Entity> {
+    if super::dismount_pos::ignores_vehicle_parent(world, seat) {
+        return None;
+    }
     let mut v = parent_vehicle(world, seat)?;
     while !is_vehicle_root(world, v) {
         match parent_vehicle(world, v) {
@@ -145,12 +148,14 @@ fn mount_point_vehicle_parent(world: &World, seat: Entity) -> Option<Entity> {
     Some(v)
 }
 
-/// `BaseVehicle.VehicleParent` (untagged until an entry reaches it).
+/// port: BaseVehicle.VehicleParent
+#[crate::probe::hit]
 fn base_vehicle_parent() -> Option<Entity> {
     None
 }
 
-/// `BaseVehicleModule.VehicleParent`: `GetParentEntity() as BaseVehicle` (untagged until an entry reaches it).
+/// port: BaseVehicleModule.VehicleParent — `GetParentEntity() as BaseVehicle`.
+#[crate::probe::hit]
 fn module_vehicle_parent(world: &World, module: Entity) -> Option<Entity> {
     parent_vehicle(world, module)
 }
@@ -166,7 +171,8 @@ fn base_vehicle_is_vehicle_root() -> bool {
     true
 }
 
-/// `BaseVehicleModule.IsVehicleRoot` (untagged until an entry reaches it).
+/// port: BaseVehicleModule.IsVehicleRoot
+#[crate::probe::hit]
 fn module_is_vehicle_root() -> bool {
     false
 }

@@ -102,8 +102,18 @@ AB_RESULT
   - Ours' replay `rand_bites.rs` infers bites only from `SenseComponent.Hurt` draws, so it misses
     exactly these first bites.
   - The rsf-ai port of `refuses_to_target` is in `livestock/defence.rs`.
-  - The fix belongs to the bite inference (also count `BaseCombatEntity.Hurt` with no draw) and is not
-    in this branch.
+  - Fixed in tools/replay/src/silent_bites.rs (rule in its module doc). An attack on livestock that
+    runs to its `DoDamage` invoke (State_Attack: Delay 0.5 + `AI.defaultInterpolationDelay` 0.1;
+    State_AnimalBite: bear 0.5302) hits on the first frame whose Time.time reaches entry + delay.
+    An undrawn hit landed only if the victim wasn't sore at the biter: one remembered aggressor, kept
+    for `Livestock.grudgeDuration` 45 s.
+  - Checked against HitInfo.Init with the probes ignored: herd2-savepose-r4 3/3 and
+    livestock-hurtdraw-r14 2/2, same pair and frame, 0 extra.
+    - livestock-herd-r4's bites are on Gen2 victims, which all drew (8/8).
+    - Older captures (combat-bites-s4, combat2-eats-s18) have no `gen2_state` clocks.
+    - Without soreness, herd2-savepose-r3 over-bit a fleeing sheep 3×.
+  - Result: livestock-herd-r3 state≠ 24→22 (2 cow health), herd2-savepose-r3 23→22 (sheep health).
+  - Still unmodelled: herd-distress soreness, and a missed first bite before a silent one.
 
 ## 4. Train spline identity (for round 8)
 
