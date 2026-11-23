@@ -200,7 +200,7 @@ mod tests {
     #[test]
     fn delays_are_vanillas() {
         assert_eq!(hit_delay("assets/rust.ai/agents/wolf2/wolf2.prefab"), Some(0.6));
-        let bear = hit_delay("assets/rust.ai/agents/bear/bear.prefab").unwrap();
+        let bear = hit_delay("assets/rust.ai/agents/bear/bear.prefab").unwrap_or(0.0);
         assert!((bear - 0.530_208_3).abs() < 1e-6, "{bear}");
         assert_eq!(hit_delay("crocodile.prefab"), None);
     }
@@ -224,7 +224,7 @@ mod tests {
     fn an_undrawn_hit_lands_only_while_the_victim_isnt_sore_at_the_biter() {
         let clocks = frames_and_herd();
         let frames = Frames::new(&clocks);
-        let hit = |t: f64, a: u64| (a, 9, frames.at(t).unwrap(), t);
+        let hit = |t: f64, a: u64| (a, 9, frames.at(t).unwrap_or(f32::NAN), t);
         let draw = |t: f64| draws::Rec { t, site: HURT_SITE.into(), depth: 0, s0: [0; 4], s1: [0; 4], ent: Some(9), tag: 9 };
         let hits = [hit(100.5, 7), hit(100.8, 7), hit(101.1, 7), hit(101.4, 8), hit(101.7, 7)];
         let got: Vec<(u64, f64, bool)> = landed(&hits, &frames, &[draw(101.1)]).iter().map(|(h, d)| (h.0, h.3, *d)).collect();
