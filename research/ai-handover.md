@@ -3,6 +3,7 @@
 Worktree convention /srv/agents/work/rf-aiN. Gen2 animal decision layer (porting-plan system 7). State, oracles,
 boundary, server wiring: docs/server/AI.md; recon: research/ai/*.md. Gen1 NPCs: research/npc-handover.md.
 Finished passes fix-ai5 … fix-ai10: `git log -p -- research/ai-handover.md`. Line idle since 2026-11-12.
+Livestock host, live mode, NPCNetworking (fix-livestock): research/ai/livestock.md.
 
 Work comes from `task port:queue` (callees first, `--ready`); ai is first with vehicles and electricity:
 `task port:queue -- ai --ready`. Hunt only for a merge-blocking regression. Branch from origin/master, keep
