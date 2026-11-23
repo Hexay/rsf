@@ -29,7 +29,7 @@ if [ "${1:-}" = --cargo ]; then
     [ -n "${RBUILD_SLOT:-}" ] || { cargo "$@"; return; }
     tools/remote-build.sh "$@"
     local rc=$?
-    [ $rc = 74 ] && { echo "fixgate: buildbox unusable, cargo $1 runs locally"; cargo "$@"; return; }
+    [ $rc = 74 ] && { echo "fixgate: buildbox unusable, cargo $1 queues for a local slot"; REMOTE_SLOTS=0 tools/locked.sh build cargo "$@"; return; }
     return $rc
   }
   run build rcargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags

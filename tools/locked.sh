@@ -99,11 +99,25 @@ is_ancestor() {
   done
   return 1
 }
+# LOCK_SAME_TREE (tools/rustc-wrap.sh): a slot held from inside that tree counts as ours. That holder's
+# cargo may be blocked on the build-dir lock our cargo holds; waiting on it would deadlock both.
+same_tree() {
+  [ -n "${LOCK_SAME_TREE:-}" ] || return 1
+  local l h c
+  for l in "${locks[@]}"; do
+    for h in $(holders "$l"); do
+      c=$(readlink "/proc/$h/cwd") || continue
+      case $c/ in "$LOCK_SAME_TREE"/*) return 0 ;; esac
+    done
+  done
+  return 1
+}
 for l in "${locks[@]}"; do
   for h in $(holders "$l"); do
     is_ancestor "$h" && exec "$@"
   done
 done
+same_tree && exec "$@"
 for l in "${rall[@]}"; do
   for h in $(holders "$l"); do
     # nested in a remote hold: remote-build.sh without RBUILD_SLOT falls back to a local slot itself
@@ -160,6 +174,7 @@ ll=$root/out/.locks.log
 got=
 rc=1
 while [ -z "$got" ]; do
+  same_tree && { kill "$reporter" 2>/dev/null; rm -f "$ticket"; exec "$@"; }
   yielding= head= slots=()
   [ -n "$yield" ] && merging "$yield" && yielding=1
   [ "$(head_ticket)" = "$ticket" ] && head=1
