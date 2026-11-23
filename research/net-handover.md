@@ -45,7 +45,7 @@ Still unchecked, keeping the old 1 s window. Close these in round 8 with frame-s
   hurt-chainsaw-s25 2/6, hurt-fire-s33 5/12, hurt2-helikill-s1 3/12, inv5-weaponmod-s30 1/2, mount-staletick
   1/14, proj-water-s4 1/14.
 
-## ai8-herd 31029: one extra ordered copy at the respawn's EnterGame (round 7, not fixed)
+## ai8-herd 31029: one extra ordered copy at the respawn's EnterGame (rounds 7–8, diagnosed, not fixed)
 
 On master 259d7137f (after fix-tapframes) the entry PASSes with 0 differ. snapcount still shows 31029 sent to
 conn ...382 twice by ours (13.570, 13.578) and once by vanilla (13.572).
@@ -54,10 +54,43 @@ conn ...382 twice by ours (13.570, 13.578) and once by vanilla (13.572).
   vanilla's batch copies, which ours' late batch then repeats.
 - Pins: `enter_games_by_user` = [0.2593, 0.3361] (pins' clock). Ours' second EnterGame logs at Ready +0.087
   (≈ 0.3449), so ours runs it after the pinned 0.3361. `update_phases_by_user` = [[0.25966, 0.0883], …].
-- Next: find why `entity/loading.rs::enter_game_of` (run at the player's update, `admission`) lands on the
-  frame after the pinned EnterGame. Suspects: the update-phase gate vs `enter_games` on the grid. Once it is on
-  vanilla's frame, a step whose entity sits in the viewer's SnapshotQueue should pose only. That is the
-  rejected "skip unsubscribed viewer" rule done right, keyed on ours' queue, not on subscription.
+- Cause: ours' update (admission) runs one frame after vanilla's. Vanilla runs UpdateSubscriptions, then
+  SendEntityUpdates, then `if (SnapshotQueue.Length == 0 && ...) EnterGame()` in one update
+  (BasePlayer.cs:11104-11121). GatherPlayersToUpdate (11070-11097) admits it in the first frame whose
+  `realtimeSinceStartupAsDouble` reaches `lastPlayerTick + serverTickInterval`. Ours' 31029 step (+0.079)
+  runs before ours' late update has queued 31029, so the step sends it directly, then ours' batch repeats it.
+- Tried, reverted (round 8, measured over 200 entries against master bc2f19caf):
+  - e55d442b9 (reverted by 913dc0425): `grid_after` floored the phase-estimated send onto the frame grid.
+    That fixed ai8's timing (batch at +0.079) but not the duplicate, and 20 entries got worse (state +1..+6,
+    differ +1: ai5-roam-warm, ai7-roam, ai8-roam, ai9-bears, attacked-fireball, build2-portal,
+    deaths-helispawn-s21, deaths3-prevlives-s3, deaths4-corpseorder-s8, frames-mutate-r1, gather-cooldown,
+    inv5-takelock-s7, io-pool-s10, join-metab-alive/dead, metab-respawn-s30, metab2-posy-s24,
+    msgs-holster-s36, rtclocks-savereads, temperature-r2). The 10 s phase medians are ms off the frame
+    starts, so the floor picks the wrong frame. It is not a port.
+  - 185a99180 (reverted): marked steps in a respawn's [StartLoading, FinishLoading] as join (pose only).
+    This fixed ai8's duplicate but is wrong. A ReceivingSnapshot player still gets `networkQueue[0]`
+    updates: SendEntityUpdates gathers them (4984-5001), and QueueUpdate skips only UpdateDistance (4879).
+    siege-anchor-s12 lost 7 `update(target)`s in user 1's 16 s respawn window (differ 33 → 35), and
+    deaths-npchits-s14 went 51 → 52. The same flaw is in the join window's rule, just over a shorter span.
+- Next (the port): admit on vanilla's realtime gate exactly. Captures after 2026-11-20 carry per-frame
+  realtime (tap `frames` `rt`/`drts`, `clock_ticks::realtime::frame_realtimes`; frames-herd-r9 has it,
+  ai8-herd does not). Pin each user's lastPlayerTick grid: every update frame f bounds the grid point to
+  (rt[f-1], rt[f]]. Then admit in the first grid frame whose vanilla rt reaches it. Older entries keep the
+  phase path. With the update on vanilla's frame, the existing `queued` pose in puppet::step covers both
+  ai8 and herd-r9 (below).
+
+## frames-herd-r9 stags 26549–26552: unordered or doubled queued-pose sends (round 8, diagnosed, not fixed)
+
+Trace (`+rsf.trace` on `BaseEntity.ShouldNetworkTo`, `BasePlayer.SendSnapshots`, `Networkable.SwitchGroup`
+with `stack`). Pins' clock = snapcount − 9.06.
+- 47.605: the step's SwitchGroup out of hiding queues 26549 for all 3 viewers. A SendNetworkUpdateImmediate
+  then sends it to all 3 (ordered, as vanilla's) and sets ours' net cache.
+- conn#0 (user 0), 47.6634: the step is a queued pose, and ours' flush sends it from the cache, unordered.
+  Vanilla's step is uncached (serialized), so vanilla's cache was invalid. Untried candidate: a `!s.cached`
+  queued pose invalidates, as a direct one does (puppet.rs `step`).
+- conns 1/2: ours' update flushes the queue (cached, unordered) one frame before the step's frame. For
+  user 2 that is 1.7 µs earlier on the same pins time; for user 1, 47.6719 vs 47.6743. The step then finds
+  it unqueued and sends again, ordered. This has the same root as ai8: the update frame (see Next above).
 
 Tooling: probe totals now carry `by_fn` (unequal, unpaired per site), and report.txt prints a `site` line per
 site (tools/replay/src/probes.rs, probe_report.rs).
