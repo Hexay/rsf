@@ -43,7 +43,7 @@ namespace Rsf.Tap
                     _harmony.Patch(AccessTools.Method(typeof(NetWrite), send, new[] { typeof(SendInfo) }),
                         prefix: new HarmonyMethod(self, nameof(SendPrefix)));
                 // Their thread-pool sends (ordered: false) are waited for in the frame: see TapWriter.Stamp.
-                foreach (var pass in new[] { "SendEntityUpdates", "SendEntitySnapshots" })
+                foreach (var pass in new[] { "SendEntityUpdates", "SendEntitySnapshots", "OcclusionSendUpdates" })
                     foreach (var m in AccessTools.GetDeclaredMethods(typeof(BasePlayer)))
                         if (m.Name == pass && m.IsStatic)
                             _harmony.Patch(m, prefix: new HarmonyMethod(self, nameof(MainFramePrefix)));

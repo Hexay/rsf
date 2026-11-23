@@ -57,8 +57,9 @@ namespace Rsf.Tap
         }
 
         /// NetWrite.Send/SendImmediate prefix: the frame queuing `write`, for Out to write as sf/stt. An off-main
-        /// send (BasePlayer.SendEntitySnapshots' cached chains on the thread pool, which the main thread waits
-        /// for in that frame) takes the main thread's last stamp or `MainFrame` refresh.
+        /// send takes the main thread's last stamp or `MainFrame` refresh: the thread-pool senders (BasePlayer
+        /// SendEntityUpdates, SendEntitySnapshots, OcclusionSendUpdates) spin in ThreadUtils.WaitForTasks before
+        /// returning, so they finish inside the frame that started them.
         public void Stamp(NetWrite write)
         {
             var frame = Frame("sf", "stt");
