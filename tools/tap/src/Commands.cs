@@ -92,6 +92,7 @@ namespace Rsf.Tap
             var t = _tap?.Mark(label, Server()?.GetLastUIDGiven() ?? 0);
             BodyTap.Mark();
             HerdTap.Mark();
+            LivestockTap.Mark(label);
             ProbeTap.Mark();
             VehicleSleepTap.Mark();
             FixedGridTap.Mark();

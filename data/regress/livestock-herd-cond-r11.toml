@@ -1,0 +1,36 @@
+note = "fix-tapprobe session D (fresh bigmap, warm window first): herd.txt with livestock_cond at the marks; start-2 cow 12639 unsent 18.84 (bits 1100395664)"
+source = "out/botfarm/repro-tapprobe/r11"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "50bd7e68ed3f9705984ef6684361fa19188da3a27fcef1abedfdcbb0ae4e63eb"
+"tap.jsonl" = "aebd18a064c3a7edb80cf17f45b39bd7198b01fb2f7c5cf5cb77d1d9ad0d003e"
+"vanilla.log" = "7ede5ee6a971598781bc3b14e5c863059a524b214e35941ce66b2cedb2f1a2af"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "3576fecc398069141f98e1c1524968bec6c85bf993e93ef0837a290d79dcdc02"
+"window.end.sav" = "fb95df097f8503d0447f7259d18922dcdd27c286ce50d80d5edb79c2a21752d5"
+"window.navmesh" = "c2ab241859108beb4d8b11826cab16e22a60e6021c3578bae266680fa324ce8c"
+"window.sav" = "222d52d58fdb1f821a22a246935dd6c74cc12e5821bfa1cf431787b63531d59a"
+
+[expect]
+max_differ = 5
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 141
+absent = []
+causes = [
+    "ConsoleCommand extra rpc updateloot @ -: -",
+    "ConsoleCommand missing destroy building_planner.entity @ -: -",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace missing rpc directionaldamage @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ woodbox_deployed: -",
+]

@@ -1,0 +1,30 @@
+note = "fix-tapprobe session D: heli-kill.txt (s16-like kill-trigger loop) beside combat4-hurtparent-s16, with livestock_cond; start-3 cow 12639 unsent 5.66, 12685 1.30; 12640/12642 present (0)"
+source = "out/botfarm/repro-tapprobe/r12"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f84c6f6b7e64eb0b6e6acddcbeec78a546f1655ce74721f2397e7df0d696959f"
+"tap.jsonl" = "9aa04139170d2951a7c916883b00b381d04b9da2b2528fc97365adbbf4fa10d9"
+"vanilla.log" = "f13a69ef55c9f5a49e8e2801944b896e7e6a15e2fc89cd71a9e53169da024603"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "3576fecc398069141f98e1c1524968bec6c85bf993e93ef0837a290d79dcdc02"
+"window.end.sav" = "f41b3e0535c3d80842b2606940a355d1c6a31bddcecbec94a676b70bc12b2926"
+"window.navmesh" = "32f7902f702a2bfe9ef0fdc0cadad6798aef85aba2a1c3c551ad0b09d89d4cd7"
+"window.sav" = "7702725f26381970e3eebb4f134d66af9e6b22d601c893a329a2a588b34c675d"
+
+[expect]
+max_differ = 17
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 31
+absent = []
+causes = ["ConsoleCommand missing rpc signalfromserverex @ -: -"]
