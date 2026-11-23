@@ -205,10 +205,14 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   (lazily, past the health/lock checks) over first_socket_index (get_FirstSocketIndex), num_sockets_taken,
   try_get_module_at. A/B: only coverage.json (+the three in all 53: every world has cars).
 - Push 12 (ede656a57): AcceptPropagatedDamage is rsf_vehicle's port over set_propagate_damage and EntityEnv.hurt
-  (`hurt_call::hurt_amount`); `hurt_info` routes car modules to BaseVehicleModule.Hurt. A/B: 0 byte changes,
-  hit set unchanged (the tag moved to rsf_vehicle). Open: ModularCar.ModuleHurt via rsf_vehicle needs its
-  PropagateDamageToModules draw site (`random_range` is EntityFuelSystem's) and `end_call`; its share product is
-  f64 there, f32 in ours (ours passes car2-damage), so check before switching.
+  (`hurt_call::hurt_amount`); `hurt_info` routes every vehicle module to BaseVehicleModule.Hurt, ahead of the
+  Combat check (e0c42c0c0). The server fn keeps the tag: server vectors trace calls through server probes only.
+  A/B vs merge control: 0 byte changes, hit set unchanged.
+- Blocked (negative result): ModularCar.ModuleHurt / PropagateDamageToModules through rsf_vehicle. Its body
+  would call rsf_vehicle's PropagateDamageToModules → AcceptPropagatedDamage, which `WorldEnv` doesn't trace
+  (`Env::trace` is None on the server), so server vectors (ModuleHurt's call list) and coverage lose those calls.
+  Unblock: a `WorldEnv::trace` bridging rsf_vehicle `traced` to `probe::scope::enter/exit`. Also its draw needs
+  the ModularCar.PropagateDamageToModules site (`random_range` is EntityFuelSystem's) and `rand::end_call`.
 - Trains (parked, negative result): TrainCar.SetTheRestFromFrontWheelData's `ref frontTS` and every
   TrainTrackSpline `this` are plain objects the tap records with `transform.rotation` only (no position, no
   node id), so no vector can name the spline; MoveAlongSpline's `MoveResult` records `ret: null`. Unblock in the
