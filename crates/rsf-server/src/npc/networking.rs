@@ -2,7 +2,8 @@
 //! lists it with: `InitShared` at server init, the host half of `Tick` (the brains compute its
 //! inputs after their FSM tick), and `SaveComponent`'s `npcTargetState`. The state lives in
 //! `NetIndex` by net id (see `entity::NetIndex`). Vectors: data/vectors/server/npc-networking
-//! (InitShared, SaveComponent), npc-networking-net (SaveComponent, non-disk); Tick needs bench brains.
+//! (InitShared; SaveComponent passes too but stays unclaimed: see `save`), npc-networking-net;
+//! Tick needs bench brains.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::networking::{FLAG_IS_ALERT, Inputs, NpcNetworking};
@@ -43,11 +44,11 @@ pub fn tick(world: &mut World, e: Entity, i: &Inputs) {
     world.entity_mut(e).insert(NetworkDirty);
 }
 
-/// port: NPCNetworking.SaveComponent — on an entity that carries one (its defaults before InitShared).
-#[crate::probe::hit]
+/// [`save_component`] on an entity that has one. See NPCNetworking.SaveComponent.
+// TODO(exact): replayed Gen2 animals (e.g. Bear in ai10-critters) reach a network save with no state (InitShared not run or its state dropped); vanilla sends their npcTargetState
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
-    if carries(world, e) {
-        save_component(&state(world, e).cloned().unwrap_or_default(), info, msg);
+    if let Some(state) = state(world, e) {
+        save_component(state, info, msg);
     }
 }
 
