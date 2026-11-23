@@ -4,6 +4,7 @@
 
 pub mod attack;
 pub mod boat;
+pub mod boat_decay;
 pub mod car;
 mod dump;
 mod entity_env;
@@ -105,7 +106,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     let Some(f) = info.fields.vehicle.as_ref().and_then(|v| v.engine).filter(|f| f.fuel_powered || f.human.is_some()) else { return };
     if !kind.has_controller() {
         let tug = info.is("Tugboat");
-        let boat = rsf_vehicle::boat::Boat { fuel_per_sec: f.max_fuel_per_sec, last_had_driver: vanilla_time_zero(world), tug, ..Default::default() };
+        // MotorRowboat.ServerInit: `timeSinceLastUsedFuel = 0`
+        let last_used_fuel = crate::determinism::start::time(world);
+        let boat = rsf_vehicle::boat::Boat { fuel_per_sec: f.max_fuel_per_sec, last_had_driver: vanilla_time_zero(world), tug, last_used_fuel, ..Default::default() };
         let balloon = boat::balloon_loaded(world, e);
         world.entity_mut(e).insert(Engine(Vehicle { id: net.id.0, kind, boat, balloon, ..Default::default() }));
         return;

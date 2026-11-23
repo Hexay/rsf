@@ -134,6 +134,9 @@ pub struct Vehicle {
     lockstep: bool,
     /// Its `TriggerSafeZone` contacts (`world::safe_zone_trigger`).
     pub safe_zones: crate::world::safe_zone_trigger::Contacts,
+    /// A boat's `lastDriftCheckStatus` once a check set one (`shore_drift`); kept here so the
+    /// first check inserts no component (an archetype move reorders queries).
+    pub drift_status: Option<String>,
 }
 
 /// Types the runtime networks but whose movement is not simulated or pinned (AI-driven).
@@ -165,7 +168,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let kind = Kind::of(info);
         let now = world.resource::<SimTime>().seconds();
         let jitter = UnityRandom::init_state(net.id.0 as i32);
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default() });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None });
         if kind == Kind::PlayerHelicopter {
             update::heli_server_init(world, e);
         }
