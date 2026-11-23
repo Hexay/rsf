@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::*;
 
-use crate::base::flags::{ON, RESERVED4, RESERVED5};
+use crate::base::flags::ON;
 use crate::entity::held::Held;
 use crate::entity::{NetIndex, NetworkDirty, Networkable};
 use crate::truth::Prefabs;
@@ -25,11 +25,10 @@ fn flags(world: &World, e: Entity) -> i32 {
 /// port: BaseProjectile.ShouldLightsBeOn
 #[crate::probe::hit]
 fn should_lights_be_on(world: &World, gun: Entity) -> bool {
-    let f = flags(world, gun);
-    if f & RESERVED5 == 0 {
+    if !crate::entity::held_port::lights_on(world, gun) {
         return false;
     }
-    if f & RESERVED4 != 0 {
+    if crate::entity::held_port::is_deployed(world, gun) {
         return true;
     }
     let parent = world.get::<Held>(gun).and_then(|h| h.owner).and_then(|o| world.resource::<NetIndex>().0.get(&o).copied());

@@ -26,6 +26,15 @@ Master at start (`porttags progress --systems --rev origin/master`): (none) 5947
 2. 868581def (SleepingBag.Load, behaviour) + ba77f7878 (get_favourite/get_showOnCompass claimed).
 3. 9c38d7cc3 (BuildingBlock customColour on `Block`, behaviour). Not claimed: its vectors fail on the
    neighbour-less capture (model 2 vs 0).
+4. 5f5eead7a: BaseCombatEntity.Heal claimed (OnHealthChanged on a change; `network::send_network_update`
+   reads GetSubscribers). Its message's "vectors only" is wrong: Heal is hit in 21 entries (coverage
+   `hits` is a name list; grep `"BaseCombatEntity.Heal"`, not `":count`). A/B master a3f7cdd44 vs it
+   on the 14 + 8 Heal entries: state equal, coverage +GetSubscribers only.
+5. 5433fcdbb: held_port LightsOn/IsDeployed read `Held.flags` (latent: no live caller read the wrong
+   store); ShouldLightsBeOn calls them. A/B parent vs it on 22 entries: coverage +LightsOn/+IsDeployed
+   only. SetLightsOn not claimed (player-less weapon capture).
+
+Per-item proof is from the commit (detached worktree), never a dirty tree; A/B against the parent.
 
 Proof: `tools/ab-bytes.sh` master b7182d78e vs each push point on 14 entries (combat-kill-s3
 combat5-rad-s9 building-demolish-s1 build2-portal decay-foundation-s24 world-paint loot-countdown
@@ -83,17 +92,27 @@ until claimed; their vectors key on the accessor, so they read "not ported" mean
 | customColour (`simpleUint`) neither loaded nor saved | get_customColour |
 | TODO(exact) body | GetHeldEntity, GetActiveShield, IsBuildingBlockedBy*, get_InGesture, get_IsBeingSpectated |
 | unmodelled vanilla state (keeps skipping) | changedCount (SetFlagLocal, OnFlagsChanged), cachedEntity/VehicleBuildingPrivilege*, blockHeldInputTimer, gestureFinishedTime, cachedUnderground, FpShelterDefault, RoomOcclusionDelivery.deliveryLevel |
-| ours' callee sequence differs | Heal/SetHealth (OnHealthChanged), GetMaxSpeed (EvaluateSwimming), SetLightsOn (HeldEntity.LightsOn), OnPhysicsNeighbourChanged |
-| ours' value differs | PivotPoint/ServerWorldPosition (child's parent not in the graph), GetNetworkRotation/set_ServerRotation (1 ulp: euler round trip), GetThreatLevel cachedThreatLevel |
+| ours' callee sequence differs | SetHealth (13 OnHealthChanged overrides to dispatch), OnPhysicsNeighbourChanged |
+| unported callee (a pass would be luck) | GetMaxSpeed, IsSwimming: `swimmingState` (ServerPreFinalize's per-tick EvaluateSwimming) isn't kept |
+| ours' value differs | PivotPoint/ServerWorldPosition (child's parent not in the graph), GetThreatLevel cachedThreatLevel |
+| lossy save rotation | GetNetworkRotation/set_ServerRotation: see below |
+
+GetNetworkRotation: the save holds `eulerAngles` only, many-to-one (quats y 3ec3ef15 and 3ec3ef14, same
+w, both give eulerAngles.y 4233ffff). Not euler order, not f32 vs f64 (same bits). 3578#1 passes with
+`rsf_physics::math::unity::normalize_on_store` after Euler; 3578#2 can't from any Euler spelling (its
+rotation came from placement). Needs ours' Transform to keep the quaternion.
 | signature | HandleFlagsUpdateMode (`mode` arg) |
 
 ## Round-8 recapture items (capture gaps, not ours)
 
 - Neighbour-less block: BuildingBlock get_modelState/get_customColour/healthFraction vectors hold one
   block; ours' load-time UpdateSkin resolves model 0 without the neighbours vanilla had (model 2).
-- Player-less weapon: BaseProjectile AmmoFraction/TopUpAmmo hold the gun without its owner; ours
+- Player-less weapon: BaseProjectile AmmoFraction/TopUpAmmo/SetLightsOn hold the gun without its owner; ours
   rehydrates a held entity's Magazine only with its parent present (`persist/rehydrate.rs::held`).
 - Saveless nodes: HackableLockedCrate#3146/#3243 and BasePlayer#3572 recorded with no save and no
   prefabID (IsDebugging, get_isClient/isServer, GetParentEntity, SupportsServerOcclusion,
   ShouldInheritNetworkGroup, get_IsBot): nothing to build.
 - A child's parent node (PivotPoint, ServerWorldPosition), as round 6 noted.
+- Ours, not a capture gap: keep each Transform's quaternion (spawn/placement), read by
+  GetNetworkRotation. Unblocks 2 skip-only tags: BaseNetworkable.GetNetworkRotation,
+  BaseEntity.set_ServerRotation (the only rotation files among the 43 candidates).
