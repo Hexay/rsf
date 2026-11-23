@@ -3,6 +3,8 @@
 # usage: tools/locked.sh build|gate|vanilla <command…>
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
+# heavy (HEAVY_SLOTS, default 1) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
+# its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
 # build has BUILD_SLOTS (default 2) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
 # install clone + port). Waiters queue FIFO (LOCK_PRIO=1 first) and the head takes whichever slot
 # frees first.
@@ -23,6 +25,7 @@ set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
 case ${1:-} in
   build) rels=(out/.build.lock); for ((i = 2; i <= ${BUILD_SLOTS:-2}; i++)); do rels+=("out/.build$i.lock"); done ;;
+  heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-1}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
   gate) rels=(out/regress/.gate.lock) ;;
   pending) rels=() ;;
   vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla$i.lock"); done ;;
@@ -102,7 +105,7 @@ is_ancestor() {
 # LOCK_SAME_TREE (tools/rustc-wrap.sh): a slot held from inside that tree counts as ours. That holder's
 # cargo may be blocked on the build-dir lock our cargo holds; waiting on it would deadlock both.
 same_tree() {
-  [ -n "${LOCK_SAME_TREE:-}" ] || return 1
+  [ -n "${LOCK_SAME_TREE:-}" ] && [ "$name" != heavy ] || return 1
   local l h c
   for l in "${locks[@]}"; do
     for h in $(holders "$l"); do
