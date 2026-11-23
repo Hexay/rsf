@@ -35,11 +35,14 @@ pub fn die_call(world: &mut World, e: Entity, initiator: Option<Entity>) {
 }
 
 /// `Hurt(HitInfo)` by type, as `melee::on_attacked` picks it: players, NPCs, then the patrol heli
-/// and Bradley through their OnAttacked (a player attacker also gets the hit notify), a car's
+/// and Bradley through their OnAttacked (a player attacker also gets the hit notify), a vehicle
 /// module (`BaseVehicleModule.Hurt`), else the base Hurt (`combat::structure`) and `OnDied` on a death.
 pub fn hurt_info(world: &mut World, e: Entity, info: &mut HitInfo) {
     if world.get::<Player>(e).is_some() {
         return super::player::hurt(world, e, info);
+    }
+    if crate::vehicle::car_damage::hurt_module(world, e, info) {
+        return;
     }
     if world.get::<super::hurt::Combat>(e).is_none() {
         return;
@@ -52,9 +55,6 @@ pub fn hurt_info(world: &mut World, e: Entity, info: &mut HitInfo) {
     }
     if world.get::<crate::events::bradley::Bradley>(e).is_some() {
         return crate::events::bradley::on_attacked(world, e, info);
-    }
-    if crate::vehicle::car_damage::hurt_on_car(world, e, info) {
-        return;
     }
     if let Some(dead) = super::structure::hurt(world, e, info).killed(e) {
         crate::melee::on_died(world, dead, info);
