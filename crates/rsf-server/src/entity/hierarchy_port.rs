@@ -86,18 +86,18 @@ pub fn set_server_position(world: &mut World, e: Entity, value: PVec3) {
     world.entity_mut(e).insert(PositionDirty);
 }
 
-/// port: BaseEntity.set_ServerRotation — a different `localRotation` marks `hasChanged`.
-/// TODO(exact): ours stores Euler degrees; `Quaternion ==` is a dot-product compare.
+/// port: BaseEntity.set_ServerRotation — unless `localRotation == value` (`Quaternion ==`), the
+/// transform stores `value` (`StoredRotation`) and marks `hasChanged`.
 #[crate::probe::hit]
 pub fn set_server_rotation(world: &mut World, e: Entity, value: Quat) {
-    let euler = crate::weapons::world_object::euler_of(value);
-    let Some(mut t) = world.get_mut::<Transform>(e) else { return };
-    let cur: PVec3 = t.rotation.into();
-    if vec_eq(cur, euler) {
+    if world.get::<Transform>(e).is_none() || crate::math::unity::eq(super::bounds::transform_rotation(world, e), value) {
         return;
     }
-    t.rotation = euler.into();
-    world.entity_mut(e).insert(PositionDirty);
+    let stored = super::bounds::StoredRotation::new(value);
+    if let Some(mut t) = world.get_mut::<Transform>(e) {
+        t.rotation = stored.euler;
+    }
+    world.entity_mut(e).insert((stored, PositionDirty));
 }
 
 /// `Vector3 ==`: the squared distance under 1e-10.
