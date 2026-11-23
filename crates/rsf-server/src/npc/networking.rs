@@ -1,7 +1,7 @@
 //! `NPCNetworking` on the server (rsf-ai `networking`), on each prefab truth's components.json
 //! lists it with: `InitShared` at server init, the host half of `Tick` (the brains compute its
 //! inputs after their FSM tick), and `SaveComponent`'s `npcTargetState`. The state lives in
-//! `NetIndex` by net id (see `entity::NetIndex`).
+//! `NetIndex` by net id (see `entity::NetIndex`). Untagged (no `port:`) until vectors check it.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::networking::{FLAG_IS_ALERT, Inputs, NpcNetworking};
@@ -22,17 +22,14 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// port: NPCNetworking.InitShared
-#[crate::probe::hit]
+/// See NPCNetworking.InitShared.
 fn init_shared(world: &mut World, e: Entity) {
     let (Some(id), Some(r)) = (world.get::<Networkable>(e).map(|n| n.id), world.get::<Transform>(e).map(|t| t.rotation)) else { return };
     let f = unity::rotate(unity::euler(rsf_physics::v3(r.x, r.y, r.z)), unity::FORWARD);
     world.resource_mut::<NetIndex>().2.insert(id, NpcNetworking::init_shared([f.x, f.y, f.z]));
 }
 
-/// port: NPCNetworking.Tick
-/// The flag and send; `i` = what the brain read off its senses and agent.
-#[crate::probe::hit]
+/// See NPCNetworking.Tick: the flag and send; `i` = what the brain read off its senses and agent.
 pub fn tick(world: &mut World, e: Entity, i: &Inputs) {
     let Some(n) = world.get::<Networkable>(e) else { return };
     let (id, group) = (n.id, n.group);
@@ -52,8 +49,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     }
 }
 
-/// port: NPCNetworking.SaveComponent
-#[crate::probe::hit]
+/// See NPCNetworking.SaveComponent.
 fn save_component(n: &NpcNetworking, info: SaveInfo, msg: &mut ProtoEntity) {
     if info.for_disk {
         return;

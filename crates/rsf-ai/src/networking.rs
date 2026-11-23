@@ -25,13 +25,13 @@ pub struct Inputs {
 }
 
 impl NpcNetworking {
-    /// port: NPCNetworking.InitShared
+    /// See NPCNetworking.InitShared.
     /// `forward` = the owner's `transform.forward`.
     pub fn init_shared(forward: V3) -> Self {
         Self { look_direction: forward, desired_swim_depth: 0.0 }
     }
 
-    /// port: NPCNetworking.Tick
+    /// See NPCNetworking.Tick.
     /// `alert` = `HasFlag(Reserved6)`; `subscribed` = the owner's network group has subscribers.
     /// `Some(flag)` = `SetFlagLocal(Reserved6, flag); SendNetworkUpdate()`.
     pub fn tick(&mut self, i: &Inputs, alert: bool, subscribed: bool) -> Option<bool> {
