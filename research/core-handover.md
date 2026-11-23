@@ -492,6 +492,10 @@ BaseNetworkable.cs:711-830, 900-966; LivestockAnimal.cs:4655-4762 (SetNetworkedF
 StartSetFlags(SendNetworkUpdate)); rsf-server entity/admission.rs:1-205, entity_updates.rs,
 net_cache.rs, save.rs:183-232, animal/puppet.rs:100-289; tools/replay animals.rs, npcs.rs:90-200.
 
+## Later net work
+
+See research/net-handover.md (round 7 on: mount pins matched by vanilla frame, fix-dismount).
+
 ## Bench gaps (round 6, fix-bench-gaps)
 
 Bench 1741/203/496/0 at the start → 1749/202/494/0 (pass/known/skip/fail).
