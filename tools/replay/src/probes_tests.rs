@@ -10,18 +10,19 @@ fn rec(t: f64, seq: u64, f: &str, ent: Option<u64>, user: Option<u64>, v: Value)
 
 /// A vector probe's `skip` record has no `t`: dropped, the rest still load.
 #[test]
-fn skip_records_load_as_nothing() {
+fn skip_records_load_as_nothing() -> Result<(), String> {
     let dir = std::env::temp_dir().join(format!("replay-probes-skip-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let path = dir.join("probe.jsonl");
     let lines = [
         r#"{"seq":76,"fn":"NPCNetworking.SaveComponent","depth":0,"skip":true}"#,
         r#"{"t":1795461939.5,"seq":77,"fn":"NPCNetworking.SaveComponent","depth":0,"ent":12638,"user":null,"v":{}}"#,
     ];
-    std::fs::write(&path, lines.join("\n")).unwrap();
-    let recs = load(&path).unwrap();
-    std::fs::remove_dir_all(&dir).unwrap();
-    assert_eq!(recs.iter().map(|r| r.seq).collect::<Vec<_>>(), [77]);
+    std::fs::write(&path, lines.join("\n")).map_err(|e| e.to_string())?;
+    let recs = load(&path);
+    std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
+    assert_eq!(recs?.iter().map(|r| r.seq).collect::<Vec<_>>(), [77]);
+    Ok(())
 }
 
 const U: u64 = 76_561_190_000_000_000;
