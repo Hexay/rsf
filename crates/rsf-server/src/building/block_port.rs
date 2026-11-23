@@ -17,7 +17,6 @@ const GRADE_COUNT: i32 = 5;
 /// The `BuildingBlock` fields `Block` lacks.
 #[derive(Component, Debug, Clone, PartialEq)]
 pub struct BlockState {
-    pub custom_colour: u32,
     pub wallpaper_id: u64,
     pub wallpaper_id2: u64,
     pub wallpaper_health: f32,
@@ -42,7 +41,6 @@ pub struct BlockState {
 impl Default for BlockState {
     fn default() -> Self {
         Self {
-            custom_colour: 0,
             wallpaper_id: 0,
             wallpaper_id2: 0,
             wallpaper_health: -1.0,
@@ -79,13 +77,13 @@ pub fn set_model_state(world: &mut World, e: Entity, v: u64) {
 /// port: BuildingBlock.get_customColour
 #[crate::probe::hit]
 pub fn custom_colour(world: &World, e: Entity) -> u32 {
-    world.get::<BlockState>(e).map_or(0, |s| s.custom_colour)
+    world.get::<Block>(e).map_or(0, |b| b.custom_colour)
 }
 
 /// port: BuildingBlock.set_customColour
 #[crate::probe::hit]
-pub fn set_custom_colour(s: &mut BlockState, v: u32) {
-    s.custom_colour = v;
+pub fn set_custom_colour(b: &mut Block, v: u32) {
+    b.custom_colour = v;
 }
 
 /// port: BuildingBlock.set_wallpaperID
@@ -287,7 +285,7 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
         wallpaper_rotation2: s.wallpaper_rotation2,
         ..Default::default()
     }));
-    if s.custom_colour != 0 {
-        msg.simple_uint = Some(Box::new(SimpleUInt { value: s.custom_colour }));
+    if b.custom_colour != 0 {
+        msg.simple_uint = Some(Box::new(SimpleUInt { value: b.custom_colour }));
     }
 }

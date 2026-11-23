@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{
-    BuildingBlock as ProtoBlock, DecayEntity as ProtoDecay, Entity as ProtoEntity, Workbench as ProtoWorkbench,
+    BuildingBlock as ProtoBlock, DecayEntity as ProtoDecay, Entity as ProtoEntity, SimpleUInt, Workbench as ProtoWorkbench,
 };
 
 use super::defs::Construction;
@@ -50,6 +50,8 @@ pub struct Block {
     /// `modelState` (`ConstructionSkin.DetermineConditionalModelState`): 0, conditional models
     /// are not evaluated yet.
     pub model_state: u64,
+    /// `customColour`, 0 = none (only a load sets it: placement colours aren't ported).
+    pub custom_colour: u32,
 }
 
 /// `DecayEntity`. Removing it (any kill) leaves its building and re-checks the split.
@@ -94,6 +96,10 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
             wallpaper_health2: -1.0,
             ..Default::default()
         }));
+        // BuildingBlock.Save: `simpleUint` only for a non-zero colour
+        if b.custom_colour != 0 {
+            msg.simple_uint = Some(Box::new(SimpleUInt { value: b.custom_colour }));
+        }
     }
     if let Some(Extra::Workbench) = world.get::<Extra>(e) {
         msg.workbench = Some(Box::new(ProtoWorkbench {
