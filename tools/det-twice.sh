@@ -11,8 +11,9 @@ top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
 [ -z "${DET_HELD:-}" ] && DET_HELD=1 exec tools/locked.sh gate nice -n 10 "$self" "$bin" "$out" -j "$jobs" "$@"
 mkdir -p "$out"
+# other runs' prunes keep this side's dirs until they are moved (tools/replay/src/regress/lease.rs)
+export RSF_REGRESS_LEASE=$$
 for side in a b; do
-  # --keep: a concurrent run's prune must not drop this side's dirs before they are moved
   "$bin" regress run --fresh -j "$jobs" --keep 200 "$@" >"$out/$side.log" 2>&1
   mkdir -p "$out/$side"
   grep -o 'out/regress/[^/ ]*/last-[^ ]*' "$out/$side.log" | while read -r d; do
