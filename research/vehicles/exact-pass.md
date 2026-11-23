@@ -168,3 +168,14 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   - A/B (tools/ab-bytes.sh, master ab91d4f21 vs out/wirevehicles/bin1) on decay-vehicles-s20, vehicles3-deepsea,
     mount-dpvshallow, deaths2-carrepel-s31, combat5-flame-s26, alloweditems-bait-s10, car2-damage,
     vehicles2-horseupdate: control 0 diffs; branch only coverage.json (same hit sets).
+- Push 2 (wiring): `base_vehicle::vehicle_parent` is the `VehicleParent()` dispatch (BaseVehicleModule /
+  BaseVehicle / BaseVehicleMountPoint / SlotMachine / BaseMountable), the mount point's walk stops on
+  `is_vehicle_root` (BaseVehicle / BaseVehicleModule). A/B bin1m (c91bedc1a) vs bin2 on 10 mount/car entries:
+  control 0 diffs; only coverage.json, +BaseVehicle.IsVehicleRoot in 6. BaseVehicle.VehicleParent and the module
+  pair stay unhit: `dismount_pos::points_owner` and `player_flags::get_mounted_vehicle` call BaseMountable's
+  non-virtual form (modular-car seats: making them virtual is a behaviour push; check car entries).
+- Trains (parked, negative result): TrainCar.SetTheRestFromFrontWheelData's `ref frontTS` and every
+  TrainTrackSpline `this` are plain objects the tap records with `transform.rotation` only (no position, no
+  node id), so no vector can name the spline; MoveAlongSpline's `MoveResult` records `ret: null`. Unblock in the
+  tap (record a spline node's position, or a non-entity ref arg as a node), then add `TrainTrackSpline.* state
+  transform.position` to data/vector-probes/server/include.txt and recapture `veh-trains` (34 s, vectors-run.sh).

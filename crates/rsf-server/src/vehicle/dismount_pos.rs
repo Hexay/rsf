@@ -29,7 +29,7 @@ fn is(world: &World, e: Entity, class: &str) -> bool {
 
 /// port: BaseMountable.VehicleParent — the parent when it is a `BaseVehicle`.
 #[crate::probe::hit]
-fn vehicle_parent(world: &World, e: Entity) -> Option<Entity> {
+pub(super) fn mountable_vehicle_parent(world: &World, e: Entity) -> Option<Entity> {
     super::parent_of(world, e).filter(|&p| is(world, p, "BaseVehicle"))
 }
 
@@ -37,13 +37,13 @@ fn vehicle_parent(world: &World, e: Entity) -> Option<Entity> {
 /// vehicle parent that lists it among its mount points and does not leave them to its seats
 /// (`childMountableHandleDismountPoints`); `BaseVehicle`'s then defers up every vehicle parent.
 fn points_owner(world: &World, seat: Entity) -> Entity {
-    let mut at = match vehicle_parent(world, seat) {
+    let mut at = match mountable_vehicle_parent(world, seat) {
         Some(v) if is(world, seat, "BaseVehicle") => v,
         Some(v) if !fields(world, v).child_handles && is_vehicle_mount_point(world, v, seat) => v,
         _ => return seat,
     };
     for _ in 0..4 {
-        match vehicle_parent(world, at) {
+        match mountable_vehicle_parent(world, at) {
             Some(v) => at = v,
             None => break,
         }
