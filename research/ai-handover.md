@@ -172,13 +172,17 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
 
 - livestock-26139947.jsonl now holds each RootMotionData field's `<f>.inPlaceAnimation.name/.length`
   and `<f>.<x|y|z>MotionCurve.length`/`.yRotationCurve.length` (key counts), from truth gen2.json
-  (`Gen2RootMotion.cs`) via `ai-root-motion <gen2.json> <livestock.jsonl>`. Read with
+  (`Gen2RootMotion.cs`) via `ai-gen2-fill <gen2.json> <livestock.jsonl>`. Read with
   `LsPrefab::root_motion("<f>")`. Cow: hurt.Stand/CanterKnockdown 2.9333 s, turnAndRun
   TurnLeft/Right 1.8333, TurnAbout 2.0; sheep has no knockdowns, turns 1.3333. Curve keys (for
   `AnimationCurve.Evaluate`) stay in out/truth/26139947/gen2.json `rootMotion`.
 - bodies.rs loader fixes: `kick` read `kick.Animation.length` (RootMotionData: never recorded, so
   `kick_has_animation` was always false); `canter_turn` read `turnCantering.turnLeft` (wrong case).
 - ShouldStagger reads only Health/MaxHealth/StaggerRatio (StaggerRatio already recorded).
+- Teams (2026-11-23): gen2.json `teams` holds all 12 NPCTeam assets (the 6 in prefabs-26139947.jsonl
+  match it exactly); `ai-gen2-fill` writes the record's `Senses.team.*` (at_tick's shape) and
+  `LsPrefab::of` puts it in `gen2.senses.team`. Livestock: players Attack, attackers Attack, attacks
+  Bear/Wolf/BigCat/Crocodile, fears none. Jellyfish NPCTeam_Crabs, seaturtle NPCTeam_Critters.
 
 ### fix-npc-spawn (2026-11-22): unseen mid-window Gen2 spawns
 

@@ -3,7 +3,7 @@
 # owner's own fields and, for livestock, its RustNavMeshAgent params. `repro up --probes` (armed at boot,
 # so loaded animals record). Merge: ai-prefab-states --livestock.
 # Gotcha: a RootMotionData field's `<f>.length` records nothing (no such member); its in-place clip and
-# curve key counts come from truth gen2.json via `ai-root-motion` (crates/rsf-ai/src/bin/ai-root-motion.rs).
+# curve key counts come from truth gen2.json via `ai-gen2-fill` (crates/rsf-ai/src/bin/ai-gen2-fill.rs).
 
 [[probe]]
 fn = "Rust.Ai.Gen2.LivestockAnimalFSM.InitShared"

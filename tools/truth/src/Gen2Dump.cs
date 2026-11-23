@@ -47,7 +47,31 @@ namespace Rsf.Truth
             tree["prefabs"] = prefabs;
             tree["clips"] = clips;
             tree["rootMotion"] = rootMotion;
+            tree["teams"] = Teams(ser);
             o.Write("gen2.json", tree, prefabs.Count);
+        }
+
+        /// Every NPCTeam asset by name (loaded ones, plus any a SenseComponent's team reaches through
+        /// attacks/fears): its serialized fields, lists in source order (StanceToward's Contains order).
+        private static SortedDictionary<string, object> Teams(Ser ser)
+        {
+            var found = new List<NPCTeam>(Resources.FindObjectsOfTypeAll<NPCTeam>());
+            foreach (var e in Game.Entities())
+            {
+                var go = Game.Prefab(e.Key);
+                foreach (var s in go != null ? go.GetComponentsInChildren<SenseComponent>(true) : new SenseComponent[0])
+                    if (s.Team != null) found.Add(s.Team);
+            }
+            var teams = Out.Obj();
+            for (var i = 0; i < found.Count; i++)
+            {
+                var t = found[i];
+                if (t == null || teams.ContainsKey(t.name)) continue;
+                teams[t.name] = ser.Fields(t);
+                found.AddRange(t.attacks);
+                found.AddRange(t.fears);
+            }
+            return teams;
         }
 
         private static object Part<T>(Ser ser, GameObject go) where T : Component
