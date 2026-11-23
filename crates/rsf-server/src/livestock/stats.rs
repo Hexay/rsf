@@ -1,7 +1,6 @@
 //! port: LivestockAnimal.RequestAnimalStats (`IsVisible(3)`, `CallsPerSecond(2)`) — the stats
 //! panel: needs, overgrazed ground, the caller's trust, age, yield, dung and sale value, sent
-//! back as `OnReceivedAnimalStats`. Not ported: `TickCondition`'s unsent health; trust's gaps
-//! are `livestock::trust`'s.
+//! back as `OnReceivedAnimalStats`. Trust's gaps are `livestock::trust`'s.
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
@@ -55,6 +54,8 @@ fn stats(world: &mut World, player: Entity, e: Entity) -> Option<LivestockAnimal
     let now = world.resource::<crate::sim::SimTime>().seconds();
     // PersistentTimer.Remaining: its TimeUntil set at the load.
     let age_left = l.timers.iter().find(|t| t.id == AGE_TIMER).map(|t| ((loaded + t.remaining) - now).max(0.0));
+    // get_Condition: health plus TickCondition's unsent part.
+    let health = (f64::from(health) + f64::from(super::condition::unsent_health(world, e))) as f32;
     let a = Animal { f: &f, genes: sv.genes, condition: if max > 0.0 { (health / max).clamp(0.0, 1.0) } else { 0.0 }, age_left, bred: l.mother.0 != 0 };
     let pos = world.get::<Transform>(e).map(|t| t.position).unwrap_or_default();
     let trust = super::trust::trust_of(world, player, e);
