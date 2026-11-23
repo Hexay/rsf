@@ -40,7 +40,7 @@ fn animal_leaf(l: &Leaf) -> Option<rsf_ai::animal::Leaf> {
         Leaf::IsInWater { min_depth } => A::IsInWater { min_depth },
         Leaf::IsTargetInWater => A::IsTargetInWater,
         Leaf::TargetIsInSafeZone => A::TargetIsInSafeZone,
-        Leaf::TargetInRange { range, predict } if predict == 0.0 => A::TargetInRange { range, offset: [0.0; 3] },
+        Leaf::TargetInRange { range, predict: 0.0 } => A::TargetInRange { range, offset: [0.0; 3] },
         Leaf::HasStraightPathToTarget => A::HasStraightPathToTarget,
         Leaf::CanReachTarget => A::CanReachTarget,
         Leaf::IsHealthBelow { fraction } => A::IsHealthBelow { fraction },
