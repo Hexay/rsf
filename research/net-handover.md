@@ -45,7 +45,7 @@ Still unchecked, keeping the old 1 s window. Close these in round 8 with frame-s
   hurt-chainsaw-s25 2/6, hurt-fire-s33 5/12, hurt2-helikill-s1 3/12, inv5-weaponmod-s30 1/2, mount-staletick
   1/14, proj-water-s4 1/14.
 
-## ai8-herd 31029: one extra ordered copy at the respawn's EnterGame (round 7, not fixed)
+## ai8-herd 31029: one extra ordered copy at the respawn's EnterGame (rounds 7–8, diagnosed, not fixed)
 
 On master 259d7137f (after fix-tapframes) the entry PASSes with 0 differ. snapcount still shows 31029 sent to
 conn ...382 twice by ours (13.570, 13.578) and once by vanilla (13.572).
@@ -54,10 +54,107 @@ conn ...382 twice by ours (13.570, 13.578) and once by vanilla (13.572).
   vanilla's batch copies, which ours' late batch then repeats.
 - Pins: `enter_games_by_user` = [0.2593, 0.3361] (pins' clock). Ours' second EnterGame logs at Ready +0.087
   (≈ 0.3449), so ours runs it after the pinned 0.3361. `update_phases_by_user` = [[0.25966, 0.0883], …].
-- Next: find why `entity/loading.rs::enter_game_of` (run at the player's update, `admission`) lands on the
-  frame after the pinned EnterGame. Suspects: the update-phase gate vs `enter_games` on the grid. Once it is on
-  vanilla's frame, a step whose entity sits in the viewer's SnapshotQueue should pose only. That is the
-  rejected "skip unsubscribed viewer" rule done right, keyed on ours' queue, not on subscription.
+- Cause: ours' update (admission) runs one frame after vanilla's. Vanilla runs UpdateSubscriptions, then
+  SendEntityUpdates, then `if (SnapshotQueue.Length == 0 && ...) EnterGame()` in one update
+  (BasePlayer.cs:11104-11121). GatherPlayersToUpdate (11070-11097) admits it in the first frame whose
+  `realtimeSinceStartupAsDouble` reaches `lastPlayerTick + serverTickInterval`. Ours' 31029 step (+0.079)
+  runs before ours' late update has queued 31029, so the step sends it directly, then ours' batch repeats it.
+- Tried, reverted (round 8, measured over 200 entries against master bc2f19caf):
+  - e55d442b9 (reverted by 913dc0425): `grid_after` floored the phase-estimated send onto the frame grid.
+    That fixed ai8's timing (batch at +0.079) but not the duplicate, and 20 entries got worse (state +1..+6,
+    differ +1: ai5-roam-warm, ai7-roam, ai8-roam, ai9-bears, attacked-fireball, build2-portal,
+    deaths-helispawn-s21, deaths3-prevlives-s3, deaths4-corpseorder-s8, frames-mutate-r1, gather-cooldown,
+    inv5-takelock-s7, io-pool-s10, join-metab-alive/dead, metab-respawn-s30, metab2-posy-s24,
+    msgs-holster-s36, rtclocks-savereads, temperature-r2). The 10 s phase medians are ms off the frame
+    starts, so the floor picks the wrong frame. It is not a port.
+  - 185a99180 (reverted): marked steps in a respawn's [StartLoading, FinishLoading] as join (pose only).
+    This fixed ai8's duplicate but is wrong. A ReceivingSnapshot player still gets `networkQueue[0]`
+    updates: SendEntityUpdates gathers them (4984-5001), and QueueUpdate skips only UpdateDistance (4879).
+    siege-anchor-s12 lost 7 `update(target)`s in user 1's 16 s respawn window (differ 33 → 35), and
+    deaths-npchits-s14 went 51 → 52. The same flaw is in the join window's rule, just over a shorter span.
+- Per-frame `frames` rt can't place the gate: it is read at HalloweenDungeon.Update, 2–27 ms after the gate
+  (frames-herd-r9's 18 `subs` records), so every grid point between two frames' rt leaves f vs f+1 open.
+
+## Pinned update frames (round 8: e62410e45 tap + pins, then the admission push)
+
+- Tap `gather` (tools/tap GatherClockTap.cs): per GatherPlayersToUpdate call that moved a lastPlayerTick,
+  `{"clock":"gather","f","users":[[SteamID, lastPlayerTick bits]]}` → pins `update_frames_by_user`.
+- entity::admission `pinned_frame`: admitted exactly in those frames, at puppet::frame_started of the frame.
+- puppet::step on those entries: in the viewer's update frame, held to `deliver_held` (after the frame's
+  subscriptions and SendNetworkUpdate queueing): queued in ours → that flush's copy (pose, cache dropped if
+  uncached); off its update frames → direct send.
+- Proof entries (recaptured, botfarm repro on a clone): gather-herd-r1, gather-herdjoin-r2 (ai8's respawn
+  case), gather-herd3-r3 (herd-r9's scenario), gather-herdjoin3-r4. snapcount L1 phase → pinned: 11 → 0,
+  7 → 0, 107 → 11, 141 → 19.
+- Tried and dropped on the way: admission on `grid::reached` (REACH early) split a frame's flush and its
+  deliveries into two steps (doubles, 72 → 31 only); a per-frame "already flushed" record instead lost the
+  ordered copy where ours' earlier-step flush had sent it cached.
+- Entries with no gather records keep the phase path: every entry except the four gather-* ones. Of those,
+  the ones with per-frame rt (captures after 2026-11-20) are car-spawn-wear, clocks3-loot-w7/w8,
+  frames-animals-r10, frames-familiar-r12, frames-herd-r9, frames-hunt-r11, herd2-savepose-r3/r4,
+  livestock-herd-r3/r4, livestock-hurtdraw-r14, misc15-familiarity-r3, rocket-spawn-ground,
+  vehicles-samdip2, vehicles5-carshove. Recapture any with the gather tap to put it on the exact path.
+
+## SnapshotQueue order and the rotation quaternion (round 8, fix-snaporder)
+
+Pushed 945f74288 (4cc8ccc62 queue, f783be9ed tests, 725c6be8b rotation ports, 324eff772 queue_for, merge).
+- `entity/net_queue.rs::NetworkQueue` = NetworkQueueList: slot array, LIFO free list, reset on empty/Clear
+  (HashSet`1 decompiled with ilspycmd into out/snaporder/hashset/, read only). `gather` = GatherFromQueue:
+  up to batch+1 scheduled, null/already-scheduled leave uncounted, removes in enumeration order.
+  `Clear(Group)` not ported: vanilla calls ClearEntityQueue only with no group (spectate, relay bots).
+- 324eff772: `groups::queue_for` (OnNetworkSubscribersEnter) now queues networkQueue[Update]
+  (BaseNetworkable.cs:1446), not the SnapshotQueue. Found via vehicles-ramupdate 84.413: after a partial gather
+  of a subscription burst (624 queued, 513 gathered) a car and its module refilled freed slots child-first.
+- Proof (out/snaporder/runs1 master→4cc8, runs2 4cc8→324e, runs12 = master→324e; scratchpad scripts
+  abscore.py/l1all.sh/orderdist.py are in this section's terms): control master vs copy identical. Every one of
+  204 entries' ours.jsonl moves; differ/kicked/state/causes equal to master's in all 204. det-spawns differ
+  only by `site` line numbers (mod.rs +1); randlog in combat-kill-s3/ids2-dropzero. snapcount L1 over moved
+  pairs master→head 438 → 270 (58 entries better, 15 worse; worst: siege-anchor-s12 14 → 28,
+  turret-hostile-s7, siege-wire-s2, clocks3-loot-w8). First-send order Kendall distance to vanilla
+  (runs1) 116 entries closer, 15 further.
+- The 9 gather-* pairs did NOT move: not a queue-order case. gather-herd3-r3 26132 (NPC) and its held
+  sickle 26137 / beancan 26139 spawn in one frame (56.464); vanilla sends the held items one update later
+  (56.596/56.688/56.700) with the parent absent from that gather, ours with the parent at 56.469. Open:
+  why vanilla's held entities first network one update late (held-item spawn/SetHeld network timing).
+- Rotation: GetNetworkRotation reads `bounds::transform_rotation` (StoredRotation / RestoredEuler);
+  set_ServerRotation compares with Quaternion == and stores StoredRotation::new. Both claimed (vectors in
+  core-entity; bench 1781/202/494/4 → 1786/201/494/0, cap-airdrop#46 known dropped). The bench observes a
+  root's `transform.rotation` only when ours keeps its quaternion (vector/fields.rs). Design: no new
+  component; StoredRotation already is the kept quaternion with an Euler guard, so Transform keeps Euler
+  and the many Euler writers stay valid.
+- Rejected, reverted (74f5b26ab, 572ec8c72): BaseEntity.Save rot = eulerAngles(store(Euler(loaded rot))).
+  177 entries' state≠ rose ~800 (1-4 ulp baseEntity.rot): regress windows are live snapshots, so vanilla's
+  transforms keep their spawn quaternions and save the loaded angles exactly. Right only after a disk load.
+- The 15 entries worse by L1 (master→945f74288), traced with an id-filtered queue/send log (temporary build
+  in rf-snaporder-gate, never committed; out/snaporder/dbg/*.dbg). No port bug; two causes, both the known
+  phase-path update frame (§ ai8-herd, § frames-herd-r9; BasePlayer.cs:11104-11121), plus noise:
+  1. Puppet re-send: ours' flush sends the entity 1-3 ms before the pinned step, which then finds it
+     unqueued and delivers again (`puppet::deliver`). Base hid it: the entity sat in the over-batch
+     SnapshotQueue, so the step skipped. siege-anchor-s12 (conn 6, 626.61: 10 ids), clans-roles-s18,
+     combat5-rad-s9, frames-animals-r10, proj-water-s4, siege-wire-s3, turret-hostile-s7.
+  2. Chained under an extra parent: held items now share the update-queue batch with their player
+     (correct queue, BaseNetworkable.cs:1446), and ours also flushes the player to that viewer where
+     vanilla's player update reached it in another update; the items root at the serialized player and go
+     ordered (vanilla unordered). dropmove-holster-s3 (23056), clocks3-loot-w8, combat6-fire-s28,
+     turret-hostile-s7 44.709. Base matched vanilla only through the wrong queue.
+  3. Not worse per event: antihack3-vineterrain-s32, proj2-anchortie (the moved send now matches vanilla);
+     combat4-hurtparent-s16, siege-wire-s2 (vanilla sends nothing then); inv5-takelock-s7 (a join batch
+     to conn 3 after vanilla's disconnect at 56.6).
+
+## frames-herd-r9 stags 26549–26552: unordered or doubled queued-pose sends (round 8, diagnosed; fixed on recaptured entries)
+
+Trace (`+rsf.trace` on `BaseEntity.ShouldNetworkTo`, `BasePlayer.SendSnapshots`, `Networkable.SwitchGroup`
+with `stack`). Pins' clock = snapcount − 9.06.
+- 47.605: the step's SwitchGroup out of hiding queues 26549 for all 3 viewers. A SendNetworkUpdateImmediate
+  then sends it to all 3 (ordered, as vanilla's) and sets ours' net cache.
+- conn#0 (user 0), 47.6634: the step is a queued pose, and ours' flush sends it from the cache, unordered.
+  Vanilla's step is uncached (serialized), so vanilla's cache was invalid. Untried candidate: a `!s.cached`
+  queued pose invalidates, as a direct one does (puppet.rs `step`).
+- conns 1/2: ours' update flushes the queue (cached, unordered) one frame before the step's frame. For
+  user 2 that is 1.7 µs earlier on the same pins time; for user 1, 47.6719 vs 47.6743. The step then finds
+  it unqueued and sends again, ordered. This has the same root as ai8: the update frame.
+- frames-herd-r9 itself has no gather records and stays on the phase path; its scenario recaptured as
+  gather-herd3-r3 is on the pinned frames (§ Pinned update frames).
 
 Tooling: probe totals now carry `by_fn` (unequal, unpaired per site), and report.txt prints a `site` line per
 site (tools/replay/src/probes.rs, probe_report.rs).

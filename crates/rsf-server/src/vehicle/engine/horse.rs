@@ -77,14 +77,25 @@ pub fn saddle(world: &mut World, e: Entity) -> Option<Option<Entity>> {
         return None;
     }
     let seats = super::car::seats(world, e);
-    if flags::has(world, e, flags::RESERVED9) {
+    if has_single_saddle(world, e) {
         return Some(seats.first().copied());
     }
-    if !flags::has(world, e, flags::RESERVED10) {
+    if !has_double_saddle(world, e) {
         return Some(None);
     }
     let driver = seats.get(1).is_some_and(|&s| crate::vehicle::mount::mounted_on(world, s).is_some());
     Some(seats.get(if driver { 2 } else { 1 }).copied())
+}
+
+/// port: RidableHorse.get_HasSingleSaddle — `Reserved9`.
+#[crate::probe::hit]
+pub fn has_single_saddle(world: &World, e: Entity) -> bool {
+    flags::has(world, e, flags::RESERVED9)
+}
+
+/// `RidableHorse.HasDoubleSaddle`: `Reserved10` (untagged until an entry mounts a double saddle).
+pub fn has_double_saddle(world: &World, e: Entity) -> bool {
+    flags::has(world, e, flags::RESERVED10)
 }
 
 /// port: RidableHorse.MaxMounted (`GetSeatCapacity`: double saddle 2, single 1, none 0); `None`

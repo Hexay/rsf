@@ -72,7 +72,29 @@ pub(crate) fn is_mountable(world: &World, e: Entity) -> bool {
     super::prefab(world, e).is_some_and(|i| i.is("BaseMountable"))
 }
 
-/// `BaseMountable.GetMounted` — the player on `seat`.
+/// `GetMounted()` by class.
+pub fn get_mounted(world: &mut World, seat: Entity) -> Option<Entity> {
+    if super::prefab(world, seat).is_some_and(|i| i.is("Ballista")) { ballista_get_mounted(world, seat) } else { mountable_get_mounted(world, seat) }
+}
+
+/// port: BaseMountable.GetMounted — `_mounted` on the server.
+#[crate::probe::hit]
+fn mountable_get_mounted(world: &World, seat: Entity) -> Option<Entity> {
+    mounted_on(world, seat)
+}
+
+/// port: Ballista.GetMounted — `GetDriver()`.
+#[crate::probe::hit]
+fn ballista_get_mounted(world: &mut World, ballista: Entity) -> Option<Entity> {
+    // Gotcha: without mount points GetDriver asks GetMounted again (vanilla overflows the stack);
+    // every truth Ballista has one, only a test fixture's lacks it.
+    if !super::base_vehicle::has_mount_points(world, ballista) {
+        return None;
+    }
+    super::base_vehicle::get_driver(world, ballista)
+}
+
+/// `_mounted`: the player on `seat` (vanilla's field reads; `get_mounted` is the virtual).
 pub fn mounted_on(world: &World, seat: Entity) -> Option<Entity> {
     let p = world.get::<Rider>(seat)?.0;
     world.get::<Mounted>(p).is_some_and(|m| m.seat == seat).then_some(p)
@@ -114,7 +136,8 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<(), 
     }
     let seat = match super::vehicle_of(world, target) {
         Some(v) if !super::engine::car::seats(world, v).is_empty() => {
-            if mounted_on(world, v).is_some() {
+            // BaseVehicle.AttemptMount: `GetMounted() != null`
+            if get_mounted(world, v).is_some() {
                 return Ok(());
             }
             if !super::base_vehicle::owner::mount_eligable(world, v, player) {

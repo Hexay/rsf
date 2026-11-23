@@ -47,8 +47,10 @@ impl EntityEnv for WorldEnv<'_> {
         unimplemented!("TimedExplosive.Explode")
     }
 
-    fn hurt(&mut self, _ent: u64, _amount: f32, _ty: usize, _attacker: Option<u64>, _use_protection: bool) {
-        unimplemented!("BaseCombatEntity.Hurt(Single,DamageType,BaseEntity,Boolean)")
+    fn hurt(&mut self, ent: u64, amount: f32, ty: usize, attacker: Option<u64>, use_protection: bool) {
+        let Some(e) = self.ent(ent) else { return };
+        let attacker = attacker.and_then(|a| self.ent(a));
+        crate::combat::hurt_call::hurt_amount(self.world, e, amount, ty, attacker, use_protection);
     }
 
     fn is_destroyed(&mut self, ent: u64) -> bool {

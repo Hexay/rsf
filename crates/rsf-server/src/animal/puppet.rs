@@ -77,6 +77,17 @@ pub fn clock_start(world: &World) -> Option<Duration> {
     world.get_resource::<Puppets>()?.start
 }
 
+/// Whether the step now is at or past grid frame `frame` on the puppets' clock: the instant
+/// `pin_to_frames`' steps on that frame fall due (`entity::admission` admits a pinned update then,
+/// so the frame's deliveries and its flush share one step).
+pub fn frame_started(world: &World, frame: Duration) -> bool {
+    let now = world.resource::<SimTime>().now;
+    match world.get_resource::<Puppets>().and_then(|p| p.start) {
+        Some(start) => at(start, frame.saturating_sub(start).as_secs_f64()) <= now,
+        None => frame <= now,
+    }
+}
+
 /// Pin time `t` on the sim clock; the one conversion both `next_due` and `frame` use, so a
 /// deadline it names is due when the loop steps to it.
 fn at(start: Duration, t: f64) -> Duration {
@@ -355,7 +366,7 @@ fn count(world: &mut World, f: impl FnOnce(&mut PuppetSends)) {
 /// (BasePlayer.SendEntitySnapshots.NeedsSerialization), else ordered: a divergence that shows.
 /// A joiner's join snapshot only poses (BasePlayer.SendSnapshots' SnapshotQueue, which ours' join
 /// fills itself), as does one the pose's group switch queued for that viewer (Networkable.SwitchGroup
-/// → OnNetworkSubscribersEnter: its SnapshotQueue sends it) and one to a viewer ours has not
+/// → OnNetworkSubscribersEnter: its update queue sends it) and one to a viewer ours has not
 /// connected (QueueUpdate: `if (!IsConnected) return;`); an unknown viewer falls back to `pose`'s
 /// SendNetworkUpdate to all.
 fn step(world: &mut World, e: Entity, s: &Step) {
@@ -372,14 +383,53 @@ fn step(world: &mut World, e: Entity, s: &Step) {
     let Some((v, conn, queued)) = crate::entity::admission::viewer_of(world, s.viewer).and_then(|v| {
         let sub = world.get::<crate::entity::groups::Subscriber>(v)?;
         let id = world.get::<Networkable>(e).map(|n| n.id);
-        Some((v, sub.conn, id.is_some_and(|id| sub.snapshot_queue.contains(&id))))
+        Some((v, sub.conn, id.is_some_and(|id| sub.snapshot_queue.contains(&id) || sub.update_queue.contains(&id))))
     }) else {
         return count(world, |c| c.unconnected += 1);
     };
+    match crate::entity::admission::pinned_admits_now(world, v) {
+        Some(true) => return world.get_resource_or_insert_with(HeldSteps::default).0.push((e, v, conn, s.cached)),
+        // Off the viewer's update frames vanilla's send was no flush (SendNetworkUpdateImmediate,
+        // a spawn): direct, whatever ours' queues hold.
+        Some(false) => return deliver(world, e, v, conn, s.cached),
+        None => {}
+    }
     if queued {
         return count(world, |c| c.queued += 1);
     }
-    if !s.cached {
+    deliver(world, e, v, conn, s.cached);
+}
+
+/// Deliveries to a viewer whose pinned update runs this frame, held for [`deliver_held`].
+#[derive(Resource, Debug, Default)]
+struct HeldSteps(Vec<(Entity, Entity, crate::net::ConnId, bool)>);
+
+/// A held step, once the frame's subscriptions and `SendNetworkUpdate`s have queued: vanilla sent
+/// it from that update's SendEntityUpdates (BasePlayer.cs:15774-15775 UpdateSubscriptions, then
+/// 10938 ConnectedPlayersUpdate), so one ours' viewer queues hold is that flush's: pose only, the
+/// cache dropped if vanilla serialized it. Else the direct send.
+pub fn deliver_held(world: &mut World) {
+    let Some(HeldSteps(held)) = world.remove_resource::<HeldSteps>() else { return };
+    for (e, v, conn, cached) in held {
+        let id = world.get::<Networkable>(e).map(|n| n.id);
+        let queued = world
+            .get::<crate::entity::groups::Subscriber>(v)
+            .zip(id)
+            .is_some_and(|(sub, id)| sub.snapshot_queue.contains(&id) || sub.update_queue.contains(&id));
+        if !queued {
+            deliver(world, e, v, conn, cached);
+            continue;
+        }
+        if !cached {
+            crate::entity::net_cache::invalidate(world, e);
+        }
+        count(world, |c| c.queued += 1);
+    }
+}
+
+/// `step`'s direct send to `v`.
+fn deliver(world: &mut World, e: Entity, v: Entity, conn: crate::net::ConnId, cached: bool) {
+    if !cached {
         crate::entity::net_cache::invalidate(world, e);
     }
     let ordered = !crate::entity::net_cache::cached_for(world, e, v, conn);
@@ -391,7 +441,7 @@ fn step(world: &mut World, e: Entity, s: &Step) {
         } else {
             c.cached += 1;
         }
-        if ordered && s.cached {
+        if ordered && cached {
             c.cached_but_serialized += 1;
         }
         c.this_frame.push((frame, v));

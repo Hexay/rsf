@@ -181,6 +181,72 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   takes the virtual. A/B bin3 (a232db334) vs bin4 on 16 vehicle entries: control 0; only coverage.json:
   +BaseVehicle.VehicleParent (7), +BaseVehicleModule.IsVehicleRoot/VehicleParent (deaths3-mountpickup-s33),
   -BaseMountable.VehicleParent in 4 (it had run on vehicles: a false hit, gone).
+- Push 5 (8ec48e3e0): `ignoreVehicleParent` (truth `Dismount.ignore_vehicle_parent`: ballista, mortar,
+  boat-building cannons and steering wheel). A/B on 16 gun/siege/vehicle entries: 0 diffs, coverage included.
+- Push 6: BaseVehicle.PrePlayerDismount (empty base every override calls first) in `dismount::leave_seat`;
+  `all_mount_points` tagged BaseVehicle.get_allMountPoints. A/B bin5m vs bin6 on 14 mount entries: only
+  coverage.json (+PrePlayerDismount in 8, +get_allMountPoints in 2). Open: BaseCardGameEntity's override,
+  PlayerMounted (callers in HorseSaddle/BaseSubmarine/Snowmobile/BaseVehicle.AttemptMount).
+- Push 7 (331f20c47, 31bf82d84): BaseMountable.GetMounted is the virtual `mount::get_mounted` with Ballista's
+  override (`GetDriver()`); `mounted_on` stays the `_mounted` field read. A/B on 53 mount/vehicle entries
+  (out/wirevehicles/ab7.entries): only coverage.json (+GetMounted in 20). Gotcha: a Ballista without mount points
+  recurses GetDriver ↔ GetMounted (vanilla overflows); only a test fixture has one, so it returns none there.
+- Push 8 (76715cbec + untag): RidableHorse.get_HasSingleSaddle in `engine::horse::saddle`; HasDoubleSaddle wired,
+  untagged (no entry mounts a double saddle). A/B 53 entries: only coverage.json (+HasSingleSaddle in 3).
+- Push 9 (a4de0f51b): BaseVehicleModule.get_PropagateDamage in ModularCar.ModuleHurt; the vector field keeps the
+  untagged `propagates`. A/B bin8 vs bin9 on 53 entries: only coverage.json (+get_PropagateDamage in 3 car entries).
+- Push 10 (cff2b84d6, behaviour, 0 byte changes): BaseVehicleModule.OnHealthChanged is rsf_vehicle's port from
+  the health setter (`conditionals::on_health_changed`), over modular_env hooks base_on_health_changed,
+  module_item (module-container item at the module's socket), set_item_condition (Item.condition clamp + ceil
+  dirty; new: the item follows the module's health), module_reached_zero_health (now in the setter, as vanilla,
+  not after Hurt), refresh_conditionals. A/B bin9m vs bin10 on 53 entries: only coverage.json
+  (+BaseVehicleModule.OnHealthChanged, +BaseCombatEntity.OnHealthChanged in 19).
+- Push 11 (2f8659117): RefreshConditional's adjacency asks rsf_vehicle's TryGetAdjacentModuleInFront/Behind
+  (lazily, past the health/lock checks) over first_socket_index (get_FirstSocketIndex), num_sockets_taken,
+  try_get_module_at. A/B: only coverage.json (+the three in all 53: every world has cars).
+- Push 12 (ede656a57): AcceptPropagatedDamage is rsf_vehicle's port over set_propagate_damage and EntityEnv.hurt
+  (`hurt_call::hurt_amount`); `hurt_info` routes every vehicle module to BaseVehicleModule.Hurt, ahead of the
+  Combat check (e0c42c0c0). The server fn keeps the tag: server vectors trace calls through server probes only.
+  A/B vs merge control: 0 byte changes, hit set unchanged.
+- Push 13 (c67612310, pure): the WorldEnv trace bridge. rsf_vehicle `traced` enters through
+  `Env::trace_enter/exit`, and WorldEnv opens `+rsf.trace` records (`probe::open_bridged`). probe::record
+  dedupes the same fn opened directly inside itself by the other side, so a server `#[hit]` keeps its tag and
+  vector invoker. Moving tags to rsf_vehicle would skip their vectors. A/B over 204 entries: 0 byte changes,
+  coverage.json identical.
+- Push 14 (939862a42): ModularCar.ModuleHurt, PropagateDamageToModules and AcceptPropagatedDamage run
+  rsf_vehicle's bodies. The new hooks are attached_modules, kill_gib, propagate_damage, base_module_hurt and
+  `Env::random_end_call`. The draw is at the PropagateDamageToModules site, and the server fns stay as the
+  vector entries. A/B vs bin13 over 204 entries: 0 state diffs, coverage.json identical. randlog.jsonl changes in
+  4 entries (car-spawn-wear, car2-damage, tapclock-loottags-s22, vehicles5-carshove), and only in the `at`
+  source location: the PropagateDamageToModules draw moved from car_damage.rs:204 to engine/env.rs:56, and the
+  OnModuleDamaged draw from car_damage.rs:245 to car_damage.rs:229. Site, seq and stream states are unchanged.
+  Vectors: PropagateDamageToModules 4/4 and AcceptPropagatedDamage 7/7 pass, with 0 skips. Only
+  AcceptPropagatedDamage is claimed. Its body (set_propagate_damage, hurt, set_propagate_damage) doesn't read
+  attached_modules.
+- Blocked: ModularCar.PropagateDamageToModules claim. It draws once per `AttachedModuleEntities` entry, and
+  attached_modules is net id order (TODO(exact)). Vanilla's list is `ModuleEntityAdded`'s `List.Add` order, the
+  `Invoke(0)` that `OnChildAdded` queues. Net id order matches it on every path we run: fresh spawn adds modules
+  in socket = spawn order, a load spawns in net id order (children/restored.rs), and kills keep the order of the
+  rest. All 16 multi-module `<AttachedModuleEntities>` lists in data/vectors/server are in net id order. Unblock:
+  a per-car attach list filled where `ModuleEntityAdded` runs (modular_preset, modular_load::modules_added, the
+  invoke's one-frame delay), read by attached_modules, clocks/decay.rs and engine/car.rs.
+- Blocked: ModularCar.ModuleHurt claim. BaseModularVehicle.ModuleHurt is `DoExplosionForce(info)`, and
+  base_module_hurt is empty (TODO(exact): no rigidbody impulse). Its 9 vectors pass anyway, since none of them
+  records the body's velocity. DoExplosionForce (BaseVehicle.cs:835) checks !IsDead, !IsTransferProtected and a
+  non-kinematic rigidBody. Then, with num = Explosion + AntiVehicle × 0.5 > 3, it calls
+  `AddExplosionForce(min(num × 100, 10000), HitPositionWorld, 1, 2.5)`. That changes only the body's velocity,
+  so the car's later poses. rsf_vehicle has it exactly (`mountable::do_explosion_force`), but WorldEnv implements
+  neither `add_explosion_force` nor `body_kinematic`.
+- Prerequisite for the ModuleHurt claim: a simulated car rigidbody (wheel colliders, suspension,
+  PhysX-matching integration in rsf-physics). Today cars move by pinned poses (vehicle/track.rs), which already
+  carry vanilla's push. Decided against: wiring the guard with a no-op force sink, and a per-car attach list
+  for the PropagateDamageToModules claim. Both would be 0-byte claim-enablers that aren't worth their cost.
+- Claims of this pass: BaseMountable.GetMounted, RidableHorse.get_HasSingleSaddle,
+  BaseVehicleModule.get_PropagateDamage, BaseVehicleModule.OnHealthChanged, BaseCombatEntity.OnHealthChanged,
+  BaseVehicleModule.TryGetAdjacentModuleInFront/Behind, BaseVehicleModule.get_FirstSocketIndex,
+  BaseVehicleModule.AcceptPropagatedDamage. Blocked: ModularCar.ModuleHurt (car rigidbody),
+  ModularCar.PropagateDamageToModules (attach order). Unreached modular_env hooks (editing, lift, storage) stay
+  `unimplemented!()`.
 - Trains (parked, negative result): TrainCar.SetTheRestFromFrontWheelData's `ref frontTS` and every
   TrainTrackSpline `this` are plain objects the tap records with `transform.rotation` only (no position, no
   node id), so no vector can name the spline; MoveAlongSpline's `MoveResult` records `ret: null`. Unblock in the

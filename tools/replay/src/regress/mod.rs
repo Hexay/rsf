@@ -11,7 +11,7 @@
 //! replay regress mine <entry>      # this checkout's newest run dir of it (`rundir.rs`)
 //! ```
 //! `--canary`: order-dependence check (`canary.rs`), not part of a normal run. Every `run` ends
-//! with a prune (`--keep N`, default 3, or `RSF_REGRESS_KEEP`). `--timeout S` (default 600) kills
+//! with a prune (`--keep N`, default 3, or `RSF_REGRESS_KEEP`; leased runs stay: `lease.rs`). `--timeout S` (default 600) kills
 //! an entry's replay and reports it ERROR. Outcomes are cached per binary and inputs (`cache.rs`):
 //! `--fresh` replays anyway; `--cached-only` exits 3 without replaying when any entry misses.
 
@@ -21,6 +21,7 @@ mod checkpoint;
 mod child;
 mod entry;
 mod kicks;
+mod lease;
 mod outcome;
 mod pin;
 mod prune;

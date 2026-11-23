@@ -7,9 +7,11 @@
 mod arg;
 mod callees;
 mod fields;
+mod gen2;
 mod hit_arg;
 mod park;
 mod part;
+mod save_arg;
 mod scope;
 pub mod statics;
 mod trains;
@@ -93,6 +95,9 @@ fn snake(s: &str) -> String {
 /// The invoker of a Save override whose fn takes a class part (`&Battery`): `this`'s whole disk
 /// save, which dispatches to it.
 pub fn save_this(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    if v.save_info().and_then(|i| i.get("forDisk")).is_some_and(|d| d != &Json::Bool(true)) {
+        return Err("save_this: a network save (it runs the disk form)".into());
+    }
     let id = v.ent.ok_or("no this")?;
     let e = net_entity(world, &Json::from(id))?.ok_or("no this")?;
     let clock = world.resource::<crate::sim::SimTime>();
@@ -143,6 +148,7 @@ impl Bench {
         let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
         sim.world_mut().insert_resource(combat);
         crate::world::monuments::load(sim.world_mut());
+        gen2::load(root, sim.world_mut());
         // pre saves are live snapshots, not files vanilla loaded (memory: window save = live snapshot)
         sim.world_mut().resource_mut::<crate::gather::pins::SpawnPins>().live_save = true;
         sim.world_mut().insert_resource(crate::persist::sleeper::LoadAwake);

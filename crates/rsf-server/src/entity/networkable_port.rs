@@ -67,11 +67,11 @@ pub fn get_network_position(world: &World, e: Entity) -> PVec3 {
     world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into())
 }
 
-/// port: BaseNetworkable.GetNetworkRotation — `transform.localRotation`, from ours' Euler degrees.
+/// port: BaseNetworkable.GetNetworkRotation — `transform.localRotation`: the quaternion the
+/// transform holds ([`super::bounds::transform_rotation`]).
 #[crate::probe::hit]
 pub fn get_network_rotation(world: &World, e: Entity) -> Quat {
-    let r = world.get::<Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.rotation);
-    rsf_physics::math::unity::euler(r.x, r.y, r.z)
+    super::bounds::transform_rotation(world, e)
 }
 
 /// port: BaseNetworkable.ShouldChildrenInheritNetworkGroup — true on BaseNetworkable.

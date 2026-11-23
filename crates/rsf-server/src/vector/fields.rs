@@ -24,6 +24,19 @@ inventory::submit! {
     }
 }
 
+// a root's kept quaternion (`set_ServerRotation`); one ours holds only as Euler stays unmodelled
+inventory::submit! {
+    Field {
+        path: "transform.rotation",
+        read: |w, e| {
+            let euler = w.get::<crate::entity::Transform>(e)?.rotation;
+            let held = w.get::<crate::entity::bounds::StoredRotation>(e).filter(|s| s.euler == euler)?;
+            crate::children::parent_of(w, e).is_none().then(|| V::from(held.q))
+        },
+        set: None,
+    }
+}
+
 /// Node keys the build itself answers (spawn from prefab and pose).
 pub const SPAWN_KEYS: &[&str] = &["prefabID", "transform.position", "transform.rotation", "IsDestroyed", "children"];
 

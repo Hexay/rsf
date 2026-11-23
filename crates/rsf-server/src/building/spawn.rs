@@ -74,6 +74,7 @@ pub fn spawn_construction(
             grade: g.map_or(0, |g| g.grade),
             skin: 0,
             model_state: 0,
+            custom_colour: 0,
         }
     });
     let decay = is(world, c.prefab_id, "DecayEntity");

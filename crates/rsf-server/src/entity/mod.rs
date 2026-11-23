@@ -56,6 +56,7 @@ pub mod map_post;
 pub mod map_spawn;
 pub mod msg_pool;
 pub mod net_cache;
+pub mod net_queue;
 pub mod net_cached;
 pub mod network;
 pub mod networkable_port;

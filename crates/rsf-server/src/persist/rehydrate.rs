@@ -61,6 +61,7 @@ pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
             grade: b.grade,
             skin: be.skinid,
             model_state: b.model,
+            custom_colour: rec.simple_uint.as_ref().map_or(0, |s| s.value),
         };
         world.entity_mut(e).insert(block);
     }

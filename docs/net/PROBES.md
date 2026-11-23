@@ -143,6 +143,10 @@ electricity capture fails rsf-io checks the checked-in vectors pass (callees car
   A path that throws or is null → null. A `HitInfo` arg → an object of its public fields by vanilla
   name (`damageTypes` its 28 floats; tools/tap/src/ProbeHit.cs), decoded by rsf-server `vector/hit_arg.rs`.
   A `TrainTrackSpline` → `{"spline": <truth trains.json path>}` (tools/tap/src/SplineRef.cs).
+  A `BaseNetworkable.SaveInfo` → `{"forDisk","forTransfer","forConnection": {"userid","player": <net id>} | null,
+  "time": <cachedTime.Time bits>, "frame": <cachedTime.FrameCount>}`; a vector probe adds `"msg"`
+  (base64 `ProtoBuf.Entity` of `info.msg` at entry) and writes the record's top-level `"msg"`, its form
+  after the call (tools/tap/src/ProbeSave.cs; captures after 2026-11-23, older ones record `{}`).
 
 ## Ours
 
@@ -229,13 +233,24 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `PostSave`, `tools/tap/src/EntitySave.cs`; a node the call killed: `"destroyed":true`, no save,
   its entry net id (Kill drops `net`; captures before 2026-11-20 wrote `"id":null`: `replay vectors`
   fills it by position from a raw probe.jsonl, loading a stored vector pairs it by type and order or
-  skips it, rule in crates/rsf-vectors/src/killed.rs);
+  skips it, rule in crates/rsf-vectors/src/killed.rs); a save that throws (a probe before
+  ServerInit: `LivestockAnimal.Save` reads `timers`, set in ServerInit) records
+  `"save_error":"<exception type>"`, no save, so the bench spawns that node from `prefabID` or skips
+  it; before 2026-11-23 the throw escaped the probe into vanilla (the cow stalled the FSM queue);
   probes and RandTap record nothing while it saves). With `save`, `state` lists only fields the save
   lacks. rsf-server's `data/vector-probes/server/<system>.toml` are generated:
   `replay probes-gen --vectors <system>` (an auto-property's `<X>k__BackingField`, read through
   `get_X`, counts as a field: rsre `MethodFacts.IsAutoBacking`).
 - Args: an `RPCMessage` param records `{"player": <net id>, "read": "<base64 of the unread stream>"}`
-  (read at entry, position untouched) and its player joins the graph roots.
+  (read at entry, position untouched) and its player joins the graph roots. A `SaveInfo` param
+  (§ Record) carries the entry msg, the record the msg after the call (`Vector::msg`), and its
+  connection's player joins the roots. `replay vectors` keeps disk and network saves, and saves that
+  wrote the msg or not, as separate shapes. The bench decodes the SaveInfo (older vectors: a disk
+  save), lends the viewer a connection (`Player.owner`, `SubscriberIndex`), starts a `&mut` msg param
+  from the entry msg and compares it after the call leaf by leaf (`check::compare_msg`); a network
+  save whose port reports no msg fails (`vector/save_arg.rs`). The viewer's own save is not compared
+  (an input; its loadingTimeout moves with realtime between the snapshots). Network-save vectors:
+  data/vectors/server/npc-networking-net (botfarm repro, bigmap herd).
 - Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,save,inv}], s, clk, rng}`; post
   re-walks pre's nodes (a fn may cut the edges or empty the statics it started from). A call over
   `cap` writes `{"skip":true}` so nesting survives. probe.jsonl stops at `RSF_PROBE_MAX_MB`
@@ -266,6 +281,11 @@ offline in milliseconds (no vanilla, no replay, no gate).
   theirs; a bench entity on a net id `pre` names is parked meanwhile: the bench boots the map, vanilla's
   capture the m2 save, so ids collide, `vector/park.rs`); a saved node without a group (taken mid-ServerInit) leaves the one its restore joined; a
   pose key (`transform.rotation`) is set when ours models it with a setter, else the build answers it.
+  Gen2 brains: a vector that records a brain component (SenseComponent, RustNavMeshAgent, NPCNetworking)
+  or calls a `Rust.Ai.Gen2.` fn gets the bench's `Ai` (data/ai/prefabs, the m2 save's navmesh,
+  `RSF_RUSTNATIVE`). Each pre animal of a covered class gets a brain as InitShared leaves it, then those
+  components' fields by type, whatever their `_components.<i>` (`vector/gen2.rs`, `animal/brain/vector.rs`).
+  A Target with GetEyeTransform on the path skips: no capture records the sense memory FindLKP reads.
   Needs out/truth/26139947 and the m2 map, else every vector skips. `<dir>/known.txt` (`<fn> <src> #
   why`, one per vector dir; the test fails on a line naming no vector of its dir) lists explained fails: reported KNOWN, test green, still fails for `porttags select
   --vectors` (docs/net/replay/REGRESS.md § Selective gate); the test says when one passes again. Excludes:

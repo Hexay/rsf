@@ -6,17 +6,18 @@ use std::collections::HashSet;
 use bevy_ecs::prelude::*;
 
 use super::groups::Subscriber;
+use super::net_queue::NetworkQueue;
 use super::network::update_batch;
 use super::player::Player;
 use super::save::{send_asked_snapshot, should_network_to_native};
-use super::{NetId, NetIndex, Networkable};
+use super::{NetIndex, Networkable};
 
 /// One queued snapshot: viewer, entity, and whether it goes unordered.
 type Pair = (Entity, Entity, bool);
 
-/// port: BasePlayer.SendEntityUpdates(BasePlayer[], ReadOnlySpan<int>) — per admitted player, up
-/// to a batch of its SnapshotQueue, then of its update queue (an entity in both goes once:
-/// `alreadyScheduledPairs`), each kept only if it `ShouldNetworkTo` the player now; then
+/// port: BasePlayer.SendEntityUpdates(BasePlayer[], ReadOnlySpan<int>) — per admitted player, a
+/// batch of its SnapshotQueue, then of its update queue ([`NetworkQueue::gather`]; an entity in
+/// both goes once: `alreadyScheduledPairs`), each kept only if it `ShouldNetworkTo` the player now; then
 /// SendEntitySnapshots: a dependency chain whose every entity has a valid network cache for that
 /// connection goes unordered, any other ordered. Gotcha: every pair is classified before any is
 /// sent, so two viewers flushing the same frame both get an uncached entity ordered. Send order
@@ -28,20 +29,12 @@ pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
         let Some(batch) = world.get::<Player>(viewer).map(update_batch) else {
             continue;
         };
-        let Some(mut sub) = world.get_mut::<Subscriber>(viewer) else {
+        if world.get::<Subscriber>(viewer).is_none() {
             continue;
-        };
-        let n = batch.min(sub.snapshot_queue.len());
-        let snapshots: Vec<NetId> = sub.snapshot_queue.drain(..n).collect();
-        let n = batch.min(sub.update_queue.len());
-        let updates: Vec<NetId> = sub.update_queue.drain(..n).collect();
+        }
         let mut scheduled = HashSet::new();
-        for queue in [snapshots, updates] {
-            let found: Vec<Entity> = queue
-                .into_iter()
-                .filter(|id| scheduled.insert(*id))
-                .filter_map(|id| world.resource::<NetIndex>().0.get(&id).copied())
-                .collect();
+        for pick in [snapshot_queue, update_queue] {
+            let found = gather_from(world, viewer, pick, batch, &mut scheduled);
             let targets: Vec<Entity> = found.into_iter().filter(|&t| network_to(world, t, viewer)).collect();
             classify(world, viewer, &targets, &mut pairs);
         }
@@ -49,6 +42,35 @@ pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
     for (viewer, target, unordered) in pairs {
         send_asked_snapshot(world, viewer, target, !unordered);
     }
+}
+
+fn snapshot_queue(s: &mut Subscriber) -> &mut NetworkQueue {
+    &mut s.snapshot_queue
+}
+
+fn update_queue(s: &mut Subscriber) -> &mut NetworkQueue {
+    &mut s.update_queue
+}
+
+/// One of `viewer`'s queues gathered, the entities resolved through `NetIndex` (a missing one is
+/// vanilla's destroyed `null`).
+fn gather_from(
+    world: &mut World,
+    viewer: Entity,
+    pick: fn(&mut Subscriber) -> &mut NetworkQueue,
+    batch: usize,
+    scheduled: &mut HashSet<Entity>,
+) -> Vec<Entity> {
+    let Some(mut sub) = world.get_mut::<Subscriber>(viewer) else {
+        return Vec::new();
+    };
+    let mut queue = std::mem::take(pick(&mut sub));
+    let index = &world.resource::<NetIndex>().0;
+    let found = queue.gather(batch, scheduled, |id| index.get(&id).copied());
+    if let Some(mut sub) = world.get_mut::<Subscriber>(viewer) {
+        *pick(&mut sub) = queue;
+    }
+    found
 }
 
 /// port: BaseEntity.ShouldNetworkTo — `should_network_to`, and
