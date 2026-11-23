@@ -184,11 +184,20 @@ pub fn frame(world: &mut World) {
             graph::start(&mut brain.fsm, &mut h);
         }
         brain.fsm.tick(&mut h);
+        // TODO(exact): the scientist has no senses yet, so no target: its eye looks along the body
+        let net = h.parts.agent.as_ref().map(|a| rsf_ai::networking::Inputs {
+            eye_rotation: rsf_ai::vision::sight::eye_transform(a.position, a.position, a.rotation, None, a.override_dir.is_some(), false).1,
+            desired_swim_depth: a.ext.desired_swim_depth,
+            has_target: false,
+        });
         h.agent_tick();
         let (parts, nav) = h.finish(world);
         put_nav(&mut ai, bound, nav);
         brain.parts = Some(Excl::new(parts));
         world.entity_mut(e).insert(brain);
+        if let Some(i) = net {
+            crate::npc::networking::tick(world, e, &i);
+        }
         poses::record(world, e, uid);
     }
     world.insert_resource(ai);

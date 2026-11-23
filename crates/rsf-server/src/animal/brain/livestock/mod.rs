@@ -192,8 +192,13 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
         ls.h.target = super::sight::target_facts_read(world, ls.entity, ai, &ls.h.parts.senses, now);
     }
     lend(world, sh, ls, now, dt);
+    let mut net = None;
     if queued {
         a.fsm.tick(ls);
+        let at = ls.h.parts.agent.as_ref().map_or(ls.h.pose, |g| (g.position, g.rotation));
+        if let Some(ai) = world.get_resource::<super::Ai>().or(sh.ai.as_deref()) {
+            net = super::networking::inputs(world, ls.entity, ai, &mut ls.h.parts, at, now);
+        }
     }
     let was = ls.h.parts.agent.as_ref().is_some_and(|g| g.following);
     ls.h.agent_tick();
@@ -201,7 +206,7 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
         sh.trace.arrived(ls.id, g.position, now);
     }
     ls.h.montage_tick();
-    give_back(sh, a, now)
+    give_back(sh, a, net, now)
 }
 
 /// `ls`'s host gets the frame: clock, pinned needs, the shared navmesh and layers, the world.
@@ -220,12 +225,12 @@ fn lend(world: &World, sh: &mut Shadow, ls: &mut Ls, now: f64, dt: f32) {
 
 /// `lend` undone; its state entries and unported leaves traced; the host's writes returned when
 /// live, else dropped.
-fn give_back(sh: &mut Shadow, a: &mut Animal, now: f64) -> Option<live::Writes> {
+fn give_back(sh: &mut Shadow, a: &mut Animal, net: Option<rsf_ai::networking::Inputs>, now: f64) -> Option<live::Writes> {
     let ls = &mut a.ls;
     ls.end();
     sh.nav = ls.h.nav.take();
     sh.layers = ls.h.layers.take();
-    let writes = sh.live.then(|| live::take(ls));
+    let writes = sh.live.then(|| live::take(ls, net));
     ls.h.sends.clear();
     ls.h.flags.clear();
     ls.flag_changes.clear();
@@ -253,7 +258,7 @@ fn with_animal(world: &World, e: Entity, f: impl FnOnce(&mut Fsm<Ls>, &mut Ls, &
             lend(world, sh, &mut a.ls, now, dt);
             f(&mut a.fsm, &mut a.ls, &mut sh.trace, world.get_resource::<super::Ai>().or(sh.ai.as_deref()));
             // TODO(exact): live, the hook's writes (Hurt's additive send) are dropped: it holds `&World`
-            give_back(sh, a, now);
+            give_back(sh, a, None, now);
         }
         sh.animals = animals;
     });
