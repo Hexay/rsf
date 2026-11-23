@@ -54,6 +54,8 @@ pub struct Puppets {
     start: Option<Duration>,
     /// `pin_to_frames` ran.
     framed: bool,
+    /// Stamps of the steps `pin_to_flushes` moved: still loop deadlines, so ours' frames stay put.
+    stamps: VecDeque<f64>,
 }
 
 /// `BasePlayer.EnterGame` sent FinishLoading: the first one starts the pins' clock, unless the
@@ -186,11 +188,11 @@ pub fn init(world: &mut World) {
     bites.sort_by(|a, b| a.t.total_cmp(&b.t));
     let mut eggs = pins.eggs;
     eggs.sort_by(|a, b| a.t.total_cmp(&b.t));
-    let flushed = flushes::pin_to_flushes(&mut list, world.resource::<SpawnPins>());
-    tracing::info!("pins: {} animals and npcs ({n} npc parts), {} bites, {} eggs, {flushed} deliveries on their flush", list.len(), bites.len(), eggs.len());
+    let stamps = flushes::pin_to_flushes(&mut list, world.resource::<SpawnPins>());
+    tracing::info!("pins: {} animals and npcs ({n} npc parts), {} bites, {} eggs, {} deliveries on their flush", list.len(), bites.len(), eggs.len(), stamps.len());
     let uids: Vec<u64> = list.iter().map(|p| p.uid).collect();
     super::shadow::init(world, &uids);
-    world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), late: Vec::new(), start: None, framed: false });
+    world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), late: Vec::new(), start: None, framed: false, stamps: stamps.into() });
     world.insert_resource(PuppetSends::default());
 }
 
@@ -259,7 +261,7 @@ pub fn next_due(world: &World) -> Option<Duration> {
     // Gotcha: a regroup deadline splits frames (ballista-r10 probes 972→1106: same-frame RPCs reordered).
     let timed = |ev: &Event| !matches!(ev, Event::Regroup(_) | Event::Step(Step { group: None, .. }));
     let fronts = p.list.iter().filter_map(|a| a.events.iter().find(|(_, ev)| timed(ev)).map(|(t, _)| *t));
-    let t = fronts.chain(p.bites.front().map(|b| b.t)).chain(p.eggs.front().map(|e| e.t)).min_by(f64::total_cmp)?;
+    let t = fronts.chain(p.bites.front().map(|b| b.t)).chain(p.eggs.front().map(|e| e.t)).chain(p.stamps.front().copied()).min_by(f64::total_cmp)?;
     Some(at(start, t))
 }
 
@@ -322,6 +324,9 @@ pub fn frame(world: &mut World) {
         }
         while p.eggs.front().is_some_and(|e| due_at(e.t)) {
             eggs.extend(p.eggs.pop_front());
+        }
+        while p.stamps.front().is_some_and(|&t| due_at(t)) {
+            p.stamps.pop_front();
         }
     }
     // A step moved onto its frame or flush keeps its stamp: vanilla's send order within it.

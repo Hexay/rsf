@@ -13,9 +13,9 @@ const EPS: f64 = 1e-5;
 /// `update_flushes_by_user`) moves to that flush's first send, the step `entity::admission` admits
 /// the viewer in, so the flush and its deliveries share one step as on the frame grid
 /// ([`super::pin_to_frames`]); an NPC root's snapshot at a moved stamp moves with it. Viewers with
-/// pinned update frames keep them. Returns how many moved.
-pub(super) fn pin_to_flushes(list: &mut [Puppet], pins: &SpawnPins) -> usize {
-    let mut n = 0;
+/// pinned update frames keep them. Returns the moved steps' own stamps, ascending.
+pub(super) fn pin_to_flushes(list: &mut [Puppet], pins: &SpawnPins) -> Vec<f64> {
+    let mut stamps = Vec::new();
     for a in list {
         let mut moved: HashMap<u64, f64> = HashMap::new();
         for (t, ev) in a.events.iter_mut() {
@@ -27,7 +27,7 @@ pub(super) fn pin_to_flushes(list: &mut [Puppet], pins: &SpawnPins) -> usize {
             if f != *t {
                 moved.insert(t.to_bits(), f);
                 *t = f;
-                n += 1;
+                stamps.push(s.t);
             }
         }
         if moved.is_empty() {
@@ -40,7 +40,8 @@ pub(super) fn pin_to_flushes(list: &mut [Puppet], pins: &SpawnPins) -> usize {
         }
         a.events.make_contiguous().sort_by(|x, y| x.0.total_cmp(&y.0));
     }
-    n
+    stamps.sort_by(f64::total_cmp);
+    stamps
 }
 
 /// The first send of the flush in `flushes` (`[first, last]`, ascending) holding stamp `t`.
