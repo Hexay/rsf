@@ -82,8 +82,10 @@ impl ModularEnv for WorldEnv<'_> {
         unimplemented!("ModularCarCodeLock.CheckEnableCentralLocking")
     }
 
-    fn set_propagate_damage(&mut self, _module: u64, _on: bool) {
-        unimplemented!("BaseVehicleModule.PropagateDamage")
+    fn set_propagate_damage(&mut self, module: u64, on: bool) {
+        if let Some(m) = self.ent(module) {
+            crate::vehicle::car_damage::set_propagates(m, on);
+        }
     }
 
     fn set_game_object_active(&mut self, _object: u64, _active: bool) {
