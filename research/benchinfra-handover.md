@@ -76,6 +76,25 @@ Three tooling gaps from round 7, one push each.
   - Byte A/B, 204 entries. Control 80195ec08 vs itself: identical. 80195ec08 vs c10ba5ead:
     identical, coverage.json included (out/benchinfra/logs/ab-{control3,push3}.log).
 
+## 4. Build slots for every local rsf_server compile (0098dfd88)
+
+- Cause (wave 126 stall): fixgate and prepush already held slots. The third rustc came from a bare
+  `cargo test`/`cargo check` (the brief's test line, and ad-hoc iterating), which took no slot.
+- Fix: `tools/rustc-wrap.sh` (the repo's rustc-wrapper) runs every `--crate-name rsf_server` rustc
+  under `tools/locked.sh build`. Inside a slot holder it re-enters, so a locked job's compile costs no
+  second slot. Merges keep priority: a gated rustc yields like any non-LOCK_PRIO build request, and the
+  wave's own rustc re-enters its slot. Buildbox jobs skip the gate (remote-build-host.sh sets
+  `RSF_RUSTC_SLOT=remote`).
+- Other bypasses closed: fixgate's buildbox-lost fallback ran cargo locally under a *remote* slot. It
+  now queues for a local slot. The gate passes `REMOTE_SLOTS=0`, so a remote hold never counts as a local one.
+- Gotcha: a bare cargo waiting in the gate keeps its build-dir lock. A locked cargo in the same worktree
+  then waits on it while holding a slot. This deadlocks only if both slots are held that way.
+- Proof: scratchpad benchinfra/slots/slot-test.sh runs 3 builds of a crate named rsf-server, with rustc
+  slowed by 15 s, against private lock copies. One build runs inside a holder and two are bare.
+  Results from ps sampling at 0.5 s: gated, max 2 at once (the third started at +15 s); control with
+  the gate off, max 3. Byte A/B over 204 entries, comparing 321d1dfcb's archive with a bare local
+  build at 0098dfd88: control identical, A/B identical (out/benchinfra/logs/ab-{control5,slots}.log).
+
 ## Files read
 
 - crates/rsf-server/src/vector/{mod,scope,fields,part,callees}.rs: the bench build/observe loop; part
