@@ -174,6 +174,13 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   control 0 diffs; only coverage.json, +BaseVehicle.IsVehicleRoot in 6. BaseVehicle.VehicleParent and the module
   pair stay unhit: `dismount_pos::points_owner` and `player_flags::get_mounted_vehicle` call BaseMountable's
   non-virtual form (modular-car seats: making them virtual is a behaviour push; check car entries).
+- Push 3 (a232db334): untagged those three (a Vector-Skip only for a hit tag); push 4 re-tags them, now hit.
+- Push 4 (behaviour, 0 byte changes): `points_owner` asks the virtual `vehicle_parent` for the seat and for
+  each vehicle up (BaseVehicle's is none, a module's its car); `is_vehicle_mount_point` checks `allMountPoints`
+  (the seat's vehicle lists it, up module parents to the asked vehicle); `get_mounted_vehicle` (no caller)
+  takes the virtual. A/B bin3 (a232db334) vs bin4 on 16 vehicle entries: control 0; only coverage.json:
+  +BaseVehicle.VehicleParent (7), +BaseVehicleModule.IsVehicleRoot/VehicleParent (deaths3-mountpickup-s33),
+  -BaseMountable.VehicleParent in 4 (it had run on vehicles: a false hit, gone).
 - Trains (parked, negative result): TrainCar.SetTheRestFromFrontWheelData's `ref frontTS` and every
   TrainTrackSpline `this` are plain objects the tap records with `transform.rotation` only (no position, no
   node id), so no vector can name the spline; MoveAlongSpline's `MoveResult` records `ret: null`. Unblock in the
