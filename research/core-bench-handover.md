@@ -58,6 +58,21 @@ until claimed; their vectors key on the accessor, so they read "not ported" mean
 | BaseNetworkable.set_limitNetworking | skip: static `RoomOcclusionDelivery.deliveryLevel` unsettable |
 | BaseCombatEntity.get_SecondsSinceAttacked | vanilla calls `get_isServer` on `this`; ours' is_server takes no entity |
 
+## ResetState and the core tail (not done)
+
+- BaseEntity.ResetState (`entity/networkable_port.rs::base_entity_reset_state`, untagged): holes
+  `parentEntity = default`, `ResetSyncVars()` (40 generated overrides, each class's sync-var
+  fields), `LookupPrefab()`, `_spawnable = null`, the Components loop. Not bounded: needs ours'
+  sync-var state per class. Only caller is BaseNetworkable.EntityDestroy (pooling); no vectors.
+- Ready queue, owner `-` (`task port:queue -- --ready --top 2000`; there is no `core` system name):
+  - BaseMountable.GetMounted: fix-wire-vehicles owns it.
+  - ValidBounds.IsInsideOuterBounds: needs `worldBounds` (scene value, not extracted; ours' inner check
+    skips it too). Only reached for tutorial network groups.
+  - GameObjectRef.GetEntity, BaseEntity.get_Components: GameObject/component refs ours doesn't
+    hold (ScriptableRef-style blocker, unconfirmed).
+  - PlayerLoot.AddContainer: `containers` list + `onDirty` callback + ProcessMissionEvent(OPEN_STORAGE);
+    ours' loot panel keeps a source, not a container list: a behaviour rewrite of loot/panel.rs.
+
 ## Candidate triage (control run)
 
 | blocker | tags |
