@@ -69,6 +69,8 @@ struct Full {
     #[serde(default)]
     update_frames_by_user: HashMap<String, Vec<u32>>,
     #[serde(default)]
+    update_flushes_by_user: HashMap<String, Vec<[f64; 2]>>,
+    #[serde(default)]
     subscription_passes_by_user: HashMap<String, Vec<f64>>,
     #[serde(default)]
     group_invokes_by_user: HashMap<String, Vec<[f64; 2]>>,
@@ -155,6 +157,9 @@ pub struct SpawnPins {
     pub update_phases: HashMap<u64, Vec<[f64; 2]>>,
     /// Per userid, the `Time.time` of each frame vanilla admitted its update in (`entity::admission`).
     pub update_frames: HashMap<u64, Vec<f32>>,
+    /// Per userid, each send frame on its update phase as `[first, last]` send, pins' clock: the
+    /// frames vanilla's updates flushed in (tools/replay `phases.rs`; `entity::admission`).
+    pub update_flushes: HashMap<u64, Vec<[f64; 2]>>,
     /// Per userid, the frames (pins' clock) vanilla's limited subscription passes sent in
     /// (tools/replay `sub_passes.rs`; `entity::network::update_subscriptions_of`'s tie).
     pub subscription_passes: HashMap<u64, Vec<f64>>,
@@ -244,6 +249,7 @@ impl SpawnPins {
             vehicles: f.vehicles,
             update_phases: by_user(f.update_phases_by_user)?,
             update_frames: by_user(f.update_frames_by_user)?.into_iter().map(|(u, v)| (u, v.into_iter().map(f32::from_bits).collect())).collect(),
+            update_flushes: by_user(f.update_flushes_by_user)?,
             subscription_passes: by_user(f.subscription_passes_by_user)?,
             group_invokes: by_user(f.group_invokes_by_user)?,
             group_switches: by_user(f.group_switches_by_user)?,

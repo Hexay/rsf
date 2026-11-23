@@ -44,7 +44,11 @@ A replay pins each user's phase per 10 s chunk (`rsf.pins` `update_phases_by_use
 `tools/replay/src/phases.rs`: the peak of its `Entities` send times mod 125 ms; the phase drifts
 against the tap clock, ~18 ms over 270 s in the M5 capture); before the pins' clock starts the
 first update takes phase 0 (no draw), and once it starts such a player snaps onto its pinned grid
-(a window's compressed rejoins). Tried and reverted: a join
+(a window's compressed rejoins). The median phase sits a frame or so off any one update, so the
+replay also pins each send frame on it (`update_flushes_by_user`, `[first, last]` send): the update
+runs at its flush's first send, and the puppets' deliveries stamped inside that flush move there
+(`animal/puppet/flushes.rs`), so ours' flush and vanilla's copies share one step and resolve as on
+the gather tap's pinned frames (`puppet::deliver_held`). Tried and reverted: a join
 rephase from vanilla's EnterGame update (`enter_games_by_user`), and reading the chunk's phase at
 the target time instead of now (moved updates at chunk edges).
 
