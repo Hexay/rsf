@@ -4,6 +4,7 @@
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs.
 set -u
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
+for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
@@ -21,18 +22,37 @@ for side in a b; do
   # --keep: a concurrent run's prune must not drop these dirs before the compare
   "$bin" regress run --fresh -j "${AB_J:-6}" --keep 200 "$@" >"$log/$side" 2>&1
   echo "$side: $(tail -n 1 "$log/$side")"
+  # an ERROR line names its run's log, not a dir
   while read -r d; do
     e=${d#out/regress/}; e=${e%%/*}
     if [ $side = a ]; then dir_a[$e]=$d; else dir_b[$e]=$d; fi
-  done < <(grep -o 'out/regress/[^/ ]*/last-[^ ]*' "$log/$side")
+  done < <(grep -v '^ERROR' "$log/$side" | grep -o 'out/regress/[^/ ]*/last-[^ ]*')
 done
+# cause <ERROR line>: the reason, from the per-entry log it names (regress/run.rs, child.rs)
+cause() {
+  local text l p
+  text=$(sed -E 's/^ERROR +[^ ]+ +//' <<<"$1")
+  l=$(grep -o '(see [^)]*)' <<<"$1" | tail -n 1); l=${l#(see }; l=${l%)}
+  if [ -z "$l" ] || [ ! -f "$l" ]; then echo "$text"
+  elif grep -q '^regress: timeout' "$l"; then echo "timeout: $text"
+  elif p=$(grep -m 1 -A 1 'panicked at' "$l"); then echo "panic: $(tr '\n' ' ' <<<"$p" | cut -c1-300) ($l)"
+  else echo "$text: $(grep -v '^[[:space:]]*$' "$l" | tail -n 1 | cut -c1-300)"; fi
+}
 bad=0
 at_file() { sed -E 's/("at":"[^":]*):[0-9]+"/\1"/g' "$1"; }
 for e in "$@"; do
   da=${dir_a[$e]:-} db=${dir_b[$e]:-}
   if [ -z "$da" ] || [ -z "$db" ]; then
     echo "== $e: no run dir from $([ -z "$da" ] && echo "$a" || echo "$b")"
-    grep -h -F " $e " "$log/a" "$log/b" | grep -vE '^PASS' | tail -n 3
+    for side in a b; do
+      v=$(awk -v e="$e" '$2 == e' "$log/$side" | tail -n 1)
+      case $v in
+        ERROR*) echo "  $side ERROR: $(cause "$v")" ;;
+        PASS*) ;;
+        '') echo "  $side: no verdict line" ;;
+        *) echo "  $side: ${v:0:300}" ;;
+      esac
+    done
     bad=1
     continue
   fi

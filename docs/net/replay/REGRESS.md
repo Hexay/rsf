@@ -126,7 +126,8 @@ frame (sends, draws) passed 184/184 once and only a byte compare caught it (fix-
 base and the branch replay binaries out of `target/`, then
 `tools/ab-bytes.sh <base-replay> <branch-replay> <entry>…` on the entries the change touches plus
 one other. It prints `same|DIFF` per `.jsonl`/`.sav`/`.json` output and `statediff --ab`, and exits
-1 on any DIFF. A moved call site can change a `site` line number in `det-spawns.jsonl`: check
+1 on any DIFF. An entry a side ERRORs on prints why from its per-entry log (`timeout`, `panic: <site>
+<message>`, else the log's last line); a missing binary exits 2. A moved call site can change a `site` line number in `det-spawns.jsonl`: check
 that diff by hand. Master binaries: `out/bin/<sha>/replay`. A DIFF counts only if the base
 binary run against itself (`ab-bytes.sh <base> <base> <entry>`) is identical.
 
