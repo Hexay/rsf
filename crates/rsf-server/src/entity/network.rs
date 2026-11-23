@@ -153,6 +153,19 @@ pub(crate) fn update_batch(p: &Player) -> usize {
     if p.has(flags::RECEIVING_SNAPSHOT) { UPDATE_BATCH_SPAWN } else { UPDATE_BATCH }
 }
 
+/// `SendNetworkUpdate()` at its call site: the entity marked for admission's per-subscriber
+/// `QueueUpdate` (`queue_network_updates`, the tagged port), and its `GetSubscribers` read where vanilla
+/// reads it, past the loading and no-net guards.
+pub fn send_network_update(world: &mut World, e: Entity) {
+    if world.get::<Networkable>(e).is_none() {
+        return;
+    }
+    if !world.contains_resource::<crate::stability::LoadingSave>() {
+        let _ = super::transfer_port::get_subscribers(world, e);
+    }
+    world.entity_mut(e).insert(super::NetworkDirty);
+}
+
 /// port: BaseNetworkable.SendNetworkUpdateImmediate — the cache invalidated, the snapshot to every
 /// subscriber of its group, now.
 #[crate::probe::hit]
