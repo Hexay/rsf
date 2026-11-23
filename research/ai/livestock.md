@@ -1,8 +1,8 @@
 # Livestock FSM host (fix-livestock)
 
 Round 6–7. Goal: rsf-server runs vanilla's `LivestockAnimalFSM` (rsf-ai `livestock_fsm`) per herd
-animal and replaces the HerdTap pins. Today it runs in **shadow mode** beside the pins, which still
-drive the bytes.
+animal and replaces the HerdTap pins. Default: **shadow mode** beside the pins, which drive the
+bytes. Opt-in `+rsf.livestock.live 1` (9a343a982) lets the restored herd's FSMs drive it; § Live.
 
 ## The task (from the round-6 brief)
 
@@ -73,6 +73,58 @@ path's frames sit up to ±16 ms off vanilla's (replay timing, not the FSM).
 
 TurnAndRun/Flee entered, ours vs vanilla (grid), latest: herd-r3 21/17, herd2-r3 3/4, herd2-r4 6/5.
 Before the team data: 27/17, 7/4, 14/5.
+
+## Live
+
+- `live.rs`: each animal's flags, RPCs, NPCNetworking tick and pose land right after its own tick, in
+  queue order; its `herd_state`/`herd_flag` pins and a seen animal's wire pins are dropped.
+- Score (`out/livestock/live-score.sh`, c920066f7; state≠ pins/live, snapcount L1 pins→live, seen
+  pins dropped): herd-r3 22/23, 0→21, 2 of 12; herd2-r3 22/27, 0→0, 2; misc15-r3 23/27, 0→83, 2.
+  The L1 is two cows: herd-r3 12681/12682 send 26/25 vs vanilla's 15, misc15 12682 4 vs 87.
+
+### Before the flip (live by default, herd pins deleted)
+
+1. Brain-grid staleness (`livestock/mod.rs:164`): vanilla's grid moves as each animal does; ours is
+   the pass's start. Grid order vs ours: env_world.rs:56, env_owner.rs:85 (net id).
+2. Hurt-hook writes (`livestock/mod.rs:260`): the hook holds `&World`, so live drops Hurt's
+   additive send. GrazedCells (env.rs:163) is dropped too; the replay pins the areas.
+3. Output pins, one push each, scored against the pins: TickCondition/needs (`clocks/queues.rs`
+   `tick_needs`) → overgraze/depleted_kill → `herd_pose` save cache.
+4. NPCNetworking: InitShared claimed (c920066f7); Tick and SaveComponent blocked (§ NPCNetworking).
+5. Then main retires the pins.
+
+### Input pins kept (they stay after the flip until their sources are ported)
+
+- RNG draws: per-animal from rand.jsonl call records (single-session pins carry no draw tags).
+- Navmesh-ready time: the animal's first vanilla exit (ours has no tile-build clock).
+- Budget cuts: `fsm_skip` (vanilla's RunList budget, wall-clock).
+- Predators and players: gen2 predators and player movers stay pinned (fix-npc-spawn, replay).
+
+## NPCNetworking (rsf-ai `networking`, rsf-server `npc/networking.rs`)
+
+- State in `NetIndex.2` by net id: a component reorders bevy archetypes (28 entries moved).
+- InitShared tagged, 3/3 vectors (data/vectors/server/npc-networking, det boot). Bench fields:
+  `_components.<i>` with i from truth `$componentIndex` (vanilla's `BaseEntity.Components` order).
+- Tick untagged. Claim needs pass > 0, 0 skip, no known lines over all its vectors. Blockers: Wolf2's
+  FSM unported (no bench brain); ScientistNPC2 has no senses / not in data/ai; Jellyfish's host
+  `currentSpeed` has no setter; Target vectors skip (the tap records SenseComponent memory as null).
+  Bench brains + traced GetEyeTransform/FindTarget: fix-benchinfra ca7258624.
+- SaveComponent untagged: its vectors record neither `info.forDisk` nor the msg, so the
+  npcTargetState branch is unrecorded; needs a tap SaveInfo/msg encoder. Botfarm capture
+  (out/livestock/vec-bf2, local) confirms it. Wire evidence: 807 paired snapshots, look 12 bit-equal.
+- Next live-brain item after the vectors: ai8-roam 26206 sends 27 vs vanilla's 112; vanilla's look
+  tracks a target LKP (y 0.24→0.54 at 35–36 s, 44–52 s), ours has none.
+- TODO(exact) in animal/brain/host.rs: vanilla's agent moves after the whole FSM queue.
+
+## Round 8 tooling
+
+- Tap `ProbeTargets.OwnerOf` resolves only `Rust.Ai.Gen2` components: `when prefab/ent` turns down
+  every NPCNetworking call.
+- `RSF_PROBE_MAX_MB` is per vanilla process: a warm repro stops probing past it, even after re-arming.
+- Captures with an init-phase `save = true` probe and no surviving log (may have stalled vanilla
+  before d15d8b8b9's save_error): command-block, deepsea-cycle, deepsea-load, fridge, heli,
+  metal-detector, ovens-load, stickbones-load, supply-timers, veh-boats, veh-trains, vehicles-load,
+  monument-blocker, swimming-npc. Clean logs: ovens, sam, tank, train-signal, elevator-static.
 
 ## Open
 
