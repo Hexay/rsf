@@ -260,14 +260,31 @@ impl Sim {
 
     /// The next frame (or a sooner fixed-rate schedule or pinned event); the runtime sleeps until
     /// then or a packet. On a replay's frame grid only vanilla's next frame (`clocks::grid`).
+    /// A source whose deadline is at or before a step that already ran did not take its due work
+    /// in that frame: it waits for the next frame, as an overdue Invoke runs in vanilla's next
+    /// frame. Re-stepping at `now` would add zero-dt frames forever (fix-tapframes r4's puppet).
     pub fn next_deadline(&self) -> Duration {
-        if let Some(at) = crate::clocks::grid::next_after(&self.world, self.world.resource::<SimTime>().now) {
+        let time = self.world.resource::<SimTime>();
+        if let Some(at) = crate::clocks::grid::next_after(&self.world, time.now) {
             return at;
         }
-        let pinned = crate::animal::puppet::next_due(&self.world).unwrap_or(Duration::MAX);
-        let weapons = crate::weapons::next_due(&self.world).unwrap_or(Duration::MAX);
-        let frame = self.world.resource::<SimTime>().now + frame_period(&self.world);
-        self.network.next().min(self.housekeeping.next()).min(pinned).min(weapons).min(frame)
+        let frame = time.now + frame_period(&self.world);
+        let sources = [
+            ("network", Some(self.network.next())),
+            ("housekeeping", Some(self.housekeeping.next())),
+            ("puppet", crate::animal::puppet::next_due(&self.world)),
+            ("weapons", crate::weapons::next_due(&self.world)),
+        ];
+        let mut next = frame;
+        for (name, at) in sources {
+            let Some(at) = at else { continue };
+            if time.frame > 0 && at <= time.now {
+                tracing::debug!("next_deadline: {name} deadline {at:?} not after the step at {:?}: next frame", time.now);
+                continue;
+            }
+            next = next.min(at);
+        }
+        next
     }
 
     /// A server-console line (`console::run_server`); what it sends goes out with the next step.
