@@ -189,6 +189,8 @@ pub struct ClockPins {
     pub grace: HashMap<u64, f32>,
     #[serde(skip)]
     pub animals: HashMap<u64, Needs>,
+    #[serde(skip)]
+    pub conditions: HashMap<u64, crate::livestock::condition::Condition>,
     /// `NPCVendingMachine.timeToNextSalesUpdate` per net id.
     #[serde(skip)]
     pub sales: HashMap<u64, f32>,

@@ -235,11 +235,12 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     let familiar = c.familiar_recorded();
     for (at, id, tick) in due(&mut c.needs, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
-        let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock.as_ref()) else {
+        let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock.clone()) else {
             continue;
         };
         let needs = c.animals.entry(id).or_insert_with(|| queues::loaded_needs(world, e));
-        queues::tick_needs(needs, f, &tick, dt);
+        crate::livestock::condition::tick(world, e, &mut c.conditions, id, needs, dt);
+        queues::tick_needs(needs, &f, &tick, dt);
         // LivestockNeedsQueue.RunJob: TickFrailty is not ported.
         if !crate::livestock::milk::animal_dead(world, e) {
             if familiar {
