@@ -23,7 +23,7 @@ const SITE: &str = "BasePlayer.GatherPlayersToUpdate";
 /// A recorded send trails its frame's start by about this much.
 const SEND_LAG: f64 = 0.002;
 /// A pinned flush is within 3 ms of its chunk's phase (tools/replay `phases.rs`); one further from a
-/// grid point is another phase segment's (cmds-terrainkill-s3: a joiner's EnterGame an update early).
+/// grid point is another phase segment's.
 const FLUSH_NEAR: f64 = 0.004;
 
 /// `BasePlayer.lastPlayerTick`, sim seconds; kept across a reconnect, as vanilla's field is.
