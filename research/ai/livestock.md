@@ -85,7 +85,7 @@ Before the team data: 27/17, 7/4, 14/5.
 - Predator timing (fix-npc-spawn): 12683's hit lands at 75.20, vanilla's at 69.20.
 - TODO: wire TickCondition on the pinned needs path (clocks/queues.rs `tick_needs`; rsf-ai
   `tick_condition` is ported). It did not cause the missing damage (contentment ~0.85 > 0.5).
-- Round-7 wobble evidence: shadow-on runs (shadow.sh over 3 entries, right after score.sh's 10
-  replays, loadavg ~7) joined the player at fewer frames than off with the same draws: herd2-r3 236 vs
-  254 (twice), herd2-r4 220 vs 230, herd-r3 213 vs 237. A lone on run and per-entry on/off were
-  byte-identical. Run dirs: out/livestock/wobble/.
+- Explained, not a wobble: the "join frame 236 vs 254" on/off diffs were my scripts. The "on" dirs
+  were score.sh's `+rsf.framegrid 1` runs (the grid joins at 236), compared against default off runs.
+  The old onoff.sh copied the newest run dir instead of the one its own run created; its per-entry
+  "SAME" results compared off against off. onoff.sh now checks each side's own new dir and flags.
