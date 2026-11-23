@@ -53,7 +53,7 @@ causes = [
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
-    "ConsoleCommand extra rpc signalfromserverex @ -: RPC_WantsMount: seat taken",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc updatehackprogress @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
