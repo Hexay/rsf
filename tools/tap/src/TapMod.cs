@@ -39,6 +39,9 @@ namespace Rsf.Tap
                 var self = typeof(TapMod);
                 _harmony.Patch(AccessTools.Method(typeof(RakServer), "ProcessWrite", new[] { typeof(NetWrite) }),
                     prefix: new HarmonyMethod(self, nameof(WritePrefix)));
+                foreach (var send in new[] { nameof(NetWrite.Send), nameof(NetWrite.SendImmediate) })
+                    _harmony.Patch(AccessTools.Method(typeof(NetWrite), send, new[] { typeof(SendInfo) }),
+                        prefix: new HarmonyMethod(self, nameof(SendPrefix)));
                 _harmony.Patch(AccessTools.Method(typeof(RakServer), "ProcessRead", new[] { typeof(NetRead) }),
                     prefix: new HarmonyMethod(self, nameof(ReadPrefix)));
                 _harmony.Patch(AccessTools.Method(typeof(ServerMgr), "Update"),
@@ -84,6 +87,12 @@ namespace Rsf.Tap
         private static void WritePrefix(NetWrite write)
         {
             try { _tap?.Out(write); }
+            catch (Exception ex) { _tap?.Fail(ex); }
+        }
+
+        private static void SendPrefix(NetWrite __instance)
+        {
+            try { _tap?.Stamp(__instance); }
             catch (Exception ex) { _tap?.Fail(ex); }
         }
 

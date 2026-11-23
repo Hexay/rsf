@@ -11,6 +11,7 @@ use bevy_ecs::prelude::*;
 
 use super::chicken::{EggPin, spawn_egg};
 use super::pins::{AnimalPin, BitePin, RpcPin, Step, hex};
+use crate::clocks::grid::FrameGrid;
 use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
 use crate::entity::regroup::grid_group;
@@ -77,6 +78,17 @@ pub fn clock_start(world: &World) -> Option<Duration> {
 /// deadline it names is due when the loop steps to it.
 fn at(start: Duration, t: f64) -> Duration {
     start + Duration::from_secs_f64(t.max(0.0))
+}
+
+/// When event `ev` (stamped `t`) is due: a snapshot step with its send frame on that frame of
+/// vanilla's recorded grid, else at its stamp. The stamp is the write thread's, up to a frame or
+/// more after the send (research/core-handover.md § Snapshot order to later connections).
+fn due(grid: Option<&FrameGrid>, start: Duration, t: f64, ev: &Event) -> Duration {
+    let framed = match ev {
+        Event::Step(Step { tt: Some(tt), .. }) => grid.and_then(|g| g.at_time(*tt)),
+        _ => None,
+    };
+    framed.unwrap_or_else(|| at(start, t))
 }
 
 fn vec3(a: [f32; 3]) -> Vec3 {
@@ -232,11 +244,12 @@ fn puppet(p: AnimalPin, mut events: Vec<(f64, Event)>) -> Puppet {
 pub fn next_due(world: &World) -> Option<Duration> {
     let p = world.get_resource::<Puppets>()?;
     let start = p.start?;
+    let grid = world.get_resource::<FrameGrid>();
     // Gotcha: a regroup deadline splits frames (ballista-r10 probes 972→1106: same-frame RPCs reordered).
     let timed = |ev: &Event| !matches!(ev, Event::Regroup(_) | Event::Step(Step { group: None, .. }));
-    let fronts = p.list.iter().filter_map(|a| a.events.iter().find(|(_, ev)| timed(ev)).map(|(t, _)| *t));
-    let t = fronts.chain(p.bites.front().map(|b| b.t)).chain(p.eggs.front().map(|e| e.t)).min_by(f64::total_cmp)?;
-    Some(at(start, t))
+    let fronts = p.list.iter().filter_map(|a| a.events.iter().find(|(_, ev)| timed(ev)).map(|(t, ev)| due(grid, start, *t, ev)));
+    let others = p.bites.front().map(|b| b.t).into_iter().chain(p.eggs.front().map(|e| e.t)).map(|t| at(start, t));
+    fronts.chain(others).min()
 }
 
 /// Each frame (Inbound): the pinned events now due, in time order per animal, then the bites.
@@ -246,15 +259,18 @@ pub fn frame(world: &mut World) {
     };
     let in_frame = crate::clocks::grid::due_in_frame(world);
     let due_at = |t: f64| in_frame(at(start, t));
-    let mut due: Vec<(u64, Event)> = Vec::new();
+    let counts: Vec<usize> = {
+        let grid = world.get_resource::<FrameGrid>();
+        let p = world.resource::<Puppets>();
+        p.list.iter().map(|a| a.events.iter().take_while(|(t, ev)| in_frame(due(grid, start, *t, ev))).count()).collect()
+    };
+    let mut ready: Vec<(u64, Event)> = Vec::new();
     let mut bites = Vec::new();
     let mut eggs = Vec::new();
     {
         let mut p = world.resource_mut::<Puppets>();
-        for a in &mut p.list {
-            while a.events.front().is_some_and(|(t, _)| due_at(*t)) {
-                due.extend(a.events.pop_front().map(|(_, ev)| (a.uid, ev)));
-            }
+        for (a, n) in p.list.iter_mut().zip(counts) {
+            ready.extend(a.events.drain(..n).map(|(_, ev)| (a.uid, ev)));
         }
         while p.bites.front().is_some_and(|b| due_at(b.t)) {
             bites.extend(p.bites.pop_front());
@@ -263,7 +279,7 @@ pub fn frame(world: &mut World) {
             eggs.extend(p.eggs.pop_front());
         }
     }
-    for (uid, ev) in due {
+    for (uid, ev) in ready {
         let Some(e) = entity(world, uid) else { continue };
         match ev {
             Event::Step(s) => step(world, e, &s),
