@@ -60,7 +60,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     }
     if let Some(tf) = world.get::<Transform>(e) {
         let scale = (!info.for_disk && world.get::<super::bounds::NetworkEntityScale>(e).is_some()).then(|| super::bounds::scale_of(world, e));
-        save_base_entity(tf, local_euler(world, e, tf), scale, info, &mut msg);
+        save_base_entity(tf, scale, info, &mut msg);
     }
     if let Some(h) = world.get::<Held>(e) {
         save_held(world, e, h, &mut msg);
@@ -141,30 +141,16 @@ fn save_base_networkable(net: &Networkable, info: SaveInfo, msg: &mut ProtoEntit
 /// port: BaseEntity.Save — the pose over what the entity carries; `time` (and `scale`, cleared
 /// by `persist::disk::begin`) are network-only; `scale` = `localScale` when `networkEntityScale`.
 #[crate::probe::hit]
-fn save_base_entity(tf: &Transform, rot: crate::math::Vec3, scale: Option<rsf_physics::Vec3>, info: SaveInfo, msg: &mut ProtoEntity) {
+fn save_base_entity(tf: &Transform, scale: Option<rsf_physics::Vec3>, info: SaveInfo, msg: &mut ProtoEntity) {
     let b = msg
         .base_entity
         .get_or_insert_with(|| Box::new(BaseEntity::default()));
     b.pos = tf.position.proto();
-    b.rot = rot.proto();
+    b.rot = tf.rotation.proto();
     b.time = if info.for_disk { 0.0 } else { info.time };
     if let Some(s) = scale {
         b.scale = crate::math::Vec3::new(s.x, s.y, s.z).proto();
     }
-}
-
-/// `localRotation.eulerAngles` (both Save branches; a player's is `save_player`'s): a restored root
-/// still at its loaded angles holds `store(Quaternion.Euler(rot))` (`bounds::RestoredEuler`), whose
-/// eulerAngles can be ulps off the saved ones; any other non-player's held quaternion has
-/// `Transform.rotation` as its eulerAngles already.
-fn local_euler(world: &World, e: Entity, tf: &Transform) -> crate::math::Vec3 {
-    let restored = world.get::<Player>(e).is_none()
-        && world.get::<super::bounds::RestoredEuler>(e).is_some_and(|r| r.0 == tf.rotation)
-        && world.get::<super::bounds::StoredRotation>(e).is_none_or(|s| s.euler != tf.rotation);
-    if !restored {
-        return tf.rotation;
-    }
-    crate::math::unity::euler_angles(super::bounds::transform_rotation(world, e)).into()
 }
 
 /// `should_network_to_native`, answered first by a plugin's CanNetworkTo.
