@@ -11,6 +11,7 @@ use crate::animal::basic::BasicParams;
 use crate::animal::critter::{self, CritterParams};
 use crate::life::record::Rec;
 use crate::life::{self, basic_params, facts, loco};
+use crate::predator::wolf::{self, WolfParams};
 use crate::senses::Senses;
 use crate::vision;
 
@@ -30,6 +31,8 @@ pub struct Prefab {
     pub sight: vision::Params,
     /// A `CritterAnimalFSM` owner's own fields (its `InitShared` record).
     pub critter: Option<CritterParams>,
+    /// A `Wolf2FSM` owner's (its `InitShared` record).
+    pub wolf: Option<WolfParams>,
 }
 
 /// The key a prefabs.jsonl line carries: the owner entity's class (`Boar`, `Chicken` …).
@@ -41,6 +44,27 @@ pub const CLASS: &str = "class";
 pub const HOSTED_INIT: [&str; 3] = ["Rust.Ai.Gen2.LivestockAnimalFSM.InitShared", "Rust.Ai.Gen2.JellyfishFSM.InitShared", "Rust.Ai.Gen2.SeaTurtleFSM.InitShared"];
 
 const INIT_SHARED: &str = "Rust.Ai.Gen2.CritterAnimalFSM.InitShared";
+
+/// Written from truth gen2.json by `ai-gen2-init` (no capture probes a Wolf2's InitShared).
+pub const WOLF_INIT_SHARED: &str = "Rust.Ai.Gen2.Wolf2FSM.InitShared";
+
+/// The split-out record of each public state field (`<field>.` keys) by the state's `_Name`, and
+/// the fields `InitShared` reads into guards.
+fn wolf_fields(init: &Rec, states: &mut HashMap<String, Rec>) -> WolfParams {
+    let mut p = WolfParams::default();
+    for (field, _) in wolf::STATES {
+        let prefix = format!("{field}.");
+        let mut r = init.clone();
+        r.pre = init.pre.iter().filter_map(|(k, v)| Some((k.strip_prefix(&prefix)?.to_owned(), v.clone()))).collect();
+        if let Some(n) = r.pre.get("_Name").and_then(Value::as_str) {
+            p.names.insert(field.to_owned(), n.to_owned());
+        }
+        states.entry(p.name(field)).or_insert(r);
+    }
+    p.reac_circle_radius = init.pre_f32("reacCircle.radius").unwrap_or(p.reac_circle_radius);
+    p.flee_desired_distance = init.pre_f32("flee.desiredDistance").unwrap_or(p.flee_desired_distance);
+    p
+}
 
 /// `InitShared`'s state fields (`<field>.<key>`) → the state they belong to (critter::names).
 const CRITTER_STATES: [(&str, &str); 6] = [
@@ -95,7 +119,9 @@ impl Prefab {
                 Some((r.name("this.Name")?.to_owned(), r))
             })
             .collect();
-        let fsm = recs.iter().find(|r| r.f == "Rust.Ai.Gen2.FSMComponent.Tick").map(|t| facts::at_tick(t, false)).unwrap_or_default();
+        let wolf_init = recs.iter().find(|r| r.f == WOLF_INIT_SHARED);
+        // the team keys sit on the first FSM tick, or on a gen2.json InitShared record
+        let fsm = recs.iter().find(|r| r.f == "Rust.Ai.Gen2.FSMComponent.Tick").or(wolf_init).map(|t| facts::at_tick(t, false)).unwrap_or_default();
         let senses = Senses { team: fsm.team, forget_after: fsm.forget_after, ..Senses::default() };
         let sight = recs.iter().find(|r| r.f == life::vision::TICK).map(life::vision::params).unwrap_or_default();
         let mut basic = basic_params(recs);
@@ -104,8 +130,10 @@ impl Prefab {
             basic.attack_offset = o;
         }
         let critter = recs.iter().find(|r| r.f == INIT_SHARED).map(|r| critter_fields(r, &mut states));
+        let wolf = wolf_init.map(|r| wolf_fields(r, &mut states));
         Prefab {
             critter,
+            wolf,
             basic,
             agent: agent_rec.and_then(loco::params),
             states,
