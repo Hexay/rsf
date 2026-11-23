@@ -45,7 +45,8 @@ pub fn tick(world: &mut World, e: Entity, i: &Inputs) {
     world.entity_mut(e).insert(NetworkDirty);
 }
 
-/// [`save_component`] on an entity that has one. See NPCNetworking.SaveComponent.
+/// port: NPCNetworking.SaveComponent — on an entity that has one (InitShared ran at its spawn).
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if let Some(state) = state(world, e) {
         save_component(state, info, msg);
