@@ -43,6 +43,9 @@ pub struct Step {
     /// Its viewer's join snapshot (sent between its Ready and FinishLoading).
     #[serde(default)]
     pub join: bool,
+    /// A snapshot's send frame `Time.time` (captures since fix-tapframes): delivered on that frame.
+    #[serde(default)]
+    pub tt: Option<f32>,
 }
 
 /// A `GroupChange` vanilla sent, to no viewer too (tools/replay `Regroup`): a switch without a
