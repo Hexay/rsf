@@ -33,16 +33,17 @@ impl ModularEnv for WorldEnv<'_> {
         crate::farming::net_id(self.world, car)
     }
 
-    fn first_socket_index(&mut self, _module: u64) -> i32 {
-        unimplemented!("BaseVehicleModule.FirstSocketIndex")
+    fn first_socket_index(&mut self, module: u64) -> i32 {
+        self.ent(module).map_or(-1, |m| crate::vehicle::conditionals::first_socket_index(self.world, m))
     }
 
-    fn num_sockets_taken(&mut self, _module: u64) -> i32 {
-        unimplemented!("BaseVehicleModule.GetNumSocketsTaken")
+    fn num_sockets_taken(&mut self, module: u64) -> i32 {
+        self.ent(module).map_or(1, |m| crate::vehicle::conditionals::num_sockets_taken(self.world, m))
     }
 
-    fn try_get_module_at(&mut self, _vehicle: u64, _socket: i32) -> Option<u64> {
-        unimplemented!("BaseModularVehicle.TryGetModuleAt")
+    fn try_get_module_at(&mut self, vehicle: u64, socket: i32) -> Option<u64> {
+        let m = crate::vehicle::conditionals::module_at_socket(self.world, self.ent(vehicle)?, socket)?;
+        crate::farming::net_id(self.world, m)
     }
 
     fn base_on_health_changed(&mut self, ent: u64, old: f32, new: f32) {

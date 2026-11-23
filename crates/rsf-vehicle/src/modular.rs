@@ -49,6 +49,7 @@ pub fn module_for_item(env: &mut dyn ModularEnv, ent: u64, item: Option<u64>) ->
 
 /// port: BaseVehicleModule.TryGetAdjacentModuleBehind(BaseVehicleModule&)
 pub fn adjacent_module_behind(env: &mut dyn ModularEnv, module: u64) -> Option<u64> {
+    rsf_vectors::cover::hit("BaseVehicleModule.TryGetAdjacentModuleBehind");
     let vehicle = env.module_vehicle(module)?;
     let num = env.first_socket_index(module) + env.num_sockets_taken(module) - 1;
     env.try_get_module_at(vehicle, num + 1)
@@ -56,6 +57,7 @@ pub fn adjacent_module_behind(env: &mut dyn ModularEnv, module: u64) -> Option<u
 
 /// port: BaseVehicleModule.TryGetAdjacentModuleInFront(BaseVehicleModule&)
 pub fn adjacent_module_in_front(env: &mut dyn ModularEnv, module: u64) -> Option<u64> {
+    rsf_vectors::cover::hit("BaseVehicleModule.TryGetAdjacentModuleInFront");
     let vehicle = env.module_vehicle(module)?;
     let socket = env.first_socket_index(module) - 1;
     env.try_get_module_at(vehicle, socket)
