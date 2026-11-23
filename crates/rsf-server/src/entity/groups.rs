@@ -262,14 +262,15 @@ pub fn leave_visibility(outbox: &mut Outbox, conn: ConnId, group: u32) {
     outbox.send_payload(conn, &GroupDestroy(group), SendInfo::RELIABLE);
 }
 
-/// port: BaseNetworkable.OnNetworkSubscribersEnter (QueueUpdate for one viewer)
+/// port: BaseNetworkable.OnNetworkSubscribersEnter (one viewer) — `QueueUpdate(NetworkQueue.Update)`:
+/// the update queue, not the SnapshotQueue.
 #[crate::probe::hit]
 pub fn queue_for(world: &mut World, conn: ConnId, id: NetId) {
     let Some(&viewer) = world.resource::<SubscriberIndex>().0.get(&conn) else {
         return;
     };
     if let Some(mut sub) = world.get_mut::<Subscriber>(viewer) {
-        sub.queue(id);
+        sub.update_queue.add(id);
     }
 }
 

@@ -366,7 +366,7 @@ fn count(world: &mut World, f: impl FnOnce(&mut PuppetSends)) {
 /// (BasePlayer.SendEntitySnapshots.NeedsSerialization), else ordered: a divergence that shows.
 /// A joiner's join snapshot only poses (BasePlayer.SendSnapshots' SnapshotQueue, which ours' join
 /// fills itself), as does one the pose's group switch queued for that viewer (Networkable.SwitchGroup
-/// → OnNetworkSubscribersEnter: its SnapshotQueue sends it) and one to a viewer ours has not
+/// → OnNetworkSubscribersEnter: its update queue sends it) and one to a viewer ours has not
 /// connected (QueueUpdate: `if (!IsConnected) return;`); an unknown viewer falls back to `pose`'s
 /// SendNetworkUpdate to all.
 fn step(world: &mut World, e: Entity, s: &Step) {
@@ -383,7 +383,7 @@ fn step(world: &mut World, e: Entity, s: &Step) {
     let Some((v, conn, queued)) = crate::entity::admission::viewer_of(world, s.viewer).and_then(|v| {
         let sub = world.get::<crate::entity::groups::Subscriber>(v)?;
         let id = world.get::<Networkable>(e).map(|n| n.id);
-        Some((v, sub.conn, id.is_some_and(|id| sub.snapshot_queue.contains(&id))))
+        Some((v, sub.conn, id.is_some_and(|id| sub.snapshot_queue.contains(&id) || sub.update_queue.contains(&id))))
     }) else {
         return count(world, |c| c.unconnected += 1);
     };
