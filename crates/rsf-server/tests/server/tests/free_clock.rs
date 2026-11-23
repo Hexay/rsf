@@ -76,3 +76,18 @@ fn a_recorded_window_keeps_its_pins_in_charge() {
     install_free(h.sim.world_mut());
     assert!(!h.sim.world().contains_resource::<InvokeHandler>());
 }
+
+#[test]
+fn a_deadline_the_last_step_left_due_waits_for_the_next_frame() {
+    let mut h = Harness::new();
+    h.advance(std::time::Duration::from_millis(1));
+    let now = h.sim.world().resource::<crate::sim::SimTime>().now;
+    let frame = now + crate::sim::frame_period(h.sim.world());
+    let at = |h: &mut Harness, t: f32| {
+        h.sim.world_mut().insert_resource(crate::weapons::NextDue(Some(t)));
+        h.sim.next_deadline()
+    };
+    assert_eq!(at(&mut h, 0.0), frame, "an overdue source must not re-step at now");
+    let soon = now + std::time::Duration::from_micros(500);
+    assert!(at(&mut h, soon.as_secs_f32()) < frame, "a future source still splits the frame");
+}
