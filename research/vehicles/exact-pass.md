@@ -181,6 +181,12 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   takes the virtual. A/B bin3 (a232db334) vs bin4 on 16 vehicle entries: control 0; only coverage.json:
   +BaseVehicle.VehicleParent (7), +BaseVehicleModule.IsVehicleRoot/VehicleParent (deaths3-mountpickup-s33),
   -BaseMountable.VehicleParent in 4 (it had run on vehicles: a false hit, gone).
+- Push 5 (8ec48e3e0): `ignoreVehicleParent` (truth `Dismount.ignore_vehicle_parent`: ballista, mortar,
+  boat-building cannons and steering wheel). A/B on 16 gun/siege/vehicle entries: 0 diffs, coverage included.
+- Push 6: BaseVehicle.PrePlayerDismount (empty base every override calls first) in `dismount::leave_seat`;
+  `all_mount_points` tagged BaseVehicle.get_allMountPoints. A/B bin5m vs bin6 on 14 mount entries: only
+  coverage.json (+PrePlayerDismount in 8, +get_allMountPoints in 2). Open: BaseCardGameEntity's override,
+  PlayerMounted (callers in HorseSaddle/BaseSubmarine/Snowmobile/BaseVehicle.AttemptMount).
 - Trains (parked, negative result): TrainCar.SetTheRestFromFrontWheelData's `ref frontTS` and every
   TrainTrackSpline `this` are plain objects the tap records with `transform.rotation` only (no position, no
   node id), so no vector can name the spline; MoveAlongSpline's `MoveResult` records `ret: null`. Unblock in the
