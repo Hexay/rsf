@@ -40,7 +40,7 @@ Three tooling gaps from round 7, one push each.
       5442→5443 (out/benchinfra/logs/ab-{control,push1}.*).
 - fix-livestock wires NPCNetworking.Tick on these fns (Inputs in vanilla order: eye, depth, target).
 
-## 2. ab-bytes ERROR causes
+## 2. ab-bytes ERROR causes (pushed 80195ec08)
 
 - `tools/ab-bytes.sh`:
   - A missing binary exits 2 up front.
@@ -53,9 +53,28 @@ Three tooling gaps from round 7, one push each.
   lines (out/benchinfra/logs/ab-err.log). The panic and other-error paths were checked on synthetic
   logs. A master-vs-master control on two entries is identical.
 
-## 3. Prune leases
+## 3. Prune leases (c10ba5ead + 84144840a)
 
-(in progress: `tools/replay/src/regress/lease.rs`, prune.rs, run.rs, ab-bytes/det-twice/regress-keep)
+- Design (`tools/replay/src/regress/lease.rs`):
+  - `RSF_REGRESS_LEASE=<pid>` makes `replay_in` write `<run>/.lease` = the pid right after it
+    creates the dir. That covers the whole window from the run to the diff/copy, including the gap
+    after `regress run` exits.
+  - `prune_entry` skips a pid group (dir + `.log`) while any of its dirs holds a lease that names a
+    live pid and has an mtime under `TTL` = 24 h. The TTL handles pid reuse and hung holders.
+  - A leased run still fills a `keep` slot.
+  - Release = rm `.lease`, or the holder exits.
+- Holders: ab-bytes.sh (`$$`, and its EXIT trap removes the leases), det-twice.sh (until it moves the
+  dirs), regress-keep.sh (until its copy). Binaries from before this change ignore the env (no lease,
+  same as before).
+- Not changed: out/coord/merge-batch.sh keeps `--keep 3`. Its prune now honours leases, so the wave
+  script needs no diff.
+- Proof:
+  - `prune::tests` (live/dead holder, stale lease, keep).
+  - An e2e check with the real binary on a scratch store: a live holder's leased dir survives
+    `regress prune --keep 0` and goes once the holder dies. A real run writes `.lease` = the holder
+    pid (scratchpad benchinfra/lease-e2e.sh).
+  - Byte A/B, 204 entries. Control 80195ec08 vs itself: identical. 80195ec08 vs c10ba5ead:
+    identical, coverage.json included (out/benchinfra/logs/ab-{control3,push3}.log).
 
 ## Files read
 
