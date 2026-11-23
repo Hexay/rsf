@@ -6,12 +6,13 @@ namespace Rsf.Truth
 {
     /// <summary>
     /// components.json: the gameplay components an entity prefab carries besides its BaseEntity —
-    /// ResourceDispenser (gather contents), Spawnable (spawn population membership) and the
+    /// ResourceDispenser (gather contents), Spawnable (spawn population membership), NPCNetworking and the
     /// DecorComponent PrefabAttributes (spawn-time scale/rotation/offset), RandomItemDispenser.
     /// </summary>
     internal static class ComponentDump
     {
-        private static readonly Type[] Wanted = { typeof(ResourceDispenser), typeof(Spawnable) };
+        // NPCNetworking: its SaveComponent writes npcTargetState into the entity's network snapshots.
+        private static readonly Type[] Wanted = { typeof(ResourceDispenser), typeof(Spawnable), typeof(NPCNetworking) };
 
         public static void Components(Out o)
         {

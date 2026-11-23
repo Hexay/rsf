@@ -81,6 +81,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     crate::io::save::save(world, e, info, &mut msg);
     crate::loot::hackable::save(world, e, info, &mut msg);
     crate::npc::save(world, e, info.time, &mut msg);
+    crate::npc::networking::save(world, e, info, &mut msg);
     crate::events::heli::save(world, e, &mut msg);
     crate::item_physics::gib::save(world, e, &mut msg);
     if !info.for_disk {

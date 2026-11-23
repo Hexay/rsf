@@ -52,6 +52,8 @@ pub struct Params {
     pub update_position: bool,
     pub update_rotation: bool,
     pub npc_doors_open_for_entity: bool,
+    /// `desiredSwimDepth`'s default (`ResettableFloat`).
+    pub desired_swim_depth: f32,
 }
 
 /// `RustNavMeshPath`.
@@ -197,7 +199,7 @@ impl Agent {
             defer_rebind: false,
             rebind_pending: false,
             last_valid_path: Vec::new(),
-            ext: props::Ext::default(),
+            ext: props::Ext { desired_swim_depth: p.desired_swim_depth, ..Default::default() },
             p,
         };
         a.try_bind(nav);

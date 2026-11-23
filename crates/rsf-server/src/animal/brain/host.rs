@@ -120,9 +120,12 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     if let Some(rec) = &restore {
         super::restore::enter(&mut brain.fsm, &mut h, rec);
     }
+    let mut net = None;
     if queued {
         if is_critter { h.close_connections = super::critter::close_connections(world, &brain.fsm, h.pose.0, now as f32); }
         brain.fsm.tick(&mut h);
+        let at = h.parts.agent.as_ref().map_or(h.pose, |a| (a.position, a.rotation));
+        net = super::networking::inputs(world, e, ai, &mut h.parts, at, now);
     }
     h.agent_tick();
     h.montage_tick();
@@ -157,6 +160,10 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     }
     if ragdoll {
         super::death::start_ragdoll(world, e);
+    }
+    // TODO(exact): vanilla's agent moves after the whole FSM queue, so this send precedes `place`
+    if let Some(i) = net {
+        crate::npc::networking::tick(world, e, &i);
     }
 }
 
