@@ -41,6 +41,9 @@ pub struct AiConvars {
     /// own navmesh (`rsf.navmesh` and `rsf.rustnative` also start other systems).
     pub livestock_navmesh: Option<PathBuf>,
     pub livestock_native: Option<PathBuf>,
+    /// `rsf.livestock.ai <prefabs.jsonl>`: the shadow's own `rsf.ai` prefab data for its senses
+    /// (`rsf.ai` also starts the brains).
+    pub livestock_ai: Option<PathBuf>,
 }
 
 impl AiConvars {
@@ -63,6 +66,7 @@ impl AiConvars {
                 | "rsf.livestock.shadow"
                 | "rsf.livestock.navmesh"
                 | "rsf.livestock.native"
+                | "rsf.livestock.ai"
         )
     }
 
@@ -85,6 +89,7 @@ impl AiConvars {
             "rsf.livestock.shadow" => self.livestock_shadow = path,
             "rsf.livestock.navmesh" => self.livestock_navmesh = path,
             "rsf.livestock.native" => self.livestock_native = path,
+            "rsf.livestock.ai" => self.livestock_ai = path,
             _ => return Err(format!("not an AI convar: {name}")),
         }
         Ok(())
