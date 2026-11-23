@@ -208,11 +208,22 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   (`hurt_call::hurt_amount`); `hurt_info` routes every vehicle module to BaseVehicleModule.Hurt, ahead of the
   Combat check (e0c42c0c0). The server fn keeps the tag: server vectors trace calls through server probes only.
   A/B vs merge control: 0 byte changes, hit set unchanged.
-- Blocked (negative result): ModularCar.ModuleHurt / PropagateDamageToModules through rsf_vehicle. Its body
-  would call rsf_vehicle's PropagateDamageToModules → AcceptPropagatedDamage, which `WorldEnv` doesn't trace
-  (`Env::trace` is None on the server), so server vectors (ModuleHurt's call list) and coverage lose those calls.
-  Unblock: a `WorldEnv::trace` bridging rsf_vehicle `traced` to `probe::scope::enter/exit`. Also its draw needs
-  the ModularCar.PropagateDamageToModules site (`random_range` is EntityFuelSystem's) and `rand::end_call`.
+- Push 13 (c67612310, pure): the WorldEnv trace bridge. rsf_vehicle `traced` enters through
+  `Env::trace_enter/exit`, and WorldEnv opens `+rsf.trace` records (`probe::open_bridged`). probe::record
+  dedupes the same fn opened directly inside itself by the other side, so a server `#[hit]` keeps its tag and
+  vector invoker. Moving tags to rsf_vehicle would skip their vectors. A/B over 204 entries: 0 byte changes,
+  coverage.json identical.
+- Push 14 (939862a42): ModularCar.ModuleHurt, PropagateDamageToModules and AcceptPropagatedDamage run
+  rsf_vehicle's bodies. The new hooks are attached_modules, kill_gib, propagate_damage, base_module_hurt and
+  `Env::random_end_call`. The draw is at the PropagateDamageToModules site, and the server fns stay as the
+  vector entries. A/B vs bin13 over 204 entries: 0 state diffs, coverage.json identical. randlog.jsonl changes in
+  4 entries (car-spawn-wear, car2-damage, tapclock-loottags-s22, vehicles5-carshove), and only in the `at`
+  source location: the PropagateDamageToModules draw moved from car_damage.rs:204 to engine/env.rs:56, and the
+  OnModuleDamaged draw from car_damage.rs:245 to car_damage.rs:229. Site, seq and stream states are unchanged.
+  Vectors: PropagateDamageToModules 4/4 and AcceptPropagatedDamage 7/7 pass, with 0 skips.
+- Blocked: ModularCar.ModuleHurt claim. BaseModularVehicle.ModuleHurt is `DoExplosionForce(info)`, and
+  base_module_hurt is empty (TODO(exact): no rigidbody impulse). Its 9 vectors pass anyway, since none of them
+  records the body's velocity. Claim it once a rigidbody force is ported.
 - Trains (parked, negative result): TrainCar.SetTheRestFromFrontWheelData's `ref frontTS` and every
   TrainTrackSpline `this` are plain objects the tap records with `transform.rotation` only (no position, no
   node id), so no vector can name the spline; MoveAlongSpline's `MoveResult` records `ret: null`. Unblock in the
