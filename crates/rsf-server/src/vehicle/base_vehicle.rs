@@ -145,12 +145,14 @@ fn mount_point_vehicle_parent(world: &World, seat: Entity) -> Option<Entity> {
     Some(v)
 }
 
-/// `BaseVehicle.VehicleParent` (untagged until an entry reaches it).
+/// port: BaseVehicle.VehicleParent
+#[crate::probe::hit]
 fn base_vehicle_parent() -> Option<Entity> {
     None
 }
 
-/// `BaseVehicleModule.VehicleParent`: `GetParentEntity() as BaseVehicle` (untagged until an entry reaches it).
+/// port: BaseVehicleModule.VehicleParent — `GetParentEntity() as BaseVehicle`.
+#[crate::probe::hit]
 fn module_vehicle_parent(world: &World, module: Entity) -> Option<Entity> {
     parent_vehicle(world, module)
 }
@@ -166,7 +168,8 @@ fn base_vehicle_is_vehicle_root() -> bool {
     true
 }
 
-/// `BaseVehicleModule.IsVehicleRoot` (untagged until an entry reaches it).
+/// port: BaseVehicleModule.IsVehicleRoot
+#[crate::probe::hit]
 fn module_is_vehicle_root() -> bool {
     false
 }
