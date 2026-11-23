@@ -430,7 +430,7 @@ out/bin/424f06b40…):
   vanilla, except for one extra ordered c3 copy at 5.294 from the join step. The 2.797/2.801 and
   5.418/5.422 extras are gone.
 - Measure: L1 distance between ours' and vanilla's per-(conn, entity) ordered/unordered counts over
-  the window. Script `out/snap-order/snapcount.py --cmp <entry dir> <base run> <head run>`
+  the window. Script `tools/snapcount.py --cmp <entry dir> <base run> <head run>`
   (`--ent ID`, `--t a b`). Results, base → head:
 
   | Variant | sja2-firespread-s35 | hurt-fire-s33 | deaths3-prevlives-s3 |
@@ -477,9 +477,18 @@ A/B via commit-built binaries; zero ceiling FAILs). The metric is the L1 distanc
 per-(conn, entity) ordered/unordered counts, with ours aligned per connection on its first snapshot.
 The old window-mark alignment slid ai8-herd's tail 13.2 s past vanilla's end. Every entry dropped:
 sja2-firespread-s35 1709 → 118, vehicles-ramupdate 5500 → 295, combat-kill-s3 4666 → 850,
-herd2-puppetpose 3483 → 2826 (2857 deliveries to an unconnected viewer), livestock-herd 78 → 17,
+herd2-puppetpose 3483 → 2826 (see below), livestock-herd 78 → 17,
 ai8-herd 9 → 3. Ratcheted `max_differ`: combat6-fire-s28 80, physics-corpse-settle 60,
 corpse2-ownerpair-s28 58, inv3-corpseuids-s8 32, vehicles-ramupdate 97.
+
+herd2-puppetpose's 2857 unconnected deliveries are a server bug, not a replay-coverage gap. The
+replay drives all three vanilla connections. Ours' antihack kicks rsfbot1 (userid
+76561190000000001, ours ConnId 2) at 10.33 s with InsideTerrain violation 200. It was at y 3.42
+with terrain at 4.40 (698.18, -677.63), right after the `rpc_leavetable` action (#31), where ours
+already diverges: vanilla destroys vineswingmountable, ours destroys the player. Vanilla never kicks
+it, so every later delivery to that viewer has no connection in ours. That connection carries 2765
+of the remaining 2826 distance; the other two carry 25 and 36. Next: why ours' leave-table dismount
+puts the player inside the terrain.
 
 Round 7 (queued): the tap records the frame (`f`) only on client packets (0 of 65k–138k server
 sends). With a server-send frame field plus recaptures, pin each delivery to its exact frame and
