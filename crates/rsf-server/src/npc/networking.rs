@@ -16,12 +16,17 @@ use crate::truth::Prefabs;
 #[derive(Component, Debug, Clone)]
 pub struct NpcNet(pub NpcNetworking);
 
-/// port: NPCNetworking.InitShared
+/// [`init_shared`] on a prefab that carries the component.
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(n) = world.get::<Networkable>(e) else { return };
-    if !world.resource::<Prefabs>().get(n.prefab_id).is_some_and(|i| i.components.npc_networking) {
-        return;
+    if world.resource::<Prefabs>().get(n.prefab_id).is_some_and(|i| i.components.npc_networking) {
+        init_shared(world, e);
     }
+}
+
+/// port: NPCNetworking.InitShared
+#[crate::probe::hit]
+fn init_shared(world: &mut World, e: Entity) {
     let Some(r) = world.get::<Transform>(e).map(|t| t.rotation) else { return };
     let f = unity::rotate(unity::euler(rsf_physics::v3(r.x, r.y, r.z)), unity::FORWARD);
     world.entity_mut(e).insert(NpcNet(NpcNetworking::init_shared([f.x, f.y, f.z])));
@@ -29,6 +34,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 /// port: NPCNetworking.Tick
 /// The flag and send; `i` = what the brain read off its senses and agent.
+#[crate::probe::hit]
 pub fn tick(world: &mut World, e: Entity, i: &Inputs) {
     let alert = crate::base::flags::has(world, e, FLAG_IS_ALERT);
     let subscribed = world.get::<Networkable>(e).and_then(|n| n.group).is_some_and(|g| !world.resource::<Groups>().subscribers(g).is_empty());
@@ -38,9 +44,19 @@ pub fn tick(world: &mut World, e: Entity, i: &Inputs) {
     world.entity_mut(e).insert(NetworkDirty);
 }
 
-/// port: NPCNetworking.SaveComponent
+/// [`save_component`] on an entity that has one.
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
-    let Some(n) = world.get::<NpcNet>(e).filter(|_| !info.for_disk) else { return };
+    if let Some(n) = world.get::<NpcNet>(e) {
+        save_component(n, info, msg);
+    }
+}
+
+/// port: NPCNetworking.SaveComponent
+#[crate::probe::hit]
+fn save_component(n: &NpcNet, info: SaveInfo, msg: &mut ProtoEntity) {
+    if info.for_disk {
+        return;
+    }
     let [x, y, z] = n.0.look_direction;
     msg.npc_target_state = Some(Box::new(NPCTargetState { look_direction: Vector3 { x, y, z }, desired_swim_depth: n.0.desired_swim_depth }));
 }
