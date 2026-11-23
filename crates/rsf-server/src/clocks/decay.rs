@@ -63,25 +63,36 @@ fn vehicle_decay(world: &mut World, e: Entity, outside: bool) {
     } else if info.is("PlayerHelicopter") {
         self_decay(world, e, 1.0 / if outside { HELI_OUTSIDE_MINUTES } else { HELI_INSIDE_MINUTES });
     } else if info.is("MotorRowboat") {
-        // port: MotorRowboat.BoatDecay — none while `IsDying` (Broken)
         if !crate::base::flags::has(world, e, crate::base::flags::BROKEN) {
-            water_vehicle_decay(world, e, outside);
+            let m = boat_minutes(world, "motorrowboat");
+            water_decay_past_gate(world, e, BOAT_DECAY_TICK, m.outside, m.deep, !outside);
         }
     } else if info.is("BaseSubmarine") {
-        water_vehicle_decay(world, e, outside);
+        let m = boat_minutes(world, "basesubmarine");
+        water_decay_past_gate(world, e, BOAT_DECAY_TICK, m.outside, m.deep, !outside);
     }
 }
 
 /// `bike.outsidedecayminutes`; `minicopter`/`PlayerHelicopter` `outsidedecayminutes`,
-/// `insidedecayminutes`; `motorrowboat` (and `basesubmarine`) `outsidedecayminutes`,
-/// `deepwaterdecayminutes`.
+/// `insidedecayminutes`.
 const BIKE_DECAY_MINUTES: f32 = 1440.0;
 const HELI_OUTSIDE_MINUTES: f32 = 480.0;
 const HELI_INSIDE_MINUTES: f32 = 2880.0;
-const BOAT_OUTSIDE_MINUTES: f32 = 180.0;
-const BOAT_DEEP_MINUTES: f32 = 120.0;
-/// `WaterVehicleDecay`'s `decayTickRate` (both callers pass 60).
-const BOAT_DECAY_TICK: f32 = 60.0;
+/// `WaterVehicleDecay`'s `decayTickRate` (every caller passes 60).
+pub(crate) const BOAT_DECAY_TICK: f32 = 60.0;
+
+/// A boat class's decay `[ServerVar]`s (`<class>.outsidedecayminutes`, `deepwaterdecayminutes`,
+/// `decaystartdelayminutes`), at their defaults when unset.
+pub(crate) struct BoatMinutes {
+    pub outside: f32,
+    pub deep: f32,
+    pub start_delay: f32,
+}
+
+pub(crate) fn boat_minutes(world: &World, class: &str) -> BoatMinutes {
+    let var = |name: &str, def| crate::conn::convars::float(world, &format!("{class}.{name}"), def);
+    BoatMinutes { outside: var("outsidedecayminutes", 180.0), deep: var("deepwaterdecayminutes", 120.0), start_delay: var("decaystartdelayminutes", 45.0) }
+}
 
 /// port: Bike.BikeDecay past their gates: `Hurt(MaxHealth × frac,
 /// Decay, this, useProtection: false)`.
@@ -92,20 +103,40 @@ fn self_decay(world: &mut World, e: Entity, frac: f32) {
     hurt_decay(world, e, amount, Some(e), false);
 }
 
-/// port: BaseBoat.WaterVehicleDecay past its gate (60 s ticks; MotorRowboat.BoatDecay,
-/// BaseSubmarine.SubmarineDecay): `IsOutside` (recorded) or never, and past 12 m of water the deep
-/// rate. Depth = ocean over terrain where `GetWaterInfo` is valid (no waves, rivers or lakes).
-#[crate::probe::hit]
-pub(crate) fn water_vehicle_decay(world: &mut World, e: Entity, outside: bool) {
-    let mut minutes = if outside { BOAT_OUTSIDE_MINUTES } else { f32::INFINITY };
+/// port: BaseBoat.WaterVehicleDecay(BaseCombatEntity,Single,Single,Single,Single,Single,Boolean)
+#[crate::probe::port(ent = None, user = None)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn water_vehicle_decay(
+    world: &mut World,
+    entity: Entity,
+    decay_tick_rate: f32,
+    time_since_last_used: f32,
+    outside_decay_minutes: f32,
+    deep_water_decay_minutes: f32,
+    decay_start_delay_minutes: f32,
+    prevent_decay_indoors: bool,
+) {
+    if crate::combat::health_port::health_fraction(world, entity) == 0.0 || time_since_last_used < 60.0 * decay_start_delay_minutes {
+        return;
+    }
+    let indoors = prevent_decay_indoors && !crate::privilege::outside::is_outside(world, entity);
+    water_decay_past_gate(world, entity, decay_tick_rate, outside_decay_minutes, deep_water_decay_minutes, indoors);
+}
+
+/// WaterVehicleDecay past its gate (a replay's recorded run passes the recorded `IsOutside`):
+/// none indoors, and past 12 m of water the deep rate. Depth = ocean over terrain where
+/// `GetWaterInfo` is valid (no waves, rivers or lakes).
+fn water_decay_past_gate(world: &mut World, e: Entity, decay_tick_rate: f32, outside_minutes: f32, deep_minutes: f32, indoors: bool) {
+    use crate::math::mathf::{inverse_lerp_exact, lerp_exact, min};
     let p = crate::entity::bounds::position(world, e).unwrap_or_default();
     let depth = if crate::liquid::water::test(world, p) { (-world.resource::<crate::world::WorldInfo>().height.height(p.x, p.z)).max(0.0) } else { 0.0 };
+    let mut minutes = if indoors { f32::INFINITY } else { outside_minutes };
     if depth > 12.0 {
-        let t = ((depth - 12.0) / 4.0).clamp(0.0, 1.0);
-        minutes = minutes.min(BOAT_DEEP_MINUTES / (0.1 + 0.9 * t));
+        let t = inverse_lerp_exact(12.0, 16.0, depth);
+        minutes = min(minutes, deep_minutes / lerp_exact(0.1, 1.0, t));
     }
-    if minutes.is_finite() {
-        self_decay(world, e, BOAT_DECAY_TICK / 60.0 / minutes);
+    if minutes != f32::INFINITY {
+        self_decay(world, e, decay_tick_rate / 60.0 / minutes);
     }
 }
 
