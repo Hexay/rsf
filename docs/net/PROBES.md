@@ -269,6 +269,11 @@ offline in milliseconds (no vanilla, no replay, no gate).
   theirs; a bench entity on a net id `pre` names is parked meanwhile: the bench boots the map, vanilla's
   capture the m2 save, so ids collide, `vector/park.rs`); a saved node without a group (taken mid-ServerInit) leaves the one its restore joined; a
   pose key (`transform.rotation`) is set when ours models it with a setter, else the build answers it.
+  Gen2 brains: a vector that records a brain component (SenseComponent, RustNavMeshAgent, NPCNetworking)
+  or calls a `Rust.Ai.Gen2.` fn gets the bench's `Ai` (data/ai/prefabs, the m2 save's navmesh,
+  `RSF_RUSTNATIVE`). Each pre animal of a covered class gets a brain as InitShared leaves it, then those
+  components' fields by type, whatever their `_components.<i>` (`vector/gen2.rs`, `animal/brain/vector.rs`).
+  A Target with GetEyeTransform on the path skips: no capture records the sense memory FindLKP reads.
   Needs out/truth/26139947 and the m2 map, else every vector skips. `<dir>/known.txt` (`<fn> <src> #
   why`, one per vector dir; the test fails on a line naming no vector of its dir) lists explained fails: reported KNOWN, test green, still fails for `porttags select
   --vectors` (docs/net/replay/REGRESS.md § Selective gate); the test says when one passes again. Excludes:

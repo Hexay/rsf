@@ -112,6 +112,14 @@ pub fn los_point(e: &Body, at: V3, ignore_crouch: bool) -> V3 {
     }
 }
 
+/// `SenseComponent.lookBehindDotThreshold` = cos(60°).
+pub fn look_behind_dot_threshold() -> f32 {
+    f64::from(std::f32::consts::PI / 3.0).cos() as f32
+}
+
+/// `SenseComponent.lookDistanceThresholdSq` = 15².
+pub const LOOK_DISTANCE_THRESHOLD_SQ: f32 = 225.0;
+
 /// `GetEyeTransform` for an animal: from `eye`, its rotation turned toward `look` (the target's
 /// LKP with the height offset), at most 90° (70°/0° behind it).
 pub fn eye_rotation(me_pos: V3, me_rot: Quat, eye: V3, look: Option<V3>) -> Quat {
@@ -119,10 +127,8 @@ pub fn eye_rotation(me_pos: V3, me_rot: Quat, eye: V3, look: Option<V3>) -> Quat
     let q = look_rotation_native(math::sub(lkp, eye));
     let fwd = math::rotate(me_rot, [0.0, 0.0, 1.0]);
     let mut max = 90.0;
-    // lookBehindDotThreshold = cos(60°); 15² = lookDistanceThresholdSq
-    let look_behind = f64::from(std::f32::consts::PI / 3.0).cos() as f32;
-    if math::dot(math::rotate(q, [0.0, 0.0, 1.0]), fwd) < -look_behind {
-        max = if sqr_magnitude(math::sub(lkp, me_pos)) > 15f32.powi(2) { 0.0 } else { 70.0 };
+    if math::dot(math::rotate(q, [0.0, 0.0, 1.0]), fwd) < -look_behind_dot_threshold() {
+        max = if sqr_magnitude(math::sub(lkp, me_pos)) > LOOK_DISTANCE_THRESHOLD_SQ { 0.0 } else { 70.0 };
     }
     clamp(me_rot, q, max)
 }
