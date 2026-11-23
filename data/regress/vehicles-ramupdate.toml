@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 99
+max_differ = 97
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 196
@@ -348,6 +348,8 @@ absent = [
     "ConsoleCommand missing spawn confetticannon.deployed @ -: -",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc milkcow extra update @ calf: -",
+    "rpc rpc_pickupstart extra update @ calf: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -397,7 +399,6 @@ causes = [
     'rpc doplace missing rpc clientongamestarted @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack EyeHack: Line of sight (survey_charge on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc locksign missing rpc updateditemcontainer @ goldframe.xxl: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc milkcow extra update @ calf: -",
     "rpc moveitem missing rpc client_remotecancelledgesture @ -: StaticInstrument.Server_StopNote: FromMounted",
     "rpc moveitem missing rpc signalfromserverex @ -: PlayerAttack: IsActiveItem failed",
     "rpc moveitem missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
@@ -409,7 +410,6 @@ causes = [
     "rpc rpc_openfuel extra spawn metalshield.entity @ smallengine.deployed: DoDemolish rejected: CanDemolish",
     "rpc rpc_openloot extra destroy metalshield.entity @ fuel_storage: -",
     "rpc rpc_openloot extra rpc updateditemcontainer @ goldframe.xxl: -",
-    "rpc rpc_pickupstart extra update @ calf: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc rpc_pickupstart missing destroy dpvfuelstorage @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",

@@ -24,7 +24,7 @@ console = false
 "window.sav" = "6f5ee610757b0430d405cf16d7c081fe2e251daabef5468a42e9c0b931bfa3bb"
 
 [expect]
-max_differ = 46
+max_differ = 45
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -107,6 +107,7 @@ absent = [
     "ConsoleCommand missing spawn snake.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy watergun.entity @ -: -",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: player hurt: # type # health # [player #]",
+    "rpc requestanimalstats extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -137,7 +138,6 @@ causes = [
     "rpc moveitem missing rpc client_setjustattacked @ -: PlayerAttack: IsActiveItem failed",
     "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
     "rpc playerattack missing spawn fishing_rod.entity @ wolf2: PlayerAttack: IsActiveItem failed",
-    "rpc requestanimalstats extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
     "rpc requestsleepfrankenstein extra destroy waterstorage @ frankensteintable.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
     "rpc rpc_openloot missing update @ electrical.modularcarlift.deployed: -",

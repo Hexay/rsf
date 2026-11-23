@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "11b288003f85637193714607164ad868684bb6873b1ae5dd9176e77e2849cf33"
 
 [expect]
-max_differ = 7
+max_differ = 6
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -58,13 +58,13 @@ absent = [
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: eat → #: no corpse there",
     "rpc throwcontents extra spawn codelockedhackablecrate_ghostship @ bota_bag.entity: -",
     "ConsoleCommand missing destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_pickupstart extra update @ cow: RPC_PickupStart: MaxDistance(#)",
 ]
 causes = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
     "rpc moveitem missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reload extra rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
-    "rpc rpc_pickupstart extra update @ cow: RPC_PickupStart: MaxDistance(#)",
     "rpc server_changerelationship extra rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc useother extra rpc signalfromserverex @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
 ]

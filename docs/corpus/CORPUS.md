@@ -19,6 +19,11 @@ Record a vanilla session: `tools/tap-run.ps1 -Seed 12345 -Size 1000 -Save out/m2
 | `2026-10-27-vanilla-m5-realclient-1` | vanilla staging 26139947, user as moderator; one account | same | ~12 min: gives typed at vanilla's console (`tools/vanilla-console.ps1`; in `server.log`), `decay.tick 5`/`decay.scale 100` for ~6 min; 29 DoPlace, 15 upgrades, rotate, demolish; door/code lock/key lock (codes, key, take lock, knock); boxes; bags + bed (rename, assign, compass); furnace + campfire; AK (HV/explosive ammo), rocket launcher, C4 thrown; `kill` ×3; disconnect (sleeper). `save/`: vanilla's .sav after the disconnect (+ .sav.1/.2) | replay needs `--server-log <this>/server.log` (re-sends the console gives) and `+moderatorid 76561199362959075`. No second player: B-side lock/box/revive/combat not covered |
 | `2026-10-27-vanilla-m5-realclient-2` | vanilla staging 26139947, restarted on `…-1/save/` | `…-1/save/` | rejoin into the sleeper after the restart, looked around, disconnect. `save/`: vanilla's .sav after it (+ .sav.1 = `…-1`'s) | replay with `--save out/corpus/2026-10-27-vanilla-m5-realclient-1/save/proceduralmap.1000.12345.289.sav` |
 
+Botfarm regress entries from round 7 (`data/regress/`; the run dirs are the `source` in each toml; details are in research/capture-handover.md):
+- `frames-{herd-r9,animals-r10,hunt-r11,familiar-r12}`: taps with server-send frames (`sf`/`stt`, docs/net/TAP.md), and puppet snapshot deliveries pinned to them.
+- `clocks3-loot-w7`, `-w8`: recaptures of clocks3-loot-s30 with data/probes-windows.toml, where the window closes come from vanilla's own invokes.
+- `livestock-hurtdraw-r14`: a predator's first bite on a livestock animal with no `SenseComponent.Hurt` draw (data/probes-hurt.toml).
+
 Older single-purpose captures (not in this folder): `out/tap/25675327-realclient` (real-client walk,
 capdiff reference), `out/capdiff/realclient.jsonl` (real client on rsf-server, M1).
 

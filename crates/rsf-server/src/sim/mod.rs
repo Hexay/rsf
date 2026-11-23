@@ -211,6 +211,7 @@ impl Sim {
 
     /// One loop: Inbound always, then Network and Housekeeping if due. Returns the commands.
     pub fn step(&mut self, now: Duration, events: Vec<NetEvent>) -> Vec<NetCommand> {
+        self.report_overdue();
         let grid_dt = crate::clocks::grid::dt_at(&self.world, now);
         let mut time = self.world.resource_mut::<SimTime>();
         time.delta = grid_dt.unwrap_or_else(|| now.saturating_sub(time.now).as_secs_f32());
@@ -240,6 +241,7 @@ impl Sim {
     pub fn shutdown(&mut self, now: Duration, events: Vec<NetEvent>) -> Vec<NetCommand> {
         let mut out = self.step(now, events);
         crate::plugins::shutdown(&mut self.world);
+        crate::animal::puppet::log_sends(&self.world);
         let mut conns: Vec<_> = self
             .world
             .resource::<Connections>()
@@ -259,14 +261,41 @@ impl Sim {
 
     /// The next frame (or a sooner fixed-rate schedule or pinned event); the runtime sleeps until
     /// then or a packet. On a replay's frame grid only vanilla's next frame (`clocks::grid`).
+    /// A source whose deadline is at or before a step that already ran did not take its due work
+    /// in that frame: it waits for the next frame, as an overdue Invoke runs in vanilla's next
+    /// frame. Re-stepping at `now` would add zero-dt frames forever (fix-tapframes r4's puppet).
+    /// A hit is a bug in that source; `step` reports it as a validate line, once per frame.
     pub fn next_deadline(&self) -> Duration {
-        if let Some(at) = crate::clocks::grid::next_after(&self.world, self.world.resource::<SimTime>().now) {
+        let time = self.world.resource::<SimTime>();
+        if let Some(at) = crate::clocks::grid::next_after(&self.world, time.now) {
             return at;
         }
-        let pinned = crate::animal::puppet::next_due(&self.world).unwrap_or(Duration::MAX);
-        let weapons = crate::weapons::next_due(&self.world).unwrap_or(Duration::MAX);
-        let frame = self.world.resource::<SimTime>().now + frame_period(&self.world);
-        self.network.next().min(self.housekeeping.next()).min(pinned).min(weapons).min(frame)
+        let frame = time.now + frame_period(&self.world);
+        self.deadlines().filter(|&(_, at)| !self.overdue(at)).fold(frame, |next, (_, at)| next.min(at))
+    }
+
+    fn deadlines(&self) -> impl Iterator<Item = (&'static str, Duration)> {
+        [
+            ("network", Some(self.network.next())),
+            ("housekeeping", Some(self.housekeeping.next())),
+            ("puppet", crate::animal::puppet::next_due(&self.world)),
+            ("weapons", crate::weapons::next_due(&self.world)),
+        ]
+        .into_iter()
+        .filter_map(|(name, at)| Some((name, at?)))
+    }
+
+    /// At or before the step that last ran (see [`Sim::next_deadline`]).
+    fn overdue(&self, at: Duration) -> bool {
+        let time = self.world.resource::<SimTime>();
+        time.frame > 0 && at <= time.now
+    }
+
+    fn report_overdue(&self) {
+        let last = self.world.resource::<SimTime>().now;
+        for (name, at) in self.deadlines().filter(|&(_, at)| self.overdue(at)) {
+            tracing::debug!(target: "rsf_server::validate", "deadline: {name} due {:.6}s, not after the step at {:.6}s: next frame", at.as_secs_f64(), last.as_secs_f64());
+        }
     }
 
     /// A server-console line (`console::run_server`); what it sends goes out with the next step.

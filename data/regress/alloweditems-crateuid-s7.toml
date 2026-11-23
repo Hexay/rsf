@@ -24,7 +24,7 @@ console = false
 "window.sav" = "f4a697f300825dbdc0f5932a3d5db8da699c61d54eddaf29d307774ac69b6107"
 
 [expect]
-max_differ = 50
+max_differ = 49
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -70,6 +70,7 @@ absent = [
     "rpc clentitythrow missing spawn american_beech_b @ spear_wooden.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     'rpc moveitem extra spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc sv_requestfile missing destroy chicken @ chippyarcademachine: -",
+    "rpc requestanimalstats extra update @ calfmale: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -102,7 +103,6 @@ causes = [
     "rpc itemcmd extra position generic_world @ -: -",
     'rpc moveitem extra destroy stag @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc moveitem extra spawn junkpile_i @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc requestanimalstats extra update @ calfmale: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_configureballoon extra destroy stag @ speechbubble_balloon.deployed: -",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
     "rpc rpc_pickupstart missing effect drink_generic @ soundlight.deployed: player hurt: #.# type # health #.# [player #]",

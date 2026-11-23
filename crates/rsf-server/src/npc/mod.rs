@@ -155,8 +155,9 @@ pub fn decode(hex: &str) -> Option<ProtoEntity> {
 }
 
 /// A pinned later snapshot: vanilla's state (flags, model state, held item …) as its
-/// `SendNetworkUpdate`; health and life state stay ours (`damage`). A child keeps its parent.
-pub fn apply_snapshot(world: &mut World, e: Entity, hex: &str) {
+/// `SendNetworkUpdate` (`send`; else its delivery step queues it); health and life state stay
+/// ours (`damage`). A child keeps its parent.
+pub fn apply_snapshot(world: &mut World, e: Entity, hex: &str, send: bool) {
     let Some(mut msg) = decode(hex) else {
         return;
     };
@@ -167,5 +168,8 @@ pub fn apply_snapshot(world: &mut World, e: Entity, hex: &str) {
     if world.get::<SpawnedBy>(e).is_none() {
         msg.parent = None;
     }
-    world.entity_mut(e).insert((Restored(msg), NetworkDirty));
+    world.entity_mut(e).insert(Restored(msg));
+    if send {
+        world.entity_mut(e).insert(NetworkDirty);
+    }
 }

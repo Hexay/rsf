@@ -36,12 +36,18 @@ pub struct Step {
     /// A snapshot vanilla sent from its network cache (`is_cached`).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub cached: bool,
+    /// Its viewer's join snapshot (`multi_pins::mark_join_snapshots`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub join: bool,
+    /// A snapshot's send frame `Time.time` (`Pkt::send_time`): ours delivers it on that frame.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tt: Option<f32>,
 }
 
 impl Step {
     /// An `EntityPosition` pose (no viewer: `SendNetworkUpdate_Position` reaches every subscriber).
     pub fn position(t: f64, pos: [f32; 3], rot: [f32; 3]) -> Step {
-        Step { t, pos, rot, group: None, viewer: 0, cached: false }
+        Step { t, pos, rot, group: None, viewer: 0, cached: false, join: false, tt: None }
     }
 
     /// A snapshot pose `p` delivered (`users`: `capdiff::session::users`).
@@ -54,6 +60,8 @@ impl Step {
             group: Some(n.group),
             viewer: users.get(&p.conn).copied().unwrap_or(0),
             cached: is_cached(e),
+            join: false,
+            tt: p.send_time,
         })
     }
 }

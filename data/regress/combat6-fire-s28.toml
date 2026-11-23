@@ -23,7 +23,7 @@ console = false
 "window.sav" = "319612fb9172780a08a501b921c2858e9d136198fac2ae13c220a0b401e2995e"
 
 [expect]
-max_differ = 81
+max_differ = 80
 max_unmapped = 3
 max_kicked = 1
 max_unequal_probes = 0
@@ -241,6 +241,7 @@ absent = [
     "ConsoleCommand missing rpc sethostilelength @ -: Door.DoSimpleUpgrade: IsVisible(#.#)",
     "ConsoleCommand extra destroy sheep @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy stag @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc requestanimalstats extra update @ calf: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -295,7 +296,6 @@ causes = [
     "rpc moveitem missing spawn player @ -: -",
     "rpc performancereport missing rpc forcepositiontoparentoffset @ -: -",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
-    "rpc requestanimalstats extra update @ calf: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: CallsPerSecond(#)",
     "rpc rpc_lootplayer extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_reqforcemountnearest missing rpc client_clearteam @ -: -",
     "rpc rpc_reqforceswapseat extra rpc updateditemcontainer @ -: -",

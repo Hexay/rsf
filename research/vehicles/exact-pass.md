@@ -1,0 +1,188 @@
+# Vehicles: exact pass (wiring and proof)
+
+Index: research/vehicles-handover.md. Playbook docs/server/EXACT-PASS.md.
+
+## Exact pass (fix-exact-veh)
+
+Worktree /srv/agents/work/rf-exact-veh, branch fix-exact-veh. Logs and triage lists: out/exactveh/ (`unver0.tsv` =
+baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wiring guess).
+
+- Baseline (master 44220b450): vehicles 391 called, 292 covered, 80 verified. Unverified 213: 187
+  rsf-vehicle (148 unwired breadth `XEnv` ports), 38 rsf-server (#[hit], no entry reaches them),
+  2 rsf-nav.
+- Push 1 (pure refactor; tools/ab-bytes.sh on car2-damage, vehicles2-horseupdate,
+  netvis-dismountkill, vehicles5-carshove: identical except coverage.json):
+  - rsf-server: one #[hit] fn per vanilla override: Bike/ModularCar/RidableHorse(/Snowmobile/
+    BaseSubmarine/BatteringRam).UpdateClients (`vehicle/update.rs`), BaseMountable.AttemptDismount
+    (`dismount.rs`, with IsTransferring and AllowPlayerInstigatedDismount), BaseVehicle.UpdateMountFlags
+    (`mount.rs`), BaseVehicleModule.Hurt vs VehicleModuleEngine.Hurt (`car_damage.rs`),
+    ModularCar.MaxHealth vs BaseVehicleModule.MaxHealth (`combat/hurt.rs`), VehicleModuleStorage.Spawn
+    (`spawned.rs`). Master's shared fns gave false hits (BatteringRam.UpdateClients for every kind,
+    VehicleModuleEngine.Hurt for every module, BaseVehicleModule.MaxHealth for every prefab).
+  - rsf-vehicle: `rsf_vectors::cover::hit` (fix-exact-small) on 11 wired ports: MotorRowboat/RHIB.EngineOn,
+    CompleteTrain.ParamsTick, BaseHelicopter.HelicopterInputState.Reset, BaseBoat.WaterVehicleDecay
+    (kayak gate), VehicleModuleEngine.GetPerformanceFraction, Bike.get_ThrottleInput (Bike kind only),
+    TerrainTexturing.GetCoarseVectorToShore, VehicleTerrainHandler.GetOnRoad/FixedUpdate.
+    `env::traced` deliberately records no coverage: many traced names are engine leaves, not ports.
+- Blockers (open):
+  - DiverPropulsionVehicle.SendClientUpdate: no entry or vector reaches a DPV update; left as a
+    secondary tag on `update.rs` `pack_neutral_inputs`.
+  - rsf-server tags no regress entry reaches (need server vectors from a scenario that spawns them):
+    BaseBoat.ServerInit/CheckDriftToShore/WaterVehicleDecay, MotorRowboat.BoatDecay, Kayak.ServerInit/
+    BoatDecay, TrainCar.Spawn/SetTheRestFromFrontWheelData/SpaceIsClear, TrainTrackSpline.GetPositionAndTangent/
+    MoveAlongSpline, WorldSplineData.GetPointCubicHermite, ModularCar.ModuleReachedZeroHealth,
+    BaseVehicle.GetIdealMountPointFor/CheckNavmeshSettled/RebuildTile, PlayerEyes.set_bodyRotation.
+  - fix-capture (2026-11-21): scenarios `veh-boats.txt` / `veh-trains.txt`, probes `server/veh-{boats,trains}.toml`.
+    Verified: BaseVehicle.GetIdealMountPointFor (2/0/0), WorldSplineData.GetPointCubicHermite (24/0/0),
+    TrainCar.SpaceIsClear (1 pass + 1 known: the overlapped car is no node). Captured, not stored (they only skip;
+    raw in out/capture/{boats,trains}-vec): BaseBoat.ServerInit/CheckDriftToShore (`lastDriftCheckStatus`,
+    `inCinematic` not settable), Kayak.BoatDecay (`timeSinceLastUsed`), Kayak.ServerInit (`inCinematic`),
+    BaseBoat.WaterVehicleDecay (static: ours' signature is the post-gate part, no `entity` arg), MotorRowboat.BoatDecay
+    (inline `// port:` in clocks/decay.rs, no fn), TrainCar.Spawn ("no this"), TrainCar.SetTheRestFromFrontWheelData
+    (secondary tag on train_car.rs `spawn`), TrainTrackSpline.* (`&TrainTracks` isn't Clone, and the probe's `this` has
+    no position to pick the spline). PlayerEyes.set_bodyRotation: probing it NREs the tap in BasePlayer.ServerInit at
+    save load (EntitySave of a half-built player); needs a tap guard. Next: field setters for the boat fields above.
+  - Breadth core ports with no caller (`vehicle/mountable_port.rs` DoServerDestroy, DirectlyMountable,
+    DisableTransferProtection, DismountCheckSkipVehicles, IgnoreChildEntitiesForDismountClipChecks;
+    `combat/health_port.rs` SetMaxHealth/OverrideMaxHealth; `entity/state_port.rs` get_Weight;
+    `networkable_port.rs` KillMessage): wiring them replaces inline code (behaviour-changing pushes).
+  - 148 unwired rsf-vehicle breadth ports (modular, mountable, modular_inventory, ground, horse_parts,
+    train_car, games, mount_points, world, stats, …): rsf-server implements none of their `XEnv`
+    sub-traits yet. The rsf-vehicle vector harness (`vector/mod.rs`) dispatches only the old `Vehicle`
+    ports, so capturing vectors for them also needs an oracle `XEnv` per family.
+  - Horse legs: research/vehicles/horse.md.
+
+## Wiring pass (fix-wire-veh, worktree /srv/agents/work/rf-wire-veh, logs out/wireveh/)
+
+- Baseline master a5e264d3b: vehicles 391 called, 292 covered, 94 verified. Pushed a7ae50e7a (fixgate ALL
+  186/186): 106 verified (`porttags progress --systems --coverage last-rf-wire-veh-1224590`).
+- Wired, byte-identical (ab-bytes vs master on car2-damage, vehicles2-horseupdate, netvis-dismountkill,
+  vehicles5-carshove, ai5-roam: only coverage.json differs, plus kill-site line numbers in det-spawns):
+  - `kill.rs` destroy: `mountable_port::do_server_destroy` for BaseMountable kinds only. Master called
+    `dismount_all_players` for every kill, which gave false DismountAllPlayers/KillAllRemainingScientists hits.
+  - `dismount_pos::failure`: `mountable_port::dismount_skips_vehicles` / `dismount_ignores_children`
+    (PlayerBoat overrides split out). The child ignore has no rsf-antihack support: `TODO(exact)` there.
+  - `schedule/invokes.rs`: `Invoke::KillMessage` and `Kill(KILL_MESSAGE)` run `networkable_port::kill_message`
+    (`#[track_caller]` keeps the spawnlog kill site).
+  - Pure rsf-vehicle ports with `cover::hit`: `modular::central_locking_is_on` (lock.rs player_can_use),
+    `car_save::code_lock_save` (saved.rs network_form), `horse_parts::seat_capacity` (engine/horse.rs
+    max_mounted), `world::material_at` + `terrain_material` (engine/ground.rs ground_material).
+- Gate note: the first fixgate run failed corpse2-ownerpair (exit 101), corpse-gather and combat7 because their
+  replays were cut short under load (ours.jsonl stops early). det-twice -j 6 showed 0 differ (out/wireveh/det1),
+  and the re-gate passed.
+- Still blocked:
+  - `DirectlyMountable`: `mount::wants_mount` folds WantsMount → vehicle WantsMount → BaseVehicle.AttemptMount
+    into one `vehicle_of` match. Wiring it means restructuring that dispatch as its own behaviour push.
+    `dpv::refuses_mount` takes the clicked target.
+  - `DisableTransferProtection` (mountable_port, rsf-vehicle mount_points): only PostServerLoad's
+    `Invoke(DisableTransferProtectionIfEmpty)` reaches it, and a live snapshot skips PostServerLoad. Needs a disk-load
+    scenario.
+  - `get_Weight`: its census callers are UpdateMoveSpeedFromClothing (needs the ItemModWearable.weight truth lacks)
+    and IsPlayerTooHeavy (not in the census).
+  - SetMaxHealth/OverrideMaxHealth: max health lives in 4 stores (Restored override, balloon `HabEquip`,
+    module item condition, horse breed via `truth::horse::record_max_health`), read by `clocks::decay::max_health`
+    and `combat::hurt::server_init`. Wiring means one `MaxHealthState` written by RidableHorse.Load→ApplyBreed
+    (the only reached caller) and the balloon armor's Added (no entry reaches it). Watch the load path:
+    vanilla's `SendNetworkUpdate` is a no-op while loading. Plan it as a behaviour push.
+
+## Body split pass (fix-veh-body, worktree /srv/agents/work/rf-veh-body, logs out/vehbody/)
+
+- Push 1 (pure refactor, master b083afc0d; fixgate on 6 entries ok, gate out/gate/rf-veh-body-20261122-114203):
+  - rsf-vehicle `entity::BodyEnv: EntityEnv` holds the 6 rigidbody leaves; only HorseBodyEnv, GroundTickEnv,
+    GroundPartsEnv, TrainCollideEnv, VehicleBaseEnv, ModularBaseEnv extend it.
+  - rsf-server `vehicle::engine::WorldEnv` implements EntityEnv (`entity_env.rs`), InventoryEnv and HorseEnv
+    (`horse_env.rs`). Containers land in `WorldEnv::containers` (the id is the index; the caller takes them).
+    Leaves with no server side `unimplemented!("<vanilla member>")`: towing, BaseModifiers, invokes,
+    CreateEntity/Spawn/SetParent/Hurt/Explode, every max-health leaf (4 stores, item above), ProjectOnPlane.
+  - Wired: `horse_inventory::server_init` → RidableHorse.InitContainers / PreServerLoad / LoadContainer /
+    CreateInventories / CreateStorageInventory / CreateEquipmentInventory / CreateInventory; `saved.rs`
+    network_form → ModularCarCodeLock.Load. Each has `cover::hit`; all 6 gate entries hit all 8.
+  - Retired rsf-vehicle `mountable_do_server_destroy` (and MountEnv `dismount_all_players` /
+    `all_mountables_remove`): BaseHelicopter.DoServerDestroy calls `base_do_server_destroy`.
+  - A/B (tools/ab-bytes.sh, master b083afc0d vs out/vehbody/bin1) on vehicles2-horseupdate,
+    vehicles3-horsedecay, decay-vehicles-s20, car2-damage, vehicles5-carshove, netvis-dismountkill: control 0
+    diffs; branch only coverage.json (+8 tags, 0 dropped). Vehicles verified on those 6 entries' coverage 96 → 102.
+- Push 2 (pure refactor, base 7b0089135; fixgate out/gate/rf-veh-body-20261122-120413):
+  - WorldEnv implements ModularEnv, StorageEnv, ModularItemEnv (`engine/modular_env.rs`); only
+    `total_sockets` has a body. `modular_load::post_server_load` runs CreateModuleInventory,
+    CreateChassisInventory (giveUID false) and GiveUIDs; the ctor's chassis item stays `LoadedChassis`.
+  - Reachable leaves (static): create_container, give_uid, set_capacity, total_sockets, set_can_accept_item
+    ("ModularVehicleInventory.ItemFilter" → Accept::Any, TODO(exact)), set_slot_is_reserved
+    ("ModularVehicleInventory.SocketIsUsed" → nothing, TODO(exact)). No panicking leaf is reachable.
+  - Vanilla's `maxStackSize = 1` on both containers now reaches ours (was 0): no byte change.
+  - A/B vs out/bin/7b0089135 on car2-damage, vehicles5-carshove, deaths2-carrepel-s31, decay-vehicles-s20,
+    vehicles2-horseupdate, netvis-dismountkill: control 0 diffs; branch coverage.json (+11 tags over both pushes,
+    0 dropped), det-spawns/randlog only file:line sites. Vehicles verified on those entries 96 → 105.
+  - Gotcha: master moved mid-gate; A/B against the binary of the master you merged (`git merge-base`), not
+    the newest out/bin, or master's own tag renames show up as coverage diffs.
+- Open:
+  - RidableHorse.SetSeatCount (engine/horse.rs ServerInit's `set_local(RESERVED9)`), blocker: the port needs a
+    `Vehicle` model (none in a replay: `pins::replaying` returns before it exists) whose flags the server
+    doesn't mirror into the world, a working `update_mount_flags` (BaseVehicle.UpdateMountFlags, RidableHorse.cs
+    → BaseVehicle.cs:1431) and the Local scope's OnFlagsChanged chain (RidableHorse.cs:3282 → base chain),
+    which master never runs at ServerInit. Proving it needs a horse-ServerInit vector (flags + invokes after).
+  - EquipmentItemFilter: both horse containers accept anything (master's behaviour), `TODO(exact)` in horse_env.rs.
+  - car_damage.rs (fix-hurt, 2026-11-22): server Hurt chain on vanilla's methods, vectors
+    data/vectors/server/hurt (data/scenarios/hurt.txt). BaseVehicleModule.Hurt calls rsf_vehicle
+    `module_hurt` (transfer protection + `module_vehicle`) with flag-only closures; ModuleHurt /
+    Propagate / Accept stay server-side because the bench's callee tracing can't see rsf-vehicle
+    calls (rsf-vehicle's `car_module_hurt` is a duplicate). Gib, OnDied (`repair.enabled`, `timeSinceDeath`),
+    VehicleModuleEngine.OnHealthChanged and VehicleModuleStorage.DoServerDestroy's drop are ported.
+    Open: OnDied's DismountAllPlayers / CarLock.RemoveLock; the tap writes id-less duplicates of
+    nodes a call kills (server-hurt#51/#52 skip).
+  - Engine-part wear on a just-spawned car (2026-11-22): vanilla's is the landing hit,
+    GroundVehicle.ProcessCollision → ModularCar.DoCollisionDamage (ModularCar.cs:832) → module Hurt →
+    EngineStorage.OnModuleDamaged. Ours replays it from ClockTap's `car_damage` pin, bit-exact
+    (data/regress/car-spawn-wear: the car lands on a hackable crate). Windows captured before that pin
+    (cc62dad9a, 2026-11-11) carry no `car_damage`: itemact-throw-s31, items-woundsave-s32,
+    tapclock-loottags-s22, combat4-hurtparent-s16, itemphys-poses-s40, deaths2-carrepel-s31 keep their
+    wrecks' drop `condition` (and the max-condition stacking's `amount`/`UID`/`itemid`/`slot`, Item.cs:1472-1476)
+    diffs; not fixable in ours.
+  - Not pure refactors (2026-11-22): modular_preset.rs (SocketsAreFree reads the module
+    container, which the preset spawn doesn't fill), conditionals (per-ConditionalObject SetActive vs ours'
+    whole-module compare; skipped).
+  - Dead-car gib evidence: the hurt vectors (server-hurt#53 kills the wreck) and data/regress/car-gib-rocket
+    (fix-projectile's rockets).
+
+## Wire pass (fix-wire-vehicles, round 7, worktree /srv/agents/work/rf-wire-vehicles, logs out/wirevehicles/)
+
+- Baseline origin/master ab91d4f21 (`porttags progress --systems`): vehicles 391 called, 293 covered, 121 verified,
+  98 unported. Per-tag status: `out/wirevehicles/unver0.tsv` (`vec`/`hit`/`unver`/`unported` + sites).
+- Reachability probe (negative result): `rsf_vectors::cover::hit` on all 158 unverified rsf-vehicle tag sites, 10
+  vehicle entries (`out/wirevehicles/probe-hits.txt`): only BaseVehicle.IsDriver ran (an `env::traced` engine
+  answer: not claimable). No unverified rsf-vehicle port is reached by any entry; every gain needs wiring (behaviour
+  pushes) or vectors. Don't repeat the probe without new wiring.
+- Push 1 (boats; vectors from fix-capture's raw `out/capture/boats-vec`, now `data/vectors/server/veh-boats`):
+  - BaseBoat.WaterVehicleDecay is its own static port (`clocks/decay.rs`, `#[port(ent = None)]`: gate, IsOutside,
+    depth with Mathf.InverseLerp/Lerp exact); the recorded replay run keeps `water_decay_past_gate`. Kayak.BoatDecay
+    and the new MotorRowboat.BoatDecay (`engine/boat_decay.rs`) call it with the `motorrowboat.*` convars
+    (`conn::convars::float`). Retired rsf-vehicle `kayak::decay_due`.
+  - BaseBoat.CheckDriftToShore: `do_shore_drift`, `drift_speed` convars, `secondsUntil/BetweenShoreDrift` statics
+    (`DriftSeconds`, default 7200/120), `lastDriftCheckStatus` on the server `Vehicle` (no new component).
+  - Fields: Kayak `timeSinceLastUsed`/`inCinematic`, MotorRowboat `timeSinceLastUsedFuel`, BaseBoat
+    `preventDecayIndoors` (truth `prevent_decay_indoors`) / `driftDelayedUntil` / `lastDriftCheckStatus`.
+  - Vectors 16/0/0 (WaterVehicleDecay 7, MotorRowboat.BoatDecay 4, Kayak.BoatDecay 3, CheckDriftToShore 2). Not stored:
+    CheckDriftToShore boats#10/#11 (pass the drift; fail on the rider's restore: V4 parent.uid, kayak seat rotation
+    V3-like), BaseBoat.ServerInit / Kayak.ServerInit (skip: ~40 unmodelled PlayerBoat/BaseBoat fields, e.g.
+    `lastNavmeshMoveTime`, `pidController`, `worldAnchors`).
+  - A/B (tools/ab-bytes.sh, master ab91d4f21 vs out/wirevehicles/bin1) on decay-vehicles-s20, vehicles3-deepsea,
+    mount-dpvshallow, deaths2-carrepel-s31, combat5-flame-s26, alloweditems-bait-s10, car2-damage,
+    vehicles2-horseupdate: control 0 diffs; branch only coverage.json (same hit sets).
+- Push 2 (wiring): `base_vehicle::vehicle_parent` is the `VehicleParent()` dispatch (BaseVehicleModule /
+  BaseVehicle / BaseVehicleMountPoint / SlotMachine / BaseMountable), the mount point's walk stops on
+  `is_vehicle_root` (BaseVehicle / BaseVehicleModule). A/B bin1m (c91bedc1a) vs bin2 on 10 mount/car entries:
+  control 0 diffs; only coverage.json, +BaseVehicle.IsVehicleRoot in 6. BaseVehicle.VehicleParent and the module
+  pair stay unhit: `dismount_pos::points_owner` and `player_flags::get_mounted_vehicle` call BaseMountable's
+  non-virtual form (modular-car seats: making them virtual is a behaviour push; check car entries).
+- Push 3 (a232db334): untagged those three (a Vector-Skip only for a hit tag); push 4 re-tags them, now hit.
+- Push 4 (behaviour, 0 byte changes): `points_owner` asks the virtual `vehicle_parent` for the seat and for
+  each vehicle up (BaseVehicle's is none, a module's its car); `is_vehicle_mount_point` checks `allMountPoints`
+  (the seat's vehicle lists it, up module parents to the asked vehicle); `get_mounted_vehicle` (no caller)
+  takes the virtual. A/B bin3 (a232db334) vs bin4 on 16 vehicle entries: control 0; only coverage.json:
+  +BaseVehicle.VehicleParent (7), +BaseVehicleModule.IsVehicleRoot/VehicleParent (deaths3-mountpickup-s33),
+  -BaseMountable.VehicleParent in 4 (it had run on vehicles: a false hit, gone).
+- Trains (parked, negative result): TrainCar.SetTheRestFromFrontWheelData's `ref frontTS` and every
+  TrainTrackSpline `this` are plain objects the tap records with `transform.rotation` only (no position, no
+  node id), so no vector can name the spline; MoveAlongSpline's `MoveResult` records `ret: null`. Unblock in the
+  tap (record a spline node's position, or a non-entity ref arg as a node), then add `TrainTrackSpline.* state
+  transform.position` to data/vector-probes/server/include.txt and recapture `veh-trains` (34 s, vectors-run.sh).

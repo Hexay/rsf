@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "c31265616352bfa5ae9d7c8a4648197ac3224931ded988f6e7e13de2b6f39cb8"
 
 [expect]
-max_differ = 60
+max_differ = 58
 max_unmapped = 4
 max_kicked = 4
 max_unequal_probes = 2
@@ -41,6 +41,8 @@ absent = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn mortarpattern @ -: -",
     "rpc moveitem extra spawn mortarpattern @ -: MoveItem: no item #",
+    "rpc requestanimalstats extra update @ calfmale: -",
+    "rpc rpc_lead extra update @ calfmale: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -86,8 +88,6 @@ causes = [
     "rpc issuepetcommand extra rpc updateditemcontainer @ -: -",
     "rpc issuepetcommandraycast missing effect damage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectilericochet missing effect damage @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc requestanimalstats extra update @ calfmale: -",
-    "rpc rpc_lead extra update @ calfmale: -",
     'rpc rpc_pickupstart extra destroy player @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_deleterole extra spawn american_beech_e @ clan_manager: -",

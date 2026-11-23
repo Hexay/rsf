@@ -21,7 +21,7 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 18
+max_differ = 17
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 343
@@ -201,6 +201,7 @@ absent = [
     "rpc sv_requestfile extra rpc client_domugshot @ legacy.shelter.wood.small_privilege: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc sv_requestfile missing rpc client_domugshot @ hull.triangle: player hurt: # type # health #.# [player #]",
     "rpc svswitch extra rpc client_recievelocalrelationships @ mixingtable.deployed: MixingTable.SVSwitch: mixing recipes not ported",
+    "rpc rpc_lead extra update @ calf: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
     'ConsoleCommand extra rpc client_batteringramupdate @ -: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
@@ -212,7 +213,6 @@ causes = [
     "rpc moveitem missing destroy @ -: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc moveitem missing rpc client_batteringramupdate @ -: player hurt: #.# type # health #.# [player #]",
     "rpc playerattack missing rpc client_receiveplayers @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
-    "rpc rpc_lead extra update @ calf: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount missing destroy @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",

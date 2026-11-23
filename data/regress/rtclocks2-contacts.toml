@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "25c033f00215a2f06a1f5180c472e7b4a8c082f747b3cbbde36f9575d7b98e42"
 
 [expect]
-max_differ = 71
+max_differ = 70
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -53,6 +53,7 @@ absent = [
     "ConsoleCommand missing destroy flamethrower_fireball @ -: DoDemolish rejected: CanDemolish",
     "rpc doreload extra rpc updateditemcontainer @ flamethrower.entity: SprayCan.ChangeItemSkin: IsActiveItem",
     "rpc server_createclan missing spawn player @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_lead extra update @ lamb: -",
 ]
 causes = [
     "ConsoleCommand extra destroy flamethrower_fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -86,7 +87,6 @@ causes = [
     "rpc moveitem missing rpc client_resetline @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_assist missing rpc client_resetline @ player: -",
-    "rpc rpc_lead extra update @ lamb: -",
     "rpc rpc_makeconnection missing rpc client_resetline @ hosetool.entity: -",
     "rpc rpc_makeconnection missing rpc client_resetline @ wiretool.entity: -",
     "rpc rpc_openloot missing destroy flamethrower_fireball @ torchholder.deployed: -",

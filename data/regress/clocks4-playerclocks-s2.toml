@@ -23,7 +23,7 @@ console = false
 "window.sav" = "78d171f6ec9851afdec52d0c60e105919d3eb0173da4b5b714ef7598e201ea2a"
 
 [expect]
-max_differ = 22
+max_differ = 21
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -43,6 +43,7 @@ absent = [
     "ConsoleCommand missing rpc client_domugshot @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing spawn item_drop @ -: -",
     "rpc doimmediatedemolish missing spawn item_drop @ storagemonitor.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc requestanimalstats extra update @ cow: -",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -57,7 +58,6 @@ causes = [
     "rpc locksign missing destroy @ sign.post.single: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc requestanimalstats extra update @ cow: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: player hurt: # type # health #.# [player #]",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_acceptinvitation missing destroy @ clan_manager: -",
