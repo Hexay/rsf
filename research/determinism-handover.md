@@ -49,6 +49,10 @@ and the load test above passes 6/6 rounds identical, aitrace.jsonl included.
   Copy each run dir out before a later run prunes it (`--keep 200`).
 - Open: a short memory-pressure budget for wave timeouts (e.g. read memory.pressure before the kill and
   extend once) is harness work. It is optional and not determinism.
+- Open (from fix-tapframes): `Sim::next_deadline` accepts a past deadline and steps on it without
+  advancing, so a source that never pops its deadline spins until the 600 s kill. A guard that panics
+  and names the source would turn that into an immediate error. Unassigned. fix-tapframes owns its puppet
+  `next_due` fix (puppet.rs).
 
 ## Files read
 
