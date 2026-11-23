@@ -88,6 +88,11 @@ Before the team data: 27/17, 7/4, 14/5.
   matters for damage dealt inside the queue.
 - Open: where a player's hit falls relative to the FSM work queue in vanilla's frame. Needs a
   player-hit capture.
+- Suspected pin gaps (one pair short of vanilla), unverified. 0bef08281 (a hurt puppet's update stays
+  local) left these one ordered snapshot under vanilla; snapcount conn index, uid ours = vanilla:
+  combat-kill-s3 26981 #13, 28366 #13, 25715 #18, 28367 #18, 26987 #31; combat-bites-s4 28302 #1;
+  deaths-npchits-s14 12640 #2; livestock-herd-r3 28880 #12. Verified on combat-kill-s3 25735 #17:
+  the pins lack one of vanilla's 62 deliveries, and the removed double send had masked it.
 - herd2-savepose-r3 12681's first entry (RaiseHead 20.381) is off the 0.5 s phase all 12 restore with.
   Not a queue skip, not ShouldRefreshFast, no draw before 22.08.
 - Predator timing (fix-npc-spawn): 12683's hit lands at 75.20, vanilla's at 69.20.
