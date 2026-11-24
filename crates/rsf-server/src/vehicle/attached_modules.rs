@@ -18,6 +18,7 @@ fn is_module(world: &World, e: Entity) -> bool {
 
 /// port: BaseModularVehicle.ModuleEntityAdded — its `AttachedModuleEntities.Add` (once per module).
 /// TODO(exact): added at the spawn; vanilla's add is the next LateUpdate's 0 s invoke.
+#[crate::probe::hit]
 pub fn added(world: &mut World, car: Entity, module: Entity) {
     if !is_module(world, module) {
         return;
