@@ -9,6 +9,9 @@ use super::{Ai, Parts, class_of, give_brain, with_parts};
 use crate::probe::V;
 use crate::vector::FromValue;
 
+#[path = "vector_sense.rs"]
+mod sense;
+
 /// Components whose recorded fields live on the brain.
 pub const PARTS: [&str; 3] = ["SenseComponent", "RustNavMeshAgent", "NPCNetworking"];
 
@@ -36,6 +39,10 @@ fn agent(p: &mut Parts) -> Result<&mut rsf_ai::agent::Agent, String> {
 
 /// Writes `ty.field` on `e`'s brain; `None` = not a brain field (the `watch::Field` registry's).
 pub fn set(world: &mut World, e: Entity, ty: &str, field: &str, v: &Value) -> Option<Result<(), String>> {
+    if ty == "SenseComponent" && sense::is_key(field) {
+        let r = with_parts(world, e, |_, _, p| sense::set(p, field, v));
+        return Some(r.unwrap_or_else(|| Err("no Gen2 brain on the host (class not in rsf.ai data)".into())));
+    }
     read_one(None, ty, field)?;
     let (ty, field) = (ty.to_owned(), field.to_owned());
     let r = with_parts(world, e, move |_, _, p| -> Result<(), String> {
@@ -73,5 +80,10 @@ fn read_one(p: Option<&Parts>, ty: &str, field: &str) -> Option<V> {
 
 /// The brain fields among `fields` of `e`'s component `ty`, as the bench observes them.
 pub fn read(world: &mut World, e: Entity, ty: &str, fields: &[&str]) -> serde_json::Map<String, Value> {
-    with_parts(world, e, |_, _, p| fields.iter().filter_map(|k| Some(((*k).to_owned(), read_one(Some(p), ty, k)?.json()))).collect()).unwrap_or_default()
+    let own = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
+    let one = |p: &Parts, k: &str| match ty == "SenseComponent" && sense::is_key(k) {
+        true => Some(sense::read(p, k, own)),
+        false => read_one(Some(p), ty, k).map(|v| v.json()),
+    };
+    with_parts(world, e, |_, _, p| fields.iter().filter_map(|k| Some(((*k).to_owned(), one(p, k)?))).collect()).unwrap_or_default()
 }

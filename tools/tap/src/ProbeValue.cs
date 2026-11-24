@@ -225,6 +225,8 @@ namespace Rsf.Tap
                     return;
                 case IConvertible c when o.GetType().IsPrimitive:
                     sb.Append(c.ToInt64(CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)); return;
+                case Rust.Ai.Gen2.SenseComponent.VisibilityStatus vs: ProbeSense.Status(sb, vs); return;
+                case System.Collections.IDictionary ed when ProbeSense.EntityKeyed(ed): ProbeSense.Dict(sb, ed); return;
                 case System.Collections.IDictionary d:
                     sb.Append('{');
                     var firstKey = true;
