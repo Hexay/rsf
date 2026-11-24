@@ -31,15 +31,20 @@ pub fn server_init(world: &mut World, e: Entity) {
     let (sheep, cow) = (info.is("Sheep"), info.is("Cow"));
     let cv = super::convars::of(world);
     let night = crate::metabolism::sun::is_night(world);
-    let Some((l, out)) = super::statics::with(world, |world, s| {
-        let languages = s.languages(world);
-        let mut l = Livestock { params: f.params, species: f.species, age: if f.infant { AgeStage::Infant } else { AgeStage::Adult }, ..Default::default() };
-        l.init_shared();
-        let out = Outputs { languages, ..Default::default() };
-        let mut env = WorldEnv { world, e, night, writes: false, pre_spawn: true, out };
-        l.server_init(&mut env, Statics { population: &mut s.population, names: &mut s.names, specials: &mut s.specials }, &cv);
-        (l, env.out)
-    }) else {
+    let uid = world.get::<Networkable>(e).map(|n| n.id.0);
+    // the recording tags ServerInit's own draws (IsMale, the special, timers, sleep, familiarity) with the animal
+    let init = |world: &mut World| {
+        super::statics::with(world, |world, s| {
+            let languages = s.languages(world);
+            let mut l = Livestock { params: f.params, species: f.species, age: if f.infant { AgeStage::Infant } else { AgeStage::Adult }, ..Default::default() };
+            l.init_shared();
+            let out = Outputs { languages, ..Default::default() };
+            let mut env = WorldEnv { world, e, night, writes: false, pre_spawn: true, out };
+            l.server_init(&mut env, Statics { population: &mut s.population, names: &mut s.names, specials: &mut s.specials }, &cv);
+            (l, env.out)
+        })
+    };
+    let Some((l, out)) = crate::rand::with_scope(world, uid, init) else {
         tracing::debug!(target: "rsf_server::validate", "livestock {e:?}: no PopulationTick, ServerInit skipped");
         return;
     };

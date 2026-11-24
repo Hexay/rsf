@@ -156,6 +156,11 @@ Before the team data: 27/17, 7/4, 14/5.
   - ApplyGenes' `Range(0, 15)` tie branch: the capture can't tell it apart.
   - rsf-ai Params not in truth stay behind `+rsf.livestock`.
   - navtiles live mode (keeps only post-"Save" changes now) for 12681/12682 (seq 38443/38450).
+- Round-9 capture: the tap's `spawn` record logs `Spawnable.Population`, then livestock-spawninit is
+  recaptured. No snapshot has it (BaseEntity.cs:4935 `if (info.forDisk && _spawnable) Save`), so a
+  pinned LIVE animal gets population 0 (pin_spawn.rs TODO(exact)): no TryGrantSpecial, and the 6
+  specials' extra RollMarker/name draws shift the untagged sites (7 sheep syncVars differ).
+- ServerInit runs in `rand::with_scope(uid)`: the recording tags its own draws with the animal.
 
 ## Open
 
