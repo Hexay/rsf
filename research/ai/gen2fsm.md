@@ -112,30 +112,51 @@ blackboard lives on `predator::Graph` (not Parts: livestock/restore.rs builds Pa
 wiring must: lend `Graph.blackboard`, fill `initial_allies` (needs `sense::allies::Allies` noted in
 the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_ally`.
 
-## Next (push 8+)
+## Push 8 (ffb19a1b9): tick wiring + invokes
 
-- Push 8 (invokes): `Invoke` needs the invoking state's name (a `DoDamage` delegate is bound to
-  its state: Attack vs AttackWithTracking body), and `Predator.invokes` must persist on `Graph`
-  between ticks (Predator lives only for a tick; coordinator OK'd Graph). Actions: DoDamage,
-  UpdateBurst/EndBurst/UpdateAngle (CircleDynamic), StartRagdoll/KillOwner (Dead), ally Bark/Howl.
-- Same-time order (coordinator: must match vanilla's InvokeHandler, else keep the TODO + pin).
-  Plan: under `+rsf.lockstep` register each queued invoke into `entity::invoke_handler::InvokeHandler`
-  (named `Key` for DoDamage/bursts, `invoke_closure` for ally calls: a closure is its own delegate,
-  so `CancelInvoke(action)` skips it) right after the writer's brain is put back. Vanilla registers
-  at the `Invoke` call inside the tick and nothing else registers between, so the list order matches;
-  CancelInvoke → `cancel_invoke`. Without lockstep there is no shared list: keep
-  TODO(exact) and the pin. The bite (`bite.rs` `bite_at`) has the same gap.
-- **Order: do the tick wiring (old push 3) before or with the invokes.** A due lockstep invoke
-  runs via `entity/invoke_tick.rs:92` `invoke_actions::run(world, a)` (dispatch by `Key.method`).
-  A predator DoDamage/burst arm there must build a `Predator` host from the world: the same
-  construction the tick wiring needs (`host::tick` returns early for predators, host.rs:78;
-  `Predator` is never built yet). Build that constructor once and use it from both.
-- Gotcha: `invoke_tick.rs` `visit_order` takes vanilla's same-frame order only with a census
-  `InvokeOrder`; our list lacks vanilla's other invokes, so its swap-removes differ. Same-time
-  exactness = lockstep + census; otherwise TODO(exact) + pin.
-- Push 7 proof (b1720097e vs base 880cba3c9 = master tip, HEAD^2): control A/A and A/B, 221/221
-  pass, 1948 files same, 0 diff (coverage.json too); dirs under out/gen2fsm/ab/.
-- Port State_AttackUnreachable (202 lines) before the live switch: Wolf2 reaches it.
+- brain tick moved host.rs → tick.rs: `Host::lend` (host.rs), `tick::give_back` → (Parts, Left),
+  `tick::land(.., place_pose)`. Predator graphs tick via predator_tick.rs `tick` (no early return).
+- One constructor: `predator_tick::lend(world, e, ai, g, host)` / `give_back(p, g)` → (Host,
+  Writes). Used by the tick and by predator_invoke.rs `invoke_body` (a due invoke).
+- Known: target, senses' allies, Triggerable params + fsm.pending payload ids (entity, hit
+  initiator). `gone_allies` = allies invalid/dead at lend; `Predator::initial_allies_now` runs
+  `Allies::initial` per call (its drops land, exact). `Sight.allies` (rsf-ai) noted in
+  `Sight::tick` as vanilla SenseComponent.cs:799; `init_shared(now)` in give_brain.
+- Writes land after the brain is back and after the tick's own sends (tick.rs): invokes
+  (`predator_invoke::flush`), `land_ally` → `apply_ally`, food (CorpseHurt → hurt_amount; item
+  writes TODO(exact)), effects (Attacked → HitInfo + melee::on_attacked; Push TODO(exact);
+  shield test TODO(exact); Rpc → rpc_to_group).
+- Invokes: `InvokeOp::{Add, Closure, Cancel}` tagged with the body index (`Predator.state`, set
+  by `with_body`). Lockstep: Add/Cancel = `queue_add`/`queue_remove` of key
+  (method `State_Attack.DoDamage` / `State_CircleDynamic.{UpdateBurst,EndBurst,UpdateAngle}`,
+  seq `1<<31 | state`); Closure = `invoke_closure("State_Bark.AllyCall")` (census name
+  TODO(exact)), call kept on `Graph.pending` by seq. `invoke_actions::run` arm →
+  `run_predator_invoke`. Non-lockstep: `Graph.pending` with due, run by `land_due_predator_invokes`
+  after the bites (schedule/invokes.rs), order TODO(exact). rsf-ai `Bodies::invoked` dispatches.
+- Gotcha: vanilla CancelInvoke is an unconditional QueueRemove (InvokeHandler.cs:79); ours'
+  `invoke_handler::cancel_invoke` only removes a listed one, so the predator path calls
+  `queue_remove` directly.
+- Proof: control A/A (base e05a27306 vs itself, run in rf-gen2fsm-base) 221/221, 1948 same.
+  A/B e05a27306 vs ffb19a1b9: see out/gen2fsm/ab/ab.txt and the push report.
+- sim test `oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks` failed once in
+  the full run, passed alone (load flake, plugins/items.rs:115).
+
+## Push 9 (AttackUnreachable)
+
+- rsf-ai fsm/states/unreachable.rs + Body::Unreachable; UnreachableEnv on Predator
+  (predator_kinds.rs). `Host.state_pause` (Graph.state_pause between ticks) is the state's
+  Agent.Pause(this) source; `release_pause` honours it.
+- TODO(exact): curve keys (gen2.json records hold key counts only: need the keys in ai-gen2-init),
+  SampleGroundPositionWithPhysics (no host AgentEnv: returns a miss at the target), inline
+  OnAttacked order vs later sends.
+
+## Next
+
+- InitShared SetState/SetFsmActive (predator.rs `build` TODO; `basic::start` is the model).
+- Live switch: drop `is_predator` from `prefab_of`/`live_class`; A/B all entries, trace each
+  changed entry (aicmp/firstdiv/statediff). Expect wolves to stay pinned on the open TODO(exact)s
+  above (curves, food, fire, view cone, ground sampling).
+- ScientistNPC2 bench brain (vectors npc-networking#14900/14908/14916), then `task port:queue -- ai`.
 
 ## Files read (push 7)
 
