@@ -256,8 +256,18 @@ impl Report {
     pub fn text(&self, top: usize) -> String {
         let t = &self.totals;
         let mut s = format!(
-            "\n== state: vanilla {} / ours {} entities, {} paired ({} equal, {} differ), {} missing, {} extra; {} differences, {} allowed\n",
-            t.vanilla, t.ours, t.paired, t.equal, t.differ, t.missing, t.extra, t.differences, t.allowed
+            "\n== state: vanilla {} / ours {} entities, {} paired ({} equal, {} differ), {} missing, {} extra; {} differences, {} allowed; {} groups, {} listed\n",
+            t.vanilla,
+            t.ours,
+            t.paired,
+            t.equal,
+            t.differ,
+            t.missing,
+            t.extra,
+            t.differences,
+            t.allowed,
+            self.groups.len(),
+            self.groups.len().min(top)
         );
         for g in self.groups.iter().take(top) {
             _ = writeln!(s, "  {}× {} {}{} — {}", g.count, g.prefab, g.path, ulps_note(g.max_ulps), example(g));
