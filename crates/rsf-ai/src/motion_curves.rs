@@ -108,17 +108,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn motion_curves_from_gen2() {
+    fn motion_curves_from_gen2() -> Result<(), String> {
         let j = r#"{"rootMotion": {"a_rm": {
             "zMotionCurve": {"keys": [[0.0, 1.5, 0.0, "Infinity", 0.33, 0.33, "None"], [1.0, 2.0, 0.0, 0.0, 0.33, 0.33, "None"]],
                 "preWrapMode": "ClampForever", "postWrapMode": "ClampForever"},
             "yRotationCurve": {"keys": [[0.0, 1.0, 0.0, 0.0, 0.33, 0.33, "Both"]], "preWrapMode": "ClampForever", "postWrapMode": "ClampForever"},
             "xMotionCurve": {"keys": [], "preWrapMode": "Loop", "postWrapMode": "ClampForever"},
             "yMotionCurve": null}}}"#;
-        let m = MotionCurves::from_gen2(j).unwrap();
+        let m = MotionCurves::from_gen2(j)?;
         assert_eq!(m.keys("a_rm", Curve::ZMotion), Some(&[[0.0, 1.5, 0.0, f32::INFINITY], [1.0, 2.0, 0.0, 0.0]][..]));
         assert_eq!(m.keys("a_rm", Curve::YMotion), None);
         assert_eq!(m.keys("b_rm", Curve::ZMotion), None);
         assert_eq!(m.skipped, ["a_rm.xMotionCurve", "a_rm.yRotationCurve"]);
+        Ok(())
     }
 }
