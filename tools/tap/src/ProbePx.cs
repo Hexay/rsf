@@ -36,6 +36,9 @@ namespace Rsf.Tap
 
         private static object At(object o, Func<long, object> read)
         {
+            // as any Rigidbody API read: sync first, so these words agree with rigidBody.position and the call's own
+            // sync (AddExplosionForce's) finds nothing left to re-derive (research/vehicles/car-sim.md § Push 4)
+            if (Physics.autoSyncTransforms) Physics.SyncTransforms();
             var a = o is Rigidbody rb ? PxIds.Actor(rb) : 0;
             return a == 0 ? null : read(a);
         }

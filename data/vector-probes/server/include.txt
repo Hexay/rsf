@@ -48,6 +48,23 @@ ModularCar.ModuleHurt state rigidBody.position # the actor pose the force calls 
 ModularCar.ModuleHurt state rigidBody.rotation # as rigidBody.position
 *VehicleModule*.Hurt state <AttachedModuleEntities>k__BackingField # the car (<Vehicle>) list PropagateDamageToModules walks, one draw per module
 *VehicleModule*.Hurt state transform.position # each car-hierarchy level's world position, against PostConditionalRefresh's re-place (vehicle/car_pose_vector.rs)
+*VehicleModule*.Hurt state rigidBody.GetAccumulatedForce() # DoExplosionForce's push on the car node (state keys record on every node), as ModularCar.ModuleHurt's
+*VehicleModule*.Hurt state rigidBody.GetAccumulatedTorque()
+*VehicleModule*.Hurt state rigidBody.mass
+*VehicleModule*.Hurt state rigidBody.PxInvMass
+*VehicleModule*.Hurt state rigidBody.PxInvInertia
+*VehicleModule*.Hurt state rigidBody.PxBody2WorldQ
+*VehicleModule*.Hurt state rigidBody.PxBody2WorldP
+*VehicleModule*.Hurt state rigidBody.PxLinAcc
+*VehicleModule*.Hurt state rigidBody.PxAngAcc
+*VehicleModule*.Hurt state rigidBody.PxLinDv
+*VehicleModule*.Hurt state rigidBody.PxAngDv
+*VehicleModule*.Hurt state rigidBody.PxShapes
+*VehicleModule*.Hurt state rigidBody.inertiaTensor
+*VehicleModule*.Hurt state rigidBody.inertiaTensorRotation
+*VehicleModule*.Hurt state rigidBody.centerOfMass
+*VehicleModule*.Hurt state rigidBody.position
+*VehicleModule*.Hurt state rigidBody.rotation
 *VehicleModule*.Hurt state lastExplosionSpawned # TrySpawnExplosion's 5 s gate (a TimeSince: its stamp)
 VehicleModuleStorage.TrySpawnExplosion state lastExplosionSpawned # the gate it reads and zeroes
 VehicleModuleStorage.TrySpawnExplosion graph <Vehicle>k__BackingField # the car: its blast hits the car and every sibling module

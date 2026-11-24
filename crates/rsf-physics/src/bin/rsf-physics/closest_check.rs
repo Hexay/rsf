@@ -88,7 +88,11 @@ fn case(r: &mut Rng) -> String {
 pub fn run(argv: &[String]) -> Result<(), String> {
     let n: usize = flag(argv, "--n").and_then(|s| s.parse().ok()).unwrap_or(100_000);
     let mut rng = Rng(flag(argv, "--seed").and_then(|s| s.parse().ok()).unwrap_or(0x2545_f491_4f6c_dd1d));
-    let lines: Vec<String> = (0..n).map(|_| case(&mut rng)).collect();
+    // --lines <file>: `cp` lines to compare instead of random cases (a recorded body: research/vehicles/car-sim.md)
+    let lines: Vec<String> = match flag(argv, "--lines") {
+        Some(path) => std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}"))?.lines().map(|l| format!("{l}\n")).collect(),
+        None => (0..n).map(|_| case(&mut rng)).collect(),
+    };
     if let Some(path) = flag(argv, "--dump") {
         std::fs::write(&path, lines.concat()).map_err(|e| format!("{path}: {e}"))?;
     }

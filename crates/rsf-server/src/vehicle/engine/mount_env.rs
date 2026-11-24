@@ -62,8 +62,7 @@ impl MountEnv for WorldEnv<'_> {
         let Some(mut en) = self.world.get_mut::<super::Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar) else {
             unimplemented!("Rigidbody.AddExplosionForce off a modular car")
         };
-        let at = rsf_physics::v3(pos[0], pos[1], pos[2]);
-        if let Err(why) = en.0.car.body.add_explosion_force(force, at, radius, upwards) {
+        let at = rsf_physics::v3(pos[0], pos[1], pos[2]);        if let Err(why) = en.0.car.body.add_explosion_force(force, at, radius, upwards) {
             unimplemented!("{why}")
         }
     }
