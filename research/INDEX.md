@@ -13,7 +13,7 @@ Shape: Start here / Tools / Live queue (+ Gotchas), ≤150 lines; rewrite, don't
 - gatherfarm-handover.md — gather/farm · plugins-handover.md — Oxide plugin host
 - harness-handover.md — vector harness (turret/sentry codes) · tooling-handover.md — replay/probe tooling
 - commerce-handover.md — signs/vending/farming breadth ports (rsf-deploy, rsf-farm)
-- core-handover.md — core-type breadth ports in rsf-server; index of research/core/*.md (one file per agent)
+- core-handover.md — core-type ports in rsf-server: passes, open items, gotchas (+ core/snapshot-order.md)
 
 ## Plans and designs (live)
 
@@ -61,3 +61,8 @@ Shape: Start here / Tools / Live queue (+ Gotchas), ≤150 lines; rewrite, don't
 - spawn-handover.md — spawn line, merged into npc-handover.md
 - deploy-handover-1.md — signs … fix-deploy9 checkpoints
 - heli-handover.md — heli line, merged into events-handover.md
+
+## Deleted, moved or archived 2026-11-24 (see git history)
+
+- core/{breadth-r5,core-vectors-r6,bench-gaps-r6,core-tail,entities,items,players,world,exact-pass}.md —
+  per-agent core passes; open items folded into core-handover.md
