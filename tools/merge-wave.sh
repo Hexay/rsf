@@ -53,6 +53,7 @@ for b in "${branches[@]}"; do
       awk -v b="$b" 'match($0, /^[^:[:space:]]+:[[:space:]]*/) { e = substr($0, 1, index($0, ":") - 1); r = substr($0, RLENGTH + 1); if (r != "") print b "\t" e "\t" r }' >>"$accepts"
   else
     stamp "SKIP $b: conflict in $(git diff --name-only --diff-filter=U | tr '\n' ' ')"
+    echo "WAVE FAIL $b merge: conflict with master or an earlier branch of the wave ($log/merge-$b.txt)"
     git merge --abort
     skipped+=("$b")
   fi
@@ -60,6 +61,23 @@ done
 stamp "merged ${#merged[@]}: ${merged[*]:-none}; skipped ${#skipped[@]}: ${skipped[*]:-none}; $(wc -l <"$accepts") accept trailer(s)"
 [ ${#merged[@]} -gt 0 ] || exit 1
 
+# `WAVE FAIL <branch> <check>: <detail>` per branch the failed fixgate stage's files point at (all merged
+# branches when none does); merge-batch.sh hands these lines back to the agents
+blame_gate() {
+  local st glog files b hit blamed=() others=()
+  st=$(awk '$2 == "FAIL" { print $1; exit }' "$log/build.txt")
+  glog=$(sed -n 's/^gate .* → //p' "$log/build.txt" | head -n 1)
+  files=$(grep -ohE '(-->|panicked at) [^ :]+\.rs' "$glog/$st.txt" 2>/dev/null | awk '{ print $NF }' | sed "s#^$PWD/##" | sort -u)
+  for b in "${merged[@]}"; do
+    hit=$(git diff --name-only "$base...${ref_of[$b]}" | grep -xF -f <(printf '%s\n' $files) | head -n 3 | tr '\n' ' ')
+    if [ -n "$hit" ]; then echo "WAVE FAIL $b ${st:-build}: ${hit% } ($glog/$st.txt)"; blamed+=("$b"); else others+=("$b"); fi
+  done
+  if [ ${#blamed[@]} = 0 ]; then
+    for b in "${merged[@]}"; do echo "WAVE FAIL $b ${st:-build}: no branch's file named; wave of ${merged[*]} ($log/build.txt)"; done
+  else
+    for b in "${others[@]}"; do echo "WAVE FAIL $b held: ${st:-build} failed on ${blamed[*]}; re-queue"; done
+  fi
+}
 pass_push() {
   git rev-parse HEAD >"$log/head"
   stamp "PASS; HEAD $(git rev-parse --short HEAD)"
@@ -82,7 +100,7 @@ bin=target/sim/replay
 if [ -n "$test" ]; then
   # build + test + clippy in one build-lock hold
   tools/fixgate.sh --no-regress >"$log/build.txt" 2>&1 ||
-    { stamp "BUILD/TEST/CLIPPY FAILED (see $log/build.txt)"; tail -n 30 "$log/build.txt"; exit 1; }
+    { stamp "BUILD/TEST/CLIPPY FAILED (see $log/build.txt)"; tail -n 30 "$log/build.txt"; blame_gate; exit 1; }
   stamp "built, tests + clippy pass"
 else
   tools/locked.sh build cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
@@ -197,4 +215,5 @@ done
 stamp "FAIL: ${fails[*]} — attribution in $report"
 cat "$report"
 echo "merges are committed locally; regress ceilings tightened but uncommitted. Undo: git reset --hard $base"
+for b in "${merged[@]}"; do echo "WAVE FAIL $b regress: ${fails[*]:0:6} (attribution: $report)"; done
 exit 1

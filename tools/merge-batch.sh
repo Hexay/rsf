@@ -40,8 +40,9 @@ if [ -n "$host" ]; then
   git -C $g reset -q --hard origin/master
 fi
 mw=$(mktemp --suffix=-merge-wave.sh) && cp $g/tools/merge-wave.sh "$mw" && chmod +x "$mw"
-(cd $g && set -o pipefail && "$mw" --test -j 6 --push master "${pins[@]}" 2>&1 \
-  | grep -v -E '^(PASS|locked.sh)' | grep -v '^    ' | grep -v '^- ' | tail -n 25 \
+mwlog=$(mktemp --suffix=-merge-wave.log)
+(cd $g && set -o pipefail && "$mw" --test -j 6 --push master "${pins[@]}" 2>&1 | tee "$mwlog" \
+  | grep -v -E '^(PASS|locked.sh|WAVE FAIL)' | grep -v '^    ' | grep -v '^- ' | tail -n 25 \
   && git push -q origin HEAD:ballista && echo pushed ballista)
 git -C $g fetch -q
 missed=
@@ -60,9 +61,12 @@ for p in "${pins[@]}"; do
     done
     [ -n "$moved" ] || git -C $g push -q origin --delete "$p"
   else
-    echo "NOT LANDED $p"; missed=1
+    # the wave's `WAVE FAIL <branch> <check>: <detail>` lines (merge-wave.sh blame_gate) go back to the agent
+    why=$(grep "^WAVE FAIL $p " "$mwlog" | sed "s/^WAVE FAIL $p //" | head -n 2 | paste -sd ';' -)
+    echo "NOT LANDED $p${why:+: $why}"; missed=1
   fi
 done
+rm -f "$mwlog"
 if [ -n "$missed" ]; then
   git -C $g reset -q --hard origin/master && echo "main checkout reset to origin/master"
   [ -n "$host" ] && (cd $g && task standin plugins:build 2>&1 | tail -n 2) && echo "rebuilt host from master"
