@@ -1,7 +1,7 @@
 //! `SenseComponent`'s perception: the sense tick (who is near, sight per entity, the memory's
 //! upkeep, re-targeting), the sighting a hurt simulates. The host answers the engine: entity facts
 //! and bodies, line of sight, smoke ([`SightWorld`]). Not ported: hearing (no noise events),
-//! food and fire detection, allies.
+//! food and fire detection.
 
 pub mod body;
 pub mod dict;
@@ -35,6 +35,8 @@ pub struct Sight {
     pub next_refresh: f64,
     /// port: Rust.Ai.Gen2.SenseComponent.HasPlayerInVicinity
     pub has_player: bool,
+    /// `_alliesWeAreAwareOf` and `spawnTime`.
+    pub allies: crate::sense::allies::Allies,
 }
 
 impl Sight {
@@ -153,6 +155,9 @@ impl Sight {
         for &id in near.iter().filter(|&&id| id != me.id) {
             let f = w.facts(id);
             self.has_player |= f.as_ref().is_some_and(Facts::non_npc_player);
+            if let Some(f) = &f {
+                self.allies.note(senses, f, now);
+            }
             if senses.can_target(f.as_ref(), now) && self.update_entity(senses, w, me, id, dt) {
                 updated.push(id);
             }

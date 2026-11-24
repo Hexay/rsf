@@ -137,7 +137,7 @@ impl GuardEnv for Predator {
     }
 
     fn initial_allies(&mut self) -> Vec<u64> {
-        self.initial_allies.clone()
+        self.initial_allies_now()
     }
 
     // TODO(exact): the ally's FindTarget also clears its untargetable target (a write into its senses)

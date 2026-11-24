@@ -23,8 +23,9 @@ pub(crate) struct Graph {
     /// The owner's `BlackboardComponent` (lent to [`Predator`] for a tick).
     pub blackboard: rsf_ai::blackboard::Blackboard,
     /// The states' bodies (lent to [`Predator`] for a tick, like the blackboard).
-    #[expect(dead_code, reason = "lent to Predator by the predator tick, not yet wired")]
     pub bodies: Bodies,
+    /// The owner's invokes waiting (predator_invoke.rs).
+    pub pending: Vec<Pending>,
 }
 
 /// A write a body makes into another predator's brain. Vanilla makes them inline:
@@ -40,14 +41,26 @@ pub(crate) enum AllyWrite {
     Call { ally: u64, action: &'static str, target: u64 },
 }
 
-/// An `Owner.Invoke(action, delay)` pending.
+/// An `Owner.Invoke` / `Owner.CancelInvoke` a body made, in call order. `state` = the body's index
+/// in [`Graph::bodies`]: a named action's delegate (`DoDamageAction`) is its state's field.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Invoke {
+pub(crate) enum InvokeOp {
+    Add { action: &'static str, state: usize, delay: f32 },
+    /// `Owner.Invoke(() => otherWolf.<call>(target), delay)`: each closure is its own delegate, so
+    /// no `CancelInvoke(action)` matches it.
+    Closure { call: AllyWrite, delay: f32 },
+    Cancel { action: &'static str, state: usize },
+}
+
+/// An invoke on [`Graph::pending`]: without lockstep, every invoke with its due time; under
+/// lockstep (the `InvokeHandler` keeps the time), a closure's call by its `seq`.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Pending {
     pub action: &'static str,
+    pub state: usize,
     pub due: f64,
-    /// A closure invoke's ally call (`Owner.Invoke(() => otherWolf.Bark(target), delay)`): it lands
-    /// when the invoke runs. Closures are distinct delegates, so `CancelInvoke(action)` skips them.
-    pub ally: Option<AllyWrite>,
+    pub call: Option<AllyWrite>,
+    pub seq: u32,
 }
 
 /// `FSMPayload`: a `Trans_Triggerable_HitInfo`'s hit, or the entity an ally call passes.
@@ -60,9 +73,10 @@ pub(crate) struct Payload {
 /// The animal brain's host answering a predator graph (its state leaves: predator_env.rs).
 pub(crate) struct Predator {
     pub host: Host,
-    /// `Owner.Invoke(action, delay)`s pending: (action, due time). TODO(exact): on lockstep's
-    /// `InvokeHandler` (its order among other invokes), like the bite's `DoDamage`.
-    pub invokes: Vec<Invoke>,
+    /// The invokes and cancels the bodies made, landed with the brain back (predator_invoke.rs).
+    pub invokes: Vec<InvokeOp>,
+    /// The body running: its index in `bodies` ([`InvokeOp`]).
+    pub state: usize,
     /// What the tick knows of the entities a body may ask about (the target, a payload's entity).
     pub known: Vec<super::predator_env::Known>,
     /// The world writes an invoked `DoDamage` makes, applied after its call (predator_env.rs).
@@ -75,9 +89,9 @@ pub(crate) struct Predator {
     pub blackboard: rsf_ai::blackboard::Blackboard,
     /// [`Graph::bodies`], taken out for the tick.
     pub bodies: Bodies,
-    /// `Senses.GetInitialAllies` as the tick began. Its result can't change mid-tick: it drops only
-    /// dead allies, and no write inside the tick kills one (`DoDamage` is an invoke).
-    pub initial_allies: Vec<u64>,
+    /// The allies `GetInitialAllies` drops (invalid or dead) as the call began. No write inside a
+    /// tick kills one (`DoDamage` is an invoke), so each call drops these, as vanilla's would.
+    pub gone_allies: Vec<u64>,
     /// `AI.defaultInterpolationDelay`.
     pub interp_delay: f32,
     /// The owner's `health` and `MaxHealth()` (`host.health` is `healthFraction`).
@@ -96,14 +110,14 @@ pub(super) fn build(p: &Prefab) -> Option<Graph> {
     if let Some(w) = &p.wolf {
         let (fsm, h) = wolf::build::<Predator>(w);
         let bodies = bodies_of(&fsm, |n| p.states.get(&w.record_name(n)));
-        return Some(Graph { fsm, death: h.death, dead: h.dead, wolf: Some(h), blackboard: Default::default(), bodies });
+        return Some(Graph { fsm, death: h.death, dead: h.dead, wolf: Some(h), blackboard: Default::default(), bodies, pending: Vec::new() });
     }
     let (fsm, h) = match p.sea? {
         Sea::Jellyfish => sea::build_jellyfish::<Predator>(),
         Sea::SeaTurtle => sea::build_sea_turtle::<Predator>(),
     };
     let bodies = bodies_of(&fsm, |n| p.states.get(n));
-    Some(Graph { fsm, death: h.death, dead: h.dead, wolf: None, blackboard: Default::default(), bodies })
+    Some(Graph { fsm, death: h.death, dead: h.dead, wolf: None, blackboard: Default::default(), bodies, pending: Vec::new() })
 }
 
 fn bodies_of<'a>(fsm: &'a Fsm<Predator>, rec: impl Fn(&str) -> Option<&'a rsf_ai::life::record::Rec>) -> Bodies {
@@ -111,7 +125,6 @@ fn bodies_of<'a>(fsm: &'a Fsm<Predator>, rec: impl Fn(&str) -> Option<&'a rsf_ai
 }
 
 /// Lands `w` on the ally's graph `g` ([`AllyWrite`]).
-#[expect(dead_code, reason = "called by the predator tick, not yet wired")]
 pub(super) fn apply_ally(g: &mut Graph, now: f64, w: &AllyWrite) {
     match *w {
         AllyWrite::Blackboard { key, .. } => g.blackboard.add(now as f32, key, rsf_ai::blackboard::FACT_DURATION),
@@ -164,23 +177,15 @@ impl fsm::Host for Predator {
     }
 
     fn enter(&mut self, name: &str, s: &mut Kind, p: &Payload) -> Status {
-        let mut b = std::mem::take(&mut self.bodies);
-        let r = b.enter(self, name, s, p.hit.as_ref(), p.entity);
-        self.bodies = b;
-        r
+        self.with_body(name, |b, e| b.enter(e, name, s, p.hit.as_ref(), p.entity))
     }
 
     fn update(&mut self, name: &str, s: &mut Kind, dt: f32) -> Status {
-        let mut b = std::mem::take(&mut self.bodies);
-        let r = b.update(self, name, s, dt);
-        self.bodies = b;
-        r
+        self.with_body(name, |b, e| b.update(e, name, s, dt))
     }
 
     fn exit(&mut self, name: &str, s: &mut Kind) {
-        let mut b = std::mem::take(&mut self.bodies);
-        b.exit(self, name, s);
-        self.bodies = b;
+        self.with_body(name, |b, e| b.exit(e, name, s));
     }
 
     fn eval(&mut self, leaf: &mut Leaf, _p: &mut Payload) -> bool {
@@ -192,6 +197,27 @@ impl fsm::Host for Predator {
 
     fn leaf_class(leaf: &Leaf) -> &'static str {
         leaf.class()
+    }
+}
+
+impl Predator {
+    /// `f` over the bodies (taken out for the call) with [`Predator::state`] set to `name`'s.
+    pub(super) fn with_body<R>(&mut self, name: &str, f: impl FnOnce(&mut Bodies, &mut Self) -> R) -> R {
+        let mut b = std::mem::take(&mut self.bodies);
+        if let Some(i) = b.by_name.iter().position(|(n, _)| n == name) {
+            self.state = i;
+        }
+        let r = f(&mut b, self);
+        self.bodies = b;
+        r
+    }
+
+    /// `Senses.GetInitialAllies`: its drops land on the senses' allies.
+    pub(super) fn initial_allies_now(&mut self) -> Vec<u64> {
+        let mut out = Vec::new();
+        let (gone, sight) = (&self.gone_allies, &mut self.host.parts.sight);
+        sight.allies.initial(|id| !gone.contains(&id), sight.params.max_refresh, &mut out);
+        out
     }
 }
 
