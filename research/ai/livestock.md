@@ -195,6 +195,25 @@ Before the team data: 27/17, 7/4, 14/5.
   stamps straddle the spawn (35002/35348/34515 at 9.446, spawn 9.450, 26468… at 9.450). Next: one
   run with `+rsf.trace` on `send_entity_updates`, `Subscriber::queue` and the spawn command, to get
   ours' in-frame order (vanilla's: command in Net.sv.Cycle before ServerCycle's flush). Unfixed.
+  Traced (out/livestock/trace-late{,-grid}/trace.jsonl, out/livestock/trace-late.toml): not an
+  in-frame order. Grid: 663's gather runs in step 10.0587, the spawn (OnNetworkSubscribersEnter ×3,
+  BaseNetworkable.Spawn 35349) in the next, 10.0626, whose SendEntityUpdates gathers nobody. Default:
+  same, 10.0594 vs 10.0626. So ours puts 663's update one vanilla frame early. sja3's pins have no
+  `update_frames_by_user` (capture predates GatherClockTap `gather`), only `update_phases_by_user`,
+  so `admission::grid_after` models the frame from a phase: the exact input is missing. Fix = a
+  recapture with the gather clock (admission's line), not puppet.rs.
+- Task 4 (in progress, uncommitted in rf-livestock): new `livestock/lifecycle.rs`. `on_load` (called
+  first in `livestock::load`) = ServerInit's JoinPopulation (LivestockAnimal.cs:4017, runs on load
+  too; ours' `init::server_init` returns on LoadingSave) + AutoLoadSyncVars → OnSyncVar_AnimalName
+  (cs:5143, fromAutoSave old=null) → RememberSpecial (cs:3534). `on_destroy` (entity/kill.rs
+  `destroy`, beside the on_kill hooks) = DoServerDestroy cs:4046: LeavePopulation, ForgetSpecial
+  (name read with a throwaway Specials so the read doesn't re-register). Both go through rsf-ai's
+  ported `auto_load`/`join_population`/`leave_population`/`forget_special` over WorldEnv (+ a
+  `LivestockSyncEnv` impl and a NetReader `SyncRead`). TODO(exact) left: ReleaseLeaderSpeed,
+  NeedsQueue.Remove. Next: cargo check, then a behaviour A/B on every entry (loaded specials now
+  enter `living`, which can move TryGrantSpecial draws in in-window spawns: trace each changed entry).
+- Then: item 6 when 992fcfbf1 lands (watch running); timers (3) + save record (5) ported
+  faithfully, pinned, proof from the capture agent's age-up entry (coordinator).
 
 ## Open
 
