@@ -44,29 +44,32 @@ fn volatile(p: &Path) -> bool {
 /// The part of every key shared by all entries of this process.
 fn global() -> Result<&'static str, String> {
     static G: OnceLock<Result<String, String>> = OnceLock::new();
-    G.get_or_init(|| {
-        let mut h = blake3::Hasher::new();
-        // the image each entry's replay child runs (run::replay_in)
-        let exe = super::child::self_exe()?;
-        h.update(entry::checksum(&exe)?.as_bytes());
-        let mut bakes = Vec::new();
-        for root in BAKES {
-            files(Path::new(root), &volatile, &mut bakes);
-        }
-        for p in bakes {
-            let m = std::fs::metadata(&p).map_err(|e| format!("{}: {e}", p.display()))?;
-            h.update(format!("{} {} {:?}\n", p.display(), m.len(), m.modified().ok()).as_bytes());
-        }
-        let mut data = Vec::new();
-        files(Path::new("data"), &|p| p.starts_with(super::ENTRIES), &mut data);
-        for p in data {
-            h.update(format!("{}\n{}\n", p.display(), entry::checksum(&p)?).as_bytes());
-        }
-        h.update(env_part(std::env::vars_os()).as_bytes());
-        Ok(h.finalize().to_hex().to_string())
-    })
-    .as_deref()
-    .map_err(Clone::clone)
+    // the image each entry's replay child runs (run::replay_in)
+    G.get_or_init(|| inputs(Path::new(""), &super::child::self_exe()?, &env_part(std::env::vars_os())))
+        .as_deref()
+        .map_err(Clone::clone)
+}
+
+/// [`global`]'s hash over the checkout at `root` ("" = cwd, as run): the binary, bakes, `data/` and env.
+fn inputs(root: &Path, exe: &Path, env: &str) -> Result<String, String> {
+    let mut h = blake3::Hasher::new();
+    h.update(entry::checksum(exe)?.as_bytes());
+    let mut bakes = Vec::new();
+    for dir in BAKES {
+        files(&root.join(dir), &volatile, &mut bakes);
+    }
+    for p in bakes {
+        let m = std::fs::metadata(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+        h.update(format!("{} {} {:?}\n", p.display(), m.len(), m.modified().ok()).as_bytes());
+    }
+    let mut data = Vec::new();
+    let entries = root.join(super::ENTRIES);
+    files(&root.join("data"), &|p| p.starts_with(&entries), &mut data);
+    for p in data {
+        h.update(format!("{}\n{}\n", p.display(), entry::checksum(&p)?).as_bytes());
+    }
+    h.update(env.as_bytes());
+    Ok(h.finalize().to_hex().to_string())
 }
 
 /// `ENV`, then every other `RSF_*` var set (trial switches such as `RSF_LIVE_CRITTERS`), sorted;
@@ -150,6 +153,38 @@ mod tests {
 
     fn part(vars: &[(&str, &str)]) -> String {
         super::env_part(vars.iter().map(|(k, v)| (OsString::from(k), OsString::from(v))))
+    }
+
+    /// tools/ab-bytes.sh skips an A replay on a key match, so every input must move the key.
+    #[test]
+    fn binary_bakes_data_and_env_each_change_the_key_and_entries_do_not() {
+        let root = std::env::temp_dir().join(format!("rsf-cache-key-{}", std::process::id()));
+        let w = |rel: &str, body: &str| {
+            let p = root.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, body).unwrap();
+        };
+        for (rel, body) in [("bin/replay", "exe"), ("out/truth/t.bin", "t"), ("data/pins.toml", "p"), ("data/regress/e.toml", "e")] {
+            w(rel, body);
+        }
+        let exe = root.join("bin/replay");
+        let key = |env: &str| super::inputs(&root, &exe, env).unwrap();
+        let mut seen = vec![key("")];
+        let mut changed = |what: &str, k: String| {
+            assert!(!seen.contains(&k), "{what} did not change the key");
+            seen.push(k);
+        };
+        w("bin/replay", "exe2");
+        changed("binary", key(""));
+        w("out/truth/t.bin", "t-longer");
+        changed("bake", key(""));
+        w("data/pins.toml", "p2");
+        changed("data/", key(""));
+        changed("env", key("RSF_LIVE_CRITTERS=\"1\"\n"));
+        let last = key("");
+        w("data/regress/e.toml", "e2");
+        assert_eq!(last, key(""), "an entry toml is keyed per entry, not globally");
+        _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
