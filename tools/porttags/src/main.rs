@@ -25,10 +25,15 @@
 //!                                                recorded and suspect tags (shared.rs). Default: working tree
 //! porttags dupes [--rev REV]                     methods tagged at ≥2 sites (overload hints dropped):
 //!                                                each site's file:line and whether its fn is called (dupes.rs)
+//! porttags unported [--rev REV] [--top N] [--md] census methods no tag covers, minus
+//!                                                data/census/unobservable.txt, by calls (census.rs)
+//! porttags unvectored [--rev REV] [--coverage …] wired (coverage-hit) covered census methods with no
+//!                                                vector file, by calls: passive capture's fn list
 //! ```
 //! `select` prints `ALL` or the entry names; without `--head` it diffs the working tree (untracked
 //! files included). `--base` defaults to origin/master.
 
+mod census;
 mod coverage;
 mod deps;
 mod diff;
@@ -70,6 +75,12 @@ fn main() -> ExitCode {
         Some("fix-multi") => tagline::fix_multi(),
         Some("shared") => shared::shared(val("--rev")),
         Some("dupes") => dupes::dupes(val("--rev")),
+        Some("unported") => census::unported(
+            val("--rev").unwrap_or("origin/master"),
+            val("--top").and_then(|s| s.parse().ok()).unwrap_or(200),
+            has("--md"),
+        ),
+        Some("unvectored") => census::unvectored(val("--rev").unwrap_or("origin/master"), val("--coverage")),
         Some("progress") => progress::progress(&progress::Opts {
             rev: val("--rev").unwrap_or("origin/master"),
             since: val("--since").unwrap_or("14 days ago"),
@@ -79,7 +90,7 @@ fn main() -> ExitCode {
             systems: has("--systems"),
             coverage: val("--coverage"),
         }),
-        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems] [--coverage FILE|DIR|RUN]".into()),
+        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems] [--coverage FILE|DIR|RUN] | unported [--rev REV] [--top N] [--md] | unvectored [--rev REV] [--coverage FILE|DIR|RUN]".into()),
     };
     match res {
         Ok(c) => ExitCode::from(c),

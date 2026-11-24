@@ -9,6 +9,7 @@
 //!                    [--bones <truth bones.json>]  (FindBoneID's bone parts, .bone sidecar)
 //!                    [--target-poses <truth targetposes.json>]  (knocked-down target chains, .targ sidecar)
 //!                    [--door-sweeps <truth doorsweeps.json>]  (door swing samples, .dswp sidecar)
+//!                    [--crane-poses <truth craneposes.json>]  (magnet crane fixed-step poses, .crn sidecar)
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
 //!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N] [--siege]
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin> [--dump <tsv>]
@@ -19,11 +20,13 @@
 //!   rsf-physics box-sweep-check --oracle <physx_oracle> [--n N] [--seed S]   (box_check.rs)
 //!   rsf-physics force-check --oracle <physx_oracle> [--n N] [--seed S]       (force_check.rs)
 //!   rsf-physics closest-check --oracle <physx_oracle> [--n N] [--seed S]     (closest_check.rs)
+//!   rsf-physics body-check --oracle <physx_oracle> [--n N] [--seed S]        (body_check.rs)
 //!   rsf-physics terrain-sweep-check --oracle <physx_oracle> --samples F --terrain F --map M … (terrain_check.rs)
 //!   rsf-physics pruner-check --oracle <physx_oracle> --pruner <dump> [--n N]   (pruner_check.rs)
 //!   compare / probe take `--pruner <dump>`: vanilla's static pruner tree (tools/truth PxPruner.cs)
 
 mod bench;
+mod body_check;
 mod box_check;
 mod closest_check;
 mod coast;
@@ -60,6 +63,7 @@ fn main() -> ExitCode {
         Some("box-sweep-check") => box_check::run(&argv),
         Some("force-check") => force_check::run(&argv),
         Some("closest-check") => closest_check::run(&argv),
+        Some("body-check") => body_check::run(&argv),
         Some("terrain-sweep-check") => terrain_check::run(&argv),
         Some("pruner-check") => pruner_check::run(&argv),
         _ => {
@@ -223,6 +227,7 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         bones: text("--bones")?,
         target_poses: text("--target-poses")?,
         door_sweeps: text("--door-sweeps")?,
+        crane_poses: text("--crane-poses")?,
         // --no-builtin-meshes: what the built-ins add (libdiff against a bake without them)
         builtin_meshes: if argv.iter().any(|a| a == "--no-builtin-meshes") { Vec::new() } else { builtin_meshes(&install)? },
     };
