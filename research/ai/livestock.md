@@ -202,7 +202,10 @@ Before the team data: 27/17, 7/4, 14/5.
   `update_frames_by_user` (capture predates GatherClockTap `gather`), only `update_phases_by_user`,
   so `admission::grid_after` models the frame from a phase: the exact input is missing. Fix = a
   recapture with the gather clock (admission's line), not puppet.rs.
-- Task 4 (in progress, uncommitted in rf-livestock): new `livestock/lifecycle.rs`. `on_load` (called
+- Task 4 committed d7aa105a9 (+ merge b9480f37b of 992fcfbf1's master, trailer commit 5d41db393).
+  A/B b9c698aee → d7aa105a9, all entries: 1626 same, 222 DIFF, but only coverage.json (222) and
+  det-spawns.jsonl (109: kill `site` kill.rs:63 → :62, the added line). No bytes moved: no entry's
+  window grants a special or reads population. New `livestock/lifecycle.rs`. `on_load` (called
   first in `livestock::load`) = ServerInit's JoinPopulation (LivestockAnimal.cs:4017, runs on load
   too; ours' `init::server_init` returns on LoadingSave) + AutoLoadSyncVars → OnSyncVar_AnimalName
   (cs:5143, fromAutoSave old=null) → RememberSpecial (cs:3534). `on_destroy` (entity/kill.rs
@@ -212,11 +215,45 @@ Before the team data: 27/17, 7/4, 14/5.
   `LivestockSyncEnv` impl and a NetReader `SyncRead`). TODO(exact) left: ReleaseLeaderSpeed,
   NeedsQueue.Remove. Next: cargo check, then a behaviour A/B on every entry (loaded specials now
   enter `living`, which can move TryGrantSpecial draws in in-window spawns: trace each changed entry).
+- Item 6 (livestock-spawninit r4, binary 5d41db393 = out/livestock/binN/replay-5d41db393, run
+  out/livestock/spawninit-run, script scratchpad livestock/spawnsnap.py): PASS 4/49 differ, 304 state≠.
+  Vanilla: 29 ServerInits at 40.77 from `spawn.fill_populations` (ours logs "not handled"; the pins
+  place the spawns). Specials (PickSpecial): 28116, 28117, 28118, 28119, 28122, 28132.
+  - Exact (first snapshot's syncVars msg.2.7 byte-equal): 28116–28119 (4 specials) and 28120.
+    What still differs on them: msg.2.4 (vanilla f32 0x426585f8 on all, ours per-animal) and on
+    28119 msg.198.1.1 by 2 ulps.
+  - 12 of the 29 never spawn in ours: 28121–23, 28132–34, 28137–42 (specials 28122, 28132 among
+    them). The tap has their spawn records (pop 1267912727) but no snapshot reached a client, so
+    the pins have no position and `pinned` places 26/26 (17 sheep).
+  - Ours' livestock draws are pinned by per-site call index (randlog `gen:pin`, `call`), so from the
+    6th ServerInit (vanilla's 28121, unplaced) on, every later animal takes another animal's calls:
+    28124–31, 28135, 28136 differ in name and genes (msg.2.7), flags (msg.2.3 bit 0x4000), and
+    msg.198 field 2. randdiff first livestock parting: ServerInit call 5 at +40.779 s.
+    LivestockAnimal.ApplyGenes "0 ours" is attribution only (vanilla's records nest RollMarker under
+    it; RollMarker counts agree 70 = 29·2 + 6·2 vs ours 42 = 17·2 + 4·2).
+  - Fix options (not done): (a) tag the ServerInit-scope draws by animal: vanilla's depth-0 records
+    carry `ent`, their depth-1 children (RollAllele, RollAnimalName, …) don't, but nest under one;
+    tools/replay `draws::tags_for_life` is multi-session only. (b) port SpawnHandler.FillPopulations
+    (positions come from its own draws, so the 12 unseen would be placed exactly too). (a) is the
+    smaller step.
+- Tasks 3 + 5 plan (not started; context ran out): vanilla LivestockAnimal.cs InitDung 1658
+  (timer id 4, onElapsed DropDung 1692: !IsDead → CanDung? SpawnDung; StartDungTimer), StartAgeTimer
+  1375 (id 1, onStarted DecayStarted = true 1388, onElapsed OnAgeTimerElapsed 1393 → AdvanceAgeStage),
+  Save 4062 (`timers.Save(…, cachedTime)` = PersistentTimerSet.Save, ported in
+  clocks/persistent_timer_port.rs, unwired). State home: the spawned entity's `Restored` proto (no
+  new component): write `livestockAnimal.timers` at ServerInit from `Outputs.timers` as start
+  stamps, Save computes RemainingFrom. Fire: `Invoke::Livestock(Timer::{Dung,Age})` beside
+  `Timer::EnableMilking` (livestock/mod.rs `run_timer`). SpawnDung / AdvanceAgeStage are unported:
+  port them or TODO(exact) at the fire. Proof: the capture agent's age-up entry (coordinator), no
+  window fires one now (dung ≥ 480 s, age ≥ 3600 s).
 - Then: item 6 when 992fcfbf1 lands (watch running); timers (3) + save record (5) ported
   faithfully, pinned, proof from the capture agent's age-up entry (coordinator).
 
 ## Open
 
+- Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
+  (update_frames_by_user) of sja3-npcshots-s25 (calf 35349, conn 663) and combat4-hurtparent-s16
+  (cow 34384, conn 344); then re-score both, no code change expected in puppet.rs.
 - No reached leaf is unported (TrustOf 6812ed186; TrySetTarget, PlayServerAdditive after it).
 - Victim timing is frame phase. herd2-savepose-r4 cow 12640: wolf 26310's bite lands late in frame
   tt 77.60857, GetUp on the next frame 77.61795 (frames bracketed from rand.jsonl's per-frame records
