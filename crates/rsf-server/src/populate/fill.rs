@@ -121,7 +121,7 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
     crate::rand::end_call(&mut w, super::SUB_FILL);
     crate::rand::set_label(&mut w, "", "");
     if let Some(n) = w.get_resource::<crate::rand::Draws>().map(|d| d.spills).filter(|&n| n > 0) {
-        tracing::warn!("spawn: {n} SubFill calls spilled into the next (rsf_server::rand spill lines)");
+        tracing::warn!("spawn: {n} SubFill calls overdrawn (rsf_server::rand spill lines)");
     }
     placed
 }
