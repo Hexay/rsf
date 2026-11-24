@@ -1,8 +1,8 @@
 # rust_server_framework
 
 From-scratch server + headless client for Facepunch's Rust, in Rust. Private non-EAC servers; parity first.
-Direction: `research/00-SYNTHESIS.md`; tooling plan: `research/11-parity-tooling.md`.
-**Every agent reads docs/net/FIX-AGENT-BRIEF.md first.**
+Direction and standing decisions: `research/00-SYNTHESIS.md`; port plan: `research/porting-plan.md`.
+**Every agent reads docs/net/FIX-AGENT-BRIEF.md first**; how to work fast: docs/WORKFLOWS.md.
 
 ## Layout (details in each doc)
 
@@ -20,7 +20,7 @@ Direction: `research/00-SYNTHESIS.md`; tooling plan: `research/11-parity-tooling
 - `tools/modscan` (research/12-mod-compat.md), `tools/bench` (docs/client/BENCH.md).
 - `tools/rsre/` (decompile, xref, ledger), `tools/truth/` (→ `out/truth/<build>/`, never tracked), `tools/il2cpp/`
   (read client formulas there, don't assume) — their READMEs, docs/truth/TRUTH-EXTRACTOR.md.
-- `crates/rsf-host`, `bridge/`, `mods/`, `wit/` — stopped Harmony-bridge MVP, reference only; its wasm mod host moves into the plugin system.
+- `crates/rsf-host`, `bridge/`, `mods/`, `wit/` — stopped Harmony-bridge MVP, reference only.
 - `out/` is gitignored and shared by every worktree. `out/decomp/` is Facepunch's code: read only, never commit or copy into tracked files.
 
 ## Rules
