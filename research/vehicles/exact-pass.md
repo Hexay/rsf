@@ -265,8 +265,8 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   H2 fixed (16a1e5c97): include.txt `*VehicleModule*.Hurt state <AttachedModuleEntities>`, hurt.toml regenerated
   with `--fns` (out/packets/26139947/hurt.json is gone), recaptured; the Hurt vectors' module healths now pass.
 - PostConditionalRefresh (16a1e5c97): vehicle/conditionals/camper.rs, run after a module's RefreshConditionals
-  (modular_env) and SetUpModule, live only behind `rsf.camper.live 1` (ServerConfig.camper_live, off by default
-  and in the bench) until the write is exact. coverage.json differed in all 221 A/B files because its two new
+  (modular_env) and SetUpModule; it was live-only behind `rsf.camper.live 1` until exact (gate since dropped,
+  below). coverage.json differed in all 221 A/B files because its two new
   #[hit] tags raise `instrumented` 5449 → 5451. Neither is in any entry's `hits`. Truth: VehicleModuleDump writes `seatConfig` per conditional (camper conditionals
   35/36/37). Staged: out/truth-stage/car-rigidbody/vehiclemodules.merged.json = the installed file plus only the
   seatConfig keys (merge-seat.py; a fresh full dump differs elsewhere by random-spawn noise: collider centres 1 ulp,
@@ -296,8 +296,17 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
     (`bounds::held_rotation`). Spawned modules hold a socket quaternion their save's Euler can't rebuild (vanilla
     module ≠ car q by 1 ulp with a zero saved Euler, server-hurt#39). entity_chain no longer re-stores a held
     quaternion (StoredRotation/RestoredEuler), since store is not idempotent: this fixed the car roots' 1-ulp reads.
-  - With RSF_VECTORS_CAMPER_LIVE=1, every hurt-load H1 line passes (1883 pass / 201 known / 0 fail). The gate comes
-    off in its own push.
+  - Gate dropped (its own push): rsf.camper.live, ServerConfig.camper_live, RSF_VECTORS_CAMPER_LIVE and
+    hurt-load/known.txt are gone. PostConditionalRefresh runs by default, and every hurt-load vector passes.
+    Its #[hit] first sat above the camper class check, so 88 entries without a camper "hit" it (the #[hit]
+    pitfall). The untagged virtual dispatcher now checks the class first.
+  - Claims (all vectors pass, 0 skip, no known line):
+    - Claimable: EngineStorage.OnModuleDamaged (4), ModularCar.ModuleReachedZeroHealth (2), ModularCar.OnDied (1).
+    - Unclaimed, a TODO(exact) callee: ModularCar.ModuleHurt (13) and BaseVehicleModule.Hurt (29) reach
+      DoExplosionForce → mount_env add_explosion_force (no car rigidbody sim).
+    - Unclaimed, a TODO(exact) callee: VehicleModuleStorage.Hurt (14), VehicleModuleEngine.Hurt (14),
+      AcceptPropagatedDamage (11) and PropagateDamageToModules (6) reach VehicleModuleStorage's unported
+      TrySpawnExplosion.
 - DoExplosionForce (79e365cb3): base_module_hurt calls rsf_vehicle::mountable::do_explosion_force with the
   prefab's explosionForceMultiplier and explosionForceMax. engine/mount_env.rs gives isKinematic (false on a car
   with a body) and a no-op AddExplosionForce. The replay track pin carries the push. ModuleHurt stays unclaimed
