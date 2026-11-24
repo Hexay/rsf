@@ -19,6 +19,7 @@ pub mod livestock;
 pub mod livestock_fsm;
 pub mod math;
 pub mod montage;
+pub mod motion_curves;
 pub mod networking;
 pub mod noise;
 pub mod pet;

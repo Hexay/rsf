@@ -175,8 +175,11 @@ impl UnreachableEnv for Predator {
         self.host.flags.push((crate::base::flags::RESERVED2, on));
     }
 
-    // TODO(exact): the records carry each RootMotionData curve's key count only, not its keys
-    fn curve(&mut self, _clip: Option<&str>, _curve: Curve, _t: f32) -> f32 {
-        0.0
+    /// A clamped curve's object cache only ever holds `evaluate`'s own segment (`rsf_farm::curve`
+    /// § Gotcha needs a wrapped `t`), so the stateless form is exact.
+    // TODO(exact): a curve truth lacks (no gen2.json, or a skipped curve) evaluates to 0
+    fn curve(&mut self, anim_clip: Option<&str>, curve: Curve, t: f32) -> f32 {
+        let keys = anim_clip.and_then(|rm| self.host.parts.prefab.curves.keys(rm, curve));
+        keys.map_or(0.0, |k| crate::math::curve::evaluate(k, t))
     }
 }

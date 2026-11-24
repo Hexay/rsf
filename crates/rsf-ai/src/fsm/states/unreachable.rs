@@ -29,15 +29,11 @@ pub trait UnreachableEnv: HuntEnv + CombatEnv + AnimEnv {
     fn agent_pause_by_state(&mut self, on: bool);
     /// `Agent.IsJumping = on`.
     fn set_agent_jumping(&mut self, on: bool);
-    /// `animClip.<curve>.Evaluate(t)`.
-    fn curve(&mut self, clip: Option<&str>, curve: Curve, t: f32) -> f32;
+    /// `animClip.<curve>.Evaluate(t)`, `animClip` by its asset name.
+    fn curve(&mut self, anim_clip: Option<&str>, curve: Curve, t: f32) -> f32;
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Curve {
-    ZMotion,
-    YRotation,
-}
+pub use crate::motion_curves::Curve;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Phase {
@@ -62,6 +58,8 @@ pub struct AttackUnreachable {
     pub post_jump_back_end: f32,
     /// `animClip.inPlaceAnimation`'s name.
     pub clip: Option<String>,
+    /// `animClip`'s (the `RootMotionData`'s) name.
+    pub anim_clip: Option<String>,
     pub start_location: V3,
     pub start_rotation: Q4,
     pub destination: V3,
@@ -81,6 +79,7 @@ impl Default for AttackUnreachable {
             jump_back_end: 0.765,
             post_jump_back_end: 0.95,
             clip: None,
+            anim_clip: None,
             start_location: [0.0; 3],
             start_rotation: [0.0, 0.0, 0.0, 1.0],
             destination: [0.0; 3],
@@ -115,7 +114,7 @@ fn three_point_lerp(a: V3, b: V3, c: V3, t: f32) -> V3 {
 
 impl AttackUnreachable {
     fn z(&self, e: &mut impl UnreachableEnv) -> f32 {
-        e.curve(self.clip.as_deref(), Curve::ZMotion, self.elapsed)
+        e.curve(self.anim_clip.as_deref(), Curve::ZMotion, self.elapsed)
     }
 
     /// port: Rust.Ai.Gen2.State_AttackUnreachable.OnStateEnter
@@ -195,7 +194,7 @@ impl AttackUnreachable {
             }
         }
         if self.phase == Phase::Attack {
-            let deg = e.curve(self.clip.as_deref(), Curve::YRotation, self.elapsed);
+            let deg = e.curve(self.anim_clip.as_deref(), Curve::YRotation, self.elapsed);
             let turn = arr4(rsf_unity::unity::angle_axis(deg, rsf_physics::Vec3::UP));
             e.set_owner_rotation(mul(self.start_rotation, turn));
             if n > self.attack_end {
