@@ -241,6 +241,8 @@ pub(super) fn set_pose(world: &mut World, e: Entity, at: PVec3, rotation: Option
 /// new one becomes it again.
 #[crate::probe::hit]
 fn moved(world: &mut World, e: Entity) {
+    // base.TransformChanged's InvalidateNetworkCache (BaseEntity.cs:3143)
+    crate::entity::net_cache::invalidate(world, e);
     colliders::move_colliders(world, e);
     network::send_network_update_position(world, e);
     if world.get::<Parented>(e).is_some() {
