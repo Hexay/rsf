@@ -33,6 +33,7 @@ impl Tiles {
 
     /// port: RustNavigation.Tick
     /// Lands every recorded change due by `now` (`TickOnMainThread`'s, replayed); the count landed.
+    #[crate::probe::hit]
     pub(super) fn land(&mut self, nav: &mut NavMesh, now: f32) -> usize {
         let start = self.next;
         while let Some((_, r)) = self.recs.get(self.next).filter(|(tt, _)| *tt <= now) {
