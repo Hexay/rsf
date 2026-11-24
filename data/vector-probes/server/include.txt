@@ -31,7 +31,15 @@ ModularCar.PropagateDamageToModules graph children # the engine storages AcceptP
 ModularCar.ModuleHurt graph children # as PropagateDamageToModules
 ModularCar.ModuleHurt state rigidBody.GetAccumulatedForce() # DoExplosionForce's push as PhysX holds it: mass · (F · invMass) (research/vehicles/car-sim.md)
 ModularCar.ModuleHurt state rigidBody.GetAccumulatedTorque() # its torque, back through the world inertia
-ModularCar.ModuleHurt state rigidBody.mass # GetAccumulatedForce's mass
+ModularCar.ModuleHurt state rigidBody.mass # Unity's cached mass (PhysX keeps PxInvMass)
+ModularCar.ModuleHurt state rigidBody.PxInvMass # PhysX's raw state the Rigidbody getters derive from (tools/tap ProbePx.cs)
+ModularCar.ModuleHurt state rigidBody.PxInvInertia
+ModularCar.ModuleHurt state rigidBody.PxBody2WorldQ # the COM frame: the world inertia's rotation
+ModularCar.ModuleHurt state rigidBody.PxBody2WorldP
+ModularCar.ModuleHurt state rigidBody.PxLinAcc # the accumulators GetAccumulatedForce/Torque read
+ModularCar.ModuleHurt state rigidBody.PxAngAcc
+ModularCar.ModuleHurt state rigidBody.PxLinDv
+ModularCar.ModuleHurt state rigidBody.PxAngDv
 ModularCar.ModuleHurt state rigidBody.inertiaTensor # GetAccumulatedTorque's inertia (diagonal)
 ModularCar.ModuleHurt state rigidBody.inertiaTensorRotation # and its frame
 ModularCar.ModuleHurt state rigidBody.centerOfMass # AddForceAtPosition's world COM (local)

@@ -123,7 +123,34 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
     addspatial,getmass,v1f0,v1f8,v200,v208,v210}.s.
   - `Rigidbody.mass` (get 0xda8df0) is Unity's cached float (native Rigidbody +0xa0), not PhysX's getMass.
   - Open: within one frame the world inertia read (`iw`) changes between two hurts (hurt-load, 4531d52a →
-    4531d52d): body2World q moved between them.
+    4531d52d): body2World q moved between them. Cause: § Push 4.
+- Push 4 (car body state, step 3b). rsf-physics `rigid::body::Body` (held as `rsf_vehicle::car::Car::body`; no new
+  Component) holds what the Rigidbody reads derive from: Unity's cached mass, PhysX invMass/invI, body2Actor
+  (cmass), body2World, the four SimStateData accumulators. Native ports, scalar f32 in native order: getGlobalPose
+  (+0x98 → 0x1ebdf30), getMass, getMassSpaceInertiaTensor (+0x108, 0x1ebd480: `x == 0 ? 0 : 1/x`), addForce /
+  addTorque eFORCE (0x1eba500), GetAccumulatedForce/Torque (slots 0x24/0x25), world inertia (+0x210), setGlobalPose
+  (+0xa0, 0x1eb8920). Oracle: physx_oracle `ac` lines (vanilla's own vfuncs on a fake NpRigidDynamic) vs
+  `rsf-physics body-check`: 100k cases, 0 differ. Recorded crude-car state through `ac` gives vanilla's
+  rigidBody.position/rotation/mass/inertiaTensor/GetAccumulatedForce bits exactly.
+  - Vector keys: include.txt adds `rigidBody.Px*` (tools/tap ProbePx.cs: raw core words, accumulators zero when
+    SimStateData is absent or kinematic). rsf-server vehicle/car_body_vector.rs sets the Px keys, mass, centerOfMass,
+    inertiaTensorRotation, and holds position/rotation/inertiaTensor/GetAccumulated*() (step `FIXED_DT`).
+  - The same-frame body2World change. Trigger: a module's `RefreshConditionals` (VehicleModuleCamper.
+    PostConditionalRefresh moves the bbq/storage/seat child transforms, VehicleModuleCamper.cs:223–256); where it
+    toggles colliders, invI changes too (rc lines across hurt-load). At the next sync (any Rigidbody API with
+    autoSyncTransforms on, e.g. AddExplosionForce's 0xd871a0, or a probe read) Unity re-derives the automatic
+    inertia: the diagonal keeps its bits, body2Actor q moves by ulps (camper car, frame 43719: 398975c6 ba8f308b →
+    39897655 ba8f2f4e), body2World is rebuilt (be1d49c3 → be1d49c0). The probe reads Px keys before rigidBody.position,
+    so a vector's pre can see the pre-sync Px state and a post-sync rotation (hurt-load vector 2).
+    The write, from CarPxHook's vtable-swap log (out/car-sim/shapes/hurt-load/carshapes.txt `px` lines): no
+    setGlobalPose; two rounds of `setMass(44b9a001)` (Unity's cached mass stays 44b9a000), `setMassSpaceInertiaTensor
+    (it)` (same bits), `setCMassLocalPose(q unnormalized, explicit COM)`: round 1 q 3dbf97c5 39897618 ba8f302e
+    3f7ee08e, round 2 3dbf97c5 39897656 ba8f2f4f 3f7ee08e. Each setCMassLocalPose normalizes q and rebuilds
+    `body2World = getGlobalPose() · cmass'` (ported: `Body::set_cmass_local_pose`); the two-call chain through the
+    native `sc` oracle gives vanilla's be1d49c0 … 4399b61f bit-exact, one call or setGlobalPose misses by 1–3 ulps.
+    166 such rounds over the hurt-load run: every refresh that moves a child collider. Open (step d): the q Unity's
+    automatic inertia computes from the shapes, per round, and why two rounds. Until then a vector whose call
+    syncs after a refresh (the camper's third hurt) starts from the recorded post-hurt state only through its pre.
 
 ## Files read
 

@@ -18,8 +18,10 @@ namespace Rsf.Tap
     /// object is its userData, the local pose (PxTransform q, p) and the PxGeometryHolder words, f32 hex.
     /// A car's list prints again only when it changes. Around each `BaseVehicle.DoExplosionForce` on a car, a
     /// `dxf pre|post` line: the actor's vtable (UnityPlayer.so-relative) and what the GetAccumulatedForce/Torque
-    /// handlers (slots 0x24/0x25) read: vfuncs +0x1f8, +0x1f0, +0x208, +0x200 (vec3) and +0x210 (3×3).
-    /// See research/vehicles/car-sim.md.
+    /// handlers (slots 0x24/0x25) read: vfuncs +0x1f8, +0x1f0, +0x208, +0x200 (vec3) and +0x210 (3×3); `rc pre|post
+    /// <module> <car>` the same around `BaseVehicleModule.RefreshConditionals`. Each such line ends in the raw
+    /// body2World, inverses and body2Actor words (Raw). The first hurt also swaps the actor's vtable (CarPxHook) to
+    /// log Unity's mass-frame setter calls. See research/vehicles/car-sim.md.
     /// </summary>
     internal static class CarShapesTap
     {
@@ -42,12 +44,34 @@ namespace Rsf.Tap
             harmony.Patch(AccessTools.Method(typeof(BaseVehicle), nameof(BaseVehicle.DoExplosionForce)),
                 prefix: new HarmonyMethod(typeof(CarShapesTap), nameof(ForcePrefix)),
                 postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(ForcePostfix)));
-            Debug.Log("[rsf-tap] car shapes: ModularCar.ModuleHurt, BaseVehicle.DoExplosionForce patched");
+            harmony.Patch(AccessTools.Method(typeof(BaseVehicleModule), nameof(BaseVehicleModule.RefreshConditionals)),
+                prefix: new HarmonyMethod(typeof(CarShapesTap), nameof(RefreshPrefix)),
+                postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(RefreshPostfix)));
+            Debug.Log("[rsf-tap] car shapes: ModularCar.ModuleHurt, BaseVehicle.DoExplosionForce, BaseVehicleModule.RefreshConditionals patched");
         }
 
-        private static void ForcePrefix(BaseVehicle __instance) => Accumulators(__instance, "pre");
+        private static void ForcePrefix(BaseVehicle __instance) => Accumulators(__instance, "dxf pre");
 
-        private static void ForcePostfix(BaseVehicle __instance) => Accumulators(__instance, "post");
+        private static void ForcePostfix(BaseVehicle __instance) => Accumulators(__instance, "dxf post");
+
+        private static void RefreshPrefix(BaseVehicleModule __instance) => Accumulators(__instance.Vehicle, "rc pre " + (__instance.net?.ID.Value ?? 0));
+
+        private static void RefreshPostfix(BaseVehicleModule __instance) => Accumulators(__instance.Vehicle, "rc post " + (__instance.net?.ID.Value ?? 0));
+
+        /// ` b2w <q p> inv <invI invMass> cm <q p>`: Sc::BodyCore's body2World (core+0xc0) and inverses (core+0x80), and
+        /// the actor's stored body2Actor (+0xb0, getCMassLocalPose's unbuffered source), raw.
+        private static void Raw(StringBuilder sb, long actor)
+        {
+            Words(sb, " b2w", actor + 0x140, 7);
+            Words(sb, " inv", actor + 0x100, 4);
+            Words(sb, " cm", actor + 0xb0, 7);
+        }
+
+        private static void Words(StringBuilder sb, string tag, long at, int n)
+        {
+            sb.Append(tag);
+            for (int i = 0; i < n; i++) sb.Append(' ').Append(((uint)PxIds.U(at + 4 * i)).ToString("x8"));
+        }
 
         private static long _base;
 
@@ -67,7 +91,7 @@ namespace Rsf.Tap
                 var rb = v.GetComponent<Rigidbody>();
                 var actor = rb == null ? 0 : PxIds.Actor(rb);
                 if (actor == 0) return;
-                var sb = new StringBuilder(512).Append("dxf ").Append(side).Append(' ')
+                var sb = new StringBuilder(512).Append(side).Append(' ')
                     .Append((v.net?.ID.Value ?? 0).ToString(CultureInfo.InvariantCulture))
                     .Append(" vt ").Append((PxIds.P(actor) - PlayerBase()).ToString("x"));
                 foreach (var (name, slot, words) in new[] { ("acc", 0x1f8, 3), ("dv", 0x1f0, 3), ("aacc", 0x208, 3), ("adv", 0x200, 3), ("iw", 0x210, 9) })
@@ -75,6 +99,7 @@ namespace Rsf.Tap
                     sb.Append(' ').Append(name);
                     Sret(sb, actor, slot, words);
                 }
+                Raw(sb, actor);
                 _out.WriteLine(sb.ToString());
             }
             catch (Exception ex) { Debug.LogWarning("[rsf-tap] car shapes: " + ex); }
@@ -82,7 +107,13 @@ namespace Rsf.Tap
 
         private static void HurtPrefix(ModularCar __instance)
         {
-            try { Dump(__instance); }
+            try
+            {
+                var rb = __instance.GetComponent<Rigidbody>();
+                var actor = rb == null ? 0 : PxIds.Actor(rb);
+                if (actor != 0) CarPxHook.Hook(actor, _out.WriteLine);
+                Dump(__instance);
+            }
             catch (Exception ex) { Debug.LogWarning("[rsf-tap] car shapes: " + ex); }
         }
 
