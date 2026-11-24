@@ -1,6 +1,8 @@
 //! A predator graph's tick over [`Predator`]: the host built from the world ([`lend`], also an
 //! invoke's: predator_invoke.rs), and the writes its bodies queued, landed once the brain is back.
 
+use std::cell::RefCell;
+
 use bevy_ecs::prelude::*;
 use rsf_ai::fsm::trans::TransKind;
 use rsf_ai::networking::Inputs;
@@ -59,6 +61,9 @@ pub(super) fn lend(world: &World, e: Entity, ai: &Ai, g: &mut Graph, mut host: H
         health: crate::combat::state::health(world, e),
         max_health: crate::combat::health_port::max_health(world, e),
         physics: world.get_resource::<crate::physics::Physics>().cloned(),
+        me: e,
+        world: None,
+        ai: None,
     }
 }
 
@@ -92,7 +97,7 @@ fn known_ids(g: &Graph, h: &Host) -> Vec<u64> {
 }
 
 /// What entity `id` shows `me`'s bodies now.
-fn known_of(world: &World, ai: &Ai, me: Entity, id: u64, now: f64) -> Option<Known> {
+pub(super) fn known_of(world: &World, ai: &Ai, me: Entity, id: u64, now: f64) -> Option<Known> {
     let facts = ServerSight { me: Some(me), ..ServerSight::new(world, ai) }.facts(id)?;
     let t = entity(world, id)?;
     let player = world.get::<Player>(t).is_some();
@@ -120,24 +125,51 @@ fn has_target(world: &World, ai: &Ai, e: Entity, now: f64) -> bool {
 }
 
 /// The FSM part of brain `e`'s tick (tick.rs runs the rest). TODO(exact): a restored predator's state.
-pub(super) fn tick(world: &mut World, e: Entity, ai: &Ai, g: &mut Graph, h: Host, queued: bool) -> (Host, Writes, Option<Inputs>) {
+pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, g: &mut Graph, h: Host, queued: bool) -> (Host, Writes, Option<Inputs>) {
     let mut p = lend(world, e, ai, g, h);
+    p.world = Some(move_out(world));
+    p.ai = Some(std::mem::take(ai));
     if g.fsm.current.is_none() {
         rsf_ai::predator::start(&mut g.fsm, &mut p, g.first);
     }
-    let mut net = None;
     if queued {
         g.fsm.tick(&mut p);
-        let at = p.host.parts.agent.as_ref().map_or(p.host.pose, |a| (a.position, a.rotation));
-        net = super::networking::inputs(world, e, ai, &mut p.host.parts, at, p.host.now);
     }
+    if let Some(w) = p.world.take() {
+        move_back(world, w);
+    }
+    if let Some(a) = p.ai.take() {
+        *ai = a;
+    }
+    let net = queued.then(|| {
+        let at = p.host.parts.agent.as_ref().map_or(p.host.pose, |a| (a.position, a.rotation));
+        super::networking::inputs(world, e, ai, &mut p.host.parts, at, p.host.now)
+    });
     let (h, w) = give_back(p, g);
-    (h, w, net)
+    (h, w, net.flatten())
+}
+
+thread_local! {
+    /// The empty World a tick leaves in the world's place, kept: `World::new` + drop is ~27.6k
+    /// instructions a tick, the two swaps ~0.9k.
+    static STAND_IN: RefCell<Option<World>> = const { RefCell::new(None) };
+}
+
+/// The World itself (ids, change ticks, archetypes with it), the stand-in in its place; the
+/// stand-in's only trace is the WorldId its first `World::new` drew.
+fn move_out(world: &mut World) -> World {
+    let mut w = STAND_IN.with_borrow_mut(Option::take).unwrap_or_default();
+    std::mem::swap(world, &mut w);
+    w
+}
+
+fn move_back(world: &mut World, w: World) {
+    let stand_in = std::mem::replace(world, w);
+    STAND_IN.with_borrow_mut(|s| *s = Some(stand_in));
 }
 
 /// `w` on the world, brain `e` back (after the tick's own sends): its invokes, then the allies',
-/// food and world writes. TODO(exact): an inline `OnAttacked` (State_AttackUnreachable's) precedes
-/// in vanilla any send its tick makes after it.
+/// food and world writes (a tick's `OnAttacked` already ran inline: predator_inline.rs).
 pub(super) fn land(world: &mut World, e: Entity, w: Writes) {
     super::predator_invoke::flush(world, e, w.now, w.invokes);
     for a in &w.ally_writes {
@@ -174,8 +206,9 @@ fn land_food(world: &mut World, f: FoodWrite) {
     }
 }
 
-/// The world side of an invoked `DoDamage` (rsf-ai's queues [`Effect`]s).
-fn land_effect(world: &mut World, e: Entity, x: Effect) {
+/// The world side of an [`Effect`]: inline at its call in a tick (predator_inline.rs), else after
+/// the invoke that queued it.
+pub(super) fn land_effect(world: &mut World, e: Entity, x: Effect) {
     match x {
         Effect::Attacked { target, damage, damage_type } => {
             let Some(t) = entity(world, target) else { return };

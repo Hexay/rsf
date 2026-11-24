@@ -7,7 +7,7 @@
 use bevy_ecs::prelude::*;
 use serde_json::Value;
 
-use super::{SpawnGroups, data, spawn};
+use super::{SpawnGroups, create, data, spawn};
 use crate::math::Vec3;
 use crate::rand;
 use crate::spawn::quat::Quat;
@@ -205,7 +205,7 @@ fn try_spawn_entity(world: &mut World, i: usize) {
     if d.spawned.is_some_and(|e| world.get_entity(e).is_ok()) {
         return;
     }
-    let e = spawn::create(world, d.prefab, d.position, d.rotation, !d.one_time);
+    let e = create::create(world, d.prefab, d.position, d.rotation, !d.one_time);
     world.resource_mut::<SpawnGroups>().individuals[i].spawned = e;
 }
 

@@ -39,6 +39,7 @@ pub(super) fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usi
         let (position, rotation) = p.pose();
         let tf = Transform { position, rotation };
         let pops = &s.handler.populations;
+        // TODO(exact): a LIVE prefab's pin (skipped_prefabs) gets population 0, so ServerInit's IsPopulationSpawn is false; vanilla saves Spawnable forDisk only, so no snapshot records it
         let id = pop.map_or(0, |i| pops[i].def.filename_string_id);
         if !children {
             world.resource_mut::<NetIds>().rebase(p.uid);

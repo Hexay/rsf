@@ -178,11 +178,40 @@ the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_
   `sample_ground_under` = WS overload(target pos, 2, PLAYER_RADIUS 0.5, GROUND_LAYER_MASK) →
   `NavToWorldSpace(hit.point)` (State_AttackUnreachable.cs:55-62).
 
-## Next (coordinator, before the live switch; each its own push)
+## Next: Wolf2's reachable open inputs, then `rsf.wolf.live` (coordinator, 2026-11-24)
 
-- (c) Inline OnAttacked: design below (coordinator agreed; implement next).
+Port every placeholder the Wolf2 graph reaches; what can't be exact yet makes the switch opt-in
+(`rsf.wolf.live` convar like rsf.livestock.live, pinned by default, the open TODO(exact)s named).
+Default-on only once nothing reachable is open. Trace the opt-in A/B as any (aicmp/firstdiv/statediff).
 
-## Item (c): inline OnAttacked at the call point (design)
+Wolf2 leaves (rsf-ai predator/wolf.rs): CanReachTarget, HasBlackboardBool, HasStraightPathToTarget,
+HasTarget, InitialAlliesNotFighting, IsHealthBelow, IsInWater, IsNavmeshReady, IsTargetInWater,
+SeesFood, TargetInFront, TargetIsInSafeZone, TargetIsNearFire, TargetInRange (predict 0: no tiger
+prediction). States: ApproachFire ApproachFood Attack AttackUnreachable Bark Circle CircleDynamic Dead
+EatFood Flee FleeFire Growl Howl Intimidated MoveToLastReachable MoveToTarget Nothing PlayAnimLoop
+PlayAnimationRM PlayRandomAnimation Roam WolfHurt.
+
+Reached and open (port these; each its own push):
+- SeesFood → `find_food` (NpcFoodManager, predator_guards.rs:98); gates ApproachFood/EatFood, whose
+  bodies carry predator_hunt.rs's food TODOs (IgnoreFood, WaterFactor, corpse IsDead, item writes).
+- TargetIsNearFire → `has_player_spoken_near` (NpcNoiseManager, :88) and `find_fire` (NpcFireManager,
+  :93); gates ApproachFire/FleeFire.
+- IsInWater / IsTargetInWater → `is_in_water_cached` (guard_env.rs:42: no 1 s VisibilityStatus cache,
+  no 0.5 m mounted sample).
+- CanJumpFromPosToPos (AttackUnreachable enter, MoveToLastReachable) → `can_see` returns a stub
+  (predator_hunt.rs:174); `Predator.physics` (item (b)) can now back Owner.CanSee.
+- PlayAnimationRM / Growl / Intimidated → `play`: a RootMotionData's root motion doesn't move the body
+  (predator_env.rs:228); the curves (item (a)) are loaded now.
+- AttackUnreachable's `do_push` (Effect::Push is a no-op, predator_tick.rs:224: not tiger/croc only)
+  and the shield test (ProcessAngleBasedShieldDetection, :217) on a shielded player.
+- Check before claiming closed: Kind::Attack's body (State_Attack vs AttackWithTracking `track`,
+  predator_env.rs:202); invoke order outside lockstep (predator_invoke.rs:72/105); Bark/Howl ally
+  closure census name (:25); restored predator state (predator_tick.rs:127); player Known fields
+  (velocity, sprint/duck, :106).
+Not reached by Wolf2: shore (croc: GoBackToWater, TooFarFromWater), mount (IsTargetProtectedByMount),
+wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leaves, croc water cache.
+
+## Item (c): inline OnAttacked at the call point (c49c6347e; accepted)
 
 Vanilla: State_AttackUnreachable.SetPhase(Attack) calls `baseCombatEntity.OnAttacked(35, Bite, Owner,
 ignoreShield: false)` inside OnStateUpdate (State_AttackUnreachable.cs:105-108); OnAttacked builds
@@ -212,8 +241,11 @@ Steps at the call, each against vanilla's order (one shared helper on the host, 
   (no Animation or DamageAtClipFraction ≤ 0, State_AnimalBite.cs:100-105; ours `bite_now`, landed
   after the tick's sends) has the same gap; unreached: every bite record (Bear, PolarBear, Boar)
   has an Animation and fraction 0.35. It takes the same helper.
-- Type cost: the FSM tick needs `&mut World` / `&mut Ai` / layers during `fsm.tick` (Host and
-  Predator gain a lifetime). A/B can't see it (no predator live, bite path unreached).
+- No lifetime: `Graph` stores `Fsm<Predator>` in a Component ('static). Instead predator_tick.rs
+  `tick` swaps the World itself (and `mem::take`s `Ai`) into the Predator for `fsm.tick`, leaving a
+  kept thread-local stand-in (~0.9k instructions/tick; a fresh `World::new` + drop was ~27.6k).
+  Invokes get no world: their effects still land after the invoke.
+- A/B can't see it: `prefab_of` gives no predator a brain until the live switch.
 - Then the live switch: drop `is_predator` from `prefab_of`/`live_class` (mod.rs); A/B all,
   trace every changed entry with aicmp/firstdiv/statediff.
 - ScientistNPC2 bench brain (npc-networking#14900/14908/14916), then `task port:queue -- ai`.

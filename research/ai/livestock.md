@@ -130,6 +130,43 @@ Before the team data: 27/17, 7/4, 14/5.
   metal-detector, ovens-load, stickbones-load, supply-timers, veh-boats, veh-trains, vehicles-load,
   monument-blocker, swimming-npc. Clean logs: ovens, sam, tank, train-signal, elevator-static.
 
+## Spawn init (handover, 2026-11-24)
+
+- Pushed on fix-livestock: 726492caf (specials truth on `Prefabs.livestock_specials`, name packs
+  copied by truth-run, Reserved9 at ServerInit). Truth installed in out/truth/26139947:
+  livestockspecials.json, LivestockNames*.json (new files; restore = rm them).
+- 6a0dbade9 (committed, gate `out/livestock/gate-check.sh 6a0dbade9 9bdfe9401 poptick`): pure move of
+  PopulationTick's init into Sim::new. Needs 0 diff bar coverage; on a diff find the reordered query.
+- Uncommitted on top (rf-livestock tree): `PopulationTick.1 = LivestockStatics` (population, names,
+  languages; specials lent from Prefabs by `statics::with`), `world_env.rs` (WorldEnv for condition
+  + spawn), `spawn_env.rs`, `convars.rs`, `truth/livestock_params.rs`, `init.rs` (server_init →
+  syncVars into the save's base sync_vars, PackedSyncVar via `entity::sync_vars::queue`, Reserved9).
+- `IsPopulationSpawn` = `Spawnable.Population != null`: SpawnHandler.Spawn sets it before `Spawn()`,
+  so `spawn_group::create_in(.., Some(population))` inserts Spawnable before ServerInit (fill.rs
+  place_live used to insert it after). Spawn groups leave it null; a load sets it (Spawnable.Load).
+- Player languages: LivestockLocaleWeights.Count walks `BasePlayer.activePlayerList` (connected,
+  no sleepers), skipping `net?.connection == null`; `ValidateServerLanguage(connection.language)`,
+  not a listed locale → house. Ours: `admin::active_players` → `Player.owner` → `Connection.user`.
+- Score next (vs 6a0dbade9): livestock-spawninit (13 sites, randdiff: sites consumed as pins) and
+  sja2-flamepin-s10 34091 (syncVars 47 bytes "Nadine" genes 0x0d156f79, PackedSyncVar 0x24 at +38 ms,
+  first snapshot 137 bytes).
+- TODO(exact) list:
+  - dung/age timers' Fire (`spawn_env.rs` timers only recorded); spawned save's livestockAnimal record.
+  - DoServerDestroy's LeavePopulation/ForgetSpecial.
+  - ApplyGenes' `Range(0, 15)` tie branch: the capture can't tell it apart.
+  - rsf-ai Params not in truth stay behind `+rsf.livestock`.
+  - navtiles live mode (keeps only post-"Save" changes now) for 12681/12682 (seq 38443/38450).
+- Round-9 capture: the tap's `spawn` record logs `Spawnable.Population`, then livestock-spawninit is
+  recaptured. No snapshot has it (BaseEntity.cs:4935 `if (info.forDisk && _spawnable) Save`), so a
+  pinned LIVE animal gets population 0 (pin_spawn.rs TODO(exact)): no TryGrantSpecial, and the 6
+  specials' extra RollMarker/name draws shift the untagged sites (7 sheep syncVars differ).
+- ServerInit runs in `rand::with_scope(uid)`: the recording tags its own draws with the animal.
+- Late unordered puppet step (animal/puppet.rs `deliver`): vanilla sends it in the spawn frame, ours
+  60–120 ms later, after the spawn's PackedSyncVar flush invalidated the cache (vanilla's
+  ShouldInvalidateCache 0–6), so it goes ordered: combat4-hurtparent-s16 cow 34384 (23.166 vs
+  23.224), sja3-npcshots-s25 calf 35349 (9.451 vs 9.571). L1 tally of 41d8d03b3: 38 better, 62
+  equal, these 2 worse (scratchpad livestock/l1all.sh).
+
 ## Open
 
 - No reached leaf is unported (TrustOf 6812ed186; TrySetTarget, PlayServerAdditive after it).

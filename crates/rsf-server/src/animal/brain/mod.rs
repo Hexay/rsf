@@ -21,6 +21,7 @@ mod place;
 mod predator;
 mod predator_env;
 mod predator_ground;
+mod predator_inline;
 mod predator_guards;
 mod predator_hunt;
 mod predator_invoke;
@@ -89,7 +90,7 @@ use crate::truth::Prefabs;
 
 /// The brains' shared world: prefab data by class, the default navmesh. Their `Random` draws go
 /// through `rand` sites (host.rs).
-#[derive(Resource)]
+#[derive(Resource, Default)]
 pub struct Ai {
     pub prefabs: HashMap<String, Arc<Prefab>>,
     pub nav: Option<Excl<NavMesh>>,

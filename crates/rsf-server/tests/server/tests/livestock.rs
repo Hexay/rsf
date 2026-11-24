@@ -133,7 +133,9 @@ fn leading_sets_the_flag_and_sync_var_until_stopped_or_broken() {
     assert!(flags::has(w, c, LEADING));
     assert_eq!(sync::of(w, c).leading, net);
     let out = packets(&f.wait(0.1), 1);
-    let sent = out.iter().filter(|p| matches!(p, Packet::PackedSyncVar(s) if s.mask == 8 && s.values == net.to_le_bytes())).count();
+    // ServerInit's AnimalName + Genes may share the flush: match the Leading bit and its value
+    let leading = |s: &rsf_net::PackedSyncVar| s.mask & 8 != 0 && s.values.windows(8).any(|v| v == net.to_le_bytes());
+    let sent = out.iter().filter(|p| matches!(p, Packet::PackedSyncVar(s) if leading(s))).count();
     assert_eq!(sent, 1, "LeadingPlayer (weaver id 3) to the group");
     let w = f.h.sim.world_mut();
     assert!(lead::try_lead(w, a, c, false));
