@@ -81,6 +81,10 @@ Before the team data: 27/17, 7/4, 14/5.
 - Score (`out/livestock/live-score.sh`, c920066f7; state≠ pins/live, snapcount L1 pins→live, seen
   pins dropped): herd-r3 22/23, 0→21, 2 of 12; herd2-r3 22/27, 0→0, 2; misc15-r3 23/27, 0→83, 2.
   The L1 is two cows: herd-r3 12681/12682 send 26/25 vs vanilla's 15, misc15 12682 4 vs 87.
+- Save cache (`livestock_save_cache`): live drops `herd_pose`. Built at boot, cleared by
+  SendNetworkUpdate/InvalidateNetworkCache/a move, rebuilt at the end save. On all 4 savepose entries
+  ours and vanilla clear all 12 animals. The live end poses are metres off: that's the FSM's motion,
+  which the pins masked (herd-r3 12682: vanilla Charge/Headbutt, ours Flee; ours never moves it).
 
 ### Before the flip (live by default, herd pins deleted)
 
@@ -149,8 +153,10 @@ Before the team data: 27/17, 7/4, 14/5.
   Not a queue skip, not ShouldRefreshFast, no draw before 22.08.
 - Predator timing (fix-npc-spawn): 12683's hit lands at 75.20, vanilla's at 69.20.
 - TickCondition runs on the pinned needs path (254b3366e, livestock/condition.rs). SetHealth and
-  DieOfNeglect are live-only until the window start's conditionUnsentHealth is an input
-  (fix-tapprobe's `livestock_cond` clock, ClockPins field). The 15 entries still differing on
+  DieOfNeglect run by default where the start mark pins conditionUnsentHealth (fix-tapprobe's
+  `livestock_cond` clock; 59b0b2b4a), else live-only. livestock-herd-cond-r11 cow 12639 is 4 ulps off
+  (ours 0x439d800a, vanilla 0x439d800e); suspect the per-tick dt summation order (husbandry.rs
+  TODO(exact)). The 15 entries still differing on
   breedingPaused (A/B 254b3366e), traced:
   - 8 have no recorded needs queue (captures before ClockTap's needs): clocks-s5, combat2-eats-s18,
     drops-backpack-s21, hackcrate-hackprogress, inv2-corpsepair-s3, netvis-dismountkill,
