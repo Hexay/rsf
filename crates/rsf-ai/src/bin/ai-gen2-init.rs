@@ -3,8 +3,9 @@
 //! classes no capture probed (Wolf2). Keys and encodings as a probe of those fields records them:
 //! `<field>.<key>` per serialized state field, f32 hex floats, enums as ints, `AnimationClip` →
 //! `.name`/`.length`, `RootMotionData` → `.name` + `.inPlaceAnimation.*` + curve key counts, the
-//! team as `Senses.team.*`. Lines of other classes stay byte-identical; the class's old
-//! `"src":"gen2.json"` lines are replaced.
+//! team as `Senses.team.*`, the `RootMotionPlayer`'s fields as `AnimPlayer.*`. Lines of other classes
+//! stay byte-identical; the class's old `"src":"gen2.json"` records are replaced in place (its team
+//! line is `--teams`').
 
 use serde_json::{Map, Value, json};
 
@@ -150,6 +151,9 @@ fn records(g: &Gen2, p: &Value, class: &str) -> Result<[String; 3], String> {
     if let Some(t) = senses.get("team").and_then(Value::as_str).and_then(|t| t.strip_prefix("NPCTeam:")) {
         g.team(t, &mut fsm)?;
     }
+    for (k, v) in p.get("rootMotionPlayer").and_then(Value::as_object).into_iter().flatten() {
+        g.put(&format!("AnimPlayer.{k}"), k, v, &mut fsm)?;
+    }
     if let Some(d) = senses.get("timeToForgetSightings").and_then(|t| t.get("defaultValue")).and_then(Value::as_f64) {
         fsm.insert("Senses.timeToForgetSightings.Value".into(), hex(d));
     }
@@ -201,12 +205,24 @@ fn main() -> Result<(), String> {
         return write_teams(&j, &old, dst);
     }
     let classes = &a[3..];
-    let ours = |l: &str| serde_json::from_str::<Value>(l).ok().is_some_and(|r| r.get("src").and_then(Value::as_str) == Some(SRC) && r.get("class").and_then(Value::as_str).is_some_and(|c| classes.iter().any(|x| x == c)));
+    // `--teams` owns the team lines
+    let ours = |l: &str| {
+        serde_json::from_str::<Value>(l).ok().is_some_and(|r| {
+            r.get("src").and_then(Value::as_str) == Some(SRC)
+                && r.get("fn").and_then(Value::as_str) != Some(rsf_ai::prefab::TEAM)
+                && r.get("class").and_then(Value::as_str).is_some_and(|c| classes.iter().any(|x| x == c))
+        })
+    };
+    // the new records take the old ones' place (the first one's line), else go last
+    let at = old.lines().position(ours);
     let mut out: Vec<String> = old.lines().filter(|l| !ours(l)).map(str::to_owned).collect();
+    let mut new = Vec::new();
     for class in classes {
         let p = j.get("prefabs").and_then(Value::as_array).into_iter().flatten().find(|p| p.get("type").and_then(Value::as_str) == Some(class));
-        out.extend(records(&g, p.ok_or(format!("{class}: not in gen2.json prefabs"))?, class)?);
+        new.extend(records(&g, p.ok_or(format!("{class}: not in gen2.json prefabs"))?, class)?);
         eprintln!("{class}: InitShared + senses + agent records");
     }
+    let at = at.unwrap_or(out.len());
+    out.splice(at..at, new);
     std::fs::write(dst, out.join("\n") + "\n").map_err(|e| format!("{dst}: {e}"))
 }

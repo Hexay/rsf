@@ -12,6 +12,7 @@ use crate::animal::basic::BasicParams;
 use crate::animal::critter::{self, CritterParams};
 use crate::life::record::Rec;
 use crate::life::{self, basic_params, facts, loco};
+use crate::montage::Clip;
 use crate::motion_curves::MotionCurves;
 use crate::predator::wolf::{self, WolfParams};
 use crate::senses::Senses;
@@ -39,6 +40,9 @@ pub struct Prefab {
     pub sea: Option<Sea>,
     /// Every `RootMotionData`'s curve keys (truth, shared by all prefabs; empty from [`Prefab::of`]).
     pub curves: Arc<MotionCurves>,
+    /// `RootMotionPlayer.rootBoneLocalZOffset` (a gen2.json `InitShared` record's
+    /// `AnimPlayer.rootBoneLocalZOffset`, else 0).
+    pub root_bone_local_z_offset: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -147,6 +151,18 @@ impl Prefab {
         })
     }
 
+    /// `RootMotionData` asset `rm`'s `inPlaceAnimation`, from the state record whose `<field>.name`
+    /// is `rm` (ai-gen2-init writes `<field>.inPlaceAnimation.name` / `.length` beside it).
+    pub fn root_motion_clip(&self, rm: &str) -> Option<Clip> {
+        self.states.values().find_map(|r| {
+            r.pre.iter().find_map(|(k, v)| {
+                let field = k.strip_suffix(".name").filter(|_| v.as_str() == Some(rm))?;
+                let name = r.pre.get(&format!("{field}.inPlaceAnimation.name"))?.as_str()?;
+                Some(Clip { name: name.to_owned(), length: r.pre_f32(&format!("{field}.inPlaceAnimation.length"))? })
+            })
+        })
+    }
+
     pub fn of(recs: &[Rec]) -> Prefab {
         let agent_rec = recs.iter().find(|r| r.f == "Rust.Ai.Gen2.RustNavMeshAgent.Tick");
         let i = |k: &str| agent_rec.and_then(|r| r.pre.get(k)?.as_i64()).unwrap_or(0) as i32;
@@ -186,6 +202,7 @@ impl Prefab {
             senses,
             sight,
             curves: Arc::default(),
+            root_bone_local_z_offset: gen2_init.and_then(|r| r.pre_f32("AnimPlayer.rootBoneLocalZOffset")).unwrap_or(0.0),
         }
     }
 }
