@@ -38,7 +38,8 @@ fn entity(world: &World, id: u64) -> Option<Entity> {
 
 /// The predator host over `host` for brain `e` of graph `g` (its blackboard and bodies lent:
 /// [`give_back`]), knowing every entity a body or guard may ask about ([`Known`]).
-pub(super) fn lend(world: &World, e: Entity, ai: &Ai, g: &mut Graph, host: Host) -> Predator {
+pub(super) fn lend(world: &World, e: Entity, ai: &Ai, g: &mut Graph, mut host: Host) -> Predator {
+    host.state_pause = g.state_pause;
     let sw = ServerSight { me: Some(e), ..ServerSight::new(world, ai) };
     let gone_allies = host.parts.sight.allies.seen.keys().into_iter().filter(|&id| sw.facts(id).is_none_or(|f| f.dead)).collect();
     let now = host.now;
@@ -64,6 +65,7 @@ pub(super) fn lend(world: &World, e: Entity, ai: &Ai, g: &mut Graph, host: Host)
 pub(super) fn give_back(p: Predator, g: &mut Graph) -> (Host, Writes) {
     g.blackboard = p.blackboard;
     g.bodies = p.bodies;
+    g.state_pause = p.host.state_pause;
     let w = Writes { now: p.host.now, invokes: p.invokes, effects: p.effects, ally_writes: p.ally_writes, food_writes: p.food_writes };
     (p.host, w)
 }
@@ -104,6 +106,7 @@ fn known_of(world: &World, ai: &Ai, me: Entity, id: u64, now: f64) -> Option<Kno
         health: if combat { crate::combat::state::health(world, t) } else { 0.0 },
         health_fraction: if combat { crate::combat::health_port::health_fraction(world, t) } else { 0.0 },
         mounted: player.then(|| crate::entity::player_flags::is_mounted(world, t)),
+        on_ground: player && crate::entity::standing::is_on_ground(world, t),
         has_target: has_target(world, ai, t, now),
         ..Known::default()
     })
@@ -129,7 +132,9 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &Ai, g: &mut Graph, h: Host
     (h, w, net)
 }
 
-/// `w` on the world, brain `e` back: its invokes, then the allies', food and world writes.
+/// `w` on the world, brain `e` back (after the tick's own sends): its invokes, then the allies',
+/// food and world writes. TODO(exact): an inline `OnAttacked` (State_AttackUnreachable's) precedes
+/// in vanilla any send its tick makes after it.
 pub(super) fn land(world: &mut World, e: Entity, w: Writes) {
     super::predator_invoke::flush(world, e, w.now, w.invokes);
     for a in &w.ally_writes {

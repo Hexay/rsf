@@ -26,6 +26,8 @@ pub(crate) struct Graph {
     pub bodies: Bodies,
     /// The owner's invokes waiting (predator_invoke.rs).
     pub pending: Vec<Pending>,
+    /// `Host::state_pause` between ticks.
+    pub state_pause: bool,
 }
 
 /// A write a body makes into another predator's brain. Vanilla makes them inline:
@@ -110,14 +112,14 @@ pub(super) fn build(p: &Prefab) -> Option<Graph> {
     if let Some(w) = &p.wolf {
         let (fsm, h) = wolf::build::<Predator>(w);
         let bodies = bodies_of(&fsm, |n| p.states.get(&w.record_name(n)));
-        return Some(Graph { fsm, death: h.death, dead: h.dead, wolf: Some(h), blackboard: Default::default(), bodies, pending: Vec::new() });
+        return Some(Graph { fsm, death: h.death, dead: h.dead, wolf: Some(h), blackboard: Default::default(), bodies, pending: Vec::new(), state_pause: false });
     }
     let (fsm, h) = match p.sea? {
         Sea::Jellyfish => sea::build_jellyfish::<Predator>(),
         Sea::SeaTurtle => sea::build_sea_turtle::<Predator>(),
     };
     let bodies = bodies_of(&fsm, |n| p.states.get(n));
-    Some(Graph { fsm, death: h.death, dead: h.dead, wolf: None, blackboard: Default::default(), bodies, pending: Vec::new() })
+    Some(Graph { fsm, death: h.death, dead: h.dead, wolf: None, blackboard: Default::default(), bodies, pending: Vec::new(), state_pause: false })
 }
 
 fn bodies_of<'a>(fsm: &'a Fsm<Predator>, rec: impl Fn(&str) -> Option<&'a rsf_ai::life::record::Rec>) -> Bodies {

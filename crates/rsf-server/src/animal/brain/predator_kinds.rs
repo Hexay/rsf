@@ -1,9 +1,12 @@
-//! The croc and predator state bodies' leaves: rsf-ai's [`CrocEnv`] and [`PredatorEnv`] on
+//! The croc and predator state bodies' leaves: rsf-ai's [`CrocEnv`], [`PredatorEnv`] and [`UnreachableEnv`] on
 //! [`Predator`] (the shared ones: predator_env.rs).
 
 use rsf_ai::fsm::guards::GuardEnv;
 use rsf_ai::fsm::states::croc::CrocEnv;
 use rsf_ai::fsm::states::predator::PredatorEnv;
+use rsf_ai::fsm::states::StateEnv;
+use rsf_ai::fsm::states::unreachable::{Curve, UnreachableEnv};
+use rsf_ai::math::V3;
 use rsf_ai::vision::status::WaterInfo;
 
 use super::predator::{AllyWrite, InvokeOp, Predator};
@@ -128,5 +131,52 @@ impl PredatorEnv for Predator {
     fn clip_length(&self, clip: Option<&str>) -> f32 {
         // every named clip has a record: see predator_env.rs `AnimEnv::play`
         clip.and_then(|c| self.host.parts.prefab.clip_length(c)).unwrap_or(0.0)
+    }
+}
+
+impl UnreachableEnv for Predator {
+    fn is_player(&mut self, id: u64) -> bool {
+        self.facts(id).is_some_and(|f| f.player)
+    }
+
+    fn player_on_ground(&mut self, id: u64) -> bool {
+        self.known(id).is_some_and(|k| k.on_ground)
+    }
+
+    // TODO(exact): SampleGroundPositionWithPhysics needs the agent's physics env (no host implements AgentEnv); a miss at the target
+    fn sample_ground_under(&mut self, player: u64) -> (bool, V3) {
+        (false, StateEnv::position(self, player))
+    }
+
+    fn owner_rotation(&self) -> [f32; 4] {
+        Predator::owner_rotation(self)
+    }
+
+    /// The transform write while the agent is paused: the pose the tick places.
+    fn set_owner_position(&mut self, p: V3) {
+        if let Some(a) = &mut self.host.parts.agent {
+            a.position = p;
+        }
+    }
+
+    fn agent_pause_by_state(&mut self, on: bool) {
+        if on {
+            self.host.state_pause = true;
+            if let Some(a) = &mut self.host.parts.agent {
+                a.pause();
+            }
+        } else if std::mem::take(&mut self.host.state_pause) {
+            self.host.release_pause();
+        }
+    }
+
+    /// `IsJumping`: `Reserved2` with `SendNetworkUpdate`.
+    fn set_agent_jumping(&mut self, on: bool) {
+        self.host.flags.push((crate::base::flags::RESERVED2, on));
+    }
+
+    // TODO(exact): the records carry each RootMotionData curve's key count only, not its keys
+    fn curve(&mut self, _clip: Option<&str>, _curve: Curve, _t: f32) -> f32 {
+        0.0
     }
 }

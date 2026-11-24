@@ -80,6 +80,7 @@ impl Host {
         let deact = self.parts.critter.as_ref().is_some_and(|c| c.deactivated);
         if !montage
             && !deact
+            && !self.state_pause
             && let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav)
         {
             let was = a.paused;

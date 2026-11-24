@@ -38,6 +38,8 @@ pub(crate) struct Known {
     pub health_fraction: f32,
     /// An ally's own `Senses.FindTarget` found one, as its brain last left it.
     pub has_target: bool,
+    /// A player's `IsOnGround()`.
+    pub on_ground: bool,
 }
 
 /// A world write from an invoked `DoDamage` (`Owner.Invoke(DoDamageAction, delay)`, so vanilla
@@ -63,7 +65,7 @@ impl Predator {
     }
 
     /// `Owner.transform.rotation`.
-    fn owner_rotation(&self) -> [f32; 4] {
+    pub(super) fn owner_rotation(&self) -> [f32; 4] {
         self.host.parts.agent.as_ref().map_or(self.host.pose.1, |a| a.rotation)
     }
 

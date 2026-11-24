@@ -45,6 +45,8 @@ pub struct Host {
     pub(super) close_connections: Option<bool>,
     /// `lastAttackedTime` (0 when never: vanilla's guard reads `> 0`).
     pub(super) last_attacked: f32,
+    /// A predator state's own `Agent.Pause(this)` (`State_AttackUnreachable`; kept on its graph).
+    pub(super) state_pause: bool,
 }
 
 /// The rand site of a namespaced `Rust.Ai.Gen2.Type.Method` (rand sites are `Type.Method`).
@@ -92,6 +94,7 @@ impl Host {
             flags: Vec::new(),
             close_connections: None,
             last_attacked: last_attacked_of(world, e),
+            state_pause: false,
         }
     }
 
