@@ -138,7 +138,7 @@ fn restore_all(world: &World) -> Option<Vec<u64>> {
     let ai = cfg.ai.livestock_ai.as_ref().and_then(|p| {
         let text = std::fs::read_to_string(p).map_err(|e| tracing::warn!("rsf.livestock.ai {}: {e}", p.display())).ok()?;
         let prefabs = rsf_ai::prefab::load(&text).into_iter().map(|(c, p)| (c, Arc::new(p))).collect();
-        Some(Arc::new(super::Ai { prefabs, nav: None }))
+        Some(Arc::new(super::Ai { prefabs, nav: None, teams: Default::default() }))
     });
     for a in &mut animals {
         a.ls.ai = ai.clone();
