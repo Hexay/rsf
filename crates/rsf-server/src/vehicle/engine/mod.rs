@@ -176,7 +176,7 @@ fn with_engine<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv, &m
     v.fuel.tank = tank.and_then(|t| world.get::<Networkable>(t)).map(|n| n.id.0);
     let refuelled = tank_changes(world, e, tank, &mut v);
     if is_car {
-        v.car.modules = car::modules_among(world, &kids);
+        v.car.modules = car::modules_among(world, &crate::vehicle::attached_modules::attached(world, e));
     }
     if refuelled && v.kind == Kind::Dpv {
         // DiverPropulsionVehicle.SetFuelUpdateInventoryCallback

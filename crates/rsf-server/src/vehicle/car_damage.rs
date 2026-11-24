@@ -7,6 +7,7 @@ use bevy_ecs::prelude::*;
 
 use crate::combat::damage::DECAY;
 use crate::combat::hit::HitInfo;
+use super::attached_modules::attached;
 use crate::combat::state::{health, is_dead};
 use crate::entity::Networkable;
 use crate::loot::LootInventory;
@@ -83,7 +84,7 @@ fn module_base_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
 /// port: ModularCar.ModuleReachedZeroHealth — every module at 0: the car dies.
 #[crate::probe::hit]
 pub(crate) fn module_reached_zero_health(world: &mut World, car: Entity) {
-    if children(world, car, "BaseVehicleModule").into_iter().all(|m| health(world, m) <= 0.0) && crate::combat::hurt::die(world, car) {
+    if attached(world, car).into_iter().all(|m| health(world, m) <= 0.0) && crate::combat::hurt::die(world, car) {
         car_on_died(world, car);
     }
 }
@@ -93,7 +94,7 @@ pub(crate) fn module_reached_zero_health(world: &mut World, car: Entity) {
 /// TODO(exact): DismountAllPlayers, CarLock.RemoveLock.
 #[crate::probe::hit]
 fn car_on_died(world: &mut World, car: Entity) {
-    let modules = children(world, car, "BaseVehicleModule");
+    let modules = attached(world, car);
     for &m in &modules {
         crate::combat::repair_enabled::disable(world, m);
     }

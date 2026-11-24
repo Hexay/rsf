@@ -16,11 +16,8 @@ impl ModularEnv for WorldEnv<'_> {
         unimplemented!("BaseModularVehicle.CouldBeEdited")
     }
 
-    /// The car's module children in net id order (TODO(exact): vanilla's list is in attach order).
     fn attached_modules(&mut self, ent: u64) -> Vec<u64> {
-        let Some(car) = self.ent(ent) else { return Vec::new() };
-        let modules = crate::vehicle::car_damage::children(self.world, car, "BaseVehicleModule");
-        modules.into_iter().filter_map(|m| crate::farming::net_id(self.world, m)).collect()
+        self.ent(ent).map_or_else(Vec::new, |car| crate::vehicle::attached_modules::attached_ids(self.world, car))
     }
 
     fn module_item(&mut self, module: u64) -> Option<u64> {
