@@ -200,6 +200,21 @@ pub fn explode_virtual(world: &mut World, e: Entity) {
     }
 }
 
+/// A just-created `ServerProjectile` explosive `x` `Spawn`ed (its fuse drawn, its spawn check run),
+/// then given `creator` and `Explode()`d when it is still there; whether it was.
+pub fn spawn_and_explode(world: &mut World, x: Entity, creator: Option<Entity>) -> bool {
+    let body = Body::new(world, x, PVec3::ZERO);
+    world.entity_mut(x).insert((Explosive::new(None), body));
+    if !super::server_projectile::spawn(world, x) {
+        return false;
+    }
+    if let Some(mut ex) = world.get_mut::<Explosive>(x) {
+        ex.creator = creator;
+    }
+    explode_virtual(world, x);
+    true
+}
+
 /// port: TimedExplosive.Explode(Vector3) — the explosion effect (broadcast), the damage
 /// (`radius::damage`, `SeismicSensor.Notify`), then `Kill(Gib)`. No water (underwater/surface
 /// effects) or AI blinding.

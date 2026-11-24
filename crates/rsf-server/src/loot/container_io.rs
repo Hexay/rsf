@@ -23,7 +23,8 @@ pub fn fields(world: &World, e: Entity) -> Option<ContainerIoFields> {
         .and_then(|p| p.fields.base.container_io.clone())
 }
 
-/// port: ContainerIOEntity.ServerInit → CreateInventory (+ Load's `storageBox` at `numSlots`;
+/// port: ContainerIOEntity.ServerInit → CreateInventory (+ Load's `storageBox` at `numSlots`, its
+/// saved allowedContents, allowed items and maxStackSize over CreateInventory's: a crude tank's 2000;
 /// `LiquidContainer.ServerInit`'s `startingAmount`), ItemBasedFlowRestrictor /
 /// PowergridFuseBox / IndustrialCrafter the same.
 #[crate::probe::hit]
@@ -49,13 +50,14 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         None => {
             let uid = world.resource_mut::<NetIds>().take().0;
-            ItemContainer::server_initialize(uid, f.num_slots, 0, 0, Accept::Any)
+            let mut c = ItemContainer::server_initialize(uid, f.num_slots, 0, 0, Accept::Any);
+            c.allowed_contents = f.allowed_contents;
+            c.max_stack_size = f.max_stack_size;
+            c.allowed_items = f.allowed_items.iter().filter_map(|n| world.resource::<ItemDefinitions>().by_name(n).map(|d| d.itemid)).collect();
+            c
         }
     };
     let defs = world.resource::<ItemDefinitions>();
-    c.allowed_contents = f.allowed_contents;
-    c.max_stack_size = f.max_stack_size;
-    c.allowed_items = f.allowed_items.iter().filter_map(|n| defs.by_name(n).map(|d| d.itemid)).collect();
     c.whitelist = f.accept_only.iter().filter_map(|n| defs.by_name(n).map(|d| d.itemid)).collect();
     let liquid = f
         .starting_liquid

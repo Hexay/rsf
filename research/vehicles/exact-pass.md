@@ -305,8 +305,30 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
     - Unclaimed, a TODO(exact) callee: ModularCar.ModuleHurt (13) and BaseVehicleModule.Hurt (29) reach
       DoExplosionForce → mount_env add_explosion_force (no car rigidbody sim).
     - Unclaimed, a TODO(exact) callee: VehicleModuleStorage.Hurt (14), VehicleModuleEngine.Hurt (14),
-      AcceptPropagatedDamage (11) and PropagateDamageToModules (6) reach VehicleModuleStorage's unported
-      TrySpawnExplosion.
+      AcceptPropagatedDamage (11) and PropagateDamageToModules (6) reached VehicleModuleStorage's then-unported
+      TrySpawnExplosion (ported since: see TrySpawnExplosion below).
+- Control flake (determinism lead for round 9): a base-vs-base A/B on bin5 (base 28d5f2b23) diffed 6 inv*
+  entries. inv2-sash-s28, inv3-corpseuids-s8, inv3-lifestory-s14, inv4-droplos-s21 and inv4-partialname-s28 differed
+  in ours/randlog/det-spawns; inv3-pickupeat-s13 failed "replay: our capture has no FinishLoading". A rerun was
+  all same. Log: out/car-rigidbody/flake-control-bin5/bin5-control.log. The run dirs (last-rf-car-rigidbody-2351233,
+  -2362321) were pruned before they were copied.
+- maxStackSize (ea7b129ed, behaviour, its own push): container_io::server_init applies the prefab's allowedContents,
+  allowed items and maxStackSize to fresh containers only. A loaded one keeps its saved values, as ItemContainer.Load
+  does (a crude tank saves 2000). Found by hurt-crude: 63 vectors failed on it.
+- TrySpawnExplosion (97777a4d0): vehicle/crude_explosion.rs. It runs inline in VehicleModuleStorage.Hurt, before the
+  base Hurt, as vanilla does. The stamp lives on Vehicle.last_explosion_spawned (no new component). The unit is found
+  through modular.crude.storage_unit (`storage.storageUnitPrefab`): vehicle storages don't list it. The boulder goes
+  through weapons::explosive::spawn_and_explode, which is shared with the siege explosive. The draws are the
+  explosive's per-site ones, and vanilla's stream equals ours through the car's PropagateDamageToModules.
+  - Observed: scenario data/scenarios/hurt-crude.txt (the tap's Give adds a car module); vectors
+    data/vectors/server/hurt-crude: 77 pass, 2 skip (ignoreModule null), 4 known.
+  - Known cause, open: Vis.Entities order. The blast's hit points and damage are bit-exact, but vanilla hits car 3572,
+    tank 4015, engine 4009, while ours goes by net id (car, engine, tank). That moves the second hit's propagation
+    draws onto other modules. One sample doesn't give PhysX's overlap order; it needs more samples or the broadphase
+    port. Also, the TrySpawnExplosion packet doesn't build the sibling engine: add an include rule reaching the car's
+    modules (e.g. via `<Vehicle>`), then recapture.
+  - Claims: none. VehicleModuleStorage.Hurt and TrySpawnExplosion have known lines; the rest of the module tree still
+    reaches DoExplosionForce's TODO(exact).
 - DoExplosionForce (79e365cb3): base_module_hurt calls rsf_vehicle::mountable::do_explosion_force with the
   prefab's explosionForceMultiplier and explosionForceMax. engine/mount_env.rs gives isKinematic (false on a car
   with a body) and a no-op AddExplosionForce. The replay track pin carries the push. ModuleHurt stays unclaimed
