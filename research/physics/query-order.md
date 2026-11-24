@@ -99,6 +99,24 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   state stays default; else the step-1 pose + TODO(exact). Confirm the hit part from 7eb23e6c4's NoClip log
   (`part` AABB) first. Staged rebake + all-entries A/B before install.
 
+- After the `.crn` (crane-ab B run = 685aa29b1 + the now-installed library, `out/physorder/crane-ab/worlditem-spoil/b`):
+  "10 vs 24" compared different things (our `too_far` log lines vs a vanilla RPC total). Per connection,
+  report.txt `ForcePosition` lines: conn 1 12/12, conn 2 (player 22763) 14/14, conn 3 16/15, every
+  time within 0.01 s. Player 22763 has nothing missing. The 10 `too_far` lines are part of those
+  matched ForcePositions.
+  - The 1 missing (conn 3, vanilla 36.63): action #101 `rpc_wantsdismount` on vanilla 32474
+    `player_temp_ragdoll` ("none in ours"): `BasePlayer.Ragdoll`/`CreateRagdoll` (BasePlayer.cs:9997-10030) mounts
+    the player on a temp ragdoll, and the dismount sends `forcepositionto`. Unported (no `BaseRagdoll` port;
+    `dismount.rs:62` says so). The same happens in A. Unowned: needs a temp-ragdoll port.
+  - The worse snapcount pair: conn 2 (…711895), vanilla 26288 = Stag (spawned frame 0, `det-spawns.jsonl`):
+    unordered 2 / base 3 / head 4. Head's extra is at 39.956, when conn 2 enters new groups. That burst is
+    87 ours vs 86 vanilla entities, equal except the stag (`snapcount --t 39.9 40.0`). Vanilla sends the stag
+    once, ordered. Ours sends it ordered and again in the group-entry burst (unordered). A didn't burst (the
+    player was stuck), so the pair only shows now that the player moves as vanilla's does. Not decided: vanilla
+    leaving out an entity it already networks to that connection, or vanilla's stag sitting in a group the
+    player already had. Either way it's group-entry snapshot selection. Owner: fix-snaporder-frames (snapshot
+    queues, 4cc8ccc62). Not physics.
+
 ## Native b2 (static) functions, for the entity-static insert port
 
 - insert 0x1f90ae0 (255 B, slot 0), first commit 0x1f90df0 (234 B), b2InsertLeaf 0x1f94630 (872 B),
