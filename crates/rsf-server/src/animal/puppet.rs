@@ -298,14 +298,14 @@ pub fn frame(world: &mut World) {
     pin_to_frames(world, start);
     let in_frame = crate::clocks::grid::due_in_frame(world);
     let due_at = |t: f64| in_frame(at(start, t));
-    let mut due: Vec<(u64, Event)> = Vec::new();
+    let mut due: Vec<(f64, u64, Event)> = Vec::new();
     let mut bites = Vec::new();
     let mut eggs = Vec::new();
     {
         let mut p = world.resource_mut::<Puppets>();
         for a in &mut p.list {
             while a.events.front().is_some_and(|(t, _)| due_at(*t)) {
-                due.extend(a.events.pop_front().map(|(_, ev)| (a.uid, ev)));
+                due.extend(a.events.pop_front().map(|(t, ev)| (sent_at(t, &ev), a.uid, ev)));
             }
         }
         while p.bites.front().is_some_and(|b| due_at(b.t)) {
@@ -315,7 +315,9 @@ pub fn frame(world: &mut World) {
             eggs.extend(p.eggs.pop_front());
         }
     }
-    for (uid, ev) in due {
+    // A step due in this step (moved onto its frame or not) keeps its stamp: vanilla's send order.
+    due.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (_, uid, ev) in due {
         let Some(e) = entity(world, uid) else { continue };
         match ev {
             Event::Step(s) => step(world, e, &s),
@@ -335,6 +337,14 @@ pub fn frame(world: &mut World) {
         spawn_egg(world, &egg);
     }
     super::shadow::frame(world, tracked);
+}
+
+/// An event's recorded time: a snapshot step's own stamp, else its queue time `t`.
+fn sent_at(t: f64, ev: &Event) -> f64 {
+    match ev {
+        Event::Step(s) if s.group.is_some() => s.t,
+        _ => t,
+    }
 }
 
 /// The due DoDamage pins, in `InvokeHandler.LateUpdate`'s slot (see `brain::land_due_bites`);
