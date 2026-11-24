@@ -298,14 +298,14 @@ pub fn frame(world: &mut World) {
     pin_to_frames(world, start);
     let in_frame = crate::clocks::grid::due_in_frame(world);
     let due_at = |t: f64| in_frame(at(start, t));
-    let mut due: Vec<(u64, Event)> = Vec::new();
+    let mut due: Vec<(f64, u64, Event)> = Vec::new();
     let mut bites = Vec::new();
     let mut eggs = Vec::new();
     {
         let mut p = world.resource_mut::<Puppets>();
         for a in &mut p.list {
             while a.events.front().is_some_and(|(t, _)| due_at(*t)) {
-                due.extend(a.events.pop_front().map(|(_, ev)| (a.uid, ev)));
+                due.extend(a.events.pop_front().map(|(t, ev)| (sent_at(t, &ev), a.uid, ev)));
             }
         }
         while p.bites.front().is_some_and(|b| due_at(b.t)) {
@@ -315,7 +315,9 @@ pub fn frame(world: &mut World) {
             eggs.extend(p.eggs.pop_front());
         }
     }
-    for (uid, ev) in due {
+    // A step due in this step (moved onto its frame or not) keeps its stamp: vanilla's send order.
+    due.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (_, uid, ev) in due {
         let Some(e) = entity(world, uid) else { continue };
         match ev {
             Event::Step(s) => step(world, e, &s),
@@ -335,6 +337,14 @@ pub fn frame(world: &mut World) {
         spawn_egg(world, &egg);
     }
     super::shadow::frame(world, tracked);
+}
+
+/// An event's recorded time: a snapshot step's own stamp, else its queue time `t`.
+fn sent_at(t: f64, ev: &Event) -> f64 {
+    match ev {
+        Event::Step(s) if s.group.is_some() => s.t,
+        _ => t,
+    }
 }
 
 /// The due DoDamage pins, in `InvokeHandler.LateUpdate`'s slot (see `brain::land_due_bites`);
@@ -404,12 +414,17 @@ fn step(world: &mut World, e: Entity, s: &Step) {
 #[derive(Resource, Debug, Default)]
 struct HeldSteps(Vec<(Entity, Entity, crate::net::ConnId, bool)>);
 
-/// A held step, once the frame's subscriptions and `SendNetworkUpdate`s have queued: vanilla sent
-/// it from that update's SendEntityUpdates (BasePlayer.cs:15774-15775 UpdateSubscriptions, then
-/// 10938 ConnectedPlayersUpdate), so one ours' viewer queues hold is that flush's: pose only, the
-/// cache dropped if vanilla serialized it. Else the direct send.
+/// Held steps ours' queues lacked, for [`deliver_after_flush`].
+#[derive(Resource, Debug, Default)]
+struct AfterFlush(Vec<(Entity, Entity, crate::net::ConnId, bool)>);
+
+/// A held step, once the frame's subscriptions and `SendNetworkUpdate`s have queued. One ours'
+/// viewer queues hold is that update's SendEntityUpdates copy (BasePlayer.cs:15774-15775
+/// UpdateSubscriptions, then 10938 ConnectedPlayersUpdate): pose only, the cache dropped if vanilla
+/// serialized it. Else it was the frame's direct send, after the flush ([`deliver_after_flush`]).
 pub fn deliver_held(world: &mut World) {
     let Some(HeldSteps(held)) = world.remove_resource::<HeldSteps>() else { return };
+    let mut after = Vec::new();
     for (e, v, conn, cached) in held {
         let id = world.get::<Networkable>(e).map(|n| n.id);
         let queued = world
@@ -417,13 +432,23 @@ pub fn deliver_held(world: &mut World) {
             .zip(id)
             .is_some_and(|(sub, id)| sub.snapshot_queue.contains(&id) || sub.update_queue.contains(&id));
         if !queued {
-            deliver(world, e, v, conn, cached);
+            after.push((e, v, conn, cached));
             continue;
         }
         if !cached {
             crate::entity::net_cache::invalidate(world, e);
         }
         count(world, |c| c.queued += 1);
+    }
+    world.insert_resource(AfterFlush(after));
+}
+
+/// The held steps no queue held, sent once the flush went out: vanilla's direct sends in an update
+/// frame follow its SendEntityUpdates (clans-roles-s18 12664 last in each of its viewer's frames).
+pub fn deliver_after_flush(world: &mut World) {
+    let Some(AfterFlush(after)) = world.remove_resource::<AfterFlush>() else { return };
+    for (e, v, conn, cached) in after {
+        deliver(world, e, v, conn, cached);
     }
 }
 
