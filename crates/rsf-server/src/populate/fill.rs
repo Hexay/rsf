@@ -112,7 +112,9 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
             }
             // a recorded spawn a client saw: its pin's prefab and pose (ours' differ only where the port does)
             let seen = recorded.and_then(|id| super::claim::claim_uid(world, id.0)).map(|p| (p.prefab, p.pose()));
-            let (prefab, (position, rotation)) = seen.unwrap_or((d.prefab_id, (d.position, d.rotation.to_euler())));
+            // an unseen one's: its herd FSM's first recorded pose
+            let unseen = || recorded.and_then(|id| crate::livestock::herd::spawn_pose(world, id.0)).map(|p| (d.prefab_id, p));
+            let (prefab, (position, rotation)) = seen.or_else(unseen).unwrap_or((d.prefab_id, (d.position, d.rotation.to_euler())));
             if super::live_only(world, prefab) {
                 let d = SpawnDecision { prefab_id: prefab, position, rotation: crate::spawn::quat::Quat::euler(rotation), ..d.clone() };
                 return place_live(world, recorded, &d, ids[d.population]);
