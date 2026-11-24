@@ -60,6 +60,17 @@ impl WolfParams {
         let class = STATES.iter().find(|s| s.0 == field).map_or(field, |s| s.1);
         crate::fsm::default_state_name(class)
     }
+
+    /// The state whose prefab record holds `state`'s fields: a [`build`] clone's source (Circle
+    /// short fire clones the code-only Combo circle: no record).
+    pub fn record_name(&self, state: &str) -> String {
+        match state {
+            "Leap away unreachable" => self.name("leapAway"),
+            "Charge fire" => self.name("charge"),
+            "Attack fire" => self.name("attack"),
+            s => s.to_owned(),
+        }
+    }
 }
 
 /// The guards fired from outside the tick, and the states `Hurt` compares against.

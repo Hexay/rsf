@@ -14,8 +14,22 @@ first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai
   returns early for a predator graph. The bench attach (`brain::vector::attach`, `class_of`) gives them
   brains, so their vectors run as far as the FSM.
 - Wired: `Wolf2FSM.Hurt` (rsf-ai `predator::hurt::wolf_hurt`, `Random.value` site `Wolf2FSM.Hurt`)
-  and `OnDied` for all three (`DeathTrans` with the hit). The predator state bodies, the
-  predator-only guards and `InitShared`'s `SetState`/`SetFsmActive` are TODO(exact) in predator.rs.
+  and `OnDied` for all three (`DeathTrans` with the hit). `InitShared`'s `SetState`/`SetFsmActive`
+  is TODO(exact) in predator.rs.
+- **Body dispatch (push 7).** rsf-ai `predator::bodies` builds one `Body` per state at graph build
+  (record by name; wolf clones map to their source record via `WolfParams::record_name`; code-only
+  states get an empty record + the `Kind`'s InitShared overrides). `predator::dispatch` runs
+  enter/update/exit over `BodyEnv` (PredatorEnv + HuntEnv + AnimEnv + blackboard clear/increment).
+  `Graph.bodies` is lent to `Predator` per call (mem::take). New ports in fsm/states/fire.rs:
+  Growl, Intimidated, ApproachFire, FleeFire, `State_Flee`'s `Remove("HitByFire")`, PlayRandom
+  over AnimEnv. Roam's `Reset` clears the predator blackboard (heal: TODO(exact)).
+  Unported bodies (dispatch.rs `unported`): AttackUnreachable (Wolf2!), sea states, DebugMoveTo,
+  tiger/croc-only kinds (no server graph). State fns now take one env (`impl StateEnv + AnimEnv`),
+  since the host implements both.
+- **Guards (push 7).** predator_guards.rs: `GuardEnv for Predator` (blackboard, initial allies,
+  `Known.health_fraction`/`has_target` — new fields, fill in the tick wiring); `eval` runs the
+  animal leaves as before, the rest via `predator_guard`. TODO(exact) leaves: fire, food, shore,
+  mount, wounded, spoken-near, view cone, target-on-navmesh, tiger prediction, sea guards.
 - Env groups on `Predator` (predator_env.rs), unreached until the bodies dispatch:
   - **StateEnv + AnimEnv** (push 3). `try_set_target` uses vanilla's `bypassCooldown = true` default.
     `position(id)` answers from the tick's facts (the target, `Predator.known`). Invokes go in
@@ -98,7 +112,15 @@ blackboard lives on `predator::Graph` (not Parts: livestock/restore.rs builds Pa
 wiring must: lend `Graph.blackboard`, fill `initial_allies` (needs `sense::allies::Allies` noted in
 the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_ally`.
 
-## Next (push 6+: live predators)
+## Next (push 8+)
+
+- Push 8 (invokes): `Invoke` needs the invoking state's name (a `DoDamage` delegate is bound to
+  its state: Attack vs AttackWithTracking body), and `Predator.invokes` must persist on `Graph`
+  between ticks (Predator lives only for a tick). Actions: DoDamage, UpdateBurst/EndBurst/
+  UpdateAngle (CircleDynamic), StartRagdoll/KillOwner (Dead), ally Bark/Howl calls.
+- Port State_AttackUnreachable (202 lines) before the live switch: Wolf2 reaches it.
+
+## Older plan (push 6+: live predators)
 
 1. Envs done (push 6: `HuntEnv`; food writes queue as `FoodWrite`, predator_hunt.rs; `AnimalEnv`
    via the shared `animal_env_to_host!`). Food is unreached until `Senses.FindFood` (NpcFoodManager)

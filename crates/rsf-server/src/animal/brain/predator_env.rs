@@ -34,6 +34,10 @@ pub(crate) struct Known {
     pub item_amount: i32,
     /// A player's `isMounted`; None = not a player.
     pub mounted: Option<bool>,
+    /// A combat entity's `healthFraction`.
+    pub health_fraction: f32,
+    /// An ally's own `Senses.FindTarget` found one, as its brain last left it.
+    pub has_target: bool,
 }
 
 /// A world write from an invoked `DoDamage` (`Owner.Invoke(DoDamageAction, delay)`, so vanilla
@@ -54,7 +58,7 @@ impl Predator {
         self.known.iter().find(|k| k.facts.id == id)
     }
 
-    fn facts(&self, id: u64) -> Option<&Facts> {
+    pub(super) fn facts(&self, id: u64) -> Option<&Facts> {
         self.host.target.iter().filter(|f| f.id == id).chain(self.known(id).map(|k| &k.facts)).next()
     }
 
