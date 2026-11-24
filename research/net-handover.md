@@ -163,3 +163,42 @@ Files read: VineMountable.cs:205-460, 519-712; BaseMountable.cs:540-830; AntiHac
 BasePlayer.cs:4790-4810, 13655-13680; rsf-server vehicle/vine.rs, vehicle/mount.rs:120-300,
 vehicle/dismount.rs:120-200, vehicle/pins.rs, clocks/grid.rs, entity/antihack.rs:120-260; tools/replay
 vehicles.rs, client.rs:60-135, multi_drive.rs:265-290.
+
+## Update-frame gap on the phase path (round 8, fix-snaporder; tried, reverted)
+
+The phase grid admits a player a frame or so off vanilla's admission, and this is the shared cause of
+most worse entries. Two attempts to pin the frame without gather records both failed:
+- Matching a phase-grid point to a send frame by time (a 4 ms window) helped wide: L1 18484 → 9015.
+  It is a tolerance, though, and it made 9 entries fail regress.
+- Matching by send-frame identity (`sf`/`stt`, side branch fix-snaporder-frames 263b6439e) is exact
+  but useless. An update with nothing queued sends nothing (frames-herd-r9: 219 send frames for 522
+  updates), so the missed admissions skip subscriptions, EnterGame and metabolism. Only 11 of 204 taps
+  carry `sf`.
+- Only the gather tap's records give the admitted frames. fix-recapture is recapturing the 15 targets.
+What stayed, each measured alone: stamp-ordered dispatch in `puppet::frame` (inversions 184144 →
+101631) and `deliver_after_flush` on pinned frames (gather inversions 3513 → 3217).
+
+Named causes and open items:
+- vehicles4-helispawn-s27 conn 1: a Tick that vanilla read 0.92 ms before the flush reaches ours after
+  it, because of the replay's frame_lag. TODO(exact) at the grid gate (admission.rs). Running every
+  flush frame_lag late moved rows across window edges in 28 entries.
+- gather-herd-r1 26223: in-frame order is worse after the flush, because ours' queue lacks the update
+  vanilla had queued.
+- Held items: see § Held children of a pinned NPC.
+- phases.rs PEAK (±2 ms) has no vanilla source (TODO(exact)).
+- Gotcha: `+rsf.trace` takes a probes toml (`[[probe]] fn = "…"`), not a fn name.
+
+## Held children of a pinned NPC (round 8, fix-snaporder; diagnosed, fix reverted)
+
+- Vanilla: a held entity spawns limitNetworking (ItemModEntity.OnItemCreated). PlayerInventory.OnItemAddedOrRemoved
+  (PlayerInventory.cs:364-376, holdable branch) invokes UpdatedVisibleHolsteredItems at +0.1 s, and its
+  UpdateVisiblity_Holster/_Hand clears the limit. Commit b7f61c527 cites :909-914, which is OnClothingChanged's copy.
+- Pin path: gather-herd3-r3 ScarecrowNPC 26132 goes alone at 47.5965; held 26137/26139 go in conn 3's next flush
+  (47.7273). Ours shows children with the root (`npc::follow`, HiddenWithParent), so all three go in the first flush.
+- Tried b7f61c527 (child limited on its own until its own first step), reverted in 2f0e7ad2d: 32 regress fails.
+  Child pins carry no track or start at all, so the children never showed (ckpt-gather-r1: vanilla destroys a sickle
+  ours never sent). Fix needs identity in the pins: each child's first vanilla send, recorded by tools/replay.
+- Live path was already ported: `spawn_group::loadout::give_item` → `holster::on_given_before_watch` (the 0.1 s invoke),
+  with the held entity spawned limited (`held::spawn_as`). Ours' trace: NPC 24087's limit at 2.5449, then
+  UpdatedVisibleHolsteredItems at 2.6454 unlimits 24104/24113. NPCPlayer.ServerInit's order also matches, because
+  `create_prefab_with` joins the group before `npc::server_init` gives the loadout.

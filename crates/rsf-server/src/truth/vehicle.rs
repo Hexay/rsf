@@ -70,6 +70,8 @@ pub struct VehicleFields {
     /// A helicopter's `wheels[].groundedFlag` (`Reserved1`..`3`) as flag bits; the attack heli
     /// has none (never `IsGrounded`).
     pub wheel_flags: Vec<i32>,
+    /// `BaseVehicle.explosionForceMultiplier` / `explosionForceMax`.
+    pub explosion_force: rsf_vehicle::mountable::ExplosionForce,
 }
 
 /// `BaseMountable` / `BaseVehicle` dismount fields (`vehicle::dismount_pos`).
@@ -237,5 +239,9 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .and_then(Value::as_array)
             .map(|a| a.iter().filter_map(|w| Some(128 << (w.get("groundedFlag")?.as_str()?.strip_prefix("Reserved")?.parse::<i32>().ok()? - 1))).collect())
             .unwrap_or_default(),
+        explosion_force: rsf_vehicle::mountable::ExplosionForce {
+            multiplier: v.get("explosionForceMultiplier").and_then(Value::as_f64).unwrap_or(100.0) as f32,
+            max: v.get("explosionForceMax").and_then(Value::as_f64).unwrap_or(10000.0) as f32,
+        },
     })
 }

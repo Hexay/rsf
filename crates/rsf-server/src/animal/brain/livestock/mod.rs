@@ -24,6 +24,7 @@ mod prefab;
 mod reactions;
 mod records;
 mod restore;
+pub mod save_cache;
 mod senses;
 mod trace;
 
@@ -99,6 +100,7 @@ fn class_of(world: &World, prefabs: &HashMap<String, Arc<LsPrefab>>, e: Entity) 
 /// their herd pins.
 pub fn install(world: &mut World) {
     let Some(ids) = restore_all(world) else { return };
+    save_cache::start(world.id(), &ids);
     live::drop_pins(world, &ids);
 }
 

@@ -133,6 +133,7 @@
 "draws" = "seeding, not a stand-in: vanilla's Random.State per call of RandTap.cs's sites; the methods run as ours"
 "gone" = "pre-window kills (the save predates them), applied at startup"
 "clock_ticks.livestock_cond" = "seeding, not a stand-in: LivestockAnimal.conditionUnsentHealth at the start mark, which no save holds; TickCondition runs as ours"
+"clock_ticks.overgraze_cell" = "seeding, not a stand-in: OvergrazedArea.GrazedCells (static, never saved) at the start mark; RegisterGraze runs as ours"
 "bodies" = "PhysX contact response of loosened explosives: engine physics, no C# method (COMBAT.md)"
 "fixed_grid" = "Unity's FixedUpdate phase per moving body: engine loop timing"
 "clock_ticks.fixed" = "Time.fixedTime at each window marker: the FixedUpdate grid's phase, engine loop timing"

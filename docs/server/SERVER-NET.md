@@ -44,7 +44,10 @@ A replay pins each user's phase per 10 s chunk (`rsf.pins` `update_phases_by_use
 `tools/replay/src/phases.rs`: the peak of its `Entities` send times mod 125 ms; the phase drifts
 against the tap clock, ~18 ms over 270 s in the M5 capture); before the pins' clock starts the
 first update takes phase 0 (no draw), and once it starts such a player snaps onto its pinned grid
-(a window's compressed rejoins). Tried and reverted: a join
+(a window's compressed rejoins). Tried and reverted (side branch fix-snaporder-frames): running
+the update at a send frame on the phase, matched by time (a 4 ms window) or by `sf`/`stt` identity;
+an update with nothing queued sends nothing (frames-herd-r9: 219 send frames for 522 updates), so
+only the gather tap's records give the admitted frames. Tried and reverted: a join
 rephase from vanilla's EnterGame update (`enter_games_by_user`), and reading the chunk's phase at
 the target time instead of now (moved updates at chunk edges).
 

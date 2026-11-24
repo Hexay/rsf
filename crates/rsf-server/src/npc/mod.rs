@@ -95,6 +95,8 @@ fn kids(world: &mut World, e: Entity) -> Vec<Entity> {
 
 /// The NPC moved groups or hid: its children follow (`OnNetworkGroupChange` → the children's
 /// `net.SwitchGroup`, no GroupChange: proj2-pitchsetter vanilla sends none for mp5 24092; hidden with it).
+/// TODO(exact): a spawned NPC's held child shows with it, not after UpdatedVisibleHolsteredItems
+/// (PlayerInventory.cs:364-376); pins lack the child's first send (net-handover § Held children).
 pub fn follow(world: &mut World, e: Entity) {
     let Some(group) = world.get::<Networkable>(e).and_then(|n| n.group) else {
         return;

@@ -1,0 +1,60 @@
+note = "fix-recapture recap1 s10: 3 bots, botfarm mutate template (bigmap, fresh boot, probes.auto); tap with gather clock (update_frames_by_user) and sf/stt"
+source = "/srv/agents/work/rustframework/out/botfarm/recap1/s10"
+
+[replay]
+from_mark = "start-10"
+to_mark = "end-10"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "b2dd8a4e8314bac4bf301b114b3e063fa78b6bf4c26820af35b2e4e240aac9e2"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "641255dcb64932acb7fe9b3980cf639da8549327fbfbac1329488dd45c47bd95"
+"tap.jsonl" = "f3c8e3464edeedd769f9702bf782863ad367fffea3df75e5acd66aae9200226d"
+"vanilla.log" = "799e32ccd3777a641e5b2b175dbfac092cb5fd0e621277821f837cbb2893b8f4"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "5785ae0694aab298e1feb6bee6ff7a44eef07d5fdf0b44d80ae077500f30e6f2"
+"window.end.sav" = "f856ea58930a7c0fc107a9fcb50f39fec9c65965a51ef7c602d8407932f54037"
+"window.navmesh" = "0fd0a264cc17305c2c4b4f9baecdd3aecd3bbe7b74742935203a419f72a0b687"
+"window.sav" = "5e45c5ce22a4ad2250ef0db728b730aa8d9759fe3fad9ed5f12acda325c8f4b3"
+
+[expect]
+max_differ = 28
+max_unmapped = 3
+max_kicked = 1
+max_unequal_probes = 0
+max_state_diffs = 58
+absent = []
+causes = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "VoiceData missing spawn survey_crater @ -: -",
+    "World extra rpc client_recievelocalrelationships @ -: -",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
+    "rpc requestparachutedeploy missing destroy @ -: -",
+    "rpc rpc_equip extra destroy player @ locker.campermodule: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_lootplayer missing spawn survey_crater @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
+    "rpc rpc_reqremovecuffs missing effect decal_bullet_flesh_entry_01 @ player: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
+    "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_getclanmetadata missing rpc client_recievelocalrelationships @ -: RPC_StartClimb: not mounted",
+    "rpc server_togglebroadcasting missing update @ megaphone.weapon: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc serversetfireworkdesign missing update @ mortarpattern: BasePlayer.PlayerRequestedTutorialStart: CallsPerSecond(#)",
+    "rpc startdurationplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
+]

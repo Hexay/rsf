@@ -1,0 +1,45 @@
+note = "fix-recapture recap1 s9: 3 bots, botfarm siege template (bigmap, fresh boot, probes.auto); tap with gather clock (update_frames_by_user) and sf/stt"
+source = "/srv/agents/work/rustframework/out/botfarm/recap1/s9"
+
+[replay]
+from_mark = "start-9"
+to_mark = "end-9"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "39ccbb0b4c5bd87fcba07c1f94067897d9db69cb0c316440a8e15a450a57ae87"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "a44c861b62e78211c3bde54e3548cd38463d40f8f12a326891fd2dc1db661dd1"
+"tap.jsonl" = "3ddd32e60bf4fe765d116cb0b1fc9f6cd4199b1a6b9b28c8c83f28d57a9b7298"
+"vanilla.log" = "6f2036e62aa6e24404ec8e9b9b6b5facbd3629137d93ea21c2184ef0ba65a24b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "6fd40c28db66b3cbfac0a0bbcd1e44ac4f848cf9e40d409c093f603ff8ea67dd"
+"window.end.sav" = "c6066f0b86d11d166d367b955b9198d6a58f3ad300315e3b5bb9e41226af813d"
+"window.navmesh" = "65cae4cb218a2028426bcb20037db5332a2b41180fa52ae9364b20e8830dca29"
+"window.sav" = "98c429da7510b6607b389f980d3bc49099b6281bcd23d3b6cb3d5b510ed2a9de"
+
+[expect]
+max_differ = 10
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1841
+max_state_diffs = 32
+absent = []
+causes = [
+    'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy chainsaw.entity @ -: -",
+    "ConsoleCommand missing destroy grenade.beancan.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing spawn survey_crater @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+]

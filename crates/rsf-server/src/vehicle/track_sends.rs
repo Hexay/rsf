@@ -16,8 +16,12 @@ const DELIVERY: f32 = 0.05;
 #[derive(Component, Debug, Default)]
 pub struct OwnSend(Option<f32>);
 
-/// `NetworkDirty`'s insert hook: stamps a tracked body's send.
+/// `NetworkDirty`'s insert hook (`SendNetworkUpdate`): stamps a tracked body's send; a live
+/// animal's save cache is cleared.
 pub fn on_dirty(mut world: DeferredWorld, ctx: HookContext) {
+    if let Some(n) = world.get::<crate::entity::Networkable>(ctx.entity) {
+        crate::animal::brain::livestock_save_cache::cleared(world.id(), n.id.0);
+    }
     let Some(now) = world.get_resource::<SimTime>().map(SimTime::seconds) else { return };
     if let Some(mut o) = world.get_mut::<OwnSend>(ctx.entity) {
         o.0 = Some(now);

@@ -1,5 +1,6 @@
 //! A modular car's module damage: the Hurt chain (propagation, engine-part wear, the wreck's gib).
-//! Not modelled: `DoExplosionForce`, module item condition sync. Vectors: data/vectors/server/hurt.
+//! `DoExplosionForce`: `engine::modular_env` (base_module_hurt) over `engine::mount_env`. Not modelled: module item condition sync.
+//! Vectors: data/vectors/server/hurt.
 
 use std::cell::RefCell;
 
@@ -7,6 +8,7 @@ use bevy_ecs::prelude::*;
 
 use crate::combat::damage::DECAY;
 use crate::combat::hit::HitInfo;
+use super::attached_modules::attached;
 use crate::combat::state::{health, is_dead};
 use crate::entity::Networkable;
 use crate::loot::LootInventory;
@@ -83,7 +85,7 @@ fn module_base_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
 /// port: ModularCar.ModuleReachedZeroHealth — every module at 0: the car dies.
 #[crate::probe::hit]
 pub(crate) fn module_reached_zero_health(world: &mut World, car: Entity) {
-    if children(world, car, "BaseVehicleModule").into_iter().all(|m| health(world, m) <= 0.0) && crate::combat::hurt::die(world, car) {
+    if attached(world, car).into_iter().all(|m| health(world, m) <= 0.0) && crate::combat::hurt::die(world, car) {
         car_on_died(world, car);
     }
 }
@@ -93,7 +95,7 @@ pub(crate) fn module_reached_zero_health(world: &mut World, car: Entity) {
 /// TODO(exact): DismountAllPlayers, CarLock.RemoveLock.
 #[crate::probe::hit]
 fn car_on_died(world: &mut World, car: Entity) {
-    let modules = children(world, car, "BaseVehicleModule");
+    let modules = attached(world, car);
     for &m in &modules {
         crate::combat::repair_enabled::disable(world, m);
     }
@@ -144,8 +146,9 @@ fn vehicle_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
 }
 
 /// `info` as rsf_vehicle's `Hit`, entities as net ids.
-fn hit_of(world: &World, info: &HitInfo) -> (Vec<f32>, Option<u64>, bool) {
-    (info.damage_types.0.to_vec(), info.initiator.and_then(|a| crate::farming::net_id(world, a)), info.use_protection)
+fn hit_of(world: &World, info: &HitInfo) -> (Vec<f32>, Option<u64>, bool, rsf_vehicle::math::V3) {
+    let p = info.hit_position_world;
+    (info.damage_types.0.to_vec(), info.initiator.and_then(|a| crate::farming::net_id(world, a)), info.use_protection, [p.x, p.y, p.z])
 }
 
 /// port: ModularCar.ModuleHurt — rsf_vehicle `car_module_hurt` over `engine::modular_env`; its
@@ -157,8 +160,8 @@ fn car_module_hurt(world: &mut World, car: Entity, hurt_module: Entity, info: &H
     let dead = is_dead(world, car);
     let death = world.get::<super::engine::Engine>(car).map(|en| en.0.car.death);
     let Some(mut death) = death.or((!dead).then(Default::default)) else { return };
-    let (types, initiator, use_protection) = hit_of(world, info);
-    let hit = rsf_vehicle::modular_inventory::Hit { damage_types: &types, initiator, use_protection };
+    let (types, initiator, use_protection, hit_position) = hit_of(world, info);
+    let hit = rsf_vehicle::modular_inventory::Hit { damage_types: &types, initiator, use_protection, hit_position };
     rsf_vehicle::modular_inventory::car_module_hurt(&mut super::engine::env::WorldEnv::new(world, car), car_id, module_id, &mut death, hit);
     if dead && let Some(mut en) = world.get_mut::<super::engine::Engine>(car) {
         en.0.car.death = death;
@@ -193,8 +196,8 @@ fn engine_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
 fn propagate_damage_to_modules(world: &mut World, car: Entity, info: &HitInfo, min_propagation_percent: f32, max_propagation_percent: f32, ignore_module: Entity) {
     let Some(car_id) = crate::farming::net_id(world, car) else { return };
     let ignore = crate::farming::net_id(world, ignore_module);
-    let (types, initiator, use_protection) = hit_of(world, info);
-    let hit = rsf_vehicle::modular_inventory::Hit { damage_types: &types, initiator, use_protection };
+    let (types, initiator, use_protection, hit_position) = hit_of(world, info);
+    let hit = rsf_vehicle::modular_inventory::Hit { damage_types: &types, initiator, use_protection, hit_position };
     let mut env = super::engine::env::WorldEnv::new(world, car);
     rsf_vehicle::modular_inventory::propagate_damage_to_modules(&mut env, car_id, hit, min_propagation_percent, max_propagation_percent, ignore);
 }

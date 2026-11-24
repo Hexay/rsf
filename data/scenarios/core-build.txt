@@ -1,12 +1,18 @@
 # BuildingBlock accessors (vector probes data/vector-probes/server/core-build.toml, `when` prefab
-# "building core"): a stone foundation fd and a wall w1 on it, read as placed, then fd colour and
-# model state set (BuildingBlock overrides: IsDemolishSupported, HasAnySlot via its decay base).
-# Capture: SYSTEM=core-build FRAMES=auto PROBES=data/vector-probes/server/core-build.toml PORT=29580
-#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-core-vec TAP_BIN=out/tap-bin/core-vec
+# "building core"): a stone foundation fd read as placed, then its colour set (BuildingBlock overrides:
+# IsDemolishSupported, HasAnySlot via its decay base); three twig roofs r1-r3 in a row, socket to socket,
+# whose RoofLeft/RoofRight conditional models depend on their neighbours (the probes walk the links).
+# No set_modelState: a forced model is recomputed by any load's UpdateSkin, so no bench can rebuild it.
+# Capture: SYSTEM=core-build FRAMES=auto PROBES=data/vector-probes/server/core-build.toml PORT=29620
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-recapture TAP_BIN=out/recapture/tap-bin
 #   VEC_OUT=data/vectors/server/core-build tools/locked.sh vanilla sh tools/vectors-run.sh
 1 env.time 12
 1 ai.think false
+32 server.stability false
 32 rsf.spawn fd "assets/prefabs/building core/foundation/foundation.prefab" -42 -60
+32 rsf.spawnat r1 "assets/prefabs/building core/roof/roof.prefab" -36 40 -60 0
+32 rsf.spawnat r2 "assets/prefabs/building core/roof/roof.prefab" -33 40 -60 0
+32 rsf.spawnat r3 "assets/prefabs/building core/roof/roof.prefab" -30 40 -60 0
 40 rsf.call fd get_modelState
 40 rsf.call fd get_customColour
 40 rsf.call fd HasAnySlot
@@ -14,10 +20,15 @@
 40 rsf.call fd get_IsDemolishSupported
 40 rsf.call fd GetBuilding
 40 rsf.call fd get_OwnerID
+40 rsf.call r1 get_modelState
+40 rsf.call r2 get_modelState
+40 rsf.call r3 get_modelState
+40 rsf.call r2 get_customColour
 44 rsf.call fd SetCustomColour 7
-44 rsf.call fd set_modelState 2
+44 rsf.call r2 SetCustomColour 3
 48 rsf.call fd get_modelState
 48 rsf.call fd get_customColour
+48 rsf.call r2 get_customColour
 48 rsf.call fd SetHealth 100
 52 rsf.call fd get_healthFraction
 100 rsf.end

@@ -69,6 +69,7 @@ impl Livestock {
             return;
         }
         self.life.condition_seconds_spent += dt;
+        // TODO(exact): livestock-herd-cond-r11 cow 12639 saves 0x439d800a, vanilla 0x439d800e (suspect: per-tick dt summation order)
         h = math::move_towards(h, target, (f64::from(max) / f64::from(secs) * f64::from(dt)) as f32);
         self.life.condition_unsent_health = (f64::from(h) - f64::from(env.health())) as f32;
         let step = (f64::from(max) * f64::from(CONDITION_HEALTH_STEP)) as f32;

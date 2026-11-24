@@ -124,6 +124,9 @@ pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&Chi
         let frame = parent.map_or(base, |(p, _)| p);
         let at = Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: mul(frame.rot, d.rot) };
         let m = spawn_one(world, d, at, parent, root);
+        if let (Attach::Parent { index: 0, .. }, Some(m)) = (d.attach, m) {
+            crate::vehicle::attached_modules::added(world, root, m.e);
+        }
         if let (Some(c), Some(m)) = (condition, m) {
             crate::vehicle::modular_car::set_up_module(world, m.e, c);
         }
