@@ -1,8 +1,9 @@
 //! `at_rest` / `rest_unproven` pins (rsf_server::item_physics::rest_pins): entities that got no
 //! `EntityPosition` on any connection in the window. One is at rest when a connection proves it
-//! was watched the whole window: shown before the window opened, never destroyed for it, the
-//! connection in game to the window's end and never leaving the body's group (a group leave hides
-//! the group's entities without an `EntityDestroy`). The rest are unproven.
+//! was watched from the window's start until that connection's end (its disconnect or the window's
+//! end; the pin is the start state, so the stop tail must have been seen): shown before the window
+//! opened, never destroyed for it, the connection never leaving the body's group (a group leave
+//! hides the group's entities without an `EntityDestroy`). The rest are unproven.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -11,32 +12,23 @@ use serde_json::{Value, json};
 
 use crate::plan::Plan;
 
-/// One connection's view: its plan and the window on its session clock.
+/// One connection's view: its plan, and the window's start and its own end on its session clock.
 pub struct View<'a> {
     pub plan: &'a Plan,
     pub from: f64,
     pub to: f64,
-    /// In game until the window's end.
-    pub to_end: bool,
 }
 
-/// A group's: each member's window on its session clock.
+/// A group's: each member from the window's start to its own end.
 pub fn of_group(g: &crate::group::Group) -> Value {
-    let (from, to) = (g.origin(), g.merged.session.start + g.span.end);
-    let views: Vec<View> = g
-        .members
-        .iter()
-        .map(|m| {
-            let s = m.plan.session.start;
-            View { plan: &m.plan, from: from - s, to: to - s, to_end: m.life.end_reason == "window end" }
-        })
-        .collect();
+    let from = g.origin();
+    let views: Vec<View> = g.members.iter().map(|m| View { plan: &m.plan, from: from - m.plan.session.start, to: m.life.end }).collect();
     pins(&views)
 }
 
 /// A single life's: the life is the window.
 pub fn of_life(plan: &Plan, life: &crate::plan::Life) -> Value {
-    pins(&[View { plan, from: life.finish_loading, to: life.end, to_end: true }])
+    pins(&[View { plan, from: life.finish_loading, to: life.end }])
 }
 
 pub fn pins(views: &[View]) -> Value {
@@ -70,9 +62,7 @@ pub fn pins(views: &[View]) -> Value {
                 _ => {}
             }
         }
-        if v.to_end {
-            proven.extend(shown.iter().filter(|&(_, s)| s.0).map(|(&uid, _)| uid));
-        }
+        proven.extend(shown.iter().filter(|&(_, s)| s.0).map(|(&uid, _)| uid));
         seen.extend(shown.into_keys());
     }
     let at_rest: BTreeSet<u64> = proven.iter().copied().filter(|u| !moved.contains(u)).collect();
