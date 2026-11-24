@@ -110,10 +110,9 @@ Before the team data: 27/17, 7/4, 14/5.
 - State in `NetIndex.2` by net id: a component reorders bevy archetypes (28 entries moved).
 - InitShared tagged, 3/3 vectors (data/vectors/server/npc-networking, det boot). Bench fields:
   `_components.<i>` with i from truth `$componentIndex` (vanilla's `BaseEntity.Components` order).
-- Tick untagged. Claim needs pass > 0, 0 skip, no known lines over all its vectors. Blockers: Wolf2's
-  FSM unported (no bench brain); ScientistNPC2 has no senses / not in data/ai; Jellyfish's host
-  `currentSpeed` has no setter; Target vectors skip (the tap records SenseComponent memory as null).
-  Bench brains + traced GetEyeTransform/FindTarget: fix-benchinfra ca7258624.
+- Tick tagged (`npc::networking::tick_component`; brain hosts read the same via
+  `brain/networking.rs`). Left to claim: 3 ScientistNPC2 vectors skip (no bench brain; fix-gen2fsm).
+  SenseComponent's `_agent` is a lazy cache (`Senses.agent_cached`, set by an LKP in GetEyeTransform).
 - SaveComponent untagged: its vectors record neither `info.forDisk` nor the msg, so the
   npcTargetState branch is unrecorded; needs a tap SaveInfo/msg encoder. Botfarm capture
   (out/livestock/vec-bf2, local) confirms it. Wire evidence: 807 paired snapshots, look 12 bit-equal.
@@ -167,6 +166,11 @@ Before the team data: 27/17, 7/4, 14/5.
   - sja2-flamepin-s10 34091, an in-window spawn: our spawn template (`entity::spawn::network_template`)
     has no livestockAnimal, so its save has no needs or breedingPaused to write. Vanilla's first
     snapshot is 137 bytes, ours 69.
+- Navmesh tiles: livestock-herd-r3 sheep 12681/12682 at (-183, 4, 405) never
+  move live. window.navmesh has no poly within 200 m of them (out/nav's full-map mesh does), so
+  their agents bind to poly 0 (restore.rs validate line). Vanilla builds those tiles during the
+  window. Input needed: the window's tile landings (`navtiles`, a `RSF_TAP_NAV=1` capture), landed
+  by the livestock host's navmesh like `rsf.navtiles.replay`.
 - Spawn order: vanilla's `BaseNetworkable.Spawn` runs all of ServerInit before
   SendNetworkUpdateImmediate. Ours runs only NPCNetworking.InitShared before it (3e32681ef,
   `entity::spawn::spawn_prefab_as` TODO(exact)). Moving `populate::fill::place`'s whole

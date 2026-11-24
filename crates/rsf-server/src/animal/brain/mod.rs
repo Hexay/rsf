@@ -3,6 +3,7 @@
 //! replay puppets. Off by default: replays pin animals (`rsf.pins` `animals`). Per frame, as
 //! vanilla: FSM tick, agent tick, then the montage clock. See docs/server/AI.md § Server.
 
+mod animal_env_to;
 mod bite;
 pub mod boot_pose;
 mod convars;
@@ -19,6 +20,8 @@ mod npc_target;
 mod place;
 mod predator;
 mod predator_env;
+mod predator_guards;
+mod predator_hunt;
 mod predator_kinds;
 mod queue;
 mod restore;
