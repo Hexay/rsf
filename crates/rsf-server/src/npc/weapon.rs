@@ -44,9 +44,13 @@ pub fn add_mod(world: &mut World, weapon: &mut Item, shortname: &str) -> bool {
 /// `UpdateAttachmentsState` (a no-op for a gun without mods).
 #[crate::probe::hit]
 pub fn set_lights_on(world: &mut World, gun: Entity, on: bool) {
-    let Some(mut h) = world.get_mut::<Held>(gun) else { return };
-    h.flags = if on { h.flags | RESERVED5 } else { h.flags & !RESERVED5 };
-    world.entity_mut(gun).insert(NetworkDirty);
+    let Some(old) = world.get::<Held>(gun).map(|h| h.flags) else { return };
+    let f = if on { old | RESERVED5 } else { old & !RESERVED5 };
+    // FlagsUpdateScope: an unchanged flag sends no update.
+    if f != old {
+        world.get_mut::<Held>(gun).unwrap().flags = f;
+        world.entity_mut(gun).insert(NetworkDirty);
+    }
     crate::guns::attachments::update_attachments_state(world, gun);
 }
 
