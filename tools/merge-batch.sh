@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Batched merge: one merge-wave for several pinned branches, verify each, install staged truth.
+# usage: merge-batch.sh [--wait PID] [--host] [--install PIN=STAGE_REL]... PIN...
+#   --host     build the plugin host from master+all pins first; rebuild from master if a pin misses
+#   --install  copy out/truth-stage/STAGE_REL into out/truth/26139947/ (new files only) if PIN landed
+# The coordinator runs the installed copy out/coord/merge-batch.sh (it resets the main checkout it lives
+# beside); this tracked file is its source: change it here, then `cp tools/merge-batch.sh out/coord/`.
+g=/srv/agents/work/rustframework
+# merge gates stay local (warm build dir; remote cold builds took 931 s, batch 81)
+export LOCK_PRIO=1 REMOTE_SLOTS=0
+T=$g/out/truth/26139947
+host= ; wait= ; installs=() ; pins=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    --wait) wait=$2; shift 2 ;;
+    --host) host=1; shift ;;
+    --install) installs+=("$2"); shift 2 ;;
+    *) pins+=("$1"); shift ;;
+  esac
+done
+[ -n "$wait" ] && tail --pid="$wait" -f /dev/null
+git -C $g fetch -q && git -C $g reset -q --hard origin/master || exit 1
+# each pin's tip as this wave saw it: an agent's push mid-wave moves origin/$p past what landed
+declare -A sha0
+for p in "${pins[@]}"; do sha0[$p]=$(git -C $g rev-parse "origin/$p"); done
+lint=/srv/agents/work/rustframework/target/sim/porttags
+pp=$g/tools/prepush.sh; [ -x "$pp" ] || pp=/srv/agents/work/rf-prepush/tools/prepush.sh
+pre=$(mktemp -d); bad=
+for p in "${pins[@]}"; do
+  git -C $g worktree add -q --detach "$pre/$p" "origin/$p" 2>/dev/null
+  (cd "$pre/$p" && "$lint" lint > "$pre/$p.lint" 2>&1) || { tail -n 3 "$pre/$p.lint"; echo "PREFLIGHT porttags FAIL $p"; bad=1; }
+  (cd "$pre/$p" && "$pp" --trailers origin/master "origin/$p" > "$pre/$p.tr" 2>&1) || { grep -v '^trailers ok' "$pre/$p.tr"; echo "PREFLIGHT trailers FAIL $p"; bad=1; }
+  git -C $g worktree remove -f "$pre/$p"
+done
+rm -rf "${pre:?}"
+[ -n "$bad" ] && { for p in "${pins[@]}"; do echo "NOT LANDED $p"; done; exit 1; }
+if [ -n "$host" ]; then
+  for p in "${pins[@]}"; do git -C $g merge -q --no-edit "origin/$p" || exit 1; done
+  (cd $g && task standin plugins:build 2>&1 | tail -n 2)
+  git -C $g reset -q --hard origin/master
+fi
+mw=$(mktemp --suffix=-merge-wave.sh) && cp $g/tools/merge-wave.sh "$mw" && chmod +x "$mw"
+(cd $g && set -o pipefail && "$mw" --test -j 6 --push master "${pins[@]}" 2>&1 \
+  | grep -v -E '^(PASS|locked.sh)' | grep -v '^    ' | grep -v '^- ' | tail -n 15 \
+  && git push -q origin HEAD:ballista && echo pushed ballista)
+git -C $g fetch -q
+missed=
+for p in "${pins[@]}"; do
+  moved=
+  if ! git -C $g merge-base --is-ancestor "origin/$p" origin/master &&
+     git -C $g merge-base --is-ancestor "${sha0[$p]}" origin/master; then
+    moved=1
+  fi
+  if [ -n "$moved" ] || git -C $g merge-base --is-ancestor "origin/$p" origin/master; then
+    if [ -n "$moved" ]; then echo "LANDED $p ${sha0[$p]:0:9}, moved since (branch kept: re-queue)"; else echo "VERIFIED $p"; fi
+    for i in "${installs[@]}"; do
+      [ "${i%%=*}" = "$p" ] || continue
+      src=$g/out/truth-stage/${i#*=}; n=$(basename "$src")
+      [ -e "$T/$n" ] || { cp "$src" "$T/$n.new" && mv "$T/$n.new" "$T/$n" && echo "installed $n"; }
+    done
+    [ -n "$moved" ] || git -C $g push -q origin --delete "$p"
+  else
+    echo "NOT LANDED $p"; missed=1
+  fi
+done
+if [ -n "$missed" ]; then
+  git -C $g reset -q --hard origin/master && echo "main checkout reset to origin/master"
+  [ -n "$host" ] && (cd $g && task standin plugins:build 2>&1 | tail -n 2) && echo "rebuilt host from master"
+fi
