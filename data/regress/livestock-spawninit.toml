@@ -26,7 +26,7 @@ max_differ = 3
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 279
+max_state_diffs = 266
 absent = []
 causes = [
     "ConsoleCommand missing destroy 1module_cockpit_with_engine @ -: -",
