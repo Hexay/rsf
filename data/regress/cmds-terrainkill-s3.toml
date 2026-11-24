@@ -80,6 +80,7 @@ absent = [
     "rpc itemcmd extra destroy wolf2 @ -: -",
     "rpc onprojectileattack extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc serverfractionalreloadinsert extra destroy chicken @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc server_getlogs extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -96,7 +97,7 @@ causes = [
     "rpc clearplayer missing destroy @ wantedposter.wantedposter2: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc clentitythrow extra rpc updateditemcontainer @ rock.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
     "rpc rpc_wantsmount missing effect confetticannon blast @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_getlogs extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "rpc server_getlogs extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #))  part None at None, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc useother extra rpc updateditemcontainer @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
 ]

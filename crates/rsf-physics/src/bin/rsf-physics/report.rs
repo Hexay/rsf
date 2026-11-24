@@ -44,6 +44,8 @@ pub fn print(r: &BakeReport, paths: &HashMap<u32, String>) {
     for (id, _, u) in r.sweep_pairs.iter().filter(|s| s.2 > 0) {
         println!("  sweeps      {u:3} unpaired  {}", path(id));
     }
+    let (paired, unpaired) = totals(&r.crane_pairs);
+    println!("cranes        {} prefabs with crane poses; colliders {paired} paired by key, {unpaired} unpaired (--crane-poses, .crn sidecar)", r.cranes);
     println!("triggers      {} trigger colliders (.trig sidecar)", r.triggers);
     println!("destroyers    {} RandomDestroy/DestroyIfInMonumentNoBuildZone holding colliders", r.destroyers);
     for (id, g) in &r.gibs {
