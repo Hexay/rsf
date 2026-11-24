@@ -236,6 +236,13 @@ Before the team data: 27/17, 7/4, 14/5.
     tools/replay `draws::tags_for_life` is multi-session only. (b) port SpawnHandler.FillPopulations
     (positions come from its own draws, so the 12 unseen would be placed exactly too). (a) is the
     smaller step.
+  - Decided (coordinator): (b), in this line: port SpawnHandler.FillPopulations and the
+    `spawn.fill_populations` console command (out/decomp SpawnHandler.cs; quote the population
+    loop and its draw sites, check `task port:queue -- SpawnHandler.FillPopulations` and randdiff).
+    It is a behaviour push with per-entry L1. (a) stays a tooling option.
+  - msg.2.4 = `BaseEntity.time` (rsf-proto base_entity.rs). Vanilla 57.38 on all 29: they spawn in
+    one frame (the command's). Ours places the pins over 3 steps (40.81/40.83/40.84 server.log), so
+    each animal gets its own time. (b) runs them all in the command's frame, which fixes this too.
 - Tasks 3 + 5 plan (not started; context ran out): vanilla LivestockAnimal.cs InitDung 1658
   (timer id 4, onElapsed DropDung 1692: !IsDead → CanDung? SpawnDung; StartDungTimer), StartAgeTimer
   1375 (id 1, onStarted DecayStarted = true 1388, onElapsed OnAgeTimerElapsed 1393 → AdvanceAgeStage),
