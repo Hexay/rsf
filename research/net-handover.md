@@ -184,8 +184,19 @@ Named causes and open items:
   flush frame_lag late moved rows across window edges in 28 entries.
 - gather-herd-r1 26223: in-frame order is worse after the flush, because ours' queue lacks the update
   vanilla had queued.
-- Held items (gather-herd3-r3 26137/26139) are queued at spawn in ours, but 0.1–0.13 s later in
-  vanilla. The candidate is NPCPlayer.ServerInit (NPCPlayer.cs:112-143): UpdateNetworkGroup before
-  EquipLoadout and its invokes.
+- Held items: see § Held children of a pinned NPC.
 - phases.rs PEAK (±2 ms) has no vanilla source (TODO(exact)).
 - Gotcha: `+rsf.trace` takes a probes toml (`[[probe]] fn = "…"`), not a fn name.
+
+## Held children of a pinned NPC (round 8, fix-snaporder)
+
+- Vanilla: a held entity spawns limitNetworking (ItemModEntity.OnItemCreated). PlayerInventory.OnItemAddedOrRemoved
+  (PlayerInventory.cs:364-376, holdable branch) invokes UpdatedVisibleHolsteredItems at +0.1 s, and its
+  UpdateVisiblity_Holster/_Hand clears the limit. Commit b7f61c527 cites :909-914, which is OnClothingChanged's copy.
+- Pin path: `puppet::init` limits a child pin with no `start` on its own (not HiddenWithParent), so it shows at its
+  own first step rather than its root's. gather-herd3-r3: ScarecrowNPC 26132 goes alone at 47.5965 and held 26137/26139
+  go in conn 3's next flush (47.7273). Before the fix, ours sent all three in the first flush.
+- Live path was already ported: `spawn_group::loadout::give_item` → `holster::on_given_before_watch` (the 0.1 s invoke),
+  with the held entity spawned limited (`held::spawn_as`). Ours' trace: NPC 24087's limit at 2.5449, then
+  UpdatedVisibleHolsteredItems at 2.6454 unlimits 24104/24113. NPCPlayer.ServerInit's order also matches, because
+  `create_prefab_with` joins the group before `npc::server_init` gives the loadout.
