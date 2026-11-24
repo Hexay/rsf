@@ -88,6 +88,8 @@ struct Keys {
     statics: BTreeSet<String>,
     /// Static entity holders read (`MLRSRocket.serverList`): their entities join the walk.
     roots: BTreeSet<String>,
+    /// include.txt `watch` paths only (values the default args skip).
+    watch: BTreeSet<String>,
     rng: bool,
     invokes: bool,
 }
@@ -224,7 +226,7 @@ fn probe(fn_name: &str, k: &Keys, cap: u32, when: Option<&str>) -> String {
     // the save keeps Euler angles only; the harness holds the real quaternion (vector/scope.rs)
     let mut state = k.state.clone();
     state.insert("transform.rotation".to_owned());
-    for (name, items) in [("state", &state), ("graph", &k.graph), ("statics", &k.statics), ("roots", &k.roots)] {
+    for (name, items) in [("state", &state), ("graph", &k.graph), ("statics", &k.statics), ("roots", &k.roots), ("watch", &k.watch)] {
         if !items.is_empty() {
             _ = writeln!(s, "{name} = {}", list(items));
         }
