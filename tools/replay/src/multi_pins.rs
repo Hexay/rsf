@@ -109,9 +109,7 @@ pub fn build(
         "consumes": consumes.into_iter().map(|x| x.1).collect::<Vec<_>>(),
         "launches": pins::launches(plan, span, names),
         "fireballs": fire::fireballs(plan, span, names).into_iter().filter(|f| !spreads.iter().any(|s| s.uid == f.uid)).collect::<Vec<_>>(),
-        "draws": draws::for_life(rand, plan, span),
-        "subfill_ids": draws::subfill_ids(rand, plan, span, spawns),
-        "ballista_ticks": aim_ticks::for_life(aim, plan, span),
+        "draws": draws::for_life(rand, plan, span),        "ballista_ticks": aim_ticks::for_life(aim, plan, span),
         "ballista_sends": aim_ticks::sends(aim, plan, span, names),
         "animals": a,
         "lookups": pins::lookups(plan, span, names),
@@ -177,6 +175,7 @@ pub fn build(
     out["at_rest"] = rest["at_rest"].clone();
     out["rest_unproven"] = rest["rest_unproven"].clone();
     out["spawn_ids"] =json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
+    out["subfill_ids"] = json!(draws::subfill_ids(rand, plan, span, spawns));
     out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
     out
 }
