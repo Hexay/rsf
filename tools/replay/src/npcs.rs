@@ -45,7 +45,7 @@ pub struct Npc {
     pub snaps: Vec<Snap>,
     /// A child's first vanilla send, when in a later send frame than its parent's (taps with sf/stt
     /// only): limited till then (limitNetworking until `PlayerInventory.UpdatedVisibleHolsteredItems`).
-    /// TODO(exact): a tap without sf/stt (each child's and parent's first-send frame) keeps it shown with its parent.
+    /// TODO(exact): taps without send frames keep showing it with its parent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub first: Option<f64>,
 }
