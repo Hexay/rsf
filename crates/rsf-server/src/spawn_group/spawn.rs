@@ -286,6 +286,7 @@ pub(crate) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsav
         }
     }
     crate::entity::network::send_network_update_immediate(world, e);
+    crate::lifecycle::spawned(world, e);
     Some(e)
 }
 

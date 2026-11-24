@@ -184,6 +184,7 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
         let e = crate::entity::spawn::create_prefab_as(world, Some(NetId(id)), prefab as u32, pos, euler, one)
             .ok_or_else(|| format!("node {}#{id}: prefab {prefab} not spawnable", n.ty))?;
         crate::lifecycle::server_init(world, e);
+        crate::lifecycle::spawned(world, e);
     }
     Ok(())
 }
