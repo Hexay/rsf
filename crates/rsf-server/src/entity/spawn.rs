@@ -106,7 +106,7 @@ pub fn spawn_prefab_as(
     scale: Vec3,
 ) -> Option<Entity> {
     let e = create_prefab_as(world, id, prefab, position, rotation, scale)?;
-    // TODO(exact): Spawn runs all of ServerInit before this send; ours only InitShared (fill::place's ServerInit first fails alloweditems-workbench-s39, inv2-corpsepair-s3)
+    // TODO(exact): Spawn runs all of ServerInit before this send; these callers (gather spots, markers, throws) run none (fill::place, finish_entity: ServerInit, then send)
     crate::npc::networking::server_init(world, e);
     super::network::send_network_update_immediate(world, e);
     Some(e)

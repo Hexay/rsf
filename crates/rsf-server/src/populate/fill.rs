@@ -8,7 +8,7 @@ use super::env::Env;
 use super::rng::WorldRng;
 use super::{Spawner, decor_scale};
 use crate::entity::bounds::EntityScale;
-use crate::entity::spawn::{Spawnable, spawn_prefab_as};
+use crate::entity::spawn::Spawnable;
 use crate::entity::{NetId, Transform, colliders};
 use crate::math::Vec3;
 use crate::physics::Physics;
@@ -124,7 +124,7 @@ pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Trans
         .unwrap_or_else(|| crate::entity::bounds::prefab_scale(world, prefab).into());
     // a pinned spawn's position is vanilla's own already
     let at = if id.is_none() { crate::spawn_group::junk::spawn_position(world, prefab, tf.position) } else { tf.position };
-    let e = spawn_prefab_as(world, id, prefab, at, tf.rotation, scale)?;
+    let e = crate::entity::spawn::create_prefab_as(world, id, prefab, at, tf.rotation, scale)?;
     if scale != Vec3::new(1.0, 1.0, 1.0) {
         world.entity_mut(e).insert(EntityScale(scale.into()));
         colliders::move_colliders(world, e);
@@ -135,6 +135,7 @@ pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Trans
         position: tf.position,
     });
     crate::lifecycle::server_init(world, e);
+    crate::entity::network::send_network_update_immediate(world, e);
     crate::gather::tree_addition::link_pinned(world, e);
     if children {
         crate::children::spawn_for(world, e);
