@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Script tests for the wave tooling (tools/docs-only.sh, …) on a toy repo; no build, lock or out/ touched.
+# Script tests for the wave tooling (tools/docs-only.sh, wave-hashes.sh) on a toy repo; no build, lock or out/ touched.
 # usage: tools/wave-tools-test.sh <scratch dir>   (prints `ok|FAIL <case>`, exit 1 on any FAIL)
 set -u
 wt=$(cd "$(dirname "$0")/.." && pwd)
@@ -45,5 +45,33 @@ echo r2 >>"$d/crates/a/README.md"
 c6=$(commit readme)
 check "not docs-only: include_str!'d md" 1 do_ "$c5" "$c6"
 check "not docs-only: empty diff" 1 do_ "$c6" "$c6"
+
+# wave-hashes: two waves' run dirs of entries a (line shifts only), b (an output changed), c (coverage/report only)
+cp "$wt/tools/wave-hashes.sh" "$d/tools/"
+wh() { (cd "$d" && tools/wave-hashes.sh "$@"); }
+run() { # run <entry> <pid> <randlog line> <det line> <ours> <coverage>
+  local r=$d/out/regress/$1/last-x-$2
+  mkdir -p "$r"
+  echo "{\"at\":\"crates/rsf-server/src/a.rs:$3\",\"v\":1}" >"$r/randlog.jsonl"
+  echo "{\"ev\":\"uid\",\"site\":\"crates/rsf-server/src/b.rs:$4\"}" >"$r/det-spawns.jsonl"
+  echo "$5" >"$r/ours.jsonl"; echo "$6" >"$r/coverage.json"; echo "$2" >"$r/report.json"; echo log >"$r/server.log"
+  echo "PASS    $1   0/1 differ [1.0s] out/regress/$1/last-x-$2"
+}
+{ run a 1 10 20 o '[1]'; run b 1 10 20 o '[1]'; run c 1 10 20 o '[1]'; } >"$d/w1.txt"
+{ run a 2 11 25 o '[1]'; run b 2 10 20 o2 '[1]'; run c 2 10 20 o '[2]'; echo "PASS    d   0/1 differ [1.0s cached]"; } >"$d/w2.txt"
+echo "ERROR   b   timed out (see out/regress/b/last-x-3.log)" >"$d/w2-retry.txt"
+wh store out/h1 w1.txt && wh store out/h2 w2.txt w2-retry.txt
+check "hashes: one .sums per entry with a run dir" 0 test "$(ls "$d/out/h2" | tr '\n' ' ')" = "a.sums b.sums c.sums "
+check "hashes: coverage.json and report.json not hashed" 1 grep -qE 'coverage|report' "$d/out/h2/c.sums"
+wh diff out/h1 out/h2 >"$d/diff.txt"
+check "hashes: only b changed, in ours.jsonl" 0 test "$(cat "$d/diff.txt" | tr '\n' '|')" = "changed b: ours.jsonl|bytes: 1 of 3 entries changed|"
+check "hashes: diff exits 1 on a change" 1 wh diff out/h1 out/h2
+check "hashes: same dirs exit 0" 0 wh diff out/h1 out/h1
+run b 4 10 20 o '[1]' >"$d/w2-retry.txt"
+wh store out/h3 w2.txt w2-retry.txt
+check "hashes: a later log's run dir wins" 0 wh diff out/h1 out/h3
+mkdir -p "$d/out/wave-hashes/$c3"
+check "hashes: prev finds the nearest first-parent ancestor" 0 test "$(wh prev "$c6")" = "out/wave-hashes/$c3"
+check "hashes: prev without any" 1 wh prev "$c1"
 
 exit $bad

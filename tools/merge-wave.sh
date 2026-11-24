@@ -26,6 +26,8 @@ git config merge.regress.driver >/dev/null || {
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "merge-wave: tree not clean" >&2; exit 2; }
 # merges jump the build/gate queues and stay local: the warm local target beats a remote slot (tools/locked.sh)
 export LOCK_PRIO=1 REMOTE_SLOTS=0
+# run dirs outlive other runs' prunes until the byte hashes are taken (regress/lease.rs)
+export RSF_REGRESS_LEASE=$$
 # .merge-pending (gate requests wait) only from the regress on: while the merge builds, the gate stays usable
 mkdir -p out/regress && : >"out/regress/.merge-building.$$" &&
   trap 'rm -f "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$"' EXIT
@@ -124,9 +126,25 @@ else
   stamp "no coverage.json written (${#covs[@]} runs)"
 fi
 
+# Byte ratchet: every entry's output digests against the nearest earlier wave's on master (MERGING.md § Byte ratchet)
+mapfile -t vlogs < <(for f in regress regress-retry accept; do [ -f "$log/$f.txt" ] && echo "$log/$f.txt"; done)
+tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}"
+if prev=$(tools/wave-hashes.sh prev "$base"); then
+  tools/wave-hashes.sh diff "$prev" "$log/hashes" >"$log/bytes.txt"
+  stamp "$(tail -n 1 "$log/bytes.txt") vs ${prev##*/} (wave: ${merged[*]}; $log/bytes.txt)"
+  grep -v '^bytes:' "$log/bytes.txt" | head -n 8 | sed 's/^/  /'
+  n=$(grep -vc '^bytes:' "$log/bytes.txt")
+  [ "$n" -gt 8 ] && echo "  … $((n - 8)) more"
+else
+  stamp "bytes: no earlier wave hashes on master's first-parent line; $(ls "$log/hashes" | wc -l) entries stored"
+fi
+
 if [ ${#fails[@]} -eq 0 ]; then
   git add data/regress
   git diff --cached --quiet || git commit -q -m "regress: ratchet after merge wave (${merged[*]})"
+  h=$(git rev-parse HEAD)
+  mkdir -p out/wave-hashes && rm -rf "out/wave-hashes/${h:?}" && cp -r "$log/hashes" "out/wave-hashes/.$h.$$" && mv -T "out/wave-hashes/.$h.$$" "out/wave-hashes/$h"
+  ls -dt out/wave-hashes/*/ | tail -n +201 | xargs -r rm -rf
   pass_push
   [ -n "$push" ] && [ -x target/sim/botfarm ] && target/sim/botfarm archive --exe "$bin" 2>&1 | tail -n 1
   exit 0
