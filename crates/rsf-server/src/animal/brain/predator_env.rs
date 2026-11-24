@@ -10,7 +10,7 @@ use rsf_ai::montage::Clip;
 use rsf_ai::senses::Facts;
 use rsf_ai::vision::Status as Seen;
 
-use super::predator::Predator;
+use super::predator::{Invoke, Predator};
 
 /// An entity a body may ask about, as the world showed it when the call began.
 #[derive(Debug, Clone, Default)]
@@ -22,6 +22,13 @@ pub(crate) struct Known {
     pub velocity: V3,
     /// `Owner.Distance(entity)`: from the closest point of the owner's bounds.
     pub distance: f32,
+    /// A player's `modelState.sprinting`, `modelState.ducked` and `estimatedSpeed`.
+    pub sprinting: bool,
+    pub ducked: bool,
+    pub estimated_speed: f32,
+    /// A combat entity's `baseProtection.amounts` (by `DamageType`) and `health`.
+    pub protection: Vec<f32>,
+    pub health: f32,
 }
 
 /// A world write from an invoked `DoDamage` (`Owner.Invoke(DoDamageAction, delay)`, so vanilla
@@ -33,10 +40,12 @@ pub(crate) enum Effect {
     Attacked { target: u64, damage: f32, damage_type: i32 },
     /// `player.DoPush(force)`.
     Push { player: u64, force: V3 },
+    /// `Owner.ClientRPC(RpcTarget.NetworkGroup(name))`, after the `OnAttacked` before it.
+    Rpc { name: &'static str },
 }
 
 impl Predator {
-    fn known(&self, id: u64) -> Option<&Known> {
+    pub(super) fn known(&self, id: u64) -> Option<&Known> {
         self.known.iter().find(|k| k.facts.id == id)
     }
 
@@ -112,11 +121,11 @@ impl StateEnv for Predator {
     }
 
     fn invoke(&mut self, action: &'static str, delay: f32) {
-        self.invokes.push((action, self.host.now + f64::from(delay)));
+        self.invokes.push(Invoke { action, due: self.host.now + f64::from(delay), ally: None });
     }
 
     fn cancel_invoke(&mut self, action: &'static str) {
-        self.invokes.retain(|(a, _)| *a != action);
+        self.invokes.retain(|i| i.action != action || i.ally.is_some());
     }
 
     // `AI.logIssues` (default false) only writes the console
@@ -184,7 +193,7 @@ impl CombatEnv for Predator {
     }
 
     fn health(&self) -> f32 {
-        self.host.health
+        self.health
     }
 
     fn max_health(&self) -> f32 {

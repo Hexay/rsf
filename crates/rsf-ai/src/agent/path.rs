@@ -116,6 +116,16 @@ impl Agent {
         }
     }
 
+    /// `_acceleration.Value = v`: the field, not the `acceleration` setter (no deceleration copy).
+    pub fn set_acceleration_field(&mut self, v: f32) {
+        self.acceleration = v;
+    }
+
+    /// `deceleration.Value = v`.
+    pub fn set_deceleration(&mut self, v: f32) {
+        self.deceleration = v;
+    }
+
     /// Not vanilla: `warp` to `pos`, then the same destination re-pathed with the movement
     /// params the state set (a window's restore moves a mid-walk animal to its saved pose).
     pub fn relocate(&mut self, nav: &NavMesh, pos: V3, time: f32) {
@@ -238,13 +248,18 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.CanReach(NavVector3,bool)
     /// (`SampleReachTarget`: the 2 m sample must lie within 1 m in XZ, 0.35 m when well below.)
-    pub fn can_reach(&mut self, nav: &NavMesh, target: V3) -> bool {
+    /// `update_last_valid_path`: the computed path's corners replace `lastValidPath`, complete or not.
+    pub fn can_reach(&mut self, nav: &NavMesh, target: V3, update_last_valid_path: bool) -> bool {
         let Some(h) = self.sample(nav, target, 2.0) else { return false };
         let lim = if target[1] - h[1] > 0.75 { 0.35 } else { 1.0 };
         if math::distance([h[0], 0.0, h[2]], [target[0], 0.0, target[2]]) > lim {
             return false;
         }
-        self.calculate_path(nav, h).is_some_and(|p| p.complete)
+        let Some(p) = self.calculate_path(nav, h) else { return false };
+        if update_last_valid_path {
+            self.last_valid_path.clone_from(&p.corners);
+        }
+        p.complete
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.Raycast(NavVector3,out NavHit)

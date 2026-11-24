@@ -18,6 +18,31 @@ pub(crate) struct Graph {
     pub dead: StateId,
     /// `Wolf2FSM`'s handles: its `Hurt` override.
     pub wolf: Option<WolfHandles>,
+    /// The owner's `BlackboardComponent` (lent to [`Predator`] for a tick).
+    pub blackboard: rsf_ai::blackboard::Blackboard,
+}
+
+/// A write a body makes into another predator's brain. Vanilla makes them inline:
+/// `item.GetComponent<BlackboardComponent>().Add(key)` (State_Bark/State_Howl.OnStateEnter) and
+/// `Wolf2FSM.Intimidate/Bark/Howl` → `Trans_Triggerable.Trigger`, which only sets `Triggered` and
+/// `Parameter`. Only the ally's own FSM tick reads either (the writer's guards read an ally's senses
+/// target and health, not these), so the tick queues them and [`apply_ally`] lands them as soon as
+/// its brain is put back, before any other brain ticks: every read sees what vanilla's would.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum AllyWrite {
+    Blackboard { ally: u64, key: &'static str },
+    /// `Wolf2FSM.<action>(target)`: Intimidate, Bark or Howl.
+    Call { ally: u64, action: &'static str, target: u64 },
+}
+
+/// An `Owner.Invoke(action, delay)` pending.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Invoke {
+    pub action: &'static str,
+    pub due: f64,
+    /// A closure invoke's ally call (`Owner.Invoke(() => otherWolf.Bark(target), delay)`): it lands
+    /// when the invoke runs. Closures are distinct delegates, so `CancelInvoke(action)` skips them.
+    pub ally: Option<AllyWrite>,
 }
 
 /// `FSMPayload`: a `Trans_Triggerable_HitInfo`'s hit, or the entity an ally call passes.
@@ -33,16 +58,22 @@ pub(crate) struct Predator {
     pub host: Host,
     /// `Owner.Invoke(action, delay)`s pending: (action, due time). TODO(exact): on lockstep's
     /// `InvokeHandler` (its order among other invokes), like the bite's `DoDamage`.
-    pub invokes: Vec<(&'static str, f64)>,
+    pub invokes: Vec<Invoke>,
     /// What the tick knows of the entities a body may ask about (the target, a payload's entity).
     pub known: Vec<super::predator_env::Known>,
     /// The world writes an invoked `DoDamage` makes, applied after its call (predator_env.rs).
     pub effects: Vec<super::predator_env::Effect>,
-    /// The owner's `BlackboardComponent`.
+    /// Writes into allies' brains, in order ([`AllyWrite`]).
+    pub ally_writes: Vec<AllyWrite>,
+    /// [`Graph::blackboard`], taken out for the tick.
     pub blackboard: rsf_ai::blackboard::Blackboard,
+    /// `Senses.GetInitialAllies` as the tick began. Its result can't change mid-tick: it drops only
+    /// dead allies, and no write inside the tick kills one (`DoDamage` is an invoke).
+    pub initial_allies: Vec<u64>,
     /// `AI.defaultInterpolationDelay`.
     pub interp_delay: f32,
-    /// The owner's `MaxHealth()`.
+    /// The owner's `health` and `MaxHealth()` (`host.health` is `healthFraction`).
+    pub health: f32,
     pub max_health: f32,
 }
 
@@ -56,13 +87,32 @@ pub(super) fn is_predator(p: &Prefab) -> bool {
 pub(super) fn build(p: &Prefab) -> Option<Graph> {
     if let Some(w) = &p.wolf {
         let (fsm, h) = wolf::build::<Predator>(w);
-        return Some(Graph { fsm, death: h.death, dead: h.dead, wolf: Some(h) });
+        return Some(Graph { fsm, death: h.death, dead: h.dead, wolf: Some(h), blackboard: Default::default() });
     }
     let (fsm, h) = match p.sea? {
         Sea::Jellyfish => sea::build_jellyfish::<Predator>(),
         Sea::SeaTurtle => sea::build_sea_turtle::<Predator>(),
     };
-    Some(Graph { fsm, death: h.death, dead: h.dead, wolf: None })
+    Some(Graph { fsm, death: h.death, dead: h.dead, wolf: None, blackboard: Default::default() })
+}
+
+/// Lands `w` on the ally's graph `g` ([`AllyWrite`]).
+#[expect(dead_code, reason = "called by the predator tick, not yet wired")]
+pub(super) fn apply_ally(g: &mut Graph, now: f64, w: &AllyWrite) {
+    match *w {
+        AllyWrite::Blackboard { key, .. } => g.blackboard.add(now as f32, key, rsf_ai::blackboard::FACT_DURATION),
+        AllyWrite::Call { action, target, .. } => {
+            // TODO(exact): a non-wolf ally: vanilla's `GetComponent<Wolf2FSM>()` is null and the call throws
+            let Some(h) = &g.wolf else { return };
+            let p = Payload { hit: None, entity: Some(target) };
+            match action {
+                "Intimidate" => rsf_ai::predator::hurt::wolf_intimidate(&mut g.fsm, h, now, p),
+                "Bark" => rsf_ai::predator::hurt::wolf_bark(&mut g.fsm, h, now, p),
+                "Howl" => rsf_ai::predator::hurt::wolf_howl(&mut g.fsm, h, now, p),
+                _ => unreachable!("PredatorEnv.ally_call names Intimidate, Bark or Howl"),
+            }
+        }
+    }
 }
 
 /// The animal guard of the same class (none of the wolf graph's `TargetInRange`s predicts).
