@@ -54,6 +54,7 @@ pub fn pins(world: &[Value], spawns: &[Spawn], clocks: &[Rec], origin: f64, uid_
             unsaved: false,
             snapshot: String::new(),
             children: Vec::new(),
+            population: s.pop,
         });
     }
     out
@@ -75,7 +76,7 @@ mod tests {
     use super::*;
 
     fn spawn(t: f64, uid: u64, prefab: u32) -> Spawn {
-        Spawn { t, uid, prefab, load: false }
+        Spawn { t, uid, prefab, load: false, pop: None }
     }
 
     fn entry(t: f64, ent: u64) -> Rec {

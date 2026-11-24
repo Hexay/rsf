@@ -108,7 +108,33 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
 ## Next
 
 Coordinator-confirmed order (ccdd78093 accepted, next wave):
-1. Done (push 2).
+1. Done (push 2, 5dc0c9639, wave 186).
+- In progress (step 2): include.txt has 8 `ModularCar.ModuleHurt state rigidBody.…` keys (accumulated force/torque,
+  mass, inertia + rotation, COM, position, rotation); hurt.toml / hurt-crude.toml regenerated with master's
+  out/bin/ba6a62da0…/replay (`probes-gen --vectors <s> --fns <the toml's fns>`; hurt.toml also gains
+  `lastExplosionSpawned` on 3 module Hurt probes: include line 34's catch-up). Capture: scratchpad
+  car-sim/capture.sh under `locked.sh vanilla` (clone rust-builds/26139947-car-sim, port 29560, TAP_BIN
+  out/car-sim/tap-bin, OUT out/car-sim/vec/<sys>, VEC_OUT out/car-sim/vectors/<sys>; logs out/car-sim/cap-*.log,
+  done marker out/car-sim/capture.done; `SYSTEMS=hurt-load` runs one). Both captured: hurt-crude 88 vectors,
+  hurt-load 24 (out/car-sim/vectors/<sys>/).
+- hurt-load staging gotcha: tap-run copies the save *and its .map*; out/botfarm/veh26/r6 has window.sav but no map
+  (2 s fail). Private copy: out/car-sim/veh26r6/{window.sav, proceduralmap.2000.2026.289.map} (map from
+  out/m2-26139947-2000, byte-equal to out/car-rigidbody/veh26r6's).
+- Superseded (field diff vs stored, ignoring src/clk/rrt): hurt-crude ModularCar.ModuleHurt (6 → 11); hurt-load
+  ModularCar.ModuleHurt (4 → 6) and BaseVehicleModule/VehicleModuleEngine/VehicleModuleStorage.Hurt (gain
+  lastExplosionSpawned; creationFrame moves). Every other file differs only in capture metadata: kept, so
+  known.txt's vec-<sys>#N ids stay. Vanilla clone rust-builds/26139947-car-sim kept for step 3 (remove at the end).
+- Bench rule (coordinator): stay at 0 fail; a new ModuleHurt vector failing only on rigidBody.* keys gets a
+  known.txt line (add_explosion_force TODO(exact), step 3); anything else is traced.
+- Bench outcome (RSF_VECTORS=Hurt): before 137 pass / 2 known / 0 skip / 0 fail (ModuleHurt 19 pass). With the new
+  ModuleHurt vectors installed: 127 / 2 / 17 skip / 0 (ModuleHurt 9 pass, 17 skip "pre ModularCar.rigidBody.
+  GetAccumulatedForce(): not settable": a pre key ours has no `watch::Field` for skips the vector,
+  vector/fields.rs:84). So step 2 ships the three module Hurt files only (137 / 2 / 0 / 0, unchanged); the new
+  ModuleHurt vectors stay staged in out/car-sim/vectors/{hurt-crude,hurt-load}/ModularCar.ModuleHurt.jsonl. Step 3
+  installs them once ours registers the rigidBody.* fields from the car's body state (readers, exact; pre force
+  0 except a second hurt in the frame), then retires the stored ModuleHurt files. Logs out/car-sim/vec-*.log.
+- Step 3 next: the body's PhysX shape list (which colliders attach to the car's Rigidbody, getShapes order) by a
+  truth/tap probe; then wire add_explosion_force (mount_env.rs:59) behind the pin and clear those known lines.
 2. Probe: add it through data/vector-probes/server/include.txt (`*VehicleModule*.Hurt state …` /
    `ModularCar.ModuleHurt state …`, path `…rigidBody.GetAccumulatedForce()`; no tap change, see § Native) plus a
    recapture (hurt-load, hurt-crude: see exact-pass.md for their commands). Wiring also needs the body's shape

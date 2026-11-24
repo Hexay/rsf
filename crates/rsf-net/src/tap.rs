@@ -125,13 +125,14 @@ fn push_hex(s: &mut String, raw: &[u8]) {
 /// One line of the tap stream. Packet lines have no `kind`; other records do:
 /// `{"t":<unix s>,"kind":"mark","label":"<text>","uid":<n>}` from the vanilla mod's `rsf.mark`
 /// (docs/design/BOTFARM.md; `uid` = `Net.sv.GetLastUIDGiven()`, absent in older captures).
-/// `{"t","kind":"spawn","id","prefab","load"}` per BaseNetworkable.Spawn (tools/tap SpawnTap.cs;
-/// `load` = a save record). Readers skip kinds they don't know (`Other`).
+/// `{"t","kind":"spawn","id","prefab","load"[,"pop"]}` per BaseNetworkable.Spawn (tools/tap SpawnTap.cs;
+/// `load` = a save record; `pop` = Spawnable.Population's FilenameStringId, captures after 2026-11-24).
+/// Readers skip kinds they don't know (`Other`).
 #[derive(Debug, Clone, PartialEq)]
 pub enum Line {
     Packet(Record),
     Mark { t: f64, label: String, uid: Option<u64> },
-    Spawn { t: f64, uid: u64, prefab: u32, load: bool },
+    Spawn { t: f64, uid: u64, prefab: u32, load: bool, pop: Option<u32> },
     Other,
 }
 
@@ -153,6 +154,7 @@ pub fn parse_line(line: &str) -> Result<Line, String> {
             uid: get("id").ok_or("spawn without id")?.parse().map_err(|e| format!("id: {e}"))?,
             prefab: get("prefab").and_then(|p| p.parse().ok()).unwrap_or(0),
             load: get("load") == Some("1"),
+            pop: get("pop").and_then(|p| p.parse().ok()),
         }),
         Some(_) => Ok(Line::Other),
     }
