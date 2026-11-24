@@ -34,20 +34,22 @@ The bar depends on whether bytes can move. `porttags select --base origin/master
 
 | class | how to tell | proof before push |
 |---|---|---|
-| docs or handover only | no code in the diff | none; ride on the next code push (§ 7) |
-| pure or unwired | `select` prints nothing or canaries only: no covered tag is reached | named unit tests (≥1 ran) + `tools/prepush.sh` |
+| docs or handover only | `tools/docs-only.sh <base>` passes | none; ride on the next code push (§ 7) |
+| pure or unwired | `tools/ab-needed.sh <base> HEAD` prints `skip: <reason>` (exit 3) | named unit tests (≥1 ran) + `tools/prepush.sh`, trailer `AB-Skip: <reason>` |
 | engine-free with vectors | `select --vectors` prints `VECTORS` | the vector bench + prepush |
-| behaviour change | `select` names covered entries, or `ALL` | byte A/B on the selected entries + one other, then prepush |
+| behaviour change | `ab-needed.sh` prints entries, or `ALL` | byte A/B on those entries + one other, then prepush |
 | order-sensitive | new ECS component or Resource, query shape, HashMap walk, sort ties | wide byte A/B + `tools/det-twice.sh` on the moved entries |
 
 - **Pure/unwired: no byte A/B.** When no covered tag is reached, no entry executes the changed code,
   so its bytes cannot move; an A/B there finds nothing and holds the gate. The merge wave replays every
-  entry anyway and is the gate. Put the `select` output in the commit body. The skip trailer and
-  `select`-driven skip in the A/B tooling are **pending** (tooling agent: skip and wave-hash tooling);
-  until they land, state the class in the commit body.
-- **Wave hashes (pending, same tooling agent):** merge-wave stores per-entry output digests keyed by
-  master sha and diffs them against the previous master, so a byte-neutral branch that moves bytes
-  bounces at the wave instead of costing every push an A/B.
+  entry anyway and is the gate. `tools/ab-needed.sh $(git merge-base origin/master HEAD) HEAD` decides
+  it from `porttags select`: skip only when no changed tag is in any entry's coverage, each uncovered
+  tag is new since the base, and no entry toml changed (tools/README.md).
+- **Byte ratchet:** the wave hashes every entry's outputs and diffs them against the previous master
+  (`tools/wave-hashes.sh`, MERGING.md § Byte ratchet), so an `AB-Skip` branch that moves bytes bounces
+  back to its author at the wave instead of every push paying for an A/B.
+- **Docs-only waves** skip build, tests and regress (MERGING.md § Docs-only waves); a comment edit in a
+  crate is not docs-only.
 - **Behaviour A/B:** A = `tools/replay-at.sh $(git merge-base HEAD origin/master)`, B = your binary
   copied out of `target/`. One control (A vs A) per base sha, not per A/B: ab-bytes caches it
   (REGRESS.md § Perf-only changes). Quote the vanilla line for each intended byte change.

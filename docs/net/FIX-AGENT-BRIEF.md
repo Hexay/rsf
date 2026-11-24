@@ -20,7 +20,7 @@ Read first; the task names area and causes. Fast paths and reasons: docs/WORKFLO
 5. Prefer engine-free crates; replay is for wiring. Big unported system: port the bounded part or
    write up its size.
 - REPLAY.md § Which tool before any temporary trace; never a scratch decoder.
-- Find runs with `regress mine`, never mtime; copy yours out before prunes.
+- Find runs via `regress mine`, not mtime; copy yours out (prunes).
 - A/Bs and on/off checks need `--fresh`.
 - `tools/replay-at.sh <sha>` gives a binary; `tools/regress-bisect.sh` finds master breaks.
 
@@ -30,7 +30,7 @@ Read first; the task names area and causes. Fast paths and reasons: docs/WORKFLO
 - `tools/botfarm repro up|run|down`. Truth: pass the world, stage in `out/truth-stage/<you>/`.
 - Never write shared out/{truth,regress,physics,building,tap-bin,plugins} in place; install by
   script (§ 5). Plugin host: branch-local.
-- Stop all you start (pids gone); remove clones.
+- Stop all you start (pids gone), remove clones.
 
 ## Locks and waiting
 - `tools/locked.sh build|gate|vanilla <cmd>`: no raw flock, one hold per job. Cargo building
@@ -46,8 +46,8 @@ Read first; the task names area and causes. Fast paths and reasons: docs/WORKFLO
 - Iterate: `cargo check -p`, named tests; no clippy, `task test`/`lint`, workspace tests.
   rsf-server: `cargo test --profile sim --no-default-features -p rsf-server --test server <name>`.
 - Filtered regress: `nice -n 10`, ≤10 entries, `-j 2`, never full.
-- Proof (§ 2): no covered tag in `porttags select` → prepush + named tests, the wave gates;
-  behaviour → byte A/B.
+- Proof (§ 2): first `tools/ab-needed.sh $(git merge-base origin/master HEAD) HEAD`; on `skip: …`
+  no A/B, trailer `AB-Skip: <reason>`; else A/B the entries it prints.
 - After your last merge: `tools/prepush.sh` once (backgrounded) + touched crates' module tests (≥1 ran).
   Push on PASS; re-run after a new commit or `merge-tree` overlap.
 - Trailers: `Vector-Skip: <T.M>: <why>` (new vanilla-called port, no vectors); `Pin-Add: <T.M>: <why>`
@@ -63,7 +63,7 @@ Read first; the task names area and causes. Fast paths and reasons: docs/WORKFLO
 - System code: its engine-free crate + unit tests; unowned callee → `Env` method.
 - Core types: new rsf-server files, `pub fn` + `#[port]`, uncalled, trailer
   `Vector-Skip: <T.M>: breadth pass, unwired; capture in exact pass`.
-- Unity math from rsf-unity, else `TODO(exact)`; never from memory.
+- Unity math from rsf-unity, else `TODO(exact)`, never memory.
 - No wiring, fixgate, regress or vanilla. Prepush; push every 20–50 methods.
 
 ## Rules
@@ -71,7 +71,7 @@ Read first; the task names area and causes. Fast paths and reasons: docs/WORKFLO
 - Never rm lock or marker files under out/; rm targets as `"${x:?}"`.
 - No rebase, amend, force-push or `git stash -u` (eats `out`); merge.
 - No new ECS component or Resource (a first insert reorders sends); byte A/B wide.
-- Keep `validate` wording stable (cause key). `RSF_WORLD_TRUTH` must be absolute.
+- Stable `validate` wording (cause key). `RSF_WORLD_TRUTH` must be absolute.
 - Don't stop for context (§ 7). Message a named consumer directly (§ 8).
 
 ## Handover, report
