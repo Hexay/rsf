@@ -105,6 +105,10 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
                 tracing::debug!(target: "rsf_server::validate", "spawn: fill spawn of prefab {} at {:?} past the recorded ones; not placed", d.prefab_id, d.position);
                 return true;
             }
+            if recorded.is_some_and(|id| world.resource::<crate::entity::NetIndex>().0.contains_key(&id)) {
+                // TODO(exact): its pin (`at` = its first snapshot, this frame) placed it before the command ran
+                return true;
+            }
             // a recorded spawn a client saw: its pin's prefab and pose (ours' differ only where the port does)
             let seen = recorded.and_then(|id| super::claim::claim_uid(world, id.0)).map(|p| (p.prefab, p.pose()));
             let (prefab, (position, rotation)) = seen.unwrap_or((d.prefab_id, (d.position, d.rotation.to_euler())));
