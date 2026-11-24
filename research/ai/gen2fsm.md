@@ -180,10 +180,40 @@ the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_
 
 ## Next (coordinator, before the live switch; each its own push)
 
-- (c) Inline OnAttacked (State_AttackUnreachable.SetPhase Attack) at vanilla's call point inside
-  the update, Known snapshot updated. Hard part: the tick runs with the world's lends taken
-  (Host::lend takes nav/layers/rand) and melee::on_attacked needs &mut World; needs a design
-  (e.g. give the lends back around the call, or split the FSM tick at that point). Ask first.
+- (c) Inline OnAttacked: design below (coordinator agreed; implement next).
+
+## Item (c): inline OnAttacked at the call point (design)
+
+Vanilla: State_AttackUnreachable.SetPhase(Attack) calls `baseCombatEntity.OnAttacked(35, Bite, Owner,
+ignoreShield: false)` inside OnStateUpdate (State_AttackUnreachable.cs:105-108); OnAttacked builds
+`HitInfo.Init(attacker, this, …)` with `PointStart = attacker.transform.position` (HitInfo.cs:285-292)
+and the shield test reads `attacker.transform.position/forward` (BaseCombatEntity.cs:1228-1250).
+After it in the same tick only the end transitions / next state's enter can read the target
+(fsm/run.rs: transitions before update, end transitions after; only when the leap ends this update).
+Ours today lands it after the brain is back, after the tick's own sends (predator_tick.rs `land`).
+
+Steps at the call, each against vanilla's order (one shared helper on the host, no copy):
+1. Lend back what the hurt path reads: rand (`give_back_detached`), TerrainLayers, Ai into the world.
+   Ours-only artifacts: vanilla's world is whole during the call. Re-taken after.
+2. Leap pose as state only: set the attacker's Transform to the agent pose for the call, restore it
+   after. Vanilla's state wrote `Owner.transform` already; its position send is deferred (agent tick /
+   frame-end update), so `place` (which sends position + group change, place.rs:29-32) is NOT run.
+3. RPCs queued earlier this tick (`host.sends`): sent before the call. Vanilla's ClientRPC writes at
+   once (BaseEntity.cs:2671-2680 → ClientRPCSend `write.Send`).
+4. Flags queued earlier this tick (`host.flags`): applied before the call with `flags::set`
+   (start_set_flags SendNetworkUpdate = state + QueueUpdate, no send). Vanilla's SetFlag →
+   SendNetworkUpdate only queues (BaseNetworkable.cs:777-797), so the queue order (attacker's update
+   before the target's hurt update) needs it; nothing is sent early.
+5. The existing Effect::Attacked landing (shield, HitInfo from the leap pose, melee::on_attacked).
+6. Re-take the lends; refresh `Known` of the target (`known_of`) for the end transitions/enter.
+- TODO(exact) left: the attacker's own Brain is out of its entity during the call (it is ticking).
+- Basic-animal bite: the delayed `Owner.Invoke(DoDamageAction)` lands in InvokeHandler's LateUpdate
+  slot (bite.rs `land_due`): same as vanilla, no gap. The immediate `ScheduleDamage → DoDamage()`
+  (no Animation or DamageAtClipFraction ≤ 0, State_AnimalBite.cs:100-105; ours `bite_now`, landed
+  after the tick's sends) has the same gap; unreached: every bite record (Bear, PolarBear, Boar)
+  has an Animation and fraction 0.35. It takes the same helper.
+- Type cost: the FSM tick needs `&mut World` / `&mut Ai` / layers during `fsm.tick` (Host and
+  Predator gain a lifetime). A/B can't see it (no predator live, bite path unreached).
 - Then the live switch: drop `is_predator` from `prefab_of`/`live_class` (mod.rs); A/B all,
   trace every changed entry with aicmp/firstdiv/statediff.
 - ScientistNPC2 bench brain (npc-networking#14900/14908/14916), then `task port:queue -- ai`.
