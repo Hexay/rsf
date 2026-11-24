@@ -154,6 +154,7 @@ absent = [
     "rpc sendfilling missing rpc updateditemcontainer @ waterjug.entity: -",
     "ConsoleCommand missing spawn item_drop @ -: -",
     "ConsoleCommand missing spawn item_drop @ -: player hurt: # type # health # [player #]",
+    "rpc startfiring missing rpc updateditemcontainer @ watergun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -194,7 +195,7 @@ causes = [
     "rpc rpc_wantsmount missing spawn pistol_revolver.entity @ car_4mod_01: RPC_WantsMount: IsVisible(#)",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: -",
     "rpc startfiring missing rpc directionaldamage @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc startfiring missing rpc updateditemcontainer @ watergun.entity: -",
+    "rpc startfiring missing rpc updateditemcontainer @ watergun.entity: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc sv_requestfile extra rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",

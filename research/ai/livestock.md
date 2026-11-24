@@ -171,11 +171,10 @@ Before the team data: 27/17, 7/4, 14/5.
   their agents bind to poly 0 (restore.rs validate line). Vanilla builds those tiles during the
   window. Input needed: the window's tile landings (`navtiles`, a `RSF_TAP_NAV=1` capture), landed
   by the livestock host's navmesh like `rsf.navtiles.replay`.
-- Spawn order: vanilla's `BaseNetworkable.Spawn` runs all of ServerInit before
-  SendNetworkUpdateImmediate. Ours runs only NPCNetworking.InitShared before it (3e32681ef,
-  `entity::spawn::spawn_prefab_as` TODO(exact)). Moving `populate::fill::place`'s whole
-  `lifecycle::server_init` before the send fails alloweditems-workbench-s39 and inv2-corpsepair-s3
-  deterministically, so something in ServerInit is order-sensitive. Find it before reordering.
+- Spawn order: `populate::fill::place` now creates, runs ServerInit, then sends (4e9580249). The
+  order-sensitive part was `ItemPickup.Spawn`: its item comes after `base.Spawn()`'s send, so it moved
+  out of ServerInit into `lifecycle::spawned` (f6af009b2). Left: `spawn_prefab_as`'s callers (gather
+  spots, markers, throws) run no ServerInit (TODO(exact) there).
 - Explained, not a wobble: the "join frame 236 vs 254" on/off diffs were my scripts. The "on" dirs
   were score.sh's `+rsf.framegrid 1` runs (the grid joins at 236), compared against default off runs.
   The old onoff.sh copied the newest run dir instead of the one its own run created; its per-entry

@@ -27,11 +27,20 @@ pub fn rotation_of(world: &World, e: Entity) -> Quat {
 /// A non-player's `transform.rotation`: its `StoredRotation` while it stands, a restored root's
 /// stored `Quaternion.Euler` (`RestoredEuler`), else `Quaternion.Euler` of the networked angles.
 pub fn transform_rotation(world: &World, e: Entity) -> Quat {
-    world.get::<Transform>(e).map_or(Quat::IDENTITY, |t| match (world.get::<StoredRotation>(e), world.get::<RestoredEuler>(e)) {
-        (Some(s), _) if s.euler == t.rotation => s.q,
-        (_, Some(r)) if r.0 == t.rotation => crate::math::unity::transform::store(euler(t.rotation.x, t.rotation.y, t.rotation.z)),
-        _ => euler(t.rotation.x, t.rotation.y, t.rotation.z),
+    world.get::<Transform>(e).map_or(Quat::IDENTITY, |t| {
+        held_rotation(world, e).unwrap_or_else(|| euler(t.rotation.x, t.rotation.y, t.rotation.z))
     })
+}
+
+/// [`transform_rotation`] when it is the quaternion the transform already stored (`StoredRotation`
+/// or `RestoredEuler`): storing it again is not idempotent.
+pub fn held_rotation(world: &World, e: Entity) -> Option<Quat> {
+    let t = world.get::<Transform>(e)?;
+    match (world.get::<StoredRotation>(e), world.get::<RestoredEuler>(e)) {
+        (Some(s), _) if s.euler == t.rotation => Some(s.q),
+        (_, Some(r)) if r.0 == t.rotation => Some(crate::math::unity::transform::store(euler(t.rotation.x, t.rotation.y, t.rotation.z))),
+        _ => None,
+    }
 }
 
 /// [`rotation_of`] before a restored root's store: what the physics library's Instantiate takes

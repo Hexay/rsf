@@ -28,7 +28,6 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::privilege::server_init(world, e);
     crate::base::server_init(world, e);
     crate::entity::cast_noclip::server_init(world, e);
-    crate::entity::world_item::spawn_pickup(world, e);
     crate::vehicle::server_init(world, e);
     crate::entity::invoke_fixed::server_init(world, e);
     crate::deployable::server_init(world, e);
@@ -54,6 +53,12 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::npc::navbuild::flush(world);
     // last: its ServerInitPostNetworkGroupAssign spawn hit check can blow it up
     crate::weapons::server_projectile::server_init_spawned(world, e);
+}
+
+/// `Spawn` overrides that run after `base.Spawn()` (ServerInit, then the first network update):
+/// ItemPickup's item, which vanilla's first snapshot of a pickup lacks.
+pub fn spawned(world: &mut World, e: Entity) {
+    crate::entity::world_item::spawn_pickup(world, e);
 }
 
 /// Every restored entity, in net id order so RNG draws replay, under `isLoadingSave`; then the
