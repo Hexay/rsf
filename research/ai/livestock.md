@@ -256,6 +256,24 @@ Before the team data: 27/17, 7/4, 14/5.
 - Then: item 6 when 992fcfbf1 lands (watch running); timers (3) + save record (5) ported
   faithfully, pinned, proof from the capture agent's age-up entry (coordinator).
 
+## Round 10 (2026-11-24, item 1: FillPopulations)
+
+- r4 can't give an exact fill: rand.jsonl records no fill draw; 53779 unrecorded draws between the
+  last tree ServerInit and sheep 28116, and the command's frame spawns 3172 entities (uids
+  24945–28176, tap `spawn` records). Sheep.Population cluster 2–6: between sheep ServerInits vanilla
+  draws 7 (same cluster), +10 per new cluster (SampleNode + Range), +4 per failed Sample try; the
+  first cluster's node/size precede every anchor. Script: scratchpad livestock/gaps.py.
+- Recapture r5 (coordinator: mine): scratchpad livestock/lsspawn5.sh (clone
+  /srv/agents/work/rust-builds/26139947-livestock, port 29720, tap out/recapture/tap-bin,
+  `RSF_TAP_RAND_SITES=DensitySpawnPopulation.SubFill`) → out/botfarm/livestock-lsspawn/r1. 53 SubFill
+  calls (depth 0): 44 in the command's frame (41.669–42.082), 9 from later SpawnTick frames.
+  ServerInit keeps `ent` at depth 1 (26: 24 fill sheep 28029–28052, console 32248, 32323).
+- Code (uncommitted): `spawn.fill_populations` (admin COMMANDS) → `populate::fill_populations_command`
+  → `fill::fill_all`; a pinned world without recorded SubFill returns (TODO(exact), pins place);
+  non-LIVE fill spawns `claim` their pin uid like `spawn_group::create_in`.
+- Pin from a private cwd out/livestock/pcwd (data reflink copy, out/* symlinked, own out/regress);
+  install script out/livestock/recap/install-lsspawn-r5.sh (r4 backup beside it).
+
 ## Open
 
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
