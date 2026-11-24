@@ -88,7 +88,16 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
 
 ## Next
 
-1. Port 0x28 (`computeBounds` per shape, nearest point) and wire `add_explosion_force` to write the body's
-   accumulated force/torque behind the pin; tap: record `rigidBody.GetAccumulatedForce/Torque()` as Hurt post-state.
+Coordinator-confirmed order (ccdd78093 accepted, next wave):
+1. Port 0x28 (`computeBounds` per shape, nearest point), pure, native-checked (extend the `ef` fake or add a line
+   over live shape words, as `hf` does).
+2. Probe: add it yourself through data/vector-probes/server/include.txt (`*VehicleModule*.Hurt state …` /
+   `ModularCar.ModuleHurt state …`) plus a recapture (hurt-load, hurt-crude: see exact-pass.md for their commands).
+   GetAccumulatedForce/Torque are methods: the tap's `ProbeValue.Walk` (tools/tap/src/ProbeValue.cs:40) reads
+   fields/properties only, so it needs a method step.
+3. Wire `add_explosion_force` (engine/mount_env.rs:59) behind the pin: write the force/torque to the car's existing
+   body state (no new Component/Resource), byte A/B, then claim.
+- Gotcha: never overwrite shared out/regress/<entry> or truth inputs in place before your push lands; A/B new
+  captures through a private dir or override.
 2. Mass/inertia (`PxRigidBodyExt::updateMassAndInertia` as Unity calls it) for the torque's acceleration.
 3. Integration, then WheelCollider.
