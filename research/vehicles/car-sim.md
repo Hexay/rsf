@@ -46,10 +46,18 @@ the slot; the Rigidbody table is .bss 0x2332f50 (slot → handler: 2 flags 0x15b
   (F·invMass; torque through the world inverse inertia) and wakes the body.
 - `GetAccumulatedForce(step)` (0x24): `m·a + m·(1/step)·Δv` (vfuncs +0xf0 mass, +0x1f8 / +0x1f0). Vectors can record
   it: post-state of the car's body after ModuleHurt (pre is 0 between simulates; the hurt comes from Update).
-- 0x28 (closest point on bounds, out/car-sim/cpob.s): per shape (getShapes vfunc +0xc0, 8 at a time), the world
-  pose (actor × shape-local, inlined SSE: a sse-lift candidate), `0x2021870` = MXCSR 0x9fc0 (**FTZ/DAZ on**) around
-  `Gu::computeBounds(bounds, geom, pose, 0, inflation 1.0)` (0x201ec50, 3.4 KB, per geometry type), the nearest AABB
-  point; FLT_MAX start; no shapes: vfunc +0xe0. Not yet transcribed.
+- 0x28 (closest point on bounds, out/car-sim/cpob.s; `Rigidbody.ClosestPointOnBounds` 0x8429c0 → 0xda7ac0 issues
+  it too): ported (push 2). Actor vfuncs +0x98 getGlobalPose, +0xb8 getNbShapes, +0xc0 getShapes (8 at a time),
+  +0xe0 getCMassLocalPose (no shapes: world COM); shape +0xa0 getLocalPose, +0x50 getGeometry. Pose = PxTransform
+  source order. `0x2021870` = `PxGeometryQuery::getWorldBounds` (PX_SIMD_GUARD: MXCSR 0x9fc0, restores old & ~0x3f)
+  → `Gu::computeBounds` 0x201ec50 (jump table 0x3a8698 by type+1: sphere 0x201ecb7, capsule 0x201ee26, box
+  0x201ef54, convex 0x201f068: padded bounds at mesh+0x20, tight flag geom+0x28 bit 0, hull vertex count u8 +0x46,
+  polygon count u8 +0x47, polygons ptr +0x48 (20 B each, vertices after); helper 0x201f9b0 = transformNoEmptyTest
+  with scale). Then Unity's AABB nearest point (centre/extents ×0.5), strict `best > sqr`; inside → the query
+  point and +0. Out-buffer point stays stale stack when no shape beats FLT_MAX (port: `None`).
+- `GetAccumulatedForce()`/`GetAccumulatedTorque()` exist parameterless (fixedDeltaTime; out/car-sim/rigidbody.cs:808,
+  825), and the tap's `ProbeValue.Getter` already takes a `Name()` step (tools/tap/src/ProbeValue.cs:150): the
+  probe needs no tap change.
 
 ### What rsf-physics has
 
@@ -78,6 +86,14 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
   Clone 26139947-car-sim removed after the three icall boots (`RSF_TRUTH_ONLY=unitymath_icalls`, ~3 min each).
 - Not claimable yet: add_explosion_force still has no caller-side exact path (the 0x28 query, PhysX's acceleration
   conversion, and a body to hold it); ModuleHurt/BaseVehicleModule.Hurt stay unclaimed.
+- Push 2 (pure, unwired): `rigid::closest::closest_point_on_bounds` (slot 0x28) over `rigid::bounds::world_bounds`
+  (getWorldBounds; every op through `Fz`, FTZ/DAZ with x86's after-rounding tininess); `math::physx::quat_mul`.
+  Oracle line `cp` (tools/unity-native/oracle_rigid.c, the rigid lines split out of physx_oracle.c) runs vanilla's
+  0x15b18e0 over fake actor/shape vtables; `rsf-physics closest-check`: 2 × 100,000 bodies (0–11 shapes, a
+  twentieth near the origin with subnormal inputs), 0 differ; with FTZ/DAZ removed 3,615 differ. Unit cases
+  `rigid::tests::closest_point_on_bounds_matches_native` (incl. the DAZ one). force-check reuses the new
+  bin/oracle_lines.rs (still 0 differ). Car shapes (out/car-sim/car-colliders.txt, `rsf-physics list --prefix
+  assets/content/vehicles/modularcar/ --detail`): 489 box, 564 capsule, 53 sphere, 1 convex (2module_fuel_tank).
 
 ## Files read
 
@@ -85,16 +101,19 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
 - crates/rsf-server/src/vehicle/engine/mount_env.rs:47–59 (body_kinematic, no-op add_explosion_force);
   crates/rsf-vehicle/src/mountable.rs:107–119 (do_explosion_force, exact).
 - crates/rsf-physics/src/math/unity.rs:114 rotate_native = the force calls' world-COM lane order.
+- out/car-sim: cpob.s (0x15b18e0), cb.s (0x201ec50), aef.s:55–129 (the three 0x28 calls; buffer at rsp+0x10).
+- out/physx/src geomutils/src/GuBounds.cpp:53–367 (computeBounds), GuGeometryQuery.cpp:314 (getWorldBounds),
+  pxshared PxQuat.h:366 (operator*), PxTransform.h:136 (transform).
 
 ## Next
 
 Coordinator-confirmed order (ccdd78093 accepted, next wave):
-1. Port 0x28 (`computeBounds` per shape, nearest point), pure, native-checked (extend the `ef` fake or add a line
-   over live shape words, as `hf` does).
-2. Probe: add it yourself through data/vector-probes/server/include.txt (`*VehicleModule*.Hurt state …` /
-   `ModularCar.ModuleHurt state …`) plus a recapture (hurt-load, hurt-crude: see exact-pass.md for their commands).
-   GetAccumulatedForce/Torque are methods: the tap's `ProbeValue.Walk` (tools/tap/src/ProbeValue.cs:40) reads
-   fields/properties only, so it needs a method step.
+1. Done (push 2).
+2. Probe: add it through data/vector-probes/server/include.txt (`*VehicleModule*.Hurt state …` /
+   `ModularCar.ModuleHurt state …`, path `…rigidBody.GetAccumulatedForce()`; no tap change, see § Native) plus a
+   recapture (hurt-load, hurt-crude: see exact-pass.md for their commands). Wiring also needs the body's shape
+   list as PhysX holds it: which colliders attach to the car's Rigidbody (modules' own, triggers, WheelColliders'
+   shapes) and their getShapes order; probe or truth-dump it, don't assume.
 3. Wire `add_explosion_force` (engine/mount_env.rs:59) behind the pin: write the force/torque to the car's existing
    body state (no new Component/Resource), byte A/B, then claim.
 - Gotcha: never overwrite shared out/regress/<entry> or truth inputs in place before your push lands; A/B new

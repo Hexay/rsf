@@ -109,5 +109,8 @@ fn length(d: Vec3) -> f32 {
     ((d.x * d.x + d.y * d.y) + d.z * d.z).sqrt()
 }
 
+pub mod bounds;
+pub mod closest;
+
 #[cfg(test)]
 mod tests;

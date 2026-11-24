@@ -34,6 +34,31 @@ const CASES: [(&str, &str); 7] = [
     ),
 ];
 
+/// physx_oracle `cp` lines and UnityPlayer.so's answers: a unit sphere from (3, 0, 0); no shapes (the world COM);
+/// a subnormal-radius sphere at the origin, which getWorldBounds' DAZ reads as radius 0.
+const CP_CASES: [(&str, &str); 3] = [
+    (
+        "40400000 00000000 00000000 00000000 00000000 00000000 3f800000 00000000 00000000 00000000 00000000 00000000 00000000 1 0 00000000 00000000 00000000 3f800000 00000000 00000000 00000000 3f800000",
+        "3f800000 00000000 00000000 40800000",
+    ),
+    (
+        "40400000 00000000 00000000 00000000 00000000 00000000 3f800000 00000000 00000000 00000000 3f800000 00000000 00000000 0",
+        "3f800000 00000000 00000000 40800000",
+    ),
+    (
+        "3f800000 00000000 00000000 00000000 00000000 00000000 3f800000 00000000 00000000 00000000 00000000 00000000 00000000 1 0 00000000 00000000 00000000 3f800000 00000000 00000000 00000000 00012345",
+        "00000000 00000000 00000000 3f800000",
+    ),
+];
+
+#[test]
+fn closest_point_on_bounds_matches_native() {
+    for (k, (input, want)) in CP_CASES.iter().enumerate() {
+        let fields: Vec<&str> = input.split_whitespace().collect();
+        assert_eq!(closest::oracle_cp_line(&fields), *want, "case {k}");
+    }
+}
+
 #[test]
 fn explosion_force_matches_native() {
     for (k, (input, want)) in CASES.iter().enumerate() {
