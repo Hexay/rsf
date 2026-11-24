@@ -61,12 +61,35 @@ lsspawn2.sh, posparent.sh, siege3.sh (`<scratchpad>/recapture/`). Every up/run/d
   at spawn. Ours' hit (13, 32178) must come from a crane pose (arm/magnet lowered) or collider shape
   vanilla doesn't have; the full vanilla collider dump (paths, layers, world poses) is in the log.
 
-### In progress
+### 4b. Crane pose at ours' NoClip (dumpnodes)
 
-- 2: vanilla caller found (posparent r1): `DeployedRecorder.DoStick < DoCollisionStick < OnCollision <
-  EntityCollisionMessage.OnCollisionEnter`. Port in progress, files kept out of the tree in
-  `<scratchpad>/recapture/item2-save/`.
-- 5: out/recapture/ageup/r1 has one StartAgeTimer draw (sheep 12681), not yet pinned.
+- s6's crane snapshots: yaw 1 at spawn, then arm1 = arm2 = yaw = 0 (`yawState %= 1f` on the first
+  fixed tick; no driver). A fresh vanilla crane reads the same (`rsf.dumpnodes`: states + Animator
+  floats, then 122 node world/local TRS from Crane/Crane_Magnet/Root); same 4 noclipat paths: no hit.
+  Copy: out/recapture/crane2. Truth has no crane Animator data (only DoorPoseDump/doorposes.json);
+  a CranePoseDump in that pattern is the missing extract (fix-physorder may own it).
+
+### 2. DeployedRecorder.DoStick (dc95090d1)
+
+- Caller (posparent r1 SetParent stack): `DeployedRecorder.DoStick < DoCollisionStick < OnCollision <
+  EntityCollisionMessage.OnCollisionEnter`. Ported in deployable/media/recorder.rs; stick.rs split
+  into through_explosive / is_own_child / place_on (TimedExplosive unchanged); flight.rs dispatches a
+  recorder's first contact there. rsf-client `throw` step; data/repro/cassette-backpack.txt.
+- New entry cassette-stick (posparent r1): 24727 pairs and parents to its backpack (bone closest).
+- A/B vs master: 18 entries with thrown recorders move; the 4 ratchet "worse" ones were checked by
+  statediff group diff: sja3-npcshots-s25, sja2-flamepin-s10, inv4-droplos-s21 = recorder
+  `<missing>/<extra>` → paired (its pre-existing ownership/storageBox/pose diffs now count);
+  sja3's parent is a neighbouring backpack (35213 vs 35193, flight contact). gather8-gaps-s11
+  unmapped 4: ours' recorder 36105 lands on woodbox 32805 and parents; vanilla's lands on terrain
+  beside it (flight contact, not the stick). Accepted with that reason.
+- Open: the recorder's flight contact point/pose (ours' rot.y 270.0 = spawn rotation: Body has no
+  angular tumble for it).
+
+### 5. StartAgeTimer draw (livestock-agetimer)
+
+- data/repro/livestock-ageup.txt (livestock.ageScale 0.002, familiarityRate 20, trustToLead 1):
+  trust → RefreshHusbandryClocks → StartAgeTimerIfIdle draws `LivestockAnimal.StartAgeTimer` (sheep
+  12681, ~31 s in). Pinned as livestock-agetimer from out/recapture/ageup/r1: 0/20 differ.
 
 ## Round 8
 
