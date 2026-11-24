@@ -188,14 +188,16 @@ Named causes and open items:
 - phases.rs PEAK (±2 ms) has no vanilla source (TODO(exact)).
 - Gotcha: `+rsf.trace` takes a probes toml (`[[probe]] fn = "…"`), not a fn name.
 
-## Held children of a pinned NPC (round 8, fix-snaporder)
+## Held children of a pinned NPC (round 8, fix-snaporder; diagnosed, fix reverted)
 
 - Vanilla: a held entity spawns limitNetworking (ItemModEntity.OnItemCreated). PlayerInventory.OnItemAddedOrRemoved
   (PlayerInventory.cs:364-376, holdable branch) invokes UpdatedVisibleHolsteredItems at +0.1 s, and its
   UpdateVisiblity_Holster/_Hand clears the limit. Commit b7f61c527 cites :909-914, which is OnClothingChanged's copy.
-- Pin path: `puppet::init` limits a child pin with no `start` on its own (not HiddenWithParent), so it shows at its
-  own first step rather than its root's. gather-herd3-r3: ScarecrowNPC 26132 goes alone at 47.5965 and held 26137/26139
-  go in conn 3's next flush (47.7273). Before the fix, ours sent all three in the first flush.
+- Pin path: gather-herd3-r3 ScarecrowNPC 26132 goes alone at 47.5965; held 26137/26139 go in conn 3's next flush
+  (47.7273). Ours shows children with the root (`npc::follow`, HiddenWithParent), so all three go in the first flush.
+- Tried b7f61c527 (child limited on its own until its own first step), reverted in 2f0e7ad2d: 32 regress fails.
+  Child pins carry no track or start at all, so the children never showed (ckpt-gather-r1: vanilla destroys a sickle
+  ours never sent). Fix needs identity in the pins: each child's first vanilla send, recorded by tools/replay.
 - Live path was already ported: `spawn_group::loadout::give_item` → `holster::on_given_before_watch` (the 0.1 s invoke),
   with the held entity spawned limited (`held::spawn_as`). Ours' trace: NPC 24087's limit at 2.5449, then
   UpdatedVisibleHolsteredItems at 2.6454 unlimits 24104/24113. NPCPlayer.ServerInit's order also matches, because
