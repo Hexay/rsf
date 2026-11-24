@@ -81,6 +81,10 @@ Before the team data: 27/17, 7/4, 14/5.
 - Score (`out/livestock/live-score.sh`, c920066f7; state≠ pins/live, snapcount L1 pins→live, seen
   pins dropped): herd-r3 22/23, 0→21, 2 of 12; herd2-r3 22/27, 0→0, 2; misc15-r3 23/27, 0→83, 2.
   The L1 is two cows: herd-r3 12681/12682 send 26/25 vs vanilla's 15, misc15 12682 4 vs 87.
+- Save cache (`livestock_save_cache`): live drops `herd_pose`. Built at boot, cleared by
+  SendNetworkUpdate/InvalidateNetworkCache/a move, rebuilt at the end save. On all 4 savepose entries
+  ours and vanilla clear all 12 animals. The live end poses are metres off: that's the FSM's motion,
+  which the pins masked (herd-r3 12682: vanilla Charge/Headbutt, ours Flee; ours never moves it).
 
 ### Before the flip (live by default, herd pins deleted)
 

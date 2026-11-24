@@ -19,6 +19,10 @@ pub(super) fn place(world: &mut World, e: Entity, (p, q): ([f32; 3], [f32; 4])) 
     }
     tf.position = pos;
     tf.rotation = rot;
+    // TransformChanged's InvalidateNetworkCache. TODO(exact): only the save cache's half; NetCache stays (position_net::transform_changed too)
+    if let Some(n) = world.get::<Networkable>(e) {
+        super::livestock_save_cache::cleared(world.id(), n.id.0);
+    }
     colliders::move_colliders(world, e);
     let group = grid_group(world, e);
     let was = world.get::<Networkable>(e).and_then(|n| n.group);

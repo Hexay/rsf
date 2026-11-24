@@ -44,6 +44,7 @@ pub fn pin_save_poses(world: &mut World) {
     let live = crate::animal::brain::livestock_save_cache::live(world.id());
     let mut rebuilt = Vec::new();
     for &(id, cleared) in &live {
+        tracing::debug!(target: "rsf_server::validate", "livestock {id}: save cache cleared since boot {cleared}");
         if cleared {
             c.cached_poses.remove(&id);
             super::familiarity::cache(world, id);
