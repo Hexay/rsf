@@ -9,6 +9,7 @@ mod clocks_spoil_queue;
 mod clocks_spoil_swap;
 mod combat_corpse_box;
 mod combat_drop_container;
+mod combat_push_shield;
 mod config_args;
 mod core5_ports;
 mod core_tail_ports;
