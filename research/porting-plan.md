@@ -38,6 +38,30 @@ random bots rarely exercise an unported system, and replay pins hide it.
 5. The coordinator acts on finished reports only; no per-notification status turns.
 6. Disk: keep segment and regress outputs only for failures; hunts keep pinned windows only.
 
+## Rounds
+
+Round log (moved from coordinator memory 2026-11-24); standing decisions stay in memory.
+
+- 2026-11-21 round 3 = "mostly exact": once the breadth ready-queue is near empty, most agents run exact passes per
+  system (docs/server/EXACT-PASS.md), one breadth agent takes the unowned core tail.
+- 2026-11-21 round 4 = "fix tools first": determinism (decisive A/Bs) + stable/correct progress numbers land before
+  the wiring (inline→port behaviour pushes) and capture agents start; plan for those is EXACT-PASS.md § Open, across systems.
+- 2026-11-22 round 5 = "unblock + infra": vehicle BodyEnv split, ai livestock/swimming hosts, vector bench + probes,
+  ledger tooling (UnityEngine/Rust.Clans), one core-breadth agent.
+- 2026-11-22 round 6 = "mixed unblock": livestock host (shadow first), Hurt HitInfo vectors + car damage + turrets,
+  console-spawned ServerProjectile sim, rsf-unity gaps + >300-line splits, core exact pass. Round-6 briefs: no
+  sub-agents, don't edit EXACT-PASS.md (main folds it), panicking env leaves only when unreachable (list them per push).
+- 2026-11-23 round 7 (picked by main, not asked): dismount-in-terrain divergence, tap server-send frames +
+  recaptures, replay determinism (join wobble, ai master-vs-master), vehicles wiring, core bench gaps 2; livestock
+  shadow continues; one docs-fold agent. Briefs require unit tests before push (prepush only compile-checks them;
+  now in FIX-AGENT-BRIEF § Before pushing).
+- 2026-11-23 round 8 (picked by main, not asked; launched as 4 of 6 round-7 agents finished): recaptures with the
+  new tap (gather/sf, fixed save probe, trains, core-bench gaps), SnapshotQueue HashSet order + Transform quaternion,
+  vector-bench infra (rsf.ai boot, traced callees, ab-bytes/prune fixes), docs fold; livestock + vehicles carry on.
+- 2026-11-24 round 9 (picked by main, not asked): Wolf2 reachable inputs then opt-in/default live switch; physics
+  query-order parity (Vis.Entities + NoClip, from native PhysX); captures 3 (Spawnable.Population, SetParent stack,
+  mortar, NoClip trace, age-up); livestock carries on; car rigidbody sim once vehicles stops. Speed-up landed first.
+
 ## System order
 
 Value = live-server behaviour gained. Test = how exactly we can prove it.
