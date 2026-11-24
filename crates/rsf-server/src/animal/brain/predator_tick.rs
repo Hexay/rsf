@@ -16,6 +16,7 @@ use super::sight::ServerSight;
 use super::{Ai, Brain};
 use crate::combat::hit::HitInfo;
 use crate::combat::hurt::Combat;
+use crate::combat::shield_port;
 use crate::entity::bounds::position;
 use crate::entity::player::Player;
 use crate::entity::rpc::rpc_to_group;
@@ -211,19 +212,22 @@ fn land_food(world: &mut World, f: FoodWrite) {
 /// the invoke that queued it.
 pub(super) fn land_effect(world: &mut World, e: Entity, x: Effect) {
     match x {
-        Effect::Attacked { target, damage, damage_type } => {
+        Effect::Attacked { target, damage, damage_type, rotation } => {
             let Some(t) = entity(world, target) else { return };
+            let (at, from) = (position(world, t).unwrap_or_default(), position(world, e).unwrap_or_default());
             // `OnAttacked(…, ignoreShield: false)`
-            if world.get::<Player>(t).is_some() && !crate::npc::is(world, t) && crate::entity::player_held::try_get_active_shield(world, t).is_some() {
-                // TODO(exact): ProcessAngleBasedShieldDetection (the block test, the shield's own Hurt)
+            let attacker = shield_port::Attacker { position: [from.x, from.y, from.z], rotation };
+            if shield_port::process_angle_based_shield_detection(world, t, attacker) {
                 return;
             }
-            let (at, from) = (position(world, t).unwrap_or_default(), position(world, e).unwrap_or_default());
             let mut info = HitInfo::new_damage(Some(e), t, damage_type as usize, damage, at, from);
             crate::melee::on_attacked(world, t, &mut info);
         }
-        // TODO(exact): BasePlayer.DoPush (AddTempSpeedHackBudget, PauseTickDistanceDetection, RPC_DoPush); tiger/croc only
-        Effect::Push { .. } => {}
+        Effect::Push { player, force } => {
+            if let Some(p) = entity(world, player) {
+                crate::entity::player_misc::do_push(world, p, crate::math::Vec3 { x: force[0], y: force[1], z: force[2] });
+            }
+        }
         Effect::Rpc { name } => {
             let id = world.resource::<StringPool>().get(name);
             rpc_to_group(world, e, id, Vec::new());

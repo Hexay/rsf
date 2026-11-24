@@ -42,6 +42,7 @@ pub mod projectile;
 pub mod protection;
 pub mod respawn;
 pub mod skeleton;
+pub mod shield_port;
 pub mod state;
 pub mod structure;
 pub mod tick;
