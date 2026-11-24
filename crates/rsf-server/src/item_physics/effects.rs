@@ -78,12 +78,14 @@ pub fn fire_pinned(world: &mut World) {
         let mut due = Vec::new();
         for (e, mut pin) in q.iter_mut(w) {
             while pin.0.front().is_some_and(|(t, _)| *t <= now) {
-                due.extend(pin.0.pop_front().map(|(_, arg)| (e, arg)));
+                due.extend(pin.0.pop_front().map(|(t, arg)| (t, e, arg)));
             }
         }
+        // vanilla's order is its callbacks' (the recorded µs times), not ours' query order
+        due.sort_by(|a, b| a.0.total_cmp(&b.0));
         due
     });
-    for (e, arg) in due {
+    for (_, e, arg) in due {
         broadcast(world, e, &arg);
     }
 }
