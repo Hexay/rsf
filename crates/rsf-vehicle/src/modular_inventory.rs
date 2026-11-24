@@ -23,7 +23,7 @@ pub trait ModularItemEnv: StorageEnv {
     fn kill(&mut self, ent: u64);
     fn kill_gib(&mut self, ent: u64);
     /// `BaseModularVehicle.ModuleHurt(module, info)` (the base class's).
-    fn base_module_hurt(&mut self, car: u64, module: u64);
+    fn base_module_hurt(&mut self, car: u64, module: u64, hit: Hit);
     /// `module.PropagateDamage`
     fn propagate_damage(&mut self, module: u64) -> bool;
     /// `item.info.category == ItemCategory.Component`
@@ -43,6 +43,8 @@ pub struct Hit<'a> {
     pub damage_types: &'a [f32],
     pub initiator: Option<u64>,
     pub use_protection: bool,
+    /// `HitPositionWorld`
+    pub hit_position: crate::math::V3,
 }
 
 /// port: BaseVehicleModule.Hurt(HitInfo) — `vehicle_module_hurt`: the car's virtual `ModuleHurt`
@@ -66,7 +68,7 @@ pub struct CarDeath {
 /// port: ModularCar.ModuleHurt(BaseVehicleModule,HitInfo) — a dead car gibs past 600 damage taken
 /// more than 1 s after death; a live one spreads non-decay damage (15–40 %).
 pub fn car_module_hurt(env: &mut dyn ModularItemEnv, car: u64, module: u64, death: &mut CarDeath, hit: Hit) {
-    env.base_module_hurt(car, module);
+    env.base_module_hurt(car, module, hit);
     if env.is_dead(car) {
         if env.time() - death.death_time > 1.0 {
             for &d in hit.damage_types {
@@ -215,7 +217,7 @@ pub fn car_post_server_load(env: &mut dyn ModularItemEnv, v: &mut Vehicle) {
 pub fn propagate_damage_to_modules(env: &mut dyn ModularItemEnv, car: u64, hit: Hit, min_pct: f32, max_pct: f32, ignore: Option<u64>) {
     const SITE: &str = "ModularCar.PropagateDamageToModules";
     rsf_vectors::cover::hit(SITE);
-    let Hit { damage_types, initiator, use_protection } = hit;
+    let Hit { damage_types, initiator, use_protection, .. } = hit;
     traced(env, SITE, Some(car), &[], |env| {
         for m in env.attached_modules(car) {
             if Some(m) == ignore || env.health(m) <= 0.0 {

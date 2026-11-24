@@ -239,7 +239,7 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   neither `add_explosion_force` nor `body_kinematic`.
 - Prerequisite for the ModuleHurt claim: a simulated car rigidbody (wheel colliders, suspension,
   PhysX-matching integration in rsf-physics). Today cars move by pinned poses (vehicle/track.rs), which already
-  carry vanilla's push. Decided against: wiring the guard with a no-op force sink, and a per-car attach list
+  carry vanilla's push. Decided against (superseded by the car rigidbody pass below): wiring the guard with a no-op force sink, and a per-car attach list
   for the PropagateDamageToModules claim. Both would be 0-byte claim-enablers that aren't worth their cost.
 - Claims of this pass: BaseMountable.GetMounted, RidableHorse.get_HasSingleSaddle,
   BaseVehicleModule.get_PropagateDamage, BaseVehicleModule.OnHealthChanged, BaseCombatEntity.OnHealthChanged,
@@ -247,6 +247,30 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   BaseVehicleModule.AcceptPropagatedDamage. Blocked: ModularCar.ModuleHurt (car rigidbody),
   ModularCar.PropagateDamageToModules (attach order). Unreached modular_env hooks (editing, lift, storage) stay
   `unimplemented!()`.
+
+## Car rigidbody pass (fix-car-rigidbody, worktree /srv/agents/work/rf-car-rigidbody, logs out/car-rigidbody/)
+
+- Attach order (59a61394b): the "net id order on every path" above is wrong for a boot. SaveRestore.Load
+  spawns records in file order (saveList's HashSet order, persist/save_list.rs), and each child's Load parents it,
+  so OnChildAdded's Invoke(0) adds modules in file order. Det vanilla boot of out/botfarm/veh26/r6/window.sav:
+  car 151633 lists [151646,151638,151642] while net id order is [151638,151642,151646] (out/car-rigidbody/savorder.txt).
+  `ModularInventory.attached` holds the order: vehicle/attached_modules.rs `added` (preset spawn, children/spawn.rs,
+  modular_load), with `load_order` = save-list order on a real boot. Every reader (car_damage, collision_damage,
+  decay, engine, modular_env) goes through `attached`. TODO(exact) left: a live-save window keeps net id order
+  (vanilla's is the server's history), and the add happens at spawn, not on the next LateUpdate.
+- Vectors data/vectors/server/hurt-load (scenario data/scenarios/hurt-load.txt; its header has the capture
+  command): 22 vectors, 12 pass. PropagateDamageToModules' module healths pass with the list seeded from pre.
+  known.txt H1: VehicleModuleCamper.PostConditionalRefresh is unported. A camper health change (OnHealthChanged →
+  RefreshConditionals) re-places the bbq, seats and storage at the active CamperSeatConfig's world pose. Truth has
+  no CamperSeatConfig yet (SeatPositions, StovePosition, StoragePosition per conditional), so a tools/truth
+  extractor, the pose through rsf-unity Transform, and SendNetworkUpdate are needed. H2: the Hurt probes hold the
+  car without `<AttachedModuleEntities>`. Add `*VehicleModule*.Hurt state <AttachedModuleEntities>k__BackingField`
+  to include.txt, regen hurt.toml and recapture. Both block the PDTM claim, since H1 is in its callees.
+- DoExplosionForce (79e365cb3): base_module_hurt calls rsf_vehicle::mountable::do_explosion_force with the
+  prefab's explosionForceMultiplier and explosionForceMax. engine/mount_env.rs gives isKinematic (false on a car
+  with a body) and a no-op AddExplosionForce. The replay track pin carries the push. ModuleHurt stays unclaimed
+  (TODO(exact) live). Size of a real car body: WheelCollider suspension and friction, CarPhysics, and PhysX's rigid
+  solver, bit-exact. That's a new rsf-physics subsystem and out of scope for a line.
 - Trains (parked, negative result): TrainCar.SetTheRestFromFrontWheelData's `ref frontTS` and every
   TrainTrackSpline `this` are plain objects the tap records with `transform.rotation` only (no position, no
   node id), so no vector can name the spline; MoveAlongSpline's `MoveResult` records `ret: null`. Unblock in the

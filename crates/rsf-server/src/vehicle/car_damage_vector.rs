@@ -7,7 +7,6 @@ use rsf_vehicle::modular_inventory::CarDeath;
 use super::car_damage::{is, propagates, set_propagates};
 use super::engine::Engine;
 use super::engine::car::ModuleEngine;
-use crate::entity::Networkable;
 use crate::probe::V;
 use crate::watch::Field;
 
@@ -25,15 +24,14 @@ fn set_death(w: &mut World, e: Entity, f: impl FnOnce(&mut CarDeath)) -> Result<
     Ok(())
 }
 
-/// `AttachedModuleEntities`: the car's modules in net id order.
 fn modules(w: &World, car: Entity) -> Option<V> {
-    if !is(w, car, "ModularCar") {
-        return None;
-    }
-    let mut q = w.try_query::<(Entity, &Networkable)>()?;
-    let mut ids: Vec<u64> = q.iter(w).filter(|&(m, _)| crate::children::parent_of(w, m) == Some(car) && is(w, m, "BaseVehicleModule")).map(|(_, n)| n.id.0).collect();
-    ids.sort_unstable();
-    Some(V::Json(ids.into()))
+    is(w, car, "ModularCar").then(|| V::Json(super::attached_modules::attached_ids(w, car).into()))
+}
+
+fn set_modules(w: &mut World, car: Entity, v: &serde_json::Value) -> Result<(), String> {
+    let ids: Vec<u64> = v.as_array().ok_or_else(|| format!("not a list: {v}"))?.iter().map(|x| x.as_u64().ok_or_else(|| format!("not a net id: {x}"))).collect::<Result<_, _>>()?;
+    super::attached_modules::set_attached(w, car, &ids);
+    Ok(())
 }
 
 crate::probe::inventory::submit! {
@@ -48,7 +46,7 @@ crate::probe::inventory::submit! {
 }
 
 crate::probe::inventory::submit! {
-    Field { path: "<AttachedModuleEntities>k__BackingField", read: modules, set: None }
+    Field { path: "<AttachedModuleEntities>k__BackingField", read: modules, set: Some(set_modules) }
 }
 
 crate::probe::inventory::submit! {
