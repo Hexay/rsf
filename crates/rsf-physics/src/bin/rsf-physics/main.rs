@@ -9,6 +9,7 @@
 //!                    [--bones <truth bones.json>]  (FindBoneID's bone parts, .bone sidecar)
 //!                    [--target-poses <truth targetposes.json>]  (knocked-down target chains, .targ sidecar)
 //!                    [--door-sweeps <truth doorsweeps.json>]  (door swing samples, .dswp sidecar)
+//!                    [--crane-poses <truth craneposes.json>]  (magnet crane fixed-step poses, .crn sidecar)
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
 //!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N] [--siege]
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin> [--dump <tsv>]
@@ -216,6 +217,7 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         bones: text("--bones")?,
         target_poses: text("--target-poses")?,
         door_sweeps: text("--door-sweeps")?,
+        crane_poses: text("--crane-poses")?,
         // --no-builtin-meshes: what the built-ins add (libdiff against a bake without them)
         builtin_meshes: if argv.iter().any(|a| a == "--no-builtin-meshes") { Vec::new() } else { builtin_meshes(&install)? },
     };

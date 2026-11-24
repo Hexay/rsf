@@ -214,7 +214,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         } else {
             report.with_colliders += 1;
             prefabs.insert(*id, parts);
-            if input.door_poses.is_some() || input.bones.is_some() || input.target_poses.is_some() || input.door_sweeps.is_some() {
+            if input.door_poses.is_some() || input.bones.is_some() || input.target_poses.is_some() || input.door_sweeps.is_some() || input.crane_poses.is_some() {
                 door_keys.insert(*id, part_keys);
             }
         }
@@ -249,7 +249,16 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         }
         None => HashMap::new(),
     };
+    let cranes = match &input.crane_poses {
+        Some(text) => {
+            let (cranes, pairs) = super::crane_poses::attach(&prefabs, &door_keys, text)?;
+            (report.cranes, report.crane_pairs) = (cranes.len(), pairs);
+            cranes
+        }
+        None => HashMap::new(),
+    };
     let mut lib = ColliderLibrary::new(input.build.clone(), prefabs, meshes);
+    lib.cranes = cranes;
     lib.bones = bones;
     lib.targets = targets;
     lib.sweeps = sweeps;
