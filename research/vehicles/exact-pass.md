@@ -298,6 +298,8 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
     quaternion (StoredRotation/RestoredEuler), since store is not idempotent: this fixed the car roots' 1-ulp reads.
   - Gate dropped (its own push): rsf.camper.live, ServerConfig.camper_live, RSF_VECTORS_CAMPER_LIVE and
     hurt-load/known.txt are gone. PostConditionalRefresh runs by default, and every hurt-load vector passes.
+    Its #[hit] first sat above the camper class check, so 88 entries without a camper "hit" it (the #[hit]
+    pitfall). The untagged virtual dispatcher now checks the class first.
   - Claims (all vectors pass, 0 skip, no known line):
     - Claimable: EngineStorage.OnModuleDamaged (4), ModularCar.ModuleReachedZeroHealth (2), ModularCar.OnDied (1).
     - Unclaimed, a TODO(exact) callee: ModularCar.ModuleHurt (13) and BaseVehicleModule.Hurt (29) reach

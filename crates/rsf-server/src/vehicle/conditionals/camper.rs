@@ -21,13 +21,18 @@ fn seat_config(world: &World, module: Entity) -> Option<SeatConfig> {
     def.conditionals.iter().zip(active).filter(|(_, a)| **a).filter_map(|(c, _)| c.seat_config.clone()).next_back()
 }
 
+/// The virtual `PostConditionalRefresh`: only the camper's overrides the empty base. The class check
+/// stays out of the port so its `#[hit]` fires for campers only.
+pub fn post_conditional_refresh(world: &mut World, module: Entity) {
+    if crate::vehicle::prefab(world, module).is_some_and(|i| i.is("VehicleModuleCamper")) {
+        camper_post_conditional_refresh(world, module);
+    }
+}
+
 /// port: VehicleModuleCamper.PostConditionalRefresh — each mountable to its seat position, the bbq
 /// and storage to their pose, each with a network update.
 #[crate::probe::hit]
-pub fn post_conditional_refresh(world: &mut World, module: Entity) {
-    if !crate::vehicle::prefab(world, module).is_some_and(|i| i.is("VehicleModuleCamper")) {
-        return;
-    }
+fn camper_post_conditional_refresh(world: &mut World, module: Entity) {
     let Some(cfg) = seat_config(world, module) else { return };
     let frame = entity_chain(world, module);
     let target = |chain: &[Local]| {
