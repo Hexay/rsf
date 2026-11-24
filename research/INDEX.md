@@ -17,14 +17,13 @@ Shape: Start here / Tools / Live queue (+ Gotchas), ≤150 lines; rewrite, don't
 
 ## Plans and designs (live)
 
-- porting-plan.md — system order, process rules · 11-parity-tooling.md — tooling plan
+- porting-plan.md — system order, process rules, built tooling
 - port-harness-design.md — vector harness design · physx-stage14-vehicles.md — PhysX vehicle bodies (not started)
 - boat-building-scope.md — PlayerBoat building scope (not started)
 
 ## Recon (reference; cited by docs/ or code)
 
-- 08-protocol-handshake.md — join handshake spec · 09-protobuf-pipeline.md — protobuf codegen
-- 10-transport.md — RakNet transport · 17-auth-users-moderation.md — auth, users, moderation
+- 08-protocol-handshake.md — join handshake spec · 17-auth-users-moderation.md — auth, users, moderation
 - 12-mod-compat.md — Oxide/Harmony compat goal · plugins-oxide-recon.md — Oxide internals
 - 12-client-assets.md — Unity bundle loading · 14-client-benchmark-scenes.md — client bench scenes
 - il2cpp/{clouds,clouds-temporal,clouds-upscale-kernel,grass,lod-distance,reflection-probe,sky-environment,
@@ -66,3 +65,7 @@ Shape: Start here / Tools / Live queue (+ Gotchas), ≤150 lines; rewrite, don't
 
 - core/{breadth-r5,core-vectors-r6,bench-gaps-r6,core-tail,entities,items,players,world,exact-pass}.md —
   per-agent core passes; open items folded into core-handover.md
+- 09-protobuf-pipeline.md — 10-17 protobuf design; superseded by docs/proto/PROTO-PIPELINE.md
+- 10-transport.md — 10-17 transport survey; verdicts in docs/net/RAKNET.md (§ Report 10 inferences, § Transport choice)
+- 11-parity-tooling.md — 10-17 tooling plan; every step built (porting-plan.md § Tooling)
+- 00-SYNTHESIS.md — rewritten to the live direction (the 10-17 synthesis is in git history)

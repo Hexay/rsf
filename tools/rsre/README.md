@@ -1,7 +1,7 @@
 # rsre — Rust-server reverse-engineering index
 
 Per-build method index + decompiled source of the dedicated server's managed assemblies, and a
-differ between builds. Step 1 of `research/11-parity-tooling.md`. Output goes to `out/decomp/<build>/`
+differ between builds. Output goes to `out/decomp/<build>/`
 (gitignored: it is Facepunch's code and must never be committed).
 
 ```
