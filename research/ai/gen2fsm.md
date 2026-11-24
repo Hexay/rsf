@@ -254,6 +254,34 @@ Reached and open:
 Not reached by Wolf2: shore (croc: GoBackToWater, TooFarFromWater), mount (IsTargetProtectedByMount),
 wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leaves, croc water cache.
 
+## Install (2026-11-24): gen2.json with `rootMotionPlayer`
+
+- out/truth/26139947/gen2.json = out/truth-stage/gen2fsm/run/gen2.json (cp .tmp + mv; old one at
+  gen2.json.bak-20261124-gen2fsm). Proof: master 3a6f1cc23's binary, base tree at master, all 223:
+  control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
+  staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
+
+## Push 14 (cf9141a82 + merge f365a2c59): food grid (item 1, part 1)
+
+- rsf-server animal/brain/food.rs: `Ai.food` = rsf-ai `FoodManager`. Hooks (vanilla call points):
+  Add at `lifecycle::server_init` (BaseCorpse.ServerInit, every corpse) and WorldItem.InitializeItem
+  (world_item.rs `drop_turned`, weapons/world_object.rs, rehydrate.rs `world_item` = Load); Move at
+  item_physics/net_position.rs and entity/position_net.rs `transform_changed`, after the base; Remove
+  at kill.rs `destroy` after the children (DestroyShared / DoServerDestroy → DestroyItem; pickup,
+  merge and RemoveFromWorld kill in the same call). `food::seed` at Ai's insert: Ai comes after
+  `init_restored`, so the boot's food is added then, in net id order (= the restore's Spawn+Load order).
+- Gotcha: the brain pass (mod.rs `frame`) and predator_invoke.rs `invoke_body` hold `Ai` out of the
+  world while ragdolls and bites land. `food::lend` moves the grid onto `Pass` (the existing pass
+  resource, now `{at, food}`) and `take_back` returns it; hooks look at Pass's loan first
+  (predator_inline puts a lent-out Ai back). Re-inserting Ai around the lands was rejected: hurt.rs
+  and livestock `with_animal` would then run their Ai branches for in-pass bites (behaviour change).
+- `ItemDefinition.meat` from items.json `Traits`: no 26139947 item has Meat, so DroppedItem food is
+  dead code this build; corpses are the only food.
+- Test: animals.rs `a_corpse_dropped_inside_the_brain_pass_is_food_until_killed`.
+- Proof: A out/bin/80781b7f9 (= ca34914bb), B out/bin/cf9141a82, base tree at cf9141a82: control
+  1966 same 0 DIFF; A/B 223/223, only coverage.json (223×), statediff 0 (out/gen2fsm/ab/sum-p14.txt).
+  kill.rs changed on master too: merged, prepush on the merge.
+
 ## Push 13 (80781b7f9): root motion (item 5)
 
 - rsf-ai: `AnimEnv::play_rm(rm asset name)`; `PlayAnimation.rm` (bodies.rs `play(r, rm)` keeps the
