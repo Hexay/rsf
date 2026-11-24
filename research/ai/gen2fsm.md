@@ -146,9 +146,7 @@ the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_
 - rsf-ai fsm/states/unreachable.rs + Body::Unreachable; UnreachableEnv on Predator
   (predator_kinds.rs). `Host.state_pause` (Graph.state_pause between ticks) is the state's
   Agent.Pause(this) source; `release_pause` honours it.
-- TODO(exact): curve keys (gen2.json records hold key counts only: need the keys in ai-gen2-init),
-  SampleGroundPositionWithPhysics (no host AgentEnv: returns a miss at the target), inline
-  OnAttacked order vs later sends.
+- TODO(exact) left after items (a)/(b): inline OnAttacked order vs later sends (item (c)).
 
 - Proof: control ffb vs ffb 221/221, 1948 same; A/B ffb19a1b9 vs db08f3f2f 221/221, 1948 same,
   0 diff (out/gen2fsm/ab/{control-p9,ab-p9}.txt). Sim tests at db08: 855 pass. Landed (accepted).
@@ -159,21 +157,63 @@ the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_
 
 - `Graph.first` (wolf `h.wait`, sea `h.spawning`); predator_tick::tick calls the existing
   `rsf_ai::predator::start` when `fsm.current` is None (first tick, as `basic::start`).
-- prepush PASS at 4deede2c5. Remaining: filtered tests (rsf-ai + rsf-server animal/brain, per the
-  new brief), push, replay-at both shas, A/B vs db08f3f2f (control first).
+- Proof: A = 70de12fd6 (local-only revert of e038504a1 on 767b9534d), B = 767b9534d: control and
+  A/B both 221/221, 1948 same, 0 diff (out/gen2fsm/ab/{control-p10,ab-p10}.txt).
+
+## Item (a) (f21dff49a + 68256d7d4): root-motion curves
+
+- No dump/install needed: Gen2RootMotion.cs already writes keys + weights + wrap modes into
+  gen2.json `rootMotion` (56 assets, all unweighted, ClampForever both sides).
+- rsf_ai::motion_curves reads it at brain init (`rsf.truth`), shared Arc on every Prefab; evaluated by
+  rsf_farm::curve::evaluate (native-oracle exact). AttackUnreachable carries `anim_clip` (RMD name).
+- Proof: A 767b9534d vs B f21dff49a: control and A/B 221/221, 1948 same, 0 diff. Landing wave 179.
+
+## Item (b): ground sample under the target (decided)
+
+- `Predator.physics`: `Physics` (two Arcs) cloned in predator_tick.rs `lend`, the constructor the tick
+  and invokes share. predator_ground.rs `GroundEnv` implements rsf-ai AgentEnv over it: `trace_down`
+  = `GamePhysics.trace` (what game_port `trace_realm` wraps), no Unity navmesh (AI.cs:274 default),
+  no independent navmesh (ours' agents are `Agent::new`), so nav↔world is identity as vanilla's.
+- rsf-ai gains the WS overload `sample_ground_position_with_physics_ws` (RustNavMeshAgent.cs:2842);
+  `sample_ground_under` = WS overload(target pos, 2, PLAYER_RADIUS 0.5, GROUND_LAYER_MASK) →
+  `NavToWorldSpace(hit.point)` (State_AttackUnreachable.cs:55-62).
 
 ## Next (coordinator, before the live switch; each its own push)
 
-- (a) Curve keys: extend tools/truth to dump AnimationCurve keys (time, value, in/outTangent,
-  weighted mode) for the states' RootMotionData curves; install with cp+mv + backup; port Unity's
-  curve Evaluate from rsf-unity or UnityPlayer.so (never hand-written). Consumer:
-  predator_kinds.rs `UnreachableEnv::curve` (returns 0, TODO(exact)).
-- (b) An AgentEnv on the predator host for SampleGroundPositionWithPhysics (rsf-ai
-  agent/sample.rs:84); consumer `sample_ground_under` in predator_kinds.rs.
-- (c) Inline OnAttacked (State_AttackUnreachable.SetPhase Attack) at vanilla's call point inside
-  the update, Known snapshot updated. Hard part: the tick runs with the world's lends taken
-  (Host::lend takes nav/layers/rand) and melee::on_attacked needs &mut World; needs a design
-  (e.g. give the lends back around the call, or split the FSM tick at that point). Ask first.
+- (c) Inline OnAttacked: design below (coordinator agreed; implement next).
+
+## Item (c): inline OnAttacked at the call point (design)
+
+Vanilla: State_AttackUnreachable.SetPhase(Attack) calls `baseCombatEntity.OnAttacked(35, Bite, Owner,
+ignoreShield: false)` inside OnStateUpdate (State_AttackUnreachable.cs:105-108); OnAttacked builds
+`HitInfo.Init(attacker, this, …)` with `PointStart = attacker.transform.position` (HitInfo.cs:285-292)
+and the shield test reads `attacker.transform.position/forward` (BaseCombatEntity.cs:1228-1250).
+After it in the same tick only the end transitions / next state's enter can read the target
+(fsm/run.rs: transitions before update, end transitions after; only when the leap ends this update).
+Ours today lands it after the brain is back, after the tick's own sends (predator_tick.rs `land`).
+
+Steps at the call, each against vanilla's order (one shared helper on the host, no copy):
+1. Lend back what the hurt path reads: rand (`give_back_detached`), TerrainLayers, Ai into the world.
+   Ours-only artifacts: vanilla's world is whole during the call. Re-taken after.
+2. Leap pose as state only: set the attacker's Transform to the agent pose for the call, restore it
+   after. Vanilla's state wrote `Owner.transform` already; its position send is deferred (agent tick /
+   frame-end update), so `place` (which sends position + group change, place.rs:29-32) is NOT run.
+3. RPCs queued earlier this tick (`host.sends`): sent before the call. Vanilla's ClientRPC writes at
+   once (BaseEntity.cs:2671-2680 → ClientRPCSend `write.Send`).
+4. Flags queued earlier this tick (`host.flags`): applied before the call with `flags::set`
+   (start_set_flags SendNetworkUpdate = state + QueueUpdate, no send). Vanilla's SetFlag →
+   SendNetworkUpdate only queues (BaseNetworkable.cs:777-797), so the queue order (attacker's update
+   before the target's hurt update) needs it; nothing is sent early.
+5. The existing Effect::Attacked landing (shield, HitInfo from the leap pose, melee::on_attacked).
+6. Re-take the lends; refresh `Known` of the target (`known_of`) for the end transitions/enter.
+- TODO(exact) left: the attacker's own Brain is out of its entity during the call (it is ticking).
+- Basic-animal bite: the delayed `Owner.Invoke(DoDamageAction)` lands in InvokeHandler's LateUpdate
+  slot (bite.rs `land_due`): same as vanilla, no gap. The immediate `ScheduleDamage → DoDamage()`
+  (no Animation or DamageAtClipFraction ≤ 0, State_AnimalBite.cs:100-105; ours `bite_now`, landed
+  after the tick's sends) has the same gap; unreached: every bite record (Bear, PolarBear, Boar)
+  has an Animation and fraction 0.35. It takes the same helper.
+- Type cost: the FSM tick needs `&mut World` / `&mut Ai` / layers during `fsm.tick` (Host and
+  Predator gain a lifetime). A/B can't see it (no predator live, bite path unreached).
 - Then the live switch: drop `is_predator` from `prefab_of`/`live_class` (mod.rs); A/B all,
   trace every changed entry with aicmp/firstdiv/statediff.
 - ScientistNPC2 bench brain (npc-networking#14900/14908/14916), then `task port:queue -- ai`.

@@ -79,6 +79,11 @@ impl Agent {
         self.has_straight_path_to_ns(nav, ns, env)
     }
 
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SampleGroundPositionWithPhysics(Vector3,NavGroundHit&,Single,Single,Int32)
+    pub fn sample_ground_position_with_physics_ws(&self, p: V3, max: f32, radius: f32, mask: i32, env: &impl AgentEnv) -> (bool, GroundHit) {
+        self.sample_ground_position_with_physics(self.world_to_nav_space(p, env), max, radius, mask, env)
+    }
+
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SampleGroundPositionWithPhysics(NavVector3,NavGroundHit&,Single,Single,Int32)
     /// (hit, hitInfoNS): a miss reports the input point with an up normal.
     pub fn sample_ground_position_with_physics(&self, p: V3, max: f32, radius: f32, mask: i32, env: &impl AgentEnv) -> (bool, GroundHit) {

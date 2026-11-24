@@ -58,6 +58,7 @@ pub(super) fn lend(world: &World, e: Entity, ai: &Ai, g: &mut Graph, mut host: H
         interp_delay: DEFAULT_INTERPOLATION_DELAY,
         health: crate::combat::state::health(world, e),
         max_health: crate::combat::health_port::max_health(world, e),
+        physics: world.get_resource::<crate::physics::Physics>().cloned(),
     }
 }
 
