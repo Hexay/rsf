@@ -24,5 +24,6 @@ impl Ls {
         let now = self.h.now;
         self.h.parts.senses.try_set_target(Some(&f), true, now);
         self.h.target = self.sight_ai().and_then(|ai| target_facts_read(self.world(), self.entity, ai, &self.h.parts.senses, now));
+        self.h.target_mounted = super::super::host::mounted_of(self.world(), self.h.target.as_ref());
     }
 }

@@ -207,6 +207,7 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
             }
         }
         ls.h.target = super::sight::target_facts_read(world, ls.entity, ai, &ls.h.parts.senses, now);
+        ls.h.target_mounted = super::host::mounted_of(world, ls.h.target.as_ref());
     }
     lend(world, sh, ls, now, dt);
     let mut net = None;

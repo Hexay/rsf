@@ -144,6 +144,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
         close_connections: None,
         last_attacked: 0.0,
         state_pause: false,
+        target_mounted: false,
     };
     let needs = needs_of(world, e);
     let (mut fsm, handles) = lf::graph::build::<Ls>(prefab.flag("patrol.enabled").unwrap_or(false));
