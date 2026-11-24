@@ -1,8 +1,10 @@
 # PhysX stage 10: the face-landing ulp gap is scene history, not a PhysX-Custom delta (2026-11-11)
 
+> Archived 2026-11-24: stage record; conclusions in docs/server/PHYSX.md § Results.
+
 Answers (gitignored): `out/physx/s10/{ct,noct}-answers.txt`, two bigmap boots of
 `out/physx/s10/ct-cases.txt` (rawbox-tilt, item-wood, rawbox-tilt15, pile-r1), `ct` with the
-contact dump. Context: research/physx-stage9.md.
+contact dump. Context: physx-stage9.md.
 
 ## Compile flags: ours already match
 

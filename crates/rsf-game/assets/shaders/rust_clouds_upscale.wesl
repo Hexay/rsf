@@ -1,5 +1,5 @@
 // rsf-game volumetric clouds: port of Rust's CloudUpscale compute kernel from its disassembly (our
-// own code; research/il2cpp/clouds-upscale-kernel.md). Per full-res texel: the texel marched this
+// own code; docs/archive/il2cpp/clouds-upscale-kernel.md). Per full-res texel: the texel marched this
 // frame (block offset), the first frame and fast motion take the fresh low-res sample; the rest
 // take last frame's image at the uv reprojected through this block's cloud depth. A select, not
 // a blend. Rust side: src/sky/clouds/render/.

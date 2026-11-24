@@ -1,5 +1,7 @@
 # VolumeClouds temporal path (client 26140533): sizes, block offsets, blue noise, reprojection
 
+> Archived 2026-11-24: client-render trace record, idle since Oct 29; cited by rsf-game sources.
+
 Traced in the client IL2CPP (`tools/il2cpp`). Decompiles are in `out/il2cpp/26140533/trace/clouds/`
 (`p_*`, `up/*`) and in this session's scratch output (never tracked). Values were cross-checked
 against runtime traces `out/il2cpp/26140533/runtime/trace2-20261027c/` (`latest.tsv` and

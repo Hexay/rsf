@@ -1,5 +1,7 @@
 # Cloud temporal upscale and march block mapping (build 26140533)
 
+> Archived 2026-11-24: client-render trace record, idle since Oct 29; cited by rsf-game sources.
+
 How the client's `CloudUpscale` compute kernel works, plus the parts of `CloudMarch` that place
 one ray per block per frame. The pseudo-code below is our own restatement. Raw disassembly is in
 `out/il2cpp/26140533/trace/clouds/kernels/` (regenerate with

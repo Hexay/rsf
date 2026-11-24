@@ -1,5 +1,5 @@
 // A body's PxsBodyCore poses and its shapes' transform-cache entries, and the offsets
-// tools/truth/src/PxIds.cs uses to read the same in vanilla (research/physx-stage12.md).
+// tools/truth/src/PxIds.cs uses to read the same in vanilla (docs/archive/physx/physx-stage12.md).
 #include "shim.h"
 #include <cstring>
 #define private public

@@ -1,5 +1,7 @@
 # Sky / environment lighting multipliers and exposure (client 26140533)
 
+> Archived 2026-11-24: client-render trace record, idle since Oct 29; cited by rsf-game sources.
+
 Read-only trace. Decompiles under `out/il2cpp/26140533/trace/sky-env/` (untracked). TOD / RRP maths
 from the server-install C# (`out/decomp/firstpass`, `out/decomp/renderpipeline`).
 

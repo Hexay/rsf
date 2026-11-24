@@ -26,11 +26,8 @@ Shape: Start here / Tools / Live queue (+ Gotchas), ≤150 lines; rewrite, don't
 - 08-protocol-handshake.md — join handshake spec · 17-auth-users-moderation.md — auth, users, moderation
 - 12-mod-compat.md — Oxide/Harmony compat goal · plugins-oxide-recon.md — Oxide internals
 - 12-client-assets.md — Unity bundle loading · 14-client-benchmark-scenes.md — client bench scenes
-- il2cpp/{clouds,clouds-temporal,clouds-upscale-kernel,grass,lod-distance,reflection-probe,sky-environment,
-  terrain-meld,water}.md — client formulas from GameAssembly.dll
 - ai/{brain-map,human-brain-map,human-nav-weapons,locomotion,tooling}.md — Gen1/Gen2 AI recon · bradley-recon.md
 - determinism-spike.md — T4 determinism record · physx-spike.md, physx-pruner.md — PhysX port records
-- physx-stage9…14.md — PhysX stage notes (summaries in docs/server/PHYSX.md; cited by rsf-physx sources)
 - iteration-speed.md + iteration-speed-{mine,regress,phases}.py — hunt-loop measurements 11-04/11-08 (cited by
   REPLAY.md § 4, BOTFARM-RUN.md § 3)
 
@@ -69,3 +66,6 @@ Shape: Start here / Tools / Live queue (+ Gotchas), ≤150 lines; rewrite, don't
 - 10-transport.md — 10-17 transport survey; verdicts in docs/net/RAKNET.md (§ Report 10 inferences, § Transport choice)
 - 11-parity-tooling.md — 10-17 tooling plan; every step built (porting-plan.md § Tooling)
 - 00-SYNTHESIS.md — rewritten to the live direction (the 10-17 synthesis is in git history)
+- Moved to docs/archive/: il2cpp/*.md (client formulas from GameAssembly.dll, idle since 10-29) →
+  docs/archive/il2cpp/; physx-stage9…14.md (summaries in docs/server/PHYSX.md) → docs/archive/physx/.
+  docs/archive/ holds cold records still cited by code; each file says why in its header.

@@ -1,5 +1,7 @@
 # PhysX stage 14: the step-96 "jump" was the probe; merge order; vehicle plan (2026-11-11)
 
+> Archived 2026-11-24: stage record; conclusions in docs/server/PHYSX.md § Results.
+
 Answers (gitignored): `out/physx/s14/bp{1..4}-answers.txt`, four bigmap boots of pile-r1
 (`out/physx/s13/pile-cases.txt`, `RSF_DROP_IDS=1 RSF_DROP_CORE=1 RSF_DROP_QUIET=…`), plus the
 stage-13 boots re-read. Context: physx-stage13.md.

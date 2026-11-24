@@ -1,5 +1,7 @@
 # Grass / foliage placement, CPU side (client 26140533 IL2CPP)
 
+> Archived 2026-11-24: client-render trace record, idle since Oct 29; cited by rsf-game sources.
+
 Traced with `tools/il2cpp/decomp.py` (Ghidra server). Decompiles live under
 `out/il2cpp/26140533/trace/grass/` (untracked). Kernel references are to the 2026-10-19 DXBC dump
 (`out/client/grass/dxbc/FoliagePlacement/k0_hex.asm`).

@@ -12,7 +12,7 @@ namespace Rsf.Truth
     /// (a bad address fails the read instead of crashing). Offsets = ours (`drop-spike --layout`,
     /// crates/rsf-physx/cpp/ids.cpp; env RSF_PX_LAYOUT overrides), except Sc::Scene's ID trackers,
     /// 16 bytes later in Unity's build (the `trackers` line), each walk checked by the RigidSim's
-    /// back-pointer to its core. See research/physx-stage11.md. tools/tap links this file alone.
+    /// back-pointer to its core. See docs/archive/physx/physx-stage11.md. tools/tap links this file alone.
     /// </summary>
     internal static class PxIds
     {
@@ -67,7 +67,7 @@ namespace Rsf.Truth
 
         /// Scans the native object for a pointer to an actor (or to a shape whose actor) passes SimOf.
         /// A Rigidbody's hit must also hold its worldCenterOfMass: a scan past the object's end
-        /// lands in a neighbouring Rigidbody and would cache that slot (research/physx-stage14.md).
+        /// lands in a neighbouring Rigidbody and would cache that slot (docs/archive/physx/physx-stage14.md).
         internal static long Find(UnityEngine.Object o, string kind)
         {
             var n = Native(o);
