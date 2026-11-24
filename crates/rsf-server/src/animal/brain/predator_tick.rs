@@ -62,6 +62,7 @@ pub(super) fn lend(world: &World, e: Entity, ai: &Ai, g: &mut Graph, mut host: H
         max_health: crate::combat::health_port::max_health(world, e),
         physics: world.get_resource::<crate::physics::Physics>().cloned(),
         me: e,
+        net_id: world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0),
         world: None,
         ai: None,
     }
