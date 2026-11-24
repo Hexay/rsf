@@ -14,8 +14,22 @@ first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai
   returns early for a predator graph. The bench attach (`brain::vector::attach`, `class_of`) gives them
   brains, so their vectors run as far as the FSM.
 - Wired: `Wolf2FSM.Hurt` (rsf-ai `predator::hurt::wolf_hurt`, `Random.value` site `Wolf2FSM.Hurt`)
-  and `OnDied` for all three (`DeathTrans` with the hit). The predator state bodies, the
-  predator-only guards and `InitShared`'s `SetState`/`SetFsmActive` are TODO(exact) in predator.rs.
+  and `OnDied` for all three (`DeathTrans` with the hit). `InitShared`'s `SetState`/`SetFsmActive`
+  is TODO(exact) in predator.rs.
+- **Body dispatch (push 7).** rsf-ai `predator::bodies` builds one `Body` per state at graph build
+  (record by name; wolf clones map to their source record via `WolfParams::record_name`; code-only
+  states get an empty record + the `Kind`'s InitShared overrides). `predator::dispatch` runs
+  enter/update/exit over `BodyEnv` (PredatorEnv + HuntEnv + AnimEnv + blackboard clear/increment).
+  `Graph.bodies` is lent to `Predator` per call (mem::take). New ports in fsm/states/fire.rs:
+  Growl, Intimidated, ApproachFire, FleeFire, `State_Flee`'s `Remove("HitByFire")`, PlayRandom
+  over AnimEnv. Roam's `Reset` clears the predator blackboard (heal: TODO(exact)).
+  Unported bodies (dispatch.rs `unported`): AttackUnreachable (Wolf2!), sea states, DebugMoveTo,
+  tiger/croc-only kinds (no server graph). State fns now take one env (`impl StateEnv + AnimEnv`),
+  since the host implements both.
+- **Guards (push 7).** predator_guards.rs: `GuardEnv for Predator` (blackboard, initial allies,
+  `Known.health_fraction`/`has_target` — new fields, fill in the tick wiring); `eval` runs the
+  animal leaves as before, the rest via `predator_guard`. TODO(exact) leaves: fire, food, shore,
+  mount, wounded, spoken-near, view cone, target-on-navmesh, tiger prediction, sea guards.
 - Env groups on `Predator` (predator_env.rs), unreached until the bodies dispatch:
   - **StateEnv + AnimEnv** (push 3). `try_set_target` uses vanilla's `bypassCooldown = true` default.
     `position(id)` answers from the tick's facts (the target, `Predator.known`). Invokes go in
@@ -98,7 +112,45 @@ blackboard lives on `predator::Graph` (not Parts: livestock/restore.rs builds Pa
 wiring must: lend `Graph.blackboard`, fill `initial_allies` (needs `sense::allies::Allies` noted in
 the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_ally`.
 
-## Next (push 6+: live predators)
+## Next (push 8+)
+
+- Push 8 (invokes): `Invoke` needs the invoking state's name (a `DoDamage` delegate is bound to
+  its state: Attack vs AttackWithTracking body), and `Predator.invokes` must persist on `Graph`
+  between ticks (Predator lives only for a tick; coordinator OK'd Graph). Actions: DoDamage,
+  UpdateBurst/EndBurst/UpdateAngle (CircleDynamic), StartRagdoll/KillOwner (Dead), ally Bark/Howl.
+- Same-time order (coordinator: must match vanilla's InvokeHandler, else keep the TODO + pin).
+  Plan: under `+rsf.lockstep` register each queued invoke into `entity::invoke_handler::InvokeHandler`
+  (named `Key` for DoDamage/bursts, `invoke_closure` for ally calls: a closure is its own delegate,
+  so `CancelInvoke(action)` skips it) right after the writer's brain is put back. Vanilla registers
+  at the `Invoke` call inside the tick and nothing else registers between, so the list order matches;
+  CancelInvoke → `cancel_invoke`. Without lockstep there is no shared list: keep
+  TODO(exact) and the pin. The bite (`bite.rs` `bite_at`) has the same gap.
+- **Order: do the tick wiring (old push 3) before or with the invokes.** A due lockstep invoke
+  runs via `entity/invoke_tick.rs:92` `invoke_actions::run(world, a)` (dispatch by `Key.method`).
+  A predator DoDamage/burst arm there must build a `Predator` host from the world: the same
+  construction the tick wiring needs (`host::tick` returns early for predators, host.rs:78;
+  `Predator` is never built yet). Build that constructor once and use it from both.
+- Gotcha: `invoke_tick.rs` `visit_order` takes vanilla's same-frame order only with a census
+  `InvokeOrder`; our list lacks vanilla's other invokes, so its swap-removes differ. Same-time
+  exactness = lockstep + census; otherwise TODO(exact) + pin.
+- Push 7 proof (b1720097e vs base 880cba3c9 = master tip, HEAD^2): control A/A and A/B, 221/221
+  pass, 1948 files same, 0 diff (coverage.json too); dirs under out/gen2fsm/ab/.
+- Port State_AttackUnreachable (202 lines) before the live switch: Wolf2 reaches it.
+
+## Files read (push 7)
+
+- rsf-ai fsm/states: anim.rs (PlayBase/PlayAnimation/PlayAnimLoop), attack.rs (Attack, AttackWithTracking,
+  DO_DAMAGE), react.rs (Hurt, TurnToTarget), predator.rs (PredatorEnv, bark/howl/wolf_hurt enter),
+  circle.rs (Circle, CircleDynamic, UPDATE_BURST/END_BURST/UPDATE_ANGLE), food.rs, reachable.rs,
+  movers.rs (plain, take_payload), generic.rs (OwnerEnv, roam_reset, DriftEnv); guards.rs (GuardEnv).
+- rsf-ai animal: chase.rs (MoveToTarget, Flee), bodies.rs (record builders, now pub(crate)), env.rs (AnimalEnv).
+- rsf-server brain: predator_env.rs (Known, Effect), predator_kinds.rs, predator_hunt.rs (FoodWrite),
+  guard_env.rs (host GuardEnv stubs), bite.rs:44 (bite_at slot, InvokeHandler doc),
+  entity/invoke_handler.rs (Key, invoke_closure, cancel_invoke), entity/invoke_tick.rs (do_tick, visit_order).
+- Vanilla: State_Growl/ApproachFire/FleeFire/Intimidated/PlayRandomAnimation/PlayAnimationRM, State_Flee.OnStateEnter,
+  State_MoveToTarget.OnStateEnter, State_MoveToLastReachablePointNearTarget update/exit, BlackboardComponent.Increment (30 s).
+
+## Older plan (push 6+: live predators)
 
 1. Envs done (push 6: `HuntEnv`; food writes queue as `FoodWrite`, predator_hunt.rs; `AnimalEnv`
    via the shared `animal_env_to_host!`). Food is unreached until `Senses.FindFood` (NpcFoodManager)

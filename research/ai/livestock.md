@@ -110,10 +110,9 @@ Before the team data: 27/17, 7/4, 14/5.
 - State in `NetIndex.2` by net id: a component reorders bevy archetypes (28 entries moved).
 - InitShared tagged, 3/3 vectors (data/vectors/server/npc-networking, det boot). Bench fields:
   `_components.<i>` with i from truth `$componentIndex` (vanilla's `BaseEntity.Components` order).
-- Tick untagged. Claim needs pass > 0, 0 skip, no known lines over all its vectors. Blockers: Wolf2's
-  FSM unported (no bench brain); ScientistNPC2 has no senses / not in data/ai; Jellyfish's host
-  `currentSpeed` has no setter; Target vectors skip (the tap records SenseComponent memory as null).
-  Bench brains + traced GetEyeTransform/FindTarget: fix-benchinfra ca7258624.
+- Tick tagged (`npc::networking::tick_component`; brain hosts read the same via
+  `brain/networking.rs`). Left to claim: 3 ScientistNPC2 vectors skip (no bench brain; fix-gen2fsm).
+  SenseComponent's `_agent` is a lazy cache (`Senses.agent_cached`, set by an LKP in GetEyeTransform).
 - SaveComponent untagged: its vectors record neither `info.forDisk` nor the msg, so the
   npcTargetState branch is unrecorded; needs a tap SaveInfo/msg encoder. Botfarm capture
   (out/livestock/vec-bf2, local) confirms it. Wire evidence: 807 paired snapshots, look 12 bit-equal.

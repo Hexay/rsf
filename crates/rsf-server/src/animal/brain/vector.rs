@@ -56,6 +56,12 @@ pub fn set(world: &mut World, e: Entity, ty: &str, field: &str, v: &Value) -> Op
                 agent(p)?.override_dir = Some([d.x, d.y, d.z]);
             }
             ("NPCNetworking", "_agent.desiredSwimDepth.currentValue") => agent(p)?.ext.desired_swim_depth = f32_of(v)?,
+            ("SenseComponent", "_agent.desiredSwimDepth.currentValue") => {
+                p.senses.agent_cached = !v.is_null();
+                if !v.is_null() {
+                    agent(p)?.ext.desired_swim_depth = f32_of(v)?;
+                }
+            }
             _ => unreachable!("read_one names the fields"),
         }
         Ok(())
@@ -74,6 +80,8 @@ fn read_one(p: Option<&Parts>, ty: &str, field: &str) -> Option<V> {
         ("RustNavMeshAgent", "sprintSpeed") => f(agent.map(|a| a.p.speeds[SPRINT])),
         ("RustNavMeshAgent", "overrideDirectionWS") => agent.and_then(|a| a.override_dir).map_or(V::Null, |d| V::Floats(d.to_vec())),
         ("NPCNetworking", "_agent.desiredSwimDepth.currentValue") => f(agent.map(|a| a.ext.desired_swim_depth)),
+        // SenseComponent's `_agent` is a lazy cache of the same agent (`agent_cached`)
+        ("SenseComponent", "_agent.desiredSwimDepth.currentValue") => f(agent.filter(|_| p.is_some_and(|p| p.senses.agent_cached)).map(|a| a.ext.desired_swim_depth)),
         _ => return None,
     })
 }
