@@ -92,6 +92,7 @@ fn spawns(recs: &[Rec], origin: f64, uid_base: u64, names: &Names) -> Vec<WorldP
             unsaved: false,
             snapshot: String::new(),
             children: Vec::new(),
+            population: None,
         });
     }
     out
