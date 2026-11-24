@@ -86,13 +86,13 @@ impl Navigator {
         !(m.npc_player && h.npc_is_mounted() && !m.can_navigate_mounted)
     }
 
-    /// port: BaseNavigator.IsOnNavMeshLink
+    /// port: BaseNavigator.get_IsOnNavMeshLink
     pub fn is_on_navmesh_link(&self, h: &mut dyn MoveHost) -> bool {
         h.agent_enabled() && h.agent_is_on_off_mesh_link()
     }
 
-    /// port: BaseNavigator.HasPath
-    /// `Agent == null` is the host's (`agent_enabled` false).
+    /// port: BaseNavigator.get_HasPath
+    /// `Agent == null` (`agent_enabled` false here) can't reach it: `Init` dereferences `Agent`.
     pub fn has_path(&self, h: &mut dyn MoveHost) -> bool {
         (h.agent_enabled() && h.agent_has_path()) || h.astar_peek().is_some()
     }

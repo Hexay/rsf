@@ -26,7 +26,8 @@ pub struct NpcPlayer {
     pub legacy_navigation: bool,
     pub random_offset: f32,
     pub final_destination: V3,
-    /// port: NPCPlayer.IsDormant
+    /// port: NPCPlayer.get_IsDormant
+    /// port: NPCPlayer.set_IsDormant
     pub is_dormant: bool,
     pub last_position_update_time: f32,
     pub last_movement_tick_time: f32,
@@ -143,7 +144,7 @@ pub struct EntityClass {
     pub prefab_id: u32,
 }
 
-/// port: NPCPlayer.IsNpc
+/// port: NPCPlayer.get_IsNpc
 pub fn is_npc() -> bool {
     true
 }
