@@ -15,7 +15,7 @@ use crate::plan::{Life, Plan};
 const PERIOD: f64 = 0.125;
 /// Sends this close together are one frame's.
 const FRAME: f64 = 0.004;
-/// Half-width of the peak window, ms.
+/// Half-width of the peak window, ms. TODO(exact): a histogram window with no vanilla source.
 const PEAK: i32 = 2;
 /// Fewest send frames to trust a chunk's peak.
 const MIN_FRAMES: usize = 8;

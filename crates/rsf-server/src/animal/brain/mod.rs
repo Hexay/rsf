@@ -3,6 +3,7 @@
 //! replay puppets. Off by default: replays pin animals (`rsf.pins` `animals`). Per frame, as
 //! vanilla: FSM tick, agent tick, then the montage clock. See docs/server/AI.md § Server.
 
+mod animal_env_to;
 mod bite;
 pub mod boot_pose;
 mod convars;
@@ -19,6 +20,8 @@ mod npc_target;
 mod place;
 mod predator;
 mod predator_env;
+mod predator_hunt;
+mod predator_kinds;
 mod queue;
 mod restore;
 mod restore_ticks;
@@ -32,6 +35,7 @@ pub use bite::land_due as land_due_bites;
 pub use death::on_died;
 pub use hurt::on_hurt;
 pub use livestock::hurt::on_hurt as on_livestock_hurt;
+pub use livestock::save_cache as livestock_save_cache;
 pub(crate) use nav_ready::BoundAgent;
 pub use sense_component::{desired_swim_depth, find_target, get_eye_transform};
 
@@ -82,6 +86,8 @@ use crate::truth::Prefabs;
 pub struct Ai {
     pub prefabs: HashMap<String, Arc<Prefab>>,
     pub nav: Option<Excl<NavMesh>>,
+    /// Each Gen2 prefab's `SenseComponent.team` name by prefab id (rsf-ai `prefab::teams`).
+    pub teams: HashMap<u32, String>,
 }
 
 /// A montage ours' player started: its clock and whether it paused the agent.
@@ -186,7 +192,7 @@ pub fn init(world: &mut World) {
         _ => None,
     };
     tracing::info!("ai: {} animal classes, navmesh {}", prefabs.len(), nav.is_some());
-    world.insert_resource(Ai { prefabs, nav: nav.map(Excl) });
+    world.insert_resource(Ai { prefabs, nav: nav.map(Excl), teams: rsf_ai::prefab::teams(&text) });
     trace::install(world);
     restore::install(world);
 }

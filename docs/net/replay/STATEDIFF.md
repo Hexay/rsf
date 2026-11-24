@@ -81,13 +81,15 @@ A window's end state, vanilla's vs ours, as three files:
 
 ```
 replay statediff <vanilla.sav> <ours.sav> [--idmap idmap.json] [--start window.sav]
-    [--allow data/statediff-allow.toml] [--json F] [--schema F] [--names F] [--top N]
+    [--allow data/statediff-allow.toml] [--json F] [--schema F] [--names F] [--top N|all]
     [--report report.json]   # rewrite that replay report's state + state: triage rows
     [--show <vanilla net id | group>]   # one record's leaves beside its pair's / a group's differing ones;
                                         # unpaired: a vanilla-only id's leaves, a group's vanilla-/ours-only ids
 replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR]   # identity check
 replay statediff --ab <ours run A dir> <ours run B dir> [--allow F] [--top N] [--show …]   # two runs of one entry
 ```
+The `== state` line ends with `N groups, M listed`: only the top 20 groups print by default, so to
+compare two runs' group lists, pass `--top all` (or use `--ab`), not two truncated lists.
 `--ab` diffs two of ours' runs of one window (regress `last-<pid>` dirs, replay `--out` dirs):
 A's `ours.end.sav` takes vanilla's column, B's ours'. Ids go A → vanilla → B through both runs'
 `idmap.json` (`IdMap::compose`); ids neither map names (loaded, ours-only) keep their own. Use it

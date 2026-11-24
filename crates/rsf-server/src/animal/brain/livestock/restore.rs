@@ -106,6 +106,9 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
         (Some(nav), Some(p)) => Some(Agent::new(nav, p, pose.0, pose.1)),
         _ => None,
     };
+    if agent.as_ref().is_some_and(|g| g.current_poly() == 0) {
+        tracing::debug!(target: "rsf_server::validate", "livestock {id}: no navmesh within 10 m of its pose; its agent can't move (the window's navmesh lacks that tile)");
+    }
     let sight = Sight { params: gen2.sight.clone(), ..Sight::default() };
     let parts = Parts {
         senses: gen2.senses.clone(),

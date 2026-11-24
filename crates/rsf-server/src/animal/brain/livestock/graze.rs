@@ -3,7 +3,7 @@
 //! which live.rs spawns before the next animal ticks.
 
 use bevy_ecs::prelude::*;
-use rsf_ai::livestock::overgrazing::{GrazeConvars, GrazeEnv, GrazedCells};
+use rsf_ai::livestock::overgrazing::{GrazeConvars, GrazeEnv, GrazedCell, GrazedCells};
 use rsf_ai::math::V3;
 
 use crate::livestock::overgrazed::is_overgrazed_read;
@@ -30,8 +30,19 @@ impl GrazeEnv for Env<'_> {
     fn log(&mut self, _message: &str) {}
 }
 
+/// GrazedCells at the window's start mark (`overgraze_cell`, a static never saved); empty where the
+/// capture predates the pin.
+pub(super) fn start_cells(world: &World) -> GrazedCells {
+    let pinned = world.get_resource::<crate::gather::pins::SpawnPins>().map_or(&[][..], |p| p.clocks.overgraze_cell.as_slice());
+    if pinned.is_empty() {
+        tracing::debug!(target: "rsf_server::validate", "livestock: no overgraze_cell at the window start; GrazedCells starts empty");
+    }
+    let cells = pinned.iter().map(|&([x, z], count, t)| ((x, z), GrazedCell { count, last_grazed: f32::from_bits(t) }));
+    GrazedCells(cells.collect())
+}
+
 /// `grazes` (drained) through `cells`; the positions to mark overgrazed.
-// TODO(exact): vanilla tallies inside the FSM tick (later reads that tick see the area); GrazedCells at the window start is not an input (static, never saved)
+// TODO(exact): vanilla tallies inside the FSM tick (later reads that tick see the area)
 pub(super) fn tally(world: &World, cells: &mut GrazedCells, now: f64, grazes: &mut Vec<V3>) -> Vec<V3> {
     let mut env = Env { world, now: now as f32, marks: Vec::new() };
     let cv = GrazeConvars::default();

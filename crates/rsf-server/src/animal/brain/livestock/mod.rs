@@ -24,6 +24,7 @@ mod prefab;
 mod reactions;
 mod records;
 mod restore;
+pub mod save_cache;
 mod senses;
 mod trace;
 
@@ -99,6 +100,7 @@ fn class_of(world: &World, prefabs: &HashMap<String, Arc<LsPrefab>>, e: Entity) 
 /// their herd pins.
 pub fn install(world: &mut World) {
     let Some(ids) = restore_all(world) else { return };
+    save_cache::start(world.id(), &ids);
     live::drop_pins(world, &ids);
 }
 
@@ -141,14 +143,15 @@ fn restore_all(world: &World) -> Option<Vec<u64>> {
     let ai = cfg.ai.livestock_ai.as_ref().and_then(|p| {
         let text = std::fs::read_to_string(p).map_err(|e| tracing::warn!("rsf.livestock.ai {}: {e}", p.display())).ok()?;
         let prefabs = rsf_ai::prefab::load(&text).into_iter().map(|(c, p)| (c, Arc::new(p))).collect();
-        Some(Arc::new(super::Ai { prefabs, nav: None }))
+        Some(Arc::new(super::Ai { prefabs, nav: None, teams: Default::default() }))
     });
     for a in &mut animals {
         a.ls.ai = ai.clone();
     }
     let live = cfg.ai.livestock_live;
     let ids = live.then(|| animals.iter().map(|a| a.ls.id).collect());
-    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY, live, grazed: Default::default() };
+    let grazed = if live { graze::start_cells(world) } else { Default::default() };
+    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY, live, grazed };
     SHADOW.with_borrow_mut(|s| *s = Some((world.id(), sh)));
     ids
 }

@@ -52,6 +52,10 @@ first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai
   60 (vs 50), and the prefab state `_Name`s ("Reac circle", "Approach food" …). `WolfParams.names` feeds
   `wolf::build`. Cloned states keep their InitShared renames, so a body record lookup by name must map
   a clone to its source field's record.
+- Teams: `ai-gen2-init --teams` writes one `SenseComponent.team` line per gen2.json prefab
+  (no `seq`, so `prefab::load` skips it; `prefab::teams` reads it into `Ai.teams`, keyed by prefabID).
+  Teams are per prefab, not per class (Chicken.tutorial = NPCTeam_ChickenTutorial). sight.rs `team()`
+  reads it; this replaced the Wolf2-only PUPPET_TEAMS, which left livestock teamless (bears ignored them).
 - `ai-gen2-fill` (older) fills fields into records a probe already made. `ai-gen2-init` makes records
   for unprobed classes. They share the encoding rules. If a third user appears, move them into a lib
   module.
@@ -73,22 +77,34 @@ first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai
   worktree (old data). The only diff was ai8-hunt det-spawns, kill site `death.rs:38`→`:42` (the
   file grew 4 lines). Control identical.
 - 66c282536: A/B over all 204 against a18d20f24 (base worktree at a18). Result in the push report.
+- b94f04cdd, c3ffaae2c (env pushes): 0 diff over all entries.
+- Team fix 3810e8dfd + merge 17fc00bd7: A/B base master 73d5d530d vs 17fc00bd7, all entries
+  (control m73 vs itself identical). 5 entries change, all bears now targeting livestock as vanilla:
+  ai8-herd bear 26205 states 1/9→9/9 ±0.5 s; ai8-roam bear 26206 3/19→18/19, cow health now
+  vanilla's (bear attack); ai8-roam2 cow corpse now exists as vanilla's; ai12-hunt bear 28865 and
+  ai9-bears bear 27807 extra Entities snapshot (target change), same aicmp/statediff totals.
+  Bench 1821 pass / 201 known / 521 skip / 0 fail; npc-networking-sense known.txt (3 lines) removed.
+- 3f28fffe0 (master merge): the 15 entries new since 73d (gather8-*, livestock-herd-graze-r15),
+  m77 vs 3f2: 0 diff.
 - Pattern: the data file is read at runtime from the cwd. A base binary run in the branch tree would
   read the branch's data, so the A side runs through a wrapper that `cd`s into a base worktree.
 
-## Open design: world writes inside the tick
+## Ally writes (decided, push 5)
 
-`PredatorEnv`'s `ally_blackboard_add` and the direct `Intimidate` call write another wolf's
-components inline in vanilla (`ally.GetComponent<…>()`), mid-tick. `Predator` wraps the taken-out
-`Host` and holds no `World`, and `Fsm<H>` fixes `H`'s lifetime, so it can't borrow one. Options: a
-tick-scoped side table of other brains' blackboards, taken out with the brain and put back after;
-or defer these writes with a TODO(exact). Decide before the PredatorEnv push.
+Ally blackboard adds and the direct `Intimidate` queue on `Predator.ally_writes` and land on the
+ally's `predator::Graph` right after the writer's brain is put back: why it's exact is in the
+`AllyWrite` doc (predator.rs). Delayed Bark/Howl are the writer's `Invoke`s carrying the call. The
+blackboard lives on `predator::Graph` (not Parts: livestock/restore.rs builds Parts). The tick
+wiring must: lend `Graph.blackboard`, fill `initial_allies` (needs `sense::allies::Allies` noted in
+the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_ally`.
 
-## Next (push 2+: live predators)
+## Next (push 6+: live predators)
 
-1. Wolf2 state bodies on the server host: `StateEnv` 16, `AnimEnv` 5, `CombatEnv` 15, `CrocEnv` 11,
-   `PredatorEnv` 13, `HuntEnv` 31 methods (rsf-ai fsm/states), over the animal host's `AnimalEnv`.
-   Fire, food, allies, view cone and root motion are the heavy leaves.
+1. Envs done (push 6: `HuntEnv`; food writes queue as `FoodWrite`, predator_hunt.rs; `AnimalEnv`
+   via the shared `animal_env_to_host!`). Food is unreached until `Senses.FindFood` (NpcFoodManager)
+   is ported; shore/height/`CanSee` need host maps. Next: body dispatch
+   (`fsm::Host` enter/update/exit, the predator-only guards), invokes landing, the tick wiring
+   above, InitShared `SetState`/`SetFsmActive`. Fire, food, view cone and root motion are the heavy leaves.
 2. Turn live wolves on only when no reached body has a TODO(exact). A/B all 204 entries; trace every
    changed entry with aicmp (ai8-hunt, ai12-hunt carry wolves).
 3. Then ScientistNPC2's senses, then port:queue (MeshCache.TryGet/Get, AIInformationGrid.GetIndex,

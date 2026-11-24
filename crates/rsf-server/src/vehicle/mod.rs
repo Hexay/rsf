@@ -1,6 +1,7 @@
 //! Vehicles and siege weapons (`BaseVehicle`, `BaseMountable`) without rigidbody physics: the
 //! `UpdateClients` RPCs on their cadence, seats, and a replay's collisions (docs/server/VEHICLES.md).
 
+pub mod attached_modules;
 pub mod ballista;
 pub mod balloon_equip;
 pub mod balloon_ground;
@@ -8,6 +9,7 @@ pub mod base_vehicle;
 pub mod boat_load;
 pub mod car_damage;
 mod car_damage_vector;
+pub(crate) mod car_pose_vector;
 pub mod catapult;
 pub mod climb;
 pub mod clipping;

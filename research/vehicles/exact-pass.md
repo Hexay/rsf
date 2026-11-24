@@ -239,7 +239,7 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   neither `add_explosion_force` nor `body_kinematic`.
 - Prerequisite for the ModuleHurt claim: a simulated car rigidbody (wheel colliders, suspension,
   PhysX-matching integration in rsf-physics). Today cars move by pinned poses (vehicle/track.rs), which already
-  carry vanilla's push. Decided against: wiring the guard with a no-op force sink, and a per-car attach list
+  carry vanilla's push. Decided against (superseded by the car rigidbody pass below): wiring the guard with a no-op force sink, and a per-car attach list
   for the PropagateDamageToModules claim. Both would be 0-byte claim-enablers that aren't worth their cost.
 - Claims of this pass: BaseMountable.GetMounted, RidableHorse.get_HasSingleSaddle,
   BaseVehicleModule.get_PropagateDamage, BaseVehicleModule.OnHealthChanged, BaseCombatEntity.OnHealthChanged,
@@ -247,6 +247,51 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   BaseVehicleModule.AcceptPropagatedDamage. Blocked: ModularCar.ModuleHurt (car rigidbody),
   ModularCar.PropagateDamageToModules (attach order). Unreached modular_env hooks (editing, lift, storage) stay
   `unimplemented!()`.
+
+## Car rigidbody pass (fix-car-rigidbody, worktree /srv/agents/work/rf-car-rigidbody, logs out/car-rigidbody/)
+
+- Attach order (59a61394b): the "net id order on every path" above is wrong for a boot. SaveRestore.Load
+  spawns records in file order (saveList's HashSet order, persist/save_list.rs), and each child's Load parents it,
+  so OnChildAdded's Invoke(0) adds modules in file order. Det vanilla boot of out/botfarm/veh26/r6/window.sav:
+  car 151633 lists [151646,151638,151642] while net id order is [151638,151642,151646] (out/car-rigidbody/savorder.txt).
+  `ModularInventory.attached` holds the order: vehicle/attached_modules.rs `added` (preset spawn, children/spawn.rs,
+  modular_load), with `load_order` = save-list order on a real boot. Every reader (car_damage, collision_damage,
+  decay, engine, modular_env) goes through `attached`. TODO(exact) left: a live-save window keeps net id order
+  (vanilla's is the server's history), and the add happens at spawn, not on the next LateUpdate.
+- Vectors data/vectors/server/hurt-load (scenario data/scenarios/hurt-load.txt; its header has the capture
+  command, run it with `SAVE=out/car-rigidbody/veh26r6/proceduralmap.2000.2026.289.sav`: the .map must sit beside
+  the save): 22 vectors, 12 pass. Control on base 8ab529d04: the PDTM/ModuleHurt vectors skip "not settable (ours
+  [151638,151642,151646], vanilla [151646,151638,151642])" (out/car-rigidbody/vec-control.log).
+  H2 fixed (16a1e5c97): include.txt `*VehicleModule*.Hurt state <AttachedModuleEntities>`, hurt.toml regenerated
+  with `--fns` (out/packets/26139947/hurt.json is gone), recaptured; the Hurt vectors' module healths now pass.
+- PostConditionalRefresh (16a1e5c97): vehicle/conditionals/camper.rs, run after a module's RefreshConditionals
+  (modular_env) and SetUpModule, live only behind `rsf.camper.live 1` (ServerConfig.camper_live, off by default
+  and in the bench) until the write is exact. coverage.json differed in all 221 A/B files because its two new
+  #[hit] tags raise `instrumented` 5449 → 5451. Neither is in any entry's `hits`. Truth: VehicleModuleDump writes `seatConfig` per conditional (camper conditionals
+  35/36/37). Staged: out/truth-stage/car-rigidbody/vehiclemodules.merged.json = the installed file plus only the
+  seatConfig keys (merge-seat.py; a fresh full dump differs elsewhere by random-spawn noise: collider centres 1 ulp,
+  2module_fuel_tank reached). Installed 2026-11-24 after a byte A/B on all 221 entries (installed vs staged
+  truth, branch binary: identical; backup vehiclemodules.json.bak-20261124-seatcfg). With it the bench re-places the oven and
+  seats but 1e2–1e3 ulps off vanilla (known H1, TODO(exact)); the frame chain (car held q, module local from the
+  save Euler) and the 5-level target chain are the unverified inputs. Negative result: the bench's hold_rotation
+  puts a child's recorded WORLD rotation into its StoredRotation; skipping or unwinding it for children broke 3
+  cap-cargo-crane vectors (the container needs the world q) and didn't move the seat numbers, so reverted.
+  PDTM stays unclaimed: H1 is in its callees.
+- Per-level check: include.txt `*VehicleModule*.Hurt state transform.position` (recaptured). vehicle/car_pose_vector.rs
+  reads a car hierarchy's world position through rsf-unity's Transform over entity_chain, held at pre, so the
+  first level that differs fails. First divergence found: level 1 (modules). The bench's hold_rotation stored the
+  recorded WORLD q as a restored car child's local rotation, giving car_q². Unwinding it (local_for_world) left the
+  seats and locker 1–2 ulps off. Skipping the hold for car children (vanilla's local = the load's Euler) makes every
+  pre level match: car, modules, oven, locker, seats. With `RSF_VECTORS_CAMPER_LIVE=1` the bbq re-place is exact.
+  Still open: the position-only seat writes (1 world ulp; vanilla's local differs 1e2–1e3 ulps from
+  inverse_transform_point of the module frame, though the bbq's identical path is exact; the seats carry a non-identity
+  local rotation, so suspect Unity's set_position) and StorageContainer's rotation (local_for_world, 1–2 ulps). A
+  transform.rotation reader of the same shape was dropped: it fails older vehicle vectors' spawned modules by 1–2 ulps.
+- DoExplosionForce (79e365cb3): base_module_hurt calls rsf_vehicle::mountable::do_explosion_force with the
+  prefab's explosionForceMultiplier and explosionForceMax. engine/mount_env.rs gives isKinematic (false on a car
+  with a body) and a no-op AddExplosionForce. The replay track pin carries the push. ModuleHurt stays unclaimed
+  (TODO(exact) live). Size of a real car body: WheelCollider suspension and friction, CarPhysics, and PhysX's rigid
+  solver, bit-exact. That's a new rsf-physics subsystem and out of scope for a line.
 - Trains (parked, negative result): TrainCar.SetTheRestFromFrontWheelData's `ref frontTS` and every
   TrainTrackSpline `this` are plain objects the tap records with `transform.rotation` only (no position, no
   node id), so no vector can name the spline; MoveAlongSpline's `MoveResult` records `ret: null`. Unblock in the

@@ -195,6 +195,11 @@ fn hold_rotation(world: &mut World, n: &rsf_vectors::format::Node) {
         return;
     };
     let Some(e) = entity(world, id) else { return };
+    // the recorded rotation is the world one; a car hierarchy's restored child keeps the load's
+    // `localRotation = Quaternion.Euler(rot)` (unwinding the world one is ulps off)
+    if crate::vehicle::car_pose_vector::local_child(world, e) {
+        return;
+    }
     if let Some(euler) = world.get::<crate::entity::Transform>(e).map(|t| t.rotation) {
         world.entity_mut(e).insert(crate::entity::bounds::StoredRotation { q, euler });
     }

@@ -46,6 +46,7 @@ pub fn spawn_modules(world: &mut World, car: Entity) {
         let Some(m) = crate::entity::spawn::create_entity_scaled(world, module, at.into(), stored.euler, one, stored) else { continue };
         crate::children::parenting::set_parent(world, m, Some(car), 0, true, false);
         world.entity_mut(m).insert(crate::children::SpawnedBy(car));
+        super::attached_modules::added(world, car, m);
         if let Some(mut r) = world.get_mut::<Restored>(m) {
             r.0.vehicle_module = Some(Box::new(rsf_proto::generated::protobuf::VehicleModule { socket_index: i as i32 }));
         }

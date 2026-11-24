@@ -13,7 +13,8 @@ pub struct DestParams {
     pub deceleration: Option<f32>,
     /// `currentDeviation` (the steering's `AngleAxis` turn near the destination).
     pub deviation: Option<f32>,
-    // TODO(exact): `swimDepth` (`desiredSwimDepth.Value`); no caller passes it yet
+    /// `desiredSwimDepth.Value`.
+    pub swim_depth: Option<f32>,
     pub stopping: Option<f32>,
 }
 
@@ -100,6 +101,9 @@ impl Agent {
         if let Some(x) = d.deviation {
             self.deviation = x;
         }
+        if let Some(x) = d.swim_depth {
+            self.ext.desired_swim_depth = x;
+        }
         true
     }
 
@@ -114,6 +118,26 @@ impl Agent {
         if self.p.let_unity_move {
             self.deceleration = v;
         }
+    }
+
+    /// `_acceleration.Value = v`: the field, not the `acceleration` setter (no deceleration copy).
+    pub fn set_acceleration_field(&mut self, v: f32) {
+        self.acceleration = v;
+    }
+
+    /// `deceleration.Value = v`.
+    pub fn set_deceleration(&mut self, v: f32) {
+        self.deceleration = v;
+    }
+
+    /// `deceleration.Reset()`: the prefab's.
+    pub fn reset_deceleration(&mut self) {
+        self.deceleration = self.p.deceleration;
+    }
+
+    /// `currentDeviation = v`.
+    pub fn set_deviation(&mut self, v: f32) {
+        self.deviation = v;
     }
 
     /// Not vanilla: `warp` to `pos`, then the same destination re-pathed with the movement
@@ -238,13 +262,18 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.CanReach(NavVector3,bool)
     /// (`SampleReachTarget`: the 2 m sample must lie within 1 m in XZ, 0.35 m when well below.)
-    pub fn can_reach(&mut self, nav: &NavMesh, target: V3) -> bool {
+    /// `update_last_valid_path`: the computed path's corners replace `lastValidPath`, complete or not.
+    pub fn can_reach(&mut self, nav: &NavMesh, target: V3, update_last_valid_path: bool) -> bool {
         let Some(h) = self.sample(nav, target, 2.0) else { return false };
         let lim = if target[1] - h[1] > 0.75 { 0.35 } else { 1.0 };
         if math::distance([h[0], 0.0, h[2]], [target[0], 0.0, target[2]]) > lim {
             return false;
         }
-        self.calculate_path(nav, h).is_some_and(|p| p.complete)
+        let Some(p) = self.calculate_path(nav, h) else { return false };
+        if update_last_valid_path {
+            self.last_valid_path.clone_from(&p.corners);
+        }
+        p.complete
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.Raycast(NavVector3,out NavHit)

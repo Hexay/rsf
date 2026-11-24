@@ -132,11 +132,10 @@ impl ServerSight<'_> {
         self.world.resource::<NetIndex>().0.get(&NetId(id)).copied()
     }
 
-    /// The `SenseComponent` team of an animal's class.
+    /// The `SenseComponent` team of a Gen2 prefab (its `senses.team` asset in gen2.json).
     fn team(&self, e: Entity) -> Option<String> {
         let n = self.world.get::<Networkable>(e)?;
-        let p = self.world.resource::<Prefabs>().get(n.prefab_id)?;
-        self.ai.prefabs.iter().find(|(c, _)| p.is(c)).and_then(|(_, f)| f.senses.team.as_ref().map(|t| t.name.clone()))
+        self.ai.teams.get(&n.prefab_id).cloned()
     }
 }
 
