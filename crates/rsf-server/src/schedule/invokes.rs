@@ -18,6 +18,7 @@ pub fn run_late_invokes(world: &mut World) {
     // TODO(exact): InvokeHandler runs its curList in add order; bites go after the other late kinds
     crate::animal::puppet::land_late_bites(world);
     crate::animal::brain::land_due_bites(world);
+    crate::animal::brain::land_due_predator_invokes(world);
     crate::events::bradley::spawner::frame(world);
 }
 

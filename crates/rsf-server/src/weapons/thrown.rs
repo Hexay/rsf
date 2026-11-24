@@ -108,16 +108,26 @@ fn do_throw_impl(world: &mut World, player: Entity, w: Entity, f: &ThrownFields,
 }
 
 /// `GameManager.CreateEntity(prefabToThrow, pos, rot)` with `creatorEntity` and the velocity;
-/// not yet spawned.
+/// not yet spawned. A prefab without `PositionTickFixedTime` (a cassette recorder; not a
+/// `TimedExplosive`) gets `ServerInit`'s `InvokeRandomized` position tick, stamped `Time.time`;
+/// its body's steps only mark it changed (`flight::moved`).
+/// TODO(exact): vanilla parents a thrown cassette recorder to what it lands on (sja3-npcshots-s25
+/// 35342 → backpack 35193, GroupChange at +0.0555 s); ours never does. Missing input: the parenting call's stack (probe SetParent).
 pub(crate) fn create(world: &mut World, f: &ThrownFields, pos: PVec3, rot: PVec3, velocity: PVec3, creator: Entity) -> Option<Entity> {
     let path = f.prefab_to_throw.as_deref()?;
     let prefab = world.resource::<Prefabs>().id_of(path)?;
     let e = spawn::create_prefab(world, prefab, pos.into(), rot.into(), crate::math::Vec3::new(1.0, 1.0, 1.0))?;
-    if world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("TimedExplosive")) {
+    let info = world.resource::<Prefabs>().get(prefab);
+    let explosive = info.is_some_and(|p| p.is("TimedExplosive"));
+    let invoked = info.and_then(|p| p.position_tick).is_some_and(|(_, fixed)| !fixed);
+    if explosive {
         world.entity_mut(e).insert(Explosive::new(Some(creator)));
     }
     let body = Body::new(world, e, velocity);
     world.entity_mut(e).insert(body);
+    if invoked {
+        crate::item_physics::net_position::start_synced(world, e);
+    }
     Some(e)
 }
 

@@ -1,0 +1,190 @@
+//! A predator graph's tick over [`Predator`]: the host built from the world ([`lend`], also an
+//! invoke's: predator_invoke.rs), and the writes its bodies queued, landed once the brain is back.
+
+use bevy_ecs::prelude::*;
+use rsf_ai::fsm::trans::TransKind;
+use rsf_ai::networking::Inputs;
+use rsf_ai::vision::SightWorld;
+
+use super::host::Host;
+use super::predator::{AllyWrite, Graph, InvokeOp, Payload, Predator, apply_ally};
+use super::predator_env::{Effect, Known};
+use super::predator_hunt::FoodWrite;
+use super::sight::ServerSight;
+use super::{Ai, Brain};
+use crate::combat::hit::HitInfo;
+use crate::combat::hurt::Combat;
+use crate::entity::bounds::position;
+use crate::entity::player::Player;
+use crate::entity::rpc::rpc_to_group;
+use crate::entity::{NetId, NetIndex};
+use crate::truth::StringPool;
+
+/// `AI.defaultInterpolationDelay` (ConVar/AI.cs:269); nothing ours runs sets it.
+const DEFAULT_INTERPOLATION_DELAY: f32 = 0.1;
+
+/// What a predator tick or invoke queued for the world, in each kind's call order.
+pub(super) struct Writes {
+    now: f64,
+    invokes: Vec<InvokeOp>,
+    effects: Vec<Effect>,
+    ally_writes: Vec<AllyWrite>,
+    food_writes: Vec<FoodWrite>,
+}
+
+fn entity(world: &World, id: u64) -> Option<Entity> {
+    world.resource::<NetIndex>().0.get(&NetId(id)).copied()
+}
+
+/// The predator host over `host` for brain `e` of graph `g` (its blackboard and bodies lent:
+/// [`give_back`]), knowing every entity a body or guard may ask about ([`Known`]).
+pub(super) fn lend(world: &World, e: Entity, ai: &Ai, g: &mut Graph, host: Host) -> Predator {
+    let sw = ServerSight { me: Some(e), ..ServerSight::new(world, ai) };
+    let gone_allies = host.parts.sight.allies.seen.keys().into_iter().filter(|&id| sw.facts(id).is_none_or(|f| f.dead)).collect();
+    let now = host.now;
+    let known = known_ids(g, &host).into_iter().filter_map(|id| known_of(world, ai, e, id, now)).collect();
+    Predator {
+        host,
+        invokes: Vec::new(),
+        state: 0,
+        known,
+        effects: Vec::new(),
+        ally_writes: Vec::new(),
+        food_writes: Vec::new(),
+        blackboard: std::mem::take(&mut g.blackboard),
+        bodies: std::mem::take(&mut g.bodies),
+        gone_allies,
+        interp_delay: DEFAULT_INTERPOLATION_DELAY,
+        health: crate::combat::state::health(world, e),
+        max_health: crate::combat::health_port::max_health(world, e),
+    }
+}
+
+/// `p`'s blackboard and bodies back on `g`; its animal host and queued writes.
+pub(super) fn give_back(p: Predator, g: &mut Graph) -> (Host, Writes) {
+    g.blackboard = p.blackboard;
+    g.bodies = p.bodies;
+    let w = Writes { now: p.host.now, invokes: p.invokes, effects: p.effects, ally_writes: p.ally_writes, food_writes: p.food_writes };
+    (p.host, w)
+}
+
+/// The target, the senses' allies and the triggers' payload entities, once each.
+fn known_ids(g: &Graph, h: &Host) -> Vec<u64> {
+    let payload = |p: &Payload| p.entity.into_iter().chain(p.hit.as_ref().and_then(|h| h.initiator));
+    let mut ids: Vec<u64> = h.target.iter().map(|f| f.id).chain(h.parts.senses.target).chain(h.parts.sight.allies.seen.keys()).collect();
+    for t in &g.fsm.trans {
+        if let TransKind::Triggerable { param: Some(p), .. } = &t.kind {
+            ids.extend(payload(p));
+        }
+    }
+    if let Some((_, p, _)) = &g.fsm.pending {
+        ids.extend(payload(p));
+    }
+    let mut once = Vec::with_capacity(ids.len());
+    ids.retain(|id| !once.contains(id) && {
+        once.push(*id);
+        true
+    });
+    ids
+}
+
+/// What entity `id` shows `me`'s bodies now.
+fn known_of(world: &World, ai: &Ai, me: Entity, id: u64, now: f64) -> Option<Known> {
+    let facts = ServerSight { me: Some(me), ..ServerSight::new(world, ai) }.facts(id)?;
+    let t = entity(world, id)?;
+    let player = world.get::<Player>(t).is_some();
+    // TODO(exact): a BaseCombatEntity ours keeps no Combat for (structures, deployables)
+    let combat = player || world.get::<Combat>(t).is_some();
+    // TODO(exact): a player's estimatedVelocity, modelState sprinting/ducked, estimatedSpeed and
+    // baseProtection, and food (FindFood): only tiger/croc bodies and the unreached food bodies read them
+    Some(Known {
+        facts,
+        combat,
+        distance: crate::entity::base_misc_port::distance_to(world, me, t),
+        health: if combat { crate::combat::state::health(world, t) } else { 0.0 },
+        health_fraction: if combat { crate::combat::health_port::health_fraction(world, t) } else { 0.0 },
+        mounted: player.then(|| crate::entity::player_flags::is_mounted(world, t)),
+        has_target: has_target(world, ai, t, now),
+        ..Known::default()
+    })
+}
+
+/// A Gen2 brain's `Senses.FindTarget` as its last tick left it.
+fn has_target(world: &World, ai: &Ai, e: Entity, now: f64) -> bool {
+    let Some(p) = world.get::<Brain>(e).and_then(|b| b.parts.as_ref()) else { return false };
+    super::sight::target_facts_read(world, e, ai, &p.0.senses, now).is_some()
+}
+
+/// The FSM part of brain `e`'s tick (tick.rs runs the rest). TODO(exact): InitShared's
+/// `SetState`/`SetFsmActive` (predator.rs `build`) and a restored predator's state.
+pub(super) fn tick(world: &mut World, e: Entity, ai: &Ai, g: &mut Graph, h: Host, queued: bool) -> (Host, Writes, Option<Inputs>) {
+    let mut p = lend(world, e, ai, g, h);
+    let mut net = None;
+    if queued {
+        g.fsm.tick(&mut p);
+        let at = p.host.parts.agent.as_ref().map_or(p.host.pose, |a| (a.position, a.rotation));
+        net = super::networking::inputs(world, e, ai, &mut p.host.parts, at, p.host.now);
+    }
+    let (h, w) = give_back(p, g);
+    (h, w, net)
+}
+
+/// `w` on the world, brain `e` back: its invokes, then the allies', food and world writes.
+pub(super) fn land(world: &mut World, e: Entity, w: Writes) {
+    super::predator_invoke::flush(world, e, w.now, w.invokes);
+    for a in &w.ally_writes {
+        land_ally(world, w.now, a);
+    }
+    for f in w.food_writes {
+        land_food(world, f);
+    }
+    for x in w.effects {
+        land_effect(world, e, x);
+    }
+}
+
+/// An [`AllyWrite`] on the ally's graph.
+pub(super) fn land_ally(world: &mut World, now: f64, w: &AllyWrite) {
+    let (AllyWrite::Blackboard { ally, .. } | AllyWrite::Call { ally, .. }) = *w;
+    let Some(a) = entity(world, ally) else { return };
+    let Some(mut b) = world.get_mut::<Brain>(a) else { return };
+    // TODO(exact): an ally with no predator graph (vanilla's GetComponent finds no BlackboardComponent / Wolf2FSM)
+    if let super::Graph::Predator(g) = &mut b.fsm {
+        apply_ally(g, now, w);
+    }
+}
+
+fn land_food(world: &mut World, f: FoodWrite) {
+    match f {
+        FoodWrite::CorpseHurt { id, amount } => {
+            if let Some(t) = entity(world, id) {
+                crate::combat::hurt_call::hurt_amount(world, t, amount.abs(), crate::combat::damage::GENERIC, None, true);
+            }
+        }
+        // TODO(exact): DroppedItem's item.amount, MarkDirty and DestroyItem + Kill have no world-item port here
+        FoodWrite::ItemAmount { .. } | FoodWrite::ItemDirty { .. } | FoodWrite::DestroyItem { .. } => {}
+    }
+}
+
+/// The world side of an invoked `DoDamage` (rsf-ai's queues [`Effect`]s).
+fn land_effect(world: &mut World, e: Entity, x: Effect) {
+    match x {
+        Effect::Attacked { target, damage, damage_type } => {
+            let Some(t) = entity(world, target) else { return };
+            // `OnAttacked(…, ignoreShield: false)`
+            if world.get::<Player>(t).is_some() && !crate::npc::is(world, t) && crate::entity::player_held::try_get_active_shield(world, t).is_some() {
+                // TODO(exact): ProcessAngleBasedShieldDetection (the block test, the shield's own Hurt)
+                return;
+            }
+            let (at, from) = (position(world, t).unwrap_or_default(), position(world, e).unwrap_or_default());
+            let mut info = HitInfo::new_damage(Some(e), t, damage_type as usize, damage, at, from);
+            crate::melee::on_attacked(world, t, &mut info);
+        }
+        // TODO(exact): BasePlayer.DoPush (AddTempSpeedHackBudget, PauseTickDistanceDetection, RPC_DoPush); tiger/croc only
+        Effect::Push { .. } => {}
+        Effect::Rpc { name } => {
+            let id = world.resource::<StringPool>().get(name);
+            rpc_to_group(world, e, id, Vec::new());
+        }
+    }
+}

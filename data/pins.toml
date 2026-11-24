@@ -132,6 +132,8 @@
 [none]
 "draws" = "seeding, not a stand-in: vanilla's Random.State per call of RandTap.cs's sites; the methods run as ours"
 "gone" = "pre-window kills (the save predates them), applied at startup"
+"at_rest" = "seeding, not a stand-in: a body's ticksSinceStopped past the stop tail at the start mark, which no save holds; NetworkPositionTick runs as ours"
+"rest_unproven" = "validate only: quiet bodies no connection watched from the start mark (item_physics::rest_pins)"
 "clock_ticks.livestock_cond" = "seeding, not a stand-in: LivestockAnimal.conditionUnsentHealth at the start mark, which no save holds; TickCondition runs as ours"
 "clock_ticks.overgraze_cell" = "seeding, not a stand-in: OvergrazedArea.GrazedCells (static, never saved) at the start mark; RegisterGraze runs as ours"
 "bodies" = "PhysX contact response of loosened explosives: engine physics, no C# method (COMBAT.md)"

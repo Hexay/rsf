@@ -64,6 +64,8 @@ struct Full {
     missions: Vec<[u64; 3]>,
     #[serde(flatten)]
     vehicles: crate::vehicle::pins::VehiclePins,
+    #[serde(flatten)]
+    rest: crate::item_physics::rest_pins::RestPins,
     #[serde(default)]
     update_phases_by_user: HashMap<String, Vec<[f64; 2]>>,
     #[serde(default)]
@@ -151,6 +153,8 @@ pub struct SpawnPins {
     pub missions: Vec<[u64; 3]>,
     /// Vehicle collisions and mount decisions (`crate::vehicle::pins`).
     pub vehicles: crate::vehicle::pins::VehiclePins,
+    /// Bodies vanilla had at rest when the window opened (`item_physics::rest_pins`).
+    pub rest: crate::item_physics::rest_pins::RestPins,
     /// Per userid, `[from, phase]` on the pins' clock (`entity::admission`).
     pub update_phases: HashMap<u64, Vec<[f64; 2]>>,
     /// Per userid, the `Time.time` of each frame vanilla admitted its update in (`entity::admission`).
@@ -242,6 +246,7 @@ impl SpawnPins {
             combat: f.combat,
             missions: f.missions,
             vehicles: f.vehicles,
+            rest: f.rest,
             update_phases: by_user(f.update_phases_by_user)?,
             update_frames: by_user(f.update_frames_by_user)?.into_iter().map(|(u, v)| (u, v.into_iter().map(f32::from_bits).collect())).collect(),
             subscription_passes: by_user(f.subscription_passes_by_user)?,

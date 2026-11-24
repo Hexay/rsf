@@ -4,6 +4,8 @@
 use super::Kind;
 use super::bodies::{Bodies, Body};
 use crate::fsm::Status;
+use crate::fsm::states::attack::DO_DAMAGE;
+use crate::fsm::states::circle::{END_BURST, UPDATE_ANGLE, UPDATE_BURST};
 use crate::fsm::states::fire::{self, ALREADY_GROWLED};
 use crate::fsm::states::hunt_env::HuntEnv;
 use crate::fsm::states::movers::take_payload;
@@ -108,6 +110,20 @@ impl Bodies {
                 unported(k);
             }
         }
+    }
+
+    /// A due `Owner.Invoke(action, delay)` the body of state `name` queued; false = no such
+    /// action on that body.
+    pub fn invoked(&mut self, e: &mut impl BodyEnv, name: &str, action: &str) -> bool {
+        let Some(b) = self.get_mut(name) else { return false };
+        match (b, action) {
+            (Body::Attack(a), DO_DAMAGE) => a.do_damage(e),
+            (Body::Dynamic(c), UPDATE_BURST) => c.update_burst(e),
+            (Body::Dynamic(c), END_BURST) => c.end_burst(e),
+            (Body::Dynamic(c), UPDATE_ANGLE) => c.update_angle(e),
+            _ => return false,
+        }
+        true
     }
 }
 

@@ -6,7 +6,7 @@ use rsf_ai::fsm::states::croc::CrocEnv;
 use rsf_ai::fsm::states::predator::PredatorEnv;
 use rsf_ai::vision::status::WaterInfo;
 
-use super::predator::{AllyWrite, Invoke, Predator};
+use super::predator::{AllyWrite, InvokeOp, Predator};
 use super::predator_env::Effect;
 
 impl CrocEnv for Predator {
@@ -102,7 +102,7 @@ impl PredatorEnv for Predator {
     fn log_warning(&mut self, _msg: String) {}
 
     fn initial_allies(&mut self) -> Vec<u64> {
-        self.initial_allies.clone()
+        self.initial_allies_now()
     }
 
     fn ally_blackboard_add(&mut self, ally: u64, key: &'static str) {
@@ -113,7 +113,7 @@ impl PredatorEnv for Predator {
         let w = AllyWrite::Call { ally, action, target };
         match delay {
             None => self.ally_writes.push(w),
-            Some(d) => self.invokes.push(Invoke { action, due: self.host.now + f64::from(d), ally: Some(w) }),
+            Some(delay) => self.invokes.push(InvokeOp::Closure { call: w, delay }),
         }
     }
 

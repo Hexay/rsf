@@ -1,23 +1,21 @@
-//! One brain's tick. Its host owns, for the tick, the brain's parts, the shared navmesh, layers
-//! and Random (taken out of the world, so the stored `Fsm<Host>` needs no borrow), answers the
-//! guards (`fsm::Host`) and the bodies' leaves (env.rs), and queues the RPCs it sends.
+//! A brain's host (the tick: tick.rs). It owns, for a tick, the brain's parts, the shared navmesh,
+//! layers and Random (taken out of the world, so the stored `Fsm<Host>` needs no borrow), answers
+//! the guards (`fsm::Host`) and the bodies' leaves (env.rs), and queues the RPCs it sends.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::agent::tick::Frame;
-use rsf_ai::animal::{Kind, Leaf, basic, critter};
+use rsf_ai::animal::{Kind, Leaf};
 use rsf_ai::fsm::{self, Status, guards};
 use rsf_ai::math;
 use rsf_ai::senses::Facts;
 use rsf_nav::NavMesh;
 
-use super::{Ai, Brain, Excl, Graph, Parts};
+use super::{Ai, Excl, Parts};
 use crate::combat::hurt::Combat;
-use super::place::place;
-use crate::entity::rpc::rpc_to_group;
 use crate::entity::{Networkable, Transform};
-use crate::rand::lend::{Lent, give_back_detached, lend_detached};
+use crate::rand::lend::{Lent, lend_detached};
 use crate::sim::SimTime;
-use crate::truth::{Prefabs, StringPool};
+use crate::truth::Prefabs;
 use crate::world::layers::TerrainLayers;
 
 pub struct Host {
@@ -72,107 +70,32 @@ fn health_fraction(world: &World, e: Entity) -> f32 {
     max.filter(|&m| m > 0.0).map_or(1.0, |m| health / m)
 }
 
-/// `queued`: the senses + FSM tick run this frame (`super::queue`).
-pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sight::Grids, layers: &mut Option<TerrainLayers>, restore: Option<super::restore::Entry>, queued: bool) {
-    // TODO(exact): the predator graphs' tick (predator.rs); only the bench gives them brains
-    if world.get::<Brain>(e).is_some_and(|b| matches!(b.fsm, Graph::Predator(_))) {
-        return;
-    }
-    let Some(mut brain) = world.entity_mut(e).take::<Brain>() else { return };
-    let (Some(parts), Some(tf)) = (brain.parts.take(), world.get::<Transform>(e).cloned()) else { return };
-    let (now, dt) = (crate::clocks::vanilla::time(world), world.resource::<SimTime>().delta);
-    let mut parts = parts.into_inner();
-    let pose = pose_of(&parts, &tf);
-    if parts.ragdoll_at.is_some_and(|t| now >= t) {
-        parts.ragdoll_at = None;
-        brain.parts = Some(Excl(parts));
-        world.entity_mut(e).insert(brain);
-        return super::death::start_ragdoll(world, e);
-    }
-    if world.get::<Combat>(e).is_some_and(|c| c.dead) && brain.fsm.current() == Some(brain.handles.dead) {
-        brain.parts = Some(Excl(parts));
-        world.entity_mut(e).insert(brain);
-        return;
-    }
-    if queued { super::sight::perceive(world, e, ai, grids, &mut parts, pose, now); }
-    let target = super::sight::target_facts(world, e, ai, &parts.senses);
-    let is_critter = parts.critter.is_some();
-    let mut h = Host {
-        parts,
-        nav: ai.nav.take().map(Excl::into_inner),
-        layers: layers.take(),
-        rand: lend_detached(world),
-        forced: None,
-        now,
-        dt,
-        health: health_fraction(world, e),
-        pose,
-        target,
-        bite_now: false,
-        ragdoll_now: false,
-        sends: Vec::new(),
-        flags: Vec::new(),
-        close_connections: None,
-        last_attacked: last_attacked_of(world, e),
-    };
-    let Graph::Animal(fsm) = &mut brain.fsm else { unreachable!("a predator returns above") };
-    if fsm.current.is_none() {
-        match h.parts.critter.is_some() {
-            true => critter::start(fsm, &mut h),
-            false => basic::start(fsm, &mut h),
+impl Host {
+    /// Brain `e`'s host over `parts` at `pose`, lent `ai`'s navmesh, `layers` and the world's draws
+    /// (tick.rs `give_back` returns them).
+    pub(super) fn lend(world: &mut World, e: Entity, ai: &mut Ai, layers: &mut Option<TerrainLayers>, parts: Parts, pose: (math::V3, [f32; 4]), target: Option<Facts>) -> Host {
+        let (now, dt) = (crate::clocks::vanilla::time(world), world.resource::<SimTime>().delta);
+        Host {
+            parts,
+            nav: ai.nav.take().map(Excl::into_inner),
+            layers: layers.take(),
+            rand: lend_detached(world),
+            forced: None,
+            now,
+            dt,
+            health: health_fraction(world, e),
+            pose,
+            target,
+            bite_now: false,
+            ragdoll_now: false,
+            sends: Vec::new(),
+            flags: Vec::new(),
+            close_connections: None,
+            last_attacked: last_attacked_of(world, e),
         }
     }
-    if let Some(rec) = &restore {
-        super::restore::enter(fsm, &mut h, rec);
-    }
-    let mut net = None;
-    if queued {
-        if is_critter { h.close_connections = super::critter::close_connections(world, fsm, h.pose.0, now as f32); }
-        fsm.tick(&mut h);
-        let at = h.parts.agent.as_ref().map_or(h.pose, |a| (a.position, a.rotation));
-        net = super::networking::inputs(world, e, ai, &mut h.parts, at, now);
-    }
-    h.agent_tick();
-    h.montage_tick();
-    if let Some(p) = h.asleep_pose([tf.position.x, tf.position.y, tf.position.z])
-        && let Some(a) = &mut h.parts.agent
-    {
-        a.position = p;
-    }
-    ai.nav = h.nav.take().map(Excl);
-    *layers = h.layers.take();
-    give_back_detached(world, h.rand);
-    let pose = h.parts.agent.as_ref().map_or(h.pose, |a| (a.position, a.rotation));
-    let moved = h.parts.agent.is_some();
-    let sends = std::mem::take(&mut h.sends);
-    let flags = std::mem::take(&mut h.flags);
-    let bite =h.bite_now.then(|| h.target.as_ref().map(|f| f.id)).flatten().map(|t| (t, super::bite::params(&h.parts.prefab)));
-    let ragdoll = h.ragdoll_now;
-    brain.parts = Some(Excl(h.parts));
-    world.entity_mut(e).insert(brain);
-    if moved {
-        place(world, e, pose);
-    }
-    for (flag, on) in flags {
-        super::critter::set_networked_flag(world, e, flag, on);
-    }
-    for (name, args) in sends {
-        let id = world.resource::<StringPool>().get(name);
-        rpc_to_group(world, e, id, args);
-    }
-    if let Some((t, b)) = bite {
-        super::bite::do_damage(world, e, t, &b, pose);
-    }
-    if ragdoll {
-        super::death::start_ragdoll(world, e);
-    }
-    // TODO(exact): vanilla's agent moves after the whole FSM queue, so this send precedes `place`
-    if let Some(i) = net {
-        crate::npc::networking::tick(world, e, &i);
-    }
-}
 
-impl Host {
+
     /// `RustNavMeshAgent.Tick` after the FSM's.
     pub(super) fn agent_tick(&mut self) {
         if let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) {
