@@ -163,3 +163,29 @@ Files read: VineMountable.cs:205-460, 519-712; BaseMountable.cs:540-830; AntiHac
 BasePlayer.cs:4790-4810, 13655-13680; rsf-server vehicle/vine.rs, vehicle/mount.rs:120-300,
 vehicle/dismount.rs:120-200, vehicle/pins.rs, clocks/grid.rs, entity/antihack.rs:120-260; tools/replay
 vehicles.rs, client.rs:60-135, multi_drive.rs:265-290.
+
+## Update-frame gap on the phase path (round 8, fix-snaporder; tried, reverted)
+
+The phase grid admits a player a frame or so off vanilla's admission, and this is the shared cause of
+most worse entries. Two attempts to pin the frame without gather records both failed:
+- Matching a phase-grid point to a send frame by time (a 4 ms window) helped wide: L1 18484 → 9015.
+  It is a tolerance, though, and it made 9 entries fail regress.
+- Matching by send-frame identity (`sf`/`stt`, side branch fix-snaporder-frames 263b6439e) is exact
+  but useless. An update with nothing queued sends nothing (frames-herd-r9: 219 send frames for 522
+  updates), so the missed admissions skip subscriptions, EnterGame and metabolism. Only 11 of 204 taps
+  carry `sf`.
+- Only the gather tap's records give the admitted frames. fix-recapture is recapturing the 15 targets.
+What stayed, each measured alone: stamp-ordered dispatch in `puppet::frame` (inversions 184144 →
+101631) and `deliver_after_flush` on pinned frames (gather inversions 3513 → 3217).
+
+Named causes and open items:
+- vehicles4-helispawn-s27 conn 1: a Tick that vanilla read 0.92 ms before the flush reaches ours after
+  it, because of the replay's frame_lag. TODO(exact) at the grid gate (admission.rs). Running every
+  flush frame_lag late moved rows across window edges in 28 entries.
+- gather-herd-r1 26223: in-frame order is worse after the flush, because ours' queue lacks the update
+  vanilla had queued.
+- Held items (gather-herd3-r3 26137/26139) are queued at spawn in ours, but 0.1–0.13 s later in
+  vanilla. The candidate is NPCPlayer.ServerInit (NPCPlayer.cs:112-143): UpdateNetworkGroup before
+  EquipLoadout and its invokes.
+- phases.rs PEAK (±2 ms) has no vanilla source (TODO(exact)).
+- Gotcha: `+rsf.trace` takes a probes toml (`[[probe]] fn = "…"`), not a fn name.

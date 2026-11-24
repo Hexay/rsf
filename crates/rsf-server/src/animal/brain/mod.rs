@@ -18,6 +18,7 @@ mod networking;
 mod npc_target;
 mod place;
 mod predator;
+mod predator_env;
 mod queue;
 mod restore;
 mod restore_ticks;

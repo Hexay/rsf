@@ -1,0 +1,30 @@
+note = "fix-tapprobe session G (fresh bigmap, 4-min daytime warm window first): herd.txt with overgraze_cell + livestock_cond at the marks; start-2 has 13 GrazedCells (count 1 each)"
+source = "out/botfarm/repro-tapprobe/r15"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "40347bf45b0723b2a39484222f81c0864bc749538014b08222aa8acc180cd095"
+"tap.jsonl" = "ee7b14f6a051fafb0258ba19deb92b79e940d7702fa4b5560b082b607dfc022b"
+"vanilla.log" = "e124faa31dc3913d88b03cc8d739fcf0b3af0950b2f6cbdab3d2aaebadea11ff"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "40fa7fc52c31bc1e213d1cc151faa1491329e0dedd4b5d39de35f6a9aa556b1b"
+"window.end.sav" = "b434b3917fb6dbeae19534a6f9d119aed182581818012c401f13e943422639a6"
+"window.navmesh" = "fe566b87770e729172bb74813125e083bfda680724e6792ea59d9f3b2473a771"
+"window.sav" = "65a16bbf27b375b48d19e0c3c00a3af554bd1dcff03977e8ab0fd2068017d4d3"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 12
+absent = []
+causes = []

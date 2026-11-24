@@ -101,6 +101,7 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "ConsoleCommand extra spawn spear_wooden.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing effect electric-spotlight-reorient @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc clientongamestarted @ -: -",

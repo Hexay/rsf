@@ -76,6 +76,9 @@ fn wolf_prefab_data() -> Result<(), String> {
     assert_eq!(names(&f, "Reac circle")[..4], ["Root", "Alive", "OnNavmesh", "Not hurt"]);
     assert!(f.find("Approach food").is_some() && f.find("Leap away unreachable").is_some());
     assert!(prefabs.values().filter(|q| q.wolf.is_some()).count() == 1);
+    let w = &prefabs["Wolf2"];
+    assert!(w.clip_length("wolf_bark").is_some_and(|l| l > 0.0) && w.clip_length("wolf_run_atk_rm_InPlace").is_some_and(|l| l > 0.0));
+    assert_eq!(w.clip_length("wolf_run_atk_rm_RootMotionData"), None, "a RootMotionData plays its inPlaceAnimation");
     let j = &prefabs["Jellyfish"];
     assert_eq!((j.sea, j.wolf.is_none(), j.critter.is_none()), (Some(rsf_ai::prefab::Sea::Jellyfish), true, true));
     assert_eq!(j.senses.team.as_ref().map(|t| t.name.as_str()), Some("NPCTeam_Crabs"));

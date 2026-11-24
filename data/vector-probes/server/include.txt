@@ -1,5 +1,5 @@
 # Keys `replay probes-gen --vectors` adds to every probe whose fn matches the glob, for state the
-# fn's packet can't show. `<fn glob> state|graph|statics <path> # why`; tools/replay/src/probes_vectors_include.rs.
+# fn's packet can't show. `<fn glob> state|graph|statics|watch <path> # why`; tools/replay/src/probes_vectors_include.rs.
 
 # CH47 brain states: `this` is a plain BasicAIState; `brain` (a base-class field the part rule skips)
 # reaches the brain component and its CH47 host. Brain fields go by value on the state node.
@@ -34,7 +34,27 @@ ModularCar.ModuleHurt graph children # as PropagateDamageToModules
 *Module*.Hurt state deathDamageCounter # ModuleHurt on a dead car
 *Module*.Hurt state timeSinceDeath # ModuleHurt on a dead car
 
+# Train splines: a TrainTrackSpline is no node and no default arg; the tap writes it as {"spline": <truth trains.json path>}.
+TrainTrackSpline.* watch this # the spline the call runs on
+TrainCar.SetTheRestFromFrontWheelData watch frontTS # ref: the front wheel's spline in
+TrainCar.SetTheRestFromFrontWheelData watch additionalAlt # the preferred alternative spline
+
+# Core bench gaps (research/core-bench-handover.md § Round-8 recapture items): nodes the bench must build too.
+BaseEntity.get_ServerWorldPosition graph parentEntity.uid # a child's world position is its parent's TransformPoint
+BaseEntity.PivotPoint graph parentEntity.uid # as get_ServerWorldPosition
+BaseProjectile.AmmoFraction graph parentEntity.uid # the owner: a held gun's magazine is rebuilt with its player
+BaseProjectile.TopUpAmmo graph parentEntity.uid # as AmmoFraction
+BuildingBlock.get_modelState graph links.*.connections.*.owner # socket neighbours: load's UpdateSkin recomputes the conditional model
+BuildingBlock.get_customColour graph links.*.connections.*.owner # as get_modelState (the node's model is compared too)
+
 # NPCNetworking: auto properties the packet shows only through their accessors; the disk save lacks npcTargetState
 NPCNetworking.* state <LookDirection>k__BackingField # Tick and SaveComponent read it, InitShared and Tick write it
 NPCNetworking.* state <DesiredSwimDepth>k__BackingField # Tick and SaveComponent read it, Tick writes it
 NPCNetworking.Tick state _agent.desiredSwimDepth.currentValue # DesiredSwimDepth's source (ResettableFloat.Value)
+
+# Gen2 sense memory: entity-keyed Dictionaries the packet's simple rule skips (tap ProbeSense.cs,
+# bench animal/brain/vector_sense.rs). FindLKP reads entitiesWeAreAwareOf, CanTarget recentAttackers.
+Rust.Ai.Gen2.SenseComponent.* state entitiesWeAreAwareOf
+Rust.Ai.Gen2.SenseComponent.* state recentAttackers
+NPCNetworking.Tick state entitiesWeAreAwareOf # GetEyeTransform on the _senses node
+NPCNetworking.Tick state recentAttackers

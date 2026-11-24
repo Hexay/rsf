@@ -1,0 +1,51 @@
+note = "fix-recapture recap1 s4: 3 bots, botfarm siege template (bigmap, fresh boot, probes.auto); tap with gather clock (update_frames_by_user) and sf/stt"
+source = "/srv/agents/work/rustframework/out/botfarm/recap1/s4"
+
+[replay]
+from_mark = "start-4"
+to_mark = "end-4"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "ce13b9ce52f61e47fe3796dbc3407ed3268763b3b1934d205546912bea38c414"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "813fe4a2bfe23149d7dfc14b64c0d31d075c474c14adeab0d900ddf9d39b1b6d"
+"tap.jsonl" = "02400925d12ce118ba4e7cd2f84924b69ef4f63668fff7f7acf346827ad458bb"
+"vanilla.log" = "9022eb3dacf9f4f5ab0bb526c4ae34f33fa3bf12c8dd57d2526393a45b296243"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "8e167d894212e760aee7db8cbc7b9b72392a3446b7686dd4b8b104d84f217e4d"
+"window.end.sav" = "e7ba019601479a9518121ef442a218fdd103614fff58c6f85da68f144681e1c9"
+"window.navmesh" = "3d77bea07424fcf630ed1aa6a1a638bbc406a88b1da6d1f543764e1240b6039a"
+"window.sav" = "f7c8e488ec40a51455d8fda3cbf5344451cffb437c4522737603cc79f3de9299"
+
+[expect]
+max_differ = 17
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 3682
+max_state_diffs = 26
+absent = []
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect attack @ -: -",
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: player hurt: #.# type # health #.# [player #]",
+    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc doplace missing effect attack @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
+]

@@ -156,6 +156,11 @@ electricity capture fails rsf-io checks the checked-in vectors pass (callees car
   "time": <cachedTime.Time bits>, "frame": <cachedTime.FrameCount>}`; a vector probe adds `"msg"`
   (base64 `ProtoBuf.Entity` of `info.msg` at entry) and writes the record's top-level `"msg"`, its form
   after the call (tools/tap/src/ProbeSave.cs; captures after 2026-11-23, older ones record `{}`).
+  A Dictionary keyed by entities → `[[<net id>, <value>], …]` in enumeration order (free slots
+  not recorded); a Gen2 `SenseComponent.VisibilityStatus` → every instance field by name
+  (`<clarity>k__BackingField`, `lastKnownPosition`, …; `lastWaterInfo` null). Both are
+  tools/tap/src/ProbeSense.cs, rebuilt by rsf-server `animal/brain/vector_sense.rs`; captures before
+  2026-11-23 keyed such a Dictionary by the entity's name.
 
 ## Ours
 
@@ -293,7 +298,9 @@ offline in milliseconds (no vanilla, no replay, no gate).
   or calls a `Rust.Ai.Gen2.` fn gets the bench's `Ai` (data/ai/prefabs, the m2 save's navmesh,
   `RSF_RUSTNATIVE`). Each pre animal of a covered class gets a brain as InitShared leaves it, then those
   components' fields by type, whatever their `_components.<i>` (`vector/gen2.rs`, `animal/brain/vector.rs`).
-  A Target with GetEyeTransform on the path skips: no capture records the sense memory FindLKP reads.
+  FindLKP's sense memory (`entitiesWeAreAwareOf`, `recentAttackers`; § Record) is rebuilt from pre; a
+  Target with GetEyeTransform on the path skips only in captures without it (before 2026-11-23).
+  Vectors with it: data/vectors/server/npc-networking-sense (botfarm repro beside the bigmap bears).
   Needs out/truth/26139947 and the m2 map, else every vector skips. `<dir>/known.txt` (`<fn> <src> #
   why`, one per vector dir; the test fails on a line naming no vector of its dir) lists explained fails: reported KNOWN, test green, still fails for `porttags select
   --vectors` (docs/net/replay/REGRESS.md § Selective gate); the test says when one passes again. Excludes:
