@@ -92,8 +92,8 @@ form and expensive to test through replay; a dump settles it in one repro run.
 4. Dump ours at the same moment (`rsf-physics list --detail`, our validate log) and diff node by node.
    Only now form a theory, and test it with a byte A/B.
 
-**Worked example: the magnet crane** (research/recapture-handover.md § 4 and query-order.md
-§ worlditem-spoil on fix-physorder). worlditem-spoil forced player 22763 back 1153 times against
+**Worked example: the magnet crane** (research/recapture-handover.md § 4, research/physics/query-order.md
+§ worlditem-spoil and § Relaunch state). worlditem-spoil forced player 22763 back 1153 times against
 vanilla's 24, all after our first NoClip on crane collider (13, 32178). The first theory, overlap
 order, was dropped once the decompile showed `TestNoClipping` is order-independent. A repro
 (`data/repro/crane-noclip.txt`) ran our four NoClip paths through `rsf.noclipat` in vanilla: no hit at all.
