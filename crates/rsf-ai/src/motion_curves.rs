@@ -7,6 +7,9 @@ use std::path::Path;
 
 use serde_json::Value;
 
+use crate::montage::Clip;
+use crate::root_motion::{CurveId, RootMotionData};
+
 pub const FILE: &str = "gen2.json";
 
 /// A `RootMotionData` curve field.
@@ -73,6 +76,27 @@ impl MotionCurves {
         let i = FIELDS.iter().position(|(c, _)| *c == curve)?;
         self.by_name.get(rm)?[i].as_deref()
     }
+
+    /// Asset `rm` as the player holds it: each curve's [`CurveId`] is its [`Curve::of`] index,
+    /// None where [`Self::keys`] has none.
+    pub fn data(&self, rm: &str, in_place: Option<Clip>) -> RootMotionData {
+        let id = |c: Curve| self.keys(rm, c).map(|_| c as CurveId);
+        RootMotionData {
+            name: rm.to_owned(),
+            in_place,
+            x_motion: id(Curve::XMotion),
+            y_motion: id(Curve::YMotion),
+            z_motion: id(Curve::ZMotion),
+            y_rotation: id(Curve::YRotation),
+        }
+    }
+}
+
+impl Curve {
+    /// The curve a [`MotionCurves::data`] id names.
+    pub fn of(id: CurveId) -> Option<Curve> {
+        FIELDS.get(id as usize).map(|(c, _)| *c)
+    }
 }
 
 /// A curve's keys when every key is unweighted and both wrap modes clamp.
@@ -120,6 +144,9 @@ mod tests {
         assert_eq!(m.keys("a_rm", Curve::YMotion), None);
         assert_eq!(m.keys("b_rm", Curve::ZMotion), None);
         assert_eq!(m.skipped, ["a_rm.xMotionCurve", "a_rm.yRotationCurve"]);
+        let d = m.data("a_rm", None);
+        assert_eq!((d.x_motion, d.y_motion, d.z_motion, d.y_rotation), (None, None, Some(2), None));
+        assert_eq!(d.z_motion.and_then(Curve::of), Some(Curve::ZMotion));
         Ok(())
     }
 }

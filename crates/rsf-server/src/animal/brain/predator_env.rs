@@ -207,10 +207,19 @@ impl CombatEnv for Predator {
         self.host.parts.sight.memory.get(id).cloned()
     }
 
-    // TODO(exact): `RootMotionPlayer.Track` turns the owner inside the tick (inline, not deferred), but
-    // only for a RootMotionData play, and the montage list keeps no rmData/initialRotation (rsf-ai
-    // root_motion's player does). Only State_AttackWithTracking calls it: tiger and croc, not Wolf2.
-    fn track(&mut self, _at: V3, _speed: f32) {}
+    /// `RootMotionPlayer.Track(target, speed, null)`: inline, a current `rmData` play's
+    /// `PlayServerState.Track` turns the owner (`Time.deltaTime`).
+    fn track(&mut self, at: V3, speed: f32) {
+        let h = &mut self.host;
+        let Some(i) = h.parts.current else { return };
+        let Some(s) = h.parts.clips[i].rm.as_deref_mut().filter(|s| s.rm.is_some()) else { return };
+        let (pos, rot) = h.parts.agent.as_ref().map_or(h.pose, |a| (a.position, a.rotation));
+        let q = rsf_ai::agent::rotation::store_rotation(s.track(pos, at, rot, speed, h.dt));
+        match &mut h.parts.agent {
+            Some(a) => a.rotation = q,
+            None => h.pose.1 = q,
+        }
+    }
 
     // TODO(exact): an entity the tick holds no facts of, as `position`
     fn owner_distance(&self, id: u64) -> f32 {
@@ -233,12 +242,21 @@ impl CombatEnv for Predator {
 
 impl AnimEnv for Predator {
     /// `PlayServerAndTakeFromPool(clip)` (speed 1, pausing the agent); the clip's length from the
-    /// prefab's records. TODO(exact): a `RootMotionData`'s root motion (the body stays put).
+    /// prefab's records.
     fn play(&mut self, clip: Option<&str>) -> Option<AnimHandle> {
         let name = clip?;
         // every clip a predator state names sits in its InitShared record (ai-gen2-init writes each length)
         let length = self.host.parts.prefab.clip_length(name).unwrap_or(0.0);
         Some(self.host.play_montage(&Clip { name: name.to_owned(), length }, 1.0, true))
+    }
+
+    /// The asset's in-place clip from the prefab's records, its curves from truth gen2.json; the
+    /// host's montage tick moves the owner along them.
+    fn play_rm(&mut self, rm: Option<&str>) -> Option<AnimHandle> {
+        let name = rm?;
+        let p = &self.host.parts.prefab;
+        let data = p.curves.data(name, p.root_motion_clip(name));
+        Some(self.host.play_root_motion_data(data))
     }
 
     fn is_playing(&self, h: AnimHandle) -> bool {
