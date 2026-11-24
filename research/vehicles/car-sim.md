@@ -1,0 +1,81 @@
+# Car rigidbody simulation (fix-car-sim)
+
+Worktree /srv/agents/work/rf-car-sim, branch fix-car-sim (from origin/master 23385e883). Logs and disassembly:
+out/car-sim/ (`up.dis` = `objdump -d` of the install's UnityPlayer.so, `fde.txt` = .eh_frame function ranges,
+`aef.s`/`afap.s`/`cpob.s` = the functions below). Vanilla clone: /srv/agents/work/rust-builds/26139947-car-sim
+(port 29560). Previous line: research/vehicles/exact-pass.md § Car rigidbody pass (branch fix-car-rigidbody).
+
+## Scope
+
+Goal: ModularCar's server physics exact. Blocker it serves: ModularCar.ModuleHurt and BaseVehicleModule.Hurt reach
+`BaseVehicle.DoExplosionForce` → `MountEnv::add_explosion_force`, a no-op `TODO(exact)` (engine/mount_env.rs).
+
+### What vanilla runs per FixedUpdate (CarPhysics.cs, decomp 26139947)
+
+- `ModularCar.VehicleFixedUpdate` → `CarPhysics.FixedUpdate(dt, speed)` (CarPhysics.cs:186): COM change → per-wheel
+  `forceDistance`; wake/sleep (`canSleep`, 10 s after the last >0.25 m/s move, `kinematicWhileAsleep` false on every
+  car prefab, truth entities.json); drag every 0.25 s (`linearDamping`, `angularDamping`); per wheel:
+  `motorTorque = 1e-5`, `brakeTorque` 0/1000/10000 (handbrakes), `steerAngle`, `UpdateSuspension`
+  (`WheelCollider.GetGroundHit`, then `GamePhysics.Trace` down the wheel for the hit point/normal), `AdjustHitForces`,
+  `UpdateLocalFrame` (`GetPointVelocity`), `ComputeTyreForces`, `ApplyTyreForces` (`AddForceAtPosition` × 2, mode
+  Force), `ComputeOverallForces`. Tyre friction is Rust's own: `forwardFriction`/`sidewaysFriction` stiffness 0
+  (ctor :177), so the WheelCollider contributes suspension + ground query only.
+  `ConfigureVehicleSubsteps(1000, 1, 1)` on wheel 0.
+- Then PhysX `simulate`: gravity, damping, the accumulated accelerations, the WheelColliders' suspension
+  (PhysX vehicle SDK inside UnityPlayer.so, its suspension raycasts are scene queries: fix-physorder's ordering line),
+  chassis contacts (PGS/TGS solver), sleeping.
+
+### Native, read from UnityPlayer.so (build 26139947)
+
+Icall offsets: tools/truth `unitymath_icalls` now also dumps Rigidbody/WheelCollider/Collider/Physics, and
+`RSF_TRUTH_PEEK=<hex,…>` reads runtime-installed pointers (staged out/car-sim/icalls-rb-table.json). Physics calls go
+through a runtime dispatch at .bss 0x22ba0d8 (= 0x15c1f40): `cmd & 0x3c000000` picks a table, `cmd & 0xc3ffffff`
+the slot; the Rigidbody table is .bss 0x2332f50 (slot → handler: 2 flags 0x15b0cc0, 8 pose 0x15b0e20, 0x10 addForce
+0x15b12b0, 0x11 addTorque 0x15b12f0, 0x21 COM local 0x15b15b0, 0x24 accumulated force 0x15b1680, 0x25 torque
+0x15b1720, 0x28 closest point on bounds 0x15b18e0).
+
+- `Rigidbody.AddExplosionForce` (icall 0x8429b0 → 0xda7b60): needs flags bit 4 (dynamic). `p' = pos − (0, up, 0)`.
+  Query 0x28 at `pos` gives `sqrDist`; with `up ≠ 0` a second query at `p'` gives the application point, else the
+  first's. Falloff `radius > 1e-6 ? (t < 0 ? 1 : 1 − min(1, t)) : 1`, `t = sqrt(sqrDist) / radius`. Direction
+  `d = closest − p'`, normalised when `|d| > 1e-6`; else `d = worldCOM − p'` **unnormalised** when `|d| > 1e-5`, else
+  (0, 1, 0). Force `d · (falloff · force)`, then `AddForceAtPosition(F, closest, mode)`.
+- `AddForceAtPosition` (0xda8150): returns on F == 0 (all |lanes| 0). worldCOM = `rotate_native(q, comLocal) + p`
+  (lane order checked against rsf-physics `math::unity::rotate_native`); `T = r × F`, r = point − worldCOM, SSE lanes
+  `F.yzx·r − r.yzx·F` then (1, 2, 0); cmd 0x10 addForce(F, mode, wake) and 0x11 addTorque(T, mode, wake).
+- 0x10 handler: `PxRigidBody::addForce` (vtable +0x178), mode 5 → 3. PhysX stores eFORCE as an acceleration
+  (F·invMass; torque through the world inverse inertia) and wakes the body.
+- `GetAccumulatedForce(step)` (0x24): `m·a + m·(1/step)·Δv` (vfuncs +0xf0 mass, +0x1f8 / +0x1f0). Vectors can record
+  it: post-state of the car's body after ModuleHurt (pre is 0 between simulates; the hurt comes from Update).
+- 0x28 (closest point on bounds): per shape, the world pose, `Gu::computeBounds(…, inflation 1.0)` (0x2021870), the
+  nearest AABB point; FLT_MAX start. Not yet transcribed.
+
+### What rsf-physics has
+
+Scene queries only (PHYSICS.md): no rigid bodies, no solver, no WheelCollider. Cars move by the pinned vanilla
+track (vehicle/track.rs, pin `vehicle_tracks`), which already carries every push. `item_physics` spheres are a
+server-side approximation (no rotation, no contacts). Reusable: `math::unity::rotate_native`, the box/capsule
+`computeBounds` extents used by the sweep scene layer.
+
+### Size
+
+- Exact AddExplosionForce at the call (force, torque, application point): Unity layer (ported here) + closest point
+  on bounds (computeBounds per collider of the car hierarchy: chassis + every module's colliders) + mass/inertia
+  (torque → angular acceleration; inertia from PhysX mass properties of every shape).
+- Integration (free body, gravity, damping, velocity/pose update): bounded, PhysX `integrateCore` + solver
+  body setup.
+- WheelCollider suspension: PhysX vehicle SDK (suspension raycasts, spring/damper, sprung masses): large.
+- Chassis contacts: PhysX PGS/TGS solver, bit-exact: very large; out of scope for one line.
+
+## Pushes
+
+- Push 1 (pure, unwired): rsf-physics `rigid::force` — `explosion_force` (Unity layer of AddExplosionForce over a
+  closest-point query) and `force_at_position` (world COM, torque); native oracle line `ef` in
+  tools/unity-native/physx_oracle.c runs vanilla's own 0xda7b60 + 0xda8150 against a fake dispatch;
+  `rsf-physics force-check`.
+
+## Next
+
+1. Port 0x28 (`computeBounds` per shape, nearest point) and wire `add_explosion_force` to write the body's
+   accumulated force/torque behind the pin; tap: record `rigidBody.GetAccumulatedForce/Torque()` as Hurt post-state.
+2. Mass/inertia (`PxRigidBodyExt::updateMassAndInertia` as Unity calls it) for the torque's acceleration.
+3. Integration, then WheelCollider.

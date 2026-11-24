@@ -6,6 +6,7 @@
 //   "rc origin dir p0 p1 r"                            Gu::intersectRayCapsule
 //   "bx half q p origin r dir length flags"            sweepCapsule_BoxGeom, a sphere (q: xyzw)
 //   "hf q p origin r dir length flags"                 sweepCapsule_HeightFieldGeom, a sphere
+//   "ef force pos radius up mode bmin bmax q p com"    Rigidbody.AddExplosionForce (see ef_line)
 // The hf line needs `physx_oracle <so> <answers.samples> <answers.terrain>` (tools/truth PxTerrain):
 // the live Gu::HeightField and geometry words, the samples pointer patched to our copy.
 #define _GNU_SOURCE
@@ -129,6 +130,53 @@ static int load_hf(const char* samples_path, const char* terrain_path) {
     return 1;
 }
 
+// --- Rigidbody.AddExplosionForce (0xda7b60, its AddForceAtPosition 0xda8150) over a fake physics dispatch ---
+// "ef force px py pz radius up mode bminxyz bmaxxyz qxyzw pxyz comxyz"
+// The dispatch (.bss 0x22ba0d8) answers flags (dynamic), pose, COM and the closest point on [bmin, bmax]
+// (rsf-physics `force-check` mirrors it); answer: the addForce/addTorque calls' vectors, then the query count.
+static float ef_bmin[3], ef_bmax[3], ef_q[4], ef_p[3], ef_com[3], ef_f[3], ef_t[3];
+static int ef_forces, ef_queries;
+static void ef_dispatch(void* ctx, void* in, unsigned cmd, void* out) {
+    float* o = out;
+    (void)ctx; (void)in;
+    switch (cmd) {
+    case 0xc000002: *(unsigned char*)out |= 4; break;
+    case 0xc000008: memcpy(o, ef_q, 16); memcpy(o + 4, ef_p, 12); break;
+    case 0xc000021: memcpy(o, ef_com, 12); break;
+    case 0xc000028: {
+        float d[3];
+        for (int i = 0; i < 3; i++) {
+            float x = o[i] < ef_bmin[i] ? ef_bmin[i] : o[i] > ef_bmax[i] ? ef_bmax[i] : o[i];
+            o[3 + i] = x; d[i] = x - o[i];
+        }
+        float s = d[0] * d[0]; s = s + d[1] * d[1]; s = s + d[2] * d[2];
+        o[6] = s; ef_queries++;
+        break;
+    }
+    case 0xc000010: memcpy(ef_f, o, 12); ef_forces++; break;
+    case 0xc000011: memcpy(ef_t, o, 12); break;
+    default: fprintf(stderr, "ef: unexpected cmd %x\n", cmd); exit(2);
+    }
+}
+static void ef_line(char** tok, char* base) {
+    typedef void (*aef_t)(void*, float, const float*, float, float, int);
+    static unsigned char managers[0x400], body[0x100];
+    *(void**)(base + 0x2253cc0 + 9 * 8) = managers; // GetManagerFromContext(9): autoSyncTransforms off
+    *(void**)(base + 0x22ba2d8) = 0;
+    *(void**)(base + 0x22ba0d8) = (void*)ef_dispatch;
+    *(void**)(body + 0x50) = body; *(void**)(body + 0x58) = body; body[0xbd] = 0;
+    float pos[3];
+    for (int i = 0; i < 3; i++) {
+        pos[i] = f(tok[2 + i]); ef_bmin[i] = f(tok[8 + i]); ef_bmax[i] = f(tok[11 + i]);
+        ef_p[i] = f(tok[18 + i]); ef_com[i] = f(tok[21 + i]);
+    }
+    for (int i = 0; i < 4; i++) ef_q[i] = f(tok[14 + i]);
+    ef_forces = ef_queries = 0;
+    memset(ef_f, 0, sizeof ef_f); memset(ef_t, 0, sizeof ef_t);
+    ((aef_t)(base + 0xda7b60))(body, f(tok[1]), pos, f(tok[5]), f(tok[6]), (int)strtoul(tok[7], 0, 10));
+    printf("%d %08x %08x %08x %08x %08x %08x %d\n", ef_forces, b(ef_f[0]), b(ef_f[1]), b(ef_f[2]), b(ef_t[0]), b(ef_t[1]), b(ef_t[2]), ef_queries);
+}
+
 int main(int argc, char** argv) {
     const char* so = argc > 1 ? argv[1] : "/srv/agents/work/rust-builds/26139947/UnityPlayer.so";
     void* h = dlopen(so, RTLD_LAZY | RTLD_LOCAL);
@@ -190,6 +238,8 @@ int main(int argc, char** argv) {
             int r = sweep_hf((const Geom*)hf_geom, &hp, &cap, &cp, &lss, dir, f(tok[15]), &hit, &fl, 0.0f);
             unsigned face; memcpy(&face, hit.head + 0x10, 4);
             printf("%d %08x %08x %08x %08x %08x %08x %08x %u  %.9g\n", r & 1, b(hit.dist), b(hit.pos[0]), b(hit.pos[1]), b(hit.pos[2]), b(hit.nrm[0]), b(hit.nrm[1]), b(hit.nrm[2]), face, hit.dist);
+        } else if (!strcmp(tok[0], "ef") && n >= 24) {
+            ef_line(tok, base);
         } else {
             printf("? bad line\n");
         }

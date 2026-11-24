@@ -461,6 +461,13 @@ line, `sweepCapsule_BoxGeom` = 0x203a660 from the capsule sweep table at reloc 0
 hit/miss, distance, point or normal. The oracle's distance-0 initial overlaps are skipped
 (Unity's starting-inside rule drops them).
 
+**Rigidbody forces: Unity layer ported, bit-exact** (`rigid.rs`, 2026-11-24). `explosion_force` /
+`force_at_position` transcribe UnityPlayer.so's AddExplosionForce (0xda7b60) and AddForceAtPosition
+(0xda8150) up to the PhysX addForce/addTorque calls, over a closest-point query passed in. Oracle:
+`rsf-physics force-check --oracle <physx_oracle>` (the `ef` line runs vanilla's own functions over a fake
+physics dispatch): 100,000 calls, 0 differences. The real query (dispatch slot 0x28) and PhysX's side
+are open: research/vehicles/car-sim.md.
+
 ### Pruner order (`world/pruner/`, 2026-11-13)
 
 Unity's statics go in PhysX-Custom's `BVHPruner` (type 3, a box2d v3 tree; research/physx-pruner.md);
