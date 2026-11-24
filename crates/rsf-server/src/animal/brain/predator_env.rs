@@ -172,8 +172,14 @@ impl CombatEnv for Predator {
         self.facts(id).is_some_and(Facts::non_npc_player)
     }
 
+    /// `OnAttacked` inline in a tick (State_AttackUnreachable.SetPhase); an invoke's lands after it.
     fn on_attacked(&mut self, target: u64, damage: f32, damage_type: i32) {
-        self.effects.push(Effect::Attacked { target, damage, damage_type });
+        let x = Effect::Attacked { target, damage, damage_type };
+        if self.world.is_some() {
+            self.inline(target, |w, e| super::predator_tick::land_effect(w, e, x));
+        } else {
+            self.effects.push(x);
+        }
     }
 
     fn estimated_velocity(&self, player: u64) -> V3 {

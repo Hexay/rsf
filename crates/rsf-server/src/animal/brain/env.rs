@@ -191,6 +191,7 @@ impl AnimalEnv for Host {
     fn invoke_bite(&mut self, delay: Option<f32>) {
         match delay {
             Some(d) => self.parts.bite_at = Some(self.now + f64::from(d)),
+            // TODO(exact): vanilla's DoDamage() is inline here (State_AnimalBite.cs:104); unreached: research/ai/gen2fsm.md § Item (c)
             None => self.bite_now = true,
         }
     }
