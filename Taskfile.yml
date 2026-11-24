@@ -202,7 +202,7 @@ tasks:
     desc: 'pinned botfarm/repro windows replayed against ours, -j 4; e.g. task regress -- [name…] [--update] (docs/net/REPLAY.md § Regression set)'
     cmds:
       - tools/locked.sh build cargo build -q -j 4 --profile sim -p replay
-      - 'tools/locked.sh gate ${CARGO_TARGET_DIR:-target}/sim/replay regress run {{.CLI_ARGS}}'
+      - 'tools/regress-run.sh {{.CLI_ARGS}}'
 
   regress:pin:
     desc: 'pin a run dir as a regression entry, e.g. task regress:pin -- out/botfarm/repro/r3 mortar-r3 --note "…"'
