@@ -99,11 +99,15 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
         let mut world = world.borrow_mut();
         // the spawn's draws (ServerInit, junk pile timers, group clocks) are the SubFill call's
         crate::rand::with_nested(&mut world, super::SUB_FILL, |world| {
+            let recorded = crate::entity::id_pins::population_uid(world, ids[d.population]);
+            if let Some(id) = recorded {
+                super::claim::claim_uid(world, id.0);
+            }
             if super::live_only(world, d.prefab_id) {
-                return place_live(world, d, ids[d.population]);
+                return place_live(world, recorded, d, ids[d.population]);
             }
             let tf = Transform { position: d.position, rotation: d.rotation.to_euler() };
-            let id = super::claim::claim(world, d.prefab_id, d.position).map(NetId);
+            let id = recorded.or_else(|| super::claim::claim(world, d.prefab_id, d.position).map(NetId));
             if let Some(id) = id {
                 // its children's ids follow it, as vanilla's (spawn_group::create_in)
                 world.resource_mut::<crate::entity::NetIds>().take_next_as(id.0);
@@ -129,8 +133,8 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
 /// port: SpawnHandler.TrySpawn of an NPC or animal: `SpawnEntity(active: false)`,
 /// `AwakeFromInstantiate`, `Spawn` — as a spawn group's ([`crate::spawn_group::create`]).
 #[crate::probe::hit]
-fn place_live(world: &mut World, d: &SpawnDecision, population: u32) -> bool {
-    crate::spawn_group::create_in(world, d.prefab_id, d.position, d.rotation, false, Some(population)).is_some()
+fn place_live(world: &mut World, id: Option<NetId>, d: &SpawnDecision, population: u32) -> bool {
+    crate::spawn_group::create_in_as(world, id, d.prefab_id, d.position, d.rotation, false, Some(population)).is_some()
 }
 
 /// Spawns a population's prefab (`id`: a net id taken beforehand) with its decor scale; with

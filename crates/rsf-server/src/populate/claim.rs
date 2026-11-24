@@ -9,6 +9,13 @@ use crate::math::Vec3;
 /// How far a recorded spawn may lie from ours' (drop-to-ground rays, float noise).
 const NEAR: f32 = 0.05;
 
+/// Drops the delayed pin of `uid` (a spawn that took vanilla's recorded uid, `id_pins`).
+pub fn claim_uid(world: &mut World, uid: u64) {
+    if let Some(mut d) = world.get_resource_mut::<Delayed>() {
+        d.queue.retain(|p| p.uid != uid);
+    }
+}
+
 /// The uid of the first delayed pin of `prefab` within [`NEAR`] of `pos`, taken off the queue;
 /// `None` outside replays or when none recorded it.
 pub fn claim(world: &mut World, prefab: u32, pos: Vec3) -> Option<u64> {

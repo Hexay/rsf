@@ -2,6 +2,8 @@
 //! reproduce vanilla's `TakeUID` sequence, the recorded ids put ours' counter back on it.
 //! - `spawn_ids`: each `entity.spawn` line's id from vanilla's reply; ours' spawn of the same
 //!   line takes it, whatever ours allocated before.
+//! - `population_ids`: a fill's k-th spawn of a population takes vanilla's k-th in-window uid of it
+//!   (`populate::fill`), even one reserved for its pin.
 //! - DoPlace: a placed entity takes the uid of vanilla's at the same spot (`before_place`).
 //! - Pins of entities ours never spawns at runtime (metal detector sources, grazed grass of
 //!   unrecorded herds, populations it doesn't run) keep their uid reserved, so ours' takes pass
@@ -19,6 +21,10 @@ pub struct IdPins {
     /// `[entity.spawn arguments, vanilla's id]`, in command order.
     #[serde(default)]
     spawn_ids: Vec<(String, u64)>,
+    /// The in-window population spawns' uids by `Spawnable.Population` (filename id, a string
+    /// key under `flatten`), in uid order.
+    #[serde(default)]
+    population_ids: std::collections::BTreeMap<String, std::collections::VecDeque<u64>>,
     /// Fresh world pins a DoPlace of ours already took (`before_place`).
     #[serde(skip)]
     placed: Vec<u64>,
@@ -58,6 +64,12 @@ pub fn before_spawn(world: &mut World, args: &str) {
     let Some(i) = ids.iter().position(|(a, _)| a.trim() == args.trim()) else { return };
     let (_, id) = ids.remove(i);
     world.resource_mut::<NetIds>().take_next_as(id);
+}
+
+/// The uid of vanilla's next in-window spawn of `population` (a fill's), taken off the queue.
+pub fn population_uid(world: &mut World, population: u32) -> Option<NetId> {
+    let mut pins = world.get_resource_mut::<SpawnPins>()?;
+    pins.stream.ids.population_ids.get_mut(&population.to_string())?.pop_front().map(NetId)
 }
 
 /// An id `ServerInit` takes for a loaded entity: in a replayed window vanilla took it at its own
