@@ -191,23 +191,50 @@ prediction). States: ApproachFire ApproachFood Attack AttackUnreachable Bark Cir
 EatFood Flee FleeFire Growl Howl Intimidated MoveToLastReachable MoveToTarget Nothing PlayAnimLoop
 PlayAnimationRM PlayRandomAnimation Roam WolfHurt.
 
-Reached and open (port these; each its own push):
-- SeesFood → `find_food` (NpcFoodManager, predator_guards.rs:98); gates ApproachFood/EatFood, whose
-  bodies carry predator_hunt.rs's food TODOs (IgnoreFood, WaterFactor, corpse IsDead, item writes).
-- TargetIsNearFire → `has_player_spoken_near` (NpcNoiseManager, :88) and `find_fire` (NpcFireManager,
-  :93); gates ApproachFire/FleeFire.
-- IsInWater / IsTargetInWater → `is_in_water_cached` (guard_env.rs:42: no 1 s VisibilityStatus cache,
-  no 0.5 m mounted sample).
-- CanJumpFromPosToPos (AttackUnreachable enter, MoveToLastReachable) → `can_see` returns a stub
-  (predator_hunt.rs:174); `Predator.physics` (item (b)) can now back Owner.CanSee.
-- PlayAnimationRM / Growl / Intimidated → `play`: a RootMotionData's root motion doesn't move the body
-  (predator_env.rs:228); the curves (item (a)) are loaded now.
-- AttackUnreachable's `do_push` (Effect::Push is a no-op, predator_tick.rs:224: not tiger/croc only)
-  and the shield test (ProcessAngleBasedShieldDetection, :217) on a shielded player.
-- Check before claiming closed: Kind::Attack's body (State_Attack vs AttackWithTracking `track`,
-  predator_env.rs:202); invoke order outside lockstep (predator_invoke.rs:72/105); Bark/Howl ally
-  closure census name (:25); restored predator state (predator_tick.rs:127); player Known fields
-  (velocity, sprint/duck, :106).
+Closed (2026-11-24):
+- CanSee (e21241414): `BaseEntity.CanSee` = LineOfSight(from, to, 1218519041, this) over
+  `Predator.physics`, `Predator.net_id` ignored (predator_hunt.rs `can_see`).
+- DoPush + shield test (29df37153): `Effect::Push` inline in a tick like `OnAttacked`
+  (player_misc.rs `do_push`, `add_temp_speed_hack_budget`); combat/shield_port.rs
+  `process_angle_based_shield_detection` (attacker quat carried on `Effect::Attacked`). Before it
+  any active shield skipped the bite. Blocked branch (Shield.OnAttacked/ServerSideAttack) is
+  TODO(exact) but unreached: ours never sets Reserved6 (Shield.ServerToggleBlock unported).
+- IsTargetInWater cache (be7e3f082, behaviour: basic, livestock, wolf): rsf-ai
+  `Status::is_in_water_cached` on `Sight.memory`'s entry (guard_env.rs `TargetWater`),
+  `Host.target_mounted` (host.rs `mounted_of`; livestock sets it at its two target refreshes).
+  Restore gap: a mid-window memory entry starts with no cache (vanilla's may be <1 s old).
+
+Reached and open:
+- PlayAnimationRM / Growl / Intimidated / **Attack** (Wolf2's `attack` is `State_Attack :
+  State_PlayAnimationRM`, Wolf2FSM.cs:25) → `play` (predator_env.rs:236). rsf-ai root_motion.rs has
+  the whole player ported (TakeFromPool(rmData) resets `constrainToNavmesh = true`, so motion goes
+  through `Agent.Move(nav delta)` + `set_rotation`; y curve unused). Missing: (1) truth for
+  `RootMotionPlayer.rootBoneLocalZOffset` ([SerializeField], RootMotionPlayer.cs:205; not in gen2.json:
+  add `rec["rootMotionPlayer"] = Part<RootMotionPlayer>(ser, go)` to tools/truth/src/Gen2Dump.cs and
+  rerun truth on a clone), (2) per-clip PlayServerState on the montage `Clip` (initial rot,
+  last offsets) stepped in `Host::montage_tick` for an rmData play only (basic animals' clips stay
+  in-place), (3) the curve evaluation as unreachable.rs does (`curve(anim_clip, Curve, t)`).
+- SeesFood → `find_food`: rsf-ai hazards.rs `FoodManager` and sense/detect.rs are ported, unwired.
+  Host: a field on `Ai` (no Resource). Hooks: BaseCorpse ServerInit/TransformChanged/DestroyShared
+  (combat/corpse_port.rs `FoodManagerCall` exists, unconsumed), WorldItem.InitializeItem/DestroyItem/
+  RemoveItem, DroppedItem.TransformChanged (dropped_item_pose.rs:50 logs it), State_DragCorpse/
+  BringFoodBackToWater (croc). `IsFoodImmobile` = rigidbody sleeping: item_physics PhysxBody
+  `asleep` for dropped items; corpses' rigidbody: check. Then predator_hunt.rs's food TODOs.
+- TargetIsNearFire → `find_fire` + `has_player_spoken_near`: rsf-ai hazards.rs `FireManager`,
+  noise.rs `NoiseManager` ported, unwired. flags_port.rs `NpcFireManager` (a Resource never
+  inserted) is the Add/Remove hook site: move it onto `Ai`. `SenseComponent.TickFireDetection`
+  (SenseComponent.cs:1262) runs in every sense tick with fireDetectionRange > 0 (22 prefabs 20 m):
+  `_nearestFire` + `onFireMelee` → Wolf2's `FireMeleeTrans` (Wolf2FSM.cs:106, wolf.rs `fire_melee`
+  never triggered). Both managers' `Tick` draw `Random.Range(4, 6)` (sites
+  `NpcNoiseManager.Tick`/`NpcFireManager.Tick`): check rand.jsonl/census for those sites before
+  ticking them (a new draw shifts the stream). Voice: conn/voice.rs → `OnPlayerVoiceChat`.
+- New: `NPCEncounterTimer.onShouldGiveUp` → `EncounterEndTrans` (Wolf2FSM.cs:110; wolf.rs
+  `encounter_end`, basic.rs too) is never triggered: rsf-ai encounter.rs unwired in rsf-server. Bears
+  share the gap.
+- To check, settled: Kind::Attack is State_Attack (no Track: `track` unreached by Wolf2). Open:
+  invoke order outside lockstep (predator_invoke.rs:72/105, live only, replay is lockstep); Bark/Howl
+  closure census name (:25; rsre xref shows `Invoke(Action, float)`, not the ldftn target);
+  restored predator state (predator_tick.rs:129); player Known fields (:108).
 Not reached by Wolf2: shore (croc: GoBackToWater, TooFarFromWater), mount (IsTargetProtectedByMount),
 wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leaves, croc water cache.
 
