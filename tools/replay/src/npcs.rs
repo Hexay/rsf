@@ -43,9 +43,8 @@ pub struct Npc {
     pub rpcs: Vec<Rpc>,
     /// Later snapshots whose state (not pose) changed.
     pub snaps: Vec<Snap>,
-    /// A child's first vanilla send, when in a later send frame than its parent's (taps with sf/stt
-    /// only): limited till then (limitNetworking until `PlayerInventory.UpdatedVisibleHolsteredItems`).
-    /// TODO(exact): taps without send frames keep showing it with its parent.
+    /// A child's first vanilla send, when later than its parent's: limited till then (a held
+    /// entity's limitNetworking until `PlayerInventory.UpdatedVisibleHolsteredItems`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub first: Option<f64>,
 }
@@ -196,9 +195,12 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
         }
     }
     for a in npcs.iter_mut().filter(|a| a.parent != 0) {
-        let (Some(&(t, tt)), Some(&(_, ptt))) = (first_sent.get(&a.uid), first_sent.get(&a.parent)) else { continue };
-        // Gotcha: by send frame only; the tap's order puts a child sent in its parent's frame after it.
-        let later = matches!((tt, ptt), (Some(f), Some(pf)) if f > pf);
+        let (Some(&(t, tt)), Some(&(pt, ptt))) = (first_sent.get(&a.uid), first_sent.get(&a.parent)) else { continue };
+        // Same send frame where both carry one; else the tap's order.
+        let later = match (tt, ptt) {
+            (Some(f), Some(pf)) => f > pf,
+            _ => t > pt,
+        };
         if later && in_life(t) {
             a.first = Some(t - t0);
         }
