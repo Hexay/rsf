@@ -15,7 +15,6 @@ use super::net_cached::with_query;
 use super::network::{subscribers_in_order, update_subscriptions_of};
 use super::player::{Player, flags, life};
 use super::save::should_network_to;
-use super::tiles::push_unique;
 use super::{NetworkDirty, Networkable};
 use crate::sim::SimTime;
 
@@ -247,7 +246,7 @@ fn queue_update(world: &mut World, e: Entity, id: u64, group: Option<u32>) {
             continue;
         }
         if let Some(mut sub) = world.get_mut::<Subscriber>(v) {
-            push_unique(&mut sub.update_queue, super::NetId(id));
+            sub.update_queue.add(super::NetId(id));
         }
     }
 }

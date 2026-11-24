@@ -27,13 +27,17 @@ Every agent reads this first; the task names the area and causes.
 
 Tools before any temporary trace or print rebuild: REPLAY.md § Which tool. Never write a scratch decoder.
 Your run of an entry: `replay regress mine <entry>`; out/regress is shared, never pick a run dir by `ls -t`/mtime.
-Replay binary at a sha: `tools/replay-at.sh`; entry broke on master: `tools/regress-bisect.sh <entry> <good> <bad>`.
+Prunes (`--keep 3`, merge waves too) delete in-flight run dirs: copy yours out first (fix-benchinfra: a lease).
+regress serves cached outcomes: an on/off or A/B check needs `--fresh` (ab-bytes, det-twice pass it).
+Replay binary at a sha: `tools/replay-at.sh` (builds on buildbox, `RBUILD_PREFER=remote-only`); entry broke on
+master: `tools/regress-bisect.sh <entry> <good> <bad>`.
 
 ## Vanilla access
 
 - Own clone only, never the main install or farm0/farm1:
   `cp -a --reflink=always /srv/agents/work/rust-builds/26139947 /srv/agents/work/rust-builds/26139947-<area>`.
 - Port 29100 + 20·k, k unique per area; check `ss -ltnu`, `free -g`. One RustDedicated per clone.
+- Recaptures run on this box: `tools/botfarm repro up --server-dir <clone> --port <p>`, `run`, `down` (REPRO.md).
 - Truth: pass the world (truth-run.sh defaults SEED=1); stage under out/truth-stage/<you>/.
 - Never write shared out/truth, out/physics, out/building, out/tap-bin, out/plugins. Plugin host: a branch-local dir.
 - Stop everything you start (`repro down`; confirm the pid is gone). Remove your clones.
@@ -43,6 +47,8 @@ Replay binary at a sha: `tools/replay-at.sh`; entry broke on master: `tools/regr
 - `tools/locked.sh build|gate|vanilla <cmd>`, never a raw `flock` (mechanics: its header). Every cargo build/test/clippy
   compiling rsf-server or replay: `tools/locked.sh build nice -n 10 cargo … -j 4`; one acquisition per job.
   `BUILD_SLOTS` local slots (default 2); overflow to buildbox is automatic (`REMOTE_SLOTS=0` opts out).
+  A bare cargo's rsf_server rustc queues for a slot by itself (tools/rustc-wrap.sh), and every local rsf_server rustc
+  then waits for the one `heavy` lock (12–14 GB each); a long wait there = another tree's rsf_server compile.
 - `gate` = full regress runs, pins, replay batches, sweeps; never a filtered regress. `vanilla` = servers, truth, repro (~6 GB each).
 - One heavy job at a time: a build, ≤2 replays, one world check, or one vanilla. Output to a log; background past 60 s.
 - Wait: run the job with run_in_background and end the turn. A condition (a ready line): background
@@ -61,7 +67,8 @@ Replay binary at a sha: `tools/replay-at.sh`; entry broke on master: `tools/regr
   (what it checks: its header), plus your named tests (confirm ≥1 ran). Push only on `prepush PASS`; re-run after a
   later commit of yours.
 - prepush only compile-checks tests: before pushing, also run
-  `cargo test --profile sim --no-default-features -p rsf-server -p replay -p capdiff` (locked, backgrounded).
+  `RBUILD_PREFER=remote tools/locked.sh build nice -n 10 cargo test --profile sim --no-default-features -p rsf-server -p replay -p capdiff -j 4`
+  (backgrounded; builds on buildbox while it is up, runs the tests here).
 - After prepush PASS, push as-is when `git merge-tree` vs origin/master is clean and no file changed on both sides;
   re-run prepush only on overlap (the gate tests the merged tree).
 - A new port fn vanilla calls without `data/vectors/server` vectors: capture, or trailer `Vector-Skip: <Type.Method>: <why>`.
@@ -69,6 +76,8 @@ Replay binary at a sha: `tools/replay-at.sh`; entry broke on master: `tools/regr
   plus trailer `Regress-Accept: <entry>: <reason>` (a toml-only accept fails merge-wave).
 - Each pin section the code reads needs a `data/pins.toml` entry (method, or `[none]` + reason); an added method needs trailer
   `Pin-Add: <Type.Method>: <why it can't be seeded>`. Pin only unseedable vanilla state; unpinning is progress.
+- A/B against your parent commit's binary (`git merge-base`), never a stale base or the newest out/bin. Bench and
+  A/B binaries come from the commit (a detached worktree), never a dirty tree. Never edit a script a running job executes.
 - Pin 1–3 windows your fix cleared (`task regress:pin`, name `<area>-<cause>`). Run `tools/fixgate.sh` only if the task says so.
 
 ## Breadth pass
@@ -91,7 +100,9 @@ Port first, exact later: a breadth task names a system or vanilla types, and its
 
 - Never pgrep -f / pgrep -x / pkill -f / killall, even read-only; use printed pids or `ps -o pid,args --ppid <pid>`.
 - Never rm lock/marker files under out/; rm with variables: `"${x:?}"`.
-- Never rebase, amend or force-push a pushed branch; merge.
+- Never rebase, amend or force-push a pushed branch; merge. Never `git stash -u` in an rf-* worktree (eats the out symlink).
+- Side state goes in an existing index or component, never a new ECS component or Resource: a first insert reorders
+  same-frame sends (an NPCNetworking component moved 28 entries). Byte A/B wide (replay/REGRESS.md, "Perf-only changes").
 - Keep `rsf_server::validate` wording stable (it is the cause key). `RSF_WORLD_TRUTH` must be absolute (cargo test's cwd is the crate dir).
 
 ## Handover and report

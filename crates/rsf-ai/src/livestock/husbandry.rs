@@ -1,7 +1,7 @@
 //! `LivestockAnimal`'s condition (health drifting toward contentment), day budget and dung.
 
 use super::life::DUNG_TIMER_ID;
-use super::{Convars, DAY_ACTIVITY_COUNT, DayActivity, Gene, LifeEnv, Livestock, Need, genome};
+use super::{ConditionEnv, Convars, DAY_ACTIVITY_COUNT, DayActivity, Gene, LifeEnv, Livestock, Need, genome};
 use crate::math;
 use crate::rng::Draws;
 
@@ -15,7 +15,7 @@ impl Livestock {
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.get_Condition
-    pub fn condition(&self, env: &mut impl LifeEnv) -> f32 {
+    pub fn condition(&self, env: &mut impl ConditionEnv) -> f32 {
         let max = env.max_health();
         let h = (f64::from(env.health()) + f64::from(self.life.condition_unsent_health)) as f32;
         if max.is_nan() || max <= 0.0 {
@@ -43,7 +43,7 @@ impl Livestock {
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.TickCondition
-    pub fn tick_condition(&mut self, env: &mut impl LifeEnv, cv: &Convars, dt: f32) {
+    pub fn tick_condition(&mut self, env: &mut impl ConditionEnv, cv: &Convars, dt: f32) {
         if dt <= 0.0 || env.own_is_dead() {
             return;
         }
@@ -83,13 +83,13 @@ impl Livestock {
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.DieOfNeglect
-    fn die_of_neglect(env: &mut impl LifeEnv) {
+    fn die_of_neglect(env: &mut impl ConditionEnv) {
         let max = env.max_health();
         env.die(Some(max));
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.UpdateBreedingPause
-    fn update_breeding_pause(&mut self, env: &mut impl LifeEnv, cv: &Convars) {
+    fn update_breeding_pause(&mut self, env: &mut impl ConditionEnv, cv: &Convars) {
         let c = self.condition(env);
         if c <= cv.breed_pause_condition {
             self.breeding_paused = true;
@@ -99,7 +99,7 @@ impl Livestock {
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.SetCondition
-    pub fn set_condition(&mut self, env: &mut impl LifeEnv, cv: &Convars, value: f32) {
+    pub fn set_condition(&mut self, env: &mut impl ConditionEnv, cv: &Convars, value: f32) {
         self.life.condition_unsent_health = 0.0;
         let max = env.max_health();
         env.set_health((f64::from(math::clamp01(value)) * f64::from(max)) as f32);

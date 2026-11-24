@@ -1,7 +1,7 @@
-//! The server side of `rsf_vehicle`'s `ModularEnv`, `StorageEnv` and `ModularItemEnv`. Only the
-//! inventory leaves `modular_load` reaches and `module_vehicle` have a body; the module entities, items, health and
-//! storage events are still the server's inline code, so those leaves panic with the vanilla
-//! member (see entity_env.rs).
+//! The server side of `rsf_vehicle`'s `ModularEnv`, `StorageEnv` and `ModularItemEnv`. The
+//! inventory leaves `modular_load` reaches, `module_vehicle` and `BaseVehicleModule.OnHealthChanged`'s
+//! leaves have a body; the rest are still the server's inline code, so those leaves panic with the
+//! vanilla member (see entity_env.rs).
 
 use rsf_vehicle::math::V3;
 use rsf_vehicle::modular::ModularEnv;
@@ -16,12 +16,19 @@ impl ModularEnv for WorldEnv<'_> {
         unimplemented!("BaseModularVehicle.CouldBeEdited")
     }
 
-    fn attached_modules(&mut self, _ent: u64) -> Vec<u64> {
-        unimplemented!("BaseModularVehicle.AttachedModuleEntities")
+    /// The car's module children in net id order (TODO(exact): vanilla's list is in attach order).
+    fn attached_modules(&mut self, ent: u64) -> Vec<u64> {
+        let Some(car) = self.ent(ent) else { return Vec::new() };
+        let modules = crate::vehicle::car_damage::children(self.world, car, "BaseVehicleModule");
+        modules.into_iter().filter_map(|m| crate::farming::net_id(self.world, m)).collect()
     }
 
-    fn module_item(&mut self, _module: u64) -> Option<u64> {
-        unimplemented!("BaseVehicleModule.AssociatedItemInstance")
+    fn module_item(&mut self, module: u64) -> Option<u64> {
+        let m = self.ent(module)?;
+        let car = crate::vehicle::base_vehicle::module_vehicle(self.world, m)?;
+        let socket = i32::try_from(crate::vehicle::conditionals::socket_of(self.world, car, m)?).ok()?;
+        let inv = self.world.get::<crate::vehicle::modular_car::ModularInventory>(car)?;
+        inv.modules.items.iter().find(|i| i.position == socket).map(|i| i.uid)
     }
 
     fn module_vehicle(&mut self, module: u64) -> Option<u64> {
@@ -29,40 +36,59 @@ impl ModularEnv for WorldEnv<'_> {
         crate::farming::net_id(self.world, car)
     }
 
-    fn first_socket_index(&mut self, _module: u64) -> i32 {
-        unimplemented!("BaseVehicleModule.FirstSocketIndex")
+    fn first_socket_index(&mut self, module: u64) -> i32 {
+        self.ent(module).map_or(-1, |m| crate::vehicle::conditionals::first_socket_index(self.world, m))
     }
 
-    fn num_sockets_taken(&mut self, _module: u64) -> i32 {
-        unimplemented!("BaseVehicleModule.GetNumSocketsTaken")
+    fn num_sockets_taken(&mut self, module: u64) -> i32 {
+        self.ent(module).map_or(1, |m| crate::vehicle::conditionals::num_sockets_taken(self.world, m))
     }
 
-    fn try_get_module_at(&mut self, _vehicle: u64, _socket: i32) -> Option<u64> {
-        unimplemented!("BaseModularVehicle.TryGetModuleAt")
+    fn try_get_module_at(&mut self, vehicle: u64, socket: i32) -> Option<u64> {
+        let m = crate::vehicle::conditionals::module_at_socket(self.world, self.ent(vehicle)?, socket)?;
+        crate::farming::net_id(self.world, m)
     }
 
-    fn base_on_health_changed(&mut self, _ent: u64, _old: f32, _new: f32) {
-        unimplemented!("BaseCombatEntity.OnHealthChanged")
+    fn base_on_health_changed(&mut self, ent: u64, old: f32, new: f32) {
+        let e = self.ent(ent).unwrap_or(self.e);
+        crate::combat::health_port::on_health_changed(self.world, e, old, new);
     }
 
-    fn set_item_condition(&mut self, _item: u64, _value: f32) {
-        unimplemented!("Item.condition")
+    /// `Item.condition = value` on a module item (`module_item`: the car's module container): clamped,
+    /// dirty when the ceiling moves. Its `OnDirty` (`OnModuleItemChanged`) sets the module's health
+    /// to that condition, which it already is.
+    fn set_item_condition(&mut self, item: u64, value: f32) {
+        let Some(car) = crate::vehicle::base_vehicle::module_vehicle(self.world, self.e) else { return };
+        let Some(mut inv) = self.world.get_mut::<crate::vehicle::modular_car::ModularInventory>(car) else { return };
+        let c = &mut inv.modules;
+        let Some(j) = c.find(item) else { return };
+        let Some((cond, max)) = c.items[j].condition.as_mut() else { return };
+        let f = *cond;
+        *cond = crate::item::graph::mathf_clamp(value, 0.0, *max);
+        if value.ceil() != f.ceil() {
+            c.dirty = true;
+        }
     }
 
-    fn module_reached_zero_health(&mut self, _vehicle: u64) {
-        unimplemented!("BaseModularVehicle.ModuleReachedZeroHealth")
+    fn module_reached_zero_health(&mut self, vehicle: u64) {
+        if let Some(car) = self.ent(vehicle) {
+            crate::vehicle::car_damage::module_reached_zero_health(self.world, car);
+        }
     }
 
-    fn refresh_conditionals(&mut self, _module: u64, _can_gib: bool) {
-        unimplemented!("BaseVehicleModule.RefreshConditionals")
+    fn refresh_conditionals(&mut self, module: u64, _can_gib: bool) {
+        let e = self.ent(module).unwrap_or(self.e);
+        crate::vehicle::conditionals::refresh_conditionals(self.world, e);
     }
 
     fn check_enable_central_locking(&mut self, _owner: u64) {
         unimplemented!("ModularCarCodeLock.CheckEnableCentralLocking")
     }
 
-    fn set_propagate_damage(&mut self, _module: u64, _on: bool) {
-        unimplemented!("BaseVehicleModule.PropagateDamage")
+    fn set_propagate_damage(&mut self, module: u64, on: bool) {
+        if let Some(m) = self.ent(module) {
+            crate::vehicle::car_damage::set_propagates(m, on);
+        }
     }
 
     fn set_game_object_active(&mut self, _object: u64, _active: bool) {
@@ -138,16 +164,17 @@ impl ModularItemEnv for WorldEnv<'_> {
         unimplemented!("BaseNetworkable.Kill")
     }
 
-    fn kill_gib(&mut self, _ent: u64) {
-        unimplemented!("BaseNetworkable.Kill(Gib)")
+    fn kill_gib(&mut self, ent: u64) {
+        if let Some(e) = self.ent(ent) {
+            crate::entity::kill::kill_mode(self.world, e, rsf_net::DestroyMode::GIB);
+        }
     }
 
-    fn base_module_hurt(&mut self, _car: u64, _module: u64) {
-        unimplemented!("BaseModularVehicle.ModuleHurt")
-    }
+    /// `DoExplosionForce` only. TODO(exact): no rigidbody impulse.
+    fn base_module_hurt(&mut self, _car: u64, _module: u64) {}
 
-    fn propagate_damage(&mut self, _module: u64) -> bool {
-        unimplemented!("BaseVehicleModule.PropagateDamage")
+    fn propagate_damage(&mut self, module: u64) -> bool {
+        self.ent(module).is_some_and(crate::vehicle::car_damage::get_propagate_damage)
     }
 
     fn item_is_component(&mut self, _item: u64) -> bool {

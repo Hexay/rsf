@@ -19,9 +19,15 @@ pub fn decode(schema: &Schema, b64: &str) -> Result<Leaves, String> {
 /// The first leaf (path order) where ours differs from vanilla's post save, `ignored` aside.
 pub fn compare(schema: &Schema, pre: &Node, post: Option<&Node>, ours: &[u8], ignored: &dyn Fn(&str) -> bool) -> Result<(), String> {
     let Some(want) = post.and_then(|p| p.save.as_deref()).or(pre.save.as_deref()) else { return Ok(()) };
+    let id = pre.id.map(|i| i.to_string()).unwrap_or_else(|| "this".into());
+    compare_leaves(schema, &format!("{}#{id}", pre.ty), want, ours, ignored)
+}
+
+/// The first leaf (path order) where `ours` differs from vanilla's base64 `want`, `ignored` aside;
+/// the error starts with `label`.
+pub fn compare_leaves(schema: &Schema, label: &str, want: &str, ours: &[u8], ignored: &dyn Fn(&str) -> bool) -> Result<(), String> {
     let want = decode(schema, want)?;
     let got = schema.leaves(ENTITY, ours)?;
-    let id = pre.id.map(|i| i.to_string()).unwrap_or_else(|| "this".into());
     let keys = want.keys().chain(got.keys().filter(|k| !want.contains_key(*k)));
     let mut keys: Vec<&String> = keys.filter(|k| want.get(*k) != got.get(*k) && !ignored(k)).collect();
     keys.sort();
@@ -39,5 +45,5 @@ pub fn compare(schema: &Schema, pre: &Node, post: Option<&Node>, ours: &[u8], ig
     };
     let shown: Vec<String> = keys.iter().take(SHOWN).map(|k| leaf(k)).collect();
     let more = if keys.len() > SHOWN { format!("; +{} more leaves", keys.len() - SHOWN) } else { String::new() };
-    Err(format!("{}#{id} {}{more}", pre.ty, shown.join("; ")))
+    Err(format!("{label} {}{more}", shown.join("; ")))
 }

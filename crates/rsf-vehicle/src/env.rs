@@ -9,6 +9,18 @@ pub trait Env {
     fn trace(&mut self) -> Option<&mut Trace> {
         None
     }
+    /// A [`traced`] port's entry into the engine's call trace; by default the bench's [`Env::trace`].
+    fn trace_enter(&mut self, f: &str, ent: Option<u64>, args: &[(&'static str, Value)]) {
+        if let Some(t) = self.trace() {
+            t.enter(f, ent, args);
+        }
+    }
+    /// The matching exit of [`Env::trace_enter`].
+    fn trace_exit(&mut self, ret: Option<Value>) {
+        if let Some(t) = self.trace() {
+            t.exit(ret);
+        }
+    }
     /// `Time.time`
     fn time(&self) -> f32;
     /// `Time.fixedDeltaTime`
@@ -19,6 +31,8 @@ pub trait Env {
     fn random_range_at(&mut self, _site: &'static str, min: f32, max: f32) -> f32 {
         self.random_range(min, max)
     }
+    /// The end of one vanilla call of `site`'s draws (the engine's stream bookkeeping).
+    fn random_end_call(&mut self, _site: &'static str) {}
     /// `VehicleTerrainHandler.DoTerrainCheck`'s ray: the hit collider's material name (lowercase)
     /// and its `TreatSnowAsIce` tag; `None`: no hit.
     fn ground_material(&mut self, _ent: u64) -> Option<(String, bool)> {
@@ -272,14 +286,10 @@ impl Ret for f32 {
 }
 
 /// `body` as vanilla's `f` on `ent`, entered and left in the trace.
-pub fn traced<E: Env + ?Sized, T: Ret>(env: &mut E, f: &str, ent: Option<u64>, args: &[(&str, Value)], body: impl FnOnce(&mut E) -> T) -> T {
-    if let Some(t) = env.trace() {
-        t.enter(f, ent, args);
-    }
+pub fn traced<E: Env + ?Sized, T: Ret>(env: &mut E, f: &str, ent: Option<u64>, args: &[(&'static str, Value)], body: impl FnOnce(&mut E) -> T) -> T {
+    env.trace_enter(f, ent, args);
     let r = body(env);
-    if let Some(t) = env.trace() {
-        t.exit(r.ret());
-    }
+    env.trace_exit(r.ret());
     r
 }
 

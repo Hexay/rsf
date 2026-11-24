@@ -61,6 +61,10 @@ pub struct Components {
     pub ballista: Option<super::ballista_nodes::BallistaNodes>,
     /// A balloon equipment's `HealthThresholdToggle.entries` (newer dumps only).
     pub thresholds: Vec<super::hab_equipment::Threshold>,
+    /// The prefab carries an `NPCNetworking` (newer dumps only).
+    pub npc_networking: bool,
+    /// Its index in `BaseEntity.Components` (`$componentIndex`, dumps since 2026-11-23).
+    pub npc_networking_index: Option<u32>,
 }
 
 /// `RandomItemDispenser`: `Chances` in order, `OnlyAwardOne`.
@@ -214,6 +218,10 @@ fn parse_components(list: &[Value]) -> Components {
             "TriggerHurtNotChild" => out.hurt_triggers.extend(super::vehicle_parts::hurt_trigger(c)),
             "BallistaNodes" => out.ballista = super::ballista_nodes::parse(c),
             "HealthThresholds" => out.thresholds = super::hab_equipment::parse_thresholds(c).unwrap_or_default(),
+            "NPCNetworking" => {
+                out.npc_networking = true;
+                out.npc_networking_index = c.get("$componentIndex").and_then(Value::as_u64).map(|i| i as u32);
+            }
             t if t.starts_with("AttackHeli") || t == "TurretMuzzle" || t.ends_with("Nodes") => out.named_poses.extend(super::vehicle_parts::named_poses(c)),
             t if t.starts_with("TriggerParent") => out.parent_triggers.extend(super::parent_triggers::parse(c)),
             t if t.starts_with("Decor") => out.decor.push(c.clone()),

@@ -1,0 +1,95 @@
+# Gen2 predator FSMs on the animal brain (fix-gen2fsm)
+
+Round 8. Goal: port the unported `Rust.Ai.Gen2` FSMs and states that block the ai system, Wolf2
+first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai` by call count.
+
+## State (2026-11-23)
+
+- **Wolf2, Jellyfish, SeaTurtle: bench-only brains.** A brain's FSM is `Graph::Animal` (Basic /
+  Critter, `Fsm<Host>`) or `Graph::Predator` (rsf-ai `predator::wolf` / `predator::sea` graph over
+  `predator::Predator`, the animal host behind a newtype for predator `Kind`/`Leaf`):
+  crates/rsf-server/src/animal/brain/predator.rs.
+- `predator::is_predator` classes are kept off live brains: `prefab_of` (attach) and `live_class`
+  (release from pins) exclude them, so live regress wolves and jellyfish stay pinned. `host::tick`
+  returns early for a predator graph. The bench attach (`brain::vector::attach`, `class_of`) gives them
+  brains, so their vectors run as far as the FSM.
+- Wired: `Wolf2FSM.Hurt` (rsf-ai `predator::hurt::wolf_hurt`, `Random.value` site `Wolf2FSM.Hurt`)
+  and `OnDied` for all three (`DeathTrans` with the hit). The predator state bodies, the
+  predator-only guards and `InitShared`'s `SetState`/`SetFsmActive` are TODO(exact) in predator.rs.
+- Env groups on `Predator` (predator_env.rs), unreached until the bodies dispatch:
+  - **StateEnv + AnimEnv** (push 3). `try_set_target` uses vanilla's `bypassCooldown = true` default.
+    `position(id)` answers from the tick's facts (the target, `Predator.known`). Invokes go in
+    `Predator.invokes` (TODO(exact): lockstep `InvokeHandler` order). `play` gives an in-place
+    clip its length via `Prefab::clip_length`. TODO(exact): a RootMotionData's root motion.
+  - **CombatEnv** (push 4). Inline or deferred, per vanilla:
+    - `OnAttacked`, `DoPush`: deferred. They sit only in `DoDamage`, which `State_Attack`/`_AttackWithTracking`/`_DeadlyAttack`
+      invoke (`Owner.Invoke(DoDamageAction, Delay + AI.defaultInterpolationDelay)`). They queue as
+      `Effect`s; the invoke's caller applies them right after that `DoDamage`.
+    - `Blackboard.Add`: inline, on `Predator.blackboard`.
+    - `Track`: inline. TODO(exact) no-op; needs rsf-ai root_motion's player (rmData, initialRotation).
+      Only AttackWithTracking calls it (tiger, croc).
+    - Facts a body asks about other entities (`Known`: combat entity, velocity, bounds distance) come
+      from the tick's snapshot. A missing entity is TODO(exact).
+  - rsf-ai additions: `DestParams.deviation` (`currentDeviation`; `swimDepth` still TODO) and
+    `Agent::set_speed_ratio_offset` (`SetSpeedRatio`'s `offset`).
+- `SwimmingNPC.currentSpeed`: `swimming::Swim.current_speed` (probe field `currentSpeed`, with a
+  setter). Its only vanilla writer, `ServerSwim`→`UpdateSpeed`, is not ported.
+
+## Data: gen2.json → prefabs.jsonl (`ai-gen2-init`)
+
+- No capture probes Wolf2/Jellyfish's FSM records. `crates/rsf-ai/src/bin/ai-gen2-init.rs <gen2.json>
+  <prefabs.jsonl> <Class>...` writes `<Fsm>.InitShared` (state fields, team, forget time),
+  `SenseComponent.Tick` (the serialized sense fields) and `RustNavMeshAgent.Tick` records with
+  `"src":"gen2.json"`, in the probe's encoding (f32 hex, enum indices, topology and biome flag bits,
+  clips `.name`/`.length`, RootMotionData `.inPlaceAnimation.*` + curve key counts). It replaces only
+  that class's gen2.json lines.
+- Checked against the probe records: the agent records of Bear/Boar/Stag/Chicken/Rabbit match on every
+  shared key except runtime `_desiredSpeed`. Rabbit's CritterAnimalFSM.InitShared matches 32/32. The
+  SenseComponent records of Bear/Boar/Chicken/Crabs match 11/11.
+- The records carry no statics, so `life::vision::params` takes `vision::Params::default()`. That
+  equals the probes' ConVar/SenseComponent statics.
+- Wolf2's prefab differs from the C# defaults: `reacCircle.radius` 6 (vs 16), `flee.desiredDistance`
+  60 (vs 50), and the prefab state `_Name`s ("Reac circle", "Approach food" …). `WolfParams.names` feeds
+  `wolf::build`. Cloned states keep their InitShared renames, so a body record lookup by name must map
+  a clone to its source field's record.
+- `ai-gen2-fill` (older) fills fields into records a probe already made. `ai-gen2-init` makes records
+  for unprobed classes. They share the encoding rules. If a third user appears, move them into a lib
+  module.
+
+## Bench (full `RSF_VECTORS_ALL=1` run, 66c282536 vs a18d20f24)
+
+- GetEyeTransform: 3 pass / 3 skip. Jellyfish #1228 passes. The 3 skips (Wolf2, Bear, Crabs) are
+  the capture gap: the tap records SenseComponent `players`/`attackers` memory as null. Main passed
+  it to fix-tapprobe.
+- NPCNetworking.Tick: 15 "not ported" (fix-livestock tags it). Once tagged, the Wolf2 vectors #1376
+  and #1507 have no target and should reach the body. #4784 has a target, so it skips on the gap.
+- ScientistNPC2 Tick vectors (#14900 …): ScientistNPC2 isn't an animal-brain class. Its live
+  brain is npc/sci2 (Scientist2FSM, `+rsf.npc.live`). The bench's Gen2 senses attach only via
+  data/ai classes, so the Sci2 bench brain needs its own attach. Next item.
+
+## Proof log
+
+- a18d20f24: A/B over all 204 entries against base 359992662. The base side ran in a detached base
+  worktree (old data). The only diff was ai8-hunt det-spawns, kill site `death.rs:38`→`:42` (the
+  file grew 4 lines). Control identical.
+- 66c282536: A/B over all 204 against a18d20f24 (base worktree at a18). Result in the push report.
+- Pattern: the data file is read at runtime from the cwd. A base binary run in the branch tree would
+  read the branch's data, so the A side runs through a wrapper that `cd`s into a base worktree.
+
+## Open design: world writes inside the tick
+
+`PredatorEnv`'s `ally_blackboard_add` and the direct `Intimidate` call write another wolf's
+components inline in vanilla (`ally.GetComponent<…>()`), mid-tick. `Predator` wraps the taken-out
+`Host` and holds no `World`, and `Fsm<H>` fixes `H`'s lifetime, so it can't borrow one. Options: a
+tick-scoped side table of other brains' blackboards, taken out with the brain and put back after;
+or defer these writes with a TODO(exact). Decide before the PredatorEnv push.
+
+## Next (push 2+: live predators)
+
+1. Wolf2 state bodies on the server host: `StateEnv` 16, `AnimEnv` 5, `CombatEnv` 15, `CrocEnv` 11,
+   `PredatorEnv` 13, `HuntEnv` 31 methods (rsf-ai fsm/states), over the animal host's `AnimalEnv`.
+   Fire, food, allies, view cone and root motion are the heavy leaves.
+2. Turn live wolves on only when no reached body has a TODO(exact). A/B all 204 entries; trace every
+   changed entry with aicmp (ai8-hunt, ai12-hunt carry wolves).
+3. Then ScientistNPC2's senses, then port:queue (MeshCache.TryGet/Get, AIInformationGrid.GetIndex,
+   CH47AIBrain …).

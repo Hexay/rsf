@@ -6,6 +6,8 @@ set -euo pipefail
 . tools/rundir-lib.sh
 tag=$1 bin=$2
 shift 2
+# other runs' prunes keep these dirs until the copy (tools/replay/src/regress/lease.rs)
+export RSF_REGRESS_LEASE=$$
 tools/locked.sh gate "$bin" regress run --fresh -j 6 "$@" 2>&1 | grep -E "^(PASS|FAIL|WARN|ERROR|MISSING)|^regress:" | cut -c1-300 > "out/ai10/$tag.txt" || true
 for n in "$@"; do
   d=$(own_run "$n")

@@ -35,6 +35,7 @@ mod entity_core_ports;
 mod entity_groups;
 mod entity_hierarchy_port;
 mod entity_map_spawn_slots;
+mod entity_net_queue;
 mod entity_network;
 mod entity_player_misc;
 mod entity_valid_bounds;

@@ -3,6 +3,7 @@
 //! and module entities are the engine's ([`ModularEnv`]).
 
 use crate::Vehicle;
+use crate::env::traced;
 use crate::flags::{RESERVED2, RESERVED10};
 use crate::inventory::{CONTENTS_GENERIC, ContainerSpec, InventoryEnv};
 
@@ -49,6 +50,7 @@ pub fn module_for_item(env: &mut dyn ModularEnv, ent: u64, item: Option<u64>) ->
 
 /// port: BaseVehicleModule.TryGetAdjacentModuleBehind(BaseVehicleModule&)
 pub fn adjacent_module_behind(env: &mut dyn ModularEnv, module: u64) -> Option<u64> {
+    rsf_vectors::cover::hit("BaseVehicleModule.TryGetAdjacentModuleBehind");
     let vehicle = env.module_vehicle(module)?;
     let num = env.first_socket_index(module) + env.num_sockets_taken(module) - 1;
     env.try_get_module_at(vehicle, num + 1)
@@ -56,6 +58,7 @@ pub fn adjacent_module_behind(env: &mut dyn ModularEnv, module: u64) -> Option<u
 
 /// port: BaseVehicleModule.TryGetAdjacentModuleInFront(BaseVehicleModule&)
 pub fn adjacent_module_in_front(env: &mut dyn ModularEnv, module: u64) -> Option<u64> {
+    rsf_vectors::cover::hit("BaseVehicleModule.TryGetAdjacentModuleInFront");
     let vehicle = env.module_vehicle(module)?;
     let socket = env.first_socket_index(module) - 1;
     env.try_get_module_at(vehicle, socket)
@@ -64,9 +67,12 @@ pub fn adjacent_module_in_front(env: &mut dyn ModularEnv, module: u64) -> Option
 /// port: BaseVehicleModule.AcceptPropagatedDamage(Single,DamageType,BaseEntity,Boolean) — the
 /// module's `PropagateDamage` off through the hurt.
 pub fn accept_propagated_damage(env: &mut dyn ModularEnv, module: u64, amount: f32, ty: usize, attacker: Option<u64>, use_protection: bool) {
-    env.set_propagate_damage(module, false);
-    env.hurt(module, amount, ty, attacker, use_protection);
-    env.set_propagate_damage(module, true);
+    rsf_vectors::cover::hit("BaseVehicleModule.AcceptPropagatedDamage");
+    traced(env, "BaseVehicleModule.AcceptPropagatedDamage", Some(module), &[], |env| {
+        env.set_propagate_damage(module, false);
+        env.hurt(module, amount, ty, attacker, use_protection);
+        env.set_propagate_damage(module, true);
+    });
 }
 
 /// port: BaseVehicleModule.Save(SaveInfo) — `vehicleModule.socketIndex`.
@@ -76,6 +82,7 @@ pub fn module_save(env: &mut dyn ModularEnv, module: u64) -> i32 {
 
 /// port: BaseVehicleModule.OnHealthChanged(Single,Single)
 pub fn module_on_health_changed(env: &mut dyn ModularEnv, module: u64, old: f32, new: f32) {
+    rsf_vectors::cover::hit("BaseVehicleModule.OnHealthChanged");
     env.base_on_health_changed(module, old, new);
     if let Some(vehicle) = env.module_vehicle(module) {
         if env.is_dead(vehicle) {

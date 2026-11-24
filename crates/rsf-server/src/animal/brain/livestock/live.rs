@@ -5,6 +5,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_ai::math::V3;
+use rsf_ai::networking::Inputs;
 
 use super::host::Ls;
 use crate::entity::rpc::rpc_to_group;
@@ -16,16 +17,20 @@ pub(super) struct Writes {
     flags: Vec<(i32, bool)>,
     sends: Vec<(&'static str, Vec<u8>)>,
     pose: Option<(V3, [f32; 4])>,
+    net: Option<Inputs>,
+    /// `MarkOvergrazed` positions (graze.rs).
+    overgraze: Vec<V3>,
 }
 
-pub(super) fn take(ls: &mut Ls) -> Writes {
+/// `net`: NPCNetworking.Tick's reads after the FSM tick.
+pub(super) fn take(ls: &mut Ls, net: Option<Inputs>, overgraze: Vec<V3>) -> Writes {
     let mut flags = std::mem::take(&mut ls.h.flags);
     flags.extend(ls.flag_changes.drain(..).map(|(bit, on)| (bit as i32, on)));
     let pose = ls.h.parts.agent.as_ref().map(|g| (g.position, g.rotation));
-    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose }
+    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose, net, overgraze }
 }
 
-/// `w` on `e`: the owner's flag setters, its RPCs, then the agent's pose.
+/// `w` on `e`: the owner's flag setters, its RPCs, NPCNetworking, then the agent's pose.
 pub(super) fn apply(world: &mut World, e: Entity, w: Writes) {
     for (bit, on) in w.flags {
         crate::livestock::herd::set_networked_flag(world, e, bit, on);
@@ -33,6 +38,12 @@ pub(super) fn apply(world: &mut World, e: Entity, w: Writes) {
     for (name, args) in w.sends {
         let rpc = world.resource::<StringPool>().get(name);
         rpc_to_group(world, e, rpc, args);
+    }
+    for p in w.overgraze {
+        crate::livestock::overgrazed::mark_overgrazed(world, crate::math::Vec3 { x: p[0], y: p[1], z: p[2] });
+    }
+    if let Some(i) = w.net {
+        crate::npc::networking::tick(world, e, &i);
     }
     if let Some(pose) = w.pose {
         super::super::place::place(world, e, pose);
@@ -48,6 +59,9 @@ pub(super) fn drop_pins(world: &mut World, ids: &[u64]) {
         pins.clocks.herd_state.remove(&id);
         pins.clocks.herd_flag.remove(&id);
     }
+    // MarkOvergrazed's only caller is a grazing FSM, and the pins don't name which animal grazed.
+    // TODO(exact): an in-window spawn's grazes (not live) are lost with them
+    pins.clocks.overgraze.clear();
     let seen = pins.animals.pins.len();
     pins.animals.pins.retain(|p| !ids.contains(&p.uid));
     tracing::info!("rsf.livestock.live: {} animals, {} seen ones' wire pins dropped", ids.len(), seen - pins.animals.pins.len());

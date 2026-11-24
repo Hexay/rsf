@@ -15,8 +15,10 @@ the members as moderators), a blake3 per file, and `[expect]` = today's numbers.
 every entry in parallel (output `out/regress/<name>/last-<worktree>-<pid>/`, log `.log` beside it, per checkout and process since `out/` is shared; the verdict line
 ends with it; "the newest run" is always your checkout's: `out/regress/<name>/mine` in firstdiv/statediff/randdiff/joins paths, `firstdiv|statediff out/regress/<name>`,
 `replay regress mine <name>`, none of yours = an error; older `last-<pid>` dirs work passed explicitly; each run ends by pruning every
-entry to its newest 3 runs plus those of live pids: `--keep N`, `RSF_REGRESS_KEEP`, or
-`regress prune [--keep N]` alone) and prints one line
+entry to its newest 3 runs plus those of live pids and leased runs: `--keep N`, `RSF_REGRESS_KEEP`, or
+`regress prune [--keep N]` alone; a script that reads or copies run dirs after its run exits sets
+`RSF_REGRESS_LEASE=$$`, so each dir gets a `.lease` that holds while that pid lives, ≤ 24 h, as
+ab-bytes.sh, det-twice.sh and regress-keep.sh do: `regress/lease.rs`) and prints one line
 each: `PASS`, `FAIL` (a ceiling exceeded, or an `absent` cause back), `MISSING` (a pinned file
 gone or changed: re-pin, never skipped), `ERROR`; exit 0 only when all pass. Ratchet: `max_differ`,
 `max_unmapped`, `max_kicked`, `max_unequal_probes` only go down (`--update` lowers them to the
@@ -126,7 +128,8 @@ frame (sends, draws) passed 184/184 once and only a byte compare caught it (fix-
 base and the branch replay binaries out of `target/`, then
 `tools/ab-bytes.sh <base-replay> <branch-replay> <entry>…` on the entries the change touches plus
 one other. It prints `same|DIFF` per `.jsonl`/`.sav`/`.json` output and `statediff --ab`, and exits
-1 on any DIFF. A moved call site can change a `site` line number in `det-spawns.jsonl`: check
+1 on any DIFF. An entry a side ERRORs on prints why from its per-entry log (`timeout`, `panic: <site>
+<message>`, else the log's last line); a missing binary exits 2. A moved call site can change a `site` line number in `det-spawns.jsonl`: check
 that diff by hand. Master binaries: `out/bin/<sha>/replay`. A DIFF counts only if the base
 binary run against itself (`ab-bytes.sh <base> <base> <entry>`) is identical.
 

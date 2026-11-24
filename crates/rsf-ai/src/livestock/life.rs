@@ -33,14 +33,18 @@ pub struct Life {
     pub is_being_purchased: bool,
 }
 
-/// What the life cycle does to the entity and the world.
-pub trait LifeEnv: LivestockEnv + NameEnv + Draws + SyncQueue {
+/// What the condition tick (`TickCondition`, `SetCondition`) touches: the entity's health.
+pub trait ConditionEnv: LivestockEnv {
     /// `BaseCombatEntity.MaxHealth()` / `Health()` / `SetHealth`.
     fn max_health(&mut self) -> f32;
     fn health(&mut self) -> f32;
     fn set_health(&mut self, v: f32);
     /// `Die(hitInfo)`; `hunger` = `DamageType.Hunger` amount of `DieOfNeglect`'s hit, None = `Die()`.
     fn die(&mut self, hunger: Option<f32>);
+}
+
+/// What the life cycle does to the entity and the world.
+pub trait LifeEnv: ConditionEnv + NameEnv + Draws + SyncQueue {
     /// `LogEntry(RustLog.EntryType.Combat, level, msg)`.
     fn log_combat(&mut self, level: i32, msg: &str);
     /// `PersistentTimer.Start(seconds)` / `Stop()` of timer `id`.

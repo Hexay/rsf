@@ -73,10 +73,13 @@ fn conditionals_match_vanilla() {
             })
             .collect();
         let placed: Vec<Placed> = mods.iter().map(|m| m.0).collect();
+        let look = |p: &Placed| (p.prefab, data.modules[&p.prefab].visual_group);
+        let at = |s: isize| placed.iter().find(|p| p.first as isize <= s && s < (p.first + p.taken) as isize).map(look);
         for (m, health, active) in &mods {
             for (i, (cond, want)) in data.modules[&m.prefab].conditionals.iter().zip(active).enumerate() {
                 checked += 1;
-                let got = conditional_active(&data, cond, *m, &placed, sockets, *health);
+                let mut adjacent = || (at(m.first as isize - 1), at((m.first + m.taken) as isize));
+                let got = conditional_active(cond, *m, look(m), &mut adjacent, sockets, *health);
                 if Some(got) != *want {
                     bad.push(format!("car {n} socket {} cond {i}: ours {got} vanilla {want:?}", m.first));
                 }

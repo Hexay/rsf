@@ -14,20 +14,26 @@ mod host;
 mod hurt;
 mod livestock;
 mod nav_ready;
+mod networking;
 mod npc_target;
 mod place;
+mod predator;
+mod predator_env;
 mod queue;
 mod restore;
 mod restore_ticks;
 mod scan;
+mod sense_component;
 mod sight;
 mod trace;
+pub(crate) mod vector;
 
 pub use bite::land_due as land_due_bites;
 pub use death::on_died;
 pub use hurt::on_hurt;
 pub use livestock::hurt::on_hurt as on_livestock_hurt;
 pub(crate) use nav_ready::BoundAgent;
+pub use sense_component::{desired_swim_depth, find_target, get_eye_transform};
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -129,9 +135,32 @@ impl From<CritterHandles> for Handles {
     }
 }
 
+/// The brain's FSM: an animal graph (BasicAnimalFsm, CritterAnimalFSM) or a predator's.
+pub(crate) enum Graph {
+    Animal(Fsm<Host>),
+    Predator(Box<predator::Graph>),
+}
+
+impl Graph {
+    fn current(&self) -> Option<StateId> {
+        match self {
+            Self::Animal(f) => f.current,
+            Self::Predator(g) => g.fsm.current,
+        }
+    }
+
+    fn current_name(&self) -> Option<&str> {
+        match self {
+            Self::Animal(f) => f.current_name(),
+            Self::Predator(g) => g.fsm.current_name(),
+        }
+    }
+}
+
 #[derive(Component)]
 pub struct Brain {
-    fsm: Fsm<Host>,
+    fsm: Graph,
+    /// The graph's death trigger and dead state (`attacked`: BasicAnimalFsm only).
     handles: Handles,
     parts: Option<Excl<Parts>>,
 }
@@ -176,7 +205,7 @@ pub fn drives_pinned(world: &World, e: Entity) -> bool {
 
 // TODO: trial switch while critters are pinned; goes when they run live by default
 fn live_class(p: &Prefab) -> bool {
-    p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some()
+    !predator::is_predator(p) && (p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.
@@ -185,7 +214,8 @@ fn prefab_of(world: &World, ai: &Ai, e: Entity) -> Option<Arc<Prefab>> {
     if crate::animal::puppet::is_puppet(world, n.id.0) || world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
         return None;
     }
-    class_of(world, ai, e)
+    // TODO(exact): live predator brains once their state bodies run on the host (predator.rs); the bench's are graph-only
+    class_of(world, ai, e).filter(|p| !predator::is_predator(p))
 }
 
 /// The prefab data of animal `e`'s class, if `+rsf.ai` covers it.
@@ -194,8 +224,8 @@ fn class_of(world: &World, ai: &Ai, e: Entity) -> Option<Arc<Prefab>> {
     ai.prefabs.iter().find(|(c, _)| p.is(c)).map(|(_, f)| f.clone())
 }
 
-fn map<H: Into<Handles>>((f, h): (Fsm<Host>, H)) -> (Fsm<Host>, Handles) {
-    (f, h.into())
+fn map<H: Into<Handles>>((f, h): (Fsm<Host>, H)) -> (Graph, Handles) {
+    (Graph::Animal(f), h.into())
 }
 
 /// `BasicAnimalFsm.InitShared` / `CritterAnimalFSM.InitShared` for every new animal of a known
@@ -219,37 +249,61 @@ fn attach(world: &mut World, ai: &mut Ai, animals: &[Entity]) {
         }
         let Some(prefab) = prefab_of(world, ai, e) else { continue };
         let Some(tf) = world.get::<Transform>(e).cloned() else { continue };
-        let r = tf.rotation;
-        let pose = (tf.position, crate::math::unity::euler(rsf_physics::v3(r.x, r.y, r.z)));
-        let at = [pose.0.x, pose.0.y, pose.0.z];
-        let mut agent = match (&mut ai.nav, prefab.agent.clone()) {
-            (Some(nav), Some(p)) => Some(Agent::new(nav.get_mut(), p, at, [pose.1.x, pose.1.y, pose.1.z, pose.1.w])),
-            _ => None,
-        };
-        // a critter's bind moves only its nav position: Deactivate pauses it before any agent tick
-        // writes the transform, which keeps the save's pose until Unpause's Warp (npc42 capture:
-        // rabbit 2690 next y 6.533 vs transform 6.469 from f0 to its death)
-        if prefab.critter.is_some()
-            && let Some(a) = &mut agent
-        {
-            a.position = at;
+        let r = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
+        give_brain(world, ai, e, prefab, [tf.position.x, tf.position.y, tf.position.z], [r.x, r.y, r.z, r.w]);
+    }
+}
+
+/// `BasicAnimalFsm` / `CritterAnimalFSM` / a predator FSM's `InitShared` for animal `e` of class `prefab`,
+/// its agent bound at `at`/`rot`.
+fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at: [f32; 3], rot: [f32; 4]) {
+    let mut agent = match (&mut ai.nav, prefab.agent.clone()) {
+        (Some(nav), Some(p)) => Some(Agent::new(nav.get_mut(), p, at, rot)),
+        _ => None,
+    };
+    // a critter's bind moves only its nav position: Deactivate pauses it before any agent tick
+    // writes the transform, which keeps the save's pose until Unpause's Warp (npc42 capture:
+    // rabbit 2690 next y 6.533 vs transform 6.469 from f0 to its death)
+    if prefab.critter.is_some()
+        && let Some(a) = &mut agent
+    {
+        a.position = at;
+    }
+    let now = crate::clocks::vanilla::time(world);
+    let ((fsm, handles), part) = match &prefab.critter {
+        Some(c) => {
+            // TimeSinceLastInterest = 0 at InitShared
+            let mind = critter_fsm::Mind { location: None, last_interest: now as f32 };
+            let (mut fsm, handles) = critter_fsm::build::<Host>(c);
+            rsf_ai::animal::critter_fsm::init_no_players(&mut fsm, now as f32);
+            let part = critter::Part { mind, hearing: critter_fsm::Hearing::server_init(now as f32), ..Default::default() };
+            (map((fsm, handles)), Some(part))
         }
-        let now = crate::clocks::vanilla::time(world);
-        let ((fsm, handles), part) = match &prefab.critter {
-            Some(c) => {
-                // TimeSinceLastInterest = 0 at InitShared
-                let mind = critter_fsm::Mind { location: None, last_interest: now as f32 };
-                let (mut fsm, handles) = critter_fsm::build::<Host>(c);
-                rsf_ai::animal::critter_fsm::init_no_players(&mut fsm, now as f32);
-                let part = critter::Part { mind, hearing: critter_fsm::Hearing::server_init(now as f32), ..Default::default() };
-                (map((fsm, handles)), Some(part))
+        None => match predator::build(&prefab) {
+            Some(g) => {
+                let h = Handles { death: g.death, attacked: None, dead: g.dead };
+                ((Graph::Predator(Box::new(g)), h), None)
             }
             None => (map(basic::build::<Host>(&prefab.basic)), None),
-        };
-        let sight = Sight { params: prefab.sight.clone(), ..Sight::default() };
-        let parts = Parts { senses: prefab.senses.clone(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None };
-        world.entity_mut(e).insert(Brain { fsm, handles, parts: Some(Excl(parts)) });
+        },
+    };
+    let sight = Sight { params: prefab.sight.clone(), ..Sight::default() };
+    let parts = Parts { senses: prefab.senses.clone(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None };
+    world.entity_mut(e).insert(Brain { fsm, handles, parts: Some(Excl(parts)) });
+}
+
+/// Brain `e`'s parts lent to `f` with the world and `Ai` (the brain's own tick holds them
+/// otherwise). `None`: no brain, or no `Ai`.
+pub(crate) fn with_parts<R>(world: &mut World, e: Entity, f: impl FnOnce(&World, &Ai, &mut Parts) -> R) -> Option<R> {
+    if !world.contains_resource::<Ai>() {
+        return None;
     }
+    let mut parts = world.get_mut::<Brain>(e)?.parts.take()?;
+    let r = world.resource_scope::<Ai, _>(|w, ai| f(w, &ai, parts.get_mut()));
+    if let Some(mut b) = world.get_mut::<Brain>(e) {
+        b.parts = Some(parts);
+    }
+    Some(r)
 }
 
 /// The vanilla time of the last brain pass.

@@ -10,7 +10,7 @@ use rsf_ai::math;
 use rsf_ai::senses::Facts;
 use rsf_nav::NavMesh;
 
-use super::{Ai, Brain, Excl, Parts};
+use super::{Ai, Brain, Excl, Graph, Parts};
 use crate::combat::hurt::Combat;
 use super::place::place;
 use crate::entity::rpc::rpc_to_group;
@@ -74,6 +74,10 @@ fn health_fraction(world: &World, e: Entity) -> f32 {
 
 /// `queued`: the senses + FSM tick run this frame (`super::queue`).
 pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sight::Grids, layers: &mut Option<TerrainLayers>, restore: Option<super::restore::Entry>, queued: bool) {
+    // TODO(exact): the predator graphs' tick (predator.rs); only the bench gives them brains
+    if world.get::<Brain>(e).is_some_and(|b| matches!(b.fsm, Graph::Predator(_))) {
+        return;
+    }
     let Some(mut brain) = world.entity_mut(e).take::<Brain>() else { return };
     let (Some(parts), Some(tf)) = (brain.parts.take(), world.get::<Transform>(e).cloned()) else { return };
     let (now, dt) = (crate::clocks::vanilla::time(world), world.resource::<SimTime>().delta);
@@ -85,7 +89,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         world.entity_mut(e).insert(brain);
         return super::death::start_ragdoll(world, e);
     }
-    if world.get::<Combat>(e).is_some_and(|c| c.dead) && brain.fsm.current == Some(brain.handles.dead) {
+    if world.get::<Combat>(e).is_some_and(|c| c.dead) && brain.fsm.current() == Some(brain.handles.dead) {
         brain.parts = Some(Excl(parts));
         world.entity_mut(e).insert(brain);
         return;
@@ -111,18 +115,22 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         close_connections: None,
         last_attacked: last_attacked_of(world, e),
     };
-    if brain.fsm.current.is_none() {
+    let Graph::Animal(fsm) = &mut brain.fsm else { unreachable!("a predator returns above") };
+    if fsm.current.is_none() {
         match h.parts.critter.is_some() {
-            true => critter::start(&mut brain.fsm, &mut h),
-            false => basic::start(&mut brain.fsm, &mut h),
+            true => critter::start(fsm, &mut h),
+            false => basic::start(fsm, &mut h),
         }
     }
     if let Some(rec) = &restore {
-        super::restore::enter(&mut brain.fsm, &mut h, rec);
+        super::restore::enter(fsm, &mut h, rec);
     }
+    let mut net = None;
     if queued {
-        if is_critter { h.close_connections = super::critter::close_connections(world, &brain.fsm, h.pose.0, now as f32); }
-        brain.fsm.tick(&mut h);
+        if is_critter { h.close_connections = super::critter::close_connections(world, fsm, h.pose.0, now as f32); }
+        fsm.tick(&mut h);
+        let at = h.parts.agent.as_ref().map_or(h.pose, |a| (a.position, a.rotation));
+        net = super::networking::inputs(world, e, ai, &mut h.parts, at, now);
     }
     h.agent_tick();
     h.montage_tick();
@@ -157,6 +165,10 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     }
     if ragdoll {
         super::death::start_ragdoll(world, e);
+    }
+    // TODO(exact): vanilla's agent moves after the whole FSM queue, so this send precedes `place`
+    if let Some(i) = net {
+        crate::npc::networking::tick(world, e, &i);
     }
 }
 
@@ -211,7 +223,7 @@ impl Host {
         math::distance(t.position, from) <= range
     }
 
-    fn guard(&mut self, leaf: &mut Leaf) -> bool {
+    pub(super) fn guard(&mut self, leaf: &mut Leaf) -> bool {
         if let Some(r) = self.critter_guard(leaf) {
             return r;
         }

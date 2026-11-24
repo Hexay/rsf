@@ -56,3 +56,4 @@ state: VehicleModuleStorage::minimumTimeBetweenExplosions # prefab constant (Try
 state: VehicleModuleStorage::oilToConsumePerExplosion # prefab constant (TrySpawnExplosion, not ported)
 state: VehicleModuleStorage::lastExplosionSpawned # written only by TrySpawnExplosion (not ported)
 state: VehicleModuleStorage::storageUnitInstance* # in the save (simpleUID): the storage child
+state: Rust.Ai.Gen2.SenseComponent::observer* # lazily cached `baseEntity as ISenseObserver`, no game state

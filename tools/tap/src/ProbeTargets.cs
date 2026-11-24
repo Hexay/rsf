@@ -23,8 +23,9 @@ namespace Rsf.Tap
                 }
         }
 
-        /// `ent`: the networkable `this`, or for Gen2 AI parts (FSM states, transitions, components) their owner.
-        /// Vector probes fall back to any other component's host (`ProbeLocate.Host`).
+        /// `ent`: the networkable `this`, or for Gen2 AI parts (FSM states, transitions, components) and
+        /// any `EntityComponent&lt;T&gt;` (NPCNetworking) their owner. Vector probes fall back to any other
+        /// component's host (`ProbeLocate.Host`).
         public static BaseNetworkable OwnerOf(object o)
         {
             switch (o)
@@ -39,8 +40,30 @@ namespace Rsf.Tap
                 case BaseAIEvent e: return e.Owner;
                 case AIEvents ev: return OwnerOfEvents(ev);
                 case AIBrainSenses se: return SensesOwner.GetValue(se) as BaseNetworkable;
+                case EntityComponentBase ec: return BaseEntityOf(ec);
                 default: return null;
             }
+        }
+
+        /// `EntityComponent<T>.baseEntity` without its lazy cache write (`UpdateBaseEntity`:
+        /// `gameObject.ToBaseEntity() as T`); a bare EntityComponentBase has none (`GetBaseEntity` = null).
+        private static BaseEntity BaseEntityOf(EntityComponentBase ec)
+        {
+            var t = HostType(ec.GetType());
+            if (t == null || !ec || !ec.gameObject) return null;
+            var e = UnityEngine.GameObjectEx.ToBaseEntity(ec.gameObject);
+            return e != null && t.IsInstanceOfType(e) ? e : null;
+        }
+
+        private static readonly Dictionary<Type, Type> HostTypes = new Dictionary<Type, Type>();
+
+        /// The `T` of the type's `EntityComponent<T>` base, else null.
+        private static Type HostType(Type type)
+        {
+            if (HostTypes.TryGetValue(type, out var t)) return t;
+            for (var b = type; b != null && t == null; b = b.BaseType)
+                if (b.IsGenericType && b.GetGenericTypeDefinition() == typeof(EntityComponent<>)) t = b.GetGenericArguments()[0];
+            return HostTypes[type] = t;
         }
 
         private static readonly FieldInfo SensesOwner = typeof(AIBrainSenses).GetField("owner", BindingFlags.Instance | BindingFlags.NonPublic);

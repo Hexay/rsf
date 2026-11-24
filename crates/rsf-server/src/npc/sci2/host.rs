@@ -29,7 +29,7 @@ const PATROL_MASK: i32 = 1_218_519_041;
 pub struct Host {
     w: World,
     e: Entity,
-    parts: Parts,
+    pub(super) parts: Parts,
     nav: Option<NavMesh>,
     now: f64,
     dt: f32,

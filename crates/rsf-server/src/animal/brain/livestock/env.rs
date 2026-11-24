@@ -160,8 +160,7 @@ impl LivestockFsmEnv for Ls {
         fn check_sphere(p: V3, radius: f32, mask: i32) -> bool = self.w_check_sphere(p, radius, mask);
         fn line_of_sight(a: V3, b: V3, mask: i32, ignore: u64) -> bool = self.w_line_of_sight(a, b, mask, ignore);
         fn is_overgrazed(p: V3) -> bool = self.w_overgrazed(p);
-        // TODO(exact): behaviour push ports GrazedCells; the shadow drops it (the replay pins the areas)
-        fn register_graze(_p: V3) -> () = ();
+        fn register_graze(p: V3) -> () = self.grazes.push(p);
         fn on_attacked(_target: u64, _damage: f32, _damage_type: i32) -> () = self.unported("BaseCombatEntity.OnAttacked (livestock attack)");
         fn do_push(_player: u64, _v: V3) -> () = self.unported("BasePlayer push");
         fn try_set_target(id: u64) -> () = Ls::try_set_target(self, id);

@@ -85,6 +85,7 @@ namespace Rsf.Tap
             Bounds.Clear();
             _mainThread = Thread.CurrentThread.ManagedThreadId;
             if (_out == null) Open(FileMode.Append);
+            NewWindow();
             Raw("rsf.probes", sb => { sb.Append("\"file\":"); ProbeValue.Str(sb, path); });
             var n = PatchAll(specs);
             var msg = $"rsf.probes: unpatched {old}, patched {n} methods from {path}";

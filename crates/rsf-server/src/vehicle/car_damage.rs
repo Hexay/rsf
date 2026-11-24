@@ -25,7 +25,7 @@ pub(super) fn propagates(module: Entity) -> bool {
 /// port: BaseVehicleModule.get_PropagateDamage — the game's read (`propagates` is the vector
 /// field's, untagged).
 #[crate::probe::hit]
-fn get_propagate_damage(module: Entity) -> bool {
+pub(super) fn get_propagate_damage(module: Entity) -> bool {
     propagates(module)
 }
 
@@ -70,23 +70,19 @@ pub fn on_attacked(world: &mut World, module: Entity, info: &HitInfo) -> bool {
     true
 }
 
-/// port: BaseCombatEntity.Hurt(HitInfo) on a module: its `Die` is empty, so it stays alive at 0; the health
-/// setter's `BaseVehicleModule.OnHealthChanged` → `ModularCar.ModuleReachedZeroHealth`.
+/// port: BaseCombatEntity.Hurt(HitInfo) on a module: its `Die` is empty, so it stays alive at 0
+/// (the health setter's `BaseVehicleModule.OnHealthChanged` is `conditionals::on_health_changed`).
 #[crate::probe::hit]
 fn module_base_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
     if is_dead(world, module) || crate::entity::flags_port::is_transfer_protected(world, module) {
         return;
     }
-    if crate::combat::hurt::base_hurt(world, module, info, |w, i| crate::combat::structure::scale_damage(w, module, i))
-        && let Some(car) = car_of(world, module).filter(|&c| !is_dead(world, c))
-    {
-        module_reached_zero_health(world, car);
-    }
+    crate::combat::hurt::base_hurt(world, module, info, |w, i| crate::combat::structure::scale_damage(w, module, i));
 }
 
 /// port: ModularCar.ModuleReachedZeroHealth — every module at 0: the car dies.
 #[crate::probe::hit]
-fn module_reached_zero_health(world: &mut World, car: Entity) {
+pub(crate) fn module_reached_zero_health(world: &mut World, car: Entity) {
     if children(world, car, "BaseVehicleModule").into_iter().all(|m| health(world, m) <= 0.0) && crate::combat::hurt::die(world, car) {
         car_on_died(world, car);
     }
@@ -147,28 +143,25 @@ fn vehicle_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
     }
 }
 
-/// port: ModularCar.ModuleHurt — a dead car gibs past 600 damage taken more than 1 s after its
-/// death; a live one spreads non-decay damage (15–40 %) while the hurt module `PropagateDamage`s.
-/// `base.ModuleHurt`'s `DoExplosionForce` is the pinned body's (TODO(exact): no rigidbody).
-/// Mirrors rsf_vehicle `car_module_hurt`, which the bench can't trace (see research/vehicles-handover.md).
+/// `info` as rsf_vehicle's `Hit`, entities as net ids.
+fn hit_of(world: &World, info: &HitInfo) -> (Vec<f32>, Option<u64>, bool) {
+    (info.damage_types.0.to_vec(), info.initiator.and_then(|a| crate::farming::net_id(world, a)), info.use_protection)
+}
+
+/// port: ModularCar.ModuleHurt — rsf_vehicle `car_module_hurt` over `engine::modular_env`; its
+/// death counter is the car's `Engine` one (written back while dead: a live car's propagated
+/// kill sets `death_time` itself, `car_on_died`).
 #[crate::probe::hit]
 fn car_module_hurt(world: &mut World, car: Entity, hurt_module: Entity, info: &HitInfo) {
-    if is_dead(world, car) {
-        let now = crate::determinism::start::time(world);
-        let Some(mut death) = world.get::<super::engine::Engine>(car).map(|en| en.0.car.death) else { return };
-        if now - death.death_time > 1.0 {
-            for &t in &info.damage_types.0 {
-                death.death_damage_counter += t;
-            }
-            if let Some(mut en) = world.get_mut::<super::engine::Engine>(car) {
-                en.0.car.death = death;
-            }
-        }
-        if death.death_damage_counter > 600.0 && !crate::entity::networkable_port::is_destroyed(world, car) {
-            crate::entity::kill::kill_mode(world, car, rsf_net::DestroyMode::GIB);
-        }
-    } else if get_propagate_damage(hurt_module) && info.damage_types.get(DECAY) == 0.0 {
-        propagate_damage_to_modules(world, car, info, 0.15, 0.4, hurt_module);
+    let (Some(car_id), Some(module_id)) = (crate::farming::net_id(world, car), crate::farming::net_id(world, hurt_module)) else { return };
+    let dead = is_dead(world, car);
+    let death = world.get::<super::engine::Engine>(car).map(|en| en.0.car.death);
+    let Some(mut death) = death.or((!dead).then(Default::default)) else { return };
+    let (types, initiator, use_protection) = hit_of(world, info);
+    let hit = rsf_vehicle::modular_inventory::Hit { damage_types: &types, initiator, use_protection };
+    rsf_vehicle::modular_inventory::car_module_hurt(&mut super::engine::env::WorldEnv::new(world, car), car_id, module_id, &mut death, hit);
+    if dead && let Some(mut en) = world.get_mut::<super::engine::Engine>(car) {
+        en.0.car.death = death;
     }
 }
 
@@ -194,42 +187,36 @@ fn engine_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
     }
 }
 
-/// port: ModularCar.PropagateDamageToModules(HitInfo,float,float,BaseVehicleModule) — each other live
-/// module takes one `Range` share of every damage type, as `AcceptPropagatedDamage`.
+/// port: ModularCar.PropagateDamageToModules(HitInfo,float,float,BaseVehicleModule) — rsf_vehicle's
+/// over `engine::modular_env`; `car_module_hurt` reaches it there, this is its vector entry.
 #[crate::probe::hit]
 fn propagate_damage_to_modules(world: &mut World, car: Entity, info: &HitInfo, min_propagation_percent: f32, max_propagation_percent: f32, ignore_module: Entity) {
-    for m in children(world, car, "BaseVehicleModule") {
-        if m == ignore_module || health(world, m) <= 0.0 {
-            continue;
-        }
-        if is_dead(world, car) {
-            break;
-        }
-        let share = crate::rand::range(world, "ModularCar.PropagateDamageToModules", min_propagation_percent, max_propagation_percent);
-        for (t, &d) in info.damage_types.0.iter().enumerate() {
-            if d > 0.0 {
-                accept_propagated_damage(world, m, d * share, t, info.initiator, info.use_protection);
-            }
-            if is_dead(world, car) {
-                break;
-            }
-        }
-    }
-    // The recorded call spans the nested OnModuleDamaged draws: ours stops short of its end.
-    crate::rand::end_call(world, "ModularCar.PropagateDamageToModules");
+    let Some(car_id) = crate::farming::net_id(world, car) else { return };
+    let ignore = crate::farming::net_id(world, ignore_module);
+    let (types, initiator, use_protection) = hit_of(world, info);
+    let hit = rsf_vehicle::modular_inventory::Hit { damage_types: &types, initiator, use_protection };
+    let mut env = super::engine::env::WorldEnv::new(world, car);
+    rsf_vehicle::modular_inventory::propagate_damage_to_modules(&mut env, car_id, hit, min_propagation_percent, max_propagation_percent, ignore);
 }
 
-/// port: BaseVehicleModule.AcceptPropagatedDamage — `Hurt(amount, type, attacker, useProtection)`
-/// with `PropagateDamage` off; `HitInfo.Init` puts the hit at the module, `PointStart` at the attacker.
+/// port: BaseVehicleModule.AcceptPropagatedDamage — rsf_vehicle's body over `engine::modular_env`
+/// (`set_propagate_damage`, and `hurt`: `combat::hurt_call::hurt_amount`).
 #[crate::probe::hit]
 pub(super) fn accept_propagated_damage(world: &mut World, module: Entity, amount: f32, r#type: usize, attacker: Option<Entity>, use_protection: bool) {
-    let at = crate::entity::bounds::position(world, module).unwrap_or_default();
-    let start = attacker.and_then(|a| crate::entity::bounds::position(world, a)).unwrap_or_default();
-    let mut info = HitInfo::new_damage(attacker, module, r#type, amount, at, start);
-    info.use_protection = use_protection;
-    set_propagates(module, false);
-    module_hurt(world, module, &mut info);
-    set_propagates(module, true);
+    let Some(id) = crate::farming::net_id(world, module) else { return };
+    let attacker = attacker.and_then(|a| crate::farming::net_id(world, a));
+    let mut env = super::engine::env::WorldEnv::new(world, module);
+    rsf_vehicle::modular::accept_propagated_damage(&mut env, id, amount, r#type, attacker, use_protection);
+}
+
+/// `Hurt(HitInfo)` on a vehicle module, on a car or not (`hurt_call::hurt_info`'s); false for
+/// anything else.
+pub(crate) fn hurt_module(world: &mut World, module: Entity, info: &mut HitInfo) -> bool {
+    if !is(world, module, "BaseVehicleModule") {
+        return false;
+    }
+    module_hurt(world, module, info);
+    true
 }
 
 /// port: EngineStorage.OnModuleDamaged — `damage × internalDamageMultiplier` split over the

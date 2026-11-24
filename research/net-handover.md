@@ -95,26 +95,51 @@ conn ...382 twice by ours (13.570, 13.578) and once by vanilla (13.572).
   livestock-herd-r3/r4, livestock-hurtdraw-r14, misc15-familiarity-r3, rocket-spawn-ground,
   vehicles-samdip2, vehicles5-carshove. Recapture any with the gather tap to put it on the exact path.
 
-## SnapshotQueue order (round 8 item, open)
+## SnapshotQueue order and the rotation quaternion (round 8, fix-snaporder)
 
-The 9 pairs left worse after the pinned frames: an NPC's child that vanilla sent unordered ahead of its
-parent (ordered), i.e. in a separate dependency chain. BuildSnapshotDependencyChains roots a child at its
-nearest ancestor gathered *before* it from the same queue, so vanilla gathered the child first; ours'
-`Subscriber::snapshot_queue` Vec gathered the parent first. Pairs (entry: child ← parent):
-gather-herd3-r3 26139 ← 26132 (conn#0, conn#1); gather-herdjoin3-r4 29777 ← 29770, 29075 ← 28866 (conn#1,
-conn#2), 26146 ← 26141, 26193 ← 26188, 29069 ← 28880, 31140 ← 31135.
-- Vanilla's order: `NetworkQueueList.queueInternal` is a `HashSet<BaseNetworkable>` (BasePlayer.cs:73).
-  Unity's System.Core HashSet<T> (decompiled from the install) enumerates its slot array 0.._lastIndex.
-  `Remove` pushes the slot onto a LIFO `_freeList`; `AddIfNotPresent` takes `_freeList` first, else
-  appends; `_count == 0` (and `Clear`) resets to empty; growth copies slots in order. The hash
-  (Object.GetHashCode = instance id) picks buckets only, so the enumeration order needs no instance ids,
-  and the tap need not carry them.
-- What changes slots: GatherFromQueue (BasePlayer.cs:5018-5060) removes every enumerated item (sent,
-  skipped or null) when it stops early, else Clear()s; `Clear(Group)` (101-127) removes a left group's
-  entities; Add appends or refills the last freed slot.
-- To reproduce it: model snapshot_queue (and update_queue, the same type) as that slot array plus free list,
-  with removes in GatherFromQueue's order, and A/B on gather-herd3-r3 / gather-herdjoin3-r4 (the 9 pairs).
-  Check first that ours ports Clear(Group) and the early-stop removal.
+Pushed 945f74288 (4cc8ccc62 queue, f783be9ed tests, 725c6be8b rotation ports, 324eff772 queue_for, merge).
+- `entity/net_queue.rs::NetworkQueue` = NetworkQueueList: slot array, LIFO free list, reset on empty/Clear
+  (HashSet`1 decompiled with ilspycmd into out/snaporder/hashset/, read only). `gather` = GatherFromQueue:
+  up to batch+1 scheduled, null/already-scheduled leave uncounted, removes in enumeration order.
+  `Clear(Group)` not ported: vanilla calls ClearEntityQueue only with no group (spectate, relay bots).
+- 324eff772: `groups::queue_for` (OnNetworkSubscribersEnter) now queues networkQueue[Update]
+  (BaseNetworkable.cs:1446), not the SnapshotQueue. Found via vehicles-ramupdate 84.413: after a partial gather
+  of a subscription burst (624 queued, 513 gathered) a car and its module refilled freed slots child-first.
+- Proof (out/snaporder/runs1 master→4cc8, runs2 4cc8→324e, runs12 = master→324e; scratchpad scripts
+  abscore.py/l1all.sh/orderdist.py are in this section's terms): control master vs copy identical. Every one of
+  204 entries' ours.jsonl moves; differ/kicked/state/causes equal to master's in all 204. det-spawns differ
+  only by `site` line numbers (mod.rs +1); randlog in combat-kill-s3/ids2-dropzero. snapcount L1 over moved
+  pairs master→head 438 → 270 (58 entries better, 15 worse; worst: siege-anchor-s12 14 → 28,
+  turret-hostile-s7, siege-wire-s2, clocks3-loot-w8). First-send order Kendall distance to vanilla
+  (runs1) 116 entries closer, 15 further.
+- The 9 gather-* pairs did NOT move: not a queue-order case. gather-herd3-r3 26132 (NPC) and its held
+  sickle 26137 / beancan 26139 spawn in one frame (56.464); vanilla sends the held items one update later
+  (56.596/56.688/56.700) with the parent absent from that gather, ours with the parent at 56.469. Open:
+  why vanilla's held entities first network one update late (held-item spawn/SetHeld network timing).
+- Rotation: GetNetworkRotation reads `bounds::transform_rotation` (StoredRotation / RestoredEuler);
+  set_ServerRotation compares with Quaternion == and stores StoredRotation::new. Both claimed (vectors in
+  core-entity; bench 1781/202/494/4 → 1786/201/494/0, cap-airdrop#46 known dropped). The bench observes a
+  root's `transform.rotation` only when ours keeps its quaternion (vector/fields.rs). Design: no new
+  component; StoredRotation already is the kept quaternion with an Euler guard, so Transform keeps Euler
+  and the many Euler writers stay valid.
+- Rejected, reverted (74f5b26ab, 572ec8c72): BaseEntity.Save rot = eulerAngles(store(Euler(loaded rot))).
+  177 entries' state≠ rose ~800 (1-4 ulp baseEntity.rot): regress windows are live snapshots, so vanilla's
+  transforms keep their spawn quaternions and save the loaded angles exactly. Right only after a disk load.
+- The 15 entries worse by L1 (master→945f74288), traced with an id-filtered queue/send log (temporary build
+  in rf-snaporder-gate, never committed; out/snaporder/dbg/*.dbg). No port bug; two causes, both the known
+  phase-path update frame (§ ai8-herd, § frames-herd-r9; BasePlayer.cs:11104-11121), plus noise:
+  1. Puppet re-send: ours' flush sends the entity 1-3 ms before the pinned step, which then finds it
+     unqueued and delivers again (`puppet::deliver`). Base hid it: the entity sat in the over-batch
+     SnapshotQueue, so the step skipped. siege-anchor-s12 (conn 6, 626.61: 10 ids), clans-roles-s18,
+     combat5-rad-s9, frames-animals-r10, proj-water-s4, siege-wire-s3, turret-hostile-s7.
+  2. Chained under an extra parent: held items now share the update-queue batch with their player
+     (correct queue, BaseNetworkable.cs:1446), and ours also flushes the player to that viewer where
+     vanilla's player update reached it in another update; the items root at the serialized player and go
+     ordered (vanilla unordered). dropmove-holster-s3 (23056), clocks3-loot-w8, combat6-fire-s28,
+     turret-hostile-s7 44.709. Base matched vanilla only through the wrong queue.
+  3. Not worse per event: antihack3-vineterrain-s32, proj2-anchortie (the moved send now matches vanilla);
+     combat4-hurtparent-s16, siege-wire-s2 (vanilla sends nothing then); inv5-takelock-s7 (a join batch
+     to conn 3 after vanilla's disconnect at 56.6).
 
 ## frames-herd-r9 stags 26549–26552: unordered or doubled queued-pose sends (round 8, diagnosed; fixed on recaptured entries)
 

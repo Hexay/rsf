@@ -135,6 +135,8 @@ pub fn params(r: &Rec) -> Option<Params> {
         update_position: b(r, "_updatePosition"),
         update_rotation: b(r, "_updateRotation"),
         npc_doors_open_for_entity: b(r, "npcDoorsOpenForEntity"),
+        // the prefab's, from gen2.json (ai-gen2-fill); a probe capture lacks it: the C# initializer
+        desired_swim_depth: f("desiredSwimDepth.DefaultValue").unwrap_or(0.7),
     })
 }
 

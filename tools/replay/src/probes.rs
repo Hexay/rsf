@@ -10,6 +10,8 @@ use serde_json::Value;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Rec {
+    /// Absent only on a vector probe's `skip` record ([`load`] drops those).
+    #[serde(default)]
     pub t: f64,
     pub seq: u64,
     #[serde(rename = "fn")]
@@ -29,6 +31,10 @@ pub struct Rec {
     /// Vanilla: a cap marker — `f` records nothing for the rest of this wall second.
     #[serde(default)]
     pub capped: bool,
+    /// Vanilla: a vector probe's call over its cap or turned down by `when`, kept only so the
+    /// vector extract's nesting holds; not a recorded call (docs/net/PROBES.md § Vectors).
+    #[serde(default)]
+    pub skip: bool,
     /// The end of a cap's wall second (moved with `t` by a warp).
     #[serde(skip)]
     pub cap_end: f64,
@@ -64,6 +70,7 @@ pub fn load(path: &Path) -> Result<Vec<Rec>, String> {
         .filter(|(_, l)| !l.trim().is_empty())
         .map(|(i, l)| serde_json::from_str::<Rec>(l).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1)))
         .collect::<Result<Vec<_>, _>>()?;
+    recs.retain(|r| !r.skip);
     recs.sort_by_key(|r| r.seq);
     recs.iter_mut().for_each(|r| r.cap_end = r.t.floor() + 1.0);
     Ok(recs)
