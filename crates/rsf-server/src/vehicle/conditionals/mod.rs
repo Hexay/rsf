@@ -1,6 +1,7 @@
 //! A car module's `ConditionalObject`s (docs/server/VEHICLES.md § Module conditionals): which of
 //! its colliders stand, from its socket, its neighbours, its health and the car's lock.
 
+pub mod camper;
 pub mod data;
 
 use bevy_ecs::prelude::*;
@@ -227,12 +228,14 @@ pub(crate) fn socket_of(world: &World, car: Entity, module: Entity) -> Option<us
     attached(world, car, data, sockets).into_iter().find(|m| m.e == module).map(|m| m.first)
 }
 
-/// `RefreshConditionals(canGib)`: its car's modules refresh (only a changed one is re-placed).
+/// `RefreshConditionals(canGib)`: its car's modules refresh (only a changed one is re-placed),
+/// then `module`'s PostConditionalRefresh.
 pub fn refresh_conditionals(world: &mut World, module: Entity) {
     if world.get::<ModuleConditionals>(module).is_some()
         && let Some(car) = crate::vehicle::base_vehicle::module_vehicle(world, module)
     {
         refresh_car(world, car);
+        camper::post_conditional_refresh(world, module);
     }
 }
 

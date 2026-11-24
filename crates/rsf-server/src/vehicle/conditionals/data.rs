@@ -7,6 +7,8 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
 use serde_json::Value;
 
+use crate::math::unity::transform::Local;
+
 /// `ConditionalSocketSettings`.
 #[derive(Debug, Clone, Copy)]
 pub struct SocketSettings {
@@ -33,6 +35,25 @@ pub struct Conditional {
     pub lockable: bool,
     pub sockets: Vec<SocketSettings>,
     pub colliders: Vec<Vec3>,
+    pub seat_config: Option<SeatConfig>,
+}
+
+/// `CamperSeatConfig` on a conditional's GameObject: each target's local pose chain below the
+/// module (HeliDump.ChainOf).
+#[derive(Debug, Clone)]
+pub struct SeatConfig {
+    pub seats: Vec<Option<Vec<Local>>>,
+    pub stove: Option<Vec<Local>>,
+    pub storage: Option<Vec<Local>>,
+}
+
+fn seat_config(s: &Value) -> SeatConfig {
+    let chain = |v: &Value| (!v.is_null()).then(|| crate::events::heli::data::chain_of(v));
+    SeatConfig {
+        seats: s.get("seats").and_then(Value::as_array).into_iter().flatten().map(chain).collect(),
+        stove: s.get("stove").and_then(chain),
+        storage: s.get("storage").and_then(chain),
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -91,6 +112,7 @@ fn conditional(c: &Value) -> Option<Conditional> {
         lockable: b("lockableRestriction"),
         sockets: sockets.collect(),
         colliders: colliders.filter_map(|k| vec3(k.get("center")?)).collect(),
+        seat_config: c.get("seatConfig").map(seat_config),
     })
 }
 

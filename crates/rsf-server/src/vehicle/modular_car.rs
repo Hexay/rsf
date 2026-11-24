@@ -129,6 +129,7 @@ pub fn set_up_module(world: &mut World, module: Entity, condition: f32) {
     }
     if let Some(car) = crate::entity::bounds::parent_entity(world, module) {
         super::conditionals::refresh_car(world, car);
+        super::conditionals::camper::post_conditional_refresh(world, module);
     }
 }
 
