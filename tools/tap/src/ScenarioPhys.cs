@@ -23,6 +23,32 @@ namespace Rsf.Tap
             add(cmd("insidemesh", "<x> <y> <z>", InsideMesh));
             add(cmd("insidebuild", "<dx> <dy> <dz> <ox> <oy> <oz> <player>", InsideBuild));
             add(cmd("noclipat", "<player> <ref> <ox> <oy> <oz> <nx> <ny> <nz>", NoClipAt));
+            add(cmd("dumpnodes", "<tag> [path under the entity]", DumpNodes));
+        }
+
+        /// Every transform under `path` (default the root): world pos/rot, local pos/rot; a MagnetCrane's
+        /// arm states and animator floats first.
+        private static void DumpNodes(ConsoleSystem.Arg arg)
+        {
+            var e = Scenario.Find(arg.GetString(0));
+            var root = e == null ? null : arg.GetString(1) == "" ? e.transform : e.transform.Find(arg.GetString(1));
+            if (root == null) { arg.ReplyWith("rsf.dumpnodes: no entity or path"); return; }
+            if (e is MagnetCrane mc)
+            {
+                float F(string f) => (float)HarmonyLib.AccessTools.Field(typeof(MagnetCrane), f).GetValue(mc);
+                // the Animator by reflection: the tap doesn't reference UnityEngine.AnimationModule
+                var an = HarmonyLib.AccessTools.Field(typeof(MagnetCrane), "animator").GetValue(mc);
+                var get = an.GetType().GetMethod("GetFloat", new[] { typeof(string) });
+                string A(string p) => ((float)get.Invoke(an, new object[] { p })).ToString("R");
+                Debug.Log($"[rsf-tap] crane {e.net.ID.Value} extension {F("extensionArmState"):R} raise {F("raiseArmState"):R} yaw {F("yawState"):R} anim Arm_01 {A("Arm_01")} Arm_02 {A("Arm_02")} Yaw {A("Yaw")}");
+            }
+            var n = 0;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                Debug.Log($"[rsf-tap] node {Path(t, e.transform)} pos {V(t.position)} rot {Q(t.rotation)} lpos {V(t.localPosition)} lrot {Q(t.localRotation)} lscale {V(t.localScale)}");
+                n++;
+            }
+            arg.ReplyWith($"rsf.dumpnodes {n}");
         }
 
         private static string Hit(bool hit, RaycastHit h, Transform root) =>

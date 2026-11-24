@@ -1,0 +1,31 @@
+note = "recapture-posparent r1 (data/repro/cassette-backpack.txt, probes data/probes-posparent.toml): two thrown cassette recorders (DeployedRecorder.DoStick): 24727 lands on item_drop_backpack 24717 and parents to it (bone closest), 24721 on terrain (SetParent null)"
+source = "out/recapture/posparent/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "ca6a31a8a2c9c9282262c3cfb71bb84aa1fdc04eae70d3b4dcfff56fbf548bad"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "73689b04f6791e4d25d6a888a849b41b45db5732fab6108565e0ebb8cf5029e9"
+"tap.jsonl" = "534948bb77fae7f7d4a79efa8204ac7bb0f200bd6485513e68226aa4023c7771"
+"vanilla.log" = "d0f1fb137616ac146e2a3db9b08c74118dcc2f3afdfc8d4edfde83af2286d594"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "b5dce18c99dab150a0808507dbc7dfa019cba77bb2bea89668e3ba643f3a060d"
+"window.end.sav" = "ae0d9c7920544601982517029c4d0c0fccffca0e6fce8d9bb1f8915f8e690c46"
+"window.navmesh" = "ecc13c8faf11fa6c09027aa8fa7b252adbe00565ba4430d6594e5139fd76d55e"
+"window.sav" = "3a6434ff8e01b6380060a4dad31636be6f68ec387dba21135d2bac3e041ed75d"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 75
+absent = []
+causes = []
