@@ -59,6 +59,7 @@ impl LsPrefab {
             critter: None,
             wolf: None,
             sea: None,
+            curves: Arc::default(),
         };
         let mut p = Self { fields, gen2: Arc::new(gen2), params: Params::default() };
         p.params = p.owner_params();

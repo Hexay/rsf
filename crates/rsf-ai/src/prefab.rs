@@ -3,6 +3,7 @@
 //! first agent tick and the first `OnStateEnter` of each state, as probe records.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use serde_json::Value;
 
@@ -11,6 +12,7 @@ use crate::animal::basic::BasicParams;
 use crate::animal::critter::{self, CritterParams};
 use crate::life::record::Rec;
 use crate::life::{self, basic_params, facts, loco};
+use crate::motion_curves::MotionCurves;
 use crate::predator::wolf::{self, WolfParams};
 use crate::senses::Senses;
 use crate::vision;
@@ -35,6 +37,8 @@ pub struct Prefab {
     pub wolf: Option<WolfParams>,
     /// A `SwimmingNPCFSM` owner's graph (its `InitShared` record; no fields of its own read yet).
     pub sea: Option<Sea>,
+    /// Every `RootMotionData`'s curve keys (truth, shared by all prefabs; empty from [`Prefab::of`]).
+    pub curves: Arc<MotionCurves>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -181,6 +185,7 @@ impl Prefab {
             biome: i("preferedBiome"),
             senses,
             sight,
+            curves: Arc::default(),
         }
     }
 }

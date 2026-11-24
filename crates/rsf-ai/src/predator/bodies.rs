@@ -134,6 +134,7 @@ fn attack_unreachable(r: &Rec) -> AttackUnreachable {
         jump_back_end: f(r, "jumpBackEnd", d.jump_back_end),
         post_jump_back_end: f(r, "postJumpBackEnd", d.post_jump_back_end),
         clip: name(r, "animClip.inPlaceAnimation"),
+        anim_clip: name(r, "animClip"),
         ..d
     }
 }
