@@ -143,6 +143,34 @@ combat4-hurtparent-s16. Skip clans-roles-s18 (no scenario).
 - The pairs share a template, not a scenario, so a row's L1 doesn't compare like with like. Each new
   entry is a gather-recorded window in its own right for fix-snaporder to re-score.
 
+## Load vectors (item 3: 12a084958 tap, 7777d7043)
+
+- No `*.Load` vector ran before: the tap didn't record LoadInfo, and pre's save isn't the loaded record.
+  Now a vector probe records `{fromDisk, fromCopy, fromTransfer, msg}` and the bench feeds a Load port's
+  `disk`/`msg` from it (docs/net/PROBES.md § Record).
+- command-block-load, fridge-load and core-bag-load Load files were recaptured (chain4: only boot clocks
+  differ in pre). 1 pass (plain bag #4). 6 known: each port is only its type's own Load body, and
+  base.Load's flags, parent (camper module) and inventory run in persist::load.
+- To make them pass, the bench needs a Load invoker that runs the whole restore of the record.
+
+## Navtiles herd entry (item 4: livestock-herd-navtiles)
+
+- The window must open before the boot's default navmesh build ends (~21-28 s). `repro run`'s cargo
+  step can wait minutes on the build lock, so call `target/sim/botfarm repro run` straight after `up`
+  (scratchpad herdnav2.sh). The first try (r1, via task) opened after the build: 4 landings, none at the herd.
+- r3: window.navmesh was saved with 6845 tiles pending. 4816 AddTile landed in-window, sheep 12681/12682 on
+  (76,131)/(77,131). Vanilla kicks the bot at 37 s (Packet Flooding: the build's hitch).
+- Copies: out/recapture/herd/{r1,r2,r3}. Checker: scratchpad tiles.py <probe.jsonl> <rand.jsonl>.
+
+## Tick subscribers (item 5: 561de0888, bb5f25258)
+
+- The Tick probe records the host's `net.group.subscribers.Count`. vector/subscribers.rs lends that many
+  bench connections to the group and drops them in restore.
+- sense-r2 (out/recapture/herd/r2, same boot as r1, probes-sense.toml) replaces r13's 9 Tick vectors.
+  All 6 pass on the merged tree.
+- Without the count, #351551 (set) and #416294 (cleared) fail on flags 16384. fix-livestock's
+  r13#5897145 known line is dropped.
+
 ## Files read
 
 - Vanilla: BuildingBlock.cs:248-262, 500-650, 840-880 (SetConditionalModel, UpdateSkin, Save/Load);
