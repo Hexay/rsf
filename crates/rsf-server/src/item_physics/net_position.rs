@@ -35,11 +35,13 @@ pub fn start(world: &mut World, e: Entity) {
 
 /// `ToggleNetworkPositionTick` at `rate`; the ±5 % `Random.Range` per run is left out (its mean;
 /// no draw on the shared stream).
-/// TODO(exact): a pinned body vanilla had at rest starts changed (a boot burst of 7 TransformChanged
-/// drops its NetCache), and the tick phase is unpinned (net-handover § TransformChanged's NetCache).
+/// A pinned body vanilla had at rest starts past the stop tail ([`super::rest_pins`]).
+/// TODO(exact): the tick phase is unpinned (net-handover § TransformChanged's NetCache).
 pub fn start_with(world: &mut World, e: Entity, rate: f32, fixed_time: bool) {
     let now = world.resource::<SimTime>().seconds();
-    world.entity_mut(e).insert(PositionTick { next: now + rate, stopped: 0, changed: true, rate, fixed_time });
+    let rest = super::rest_pins::at_rest(world, e);
+    let stopped = if rest { crate::entity::position_tick::TICKS_AFTER_STOP } else { 0 };
+    world.entity_mut(e).insert(PositionTick { next: now + rate, stopped, changed: !rest, rate, fixed_time });
 }
 
 /// port: BaseEntity.ServerInit's `ToggleNetworkPositionTick` for a `syncPosition` prefab (gibs,
