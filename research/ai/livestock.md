@@ -150,7 +150,16 @@ Before the team data: 27/17, 7/4, 14/5.
 - Predator timing (fix-npc-spawn): 12683's hit lands at 75.20, vanilla's at 69.20.
 - TickCondition runs on the pinned needs path (254b3366e, livestock/condition.rs). SetHealth and
   DieOfNeglect are live-only until the window start's conditionUnsentHealth is an input
-  (fix-tapprobe's `livestock_cond` clock, ClockPins field). 15 entries still differ on breedingPaused.
+  (fix-tapprobe's `livestock_cond` clock, ClockPins field). The 15 entries still differing on
+  breedingPaused (A/B 254b3366e), traced:
+  - 8 have no recorded needs queue (captures before ClockTap's needs): clocks-s5, combat2-eats-s18,
+    drops-backpack-s21, hackcrate-hackprogress, inv2-corpsepair-s3, netvis-dismountkill,
+    vehicles2-horseupdate, world-paint (the one vanilla-false: it resumed, ours keeps the load's true).
+  - 6 lose health in vanilla but not in ours (unreproduced hurt), so condition never falls to 0.6:
+    ai11/ai12-critters, ai5-roam-warm, ai8-roam, frames-animals-r10, livestock-herd.
+  - sja2-flamepin-s10 34091, an in-window spawn: our spawn template (`entity::spawn::network_template`)
+    has no livestockAnimal, so its save has no needs or breedingPaused to write. Vanilla's first
+    snapshot is 137 bytes, ours 69.
 - Spawn order: vanilla's `BaseNetworkable.Spawn` runs all of ServerInit before
   SendNetworkUpdateImmediate. Ours runs only NPCNetworking.InitShared before it (3e32681ef,
   `entity::spawn::spawn_prefab_as` TODO(exact)). Moving `populate::fill::place`'s whole
