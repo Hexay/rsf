@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 
 use crate::base::flags::RESERVED5;
 use crate::entity::held::{self, Held};
-use crate::entity::{NetId, NetIndex, NetworkDirty};
+use crate::entity::{NetId, NetIndex};
 use crate::item::Item;
 use crate::truth::ItemDefinitions;
 
@@ -46,10 +46,10 @@ pub fn add_mod(world: &mut World, weapon: &mut Item, shortname: &str) -> bool {
 pub fn set_lights_on(world: &mut World, gun: Entity, on: bool) {
     let Some(old) = world.get::<Held>(gun).map(|h| h.flags) else { return };
     let f = if on { old | RESERVED5 } else { old & !RESERVED5 };
-    // FlagsUpdateScope: an unchanged flag sends no update.
+    // FlagsUpdateScope(SendNetworkUpdate): an unchanged flag sends no update.
     if f != old {
         world.get_mut::<Held>(gun).unwrap().flags = f;
-        world.entity_mut(gun).insert(NetworkDirty);
+        crate::entity::network::send_network_update(world, gun);
     }
     crate::guns::attachments::update_attachments_state(world, gun);
 }
