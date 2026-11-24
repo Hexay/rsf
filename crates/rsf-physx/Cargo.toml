@@ -33,6 +33,10 @@ name = "hf-sweep-check"
 path = "src/bin/hf_sweep_check.rs"
 
 [[bin]]
+name = "pruner-order-check"
+path = "src/bin/pruner_order_check.rs"
+
+[[bin]]
 name = "mesh-sweep-check"
 path = "src/bin/mesh_sweep_check.rs"
 
