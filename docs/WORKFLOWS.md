@@ -90,7 +90,7 @@ form and expensive to test through replay; a dump settles it in one repro run.
 3. Dump with the tap's commands (tools/tap/src/ScenarioPhys.cs): `rsf.dumpcolliders <tag>` (paths,
    layers, world bounds), `rsf.noclipat <player> <ref> <old local> <new local>` (vanilla's
    `TestNoClipping` with its overlaps and recheck casts), `rsf.overlapbox`, and `rsf.dumpnodes <tag>
-   [path]` (transform chain, animator states; fix-recapture branch).
+   [path]` (transform chain, animator states).
 4. Dump ours at the same moment (`rsf-physics list --detail`, our validate log) and diff node by node.
    Only now form a theory, and test it with a byte A/B.
 
