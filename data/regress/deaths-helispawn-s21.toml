@@ -185,12 +185,13 @@ absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc sv_requestfile extra rpc updateditemcontainer @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/io/electric/switches/gearbox/gearbox.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
-    "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/io/electric/switches/gearbox/gearbox.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: PhotoFrame.UnLockSign: CanUnlockSign",
     "ConsoleCommand extra spawn playerboat_privilege @ -: -",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: -",

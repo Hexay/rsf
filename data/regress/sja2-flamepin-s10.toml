@@ -117,6 +117,8 @@ absent = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn item_drop @ -: -",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
+    "rpc server_setspinbutton missing destroy mace.entity @ minigun.entity: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: -",
@@ -169,7 +171,7 @@ causes = [
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
     "rpc doreload missing rpc hitnotify @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
     "rpc dothrow missing destroy cassetterecorder.deployed @ cassetterecorder.weapon: -",
-    "rpc itemcmd extra rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc itemcmd missing destroy woodenshield.entity @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc moveitem missing destroy @ -: -",
@@ -181,7 +183,7 @@ causes = [
     "rpc rpc_wantsdismount missing destroy building_planner.entity @ pedalbike: -",
     "rpc server_addping extra destroy @ -: -",
     "rpc server_requesttrees missing destroy cassetterecorder.deployed @ tree_manager: -",
-    "rpc server_setspinbutton missing destroy mace.entity @ minigun.entity: player hurt: # type # health #.# [player #]",
+    "rpc server_setspinbutton missing destroy mace.entity @ minigun.entity: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc serverfractionalreloadinsert extra rpc client_setjustattacked @ minigun.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc serverfractionalreloadinsert missing update @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
