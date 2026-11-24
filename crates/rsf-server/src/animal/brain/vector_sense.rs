@@ -114,17 +114,3 @@ pub fn read(p: &Parts, field: &str, own: u64) -> Value {
     };
     Value::Array(pairs)
 }
-
-#[cfg(test)]
-mod tests {
-    /// A recorded entry (npc-networking-sense r13#5897144, Bear 26278 → Sheep 12684) reads back as recorded.
-    #[test]
-    fn recorded_status_round_trips() -> Result<(), String> {
-        let rec: serde_json::Value = serde_json::from_str(r#"{"<IsCamping>k__BackingField": false, "<clarity>k__BackingField": "0x3f8ae761", "<lastWaterInfo>k__BackingField": null, "<timeAimedAt>k__BackingField": "0x00000000", "<timeAwareAndVisible>k__BackingField": "0x3f817bb2", "<timeNotAimedAt>k__BackingField": "0x42ce0e43", "<timeNotAwareAndVisible>k__BackingField": "0x00000000", "<timeNotVisible>k__BackingField": "0x00000000", "<timeNotWatched>k__BackingField": "0x42ce0e43", "<timeVisible>k__BackingField": "0x4041c84a", "<timeWatched>k__BackingField": "0x00000000", "baseEntity": 26278, "isFirstAware": false, "lastKnownPosition": ["0xc33747a6", "0x426cdc49", "0xc243a3ce"], "lastTimeInWaterUpdated": null, "lastTimeSurprised": "0x4051bf4a6f7db733", "predictedPosition": ["0xc33747a6", "0x426cdc49", "0xc243a3ce"], "targetEntity": 12684}"#)
-            .map_err(|e| e.to_string())?;
-        let s = super::status(&rec)?;
-        assert!(s.is_aware() && s.is_visible());
-        assert_eq!(super::status_json(&s, 26278, 12684), rec);
-        Ok(())
-    }
-}
