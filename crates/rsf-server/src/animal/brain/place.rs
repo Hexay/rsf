@@ -19,7 +19,7 @@ pub(super) fn place(world: &mut World, e: Entity, (p, q): ([f32; 3], [f32; 4])) 
     }
     tf.position = pos;
     tf.rotation = rot;
-    // TransformChanged's InvalidateNetworkCache. TODO(exact): only the save cache's half; NetCache stays (position_net::transform_changed too)
+    // TransformChanged's InvalidateNetworkCache, save cache half; NetCache drops at the tick (position_net::transform_changed)
     if let Some(n) = world.get::<Networkable>(e) {
         super::livestock_save_cache::cleared(world.id(), n.id.0);
     }
