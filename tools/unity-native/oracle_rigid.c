@@ -117,3 +117,101 @@ static void cp_line(char** tok, int n, char* base) {
     ((cpob_t)(base + 0x15b18e0))(&actor, 0, buf);
     printf("%08x %08x %08x %08x\n", b(buf[3]), b(buf[4]), b(buf[5]), b(buf[6]));
 }
+
+// --- PxRigidDynamic state: eFORCE addForce/addTorque and the Rigidbody reads over it ---
+// "ac invMass invIxyz cmass(qxyzw pxyz) body2World(qxyzw pxyz) linAcc angAcc linDv angDv F T step"
+// A fake NpRigidDynamic (layout: research/vehicles/car-sim.md § Push 3) under a vtable of vanilla's own vfuncs:
+// addSpatialForce (0x1eba500) with F, then with T, as addForce/addTorque call it; then getGlobalPose (+0x98),
+// getMass (+0xf0), getMassSpaceInertiaTensor (+0x108) and the dispatch's GetAccumulatedForce/Torque handlers
+// (slots 0x24 0x15b1680, 0x25 0x15b1720). Answer: global pose, mass, inertia, linAcc, angAcc, force, torque.
+// rsf-physics `body-check` mirrors it.
+static void ac_line(char** tok, char* base) {
+    typedef void (*spatial_t)(void*, const float*, const float*, int);
+    typedef void* (*sret_t)(float*, void*);
+    typedef float (*mass_t)(void*);
+    typedef void (*slot_t)(void*, void*, float*);
+    static void* vt[0x48];
+    static unsigned char obj[0x200] __attribute__((aligned(16))), scene[0x2000], sim[0x40] __attribute__((aligned(16)));
+    static const struct { int slot; unsigned off; } fns[] = {
+        {0x98, 0x1ebd000}, {0xf0, 0x1ebd2d0}, {0x108, 0x1ebd480}, {0x1f0, 0x1ebbe10}, {0x1f8, 0x1ebbec0},
+        {0x200, 0x1ebbf70}, {0x208, 0x1ebc020}, {0x210, 0x1ebc0d0}};
+    for (unsigned i = 0; i < sizeof fns / sizeof fns[0]; i++) vt[fns[i].slot / 8] = base + fns[i].off;
+    memset(obj, 0, sizeof obj); memset(scene, 0, sizeof scene); memset(sim, 0, sizeof sim);
+    void* p = vt; memcpy(obj, &p, 8);
+    p = scene; memcpy(obj + 0x60, &p, 8);
+    p = sim; memcpy(obj + 0x130, &p, 8);
+    float w[37];
+    for (int i = 0; i < 37; i++) w[i] = f(tok[1 + i]);
+    memcpy(obj + 0x10c, &w[0], 4);
+    memcpy(obj + 0x100, &w[1], 12);
+    memcpy(obj + 0xb0, &w[4], 28);
+    memcpy(obj + 0x140, &w[11], 28);
+    memcpy(sim, &w[18], 12); memcpy(sim + 0x10, &w[21], 12); memcpy(sim + 0x20, &w[24], 12); memcpy(sim + 0x30, &w[27], 12);
+    ((spatial_t)(base + 0x1eba500))(obj, &w[30], 0, 0);
+    ((spatial_t)(base + 0x1eba500))(obj, 0, &w[33], 0);
+    float pose[8], inertia[4], force[4] = {w[36]}, torque[4] = {w[36]}, acc[6];
+    ((sret_t)vt[0x98 / 8])(pose, obj);
+    float mass = ((mass_t)vt[0xf0 / 8])(obj);
+    ((sret_t)vt[0x108 / 8])(inertia, obj);
+    memcpy(acc, sim, 12); memcpy(acc + 3, sim + 0x10, 12);
+    ((slot_t)(base + 0x15b1680))(obj, 0, force);
+    ((slot_t)(base + 0x15b1720))(obj, 0, torque);
+    float out[] = {pose[0], pose[1], pose[2], pose[3], pose[4], pose[5], pose[6], mass, inertia[0], inertia[1], inertia[2],
+                   acc[0], acc[1], acc[2], acc[3], acc[4], acc[5], force[1], force[2], force[3], torque[1], torque[2], torque[3]};
+    for (unsigned i = 0; i < sizeof out / sizeof out[0]; i++) printf(i ? " %08x" : "%08x", b(out[i]));
+    printf("\n");
+}
+
+// "sg cmass(qxyzw pxyz) pose(qxyzw pxyz)": NpRigidDynamic::setGlobalPose (vfunc +0xa0, 0x1eb8920) on a fake actor
+// outside a scene. Answer: body2World, then getGlobalPose (+0x98) read back.
+static void sg_line(char** tok, char* base) {
+    typedef void (*set_t)(void*, const float*, int);
+    typedef void* (*sret_t)(float*, void*);
+    static unsigned char obj[0x200] __attribute__((aligned(16))), scene[0x2000];
+    memset(obj, 0, sizeof obj); memset(scene, 0, sizeof scene);
+    void* p = scene; memcpy(obj + 0x60, &p, 8);
+    float w[14] __attribute__((aligned(16)));
+    for (int i = 0; i < 14; i++) w[i] = f(tok[1 + i]);
+    memcpy(obj + 0xb0, w, 28);
+    ((set_t)(base + 0x1eb8920))(obj, &w[7], 0);
+    float pose[8];
+    ((sret_t)(base + 0x1ebd000))(pose, obj);
+    float out[14];
+    memcpy(out, obj + 0x140, 28); memcpy(out + 7, pose, 28);
+    for (int i = 0; i < 14; i++) printf(i ? " %08x" : "%08x", b(out[i]));
+    printf("\n");
+}
+
+// "sc cmass(qxyzw pxyz) body2World(qxyzw pxyz) newCmass(qxyzw pxyz)": the body2World update setCMassLocalPose (vfunc
+// +0xd8, 0x1eb9460) makes through 0x1eb9920 with the q-normalized new pose (the scene-side rest needs a real scene).
+// Answer: body2World, then getGlobalPose (+0x98) read back.
+static sigjmp_buf sc_jmp;
+static void sc_fault(int sig) { (void)sig; siglongjmp(sc_jmp, 1); }
+static void sc_line(char** tok, char* base) {
+    typedef void (*set_t)(void*, const float*);
+    typedef void* (*sret_t)(float*, void*);
+    static unsigned char obj[0x200] __attribute__((aligned(16))), scene[0x2000];
+    static void* vt[0x40];
+    memset(obj, 0, sizeof obj); memset(scene, 0, sizeof scene);
+    vt[0x98 / 8] = base + 0x1ebd000;
+    void* p = vt; memcpy(obj, &p, 8);
+    p = scene; memcpy(obj + 0x60, &p, 8);
+    float w[21] __attribute__((aligned(16)));
+    for (int i = 0; i < 21; i++) w[i] = f(tok[1 + i]);
+    memcpy(obj + 0xb0, w, 28);
+    memcpy(obj + 0x140, &w[7], 28);
+    float* c = &w[14];
+    float s = 1.0f / __builtin_sqrtf(c[0] * c[0] + c[1] * c[1] + c[2] * c[2] + c[3] * c[3]);
+    float norm[7] __attribute__((aligned(16))) = {c[0] * s, c[1] * s, c[2] * s, c[3] * s, c[4], c[5], c[6]};
+    // the scene-side updates after the body2World store fault on the fake actor
+    struct sigaction sa = {0}, old_segv;
+    sa.sa_handler = sc_fault;
+    sigaction(SIGSEGV, &sa, &old_segv);
+    if (!sigsetjmp(sc_jmp, 1)) ((set_t)(base + 0x1eb9920))(obj, norm);
+    sigaction(SIGSEGV, &old_segv, 0);
+    float pose[8], out[14];
+    ((sret_t)(base + 0x1ebd000))(pose, obj);
+    memcpy(out, obj + 0x140, 28); memcpy(out + 7, pose, 28);
+    for (int i = 0; i < 14; i++) printf(i ? " %08x" : "%08x", b(out[i]));
+    printf("\n");
+}
