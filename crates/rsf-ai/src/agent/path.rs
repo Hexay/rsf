@@ -11,6 +11,9 @@ pub struct DestParams {
     pub gait: Option<Gait>,
     pub acceleration: Option<f32>,
     pub deceleration: Option<f32>,
+    /// `currentDeviation` (the steering's `AngleAxis` turn near the destination).
+    pub deviation: Option<f32>,
+    // TODO(exact): `swimDepth` (`desiredSwimDepth.Value`); no caller passes it yet
     pub stopping: Option<f32>,
 }
 
@@ -93,6 +96,9 @@ impl Agent {
         }
         if let Some(x) = d.deceleration {
             self.deceleration = x;
+        }
+        if let Some(x) = d.deviation {
+            self.deviation = x;
         }
         true
     }

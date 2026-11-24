@@ -118,6 +118,17 @@ pub fn load(text: &str) -> HashMap<String, Prefab> {
 }
 
 impl Prefab {
+    /// A clip's `length` by its name, from any state record's `<field>.name` / `<field>.length`
+    /// pair (an `AnimationClip`, or a `RootMotionData`'s `inPlaceAnimation`).
+    pub fn clip_length(&self, name: &str) -> Option<f32> {
+        self.states.values().find_map(|r| {
+            r.pre.iter().find_map(|(k, v)| {
+                let field = k.strip_suffix(".name")?;
+                (v.as_str()? == name).then(|| r.pre_f32(&format!("{field}.length")))?
+            })
+        })
+    }
+
     pub fn of(recs: &[Rec]) -> Prefab {
         let agent_rec = recs.iter().find(|r| r.f == "Rust.Ai.Gen2.RustNavMeshAgent.Tick");
         let i = |k: &str| agent_rec.and_then(|r| r.pre.get(k)?.as_i64()).unwrap_or(0) as i32;
