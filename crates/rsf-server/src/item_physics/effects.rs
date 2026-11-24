@@ -81,7 +81,7 @@ pub fn fire_pinned(world: &mut World) {
                 due.extend(pin.0.pop_front().map(|(t, arg)| (t, e, arg)));
             }
         }
-        // vanilla's order is its callbacks' (the recorded µs times), not ours' query order
+        // pinned: the capture's send times order them. TODO(exact): live bodies' order is PhysX's contact dispatch (unported)
         due.sort_by(|a, b| a.0.total_cmp(&b.0));
         due
     });
