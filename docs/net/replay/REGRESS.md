@@ -137,7 +137,9 @@ Output-digest cache: every side ab-bytes replays stores its outputs' sha256 in `
 has sums and whose fresh B outputs all hash the same prints `== <entry> cached:<key>` and `same` lines
 with no A replay and no statediff; any mismatch, missing sums or a binary without `regress key` replays A
 and compares as above, so a verdict never rests on a hash mismatch. Hits are chosen before B stores,
-so `<base> <base>` compares this run with an earlier one. `AB_CACHE=0` turns it off.
+so `<base> <base>` compares this run with an earlier one; once that control is all same, a later one with
+the same key prints `== <entry> control:<key>` and replays neither side (`<key>.ctl`). The cache stays
+small (sums ~1 KB, newest 12 per entry). `AB_CACHE=0` turns it off.
 
 ### Determinism (`tools/det-twice.sh`)
 

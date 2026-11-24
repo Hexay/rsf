@@ -65,14 +65,24 @@ same_lines() {
        { bad = 1; exit }
        END { exit bad }' "$2" "$1"
 }
+# control <entry>: A and B share a key (a `<base> <base>` run); passed <entry>: that control came out all same
+control() { [ -n "${key_a[$1]:-}" ] && [ "${key_a[$1]}" = "${key_b[$1]:-}" ]; }
+passed() {
+  mkdir -p "$cache/$1" && : >"$cache/$1/${key_a[$1]}.ctl"
+  ls -t "${cache:?}/$1"/*.ctl | tail -n +13 | xargs -r rm -f
+}
 if [ "${AB_CACHE:-1}" != 0 ]; then keys key_a "$a" "$@"; keys key_b "$b" "$@"; fi
 # hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
-hit=() miss=()
+declare -A skip
+hit=() miss=() todo_b=()
 for e in "$@"; do
   k=${key_a[$e]:-}
+  if control "$e" && [ -f "$cache/$e/$k.ctl" ]; then skip[$e]=1; continue; fi
+  todo_b+=("$e")
   if [ -n "$k" ] && [ -s "$cache/$e/$k.sums" ]; then hit+=("$e"); else miss+=("$e"); fi
 done
-run b "$b" "$@"
+[ ${#skip[@]} -gt 0 ] && echo "control: ${#skip[@]} entries already passed for these keys, not replayed"
+if [ ${#todo_b[@]} -gt 0 ]; then run b "$b" "${todo_b[@]}"; fi
 for e in "$@"; do
   [ -n "${dir_b[$e]:-}" ] && sums "${dir_b[$e]}" >"$log/$e.b.sums"
 done
@@ -87,7 +97,7 @@ for e in "${hit[@]}"; do
 done
 todo=("${miss[@]}" "${rerun[@]}")
 if [ ${#todo[@]} -gt 0 ]; then run a "$a" "${todo[@]}"; fi
-echo "a: ${#cached[@]} of $# entries same from cached outputs (out/ab-cache), ${#todo[@]} replayed"
+echo "a: ${#cached[@]} of ${#todo_b[@]} entries same from cached outputs (out/ab-cache), ${#todo[@]} replayed"
 for e in "$@"; do
   [ -s "$log/$e.b.sums" ] && [ -n "${key_b[$e]:-}" ] && store "$e" "${key_b[$e]}" "${dir_b[$e]}"
   [ -n "${dir_a[$e]:-}" ] && store "$e" "${key_a[$e]:-}" "${dir_a[$e]}"
@@ -105,10 +115,16 @@ cause() {
 bad=0
 for e in "$@"; do
   da=${dir_a[$e]:-} db=${dir_b[$e]:-}
+  if [ -n "${skip[$e]:-}" ]; then
+    echo "== $e control:${key_a[$e]}"
+    echo "  same: this key's control passed earlier, not replayed"
+    continue
+  fi
   if [ -n "${cached[$e]:-}" ]; then
     echo "== $e cached:${key_a[$e]} $db"
     cat "$log/$e.same"
     echo "  statediff: skipped (A outputs cached, all same)"
+    control "$e" && passed "$e"
     continue
   fi
   if [ -z "$da" ] || [ -z "$db" ]; then
@@ -126,13 +142,15 @@ for e in "$@"; do
     continue
   fi
   echo "== $e $da $db"
+  same=1
   # report.txt/report.json carry run-dir paths and timings: statediff covers their content
   for f in $(outputs "$da"); do
     if cmp -s "$da/$f" "$db/$f"; then echo "  same $f"
     # randlog "at" is the draw's caller file:line, which moves with any edit above it
     elif cmp -s <(at_file "$da/$f") <(at_file "$db/$f"); then echo "  same $f (except \"at\" line numbers)"
-    else echo "  DIFF $f"; bad=1; fi
+    else echo "  DIFF $f"; bad=1; same=; fi
   done
   "$b" statediff --ab "$da" "$db" 2>&1 | tail -n 4
+  [ -n "$same" ] && control "$e" && passed "$e"
 done
 exit $bad
