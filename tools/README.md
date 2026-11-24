@@ -10,7 +10,7 @@ Each script's header holds its usage; this lists the push → wave path.
 | `prepush.sh` | once before pushing, backgrounded (its header) |
 | `ab-needed.sh <base> <head>` | whether the change needs a byte A/B, before any `ab-bytes.sh` |
 | `ab-bytes.sh <A> <B> <entry>…` | byte A/B of two replay binaries (docs/net/replay/REGRESS.md § Perf-only changes) |
-| `replay-at.sh <sha>` | a replay binary for a commit: `out/bin/<sha>`, else a buildbox build |
+| `replay-at.sh <sha>` | a replay binary for a commit: `out/bin/<sha>`, else a buildbox build (2 at once, `REPLAY_AT_SLOTS`) |
 
 ### `ab-needed.sh`
 

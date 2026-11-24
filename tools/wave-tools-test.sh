@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Script tests for the wave tooling (tools/docs-only.sh, wave-hashes.sh) on a toy repo; no build, lock or out/ touched.
+# Script tests for the wave tooling (docs-only.sh, wave-hashes.sh, ab-needed.sh, replay-at.sh) on a toy
+# repo with stub porttags/locked.sh; no real build, lock or out/ touched (~10 s).
 # usage: tools/wave-tools-test.sh <scratch dir>   (prints `ok|FAIL <case>`, exit 1 on any FAIL)
 set -u
 wt=$(cd "$(dirname "$0")/.." && pwd)
-[ $# = 1 ] || { sed -n '3p' "$0" >&2; exit 2; }
+[ $# = 1 ] || { sed -n '4p' "$0" >&2; exit 2; }
 mkdir -p "$1" || exit 2
 d=$(cd "$1" && pwd)/toy
 rm -rf "${d:?}" && mkdir -p "$d" || exit 2
@@ -97,5 +98,27 @@ check "ab-needed: new uncovered tag skips" 0 test "$(ab A.New)" = "skip: 1 chang
 check "ab-needed: uncovered tag present at base = ALL" 0 test "$(ab A.Uninstr)" = "can e1 "
 check "ab-needed: no tags skips" 0 test "$(ab '')" = "skip: the diff reaches no port fn the replay runs (tests, tooling, other binaries) "
 check "ab-needed: skip exits 3" 3 env STUB=A.New PORTTAGS="$d/pt" bash -c "cd '$d' && tools/ab-needed.sh $cb HEAD"
+
+# replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
+cp "$wt/tools/replay-at.sh" "$d/tools/"
+cat >"$d/tools/locked.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "start $(date +%s.%N) $PWD" >>"$STAMPS"; sleep 3; mkdir -p target/sim; echo bin >target/sim/replay; chmod +x target/sim/replay
+echo "end $(date +%s.%N)" >>"$STAMPS"
+EOF
+chmod +x "$d/tools/locked.sh"
+echo 'pub fn h() {}' >>"$d/crates/a/src/lib.rs"; r1=$(commit r1)
+echo 'pub fn i() {}' >>"$d/crates/a/src/lib.rs"; r2=$(commit r2)
+rm -rf "${d:?}/out/bin" "$d/../rf-bisect" "$d/../rf-bisect2"; g worktree prune
+export STAMPS=$d/stamps; : >"$STAMPS"
+ra() { (cd "$d" && tools/replay-at.sh "$1"); }
+ra "$r1" >"$d/ra1" & p1=$!; ra "$r2" >"$d/ra2" & p2=$!; ra "$r1" >"$d/ra3" & p3=$!
+wait $p1 $p2 $p3
+check "replay-at: two shas build concurrently in two slots" 0 test "$(awk '$1 == "start" { print $3 }' "$STAMPS" | sort -u | wc -l)" = 2
+check "replay-at: same sha builds once" 0 test "$(grep -c '^start' "$STAMPS")" = 2
+check "replay-at: every caller gets the archive" 0 test "$(cat "$d/ra1" "$d/ra2" "$d/ra3" | sort -u | wc -l)" = 2
+check "replay-at: overlap (2nd start before 1st end)" 0 awk '$1 == "start" { s[++n] = $2 } $1 == "end" && !e { e = $2 } END { exit !(s[2] < e) }' "$STAMPS"
+: >"$STAMPS"; ra "$r2" >/dev/null
+check "replay-at: archived sha builds nothing" 0 test ! -s "$STAMPS"
 
 exit $bad
