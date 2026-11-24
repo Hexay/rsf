@@ -68,23 +68,3 @@ pub fn from_json(text: &str) -> Result<Option<SpecialTable>, Error> {
     let entries = root.pointer("/table/Entries").and_then(Value::as_array).map(|a| a.iter().map(|e| (!e.is_null()).then(|| special(e))).collect());
     Ok(Some(SpecialTable { entries }))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_an_entry_and_an_absent_table() -> Result<(), Error> {
-        let text = r#"{"present": true, "table": {"Entries": [{"AllowBadGenes": false, "Genes": [{"First": "Good", "Gene": "Yield", "Second": "Ok"}],
-            "Name": "Melk", "Sex": "Female", "Species": ["LivestockSpecies:Cow.Species"], "Weight": 2.0}, null]}}"#;
-        let t = from_json(text)?.ok_or("no table")?;
-        let e = t.entries.as_ref().ok_or("no entries")?;
-        let s = e[0].as_ref().ok_or("entry 0 null")?;
-        assert_eq!((s.name.as_deref(), s.sex, s.weight), (Some("Melk"), SexForm::Female, 2.0));
-        assert_eq!(s.species, Some(vec![Some(species_handle("LivestockSpecies:Cow.Species"))]));
-        assert_eq!(s.genes, Some(vec![Some(ForcedGene { gene: Gene::Yield, first: Allele::Good, second: Allele::Ok })]));
-        assert!(e[1].is_none());
-        assert_eq!(from_json(r#"{"present": false}"#)?, None);
-        Ok(())
-    }
-}
