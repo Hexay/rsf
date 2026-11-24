@@ -13,7 +13,7 @@ use bevy_ecs::prelude::*;
 pub struct TicksSinceStopped(pub u8);
 
 /// `NetworkPositionTick`'s limit on sends after the transform stops changing.
-const TICKS_AFTER_STOP: u8 = 6;
+pub(crate) const TICKS_AFTER_STOP: u8 = 6;
 
 /// `NetworkPositionTick`'s count: reset on a change, else one more up to the limit; whether
 /// `TransformChanged` runs. Shared with physics bodies' invoke (`item_physics::net_position`).

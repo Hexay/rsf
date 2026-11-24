@@ -85,6 +85,7 @@ mod probe_carry;
 mod probe_resplit;
 mod probe_conveyor;
 mod regroups;
+mod rest_pins;
 mod sub_passes;
 mod probe_fire;
 mod probe_grid;
