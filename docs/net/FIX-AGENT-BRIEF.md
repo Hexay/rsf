@@ -66,7 +66,8 @@ master: `tools/regress-bisect.sh <entry> <good> <bad>`.
 - Before pushing, once, after the last `git merge origin/master`: `tools/prepush.sh` from the worktree root, backgrounded
   (what it checks: its header), plus your named tests (confirm ≥1 ran). Push only on `prepush PASS`; re-run after a
   later commit of yours.
-- prepush only compile-checks tests: before pushing, also run the touched crates' own tests, filtered to the changed
+- prepush is `cargo check` + porttags only (`--full` adds clippy + test check); the wave runs clippy and tests and a
+  failure comes back as `NOT LANDED <branch>: <check>: <files>`. Before pushing, also run the touched crates' own tests, filtered to the changed
   modules: `RBUILD_PREFER=remote tools/locked.sh build nice -n 10 cargo test --profile sim --no-default-features -p <crate> -j 4 -- <module>::`
   (backgrounded; confirm ≥1 ran). The merge wave runs the full test suite as the gate.
 - After prepush PASS, push as-is when `git merge-tree` vs origin/master is clean and no file changed on both sides;
