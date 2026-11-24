@@ -268,7 +268,8 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   (modular_env) and SetUpModule. Truth: VehicleModuleDump writes `seatConfig` per conditional (camper conditionals
   35/36/37). Staged: out/truth-stage/car-rigidbody/vehiclemodules.merged.json = the installed file plus only the
   seatConfig keys (merge-seat.py; a fresh full dump differs elsewhere by random-spawn noise: collider centres 1 ulp,
-  2module_fuel_tank reached). Not installed: inert until it is. With it staged the bench re-places the oven and
+  2module_fuel_tank reached). Installed 2026-11-24 after a byte A/B on all 221 entries (installed vs staged
+  truth, branch binary: identical; backup vehiclemodules.json.bak-20261124-seatcfg). With it the bench re-places the oven and
   seats but 1e2–1e3 ulps off vanilla (known H1, TODO(exact)); the frame chain (car held q, module local from the
   save Euler) and the 5-level target chain are the unverified inputs. Negative result: the bench's hold_rotation
   puts a child's recorded WORLD rotation into its StoredRotation; skipping or unwinding it for children broke 3
