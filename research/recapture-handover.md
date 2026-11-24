@@ -171,6 +171,14 @@ combat4-hurtparent-s16. Skip clans-roles-s18 (no scenario).
 - Without the count, #351551 (set) and #416294 (cleared) fail on flags 16384. fix-livestock's
   r13#5897145 known line is dropped.
 
+## ServerInit draw sites (item 6: 838217794)
+
+- RandTap.Sites lists LivestockAnimal.ServerInit's draws (research/ai/livestock.md § Open order); a
+  BaseEntity instance gives `ent`. Entry livestock-spawninit, from data/repro/livestock-spawn.txt
+  (out/recapture/lsspawn/r3): 24 population spawns (6 specials) and 2 console spawns.
+- Uncovered: StartAgeTimer (no draw on a fresh spawn), the ApplyGenes tie, and the devs name pack.
+- `repro run`'s `spawn` takes a number for `ahead`, not the word.
+
 ## Files read
 
 - Vanilla: BuildingBlock.cs:248-262, 500-650, 840-880 (SetConditionalModel, UpdateSkin, Save/Load);
