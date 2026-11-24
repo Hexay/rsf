@@ -33,3 +33,15 @@ ModularCar.ModuleHurt graph children # as PropagateDamageToModules
 *Module*.Hurt state <PropagateDamage>k__BackingField # ModuleHurt reads the hurt module's (off inside AcceptPropagatedDamage)
 *Module*.Hurt state deathDamageCounter # ModuleHurt on a dead car
 *Module*.Hurt state timeSinceDeath # ModuleHurt on a dead car
+
+# NPCNetworking: auto properties the packet shows only through their accessors; the disk save lacks npcTargetState
+NPCNetworking.* state <LookDirection>k__BackingField # Tick and SaveComponent read it, InitShared and Tick write it
+NPCNetworking.* state <DesiredSwimDepth>k__BackingField # Tick and SaveComponent read it, Tick writes it
+NPCNetworking.Tick state _agent.desiredSwimDepth.currentValue # DesiredSwimDepth's source (ResettableFloat.Value)
+
+# Gen2 sense memory: entity-keyed Dictionaries the packet's simple rule skips (tap ProbeSense.cs,
+# bench animal/brain/vector_sense.rs). FindLKP reads entitiesWeAreAwareOf, CanTarget recentAttackers.
+Rust.Ai.Gen2.SenseComponent.* state entitiesWeAreAwareOf
+Rust.Ai.Gen2.SenseComponent.* state recentAttackers
+NPCNetworking.Tick state entitiesWeAreAwareOf # GetEyeTransform on the _senses node
+NPCNetworking.Tick state recentAttackers

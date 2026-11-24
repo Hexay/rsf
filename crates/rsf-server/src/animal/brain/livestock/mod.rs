@@ -14,6 +14,7 @@ mod env;
 mod env_owner;
 mod env_trust;
 mod env_world;
+mod graze;
 mod herd;
 mod host;
 pub mod hurt;
@@ -80,6 +81,8 @@ struct Shadow {
     prev: f64,
     /// `rsf.livestock.live` (live.rs).
     live: bool,
+    /// `OvergrazedArea.GrazedCells` (a static), live only (graze.rs).
+    grazed: rsf_ai::livestock::overgrazing::GrazedCells,
 }
 
 thread_local! {
@@ -145,7 +148,7 @@ fn restore_all(world: &World) -> Option<Vec<u64>> {
     }
     let live = cfg.ai.livestock_live;
     let ids = live.then(|| animals.iter().map(|a| a.ls.id).collect());
-    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY, live };
+    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY, live, grazed: Default::default() };
     SHADOW.with_borrow_mut(|s| *s = Some((world.id(), sh)));
     ids
 }
@@ -206,7 +209,11 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
         sh.trace.arrived(ls.id, g.position, now);
     }
     ls.h.montage_tick();
-    give_back(sh, a, net, now)
+    let marks = if sh.live { graze::tally(world, &mut sh.grazed, now, &mut ls.grazes) } else {
+        ls.grazes.clear();
+        Vec::new()
+    };
+    give_back(sh, a, net, marks, now)
 }
 
 /// `ls`'s host gets the frame: clock, pinned needs, the shared navmesh and layers, the world.
@@ -225,12 +232,12 @@ fn lend(world: &World, sh: &mut Shadow, ls: &mut Ls, now: f64, dt: f32) {
 
 /// `lend` undone; its state entries and unported leaves traced; the host's writes returned when
 /// live, else dropped.
-fn give_back(sh: &mut Shadow, a: &mut Animal, net: Option<rsf_ai::networking::Inputs>, now: f64) -> Option<live::Writes> {
+fn give_back(sh: &mut Shadow, a: &mut Animal, net: Option<rsf_ai::networking::Inputs>, marks: Vec<rsf_ai::math::V3>, now: f64) -> Option<live::Writes> {
     let ls = &mut a.ls;
     ls.end();
     sh.nav = ls.h.nav.take();
     sh.layers = ls.h.layers.take();
-    let writes = sh.live.then(|| live::take(ls, net));
+    let writes = sh.live.then(|| live::take(ls, net, marks));
     ls.h.sends.clear();
     ls.h.flags.clear();
     ls.flag_changes.clear();
@@ -258,7 +265,7 @@ fn with_animal(world: &World, e: Entity, f: impl FnOnce(&mut Fsm<Ls>, &mut Ls, &
             lend(world, sh, &mut a.ls, now, dt);
             f(&mut a.fsm, &mut a.ls, &mut sh.trace, world.get_resource::<super::Ai>().or(sh.ai.as_deref()));
             // TODO(exact): live, the hook's writes (Hurt's additive send) are dropped: it holds `&World`
-            give_back(sh, a, None, now);
+            give_back(sh, a, None, Vec::new(), now);
         }
         sh.animals = animals;
     });

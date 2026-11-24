@@ -48,8 +48,7 @@ pub(super) fn round_to_int(v: f32) -> i32 {
 pub struct Animal<'a> {
     pub f: &'a LivestockFields,
     pub genes: i32,
-    /// `Condition`: health over max health (the unsent part `TickCondition` holds back is not
-    /// ported, so 0).
+    /// `Condition`: health (plus `TickCondition`'s unsent part) over max health.
     pub condition: f32,
     /// `ageTimer.Remaining` while it runs.
     pub age_left: Option<f32>,

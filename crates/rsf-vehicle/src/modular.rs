@@ -3,6 +3,7 @@
 //! and module entities are the engine's ([`ModularEnv`]).
 
 use crate::Vehicle;
+use crate::env::traced;
 use crate::flags::{RESERVED2, RESERVED10};
 use crate::inventory::{CONTENTS_GENERIC, ContainerSpec, InventoryEnv};
 
@@ -66,9 +67,12 @@ pub fn adjacent_module_in_front(env: &mut dyn ModularEnv, module: u64) -> Option
 /// port: BaseVehicleModule.AcceptPropagatedDamage(Single,DamageType,BaseEntity,Boolean) — the
 /// module's `PropagateDamage` off through the hurt.
 pub fn accept_propagated_damage(env: &mut dyn ModularEnv, module: u64, amount: f32, ty: usize, attacker: Option<u64>, use_protection: bool) {
-    env.set_propagate_damage(module, false);
-    env.hurt(module, amount, ty, attacker, use_protection);
-    env.set_propagate_damage(module, true);
+    rsf_vectors::cover::hit("BaseVehicleModule.AcceptPropagatedDamage");
+    traced(env, "BaseVehicleModule.AcceptPropagatedDamage", Some(module), &[], |env| {
+        env.set_propagate_damage(module, false);
+        env.hurt(module, amount, ty, attacker, use_protection);
+        env.set_propagate_damage(module, true);
+    });
 }
 
 /// port: BaseVehicleModule.Save(SaveInfo) — `vehicleModule.socketIndex`.

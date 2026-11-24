@@ -24,14 +24,7 @@ if [ "${1:-}" = --cargo ]; then
     echo "$name $([ $rc = 0 ] && echo ok || echo FAIL) $rc $(($(date +%s) - t))s"
     [ $rc = 0 ] || { grep -E '^(error|warning)|panicked|FAILED|^test result|lacks|UNJUSTIFIED|^  section|^porttags:' "$log/$name.txt" | head -n 12; exit 1; }
   }
-  # On a buildbox slot (RBUILD_SLOT, tools/locked.sh) the cargo stages run there; 74 = buildbox lost.
-  rcargo() {
-    [ -n "${RBUILD_SLOT:-}" ] || { cargo "$@"; return; }
-    tools/remote-build.sh "$@"
-    local rc=$?
-    [ $rc = 74 ] && { echo "fixgate: buildbox unusable, cargo $1 runs locally"; cargo "$@"; return; }
-    return $rc
-  }
+  rcargo() { tools/rcargo.sh "$@"; }
   run build rcargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags
   run porttags "${CARGO_TARGET_DIR:-target}/sim/porttags" lint
   run pins "${CARGO_TARGET_DIR:-target}/sim/porttags" pins

@@ -114,6 +114,7 @@ absent = [
 causes = [
     "ConsoleCommand extra destroy sheep @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",

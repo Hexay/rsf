@@ -27,7 +27,7 @@ pub mod sync;
 pub mod trust;
 
 pub use config::*;
-pub use life::{Life, LifeEnv};
+pub use life::{ConditionEnv, Life, LifeEnv};
 pub use lineage::Lineage;
 
 use std::collections::HashMap;

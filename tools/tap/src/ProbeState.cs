@@ -109,6 +109,7 @@ namespace Rsf.Tap
             foreach (var a in args)
                 if (a is BaseNetworkable) yield return a;
                 else if (a is BaseEntity.RPCMessage m && m.player != null) yield return m.player;
+                else if (ProbeSave.Viewer(a) is BaseNetworkable viewer) yield return viewer;
                 else if (a is HitInfo h)
                     foreach (var e in ProbeHit.Roots(h))
                         yield return e;

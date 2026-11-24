@@ -1,7 +1,8 @@
 //! `NPCNetworking` on the server (rsf-ai `networking`), on each prefab truth's components.json
-//! lists it with: `InitShared` at server init, the host half of `Tick` (the brains compute its
+//! lists it with: `InitShared` at spawn ([`server_init`]), the host half of `Tick` (the brains compute its
 //! inputs after their FSM tick), and `SaveComponent`'s `npcTargetState`. The state lives in
-//! `NetIndex` by net id (see `entity::NetIndex`). Untagged (no `port:`) until vectors check it.
+//! `NetIndex` by net id (see `entity::NetIndex`). Vectors: data/vectors/server/npc-networking
+//! (InitShared, SaveComponent), npc-networking-net (SaveComponent, non-disk); Tick needs bench brains.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::networking::{FLAG_IS_ALERT, Inputs, NpcNetworking};
@@ -12,17 +13,20 @@ use crate::entity::groups::Groups;
 use crate::entity::save::SaveInfo;
 use crate::entity::{NetIndex, NetworkDirty, Networkable, Transform};
 use crate::math::unity;
+use crate::probe::{V, inventory};
 use crate::truth::Prefabs;
 
-/// [`init_shared`] on a prefab that carries the component.
+/// [`init_shared`] on a prefab that carries the component, once: `BaseNetworkable.Spawn` runs
+/// `InitShared` before `ServerInit` and the first `SendNetworkUpdateImmediate`, so the spawn
+/// (`entity::spawn::spawn_prefab_as`) and `lifecycle::server_init` (loads, other spawns) both call it.
 pub fn server_init(world: &mut World, e: Entity) {
-    let Some(n) = world.get::<Networkable>(e) else { return };
-    if world.resource::<Prefabs>().get(n.prefab_id).is_some_and(|i| i.components.npc_networking) {
+    if carries(world, e) && state(world, e).is_none() {
         init_shared(world, e);
     }
 }
 
-/// See NPCNetworking.InitShared.
+/// port: NPCNetworking.InitShared
+#[crate::probe::hit]
 fn init_shared(world: &mut World, e: Entity) {
     let (Some(id), Some(r)) = (world.get::<Networkable>(e).map(|n| n.id), world.get::<Transform>(e).map(|t| t.rotation)) else { return };
     let f = unity::rotate(unity::euler(rsf_physics::v3(r.x, r.y, r.z)), unity::FORWARD);
@@ -41,15 +45,14 @@ pub fn tick(world: &mut World, e: Entity, i: &Inputs) {
     world.entity_mut(e).insert(NetworkDirty);
 }
 
-/// [`save_component`] on an entity that has one.
+/// port: NPCNetworking.SaveComponent — on an entity that has one (InitShared ran at its spawn).
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
-    let Some(n) = world.get::<Networkable>(e) else { return };
-    if let Some(state) = world.resource::<NetIndex>().2.get(&n.id) {
+    if let Some(state) = state(world, e) {
         save_component(state, info, msg);
     }
 }
 
-/// See NPCNetworking.SaveComponent.
 fn save_component(n: &NpcNetworking, info: SaveInfo, msg: &mut ProtoEntity) {
     if info.for_disk {
         return;
@@ -57,3 +60,62 @@ fn save_component(n: &NpcNetworking, info: SaveInfo, msg: &mut ProtoEntity) {
     let [x, y, z] = n.look_direction;
     msg.npc_target_state = Some(Box::new(NPCTargetState { look_direction: Vector3 { x, y, z }, desired_swim_depth: n.desired_swim_depth }));
 }
+
+fn state(w: &World, e: Entity) -> Option<&NpcNetworking> {
+    w.resource::<NetIndex>().2.get(&w.get::<Networkable>(e)?.id)
+}
+
+fn carries(w: &World, e: Entity) -> bool {
+    w.get::<Networkable>(e).is_some_and(|n| w.resource::<Prefabs>().get(n.prefab_id).is_some_and(|i| i.components.npc_networking))
+}
+
+/// Whether `e`'s prefab has its NPCNetworking at `_components.<I>` (the tap's locator).
+fn at_index<const I: u32>(w: &World, e: Entity) -> bool {
+    w.get::<Networkable>(e).is_some_and(|n| w.resource::<Prefabs>().get(n.prefab_id).is_some_and(|i| i.components.npc_networking_index == Some(I)))
+}
+
+/// A carrier before [`init_shared`] reads as the component's field defaults.
+fn read_state<const I: u32>(w: &World, e: Entity) -> Option<NpcNetworking> {
+    at_index::<I>(w, e).then(|| state(w, e).cloned().unwrap_or_default())
+}
+
+fn state_mut<const I: u32>(w: &mut World, e: Entity) -> Result<&mut NpcNetworking, String> {
+    if !at_index::<I>(w, e) {
+        return Err(format!("no NPCNetworking at _components.{I}"));
+    }
+    let id = w.get::<Networkable>(e).ok_or("no Networkable")?.id;
+    Ok(w.resource_mut::<NetIndex>().into_inner().2.entry(id).or_default())
+}
+
+fn read_look<const I: u32>(w: &World, e: Entity) -> Option<V> {
+    Some(V::Floats(read_state::<I>(w, e)?.look_direction.to_vec()))
+}
+
+fn set_look<const I: u32>(w: &mut World, e: Entity, v: &crate::vector::Json) -> Result<(), String> {
+    let p = <rsf_physics::Vec3 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+    state_mut::<I>(w, e)?.look_direction = [p.x, p.y, p.z];
+    Ok(())
+}
+
+fn read_depth<const I: u32>(w: &World, e: Entity) -> Option<V> {
+    Some(V::F32(read_state::<I>(w, e)?.desired_swim_depth))
+}
+
+fn set_depth<const I: u32>(w: &mut World, e: Entity, v: &crate::vector::Json) -> Result<(), String> {
+    state_mut::<I>(w, e)?.desired_swim_depth = <f32 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+    Ok(())
+}
+
+// One registration per possible index; each reads only on prefabs whose truth index is that one.
+macro_rules! component_fields {
+    ($($i:literal)*) => {$(
+        inventory::submit! {
+            crate::watch::Field { path: concat!("_components.", $i, ".<LookDirection>k__BackingField"), read: read_look::<$i>, set: Some(set_look::<$i>) }
+        }
+        inventory::submit! {
+            crate::watch::Field { path: concat!("_components.", $i, ".<DesiredSwimDepth>k__BackingField"), read: read_depth::<$i>, set: Some(set_depth::<$i>) }
+        }
+    )*};
+}
+
+component_fields!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15);

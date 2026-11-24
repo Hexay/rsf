@@ -162,6 +162,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
         names: fsm.states.iter().map(|s| s.name.clone()).collect(),
         nav_ready_at,
         entered: Vec::new(),
+        grazes: Vec::new(),
         unported: Vec::new(),
         anim: None,
         hit: None,

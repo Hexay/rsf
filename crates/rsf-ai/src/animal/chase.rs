@@ -131,6 +131,7 @@ impl MoveToTarget {
             acceleration: over(self.acceleration),
             deceleration: over(self.deceleration),
             stopping: over(self.stopping_distance),
+            deviation: None,
         };
         env.set_destination(d, self.stop_at_destination, p)
     }

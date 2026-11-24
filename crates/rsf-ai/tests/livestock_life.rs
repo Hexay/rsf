@@ -5,7 +5,7 @@ use rsf_ai::livestock::lineage as names;
 use rsf_ai::livestock::names::{NameEnv, NameFile, Names};
 use rsf_ai::livestock::specials::{Special, SpecialTable, Specials};
 use rsf_ai::livestock::sync::SyncQueue;
-use rsf_ai::livestock::{Convars, Gene, LifeEnv, Livestock, LivestockEnv, Population, SexForm, life::Statics};
+use rsf_ai::livestock::{ConditionEnv, Convars, Gene, LifeEnv, Livestock, LivestockEnv, Population, SexForm, life::Statics};
 use rsf_ai::math::V3;
 use rsf_ai::rng::Draws;
 
@@ -100,7 +100,7 @@ impl NameEnv for Env {
     }
 }
 
-impl LifeEnv for Env {
+impl ConditionEnv for Env {
     fn max_health(&mut self) -> f32 {
         100.0
     }
@@ -113,6 +113,9 @@ impl LifeEnv for Env {
     fn die(&mut self, hunger: Option<f32>) {
         self.died.push(hunger);
     }
+}
+
+impl LifeEnv for Env {
     fn log_combat(&mut self, _l: i32, _m: &str) {}
     fn start_timer(&mut self, id: i32, s: f32) {
         self.timers.push((id, s));

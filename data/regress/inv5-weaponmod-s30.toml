@@ -77,9 +77,10 @@ absent = [
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra spawn codelockedhackablecrate_ghostship @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
-    "ConsoleCommand extra rpc client_receiveteaminfo @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra spawn playerboat_privilege @ -: -",
     "ConsoleCommand missing destroy @ -: -",

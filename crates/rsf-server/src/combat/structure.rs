@@ -63,7 +63,7 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
         return Outcome::Alive;
     }
     if world.get::<crate::animal::brain::Brain>(e).is_some() {
-        crate::animal::brain::on_hurt(world, e, info.initiator);
+        crate::animal::brain::on_hurt(world, e, info);
     } else {
         crate::animal::brain::on_livestock_hurt(world, e, info);
     }

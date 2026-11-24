@@ -1,9 +1,8 @@
 //! The Gen2 predator and sea-creature FSM graphs (`Wolf2FSM`, `TigerFSM`, `CrocodileFSM`,
 //! `JellyfishFSM`, `SeaTurtleFSM`): their `InitShared` builders and outside triggers (`Hurt`,
-//! `OnDied`, the wolf pack calls). Unwired. States are named by vanilla's default (`Name` = class
-//! name without `State_`) unless `InitShared` sets one; the prefab-serialized names of the public
-//! state fields are not captured.
-// TODO(exact): the wolf/tiger/croc/jellyfish/turtle prefabs' serialized state `_Name`s
+//! `OnDied`, the wolf pack calls). States are named by vanilla's default (`Name` = class name
+//! without `State_`) unless `InitShared` or the prefab (`_Name`, Wolf2: `WolfParams::names`) sets one.
+// TODO(exact): the tiger/croc/jellyfish/turtle prefabs' serialized state `_Name`s
 
 pub mod croc;
 pub mod hurt;

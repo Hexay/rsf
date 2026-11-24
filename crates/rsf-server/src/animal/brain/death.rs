@@ -5,7 +5,7 @@
 use bevy_ecs::prelude::*;
 use rsf_ai::life::state::Corpse;
 
-use super::Brain;
+use super::{Brain, Graph};
 use crate::combat::hit::HitInfo;
 
 /// port: Rust.Ai.Gen2.BasicAnimalFsm.OnDied
@@ -13,6 +13,7 @@ use crate::combat::hit::HitInfo;
 #[crate::probe::hit]
 pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     let now = crate::clocks::vanilla::time(world);
+    let initiator = info.initiator.and_then(|a| world.get::<crate::entity::Networkable>(a)).map(|n| n.id.0);
     let Some(mut brain) = world.get_mut::<Brain>(e) else { return };
     let d = info.point_end - info.point_start;
     let len = d.length();
@@ -27,7 +28,10 @@ pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
             p.agent = None;
         }
     }
-    b.fsm.trigger(now, b.handles.death, Some(()));
+    match &mut b.fsm {
+        Graph::Animal(fsm) => fsm.trigger(now, b.handles.death, Some(())),
+        Graph::Predator(g) => super::predator::on_died(g, now, super::hurt::hit_of(info, initiator)),
+    }
 }
 
 /// port: Rust.Ai.Gen2.State_Dead.StartRagdoll

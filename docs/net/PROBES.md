@@ -105,6 +105,15 @@ vanilla booted without `RSF_PROBES` too (NavTap's `RSF_TAP_NAV` stays load-only)
 `callees`/`callers` need expanding first: `botfarm repro run <script> --probes F` does it, sends
 the command, and keeps F for ours' replay and later runs. `ProbeArm.cs`.
 
+## Size limits
+
+`RSF_PROBE_MAX_MB` (default 1024) caps one window: the bytes since boot or the last `rsf.probes`
+re-arm, so a warm repro vanilla probes every new window afresh (big graphs over a long scenario need
+more: farming ≈ 3000). `RSF_PROBE_HARD_MB` (default 8192, never below the window cap) caps
+probe.jsonl over the whole process, for disk safety. A record over either is dropped
+(`probe-done.json`: `dropped`, `bytes` = the process's, `window_bytes` = this window's). Code:
+`tools/tap/src/ProbeTapOut.cs`.
+
 ## Caps
 
 A capped fn records at most `cap` calls per wall second on vanilla; the first call over writes
@@ -143,6 +152,15 @@ electricity capture fails rsf-io checks the checked-in vectors pass (callees car
   A path that throws or is null → null. A `HitInfo` arg → an object of its public fields by vanilla
   name (`damageTypes` its 28 floats; tools/tap/src/ProbeHit.cs), decoded by rsf-server `vector/hit_arg.rs`.
   A `TrainTrackSpline` → `{"spline": <truth trains.json path>}` (tools/tap/src/SplineRef.cs).
+  A `BaseNetworkable.SaveInfo` → `{"forDisk","forTransfer","forConnection": {"userid","player": <net id>} | null,
+  "time": <cachedTime.Time bits>, "frame": <cachedTime.FrameCount>}`; a vector probe adds `"msg"`
+  (base64 `ProtoBuf.Entity` of `info.msg` at entry) and writes the record's top-level `"msg"`, its form
+  after the call (tools/tap/src/ProbeSave.cs; captures after 2026-11-23, older ones record `{}`).
+  A Dictionary keyed by entities → `[[<net id>, <value>], …]` in enumeration order (free slots
+  not recorded); a Gen2 `SenseComponent.VisibilityStatus` → every instance field by name
+  (`<clarity>k__BackingField`, `lastKnownPosition`, …; `lastWaterInfo` null). Both are
+  tools/tap/src/ProbeSense.cs, rebuilt by rsf-server `animal/brain/vector_sense.rs`; captures before
+  2026-11-23 keyed such a Dictionary by the entity's name.
 
 ## Ours
 
@@ -238,11 +256,18 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `replay probes-gen --vectors <system>` (an auto-property's `<X>k__BackingField`, read through
   `get_X`, counts as a field: rsre `MethodFacts.IsAutoBacking`).
 - Args: an `RPCMessage` param records `{"player": <net id>, "read": "<base64 of the unread stream>"}`
-  (read at entry, position untouched) and its player joins the graph roots.
+  (read at entry, position untouched) and its player joins the graph roots. A `SaveInfo` param
+  (§ Record) carries the entry msg, the record the msg after the call (`Vector::msg`), and its
+  connection's player joins the roots. `replay vectors` keeps disk and network saves, and saves that
+  wrote the msg or not, as separate shapes. The bench decodes the SaveInfo (older vectors: a disk
+  save), lends the viewer a connection (`Player.owner`, `SubscriberIndex`), starts a `&mut` msg param
+  from the entry msg and compares it after the call leaf by leaf (`check::compare_msg`); a network
+  save whose port reports no msg fails (`vector/save_arg.rs`). The viewer's own save is not compared
+  (an input; its loadingTimeout moves with realtime between the snapshots). Network-save vectors:
+  data/vectors/server/npc-networking-net (botfarm repro, bigmap herd).
 - Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,save,inv}], s, clk, rng}`; post
   re-walks pre's nodes (a fn may cut the edges or empty the statics it started from). A call over
-  `cap` writes `{"skip":true}` so nesting survives. probe.jsonl stops at `RSF_PROBE_MAX_MB`
-  (default 1024): big graphs over a long scenario need more (farming ≈ 3000).
+  `cap` writes `{"skip":true}` so nesting survives (the replay drops those). § Size limits.
 - Capture: `tools/vectors-run.sh` (`SYSTEM=electricity`, `task vectors:capture`, under the vanilla
   lock) runs `data/scenarios/<system>.txt` on a deterministic vanilla (research/determinism-spike.md)
   with the tap's scenario commands (`rsf.spawn <tag> <prefab> <x> <z> [yaw] [dy]`, `rsf.wire`,
@@ -269,6 +294,13 @@ offline in milliseconds (no vanilla, no replay, no gate).
   theirs; a bench entity on a net id `pre` names is parked meanwhile: the bench boots the map, vanilla's
   capture the m2 save, so ids collide, `vector/park.rs`); a saved node without a group (taken mid-ServerInit) leaves the one its restore joined; a
   pose key (`transform.rotation`) is set when ours models it with a setter, else the build answers it.
+  Gen2 brains: a vector that records a brain component (SenseComponent, RustNavMeshAgent, NPCNetworking)
+  or calls a `Rust.Ai.Gen2.` fn gets the bench's `Ai` (data/ai/prefabs, the m2 save's navmesh,
+  `RSF_RUSTNATIVE`). Each pre animal of a covered class gets a brain as InitShared leaves it, then those
+  components' fields by type, whatever their `_components.<i>` (`vector/gen2.rs`, `animal/brain/vector.rs`).
+  FindLKP's sense memory (`entitiesWeAreAwareOf`, `recentAttackers`; § Record) is rebuilt from pre; a
+  Target with GetEyeTransform on the path skips only in captures without it (before 2026-11-23).
+  Vectors with it: data/vectors/server/npc-networking-sense (botfarm repro beside the bigmap bears).
   Needs out/truth/26139947 and the m2 map, else every vector skips. `<dir>/known.txt` (`<fn> <src> #
   why`, one per vector dir; the test fails on a line naming no vector of its dir) lists explained fails: reported KNOWN, test green, still fails for `porttags select
   --vectors` (docs/net/replay/REGRESS.md § Selective gate); the test says when one passes again. Excludes:

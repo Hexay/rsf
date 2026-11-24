@@ -301,9 +301,14 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetSpeedRatio
     pub fn set_speed_ratio(&mut self, ratio: f32, min: Gait, max: Gait) {
+        self.set_speed_ratio_offset(ratio, min, max, 0);
+    }
+
+    /// `SetSpeedRatio` with its `offset` (added before the clamp).
+    pub fn set_speed_ratio_offset(&mut self, ratio: f32, min: Gait, max: Gait, offset: i32) {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetSpeedRatio");
         let g = math::lerp(min as f32, max as f32, ratio).floor() as i32;
-        self.set_gait(rsf_unity::mathf::clamp_int(g, min, max));
+        self.set_gait(rsf_unity::mathf::clamp_int(g + offset, min, max));
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.currentStoppingDistance

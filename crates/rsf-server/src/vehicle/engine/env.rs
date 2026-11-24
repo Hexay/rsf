@@ -16,15 +16,30 @@ pub struct WorldEnv<'w> {
     pub e: Entity,
     /// The containers `InventoryEnv::create_container` made, by id (index); the caller takes them.
     pub containers: Vec<crate::item::ItemContainer>,
+    /// The `+rsf.trace` records of the `traced` ports in flight (`trace_enter`).
+    traced: Vec<Option<crate::probe::Call>>,
 }
 
 impl<'w> WorldEnv<'w> {
     pub fn new(world: &'w mut World, e: Entity) -> Self {
-        Self { world, e, containers: Vec::new() }
+        Self { world, e, containers: Vec::new(), traced: Vec::new() }
     }
 }
 
 impl Env for WorldEnv<'_> {
+    fn trace_enter(&mut self, f: &str, ent: Option<u64>, args: &[(&'static str, serde_json::Value)]) {
+        let call = crate::probe::open_bridged(f, |s| {
+            s.ent = ent;
+            s.v.extend(args.iter().map(|(k, v)| (*k, crate::probe::V::Json(v.clone()))));
+        });
+        self.traced.push(call);
+    }
+
+    fn trace_exit(&mut self, ret: Option<serde_json::Value>) {
+        let call = self.traced.pop().flatten();
+        crate::probe::exit(call, || ret.map(crate::probe::V::Json));
+    }
+
     fn time(&self) -> f32 {
         crate::determinism::start::time(self.world)
     }
@@ -39,6 +54,10 @@ impl Env for WorldEnv<'_> {
 
     fn random_range_at(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
         crate::rand::range(self.world, site, min, max)
+    }
+
+    fn random_end_call(&mut self, site: &'static str) {
+        crate::rand::end_call(self.world, site);
     }
 
     fn ground_material(&mut self, _ent: u64) -> Option<(String, bool)> {
