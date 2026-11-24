@@ -58,6 +58,34 @@ pub(super) fn mounted_of(world: &World, target: Option<&Facts>) -> bool {
         .is_some_and(|t| crate::entity::player_flags::is_mounted(world, t))
 }
 
+/// One `RootMotionData`'s curves (rsf-ai `MotionCurves::data` ids), evaluated as
+/// predator_kinds.rs's `curve` does. TODO(exact): a null or skipped curve reads as an empty one
+/// (vanilla's `Step` throws on a null; brain init warns of a skipped one). Wolf2's have neither.
+pub(super) struct RmCurves<'a> {
+    curves: &'a rsf_ai::motion_curves::MotionCurves,
+    rm: &'a str,
+}
+
+impl<'a> RmCurves<'a> {
+    pub(super) fn of(curves: &'a rsf_ai::motion_curves::MotionCurves, rm: &'a str) -> Self {
+        Self { curves, rm }
+    }
+
+    fn keys(&self, c: rsf_ai::root_motion::CurveId) -> &'a [[f32; 4]] {
+        rsf_ai::motion_curves::Curve::of(c).and_then(|curve| self.curves.keys(self.rm, curve)).unwrap_or(&[])
+    }
+}
+
+impl rsf_ai::root_motion::CurveEnv for RmCurves<'_> {
+    fn curve_eval(&mut self, c: rsf_ai::root_motion::CurveId, t: f32) -> f32 {
+        crate::math::curve::evaluate(self.keys(c), t)
+    }
+
+    fn curve_len(&mut self, c: rsf_ai::root_motion::CurveId) -> i32 {
+        self.keys(c).len() as i32
+    }
+}
+
 /// The rand site of a namespaced `Rust.Ai.Gen2.Type.Method` (rand sites are `Type.Method`).
 pub(super) fn site_name(s: &str) -> &str {
     s.strip_prefix("Rust.Ai.Gen2.").unwrap_or(s)
@@ -120,12 +148,49 @@ impl Host {
     /// `PlayServerTick`: the current clip's end stops it (unpausing the agent).
     pub(super) fn montage_tick(&mut self) {
         let Some(i) = self.parts.current else { return };
-        let c = &mut self.parts.clips[i];
-        c.m.tick(self.dt);
-        if !c.m.playing {
+        if self.parts.clips[i].rm.is_some() {
+            // TODO(exact): vanilla moves the owner in its InvokeRepeating(PlayServerTick, 0, 0) slot (InvokeHandler.LateUpdate,
+            // after the frame's whole FSM queue, bite.rs `land_due`); ours right after its own agent tick, so later brains see the moved pose
+            self.root_motion_tick(i);
+        } else {
+            self.parts.clips[i].m.tick(self.dt);
+        }
+        if !self.parts.clips[i].m.playing {
             self.parts.current = None;
             self.unpause(i);
         }
+    }
+
+    /// port: Rust.Ai.Gen2.RootMotionPlayer.PlayServerTick
+    /// The `rmData` branch for clip `i`: `Step` from the owner's pose, then `Agent.Move` by the
+    /// nav-space delta (`constrainToNavmesh`, which `Reset` sets) or the position, then the rotation.
+    #[crate::probe::hit]
+    fn root_motion_tick(&mut self, i: usize) {
+        let (mut loc, mut rot) = self.parts.agent.as_ref().map_or(self.pose, |a| (a.position, a.rotation));
+        let prefab = self.parts.prefab.clone();
+        let c = &mut self.parts.clips[i];
+        let Some(s) = c.rm.as_deref_mut() else { return };
+        let name = s.rm.as_ref().map(|d| d.name.clone()).unwrap_or_default();
+        let playing = s.step(&mut RmCurves::of(&prefab.curves, &name), self.dt, &mut loc, &mut rot, prefab.root_bone_local_z_offset);
+        c.m.elapsed = s.elapsed;
+        c.m.playing = playing;
+        let constrain = s.constrain_to_navmesh;
+        let mut env = super::predator_ground::GroundEnv { physics: None, dt: self.dt };
+        let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) else {
+            // TODO(exact): an owner without an agent or navmesh (vanilla's `Agent.Move` throws without one)
+            self.pose = (loc, rot);
+            return;
+        };
+        if constrain {
+            let delta = math::sub(a.world_to_nav_space(loc, &env), a.world_to_nav_space(a.position, &env));
+            // a lone unbatched move: vanilla's `transformBatchActive` is false outside path following
+            let mut batch = rsf_ai::agent::batch::TransformBatch::default();
+            let mut m = rsf_ai::agent::moves::Moving { agents: std::slice::from_mut(a), batch: &mut batch, navs: &[nav], alive: |_: usize| true };
+            m.move_by(0, Some(0), delta, &mut env);
+        } else {
+            a.position = loc;
+        }
+        a.rotation = rsf_ai::agent::rotation::store_rotation(rot);
     }
 
     pub(super) fn unpause(&mut self, clip: usize) {

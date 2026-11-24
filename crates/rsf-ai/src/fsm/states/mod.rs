@@ -61,6 +61,8 @@ pub type AnimHandle = u32;
 pub trait AnimEnv {
     /// `PlayServerAndTakeFromPool(clip)`; None for a null clip.
     fn play(&mut self, clip: Option<&str>) -> Option<AnimHandle>;
+    /// `PlayServerAndTakeFromPool(rmData)` of the `RootMotionData` asset named `rm`; None for a null one.
+    fn play_rm(&mut self, rm: Option<&str>) -> Option<AnimHandle>;
     fn is_playing(&self, h: AnimHandle) -> bool;
     fn anim_length(&self, h: AnimHandle) -> f32;
     fn elapsed(&self, h: AnimHandle) -> f32;

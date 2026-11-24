@@ -1,7 +1,8 @@
-//! The agent's engine side for `RustNavMeshAgent.SampleGroundPositionWithPhysics` on a predator:
-//! `GamePhysics.TraceRealm` over the `Physics` its lend cloned (predator_tick.rs `lend`). The
-//! ground sample reads only `use_unity_navmesh`, `independant_built`, `log_error` and
-//! `trace_down`; the rest answer as ours' agents run (no Unity agent, no independent navmesh).
+//! The agent's engine side for `RustNavMeshAgent.SampleGroundPositionWithPhysics` on a predator
+//! (`GamePhysics.TraceRealm` over the `Physics` its lend cloned, predator_tick.rs `lend`) and for
+//! the root-motion tick's `Agent.Move` (host.rs `root_motion_tick`, no physics). The ground
+//! sample reads only `use_unity_navmesh`, `independant_built`, `log_error` and `trace_down`; the
+//! rest answer as ours' agents run (no Unity agent, no independent navmesh, no batch).
 
 use rsf_ai::agent::env::{AgentEnv, AgentFlag, RayHit, UnityNavAgent, WaterInfo};
 use rsf_ai::math::V3;
@@ -9,7 +10,11 @@ use rsf_physics::v3;
 
 use crate::physics::Physics;
 
-pub(super) struct GroundEnv<'a>(pub Option<&'a Physics>);
+pub(super) struct GroundEnv<'a> {
+    pub physics: Option<&'a Physics>,
+    /// `Time.deltaTime`.
+    pub dt: f32,
+}
 
 impl AgentEnv for GroundEnv<'_> {
     /// `AI.useUnityNavmesh` (ConVar/AI.cs:274): only `-useOldNavmesh` sets it.
@@ -38,7 +43,7 @@ impl AgentEnv for GroundEnv<'_> {
     }
 
     fn delta_time(&self) -> f32 {
-        0.0
+        self.dt
     }
 
     fn unity_agent(&mut self) -> Option<&mut dyn UnityNavAgent> {
@@ -104,7 +109,7 @@ impl AgentEnv for GroundEnv<'_> {
     /// QueryTriggerInteraction.Ignore)`: game_port.rs `trace_realm` on the lent physics.
     fn trace_down(&self, origin: V3, radius: f32, max_distance: f32, layer_mask: i32) -> Option<RayHit> {
         let o = v3(origin[0], origin[1], origin[2]);
-        let h = self.0?.game().trace(o, v3(0.0, -1.0, 0.0), radius, max_distance, layer_mask, None)?;
+        let h = self.physics?.game().trace(o, v3(0.0, -1.0, 0.0), radius, max_distance, layer_mask, None)?;
         Some(RayHit { point: [h.point.x, h.point.y, h.point.z], normal: [h.normal.x, h.normal.y, h.normal.z], distance: h.distance })
     }
 

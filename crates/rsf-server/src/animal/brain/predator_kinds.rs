@@ -147,7 +147,7 @@ impl UnreachableEnv for Predator {
         let at = StateEnv::position(self, player);
         // TODO(exact): a predator without an agent (vanilla's always has one): a miss at the target
         let Some(a) = &self.host.parts.agent else { return (false, at) };
-        let env = super::predator_ground::GroundEnv(self.physics.as_ref());
+        let env = super::predator_ground::GroundEnv { physics: self.physics.as_ref(), dt: self.host.dt };
         let (hit, g) = a.sample_ground_position_with_physics_ws(at, 2.0, rsf_antihack::PLAYER_RADIUS, rsf_ai::agent::GROUND_LAYER_MASK, &env);
         (hit, a.nav_to_world_space(g.point, &env))
     }

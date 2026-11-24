@@ -20,7 +20,7 @@ const RESERVED9: i32 = flags::RESERVED9;
 /// first snapshot's, the ones they queued go out on the queue's flush (`entity::sync_vars::queue`).
 /// port: Sheep.ServerInit — `SyncShearReady`: ShearReady = `ShornQuadrants != 15`; a fresh sheep's are 0.
 /// port: Cow.ServerInit — `SetMilkReady(IsFemale)`.
-// TODO(exact): the dung/age timers' Fire, the save's livestockAnimal, and DoServerDestroy's LeavePopulation/ForgetSpecial
+// TODO(exact): the dung/age timers' Fire and the save's livestockAnimal
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if world.contains_resource::<crate::stability::LoadingSave>() {
