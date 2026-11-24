@@ -19,7 +19,7 @@ def parse(p):
     return dict(name=os.path.basename(p), end=os.path.getmtime(p), wall=max(secs, default=0),
                 built=int(g(r'^\[(\d+)s\] built') or 0), regress=float(g(r'in ([\d.]+)s \(pruned') or 0),
                 entries=int(g(r' of (\d+) in ') or 0), n=int(merged.group(1)) if merged else 0,
-                landed=len(re.findall(r'^VERIFIED ', t, re.M)), missed=len(re.findall(r'^NOT LANDED', t, re.M)),
+                landed=len(re.findall(r'^(?:VERIFIED|LANDED) ', t, re.M)), missed=len(re.findall(r'^NOT LANDED', t, re.M)),
                 why=('preflight' if 'PREFLIGHT' in t else 'gate' if 'FAIL' in t else ''))
 
 
