@@ -146,9 +146,7 @@ the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_
 - rsf-ai fsm/states/unreachable.rs + Body::Unreachable; UnreachableEnv on Predator
   (predator_kinds.rs). `Host.state_pause` (Graph.state_pause between ticks) is the state's
   Agent.Pause(this) source; `release_pause` honours it.
-- TODO(exact): curve keys (gen2.json records hold key counts only: need the keys in ai-gen2-init),
-  SampleGroundPositionWithPhysics (no host AgentEnv: returns a miss at the target), inline
-  OnAttacked order vs later sends.
+- TODO(exact) left after items (a)/(b): inline OnAttacked order vs later sends (item (c)).
 
 - Proof: control ffb vs ffb 221/221, 1948 same; A/B ffb19a1b9 vs db08f3f2f 221/221, 1948 same,
   0 diff (out/gen2fsm/ab/{control-p9,ab-p9}.txt). Sim tests at db08: 855 pass. Landed (accepted).
@@ -159,17 +157,29 @@ the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_
 
 - `Graph.first` (wolf `h.wait`, sea `h.spawning`); predator_tick::tick calls the existing
   `rsf_ai::predator::start` when `fsm.current` is None (first tick, as `basic::start`).
-- prepush PASS at 4deede2c5. Remaining: filtered tests (rsf-ai + rsf-server animal/brain, per the
-  new brief), push, replay-at both shas, A/B vs db08f3f2f (control first).
+- Proof: A = 70de12fd6 (local-only revert of e038504a1 on 767b9534d), B = 767b9534d: control and
+  A/B both 221/221, 1948 same, 0 diff (out/gen2fsm/ab/{control-p10,ab-p10}.txt).
+
+## Item (a) (f21dff49a + 68256d7d4): root-motion curves
+
+- No dump/install needed: Gen2RootMotion.cs already writes keys + weights + wrap modes into
+  gen2.json `rootMotion` (56 assets, all unweighted, ClampForever both sides).
+- rsf_ai::motion_curves reads it at brain init (`rsf.truth`), shared Arc on every Prefab; evaluated by
+  rsf_farm::curve::evaluate (native-oracle exact). AttackUnreachable carries `anim_clip` (RMD name).
+- Proof: A 767b9534d vs B f21dff49a: control and A/B 221/221, 1948 same, 0 diff. Landing wave 179.
+
+## Item (b): ground sample under the target (decided)
+
+- `Predator.physics`: `Physics` (two Arcs) cloned in predator_tick.rs `lend`, the constructor the tick
+  and invokes share. predator_ground.rs `GroundEnv` implements rsf-ai AgentEnv over it: `trace_down`
+  = `GamePhysics.trace` (what game_port `trace_realm` wraps), no Unity navmesh (AI.cs:274 default),
+  no independent navmesh (ours' agents are `Agent::new`), so nav↔world is identity as vanilla's.
+- rsf-ai gains the WS overload `sample_ground_position_with_physics_ws` (RustNavMeshAgent.cs:2842);
+  `sample_ground_under` = WS overload(target pos, 2, PLAYER_RADIUS 0.5, GROUND_LAYER_MASK) →
+  `NavToWorldSpace(hit.point)` (State_AttackUnreachable.cs:55-62).
 
 ## Next (coordinator, before the live switch; each its own push)
 
-- (a) Curve keys: extend tools/truth to dump AnimationCurve keys (time, value, in/outTangent,
-  weighted mode) for the states' RootMotionData curves; install with cp+mv + backup; port Unity's
-  curve Evaluate from rsf-unity or UnityPlayer.so (never hand-written). Consumer:
-  predator_kinds.rs `UnreachableEnv::curve` (returns 0, TODO(exact)).
-- (b) An AgentEnv on the predator host for SampleGroundPositionWithPhysics (rsf-ai
-  agent/sample.rs:84); consumer `sample_ground_under` in predator_kinds.rs.
 - (c) Inline OnAttacked (State_AttackUnreachable.SetPhase Attack) at vanilla's call point inside
   the update, Known snapshot updated. Hard part: the tick runs with the world's lends taken
   (Host::lend takes nav/layers/rand) and melee::on_attacked needs &mut World; needs a design

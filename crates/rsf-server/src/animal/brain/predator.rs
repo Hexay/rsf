@@ -101,6 +101,8 @@ pub(crate) struct Predator {
     /// The owner's `health` and `MaxHealth()` (`host.health` is `healthFraction`).
     pub health: f32,
     pub max_health: f32,
+    /// The world's physics (two `Arc`s), for the agent's ground traces (predator_ground.rs).
+    pub physics: Option<crate::physics::Physics>,
 }
 
 /// Whether `p`'s FSM is a predator graph (`Wolf2FSM.InitShared`, `JellyfishFSM.InitShared` …).

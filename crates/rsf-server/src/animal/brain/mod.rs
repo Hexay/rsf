@@ -20,6 +20,7 @@ mod npc_target;
 mod place;
 mod predator;
 mod predator_env;
+mod predator_ground;
 mod predator_guards;
 mod predator_hunt;
 mod predator_invoke;

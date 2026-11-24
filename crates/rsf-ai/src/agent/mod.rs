@@ -17,6 +17,7 @@ pub mod space;
 pub mod tick;
 
 pub use path::DestParams;
+pub use sample::GROUND_LAYER_MASK;
 
 use rsf_nav::NavMesh;
 use rsf_nav::corridor::{Corridor, MovementQuery};
