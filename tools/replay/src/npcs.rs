@@ -43,6 +43,10 @@ pub struct Npc {
     pub rpcs: Vec<Rpc>,
     /// Later snapshots whose state (not pose) changed.
     pub snaps: Vec<Snap>,
+    /// A child's first vanilla send, when later than its parent's: limited till then (a held
+    /// entity's limitNetworking until `PlayerInventory.UpdatedVisibleHolsteredItems`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first: Option<f64>,
 }
 
 pub const ROOTS: [&str; 2] = ["assets/prefabs/npc/", "assets/rust.ai/agents/npcplayer/"];
@@ -97,6 +101,8 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
     let mut destroys: HashMap<u64, Vec<f64>> = HashMap::new();
     // Poses/RPCs any viewer still got: a destroy before one is that viewer's leave, not a hide.
     let mut heard: HashMap<u64, Vec<f64>> = HashMap::new();
+    // Each one's first send on any connection: (time, send frame `Time.time`).
+    let mut first_sent: HashMap<u64, (f64, Option<f32>)> = HashMap::new();
     let users = capdiff::session::users(&plan.session.packets);
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         if p.t > life.end + RESPONSE_TAIL {
@@ -117,6 +123,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                     continue;
                 }
                 let s = state(e);
+                first_sent.entry(uid).or_insert((p.t, p.send_time));
                 let a = out.entry(uid).or_insert_with(|| Npc { uid, prefab: n.prefab_id, parent, snapshot: hex(&e.to_bytes().unwrap_or_default()), ..Default::default() });
                 let changed = last_state.get(&uid).is_some_and(|l| *l != s);
                 last_state.insert(uid, s);
@@ -185,6 +192,17 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
             if in_life(t) && !regrouped && !still_heard {
                 a.leaves.push(t - t0);
             }
+        }
+    }
+    for a in npcs.iter_mut().filter(|a| a.parent != 0) {
+        let (Some(&(t, tt)), Some(&(pt, ptt))) = (first_sent.get(&a.uid), first_sent.get(&a.parent)) else { continue };
+        // Same send frame where both carry one; else the tap's order.
+        let later = match (tt, ptt) {
+            (Some(f), Some(pf)) => f > pf,
+            _ => t > pt,
+        };
+        if later && in_life(t) {
+            a.first = Some(t - t0);
         }
     }
     let parents: HashMap<u64, u64> = npcs.iter().map(|a| (a.uid, a.parent)).collect();
