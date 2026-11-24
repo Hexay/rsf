@@ -15,6 +15,7 @@ pub(super) fn inputs(world: &World, e: Entity, ai: &Ai, parts: &mut Parts, pose:
     let (desired_swim_depth, override_direction) = (agent.ext.desired_swim_depth, agent.override_dir.is_some());
     let sw = ServerSight { me: Some(e), ..ServerSight::new(world, ai) };
     let lkp = parts.sight.find_target_lkp(&mut parts.senses, &sw, true, false, false, now);
+    parts.senses.agent_cached |= lkp.is_some();
     let (_, eye_rotation) = eye_transform(me.center, me.position, me.rotation, lkp, override_direction, false);
     let has_target = parts.sight.find_target(&mut parts.senses, &sw, now).is_some();
     Some(Inputs { eye_rotation, desired_swim_depth, has_target })
