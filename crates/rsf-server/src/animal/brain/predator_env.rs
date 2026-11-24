@@ -48,7 +48,8 @@ pub(crate) struct Known {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Effect {
     /// `baseCombatEntity.OnAttacked(damage, DamageType, Owner, ignoreShield: false)`.
-    Attacked { target: u64, damage: f32, damage_type: i32 },
+    /// `rotation`: the owner's `transform.rotation` at the call (the shield test's `forward`).
+    Attacked { target: u64, damage: f32, damage_type: i32, rotation: [f32; 4] },
     /// `player.DoPush(force)`.
     Push { player: u64, force: V3 },
     /// `Owner.ClientRPC(RpcTarget.NetworkGroup(name))`, after the `OnAttacked` before it.
@@ -174,7 +175,7 @@ impl CombatEnv for Predator {
 
     /// `OnAttacked` inline in a tick (State_AttackUnreachable.SetPhase); an invoke's lands after it.
     fn on_attacked(&mut self, target: u64, damage: f32, damage_type: i32) {
-        let x = Effect::Attacked { target, damage, damage_type };
+        let x = Effect::Attacked { target, damage, damage_type, rotation: Predator::owner_rotation(self) };
         if self.world.is_some() {
             self.inline(target, |w, e| super::predator_tick::land_effect(w, e, x));
         } else {
@@ -186,8 +187,15 @@ impl CombatEnv for Predator {
         self.known(player).map_or([0.0; 3], |k| k.velocity)
     }
 
+    /// `DoPush` inline in a tick (State_AttackUnreachable.SetPhase, right after its `OnAttacked`);
+    /// an invoke's lands after it.
     fn do_push(&mut self, player: u64, force: V3) {
-        self.effects.push(Effect::Push { player, force });
+        let x = Effect::Push { player, force };
+        if self.world.is_some() {
+            self.inline(player, |w, e| super::predator_tick::land_effect(w, e, x));
+        } else {
+            self.effects.push(x);
+        }
     }
 
     /// `Senses.GetVisibilityStatus(entity, out status)`: `CanTarget`, then the awareness entry.
