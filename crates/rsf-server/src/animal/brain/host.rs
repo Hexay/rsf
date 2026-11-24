@@ -47,6 +47,15 @@ pub struct Host {
     pub(super) last_attacked: f32,
     /// A predator state's own `Agent.Pause(this)` (`State_AttackUnreachable`; kept on its graph).
     pub(super) state_pause: bool,
+    /// `target`'s `GetMounted() != null` (the water cache's 0.5 m sample, guard_env.rs).
+    pub(super) target_mounted: bool,
+}
+
+/// [`Host::target_mounted`] for `target`.
+pub(super) fn mounted_of(world: &World, target: Option<&Facts>) -> bool {
+    target
+        .and_then(|f| world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(f.id)).copied())
+        .is_some_and(|t| crate::entity::player_flags::is_mounted(world, t))
 }
 
 /// The rand site of a namespaced `Rust.Ai.Gen2.Type.Method` (rand sites are `Type.Method`).
@@ -77,6 +86,7 @@ impl Host {
     /// (tick.rs `give_back` returns them).
     pub(super) fn lend(world: &mut World, e: Entity, ai: &mut Ai, layers: &mut Option<TerrainLayers>, parts: Parts, pose: (math::V3, [f32; 4]), target: Option<Facts>) -> Host {
         let (now, dt) = (crate::clocks::vanilla::time(world), world.resource::<SimTime>().delta);
+        let target_mounted = mounted_of(world, target.as_ref());
         Host {
             parts,
             nav: ai.nav.take().map(Excl::into_inner),
@@ -95,6 +105,7 @@ impl Host {
             close_connections: None,
             last_attacked: last_attacked_of(world, e),
             state_pause: false,
+            target_mounted,
         }
     }
 

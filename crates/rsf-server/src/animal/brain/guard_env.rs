@@ -10,6 +10,38 @@ use rsf_ai::vision::Status;
 
 use super::host::Host;
 
+/// The senses' target as `VisibilityStatus.isInWaterCached` reads it.
+struct TargetWater<'a> {
+    facts: &'a rsf_ai::senses::Facts,
+    mounted: bool,
+    layers: Option<&'a crate::world::layers::TerrainLayers>,
+}
+
+impl rsf_ai::vision::status::WaterProbe for TargetWater<'_> {
+    fn non_npc_player(&self) -> bool {
+        self.facts.non_npc_player()
+    }
+
+    fn mounted(&self) -> bool {
+        self.mounted
+    }
+
+    fn position(&self) -> V3 {
+        self.facts.position
+    }
+
+    /// `WaterLevel.GetWaterInfo(p, waves: false, volumes: false)`: `currentDepth = Max(0, level - y)`
+    /// (water_level_port.rs `get_water_info`; ignore volumes: its TODO).
+    fn water_info(&mut self, p: V3) -> rsf_ai::vision::status::WaterInfo {
+        // TODO(exact): TerrainMeta.HeightMap.GetHeight; only the croc's straight-path guard reads it
+        let terrain_height = 0.0;
+        let Some(l) = self.layers else { return rsf_ai::vision::status::WaterInfo { current_depth: 0.0, surface_level: 0.0, terrain_height } };
+        let level = l.water_level(p[0], p[2]);
+        let current_depth = crate::math::mathf::max(0.0, level - p[1]);
+        rsf_ai::vision::status::WaterInfo { current_depth, surface_level: level, terrain_height }
+    }
+}
+
 /// No Gen2 animal host keeps a `BlackboardComponent`.
 static NO_BLACKBOARD: Blackboard = Blackboard { facts: Vec::new() };
 
@@ -39,9 +71,13 @@ impl GuardEnv for Host {
         self.parts.sight.memory.get(id).cloned()
     }
 
-    // TODO(exact): vanilla caches the water info for 1 s (VisibilityStatus.isInWaterCached) and samples 0.5 m down when mounted
+    /// `status.isInWaterCached` on the target's memory entry (the guards read it after
+    /// `GetVisibilityStatus`): rsf-ai `Status::is_in_water_cached`.
     fn is_in_water_cached(&mut self, id: u64) -> bool {
-        self.target_of(id).is_some_and(|f| f.non_npc_player() && self.depth(f.position) >= 0.3)
+        let Some(facts) = self.target.as_ref().filter(|f| f.id == id) else { return false };
+        let mut probe = TargetWater { facts, mounted: self.target_mounted, layers: self.layers.as_ref() };
+        let now = self.now;
+        self.parts.sight.memory.get_mut(id).is_some_and(|st| st.is_in_water_cached(&mut probe, now))
     }
 
     fn stance_toward(&mut self, id: u64) -> Stance {
