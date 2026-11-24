@@ -164,6 +164,8 @@ impl Sim {
         crate::plugins::boot(&mut world);
         // a server boot (spawn populations loaded) runs `start::install(_free)` next
         let booting = content.spawns.is_some();
+        // every world has it: LivestockAnimal's statics hang off it (spawn-less worlds idle)
+        world.init_resource::<crate::populate::tick::PopulationTick>();
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {
             crate::populate::init(&mut world, spawns, layers);
         }
