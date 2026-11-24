@@ -5,7 +5,7 @@
 
 use rsf_vehicle::math::V3;
 use rsf_vehicle::modular::ModularEnv;
-use rsf_vehicle::modular_inventory::ModularItemEnv;
+use rsf_vehicle::modular_inventory::{Hit, ModularItemEnv};
 use rsf_vehicle::module_engine::EngineParts;
 use rsf_vehicle::module_storage::StorageEnv;
 
@@ -167,8 +167,11 @@ impl ModularItemEnv for WorldEnv<'_> {
         }
     }
 
-    /// `DoExplosionForce` only. TODO(exact): no rigidbody impulse.
-    fn base_module_hurt(&mut self, _car: u64, _module: u64) {}
+    /// `DoExplosionForce(info)` on the car (`mount_env`'s rigid-body leaves).
+    fn base_module_hurt(&mut self, car: u64, _module: u64, hit: Hit) {
+        let Some(cfg) = self.ent(car).and_then(|e| crate::vehicle::prefab(self.world, e)?.fields.vehicle.as_ref().map(|v| v.explosion_force)) else { return };
+        rsf_vehicle::mountable::do_explosion_force(self, car, cfg, hit.damage_types, hit.hit_position);
+    }
 
     fn propagate_damage(&mut self, module: u64) -> bool {
         self.ent(module).is_some_and(crate::vehicle::car_damage::get_propagate_damage)
