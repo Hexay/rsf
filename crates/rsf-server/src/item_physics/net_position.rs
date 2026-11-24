@@ -78,12 +78,12 @@ pub fn tick(t: &mut PositionTick) -> bool {
     true
 }
 
-/// port: BaseEntity.TransformChanged — `TryScheduleUpdateNetworkGroup`, then
+/// port: BaseEntity.TransformChanged — `InvalidateNetworkCache`, `TryScheduleUpdateNetworkGroup`, then
 /// (`ShouldUpdateNetworkPosition`: `syncPosition`, and a `DroppedItem`'s rigidbody is never
 /// kinematic here) the position; outside `ValidBounds`, `OnInvalidPosition` kills it instead.
-/// TODO(exact): `InvalidateNetworkCache` first (as `entity::position_net::transform_changed`).
 #[crate::probe::hit]
 fn transform_changed(world: &mut World, e: Entity, fixed_time: bool) {
+    crate::entity::net_cache::invalidate(world, e);
     if world.get::<crate::entity::groups::GlobalBroadcast>(e).is_none() && !crate::entity::valid_bounds::test(world, e) {
         crate::entity::kill::kill(world, e);
         return;
