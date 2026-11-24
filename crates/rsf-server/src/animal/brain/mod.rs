@@ -19,6 +19,7 @@ mod npc_target;
 mod place;
 mod predator;
 mod predator_env;
+mod predator_kinds;
 mod queue;
 mod restore;
 mod restore_ticks;
