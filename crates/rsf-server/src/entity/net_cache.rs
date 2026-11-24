@@ -58,6 +58,9 @@ pub fn can_use(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> b
 /// port: BaseNetworkable.InvalidateNetworkCache
 #[crate::probe::hit]
 pub fn invalidate(world: &mut World, e: Entity) {
+    if let Some(n) = world.get::<super::Networkable>(e) {
+        crate::animal::brain::livestock_save_cache::cleared(world.id(), n.id.0);
+    }
     if let Ok(mut em) = world.get_entity_mut(e) {
         em.remove::<NetCache>();
     }

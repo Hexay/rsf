@@ -1,0 +1,112 @@
+note = "fix-recapture recap1 s6: 3 bots, botfarm auto template (bigmap, fresh boot, probes.auto); tap with gather clock (update_frames_by_user) and sf/stt"
+source = "/srv/agents/work/rustframework/out/botfarm/recap1/s6"
+
+[replay]
+from_mark = "start-6"
+to_mark = "end-6"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af99dbf12ed943ef70811fe8868181f77c6053c70f18cb56d59d2076ce0506f3"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "513cdd61a91164890268e2ed84b90dd52b0918c93b1d9e2e4820334240b69dc7"
+"tap.jsonl" = "9b5e4278a4a1991e147334887734206ef6579a716d613707ea65a4a71c180fac"
+"vanilla.log" = "b99f447fcd3a66fee6331ee4fbf43c6ab4f3ef67dbfb79f46c43762fdb425aac"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "81554dd03a5301c3d0d07b5bc10936dcd72e22311cc6651a6ddec7845bb35362"
+"window.end.sav" = "ef35270bd60f06fe04975bd7b786145f5eec8fd4223ff0b4e8fb66be2597bbc2"
+"window.navmesh" = "7929aee596585499e2061a2c48a9ec149c5449e550ac5bf28aefc666056193b0"
+"window.sav" = "9f989b2ddd3d48847df7ca8481b3e629c36bf5a1dda7fd17a5867af03af842f1"
+
+[expect]
+max_differ = 93
+max_unmapped = 4
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 180
+absent = []
+causes = [
+    "ConsoleCommand extra destroy wolf2 @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra rpc client_getwoundedinformation @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand extra rpc directionaldamage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy electric.spotlight.deployed @ -: PlayerAttack: IsActiveItem failed",
+    "ConsoleCommand missing destroy halloween-wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: PlayerAttack: IsActiveItem failed",
+    "ConsoleCommand missing destroy player @ -: -",
+    "ConsoleCommand missing destroy playerboat_privilege @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_getwoundedinformation @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: PlayerAttack: IsActiveItem failed",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc forcepositionto @ -: -",
+    "ConsoleCommand missing rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc forcepositionto @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: PlayerAttack: IsActiveItem failed",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc updateloot @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing spawn electric.spotlight.deployed @ -: PlayerAttack: IsActiveItem failed",
+    "ConsoleCommand missing spawn generic_deploy @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn spraylinedecal @ -: PlayerAttack: IsActiveItem failed",
+    "rpc changewallpaper missing destroy generic_deploy @ spraycan.weapon: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ marketterminal: player hurt: # type # health # [player #]",
+    "rpc doimmediatedemolish missing destroy spraylinedecal @ spraylinedecal: RPC # rejected: MaxDistance(#)",
+    "rpc doimmediatedemolish missing rpc forcepositiontoparentoffset @ strobelight: RPC # rejected: MaxDistance(#)",
+    "rpc itemcmd extra rpc client_getwoundedinformation @ -: player hurt: # type # health # [player #]",
+    "rpc moveitem extra rpc signalfromserverex @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
+    "rpc moveitem missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing rpc updateloot @ -: MoveItem: no item #",
+    "rpc onprojectileattack missing destroy generic_deploy @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc onprojectilericochet missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc onprojectilericochet missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc pickupeat missing destroy halloween-wood-collectable @ halloween-wood-collectable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack extra destroy @ player: player hurt: # type # health # [player #]",
+    "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
+    "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
+    "rpc playerattack missing effect decal_bullet_flesh_exit_01 @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc playerattack missing rpc client_resetline @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc playerattack missing rpc client_setjustattacked @ player: PlayerAttack: IsActiveItem failed",
+    "rpc playerattack missing rpc client_setjustattacked @ player: player hurt: # type # health # [player #]",
+    "rpc playerattack missing rpc updateditemcontainer @ player: PlayerAttack: IsActiveItem failed",
+    "rpc rpc_assist missing update @ player: -",
+    "rpc rpc_closedoor missing update @ door.hinged.industrial_a_c: door RPC #: MaxDistance(#)",
+    "rpc rpc_lootplayer missing rpc rpc_openlootpanel @ player: -",
+    "rpc rpc_lootplayer missing rpc rpc_openlootpanel @ player: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ waterpurifier.deployed: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ woodbox_deployed: PlayerAttack: IsActiveItem failed",
+    "rpc rpc_pickupstart missing destroy building_planner.entity @ woodbox_deployed: player hurt: # type # health #.# [player #]",
+    "rpc rpc_pickupstart missing position generic_world @ spraylinedecal: RPC_PickupStart: MaxDistance(#)",
+    "rpc rpc_togglehatch extra spawn generic_world @ door.hinged.industrial_a_c: door RPC #: MaxDistance(#)",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc server_requestdata missing rpc client_receiveadditionaldata @ waterpurifier.deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc server_requesttrees extra rpc client_receivevalidmissionstates @ tree_manager: -",
+    "rpc serversetfireworkdesign missing update @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
+    "rpc startreload extra destroy @ pistol_revolver.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc sv_drink missing effect decal_bullet_flesh_entry_01 @ player: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+]

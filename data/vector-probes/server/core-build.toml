@@ -7,6 +7,7 @@ save = true
 clock = true
 ret = true
 state = ["transform.rotation"]
+graph = ["links.*.connections.*.owner"]
 when = { prefab = "building core", frames = "36-200" }
 cap = 200
 
@@ -16,6 +17,7 @@ save = true
 clock = true
 ret = true
 state = ["transform.rotation"]
+graph = ["links.*.connections.*.owner"]
 when = { prefab = "building core", frames = "36-200" }
 cap = 200
 

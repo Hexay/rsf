@@ -1,0 +1,72 @@
+note = "fix-recapture recap2 s1: 3 bots, botfarm reach template, probes-windows (clocks3-loot-w8 equivalent); tap with gather clock and sf/stt"
+source = "/srv/agents/work/rf-recapture/out/botfarm/recap2/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "a09145c8acbed405f29a1582681221f4dfe17a05eff288536b82210df74e8720"
+"tap.jsonl" = "98d46d17e1c974091a03b07c24308f76608ca1e5f44602efd66b6b3ccd6fc295"
+"vanilla.log" = "41e928263d4fae366cf3e0f0229b1c240d18fe6f4c6fa6b4dbf243982d0a506e"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "3186194715a237dbe926afb6cbf6a6a7ad840bf60f1ad5ea029baa0a7fb7d727"
+"window.end.sav" = "6c3be6113653dc11678553a285fc453f7d1d19a77bc47ca75f755f640dc42212"
+"window.navmesh" = "edc2eca17d3b09570b7a4ed51823265209fb5c20125b21db3ff0a00dc4f1d5b3"
+"window.sav" = "a448962e465b9afd8b163c6edb5d4dbdebd81142693bb2bcaef1d9f92464c39a"
+
+[expect]
+max_differ = 37
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 68
+absent = ["ConsoleCommand missing destroy @ -: -"]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand missing effect handcuffs-break @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand missing rpc client_bodyvelocity @ -: -",
+    "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
+    "ConsoleCommand missing rpc updateitem @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc addselfauthorize extra rpc updateditemcontainer @ legacy.shelter.wood.small_privilege: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
+    "rpc broadcastsignalfromclient missing effect handcuffs-break @ handcuffs.entity: RPC #: IsActiveItem failed",
+    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc clearlist missing rpc updateditemcontainer @ legacy.shelter.wood.small_privilege: DoDemolish rejected: CanDemolish",
+    "rpc clentitythrow missing rpc updateitem @ handcuffs.entity: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
+    "rpc dodemolish missing rpc client_bodyvelocity @ beartrap: DoDemolish rejected: CanDemolish",
+    "rpc dodrop extra rpc updateditemcontainer @ survey_charge: -",
+    "rpc itemcmd missing rpc updateitem @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
+    "rpc repairitem extra rpc updateditemcontainer @ repairbench_deployed: -",
+    "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
+    "rpc rpc_pickupstart missing rpc updateditemcontainer @ repairbench_deployed: DoDemolish rejected: CanDemolish",
+    "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
+    "rpc sendfilling extra rpc updateditemcontainer @ smallwaterbottle.entity: -",
+    "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc serverfractionalreloadinsert missing effect handcuffs-break @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc sv_requestfile missing destroy @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+]

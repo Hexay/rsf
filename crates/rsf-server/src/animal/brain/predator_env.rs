@@ -1,18 +1,52 @@
-//! The shared state bodies' leaves for a predator graph: rsf-ai's [`StateEnv`] and [`AnimEnv`] on
-//! [`Predator`], over the animal host's own (env.rs).
+//! The shared state bodies' leaves for a predator graph: rsf-ai's [`StateEnv`], [`AnimEnv`] and
+//! [`CombatEnv`] on [`Predator`], over the animal host's own (env.rs).
 
 use rsf_ai::agent::{DestParams, Gait};
 use rsf_ai::animal::env::AnimalEnv;
+use rsf_ai::fsm::states::attack::CombatEnv;
 use rsf_ai::fsm::states::{AnimEnv, AnimHandle, StateEnv};
-use rsf_ai::math::V3;
+use rsf_ai::math::{self, V3};
 use rsf_ai::montage::Clip;
 use rsf_ai::senses::Facts;
+use rsf_ai::vision::Status as Seen;
 
 use super::predator::Predator;
 
+/// An entity a body may ask about, as the world showed it when the call began.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Known {
+    pub facts: Facts,
+    /// `is BaseCombatEntity`.
+    pub combat: bool,
+    /// A player's `estimatedVelocity`.
+    pub velocity: V3,
+    /// `Owner.Distance(entity)`: from the closest point of the owner's bounds.
+    pub distance: f32,
+}
+
+/// A world write from an invoked `DoDamage` (`Owner.Invoke(DoDamageAction, delay)`, so vanilla
+/// runs it in InvokeHandler.LateUpdate, not the FSM tick). The invoke's caller applies them, in
+/// order, right after that `DoDamage` returns; nothing later in a `DoDamage` reads what they change.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Effect {
+    /// `baseCombatEntity.OnAttacked(damage, DamageType, Owner, ignoreShield: false)`.
+    Attacked { target: u64, damage: f32, damage_type: i32 },
+    /// `player.DoPush(force)`.
+    Push { player: u64, force: V3 },
+}
+
 impl Predator {
+    fn known(&self, id: u64) -> Option<&Known> {
+        self.known.iter().find(|k| k.facts.id == id)
+    }
+
     fn facts(&self, id: u64) -> Option<&Facts> {
-        self.host.target.iter().chain(&self.known).find(|f| f.id == id)
+        self.host.target.iter().filter(|f| f.id == id).chain(self.known(id).map(|k| &k.facts)).next()
+    }
+
+    /// `Owner.transform.rotation`.
+    fn owner_rotation(&self) -> [f32; 4] {
+        self.host.parts.agent.as_ref().map_or(self.host.pose.1, |a| a.rotation)
     }
 
     fn clip(&self, h: AnimHandle) -> Option<&rsf_ai::montage::Montage> {
@@ -91,6 +125,76 @@ impl StateEnv for Predator {
     }
 
     fn log_error(&mut self, _msg: String) {}
+}
+
+impl CombatEnv for Predator {
+    fn now(&self) -> f64 {
+        self.host.now
+    }
+
+    fn default_interpolation_delay(&self) -> f32 {
+        self.interp_delay
+    }
+
+    fn owner_forward(&self) -> V3 {
+        math::rotate(self.owner_rotation(), [0.0, 0.0, 1.0])
+    }
+
+    fn owner_right(&self) -> V3 {
+        math::rotate(self.owner_rotation(), [1.0, 0.0, 0.0])
+    }
+
+    fn is_combat_entity(&self, id: u64) -> bool {
+        self.known(id).is_some_and(|k| k.combat)
+    }
+
+    fn non_npc_player(&self, id: u64) -> bool {
+        self.facts(id).is_some_and(Facts::non_npc_player)
+    }
+
+    fn on_attacked(&mut self, target: u64, damage: f32, damage_type: i32) {
+        self.effects.push(Effect::Attacked { target, damage, damage_type });
+    }
+
+    fn estimated_velocity(&self, player: u64) -> V3 {
+        self.known(player).map_or([0.0; 3], |k| k.velocity)
+    }
+
+    fn do_push(&mut self, player: u64, force: V3) {
+        self.effects.push(Effect::Push { player, force });
+    }
+
+    /// `Senses.GetVisibilityStatus(entity, out status)`: `CanTarget`, then the awareness entry.
+    fn visibility_status(&mut self, id: u64) -> Option<Seen> {
+        let (facts, now) = (self.facts(id).cloned(), self.host.now);
+        if !self.host.parts.senses.can_target(facts.as_ref(), now) {
+            return None;
+        }
+        self.host.parts.sight.memory.get(id).cloned()
+    }
+
+    // TODO(exact): `RootMotionPlayer.Track` turns the owner inside the tick (inline, not deferred), but
+    // only for a RootMotionData play, and the montage list keeps no rmData/initialRotation (rsf-ai
+    // root_motion's player does). Only State_AttackWithTracking calls it: tiger and croc, not Wolf2.
+    fn track(&mut self, _at: V3, _speed: f32) {}
+
+    // TODO(exact): an entity the tick holds no facts of, as `position`
+    fn owner_distance(&self, id: u64) -> f32 {
+        self.known(id).map_or(f32::MAX, |k| k.distance)
+    }
+
+    fn health(&self) -> f32 {
+        self.host.health
+    }
+
+    fn max_health(&self) -> f32 {
+        self.max_health
+    }
+
+    /// `Blackboard.Add(value, duration = 30f)`, inline as vanilla's.
+    fn blackboard_add(&mut self, key: &str) {
+        self.blackboard.add(self.host.now as f32, key, rsf_ai::blackboard::FACT_DURATION);
+    }
 }
 
 impl AnimEnv for Predator {

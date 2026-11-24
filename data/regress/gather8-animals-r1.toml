@@ -1,0 +1,35 @@
+note = "fix-recapture repro animals.txt, 3 bots (frames-animals-r10 equivalent); tap with gather clock and sf/stt"
+source = "/srv/agents/work/rf-recapture/out/botfarm/recap-rep/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "349a00f09017be95a555073544205b28667fc838b559c098828cb1f6a0f81879"
+"tap.jsonl" = "30766f292042f8fa742c138bf7295301e426ee1ba79c3aedee7cdf1abe1b0b6f"
+"vanilla.log" = "6b1d9c89ff1dda28aa63d17741bf49987c39de8d88acf8b252d1a58cd369d2b1"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "118f024150a7bdd5324d61f729c1a7bc317e588c8a63d7dd324cd7b33bc7cbfa"
+"window.end.sav" = "0a9b8d202bec2c7dd58f74734fa6ab7384e1b64b81a6e664b8b29567ea31372c"
+"window.navmesh" = "884ea372958a40bda76733f81f4a0904ea7795c3be9d83c74ad7d5e7f0bcb6e1"
+"window.sav" = "f6cf49c7d13b9adaefb1f33d9c320e073c530d89ce9770f4ec5c35a711b00ad8"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 81
+absent = []
+causes = ["ConsoleCommand missing destroy @ -: -"]
