@@ -7,16 +7,14 @@
 use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
-use rsf_ai::livestock::{ConditionEnv, Convars, Livestock, LivestockEnv};
-use rsf_ai::math::V3;
+use rsf_ai::livestock::{Convars, Livestock};
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
+use super::world_env::WorldEnv;
 use crate::clocks::pins::Needs;
-use crate::gather::pins::SpawnPins;
-use crate::combat::health_port;
-use crate::combat::hit::HitInfo;
+use crate::entity::Networkable;
 use crate::entity::saved::Restored;
-use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::gather::pins::SpawnPins;
 
 /// One animal's `TickCondition` fields.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -73,7 +71,7 @@ pub fn tick(world: &mut World, e: Entity, all: &mut HashMap<u64, Condition>, sta
     o.life.condition_seconds_skipped = st.seconds_skipped;
     let night = crate::metabolism::sun::is_night(world);
     let writes = st.health_writes;
-    o.tick_condition(&mut Env { world, e, night, writes }, &Convars::default(), dt);
+    o.tick_condition(&mut WorldEnv { world, e, night, writes, pre_spawn: false, out: Default::default() }, &Convars::default(), dt);
     *st = Condition {
         breeding_paused: o.breeding_paused,
         unsent_health: o.life.condition_unsent_health,
@@ -103,90 +101,5 @@ pub fn unsent_health(world: &World, e: Entity) -> f32 {
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let (Some(c), Some(l)) = (state(world, e), msg.livestock_animal.as_deref_mut()) {
         l.breeding_paused = c.breeding_paused;
-    }
-}
-
-struct Env<'a> {
-    world: &'a mut World,
-    e: Entity,
-    night: bool,
-    /// [`Condition::health_writes`]; without it the health stays the pin's (untouched).
-    writes: bool,
-}
-
-impl Env<'_> {
-    fn of(&self, id: u64) -> Option<Entity> {
-        self.world.get_resource::<NetIndex>()?.0.get(&NetId(id)).copied()
-    }
-    fn dead(&self, e: Option<Entity>) -> bool {
-        e.and_then(|e| self.world.get::<crate::combat::hurt::Combat>(e)).is_some_and(|c| c.dead)
-    }
-}
-
-impl LivestockEnv for Env<'_> {
-    fn time(&self) -> f32 {
-        self.world.resource::<crate::sim::SimTime>().seconds()
-    }
-    fn has_flag(&self, flag: u32) -> bool {
-        crate::entity::state_port::has_flag(self.world, self.e, flag as i32)
-    }
-    fn set_flag_networked(&mut self, flag: u32, value: bool) {
-        super::herd::set_networked_flag(self.world, self.e, flag as i32, value);
-    }
-    fn is_night(&self) -> bool {
-        self.night
-    }
-    fn entity_exists(&mut self, id: u64) -> bool {
-        self.of(id).is_some()
-    }
-    fn entity_position(&mut self, id: u64) -> Option<V3> {
-        let p = self.world.get::<Transform>(self.of(id)?)?.position;
-        Some([p.x, p.y, p.z])
-    }
-    fn is_destroyed(&mut self, id: u64) -> bool {
-        self.of(id).is_none()
-    }
-    fn is_dead(&mut self, id: u64) -> bool {
-        self.dead(self.of(id))
-    }
-    fn own_is_dead(&mut self) -> bool {
-        self.dead(Some(self.e))
-    }
-    fn own_position(&mut self) -> V3 {
-        let p = self.world.get::<Transform>(self.e).map(|t| t.position).unwrap_or_default();
-        [p.x, p.y, p.z]
-    }
-    fn player_dead_sleeping_or_destroyed(&mut self, id: u64) -> bool {
-        let Some(p) = self.of(id) else { return true };
-        self.dead(Some(p)) || crate::entity::player_flags::is_sleeping(self.world, p)
-    }
-    fn own_id(&self) -> u64 {
-        self.world.get::<Networkable>(self.e).map_or(0, |n| n.id.0)
-    }
-}
-
-impl ConditionEnv for Env<'_> {
-    fn max_health(&mut self) -> f32 {
-        health_port::max_health(self.world, self.e)
-    }
-    fn health(&mut self) -> f32 {
-        health_port::get_health(self.world, self.e)
-    }
-    fn set_health(&mut self, v: f32) {
-        if self.writes {
-            health_port::set_health_and_send(self.world, self.e, v);
-        }
-    }
-    fn die(&mut self, hunger: Option<f32>) {
-        if !self.writes {
-            return;
-        }
-        let mut info = HitInfo { hit_entity: Some(self.e), ..Default::default() };
-        if let Some(h) = hunger {
-            info.damage_types.0[crate::combat::damage::HUNGER] += h;
-        }
-        if crate::combat::hurt::die(self.world, self.e) {
-            crate::melee::on_died(self.world, self.e, &info);
-        }
     }
 }

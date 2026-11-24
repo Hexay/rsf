@@ -111,9 +111,7 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
 /// `AwakeFromInstantiate`, `Spawn` — as a spawn group's ([`crate::spawn_group::create`]).
 #[crate::probe::hit]
 fn place_live(world: &mut World, d: &SpawnDecision, population: u32) -> bool {
-    let Some(e) = crate::spawn_group::create(world, d.prefab_id, d.position, d.rotation, false) else { return false };
-    world.entity_mut(e).insert(Spawnable { population, prefab: d.prefab_id, position: d.position });
-    true
+    crate::spawn_group::create_in(world, d.prefab_id, d.position, d.rotation, false, Some(population)).is_some()
 }
 
 /// Spawns a population's prefab (`id`: a net id taken beforehand) with its decor scale; with

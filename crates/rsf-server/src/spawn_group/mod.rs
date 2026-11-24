@@ -12,6 +12,7 @@ pub mod boat;
 pub mod boat_ai;
 mod chatter;
 pub mod counters_port;
+mod create;
 mod data;
 pub mod dungeon_cells;
 pub mod dungeon_fresh;
@@ -45,7 +46,7 @@ pub use loadout::{NpcDefs, restored_kit};
 pub use npc::server_init_spawned as npc_server_init;
 pub use members::{Instance, retire};
 pub use npc::{DwellingGroups, awake};
-pub(crate) use spawn::create;
+pub(crate) use create::create_in;
 pub use spawn::{fill, spawn_initial, spawn_tick};
 pub use puzzle::{puzzlereset_command, respawn_carried};
 use crate::entity::invoke_handler::{InvokeAction, Key};
@@ -268,6 +269,6 @@ pub(crate) fn action(sender: Entity, method: &'static str, initial: f32, repeat:
 
 /// A non-group `CreateEntity` + `Spawn` with a group spawn's ServerInit (an NPC's draws, loadout).
 pub fn create_spawned(world: &mut World, prefab: u32, pos: crate::math::Vec3) -> Option<Entity> {
-    spawn::create(world, prefab, pos, crate::spawn::quat::Quat::IDENTITY, false)
+    create::create(world, prefab, pos, crate::spawn::quat::Quat::IDENTITY, false)
 }
 

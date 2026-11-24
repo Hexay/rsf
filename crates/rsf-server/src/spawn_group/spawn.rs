@@ -5,7 +5,8 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{QueryFilter, v3};
 
 use super::data::{Group, Point, PointKind};
-use super::{SpawnGroups, npc};
+use super::create::create;
+use super::SpawnGroups;
 use crate::math::Vec3;
 use crate::rand;
 use crate::spawn::quat::{FORWARD, Quat, add};
@@ -241,53 +242,6 @@ fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
         *pos = Vec3::new(hit.point.x, hit.point.y, hit.point.z);
         *rot = Quat::look_rotation(*rot * FORWARD, Vec3::new(hit.normal.x, hit.normal.y, hit.normal.z));
     }
-}
-
-#[crate::probe::hit]
-/// port: GameManager.CreateEntity of a group's spawn: the net id, then
-/// ServerInit (BaseEntity's position tick first, then the type's), `enableSaving` off when the
-/// group blocks it; a dwelling's groups wake (`AwakeFromInstantiate`) before it spawns.
-/// port: BaseEntity.Spawn
-pub(crate) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsaved: bool) -> Option<Entity> {
-    let info = world.resource::<Prefabs>().get(prefab)?.clone();
-    let nested = info.is("NPCDwelling").then(|| npc::dwelling_awake(world, prefab, pos, rot));
-    let id = crate::populate::claim::claim(world, prefab, pos).map(crate::entity::NetId);
-    if let Some(id) = id {
-        // its contents' ids follow it, as vanilla's
-        world.resource_mut::<crate::entity::NetIds>().take_next_as(id.0);
-    }
-    // Gotcha: the Transform keeps CreateEntity's quaternion, not its Euler round trip (ulps that
-    // move ray hits by ~1e-3 at |x| ≈ 5000: a dock dwelling's deck).
-    let euler = rot.to_euler();
-    let q = crate::math::unity::transform::store(rsf_physics::quat(rot.x, rot.y, rot.z, rot.w));
-    let stored = crate::entity::bounds::StoredRotation { q, euler };
-    let e = crate::entity::spawn::create_prefab_with(world, id, prefab, pos, euler, Vec3::new(1.0, 1.0, 1.0), stored)?;
-    crate::npc::brain::agent::on_enable(world, e);
-    npc::position_tick(world, e, &info);
-    crate::lifecycle::server_init(world, e);
-    if info.is("NPCPlayer") {
-        npc::server_init(world, e, prefab);
-    } else if info.is("BaseNPC2") {
-        npc::gen2_init(world, e, prefab);
-    }
-    if let Some(groups) = nested {
-        crate::npc::brain::dwelling::add_points(world, e);
-        for &g in &groups {
-            world.resource_mut::<SpawnGroups>().live[g].owner = Some(e);
-        }
-        npc::dwelling_server_init(world, prefab, &groups);
-        world.entity_mut(e).insert(npc::DwellingGroups(groups));
-    }
-    crate::children::spawn_for_group(world, e);
-    if unsaved {
-        crate::persist::save_list::disable_saving(world, e);
-        if let Some(items) = world.get::<crate::loot::LootInventory>(e).map(|l| l.0.items.clone()) {
-            crate::persist::held_saving::forbid(world, &items);
-        }
-    }
-    crate::entity::network::send_network_update_immediate(world, e);
-    crate::lifecycle::spawned(world, e);
-    Some(e)
 }
 
 #[crate::probe::hit]

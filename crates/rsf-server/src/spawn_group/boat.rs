@@ -9,7 +9,7 @@ use rsf_physics::v3;
 use serde_json::Value;
 
 use super::data::{f, vec};
-use super::{SpawnGroups, action, boat_ai, spawn};
+use super::{SpawnGroups, action, boat_ai, create};
 use crate::entity::invoke_handler::{InvokeAction, InvokeHandler, invoke_randomized};
 use crate::math::{Vec3, unity};
 use crate::rand;
@@ -133,7 +133,7 @@ pub(crate) fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics
     for (i, o) in offsets.into_iter().enumerate() {
         let p = Vec3::new(at.0 + o.x, o.y, at.1 + o.z);
         let prefab = if spawns_pt && i == 0 { pt } else { rhib };
-        let Some(e) = spawn::create(world, prefab, p, q, false) else { continue };
+        let Some(e) = create::create(world, prefab, p, q, false) else { continue };
         if let Some(ai) = ai_of(world, e) {
             boat_ai::load::reset(world, ai);
         }
@@ -287,7 +287,7 @@ fn cache_important_scientists(world: &mut World, boat: Entity) {
 /// port: BoatAI.SpawnScientist — at the boat's mount anchor, then mounted without checks.
 fn spawn_scientist(world: &mut World, boat: Entity, seat: Entity, prefab: u32) {
     let at = crate::vehicle::npc_mount::mount_anchor(world, boat);
-    if let Some(npc) = spawn::create(world, prefab, at, Quat::IDENTITY, false) {
+    if let Some(npc) = create::create(world, prefab, at, Quat::IDENTITY, false) {
         crate::vehicle::npc_mount::attempt_mount_unchecked(world, npc, seat);
     }
 }
