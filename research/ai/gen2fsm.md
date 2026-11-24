@@ -34,7 +34,7 @@ first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai
   - **StateEnv + AnimEnv** (push 3). `try_set_target` uses vanilla's `bypassCooldown = true` default.
     `position(id)` answers from the tick's facts (the target, `Predator.known`). Invokes go in
     `Predator.invokes` (TODO(exact): lockstep `InvokeHandler` order). `play` gives an in-place
-    clip its length via `Prefab::clip_length`. TODO(exact): a RootMotionData's root motion.
+    clip its length via `Prefab::clip_length`; `play_rm` plays a RootMotionData (push 13).
   - **CombatEnv** (push 4). Inline or deferred, per vanilla:
     - `OnAttacked`, `DoPush`: deferred. They sit only in `DoDamage`, which `State_Attack`/`_AttackWithTracking`/`_DeadlyAttack`
       invoke (`Owner.Invoke(DoDamageAction, Delay + AI.defaultInterpolationDelay)`). They queue as
@@ -212,15 +212,12 @@ Closed (2026-11-24):
   Restore gap: a mid-window memory entry starts with no cache (vanilla's may be <1 s old).
 
 Reached and open:
-- PlayAnimationRM / Growl / Intimidated / **Attack** (Wolf2's `attack` is `State_Attack :
-  State_PlayAnimationRM`, Wolf2FSM.cs:25) → `play` (predator_env.rs:236). rsf-ai root_motion.rs has
-  the whole player ported (TakeFromPool(rmData) resets `constrainToNavmesh = true`, so motion goes
-  through `Agent.Move(nav delta)` + `set_rotation`; y curve unused). Missing: (1) truth for
-  `RootMotionPlayer.rootBoneLocalZOffset` ([SerializeField], RootMotionPlayer.cs:205; not in gen2.json:
-  add `rec["rootMotionPlayer"] = Part<RootMotionPlayer>(ser, go)` to tools/truth/src/Gen2Dump.cs and
-  rerun truth on a clone), (2) per-clip PlayServerState on the montage `Clip` (initial rot,
-  last offsets) stepped in `Host::montage_tick` for an rmData play only (basic animals' clips stay
-  in-place), (3) the curve evaluation as unreachable.rs does (`curve(anim_clip, Curve, t)`).
+- Root motion: done in push 13 (below) except its slot: TODO(exact) host.rs `montage_tick` (vanilla's
+  PlayServerTick is an InvokeRepeating(0,0) in InvokeHandler.LateUpdate, after the whole FSM queue;
+  ours moves right after the owner's agent tick). Fix = a lockstep queue key like predator_invoke.rs.
+- PlayServer over a still-playing current: vanilla's `StopServer(current)` (interrupt true) sends
+  CL_StopMontage first (RootMotionPlayer.cs:254-257, 311-326); ours' env.rs `play_server` sends none.
+  Shared with basic animals (a behaviour push of its own); check which states leave a clip playing.
 - SeesFood → `find_food`: rsf-ai hazards.rs `FoodManager` and sense/detect.rs are ported, unwired.
   Host: a field on `Ai` (no Resource). Hooks: BaseCorpse ServerInit/TransformChanged/DestroyShared
   (combat/corpse_port.rs `FoodManagerCall` exists, unconsumed), WorldItem.InitializeItem/DestroyItem/
@@ -235,15 +232,50 @@ Reached and open:
   never triggered). Both managers' `Tick` draw `Random.Range(4, 6)` (sites
   `NpcNoiseManager.Tick`/`NpcFireManager.Tick`): check rand.jsonl/census for those sites before
   ticking them (a new draw shifts the stream). Voice: conn/voice.rs → `OnPlayerVoiceChat`.
+- Food call sites (rsre xref callers): Add ← BaseCorpse.ServerInit, WorldItem.InitializeItem,
+  State_DragCorpse.OnStateExit; Move ← BaseCorpse/DroppedItem.TransformChanged; Remove ←
+  BaseCorpse.DestroyShared, WorldItem.DestroyItem/RemoveItem, State_DragCorpse/BringFoodBackToWater
+  enter; GetFoodAround/IsFoodImmobile ← SenseComponent.TickFoodDetection (SenseComponent.cs:1205, every
+  sense tick: TickHearing, TickFoodDetection, TickFireDetection, ForgetOldAttackers, TickTargeting
+  at :849-853); Contains ← FindFood (:1194). Grid default ctor = (32, 8096) as rsf-ai's. Ours: corpses
+  from animal/corpse.rs `server_init`, combat/corpse.rs, npc/corpse.rs `create_corpse`; rsf-ai
+  sense/detect.rs `Detect` (state) needs a home on Parts.
 - New: `NPCEncounterTimer.onShouldGiveUp` → `EncounterEndTrans` (Wolf2FSM.cs:110; wolf.rs
   `encounter_end`, basic.rs too) is never triggered: rsf-ai encounter.rs unwired in rsf-server. Bears
-  share the gap.
+  share the gap (behaviour change for live bears). Vanilla order (FSMComponent.cs:16-35, RunJob):
+  Senses.Tick → NPCEncounterTimer.Tick → FSM Tick → NpcBarkComponent.Tick → NPCNetworking.Tick.
+  Tick writes allies inline (StartTimer/GiveUp of initial allies). giveUpDurationSeconds: gen2.json
+  `encounter` (120; Tiger/Panther 300, Croc 60): not in prefabs jsonl yet (ai-gen2-init + fill).
+  Rate reads Trans_TargetIsNearFire.Test (needs fire, item 3).
 - To check, settled: Kind::Attack is State_Attack (no Track: `track` unreached by Wolf2). Open:
   invoke order outside lockstep (predator_invoke.rs:72/105, live only, replay is lockstep); Bark/Howl
   closure census name (:25; rsre xref shows `Invoke(Action, float)`, not the ldftn target);
   restored predator state (predator_tick.rs:129); player Known fields (:108).
 Not reached by Wolf2: shore (croc: GoBackToWater, TooFarFromWater), mount (IsTargetProtectedByMount),
 wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leaves, croc water cache.
+
+## Push 13 (80781b7f9): root motion (item 5)
+
+- rsf-ai: `AnimEnv::play_rm(rm asset name)`; `PlayAnimation.rm` (bodies.rs `play(r, rm)` keeps the
+  RMD name `Animation.name`; Hurt's StrongHitL/R/WeakHit are RMD names). `root_motion::CurveEnv`
+  (curve_eval/len) split out of RootMotionEnv so `Step`/`SeedMotionAccumulators` run on curves only.
+  `MotionCurves::data(rm, in_place)` builds a RootMotionData whose CurveId = `Curve::of` index.
+  `Prefab::root_motion_clip(rm)` (in-place clip from `<f>.inPlaceAnimation.*`),
+  `Prefab::root_bone_local_z_offset` (`AnimPlayer.rootBoneLocalZOffset` of the gen2 InitShared record).
+- Host: `Clip.rm: Option<Box<PlayServerState>>` (mod.rs); env.rs `play_root_motion_data` =
+  TakeFromPool(rmData) at the agent pose + PlayServer; host.rs `root_motion_tick` steps it, mirrors
+  elapsed/playing into `Clip.m`, and moves via one unbatched `Moving::move_by` (1-agent slice, fresh
+  TransformBatch: vanilla's batch is inactive outside path following) + `store_rotation`.
+  `RmCurves` (host.rs) evaluates as predator_kinds.rs `curve`. predator_env.rs `track` now ports
+  RootMotionPlayer.Track inline (tiger/croc). GroundEnv is now `{physics, dt}`.
+- Truth: Gen2Dump.cs adds `rootMotionPlayer`; staged out/truth-stage/gen2fsm/run/gen2.json (world 1/1000,
+  clone 26139947-gen2fsm, port 29560): identical to out/truth's but for that key (jq -S diff). Install
+  after acceptance: backup + cp/mv; consumers ignore the key (MotionCurves reads `rootMotion`).
+  Offsets: Crocodile -1.14, every other prefab 0.
+- ai-gen2-init: `AnimPlayer.*` keys; replaces records in place; no longer drops the class's team line
+  (it used to: `ours` matched the `--teams` lines too). Re-ran for Wolf2 and Jellyfish: only the new key.
+- Unreached live (predators pinned): pure. Livestock's rmData plays stay in place
+  (TODO(exact) livestock/prefab.rs).
 
 ## Item (c): inline OnAttacked at the call point (c49c6347e; accepted)
 
@@ -284,6 +316,15 @@ Steps at the call, each against vanilla's order (one shared helper on the host, 
   trace every changed entry with aicmp/firstdiv/statediff.
 - ScientistNPC2 bench brain (npc-networking#14900/14908/14916), then `task port:queue -- ai`.
 - After the fix-speedup wave lands: merge master (ab-bytes cache makes controls cheap).
+
+## Files read (push 13)
+
+- Vanilla: RootMotionPlayer.cs (all: Step :150-193, PlayServer :243-265, PlayServerTick :272-297,
+  Track :299-310, StopServer :311-326); NpcFoodManager.cs (all); SenseComponent.cs:836-856,
+  1185-1300; NPCEncounterTimer.cs (all); FSMComponent.cs:16-35; RustNavMeshAgent.cs:2030-2043, 2903-2925.
+- Ours: rsf-ai root_motion.rs (all), montage.rs, motion_curves.rs, prefab.rs:15-230, agent/moves.rs:140-290,
+  agent/tick.rs (all), hazards.rs:140-204, encounter.rs; rsf-server host.rs, env.rs:25-80/150-250,
+  predator_env.rs:200-261, predator_ground.rs, predator_tick.rs:100-135, corpse_port.rs, animal/corpse.rs:70-100.
 
 ## Files read (push 8-10)
 
