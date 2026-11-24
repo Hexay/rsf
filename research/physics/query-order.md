@@ -63,12 +63,17 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
 
 ## worlditem-spoil (open)
 
-- Vanilla `AntiHack.TestNoClipping` (AntiHack.cs:233-278) returns the same bool for any overlap order:
-  every collider is scanned before the recheck casts, which are any-hit. So vanilla's 24 vs ours' 1179
-  is not a vanilla order effect; ours' sensitivity to insertion order (recapture § Roofs) points at an
-  order-dependent step in ours. Next: `out/bin/23385e88…/replay regress run -j 2 worlditem-spoil
-  --fresh`, then count `rsf_server::validate` "AntiHack <type> … collider (layer, owner)" lines for
-  player 22763 from t≈12.764 (entity/antihack.rs:221-235 logs them).
+- Vanilla `AntiHack.TestNoClipping` (AntiHack.cs:233-278) returns the same bool for any overlap order
+  (blocking = any collider; recheck flags; closest-hit casts). Ours (rsf-antihack noclip.rs:96-159) is
+  the same shape. Not an order effect.
+- Traced (master 23385e88, leased copy out/physorder/spoil-master): 1156 of player 22763's 1160
+  `tick rejected (too_far true)` lines are forced to one point, (701.418, 4.237, -677.958), all after
+  the first `AntiHack NoClip … (13, 32178) magnetcrane.entity.prefab … cast 0` (log t 30.434). The crane's
+  Vehicle_Detailed (13) collider sets `recheck`; our ray/sphere recheck then hits the crane, vanilla's
+  doesn't. The path end stays at the NoClip point and the recorded ticks never come back to it, so every
+  tick after that is rejected → the ForcePositionToParentOffset flood. Only 4 rejections are elsewhere.
+- Next: which crane collider the recheck hits and its pose vs vanilla (crane arm/magnet transforms,
+  Vehicle_Detailed shapes from the prefab); a `repro` probe of vanilla's cast at that path.
 
 ## Native b2 (static) functions, for the entity-static insert port
 
