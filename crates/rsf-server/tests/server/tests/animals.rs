@@ -113,7 +113,7 @@ fn an_animal_killed_drops_its_corpse_which_is_gathered_then_gibbed() {
 fn with_brains(f: &mut Fight) {
     let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/prefabs-26139947.jsonl")).unwrap();
     let prefabs = rsf_ai::prefab::load(&text).into_iter().map(|(c, p)| (c, std::sync::Arc::new(p))).collect();
-    f.h.sim.world_mut().insert_resource(crate::animal::brain::Ai { prefabs, nav: None });
+    f.h.sim.world_mut().insert_resource(crate::animal::brain::Ai { prefabs, nav: None, teams: rsf_ai::prefab::teams(&text) });
 }
 
 fn corpses(f: &mut Fight) -> usize {
