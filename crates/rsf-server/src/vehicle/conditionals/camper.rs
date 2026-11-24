@@ -18,7 +18,7 @@ use crate::weapons::world_object::Parented;
 fn seat_config(world: &World, module: Entity) -> Option<SeatConfig> {
     let def = world.get_resource::<ModuleData>()?.modules.get(&crate::vehicle::prefab(world, module)?.id)?;
     let active = &world.get::<ModuleConditionals>(module)?.active;
-    def.conditionals.iter().zip(active).filter(|(_, a)| **a).filter_map(|(c, _)| c.seat_config.clone()).last()
+    def.conditionals.iter().zip(active).filter(|(_, a)| **a).filter_map(|(c, _)| c.seat_config.clone()).next_back()
 }
 
 /// port: VehicleModuleCamper.PostConditionalRefresh — each mountable to its seat position, the bbq
