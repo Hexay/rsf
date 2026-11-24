@@ -150,13 +150,47 @@ the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_
   SampleGroundPositionWithPhysics (no host AgentEnv: returns a miss at the target), inline
   OnAttacked order vs later sends.
 
-## Next
+- Proof: control ffb vs ffb 221/221, 1948 same; A/B ffb19a1b9 vs db08f3f2f 221/221, 1948 same,
+  0 diff (out/gen2fsm/ab/{control-p9,ab-p9}.txt). Sim tests at db08: 855 pass. Landed (accepted).
+- Plugin test (oxide_plugins_load…, items.rs:115) failed once in push 8's first full run only;
+  base e05 full `--test server` 698/0, db08 full 855/0. Not reproduced; not attributed.
 
-- InitShared SetState/SetFsmActive (predator.rs `build` TODO; `basic::start` is the model).
-- Live switch: drop `is_predator` from `prefab_of`/`live_class`; A/B all entries, trace each
-  changed entry (aicmp/firstdiv/statediff). Expect wolves to stay pinned on the open TODO(exact)s
-  above (curves, food, fire, view cone, ground sampling).
-- ScientistNPC2 bench brain (vectors npc-networking#14900/14908/14916), then `task port:queue -- ai`.
+## Push 10 (e038504a1 + merge 4deede2c5): InitShared start
+
+- `Graph.first` (wolf `h.wait`, sea `h.spawning`); predator_tick::tick calls the existing
+  `rsf_ai::predator::start` when `fsm.current` is None (first tick, as `basic::start`).
+- prepush PASS at 4deede2c5. Remaining: filtered tests (rsf-ai + rsf-server animal/brain, per the
+  new brief), push, replay-at both shas, A/B vs db08f3f2f (control first).
+
+## Next (coordinator, before the live switch; each its own push)
+
+- (a) Curve keys: extend tools/truth to dump AnimationCurve keys (time, value, in/outTangent,
+  weighted mode) for the states' RootMotionData curves; install with cp+mv + backup; port Unity's
+  curve Evaluate from rsf-unity or UnityPlayer.so (never hand-written). Consumer:
+  predator_kinds.rs `UnreachableEnv::curve` (returns 0, TODO(exact)).
+- (b) An AgentEnv on the predator host for SampleGroundPositionWithPhysics (rsf-ai
+  agent/sample.rs:84); consumer `sample_ground_under` in predator_kinds.rs.
+- (c) Inline OnAttacked (State_AttackUnreachable.SetPhase Attack) at vanilla's call point inside
+  the update, Known snapshot updated. Hard part: the tick runs with the world's lends taken
+  (Host::lend takes nav/layers/rand) and melee::on_attacked needs &mut World; needs a design
+  (e.g. give the lends back around the call, or split the FSM tick at that point). Ask first.
+- Then the live switch: drop `is_predator` from `prefab_of`/`live_class` (mod.rs); A/B all,
+  trace every changed entry with aicmp/firstdiv/statediff.
+- ScientistNPC2 bench brain (npc-networking#14900/14908/14916), then `task port:queue -- ai`.
+- After the fix-speedup wave lands: merge master (ab-bytes cache makes controls cheap).
+
+## Files read (push 8-10)
+
+- rsf-server brain: tick.rs (all), host.rs (Host, lend), predator.rs, predator_env.rs,
+  predator_kinds.rs, predator_guards.rs:100-163, predator_hunt.rs:1-160, bite.rs, sight.rs:77-207,
+  networking.rs, critter.rs:70-107 (release_pause, set_flag writes critter Part: don't use for wolves).
+- entity: invoke_tick.rs, invoke_actions.rs, invoke_handler.rs:14-228.
+- rsf-ai: vision/mod.rs:1-205, sense/allies.rs, predator/dispatch.rs, bodies.rs, mod.rs (start
+  at :239), fsm/states/{attack,circle,reachable,unreachable}.rs, root_motion.rs:1-80.
+- Vanilla: SenseComponent.cs:518-560, 767-830; InvokeHandler.cs:49-86; BaseCombatEntity.cs:705-720,
+  1228-1250; BasePlayer.cs:13900 (DoPush); State_Attack.cs:40-75; State_AttackUnreachable.cs (all);
+  RustNavMeshAgent.cs:987-1030, 2563-2600 (pausingSources); Wolf2FSM.cs:342, JellyfishFSM.cs:71,
+  SeaTurtleFSM.cs:193.
 
 ## Files read (push 7)
 
