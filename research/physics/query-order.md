@@ -104,14 +104,22 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   `readelf -r -W UnityPlayer.so | awk '$3=="R_X86_64_RELATIVE"{print $1,$4}'`; FDE ranges from
   `readelf --debug-dump=frames`. Disassembly dumps: `<scratchpad>/physorder/{ov,aov}.s` (not tracked).
 
-## Relaunch state (2026-11-24)
+## Relaunch state (2026-11-24, round 2)
 
-- Truth A/B (components.json Rigidbody, all 223 entries; nothing reads the field, so expect same but coverage):
-  runner `<scratchpad>/physorder/truth-ab.sh` (A = 5d292d386 + installed truth, B = 77c0bd69d + staged via
-  `RSF_REGRESS_TRUTH`; control A vs A first), log `out/physorder/truth-ab.log`, outputs `out/physorder/truth-ab/`
-  (`control.txt`, `ab.txt`). If the scratchpad is gone, rerun the same with `tools/replay-at.sh` binaries.
-- Diagnostic replay (queued behind the A/B, same session): builds 7eb23e6c4, leased worlditem-spoil run, copy in
-  `out/physorder/spoil-diag/` (server.log NoClip lines carry `part <AABB> at <owner Transform>`).
+- Jobs chain on log files (each waits for the previous `^done`); scratchpad runners `<scratchpad>/physorder/`:
+  1. `truth-ab.sh` → `out/physorder/truth-ab.log`, `truth-ab/{control,ab}.txt` (A = 5d292d386 + installed truth,
+     B = 77c0bd69d + staged via `RSF_REGRESS_TRUTH`; nothing reads the field: expect same but coverage).
+  2. `logab.sh` → `log-ab.log`, `log-ab/{control,ab}.txt` (7eb23e6c4 vs 77c0bd69d, its parent's binary), then
+     `spoil.sh diag` → `out/physorder/spoil-diag/` (NoClip lines carry `part <AABB> at <owner Transform>`).
+  3. `crane-ab.sh 5bfca7218` → `crane-ab.log`, `crane-ab/{control,ab,changed}.txt`, per changed entry `crane-ab/<e>/{a,b}`
+     + snapcount L1 + too_far count (A = 7eb23e6c4 binary + live library; B = 5bfca7218 + staged library via
+     `RSF_REGRESS_COLLIDERS`).
+- Push 3 (5bfca7218, local, not pushed): `.crn` sidecar (`library/crane_poses.rs`) + `vehicle/crane_colliders.rs`;
+  `Vehicle::animator_steps` counts fixed steps (`engine::fixed_step` end). Staged bake
+  `out/physics-stage/physorder/26139947/` (`cranebake.sh`): every other file byte-equal to live, `.bv4` reflinked;
+  crane 38 paired / 1 unpaired (fuel_storage, constant), 15 posed, steps 128, period 8 (proved over the 600-step
+  default run). `crn.py <.crn>` summarises it. Unit tests `crane_poses::` 2 pass.
+- Install after acceptance: craneposes.json → out/truth/26139947/, `.crn` → out/physics/26139947/ (cp .tmp + mv).
 - Staged, not installed: `out/truth-stage/physorder/truth-26139947/` (installed truth + new components.json, byte
   diff = only Rigidbody records added), `out/truth-stage/physorder/craneposes.json`.
 - Install (after the pins land, A/B clean): `cp <staged> out/truth/26139947/<f>.tmp && mv` onto `<f>`, old one kept as
