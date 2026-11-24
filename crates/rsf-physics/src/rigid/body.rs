@@ -38,7 +38,7 @@ impl Default for Body {
 type Mat = [Vec3; 3];
 
 impl Body {
-    /// port: NpRigidDynamic::getGlobalPose (vfunc +0x98, 0x1ebd000 → 0x1ebdf30) — `body2World · body2Actor⁻¹`:
+    /// Native NpRigidDynamic::getGlobalPose (vfunc +0x98, 0x1ebd000 → 0x1ebdf30) — `body2World · body2Actor⁻¹`:
     /// `Rigidbody.position` / `.rotation` (dispatch slot 8).
     pub fn global_pose(&self) -> Pose {
         let a = self.cmass;
@@ -48,14 +48,14 @@ impl Body {
         Pose { q: quat_mul(b.q, inv_q), p: rotate(b.q, inv_p) + b.p }
     }
 
-    /// port: NpRigidDynamic::setGlobalPose (vfunc +0xa0, 0x1eb8920) — `body2World = pose.getNormalized() · body2Actor`,
+    /// Native NpRigidDynamic::setGlobalPose (vfunc +0xa0, 0x1eb8920) — `body2World = pose.getNormalized() · body2Actor`,
     /// normalized by `q · (1/√(((x²+y²)+z²)+w²))`. Unity's transform sync calls it, so a pose read back drifts by ulps.
     pub fn set_global_pose(&mut self, pose: Pose) {
         let n = normalized(pose.q);
         self.body2world = Pose { q: quat_mul(n, self.cmass.q), p: rotate(n, self.cmass.p) + pose.p };
     }
 
-    /// port: NpRigidDynamic::setCMassLocalPose (vfunc +0xd8, 0x1eb9460; body2World via 0x1eb9920) — the actor pose
+    /// Native NpRigidDynamic::setCMassLocalPose (vfunc +0xd8, 0x1eb9460; body2World via 0x1eb9920) — the actor pose
     /// is kept: `body2World = getGlobalPose() · body2Actor'`, q normalized as setGlobalPose does. Unity's
     /// automatic-inertia sync calls it twice per re-derivation (research/vehicles/car-sim.md § Push 4).
     pub fn set_cmass_local_pose(&mut self, pose: Pose) {
@@ -65,26 +65,26 @@ impl Body {
         self.body2world = Pose { q: quat_mul(g.q, n), p: rotate(g.q, pose.p) + g.p };
     }
 
-    /// port: NpRigidBodyTemplate::getMass (vfunc +0xf0, 0x1ebd2d0).
+    /// Native NpRigidBodyTemplate::getMass (vfunc +0xf0, 0x1ebd2d0).
     pub fn physx_mass(&self) -> f32 {
         if self.inv_mass > 0.0 { 1.0 / self.inv_mass } else { 0.0 }
     }
 
-    /// port: NpRigidBodyTemplate::getMassSpaceInertiaTensor (vfunc +0x108, 0x1ebd480): `Rigidbody.inertiaTensor`
+    /// Native NpRigidBodyTemplate::getMassSpaceInertiaTensor (vfunc +0x108, 0x1ebd480): `Rigidbody.inertiaTensor`
     /// (dispatch slot 0x1d).
     pub fn inertia(&self) -> Vec3 {
         let inv = |x: f32| if x == 0.0 { 0.0 } else { 1.0 / x };
         v3(inv(self.inv_inertia.x), inv(self.inv_inertia.y), inv(self.inv_inertia.z))
     }
 
-    /// port: NpRigidDynamic::addForce(eFORCE) (vfunc +0x178 → addSpatialForce 0x1eba500 → Sc::BodyCore
+    /// Native NpRigidDynamic::addForce(eFORCE) (vfunc +0x178 → addSpatialForce 0x1eba500 → Sc::BodyCore
     /// 0x1fa52b0) — the state change: `linAcc += F · invMass` per lane. Waking is not modelled.
     pub fn add_force(&mut self, f: Vec3) {
         let m = self.inv_mass;
         self.lin_acc = v3(self.lin_acc.x + f.x * m, self.lin_acc.y + f.y * m, self.lin_acc.z + f.z * m);
     }
 
-    /// port: NpRigidDynamic::addTorque(eFORCE) (vfunc +0x180 → 0x1eba500) — `angAcc += invI_world · T`.
+    /// Native NpRigidDynamic::addTorque(eFORCE) (vfunc +0x180 → 0x1eba500) — `angAcc += invI_world · T`.
     pub fn add_torque(&mut self, t: Vec3) {
         let a = mul(&self.global_inv_inertia(), t);
         self.ang_acc = v3(self.ang_acc.x + a.x, self.ang_acc.y + a.y, self.ang_acc.z + a.z);
@@ -122,7 +122,7 @@ impl Body {
         [v3(i00, i01, i02), v3(i01, i11, i12), v3(i02, i12, i22)]
     }
 
-    /// port: vfunc +0x210 (0x1ebc0d0) — the world inertia: the symmetric inverse of `global_inv_inertia`, identity for a
+    /// Native vfunc +0x210 (0x1ebc0d0) — the world inertia: the symmetric inverse of `global_inv_inertia`, identity for a
     /// zero determinant.
     fn world_inertia(&self) -> Mat {
         let g = self.global_inv_inertia();
