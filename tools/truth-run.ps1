@@ -58,6 +58,7 @@ finally {
     if (Test-Path $identityDir) { Remove-Item $identityDir -Recurse -Force }
     if (Test-Path $manifest) { Get-ChildItem $dumpDir -Include *.json, *.bin -Path (Join-Path $dumpDir '*') | Copy-Item -Destination $dest -Force }
     Copy-Item (Join-Path $ServerDir 'RustDedicated_Data\StreamingAssets\RandomUsernames.json') $dest -Force
+    Copy-Item (Join-Path $ServerDir 'RustDedicated_Data\StreamingAssets\LivestockNames*.json') $dest -Force
     # The install is shared with other captures; leave nothing of ours behind.
     Remove-Item $dll -Force -ErrorAction SilentlyContinue
     Remove-Item $dumpDir -Recurse -Force -ErrorAction SilentlyContinue
