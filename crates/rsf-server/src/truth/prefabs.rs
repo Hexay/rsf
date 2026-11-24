@@ -104,6 +104,8 @@ pub struct Prefabs {
     loaded: FxHashMap<u32, u32>,
     /// Prefabs whose chain holds [`ANIMAL_TYPE`] (`animal::is_animal`, per frame per networkable).
     animals: FxHashSet<u32>,
+    /// livestockspecials.json (`LivestockSpecialTable.Instance`); None = no file, or the asset didn't load.
+    pub livestock_specials: Option<rsf_ai::livestock::specials::SpecialTable>,
 }
 
 /// The base class of every animal (`Rust.Ai.Gen2.BaseNPC2`).
