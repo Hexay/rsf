@@ -1,0 +1,6 @@
+# Boots core-bag.txt's det-end.sav (SAVE=…, beside the m2 .map): SleepingBag.Load(fromDisk) of bd with
+# its deployer, name, owner, favourite and compass set, beside the save's other bags.
+# Capture: copy the core-bag run's det-end.sav beside proceduralmap.1000.12345.289.map, then
+#   SYSTEM=core-bag-load FRAMES=64 PROBES=data/vector-probes/server/core-bag-load.toml SAVE=<it> tools/vectors-run.sh
+1 env.time 12
+1 ai.think false

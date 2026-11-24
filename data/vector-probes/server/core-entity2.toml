@@ -146,6 +146,7 @@ save = true
 clock = true
 ret = true
 state = ["transform.rotation"]
+graph = ["parentEntity.uid"]
 when = { prefab = "deployable", frames = "36-200" }
 cap = 200
 
