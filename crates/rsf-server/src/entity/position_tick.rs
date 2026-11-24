@@ -45,6 +45,7 @@ pub fn tick(world: &mut World, e: Entity) -> bool {
 }
 
 /// port: BaseEntity.NetworkPositionTick — whether this call runs `TransformChanged`.
+/// TODO(exact): the callers' `TransformChanged` lacks `InvalidateNetworkCache` (as `position_net::transform_changed`).
 #[crate::probe::hit(vector = super::position_tick_vector::network_position_tick)]
 pub fn runs(world: &mut World, e: Entity, changed: bool) -> bool {
     let mut ent = world.entity_mut(e);

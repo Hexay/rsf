@@ -42,11 +42,12 @@ pub fn network_position_tick(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BaseEntity.TransformChanged — the group update (`ShouldUpdateNetworkGroup` = `syncPosition`,
-/// true for every position ticker).
+/// port: BaseEntity.TransformChanged — `InvalidateNetworkCache`, then the group update
+/// (`ShouldUpdateNetworkGroup` = `syncPosition`, true for every position ticker).
 #[crate::probe::hit(vector = skip("lockstep handler state"))]
 fn transform_changed(world: &mut World, e: Entity) {
     if world.get::<Networkable>(e).is_some() {
+        super::net_cache::invalidate(world, e);
         try_schedule_update_network_group(world, e);
     }
 }
