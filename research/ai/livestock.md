@@ -167,6 +167,35 @@ Before the team data: 27/17, 7/4, 14/5.
   23.224), sja3-npcshots-s25 calf 35349 (9.451 vs 9.571). L1 tally of 41d8d03b3: 38 better, 62
   equal, these 2 worse (scratchpad livestock/l1all.sh).
 
+## Round 9 (2026-11-24, from 23385e883)
+
+- Navtiles (2c05e72b7 + 800088ffc): `+rsf.livestock.navtiles <probe.jsonl>` (livestock/navtiles.rs,
+  rsf-nav `replay::clocked_landings`). Each default AddTile/FailTile directly under a clocked
+  `BackgroundTileBuilder.TickOnMainThread` takes that tick's `clk[0]` (Time.time); those with
+  tt > the save's Time.time land on the host's navmesh before the FSM pass (ServerMgr.cs:1243
+  RustNavigation.Tick before :1283 RunList; RustNavmesh.cs:901 BeginSave builds the payload on the
+  main thread, so the file holds every earlier landing). Only livestock-herd-navtiles has records
+  (6845 after the save; herd-r3's probe has none). Live on/off (out/livestock/navtiles/, scratchpad
+  livestock/navtiles-onoff.sh): sheep 12682 end pos.y = vanilla's 0x408e3469 (off 0x408e3468), state≠
+  52 → 51, snapshot L1 0 → 0; both sheep only Rest in that window (traces 3/3 equal), so motion
+  is untested there. Default bytes: ab-bytes 23385e883 → 2c05e72b7, 1966 same, 0 DIFF.
+  Door-flag writes (SetDoorPolyFlags*) aren't under the tick: not landed (TODO).
+- Late puppet step (task 2), traced: not puppet.rs. sja3-npcshots-s25 calf 35349 is an
+  `entity.spawn CalfMale` ConsoleCommand (tap in-record f 262531, tt 829.30267). Vanilla, one frame:
+  Net.sv.Cycle runs the command (spawn's ordered sends 439.29881), then BasePlayer.ServerCycle's
+  SendEntityUpdates flushes conns 663/364 with the calf unordered from the spawn's cache (439.2993),
+  then spoil/needs and the FSM's herd_state (rand.jsonl, same tt). Ours (free clock) flushed 663 at
+  9.446, spawned at 9.449 in a later step, so the calf waits in 663's SnapshotQueue to its next
+  update (9.571), after the PackedSyncVar flush invalidated the cache → ordered. The pinned cached
+  step only poses (queued-pose; PuppetSends counters equal A/B). combat4-hurtparent-s16 cow 34384 is
+  the same shape (conn 344: ours spawn 23.164, flush 23.170 without it, send 23.224). Cause: a
+  packet and a pinned update frame of one vanilla frame land in different free-clock steps
+  (SESSIONS.md § Frame grid)? No: under `RSF_REGRESS_FRAME_GRID=1` (out/livestock/grid-late/, binary
+  2c05e72b7) both stay late (34384 conn 344 23.224, 35349 conn 663 9.574), and ours' 663 flush
+  stamps straddle the spawn (35002/35348/34515 at 9.446, spawn 9.450, 26468… at 9.450). Next: one
+  run with `+rsf.trace` on `send_entity_updates`, `Subscriber::queue` and the spawn command, to get
+  ours' in-frame order (vanilla's: command in Net.sv.Cycle before ServerCycle's flush). Unfixed.
+
 ## Open
 
 - No reached leaf is unported (TrustOf 6812ed186; TrySetTarget, PlayServerAdditive after it).
