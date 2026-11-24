@@ -98,6 +98,13 @@ first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai
   vanilla's (bear attack); ai8-roam2 cow corpse now exists as vanilla's; ai12-hunt bear 28865 and
   ai9-bears bear 27807 extra Entities snapshot (target change), same aicmp/statediff totals.
   Bench 1821 pass / 201 known / 521 skip / 0 fail; npc-networking-sense known.txt (3 lines) removed.
+- 994da6a89 (CanSee, DoPush, shield): control af36 vs af36 identical; A/B af36f3dd2 vs 18282595f
+  223/223, only coverage.json differs, statediff 0 (out/gen2fsm/ab/ab-p11-pure.txt). Accepted, wave 186.
+- be7e3f082 (water cache): control 1828 vs 1828 identical (control-p12.txt); A/B 18282595f vs
+  be7e3f082: 222/222 byte-identical, coverage included (ab-p12.txt). No corpus entry has a target in
+  water at ≥0.3 m, so no livestock, basic or wolf entry changes (L1: all equal). livestock-spawninit
+  was missing on both sides while rf-recapture re-pinned it: ab-p12-ls.txt.
+- 715338a53: ab-bytes `declare -A skip=() cached=()` (set -u on bash 5.3), pushed on its own.
 - 3f28fffe0 (master merge): the 15 entries new since 73d (gather8-*, livestock-herd-graze-r15),
   m77 vs 3f2: 0 diff.
 - Pattern: the data file is read at runtime from the cwd. A base binary run in the branch tree would
