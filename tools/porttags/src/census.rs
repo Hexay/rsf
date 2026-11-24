@@ -136,24 +136,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn list_lines_need_a_reason() {
-        let ok = parse("# head\n\nMapUploader.UploadMap  # HTTP upload\nA+B.C # nested\n").unwrap();
+    fn list_lines_need_a_reason() -> Result<(), String> {
+        let ok = parse("# head\n\nMapUploader.UploadMap  # HTTP upload\nA+B.C # nested\n")?;
         assert_eq!(ok.get("MapUploader.UploadMap").map(String::as_str), Some("HTTP upload"));
         assert!(ok.contains_key("A.B.C"));
-        let hashed = parse("A.<Loop>d__#.get_Current  # iterator\n").unwrap();
+        let hashed = parse("A.<Loop>d__#.get_Current  # iterator\n")?;
         assert_eq!(hashed.get("A.<Loop>d__#.get_Current").map(String::as_str), Some("iterator"));
         assert!(parse("X.Y\n").is_err());
         assert!(parse("X.Y  #  \n").is_err());
         assert!(parse("X.Y # a\nX.Y # b\n").is_err());
+        Ok(())
     }
 
     #[test]
-    fn summary_splits_listed_names() {
+    fn summary_splits_listed_names() -> Result<(), String> {
         let c = |n: u64| Called { calls: n, systems: BTreeSet::new() };
         let census: BTreeMap<String, Called> = [("A.a", c(5)), ("A.b", c(7))].into_iter().map(|(n, c)| (n.to_owned(), c)).collect();
-        let list = parse("A.a # x\nA.b # y\nA.gone # z\n").unwrap();
+        let list = parse("A.a # x\nA.b # y\nA.gone # z\n")?;
         let b = "A.b".to_owned();
         let covered = BTreeSet::from([&b]);
         assert_eq!(summary(&list, &census, &covered), format!("unobservable ({UNOBSERVABLE}): 3 listed, 1 unported (5 calls), 1 tagged anyway, 1 not in the census"));
+        Ok(())
     }
 }
