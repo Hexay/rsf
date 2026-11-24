@@ -40,20 +40,44 @@ pub fn can_stick_to(world: &World, e: Entity, target: Entity) -> bool {
 /// parent, the stick effect.
 #[crate::probe::hit]
 pub fn do_stick(world: &mut World, e: Entity, position: PVec3, normal: PVec3, ent: Entity, collider: Option<HitCollider>) {
-    let (mut target, mut position) = (ent, position);
-    if world.get::<Explosive>(target).is_some() {
-        let Some(p) = world.get::<Parented>(target).copied() else {
-            return;
-        };
-        position = world.get::<Transform>(target).map_or(position, |t| t.position.into());
-        target = p.parent;
-    }
+    let Some((target, position)) = through_explosive(world, ent, position) else {
+        return;
+    };
     if let Some(mut b) = world.get_mut::<Body>(e) {
         b.stop();
     }
-    if target == e || world.get::<Parented>(target).is_some_and(|p| p.parent == e) {
+    if is_own_child(world, e, target) {
         return;
     }
+    place_on(world, e, position, normal, target, collider);
+    if world.get::<crate::combat::hurt::Combat>(target).is_some() {
+        crate::combat::hurt::set_just_attacked(world, target);
+    }
+    if let Some(fx) = fields(world, e).and_then(|f| f.stick_effect) {
+        let at = position;
+        super::super::effects::run_broadcast(world, &fx, at, PVec3::UP);
+    }
+}
+
+/// `DoStick`'s hop: hitting an explosive sticks onto its parent at its position; an unparented
+/// one takes nothing (`None`).
+pub(crate) fn through_explosive(world: &World, ent: Entity, position: PVec3) -> Option<(Entity, PVec3)> {
+    if world.get::<Explosive>(ent).is_none() {
+        return Some((ent, position));
+    }
+    let p = world.get::<Parented>(ent).copied()?;
+    Some((p.parent, world.get::<Transform>(ent).map_or(position, |t| t.position.into())))
+}
+
+/// `HasChild(ent)` (or itself).
+pub(crate) fn is_own_child(world: &World, e: Entity, target: Entity) -> bool {
+    target == e || world.get::<Parented>(target).is_some_and(|p| p.parent == e)
+}
+
+/// `DoStick`'s placement: at `position` facing `normal` (`LookRotation(normal, transform.up)`),
+/// `SetParent(target, FindBoneID(collider), worldPositionStays)` (no collider: `closest`; a
+/// MotorRowboat's `closest`: its root).
+pub(crate) fn place_on(world: &mut World, e: Entity, position: PVec3, normal: PVec3, target: Entity, collider: Option<HitCollider>) {
     let up = rotation_of(world, e).rotate(PVec3::UP);
     let world_rot = look_rotation(normal, up);
     let parent_rot = rotation_of(world, target);
@@ -80,13 +104,6 @@ pub fn do_stick(world: &mut World, e: Entity, position: PVec3, normal: PVec3, en
         world.entity_mut(e).insert((p, Transform { position: position.into(), rotation: rotation.into() }, NetworkDirty));
     }
     crate::entity::colliders::move_colliders(world, e);
-    if world.get::<crate::combat::hurt::Combat>(target).is_some() {
-        crate::combat::hurt::set_just_attacked(world, target);
-    }
-    if let Some(fx) = fields(world, e).and_then(|f| f.stick_effect) {
-        let at = position;
-        super::super::effects::run_broadcast(world, &fx, at, PVec3::UP);
-    }
 }
 
 /// `TimedExplosive.DoBounceEffect`'s spacing.

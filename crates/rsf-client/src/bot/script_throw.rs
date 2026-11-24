@@ -1,0 +1,29 @@
+//! `throw <itemid> <prefab> [scale]`: wields a thrown weapon (a grenade, a cassette recorder) and
+//! sends `ThrownWeapon.DoThrow` from the eyes at the nearest `prefab`.
+
+use rsf_net::Vector3;
+use serde_json::json;
+
+use super::agent::Bot;
+use super::script_ent::{approach, missing, nearest};
+use crate::error::Result;
+
+/// Aimed this far above the target's origin, so a ground entity is hit rather than the terrain.
+const AIM_UP: f32 = 0.3;
+
+pub async fn throw(bot: &mut Bot, itemid: i32, short: &str, scale: f32) -> Result<()> {
+    let Some(t) = nearest(bot, short) else { return missing(bot, "throw", short) };
+    let Some(h) = bot.wield(itemid, 1).await? else { return missing(bot, "throw", "the item") };
+    approach(bot, &t).await?;
+    let from = super::steps::eye(&bot.view());
+    let (dx, dy, dz) = (t.pos.x - from.x, t.pos.y + AIM_UP - from.y, t.pos.z - from.z);
+    let len = (dx * dx + dy * dy + dz * dz).sqrt().max(1e-6);
+    let dir = Vector3 { x: dx / len, y: dy / len, z: dz / len };
+    let mut args = Vec::with_capacity(32);
+    for f in [from.x, from.y, from.z, dir.x, dir.y, dir.z, scale] {
+        args.extend(f.to_le_bytes());
+    }
+    args.extend(0u32.to_le_bytes());
+    let shown = json!({"at": t.id, "eye": [from.x, from.y, from.z], "dir": [dir.x, dir.y, dir.z], "scale": scale});
+    bot.rpc_named(("ThrownWeapon", "DoThrow", 0), h.entity, args, shown, 1500).await.map(drop)
+}

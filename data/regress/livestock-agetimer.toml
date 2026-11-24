@@ -1,0 +1,31 @@
+note = "recapture-ageup r1 (data/repro/livestock-ageup.txt: livestock.ageScale 0.002, familiarityRate 20, trustToLead 1): trust → RefreshHusbandryClocks → StartAgeTimerIfIdle makes LivestockAnimal.StartAgeTimer draw (sheep 12681, ~31 s in)"
+source = "out/recapture/ageup/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d42aad4e2c599d49e9275773ac0909ed78805bbb4396a010a0d6043982228735"
+"tap.jsonl" = "f3ef3c1ecccad45e2eab33d03362e3b11b5a3ac0ec38ef8233ad424c9f78b194"
+"vanilla.log" = "c0daa0c9b134323a6d3108b27311cafe0acd7cf71349bf7c85791c0fe07aa23a"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "476df9cfb92315d1502f4674f5920e889881328811cdbbf81382de2d907e6d38"
+"window.end.sav" = "99c2ef36dfb78ac41e5f3e4dd8a683371fb9f4a64cc9786f9f76b768c499312c"
+"window.navmesh" = "b401ef7c530bc79253cf956b5d6fb31ac08d99e0b4cc098e292ff6d59b91059e"
+"window.sav" = "6cec3bd63494fe08cdc04e48934d575a489eea567ef91b1dbf4f5b3e631ee725"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 32
+absent = []
+causes = []
