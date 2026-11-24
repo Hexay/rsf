@@ -150,7 +150,8 @@ fn restore_all(world: &World) -> Option<Vec<u64>> {
     }
     let live = cfg.ai.livestock_live;
     let ids = live.then(|| animals.iter().map(|a| a.ls.id).collect());
-    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY, live, grazed: Default::default() };
+    let grazed = if live { graze::start_cells(world) } else { Default::default() };
+    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY, live, grazed };
     SHADOW.with_borrow_mut(|s| *s = Some((world.id(), sh)));
     ids
 }
