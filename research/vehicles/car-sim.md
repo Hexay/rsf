@@ -95,6 +95,36 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
   bin/oracle_lines.rs (still 0 differ). Car shapes (out/car-sim/car-colliders.txt, `rsf-physics list --prefix
   assets/content/vehicles/modularcar/ --detail`): 489 box, 564 capsule, 53 sphere, 1 convex (2module_fuel_tank).
 
+- Push 3 (tap probe, step 3a): `CarShapesTap` (tools/tap, `RSF_TAP_CAR_SHAPES=1` → `<OUT>/carshapes.txt`) calls
+  the car actor's own vtable at each `ModularCar.ModuleHurt` (getNbShapes/getShapes/getGlobalPose/getCMassLocalPose,
+  shape getLocalPose/getGeometry, as slot 0x28 does) and maps each shape to the Collider whose native object is its
+  userData (+0x10); `dxf pre|post` lines around `BaseVehicle.DoExplosionForce` read the accumulators (vfuncs below).
+  Runs: scratchpad car-sim/shapes.sh under `locked.sh vanilla` → out/car-sim/shapes/{hurt-crude,hurt-load}/
+  (shapes-r1/: the first run, no dxf lines). Findings:
+  - Every enabled Collider under the car is a shape of its Rigidbody, all matched (`rb 1`): chassis, each module's,
+    module sub-entities (fuel tank's interaction box), deployables parented into a module (camper bbq), triggers too
+    (prevent_building, PlayerRepelTrigger, MountTrigger, PlayerHurtRearTrigger; layers 18/29). No WheelCollider
+    shapes. crude car (cockpit_with_engine + 2module_fuel_tank) 51 shapes, falling to 50 and 47 as parts die;
+    hurt-load camper car 79.
+  - getShapes order is not hierarchy order (s0 prevent_building, s1 socket_fueltank/FuelPoint, chassis capsules at
+    s2 and s14–17, PlayerHurtRearTrigger last): attach/detach history. It only matters to slot 0x28 on an exact tie
+    (strictly smaller wins) and to anything summing over shapes (mass properties).
+  - Local poses carry ulp noise (q.x 0x32bbbd2e on unrotated capsules); a child entity's drift by ulps between
+    frames (bbq, frames 57123 vs 57139). Unity derives them from transforms (rsf-physx local_pose.rs, MatInv).
+  - The fuel tank's two MeshColliders are convex (20 verts, tight) with mesh scale (1.0000001, 0.99999994, 1):
+    `world_bounds`' scaled-convex `None` is hit. TODO: port the scaled convex bounds (helper 0x201f9b0).
+  - NpRigidDynamic vtable 0x221bcc8 (from the probe's `vt`, slots via out/car-sim/relocs.txt): +0xf0 getMass
+    0x1ebd2d0 (`invMass > 0 ? 1/invMass : 0`), +0x178 addForce 0x1eba3e0 / +0x180 addTorque 0x1ebb380 →
+    addSpatialForce 0x1eba500 (eFORCE: `F·invMass`; torque through `transformInertiaTensor(invI, PxMat33Padded(
+    body2World.q))`) → Scb 0x1eb3110 → Sc::BodyCore 0x1fa52b0 (`+=` per lane into SimStateData at core+0xb0:
+    +0 linAcc, +0x10 angAcc, +0x20 linDv, +0x30 angDv). Getters +0x1f8/+0x1f0/+0x208/+0x200 read those; +0x210
+    (0x1ebc0d0) = the world inertia (the 3×3 inverse of that global inverse). Object layout: core at +0x80, invI
+    core+0x80, invMass core+0x8c, body2World q/p core+0xc0. Disassembly: out/car-sim/{addforce,addtorque,
+    addspatial,getmass,v1f0,v1f8,v200,v208,v210}.s.
+  - `Rigidbody.mass` (get 0xda8df0) is Unity's cached float (native Rigidbody +0xa0), not PhysX's getMass.
+  - Open: within one frame the world inertia read (`iw`) changes between two hurts (hurt-load, 4531d52a →
+    4531d52d): body2World q moved between them.
+
 ## Files read
 
 - CarPhysics.cs:149–557 (ctor zero friction, FixedUpdate, steer, suspension, local frame); BaseVehicle.cs:835 DoExplosionForce.
