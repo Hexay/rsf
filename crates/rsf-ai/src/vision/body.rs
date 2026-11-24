@@ -83,7 +83,7 @@ pub struct Me {
     /// `bounds.extents.z`.
     pub extents_z: f32,
     /// port: Rust.Ai.Gen2.SenseComponent.get_IsInCombat
-    /// Flag Reserved3, read at the tick's start (nothing in the tick sets it).
+    /// Flag Reserved3, as the host read it before the tick (nothing in the tick sets it).
     pub in_combat: bool,
     /// `Agent.overrideDirectionWS.HasValue`.
     pub override_direction: bool,
