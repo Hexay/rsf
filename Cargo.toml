@@ -3,7 +3,7 @@ resolver = "3"
 members = [
     "crates/rsf-host", "crates/rsf-proto", "crates/rsf-net", "crates/rsf-raknet",
     "crates/rsf-client", "crates/rsf-server", "crates/rsf-physics", "crates/rsf-antihack",
-    "crates/rsf-assets", "crates/rsf-map", "crates/rsf-game", "crates/rsf-port", "crates/rsf-vectors", "crates/rsf-io", "crates/rsf-farm", "crates/rsf-deploy", "crates/rsf-ai", "crates/rsf-npc", "crates/rsf-nav", "crates/rsf-vehicle", "crates/rsf-unity", "crates/rsf-plugins", "mods/hello", "tools/protogen", "tools/capdiff",
+    "crates/rsf-assets", "crates/rsf-map", "crates/rsf-game", "crates/rsf-port", "crates/rsf-vectors", "crates/rsf-io", "crates/rsf-farm", "crates/rsf-deploy", "crates/rsf-ai", "crates/rsf-npc", "crates/rsf-nav", "crates/rsf-vehicle", "crates/rsf-unity", "crates/rsf-emit", "crates/rsf-plugins", "mods/hello", "tools/protogen", "tools/capdiff",
     "tools/replay", "tools/fidelity", "tools/shader-oracle", "tools/placebake", "tools/bench",
     "tools/fuzz", "tools/botfarm", "tools/porttags",
 ]
@@ -13,7 +13,7 @@ exclude = ["crates/rsf-physx"]
 default-members = [
     "crates/rsf-host", "crates/rsf-proto", "crates/rsf-net", "crates/rsf-raknet",
     "crates/rsf-client", "crates/rsf-server", "crates/rsf-physics", "crates/rsf-antihack",
-    "crates/rsf-assets", "crates/rsf-map", "crates/rsf-port", "crates/rsf-vectors", "crates/rsf-io", "crates/rsf-farm", "crates/rsf-deploy", "crates/rsf-ai", "crates/rsf-npc", "crates/rsf-nav", "crates/rsf-vehicle", "crates/rsf-unity", "crates/rsf-plugins", "tools/protogen",
+    "crates/rsf-assets", "crates/rsf-map", "crates/rsf-port", "crates/rsf-vectors", "crates/rsf-io", "crates/rsf-farm", "crates/rsf-deploy", "crates/rsf-ai", "crates/rsf-npc", "crates/rsf-nav", "crates/rsf-vehicle", "crates/rsf-unity", "crates/rsf-emit", "crates/rsf-plugins", "tools/protogen",
     "tools/capdiff",
     "tools/replay",
     "tools/botfarm",
