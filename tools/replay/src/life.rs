@@ -36,7 +36,7 @@ pub struct LifeCx<'a> {
 fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
     let LifeCx { plan, names, .. } = *cx;
     let mut world = world::runtime_world(plan, life, cx.saved, names);
-    world::apply_spawn_times(&mut world, cx.spawns, plan, life);
+    world::apply_spawn_records(&mut world, cx.spawns, plan, life);
     let impacts = impacts::impacts(plan, life, names);
     let merges = merges::merges(plan, life, names, &impacts.iter().map(|i| i.uid).collect());
     let npcs = npcs::npcs(plan, life, cx.saved, names);

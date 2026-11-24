@@ -33,7 +33,7 @@ pub fn build(
 ) -> Value {
     let (plan, span) = (&g.merged, &g.span);
     let mut w = world::runtime_world_since(plan, span, saved, names, uid_base);
-    world::apply_spawn_times(&mut w, spawns, plan, span);
+    world::apply_spawn_records(&mut w, spawns, plan, span);
     let mut gives = Vec::new();
     let mut consumes = Vec::new();
     let mut by_user: BTreeMap<String, Vec<f64>> = BTreeMap::new();

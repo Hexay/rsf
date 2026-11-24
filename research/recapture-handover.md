@@ -1,4 +1,74 @@
-# Recapture handover (round 8, fix-recapture)
+# Recapture handover (rounds 8-9, fix-recapture)
+
+## Round 9 (from origin/master ec5552fdc)
+
+Captures: out/recapture/{lsspawn/r4, posparent/r1-r4, siege3/*, ageup/*}; scratchpad scripts
+lsspawn2.sh, posparent.sh, siege3.sh (`<scratchpad>/recapture/`). Every up/run/down under
+`tools/locked.sh vanilla`; the clone runs nothing between scripts.
+
+### 1. Spawnable.Population (c31c924af, 88f36d1d6)
+
+- Tap: the `spawn` record adds `"pop"` = `Spawnable.Population.FilenameStringId` (absent: none),
+  read in SpawnTap's postfix (SpawnHandler.TrySpawn sets it before Spawn).
+- rsf-net `Line::Spawn.pop`, capdiff `Spawn.pop`; replay `world::apply_spawn_records` (was
+  apply_spawn_times) and `tap_spawns::pins` copy it into the pin's `population`; rsf-server
+  `WorldPin.population`; `pin_spawn::spawn` uses it for the pin's Spawnable (and AddInstance), also
+  for a LIVE prefab, which `placeable` gives no population.
+- livestock-spawninit re-pinned from recapture-lsspawn r4 (same name; r3 retired): 27 in-window
+  sheep.population spawns carry pop 1267912727, the 2 console spawns none. PASS 4/49, det-twice 0.
+- A/B vs ec5552fdc (control A/A all same): livestock-herd-r3, herd2-savepose-r3, sja2-flamepin-s10,
+  gather8-animals-r1 same; livestock-spawninit differs only in pins.json and ours.end.sav (15 sheep
+  `spawnable.population`). No draw moved: master's ServerInit doesn't read IsPopulationSpawn yet.
+- Gotcha (broke wave 184): `regress pin` writes into out/regress/<name>, which every worktree and the
+  merge wave share. A re-pin of an existing entry replaced master's inputs (rand/tap/window) with r4's;
+  restored from r3 (cp+mv) and checked with master's binary. Pin a re-capture from a private cwd
+  (`out/regress` its own dir, the rest of out symlinked: `<scratchpad>/recapture/pcwd`); the wave
+  installs the new inputs when the pin lands.
+- Gotcha: `tools/ab-bytes.sh` line 84 `skip: unbound variable` when A fails an entry B passes.
+- Consumer fix-livestock: drop pin_spawn.rs's TODO(exact) (its line conflicts with this hunk).
+
+### 3. Mortar shell double sends (gather8-siege-s4): no port, cause named
+
+- Per-conn count needs no new capture: s4's tap rows list `conns`; 33068 has 112 EntityPosition rows,
+  each to both conns: 112 per conn. The 22 extras repeat the previous send byte for byte (same position
+  and network time, every 4th fixed tick = 0.25 s), 2-5 ms later.
+- Caller, every send: `SendNetworkUpdate_Position < BaseEntity.TransformChanged < TimedExplosive.TransformChanged
+  < BaseEntity.NetworkPositionTick < InvokeHandlerBase.DoTick < InvokeHandlerBase.LateUpdate`.
+- Cause: InvokeHandlerFixedTime (NetworkPositionTick, repeat 0.01 on Time.fixedTime) reschedules
+  `time + repeat − (time − due) % repeat` in f32. Past fixedTime 256 (ulp 3.05e-5) that rounds to `time`
+  every 4th tick, so the next LateUpdate (same fixedTime) fires again: !hasChanged, ticksSinceStopped < 6
+  → TransformChanged → an identical send. An f32 model of DoTick from the shell's add (fixedTime
+  399.0625) gives exactly s4's 22. Confirmed live: siegelate r1 (siege at fixedTime ≈ 267, probes
+  data/probes-posparent.toml) has shell 31933 with 9 double probe sends (gaps 2.6/4.5 ms, both stacks
+  as above); earlier windows (fixedTime < 256) none. Copy: out/recapture/siegelate/r1.
+- Ours: entity/invoke_fixed.rs ports InvokeHandlerFixedTime under +rsf.lockstep only ("cadence only").
+  Port the f32 reschedule (and the same-fixedTime re-fire in LateUpdate) there.
+
+### 4. worlditem-spoil NoClip: vanilla's crane has nothing at ours' NoClip path
+
+- Hunt-12/s6 (the window, can't be re-run): 22763's wake test at +2.87 s ret true; ShouldIgnore until
+  +5.10 s; NoClip violations only at 41.59, 68.96, 72.11, 77.77 s. The per-tick test is batched
+  (`AreNoClipping` → `TestAreNoClipping`, NativeArray/Span, Burst jobs): not probeable.
+- New tap command `rsf.noclipat <player> <ref> <old local xyz> <new local xyz>` (ScenarioPhys.cs):
+  `AntiHack.TestNoClipping` on feet + NoClipOffset in `ref`'s frame, plus its overlaps and both
+  recheck casts; `rsf.dumpcolliders` takes a tag. Script data/repro/crane-noclip.txt: a fresh
+  magnetcrane, then ours' first 4 NoClip paths (spoil-master log t 30.434…, crane-local
+  (0.651, 0.477, 7.781) → …) — from s6's spawn pose `708.05,3.76,-682.08` dir `-0.890,0,0.455`.
+- Result (out/recapture/crane/{vanilla-server.log, r1}): all 4 `ret False`, **no overlap at all**, ray
+  none, sphere none. The point is 7.8 m ahead of the crane, 1 m up; vanilla's nearest crane collider
+  there is the magnet: Magnet_Collider_DETAIL (13) / ColliderMagnet (15) MeshCollider bounds centre
+  crane-local ≈ (−0.1, 3.56, 10.1), ext (0.91, 0.76, 0.93), i.e. y ≥ 2.8 m above the crane's origin
+  at spawn. Ours' hit (13, 32178) must come from a crane pose (arm/magnet lowered) or collider shape
+  vanilla doesn't have; the full vanilla collider dump (paths, layers, world poses) is in the log.
+
+### In progress
+
+- 2: vanilla caller found (posparent r1): `DeployedRecorder.DoStick < DoCollisionStick < OnCollision <
+  EntityCollisionMessage.OnCollisionEnter`. Port in progress, files kept out of the tree in
+  `<scratchpad>/recapture/item2-save/`.
+- 5: out/recapture/ageup/r1 has one StartAgeTimer draw (sheep 12681), not yet pinned.
+
+## Round 8
 
 Worktree /srv/agents/work/rf-recapture, branch fix-recapture from origin/master a08ae153e. Vanilla clone
 /srv/agents/work/rust-builds/26139947-recapture (k=26, port 29620), tap build out/recapture/tap-bin. Every
@@ -179,22 +249,23 @@ combat4-hurtparent-s16. Skip clans-roles-s18 (no scenario).
 - Uncovered: StartAgeTimer (no draw on a fresh spawn), the ApplyGenes tie, and the devs name pack.
 - `repro run`'s `spawn` takes a number for `ahead`, not the word.
 
-## Open (end of round 8, every item pushed through 838217794)
+## Open (end of round 8)
 
 - Load vectors (6 known): needs a bench Load invoker that runs the record's whole restore
   (persist::load), so base.Load's flags, parent and inventory are compared too.
-- NoClip oversend: worlditem-spoil gets 1179 forced-position RPCs vs vanilla's 24, and the count
-  moves with physics collider insertion order (§ Roofs). Missing input: a vanilla NoClip trace
-  (AntiHack.TestNoClipping inputs) for that window, to find which check ours fires that vanilla doesn't.
-- Navtiles landings: the navtiles tool needs a live (repro) mode that frames changes from the clocked
-  marks against the window start (fix-livestock owns it).
-- ServerInit sites: StartAgeTimer needs a load or age-up capture; the ApplyGenes tie and the devs
-  name pack aren't identifiable from the records.
-- Kept for round 9: clone /srv/agents/work/rust-builds/26139947-recapture (port 29620), out/recapture,
-  scratchpad scripts (cap.sh, bench.sh, herdnav2.sh, lsspawn.sh, tiles.py, gate*.sh).
+- Navtiles landings: live (repro) mode for the navtiles tool (fix-livestock owns it).
+- ServerInit sites: the ApplyGenes tie and the devs name pack aren't identifiable from the records.
 
 ## Files read
 
+- Round 9 vanilla: AntiHack.cs:233-330 (TestNoClipping, IsColliderBlocking), 1232-1305
+  (AreNoClipping batches); BasePlayer.cs:17150-17161 (NoClipOffset/Radius); DeployedRecorder.cs:100-190;
+  TimedExplosive.cs:672-717; BaseEntity.cs:2312-2395 (SetParent), 3085-3150 (NetworkPositionTick,
+  TransformChanged); BaseNetworkable.cs:830-880; Facepunch.UnityEngine InvokeHandlerBase.cs:20-183,
+  InvokeHandlerFixedTime.cs; LivestockAnimal.cs:665-680, 1350-1400, 1785-1800, 2190-2200;
+  SpawnHandler.cs:500-527; Spawnable.cs:40-91; ConVar/Livestock.cs.
+- Round 9 ours: rsf-antihack noclip.rs:20-200; populate/pin_spawn.rs; entity/invoke_fixed.rs;
+  tools/tap/src/{SpawnTap,TapWriter,ScenarioPhys,Scenario}.cs; rf-physorder research/physics/query-order.md.
 - Vanilla: BuildingBlock.cs:248-262, 500-650, 840-880 (SetConditionalModel, UpdateSkin, Save/Load);
   BaseEntity.cs:1173, 2160-2180 (links, RefreshEntityLinks); TrainCar.cs:355, 726, 807;
   TrainTrackSpline.cs:160, 294.

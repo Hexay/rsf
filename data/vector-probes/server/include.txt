@@ -29,10 +29,23 @@ AutoTurret.* state targetTrigger.entityContents
 AutoTurret.* state totalAmmo # Reload's HasReserveAmmo, read past the closure's frontier
 ModularCar.PropagateDamageToModules graph children # the engine storages AcceptPropagatedDamage's OnModuleDamaged draws on
 ModularCar.ModuleHurt graph children # as PropagateDamageToModules
+ModularCar.ModuleHurt state rigidBody.GetAccumulatedForce() # DoExplosionForce's push as PhysX holds it: mass · (F · invMass) (research/vehicles/car-sim.md)
+ModularCar.ModuleHurt state rigidBody.GetAccumulatedTorque() # its torque, back through the world inertia
+ModularCar.ModuleHurt state rigidBody.mass # GetAccumulatedForce's mass
+ModularCar.ModuleHurt state rigidBody.inertiaTensor # GetAccumulatedTorque's inertia (diagonal)
+ModularCar.ModuleHurt state rigidBody.inertiaTensorRotation # and its frame
+ModularCar.ModuleHurt state rigidBody.centerOfMass # AddForceAtPosition's world COM (local)
+ModularCar.ModuleHurt state rigidBody.position # the actor pose the force calls and slot 0x28 read
+ModularCar.ModuleHurt state rigidBody.rotation # as rigidBody.position
 *VehicleModule*.Hurt state <AttachedModuleEntities>k__BackingField # the car (<Vehicle>) list PropagateDamageToModules walks, one draw per module
 *VehicleModule*.Hurt state transform.position # each car-hierarchy level's world position, against PostConditionalRefresh's re-place (vehicle/car_pose_vector.rs)
 *VehicleModule*.Hurt state lastExplosionSpawned # TrySpawnExplosion's 5 s gate (a TimeSince: its stamp)
 VehicleModuleStorage.TrySpawnExplosion state lastExplosionSpawned # the gate it reads and zeroes
+VehicleModuleStorage.TrySpawnExplosion graph <Vehicle>k__BackingField # the car: its blast hits the car and every sibling module
+VehicleModuleStorage.TrySpawnExplosion state <AttachedModuleEntities>k__BackingField # as *VehicleModule*.Hurt: the sibling modules the blast hits
+VehicleModuleStorage.TrySpawnExplosion graph children # as *Module*.Hurt
+VehicleModuleStorage.TrySpawnExplosion state transform.position # as *VehicleModule*.Hurt
+VehicleModuleStorage.TrySpawnExplosion state <PropagateDamage>k__BackingField # the blast's ModuleHurt reads it
 *Module*.Hurt graph children # the car's other modules ModuleHurt propagates to, and the engine's storage
 *Module*.Hurt state <PropagateDamage>k__BackingField # ModuleHurt reads the hurt module's (off inside AcceptPropagatedDamage)
 *Module*.Hurt state deathDamageCounter # ModuleHurt on a dead car

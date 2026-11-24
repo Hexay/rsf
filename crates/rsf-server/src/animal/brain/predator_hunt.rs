@@ -171,9 +171,13 @@ impl HuntEnv for Predator {
         self.host.parts.agent.as_ref().map_or_else(Vec::new, |a| a.last_valid_path.clone())
     }
 
-    // TODO(exact): Owner.CanSee(from, to) (a physics line test); the host holds no physics
-    fn can_see(&mut self, _from: V3, _to: V3) -> bool {
-        false
+    /// port: BaseEntity.CanSee(Vector3,Vector3) — `GamePhysics.LineOfSight(from, to, 1218519041, this)`
+    /// over the lend's physics (no padding: game_overloads_port `line_of_sight`).
+    #[crate::probe::hit]
+    fn can_see(&mut self, from: V3, to: V3) -> bool {
+        let p = |v: V3| rsf_physics::v3(v[0], v[1], v[2]);
+        let ignore = Some(crate::entity::colliders::owner(crate::entity::NetId(self.net_id)));
+        self.physics.as_ref().is_some_and(|ph| ph.game().line_of_sight(p(from), p(to), crate::entity::guards::VISIBLE_MASK, 0.0, 0.0, ignore))
     }
 
     fn lock_target(&mut self) -> Option<LockHandle> {

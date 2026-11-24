@@ -103,8 +103,9 @@ pub(crate) struct Predator {
     pub max_health: f32,
     /// The world's physics (two `Arc`s), for the agent's ground traces (predator_ground.rs).
     pub physics: Option<crate::physics::Physics>,
-    /// The brain's entity.
+    /// The brain's entity and its net id (the `BaseEntity` a physics query ignores).
     pub me: bevy_ecs::entity::Entity,
+    pub net_id: u64,
     /// The whole world and the brains' `Ai`, moved in for an FSM tick (predator_inline.rs); None
     /// in an invoke, whose world writes land after it.
     pub world: Option<bevy_ecs::world::World>,

@@ -1,0 +1,14 @@
+# botfarm repro script (docs/net/REPRO.md): vanilla's AntiHack.TestNoClipping beside a fresh magnet crane,
+# on ours' worlditem-spoil NoClip paths (player 22763 vs magnetcrane 32178, in the crane's local frame).
+# `[rsf-tap] col` / `noclip` lines land in the vanilla log (rsf.dumpcolliders / rsf.noclipat, ScenarioPhys.cs).
+wait 3000
+spawn magnetcrane.entity 14
+wait 2000
+console rsf.tag crane MagnetCrane
+console rsf.tag bot BasePlayer
+console rsf.dumpcolliders crane
+console rsf.noclipat bot crane 0.65091 0.47700 7.78119 0.65091 0.47700 7.78119
+console rsf.noclipat bot crane 0.65091 0.47700 7.78119 0.61377 0.46758 7.71245
+console rsf.noclipat bot crane 0.65091 0.47700 7.78119 0.46498 0.42985 7.43760
+console rsf.noclipat bot crane 0.65091 0.47700 7.78119 0.27901 0.38270 7.09406
+wait 2000
