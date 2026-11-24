@@ -41,6 +41,9 @@ pub struct WorldPin {
     /// first, each as its first snapshot (local pose).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<ChildPin>,
+    /// Its Spawnable.Population (FilenameStringId) from the tap's `spawn` record: no snapshot has it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub population: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -89,10 +92,15 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
 }
 
 /// Recorded spawn times (tap `spawn` records, warped to the plan's clock) replace the first-seen
-/// guess of each pin's `at`; captures without them keep the guess.
-pub fn apply_spawn_times(world: &mut World, spawns: &[capdiff::session::Spawn], plan: &Plan, life: &Life) {
+/// guess of each pin's `at`; captures without them keep the guess. Each record's population sets
+/// the pin's.
+pub fn apply_spawn_records(world: &mut World, spawns: &[capdiff::session::Spawn], plan: &Plan, life: &Life) {
     let at: HashMap<u64, f64> = spawns.iter().filter(|s| !s.load).map(|s| (s.uid, s.t - plan.session.start - life.finish_loading)).collect();
+    let pop: HashMap<u64, u32> = spawns.iter().filter_map(|s| Some((s.uid, s.pop?))).collect();
     for w in &mut world.world {
+        if let Some(&p) = pop.get(&w.uid) {
+            w.population = Some(p);
+        }
         match at.get(&w.uid) {
             Some(&t) if t > 0.0 => {
                 w.at = Some(t);
@@ -185,6 +193,7 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
                     unsaved: false,
                     snapshot: hex(&e.entity),
                     children: Vec::new(),
+                    population: None,
                 };
                 let itemless_at = (new_uid && e.entity.world_item.is_none()).then_some(p.t);
                 seen.insert(uid, Seen { pin, fresh_at: fresh.then_some(p.t), itemless_at, destroyed_at: None });

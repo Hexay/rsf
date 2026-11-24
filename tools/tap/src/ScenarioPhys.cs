@@ -11,16 +11,50 @@ namespace Rsf.Tap
     /// half-size bits); `rsf.overlapbox cx cy cz qx qy qz qw hx hy hz` — `Physics.OverlapBox` over all
     /// layers ignoring triggers, one `[rsf-tap] ovl` line per hit; `rsf.insidemesh x y z` —
     /// `AntiHack.IsInsideMesh` at the point; `rsf.insidebuild dx dy dz ox oy oz player` —
-    /// `TestIsBuildingInsideSomething` for that deploy point and ray origin (vector probes record them).
+    /// `TestIsBuildingInsideSomething` for that deploy point and ray origin (vector probes record them);
+    /// `rsf.noclipat` — `AntiHack.TestNoClipping` and its recheck casts on a path near an entity.
     /// </summary>
     internal static class ScenarioPhys
     {
         public static void Register(Action<ConsoleSystem.Command> add, Func<string, string, Action<ConsoleSystem.Arg>, ConsoleSystem.Command> cmd)
         {
-            add(cmd("dumpcolliders", "<netid>", DumpColliders));
+            add(cmd("dumpcolliders", "<netid|tag>", DumpColliders));
             add(cmd("overlapbox", "<cx> <cy> <cz> <qx> <qy> <qz> <qw> <hx> <hy> <hz>", OverlapBox));
             add(cmd("insidemesh", "<x> <y> <z>", InsideMesh));
             add(cmd("insidebuild", "<dx> <dy> <dz> <ox> <oy> <oz> <player>", InsideBuild));
+            add(cmd("noclipat", "<player> <ref> <ox> <oy> <oz> <nx> <ny> <nz>", NoClipAt));
+        }
+
+        private static string Hit(bool hit, RaycastHit h, Transform root) =>
+            hit ? $"{(h.collider.ToBaseEntity()?.net?.ID.Value ?? 0)} {Path(h.collider.transform, root)} {h.collider.gameObject.layer} d {h.distance:R} p {V(h.point)}" : "none";
+
+        /// `AntiHack.TestNoClipping(player, old, new, NoClipRadius(noclip_margin), noclip_backtracking)` (the
+        /// tick path's default: vehicle layers recheck), old/new feet in `ref`'s local frame plus NoClipOffset; logs its overlaps
+        /// and both recheck casts (`[rsf-tap] noclip …`).
+        private static void NoClipAt(ConsoleSystem.Arg arg)
+        {
+            if (!(Scenario.Find(arg.GetString(0)) is BasePlayer ply) || !(Scenario.Find(arg.GetString(1)) is BaseEntity re))
+            {
+                arg.ReplyWith("rsf.noclipat: no player or ref");
+                return;
+            }
+            var f = Enumerable.Range(2, 6).Select(i => arg.GetFloat(i)).ToArray();
+            var old = re.transform.TransformPoint(new Vector3(f[0], f[1], f[2])) + BasePlayer.NoClipOffset();
+            var nw = re.transform.TransformPoint(new Vector3(f[3], f[4], f[5])) + BasePlayer.NoClipOffset();
+            var radius = BasePlayer.NoClipRadius(ConVar.AntiHack.noclip_margin);
+            var back = ConVar.AntiHack.noclip_backtracking;
+            const int mask = 1503731969;
+            foreach (var c in Physics.OverlapCapsule(old, nw, radius, mask, QueryTriggerInteraction.Ignore))
+                Debug.Log($"[rsf-tap] noclip ovl {(c.ToBaseEntity()?.net?.ID.Value ?? 0)} {Path(c.transform, re.transform)} {c.gameObject.layer} {Shape(c)}");
+            var dir = (nw - old).normalized;
+            var from = old - dir * back;
+            var len = (nw - from).magnitude;
+            var ray = new Ray(from, dir);
+            var rh = Physics.Raycast(ray, out var r, len + radius, mask, QueryTriggerInteraction.Ignore);
+            var sh = Physics.SphereCast(ray, radius, out var s, len, mask, QueryTriggerInteraction.Ignore);
+            var ret = AntiHack.TestNoClipping(ply, old, nw, radius, back, out var col);
+            Debug.Log($"[rsf-tap] noclip {V(old)} -> {V(nw)} r {radius:R} ret {ret} col {(col != null ? Path(col.transform, re.transform) + " " + col.gameObject.layer : "-")} ray {Hit(rh, r, re.transform)} sphere {Hit(sh, s, re.transform)}");
+            arg.ReplyWith($"rsf.noclipat {ret}");
         }
 
         private static string B(float f) => $"{BitConverter.ToUInt32(BitConverter.GetBytes(f), 0):x8}";
@@ -69,7 +103,7 @@ namespace Rsf.Tap
 
         private static void DumpColliders(ConsoleSystem.Arg arg)
         {
-            var e = BaseNetworkable.serverEntities.Find(new NetworkableId(arg.GetULong(0))) as BaseEntity;
+            var e = Scenario.Find(arg.GetString(0)) ?? BaseNetworkable.serverEntities.Find(new NetworkableId(arg.GetULong(0))) as BaseEntity;
             var n = 0;
             if (e != null) Dump(e, ref n);
             arg.ReplyWith($"rsf.dumpcolliders {n}");
