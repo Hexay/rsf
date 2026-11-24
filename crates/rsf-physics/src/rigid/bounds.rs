@@ -136,7 +136,8 @@ fn non_identity(s: Vec3) -> bool {
     [s.x, s.y, s.z].iter().any(|c| c.to_bits() != 1.0f32.to_bits())
 }
 
-/// port: PxGeometryQuery.getWorldBounds (0x2021870 → Gu::computeBounds 0x201ec50) — `(min, max)` of `geom` at the
+/// `PxGeometryQuery::getWorldBounds` (0x2021870 → Gu::computeBounds 0x201ec50), native under the ported
+/// `rigid::closest::closest_point_on_bounds` — `(min, max)` of `geom` at the
 /// pose (`q`, `p`); `None` for a scaled convex mesh.
 pub fn world_bounds(geom: &Geom, q: Quat, p: Vec3, inflation: f32) -> Option<(Vec3, Vec3)> {
     let (pos, infl, offset) = (vz(p), Fz(inflation), Fz(0.0));
