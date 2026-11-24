@@ -135,6 +135,7 @@ fn run_named(world: &mut World, e: Entity, state: usize, action: &'static str) {
 /// lent from the world, then its writes land as a tick's do (no agent pose: an invoke moves nothing).
 fn invoke_body(world: &mut World, e: Entity, state: usize, action: &'static str) {
     let Some(mut ai) = world.remove_resource::<Ai>() else { return };
+    let lent = super::food::lend(world, &mut ai);
     let mut layers = world.remove_resource::<TerrainLayers>();
     if let Some(mut brain) = world.entity_mut(e).take::<Brain>() {
         let tf = world.get::<Transform>(e).cloned();
@@ -168,5 +169,6 @@ fn invoke_body(world: &mut World, e: Entity, state: usize, action: &'static str)
     if let Some(l) = layers {
         world.insert_resource(l);
     }
+    super::food::take_back(world, &mut ai, lent);
     world.insert_resource(ai);
 }

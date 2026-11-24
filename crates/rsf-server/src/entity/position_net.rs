@@ -50,6 +50,7 @@ fn transform_changed(world: &mut World, e: Entity) {
         super::net_cache::invalidate(world, e);
         try_schedule_update_network_group(world, e);
     }
+    crate::animal::brain::food::transform_changed(world, e);
 }
 
 /// port: BaseEntity.TryScheduleUpdateNetworkGroup — `isCallingUpdateNetworkGroup` is the invoke

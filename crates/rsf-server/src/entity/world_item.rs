@@ -104,6 +104,8 @@ pub fn drop_turned(
         world.entity_mut(e).insert(s);
     }
     world.resource_mut::<NetIndex>().0.insert(id, e);
+    // WorldItem.InitializeItem's NpcFoodManager.Add, before Spawn
+    crate::animal::brain::food::server_init(world, e);
     let group = super::regroup::grid_group(world, e);
     switch_group(world, e, group);
     // SetWorldEntity → OnMovedToWorld.

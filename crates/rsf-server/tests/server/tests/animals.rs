@@ -113,7 +113,7 @@ fn an_animal_killed_drops_its_corpse_which_is_gathered_then_gibbed() {
 fn with_brains(f: &mut Fight) {
     let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/prefabs-26139947.jsonl")).unwrap();
     let prefabs = rsf_ai::prefab::load(&text).into_iter().map(|(c, p)| (c, std::sync::Arc::new(p))).collect();
-    f.h.sim.world_mut().insert_resource(crate::animal::brain::Ai { prefabs, nav: None, teams: rsf_ai::prefab::teams(&text) });
+    f.h.sim.world_mut().insert_resource(crate::animal::brain::Ai { prefabs, nav: None, teams: rsf_ai::prefab::teams(&text), ..Default::default() });
 }
 
 fn corpses(f: &mut Fight) -> usize {
@@ -142,6 +142,33 @@ fn a_brained_animal_drops_its_corpse_from_state_dead() {
     assert!((1..40).contains(&waited), "the corpse dropped after {waited} frames");
     f.wait(0.6);
     assert!(by_id(&f, bear_id).is_none(), "the bear is killed 0.5 s after its corpse drops");
+}
+
+fn in_food_grid(f: &Fight, id: u64) -> bool {
+    f.h.sim.world().resource::<crate::animal::brain::Ai>().food.grid.contains(&id)
+}
+
+#[test]
+fn a_corpse_dropped_inside_the_brain_pass_is_food_until_killed() {
+    let mut f = Fight::with(content());
+    with_brains(&mut f);
+    let (e, _) = bear(&mut f);
+    f.wait(0.25);
+    let a = player(&f.h, 1);
+    let w = f.h.sim.world_mut();
+    let at = w.get::<Transform>(e).unwrap().position.into();
+    let mut hit = HitInfo::new_damage(Some(a), e, damage::BULLET, 50.0, at, at);
+    crate::melee::on_attacked(w, e, &mut hit);
+    let mut waited = 0;
+    while corpses(&mut f) == 0 && waited < 40 {
+        f.wait(0.1);
+        waited += 1;
+    }
+    let w = f.h.sim.world_mut();
+    let (corpse, id) = w.query_filtered::<(Entity, &Networkable), bevy_ecs::query::With<AnimalCorpse>>().iter(w).next().map(|(c, n)| (c, n.id.0)).expect("a corpse");
+    assert!(in_food_grid(&f, id), "BaseCorpse.ServerInit's Add reached the grid lent to the pass");
+    crate::entity::kill::kill(f.h.sim.world_mut(), corpse);
+    assert!(!in_food_grid(&f, id), "BaseCorpse.DestroyShared's Remove");
 }
 
 #[test]
