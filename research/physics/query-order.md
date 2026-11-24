@@ -90,7 +90,11 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   (0x3f554442, 0x3f0d9c1f). Exception: Arm02/CylinderTop02 (L13) cycles with period 8 from step 1.
   `states` (grid, 600 steps each, `lastChange`/`changes`): no transitions; non-default states keep moving → those
   stay TODO(exact) (clip port). Window: crane 32178 spawns frame 7434 (t≈29.837), first NoClip t 30.434: N≈9-10.
-- Next (push 2b): bake sidecar from `trajectory` as `library/door_poses.rs` (per-step chain; step ≥ 1 constant
+- Hit part (spoil-diag, 7eb23e6c4's NoClip log, `out/physorder/spoil-diag/`): the first crane NoClip (t 30.434)
+  hits Magnet_Collider_DETAIL (L13) at rest. AABB centre crane-local (0, 2.52, 6.59); rest chain origin (0, 2.92,
+  6.22); vanilla step 1 (0, 3.57, 10.10). Not CylinderTop02, so the period-8 phase plays no part; the `.crn`
+  step-1 magnet pose should clear that hit (crane-ab confirms).
+- Done (push 3, see § Relaunch state): bake sidecar from `trajectory` as `library/door_poses.rs` (per-step chain; step ≥ 1 constant
   but CylinderTop02's phase) → rsf-server poses the crane's parts by fixed steps since spawn while its synced
   state stays default; else the step-1 pose + TODO(exact). Confirm the hit part from 7eb23e6c4's NoClip log
   (`part` AABB) first. Staged rebake + all-entries A/B before install.
