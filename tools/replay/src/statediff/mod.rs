@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! replay statediff <vanilla.sav> <ours.sav> [--idmap F] [--start <window.sav>] [--allow F] [--json F]
-//!                  [--schema F] [--names F] [--top N] [--show <vanilla id | group | ours:<id>>] [--report F]
+//!                  [--schema F] [--names F] [--top N|all] [--show <vanilla id | group | ours:<id>>] [--report F]
 //! replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR] [...]
 //! replay statediff --watch <vanilla watch.jsonl> <ours watch.jsonl> [...]   # per frame (`watch/`)
 //! replay statediff --ab <ours run A dir> <ours run B dir> [...]   # two runs of one window
@@ -185,7 +185,10 @@ fn run(args: &[String]) -> Result<bool, String> {
         ab: ab.as_deref().map(|d| (d[0].as_path(), d[1].as_path())),
     };
     let r = compare(&inputs)?;
-    let top = get("top").map_or(Ok(TOP), str::parse).map_err(|e| format!("--top: {e}"))?;
+    let top = match get("top") {
+        Some("all") => usize::MAX,
+        t => t.map_or(Ok(TOP), str::parse).map_err(|e| format!("--top: {e}"))?,
+    };
     print!("{}", r.text(top));
     if let Some(j) = get("json") {
         crate::write(Path::new(j), &serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?)?;

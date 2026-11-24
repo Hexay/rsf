@@ -2,8 +2,8 @@
 # player.prefab): pl read plain, then with admin/developer/tutorial/snapshot/restrained flags, mounted
 # on a chair, holding a rifle, after a noclip-trigger check, then dead (IsRestrained's IsAlive branch,
 # isStalled's IsDead reset). pl2 stays plain (a second shape of each getter).
-# Capture: SYSTEM=core-player FRAMES=auto PROBES=data/vector-probes/server/core-player.toml PORT=29580
-#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-core-vec TAP_BIN=out/tap-bin/core-vec
+# Capture: SYSTEM=core-player FRAMES=auto PROBES=data/vector-probes/server/core-player.toml PORT=29620
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-recapture TAP_BIN=out/recapture/tap-bin
 #   VEC_OUT=data/vectors/server/core-player tools/locked.sh vanilla sh tools/vectors-run.sh
 1 env.time 12
 1 ai.think false
@@ -39,6 +39,10 @@
 40 rsf.call pl2 get_isMounted
 40 rsf.call pl2 get_displayName
 40 rsf.call pl2 IsRunning
+# IsRagdolling's true outcome, cleared before pl2's later reads
+44 rsf.call pl2 SetPlayerFlag Ragdolling true
+46 rsf.call pl2 IsRagdolling
+46 rsf.call pl2 SetPlayerFlag Ragdolling false
 48 rsf.call pl SetPlayerFlag IsAdmin true
 48 rsf.call pl SetPlayerFlag IsDeveloper true
 48 rsf.call pl SetPlayerFlag IsInTutorial true

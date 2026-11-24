@@ -102,6 +102,7 @@ Before the team data: 27/17, 7/4, 14/5.
 - RNG draws: per-animal from rand.jsonl call records (single-session pins carry no draw tags).
 - Navmesh-ready time: the animal's first vanilla exit (ours has no tile-build clock).
 - Budget cuts: `fsm_skip` (vanilla's RunList budget, wall-clock).
+- GrazedCells at the start mark: `overgraze_cell` (a static, never saved), seeded by graze.rs.
 - Predators and players: gen2 predators and player movers stay pinned (fix-npc-spawn, replay).
 
 ## NPCNetworking (rsf-ai `networking`, rsf-server `npc/networking.rs`)
@@ -166,6 +167,11 @@ Before the team data: 27/17, 7/4, 14/5.
   - sja2-flamepin-s10 34091, an in-window spawn: our spawn template (`entity::spawn::network_template`)
     has no livestockAnimal, so its save has no needs or breedingPaused to write. Vanilla's first
     snapshot is 137 bytes, ours 69.
+- Navmesh tiles: livestock-herd-r3 sheep 12681/12682 at (-183, 4, 405) never
+  move live. window.navmesh has no poly within 200 m of them (out/nav's full-map mesh does), so
+  their agents bind to poly 0 (restore.rs validate line). Vanilla builds those tiles during the
+  window. Input needed: the window's tile landings (`navtiles`, a `RSF_TAP_NAV=1` capture), landed
+  by the livestock host's navmesh like `rsf.navtiles.replay`.
 - Spawn order: vanilla's `BaseNetworkable.Spawn` runs all of ServerInit before
   SendNetworkUpdateImmediate. Ours runs only NPCNetworking.InitShared before it (3e32681ef,
   `entity::spawn::spawn_prefab_as` TODO(exact)). Moving `populate::fill::place`'s whole

@@ -1,11 +1,10 @@
-# H1 (port gap): a camper's health change runs RefreshConditionals → VehicleModuleCamper.PostConditionalRefresh, which re-places the bbq (and seats, storage) at its CamperSeatConfig's world pose; unported, so ours leaves ModularCarOven's local pos/rotation (research/vehicles/exact-pass.md § car-rigidbody)
-# H2 (probe gap): the Hurt probes hold the car (<Vehicle>) without its <AttachedModuleEntities>, so the bench's PropagateDamageToModules walks net-id order, not the file order [151646,151638,151642], and its per-module Random.Range lands on other modules
-BaseVehicleModule.Hurt vec-hurt-load#0 # H2
+# H1 (inexact): VehicleModuleCamper.PostConditionalRefresh re-places the bbq, seats and storage at the active CamperSeatConfig's world pose on a camper health change; ours runs only under rsf.camper.live (off in the bench) and there lands 1e2–1e3 ulps off (TODO(exact) in vehicle/conditionals/camper.rs), and StorageContainer's transform.rotation has no bench reader (research/vehicles/exact-pass.md § Car rigidbody pass)
+BaseVehicleModule.Hurt vec-hurt-load#0 # H1
 BaseVehicleModule.Hurt vec-hurt-load#4 # H1
-BaseVehicleModule.Hurt vec-hurt-load#14 # H2
+BaseVehicleModule.Hurt vec-hurt-load#14 # H1
 BaseVehicleModule.Hurt vec-hurt-load#18 # H1
-VehicleModuleEngine.Hurt vec-hurt-load#12 # H2
-VehicleModuleStorage.Hurt vec-hurt-load#13 # H2
+VehicleModuleEngine.Hurt vec-hurt-load#12 # H1
+VehicleModuleStorage.Hurt vec-hurt-load#13 # H1
 ModularCar.ModuleHurt vec-hurt-load#1 # H1
 ModularCar.ModuleHurt vec-hurt-load#15 # H1
 ModularCar.PropagateDamageToModules vec-hurt-load#2 # H1

@@ -71,6 +71,24 @@ core-bag-load.txt and core-bag-load.toml (SleepingBag.Load) boot its end save.
 Bench with the committed files: 1810 pass, 202 known, 494 skip, 0 fail. No base vector moved; 29 new
 passes (out/recapture/bench-g2.log).
 
+### Claims (round 8, after c68001f88)
+
+Rule check per tag: every vector passes, 0 skip, no known line, and no `TODO(exact)` in the body or
+callees. Also checked: the vector compares every effect the body has, and covers each outcome.
+- BaseProjectile.SetLightsOn, 5/5:
+  - The old vectors couldn't see the update, which is neither state nor a probed callee.
+  - c68001f88 sends through `network::send_network_update` (GetSubscribers) only on a change.
+  - core-held now probes GetSubscribers, and the scenario adds unchanged-flag calls (62, 66). Vanilla
+    records no GetSubscribers under an unchanged call.
+  - The pre-fix binary fails the 3 changing calls ("call 0: vanilla BaseNetworkable.GetSubscribers").
+- BasePlayer.IsRagdolling, 3/3: the old vectors were all `false`. core-player toggles Ragdolling on
+  pl2 (44-46) for the `true` outcome. Every other core-player record is identical to the old capture.
+- BaseProjectile.AmmoFraction 2/2, BaseEntity.get_ServerWorldPosition 4/4, BaseEntity.PivotPoint 2/2:
+  pure reads, `ret` only.
+  - AmmoFraction covers partial and full magazines.
+  - get_ServerWorldPosition and PivotPoint cover parentless and parented positions.
+- Bench: 1847 → 1851 pass, 204 known, 521 skip, 0 fail. Only these vectors moved.
+
 ## 3. Regress recaptures
 
 Coordinator's targets (snapshot order, for fix-snaporder): siege-anchor-s12, combat5-rad-s9,

@@ -1,7 +1,7 @@
 # HeldEntity / BaseProjectile accessors on a held rifle (vector probes data/vector-probes/server/core-held.toml,
 # `when` prefab "weapons/"): pl holds an AK (`rk`, its held entity), read empty, topped up, lights on.
-# Capture: SYSTEM=core-held FRAMES=auto PROBES=data/vector-probes/server/core-held.toml PORT=29580
-#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-core-vec TAP_BIN=out/tap-bin/core-vec
+# Capture: SYSTEM=core-held FRAMES=auto PROBES=data/vector-probes/server/core-held.toml PORT=29620
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-recapture TAP_BIN=out/recapture/tap-bin
 #   VEC_OUT=data/vectors/server/core-held tools/locked.sh vanilla sh tools/vectors-run.sh
 1 env.time 12
 1 ai.think false
@@ -23,4 +23,8 @@
 56 rsf.call rk LightsOn
 56 rsf.call rk SetLightsOn false
 60 rsf.call rk LightsOn
+# unchanged Reserved5 (62, 66): FlagsUpdateScope sends no update, so no GetSubscribers callee
+62 rsf.call rk SetLightsOn false
+64 rsf.call rk SetLightsOn true
+66 rsf.call rk SetLightsOn true
 100 rsf.end
