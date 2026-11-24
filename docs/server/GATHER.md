@@ -1,6 +1,6 @@
 # rsf-server — M2 W5: the gather loop, enforced
 
-M2 workstream W5 (docs/design/M2.md): physics in the server, spawn populations, the melee
+M2 workstream W5: physics in the server, spawn populations, the melee
 `PlayerAttack` path with vanilla's validation, gathering, pickups and loot. Vanilla citations are
 build 25902425 (`out/decomp/25902425/src/`, same layouts as staging 25675327). Every port carries
 `/// port: Type.Method`.

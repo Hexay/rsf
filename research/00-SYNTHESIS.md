@@ -19,6 +19,9 @@ private, non-EAC, direct-connect servers first, then approach Facepunch to make 
 
 - Parity everywhere; vanilla's decompile is the oracle, read from `out/decomp/`, never copied.
 - Ship no Facepunch code or data: read the player's install at runtime.
+- Vanilla's checks (distance, cooldown, line of sight, ownership, rate limits, AntiHack) are ported and
+  enforced, never log-only. World and persistence use vanilla's `.sav` format (M2–M5 decisions,
+  2026-10-18/24; those milestone docs are in git history).
 - Plugins: Oxide drop-in (docs/server/PLUGINS.md), hooks with Oxide names and semantics.
 - Native code links in-process; P/Invoke measured ~4 ns over a managed call, so a native boundary
   is per-tick snapshot in, command buffer out, with `catch_unwind` on every export.

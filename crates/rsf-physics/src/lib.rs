@@ -1,6 +1,6 @@
 //! Server physics queries (raycast, spherecast, overlap) over terrain, prefab colliders and
 //! entity colliders, with Unity layer masks. Queries only — no rigid bodies yet. See
-//! docs/physics/PHYSICS.md and docs/design/M2.md.
+//! docs/physics/PHYSICS.md.
 
 mod bvh;
 pub mod game;
