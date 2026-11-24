@@ -46,7 +46,8 @@ fn liquid_item(world: &mut World, module: Entity, c: &CrudeExplosion) -> Option<
 #[crate::probe::hit]
 pub(super) fn try_spawn_explosion(world: &mut World, module: Entity, info: &HitInfo) {
     let Some(c) = crude(world, module) else { return };
-    if !(since_last_explosion(world, module) > c.minimum_time_between_explosions) || !(info.damage_types.get(EXPLOSION) > c.explosion_threshold) {
+    let armed = since_last_explosion(world, module) > c.minimum_time_between_explosions;
+    if !(armed && info.damage_types.get(EXPLOSION) > c.explosion_threshold) {
         return;
     }
     let Some((unit, uid, short, amount)) = liquid_item(world, module, &c) else { return };
