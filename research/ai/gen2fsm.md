@@ -52,6 +52,10 @@ first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai
   60 (vs 50), and the prefab state `_Name`s ("Reac circle", "Approach food" …). `WolfParams.names` feeds
   `wolf::build`. Cloned states keep their InitShared renames, so a body record lookup by name must map
   a clone to its source field's record.
+- Teams: `ai-gen2-init --teams` writes one `SenseComponent.team` line per gen2.json prefab
+  (no `seq`, so `prefab::load` skips it; `prefab::teams` reads it into `Ai.teams`, keyed by prefabID).
+  Teams are per prefab, not per class (Chicken.tutorial = NPCTeam_ChickenTutorial). sight.rs `team()`
+  reads it; this replaced the Wolf2-only PUPPET_TEAMS, which left livestock teamless (bears ignored them).
 - `ai-gen2-fill` (older) fills fields into records a probe already made. `ai-gen2-init` makes records
   for unprobed classes. They share the encoding rules. If a third user appears, move them into a lib
   module.
@@ -73,6 +77,13 @@ first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai
   worktree (old data). The only diff was ai8-hunt det-spawns, kill site `death.rs:38`→`:42` (the
   file grew 4 lines). Control identical.
 - 66c282536: A/B over all 204 against a18d20f24 (base worktree at a18). Result in the push report.
+- b94f04cdd, c3ffaae2c (env pushes): 0 diff over all entries.
+- Team fix 3810e8dfd + merge 17fc00bd7: A/B base master 73d5d530d vs 17fc00bd7, all entries
+  (control m73 vs itself identical). 5 entries change, all bears now targeting livestock as vanilla:
+  ai8-herd bear 26205 states 1/9→9/9 ±0.5 s; ai8-roam bear 26206 3/19→18/19, cow health now
+  vanilla's (bear attack); ai8-roam2 cow corpse now exists as vanilla's; ai12-hunt bear 28865 and
+  ai9-bears bear 27807 extra Entities snapshot (target change), same aicmp/statediff totals.
+  Bench 1821 pass / 201 known / 521 skip / 0 fail; npc-networking-sense known.txt (3 lines) removed.
 - Pattern: the data file is read at runtime from the cwd. A base binary run in the branch tree would
   read the branch's data, so the A side runs through a wrapper that `cd`s into a base worktree.
 
