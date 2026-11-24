@@ -91,7 +91,8 @@ namespace Rsf.Tap
                 return i == Missing && !m.IsStatic && s[0] != "this" ? (This, new[] { "this" }.Concat(s).ToArray()) : (i, s);
             }
             var args = spec.Args?.Select(a => (a, Index(a)))
-                ?? ps.Where(p => ProbeValue.IsArg(p.ParameterType)).Select(p => (p.Name, p.Position));
+                ?? ps.Where(p => ProbeValue.IsArg(p.ParameterType) || (vector != null && p.ParameterType == typeof(BaseNetworkable.LoadInfo)))
+                    .Select(p => (p.Name, p.Position));
             return new Bound
             {
                 Fn = fn,
@@ -217,6 +218,7 @@ namespace Rsf.Tap
         {
             Key(sb, ref first, key);
             if (vector && value is BaseNetworkable.SaveInfo si) ProbeSave.Append(sb, si, msg: true);
+            else if (vector && value is BaseNetworkable.LoadInfo li) ProbeSave.AppendLoad(sb, li);
             else if (value != null && ProbeStruct.Is(value.GetType())) ProbeStruct.Append(sb, value);
             else ProbeValue.Append(sb, value);
         }

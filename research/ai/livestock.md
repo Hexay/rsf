@@ -165,7 +165,25 @@ Before the team data: 27/17, 7/4, 14/5.
     ai11/ai12-critters, ai5-roam-warm, ai8-roam, frames-animals-r10, livestock-herd.
   - sja2-flamepin-s10 34091, an in-window spawn: our spawn template (`entity::spawn::network_template`)
     has no livestockAnimal, so its save has no needs or breedingPaused to write. Vanilla's first
-    snapshot is 137 bytes, ours 69.
+    snapshot is 137 bytes, ours 84: it lacks flags Reserved9 (Sheep ShearReady) and the 47-byte
+    syncVars (IsMale, AnimalName, Genes …; a PackedSyncVar of AnimalName + Genes follows 38 ms later).
+- Spawn-init draws (input needed: tap hooks, consumed by the rand pins/census like the hooked
+  sites). The capture records none of `LivestockAnimal.ServerInit`'s draws, so its draw-set values
+  (sex, genes, name, and the age/dung/sleep timers and curiosity) aren't exact and ours doesn't send
+  them. Vanilla order, site = ours' (rsf-ai) site string, `Random` call, condition:
+  1. `LivestockAnimal.ServerInit`: `Range(0f, 1f) > 0.5` IsMale; Form Either, not loading, not purchased.
+  2. `LivestockGenome.RollAllele` ×10: `value`, a pair per gene (Dung, Longevity, Yield, Fertility,
+     Hardiness); then `LivestockGenome.RollMarker` ×2: `Range(0, 16)` (InitGenes → `Roll`).
+  3. `LivestockAnimal.TryGrantSpecial`: `value < specialChance`; table non-empty, none queued,
+     population spawn. On a hit: `LivestockAnimal.PickSpecial` `value × Σweight`, then `ApplyGenes`'
+     2 `RollMarker` and `LivestockAnimal.ApplyGenes` `Range(0, 15)` when they tie.
+  4. InitName (no name yet): `LivestockAnimal.RollAnimalName` `value < devNameChance`;
+     `LivestockLocaleWeights.PickFrom` `Range(0, Σtally)` (localeNames on, Σ > 0);
+     `LivestockAnimal.DrawFrom` `Range(0, pool.Length)` (pool non-empty).
+  5. `LivestockAnimal.StartAgeTimer`: `Range(1 − GrowTimeVariance, 1 + …)`; IsAging.
+  6. `LivestockAnimal.StartDungTimer`: `Range(1 − DungIntervalVariance, 1 + …)`; DungEnabled.
+  7. `LivestockAnimal.InitSleep`: `value`.
+  8. `LivestockAnimal.InitFamiliarity`: `value < curiousChance`; not loading.
 - Navmesh tiles: livestock-herd-r3 sheep 12681/12682 at (-183, 4, 405) never
   move live. window.navmesh has no poly within 200 m of them (out/nav's full-map mesh does), so
   their agents bind to poly 0 (restore.rs validate line). Vanilla builds those tiles during the

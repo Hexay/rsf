@@ -1,0 +1,20 @@
+# botfarm repro script (docs/net/REPRO.md): in-window LivestockAnimal.ServerInit draws (rand.jsonl
+# sites: sex, genome, special, name, age/dung timers, sleep, familiarity). Beside the bigmap herd
+# (rally -258,440): clear it, refill the populations at 4x sheep density with half the wild spawns
+# special (`livestock.specialchance 0.5`: hits and misses), then the defaults again and a
+# console-spawned sheep and cow (not population spawns: no special roll).
+wait 25000
+teleport -190 395
+wait 3000
+clear 40
+wait 2000
+console sheep.population 8
+console livestock.specialchance 0.5
+console spawn.fill_populations
+wait 5000
+console livestock.specialchance 0.005
+console sheep.population 2
+spawn sheep 5
+wait 2000
+spawn cow 8
+wait 10000

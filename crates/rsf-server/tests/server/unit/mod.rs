@@ -107,6 +107,7 @@ mod truth_flamethrower;
 mod truth_horse;
 mod truth_item_container;
 mod truth_items;
+mod truth_livestock_specials;
 mod truth_missions;
 mod truth_projectile_mods;
 mod truth_radiation;

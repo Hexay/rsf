@@ -26,6 +26,10 @@ pub(crate) struct Graph {
     pub bodies: Bodies,
     /// The owner's invokes waiting (predator_invoke.rs).
     pub pending: Vec<Pending>,
+    /// `Host::state_pause` between ticks.
+    pub state_pause: bool,
+    /// The state `InitShared` sets first (`rsf_ai::predator::start`).
+    pub first: StateId,
 }
 
 /// A write a body makes into another predator's brain. Vanilla makes them inline:
@@ -104,20 +108,20 @@ pub(super) fn is_predator(p: &Prefab) -> bool {
     p.wolf.is_some() || p.sea.is_some()
 }
 
-/// The class's `InitShared` graph, if it is a predator's. TODO(exact): `InitShared`'s `SetState`
-/// and `SetFsmActive` (`predator::start`), with the host tick.
+/// The class's `InitShared` graph, if it is a predator's; its `SetState`/`SetFsmActive` run at the
+/// first tick, as the animal graphs' do (predator_tick.rs).
 pub(super) fn build(p: &Prefab) -> Option<Graph> {
     if let Some(w) = &p.wolf {
         let (fsm, h) = wolf::build::<Predator>(w);
         let bodies = bodies_of(&fsm, |n| p.states.get(&w.record_name(n)));
-        return Some(Graph { fsm, death: h.death, dead: h.dead, wolf: Some(h), blackboard: Default::default(), bodies, pending: Vec::new() });
+        return Some(Graph { fsm, death: h.death, dead: h.dead, first: h.wait, wolf: Some(h), blackboard: Default::default(), bodies, pending: Vec::new(), state_pause: false });
     }
     let (fsm, h) = match p.sea? {
         Sea::Jellyfish => sea::build_jellyfish::<Predator>(),
         Sea::SeaTurtle => sea::build_sea_turtle::<Predator>(),
     };
     let bodies = bodies_of(&fsm, |n| p.states.get(n));
-    Some(Graph { fsm, death: h.death, dead: h.dead, wolf: None, blackboard: Default::default(), bodies, pending: Vec::new() })
+    Some(Graph { fsm, death: h.death, dead: h.dead, first: h.spawning, wolf: None, blackboard: Default::default(), bodies, pending: Vec::new(), state_pause: false })
 }
 
 fn bodies_of<'a>(fsm: &'a Fsm<Predator>, rec: impl Fn(&str) -> Option<&'a rsf_ai::life::record::Rec>) -> Bodies {

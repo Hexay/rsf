@@ -14,8 +14,8 @@ use super::outcome::Outcome;
 
 const BAKES: [&str; 8] = ["out/truth", "out/physics", "out/building", "out/combat", "out/climate", "out/occlusion", "out/ledger", "out/nav"];
 const ENV: [&str; 10] = ["RSF_TRUTH", "RSF_REGRESS_TRUTH", "RSF_MAP", "RSF_COLLIDERS", "RSF_REGRESS_COLLIDERS", "STATEDIFF_EXAMPLES", "RSF_REGRESS_LIVE_ANIMALS", "RSF_RUSTNATIVE", "RSF_REGRESS_FRAME_GRID", "RSF_WATCH"];
-/// `RSF_*` vars left out of the key: prune count; set per child by `run.rs`.
-const NEUTRAL: [&str; 2] = ["RSF_REGRESS_KEEP", "RSF_COVERAGE"];
+/// `RSF_*` vars left out of the key: prune count; set per child by `run.rs`; the prune lease (a pid).
+const NEUTRAL: [&str; 3] = ["RSF_REGRESS_KEEP", "RSF_COVERAGE", super::lease::ENV];
 /// Cached outcomes kept per entry (newest first): one per recent binary.
 const KEEP: usize = 6;
 
@@ -44,29 +44,32 @@ fn volatile(p: &Path) -> bool {
 /// The part of every key shared by all entries of this process.
 fn global() -> Result<&'static str, String> {
     static G: OnceLock<Result<String, String>> = OnceLock::new();
-    G.get_or_init(|| {
-        let mut h = blake3::Hasher::new();
-        // the image each entry's replay child runs (run::replay_in)
-        let exe = super::child::self_exe()?;
-        h.update(entry::checksum(&exe)?.as_bytes());
-        let mut bakes = Vec::new();
-        for root in BAKES {
-            files(Path::new(root), &volatile, &mut bakes);
-        }
-        for p in bakes {
-            let m = std::fs::metadata(&p).map_err(|e| format!("{}: {e}", p.display()))?;
-            h.update(format!("{} {} {:?}\n", p.display(), m.len(), m.modified().ok()).as_bytes());
-        }
-        let mut data = Vec::new();
-        files(Path::new("data"), &|p| p.starts_with(super::ENTRIES), &mut data);
-        for p in data {
-            h.update(format!("{}\n{}\n", p.display(), entry::checksum(&p)?).as_bytes());
-        }
-        h.update(env_part(std::env::vars_os()).as_bytes());
-        Ok(h.finalize().to_hex().to_string())
-    })
-    .as_deref()
-    .map_err(Clone::clone)
+    // the image each entry's replay child runs (run::replay_in)
+    G.get_or_init(|| inputs(Path::new(""), &super::child::self_exe()?, &env_part(std::env::vars_os())))
+        .as_deref()
+        .map_err(Clone::clone)
+}
+
+/// [`global`]'s hash over the checkout at `root` ("" = cwd, as run): the binary, bakes, `data/` and env.
+fn inputs(root: &Path, exe: &Path, env: &str) -> Result<String, String> {
+    let mut h = blake3::Hasher::new();
+    h.update(entry::checksum(exe)?.as_bytes());
+    let mut bakes = Vec::new();
+    for dir in BAKES {
+        files(&root.join(dir), &volatile, &mut bakes);
+    }
+    for p in bakes {
+        let m = std::fs::metadata(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+        h.update(format!("{} {} {:?}\n", p.display(), m.len(), m.modified().ok()).as_bytes());
+    }
+    let mut data = Vec::new();
+    let entries = root.join(super::ENTRIES);
+    files(&root.join("data"), &|p| p.starts_with(&entries), &mut data);
+    for p in data {
+        h.update(format!("{}\n{}\n", p.display(), entry::checksum(&p)?).as_bytes());
+    }
+    h.update(env.as_bytes());
+    Ok(h.finalize().to_hex().to_string())
 }
 
 /// `ENV`, then every other `RSF_*` var set (trial switches such as `RSF_LIVE_CRITTERS`), sorted;
@@ -94,6 +97,17 @@ pub fn key(e: &Entry) -> Result<String, String> {
         h.update(format!("{} {:?}\n", m.len(), m.modified().ok()).as_bytes());
     }
     Ok(h.finalize().to_hex()[..32].to_owned())
+}
+
+/// `replay regress key <name>…`: `<name> <key>` per entry whose captures verify (tools/ab-bytes.sh keys its
+/// output-digest cache on it); an entry that doesn't load or verify prints nothing.
+pub fn print_keys(names: &[String]) -> Result<u8, String> {
+    for n in names {
+        if let Some(k) = entry::load(n).ok().filter(|e| entry::verify(n, e).is_ok()).and_then(|e| key(&e).ok()) {
+            println!("{n} {k}");
+        }
+    }
+    Ok(0)
 }
 
 fn path(name: &str, key: &str) -> PathBuf {
@@ -141,10 +155,43 @@ mod tests {
         super::env_part(vars.iter().map(|(k, v)| (OsString::from(k), OsString::from(v))))
     }
 
+    /// tools/ab-bytes.sh skips an A replay on a key match, so every input must move the key.
+    #[test]
+    fn binary_bakes_data_and_env_each_change_the_key_and_entries_do_not() -> Result<(), String> {
+        let root = std::env::temp_dir().join(format!("rsf-cache-key-{}", std::process::id()));
+        let w = |rel: &str, body: &str| -> Result<(), String> {
+            let p = root.join(rel);
+            let dir = p.parent().ok_or("no parent")?;
+            std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&p, body)).map_err(|e| format!("{}: {e}", p.display()))
+        };
+        for (rel, body) in [("bin/replay", "exe"), ("out/truth/t.bin", "t"), ("data/pins.toml", "p"), ("data/regress/e.toml", "e")] {
+            w(rel, body)?;
+        }
+        let exe = root.join("bin/replay");
+        let key = |env: &str| super::inputs(&root, &exe, env);
+        let mut seen = vec![key("")?];
+        let mut changed = |what: &str, k: String| {
+            assert!(!seen.contains(&k), "{what} did not change the key");
+            seen.push(k);
+        };
+        w("bin/replay", "exe2")?;
+        changed("binary", key("")?);
+        w("out/truth/t.bin", "t-longer")?;
+        changed("bake", key("")?);
+        w("data/pins.toml", "p2")?;
+        changed("data/", key("")?);
+        changed("env", key("RSF_LIVE_CRITTERS=\"1\"\n")?);
+        let last = key("")?;
+        w("data/regress/e.toml", "e2")?;
+        assert_eq!(last, key("")?, "an entry toml is keyed per entry, not globally");
+        _ = std::fs::remove_dir_all(&root);
+        Ok(())
+    }
+
     #[test]
     fn trial_switches_change_the_key_and_neutral_vars_do_not() {
         let base = part(&[("HOME", "/x")]);
-        assert_eq!(base, part(&[("RSF_REGRESS_KEEP", "9"), ("RSF_COVERAGE", "/c")]));
+        assert_eq!(base, part(&[("RSF_REGRESS_KEEP", "9"), ("RSF_COVERAGE", "/c"), ("RSF_REGRESS_LEASE", "123")]));
         let trial = part(&[("RSF_LIVE_CRITTERS", "1")]);
         assert_ne!(base, trial);
         assert!(trial.ends_with("RSF_LIVE_CRITTERS=\"1\"\n"), "{trial}");

@@ -14,6 +14,7 @@ mod part;
 mod save_arg;
 mod scope;
 pub mod statics;
+mod subscribers;
 mod trains;
 
 use std::cell::RefCell;

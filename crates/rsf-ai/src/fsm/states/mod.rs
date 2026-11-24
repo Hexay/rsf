@@ -13,6 +13,7 @@ pub mod movers;
 pub mod predator;
 pub mod reachable;
 pub mod react;
+pub mod unreachable;
 
 /// `RustNavMeshAgent.Speeds`.
 pub mod gait {

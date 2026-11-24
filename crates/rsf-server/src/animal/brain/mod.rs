@@ -54,6 +54,7 @@ use rsf_ai::animal::bodies::Bodies;
 use rsf_ai::animal::critter::{self as critter_fsm, CritterHandles};
 use rsf_ai::fsm::{Fsm, StateId, TransId};
 use rsf_ai::montage::Montage;
+use rsf_ai::motion_curves::MotionCurves;
 use rsf_ai::prefab::Prefab;
 use rsf_ai::senses::Senses;
 use rsf_ai::vision::Sight;
@@ -191,7 +192,8 @@ pub fn init(world: &mut World) {
         Ok(t) => t,
         Err(e) => return tracing::warn!("rsf.ai {}: {e}", path.display()),
     };
-    let prefabs: HashMap<String, Arc<Prefab>> = rsf_ai::prefab::load(&text).into_iter().map(|(c, p)| (c, Arc::new(p))).collect();
+    let curves = motion_curves(world);
+    let prefabs: HashMap<String, Arc<Prefab>> = rsf_ai::prefab::load(&text).into_iter().map(|(c, p)| (c, Arc::new(Prefab { curves: curves.clone(), ..p }))).collect();
     let nav = match (cfg.rustnative, cfg.navmesh) {
         (Some(lib), Some(mesh)) => NavMesh::load(&lib, &mesh, 1).map_err(|e| tracing::warn!("rsf.navmesh: {e}")).ok(),
         _ => None,
@@ -200,6 +202,19 @@ pub fn init(world: &mut World) {
     world.insert_resource(Ai { prefabs, nav: nav.map(Excl), teams: rsf_ai::prefab::teams(&text) });
     trace::install(world);
     restore::install(world);
+}
+
+/// Truth gen2.json's root-motion curves; without the file every curve evaluates to 0.
+fn motion_curves(world: &World) -> Arc<MotionCurves> {
+    let path = world.resource::<crate::config::ServerConfig>().truth.join(rsf_ai::motion_curves::FILE);
+    let curves = MotionCurves::read(&path).unwrap_or_else(|e| {
+        tracing::warn!("rsf.ai curves: {e}");
+        MotionCurves::default()
+    });
+    if !curves.skipped.is_empty() {
+        tracing::warn!("rsf.ai curves: unported weighting or wrap mode, left out: {:?}", curves.skipped);
+    }
+    Arc::new(curves)
 }
 
 /// Whether `+rsf.ai`'s prefab data covers animal `e`'s class.

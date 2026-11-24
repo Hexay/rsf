@@ -156,6 +156,8 @@ electricity capture fails rsf-io checks the checked-in vectors pass (callees car
   "time": <cachedTime.Time bits>, "frame": <cachedTime.FrameCount>}`; a vector probe adds `"msg"`
   (base64 `ProtoBuf.Entity` of `info.msg` at entry) and writes the record's top-level `"msg"`, its form
   after the call (tools/tap/src/ProbeSave.cs; captures after 2026-11-23, older ones record `{}`).
+  A vector probe's `BaseNetworkable.LoadInfo` → `{"fromDisk","fromCopy","fromTransfer","msg"}`, `msg` the
+  record being loaded (captures after 2026-11-24; older Load vectors have no arg and skip).
   A Dictionary keyed by entities → `[[<net id>, <value>], …]` in enumeration order (free slots
   not recorded); a Gen2 `SenseComponent.VisibilityStatus` → every instance field by name
   (`<clarity>k__BackingField`, `lastKnownPosition`, …; `lastWaterInfo` null). Both are
@@ -258,7 +260,8 @@ offline in milliseconds (no vanilla, no replay, no gate).
 - Args: an `RPCMessage` param records `{"player": <net id>, "read": "<base64 of the unread stream>"}`
   (read at entry, position untouched) and its player joins the graph roots. A `SaveInfo` param
   (§ Record) carries the entry msg, the record the msg after the call (`Vector::msg`), and its
-  connection's player joins the roots. `replay vectors` keeps disk and network saves, and saves that
+  connection's player joins the roots. A Load port's `disk`/`msg` param is the LoadInfo's msg
+  (`Vector::load_info`). `replay vectors` keeps disk and network saves, and saves that
   wrote the msg or not, as separate shapes. The bench decodes the SaveInfo (older vectors: a disk
   save), lends the viewer a connection (`Player.owner`, `SubscriberIndex`), starts a `&mut` msg param
   from the entry msg and compares it after the call leaf by leaf (`check::compare_msg`); a network

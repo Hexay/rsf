@@ -321,6 +321,7 @@ fn restore(world: &mut World, before: Before) {
     }
     super::park::unpark(world, before.parked);
     super::save_arg::disconnect_viewers(world, &|e| before.entities.contains(&e));
+    super::subscribers::release(world);
     world.resource_mut::<NetIndex>().0.retain(|_, e| before.entities.contains(e));
     world.insert_resource(before.ids);
     world.insert_resource(Outbox::default());

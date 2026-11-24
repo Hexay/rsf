@@ -18,6 +18,7 @@ use crate::fsm::states::food::{ApproachFood, EatFood};
 use crate::fsm::states::movers::plain;
 use crate::fsm::states::react::Hurt;
 use crate::fsm::states::reachable::MoveToLastReachable;
+use crate::fsm::states::unreachable::AttackUnreachable;
 use crate::life::record::{Rec, f32_hex};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -41,6 +42,7 @@ pub enum Body {
     ApproachFood(ApproachFood),
     EatFood(EatFood),
     Reachable(MoveToLastReachable),
+    Unreachable(AttackUnreachable),
 }
 
 /// The bodies of one graph, by state name (a graph's names are unique: `Bodies::build` checks).
@@ -123,6 +125,20 @@ fn anim_loop(r: &Rec) -> PlayAnimLoop {
     }
 }
 
+fn attack_unreachable(r: &Rec) -> AttackUnreachable {
+    let d = AttackUnreachable::default();
+    AttackUnreachable {
+        pre_jump_end: f(r, "preJumpEnd", d.pre_jump_end),
+        jump_end: f(r, "jumpEnd", d.jump_end),
+        attack_end: f(r, "attackEnd", d.attack_end),
+        jump_back_end: f(r, "jumpBackEnd", d.jump_back_end),
+        post_jump_back_end: f(r, "postJumpBackEnd", d.post_jump_back_end),
+        clip: name(r, "animClip.inPlaceAnimation"),
+        anim_clip: name(r, "animClip"),
+        ..d
+    }
+}
+
 /// A plain `State_MoveToTarget` (no `State_AnimalChase` off-navmesh sampling).
 fn mover(r: &Rec) -> MoveToTarget {
     MoveToTarget { off_navmesh_radius: None, ..move_to(r) }
@@ -162,6 +178,7 @@ pub fn body(k: &Kind, r: &Rec) -> Body {
         Kind::ApproachFood => Body::ApproachFood(ApproachFood { base: mover(r) }),
         Kind::EatFood => Body::EatFood(EatFood { clip: clips(r, "Animation").pop(), anim: None }),
         Kind::MoveToLastReachable { gait } => Body::Reachable(MoveToLastReachable { base: plain(gait), destination: [0.0; 3], lock: None }),
+        Kind::AttackUnreachable => Body::Unreachable(attack_unreachable(r)),
         _ => Body::None,
     }
 }

@@ -12,9 +12,10 @@ use crate::fsm::states::movers::take_payload;
 use crate::fsm::states::predator::{PredatorEnv, bark_enter, howl_enter, wolf_hurt_enter};
 use crate::fsm::states::react::Hit;
 use crate::fsm::states::AnimEnv;
+use crate::fsm::states::unreachable::UnreachableEnv;
 
 /// The leaves a predator body reads, plus the owner's blackboard writes no leaf trait has.
-pub trait BodyEnv: PredatorEnv + HuntEnv + AnimEnv {
+pub trait BodyEnv: PredatorEnv + HuntEnv + AnimEnv + UnreachableEnv {
     /// `Blackboard.Clear()` (`State_Roam.Reset`).
     fn blackboard_clear(&mut self);
     /// `Blackboard.Increment(key)` (duration 30).
@@ -59,6 +60,7 @@ impl Bodies {
             (_, Body::ApproachFood(a)) => a.enter(e, entity),
             (_, Body::EatFood(f)) => f.enter(e),
             (_, Body::Reachable(r)) => r.enter(e, entity),
+            (_, Body::Unreachable(u)) => u.enter(e),
             (k, Body::None) => unported(k),
         }
     }
@@ -82,6 +84,10 @@ impl Bodies {
             Body::ApproachFood(a) => a.update(e),
             Body::EatFood(f) => f.update(e),
             Body::Reachable(r) => r.update(e),
+            Body::Unreachable(u) => {
+                let length = e.clip_length(u.clip.as_deref());
+                u.update(e, dt, length)
+            }
             Body::None => unported(kind),
         }
     }
@@ -106,6 +112,7 @@ impl Bodies {
             (_, Body::ApproachFood(a)) => a.exit(e),
             (_, Body::EatFood(f)) => f.exit(e),
             (_, Body::Reachable(r)) => r.exit(e),
+            (_, Body::Unreachable(u)) => u.exit(e),
             (k, Body::None) => {
                 unported(k);
             }
@@ -131,7 +138,7 @@ impl Bodies {
 fn unported(k: &Kind) -> Status {
     match k {
         Kind::Nothing => Status::NONE,
-        // TODO(exact): State_AttackUnreachable (Wolf2), the sea states (Drift, RoamWater, Deactivate,
+        // TODO(exact): the sea states (Drift, RoamWater, Deactivate,
         // TurtleFlee: SwimmingNPCFSM's env on the predator host) and DebugMoveTo; the tiger/croc
         // kinds have no server graph yet
         _ => Status::NONE,

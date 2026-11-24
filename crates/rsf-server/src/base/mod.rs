@@ -3,6 +3,8 @@
 //! what is not ported: docs/server/BASE.md.
 
 pub mod bag;
+mod bag_fields;
+pub mod bag_load;
 pub mod bag_rpc;
 pub mod code_lock;
 pub mod cook;
