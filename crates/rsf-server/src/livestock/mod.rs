@@ -16,6 +16,7 @@ pub mod herd;
 pub mod husbandry;
 pub mod init;
 pub mod lead;
+pub mod lifecycle;
 pub mod milk;
 pub mod overgrazed;
 pub mod save_pose;
@@ -41,6 +42,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
 
 /// `LivestockAnimal.Load` (fromDisk) of a loaded record.
 pub fn load(world: &mut World, e: Entity, disk: &rsf_proto::generated::protobuf::Entity) {
+    lifecycle::on_load(world, e);
     if disk.livestock_animal.is_some() {
         milk::load(world, e, disk);
         lead::load(world, e);

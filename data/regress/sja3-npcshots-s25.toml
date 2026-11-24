@@ -28,7 +28,7 @@ max_differ = 45
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 158
+max_state_diffs = 172
 absent = [
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect pistolbullet @ -: -",
@@ -108,9 +108,11 @@ absent = [
     "ConsoleCommand missing destroy watergun.entity @ -: -",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: player hurt: # type # health # [player #]",
     "rpc requestanimalstats extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
+    "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
@@ -134,7 +136,7 @@ causes = [
     "rpc imagerequested missing destroy fishing_rod.entity @ photo.entity: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd extra rpc client_getwoundedinformation @ -: player hurt: # type # health # [player #]",
     "rpc itemcmd missing destroy fishing_rod.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc client_setjustattacked @ -: PlayerAttack: IsActiveItem failed",
     "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
@@ -157,4 +159,5 @@ accepted = [
     "probes slot_of tie-break: same-ours_t actions pair IsSeatClipping probes to the later vanilla action — let through: probes≠ 4>0",
     "the hurt-tick hold moves player 34773's ram-repel death one frame later; statediff --ab master vs branch differs only in its previousLife.secondsAlive/secondsWilderness, the 2 rows that leave state≠ against vanilla's window.end.sav (193->191); the returned cause is action #77's key now being that hurt line, 1 ms after the command, same missing destroys [fix-gatherfarm30-pin] — let through: cause back: ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
     "state 159 -> 160 (differ 48 -> 47): player 34773's previousLife.secondsAlive/secondsWilderness (vanilla 2.570991) moved, i.e. the NPC-shot death landed in another frame; …3312 #71 33.882s spawn row re-pairs [fix-gatherfarm34-pin] — let through: state≠ 160>159",
+    "DeployedRecorder.DoStick port: thrown recorders now stick/parent; paired recorders expose their other field diffs, gather8-gaps' 36105 lands on woodbox 32805 vs vanilla's terrain (flight contact) — let through: state≠ 172>158",
 ]

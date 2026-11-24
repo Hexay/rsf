@@ -38,11 +38,31 @@ impl Host {
 
     /// `PlayServer`: stops what played, starts the clock, `CL_PlayMontageDelayed`.
     fn play(&mut self, clip: &Clip, speed: f32, pause: bool) -> MontageId {
+        self.play_server(clip, speed, pause, None)
+    }
+
+    /// `PlayServerAndTakeFromPool(rmData)`: `TakeFromPool` at the owner's pose (seeding the
+    /// accumulators), then `PlayServer` (speed 1, pausing). A null `inPlaceAnimation` throws in
+    /// vanilla's `GetAnimHash`; ours plays an empty clip.
+    pub(super) fn play_root_motion_data(&mut self, data: rsf_ai::root_motion::RootMotionData) -> MontageId {
+        let (p, q) = self.parts.agent.as_ref().map_or(self.pose, |a| (a.position, a.rotation));
+        let mut s = rsf_ai::root_motion::PlayServerState::default();
+        s.leave_pool();
+        let clip = data.in_place.clone().unwrap_or(Clip { name: String::new(), length: 0.0 });
+        s.initial_location = p;
+        s.initial_rotation = q;
+        let name = data.name.clone();
+        s.rm = Some(data);
+        s.seed_motion_accumulators(&mut super::host::RmCurves::of(&self.parts.prefab.curves, &name));
+        self.play_server(&clip, 1.0, true, Some(Box::new(s)))
+    }
+
+    fn play_server(&mut self, clip: &Clip, speed: f32, pause: bool, rm: Option<Box<rsf_ai::root_motion::PlayServerState>>) -> MontageId {
         if let Some(c) = self.parts.current.take() {
             self.parts.clips[c].m.playing = false;
             self.unpause(c);
         }
-        self.parts.clips.push(super::Clip { m: Montage::start(clip.length, speed), pauses: pause });
+        self.parts.clips.push(super::Clip { m: Montage::start(clip.length, speed), pauses: pause, rm });
         let id = self.parts.clips.len() - 1;
         self.parts.current = Some(id);
         self.sends.push(("CL_PlayMontageDelayed", anim_hash(&clip.name).to_le_bytes().to_vec()));

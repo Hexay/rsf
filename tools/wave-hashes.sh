@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Byte ratchet of merge waves (docs/net/replay/MERGING.md § Byte ratchet): per-entry output digests of a
+# wave's regress run dirs, diffed against an earlier master's.
+# usage: tools/wave-hashes.sh store <dir> <regress-log>…   <dir>/<entry>.sums per entry with a run dir (a later log wins)
+#        tools/wave-hashes.sh diff <old dir> <new dir>     `changed <entry>: <files>` per entry; exit 1 if any changed
+#        tools/wave-hashes.sh prev <sha>                    out/wave-hashes/<s>, s = the nearest first-parent ancestor-or-self having one
+#        tools/wave-hashes.sh sums <run dir>                one run dir's `<file> <sha256>` lines
+# Hashed: a run dir's *.jsonl/*.sav/*.json except report.json (paths, timings) and coverage.json (hit lists move
+# with new tags, not bytes); randlog "at" and det-spawns "site" lose their line numbers (any edit above moves them).
+set -uo pipefail
+root=out/wave-hashes
+
+sums() {
+  local f
+  for f in $(cd "$1" && ls | grep -E '\.(jsonl|sav|json)$' | grep -vxE 'report\.json|coverage\.json'); do
+    case $f in
+      randlog.jsonl) echo "$f $(sed -E 's/("at":"[^":]*):[0-9]+"/\1"/g' "$1/$f" | sha256sum | cut -c1-64)" ;;
+      det-spawns.jsonl) echo "$f $(sed -E 's/("site":"[^":]*):[0-9]+"/\1"/g' "$1/$f" | sha256sum | cut -c1-64)" ;;
+      *) echo "$f $(sha256sum <"$1/$f" | cut -c1-64)" ;;
+    esac
+  done
+}
+
+# `<entry> <run dir>` per verdict line naming a run dir, the last log's line winning; a cached verdict has none
+run_dirs() {
+  awk '$1 ~ /^(PASS|FAIL|WARN)$/ && $NF ~ /^out\/regress\/[^\/]+\/last-/ { split($NF, p, "/"); d[p[3]] = $NF }
+       END { for (e in d) print e, d[e] }' "$@" | sort
+}
+
+case ${1:-} in
+  sums) sums "$2" ;;
+  one) sums "$3" >"$2.tmp" && mv "$2.tmp" "$2" ;;
+  store)
+    dir=$2; shift 2
+    mkdir -p "$dir" || exit 2
+    run_dirs "$@" | while read -r e d; do [ -d "$d" ] && echo "$dir/$e.sums $d"; done |
+      xargs -r -P "${HASH_J:-4}" -n 2 "$0" one
+    ;;
+  diff)
+    old=$2 new=$3 n=0 c=0
+    for f in "$new"/*.sums; do
+      [ -e "$f" ] || continue
+      e=${f##*/}; e=${e%.sums}; n=$((n + 1))
+      [ -f "$old/$e.sums" ] || { echo "new $e"; continue; }
+      files=$(awk 'NR == FNR { a[$1] = $2; next } { seen[$1] = 1; if (a[$1] != $2) print $1 (a[$1] == "" ? "(added)" : "") }
+                   END { for (k in a) if (!seen[k]) print k "(removed)" }' "$old/$e.sums" "$f" | sort | tr '\n' ' ')
+      [ -n "$files" ] && { echo "changed $e: ${files% }"; c=$((c + 1)); }
+    done
+    echo "bytes: $c of $n entries changed"
+    [ $c = 0 ]
+    ;;
+  prev)
+    s=$(git rev-parse "$2^{commit}") || exit 2
+    for _ in $(seq 0 50); do
+      [ -d "$root/$s" ] && { echo "$root/$s"; exit 0; }
+      s=$(git rev-parse -q --verify "$s^") || exit 1
+    done
+    exit 1
+    ;;
+  *) sed -n '4,7p' "$0" >&2; exit 2 ;;
+esac

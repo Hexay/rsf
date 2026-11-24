@@ -4,7 +4,7 @@
 use rsf_ai::fsm::{Fsm, Host, Status};
 use rsf_ai::montage::Clip;
 use rsf_ai::predator::{Kind, Leaf, croc, sea, start, tiger, wolf};
-use rsf_ai::root_motion::{CurveId, RootMotionEnv, RootMotionPlayer};
+use rsf_ai::root_motion::{CurveEnv, CurveId, RootMotionEnv, RootMotionPlayer};
 
 #[derive(Default)]
 struct Mock {
@@ -79,6 +79,11 @@ fn wolf_prefab_data() -> Result<(), String> {
     let w = &prefabs["Wolf2"];
     assert!(w.clip_length("wolf_bark").is_some_and(|l| l > 0.0) && w.clip_length("wolf_run_atk_rm_InPlace").is_some_and(|l| l > 0.0));
     assert_eq!(w.clip_length("wolf_run_atk_rm_RootMotionData"), None, "a RootMotionData plays its inPlaceAnimation");
+    let clip = w.root_motion_clip("wolf_run_atk_rm_RootMotionData").ok_or("no in-place clip")?;
+    assert_eq!((clip.name.as_str(), Some(clip.length)), ("wolf_run_atk_rm_InPlace", w.clip_length("wolf_run_atk_rm_InPlace")));
+    let offset = "\"AnimPlayer.rootBoneLocalZOffset\":\"0x00000000\"";
+    assert!(text.lines().any(|l| l.contains(rsf_ai::prefab::WOLF_INIT_SHARED) && l.contains(offset)), "ai-gen2-init writes the RootMotionPlayer field");
+    assert_eq!(w.root_bone_local_z_offset, 0.0);
     let j = &prefabs["Jellyfish"];
     assert_eq!((j.sea, j.wolf.is_none(), j.critter.is_none()), (Some(rsf_ai::prefab::Sea::Jellyfish), true, true));
     assert_eq!(j.senses.team.as_ref().map(|t| t.name.as_str()), Some("NPCTeam_Crabs"));
@@ -107,7 +112,7 @@ fn wolf_bodies_from_prefab() -> Result<(), String> {
         match b.get_mut(n) {
             Some(Body::Attack(a)) => {
                 assert_eq!((a.damage, a.delay, a.damage_type, a.align_to_target, a.play.base.face_target), (30.0, 0.5, 14, true, true));
-                assert_eq!(a.play.animation.as_deref(), Some("wolf_run_atk_rm_InPlace"), "{n}: a clone keeps its source's fields");
+                assert_eq!((a.play.animation.as_deref(), a.play.rm), (Some("wolf_run_atk_rm_RootMotionData"), true), "{n}: a clone keeps its source's fields");
             }
             o => return Err(format!("{n}: {o:?}")),
         }
@@ -121,7 +126,7 @@ fn wolf_bodies_from_prefab() -> Result<(), String> {
         o => return Err(format!("Flee fire after attack: {o:?}")),
     }
     match b.get_mut("Hurt") {
-        Some(Body::Hurt(h)) => assert_eq!((h.play.animation.as_deref(), h.weak_hit.as_deref(), h.stagger_ratio), (None, Some("wolf_run_hit_rm_InPlace"), 0.5)),
+        Some(Body::Hurt(h)) => assert_eq!((h.play.animation.as_deref(), h.weak_hit.as_deref(), h.stagger_ratio), (None, Some("wolf_run_hit_rm_RootMotionData"), 0.5)),
         o => return Err(format!("Hurt: {o:?}")),
     }
     match b.get_mut("Sleep") {
@@ -255,16 +260,19 @@ impl RootMotionEnv for Rm {
     fn cancel_tick(&mut self) {
         self.ticking = false;
     }
+    fn log_issues(&self) -> bool {
+        false
+    }
+    fn log_error(&mut self, _: String) {}
+}
+
+impl CurveEnv for Rm {
     fn curve_eval(&mut self, _: CurveId, _: f32) -> f32 {
         0.0
     }
     fn curve_len(&mut self, _: CurveId) -> i32 {
         0
     }
-    fn log_issues(&self) -> bool {
-        false
-    }
-    fn log_error(&mut self, _: String) {}
 }
 
 #[test]

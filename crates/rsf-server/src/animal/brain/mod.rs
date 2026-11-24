@@ -103,6 +103,8 @@ pub struct Ai {
 pub(crate) struct Clip {
     pub m: Montage,
     pub pauses: bool,
+    /// A `RootMotionData` play's state (its clock, which `m` mirrors: host.rs `root_motion_tick`).
+    pub rm: Option<Box<rsf_ai::root_motion::PlayServerState>>,
 }
 
 /// What a brain keeps between ticks (its host's state).
