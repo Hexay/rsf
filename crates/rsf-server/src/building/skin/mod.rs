@@ -174,10 +174,22 @@ pub fn init_restored_conditionals(world: &mut World, only: Option<&[Entity]>) {
         .map(|(e, n)| (n.id.0, e))
         .collect();
     es.sort_unstable();
+    // a live window's save (regress, the vector bench) was skinned live: vanilla never ran this boot pass on it
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
     // Vanilla walks serverEntities (registration order); order-free: no ModelConditionTest reads a neighbour's modelState.
     for (_, e) in es {
-        update_skin(world, e, true);
+        if live {
+            relink_skin(world, e);
+        } else {
+            update_skin(world, e, true);
+        }
     }
+}
+
+/// A live save's block skinned again now its links are linked, to the state vanilla had live: an
+/// unchanged state keeps its colliders and nothing is stamped (`timePlaced` is the live one).
+fn relink_skin(world: &mut World, e: Entity) {
+    change_skin(world, e, false);
 }
 
 /// port: ServerBuildingManager.Cycle's `updateSkinQueueServer.RunQueue` — each queued block that
