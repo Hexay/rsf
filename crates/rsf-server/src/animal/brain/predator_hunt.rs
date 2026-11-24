@@ -173,6 +173,7 @@ impl HuntEnv for Predator {
 
     /// port: BaseEntity.CanSee(Vector3,Vector3) — `GamePhysics.LineOfSight(from, to, 1218519041, this)`
     /// over the lend's physics (no padding: game_overloads_port `line_of_sight`).
+    #[crate::probe::hit]
     fn can_see(&mut self, from: V3, to: V3) -> bool {
         let p = |v: V3| rsf_physics::v3(v[0], v[1], v[2]);
         let ignore = Some(crate::entity::colliders::owner(crate::entity::NetId(self.net_id)));
