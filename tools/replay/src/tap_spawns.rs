@@ -60,19 +60,6 @@ pub fn pins(world: &[Value], spawns: &[Spawn], clocks: &[Rec], origin: f64, uid_
     out
 }
 
-/// The in-window population spawns' uids (uid past `uid_base`, at or after `origin`) by
-/// `Spawnable.Population`, in uid order: rsf-server's `population_ids` (entity::id_pins).
-pub fn population_ids(spawns: &[Spawn], origin: f64, uid_base: u64) -> std::collections::BTreeMap<u32, Vec<u64>> {
-    let mut out: std::collections::BTreeMap<u32, Vec<u64>> = Default::default();
-    for s in spawns.iter().filter(|s| !s.load && s.uid > uid_base && s.t >= origin) {
-        if let Some(pop) = s.pop {
-            out.entry(pop).or_default().push(s.uid);
-        }
-    }
-    out.values_mut().for_each(|v| v.sort_unstable());
-    out
-}
-
 /// Adds [`pins`] to the pins' `world`, kept in uid order.
 pub fn merge(world: &mut Vec<Value>, spawns: &[Spawn], clocks: &[Rec], origin: f64, uid_base: u64, names: &Names) {
     let new = pins(world, spawns, clocks, origin, uid_base, names);

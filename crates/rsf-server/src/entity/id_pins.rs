@@ -2,8 +2,8 @@
 //! reproduce vanilla's `TakeUID` sequence, the recorded ids put ours' counter back on it.
 //! - `spawn_ids`: each `entity.spawn` line's id from vanilla's reply; ours' spawn of the same
 //!   line takes it, whatever ours allocated before.
-//! - `population_ids`: a fill's k-th spawn of a population takes vanilla's k-th in-window uid of it
-//!   (`populate::fill`), even one reserved for its pin.
+//! - `subfill_ids`: a fill's k-th spawn in SubFill call c takes the k-th uid vanilla's call c
+//!   spawned (`populate::fill`), even one reserved for its pin.
 //! - DoPlace: a placed entity takes the uid of vanilla's at the same spot (`before_place`).
 //! - Pins of entities ours never spawns at runtime (metal detector sources, grazed grass of
 //!   unrecorded herds, populations it doesn't run) keep their uid reserved, so ours' takes pass
@@ -21,10 +21,9 @@ pub struct IdPins {
     /// `[entity.spawn arguments, vanilla's id]`, in command order.
     #[serde(default)]
     spawn_ids: Vec<(String, u64)>,
-    /// The in-window population spawns' uids by `Spawnable.Population` (filename id, a string
-    /// key under `flatten`), in uid order.
+    /// Per recorded `DensitySpawnPopulation.SubFill` call, the uids of its spawns in uid order.
     #[serde(default)]
-    population_ids: std::collections::BTreeMap<String, std::collections::VecDeque<u64>>,
+    subfill_ids: Vec<std::collections::VecDeque<u64>>,
     /// Fresh world pins a DoPlace of ours already took (`before_place`).
     #[serde(skip)]
     placed: Vec<u64>,
@@ -66,15 +65,16 @@ pub fn before_spawn(world: &mut World, args: &str) {
     world.resource_mut::<NetIds>().take_next_as(id);
 }
 
-/// The uid of vanilla's next in-window spawn of `population` (a fill's), taken off the queue.
-pub fn population_uid(world: &mut World, population: u32) -> Option<NetId> {
+/// The uid of the next spawn vanilla's open SubFill call (`rand`'s index of `call`) made, taken
+/// off its queue.
+pub fn subfill_uid(world: &mut World, call: usize) -> Option<NetId> {
     let mut pins = world.get_resource_mut::<SpawnPins>()?;
-    pins.stream.ids.population_ids.get_mut(&population.to_string())?.pop_front().map(NetId)
+    pins.stream.ids.subfill_ids.get_mut(call)?.pop_front().map(NetId)
 }
 
-/// Whether the recording lists its in-window population spawns (`population_ids`).
-pub fn population_recorded(world: &World) -> bool {
-    world.get_resource::<SpawnPins>().is_some_and(|p| !p.stream.ids.population_ids.is_empty())
+/// Whether the recording lists its SubFill calls' spawns (`subfill_ids`).
+pub fn subfill_recorded(world: &World) -> bool {
+    world.get_resource::<SpawnPins>().is_some_and(|p| !p.stream.ids.subfill_ids.is_empty())
 }
 
 /// An id `ServerInit` takes for a loaded entity: in a replayed window vanilla took it at its own

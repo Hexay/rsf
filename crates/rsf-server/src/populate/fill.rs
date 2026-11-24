@@ -99,9 +99,10 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
         let mut world = world.borrow_mut();
         // the spawn's draws (ServerInit, junk pile timers, group clocks) are the SubFill call's
         crate::rand::with_nested(&mut world, super::SUB_FILL, |world| {
-            let recorded = crate::entity::id_pins::population_uid(world, ids[d.population]);
-            if recorded.is_none() && super::pinned::active(world) && crate::entity::id_pins::population_recorded(world) {
-                // TODO(exact): vanilla's fill made no more of this population (ours' port diverged): not placed
+            let call = crate::rand::open_call(world, super::SUB_FILL);
+            let recorded = call.and_then(|c| crate::entity::id_pins::subfill_uid(world, c));
+            if recorded.is_none() && super::pinned::active(world) && crate::entity::id_pins::subfill_recorded(world) {
+                // TODO(exact): vanilla's SubFill call made no more spawns (ours' port diverged): not placed
                 tracing::debug!(target: "rsf_server::validate", "spawn: fill spawn of prefab {} at {:?} past the recorded ones; not placed", d.prefab_id, d.position);
                 return true;
             }
