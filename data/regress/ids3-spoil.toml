@@ -66,6 +66,7 @@ absent = [
     "rpc togglefiremode missing effect lock.code.updated @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc unlockwithcode missing update @ lock.code: -",
     "ConsoleCommand extra destroy jellyfish @ -: -",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
 ]
 causes = [
     "ConsoleCommand missing destroy chair.deployed @ -: -",
@@ -98,7 +99,7 @@ causes = [
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc sv_requestfile extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
     "rpc sv_requestfile missing effect handcuffs-break @ tincan.alarm.deployed: -",
-    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
 ]
 accepted = [

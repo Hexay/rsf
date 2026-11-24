@@ -106,6 +106,7 @@ causes = [
     "ConsoleCommand missing console gametip.showtoast_translated @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
+    "ConsoleCommand missing effect barricade_spawn @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing rpc client_receiveplayers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
