@@ -34,6 +34,51 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   every sphere overlap is a subsequence of the full order (overlap order = one total order per state).
   Scratch runners: `<scratchpad>/physorder/{sweep,oracle,ut}.sh`.
 
+## Order model (what decides a vanilla overlap's order)
+
+- Static pruner (BVHPruner, b2 tree; no-Rigidbody colliders incl. entity statics and the terrain) in
+  child1-first DFS, then dynamic AABBPruner: main tree DFS (Pos = greater-centre half first, leaf
+  prims in index order), then bucket tree 0, then tree 1. One total order per pruner state.
+- Dynamic state depends on: pool order (adds append, removes swap last into the hole), the
+  rebuild phase (~rate−3 build calls + 4 steps per cycle; work units adapt), objects added since the
+  last `prepareBuild` snapshot (bucket, timestamp-flipped trees), dirty-list order of moves.
+  So it is global: every dynamic shape on the server, from boot.
+- Ours today: terrain, map statics (our BVH), entity colliders (`DynamicSet::resolve` = slot index
+  order), triggers; `weapons/explosive/radius.rs::vis_entities` sorts by net id.
+
+## Crude (open)
+
+- Car 3572, engine 4009, tank 4015 all sit on the car's Rigidbody → dynamic pruner. Spawn frame 32,
+  modules frame 40 (engine first), blast frame 64: most likely all in the bucket's incremental trees;
+  which tree index each lands in depends on the global rebuild phase.
+- A vector world is built from the packet (`vector/park.rs` → `add_colliders`), so vanilla's pruner
+  state (population, phase) isn't in it. Decision: the 4 known lines stay known, for this reason; no
+  acceptance. Later option (not built): pin a captured dynamic-pruner layout (extend tools/truth
+  `PxPruner.cs` to the AABBPruner: vtable GOT 0x222e228; field offsets from rsf-physx's SqAABBPruner.h).
+- Missing inputs for a live-server port: per-prefab Rigidbody presence (truth has none: components.json
+  has no Rigidbody; entities.json has only serialized `rigidBody` fields, ~10 set; ours has only the
+  `ROOT_BODY`/`MOVED_BODY` lists in entity/colliders.rs; add it to tools/truth/src/ComponentDump.cs `Wanted`
+  with `$path`), Unity's shape creation order on instantiate,
+  reparent = remove from static + add to dynamic, simulated-body bound sync (no solver port).
+
+## worlditem-spoil (open)
+
+- Vanilla `AntiHack.TestNoClipping` (AntiHack.cs:233-278) returns the same bool for any overlap order:
+  every collider is scanned before the recheck casts, which are any-hit. So vanilla's 24 vs ours' 1179
+  is not a vanilla order effect; ours' sensitivity to insertion order (recapture § Roofs) points at an
+  order-dependent step in ours. Next: `out/bin/23385e88…/replay regress run -j 2 worlditem-spoil
+  --fresh`, then count `rsf_server::validate` "AntiHack <type> … collider (layer, owner)" lines for
+  player 22763 from t≈12.764 (entity/antihack.rs:221-235 logs them).
+
+## Native b2 (static) functions, for the entity-static insert port
+
+- insert 0x1f90ae0 (255 B, slot 0), first commit 0x1f90df0 (234 B), b2InsertLeaf 0x1f94630 (872 B),
+  b2FindBestSibling 0x1f934a0 (1337 B), b2RotateNodes 0x1f939e0 (3142 B), remove 0x1f94c30 (71 B).
+  Port from box2d v3 `b2_dynamic_tree.c` logic, verify with physx_oracle.c calling these on a fake pruner.
+- Helpers: `<scratchpad>/physorder/vt.py <relocs.txt> <vtable>` prints vtable slots; relocs from
+  `readelf -r -W UnityPlayer.so | awk '$3=="R_X86_64_RELATIVE"{print $1,$4}'`; FDE ranges from
+  `readelf --debug-dump=frames`. Disassembly dumps: `<scratchpad>/physorder/{ov,aov}.s` (not tracked).
+
 ## Open / next
 
 - Wire: entity colliders on a Rigidbody (library `on_body`/`moved_body`) into an AabbPruner (adds, moves as
@@ -41,8 +86,6 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   (clocks/fixed.rs), `flush_updates` before each query; overlap results ordered static pruner → dynamic.
 - Entity statics (no Rigidbody) go in Unity's BVHPruner at once (b2InsertLeaf 0x1f94630, rotate 0x1f939e0,
   remove 0x1f94c30): not ported.
-- Crude vectors: a vector world is built from the packet, so vanilla's pruner state (global dynamic population,
-  rebuild phase) is not in it.
 
 ## Files read
 
