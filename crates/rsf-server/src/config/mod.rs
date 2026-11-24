@@ -109,9 +109,6 @@ pub struct ServerConfig {
     pub upkeep: crate::privilege::UpkeepConvars,
     /// `craft.instant` (false): an admin's crafts finish 1 s after they start.
     pub craft_instant: bool,
-    /// `rsf.camper.live 1` (off): VehicleModuleCamper.PostConditionalRefresh re-places its seats,
-    /// bbq and storage (not exact yet: vehicle/conditionals/camper.rs).
-    pub camper_live: bool,
     /// `rsf.persist <path>`: the world file this server owns — loaded at startup when it exists
     /// (over `rsf.save`), written on `server.saveinterval`, `server.save` and shutdown.
     pub persist: Option<PathBuf>,
@@ -181,7 +178,6 @@ impl ServerConfig {
             decay: Default::default(),
             upkeep: Default::default(),
             craft_instant: false,
-            camper_live: false,
             persist: None,
             save_interval: 600,
             save_backup_count: 2,
