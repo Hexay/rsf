@@ -4,7 +4,9 @@
 use std::cell::RefCell;
 
 use bevy_ecs::prelude::*;
+use rsf_ai::fsm::states::hunt_env::FoodKind;
 use rsf_ai::fsm::trans::TransKind;
+use rsf_ai::hazards::HazardEnv;
 use rsf_ai::networking::Inputs;
 use rsf_ai::vision::SightWorld;
 
@@ -81,7 +83,7 @@ pub(super) fn give_back(p: Predator, g: &mut Graph) -> (Host, Writes) {
 /// The target, the senses' allies and the triggers' payload entities, once each.
 fn known_ids(g: &Graph, h: &Host) -> Vec<u64> {
     let payload = |p: &Payload| p.entity.into_iter().chain(p.hit.as_ref().and_then(|h| h.initiator));
-    let mut ids: Vec<u64> = h.target.iter().map(|f| f.id).chain(h.parts.senses.target).chain(h.parts.sight.allies.seen.keys()).collect();
+    let mut ids: Vec<u64> = h.target.iter().map(|f| f.id).chain(h.parts.senses.target).chain(h.parts.sight.allies.seen.keys()).chain(h.parts.detect.nearest_food).collect();
     for t in &g.fsm.trans {
         if let TransKind::Triggerable { param: Some(p), .. } = &t.kind {
             ids.extend(payload(p));
@@ -106,8 +108,16 @@ pub(super) fn known_of(world: &World, ai: &Ai, me: Entity, id: u64, now: f64) ->
     // TODO(exact): a BaseCombatEntity ours keeps no Combat for (structures, deployables)
     let combat = player || world.get::<Combat>(t).is_some();
     // TODO(exact): a player's estimatedVelocity, modelState sprinting/ducked, estimatedSpeed and
-    // baseProtection, and food (FindFood): only tiger/croc bodies and the unreached food bodies read them
+    // baseProtection: only tiger/croc bodies read them
+    let mut hz = super::food::WorldHazards(world);
+    let food = match hz.dropped_item_is_meat(id) {
+        Some(_) => Some(FoodKind::DroppedItem),
+        None => hz.is_corpse(id).then_some(FoodKind::Corpse),
+    };
+    let item_amount = world.get::<crate::entity::world_item::WorldItem>(t).map_or(0, |w| w.0.amount);
     Some(Known {
+        food,
+        item_amount,
         facts,
         combat,
         distance: crate::entity::base_misc_port::distance_to(world, me, t),

@@ -112,6 +112,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
     let sight = Sight { params: gen2.sight.clone(), ..Sight::default() };
     let parts = Parts {
         senses: gen2.senses.clone(),
+        detect: gen2.detect.clone(),
         prefab: gen2,
         bodies: Default::default(),
         agent,

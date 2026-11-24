@@ -89,6 +89,14 @@ fn with_grid(world: &mut World, f: impl FnOnce(&mut FoodManager, &mut WorldHazar
     }
 }
 
+/// `f` on the food grid as [`with_grid`] finds it, read-only.
+pub(super) fn with_grid_read<R>(world: &World, f: impl FnOnce(&FoodManager) -> R) -> Option<R> {
+    match world.get_resource::<Pass>().and_then(|p| p.food.as_ref()) {
+        Some(g) => Some(f(g)),
+        None => world.get_resource::<Ai>().map(|ai| f(&ai.food)),
+    }
+}
+
 /// While a pass holds `ai` out of the world, its grid waits on `Pass` for the hooks. False: an
 /// outer scope's loan stands (`ai` was put back empty).
 #[must_use]

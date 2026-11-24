@@ -95,9 +95,8 @@ impl GuardEnv for Predator {
         GuardEnv::find_fire(&mut self.host)
     }
 
-    // TODO(exact): Senses.FindFood (NpcFoodManager), as predator_hunt.rs
     fn find_food(&mut self) -> Option<u64> {
-        GuardEnv::find_food(&mut self.host)
+        rsf_ai::fsm::states::hunt_env::HuntEnv::find_food(self)
     }
 
     // TODO(exact): TerrainTexturing.GetCoarseDistanceToShore

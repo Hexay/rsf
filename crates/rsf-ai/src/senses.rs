@@ -141,8 +141,13 @@ impl Senses {
     /// port: Rust.Ai.Gen2.SenseComponent.InSameTeam
     /// `other.team` = its `SenseComponent`'s team (None: no component); teams compare by name.
     pub fn in_same_team(&self, other: &Facts) -> bool {
+        self.in_same_team_as(other.team.as_deref())
+    }
+
+    /// `in_same_team` against the other's team name.
+    pub fn in_same_team_as(&self, other: Option<&str>) -> bool {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.InSameTeam");
-        self.team.as_ref().is_some_and(|t| other.team.as_deref() == Some(t.name.as_str()))
+        self.team.as_ref().is_some_and(|t| other == Some(t.name.as_str()))
     }
 
     /// port: Rust.Ai.Gen2.SenseComponent.ForgetOldAttackers

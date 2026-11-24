@@ -9,6 +9,7 @@ pub mod boot_pose;
 mod convars;
 mod critter;
 mod death;
+mod detect;
 pub mod env;
 pub mod food;
 mod guard_env;
@@ -117,6 +118,8 @@ pub(crate) struct Parts {
     pub agent: Option<Agent>,
     pub senses: Senses,
     pub sight: Sight,
+    /// `SenseComponent`'s hearing / food / fire state.
+    pub detect: rsf_ai::sense::detect::Detect,
     /// The bite's `DoDamage` invoke time.
     pub bite_at: Option<f64>,
     /// The killing hit's `attackNormal` (`DeathTrans`' payload).
@@ -323,7 +326,7 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
     };
     let mut sight = Sight { params: prefab.sight.clone(), ..Sight::default() };
     sight.allies.init_shared(now);
-    let parts = Parts { senses: prefab.senses.clone(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None };
+    let parts = Parts { senses: prefab.senses.clone(), detect: prefab.detect.clone(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None };
     world.entity_mut(e).insert(Brain { fsm, handles, parts: Some(Excl(parts)) });
 }
 

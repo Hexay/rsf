@@ -15,6 +15,7 @@ use crate::life::{self, basic_params, facts, loco};
 use crate::montage::Clip;
 use crate::motion_curves::MotionCurves;
 use crate::predator::wolf::{self, WolfParams};
+use crate::sense::detect::Detect;
 use crate::senses::Senses;
 use crate::vision;
 
@@ -32,6 +33,8 @@ pub struct Prefab {
     /// Sight fields (the class's first `SenseComponent.Tick`, ai-vision's senses.jsonl), else
     /// the decompile's defaults.
     pub sight: vision::Params,
+    /// Hearing / food / fire ranges (the same record), nothing detected.
+    pub detect: Detect,
     /// A `CritterAnimalFSM` owner's own fields (its `InitShared` record).
     pub critter: Option<CritterParams>,
     /// A `Wolf2FSM` owner's (its `InitShared` record).
@@ -183,6 +186,7 @@ impl Prefab {
         let fsm = recs.iter().find(|r| r.f == "Rust.Ai.Gen2.FSMComponent.Tick").or(gen2_init).map(|t| facts::at_tick(t, false)).unwrap_or_default();
         let senses = Senses { team: fsm.team, forget_after: fsm.forget_after, ..Senses::default() };
         let sight = recs.iter().find(|r| r.f == life::vision::TICK).map(life::vision::params).unwrap_or_default();
+        let detect = recs.iter().find(|r| r.f == life::vision::TICK).map(life::vision::detect).unwrap_or_default();
         let mut basic = basic_params(recs);
         // BasicAnimalFsm.attackOffset goes to both the bite state and Trans_TargetInRange
         if let Some(o) = recs.iter().filter(|r| r.method() == "OnStateEnter").find_map(|r| r.pre_v3("AttackOffset")) {
@@ -201,6 +205,7 @@ impl Prefab {
             biome: i("preferedBiome"),
             senses,
             sight,
+            detect,
             curves: Arc::default(),
             root_bone_local_z_offset: gen2_init.and_then(|r| r.pre_f32("AnimPlayer.rootBoneLocalZOffset")).unwrap_or(0.0),
         }

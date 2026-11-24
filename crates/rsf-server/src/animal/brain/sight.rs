@@ -6,6 +6,7 @@
 use bevy_ecs::prelude::*;
 use rsf_ai::senses::{Facts, Senses};
 use rsf_ai::vision::{Body, Me, PlayerBody, SightWorld};
+use rsf_nav::NavMesh;
 use rsf_physics::Vec3 as PVec3;
 
 use super::{Ai, Parts};
@@ -74,7 +75,7 @@ impl Grids {
 }
 
 /// Before the FSM tick: the sense tick when its refresh interval has passed.
-pub fn perceive(world: &mut World, e: Entity, ai: &Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64) {
+pub fn perceive(world: &mut World, e: Entity, ai: &mut Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64) {
     if now < parts.sight.next_refresh {
         return;
     }
@@ -82,22 +83,26 @@ pub fn perceive(world: &mut World, e: Entity, ai: &Ai, grids: &Grids, parts: &mu
     let near = grids.near(me.position, parts.sight.params.long_rect[2]);
     let asked = near.iter().copied().filter(|&id| id != me.id).chain(parts.senses.target);
     super::npc_target::ask(world, ai, e, &parts.senses, asked.collect::<Vec<_>>(), now);
-    sense(world, e, ai, parts, &me, &near);
+    let mut nav = ai.nav.take();
+    sense(world, e, ai, nav.as_mut().map(|n| &*n.get_mut()), parts, &me, &near);
+    ai.nav = nav;
 }
 
-/// `perceive` without the OnNpcTarget asks (the answers given stand).
+/// `perceive` without the OnNpcTarget asks (the answers given stand) or a navmesh (no food is on it).
 pub fn sense_read(world: &World, e: Entity, ai: &Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64) {
     if now < parts.sight.next_refresh {
         return;
     }
     let Some(me) = me(world, e, pose, now) else { return };
     let near = grids.near(me.position, parts.sight.params.long_rect[2]);
-    sense(world, e, ai, parts, &me, &near);
+    sense(world, e, ai, None, parts, &me, &near);
 }
 
-fn sense(world: &World, e: Entity, ai: &Ai, parts: &mut Parts, me: &Me, near: &[u64]) {
+fn sense(world: &World, e: Entity, ai: &Ai, nav: Option<&NavMesh>, parts: &mut Parts, me: &Me, near: &[u64]) {
     let mut sw = ServerSight { me: Some(e), ..ServerSight::new(world, ai) };
-    parts.sight.tick(&mut parts.senses, &mut sw, me, near);
+    let Parts { sight, senses, detect, agent, .. } = parts;
+    let mut env = super::detect::ServerDetect { sight: ServerSight { me: Some(e), ..ServerSight::new(world, ai) }, agent: agent.as_ref(), nav };
+    sight.tick_with(senses, &mut sw, me, near, |_, s| super::detect::run(detect, s, &mut env, me));
 }
 
 /// The senses' target's facts, when it can still be targeted (else the tick's `FindTarget`
