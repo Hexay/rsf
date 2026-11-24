@@ -212,8 +212,11 @@ Steps at the call, each against vanilla's order (one shared helper on the host, 
   (no Animation or DamageAtClipFraction ≤ 0, State_AnimalBite.cs:100-105; ours `bite_now`, landed
   after the tick's sends) has the same gap; unreached: every bite record (Bear, PolarBear, Boar)
   has an Animation and fraction 0.35. It takes the same helper.
-- Type cost: the FSM tick needs `&mut World` / `&mut Ai` / layers during `fsm.tick` (Host and
-  Predator gain a lifetime). A/B can't see it (no predator live, bite path unreached).
+- No lifetime: `Graph` stores `Fsm<Predator>` in a Component ('static). Instead predator_tick.rs
+  `tick` swaps the World itself (and `mem::take`s `Ai`) into the Predator for `fsm.tick`, leaving a
+  kept thread-local stand-in (~0.9k instructions/tick; a fresh `World::new` + drop was ~27.6k).
+  Invokes get no world: their effects still land after the invoke.
+- A/B can't see it: `prefab_of` gives no predator a brain until the live switch.
 - Then the live switch: drop `is_predator` from `prefab_of`/`live_class` (mod.rs); A/B all,
   trace every changed entry with aicmp/firstdiv/statediff.
 - ScientistNPC2 bench brain (npc-networking#14900/14908/14916), then `task port:queue -- ai`.
