@@ -152,10 +152,12 @@ namespace Rsf.Tap
             return t;
         }
 
-        /// `{"t","kind":"spawn","id","prefab","load"}` per BaseNetworkable.Spawn (load = a save record).
-        public void Spawn(ulong uid, uint prefab, bool load)
+        /// `{"t","kind":"spawn","id","prefab","load"[,"pop"]}` per BaseNetworkable.Spawn (load = a save record;
+        /// pop = its Spawnable.Population's FilenameStringId, absent when none).
+        public void Spawn(ulong uid, uint prefab, bool load, uint pop)
         {
-            var line = "{\"t\":" + Now() + ",\"kind\":\"spawn\",\"id\":" + uid + ",\"prefab\":" + prefab + ",\"load\":" + (load ? 1 : 0) + "}";
+            var line = "{\"t\":" + Now() + ",\"kind\":\"spawn\",\"id\":" + uid + ",\"prefab\":" + prefab + ",\"load\":" + (load ? 1 : 0)
+                + (pop != 0 ? ",\"pop\":" + pop : "") + "}";
             lock (_gate)
             {
                 if (_out == null || _bytes >= _maxBytes) return;

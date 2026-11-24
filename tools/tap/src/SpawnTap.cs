@@ -24,7 +24,14 @@ namespace Rsf.Tap
         private static void Postfix(BaseNetworkable __instance, bool __state)
         {
             if (__instance.net == null) return;
-            _tap?.Spawn(__instance.net.ID.Value, __instance.prefabID, __state);
+            _tap?.Spawn(__instance.net.ID.Value, __instance.prefabID, __state, Population(__instance));
+        }
+
+        // Saved forDisk only (BaseEntity.Save), so no snapshot carries it; SpawnHandler.TrySpawn sets it before Spawn.
+        private static uint Population(BaseNetworkable e)
+        {
+            var s = e.GetComponent<Spawnable>();
+            return s != null && s.Population != null ? s.Population.FilenameStringId : 0;
         }
     }
 }
