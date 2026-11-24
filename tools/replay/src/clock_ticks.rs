@@ -3,6 +3,7 @@
 //! uid), each tick on the pins' clock in recorded order (rsf_server::clocks). `recorded` tells a
 //! capture whose tap had the hooks from an older one (no ticks: ours leaves those clocks alone).
 
+pub mod graze;
 pub mod livestock;
 pub mod realtime;
 mod tick;
@@ -127,6 +128,13 @@ pub struct Rec {
     pub unsent: Option<u32>,
     #[serde(default)]
     pub decay: Option<bool>,
+    /// overgraze_cell (at a mark, `label`): the GrazedCells key, Count, LastGrazed's Time.time bits.
+    #[serde(default)]
+    pub cell: Option<[i32; 2]>,
+    #[serde(default)]
+    pub count: Option<i32>,
+    #[serde(default)]
+    pub last: Option<u32>,
 }
 
 /// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
@@ -154,13 +162,13 @@ pub fn time_at(frames: &[(f64, f32)], t: f64) -> Option<f32> {
 
 /// `turret_send` runs join their turret's `turret` ticks (no `dt`). Every record is kept, before
 /// the window's start too: the server drops those its start save holds (by `tt`). Records
-/// without `tt` (the first ClockTap) are ignored; `livestock_cond` goes to [`livestock`],
+/// without `tt` (the first ClockTap) are ignored; `livestock_cond` goes to [`livestock`], `overgraze_cell` to [`graze`],
 /// `terrain` to `terrain_gate`, `subs` to
 /// [`realtime`] (not pinned). `frames` runs
 /// join into one `frames` list (rsf_server::clocks::frame_dts), each `save_rt` marked with its
 /// place in it (`fi`).
 pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
-    let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some() && !["terrain", "subs", "gather", livestock::KIND].contains(&r.clock.as_str())).collect();
+    let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some() && !["terrain", "subs", "gather", livestock::KIND, graze::KIND].contains(&r.clock.as_str())).collect();
     let mut out = Kinds::new();
     let mut frames: Vec<u32> = Vec::new();
     let mut runs: Vec<[u32; 2]> = Vec::new();

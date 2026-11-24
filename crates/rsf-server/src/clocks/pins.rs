@@ -184,6 +184,10 @@ pub struct ClockPins {
     /// `DecayStarted`, saved: a cross-check) (tools/replay clock_ticks/livestock.rs).
     #[serde(default)]
     pub livestock_cond: HashMap<u64, (u32, bool)>,
+    /// At the window's start mark, `OvergrazedArea.GrazedCells` (static, unsaved) in enumeration
+    /// order: (cell [x, z], Count, LastGrazed's Time.time bits) (tools/replay clock_ticks/graze.rs).
+    #[serde(default)]
+    pub overgraze_cell: Vec<([i32; 2], i32, u32)>,
     #[serde(skip)]
     pub turrets: HashMap<u64, Turret>,
     #[serde(skip)]
