@@ -10,7 +10,7 @@ import datetime as dt
 import re
 import statistics
 
-HEAD = re.compile(r'^(build|gate|vanilla) (\d+) (\d+|-) (\d+) rc=(\d+) (\S+) (.*)$')
+HEAD = re.compile(r'^(build|gate|vanilla|heavy) (\d+) (\d+|-) (\d+) rc=(\d+) (\S+) (.*)$')
 
 
 def parse(path):
@@ -31,6 +31,8 @@ def stage(r):
     remote = c.startswith('[remote] ')
     if r['lock'] == 'vanilla':
         return 'vanilla (vectors/truth/repro)'
+    if r['lock'] == 'heavy':
+        return 'heavy: merge-wave rsf_server rustc' if main else 'heavy: agent rsf_server rustc'
     if 'fixgate.sh --cargo' in c:
         return 'merge wave: build+test+clippy' if main else 'fixgate: build+test+clippy'
     if r['lock'] == 'gate':
