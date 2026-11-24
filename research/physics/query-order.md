@@ -142,6 +142,16 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   (TODO(exact): BVHPruner), then body hits in `visit` order (`flush_updates` first; rank cache by version).
   Body moves via set_geom, not remove+add. TODO(exact): child Rigidbodies, `$active`, shape creation order,
   boot pruner phase. Crude Vis stays known.
+- Results (2026-11-24):
+  - truth-ab: 222 same; livestock-spawninit rerun on 8d9091774 (r4 pin; `truth-ab2/`) same, control first.
+    components.json INSTALLED (cp .tmp + mv; old one `components.json.bak-20261124`).
+  - log-ab (7eb23e6c4 vs 77c0bd69d): 0 DIFF, coverage included (spawninit discounted: the master merge changed its
+    toml mid-run; never merge while a job reads the tree).
+  - crane-ab (685aa29b1 + staged `.crn` vs 10c227d26): control 0 DIFF; 2 entries changed, 25 coverage-only.
+    worlditem-spoil: too_far 1153 → 10 (vanilla 24 forced positions), crane NoClip lines 13 → 0, snapcount L1
+    133 → 36 (99 pairs moved, 1 worse), state differences 81 → 80, probes equal: better. alloweditems-crateuid-s7:
+    IsSeatClipping probes 73 paired + 1 vanilla-only → 74 paired, L1 0 → 0, state equal: better.
+  - `.crn` not installed: waits for the coordinator to accept push 3.
 - Install after acceptance: craneposes.json → out/truth/26139947/, `.crn` → out/physics/26139947/ (cp .tmp + mv).
 - Staged, not installed: `out/truth-stage/physorder/truth-26139947/` (installed truth + new components.json, byte
   diff = only Rigidbody records added), `out/truth-stage/physorder/craneposes.json`.
