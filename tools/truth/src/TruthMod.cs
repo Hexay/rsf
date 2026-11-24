@@ -149,6 +149,7 @@ namespace Rsf.Truth
             o.Run("bones", BoneDump.Bones);
             o.Run("doornav", DoorNavDump.DoorNav);
             o.Run("doorposes", DoorPoseDump.DoorPoses);
+            o.Run("craneposes", CranePoseDump.CranePoses);
             o.Run("targetposes", TargetPoseDump.TargetPoses);
             o.Run("doorsweeps", DoorSweepDump.DoorSweeps);
             o.Run("doorsettle", DoorSettleDump.Start);

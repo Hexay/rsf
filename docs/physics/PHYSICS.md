@@ -80,7 +80,7 @@ logs `N world-generation` colliders). Re-dump per build and per world (both are 
 
 Format 05 (`DSTR`) is `colliders5.bin`; readers reject newer formats, so 04's `colliders4.bin`
 and 03's `colliders.bin` stay for branches that predate them. The `.bv4` sidecar is per file
-(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`, `.dorl`, `.bone`, `.targ`, `.dswp`) carry
+(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`, `.dorl`, `.bone`, `.targ`, `.dswp`, `.crn`) carry
 data older readers ignore, so they add to a format without bumping it (§ Semantics).
 
 ### Load-time destroys (`library/destroy.rs`)
@@ -252,6 +252,21 @@ swinging trees, oil rig and harbor parts).
   `deployable::electric::target_colliders` re-places them on an On toggle. **Gap:**
   `movablePlayerForceTrigger` isn't toggled. Install: `targetposes.json` → `out/truth/<build>/`,
   then rebake (only `.targ` is new).
+- **Magnet crane poses.** `MagnetCrane.ServerInit` sets its Animator to Fixed mode; each fixed step
+  after `VehicleFixedUpdate` (`UpdateAnimator`: Arm_01, Arm_02, Yaw) it poses the arm, so the arm's
+  colliders sit where the clip puts them, not at the prefab rest. truth `craneposes.json`
+  (`CranePoseDump.cs`) records a fresh crane's collider chains per fixed step (`trajectory`, 128
+  steps) and a 600-step run per state; `physics:bake --crane-poses` (`CRANE_POSES`) writes each
+  part's chain changes, where one differs from the baked chain, to the `.crn` sidecar
+  (`library/crane_poses.rs`, RSFCRN01), with the period the trajectory repeats with past step 1
+  (checked against the default run's per-collider change counts; none proven: the step-1 pose).
+  26139947: 38 parts paired, 1 unpaired (`fuel_storage`, constant in the trajectory); 15 posed,
+  14 once at step 1 (Arm02 and Magnet subtrees), Arm02/CylinderTop02 between two chains one ulp
+  apart, period 8. rsf-server `vehicle::crane_colliders`: `Vehicle::animator_steps` counts the
+  fixed steps since spawn (after the vehicles' fixed updates); the parts take that step's pose and
+  re-place when one changes. **Gap:** ours ports no crane input, so the state stays default;
+  other states don't settle in 600 steps (clip port). Install: `craneposes.json` →
+  `out/truth/<build>/`, then rebake with `CRANE_POSES` (only `.crn` is new).
 - **`TerrainMargin` planes.** `PhysicsWorld::from_map` appends the 8 terrain-sized planes ringing
   the map (layer 16, y = heightmap texel (0,0)) after the library statics (`world/margin.rs`);
   the built-in Plane mesh isn't in the bundles, so it is a table read from the install's

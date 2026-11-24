@@ -243,7 +243,7 @@ pub fn player_dismounted(world: &mut World, seat: Entity) {
 /// BaseVehicle's `Reserved7`, a car's modules' fuel burn (`VehicleModuleEngine.VehicleFixedUpdate`)
 /// before its own `CheckEngineState`, a bike's or snowmobile's burn and check, a helicopter's, a
 /// boat's, a submarine's and a train's step. Then the balloons' own `FixedUpdate` (a
-/// MonoBehaviour's: after ServerMgr's, vanilla's census).
+/// MonoBehaviour's: after ServerMgr's, vanilla's census), then the magnet cranes' Animator (`crane_colliders`).
 #[crate::probe::hit]
 pub fn fixed_update(world: &mut World) {
     storage::poll(world);
@@ -291,6 +291,7 @@ fn fixed_step(world: &mut World, dt: f32) {
             rsf_vehicle::terrain::fixed_update(env, v);
         });
     }
+    crate::vehicle::crane_colliders::animator_step(world);
 }
 
 /// port: PlayerHelicopter.OnFlagsChanged for a change made outside the model (wheel flags, mount

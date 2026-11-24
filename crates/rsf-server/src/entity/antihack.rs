@@ -221,9 +221,11 @@ pub fn antihack_frame(world: &mut World) {
             for v in &out.violations {
                 let what = v.collider.and_then(|c| phys.world.describe(c));
                 let prefab = what.map_or("", |(_, owner)| super::antihack_log::owner_prefab(world, owner));
+                let part = v.collider.and_then(|c| phys.world.dynamic_bounds(c));
+                let at = what.and_then(|(_, owner)| super::antihack_log::owner_transform(world, owner));
                 tracing::debug!(
                     target: "rsf_server::validate",
-                    "AntiHack {:?} {} (level {}), collider (layer, owner) {what:?} {prefab}, path {:?} -> {:?}, dt {tick_dt} cast {cast_before} [player {id}]",
+                    "AntiHack {:?} {} (level {}), collider (layer, owner) {what:?} {prefab} part {part:?} at {at:?}, path {:?} -> {:?}, dt {tick_dt} cast {cast_before} [player {id}]",
                     v.kind,
                     v.amount,
                     v.level,

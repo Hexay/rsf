@@ -10,6 +10,7 @@ mod codec;
 mod codec_sections;
 mod codec_triggers;
 mod components;
+mod crane_poses;
 mod destroy;
 pub mod diff;
 mod door_groups;
@@ -35,6 +36,7 @@ mod walk_prefab;
 
 pub use actors::{PhysMaterial, PlacedPart, WorldPart};
 pub use bake::{BakeInput, BakeReport, bake};
+pub use crane_poses::CranePoses;
 pub use destroy::{DestroyKind, Destroyed, Destroyer, drop_indices, position_seed, seed_value};
 pub use door_groups::DoorGroups;
 pub use door_poses::{DoorPose, DoorState};
@@ -139,6 +141,8 @@ pub struct ColliderLibrary {
     targets: HashMap<u32, target_poses::TargetPoses>,
     /// Door swing samples, from the `.dswp` sidecar (`door_sweeps`).
     sweeps: HashMap<u32, door_sweeps::DoorSweeps>,
+    /// Magnet crane fixed-step poses, from the `.crn` sidecar (`crane_poses`).
+    cranes: HashMap<u32, crane_poses::CranePoses>,
 }
 
 impl ColliderLibrary {
