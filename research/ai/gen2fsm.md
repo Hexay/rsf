@@ -276,6 +276,12 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   (it used to: `ours` matched the `--teams` lines too). Re-ran for Wolf2 and Jellyfish: only the new key.
 - Unreached live (predators pinned): pure. Livestock's rmData plays stay in place
   (TODO(exact) livestock/prefab.rs).
+- Proof (pushed ccb806b4d): A = master 3a62f848c (out/bin, run via a cd wrapper into rf-gen2fsm-base at
+  3a62), B = out/bin/80781b7f9. Control A/A 223/223, 1967 same, 0 diff (out/gen2fsm/ab/control-p13.txt).
+  A/B 223/223, only coverage.json differs (223×, the new `root_motion_tick` hit), statediff 0
+  (ab-p13.txt). prepush PASS at 80781b7f9 and ccb806b4d. Clone removed.
+- Next: item 1 food (plan in "Reached and open"), then fire/noise, encounter, to-checks, `rsf.wolf.live`
+  (convars.rs AiConvars + mod.rs `prefab_of`/`live_class`; regress args are run.rs `ai_args`).
 
 ## Item (c): inline OnAttacked at the call point (c49c6347e; accepted)
 
