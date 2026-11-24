@@ -9,6 +9,7 @@ pub mod base_vehicle;
 pub mod boat_load;
 pub mod car_damage;
 mod car_damage_vector;
+pub(crate) mod car_pose_vector;
 pub mod catapult;
 pub mod climb;
 pub mod clipping;

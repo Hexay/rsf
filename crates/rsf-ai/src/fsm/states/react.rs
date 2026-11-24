@@ -48,7 +48,7 @@ impl Hurt {
 
     /// port: Rust.Ai.Gen2.State_Hurt.OnStateEnter
     /// `hit` None = no HitInfo payload (vanilla logs, then throws on the null; we fail).
-    pub fn enter(&mut self, e: &mut impl CombatEnv, a: &mut impl AnimEnv, hit: Option<&Hit>, name: &str) -> Status {
+    pub fn enter(&mut self, e: &mut (impl CombatEnv + AnimEnv), hit: Option<&Hit>, name: &str) -> Status {
         let Some(hit) = hit else {
             if e.log_issues() {
                 e.log_error(format!("Entering {name} without HitInfo payload, this should not happen and may cause issues with stats tracking."));
@@ -73,7 +73,7 @@ impl Hurt {
                 e.try_set_target(att);
             }
         }
-        self.play.enter(e, a)
+        self.play.enter(e)
     }
 }
 
@@ -117,7 +117,7 @@ impl TurnToTarget {
     }
 
     /// port: Rust.Ai.Gen2.State_TurnToTarget.OnStateEnter
-    pub fn enter(&mut self, e: &mut impl CombatEnv, a: &mut impl AnimEnv) -> Status {
+    pub fn enter(&mut self, e: &mut (impl CombatEnv + AnimEnv)) -> Status {
         if !self.has_turn_animation() {
             return Status::FAILURE;
         }
@@ -133,6 +133,6 @@ impl TurnToTarget {
         } else {
             first([l, about, r])
         };
-        self.play.enter(e, a)
+        self.play.enter(e)
     }
 }

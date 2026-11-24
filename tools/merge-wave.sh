@@ -26,7 +26,8 @@ git config merge.regress.driver >/dev/null || {
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "merge-wave: tree not clean" >&2; exit 2; }
 # merges jump the build/gate queues and stay local: the warm local target beats a remote slot (tools/locked.sh)
 export LOCK_PRIO=1 REMOTE_SLOTS=0
-mkdir -p out/regress && : >"out/regress/.merge-pending.$$" && : >"out/regress/.merge-building.$$" &&
+# .merge-pending (gate requests wait) only from the regress on: while the merge builds, the gate stays usable
+mkdir -p out/regress && : >"out/regress/.merge-building.$$" &&
   trap 'rm -f "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$"' EXIT
 
 log=out/merge-wave/$(date +%Y%m%d-%H%M%S)
@@ -68,7 +69,7 @@ else
     { stamp "BUILD FAILED (see $log/build.txt)"; tail -n 20 "$log/build.txt"; exit 1; }
   stamp "built"
 fi
-rm -f "out/regress/.merge-building.$$"
+: >"out/regress/.merge-pending.$$" && rm -f "out/regress/.merge-building.$$"
 
 tools/locked.sh gate "$bin" regress run --update -j "$jobs" >"$log/regress.txt" 2>&1
 stamp "$(tail -n 1 "$log/regress.txt")"

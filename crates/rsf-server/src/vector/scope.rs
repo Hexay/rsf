@@ -196,6 +196,11 @@ fn hold_rotation(world: &mut World, n: &rsf_vectors::format::Node) {
         return;
     };
     let Some(e) = entity(world, id) else { return };
+    // the recorded rotation is the world one; a car hierarchy's restored child keeps the load's
+    // `localRotation = Quaternion.Euler(rot)` (unwinding the world one is ulps off)
+    if crate::vehicle::car_pose_vector::local_child(world, e) {
+        return;
+    }
     if let Some(euler) = world.get::<crate::entity::Transform>(e).map(|t| t.rotation) {
         world.entity_mut(e).insert(crate::entity::bounds::StoredRotation { q, euler });
     }
@@ -316,6 +321,7 @@ fn restore(world: &mut World, before: Before) {
     }
     super::park::unpark(world, before.parked);
     super::save_arg::disconnect_viewers(world, &|e| before.entities.contains(&e));
+    super::subscribers::release(world);
     world.resource_mut::<NetIndex>().0.retain(|_, e| before.entities.contains(e));
     world.insert_resource(before.ids);
     world.insert_resource(Outbox::default());

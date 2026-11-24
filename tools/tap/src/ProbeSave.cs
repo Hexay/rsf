@@ -39,6 +39,18 @@ namespace Rsf.Tap
             sb.Append('}');
         }
 
+        /// A vector probe's `BaseNetworkable.LoadInfo` arg: `{fromDisk, fromCopy, fromTransfer, msg}`,
+        /// `msg` the record being loaded (base64, at entry).
+        public static void AppendLoad(StringBuilder sb, BaseNetworkable.LoadInfo info)
+        {
+            sb.Append("{\"fromDisk\":").Append(info.fromDisk ? "true" : "false");
+            sb.Append(",\"fromCopy\":").Append(info.fromCopy ? "true" : "false");
+            sb.Append(",\"fromTransfer\":").Append(info.fromTransfer ? "true" : "false");
+            sb.Append(",\"msg\":");
+            Msg(sb, info.msg);
+            sb.Append('}');
+        }
+
         /// The message serialized as it stands (a Save chain's partial msg), or null.
         public static void Msg(StringBuilder sb, ProtoBuf.Entity m)
         {

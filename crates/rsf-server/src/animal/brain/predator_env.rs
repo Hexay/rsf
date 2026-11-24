@@ -10,7 +10,7 @@ use rsf_ai::montage::Clip;
 use rsf_ai::senses::Facts;
 use rsf_ai::vision::Status as Seen;
 
-use super::predator::{Invoke, Predator};
+use super::predator::{InvokeOp, Predator};
 
 /// An entity a body may ask about, as the world showed it when the call began.
 #[derive(Debug, Clone, Default)]
@@ -29,6 +29,17 @@ pub(crate) struct Known {
     /// A combat entity's `baseProtection.amounts` (by `DamageType`) and `health`.
     pub protection: Vec<f32>,
     pub health: f32,
+    /// A food entity's kind and a `DroppedItem`'s `item.amount` (updated by the tick's own writes).
+    pub food: Option<rsf_ai::fsm::states::hunt_env::FoodKind>,
+    pub item_amount: i32,
+    /// A player's `isMounted`; None = not a player.
+    pub mounted: Option<bool>,
+    /// A combat entity's `healthFraction`.
+    pub health_fraction: f32,
+    /// An ally's own `Senses.FindTarget` found one, as its brain last left it.
+    pub has_target: bool,
+    /// A player's `IsOnGround()`.
+    pub on_ground: bool,
 }
 
 /// A world write from an invoked `DoDamage` (`Owner.Invoke(DoDamageAction, delay)`, so vanilla
@@ -49,12 +60,12 @@ impl Predator {
         self.known.iter().find(|k| k.facts.id == id)
     }
 
-    fn facts(&self, id: u64) -> Option<&Facts> {
+    pub(super) fn facts(&self, id: u64) -> Option<&Facts> {
         self.host.target.iter().filter(|f| f.id == id).chain(self.known(id).map(|k| &k.facts)).next()
     }
 
     /// `Owner.transform.rotation`.
-    fn owner_rotation(&self) -> [f32; 4] {
+    pub(super) fn owner_rotation(&self) -> [f32; 4] {
         self.host.parts.agent.as_ref().map_or(self.host.pose.1, |a| a.rotation)
     }
 
@@ -121,11 +132,11 @@ impl StateEnv for Predator {
     }
 
     fn invoke(&mut self, action: &'static str, delay: f32) {
-        self.invokes.push(Invoke { action, due: self.host.now + f64::from(delay), ally: None });
+        self.invokes.push(InvokeOp::Add { action, state: self.state, delay });
     }
 
     fn cancel_invoke(&mut self, action: &'static str) {
-        self.invokes.retain(|i| i.action != action || i.ally.is_some());
+        self.invokes.push(InvokeOp::Cancel { action, state: self.state });
     }
 
     // `AI.logIssues` (default false) only writes the console

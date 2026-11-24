@@ -4,7 +4,9 @@
 //! without `State_`) unless `InitShared` or the prefab (`_Name`, Wolf2: `WolfParams::names`) sets one.
 // TODO(exact): the tiger/croc/jellyfish/turtle prefabs' serialized state `_Name`s
 
+pub mod bodies;
 pub mod croc;
+pub mod dispatch;
 pub mod hurt;
 pub mod sea;
 pub mod tiger;

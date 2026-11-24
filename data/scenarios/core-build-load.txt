@@ -1,0 +1,12 @@
+# Boots core-build.txt's det-end.sav: its three twig roofs r1-r3 (#3573/#3574/#3575, socket to socket)
+# restored from disk. Vanilla skins a restored block before its links are linked (SaveRestore.cs:261
+# Spawn then Load; BaseEntity.cs:2077) and InitializeEntityLinks never re-skins, so this reads the
+# modelState a load leaves.
+# Capture: copy the core-build run's det-end.sav beside proceduralmap.1000.12345.289.map, then
+#   SYSTEM=core-build-load PROBES=data/vector-probes/server/core-build.toml SAVE=<it> tools/vectors-run.sh
+1 env.time 12
+1 ai.think false
+40 rsf.call #3573 get_modelState
+40 rsf.call #3574 get_modelState
+40 rsf.call #3575 get_modelState
+64 rsf.end

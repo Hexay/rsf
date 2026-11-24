@@ -56,7 +56,7 @@ impl Attack {
 
     /// port: Rust.Ai.Gen2.State_Attack.OnStateEnter
     /// (`Assert.IsTrue(Delay < clip length)` is a release no-op.)
-    pub fn enter(&mut self, e: &mut impl CombatEnv, a: &mut impl AnimEnv) -> Status {
+    pub fn enter(&mut self, e: &mut (impl CombatEnv + AnimEnv)) -> Status {
         if !self.play.has_animation() {
             return Status::FAILURE;
         }
@@ -69,13 +69,13 @@ impl Attack {
             e.set_owner_rotation(look_rotation_native(math::normalize_xz(math::sub(t, me))));
         }
         e.invoke(DO_DAMAGE, self.delay + e.default_interpolation_delay());
-        self.play.enter(e, a)
+        self.play.enter(e)
     }
 
     /// port: Rust.Ai.Gen2.State_Attack.OnStateExit
-    pub fn exit(&mut self, e: &mut impl CombatEnv, a: &mut impl AnimEnv) {
+    pub fn exit(&mut self, e: &mut (impl CombatEnv + AnimEnv)) {
         e.cancel_invoke(DO_DAMAGE);
-        self.play.base.exit(a);
+        self.play.base.exit(e);
     }
 
     /// port: Rust.Ai.Gen2.State_Attack.DoDamage
@@ -109,15 +109,15 @@ impl AttackWithTracking {
     }
 
     /// port: Rust.Ai.Gen2.State_AttackWithTracking.OnStateEnter
-    pub fn enter(&mut self, e: &mut impl CombatEnv, a: &mut impl AnimEnv) -> Status {
+    pub fn enter(&mut self, e: &mut (impl CombatEnv + AnimEnv)) -> Status {
         self.play.base.face_target = false;
         self.start_time = e.now();
         e.invoke(DO_DAMAGE, self.damage_delay + e.default_interpolation_delay());
-        self.play.enter(e, a)
+        self.play.enter(e)
     }
 
     /// port: Rust.Ai.Gen2.State_AttackWithTracking.OnStateUpdate
-    pub fn update(&mut self, e: &mut impl CombatEnv, a: &impl AnimEnv, name: &str) -> Status {
+    pub fn update(&mut self, e: &mut (impl CombatEnv + AnimEnv), name: &str) -> Status {
         let window = f64::from(self.tracking_duration + e.default_interpolation_delay());
         if self.tracking_duration > 0.0 && self.tracking_speed > 0.0 && e.now() - self.start_time < window
             && let Some(t) = e.find_target()
@@ -125,7 +125,7 @@ impl AttackWithTracking {
             let p = e.position(t);
             e.track(p, self.tracking_speed);
         }
-        self.play.base.update(e, a, name)
+        self.play.base.update(e, name)
     }
 
     /// port: Rust.Ai.Gen2.State_AttackWithTracking.DoDamage
@@ -149,9 +149,9 @@ impl AttackWithTracking {
     }
 
     /// port: Rust.Ai.Gen2.State_AttackWithTracking.OnStateExit
-    pub fn exit(&mut self, e: &mut impl CombatEnv, a: &mut impl AnimEnv) {
+    pub fn exit(&mut self, e: &mut (impl CombatEnv + AnimEnv)) {
         e.cancel_invoke(DO_DAMAGE);
-        self.play.base.exit(a);
+        self.play.base.exit(e);
     }
 }
 

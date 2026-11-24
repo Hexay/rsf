@@ -172,6 +172,9 @@ pub fn build(
     out["new_players"] = json!(new_players);
     out["hosted"] = json!(w.hosted);
     out["subscription_passes_by_user"] = json!(crate::sub_passes::by_user_of_group(g));
+    let rest = crate::rest_pins::of_group(g);
+    out["at_rest"] = rest["at_rest"].clone();
+    out["rest_unproven"] = rest["rest_unproven"].clone();
     out["spawn_ids"] =json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
     out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
     out

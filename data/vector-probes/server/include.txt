@@ -30,6 +30,7 @@ AutoTurret.* state totalAmmo # Reload's HasReserveAmmo, read past the closure's 
 ModularCar.PropagateDamageToModules graph children # the engine storages AcceptPropagatedDamage's OnModuleDamaged draws on
 ModularCar.ModuleHurt graph children # as PropagateDamageToModules
 *VehicleModule*.Hurt state <AttachedModuleEntities>k__BackingField # the car (<Vehicle>) list PropagateDamageToModules walks, one draw per module
+*VehicleModule*.Hurt state transform.position # each car-hierarchy level's world position, against PostConditionalRefresh's re-place (vehicle/car_pose_vector.rs)
 *Module*.Hurt graph children # the car's other modules ModuleHurt propagates to, and the engine's storage
 *Module*.Hurt state <PropagateDamage>k__BackingField # ModuleHurt reads the hurt module's (off inside AcceptPropagatedDamage)
 *Module*.Hurt state deathDamageCounter # ModuleHurt on a dead car
@@ -52,6 +53,7 @@ BuildingBlock.get_customColour graph links.*.connections.*.owner # as get_modelS
 NPCNetworking.* state <LookDirection>k__BackingField # Tick and SaveComponent read it, InitShared and Tick write it
 NPCNetworking.* state <DesiredSwimDepth>k__BackingField # Tick and SaveComponent read it, Tick writes it
 NPCNetworking.Tick state _agent.desiredSwimDepth.currentValue # DesiredSwimDepth's source (ResettableFloat.Value)
+NPCNetworking.Tick state net.group.subscribers.Count # the flag and send happen only with subscribers (host node; bench vector/subscribers.rs)
 
 # Gen2 sense memory: entity-keyed Dictionaries the packet's simple rule skips (tap ProbeSense.cs,
 # bench animal/brain/vector_sense.rs). FindLKP reads entitiesWeAreAwareOf, CanTarget recentAttackers.

@@ -86,6 +86,70 @@ fn wolf_prefab_data() -> Result<(), String> {
 }
 
 #[test]
+fn wolf_bodies_from_prefab() -> Result<(), String> {
+    use rsf_ai::fsm::states::SPRINT;
+    use rsf_ai::predator::bodies::{Bodies, Body};
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/prefabs-26139947.jsonl")).map_err(|e| e.to_string())?;
+    let prefabs = rsf_ai::prefab::load(&text);
+    let w = &prefabs["Wolf2"];
+    let p = w.wolf.clone().ok_or("no Wolf2FSM.InitShared record")?;
+    let (f, _) = wolf::build::<Mock>(&p);
+    let mut b = Bodies::build(f.states.iter().map(|s| (s.name.as_str(), &s.data)), |n| w.states.get(&p.record_name(n)));
+    match b.get_mut("Reac circle") {
+        Some(Body::Circle(c)) => assert_eq!((c.radius, c.speed), (6.0, 4)),
+        o => return Err(format!("Reac circle: {o:?}")),
+    }
+    match b.get_mut("Combo circle") {
+        Some(Body::Circle(c)) => assert_eq!((c.radius, c.speed), (2.0, SPRINT), "InitShared's code-only circle"),
+        o => return Err(format!("Combo circle: {o:?}")),
+    }
+    for n in ["Attack", "Attack fire"] {
+        match b.get_mut(n) {
+            Some(Body::Attack(a)) => {
+                assert_eq!((a.damage, a.delay, a.damage_type, a.align_to_target, a.play.base.face_target), (30.0, 0.5, 14, true, true));
+                assert_eq!(a.play.animation.as_deref(), Some("wolf_run_atk_rm_InPlace"), "{n}: a clone keeps its source's fields");
+            }
+            o => return Err(format!("{n}: {o:?}")),
+        }
+    }
+    match b.get_mut("Step forward") {
+        Some(Body::Move(m)) => assert_eq!((m.gait, m.deceleration, m.off_navmesh_radius), (1, 6.0, None)),
+        o => return Err(format!("Step forward: {o:?}")),
+    }
+    match b.get_mut("Flee fire after attack") {
+        Some(Body::Flee(fl)) => assert_eq!((fl.distance, fl.desired_distance), (8.0, 16.0)),
+        o => return Err(format!("Flee fire after attack: {o:?}")),
+    }
+    match b.get_mut("Hurt") {
+        Some(Body::Hurt(h)) => assert_eq!((h.play.animation.as_deref(), h.weak_hit.as_deref(), h.stagger_ratio), (None, Some("wolf_run_hit_rm_InPlace"), 0.5)),
+        o => return Err(format!("Hurt: {o:?}")),
+    }
+    match b.get_mut("Sleep") {
+        Some(Body::Loop(l)) => assert_eq!((l.start.as_deref(), l.looping.as_deref(), l.stop.as_deref(), l.min_duration, l.max_duration), (Some("wolf_idle_to_sleep"), Some("wolf_sleeping"), Some("wolf_wakeup"), 7.0, 14.0)),
+        o => return Err(format!("Sleep: {o:?}")),
+    }
+    match b.get_mut("Bark") {
+        Some(Body::Play(pl)) => assert_eq!((pl.animation.as_deref(), pl.base.face_target), (Some("wolf_bark"), true)),
+        o => return Err(format!("Bark: {o:?}")),
+    }
+    match b.get_mut("Random idle") {
+        Some(Body::Random(r)) => assert_eq!(r.animations.first().map(String::as_str), Some("scratch_ear")),
+        o => return Err(format!("Random idle: {o:?}")),
+    }
+    assert!(matches!(b.get_mut("Flee fire"), Some(Body::FleeFire(_))) && matches!(b.get_mut("Root"), Some(Body::None)));
+    Ok(())
+}
+
+#[test]
+fn flee_fire_distance_by_executions() {
+    use rsf_ai::fsm::states::fire::FleeFire;
+    use rsf_ai::math::remap_clamped;
+    let ff = FleeFire::new(Default::default());
+    let d: Vec<f32> = (0..4).map(|n| remap_clamped(n as f32, 0.0, ff.max_executions_before_min_dist as f32, ff.max_distance, ff.min_distance)).collect();
+    assert_eq!(d, [20.0, 14.0, 8.0, 8.0]);
+}
+
+#[test]
 fn gen2_team_lines() -> Result<(), String> {
     let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/prefabs-26139947.jsonl")).map_err(|e| e.to_string())?;
     let t = rsf_ai::prefab::teams(&text);

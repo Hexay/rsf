@@ -195,24 +195,16 @@ pub fn on_placed(world: &mut World, bag: Entity, player: Entity) {
 /// deployer's list; the deployer told (`NotifyPlayer`) after a placement.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, bag: Entity) {
-    let Some(f) = fields(world, bag) else {
+    if fields(world, bag).is_none() {
         return;
-    };
+    }
     if world.get::<Bag>(bag).is_none() {
         // only storage gets `Disk`; the network form keeps `sleepingBag` whole (`saved::network_form`)
         let saved = world
             .get::<crate::entity::saved::Disk>(bag)
             .and_then(|d| d.0.sleeping_bag.as_deref().cloned())
             .or_else(|| world.get::<crate::entity::saved::Restored>(bag).and_then(|r| r.0.sleeping_bag.as_deref().cloned()));
-        world.entity_mut(bag).insert(Bag {
-            deployer: saved.as_ref().map_or(0, |s| s.deployer_id),
-            unlock_time: 0.0,
-            nice_name: saved.as_ref().and_then(|s| s.name.clone()).unwrap_or(f.nice_name),
-            show_on_compass: saved.as_ref().is_some_and(|s| s.show_on_compass),
-            favourite: saved.as_ref().is_some_and(|s| s.favourite),
-            player_cooldowns: Vec::new(),
-            notify_on_init: false,
-        });
+        super::bag_load::apply(world, bag, saved.as_ref());
     }
     let mut bags = world.get_resource_or_init::<Bags>();
     if bags.all.contains(&bag) {

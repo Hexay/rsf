@@ -5,7 +5,7 @@ use serde_json::{Map, Value};
 
 use crate::rng::UnityRandom;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Rec {
     pub seq: u64,
     pub f: String,

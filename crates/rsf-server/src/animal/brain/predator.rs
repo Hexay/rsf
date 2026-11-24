@@ -7,6 +7,8 @@ use rsf_ai::fsm::states::react::Hit;
 use rsf_ai::fsm::{self, Fsm, StateId, Status, TransId};
 use rsf_ai::predator::hurt::{HurtEnv, wolf_hurt};
 use rsf_ai::predator::wolf::{self, WolfHandles};
+use rsf_ai::predator::bodies::Bodies;
+use rsf_ai::predator::dispatch::BodyEnv;
 use rsf_ai::predator::{Kind, Leaf, sea};
 use rsf_ai::prefab::{Prefab, Sea};
 
@@ -20,6 +22,12 @@ pub(crate) struct Graph {
     pub wolf: Option<WolfHandles>,
     /// The owner's `BlackboardComponent` (lent to [`Predator`] for a tick).
     pub blackboard: rsf_ai::blackboard::Blackboard,
+    /// The states' bodies (lent to [`Predator`] for a tick, like the blackboard).
+    pub bodies: Bodies,
+    /// The owner's invokes waiting (predator_invoke.rs).
+    pub pending: Vec<Pending>,
+    /// `Host::state_pause` between ticks.
+    pub state_pause: bool,
 }
 
 /// A write a body makes into another predator's brain. Vanilla makes them inline:
@@ -35,19 +43,30 @@ pub(crate) enum AllyWrite {
     Call { ally: u64, action: &'static str, target: u64 },
 }
 
-/// An `Owner.Invoke(action, delay)` pending.
+/// An `Owner.Invoke` / `Owner.CancelInvoke` a body made, in call order. `state` = the body's index
+/// in [`Graph::bodies`]: a named action's delegate (`DoDamageAction`) is its state's field.
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) struct Invoke {
+pub(crate) enum InvokeOp {
+    Add { action: &'static str, state: usize, delay: f32 },
+    /// `Owner.Invoke(() => otherWolf.<call>(target), delay)`: each closure is its own delegate, so
+    /// no `CancelInvoke(action)` matches it.
+    Closure { call: AllyWrite, delay: f32 },
+    Cancel { action: &'static str, state: usize },
+}
+
+/// An invoke on [`Graph::pending`]: without lockstep, every invoke with its due time; under
+/// lockstep (the `InvokeHandler` keeps the time), a closure's call by its `seq`.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Pending {
     pub action: &'static str,
+    pub state: usize,
     pub due: f64,
-    /// A closure invoke's ally call (`Owner.Invoke(() => otherWolf.Bark(target), delay)`): it lands
-    /// when the invoke runs. Closures are distinct delegates, so `CancelInvoke(action)` skips them.
-    pub ally: Option<AllyWrite>,
+    pub call: Option<AllyWrite>,
+    pub seq: u32,
 }
 
 /// `FSMPayload`: a `Trans_Triggerable_HitInfo`'s hit, or the entity an ally call passes.
 #[derive(Debug, Clone, Default)]
-#[expect(dead_code, reason = "read by the state bodies, not yet wired")]
 pub(crate) struct Payload {
     pub hit: Option<Hit>,
     pub entity: Option<u64>,
@@ -56,20 +75,25 @@ pub(crate) struct Payload {
 /// The animal brain's host answering a predator graph (its state leaves: predator_env.rs).
 pub(crate) struct Predator {
     pub host: Host,
-    /// `Owner.Invoke(action, delay)`s pending: (action, due time). TODO(exact): on lockstep's
-    /// `InvokeHandler` (its order among other invokes), like the bite's `DoDamage`.
-    pub invokes: Vec<Invoke>,
+    /// The invokes and cancels the bodies made, landed with the brain back (predator_invoke.rs).
+    pub invokes: Vec<InvokeOp>,
+    /// The body running: its index in `bodies` ([`InvokeOp`]).
+    pub state: usize,
     /// What the tick knows of the entities a body may ask about (the target, a payload's entity).
     pub known: Vec<super::predator_env::Known>,
     /// The world writes an invoked `DoDamage` makes, applied after its call (predator_env.rs).
     pub effects: Vec<super::predator_env::Effect>,
     /// Writes into allies' brains, in order ([`AllyWrite`]).
     pub ally_writes: Vec<AllyWrite>,
+    /// Writes into food entities, in order (predator_hunt.rs `FoodWrite`).
+    pub food_writes: Vec<super::predator_hunt::FoodWrite>,
     /// [`Graph::blackboard`], taken out for the tick.
     pub blackboard: rsf_ai::blackboard::Blackboard,
-    /// `Senses.GetInitialAllies` as the tick began. Its result can't change mid-tick: it drops only
-    /// dead allies, and no write inside the tick kills one (`DoDamage` is an invoke).
-    pub initial_allies: Vec<u64>,
+    /// [`Graph::bodies`], taken out for the tick.
+    pub bodies: Bodies,
+    /// The allies `GetInitialAllies` drops (invalid or dead) as the call began. No write inside a
+    /// tick kills one (`DoDamage` is an invoke), so each call drops these, as vanilla's would.
+    pub gone_allies: Vec<u64>,
     /// `AI.defaultInterpolationDelay`.
     pub interp_delay: f32,
     /// The owner's `health` and `MaxHealth()` (`host.health` is `healthFraction`).
@@ -87,17 +111,22 @@ pub(super) fn is_predator(p: &Prefab) -> bool {
 pub(super) fn build(p: &Prefab) -> Option<Graph> {
     if let Some(w) = &p.wolf {
         let (fsm, h) = wolf::build::<Predator>(w);
-        return Some(Graph { fsm, death: h.death, dead: h.dead, wolf: Some(h), blackboard: Default::default() });
+        let bodies = bodies_of(&fsm, |n| p.states.get(&w.record_name(n)));
+        return Some(Graph { fsm, death: h.death, dead: h.dead, wolf: Some(h), blackboard: Default::default(), bodies, pending: Vec::new(), state_pause: false });
     }
     let (fsm, h) = match p.sea? {
         Sea::Jellyfish => sea::build_jellyfish::<Predator>(),
         Sea::SeaTurtle => sea::build_sea_turtle::<Predator>(),
     };
-    Some(Graph { fsm, death: h.death, dead: h.dead, wolf: None, blackboard: Default::default() })
+    let bodies = bodies_of(&fsm, |n| p.states.get(n));
+    Some(Graph { fsm, death: h.death, dead: h.dead, wolf: None, blackboard: Default::default(), bodies, pending: Vec::new(), state_pause: false })
+}
+
+fn bodies_of<'a>(fsm: &'a Fsm<Predator>, rec: impl Fn(&str) -> Option<&'a rsf_ai::life::record::Rec>) -> Bodies {
+    Bodies::build(fsm.states.iter().map(|s| (s.name.as_str(), &s.data)), rec)
 }
 
 /// Lands `w` on the ally's graph `g` ([`AllyWrite`]).
-#[expect(dead_code, reason = "called by the predator tick, not yet wired")]
 pub(super) fn apply_ally(g: &mut Graph, now: f64, w: &AllyWrite) {
     match *w {
         AllyWrite::Blackboard { key, .. } => g.blackboard.add(now as f32, key, rsf_ai::blackboard::FACT_DURATION),
@@ -149,24 +178,59 @@ impl fsm::Host for Predator {
         <Host as fsm::Host>::should_refresh_fast(&mut self.host)
     }
 
-    // TODO(exact): the predator state bodies (rsf-ai fsm/states over StateEnv/AnimEnv/HuntEnv/PredatorEnv) on the server host
-    fn enter(&mut self, _name: &str, _s: &mut Kind, _p: &Payload) -> Status {
-        Status::NONE
+    fn enter(&mut self, name: &str, s: &mut Kind, p: &Payload) -> Status {
+        self.with_body(name, |b, e| b.enter(e, name, s, p.hit.as_ref(), p.entity))
     }
 
-    fn update(&mut self, _name: &str, _s: &mut Kind, _dt: f32) -> Status {
-        Status::NONE
+    fn update(&mut self, name: &str, s: &mut Kind, dt: f32) -> Status {
+        self.with_body(name, |b, e| b.update(e, name, s, dt))
     }
 
-    fn exit(&mut self, _name: &str, _s: &mut Kind) {}
+    fn exit(&mut self, name: &str, s: &mut Kind) {
+        self.with_body(name, |b, e| b.exit(e, name, s));
+    }
 
     fn eval(&mut self, leaf: &mut Leaf, _p: &mut Payload) -> bool {
-        // TODO(exact): the predator-only guards (food, fire, blackboard, allies, view cone, watched, in front, sea)
-        animal_leaf(leaf).is_some_and(|mut a| self.host.guard(&mut a))
+        match animal_leaf(leaf) {
+            Some(mut a) => self.host.guard(&mut a),
+            None => self.predator_guard(leaf),
+        }
     }
 
     fn leaf_class(leaf: &Leaf) -> &'static str {
         leaf.class()
+    }
+}
+
+impl Predator {
+    /// `f` over the bodies (taken out for the call) with [`Predator::state`] set to `name`'s.
+    pub(super) fn with_body<R>(&mut self, name: &str, f: impl FnOnce(&mut Bodies, &mut Self) -> R) -> R {
+        let mut b = std::mem::take(&mut self.bodies);
+        if let Some(i) = b.by_name.iter().position(|(n, _)| n == name) {
+            self.state = i;
+        }
+        let r = f(&mut b, self);
+        self.bodies = b;
+        r
+    }
+
+    /// `Senses.GetInitialAllies`: its drops land on the senses' allies.
+    pub(super) fn initial_allies_now(&mut self) -> Vec<u64> {
+        let mut out = Vec::new();
+        let (gone, sight) = (&self.gone_allies, &mut self.host.parts.sight);
+        sight.allies.initial(|id| !gone.contains(&id), sight.params.max_refresh, &mut out);
+        out
+    }
+}
+
+/// The owner's blackboard, inline as vanilla's (only this brain reads it in its tick).
+impl BodyEnv for Predator {
+    fn blackboard_clear(&mut self) {
+        self.blackboard.clear();
+    }
+
+    fn blackboard_increment(&mut self, key: &'static str) {
+        self.blackboard.increment(self.host.now as f32, key, rsf_ai::blackboard::FACT_DURATION);
     }
 }
 

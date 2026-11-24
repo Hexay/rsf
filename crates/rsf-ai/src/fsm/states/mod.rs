@@ -5,6 +5,7 @@ pub mod anim;
 pub mod attack;
 pub mod circle;
 pub mod croc;
+pub mod fire;
 pub mod food;
 pub mod generic;
 pub mod hunt_env;
@@ -12,6 +13,7 @@ pub mod movers;
 pub mod predator;
 pub mod reachable;
 pub mod react;
+pub mod unreachable;
 
 /// `RustNavMeshAgent.Speeds`.
 pub mod gait {

@@ -63,7 +63,7 @@ pub fn spawned(world: &mut World, e: Entity) {
 }
 
 /// Every restored entity, in net id order so RNG draws replay, under `isLoadingSave`; then the
-/// post-load entity links and stability supports (Bootstrap after SaveRestore.Load).
+/// post-load entity links, stability supports and conditional models (Bootstrap after SaveRestore.Load).
 pub fn init_restored(world: &mut World) {
     world.insert_resource(crate::stability::LoadingSave);
     let mut es: Vec<(u64, Entity)> = world
@@ -89,5 +89,6 @@ pub fn init_restored(world: &mut World) {
     crate::deep_sea_load::post_server_load(world);
     crate::spawn_group::boat_ai::load::post_server_load(world);
     world.remove_resource::<crate::stability::LoadingSave>();
-    crate::stability::init_restored(world);
+    crate::stability::init_restored(world, None);
+    crate::building::skin::init_restored_conditionals(world, None);
 }

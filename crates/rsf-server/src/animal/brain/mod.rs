@@ -3,6 +3,7 @@
 //! replay puppets. Off by default: replays pin animals (`rsf.pins` `animals`). Per frame, as
 //! vanilla: FSM tick, agent tick, then the montage clock. See docs/server/AI.md § Server.
 
+mod animal_env_to;
 mod bite;
 pub mod boot_pose;
 mod convars;
@@ -19,17 +20,23 @@ mod npc_target;
 mod place;
 mod predator;
 mod predator_env;
+mod predator_guards;
+mod predator_hunt;
+mod predator_invoke;
 mod predator_kinds;
+mod predator_tick;
 mod queue;
 mod restore;
 mod restore_ticks;
 mod scan;
 mod sense_component;
 mod sight;
+mod tick;
 mod trace;
 pub(crate) mod vector;
 
 pub use bite::land_due as land_due_bites;
+pub use predator_invoke::{is_method as is_predator_invoke, land_due as land_due_predator_invokes, run as run_predator_invoke};
 pub use death::on_died;
 pub use hurt::on_hurt;
 pub use livestock::hurt::on_hurt as on_livestock_hurt;
@@ -291,7 +298,8 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
             None => (map(basic::build::<Host>(&prefab.basic)), None),
         },
     };
-    let sight = Sight { params: prefab.sight.clone(), ..Sight::default() };
+    let mut sight = Sight { params: prefab.sight.clone(), ..Sight::default() };
+    sight.allies.init_shared(now);
     let parts = Parts { senses: prefab.senses.clone(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None };
     world.entity_mut(e).insert(Brain { fsm, handles, parts: Some(Excl(parts)) });
 }
@@ -314,7 +322,7 @@ pub(crate) fn with_parts<R>(world: &mut World, e: Entity, f: impl FnOnce(&World,
 #[derive(Resource)]
 struct Pass(f64);
 
-/// The frame's brains: attach new animals, then tick each (`host::tick`).
+/// The frame's brains: attach new animals, then tick each (`tick::tick`).
 pub fn frame(world: &mut World) {
     let now = crate::clocks::vanilla::time(world);
     // one pass per vanilla instant: a frame ours splits, or the replay's held opening, repeats it
@@ -342,7 +350,7 @@ pub fn frame(world: &mut World) {
             restore::Due::Run => None,
         };
         let queued = uid.is_none_or(|u| queue::runs(world, u, now));
-        crate::rand::with_scope(world, uid, |w| host::tick(w, e, &mut ai, &grids, &mut layers, rec, queued));
+        crate::rand::with_scope(world, uid, |w| tick::tick(w, e, &mut ai, &grids, &mut layers, rec, queued));
         trace::record(world, e);
     }
     trace::flush(world);

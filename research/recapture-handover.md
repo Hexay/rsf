@@ -60,7 +60,7 @@ core-bag-load.txt and core-bag-load.toml (SleepingBag.Load) boot its end save.
 
 | item | tags | result |
 |---|---|---|
-| block with neighbours | BuildingBlock.get_modelState, get_customColour | Vanilla's roofs r1/r2/r3 = 3408/2128/2768 with all 3 in each graph. Ours gives 4048 for every roof (6 of 7 fail): a divergence in ours' roof conditionals or link rebuild. Not committed; out/recapture/cap-core-build/vectors |
+| block with neighbours | BuildingBlock.get_modelState, get_customColour | Fixed by 94147ffda (SaveRestore.InitializeEntityConditionals ported; § Roofs). Claimed: get_modelState 9/9 (incl. core-build-load's 3 restored), get_customColour 6/6 |
 | | healthFraction, HasAnySlot, get_OwnerID (block) | pass, committed |
 | held weapon + owner | BaseProjectile.AmmoFraction 2/2, SetLightsOn 2/2 | pass, committed. TopUpAmmo 1 pass, 4 skip "no Magazine" (pre-Give calls): not committed |
 | crate/player saveless nodes | IsDebugging, get_isClient/isServer, GetParentEntity, SupportsServerOcclusion | Still skip. HackableLockedCrate#3146 is `destroyed: true` at the call (an oilrig crate killed ~4 s in), not a thrown save: no capture can give it a save. BasePlayer#3572: ShouldInheritNetworkGroup 1 pass, 1 skip; get_IsBot 4 skip |
@@ -88,6 +88,15 @@ callees. Also checked: the vector compares every effect the body has, and covers
   - AmmoFraction covers partial and full magazines.
   - get_ServerWorldPosition and PivotPoint cover parentless and parented positions.
 - Bench: 1847 → 1851 pass, 204 known, 521 skip, 0 fail. Only these vectors moved.
+
+### Roofs (94147ffda)
+
+- Vanilla restores core-build's roofs at their live states 3408/2128/2768 (core-build-load.txt on the
+  clone). The cause of ours' 4048 was the missing Bootstrap pass InitializeEntityConditionals.
+- On a live save (`SpawnPins::live_save`) the pass only relinks. A forced refresh of unchanged
+  colliders reorders ours' physics world, and ours' NoClip is order-sensitive: worlditem-spoil got
+  forced-position RPCs 1179 → 1236, against vanilla's 24. That oversend is open, separate from this fix.
+- The bench (`persist::load::spawn_records`) runs the same three post-load passes over its records.
 
 ## 3. Regress recaptures
 
@@ -133,6 +142,56 @@ combat4-hurtparent-s16. Skip clans-roles-s18 (no scenario).
 - Snapshot totals (vanilla/ours) per entry: `l1.py` (`<scratchpad>/recapture/`) over out/recapture/snap.
 - The pairs share a template, not a scenario, so a row's L1 doesn't compare like with like. Each new
   entry is a gather-recorded window in its own right for fix-snaporder to re-score.
+
+## Load vectors (item 3: 12a084958 tap, 7777d7043)
+
+- No `*.Load` vector ran before: the tap didn't record LoadInfo, and pre's save isn't the loaded record.
+  Now a vector probe records `{fromDisk, fromCopy, fromTransfer, msg}` and the bench feeds a Load port's
+  `disk`/`msg` from it (docs/net/PROBES.md § Record).
+- command-block-load, fridge-load and core-bag-load Load files were recaptured (chain4: only boot clocks
+  differ in pre). 1 pass (plain bag #4). 6 known: each port is only its type's own Load body, and
+  base.Load's flags, parent (camper module) and inventory run in persist::load.
+- To make them pass, the bench needs a Load invoker that runs the whole restore of the record.
+
+## Navtiles herd entry (item 4: livestock-herd-navtiles)
+
+- The window must open before the boot's default navmesh build ends (~21-28 s). `repro run`'s cargo
+  step can wait minutes on the build lock, so call `target/sim/botfarm repro run` straight after `up`
+  (scratchpad herdnav2.sh). The first try (r1, via task) opened after the build: 4 landings, none at the herd.
+- r3: window.navmesh was saved with 6845 tiles pending. 4816 AddTile landed in-window, sheep 12681/12682 on
+  (76,131)/(77,131). Vanilla kicks the bot at 37 s (Packet Flooding: the build's hitch).
+- Copies: out/recapture/herd/{r1,r2,r3}. Checker: scratchpad tiles.py <probe.jsonl> <rand.jsonl>.
+
+## Tick subscribers (item 5: 561de0888, bb5f25258)
+
+- The Tick probe records the host's `net.group.subscribers.Count`. vector/subscribers.rs lends that many
+  bench connections to the group and drops them in restore.
+- sense-r2 (out/recapture/herd/r2, same boot as r1, probes-sense.toml) replaces r13's 9 Tick vectors.
+  All 6 pass on the merged tree.
+- Without the count, #351551 (set) and #416294 (cleared) fail on flags 16384. fix-livestock's
+  r13#5897145 known line is dropped.
+
+## ServerInit draw sites (item 6: 838217794)
+
+- RandTap.Sites lists LivestockAnimal.ServerInit's draws (research/ai/livestock.md § Open order); a
+  BaseEntity instance gives `ent`. Entry livestock-spawninit, from data/repro/livestock-spawn.txt
+  (out/recapture/lsspawn/r3): 24 population spawns (6 specials) and 2 console spawns.
+- Uncovered: StartAgeTimer (no draw on a fresh spawn), the ApplyGenes tie, and the devs name pack.
+- `repro run`'s `spawn` takes a number for `ahead`, not the word.
+
+## Open (end of round 8, every item pushed through 838217794)
+
+- Load vectors (6 known): needs a bench Load invoker that runs the record's whole restore
+  (persist::load), so base.Load's flags, parent and inventory are compared too.
+- NoClip oversend: worlditem-spoil gets 1179 forced-position RPCs vs vanilla's 24, and the count
+  moves with physics collider insertion order (§ Roofs). Missing input: a vanilla NoClip trace
+  (AntiHack.TestNoClipping inputs) for that window, to find which check ours fires that vanilla doesn't.
+- Navtiles landings: the navtiles tool needs a live (repro) mode that frames changes from the clocked
+  marks against the window start (fix-livestock owns it).
+- ServerInit sites: StartAgeTimer needs a load or age-up capture; the ApplyGenes tie and the devs
+  name pack aren't identifiable from the records.
+- Kept for round 9: clone /srv/agents/work/rust-builds/26139947-recapture (port 29620), out/recapture,
+  scratchpad scripts (cap.sh, bench.sh, herdnav2.sh, lsspawn.sh, tiles.py, gate*.sh).
 
 ## Files read
 

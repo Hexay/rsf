@@ -1,0 +1,34 @@
+note = "recapture-lsspawn r3 (data/repro/livestock-spawn.txt, rally -258,440, no probes): rand.jsonl records LivestockAnimal.ServerInit's draw sites (tap RandTap); 26 in-window ServerInits: 24 population spawns at sheep.population 8 with specialchance 0.5 (6 specials: PickSpecial + ApplyGenes; 18 misses, named), 2 console spawns (sheep, cow: no special roll, named). StartAgeTimer never draws on a fresh spawn (IsAging needs DecayStarted)"
+source = "out/recapture/lsspawn/r3"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "88a2fdc3b0a011fa2334be14569ed2989cb26567ca1b052db3c5cc4545bf3151"
+"tap.jsonl" = "d2b0f1ed181fde6df865192dd919024f329eb84d9eb861b9bc6afc5e4b5f5a52"
+"vanilla.log" = "668e38230dadd1c5ad290afd63074dc8471c94ccca4ddd6a8f8467c793e50e5b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "464cc24e7b68533e99ae3607cdddb639c7dd84c7c3281e5fc36565d17fea99d2"
+"window.end.sav" = "616d883a5e545ebcd80b345731ebc010c3c9c40e59434ea1554200c3893880fc"
+"window.navmesh" = "e45e74b8f93bb3d7f21e7da75aec34737393499d7dde18b16ca8f17056eb6e7b"
+"window.sav" = "c25b8f6d369f7bf0d398c46023b35ccb0db62cbd028b4386d69186e518773056"
+
+[expect]
+max_differ = 3
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 279
+absent = []
+causes = [
+    "ConsoleCommand missing destroy 1module_cockpit_with_engine @ -: -",
+    "ConsoleCommand missing destroy modular_car_fuel_storage @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+]

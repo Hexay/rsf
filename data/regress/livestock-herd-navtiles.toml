@@ -1,0 +1,31 @@
+note = "recapture r3 (fresh boot, herd.txt, rally -258,440, RSF_TAP_NAV=1, probes: BackgroundTileBuilder.TickOnMainThread clocked): the window opens before the default navmesh's boot build ends, so probe.jsonl holds its 4816 AddTile/2175 FailTile landings; sheep 12681/12682 stand on landed tiles (76,131)/(77,131). Vanilla kicks the bot at 37 s (Packet Flooding: Player Tick, the build's hitch)"
+source = "out/recapture/herd/r3"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "e16f1cb578a001c30353bd69d70cf6e95807ab338f8e89f1d5df14e3de55e41a"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "48050cf7c18b277cb409afe6e18f41816ca614878f85da38e12d8b57d356fbc9"
+"tap.jsonl" = "50abdd98776d6cde5a83a57448fdeb6b08c6df982030972a22b9443191b1aba8"
+"vanilla.log" = "e0b417caaf93f2911cd23b29f709a0b3464f08c752da9c1f254ca7aeeb64f895"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "1a99ae21993ea38b26b9ab35212001ce4e8b879cfc95fb396a4ed7461612f6f6"
+"window.end.sav" = "059e1776ca67a2333dfa6687d6b50a82d20c41cc5679ecbdfd3675ffe15a386b"
+"window.navmesh" = "95793ee80af1ebf05e74a6bd5bc6e75495db63f50608a50afbb7d94cc25da4ff"
+"window.sav" = "63be4d3648c484d6aa997f35415bed30cdf2b4926ca6ba43b66532b38f5d08d7"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 12
+absent = []
+causes = []

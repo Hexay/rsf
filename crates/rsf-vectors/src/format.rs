@@ -118,6 +118,12 @@ impl Vector {
         self.args.values().filter_map(Value::as_object).find(|o| o.contains_key("forDisk") && o.contains_key("forConnection"))
     }
 
+    /// The recorded `BaseNetworkable.LoadInfo` arg (`{fromDisk, fromCopy, fromTransfer, msg}`), when
+    /// the fn takes one: `msg` is the record being loaded.
+    pub fn load_info(&self) -> Option<&Map<String, Value>> {
+        self.args.values().filter_map(Value::as_object).find(|o| o.contains_key("fromDisk") && o.contains_key("msg"))
+    }
+
     /// The SaveInfo's connection's player (a graph root, so the bench can lend it the connection).
     pub fn save_viewer(&self) -> Option<u64> {
         self.save_info()?.get("forConnection")?.get("player")?.as_u64()
