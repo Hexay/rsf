@@ -277,6 +277,16 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   puts a child's recorded WORLD rotation into its StoredRotation; skipping or unwinding it for children broke 3
   cap-cargo-crane vectors (the container needs the world q) and didn't move the seat numbers, so reverted.
   PDTM stays unclaimed: H1 is in its callees.
+- Per-level check: include.txt `*VehicleModule*.Hurt state transform.position` (recaptured). vehicle/car_pose_vector.rs
+  reads a car hierarchy's world position through rsf-unity's Transform over entity_chain, held at pre, so the
+  first level that differs fails. First divergence found: level 1 (modules). The bench's hold_rotation stored the
+  recorded WORLD q as a restored car child's local rotation, giving car_q². Unwinding it (local_for_world) left the
+  seats and locker 1–2 ulps off. Skipping the hold for car children (vanilla's local = the load's Euler) makes every
+  pre level match: car, modules, oven, locker, seats. With `RSF_VECTORS_CAMPER_LIVE=1` the bbq re-place is exact.
+  Still open: the position-only seat writes (1 world ulp; vanilla's local differs 1e2–1e3 ulps from
+  inverse_transform_point of the module frame, though the bbq's identical path is exact; the seats carry a non-identity
+  local rotation, so suspect Unity's set_position) and StorageContainer's rotation (local_for_world, 1–2 ulps). A
+  transform.rotation reader of the same shape was dropped: it fails older vehicle vectors' spawned modules by 1–2 ulps.
 - DoExplosionForce (79e365cb3): base_module_hurt calls rsf_vehicle::mountable::do_explosion_force with the
   prefab's explosionForceMultiplier and explosionForceMax. engine/mount_env.rs gives isKinematic (false on a car
   with a body) and a no-op AddExplosionForce. The replay track pin carries the push. ModuleHurt stays unclaimed

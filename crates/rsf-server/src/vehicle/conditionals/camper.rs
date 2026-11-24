@@ -73,8 +73,8 @@ fn mountables(world: &World, module: Entity) -> Vec<(i32, Entity)> {
 
 /// A child of the module (`frame` = the module's chain) assigned `transform.position` then, when
 /// given, `transform.rotation`; the local pose Unity keeps, then `SendNetworkUpdate`.
-/// TODO(exact): hurt-load's re-placed local positions land 1e2–1e3 ulps (≈1e-5, a world-space ulp
-/// at the car's ~350 m) off vanilla's; frame inputs or the 5-level target chain unverified.
+/// TODO(exact): the frame and the bbq (position + rotation) match hurt-load bit for bit; the
+/// position-only seat writes land 1 world ulp off and the storage rotation 1–2 ulps off.
 fn set_child_pose(world: &mut World, e: Entity, frame: &[Local], pos: Vec3, rot: Option<Quat>) {
     let Some(old_rot) = local_rotation(world, e) else { return };
     let local_pos = inverse_transform_point(frame, pos);
