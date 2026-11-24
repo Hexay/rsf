@@ -140,7 +140,7 @@ impl GuardEnv for Host {
 
     fn agent_can_reach(&mut self, p: V3) -> bool {
         match (&mut self.parts.agent, &self.nav) {
-            (Some(a), Some(nav)) => a.can_reach(nav, p),
+            (Some(a), Some(nav)) => a.can_reach(nav, p, false),
             _ => false,
         }
     }

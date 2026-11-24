@@ -1,4 +1,4 @@
-//! `ai-gen2-init <gen2.json> <prefabs.jsonl> <Class>...`: writes each class's FSM `InitShared`,
+//! `ai-gen2-init <gen2.json> <prefabs.jsonl> <Class>... | --teams`: writes each class's FSM `InitShared`,
 //! senses-tick and agent-tick records into prefabs.jsonl from truth gen2.json (tools/truth `Gen2Dump.cs`), for
 //! classes no capture probed (Wolf2). Keys and encodings as a probe of those fields records them:
 //! `<field>.<key>` per serialized state field, f32 hex floats, enums as ints, `AnimationClip` →
@@ -172,16 +172,35 @@ fn records(g: &Gen2, p: &Value, class: &str) -> Result<[String; 3], String> {
     ])
 }
 
+/// `--teams`: one team line per gen2.json prefab with a team (rsf-ai `prefab::TEAM`), replacing
+/// the old ones; other lines stay byte-identical.
+fn write_teams(j: &Value, old: &str, dst: &str) -> Result<(), String> {
+    let is_team = |l: &str| serde_json::from_str::<Value>(l).ok().is_some_and(|r| r.get("fn").and_then(Value::as_str) == Some(rsf_ai::prefab::TEAM));
+    let mut out: Vec<String> = old.lines().filter(|l| !is_team(l)).map(str::to_owned).collect();
+    let mut n = 0;
+    for p in j.get("prefabs").and_then(Value::as_array).into_iter().flatten() {
+        let Some(team) = p.get("senses").and_then(|s| s.get("team")?.as_str()?.strip_prefix("NPCTeam:")) else { continue };
+        let id = p.get("prefabID").and_then(Value::as_u64).ok_or("prefab without prefabID")?;
+        out.push(json!({"class": p.get("type"), "fn": rsf_ai::prefab::TEAM, "path": p.get("path"), "prefabID": id, "src": SRC, "team": team}).to_string());
+        n += 1;
+    }
+    eprintln!("{n} team lines");
+    std::fs::write(dst, out.join("\n") + "\n").map_err(|e| format!("{dst}: {e}"))
+}
+
 fn main() -> Result<(), String> {
     let a: Vec<String> = std::env::args().collect();
     let (Some(src), Some(dst)) = (a.get(1), a.get(2)) else {
-        return Err("usage: ai-gen2-init <gen2.json> <prefabs.jsonl> <Class>...".into());
+        return Err("usage: ai-gen2-init <gen2.json> <prefabs.jsonl> <Class>... | --teams".into());
     };
     let j: Value = serde_json::from_str(&std::fs::read_to_string(src).map_err(|e| format!("{src}: {e}"))?).map_err(|e| format!("{src}: {e}"))?;
     let table = |k: &str| j.get(k).and_then(Value::as_object).cloned().ok_or(format!("{src}: no {k}"));
     let g = Gen2 { clips: table("clips")?, root_motion: table("rootMotion")?, teams: table("teams")? };
-    let classes = &a[3..];
     let old = std::fs::read_to_string(dst).map_err(|e| format!("{dst}: {e}"))?;
+    if a.get(3).map(String::as_str) == Some("--teams") {
+        return write_teams(&j, &old, dst);
+    }
+    let classes = &a[3..];
     let ours = |l: &str| serde_json::from_str::<Value>(l).ok().is_some_and(|r| r.get("src").and_then(Value::as_str) == Some(SRC) && r.get("class").and_then(Value::as_str).is_some_and(|c| classes.iter().any(|x| x == c)));
     let mut out: Vec<String> = old.lines().filter(|l| !ours(l)).map(str::to_owned).collect();
     for class in classes {

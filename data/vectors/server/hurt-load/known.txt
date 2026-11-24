@@ -1,0 +1,11 @@
+# H1 (inexact): VehicleModuleCamper.PostConditionalRefresh re-places the bbq, seats and storage at the active CamperSeatConfig's world pose on a camper health change; ours runs only under rsf.camper.live (off in the bench) and there lands 1e2–1e3 ulps off (TODO(exact) in vehicle/conditionals/camper.rs), and StorageContainer's transform.rotation has no bench reader (research/vehicles/exact-pass.md § Car rigidbody pass)
+BaseVehicleModule.Hurt vec-hurt-load#0 # H1
+BaseVehicleModule.Hurt vec-hurt-load#4 # H1
+BaseVehicleModule.Hurt vec-hurt-load#14 # H1
+BaseVehicleModule.Hurt vec-hurt-load#18 # H1
+VehicleModuleEngine.Hurt vec-hurt-load#12 # H1
+VehicleModuleStorage.Hurt vec-hurt-load#13 # H1
+ModularCar.ModuleHurt vec-hurt-load#1 # H1
+ModularCar.ModuleHurt vec-hurt-load#15 # H1
+ModularCar.PropagateDamageToModules vec-hurt-load#2 # H1
+ModularCar.PropagateDamageToModules vec-hurt-load#16 # H1

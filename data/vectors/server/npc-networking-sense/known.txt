@@ -1,4 +1,0 @@
-Rust.Ai.Gen2.SenseComponent.FindTarget r13#5897144 # Bear 26278's Target is Sheep 12684: ours' Facts.team is None for livestock (sight.rs team: no rsf.ai prefab, PUPPET_TEAMS has Wolf2 only), so StanceToward = Ignore and CanTarget clears it; vanilla's NPCTeam_Livestock keeps it
-Rust.Ai.Gen2.SenseComponent.FindTarget r13#5897147 # same: livestock target, no team in ours
-Rust.Ai.Gen2.SenseComponent.GetEyeTransform r13#5897146 # same: its FindTarget clears the livestock target
-NPCNetworking.Tick r13#5897145 # same: GetEyeTransform's FindTarget clears the livestock target, so the look is the agent's forward

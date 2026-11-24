@@ -65,6 +65,7 @@ impl ServerConfig {
                 "server.identity" => cfg.identity = value,
                 "rsf.cfgdir" => cfg_dir = Some(path_or_none(value)),
                 "craft.instant" => cfg.craft_instant = flag()?,
+                "rsf.camper.live" => cfg.camper_live = flag()?,
                 "rsf.persist" => cfg.persist = Some(value.into()),
                 "rsf.epoch" => cfg.epoch = Some(value.parse().map_err(|e| bad(&e))?),
                 "rsf.clock" => cfg.clock.time = value.parse().map_err(|e| bad(&e))?,

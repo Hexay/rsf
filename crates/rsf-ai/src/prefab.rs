@@ -117,6 +117,20 @@ pub fn load(text: &str) -> HashMap<String, Prefab> {
     by.into_iter().map(|(c, recs)| (c, Prefab::of(&recs))).collect()
 }
 
+/// The `fn` of a team line: `{"fn": TEAM, "class", "prefabID", "path", "team"}`, one per Gen2
+/// prefab in truth gen2.json (ai-gen2-init `--teams`). No `seq`, so [`load`] skips it.
+pub const TEAM: &str = "Rust.Ai.Gen2.SenseComponent.team";
+
+/// `prefabs.jsonl`'s team lines: each Gen2 prefab's `SenseComponent.team` name by prefab id (a
+/// class's prefabs may differ: `Chicken.tutorial` is `NPCTeam_ChickenTutorial`).
+pub fn teams(text: &str) -> HashMap<u32, String> {
+    text.lines()
+        .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+        .filter(|j| j.get("fn").and_then(Value::as_str) == Some(TEAM))
+        .filter_map(|j| Some((u32::try_from(j.get("prefabID")?.as_u64()?).ok()?, j.get("team")?.as_str()?.to_owned())))
+        .collect()
+}
+
 impl Prefab {
     /// A clip's `length` by its name, from any state record's `<field>.name` / `<field>.length`
     /// pair (an `AnimationClip`, or a `RootMotionData`'s `inPlaceAnimation`).

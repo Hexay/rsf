@@ -167,24 +167,6 @@ pub(crate) fn max_health(world: &World, e: Entity) -> f32 {
     info.start_health.unwrap_or(0.0)
 }
 
-/// `AttachedModuleEntities`, in net id order.
-fn modules(world: &mut World, car: Entity) -> Vec<Entity> {
-    let mut v: Vec<(u64, Entity)> = world
-        .query_filtered::<(Entity, &Networkable), With<Restored>>()
-        .iter(world)
-        .map(|(e, n)| (n.id.0, e))
-        .collect();
-    v.sort_unstable();
-    v.into_iter()
-        .map(|(_, e)| e)
-        .filter(|&m| crate::children::parent_of(world, m) == Some(car))
-        .filter(|&m| {
-            let prefab = world.get::<Networkable>(m).map_or(0, |n| n.prefab_id);
-            world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("BaseVehicleModule"))
-        })
-        .collect()
-}
-
 /// port: ModularCar.DecayTick past its gate (not destroyed, on, immune, dead or within 10 min of
 /// the engine running) → `DoDecayDamage`: every module takes the largest module's share.
 #[crate::probe::hit]
@@ -193,7 +175,7 @@ fn car_decay(world: &mut World, e: Entity, outside: bool) {
     if !outside {
         num *= 0.1;
     }
-    let modules = modules(world, e);
+    let modules = crate::vehicle::attached_modules::attached(world, e);
     let max = if modules.is_empty() { max_health(world, e) } else { modules.iter().map(|&m| max_health(world, m)).fold(f32::MIN, f32::max) };
     let damage = max * num;
     for m in &modules {

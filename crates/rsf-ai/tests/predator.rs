@@ -86,6 +86,17 @@ fn wolf_prefab_data() -> Result<(), String> {
 }
 
 #[test]
+fn gen2_team_lines() -> Result<(), String> {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/prefabs-26139947.jsonl")).map_err(|e| e.to_string())?;
+    let t = rsf_ai::prefab::teams(&text);
+    // Sheep.prefab, Chicken.prefab, Chicken.tutorial.prefab (gen2.json prefabID)
+    assert_eq!(t.get(&3201203472).map(String::as_str), Some("NPCTeam_Livestock"));
+    assert_ne!(t.values().filter(|n| n.starts_with("NPCTeam_Chicken")).collect::<std::collections::HashSet<_>>().len(), 1);
+    assert!(!rsf_ai::prefab::load(&text).contains_key("Sheep"), "a team line alone gives no prefab (no brain)");
+    Ok(())
+}
+
+#[test]
 fn tiger_hierarchy() {
     let (f, _) = tiger::build::<Mock>(&tiger::TigerParams::default());
     assert_eq!(names(&f, "Observe"), ["Root", "Alive", "OnNavmesh", "Not hurt", "Has target", "Ready to strike", "Observe"]);

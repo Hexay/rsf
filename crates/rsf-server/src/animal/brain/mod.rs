@@ -19,6 +19,7 @@ mod npc_target;
 mod place;
 mod predator;
 mod predator_env;
+mod predator_kinds;
 mod queue;
 mod restore;
 mod restore_ticks;
@@ -83,6 +84,8 @@ use crate::truth::Prefabs;
 pub struct Ai {
     pub prefabs: HashMap<String, Arc<Prefab>>,
     pub nav: Option<Excl<NavMesh>>,
+    /// Each Gen2 prefab's `SenseComponent.team` name by prefab id (rsf-ai `prefab::teams`).
+    pub teams: HashMap<u32, String>,
 }
 
 /// A montage ours' player started: its clock and whether it paused the agent.
@@ -187,7 +190,7 @@ pub fn init(world: &mut World) {
         _ => None,
     };
     tracing::info!("ai: {} animal classes, navmesh {}", prefabs.len(), nav.is_some());
-    world.insert_resource(Ai { prefabs, nav: nav.map(Excl) });
+    world.insert_resource(Ai { prefabs, nav: nav.map(Excl), teams: rsf_ai::prefab::teams(&text) });
     trace::install(world);
     restore::install(world);
 }

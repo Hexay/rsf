@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::car_damage::{accept_propagated_damage, children, is, module_hurt};
+use super::car_damage::{accept_propagated_damage, is, module_hurt};
 use crate::combat::damage::COLLISION;
 use crate::combat::hit::HitInfo;
 use crate::combat::hurt::Outcome;
@@ -22,7 +22,7 @@ pub fn do_collision_damage(world: &mut World, vehicle: Entity, hit: Entity, dama
     if is(world, hit, "BaseVehicleModule") {
         module_hurt(world, hit, &mut hit_info(vehicle, hit, COLLISION, damage));
     } else if hit == vehicle {
-        let modules = children(world, vehicle, "BaseVehicleModule");
+        let modules = super::attached_modules::attached(world, vehicle);
         if modules.is_empty() {
             hurt(world, vehicle, hit_info(vehicle, vehicle, COLLISION, damage));
             return;
