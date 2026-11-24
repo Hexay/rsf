@@ -76,6 +76,8 @@ master: `tools/regress-bisect.sh <entry> <good> <bad>`.
   plus trailer `Regress-Accept: <entry>: <reason>` (a toml-only accept fails merge-wave).
 - Each pin section the code reads needs a `data/pins.toml` entry (method, or `[none]` + reason); an added method needs trailer
   `Pin-Add: <Type.Method>: <why it can't be seeded>`. Pin only unseedable vanilla state; unpinning is progress.
+- First `tools/ab-needed.sh $(git merge-base origin/master HEAD) HEAD`: on `skip: …` don't A/B; add trailer
+  `AB-Skip: <reason>` (tools/README.md; the wave's byte ratchet checks it). Else A/B the entries it prints.
 - A/B against your parent commit's binary (`git merge-base`), never a stale base or the newest out/bin. Bench and
   A/B binaries: `tools/replay-at.sh <sha>` (out/bin archive, else one shared buildbox build), never a dirty tree or
   a private -base worktree. Repeat A/Bs are cheap: ab-bytes reuses a side it already ran (REGRESS.md § Perf-only). Never edit a script a running job executes.

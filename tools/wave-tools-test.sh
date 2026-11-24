@@ -74,4 +74,28 @@ mkdir -p "$d/out/wave-hashes/$c3"
 check "hashes: prev finds the nearest first-parent ancestor" 0 test "$(wh prev "$c6")" = "out/wave-hashes/$c3"
 check "hashes: prev without any" 1 wh prev "$c1"
 
+# ab-needed over a stub porttags printing select -v's shape; entries e1 (covers A.Old), can (rng_canary, covers A.Can)
+cp "$wt/tools/ab-needed.sh" "$d/tools/"
+mkdir -p "$d/data/regress" "$d/out/regress/e1" "$d/out/regress/can"
+touch "$d/data/regress/e1.toml" "$d/data/regress/can.toml"
+echo '{"hits":["A.Old"]}' >"$d/out/regress/e1/coverage.json"; echo '{"hits":["A.Can"]}' >"$d/out/regress/can/coverage.json"
+echo '/// port: A.Uninstr' >"$d/crates/a/src/old.rs"
+cb=$(commit ab-base)
+cat >"$d/pt" <<'EOF'
+#!/usr/bin/env bash
+case $STUB in all) echo "porttags select: ALL 2 entries (x changed)" >&2; echo ALL; exit ;; esac
+echo "  why line: x" >&2; echo "  tags: $STUB" >&2; echo "  can: rng_canary" >&2
+case $STUB in A.Old) echo "  e1: covers a changed fn" >&2 ;; esac
+echo "porttags select: n of 2" >&2
+EOF
+chmod +x "$d/pt"
+ab() { (cd "$d" && STUB=$1 PORTTAGS=$d/pt tools/ab-needed.sh "$cb" HEAD 2>/dev/null | tr '\n' ' '); }
+check "ab-needed: ALL lists every entry" 0 test "$(ab all)" = "can e1 "
+check "ab-needed: covered tag" 0 test "$(ab A.Old)" = "e1 "
+check "ab-needed: a canary covering a changed tag" 0 test "$(ab A.Can)" = "can "
+check "ab-needed: new uncovered tag skips" 0 test "$(ab A.New)" = "skip: 1 changed tag(s), none in any entry's coverage (unwired or not replayed) "
+check "ab-needed: uncovered tag present at base = ALL" 0 test "$(ab A.Uninstr)" = "can e1 "
+check "ab-needed: no tags skips" 0 test "$(ab '')" = "skip: the diff reaches no port fn the replay runs (tests, tooling, other binaries) "
+check "ab-needed: skip exits 3" 3 env STUB=A.New PORTTAGS="$d/pt" bash -c "cd '$d' && tools/ab-needed.sh $cb HEAD"
+
 exit $bad
