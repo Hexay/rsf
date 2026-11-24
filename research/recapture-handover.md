@@ -1,4 +1,37 @@
-# Recapture handover (round 8, fix-recapture)
+# Recapture handover (rounds 8-9, fix-recapture)
+
+## Round 9 (from origin/master ec5552fdc)
+
+Captures: out/recapture/{lsspawn/r4, posparent/r1-r4, siege3/*, ageup/*}; scratchpad scripts
+lsspawn2.sh, posparent.sh, siege3.sh (`<scratchpad>/recapture/`). Every up/run/down under
+`tools/locked.sh vanilla`; the clone runs nothing between scripts.
+
+### 1. Spawnable.Population (c31c924af, 88f36d1d6)
+
+- Tap: the `spawn` record adds `"pop"` = `Spawnable.Population.FilenameStringId` (absent: none),
+  read in SpawnTap's postfix (SpawnHandler.TrySpawn sets it before Spawn).
+- rsf-net `Line::Spawn.pop`, capdiff `Spawn.pop`; replay `world::apply_spawn_records` (was
+  apply_spawn_times) and `tap_spawns::pins` copy it into the pin's `population`; rsf-server
+  `WorldPin.population`; `pin_spawn::spawn` uses it for the pin's Spawnable (and AddInstance), also
+  for a LIVE prefab, which `placeable` gives no population.
+- livestock-spawninit re-pinned from recapture-lsspawn r4 (same name; r3 retired): 27 in-window
+  sheep.population spawns carry pop 1267912727, the 2 console spawns none. PASS 4/49, det-twice 0.
+- A/B vs ec5552fdc (control A/A all same): livestock-herd-r3, herd2-savepose-r3, sja2-flamepin-s10,
+  gather8-animals-r1 same; livestock-spawninit differs only in pins.json and ours.end.sav (15 sheep
+  `spawnable.population`). No draw moved: master's ServerInit doesn't read IsPopulationSpawn yet.
+- Gotcha: `tools/ab-bytes.sh` line 84 `skip: unbound variable` when A fails an entry B passes.
+- Consumer fix-livestock: drop pin_spawn.rs's TODO(exact) (its line conflicts with this hunk).
+
+### In progress
+
+- 2: vanilla caller found (posparent r1): `DeployedRecorder.DoStick < DoCollisionStick < OnCollision <
+  EntityCollisionMessage.OnCollisionEnter`. Port in progress, files kept out of the tree in
+  `<scratchpad>/recapture/item2-save/` (deployable/media/recorder.rs; stick.rs split into
+  through_explosive / is_own_child / place_on; flight.rs dispatch; rsf-client `throw` step).
+- 3: cause found (see the coordinator report; written up at its push). 5: out/recapture/ageup/r1 has
+  one StartAgeTimer draw (sheep 12681), not yet pinned.
+
+## Round 8
 
 Worktree /srv/agents/work/rf-recapture, branch fix-recapture from origin/master a08ae153e. Vanilla clone
 /srv/agents/work/rust-builds/26139947-recapture (k=26, port 29620), tap build out/recapture/tap-bin. Every
