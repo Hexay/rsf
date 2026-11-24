@@ -242,6 +242,7 @@ pub(super) fn set_pose(world: &mut World, e: Entity, at: PVec3, rotation: Option
 #[crate::probe::hit]
 fn moved(world: &mut World, e: Entity) {
     // base.TransformChanged's InvalidateNetworkCache (BaseEntity.cs:3143)
+    // TODO(exact): runs ~3-4x vanilla's ticks (EntityPosition sends 39 vs 10, itemact-consume-s5 33112)
     crate::entity::net_cache::invalidate(world, e);
     colliders::move_colliders(world, e);
     network::send_network_update_position(world, e);
