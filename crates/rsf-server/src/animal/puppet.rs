@@ -532,6 +532,8 @@ fn show_child(world: &mut World, e: Entity) {
         world.entity_mut(e).insert(crate::npc::HiddenWithParent);
     } else {
         crate::entity::held::set_limit_networking(world, e, false);
+        // UpdateHeldItemVisibility's SendNetworkUpdate: the snapshot goes ordered (cache invalidated)
+        crate::entity::network::send_network_update(world, e);
     }
 }
 
