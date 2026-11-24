@@ -11,13 +11,11 @@ use crate::physics::Physics;
 pub const MESSAGE_MASK: i32 = 1_218_652_417;
 
 /// port: Vis.Entities(Vector3,float,List<T>,int,QueryTriggerInteraction) with its default `QueryTriggerInteraction.Collide` — trigger colliders
-/// count; owners once each, by net id (the overlap order is not Unity's).
+/// count; owners once each in first-seen order (`PhysicsWorld::overlap_owners_ordered`).
 #[crate::probe::hit]
 pub fn vis_entities_collide(world: &World, pos: Vec3, radius: f32, mask: i32) -> Vec<Entity> {
     let filter = QueryFilter { hit_triggers: true, ..QueryFilter::mask(mask) };
-    let mut ids = world.resource::<Physics>().world.overlap_owners(&rsf_physics::Volume::Sphere { center: pos, radius }, &filter);
-    ids.sort_unstable();
-    ids.dedup();
+    let ids = world.resource::<Physics>().world.overlap_owners_ordered(&rsf_physics::Volume::Sphere { center: pos, radius }, &filter);
     let index = &world.resource::<NetIndex>().0;
     ids.into_iter().filter_map(|id| index.get(&NetId(id)).copied()).collect()
 }

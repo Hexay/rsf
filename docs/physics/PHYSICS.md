@@ -512,6 +512,14 @@ re-tested against the shrunk distance), then the dynamics. Without a dump the te
 - hf probes (out/events17/hf, fresh answers and tree from one boot): terrain 100 % exact; one
   `other` probe (3034, a box hit 1 ulp off: its reach comes from a mesh visited first) moves the
   other way. `probe --cast … --pruner <dump>` prints each narrow-phase visit with its reach.
+- Dynamic pruner (`world/dynamic/bodies.rs`, `pruner_aabb`): entity colliders on a Rigidbody
+  (`add_dynamic_body`; rsf-server `entity::collider_bodies`: components.json root `Rigidbody`, or a
+  `BodyChild` of one) sit in PhysX's `AABBPruner`. `set_dynamic_geom` = `markForUpdate`, every query
+  (`count_query`) flushes it, `dynamic_after_sync` runs once per fixed step (`physics::after_sync_steps`).
+  Overlaps, casts and `overlap_owners_ordered` (Vis.Entities/Vis.Buffer) list non-body dynamics first
+  (slot order: Unity's static BVHPruner insert isn't ported), then bodies in the pruner's overlap order.
+  Open (TODO(exact)): shape bounds, child-node Rigidbodies, the ray walk order, per-step move/sync
+  interleaving, the boot-time pruner state. Details: research/physics/query-order.md.
 
 ## Dropped bodies (2026-11-04, build 26139947, botfarm hunt-3)
 
