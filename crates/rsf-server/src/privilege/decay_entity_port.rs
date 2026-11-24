@@ -161,3 +161,11 @@ crate::probe::inventory::submit! {
         set: None,
     }
 }
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "upkeepTimer",
+        read: |w, e| is_decay_entity(w, e).then(|| crate::probe::V::from(w.get::<DecayState>(e).map_or(0.0, |s| s.upkeep_timer))),
+        set: None,
+    }
+}
