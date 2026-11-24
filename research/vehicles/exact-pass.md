@@ -321,14 +321,24 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   through weapons::explosive::spawn_and_explode, which is shared with the siege explosive. The draws are the
   explosive's per-site ones, and vanilla's stream equals ours through the car's PropagateDamageToModules.
   - Observed: scenario data/scenarios/hurt-crude.txt (the tap's Give adds a car module); vectors
-    data/vectors/server/hurt-crude: 77 pass, 2 skip (ignoreModule null), 4 known.
+    data/vectors/server/hurt-crude (83): 77 pass, 2 skip (ignoreModule null), 4 known.
+  - Sibling include rule: include.txt `VehicleModuleStorage.TrySpawnExplosion graph <Vehicle>k__BackingField`
+    (+ AttachedModuleEntities, children, transform.position, PropagateDamage), hurt-crude.toml regenerated, recaptured.
+    The TrySpawnExplosion vectors now build the engine 4009 and fail by the same ulps as the Hurt ones.
   - Known cause, open: Vis.Entities order. The blast's hit points and damage are bit-exact, but vanilla hits car 3572,
     tank 4015, engine 4009, while ours goes by net id (car, engine, tank). That moves the second hit's propagation
-    draws onto other modules. One sample doesn't give PhysX's overlap order; it needs more samples or the broadphase
-    port. Also, the TrySpawnExplosion packet doesn't build the sibling engine: add an include rule reaching the car's
-    modules (e.g. via `<Vehicle>`), then recapture.
+    draws onto other modules. Not to be inferred from samples (a heuristic): it is round 9's "physics query order
+    parity" line (PhysX broadphase/BVH order, with NoClip's on worlditem-spoil).
   - Claims: none. VehicleModuleStorage.Hurt and TrySpawnExplosion have known lines; the rest of the module tree still
     reaches DoExplosionForce's TODO(exact).
+- Final handover (line stopped). Open items, each blocked on a missing input:
+  - Car rigidbody sim: ModularCar.ModuleHurt, BaseVehicleModule.Hurt and the module tree stay unclaimed through
+    DoExplosionForce → add_explosion_force (TODO(exact)). Missing: a bit-exact PhysX rigid solver, WheelCollider and
+    CarPhysics in rsf-physics, a new subsystem rather than a line.
+  - Vis order: the 4 hurt-crude known lines. Missing: PhysX's overlap query order (round-9 physics query order line).
+  - Control flake: base-vs-base diffs on 6 inv* entries (below). Missing: the run dirs (pruned) and a repro; next
+    base-vs-base A/B that diffs, copy its last-* dirs before anything prunes them.
+  - Attach order on a live-save window (TODO(exact) above): missing vanilla's server-history order.
 - DoExplosionForce (79e365cb3): base_module_hurt calls rsf_vehicle::mountable::do_explosion_force with the
   prefab's explosionForceMultiplier and explosionForceMax. engine/mount_env.rs gives isKinematic (false on a car
   with a body) and a no-op AddExplosionForce. The replay track pin carries the push. ModuleHurt stays unclaimed
