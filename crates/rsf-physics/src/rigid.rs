@@ -27,7 +27,7 @@ pub struct SpatialForce {
     pub torque: Vec3,
 }
 
-/// port: Rigidbody.AddForceAtPosition (0xda8150) — `None` for a zero force (no PhysX call); torque
+/// port: Rigidbody.AddForceAtPosition(Vector3,Vector3,ForceMode) (0xda8150) — `None` for a zero force (no PhysX call); torque
 /// `(point − worldCOM) × force` in the native lane order.
 pub fn force_at_position(body: &BodyFrame, force: Vec3, point: Vec3) -> Option<SpatialForce> {
     if force.x == 0.0 && force.y == 0.0 && force.z == 0.0 {
@@ -41,7 +41,7 @@ pub fn force_at_position(body: &BodyFrame, force: Vec3, point: Vec3) -> Option<S
     Some(SpatialForce { force, torque: v3(t1, t2, t0) })
 }
 
-/// port: Rigidbody.AddExplosionForce (0xda7b60) — `closest(point)` is the body's
+/// port: Rigidbody.AddExplosionForce(float,Vector3,float,float,ForceMode) (0xda7b60) — `closest(point)` is the body's
 /// ClosestPointOnBounds query (dispatch slot 0x28): the nearest point and its squared distance.
 /// Returns the force call AddForceAtPosition makes, or `None` when the falloff leaves no force.
 pub fn explosion_force(

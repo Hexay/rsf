@@ -46,8 +46,10 @@ the slot; the Rigidbody table is .bss 0x2332f50 (slot → handler: 2 flags 0x15b
   (F·invMass; torque through the world inverse inertia) and wakes the body.
 - `GetAccumulatedForce(step)` (0x24): `m·a + m·(1/step)·Δv` (vfuncs +0xf0 mass, +0x1f8 / +0x1f0). Vectors can record
   it: post-state of the car's body after ModuleHurt (pre is 0 between simulates; the hurt comes from Update).
-- 0x28 (closest point on bounds): per shape, the world pose, `Gu::computeBounds(…, inflation 1.0)` (0x2021870), the
-  nearest AABB point; FLT_MAX start. Not yet transcribed.
+- 0x28 (closest point on bounds, out/car-sim/cpob.s): per shape (getShapes vfunc +0xc0, 8 at a time), the world
+  pose (actor × shape-local, inlined SSE: a sse-lift candidate), `0x2021870` = MXCSR 0x9fc0 (**FTZ/DAZ on**) around
+  `Gu::computeBounds(bounds, geom, pose, 0, inflation 1.0)` (0x201ec50, 3.4 KB, per geometry type), the nearest AABB
+  point; FLT_MAX start; no shapes: vfunc +0xe0. Not yet transcribed.
 
 ### What rsf-physics has
 
@@ -71,7 +73,18 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
 - Push 1 (pure, unwired): rsf-physics `rigid::force` — `explosion_force` (Unity layer of AddExplosionForce over a
   closest-point query) and `force_at_position` (world COM, torque); native oracle line `ef` in
   tools/unity-native/physx_oracle.c runs vanilla's own 0xda7b60 + 0xda8150 against a fake dispatch;
-  `rsf-physics force-check`.
+  `rsf-physics force-check`: 100,000 random calls (55,685 reach a force call), 0 differ; 7 branch cases as the
+  unit test `rigid::tests`. Build the oracle: `cc -O1 -o out/car-sim/physx_oracle tools/unity-native/physx_oracle.c -ldl`.
+  Clone 26139947-car-sim removed after the three icall boots (`RSF_TRUTH_ONLY=unitymath_icalls`, ~3 min each).
+- Not claimable yet: add_explosion_force still has no caller-side exact path (the 0x28 query, PhysX's acceleration
+  conversion, and a body to hold it); ModuleHurt/BaseVehicleModule.Hurt stay unclaimed.
+
+## Files read
+
+- CarPhysics.cs:149–557 (ctor zero friction, FixedUpdate, steer, suspension, local frame); BaseVehicle.cs:835 DoExplosionForce.
+- crates/rsf-server/src/vehicle/engine/mount_env.rs:47–59 (body_kinematic, no-op add_explosion_force);
+  crates/rsf-vehicle/src/mountable.rs:107–119 (do_explosion_force, exact).
+- crates/rsf-physics/src/math/unity.rs:114 rotate_native = the force calls' world-COM lane order.
 
 ## Next
 
