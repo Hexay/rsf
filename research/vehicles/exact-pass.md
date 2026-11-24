@@ -283,10 +283,21 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   recorded WORLD q as a restored car child's local rotation, giving car_q². Unwinding it (local_for_world) left the
   seats and locker 1–2 ulps off. Skipping the hold for car children (vanilla's local = the load's Euler) makes every
   pre level match: car, modules, oven, locker, seats. With `RSF_VECTORS_CAMPER_LIVE=1` the bbq re-place is exact.
-  Still open: the position-only seat writes (1 world ulp; vanilla's local differs 1e2–1e3 ulps from
-  inverse_transform_point of the module frame, though the bbq's identical path is exact; the seats carry a non-identity
-  local rotation, so suspect Unity's set_position) and StorageContainer's rotation (local_for_world, 1–2 ulps). A
-  transform.rotation reader of the same shape was dropped: it fails older vehicle vectors' spawned modules by 1–2 ulps.
+  Seats and storage, resolved: neither was math. (1) The seats were never written. `mountables` read
+  `Restored.base_vehicle`, but Restored is the network form (`network_form` drops baseVehicle), so it now reads
+  `DiskOnly`. The earlier "1 world ulp" was the unwritten seat, within an ulp of the target. (2) A restored storage
+  child had no StoredRotation, so only the Euler of the assigned rotation was kept and rebuilt 1–2 ulps off; the
+  assigned quaternion is now kept. UnityPlayer.so (set_position 0xd19650 → InverseTransformPosition 0x817e30;
+  set_rotation 0xd19400 → 0x817f80 + normalize; get_rotation 0xd1b410) matches rsf-unity's inverse_transform_point,
+  local_for_world and world_rotation lane for lane at unit scale, and an offline f32 replay of the storage write hits
+  vanilla's bits, so no oracle extension was needed. Unit-scale caveat: the inverse multiplies by a rcpps+2-Newton
+  reciprocal (0x40000002 then 2.0), not a divide.
+  - Reader: car_pose_vector's transform.rotation reads only a transform holding its assigned quaternion
+    (`bounds::held_rotation`). Spawned modules hold a socket quaternion their save's Euler can't rebuild (vanilla
+    module ≠ car q by 1 ulp with a zero saved Euler, server-hurt#39). entity_chain no longer re-stores a held
+    quaternion (StoredRotation/RestoredEuler), since store is not idempotent: this fixed the car roots' 1-ulp reads.
+  - With RSF_VECTORS_CAMPER_LIVE=1, every hurt-load H1 line passes (1883 pass / 201 known / 0 fail). The gate comes
+    off in its own push.
 - DoExplosionForce (79e365cb3): base_module_hurt calls rsf_vehicle::mountable::do_explosion_force with the
   prefab's explosionForceMultiplier and explosionForceMax. engine/mount_env.rs gives isKinematic (false on a car
   with a body) and a no-op AddExplosionForce. The replay track pin carries the push. ModuleHurt stays unclaimed
