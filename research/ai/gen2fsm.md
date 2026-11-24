@@ -100,7 +100,9 @@ the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_
 
 ## Next (push 6+: live predators)
 
-1. Remaining env: `HuntEnv` 31 methods over the animal host's `AnimalEnv`; then body dispatch
+1. Envs done (push 6: `HuntEnv`; food writes queue as `FoodWrite`, predator_hunt.rs; `AnimalEnv`
+   via the shared `animal_env_to_host!`). Food is unreached until `Senses.FindFood` (NpcFoodManager)
+   is ported; shore/height/`CanSee` need host maps. Next: body dispatch
    (`fsm::Host` enter/update/exit, the predator-only guards), invokes landing, the tick wiring
    above, InitShared `SetState`/`SetFsmActive`. Fire, food, view cone and root motion are the heavy leaves.
 2. Turn live wolves on only when no reached body has a TODO(exact). A/B all 204 entries; trace every

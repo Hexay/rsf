@@ -29,6 +29,11 @@ pub(crate) struct Known {
     /// A combat entity's `baseProtection.amounts` (by `DamageType`) and `health`.
     pub protection: Vec<f32>,
     pub health: f32,
+    /// A food entity's kind and a `DroppedItem`'s `item.amount` (updated by the tick's own writes).
+    pub food: Option<rsf_ai::fsm::states::hunt_env::FoodKind>,
+    pub item_amount: i32,
+    /// A player's `isMounted`; None = not a player.
+    pub mounted: Option<bool>,
 }
 
 /// A world write from an invoked `DoDamage` (`Owner.Invoke(DoDamageAction, delay)`, so vanilla
