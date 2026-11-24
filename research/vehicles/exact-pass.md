@@ -259,13 +259,21 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   decay, engine, modular_env) goes through `attached`. TODO(exact) left: a live-save window keeps net id order
   (vanilla's is the server's history), and the add happens at spawn, not on the next LateUpdate.
 - Vectors data/vectors/server/hurt-load (scenario data/scenarios/hurt-load.txt; its header has the capture
-  command): 22 vectors, 12 pass. PropagateDamageToModules' module healths pass with the list seeded from pre.
-  known.txt H1: VehicleModuleCamper.PostConditionalRefresh is unported. A camper health change (OnHealthChanged →
-  RefreshConditionals) re-places the bbq, seats and storage at the active CamperSeatConfig's world pose. Truth has
-  no CamperSeatConfig yet (SeatPositions, StovePosition, StoragePosition per conditional), so a tools/truth
-  extractor, the pose through rsf-unity Transform, and SendNetworkUpdate are needed. H2: the Hurt probes hold the
-  car without `<AttachedModuleEntities>`. Add `*VehicleModule*.Hurt state <AttachedModuleEntities>k__BackingField`
-  to include.txt, regen hurt.toml and recapture. Both block the PDTM claim, since H1 is in its callees.
+  command, run it with `SAVE=out/car-rigidbody/veh26r6/proceduralmap.2000.2026.289.sav`: the .map must sit beside
+  the save): 22 vectors, 12 pass. Control on base 8ab529d04: the PDTM/ModuleHurt vectors skip "not settable (ours
+  [151638,151642,151646], vanilla [151646,151638,151642])" (out/car-rigidbody/vec-control.log).
+  H2 fixed (16a1e5c97): include.txt `*VehicleModule*.Hurt state <AttachedModuleEntities>`, hurt.toml regenerated
+  with `--fns` (out/packets/26139947/hurt.json is gone), recaptured; the Hurt vectors' module healths now pass.
+- PostConditionalRefresh (16a1e5c97): vehicle/conditionals/camper.rs, run after a module's RefreshConditionals
+  (modular_env) and SetUpModule. Truth: VehicleModuleDump writes `seatConfig` per conditional (camper conditionals
+  35/36/37). Staged: out/truth-stage/car-rigidbody/vehiclemodules.merged.json = the installed file plus only the
+  seatConfig keys (merge-seat.py; a fresh full dump differs elsewhere by random-spawn noise: collider centres 1 ulp,
+  2module_fuel_tank reached). Not installed: inert until it is. With it staged the bench re-places the oven and
+  seats but 1e2–1e3 ulps off vanilla (known H1, TODO(exact)); the frame chain (car held q, module local from the
+  save Euler) and the 5-level target chain are the unverified inputs. Negative result: the bench's hold_rotation
+  puts a child's recorded WORLD rotation into its StoredRotation; skipping or unwinding it for children broke 3
+  cap-cargo-crane vectors (the container needs the world q) and didn't move the seat numbers, so reverted.
+  PDTM stays unclaimed: H1 is in its callees.
 - DoExplosionForce (79e365cb3): base_module_hurt calls rsf_vehicle::mountable::do_explosion_force with the
   prefab's explosionForceMultiplier and explosionForceMax. engine/mount_env.rs gives isKinematic (false on a car
   with a body) and a no-op AddExplosionForce. The replay track pin carries the push. ModuleHurt stays unclaimed
