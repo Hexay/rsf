@@ -34,6 +34,7 @@ pub fn build(
     let (plan, span) = (&g.merged, &g.span);
     let mut w = world::runtime_world_since(plan, span, saved, names, uid_base);
     world::apply_spawn_records(&mut w, spawns, plan, span);
+    let subfill_ids = draws::subfill_ids(rand, plan, span, spawns);
     let mut gives = Vec::new();
     let mut consumes = Vec::new();
     let mut by_user: BTreeMap<String, Vec<f64>> = BTreeMap::new();
@@ -175,7 +176,7 @@ pub fn build(
     out["at_rest"] = rest["at_rest"].clone();
     out["rest_unproven"] = rest["rest_unproven"].clone();
     out["spawn_ids"] =json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
-    out["subfill_ids"] = json!(draws::subfill_ids(rand, plan, span, spawns));
+    out["subfill_ids"] = json!(subfill_ids);
     out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
     out
 }
