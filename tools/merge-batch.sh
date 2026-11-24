@@ -5,7 +5,7 @@
 #   --install  copy out/truth-stage/STAGE_REL into out/truth/26139947/ (new files only) if PIN landed
 # The coordinator runs the installed copy out/coord/merge-batch.sh (it resets the main checkout it lives
 # beside); this tracked file is its source: change it here, then `cp tools/merge-batch.sh out/coord/`.
-g=/srv/agents/work/rustframework
+g=${MB_ROOT:-/srv/agents/work/rustframework}  # MB_ROOT: a scratch clone for dry runs
 # merge gates stay local (warm build dir; remote cold builds took 931 s, batch 81)
 export LOCK_PRIO=1 REMOTE_SLOTS=0
 T=$g/out/truth/26139947

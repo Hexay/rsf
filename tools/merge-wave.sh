@@ -58,6 +58,24 @@ done
 stamp "merged ${#merged[@]}: ${merged[*]:-none}; skipped ${#skipped[@]}: ${skipped[*]:-none}; $(wc -l <"$accepts") accept trailer(s)"
 [ ${#merged[@]} -gt 0 ] || exit 1
 
+pass_push() {
+  git rev-parse HEAD >"$log/head"
+  stamp "PASS; HEAD $(git rev-parse --short HEAD)"
+  [ -n "$push" ] && git push -q origin "HEAD:$push" && stamp "pushed to origin/$push"
+}
+# Docs-only wave: nothing a build, test or replay reads changed (tools/docs-only.sh), so the base's binary,
+# outcomes and coverage stand; MERGING.md § Docs-only waves
+if nondoc=$(tools/docs-only.sh "$base"); then
+  stamp "docs-only diff: build, tests, clippy and regress skipped"
+  for d in $(ls -d out/merge-wave/*/ 2>/dev/null | sort -r); do
+    [ "$(cat "$d/head" 2>/dev/null)" = "$base" ] && [ -f "$d/coverage.json" ] &&
+      { cp "$d/coverage.json" "$log/coverage.json"; stamp "coverage carried from $d"; break; }
+  done
+  pass_push
+  exit 0
+fi
+stamp "not docs-only (${nondoc%%$'\n'*}): full gate"
+
 bin=target/sim/replay
 if [ -n "$test" ]; then
   # build + test + clippy in one build-lock hold
@@ -109,12 +127,8 @@ fi
 if [ ${#fails[@]} -eq 0 ]; then
   git add data/regress
   git diff --cached --quiet || git commit -q -m "regress: ratchet after merge wave (${merged[*]})"
-  git rev-parse HEAD >"$log/head"
-  stamp "PASS; HEAD $(git rev-parse --short HEAD)"
-  if [ -n "$push" ]; then
-    git push -q origin "HEAD:$push" && stamp "pushed to origin/$push"
-    [ -x target/sim/botfarm ] && target/sim/botfarm archive --exe "$bin" 2>&1 | tail -n 1
-  fi
+  pass_push
+  [ -n "$push" ] && [ -x target/sim/botfarm ] && target/sim/botfarm archive --exe "$bin" 2>&1 | tail -n 1
   exit 0
 fi
 

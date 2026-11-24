@@ -22,6 +22,14 @@ lists, per failing entry, each branch's committed ceilings and the failing entri
 each branch worktree's own `target/sim/replay` (and the base's `out/bin/<base>/replay`), so the
 branch whose numbers moved is named without a rebuild.
 
+### Docs-only waves
+
+When the merged tree's diff against the base passes `tools/docs-only.sh <base>` (every path is `*.md`
+or under `docs/`/`research/`, and none is named by an `include_str!`/`include_bytes!`), the wave skips
+build, tests, clippy and regress: the base's binary, outcomes and coverage stand. It copies the base
+wave's `coverage.json` (for `porttags progress`), writes `head` and pushes; `tools/merge-batch.sh`
+still runs its trailer/lint preflight and verifies ancestry. Anything else runs the full gate.
+
 ## Bisect (`tools/regress-bisect.sh`)
 
 ```
