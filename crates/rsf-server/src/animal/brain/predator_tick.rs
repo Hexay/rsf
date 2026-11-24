@@ -118,10 +118,12 @@ fn has_target(world: &World, ai: &Ai, e: Entity, now: f64) -> bool {
     super::sight::target_facts_read(world, e, ai, &p.0.senses, now).is_some()
 }
 
-/// The FSM part of brain `e`'s tick (tick.rs runs the rest). TODO(exact): InitShared's
-/// `SetState`/`SetFsmActive` (predator.rs `build`) and a restored predator's state.
+/// The FSM part of brain `e`'s tick (tick.rs runs the rest). TODO(exact): a restored predator's state.
 pub(super) fn tick(world: &mut World, e: Entity, ai: &Ai, g: &mut Graph, h: Host, queued: bool) -> (Host, Writes, Option<Inputs>) {
     let mut p = lend(world, e, ai, g, h);
+    if g.fsm.current.is_none() {
+        rsf_ai::predator::start(&mut g.fsm, &mut p, g.first);
+    }
     let mut net = None;
     if queued {
         g.fsm.tick(&mut p);
