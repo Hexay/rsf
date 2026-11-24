@@ -34,8 +34,6 @@ enum Event {
     Snap(String, bool),
     /// An NPC's grenade throw (`npc::throws`).
     Throw(Box<crate::npc::pins::ThrowPin>),
-    /// A held child's first vanilla send: its limitNetworking ends (`UpdatedVisibleHolsteredItems`).
-    Show,
 }
 
 struct Puppet {
@@ -144,12 +142,6 @@ pub fn init(world: &mut World) {
     if pins.pins.is_empty() && npcs.is_empty() && pins.eggs.is_empty() {
         return;
     }
-    // A held child vanilla first sent after its parent: limited on its own until `Event::Show`.
-    for c in npcs.iter().filter(|c| c.parent != 0 && c.first.is_some()) {
-        if let Some(e) = entity(world, c.uid) {
-            world.entity_mut(e).insert(LimitNetworking);
-        }
-    }
     let mut list = Vec::new();
     let roots = npcs.iter().filter(|n| n.parent == 0).map(|n| AnimalPin {
         uid: n.uid,
@@ -176,7 +168,6 @@ pub fn init(world: &mut World) {
         let mut extra: Vec<(f64, Event)> =
             p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot, !delivered.contains(&s.t)))).collect();
         extra.extend(throws.iter().filter(|t| t.thrower == p.uid).map(|t| (t.t, Event::Throw(Box::new(t.clone())))));
-        extra.extend(p.first.map(|t| (t, Event::Show)));
         let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, regroups: p.regroups, rpcs: p.rpcs };
         list.push(puppet(a, extra));
     }
@@ -335,7 +326,6 @@ pub fn frame(world: &mut World) {
             Event::Rpc(r) => rpc_to_group(world, e, r.name, hex(&r.args)),
             Event::Snap(s, dirty) => crate::npc::apply_snapshot(world, e, &s, dirty),
             Event::Throw(t) => crate::npc::throws::throw(world, e, &t),
-            Event::Show => show_child(world, e),
         }
     }
     let (eats, late): (Vec<BitePin>, Vec<BitePin>) = bites.into_iter().partition(|b| b.attacker == 0);
@@ -521,18 +511,6 @@ fn regroup(world: &mut World, e: Entity, group: u32) {
         send_network_group_change(world, e);
     }
     crate::npc::follow(world, e);
-}
-
-/// port: HeldEntity.UpdateVisiblity_Holster/_Hand's `limitNetworking = false` for a pinned child;
-/// with its parent hidden it shows with the parent instead (`npc::follow`).
-fn show_child(world: &mut World, e: Entity) {
-    let parent = world.get::<crate::children::SpawnedBy>(e).map(|p| p.0);
-    let parent_hidden = parent.is_some_and(|p| world.get::<LimitNetworking>(p).is_some());
-    if parent_hidden {
-        world.entity_mut(e).insert(crate::npc::HiddenWithParent);
-    } else {
-        crate::entity::held::set_limit_networking(world, e, false);
-    }
 }
 
 /// Out of every viewer's sight: the viewers losing it get its `EntityDestroy`.
