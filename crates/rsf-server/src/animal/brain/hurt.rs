@@ -1,28 +1,37 @@
 //! A brained animal hurt by an attacker: `BaseNPC2.Hurt` notes it, then its components' `Hurt`
 //! (inside `BaseCombatEntity.Hurt`, before the damage): the senses' simulated sighting and
-//! target switch, `BasicAnimalFsm`'s `AttackedTrans`.
+//! target switch, then the FSM's (`BasicAnimalFsm`'s `AttackedTrans`, `Wolf2FSM.Hurt`).
 
 use bevy_ecs::prelude::*;
+use rsf_ai::fsm::states::react::Hit;
 use rsf_ai::vision::SightWorld;
 
 use super::sight::{ServerSight, me};
-use super::{Ai, Brain};
+use super::{Ai, Brain, Graph};
+use crate::combat::hit::HitInfo;
 use crate::entity::{Networkable, Transform};
 
 /// port: Rust.Ai.Gen2.BaseNPC2.Hurt
-/// (with `SenseComponent.Hurt` and `BasicAnimalFsm.Hurt`.)
+/// (with `SenseComponent.Hurt` and the FSM's `Hurt`.)
 #[crate::probe::hit]
-pub fn on_hurt(world: &mut World, e: Entity, attacker: Option<Entity>) {
-    let Some(aid) = attacker.and_then(|a| world.get::<Networkable>(a)).map(|n| n.id.0) else { return };
+pub fn on_hurt(world: &mut World, e: Entity, info: &HitInfo) {
+    let Some(aid) = info.initiator.and_then(|a| world.get::<Networkable>(a)).map(|n| n.id.0) else { return };
     let Some(ai) = world.remove_resource::<Ai>() else { return };
     if let Some(mut brain) = world.entity_mut(e).take::<Brain>() {
-        hurt(world, e, &ai, &mut brain, aid);
+        hurt(world, e, &ai, &mut brain, aid, info);
         world.entity_mut(e).insert(brain);
     }
     world.insert_resource(ai);
 }
 
-fn hurt(world: &mut World, e: Entity, ai: &Ai, brain: &mut Brain, aid: u64) {
+/// The payload's view of `info` (`Trans_Triggerable_HitInfo` keeps a copy).
+pub(super) fn hit_of(info: &HitInfo, initiator: Option<u64>) -> Hit {
+    let n = info.attack_normal();
+    let d = &info.damage_types;
+    Hit { attack_normal: [n.x, n.y, n.z], damage_total: d.total(), has_heat: d.has(crate::combat::damage::HEAT), initiator }
+}
+
+fn hurt(world: &mut World, e: Entity, ai: &Ai, brain: &mut Brain, aid: u64, info: &HitInfo) {
     let Some(parts) = brain.parts.as_mut().map(|p| p.get_mut()) else { return };
     let now = crate::clocks::vanilla::time(world);
     let pose = match &parts.agent {
@@ -45,12 +54,22 @@ fn hurt(world: &mut World, e: Entity, ai: &Ai, brain: &mut Brain, aid: u64) {
     let draw = || crate::rand::with_scope(&mut lent.0, uid, |w| crate::rand::range(w, "SenseComponent.Hurt", 0.0, 360.0));
     parts.sight.hurt(&mut parts.senses, &sw, &me, aid, draw);
     let attacked = parts.senses.can_target(facts.as_ref(), now);
-    crate::rand::lend::give_back(world, lent);
-    // CritterAnimalFSM has no Hurt override (no AttackedTrans)
-    if attacked && let Some(t) = brain.handles.attacked {
-        brain.fsm.trigger(now, t, None);
-        if brain.fsm.current != Some(brain.handles.dead) {
-            brain.fsm.force_tick();
+    match &mut brain.fsm {
+        Graph::Predator(g) => {
+            let mut draw = || crate::rand::with_scope(&mut lent.0, uid, |w| crate::rand::value(w, "Wolf2FSM.Hurt"));
+            let non_npc_player = facts.as_ref().is_some_and(rsf_ai::senses::Facts::non_npc_player);
+            let mut env = super::predator::HurtFacts { now, can_target: attacked, non_npc_player, draw: &mut draw };
+            super::predator::hurt(g, &mut env, hit_of(info, Some(aid)));
+        }
+        // CritterAnimalFSM has no Hurt override (no AttackedTrans)
+        Graph::Animal(fsm) => {
+            if attacked && let Some(t) = brain.handles.attacked {
+                fsm.trigger(now, t, None);
+                if fsm.current != Some(brain.handles.dead) {
+                    fsm.force_tick();
+                }
+            }
         }
     }
+    crate::rand::lend::give_back(world, lent);
 }

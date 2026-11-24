@@ -11,9 +11,13 @@ use crate::truth::Prefabs;
 const MIN_FLOOR_DIST: f32 = 0.2;
 const MIN_SURFACE_DIST: f32 = 0.2;
 
-/// `SwimmingNPC.destination` (unsaved). TODO: the swim tick that steers to it.
+/// `SwimmingNPC.destination` and `currentSpeed` (both unsaved). TODO: `ServerSwim`, which steers
+/// to the destination and is `currentSpeed`'s only writer (`UpdateSpeed`).
 #[derive(Component, Clone, Copy, Default)]
-pub struct Destination(pub Vec3);
+pub struct Swim {
+    pub destination: Vec3,
+    pub current_speed: f32,
+}
 
 fn is_swimming(world: &World, e: Entity) -> bool {
     world.get::<Networkable>(e).is_some_and(|n| world.resource::<Prefabs>().get(n.prefab_id).is_some_and(|p| p.is("SwimmingNPC")))
@@ -33,7 +37,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         colliders::move_colliders(world, e);
     }
-    world.entity_mut(e).insert(Destination(clamped));
+    world.entity_mut(e).insert(Swim { destination: clamped, current_speed: 0.0 });
 }
 
 /// port: SwimmingNPC.WaterClamp — `WaterLevel.GetWaterAndTerrainSurface(waves: false, volumes:
@@ -68,14 +72,38 @@ fn server_init_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Op
 }
 
 fn read_destination(w: &World, e: Entity) -> Option<V> {
-    let d = is_swimming(w, e).then(|| w.get::<Destination>(e).copied().unwrap_or_default())?;
-    Some(V::Floats(vec![d.0.x, d.0.y, d.0.z]))
+    let d = swim(w, e)?.destination;
+    Some(V::Floats(vec![d.x, d.y, d.z]))
+}
+
+fn swim(w: &World, e: Entity) -> Option<Swim> {
+    is_swimming(w, e).then(|| w.get::<Swim>(e).copied().unwrap_or_default())
+}
+
+fn update_swim(w: &mut World, e: Entity, f: impl FnOnce(&mut Swim)) {
+    let mut s = w.get::<Swim>(e).copied().unwrap_or_default();
+    f(&mut s);
+    w.entity_mut(e).insert(s);
 }
 
 fn set_destination(w: &mut World, e: Entity, v: &crate::vector::Json) -> Result<(), String> {
     let p = <rsf_physics::Vec3 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-    w.entity_mut(e).insert(Destination(p.into()));
+    update_swim(w, e, |s| s.destination = p.into());
     Ok(())
+}
+
+fn read_current_speed(w: &World, e: Entity) -> Option<V> {
+    Some(V::from(swim(w, e)?.current_speed))
+}
+
+fn set_current_speed(w: &mut World, e: Entity, v: &crate::vector::Json) -> Result<(), String> {
+    let x = rsf_vectors::format::f32_of(v).ok_or_else(|| format!("can't decode {v}"))?;
+    update_swim(w, e, |s| s.current_speed = x);
+    Ok(())
+}
+
+inventory::submit! {
+    crate::watch::Field { path: "currentSpeed", read: read_current_speed, set: Some(set_current_speed) }
 }
 
 fn read_position(w: &World, e: Entity) -> Option<V> {

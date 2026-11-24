@@ -17,6 +17,7 @@ mod nav_ready;
 mod networking;
 mod npc_target;
 mod place;
+mod predator;
 mod queue;
 mod restore;
 mod restore_ticks;
@@ -133,9 +134,32 @@ impl From<CritterHandles> for Handles {
     }
 }
 
+/// The brain's FSM: an animal graph (BasicAnimalFsm, CritterAnimalFSM) or a predator's.
+pub(crate) enum Graph {
+    Animal(Fsm<Host>),
+    Predator(Box<predator::Graph>),
+}
+
+impl Graph {
+    fn current(&self) -> Option<StateId> {
+        match self {
+            Self::Animal(f) => f.current,
+            Self::Predator(g) => g.fsm.current,
+        }
+    }
+
+    fn current_name(&self) -> Option<&str> {
+        match self {
+            Self::Animal(f) => f.current_name(),
+            Self::Predator(g) => g.fsm.current_name(),
+        }
+    }
+}
+
 #[derive(Component)]
 pub struct Brain {
-    fsm: Fsm<Host>,
+    fsm: Graph,
+    /// The graph's death trigger and dead state (`attacked`: BasicAnimalFsm only).
     handles: Handles,
     parts: Option<Excl<Parts>>,
 }
@@ -180,7 +204,7 @@ pub fn drives_pinned(world: &World, e: Entity) -> bool {
 
 // TODO: trial switch while critters are pinned; goes when they run live by default
 fn live_class(p: &Prefab) -> bool {
-    p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some()
+    !predator::is_predator(p) && (p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.
@@ -189,7 +213,8 @@ fn prefab_of(world: &World, ai: &Ai, e: Entity) -> Option<Arc<Prefab>> {
     if crate::animal::puppet::is_puppet(world, n.id.0) || world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
         return None;
     }
-    class_of(world, ai, e)
+    // TODO(exact): live predator brains once their state bodies run on the host (predator.rs); the bench's are graph-only
+    class_of(world, ai, e).filter(|p| !predator::is_predator(p))
 }
 
 /// The prefab data of animal `e`'s class, if `+rsf.ai` covers it.
@@ -198,8 +223,8 @@ fn class_of(world: &World, ai: &Ai, e: Entity) -> Option<Arc<Prefab>> {
     ai.prefabs.iter().find(|(c, _)| p.is(c)).map(|(_, f)| f.clone())
 }
 
-fn map<H: Into<Handles>>((f, h): (Fsm<Host>, H)) -> (Fsm<Host>, Handles) {
-    (f, h.into())
+fn map<H: Into<Handles>>((f, h): (Fsm<Host>, H)) -> (Graph, Handles) {
+    (Graph::Animal(f), h.into())
 }
 
 /// `BasicAnimalFsm.InitShared` / `CritterAnimalFSM.InitShared` for every new animal of a known
@@ -228,7 +253,7 @@ fn attach(world: &mut World, ai: &mut Ai, animals: &[Entity]) {
     }
 }
 
-/// `BasicAnimalFsm.InitShared` / `CritterAnimalFSM.InitShared` for animal `e` of class `prefab`,
+/// `BasicAnimalFsm` / `CritterAnimalFSM` / a predator FSM's `InitShared` for animal `e` of class `prefab`,
 /// its agent bound at `at`/`rot`.
 fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at: [f32; 3], rot: [f32; 4]) {
     let mut agent = match (&mut ai.nav, prefab.agent.clone()) {
@@ -253,7 +278,13 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
             let part = critter::Part { mind, hearing: critter_fsm::Hearing::server_init(now as f32), ..Default::default() };
             (map((fsm, handles)), Some(part))
         }
-        None => (map(basic::build::<Host>(&prefab.basic)), None),
+        None => match predator::build(&prefab) {
+            Some(g) => {
+                let h = Handles { death: g.death, attacked: None, dead: g.dead };
+                ((Graph::Predator(Box::new(g)), h), None)
+            }
+            None => (map(basic::build::<Host>(&prefab.basic)), None),
+        },
     };
     let sight = Sight { params: prefab.sight.clone(), ..Sight::default() };
     let parts = Parts { senses: prefab.senses.clone(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None };

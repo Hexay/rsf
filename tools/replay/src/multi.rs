@@ -145,6 +145,10 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
         let clocks = crate::decay_ticks::anchor(&all_clocks, start_clocks.time, g.origin(), save_at);
         let mut ct = crate::clock_ticks::clock_ticks(&clocks, g.origin());
         crate::probe_relations::pin(&mut ct, recs, g.origin());
+        let cond = crate::clock_ticks::livestock::at_mark(&all_clocks, sel.from);
+        if !cond.is_empty() {
+            ct.set(crate::clock_ticks::livestock::KIND, serde_json::json!(cond));
+        }
         crate::launches::apply(&mut pins, ct.kind("launch"), &saved);
         let own: Vec<(u64, u64)> = g.members.iter().filter_map(|m| Some((m.plan.session.own_id?, m.plan.session.userid))).collect();
         ct.set("save_rt_user", crate::clock_ticks::by_user(&ct.kind("save_rt"), own.iter().copied()));

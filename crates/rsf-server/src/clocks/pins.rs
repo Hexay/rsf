@@ -180,6 +180,10 @@ pub struct ClockPins {
     /// Each tag's `SpawnLoot` on the pins' clock (`loot::refresh::draw_scope`).
     #[serde(default)]
     pub draw_tag_times: HashMap<String, f64>,
+    /// At the window's start mark, per net id: (`conditionUnsentHealth` bits, unsaved;
+    /// `DecayStarted`, saved: a cross-check) (tools/replay clock_ticks/livestock.rs).
+    #[serde(default)]
+    pub livestock_cond: HashMap<u64, (u32, bool)>,
     #[serde(skip)]
     pub turrets: HashMap<u64, Turret>,
     #[serde(skip)]

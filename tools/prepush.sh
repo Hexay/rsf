@@ -69,11 +69,11 @@ flags=$(for n in $pk; do printf -- '-p %s ' "$n"; done)
 echo "packages: ${pk:-none}" | tr '\n' ' '; echo
 [ $dry = 1 ] && exit 0
 if [ -n "$pk" ]; then
-  # One lock acquisition for the whole compile (brief § Locks); a bash -c job stays on a local slot.
-  tools/locked.sh build nice -n 10 bash -c "
-    cargo clippy -q -j 4 --profile sim $flags --all-targets -- -D warnings > $log/clippy.txt 2>&1 || exit 11
-    cargo check -q -j 4 --profile sim --no-default-features $flags --tests > $log/check-tests.txt 2>&1 || exit 12
-    cargo build -q -j 4 --profile sim -p porttags > $log/porttags-build.txt 2>&1 || exit 13"
+  # One lock acquisition for the whole compile (brief § Locks), on buildbox while it is up.
+  RBUILD_PREFER=remote LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "
+    tools/rcargo.sh clippy -q -j 4 --profile sim $flags --all-targets -- -D warnings > $log/clippy.txt 2>&1 || exit 11
+    tools/rcargo.sh check -q -j 4 --profile sim --no-default-features $flags --tests > $log/check-tests.txt 2>&1 || exit 12
+    tools/rcargo.sh build -q -j 4 --profile sim -p porttags > $log/porttags-build.txt 2>&1 || exit 13"
   rc=$?
   case $rc in
     0) echo "clippy + test check ok" ;;
@@ -82,7 +82,7 @@ if [ -n "$pk" ]; then
     *) tail -n 5 "$log/porttags-build.txt" 2>/dev/null; echo "build FAIL rc=$rc"; exit 1 ;;
   esac
 else
-  tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p porttags > "$log/porttags-build.txt" 2>&1 \
+  RBUILD_PREFER=remote tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p porttags > "$log/porttags-build.txt" 2>&1 \
     || { tail -n 5 "$log/porttags-build.txt"; echo "porttags build FAIL"; exit 1; }
 fi
 pt=${CARGO_TARGET_DIR:-target}/sim/porttags

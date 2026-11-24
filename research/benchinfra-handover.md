@@ -101,6 +101,25 @@ Three tooling gaps from round 7, one push each.
   locked.sh is still waiting after 90 s, and this tree's completes in 17 s. Byte A/B over 204 entries, comparing 321d1dfcb's archive with a bare local
   build at 0098dfd88: control identical, A/B identical (out/benchinfra/logs/ab-{control5,slots}.log).
 
+## 5. One local rsf_server rustc at a time (fix-heavyslot)
+
+- Cause (2026-11-23): two slot-legal rsf_server compiles (fix-tapprobe's prepush, fix-livestock's build),
+  12–14 GB each at opt 2 in the 32 GB scope, drove memory.pressure full to 26% and slowed every job 8×.
+- Fix: `tools/rustc-wrap.sh` takes the build slot (as before), then `tools/locked.sh heavy` (out/.heavy.lock,
+  `HEAVY_SLOTS` default 1) for every local rsf_server rustc, re-entered slot or not. Order is always slot ->
+  heavy and only a rustc holds heavy, so the heavy holder never waits on anything: no new deadlock.
+  heavy has no same-tree grant (locked.sh refuses it, rustc-wrap clears LOCK_SAME_TREE), so two trees, or
+  two cargos in one tree, never compile rsf_server together. No merge yield on heavy (a yielding holder
+  would idle its slot while the merge waits for one); LOCK_PRIO tickets still queue first. Buildbox jobs
+  (`RSF_RUSTC_SLOT=remote`) skip both. Cost: a slot holder waiting on heavy idles its slot meanwhile.
+- Remote preference: `tools/rcargo.sh` (fixgate's rcargo, shared): on an RBUILD_SLOT it runs
+  remote-build.sh, 74 -> local slot. prepush's job runs `RBUILD_PREFER=remote LOCK_REMOTE_OK=1` through it;
+  the brief's cargo-test line gets `RBUILD_PREFER=remote` (builds there, tests run here).
+- Proof: tools/slot-test.sh (peak from the slowed rustc's own stamps; no pgrep), out/heavyslot/slot-test.log:
+  gated (holder + 2 bare trees) 1, held (2 holders) 1, other crate (2 holders) 2, gate off 3, 994b0daf5's
+  gate (2 bare trees) 2; deadlock-old DEADLOCK at 90 s, deadlock-new completes in 18 s.
+- No byte A/B: no build input changes (tools/ and docs only; rustc args unchanged).
+
 ## Files read
 
 - crates/rsf-server/src/vector/{mod,scope,fields,part,callees}.rs: the bench build/observe loop; part
