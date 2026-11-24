@@ -35,7 +35,7 @@ internal static class Xref
         var rows = new List<RefRow>();
         foreach (var (method, ins) in Instructions(b))
         {
-            if (!IsCall(ins.OpCode) || ins.Operand is not MethodReference r || r.Name != q.Member) continue;
+            if (!IsCall(ins.OpCode) || ins.Operand is not MethodReference r || !q.NameMatches(r.Name)) continue;
             if (LoadedBuild.TryResolve(r) is not { } def || !q.Matches(def)) continue;
             rows.Add(new RefRow(b.KeyOf(b.OwnerOf(method)), b.KeyOf(def), ins.OpCode.Name, 1));
         }
@@ -61,7 +61,7 @@ internal static class Xref
         var rows = new List<RefRow>();
         foreach (var (method, ins) in Instructions(b))
         {
-            if (ins.Operand is not FieldReference f || f.Name != q.Member) continue;
+            if (ins.Operand is not FieldReference f || !q.NameMatches(f.Name)) continue;
             var hit = ins.OpCode.Code switch
             {
                 Code.Ldfld or Code.Ldsfld => !writes,

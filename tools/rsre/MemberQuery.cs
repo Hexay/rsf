@@ -24,10 +24,13 @@ internal sealed partial record MemberQuery(string Type, string Member, string[]?
         return new MemberQuery(query[..sep], member, ps);
     }
 
-    public bool Matches(MethodReference m) =>
-        m.Name == Member && TypeMatches(m.DeclaringType, Type) && (Params is null || ParamsMatch(m.Parameters.Select(p => p.ParameterType.FullName).ToArray(), Params));
+    /// <summary>Member <c>*</c> matches every member of the type (<c>xref callers 'MapUploader::*'</c>).</summary>
+    public bool NameMatches(string name) => Member == "*" || name == Member;
 
-    public bool Matches(FieldReference f) => f.Name == Member && TypeMatches(f.DeclaringType, Type);
+    public bool Matches(MethodReference m) =>
+        NameMatches(m.Name) && TypeMatches(m.DeclaringType, Type) && (Params is null || ParamsMatch(m.Parameters.Select(p => p.ParameterType.FullName).ToArray(), Params));
+
+    public bool Matches(FieldReference f) => NameMatches(f.Name) && TypeMatches(f.DeclaringType, Type);
 
     public static bool TypeMatches(TypeReference t, string query) => NameMatches(IlHasher.Normalize(t.GetElementType().FullName), query);
 
