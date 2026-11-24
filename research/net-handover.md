@@ -246,6 +246,12 @@ Named causes and open items:
 - The 8th is gather8-siege-s4's mortar shell 33068, still open. Vanilla shows 0.002–0.005 s double-send gaps.
 - Gotcha: the tap logs one record per EntityPosition broadcast, under the first conn. Count sends, not per-conn
   rows.
+- Next steps (round 9):
+  1. Cassette parenting. Missing input: the stack of the SetParent that parents a thrown cassette recorder
+     (probe BaseEntity.SetParent with stack in a repro of the throw).
+  2. Mortar shell 33068 (gather8-siege-s4). Missing inputs: vanilla's per-conn send count (the tap has
+     one row per broadcast), and the caller of its 0.002–0.005 s double sends (probe TransformChanged and
+     SendNetworkUpdate_Position with stack).
 
 ## Identity admission on gather8 (round 8, fix-snaporder-frames; stopped)
 
