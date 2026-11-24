@@ -1,0 +1,11 @@
+# Hurt on a booted save's car whose modules' file order isn't net id order (saveList slot reuse):
+# 4module car #151633 in botfarm veh26/r6's window.sav lists camper 151646, engine 151638, cockpit 151642.
+# Its AttachedModuleEntities is the load order (ModuleEntityAdded invokes in file order), so
+# PropagateDamageToModules draws camper first. Probes: data/vector-probes/server/hurt.toml.
+# Capture: SYSTEM=hurt-load FRAMES=auto PROBES=data/vector-probes/server/hurt.toml TAP_BIN=out/tap-bin/hurt
+#   SAVE=out/botfarm/veh26/r6/window.sav SEED=2026 SIZE=2000 RSF_DET_RANDLOG=1 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -350 303
+48 rsf.hit #151642 pl1 60 Bullet
+64 rsf.hit #151638 pl1 40 Explosion
+96 rsf.end
