@@ -179,6 +179,20 @@ combat4-hurtparent-s16. Skip clans-roles-s18 (no scenario).
 - Uncovered: StartAgeTimer (no draw on a fresh spawn), the ApplyGenes tie, and the devs name pack.
 - `repro run`'s `spawn` takes a number for `ahead`, not the word.
 
+## Open (end of round 8, every item pushed through 838217794)
+
+- Load vectors (6 known): needs a bench Load invoker that runs the record's whole restore
+  (persist::load), so base.Load's flags, parent and inventory are compared too.
+- NoClip oversend: worlditem-spoil gets 1179 forced-position RPCs vs vanilla's 24, and the count
+  moves with physics collider insertion order (§ Roofs). Missing input: a vanilla NoClip trace
+  (AntiHack.TestNoClipping inputs) for that window, to find which check ours fires that vanilla doesn't.
+- Navtiles landings: the navtiles tool needs a live (repro) mode that frames changes from the clocked
+  marks against the window start (fix-livestock owns it).
+- ServerInit sites: StartAgeTimer needs a load or age-up capture; the ApplyGenes tie and the devs
+  name pack aren't identifiable from the records.
+- Kept for round 9: clone /srv/agents/work/rust-builds/26139947-recapture (port 29620), out/recapture,
+  scratchpad scripts (cap.sh, bench.sh, herdnav2.sh, lsspawn.sh, tiles.py, gate*.sh).
+
 ## Files read
 
 - Vanilla: BuildingBlock.cs:248-262, 500-650, 840-880 (SetConditionalModel, UpdateSkin, Save/Load);
