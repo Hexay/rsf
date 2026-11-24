@@ -5,9 +5,8 @@
 //! queue of `SendNetworkUpdate`s (`entity_updates`), then EnterGame, then its metabolism. A
 //! `SendNetworkUpdate` waits in each viewer's queue until that viewer's update. A replay pins each
 //! user's phase (`rsf.pins` `update_phases_by_user`), or, from captures with the tap's `gather`
-//! clock, the frames vanilla admitted it in (`update_frames_by_user`, exact: `pinned_frame`), or
-//! from captures whose sends carry their frame, the frames its updates sent in
-//! (`update_send_frames_by_user`, same path); else the first update draws it, as vanilla's does.
+//! clock, the frames vanilla admitted it in (`update_frames_by_user`, exact: `pinned_frame`); else
+//! the first update draws it, as vanilla's does.
 
 use bevy_ecs::prelude::*;
 

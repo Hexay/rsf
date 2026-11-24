@@ -101,7 +101,6 @@ pub fn build(
     }
     spawned.sort_by(|a, b| a.0.total_cmp(&b.0));
     let spawned_ids: HashSet<u64> = spawned.iter().map(|s| s.2).collect();
-    let (phases, send_frames) = crate::phases::by_user_of_group(g);
     let mut out = json!({
         "spots": pins::bonus_spots(plan, span, names),
         "world": w.world,
@@ -139,7 +138,7 @@ pub fn build(
         "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, (saved, &spawned_ids), &aim_ticks::unridden(aim, plan, span), &vehicle_tracks::viewers(g.members.iter().map(|m| &m.plan.session))),
         "saved_fireballs": saved_fires,
         "fireball_spreads": spreads,
-        "update_phases_by_user": phases,
+        "update_phases_by_user": crate::phases::by_user_of_group(g),
         "vehicle_deaths": crate::vehicle_deaths::deaths(plan, span, names),
         "contacts_phase": contacts.first().copied(),
         "npc_throws": throws,
@@ -173,7 +172,6 @@ pub fn build(
     out["new_players"] = json!(new_players);
     out["hosted"] = json!(w.hosted);
     out["subscription_passes_by_user"] = json!(crate::sub_passes::by_user_of_group(g));
-    out["update_send_frames_by_user"] = json!(send_frames);
     out["spawn_ids"] =json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
     out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
     out
