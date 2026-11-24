@@ -30,6 +30,19 @@ build, tests, clippy and regress: the base's binary, outcomes and coverage stand
 wave's `coverage.json` (for `porttags progress`), writes `head` and pushes; `tools/merge-batch.sh`
 still runs its trailer/lint preflight and verifies ancestry. Anything else runs the full gate.
 
+### Byte ratchet (`tools/wave-hashes.sh`)
+
+After its regress (and retry/accept runs, a later run dir winning) the wave hashes every entry's
+outputs (`*.jsonl`/`*.sav`/`*.json`, not `report.json` or `coverage.json`; randlog `at` and det-spawns
+`site` without line numbers: the only file:line strings in run dirs, checked 2026-11-24) into
+`<wave>/hashes/<entry>.sums`, diffs them against the nearest first-parent master that has
+`out/wave-hashes/<sha>/` (docs-only waves store none) and prints `bytes: N of M entries changed vs
+<sha> (wave: <branches>)` plus up to 8 `changed <entry>: <files>` lines (all in `<wave>/bytes.txt`).
+A PASS stores them as `out/wave-hashes/<head>/` (newest 200 kept). A cached verdict has no run dir,
+so that entry goes unhashed. A branch that skipped its own A/B as byte-neutral (`tools/ab-needed.sh`)
+and shows up here with changed entries gets bounced to its author; read the run dirs with `statediff --ab`.
+Runs are leased (`RSF_REGRESS_LEASE`) until the wave exits.
+
 ## Bisect (`tools/regress-bisect.sh`)
 
 ```

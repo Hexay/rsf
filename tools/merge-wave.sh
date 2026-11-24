@@ -131,7 +131,8 @@ mapfile -t vlogs < <(for f in regress regress-retry accept; do [ -f "$log/$f.txt
 tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}"
 if prev=$(tools/wave-hashes.sh prev "$base"); then
   tools/wave-hashes.sh diff "$prev" "$log/hashes" >"$log/bytes.txt"
-  stamp "$(tail -n 1 "$log/bytes.txt") vs ${prev##*/} (wave: ${merged[*]}; $log/bytes.txt)"
+  p=${prev##*/}
+  stamp "$(tail -n 1 "$log/bytes.txt") vs ${p:0:9} (wave: ${merged[*]}; $log/bytes.txt)"
   grep -v '^bytes:' "$log/bytes.txt" | head -n 8 | sed 's/^/  /'
   n=$(grep -vc '^bytes:' "$log/bytes.txt")
   [ "$n" -gt 8 ] && echo "  … $((n - 8)) more"
