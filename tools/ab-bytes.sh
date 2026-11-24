@@ -73,7 +73,7 @@ passed() {
 }
 if [ "${AB_CACHE:-1}" != 0 ]; then keys key_a "$a" "$@"; keys key_b "$b" "$@"; fi
 # hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
-declare -A skip
+declare -A skip=()
 hit=() miss=() todo_b=()
 for e in "$@"; do
   k=${key_a[$e]:-}
