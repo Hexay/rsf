@@ -1,8 +1,8 @@
 //! `at_rest` / `rest_unproven` pins (rsf_server::item_physics::rest_pins): entities that got no
 //! `EntityPosition` on any connection in the window. One is at rest when a connection proves it
 //! was watched the whole window: shown before the window opened, never destroyed for it, the
-//! connection in game to the window's end and never leaving a group (a group leave hides the
-//! group's entities without an `EntityDestroy`). The rest are unproven.
+//! connection in game to the window's end and never leaving the body's group (a group leave hides
+//! the group's entities without an `EntityDestroy`). The rest are unproven.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -44,31 +44,34 @@ pub fn pins(views: &[View]) -> Value {
     let mut seen: BTreeSet<u64> = BTreeSet::new();
     let mut proven: BTreeSet<u64> = BTreeSet::new();
     for v in views {
-        let mut shown: HashMap<u64, bool> = HashMap::new();
-        let mut left_group = false;
+        // uid → (shown since before the window and never hidden, its last group)
+        let mut shown: HashMap<u64, (bool, u32)> = HashMap::new();
         for p in v.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t <= v.to) {
             let early = p.t <= v.from;
             match &p.packet {
                 Some(Packet::Entities(e)) => {
                     if let Some(n) = &e.entity.base_networkable {
-                        shown.entry(n.uid.0).or_insert(early);
+                        shown.entry(n.uid.0).or_insert((early, n.group)).1 = n.group;
                     }
                 }
                 Some(Packet::EntityPosition(e)) if !early => {
                     moved.insert(e.id);
                 }
                 Some(Packet::EntityDestroy(d)) if !early => {
-                    shown.insert(d.id, false);
+                    if let Some(s) = shown.get_mut(&d.id) {
+                        s.0 = false;
+                    }
                 }
                 Some(Packet::EntityDestroy(d)) => {
                     shown.remove(&d.id);
                 }
-                Some(Packet::GroupLeave(_)) if !early => left_group = true,
+                Some(Packet::GroupLeave(g)) if !early => shown.values_mut().filter(|s| s.1 == g.0).for_each(|s| s.0 = false),
+                Some(Packet::GroupLeave(g)) => shown.retain(|_, s| s.1 != g.0),
                 _ => {}
             }
         }
-        if v.to_end && !left_group {
-            proven.extend(shown.iter().filter(|&(_, &whole)| whole).map(|(&uid, _)| uid));
+        if v.to_end {
+            proven.extend(shown.iter().filter(|&(_, s)| s.0).map(|(&uid, _)| uid));
         }
         seen.extend(shown.into_keys());
     }
