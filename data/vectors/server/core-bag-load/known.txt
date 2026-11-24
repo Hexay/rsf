@@ -1,0 +1,2 @@
+SleepingBag.Load cap-core-bag-load#0 # the port is SleepingBag.Load's own body; base.Load (BaseEntity parent: the camper module, its group) runs in persist::load, not through this tag
+SleepingBag.Load cap-core-bag-load#1 # as #0
