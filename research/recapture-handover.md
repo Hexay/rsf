@@ -76,7 +76,45 @@ passes (out/recapture/bench-g2.log).
 Coordinator's targets (snapshot order, for fix-snaporder): siege-anchor-s12, combat5-rad-s9,
 turret-hostile-s7, siege-wire-s3, inv5-takelock-s7, dropmove-holster-s3, proj-water-s4, proj2-anchortie,
 frames-animals-r10, antihack3-vineterrain-s32, siege-wire-s2, combat6-fire-s28, clocks3-loot-w8,
-combat4-hurtparent-s16. Skip clans-roles-s18 (no scenario). Not started.
+combat4-hurtparent-s16. Skip clans-roles-s18 (no scenario).
+
+- The hunt chains can't be re-run (coverage-steered templates on a changed tree), so every target got a
+  fresh window of its source template instead. The old entries are kept. Captures:
+  - out/botfarm/recap1: 12 windows (3 bots, probes.auto, fresh boot on the clone).
+  - recap2: a reach window with probes-windows.
+  - recap-rep/r1: data/repro/animals.txt with 3 bots. The old frames-animals-r10 has an empty
+    probe.jsonl.
+- Every new window has gather clock records (update_frames_by_user, 1618-2456 per window) and sf/stt,
+  checked before pinning.
+- The 14 new entries were pinned with the commit-built B replay (15f01799e). Ceilings come from the pin.
+  All 28 entries (14 old, 14 new) PASS on a fresh B run.
+- Vanilla exceptions in the new windows are all fuzzed-RPC or known:
+  - s1: Drone.Update_Server NRE (72).
+  - s5 and s10: RPC read-past-end and CopyPaste parse errors.
+- Snapcount L1 is the total |ordered|+|unordered| distance to vanilla's counts over all (conn, ent)
+  pairs, from B run dirs copied to out/recapture/snap/. Each old→new row pairs targets of the same
+  template:
+
+| old target (source) | L1 | new entry (template) | L1 |
+|---|---|---|---|
+| siege-anchor-s12 (hunt-7 auto) | 4961 | gather8-auto-s1 | 396 |
+| turret-hostile-s7 (hunt-8 auto) | 7224 | gather8-auto-s3 | 2953 |
+| inv5-takelock-s7 (hunt-16 auto) | 1424 | gather8-auto-s6 | 2889 |
+| antihack3-vineterrain-s32 (hunt-10 auto) | 4890 | gather8-auto-s8 | 5287 |
+| siege-wire-s2 (siege-wire) | 1757 | gather8-auto-s12 | 6538 |
+| combat5-rad-s9 (hunt-7 siege) | 7462 | gather8-siege-s2 | 884 |
+| siege-wire-s3 (siege-wire) | 5924 | gather8-siege-s4 | 5567 |
+| proj-water-s4 (hunt-11 siege) | 1667 | gather8-siege-s7 | 11259 |
+| proj2-anchortie (hunt-12 siege) | 3520 | gather8-siege-s9 | 5890 |
+| dropmove-holster-s3 (hunt-5 mutate) | 2365 | gather8-mutate-s5 | 5854 |
+| combat6-fire-s28 (hunt-9 mutate) | 12249 | gather8-mutate-s10 | 5022 |
+| combat4-hurtparent-s16 (hunt-6 gaps) | 2378 | gather8-gaps-s11 | 2328 |
+| clocks3-loot-w8 (tapframes-loot) | 2814 | gather8-reach-w1 (reach, probes-windows) | 405 |
+| frames-animals-r10 (tapframes) | 900 | gather8-animals-r1 (animals.txt repro) | 117 |
+
+- Snapshot totals (vanilla/ours) per entry: `l1.py` (`<scratchpad>/recapture/`) over out/recapture/snap.
+- The pairs share a template, not a scenario, so a row's L1 doesn't compare like with like. Each new
+  entry is a gather-recorded window in its own right for fix-snaporder to re-score.
 
 ## Files read
 

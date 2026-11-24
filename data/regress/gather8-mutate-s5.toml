@@ -1,0 +1,49 @@
+note = "fix-recapture recap1 s5: 3 bots, botfarm mutate template (bigmap, fresh boot, probes.auto); tap with gather clock (update_frames_by_user) and sf/stt"
+source = "/srv/agents/work/rustframework/out/botfarm/recap1/s5"
+
+[replay]
+from_mark = "start-5"
+to_mark = "end-5"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "8183561bef73c7f90d1e930ecc8daad21a872c781c2be6c160b67d0e46403c0b"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "663fcfca900bb1d22c7db87654f99d9ba105da6e578ba98c52599e41db598324"
+"tap.jsonl" = "353759b7c860c81d5976d915f9f1919acf365e65a24633361578cf33cf08e61b"
+"vanilla.log" = "f2340de95cf8a99d78ca55cc52cc44c7aeb278a9860795261c34d5edd65107b7"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "e06e2c2113998762a1cb26dcf18cbfb016dfb81e8ae8bcde8965de9bafc3c771"
+"window.end.sav" = "5e61057cfc5a1e29b315cee93997c524e1a38db87fd1e21dddd1a8b05a53d618"
+"window.navmesh" = "2d4416da46f617ff12503a853bcb960abcaa0a927672cd1cbdf68f6f86d46cde"
+"window.sav" = "ead1bf0e7d5b5ad3116acab38dd899cc79e0e87d389b255889fa33b827451bbe"
+
+[expect]
+max_differ = 18
+max_unmapped = 4
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 64
+absent = []
+causes = [
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand extra spawn woodbox_deployed @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn survey_crater @ -: player hurt: # type # health # [player #]",
+    "rpc moveitem extra rpc updateloot @ -: -",
+    "rpc rpc_reqforcemountnearest missing spawn survey_crater @ player: -",
+    "rpc server_requesttrees extra destroy torch.entity @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+]

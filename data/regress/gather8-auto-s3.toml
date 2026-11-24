@@ -1,0 +1,47 @@
+note = "fix-recapture recap1 s3: 3 bots, botfarm auto template (bigmap, fresh boot, probes.auto); tap with gather clock (update_frames_by_user) and sf/stt"
+source = "/srv/agents/work/rustframework/out/botfarm/recap1/s3"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "3405949af2a1c68cdf3ef5c750576c4f6a0e73381ad6bf4698a6457db9f82f19"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "81bed0b6414bde899af4958e5cf17fd79495ee97da98edd174d127bf9d1ffed9"
+"tap.jsonl" = "6f794314d0cd3ad891cd8de23673ff19cd63fe7ff898c97ad64a360962487d7e"
+"vanilla.log" = "2d5c3cdbf64646b38d1d04542eb9a47b300275272e550efd43d242cb35b6dac5"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "42535ba2e913990713ee187036c673e0c5c10f2c95b9e42cc5b022f9fe6bbced"
+"window.end.sav" = "a9694ec5e0df4679250129e071ac64075ba491a2642e1ded564802c92e5a8e68"
+"window.navmesh" = "d58351cea88aa23b1af2849b38012d7a95a140d3ed9658d278b9433632f93c82"
+"window.sav" = "08eb2899c2d709da50b4d0392db233e5a0a2286afcdff52d7b9f396fdb01b7f5"
+
+[expect]
+max_differ = 11
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 72
+absent = []
+causes = [
+    "ConsoleCommand missing destroy computerstation.ioent @ -: -",
+    "ConsoleCommand missing destroy computerstation.ioent @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/rhib/rhib.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc consume extra rpc updateditemcontainer @ food_pie_generic.entity: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc dodeploy extra spawn spray.decal @ generic_deploy: -",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ slotmachinestorage: AntiHack ReloadHack: Request skipped (minigun.entity)",
+    "rpc dosimpleupgrade missing rpc updateditemcontainer @ door.hinged.industrial_a_c: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
+    "rpc rpc_openfuel missing update @ dpv.deployed: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc startreload missing rpc updateditemcontainer @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]
