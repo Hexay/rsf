@@ -21,6 +21,15 @@ first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai
     `position(id)` answers from the tick's facts (the target, `Predator.known`). Invokes go in
     `Predator.invokes` (TODO(exact): lockstep `InvokeHandler` order). `play` gives an in-place
     clip its length via `Prefab::clip_length`. TODO(exact): a RootMotionData's root motion.
+  - **CombatEnv** (push 4). Inline or deferred, per vanilla:
+    - `OnAttacked`, `DoPush`: deferred. They sit only in `DoDamage`, which `State_Attack`/`_AttackWithTracking`/`_DeadlyAttack`
+      invoke (`Owner.Invoke(DoDamageAction, Delay + AI.defaultInterpolationDelay)`). They queue as
+      `Effect`s; the invoke's caller applies them right after that `DoDamage`.
+    - `Blackboard.Add`: inline, on `Predator.blackboard`.
+    - `Track`: inline. TODO(exact) no-op; needs rsf-ai root_motion's player (rmData, initialRotation).
+      Only AttackWithTracking calls it (tiger, croc).
+    - Facts a body asks about other entities (`Known`: combat entity, velocity, bounds distance) come
+      from the tick's snapshot. A missing entity is TODO(exact).
   - rsf-ai additions: `DestParams.deviation` (`currentDeviation`; `swimDepth` still TODO) and
     `Agent::set_speed_ratio_offset` (`SetSpeedRatio`'s `offset`).
 - `SwimmingNPC.currentSpeed`: `swimming::Swim.current_speed` (probe field `currentSpeed`, with a
@@ -66,6 +75,14 @@ first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai
 - 66c282536: A/B over all 204 against a18d20f24 (base worktree at a18). Result in the push report.
 - Pattern: the data file is read at runtime from the cwd. A base binary run in the branch tree would
   read the branch's data, so the A side runs through a wrapper that `cd`s into a base worktree.
+
+## Open design: world writes inside the tick
+
+`PredatorEnv`'s `ally_blackboard_add` and the direct `Intimidate` call write another wolf's
+components inline in vanilla (`ally.GetComponent<…>()`), mid-tick. `Predator` wraps the taken-out
+`Host` and holds no `World`, and `Fsm<H>` fixes `H`'s lifetime, so it can't borrow one. Options: a
+tick-scoped side table of other brains' blackboards, taken out with the brain and put back after;
+or defer these writes with a TODO(exact). Decide before the PredatorEnv push.
 
 ## Next (push 2+: live predators)
 

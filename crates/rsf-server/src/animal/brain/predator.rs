@@ -34,8 +34,16 @@ pub(crate) struct Predator {
     /// `Owner.Invoke(action, delay)`s pending: (action, due time). TODO(exact): on lockstep's
     /// `InvokeHandler` (its order among other invokes), like the bite's `DoDamage`.
     pub invokes: Vec<(&'static str, f64)>,
-    /// What the tick knows of entities other than the target (a payload's entity).
-    pub known: Vec<rsf_ai::senses::Facts>,
+    /// What the tick knows of the entities a body may ask about (the target, a payload's entity).
+    pub known: Vec<super::predator_env::Known>,
+    /// The world writes an invoked `DoDamage` makes, applied after its call (predator_env.rs).
+    pub effects: Vec<super::predator_env::Effect>,
+    /// The owner's `BlackboardComponent`.
+    pub blackboard: rsf_ai::blackboard::Blackboard,
+    /// `AI.defaultInterpolationDelay`.
+    pub interp_delay: f32,
+    /// The owner's `MaxHealth()`.
+    pub max_health: f32,
 }
 
 /// Whether `p`'s FSM is a predator graph (`Wolf2FSM.InitShared`, `JellyfishFSM.InitShared` …).
