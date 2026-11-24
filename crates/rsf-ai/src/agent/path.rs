@@ -13,7 +13,8 @@ pub struct DestParams {
     pub deceleration: Option<f32>,
     /// `currentDeviation` (the steering's `AngleAxis` turn near the destination).
     pub deviation: Option<f32>,
-    // TODO(exact): `swimDepth` (`desiredSwimDepth.Value`); no caller passes it yet
+    /// `desiredSwimDepth.Value`.
+    pub swim_depth: Option<f32>,
     pub stopping: Option<f32>,
 }
 
@@ -100,6 +101,9 @@ impl Agent {
         if let Some(x) = d.deviation {
             self.deviation = x;
         }
+        if let Some(x) = d.swim_depth {
+            self.ext.desired_swim_depth = x;
+        }
         true
     }
 
@@ -124,6 +128,16 @@ impl Agent {
     /// `deceleration.Value = v`.
     pub fn set_deceleration(&mut self, v: f32) {
         self.deceleration = v;
+    }
+
+    /// `deceleration.Reset()`: the prefab's.
+    pub fn reset_deceleration(&mut self) {
+        self.deceleration = self.p.deceleration;
+    }
+
+    /// `currentDeviation = v`.
+    pub fn set_deviation(&mut self, v: f32) {
+        self.deviation = v;
     }
 
     /// Not vanilla: `warp` to `pos`, then the same destination re-pathed with the movement

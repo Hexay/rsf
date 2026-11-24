@@ -65,6 +65,8 @@ pub(crate) struct Predator {
     pub effects: Vec<super::predator_env::Effect>,
     /// Writes into allies' brains, in order ([`AllyWrite`]).
     pub ally_writes: Vec<AllyWrite>,
+    /// Writes into food entities, in order (predator_hunt.rs `FoodWrite`).
+    pub food_writes: Vec<super::predator_hunt::FoodWrite>,
     /// [`Graph::blackboard`], taken out for the tick.
     pub blackboard: rsf_ai::blackboard::Blackboard,
     /// `Senses.GetInitialAllies` as the tick began. Its result can't change mid-tick: it drops only
