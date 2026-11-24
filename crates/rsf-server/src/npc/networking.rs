@@ -33,7 +33,28 @@ fn init_shared(world: &mut World, e: Entity) {
     world.resource_mut::<NetIndex>().2.insert(id, NpcNetworking::init_shared([f.x, f.y, f.z]));
 }
 
-/// See NPCNetworking.Tick: the flag and send; `i` = what the brain read off its senses and agent.
+/// port: NPCNetworking.Tick — its reads through the traced SenseComponent queries, in vanilla's
+/// order; `None` = no brain or no agent (vanilla's null `Senses`/`Agent`). Brain hosts, which hold
+/// `&World` mid-pass, read the same through `animal::brain::networking::inputs` and call [`tick`].
+#[crate::probe::hit(vector = invoke_tick)]
+pub fn tick_component(world: &mut World, e: Entity) -> Option<()> {
+    let eye_rotation = crate::animal::brain::get_eye_transform(world, e)?;
+    let desired_swim_depth = crate::animal::brain::desired_swim_depth(world, e)?;
+    let has_target = crate::animal::brain::find_target(world, e)?;
+    tick(world, e, &Inputs { eye_rotation, desired_swim_depth, has_target });
+    Some(())
+}
+
+fn invoke_tick(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
+    let e = crate::vector::host(world, v)?;
+    if world.get::<crate::animal::brain::Brain>(e).is_none() {
+        return Err("no Gen2 brain on this (class not in rsf.ai data)".into());
+    }
+    tick_component(world, e).ok_or("no agent")?;
+    Ok(None)
+}
+
+/// NPCNetworking.Tick's flag and send; `i` = what the brain read off its senses and agent.
 pub fn tick(world: &mut World, e: Entity, i: &Inputs) {
     let Some(n) = world.get::<Networkable>(e) else { return };
     let (id, group) = (n.id, n.group);

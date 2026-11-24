@@ -60,7 +60,7 @@ core-bag-load.txt and core-bag-load.toml (SleepingBag.Load) boot its end save.
 
 | item | tags | result |
 |---|---|---|
-| block with neighbours | BuildingBlock.get_modelState, get_customColour | Vanilla's roofs r1/r2/r3 = 3408/2128/2768 with all 3 in each graph. Ours gives 4048 for every roof (6 of 7 fail): a divergence in ours' roof conditionals or link rebuild. Not committed; out/recapture/cap-core-build/vectors |
+| block with neighbours | BuildingBlock.get_modelState, get_customColour | Fixed by 94147ffda (SaveRestore.InitializeEntityConditionals ported; § Roofs). Claimed: get_modelState 9/9 (incl. core-build-load's 3 restored), get_customColour 6/6 |
 | | healthFraction, HasAnySlot, get_OwnerID (block) | pass, committed |
 | held weapon + owner | BaseProjectile.AmmoFraction 2/2, SetLightsOn 2/2 | pass, committed. TopUpAmmo 1 pass, 4 skip "no Magazine" (pre-Give calls): not committed |
 | crate/player saveless nodes | IsDebugging, get_isClient/isServer, GetParentEntity, SupportsServerOcclusion | Still skip. HackableLockedCrate#3146 is `destroyed: true` at the call (an oilrig crate killed ~4 s in), not a thrown save: no capture can give it a save. BasePlayer#3572: ShouldInheritNetworkGroup 1 pass, 1 skip; get_IsBot 4 skip |
@@ -88,6 +88,15 @@ callees. Also checked: the vector compares every effect the body has, and covers
   - AmmoFraction covers partial and full magazines.
   - get_ServerWorldPosition and PivotPoint cover parentless and parented positions.
 - Bench: 1847 → 1851 pass, 204 known, 521 skip, 0 fail. Only these vectors moved.
+
+### Roofs (94147ffda)
+
+- Vanilla restores core-build's roofs at their live states 3408/2128/2768 (core-build-load.txt on the
+  clone). The cause of ours' 4048 was the missing Bootstrap pass InitializeEntityConditionals.
+- On a live save (`SpawnPins::live_save`) the pass only relinks. A forced refresh of unchanged
+  colliders reorders ours' physics world, and ours' NoClip is order-sensitive: worlditem-spoil got
+  forced-position RPCs 1179 → 1236, against vanilla's 24. That oversend is open, separate from this fix.
+- The bench (`persist::load::spawn_records`) runs the same three post-load passes over its records.
 
 ## 3. Regress recaptures
 

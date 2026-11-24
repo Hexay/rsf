@@ -1,4 +1,4 @@
-# H1 (inexact): VehicleModuleCamper.PostConditionalRefresh re-places the bbq, seats and storage at the active CamperSeatConfig's world pose on a camper health change; ours runs only under rsf.camper.live (off in the bench). With RSF_VECTORS_CAMPER_LIVE=1 every pre level's world position matches and the bbq lands exactly; the position-only seat writes land 1 world ulp off (1e2–1e3 local ulps), and the storage's rotation 1–2 ulps off (TODO(exact) in vehicle/conditionals/camper.rs) (research/vehicles/exact-pass.md § Car rigidbody pass)
+# H1 (gated): VehicleModuleCamper.PostConditionalRefresh re-places the bbq, seats and storage at the active CamperSeatConfig's world pose on a camper health change; ours runs only under rsf.camper.live (off in the bench). With RSF_VECTORS_CAMPER_LIVE=1 all of these pass (seats from the disk-only baseVehicle, storage keeping its assigned quaternion); the gate comes off in its own push (research/vehicles/exact-pass.md § Car rigidbody pass)
 BaseVehicleModule.Hurt vec-hurt-load#0 # H1
 BaseVehicleModule.Hurt vec-hurt-load#4 # H1
 BaseVehicleModule.Hurt vec-hurt-load#14 # H1

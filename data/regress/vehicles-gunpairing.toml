@@ -176,6 +176,7 @@ absent = [
     'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc rpc_wantsmount missing spawn pistol_revolver.entity @ mortar.entity: -",
     'rpc server_reloadstart missing destroy building_planner.entity @ mortar.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -197,9 +198,9 @@ causes = [
     'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "ConsoleCommand extra rpc client_setjustattacked @ -: eat → #: no corpse there",
     'ConsoleCommand extra rpc client_startreloading @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "ConsoleCommand extra spawn generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: player hurt: #.# type # health #.# [player #]",

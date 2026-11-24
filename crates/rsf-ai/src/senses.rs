@@ -109,6 +109,8 @@ pub struct Senses {
     pub ignore_players: bool,
     /// `lockState`.
     pub locks: LockState,
+    /// `_agent != null`: its lazy `Agent` getter ran (GetEyeTransform with an LKP).
+    pub agent_cached: bool,
 }
 
 impl Default for Senses {
@@ -124,6 +126,7 @@ impl Default for Senses {
             switch_cooldown: 5.0,
             ignore_players: false,
             locks: LockState::default(),
+            agent_cached: false,
         }
     }
 }

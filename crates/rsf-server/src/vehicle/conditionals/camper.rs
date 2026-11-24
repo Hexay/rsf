@@ -58,12 +58,13 @@ fn post_conditional_refresh_port(world: &mut World, module: Entity) {
     }
 }
 
-/// `mountPoints[i].mountable` that live: the spawn's seats, else the loaded save's mount points.
+/// `mountPoints[i].mountable` that live: the spawn's seats, else the loaded save's mount points
+/// (disk-only: `Restored` is the network form, without `baseVehicle`).
 fn mountables(world: &World, module: Entity) -> Vec<(i32, Entity)> {
     if let Some(s) = world.get::<crate::vehicle::spawned::MountPointSeats>(module) {
         return s.0.iter().copied().filter(|&(_, e)| world.get_entity(e).is_ok()).collect();
     }
-    let saved = world.get::<crate::entity::saved::Restored>(module).and_then(|r| r.0.base_vehicle.as_deref());
+    let saved = world.get::<crate::persist::disk::DiskOnly>(module).and_then(|d| d.0.base_vehicle.as_deref());
     saved
         .into_iter()
         .flat_map(|b| &b.mount_points)
@@ -73,8 +74,8 @@ fn mountables(world: &World, module: Entity) -> Vec<(i32, Entity)> {
 
 /// A child of the module (`frame` = the module's chain) assigned `transform.position` then, when
 /// given, `transform.rotation`; the local pose Unity keeps, then `SendNetworkUpdate`.
-/// TODO(exact): the frame and the bbq (position + rotation) match hurt-load bit for bit; the
-/// position-only seat writes land 1 world ulp off and the storage rotation 1–2 ulps off.
+/// TODO(exact): every write matches hurt-load bit for bit (RSF_VECTORS_CAMPER_LIVE=1); the gate
+/// comes off in its own push.
 fn set_child_pose(world: &mut World, e: Entity, frame: &[Local], pos: Vec3, rot: Option<Quat>) {
     let Some(old_rot) = local_rotation(world, e) else { return };
     let local_pos = inverse_transform_point(frame, pos);
@@ -92,7 +93,8 @@ fn set_child_pose(world: &mut World, e: Entity, frame: &[Local], pos: Vec3, rot:
             tf.position = local_pos.into();
             tf.rotation = euler;
         }
-        if world.get::<StoredRotation>(e).is_some() {
+        // an assigned rotation is kept as the quaternion; its Euler alone rebuilds it ulps off
+        if rot.is_some() || world.get::<StoredRotation>(e).is_some() {
             world.entity_mut(e).insert(StoredRotation { q: local_rot, euler });
         }
     }

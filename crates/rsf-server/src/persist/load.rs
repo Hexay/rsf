@@ -126,6 +126,11 @@ pub fn spawn_records(world: &mut World, records: &[ProtoEntity], before_init: &m
     crate::children::link_restored(world);
     crate::entity::child_colliders::add_restored(world);
     crate::children::restored::spawn_for_records(world, &out);
+    if !loading {
+        // Bootstrap's post-load passes over these records (lifecycle::init_restored runs them for a boot)
+        crate::stability::init_restored(world, Some(&out));
+        crate::building::skin::init_restored_conditionals(world, Some(&out));
+    }
     Ok(out)
 }
 

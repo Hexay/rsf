@@ -12,6 +12,7 @@ pub mod integrate;
 pub mod merge;
 pub mod net_position;
 pub mod pose_sync;
+pub mod rest_pins;
 #[cfg(feature = "physx")]
 pub mod physx;
 pub mod track;
