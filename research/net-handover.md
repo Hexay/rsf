@@ -202,3 +202,56 @@ Named causes and open items:
   with the held entity spawned limited (`held::spawn_as`). Ours' trace: NPC 24087's limit at 2.5449, then
   UpdatedVisibleHolsteredItems at 2.6454 unlimits 24104/24113. NPCPlayer.ServerInit's order also matches, because
   `create_prefab_with` joins the group before `npc::server_init` gives the loadout.
+- Child pin v2 (530354c5c..4461f4657, reverted in 687b63958..73ea71c60, never pushed): tools/replay `npcs.rs` sets a
+  child pin's `first` only when the child's first Entities `sf` is later than its root's; `animal::puppet`
+  limits that child and shows it then (`Event::Show`). It hits the target: gather-herd3-r3's held 26139/26137 go to
+  conn 3 at +0.1349 vs vanilla's +0.1308. The L1 is 5 better and 6 worse (herdjoin3 9→18, animals 20→26, auto-s1
+  4→12). In each worse entry ours serializes once and serves the other conns from cache; vanilla sends each conn
+  ordered. A first version that ordered by tap time without `sf` marked every child (174 entries moved): use a
+  send frame or nothing.
+- Vanilla repro (out/snaporder/repro-r2-*.jsonl, 3 bots, ScarecrowNPC 25113, held 25118/25120):
+  - +0.10 s: UpdateVisiblity_Holster invalidates each held entity 3 times (flags scope, SetParent,
+    UpdateHeldItemVisibility). Both conns' first sends then go out ordered in one frame (sf57866), the same
+    batching as `entity_updates.rs`.
+  - +0.28 s: EquipTest → ScarecrowNPC.EquipWeapon → SetHeld + UpdateVisibility_Hand invalidates the chainsaw again.
+  - After that, nothing invalidates either entity for the rest of the window (6.4 s).
+- Open: gather8-auto-s1's 29180 goes out ordered in 3 frames (72450, 72453 at +12 ms, 72475). The repro shows no
+  invalidator at a 12 ms gap. Find it before re-applying the pin (revert the reverts).
+
+## TransformChanged's NetCache (round 8, fix-snaporder)
+
+- Vanilla's BaseEntity.TransformChanged starts with InvalidateNetworkCache (BaseEntity.cs:3143). Each site was ported
+  as its own push and A/B'd alone on all entries:
+  - position_net (d2f732594): 0 bytes. The branch never runs in the corpus.
+  - physics bodies (c400b3598, `item_physics::net_position`): 170 entries moved, L1 149 better / 11 worse.
+  - players (70114330a, `entity::position_tick::tick`): 0 bytes.
+  - TimedExplosive (10b62d368, `weapons::flight::moved`): 52 moved, L1 32/8.
+  - BaseVehicle: covered by net_position (physx/bodies.rs `start_with`).
+- The physics-body push's 11 worse entries have two causes:
+  - (A) Boot burst. A pinned body starts changed, so ours sends 7 TransformChanged where vanilla, at rest, sent
+    none: frames-herd-r9 backpacks 24149/24151, chicken corpse 21464. The fix is a start-state pin, `at_rest`
+    (tools/replay `rest_pins.rs`, `item_physics::rest_pins`). It needs a connection that saw the body from
+    before the start mark to its own end, with no destroy and no GroupLeave of its group. It is empty on every
+    entry, because every botfarm conn's Ready comes after start-1. The other quiet bodies are `rest_unproven`
+    and get a validate line. Missing input: each body's ticksSinceStopped at the start mark (probe
+    NetworkPositionTick before it).
+  - (B) Tick phase. Mid-run bodies tick at the mean rate (rtclocks2-contacts 31989, rotport 43462, herdjoin3
+    31329, misc15 23954). This is not pinnable from the tap: each InvokeRandomized repeat draws
+    Random.Range(±rate×0.05), and ticks at rest send nothing. Missing input: the invoke's draws or a tick probe.
+- TimedExplosive's 8 worse entries: 7 are a thrown cassetterecorder.deployed (760079751, not a TimedExplosive,
+  positionTickFixedTime false). Ported in 6d14e9ea0: `thrown::create` starts `net_position::start_synced` for
+  such a prefab, and its flight steps only mark it changed. Sends now match (10 vs 10). L1 4 better / 1 worse.
+  The worse one, sja3-npcshots-s25 35342, is an unported parenting: vanilla parents the cassette to backpack 35193
+  at +0.0555 s (GroupChange). See the TODO(exact) at `thrown::create`.
+- The 8th is gather8-siege-s4's mortar shell 33068, still open. Vanilla shows 0.002–0.005 s double-send gaps.
+- Gotcha: the tap logs one record per EntityPosition broadcast, under the first conn. Count sends, not per-conn
+  rows.
+
+## Identity admission on gather8 (round 8, fix-snaporder-frames; stopped)
+
+- The identity-only commit 30714dd7b re-scored on master over all 221 entries: master 221/221 pass, identity 214/221.
+- The 14 gather8-* entries are byte-identical, because master already admits gather records by identity (the
+  gather clock).
+- The 7 worse entries are the old sf-only taps, e.g. clocks3-loot-w7 55→76 differs. Master's differ counts for
+  reference: gather8-animals-r1 2 (frames-animals-r10 8), gather8-reach-w1 37 (clocks3-loot-w8 77),
+  auto s1/s3/s6/s8/s12 23/11/93/84/32, gaps-s11 34, mutate s5/s10 18/28, siege s2/s4/s7/s9 25/17/22/10.
