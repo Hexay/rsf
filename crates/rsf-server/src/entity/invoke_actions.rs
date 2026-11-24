@@ -72,6 +72,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
             crate::loot::fridge::on_loot_refresh_elapsed(world, e);
         }
         "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),
+        m if crate::animal::brain::is_predator_invoke(m) => crate::animal::brain::run_predator_invoke(world, e, m, a.key.seq),
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);
         }

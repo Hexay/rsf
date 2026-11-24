@@ -10,7 +10,7 @@ use rsf_ai::montage::Clip;
 use rsf_ai::senses::Facts;
 use rsf_ai::vision::Status as Seen;
 
-use super::predator::{Invoke, Predator};
+use super::predator::{InvokeOp, Predator};
 
 /// An entity a body may ask about, as the world showed it when the call began.
 #[derive(Debug, Clone, Default)]
@@ -130,11 +130,11 @@ impl StateEnv for Predator {
     }
 
     fn invoke(&mut self, action: &'static str, delay: f32) {
-        self.invokes.push(Invoke { action, due: self.host.now + f64::from(delay), ally: None });
+        self.invokes.push(InvokeOp::Add { action, state: self.state, delay });
     }
 
     fn cancel_invoke(&mut self, action: &'static str) {
-        self.invokes.retain(|i| i.action != action || i.ally.is_some());
+        self.invokes.push(InvokeOp::Cancel { action, state: self.state });
     }
 
     // `AI.logIssues` (default false) only writes the console
