@@ -85,19 +85,20 @@ lsspawn2.sh, posparent.sh, siege3.sh (`<scratchpad>/recapture/`). Every up/run/d
 - Open: the recorder's flight contact point/pose (ours' rot.y 270.0 = spawn rotation: Body has no
   angular tumble for it).
 
-### 6. To do (next agent): gather-clock recaptures for fix-livestock
+### 6. Gather-clock livestock first-snapshot entries (for fix-livestock)
 
-- sja3-npcshots-s25 (hunt-15 s25 = template `reach`, seed 26) and combat4-hurtparent-s16 (hunt-6 s16
-  = `gaps`, seed 17) predate the gather clock (pins have update_phases only), so admission::grid_after
-  models the frame and calf 35349 / cow 34384 get their first snapshot one gather late
-  (rf-livestock research/ai/livestock.md § Round 9). Hunt windows can't be re-run: take fresh windows
-  of the template, e.g. `tools/locked.sh vanilla target/sim/botfarm --run recap6 --bots 3 --vanillas 1
-  --scenarios reach --max-scenarios 1 --seed 26 --probes data/probes.auto.toml --server-dir <clone>
-  --port 29620 --colliders out/physics/26139947/colliders5.bin`, then check rand.jsonl has
-  `"clock":"gather"` records and a livestock first-snapshot. Pin new names in a private root, all-entries
-  A/B, install script if an existing name is re-pinned (`out/recapture/install-lsspawn-r4.sh` pattern),
-  retire superseded entries naming replacements. Consumer fix-livestock via the coordinator.
-- Don't touch livestock-spawninit: the livestock agent recaptures it itself.
+- sja3-npcshots-s25 (hunt-15 s25 = `reach`/26) and combat4-hurtparent-s16 (hunt-6 s16 = `gaps`/17) predate
+  the gather clock (no update_frames_by_user), so admission::grid_after models the frame; calf 35349 /
+  cow 34384 get their first snapshot one gather late (rf-livestock research/ai/livestock.md § Round 9).
+  Hunt windows can't be re-run, so new targeted windows instead; the old entries stay (they cover
+  npc shots / the heli kill trigger, not superseded).
+- data/repro/livestock-firstsnap.txt (3 bots; `only N spawn calfmale|cow` beside the others):
+  recapture-firstsnap r1/r2 → livestock-firstsnap-r1 (0/48, 4 console calf/cow spawns, 892 gather
+  records), -r2 (1/56). recap6-gaps s1 (fresh `gaps`/17; a console calfmale 24233 at 6.3 s, 2111 gather
+  records) → gather8-gaps-calf-s1 (34/560). `reach`/26 failed setup (rcon rsf.clearbodies timeout).
+  All 3 pins carry update_frames_by_user (3 users); det-twice 0/3. Copies: out/recapture/firstsnap.
+- New names only: their inputs were copied into shared out/regress (no master entry changed, no
+  install step). `<scratchpad>/recapture/firstsnap.py <run dirs>` prints per-conn first-snapshot times.
 
 ### 5. StartAgeTimer draw (livestock-agetimer)
 

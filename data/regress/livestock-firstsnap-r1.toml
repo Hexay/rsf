@@ -1,0 +1,35 @@
+note = "recapture-firstsnap r1 (data/repro/livestock-firstsnap.txt, 3 bots, gather clock): console-spawned calfmale/cow beside connected bots, their first snapshot to existing conns (as sja3-npcshots-s25 calf 35349, combat4-hurtparent-s16 cow 34384)"
+source = "out/recapture/firstsnap/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "f84e806442593666361c255a11ef2040b5434887019e569c2c080eda38bdfa4f"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b2bd5e6c2334c10f8b8159767879995792408c8413e1bf50788718cb82820870"
+"tap.jsonl" = "7998cffccbcb79338c623bd5989487a2148ca764be598fcbd8ac2e3a8437c411"
+"vanilla.log" = "e9577ce09f1bb3dcb7a33b16de08cc309f672d537f2db239e83a8200caab8470"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "a0ed7ed09476e14c7d05b72aca70a39ecf150cc92134ba9d209d4eb4b87c1431"
+"window.end.sav" = "b73285d5a4724a1774c85874fb9f7d4ecd8e60c28b30c4be6d0129124172c8d8"
+"window.navmesh" = "ac30eb2272b65b6291031d77cbd612b29613677f729cc37978b2d01ae396eec1"
+"window.sav" = "0d89e1821d1165231e5fcf0220b1049fc6b33fee68a9c7cea530b3f5429f2361"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 103
+absent = []
+causes = []
