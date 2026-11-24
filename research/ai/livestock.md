@@ -161,6 +161,11 @@ Before the team data: 27/17, 7/4, 14/5.
   pinned LIVE animal gets population 0 (pin_spawn.rs TODO(exact)): no TryGrantSpecial, and the 6
   specials' extra RollMarker/name draws shift the untagged sites (7 sheep syncVars differ).
 - ServerInit runs in `rand::with_scope(uid)`: the recording tags its own draws with the animal.
+- Late unordered puppet step (animal/puppet.rs `deliver`): vanilla sends it in the spawn frame, ours
+  60–120 ms later, after the spawn's PackedSyncVar flush invalidated the cache (vanilla's
+  ShouldInvalidateCache 0–6), so it goes ordered: combat4-hurtparent-s16 cow 34384 (23.166 vs
+  23.224), sja3-npcshots-s25 calf 35349 (9.451 vs 9.571). L1 tally of 41d8d03b3: 38 better, 62
+  equal, these 2 worse (scratchpad livestock/l1all.sh).
 
 ## Open
 
