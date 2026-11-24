@@ -4,7 +4,8 @@
 //! since: an animal walking on the navmesh saves where it stood at that save's cache warm-up
 //! (≥ 1 frame after the window's `save-end` marker), one never cleared keeps its loaded pose.
 //! HerdTap records each cache build's pose; ours' end save takes the builds after its marker
-//! ([`pin_save_poses`]). Captures without those records save the transform.
+//! ([`pin_save_poses`]). Captures without those records save the transform. Live animals
+//! (`rsf.livestock.live`) model the cache instead (`animal::brain::livestock_save_cache`).
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -38,12 +39,23 @@ pub fn pin_save_poses(world: &mut World) {
             super::familiarity::cache(world, id);
         }
     }
-    if !c.cached_poses.is_empty() {
+    // Live: a cache cleared since boot builds now from the current state (no pose entry: the
+    // transform), one never cleared is the loaded record's.
+    let live = crate::animal::brain::livestock_save_cache::live(world.id());
+    let mut rebuilt = Vec::new();
+    for &(id, cleared) in &live {
+        if cleared {
+            c.cached_poses.remove(&id);
+            super::familiarity::cache(world, id);
+            rebuilt.push(id);
+        }
+    }
+    if !c.cached_poses.is_empty() || live.len() > rebuilt.len() {
         let prefabs = world.resource::<Prefabs>();
         for (id, &e) in &world.resource::<NetIndex>().0 {
             let livestock = world.get::<Networkable>(e).and_then(|n| prefabs.get(n.prefab_id)).is_some_and(|p| p.fields.livestock.is_some());
             let loaded = world.get::<Restored>(e).and_then(|r| r.0.base_entity.as_deref());
-            if let (true, Some(b)) = (livestock, loaded) {
+            if let (true, Some(b), false) = (livestock, loaded, rebuilt.contains(&id.0)) {
                 c.cached_poses.entry(id.0).or_insert((bits(&b.pos), bits(&b.rot)));
             }
         }

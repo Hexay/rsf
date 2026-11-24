@@ -58,6 +58,7 @@ pub(super) fn drop_pins(world: &mut World, ids: &[u64]) {
     for id in ids.iter().map(u64::to_string) {
         pins.clocks.herd_state.remove(&id);
         pins.clocks.herd_flag.remove(&id);
+        pins.clocks.herd_pose.remove(&id);
     }
     // MarkOvergrazed's only caller is a grazing FSM, and the pins don't name which animal grazed.
     // TODO(exact): an in-window spawn's grazes (not live) are lost with them
