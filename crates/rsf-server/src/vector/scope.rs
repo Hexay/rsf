@@ -89,6 +89,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     }
     super::park::park(world, v, &mut before.parked);
     build_nodes(world, v)?;
+    super::save_arg::connect_viewer(world, v)?;
     super::gen2::host(world, v)?;
     for n in &v.pre.nodes {
         // a non-entity `this` (a work queue) with nothing recorded: nothing to build
@@ -134,6 +135,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         crate::rand::log::install(world, Some(&p), 6);
     }
     let tracer = super::callees::install(world, cfg.probed)?;
+    super::save_arg::take_msg();
     let ret = {
         let _scope = crate::probe::scope(world);
         let _host = crate::probe::host_scope(v.ent);
@@ -143,7 +145,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     world.remove_resource::<crate::rand::log::RandLog>();
     let calls = tracer.calls(world);
     let brains = super::gen2::observe(world, v);
-    Ok(Observed { calls, ..observe(world, v, ret, cfg.excludes, brains) })
+    Ok(Observed { calls, msg: super::save_arg::take_msg(), ..observe(world, v, ret, cfg.excludes, brains) })
 }
 
 fn entity(world: &World, id: u64) -> Option<Entity> {
@@ -312,6 +314,7 @@ fn restore(world: &mut World, before: Before) {
         None => _ = world.remove_resource::<FallbackErrorHandler>(),
     }
     super::park::unpark(world, before.parked);
+    super::save_arg::disconnect_viewers(world, &|e| before.entities.contains(&e));
     world.resource_mut::<NetIndex>().0.retain(|_, e| before.entities.contains(e));
     world.insert_resource(before.ids);
     world.insert_resource(Outbox::default());

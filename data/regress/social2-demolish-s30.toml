@@ -158,6 +158,7 @@ causes = [
     "ConsoleCommand extra spawn goldframe.xxl @ -: -",
     "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing rpc rpcsyncjoints @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

@@ -50,6 +50,8 @@ pub(crate) struct Ls {
     pub nav_ready_at: f64,
     /// States entered this tick, `Time.time`.
     pub entered: Vec<(String, f64)>,
+    /// `RegisterGraze` positions this tick (graze.rs).
+    pub grazes: Vec<rsf_ai::math::V3>,
     /// Leaves and bodies reached that ours doesn't answer (the trace lists them).
     pub unported: Vec<String>,
     /// `State_PlayAnimation`'s montage while a body runs it (base_env.rs).

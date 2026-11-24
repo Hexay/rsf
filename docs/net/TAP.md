@@ -102,6 +102,10 @@ livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — 
 the livestock FSM's decisions in the same format: `herd_state` (state entry + pose), `herd_flag`
 (a flag setter's change), `overgraze` spawns, `depleted_kill`, `herd_familiar` (the senses'
 `AddFamiliarity` credit: `other` player, `dt` seconds) (docs/server/ANIMALS.md § Livestock).
+At every `rsf.mark`, `LivestockTap.cs` writes `livestock_cond` per LivestockAnimal (dead too):
+`label` (the mark), `ent`, `unsent` (`conditionUnsentHealth` bits, unsaved), `decay`
+(`DecayStarted`, saved: a cross-check); the start mark's lines pin `clock_ticks.livestock_cond`
+(tools/replay clock_ticks/livestock.rs; captures after 2026-11-23).
 Clocks read while serializing (`SaveClockTap.cs`): `save_rt` per entity whose `Save` reads
 realtime (BasePlayer, ResearchTable, MixingTable, DudTimedExplosive, RelationshipManager) as `GetSaveCache` serializes it
 (`ent`, `rt` = `realtimeSinceStartup` bits; one blocking save spans ~50 ms), and `frames`, each

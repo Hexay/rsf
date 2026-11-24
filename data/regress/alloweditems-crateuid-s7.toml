@@ -71,6 +71,8 @@ absent = [
     'rpc moveitem extra spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc sv_requestfile missing destroy chicken @ chippyarcademachine: -",
     "rpc requestanimalstats extra update @ calfmale: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "rpc sv_requestfile missing destroy sickle.entity @ building_planner.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -89,7 +91,7 @@ causes = [
     "ConsoleCommand missing spawn arcadeuser @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing spawn halloween-bone-collectable @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     'ConsoleCommand missing spawn player @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "ConsoleCommand missing spawn survey_crater @ -: -",
     "rpc broadcastentitymessage missing rpc client_setjustattacked @ chippyarcademachine: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -116,7 +118,7 @@ causes = [
     "rpc rpc_wantspush extra spawn arcadeuser @ chippyarcademachine: RPC_WantsPush: refused",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsMount: IsVisible(#)",
     "rpc server_receivemugshot missing destroy bear @ relationship_manager: player hurt: #.# type # health #.# [player #]",
-    "rpc sv_requestfile missing destroy sickle.entity @ building_planner.entity: -",
+    "rpc sv_requestfile missing destroy sickle.entity @ building_planner.entity: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
     "rpc svdrink missing effect drink_generic @ waterwellstatic: player hurt: #.# type # health #.# [player #]",
     "rpc updateaccessoryonitem missing spawn calfmale @ -: -",

@@ -148,8 +148,23 @@ Before the team data: 27/17, 7/4, 14/5.
 - herd2-savepose-r3 12681's first entry (RaiseHead 20.381) is off the 0.5 s phase all 12 restore with.
   Not a queue skip, not ShouldRefreshFast, no draw before 22.08.
 - Predator timing (fix-npc-spawn): 12683's hit lands at 75.20, vanilla's at 69.20.
-- TODO: wire TickCondition on the pinned needs path (clocks/queues.rs `tick_needs`; rsf-ai
-  `tick_condition` is ported). It did not cause the missing damage (contentment ~0.85 > 0.5).
+- TickCondition runs on the pinned needs path (254b3366e, livestock/condition.rs). SetHealth and
+  DieOfNeglect are live-only until the window start's conditionUnsentHealth is an input
+  (fix-tapprobe's `livestock_cond` clock, ClockPins field). The 15 entries still differing on
+  breedingPaused (A/B 254b3366e), traced:
+  - 8 have no recorded needs queue (captures before ClockTap's needs): clocks-s5, combat2-eats-s18,
+    drops-backpack-s21, hackcrate-hackprogress, inv2-corpsepair-s3, netvis-dismountkill,
+    vehicles2-horseupdate, world-paint (the one vanilla-false: it resumed, ours keeps the load's true).
+  - 6 lose health in vanilla but not in ours (unreproduced hurt), so condition never falls to 0.6:
+    ai11/ai12-critters, ai5-roam-warm, ai8-roam, frames-animals-r10, livestock-herd.
+  - sja2-flamepin-s10 34091, an in-window spawn: our spawn template (`entity::spawn::network_template`)
+    has no livestockAnimal, so its save has no needs or breedingPaused to write. Vanilla's first
+    snapshot is 137 bytes, ours 69.
+- Spawn order: vanilla's `BaseNetworkable.Spawn` runs all of ServerInit before
+  SendNetworkUpdateImmediate. Ours runs only NPCNetworking.InitShared before it (3e32681ef,
+  `entity::spawn::spawn_prefab_as` TODO(exact)). Moving `populate::fill::place`'s whole
+  `lifecycle::server_init` before the send fails alloweditems-workbench-s39 and inv2-corpsepair-s3
+  deterministically, so something in ServerInit is order-sensitive. Find it before reordering.
 - Explained, not a wobble: the "join frame 236 vs 254" on/off diffs were my scripts. The "on" dirs
   were score.sh's `+rsf.framegrid 1` runs (the grid joins at 236), compared against default off runs.
   The old onoff.sh copied the newest run dir instead of the one its own run created; its per-entry

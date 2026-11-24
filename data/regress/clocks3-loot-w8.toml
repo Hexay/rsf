@@ -30,7 +30,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 306
-absent = []
+absent = ["ConsoleCommand missing destroy boomboxportable.weapon @ -: player hurt: # type # health # [player #]"]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -43,7 +43,7 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn switch @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
-    "ConsoleCommand missing destroy boomboxportable.weapon @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy boomboxportable.weapon @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing destroy confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy confetticannon.deployed @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",

@@ -43,6 +43,7 @@ absent = [
     "rpc moveitem extra spawn mortarpattern @ -: MoveItem: no item #",
     "rpc requestanimalstats extra update @ calfmale: -",
     "rpc rpc_lead extra update @ calfmale: -",
+    'ConsoleCommand missing effect damage @ -: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -65,7 +66,7 @@ causes = [
     "ConsoleCommand missing destroy player @ -: -",
     "ConsoleCommand missing destroy player @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy squirrel @ -: -",
-    'ConsoleCommand missing effect damage @ -: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+    "ConsoleCommand missing effect damage @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
