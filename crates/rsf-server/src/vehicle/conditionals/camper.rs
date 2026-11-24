@@ -21,10 +21,18 @@ fn seat_config(world: &World, module: Entity) -> Option<SeatConfig> {
     def.conditionals.iter().zip(active).filter(|(_, a)| **a).filter_map(|(c, _)| c.seat_config.clone()).next_back()
 }
 
+/// [`post_conditional_refresh_port`] on a live server only (`rsf.camper.live`) until
+/// `set_child_pose` is exact.
+pub fn post_conditional_refresh(world: &mut World, module: Entity) {
+    if world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.camper_live) {
+        post_conditional_refresh_port(world, module);
+    }
+}
+
 /// port: VehicleModuleCamper.PostConditionalRefresh — each mountable to its seat position, the bbq
 /// and storage to their pose, each with a network update.
 #[crate::probe::hit]
-pub fn post_conditional_refresh(world: &mut World, module: Entity) {
+fn post_conditional_refresh_port(world: &mut World, module: Entity) {
     if !crate::vehicle::prefab(world, module).is_some_and(|i| i.is("VehicleModuleCamper")) {
         return;
     }

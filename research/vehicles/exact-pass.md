@@ -265,7 +265,9 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   H2 fixed (16a1e5c97): include.txt `*VehicleModule*.Hurt state <AttachedModuleEntities>`, hurt.toml regenerated
   with `--fns` (out/packets/26139947/hurt.json is gone), recaptured; the Hurt vectors' module healths now pass.
 - PostConditionalRefresh (16a1e5c97): vehicle/conditionals/camper.rs, run after a module's RefreshConditionals
-  (modular_env) and SetUpModule. Truth: VehicleModuleDump writes `seatConfig` per conditional (camper conditionals
+  (modular_env) and SetUpModule, live only behind `rsf.camper.live 1` (ServerConfig.camper_live, off by default
+  and in the bench) until the write is exact. coverage.json differed in all 221 A/B files because its two new
+  #[hit] tags raise `instrumented` 5449 → 5451. Neither is in any entry's `hits`. Truth: VehicleModuleDump writes `seatConfig` per conditional (camper conditionals
   35/36/37). Staged: out/truth-stage/car-rigidbody/vehiclemodules.merged.json = the installed file plus only the
   seatConfig keys (merge-seat.py; a fresh full dump differs elsewhere by random-spawn noise: collider centres 1 ulp,
   2module_fuel_tank reached). Installed 2026-11-24 after a byte A/B on all 221 entries (installed vs staged
