@@ -102,6 +102,7 @@ Before the team data: 27/17, 7/4, 14/5.
 - RNG draws: per-animal from rand.jsonl call records (single-session pins carry no draw tags).
 - Navmesh-ready time: the animal's first vanilla exit (ours has no tile-build clock).
 - Budget cuts: `fsm_skip` (vanilla's RunList budget, wall-clock).
+- GrazedCells at the start mark: `overgraze_cell` (a static, never saved), seeded by graze.rs.
 - Predators and players: gen2 predators and player movers stay pinned (fix-npc-spawn, replay).
 
 ## NPCNetworking (rsf-ai `networking`, rsf-server `npc/networking.rs`)
