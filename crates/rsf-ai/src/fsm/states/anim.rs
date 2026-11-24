@@ -28,14 +28,14 @@ impl PlayBase {
     }
 
     /// `OnStateUpdate` (ported in animal/critter_states.rs); `name` for the log.
-    pub fn update(&self, e: &mut impl StateEnv, a: &impl AnimEnv, name: &str) -> Status {
+    pub fn update(&self, e: &mut (impl StateEnv + AnimEnv), name: &str) -> Status {
         let Some(h) = self.anim_state else {
             if e.log_issues() {
                 e.log_error(format!("[FSM] Animation state is null in state update {name}"));
             }
             return Status::FAILURE;
         };
-        if a.is_playing(h) { Status::NONE } else { Status::SUCCESS }
+        if e.is_playing(h) { Status::NONE } else { Status::SUCCESS }
     }
 
     /// `OnStateExit`.
@@ -66,9 +66,9 @@ impl PlayAnimation {
 
     /// port: Rust.Ai.Gen2.State_PlayAnimation.OnStateEnter
     /// port: Rust.Ai.Gen2.State_PlayAnimationRM.OnStateEnter
-    pub fn enter(&mut self, e: &mut impl StateEnv, a: &mut impl AnimEnv) -> Status {
+    pub fn enter(&mut self, e: &mut (impl StateEnv + AnimEnv)) -> Status {
         let r = self.base.enter(e);
-        self.base.anim_state = a.play(self.get_animation());
+        self.base.anim_state = e.play(self.get_animation());
         r
     }
 }
@@ -98,10 +98,10 @@ impl PlayAnimLoop {
     }
 
     /// port: Rust.Ai.Gen2.State_PlayAnimLoop.OnStateEnter
-    pub fn enter(&mut self, e: &mut impl StateEnv, a: &mut impl AnimEnv) -> Status {
+    pub fn enter(&mut self, e: &mut (impl StateEnv + AnimEnv)) -> Status {
         let r = self.base.enter(e);
         self.duration = e.range("Rust.Ai.Gen2.State_PlayAnimLoop.OnStateEnter", self.min_duration, self.max_duration);
-        self.base.anim_state = a.play(self.start.as_deref());
+        self.base.anim_state = e.play(self.start.as_deref());
         r
     }
 
@@ -116,21 +116,21 @@ impl PlayAnimLoop {
     }
 
     /// port: Rust.Ai.Gen2.State_PlayAnimLoop.OnStateUpdate
-    pub fn update(&mut self, e: &mut impl StateEnv, a: &mut impl AnimEnv, dt: f32, name: &str) -> Status {
+    pub fn update(&mut self, e: &mut (impl StateEnv + AnimEnv), dt: f32, name: &str) -> Status {
         if self.duration > 0.0 {
             self.duration -= dt;
             let next = if self.duration <= 0.0 {
                 Some(self.stop.clone())
-            } else if self.ready_to_hand_over(a) {
+            } else if self.ready_to_hand_over(e) {
                 Some(self.looping.clone())
             } else {
                 None
             };
             if let Some(clip) = next {
-                a.stop(&mut self.base.anim_state, false);
-                self.base.anim_state = a.play(clip.as_deref());
+                e.stop(&mut self.base.anim_state, false);
+                self.base.anim_state = e.play(clip.as_deref());
             }
         }
-        self.base.update(e, a, name)
+        self.base.update(e, name)
     }
 }

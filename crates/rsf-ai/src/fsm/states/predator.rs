@@ -95,8 +95,8 @@ pub fn deadly_attack_do_damage(a: &Attack, e: &mut impl PredatorEnv) {
 }
 
 /// port: Rust.Ai.Gen2.State_WolfHurt.OnStateEnter
-pub fn wolf_hurt_enter(h: &mut Hurt, e: &mut impl PredatorEnv, a: &mut impl AnimEnv, hit: Option<&super::react::Hit>, name: &str) -> Status {
-    let r = h.enter(e, a, hit, name);
+pub fn wolf_hurt_enter(h: &mut Hurt, e: &mut (impl PredatorEnv + AnimEnv), hit: Option<&super::react::Hit>, name: &str) -> Status {
+    let r = h.enter(e, hit, name);
     let Some(t) = e.find_target() else {
         if e.log_issues() {
             e.log_warning("Got attacked but couldn't find a target".into());
@@ -110,7 +110,7 @@ pub fn wolf_hurt_enter(h: &mut Hurt, e: &mut impl PredatorEnv, a: &mut impl Anim
 }
 
 /// port: Rust.Ai.Gen2.State_Bark.OnStateEnter
-pub fn bark_enter(p: &mut PlayAnimation, e: &mut impl PredatorEnv, a: &mut impl AnimEnv) -> Status {
+pub fn bark_enter(p: &mut PlayAnimation, e: &mut (impl PredatorEnv + AnimEnv)) -> Status {
     let Some(t) = e.find_target() else { return Status::FAILURE };
     e.blackboard_add("WolfNearbyAlreadyBarked");
     for ally in e.initial_allies() {
@@ -119,11 +119,11 @@ pub fn bark_enter(p: &mut PlayAnimation, e: &mut impl PredatorEnv, a: &mut impl 
         let delay = (len + e.range("Rust.Ai.Gen2.State_Bark.OnStateEnter", -0.5, 0.5)).max(0.0);
         e.ally_call(ally, "Bark", t, Some(delay));
     }
-    p.enter(e, a)
+    p.enter(e)
 }
 
 /// port: Rust.Ai.Gen2.State_Howl.OnStateEnter
-pub fn howl_enter(p: &mut PlayAnimation, e: &mut impl PredatorEnv, a: &mut impl AnimEnv) -> Status {
+pub fn howl_enter(p: &mut PlayAnimation, e: &mut (impl PredatorEnv + AnimEnv)) -> Status {
     let Some(t) = e.find_target() else { return Status::FAILURE };
     let at = e.position(t);
     if !e.can_reach(at, true) {
@@ -135,7 +135,7 @@ pub fn howl_enter(p: &mut PlayAnimation, e: &mut impl PredatorEnv, a: &mut impl 
         e.ally_blackboard_add(ally, "WolfNearbyAlreadyHowled");
         e.ally_call(ally, "Howl", t, Some(1.0));
     }
-    p.enter(e, a)
+    p.enter(e)
 }
 
 /// `State_CrocTurn`'s clips.
@@ -149,7 +149,7 @@ pub struct CrocTurn {
 
 impl CrocTurn {
     /// port: Rust.Ai.Gen2.State_CrocTurn.OnStateEnter
-    pub fn enter(&mut self, e: &mut impl PredatorEnv, a: &mut impl AnimEnv) -> Status {
+    pub fn enter(&mut self, e: &mut (impl PredatorEnv + AnimEnv)) -> Status {
         let Some(p) = e.find_target_position() else { return Status::FAILURE };
         let to = math::normalized(math::sub(p, e.owner_position()));
         let fwd = e.owner_forward();
@@ -162,7 +162,7 @@ impl CrocTurn {
         } else {
             self.turn90_l.clone()
         };
-        self.play.enter(e, a)
+        self.play.enter(e)
     }
 }
 
