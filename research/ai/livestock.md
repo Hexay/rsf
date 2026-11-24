@@ -149,8 +149,10 @@ Before the team data: 27/17, 7/4, 14/5.
   Not a queue skip, not ShouldRefreshFast, no draw before 22.08.
 - Predator timing (fix-npc-spawn): 12683's hit lands at 75.20, vanilla's at 69.20.
 - TickCondition runs on the pinned needs path (254b3366e, livestock/condition.rs). SetHealth and
-  DieOfNeglect are live-only until the window start's conditionUnsentHealth is an input
-  (fix-tapprobe's `livestock_cond` clock, ClockPins field). The 15 entries still differing on
+  DieOfNeglect run by default where the start mark pins conditionUnsentHealth (fix-tapprobe's
+  `livestock_cond` clock; 59b0b2b4a), else live-only. livestock-herd-cond-r11 cow 12639 is 4 ulps off
+  (ours 0x439d800a, vanilla 0x439d800e); suspect the per-tick dt summation order (husbandry.rs
+  TODO(exact)). The 15 entries still differing on
   breedingPaused (A/B 254b3366e), traced:
   - 8 have no recorded needs queue (captures before ClockTap's needs): clocks-s5, combat2-eats-s18,
     drops-backpack-s21, hackcrate-hackprogress, inv2-corpsepair-s3, netvis-dismountkill,
