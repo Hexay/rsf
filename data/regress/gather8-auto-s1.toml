@@ -31,10 +31,14 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1139
 max_state_diffs = 50
-absent = ["ConsoleCommand missing destroy @ -: -"]
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     'ConsoleCommand extra spawn goldframe.xxl @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "ConsoleCommand missing destroy @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -45,7 +49,7 @@ causes = [
     "rpc moveitem missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc moveitem missing effect explosion_underwater_surface_medium @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_lead missing destroy @ cow: AntiHack ProjectileHack: Missing ID (#)",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_updateplayernote missing destroy @ relationship_manager: -",

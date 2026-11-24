@@ -23,11 +23,11 @@ console = false
 "window.sav" = "a7d4e45fd10833ffb4962f885c079d9ed0e4299bce5ba9c7a99d53f68ed9b9c4"
 
 [expect]
-max_differ = 88
+max_differ = 85
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 183
+max_state_diffs = 193
 absent = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -119,6 +119,9 @@ absent = [
     "ConsoleCommand missing spawn item_drop @ -: -",
     "rpc itemcmd extra rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
     "rpc server_setspinbutton missing destroy mace.entity @ minigun.entity: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing destroy cassetterecorder.deployed @ -: bite # → #: target not spawned",
+    "rpc dothrow missing destroy cassetterecorder.deployed @ cassetterecorder.weapon: -",
+    "rpc server_requesttrees missing destroy cassetterecorder.deployed @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: -",
@@ -130,7 +133,6 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
-    "ConsoleCommand missing destroy cassetterecorder.deployed @ -: bite # → #: target not spawned",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy player @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing destroy wolf2 @ -: player hurt: #.# type # health #.# [player #]",
@@ -170,7 +172,6 @@ causes = [
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
     "rpc doreload missing rpc hitnotify @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
-    "rpc dothrow missing destroy cassetterecorder.deployed @ cassetterecorder.weapon: -",
     "rpc itemcmd extra rpc client_setjustattacked @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc itemcmd missing destroy woodenshield.entity @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
@@ -182,7 +183,6 @@ causes = [
     "rpc reload missing rpc updateditemcontainer @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_wantsdismount missing destroy building_planner.entity @ pedalbike: -",
     "rpc server_addping extra destroy @ -: -",
-    "rpc server_requesttrees missing destroy cassetterecorder.deployed @ tree_manager: -",
     "rpc server_setspinbutton missing destroy mace.entity @ minigun.entity: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc serverfractionalreloadinsert extra rpc client_setjustattacked @ minigun.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
@@ -203,4 +203,5 @@ accepted = [
     "per-type AntiHackPadding (PlayerCorpse 0.9): the melee hit on a player_corpse at +57.903 now passes (was MeleeHack 0.287 m > 0.1) and its LookupEffect draw lands at vanilla's +57.903 (11/11 calls, was 10/11); the later pairs from +80.8 still differ in time from vanilla's (pre-existing minigun/wolf divergence at #98-#101), and the combat after it shifts deaths (randdiff vs rand.jsonl; handover Open 5) — let through: cause back: ConsoleCommand extra destroy player @ -: -; cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "the corpse hit at +57.903 now passes on vanilla's draw time (11/11 calls); later pairs keep the pre-existing minigun/wolf timing divergence (randdiff vs rand.jsonl) [fix-gatherfarm5] — let through: cause back: ConsoleCommand extra destroy player @ -: -; cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "cause back only (state 205 -> 191): ConsoleCommand missing destroy pistol_revolver.entity re-pairs after an AntiHack too_far window moved 1-4 ms [fix-gatherfarm34-pin] — let through: cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "DeployedRecorder.DoStick port: thrown recorders now stick/parent; paired recorders expose their other field diffs, gather8-gaps' 36105 lands on woodbox 32805 vs vanilla's terrain (flight contact) — let through: state≠ 193>183",
 ]

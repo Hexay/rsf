@@ -97,6 +97,8 @@ absent = [
     "rpc rpc_pickupstart extra destroy lock.key @ industrialcrafter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_overfishingcheck extra rpc client_domugshot @ fishing_rod.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy arrow @ -: -",
@@ -104,7 +106,7 @@ causes = [
     "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: RPC #: IsActiveItem failed",
@@ -134,7 +136,7 @@ causes = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
     "rpc server_kick extra rpc client_domugshot @ clan_manager: -",
-    "rpc server_overfishingcheck extra rpc client_domugshot @ fishing_rod.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_overfishingcheck extra rpc client_domugshot @ fishing_rod.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
     "rpc server_startdeploying missing rpc client_startdeploying @ electric.fairylights.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc serverfractionalreloadinsert missing rpc client_resetline @ m249.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",

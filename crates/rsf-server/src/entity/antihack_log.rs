@@ -34,6 +34,11 @@ fn log_to_console(world: &mut World, e: Entity, kind: AntiHackType, message: &st
 }
 
 /// The prefab path of a dynamic collider's owning entity, for the rejection log.
+pub fn owner_transform(world: &World, owner: rsf_physics::Owner) -> Option<&super::Transform> {
+    let e = *world.get_resource::<super::NetIndex>()?.0.get(&super::NetId(owner))?;
+    world.get::<super::Transform>(e)
+}
+
 pub fn owner_prefab(world: &World, owner: rsf_physics::Owner) -> &str {
     let prefab = world
         .get_resource::<super::NetIndex>()

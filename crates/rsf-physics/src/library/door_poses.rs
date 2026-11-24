@@ -116,7 +116,7 @@ fn vec(v: &Value) -> Option<Vec3> {
     Some(v3(a.first()?.as_f64()? as f32, a.get(1)?.as_f64()? as f32, a.get(2)?.as_f64()? as f32))
 }
 
-fn trs(n: &Value) -> Option<Trs> {
+pub(super) fn trs(n: &Value) -> Option<Trs> {
     let r = n["r"].as_array()?;
     let q = |i: usize| r.get(i).and_then(Value::as_f64).map(|x| x as f32);
     Some(Trs { position: vec(&n["p"])?, rotation: quat(q(0)?, q(1)?, q(2)?, q(3)?), scale: vec(&n["s"])? })

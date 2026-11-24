@@ -110,9 +110,8 @@ fn do_throw_impl(world: &mut World, player: Entity, w: Entity, f: &ThrownFields,
 /// `GameManager.CreateEntity(prefabToThrow, pos, rot)` with `creatorEntity` and the velocity;
 /// not yet spawned. A prefab without `PositionTickFixedTime` (a cassette recorder; not a
 /// `TimedExplosive`) gets `ServerInit`'s `InvokeRandomized` position tick, stamped `Time.time`;
-/// its body's steps only mark it changed (`flight::moved`).
-/// TODO(exact): vanilla parents a thrown cassette recorder to what it lands on (sja3-npcshots-s25
-/// 35342 → backpack 35193, GroupChange at +0.0555 s); ours never does. Missing input: the parenting call's stack (probe SetParent).
+/// its body's steps only mark it changed (`flight::moved`); its first contact sticks it
+/// (`deployable::media::recorder`).
 pub(crate) fn create(world: &mut World, f: &ThrownFields, pos: PVec3, rot: PVec3, velocity: PVec3, creator: Entity) -> Option<Entity> {
     let path = f.prefab_to_throw.as_deref()?;
     let prefab = world.resource::<Prefabs>().id_of(path)?;
