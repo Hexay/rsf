@@ -26,6 +26,26 @@ pub fn update_unparent_time(world: &mut World, player: Entity) {
     }
 }
 
+/// port: BasePlayer.AddTempSpeedHackBudget — only a cached player (`ActivePlayerInd != -1`: one
+/// with an [`AntiHack`]).
+#[crate::probe::hit]
+pub fn add_temp_speed_hack_budget(world: &mut World, player: Entity, total_distance_expected: f32, seconds: f32) {
+    if let Some(mut a) = world.get_mut::<AntiHack>(player) {
+        a.state.speed.extra_speed = total_distance_expected / seconds;
+        a.state.speed.extra_speed_time = seconds;
+    }
+}
+
+/// port: BasePlayer.DoPush — `isRestrained` false (`RPC_DoPush`).
+#[crate::probe::hit]
+pub fn do_push(world: &mut World, player: Entity, force: crate::math::Vec3) {
+    add_temp_speed_hack_budget(world, player, 5.0, 2.0);
+    if let Some(mut a) = world.get_mut::<AntiHack>(player) {
+        a.state.pause_tick_distance(2.0);
+    }
+    crate::notify::rpc_to_player(world, player, player, "RPC_DoPush", crate::entity::rpc::vector_arg(force));
+}
+
 /// port: BasePlayer.IsItemHoldRestricted — a hostile item in a safe zone, outside a combat zone.
 #[crate::probe::hit]
 pub fn is_item_hold_restricted(world: &World, player: Entity, itemid: Option<i32>) -> bool {

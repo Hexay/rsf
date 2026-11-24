@@ -476,6 +476,21 @@ line, `sweepCapsule_BoxGeom` = 0x203a660 from the capsule sweep table at reloc 0
 hit/miss, distance, point or normal. The oracle's distance-0 initial overlaps are skipped
 (Unity's starting-inside rule drops them).
 
+**Rigidbody forces: Unity layer ported, bit-exact** (`rigid.rs`, 2026-11-24). `explosion_force` /
+`force_at_position` transcribe UnityPlayer.so's AddExplosionForce (0xda7b60) and AddForceAtPosition
+(0xda8150) up to the PhysX addForce/addTorque calls, over a closest-point query passed in. Oracle:
+`rsf-physics force-check --oracle <physx_oracle>` (the `ef` line runs vanilla's own functions over a fake
+physics dispatch): 100,000 calls, 0 differences. PhysX's side is open: research/vehicles/car-sim.md.
+
+**ClosestPointOnBounds: ported, bit-exact** (`rigid/closest.rs`, `rigid/bounds.rs`, 2026-11-24). The dispatch's
+Rigidbody slot 0x28 (0x15b18e0): per shape (getShapes order), actor × shape-local pose, `getWorldBounds`
+(0x2021870: `Gu::computeBounds` under MXCSR 0x9fc0, FTZ/DAZ, transcribed per op), Unity's AABB nearest
+point, a strictly smaller squared distance wins; no shapes: the world COM. Sphere, capsule, box and convex
+(tight and padded, identity mesh scale; a scaled convex is `None`, TODO(exact)). Oracle: `rsf-physics
+closest-check --oracle <physx_oracle>` (the `cp` line runs 0x15b18e0 over fake PxRigidActor/PxShape vtables,
+tools/unity-native/oracle_rigid.c): 2 × 100,000 bodies of 0–11 shapes, 0 differences; with the flushing
+removed 3,615 differ (the near-origin cases).
+
 ### Pruner order (`world/pruner/`, 2026-11-13)
 
 Unity's statics go in PhysX-Custom's `BVHPruner` (type 3, a box2d v3 tree; research/physx-pruner.md);

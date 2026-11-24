@@ -73,7 +73,7 @@ passed() {
 }
 if [ "${AB_CACHE:-1}" != 0 ]; then keys key_a "$a" "$@"; keys key_b "$b" "$@"; fi
 # hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
-declare -A skip
+declare -A skip=()
 hit=() miss=() todo_b=()
 for e in "$@"; do
   k=${key_a[$e]:-}
@@ -86,7 +86,7 @@ if [ ${#todo_b[@]} -gt 0 ]; then run b "$b" "${todo_b[@]}"; fi
 for e in "$@"; do
   [ -n "${dir_b[$e]:-}" ] && sums "${dir_b[$e]}" >"$log/$e.b.sums"
 done
-declare -A cached
+declare -A cached=()
 rerun=()
 for e in "${hit[@]}"; do
   if [ -s "$log/$e.b.sums" ] && same_lines "$cache/$e/${key_a[$e]}.sums" "$log/$e.b.sums" >"$log/$e.same"; then
