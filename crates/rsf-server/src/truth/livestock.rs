@@ -28,6 +28,8 @@ pub struct LivestockFields {
     pub milk_effect: Option<String>,
     /// Sheep: `ShearCooldown` and `ShearItems` (shortname, amount).
     pub shear: Option<(f32, Vec<(String, f32)>)>,
+    /// `Form`: the sex a prefab fixes (Either = `ServerInit` draws it).
+    pub form: rsf_ai::livestock::SexForm,
 }
 
 fn item(v: Option<&Value>) -> Option<String> {
@@ -59,5 +61,6 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<LivestockFields> {
         milk: item(v.get("MilkDef")).map(|i| (i, f("MilkAmount", 10.0) as i32, f("MilkCooldown", 300.0))),
         milk_effect: v.get("MilkEffect").and_then(Value::as_str).filter(|p| !p.is_empty()).map(str::to_owned),
         shear: shear.filter(|_| chain.iter().any(|c| c == "Sheep")),
+        form: super::livestock_specials::sex_form(v.get("Form")),
     })
 }

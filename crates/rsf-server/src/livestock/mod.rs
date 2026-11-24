@@ -13,6 +13,7 @@ pub mod familiarity;
 pub mod genes;
 pub mod herd;
 pub mod husbandry;
+pub mod init;
 pub mod lead;
 pub mod milk;
 pub mod overgrazed;
