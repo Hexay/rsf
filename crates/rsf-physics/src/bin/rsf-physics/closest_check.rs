@@ -38,7 +38,7 @@ fn shape(r: &mut Rng, mix: Mix) -> String {
     let q = rotation(r);
     let p = if r.next() < 0.3 { Vec3::ZERO } else { r.vec(-2.0, 2.0) * mix.scale };
     let local = pose_hex(r, mix, q, p);
-    let kind = (r.next() * 4.0) as usize % 4;
+    let kind = (r.next() * 5.0) as usize % 5;
     let mut size = |lo: f32, hi: f32| {
         let x = r.range(lo, hi) * mix.scale;
         tiny(r, mix, x)
@@ -51,11 +51,24 @@ fn shape(r: &mut Rng, mix: Mix) -> String {
             let n = 4 + (r.next() * 24.0) as usize % 24;
             let verts: Vec<f32> = (0..n * 3).map(|_| if r.next() < 0.05 { 0.0 } else { r.range(-1.5, 1.5) * mix.scale }).collect();
             let tight = u8::from(r.next() < 0.5);
+            // kind 4: a PxMeshScale, an ulp off 1 (the car fuel tank's) or 0.5–2, its rotation identity a third of the time
+            let mesh_scale = if kind == 4 {
+                let s = if r.next() < 0.5 {
+                    let ulp = |r: &mut Rng| f32::from_bits((1.0f32.to_bits() as i64 + (r.next() * 5.0) as i64 - 2) as u32);
+                    [ulp(r), ulp(r), ulp(r)]
+                } else {
+                    [r.range(0.5, 2.0), r.range(0.5, 2.0), r.range(0.5, 2.0)]
+                };
+                let q = if r.next() < 0.33 { Quat::IDENTITY } else { rotation(r) };
+                format!(" {}", hex(&[s[0], s[1], s[2], q.x, q.y, q.z, q.w]))
+            } else {
+                String::new()
+            };
             let bounds = [r.vec(-0.5, 0.5), r.vec(0.1, 1.5)].map(|v| v * mix.scale);
-            format!("{tight} {} {n} {}", hex(&[bounds[0].x, bounds[0].y, bounds[0].z, bounds[1].x, bounds[1].y, bounds[1].z]), hex(&verts))
+            format!("{tight}{mesh_scale} {} {n} {}", hex(&[bounds[0].x, bounds[0].y, bounds[0].z, bounds[1].x, bounds[1].y, bounds[1].z]), hex(&verts))
         }
     };
-    format!("{} {local} {params}", [0, 2, 3, 4][kind])
+    format!("{} {local} {params}", [0, 2, 3, 4, 5][kind])
 }
 
 /// An actor at ±500 m with 0–11 shapes (past the handler's 8-shape batch), queried near it (a fifth on its origin);

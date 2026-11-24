@@ -40,6 +40,7 @@ ModularCar.ModuleHurt state rigidBody.PxLinAcc # the accumulators GetAccumulated
 ModularCar.ModuleHurt state rigidBody.PxAngAcc
 ModularCar.ModuleHurt state rigidBody.PxLinDv
 ModularCar.ModuleHurt state rigidBody.PxAngDv
+ModularCar.ModuleHurt state rigidBody.PxShapes # the shapes AddExplosionForce's ClosestPointOnBounds walks, getShapes order
 ModularCar.ModuleHurt state rigidBody.inertiaTensor # GetAccumulatedTorque's inertia (diagonal)
 ModularCar.ModuleHurt state rigidBody.inertiaTensorRotation # and its frame
 ModularCar.ModuleHurt state rigidBody.centerOfMass # AddForceAtPosition's world COM (local)

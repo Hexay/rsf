@@ -9,7 +9,8 @@ namespace Rsf.Tap
     /// Rigidbody getters only derive from (build 26139947 layout: research/vehicles/car-sim.md § Push 3).
     /// PxBody2WorldQ / PxBody2WorldP: Sc::BodyCore body2World (core+0xc0); PxInvInertia, PxInvMass (core+0x80, +0x8c);
     /// PxLinAcc, PxAngAcc, PxLinDv, PxAngDv: the SimStateData accumulators (core+0xb0 → +0, +0x10, +0x20, +0x30;
-    /// zero without one, as the +0x1f0…+0x208 vfuncs answer). Null when the actor is not found.
+    /// zero without one, as the +0x1f0…+0x208 vfuncs answer); PxShapes: every shape in getShapes order as
+    /// PxShapes.Record words. Null when the actor is not found.
     /// </summary>
     internal static class ProbePx
     {
@@ -28,6 +29,7 @@ namespace Rsf.Tap
                 case "PxAngAcc": return o => At(o, a => Sim(a, 0x10));
                 case "PxLinDv": return o => At(o, a => Sim(a, 0x20));
                 case "PxAngDv": return o => At(o, a => Sim(a, 0x30));
+                case "PxShapes": return o => At(o, a => Array.ConvertAll(PxShapes.List(a), s => (object)PxShapes.Record(s)));
                 default: return null;
             }
         }
