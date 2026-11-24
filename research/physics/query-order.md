@@ -104,6 +104,19 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   `readelf -r -W UnityPlayer.so | awk '$3=="R_X86_64_RELATIVE"{print $1,$4}'`; FDE ranges from
   `readelf --debug-dump=frames`. Disassembly dumps: `<scratchpad>/physorder/{ov,aov}.s` (not tracked).
 
+## Relaunch state (2026-11-24)
+
+- Truth A/B (components.json Rigidbody, all 223 entries; nothing reads the field, so expect same but coverage):
+  runner `<scratchpad>/physorder/truth-ab.sh` (A = 5d292d386 + installed truth, B = 77c0bd69d + staged via
+  `RSF_REGRESS_TRUTH`; control A vs A first), log `out/physorder/truth-ab.log`, outputs `out/physorder/truth-ab/`
+  (`control.txt`, `ab.txt`). If the scratchpad is gone, rerun the same with `tools/replay-at.sh` binaries.
+- Diagnostic replay (queued behind the A/B, same session): builds 7eb23e6c4, leased worlditem-spoil run, copy in
+  `out/physorder/spoil-diag/` (server.log NoClip lines carry `part <AABB> at <owner Transform>`).
+- Staged, not installed: `out/truth-stage/physorder/truth-26139947/` (installed truth + new components.json, byte
+  diff = only Rigidbody records added), `out/truth-stage/physorder/craneposes.json`.
+- Install (after the pins land, A/B clean): `cp <staged> out/truth/26139947/<f>.tmp && mv` onto `<f>`, old one kept as
+  `<f>.bak-<date>`; craneposes.json has no consumer until the bake sidecar lands (its own staged rebake + A/B).
+
 ## Open / next
 
 - Wire: entity colliders on a Rigidbody (library `on_body`/`moved_body`) into an AabbPruner (adds, moves as
