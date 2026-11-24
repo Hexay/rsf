@@ -288,6 +288,13 @@ combat4-hurtparent-s16. Skip clans-roles-s18 (no scenario).
 
 ## Open (end of round 8)
 
+- Named gap (round 9, accepted in 5014195e2): gather8-gaps-s11 unmapped 0 → 4. Recorder 36105 sticks
+  to woodbox 32805 in ours and to terrain beside it in vanilla (703.23, 4.11, -678.83). Cause: the
+  thrown recorder's flight pose is still inexact. The first diverging step isn't traced. Both spawn at
+  the same pose, and ours' body keeps the spawn rotation (cassette-stick 24721 rot.y 270.0 against
+  vanilla's 288.4: no angular tumble), so the contact is found on a different path. Next: probe vanilla's
+  Rigidbody pose per fixed step (position/rotation watch on DeployedRecorder) against ours' Body.
+
 - Load vectors (6 known): needs a bench Load invoker that runs the record's whole restore
   (persist::load), so base.Load's flags, parent and inventory are compared too.
 - Navtiles landings: live (repro) mode for the navtiles tool (fix-livestock owns it).
