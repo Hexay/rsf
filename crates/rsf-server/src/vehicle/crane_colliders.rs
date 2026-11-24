@@ -34,11 +34,15 @@ fn posed(world: &World, e: Entity, lib: &ColliderLibrary, id: u32, poses: &Crane
 
 /// The Fixed-mode Animator's step, after the fixed step's VehicleFixedUpdates
 /// (`MagnetCrane.ServerInit`: `AnimatorUpdateMode.Fixed`): each crane counts it, in net id order,
-/// and its colliders follow when a part's pose changes.
+/// and its colliders follow when a part's pose changes. Gotcha: Unity runs a frame's fixed steps
+/// before its Update (where a spawn command lands), ours after Inbound, so a crane created this
+/// frame skips them. TODO(exact): a spawn from vanilla's FixedUpdate before FixedUpdateCycle counts there.
 pub fn animator_step(world: &mut World) {
     let Some(phys) = world.get_resource::<Physics>().cloned() else { return };
-    let mut cranes: Vec<(u64, Entity, u32)> =
-        with_query::<(Entity, &Networkable), With<Vehicle>, _>(world, |q, w| q.iter(w).map(|(e, n)| (n.id.0, e, n.prefab_id)).collect());
+    let frame = world.resource::<crate::sim::SimTime>().frame;
+    let mut cranes: Vec<(u64, Entity, u32)> = with_query::<(Entity, &Networkable), With<Vehicle>, _>(world, |q, w| {
+        q.iter(w).filter(|(_, n)| n.creation_frame != frame).map(|(e, n)| (n.id.0, e, n.prefab_id)).collect()
+    });
     cranes.retain(|c| phys.library.crane_poses(c.2).is_some());
     cranes.sort_unstable_by_key(|c| c.0);
     for (_, e, id) in cranes {
