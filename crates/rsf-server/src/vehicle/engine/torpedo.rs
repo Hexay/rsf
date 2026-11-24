@@ -61,10 +61,15 @@ pub fn try_fire_projectile_ent(
     Some(proj)
 }
 
-/// `Item.UseItem()` on a storage's item: one used; used up, it is `Remove`d (its held entity
-/// killed) but stays listed at 0 until DoRemoves (`HasAmmo`, Reserved6, still sees it).
+/// `Item.UseItem()` on a storage's item: [`use_storage_item_amount`] of one.
 pub fn use_storage_item(world: &mut World, storage: Entity, uid: u64) {
-    let n = crate::plugins::item_hooks::item_use_in(world, storage, uid, 1);
+    use_storage_item_amount(world, storage, uid, 1);
+}
+
+/// `Item.UseItem(amount)` on a storage's item; used up, it is `Remove`d (its held entity
+/// killed) but stays listed at 0 until DoRemoves (`HasAmmo`, Reserved6, still sees it).
+pub fn use_storage_item_amount(world: &mut World, storage: Entity, uid: u64, amount: i32) {
+    let n = crate::plugins::item_hooks::item_use_in(world, storage, uid, amount);
     let Some(mut c) = world.get_mut::<LootInventory>(storage) else { return };
     let Some(i) = c.0.items.iter().position(|i| i.uid == uid) else { return };
     let used_up = crate::item::take::use_item(&mut c.0.items[i], n);

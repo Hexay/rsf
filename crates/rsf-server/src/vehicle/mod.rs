@@ -16,6 +16,7 @@ pub mod clipping;
 pub mod collision_damage;
 pub mod comfort;
 pub mod conditionals;
+mod crude_explosion;
 pub mod death;
 pub mod dismount;
 pub mod dismount_pos;
@@ -139,6 +140,9 @@ pub struct Vehicle {
     /// A boat's `lastDriftCheckStatus` once a check set one (`shore_drift`); kept here so the
     /// first check inserts no component (an archetype move reorders queries).
     pub drift_status: Option<String>,
+    /// A `VehicleModuleStorage`'s `lastExplosionSpawned`: the Time.time it was zeroed at
+    /// (`crude_explosion`), here for the same reason.
+    pub last_explosion_spawned: f32,
 }
 
 /// Types the runtime networks but whose movement is not simulated or pinned (AI-driven).
@@ -170,7 +174,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let kind = Kind::of(info);
         let now = world.resource::<SimTime>().seconds();
         let jitter = UnityRandom::init_state(net.id.0 as i32);
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, last_explosion_spawned: 0.0 });
         if kind == Kind::PlayerHelicopter {
             update::heli_server_init(world, e);
         }

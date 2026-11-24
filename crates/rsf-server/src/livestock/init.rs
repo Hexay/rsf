@@ -1,40 +1,78 @@
-//! `LivestockAnimal.ServerInit` and its subclasses' on a fresh spawn, the part whose inputs are
-//! exact on the default path (a loaded animal keeps its saved flags, as `entity::init_flags`).
+//! `LivestockAnimal.ServerInit` and its subclasses' on a fresh spawn, before `Spawn`'s first send
+//! (a loaded animal keeps its saved state, as `entity::init_flags`).
 
 use bevy_ecs::prelude::*;
-use rsf_ai::livestock::SexForm;
+use rsf_ai::livestock::life::Statics;
+use rsf_ai::livestock::produce::Fleece;
+use rsf_ai::livestock::{AgeStage, Livestock};
 
+use super::world_env::{Outputs, WorldEnv};
 use crate::base::flags;
 use crate::entity::Networkable;
+use crate::entity::saved::Restored;
 use crate::truth::Prefabs;
 
 /// `Cow.MilkReady` / `Sheep.ShearReady`.
 const RESERVED9: i32 = flags::RESERVED9;
 
+/// rsf-ai's `InitShared` + `ServerInit` over the World: draws at their sites (`rand`;
+/// research/ai/livestock.md § Open lists them in vanilla's order); the syncVars they set are the
+/// first snapshot's, the ones they queued go out on the queue's flush (`entity::sync_vars::queue`).
 /// port: Sheep.ServerInit — `SyncShearReady`: ShearReady = `ShornQuadrants != 15`; a fresh sheep's are 0.
-/// port: Cow.ServerInit — `SetMilkReady(IsFemale)`; every cow prefab's `Form` fixes the sex.
-///
-/// TODO(exact): the rest of `LivestockAnimal.ServerInit` (IsMale for Form Either, Genes,
-/// AnimalName, the age/dung/sleep timers, IsCurious) draws at sites the capture doesn't hook, so
-/// none of it (nor the syncVars) is sent: in order `LivestockAnimal.ServerInit`,
-/// `LivestockGenome.RollAllele` ×10 + `RollMarker` ×2, `LivestockAnimal.TryGrantSpecial` (+
-/// `PickSpecial`, `ApplyGenes`), `LivestockAnimal.RollAnimalName`, `LivestockLocaleWeights.PickFrom`,
-/// `LivestockAnimal.DrawFrom`, `LivestockAnimal.StartAgeTimer`, `LivestockAnimal.StartDungTimer`,
-/// `LivestockAnimal.InitSleep`, `LivestockAnimal.InitFamiliarity` (research/ai/livestock.md § Open).
+/// port: Cow.ServerInit — `SetMilkReady(IsFemale)`.
+// TODO(exact): the dung/age timers' Fire, the save's livestockAnimal, and DoServerDestroy's LeavePopulation/ForgetSpecial
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if world.contains_resource::<crate::stability::LoadingSave>() {
         return;
     }
     let Some(info) = world.get::<Networkable>(e).and_then(|n| world.get_resource::<Prefabs>()?.get(n.prefab_id)) else { return };
-    let Some(f) = info.fields.livestock.as_ref() else { return };
-    let ready = if info.is("Sheep") {
+    let Some(f) = info.fields.livestock.clone() else { return };
+    let (sheep, cow) = (info.is("Sheep"), info.is("Cow"));
+    let cv = super::convars::of(world);
+    let night = crate::metabolism::sun::is_night(world);
+    let uid = world.get::<Networkable>(e).map(|n| n.id.0);
+    // the recording tags ServerInit's own draws (IsMale, the special, timers, sleep, familiarity) with the animal
+    let init = |world: &mut World| {
+        super::statics::with(world, |world, s| {
+            let languages = s.languages(world);
+            let mut l = Livestock { params: f.params, species: f.species, age: if f.infant { AgeStage::Infant } else { AgeStage::Adult }, ..Default::default() };
+            l.init_shared();
+            let out = Outputs { languages, ..Default::default() };
+            let mut env = WorldEnv { world, e, night, writes: false, pre_spawn: true, out };
+            l.server_init(&mut env, Statics { population: &mut s.population, names: &mut s.names, specials: &mut s.specials }, &cv);
+            (l, env.out)
+        })
+    };
+    let Some((l, out)) = crate::rand::with_scope(world, uid, init) else {
+        tracing::debug!(target: "rsf_server::validate", "livestock {e:?}: no PopulationTick, ServerInit skipped");
+        return;
+    };
+    write_sync_vars(world, e, &l, sheep, out);
+    let ready = if sheep {
         true
-    } else if info.is("Cow") && f.form != SexForm::Either {
-        f.form == SexForm::Female
+    } else if cow {
+        !l.is_male
     } else {
         return;
     };
     // the scope's SendNetworkUpdate returns before Spawn's send (`!isSpawned`): a local write
     flags::set_local(world, e, RESERVED9, ready);
+}
+
+/// `AutoSaveSyncVars`' bytes onto the record the snapshot carries, then `QueueSyncVar` of each var
+/// `ServerInit`'s setters changed.
+fn write_sync_vars(world: &mut World, e: Entity, l: &Livestock, sheep: bool, out: Outputs) {
+    let mut bytes = Vec::new();
+    let mut env = WorldEnv { world, e, night: false, writes: false, pre_spawn: true, out: Outputs::default() };
+    if sheep {
+        Fleece::default().write_autosave(l, &mut env, &mut bytes);
+    } else {
+        l.write_autosave(&mut env, &mut bytes);
+    }
+    let Some(mut r) = world.get_mut::<Restored>(e) else { return };
+    r.0.base_entity.get_or_insert_with(Default::default).sync_vars = Some(bytes);
+    for id in out.queued {
+        crate::entity::sync_vars::queue(world, e, id, super::sync::layout);
+    }
 }

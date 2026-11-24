@@ -1,0 +1,26 @@
+# VehicleModuleStorage.TrySpawnExplosion on a 3-socket car: cockpit+engine (socket 0), a crude fuel
+# tank (sockets 1-2) holding 250 crude. ft: 60 Explosion explodes (100 used, an incendiary boulder
+# spawned and exploded inline: fireballs, Heat radius damage on the car), again within 5 s no, 40
+# under the threshold no, 6 s later yes (50 left), then 50 < 100 no; a Bullet hit; em: an engine
+# module's storage is no LiquidContainer. pl1 stands 30 m off, out of the 6 m blast.
+# Probes: data/vector-probes/server/hurt-crude.toml (`replay probes-gen --vectors hurt-crude --fns ...`,
+#   the fns in its header).
+# Capture: SYSTEM=hurt-crude FRAMES=auto PROBES=data/vector-probes/server/hurt-crude.toml TAP_BIN=out/tap-bin/hurt
+#   RSF_DET_RANDLOG=1 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+32 rsf.spawn c1 assets/content/vehicles/modularcar/car_chassis_3module.entity.prefab -50 -40
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -50 -70
+40 rsf.give c1 vehicle.1mod.cockpit.with.engine 1 0
+40 rsf.give c1 vehicle.2mod.fuel.tank 1 1
+48 rsf.tag ft VehicleModuleStorage
+48 rsf.tag em VehicleModuleEngine
+48 rsf.tag tank LiquidContainerCrude
+48 rsf.give tank crude.oil 250
+64 rsf.hit ft pl1 60 Explosion
+96 rsf.hit ft pl1 60 Explosion
+128 rsf.hit ft pl1 40 Explosion
+256 rsf.hit ft pl1 60 Explosion
+432 rsf.hit ft pl1 60 Explosion
+440 rsf.hit ft pl1 20 Bullet
+448 rsf.hit em pl1 60 Explosion
+512 rsf.end

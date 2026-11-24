@@ -8,11 +8,15 @@ use crate::entity::regroup::grid_group;
 use crate::entity::{Networkable, Transform, colliders};
 use crate::math::Vec3;
 
-/// The agent moved the owner: transform, colliders, its grid group, `SendNetworkUpdate_Position`.
-pub(super) fn place(world: &mut World, e: Entity, (p, q): ([f32; 3], [f32; 4])) {
-    let pos = Vec3::new(p[0], p[1], p[2]);
+/// A pose as `Transform`'s position and euler rotation.
+pub(super) fn transform_of((p, q): ([f32; 3], [f32; 4])) -> (Vec3, Vec3) {
     let r = crate::math::unity::euler_angles(rsf_physics::quat(q[0], q[1], q[2], q[3]));
-    let rot = Vec3::new(r.x, r.y, r.z);
+    (Vec3::new(p[0], p[1], p[2]), Vec3::new(r.x, r.y, r.z))
+}
+
+/// The agent moved the owner: transform, colliders, its grid group, `SendNetworkUpdate_Position`.
+pub(super) fn place(world: &mut World, e: Entity, pose: ([f32; 3], [f32; 4])) {
+    let (pos, rot) = transform_of(pose);
     let Some(mut tf) = world.get_mut::<Transform>(e) else { return };
     if tf.position == pos && tf.rotation == rot {
         return;

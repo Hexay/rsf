@@ -155,7 +155,7 @@ impl AttackUnreachable {
             Phase::Attack => {
                 self.start_rotation = e.owner_rotation();
                 if let Some(t) = StateEnv::find_target(e) {
-                    // inline in vanilla's tick; the host lands both after it (TODO(exact) there)
+                    // inline: the host runs it at this point of the tick
                     if e.is_combat_entity(t) && math::distance(e.owner_position(), StateEnv::position(e, t)) <= MELEE_ATTACK_RANGE {
                         e.on_attacked(t, DAMAGE, BITE);
                     }
