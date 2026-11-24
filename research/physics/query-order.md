@@ -72,8 +72,28 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   Vehicle_Detailed (13) collider sets `recheck`; our ray/sphere recheck then hits the crane, vanilla's
   doesn't. The path end stays at the NoClip point and the recorded ticks never come back to it, so every
   tick after that is rejected → the ForcePositionToParentOffset flood. Only 4 rejections are elsewhere.
-- Next: which crane collider the recheck hits and its pose vs vanilla (crane arm/magnet transforms,
-  Vehicle_Detailed shapes from the prefab); a `repro` probe of vanilla's cast at that path.
+- Vanilla probe (fix-recapture, data/repro/crane-noclip.txt, out/recapture/crane/vanilla-server.log): ours'
+  first 4 NoClip paths in a fresh crane's frame → ret False, no overlap/ray/sphere hit.
+- Ours' library pose differs (crane-local centres, `rsf-physics list --detail` composed vs vanilla bounds;
+  `<scratchpad>/physorder/cranecmp.py`): magnet L13/L15 mesh ours (0, 2.92, 6.22) vs vanilla (0, 3.57, 10.10);
+  Arm02 box ours (0, 7.60, 6.59) vs vanilla (0, 7.36, 7.46). Ours = the un-animated prefab transforms; vanilla's
+  arm nodes sit where the Animator puts them (Arm_01/Arm_02/yaw states). Path: local (0.65, 0.48, 7.78).
+- Recorded state is all-default (extension 0, raise 0, yaw 0, no driver; capture 4b, out/recapture/crane2).
+  Proof (`<scratchpad>/physorder/chaincmp.py`, ours' magnet part chain vs vanilla `rsf.dumpnodes`): every
+  node's local TRS equal except Arm02 lrot (ours 0,0,0.9427,0.3336 = prefab rest; vanilla 0,0,0.8331,0.5532)
+  and Magnet lpos (ours 0; vanilla -0.9602,0,0). So ours = unanimated prefab, vanilla = Animator-evaluated.
+- Truth `craneposes.json` (tools/truth/src/CranePoseDump.cs; staged out/truth-stage/physorder/craneposes.json, not
+  installed): `trajectory` = a fresh crane's vanilla ticks (VehicleFixedUpdate, then the Fixed-mode Animator step;
+  fixedDeltaTime 0.0625: Bootstrap.cs:90, `time.sv_steps` unset in s6), per collider its chain at step 0 and at each
+  change, per step the synced state. Default state: yaw 1 → 0 at step 1 (`yawState %= 1f`); every arm collider
+  changes once, at step 1, then constant to 128; step 1's Arm02 lrot = vanilla dumpnodes bit for bit
+  (0x3f554442, 0x3f0d9c1f). Exception: Arm02/CylinderTop02 (L13) cycles with period 8 from step 1.
+  `states` (grid, 600 steps each, `lastChange`/`changes`): no transitions; non-default states keep moving → those
+  stay TODO(exact) (clip port). Window: crane 32178 spawns frame 7434 (t≈29.837), first NoClip t 30.434: N≈9-10.
+- Next (push 2b): bake sidecar from `trajectory` as `library/door_poses.rs` (per-step chain; step ≥ 1 constant
+  but CylinderTop02's phase) → rsf-server poses the crane's parts by fixed steps since spawn while its synced
+  state stays default; else the step-1 pose + TODO(exact). Confirm the hit part from 7eb23e6c4's NoClip log
+  (`part` AABB) first. Staged rebake + all-entries A/B before install.
 
 ## Native b2 (static) functions, for the entity-static insert port
 
