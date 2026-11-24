@@ -1,6 +1,7 @@
 //! `data/vector-probes/server/include.txt`: probe keys a fn's packet can't show (a callee past the
-//! closure's frontier, a base class's field reached through a plain-class `this`, a Save-only edge),
-//! added to every generated probe whose fn matches. Line: `<fn glob> state|graph|statics <path> # why`.
+//! closure's frontier, a base class's field reached through a plain-class `this`, a Save-only edge,
+//! a value no default arg records: `watch this` on a TrainTrackSpline), added to every generated probe
+//! whose fn matches. Line: `<fn glob> state|graph|statics|watch <path> # why`.
 
 use super::Keys;
 use crate::probes_gen::glob;
@@ -16,6 +17,7 @@ enum Kind {
     State,
     Graph,
     Statics,
+    Watch,
 }
 
 pub(super) fn parse(text: &str) -> Result<Vec<Include>, String> {
@@ -27,12 +29,13 @@ pub(super) fn parse(text: &str) -> Result<Vec<Include>, String> {
         }
         let mut w = body.split_whitespace();
         let (Some(fns), Some(kind), Some(path), None) = (w.next(), w.next(), w.next(), w.next()) else {
-            return Err(format!("include line {}: want `<fn glob> state|graph|statics <path>`: {line}", i + 1));
+            return Err(format!("include line {}: want `<fn glob> state|graph|statics|watch <path>`: {line}", i + 1));
         };
         let kind = match kind {
             "state" => Kind::State,
             "graph" => Kind::Graph,
             "statics" => Kind::Statics,
+            "watch" => Kind::Watch,
             k => return Err(format!("include line {}: unknown key {k}", i + 1)),
         };
         out.push(Include { fns: fns.to_owned(), kind, path: path.to_owned() });
@@ -46,6 +49,7 @@ pub(super) fn apply(incs: &[Include], f: &str, k: &mut Keys) {
             Kind::State => &mut k.state,
             Kind::Graph => &mut k.graph,
             Kind::Statics => &mut k.statics,
+            Kind::Watch => &mut k.watch,
         };
         set.insert(inc.path.clone());
     }
@@ -64,6 +68,8 @@ mod tests {
         assert!(k.state.is_empty());
         apply(&incs, "AutoTurret.IdleTick", &mut k);
         assert_eq!(k.state.iter().collect::<Vec<_>>(), ["totalAmmo"]);
+        apply(&parse("TrainTrackSpline.* watch this")?, "TrainTrackSpline.MoveAlongSpline", &mut k);
+        assert_eq!(k.watch.iter().collect::<Vec<_>>(), ["this"]);
         assert!(parse("A.B bogus x").is_err());
         assert!(parse("A.B state").is_err());
         Ok(())
