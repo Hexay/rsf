@@ -20,6 +20,7 @@ mod script;
 mod script_deploy;
 mod script_ent;
 mod script_loot;
+mod script_throw;
 mod script_wire;
 mod shared;
 mod steps;
