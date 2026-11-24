@@ -1,0 +1,64 @@
+//! A modular car's `rigidBody.*` vector keys over `Car::body` (rsf-physics `rigid::body`). The raw PhysX keys
+//! (`Px*`, tools/tap ProbePx.cs) and Unity's cached mass and mass frame are set; the reads Unity derives from them
+//! are held, so every vector checks the native ports. Order and sync caveats: research/vehicles/car-sim.md § Push 4.
+
+use bevy_ecs::prelude::*;
+use serde_json::Value;
+
+use rsf_physics::rigid::body::Body;
+use rsf_physics::{Quat, Vec3};
+
+use super::engine::Engine;
+use crate::probe::V;
+use crate::vector::FromValue;
+use crate::watch::Field;
+
+fn body(w: &World, e: Entity) -> Option<&Body> {
+    w.get::<Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar).map(|en| &en.0.car.body)
+}
+
+fn set_body<T: FromValue>(w: &mut World, e: Entity, v: &Value, put: fn(&mut Body, T)) -> Result<(), String> {
+    let x = T::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+    let mut en = w.get_mut::<Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar).ok_or("not a modular car")?;
+    put(&mut en.0.car.body, x);
+    Ok(())
+}
+
+macro_rules! set_field {
+    ($path:literal, $t:ty, |$b:ident| $place:expr) => {
+        crate::probe::inventory::submit! {
+            Field {
+                path: $path,
+                read: |w, e| body(w, e).map(|$b| V::from($place)),
+                set: Some(|w, e, v| set_body::<$t>(w, e, v, |$b, x| $place = x)),
+            }
+        }
+    };
+}
+
+macro_rules! held_field {
+    ($path:literal, |$b:ident| $read:expr) => {
+        crate::probe::inventory::submit! {
+            Field { path: $path, read: |w, e| body(w, e).map(|$b| V::from($read)), set: None }
+        }
+    };
+}
+
+set_field!("rigidBody.mass", f32, |b| b.mass);
+set_field!("rigidBody.centerOfMass", Vec3, |b| b.cmass.p);
+set_field!("rigidBody.inertiaTensorRotation", Quat, |b| b.cmass.q);
+set_field!("rigidBody.PxInvMass", f32, |b| b.inv_mass);
+set_field!("rigidBody.PxInvInertia", Vec3, |b| b.inv_inertia);
+set_field!("rigidBody.PxBody2WorldQ", Quat, |b| b.body2world.q);
+set_field!("rigidBody.PxBody2WorldP", Vec3, |b| b.body2world.p);
+set_field!("rigidBody.PxLinAcc", Vec3, |b| b.lin_acc);
+set_field!("rigidBody.PxAngAcc", Vec3, |b| b.ang_acc);
+set_field!("rigidBody.PxLinDv", Vec3, |b| b.lin_dv);
+set_field!("rigidBody.PxAngDv", Vec3, |b| b.ang_dv);
+
+held_field!("rigidBody.position", |b| b.global_pose().p);
+held_field!("rigidBody.rotation", |b| b.global_pose().q);
+held_field!("rigidBody.inertiaTensor", |b| b.inertia());
+// the probe calls them with Unity's default step, Time.fixedDeltaTime
+held_field!("rigidBody.GetAccumulatedForce()", |b| b.accumulated_force(crate::item_physics::FIXED_DT));
+held_field!("rigidBody.GetAccumulatedTorque()", |b| b.accumulated_torque(crate::item_physics::FIXED_DT));
