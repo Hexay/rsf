@@ -14,6 +14,7 @@ mod part;
 mod save_arg;
 mod scope;
 pub mod statics;
+mod subscribers;
 mod trains;
 
 use std::cell::RefCell;
@@ -135,8 +136,6 @@ impl Bench {
         let mut cfg = ServerConfig::new(map);
         cfg.truth = truth;
         cfg.cfg_dir = None;
-        // RSF_VECTORS_CAMPER_LIVE=1: the gated camper re-place runs (vehicle/conditionals/camper.rs)
-        cfg.camper_live = std::env::var_os("RSF_VECTORS_CAMPER_LIVE").is_some_and(|v| v == "1");
         // cargo test runs in the crate dir; the default data paths are root-relative
         // a staged bake (its sidecars) before it is installed: RSF_VECTORS_COLLIDERS, else the gate's RSF_REGRESS_COLLIDERS
         let staged = std::env::var_os("RSF_VECTORS_COLLIDERS").or_else(|| std::env::var_os("RSF_REGRESS_COLLIDERS"));

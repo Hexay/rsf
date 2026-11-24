@@ -1,1 +1,0 @@
-NPCNetworking.Tick r13#5897145 # Bear 26278 gains a Target: vanilla's group had subscribers, so it sets Reserved6 and sends; the vector doesn't record net.group.subscribers and the bench has none

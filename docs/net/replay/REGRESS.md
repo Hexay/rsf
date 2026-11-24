@@ -53,7 +53,7 @@ A `--fast` window replay is deterministic, so `run` stores each entry's numbers 
 binary's bytes, the entry's `[replay]` section and pinned checksums, the bakes it reads
 (`out/{truth,physics,building,combat,climate,occlusion,ledger}`, by path + size + mtime), every
 `data/` file outside `data/regress/`, `STATEDIFF_EXAMPLES` and every `RSF_*` env var set
-(trial switches such as `RSF_LIVE_CRITTERS` included; not `RSF_REGRESS_KEEP`/`RSF_COVERAGE`). Ceilings are judged fresh on every run (`--update`, `--accept` included),
+(trial switches such as `RSF_LIVE_CRITTERS` included; not `RSF_REGRESS_KEEP`/`RSF_COVERAGE`/`RSF_REGRESS_LEASE`). Ceilings are judged fresh on every run (`--update`, `--accept` included),
 pinned files are still verified, and a reused line ends `[…s cached]` with no `last-<pid>/` output.
 `--fresh` replays anyway (the output dir for a FAIL you want to read). `--cached-only` replays
 nothing: exit 3 when any entry misses, else the normal verdict; `tools/fixgate.sh` tries it before
@@ -132,6 +132,14 @@ one other. It prints `same|DIFF` per `.jsonl`/`.sav`/`.json` output and `statedi
 <message>`, else the log's last line); a missing binary exits 2. A moved call site can change a `site` line number in `det-spawns.jsonl`: check
 that diff by hand. Master binaries: `out/bin/<sha>/replay`. A DIFF counts only if the base
 binary run against itself (`ab-bytes.sh <base> <base> <entry>`) is identical.
+Output-digest cache: every side ab-bytes replays stores its outputs' sha256 in `out/ab-cache/<entry>/<key>.sums`
+(`<key>` = `replay regress key <entry>`, the outcome cache's key; newest 12 kept). An entry whose A key
+has sums and whose fresh B outputs all hash the same prints `== <entry> cached:<key>` and `same` lines
+with no A replay and no statediff; any mismatch, missing sums or a binary without `regress key` replays A
+and compares as above, so a verdict never rests on a hash mismatch. Hits are chosen before B stores,
+so `<base> <base>` compares this run with an earlier one; once that control is all same, a later one with
+the same key prints `== <entry> control:<key>` and replays neither side (`<key>.ctl`). The cache stays
+small (sums ~1 KB, newest 12 per entry). `AB_CACHE=0` turns it off.
 
 ### Determinism (`tools/det-twice.sh`)
 

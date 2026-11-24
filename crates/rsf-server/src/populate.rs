@@ -173,7 +173,6 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers) {
         }
     }
     world.insert_resource(spawner);
-    world.init_resource::<tick::PopulationTick>();
     enforce_limits(world, &saved);
     if world.get_resource::<SpawnPins>().is_some_and(SpawnPins::pins_world) {
         pinned::init(world);

@@ -58,6 +58,14 @@ namespace Rsf.Tap
             "Rust.Ai.Gen2.LivestockAnimalFSM+Trans_WantsBedtimeRest.EvaluateInternal",
             "Rust.Ai.Gen2.LivestockAnimalFSM+State_Rest.OnStateEnter",
             "Rust.Ai.Gen2.LivestockAnimalFSM+Trans_WantsRest.RollBedtimeRest",
+            // LivestockAnimal.ServerInit's draws, in its order (research/ai/livestock.md § Open)
+            "Rust.Ai.Gen2.LivestockAnimal.ServerInit", "Rust.Ai.Gen2.LivestockGenome.RollAllele",
+            "Rust.Ai.Gen2.LivestockGenome.RollMarker", "Rust.Ai.Gen2.LivestockAnimal.TryGrantSpecial",
+            "Rust.Ai.Gen2.LivestockAnimal.PickSpecial", "Rust.Ai.Gen2.LivestockAnimal.ApplyGenes",
+            "Rust.Ai.Gen2.LivestockAnimal.RollAnimalName", "Rust.Ai.Gen2.LivestockLocaleWeights.PickFrom",
+            "Rust.Ai.Gen2.LivestockAnimal.DrawFrom", "Rust.Ai.Gen2.LivestockAnimal.StartAgeTimer",
+            "Rust.Ai.Gen2.LivestockAnimal.StartDungTimer", "Rust.Ai.Gen2.LivestockAnimal.InitSleep",
+            "Rust.Ai.Gen2.LivestockAnimal.InitFamiliarity",
             "Rust.Ai.Gen2.JellyfishFSM+State_Drift.OnStateEnter",
             "Rust.Ai.Gen2.SwimmingNPCFSM+State_RoamWater.TryPickDestination",
             "RustNavMeshAgent.SampleConnectedPositions", "SenseComponent.Hurt", "State_Dead.StartRagdoll",
@@ -130,6 +138,7 @@ namespace Rsf.Tap
                 Rust.Ai.Gen2.FSMStateBase s => s.Owner,
                 Rust.Ai.Gen2.FSMTransitionBase t => t.Owner,
                 EntityComponent<BaseEntity> c => c.GetComponent<BaseEntity>(),
+                BaseEntity b => b,
                 _ => null,
             };
             return e?.net?.ID.Value ?? 0;

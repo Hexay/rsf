@@ -40,6 +40,7 @@ pub mod liquid_weapon;
 pub mod excavator;
 pub mod mailbox;
 pub mod livestock;
+pub mod livestock_specials;
 pub mod loot;
 pub mod medical;
 pub mod quarry;
@@ -187,6 +188,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     }
     if let Ok(text) = read("missions.json") {
         truth.missions = missions::MissionData::from_json(&text, &truth.prefabs)?;
+    }
+    if let Ok(text) = read(livestock_specials::FILE) {
+        truth.prefabs.livestock_specials = livestock_specials::from_json(&text)?;
     }
     if let Ok(text) = read(usernames::FILE) {
         truth.usernames = usernames::RandomUsernames::from_json(&text)?;

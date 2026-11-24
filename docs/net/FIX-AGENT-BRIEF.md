@@ -66,9 +66,9 @@ master: `tools/regress-bisect.sh <entry> <good> <bad>`.
 - Before pushing, once, after the last `git merge origin/master`: `tools/prepush.sh` from the worktree root, backgrounded
   (what it checks: its header), plus your named tests (confirm ≥1 ran). Push only on `prepush PASS`; re-run after a
   later commit of yours.
-- prepush only compile-checks tests: before pushing, also run
-  `RBUILD_PREFER=remote tools/locked.sh build nice -n 10 cargo test --profile sim --no-default-features -p rsf-server -p replay -p capdiff -j 4`
-  (backgrounded; builds on buildbox while it is up, runs the tests here).
+- prepush only compile-checks tests: before pushing, also run the touched crates' own tests, filtered to the changed
+  modules: `RBUILD_PREFER=remote tools/locked.sh build nice -n 10 cargo test --profile sim --no-default-features -p <crate> -j 4 -- <module>::`
+  (backgrounded; confirm ≥1 ran). The merge wave runs the full test suite as the gate.
 - After prepush PASS, push as-is when `git merge-tree` vs origin/master is clean and no file changed on both sides;
   re-run prepush only on overlap (the gate tests the merged tree).
 - A new port fn vanilla calls without `data/vectors/server` vectors: capture, or trailer `Vector-Skip: <Type.Method>: <why>`.
@@ -77,7 +77,8 @@ master: `tools/regress-bisect.sh <entry> <good> <bad>`.
 - Each pin section the code reads needs a `data/pins.toml` entry (method, or `[none]` + reason); an added method needs trailer
   `Pin-Add: <Type.Method>: <why it can't be seeded>`. Pin only unseedable vanilla state; unpinning is progress.
 - A/B against your parent commit's binary (`git merge-base`), never a stale base or the newest out/bin. Bench and
-  A/B binaries come from the commit (a detached worktree), never a dirty tree. Never edit a script a running job executes.
+  A/B binaries: `tools/replay-at.sh <sha>` (out/bin archive, else one shared buildbox build), never a dirty tree or
+  a private -base worktree. Repeat A/Bs are cheap: ab-bytes reuses a side it already ran (REGRESS.md § Perf-only). Never edit a script a running job executes.
 - Pin 1–3 windows your fix cleared (`task regress:pin`, name `<area>-<cause>`). Run `tools/fixgate.sh` only if the task says so.
 
 ## Breadth pass

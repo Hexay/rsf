@@ -71,12 +71,17 @@ impl FromProbe for SaveInfo {
     }
 }
 
-/// A Save's `msg`: the SaveInfo's entry msg, else `this`'s recorded disk save. A Load's record is
-/// vanilla's post state, which pre's save isn't: it still skips.
+/// A Load's `disk`/`msg`: the LoadInfo's record. A Save's `msg`: the SaveInfo's entry msg, else
+/// `this`'s recorded disk save. A Load vector without the LoadInfo (pre's save isn't the record) skips.
 impl FromProbe for ProtoEntity {
     fn from_probe(cx: &mut Cx, name: &str) -> Result<Self, String> {
-        if name != "msg" {
-            return Err(format!("signature: {name}"));
+        if let Some(m) = cx.v.load_info().and_then(|i| i.get("msg")).filter(|_| matches!(name, "disk" | "msg")) {
+            return super::scope::decode(m.as_str().ok_or("info.msg: not recorded")?);
+        }
+        match name {
+            "msg" => {}
+            "disk" => return Err("arg disk: no LoadInfo recorded (Load captures before 2026-11-24)".into()),
+            _ => return Err(format!("signature: {name}")),
         }
         if let Some(m) = cx.v.save_info().and_then(|i| i.get("msg")) {
             return super::scope::decode(m.as_str().ok_or("info.msg: not recorded")?);
